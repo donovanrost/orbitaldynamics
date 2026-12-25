@@ -12,7 +12,9 @@ defmodule Orbital.Ccsds.Adm.Writer do
 
   import Orbital.Ccsds.Syntax.Writer
 
-  def write(%{header: %Orbital.Ccsds.Header{}} = msg, type, opts) do
+  def write(msg, type, opts, mode \\ :document)
+
+  def write(%{header: %Orbital.Ccsds.Header{}} = msg, type, opts, mode) do
     v = msg.header.version
     format = Keyword.get(opts, :format, :kvn)
     unless format in [:kvn, :xml], do: ParseError.fail(:invalid_value, nil, "format")
@@ -30,10 +32,10 @@ defmodule Orbital.Ccsds.Adm.Writer do
            do: ParseError.fail(:invalid_block, nil, "segment")
 
     {segments, _} = Enum.map_reduce(msg.segments, b, fn s, acc -> segment(s, acc, format) end)
-    Ndm.Envelope.write(type, v, format, head, segments)
+    Ndm.Envelope.write(type, v, format, head, segments, mode)
   end
 
-  def write(_, _, _), do: ParseError.fail(:invalid_value, nil, "header")
+  def write(_, _, _, _), do: ParseError.fail(:invalid_value, nil, "header")
 
   defp segment(%Segment{} = s, b, f)
        when is_map(s.metadata) and is_list(s.blocks) and is_list(s.samples) do

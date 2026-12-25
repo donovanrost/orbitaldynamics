@@ -211,6 +211,9 @@ defmodule Orbital.Ccsds.Cdm.Fields do
     def lookup(unquote(version_text), key, _), do: Map.get(unquote(Macro.escape(lookup)), key)
 
     for {block, entries} <- @ordered do
+      specs = for {key, {^block, rank, kind, unit}} <- fields, do: {rank, key, kind, unit}
+      ordered = for {_, key, kind, unit} <- Enum.sort(specs), do: {key, kind, unit}
+      def specs(unquote(version_text), unquote(block)), do: unquote(Macro.escape(ordered))
       required = for {key, _, _, first, true} <- entries, first <= version, do: key
       def required(unquote(version_text), unquote(block)), do: unquote(required)
     end

@@ -23,7 +23,7 @@ end
 
 defmodule Orbital.Ccsds.Cdm do
   @moduledoc """
-  Conjunction Data Message reader for CCSDS 508.0-B-1 (TC2) and the pinned
+  Conjunction Data Message codec for CCSDS 508.0-B-1 (TC2) and the pinned
   508.0-P-1.1 draft. Keyword maps retain CCSDS names and table units.
   `objects` is the ordered pair {OBJECT1, OBJECT2}. COLLISION_PROBABILITY is
   a float, or an ordered tuple when the draft message supplies COLLISION_PERCENTILE.
@@ -58,6 +58,18 @@ defmodule Orbital.Ccsds.Cdm do
         else: Kvn.decode(input, profile)
 
     {:ok, msg}
+  rescue
+    e in ParseError -> {:error, e}
+  end
+
+  @doc "Write a strict CDM in its original version as KVN (default) or XML."
+  def encode(msg, opts \\ []) do
+    with {:ok, data} <- encode_to_iodata(msg, opts), do: {:ok, IO.iodata_to_binary(data)}
+  end
+
+  @doc "Like encode/2, returning iodata."
+  def encode_to_iodata(%__MODULE__{} = msg, opts \\ []) do
+    {:ok, __MODULE__.Writer.write(msg, opts)}
   rescue
     e in ParseError -> {:error, e}
   end

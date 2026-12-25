@@ -67,7 +67,7 @@ defmodule CatalogBench do
 
     raw =
       median(fn ->
-        {:ok, msgs} = Orbital.Ccsds.decode_ndm(doc)
+        {:ok, %Orbital.Ccsds.Ndm{messages: msgs}} = Orbital.Ccsds.decode_ndm(doc)
         ^n = length(msgs)
       end)
 

@@ -1,6 +1,6 @@
 # orbital_ccsds
 
-`Orbital.Ccsds` reads CCSDS Orbit Parameter (OPM), Orbit Mean-elements (OMM) and Orbit Ephemeris (OEM) messages, versions 2.0 and 3.0, Orbit Comprehensive Messages (OCM) version 3.0, Tracking Data Messages (TDM), versions 1.0 and 2.0, Conjunction Data Messages (CDM), Attitude Comprehensive Messages (ACM) version 2.0, and Attitude Parameter and Ephemeris Messages (APM and AEM), versions 1.0 and 2.0. It depends on `orbital_foundation` and includes a shared XML reader.
+`Orbital.Ccsds` reads and writes CCSDS Orbit Parameter (OPM), Orbit Mean-elements (OMM) and Orbit Ephemeris (OEM) messages, versions 2.0 and 3.0, Orbit Comprehensive Messages (OCM) version 3.0, Tracking Data Messages (TDM), versions 1.0 and 2.0, Conjunction Data Messages (CDM), Attitude Comprehensive Messages (ACM) version 2.0, and Attitude Parameter and Ephemeris Messages (APM and AEM), versions 1.0 and 2.0. It depends on `orbital_foundation` and includes a shared XML reader.
 
 ```elixir
 {:ok, message} = Orbital.Ccsds.decode(File.read!("trajectory.oem"))
@@ -107,7 +107,7 @@ Fresh VM peak RSS in MiB includes startup. The binary runs include the input
 ## Orbit Comprehensive Message
 
 `Orbital.Ccsds.Ocm` reads and writes OCM 3.0 in KVN and XML, including OCM
-members of XML NDM collections on input. The target is [502.0-B-3](https://ccsds.org/publications/bluebooks/entry/3073/)
+members of XML NDM collections. The target is [502.0-B-3](https://ccsds.org/publications/bluebooks/entry/3073/)
 (April 2023 with EC1 and EC2), matching the published [SANA XML schemas](https://sanaregistry.org/r/ndmxml_unqualified/).
 Technical Corrigendum 1 adds operator, emergency and SSA contacts, OWNER_URL,
 covariance TRAJ_ID links and USER_DEFINED_COMPOSITION_ sequences. These extensions
@@ -227,6 +227,49 @@ For OEM use a basename containing `oem`. Use a `.kvn` suffix for KVN.
 Then run `MIX_ENV=test ERL_FLAGS="+hms 1000000" /usr/bin/time -l mix run --no-compile dev/ccsds.exs ocm-measure /tmp/ocm.xml decode 3`,
 substituting `encode`, `file`, `reduce` or `stream` for `decode`.
 See the [Annex G fixtures and offline checks](test/fixtures/ocm/README.md).
+
+## Combined XML messages
+
+`decode_ndm/2` returns `{:ok, %Orbital.Ccsds.Ndm{}}`. Use `doc.messages` for the
+ordered list, including repeated families. The optional root `message_id` and
+`comments` precede the members. They are independent of each member's header.
+
+```elixir
+alias Orbital.Ccsds
+{:ok, doc} = Ccsds.decode_ndm(File.read!("combined.xml"))
+{:ok, data} = Ccsds.encode_ndm_to_iodata(doc, schema: "4.0.0")
+File.write!("out.xml", data)
+{:ok, xml} = Ccsds.encode_ndm(%Ccsds.Ndm{messages: [orbit, tracking]})
+```
+
+The collection must be nonempty. The XML writer emits one declaration,
+unqualified elements and a single `xmlns:xsi` on the root. As in the annex
+examples it omits the unused `ndm` prefix. Members have only `id` and `version`
+attributes. Each family validates its own header and data. Originators, dates
+and identifiers can differ. The iodata path retains the member elements
+without flattening each document. [CCSDS 505.0-B-2 §§3.1, 4.14](https://ccsds.org/Pubs/505x0b2s.pdf)
+
+The writer requires one common edition, even when the default `schema: nil`
+omits the location hint. An explicit edition writes the corresponding
+[SANA master URL](https://sanaregistry.org/r/ndmxml_unqualified/).
+Use `schema: {"4.0.0", "local/master.xsd"}` for a mirror. The library never
+fetches it. Compatibility checks cover family versions. Use the offline
+schema validator for the full XML constraints.
+
+| Edition | OPM, OMM, OEM | OCM | APM, AEM | ACM | TDM | CDM |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2.0.0 | 2.0 | — | 1.0 | — | 2.0 | 1.0 |
+| 3.0.0 | 3.0 | 3.0 | 1.0 | — | 2.0 | 1.0 |
+| 4.0.0 | 3.0 | 3.0 | 2.0 | 2.0 | 2.0 | 1.0 |
+
+Without a hint, draft CDM 2.0 can replace CDM 1.0 in the last row.
+TDM 1.0 can appear only with other TDM 1.0 messages. Neither combination
+has a pinned master. The reader accepts mixed versions that the writer
+rejects. A conflict returns `:incompatible_versions` with the first conflicting
+tag and one-based `ParseError.member`. Member validation errors also include
+that position on read and write. XML scanner errors may carry only a line.
+Orekit 13.1.7 reads the ordered members and root comments but rejects a root
+`MESSAGE_ID`. Its ACM reader expects `SENSOR` where SANA uses `sensorData`.
 
 ## XML input and throughput
 
@@ -488,6 +531,31 @@ The reader accepts KVN, XML and CDM members of XML NDM collections. The declared
 Object states are six-tuples in km and km/s in the declared reference frame. Relative state components use metres and m/s in OBJECT1's RTN frame. Each covariance has its own frame and representation. A lower triangle is a row-major tuple of 21, 28, 36 or 45 elements in the table's metre-based units. The first 21 elements are always the position/velocity block. The draft also supports alternate XYZ matrices, three sigmas with their nine eigenvector components, covariance scale factors, DCP vectors and hard-body inputs. Reported probabilities are scalars or, with draft percentiles, ordered tuples. The reader preserves supplied zeroes. Missing optional fields remain absent.
 
 CDM 1.0 XML uses the unit-attribute policy of the SANA NDM/XML 4.0.0 schema. For example, omitting the miss-distance unit implies metres. Cartesian state and covariance elements require units. In KVN, all dimensional values require their table units. [Published examples and independent checks](test/fixtures/cdm/README.md)
+
+### Writing conjunction messages
+
+```elixir
+alias Orbital.Ccsds.Cdm
+{:ok, message} = Cdm.decode(File.read!("input.cdm"))
+{:ok, kvn} = Cdm.encode(message)
+{:ok, data} = Cdm.encode_to_iodata(message, format: :xml)
+```
+
+Both writers preserve the header version and reject a different `version:`.
+They emit table units, original validated epoch text and numbers at the shared
+16-digit precision, including signed zero. The draft supports XYZ and
+sigma/eigenvector alternatives alongside RTN, percentile probabilities,
+additional covariance data and ordered user fields. The draft XML follows
+Tables 4-1 and 4-2. Its referenced schema is unpublished.
+
+Output is strict. Producer corrections use their interpreted values, and
+deviation records are omitted. Negative drag area per mass or SEDR fails
+validation. XML requires all six relative vector components if any are present.
+KVN requires printable ASCII and at most 254 bytes per line. A data-level
+comment or a comment in an otherwise empty XML block attaches to the next
+field's block in KVN. Trailing comments without a field are rejected.
+See the [offline exchange checks](test/fixtures/cdm/README.md) for the draft
+features that require special handling in other readers.
 
 ### Reading producer CDMs
 

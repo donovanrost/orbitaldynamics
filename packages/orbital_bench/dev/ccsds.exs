@@ -79,8 +79,11 @@ defmodule CcsdsBench do
     end
 
     root = Path.expand("../../orbital_ccsds/test/fixtures/g10.xml", __DIR__)
-    [_, omm] = String.split(File.read!(root), "?>", parts: 2)
-    collection = IO.iodata_to_binary(["<ndm>", List.duplicate(omm, 1000), "</ndm>"])
+    {:ok, omm} = Orbital.Ccsds.Omm.decode(File.read!(root))
+
+    {:ok, collection} =
+      Orbital.Ccsds.encode_ndm(%Orbital.Ccsds.Ndm{messages: List.duplicate(omm, 1000)})
+
     measure("collection", 1000, fn -> Orbital.Ccsds.decode_ndm(collection) end)
   end
 
@@ -243,23 +246,31 @@ defmodule CdmBench do
     directory = Path.expand("../../orbital_ccsds/dev", __DIR__)
     Code.require_file("cdm_examples.exs", directory)
 
-    for name <- ["b1c2-2.kvn", "b1c2-4.xml"] do
+    for name <- ~w(b1c2-2.kvn b1c2-4.xml p11-2.kvn p11-4.xml) do
       bytes = apply(CdmExamples, :repaired, [name])
       {:ok, msg} = Orbital.Ccsds.decode(bytes)
-      count = 10_000
+      format = if String.ends_with?(name, "xml"), do: :xml, else: :kvn
 
-      {us, :ok} =
-        :timer.tc(fn ->
-          Enum.each(1..count, fn _ -> {:ok, _} = Orbital.Ccsds.decode(bytes) end)
-        end)
+      for {op, f} <- [
+            decode: fn -> Orbital.Ccsds.decode(bytes) end,
+            encode: fn -> Orbital.Ccsds.Cdm.encode(msg, format: format) end
+          ] do
+        sample(f)
+        times = for _ <- 1..5, do: sample(f)
 
-      IO.inspect(%{
-        example: name,
-        count: count,
-        us_per_message: us / count,
-        words: :erts_debug.size(msg)
-      })
+        IO.inspect(%{
+          example: name,
+          operation: op,
+          us_per_message: Enum.at(Enum.sort(times), 2),
+          words: :erts_debug.size(msg)
+        })
+      end
     end
+  end
+
+  defp sample(f) do
+    {us, :ok} = :timer.tc(fn -> Enum.each(1..1000, fn _ -> {:ok, _} = f.() end) end)
+    us / 1000
   end
 end
 

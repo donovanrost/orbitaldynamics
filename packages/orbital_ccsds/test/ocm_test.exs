@@ -95,15 +95,11 @@ defmodule Orbital.Ccsds.OcmTest do
   end
 
   test "G-22 mixed collection" do
-    input =
-      source(22)
-      |> String.replace(original(22), repaired(22))
-      |> String.replace(
-        "<maneuverParameters>",
-        "<spacecraftParameters><MASS>100</MASS></spacecraftParameters><maneuverParameters>"
-      )
+    input = collection()
 
-    assert {:ok, [%Ccsds.Opm{}, %Ccsds.Omm{}, %Ccsds.Oem{}, m]} = Ccsds.decode_ndm(input)
+    assert {:ok, %Orbital.Ccsds.Ndm{messages: [%Ccsds.Opm{}, %Ccsds.Omm{}, %Ccsds.Oem{}, m]}} =
+             Ccsds.decode_ndm(input)
+
     assert m == msg(22)
   end
 

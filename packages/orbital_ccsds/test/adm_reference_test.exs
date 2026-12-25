@@ -14,7 +14,7 @@ defmodule Orbital.Ccsds.AdmReferenceTest do
   test "Orekit reads all three constituents of the complete published collection" do
     assert @refs["g12.xml"] == %{"members" => 3}
 
-    assert {:ok, [%Apm{}, %Aem{}, %Orbital.Ccsds.Acm{}]} =
+    assert {:ok, %Orbital.Ccsds.Ndm{messages: [%Apm{}, %Aem{}, %Orbital.Ccsds.Acm{}]}} =
              Orbital.Ccsds.decode_ndm(File.read!(Path.join(@root, "g12.xml")))
   end
 
@@ -55,7 +55,7 @@ defmodule Orbital.Ccsds.AdmReferenceTest do
 
   defp source("g12-" <> family) do
     bytes = File.read!(Path.join(@root, "g12.xml"))
-    {:ok, [a, b, _]} = Orbital.Ccsds.decode_ndm(bytes)
+    {:ok, %Orbital.Ccsds.Ndm{messages: [a, b, _]}} = Orbital.Ccsds.decode_ndm(bytes)
     if family == "apm.xml", do: a, else: b
   end
 

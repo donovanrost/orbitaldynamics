@@ -2,7 +2,7 @@
 dest = System.fetch_env!("ADM_EXCHANGE")
 alias Orbital.Ccsds.{Apm, Aem}
 collection = File.read!("test/fixtures/adm/g12.xml")
-{:ok, [apm, aem, _]} = Orbital.Ccsds.decode_ndm(collection)
+{:ok, %Orbital.Ccsds.Ndm{messages: [apm, aem, _]}} = Orbital.Ccsds.decode_ndm(collection)
 
 for {msg, family, name} <- [{apm, Apm, "g12-apm"}, {aem, Aem, "g12-aem"}] do
   {:ok, xml} = family.encode(msg, format: :xml)

@@ -25,6 +25,13 @@ defmodule Orbital.Ccsds.Cdm.Xml do
   @wrappers1 ~w(odParameters additionalParameters stateVector covarianceMatrix)
   @wrappers2 ~w(odParameters physicalParameters stateVector covarianceMatrixRTN covarianceMatrixXYZ covarianceMatrixSig3Eigvec3 additionalCovariance)
   @relative_vector ~w(RELATIVE_POSITION_R RELATIVE_POSITION_T RELATIVE_POSITION_N RELATIVE_VELOCITY_R RELATIVE_VELOCITY_T RELATIVE_VELOCITY_N)
+  def relative_vector, do: @relative_vector
+
+  for {v, tags} <- [{"1.0", @wrappers1}, {"2.0", @wrappers2}] do
+    wrappers = for tag <- tags, do: {Map.fetch!(@blocks, tag), tag}
+    def wrappers(unquote(v)), do: unquote(Macro.escape(wrappers))
+  end
+
   def container?(tag), do: is_map_key(@blocks, tag)
   def attribute?("USER_DEFINED", "parameter", "userDefinedParameters"), do: true
 

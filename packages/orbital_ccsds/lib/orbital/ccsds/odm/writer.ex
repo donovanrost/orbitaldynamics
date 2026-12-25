@@ -19,7 +19,7 @@ defmodule Orbital.Ccsds.Odm.Writer do
   }
   @header_keys ~w(CLASSIFICATION CREATION_DATE ORIGINATOR MESSAGE_ID)
 
-  def write(type, msg, opts) do
+  def write(type, msg, opts, mode \\ :document) do
     format = Keyword.get(opts, :format, :kvn)
     version = Keyword.get(opts, :version, msg.header.version)
     unless format in [:kvn, :xml], do: ParseError.fail(:invalid_value, nil, "format")
@@ -33,7 +33,7 @@ defmodule Orbital.Ccsds.Odm.Writer do
     header = Orbital.Ccsds.Ndm.Fields.header_fields(h)
     head = [comments(h.comments, format), fields(header, @header_keys, format, version)]
     segments = Enum.map(msg.segments, &segment(type, &1, format, version))
-    Orbital.Ccsds.Ndm.Envelope.write(type, version, format, head, segments)
+    Orbital.Ccsds.Ndm.Envelope.write(type, version, format, head, segments, mode)
   end
 
   defp segment(type, s, format, v) do

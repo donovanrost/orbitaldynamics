@@ -38,7 +38,7 @@ defmodule Orbital.Ccsds.AcmTest do
     [apm, aem, acm] =
       Regex.scan(~r/<(?:apm|aem|acm) .*?<\/(?:apm|aem|acm)>/s, collection()) |> List.flatten()
 
-    assert {:ok, [%Acm{}, %Ccsds.Aem{}, %Ccsds.Apm{}]} =
+    assert {:ok, %Orbital.Ccsds.Ndm{messages: [%Acm{}, %Ccsds.Aem{}, %Ccsds.Apm{}]}} =
              Ccsds.decode_ndm("<ndm><COMMENT>test</COMMENT>" <> acm <> aem <> apm <> "</ndm>")
   end
 

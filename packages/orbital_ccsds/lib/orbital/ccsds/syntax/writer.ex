@@ -12,6 +12,19 @@ defmodule Orbital.Ccsds.Syntax.Writer do
     [bytes, "\n"]
   end
 
+  def text!(text, key, format) do
+    unless is_binary(text) and
+             if(format == :kvn,
+               do: not Regex.match?(~r/[^ -~]/, text),
+               else:
+                 byte_size(text) <= 1_048_576 and String.valid?(text) and
+                   not Regex.match?(~r/[\x00-\x08\x0A-\x1F\x{FFFE}\x{FFFF}]/u, text)
+             ),
+           do: ParseError.fail(:invalid_character, nil, key)
+
+    text
+  end
+
   def escape(text) do
     if :binary.match(text, ["&", "<", ">", "\""]) == :nomatch do
       text

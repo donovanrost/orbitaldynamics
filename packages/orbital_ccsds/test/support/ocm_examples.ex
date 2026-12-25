@@ -5,6 +5,15 @@ defmodule OcmExamples do
     File.read!(Path.expand("../fixtures/ocm/g#{i}.#{ext}", __DIR__))
   end
 
+  def collection do
+    source(22)
+    |> String.replace(original(22), repaired(22))
+    |> String.replace(
+      "<maneuverParameters>",
+      "<spacecraftParameters><MASS>100</MASS></spacecraftParameters><maneuverParameters>"
+    )
+  end
+
   def original(22), do: Regex.run(~r/<ocm .*?<\/ocm>/s, source(22)) |> hd()
   def original(i), do: source(i)
 

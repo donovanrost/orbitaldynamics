@@ -4,7 +4,9 @@ defmodule Orbital.Ccsds.Tdm.Writer do
   alias Orbital.Ccsds.Ndm.Fields, as: Common
   import Orbital.Ccsds.Syntax.Writer
 
-  def write(%{header: %Orbital.Ccsds.Header{}, segments: segments} = msg, opts)
+  def write(msg, opts, mode \\ :document)
+
+  def write(%{header: %Orbital.Ccsds.Header{}, segments: segments} = msg, opts, mode)
       when is_list(segments) do
     version = Keyword.get(opts, :version, msg.header.version)
     format = Keyword.get(opts, :format, :kvn)
@@ -21,10 +23,10 @@ defmodule Orbital.Ccsds.Tdm.Writer do
     if msg.segments == [], do: ParseError.fail(:missing_keyword, nil, "segment")
     segments = Enum.map(msg.segments, &segment(&1, format, version))
 
-    Orbital.Ccsds.Ndm.Envelope.write(:tdm, version, format, header, segments)
+    Orbital.Ccsds.Ndm.Envelope.write(:tdm, version, format, header, segments, mode)
   end
 
-  def write(_, _), do: ParseError.fail(:invalid_value, nil, "tdm")
+  def write(_, _, _), do: ParseError.fail(:invalid_value, nil, "tdm")
 
   defp segment(
          %Orbital.Ccsds.Tdm.Segment{metadata: meta, observations: rows, comments: comments} =

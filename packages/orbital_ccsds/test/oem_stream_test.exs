@@ -198,6 +198,8 @@ defmodule Orbital.Ccsds.OemStreamTest do
     end
 
     [_, body] = :binary.split(xml, "?>")
-    assert {:ok, [^m, ^m]} = Ccsds.decode_ndm("<ndm>" <> body <> body <> "</ndm>")
+
+    assert {:ok, %Orbital.Ccsds.Ndm{messages: [^m, ^m]}} =
+             Ccsds.decode_ndm("<ndm>" <> body <> body <> "</ndm>")
   end
 end

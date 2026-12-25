@@ -3,33 +3,72 @@ defmodule Orbital.Ccsds.Ndm.Xml do
   alias Orbital.Ccsds.ParseError
   @xmlns ["", "urn:ccsds:schema:ndmxml"]
 
-  def decode(bytes, collection, families, init \\ nil) do
-    rows = reduce(bytes, collection, families, init, [], fn msg, acc -> [msg | acc] end)
+  def decode(bytes, collection, families, init \\ nil, convert \\ &Function.identity/1) do
+    state = new(collection, families, init, [], fn msg, acc -> [convert.(msg) | acc] end)
+    result = scan(bytes, state)
 
-    case {collection, Enum.reverse(rows)} do
-      {true, messages} -> messages
-      {false, [message]} -> message
-      _ -> ParseError.fail(:unsupported_message, nil, "root")
+    case {collection, Enum.reverse(result.messages)} do
+      {true, messages} ->
+        %Orbital.Ccsds.Ndm{
+          messages: messages,
+          message_id: result.message_id,
+          comments: Enum.reverse(result.comments)
+        }
+
+      {false, [message]} ->
+        message
+
+      _ ->
+        ParseError.fail(:unsupported_message, nil, "root")
     end
   end
 
   def reduce(bytes, collection, families, init, acc, fun) do
     state = new(collection, families, init, acc, fun)
 
+    scan(bytes, state).messages
+  end
+
+  defp scan(bytes, %{families: families} = state) do
     shortcut =
       case families["oem"] do
-        {:oem, module} -> &module.shortcut/5
-        nil -> nil
+        {:oem, module} when state.collection == true ->
+          fn ns, tag, bytes, line, s ->
+            try do
+              module.shortcut(ns, tag, bytes, line, s)
+            rescue
+              e in ParseError -> raise ParseError.member(e, s.member)
+            end
+          end
+
+        {:oem, module} ->
+          &module.shortcut/5
+
+        nil ->
+          nil
       end
 
-    result = Orbital.Ccsds.Syntax.Xml.reduce(bytes, state, &handle/3, shortcut)
+    handler = if state.collection == true, do: &collection_event/3, else: &handle/3
+    result = Orbital.Ccsds.Syntax.Xml.reduce(bytes, state, handler, shortcut)
     unless result.started, do: ParseError.fail(:unsupported_message, nil, "root")
-    result.messages
+    result
+  end
+
+  defp collection_event(event, line, s) do
+    handle(event, line, s)
+  rescue
+    e in ParseError ->
+      if s.family || (s.stack == ["ndm"] and e.keyword not in ["MESSAGE_ID", "COMMENT", "ndm"]),
+        do: raise(ParseError.member(e, s.member)),
+        else: reraise(e, __STACKTRACE__)
   end
 
   def new(collection, families, init, acc, fun) do
     %{
       collection: collection,
+      member: 1,
+      message_id: nil,
+      comments: [],
       index: nil,
       families: families,
       init: init,
@@ -68,9 +107,10 @@ defmodule Orbital.Ccsds.Ndm.Xml do
     s = enter(s, ns, tag, attrs, line)
 
     text =
-      if tag == "COMMENT" and s.builder != nil and s.builder.type in [:apm, :aem],
-        do: raw,
-        else: Orbital.Ccsds.Syntax.Whitespace.trim(raw)
+      if (tag == "COMMENT" and s.builder != nil and s.builder.type in [:apm, :aem, :cdm]) or
+           (tag in ["COMMENT", "MESSAGE_ID"] and s.stack == [tag, "ndm"]),
+         do: raw,
+         else: Orbital.Ccsds.Syntax.Whitespace.trim(raw)
 
     container =
       tag in ["ndm", "body", "data", "segment"] or
@@ -100,8 +140,9 @@ defmodule Orbital.Ccsds.Ndm.Xml do
     unless ns in @xmlns, do: ParseError.fail(:unexpected_namespace, line, tag)
     parent = List.first(s.stack)
 
-    if parent == "ndm" and tag != "COMMENT" and not is_map_key(s.families, tag),
-      do: ParseError.fail(:unsupported_message, line, tag)
+    if parent == "ndm" and tag not in ["COMMENT", "MESSAGE_ID"] and
+         not is_map_key(s.families, tag),
+       do: ParseError.fail(:unsupported_message, line, tag)
 
     attrs = attributes(attrs, tag, parent, s, line)
     s = start(s, parent, tag, attrs, line)
@@ -137,6 +178,12 @@ defmodule Orbital.Ccsds.Ndm.Xml do
   defp start(%{collection: true} = s, nil, "ndm", _, _), do: s
 
   defp start(%{started: false} = s, "ndm", "COMMENT", _, _), do: s
+
+  defp start(%{started: false, message_id: nil, comments: []} = s, "ndm", "MESSAGE_ID", _, _),
+    do: s
+
+  defp start(_, "ndm", tag, _, line) when tag in ["MESSAGE_ID", "COMMENT"],
+    do: ParseError.fail(:unexpected_order, line, tag)
 
   defp start(s, parent, tag, attrs, line) when parent in [nil, "ndm"] do
     unless Map.has_key?(s.families, tag) and parent == "ndm" == (s.collection == true),
@@ -192,7 +239,15 @@ defmodule Orbital.Ccsds.Ndm.Xml do
       do: ParseError.fail(:missing_keyword, line, "segment")
 
     msg = s.family.finish(s.builder, line)
-    %{s | messages: s.emit.(msg, s.messages), started: true, builder: nil, family: nil}
+
+    %{
+      s
+      | messages: s.emit.(msg, s.messages),
+        started: true,
+        member: s.member + 1,
+        builder: nil,
+        family: nil
+    }
   end
 
   defp stop(s, "body", "segment", _, line) do
@@ -200,7 +255,8 @@ defmodule Orbital.Ccsds.Ndm.Xml do
     s
   end
 
-  defp stop(s, "ndm", "COMMENT", _, _), do: s
+  defp stop(s, "ndm", "COMMENT", text, _), do: %{s | comments: [text | s.comments]}
+  defp stop(s, "ndm", "MESSAGE_ID", text, _), do: %{s | message_id: text}
   defp stop(s, _, "ndm", _, _), do: s
   defp stop(s, parent, tag, val, line), do: s.family.stop(s, parent, tag, val, line)
 end

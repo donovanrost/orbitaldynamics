@@ -4,7 +4,7 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Writer do
   alias Orbital.Ccsds.Ndm.Comprehensive.{Block, Builder, History}
   import Orbital.Ccsds.Syntax.Writer, only: [escape: 1, wrap: 2]
 
-  def write(msg, opts, spec) do
+  def write(msg, opts, spec, mode \\ :document) do
     fmt = Keyword.get(opts, :format, :kvn)
     unless fmt in [:kvn, :xml], do: ParseError.fail(:invalid_option, nil, "format")
 
@@ -36,7 +36,7 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Writer do
 
     Builder.finish(b, nil)
     body = if fmt == :xml, do: wrap("segment", [meta, wrap("data", data)]), else: [meta, data]
-    Ndm.Envelope.write(spec.type, spec.version, fmt, head, body)
+    Ndm.Envelope.write(spec.type, spec.version, fmt, head, body, mode)
   end
 
   defp section(%Block{kind: kind} = block, b) do

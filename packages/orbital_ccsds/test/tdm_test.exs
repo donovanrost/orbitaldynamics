@@ -238,7 +238,7 @@ defmodule Orbital.Ccsds.TdmTest do
     [_, xml] = String.split(tdm, "?>", parts: 2)
     [_, omm] = String.split(read("g10.xml"), "?>", parts: 2)
 
-    assert {:ok, [^m, %Ccsds.Omm{}, ^m]} =
+    assert {:ok, %Orbital.Ccsds.Ndm{messages: [^m, %Ccsds.Omm{}, ^m]}} =
              Ccsds.decode_ndm("<ndm>" <> xml <> omm <> xml <> "</ndm>")
 
     assert {:ok, ^m} =

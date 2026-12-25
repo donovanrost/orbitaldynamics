@@ -77,7 +77,7 @@ defmodule Orbital.Ccsds.Cdm.Value do
 
   def parse(:integer, text, key, _, _, line) do
     case Integer.parse(text) do
-      {n, ""} when n in 0..2_147_483_647 -> n
+      {n, ""} -> integer!(n, key, line)
       _ -> ParseError.fail(:invalid_integer, line, key)
     end
   end
@@ -85,13 +85,7 @@ defmodule Orbital.Ccsds.Cdm.Value do
   def parse(:number, text, key, _, _, line) do
     n = Number.read(text, line, key)
 
-    if (key == "RESIDUALS_ACCEPTED" and not (n >= 0 and n <= 100)) or
-         (key in ~w(MASS SEDR RECOMMENDED_OD_SPAN ACTUAL_OD_SPAN WEIGHTED_RMS CD_AREA_OVER_MASS CR_AREA_OVER_MASS MISS_DISTANCE RELATIVE_SPEED SCREEN_VOLUME_X SCREEN_VOLUME_Y SCREEN_VOLUME_Z SCREEN_VOLUME_RADIUS HBR) and
-            n < 0) or
-         (String.starts_with?(key, "AREA_") and n < 0),
-       do: ParseError.fail(:invalid_value, line, key)
-
-    n
+    number!(n, key, line)
   end
 
   def parse(:probability, text, key, _, _, line), do: probability(text, key, line)
@@ -116,7 +110,7 @@ defmodule Orbital.Ccsds.Cdm.Value do
       item <- String.split(text),
       do:
         case Integer.parse(item) do
-          {n, ""} when n in 0..100 -> n
+          {n, ""} -> percentile!(n, key, line)
           _ -> ParseError.fail(:invalid_value, line, key)
         end
     )
@@ -132,8 +126,27 @@ defmodule Orbital.Ccsds.Cdm.Value do
     List.to_tuple(Enum.map(items, &Number.read(&1, line, key)))
   end
 
+  def integer!(n, _, _) when n in 0..2_147_483_647, do: n
+  def integer!(_, key, line), do: ParseError.fail(:invalid_integer, line, key)
+  def percentile!(n, _, _) when n in 0..100, do: n
+  def percentile!(_, key, line), do: ParseError.fail(:invalid_value, line, key)
+
   defp probability(text, key, line) do
     n = Number.read(text, line, key)
+    probability!(n, key, line)
+  end
+
+  def number!(n, key, line) do
+    if (key == "RESIDUALS_ACCEPTED" and not (n >= 0 and n <= 100)) or
+         (key in ~w(MASS SEDR RECOMMENDED_OD_SPAN ACTUAL_OD_SPAN WEIGHTED_RMS CD_AREA_OVER_MASS CR_AREA_OVER_MASS MISS_DISTANCE RELATIVE_SPEED SCREEN_VOLUME_X SCREEN_VOLUME_Y SCREEN_VOLUME_Z SCREEN_VOLUME_RADIUS HBR) and
+            n < 0) or
+         (String.starts_with?(key, "AREA_") and n < 0),
+       do: ParseError.fail(:invalid_value, line, key)
+
+    n
+  end
+
+  def probability!(n, key, line) do
     unless n >= 0 and n <= 1, do: ParseError.fail(:invalid_value, line, key)
     n
   end

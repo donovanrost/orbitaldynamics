@@ -2,6 +2,7 @@
 # ERL_FLAGS='+S 2:2' mix run dev/ndm_xml_bench.exs oem 100000 prepare /tmp
 # ERL_FLAGS='+S 2:2' /usr/bin/time -l mix run dev/ndm_xml_bench.exs oem 100000 decode /tmp
 # OEM: tokenize, decode, encode, kvn-decode, kvn-encode. OMM: tokenize, decode.
+# OMM and CDM: paired, collection, standalone (retained XML iodata).
 # Prefix a stage with heap- for a separate GC-traced run. idle measures VM overhead.
 defmodule NdmXmlBench do
   alias Orbital.Ccsds.{Oem, Omm}
@@ -24,9 +25,8 @@ defmodule NdmXmlBench do
 
   def xml("omm", n) do
     {:ok, m} = Omm.decode(File.read!("test/fixtures/g07.kvn"))
-    {:ok, x} = Omm.encode(m, format: :xml)
-    [_, body] = :binary.split(x, "?>")
-    "<ndm>" <> :binary.copy(body, n) <> "</ndm>"
+    {:ok, x} = Orbital.Ccsds.encode_ndm(%Orbital.Ccsds.Ndm{messages: List.duplicate(m, n)})
+    x
   end
 
   def xml(type, n) do
@@ -46,6 +46,18 @@ defmodule NdmXmlBench do
           {:ok, kvn} = Oem.encode(fixture(type, n))
           File.write!(path <> ".kvn", kvn)
         end
+
+      "paired" ->
+        stages = for name <- ["collection", "standalone"], do: {name, stage(name, type, n, path)}
+        for {_, f} <- stages, do: sample(f, n)
+
+        pairs =
+          for i <- 1..8 do
+            order = if rem(i, 2) == 1, do: stages, else: Enum.reverse(stages)
+            Map.new(order, fn {name, f} -> {name, sample(f, n)} end)
+          end
+
+        IO.inspect({type, n, :us_per_record, pairs}, width: 180)
 
       "idle" ->
         :ok
@@ -73,6 +85,36 @@ defmodule NdmXmlBench do
         IO.inspect({type, n, name, :us_per_record, Enum.at(Enum.sort(times), 2), times},
           width: 200
         )
+    end
+  end
+
+  defp stage(name, type, n, _) when name in ["collection", "standalone"] do
+    {:ok, m} =
+      case type do
+        "omm" ->
+          Omm.decode(File.read!("test/fixtures/g07.kvn"))
+
+        "cdm" ->
+          Code.require_file("cdm_examples.exs", __DIR__)
+          Orbital.Ccsds.Cdm.decode(apply(CdmExamples, :repaired, ["b1c2-2.kvn"]))
+      end
+
+    doc = %Orbital.Ccsds.Ndm{messages: List.duplicate(m, n)}
+
+    case name do
+      "collection" ->
+        fn -> Orbital.Ccsds.encode_ndm_to_iodata(doc) end
+
+      "standalone" ->
+        fn ->
+          items =
+            Enum.map(doc.messages, fn msg ->
+              {:ok, data} = msg.__struct__.encode_to_iodata(msg, format: :xml)
+              data
+            end)
+
+          {:ok, items}
+        end
     end
   end
 

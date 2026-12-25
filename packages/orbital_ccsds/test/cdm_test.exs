@@ -355,7 +355,7 @@ defmodule Orbital.Ccsds.CdmTest do
     omm =
       File.read!(Path.join(__DIR__, "fixtures/g10.xml")) |> String.replace(~r/^<\?xml.*?\?>/, "")
 
-    assert {:ok, [%Cdm{} = msg, %Ccsds.Omm{}, %Cdm{}]} =
+    assert {:ok, %Orbital.Ccsds.Ndm{messages: [%Cdm{} = msg, %Ccsds.Omm{}, %Cdm{}]}} =
              Ccsds.decode_ndm("<ndm>" <> one <> omm <> two <> "</ndm>")
 
     assert elem(msg.objects, 1).comments.data == ["Object2 Data"]
@@ -554,7 +554,8 @@ defmodule Orbital.Ccsds.CdmProducerTest do
     ndm = "<ndm>" <> body.(bad) <> body.(omm) <> body.(clean) <> "</ndm>"
     assert {:error, _} = Ccsds.decode_ndm(ndm)
 
-    assert {:ok, [%{deviations: [d]}, %Ccsds.Omm{}, %{deviations: []}]} =
+    assert {:ok,
+            %Orbital.Ccsds.Ndm{messages: [%{deviations: [d]}, %Ccsds.Omm{}, %{deviations: []}]}} =
              Ccsds.decode_ndm(ndm, cdm_profile: :producer)
 
     assert d.line ==

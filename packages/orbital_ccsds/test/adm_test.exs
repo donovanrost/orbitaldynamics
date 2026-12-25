@@ -27,7 +27,8 @@ defmodule Orbital.Ccsds.AdmTest do
   end
 
   test "combined Annex G example preserves each constituent in order" do
-    assert {:ok, [%Apm{}, %Aem{}, %Ccsds.Acm{}]} = Ccsds.decode_ndm(fixture("g12.xml"))
+    assert {:ok, %Orbital.Ccsds.Ndm{messages: [%Apm{}, %Aem{}, %Ccsds.Acm{}]}} =
+             Ccsds.decode_ndm(fixture("g12.xml"))
   end
 
   test "legacy repeated axes and unpaired rates retain their ordering and ambiguity" do
