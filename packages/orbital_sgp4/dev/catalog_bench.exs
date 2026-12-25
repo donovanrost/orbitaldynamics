@@ -57,7 +57,10 @@ run = fn ->
       {:ok, %{status: codes}} = Batch.propagate_catalog(elements, first..(first + tile - 1), grid)
       true = codes == :binary.copy(<<0>>, tile * length(epochs))
       byte_size(codes)
-    end, timeout: :infinity, ordered: false)
+    end,
+    timeout: :infinity,
+    ordered: false
+  )
   |> Enum.reduce(0, fn {:ok, num}, acc -> num + acc end)
 end
 
