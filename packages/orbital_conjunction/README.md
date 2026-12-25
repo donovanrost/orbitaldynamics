@@ -108,19 +108,6 @@ Six of 65 references have multiple maxima above the flux cutoff, all Alfano case
 
 Run `ERL_FLAGS='+S 1:1' mix run dev/pc3d_benchmark.exs usage` for 31 timed native calls per input after warm-up. Across 84 per-input medians, median / nearest-rank p99 were 21.1 / 52.9 µs including dispatch, 4 / 18 peak-overlap solves, 12.5 / 54 iterations and level 1 / 15.
 
-Run `ERL_FLAGS='+S 1:1' /usr/bin/time -l mix run dev/screening_benchmark.exs build 10000 mixed`. Replace `mixed` with `single` to repeat one geometry. Mixed runs displace alternate secondaries by 1,000 km. Append `off` to omit Pc3D or `floor0` to retain variation on every message. The table compares earlier triggered measurements with the curvilinear check at the example floor. Peak RSS includes encoding the complete report after the timed build.
-
-| Messages | Previous → current µs/CDM | Previous → current evaluations | Current RSS MiB | Current MB |
-|---|---:|---:|---:|---:|
-| 1,000 single | 6,293 → 6,733 | 1,000 → 1,000 | 362 | 8.1 |
-| 1,000 mixed | 3,436 → 3,873 | 667 → 740 | 370 | 7.6 |
-| 10,000 single | 7,568 → 6,277 | 10,000 → 10,000 | 2,078 | 80.8 |
-| 10,000 mixed | 3,395 → 4,785 | 6,696 → 7,448 | 2,920 | 76.0 |
-
-At the measured median, the usage call alone would take about 0.21 s per 10,000 messages, under 1% of the mixed build time. The rest of the increase includes extra integrations and report processing. These timings do not isolate garbage collection.
-
-Single runs trigger through variation and inaccuracy on every update. For 1,000 / 10,000 mixed updates, inaccuracy alone added 46 / 470 evaluations, curvilinear duration and offset together added 18 / 188, and offset alone added 9 / 94 displaced evaluations. No previous trigger was lost. The 175 / 1,790 failed checks already triggered through rectilinear offset. Trigger counts can overlap. The 10,000 mixed repeat took 4,674 µs/CDM. These wall times include the additional integrations and allocation of the resident report. Heap and garbage collection differences can dominate run-to-run changes, especially at 10,000 messages. The previous zero-floor mixed run took 4,133 µs/CDM for 7,449 evaluations. The new check improves coverage at the example floor without establishing a throughput advantage over zero-floor variation.
-
 ## Triage received CDMs
 
 `Orbital.Conjunction.Screening` produces a `conjunction_screening_report.v4` from a caller-owned collection of KVN and XML messages. The report covers the supplied messages. Operators can inspect each event's update history, the highest selected probability of collision (Pc), and the classification of its latest update. [NASA CARA risk assessment](https://www.nasa.gov/cara/step-2-close-approach-risk-assessment/)
@@ -136,6 +123,38 @@ opts = [source: "operator archive", version: "1", analysis_epoch: epoch]
 {:ok, _verified} = Screening.replay([{"pass-01.cdm", bytes}], policy, opts, lock)
 ```
 
+### Large collections and replay
+
+Pass a one-pass enumerable of `{relative_name, bytes}` pairs in any order. Each pair holds one KVN or XML CDM. Names follow the dataset manifest rules and must be unique after NFC normalization. Use a fresh destination under an existing directory.
+
+```elixir
+input = fn -> Stream.map(paths, fn {name, path} -> {name, File.read!(path)} end) end
+opts = [source: "archive", analysis_epoch: epoch, workers: 4]
+{:ok, %{report: metadata, lock: lock}} = Screening.run_to(input.(), policy, opts, "screen")
+:ok = Screening.verify("screen")
+summary = Screening.rows("screen", "events") |> Enum.take(1)
+{:ok, _} = Screening.replay_to(input.(), policy, opts, lock, "replayed")
+```
+
+`run_to/4` writes a staging directory and renames it on success. `replay_to/5` also checks the supplied lock before publishing. Keep the lock separately as a trusted reference. `verify/1` checks internal consistency, including the manifest, duplicate and conflict decisions, assessment evidence, policy, counts, grouping, order, summaries and digests. Replay checks the original bytes and reruns the numerical assessment. The lazy readers assume a verified, unchanged directory. `Screening.materialize/1` assembles the nested v4 map for small reports. It and the in-memory `run/3` and `replay/4` retain the result in memory.
+
+The `framed_ndjson.v1` directory has four files. Each record is canonical JSON followed by one LF.
+
+| File | Contents |
+| --- | --- |
+| `metadata.json` | One object with the transport name, v4 fields excluding arrays of rows, dataset descriptor excluding members, and a `streams` map of row counts, byte counts and SHA-256 digests including line endings |
+| `ledger.ndjson` | One member per name in ascending order, with `sha256` and `byte_count` from the manifest |
+| `events.ndjson` | Event summaries in ascending `event_id` order, without the nested updates |
+| `updates.ndjson` | Accepted updates with verbatim comments, in event order and then creation time, message ID and member name order |
+
+Use `Screening.rows(path, section)` with `"ledger"`, `"events"` or `"updates"`. Each event consumes the next `update_count` rows from the updates stream. The report hash covers the canonical v4 document including the reconstructed manifest and nested histories, excluding `report_sha256`. Transport settings do not affect the lock.
+
+Directory builds and verification use disk proportional to collection size. Private scratch defaults to the destination parent for builds and the system temporary directory for verification. Set `work_dir:` to an existing directory to override it. Scratch is removed on return or exception. The external sorter uses a 524,288-byte run target (`sort_bytes:`) and merges up to eight files at once. This target excludes VM, term decoding and I/O buffers. With fixed settings, resident storage is independent of row count, even for one event or one repeated message ID. Allow for the largest member, row and input chunk, plus caller-owned input, policy, Earth orientation and assumed covariance data. Named input defaults to one worker. With more workers the reader batches at most twice the worker count and waits for the batch before reading more.
+
+For a combined XML document, pass `{:ndm, File.stream!(path, 65_536)}`. The sequential fold accepts only CDM members. Member names are 1-based ordinals padded to 20 digits. A member's logical bytes are the canonical JSON of its decoded model, excluding absolute line numbers from deviation identity. The ledger retains those line numbers. A CDM parse error instead uses the canonical array `["rejected", name, error]`. The dataset provenance binds the entire original document as `ndm_sha256` and `ndm_byte_count`, including envelope comments and formatting. Malformed XML or an invalid envelope fails the whole operation. A member validation error produces a rejected row and parsing continues at the next member.
+
+### Screening policy and evidence
+
 The [example policy](test/fixtures/example_screening_policy.json) declares inclusive high and elevated Pc thresholds, the metric to compare, a log₁₀ discrepancy tolerance, a TCA grouping tolerance in seconds, an ordered radius-source list and a mapping from exact originator names to convention profiles. Optional fields set minimum accepted residuals (%), maximum weighted RMS by object type, and escalation to high when the reported miss (m) is within the resolved radius (m). The example's 10⁻⁴ and 10⁻⁷ thresholds are mission choices. The SDS handbook prints powers as “e^-4” and “e^-7” in its reportability table. The example uses decimal powers of ten. [NASA handbook](https://ntrs.nasa.gov/citations/20230002470) · [Spaceflight Safety Handbook, Annexes A and C](https://www.space-track.org/documents/SFS_Handbook_For_Operators_V1.7.pdf)
 
 Each originator has its own event series. An explicit conjunction identifier takes precedence. Otherwise, messages for the same unordered pair of catalog names and object designators are sorted by TCA and clustered within the policy tolerance of the earliest TCA in each cluster. A fallback event ID identifies the cluster in this collection. Adding an earlier TCA can change its anchor and ID on a later run. Select a tolerance that accommodates prediction drift and separates repeated encounters for the orbit regime. Overlapping explicit and inferred identities, close cluster boundaries and explicit identifiers shared across different pairs require review. Updates are ordered by creation instant, then message identifier and member name. Times ending in `_tai_s` use TAI seconds since J2000. Each update retains both objects in wire order. The `reported` map uses CCSDS field names and units (relative position in m, relative speed in m/s). Draft percentile Pc values remain paired with their percentiles. [CCSDS draft CDM](https://ccsds.org/wp-content/uploads/gravity_forms/9-6f599803174a64f5da08b9814720b5c4/2025/02/508x0p11.pdf)
@@ -144,7 +163,7 @@ The radius sources are `caller_combined` (supply `caller_combined_m`), `cara_rel
 
 Each update records its data-quality checks and their inputs. By default, null position covariance and, for the mapped SDS/CARA profiles, three diagonal entries each within ±2% of (10 × 6,378,137 m)² suppress recomputation. CARA describes the default position dispersion as ten Earth radii. This band covers both mean and equatorial radius conventions. The same profiles compare time since last observation at TCA with the OD fit duration. Missing evidence stays visible. Passing these checks covers only the evaluated subset of CARA Appendix P. The report counts the latest quality status of each event. Missing inputs yield `insufficient_evidence`. Failed quality checks, ambiguous grouping, Pc disagreement, malformed or conflicting comment evidence, recomputation errors and an indeterminate tier require review. Differences among available radii, non-unity scale factors and non-positive-definite covariance or its remediation are informational. A known high Pc can coexist with a review flag. For `max_of_both`, a known high input establishes high risk even if its counterpart is missing. Incomplete inputs that could change the tier give `indeterminate`. The latest `tier_floor` records the tier supported by the available Pc, and each update retains `selected_pc_lower_bound` when only part of the selected metric is known. Both projected sigmas and miss coordinates are in km. A signed log₁₀ change is defined only for two positive values.
 
-Supply `earth_orientation:` with physical IERS parameters at the relevant instant or a dataset-backed IERS timeline covering the TCA range for ITRF inputs. The replay lock binds the exact member bytes and names, policy, analysis epoch, reference data and report digest. Byte-identical messages with the same originator/message ID use the lowest member name as representative. A conflicting message key excludes all its members. By default the report includes errors for rejected members. Use `on_member_error: :fail` to receive the member accounting as an error when any rejection or conflict occurs. Duplicate paths and invalid collection envelopes fail the entire run.
+Supply `earth_orientation:` with physical IERS parameters at the relevant instant or a dataset-backed IERS timeline covering the TCA range for ITRF inputs. The replay lock binds the exact member bytes and names, policy, analysis epoch, reference data and report digest. Byte-identical messages with the same originator/message ID use the lowest member name as representative. A conflicting message key excludes all its members. By default the report includes errors for rejected members. Use `on_member_error: :fail` to return `{:error, {:member_errors, %{counts: counts, sample: sample}}}` on any rejection or conflict. Counts cover every status. The sample contains the first 64 error rows in name order. Duplicate paths and invalid collection envelopes fail the entire run.
 
 ### Covariance realism
 
@@ -158,20 +177,41 @@ The optional policy block `diagnostics` sets `max_probability` to `always` (defa
 
 ### Throughput and report size
 
-Each timed build decodes, groups and hashes the full input. Run `ERL_FLAGS='+S 2:2' /usr/bin/time -l mix run dev/screening_benchmark.exs build 10000 mixed` from this package. Omit `mixed` for the single geometry. Append `always` to force both diagnostics on. The mixed run cycles the workbook and displaces every other secondary by 1,000 km along the input X axis. Each result below is the median of three fresh processes on a shared host. The previous implementation was commit `652a4362c`. All builds used the same benchmark script and inputs, alternating execution order between revisions. The single workload repeats the first workbook geometry, while half the mixed workload has a large miss displacement and a different diagnostic sampling cost. RSS includes the VM and inputs. [Benchmark](dev/screening_benchmark.exs)
+The [benchmark](dev/screening_benchmark.exs) cycles the workbook in producer mode and displaces alternate secondaries by 1,000 km along the input X axis. Use `single` in place of `mixed` to repeat one geometry. Each stage runs in a fresh VM. Supply a new output path and use the same path for all four stages. The last two arguments are the sort budget in bytes and worker count. Screen and replay include lazy generation. Generate measures that work independently.
 
-| Geometry and diagnostics | 1,000 CDMs, µs/CDM | Peak RSS, MiB | 10,000 CDMs, µs/CDM | Peak RSS, MiB |
-|---|---:|---:|---:|---:|
-| Single, previous implementation | 1,872 | 176 | 3,232 | 894 |
-| Single, always | 1,659 | 173 | 1,335 | 622 |
-| Single, example policy | 2,413 | 175 | 1,542 | 676 |
-| Mixed, previous implementation | 2,618 | 160 | 1,588 | 776 |
-| Mixed, always | 1,288 | 160 | 1,474 | 687 |
-| Mixed, example policy | 1,236 | 168 | 1,029 | 813 |
+```sh
+export ERL_FLAGS='+S 4:4'
+for stage in generate screen verify replay; do
+  /usr/bin/time -l mix run dev/screening_benchmark.exs "$stage" 100000 mixed /tmp/screen 524288 4
+done
+```
 
-The single-geometry policy skipped zero diagnostics. Its 1,000-message timing range overlapped the previous implementation. In the mixed 10,000-message run the policy reduced median build time from 1,588 to 1,029 µs/CDM, while median peak RSS rose from 776 to 813 MiB. The build still retains the input collection and the complete report.
+A local four-scheduler run of the mixed workload measured the following times in µs per CDM. Peak RSS includes the VM. Each 100,000-update run consumed about 910 MB of generated input and wrote about 759 MB of report data. Both sort targets produced identical locks at each size.
 
-The single-geometry report grew from 6,920,094 to 6,990,425 bytes at 1,000 messages and from 69,240,600 to 69,940,933 bytes at 10,000 with the example policy. In the mixed 1,000-message run the policy skipped 470 maxima and 545 variations. A separate single-update screening build took 669 µs with an assumed secondary and 1,325 µs with two supplied covariances and both diagnostics. Reproduce that comparison with the `assumed 100 always` benchmark stage, then append `supplied`.
+| Updates | Sort target | Screen | Peak screen RSS (MiB) |
+| ---: | ---: | ---: | ---: |
+| 10,000 | 512 KiB | 1,712 | 128.5 |
+| 100,000 | 512 KiB | 1,748 | 131.9 |
+| 10,000 | 64 KiB | 1,814 | 113.5 |
+| 100,000 | 64 KiB | 1,853 | 116.0 |
+
+The previous resident build on this machine took 4,142 µs per mixed update and reached 683 MiB for the 10,000-row benchmark including validation. It used one scheduler and prebuilt input. For a same-scheduler comparison, selective call-time tracing on 1,000 rows gave the following breakdown. The framed run includes generation and file I/O. The previous run uses the in-memory sink. Tracing, VM heap growth and scheduler load affect these times.
+
+| Stage (µs/update) | Previous mixed | Framed mixed | Previous single | Framed single |
+| --- | ---: | ---: | ---: | ---: |
+| Decode | 411 | 295 | 416 | 263 |
+| Assessment adapter | 167 | 156 | 163 | 125 |
+| Nominal assessment | 25 | 31 | 27 | 26 |
+| Common-scale maximum | 66 | 116 | 86 | 178 |
+| Offset variation | 259 | 401 | 507 | 876 |
+| Three-dimensional assessment | 3,064 | 3,105 | 4,723 | 4,706 |
+| Row encoding and scratch write | — | 165 | — | 150 |
+| External sorting | — | 36 | — | 30 |
+| Grouping | 12 | 15 | 8 | 12 |
+| Final emission and digest | 62 | 29 | 148 | 23 |
+| Total including untraced work | 4,289 | 4,684 | 6,336 | 6,722 |
+
+These are exclusive times for the selected functions. The external sort includes nine calls to the file sorter. The mixed run evaluated 530 maxima and 455 variations. The 3D calculation dominated serial time, which motivated optional parallel assessment. The framed serial pass paid for additional sorting and I/O. The measured digest cost alone does not establish a cause for earlier build-time changes.
 
 In nine alternating same-process trials, constructing and propagating the three STM rows took 142.4 ms per 10,000 Kepler calls, down from 181.8 ms before replacing the indexed row loops. Integrating the ordinary disc rule took 103.4 ms per 5,000 calls, down from 125.8 ms before replacing the closure-based reduction.
 

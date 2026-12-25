@@ -1,4 +1,4 @@
-# Each invocation measures one stage. Use /usr/bin/time -l for the build stage.
+# Use /usr/bin/time -l in a fresh VM for each framed stage.
 alias Orbital.Conjunction.{Cdm, Screening}
 alias Screening.{Assessment, Events, ReportSpec}
 alias Orbital.Foundation.Epoch
@@ -36,8 +36,8 @@ opts = [source: "synthetic CARA-derived benchmark", analysis_epoch: Epoch.new!(0
 profile = if "mixed" in options, do: :producer, else: :strict
 opts = Keyword.put(opts, :cdm_profile, profile)
 
-files = fn ->
-  for i <- 0..(n - 1) do
+generate = fn ->
+  Stream.map(0..(n - 1), fn i ->
     name = Integer.to_string(i)
 
     tca =
@@ -69,7 +69,42 @@ files = fn ->
      bytes
      |> String.replace(~r/^MESSAGE_ID\s*=.*$/m, "MESSAGE_ID = " <> name)
      |> String.replace(~r/^TCA\s*=.*$/m, "TCA = " <> tca)}
-  end
+  end)
+end
+
+files = fn -> Enum.to_list(generate.()) end
+
+if stage in ~w(generate screen verify replay) do
+  [path, budget, workers] = Enum.take(options, -3)
+  opts = opts ++ [workers: String.to_integer(workers), sort_bytes: String.to_integer(budget)]
+
+  task =
+    case stage do
+      "generate" ->
+        fn -> Enum.reduce(generate.(), 0, fn {_, b}, s -> s + byte_size(b) end) end
+
+      "screen" ->
+        fn ->
+          {:ok, r} = Screening.run_to(generate.(), p, opts, path)
+          File.write!(path <> ".lock", JSON.encode!(r.lock))
+          r.report["report_sha256"]
+        end
+
+      "verify" ->
+        fn -> :ok = Screening.verify(path, sort_bytes: opts[:sort_bytes]) end
+
+      "replay" ->
+        lock = File.read!(path <> ".lock") |> JSON.decode!()
+
+        fn ->
+          {:ok, r} = Screening.replay_to(generate.(), p, opts, lock, path <> ".replay")
+          r.report["report_sha256"]
+        end
+    end
+
+  {us, result} = :timer.tc(task)
+  IO.inspect({stage, n, budget, workers, us / n, result}, width: 180)
+  System.halt(0)
 end
 
 task =
