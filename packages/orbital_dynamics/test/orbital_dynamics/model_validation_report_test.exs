@@ -6,6 +6,23 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
 
   @ids ~w(conjunction.collision_probability_2d conjunction.max_probability_scaling conjunction.pc2d_offset_variation conjunction.pc3d environment.earth_rotation.cio environment.earth_rotation.teme environment.frames.equinox event.access_windows event.access_windows.bracketed_bisection event.eclipses event.eclipses.conical event.ground_track_crossings event.target_visibility force_model.atmospheric_drag geometry.wgs84_station integrator.dop853 integrator.variational orbit_data.ccsds_oem_kvn orbit_data.ccsds_opm_kvn orbit_data.simple_json orbit_data.tle_metadata propagator.j2 propagator.j2_drag propagator.sgp4 propagator.two_body propagator.two_body_drag propagator.two_body_nx time.scales)
 
+  test "replay distinguishes stale record versions and digests from unknown datasets" do
+    report = read("model_validation_report")
+    path = ["models", "propagator.sgp4", "claim", "datasets"]
+    [dataset | rest] = get_in(report, path)
+    [id, digest] = String.split(dataset["ref"], "@sha256:")
+
+    for {bad, reason} <- [
+          {%{dataset | "version" => "2"}, :version_mismatch},
+          {%{dataset | "ref" => id <> "@sha256:" <> String.duplicate("0", 64)}, :digest_mismatch},
+          {%{dataset | "ref" => "truth.unknown@sha256:" <> digest}, :unregistered_dataset}
+        ] do
+      assert {:error, errors} = Catalog.validate(put_in(report, path, [bad | rest]))
+      assert inspect(errors) =~ Atom.to_string(reason)
+      assert inspect(errors) =~ hd(String.split(bad["ref"], "@sha256:"))
+    end
+  end
+
   test "the published index covers the workspace registry and reproduces the measured sources" do
     records = ModelValidation.registry()
     assert Enum.sort(Map.keys(records)) == @ids

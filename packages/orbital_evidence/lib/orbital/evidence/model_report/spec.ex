@@ -68,11 +68,8 @@ defmodule Orbital.Evidence.ModelReport.Spec do
           )
       end)
 
-    with true <- valid and ModelReport.build(records, sources, links) == {:ok, r},
-         :ok <-
-           Orbital.Evidence.Truth.verify(
-             Enum.flat_map(records, fn {_, record} -> record["datasets"] end)
-           ) do
+    with :ok <- verify_records(records),
+         true <- valid and ModelReport.build(records, sources, links) == {:ok, r} do
       []
     else
       {:error, reason} ->
@@ -86,5 +83,11 @@ defmodule Orbital.Evidence.ModelReport.Spec do
           )
         ]
     end
+  end
+
+  defp verify_records(records) do
+    Orbital.Evidence.Truth.verify(
+      Enum.flat_map(records, fn {_, record} -> List.wrap(record["datasets"]) end)
+    )
   end
 end

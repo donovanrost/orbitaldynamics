@@ -8,8 +8,6 @@ defmodule Orbital.Evidence.Truth do
            {id, {row["path"], %{dataset: row["dataset"], sha256: row["sha256"]}}}
          end)
 
-  @by_reference Map.new(@index, fn {_, {_, pin} = entry} -> {pin.dataset, entry} end)
-
   def index, do: @index
   def pin(id), do: elem(Map.fetch!(@index, id), 1)
   def reference(id), do: pin(id).dataset
@@ -21,12 +19,15 @@ defmodule Orbital.Evidence.Truth do
     refs
     |> Enum.uniq()
     |> Enum.reduce_while(:ok, fn ref, :ok ->
-      with {dir, pin} <- Map.get(@by_reference, ref),
-           {:ok, _} <- Bundle.load(Path.join(@root, dir), pin) do
+      with %{"ref" => value} when is_binary(value) <- ref,
+           [id, _] <- String.split(value, "@sha256:", parts: 2),
+           {dir, pin} <- Map.get(@index, id),
+           {:ok, bundle} <- Bundle.load(Path.join(@root, dir), pin),
+           :ok <- Bundle.verify_ref(bundle, ref) do
         {:cont, :ok}
       else
-        nil -> {:halt, {:error, {:unregistered_dataset, ref}}}
-        error -> {:halt, error}
+        {:error, _} = error -> {:halt, error}
+        _ -> {:halt, {:error, {:unregistered_dataset, ref}}}
       end
     end)
   end
