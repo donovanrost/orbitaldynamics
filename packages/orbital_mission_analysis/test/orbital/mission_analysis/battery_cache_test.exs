@@ -28,7 +28,11 @@ defmodule Orbital.MissionAnalysis.BatteryCacheTest do
   end
 
   test "a reused transfer at the reserve boundary agrees with fresh sampling" do
-    session = %{configuration: %{"capacity_wh" => 5.0, "initial_wh" => 5.0}}
+    session = %Battery.Session{
+      generation_module: nil,
+      generation_session: nil,
+      configuration: %{"capacity_wh" => 5.0, "initial_wh" => 5.0}
+    }
 
     sample = fn s, step, calls ->
       delta = if s.mode == :tracking, do: -3.999999999, else: -4.5
