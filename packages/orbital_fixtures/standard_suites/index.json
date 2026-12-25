@@ -1,11 +1,11 @@
 {
   "standard_suite.cara": {
     "dataset": {
-      "ref": "standard_suite.cara@sha256:7b912692c6b01f3582624a3f935fd2302ed19a017ce8078b77b781cc1191c654",
+      "ref": "standard_suite.cara@sha256:aee73e6ff84fc6ba729203131eadea39c91011570fe57377ed0e2435c8ccbd70",
       "version": "1"
     },
     "path": "orbital_fixtures/standard_suites/cara",
-    "sha256": "ac0e83001a138e380b147df82fb9daabf1169307300cf3ff35bd4ada53f060e9"
+    "sha256": "f4a92e6441ce95c77ee97f275efe8f78cbea86f41de35abac64d13537b5eeaee"
   },
   "standard_suite.erfa": {
     "dataset": {

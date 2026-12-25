@@ -6,6 +6,7 @@ defmodule Orbital.Evidence.ModelReport.AstronomySuites do
 
   alias Orbital.Foundation.{
     CentralBody,
+    Ellipsoid,
     Epoch,
     Frame,
     LeapSeconds,
@@ -38,6 +39,7 @@ defmodule Orbital.Evidence.ModelReport.AstronomySuites do
     {@teme, ~w(gmst82)},
     {@equinox, ~w(bp06 ee06a eo06a eors gmst06 gst06a nut06a pfw06 pmat06 pnm06a)},
     {@time, ~w(dat_1 dat_2 dat_3) ++ Map.keys(@edges)},
+    {"geometry.geodetic_conversion", ~w(gd2gc gc2gd gd2gce gc2gde)},
     {@station, ~w(hd2ae)}
   ]
   @degrees 180 / :math.pi()
@@ -85,6 +87,23 @@ defmodule Orbital.Evidence.ModelReport.AstronomySuites do
   defp sec(a, b), do: (a - 2_451_545 + b) * 86400
   defp epoch_seconds(a, b), do: (a - 2_451_545) * 86400 + b * 86400
   defp t(a, b), do: Model.centuries(sec(a, b))
+
+  defp evaluate("gd2gc", ["WGS84" | args]),
+    do: evaluate("gd2gce", [6_378_137, 1 / 298.257223563 | args])
+
+  defp evaluate("gc2gd", ["WGS84" | args]),
+    do: evaluate("gc2gde", [6_378_137, 1 / 298.257223563 | args])
+
+  defp evaluate("gd2gce", [a, f, lon, lat, h]) do
+    shape = Ellipsoid.new!(:reference, a / 1000, f)
+    Ellipsoid.to_cartesian(shape, lat * @degrees, lon * @degrees, h / 1000) |> Vector3.scale(1000)
+  end
+
+  defp evaluate("gc2gde", [a, f, [x, y, z]]) do
+    shape = Ellipsoid.new!(:reference, a / 1000, f)
+    {lat, lon, h} = Ellipsoid.from_cartesian(shape, {x / 1000, y / 1000, z / 1000})
+    {lon / @degrees, lat / @degrees, h * 1000}
+  end
 
   defp evaluate("bpn2xy", [m]), do: Model.xy(matrix(m))
   defp evaluate("bp06", _), do: Model.bias()

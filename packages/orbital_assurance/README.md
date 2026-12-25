@@ -23,7 +23,9 @@ The allowed set is declared in `packages.exs` and checked by `mix orbital.packag
 
 ## Selecting claims
 
-A record can refine a general record for the same implementation. Its
+A standalone record can cover a finite sample. A record that declares
+`refines` requires a scope and a general parent with matching implementation
+and input roles. In either case the
 `scope.regions` list declares exact parameter maps, limits and evidence
 references. `ModelValidation.Scope.coverage/2` compares a canonical string-keyed
 map to those samples. Callers supply the recorded units. Extra or missing keys

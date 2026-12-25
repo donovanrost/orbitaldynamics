@@ -289,3 +289,19 @@ Relative prograde miss errors against numerical propagation with a ±200 s windo
 | 2 | 0.091% | 0.088% | 0.079% |
 | 5 | 0.228% | 0.211% | 0.160% |
 | 10 | 0.454% | 0.389% | 0.191% |
+
+### Independent encounter checks
+
+The [model report](../../docs/model_validation_report.md) compares seven
+nonzero probabilities to 65-digit integration at 2e−8 relative tolerance.
+The zero-radius and remediated cases have exact outcomes. The thin covariance
+sweep has a published-to-integrated spread up to 2.76e−4. That table is
+informational and does not grade the model.
+
+For rectilinear motion, the two CARA interval vectors use 5e−8 relative
+tolerance on each endpoint. The asymmetric radius terms follow
+[Coppola, equations 15–16](https://www.agi.com/getmedia/cb5a8520-1c3b-4ac1-9c2a-522e50375e40/Evaluating-the-Short-Encounter-Assumption-of-the-Probability-of-Collision-Formula.pdf?ext=.pdf).
+At γ = 1e−16 the multiplier is √2 erfc⁻¹(γ). The independent comparison
+takes max(|τ₀|, |τ₁|, τ₁ − τ₀), which can equal the full interval. The
+82 defined windows have a 4e−10 relative tolerance. The two unavailable
+outcomes require the correct reason.

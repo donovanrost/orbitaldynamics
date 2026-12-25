@@ -15,6 +15,12 @@ defmodule Orbital.Evidence.ModelReport.SuiteSource do
     }
   end
 
+  def scoped(id, model, regime, checks, suite, parameters) do
+    {id, entry, links} = source(id, model, regime, checks, suite, %{}, "validated")
+    limits = Map.new(entry["artifact"]["groups"], fn {field, g} -> {field, g["tolerance"]} end)
+    {id, Map.merge(entry, %{"parameters" => parameters, "tolerances" => limits}), links}
+  end
+
   def source(id, model, regime, checks, suite, tolerances, level) do
     counts = Enum.frequencies_by(checks, & &1["status"])
 

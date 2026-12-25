@@ -13,30 +13,37 @@ defmodule Orbital.Evidence.ModelReport do
     "Coverage of the model's declared regime requires human review.",
     "Numerical agreement is not certification."
   ]
-  @datasets %{
-    "cara.alfano_2009" => "standard_suite.cara",
-    "cara.dilution_maximum" => "standard_suite.cara",
-    "cara.nc3d_alfano" => "standard_suite.cara",
-    "cara.nc3d_workbook" => "standard_suite.cara",
-    "cara.offset_variation" => "standard_suite.cara",
-    "cara.pc_test_case_cdms" => "standard_suite.cara",
-    "erfa.environment.earth_rotation.cio" => "standard_suite.erfa",
-    "erfa.environment.earth_rotation.teme" => "standard_suite.erfa",
-    "erfa.environment.frames.equinox" => "standard_suite.erfa",
-    "erfa.geometry.wgs84_station" => "standard_suite.erfa",
-    "erfa.time.scales" => "standard_suite.erfa",
-    "external_truth.orekit_13_1_7.earth_j2_drag_rk4_10s_access_eclipse_6h" =>
-      "truth.orekit.leo_j2_drag_access_eclipse",
-    "frames.environment.earth_rotation.cio" => "standard_suite.frames",
-    "frames.environment.earth_rotation.teme" => "standard_suite.frames",
-    "frames.environment.frames.equinox" => "standard_suite.frames",
-    "frames.time.scales" => "standard_suite.frames",
-    "orekit.dop853" => "truth.orekit.itrf_eop_mission_baseline",
-    "orekit.itrf_mission" => "truth.orekit.itrf_eop_mission_baseline",
-    "orekit.j2_drag_envelope" => "truth.orekit.j2_drag_envelope",
-    "orekit.variational" => "truth.orekit.j2_drag_stm",
-    "vallado.sgp4" => "standard_suite.vallado"
-  }
+  @geodetic Map.new(
+              Orbital.Astro.Environment.GeodeticSamples.source_ids(),
+              &{&1, "standard_suite.geodetic"}
+            )
+  @datasets Map.merge(@geodetic, %{
+              "erfa.geometry.geodetic_conversion" => "standard_suite.erfa",
+              "cara.pc_circle_sweep" => "standard_suite.cara",
+              "cara.linear_conj_duration" => "standard_suite.cara",
+              "cara.alfano_2009" => "standard_suite.cara",
+              "cara.dilution_maximum" => "standard_suite.cara",
+              "cara.nc3d_alfano" => "standard_suite.cara",
+              "cara.nc3d_workbook" => "standard_suite.cara",
+              "cara.offset_variation" => "standard_suite.cara",
+              "cara.pc_test_case_cdms" => "standard_suite.cara",
+              "erfa.environment.earth_rotation.cio" => "standard_suite.erfa",
+              "erfa.environment.earth_rotation.teme" => "standard_suite.erfa",
+              "erfa.environment.frames.equinox" => "standard_suite.erfa",
+              "erfa.geometry.wgs84_station" => "standard_suite.erfa",
+              "erfa.time.scales" => "standard_suite.erfa",
+              "external_truth.orekit_13_1_7.earth_j2_drag_rk4_10s_access_eclipse_6h" =>
+                "truth.orekit.leo_j2_drag_access_eclipse",
+              "frames.environment.earth_rotation.cio" => "standard_suite.frames",
+              "frames.environment.earth_rotation.teme" => "standard_suite.frames",
+              "frames.environment.frames.equinox" => "standard_suite.frames",
+              "frames.time.scales" => "standard_suite.frames",
+              "orekit.dop853" => "truth.orekit.itrf_eop_mission_baseline",
+              "orekit.itrf_mission" => "truth.orekit.itrf_eop_mission_baseline",
+              "orekit.j2_drag_envelope" => "truth.orekit.j2_drag_envelope",
+              "orekit.variational" => "truth.orekit.j2_drag_stm",
+              "vallado.sgp4" => "standard_suite.vallado"
+            })
   @trajectories ~w(reference_trajectory_comparison.v1 reference_trajectory_comparison.v2)
 
   def build(records, sources, associations) do
@@ -170,7 +177,8 @@ defmodule Orbital.Evidence.ModelReport do
 
       source["kind"] != "curated" and
           not Enum.all?(List.flatten(Map.values(associations)), fn model ->
-            source["dataset"] in records[model]["datasets"]
+            source["dataset"] in records[model]["datasets"] and
+                integral_bound?(source["artifact"], records[model]["datasets"])
           end) ->
         {:error, :unbound_model_dataset}
 
@@ -185,6 +193,13 @@ defmodule Orbital.Evidence.ModelReport do
   end
 
   defp validate_links(_, _, _, _), do: {:error, :invalid_associations}
+
+  defp integral_bound?(%{"fixture_id" => "cara.pc_circle_sweep"} = summary, datasets) do
+    ref = Orbital.Evidence.Truth.reference("truth.probability")
+    summary["integral_dataset"] == ref and ref in datasets
+  end
+
+  defp integral_bound?(_, _), do: true
 
   defp dataset_binding(id, %{"kind" => "curated"} = source) do
     if Map.has_key?(@datasets, id) or Map.has_key?(source, "dataset"),
@@ -260,7 +275,7 @@ defmodule Orbital.Evidence.ModelReport do
     rows =
       for {id, row} <- Enum.sort(report["models"]) do
         regions = get_in(row, ["claim", "scope", "regions"])
-        scope = if regions, do: "#{length(regions)} exact configurations", else: "—"
+        scope = if regions, do: "#{length(regions)} sample regions", else: "—"
 
         "| `#{id}` | #{scope} | #{row["claim"]["validation_level"]} | #{row["evidence_status"]} | #{row["isolated_external"]} | #{row["composite_external"]} | #{row["curated_checks"]} | #{row["input_warnings"]} | #{row["input_failures"]} |"
       end
@@ -273,8 +288,66 @@ defmodule Orbital.Evidence.ModelReport do
         "",
         "| Model | Sample scope | Declared level | Evidence | Isolated external | Composite external | Curated checks | Input warnings | Input failures |",
         "|---|---|---|---|---:|---:|---:|---:|---:|"
-      ] ++ rows ++ ["", Enum.join(report["known_limits"], " "), ""],
+      ] ++ rows ++ ["", Enum.join(report["known_limits"], " "), ""] ++ residuals(report),
       "\n"
     )
   end
+
+  defp residuals(report) do
+    for {id, row} <- Enum.sort(report["models"]),
+        row["claim"]["scope"] != nil,
+        sources =
+          for(
+            %{"kind" => "external_fixture", "source" => key} <- row["evidence"],
+            source = report["sources"][key],
+            is_map(source["parameters"]),
+            do: {key, source}
+          ),
+        sources != [],
+        reduce: [] do
+      acc ->
+        tables =
+          Enum.flat_map(sources, fn {key, source} ->
+            params =
+              for {k, v} <- Enum.sort(source["parameters"]),
+                  do: "`#{k}` #{JSON.encode!(v)}"
+
+            groups =
+              for {field, g} <- Enum.sort(source["artifact"]["groups"]) do
+                status = if g["failed"] == 0, do: "pass", else: "fail"
+
+                "| `#{field}` | #{g["count"]} | #{g["max_error"] || "—"} | #{g["tolerance"]} | #{status} |"
+              end
+
+            [
+              "### `#{key}`",
+              "",
+              Enum.join(params, ", "),
+              "",
+              "| Residual | Count | Max error | Tolerance | Status |",
+              "|---|---:|---:|---:|---|"
+            ] ++ groups ++ [""] ++ spread(source["artifact"])
+          end)
+
+        acc ++ ["## `#{id}`", "", row["claim"]["covered_regime"], ""] ++ tables
+    end
+  end
+
+  defp spread(%{"reference_spread" => values}) do
+    rows =
+      for r <- values,
+          do:
+            "| #{r["radius_km"]} | #{r["published"]} | #{r["independent"]} | #{r["relative_spread"] || "—"} |"
+
+    [
+      "### Reference probability spread",
+      "",
+      "The sweep has dispersions of 18.6 m and 123 km. These reference differences are informational. The independent integral grades the model. Relative spread is undefined at zero.",
+      "",
+      "| Radius (km) | Published PcCircle | Independent integral | Relative spread |",
+      "|---:|---:|---:|---:|"
+    ] ++ rows ++ [""]
+  end
+
+  defp spread(_), do: []
 end

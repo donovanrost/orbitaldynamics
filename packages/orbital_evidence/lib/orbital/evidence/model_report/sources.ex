@@ -101,6 +101,7 @@ defmodule Orbital.Evidence.ModelReport.Sources do
 
       entries =
         ModelReport.AstronomySuites.sources() ++
+          ModelReport.Geodetic.sources() ++
           ModelReport.CaraProbability.sources() ++ external ++ curated
 
       ModelReport.build(

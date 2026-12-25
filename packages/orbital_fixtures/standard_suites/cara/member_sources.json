@@ -1,0 +1,72 @@
+{
+  "omitron.json": {
+    "generator": "cara.py",
+    "inputs": {
+      "DistributedMatlab/ProbabilityOfCollision/UnitTests/PcCircle_UnitTest.m": "47b18026043aaadfbce6563d52b6a7d428ec94b890b097ac98204e017414fc53"
+    },
+    "transformation": "Lower covariance triangles, radii and states converted to km where supplied in metres. Includes the zero and remediation cases.",
+    "licence": "NASA-1.3"
+  },
+  "duration.json": {
+    "generator": "cara.py",
+    "inputs": {
+      "DistributedMatlab/ProbabilityOfCollision/Utils/UnitTests/LinearConjDuration_UnitTest.m": "2abd7cec48cae709f28f80a45dbd8e0acb0b3838ece936f6650ebc4ac33a9e39"
+    },
+    "transformation": "Lower covariance triangles and states converted to km, endpoint times in seconds.",
+    "licence": "NASA-1.3"
+  },
+  "offset_variation.json": {
+    "generator": "variation_reference.py",
+    "inputs": "offset_variation.json#/sources",
+    "transformation": "CDMs and spreadsheets to Cartesian states, conditional variance at 40 digits, symmetric window and independent propagation.",
+    "licence": "NASA-1.3 for upstream inputs"
+  },
+  "NOSA_GSC-18593-1.pdf": {
+    "inputs": "sha256.json#/NOSA_GSC-18593-1.pdf",
+    "licence": "NASA-1.3"
+  },
+  "NOSA_GSC-19374-1.pdf": {
+    "inputs": "sha256.json#/NOSA_GSC-19374-1.pdf",
+    "licence": "NASA-1.3"
+  },
+  "README.md": "Repository documentation",
+  "alfano.json": {
+    "generator": "cara.py",
+    "inputs": "sha256.json",
+    "licence": "NASA-1.3 for upstream inputs"
+  },
+  "cara.py": "Repository generator",
+  "cdms.json": {
+    "generator": "cara.py",
+    "inputs": "sha256.json",
+    "licence": "NASA-1.3 for upstream inputs"
+  },
+  "messages.json.gz": {
+    "generator": "cara.py",
+    "inputs": "sha256.json",
+    "licence": "NASA-1.3 for upstream inputs"
+  },
+  "pc3d.json": {
+    "generator": "pc3d_reference.py",
+    "inputs": "pc3d.json#/sources",
+    "licence": "NASA-1.3 for upstream inputs"
+  },
+  "pc3d_reference.py": "Repository generator",
+  "samples.json.gz": {
+    "generator": "cara.py",
+    "inputs": "sha256.json",
+    "licence": "NASA-1.3 for upstream inputs"
+  },
+  "sha256.json": {
+    "generator": "cara.py",
+    "inputs": "sha256.json",
+    "licence": "NASA-1.3 for upstream inputs"
+  },
+  "usage.json": {
+    "generator": "usage_reference.py",
+    "inputs": "usage.json#/sources",
+    "licence": "NASA-1.3 for upstream inputs"
+  },
+  "usage_reference.py": "Repository generator",
+  "variation_reference.py": "Repository generator"
+}

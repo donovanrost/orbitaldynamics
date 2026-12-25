@@ -15,6 +15,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
   @impl true
   def records do
     [
+      Orbital.Astro.Environment.GeodeticSamples.record(),
       %{
         "id" => "environment.earth_rotation.cio",
         "input_roles" => ~w(earth_orientation leap_seconds),

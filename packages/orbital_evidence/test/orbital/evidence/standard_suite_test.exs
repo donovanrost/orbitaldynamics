@@ -1,6 +1,44 @@
 defmodule Orbital.Evidence.StandardSuiteTest do
   use ExUnit.Case, async: true
   alias Orbital.Evidence.Truth
+
+  test "CARA member provenance agrees with upstream locks and the separate probability oracle" do
+    suite = Truth.load!("standard_suite.cara")
+    index = JSON.decode!(suite.members["member_sources.json"])
+    locks = JSON.decode!(suite.members["sha256.json"])
+
+    assert Enum.sort(Map.keys(index)) ==
+             Enum.sort(Map.keys(suite.members) -- ["member_sources.json"])
+
+    assert suite.descriptor.provenance["licence"]["spdx"] == "NASA-1.3"
+
+    for file <- ~w(omitron.json duration.json offset_variation.json) do
+      assert index[file]["licence"] =~ "NASA-1.3"
+      digest = Orbital.Artifact.Encoding.sha256_hex(suite.members[file])
+      assert Enum.any?(suite.descriptor.members, &(&1["name"] == file and &1["sha256"] == digest))
+    end
+
+    for {file, name} <- [
+          {"omitron.json", "PcCircle_UnitTest.m"},
+          {"duration.json", "LinearConjDuration_UnitTest.m"}
+        ] do
+      [{path, hash}] = Map.to_list(index[file]["inputs"])
+      assert Path.basename(path) == name
+      assert locks[path] == hash
+      assert Orbital.Artifact.Dataset.Bundle.input_digest!(suite, path) == hash
+    end
+
+    assert index["offset_variation.json"]["inputs"] == "offset_variation.json#/sources"
+    sources = JSON.decode!(suite.members["offset_variation.json"])["sources"]
+    common = Map.take(locks, Map.keys(sources))
+    assert map_size(common) == 86
+    assert Map.take(sources, Map.keys(common)) == common
+    truth = Truth.load!("truth.probability")
+
+    assert Orbital.Artifact.Dataset.Bundle.input_digest!(truth, "omitron.json") ==
+             Orbital.Artifact.Encoding.sha256_hex(suite.members["omitron.json"])
+  end
+
   @tag :tmp_dir
   test "a changed standard suite member fails admission", %{tmp_dir: dir} do
     id = "standard_suite.erfa"

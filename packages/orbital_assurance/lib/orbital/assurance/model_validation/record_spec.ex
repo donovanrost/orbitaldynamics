@@ -70,18 +70,23 @@ defmodule Orbital.Assurance.ModelValidation.RecordSpec do
     end)
   end
 
-  defp scope_checks(
-         issues,
-         path,
-         %{"scope" => %{"regions" => regions}, "refines" => base, "implementation" => impl} =
-           record
-       ) do
+  defp valid_parent?(%{"refines" => base, "implementation" => impl} = record) do
+    case ModelValidation.record(base) do
+      {:ok, %{"implementation" => ^impl} = parent} ->
+        parent["refines"] == nil and base != record["id"] and
+          parent["input_roles"] == record["input_roles"]
+
+      _ ->
+        false
+    end
+  end
+
+  defp valid_parent?(record), do: not Map.has_key?(record, "refines")
+
+  defp scope_checks(issues, path, %{"scope" => %{"regions" => regions}} = record) do
     ids = Enum.map(regions, & &1["id"])
 
-    with {:ok, %{"implementation" => ^impl} = parent} <- ModelValidation.record(base),
-         true <- parent["refines"] == nil and base != record["id"],
-         true <- parent["input_roles"] == record["input_roles"],
-         true <- ids != [] and ids == Enum.uniq(ids) do
+    if ids != [] and ids == Enum.uniq(ids) and valid_parent?(record) do
       Enum.reduce(regions, issues, fn region, acc ->
         if map_size(region["parameters"]) > 0 and map_size(region["tolerances"]) > 0 and
              region["evidence"] != [] do
@@ -91,20 +96,19 @@ defmodule Orbital.Assurance.ModelValidation.RecordSpec do
         end
       end)
     else
-      _ ->
-        [
-          error(
-            path <> ".scope",
-            "requires distinct regions and a registered base with the same implementation and input roles"
-          )
-          | issues
-        ]
+      [
+        error(
+          path <> ".scope",
+          "requires distinct regions and, for refinements, a registered base with the same implementation and input roles"
+        )
+        | issues
+      ]
     end
   end
 
   defp scope_checks(issues, path, record)
        when is_map_key(record, "scope") or is_map_key(record, "refines"),
-       do: [error(path <> ".scope", "scope and refines must occur together") | issues]
+       do: [error(path <> ".scope", "refinements require a scope with regions") | issues]
 
   defp scope_checks(issues, _, _), do: issues
 

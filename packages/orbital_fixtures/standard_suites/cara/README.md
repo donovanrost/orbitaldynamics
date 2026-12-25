@@ -67,3 +67,5 @@ After regenerating, run `mix orbital.dataset.seal --check /absolute/bundle/path`
 from `packages/orbital_artifact` to compare with the existing descriptor.
 Only for an intentional change, review the differences, member list and input pins,
 then rerun without `--check` and update the index and affected references.
+
+The sealed [member source index](member_sources.json) maps each data file to its generator and upstream input hashes. The descriptor pins both MATLAB unit tests. The variation reference includes its own source map, covering three additional files beyond the shared lock. The PcCircle sweep is graded against the independent projected integral. The published spread is informational. The linear interval uses the asymmetric radius terms in Coppola, AAS 12-248, equations 15–16, with the CARA inverse complementary error function at γ = 1e−16.

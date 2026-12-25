@@ -8,7 +8,7 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
 
   def sources do
     suite = StandardSuite.load!("cara")
-    [cdms(suite), alfano(suite) | diagnostics(suite)]
+    [cdms(suite), alfano(suite), sweep(suite) | diagnostics(suite)]
   end
 
   defp diagnostics(suite) do
@@ -18,7 +18,7 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
 
     refs = JSON.decode!(suite.members["pc3d.json"])["cases"]
 
-    {variation, counts} =
+    workbook_results =
       for {row, i} <- Enum.with_index(workbook) do
         {:ok, msg} = Orbital.Ccsds.Cdm.decode(messages[row["id"]], profile: :producer)
 
@@ -34,9 +34,12 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
            result.offset_variation.metric,
            row["metric"],
            0.001
-         ), check_count(row["id"], result.pc3d, refs[row["id"]])}
+         ), check_count(row["id"], result.pc3d, refs[row["id"]]), {row["id"], {:ok, result}}}
       end
-      |> Enum.unzip()
+
+    variation = Enum.map(workbook_results, &elem(&1, 0))
+    counts = Enum.map(workbook_results, &elem(&1, 1))
+    encounters = Map.new(workbook_results, &elem(&1, 2))
 
     alfano =
       for row <- rows, String.starts_with?(row["id"], "Spreadsheet") do
@@ -70,16 +73,7 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
 
     maxima =
       for {row, ref} <- Enum.zip(omitron, expected) do
-        [{p, a}, {s, b}] =
-          Enum.map(row["objects"], fn obj ->
-            [x, y, z, u, v, w] = obj["state"]
-
-            {StateVector.new!({x, y, z}, {u, v, w}, Epoch.new!(0), Frame.gcrf()),
-             {:inertial, obj["covariance"]}}
-          end)
-
-        {:ok, result} =
-          Orbital.Conjunction.assess(p, a, s, b, row["radius_km"], max_probability: true)
+        {:ok, result} = encounter(row, max_probability: true)
 
         SuiteSource.check(
           row["id"] <> ".relative_maximum",
@@ -90,6 +84,7 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
       end
 
     [
+      duration(suite, rows, encounters),
       SuiteSource.source(
         "cara.nc3d_workbook",
         "conjunction.pc3d",
@@ -231,6 +226,163 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
       suite,
       %{"relative_probability" => @bound},
       "validated"
+    )
+  end
+
+  defp encounter(row, opts) do
+    [{p, a}, {s, b}] =
+      Enum.map(row["objects"], fn obj ->
+        [x, y, z, u, v, w] = obj["state"]
+
+        {StateVector.new!({x, y, z}, {u, v, w}, Epoch.new!(0), Frame.gcrf()),
+         {:inertial, obj["covariance"]}}
+      end)
+
+    Orbital.Conjunction.assess(p, a, s, b, row["radius_km"], opts)
+  end
+
+  defp assess(%{"primary" => p, "secondary" => s}, radius) do
+    {:ok, result} =
+      Orbital.Conjunction.assess(
+        state(p),
+        {:inertial, p["covariance"]},
+        state(s),
+        {:inertial, s["covariance"]},
+        radius
+      )
+
+    result
+  end
+
+  defp exact(field, actual, expected) do
+    %{
+      "field" => field,
+      "observed" => actual,
+      "expected" => expected,
+      "tolerance" => "exact",
+      "status" => if(actual == expected, do: "pass", else: "fail")
+    }
+  end
+
+  defp sweep(suite) do
+    truth = Orbital.Evidence.Truth.load!("truth.probability")
+    digest = Orbital.Artifact.Dataset.Bundle.input_digest!(truth, "omitron.json")
+    bytes = suite.members["omitron.json"]
+    ^digest = Orbital.Artifact.Encoding.sha256_hex(bytes)
+    [single, sweep, npd] = JSON.decode!(bytes)
+    [one, many] = JSON.decode!(truth.members["golden.json"])["omitron"]
+
+    rows =
+      for {row, values} <- [{single, one}, {sweep, many}], reduce: [] do
+        acc ->
+          true =
+            length(row["radii_km"]) == length(values) and
+              length(values) == length(row["probabilities"])
+
+          acc ++
+            Enum.map(Enum.zip([row["radii_km"], row["probabilities"], values]), fn {r, pc, ref} ->
+              {assess(row, r).probability,
+               %{
+                 "radius_km" => r,
+                 "published" => pc,
+                 "independent" => ref,
+                 "relative_spread" => if(ref != 0, do: abs(pc / ref - 1))
+               }}
+            end)
+      end
+
+    checks =
+      for {{actual, row}, i} <- Enum.with_index(rows) do
+        if row["radius_km"] == 0 do
+          exact("zero_radius", actual, 0.0)
+        else
+          SuiteSource.check("pc.#{i}.relative", actual / row["independent"], 1.0, 2.0e-8)
+        end
+      end
+
+    [radius] = npd["radii_km"]
+    result = assess(npd, radius)
+
+    checks =
+      checks ++
+        [
+          exact("remediated_probability", result.probability, 0.0),
+          exact("remediated", result.remediated?, true),
+          exact("combined_npd", result.npd.combined, true)
+        ]
+
+    params = %{
+      "omitron_km" => single["radii_km"],
+      "sweep_km" => sweep["radii_km"],
+      "npd_km" => radius
+    }
+
+    {id, source, links} =
+      SuiteSource.scoped(
+        "cara.pc_circle_sweep",
+        @model <> ".pc_circle_sweep",
+        "Omitron circular radii and combined covariance remediation.",
+        checks,
+        suite,
+        params
+      )
+
+    artifact =
+      Map.merge(source["artifact"], %{
+        "reference_spread" => Enum.map(rows, &elem(&1, 1)),
+        "integral_dataset" => StandardSuite.reference(truth)
+      })
+
+    {id, Map.put(source, "artifact", artifact), links}
+  end
+
+  defp duration(suite, rows, encounters) do
+    published = JSON.decode!(suite.members["duration.json"])
+
+    endpoints =
+      for {row, i} <- Enum.with_index(published),
+          [r] = row["radii_km"],
+          {a, b} = assess(row, r).coppola_bounds_s,
+          [lo, hi] = row["bounds_s"],
+          {name, value, ref} <- [{"start", a, lo}, {"end", b, hi}] do
+        SuiteSource.check("duration.#{i}.#{name}_relative", value / ref, 1.0, 5.0e-8)
+      end
+
+    widths =
+      for {row, i} <- Enum.with_index(rows) do
+        result = Map.get_lazy(encounters, row["id"], fn -> encounter(row, []) end)
+
+        case {result, row["reason"]} do
+          {{:ok, %{coppola_bounds_s: {lo, hi}}}, nil} ->
+            width = max(max(abs(lo), abs(hi)), hi - lo)
+            SuiteSource.check("window.#{i}.relative", width / row["half_width_s"], 1.0, 4.0e-10)
+
+          {outcome, reason} ->
+            actual =
+              case outcome do
+                {:error, r} -> Atom.to_string(r)
+                {:ok, %{coppola_bounds_s: :unavailable}} -> "coppola_bounds_unavailable"
+                _ -> "available"
+              end
+
+            exact("window.#{i}.undefined", actual, reason || "available")
+        end
+      end
+
+    params = %{
+      "gamma" => 1.0e-16,
+      "endpoint_radii_km" => Enum.flat_map(published, & &1["radii_km"]),
+      "variation_cases" => length(rows),
+      "defined_widths" => Enum.count(rows, &is_number(&1["half_width_s"]))
+    }
+
+    SuiteSource.scoped(
+      "cara.linear_conj_duration",
+      "conjunction.encounter_duration",
+      "Linear interval endpoints and symmetric window widths.",
+      endpoints ++ widths,
+      suite,
+      params
     )
   end
 end
