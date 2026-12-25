@@ -367,8 +367,6 @@ defmodule Orbital.Astro.EarthOrientation.Series do
                }),
              {:ok, params, stencil} <-
                rates(params, s, a, b, t, policy, mode, {um, pm, cm}, {rx, ry, ru}) do
-          params = %{params | ut1_tai: {-at(s, 9, a), params.supplied.ut1_utc_s}}
-
           if mode == :sample do
             evidence = %{
               rate_stencil: stencil,
@@ -419,8 +417,10 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   end
 
   @as2r :math.pi() / 648_000
-  defp rates(p, s, _, _, _, _, :position, _, _),
-    do: {:ok, %{p | leap_seconds: s.leap_seconds}, nil}
+  defp rates(p, s, a, _, _, _, :position, _, _),
+    do:
+      {:ok, %{p | leap_seconds: s.leap_seconds, ut1_tai: {-at(s, 9, a), p.supplied.ut1_utc_s}},
+       nil}
 
   defp rates(p, s, a, b, t, policy, mode, methods, {rx, ry, ru}) do
     with {:ok, i, {um, pm, cm}} <- rate_interval(s, a, b, t, policy, methods) do
@@ -440,6 +440,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
        %{
          p
          | leap_seconds: s.leap_seconds,
+           ut1_tai: {-at(s, 9, a), p.supplied.ut1_utc_s},
            ut1_rate: u,
            pole_rates: {x, y, dx, dy},
            subdaily: s.subdaily

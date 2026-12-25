@@ -242,6 +242,14 @@ defmodule Orbital.Foundation.Epoch do
 
   defp route(s, :tai, :ut1, {{:tai, n, d}, _}), do: add(add(s, n), d)
 
+  # On modern series samples DAT cancels the integer part of UT1−TAI.
+  # Validate the label even when the net integer correction is zero.
+  defp route(s, :utc, :ut1, {{:tai, n, d}, h}) when s.seconds >= @modern do
+    with dat when is_integer(dat) <- LeapSeconds.tai_minus_utc(s.seconds, h) do
+      if dat == -n, do: add(s, d), else: add(add(s, dat + n), d)
+    end
+  end
+
   defp route(s, :utc, :ut1, {{:tai, _, _}, h} = opts),
     do: route(utc_to_tai(s, h), :tai, :ut1, opts)
 
