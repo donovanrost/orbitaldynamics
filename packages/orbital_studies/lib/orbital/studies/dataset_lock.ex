@@ -142,7 +142,7 @@ defmodule Orbital.Studies.DatasetLock do
       "role" => %{"type" => "string", "pattern" => "^[a-z0-9][a-z0-9._-]*$"},
       "ref" => %{"type" => "string", "pattern" => "^[a-z0-9][a-z0-9._-]*@sha256:[0-9a-f]{64}$"},
       "selection" => %{"type" => "object", "additionalProperties" => %{"type" => "string"}},
-      "dataset" => Dataset.schema()
+      "dataset" => Dataset.input_schema()
     }
 
     required =

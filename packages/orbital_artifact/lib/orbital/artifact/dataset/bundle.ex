@@ -46,7 +46,7 @@ defmodule Orbital.Artifact.Dataset.Bundle do
     seam = opts[:read_seam]
 
     with {:ok, root} <- Reader.validate_root(root),
-         {:ok, stat} <- File.lstat(Path.join(root, @descriptor)),
+         {:ok, stat} <- descriptor_stat(root),
          {:ok, bytes} <- Reader.read(root, @descriptor, sha, stat.size, @descriptor_limit, seam),
          {:ok, fields} <- decode_json_strict(bytes),
          {:ok, d} <- validate(fields),
@@ -56,6 +56,13 @@ defmodule Orbital.Artifact.Dataset.Bundle do
       {:ok, %{descriptor: d, members: members}}
     else
       {:error, reason} -> {:error, {ref["ref"], reason}}
+    end
+  end
+
+  defp descriptor_stat(root) do
+    case File.lstat(Path.join(root, @descriptor)) do
+      {:ok, stat} -> {:ok, stat}
+      {:error, reason} -> {:error, {:file_error, @descriptor, reason}}
     end
   end
 
@@ -71,7 +78,7 @@ defmodule Orbital.Artifact.Dataset.Bundle do
         d.byte_count > @total_limit ->
           {:error, :total_size_exceeds_limit}
 
-        Map.has_key?(roles, @descriptor) ->
+        Enum.any?(roles, fn {name, _} -> String.downcase(hd(Path.split(name))) == @descriptor end) ->
           {:error, :reserved_member}
 
         Enum.any?(roles, fn {_, r} -> is_nil(r) end) ->
@@ -80,10 +87,13 @@ defmodule Orbital.Artifact.Dataset.Bundle do
         Enum.uniq_by(d.members, &String.downcase(&1["name"])) != d.members ->
           {:error, :duplicate_member}
 
-        not Enum.all?(generator["entries"], &(roles[&1] == "generator")) ->
+        Enum.uniq_by(generator["inputs"], & &1["name"]) != generator["inputs"] ->
+          {:error, :duplicate_input}
+
+        not matches_role?(roles, generator["entries"], "generator") ->
           {:error, :invalid_generator_entries}
 
-        not Enum.all?(licence["texts"], &(roles[&1] == "licence")) ->
+        not matches_role?(roles, licence["texts"], "licence") ->
           {:error, :invalid_licence_texts}
 
         true ->
@@ -92,6 +102,10 @@ defmodule Orbital.Artifact.Dataset.Bundle do
     else
       other -> {:error, {:invalid_descriptor, other}}
     end
+  end
+
+  defp matches_role?(roles, names, role) do
+    Enum.sort(names) == Enum.sort(for {name, ^role} <- roles, do: name)
   end
 
   # Only descend into directories declared by the inventory.
@@ -153,24 +167,41 @@ defmodule Orbital.Artifact.Dataset.Bundle do
 
   @doc "Refresh sizes and digests of an explicitly reviewed member list."
   def seal!(root) do
+    {:ok, root} = Reader.validate_root(root)
     path = Path.join(root, @descriptor)
-    {:ok, fields} = decode_json_strict(File.read!(path))
+
+    {:ok, raw} =
+      Reader.read(root, @descriptor, nil, File.lstat!(path).size, @descriptor_limit, nil)
+
+    {:ok, fields} = decode_json_strict(raw)
     roles = Map.new(fields["members"], &{&1["name"], &1["role"]})
     :ok = inventory(root, fields["members"])
 
-    files =
-      Enum.map(roles, fn {name, _} ->
-        stat = File.lstat!(Path.join(root, name))
-        {:ok, bytes} = Reader.read(root, name, nil, stat.size, @file_limit, nil)
-        {name, bytes}
+    {files, _} =
+      Enum.map_reduce(roles, @total_limit, fn {name, _}, remaining ->
+        size = File.lstat!(Path.join(root, name)).size
+        {:ok, bytes} = Reader.read(root, name, nil, size, min(@file_limit, remaining), nil)
+        {{name, bytes}, remaining - size}
       end)
 
     d = Dataset.collection!(fields, files)
     members = Enum.map(d.members, &Map.put(&1, "role", roles[&1["name"]]))
     {:ok, sealed} = validate(Dataset.to_map(%{d | members: members}))
     bytes = IO.iodata_to_binary(Encoding.canonical_json(Dataset.to_map(sealed))) <> "\n"
+
+    if byte_size(bytes) > @descriptor_limit,
+      do: raise(ArgumentError, "descriptor exceeds size limit")
+
     Orbital.Artifact.SafeOutput.write!(path, bytes)
     %{dataset: reference(sealed), sha256: Encoding.sha256_hex(bytes)}
+  end
+
+  @doc "Return the digest of an external input required by a generator."
+  def input_digest!(%{descriptor: d}, name) do
+    case Enum.find(d.provenance["generator"]["inputs"], &(&1["name"] == name)) do
+      nil -> raise ArgumentError, "missing input #{name} for #{d.kind}"
+      input -> input["sha256"]
+    end
   end
 
   def decode_json_strict(bytes) when is_binary(bytes) do

@@ -11,7 +11,7 @@ defmodule Orbital.Artifact.Dataset.Provenance do
   end
 
   field :generator, :object, required: true, closed: true do
-    field :tools, list_of(:object), required: true, min: 1, closed: true do
+    field :tools, list_of({:object, [], closed: true}), required: true, min: 1 do
       field :name, :string, required: true, min: 1
       field :version, :string, min: 1
       field :uri, :string, min: 1
@@ -19,7 +19,7 @@ defmodule Orbital.Artifact.Dataset.Provenance do
 
     field :entries, list_of(:string), required: true
 
-    field :inputs, list_of(:object), required: true, closed: true do
+    field :inputs, list_of({:object, [], closed: true}), required: true do
       field :name, :string, required: true, min: 1
       field :sha256, :string, required: true, pattern: "^[0-9a-f]{64}(?![\\s\\S])"
     end

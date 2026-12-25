@@ -107,7 +107,7 @@ defmodule Orbital.Components.FidelityReport do
   alias Orbital.Components.Fields
   schema_contract_field()
   field :scope, enum(~w(catalog design)), required: true
-  field :catalog, :map, schema: Dataset.schema()
+  field :catalog, :map, schema: Dataset.input_schema()
   field :compilation_sha256, Fields.sha()
   field :entries, list_of(nested(__MODULE__.Entry)), required: true
 

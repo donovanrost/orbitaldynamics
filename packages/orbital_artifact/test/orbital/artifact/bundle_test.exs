@@ -103,4 +103,32 @@ defmodule Orbital.Artifact.Dataset.BundleTest do
     assert {:error, {_, {:invalid_bundle, {:expected_byte_count_exceeds_limit, _, _, _}}}} =
              Bundle.load(dir, pin)
   end
+
+  test "sealing preserves the inventory and requires reviewed role and input declarations", %{
+    dir: dir,
+    pin: pin,
+    bytes: bytes
+  } do
+    assert Bundle.seal!(dir).dataset == pin.dataset
+    File.write!(Path.join(dir, "data/vector"), "new vector")
+    updated = Bundle.seal!(dir)
+    assert updated.dataset != pin.dataset
+    assert Bundle.load!(dir, updated).members["data/vector"] == "new vector"
+
+    for invalid <- [
+          put_in(JSON.decode!(bytes), ["provenance", "generator", "entries"], ["data/vector"]),
+          put_in(JSON.decode!(bytes), ["provenance", "generator", "tools"], [
+            %{"name" => "tool", "unexpected" => 1}
+          ]),
+          put_in(JSON.decode!(bytes), ["provenance", "licence", "texts"], ["missing"]),
+          update_in(JSON.decode!(bytes), ["members"], fn [m] -> [Map.delete(m, "role")] end)
+        ] do
+      raw = JSON.encode!(invalid)
+      File.write!(Path.join(dir, "dataset.json"), raw)
+      assert {:error, {_, reason}} = Bundle.load(dir, %{pin | sha256: Encoding.sha256_hex(raw)})
+
+      assert reason in [:invalid_generator_entries, :invalid_licence_texts, :missing_role] or
+               match?({:invalid_descriptor, _}, reason)
+    end
+  end
 end

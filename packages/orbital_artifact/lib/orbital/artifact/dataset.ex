@@ -58,6 +58,11 @@ defmodule Orbital.Artifact.Dataset do
     }
   end
 
+  @doc "Member shape for model-input locks whose members carry no role."
+  def input_schema do
+    update_in(schema(), ["properties", "members", "items", "properties"], &Map.delete(&1, "role"))
+  end
+
   @doc "The portable content reference of a descriptor."
   def ref(%__MODULE__{kind: kind, sha256: digest}), do: kind <> "@sha256:" <> digest
 

@@ -87,7 +87,7 @@ defmodule Orbital.Components.Compilation do
     field :sha256, Fields.sha(), required: true
   end
 
-  field :catalog, :map, required: true, schema: Dataset.schema()
+  field :catalog, :map, required: true, schema: Dataset.input_schema()
   field :selections, list_of(nested(__MODULE__.Selection)), required: true
 
   field :provenance,

@@ -98,3 +98,33 @@ version label is optional. `to_map/1` returns the wire representation and
 The digest covers the exact file bytes. For collections, `collection!/2` takes
 metadata and named byte strings. It hashes a sorted GNU checksum manifest and
 records the size and digest of each member.
+
+### Sealed reference collections
+
+The [descriptor schema](../orbital_fixtures/schemas/dataset.schema.json) allows an optional
+member role. The [truth profile](../orbital_fixtures/schemas/truth_dataset.schema.json)
+requires a revision, members with roles and structured provenance. Roles are `reference`,
+`input`, `generator`, `lock`, `licence` and `documentation`. The generator lists tools,
+entry members and external input digests. Its tool versions describe upstream releases.
+The dataset version identifies a local revision. The licence object records attribution,
+licence texts and the recorded redistribution status. An unclear status requires review
+before redistributing the bundle.
+
+`Orbital.Artifact.Dataset.Bundle.load!(directory, pin)` takes a pin of the form
+`%{dataset: %{"ref" => "kind@sha256:…", "version" => "1"}, sha256: "…"}`.
+The outer digest authenticates the exact reviewed `dataset.json` bytes relative to that pin.
+The public reference identifies the sorted member names and bytes. Editing a role or licence
+changes the descriptor digest. Editing a member also changes the content reference.
+
+The loader verifies the entire inventory, including hidden files. It rejects links within
+the collection, duplicate keys and case-insensitive name collisions. Limits are 1 MiB for
+the descriptor, 32 MB per member and 64 MB total payload. Read the returned `members` map
+to use the verified bytes. The loader never fetches upstream inputs. A generator can
+check an external input with `Bundle.input_digest!/2`.
+
+For a new collection, prepare `dataset.json` with kind, version, source, provenance and
+a member list of name and role pairs. After reviewing the inputs and payload, run
+`mix orbital.dataset.seal /absolute/bundle/path` from this package. The task refreshes
+sizes and hashes only for explicitly listed members. Review the printed pin independently
+and update the index and affected model records. Re-export the two standalone schemas
+with `mix orbital.dataset.schemas ../orbital_fixtures/schemas`.
