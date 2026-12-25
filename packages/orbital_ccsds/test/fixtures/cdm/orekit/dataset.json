@@ -28,11 +28,19 @@
         },
         {
           "name": "cdm.sh",
-          "sha256": "f26985fca309e7d638428db4e1c5210eaea3efcbe44575657d02c61b8659bd30"
+          "sha256": "96cb96623f9d78e5f72c6f5eff014964960fc5015b185a0d70f4f0cd0e07af61"
         },
         {
           "name": "dependencies.lock",
           "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
+        },
+        {
+          "name": "cdm_reference.exs",
+          "sha256": "51049e61d41411150f05713ef1685c1b82ee437ad3c4713531cff4bfc184160b"
+        },
+        {
+          "name": "cdm_examples.exs",
+          "sha256": "109a9e9d55e29d027bc531067b9bfa51b0745d451f39a17449218c1d529bfcc3"
         }
       ]
     }

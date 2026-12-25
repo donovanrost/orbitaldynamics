@@ -77,15 +77,15 @@
       "version": "1"
     },
     "path": "orbital_ccsds/test/fixtures/cdm/orekit",
-    "sha256": "136c4660ca8534d6ff3db4d714856b12d13955804bd907f29dc3ae8e86f8f9df"
+    "sha256": "1fd414700108900c4c4df1373879564287119f573622d849be95932a6771b485"
   },
   "truth.ccsds.exchange": {
     "dataset": {
-      "ref": "truth.ccsds.exchange@sha256:cc6a3c7733022817cfd0f366a49d10d7050588f1248d4c6bcca83a22c9112829",
+      "ref": "truth.ccsds.exchange@sha256:91310e9fe43d16926ab5efa2987a42fbae56f6a8ab54b10b8fd009c45e28ba9b",
       "version": "1"
     },
     "path": "orbital_ccsds/test/fixtures/orekit",
-    "sha256": "69fdfcdde72fa78e4f1cc4019e3d2b5fd0bc002e52823ac0780d3289df83c877"
+    "sha256": "dea040397e8ec612a54a49e4ff6cd5a01eb3db9dfaf87b20ae2354fd593e5050"
   },
   "truth.cislunar": {
     "dataset": {

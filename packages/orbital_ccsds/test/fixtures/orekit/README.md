@@ -8,3 +8,5 @@ After regenerating, run `mix orbital.dataset.seal --check /absolute/bundle/path`
 from `packages/orbital_artifact` to compare with the existing descriptor.
 Only for an intentional change, review the differences, member list and input pins,
 then rerun without `--check` and update the index and affected references.
+
+Run `test/fixtures/orekit/cdm.sh CACHE` from the package for the offline CDM and combined XML exchange. The cache must contain `jars/` and `data/` matching both locks, and the pinned image must be present locally. The harness compares the generated CDM SI summaries with the [reference cases](../cdm/README.md) and checks the ordered Java constituent types in five combined documents. It uses the NDM reader only. Orekit 13.1.7's NDM writer has no CDM branch.

@@ -15,11 +15,11 @@ The transcriptions retain the printed field order, values and malformed assignme
 
 ## Independent verification
 
-The JSON files contain Orekit 13.1.7's TCA, miss distance, Cartesian positions and velocities in SI, and every finite lower-triangular entry supplied in the examples. The alternate example also includes the sigma/eigenvector array. The Java reader uses the package's SHA-256-pinned JARs, time data and Docker image. Run `test/fixtures/orekit/cdm.sh` from the package to regenerate the comparisons in a temporary directory. Tests compare values to the source fields and the checked-in oracle results.
+The JSON files contain Orekit 13.1.7's TCA, miss distance, Cartesian positions and velocities in SI, and every finite lower-triangular entry supplied in the examples. The alternate example also includes the XYZ lower triangle and sigma/eigenvector array. The Java reader uses the package's SHA-256-pinned JARs, time data and Docker image. Run `test/fixtures/orekit/cdm.sh CACHE` with the local locked jars and data from the package to regenerate the comparisons in a temporary directory. Tests compare values to the source fields and the checked-in oracle results.
 
 Orekit accepts HBR in a 1.0 message. This reader gates it on 2.0. For G1.4, Orekit accepts one Pc and expects the DCP arrays without units. The oracle-only copy uses the middle reported Pc and removes the DCP unit annotations. The reader tests use the complete draft inputs. Orekit rejects the draft XML physicalParameters wrapper. The G2 state and RTN values match the §4.4 oracle. [Orekit CDM reader](https://www.orekit.org/site-orekit-13.1.7/apidocs/org/orekit/files/ccsds/ndm/cdm/CdmParser.html)
 
-The unmodified §4.4 example validates against the pinned SANA 2.0.0, 3.0.0 and 4.0.0 masters. Removing the MISS_DISTANCE unit succeeds only with 4.0.0. Removing the X unit fails against each master. Run `python3 dev/tdm_schemas/validate.py test/fixtures/cdm/b1c2-4.xml` from the package. Draft 2.0 XML tests use the published draft grammar. [SANA XML schemas](https://sanaregistry.org/r/ndmxml_unqualified/)
+All four re-encoded Blue Book examples validate against the pinned SANA 2.0.0, 3.0.0 and 4.0.0 masters. Removing the MISS_DISTANCE unit succeeds only with 4.0.0. Removing the X unit fails against each master. Run `python3 dev/tdm_schemas/validate.py test/fixtures/cdm/b1c2-4.xml` from the package. Draft 2.0 XML tests use the published draft grammar. [SANA XML schemas](https://sanaregistry.org/r/ndmxml_unqualified/)
 
 ## Producer samples
 
@@ -31,3 +31,18 @@ The table gives the first strict result for the original bytes at the pinned com
 | [AlfanoTestCase01](https://github.com/nasa/CARA_Analysis_Tools/blob/4d1d54e69f8c425084c6b9dba0ff76ed9201badd/DataFiles/SampleCDMs/AlfanoTestCase01.cdm) | `1dab2db35266a7c91e4b67165c09ba45d2d4c1b54f3601be5dd1d040e2c3ab19` | Line 11, RELATIVE_VELOCITY_R supplied in m. |
 | [FrisbeeMaxPcTestCase_Test01](https://github.com/nasa/CARA_Analysis_Tools/blob/4d1d54e69f8c425084c6b9dba0ff76ed9201badd/DataFiles/SampleCDMs/FrisbeeMaxPcTestCase_Test01.cdm) | `54448b9874cd37d386da3da5a490c403d32cdf7b22584531acebc245c5a6a60d` | Line 11, RELATIVE_VELOCITY_R supplied in m. |
 | [OmitronTestCase_Test07_NonPDCovariance](https://github.com/nasa/CARA_Analysis_Tools/blob/4d1d54e69f8c425084c6b9dba0ff76ed9201badd/DataFiles/SampleCDMs/OmitronTestCase_Test07_NonPDCovariance.cdm) | `ddb62be74ceaa06f385f1e36b0704ac9b6d3c69ddf7b2acbaf489e2d9b77a4bf` | Accepted. The reader preserves the non-positive-definite covariance. |
+
+## Reproducing the XML checks
+
+From the package, create an empty output directory and run
+`mix run dev/cdm_reference.exs OUT`. Use a local cache containing the files
+listed in `dev/tdm_schemas/schemas.sha256`. The validator checks every digest.
+
+```sh
+python3 dev/tdm_schemas/validate.py --offline --cache CACHE --master-version 2.0.0 OUT/b1c2-*.xml OUT/legacy.xml
+python3 dev/tdm_schemas/validate.py --offline --cache CACHE --master-version 3.0.0 OUT/b1c2-*.xml OUT/g21.xml OUT/g22.xml
+python3 dev/tdm_schemas/validate.py --offline --cache CACHE --master-version 4.0.0 OUT/b1c2-*.xml OUT/g21.xml OUT/g22.xml OUT/g12.xml OUT/mixed.xml
+```
+
+The 3.0.0 master rejects G-12 and the 4.0.0 master rejects the legacy OMM
+collection because their member versions differ from the fixed attributes.

@@ -21,6 +21,7 @@
         "AdmReference.java",
         "CdmReference.java",
         "Exchange.java",
+        "NdmReference.java",
         "adm.sh",
         "cdm.sh",
         "exchange.sh",
@@ -39,6 +40,14 @@
         {
           "name": "ocm/exchange.kvn",
           "sha256": "4270da8498fd18e340212d173039b0f8af722136a68d89d1858c36f502746db1"
+        },
+        {
+          "name": "cdm_reference.exs",
+          "sha256": "51049e61d41411150f05713ef1685c1b82ee437ad3c4713531cff4bfc184160b"
+        },
+        {
+          "name": "cdm_examples.exs",
+          "sha256": "109a9e9d55e29d027bc531067b9bfa51b0745d451f39a17449218c1d529bfcc3"
         }
       ]
     }
@@ -69,10 +78,16 @@
       "byte_count": 4896
     },
     {
+      "name": "NdmReference.java",
+      "role": "generator",
+      "sha256": "c23d78970e073778b23c49a9f3221d9e028fe5a3ba56c0a6797b4eea6927a102",
+      "byte_count": 791
+    },
+    {
       "name": "README.md",
       "role": "documentation",
-      "sha256": "af9fef07b6d0d1bb886eb5f7b75ffaa367c8bc288f7d52e202db2b8f13ffd612",
-      "byte_count": 1182
+      "sha256": "4895e3057642125ab9aced03b09e2fa09e7e8b74cb928661cbfbdfa8746f5cae",
+      "byte_count": 1643
     },
     {
       "name": "adm.sh",
@@ -83,8 +98,8 @@
     {
       "name": "cdm.sh",
       "role": "generator",
-      "sha256": "f26985fca309e7d638428db4e1c5210eaea3efcbe44575657d02c61b8659bd30",
-      "byte_count": 1034
+      "sha256": "96cb96623f9d78e5f72c6f5eff014964960fc5015b185a0d70f4f0cd0e07af61",
+      "byte_count": 1504
     },
     {
       "name": "data.lock",
@@ -435,6 +450,6 @@
       "byte_count": 932
     }
   ],
-  "sha256": "cc6a3c7733022817cfd0f366a49d10d7050588f1248d4c6bcca83a22c9112829",
-  "byte_count": 113686
+  "sha256": "91310e9fe43d16926ab5efa2987a42fbae56f6a8ab54b10b8fd009c45e28ba9b",
+  "byte_count": 115408
 }
