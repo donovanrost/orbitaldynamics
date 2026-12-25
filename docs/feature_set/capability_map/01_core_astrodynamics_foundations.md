@@ -35,8 +35,8 @@
   A separate IERS CIO-based path transforms GCRF or EME2000 states to and from ITRF
   with explicit UT1−UTC, polar motion, celestial pole offsets and length of day.
   It supports all eight epoch scales within the UTC conversion coverage. The fixed
-  GCRF/EME2000 bias also works independently. The velocity model includes Earth spin
-  and omits pole rates. The exact and interpolated paths share the same state transform.
+  GCRF/EME2000 bias also works independently. Velocity includes Earth spin, celestial and terrestrial pole
+  rates and both locators. Daily products support ocean-tide and libration corrections. The exact and interpolated paths share the same state transform.
   The capability catalog lists supported frame pairs and time scales across the facade.
   Its `paths` map describes the geometric graph, IERS CIO and frame-bias models
   with their individual limits and validation levels.

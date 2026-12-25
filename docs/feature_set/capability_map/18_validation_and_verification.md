@@ -48,9 +48,10 @@ region links its parameter map and tolerances to isolated passing evidence.
   spans. `environment.earth_rotation.cio.reference_samples` covers one PyERFA
   state with all six EOP inputs supplied and the isolated two-hour Orekit
   grid with pinned Bulletin B data. Their respective position and velocity
-  norm limits are 2e-8 km and 2e-11 km/s, and 0.002 m and 0.0001 m/s.
-  The first comparison shares the spin-only velocity approximation. Neither
-  claim validates EOP interpolation, prediction or other epochs.
+  norm limits are 2e-8 km and 2e-11 km/s, and 0.002 m and 0.000002 m/s.
+  PyERFA velocities use a time-differenced rotation. The Orekit comparison
+  uses simple EOP with sub-daily corrections disabled. Neither claim
+  validates EOP interpolation, prediction or other epochs.
 
 ## Validation-reference fixtures (overview)
 

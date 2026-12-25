@@ -196,7 +196,8 @@ Set `co_rotation_rate_rad_s` between 0 and 0.001 inclusive to change drag.
 The default is 7.2921150e-5 rad/s about EME2000 Z. EOP changes leave the
 trajectory unchanged. Geometric access scans ten-second anchors and midpoints
 without a rotation-based pruning screen. Shorter passes can escape sampling.
-The model omits subdaily tides, libration, pole rates, terrain and refraction.
+Daily EOP defaults to sub-daily ocean tides and polar libration. The orientation
+record identifies the selected components. Access ignores terrain and refraction.
 
 #### Access timing
 

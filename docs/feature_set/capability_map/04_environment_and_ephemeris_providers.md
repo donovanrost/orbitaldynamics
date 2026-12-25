@@ -103,18 +103,11 @@ Additional request-fit facades:
   reproducible SHA-256 of those extracted rows, retrieval-response SHA-256
   metadata, and its own SHA-256 identity. Loading parses the checked-in
   Horizons rows and requires every table epoch/vector to match them exactly.
-- The only supported interpolation is deterministic component-wise linear
-  interpolation inside the declared adjacent sample bracket. Sun Cartesian
-  positions are interpolated before normalization; Earth rotation angle uses
-  the IERS Earth Rotation Angle expression evaluated at each sample's UT1 and
-  then linearly interpolated without discarding whole turns. ERA properly
-  relates CIRS to TIRS, but this bounded path does not implement the required
-  celestial-intermediate/precession-nutation transform. It therefore labels
-  its direct ERA rotation of repository `eci_j2000` as
-  `earth_fixed_era_from_eci_j2000_approximation`, does not claim TIRS, and does
-  not apply polar motion. Polar motion and UT1-UTC are still archived and
-  interpolated component-wise. The separate JPL ICRF-to-repository
-  `eci_j2000` axis mapping remains an explicitly documented approximation.
+- Sun Cartesian positions use linear interpolation before normalization. The provider
+  interpolates Bulletin B on the TAI axis, applies ocean tides and polar libration,
+  and evaluates ERA from corrected UT1. The CIO transform includes celestial and
+  terrestrial pole motion. The separate JPL ICRF-to-repository `eci_j2000` axis
+  mapping remains an explicitly documented approximation.
 - Loading rejects an unverified table, an unexpected provider/table/source
   revision, source digest mismatch, wrong body/frame/time scale, duplicate or
   nonmonotonic epochs, nonuniform gaps, inconsistent coverage, and unsupported
