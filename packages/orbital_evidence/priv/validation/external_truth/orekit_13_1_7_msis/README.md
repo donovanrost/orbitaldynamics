@@ -11,3 +11,7 @@ The dated output files contain drag and vacuum states at elapsed days 1, 2 and 3
 The synthetic weather input deliberately varies adjacent days and three-hour slots and supplies monthly Ap to exercise interpolation. The 63 lookup rows compare the observed-to-daily and daily-to-monthly transitions, both lagged daily means, and instants on either side of midnight and three-hour boundaries. All synthetic dates fall after the generator's final supplied leap-second transition.
 
 Each dated partials file stores the initial inertial air velocity in km/s, followed by the three rows of the Orekit Cartesian acceleration Jacobian in position-then-velocity column order. Run `crossing_stm.exs /path/to/SW-All.csv tight` through `mix run` to compare a 250 × 450 km orbit against two Richardson refinements with a 5 s step cap.
+
+After regenerating, review the member list and input pins in `dataset.json`. From
+`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
+and review the printed pin before updating consumers.

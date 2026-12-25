@@ -1,0 +1,32 @@
+{
+  "kind": "truth.aida",
+  "version": "1",
+  "source": "AIDA Table 6",
+  "provenance": {
+    "licence": {
+      "attribution": "AIDA Table 6",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "AIDA Table 6"
+        }
+      ],
+      "entries": [],
+      "inputs": []
+    }
+  },
+  "members": [
+    {
+      "name": "aida_table6.json",
+      "role": "reference",
+      "sha256": "9848404e69dcbdc1ef18e33d21e5ff846d3252d4936d152a3887fe1dfaeaf118",
+      "byte_count": 1467
+    }
+  ],
+  "sha256": "8d294859bc6443dd56b0756596c89fe6192719905da938eb6786db8c1e19f1bf",
+  "byte_count": 1467
+}

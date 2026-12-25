@@ -11,8 +11,14 @@ defmodule Orbital.MissionReference.BaselineCheck do
   alias Orbital.MissionReference.ReferenceMission
   alias Orbital.Astro.SphericalScene
 
-  @manifest_sha256 "626979d94890959f269582b1beade894153394f76695ae8d00c638f0432be5e7"
-  @files ~w(MissionBaseline.java generate.sh export_inputs.exs dependencies.lock case.properties environment.csv inputs.json reference-output.csv)
+  @pin %{
+    dataset: %{
+      "ref" =>
+        "truth.mission_analysis_orekit@sha256:9bbb7b30c97be1ce0349af548f97e48bca93b5262aa0697a368a7c5e666b1619",
+      "version" => "1"
+    },
+    sha256: "8674ffb14126c8d344b439e03178a7f802a29223ea14ac56ff98acdb4524bea4"
+  }
   @header "elapsed_s,x_m,y_m,z_m,vx_m_s,vy_m_s,vz_m_s,range_m,elevation_deg,target_sun_elevation_deg,off_nadir_deg,sunlit"
   @tolerances %{
     "position_m" => 1.0,
@@ -45,15 +51,17 @@ defmodule Orbital.MissionReference.BaselineCheck do
 
   def verify(directory \\ bundle_path()) do
     try do
-      identity = verify_content!(directory)
-      inputs = directory |> Path.join("inputs.json") |> File.read!() |> :json.decode()
+      bundle = Orbital.Artifact.Dataset.Bundle.load!(directory, @pin)
+      files = bundle.members
+      identity = Map.new(bundle.descriptor.members, &{&1["name"], &1["sha256"]})
+      inputs = files["inputs.json"] |> :json.decode()
       # The expected configuration is fixed in the verified bundle. No external states are inputs.
       config = inputs["baseline_configuration"]
       p = ReferenceMission.prepare!(config)
       [asset] = p.assets
       [request] = p.requests
 
-      samples = read_environment!(Path.join(directory, "environment.csv"))
+      samples = read_environment!(files["environment.csv"])
 
       frozen = %{
         samples: samples,
@@ -68,7 +76,7 @@ defmodule Orbital.MissionReference.BaselineCheck do
       unless inputs["orbit_estimates"] == p.metadata["orbit_estimates"],
         do: raise(ArgumentError, "baseline orbit design no longer matches pinned inputs")
 
-      rows = read_rows!(Path.join(directory, "reference-output.csv"))
+      rows = read_rows!(files["reference-output.csv"])
       states = asset.trajectory.states
 
       unless length(rows) == length(states) and map_size(samples) == length(states),
@@ -125,7 +133,7 @@ defmodule Orbital.MissionReference.BaselineCheck do
          "shadow_mismatch_count" => mismatches,
          "reference_sunlit_sample_count" => Enum.count(rows, &List.last/1),
          "reference_shadowed_sample_count" => Enum.count(rows, &(not List.last(&1))),
-         "source_manifest_sha256" => @manifest_sha256,
+         "dataset" => @pin.dataset,
          "verified_file_sha256" => identity,
          "baseline_configuration" => config,
          "comparison_policy" => %{
@@ -155,36 +163,9 @@ defmodule Orbital.MissionReference.BaselineCheck do
     end
   end
 
-  defp verify_content!(directory) do
-    manifest = File.read!(Path.join(directory, "SHA256SUMS"))
-
-    unless sha(manifest) == @manifest_sha256,
-      do: raise(ArgumentError, "baseline manifest identity mismatch")
-
-    entries =
-      manifest
-      |> String.split("\n", trim: true)
-      |> Enum.map(fn line ->
-        [digest, name] = String.split(line, "  ")
-        {name, digest}
-      end)
-
-    unless Enum.map(entries, &elem(&1, 0)) == @files,
-      do: raise(ArgumentError, "unexpected baseline files")
-
-    Enum.each(entries, fn {name, digest} ->
-      unless sha(File.read!(Path.join(directory, name))) == digest,
-        do: raise(ArgumentError, "baseline content mismatch: #{name}")
-    end)
-
-    Map.new(entries)
-  end
-
-  defp sha(bytes), do: :crypto.hash(:sha256, bytes) |> Base.encode16(case: :lower)
-
   defp read_environment!(path) do
     ["elapsed_s,rotation_angle_rad,sun_x,sun_y,sun_z" | rows] =
-      path |> File.read!() |> String.split("\n", trim: true)
+      path |> String.split("\n", trim: true)
 
     Map.new(rows, fn row ->
       [elapsed, angle, x, y, z] = row |> String.split(",") |> Enum.map(&String.to_float/1)
@@ -193,7 +174,7 @@ defmodule Orbital.MissionReference.BaselineCheck do
   end
 
   defp read_rows!(path) do
-    [header | rows] = path |> File.read!() |> String.split("\n", trim: true)
+    [header | rows] = path |> String.split("\n", trim: true)
     unless header == @header, do: raise(ArgumentError, "unexpected baseline CSV header")
 
     Enum.map(rows, fn row ->

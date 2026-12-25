@@ -28,41 +28,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
   @model_id "earth_j2_drag_rk4_10s_spherical_access_fixed_sun_cylindrical_eclipse_6h"
   @bundle_relative_path "priv/validation/external_truth/orekit_13_1_7_leo_j2_drag_access_eclipse"
 
-  @manifest_sha256 "955486b5a2ffe9b7f5c142837e21b79bd608eda5d864d63f406bf5c253953de7"
-  @manifest_byte_count 7_558
-  @source_manifest_sha256 "4b6e875b2cbee2c20e83b268c5b07cedeb8c6ff96ce36a2de7dbf9741a217c93"
-  @source_manifest_byte_count 455
-  @result_sha256 "88f0ab20bd24a78bda74cfa8091f9e0546e85eee0e2c4719bde988ad2c66649f"
-  @result_byte_count 549_022
-
-  @source_files [
-    %{
-      path: "case.properties",
-      byte_count: 1_323,
-      sha256: "9f391cb0314f68dda8eaef851626b5ef3b2448e0623359bb5ebb5699b970106d"
-    },
-    %{
-      path: "pom.xml",
-      byte_count: 828,
-      sha256: "325f8acbb143b0861994ae2f62290e4dd1d24499e25690addb04150a268c2651"
-    },
-    %{
-      path: "dependencies.lock",
-      byte_count: 1_536,
-      sha256: "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
-    },
-    %{
-      path: "generate.sh",
-      byte_count: 1_925,
-      sha256: "04ebbd4172379cb064516bfe6efed9e4b1fc4595e932d6c84a81ebc6b2cfba45"
-    },
-    %{
-      path: "src/main/java/org/orbitaldynamics/validation/OrekitTruthGenerator.java",
-      byte_count: 21_504,
-      sha256: "a420e8a12e149cc69ce879e0768f96028b974b6e0816ce8fd4decedb418aec74"
-    }
-  ]
-  @source_total_byte_count 27_116
+  @pin Orbital.Evidence.Truth.pin("truth.orekit.leo_j2_drag_access_eclipse")
 
   @horizon_s 21_600.0
   @output_step_s 10.0
@@ -462,17 +428,13 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
   def reference_bundle(opts \\ []) do
     with {:ok, opts} <- preflight_comparison_opts(opts),
          {:ok, bundle} <-
-           StrictBundle.load(Keyword.get(opts, :bundle_path, bundle_path()), expectations()),
+           StrictBundle.load(Keyword.get(opts, :bundle_path, bundle_path()), @pin),
          {:ok, _checks} <- validate_bundle_semantics(bundle) do
       {:ok,
        %{
          reference: bundle.reference,
          config: bundle.config,
-         identity: %{
-           "manifest_sha256" => @manifest_sha256,
-           "source_manifest_sha256" => @source_manifest_sha256,
-           "result_sha256" => @result_sha256
-         }
+         dataset: @pin.dataset
        }}
     end
   end
@@ -483,7 +445,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
   def verify(opts) when is_list(opts) do
     root = Keyword.get(opts, :bundle_path, bundle_path())
 
-    case StrictBundle.load(root, expectations()) do
+    case StrictBundle.load(root, @pin) do
       {:ok, bundle} -> verify_loaded_bundle(bundle)
       {:error, reason} -> {:error, failure_report(reason)}
     end
@@ -558,7 +520,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
          :ok <- preflight_observations(observations) do
       root = Keyword.get(opts, :bundle_path, bundle_path())
 
-      case StrictBundle.load(root, expectations()) do
+      case StrictBundle.load(root, @pin) do
         {:ok, bundle} -> compare_preflighted_bundle(bundle, observations)
         {:error, reason} -> {:error, failure_report(reason)}
       end
@@ -754,19 +716,6 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
       value == value and value - value == 0.0 and
         abs(value) <= @safe_observation_number_limit
 
-  defp expectations do
-    %{
-      manifest_sha256: @manifest_sha256,
-      manifest_byte_count: @manifest_byte_count,
-      source_manifest_sha256: @source_manifest_sha256,
-      source_manifest_byte_count: @source_manifest_byte_count,
-      result_sha256: @result_sha256,
-      result_byte_count: @result_byte_count,
-      source_files: @source_files,
-      source_total_byte_count: @source_total_byte_count
-    }
-  end
-
   defp verify_loaded_bundle(bundle) do
     with {:ok, semantic_checks} <- validate_bundle_semantics(bundle),
          {:ok, observed} <- observations(),
@@ -832,13 +781,21 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
 
   defp identity_checks(bundle) do
     [
-      exact_check("bundle.manifest_sha256", @manifest_sha256, sha256(bundle.manifest_bytes)),
+      exact_check(
+        "bundle.dataset",
+        @pin.dataset,
+        Orbital.Artifact.Dataset.Bundle.reference(bundle)
+      ),
       exact_check(
         "bundle.source_manifest_sha256",
-        @source_manifest_sha256,
-        sha256(bundle.source_manifest_bytes)
+        StrictBundle.digest(bundle, "source-manifest.sha256"),
+        bundle.reference["source_identity_sha256"]
       ),
-      exact_check("bundle.result_sha256", @result_sha256, sha256(bundle.reference_bytes)),
+      exact_check(
+        "bundle.result_sha256",
+        StrictBundle.digest(bundle, "reference-output.json"),
+        sha256(bundle.source_bytes["reference-output.json"])
+      ),
       exact_check("bundle.case_properties", @expected_config, bundle.config),
       exact_check("bundle.dependencies", @expected_dependencies, bundle.dependencies)
     ]
@@ -847,13 +804,9 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
   defp manifest_checks(bundle) do
     manifest = Map.get(bundle, :manifest, %{})
 
-    semantic_manifest =
-      Map.drop(manifest, ["source_identity", "result_identity", "bundle_read_limits"])
-
     expected_keys =
       @expected_semantic_manifest
       |> Map.keys()
-      |> Kernel.++(["source_identity", "result_identity", "bundle_read_limits"])
       |> Enum.sort()
 
     [
@@ -861,7 +814,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
       exact_check(
         "bundle.manifest.semantic_declarations",
         @expected_semantic_manifest,
-        semantic_manifest
+        manifest
       ),
       exact_check(
         "bundle.manifest.case_properties_semantics",
@@ -1177,7 +1130,6 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
     expected = %{
       "schema" => "orekit_external_truth_raw.v1",
       "case_id" => "orekit_13_1_7_earth_j2_drag_rk4_10s_access_eclipse_6h",
-      "source_identity_sha256" => @source_manifest_sha256,
       "generated_at_utc" => "2026-08-20T09:10:00Z",
       "tool" => %{
         "name" => "Apache Orekit",
@@ -1383,11 +1335,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
 
     %{
       case_id: @case_id,
-      bundle_identity: %{
-        manifest_sha256: @manifest_sha256,
-        source_manifest_sha256: @source_manifest_sha256,
-        result_sha256: @result_sha256
-      },
+      dataset: @pin.dataset,
       case_input: %{
         reference_tool: %{
           name: Map.get(reference_tool, "name"),
@@ -2035,11 +1983,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
       "status" => status,
       "status_counts" => checks |> Enum.map(& &1["status"]) |> Enum.frequencies(),
       "checks" => checks,
-      "bundle_identity" => %{
-        "manifest_sha256" => @manifest_sha256,
-        "source_identity_sha256" => @source_manifest_sha256,
-        "result_sha256" => @result_sha256
-      },
+      "dataset" => @pin.dataset,
       "claim_boundary" => registration()["known_limits"]
     }
   end

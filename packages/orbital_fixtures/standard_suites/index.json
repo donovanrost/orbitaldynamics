@@ -1,0 +1,322 @@
+{
+  "standard_suite.cara": {
+    "dataset": {
+      "ref": "standard_suite.cara@sha256:e72862f19fbd0b32e01ea1fd836a4d812db7b0df3a330fd13c8df05b84ecf794",
+      "version": "1"
+    },
+    "path": "orbital_fixtures/standard_suites/cara",
+    "sha256": "a874111ecb0e7e9289bf884d3f245c02659aa31735ed97051e19b93c4f4c66f7"
+  },
+  "standard_suite.erfa": {
+    "dataset": {
+      "ref": "standard_suite.erfa@sha256:37b728cb3ebdde65fe142ee8e86172bb97faf4f0c2bdb3f189dc460d62372eb5",
+      "version": "1"
+    },
+    "path": "orbital_fixtures/standard_suites/erfa",
+    "sha256": "5dc312328a03461a7db36161ae29fa76ab109dce7cd9cd74081e319608bdb9d3"
+  },
+  "standard_suite.frames": {
+    "dataset": {
+      "ref": "standard_suite.frames@sha256:1b69d89e818c8aee7e83f369ff2423f22b1ea22a6e5aa031744daa12d5b03cf6",
+      "version": "1"
+    },
+    "path": "orbital_fixtures/standard_suites/frames",
+    "sha256": "cb07b4be13c080f889503e63e90dae8fdcd8fc3bec270817993a0239cd07f598"
+  },
+  "standard_suite.vallado": {
+    "dataset": {
+      "ref": "standard_suite.vallado@sha256:4a7b5c0c1df3aca4c4383f8c46e8af0657ee60d8e7c0a2180451685635f5d056",
+      "version": "1"
+    },
+    "path": "orbital_fixtures/standard_suites/vallado",
+    "sha256": "173f64364e0e34723c0e18594c1a865783eff2aa792a601b68ed8e94b1810b14"
+  },
+  "truth.aida": {
+    "dataset": {
+      "ref": "truth.aida@sha256:8d294859bc6443dd56b0756596c89fe6192719905da938eb6786db8c1e19f1bf",
+      "version": "1"
+    },
+    "path": "orbital_astro/test/fixtures/aida",
+    "sha256": "4a60918545776f4a3cad269318050f7b6367def849afc58f9ff620cb4d99b09d"
+  },
+  "truth.attitude_path_orekit": {
+    "dataset": {
+      "ref": "truth.attitude_path_orekit@sha256:b3f30612691c84b8d6e7dc186b607b0cbf73f890e696020491174cc1598476b3",
+      "version": "1"
+    },
+    "path": "orbital_mission_reference/priv/validation/attitude_path_orekit",
+    "sha256": "c8cebaa834177bfafd0e2018796a876b1e9635f840afa5b27bbc5a138c156f05"
+  },
+  "truth.campaign.orientation": {
+    "dataset": {
+      "ref": "truth.campaign.orientation@sha256:e18d77cb70c6193ad8c286bef4009a5d271b0133e328cef3c8d1f4cac658c196",
+      "version": "1"
+    },
+    "path": "orbital_campaign/test/fixtures/orientation",
+    "sha256": "073dc4f25a624882a23727746d670f753b8edfcfd155295786f12977da69b93a"
+  },
+  "truth.ccsds.adm": {
+    "dataset": {
+      "ref": "truth.ccsds.adm@sha256:c53cd898f533cfda97b04ffa0d3ea20b993a9b014cb438a6f670d75229178ee6",
+      "version": "1"
+    },
+    "path": "orbital_ccsds/test/fixtures/adm/orekit",
+    "sha256": "6a040d4fecd4327b76df1dc8ba73b3c1abd7b5efc4afc7185c87a00813c4fb25"
+  },
+  "truth.ccsds.cdm": {
+    "dataset": {
+      "ref": "truth.ccsds.cdm@sha256:2805c4746b0608205b57a15d50316d03f15dc8ad33465fca22d5d37224783bd9",
+      "version": "1"
+    },
+    "path": "orbital_ccsds/test/fixtures/cdm/orekit",
+    "sha256": "136c4660ca8534d6ff3db4d714856b12d13955804bd907f29dc3ae8e86f8f9df"
+  },
+  "truth.ccsds.exchange": {
+    "dataset": {
+      "ref": "truth.ccsds.exchange@sha256:013efdf1ef8df37fe350ff74eca898bcc9650ca9e2cd748362022e6ebcaf863e",
+      "version": "1"
+    },
+    "path": "orbital_ccsds/test/fixtures/orekit",
+    "sha256": "f4dda31a3414658918ad7c70b36ec65cf05b53c5a14333e6266a274005a6b291"
+  },
+  "truth.cislunar": {
+    "dataset": {
+      "ref": "truth.cislunar@sha256:ed19b2608935c77e84e26f082147110d90c3ab9c631fcf78128df8ce753491be",
+      "version": "1"
+    },
+    "path": "orbital_astro/test/fixtures/cislunar",
+    "sha256": "e386f6e867e9e16a57d2080719034b83c3c32cb130b27da374cb09e06575b4bf"
+  },
+  "truth.de440s": {
+    "dataset": {
+      "ref": "truth.de440s@sha256:d98125b0d16d00252474dc94c42d7cb1d29043ae8708bf4b17fa1af280745d2e",
+      "version": "1"
+    },
+    "path": "orbital_astro/test/fixtures/ephemeris",
+    "sha256": "34b3b81b1ffcf5167788fe2f628a9faed331768b5200f28e165d406ed31da1ac"
+  },
+  "truth.earth_orientation": {
+    "dataset": {
+      "ref": "truth.earth_orientation@sha256:686deb0ee50efbab800c8c0f9ac8163a826e87697170fa0c1dba7e55b9711d21",
+      "version": "1"
+    },
+    "path": "orbital_astro/test/fixtures/earth_orientation",
+    "sha256": "cbc3dd870b5663793add4b53f791dc09470624b511c878599b36d0a1a63d822d"
+  },
+  "truth.event_search_orekit": {
+    "dataset": {
+      "ref": "truth.event_search_orekit@sha256:3dc3f3d7bfa1a285877a114e08c52fe5c3eb999fc1d75a8e62bfae3103f68ae6",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/event_search_orekit",
+    "sha256": "10719c214b914b8ec1aebeb718a693ef71d060a66bdf37ab4a3b0b71d4546484"
+  },
+  "truth.foundation": {
+    "dataset": {
+      "ref": "truth.foundation@sha256:218106a0f364a93f5557165b446d8b676888391f3a0b3341548ec2c8138ce84f",
+      "version": "1"
+    },
+    "path": "orbital_foundation/test/fixtures",
+    "sha256": "2de5d0ca974d6ebfcc65ef92d9c2b67aae505f0992ed1f95df289372e920702b"
+  },
+  "truth.geodetic_sites": {
+    "dataset": {
+      "ref": "truth.geodetic_sites@sha256:4d5f5b80d909fdee39772dff57dc514cba0c2e0491f0b98e253eb12cdc17337e",
+      "version": "1"
+    },
+    "path": "orbital_astro/test/fixtures/geodetic_sites",
+    "sha256": "386b9805270577ac6fcd910d43fa52461c0b5b7d2e18835d99b4cec115ef354e"
+  },
+  "truth.imager": {
+    "dataset": {
+      "ref": "truth.imager@sha256:12355756166fb30582f47ef68dd4dfbeb72e367c0e89bd80adafbac2cdac79db",
+      "version": "1"
+    },
+    "path": "orbital_imager/test/fixtures",
+    "sha256": "c909e9a4567d19ab966adf41881ca2d9f0a4896b4c0e6d24acaa43a2cd3164f8"
+  },
+  "truth.maneuver": {
+    "dataset": {
+      "ref": "truth.maneuver@sha256:53baab7c83d7dd2e5885ec5071648457caafebeb6043078c5c8af49a90c16ed0",
+      "version": "1"
+    },
+    "path": "orbital_maneuver_design/test/fixtures/maneuver",
+    "sha256": "a77ef7eca013c72b329f7dd233c98022e9d8595181d0afc4854af6e0aeb03c4a"
+  },
+  "truth.mission_analysis_orekit": {
+    "dataset": {
+      "ref": "truth.mission_analysis_orekit@sha256:9bbb7b30c97be1ce0349af548f97e48bca93b5262aa0697a368a7c5e666b1619",
+      "version": "1"
+    },
+    "path": "orbital_mission_reference/priv/validation/mission_analysis_orekit",
+    "sha256": "8674ffb14126c8d344b439e03178a7f802a29223ea14ac56ff98acdb4524bea4"
+  },
+  "truth.orekit.batch_pv": {
+    "dataset": {
+      "ref": "truth.orekit.batch_pv@sha256:19c57a2dc6fd1d0b54d69bd8b01d1734cf56cf07cd4a889ad3d440ba7d07531f",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_batch_pv",
+    "sha256": "25a1e2201c4ffa2344de1cf2d3c5e64c02e8c19f93c8742058590f46d876268f"
+  },
+  "truth.orekit.covariance": {
+    "dataset": {
+      "ref": "truth.orekit.covariance@sha256:112105147265897b096d140b6d3ebe103e2c7359836843a5d98f10ff8e4bb54e",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_covariance",
+    "sha256": "862d2694ce22eb05adbfbdd5abc79bfc1912105f9d5acabb9be602249b4a82bc"
+  },
+  "truth.orekit.de440": {
+    "dataset": {
+      "ref": "truth.orekit.de440@sha256:c7d109f49d5e9148f918050dfa17b29478898c4141f13b382584517b6ed1aa01",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_de440",
+    "sha256": "f2258aaff1637ef7aa76a7ef62da775c9af5af83777621b618c4657b7c632248"
+  },
+  "truth.orekit.gravity_field": {
+    "dataset": {
+      "ref": "truth.orekit.gravity_field@sha256:679e3cbcb8d6ea73f1f9373bd18bc78ec680708ff55d722ca131d88e1cff34bc",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_gravity_field",
+    "sha256": "9b1e0ecf49e9ffc19ce86d6704f3a12c14f1cfae70cd1cd4a82a8905c698fc74"
+  },
+  "truth.orekit.itrf_eop_mission_baseline": {
+    "dataset": {
+      "ref": "truth.orekit.itrf_eop_mission_baseline@sha256:224ef648d622c17f693d6f2e1b899ff248a80b7d859fb1682ab3397185d5d746",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_itrf_eop_mission_baseline",
+    "sha256": "c5a51b1857ff8509e1358a01fa1b44e964eab321f8186a55ffda7dc33c37534d"
+  },
+  "truth.orekit.j2_drag_envelope": {
+    "dataset": {
+      "ref": "truth.orekit.j2_drag_envelope@sha256:7f5d12fdd769a8fb16d672462762e0c9dc38b6b28417dc3460b7ac09fe628861",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_j2_drag_envelope",
+    "sha256": "9f20612b00290c73e01eb319947969a17293dc4c6e0a265a7302e3a2f06cf6b3"
+  },
+  "truth.orekit.j2_drag_stm": {
+    "dataset": {
+      "ref": "truth.orekit.j2_drag_stm@sha256:adc8eff354b6eae7f3679909451831df5d75bc0b1b35faba01fd3b6cbc76e848",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_j2_drag_stm",
+    "sha256": "919133a1fbdaa5d19d6940bcd307c906bbb57b6a25ed3c849c63be3003142956"
+  },
+  "truth.orekit.leo_j2_drag_access_eclipse": {
+    "dataset": {
+      "ref": "truth.orekit.leo_j2_drag_access_eclipse@sha256:9f417e4d0d0b76164aec758b937e0abae924394fb7ac1edee3d4ae4421662960",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_leo_j2_drag_access_eclipse",
+    "sha256": "7dfd64d9946d1ffe5ed5d3d3cb7a06e75241220efeab79324923a57209603fe9"
+  },
+  "truth.orekit.msis": {
+    "dataset": {
+      "ref": "truth.orekit.msis@sha256:79b316775fb05f5796400a09dfabfbdfaf9dbc835d9ce74590954a3940c8cbd8",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_msis",
+    "sha256": "9fcecc59fa5b4a28cff6e989f76875680a466ff9a0afc0ae2eb633dd890a2505"
+  },
+  "truth.orekit.scheduled_burns": {
+    "dataset": {
+      "ref": "truth.orekit.scheduled_burns@sha256:3d0965454c826c53d3f1ba5aaba77c9eae6296560e7e6ed6af53b64f0bde39eb",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_scheduled_burns",
+    "sha256": "f183948f28ab25ff1fb4c37954e3a835a534ded4b0d8f3c50bb6208511a2b6cf"
+  },
+  "truth.orekit.sequential": {
+    "dataset": {
+      "ref": "truth.orekit.sequential@sha256:1d09c2d494faa8f7fecc7c183211328ca6a3213b3b6d8b52b60c80f291d54e65",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential",
+    "sha256": "5c254671b3c19e2fc36433eb40b6cdeaf372d55061b93e12867b949bf1b49b0b"
+  },
+  "truth.orekit.srp": {
+    "dataset": {
+      "ref": "truth.orekit.srp@sha256:c2b68b067497186cf93d4e8c30f22e97db7aaeb28f4972c137e49ad8f9bba341",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_srp",
+    "sha256": "8857c83c868d24768fd490eb060a3807f0fa03048859ea7d1ecbbd341bb95980"
+  },
+  "truth.orekit.station_measurements": {
+    "dataset": {
+      "ref": "truth.orekit.station_measurements@sha256:da17c8c14a47b78c8115676cb8112295b6ac3fcdae52faada331664bd2fae0b8",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_station_measurements",
+    "sha256": "ddd9f7bafbadd4964103cb4eb5d7b53b886429f3354057a5698f59feee516cd2"
+  },
+  "truth.orekit.third_body": {
+    "dataset": {
+      "ref": "truth.orekit.third_body@sha256:67edb49bdcb6a8fa1170d70f25cc211584185abf23d2c3a7321eb4c70a959146",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_third_body",
+    "sha256": "4f880ecbbc72cb0b925fb809af8c2ba7bf824fe5a6166eb337725f84203a85b5"
+  },
+  "truth.orekit.unscented": {
+    "dataset": {
+      "ref": "truth.orekit.unscented@sha256:cfa490e3a7df6f0ca0b3c28ff92beddc348eae8ae3f9531bf8afefa98ac5e965",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_unscented",
+    "sha256": "7035a6c4c1782522d4d6cb6fed6b2228e589f0eb8f3ca86a2d908a073966e075"
+  },
+  "truth.probability": {
+    "dataset": {
+      "ref": "truth.probability@sha256:c585b4f936177a1858fa0e58d8ddfe3a2251bbf4f09bbbfd7e32c127e095b501",
+      "version": "1"
+    },
+    "path": "orbital_conjunction/test/fixtures/probability",
+    "sha256": "7ac62ba2b07f8a581fa0c9ccf83ccadab3354135804c8748c7604534f6cb0441"
+  },
+  "truth.reaction_wheels": {
+    "dataset": {
+      "ref": "truth.reaction_wheels@sha256:4c4cf65049cd385e46dcbf9dfaaa5af9bd1cb8a610a9ddab81dbd607ab02f30d",
+      "version": "1"
+    },
+    "path": "orbital_mission_reference/priv/validation/reaction_wheels",
+    "sha256": "8e53f39024c42284b2dbd1d704d245bad517486064ffb62c372f84d40ae0f035"
+  },
+  "truth.sgp4": {
+    "dataset": {
+      "ref": "truth.sgp4@sha256:a9aa74cd0d5c5aca37945111966c74e57c42ad1cd7d09842eef89e8398c7ffa2",
+      "version": "1"
+    },
+    "path": "orbital_sgp4/test/fixtures/sgp4",
+    "sha256": "661af6575c1fdf49b640fd668a83594a189ab926e728b17d6934c365be0dfae9"
+  },
+  "truth.surface_caps": {
+    "dataset": {
+      "ref": "truth.surface_caps@sha256:26b13a481a1e9d556af77b3a630f137606ce08ae2154bc0ffb35e2b9e621f310",
+      "version": "1"
+    },
+    "path": "orbital_astro/test/fixtures/surface_caps",
+    "sha256": "598351c360af5a477bf10f11842a99a0f9e01a3a3f4255f125b628ec57b6e025"
+  },
+  "truth.third_body": {
+    "dataset": {
+      "ref": "truth.third_body@sha256:e6bbd2a2eb76e81d53b471367dcf801fd753de1a1c2a77902c7c7a0e0fd98c8d",
+      "version": "1"
+    },
+    "path": "orbital_astro/test/fixtures/third_body",
+    "sha256": "832605d5bc5843d4a147e181f0ddf78887ddb5f1cc310fb5b95cc88683684877"
+  },
+  "truth.transceiver": {
+    "dataset": {
+      "ref": "truth.transceiver@sha256:7f14cff6c7af85b9658fadc08a71b7dbf1b76f5a1390c4a07eaa58ff9bf885c9",
+      "version": "1"
+    },
+    "path": "orbital_transceiver/test/fixtures",
+    "sha256": "278c6e7933bde9373befab0286390d96ae3c24411878a17fe89df57617d59280"
+  }
+}

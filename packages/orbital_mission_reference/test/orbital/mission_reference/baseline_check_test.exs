@@ -24,10 +24,10 @@ defmodule Orbital.MissionReference.BaselineCheckTest do
     original = File.read!(output)
     File.write!(output, original <> "\n")
     assert {:error, {:baseline_check_failed, message}} = BaselineCheck.verify(path)
-    assert message =~ "content mismatch"
+    assert message =~ "byte_count"
     File.write!(output, original)
-    File.write!(Path.join(path, "SHA256SUMS"), "changed")
+    File.write!(Path.join(path, "dataset.json"), "changed")
     assert {:error, {:baseline_check_failed, message}} = BaselineCheck.verify(path)
-    assert message =~ "manifest identity mismatch"
+    assert message =~ "dataset.json.sha256"
   end
 end

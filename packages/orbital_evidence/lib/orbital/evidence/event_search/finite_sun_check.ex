@@ -14,7 +14,8 @@ defmodule Orbital.Evidence.EventSearch.FiniteSunCheck do
   alias Orbital.Astro.Environment.FixedEnvironment
   alias Orbital.Foundation.Pointing
   alias Orbital.MissionAnalysis.Resource.Generation.SolarArray
-  alias Orbital.Evidence.EventSearch.ReferenceBundle
+  alias Orbital.Evidence.Truth
+  @id "truth.event_search_orekit"
   alias Orbital.Evidence.EventComparison
   alias EventComparison.Event
 
@@ -24,11 +25,11 @@ defmodule Orbital.Evidence.EventSearch.FiniteSunCheck do
   @contact_tolerance_s 1.0e-5
   @root_tolerance_s 1.0e-6
 
-  defdelegate bundle_path(), to: ReferenceBundle
+  def bundle_path, do: Truth.path(@id)
 
   def verify(directory \\ bundle_path()) do
     try do
-      files = ReferenceBundle.load!(directory)
+      files = Truth.load!(@id, directory).members
       reference = :json.decode(files["reference-output.json"])
 
       unless reference["format"] == "orekit_finite_sun_reference.v1" and
@@ -40,7 +41,7 @@ defmodule Orbital.Evidence.EventSearch.FiniteSunCheck do
       {:ok,
        %{
          "status" => if(Enum.all?(cases, &(&1["status"] == "pass")), do: "pass", else: "fail"),
-         "manifest_sha256" => ReferenceBundle.manifest_identity(),
+         "dataset" => Truth.reference(@id),
          "tool" => reference["tool"],
          "java_runtime" => reference["java_runtime"],
          "cases" => cases,

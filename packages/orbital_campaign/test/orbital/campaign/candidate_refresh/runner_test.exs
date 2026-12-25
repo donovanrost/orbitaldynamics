@@ -65,7 +65,11 @@ defmodule Orbital.Campaign.CandidateRefresh.RunnerTest do
     assert artifact["freshness_report"]["accepted_at"] == accepted_state["accepted_at"]
 
     assert report["external_validation"] == %{
-             "case_id" => "orekit_13_1_7_leo_j2_drag_access_eclipse",
+             "dataset" => %{
+               "ref" =>
+                 "truth.orekit.leo_j2_drag_access_eclipse@sha256:9f417e4d0d0b76164aec758b937e0abae924394fb7ac1edee3d4ae4421662960",
+               "version" => "1"
+             },
              "validation_scope" => "exact_case_propagation_only",
              "status" => "referenced_not_evaluated_by_runner"
            }

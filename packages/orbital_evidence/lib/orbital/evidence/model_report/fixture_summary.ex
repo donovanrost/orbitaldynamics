@@ -12,7 +12,7 @@ defmodule Orbital.Evidence.ModelReport.FixtureSummary do
 
       summary =
         report
-        |> Map.take(~w(fixture_id status status_counts bundle_identity claim_boundary))
+        |> Map.take(~w(fixture_id status status_counts dataset claim_boundary))
         |> Map.merge(%{
           "native_contract" => report["schema_contract"],
           "native_sha256" => Encoding.content_digest(report),
@@ -61,7 +61,7 @@ defmodule Orbital.Evidence.ModelReport.FixtureSummary do
         "check_count" => n,
         "groups" => groups,
         "status_counts" => counts,
-        "bundle_identity" => identity,
+        "dataset" => identity,
         "claim_boundary" => limits,
         "status" => status
       })
@@ -77,10 +77,7 @@ defmodule Orbital.Evidence.ModelReport.FixtureSummary do
 
       Enum.sum(Enum.map(rows, & &1["count"])) == n and expected == counts and
         status == if(failed == 0, do: "pass", else: "fail") and digest?(sha) and
-        Enum.all?(
-          ~w(manifest_sha256 source_identity_sha256 result_sha256),
-          &digest?(identity[&1])
-        )
+        match?(%{"ref" => r, "version" => v} when is_binary(r) and is_binary(v), identity)
     else
       false
     end

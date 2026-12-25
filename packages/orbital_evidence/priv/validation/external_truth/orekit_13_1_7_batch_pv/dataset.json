@@ -1,0 +1,69 @@
+{
+  "kind": "truth.orekit.batch_pv",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit 13.1.7 (Apache-2.0), with generator sources retained in the workspace",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [
+        "BatchReference.java",
+        "generate.sh"
+      ],
+      "inputs": [
+        {
+          "name": "dependencies.lock",
+          "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
+        },
+        {
+          "name": "case.properties",
+          "sha256": "956dfd7a5194007b853bc5b41add2a215f351a00746b47be3d7073b2b424a4dd"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "BatchReference.java",
+      "role": "generator",
+      "sha256": "3b879ef1132940e0fd18f722bb467e679149c16e55babdfccb720135c6c1f4f8",
+      "byte_count": 6283
+    },
+    {
+      "name": "README.md",
+      "role": "documentation",
+      "sha256": "6ddb0e19b88ba485eefd413a7da77cc08e8d884a8bcb647c573f22b3b35c503d",
+      "byte_count": 1251
+    },
+    {
+      "name": "fit.csv",
+      "role": "reference",
+      "sha256": "825620774b6aa67fa9d0fcba7f02969e9eb65d8536d88e2eebf4befc6ca70d3e",
+      "byte_count": 1246
+    },
+    {
+      "name": "generate.sh",
+      "role": "generator",
+      "sha256": "41ad72845fc67567c99875e73fdc953c88aa49d51a7a4936a5f6f41826a14006",
+      "byte_count": 646
+    },
+    {
+      "name": "observations.csv",
+      "role": "input",
+      "sha256": "e8ab460af4b8e92af0341f5dc873b629c90b8ea87fb06af784602ffde96601eb",
+      "byte_count": 3010
+    }
+  ],
+  "sha256": "19c57a2dc6fd1d0b54d69bd8b01d1734cf56cf07cd4a889ad3d440ba7d07531f",
+  "byte_count": 12436
+}

@@ -14,14 +14,14 @@
       "case_count": 8,
       "reference_tool": "Apache Orekit",
       "reference_version": "13.1.7",
-      "manifest_sha256": "7397a8b365d1db80916104fac7829ab05e505a52b35e92df4c7bb5fb4c070774"
+      "dataset_ref": "truth.orekit.j2_drag_envelope@sha256:7f5d12fdd769a8fb16d672462762e0c9dc38b6b28417dc3460b7ac09fe628861"
     },
     "tolerances": {
       "status": 0,
       "case_count": 0,
       "reference_tool": 0,
       "reference_version": 0,
-      "manifest_sha256": 0
+      "dataset_ref": 0
     },
     "evidence": [
       "Live comparison against the pinned Orekit 13.1.7 J2-drag envelope."
@@ -45,14 +45,14 @@
       "case_count": 4,
       "reference_tool": "Orekit",
       "reference_version": "13.1.7",
-      "manifest_sha256": "4fe336747058d5c6b5c21c3d60f0ff0c40d073170672bead6d3d106cdfe22496"
+      "dataset_ref": "truth.orekit.itrf_eop_mission_baseline@sha256:224ef648d622c17f693d6f2e1b899ff248a80b7d859fb1682ab3397185d5d746"
     },
     "tolerances": {
       "status": 0,
       "case_count": 0,
       "reference_tool": 0,
       "reference_version": 0,
-      "manifest_sha256": 0
+      "dataset_ref": 0
     },
     "evidence": [
       "Live comparison against the pinned Orekit 13.1.7 mission baseline."

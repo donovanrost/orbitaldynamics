@@ -27,6 +27,12 @@ defmodule Orbital.Assurance.ModelValidation.RecordSpec do
     required: true
 
   field :covered_regime, :string, required: true
+
+  field :datasets, list_of({:object, [], closed: true}), required: true do
+    field :ref, :string, required: true, pattern: "^[a-z0-9][a-z0-9._-]*@sha256:[0-9a-f]{64}$"
+    field :version, :string, required: true, min: 1
+  end
+
   field :evidence, list_of(:string), required: true
   field :known_limits, list_of(:string), required: true
   field :tolerances, :map, required: true, schema: %{"additionalProperties" => true}
@@ -51,6 +57,13 @@ defmodule Orbital.Assurance.ModelValidation.RecordSpec do
     case ModelValidation.record(record["id"]) do
       {:ok, expected} ->
         issues
+        |> expect_field_equals(
+          path,
+          record,
+          "datasets",
+          expected["datasets"],
+          "must match registered datasets"
+        )
         |> expect_field_equals(
           path,
           record,

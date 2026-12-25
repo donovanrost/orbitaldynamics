@@ -1,0 +1,158 @@
+{
+  "kind": "truth.attitude_path_orekit",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit 13.1.7 (Apache-2.0), with generator sources retained in the workspace",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [
+        "AttitudePathReference.java",
+        "export_phases.exs",
+        "generate.sh",
+        "make_inputs.py"
+      ],
+      "inputs": []
+    }
+  },
+  "members": [
+    {
+      "name": "AttitudePathReference.java",
+      "role": "generator",
+      "sha256": "891888bc49c4ef97248174baebeac9b5a42ccbf58110f46311e7dafc8904972c",
+      "byte_count": 13716
+    },
+    {
+      "name": "README.md",
+      "role": "documentation",
+      "sha256": "2e916565df97e76a42643f591b540240584173dea76f257808824caf97b0fcfc",
+      "byte_count": 7616
+    },
+    {
+      "name": "attitude-study.json",
+      "role": "input",
+      "sha256": "7056782709436454e8c21bb903b2ddc76fee388e8d69f174a5b1f2d09a799d8f",
+      "byte_count": 1216
+    },
+    {
+      "name": "beam-input.csv",
+      "role": "input",
+      "sha256": "397f7b1122205b843d2865b89a22069b3b56fbf5fb14f96a83fa72e0b3422fd2",
+      "byte_count": 59445
+    },
+    {
+      "name": "beam-reference.csv",
+      "role": "reference",
+      "sha256": "a6e0f55a2ef0cd2d713c9727d8c5704e5e3c561480e426239bfc854672de119e",
+      "byte_count": 56100
+    },
+    {
+      "name": "dependencies.lock",
+      "role": "lock",
+      "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388",
+      "byte_count": 1536
+    },
+    {
+      "name": "export_phases.exs",
+      "role": "generator",
+      "sha256": "db8433db24288d91b0dad0444bb2046d8edde77dddf0bb2142ac25d4a448d166",
+      "byte_count": 1753
+    },
+    {
+      "name": "generate.sh",
+      "role": "generator",
+      "sha256": "d15e8c19165070540afda430785316c633f003dff1a88ce2576b1925114928c6",
+      "byte_count": 984
+    },
+    {
+      "name": "make_inputs.py",
+      "role": "generator",
+      "sha256": "9f0511c25080f3014b3bfce874b9da09bb87e1bbda110742c96586aa256cd499",
+      "byte_count": 5546
+    },
+    {
+      "name": "mission.json",
+      "role": "input",
+      "sha256": "bd2b0bae876e1f5f9786c0e06cb465b269d5ec07ba751ba02ecd5a01424081b0",
+      "byte_count": 2340
+    },
+    {
+      "name": "motion-input.csv",
+      "role": "input",
+      "sha256": "ccf6f07aa7e9d8ff51d627fa7512cb6d4198a0d2a7148d7453c780b756391237",
+      "byte_count": 4812
+    },
+    {
+      "name": "motion-reference.csv",
+      "role": "reference",
+      "sha256": "eef7690c500719df59518433f895e7eb821cd396abced3942c66766d32ea8451",
+      "byte_count": 1014
+    },
+    {
+      "name": "motion-samples.csv",
+      "role": "reference",
+      "sha256": "afc063791387e21ce7ce84b078a69bbed2a9b4948ac27095b3e01fd26da1ba6d",
+      "byte_count": 758758
+    },
+    {
+      "name": "orientation-input.csv",
+      "role": "input",
+      "sha256": "5fa45b4b010d7ac5defe2a72ccd585f2bf3f3a3220043710c1d3039ef23cae55",
+      "byte_count": 9872
+    },
+    {
+      "name": "orientation-reference.csv",
+      "role": "reference",
+      "sha256": "fef86c35c6b57097686b081c2a9679fc2d468ed3b6230e0ddbf665f380d95aba",
+      "byte_count": 9983
+    },
+    {
+      "name": "path-study.json",
+      "role": "input",
+      "sha256": "2394a0237358e7a321351ca1860c06595068a80d0b0b0e718c3c29f7629e1e3a",
+      "byte_count": 3345
+    },
+    {
+      "name": "phase-input.csv",
+      "role": "input",
+      "sha256": "acd383784897ba5cccd395b46ca8b1c4ad8ca9677e0cb87b1243cd4a2eb77da9",
+      "byte_count": 8835
+    },
+    {
+      "name": "profile-input.csv",
+      "role": "input",
+      "sha256": "849eedaf39540f4c8e15d437b5eac77eec2b21a5be1c7a223ee0e5666edb7a42",
+      "byte_count": 2562
+    },
+    {
+      "name": "profile-reference.csv",
+      "role": "reference",
+      "sha256": "37b76665df04de1d96815925b36a8f86b06a38d17dbd4f6d52372d7fbbd27c96",
+      "byte_count": 3085
+    },
+    {
+      "name": "scenarios.json",
+      "role": "input",
+      "sha256": "f30ff2ffcae6a4e1492eaa75d56b6c197628bf4ca1f9b039835eb514da3e1c9d",
+      "byte_count": 626
+    },
+    {
+      "name": "unknown-study.json",
+      "role": "input",
+      "sha256": "20504f40afdebd53bcd471ea9fefc7761e77b436e3242d67fbfd3b3aed562b26",
+      "byte_count": 3348
+    }
+  ],
+  "sha256": "b3f30612691c84b8d6e7dc186b607b0cbf73f890e696020491174cc1598476b3",
+  "byte_count": 956492
+}

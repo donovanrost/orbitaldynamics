@@ -96,8 +96,6 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
         "Expected collision counts on 53 published CDMs.",
         counts,
         suite,
-        messages,
-        refs,
         %{"relative_count" => 0.001},
         "validated"
       ),
@@ -107,8 +105,6 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
         "Twelve Alfano encounters with published time limits, including identical velocities.",
         alfano,
         suite,
-        Enum.filter(rows, &String.starts_with?(&1["id"], "Spreadsheet")),
-        refs,
         %{"relative_count" => 0.001},
         "validated"
       ),
@@ -118,8 +114,6 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
         "Five published Omitron common-scale dilution maxima.",
         maxima,
         suite,
-        omitron,
-        expected,
         %{"relative_maximum" => 0.005},
         "validated"
       ),
@@ -129,8 +123,6 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
         "Independent Cartesian propagation and disc quadrature on 53 CARA CDMs.",
         variation,
         suite,
-        messages,
-        workbook,
         %{"absolute_variation" => 0.001},
         "validated"
       )
@@ -157,9 +149,7 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
       "cara.pc_test_case_cdms",
       "53 published conjunction data messages with independently tabulated hard-body radii and two-dimensional probabilities.",
       checks,
-      suite,
-      messages,
-      rows
+      suite
     )
   end
 
@@ -206,9 +196,7 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
       "cara.alfano_2009",
       "Eleven Alfano reference probabilities, including needle covariances, and the undefined zero-relative-speed encounter.",
       checks,
-      suite,
-      Enum.map(rows, &Map.take(&1, ~w(id primary secondary radius_km))),
-      Enum.map(rows, &Map.take(&1, ~w(id probability)))
+      suite
     )
   end
 
@@ -234,15 +222,13 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
     }
   end
 
-  defp source(id, regime, checks, suite, inputs, reference) do
+  defp source(id, regime, checks, suite) do
     SuiteSource.source(
       id,
       @model,
       regime,
       checks,
       suite,
-      inputs,
-      reference,
       %{"relative_probability" => @bound},
       "validated"
     )

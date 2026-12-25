@@ -39,3 +39,7 @@ Maven dependencies. To reproduce the input properties run
 `mix run /absolute/path/to/export_inputs.exs /tmp/mission-inputs` from
 `packages/orbital_mission_reference`. The manifest binds source sizes and hashes,
 the dependency lock, and the reference bytes. Review all identity changes on regeneration.
+
+After regenerating, review the member list and input pins in `dataset.json`. From
+`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
+and review the printed pin before updating consumers.

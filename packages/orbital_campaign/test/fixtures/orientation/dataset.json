@@ -1,0 +1,69 @@
+{
+  "kind": "truth.campaign.orientation",
+  "version": "1",
+  "source": "PyERFA with USNO finals2000A",
+  "provenance": {
+    "licence": {
+      "attribution": "PyERFA with USNO finals2000A",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "PyERFA with USNO finals2000A",
+          "version": "2.0.1.5"
+        }
+      ],
+      "entries": [],
+      "inputs": [
+        {
+          "name": "finals2000A.all",
+          "sha256": "d5d82c50f00c07768116e124da0863c663d2eaaad82661a6950be1f19396d92c"
+        },
+        {
+          "name": "access_reference.py",
+          "sha256": "07f4a4bc97791cdad0e2e20a7365f93adea1cf2436c855d212ebc61136e6f2da"
+        },
+        {
+          "name": "access_reference.exs",
+          "sha256": "6be2458bc6db6bf6f74df097c33addb6bbe431dba00eed74f5f2a325bd7e6bb2"
+        },
+        {
+          "name": "five-day excerpt",
+          "sha256": "14c340866d3382cc52edd5c4d5b5e92a9e0fc71a807bbefb1337282955ed7556"
+        }
+      ],
+      "retrieved_on": "2026-12-22"
+    }
+  },
+  "members": [
+    {
+      "name": ".gitattributes",
+      "role": "lock",
+      "sha256": "e11c208f92c4d85534bc3c8e95fdcedee2aa12029bd0b8a7b5c0de7a6f518f9d",
+      "byte_count": 47
+    },
+    {
+      "name": "README.md",
+      "role": "documentation",
+      "sha256": "301e5e63640a1bcb9d841858885379ec39d0de5fdd13910c034ef8cc1242a203",
+      "byte_count": 3801
+    },
+    {
+      "name": "access.json",
+      "role": "reference",
+      "sha256": "829439b54f85550c3c500b234c9d17fd9da7a936a1fa46d2a0ab6489ec33e59a",
+      "byte_count": 1473
+    },
+    {
+      "name": "finals2000A.all",
+      "role": "input",
+      "sha256": "b5b75c2273ecfcff27d2b7b36f0024eac9fde5bd77aead4ad8b5d6dd343e42c5",
+      "byte_count": 2068
+    }
+  ],
+  "sha256": "e18d77cb70c6193ad8c286bef4009a5d271b0133e328cef3c8d1f4cac658c196",
+  "byte_count": 7389
+}

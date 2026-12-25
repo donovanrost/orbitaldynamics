@@ -1,0 +1,77 @@
+{
+  "kind": "truth.orekit.covariance",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit 13.1.7 (Apache-2.0), with generator sources retained in the workspace",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [
+        "GenerateCovariance.java",
+        "generate.sh"
+      ],
+      "inputs": [
+        {
+          "name": "dependencies.lock",
+          "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
+        },
+        {
+          "name": "case.properties",
+          "sha256": "956dfd7a5194007b853bc5b41add2a215f351a00746b47be3d7073b2b424a4dd"
+        },
+        {
+          "name": "GenerateMatrices.java",
+          "sha256": "c92089dda7df6ddb4a1b61baa44c35965f94b122a7d4891b45929fb746e4aaf6"
+        },
+        {
+          "name": "finals2000A.all",
+          "sha256": "f0fab29c3cebc7464b5b845a3bf12a2ec969bc6baa8205c1019d3da5d1476138"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "GenerateCovariance.java",
+      "role": "generator",
+      "sha256": "13d2c85cd27797f5e49d311ec0614ac553855f549a8c5090ee225c1d08bb0845",
+      "byte_count": 4031
+    },
+    {
+      "name": "README.md",
+      "role": "documentation",
+      "sha256": "64699b58c4ad2f9ee426c6751f62b09ad8fd3d2baa79a93b8f91a4c0d67bec4a",
+      "byte_count": 1171
+    },
+    {
+      "name": "generate.sh",
+      "role": "generator",
+      "sha256": "b268a70c8ca95d43f11866bd1888b0b6d2c5bc978177355193ad7005565a1289",
+      "byte_count": 780
+    },
+    {
+      "name": "itrf.csv",
+      "role": "reference",
+      "sha256": "53b4741277afd7df72c2c0f4d04efab07132611c046e033da109181a7d91db7f",
+      "byte_count": 11904
+    },
+    {
+      "name": "reference.csv",
+      "role": "reference",
+      "sha256": "55b33f83b7f546161f1c19dbd9c96435746a8d1137043c51d8d659891d1d490a",
+      "byte_count": 575353
+    }
+  ],
+  "sha256": "112105147265897b096d140b6d3ebe103e2c7359836843a5d98f10ff8e4bb54e",
+  "byte_count": 593239
+}

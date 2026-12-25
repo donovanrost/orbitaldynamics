@@ -1,0 +1,106 @@
+{
+  "kind": "truth.earth_orientation",
+  "version": "1",
+  "source": "USNO finals2000A via astropy-iers-data and PyERFA",
+  "provenance": {
+    "licence": {
+      "attribution": "USNO finals2000A via astropy-iers-data and PyERFA",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "USNO finals2000A via astropy-iers-data and PyERFA"
+        }
+      ],
+      "entries": [],
+      "inputs": [
+        {
+          "name": "finals2000A.all",
+          "sha256": "e39100e6c73bfac1c56ec81cf08152f39bad973947b320a21edaa6ae38a7c4cb"
+        },
+        {
+          "name": "earth_orientation_series_reference.py",
+          "sha256": "8b93c78443e502dda38527ca676cdfb9d04514129a84b6e203d5d1713ad63cb2"
+        },
+        {
+          "name": "extract_earth_orientation.py",
+          "sha256": "efc3ea3804309a4e1f7d814dd195853f39e2f4162a2679dca123485cbf19b80a"
+        }
+      ],
+      "retrieved_on": "2026-12-09"
+    }
+  },
+  "members": [
+    {
+      "name": "README.md",
+      "role": "documentation",
+      "sha256": "9e5ee1870059fdd32106aeec4c4f9ce559e05e0f3dbf93495b5fbd37e0ef488a",
+      "byte_count": 1256
+    },
+    {
+      "name": "absent.txt",
+      "role": "input",
+      "sha256": "49017b0d7aa06be7cdd9aaa9b6748807f9e3e7aa1eecf4db91e82b042b6c2125",
+      "byte_count": 752
+    },
+    {
+      "name": "b_end.txt",
+      "role": "input",
+      "sha256": "026fdaab247da469e00b5aa61dfd829dd164386d0146cace69d35867ac3d87ee",
+      "byte_count": 752
+    },
+    {
+      "name": "c04.txt",
+      "role": "input",
+      "sha256": "56251f3e137e093568674d094c8d9145ac0a951d38911e1592978abb826daea4",
+      "byte_count": 1605
+    },
+    {
+      "name": "c04_start.txt",
+      "role": "input",
+      "sha256": "5da7165fc5543c6cc1b9bd72a39c44090fe0fc3e6b94da93f45ee0c522aa5035",
+      "byte_count": 1386
+    },
+    {
+      "name": "expiry.txt",
+      "role": "input",
+      "sha256": "acd52f6e1a4308a38967512a90737087c09bd79b88fb8f5e77ef52d59aa11867",
+      "byte_count": 564
+    },
+    {
+      "name": "historical.txt",
+      "role": "input",
+      "sha256": "d8ce13c573642efee12ba15c4dbb1de325b9d239efec3359eced620c5d819217",
+      "byte_count": 752
+    },
+    {
+      "name": "leap.txt",
+      "role": "input",
+      "sha256": "1d6892b870a6e4fb6424bfee63d5f33149f8d6665d1ad6d0274d93eff0bc985c",
+      "byte_count": 1128
+    },
+    {
+      "name": "observed_2024.txt",
+      "role": "input",
+      "sha256": "789a878fdfd790d048c4aebb9571ffb04b28b8cc384823f8c7ee738420abb61f",
+      "byte_count": 68808
+    },
+    {
+      "name": "prediction.txt",
+      "role": "input",
+      "sha256": "a77b6b6a837119945b552119dbdb413372d68d22804f8e7d673386ee55b17ff8",
+      "byte_count": 2632
+    },
+    {
+      "name": "reference.json",
+      "role": "reference",
+      "sha256": "174b2b62dbaa50d6d0f79b9f88d096ae70d1e319fc01fd84887d0093ca37e11a",
+      "byte_count": 1605
+    }
+  ],
+  "sha256": "686deb0ee50efbab800c8c0f9ac8163a826e87697170fa0c1dba7e55b9711d21",
+  "byte_count": 81240
+}

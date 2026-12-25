@@ -1,0 +1,46 @@
+{
+  "kind": "truth.geodetic_sites",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [],
+      "inputs": [
+        {
+          "name": "geodetic/SiteReference.java",
+          "sha256": "332dff2c46cfc1299a8a0eb6d66d08a7743745c0beb5f97f24e6548e57479923"
+        },
+        {
+          "name": "geodetic/generate.sh",
+          "sha256": "68a3797c8d9f49c22d20922bc0102daba17c4e7b51ce105f805bab4806d6d9f4"
+        },
+        {
+          "name": "dependencies.lock",
+          "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "geodetic_sites.csv",
+      "role": "reference",
+      "sha256": "bbebe474f057f5849972f47d6adf97eb16c5da68307b7bf6ff148755bd7a9bfc",
+      "byte_count": 6313
+    }
+  ],
+  "sha256": "4d5f5b80d909fdee39772dff57dc514cba0c2e0491f0b98e253eb12cdc17337e",
+  "byte_count": 6313
+}

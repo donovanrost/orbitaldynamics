@@ -11,8 +11,10 @@ defmodule Orbital.Evidence.GravityFieldTest do
   setup_all do
     bytes = SyntheticGravity.gfc(120)
 
-    assert Base.encode16(:crypto.hash(:sha256, bytes), case: :lower) ==
-             String.trim(File.read!(Path.join(@dir, "synthetic.sha256")))
+    b = Orbital.Evidence.Truth.load!("truth.orekit.gravity_field")
+
+    assert Orbital.Artifact.Encoding.sha256_hex(bytes) ==
+             Orbital.Artifact.Dataset.Bundle.input_digest!(b, "synthetic.gfc")
 
     epoch = Epoch.new!(NaiveDateTime.diff(~N[2024-04-12 12:00:00], ~N[2000-01-01 12:00:00]), :utc)
 

@@ -1,0 +1,58 @@
+{
+  "kind": "truth.de440s",
+  "version": "1",
+  "source": "JPL DE440 verification rows and NAIF DE440s kernel excerpt via jplephem",
+  "provenance": {
+    "licence": {
+      "attribution": "JPL DE440 verification rows and NAIF DE440s kernel excerpt via jplephem",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Kernel redistribution and modification attribution are documented in README.md. Separate terms for JPL verification rows are unrecorded."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "JPL DE440 verification rows and NAIF DE440s kernel excerpt via jplephem",
+          "version": "2.24"
+        }
+      ],
+      "entries": [
+        "attribute_excerpt.py"
+      ],
+      "inputs": [
+        {
+          "name": "de440s.bsp",
+          "sha256": "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "README.md",
+      "role": "documentation",
+      "sha256": "8cc84fc8029d6bb7d2facb92a64cda677651c6ba2dfeb5eefdb896a62b3842d6",
+      "byte_count": 1456
+    },
+    {
+      "name": "attribute_excerpt.py",
+      "role": "generator",
+      "sha256": "42e64f7ae73488f1d9a8f7c42aeaeedfa2dfa4f3b1c59a9d3cfdbce07264d955",
+      "byte_count": 795
+    },
+    {
+      "name": "de440s-excerpt.bsp",
+      "role": "input",
+      "sha256": "e69d02a661ba727816802ab66c8057bab92d6f80515b54f2a0d65faad51c122b",
+      "byte_count": 184864
+    },
+    {
+      "name": "testpo.440",
+      "role": "reference",
+      "sha256": "379a36b5f1d041a61b1898fafea5ee19146bb5995a806a77e4dc38fdf34cf94d",
+      "byte_count": 910
+    }
+  ],
+  "sha256": "d98125b0d16d00252474dc94c42d7cb1d29043ae8708bf4b17fa1af280745d2e",
+  "byte_count": 188025
+}

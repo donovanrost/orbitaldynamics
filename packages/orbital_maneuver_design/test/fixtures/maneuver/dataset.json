@@ -1,0 +1,65 @@
+{
+  "kind": "truth.maneuver",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [
+        "StationReplay.java",
+        "TargetReplay.java"
+      ],
+      "inputs": [
+        {
+          "name": "BurnReference.java",
+          "sha256": "a195d825347cff543cca4f3e17b39d9431daead554d2a5e32330a2f2b28a4f45"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "StationReplay.java",
+      "role": "generator",
+      "sha256": "7d37da82395a012a16616d3a4386569fa96daa1b5add1810abe4bfd8e243c1b3",
+      "byte_count": 5820
+    },
+    {
+      "name": "TargetReplay.java",
+      "role": "generator",
+      "sha256": "caaef885dbc2beb678c0f2fbf90573f75874ebc651192d787ef69e7bd53f7262",
+      "byte_count": 922
+    },
+    {
+      "name": "finite_replay.csv",
+      "role": "reference",
+      "sha256": "fa0a6af65ca512c5388fe03222f6b3bda34eccfff5718c908f55a715fc4d4102",
+      "byte_count": 246
+    },
+    {
+      "name": "station_geo_replay.csv",
+      "role": "reference",
+      "sha256": "5a1e4f738bb0a0c5701655ea52976dbef736731a11f87d2b989327ab82502914",
+      "byte_count": 2362
+    },
+    {
+      "name": "station_leo_replay.csv",
+      "role": "reference",
+      "sha256": "ec6d974171dd8e9a3b77e9fe81ee412ca6c979c4fcc48b3a73e3ed2287b743d7",
+      "byte_count": 1167
+    }
+  ],
+  "sha256": "53baab7c83d7dd2e5885ec5071648457caafebeb6043078c5c8af49a90c16ed0",
+  "byte_count": 10517
+}

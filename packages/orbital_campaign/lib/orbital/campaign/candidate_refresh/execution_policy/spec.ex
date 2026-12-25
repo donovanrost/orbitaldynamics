@@ -32,7 +32,11 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
 
   @evidence_key "candidate_refresh_execution_evidence"
 
-  @external_case_id "orekit_13_1_7_leo_j2_drag_access_eclipse"
+  @external_dataset %{
+    "ref" =>
+      "truth.orekit.leo_j2_drag_access_eclipse@sha256:9f417e4d0d0b76164aec758b937e0abae924394fb7ac1edee3d4ae4421662960",
+    "version" => "1"
+  }
 
   @output_step_s 10.0
 
@@ -281,7 +285,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
   @doc false
   def evidence_key, do: @evidence_key
   @doc false
-  def external_case_id, do: @external_case_id
+  def external_dataset, do: @external_dataset
   @doc false
   def output_step_s, do: @output_step_s
   @doc false

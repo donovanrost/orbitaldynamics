@@ -10,6 +10,7 @@ defmodule Orbital.OrbitData.ValidationRecords do
   @records %{
     "orbit_data.simple_json" => %{
       "id" => "orbit_data.simple_json",
+      "datasets" => [],
       "model" => "simple_json_cartesian_state_estimate_batch",
       "implementation" => "orbit_data.import_simple_json",
       "validation_level" => "artifact_contract",
@@ -31,6 +32,7 @@ defmodule Orbital.OrbitData.ValidationRecords do
     },
     "orbit_data.ccsds_opm_kvn" => %{
       "id" => "orbit_data.ccsds_opm_kvn",
+      "datasets" => [],
       "model" => "ccsds_opm_kvn_single_object_cartesian_handoff",
       "implementation" => "orbit_data.import_ccsds_opm",
       "validation_level" => "artifact_contract",
@@ -60,6 +62,7 @@ defmodule Orbital.OrbitData.ValidationRecords do
     },
     "orbit_data.ccsds_oem_kvn" => %{
       "id" => "orbit_data.ccsds_oem_kvn",
+      "datasets" => [],
       "model" => "ccsds_oem_kvn_single_sample_cartesian_handoff",
       "implementation" => "orbit_data.import_ccsds_oem",
       "validation_level" => "artifact_contract",
@@ -86,6 +89,7 @@ defmodule Orbital.OrbitData.ValidationRecords do
     },
     "orbit_data.tle_metadata" => %{
       "id" => "orbit_data.tle_metadata",
+      "datasets" => [],
       "model" => "tle_two_line_element_metadata_preflight",
       "implementation" => "orbit_data.inspect_tle",
       "validation_level" => "artifact_contract",

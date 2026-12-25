@@ -1,0 +1,41 @@
+{
+  "kind": "truth.transceiver",
+  "version": "1",
+  "source": "Python, ITU-R P.525 and NASA ACTS NTRS 19890010985",
+  "provenance": {
+    "licence": {
+      "attribution": "Python, ITU-R P.525 and NASA ACTS NTRS 19890010985",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Python, ITU-R P.525 and NASA ACTS NTRS 19890010985",
+          "version": "3"
+        }
+      ],
+      "entries": [
+        "budget.py"
+      ],
+      "inputs": []
+    }
+  },
+  "members": [
+    {
+      "name": "budget.csv",
+      "role": "reference",
+      "sha256": "cc034c5aeaeb72c9a283c3436bba348623459004350d5a2efe5e547c32d9220b",
+      "byte_count": 1962
+    },
+    {
+      "name": "budget.py",
+      "role": "generator",
+      "sha256": "ea6a8a2e20d34839a226726b3eb2b1bea0bfa68e99b45fcd3cae6ce8d7ea28c0",
+      "byte_count": 1617
+    }
+  ],
+  "sha256": "7f14cff6c7af85b9658fadc08a71b7dbf1b76f5a1390c4a07eaa58ff9bf885c9",
+  "byte_count": 3579
+}

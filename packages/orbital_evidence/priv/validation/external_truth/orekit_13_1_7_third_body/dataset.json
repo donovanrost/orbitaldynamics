@@ -1,0 +1,83 @@
+{
+  "kind": "truth.orekit.third_body",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit 13.1.7 (Apache-2.0), with generator sources retained in the workspace",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [
+        "Generate.java",
+        "SolarReference.java"
+      ],
+      "inputs": [
+        {
+          "name": "dependencies.lock",
+          "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
+        },
+        {
+          "name": "lnxp1550.440",
+          "sha256": "29915576d0a6555766b99485ac3056ee415e86df4fce282611c31afb329ad062"
+        },
+        {
+          "name": "UTC-TAI.history",
+          "sha256": "518db19dfd8ee6847dd3397ac8baf626894794c572184eabf0c178cfaa4df36d"
+        },
+        {
+          "name": "goce20.gfc",
+          "sha256": "013101a95577bb414d1272540a9207e254e1d492cb3bd469622bc8b1de24b3b8"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "Generate.java",
+      "role": "generator",
+      "sha256": "138ce63cc3a494beb1a5e708ff90b22d113e21699d55eda57d565daf9b1670b2",
+      "byte_count": 4218
+    },
+    {
+      "name": "README.md",
+      "role": "documentation",
+      "sha256": "2e060cc176c772932eb79bb7a005ff72c29bf2b05f83adc4058f262267e0d765",
+      "byte_count": 4378
+    },
+    {
+      "name": "SolarReference.java",
+      "role": "generator",
+      "sha256": "11f42fab3ac4899679569c29d982c0960afd50ece0c8ae46331dbf9f419e662f",
+      "byte_count": 1118
+    },
+    {
+      "name": "arcs.csv",
+      "role": "reference",
+      "sha256": "13994c20db616c9cde547048af6c9cc7fb47f0567dc11f9a9f640e1602ca2be5",
+      "byte_count": 7004
+    },
+    {
+      "name": "solar_monthly.csv",
+      "role": "reference",
+      "sha256": "91e2074bc3f0937680ee08a7c39ea4769376665a726d1c803b66062d07cf5888",
+      "byte_count": 110386
+    },
+    {
+      "name": "spots.csv",
+      "role": "reference",
+      "sha256": "fdca146ee9926166734ef6586c7e241b92eb8ba057b12322a9c11511ef08be8f",
+      "byte_count": 2789
+    }
+  ],
+  "sha256": "67edb49bdcb6a8fa1170d70f25cc211584185abf23d2c3a7321eb4c70a959146",
+  "byte_count": 129893
+}

@@ -17,22 +17,23 @@ defmodule Orbital.Evidence.ModelReport.Sources do
     vallado = Orbital.Evidence.StandardSuite.load!("vallado")
 
     with {:ok, sgp4} <- Orbital.Evidence.ExternalTruth.Sgp4Vectors.compare(vallado),
-         {:ok, envelope} <- result(OrekitJ2DragEnvelope.trajectory_comparison()),
-         {:ok, adaptive} <- result(ItrfMissionBaseline.verify_dop853()),
-         {:ok, mission} <- result(ItrfMissionBaseline.verify()),
+         {:ok, comparison, cases, case_digest} <- OrekitJ2DragEnvelope.comparison_with_inputs(),
+         {:ok, envelope} <- result(comparison),
+         {:ok, adaptive_result, mission_result} <- ItrfMissionBaseline.comparisons(),
+         {:ok, adaptive} <- result(adaptive_result),
+         {:ok, mission} <- result(mission_result),
          {:ok, native} <- result(OrekitLeoCase.verify()),
          {:ok, leo} <- ModelReport.FixtureSummary.from_native(native) do
       registration = OrekitLeoCase.registration()
 
       external = [
-        Orbital.Evidence.ExternalTruth.OrekitSTM.source(),
+        Orbital.Evidence.ExternalTruth.OrekitSTM.source(cases, case_digest),
         {"vallado.sgp4",
          source(
            "trajectory",
            "Published TEME states and PyERFA frame rotations. Error offsets and the epoch error for catalog 33334 are checked separately in SGP4 behaviour tests.",
            sgp4
-         )
-         |> Map.put("dataset", Orbital.Evidence.StandardSuite.reference(vallado)),
+         ),
          Map.new(sgp4["cases"], fn c ->
            models =
              case String.split(c["id"], ".", parts: 2) do
@@ -96,7 +97,11 @@ defmodule Orbital.Evidence.ModelReport.Sources do
   end
 
   defp source(kind, scope, artifact),
-    do: %{"kind" => kind, "scope" => scope, "artifact" => artifact}
+    do:
+      Map.merge(
+        %{"kind" => kind, "scope" => scope, "artifact" => artifact},
+        Map.take(artifact, ["dataset"])
+      )
 
   defp result({:error, %{"status" => "fail", "schema_contract" => _} = artifact}),
     do: {:ok, artifact}

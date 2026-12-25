@@ -154,22 +154,20 @@ The checked all-sample comparison's maximum residuals are
 9.521334050077712e-7 s respectively. With the historical linear shadow-margin
 interpolation, peak eclipse error on the same samples was 0.02586 s.
 
-The top-level identities are:
-
-- Manifest SHA-256:
-  `955486b5a2ffe9b7f5c142837e21b79bd608eda5d864d63f406bf5c253953de7`.
-- Source-manifest SHA-256:
-  `4b6e875b2cbee2c20e83b268c5b07cedeb8c6ff96ce36a2de7dbf9741a217c93`.
-- Raw-result SHA-256:
-  `88f0ab20bd24a78bda74cfa8091f9e0546e85eee0e2c4719bde988ad2c66649f`.
+The [offline dataset index](../../../packages/orbital_fixtures/standard_suites/index.json)
+pins the descriptor for `truth.orekit.leo_j2_drag_access_eclipse`. The
+[collection format](../../../packages/orbital_artifact/README.md#sealed-reference-collections)
+binds the generator, input lock, case declarations and raw results. Model report replay
+verifies every referenced collection and checks the model's registered dataset list.
+The original output retains its generator lock digest.
 
 Docker reproduction is:
 
 ```sh
-bundle=priv/validation/external_truth/orekit_13_1_7_leo_j2_drag_access_eclipse
+bundle=packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_leo_j2_drag_access_eclipse
 "$bundle/generate.sh" /tmp/orekit-j2-drag-reference-output.json
 cmp "$bundle/reference-output.json" /tmp/orekit-j2-drag-reference-output.json
-(cd "$bundle" && shasum -a 256 -c SHA256SUMS)
+tools/test --jobs 1 --only-changed orbital_evidence
 ```
 
 The runtime Elixir library has no Java, Maven, Orekit, or Hipparchus
@@ -187,13 +185,13 @@ custom bundle root and at every traversed intermediate or final path component,
 so a byte-identical sibling reached through a symlinked `src` directory is not
 accepted.
 
-The manifest is also independently sealed as an executable semantic contract.
+The verifier independently checks the declarations in `case.json`.
 All material tool/container, dependency, data-source, reference-model,
 access-model, eclipse-model, OrbitalDynamics-path, tolerance, output, and claim
 fields have exact expected values. Additional projections bind them to parsed
 `case.properties`, `dependencies.lock`, the exact generator/container source,
 and constants/provider identities from the executed project path. Consequently,
-recomputing the manifest digest does not authorize a contradictory container
+resealing the descriptor does not authorize a contradictory container
 tag or image ID, Sun direction or provider distance, mu/radius/J2 or initial
 state, event declaration, or project-path declaration.
 
@@ -236,10 +234,8 @@ The executable verifier checks every sample through production `J2Drag` at
 maximum residuals are 3.112945705652237e-6 m and
 3.1113813747651875e-9 m/s. Counterfactual tests inject 0.02 m and 0.00002 m/s
 errors into combined, zero-density, and zero-J2 observations and require the
-oracle to fail. Bundle/source/raw identities are respectively
-`7397a8b365d1db80916104fac7829ab05e505a52b35e92df4c7bb5fb4c070774`,
-`d84b2c94435f61fe0bce7a0f32bd8dcec11c14337ffe02ccb72de4fa32e0cb66`,
-and `5398bf4f44ace3b9928d069b768690aa14fd75a91b7560d22b845689afcddc38`.
+oracle to fail. The [envelope descriptor](../../../packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_j2_drag_envelope/dataset.json)
+lists every member and its role. The raw reference embeds the original generator lock digest.
 Verification is deterministic and offline; regeneration requires Docker and
 checksum-pinned Maven downloads.
 

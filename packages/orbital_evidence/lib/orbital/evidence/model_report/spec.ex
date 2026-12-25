@@ -36,10 +36,10 @@ defmodule Orbital.Evidence.ModelReport.Spec do
     field(:kind, enum(~w(trajectory external_fixture curated)), required: true)
     field(:scope, :string, required: true, min: 1)
 
-    field :dataset, :object do
+    field :dataset, :object, closed: true do
       field(:ref, :string,
         required: true,
-        pattern: "^standard_suite[.][a-z0-9_]+@sha256:[0-9a-f]{64}$"
+        pattern: "^[a-z0-9][a-z0-9._-]*@sha256:[0-9a-f]{64}$"
       )
 
       field(:version, :string, required: true, min: 1)
@@ -68,10 +68,23 @@ defmodule Orbital.Evidence.ModelReport.Spec do
           )
       end)
 
-    if valid and ModelReport.build(records, sources, links) == {:ok, r},
-      do: [],
-      else: [
-        PrimitiveValidation.error(path, "inconsistent model claims, evidence bindings or results")
-      ]
+    with true <- valid and ModelReport.build(records, sources, links) == {:ok, r},
+         :ok <-
+           Orbital.Evidence.Truth.verify(
+             Enum.flat_map(records, fn {_, record} -> record["datasets"] end)
+           ) do
+      []
+    else
+      {:error, reason} ->
+        [PrimitiveValidation.error(path, "invalid truth dataset #{inspect(reason)}")]
+
+      _ ->
+        [
+          PrimitiveValidation.error(
+            path,
+            "inconsistent model claims, evidence bindings or results"
+          )
+        ]
+    end
   end
 end

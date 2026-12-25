@@ -14,7 +14,7 @@
     "eclipse_interval_count": "$counts.eclipse_interval_count",
     "eclipse_intervals_sha256": "$evidence.eclipse_intervals_sha256",
     "execution_mode": "execution_mode",
-    "external_validation_case_id": "external_validation.case_id",
+    "external_validation_dataset_ref": "external_validation.dataset.ref",
     "external_validation_status": "external_validation.status",
     "ground_station_id": "ground_station_id",
     "model_limit_count": {

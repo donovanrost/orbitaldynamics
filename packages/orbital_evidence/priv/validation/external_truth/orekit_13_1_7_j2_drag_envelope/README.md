@@ -31,15 +31,14 @@ does not promote unsampled continuous combinations, the broader public
 arithmetic-safety bounds, other providers, adaptive or accelerated backends,
 operational acceptance, or flight certification.
 
-`manifest.json` declares tool/version/container/dependency provenance, units,
+`case.json` declares tool/version/container/dependency provenance, units,
 case matrix, bounds, tolerances, output counts, and claim boundary.
 `case.properties` is the byte-exact multi-case generator input.
 `source-manifest.sha256` binds all generator/config/lock/command bytes, and
 `reference-output.json` is the raw full-precision Orekit result.
 
-The pinned identities are:
+The generator and output pins are:
 
-- manifest: `7397a8b365d1db80916104fac7829ab05e505a52b35e92df4c7bb5fb4c070774`;
 - source manifest: `d84b2c94435f61fe0bce7a0f32bd8dcec11c14337ffe02ccb72de4fa32e0cb66`;
 - raw result: `5398bf4f44ace3b9928d069b768690aa14fd75a91b7560d22b845689afcddc38`.
 
@@ -53,11 +52,14 @@ them, compiles the generator there, and removes the directory on exit.
 From the repository root:
 
 ```sh
-bundle=priv/validation/external_truth/orekit_13_1_7_j2_drag_envelope
+bundle=packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_j2_drag_envelope
 "$bundle/generate.sh" /tmp/orekit-j2-drag-envelope.json
 cmp "$bundle/reference-output.json" /tmp/orekit-j2-drag-envelope.json
-(cd "$bundle" && shasum -a 256 -c SHA256SUMS)
 ```
 
 The runtime Elixir verifier is deterministic and offline. Regeneration uses
 network access only to retrieve checksum-pinned Maven artifacts.
+
+After regenerating, review the member list and input pins in `dataset.json`. From
+`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
+and review the printed pin before updating consumers.

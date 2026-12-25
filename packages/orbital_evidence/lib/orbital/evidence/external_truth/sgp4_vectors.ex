@@ -10,10 +10,7 @@ defmodule Orbital.Evidence.ExternalTruth.Sgp4Vectors do
   def compare(suite \\ StandardSuite.load!("vallado")) do
     inputs = suite.members
 
-    hashes =
-      Map.new(inputs, fn {key, data} ->
-        {key, Base.encode16(:crypto.hash(:sha256, data), case: :lower)}
-      end)
+    hashes = Map.new(suite.descriptor.members, &{&1["name"], &1["sha256"]})
 
     elements =
       Tle.decode_many(inputs["SGP4-VER.TLE"], checksum: :record, trailing: :keep)
@@ -83,12 +80,7 @@ defmodule Orbital.Evidence.ExternalTruth.Sgp4Vectors do
         )
       end
 
-    identity = %{
-      "manifest_sha256" => suite.descriptor.sha256,
-      "source_sha256" =>
-        suite.descriptor.provenance |> Map.fetch!("reference_source") |> Map.fetch!("sha256"),
-      "reference_sha256" => hashes["tcppver.out"]
-    }
+    identity = StandardSuite.reference(suite)
 
     tool = %{
       "name" => "Vallado verification output and PyERFA",

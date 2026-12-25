@@ -1055,7 +1055,7 @@ defmodule Orbital.Campaign.CandidateRefresh.Runner do
         "eclipse" => document["eclipse"]
       },
       "external_validation" => %{
-        "case_id" => ExecutionPolicy.external_case_id(),
+        "dataset" => ExecutionPolicy.external_dataset(),
         "validation_scope" => "exact_case_propagation_only",
         "status" => "referenced_not_evaluated_by_runner"
       },

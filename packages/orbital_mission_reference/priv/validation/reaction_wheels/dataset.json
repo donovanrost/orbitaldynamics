@@ -1,0 +1,53 @@
+{
+  "kind": "truth.reaction_wheels",
+  "version": "1",
+  "source": "Python RK4",
+  "provenance": {
+    "licence": {
+      "attribution": "Python RK4",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Python RK4",
+          "version": "3"
+        }
+      ],
+      "entries": [
+        "generate.py"
+      ],
+      "inputs": []
+    }
+  },
+  "members": [
+    {
+      "name": "README.md",
+      "role": "documentation",
+      "sha256": "3f2158b8f93737c39736bffd3fee5b1e1eaa27ad1e1d367ac9ddf98f7ee1a1cd",
+      "byte_count": 2552
+    },
+    {
+      "name": "generate.py",
+      "role": "generator",
+      "sha256": "c2752fd2500a851ac3cc44d9479eb05f5da6fbf539dcf21e1af442350b62b46e",
+      "byte_count": 4539
+    },
+    {
+      "name": "inputs.json",
+      "role": "input",
+      "sha256": "22b34b2b3046c24f77d6568912260f6653b5de60fa661a091e2cbe04dbff6544",
+      "byte_count": 7613
+    },
+    {
+      "name": "reference.json",
+      "role": "reference",
+      "sha256": "574ca5790edce9ac908b3b488f1a435e77598b9da4932e8f4927bfb170927cdc",
+      "byte_count": 517870
+    }
+  ],
+  "sha256": "4c4cf65049cd385e46dcbf9dfaaa5af9bd1cb8a610a9ddab81dbd607ab02f30d",
+  "byte_count": 532574
+}

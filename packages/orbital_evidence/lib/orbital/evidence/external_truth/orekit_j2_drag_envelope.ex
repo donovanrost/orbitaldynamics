@@ -26,13 +26,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
   @model_id "earth_j2_drag_bounded_sample_envelope_v1"
   @bundle_relative_path "priv/validation/external_truth/orekit_13_1_7_j2_drag_envelope"
 
-  @manifest_sha256 "7397a8b365d1db80916104fac7829ab05e505a52b35e92df4c7bb5fb4c070774"
-  @manifest_byte_count 10_329
-  @source_manifest_sha256 "d84b2c94435f61fe0bce7a0f32bd8dcec11c14337ffe02ccb72de4fa32e0cb66"
-  @source_manifest_byte_count 464
-  @result_sha256 "5398bf4f44ace3b9928d069b768690aa14fd75a91b7560d22b845689afcddc38"
-  @result_byte_count 64_725
-  @source_total_byte_count 33_949
+  @pin Orbital.Evidence.Truth.pin("truth.orekit.j2_drag_envelope")
 
   @position_tolerance_m 0.01
   @velocity_tolerance_m_s 0.00001
@@ -48,34 +42,6 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
     "combined_high_800km_i98deg_24h_step30s",
     "j2_only_zero_density_500km_i45deg_6h_step10s",
     "drag_only_zero_j2_300km_polar_6h_step10s"
-  ]
-
-  @source_files [
-    %{
-      path: "case.properties",
-      byte_count: 6_079,
-      sha256: "956dfd7a5194007b853bc5b41add2a215f351a00746b47be3d7073b2b424a4dd"
-    },
-    %{
-      path: "pom.xml",
-      byte_count: 830,
-      sha256: "eadb68a7ad2fe8ac558d5c4a8a7bce14e0feb660ff933b2f7d023cf4815f5f94"
-    },
-    %{
-      path: "dependencies.lock",
-      byte_count: 1_536,
-      sha256: "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
-    },
-    %{
-      path: "generate.sh",
-      byte_count: 1_945,
-      sha256: "c57a698f49c28ed9ffe18753e21ec155c51174d4efe7033ff0eb47b1dc6848a6"
-    },
-    %{
-      path: "src/main/java/org/orbitaldynamics/validation/OrekitJ2DragEnvelopeGenerator.java",
-      byte_count: 23_559,
-      sha256: "2a106e4c4ac28a7c5c998d098b92ac3945a4ef01e7c796cd463c4ba62d0dd94a"
-    }
   ]
 
   @expected_dependencies [
@@ -343,7 +309,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
   def verify(opts) when is_list(opts) do
     root = Keyword.get(opts, :bundle_path, bundle_path())
 
-    case StrictBundle.load(root, expectations()) do
+    case StrictBundle.load(root, @pin) do
       {:ok, bundle} -> verify_loaded_bundle(bundle)
       {:error, reason} -> {:error, failure_report(reason)}
     end
@@ -359,9 +325,23 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
   def trajectory_comparison(opts \\ []) do
     root = Keyword.get(opts, :bundle_path, bundle_path())
 
-    with {:ok, bundle} <- StrictBundle.load(root, expectations()),
-         {:ok, checks, cases} <- validate_bundle(bundle),
-         {:ok, observations} <- trajectory_observations(cases, opts),
+    with {:ok, bundle} <- StrictBundle.load(root, @pin),
+         {:ok, checks, cases} <- validate_bundle(bundle) do
+      compare_loaded(bundle, checks, cases, opts)
+    end
+  end
+
+  @doc false
+  def comparison_with_inputs do
+    with {:ok, bundle} <- StrictBundle.load(bundle_path(), @pin),
+         {:ok, checks, cases} <- validate_bundle(bundle) do
+      {:ok, compare_loaded(bundle, checks, cases, []), cases,
+       StrictBundle.digest(bundle, "case.properties")}
+    end
+  end
+
+  defp compare_loaded(bundle, checks, cases, opts) do
+    with {:ok, observations} <- trajectory_observations(cases, opts),
          {:ok, _identities} <-
            report_result(
              checks ++
@@ -445,7 +425,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
   def observations(opts) when is_list(opts) do
     root = Keyword.get(opts, :bundle_path, bundle_path())
 
-    with {:ok, bundle} <- StrictBundle.load(root, expectations()),
+    with {:ok, bundle} <- StrictBundle.load(root, @pin),
          {:ok, cases} <- config_cases(bundle.config) do
       execute_cases(cases)
     else
@@ -462,7 +442,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
       when is_map(observations) and is_list(opts) do
     root = Keyword.get(opts, :bundle_path, bundle_path())
 
-    case StrictBundle.load(root, expectations()) do
+    case StrictBundle.load(root, @pin) do
       {:ok, bundle} -> compare_loaded_bundle(bundle, observations)
       {:error, reason} -> {:error, failure_report(reason)}
     end
@@ -470,19 +450,6 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
 
   def compare_observations(_observations, _opts),
     do: {:error, failure_report(:invalid_observations)}
-
-  defp expectations do
-    %{
-      manifest_sha256: @manifest_sha256,
-      manifest_byte_count: @manifest_byte_count,
-      source_manifest_sha256: @source_manifest_sha256,
-      source_manifest_byte_count: @source_manifest_byte_count,
-      result_sha256: @result_sha256,
-      result_byte_count: @result_byte_count,
-      source_files: @source_files,
-      source_total_byte_count: @source_total_byte_count
-    }
-  end
 
   defp verify_loaded_bundle(bundle) do
     with {:ok, semantic_checks, cases} <- validate_bundle(bundle),
@@ -538,13 +505,21 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
 
   defp identity_checks(bundle) do
     [
-      exact_check("bundle.manifest_sha256", @manifest_sha256, sha256(bundle.manifest_bytes)),
+      exact_check(
+        "bundle.dataset",
+        @pin.dataset,
+        Orbital.Artifact.Dataset.Bundle.reference(bundle)
+      ),
       exact_check(
         "bundle.source_manifest_sha256",
-        @source_manifest_sha256,
-        sha256(bundle.source_manifest_bytes)
+        StrictBundle.digest(bundle, "source-manifest.sha256"),
+        bundle.reference["source_identity_sha256"]
       ),
-      exact_check("bundle.result_sha256", @result_sha256, sha256(bundle.reference_bytes)),
+      exact_check(
+        "bundle.result_sha256",
+        StrictBundle.digest(bundle, "reference-output.json"),
+        sha256(bundle.source_bytes["reference-output.json"])
+      ),
       exact_check("bundle.dependencies", @expected_dependencies, bundle.dependencies),
       exact_check("bundle.case_order", @case_ids, config_case_ids(bundle.config))
     ]
@@ -572,7 +547,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
     expected_keys =
       expected_core
       |> Map.keys()
-      |> Kernel.++(["source_identity", "result_identity", "bundle_read_limits", "cases"])
+      |> Kernel.++(["cases"])
       |> Enum.sort()
 
     generator =
@@ -639,7 +614,6 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
            ),
          true <- reference["schema"] == "orekit_j2_drag_envelope_raw.v1",
          true <- reference["corpus_id"] == "orekit_13_1_7_earth_j2_drag_bounded_envelope_v1",
-         true <- reference["source_identity_sha256"] == @source_manifest_sha256,
          true <- reference["generated_at_utc"] == "2026-08-20T15:30:00Z",
          true <-
            reference["tool"] == %{
@@ -737,8 +711,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
 
   @doc false
   def cases do
-    with {:ok, bundle} <- StrictBundle.load(bundle_path(), expectations()),
-         do: config_cases(bundle.config)
+    with {:ok, bundle} <- StrictBundle.load(bundle_path(), @pin), do: config_cases(bundle.config)
   end
 
   @doc false
@@ -1152,10 +1125,9 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
       "status" => status,
       "status_counts" => checks |> Enum.map(& &1["status"]) |> Enum.frequencies(),
       "checks" => checks,
+      "dataset" => @pin.dataset,
       "provenance" => %{
         "reference_tool" => "Apache Orekit 13.1.7",
-        "source_manifest_sha256" => @source_manifest_sha256,
-        "reference_output_sha256" => @result_sha256,
         "execution_mode" => "offline_deterministic"
       },
       "claim_boundary" => registration()["known_limits"]

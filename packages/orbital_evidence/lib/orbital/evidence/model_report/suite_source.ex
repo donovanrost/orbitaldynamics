@@ -1,6 +1,5 @@
 defmodule Orbital.Evidence.ModelReport.SuiteSource do
   @moduledoc "Summarize measured numerical checks from a verified standard suite."
-  alias Orbital.Artifact.Encoding
   alias Orbital.Evidence.{StandardSuite, ModelReport.FixtureSummary}
 
   def check(field, actual, expected, bound) do
@@ -16,7 +15,7 @@ defmodule Orbital.Evidence.ModelReport.SuiteSource do
     }
   end
 
-  def source(id, model, regime, checks, suite, inputs, reference, tolerances, level) do
+  def source(id, model, regime, checks, suite, tolerances, level) do
     counts = Enum.frequencies_by(checks, & &1["status"])
 
     native = %{
@@ -28,11 +27,7 @@ defmodule Orbital.Evidence.ModelReport.SuiteSource do
       "status" => if(counts["fail"], do: "fail", else: "pass"),
       "checks" => checks,
       "claim_boundary" => [regime],
-      "bundle_identity" => %{
-        "manifest_sha256" => suite.descriptor.sha256,
-        "source_identity_sha256" => Encoding.content_digest(inputs),
-        "result_sha256" => Encoding.content_digest(reference)
-      }
+      "dataset" => StandardSuite.reference(suite)
     }
 
     {:ok, summary} = FixtureSummary.from_native(native)
@@ -43,8 +38,8 @@ defmodule Orbital.Evidence.ModelReport.SuiteSource do
        "scope" => regime,
        "artifact" => Map.put(summary, "model_id", model),
        "reference_tool" => %{
-         "name" => suite.descriptor.provenance["upstream"],
-         "version" => suite.descriptor.version
+         "name" => hd(suite.descriptor.provenance["generator"]["tools"])["name"],
+         "version" => hd(suite.descriptor.provenance["generator"]["tools"])["version"]
        },
        "dataset" => StandardSuite.reference(suite),
        "tolerances" => tolerances

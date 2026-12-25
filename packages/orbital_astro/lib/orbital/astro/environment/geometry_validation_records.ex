@@ -6,6 +6,28 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
     [
       %{
         "id" => "environment.earth_rotation.cio",
+        "datasets" => [
+          %{
+            "ref" =>
+              "standard_suite.erfa@sha256:37b728cb3ebdde65fe142ee8e86172bb97faf4f0c2bdb3f189dc460d62372eb5",
+            "version" => "1"
+          },
+          %{
+            "ref" =>
+              "standard_suite.frames@sha256:1b69d89e818c8aee7e83f369ff2423f22b1ea22a6e5aa031744daa12d5b03cf6",
+            "version" => "1"
+          },
+          %{
+            "ref" =>
+              "standard_suite.vallado@sha256:4a7b5c0c1df3aca4c4383f8c46e8af0657ee60d8e7c0a2180451685635f5d056",
+            "version" => "1"
+          },
+          %{
+            "ref" =>
+              "truth.orekit.itrf_eop_mission_baseline@sha256:224ef648d622c17f693d6f2e1b899ff248a80b7d859fb1682ab3397185d5d746",
+            "version" => "1"
+          }
+        ],
         "model" => "iau_2006_2000a_cio",
         "implementation" => "earth_orientation",
         "validation_level" => "validated",
@@ -21,6 +43,23 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
       },
       %{
         "id" => "environment.earth_rotation.teme",
+        "datasets" => [
+          %{
+            "ref" =>
+              "standard_suite.erfa@sha256:37b728cb3ebdde65fe142ee8e86172bb97faf4f0c2bdb3f189dc460d62372eb5",
+            "version" => "1"
+          },
+          %{
+            "ref" =>
+              "standard_suite.frames@sha256:1b69d89e818c8aee7e83f369ff2423f22b1ea22a6e5aa031744daa12d5b03cf6",
+            "version" => "1"
+          },
+          %{
+            "ref" =>
+              "standard_suite.vallado@sha256:4a7b5c0c1df3aca4c4383f8c46e8af0657ee60d8e7c0a2180451685635f5d056",
+            "version" => "1"
+          }
+        ],
         "model" => "vallado_gmst82_teme_of_date",
         "implementation" => "frame_transform",
         "validation_level" => "validated",
@@ -39,6 +78,18 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
       },
       %{
         "id" => "environment.frames.equinox",
+        "datasets" => [
+          %{
+            "ref" =>
+              "standard_suite.erfa@sha256:37b728cb3ebdde65fe142ee8e86172bb97faf4f0c2bdb3f189dc460d62372eb5",
+            "version" => "1"
+          },
+          %{
+            "ref" =>
+              "standard_suite.frames@sha256:1b69d89e818c8aee7e83f369ff2423f22b1ea22a6e5aa031744daa12d5b03cf6",
+            "version" => "1"
+          }
+        ],
         "model" => "iau_2006_2000a_equinox",
         "implementation" => "earth_orientation",
         "validation_level" => "validated",
@@ -50,6 +101,18 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
       },
       %{
         "id" => "time.scales",
+        "datasets" => [
+          %{
+            "ref" =>
+              "standard_suite.erfa@sha256:37b728cb3ebdde65fe142ee8e86172bb97faf4f0c2bdb3f189dc460d62372eb5",
+            "version" => "1"
+          },
+          %{
+            "ref" =>
+              "standard_suite.frames@sha256:1b69d89e818c8aee7e83f369ff2423f22b1ea22a6e5aa031744daa12d5b03cf6",
+            "version" => "1"
+          }
+        ],
         "model" => "epoch_scale_conversions",
         "implementation" => "time_scale",
         "validation_level" => "validated",
@@ -61,6 +124,18 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
       },
       %{
         "id" => "geometry.wgs84_station",
+        "datasets" => [
+          %{
+            "ref" =>
+              "standard_suite.erfa@sha256:37b728cb3ebdde65fe142ee8e86172bb97faf4f0c2bdb3f189dc460d62372eb5",
+            "version" => "1"
+          },
+          %{
+            "ref" =>
+              "truth.orekit.itrf_eop_mission_baseline@sha256:224ef648d622c17f693d6f2e1b899ff248a80b7d859fb1682ab3397185d5d746",
+            "version" => "1"
+          }
+        ],
         "model" => "ellipsoidal_topocentric_station",
         "implementation" => "topocentric",
         "validation_level" => "analysis",

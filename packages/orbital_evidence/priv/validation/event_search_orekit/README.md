@@ -75,3 +75,7 @@ state tolerances. Event residuals use the corresponding independent reference;
 no assumption that a finer project run is truth is made. State differences from
 the original 10 s reference are also reported as sensitivity, without an
 acceptance status or an inferred physical error bound.
+
+After regenerating, review the member list and input pins in `dataset.json`. From
+`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
+and review the printed pin before updating consumers.

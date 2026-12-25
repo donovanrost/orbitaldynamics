@@ -1,0 +1,63 @@
+{
+  "kind": "truth.orekit.unscented",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit 13.1.7 (Apache-2.0), with generator sources retained in the workspace",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [
+        "UnscentedReference.java",
+        "generate.sh"
+      ],
+      "inputs": [
+        {
+          "name": "dependencies.lock",
+          "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
+        },
+        {
+          "name": "finals2000A.all",
+          "sha256": "f0fab29c3cebc7464b5b845a3bf12a2ec969bc6baa8205c1019d3da5d1476138"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "README.md",
+      "role": "documentation",
+      "sha256": "9d7d80862a4fd166c851e07e2ea1a2849dbeb7728880ebf0b149f3d47d05dc28",
+      "byte_count": 1429
+    },
+    {
+      "name": "UnscentedReference.java",
+      "role": "generator",
+      "sha256": "d8b14fcfd60d3bf9a6c1722a3f3ec2885353e5e99b475ec91f88a1feaf7aac27",
+      "byte_count": 5053
+    },
+    {
+      "name": "generate.sh",
+      "role": "generator",
+      "sha256": "7f823fba4a111ee35c9030a5c2ff43789db21d7277dccf4c5320ebc9093a3c9e",
+      "byte_count": 623
+    },
+    {
+      "name": "reference.csv",
+      "role": "reference",
+      "sha256": "fca19e59830990986bef3a9cf146efedb17999484dc66504bf8270bb6454db1a",
+      "byte_count": 15758
+    }
+  ],
+  "sha256": "cfa490e3a7df6f0ca0b3c28ff92beddc348eae8ae3f9531bf8afefa98ac5e965",
+  "byte_count": 22863
+}

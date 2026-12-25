@@ -124,3 +124,20 @@ and its canonical JSON SHA-256. The scalar access/eclipse source carries grouped
 maximum errors and tolerances plus the SHA-256 of the full native verifier output. Case associations list all participating models for composite
 comparisons. Declared levels come from the registry. An observed failure or a validated claim
 without a passing external comparison fails the report.
+
+### Resolving external evidence
+
+Each external source and its comparison carry the same `dataset` object with a content
+`ref` and a revision `version`. A model's `datasets` list includes every linked external
+comparison and may include additional independent test data. Curated checks do not
+require external data. Record validation is pure. Catalog replay of the model report
+checks the source associations, resolves each distinct reference through the
+[offline index](../orbital_fixtures/standard_suites/index.json) and verifies the
+descriptor and member bytes. Report paths cannot select files.
+
+Use `Orbital.Evidence.Truth.load!/1` with a registered id to inspect a bundle. For
+regeneration and the two digest scopes, see the
+[collection format](../orbital_artifact/README.md#sealed-reference-collections).
+The retained source manifests for the two drag generators are generator inputs whose
+digests are embedded in the original outputs. The CARA lock describes upstream files.
+Local payload integrity always comes from the shared descriptor.

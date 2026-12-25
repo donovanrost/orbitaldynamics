@@ -33,8 +33,8 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
     assert models["integrator.dop853"]["isolated_external"] == 1
     vallado = live["sources"]["vallado.sgp4"]
 
-    assert vallado["artifact"]["bundle"]["source_sha256"] ==
-             "2ee7ad0e8f201e8251894083fe21e33a7aace2f43c871bf04357eb44a891b06e"
+    assert vallado["artifact"]["dataset"] ==
+             Orbital.Evidence.Truth.reference("standard_suite.vallado")
 
     cases = vallado["case_models"]
 
@@ -66,6 +66,23 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
                  "standard_suite.erfa@sha256:" <> String.duplicate("0", 64)
                )
              )
+
+    other = frozen["sources"]["vallado.sgp4"]["dataset"]
+
+    swapped =
+      frozen
+      |> put_in(["sources", id, "dataset"], other)
+      |> put_in(["sources", id, "artifact", "dataset"], other)
+
+    assert {:error, _} = Catalog.validate(swapped)
+
+    assert {:error, _} =
+             Catalog.validate(
+               put_in(frozen, ["models", "propagator.sgp4", "claim", "datasets"], [])
+             )
+
+    assert {:error, _} =
+             Catalog.validate(put_in(frozen, ["sources", id, "dataset", "version"], "2"))
 
     summary = live["sources"][access["source"]]["artifact"]
     assert summary["check_count"] == 6524

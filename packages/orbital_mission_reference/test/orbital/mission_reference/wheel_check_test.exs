@@ -20,9 +20,9 @@ defmodule Orbital.MissionReference.WheelCheckTest do
     File.cp_r!(WheelCheck.bundle_path(), dir)
     File.write!(Path.join(dir, "reference.json"), "\n", [:append])
     assert {:error, {:wheel_reference_failed, message}} = WheelCheck.verify(dir)
-    assert message =~ "content mismatch"
-    File.write!(Path.join(dir, "SHA256SUMS"), "changed")
+    assert message =~ "byte_count"
+    File.write!(Path.join(dir, "dataset.json"), "changed")
     assert {:error, {:wheel_reference_failed, message}} = WheelCheck.verify(dir)
-    assert message =~ "manifest identity"
+    assert message =~ "dataset.json.sha256"
   end
 end

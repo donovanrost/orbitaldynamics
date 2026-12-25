@@ -21,4 +21,3 @@ run_exchange() {
 run_exchange generate
 (cd "$pkg" && mix run dev/encode_orekit.exs)
 run_exchange verify
-(cd "$here" && shasum -a 256 -c source-manifest.sha256)

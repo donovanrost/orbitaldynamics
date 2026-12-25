@@ -1,0 +1,141 @@
+{
+  "kind": "truth.orekit.msis",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit 13.1.7 (Apache-2.0), with generator sources retained in the workspace, CelesTrak SW-All.csv",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [
+        "MsisArcReference.java",
+        "MsisKernelReference.java",
+        "compare_arcs.exs",
+        "crossing_stm.exs",
+        "generate.sh",
+        "generate_arcs.sh",
+        "sun_input.exs",
+        "weather_input.py"
+      ],
+      "inputs": [
+        {
+          "name": "dependencies.lock",
+          "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
+        },
+        {
+          "name": "SW-All.csv",
+          "sha256": "3013379212f4638a48bf72a2bdf49dc9399c146425314a127bd6b77e956448e3"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "2019-12-01-partials.csv",
+      "role": "reference",
+      "sha256": "791388bd9001fbd9a6d5e88f1c4e10931bd402d40d83d456f66f5e909146a943",
+      "byte_count": 485
+    },
+    {
+      "name": "2019-12-01.csv",
+      "role": "reference",
+      "sha256": "e873fb776b5f737428091cadf13e3d5b1fd94a4b9ac713845e0f67c84ac5942b",
+      "byte_count": 4891
+    },
+    {
+      "name": "2024-05-10-partials.csv",
+      "role": "reference",
+      "sha256": "041cc767a2d3484a1b50d727e87c0556f9dbeab4b28b99cc8cc4169acaab6e42",
+      "byte_count": 499
+    },
+    {
+      "name": "2024-05-10.csv",
+      "role": "reference",
+      "sha256": "e1a5427b1bd7bb21857257a3445d3405cf31a98c48986083eb6b1d1da9e31884",
+      "byte_count": 4972
+    },
+    {
+      "name": "MsisArcReference.java",
+      "role": "generator",
+      "sha256": "44c5b2151a444a990f4a5543f3e1422498cefc1ab6833aaba22d466ce05cab7a",
+      "byte_count": 9208
+    },
+    {
+      "name": "MsisKernelReference.java",
+      "role": "generator",
+      "sha256": "3a2714a77b52d7f18e3c9db47eeee21ea3b5befc30b4a91a623d7b6b8aec32d5",
+      "byte_count": 2375
+    },
+    {
+      "name": "README.md",
+      "role": "documentation",
+      "sha256": "6429db6cd3b35ce66499ec7e9cd716f8ba7b1bfd56437c2e04d429ed9e8e7337",
+      "byte_count": 2957
+    },
+    {
+      "name": "compare_arcs.exs",
+      "role": "generator",
+      "sha256": "afb02ba7af83951b4897a09c1e183849d029380e521cd4b58b381caba4c06216",
+      "byte_count": 4537
+    },
+    {
+      "name": "crossing_stm.exs",
+      "role": "generator",
+      "sha256": "9948824d77db53b75454444f1b21c7815c7fb1369ed6835828edb7df397d9d43",
+      "byte_count": 3816
+    },
+    {
+      "name": "generate.sh",
+      "role": "generator",
+      "sha256": "15f07f85458ceae87186f5be8815dd876a9d2ebf4fb6d187b3645519e21db6b2",
+      "byte_count": 683
+    },
+    {
+      "name": "generate_arcs.sh",
+      "role": "generator",
+      "sha256": "d1d7cd5dee187779a2247ea908648e9c0769cbabfd99dfd6b8d5daefa29a3398",
+      "byte_count": 1506
+    },
+    {
+      "name": "kernel.csv",
+      "role": "reference",
+      "sha256": "b83b4a59e01c1ef5ee86c2923e3facfe0d7a751555c3382afaed00ee3feb7ca0",
+      "byte_count": 4447
+    },
+    {
+      "name": "lookup.csv",
+      "role": "reference",
+      "sha256": "ba6756313d1a4a36ff9102b96739bfbe0ba4f30144f79e6d0c08fff91404c00d",
+      "byte_count": 7993
+    },
+    {
+      "name": "sun_input.exs",
+      "role": "generator",
+      "sha256": "380c8f7526830660d804054d16d2807696793c4b8a6668f911a3f4fd38448836",
+      "byte_count": 474
+    },
+    {
+      "name": "synthetic_weather.csv",
+      "role": "input",
+      "sha256": "f0b216fbdd970f1cf8c3271edff69100587f7a5ddbcbcd028366567b59d41597",
+      "byte_count": 1618
+    },
+    {
+      "name": "weather_input.py",
+      "role": "generator",
+      "sha256": "80c1dc1b844f09a717011bd5beee592d277acb301c824b3287ef220b9ee15e16",
+      "byte_count": 2216
+    }
+  ],
+  "sha256": "79b316775fb05f5796400a09dfabfbdfaf9dbc835d9ce74590954a3940c8cbd8",
+  "byte_count": 52677
+}

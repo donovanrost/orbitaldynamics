@@ -1,0 +1,2 @@
+packages/orbital_fixtures/standard_suites/vallado/SGP4-VER.TLE -text whitespace=-trailing-space
+packages/orbital_fixtures/standard_suites/vallado/tcppver.out -text whitespace=-trailing-space

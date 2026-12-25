@@ -17,8 +17,14 @@ defmodule Orbital.MissionReference.AttitudePathCheck do
   alias Orbital.{MissionAnalysis.Path.Result, Reflector.Path.Checks.ReflectedBeam}
   alias Orbital.Astro.Environment.FixedEnvironment
 
-  @manifest_sha256 "74d2761f562c1f4dc0eccdccd1c9bcaa8a12f9e5b179de4029281714f6a1cfb0"
-  @files ~w(AttitudePathReference.java dependencies.lock make_inputs.py export_phases.exs generate.sh orientation-input.csv motion-input.csv beam-input.csv profile-input.csv phase-input.csv orientation-reference.csv motion-reference.csv motion-samples.csv beam-reference.csv profile-reference.csv mission.json attitude-study.json path-study.json unknown-study.json scenarios.json)
+  @pin %{
+    dataset: %{
+      "ref" =>
+        "truth.attitude_path_orekit@sha256:b3f30612691c84b8d6e7dc186b607b0cbf73f890e696020491174cc1598476b3",
+      "version" => "1"
+    },
+    sha256: "c8cebaa834177bfafd0e2018796a876b1e9635f840afa5b27bbc5a138c156f05"
+  }
   @tolerances %{
     "orientation_quaternion_norm" => 1.0e-12,
     "orientation_vector_norm" => 1.0e-11,
@@ -73,12 +79,14 @@ defmodule Orbital.MissionReference.AttitudePathCheck do
 
   def verify(directory \\ bundle_path()) do
     try do
-      hashes = verify_content!(directory)
-      orientation = orientation_checks(directory)
-      {motion, plans} = motion_checks(directory)
-      ode = ode_checks(directory, plans)
-      profile = profile_checks(directory)
-      beam = beam_checks(directory)
+      bundle = Orbital.Artifact.Dataset.Bundle.load!(directory, @pin)
+      files = bundle.members
+      hashes = Map.new(bundle.descriptor.members, &{&1["name"], &1["sha256"]})
+      orientation = orientation_checks(files)
+      {motion, plans} = motion_checks(files)
+      ode = ode_checks(files, plans)
+      profile = profile_checks(files)
+      beam = beam_checks(files)
 
       groups = %{
         "orientations" => orientation,
@@ -104,7 +112,7 @@ defmodule Orbital.MissionReference.AttitudePathCheck do
          "format" => "attitude_path_numerical_check.v1",
          "status" => if(passed, do: "pass", else: "fail"),
          "tool" => "Orekit 13.1.7 / Hipparchus 4.0.3",
-         "source_manifest_sha256" => @manifest_sha256,
+         "dataset" => @pin.dataset,
          "verified_file_sha256" => hashes,
          "tolerances" => @tolerances,
          "groups" => groups,
@@ -639,7 +647,7 @@ defmodule Orbital.MissionReference.AttitudePathCheck do
   end
 
   defp read(dir, name) do
-    [header | rows] = File.read!(Path.join(dir, name)) |> String.split("\n", trim: true)
+    [header | rows] = Map.fetch!(dir, name) |> String.split("\n", trim: true)
     keys = String.split(header, ",")
 
     Enum.map(rows, fn row ->
@@ -648,30 +656,4 @@ defmodule Orbital.MissionReference.AttitudePathCheck do
       Map.new(Enum.zip(keys, values))
     end)
   end
-
-  defp verify_content!(dir) do
-    bytes = File.read!(Path.join(dir, "SHA256SUMS"))
-
-    unless sha(bytes) == @manifest_sha256,
-      do: raise(ArgumentError, "attitude/path manifest identity mismatch")
-
-    entries =
-      String.split(bytes, "\n", trim: true)
-      |> Enum.map(fn line ->
-        [hash, name] = String.split(line, "  ")
-        {name, hash}
-      end)
-
-    unless Enum.map(entries, &elem(&1, 0)) == @files,
-      do: raise(ArgumentError, "unexpected attitude/path bundle files")
-
-    Enum.each(entries, fn {name, hash} ->
-      unless sha(File.read!(Path.join(dir, name))) == hash,
-        do: raise(ArgumentError, "attitude/path content mismatch: #{name}")
-    end)
-
-    Map.new(entries)
-  end
-
-  defp sha(bytes), do: :crypto.hash(:sha256, bytes) |> Base.encode16(case: :lower)
 end

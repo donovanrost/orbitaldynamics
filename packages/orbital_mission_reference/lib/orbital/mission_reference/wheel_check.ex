@@ -1,8 +1,15 @@
 defmodule Orbital.MissionReference.WheelCheck do
   @moduledoc "Content-bound comparison of production wheel dynamics with separately integrated body-frame gyrostat reference cases."
   alias Orbital.MissionAnalysis.Resource.ReactionWheels, as: Wheels
-  @manifest "f7498ecf8f6e8dfebe32bf1a2908423f67926e5d56a738e962da9bf80ce7a95a"
-  @files ~w(generate.py inputs.json reference.json)
+
+  @pin %{
+    dataset: %{
+      "ref" =>
+        "truth.reaction_wheels@sha256:4c4cf65049cd385e46dcbf9dfaaa5af9bd1cb8a610a9ddab81dbd607ab02f30d",
+      "version" => "1"
+    },
+    sha256: "8e53f39024c42284b2dbd1d704d245bad517486064ffb62c372f84d40ae0f035"
+  }
   @ids ~w(stationary_zero stationary_disturbance external_unloading principal_acceleration unequal_inertia_rotating_body changing_axis_disturbance momentum_saturation gyroscopic_motor_saturation)
 
   def bundle_path,
@@ -10,9 +17,11 @@ defmodule Orbital.MissionReference.WheelCheck do
 
   def verify(directory \\ bundle_path()) do
     try do
-      hashes = admit!(directory)
-      inputs = decode(directory, "inputs.json")["cases"]
-      reference = decode(directory, "reference.json")
+      bundle = Orbital.Artifact.Dataset.Bundle.load!(directory, @pin)
+      files = bundle.members
+      hashes = Map.new(bundle.descriptor.members, &{&1["name"], &1["sha256"]})
+      inputs = decode(files, "inputs.json")["cases"]
+      reference = decode(files, "reference.json")
       refs = Map.new(reference["cases"], &{&1["id"], &1})
 
       unless Enum.sort(Enum.map(inputs, & &1["id"])) == Enum.sort(@ids) and
@@ -25,7 +34,7 @@ defmodule Orbital.MissionReference.WheelCheck do
        %{
          "format" => "wheel_numerical_verification.v1",
          "status" => if(Enum.all?(rows, & &1["passed"]), do: "passed", else: "failed"),
-         "manifest_sha256" => @manifest,
+         "dataset" => @pin.dataset,
          "verified_sha256" => hashes,
          "reference_integrator" => reference["generator"],
          "reference_rk4_step_s" => reference["fine_rk4_step_s"],
@@ -45,33 +54,7 @@ defmodule Orbital.MissionReference.WheelCheck do
     end
   end
 
-  defp admit!(dir) do
-    manifest = File.read!(Path.join(dir, "SHA256SUMS"))
-
-    unless sha(manifest) == @manifest,
-      do: raise(ArgumentError, "wheel reference manifest identity mismatch")
-
-    lines = String.split(manifest, "\n", trim: true)
-
-    hashes =
-      Map.new(lines, fn line ->
-        [hash, file] = String.split(line, "  ")
-        {file, hash}
-      end)
-
-    unless Enum.sort(Map.keys(hashes)) == Enum.sort(@files),
-      do: raise(ArgumentError, "unexpected wheel reference files")
-
-    for {file, hash} <- hashes do
-      unless sha(File.read!(Path.join(dir, file))) == hash,
-        do: raise(ArgumentError, "wheel reference content mismatch: #{file}")
-    end
-
-    hashes
-  end
-
-  defp sha(bytes), do: :crypto.hash(:sha256, bytes) |> Base.encode16(case: :lower)
-  defp decode(dir, name), do: dir |> Path.join(name) |> File.read!() |> :json.decode()
+  defp decode(dir, name), do: Map.fetch!(dir, name) |> :json.decode()
 
   defp compare(c, ref, step) do
     config = %{

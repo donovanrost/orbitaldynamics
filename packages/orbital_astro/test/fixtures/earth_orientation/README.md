@@ -4,4 +4,8 @@ The fixed-width excerpts preserve complete daily records from the astropy-iers-d
 
 The excerpts cover the historical celestial pole flag change, a positive leap second, forecast transitions, missing offsets, and the end of Bulletin B coverage. Run `dev/earth_orientation_series_reference.py` with PyERFA to regenerate the rational interpolation and terrestrial position reference.
 
-The 366 daily records in `observed_2024.txt` give a maximum midpoint difference between linear and centered cubic interpolation of 49.33125 µs in DUT1, 0.10306 mas in xp and 0.08388 mas in yp. Verify the local excerpts with `shasum -a 256 -c SHA256SUMS` from this directory.
+The 366 daily records in `observed_2024.txt` give a maximum midpoint difference between linear and centered cubic interpolation of 49.33125 µs in DUT1, 0.10306 mas in xp and 0.08388 mas in yp. The earth-orientation tests verify the excerpts against the pinned descriptor.
+
+After regenerating, review the member list and input pins in `dataset.json`. From
+`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
+and review the printed pin before updating consumers.

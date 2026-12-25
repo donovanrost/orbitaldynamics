@@ -1,0 +1,63 @@
+{
+  "kind": "truth.orekit.sequential",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit 13.1.7 (Apache-2.0), with generator sources retained in the workspace",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [
+        "SequentialReference.java",
+        "generate.sh"
+      ],
+      "inputs": [
+        {
+          "name": "dependencies.lock",
+          "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
+        },
+        {
+          "name": "finals2000A.all",
+          "sha256": "f0fab29c3cebc7464b5b845a3bf12a2ec969bc6baa8205c1019d3da5d1476138"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "README.md",
+      "role": "documentation",
+      "sha256": "a4217591dd4e05ac5b9f39e07a4d7e0465e480521c351dca1dbd54407b3f6d90",
+      "byte_count": 1858
+    },
+    {
+      "name": "SequentialReference.java",
+      "role": "generator",
+      "sha256": "a42d4668e464f5ce3fcfa1481ffc6e82503f9e51ea571c8f5b1d9e354921a606",
+      "byte_count": 5176
+    },
+    {
+      "name": "generate.sh",
+      "role": "generator",
+      "sha256": "2294c5e77f72f20defb9846f43f5e16f86e11119e34c63bc85b39d3696de8675",
+      "byte_count": 625
+    },
+    {
+      "name": "reference.csv",
+      "role": "reference",
+      "sha256": "a0032eecd146bb0e3f2d0c913ccf75a061d855c8190875c3d5c08438b07e0bd2",
+      "byte_count": 23955
+    }
+  ],
+  "sha256": "1d09c2d494faa8f7fecc7c183211328ca6a3213b3b6d8b52b60c80f291d54e65",
+  "byte_count": 31614
+}

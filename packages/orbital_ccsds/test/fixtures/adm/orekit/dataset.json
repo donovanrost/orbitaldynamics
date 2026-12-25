@@ -1,0 +1,156 @@
+{
+  "kind": "truth.ccsds.adm",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit 13.1.7 (Apache-2.0), with generator sources retained in the workspace",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [],
+      "inputs": [
+        {
+          "name": "adm.sh",
+          "sha256": "c5cb28135e6293147fc01f4e2ec7baa8a6c18df8c609a5d4045bbecf9819998d"
+        },
+        {
+          "name": "data.lock",
+          "sha256": "578bff624c71de9416f950ba35186f7a58ce46e683bb2d9ad1c9eb3c81ade565"
+        },
+        {
+          "name": "AdmReference.java",
+          "sha256": "ba57ff049d86477b9b76538c11e6c6fcfa0ae3a40427c498916aa58076ecc8bf"
+        },
+        {
+          "name": "AdmExchange.java",
+          "sha256": "d0434a09b36286e8c0e2f757b90c743f5514cbb06c9078d87bee011514017bde"
+        },
+        {
+          "name": "dependencies.lock",
+          "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "aem-1.0-body-a.kvn",
+      "role": "reference",
+      "sha256": "5f182b0826cae53366e0425bacde0261942d60f74c78f96a8a47fc0ee5df72f2",
+      "byte_count": 708
+    },
+    {
+      "name": "aem-1.0-body-a.xml",
+      "role": "reference",
+      "sha256": "68a9279993cbbf32e36807f33c5249d9714ec29faf4b127c19f580ecd3d6f610",
+      "byte_count": 2010
+    },
+    {
+      "name": "aem-1.0-body-b.kvn",
+      "role": "reference",
+      "sha256": "41c648ed842008a0861be5977228773d01b2484f68d645c4265f992cf36be3de",
+      "byte_count": 706
+    },
+    {
+      "name": "aem-1.0-body-b.xml",
+      "role": "reference",
+      "sha256": "c1f540b71b5fe34f715e4896b1564eb5036b8638b98f6dc4a9f81133f79341eb",
+      "byte_count": 2008
+    },
+    {
+      "name": "aem-2.0-body-a.kvn",
+      "role": "reference",
+      "sha256": "2638b9fe9f481880cff92f4cfdda43acc3eb95cb7b02e47f0a3d7b4962591d60",
+      "byte_count": 652
+    },
+    {
+      "name": "aem-2.0-body-a.xml",
+      "role": "reference",
+      "sha256": "5eb40d256aac0f7592c35c5f404d640a1e326de798808aa21289ead0724fd14f",
+      "byte_count": 1916
+    },
+    {
+      "name": "aem-2.0-body-b.kvn",
+      "role": "reference",
+      "sha256": "3773c0f0bfcc8201cbe11825a87e0505b90a756297b1f8ef13031ed16617291b",
+      "byte_count": 650
+    },
+    {
+      "name": "aem-2.0-body-b.xml",
+      "role": "reference",
+      "sha256": "67c0e1f844f19c0d589974c4dda11b65769a522d6b2363272366a4d1be71f90c",
+      "byte_count": 1914
+    },
+    {
+      "name": "apm-1.0-body-a.kvn",
+      "role": "reference",
+      "sha256": "d7c24b4de211f40e317e76a7c58fe34c4e692dfc6671ce4023481d8d6908a39e",
+      "byte_count": 587
+    },
+    {
+      "name": "apm-1.0-body-a.xml",
+      "role": "reference",
+      "sha256": "94f2de07bd7b0faa3eb28ba10acddc9631d9879c9c8d25ea3914d07cd42c0142",
+      "byte_count": 1036
+    },
+    {
+      "name": "apm-1.0-body-b.kvn",
+      "role": "reference",
+      "sha256": "63725ca2db321fd3550d8999c05a91c5cd5d31eead0896ecd7e5ab8bb6a04112",
+      "byte_count": 587
+    },
+    {
+      "name": "apm-1.0-body-b.xml",
+      "role": "reference",
+      "sha256": "e9a07471f333bd1fb368c56a28fd6157aa176f12eb5fb6412d73e5766f4014ab",
+      "byte_count": 1036
+    },
+    {
+      "name": "apm-2.0-body-a.kvn",
+      "role": "reference",
+      "sha256": "636996a1856077e73c0f47dc6ed8712da19f2f68e78e155919f28b6a1928abd5",
+      "byte_count": 581
+    },
+    {
+      "name": "apm-2.0-body-a.xml",
+      "role": "reference",
+      "sha256": "3c354e3e587baba38a9b07cf00c3cea37b854d54110d3255297c5547fef7178e",
+      "byte_count": 1011
+    },
+    {
+      "name": "apm-2.0-body-b.kvn",
+      "role": "reference",
+      "sha256": "fc9e3f8dad49dcfb932bb2060659379cd6bee0480d690340e0fc25af50c73e7e",
+      "byte_count": 581
+    },
+    {
+      "name": "apm-2.0-body-b.xml",
+      "role": "reference",
+      "sha256": "5233c9c09e49c5c820276df03c75c4ad0306b6a74d0d68ae643fbaac2d554827",
+      "byte_count": 1011
+    },
+    {
+      "name": "conventions.json",
+      "role": "reference",
+      "sha256": "29fcb08717574b1176d119a8f8fa619641b9ae7e003cdd515dafcbe62ba96292",
+      "byte_count": 37325
+    },
+    {
+      "name": "reference.json",
+      "role": "reference",
+      "sha256": "55a1ec9c6e84db50f85855deb57c00bbfa6bf0f97a1f62fdaabc2d9142b6cd9c",
+      "byte_count": 4473
+    }
+  ],
+  "sha256": "c53cd898f533cfda97b04ffa0d3ea20b993a9b014cb438a6f670d75229178ee6",
+  "byte_count": 58792
+}

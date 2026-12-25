@@ -79,3 +79,7 @@ both lunar umbra contacts became step endpoints within 0.24 µs of the independe
 | Earth | Umbra | 0.213 | 0.234 |
 | Moon | Outer | 3.737 | 1.226 |
 | Moon | Umbra | 2.104 | 2.196 |
+
+After regenerating, review the member list and input pins in `dataset.json`. From
+`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
+and review the printed pin before updating consumers.

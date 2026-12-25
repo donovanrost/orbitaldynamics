@@ -2,7 +2,7 @@
 
 Run `./generate.sh` to regenerate the two Orekit CSVs. The script checks the
 shared Orekit 13.1.7 and Hipparchus dependency hashes before compiling. The
-synthetic ICGEM file is generated locally. Its digest is in `synthetic.sha256`.
+synthetic ICGEM file is generated locally. Its digest is in `the generator inputs of dataset.json`.
 The degree-20 GOCE model also runs through Orekit's ICGEM reader.
 
 Each spot row gives field, body-fixed position (km), noncentral acceleration
@@ -104,3 +104,7 @@ differences through the two tight states. The test budgets 0.950 mm for
 Elixir step refinement, 0.002 mm for Orekit step refinement and 0.020 mm
 for cross-code disagreement at the tight IERS cap. Their norm bounds sum
 to 0.972 mm, leaving 0.028 mm within the 1 mm end-to-end bound.
+
+After regenerating, review the member list and input pins in `dataset.json`. From
+`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
+and review the printed pin before updating consumers.

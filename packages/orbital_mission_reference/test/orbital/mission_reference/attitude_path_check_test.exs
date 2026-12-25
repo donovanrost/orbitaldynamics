@@ -47,13 +47,13 @@ defmodule Orbital.MissionReference.AttitudePathCheckTest do
     original = File.read!(path)
     File.write!(path, original <> "\n")
     assert {:error, {:attitude_path_check_failed, message}} = AttitudePathCheck.verify(dir)
-    assert message =~ "content mismatch"
+    assert message =~ "byte_count"
     File.write!(path, original)
     File.write!(Path.join(dir, "AttitudePathReference.java"), "changed")
     assert {:error, {:attitude_path_check_failed, message}} = AttitudePathCheck.verify(dir)
-    assert message =~ "content mismatch"
-    File.write!(Path.join(dir, "SHA256SUMS"), "changed")
+    assert message =~ "byte_count"
+    File.write!(Path.join(dir, "dataset.json"), "changed")
     assert {:error, {:attitude_path_check_failed, message}} = AttitudePathCheck.verify(dir)
-    assert message =~ "manifest identity mismatch"
+    assert message =~ "dataset.json.sha256"
   end
 end

@@ -1,6 +1,6 @@
 defmodule Orbital.Evidence.EventSearch.ReferenceCheckTest do
   use ExUnit.Case, async: true
-  alias Orbital.Evidence.EventSearch.{FiniteSunCheck, ReferenceBundle}
+  alias Orbital.Evidence.EventSearch.FiniteSunCheck
   alias Orbital.Evidence.ExternalTruth.OrekitLeoCase
 
   setup_all do
@@ -38,13 +38,13 @@ defmodule Orbital.Evidence.EventSearch.ReferenceCheckTest do
 
   test "the frozen bundle rejects changed data and a rewritten manifest" do
     dir = Path.join(System.tmp_dir!(), "event-reference-#{System.unique_integer([:positive])}")
-    File.cp_r!(ReferenceBundle.bundle_path(), dir)
+    File.cp_r!(FiniteSunCheck.bundle_path(), dir)
     on_exit(fn -> File.rm_rf!(dir) end)
     path = Path.join(dir, "reference-output.json")
     File.write!(path, File.read!(path) <> " ")
     assert {:error, {:finite_sun_reference_failed, message}} = FiniteSunCheck.verify(dir)
-    assert message =~ "content mismatch"
-    manifest = Path.join(dir, "SHA256SUMS")
+    assert message =~ "reference-output.json"
+    manifest = Path.join(dir, "dataset.json")
 
     File.write!(
       manifest,
@@ -52,7 +52,7 @@ defmodule Orbital.Evidence.EventSearch.ReferenceCheckTest do
     )
 
     assert {:error, {:finite_sun_reference_failed, message}} = FiniteSunCheck.verify(dir)
-    assert message =~ "manifest digest mismatch"
+    assert message =~ "dataset.json"
   end
 
   test "existing external data is admitted without executing or reusing historical detector results" do
@@ -61,8 +61,8 @@ defmodule Orbital.Evidence.EventSearch.ReferenceCheckTest do
     assert length(bundle.reference["events"]["access"]) == 4
     assert length(bundle.reference["events"]["eclipse"]) == 8
 
-    assert bundle.identity["result_sha256"] ==
-             "88f0ab20bd24a78bda74cfa8091f9e0546e85eee0e2c4719bde988ad2c66649f"
+    assert bundle.dataset ==
+             Orbital.Evidence.Truth.reference("truth.orekit.leo_j2_drag_access_eclipse")
 
     assert bundle.config["integrator_step_s"] == "10.0"
   end

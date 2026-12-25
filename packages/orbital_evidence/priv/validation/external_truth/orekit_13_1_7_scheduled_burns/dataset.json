@@ -1,0 +1,59 @@
+{
+  "kind": "truth.orekit.scheduled_burns",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit 13.1.7 (Apache-2.0), with generator sources retained in the workspace",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [
+        "BurnReference.java",
+        "generate.sh"
+      ],
+      "inputs": [
+        {
+          "name": "dependencies.lock",
+          "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "BurnReference.java",
+      "role": "generator",
+      "sha256": "a195d825347cff543cca4f3e17b39d9431daead554d2a5e32330a2f2b28a4f45",
+      "byte_count": 6557
+    },
+    {
+      "name": "generate.sh",
+      "role": "generator",
+      "sha256": "0c1fe5c823c7d2d643ed8263e0d60e480f076f0b91166b6fb81afb5723ed5f91",
+      "byte_count": 700
+    },
+    {
+      "name": "partials.csv",
+      "role": "reference",
+      "sha256": "35ba376d09504a78cd0c59d594fa25365fa0083ba10e8f89390d42a2d358ada6",
+      "byte_count": 7046
+    },
+    {
+      "name": "reference.csv",
+      "role": "reference",
+      "sha256": "beb57d451574f43f32de52618c856d5aaabdf344a3dab8d11a1145293272b5be",
+      "byte_count": 2299
+    }
+  ],
+  "sha256": "3d0965454c826c53d3f1ba5aaba77c9eae6296560e7e6ed6af53b64f0bde39eb",
+  "byte_count": 16602
+}

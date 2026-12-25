@@ -6,6 +6,13 @@ defmodule Orbital.Conjunction.ValidationRecords do
     [
       %{
         "id" => "conjunction.collision_probability_2d",
+        "datasets" => [
+          %{
+            "ref" =>
+              "standard_suite.cara@sha256:e72862f19fbd0b32e01ea1fd836a4d812db7b0df3a330fd13c8df05b84ecf794",
+            "version" => "1"
+          }
+        ],
         "model" => "short_encounter_circular_gaussian_probability",
         "implementation" => "foster_alfano_circle",
         "validation_level" => "validated",
@@ -22,6 +29,13 @@ defmodule Orbital.Conjunction.ValidationRecords do
       },
       %{
         "id" => "conjunction.pc3d",
+        "datasets" => [
+          %{
+            "ref" =>
+              "standard_suite.cara@sha256:e72862f19fbd0b32e01ea1fd836a4d812db7b0df3a330fd13c8df05b84ecf794",
+            "version" => "1"
+          }
+        ],
         "model" => "expected_collision_count",
         "implementation" => "hall_3d_nc",
         "validation_level" => "validated",
@@ -35,6 +49,18 @@ defmodule Orbital.Conjunction.ValidationRecords do
       },
       %{
         "id" => "conjunction.max_probability_scaling",
+        "datasets" => [
+          %{
+            "ref" =>
+              "standard_suite.cara@sha256:e72862f19fbd0b32e01ea1fd836a4d812db7b0df3a330fd13c8df05b84ecf794",
+            "version" => "1"
+          },
+          %{
+            "ref" =>
+              "truth.probability@sha256:c585b4f936177a1858fa0e58d8ddfe3a2251bbf4f09bbbfd7e32c127e095b501",
+            "version" => "1"
+          }
+        ],
         "model" => "common_covariance_scale",
         "implementation" => "finite_disc_maximum",
         "validation_level" => "validated",
@@ -50,6 +76,13 @@ defmodule Orbital.Conjunction.ValidationRecords do
       },
       %{
         "id" => "conjunction.pc2d_offset_variation",
+        "datasets" => [
+          %{
+            "ref" =>
+              "standard_suite.cara@sha256:e72862f19fbd0b32e01ea1fd836a4d812db7b0df3a330fd13c8df05b84ecf794",
+            "version" => "1"
+          }
+        ],
         "model" => "two_body_offset_from_tca",
         "implementation" => "hall_2019_offset_variation",
         "validation_level" => "validated",

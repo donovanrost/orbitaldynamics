@@ -10,6 +10,7 @@ defmodule Orbital.PropagatorsNx.NxValidationRecords do
   @records %{
     "propagator.two_body_nx" => %{
       "id" => "propagator.two_body_nx",
+      "datasets" => [],
       "model" => "point_mass_two_body",
       "implementation" => "two_body_nx",
       "validation_level" => "educational",

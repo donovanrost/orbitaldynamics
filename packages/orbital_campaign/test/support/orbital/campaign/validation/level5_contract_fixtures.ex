@@ -179,14 +179,15 @@ defmodule Orbital.Campaign.Validation.Level5ContractFixtures do
 
   @orientation Path.expand("../../../../fixtures/orientation/finals2000A.all", __DIR__)
   @external_resource @orientation
-  @snapshot File.read!(@orientation)
-  @external_resource Path.join(Path.dirname(@orientation), "SHA256SUMS")
-  unless String.starts_with?(
-           File.read!(Path.join(Path.dirname(@orientation), "SHA256SUMS")),
-           Orbital.Artifact.Encoding.sha256_hex(@snapshot)
-         ),
-         do: raise("unexpected orientation fixture")
-
+  @external_resource Path.join(Path.dirname(@orientation), "dataset.json")
+  @snapshot Orbital.Artifact.Dataset.Bundle.load!(Path.dirname(@orientation), %{
+              dataset: %{
+                "ref" =>
+                  "truth.campaign.orientation@sha256:e18d77cb70c6193ad8c286bef4009a5d271b0133e328cef3c8d1f4cac658c196",
+                "version" => "1"
+              },
+              sha256: "073dc4f25a624882a23727746d670f753b8edfcfd155295786f12977da69b93a"
+            }).members["finals2000A.all"]
   def eop do
     alias Orbital.Foundation.Epoch
 

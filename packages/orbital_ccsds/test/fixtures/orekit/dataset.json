@@ -1,0 +1,388 @@
+{
+  "kind": "truth.ccsds.exchange",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit 13.1.7 (Apache-2.0), with generator sources retained in the workspace",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [
+        "AdmExchange.java",
+        "AdmReference.java",
+        "CdmReference.java",
+        "Exchange.java",
+        "adm.sh",
+        "cdm.sh",
+        "exchange.sh",
+        "generate.sh",
+        "prepare.py"
+      ],
+      "inputs": [
+        {
+          "name": "encode_orekit.exs",
+          "sha256": "cca6d455bbb2107ce781cf25e8478ff19762121b74dd7011d97a6521d2ed6148"
+        },
+        {
+          "name": "reference-output.json",
+          "sha256": "6fd74000b3e49dd8e12b1f3b6d6b1d0f541ed9ff383b7821202767007f86e40d"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "AdmExchange.java",
+      "role": "generator",
+      "sha256": "d0434a09b36286e8c0e2f757b90c743f5514cbb06c9078d87bee011514017bde",
+      "byte_count": 2583
+    },
+    {
+      "name": "AdmReference.java",
+      "role": "generator",
+      "sha256": "ba57ff049d86477b9b76538c11e6c6fcfa0ae3a40427c498916aa58076ecc8bf",
+      "byte_count": 3666
+    },
+    {
+      "name": "CdmReference.java",
+      "role": "generator",
+      "sha256": "8b6b706d83547a99605f259572dbbb5b5fd44c52c02d4b38f11138332e80fa87",
+      "byte_count": 2206
+    },
+    {
+      "name": "Exchange.java",
+      "role": "generator",
+      "sha256": "7509ce89a8ecf907acd8d97c818e9d0182f76189125f6fb09d863fcdb24b8208",
+      "byte_count": 3849
+    },
+    {
+      "name": "README.md",
+      "role": "documentation",
+      "sha256": "02a0c1b29057325997701807d6e350700cb8cff5a7f4d844cf5a460aafcfac8f",
+      "byte_count": 1085
+    },
+    {
+      "name": "adm.sh",
+      "role": "generator",
+      "sha256": "c5cb28135e6293147fc01f4e2ec7baa8a6c18df8c609a5d4045bbecf9819998d",
+      "byte_count": 1948
+    },
+    {
+      "name": "cdm.sh",
+      "role": "generator",
+      "sha256": "f26985fca309e7d638428db4e1c5210eaea3efcbe44575657d02c61b8659bd30",
+      "byte_count": 1034
+    },
+    {
+      "name": "data.lock",
+      "role": "lock",
+      "sha256": "578bff624c71de9416f950ba35186f7a58ce46e683bb2d9ad1c9eb3c81ade565",
+      "byte_count": 378
+    },
+    {
+      "name": "dependencies.lock",
+      "role": "lock",
+      "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388",
+      "byte_count": 1536
+    },
+    {
+      "name": "encoded/g02.kvn",
+      "role": "input",
+      "sha256": "675ff333b237dab273c057fa8db95cb554b521bc71c7e24b0f83e6eb2c76c806",
+      "byte_count": 1506
+    },
+    {
+      "name": "encoded/g02.kvn.json",
+      "role": "reference",
+      "sha256": "5b40bf910d91def085d5523a12b491f4919d45c841be6c20c79bcc10aa15e4be",
+      "byte_count": 32
+    },
+    {
+      "name": "encoded/g02.xml",
+      "role": "input",
+      "sha256": "a8aa2106b892020b5139eddee7a419af23734457ab0381a0068094697a14ed0e",
+      "byte_count": 2655
+    },
+    {
+      "name": "encoded/g02.xml.json",
+      "role": "reference",
+      "sha256": "5b40bf910d91def085d5523a12b491f4919d45c841be6c20c79bcc10aa15e4be",
+      "byte_count": 32
+    },
+    {
+      "name": "encoded/g09.kvn",
+      "role": "input",
+      "sha256": "5bb0fb80e082ec8016395e32af07eba1efbb193acbc699d292d55196d01c4d4a",
+      "byte_count": 687
+    },
+    {
+      "name": "encoded/g09.kvn.json",
+      "role": "reference",
+      "sha256": "3ae7ce5baf3034d8fabb9577302f0ab060deed3ce235ff1538b5a493716cc954",
+      "byte_count": 64
+    },
+    {
+      "name": "encoded/g09.xml",
+      "role": "input",
+      "sha256": "1bc3c1876e4d1a55ff94a1e1e5dac275aa689be29b1d06f3998935fc6a721b8a",
+      "byte_count": 1424
+    },
+    {
+      "name": "encoded/g09.xml.json",
+      "role": "reference",
+      "sha256": "3ae7ce5baf3034d8fabb9577302f0ab060deed3ce235ff1538b5a493716cc954",
+      "byte_count": 64
+    },
+    {
+      "name": "encoded/g13.kvn",
+      "role": "input",
+      "sha256": "129d18087bddc7e10e4eda187e3b4586a832f31527ab05fbbca533c0a0bf9912",
+      "byte_count": 1592
+    },
+    {
+      "name": "encoded/g13.kvn.json",
+      "role": "reference",
+      "sha256": "99b479a8b2eeafca060073d77dde98bdd68d58bf738337267ffc7ee3115cb105",
+      "byte_count": 64
+    },
+    {
+      "name": "encoded/g13.xml",
+      "role": "input",
+      "sha256": "c5b114a3225bb1ce7ae314ed0e5b49b0f537731cbc3db5ad520528924e8ac941",
+      "byte_count": 3692
+    },
+    {
+      "name": "encoded/g13.xml.json",
+      "role": "reference",
+      "sha256": "99b479a8b2eeafca060073d77dde98bdd68d58bf738337267ffc7ee3115cb105",
+      "byte_count": 64
+    },
+    {
+      "name": "encoded/tdm.kvn",
+      "role": "input",
+      "sha256": "f7df2843378f16fd0825c3e6c0dd519a0ab94854314536ebe4cf58f9a36688e3",
+      "byte_count": 1660
+    },
+    {
+      "name": "encoded/tdm.kvn.json",
+      "role": "reference",
+      "sha256": "ad6d08f7e6f1488f572b6c88bb5f22c48a592b586843e085d6113dc7b8c9bc00",
+      "byte_count": 1434
+    },
+    {
+      "name": "encoded/tdm.xml",
+      "role": "input",
+      "sha256": "a0e8c274a9325939902f09b2e019592a9174808af39b8991d84a5ff80ca4f7e7",
+      "byte_count": 3616
+    },
+    {
+      "name": "encoded/tdm.xml.json",
+      "role": "reference",
+      "sha256": "ad6d08f7e6f1488f572b6c88bb5f22c48a592b586843e085d6113dc7b8c9bc00",
+      "byte_count": 1434
+    },
+    {
+      "name": "encoded/tdm1.kvn",
+      "role": "input",
+      "sha256": "32ba8d6355aa309040fd822029e092b720d187ef3ba0ca74f045a1c098384c09",
+      "byte_count": 2654
+    },
+    {
+      "name": "encoded/tdm1.kvn.json",
+      "role": "reference",
+      "sha256": "61c624ec02a85e347a2e347b22faf561309a5d0df8c070ca2b05d04685d8f803",
+      "byte_count": 2454
+    },
+    {
+      "name": "encoded/tdm1.xml",
+      "role": "input",
+      "sha256": "0b54768de71fb7cd9b598df3398ce7877899eccc618d6a0fb61c7e83ae2f6424",
+      "byte_count": 5545
+    },
+    {
+      "name": "encoded/tdm1.xml.json",
+      "role": "reference",
+      "sha256": "61c624ec02a85e347a2e347b22faf561309a5d0df8c070ca2b05d04685d8f803",
+      "byte_count": 2454
+    },
+    {
+      "name": "exchange.sh",
+      "role": "generator",
+      "sha256": "126e02f126fba1beb08b7f0d77657fd56ff49ca2a9468e107bfeb3e657b8dccc",
+      "byte_count": 1008
+    },
+    {
+      "name": "generate.sh",
+      "role": "generator",
+      "sha256": "46c69df922ceeaf278d4cacdfdc660faba6c5664dac9dccda2c7176d1220d530",
+      "byte_count": 969
+    },
+    {
+      "name": "generated/g02.json",
+      "role": "reference",
+      "sha256": "5b40bf910d91def085d5523a12b491f4919d45c841be6c20c79bcc10aa15e4be",
+      "byte_count": 32
+    },
+    {
+      "name": "generated/g02.kvn",
+      "role": "reference",
+      "sha256": "5a0dd207f9630ded2091b00b4efe45885240f4b8dec9a7105ec71d37478d4735",
+      "byte_count": 1912
+    },
+    {
+      "name": "generated/g02.xml",
+      "role": "reference",
+      "sha256": "158e74787909969c3198c58aba19b54d754ec5b18793362c1ec45a63cd37e9d1",
+      "byte_count": 2881
+    },
+    {
+      "name": "generated/g04.json",
+      "role": "reference",
+      "sha256": "0c6204aec162e017c75d7c5aeeadc31e230dabd86ff7134f44d6c41eab0da43e",
+      "byte_count": 32
+    },
+    {
+      "name": "generated/g04.kvn",
+      "role": "reference",
+      "sha256": "94443e75ee3bb6dbb76135b2712993fbc65731b5c58091f0f3a582a31578560c",
+      "byte_count": 2132
+    },
+    {
+      "name": "generated/g04.xml",
+      "role": "reference",
+      "sha256": "83b55970919363160fbd563b5f4c63b22a9df25335b21f8c9f6370b11fa9b159",
+      "byte_count": 3083
+    },
+    {
+      "name": "generated/g09.json",
+      "role": "reference",
+      "sha256": "3ae7ce5baf3034d8fabb9577302f0ab060deed3ce235ff1538b5a493716cc954",
+      "byte_count": 64
+    },
+    {
+      "name": "generated/g09.kvn",
+      "role": "reference",
+      "sha256": "c965772fdd5f3f0f70429934fa6e485a747587ea4b6cf5762d6e505bb6956def",
+      "byte_count": 810
+    },
+    {
+      "name": "generated/g09.xml",
+      "role": "reference",
+      "sha256": "50e7dba2c6918f9c04ab2a4917440a8fdc9d78686cf17c41e9fb52c26282d3f4",
+      "byte_count": 1551
+    },
+    {
+      "name": "generated/g11.json",
+      "role": "reference",
+      "sha256": "fe22da0ec6ee88da4766535efa9ef98a8ddfe34afb792b70fb210b7c607405cf",
+      "byte_count": 63
+    },
+    {
+      "name": "generated/g11.kvn",
+      "role": "reference",
+      "sha256": "f9012820a89229d63328c774e8461f21c6c6d72f981c5ce2a015b733619e8daa",
+      "byte_count": 1883
+    },
+    {
+      "name": "generated/g11.xml",
+      "role": "reference",
+      "sha256": "1e43825d12c2fd2403e14d35bd716b75cd03a18165b3754edbf70b8f71fb6898",
+      "byte_count": 4054
+    },
+    {
+      "name": "generated/g12.json",
+      "role": "reference",
+      "sha256": "973d30518317c114dceb60b37bec1e8a7c842cdc99c83ffde9446043fc181e6c",
+      "byte_count": 63
+    },
+    {
+      "name": "generated/g12.kvn",
+      "role": "reference",
+      "sha256": "5c195fdced91dd16e3c28590849d43541b702d747a1ce702833b3a9af660a633",
+      "byte_count": 1087
+    },
+    {
+      "name": "generated/g12.xml",
+      "role": "reference",
+      "sha256": "2a644ca009b245870ba552bffb8d4f785c7b2fa377b3e9033444829bc5b7dcb5",
+      "byte_count": 2558
+    },
+    {
+      "name": "generated/g13.json",
+      "role": "reference",
+      "sha256": "99b479a8b2eeafca060073d77dde98bdd68d58bf738337267ffc7ee3115cb105",
+      "byte_count": 64
+    },
+    {
+      "name": "generated/g13.kvn",
+      "role": "reference",
+      "sha256": "93fea6fdc16d44c27e0fc0cd997fac524660af231319a00a1fe8585288532537",
+      "byte_count": 1766
+    },
+    {
+      "name": "generated/g13.xml",
+      "role": "reference",
+      "sha256": "77bcb9931b88bc8c050f23bd322a61adbe19d41b6be532306f6cd3b2fa4183f8",
+      "byte_count": 4334
+    },
+    {
+      "name": "generated/physical.json",
+      "role": "reference",
+      "sha256": "f97fb6709f8126f35c4796cd0cdded30f43158a995f7feccb534f2e668d9c0f4",
+      "byte_count": 72
+    },
+    {
+      "name": "generated/physical.kvn",
+      "role": "reference",
+      "sha256": "1bceb801cf1c12a16ab905266700ee5163f5ef536de3aabd93ecf2910bb31b18",
+      "byte_count": 3835
+    },
+    {
+      "name": "generated/physical.xml",
+      "role": "reference",
+      "sha256": "e8d36baf6e33a94f0cb442ce1f41f51fd15cf09a2ace1b8be24e3f6c9ebac0b9",
+      "byte_count": 9024
+    },
+    {
+      "name": "generated/tdm.kvn",
+      "role": "reference",
+      "sha256": "7c8d7b318786649d40a265dd573c2e90be53f086651a0ef92714a5d6dd1a96f9",
+      "byte_count": 2166
+    },
+    {
+      "name": "generated/tdm.kvn.json",
+      "role": "reference",
+      "sha256": "19b737f57d30127c01aa766738215318e88af40df6e356828c0c6d585bbd48a4",
+      "byte_count": 1384
+    },
+    {
+      "name": "generated/tdm.xml",
+      "role": "reference",
+      "sha256": "fff25fbcfe1ebf0741110f0573fd544a576cee577d864093dd3bccfb6d036ea4",
+      "byte_count": 4895
+    },
+    {
+      "name": "generated/tdm.xml.json",
+      "role": "reference",
+      "sha256": "ad6d08f7e6f1488f572b6c88bb5f22c48a592b586843e085d6113dc7b8c9bc00",
+      "byte_count": 1434
+    },
+    {
+      "name": "prepare.py",
+      "role": "generator",
+      "sha256": "83aee53dc6fcb062c6aad2eecb4dffb852bdf90d6d0ea7fce8c65e7a4d9c7655",
+      "byte_count": 932
+    }
+  ],
+  "sha256": "013efdf1ef8df37fe350ff74eca898bcc9650ca9e2cd748362022e6ebcaf863e",
+  "byte_count": 105500
+}

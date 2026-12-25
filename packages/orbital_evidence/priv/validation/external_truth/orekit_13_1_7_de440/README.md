@@ -22,3 +22,7 @@ paths. EME2000 adds 1.5 picoradians times distance for the difference between Or
 frame-bias realization and the repository's IAU 2006 bias. UTC adds 30 microseconds times
 speed for the difference between the two time-scale models. All velocity errors must stay
 under one micrometre per second.
+
+After regenerating, review the member list and input pins in `dataset.json`. From
+`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
+and review the printed pin before updating consumers.

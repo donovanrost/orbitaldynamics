@@ -1,0 +1,63 @@
+{
+  "kind": "truth.orekit.station_measurements",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit 13.1.7 (Apache-2.0), with generator sources retained in the workspace",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [
+        "StationReference.java",
+        "generate.sh"
+      ],
+      "inputs": [
+        {
+          "name": "dependencies.lock",
+          "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
+        },
+        {
+          "name": "finals2000A.all",
+          "sha256": "f0fab29c3cebc7464b5b845a3bf12a2ec969bc6baa8205c1019d3da5d1476138"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "README.md",
+      "role": "documentation",
+      "sha256": "9118bc030c60c7ff31962ecc0fb2c6604763d34fdea99867c8d6ae65ec421dda",
+      "byte_count": 2362
+    },
+    {
+      "name": "StationReference.java",
+      "role": "generator",
+      "sha256": "44059bb0fbfc4bd8e86f1f698936f9166f1e95c83458069fb0ad5f3e73b1d492",
+      "byte_count": 6315
+    },
+    {
+      "name": "generate.sh",
+      "role": "generator",
+      "sha256": "f3466a4b462fa561ec1381903988dfe0b6c8242a6e2fcbe5aa6140d43eb1b001",
+      "byte_count": 619
+    },
+    {
+      "name": "reference.csv",
+      "role": "reference",
+      "sha256": "b4a698d19ade60cb3ee6099437badd67ccba6db08e41ec418522b3456662eda6",
+      "byte_count": 17000
+    }
+  ],
+  "sha256": "da17c8c14a47b78c8115676cb8112295b6ac3fcdae52faada331664bd2fae0b8",
+  "byte_count": 26296
+}

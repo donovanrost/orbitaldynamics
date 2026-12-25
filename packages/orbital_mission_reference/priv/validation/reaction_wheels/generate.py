@@ -98,8 +98,6 @@ def main():
         'sample_step_s':0.125,'fine_rk4_step_s':0.125/64,'coarse_rk4_step_s':0.125/32,
         'convergence_tolerance':1e-8,'cases':rows}
     (ROOT/'reference.json').write_text(json.dumps(out,sort_keys=True,indent=2)+'\n')
-    names = ['generate.py','inputs.json','reference.json']
-    (ROOT/'SHA256SUMS').write_text(''.join(hashlib.sha256((ROOT/n).read_bytes()).hexdigest()+'  '+n+'\n' for n in names))
     print('Generated',len(rows),'independent wheel cases')
 if __name__ == '__main__':
     main()

@@ -227,7 +227,7 @@ defmodule Orbital.Evidence.ModelReport.AstronomySuites do
       )
 
   defp source(suite, model, regime, checks) do
-    id = suite.descriptor.provenance["id"] <> "." <> model
+    id = String.replace_prefix(suite.descriptor.kind, "standard_suite.", "") <> "." <> model
 
     SuiteSource.source(
       id,
@@ -235,8 +235,6 @@ defmodule Orbital.Evidence.ModelReport.AstronomySuites do
       regime,
       checks,
       suite,
-      suite.descriptor.sha256,
-      Enum.map(checks, &Map.take(&1, ~w(field expected))),
       Map.new(checks, &{&1["field"], &1["tolerance"]}),
       if(model == @station, do: "analysis", else: "validated")
     )

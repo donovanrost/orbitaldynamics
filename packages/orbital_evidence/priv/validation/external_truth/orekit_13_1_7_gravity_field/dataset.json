@@ -1,0 +1,110 @@
+{
+  "kind": "truth.orekit.gravity_field",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit 13.1.7 (Apache-2.0), with generator sources retained in the workspace and GOCE, DOI 10.5880/ICGEM.2019.003 (CC BY 4.0)",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "GOCE data DOI 10.5880/ICGEM.2019.003, CC BY 4.0. Separate terms for generated outputs are not recorded."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [
+        "GravityReference.java",
+        "generate.sh",
+        "potential_oracle.py",
+        "synthetic.exs"
+      ],
+      "inputs": [
+        {
+          "name": "dependencies.lock",
+          "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
+        },
+        {
+          "name": "finals2000A.all",
+          "sha256": "f0fab29c3cebc7464b5b845a3bf12a2ec969bc6baa8205c1019d3da5d1476138"
+        },
+        {
+          "name": "synthetic.gfc",
+          "sha256": "999ef3aad2ea81c64d1762587beb86ef3466c5a1fc12fb960e60fc3a22c47124"
+        },
+        {
+          "name": "original ICGEM GOCE model",
+          "sha256": "b53e84b1d93a57cf627b61b709a303be03e80251ebd0a8700cfc73ca404dfd02"
+        }
+      ],
+      "retrieved_on": "2026-12-11"
+    }
+  },
+  "members": [
+    {
+      "name": "GravityReference.java",
+      "role": "generator",
+      "sha256": "0cfa15f21aea95352b931a249f280342596dde931287464b2c3207fccc699a99",
+      "byte_count": 5334
+    },
+    {
+      "name": "README.md",
+      "role": "documentation",
+      "sha256": "8a5d88d91a83e7e9e7c01ebef58619fb2cfb1eb32170c14f547a23313673fe6c",
+      "byte_count": 5543
+    },
+    {
+      "name": "generate.sh",
+      "role": "generator",
+      "sha256": "b02ef6bc1252ce8aa02d82d9d6619b9edfb2e4790a7748649f1ad5eb731d651e",
+      "byte_count": 965
+    },
+    {
+      "name": "goce20.gfc",
+      "role": "input",
+      "sha256": "013101a95577bb414d1272540a9207e254e1d492cb3bd469622bc8b1de24b3b8",
+      "byte_count": 34722
+    },
+    {
+      "name": "oracle.csv",
+      "role": "reference",
+      "sha256": "5bee706df65059075cbe3a9191bdec6c02a58dad6fdec005d262add21df2f6af",
+      "byte_count": 1142
+    },
+    {
+      "name": "orbit.csv",
+      "role": "reference",
+      "sha256": "6ddf9f110adf404a85f734523bf4e88a7bbc7de2b55912a56d73a3f9c4383446",
+      "byte_count": 13530
+    },
+    {
+      "name": "potential_oracle.py",
+      "role": "generator",
+      "sha256": "953c86cf0a7692e38f20557733ee16772998e9cb3ed4b26fc16be659cd9bbed1",
+      "byte_count": 1928
+    },
+    {
+      "name": "spot.csv",
+      "role": "reference",
+      "sha256": "2bd5644e88626a6553f6d919c0470c3c1f7211e07ac9b9c5f8bc428b79108f91",
+      "byte_count": 27635
+    },
+    {
+      "name": "synthetic.exs",
+      "role": "generator",
+      "sha256": "11057b21af7079689f684bb6bc98ba0658610acac0e6d4abf3fbf9010967675e",
+      "byte_count": 998
+    },
+    {
+      "name": "tight.csv",
+      "role": "reference",
+      "sha256": "b4163eea5d33c9f3d762c23f2849bb1dca1b2a48c101236e11b994006c1dc369",
+      "byte_count": 3174
+    }
+  ],
+  "sha256": "679e3cbcb8d6ea73f1f9373bd18bc78ec680708ff55d722ca131d88e1cff34bc",
+  "byte_count": 94971
+}

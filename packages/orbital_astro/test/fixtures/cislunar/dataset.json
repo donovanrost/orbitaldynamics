@@ -1,0 +1,127 @@
+{
+  "kind": "truth.cislunar",
+  "version": "1",
+  "source": "SpiceyPy",
+  "provenance": {
+    "licence": {
+      "attribution": "SpiceyPy",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "SpiceyPy",
+          "version": "8.4"
+        }
+      ],
+      "entries": [
+        "truth.py"
+      ],
+      "inputs": [
+        {
+          "name": "moon_pa_de440_200625.bpc",
+          "sha256": "60cd55aa401ea2ea97360636f567554bfe4e37bb829f901b4460a455dfaf783f"
+        },
+        {
+          "name": "moon_de440_250416.tf",
+          "sha256": "a47c71e9c9f33796bdafb2c9d69a7ee447b6016ecad80f71cd6f3e479f9cf768"
+        },
+        {
+          "name": "pck00011.tpc",
+          "sha256": "3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1"
+        },
+        {
+          "name": "gm_de440.tpc",
+          "sha256": "924ddf4fb9ead9fe8a1aa55780bcabde40b09d00065d58226e24b68d8092f140"
+        },
+        {
+          "name": "de440s.bsp",
+          "sha256": "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2"
+        }
+      ],
+      "environment": {
+        "scipy": "1.18",
+        "numpy": "2.5",
+        "pyerfa": "2.0"
+      }
+    }
+  },
+  "members": [
+    {
+      "name": "IAU_MOON.csv",
+      "role": "reference",
+      "sha256": "503244e93a8150c19b592345d6a26322224c4dbbd7d41c68468de3a4b4f9610a",
+      "byte_count": 20030
+    },
+    {
+      "name": "MOON_ME.csv",
+      "role": "reference",
+      "sha256": "8c51b1318a7ab0e51850ad978cde93f89758f5bc926406f1dd2137e7bb7a805e",
+      "byte_count": 20003
+    },
+    {
+      "name": "MOON_PA.csv",
+      "role": "reference",
+      "sha256": "076a9410a1844944a89c6d7728fe286c86f186f9e96ae126347853d4096a0b8b",
+      "byte_count": 20006
+    },
+    {
+      "name": "README.md",
+      "role": "documentation",
+      "sha256": "a8e66e26a873d2fc8eb1a0b51c41de9ae9466728cb4836c9601804bea3bc7180",
+      "byte_count": 1951
+    },
+    {
+      "name": "bias.csv",
+      "role": "reference",
+      "sha256": "d3f40dca593f8b09a7e9868f22239bd22de33df883f06d565ffeb9b1d036a483",
+      "byte_count": 192
+    },
+    {
+      "name": "centres.csv",
+      "role": "reference",
+      "sha256": "5a05a9daaa363083efd04f50d0ca3084c59babc2ec4db37ea5e64d13fa739c92",
+      "byte_count": 28827
+    },
+    {
+      "name": "crossings.csv",
+      "role": "reference",
+      "sha256": "cf204fa956c9e1a4df598d1570664c8cfea6e795872e0cb22b11ebaec551d6ef",
+      "byte_count": 73
+    },
+    {
+      "name": "high.csv",
+      "role": "reference",
+      "sha256": "5647bbee5e959c89e524e68b02bb12f1b6a2d2ea8922e4d54b370a905bf13e64",
+      "byte_count": 3073
+    },
+    {
+      "name": "low.csv",
+      "role": "reference",
+      "sha256": "18d6178b9ec7516ecb8961fd8652c85339e5f55232b1890275390f537e730548",
+      "byte_count": 3107
+    },
+    {
+      "name": "site.csv",
+      "role": "reference",
+      "sha256": "f8265fc58c0f5ae73e2085ef54726c12dd683f2b580bb259f4c9786f12ab221f",
+      "byte_count": 6853
+    },
+    {
+      "name": "synodic.csv",
+      "role": "reference",
+      "sha256": "392fae4bc1992f374626867d6ecf0290a629bcaec3c35e88e2852189ad398baf",
+      "byte_count": 14270
+    },
+    {
+      "name": "truth.py",
+      "role": "generator",
+      "sha256": "3ec21af4fa743cfed9514c8f2e0536d662ca9e193418117890680fbc5b4b8893",
+      "byte_count": 4411
+    }
+  ],
+  "sha256": "ed19b2608935c77e84e26f082147110d90c3ab9c631fcf78128df8ce753491be",
+  "byte_count": 122796
+}

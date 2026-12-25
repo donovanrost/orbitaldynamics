@@ -11,6 +11,30 @@ defmodule Orbital.Evidence.ModelReport do
     "Coverage of the model's declared regime requires human review.",
     "Numerical agreement is not certification."
   ]
+  @datasets %{
+    "cara.alfano_2009" => "standard_suite.cara",
+    "cara.dilution_maximum" => "standard_suite.cara",
+    "cara.nc3d_alfano" => "standard_suite.cara",
+    "cara.nc3d_workbook" => "standard_suite.cara",
+    "cara.offset_variation" => "standard_suite.cara",
+    "cara.pc_test_case_cdms" => "standard_suite.cara",
+    "erfa.environment.earth_rotation.cio" => "standard_suite.erfa",
+    "erfa.environment.earth_rotation.teme" => "standard_suite.erfa",
+    "erfa.environment.frames.equinox" => "standard_suite.erfa",
+    "erfa.geometry.wgs84_station" => "standard_suite.erfa",
+    "erfa.time.scales" => "standard_suite.erfa",
+    "external_truth.orekit_13_1_7.earth_j2_drag_rk4_10s_access_eclipse_6h" =>
+      "truth.orekit.leo_j2_drag_access_eclipse",
+    "frames.environment.earth_rotation.cio" => "standard_suite.frames",
+    "frames.environment.earth_rotation.teme" => "standard_suite.frames",
+    "frames.environment.frames.equinox" => "standard_suite.frames",
+    "frames.time.scales" => "standard_suite.frames",
+    "orekit.dop853" => "truth.orekit.itrf_eop_mission_baseline",
+    "orekit.itrf_mission" => "truth.orekit.itrf_eop_mission_baseline",
+    "orekit.j2_drag_envelope" => "truth.orekit.j2_drag_envelope",
+    "orekit.variational" => "truth.orekit.j2_drag_stm",
+    "vallado.sgp4" => "standard_suite.vallado"
+  }
   @trajectories ~w(reference_trajectory_comparison.v1 reference_trajectory_comparison.v2)
 
   def build(records, sources, associations) do
@@ -49,7 +73,8 @@ defmodule Orbital.Evidence.ModelReport do
 
   defp links(records, sources, associations) do
     Enum.reduce_while(sources, {:ok, %{}}, fn {id, source}, {:ok, acc} ->
-      with {:ok, cases} <- source_cases(source),
+      with :ok <- dataset_binding(id, source),
+           {:ok, cases} <- source_cases(source),
            :ok <- validate_links(cases, associations[id], records, source) do
         links =
           for {case_id, status} <- cases, model <- associations[id][case_id], reduce: acc do
@@ -98,9 +123,6 @@ defmodule Orbital.Evidence.ModelReport do
     ids = Enum.map(cases, &elem(&1, 0)) |> Enum.sort()
 
     cond do
-      not dataset_matches?(source) ->
-        {:error, :invalid_dataset_reference}
-
       ids == [] or ids != Enum.sort(Map.keys(associations)) ->
         {:error, :case_association_mismatch}
 
@@ -110,8 +132,14 @@ defmodule Orbital.Evidence.ModelReport do
       end) ->
         {:error, :invalid_model_association}
 
+      source["kind"] != "curated" and
+          not Enum.all?(List.flatten(Map.values(associations)), fn model ->
+            source["dataset"] in records[model]["datasets"]
+          end) ->
+        {:error, :unbound_model_dataset}
+
       (source["kind"] == "curated" or
-         (source["kind"] == "external_fixture" and Map.has_key?(source, "dataset"))) and
+         (source["kind"] == "external_fixture" and Map.has_key?(source["artifact"], "model_id"))) and
           Map.values(associations) != [[source["artifact"]["model_id"]]] ->
         {:error, :fixture_model_mismatch}
 
@@ -122,23 +150,25 @@ defmodule Orbital.Evidence.ModelReport do
 
   defp validate_links(_, _, _, _), do: {:error, :invalid_associations}
 
-  defp dataset_matches?(%{
-         "dataset" => %{"ref" => ref, "version" => version},
-         "artifact" => artifact
-       })
-       when is_binary(ref) and is_binary(version) and version != "" do
-    bundle = artifact["bundle"] || artifact["bundle_identity"] || %{}
+  defp dataset_binding(id, %{"kind" => "curated"} = source) do
+    if Map.has_key?(@datasets, id) or Map.has_key?(source, "dataset"),
+      do: {:error, :unexpected_dataset},
+      else: :ok
+  end
 
-    case String.split(ref, "@sha256:", parts: 2) do
-      ["standard_suite." <> kind, digest] ->
-        kind != "" and digest == bundle["manifest_sha256"]
+  defp dataset_binding(id, %{"dataset" => ref, "artifact" => %{"dataset" => ref}}) do
+    case Map.fetch(@datasets, id) do
+      {:ok, key} ->
+        if Orbital.Evidence.Truth.reference(key) == ref,
+          do: :ok,
+          else: {:error, :invalid_dataset_reference}
 
-      _ ->
-        false
+      :error ->
+        {:error, :unknown_source}
     end
   end
 
-  defp dataset_matches?(source), do: not Map.has_key?(source, "dataset")
+  defp dataset_binding(_, _), do: {:error, :invalid_dataset_reference}
 
   defp link(id, case_id, status, source, others) do
     entry = %{

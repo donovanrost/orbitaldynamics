@@ -1,0 +1,92 @@
+{
+  "kind": "truth.event_search_orekit",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit 13.1.7 (Apache-2.0), with generator sources retained in the workspace",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [
+        "EventReference.java",
+        "OrekitTruthGenerator.java",
+        "generate.sh",
+        "retain_grid.py"
+      ],
+      "inputs": []
+    }
+  },
+  "members": [
+    {
+      "name": "EventReference.java",
+      "role": "generator",
+      "sha256": "815e8c0c4a3521d253354b653daf0c0362e1b2af446dd4773227fdd6980b4fee",
+      "byte_count": 6757
+    },
+    {
+      "name": "OrekitTruthGenerator.java",
+      "role": "generator",
+      "sha256": "a420e8a12e149cc69ce879e0768f96028b974b6e0816ce8fd4decedb418aec74",
+      "byte_count": 21504
+    },
+    {
+      "name": "README.md",
+      "role": "documentation",
+      "sha256": "02d5702e589439351ced6e66b56cef9d88d19986068845b96f9a6f4bdeb46e48",
+      "byte_count": 4987
+    },
+    {
+      "name": "cases.csv",
+      "role": "input",
+      "sha256": "3fbfb970a36db0f88a38b4af88c199f113b1fd27d494ecfbf083e39c28d63ee8",
+      "byte_count": 220
+    },
+    {
+      "name": "dependencies.lock",
+      "role": "lock",
+      "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388",
+      "byte_count": 1536
+    },
+    {
+      "name": "generate.sh",
+      "role": "generator",
+      "sha256": "f9f1eafbce6e791144f7e04c965d63f57d63aa6132f00a539f2611540dcac250",
+      "byte_count": 1367
+    },
+    {
+      "name": "leo-fine.properties",
+      "role": "input",
+      "sha256": "495b6b2b4f0f784c72c969063e247defa17ec29f2719997b09b34927334a229a",
+      "byte_count": 1314
+    },
+    {
+      "name": "leo-reference.json",
+      "role": "reference",
+      "sha256": "ddaeb16bbe33e2d615956557ea13bc05dffac268ba5115fef31488edc82664ea",
+      "byte_count": 356106
+    },
+    {
+      "name": "reference-output.json",
+      "role": "reference",
+      "sha256": "9ca36a4b5e9722ae8b5220cf8265f854c01e20b739cfedca46adda28b6eae2ac",
+      "byte_count": 186068
+    },
+    {
+      "name": "retain_grid.py",
+      "role": "generator",
+      "sha256": "69e0e3ecec7ddb0983d1ec7caaf597dd2e9428055ae55e5c2d4b5d240e3d9b62",
+      "byte_count": 443
+    }
+  ],
+  "sha256": "3dc3f3d7bfa1a285877a114e08c52fe5c3eb999fc1d75a8e62bfae3103f68ae6",
+  "byte_count": 580302
+}

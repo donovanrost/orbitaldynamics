@@ -4,7 +4,7 @@
 from [USNO](https://maia.usno.navy.mil/ser7/finals2000A.all), retrieved
 2026-12-22. The parent SHA-256 was
 `d5d82c50f00c07768116e124da0863c663d2eaaad82661a6950be1f19396d92c`.
-Check the eleven records against `SHA256SUMS`. The policy fixture uses
+Check the eleven records against `dataset.json`. The policy fixture uses
 `Finals2000A.excerpt/3` for a day starting at J2000 TDB, retaining MJD
 51543–51547 including padding. The 940-byte excerpt has SHA-256
 `14c340866d3382cc52edd5c4d5b5e92a9e0fc71a807bbefb1337282955ed7556`.
@@ -64,3 +64,7 @@ Positive values mean a later crossing with physical orientation.
 The differences include pole tilt (about 500 arcseconds in 2026), the CIO
 locator, polar motion and the nominal spin-rate difference of about
 1.47 × 10⁻¹² rad/s. The CIO chain has no equation-of-equinoxes term.
+
+After regenerating, review the member list and input pins in `dataset.json`. From
+`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
+and review the printed pin before updating consumers.

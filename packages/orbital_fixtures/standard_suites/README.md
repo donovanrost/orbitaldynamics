@@ -1,6 +1,11 @@
 # Standard reference suites
 
-The model validation report reads each suite offline. Its dataset reference identifies the exact manifest and all its members, including the licence texts and generators. Each manifest pins the SHA-256 of every member. Relative symlinks point to the owning package's original files. Regenerate only from the declared upstream releases and review any changed members before updating their pins.
+The model validation report reads each suite offline. Each `dataset.json` pins the
+exact member list, sizes and SHA-256 digests. The [index](index.json) pins the
+descriptor separately, including tool versions and licence metadata. Shared files
+live here and owning packages link to them. Regenerate only from the declared
+upstream releases. Review changes, run `mix orbital.dataset.seal /absolute/bundle/path`
+from `packages/orbital_artifact`, then update the index and affected model records.
 
 * **ERFA routines.** Download the v2.0.1 C validation program and run the extractor from this directory. The extractor verifies the upstream SHA-256 before selecting named inputs, expected values and tolerances. Source spans refer to the upstream C file. ERFA 2.0.1 was built from SOFA 20231011 under BSD-3-Clause. The scalar epoch conversions retain the 100 ns budget for a binary64 count of seconds. [ERFA v2.0.1](https://github.com/liberfa/erfa/tree/v2.0.1)
 * **PyERFA frames and time.** The generated frame states use a fixed EOP and UTC epoch. The five geocentric TT/TDB samples use zero observer displacement. Use Python 3.11.0 with the pinned wheels. [PyERFA v2.0.1.5](https://github.com/liberfa/pyerfa/tree/v2.0.1.5)

@@ -1,0 +1,58 @@
+{
+  "kind": "truth.sgp4",
+  "version": "1",
+  "source": "python-sgp4",
+  "provenance": {
+    "licence": {
+      "attribution": "python-sgp4",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "python-sgp4",
+          "version": "2.25"
+        }
+      ],
+      "entries": [],
+      "inputs": [
+        {
+          "name": "parity.py",
+          "sha256": "e593cd29fb9683dc263d6f15a68b461b839a158208186ec4d2c043255409da40"
+        },
+        {
+          "name": "omm.py",
+          "sha256": "72753240675befdf87285152a9ca525e8ffd25369180867d49b5b2708efd4b0a"
+        },
+        {
+          "name": "SGP4-VER.TLE",
+          "sha256": "d246d1d9d768ace445a38a965713fa9ba52d80fd8a41a0502ff83d7acffe2881"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "deep_space.kvn",
+      "role": "input",
+      "sha256": "edcf6ba22f5c790ec7dfd5c4b357d8c517a9ecef98c558848489c40fd8924fa1",
+      "byte_count": 555
+    },
+    {
+      "name": "omm.json",
+      "role": "reference",
+      "sha256": "5c714d924d267e265b97e48a785e9c0534008d8e0abaf1f5dfbd0b9831b38703",
+      "byte_count": 498
+    },
+    {
+      "name": "parity.json",
+      "role": "reference",
+      "sha256": "16e62447646ff04b14325b2861003d48ff686a10938153fa145ef072f2ecb787",
+      "byte_count": 104512
+    }
+  ],
+  "sha256": "a9aa74cd0d5c5aca37945111966c74e57c42ad1cd7d09842eef89e8398c7ffa2",
+  "byte_count": 105565
+}

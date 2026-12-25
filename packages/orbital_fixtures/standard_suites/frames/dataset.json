@@ -1,0 +1,79 @@
+{
+  "kind": "standard_suite.frames",
+  "version": "1",
+  "source": "https://github.com/liberfa/pyerfa/tree/v2.0.1.5",
+  "provenance": {
+    "licence": {
+      "attribution": "PyERFA",
+      "redistribution": "clear",
+      "texts": [
+        "LICENSE",
+        "LICENSE.pyerfa"
+      ],
+      "spdx": "BSD-3-Clause"
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "PyERFA",
+          "version": "2.0.1.5",
+          "uri": "https://github.com/liberfa/pyerfa/tree/v2.0.1.5"
+        }
+      ],
+      "entries": [
+        "frame_reference.py",
+        "tdb.py"
+      ],
+      "inputs": [],
+      "verified_on": "2026-12-09",
+      "environment": {
+        "python": "3.11.0",
+        "pyerfa": "2.0.1.5",
+        "erfa": "2.0.1",
+        "numpy": "2.4.6"
+      }
+    },
+    "description": "PyERFA frame states and geocentric time samples",
+    "tolerance_rationale": "State vector norms use the existing frame-tree bounds. The 9.4 microsecond TT/TDB bound was established on 47,117 daily TT samples from 1972 through 2100. The peak error was 9.290 microseconds at J2000 + 729604800 s. The live report compares five retained samples."
+  },
+  "members": [
+    {
+      "name": "LICENSE",
+      "role": "licence",
+      "sha256": "b1858f9a263f22c438a455a32945da51a31a0ae25a21055da13bb7ed57cc3b51",
+      "byte_count": 2651
+    },
+    {
+      "name": "LICENSE.pyerfa",
+      "role": "licence",
+      "sha256": "0d404371a5d7d1478307ab142962091ec258b92a71f8cab3736fdb46b03cc716",
+      "byte_count": 1494
+    },
+    {
+      "name": "frame_reference.py",
+      "role": "generator",
+      "sha256": "87224d4be77eeff0a24b9709fc4feb17eda2ac43e4b0f7bbaa76fe39b2c99433",
+      "byte_count": 1548
+    },
+    {
+      "name": "frames.json",
+      "role": "reference",
+      "sha256": "4f4a064615b20226d51fbd4bdba47b505e81580c5190f348280a679b3586272c",
+      "byte_count": 1416
+    },
+    {
+      "name": "tdb.json",
+      "role": "reference",
+      "sha256": "f717d3816d9acb7daa5fe751c70fde840cbad7bfef629763e6de7eda4e13a1fb",
+      "byte_count": 258
+    },
+    {
+      "name": "tdb.py",
+      "role": "generator",
+      "sha256": "2b368a1c4fc663626cba4aa24e22f74300d836eaad7b4ca487a6114ceda00fb9",
+      "byte_count": 427
+    }
+  ],
+  "sha256": "1b69d89e818c8aee7e83f369ff2423f22b1ea22a6e5aa031744daa12d5b03cf6",
+  "byte_count": 7794
+}

@@ -19,3 +19,7 @@ The monthly coordinate checks are the verbatim rows in this window from JPL's na
 verification file. To run every supported row within a larger kernel's coverage, set
 `DE440_KERNEL` and `DE440_TESTPO` to the two local files when running the astro tests.
 [JPL testpo.440](https://ssd.jpl.nasa.gov/ftp/eph/planets/ascii/de440/testpo.440)
+
+After regenerating, review the member list and input pins in `dataset.json`. From
+`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
+and review the printed pin before updating consumers.

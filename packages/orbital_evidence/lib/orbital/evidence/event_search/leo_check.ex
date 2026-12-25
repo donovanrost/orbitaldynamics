@@ -13,7 +13,8 @@ defmodule Orbital.Evidence.EventSearch.LeoCheck do
 
   alias Orbital.Events.Events.Products
   alias Orbital.Astro.Propagators.J2Drag
-  alias Orbital.Evidence.EventSearch.ReferenceBundle
+  alias Orbital.Evidence.Truth
+  @id "truth.event_search_orekit"
   alias Orbital.Evidence.EventComparison.Leo
   alias Orbital.Evidence.ExternalTruth.OrekitLeoCase
 
@@ -21,7 +22,7 @@ defmodule Orbital.Evidence.EventSearch.LeoCheck do
     with {:ok, bundle} <- OrekitLeoCase.reference_bundle() do
       reference = bundle.reference
       c = bundle.config
-      files = ReferenceBundle.load!()
+      files = Truth.load!(@id).members
       fine_reference = :json.decode(files["leo-reference.json"])
 
       {:ok, fine_config} =
@@ -137,8 +138,8 @@ defmodule Orbital.Evidence.EventSearch.LeoCheck do
       {:ok,
        %{
          "status" => if(Enum.all?(groups, &(&1["status"] == "pass")), do: "pass", else: "fail"),
-         "reference_identity" => bundle.identity,
-         "fine_reference_manifest_sha256" => ReferenceBundle.manifest_identity(),
+         "dataset" => bundle.dataset,
+         "fine_dataset" => Truth.reference(@id),
          "case_id" => reference["case_id"],
          "frame_mapping" =>
            "project eci_j2000 axes matched to this case's EME2000 axes; no frame transformation tested",

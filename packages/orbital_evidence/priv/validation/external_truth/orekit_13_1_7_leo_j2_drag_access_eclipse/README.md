@@ -11,12 +11,12 @@ fixed 10 s classical RK4 integrator, automatic Newtonian attraction,
 `IsotropicDrag`. The checked-in Java generator calls those upstream library
 implementations; it does not reimplement OrbitalDynamics force equations.
 
-`manifest.json` declares the complete model, frame/time/data identity,
+`case.json` declares the complete model, frame/time/data identity,
 detectors, tolerances, toolchain, dependency checksums, and claim boundary.
 `case.properties` is the byte-exact generator input. `source-manifest.sha256`
 binds all source/config/lock/command bytes, and `reference-output.json` is the
-raw, full-precision Orekit result. `SHA256SUMS` binds the three top-level
-identities used by the Elixir verifier. Generation is pinned at
+raw, full-precision Orekit result. `dataset.json` binds the full inventory
+used by the Elixir verifier. Generation is pinned at
 `2026-08-20T09:10:00Z`.
 
 Before reading bytes, the verifier enforces exact sizes within declared
@@ -53,11 +53,10 @@ or Maven runtime dependencies to the Elixir library.
 From the repository root:
 
 ```sh
-bundle=priv/validation/external_truth/orekit_13_1_7_leo_j2_drag_access_eclipse
+bundle=packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_leo_j2_drag_access_eclipse
 "$bundle/generate.sh" /tmp/orekit-j2-drag-reference-output.json
 shasum -a 256 /tmp/orekit-j2-drag-reference-output.json
 cmp "$bundle/reference-output.json" /tmp/orekit-j2-drag-reference-output.json
-(cd "$bundle" && shasum -a 256 -c SHA256SUMS)
 ```
 
 The reproduced result SHA-256 must be
@@ -74,3 +73,7 @@ Authoritative upstream references:
 This fixture validates only its exact finite case. It is not evidence for
 other atmospheres, ballistic coefficients, states, horizons, propagators,
 event modes, flight certification, or operational acceptance.
+
+After regenerating, review the member list and input pins in `dataset.json`. From
+`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
+and review the printed pin before updating consumers.

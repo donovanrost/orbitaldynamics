@@ -21,7 +21,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy do
   @bundle_id Spec.bundle_id()
   @evidence_key Spec.evidence_key()
   @execution_mode Spec.execution_mode()
-  @external_case_id Spec.external_case_id()
+  @external_dataset Spec.external_dataset()
   @model_limits Spec.model_limits()
   @request_top_level_keys Spec.request_top_level_keys()
   @reserved_key Spec.reserved_key()
@@ -44,7 +44,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy do
   def execution_mode, do: @execution_mode
 
   @doc "Returns the Domain 18 external-truth case referenced by the bundle."
-  def external_case_id, do: @external_case_id
+  def external_dataset, do: @external_dataset
 
   @doc "Returns the executable bundle's declared limits."
   def model_limits, do: @model_limits

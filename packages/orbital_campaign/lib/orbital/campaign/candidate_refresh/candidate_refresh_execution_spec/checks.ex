@@ -46,7 +46,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
   )
 
   @policy_fields ~w(propagation environment access eclipse)
-  @external_validation_fields ~w(case_id validation_scope status)
+  @external_validation_fields ~w(dataset validation_scope status)
   @evidence_fields ~w(
     scenario_id
     ground_station_id
@@ -827,9 +827,9 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshExecutionSpec.Checks
         @external_validation_fields
       )
       |> expect_exact(
-        path <> ".external_validation.case_id",
-        validation["case_id"],
-        ExecutionPolicy.external_case_id()
+        path <> ".external_validation.dataset",
+        validation["dataset"],
+        ExecutionPolicy.external_dataset()
       )
       |> expect_exact(
         path <> ".external_validation.validation_scope",

@@ -1,0 +1,58 @@
+{
+  "kind": "truth.foundation",
+  "version": "1",
+  "source": "PyERFA",
+  "provenance": {
+    "licence": {
+      "attribution": "PyERFA",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "PyERFA",
+          "version": "2.0.1.5"
+        }
+      ],
+      "entries": [],
+      "inputs": [
+        {
+          "name": "epoch_reference.py",
+          "sha256": "18bcfc57950f15c45efd8695d7843c0f16275568018f02821dad8f1af9af0fb8"
+        },
+        {
+          "name": "geodetic_grid.py",
+          "sha256": "2d04503513aab523638a23ba85e32a2e5100691769ee3beab0b48731d9b4a7a4"
+        },
+        {
+          "name": "leap_reference.py",
+          "sha256": "9c6fb41a957b378ce7b74ce7bff9e9bef0ec31096eb49c4f894a6f321f36b112"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "epoch_reference.json",
+      "role": "reference",
+      "sha256": "c63b8f8b728718c5e338f6bced512f73bb352fe56cfe8c60823c40a3eb68771c",
+      "byte_count": 13806
+    },
+    {
+      "name": "geodetic.csv",
+      "role": "reference",
+      "sha256": "3c56458eaff93a0339ad25f19ad979427b4badc1b3e72f55e0e2c7ade71b582d",
+      "byte_count": 5650
+    },
+    {
+      "name": "leap_reference.json",
+      "role": "reference",
+      "sha256": "d7e96ed1e1ab3a74d957eceb5499472953a822cc9c099fa17c911121383c94c4",
+      "byte_count": 1202
+    }
+  ],
+  "sha256": "218106a0f364a93f5557165b446d8b676888391f3a0b3341548ec2c8138ce84f",
+  "byte_count": 20658
+}

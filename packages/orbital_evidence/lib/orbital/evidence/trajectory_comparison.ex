@@ -253,23 +253,26 @@ defmodule Orbital.Evidence.TrajectoryComparison do
     do: if(Enum.any?(records, &(&1["status"] == "fail")), do: "fail", else: "pass")
 
   def bundle_report(bundle, tool, cases, version \\ 1) do
-    sha = fn bytes -> Base.encode16(:crypto.hash(:sha256, bytes), case: :lower) end
+    files =
+      for m <- bundle.descriptor.members,
+          m["role"] in ~w(generator input lock),
+          m["name"] not in ~w(case.json source-manifest.sha256),
+          into: %{},
+          do: {m["name"], m["sha256"]}
 
-    identity = %{
-      "manifest_sha256" => sha.(bundle.manifest_bytes),
-      "source_sha256" => sha.(bundle.source_manifest_bytes),
-      "reference_sha256" => sha.(bundle.reference_bytes)
-    }
-
-    files = Map.new(bundle.source_manifest_entries, &{&1.path, &1.sha256})
-    report(identity, Map.put(tool, "source_files", files), cases, version)
+    report(
+      Orbital.Artifact.Dataset.Bundle.reference(bundle),
+      Map.put(tool, "source_files", files),
+      cases,
+      version
+    )
   end
 
   def report(bundle, tool, cases, version \\ 1),
     do: %{
       "schema_version" => version,
       "schema_contract" => "reference_trajectory_comparison.v#{version}",
-      "bundle" => bundle,
+      "dataset" => bundle,
       "reference_tool" => tool,
       "cases" => cases,
       "status" => overall(cases)

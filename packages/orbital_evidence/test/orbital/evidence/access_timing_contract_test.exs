@@ -3,16 +3,11 @@ defmodule Orbital.Evidence.AccessTimingContractTest do
 
   alias Orbital.Evidence.AccessTimingContract
 
-  test "retains the access contract for observations from the earlier eclipse manifest" do
+  test "rejects another revision of the access dataset" do
     input = access_contract_input()
 
-    old = %{
-      input.bundle_identity
-      | manifest_sha256: "e9b25436dccdee76352a1fc3ef7f7256efb2e3d9b2c6701ec2cf77a3654bd264"
-    }
-
-    assert {:ok, %{bundle_identity: ^old, status: :pass}} =
-             AccessTimingContract.error_contract(%{input | bundle_identity: old})
+    assert {:error, {:unsupported_access_timing_contract, :dataset}} =
+             AccessTimingContract.error_contract(put_in(input, [:dataset, "version"], "2"))
   end
 
   test "builds the exact-case propagator-coupled access timing error contract" do
@@ -25,8 +20,8 @@ defmodule Orbital.Evidence.AccessTimingContractTest do
     assert evidence.status == :pass
     assert evidence.validation_level == :validated
 
-    assert evidence.bundle_identity.result_sha256 ==
-             "88f0ab20bd24a78bda74cfa8091f9e0546e85eee0e2c4719bde988ad2c66649f"
+    assert evidence.dataset ==
+             Orbital.Evidence.Truth.reference("truth.orekit.leo_j2_drag_access_eclipse")
 
     assert evidence.exact_case_input.station_longitude_deg == -60.0
     assert evidence.path_identity.propagator == "j2_drag"

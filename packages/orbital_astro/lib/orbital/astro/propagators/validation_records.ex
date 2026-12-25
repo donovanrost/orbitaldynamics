@@ -14,6 +14,13 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
   @records %{
     "integrator.variational" => %{
       "id" => "integrator.variational",
+      "datasets" => [
+        %{
+          "ref" =>
+            "truth.orekit.j2_drag_stm@sha256:adc8eff354b6eae7f3679909451831df5d75bc0b1b35faba01fd3b6cbc76e848",
+          "version" => "1"
+        }
+      ],
       "model" => "cartesian_variational_equations",
       "implementation" => "numerical_variational",
       "validation_level" => "analysis",
@@ -27,6 +34,13 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
     },
     "integrator.dop853" => %{
       "id" => "integrator.dop853",
+      "datasets" => [
+        %{
+          "ref" =>
+            "truth.orekit.itrf_eop_mission_baseline@sha256:224ef648d622c17f693d6f2e1b899ff248a80b7d859fb1682ab3397185d5d746",
+          "version" => "1"
+        }
+      ],
       "model" => "dormand_prince_853_cartesian",
       "implementation" => "dop853",
       "validation_level" => "analysis",
@@ -44,6 +58,7 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
     },
     "force_model.atmospheric_drag" => %{
       "id" => "force_model.atmospheric_drag",
+      "datasets" => [],
       "model" => "co_rotating_reference_atmosphere_drag",
       "implementation" => "atmospheric_drag",
       "validation_level" => "educational",
@@ -65,6 +80,7 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
     },
     "propagator.two_body_drag" => %{
       "id" => "propagator.two_body_drag",
+      "datasets" => [],
       "model" => "fixed_step_point_mass_with_co_rotating_reference_atmosphere_drag",
       "implementation" => "two_body_drag",
       "validation_level" => "educational",
@@ -84,6 +100,18 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
     },
     "propagator.j2_drag" => %{
       "id" => "propagator.j2_drag",
+      "datasets" => [
+        %{
+          "ref" =>
+            "truth.orekit.j2_drag_envelope@sha256:7f5d12fdd769a8fb16d672462762e0c9dc38b6b28417dc3460b7ac09fe628861",
+          "version" => "1"
+        },
+        %{
+          "ref" =>
+            "truth.orekit.leo_j2_drag_access_eclipse@sha256:9f417e4d0d0b76164aec758b937e0abae924394fb7ac1edee3d4ae4421662960",
+          "version" => "1"
+        }
+      ],
       "model" => "fixed_step_earth_j2_with_co_rotating_reference_atmosphere_drag",
       "implementation" => "j2_drag",
       "validation_level" => "educational",
@@ -111,6 +139,7 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
     },
     "propagator.two_body" => %{
       "id" => "propagator.two_body",
+      "datasets" => [],
       "model" => "point_mass_two_body",
       "implementation" => "two_body",
       "validation_level" => "educational",
@@ -134,6 +163,13 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
     },
     "propagator.j2" => %{
       "id" => "propagator.j2",
+      "datasets" => [
+        %{
+          "ref" =>
+            "truth.orekit.itrf_eop_mission_baseline@sha256:224ef648d622c17f693d6f2e1b899ff248a80b7d859fb1682ab3397185d5d746",
+          "version" => "1"
+        }
+      ],
       "model" => "j2_perturbed_earth",
       "implementation" => "j2",
       "validation_level" => "educational",

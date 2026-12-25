@@ -1,0 +1,47 @@
+{
+  "kind": "truth.imager",
+  "version": "1",
+  "source": "CPython standard library",
+  "provenance": {
+    "licence": {
+      "attribution": "CPython standard library",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "CPython standard library",
+          "version": "3.15.2"
+        }
+      ],
+      "entries": [
+        "geometry.py"
+      ],
+      "inputs": []
+    }
+  },
+  "members": [
+    {
+      "name": "geometry.csv",
+      "role": "reference",
+      "sha256": "2ec5583bf5001b968c2dac55baedeaf73304b46b9e51acbddb9d3037eaaad336",
+      "byte_count": 7541
+    },
+    {
+      "name": "geometry.py",
+      "role": "generator",
+      "sha256": "aafabfa5f17bf02558c8259bbdc01addff4f4219b646d5d671f1fa24beece25b",
+      "byte_count": 4007
+    },
+    {
+      "name": "limb.csv",
+      "role": "reference",
+      "sha256": "3ebcebb5f888f3a5121f8ce7ed600c40b47160277fb77402869ca9fb1c20bcc6",
+      "byte_count": 1111
+    }
+  ],
+  "sha256": "12355756166fb30582f47ef68dd4dfbeb72e367c0e89bd80adafbac2cdac79db",
+  "byte_count": 12659
+}

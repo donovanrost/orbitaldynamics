@@ -32,7 +32,7 @@ Normal verification is offline:
 mix orbital.mission.verify --output-dir tmp/verification_baseline
 ```
 
-`SHA256SUMS` binds generator sources, inputs, outputs and frozen scenarios. Its
+`dataset.json` binds generator sources, inputs, outputs and frozen scenarios. Its
 own digest and exact file inventory are pinned in `AttitudePathCheck`. Verification
 checks bytes before consuming them. It does not automatically regenerate references
 or change tolerances when a result fails. README prose is outside the numerical
@@ -121,3 +121,7 @@ error model. Dummy TAI epochs and matched inertial coordinates are used througho
 
 References: [Hipparchus Rotation API](https://www.hipparchus.org/apidocs/org/hipparchus/geometry/euclidean/threed/Rotation.html),
 [Orekit sphere/ellipsoid intersections](https://test.orekit.org/site-orekit-13.1.2/apidocs/org/orekit/bodies/OneAxisEllipsoid.html).
+
+After regenerating, review the member list and input pins in `dataset.json`. From
+`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
+and review the printed pin before updating consumers.

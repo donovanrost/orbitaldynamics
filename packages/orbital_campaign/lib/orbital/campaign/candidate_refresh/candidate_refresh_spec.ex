@@ -215,7 +215,17 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec do
     end
 
     field :external_validation, :object, required: true, closed: true do
-      field :case_id, :string, required: true, const: "orekit_13_1_7_leo_j2_drag_access_eclipse"
+      field :dataset, :object, required: true, closed: true do
+        field :ref, :string,
+          required: true,
+          const: Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec.external_dataset()["ref"]
+
+        field :version, :string,
+          required: true,
+          const:
+            Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec.external_dataset()["version"]
+      end
+
       field :validation_scope, :string, required: true, const: "exact_case_propagation_only"
       field :status, :string, required: true, const: "referenced_not_evaluated_by_runner"
     end

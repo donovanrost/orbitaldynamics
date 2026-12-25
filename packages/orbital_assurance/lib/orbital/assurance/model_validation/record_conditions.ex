@@ -26,7 +26,12 @@ defmodule Orbital.Assurance.ModelValidation.RecordConditions do
     ModelValidation.registry()
     |> Map.values()
     |> Enum.sort_by(& &1["id"])
-    |> Enum.map(fn %{"id" => id, "model" => model, "known_limits" => limits} ->
+    |> Enum.map(fn %{
+                     "id" => id,
+                     "model" => model,
+                     "known_limits" => limits,
+                     "datasets" => datasets
+                   } ->
       %{
         "if" => %{
           "properties" => %{
@@ -40,7 +45,8 @@ defmodule Orbital.Assurance.ModelValidation.RecordConditions do
         "then" => %{
           "properties" => %{
             "model" => %{"const" => model},
-            "known_limits" => %{"const" => limits}
+            "known_limits" => %{"const" => limits},
+            "datasets" => %{"const" => datasets}
           }
         }
       }

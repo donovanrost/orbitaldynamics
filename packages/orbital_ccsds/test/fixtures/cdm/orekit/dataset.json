@@ -1,0 +1,86 @@
+{
+  "kind": "truth.ccsds.cdm",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit 13.1.7 (Apache-2.0), with generator sources retained in the workspace",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [],
+      "inputs": [
+        {
+          "name": "data.lock",
+          "sha256": "578bff624c71de9416f950ba35186f7a58ce46e683bb2d9ad1c9eb3c81ade565"
+        },
+        {
+          "name": "CdmReference.java",
+          "sha256": "8b6b706d83547a99605f259572dbbb5b5fd44c52c02d4b38f11138332e80fa87"
+        },
+        {
+          "name": "cdm.sh",
+          "sha256": "f26985fca309e7d638428db4e1c5210eaea3efcbe44575657d02c61b8659bd30"
+        },
+        {
+          "name": "dependencies.lock",
+          "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "b1c2-1.kvn.json",
+      "role": "reference",
+      "sha256": "256fec8bf71889780eddd07fdbdba2694a258a920c078c507c5ce1dcfe6c2aa3",
+      "byte_count": 726
+    },
+    {
+      "name": "b1c2-2.kvn.json",
+      "role": "reference",
+      "sha256": "88d9c59941775bbb108bd69a1b17b50958e2d99ca74f1de1356d101f3fc080fa",
+      "byte_count": 971
+    },
+    {
+      "name": "b1c2-3.kvn.json",
+      "role": "reference",
+      "sha256": "2c9a5c1e5ec408888b23f31f8b50376aa4b3c45d5595d00057b6bea9911fd559",
+      "byte_count": 736
+    },
+    {
+      "name": "b1c2-4.xml.json",
+      "role": "reference",
+      "sha256": "256fec8bf71889780eddd07fdbdba2694a258a920c078c507c5ce1dcfe6c2aa3",
+      "byte_count": 726
+    },
+    {
+      "name": "p11-1.kvn.json",
+      "role": "reference",
+      "sha256": "256fec8bf71889780eddd07fdbdba2694a258a920c078c507c5ce1dcfe6c2aa3",
+      "byte_count": 726
+    },
+    {
+      "name": "p11-2.kvn.json",
+      "role": "reference",
+      "sha256": "d10906de4f1dbc61c2cf471265a4ba1aae11a86ce5302d878be0934a34d4af4b",
+      "byte_count": 973
+    },
+    {
+      "name": "p11-3.kvn.json",
+      "role": "reference",
+      "sha256": "06763906f3c7cf2e54bd95382dcf0ae2245e8f7b77e8be09ab445bad74d8e4aa",
+      "byte_count": 1057
+    }
+  ],
+  "sha256": "2805c4746b0608205b57a15d50316d03f15dc8ad33465fca22d5d37224783bd9",
+  "byte_count": 5915
+}

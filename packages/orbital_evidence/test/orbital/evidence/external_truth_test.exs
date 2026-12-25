@@ -109,8 +109,8 @@ defmodule Orbital.Evidence.ExternalTruthTest do
     assert contract_check["evidence"]["status"] == "pass"
     assert contract_check["evidence"]["validation_level"] == "validated"
 
-    assert contract_check["evidence"]["bundle_identity"]["result_sha256"] ==
-             "88f0ab20bd24a78bda74cfa8091f9e0546e85eee0e2c4719bde988ad2c66649f"
+    assert contract_check["evidence"]["dataset"] ==
+             Orbital.Evidence.Truth.reference("truth.orekit.leo_j2_drag_access_eclipse")
 
     assert contract_check["evidence"]["coverage"]["sample_count"] == 2_161
     assert contract_check["evidence"]["coverage"]["reference_boundary_count"] == 4
@@ -384,9 +384,9 @@ defmodule Orbital.Evidence.ExternalTruthTest do
     stale_manifest = copy_bundle("stale-manifest")
 
     File.write!(
-      Path.join(stale_manifest, "manifest.json"),
+      Path.join(stale_manifest, "case.json"),
       stale_manifest
-      |> Path.join("manifest.json")
+      |> Path.join("case.json")
       |> File.read!()
       |> String.replace(~s("version": "13.1.7"), ~s("version": "13.1.6"))
     )
@@ -415,10 +415,10 @@ defmodule Orbital.Evidence.ExternalTruthTest do
     source_sibling = Path.join(Path.dirname(symlinked_parent), "source-sibling")
     File.rename!(source_directory, source_sibling)
     File.ln_s!(source_sibling, source_directory)
-    assert_bundle_integrity_failure(symlinked_parent, "symlink_path_component")
+    assert_bundle_integrity_failure(symlinked_parent, "invalid_directory")
 
     oversized_files = [
-      {"manifest", "manifest.json", 131_073},
+      {"manifest", "case.json", 131_073},
       {"result", "reference-output.json", 8_388_609},
       {"source-manifest", "source-manifest.sha256", 65_537},
       {"source", "src/main/java/org/orbitaldynamics/validation/OrekitTruthGenerator.java",
@@ -429,7 +429,7 @@ defmodule Orbital.Evidence.ExternalTruthTest do
     for {label, relative_path, byte_count} <- oversized_files do
       oversized_bundle = copy_bundle("oversized-#{label}")
       write_sparse_file(Path.join(oversized_bundle, relative_path), byte_count)
-      assert_bundle_integrity_failure(oversized_bundle, "file_size_exceeds_limit")
+      assert_bundle_integrity_failure(oversized_bundle, "byte_count")
     end
   end
 
@@ -465,122 +465,17 @@ defmodule Orbital.Evidence.ExternalTruthTest do
     end
   end
 
-  test "identity declarations reject unknown, missing, and altered fields after manifest re-pin" do
-    mutations = [
-      {"source-unknown", :source_identity_keys,
-       fn manifest ->
-         update_in(manifest, ["source_identity"], &Map.put(&1, "unknown_identity", "false"))
-       end},
-      {"source-missing", :source_identity_keys,
-       fn manifest ->
-         update_in(manifest, ["source_identity"], &Map.delete(&1, "algorithm"))
-       end},
-      {"source-altered", :source_manifest_path,
-       fn manifest ->
-         put_in(manifest, ["source_identity", "manifest_path"], "other-source-manifest.sha256")
-       end},
-      {"result-unknown", :result_identity_keys,
-       fn manifest ->
-         update_in(manifest, ["result_identity"], &Map.put(&1, "unknown_identity", "false"))
-       end},
-      {"result-missing", :result_identity_keys,
-       fn manifest ->
-         update_in(manifest, ["result_identity"], &Map.delete(&1, "algorithm"))
-       end},
-      {"result-altered", :result_path,
-       fn manifest ->
-         put_in(manifest, ["result_identity", "path"], "other-reference-output.json")
-       end}
-    ]
-
-    for {label, expected_field, mutation} <- mutations do
-      bundle_path = copy_bundle("identity-#{label}")
-      expectations = repin_identity_manifest!(bundle_path, mutation)
-
-      assert {:error, {:bundle_integrity_failed, ^expected_field, _expected, _observed}} =
-               StrictBundle.load(bundle_path, expectations)
-    end
-  end
-
-  test "raw handle checks reject path swaps, intermediate swaps, and growth during reads" do
-    swapped_file_bundle = copy_bundle("race-final-symlink")
-    swapped_file_expectations = expectations_from_bundle(swapped_file_bundle)
-    manifest_path = Path.join(swapped_file_bundle, "manifest.json")
-    manifest_sibling = Path.join(swapped_file_bundle, "manifest-sibling.json")
-    File.cp!(manifest_path, manifest_sibling)
-
-    final_swap = fn
-      :after_path_preflight, "manifest.json" ->
-        File.rename!(manifest_path, manifest_path <> ".original")
-        File.ln_s!(manifest_sibling, manifest_path)
-        :ok
-
-      _stage, _path ->
-        :ok
-    end
-
-    assert {:error, final_swap_reason} =
-             StrictBundle.load(swapped_file_bundle, swapped_file_expectations,
-               read_seam: final_swap
-             )
-
-    assert inspect(final_swap_reason) =~ "handle_identity_mismatch"
-
-    swapped_parent_bundle = copy_bundle("race-parent-symlink")
-    swapped_parent_expectations = expectations_from_bundle(swapped_parent_bundle)
-    source_directory = Path.join(swapped_parent_bundle, "src")
-    source_sibling = Path.join(Path.dirname(swapped_parent_bundle), "race-source-sibling")
-
-    parent_swap = fn
-      :after_handle_preflight,
-      "src/main/java/org/orbitaldynamics/validation/OrekitTruthGenerator.java" ->
-        File.rename!(source_directory, source_sibling)
-        File.ln_s!(source_sibling, source_directory)
-        :ok
-
-      _stage, _path ->
-        :ok
-    end
-
-    assert {:error, parent_swap_reason} =
-             StrictBundle.load(swapped_parent_bundle, swapped_parent_expectations,
-               read_seam: parent_swap
-             )
-
-    assert inspect(parent_swap_reason) =~ "symlink_path_component"
-
-    grown_bundle = copy_bundle("race-growth")
-    grown_expectations = expectations_from_bundle(grown_bundle)
-    grown_manifest_path = Path.join(grown_bundle, "manifest.json")
-
-    grow_after_open = fn
-      :after_handle_preflight, "manifest.json" ->
-        write_sparse_file(grown_manifest_path, 131_073)
-        :ok
-
-      _stage, _path ->
-        :ok
-    end
-
-    assert {:error, growth_reason} =
-             StrictBundle.load(grown_bundle, grown_expectations, read_seam: grow_after_open)
-
-    assert inspect(growth_reason) =~ "file_size_exceeds_limit"
-  end
-
   test "strict readers reject malformed and duplicate keys" do
     assert {:error, {:duplicate_json_key, "frame"}} =
-             StrictBundle.decode_json_strict(~s({"frame":"EME2000","frame":"TEME"}))
+             Orbital.Artifact.Dataset.Bundle.decode_json_strict(
+               ~s({"frame":"EME2000","frame":"TEME"})
+             )
 
-    assert {:error, {:invalid_json, _reason}} = StrictBundle.decode_json_strict(~s({"frame":}))
+    assert {:error, {:invalid_json, _reason}} =
+             Orbital.Artifact.Dataset.Bundle.decode_json_strict(~s({"frame":}))
 
     assert {:error, {:invalid_bundle, {:duplicate_config_key, "frame"}}} =
              StrictBundle.parse_properties_strict("frame=EME2000\nframe=TEME\n")
-
-    source_line = String.duplicate("a", 64) <> "  case.properties\n"
-
-    assert {:error, {:invalid_bundle, {:duplicate_source_path, "case.properties"}}} =
-             StrictBundle.parse_source_manifest(source_line <> source_line)
 
     dependency_line =
       String.duplicate("a", 64) <>
@@ -629,68 +524,11 @@ defmodule Orbital.Evidence.ExternalTruthTest do
     :ok = File.close(io)
   end
 
-  defp repin_manifest!(bundle_path, mutation) do
-    write_repinned_manifest!(bundle_path, mutation)
-    expectations_from_bundle(bundle_path)
+  defp repin_manifest!(root, mutation) do
+    path = Path.join(root, "case.json")
+    File.write!(path, JSON.encode!(mutation.(JSON.decode!(File.read!(path)))))
+    Orbital.Artifact.Dataset.Bundle.seal!(root)
   end
-
-  defp repin_identity_manifest!(bundle_path, mutation) do
-    expectations = expectations_from_bundle(bundle_path)
-    updated_bytes = write_repinned_manifest!(bundle_path, mutation)
-
-    %{
-      expectations
-      | manifest_sha256: sha256(updated_bytes),
-        manifest_byte_count: byte_size(updated_bytes)
-    }
-  end
-
-  defp write_repinned_manifest!(bundle_path, mutation) do
-    manifest_path = Path.join(bundle_path, "manifest.json")
-    original_bytes = File.read!(manifest_path)
-    {:ok, manifest} = StrictBundle.decode_json_strict(original_bytes)
-    updated_bytes = manifest |> mutation.() |> :json.encode() |> IO.iodata_to_binary()
-    File.write!(manifest_path, updated_bytes)
-
-    sums_path = Path.join(bundle_path, "SHA256SUMS")
-    updated_sha256 = sha256(updated_bytes)
-
-    sums =
-      sums_path
-      |> File.read!()
-      |> String.replace(sha256(original_bytes), updated_sha256)
-
-    File.write!(sums_path, sums)
-    updated_bytes
-  end
-
-  defp expectations_from_bundle(bundle_path) do
-    manifest_bytes = bundle_path |> Path.join("manifest.json") |> File.read!()
-    {:ok, manifest} = StrictBundle.decode_json_strict(manifest_bytes)
-
-    source_files =
-      manifest["source_identity"]["files"]
-      |> Enum.map(fn file ->
-        %{
-          path: file["path"],
-          byte_count: file["byte_count"],
-          sha256: file["sha256"]
-        }
-      end)
-
-    %{
-      manifest_sha256: sha256(manifest_bytes),
-      manifest_byte_count: byte_size(manifest_bytes),
-      source_manifest_sha256: manifest["source_identity"]["sha256"],
-      source_manifest_byte_count: manifest["source_identity"]["manifest_byte_count"],
-      result_sha256: manifest["result_identity"]["sha256"],
-      result_byte_count: manifest["result_identity"]["byte_count"],
-      source_files: source_files,
-      source_total_byte_count: manifest["source_identity"]["total_source_byte_count"]
-    }
-  end
-
-  defp sha256(bytes), do: :crypto.hash(:sha256, bytes) |> Base.encode16(case: :lower)
 
   defp assert_bundle_integrity_failure(bundle_path, reason_fragment \\ nil) do
     assert {:error, report} = OrekitLeoCase.verify(bundle_path: bundle_path)

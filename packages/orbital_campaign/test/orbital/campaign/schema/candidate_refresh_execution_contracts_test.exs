@@ -71,8 +71,16 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
              "pattern"
            ]) == "^[0-9a-f]{64}$"
 
-    assert get_in(report, ["properties", "external_validation", "properties", "case_id", "const"]) ==
-             ExecutionPolicy.external_case_id()
+    assert get_in(report, [
+             "properties",
+             "external_validation",
+             "properties",
+             "dataset",
+             "properties",
+             "ref",
+             "const"
+           ]) ==
+             ExecutionPolicy.external_dataset()["ref"]
 
     assert {:ok, standalone_schema} =
              Orbital.Artifact.JsonExport.json_schema("candidate_refresh_execution.v2")
@@ -125,7 +133,7 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
       {put_in(report, ["evidence", "access_windows_sha256"], String.duplicate("A", 64)),
        "$.evidence.access_windows_sha256"},
       {put_in(report, ["counts", "access_window_count"], -1), "$.counts.access_window_count"},
-      {put_in(report, ["external_validation", "case_id"], []), "$.external_validation.case_id"},
+      {put_in(report, ["external_validation", "dataset"], []), "$.external_validation.dataset"},
       {put_in(report, ["policies", "access", "capability"], []), "$.policies.access.capability"},
       {Map.put(report, "policy_fingerprint", self()), "$.policy_fingerprint"}
     ]

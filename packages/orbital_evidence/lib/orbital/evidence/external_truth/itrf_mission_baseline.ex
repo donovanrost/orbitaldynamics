@@ -17,7 +17,7 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
   alias Orbital.Evidence.TrajectoryComparison, as: Comparison
   alias Orbital.Evidence.ExternalTruth.StrictBundle
 
-  @sha "4fe336747058d5c6b5c21c3d60f0ff0c40d073170672bead6d3d106cdfe22496"
+  @pin Orbital.Evidence.Truth.pin("truth.orekit.itrf_eop_mission_baseline")
   def bundle_path,
     do:
       Application.app_dir(
@@ -28,8 +28,20 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
   @doc "Verify the pinned run. Use zero_eop: true for the orientation counterfactual."
   def verify(opts \\ []) do
     with {:ok, b} <-
-           StrictBundle.load_pinned(Keyword.get(opts, :bundle_path, bundle_path()), 1707, @sha),
-         {:ok, series} <- Series.parse(b.source_bytes["finals2000A.all"], column_set: :bulletin_b) do
+           StrictBundle.load(Keyword.get(opts, :bundle_path, bundle_path()), @pin) do
+      verify_loaded(b, opts)
+    end
+  end
+
+  @doc false
+  def comparisons do
+    with {:ok, bundle} <- StrictBundle.load(bundle_path(), @pin) do
+      {:ok, adaptive(bundle), verify_loaded(bundle, [])}
+    end
+  end
+
+  defp verify_loaded(b, opts) do
+    with {:ok, series} <- Series.parse(b.source_bytes["finals2000A.all"], column_set: :bulletin_b) do
       run(b, series, opts)
     end
   end
@@ -65,7 +77,7 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
       "step_s" => step,
       "eop" => if(zero, do: "zero", else: "finals2000A Bulletin B"),
       "frame_model" => "IAU 2006/2000A CIO",
-      "case_properties_sha256" => digest(b.config_bytes)
+      "case_properties_sha256" => digest(b.source_bytes["case.properties"])
     }
 
     orbit = config |> scenario(epoch) |> J2.propagate!(step)
@@ -213,73 +225,70 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
     end
   end
 
-  @doc "Compare adaptive Cartesian J2 states against the pinned Orekit EME2000 samples."
-  def verify_dop853 do
-    with {:ok, bundle} <- StrictBundle.load_pinned(bundle_path(), 1707, @sha) do
-      config = bundle.config
-      utc = config["epoch_utc"]
+  defp adaptive(bundle) do
+    config = bundle.config
+    utc = config["epoch_utc"]
 
-      epoch = initial_epoch(utc)
+    epoch = initial_epoch(utc)
 
-      settings = [
-        min_step_s: 0.001,
-        max_step_s: 30.0,
-        abs_position_km: 1.0e-8,
-        abs_velocity_km_s: 1.0e-11,
-        rel: 1.0e-13
-      ]
+    settings = [
+      min_step_s: 0.001,
+      max_step_s: 30.0,
+      abs_position_km: 1.0e-8,
+      abs_velocity_km_s: 1.0e-11,
+      rel: 1.0e-13
+    ]
 
-      coordinates = Comparison.coordinates("EME2000", "UTC", utc)
+    coordinates = Comparison.coordinates("EME2000", "UTC", utc)
 
-      reference =
-        for %{"elapsed_s" => t, "eme2000" => [r, v]} <- bundle.reference["samples"], do: {t, r, v}
+    reference =
+      for %{"elapsed_s" => t, "eme2000" => [r, v]} <- bundle.reference["samples"], do: {t, r, v}
 
-      policy =
-        Comparison.policy("Matched Cartesian tolerances over the two-hour J2 arc.", %{
-          "position_norm" => 0.001,
-          "velocity_norm" => 1.0e-6
-        })
+    policy =
+      Comparison.policy("Matched Cartesian tolerances over the two-hour J2 arc.", %{
+        "position_norm" => 0.001,
+        "velocity_norm" => 1.0e-6
+      })
 
-      identity = %{
-        "integrator" => "DOP853",
-        "settings" => Map.new(settings, fn {k, v} -> {Atom.to_string(k), v} end)
-      }
+    identity = %{
+      "integrator" => "DOP853",
+      "settings" => Map.new(settings, fn {k, v} -> {Atom.to_string(k), v} end)
+    }
 
-      with {:ok, trajectory} <-
-             Numerical.propagate(
-               scenario(config, epoch),
-               [{Numerical.Gravity, [degree: 2]}],
-               {Numerical.DOP853, settings}
-             ),
-           observed =
-             Enum.map(
-               trajectory.states,
-               &to_row(
-                 Epoch.diff(&1.epoch, epoch),
-                 &1.position_km,
-                 &1.velocity_km_s
-               )
-             ),
-           {:ok, comparison} <-
-             Comparison.compare(
-               "adaptive_j2",
-               %{coordinates: coordinates, rows: reference},
-               %{coordinates: coordinates, rows: observed},
-               identity,
-               policy,
-               ric: true,
-               version: 2
-             ) do
-        report =
-          Comparison.bundle_report(
-            bundle,
-            %{"name" => "Orekit", "version" => "13.1.7"},
-            [comparison],
-            2
-          )
+    with {:ok, trajectory} <-
+           Numerical.propagate(
+             scenario(config, epoch),
+             [{Numerical.Gravity, [degree: 2]}],
+             {Numerical.DOP853, settings}
+           ),
+         observed =
+           Enum.map(
+             trajectory.states,
+             &to_row(
+               Epoch.diff(&1.epoch, epoch),
+               &1.position_km,
+               &1.velocity_km_s
+             )
+           ),
+         {:ok, comparison} <-
+           Comparison.compare(
+             "adaptive_j2",
+             %{coordinates: coordinates, rows: reference},
+             %{coordinates: coordinates, rows: observed},
+             identity,
+             policy,
+             ric: true,
+             version: 2
+           ) do
+      report =
+        Comparison.bundle_report(
+          bundle,
+          %{"name" => "Orekit", "version" => "13.1.7"},
+          [comparison],
+          2
+        )
 
-        if report["status"] == "pass", do: {:ok, report}, else: {:error, report}
-      end
+      if report["status"] == "pass", do: {:ok, report}, else: {:error, report}
     end
   end
 

@@ -19,7 +19,7 @@ errors, acceptance tolerances and the exact evidence boundary.
 - `dependencies.lock`: exact Maven JAR hashes for Orekit and Hipparchus 4.0.3.
 - `generate.sh`: pinned ARM64 Maven/Java image and dependency verification.
 - `reference-output.csv`: independent output, 301 sampled rows over 6,000 seconds.
-- `SHA256SUMS`: source/input/output content manifest pinned in `BaselineCheck`.
+- `dataset.json`: source/input/output content manifest pinned in `BaselineCheck`.
 
 The position/velocity adaptive absolute tolerances are 1e-5 m and 1e-8 m/s,
 relative tolerances 1e-13, and step bounds 0.001–30 seconds. Orekit supplies
@@ -53,7 +53,7 @@ a full Earth orientation matrix. Use the archived CSV and JSON for replay.
 The historical exporter requires the original scalar provider.
 
 Updating this baseline requires reviewing changed physical inputs and independent
-results, regenerating the checksum manifest, and intentionally updating its pinned
+results, resealing the descriptor, and intentionally updating its pinned
 digest in `BaselineCheck`. The tolerances are fixed acceptance thresholds, not
 values automatically fit to a new result.
 
@@ -61,3 +61,7 @@ Orekit references:
 [project and documentation](https://www.orekit.org/),
 [J2-only perturbation API](https://test.orekit.org/site-orekit-13.1.2/apidocs/org/orekit/forces/gravity/J2OnlyPerturbation.html),
 [topocentric frame API](https://test.orekit.org/site-orekit-13.0.3/apidocs/org/orekit/frames/TopocentricFrame.html).
+
+After regenerating, review the member list and input pins in `dataset.json`. From
+`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
+and review the printed pin before updating consumers.

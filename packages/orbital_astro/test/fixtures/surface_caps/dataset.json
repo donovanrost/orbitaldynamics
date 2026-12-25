@@ -1,0 +1,41 @@
+{
+  "kind": "truth.surface_caps",
+  "version": "1",
+  "source": "GeographicLib",
+  "provenance": {
+    "licence": {
+      "attribution": "GeographicLib",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "GeographicLib",
+          "version": "2.1"
+        }
+      ],
+      "entries": [
+        "surface_caps.py"
+      ],
+      "inputs": []
+    }
+  },
+  "members": [
+    {
+      "name": "surface_caps.csv",
+      "role": "reference",
+      "sha256": "fc55bb51083b0d8614f6b9d64566eb28513559b5f985eb2c1474cc09b42afc2e",
+      "byte_count": 2624
+    },
+    {
+      "name": "surface_caps.py",
+      "role": "generator",
+      "sha256": "736968feb567de8c1b2309918067ca96851906fb957d1dc4d849f3d23859563a",
+      "byte_count": 1930
+    }
+  ],
+  "sha256": "26b13a481a1e9d556af77b3a630f137606ce08ae2154bc0ffb35e2b9e621f310",
+  "byte_count": 4554
+}

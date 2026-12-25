@@ -10,6 +10,7 @@ defmodule Orbital.Events.ValidationRecords do
   @records %{
     "event.access_windows" => %{
       "id" => "event.access_windows",
+      "datasets" => [],
       "model" => "sampled_ground_station_access",
       "implementation" => "access_windows",
       "validation_level" => "analysis",
@@ -20,6 +21,13 @@ defmodule Orbital.Events.ValidationRecords do
     },
     "event.access_windows.bracketed_bisection" => %{
       "id" => "event.access_windows.bracketed_bisection",
+      "datasets" => [
+        %{
+          "ref" =>
+            "truth.orekit.leo_j2_drag_access_eclipse@sha256:9f417e4d0d0b76164aec758b937e0abae924394fb7ac1edee3d4ae4421662960",
+          "version" => "1"
+        }
+      ],
       "model" => "cubic_hermite_bracketed_ground_station_access",
       "implementation" => "access_windows",
       "validation_level" => "analysis",
@@ -42,6 +50,13 @@ defmodule Orbital.Events.ValidationRecords do
     },
     "event.eclipses" => %{
       "id" => "event.eclipses",
+      "datasets" => [
+        %{
+          "ref" =>
+            "truth.orekit.leo_j2_drag_access_eclipse@sha256:9f417e4d0d0b76164aec758b937e0abae924394fb7ac1edee3d4ae4421662960",
+          "version" => "1"
+        }
+      ],
       "model" => "cylindrical_central_body_shadow",
       "implementation" => "eclipses",
       "validation_level" => "analysis",
@@ -52,6 +67,13 @@ defmodule Orbital.Events.ValidationRecords do
     },
     "event.eclipses.conical" => %{
       "id" => "event.eclipses.conical",
+      "datasets" => [
+        %{
+          "ref" =>
+            "truth.event_search_orekit@sha256:3dc3f3d7bfa1a285877a114e08c52fe5c3eb999fc1d75a8e62bfae3103f68ae6",
+          "version" => "1"
+        }
+      ],
       "model" => "finite_sun_spherical_occultation",
       "implementation" => "eclipses",
       "validation_level" => "analysis",
@@ -67,6 +89,7 @@ defmodule Orbital.Events.ValidationRecords do
     },
     "event.target_visibility" => %{
       "id" => "event.target_visibility",
+      "datasets" => [],
       "model" => "sampled_target_visibility",
       "implementation" => "target_visibility",
       "validation_level" => "analysis",
@@ -77,6 +100,7 @@ defmodule Orbital.Events.ValidationRecords do
     },
     "event.ground_track_crossings" => %{
       "id" => "event.ground_track_crossings",
+      "datasets" => [],
       "model" => "sampled_geocentric_ground_track_crossing",
       "implementation" => "ground_track_crossings",
       "validation_level" => "analysis",

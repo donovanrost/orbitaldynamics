@@ -1,0 +1,40 @@
+{
+  "kind": "truth.third_body",
+  "version": "1",
+  "source": "Python decimal, 80 digits",
+  "provenance": {
+    "licence": {
+      "attribution": "Python decimal, 80 digits",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Python decimal, 80 digits"
+        }
+      ],
+      "entries": [
+        "generate.py"
+      ],
+      "inputs": []
+    }
+  },
+  "members": [
+    {
+      "name": "acceleration.csv",
+      "role": "reference",
+      "sha256": "f7712bdfe9d89a3f9cfd4d6c8e73a42a74e4dea5fe12a556b93c59bf874e87b1",
+      "byte_count": 5291
+    },
+    {
+      "name": "generate.py",
+      "role": "generator",
+      "sha256": "197aaf2ec182b9f2d96ffb22b5c61a7e6967a78fa3336a2768d72c132cc86862",
+      "byte_count": 1299
+    }
+  ],
+  "sha256": "e6bbd2a2eb76e81d53b471367dcf801fd753de1a1c2a77902c7c7a0e0fd98c8d",
+  "byte_count": 6590
+}

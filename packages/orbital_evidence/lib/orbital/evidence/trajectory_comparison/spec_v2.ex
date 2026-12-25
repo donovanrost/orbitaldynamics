@@ -13,10 +13,9 @@ defmodule Orbital.Evidence.TrajectoryComparison.SpecV2 do
   schema_version_field()
   schema_contract_field(required: true)
 
-  field :bundle, :object, required: true do
-    field(:manifest_sha256, :string, required: true, pattern: "^[0-9a-f]{64}$")
-    field(:source_sha256, :string, required: true, pattern: "^[0-9a-f]{64}$")
-    field(:reference_sha256, :string, required: true, pattern: "^[0-9a-f]{64}$")
+  field :dataset, :object, required: true, closed: true do
+    field(:ref, :string, required: true, pattern: "^[a-z0-9][a-z0-9._-]*@sha256:[0-9a-f]{64}$")
+    field(:version, :string, required: true, min: 1)
   end
 
   field :reference_tool, :object, required: true do

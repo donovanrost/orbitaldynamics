@@ -19,7 +19,7 @@ rotation with disturbance and signed/permuted axes, momentum saturation and
 motor saturation from gyroscopic coupling. Capacity classifications are sampled
 and separated from thresholds; they are not proofs for grazing limits.
 
-`SHA256SUMS` binds generator, inputs and reference. Its digest is pinned in
+`dataset.json` binds generator, inputs and reference. Its digest is pinned in
 WheelCheck; changes require deliberate review. Normal verification is offline and
 needs no Python runtime. Run `MIX_ENV=test mix orbital.mission.verify_wheels
 --output-dir tmp/wheel_verification` with a fresh output directory.
@@ -34,3 +34,7 @@ spacecraft validation or continuous-time feasibility certification.
 Background: [MIT Euler-equation notes](https://ocw.mit.edu/courses/16-07-dynamics-fall-2009/5e1d8699338146e5127080b880b906d6_MIT16_07F09_Lec28.pdf).
 The reference integrates the extended total momentum including the wheel rotors;
 the hardware and motion cases are invented.
+
+After regenerating, review the member list and input pins in `dataset.json`. From
+`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
+and review the printed pin before updating consumers.

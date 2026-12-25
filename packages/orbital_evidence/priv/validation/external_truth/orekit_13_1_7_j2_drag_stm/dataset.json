@@ -1,0 +1,57 @@
+{
+  "kind": "truth.orekit.j2_drag_stm",
+  "version": "1",
+  "source": "Orekit",
+  "provenance": {
+    "licence": {
+      "attribution": "Orekit 13.1.7 (Apache-2.0), with generator sources retained in the workspace",
+      "redistribution": "unclear",
+      "texts": [],
+      "note": "Redistribution terms for the retained output are not recorded separately."
+    },
+    "generator": {
+      "tools": [
+        {
+          "name": "Orekit",
+          "version": "13.1.7"
+        }
+      ],
+      "entries": [
+        "GenerateMatrices.java",
+        "generate.sh"
+      ],
+      "inputs": [
+        {
+          "name": "dependencies.lock",
+          "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
+        },
+        {
+          "name": "case.properties",
+          "sha256": "956dfd7a5194007b853bc5b41add2a215f351a00746b47be3d7073b2b424a4dd"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "name": "GenerateMatrices.java",
+      "role": "generator",
+      "sha256": "c92089dda7df6ddb4a1b61baa44c35965f94b122a7d4891b45929fb746e4aaf6",
+      "byte_count": 4837
+    },
+    {
+      "name": "generate.sh",
+      "role": "generator",
+      "sha256": "03bf591ee5fbcdb26d68ee4cf9be512f6c8dc214de99b89d5f0286c2fab602d8",
+      "byte_count": 709
+    },
+    {
+      "name": "reference.csv",
+      "role": "reference",
+      "sha256": "6d9657743358571d084cc4ba9ef9165edd5082de498f16f3da0097d6aa071f22",
+      "byte_count": 162528
+    }
+  ],
+  "sha256": "adc8eff354b6eae7f3679909451831df5d75bc0b1b35faba01fd3b6cbc76e848",
+  "byte_count": 168074
+}

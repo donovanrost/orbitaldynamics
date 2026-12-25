@@ -74,3 +74,7 @@ On the first day of each month from January 1950 through January 2100, maximum
 direction and range errors were 0.01055 degrees and 13,929 km. The analytical
 provider rejects epochs outside that inclusive window. In the 30-day GEO comparison
 with an identical DE440 Moon the final positions differed by 8.45 m.
+
+After regenerating, review the member list and input pins in `dataset.json`. From
+`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
+and review the printed pin before updating consumers.

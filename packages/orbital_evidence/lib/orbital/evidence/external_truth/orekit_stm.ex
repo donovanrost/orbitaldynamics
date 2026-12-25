@@ -9,9 +9,9 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitSTM do
   @model "integrator.variational"
   @columns ~w(x y z vx vy vz Cd)
 
-  def source do
-    dir = Path.join(Path.dirname(Envelope.bundle_path()), "orekit_13_1_7_j2_drag_stm")
-    reference = File.read!(Path.join(dir, "reference.csv"))
+  def source(cases, case_digest) do
+    b = Orbital.Evidence.Truth.load!("truth.orekit.j2_drag_stm")
+    reference = b.members["reference.csv"]
 
     refs =
       reference
@@ -22,21 +22,20 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitSTM do
       end)
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
 
-    {:ok, cases} = Envelope.cases()
+    input = Orbital.Artifact.Dataset.Bundle.input_digest!(b, "case.properties")
+
+    unless case_digest == input,
+      do: raise(ArgumentError, "STM generator input mismatch: case.properties")
+
     summaries = Enum.flat_map(cases, &compare(&1, Map.fetch!(refs, &1["id"])))
-    digest = fn bytes -> Base.encode16(:crypto.hash(:sha256, bytes), case: :lower) end
 
     files =
-      Map.new(["GenerateMatrices.java", "generate.sh"], fn f ->
-        {f, digest.(File.read!(Path.join(dir, f)))}
-      end)
+      for m <- b.descriptor.members,
+          m["role"] == "generator",
+          into: %{},
+          do: {m["name"], m["sha256"]}
 
-    identity = %{
-      "source_sha256" => Orbital.Artifact.Encoding.content_digest(files),
-      "reference_sha256" => digest.(reference),
-      "manifest_sha256" =>
-        digest.(File.read!(Path.join(Envelope.bundle_path(), "case.properties")))
-    }
+    identity = Orbital.Artifact.Dataset.Bundle.reference(b)
 
     report =
       Comparison.report(
@@ -48,6 +47,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitSTM do
     {"orekit.variational",
      %{
        "kind" => "trajectory",
+       "dataset" => identity,
        "scope" =>
          "Linear responses to 1 m position, 1 mm/s velocity and 0.01 Cd perturbations across eight matched J2 and drag arcs.",
        "artifact" => report

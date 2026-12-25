@@ -6,6 +6,13 @@ defmodule Orbital.Sgp4.ValidationRecords do
     [
       %{
         "id" => "propagator.sgp4",
+        "datasets" => [
+          %{
+            "ref" =>
+              "standard_suite.vallado@sha256:4a7b5c0c1df3aca4c4383f8c46e8af0657ee60d8e7c0a2180451685635f5d056",
+            "version" => "1"
+          }
+        ],
         "model" => "vallado_sgp4_sdp4",
         "implementation" => "sgp4",
         "validation_level" => "validated",
