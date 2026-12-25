@@ -15,11 +15,16 @@ defmodule Orbital.Sgp4.Batch do
   defmodule Grid do
     @moduledoc "Reusable UTC times and prepared rotations from Orbital.Sgp4.Batch.grid/2."
     @enforce_keys [:times, :rotations]
-    defstruct @enforce_keys
+    defstruct @enforce_keys ++ [:tai, sources: %{}]
   end
 
-  @doc "Prepare the UTC epochs and frame transformations once for all object tiles."
+  @doc """
+  Prepare UTC epochs and frame transformations once for all object tiles.
+  Supply `catalog: Catalog.elements(snapshot)` to prepare OEM time and frame columns.
+  """
   def grid(epochs, opts \\ []) when is_list(epochs) do
+    target = Keyword.get(opts, :frame, Frame.teme())
+
     with true <-
            Enum.all?(
              epochs,
@@ -27,17 +32,50 @@ defmodule Orbital.Sgp4.Batch do
                  &1.seconds in -9_223_372_036_854_775_808..9_223_372_036_854_775_807)
            ),
          {:ok, rotations} <-
-           rotations(epochs, Keyword.get(opts, :frame, Frame.teme()), opts[:policy]) do
+           rotations(epochs, Frame.teme(), target, opts[:policy]),
+         {:ok, tai, sources} <-
+           prepare_sources(opts[:catalog], epochs, target, opts[:policy], rotations) do
       times =
         for e <- epochs,
             into: <<>>,
             do: <<e.seconds::signed-native-64, e.femtoseconds::signed-native-64>>
 
-      {:ok, %Grid{times: times, rotations: rotations}}
+      {:ok, %Grid{times: times, rotations: rotations, tai: tai, sources: sources}}
     else
       false -> {:error, :invalid_batch}
       error -> error
     end
+  end
+
+  defp prepare_sources(nil, _, _, _, _), do: {:ok, nil, %{}}
+
+  defp prepare_sources(%Elements{ephemerides: table}, _, _, _, _) when map_size(table) == 0,
+    do: {:ok, nil, %{}}
+
+  defp prepare_sources(%Elements{ephemerides: table}, epochs, target, policy, teme) do
+    frames = for {_, e} <- table, s <- Tuple.to_list(e.segments), uniq: true, do: s.frame
+
+    with {:ok, tai} <- tai_grid(epochs) do
+      Enum.reduce_while(frames, {:ok, tai, %{}}, fn f, {:ok, _, sources} ->
+        result = if f == Frame.teme(), do: {:ok, teme}, else: rotations(epochs, f, target, policy)
+
+        case result do
+          {:ok, r} -> {:cont, {:ok, tai, Map.put(sources, f, r)}}
+          error -> {:halt, error}
+        end
+      end)
+    end
+  end
+
+  defp prepare_sources(_, _, _, _, _), do: {:error, :invalid_catalog}
+
+  defp tai_grid(epochs) do
+    Enum.reduce_while(epochs, {:ok, <<>>}, fn e, {:ok, acc} ->
+      case Epoch.convert(e, :tai) do
+        {:ok, t} -> {:cont, {:ok, <<acc::binary, t.seconds::signed-64, t.femtoseconds::64>>}}
+        error -> {:halt, error}
+      end
+    end)
   end
 
   def propagate(models, epochs_or_grid, opts \\ [])
@@ -57,20 +95,105 @@ defmodule Orbital.Sgp4.Batch do
   @doc """
   Propagate a contiguous ascending range of zero-based catalog rows on a prepared grid.
   Accepts the same gravity and mode options as `Orbital.Sgp4.init/2`.
-  Status 252 marks Cartesian rows, 253 invalid elements.
+  Status 250 marks uncovered epochs, 251 invalid OEM results, 252 Cartesian
+  rows and 253 invalid elements. Preserve `:breaks` for screening. It maps
+  local rows to the left indices of intervals crossing segment boundaries.
   Failed samples retain their slot and contain canonical quiet NaNs.
   """
   def propagate_catalog(block, rows, grid, opts \\ [])
 
-  def propagate_catalog(%Elements{version: 1, data: data}, first..last//1, %Grid{} = g, opts)
+  def propagate_catalog(
+        %Elements{version: 1, data: data, ephemerides: table},
+        first..last//1,
+        %Grid{} = g,
+        opts
+      )
       when is_binary(data) and rem(byte_size(data), 96) == 0 and first >= 0 and last >= first - 1 and
              last < div(byte_size(data), 96) do
     with {:ok, _, {gravity, mode}} <- Sgp4.init_options(opts) do
-      run({{1, gravity, mode}, data, first}, last - first + 1, g)
+      config = {1, gravity, mode}
+
+      if map_size(table) == 0 or first > last or g.times == <<>> do
+        run({config, data, first}, last - first + 1, g)
+      else
+        mixed(table, config, data, first, last, g)
+      end
     end
   end
 
   def propagate_catalog(_, _, _, _), do: {:error, :invalid_batch}
+
+  defp mixed(table, config, data, first, last, g) do
+    oem = for i <- first..last, e = table[i], do: {i, e}
+
+    ready =
+      Enum.all?(oem, fn {_, e} ->
+        Enum.all?(Tuple.to_list(e.segments), &Map.has_key?(g.sources, &1.frame))
+      end)
+
+    if ready do
+      {start, parts, breaks} =
+        Enum.reduce(oem, {first, [], %{}}, fn {i, e}, {start, parts, breaks} ->
+          parts = gp_run(config, data, start, i, g, parts)
+          {states, codes, indices} = interpolate(e, g)
+          breaks = if indices == [], do: breaks, else: Map.put(breaks, i - first, indices)
+          {i + 1, [{states, codes} | parts], breaks}
+        end)
+
+      {states, codes} =
+        gp_run(config, data, start, last + 1, g, parts)
+        |> Enum.reverse()
+        |> Enum.unzip()
+        |> binaries()
+
+      result = %{
+        states: states,
+        status: codes,
+        shape: {last - first + 1, div(byte_size(g.times), 16), 6}
+      }
+
+      {:ok, if(map_size(breaks) == 0, do: result, else: Map.put(result, :breaks, breaks))}
+    else
+      {:error, :missing_ephemeris_grid}
+    end
+  end
+
+  defp gp_run(_, _, i, i, _, parts), do: parts
+
+  defp gp_run(config, data, start, stop, g, parts) do
+    {:ok, tile} = run({config, data, start}, stop - start, g)
+    [{tile.states, tile.status} | parts]
+  end
+
+  defp interpolate(e, g) do
+    count = div(byte_size(g.tai), 16)
+    limit = Native.sample_limit()
+
+    {chunks, _} =
+      Enum.map_reduce(0..(count - 1)//limit, 0, fn start, previous ->
+        n = min(count - start, limit)
+
+        arcs =
+          for s <- Tuple.to_list(e.segments) do
+            batches = for b <- Tuple.to_list(s.states.batches), do: {b.stride, b.data}
+
+            span =
+              {{s.start.seconds, s.start.femtoseconds}, {s.stop.seconds, s.stop.femtoseconds}}
+
+            {span, s.nodes, s.method == :hermite, s.times, s.states.size, batches,
+             rotation_slice(g.sources[s.frame], start, n)}
+          end
+
+        {states, codes, indices, next} =
+          Native.ephemeris(arcs, binary_part(g.tai, start * 16, n * 16), previous)
+
+        {{{states, codes}, Enum.map(indices, &(&1 + start))}, next}
+      end)
+
+    {pairs, breaks} = Enum.unzip(chunks)
+    {states, codes} = Enum.unzip(pairs)
+    {states, codes, List.flatten(breaks)}
+  end
 
   defp run(source, rows, %Grid{times: times, rotations: rotations})
        when is_binary(times) and rem(byte_size(times), 16) == 0 and is_binary(rotations) and
@@ -176,14 +299,14 @@ defmodule Orbital.Sgp4.Batch do
 
   defp grid_policy(_, _, policy), do: policy
 
-  defp rotations(epochs, target, policy) do
-    if target == Frame.teme() do
+  defp rotations(epochs, source, target, policy) do
+    if target == source do
       {:ok, <<>>}
     else
       policy = grid_policy(epochs, target, policy)
 
       Enum.reduce_while(epochs, {:ok, <<>>}, fn epoch, {:ok, acc} ->
-        case FrameTransform.prepare(Frame.teme(), target, epoch, policy) do
+        case FrameTransform.prepare(source, target, epoch, policy) do
           {:ok, r} ->
             {a, b, c} = r.matrix
 

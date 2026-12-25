@@ -1,3 +1,4 @@
+mod ephemeris;
 mod vallado;
 use rustler::{Binary, Encoder, Env, Error, NifResult, OwnedBinary, ResourceArc, Term};
 use vallado::{ElsetRec, GravConstType};
@@ -220,7 +221,7 @@ const ROW_BYTES: usize = 96;
 type Initialized = Result<(ElsetRec, (i64, i64)), u8>;
 
 fn initialize_row(row: &[u8], gravity: GravConstType, mode: char) -> Initialized {
-    if row[93] == 0 {
+    if row[93] != 1 {
         return Err(252);
     }
     let s = i64::from_le_bytes(row[..8].try_into().unwrap());

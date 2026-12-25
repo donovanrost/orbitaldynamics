@@ -1,7 +1,7 @@
 # Orbital SGP4
 
 Propagate Earth-centered TLE and SGP4 OMM mean elements using Vallado's July 2020
-SGP4/SDP4 implementation. TLE and [GP catalogs](../orbital_orbit_data/README.md#gp-catalogs)
+SGP4/SDP4 implementation and evaluate mixed catalogs with packed OEM ephemerides. TLE and [GP catalogs](../orbital_orbit_data/README.md#gp-catalogs)
 in KVN, XML or typed JSON supply `Orbital.OrbitData.Sgp4Elements`. Pass the
 elements from an entry’s `{:sgp4, elements}` orbit to `Orbital.Sgp4.init/1`.
 Building this package or the distribution requires Rust 1.86 or later and its platform linker. Mix builds the locked Rustler crate in
@@ -71,15 +71,18 @@ initialized models across many sparse queries.
 alias Orbital.OrbitData.Catalog
 alias Orbital.Sgp4.Batch
 
-{:ok, grid} = Batch.grid(utc_epochs, frame: Orbital.Foundation.Frame.gcrf(), policy: eop)
 block = Catalog.elements(snapshot)
+{:ok, grid} = Batch.grid(utc_epochs, catalog: block, frame: Orbital.Foundation.Frame.gcrf(), policy: eop)
 n = Catalog.size(snapshot)
 tile = 200
 
 0..(n - 1)//tile
-|> Task.async_stream(fn first ->
+|> Stream.map(fn first ->
   rows = first..min(first + tile - 1, n - 1)
-  {:ok, result} = Batch.propagate_catalog(block, rows, grid)
+  {rows, Catalog.Elements.slice(block, rows)}
+end)
+|> Task.async_stream(fn {rows, view} ->
+  {:ok, result} = Batch.propagate_catalog(view, 0..(Range.size(rows) - 1), grid)
   {rows, result}
 end, timeout: :infinity)
 |> Enum.each(fn {:ok, {rows, result}} -> consume.(rows, result) end)
@@ -90,9 +93,32 @@ to the same position in `Catalog.ids(snapshot)`. The catalog path initializes
 each row inside the native tile. It defaults to WGS-72 improved mode.
 Pass the same options as scalar initialization in the fourth argument,
 for example `Batch.propagate_catalog(block, rows, grid, gravity: :wgs84, mode: :afspc)`.
-Status 252 means a
-Cartesian row and 253 means invalid mean elements. Both retain their positions.
-Status 254 also covers non-finite initialization. Consume each tile promptly
+For OEM rows, pass the block to `grid/2` so each source frame gets a reusable
+rotation and the UTC grid gets a split TAI index. Missing source transforms
+return `:missing_ephemeris_grid`. The native kernel reads packed OEM batches
+directly, interpolates in source axes and applies the velocity rotation term.
+See [coverage and interpolation rules](../orbital_orbit_data/README.md#oem-catalog-entries).
+The element-only path needs no OEM grid preparation.
+
+| Status | Meaning |
+| --- | --- |
+| 0 | usable state |
+| 250 | outside OEM coverage or in a gap |
+| 251 | invalid OEM interpolation or non-finite transformed state |
+| 252 | Cartesian state without a propagation model |
+| 253 | invalid mean elements |
+| 254 | non-finite initialization or propagation |
+
+Failed samples occupy their slots with six quiet NaNs. Preserve the optional
+`breaks` map when passing a tile to close-approach screening or avoidance.
+It maps zero-based tile rows to sorted left interval indices. Two valid samples
+in different segments cannot define a continuous screening cubic, even when
+no grid sample falls in the gap. Screening omits those intervals and reports
+incomplete coverage. Use strictly increasing epochs and elapsed physical
+seconds for the screening grid. Within a segment screening tests the grid's
+cubic reconstruction, so choose a step that resolves the motion.
+
+Consume each tile promptly
 to bound memory. A full 500,000 by 1,440 result would occupy 35.28 GB.
 
 The [catalog benchmark](dev/catalog_bench.exs) uses synthetic identifiers,
@@ -111,6 +137,27 @@ Peak RSS includes the VM, feed generation and ingestion. Prepared native
 models alone occupied 792 bytes each (23.76 and 396 MB respectively).
 Run `ERL_FLAGS='+S 2' /usr/bin/time -l mix run dev/catalog_bench.exs 30000`
 or substitute `500000` for the sparse case.
+
+### Mixed catalog measurements
+
+On arm64, OTP 29, two schedulers, median of five warm runs, GCRF grid and
+200-row tiles, the [mixed benchmark](dev/oem_bench.exs) used 1,000 OEM
+objects with three days of 60 s samples, half Hermite 7 and half Lagrange 7.
+Each of the 1,440 queries was halfway between nodes. The mixed workload
+adds the 30,000 GP objects above. Timings include grid preparation, slicing,
+worker dispatch and status checks. Peak RSS also includes ingestion.
+
+| Rows | Wall time | States/s | Peak RSS |
+| --- | ---: | ---: | ---: |
+| OEM only | 0.236 s | 6.11 M | 697 MB |
+| GP and OEM | 7.129 s | 6.26 M | 711 MB |
+
+OEM ingestion averaged 18.85 ms per member. Slicing all mixed views took
+0.72 ms. Dispatching them to empty workers took 2.41 ms versus 256 ms
+for passing the entire view to every worker. The scalar Elixir evaluator
+measured 204,000 Hermite 7 and 97,900 Lagrange 7 states/s on one process.
+Run `ERL_FLAGS='+S 2' /usr/bin/time -l mix run dev/oem_bench.exs mixed`
+or substitute `oem`. Run `mix run dev/oem_scalar.exs` for scalar timings.
 
 ## Reference and verification
 
