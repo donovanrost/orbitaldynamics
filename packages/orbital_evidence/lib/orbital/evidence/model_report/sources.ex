@@ -62,7 +62,11 @@ defmodule Orbital.Evidence.ModelReport.Sources do
            "trajectory",
            "Cartesian adaptive integration over two hours of Earth J2 gravity.",
            adaptive
-         ), %{"adaptive_j2" => ["integrator.dop853"]}},
+         )
+         |> Map.merge(%{
+           "case_inputs" => %{"adaptive_j2" => []},
+           "reference_data_checks" => %{"findings" => []}
+         }), %{"adaptive_j2" => ["integrator.dop853"]}},
         {"orekit.itrf_mission",
          source(
            "trajectory",

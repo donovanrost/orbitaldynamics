@@ -6,6 +6,22 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
 
   @ids ~w(conjunction.collision_probability_2d conjunction.max_probability_scaling conjunction.pc2d_offset_variation conjunction.pc3d environment.earth_rotation.cio environment.earth_rotation.cio.reference_samples environment.earth_rotation.teme environment.frames.equinox event.access_windows event.access_windows.bracketed_bisection event.eclipses event.eclipses.conical event.ground_track_crossings event.target_visibility force_model.atmospheric_drag geometry.wgs84_station integrator.dop853 integrator.variational orbit_data.ccsds_oem_kvn orbit_data.ccsds_opm_kvn orbit_data.simple_json orbit_data.tle_metadata propagator.j2 propagator.j2_drag propagator.j2_drag.orekit_envelope propagator.sgp4 propagator.two_body propagator.two_body_drag propagator.two_body_nx time.scales)
 
+  test "scoped claims retain the same input roles as their base" do
+    records = ModelValidation.registry()
+
+    for id <-
+          ~w(propagator.j2_drag.orekit_envelope environment.earth_rotation.cio.reference_samples) do
+      claim = records[id]
+      assert claim["input_roles"] != nil
+      assert claim["input_roles"] == records[claim["refines"]]["input_roles"]
+
+      issues =
+        ModelValidation.RecordSpec.semantic_checks(Map.delete(claim, "input_roles"), "claim")
+
+      assert inspect(issues) =~ "same implementation and input roles"
+    end
+  end
+
   test "replay distinguishes stale record versions and digests from unknown datasets" do
     report = read("model_validation_report")
     path = ["models", "propagator.sgp4", "claim", "datasets"]
@@ -227,6 +243,29 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
     assert {:ok, rebuilt} = ModelReport.build(records, %{id => study_source}, links)
     assert {:ok, _} = Catalog.validate(rebuilt)
     assert rebuilt["models"]["propagator.j2"]["input_warnings"] == 4
+    assert rebuilt["models"]["propagator.j2"]["input_failures"] == 0
+
+    bad = put_in(study_source, ["case_inputs", "propagation"], access["inputs"])
+
+    assert {:error, {^id, {:error, :undeclared_case_input}}} =
+             ModelReport.build(records, %{id => bad}, links)
+
+    failed =
+      update_in(study_source, ["reference_data_checks", "findings"], fn findings ->
+        Enum.map(findings, fn
+          %{"check" => "formal_error", "outcome" => "warn"} = finding ->
+            %{finding | "outcome" => "fail"}
+
+          finding ->
+            finding
+        end)
+      end)
+
+    assert {:ok, with_failures} = ModelReport.build(records, %{id => failed}, links)
+    assert {:ok, _} = Catalog.validate(with_failures)
+    assert with_failures["models"]["propagator.j2"]["input_failures"] == 2
+    assert with_failures["models"]["propagator.j2"]["input_warnings"] == 2
+    assert with_failures["status"] == rebuilt["status"]
 
     for {_, row} <- rebuilt["models"], link <- row["evidence"] do
       assert link["findings"] ==

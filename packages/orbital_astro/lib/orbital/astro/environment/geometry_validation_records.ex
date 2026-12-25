@@ -17,6 +17,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
     [
       %{
         "id" => "environment.earth_rotation.cio",
+        "input_roles" => ~w(earth_orientation leap_seconds),
         "datasets" => [
           %{
             "ref" =>
@@ -40,6 +41,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
       },
       %{
         "id" => "environment.earth_rotation.cio.reference_samples",
+        "input_roles" => ~w(earth_orientation leap_seconds),
         "refines" => "environment.earth_rotation.cio",
         "datasets" => [
           %{
@@ -107,6 +109,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
       },
       %{
         "id" => "environment.earth_rotation.teme",
+        "input_roles" => ~w(earth_orientation leap_seconds),
         "datasets" => [
           %{
             "ref" =>
@@ -142,6 +145,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
       },
       %{
         "id" => "environment.frames.equinox",
+        "input_roles" => ~w(leap_seconds),
         "datasets" => [
           %{
             "ref" =>
@@ -165,6 +169,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
       },
       %{
         "id" => "time.scales",
+        "input_roles" => ~w(leap_seconds),
         "datasets" => [
           %{
             "ref" =>

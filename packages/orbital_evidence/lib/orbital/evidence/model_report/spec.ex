@@ -31,6 +31,7 @@ defmodule Orbital.Evidence.ModelReport.Spec do
     field(:external_comparisons, :integer, min: 0, required: true)
     field(:isolated_external, :integer, min: 0, required: true)
     field(:composite_external, :integer, min: 0, required: true)
+    field(:input_failures, :integer, min: 0, required: true)
     field(:input_warnings, :integer, min: 0, required: true)
     field(:curated_checks, :integer, min: 0, required: true)
   end

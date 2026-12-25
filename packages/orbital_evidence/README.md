@@ -172,7 +172,9 @@ A source passed to `ModelReport.build/3` can include `reference_data_checks` wit
 for those inputs. The binder rejects unknown cases, duplicate roles, invalid references
 and findings with no dependent case. An evidence link carries the case inputs and the
 warnings and failures for those exact content references. The Markdown index counts
-warnings per comparison link. Numerical status is independent of input quality.
+warnings and failures separately per comparison link. Each role must be declared by
+at least one model associated with the case. Scoped records retain their base model’s
+input roles. Numerical status is independent of input quality.
 
 `input_binding_sha256` covers the comparison artifact digest, case inputs and checks.
 Catalog replay recomputes the digest and projections. The offline ITRF baseline runs

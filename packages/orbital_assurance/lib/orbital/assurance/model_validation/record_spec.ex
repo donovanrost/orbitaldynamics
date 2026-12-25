@@ -80,6 +80,7 @@ defmodule Orbital.Assurance.ModelValidation.RecordSpec do
 
     with {:ok, %{"implementation" => ^impl} = parent} <- ModelValidation.record(base),
          true <- parent["refines"] == nil and base != record["id"],
+         true <- parent["input_roles"] == record["input_roles"],
          true <- ids != [] and ids == Enum.uniq(ids) do
       Enum.reduce(regions, issues, fn region, acc ->
         if map_size(region["parameters"]) > 0 and map_size(region["tolerances"]) > 0 and
@@ -94,7 +95,7 @@ defmodule Orbital.Assurance.ModelValidation.RecordSpec do
         [
           error(
             path <> ".scope",
-            "requires distinct regions and a registered base with the same implementation"
+            "requires distinct regions and a registered base with the same implementation and input roles"
           )
           | issues
         ]

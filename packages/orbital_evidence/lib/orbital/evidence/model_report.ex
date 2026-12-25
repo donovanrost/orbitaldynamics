@@ -99,7 +99,8 @@ defmodule Orbital.Evidence.ModelReport do
       with :ok <- dataset_binding(id, source),
            {:ok, cases} <- source_cases(source),
            :ok <- validate_links(cases, associations[id], records, source),
-           {:ok, bound} <- bindings(source, cases) do
+           {:ok, bound} <- bindings(source, cases),
+           :ok <- declared_roles(bound, associations[id], records) do
         links =
           for {case_id, status} <- cases, model <- associations[id][case_id], reduce: acc do
             acc ->
@@ -113,6 +114,16 @@ defmodule Orbital.Evidence.ModelReport do
         error -> {:halt, {:error, {id, error}}}
       end
     end)
+  end
+
+  defp declared_roles(bound, associations, records) do
+    valid =
+      Enum.all?(bound, fn {id, binding} ->
+        roles = Enum.flat_map(associations[id], &List.wrap(records[&1]["input_roles"]))
+        Enum.all?(binding["inputs"], &(&1["role"] in roles))
+      end)
+
+    if valid, do: :ok, else: {:error, :undeclared_case_input}
   end
 
   defp source_cases(%{
@@ -220,11 +231,10 @@ defmodule Orbital.Evidence.ModelReport do
 
     external = Enum.reject(evidence, &(&1["kind"] == "curated"))
 
-    warnings =
-      for link <- evidence,
-          finding <- Map.get(link, "findings", []),
-          finding["outcome"] == "warn",
-          do: finding
+    outcomes =
+      evidence
+      |> Enum.flat_map(&Map.get(&1, "findings", []))
+      |> Enum.frequencies_by(& &1["outcome"])
 
     isolated = Enum.count(external, &(&1["with"] == []))
 
@@ -235,7 +245,8 @@ defmodule Orbital.Evidence.ModelReport do
       "external_comparisons" => length(external),
       "isolated_external" => isolated,
       "composite_external" => length(external) - isolated,
-      "input_warnings" => length(warnings),
+      "input_warnings" => Map.get(outcomes, "warn", 0),
+      "input_failures" => Map.get(outcomes, "fail", 0),
       "curated_checks" => Enum.sum(Enum.map(evidence, &Map.get(&1, "fixture_checks", 0)))
     }
   end
@@ -251,7 +262,7 @@ defmodule Orbital.Evidence.ModelReport do
         regions = get_in(row, ["claim", "scope", "regions"])
         scope = if regions, do: "#{length(regions)} exact configurations", else: "—"
 
-        "| `#{id}` | #{scope} | #{row["claim"]["validation_level"]} | #{row["evidence_status"]} | #{row["isolated_external"]} | #{row["composite_external"]} | #{row["curated_checks"]} | #{row["input_warnings"]} |"
+        "| `#{id}` | #{scope} | #{row["claim"]["validation_level"]} | #{row["evidence_status"]} | #{row["isolated_external"]} | #{row["composite_external"]} | #{row["curated_checks"]} | #{row["input_warnings"]} | #{row["input_failures"]} |"
       end
 
     Enum.join(
@@ -260,8 +271,8 @@ defmodule Orbital.Evidence.ModelReport do
         "",
         "Report status **#{report["status"]}**. The [JSON report](../packages/orbital_fixtures/study_results/model_validation_report.json) contains each model’s declared regime and the source cases, policies and residuals.",
         "",
-        "| Model | Sample scope | Declared level | Evidence | Isolated external | Composite external | Curated checks | Input warnings |",
-        "|---|---|---|---|---:|---:|---:|---:|"
+        "| Model | Sample scope | Declared level | Evidence | Isolated external | Composite external | Curated checks | Input warnings | Input failures |",
+        "|---|---|---|---|---:|---:|---:|---:|---:|"
       ] ++ rows ++ ["", Enum.join(report["known_limits"], " "), ""],
       "\n"
     )

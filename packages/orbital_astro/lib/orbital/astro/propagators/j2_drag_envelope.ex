@@ -79,6 +79,7 @@ defmodule Orbital.Astro.Propagators.J2DragEnvelope do
     %{
       "id" => "propagator.j2_drag.orekit_envelope",
       "refines" => "propagator.j2_drag",
+      "input_roles" => ~w(space_weather leap_seconds),
       "model" => "fixed_step_earth_j2_with_co_rotating_reference_atmosphere_drag",
       "implementation" => "j2_drag",
       "validation_level" => "validated",
