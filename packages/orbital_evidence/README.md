@@ -99,10 +99,15 @@ The [event_comparison.v1 schema](../orbital_fixtures/schemas/event_comparison.v1
 records the window, time scale, overall status and one rule result per kind. Each result
 contains the policy, counts, pairs, missing and extra lists with reasons and allowances,
 and clipped rows. Event records carry zero-based original indices and candidate counts.
-Pairs report observed minus reference seconds, absolute error, tolerance, ratio, bracket
-verdict and status. Worst indices refer to the reference rows with greatest absolute error
+Pairs report observed minus reference seconds, absolute error, tolerance, ratio and status.
+Only policies with a bracket limit produce a bracket verdict. Worst indices refer to the reference rows with greatest absolute error
 and greatest ratio. Empty lists pass only with `expect_empty`, which requires both lists
 to be empty. Catalog validation reconstructs the inputs and replays the comparison.
+
+The native six-hour `validation_reference_report.v1` stores comparisons in its open
+`event_comparisons` extension. `ModelReport.FixtureSummary` validates these artifacts
+before summarizing the scalar checks. This keeps the assurance package independent of
+the evidence harness.
 
 The six-hour search uses 1 ms for both families to cover the coarse interpolation request.
 The native propagated case uses 1 ms for access and 10 µs for cylindrical eclipse. Both

@@ -252,7 +252,7 @@ defmodule Orbital.Evidence.EventComparison do
 
     bracket =
       case {p["max_bracket_s"], o.bracket_s} do
-        {nil, _} -> true
+        {nil, _} -> nil
         {limit, {a, b}} -> a <= o.epoch_s and o.epoch_s <= b and b - a <= limit
         _ -> false
       end
@@ -261,9 +261,10 @@ defmodule Orbital.Evidence.EventComparison do
       "reference" => encode(r, rc[r.source_index]),
       "observed" => encode(o, oc[o.source_index]),
       "signed_error_s" => delta,
-      "absolute_error_s" => abs(delta),
-      "root_bracket_passed" => bracket
+      "absolute_error_s" => abs(delta)
     }
+
+    row = if is_nil(bracket), do: row, else: Map.put(row, "root_bracket_passed", bracket)
 
     case tolerance(p, r.rate) do
       {:error, reason} ->
@@ -273,7 +274,7 @@ defmodule Orbital.Evidence.EventComparison do
         Map.merge(row, %{
           "tolerance_s" => t,
           "ratio" => abs(delta) / t,
-          "status" => status(bracket and abs(delta) <= t)
+          "status" => status(bracket != false and abs(delta) <= t)
         })
     end
   end

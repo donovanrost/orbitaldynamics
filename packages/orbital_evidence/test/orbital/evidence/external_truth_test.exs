@@ -50,6 +50,12 @@ defmodule Orbital.Evidence.ExternalTruthTest do
     assert report["status_counts"] == %{"pass" => length(report["checks"])}
     assert {:ok, _schema_report} = Orbital.Artifact.Catalog.validate(report)
 
+    assert {:error, :invalid_event_comparisons} =
+             Orbital.Evidence.ModelReport.FixtureSummary.from_native(%{
+               report
+               | "event_comparisons" => []
+             })
+
     for kind <- ~w(access eclipse) do
       artifact = report["event_comparisons"][kind]
       assert {:ok, _} = Orbital.Artifact.Catalog.validate(artifact)

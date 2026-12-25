@@ -33,6 +33,7 @@ defmodule Orbital.Evidence.ModelReport.FixtureSummary do
     end)
   end
 
+  defp validate_events(%{"event_comparisons" => _}), do: {:error, :invalid_event_comparisons}
   defp validate_events(_), do: :ok
 
   defp group(checks) do

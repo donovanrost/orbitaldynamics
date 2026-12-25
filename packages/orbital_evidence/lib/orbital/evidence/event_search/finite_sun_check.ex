@@ -58,6 +58,13 @@ defmodule Orbital.Evidence.EventSearch.FiniteSunCheck do
   end
 
   defp verify_case(c) do
+    {inner, absent} =
+      case c["id"] do
+        "total" -> {"umbra", "antumbra"}
+        "annular" -> {"antumbra", "umbra"}
+        _ -> raise ArgumentError, "unknown finite-Sun case"
+      end
+
     p = c["inputs"]
     frame = Frame.new!(:reference, :reference, :inertial)
     start = Epoch.new!(0, :tai)
@@ -99,8 +106,8 @@ defmodule Orbital.Evidence.EventSearch.FiniteSunCheck do
 
     {:ok, solar, _} = SolarArray.prepare(nil, scene(p, frame), solar_configuration(p))
     {:ok, _, solar_search} = SolarArray.search_boundaries(solar, observer)
-    catalog_contacts = contacts(c, catalog_boundaries(search))
-    solar_contacts = contacts(c, catalog_boundaries(solar_search))
+    catalog_contacts = contacts(c, absent, catalog_boundaries(search))
+    solar_contacts = contacts(c, absent, catalog_boundaries(solar_search))
 
     rows =
       for r <- c["samples"] do
@@ -163,15 +170,12 @@ defmodule Orbital.Evidence.EventSearch.FiniteSunCheck do
         }
       end
 
-    required =
-      if c["id"] == "total",
-        do: %{"outer" => 2, "umbra" => 2},
-        else: %{"outer" => 2, "antumbra" => 2}
+    required = %{"outer" => 2, inner => 2}
 
     coverage =
       Enum.frequencies_by(c["contacts"], & &1["kind"]) == required and
         Enum.all?(
-          if(c["id"] == "total", do: ~w(none penumbra umbra), else: ~w(none penumbra antumbra)),
+          ["none", "penumbra", inner],
           fn regime ->
             Enum.any?(
               rows,
@@ -210,7 +214,7 @@ defmodule Orbital.Evidence.EventSearch.FiniteSunCheck do
     }
   end
 
-  defp contacts(c, observed) do
+  defp contacts(c, absent, observed) do
     ref =
       for r <- c["contacts"] do
         %Event{kind: r["kind"], epoch_s: r["epoch_s"], direction: direction(c["samples"], r)}
@@ -232,8 +236,6 @@ defmodule Orbital.Evidence.EventSearch.FiniteSunCheck do
           bracket_s: {e["bracket_start_s"], e["bracket_end_s"]}
         }
       end
-
-    absent = if c["id"] == "total", do: "antumbra", else: "umbra"
 
     policies =
       for kind <- ~w(outer umbra antumbra), into: %{} do

@@ -41,7 +41,7 @@ defmodule Orbital.Evidence.EventComparison.Spec do
       field(:observed, :map, required: true)
       field(:signed_error_s, :number, required: true)
       field(:absolute_error_s, :number, required: true)
-      field(:root_bracket_passed, :boolean, required: true)
+      field(:root_bracket_passed, :boolean)
       field(:tolerance_s, :number)
       field(:ratio, :number)
       field(:reason, :string)

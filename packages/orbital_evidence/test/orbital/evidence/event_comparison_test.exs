@@ -14,6 +14,67 @@ defmodule Orbital.Evidence.EventComparisonTest do
     report["rules"]["access"]
   end
 
+  test "uniform shifts stay paired on both sides of the timing limit" do
+    ref = [e(10), e(20, :exit), e(30)]
+
+    for {delta, status} <- [{0.5, "pass"}, {1, "pass"}, {2, "fail"}, {5, "fail"}] do
+      r = rule(ref, Enum.map(ref, &%{&1 | epoch_s: &1.epoch_s + delta}))
+      assert r["status"] == status
+      assert r["missing"] == [] and r["extra"] == []
+      assert length(r["pairs"]) == length(ref)
+
+      for pair <- r["pairs"] do
+        assert pair["signed_error_s"] === delta
+        assert pair["status"] == status
+        refute Map.has_key?(pair, "root_bracket_passed")
+      end
+    end
+  end
+
+  test "sparse matching agrees with exhaustive ordered matchings including ties" do
+    :rand.seed(:exsss, {23, 44, 567})
+
+    rows = fn ->
+      for _ <- 1..:rand.uniform(5), do: e(:rand.uniform(10), Enum.random([:entry, :exit]))
+    end
+
+    for _ <- 1..500 do
+      ref = Enum.sort_by(rows.(), & &1.epoch_s)
+      obs = Enum.sort_by(rows.(), & &1.epoch_s)
+      {:ok, artifact} = compare(ref, obs)
+
+      actual =
+        for pair <- artifact["rules"]["access"]["pairs"] do
+          {pair["reference"]["source_index"], pair["observed"]["source_index"],
+           pair["absolute_error_s"]}
+        end
+
+      expected =
+        matchings(Enum.with_index(ref), Enum.with_index(obs))
+        |> Enum.min_by(fn pairs ->
+          {-length(pairs), Enum.sum_by(pairs, &elem(&1, 2)), Enum.reverse(pairs)}
+        end)
+
+      assert actual == expected
+    end
+  end
+
+  # Enumerate each matching once by skipping the next reference or choosing
+  # any eligible observation and recurring on the two remaining suffixes.
+  defp matchings([], _), do: [[]]
+
+  defp matchings([{r, i} | rs], obs) do
+    paired =
+      for {{o, j}, offset} <- Enum.with_index(obs),
+          r.direction == o.direction,
+          d = abs(r.epoch_s - o.epoch_s),
+          d <= @policy["pairing_bound_s"],
+          tail <- matchings(rs, Enum.drop(obs, offset + 1)),
+          do: [{i, j, d} | tail]
+
+    matchings(rs, obs) ++ paired
+  end
+
   test "cardinality comes before proximity, then total error, then earliest endpoint" do
     r = rule([e(0), e(4)], [e(3), e(7)], %{"absolute_s" => 3.5})
     assert r["status"] == "pass"
@@ -99,7 +160,8 @@ defmodule Orbital.Evidence.EventComparisonTest do
       assert rule([r], [%{r | bracket_s: br}], %{"max_bracket_s" => 1})["status"] == "fail"
     end
 
-    assert rule([r], [%{r | bracket_s: {10, 11}}], %{"max_bracket_s" => 1})["status"] == "pass"
+    assert %{"status" => "pass", "pairs" => [%{"root_bracket_passed" => true}]} =
+             rule([r], [%{r | bracket_s: {10, 11}}], %{"max_bracket_s" => 1})
   end
 
   test "replay rejects changed residuals, counts and verdicts" do
