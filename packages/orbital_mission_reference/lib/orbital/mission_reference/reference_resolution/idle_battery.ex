@@ -77,7 +77,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
         "roundoff_allowance_wh" => slack,
         "midpoint_erosion_s" => erosion,
         "cell_count" => length(boxes),
-        "bus_efficiency" => solar.bus_efficiency,
+        "bus_efficiency" => solar.bus_efficiency || :null,
         "array_input_limit_w" => solar.input_limit || :null
       }
 
@@ -146,11 +146,6 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
 
   def certify(_, _, _, _, _, _, _), do: nil
 
-  defp solar_envelope(%{electrical: _}, _, _, _, _, _) do
-    Orbital.MissionAnalysis.Budget.count_stage("electrical_bound_declined")
-    nil
-  end
-
   defp solar_envelope(solar, lookup, refinement, asset, start, stop) do
     with true <- solar.input_limit != :null,
          %{environment_provider: CachedEnvironment} = scene <- solar.scene,
@@ -165,7 +160,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
          {:ok, peak_generation} <- maximum_generation(solar, far) do
       {:ok, {first, last, far, boxes, peak_generation}}
     else
-      _ -> :unknown
+      _ ->
+        if is_map_key(solar, :electrical),
+          do: Orbital.MissionAnalysis.Budget.count_stage("electrical_bound_declined")
+
+        :unknown
     end
   end
 
@@ -208,7 +207,14 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
     end
   end
 
-  def route(%Battery.Session{generation_session: %{electrical: _}}, _, _, _), do: nil
+  def route(
+        %Battery.Session{generation_session: %{electrical: %{bound_peak: peak}} = solar},
+        _,
+        _,
+        _
+      )
+      when peak == :unknown or is_map_key(solar, :drives), do: nil
+
   def route(%Battery.Session{storage: :equivalent_circuit}, _, _, _), do: nil
 
   def route(%Battery.Session{storage: :energy} = session, segments, prepared, policy) do
@@ -390,6 +396,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
   # Its rates and quaternion may differ from the enclosing phase's fields.
   defp original_phase?({:motion, _, phase, _}), do: is_nil(phase["source_phase"])
   defp original_phase?(_), do: false
+
+  defp maximum_generation(%{electrical: _} = s, far), do: SolarArray.electrical_peak(s, far)
 
   defp maximum_generation(s, far) do
     with true <- is_number(s.irradiance) and is_number(s.bus_efficiency) and not s.unknown_panels,

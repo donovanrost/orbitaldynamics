@@ -284,6 +284,58 @@ defmodule Orbital.MissionAnalysis.Resource.ElectricalTest do
     end
   end
 
+  test "fixed-pose channel floors enclose replay throughout a Sun chord" do
+    :rand.seed(:exsss, {71, 9, 54})
+
+    for channel <- [
+          @mppt,
+          %{@mppt | "min_v" => 25, "max_v" => 30},
+          Map.put(@mppt, "max_input_w", 5),
+          Map.put(@mppt, "max_output_w", 4),
+          @det,
+          Map.put(@det, "max_current_a", 0.2),
+          %{@det | "bus_v" => 48}
+        ],
+        mask <- [[1, 1], [1, 0.2], [0, 1, 0.6]] do
+      c = %{
+        "kind" => "solar_array",
+        "solar_irradiance_w_m2" => 1361,
+        "shadow_model" => "cylindrical_point_sun",
+        "electrical" => %{"cell" => @cell, "channels" => [channel]},
+        "panels" => [%{@panel | "strings" => [%{@string | "mask" => mask}]}]
+      }
+
+      {:ok, solar, _} = SolarArray.prepare(nil, nil, c)
+      solar = %{solar | range_bounds: {999.0, 1001.0}}
+      assert {:ok, peak} = SolarArray.electrical_peak(solar, 1)
+      assert :unknown == SolarArray.electrical_peak(%{solar | irradiance: 1701}, 1)
+
+      for _ <- 1..40 do
+        theta = 4 * :rand.uniform() - 2
+        q = [:math.cos(theta / 2), 0, 0, :math.sin(theta / 2)]
+
+        bound =
+          SolarArray.fixed_pose_bound(solar, q, {1000.0, -10.0, 0.0}, {1000.0, 10.0, 0.0}, 1)
+
+        y = 20 * :rand.uniform() - 10
+        phi = :math.atan2(y, 1000.0)
+        cos = :math.cos(theta - phi)
+
+        {watts, _} =
+          Electrical.evaluate(solar.electrical, [%{"incidence_cosine" => cos}], 1361, %{})
+
+        assert hd(bound["panels"])["minimum_cosine"] <= max(0, cos)
+        assert [%{"minimum_bus_w" => floor}] = bound["channels"]
+        assert floor == bound["minimum_lit_generation_w"] and floor <= watts and watts <= peak
+        if cos > 0.9 and channel["bus_v"] != 48, do: assert(floor > 0)
+      end
+    end
+
+    cell = %{@cell | "alpha_il_a_k" => 0, "beta_voc_v_k" => 0, "shunt_ohm" => 5.14}
+    {e, _} = prepare([@string], [@det], %{"cell" => cell})
+    assert e.bound_peak == :unknown
+  end
+
   test "reject mixed rated and electrical configurations and invalid topologies" do
     c = %{
       "kind" => "solar_array",
@@ -295,6 +347,8 @@ defmodule Orbital.MissionAnalysis.Resource.ElectricalTest do
 
     assert {:ok, solar, _} = SolarArray.prepare(nil, nil, c)
     alias Orbital.MissionAnalysis.Resource.Battery
+
+    solar = Map.put(solar, :drives, %{"wing" => %{}})
 
     session = %Battery.Session{
       generation_module: SolarArray,

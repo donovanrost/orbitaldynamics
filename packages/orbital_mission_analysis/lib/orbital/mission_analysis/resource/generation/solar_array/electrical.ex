@@ -107,7 +107,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
         Map.put(ch, :strings, Enum.filter(strings, &(&1.channel == ch.id)))
       end)
 
-    {%{channels: channels, nodes: Enum.uniq(nodes), cell: c}, remaining(base, c)}
+    {%{channels: channels, nodes: Enum.uniq(nodes), cell: c, bound_peak: bound_peak(channels, c)},
+     remaining(base, c)}
   end
 
   defp translated(c, t) do
@@ -235,6 +236,50 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
       input: limit.("max_input_w"),
       output: limit.("max_output_w"),
       amps: limit.("max_current_a")
+    }
+  end
+
+  # At fixed junction voltage u the flux derivative of current has the
+  # sign of IL(T) - u/Rsh. Bound u at maximum flux, including all reverse
+  # voltages. Thus at fixed current each group voltage increases with flux.
+  # Subtracting series drops and clamping at the bypass drop preserve order,
+  # as do inversion at fixed V, blocking, parallel addition, maximizing V*I
+  # over a fixed window, tracking, conversion and each channel limit.
+  defp bound_peak(channels, c) do
+    peak =
+      for ch <- channels, s <- ch.strings, reduce: 0.0 do
+        acc ->
+          if s.node != nil or is_map_key(s, :outside), do: throw(:unknown)
+          il = s.il * (c.limit / s.reference)
+          hi = s.a * :math.log(1.0 + il / s.i0)
+          if hi * (1 + 1.0e-10) >= s.il * s.shunt, do: throw(:unknown)
+          # A producing branch needs at least one positive group, hence I <= IL.
+          acc + s.count * il * hi * Enum.sum_by(s.groups, &elem(&1, 0))
+      end
+
+    peak = peak * (1 + 1.0e-9)
+    if peak < 1.0e12, do: peak, else: :unknown
+  catch
+    :unknown -> :unknown
+  end
+
+  def floor_power(e, panels, flux) do
+    incidence = Enum.map(panels, &%{"incidence_cosine" => &1["minimum_cosine"]})
+    {_, row} = evaluate(e, incidence, flux, %{})
+
+    channels =
+      Enum.zip_with(row["channels"], e.channels, fn result, ch ->
+        # Root stops at ~2e-14 relative in voltage. Allow additional loss
+        # through the exponential and W conversion, including near dropout
+        # where relative error alone cannot cover cancellation.
+        count = Enum.sum_by(ch.strings, & &1.count)
+        floor = max(0.0, result["bus_w"] * (1 - 1.0e-9) - count * 1.0e-9)
+        %{"id" => ch.id, "minimum_bus_w" => floor}
+      end)
+
+    %{
+      "channels" => channels,
+      "minimum_lit_generation_w" => Enum.sum_by(channels, & &1["minimum_bus_w"])
     }
   end
 

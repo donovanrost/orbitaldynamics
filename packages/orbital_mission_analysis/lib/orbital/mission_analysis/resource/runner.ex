@@ -639,14 +639,20 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
   defp route_proof(
          _,
-         [%{module: Battery, session: %{generation_session: %{electrical: _}}}],
+         [
+           %{
+             module: Battery,
+             session: %{generation_session: %{electrical: %{bound_peak: peak}} = solar}
+           }
+         ],
          _,
          _,
          _,
          _,
          %{proposal_bounds: _} = cache,
          false
-       ) do
+       )
+       when peak == :unknown or is_map_key(solar, :drives) do
     Budget.count_stage("electrical_route_declined")
     {nil, cache}
   end

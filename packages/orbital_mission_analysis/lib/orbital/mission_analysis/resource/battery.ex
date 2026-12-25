@@ -468,7 +468,14 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
   end
 
   @doc "Minimum energy, its epoch, ending energy and credited seconds for chronological phase bounds."
-  def reserve_bound(%Session{generation_session: %{electrical: _}}, _, _, _), do: :unknown
+  def reserve_bound(
+        %Session{generation_session: %{electrical: %{bound_peak: peak}} = solar},
+        _,
+        _,
+        _
+      )
+      when peak == :unknown or is_map_key(solar, :drives), do: :unknown
+
   def reserve_bound(%Session{storage: :equivalent_circuit}, _, _, _), do: :unknown
 
   def reserve_bound(%Session{storage: :energy} = session, phases, sunlit_runs, start) do
@@ -484,7 +491,15 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
   ending energy and credited sunlight duration. Each signed power interval clips
   at capacity before the next interval, including within a single phase.
   """
-  def phase_bounds(%Session{generation_session: %{electrical: _}}, _, _, _, _), do: :unknown
+  def phase_bounds(
+        %Session{generation_session: %{electrical: %{bound_peak: peak}} = solar},
+        _,
+        _,
+        _,
+        _
+      )
+      when peak == :unknown or is_map_key(solar, :drives), do: :unknown
+
   def phase_bounds(%Session{storage: :equivalent_circuit}, _, _, _, _), do: :unknown
 
   def phase_bounds(%Session{storage: :energy} = session, phases, runs, start, initial) do
@@ -537,7 +552,9 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
   # Omitting the zero floor is conservative. The reserve check requires
   # positive charge throughout before a transfer can support a booking.
   @doc false
-  def transfer(%Session{generation_session: %{electrical: _}}, _), do: :unknown
+  def transfer(%Session{generation_session: %{electrical: %{bound_peak: peak}} = solar}, _)
+      when peak == :unknown or is_map_key(solar, :drives), do: :unknown
+
   def transfer(%Session{storage: :equivalent_circuit}, _), do: :unknown
 
   def transfer(%Session{storage: :energy} = session, start) do
@@ -546,7 +563,11 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
   end
 
   @doc false
-  def extend_transfer(_, _, _, _, %Session{generation_session: %{electrical: _}}), do: :unknown
+  def extend_transfer(_, _, _, _, %Session{
+        generation_session: %{electrical: %{bound_peak: peak}} = solar
+      })
+      when peak == :unknown or is_map_key(solar, :drives), do: :unknown
+
   def extend_transfer(_, _, _, _, %Session{storage: :equivalent_circuit}), do: :unknown
 
   def extend_transfer(

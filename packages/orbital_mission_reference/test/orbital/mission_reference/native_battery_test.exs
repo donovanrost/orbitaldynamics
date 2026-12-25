@@ -635,6 +635,43 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       end
     end
 
+    test "a fixed-temperature route certificate encloses sampled booking energy", %{scene: scene} do
+      alias Orbital.MissionReference.ReferenceResolution.IdleBattery
+      f = {asset, refinement, a, b} = fixture(scene, true, 2400)
+
+      policy = %{
+        resources: %{sample_steps_s: [10], max_intervals_per_asset: 10000},
+        horizon: %{start: Epoch.new!(a, :utc), stop: Epoch.new!(b, :utc)}
+      }
+
+      segments = [
+        segment(a, a + 1300, 12, "hold"),
+        Map.put(
+          segment(a + 1300, a + 1350, 20, "activity"),
+          :replay_identity,
+          {:activity, "target", 1}
+        ),
+        segment(a + 1350, b, 12, "hold")
+      ]
+
+      for kind <- ~w(mppt det_bus) do
+        c = electrical_config(kind, [[1, 1], [1, 0.2]])
+        {:ok, session, _} = Battery.prepare(asset, scene, c)
+        cache = %{resource: %{prepared: %{asset.id => [%{module: Battery, session: session}]}}}
+        prepared = IdleBattery.prepare_route(asset, policy, refinement, cache)
+        assert is_map(prepared)
+        proof = IdleBattery.route(session, segments, prepared, policy)
+        assert is_map(proof) and proof["credited_sunlight_s"] > 0
+        assert Enum.any?(proof["phase_bounds"], &(&1["minimum_lit_generation_w"] > 0))
+
+        assert {{%{"status" => "supported", "models" => [model]}, _, _}, _} =
+                 replay(f, scene, false, config: c, segments: segments, steps: [10.0])
+
+        assert proof["lower_energy_wh"] <=
+                 hd(model["levels"])["state_extrema"]["energy_wh"]["min"]
+      end
+    end
+
     test "electrical articulation and thermal pairing deliberately use scalar replay", %{
       scene: scene
     } do

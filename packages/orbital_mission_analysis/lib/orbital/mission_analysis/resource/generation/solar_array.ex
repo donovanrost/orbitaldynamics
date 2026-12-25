@@ -599,13 +599,32 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
     {panels, accepted * s.bus_efficiency * (1 - @bound_guard)}
   end
 
+  # Cosine response, optical transmission and masks are monotone and at most
+  # one. Check the upper flux too, so replay cannot leave the cell envelope.
+  def electrical_peak(
+        %{electrical: %{bound_peak: peak, cell: c}, range_bounds: {near, farther}} = s,
+        far
+      )
+      when not is_map_key(s, :drives) and is_number(peak) and is_number(s.irradiance) and
+             not s.unknown_panels and is_number(near) and near > far and is_number(farther) and
+             farther >= near do
+    guard = if is_nil(s.reference_distance), do: 1.0, else: 1 + @bound_guard
+    if flux(s, near - far) * guard <= c.limit, do: {:ok, peak}, else: :unknown
+  end
+
+  def electrical_peak(_, _), do: :unknown
+
   @doc "Lower bus generation in full sunlight for one fixed inertial pose."
-  def fixed_pose_bound(%{electrical: _}, _, _, _, _), do: :unknown
+  def fixed_pose_bound(%{electrical: _} = s, q, first, last, far) do
+    with {:ok, _} <- electrical_peak(s, far), do: pose_bound(s, q, first, last, far)
+  end
 
   def fixed_pose_bound(%{drives: _}, _, _, _, _),
     do: raise(ArgumentError, "a fixed pose does not bound joint history")
 
-  def fixed_pose_bound(s, q, first, last, far) do
+  def fixed_pose_bound(s, q, first, last, far), do: pose_bound(s, q, first, last, far)
+
+  defp pose_bound(s, q, first, last, far) do
     {_, maximum} = s.range_bounds
     distance = (maximum + far) * (1 + @bound_guard)
     irradiance = flux(s, distance) * (1 - @bound_guard)
@@ -619,19 +638,26 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
         cosine = max(0.0, (projection - far - distance * @bound_guard) / distance)
 
         {%{"id" => p.id, "minimum_cosine" => cosine},
-         sum + irradiance * cosine * p.effective_area}
+         if(is_map_key(s, :electrical),
+           do: sum,
+           else: sum + irradiance * cosine * p.effective_area
+         )}
       end)
 
-    accepted = if is_number(s.input_limit), do: min(power, s.input_limit), else: power
-    watts = accepted * s.bus_efficiency * (1 - @bound_guard)
+    result =
+      if is_map_key(s, :electrical) do
+        Electrical.floor_power(s.electrical, panels, irradiance)
+      else
+        accepted = if is_number(s.input_limit), do: min(power, s.input_limit), else: power
+        %{"minimum_lit_generation_w" => accepted * s.bus_efficiency * (1 - @bound_guard)}
+      end
 
-    %{
-      "minimum_lit_generation_w" => watts,
+    Map.merge(result, %{
       "panels" => panels,
       "quaternion_wxyz" => q,
       "minimum_irradiance_w_m2" => irradiance,
       "maximum_sun_distance_km" => distance
-    }
+    })
   end
 
   defp panel_power(input, s, sun, irradiance, fraction, regime, margin, range) do
