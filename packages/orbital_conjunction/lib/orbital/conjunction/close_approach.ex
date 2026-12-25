@@ -18,15 +18,18 @@ defmodule Orbital.Conjunction.CloseApproach do
       when is_integer(n) and n > 0 and m >= 2 and length(times) == m and length(ids) == n and
              byte_size(states) == 48 * n * m and byte_size(status) == n * m and is_number(radius) and
              radius > 0 do
+    breaks = Map.get(catalog, :breaks, %{})
     axes = Map.get(catalog, :ellipsoid_km)
     grid = Enum.zip(times, tl(times))
 
-    if Enum.all?(grid, fn {a, b} -> is_number(a) and is_number(b) and b > a end) and
+    if valid_breaks?(breaks, n, m) and
+         Enum.all?(grid, fn {a, b} -> is_number(a) and is_number(b) and b > a end) and
          Enum.all?(ids, &(is_binary(&1) and &1 != "")) and Enum.uniq(ids) == ids and
          (is_nil(axes) or
             (V.valid?(axes) and Enum.all?(Tuple.to_list(axes), &(&1 > 0 and &1 <= radius)))) do
       {:ok,
        %{
+         breaks: breaks,
          states: states,
          status: status,
          ids: ids,
@@ -41,6 +44,15 @@ defmodule Orbital.Conjunction.CloseApproach do
   end
 
   def prepare(_, _), do: {:error, :invalid_catalog}
+
+  defp valid_breaks?(breaks, n, m) do
+    is_map(breaks) and
+      Enum.all?(breaks, fn {i, indices} ->
+        is_integer(i) and i >= 0 and i < n and is_list(indices) and
+          Enum.all?(indices, &(is_integer(&1) and &1 >= 0 and &1 < m - 1)) and
+          indices == Enum.sort(Enum.uniq(indices))
+      end)
+  end
 
   # The cubic displacement is a convex combination of differences of control
   # points. Pad each nominal interval once for all actual candidate tracks.
@@ -67,7 +79,7 @@ defmodule Orbital.Conjunction.CloseApproach do
     if workers > 1 and length(c.ids) * c.m >= 500_000 do
       indexed
       |> Enum.chunk_every(ceil(length(c.ids) / workers))
-      |> Task.async_stream(&chunk(&1, c.states, c.status, c.m, bounds),
+      |> Task.async_stream(&chunk(&1, c.states, c.status, c.m, bounds, c.breaks),
         max_concurrency: workers,
         ordered: true,
         timeout: :infinity
@@ -79,20 +91,33 @@ defmodule Orbital.Conjunction.CloseApproach do
         }
       end)
     else
-      chunk(indexed, c.states, c.status, c.m, bounds)
+      chunk(indexed, c.states, c.status, c.m, bounds, c.breaks)
     end
   end
 
-  defp chunk(indexed, states, status, m, bounds) do
+  defp chunk(indexed, states, status, m, bounds, breaks) do
     {rows, gaps} =
       Enum.reduce(indexed, {[], []}, fn {id, i}, {acc, gaps} ->
         s = binary_part(states, 48 * i * m, 48 * m)
         flags = binary_part(status, i * m, m)
-        {hits, gap} = scan(s, flags, bounds, -1, id, acc, false, nil)
+        {hits, gap} = scan_runs(Map.get(breaks, i, []), s, flags, bounds, 0, id, acc, false)
         {hits, if(gap, do: [id | gaps], else: gaps)}
       end)
 
     %{intervals: Enum.reverse(rows), coverage_gaps: Enum.reverse(gaps)}
+  end
+
+  # A break invalidates only the interval. Retain both endpoints for
+  # adjacent continuous runs, even when both endpoint statuses are zero.
+  defp scan_runs([], s, flags, bounds, start, id, acc, gap),
+    do: scan(s, flags, bounds, start - 1, id, acc, gap, nil)
+
+  defp scan_runs([left | rest], s, flags, bounds, start, id, acc, _) do
+    n = left + 1 - start
+    <<part::binary-size(^n * 48), tail::binary>> = s
+    <<codes::binary-size(^n), more::binary>> = flags
+    {hits, _} = scan(part, codes, bounds, start - 1, id, acc, true, nil)
+    scan_runs(rest, tail, more, bounds, left + 1, id, hits, true)
   end
 
   defp scan(<<>>, <<>>, _, _, _, acc, gap, _), do: {acc, gap}

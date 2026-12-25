@@ -40,6 +40,7 @@ defmodule Orbital.Conjunction.Avoidance.Rescreen do
       horizon_s: {elem(elem(cat.grid, 0), 0), elem(elem(cat.grid, cat.m - 2), 1)},
       states_sha256: Encoding.sha256_hex(cat.states),
       status_sha256: Encoding.sha256_hex(cat.status),
+      breaks_sha256: Encoding.content_digest(Encoding.encode_value(Enum.sort(cat.breaks))),
       grid_sha256: Encoding.content_digest(Encoding.encode_value({cat.ids, cat.grid})),
       coverage_gaps: survivors.coverage_gaps,
       surviving_intervals: length(survivors.intervals),
