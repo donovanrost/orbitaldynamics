@@ -60,6 +60,7 @@ cmp "$bundle/reference-output.json" /tmp/orekit-j2-drag-envelope.json
 The runtime Elixir verifier is deterministic and offline. Regeneration uses
 network access only to retrieve checksum-pinned Maven artifacts.
 
-After regenerating, review the member list and input pins in `dataset.json`. From
-`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
-and review the printed pin before updating consumers.
+After regenerating, run `mix orbital.dataset.seal --check /absolute/bundle/path`
+from `packages/orbital_artifact` to compare with the existing descriptor.
+Only for an intentional change, review the differences, member list and input pins,
+then rerun without `--check` and update the index and affected references.

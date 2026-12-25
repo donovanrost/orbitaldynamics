@@ -36,8 +36,8 @@
     {
       "name": "README.md",
       "role": "documentation",
-      "sha256": "a4217591dd4e05ac5b9f39e07a4d7e0465e480521c351dca1dbd54407b3f6d90",
-      "byte_count": 1858
+      "sha256": "b143dc68a44011e2a68abf65d2c731f7f5e109c548faa021414473cc2731d21c",
+      "byte_count": 1955
     },
     {
       "name": "SequentialReference.java",
@@ -58,6 +58,6 @@
       "byte_count": 23955
     }
   ],
-  "sha256": "1d09c2d494faa8f7fecc7c183211328ca6a3213b3b6d8b52b60c80f291d54e65",
-  "byte_count": 31614
+  "sha256": "9924e75d0735494741e25f7f2c70cdefe0b12f81e17a6260b1db76381118dba9",
+  "byte_count": 31711
 }

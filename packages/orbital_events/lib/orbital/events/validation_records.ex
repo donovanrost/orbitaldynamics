@@ -24,7 +24,7 @@ defmodule Orbital.Events.ValidationRecords do
       "datasets" => [
         %{
           "ref" =>
-            "truth.orekit.leo_j2_drag_access_eclipse@sha256:9f417e4d0d0b76164aec758b937e0abae924394fb7ac1edee3d4ae4421662960",
+            "truth.orekit.leo_j2_drag_access_eclipse@sha256:fe66049d6cdaab7d0a2a6acb9bd717f8caf5d2f0ef2d3b3f69fb9f6c94ad460c",
           "version" => "1"
         }
       ],
@@ -53,7 +53,7 @@ defmodule Orbital.Events.ValidationRecords do
       "datasets" => [
         %{
           "ref" =>
-            "truth.orekit.leo_j2_drag_access_eclipse@sha256:9f417e4d0d0b76164aec758b937e0abae924394fb7ac1edee3d4ae4421662960",
+            "truth.orekit.leo_j2_drag_access_eclipse@sha256:fe66049d6cdaab7d0a2a6acb9bd717f8caf5d2f0ef2d3b3f69fb9f6c94ad460c",
           "version" => "1"
         }
       ],
@@ -70,7 +70,7 @@ defmodule Orbital.Events.ValidationRecords do
       "datasets" => [
         %{
           "ref" =>
-            "truth.event_search_orekit@sha256:3dc3f3d7bfa1a285877a114e08c52fe5c3eb999fc1d75a8e62bfae3103f68ae6",
+            "truth.event_search_orekit@sha256:8aac59149087f27e5751b9aa8a98fde0f95e652915346733b257c07ce56bb297",
           "version" => "1"
         }
       ],

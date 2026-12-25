@@ -105,6 +105,7 @@ Elixir step refinement, 0.002 mm for Orekit step refinement and 0.020 mm
 for cross-code disagreement at the tight IERS cap. Their norm bounds sum
 to 0.972 mm, leaving 0.028 mm within the 1 mm end-to-end bound.
 
-After regenerating, review the member list and input pins in `dataset.json`. From
-`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
-and review the printed pin before updating consumers.
+After regenerating, run `mix orbital.dataset.seal --check /absolute/bundle/path`
+from `packages/orbital_artifact` to compare with the existing descriptor.
+Only for an intentional change, review the differences, member list and input pins,
+then rerun without `--check` and update the index and affected references.

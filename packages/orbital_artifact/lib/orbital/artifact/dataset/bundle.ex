@@ -46,16 +46,34 @@ defmodule Orbital.Artifact.Dataset.Bundle do
     seam = opts[:read_seam]
 
     with {:ok, root} <- Reader.validate_root(root),
-         {:ok, stat} <- descriptor_stat(root),
-         {:ok, bytes} <- Reader.read(root, @descriptor, sha, stat.size, @descriptor_limit, seam),
-         {:ok, fields} <- decode_json_strict(bytes),
-         {:ok, d} <- validate(fields),
+         {:ok, d} <- descriptor(root, sha, seam),
          :ok <- verify_ref(d, ref),
          :ok <- inventory(root, d.members),
          {:ok, members} <- read_members(root, d.members, seam) do
       {:ok, %{descriptor: d, members: members}}
     else
       {:error, reason} -> {:error, {ref["ref"], reason}}
+    end
+  end
+
+  defp descriptor(root, sha, seam) do
+    with {:ok, stat} <- descriptor_stat(root),
+         {:ok, bytes} <- Reader.read(root, @descriptor, sha, stat.size, @descriptor_limit, seam),
+         {:ok, fields} <- decode_json_strict(bytes),
+         do: validate(fields)
+  end
+
+  @doc "Compare regenerated files with the local descriptor without changing any pins."
+  def check(root) do
+    with {:ok, root} <- Reader.validate_root(root),
+         {:ok, d} <- descriptor(root, nil, nil) do
+      errors = inventory_errors(root, d.members)
+      drift = for m <- d.members, {:error, reason} <- [read_member(root, m, nil)], do: reason
+
+      case errors ++ drift do
+        [] -> :ok
+        problems -> {:error, problems}
+      end
     end
   end
 
@@ -110,10 +128,17 @@ defmodule Orbital.Artifact.Dataset.Bundle do
 
   # Only descend into directories declared by the inventory.
   defp inventory(root, members) do
+    case inventory_errors(root, members) do
+      [] -> :ok
+      [first | _] -> {:error, first}
+    end
+  end
+
+  defp inventory_errors(root, members) do
     tree = Enum.reduce(members, %{}, fn m, acc -> add(acc, Path.split(m["name"])) end)
-    check(root, "", Map.put(tree, @descriptor, :file))
+    compare_tree(root, "", Map.put(tree, @descriptor, :file))
   catch
-    :conflict -> {:error, :member_path_conflict}
+    :conflict -> [:member_path_conflict]
   end
 
   defp add(:file, _), do: throw(:conflict)
@@ -123,42 +148,43 @@ defmodule Orbital.Artifact.Dataset.Bundle do
 
   defp add(tree, [dir | rest]), do: Map.put(tree, dir, add(Map.get(tree, dir, %{}), rest))
 
-  defp check(root, dir, tree) do
-    with {:ok, files} <- File.ls(Path.join(root, dir)) do
-      names = Map.keys(tree)
+  defp compare_tree(root, dir, tree) do
+    case File.ls(Path.join(root, dir)) do
+      {:ok, files} ->
+        names = Map.keys(tree)
+        missing = for name <- names -- files, do: {:missing_member, Path.join(dir, name)}
+        extra = for name <- files -- names, do: {:extra_member, Path.join(dir, name)}
 
-      cond do
-        names -- files != [] ->
-          {:error, {:missing_member, Path.join(dir, hd(names -- files))}}
+        children =
+          Enum.flat_map(tree, fn
+            {_, :file} ->
+              []
 
-        files -- names != [] ->
-          {:error, {:extra_member, Path.join(dir, hd(files -- names))}}
-
-        true ->
-          Enum.reduce_while(tree, :ok, fn
-            {_, :file}, :ok ->
-              {:cont, :ok}
-
-            {name, sub}, :ok ->
+            {name, sub} ->
               relative = Path.join(dir, name)
 
-              with {:ok, %{type: :directory}} <- File.lstat(Path.join(root, relative)),
-                   :ok <- check(root, relative, sub) do
-                {:cont, :ok}
-              else
-                {:error, _} = error -> {:halt, error}
-                _ -> {:halt, {:error, {:invalid_directory, relative}}}
+              case File.lstat(Path.join(root, relative)) do
+                {:ok, %{type: :directory}} -> compare_tree(root, relative, sub)
+                _ -> [{:invalid_directory, relative}]
               end
           end)
-      end
+
+        missing ++ extra ++ children
+
+      {:error, reason} ->
+        [{:file_error, dir, reason}]
     end
+  end
+
+  defp read_member(root, m, seam) do
+    Reader.read(root, m["name"], m["sha256"], m["byte_count"], @file_limit, seam)
   end
 
   defp read_members(root, members, seam) do
     Enum.reduce_while(members, {:ok, %{}}, fn m, {:ok, acc} ->
       name = m["name"]
 
-      case Reader.read(root, name, m["sha256"], m["byte_count"], @file_limit, seam) do
+      case read_member(root, m, seam) do
         {:ok, bytes} -> {:cont, {:ok, Map.put(acc, name, bytes)}}
         error -> {:halt, error}
       end

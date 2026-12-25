@@ -183,10 +183,10 @@ defmodule Orbital.Campaign.Validation.Level5ContractFixtures do
   @snapshot Orbital.Artifact.Dataset.Bundle.load!(Path.dirname(@orientation), %{
               dataset: %{
                 "ref" =>
-                  "truth.campaign.orientation@sha256:e18d77cb70c6193ad8c286bef4009a5d271b0133e328cef3c8d1f4cac658c196",
+                  "truth.campaign.orientation@sha256:af6654a000a4769c1db5c785dba64c7dd455a744dcb17dda2efe4cd90184d81b",
                 "version" => "1"
               },
-              sha256: "073dc4f25a624882a23727746d670f753b8edfcfd155295786f12977da69b93a"
+              sha256: "04d38d78d59a5eb31a58f020497cada7bb613669ebd9daee2df1817447eda8ad"
             }).members["finals2000A.all"]
   def eop do
     alias Orbital.Foundation.Epoch

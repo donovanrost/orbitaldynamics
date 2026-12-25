@@ -13,6 +13,7 @@ The three sight lines have geometric elevations of 12°, 37° and 63°, and slan
 
 Two-way values use half the round trip. The atmosphere rows use independently determined event positions, with Niell mapping evaluated per leg for 2.3 m dry and 0.12 m wet zenith delay. The Orekit constant-delay range modifier supplied with the tag-elevation slant delay differs from per-leg mapping by 0.006–0.389 mm in these cases. Further rows check both mapping functions at three dates and record Orekit apparent elevation. The refraction test independently evaluates ITU-R P.834-9 equations (13) and (14) using the Orekit geometric elevation. The ordinary station reference test reads all numerical inputs offline.
 
-After regenerating, review the member list and input pins in `dataset.json`. From
-`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
-and review the printed pin before updating consumers.
+After regenerating, run `mix orbital.dataset.seal --check /absolute/bundle/path`
+from `packages/orbital_artifact` to compare with the existing descriptor.
+Only for an intentional change, review the differences, member list and input pins,
+then rerun without `--check` and update the index and affected references.

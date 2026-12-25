@@ -21,3 +21,4 @@ run_exchange() {
 run_exchange generate
 (cd "$pkg" && mix run dev/encode_orekit.exs)
 run_exchange verify
+(cd "$pkg/../orbital_artifact" && mix orbital.dataset.seal --check "$here")

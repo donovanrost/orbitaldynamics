@@ -75,6 +75,7 @@ direction and range errors were 0.01055 degrees and 13,929 km. The analytical
 provider rejects epochs outside that inclusive window. In the 30-day GEO comparison
 with an identical DE440 Moon the final positions differed by 8.45 m.
 
-After regenerating, review the member list and input pins in `dataset.json`. From
-`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
-and review the printed pin before updating consumers.
+After regenerating, run `mix orbital.dataset.seal --check /absolute/bundle/path`
+from `packages/orbital_artifact` to compare with the existing descriptor.
+Only for an intentional change, review the differences, member list and input pins,
+then rerun without `--check` and update the index and affected references.

@@ -9,7 +9,7 @@ defmodule Orbital.Conjunction.ValidationRecords do
         "datasets" => [
           %{
             "ref" =>
-              "standard_suite.cara@sha256:e72862f19fbd0b32e01ea1fd836a4d812db7b0df3a330fd13c8df05b84ecf794",
+              "standard_suite.cara@sha256:7b912692c6b01f3582624a3f935fd2302ed19a017ce8078b77b781cc1191c654",
             "version" => "1"
           }
         ],
@@ -32,7 +32,7 @@ defmodule Orbital.Conjunction.ValidationRecords do
         "datasets" => [
           %{
             "ref" =>
-              "standard_suite.cara@sha256:e72862f19fbd0b32e01ea1fd836a4d812db7b0df3a330fd13c8df05b84ecf794",
+              "standard_suite.cara@sha256:7b912692c6b01f3582624a3f935fd2302ed19a017ce8078b77b781cc1191c654",
             "version" => "1"
           }
         ],
@@ -52,7 +52,7 @@ defmodule Orbital.Conjunction.ValidationRecords do
         "datasets" => [
           %{
             "ref" =>
-              "standard_suite.cara@sha256:e72862f19fbd0b32e01ea1fd836a4d812db7b0df3a330fd13c8df05b84ecf794",
+              "standard_suite.cara@sha256:7b912692c6b01f3582624a3f935fd2302ed19a017ce8078b77b781cc1191c654",
             "version" => "1"
           },
           %{
@@ -79,7 +79,7 @@ defmodule Orbital.Conjunction.ValidationRecords do
         "datasets" => [
           %{
             "ref" =>
-              "standard_suite.cara@sha256:e72862f19fbd0b32e01ea1fd836a4d812db7b0df3a330fd13c8df05b84ecf794",
+              "standard_suite.cara@sha256:7b912692c6b01f3582624a3f935fd2302ed19a017ce8078b77b781cc1191c654",
             "version" => "1"
           }
         ],

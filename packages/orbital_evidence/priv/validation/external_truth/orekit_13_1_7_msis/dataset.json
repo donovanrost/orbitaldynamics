@@ -78,8 +78,8 @@
     {
       "name": "README.md",
       "role": "documentation",
-      "sha256": "6429db6cd3b35ce66499ec7e9cd716f8ba7b1bfd56437c2e04d429ed9e8e7337",
-      "byte_count": 2957
+      "sha256": "6153e1ff392612a25f91b37679f2a5a3f4081f89420072944304d4e452d8d602",
+      "byte_count": 3054
     },
     {
       "name": "compare_arcs.exs",
@@ -136,6 +136,6 @@
       "byte_count": 2216
     }
   ],
-  "sha256": "79b316775fb05f5796400a09dfabfbdfaf9dbc835d9ce74590954a3940c8cbd8",
-  "byte_count": 52677
+  "sha256": "832eba6463dfdc9ccbff40b55bef69de2d9490401843b4e20be6e14ac92d911f",
+  "byte_count": 52774
 }

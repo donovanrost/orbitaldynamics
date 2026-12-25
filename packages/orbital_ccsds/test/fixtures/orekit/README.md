@@ -4,6 +4,7 @@ Orekit 13.1.7 reads the Annex G inputs and writes both encodings. Its JSON summa
 
 Run `./generate.sh` with Docker, Python 3, Elixir and network access. The image is pinned by digest and used Temurin OpenJDK 21.0.9+10. The locks identify all jars, the UTC history and the small DE405 test excerpt used to resolve celestial bodies. The second exchange runs the Elixir writers, then asks Orekit to parse their exact output. Tests compare the resulting summaries in both directions and regenerate the Elixir bytes offline.
 
-After regenerating, review the member list and input pins in `dataset.json`. From
-`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
-and review the printed pin before updating consumers.
+After regenerating, run `mix orbital.dataset.seal --check /absolute/bundle/path`
+from `packages/orbital_artifact` to compare with the existing descriptor.
+Only for an intentional change, review the differences, member list and input pins,
+then rerun without `--check` and update the index and affected references.

@@ -50,8 +50,8 @@
     {
       "name": "README.md",
       "role": "documentation",
-      "sha256": "2e060cc176c772932eb79bb7a005ff72c29bf2b05f83adc4058f262267e0d765",
-      "byte_count": 4378
+      "sha256": "3e947ff45f55dcf70ca4aa08afaf6d007498655de090156d2a516e88bf6a9146",
+      "byte_count": 4475
     },
     {
       "name": "SolarReference.java",
@@ -78,6 +78,6 @@
       "byte_count": 2789
     }
   ],
-  "sha256": "67edb49bdcb6a8fa1170d70f25cc211584185abf23d2c3a7321eb4c70a959146",
-  "byte_count": 129893
+  "sha256": "b199dc2b5d25583df5996450ab3392926d5808c24eb37928a2b6d4321b6553a1",
+  "byte_count": 129990
 }

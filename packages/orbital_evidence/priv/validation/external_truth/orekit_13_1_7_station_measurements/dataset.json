@@ -36,8 +36,8 @@
     {
       "name": "README.md",
       "role": "documentation",
-      "sha256": "9118bc030c60c7ff31962ecc0fb2c6604763d34fdea99867c8d6ae65ec421dda",
-      "byte_count": 2362
+      "sha256": "0a49f16e4ca5c6ebc07c0b7f081e60f8b2d40ec9359404d3b0fbfe93b082fc8a",
+      "byte_count": 2459
     },
     {
       "name": "StationReference.java",
@@ -58,6 +58,6 @@
       "byte_count": 17000
     }
   ],
-  "sha256": "da17c8c14a47b78c8115676cb8112295b6ac3fcdae52faada331664bd2fae0b8",
-  "byte_count": 26296
+  "sha256": "f8c5422de3dc9ea46fd51e30c402837d7ff65afc0f1c789a1bdbee807a94a6c1",
+  "byte_count": 26393
 }

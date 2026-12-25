@@ -67,8 +67,8 @@
     {
       "name": "README.md",
       "role": "documentation",
-      "sha256": "02a0c1b29057325997701807d6e350700cb8cff5a7f4d844cf5a460aafcfac8f",
-      "byte_count": 1085
+      "sha256": "af9fef07b6d0d1bb886eb5f7b75ffaa367c8bc288f7d52e202db2b8f13ffd612",
+      "byte_count": 1182
     },
     {
       "name": "adm.sh",
@@ -223,8 +223,8 @@
     {
       "name": "generate.sh",
       "role": "generator",
-      "sha256": "46c69df922ceeaf278d4cacdfdc660faba6c5664dac9dccda2c7176d1220d530",
-      "byte_count": 969
+      "sha256": "00da84276c1c0e543e12305c8fc1e37afb37f5cf70a011c67af8501a69997751",
+      "byte_count": 1045
     },
     {
       "name": "generated/g02.json",
@@ -383,6 +383,6 @@
       "byte_count": 932
     }
   ],
-  "sha256": "013efdf1ef8df37fe350ff74eca898bcc9650ca9e2cd748362022e6ebcaf863e",
-  "byte_count": 105500
+  "sha256": "daf31bcf5aa7504b57f8354f9e01fde68cb2a0f5f9e59a00cb24fb04e239c64e",
+  "byte_count": 105673
 }

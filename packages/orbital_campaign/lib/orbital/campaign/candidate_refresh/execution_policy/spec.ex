@@ -34,7 +34,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Spec do
 
   @external_dataset %{
     "ref" =>
-      "truth.orekit.leo_j2_drag_access_eclipse@sha256:9f417e4d0d0b76164aec758b937e0abae924394fb7ac1edee3d4ae4421662960",
+      "truth.orekit.leo_j2_drag_access_eclipse@sha256:fe66049d6cdaab7d0a2a6acb9bd717f8caf5d2f0ef2d3b3f69fb9f6c94ad460c",
     "version" => "1"
   }
 

@@ -37,8 +37,8 @@
     {
       "name": "README.md",
       "role": "documentation",
-      "sha256": "9e5ee1870059fdd32106aeec4c4f9ce559e05e0f3dbf93495b5fbd37e0ef488a",
-      "byte_count": 1256
+      "sha256": "d7d174fa146ea0b96e5027155ca95fa2ed7bd09ed02f25c4da0e43031f08870d",
+      "byte_count": 1353
     },
     {
       "name": "absent.txt",
@@ -101,6 +101,6 @@
       "byte_count": 1605
     }
   ],
-  "sha256": "686deb0ee50efbab800c8c0f9ac8163a826e87697170fa0c1dba7e55b9711d21",
-  "byte_count": 81240
+  "sha256": "43ce4622112d9b0ffdc57747a26317d308c2b7eb88572aaa8c6b8f780fbee972",
+  "byte_count": 81337
 }

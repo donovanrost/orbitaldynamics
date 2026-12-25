@@ -20,10 +20,10 @@ defmodule Orbital.MissionReference.AttitudePathCheck do
   @pin %{
     dataset: %{
       "ref" =>
-        "truth.attitude_path_orekit@sha256:b3f30612691c84b8d6e7dc186b607b0cbf73f890e696020491174cc1598476b3",
+        "truth.attitude_path_orekit@sha256:6bd645065e6113c4752dff0fb59cdc690faaff2707e88d5d22fe23591b7b4954",
       "version" => "1"
     },
-    sha256: "c8cebaa834177bfafd0e2018796a876b1e9635f840afa5b27bbc5a138c156f05"
+    sha256: "f467cb6b3053439f4a8a3147806670c8e0288769b540a8e87fe4374aad42d26e"
   }
   @tolerances %{
     "orientation_quaternion_norm" => 1.0e-12,

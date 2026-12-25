@@ -31,8 +31,8 @@
     {
       "name": "README.md",
       "role": "documentation",
-      "sha256": "8cc84fc8029d6bb7d2facb92a64cda677651c6ba2dfeb5eefdb896a62b3842d6",
-      "byte_count": 1456
+      "sha256": "8fd2036dab8294df916e13fe57f0ac3e8b1038e3083eaac8772b94a7d3c31a1f",
+      "byte_count": 1553
     },
     {
       "name": "attribute_excerpt.py",
@@ -53,6 +53,6 @@
       "byte_count": 910
     }
   ],
-  "sha256": "d98125b0d16d00252474dc94c42d7cb1d29043ae8708bf4b17fa1af280745d2e",
-  "byte_count": 188025
+  "sha256": "b07d96e3e0644eed6cb41217c71a4ec7ece240e74a5acde6813ced0a28766816",
+  "byte_count": 188122
 }

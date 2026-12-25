@@ -23,6 +23,7 @@ frame-bias realization and the repository's IAU 2006 bias. UTC adds 30 microseco
 speed for the difference between the two time-scale models. All velocity errors must stay
 under one micrometre per second.
 
-After regenerating, review the member list and input pins in `dataset.json`. From
-`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
-and review the printed pin before updating consumers.
+After regenerating, run `mix orbital.dataset.seal --check /absolute/bundle/path`
+from `packages/orbital_artifact` to compare with the existing descriptor.
+Only for an intentional change, review the differences, member list and input pins,
+then rerun without `--check` and update the index and affected references.

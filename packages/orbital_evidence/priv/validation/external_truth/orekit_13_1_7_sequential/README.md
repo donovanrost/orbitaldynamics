@@ -6,6 +6,7 @@ Two independent filters start from the same perturbed Cartesian prior in EME2000
 
 Hipparchus `AbstractKalmanFilter.correct` computes the Joseph covariance update. Tight integration makes propagation differences small in the PV comparison. The station model uses the receive-time derivative of light-time range, while Orekit's RangeRate uses its two-participant range-rate observable. On this fixture the resulting posterior position components agree within 4 cm, velocity within 0.3 mm/s and normalized covariance entries within 1e-7. The largest component difference across all station epochs is 0.00401 posterior standard deviations. The PV filter and smoother agree within 2e-8 m and 3e-12 in normalized covariance.
 
-After regenerating, review the member list and input pins in `dataset.json`. From
-`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
-and review the printed pin before updating consumers.
+After regenerating, run `mix orbital.dataset.seal --check /absolute/bundle/path`
+from `packages/orbital_artifact` to compare with the existing descriptor.
+Only for an intentional change, review the differences, member list and input pins,
+then rerun without `--check` and update the index and affected references.

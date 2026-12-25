@@ -14,10 +14,10 @@ defmodule Orbital.MissionReference.BaselineCheck do
   @pin %{
     dataset: %{
       "ref" =>
-        "truth.mission_analysis_orekit@sha256:9bbb7b30c97be1ce0349af548f97e48bca93b5262aa0697a368a7c5e666b1619",
+        "truth.mission_analysis_orekit@sha256:9599e57dd17063fa0ba3016bb6949afbd13e2a514c97dbf2b6e623d1a3003227",
       "version" => "1"
     },
-    sha256: "8674ffb14126c8d344b439e03178a7f802a29223ea14ac56ff98acdb4524bea4"
+    sha256: "29b6d171d5e9a827d04277a49255153f6168db8ab96ca9d5a8f226d011d405d5"
   }
   @header "elapsed_s,x_m,y_m,z_m,vx_m_s,vy_m_s,vz_m_s,range_m,elevation_deg,target_sun_elevation_deg,off_nadir_deg,sunlit"
   @tolerances %{

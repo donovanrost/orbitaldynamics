@@ -42,8 +42,8 @@
     {
       "name": "README.md",
       "role": "documentation",
-      "sha256": "6ddb0e19b88ba485eefd413a7da77cc08e8d884a8bcb647c573f22b3b35c503d",
-      "byte_count": 1251
+      "sha256": "a1138893bceb7b192ffc048f91720302685d53bcac8234c07d2c4d9f97f2f5c9",
+      "byte_count": 1348
     },
     {
       "name": "fit.csv",
@@ -64,6 +64,6 @@
       "byte_count": 3010
     }
   ],
-  "sha256": "19c57a2dc6fd1d0b54d69bd8b01d1734cf56cf07cd4a889ad3d440ba7d07531f",
-  "byte_count": 12436
+  "sha256": "5e1186c2ba36473639d3a2fc0503373b750308006787fbf9a2d39b6672251316",
+  "byte_count": 12533
 }

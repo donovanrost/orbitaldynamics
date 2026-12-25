@@ -34,8 +34,8 @@
     {
       "name": "README.md",
       "role": "documentation",
-      "sha256": "ffdc6c4fab189494bdea0b5be37a8e5d547064b881fd5f9d0cce9cad85c6cb4d",
-      "byte_count": 3002
+      "sha256": "458ae11f4bbfde5c0b5369e4aeb9bf8fe3cd7c463f08a712a6b2798f1e7a453f",
+      "byte_count": 3099
     },
     {
       "name": "case.properties",
@@ -74,6 +74,6 @@
       "byte_count": 8710
     }
   ],
-  "sha256": "224ef648d622c17f693d6f2e1b899ff248a80b7d859fb1682ab3397185d5d746",
-  "byte_count": 21911
+  "sha256": "e25413b0e6e680328a40c8beb848f5dae8fb51e72d667ced49af627c7d7e78ec",
+  "byte_count": 22008
 }

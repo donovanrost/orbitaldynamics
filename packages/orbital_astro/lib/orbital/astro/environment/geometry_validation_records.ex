@@ -24,7 +24,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
           },
           %{
             "ref" =>
-              "truth.orekit.itrf_eop_mission_baseline@sha256:224ef648d622c17f693d6f2e1b899ff248a80b7d859fb1682ab3397185d5d746",
+              "truth.orekit.itrf_eop_mission_baseline@sha256:e25413b0e6e680328a40c8beb848f5dae8fb51e72d667ced49af627c7d7e78ec",
             "version" => "1"
           }
         ],
@@ -132,7 +132,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
           },
           %{
             "ref" =>
-              "truth.orekit.itrf_eop_mission_baseline@sha256:224ef648d622c17f693d6f2e1b899ff248a80b7d859fb1682ab3397185d5d746",
+              "truth.orekit.itrf_eop_mission_baseline@sha256:e25413b0e6e680328a40c8beb848f5dae8fb51e72d667ced49af627c7d7e78ec",
             "version" => "1"
           }
         ],

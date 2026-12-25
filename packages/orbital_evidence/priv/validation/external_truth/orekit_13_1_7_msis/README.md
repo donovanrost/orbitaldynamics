@@ -12,6 +12,7 @@ The synthetic weather input deliberately varies adjacent days and three-hour slo
 
 Each dated partials file stores the initial inertial air velocity in km/s, followed by the three rows of the Orekit Cartesian acceleration Jacobian in position-then-velocity column order. Run `crossing_stm.exs /path/to/SW-All.csv tight` through `mix run` to compare a 250 × 450 km orbit against two Richardson refinements with a 5 s step cap.
 
-After regenerating, review the member list and input pins in `dataset.json`. From
-`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
-and review the printed pin before updating consumers.
+After regenerating, run `mix orbital.dataset.seal --check /absolute/bundle/path`
+from `packages/orbital_artifact` to compare with the existing descriptor.
+Only for an intentional change, review the differences, member list and input pins,
+then rerun without `--check` and update the index and affected references.

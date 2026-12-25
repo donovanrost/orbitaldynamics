@@ -5,10 +5,10 @@ defmodule Orbital.MissionReference.WheelCheck do
   @pin %{
     dataset: %{
       "ref" =>
-        "truth.reaction_wheels@sha256:4c4cf65049cd385e46dcbf9dfaaa5af9bd1cb8a610a9ddab81dbd607ab02f30d",
+        "truth.reaction_wheels@sha256:7db837020e8eb03a6037cb4ce08d5f3f7ea108281051c6f0992c22c693d5d1dc",
       "version" => "1"
     },
-    sha256: "8e53f39024c42284b2dbd1d704d245bad517486064ffb62c372f84d40ae0f035"
+    sha256: "dcf17b3e098f54183d0ce4ac902ee34aa59e61c05823d9d62cc762d414a29557"
   }
   @ids ~w(stationary_zero stationary_disturbance external_unloading principal_acceleration unequal_inertia_rotating_body changing_axis_disturbance momentum_saturation gyroscopic_motor_saturation)
 

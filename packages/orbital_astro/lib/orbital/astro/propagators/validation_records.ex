@@ -37,7 +37,7 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
       "datasets" => [
         %{
           "ref" =>
-            "truth.orekit.itrf_eop_mission_baseline@sha256:224ef648d622c17f693d6f2e1b899ff248a80b7d859fb1682ab3397185d5d746",
+            "truth.orekit.itrf_eop_mission_baseline@sha256:e25413b0e6e680328a40c8beb848f5dae8fb51e72d667ced49af627c7d7e78ec",
           "version" => "1"
         }
       ],
@@ -103,12 +103,12 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
       "datasets" => [
         %{
           "ref" =>
-            "truth.orekit.j2_drag_envelope@sha256:7f5d12fdd769a8fb16d672462762e0c9dc38b6b28417dc3460b7ac09fe628861",
+            "truth.orekit.j2_drag_envelope@sha256:533f3179aef9e45363e587dc6a7ce6b550aa96aa0abb424ff691eea549e10f34",
           "version" => "1"
         },
         %{
           "ref" =>
-            "truth.orekit.leo_j2_drag_access_eclipse@sha256:9f417e4d0d0b76164aec758b937e0abae924394fb7ac1edee3d4ae4421662960",
+            "truth.orekit.leo_j2_drag_access_eclipse@sha256:fe66049d6cdaab7d0a2a6acb9bd717f8caf5d2f0ef2d3b3f69fb9f6c94ad460c",
           "version" => "1"
         }
       ],
@@ -166,7 +166,7 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
       "datasets" => [
         %{
           "ref" =>
-            "truth.orekit.itrf_eop_mission_baseline@sha256:224ef648d622c17f693d6f2e1b899ff248a80b7d859fb1682ab3397185d5d746",
+            "truth.orekit.itrf_eop_mission_baseline@sha256:e25413b0e6e680328a40c8beb848f5dae8fb51e72d667ced49af627c7d7e78ec",
           "version" => "1"
         }
       ],

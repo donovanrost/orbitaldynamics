@@ -29,6 +29,22 @@ defmodule Orbital.Artifact.Dataset.BundleTest do
     %{dir: dir, pin: pin, bytes: bytes}
   end
 
+  test "check reports regeneration drift without rewriting the descriptor", %{
+    dir: dir,
+    bytes: bytes
+  } do
+    check = fn -> Mix.Tasks.Orbital.Dataset.Seal.run(["--check", dir]) end
+    assert :ok = check.()
+    File.write!(Path.join(dir, "data/vector"), "xyz")
+    File.write!(Path.join(dir, ".extra"), "")
+    error = assert_raise Mix.Error, check
+    assert error.message =~ "data/vector"
+    assert error.message =~ ".extra"
+    File.rm!(Path.join(dir, "data/vector"))
+    assert_raise Mix.Error, ~r/missing_member.*data\/vector/, check
+    assert File.read!(Path.join(dir, "dataset.json")) == bytes
+  end
+
   test "read exact bytes and compare independent pins", %{dir: dir, pin: pin, bytes: bytes} do
     b = Bundle.load!(dir, pin)
     assert b.members == %{"data/vector" => "abc"}

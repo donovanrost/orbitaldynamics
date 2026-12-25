@@ -35,6 +35,7 @@ Background: [MIT Euler-equation notes](https://ocw.mit.edu/courses/16-07-dynamic
 The reference integrates the extended total momentum including the wheel rotors;
 the hardware and motion cases are invented.
 
-After regenerating, review the member list and input pins in `dataset.json`. From
-`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
-and review the printed pin before updating consumers.
+After regenerating, run `mix orbital.dataset.seal --check /absolute/bundle/path`
+from `packages/orbital_artifact` to compare with the existing descriptor.
+Only for an intentional change, review the differences, member list and input pins,
+then rerun without `--check` and update the index and affected references.

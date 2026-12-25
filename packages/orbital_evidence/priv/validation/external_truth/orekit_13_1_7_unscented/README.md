@@ -6,6 +6,7 @@ The generator uses the prior, EME2000 trajectory, WGS-84 station and eight 30-se
 
 Across all eight updates, the largest difference in estimated components divided by their Orekit posterior standard deviations was 3.5e-9 for PV and 0.00401 for station measurements. The largest covariance differences divided by σᵢσⱼ were 2.0e-9 and 9.5e-8 respectively. The station models differ in their receive-time range-rate treatment.
 
-After regenerating, review the member list and input pins in `dataset.json`. From
-`packages/orbital_artifact` run `mix orbital.dataset.seal /absolute/bundle/path`
-and review the printed pin before updating consumers.
+After regenerating, run `mix orbital.dataset.seal --check /absolute/bundle/path`
+from `packages/orbital_artifact` to compare with the existing descriptor.
+Only for an intentional change, review the differences, member list and input pins,
+then rerun without `--check` and update the index and affected references.

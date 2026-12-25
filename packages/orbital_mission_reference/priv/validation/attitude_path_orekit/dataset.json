@@ -35,8 +35,8 @@
     {
       "name": "README.md",
       "role": "documentation",
-      "sha256": "2e916565df97e76a42643f591b540240584173dea76f257808824caf97b0fcfc",
-      "byte_count": 7616
+      "sha256": "2ed853b576fbef75f0baae8eaec637608dd2de1c4fdeff907aedc3292a06f84c",
+      "byte_count": 7713
     },
     {
       "name": "attitude-study.json",
@@ -153,6 +153,6 @@
       "byte_count": 3348
     }
   ],
-  "sha256": "b3f30612691c84b8d6e7dc186b607b0cbf73f890e696020491174cc1598476b3",
-  "byte_count": 956492
+  "sha256": "6bd645065e6113c4752dff0fb59cdc690faaff2707e88d5d22fe23591b7b4954",
+  "byte_count": 956589
 }

@@ -122,6 +122,11 @@ the descriptor, 32 MB per member and 64 MB total payload. Read the returned `mem
 to use the verified bytes. The loader never fetches upstream inputs. A generator can
 check an external input with `Bundle.input_digest!/2`.
 
+After regeneration, run `mix orbital.dataset.seal --check /absolute/bundle/path`.
+This compares the files against the existing local descriptor and reports drift without
+writing. Review every discrepancy. Seal only an intentional change, then update the
+independent descriptor pin and affected references.
+
 For a new collection, prepare `dataset.json` with kind, version, source, provenance and
 a member list of name and role pairs. After reviewing the inputs and payload, run
 `mix orbital.dataset.seal /absolute/bundle/path` from this package. The task refreshes

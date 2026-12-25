@@ -1,7 +1,14 @@
 defmodule Mix.Tasks.Orbital.Dataset.Seal do
   use Mix.Task
-  @shortdoc "Refresh a reviewed dataset.json member list and print its new pin"
+  @shortdoc "Check regenerated members with --check or seal an intentional change"
   @impl true
+  def run(["--check", dir]) do
+    case Orbital.Artifact.Dataset.Bundle.check(dir) do
+      :ok -> :ok
+      {:error, errors} -> Mix.raise(Enum.map_join(List.wrap(errors), "\n", &inspect/1))
+    end
+  end
+
   def run([dir]) do
     dir
     |> Path.expand()
