@@ -243,21 +243,42 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
     end
   end
 
-  test "a circuit append checks the booked prefix and refuses before sampling paths" do
+  defp circuit_proposals(first_start, screens) do
     circuit =
       Orbital.MissionAnalysis.CircuitFixture.config() |> Map.put("phase_load_w", @zero_heat)
 
     modes = %{@modes | "bad" => @modes["good"], "good" => @modes["bad"]}
 
-    evaluate = fn screens ->
-      options = %{sequential: true, global: true, checkpoints: true, screens: screens}
+    options = %{
+      sequential: true,
+      first_start: first_start,
+      global: true,
+      checkpoints: true,
+      screens: screens
+    }
 
-      Orbital.MissionAnalysis.Budget.with_stage_times(fn ->
-        run("battery", Resource.Battery, circuit, modes, options)
-      end)
-    end
+    Orbital.MissionAnalysis.Budget.with_stage_times(fn ->
+      run("battery", Resource.Battery, circuit, modes, options)
+    end)
+  end
 
-    assert {{:ok, [booking], [first, second], balances, report}, counts} = evaluate.(true)
+  test "inserting before a circuit booking checks the outgoing path before refusing on power" do
+    assert {{:ok, [booking], [first, second], _, _}, counts} = circuit_proposals(80, true)
+    assert booking["starts_at_s"] == 80
+    assert first["reason"] == "selected"
+    assert counts["early_resource_assessments"] == 1
+    refute counts["early_resource_refusals"]
+
+    [attempt] = second["attitude_assessment"]["attempts"]
+    assert attempt["start_s"] == 60
+    assert attempt["reason"] == ":resource_feasibility_violated"
+    assert attempt["path_checks"]["outgoing"]["status"] == "supported"
+  end
+
+  test "a circuit append checks the booked prefix and refuses before sampling paths" do
+    assert {{:ok, [booking], [first, second], balances, report}, counts} =
+             circuit_proposals(25, true)
+
     assert counts["early_resource_assessments"] == 2
     assert counts["early_resource_refusals"] == 1
     assert counts["battery_prefix_hits"] == 2
@@ -266,7 +287,9 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
     assert attempt["reason"] == ":resource_feasibility_violated"
     assert attempt["path_checks"] == %{}
 
-    assert {{:ok, [^booking], [^first, control], ^balances, other}, late} = evaluate.(false)
+    assert {{:ok, [^booking], [^first, control], ^balances, other}, late} =
+             circuit_proposals(25, false)
+
     refute late["early_resource_assessments"]
     [full] = control["attitude_assessment"]["attempts"]
     assert full["path_checks"]["terminal"]["status"] == "supported"
