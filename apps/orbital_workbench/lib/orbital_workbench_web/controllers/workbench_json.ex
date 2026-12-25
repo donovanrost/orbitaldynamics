@@ -67,6 +67,7 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
       manufacturer: c.record["part"]["manufacturer"],
       part_number: c.record["part"]["part_number"],
       values: c.values,
+      default_placement: Catalog.Component.placement(c),
       variants: Enum.map(c.bindings, & &1["model"]["variant"]),
       used_by: used
     }
@@ -74,12 +75,13 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
 
   def component(c) do
     Cache.fetch(:inspector, {c.id, c.sha256}, fn ->
-      {:ok, s} = Store.compose(%{c.id => c})
+      s = Store.inspect_snapshot(c)
+      models = MapSet.new(c.bindings, & &1["model"])
 
       {:ok, report} =
         Orbital.Components.Fidelity.catalog(
           s,
-          Orbital.MissionReference.Design.fidelity_declarations()
+          Enum.filter(Bindings.declarations(c.kind), &MapSet.member?(models, &1["model"]))
         )
 
       entry = Enum.find(report["entries"], &(&1["component"]["id"] == c.record["id"]))

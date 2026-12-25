@@ -12,12 +12,19 @@ defmodule OrbitalWorkbench.Catalog.Cache do
     if :ets.whereis(__MODULE__) == :undefined, do: fun.(), else: cached(group, key, fun)
   end
 
-  defp cached(group, key, fun) do
+  def lookup(group, key) do
     case :ets.lookup(__MODULE__, {group, key}) do
-      [{_, value}] ->
+      [{_, value}] -> {:ok, value}
+      [] -> :miss
+    end
+  end
+
+  defp cached(group, key, fun) do
+    case lookup(group, key) do
+      {:ok, value} ->
         value
 
-      [] ->
+      :miss ->
         value = fun.()
         GenServer.call(__MODULE__, {:put, group, key, value})
         value

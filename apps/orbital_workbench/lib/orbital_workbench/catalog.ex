@@ -2,7 +2,7 @@ defmodule OrbitalWorkbench.Catalog do
   @moduledoc "Component curation, design editing and previews over pinned library artifacts."
   import Ecto.Query
   alias OrbitalWorkbench.Repo
-  alias OrbitalWorkbench.Catalog.{Store, Intent, Planner, Bindings, Cache}
+  alias OrbitalWorkbench.Catalog.{Store, Intent, Planner, Bindings, Cache, Component}
   alias OrbitalWorkbench.Workbench.Spacecraft
 
   defdelegate components_map(), to: Store, as: :all
@@ -58,7 +58,7 @@ defmodule OrbitalWorkbench.Catalog do
     create_component(%{"record" => r, "selections" => selections(c)})
   end
 
-  def selections(c), do: Map.new(c.bindings, &{&1["model"]["variant"], &1["parameters"]})
+  defdelegate selections(c), to: Component
 
   def delete_component(id) do
     c = get_component!(id)
@@ -92,17 +92,14 @@ defmodule OrbitalWorkbench.Catalog do
                 label: String.replace(id, "_", " "),
                 unit: p["unit"],
                 property: p["property"],
-                used: p["required"]
+                required: p["required"]
               }
 
-        %{id: k, fields: Enum.uniq_by(fields, & &1.id), default_placement: default_placement(k)}
+        %{id: k, fields: Enum.uniq_by(fields, & &1.id)}
       end
     end)
   end
 
-  def default_placement("reaction_wheel"), do: %{"axis" => [1, 0, 0]}
-  def default_placement("solar_panel"), do: %{"normal" => [0, 0, -1]}
-  def default_placement(_), do: nil
   @doc "Designs whose assembly includes this component."
   def used_by(component_id) do
     Repo.all(from s in Spacecraft, where: not is_nil(s.assembly))
@@ -146,42 +143,34 @@ defmodule OrbitalWorkbench.Catalog do
   def preview_parts(%Spacecraft{assembly: assembly} = craft, line_id, candidate_ids, annotate)
       when is_map(assembly) do
     components = components_map()
-    base = compile(craft, components)
 
-    Enum.flat_map(candidate_ids, fn id ->
-      case components[id] do
-        nil ->
-          []
-
-        candidate ->
-          parts =
-            if line_id,
-              do:
-                Enum.map(
-                  assembly["parts"],
-                  &if(&1["id"] == line_id, do: Map.put(&1, "component_id", id), else: &1)
-                ),
-              else:
-                assembly["parts"] ++
-                  [
-                    %{
-                      "id" => "preview",
-                      "component_id" => id,
-                      "quantity" => 1,
-                      "placement" => placement_for(candidate, assembly["parts"], components)
-                    }
-                  ]
-
-          preview = Map.put(trial(craft, parts, base, components, annotate), "component_id", id)
-
-          # An addition also says where the part would go, so applying it matches the preview.
-          [
-            if(line_id,
-              do: preview,
-              else: Map.put(preview, "placement", List.last(parts)["placement"])
+    trials =
+      for id <- candidate_ids, candidate = components[id] do
+        lines =
+          if line_id do
+            Enum.map(
+              assembly["parts"],
+              &if(&1["id"] == line_id, do: Map.put(&1, "component_id", id), else: &1)
             )
-          ]
+          else
+            assembly["parts"] ++
+              [
+                %{
+                  "id" => "preview",
+                  "component_id" => id,
+                  "quantity" => 1,
+                  "placement" => placement_for(candidate, assembly["parts"], components)
+                }
+              ]
+          end
+
+        {id, Map.put(assembly, "parts", lines)}
       end
+
+    preview(craft, components, trials, annotate)
+    |> Enum.zip_with(trials, fn row, {id, a} ->
+      row = Map.put(row, "component_id", id)
+      if line_id, do: row, else: Map.put(row, "placement", List.last(a["parts"])["placement"])
     end)
   end
 
@@ -195,12 +184,28 @@ defmodule OrbitalWorkbench.Catalog do
     components = components_map()
     parts = Enum.reject(assembly["parts"], &(&1["id"] == line_id))
 
-    if length(parts) == length(assembly["parts"]),
-      do: nil,
-      else: trial(craft, parts, compile(craft, components), components, annotate)
+    if length(parts) != length(assembly["parts"]) do
+      [row] = preview(craft, components, [{nil, Map.put(assembly, "parts", parts)}], annotate)
+      row
+    end
   end
 
   def preview_removal(_craft, _line_id, _annotate), do: nil
+
+  defp preview(craft, components, trials, annotate) do
+    assemblies = [craft.assembly | Enum.map(trials, &elem(&1, 1))]
+    [base | results] = Planner.trials(assemblies, components)
+
+    Enum.zip_with(trials, results, fn {_, a}, result ->
+      Map.merge(
+        %{
+          "budgets" => result["budgets"],
+          "new_issues" => Enum.reject(result["issues"], &(&1 in base["issues"]))
+        },
+        annotate.(%{craft | assembly: a}, result)
+      )
+    end)
+  end
 
   @body_axes [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
 
@@ -209,21 +214,26 @@ defmodule OrbitalWorkbench.Catalog do
   spins about, so adding wheels one at a time builds a working three-axis set; other kinds use
   their default placement.
   """
-  def placement_for(%{kind: "reaction_wheel"} = candidate, parts, components) do
+  def placement_for(candidate, parts, components) do
+    case Component.placement(candidate) do
+      %{"axis" => _} = default -> wheel_placement(default, parts, components)
+      other -> other
+    end
+  end
+
+  defp wheel_placement(default, parts, components) do
     taken =
       for p <- parts,
-          components[p["component_id"]] && components[p["component_id"]].kind == "reaction_wheel",
+          c = components[p["component_id"]],
+          match?(%{"axis" => _}, Component.placement(c)),
           _ <- 1..max(p["quantity"] || 1, 1),
           do: get_in(p, ["placement", "axis"]) || [1, 0, 0]
 
     case Enum.find(@body_axes, fn axis -> not Enum.any?(taken, &parallel?(&1, axis)) end) do
-      nil -> default_placement(candidate.kind)
+      nil -> default
       axis -> %{"axis" => axis}
     end
   end
-
-  def placement_for(candidate, _parts, _components),
-    do: default_placement(candidate.kind)
 
   defp parallel?([a, b, c] = v, [x, y, z] = w) do
     norm =
@@ -234,19 +244,6 @@ defmodule OrbitalWorkbench.Catalog do
   end
 
   defp parallel?(_, _), do: false
-
-  defp trial(craft, parts, base, components, annotate) do
-    assembly = Map.put(craft.assembly, "parts", parts)
-    compiled = Planner.preview(assembly, components)
-
-    Map.merge(
-      %{
-        "budgets" => compiled["budgets"],
-        "new_issues" => Enum.reject(compiled["issues"], &(&1 in base["issues"]))
-      },
-      annotate.(%{craft | assembly: assembly}, compiled)
-    )
-  end
 
   def build_from_parts(%Spacecraft{assembly: nil} = craft) do
     mirror = get_in(craft.configuration, ~w(payloads illumination)) || %{}
@@ -313,9 +310,18 @@ defmodule OrbitalWorkbench.Catalog do
         "source" => Intent.source("Allocated from structure allowance")
       }
 
+      selection = %{
+        "unit_mass_kg" => %{"fact" => "mass_kg", "unit" => "kg", "statistic" => "value"}
+      }
+
+      choices = Map.put(selections(c), Orbital.Components.Mass.model()["variant"], selection)
+
       Repo.transaction(fn ->
         with {:ok, _} <-
-               update_component(id, %{"record" => put_in(c.record, ~w(facts mass_kg), fact)}),
+               update_component(id, %{
+                 "record" => put_in(c.record, ~w(facts mass_kg), fact),
+                 "selections" => choices
+               }),
              {:ok, s} <-
                save_assembly(craft, put_in(a, ~w(bus structure_mass_kg), available - kg)) do
           s

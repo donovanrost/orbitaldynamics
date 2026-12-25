@@ -28,6 +28,18 @@ defmodule OrbitalWorkbench.Catalog.Component do
     }
   end
 
+  def selections(c), do: Map.new(c.bindings, &{&1["model"]["variant"], &1["parameters"]})
+
+  def placement(c) do
+    Enum.find_value(c.bindings, fn b ->
+      case b["model"]["id"] do
+        "mission_analysis.resource.reaction_wheels" -> %{"axis" => [1, 0, 0]}
+        "mission_analysis.resource_generation.solar_array" -> %{"normal" => [0, 0, -1]}
+        _ -> nil
+      end
+    end)
+  end
+
   def revision_row(c) do
     %{
       component_id: c.id,

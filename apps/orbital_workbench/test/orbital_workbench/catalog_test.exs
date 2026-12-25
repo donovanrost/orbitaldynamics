@@ -210,4 +210,106 @@ defmodule OrbitalWorkbench.CatalogTest do
                assembly([{part(parts, "Generic Li-ion pack · 100 Wh"), 0, nil}])
              )
   end
+
+  test "mounts follow selected models, including a panel awaiting its efficiency", %{parts: parts} do
+    panel = parts["Generic deployable panel · 2 m²"]
+
+    {:ok, partial} =
+      Catalog.create_component(%{
+        "record" => update_in(panel.record, ["facts"], &Map.take(&1, ["mass_kg"]))
+      })
+
+    components = Catalog.components_map()
+    a = assembly([{partial.id, 1, %{"normal" => [0, 1, 0]}}])
+    assert is_nil(Catalog.placement_for(partial, [], components))
+    {doc, _, _} = Intent.document(a, components)
+    refute Map.has_key?(hd(doc["instances"]), "mounting")
+    result = Planner.preview(a, components)
+    assert result["budgets"]["mass_kg"] == 4.5
+    assert [%{"message" => message}] = result["issues"]
+    assert message =~ "no selected behavior"
+  end
+
+  test "explicit range selections survive identity edits and mirror mass allocation", %{
+    craft: craft
+  } do
+    {:ok, built} = Catalog.build_from_parts(craft)
+    id = hd(built.assembly["parts"])["component_id"]
+    mirror = Catalog.get_component!(id)
+
+    record =
+      update_in(mirror.record, ~w(facts reflectivity), fn f ->
+        f |> Map.delete("value") |> Map.merge(%{"typ" => 0.8, "max" => 0.9})
+      end)
+
+    [variant] = Map.keys(Catalog.selections(mirror))
+    choices = put_in(Catalog.selections(mirror), [variant, "reflectivity", "statistic"], "typ")
+    {:ok, chosen} = Catalog.update_component(id, %{"record" => record, "selections" => choices})
+
+    {:ok, edited} =
+      Catalog.update_component(id, %{"record" => Map.put(chosen.record, "notes", "Edited")})
+
+    assert Catalog.selections(edited) == choices
+    bad = update_in(edited.record, ~w(facts reflectivity), &Map.delete(&1, "typ"))
+    assert {:error, [%{"path" => path}]} = Catalog.update_component(id, %{"record" => bad})
+    assert path == "$.selections.#{variant}.reflectivity"
+    assert {:ok, saved} = Catalog.allocate_mass(built, id, 30)
+    assert Catalog.compile(saved)["payloads"]["illumination"]["reflectivity"] == 0.8
+    assert Catalog.selections(Catalog.get_component!(id))[variant] == choices[variant]
+  end
+
+  test "peak generation uses the instantiated irradiance and conversion", %{parts: parts} do
+    a =
+      assembly([
+        {part(parts, "Generic Li-ion pack · 500 Wh"), 1, nil},
+        {part(parts, "Generic deployable panel · 2 m²"), 1, nil}
+      ])
+
+    inputs =
+      Map.put(OrbitalWorkbench.Missions.Conditions.defaults(), "solar_irradiance_w_m2", 1000)
+
+    result = Planner.run(a, Catalog.components_map(), inputs)
+    assert_in_delta result["budgets"]["solar_peak_w"], 522, 1.0e-8
+  end
+
+  test "conditioner input limit and conversion come from the installed binding", %{parts: parts} do
+    alias Orbital.Components.Catalog, as: Library
+    snapshot = Library.snapshot!()
+
+    [battery, conditioner] =
+      for {record_id, revision} <- [{"example.battery", "2"}, {"example.conditioner", "1"}] do
+        r = Library.record(snapshot, record_id, revision)
+
+        selections =
+          for b <- Library.bindings(snapshot),
+              b["component"]["id"] == record_id,
+              b["component"]["record_revision"] == revision,
+              into: %{},
+              do: {b["model"]["variant"], b["parameters"]}
+
+        {:ok, c} = Catalog.create_component(%{"record" => r, "selections" => selections})
+        c
+      end
+
+    a =
+      assembly([
+        {battery.id, 1, nil},
+        {conditioner.id, 1, nil},
+        {part(parts, "Generic deployable panel · 2 m²"), 1, nil}
+      ])
+
+    params =
+      Map.new(
+        ~w(cell_charge_efficiency cell_discharge_efficiency),
+        &{&1, Intent.input(0.95, "1")}
+      )
+
+    settings =
+      Map.put(OrbitalWorkbench.Missions.Conditions.defaults(), "max_depth_of_discharge", 0.8)
+
+    result = Planner.run(Map.put(a, "parameters", params), Catalog.components_map(), settings)
+    assert result["issues"] == []
+    assert result["budgets"]["solar_peak_w"] == 144
+    refute Map.has_key?(result["design"]["parameters"], "bus_efficiency")
+  end
 end

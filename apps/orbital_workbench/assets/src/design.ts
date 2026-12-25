@@ -58,11 +58,11 @@ export interface Total {
 /** Resulting totals for a design's budgets, each with its change and its standing against limits. */
 export function totals(after: Budgets, before: Budgets): Total[] {
   const limit = after.targets?.mass_kg ?? null
-  const short = after.solar_peak_w < after.steady_load_w && after.solar_peak_w > 0
+  const short = after.solar_peak_w != null && after.solar_peak_w < after.steady_load_w && after.solar_peak_w > 0
   return [
     { key: "mass", label: "Mass", value: after.mass_kg, delta: after.mass_kg - before.mass_kg, unit: "kg", digits: 2, status: limit != null && after.mass_kg > limit ? "bad" : "ok" },
     { key: "energy", label: "Usable energy", value: after.battery_usable_wh, delta: after.battery_usable_wh - before.battery_usable_wh, unit: "Wh", digits: 0, status: "ok" },
-    { key: "solar", label: "Solar peak", value: after.solar_peak_w, delta: after.solar_peak_w - before.solar_peak_w, unit: "W", digits: 0, status: short ? "warn" : "ok" },
+    ...(after.solar_peak_w == null || before.solar_peak_w == null ? [] : [{ key: "solar", label: "Solar peak", value: after.solar_peak_w, delta: after.solar_peak_w - before.solar_peak_w, unit: "W", digits: 0, status: short ? "warn" : "ok" } satisfies Total]),
     { key: "load", label: "Steady load", value: after.steady_load_w, delta: after.steady_load_w - before.steady_load_w, unit: "W", digits: 1, status: short ? "warn" : "ok" },
   ]
 }

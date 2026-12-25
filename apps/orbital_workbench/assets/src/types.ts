@@ -56,7 +56,7 @@ export interface FieldSpec {
   label: string
   unit: string
   property: string
-  used: boolean
+  required: boolean
 }
 
 export interface ComponentKind {
@@ -65,7 +65,6 @@ export interface ComponentKind {
   group: string
   fields: FieldSpec[]
   supported: boolean
-  default_placement: Record<string, number[]> | null
 }
 
 export interface Component {
@@ -78,6 +77,7 @@ export interface Component {
   origin: "built_in" | "team"
   values: Record<string, number>
   variants: string[]
+  default_placement: Record<string, number[]> | null
   used_by: { id: string; name: string }[]
 }
 
@@ -136,7 +136,7 @@ export interface Compiled {
     mass_by_kind: Record<string, number>
     battery_capacity_wh: number
     battery_usable_wh: number
-    solar_peak_w: number
+    solar_peak_w: number | null
     steady_load_w: number
     wheel_count: number
     wheel_momentum_nms: (number | null)[]

@@ -13,21 +13,21 @@ const groups = computed(() => [...new Set(store.componentKinds.map((k) => k.grou
 const value = (c: Component, f: string) => c.values[f] ?? null
 
 // Columns a parts engineer compares on, derived from selected values.
-type Column = (FieldSpec & { derived?: false }) | { id: string; label: string; unit: string; used: true; derived: true; f: (c: Component) => number | null }
+type Column = (FieldSpec & { derived?: false }) | { id: string; label: string; unit: string; required: true; derived: true; f: (c: Component) => number | null }
 const ratio = (a: number | null, b: number | null) => (a != null && b ? a / b : null)
 const peak = (c: Component) => {
   const [a, e] = [value(c, "area_m2"), value(c, "efficiency")]
   return a != null && e != null ? a * e * SOLAR : null
 }
 const DERIVED: Record<string, Column[]> = {
-  battery: [{ id: "wh_per_kg", label: "Energy density", unit: "Wh/kg", used: true, derived: true, f: (c) => ratio(value(c, "capacity_wh"), value(c, "unit_mass_kg")) }],
+  battery: [{ id: "wh_per_kg", label: "Energy density", unit: "Wh/kg", required: true, derived: true, f: (c) => ratio(value(c, "capacity_wh"), value(c, "unit_mass_kg")) }],
   solar_panel: [
-    { id: "peak_w", label: "Array input", unit: "W", used: true, derived: true, f: peak },
-    { id: "w_per_kg", label: "Specific power", unit: "W/kg", used: true, derived: true, f: (c) => ratio(peak(c), value(c, "unit_mass_kg")) },
+    { id: "peak_w", label: "Array input", unit: "W", required: true, derived: true, f: peak },
+    { id: "w_per_kg", label: "Specific power", unit: "W/kg", required: true, derived: true, f: (c) => ratio(peak(c), value(c, "unit_mass_kg")) },
   ],
-  reaction_wheel: [{ id: "nms_per_kg", label: "Momentum / mass", unit: "N·m·s/kg", used: true, derived: true, f: (c) => ratio(value(c, "momentum_capacity_nms"), value(c, "unit_mass_kg")) }],
+  reaction_wheel: [{ id: "nms_per_kg", label: "Momentum / mass", unit: "N·m·s/kg", required: true, derived: true, f: (c) => ratio(value(c, "momentum_capacity_nms"), value(c, "unit_mass_kg")) }],
 }
-const columns = computed<Column[]>(() => [...(kind.value?.fields ?? []).filter((f) => f.used || cat.showRecorded), ...(DERIVED[cat.kind] ?? [])])
+const columns = computed<Column[]>(() => [...(kind.value?.fields ?? []).filter((f) => f.required || cat.showRecorded), ...(DERIVED[cat.kind] ?? [])])
 const cell = (c: Component, col: Column) => (col.derived ? col.f(c) : value(c, col.id))
 const unitOf = (u: string) => (u === "fraction" ? "" : u)
 
@@ -94,7 +94,7 @@ const selectKind = (id: string) => {
         </div>
         <div v-if="kind" class="facet">
           <h3>Filter {{ kind.label.toLowerCase() }}s</h3>
-          <div v-for="f in kind.fields.filter((x) => x.used)" :key="f.id" class="range">
+          <div v-for="f in kind.fields.filter((x) => x.required)" :key="f.id" class="range">
             <span>{{ f.label }} <span class="u">{{ f.unit === "fraction" ? "0–1" : f.unit }}</span></span>
             <input :id="`flt-${f.id}-min`" placeholder="min" :value="filters[f.id]?.[0] ?? ''" :aria-label="`${f.label} minimum`" @change="setRange(f.id, 0, ($event.target as HTMLInputElement).value)" />
             <input :id="`flt-${f.id}-max`" placeholder="max" :value="filters[f.id]?.[1] ?? ''" :aria-label="`${f.label} maximum`" @change="setRange(f.id, 1, ($event.target as HTMLInputElement).value)" />
@@ -121,7 +121,7 @@ const selectKind = (id: string) => {
             <tr>
               <th style="width: 30px" title="Compare"></th>
               <th data-sort="name" :class="{ sorted: cat.sort.col === 'name' }" @click="sortBy('name')">Part{{ cat.sort.col === "name" ? (cat.sort.dir > 0 ? " ↑" : " ↓") : "" }}<span class="unit">{{ "\u00a0" }}</span></th>
-              <th v-for="col in columns" :key="col.id" data-sort :class="['num', { sorted: cat.sort.col === col.id, dim: !col.used }]" @click="sortBy(col.id)">
+              <th v-for="col in columns" :key="col.id" data-sort :class="['num', { sorted: cat.sort.col === col.id, dim: !col.required }]" @click="sortBy(col.id)">
                 {{ col.label }}{{ cat.sort.col === col.id ? (cat.sort.dir > 0 ? " ↑" : " ↓") : "" }}<span class="unit">{{ unitOf(col.unit) || "\u00a0" }}</span>
               </th>
               <th>Used in<span class="unit">{{ "\u00a0" }}</span></th>
@@ -131,7 +131,7 @@ const selectKind = (id: string) => {
             <tr v-for="c in rows" :key="c.id" :class="{ sel: cat.part === c.id }" @click="cat.part = c.id">
               <td @click.stop><input class="pin" type="checkbox" :checked="cat.pinned.includes(c.id)" :aria-label="`Compare ${c.name}`" @change="togglePin(c.id)" /></td>
               <td class="strong">{{ c.name }}<span :class="['origin', { team: c.origin === 'team' }]">{{ c.origin === "team" ? "team" : "generic" }}</span></td>
-              <td v-for="col in columns" :key="col.id" :class="['num', { dim: !col.used }]">
+              <td v-for="col in columns" :key="col.id" :class="['num', { dim: !col.required }]">
                 <span :class="marker(c, col).cls" :title="marker(c, col).title">{{ cell(c, col) == null ? "—" : fmtNum(cell(c, col), 3) }}</span>
               </td>
               <td>{{ usedIn(c) || "—" }}</td>

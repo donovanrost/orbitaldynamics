@@ -148,10 +148,13 @@ defmodule OrbitalWorkbench.Catalog.Intent do
           "quantity" => line["quantity"]
         }
 
-        case c.kind do
-          "reaction_wheel" -> mount(instance, line, "axis", [1, 0, 0])
-          "solar_panel" -> mount(instance, line, "normal", [0, 0, -1])
-          _ -> instance
+        case OrbitalWorkbench.Catalog.Component.placement(c) do
+          nil ->
+            instance
+
+          placement ->
+            [{key, default}] = Map.to_list(placement)
+            mount(instance, line, key, default)
         end
       end
 
@@ -162,7 +165,7 @@ defmodule OrbitalWorkbench.Catalog.Intent do
       for {k, u} <- @thermal, v = get_in(bus, ["thermal", k]), into: params, do: {k, input(v, u)}
 
     params =
-      if Enum.any?(lines, &(parts[&1["component_id"]].kind == "reaction_wheel")) do
+      if Enum.any?(instances, &get_in(&1, ["mounting", Access.at(0), "axis_body"])) do
         tensor =
           Orbital.Attitude.Motion.Inertia.diagonal(bus["principal_moments_kg_m2"] || [50, 50, 50])
 

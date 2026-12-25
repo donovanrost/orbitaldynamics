@@ -19,7 +19,7 @@ const tab = ref<"coverage" | "models">("coverage")
 // A part change being previewed for this design: its projected budgets, and which line it touches.
 const change = computed(() => (store.partChange && store.partChange.designId === craft.value?.id ? store.partChange : null))
 const proj = computed(() => (change.value ? store.partPreview?.budgets ?? null : null))
-const moved = (now: number | undefined, was: number) => now != null && Math.abs(now - was) > 1e-9
+const moved = (now: number | null | undefined, was: number | null) => now != null && was != null && Math.abs(now - was) > 1e-9
 const pendingPart = computed(() => (change.value?.chosen ? componentById(change.value.chosen) : null))
 watch(() => craft.value?.id, (id) => store.partChange && store.partChange.designId !== id && closePartChange())
 
@@ -51,7 +51,7 @@ function rating(l: AssemblyPart) {
 
 const limit = computed(() => b.value?.targets?.mass_kg ?? null)
 const massFrac = computed(() => (b.value && limit.value ? b.value.mass_kg / limit.value : null))
-const margin = computed(() => (b.value ? b.value.solar_peak_w - b.value.steady_load_w : 0))
+const margin = computed(() => (b.value?.solar_peak_w != null ? b.value.solar_peak_w - b.value.steady_load_w : null))
 const shadowHours = computed(() => (b.value && b.value.steady_load_w > 0 ? b.value.battery_usable_wh / b.value.steady_load_w : null))
 const meterClass = (frac: number | null) => (frac == null ? "" : frac > 1 ? "bad" : frac > 0.9 ? "warn" : "")
 const pct = (frac: number | null) => `${Math.max(0, Math.min(1, frac ?? 0)) * 100}%`
@@ -131,8 +131,8 @@ const selectedLine = computed(() => (a.value?.parts.some((p) => p.id === store.d
               <div class="budget">
                 <div class="k">Power</div>
                 <div class="big">{{ fmtNum(b.solar_peak_w, 0) }}<span v-if="proj && moved(proj.solar_peak_w, b.solar_peak_w)" class="proj"> → {{ fmtNum(proj.solar_peak_w, 0) }}</span> <small>W solar peak</small></div>
-                <div :class="['meter', margin < 0 ? 'bad' : '']"><i :style="{ width: pct(b.solar_peak_w ? b.steady_load_w / b.solar_peak_w : 1) }"></i></div>
-                <div class="detail">{{ fmtNum(b.steady_load_w, 1) }}<span v-if="proj && moved(proj.steady_load_w, b.steady_load_w)" class="proj"> → {{ fmtNum(proj.steady_load_w, 1) }}</span> W steady load · {{ margin >= 0 ? `${fmtNum(margin, 0)} W spare in sunlight` : `${fmtNum(-margin, 0)} W short in sunlight` }}</div>
+                <div :class="['meter', margin != null && margin < 0 ? 'bad' : '']"><i :style="{ width: pct(b.solar_peak_w ? b.steady_load_w / b.solar_peak_w : 1) }"></i></div>
+                <div class="detail">{{ fmtNum(b.steady_load_w, 1) }}<span v-if="proj && moved(proj.steady_load_w, b.steady_load_w)" class="proj"> → {{ fmtNum(proj.steady_load_w, 1) }}</span> W steady load · {{ margin == null ? 'Peak unavailable' : margin >= 0 ? `${fmtNum(margin, 0)} W spare in sunlight` : `${fmtNum(-margin, 0)} W short in sunlight` }}</div>
               </div>
               <div class="budget">
                 <div class="k">Energy</div>

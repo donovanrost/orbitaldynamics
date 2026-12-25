@@ -68,21 +68,38 @@ defmodule OrbitalWorkbench.Catalog.Store do
   def key(parts), do: for({id, c} <- parts, do: {id, c.sha256}) |> Enum.sort()
 
   def snapshot(parts) do
-    Cache.fetch(:snapshot, key(parts), fn ->
-      {:ok, s} = compose(parts)
-      s
-    end)
+    {:ok, s} = validated_snapshot(parts)
+    s
+  end
+
+  defp validated_snapshot(parts), do: Cache.fetch(:snapshot, key(parts), fn -> compose(parts) end)
+
+  def inspect_snapshot(c) do
+    name = if c.origin == "team", do: "team", else: "generic"
+    distribution = if c.origin == "team", do: "restricted", else: "public"
+
+    {:ok, layer} =
+      Catalog.layer(files([c]), %{
+        "id" => name,
+        "namespaces" => [name],
+        "distribution" => distribution
+      })
+
+    {:ok, snapshot} = Catalog.compose([layer])
+    snapshot
+  end
+
+  defp files(parts) do
+    for c <- parts,
+        {dir, item} <- [{"records", c.record} | Enum.map(c.bindings, &{"bindings", &1})],
+        into: %{},
+        do: {"#{dir}/#{item["id"]}.json", Component.bytes(item)}
   end
 
   def compose(parts) do
     {layer, _} = generic()
 
-    files =
-      for {_, c} <- parts,
-          c.origin == "team",
-          {dir, item} <- [{"records", c.record} | Enum.map(c.bindings, &{"bindings", &1})],
-          into: %{},
-          do: {"#{dir}/#{item["id"]}.json", Component.bytes(item)}
+    files = files(for {_, c} <- parts, c.origin == "team", do: c)
 
     if files == %{} do
       Catalog.compose([layer])
@@ -122,7 +139,12 @@ defmodule OrbitalWorkbench.Catalog.Store do
         {:error, "This part changed. Reload its latest revision."}
 
       true ->
-        with {:ok, bs} <- Bindings.build(record, attrs["selections"]) do
+        choices =
+          if old && is_nil(attrs["selections"]),
+            do: Component.selections(old),
+            else: attrs["selections"]
+
+        with {:ok, bs} <- Bindings.build(record, choices) do
           c = Component.new(id, "team", record, bs)
 
           Repo.transaction(fn ->
@@ -142,7 +164,7 @@ defmodule OrbitalWorkbench.Catalog.Store do
 
             Repo.insert_all("component_revisions", [Component.revision_row(c)])
 
-            case compose(all()) do
+            case validated_snapshot(all()) do
               {:ok, _} -> c
               {:error, issues} -> Repo.rollback(issues)
             end

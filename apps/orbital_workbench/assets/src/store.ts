@@ -715,7 +715,7 @@ function catalogKinds(ws: { component_kinds: ComponentKind[]; components: Compon
   const known = new Map(ws.component_kinds.map(k => [k.id, k]))
   return [...new Set([...known.keys(), ...ws.components.map(c => c.kind)])].map(id => ({
     id, label: humanize(id), group: groups[id] ?? "Equipment", supported: known.has(id),
-    fields: known.get(id)?.fields ?? [], default_placement: known.get(id)?.default_placement ?? null
+    fields: known.get(id)?.fields ?? []
   }))
 }
 
@@ -762,9 +762,8 @@ export async function editAssembly(designId: string, edit: (a: Assembly) => void
 /** Adds a part; `placement` comes from its preview, so the result matches what was shown. */
 export async function addPartToDesign(designId: string, componentId: string, placement?: Record<string, number[]> | null) {
   const c = componentById(componentId)
-  const kind = c && kindOf(c.kind)
   const id = `p${Date.now().toString(36)}`
-  const place = placement !== undefined ? placement : kind?.default_placement
+  const place = placement !== undefined ? placement : c?.default_placement
   const ok = await editAssembly(designId, (a) => {
     a.parts.push({ id, component_id: componentId, quantity: 1, placement: place ? JSON.parse(JSON.stringify(place)) : null })
   })

@@ -11,7 +11,7 @@ const craft = computed(() => store.spacecraft.find((s) => s.id === props.designI
 const line = computed(() => craft.value.assembly!.parts.find((p) => p.id === props.lineId)!)
 const c = computed(() => componentById(line.value.component_id))
 const kind = computed(() => (c.value ? kindOf(c.value.kind) : undefined))
-const placementKey = computed(() => Object.keys(kind.value?.default_placement ?? {})[0])
+const placementKey = computed(() => Object.keys(c.value?.default_placement ?? {})[0])
 const AXES: Record<string, number[]> = { "+X": [1, 0, 0], "−X": [-1, 0, 0], "+Y": [0, 1, 0], "−Y": [0, -1, 0], "+Z": [0, 0, 1], "−Z": [0, 0, -1] }
 const current = computed(() => line.value.placement?.[placementKey.value!] ?? null)
 const isAxis = (v: number[]) => !!current.value && v.every((x, i) => Math.abs(x - current.value![i]) < 1e-9)

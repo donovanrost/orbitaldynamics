@@ -22,7 +22,7 @@ const removal = ref<PartPreview | null>(null)
 const candidates = computed(() =>
   store.components.filter((c) => c.kind === change.value.kind && (!search.value || c.name.toLowerCase().includes(search.value.toLowerCase()))),
 )
-const specFields = computed(() => (kindOf(change.value.kind)?.fields ?? []).filter((f) => f.used).slice(0, 3))
+const specFields = computed(() => (kindOf(change.value.kind)?.fields ?? []).filter((f) => f.required).slice(0, 3))
 const specs = (id: string) =>
   specFields.value
     .map((f) => {
