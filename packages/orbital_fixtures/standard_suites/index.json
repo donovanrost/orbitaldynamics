@@ -113,11 +113,11 @@
   },
   "truth.foundation": {
     "dataset": {
-      "ref": "truth.foundation@sha256:218106a0f364a93f5557165b446d8b676888391f3a0b3341548ec2c8138ce84f",
+      "ref": "truth.foundation@sha256:70053d26de7bc3fbdf375d5dd4a7c04f7f7fa7e6c99af5c8fc69d786bc65ba9f",
       "version": "1"
     },
     "path": "orbital_foundation/test/fixtures",
-    "sha256": "2de5d0ca974d6ebfcc65ef92d9c2b67aae505f0992ed1f95df289372e920702b"
+    "sha256": "c379e85cb7295732c3f25f1a6244a1b390895d6b2add85f4a9b405fcbce26d9c"
   },
   "truth.geodetic_sites": {
     "dataset": {

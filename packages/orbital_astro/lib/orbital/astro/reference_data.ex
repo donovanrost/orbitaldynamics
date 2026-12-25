@@ -18,7 +18,12 @@ defmodule Orbital.Astro.ReferenceData do
          end)
 
   def bundled(:earth_orientation), do: bundled_file(:finals2000a, "finals2000A.daily")
-  def bundled(:leap_seconds), do: bundled_file(:leap_seconds_list, "leap-seconds.list")
+
+  def bundled(:leap_seconds) do
+    h = Orbital.Foundation.LeapSeconds.table()
+    ingest(h.format, h.bytes, source: h.dataset.source, retrieved_on: ~D[2026-12-09])
+  end
+
   def bundled(_), do: {:error, :not_bundled}
 
   defp bundled_file(format, file) do

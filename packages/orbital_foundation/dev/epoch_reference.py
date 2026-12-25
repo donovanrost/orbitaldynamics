@@ -38,11 +38,11 @@ for date, fs in cases:
                         shifted=divmod(int((seconds+delta)*unit), unit), offsets=offsets))
 
 leaps = []
-data = (root / "priv/Leap_Second.dat").read_text()
-for day, month, year, offset in re.findall(r"^\s*\d+\.0\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)", data, re.M):
+data = (root / "priv/leap-seconds.list").read_text()
+for ntp, offset in re.findall(r"^(\d+)\s+(\d+)", data, re.M):
     if int(offset) == 10:
         continue
-    midnight = datetime(int(year), int(month), int(day))
+    midnight = datetime(1900,1,1) + timedelta(seconds=int(ntp))
     for ms in [-1, 1]:
         utc = midnight + timedelta(milliseconds=ms)
         d, f = erfa.dtf2d("UTC", *utc.timetuple()[:5], utc.second + utc.microsecond/1e6)

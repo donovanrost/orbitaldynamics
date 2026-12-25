@@ -42,7 +42,7 @@ defmodule Orbital.Campaign.CandidateRefresh.OrientationTest do
   end
 
   test "a captured publication governs expiry and is reverified offline" do
-    bytes = File.read!("../orbital_foundation/priv/Leap_Second.dat")
+    bytes = File.read!("../orbital_foundation/test/support/Leap_Second.dat")
     records = File.read!("../orbital_astro/test/fixtures/earth_orientation/expiry.txt")
 
     first =

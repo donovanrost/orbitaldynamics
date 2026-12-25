@@ -15,15 +15,14 @@ defmodule Orbital.Foundation.EpochTest do
   end
 
   test "TAI and UTC boundaries at every IERS step" do
-    source = Application.app_dir(:orbital_foundation, "priv/Leap_Second.dat") |> File.read!()
+    source = Application.app_dir(:orbital_foundation, "priv/leap-seconds.list") |> File.read!()
 
     assert Base.encode16(:crypto.hash(:sha256, source), case: :lower) ==
              LeapSeconds.provenance().sha256
 
-    for [_, day, month, year, delta] <-
-          Regex.scan(~r/^\s*\d+\.0\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)$/m, source) do
-      [d, m, y, offset] = Enum.map([day, month, year, delta], &String.to_integer/1)
-      s = midnight(Date.new!(y, m, d))
+    {:ok, table} = Orbital.Foundation.LeapSecondTable.parse(source, :leap_seconds_list)
+
+    for {s, offset} <- table.rows do
       assert TimeScale.utc_to_tai(s) == s + offset
       assert TimeScale.tai_to_utc(s + offset) == s
 
@@ -42,9 +41,9 @@ defmodule Orbital.Foundation.EpochTest do
       assert LeapSeconds.tai_minus_utc(midnight(date)) == delta
     end
 
-    start = midnight(~D[1972-01-01])
+    start = midnight(~D[1960-01-01])
     assert {:error, :utc_before_table} = TimeScale.utc_to_tai(start - 1)
-    assert {:error, :utc_before_table} = TimeScale.tai_to_utc(start + 9)
+    assert {:error, :utc_before_table} = TimeScale.tai_to_utc(start)
     expiry = midnight(LeapSeconds.provenance().expires_on)
     refute LeapSeconds.beyond_table?(expiry - 1)
     assert LeapSeconds.beyond_table?(expiry)

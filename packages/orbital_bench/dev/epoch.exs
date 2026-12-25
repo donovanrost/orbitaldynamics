@@ -41,7 +41,16 @@ EpochTiming.measure(:compare, fn -> Epoch.compare(a, b) end)
 EpochTiming.measure(:project, fn -> Epoch.to_seconds(a) end)
 EpochTiming.measure(:gps, fn -> Epoch.gps_week(gps) end)
 
-for {src, dst} <- [utc: :tai, tai: :utc, utc: :tdb, tt: :tcb] do
+for {src, dst} <- [
+      utc: :tai,
+      tai: :utc,
+      utc: :tdb,
+      tt: :tcb,
+      tai: :tt,
+      tt: :tdb,
+      gps: :tai,
+      tai: :tdb
+    ] do
   e = Epoch.convert!(a, src)
   EpochTiming.measure("#{src}_#{dst}", fn -> Epoch.convert(e, dst) end)
 end
@@ -50,3 +59,26 @@ EpochTiming.measure(:parse, fn -> CalendarEpoch.to_epoch(txt, "UTC") end, 20_000
 EpochTiming.measure(:format, fn -> CalendarEpoch.format(a) end, 10_000)
 EpochTiming.measure(:encode, fn -> JSON.encode!(Epoch.to_map(a)) end, 20_000)
 EpochTiming.measure(:decode, fn -> Epoch.from_map(JSON.decode!(bytes)) end, 20_000)
+
+alias Orbital.Foundation.Utc
+
+for {name, text} <- [
+      modern: "2026-01-01T12:00:00.125Z",
+      historical: "1965-04-01T12:00:00.125Z",
+      leap: "2016-12-31T23:59:60.5Z"
+    ] do
+  {:ok, u} = Utc.parse(text)
+  {:ok, t} = Utc.to_tai(u)
+  EpochTiming.measure("#{name}_to_tai", fn -> Utc.to_tai(u) end)
+  EpochTiming.measure("#{name}_from_tai", fn -> Utc.from_tai(t) end)
+
+  if name == :leap do
+    EpochTiming.measure(:leap_parse, fn -> Utc.parse(text) end, 20_000)
+    EpochTiming.measure(:leap_format, fn -> Utc.format(u) end, 20_000)
+  end
+
+  if name == :historical do
+    {:ok, e} = Utc.to_epoch(u)
+    EpochTiming.measure(:historical_epoch_to_tai, fn -> Epoch.convert(e, :tai) end)
+  end
+end

@@ -285,7 +285,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
 
     assert lock["leap_seconds"]["dataset"]["sha256"] ==
              Orbital.Artifact.Encoding.sha256_hex(
-               File.read!("../orbital_foundation/priv/Leap_Second.dat")
+               File.read!("../orbital_foundation/priv/leap-seconds.list")
              )
 
     # LC_ALL=C sha256sum *.txt | sha256sum, in the ERFA table directory

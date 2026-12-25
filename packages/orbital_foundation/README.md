@@ -41,13 +41,47 @@ within 1 fs of the supplied number. Precision already lost in a float cannot be 
 
 `Epoch.convert/3` preserves an instant across UTC, TAI, TT, GPS, UT1, TCG, TDB and TCB.
 For example, `Epoch.convert!(Epoch.new!(0, :utc), :tt)` gives 64.184 TT seconds since J2000 noon.
-Pass the signed `ut1_utc:` offset at the instant when converting UT1.
+Pass `ut1_tai:` for continuous UT1, or `ut1_utc:` for a fixed DUT1 on a representable UTC count.
 `TimeScale` exposes each numerical conversion directly. GPS week helpers take full weeks since
 1980-01-06. `Epoch.gps_week/1` returns `{:ok, {week, whole_seconds, femtoseconds}}` for a GPS epoch. Pass the three integers to `Epoch.from_gps_week/3` for an exact round trip. The fixed GPS–TAI scalar relation also extends to earlier dates.
 
-`LeapSeconds.provenance/0` identifies the bundled IERS table. UTC–TAI conversion starts in 1972
-and extrapolates the last known offset after expiry. Use `LeapSeconds.beyond_table?/1` to flag a
-forecast. An inserted leap second returns an error when the destination requires calendar UTC.
+### Civil UTC
+
+`Orbital.Foundation.Utc` stores an integer modified Julian day, second of day and femtoseconds.
+Use it for civil labels, including calendar and ordinal ASCII codes with optional trailing Z.
+`CalendarTime` also reads and writes calendar and ordinal epochs on uniform scales.
+
+```elixir
+alias Orbital.Foundation.{Epoch, Utc}
+{:ok, a} = Utc.parse("2016-366T23:59:59.5Z")
+{:ok, leap} = Utc.add(a, 1)
+{:ok, "2016-12-31T23:59:60.500000Z"} = Utc.format(leap)
+{:ok, tai} = Utc.to_tai(leap)
+tt = Epoch.convert!(tai, :tt)
+{:ok, ^leap} = Utc.from_tai(Epoch.convert!(tt, :tai))
+{:ok, b} = Utc.parse("2017-01-01T00:00:00.5Z")
+{:ok, {2, 0}} = Utc.diff(b, a)
+```
+
+`Utc.format/2` takes `style: :ordinal` and `precision: 0..15`. Rounding ties to even carries to
+the next valid label. A modern insertion maps 23:59:60.x to x SI seconds after 23:59:59 ends.
+An unannounced :60 returns `:invalid_leap_second`. A deletion skips 23:59:59 entirely and
+that label returns `:nonexistent_utc`. `Epoch :utc` always counts 86,400 seconds per date.
+Its coordinate differences exclude inserted seconds. `Utc.to_epoch/2` returns
+`:unrepresentable_utc_leap_second` during an insertion. Use TAI for elapsed time.
+
+[The offline tables](priv/README.md) start on 1960-01-01. Earlier labels return
+`:utc_before_table`. Before 1972 the outgoing rate r applies to the entire final minute,
+so a signed step Δ in TAI changes its civil length by Δ/(1+r). A label is valid up to,
+but excluding, the first tick whose rounded TAI image reaches the next midnight.
+For example, 1961-07-31 23:59:59.950000000 is still valid. Civil labels round-trip exactly.
+Some historical TAI ticks fall between civil ticks and round-trip within one femtosecond.
+
+`LeapSeconds.provenance/0` identifies both historical and modern publications. Pass a
+`LeapSeconds.pin/3` handle to select another modern publication, including as
+`leap_seconds: handle` when formatting or converting epochs. After expiry the last known
+offset is extrapolated. Use `LeapSeconds.beyond_table?/1` to flag a forecast.
+
 TT–TDB uses the geocentric approximation in [USNO Circular 179, equation 2.6](https://aa.usno.navy.mil/downloads/Circular_179.pdf#page=29).
 
 ## Workspace dependencies

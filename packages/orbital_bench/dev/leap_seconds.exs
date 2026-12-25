@@ -32,10 +32,10 @@ IO.puts("ns/call median p10 p90")
 
 options =
   if Code.ensure_loaded?(LeapSeconds) and function_exported?(LeapSeconds, :pin, 3) do
-    publication = File.read!("../orbital_foundation/priv/Leap_Second.dat")
+    publication = File.read!("../orbital_foundation/priv/leap-seconds.list")
 
     {:ok, h} =
-      apply(LeapSeconds, :pin, [publication, :leap_second_dat, LeapSeconds.dataset().sha256])
+      apply(LeapSeconds, :pin, [publication, :leap_seconds_list, LeapSeconds.dataset().sha256])
 
     [[], [leap_seconds: h]]
   else

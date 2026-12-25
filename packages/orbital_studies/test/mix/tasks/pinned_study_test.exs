@@ -4,7 +4,7 @@ defmodule Orbital.Studies.PinnedStudyTest do
   alias Orbital.Artifact.Encoding
   alias Orbital.Foundation.LeapSeconds
 
-  @bytes File.read!("../orbital_foundation/priv/Leap_Second.dat")
+  @bytes File.read!("../orbital_foundation/test/support/Leap_Second.dat")
   @future String.replace(@bytes, "28 June 2027", "1 January 2028") <> "61587.0 1 7 2027 38\n"
   @moduletag :tmp_dir
 

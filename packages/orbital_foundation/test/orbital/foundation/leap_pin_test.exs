@@ -3,7 +3,7 @@ defmodule Orbital.Foundation.LeapPinTest do
   alias Orbital.Foundation.{Epoch, LeapSeconds, TimeScale, LeapSecondTable}
   alias Orbital.Artifact.Encoding
 
-  @bytes File.read!("priv/Leap_Second.dat")
+  @bytes File.read!("test/support/Leap_Second.dat")
   @future String.replace(@bytes, "28 June 2027", "1 January 2028") <> "61587.0 1 7 2027 38\n"
   @short Regex.replace(~r/    57754.*\n/, @bytes, "")
   @older String.replace(@short, "28 June 2027", "1 January 2017")
@@ -36,8 +36,8 @@ defmodule Orbital.Foundation.LeapPinTest do
       end
     end
 
-    assert {:error, :utc_before_table} = TimeScale.utc_to_tai(-1_000_000_000, h)
-    assert {:error, :utc_before_table} = TimeScale.tai_to_utc(-1_000_000_000, h)
+    assert {:error, :utc_before_table} = TimeScale.utc_to_tai(-1_300_000_000, h)
+    assert {:error, :utc_before_table} = TimeScale.tai_to_utc(-1_300_000_000, h)
   end
 
   test "compiled handle preserves all routes and pinned DUT1 options work in either order" do
@@ -60,11 +60,11 @@ defmodule Orbital.Foundation.LeapPinTest do
     assert {:error, :missing_ut1_utc} = Epoch.convert(e, :ut1, leap_seconds: h)
   end
 
-  test "only verified, positive histories can become conversion handles" do
+  test "only verified, consistent histories can become conversion handles" do
     assert {:error, :source_digest_mismatch} =
              LeapSeconds.pin(@future, :leap_second_dat, LeapSeconds.dataset().sha256)
 
-    assert {:error, :negative_leap_second_unsupported} = pin(@bytes <> "57785.0 1 2 2017 36\n")
+    assert {:error, {:leap_second_table_conflict, _}} = pin(@bytes <> "57785.0 1 2 2017 36\n")
 
     for bytes <- [
           String.replace(@future, "61587.0 1 7 2027", "61406.0 1 1 2027"),

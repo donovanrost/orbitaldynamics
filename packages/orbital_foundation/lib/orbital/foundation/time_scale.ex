@@ -30,11 +30,11 @@ defmodule Orbital.Foundation.TimeScale do
   defdelegate tai_to_utc(s, handle), to: LeapSeconds, as: :utc_from_tai
 
   def utc_to_tai(s, handle) do
-    with offset when is_integer(offset) <- LeapSeconds.tai_minus_utc(s, handle), do: s + offset
+    with offset when is_number(offset) <- LeapSeconds.tai_minus_utc(s, handle), do: s + offset
   end
 
   def utc_to_tai(s) do
-    with offset when is_integer(offset) <- LeapSeconds.tai_minus_utc(s), do: s + offset
+    with offset when is_number(offset) <- LeapSeconds.tai_minus_utc(s), do: s + offset
   end
 
   def tt_to_tcg(s), do: s + tcg_minus_tt(s)

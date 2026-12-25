@@ -7,8 +7,8 @@ defmodule Orbital.Astro.ReferenceDataTest do
 
   @c04 "test/fixtures/earth_orientation/c04.txt"
   @sw "test/fixtures/reference_data/synthetic_sw.csv"
-  @list "priv/reference_data/leap-seconds.list"
-  @dat "../orbital_foundation/priv/Leap_Second.dat"
+  @list "../orbital_foundation/priv/leap-seconds.list"
+  @dat "../orbital_foundation/test/support/Leap_Second.dat"
 
   defp ingest(format, bytes, opts \\ []),
     do: ReferenceData.ingest(format, bytes, [source: "test"] ++ opts)

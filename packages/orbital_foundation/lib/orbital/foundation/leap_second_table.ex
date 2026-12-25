@@ -39,7 +39,11 @@ defmodule Orbital.Foundation.LeapSecondTable do
 
   def tai_minus_utc(%__MODULE__{rows: rows}, utc) when is_number(utc) do
     Enum.reduce_while(rows, {:error, :utc_before_table}, fn {t, v}, prev ->
-      if t <= utc, do: {:cont, v}, else: {:halt, prev}
+      cond do
+        t <= utc -> {:cont, v}
+        is_integer(prev) and v < prev and utc >= t - 1 -> {:halt, {:error, :nonexistent_utc}}
+        true -> {:halt, prev}
+      end
     end)
   end
 

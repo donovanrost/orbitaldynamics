@@ -8,7 +8,7 @@ defmodule Orbital.Astro.PinnedTimeTest do
 
   setup do
     bytes =
-      File.read!("../orbital_foundation/priv/Leap_Second.dat")
+      File.read!("../orbital_foundation/test/support/Leap_Second.dat")
       |> String.replace("28 June 2027", "1 January 2028")
 
     bytes = bytes <> "61587.0 1 7 2027 38\n"

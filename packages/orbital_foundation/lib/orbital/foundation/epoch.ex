@@ -3,7 +3,7 @@ defmodule Orbital.Foundation.Epoch do
   Seconds since 2000-01-01T12:00:00 read in the declared time scale.
 
   In calendar UTC every date counts 86,400 seconds. An inserted leap second
-  cannot be expressed in this representation. The coordinate is split into floor
+  requires `Orbital.Foundation.Utc` instead. The coordinate is split into floor
   seconds and a nonnegative integer fraction in femtoseconds. Use compare/2
   for chronological order and diff/2 before projecting to model seconds.
   """
@@ -134,21 +134,59 @@ defmodule Orbital.Foundation.Epoch do
   Converts an epoch to the target scale. When converting to or from UT1, pass
   `ut1_utc: seconds` for this instant and side of the leap. A single DUT1
   cannot distinguish the inserted UTC second from the midnight alias.
+  For continuous UT1, pass `ut1_tai: seconds` instead.
   Pass `leap_seconds: handle` from `LeapSeconds.pin/3` to select a publication.
   Identity conversions preserve the epoch without consulting external offsets.
   """
   def convert(epoch, target, opts \\ [])
 
-  # Single-hop conversions need only one allocation for the new scale and seconds.
-  def convert(%__MODULE__{scale: :utc} = e, :tai, []) when is_epoch(e) do
+  @tt_fs 184_000_000_000_000
+  @modern LeapSeconds.modern_start()
+  # Specialize the current published interval at compile time. Older epochs
+  # use the same signed transition lookup as pinned publications.
+  @current elem(LeapSeconds.provenance().last_entry, 0)
+  @dat elem(LeapSeconds.provenance().last_entry, 1)
+  def convert(%__MODULE__{scale: :utc} = e, :tai, []) when is_epoch(e) and e.seconds >= @current,
+    do: {:ok, build(e.seconds + @dat, e.femtoseconds, :tai)}
+
+  def convert(%__MODULE__{scale: :tai} = e, :utc, [])
+      when is_epoch(e) and e.seconds >= @current + @dat,
+      do: {:ok, build(e.seconds - @dat, e.femtoseconds, :utc)}
+
+  def convert(%__MODULE__{scale: :utc} = e, :tai, []) when is_epoch(e) and e.seconds >= @modern do
     with offset when is_integer(offset) <- LeapSeconds.tai_minus_utc(e.seconds),
          do: {:ok, build(e.seconds + offset, e.femtoseconds, :tai)}
   end
 
-  def convert(%__MODULE__{scale: :tai} = e, :utc, []) when is_epoch(e) do
+  def convert(%__MODULE__{scale: :tai} = e, :utc, [])
+      when is_epoch(e) and e.seconds >= @modern + 10 do
     with utc when is_integer(utc) <- LeapSeconds.utc_from_tai(e.seconds),
          do: {:ok, build(utc, e.femtoseconds, :utc)}
   end
+
+  def convert(%__MODULE__{scale: :utc} = e, :tai, leap_seconds: %Handle{} = h)
+      when is_epoch(e) and e.seconds >= @modern do
+    with offset when is_integer(offset) <- LeapSeconds.tai_minus_utc(e.seconds, h),
+         do: {:ok, build(e.seconds + offset, e.femtoseconds, :tai)}
+  end
+
+  def convert(%__MODULE__{scale: :tai} = e, :utc, leap_seconds: %Handle{} = h)
+      when is_epoch(e) and e.seconds >= @modern + 10 do
+    with utc when is_integer(utc) <- LeapSeconds.utc_from_tai(e.seconds, h),
+         do: {:ok, build(utc, e.femtoseconds, :utc)}
+  end
+
+  def convert(%__MODULE__{scale: :tai} = e, :tt, []) when is_epoch(e),
+    do: {:ok, normalize(e.seconds + 32, e.femtoseconds + @tt_fs, :tt)}
+
+  def convert(%__MODULE__{scale: :tt} = e, :tai, []) when is_epoch(e),
+    do: {:ok, normalize(e.seconds - 32, e.femtoseconds - @tt_fs, :tai)}
+
+  def convert(%__MODULE__{scale: :gps} = e, :tai, []) when is_epoch(e),
+    do: {:ok, build(e.seconds + 19, e.femtoseconds, :tai)}
+
+  def convert(%__MODULE__{scale: :tai} = e, :gps, []) when is_epoch(e),
+    do: {:ok, build(e.seconds - 19, e.femtoseconds, :gps)}
 
   def convert(%__MODULE__{scale: src} = epoch, target, opts)
       when is_epoch(epoch) and is_scale(target) do
@@ -185,15 +223,34 @@ defmodule Orbital.Foundation.Epoch do
   defp offset([ut1_utc: d, leap_seconds: %Handle{} = h], _, _) when is_number(d),
     do: {:ok, {d, h}}
 
+  defp offset([ut1_tai: d], _, _), do: continuous(d, nil)
+  defp offset([ut1_tai: d, leap_seconds: %Handle{} = h], _, _), do: continuous(d, h)
+  defp offset([leap_seconds: %Handle{} = h, ut1_tai: d], _, _), do: continuous(d, h)
   defp offset(_, _, _), do: {:error, :invalid_conversion_options}
 
-  # Walk the unique path in UT1–UTC–TAI–TT–TDB–TCB, with GPS off TAI and TCG off TT.
+  defp continuous(d, h) when is_number(d), do: {:ok, {{:tai, 0, d}, h}}
+  # Keep the integer and small correction separate to preserve fs at EOP nodes.
+  defp continuous({n, d}, h) when is_integer(n) and is_number(d), do: {:ok, {{:tai, n, d}, h}}
+  defp continuous(_, _), do: {:error, :invalid_conversion_options}
+
+  # UT1 attaches to either UTC or TAI according to the supplied offset.
   defp route({:error, _} = error, _, _, _), do: error
   defp route(s, same, same, _), do: s
+
+  defp route(s, :ut1, dst, {{:tai, n, d}, _} = opts),
+    do: route(add(add(s, -d), -n), :tai, dst, opts)
+
+  defp route(s, :tai, :ut1, {{:tai, n, d}, _}), do: add(add(s, n), d)
+
+  defp route(s, :utc, :ut1, {{:tai, _, _}, h} = opts),
+    do: route(utc_to_tai(s, h), :tai, :ut1, opts)
+
+  defp route(s, :ut1, :utc, {d, h}), do: checked_utc(add(s, -d), h)
+  defp route(s, :ut1, :utc, d), do: checked_utc(add(s, -d), nil)
   defp route(s, :ut1, dst, {d, _} = opts), do: route(add(s, -d), :utc, dst, opts)
   defp route(s, :ut1, dst, d), do: route(add(s, -d), :utc, dst, d)
-  defp route(s, :utc, :ut1, {d, _}), do: add(s, d)
-  defp route(s, :utc, :ut1, d), do: add(s, d)
+  defp route(s, :utc, :ut1, {d, h}), do: fixed_ut1(s, d, h)
+  defp route(s, :utc, :ut1, d), do: fixed_ut1(s, d, nil)
   defp route(s, :utc, dst, {_, h} = opts), do: route(utc_to_tai(s, h), :tai, dst, opts)
   defp route(s, :utc, dst, d), do: route(utc_to_tai(s, nil), :tai, dst, d)
   defp route(s, :gps, dst, d), do: route(add(s, 19), :tai, dst, d)
@@ -205,29 +262,46 @@ defmodule Orbital.Foundation.Epoch do
   defp route(s, :tai, dst, d) when dst in [:utc, :ut1],
     do: route(tai_to_utc(s, nil), :utc, dst, d)
 
-  defp route(s, :tai, dst, d), do: route(add(s, 32, 184_000_000_000_000), :tt, dst, d)
+  defp route(s, :tai, dst, d), do: route(add(s, 32, @tt_fs), :tt, dst, d)
   defp route(s, :tcg, dst, d), do: route(add(s, Scale.tt_minus_tcg(to_seconds(s))), :tt, dst, d)
   defp route(s, :tt, :tcg, _), do: add(s, Scale.tcg_minus_tt(to_seconds(s)))
 
   defp route(s, :tt, dst, d) when dst in [:tcb, :tdb],
     do: route(add(s, Scale.tdb_minus_tt(to_seconds(s))), :tdb, dst, d)
 
-  defp route(s, :tt, dst, d), do: route(add(s, -32, -184_000_000_000_000), :tai, dst, d)
+  defp route(s, :tt, dst, d), do: route(add(s, -32, -@tt_fs), :tai, dst, d)
   defp route(s, :tcb, dst, d), do: route(add(s, Scale.tdb_minus_tcb(to_seconds(s))), :tdb, dst, d)
   defp route(s, :tdb, :tcb, _), do: add(s, Scale.tcb_minus_tdb(to_seconds(s)))
   defp route(s, :tdb, dst, d), do: route(add(s, Scale.tt_minus_tdb(to_seconds(s))), :tt, dst, d)
+
+  defp fixed_ut1(s, d, h) do
+    with %__MODULE__{} <- checked_utc(s, h), do: add(s, d)
+  end
+
+  defp checked_utc(e, h) do
+    with %__MODULE__{} <- utc_to_tai(e, h), do: e
+  end
+
+  defp utc_to_tai(%{seconds: s, femtoseconds: f} = e, _) when s < @modern do
+    with {:ok, t, fs} <- Orbital.Foundation.UtcHistory.forward(s, f, false),
+         do: build(t, fs, e.scale)
+  end
 
   defp utc_to_tai(e, handle) do
     with n when is_integer(n) <- LeapSeconds.tai_minus_utc(e.seconds, handle), do: add(e, n)
   end
 
-  defp tai_to_utc(e, handle) do
-    value =
-      if handle,
-        do: LeapSeconds.utc_from_tai(e.seconds, handle),
-        else: LeapSeconds.utc_from_tai(e.seconds)
+  defp tai_to_utc(%{seconds: s, femtoseconds: f} = e, _) when s < @modern + 10 do
+    case Orbital.Foundation.UtcHistory.inverse(s, f) do
+      {:ok, u, fs, false} -> build(u, fs, e.scale)
+      {:ok, _, _, true} -> {:error, :unrepresentable_utc_leap_second}
+      error -> error
+    end
+  end
 
-    with s when is_integer(s) <- value, do: %{e | seconds: s}
+  defp tai_to_utc(e, handle) do
+    with s when is_integer(s) <- LeapSeconds.utc_from_tai(e.seconds, handle),
+         do: %{e | seconds: s}
   end
 
   @gps_start Date.diff(~D[1980-01-06], ~D[2000-01-01]) * 86_400 - 43_200
