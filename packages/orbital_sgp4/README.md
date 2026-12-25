@@ -60,6 +60,55 @@ scenario. An ordinary study manifest with `"propagator": "sgp4"` accepts a
 two- or three-line string in the scenario's `tle` field. It derives the starting
 Cartesian state from those elements. Maneuvers are unsupported.
 
+## Propagating a packed catalog
+
+Prepare one grid for all tiles. Pass the element block from
+`Catalog.elements/1` to read the published elements directly in Rust.
+Use the same grid with `Batch.propagate(models, grid)` when reusing
+initialized models across many sparse queries.
+
+```elixir
+alias Orbital.OrbitData.Catalog
+alias Orbital.Sgp4.Batch
+
+{:ok, grid} = Batch.grid(utc_epochs, frame: Orbital.Foundation.Frame.gcrf(), policy: eop)
+block = Catalog.elements(snapshot)
+n = Catalog.size(snapshot)
+tile = 200
+
+0..(n - 1)//tile
+|> Task.async_stream(fn first ->
+  rows = first..min(first + tile - 1, n - 1)
+  {:ok, result} = Batch.propagate_catalog(block, rows, grid)
+  {rows, result}
+end, timeout: :infinity)
+|> Enum.each(fn {:ok, {rows, result}} -> consume.(rows, result) end)
+```
+
+Ranges are inclusive, zero-based and contiguous. Each output row corresponds
+to the same position in `Catalog.ids(snapshot)`. The catalog path initializes
+each row in WGS-72 improved mode inside the native tile. Status 252 means a
+Cartesian row and 253 means invalid mean elements. Both retain their positions.
+Status 254 also covers non-finite initialization. Consume each tile promptly
+to bound memory. A full 500,000 by 1,440 result would occupy 35.28 GB.
+
+The [catalog benchmark](dev/catalog_bench.exs) uses synthetic identifiers,
+a common UTC epoch and a mix of near-Earth and deep-space verification
+shapes. On arm64 with OTP 29 and two schedulers, median GCRF wall times
+after warm-up were as follows. Both paths start from an ingested snapshot
+and check all statuses. The former path initialized every model and prepared
+rotations per tile. The packed path shares the grid.
+
+| Objects × epochs | Tile rows | Former | Packed | Packed states/s | Peak RSS, former → packed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 30,000 × 1,440 | 200 | 7.870 s | 6.936 s | 6.23 M | 313 → 197 MB |
+| 500,000 × 1 | 10,000 | 1.895 s | 0.202 s | 2.48 M | 2,861 → 597 MB |
+
+Peak RSS includes the VM, feed generation and ingestion. Prepared native
+models alone occupied 792 bytes each (23.76 and 396 MB respectively).
+Run `ERL_FLAGS='+S 2' /usr/bin/time -l mix run dev/catalog_bench.exs 30000`
+or substitute `500000` for the sparse case.
+
 ## Reference and verification
 
 Vallado, Crawford, Hujsak and Kelso describe the near-Earth and deep-space

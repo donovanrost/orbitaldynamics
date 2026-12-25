@@ -78,6 +78,23 @@ keys are opaque strings. GP catalog numbers have already been decoded as numbers
 For a single-object CCSDS file, an explicit primary can preserve a provider key's
 leading zeros. Duplicate primary keys invalidate a snapshot. `Catalog.by_alias/2`
 returns all entries asserting an alias in member-name and record order.
+Each duplicate primary has one error with an `occurrences` list of all
+member names and zero-based records, in source order. Groups follow other
+errors in order of first occurrence. Even in exclusion mode, duplicates
+invalidate the snapshot. On failure, accepted counts, epoch range and alias
+collisions include all otherwise valid rows. Only rejected input records
+or members contribute to the exclusion count.
+
+Snapshots store mean elements, TAI epochs, strings and hash indices in
+shared binaries. Use `Catalog.size/1` for the row count, `Catalog.row/2`
+for a primary lookup and `Catalog.entry/2` for a zero-based row. The
+snapshot implements `Enumerable`, including slicing. Use `Catalog.fetch/2`
+or enumeration when you need complete entries, for example to inspect
+provenance or evaluate covariance. Each access constructs a typed entry.
+For bulk operations, use `Catalog.ids/1` for screening identifiers,
+`Catalog.assess/3` for staleness and `Catalog.elements/1` for
+[direct batch propagation](../orbital_sgp4/README.md#propagating-a-packed-catalog).
+These operations skip full entry reconstruction.
 
 The report includes zero-based record locations, member declarations, epochs,
 counts and alias collisions. Invalid input fails the import by default.
@@ -147,48 +164,69 @@ records first. KVN and JSON record errors support exclusion by index.
 
 ### Catalog throughput
 
-The [GP benchmark](dev/gp_bench.exs) cycles three Vallado cases with synthetic
-identifiers. Times below are median microseconds per object for 30,000 objects
-on an Apple M1 Pro, OTP 29, two schedulers, after warm-up. Each cell gives
-decode / full ingest. The two measurements run independently. Decode returns
-all OMM results, while ingest folds each record into the snapshot. The TLE
-reference consumes a stream of verification records with rewritten IDs.
+The [catalog benchmark](dev/catalog_bench.exs) generates TLE members in memory
+from verification cases, with unique primary identifiers and aliases. The
+[GP benchmark](dev/gp_bench.exs) cycles three verification cases. These
+measurements used OTP 29 on arm64 with two schedulers and the default heap.
+Pairs give the former tuple and map snapshot followed by the packed snapshot.
+Timings use a warm-up and five samples. Peak RSS is a separate single build
+in a fresh VM including feed generation. MB uses decimal units.
 
-| Format | Default heap | Minimum 600 words per object |
+| Input | Receiver B/row | Flat storage B/row | Send µs | Peak RSS MB | Ingest µs/row |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| TLE 10k | 1393 → 185 | 1548 → 0.1232 | 3923 → 2 | 151 → 110 | 12.31 → 6.28 |
+| TLE 100k | 1490 → 184 | 1548 → 0.0132 | 77664 → 3 | 634 → 216 | 22.56 → 8.3 |
+| TLE 500k | 1537 → 184 | 1547 → 0.0033 | 358062 → 5 | 3040 → 607 | 28.2 → 8.11 |
+| GP JSON 10k | 1152 → 188 | 1434 → 0.1232 | 3537 → 2 | 150 → 111 | 24.53 → 19.3 |
+
+Receiver bytes include the post-GC process heap and all unique referenced
+binaries. Flat storage uses `:erts_debug.flat_size/1` on rows and indices,
+excluding the report, lock and dataset. The binary payload is shared.
+For GP rows the copied storage overhead is constant for a fixed member table.
+State vectors, supplied covariance, overflow fields, warnings and collision
+reports can increase the copied term. Send measures a fresh receiver’s
+acknowledgement before collection.
+
+| Input | Primary index ms | Primary row ns | Primary fetch ns | Alias rows ns | Alias fetch ns |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| TLE 10k | 2.49 → 1.45 | 125/209 → 208/417 | 166/250 → 417/1458 | 125/167 → 208/458 | 125/250 → 458/1500 |
+| TLE 100k | 32.92 → 17.33 | 333/750 → 291/583 | 167/333 → 666/1750 | 458/875 → 250/542 | 292/542 → 625/1666 |
+| TLE 500k | 220.9 → 112.02 | 500/916 → 416/750 | 292/459 → 750/1875 | 667/1042 → 417/2875 | 500/708 → 792/1917 |
+| GP JSON 10k | 2.47 → 1.45 | 125/167 → 167/458 | 125/167 → 417/1334 | 125/167 → 208/416 | 125/209 → 458/1541 |
+
+Lookups show p50/p99 over 10,000 deterministic probes per column. Index
+construction starts with prepared keys and includes duplicate detection.
+At 500k rows a bulk map took 75.8 ms before locating any duplicates, but
+still required copying the map between processes. Binary search on the same
+sorted hash and row pairs took 792/2,000 ns per probe. The packed bucket
+directory bounds the initial search to a contiguous run and exact identifier
+comparisons resolve hash collisions.
+
+| Input | Full iteration ms | Age assessment µs |
 | --- | ---: | ---: |
-| TLE | 3.07 / 15.62 | 3.29 / 5.77 |
-| GP JSON | 19.02 / 26.80 | 10.50 / 16.02 |
-| GP KVN | 54.12 / 59.42 | 26.26 / 33.02 |
-| GP XML | 114.74 / 104.81 | 47.59 / 53.03 |
+| TLE 10k | 0.113 → 3.076 | 912 → 0.2238 |
+| TLE 100k | 1.097 → 26.813 | 8996 → 0.2291 |
+| TLE 500k | 5.511 → 129.582 | 44833 → 0.2429 |
+| GP JSON 10k | 0.114 → 3.261 | 931 → 0.2237 |
 
-The benchmark runs five samples per stage, three for XML. The XML VM peaked
-at 476 MiB by default and 1,950 MiB pre-sized. A large minimum heap trades
-memory for fewer collections.
-The KVN process peaked at 482 MiB by default and 1,887 MiB pre-sized across
-all stages. In separate default-heap runs, generating the 18.2 MiB feed alone
-peaked at 150 MiB. The decoded messages occupied 78.4 MiB as flat terms and
-the final snapshot 38.7 MiB. Process peaks include temporary allocations and
-the VM.
-
-KVN ingestion took 3.8 times the TLE time by default and 5.7 times with a
-pre-sized heap. In a separate pre-sized run, tokenizing and trimming the
-24 assignments took 10.0 µs per object and building the typed fields took
-9.8 µs. TLE reads fixed columns directly.
+Full iteration sums record numbers while visiting complete entries. Reading
+an existing tuple element was cheaper than rebuilding an entry with nested
+epochs, strings and mean elements. Use the column operations above when only
+one field or a propagation grid is needed. Age assessment uses one
+reference time and no exceedances. The packed snapshot retains exact TAI
+extrema. Only a threshold violation requires scanning the TAI column to
+identify the affected rows. Packed assessment times average 10,000 calls
+per sample to resolve sub-microsecond intervals.
 
 ```sh
+ERL_FLAGS='+S 2' mix run dev/catalog_bench.exs 10000 100000 500000
 mix run dev/gp_bench.exs verify 30000
-ERL_FLAGS='+S 2:2' /usr/bin/time -l mix run dev/gp_bench.exs kvn 30000 default
+ERL_FLAGS='+S 2' mix run dev/gp_bench.exs kvn 30000 default
 ```
 
-Use `tle`, `json`, `kvn` or `xml` and `default` or `sized`. The output tuple gives
-format, count, heap, plain JSON decode time if applicable, decode time and
-ingest time in microseconds per object.
-
-On the [50,000-object benchmark workload](../orbital_orbit_data/dev/catalog_bench.exs)
-on an Apple M1, a dedicated build process with a pre-sized heap took 7.3 µs per
-entry versus 20.8 µs with its default heap. When passing a snapshot between
-processes, budget for copying the term. Its measured flat size was 1.47 kB per
-entry, including repeated values and literals.
+The GP benchmark accepts `tle`, `json`, `kvn` or `xml` and `default` or
+`sized`. It reports format, count, heap, optional plain JSON decode time,
+decode time and ingest time in microseconds per object.
 
 `CovarianceEphemeris.seed/4` binds a decoded OPM or OEM covariance block to its segment
 metadata and matching state. Supply `acceleration:` for rotating RTN/RIC inputs.
