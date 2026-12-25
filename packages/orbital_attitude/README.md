@@ -267,6 +267,15 @@ its own block. The reader accepts this v2 subset for Earth EME2000/GCRF and
 Moon EME2000/ICRF. Choose cadence by checking interpolation against the
 original profile at intermediate epochs.
 
+Use `Orbital.Attitude.Acm.decode(bytes, index)` or
+`Orbital.Attitude.Acm.from_message(message, index)` to import a sampled ACM
+history. The zero-based index defaults to 0. The same inertial frames are
+supported, with Earth assumed when the center is absent. Frame B must be a
+spacecraft-body frame. The adapter rotates reported body rates into A and
+accepts rates derived from matched quaternion or Euler derivatives. It rejects
+missing rates, gyro bias alone and ambiguous sample intervals. UTC and GLONASS
+histories produce continuous TAI profiles.
+
 Run `tools/test orbital_attitude` from the repository root.
 
 ## Solar array motion
