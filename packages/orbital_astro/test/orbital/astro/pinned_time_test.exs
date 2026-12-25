@@ -36,7 +36,7 @@ defmodule Orbital.Astro.PinnedTimeTest do
   } do
     for {file, format} <- [{"leap", :finals2000a}, {"c04", :eop_c04}] do
       bytes = File.read!("test/fixtures/earth_orientation/#{file}.txt")
-      {:ok, original} = Series.parse(bytes, format: format)
+      {:ok, original} = Series.parse(bytes, format: format, subdaily: [])
 
       shifted =
         Regex.replace(~r/^.*?(5775[1-6])\.00/m, bytes, fn _, mjd ->
@@ -49,7 +49,7 @@ defmodule Orbital.Astro.PinnedTimeTest do
         end)
 
       assert {:error, {:leap_table_eop_mismatch, 61587}} = Series.parse(shifted, format: format)
-      assert {:ok, s} = Series.parse(shifted, format: format, leap_seconds: h)
+      assert {:ok, s} = Series.parse(shifted, format: format, leap_seconds: h, subdaily: [])
       refute s.provenance.beyond_leap_table_expiry
       assert s.provenance.leap_table.sha256 == h.dataset.sha256
 

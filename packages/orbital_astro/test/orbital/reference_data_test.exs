@@ -150,7 +150,7 @@ defmodule Orbital.Astro.ReferenceDataTest do
 
   test "C04 row mapping, formal uncertainties, and pre-1972 coverage" do
     bytes = File.read!(@c04)
-    {:ok, r} = ingest(:eop_c04, bytes)
+    {:ok, r} = ingest(:eop_c04, bytes, subdaily: [])
     utc = Epoch.new!((57754 - 51544.5) * 86400, :utc)
     {:ok, p, e} = Series.sample(r.value, utc)
     assert_in_delta p.supplied.ut1_utc_s, 0.5912870, 1.0e-13

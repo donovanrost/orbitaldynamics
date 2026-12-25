@@ -120,6 +120,24 @@ defmodule Orbital.Astro.Environment.CachedEnvironment do
 
   def at(_epoch, _dataset), do: {:error, :campaign_environment_requires_earth_j2000_utc}
 
+  # Keep a single complete record when the caller shares an epoch cache.
+  @impl true
+  def geometry_at(
+        %Epoch{scale: :utc} = epoch,
+        %Dataset{body: "earth", time_scale: "utc"} = dataset
+      ) do
+    case Process.get(@cache_key) do
+      {^dataset, _, _} ->
+        at(epoch, dataset)
+
+      _ ->
+        with {:ok, sampler} <- Provider.prepare_epoch_sampler(dataset, :position),
+             do: environment_at(epoch, sampler)
+    end
+  end
+
+  def geometry_at(epoch, dataset), do: at(epoch, dataset)
+
   defp prepared_sampler(nil, dataset), do: Provider.prepare_epoch_sampler(dataset)
   defp prepared_sampler(sampler, _dataset), do: {:ok, sampler}
 
@@ -133,7 +151,7 @@ defmodule Orbital.Astro.Environment.CachedEnvironment do
          sun_direction_rate: rate,
          sun_direction_acceleration: acceleration,
          sun_position_km: position,
-         fixed_spin: Orbital.Astro.EarthOrientation.Matrix.rotate(r.from_tirs, {0, 0, r.rate}),
+         fixed_spin: r.omega,
          to_fixed: Orbital.Astro.EarthOrientation.Matrix.multiply(r.from_tirs, r.to_tirs)
        }}
     end

@@ -17,19 +17,19 @@
   },
   "standard_suite.frames": {
     "dataset": {
-      "ref": "standard_suite.frames@sha256:1b69d89e818c8aee7e83f369ff2423f22b1ea22a6e5aa031744daa12d5b03cf6",
+      "ref": "standard_suite.frames@sha256:3a17dec4758e78e3564a7eaf25f2e74ec81d0d7c1dc8f688c5e15b6bc571186b",
       "version": "1"
     },
     "path": "orbital_fixtures/standard_suites/frames",
-    "sha256": "cb07b4be13c080f889503e63e90dae8fdcd8fc3bec270817993a0239cd07f598"
+    "sha256": "fa23353ee75b8d7b1f5882d95e0b030b4fbafca7207abe858f786765eaa49e1e"
   },
   "standard_suite.vallado": {
     "dataset": {
-      "ref": "standard_suite.vallado@sha256:4a7b5c0c1df3aca4c4383f8c46e8af0657ee60d8e7c0a2180451685635f5d056",
+      "ref": "standard_suite.vallado@sha256:5abf813b5720482512dc91fbc675ddb780af3349a3232d7137644bf4fa687552",
       "version": "1"
     },
     "path": "orbital_fixtures/standard_suites/vallado",
-    "sha256": "173f64364e0e34723c0e18594c1a865783eff2aa792a601b68ed8e94b1810b14"
+    "sha256": "3a010f660f7c18bfb8d09fce54c9a156217d1e7abf9c3277b9e889f71cd66801"
   },
   "truth.aida": {
     "dataset": {

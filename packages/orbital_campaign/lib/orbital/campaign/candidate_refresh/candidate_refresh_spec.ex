@@ -241,7 +241,6 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec do
         "built_in_offline_environment_providers_only",
         "constant_rate_atmosphere_co_rotation_about_eme2000_z",
         "analytic_sun_without_lunar_occultation",
-        "no_subdaily_tidal_or_libration_eop",
         "geometric_elevation_without_terrain_or_refraction",
         "access_roots_bounded_on_interpolated_state_only",
         "spherical_earth_eclipse_without_lunar_occultation",

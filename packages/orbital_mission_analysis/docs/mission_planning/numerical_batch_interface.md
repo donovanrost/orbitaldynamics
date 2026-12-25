@@ -86,6 +86,9 @@ the double scalar type. No GPU timings were collected. [Metal Shading Language S
 `{{1, header, cip, sun, days}, anchors, step, {tag, mu, zonal}}` to the private NIFs.
 All five immutable binaries contain native-endian float64 rows. The header
 contains first and last TT seconds, knot spacing and nine frame-bias entries.
+When sub-daily terms are enabled, the header continues with their first TT epoch,
+step in seconds and six-point interpolation knots of xp, yp (arcseconds) and UT1
+(seconds). The native sampler adds the deltas after daily interpolation.
 CIP knots contain X, Y and s. Sun rows contain UTC seconds and geocentric
 position in km. Earth-orientation rows contain UTC seconds, TAI offset, UT1
 relative to TAI, pole coordinates, celestial pole offsets and three stencil

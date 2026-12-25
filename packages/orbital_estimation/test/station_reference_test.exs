@@ -34,7 +34,8 @@ defmodule Orbital.Estimation.StationReferenceTest do
 
     {:ok, series} =
       Series.parse(File.read!("#{@root}/orekit_13_1_7_itrf_eop_mission_baseline/finals2000A.all"),
-        column_set: :bulletin_b
+        column_set: :bulletin_b,
+        subdaily: []
       )
 
     {:ok, policy} = Timeline.prepare(series, Epoch.add(t, -5), Epoch.add(t, 5))

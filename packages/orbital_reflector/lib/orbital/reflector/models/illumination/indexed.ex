@@ -102,7 +102,7 @@ defmodule Orbital.Reflector.Models.Illumination.Indexed do
     do: states |> Enum.map(&pack_state(&1, scene)) |> List.to_tuple()
 
   def pack_state(state, scene) do
-    with {:ok, env} <- SphericalScene.environment_at(scene, state) do
+    with {:ok, env} <- SphericalScene.environment_at(scene, state, :position) do
       {x, y, z} = SphericalScene.fixed(env, state.position_km)
       {sx, sy, sz} = SphericalScene.fixed(env, env.sun_direction)
       {{a, b, c}, {d, e, f}, {g, h, i}} = env.to_fixed

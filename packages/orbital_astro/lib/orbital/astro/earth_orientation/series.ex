@@ -3,12 +3,13 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   An immutable daily Earth-orientation snapshot. Query times are bracketed in elapsed TAI
   seconds, including the extra SI second on a positive UTC leap day.
   """
-  alias Orbital.Astro.EarthOrientation.{C04, Finals2000A, Parameters}
+  alias Orbital.Astro.EarthOrientation.{C04, Finals2000A, Parameters, Subdaily}
   alias Orbital.Astro.InputIntegrity
   alias Orbital.Foundation.{Epoch, LeapSeconds}
   @day 86_400
+  @compile {:inline, at: 3, tai_day: 2, utc_day: 1}
   @enforce_keys [:first_mjd, :last_mjd, :columns, :provenance]
-  defstruct @enforce_keys ++ [:dataset, :formal_errors, :leap_seconds]
+  defstruct @enforce_keys ++ [:subdaily, :dataset, :formal_errors, :leap_seconds]
 
   def from_file(path, identity, opts \\ []) do
     with {:ok, %{bytes: bytes, evidence: evidence}} <-
@@ -30,6 +31,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     with true <-
            (is_nil(retrieved) or is_struct(retrieved, Date)) and
              (is_nil(leaps) or is_struct(leaps, LeapSeconds.Handle)),
+         {:ok, components} <- Subdaily.select(Keyword.get(opts, :subdaily, Subdaily.default())),
          {:ok, rows, extra} <- read_rows(bytes, format, set, leaps),
          :ok <- continuous(rows) do
       {first, _} = hd(rows)
@@ -51,6 +53,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
         end
 
       provenance = %{
+        subdaily: Subdaily.describe(components),
         format: format,
         column_set: set,
         sha256: sha256,
@@ -67,6 +70,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
 
       {:ok,
        %__MODULE__{
+         subdaily: components,
          leap_seconds: leaps,
          formal_errors: extra[:formal_errors],
          first_mjd: first,
@@ -80,6 +84,8 @@ defmodule Orbital.Astro.EarthOrientation.Series do
              "provenance" =>
                Map.reject(
                  %{
+                   "subdaily" =>
+                     Map.new(provenance.subdaily, fn {k, v} -> {Atom.to_string(k), v} end),
                    "coverage_mjd" => [first, last],
                    "file_span" => extra[:file_span],
                    "retrieved_on" => retrieved && Date.to_iso8601(retrieved)
@@ -266,40 +272,56 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     first_t = tai_day(s, 0)
     last_t = tai_day(s, last)
 
-    if ut < first_t + at(s, 0, 0) or ut > last_t + at(s, 0, last) do
+    if ut < first_t + offset(s, first_t) or ut > last_t + offset(s, last_t) do
       outside(s)
     else
       seed = min(max(ut - at(s, 0, 0), first_t), last_t)
 
       t =
         Enum.reduce(1..3, seed, fn _, t ->
-          {a, b} = bracket(s, t)
-          {offset, _, _} = interpolate(s, 0, 6, a, b, weights(s, a, b, t))
-          min(max(ut - offset, first_t), last_t)
+          min(max(ut - offset(s, t), first_t), last_t)
         end)
 
-      {a, b} = bracket(s, t)
-      {offset, _, _} = interpolate(s, 0, 6, a, b, weights(s, a, b, t))
-      {:ok, Epoch.add(%{epoch | scale: :tai}, -offset)}
+      # Reverse the same split UTC + DUT1 used by Epoch.convert. Combining
+      # the leap offset with DUT1 first can put a node a few fs outside its
+      # closed interval or select the wrong one-sided derivative.
+      {i, _} = bracket(s, t)
+      leap = at(s, 9, i)
+      dut1 = daily_offset(s, t) + leap + correction(s, t)
+      {:ok, epoch |> Map.put(:scale, :tai) |> Epoch.add(-dut1) |> Epoch.add(leap)}
     end
   end
 
   def to_tai(%__MODULE__{} = s, epoch),
     do: Epoch.convert(epoch, :tai, LeapSeconds.options(s.leap_seconds))
 
+  defp offset(s, t), do: daily_offset(s, t) + correction(s, t)
+
+  defp daily_offset(s, t) do
+    {a, b} = bracket(s, t)
+    {base, _, _} = interpolate(s, 0, 6, a, b, weights(s, a, b, t))
+    base
+  end
+
+  defp correction(s, t) do
+    {{_, _, du}, _} = Subdaily.evaluate(s.subdaily, t + 32.184)
+    du
+  end
+
   def sample(s, epoch, policy \\ :allow)
 
   def sample(%__MODULE__{} = s, %Epoch{} = epoch, policy) when policy in [:allow, :reject] do
-    lookup(s, epoch, policy, true)
+    lookup(s, epoch, policy, :sample, nil)
   end
 
   def sample(_, _, _), do: {:error, :invalid_eop_query}
 
   @doc "Query the rotation parameters without allocating a diagnostic record."
   def parameters(%__MODULE__{} = s, %Epoch{} = epoch, policy) when policy in [:allow, :reject],
-    do: lookup(s, epoch, policy, false)
+    do: lookup(s, epoch, policy, :state, nil)
 
-  defp lookup(s, epoch, policy, evidence?) do
+  @doc false
+  def lookup(s, epoch, policy, mode, table) do
     with {:ok, tai} <- to_tai(s, epoch),
          t = Epoch.to_seconds(tai),
          last = tai_day(s, s.last_mjd - s.first_mjd),
@@ -323,19 +345,34 @@ defmodule Orbital.Astro.EarthOrientation.Series do
          {:observed_eop_required,
           %{ut1: us, polar_motion: ps, celestial_pole: cs, lod: ls, lod_source: lod_source}}}
       else
+        {{cx, cy, cu}, {rx, ry, ru}} =
+          Subdaily.sample(s.subdaily, table, t + 32.184, mode != :position)
+
         with {:ok, params} <-
                Parameters.new(%{
-                 ut1_utc_s: ut + at(s, 9, a),
-                 xp_arcsec: xp,
-                 yp_arcsec: yp,
+                 ut1_utc_s: ut + at(s, 9, a) + cu,
+                 xp_arcsec: xp + cx,
+                 yp_arcsec: yp + cy,
                  dx_mas: dx,
                  dy_mas: dy,
                  lod_s: lod
-               }) do
-          params = if s.leap_seconds, do: %{params | leap_seconds: s.leap_seconds}, else: params
-
-          if evidence? do
+               }),
+             {:ok, params, stencil} <-
+               rates(params, s, a, b, t, policy, mode, {um, pm, cm}, {rx, ry, ru}) do
+          if mode == :sample do
             evidence = %{
+              rate_stencil: stencil,
+              rates: Parameters.rates(params),
+              effective_lod_source: :ut1_tai_derivative,
+              subdaily: s.provenance.subdaily,
+              corrections: %{
+                xp_arcsec: cx,
+                yp_arcsec: cy,
+                ut1_s: cu,
+                xp_arcsec_s: rx,
+                yp_arcsec_s: ry,
+                ut1_s_s: ru
+              },
               dataset_id: s.provenance.sha256,
               status: %{
                 ut1: us,
@@ -371,6 +408,83 @@ defmodule Orbital.Astro.EarthOrientation.Series do
       error ->
         error
     end
+  end
+
+  @as2r :math.pi() / 648_000
+  defp rates(p, s, _, _, _, _, :position, _, _),
+    do: {:ok, %{p | leap_seconds: s.leap_seconds}, nil}
+
+  defp rates(p, s, a, b, t, policy, mode, methods, {rx, ry, ru}) do
+    with {:ok, i, {um, pm, cm}} <- rate_interval(s, a, b, t, policy, methods) do
+      h = tai_day(s, i + 1) - tai_day(s, i)
+      dw = if :cubic in [um, pm, cm], do: derivative_weights(s, i, t, h)
+      u = slope(s, 0, i, um, h, dw) + ru
+      x = (slope(s, 1, i, pm, h, dw) + rx) * @as2r
+      y = (slope(s, 2, i, pm, h, dw) + ry) * @as2r
+      dx = slope(s, 3, i, cm, h, dw) * (@as2r / 1000)
+      dy = slope(s, 4, i, cm, h, dw) * (@as2r / 1000)
+
+      stencil =
+        if mode == :sample,
+          do: %{first_mjd: s.first_mjd + i, ut1: um, polar_motion: pm, celestial_pole: cm}
+
+      {:ok,
+       %{
+         p
+         | leap_seconds: s.leap_seconds,
+           ut1_rate: u,
+           pole_rates: {x, y, dx, dy},
+           subdaily: s.subdaily
+       }, stencil}
+    end
+  end
+
+  defp rate_interval(_, a, b, _, _, methods) when a != b, do: {:ok, a, methods}
+
+  defp rate_interval(s, a, a, t, policy, _) do
+    # Choose a whole interval for all groups. Cubic support is already restricted
+    # to matching flags, so checking the adjacent endpoint suffices.
+    last = s.last_mjd - s.first_mjd
+
+    i =
+      cond do
+        a < last and (policy == :allow or observed?(s, a + 1)) -> a
+        a > 0 and (policy == :allow or observed?(s, a - 1)) -> a - 1
+        true -> nil
+      end
+
+    if i do
+      w = weights(s, i, i + 1, t)
+
+      methods =
+        for {k, g} <- [{0, 6}, {1, 7}, {3, 8}], do: elem(interpolate(s, k, g, i, i + 1, w), 2)
+
+      {:ok, i, List.to_tuple(methods)}
+    else
+      {:error, :unavailable_eop_rate}
+    end
+  end
+
+  defp observed?(s, i),
+    do: at(s, 6, i) == :observed and at(s, 7, i) == :observed and at(s, 8, i) == :observed
+
+  defp derivative_weights(s, i, t, v) do
+    left = tai_day(s, i)
+    x = t - left
+    u = tai_day(s, i - 1) - left
+    z = tai_day(s, i + 2) - left
+
+    {(3 * x * x - 2 * (v + z) * x + v * z) / (u * (u - v) * (u - z)),
+     (3 * x * x - 2 * (u + z) * x + u * z) / ((v - u) * v * (v - z)),
+     (3 * x * x - 2 * (u + v) * x + u * v) / ((z - u) * z * (z - v))}
+  end
+
+  defp slope(s, k, i, :linear, h, _), do: (at(s, k, i + 1) - at(s, k, i)) / h
+
+  defp slope(s, k, i, :cubic, _, {a, b, c}) do
+    # Subtract the common offset, especially the tens of seconds of UT1−TAI.
+    base = at(s, k, i)
+    a * (at(s, k, i - 1) - base) + b * (at(s, k, i + 1) - base) + c * (at(s, k, i + 2) - base)
   end
 
   # The left node carries the effective offset until the next midnight.

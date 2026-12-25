@@ -18,7 +18,7 @@ defmodule Orbital.Astro.EarthOrientationSeriesTest do
     s = series("leap")
 
     for ref <- :json.decode(bytes("reference.json")) do
-      source = series(ref["excerpt"])
+      source = series(ref["excerpt"], subdaily: [])
       epoch = Epoch.add(utc(ref["mjd"]), ref["seconds"])
       {:ok, p, %{stencil: stencil}} = Series.sample(source, epoch)
 
@@ -50,7 +50,7 @@ defmodule Orbital.Astro.EarthOrientationSeriesTest do
   end
 
   test "published leap midnights retain the leap offset after subtracting UT1 drift" do
-    series = series("leap")
+    series = series("leap", subdaily: [])
 
     for day <- [57753, 57754] do
       assert {:ok, params, %{stencil: %{ut1: :node}}} = Series.sample(series, utc(day))

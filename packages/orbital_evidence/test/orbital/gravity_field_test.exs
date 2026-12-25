@@ -100,7 +100,7 @@ defmodule Orbital.Evidence.GravityFieldTest do
     s = ctx.scenario
     epoch = s.initial_state.epoch
     eop = Path.expand("../orekit_13_1_7_itrf_eop_mission_baseline/finals2000A.all", @dir)
-    {:ok, series} = Series.parse(File.read!(eop), column_set: :bulletin_b)
+    {:ok, series} = Series.parse(File.read!(eop), column_set: :bulletin_b, subdaily: [])
 
     {:ok, timeline} =
       Timeline.prepare(series, epoch, Epoch.add(epoch, 21600))

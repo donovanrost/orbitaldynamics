@@ -48,7 +48,11 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
     assert covers.(scene)
 
     for t <- [@coverage_start_s, (@coverage_start_s + @coverage_end_s) / 2, @coverage_end_s] do
-      assert {:ok, _} = CachedEnvironment.at(Orbital.Foundation.Epoch.new!(t, :utc), data)
+      epoch = Orbital.Foundation.Epoch.new!(t, :utc)
+      assert {:ok, full} = CachedEnvironment.at(epoch, data)
+      assert {:ok, geometry} = CachedEnvironment.geometry_at(epoch, data)
+      assert geometry == %{full | fixed_spin: nil}
+      assert is_tuple(full.fixed_spin)
     end
 
     for t <- [@coverage_start_s - 0.001, @coverage_end_s + 0.001] do
@@ -98,10 +102,10 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
     assert provenance["dataset_revision"] == "jpl_de441__iers_finals2000a_2026-08-13.v3"
 
     assert provenance["dataset_semantic_sha256"] ==
-             "3bd0deb625795c697fa661368a5ad4059e8ddf81f8d1d651f0d10fa5dd5d0a83"
+             "0f34b8a7461c01fe7dabf74aac29afd2865448ecc42155ffd0d87865a190afda"
 
     assert provenance["content_sha256"] ==
-             "f4c0e09d7176a207ec3db6961b3bd58b485513cc2e8812feb854795971b52ba3"
+             "fd5061bef7b72121ea6eb7ba06fe5046b48cce0560f456cc717c08b076b46e63"
 
     assert provenance["earth_fixed_frame"] ==
              "itrf"
@@ -168,7 +172,7 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
           frame: frame,
           sun_direction: sun["sun_direction"],
           to_fixed: Matrix.multiply(rotation.from_tirs, rotation.to_tirs),
-          fixed_spin: Matrix.rotate(rotation.from_tirs, {0, 0, rotation.rate})
+          fixed_spin: rotation.omega
         }
 
         {:ok, %{sun_direction_rate: rate} = sample} = CachedEnvironment.at(epoch, copy)
@@ -267,11 +271,18 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
     assert_in_delta rotation_midpoint["earth_rotation_angle_rad"],
                     Orbital.Astro.EarthOrientation.Model.era(
                       midpoint_s,
-                      (rotation_before["ut1_utc_s"] + rotation_after["ut1_utc_s"]) / 2.0
+                      rotation_midpoint["ut1_utc_s"]
                     ),
                     1.0e-12
 
-    assert_in_delta rotation_midpoint["ut1_utc_s"], (0.0740869 + 0.0741827) / 2.0, 1.0e-12
+    {{_, _, du}, _} =
+      Orbital.Astro.EarthOrientation.Subdaily.evaluate(
+        [:ocean_tides, :polar_libration],
+        midpoint_s + 69.184
+      )
+
+    assert_in_delta rotation_midpoint["ut1_utc_s"], (0.0740869 + 0.0741827) / 2.0 + du, 1.0e-12
+    assert rotation_before["ut1_utc_s"] != rotation_after["ut1_utc_s"]
 
     assert {:error, {:outside_coverage, :campaign_environment}} =
              Provider.fetch(:sun_direction,

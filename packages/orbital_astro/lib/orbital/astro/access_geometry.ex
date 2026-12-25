@@ -112,7 +112,7 @@ defmodule Orbital.Astro.AccessGeometry do
   end
 
   defp fixed_position(state, %Timeline{} = timeline) do
-    with {:ok, r} <- Timeline.rotation_at(timeline, state.epoch, state.frame),
+    with {:ok, r} <- Timeline.position_at(timeline, state.epoch, state.frame),
          do: {:ok, EarthOrientation.position(r, state.position_km, :forward)}
   end
 

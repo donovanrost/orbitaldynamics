@@ -33,7 +33,7 @@ defmodule Orbital.MissionReference.IlluminationSizing.Source do
 
   def frame(day, t) do
     {:ok, r} =
-      Timeline.rotation_at(day.timeline, Epoch.new!(t, :utc), Frame.earth_inertial_j2000())
+      Timeline.position_at(day.timeline, Epoch.new!(t, :utc), Frame.earth_inertial_j2000())
 
     m = Matrix.multiply(r.from_tirs, r.to_tirs)
     {Matrix.rotate(m, sun(day, t)), m}

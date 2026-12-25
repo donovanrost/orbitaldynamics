@@ -42,7 +42,8 @@ defmodule Orbital.Estimation.FilterReferenceTest do
 
     {:ok, eop} =
       Series.parse(File.read!("#{@root}/orekit_13_1_7_itrf_eop_mission_baseline/finals2000A.all"),
-        column_set: :bulletin_b
+        column_set: :bulletin_b,
+        subdaily: []
       )
 
     {:ok, policy} = Timeline.prepare(eop, Epoch.add(epoch, -5), Epoch.add(epoch, 245))

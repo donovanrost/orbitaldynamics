@@ -283,7 +283,7 @@ defmodule Orbital.Reflector.Models.Illumination do
   end
 
   defp elixir_state(state, session) do
-    with {:ok, env} <- SphericalScene.environment_at(session.scene, state) do
+    with {:ok, env} <- SphericalScene.environment_at(session.scene, state, :position) do
       fixed_geometry(
         SphericalScene.fixed(env, state.position_km),
         SphericalScene.fixed(env, env.sun_direction),

@@ -104,12 +104,59 @@ uses the supplied calendar dates. The pinned leap-table expiry is recorded separ
 
 The default table interpolates nominal X, Y and s on a four-hour TT grid. In a 366-day
 comparison the observed maximum component error was 3.4e-15 rad across 1,468 epochs.
-Each rotation applies the supplied EOP directly. Velocity includes LOD-adjusted spin
-and omits pole rates. In the same sample the peak modeled celestial pole rate corresponds
-to 0.055 mm/s at 7,000 km. The caller supplies polar motion at the instant, so observed
-polar-motion derivatives are unavailable. Subdaily tides and libration are outside the model.
+The state transform differentiates all three rotations. In terrestrial axes it subtracts
+`ω × position` from the rotated velocity. `ω` combines the full X, Y, s derivative, celestial
+offset rates, ERA spin and polar motion including s′. Exact evaluation differentiates the
+nutation and locator series in the same trigonometric pass. Prepared evaluation differentiates
+the six-point polynomial. Use `Timeline.position_at/3` for geometry that needs no velocity.
 
-Coefficient rows in `priv/earth_orientation` are compiled offline. To regenerate from a local
+For fixed instantaneous inputs, LOD sets spin. `Parameters.new/2` accepts a second map of
+optional `xp_rad_s`, `yp_rad_s`, `dx_rad_s` and `dy_rad_s` rates, each zero by default.
+Fixed and nominal inputs receive no extra tides. A daily series retains published or
+derived `lod_s` for reporting. Its effective LOD in seconds is −86400 times the derivative
+of corrected UT1−TAI, so spin follows the same UT1 as position. The daily interpolant
+is continuous with one-sided derivatives. At a knot use the right interval, or the left
+at the last sample. Observed-only rates use the left side if the next node is predicted
+or absent and return `:unavailable_eop_rate` if neither side is observed. Linear intervals
+use the secant. In the 2024 Bulletin A snapshot, maximum interior cubic derivative jumps
+were 66.55 µs/day in UT1, 0.392 and 0.187 mas/day in xp and yp, and 0.097 and 0.118 mas/day
+in dX and dY. The UT1 jump corresponds to 0.4 µm/s at 7000 km.
+
+### Sub-daily Earth orientation
+
+Daily finals2000A and C04 products default to `subdaily: [:ocean_tides, :polar_libration]`.
+Choose the components at ingestion, for example `Series.parse(bytes, subdaily: [])` for
+a simple-EOP comparison. Include `:ut1_libration` for the optional axial terms. Study
+manifests and campaign orientation inputs use an array of the same names as strings.
+The selection follows the series through UT1 inversion, timelines and native batches.
+`Timeline.describe/1` reports the models. `Series.sample/3` also returns the actual deltas,
+rates, effective LOD and derivative stencil. Direct queries evaluate at TT. Prepared timelines
+interpolate half-hour TT samples. Over 4001 epochs spaced 211 seconds apart starting at
+765432100 TT seconds from J2000, all three components together differed from direct
+evaluation by at most 0.0008 µas in either pole and 0.000041 µs in UT1. The largest
+corresponding rate errors were below 8e-18 rad/s. Zonal tide removal is outside this model.
+
+The following speed scales are radius times peak angular rate, in mm/s. They bound each
+contribution separately for the sampled epochs. The sweep used the 366 daily Bulletin A
+rows in `test/fixtures/earth_orientation/observed_2024.txt` at 03, 09, 15 and 21 UTC
+within each complete day. Spin change compares daily UT1 slope with interpolated LOD
+before adding the default sub-daily terms.
+
+| Contribution | 7000 km | 42164 km |
+| --- | ---: | ---: |
+| Celestial pole and CIO | 0.05492 | 0.33081 |
+| Celestial pole offsets | 0.0000962 | 0.000580 |
+| Daily polar motion | 0.001444 | 0.008699 |
+| Sub-daily polar motion | 0.002837 | 0.01709 |
+| Daily spin change | 0.000375 | 0.002257 |
+| Sub-daily UT1 | 0.003002 | 0.01809 |
+| TIO locator s′ | 5.05e-10 | 3.04e-9 |
+
+The sub-daily implementation derives from IERS Conventions Center software.
+See the [derivation and attribution](priv/earth_orientation/IERS.md) and
+[software licence](priv/earth_orientation/IERS_CONVENTIONS_LICENSE).
+
+ERFA coefficient rows in `priv/earth_orientation` are compiled offline. To regenerate from a local
 ERFA v2.0.1 checkout, run `python3 dev/extract_earth_orientation.py /path/to/erfa/src`.
 The extractor checks the source hashes. The ERFA notice accompanies the rows. Run
 `mix run dev/earth_orientation_bench.exs` in this package to repeat the accuracy sweep and timings.
@@ -181,7 +228,9 @@ returns the transformed pair. The `:model_only` policy connects GCRF, EME2000, n
 IAU 2006 MOD and nominal IAU 2006/2000A TOD. Their orientations depend on TT.
 An EOP policy also connects ITRF and TEME. The latter uses GMST82 and polar motion
 without the TIO locator, following Vallado's Rev 2 convention for SGP4 interchange.
-Velocity includes terrestrial spin and treats the equinox frames as quasi-inertial.
+MOD and TOD remain quasi-inertial. The direct TEME to ITRF edge retains Vallado's
+frozen-pole spin convention using reported LOD. Kinematic TEME to celestial transforms follow the same path
+through ITRF, including the CIO edge's angular velocity.
 [Vallado et al., Appendix C](https://celestrak.org/publications/AIAA/2006-6753/AIAA-2006-6753-Rev2.pdf)
 
 `LocalOrbitalFrame.prepare(chief, axes, :rotating, acceleration_km_s2)` constructs

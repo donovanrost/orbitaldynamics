@@ -22,6 +22,17 @@ defmodule Orbital.Astro.Environment.PackedTimeline do
          true <- supported?(s.columns) do
       bias = Matrix.transpose(Model.bias()) |> Tuple.to_list() |> Enum.flat_map(&Tuple.to_list/1)
       header = floats([cip.first_tt_s, cip.last_tt_s, cip.step_s | bias])
+
+      header =
+        case timeline.corrections do
+          nil ->
+            header
+
+          {first, h, samples} ->
+            knots = for xyz <- Tuple.to_list(samples), into: <<>>, do: floats(Tuple.to_list(xyz))
+            <<header::binary, first::float-native, h::float-native, knots::binary>>
+        end
+
       knots = for xyz <- Tuple.to_list(cip.samples), into: <<>>, do: floats(Tuple.to_list(xyz))
 
       sun =

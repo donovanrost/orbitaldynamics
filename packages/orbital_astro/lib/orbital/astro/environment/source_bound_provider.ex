@@ -28,9 +28,9 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
   @provider_revision "campaign_environment_provider.v3"
   @dataset_revision "jpl_de441__iers_finals2000a_2026-08-13.v3"
   @earth_fixed_frame "itrf"
-  @table_sha256 "f4c0e09d7176a207ec3db6961b3bd58b485513cc2e8812feb854795971b52ba3"
+  @table_sha256 "fd5061bef7b72121ea6eb7ba06fe5046b48cce0560f456cc717c08b076b46e63"
   @horizons_extracted_payload_sha256 "b8daa37d9404d73f7eb5551bfe8f71f6561c85f9972b96aab807a83a67c3c9ca"
-  @dataset_semantic_sha256 "3bd0deb625795c697fa661368a5ad4059e8ddf81f8d1d651f0d10fa5dd5d0a83"
+  @dataset_semantic_sha256 "0f34b8a7461c01fe7dabf74aac29afd2865448ecc42155ffd0d87865a190afda"
   @validated_dataset_key {__MODULE__, :validated_dataset}
 
   @j2000_mjd_utc 51_544.5
@@ -70,7 +70,7 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
     "JPL ICRF axes are treated separately as an approximation to repository ECI J2000 with the documented approximately 0.02 arcsecond alignment limit",
     "geometric Sun direction only; no light-time, aberration, solar range, or penumbra model",
     "Excess length of day is derived from UT1 minus TAI.",
-    "Subdaily Earth orientation and pole rates are omitted.",
+    "Subdaily corrections include ocean tides and polar libration. UT1 libration is excluded.",
     "source binding is not the Domain 18 external numerical acceptance case"
   ]
 
@@ -331,7 +331,7 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
   end
 
   @doc false
-  def prepare_epoch_sampler(%Dataset{} = dataset) do
+  def prepare_epoch_sampler(%Dataset{} = dataset, mode \\ :state) do
     with {:ok, timeline} <- timeline(dataset) do
       samples =
         Enum.chunk_every(dataset.samples, 2, 1, :discard)
@@ -346,13 +346,14 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
         end)
 
       frame = Frame.earth_inertial_j2000()
+      rotate = if mode == :position, do: &Timeline.position_at/3, else: &Timeline.rotation_at/3
 
       {:ok,
        fn
          %Epoch{scale: :utc, seconds: seconds} = epoch when is_integer(seconds) ->
            with {:ok, direction, position, rate, acceleration} <-
                   sampled_sun(samples, Epoch.to_seconds(epoch)),
-                {:ok, rotation} <- Timeline.rotation_at(timeline, epoch, frame) do
+                {:ok, rotation} <- rotate.(timeline, epoch, frame) do
              {:ok, Tuple.to_list(direction), position, rate, acceleration, rotation}
            end
 
@@ -465,6 +466,8 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
          "dx_mas" => p.supplied.dx_mas,
          "dy_mas" => p.supplied.dy_mas,
          "lod_s" => p.supplied.lod_s,
+         "effective_lod_s" => quality.rates.effective_lod_s,
+         "subdaily" => timeline.source.dataset.provenance["subdaily"],
          "ut1_utc_s" => p.supplied.ut1_utc_s,
          "earth_orientation_interpolation" => Atom.to_string(quality.stencil.ut1),
          "interpolation" => Atom.to_string(quality.stencil.ut1),

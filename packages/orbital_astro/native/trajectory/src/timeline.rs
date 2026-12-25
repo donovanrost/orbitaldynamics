@@ -88,6 +88,7 @@ impl Reconstruction {
 pub struct Source<'a> {
     header: [f64; 12],
     cip: Rows<'a, 3>,
+    corrections: Option<([f64; 2], Rows<'a, 3>)>,
     sun: Rows<'a, 4>,
     days: Rows<'a, 10>,
     anchors: Rows<'a, 7>,
@@ -102,15 +103,27 @@ impl<'a> Source<'a> {
         step: f64,
         model: (u8, f64, f64),
     ) -> Option<Self> {
-        if version != 1 || h.len() != 96 || !step.is_finite() || step <= 0. {
+        if version != 1 || h.len() < 96 || !step.is_finite() || step <= 0. {
             return None;
         }
+        let (h, extra) = h.split_at(96);
         let header = Rows::new(h, 1)?.row(0)?;
+        let corrections = if extra.is_empty() {
+            None
+        } else {
+            let (meta, data) = extra.split_at_checked(16)?;
+            let grid: [f64; 2] = Rows::new(meta, 1)?.row(0)?;
+            if grid[1] <= 0. {
+                return None;
+            }
+            Some((grid, Rows::new(data, 6)?))
+        };
         if header[2] <= 0. || header[0] > header[1] {
             return None;
         }
         Some(Self {
             header,
+            corrections,
             cip: Rows::new(c, 6)?,
             sun: Rows::new(s, 2)?,
             days: Rows::new(d, 1)?,
@@ -201,7 +214,13 @@ impl Source<'_> {
         if tt < first || tt > last {
             return None;
         }
+        Self::interpolate(&self.cip, tt, first, step)
+    }
+    fn interpolate(rows: &Rows<'_, 3>, tt: f64, first: f64, step: f64) -> Option<V> {
         let u = (tt - first) / step;
+        if u < 0. {
+            return None;
+        }
         let k = u.floor() as usize;
         let f = u - u.floor();
         let w = [
@@ -212,7 +231,7 @@ impl Source<'_> {
             -(f + 2.) * (f + 1.) * f * (f - 1.) * (f - 3.) / 24.,
             (f + 2.) * (f + 1.) * f * (f - 1.) * (f - 2.) / 120.,
         ];
-        let knots = self.cip.0.get(k..k.checked_add(6)?)?;
+        let knots = rows.0.get(k..k.checked_add(6)?)?;
         Some(std::array::from_fn(|j| {
             knots
                 .iter()
@@ -266,7 +285,13 @@ impl Source<'_> {
                 }
             })
         };
-        let dut = ut + a[1];
+        let [cx, cy, cu] = match &self.corrections {
+            Some(([first, h], rows)) => Self::interpolate(rows, tt, *first, *h)?,
+            None => [0.; 3],
+        };
+        let xp = xp + cx;
+        let yp = yp + cy;
+        let dut = ut + a[1] + cu;
         if dut.abs() >= 0.9 {
             return None;
         }

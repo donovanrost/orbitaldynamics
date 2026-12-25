@@ -28,7 +28,7 @@ defmodule Orbital.Astro.Environment.BodyFrame do
 
   def at({:iers, timeline, epoch}, t, _) do
     with {:ok, r} <-
-           Timeline.rotation_at(
+           Timeline.position_at(
              timeline,
              Epoch.new!(t, epoch.scale),
              Frame.earth_inertial_j2000()

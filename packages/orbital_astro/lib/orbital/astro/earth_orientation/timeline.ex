@@ -5,10 +5,10 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
   DUT1, polar motion, celestial pole offsets and excess length of day.
   """
   alias Orbital.Astro.EarthOrientation
-  alias EarthOrientation.{Parameters, Series, CIPTable}
+  alias EarthOrientation.{Parameters, Series, CIPTable, Subdaily}
   alias Orbital.Foundation.{Epoch, Frame}
   @enforce_keys [:source, :cip, :predicted]
-  defstruct @enforce_keys ++ [span_evidence: nil, leap_seconds: nil]
+  defstruct @enforce_keys ++ [corrections: nil, span_evidence: nil, leap_seconds: nil]
 
   {:ok, zero} =
     Parameters.new(%{
@@ -34,6 +34,7 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
 
   def describe(%Series{provenance: p}) do
     %{
+      subdaily: p.subdaily,
       format: p.format,
       column_set: p.column_set,
       sha256: p.sha256,
@@ -47,7 +48,8 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
     }
   end
 
-  def describe(%Parameters{} = p), do: %{fixed: p.supplied}
+  def describe(%Parameters{} = p),
+    do: %{fixed: p.supplied, rates: Parameters.rates(p), subdaily: Subdaily.describe(p.subdaily)}
 
   def for_states(source, states, opts \\ [])
   def for_states(%__MODULE__{} = timeline, _, _), do: {:ok, timeline}
@@ -106,7 +108,16 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
     with {:ok, a} <- tt(source, first),
          {:ok, b} <- tt(source, last),
          {:ok, cip} <- CIPTable.build(Epoch.to_seconds(a), Epoch.to_seconds(b)) do
-      {:ok, %{timeline | cip: cip}}
+      corrections =
+        case source do
+          %Series{subdaily: components} ->
+            Subdaily.prepare(components, cip.first_tt_s, cip.last_tt_s, 1800)
+
+          _ ->
+            nil
+        end
+
+      {:ok, %{timeline | cip: cip, corrections: corrections}}
     end
   end
 
@@ -167,25 +178,41 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
 
   def parameters(%__MODULE__{source: %Parameters{} = p}, _), do: {:ok, p, %{quality: :fixed}}
 
-  def parameters(%__MODULE__{source: %Series{} = s, predicted: policy}, epoch),
-    do: Series.sample(s, epoch, policy)
+  def parameters(
+        %__MODULE__{source: %Series{} = s, predicted: policy, corrections: table},
+        epoch
+      ),
+      do: Series.lookup(s, epoch, policy, :sample, table)
 
-  defp rotation_parameters(%__MODULE__{source: %Series{} = s, predicted: policy}, epoch),
-    do: Series.parameters(s, epoch, policy)
+  defp rotation_parameters(
+         %__MODULE__{source: %Series{} = s, predicted: policy, corrections: table},
+         epoch,
+         mode
+       ),
+       do: Series.lookup(s, epoch, policy, mode, table)
 
-  defp rotation_parameters(%__MODULE__{source: :nominal, leap_seconds: h}, _),
+  defp rotation_parameters(%__MODULE__{source: :nominal, leap_seconds: h}, _, _),
     do: {:ok, nominal_parameters(h)}
 
-  defp rotation_parameters(%__MODULE__{source: %Parameters{} = p}, _), do: {:ok, p}
+  defp rotation_parameters(%__MODULE__{source: %Parameters{} = p}, _, _), do: {:ok, p}
+
+  def rotation_at(timeline, epoch, frame), do: rotation(timeline, epoch, frame, :state)
+  @doc "Position-only orientation. No angular velocity is computed."
+  def position_at(timeline, epoch, frame), do: rotation(timeline, epoch, frame, :position)
 
   # EOP lookup, celestial motion and ERA all use the same TDB → TT conversion.
-  def rotation_at(%__MODULE__{source: %Series{}} = timeline, %Epoch{scale: :tdb} = epoch, frame) do
-    with {:ok, tt} <- Epoch.convert(epoch, :tt), do: rotation_at(timeline, tt, frame)
+  defp rotation(
+         %__MODULE__{source: %Series{}} = timeline,
+         %Epoch{scale: :tdb} = epoch,
+         frame,
+         mode
+       ) do
+    with {:ok, tt} <- Epoch.convert(epoch, :tt), do: rotation(timeline, tt, frame, mode)
   end
 
-  def rotation_at(%__MODULE__{} = timeline, epoch, frame) do
-    with {:ok, p} <- rotation_parameters(timeline, epoch),
-         {:ok, r} <- EarthOrientation.rotation(epoch, p, timeline.cip) do
+  defp rotation(%__MODULE__{} = timeline, epoch, frame, mode) do
+    with {:ok, p} <- rotation_parameters(timeline, epoch, mode),
+         {:ok, r} <- EarthOrientation.rotation(epoch, p, timeline.cip, mode) do
       cond do
         frame == Frame.earth_inertial_j2000() -> {:ok, EarthOrientation.from_eme2000(r)}
         frame == Frame.gcrf() -> {:ok, r}

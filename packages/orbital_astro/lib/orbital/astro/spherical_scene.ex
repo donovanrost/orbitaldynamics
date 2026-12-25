@@ -48,10 +48,17 @@ defmodule Orbital.Astro.SphericalScene do
   end
 
   @doc "Validates a state and returns normalized Sun and body-rotation inputs without a target."
-  def environment_at(%__MODULE__{} = scene, %StateVector{} = state) do
+  def environment_at(%__MODULE__{} = scene, %StateVector{} = state, mode \\ :state) do
+    provider = scene.environment_provider
+
+    sample =
+      if mode == :position and function_exported?(provider, :geometry_at, 2),
+        do: &provider.geometry_at/2,
+        else: &provider.at/2
+
     with :ok <- validate_state(scene, state),
          {:ok, environment} <-
-           scene.environment_provider.at(state.epoch, scene.environment_config) do
+           sample.(state.epoch, scene.environment_config) do
       unless Frame.compatible?(environment.frame, scene.frame) and
                environment.epoch == state.epoch,
              do: raise(ArgumentError, "environment frame/epoch does not match requested scene")

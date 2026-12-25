@@ -252,7 +252,7 @@ defmodule Orbital.MissionReference.AdmissionTest do
       )
 
     # Serial site-service report, including the untouched spacecraft balances.
-    digest = "ca7f39cec5a63a8296ac96af2cace990ca0751095f68623b7da21e6b88d0f753"
+    digest = "58cbdc664fc65ad0ab8c90bc3ccbaeca28444905838658e5baec42fb091b18c6"
 
     for workers <- [1, 4] do
       options = [
@@ -267,7 +267,7 @@ defmodule Orbital.MissionReference.AdmissionTest do
       run = fn b -> Reference.run_profiled(mission, study, [admission: b] ++ options) end
       assert {:ok, report, times} = run.(budget)
       assert times["discovery_overlap"] == "site_service_barrier"
-      assert times["replay_evaluations"] == 24_501
+      assert times["replay_evaluations"] == 24_511
       assert times["retained_bytes"] == 123_950
       assert Orbital.Artifact.Encoding.content_digest(report) == digest
 
@@ -282,8 +282,8 @@ defmodule Orbital.MissionReference.AdmissionTest do
 
       assert {:error,
               {:admission_rejected,
-               %{budget: :replay_evaluations, required: 24_501, limit: 24_500}}} =
-               run.(%{budget | replay_evaluations: 24_500})
+               %{budget: :replay_evaluations, required: 24_511, limit: 24_510}}} =
+               run.(%{budget | replay_evaluations: 24_510})
     end
   end
 

@@ -24,7 +24,7 @@ defmodule Orbital.Coverage.Source do
         time = t + 10 * k
 
         {:ok, r} =
-          Timeline.rotation_at(timeline, Epoch.new!(time, :utc), Frame.earth_inertial_j2000())
+          Timeline.position_at(timeline, Epoch.new!(time, :utc), Frame.earth_inertial_j2000())
 
         {a, b, c} = Matrix.multiply(r.from_tirs, r.to_tirs)
         pack(Enum.flat_map([a, b, c, sun(time)], &Tuple.to_list/1))

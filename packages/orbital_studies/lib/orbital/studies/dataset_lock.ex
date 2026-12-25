@@ -88,8 +88,15 @@ defmodule Orbital.Studies.DatasetLock do
   def leaps(%{leap_seconds: h}), do: h
   def leaps(_), do: nil
 
-  defp orientation_entries(%Series{dataset: %Dataset{} = dataset, provenance: p}) do
-    selection = %{"column_set" => Atom.to_string(p.column_set)}
+  defp orientation_entries(%Series{
+         dataset: %Dataset{} = dataset,
+         provenance: p,
+         subdaily: components
+       }) do
+    selection = %{
+      "column_set" => Atom.to_string(p.column_set),
+      "subdaily" => Enum.join(components, ",")
+    }
 
     selection =
       if p.format == :eop_c04, do: Map.put(selection, "format", "eop_c04"), else: selection

@@ -4,7 +4,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
   @pyerfa "frames.environment.earth_rotation.cio"
   @frames %{
     "ref" =>
-      "standard_suite.frames@sha256:1b69d89e818c8aee7e83f369ff2423f22b1ea22a6e5aa031744daa12d5b03cf6",
+      "standard_suite.frames@sha256:3a17dec4758e78e3564a7eaf25f2e74ec81d0d7c1dc8f688c5e15b6bc571186b",
     "version" => "1"
   }
   @mission %{
@@ -20,7 +20,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
         "datasets" => [
           %{
             "ref" =>
-              "standard_suite.vallado@sha256:4a7b5c0c1df3aca4c4383f8c46e8af0657ee60d8e7c0a2180451685635f5d056",
+              "standard_suite.vallado@sha256:5abf813b5720482512dc91fbc675ddb780af3349a3232d7137644bf4fa687552",
             "version" => "1"
           },
           @mission
@@ -35,7 +35,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
         ],
         "known_limits" => [
           "No numeric tolerance is claimed outside the reference samples.",
-          "EOP quality and interpolation depend on the source. Velocity omits precession-nutation and polar-motion matrix rates."
+          "EOP quality and interpolation depend on the source. One-sided derivatives can change at interpolation nodes."
         ]
       },
       %{
@@ -59,7 +59,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
           "pyerfa_position_km" => 2.0e-8,
           "pyerfa_velocity_km_s" => 2.0e-11,
           "orekit_position_m" => 0.002,
-          "orekit_velocity_m_s" => 0.0001
+          "orekit_velocity_m_s" => 2.0e-6
         },
         "scope" => %{
           "regions" => [
@@ -87,21 +87,22 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
                 "step_s" => 300,
                 "count" => 25,
                 "eop" => "finals2000A Bulletin B",
+                "subdaily" => [],
                 "eop_sha256" =>
                   "f0fab29c3cebc7464b5b845a3bf12a2ec969bc6baa8205c1019d3da5d1476138",
                 "eme2000_reference_output_sha256" =>
                   "6fd74000b3e49dd8e12b1f3b6d6b1d0f541ed9ff383b7821202767007f86e40d"
               },
-              "tolerances" => %{"position_norm_m" => 0.002, "velocity_norm_m_s" => 0.0001}
+              "tolerances" => %{"position_norm_m" => 0.002, "velocity_norm_m_s" => 2.0e-6}
             }
           ]
         },
         "evidence" => [
-          "ERFA routine vectors support the PyERFA state and Orekit frame-only replay. Peak Orekit residuals are 0.49 mm and 41 µm/s at LEO radius."
+          "ERFA routine vectors support the PyERFA state and Orekit frame-only replay. Peak Orekit residuals are 0.49 mm and 0.87 µm/s at LEO radius."
         ],
         "known_limits" => [
           "Only the specified inputs. No other epochs or radii, EOP interpolation, prediction, zero-EOP defaults or subdaily corrections.",
-          "Velocity uses LOD-adjusted spin only, as in the PyERFA fixture. Orekit includes the omitted precession-nutation and polar-motion matrix rates."
+          "PyERFA differentiates a fixed-offset CIO rotation with LOD. Orekit simple EOP uses a different spin and freezes polar motion."
         ]
       },
       %{
@@ -114,12 +115,12 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
           },
           %{
             "ref" =>
-              "standard_suite.frames@sha256:1b69d89e818c8aee7e83f369ff2423f22b1ea22a6e5aa031744daa12d5b03cf6",
+              "standard_suite.frames@sha256:3a17dec4758e78e3564a7eaf25f2e74ec81d0d7c1dc8f688c5e15b6bc571186b",
             "version" => "1"
           },
           %{
             "ref" =>
-              "standard_suite.vallado@sha256:4a7b5c0c1df3aca4c4383f8c46e8af0657ee60d8e7c0a2180451685635f5d056",
+              "standard_suite.vallado@sha256:5abf813b5720482512dc91fbc675ddb780af3349a3232d7137644bf4fa687552",
             "version" => "1"
           }
         ],
@@ -149,7 +150,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
           },
           %{
             "ref" =>
-              "standard_suite.frames@sha256:1b69d89e818c8aee7e83f369ff2423f22b1ea22a6e5aa031744daa12d5b03cf6",
+              "standard_suite.frames@sha256:3a17dec4758e78e3564a7eaf25f2e74ec81d0d7c1dc8f688c5e15b6bc571186b",
             "version" => "1"
           }
         ],
@@ -172,7 +173,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
           },
           %{
             "ref" =>
-              "standard_suite.frames@sha256:1b69d89e818c8aee7e83f369ff2423f22b1ea22a6e5aa031744daa12d5b03cf6",
+              "standard_suite.frames@sha256:3a17dec4758e78e3564a7eaf25f2e74ec81d0d7c1dc8f688c5e15b6bc571186b",
             "version" => "1"
           }
         ],

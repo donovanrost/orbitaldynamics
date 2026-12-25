@@ -119,7 +119,7 @@
     "JPL ICRF axes are treated separately as an approximation to repository ECI J2000 with the documented approximately 0.02 arcsecond alignment limit",
     "geometric Sun direction only; no light-time, aberration, solar range, or penumbra model",
     "Excess length of day is derived from UT1 minus TAI.",
-    "Subdaily Earth orientation and pole rates are omitted.",
+    "Subdaily corrections include ocean tides and polar libration. UT1 libration is excluded.",
     "source binding is not the Domain 18 external numerical acceptance case"
   ]
 }

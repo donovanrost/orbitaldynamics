@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Orientation do
   alias Orbital.Astro.EarthOrientation.{Coefficients, Series, Timeline}
   alias Orbital.Foundation.{Epoch, LeapSeconds}
 
-  @keys ~w(leap_seconds bytes sha256 format column_set predicted retrieved_on as_of max_age_days)
+  @keys ~w(leap_seconds bytes sha256 format subdaily column_set predicted retrieved_on as_of max_age_days)
   @formats %{
     {"finals2000a", "bulletin_a"} => {:finals2000a, :bulletin_a},
     {"finals2000a", "bulletin_b"} => {:finals2000a, :bulletin_b},
@@ -60,6 +60,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Orientation do
            @formats[{input["format"], input["column_set"]}],
          predicted when is_atom(predicted) and not is_nil(predicted) <-
            %{"allow" => :allow, "reject" => :reject}[eop["predicted"]],
+         {:ok, components} <- Orbital.Astro.EarthOrientation.Subdaily.from_map(input),
          {:ok, retrieved} <- date(input, "retrieved_on"),
          {:ok, age} <- age_options(input),
          {:ok, leaps} <- leap_pin(Map.fetch(input, "leap_seconds")),
@@ -67,6 +68,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.Orientation do
            parse(bytes,
              leap_seconds: leaps,
              format: format,
+             subdaily: components,
              column_set: columns,
              retrieved_on: retrieved
            ),

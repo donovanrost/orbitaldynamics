@@ -131,14 +131,14 @@ defmodule Orbital.Astro.FrameTransform.Tree do
 
       w = Model.polar(p.xp_rad, p.yp_rad, 0)
       m = Matrix.transpose(Matrix.multiply(w, Matrix.rz(gmst)))
-      {:ok, %Prepared{matrix: m, omega: {0, 0, -EarthOrientation.spin(p)}, ut1: ut1}}
+      {:ok, %Prepared{matrix: m, omega: {0, 0, -EarthOrientation.vallado_spin(p)}, ut1: ut1}}
     end
   end
 
   defp prepared_rotation(r) do
     %Prepared{
       matrix: Matrix.multiply(r.from_tirs, r.to_tirs),
-      omega: Matrix.rotate(r.from_tirs, {0, 0, r.rate}),
+      omega: r.omega,
       tt: r.tt,
       ut1: r.ut1
     }

@@ -303,7 +303,10 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert Enum.any?(findings, &match?(%{check: :coverage, ref: ^ref, outcome: :pass}, &1))
     assert Enum.any?(findings, &match?(%{check: :predicted, ref: ^ref, outcome: :pass}, &1))
 
-    assert lock["earth_orientation"]["selection"] == %{"column_set" => "bulletin_b"}
+    assert lock["earth_orientation"]["selection"] == %{
+             "column_set" => "bulletin_b",
+             "subdaily" => "ocean_tides,polar_libration"
+           }
 
     assert lock["campaign_environment"]["dataset"]["sha256"] ==
              table.content_verification["actual_sha256"]
@@ -317,10 +320,10 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert provenance["dataset_revision"] == "jpl_de441__iers_finals2000a_2026-08-13.v3"
 
     assert provenance["dataset_semantic_sha256"] ==
-             "3bd0deb625795c697fa661368a5ad4059e8ddf81f8d1d651f0d10fa5dd5d0a83"
+             "0f34b8a7461c01fe7dabf74aac29afd2865448ecc42155ffd0d87865a190afda"
 
     assert provenance["content_sha256"] ==
-             "f4c0e09d7176a207ec3db6961b3bd58b485513cc2e8812feb854795971b52ba3"
+             "fd5061bef7b72121ea6eb7ba06fe5046b48cce0560f456cc717c08b076b46e63"
 
     assert provenance["earth_fixed_frame"] ==
              "itrf"
@@ -373,7 +376,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
 
     assert [campaign_crossing] = artifact.ground_track_crossings
 
-    assert "no_subdaily_eop_corrections" in campaign_crossing.model_limits
+    refute "no_subdaily_eop_corrections" in campaign_crossing.model_limits
     refute "direct_era_rotation_from_eci_j2000_approximation" in campaign_crossing.model_limits
     refute "no_cirs_or_precession_nutation_transform" in campaign_crossing.model_limits
     refute "no_polar_motion_application" in campaign_crossing.model_limits
@@ -609,7 +612,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
 
     legacy_artifact = Orbital.Studies.ResultArtifact.build(result_set)
     assert [legacy_crossing | _events] = legacy_artifact.ground_track_crossings
-    assert "no_subdaily_eop_corrections" in legacy_crossing.model_limits
+    refute "no_subdaily_eop_corrections" in legacy_crossing.model_limits
     refute "constant_earth_rotation_body_fixed" in legacy_crossing.model_limits
   end
 

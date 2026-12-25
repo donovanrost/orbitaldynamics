@@ -136,12 +136,16 @@ the same RK4 discretisation. Physical drag accuracy remains outside the claim.
 
 `environment.earth_rotation.cio.reference_samples` covers one PyERFA GCRF state
 and the 25 EME2000 states in the Orekit frame-only comparison. The PyERFA
-generator supplies all six Earth orientation inputs and uses the same
-LOD-adjusted spin approximation. The Orekit region identifies the exact
-Bulletin B bytes and reference states by SHA-256. The observed velocity
-difference reaches 41 µm/s at LEO radius with precession-nutation and
-polar-motion rates omitted. These samples give no bound at other radii or
-epochs. EOP prediction, interpolation and zero defaults remain outside scope.
+generator differentiates the ERFA position rotation with fixed pole offsets and
+LOD-adjusted UT1. The Orekit region pins the Bulletin B and reference state bytes
+by SHA-256 and selects an empty sub-daily set to match simple EOP. Including the
+celestial and terrestrial rotation derivatives reduced peak frame-only velocity
+error from 40.77 to 0.87 µm/s. The 2 µm/s bound covers differences in spin and
+polar rate conventions on these samples. The combined propagation and frame
+peak is 18.68 µm/s against 52 µm/s. Position errors remain 0.49 mm for the
+isolated frame and 15.64 mm combined. The sealed source bundle documents the
+original spin-only run. These comparisons do not validate other epochs, radii,
+predictions, sub-daily corrections or nominal EOP.
 
 ### Resolving external evidence
 

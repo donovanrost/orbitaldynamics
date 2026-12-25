@@ -133,6 +133,11 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
             "path" => string_property(),
             "sha256" => %{"type" => "string", "pattern" => "^[a-f0-9]{64}$"},
             "format" => enum_property(~w(finals2000a eop_c04)),
+            "subdaily" => %{
+              "type" => "array",
+              "items" => enum_property(~w(ocean_tides polar_libration ut1_libration)),
+              "uniqueItems" => true
+            },
             "column_set" => enum_property(~w(bulletin_a bulletin_b c04)),
             "retrieved_on" => %{"type" => "string", "format" => "date"}
           },

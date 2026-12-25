@@ -9,7 +9,7 @@ defmodule Orbital.Sgp4.ValidationRecords do
         "datasets" => [
           %{
             "ref" =>
-              "standard_suite.vallado@sha256:4a7b5c0c1df3aca4c4383f8c46e8af0657ee60d8e7c0a2180451685635f5d056",
+              "standard_suite.vallado@sha256:5abf813b5720482512dc91fbc675ddb780af3349a3232d7137644bf4fa687552",
             "version" => "1"
           }
         ],

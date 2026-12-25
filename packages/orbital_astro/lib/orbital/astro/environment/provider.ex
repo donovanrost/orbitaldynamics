@@ -91,6 +91,10 @@ defmodule Orbital.Astro.Environment.Provider do
   """
   @callback at(Orbital.Foundation.Epoch.t(), config :: term()) :: {:ok, map()} | {:error, term()}
 
+  @doc "Sample Sun and rotation for geometry that does not use angular velocity."
+  @callback geometry_at(Orbital.Foundation.Epoch.t(), config :: term()) ::
+              {:ok, map()} | {:error, term()}
+
   @doc "Assumption record describing a sample provider configuration."
   @callback describe(config :: term()) :: map()
 
@@ -131,6 +135,7 @@ defmodule Orbital.Astro.Environment.Provider do
                       capabilities: 0,
                       fetch: 2,
                       at: 2,
+                      geometry_at: 2,
                       describe: 1,
                       with_epoch_cache: 2,
                       deterministic?: 1

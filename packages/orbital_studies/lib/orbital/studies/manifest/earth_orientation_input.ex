@@ -37,7 +37,7 @@ defmodule Orbital.Studies.Manifest.EarthOrientationInput do
       when is_binary(path) and byte_size(path) > 0 do
     with true <-
            Map.keys(input) --
-             ~w(path sha256 format column_set retrieved_on) ==
+             ~w(path sha256 format subdaily column_set retrieved_on) ==
              [],
          {:ok, format} <-
            select(
@@ -47,10 +47,12 @@ defmodule Orbital.Studies.Manifest.EarthOrientationInput do
              "finals2000a"
            ),
          {:ok, set} <- columns(input, format),
+         {:ok, components} <- Orbital.Astro.EarthOrientation.Subdaily.from_map(input),
          {:ok, retrieved} <- date(input["retrieved_on"]),
          {:ok, s} <-
            load(format, Path.expand(path, base), %{"sha256" => sha},
              leap_seconds: leaps,
+             subdaily: components,
              column_set: set,
              retrieved_on: retrieved
            ) do

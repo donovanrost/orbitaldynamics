@@ -25,7 +25,7 @@ defmodule Orbital.Astro.FrameTransform do
       model: :geometric_frame_graph,
       validation_level: :analysis,
       lunar_orientation: [:de440_pa, :de440_me421, :iau_2009],
-      known_limits: [:geometric_only, :no_relativistic_scaling, :no_precession_nutation_rates],
+      known_limits: [:geometric_only, :no_relativistic_scaling, :quasi_inertial_mod_tod],
       frames: Enum.map(frames, &frame_evidence/1)
     }
 
@@ -36,7 +36,7 @@ defmodule Orbital.Astro.FrameTransform do
       cio
       | supported_frame_pairs: Tree.pairs(:iers),
         model: :iers_frame_tree,
-        known_limits: [:no_precession_nutation_rates | cio.known_limits]
+        known_limits: [:quasi_inertial_mod_tod | cio.known_limits]
     }
 
     nominal = %{
@@ -145,8 +145,8 @@ defmodule Orbital.Astro.FrameTransform do
   TT equator/equinox frames or an IERS policy for paths through ITRF.
   TEME follows Vallado et al., AIAA 2006-6753 Rev 2, Appendix C (GMST82 and polar
   motion without s′). Rev 3's alternative kinematic equinox term is omitted.
-  MOD, TOD and TEME velocities use quasi-inertial axes; pole and precession-nutation
-  derivatives are omitted. Terrestrial velocities include the LOD-adjusted spin.
+  MOD and TOD remain quasi-inertial. The CIO edge differentiates celestial motion,
+  ERA and polar motion. TEME to celestial frames follows that edge through ITRF.
   """
 
   def prepare(%Frame{} = src, %Frame{} = dst, %Epoch{} = epoch, %Context{} = c),
@@ -180,22 +180,20 @@ defmodule Orbital.Astro.FrameTransform do
         :itrf in [src.name, dst.name]
 
     limits =
-      cond do
-        classic ->
-          cio.known_limits
+      if src.name in [:mod, :tod] or dst.name in [:mod, :tod],
+        do: [:quasi_inertial_mod_tod | cio.known_limits],
+        else: cio.known_limits
 
-        :teme in [src.name, dst.name] ->
-          [:teme_vallado_rev2_gmst82, :no_precession_nutation_rates | cio.known_limits]
-
-        true ->
-          [:no_precession_nutation_rates | cio.known_limits]
-      end
+    limits =
+      if :teme in [src.name, dst.name], do: [:teme_vallado_rev2_gmst82 | limits], else: limits
 
     %{
       model: if(classic, do: cio.model, else: :iers_frame_tree),
       validation_level: cio.validation_level,
       known_limits: limits,
       eop: p.supplied,
+      rates: Parameters.rates(p),
+      subdaily: EarthOrientation.Subdaily.describe(p.subdaily),
       cip_source: cip_evidence(source)
     }
   end

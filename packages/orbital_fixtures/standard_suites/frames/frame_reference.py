@@ -8,6 +8,21 @@ import numpy as np
 assert erfa.__version__ == "2.0.1.5" and erfa.version.erfa_version == "2.0.1"
 assert np.__version__ == "2.4.6"
 
+def terrestrial_rate(jd, tt, ut1, lod):
+    """Richardson derivative of ERFA's full position rotation, fixed pole offsets."""
+    def rotation(dt):
+        time = tt + dt / 86400
+        x, y, s = erfa.xys06a(jd, time)
+        q = erfa.c2ixys(x + dx, y + dy, s)
+        era = erfa.era00(jd, ut1 + dt * (1 - lod / 86400) / 86400)
+        return erfa.c2tcio(q, era, erfa.pom00(xp, yp, erfa.sp00(jd, time)))
+
+    def difference(h):
+        return (rotation(h) - rotation(-h)) / (2 * h)
+
+    return (4 * difference(20) - difference(40)) / 3
+
+
 utc = 800_000_000
 day, sec = divmod(utc, 86400)
 jd = 2451545.0 + day
@@ -37,7 +52,7 @@ w = erfa.pom00(xp, yp, erfa.sp00(jd, tt))
 omega = np.array([0, 0, rate])
 pef = spin @ r
 fixed = w @ pef
-fixed_v = w @ (spin @ v - np.cross(omega, pef))
+fixed_v = w @ (spin @ v) + terrestrial_rate(jd, tt, ut1, 0.0013) @ r
 frames["itrf"] = pair(fixed, fixed_v)
 w0 = erfa.pom00(xp, yp, 0.0)
 gmst = erfa.rz(erfa.gmst82(jd, ut1), np.eye(3))

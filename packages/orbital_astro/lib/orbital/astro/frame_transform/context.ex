@@ -63,7 +63,7 @@ defmodule Orbital.Astro.FrameTransform.Context do
   end
 
   defp earth_evidence(%Timeline{} = t), do: Timeline.describe(t)
-  defp earth_evidence(%Parameters{} = p), do: p.supplied
+  defp earth_evidence(%Parameters{} = p), do: Timeline.describe(p)
   defp earth_evidence({:iers, p, _}), do: earth_evidence(p)
   defp earth_evidence(policy), do: policy
 

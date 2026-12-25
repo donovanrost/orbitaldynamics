@@ -41,7 +41,8 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
   end
 
   defp verify_loaded(b, opts) do
-    with {:ok, series} <- Series.parse(b.source_bytes["finals2000A.all"], column_set: :bulletin_b) do
+    with {:ok, series} <-
+           Series.parse(b.source_bytes["finals2000A.all"], column_set: :bulletin_b, subdaily: []) do
       run(b, series, opts)
     end
   end
@@ -147,10 +148,10 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
 
     orientation =
       Comparison.policy(
-        "CIO and LOD-adjusted spin. The independent frame comparison measured 0.49 mm and 41 micrometres/s with only the LOD-adjusted TIRS spin in the velocity transform; the CIP precession-nutation and polar-motion matrix rates are omitted.",
+        "Full CIO derivative with subdaily terms disabled for simple EOP. Peak differences of 0.49 mm and 0.87 micrometres/s leave margin for interpolation, spin and polar rate conventions.",
         %{
           "position_norm" => 0.002,
-          "velocity_norm" => 0.0001
+          "velocity_norm" => 2.0e-6
         }
       )
 
@@ -159,7 +160,7 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
         "Rounded envelope covering the propagation budget at 7200 s plus the independent orientation budget.",
         %{
           "position_norm" => 0.052,
-          "velocity_norm" => 0.00015
+          "velocity_norm" => 0.000052
         }
       )
 
@@ -178,6 +179,7 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
         "count" => length(inertial),
         "step_s" => number(config, "sample_step_s"),
         "eop" => run["eop"],
+        "subdaily" => [],
         "eop_sha256" => StrictBundle.digest(b, "finals2000A.all"),
         "eme2000_reference_output_sha256" => StrictBundle.digest(b, "reference-output.json")
       })

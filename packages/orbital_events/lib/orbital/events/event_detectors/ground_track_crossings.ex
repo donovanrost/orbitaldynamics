@@ -83,7 +83,6 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   @campaign_ground_track_known_limits [
     :sample_cadence_limited,
     :geocentric_spherical_coordinates,
-    :no_subdaily_eop_corrections,
     :refinement_not_root_solved
   ]
   @allowed_options [
@@ -1264,7 +1263,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   defp position_for_frame(state, :inertial, _), do: {:ok, state.position_km, %{}}
 
   defp position_for_frame(state, :body_fixed, %Timeline{} = timeline) do
-    with {:ok, r} <- Timeline.rotation_at(timeline, state.epoch, state.frame) do
+    with {:ok, r} <- Timeline.position_at(timeline, state.epoch, state.frame) do
       {:ok, EarthOrientation.position(r, state.position_km, :forward), %{}}
     end
   end
@@ -1276,7 +1275,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
        ) do
     with {:ok, _, meta} <-
            provider_rotation_angle(rotation, Orbital.Foundation.Epoch.to_seconds(epoch)),
-         {:ok, r} <- Timeline.rotation_at(timeline, epoch, state.frame) do
+         {:ok, r} <- Timeline.position_at(timeline, epoch, state.frame) do
       {:ok, EarthOrientation.position(r, state.position_km, :forward), meta}
     end
   end
@@ -1738,7 +1737,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
     do: @campaign_ground_track_known_limits
 
   defp ground_track_known_limits(%Timeline{}),
-    do: [:spherical_ground_geometry, :no_subdaily_eop_corrections]
+    do: [:spherical_ground_geometry]
 
   defp ground_track_known_limits(%{mode: :constant_rate}),
     do:

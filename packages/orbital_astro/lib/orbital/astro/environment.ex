@@ -506,7 +506,11 @@ defmodule Orbital.Astro.Environment do
             "supported_bodies" => ["earth"],
             "network_access" => false,
             "parameters" => source,
-            "known_limits" => ["no subdaily EOP corrections"]
+            "known_limits" =>
+              if(map_size(Map.get(source, :subdaily) || Map.get(source, "subdaily") || %{}) > 0,
+                do: ["EOP rates can change at interpolation nodes"],
+                else: ["no subdaily EOP corrections"]
+              )
           }
 
           [record | records]

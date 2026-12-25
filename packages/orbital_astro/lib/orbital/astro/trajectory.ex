@@ -69,9 +69,10 @@ defmodule Orbital.Astro.Trajectory do
 
   defp pack_environment(dataset) do
     with {:ok,
-          {<<first::float-native, last::float-native, step::float-native, bias::binary-size(72)>> =
+          {<<first::float-native, last::float-native, step::float-native, bias::binary-size(72),
+             tides::binary>> =
              h, c, s, d}} <- PackedTimeline.pack(dataset),
-         true <- first <= last and step > 0 and finite?(bias),
+         true <- first <= last and step > 0 and finite?(bias) and valid_tides?(tides),
          true <- byte_size(c) in 144..2_400_000 and rem(byte_size(c), 24) == 0 and finite?(c),
          true <- byte_size(s) in 64..3_200_000 and ordered?(s, 24, nil),
          true <- byte_size(d) in 80..8_000_000 and ordered?(d, 72, nil) do
@@ -80,6 +81,15 @@ defmodule Orbital.Astro.Trajectory do
       _ -> :unsupported
     end
   end
+
+  defp valid_tides?(<<>>), do: true
+
+  defp valid_tides?(<<_::float-native, h::float-native, data::binary>>),
+    do:
+      h > 0 and byte_size(data) in 144..2_400_000 and rem(byte_size(data), 24) == 0 and
+        finite?(data)
+
+  defp valid_tides?(_), do: false
 
   defp finite?(<<>>), do: true
   defp finite?(<<_::float-native, rest::binary>>), do: finite?(rest)

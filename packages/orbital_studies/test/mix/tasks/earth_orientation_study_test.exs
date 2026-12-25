@@ -56,6 +56,12 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
              "fail"
 
     assert evidence["column_set"] == "bulletin_a"
+
+    assert evidence["subdaily"] == %{
+             "ocean_tides" => "ORTHO_EOP/CNMTX",
+             "polar_libration" => "PMSDNUT2"
+           }
+
     assert evidence["bracket_node_status_counts"]["ut1"] == %{"observed" => 2}
 
     alias Orbital.Studies.DatasetLock
@@ -81,6 +87,7 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
       Map.merge(source, %{
         "path" => "c04.txt",
         "format" => "eop_c04",
+        "subdaily" => ["ut1_libration"],
         "sha256" => Base.encode16(:crypto.hash(:sha256, c04), case: :lower)
       })
 
@@ -92,7 +99,12 @@ defmodule Orbital.Studies.EarthOrientationStudyTest do
     assert {:ok, [binding | _] = c04_lock} =
              DatasetLock.from_result(ResultArtifact.build(c04_result))
 
-    assert binding["selection"] == %{"column_set" => "c04", "format" => "eop_c04"}
+    assert binding["selection"] == %{
+             "column_set" => "c04",
+             "format" => "eop_c04",
+             "subdaily" => "ut1_libration"
+           }
+
     assert "iers.eop.c04@sha256:" <> _ = binding["ref"]
 
     assert {:error, {:dataset_ref_mismatch, "earth_orientation", _, _}} =

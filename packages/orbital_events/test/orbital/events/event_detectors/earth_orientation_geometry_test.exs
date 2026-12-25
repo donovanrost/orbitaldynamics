@@ -25,12 +25,10 @@ defmodule Orbital.Events.EventDetectors.EarthOrientationGeometryTest do
     {:ok, _, rate, _} = sample.(0)
     {:ok, before, _, _} = sample.(-0.5)
     {:ok, later, _, _} = sample.(0.5)
-    # With zero inertial velocity the polar-motion correction supplies the entire
-    # analytic rate, about -1.16e-10/s (0.83 mm/s of northward speed in magnitude).
+    # With zero inertial velocity the changing terrestrial frame supplies
+    # the entire latitude rate, including the motion of the celestial pole.
     assert abs(rate) > 1.0e-10
-    # The rate omits celestial intermediate pole motion; the tolerance covers its
-    # contribution to the finite difference (about 8e-12/s at this epoch).
-    assert_in_delta rate, later - before, 1.0e-11
+    assert_in_delta rate, later - before, 1.0e-14
   end
 
   test "campaign ground coordinates, site range, elevation and inertial direction agree with ITRF" do

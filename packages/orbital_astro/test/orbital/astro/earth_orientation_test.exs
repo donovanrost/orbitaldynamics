@@ -111,7 +111,11 @@ defmodule Orbital.Astro.EarthOrientationTest do
              FrameTransform.transform(s, Frame.itrf(), CentralBody.earth(), p)
 
     vector_close(t.position_km, {-1033.4793830, 7901.2952754, 6380.3565958}, 1.0e-5)
-    vector_close(t.velocity_km_s, {-3.225636520, -2.872451450, 5.531924446}, 1.0e-8)
+    # Compare in the published frozen-pole convention by removing the additional spin.
+    {:ok, r} = EarthOrientation.rotation(e, p)
+    extra = Vector3.subtract(r.omega, Matrix.rotate(r.from_tirs, {0, 0, r.rate}))
+    frozen = Vector3.add(t.velocity_km_s, Vector3.cross(extra, t.position_km))
+    vector_close(frozen, {-3.225636520, -2.872451450, 5.531924446}, 1.0e-8)
     assert evidence.eop == p.supplied
     assert evidence.round_trip.within_tolerance
     assert evidence.cip_source == :exact

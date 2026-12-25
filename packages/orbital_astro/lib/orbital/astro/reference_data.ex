@@ -138,6 +138,7 @@ defmodule Orbital.Astro.ReferenceData do
         "coverage" => [span(s.first_mjd, s.last_mjd, "closed", "daily")],
         "segments" => groups,
         "column_set" => Atom.to_string(p.column_set),
+        "subdaily" => s.dataset.provenance["subdaily"],
         "leap_table_sha256" => p.leap_table.sha256,
         "coverage_mjd" => p.coverage_mjd,
         "units" => %{
