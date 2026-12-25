@@ -2,6 +2,7 @@
 //! Keep operation order in sync with Battery.balance and SolarArray.panel_power.
 mod arrays;
 mod circuit;
+mod electrical;
 mod grid;
 mod hold;
 mod motion;
@@ -54,12 +55,21 @@ struct Model {
 
 type Panel = ((f64, f64, f64), f64);
 impl Model {
-    fn watts(
+    fn flux(&self, range: f64) -> f64 {
+        if let Some(d) = self.distance {
+            let ratio = d / range;
+            self.irradiance * ratio * ratio
+        } else {
+            self.irradiance
+        }
+    }
+    fn watts<const ELECTRICAL: bool>(
         &self,
         source: &Source,
         t: f64,
         panels: &[Panel],
         command: Option<motion::Command>,
+        array: Option<&electrical::Array>,
     ) -> Option<f64> {
         let r = source.position(t)?;
         let sun = source.sun_position(t)?;
@@ -69,7 +79,11 @@ impl Model {
             Some(cmd) => Some(motion::rotation(cmd, t)?),
             None => None,
         };
-        self.panel_watts(&g, fraction, panels, rotation)
+        if ELECTRICAL {
+            array?.watts(self.flux(g.range) * fraction, g.ray, panels, rotation)
+        } else {
+            self.panel_watts(&g, fraction, panels, rotation)
+        }
     }
     fn panel_watts(
         &self,
@@ -78,12 +92,7 @@ impl Model {
         panels: &[Panel],
         rotation: Option<motion::Rotation>,
     ) -> Option<f64> {
-        let flux = if let Some(d) = self.distance {
-            let ratio = d / g.range;
-            self.irradiance * ratio * ratio
-        } else {
-            self.irradiance
-        };
+        let flux = self.flux(g.range);
         let mut total = 0.;
         for &((x, y, z), area) in panels {
             let normal = rotation.map_or([x, y, z], |rows| rows.map(|row| dot(row, [x, y, z])));
@@ -203,12 +212,12 @@ fn replay(
     loads: (f64, f64),
     state: (f64, f64, f64),
 ) -> Option<Summary> {
-    replay_store(
+    replay_store::<_, false>(
         source,
         span,
         boundaries,
         &model,
-        pose,
+        (pose, None),
         loads,
         Summary::new(state, span.0),
     )
@@ -224,12 +233,55 @@ fn circuit(
     loads: (f64, f64),
     state: (circuit::Cell, circuit::State),
 ) -> Option<circuit::Batch> {
-    replay_store(
+    replay_store::<_, false>(
         source,
         span,
         boundaries,
         &model,
-        pose,
+        (pose, None),
+        loads,
+        (&state.0, circuit::Batch::new(state.1, span.0)),
+    )
+    .map(|s| s.1)
+}
+
+#[rustler::nif(schedule = "DirtyCpu")]
+fn electrical_replay(
+    source: Handle,
+    span: grid::Span,
+    boundaries: Binary,
+    model: (Model, electrical::Array),
+    pose: (Vec<Panel>, Option<motion::Command>),
+    loads: (f64, f64),
+    state: (f64, f64, f64),
+) -> Option<Summary> {
+    replay_store::<_, true>(
+        source,
+        span,
+        boundaries,
+        &model.0,
+        (pose, Some(&model.1)),
+        loads,
+        Summary::new(state, span.0),
+    )
+}
+
+#[rustler::nif(schedule = "DirtyCpu")]
+fn electrical_circuit(
+    source: Handle,
+    span: grid::Span,
+    boundaries: Binary,
+    model: (Model, electrical::Array),
+    pose: (Vec<Panel>, Option<motion::Command>),
+    loads: (f64, f64),
+    state: (circuit::Cell, circuit::State),
+) -> Option<circuit::Batch> {
+    replay_store::<_, true>(
+        source,
+        span,
+        boundaries,
+        &model.0,
+        (pose, Some(&model.1)),
         loads,
         (&state.0, circuit::Batch::new(state.1, span.0)),
     )
@@ -263,17 +315,18 @@ impl Storage for (&circuit::Cell, circuit::Batch) {
         self.1.advance(self.0, net, end, None).is_some()
     }
 }
-fn replay_store<S: Storage>(
+type Pose = (Vec<Panel>, Option<motion::Command>);
+fn replay_store<S: Storage, const ELECTRICAL: bool>(
     source: Handle,
     span: grid::Span,
     boundaries: Binary,
     model: &Model,
-    pose: (Vec<Panel>, Option<motion::Command>),
+    generation: (Pose, Option<&electrical::Array>),
     loads: (f64, f64),
     mut acc: S,
 ) -> Option<S> {
     let source = decode(source).ok()?;
-    let (panels, command) = pose;
+    let ((panels, command), array) = generation;
     if !(1..=32).contains(&panels.len()) || span.0 < source.first() || span.1 > source.last() {
         return None;
     }
@@ -284,7 +337,7 @@ fn replay_store<S: Storage>(
             acc.stop(Stop::EpochResolution);
             break;
         };
-        let Some(watts) = model.watts(&source, t, &panels, command) else {
+        let Some(watts) = model.watts::<ELECTRICAL>(&source, t, &panels, command, array) else {
             acc.stop(Stop::SolarInput);
             break;
         };
@@ -297,9 +350,9 @@ fn replay_store<S: Storage>(
 }
 #[rustler::nif]
 fn abi_version() -> u32 {
-    7
+    8
 }
-rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV7");
+rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV8");
 
 #[cfg(test)]
 mod tests {

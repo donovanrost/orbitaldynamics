@@ -58,10 +58,10 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Config do
 
     node = if Map.has_key?(c, "battery_node"), do: lookup(index, c["battery_node"])
 
-    if (Enum.empty?(heaters) and is_nil(node)) == Map.has_key?(c, "battery_resource_id"),
+    if (heaters != [] or not is_nil(node)) and not Map.has_key?(c, "battery_resource_id"),
       do: raise(ArgumentError, "heaters or cell heat require a battery resource")
 
-    battery_id = if heaters != [] or not is_nil(node), do: A.id!(c["battery_resource_id"])
+    battery_id = if Map.has_key?(c, "battery_resource_id"), do: A.id!(c["battery_resource_id"])
     unless is_map(c["phase_heat_w"]), do: raise(ArgumentError, "missing phase heat")
 
     phases =

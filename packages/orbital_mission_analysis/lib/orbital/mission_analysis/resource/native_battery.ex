@@ -4,7 +4,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   and load the library without its platform extension on each planning VM.
   Unsupported inputs and unreserved work retain scalar callback order.
   """
-  alias Orbital.MissionAnalysis.Native.KernelV7, as: Kernel
+  alias Orbital.MissionAnalysis.Native.KernelV8, as: Kernel
   alias Orbital.Foundation.Frame
   alias Orbital.MissionAnalysis.Resource.Generation.SolarArray.Drive
   alias Orbital.MissionAnalysis.Resource.{NativeGrid, TerminalBound}
@@ -13,6 +13,11 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   alias Orbital.MissionAnalysis.Resource.{Battery, Generation.SolarArray}
 
   @doc false
+  def prepare(_, %{session: %{generation_session: %{electrical: _, drives: _}}}, _, _, _) do
+    Budget.count_stage("electrical_drive_native_declined")
+    nil
+  end
+
   def prepare(
         asset,
         %{
@@ -43,7 +48,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
              Frame.compatible?(hd(asset.trajectory.states).frame, solar.scene.frame),
          true <-
            solar.input_limit != :null and is_number(solar.irradiance) and
-             is_number(solar.bus_efficiency),
+             (is_number(solar.bus_efficiency) or electrical_ready?(solar)),
          # Integer clipping followed by integer bus conversion can produce
          # an integer discharge margin even for nonzero demand.
          false <-
@@ -60,7 +65,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
         irradiance: solar.irradiance * 1.0,
         distance: optional(solar.reference_distance),
         input_limit: optional(solar.input_limit),
-        bus: solar.bus_efficiency * 1.0,
+        bus: (solar.bus_efficiency || 1.0) * 1.0,
         capacity: Map.get(c, "capacity_wh", 0.0) * 1.0,
         reserve: Map.get(c, "reserve_wh", 0.0) * 1.0,
         charge: Map.get(c, "charge_efficiency", 0.0) * 1.0,
@@ -83,6 +88,11 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   end
 
   def prepare(_, _, _, _, _), do: nil
+
+  defp electrical_ready?(%{electrical: %{nodes: [], channels: channels}}),
+    do: Enum.all?(channels, fn ch -> Enum.all?(ch.strings, &is_map_key(&1, :i0)) end)
+
+  defp electrical_ready?(_), do: false
   defp optional(nil), do: nil
   defp optional(n), do: n * 1.0
 
@@ -110,11 +120,33 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
           batch(ctx, grid, span, loads, pose, initial, {0, cone, nil})
         else
           Budget.time_stage("battery_kernel", fn ->
-            case ctx.session.storage do
-              :energy ->
+            case ctx.session do
+              %{storage: :energy, generation_session: %{electrical: array}} ->
+                Kernel.electrical_replay(
+                  ctx.source,
+                  span,
+                  grid.edges,
+                  {ctx.model, array},
+                  pose,
+                  loads,
+                  initial
+                )
+
+              %{storage: :equivalent_circuit, generation_session: %{electrical: array}} ->
+                Kernel.electrical_circuit(
+                  ctx.source,
+                  span,
+                  grid.edges,
+                  {ctx.model, array},
+                  pose,
+                  loads,
+                  initial
+                )
+
+              %{storage: :energy} ->
                 Kernel.replay(ctx.source, span, grid.edges, ctx.model, pose, loads, initial)
 
-              :equivalent_circuit ->
+              %{storage: :equivalent_circuit} ->
                 Kernel.circuit(ctx.source, span, grid.edges, ctx.model, pose, loads, initial)
             end
           end)
@@ -263,6 +295,27 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
           end
 
         {:ok, {panels, if(kind == :moving, do: value)}}
+
+      reason ->
+        reason
+    end
+  end
+
+  def panel_pose(segment, %{electrical: _} = solar, _) do
+    case NativeGrid.pose(segment, solar.scene.frame) do
+      {:fixed, q} ->
+        rotation = SolarArray.body_rotation(q)
+
+        panels =
+          Enum.map(
+            solar.panels,
+            &{Orbital.Astro.EarthOrientation.Matrix.rotate(rotation, &1.normal), &1.area * 1.0}
+          )
+
+        {:ok, {panels, nil}}
+
+      {:moving, command} ->
+        {:ok, {Enum.map(solar.panels, &{&1.normal, &1.area * 1.0}), command}}
 
       reason ->
         reason

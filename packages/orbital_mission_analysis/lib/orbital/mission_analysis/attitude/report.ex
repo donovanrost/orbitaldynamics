@@ -387,7 +387,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
               for m <- Map.get(a, "models", []),
                   match?(
                     %{"generation_assumptions" => %{"model" => variant}}
-                    when variant in ~w(body_fixed_solar_array_v1 conditioned_solar_array_v2 articulated_solar_array_v1),
+                    when variant in ~w(body_fixed_solar_array_v1 conditioned_solar_array_v2 articulated_solar_array_v1 electrical_solar_array_v1),
                     m["assumptions"]
                   ) do
                 c = m["state_comparison"]

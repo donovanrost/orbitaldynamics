@@ -12,6 +12,12 @@ defmodule Orbital.MissionReference.Design.Replay do
 
   @doc "Reject lossy cell-state handoffs through the reduced energy ledger."
   def require_energy_state!(row) do
+    for config <- [row["configuration"], row["assumptions"], row["assumptions"]["battery"]] do
+      if config["generation"]["electrical"] ||
+           config["generation_assumptions"]["configuration"]["electrical"],
+         do: raise(ArgumentError, "Wh-only handoff does not support electrical arrays")
+    end
+
     if row["configuration"]["storage"] == "equivalent_circuit" or
          row["assumptions"]["storage"] == "equivalent_circuit" or
          row["assumptions"]["battery"]["storage"] == "equivalent_circuit",

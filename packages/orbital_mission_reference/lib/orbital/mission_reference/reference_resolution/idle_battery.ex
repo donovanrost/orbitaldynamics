@@ -146,6 +146,11 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
 
   def certify(_, _, _, _, _, _, _), do: nil
 
+  defp solar_envelope(%{electrical: _}, _, _, _, _, _) do
+    Orbital.MissionAnalysis.Budget.count_stage("electrical_bound_declined")
+    nil
+  end
+
   defp solar_envelope(solar, lookup, refinement, asset, start, stop) do
     with true <- solar.input_limit != :null,
          %{environment_provider: CachedEnvironment} = scene <- solar.scene,
@@ -203,6 +208,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
     end
   end
 
+  def route(%Battery.Session{generation_session: %{electrical: _}}, _, _, _), do: nil
   def route(%Battery.Session{storage: :equivalent_circuit}, _, _, _), do: nil
 
   def route(%Battery.Session{storage: :energy} = session, segments, prepared, policy) do

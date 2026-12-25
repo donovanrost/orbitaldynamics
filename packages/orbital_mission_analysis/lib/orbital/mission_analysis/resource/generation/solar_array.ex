@@ -9,7 +9,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   alias Orbital.Astro.EarthOrientation.Matrix
   alias Orbital.Foundation.Quaternion, as: Q
 
-  alias __MODULE__.{Drive, Rating}
+  alias __MODULE__.{Drive, Electrical, Rating}
 
   @doc false
   def solar_contacts(refinement, asset, %{scene: scene} = solar, source) do
@@ -35,7 +35,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
         grid = for t <- times, into: <<>>, do: <<t::float-native>>
 
-        Native.KernelV7.solar_contacts(
+        Native.KernelV8.solar_contacts(
           Orbital.Astro.Trajectory.handle(prepared),
           grid,
           radii,
@@ -148,13 +148,22 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   end
 
   def prepare(asset, context, c) do
+    electrical? = is_map(c) and Map.has_key?(c, "electrical")
+    variant = if electrical?, do: ~w(electrical), else: ~w(bus_efficiency)
+
+    rated =
+      if electrical?,
+        do: [],
+        else: ~w(max_array_input_w solar_array_temperature_k life_losses array_age_years)
+
     Support.fields!(
       c,
-      ~w(kind panels bus_efficiency shadow_model) ++
+      ~w(kind panels shadow_model) ++
+        variant ++
         Map.keys(
           Map.take(
             c,
-            ~w(array_commands max_array_input_w solar_irradiance_w_m2 irradiance solar_distance_km solar_array_temperature_k life_losses array_age_years)
+            ~w(array_commands solar_irradiance_w_m2 irradiance solar_distance_km) ++ rated
           )
         ) ++
         if(c["shadow_model"] == "finite_sun",
@@ -169,7 +178,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
            do: raise(ArgumentError, "explicit solar_array and supported shadow model required")
 
     {flux, ref_distance} = irradiance!(c)
-    nullable!(c["bus_efficiency"], "solar bus efficiency", 0, 1)
+    unless electrical?, do: nullable!(c["bus_efficiency"], "solar bus efficiency", 0, 1)
 
     if Map.has_key?(c, "max_array_input_w"),
       do: nullable!(c["max_array_input_w"], "array input limit", 0, 1.0e12)
@@ -179,22 +188,27 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
     {panels, ratings} =
       Enum.map(c["panels"], fn p ->
+        keys =
+          if electrical?,
+            do: ["strings"],
+            else: ["efficiency"] ++ Map.keys(Map.take(p, ["rating"]))
+
         Support.fields!(
           p,
-          ~w(id area_m2 efficiency normal_body) ++ Map.keys(Map.take(p, ["rating", "drive"])),
+          ~w(id area_m2 normal_body) ++ keys ++ Map.keys(Map.take(p, ["drive"])),
           "solar panel"
         )
 
         Arguments.id!(p["id"])
         nullable!(p["area_m2"], "panel area", 0, 1.0e8)
-        nullable!(p["efficiency"], "panel efficiency", 0, 1)
+        unless electrical?, do: nullable!(p["efficiency"], "panel efficiency", 0, 1)
 
         normal =
           if p["normal_body"] == :null,
             do: :unknown,
             else: Arguments.unit!(p["normal_body"], "panel body normal")
 
-        {area, rating} = Rating.derive(p, c)
+        {area, rating} = if electrical?, do: {nil, nil}, else: Rating.derive(p, c)
         {%{id: p["id"], area: p["area_m2"], effective_area: area, normal: normal}, rating}
       end)
       |> Enum.unzip()
@@ -222,6 +236,15 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
     articulated = map_size(drives) > 0
     {light, environment} = prepare_illumination(asset, context, c, ref_distance)
     light = if articulated, do: Map.put(light, :drives, drives), else: light
+
+    {light, ratings} =
+      if electrical? do
+        {electrical, factors} = Electrical.prepare(c["electrical"], c["panels"])
+        {Map.put(light, :electrical, electrical), factors}
+      else
+        {light, ratings}
+      end
+
     scene = light.scene
 
     {:ok,
@@ -229,12 +252,17 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
        panels: panels,
        input_limit: c["max_array_input_w"],
        irradiance: flux,
-       unknown_panels: Enum.any?(panels, &(&1.effective_area == :null or &1.normal == :unknown)),
+       unknown_panels:
+         Enum.any?(
+           panels,
+           &(&1.area == :null or &1.effective_area == :null or &1.normal == :unknown)
+         ),
        bus_efficiency: c["bus_efficiency"]
      }),
      %{
        "model" =>
          cond do
+           electrical? -> "electrical_solar_array_v1"
            articulated -> "articulated_solar_array_v1"
            Map.has_key?(c, "max_array_input_w") -> "conditioned_solar_array_v2"
            true -> "body_fixed_solar_array_v1"
@@ -269,7 +297,12 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
            else:
              "fixed single-sided body-mounted panels; no deployment, hinge, mode-dependent inhibition or self-shadowing"
          ),
-         "rated linear power versus irradiance; constant study temperature and life factors; no IV curve or regulator dynamics",
+         if(electrical?,
+           do:
+             "Single diode, static masks, fixed drops and regulated bus or global tracking. No spectral mismatch, tracker dynamics or thermal correction for exported power.",
+           else:
+             "rated linear power versus irradiance; constant study temperature and life factors; no IV curve or regulator dynamics"
+         ),
          "midpoint power integration; finite-Sun contact search uses the runtime state source with explicit discovery limits; contact brackets do not bound integrated energy error"
        ]
      }}
@@ -635,33 +668,49 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
         cosine = max(-1.0, min(1.0, V.dot(normal, sun)))
         projected = irradiance * max(0.0, cosine)
         incident = projected * p.area
-        power = fraction * projected * p.effective_area * panel_to_output
 
         row = %{
           "id" => p.id,
           "normal_inertial" => Tuple.to_list(normal),
           "incidence_cosine" => cosine,
-          "unshadowed_incident_w" => incident,
-          power_key => power
+          "unshadowed_incident_w" => incident
         }
 
-        {if(driven, do: Map.put(row, "drive", elem(driven, 2)), else: row), sum + power}
+        row = if driven, do: Map.put(row, "drive", elem(driven, 2)), else: row
+
+        if is_map_key(s, :electrical) do
+          {row, sum}
+        else
+          power = fraction * projected * p.effective_area * panel_to_output
+          {Map.put(row, power_key, power), sum + power}
+        end
       end)
 
     {watts, electrical} =
-      if s.input_limit == nil do
-        {total, %{"model" => "body_fixed_solar_array_v1"}}
-      else
-        accepted = min(total, s.input_limit)
-        bus = accepted * s.bus_efficiency
+      cond do
+        is_map_key(s, :electrical) ->
+          Electrical.evaluate(
+            s.electrical,
+            panels,
+            irradiance * fraction,
+            Map.get(input, :solar_temperatures, %{}),
+            Map.get(input, :full_resource_evidence, false)
+          )
 
-        {bus,
-         %{
-           "model" => "conditioned_solar_array_v2",
-           "array_terminal_w" => total,
-           "array_clipped_w" => total - accepted,
-           "bus_w" => bus
-         }}
+        s.input_limit == nil ->
+          {total, %{"model" => "body_fixed_solar_array_v1"}}
+
+        true ->
+          accepted = min(total, s.input_limit)
+          bus = accepted * s.bus_efficiency
+
+          {bus,
+           %{
+             "model" => "conditioned_solar_array_v2",
+             "array_terminal_w" => total,
+             "array_clipped_w" => total - accepted,
+             "bus_w" => bus
+           }}
       end
 
     Arguments.number!(watts, "solar bus generation", 0, 1.0e12)
@@ -670,7 +719,11 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
       if states,
         do:
           Map.merge(electrical, %{
-            "model" => "articulated_solar_array_v1",
+            "model" =>
+              if(is_map_key(s, :electrical),
+                do: electrical["model"],
+                else: "articulated_solar_array_v1"
+              ),
             "arrays" => states,
             "quaternion_wxyz" => Tuple.to_list(input.pointing.quaternion),
             "solar_range_km" => range || :null
@@ -687,6 +740,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
        "sun_direction_inertial" => Tuple.to_list(sun),
        "panels" => panels
      })}
+  catch
+    :solar_operating_envelope -> {:unknown, :solar_operating_envelope}
   end
 
   @doc false

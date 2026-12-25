@@ -94,6 +94,28 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
   def validate_pairs!(models) do
     ids = for %{module: __MODULE__, session: %{battery_id: id}} <- models, id != nil, do: id
 
+    for %{module: Battery, id: id, session: %{generation_session: solar}} <- models do
+      nodes =
+        case solar do
+          %{electrical: %{nodes: nodes}} -> nodes
+          _ -> []
+        end
+
+      pair = Enum.find(models, &(&1.module == __MODULE__ and &1.session.battery_id == id))
+
+      cond do
+        nodes != [] and (is_nil(pair) or nodes -- pair.session.ids != []) ->
+          raise ArgumentError, "string temperatures require matching paired thermal nodes"
+
+        nodes == [] and not is_nil(pair) and pair.session.heaters == [] and
+            is_nil(pair.session.battery_node) ->
+          raise ArgumentError, "unused thermal battery link"
+
+        true ->
+          :ok
+      end
+    end
+
     for %{module: Battery, session: %{storage: :equivalent_circuit, circuit: c}, id: id} <- models do
       linked =
         Enum.any?(
@@ -227,6 +249,11 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
   end
 
   defp advance(state, input, dt, s) do
+    input =
+      if match?(%{battery: %{session: %{generation_session: %{electrical: _}}}}, s),
+        do: Map.put(input, :solar_temperatures, state["temperature_k"]),
+        else: input
+
     temps = Enum.map(s.ids, &Map.fetch!(state["temperature_k"], &1))
 
     with true <- is_nil(s.battery_id) or is_map(s[:battery]),

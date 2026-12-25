@@ -544,6 +544,19 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   # full therefore also occurs (or occurred earlier) on the real timeline.
   defp energy_screen(
          _,
+         [%{module: Battery, session: %{generation_session: %{electrical: _}}}],
+         _,
+         _,
+         _,
+         _,
+         %{energy_screen: true} = cache
+       ) do
+    Budget.count_stage("electrical_energy_screen_declined")
+    {nil, cache}
+  end
+
+  defp energy_screen(
+         _,
          [%{module: Battery, session: %{storage: :equivalent_circuit}}],
          _,
          _,
@@ -636,6 +649,20 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   end
 
   defp energy_screen(_, _, _, _, _, _, cache), do: {nil, cache}
+
+  defp route_proof(
+         _,
+         [%{module: Battery, session: %{generation_session: %{electrical: _}}}],
+         _,
+         _,
+         _,
+         _,
+         %{proposal_bounds: _} = cache,
+         false
+       ) do
+    Budget.count_stage("electrical_route_declined")
+    {nil, cache}
+  end
 
   defp route_proof(
          _,
@@ -1286,6 +1313,15 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
             {:ok, input, cache} ->
               input = Map.merge(input, %{interval_start_s: a, interval_end_s: b})
+
+              input =
+                if not compact and
+                     (match?(%{generation_session: %{electrical: _}}, model.session) or
+                        match?(
+                          %{battery: %{session: %{generation_session: %{electrical: _}}}},
+                          model.session
+                        )), do: Map.put(input, :full_resource_evidence, true), else: input
+
               {next, result, cache} = call(model, acc.state, input, b - a, cache)
               status = Result.status(result)
 

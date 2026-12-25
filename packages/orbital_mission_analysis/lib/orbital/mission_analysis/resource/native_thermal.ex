@@ -13,6 +13,17 @@ defmodule Orbital.MissionAnalysis.Resource.NativeThermal do
   alias Orbital.Foundation.{Epoch, Frame}
 
   def prepare(
+        %{session: %{battery: %{session: %{generation_session: %{electrical: _}}}}},
+        _,
+        _,
+        _,
+        _
+      ) do
+    Budget.count_stage("electrical_thermal_native_declined")
+    nil
+  end
+
+  def prepare(
         %{session: s, boundary_status: :complete},
         asset,
         %{resources: %{compact_replay: true}} = policy,
@@ -123,7 +134,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeThermal do
 
         summary =
           Budget.time_stage("thermal_kernel", fn ->
-            Native.KernelV7.thermal(
+            Native.KernelV8.thermal(
               ctx.source,
               span,
               grid.edges,

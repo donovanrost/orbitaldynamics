@@ -39,7 +39,7 @@ defmodule Orbital.MissionAnalysis.Resource.SolarDiagnostics do
       for sample <- Map.get(level, "samples", []),
           e = get_in(sample, ["metrics", "generation_evidence"]),
           is_map(e),
-          e["model"] in ~w(body_fixed_solar_array_v1 conditioned_solar_array_v2 articulated_solar_array_v1) do
+          e["model"] in ~w(body_fixed_solar_array_v1 conditioned_solar_array_v2 articulated_solar_array_v1 electrical_solar_array_v1) do
         %{
           "epoch_s" => sample["evaluated_at_s"],
           "sunlit" => e["spacecraft_sunlit"],
@@ -79,7 +79,7 @@ defmodule Orbital.MissionAnalysis.Resource.SolarDiagnostics do
   defp solar_model?(m) do
     case get_in(m, ["assumptions", "generation_assumptions"]) do
       %{"model" => variant}
-      when variant in ~w(body_fixed_solar_array_v1 conditioned_solar_array_v2 articulated_solar_array_v1) ->
+      when variant in ~w(body_fixed_solar_array_v1 conditioned_solar_array_v2 articulated_solar_array_v1 electrical_solar_array_v1) ->
         true
 
       _ ->

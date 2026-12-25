@@ -7,6 +7,9 @@ defmodule Orbital.MissionAnalysis.Resource.BatteryCache do
   def identity(%{module: Orbital.MissionAnalysis.Resource.ThermalNetwork} = model),
     do: {model.initial, model.assumptions, model.session}
 
+  def identity(%{session: %{generation_session: %{electrical: _}}} = model),
+    do: {model.initial, model.session}
+
   def identity(%{session: %{storage: :equivalent_circuit}} = model),
     do: {model.initial, model.session}
 
