@@ -52,18 +52,25 @@ defmodule Orbital.Sgp4.Batch do
       else: {:error, :invalid_batch}
   end
 
+  def propagate(_, %Grid{}, _), do: {:error, :invalid_batch}
+
   @doc """
   Propagate a contiguous ascending range of zero-based catalog rows on a prepared grid.
-  Uses WGS-72 and improved mode. Status 252 marks Cartesian rows, 253 invalid elements.
+  Accepts the same gravity and mode options as `Orbital.Sgp4.init/2`.
+  Status 252 marks Cartesian rows, 253 invalid elements.
   Failed samples retain their slot and contain canonical quiet NaNs.
   """
-  def propagate_catalog(%Elements{version: 1, data: data}, first..last//1, %Grid{} = g)
+  def propagate_catalog(block, rows, grid, opts \\ [])
+
+  def propagate_catalog(%Elements{version: 1, data: data}, first..last//1, %Grid{} = g, opts)
       when is_binary(data) and rem(byte_size(data), 96) == 0 and first >= 0 and last >= first - 1 and
              last < div(byte_size(data), 96) do
-    run({data, first}, last - first + 1, g)
+    with {:ok, _, {gravity, mode}} <- Sgp4.init_options(opts) do
+      run({{1, gravity, mode}, data, first}, last - first + 1, g)
+    end
   end
 
-  def propagate_catalog(_, _, _), do: {:error, :invalid_batch}
+  def propagate_catalog(_, _, _, _), do: {:error, :invalid_batch}
 
   defp run(source, rows, %Grid{times: times, rotations: rotations})
        when is_binary(times) and rem(byte_size(times), 16) == 0 and is_binary(rotations) and
@@ -83,8 +90,8 @@ defmodule Orbital.Sgp4.Batch do
 
   defp run(_, _, _), do: {:error, :invalid_batch}
 
-  defp groups({data, first}, rows, size) do
-    for i <- 0..(rows - 1)//size, do: {{data, first + i}, min(size, rows - i)}
+  defp groups({config, data, first}, rows, size) do
+    for i <- 0..(rows - 1)//size, do: {{config, data, first + i}, min(size, rows - i)}
   end
 
   defp groups(handles, _, size), do: Enum.map(Enum.chunk_every(handles, size), &{&1, length(&1)})
@@ -112,7 +119,7 @@ defmodule Orbital.Sgp4.Batch do
   defp segment(source, rows, times, rotations) do
     result =
       case source do
-        {data, first} -> Native.catalog(1, data, first, rows, times, rotations)
+        {config, data, first} -> Native.catalog(config, data, first, rows, times, rotations)
         handles -> Native.batch(handles, times, rotations)
       end
 
@@ -140,7 +147,7 @@ defmodule Orbital.Sgp4.Batch do
 
     {left, right} =
       case source do
-        {data, first} -> {source, {data, first + mid}}
+        {config, data, first} -> {source, {config, data, first + mid}}
         handles -> Enum.split(handles, mid)
       end
 

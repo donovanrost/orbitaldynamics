@@ -29,13 +29,16 @@ defmodule Orbital.Sgp4.CatalogTest do
     {:ok, p} = Parameters.new(Map.new(Parameters.fields(), &{&1, 0.0}))
 
     for {%{orbit: {:sgp4, e}}, i} <- Enum.with_index(s),
-        frame <- [Frame.teme(), Frame.gcrf(), Frame.itrf()] do
+        frame <- [Frame.teme(), Frame.gcrf(), Frame.itrf()],
+        gravity <- [:wgs72, :wgs72old, :wgs84],
+        mode <- [:improved, :afspc] do
+      init = [gravity: gravity, mode: mode]
       epochs = for t <- [-86400, 0, 3600, 3600, 600, -1], do: Epoch.add(e.epoch, t)
       opts = [frame: frame, policy: p]
       {:ok, grid} = Batch.grid(epochs, opts)
-      assert {:ok, packed} = Batch.propagate_catalog(block, i..i, grid)
+      assert {:ok, packed} = Batch.propagate_catalog(block, i..i, grid, init)
 
-      case Sgp4.init(e) do
+      case Sgp4.init(e, init) do
         {:ok, m} ->
           assert {:ok, ^packed} = Batch.propagate([m], epochs, opts)
           assert {:ok, ^packed} = Batch.propagate([m], grid)
@@ -83,6 +86,38 @@ defmodule Orbital.Sgp4.CatalogTest do
     end
   end
 
+  test "catalog initialization uses scalar option validation and isolates overflow" do
+    {:ok, s} = Catalog.bundled()
+    %{orbit: {:sgp4, e}} = entry = Catalog.entry(s, 0)
+    {:ok, g} = Batch.grid([e.epoch])
+    assert {:error, :invalid_batch} = Batch.propagate([], g, frame: Frame.teme())
+
+    for opts <- [[gravity: :other], [mode: :other], [extra: true]] do
+      assert {:error, _} = error = Sgp4.init(e, opts)
+      assert Batch.propagate_catalog(Catalog.elements(s), 0..0, g, opts) == error
+    end
+
+    huge = Integer.pow(10, 399)
+    members = [{entry.member, "", %{namespace: "SATCAT", format: :tle}}]
+
+    for {field, status} <- [{:bstar, 253}, {:mean_motion_dot_over_2, 0}] do
+      changed = Map.put(e, field, huge)
+      first = %{entry | orbit: {:sgp4, changed}}
+
+      store =
+        Catalog.Store.new(members)
+        |> Catalog.Store.append(first, 0, 0)
+        |> Catalog.Store.append(entry, 0, 1)
+
+      assert Catalog.Store.entry(store, 0) === first
+
+      assert {:ok, %{status: <<^status, 0>>}} =
+               Batch.propagate_catalog(%Catalog.Elements{data: store.data}, 0..1, g)
+
+      if status == 253, do: assert({:error, %{reason: :invalid_elements}} = Sgp4.init(changed))
+    end
+  end
+
   test "mixed and malformed rows retain their positions and bad tile boundaries are rejected" do
     {:ok, s} = Catalog.bundled()
     block = Catalog.elements(s)
@@ -106,7 +141,7 @@ defmodule Orbital.Sgp4.CatalogTest do
           {1, block.data, 4, 0}
         ] do
       assert_raise ArgumentError, fn ->
-        V2.catalog(version, data, start, count, g.times, g.rotations)
+        V2.catalog({version, 1, ?i}, data, start, count, g.times, g.rotations)
       end
     end
   end

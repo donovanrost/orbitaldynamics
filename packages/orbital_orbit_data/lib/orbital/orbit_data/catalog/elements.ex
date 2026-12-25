@@ -6,7 +6,8 @@ defmodule Orbital.OrbitData.Catalog.Elements do
   anomaly, mean motion, B*, first and second Taylor coefficients). The tail
   is catalog number (u32), ephemeris type (u8), kind (u8, 1 for GP, 0 for
   Cartesian), and flags (u16, low nine bits restore integers, bits 9 and 10
-  indicate absent derivatives). See the SGP4 native reader for the same layout.
+  indicate absent derivatives, bit 11 marks an unrepresentable SGP4 input).
+  Unrepresentable fields use zero placeholders and exact sparse overrides.
   """
   import Bitwise
   alias Orbital.Foundation.Epoch
@@ -39,7 +40,22 @@ defmodule Orbital.OrbitData.Catalog.Elements do
         end
       end)
 
+    {e, flags} =
+      if map_size(overflow) == 0,
+        do: {e, flags},
+        else: Enum.reduce(overflow, {e, flags}, &project/2)
+
     {pack(data, e, flags), overflow}
+  end
+
+  # Integer metadata is preserved by Store. Only the first seven numeric
+  # slots participate in SGP4 initialization, which ignores both derivatives.
+  defp project({field, value}, {e, flags}) do
+    {Map.put(e, field, value * 1.0), flags}
+  rescue
+    ArithmeticError ->
+      invalid = if field in [:mean_motion_dot_over_2, :mean_motion_ddot_over_6], do: 0, else: 2048
+      {Map.put(e, field, 0.0), flags ||| invalid}
   end
 
   defp pack(data, e, flags) do

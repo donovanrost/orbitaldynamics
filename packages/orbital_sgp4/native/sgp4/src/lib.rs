@@ -38,6 +38,19 @@ fn build() -> (&'static str, &'static str, &'static str, usize) {
     )
 }
 
+fn options(gravity: u8, mode: u8) -> NifResult<(GravConstType, char)> {
+    let gravity = match gravity {
+        0 => GravConstType::Wgs72old,
+        1 => GravConstType::Wgs72,
+        2 => GravConstType::Wgs84,
+        _ => return Err(Error::BadArg),
+    };
+    if !matches!(mode, b'i' | b'a') {
+        return Err(Error::BadArg);
+    }
+    Ok((gravity, mode as char))
+}
+
 #[rustler::nif]
 fn init<'a>(
     env: Env<'a>,
@@ -47,16 +60,10 @@ fn init<'a>(
     shape: (f64, f64, f64, f64),
     angles: (f64, f64, f64, f64),
 ) -> NifResult<Term<'a>> {
-    let gravity = match gravity {
-        0 => GravConstType::Wgs72old,
-        1 => GravConstType::Wgs72,
-        2 => GravConstType::Wgs84,
-        _ => return Err(Error::BadArg),
-    };
+    let (gravity, mode) = options(gravity, mode)?;
     let (epoch, bstar, ecc, motion) = shape;
     let (argp, incl, mo, node) = angles;
-    if !matches!(mode, b'i' | b'a')
-        || !(0..FS).contains(&utc.1)
+    if !(0..FS).contains(&utc.1)
         || ![epoch, bstar, ecc, argp, incl, mo, motion, node]
             .iter()
             .all(|x| x.is_finite())
@@ -66,7 +73,7 @@ fn init<'a>(
     let mut record = ElsetRec::default();
     vallado::sgp4init(
         gravity,
-        mode as char,
+        mode,
         epoch,
         bstar,
         ecc,
@@ -212,7 +219,7 @@ fn check_grid(epochs: &[u8], rotations: &[u8]) -> NifResult<usize> {
 const ROW_BYTES: usize = 96;
 type Initialized = Result<(ElsetRec, (i64, i64)), u8>;
 
-fn initialize_row(row: &[u8]) -> Initialized {
+fn initialize_row(row: &[u8], gravity: GravConstType, mode: char) -> Initialized {
     if row[93] == 0 {
         return Err(252);
     }
@@ -228,7 +235,9 @@ fn initialize_row(row: &[u8]) -> Initialized {
         field(56),
         field(64),
     );
-    if row[93] != 1
+    // Flag 11 marks an input that cannot be projected to binary64.
+    if row[95] & 8 != 0
+        || row[93] != 1
         || !matches!(row[92], 0 | 2)
         || !(0..FS).contains(&fs)
         || !(0.0..1.0).contains(&ecc)
@@ -254,8 +263,8 @@ fn initialize_row(row: &[u8]) -> Initialized {
     let xpdotp = 1440.0 / (2.0 * std::f64::consts::PI);
     let mut rec = ElsetRec::default();
     vallado::sgp4init(
-        GravConstType::Wgs72,
-        'i',
+        gravity,
+        mode,
         days,
         bstar,
         ecc,
@@ -275,7 +284,7 @@ fn initialize_row(row: &[u8]) -> Initialized {
 #[rustler::nif(schedule = "DirtyCpu")]
 fn catalog<'a>(
     env: Env<'a>,
-    version: u32,
+    config: (u32, u8, u8),
     data: Binary<'a>,
     first: usize,
     rows: usize,
@@ -283,6 +292,8 @@ fn catalog<'a>(
     rotations: Binary<'a>,
 ) -> NifResult<Term<'a>> {
     let times = check_grid(&epochs, &rotations)?;
+    let (version, gravity, mode) = config;
+    let (gravity, mode) = options(gravity, mode)?;
     let count = data.len() / ROW_BYTES;
     if version != 1
         || data.len() % ROW_BYTES != 0
@@ -295,7 +306,8 @@ fn catalog<'a>(
     let tile = &data[first * ROW_BYTES..(first + rows) * ROW_BYTES];
     run_grid(
         env,
-        tile.chunks_exact(ROW_BYTES).map(initialize_row),
+        tile.chunks_exact(ROW_BYTES)
+            .map(|row| initialize_row(row, gravity, mode)),
         epochs,
         rotations,
     )

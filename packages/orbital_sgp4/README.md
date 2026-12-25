@@ -87,7 +87,10 @@ end, timeout: :infinity)
 
 Ranges are inclusive, zero-based and contiguous. Each output row corresponds
 to the same position in `Catalog.ids(snapshot)`. The catalog path initializes
-each row in WGS-72 improved mode inside the native tile. Status 252 means a
+each row inside the native tile. It defaults to WGS-72 improved mode.
+Pass the same options as scalar initialization in the fourth argument,
+for example `Batch.propagate_catalog(block, rows, grid, gravity: :wgs84, mode: :afspc)`.
+Status 252 means a
 Cartesian row and 253 means invalid mean elements. Both retain their positions.
 Status 254 also covers non-finite initialization. Consume each tile promptly
 to bound memory. A full 500,000 by 1,440 result would occupy 35.28 GB.
@@ -101,8 +104,8 @@ rotations per tile. The packed path shares the grid.
 
 | Objects × epochs | Tile rows | Former | Packed | Packed states/s | Peak RSS, former → packed |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 30,000 × 1,440 | 200 | 7.870 s | 6.936 s | 6.23 M | 313 → 197 MB |
-| 500,000 × 1 | 10,000 | 1.895 s | 0.202 s | 2.48 M | 2,861 → 597 MB |
+| 30,000 × 1,440 | 200 | 7.870 s | 6.923 s | 6.24 M | 313 → 206 MB |
+| 500,000 × 1 | 10,000 | 1.895 s | 0.202 s | 2.47 M | 2,861 → 595 MB |
 
 Peak RSS includes the VM, feed generation and ingestion. Prepared native
 models alone occupied 792 bytes each (23.76 and 396 MB respectively).

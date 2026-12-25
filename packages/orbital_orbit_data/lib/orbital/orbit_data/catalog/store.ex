@@ -68,9 +68,11 @@ defmodule Orbital.OrbitData.Catalog.Store do
 
     epoch = entry.tai_epoch
 
-    true =
-      entry.record <= @nil32 and member <= @nil32 and code <= @nil32 and byte_size(des) <= @nil32 and
-        byte_size(class) <= @nil32
+    if entry.record > @nil32 or member > @nil32 or code > @nil32 or byte_size(des) > @nil32 or
+         byte_size(class) > @nil32 do
+      raise ArgumentError,
+            "catalog record, member index or field length exceeds unsigned 32-bit range"
+    end
 
     %{
       store

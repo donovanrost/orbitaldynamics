@@ -35,9 +35,7 @@ defmodule Orbital.Sgp4 do
   def init(elements, opts \\ [])
 
   def init(%Sgp4Elements{} = e, opts) when is_list(opts) do
-    with {:ok, options} <- Keyword.validate(opts, gravity: :wgs72, mode: :improved),
-         {:ok, gravity} <- option(@gravity, options[:gravity], :gravity),
-         {:ok, mode} <- option(@mode, options[:mode], :mode),
+    with {:ok, options, {gravity, mode}} <- init_options(opts),
          :ok <- validate(e) do
       utc = Epoch.to_seconds(e.epoch) * 1.0
       days = initialization_days(utc)
@@ -65,9 +63,6 @@ defmodule Orbital.Sgp4 do
         {:error, code} ->
           Error.result(code, 0.0)
       end
-    else
-      {:error, keys} when is_list(keys) -> Error.invalid({:invalid_options, keys})
-      error -> error
     end
   rescue
     ArithmeticError -> Error.invalid(:invalid_elements)
@@ -75,6 +70,22 @@ defmodule Orbital.Sgp4 do
   end
 
   def init(_, _), do: Error.invalid(:invalid_elements)
+
+  @doc false
+  def init_options(opts) when is_list(opts) do
+    with {:ok, options} <- Keyword.validate(opts, gravity: :wgs72, mode: :improved),
+         {:ok, gravity} <- option(@gravity, options[:gravity], :gravity),
+         {:ok, mode} <- option(@mode, options[:mode], :mode) do
+      {:ok, options, {gravity, mode}}
+    else
+      {:error, keys} when is_list(keys) -> Error.invalid({:invalid_options, keys})
+      error -> error
+    end
+  rescue
+    ArgumentError -> Error.invalid(:invalid_options)
+  end
+
+  def init_options(_), do: Error.invalid(:invalid_options)
 
   defp initialization_days(utc) do
     whole_days = floor(utc / 86400.0)

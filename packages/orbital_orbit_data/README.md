@@ -226,7 +226,9 @@ ERL_FLAGS='+S 2' mix run dev/gp_bench.exs kvn 30000 default
 
 The GP benchmark accepts `tle`, `json`, `kvn` or `xml` and `default` or
 `sized`. It reports format, count, heap, optional plain JSON decode time,
-decode time and ingest time in microseconds per object.
+decode time and ingest time in microseconds per object. For parser cost
+alone, an earlier 30k run with the same scheduler and heap settings measured
+19.02 µs for GP JSON, 54.12 µs for KVN and 114.74 µs for XML per object.
 
 `CovarianceEphemeris.seed/4` binds a decoded OPM or OEM covariance block to its segment
 metadata and matching state. Supply `acceleration:` for rotating RTN/RIC inputs.
