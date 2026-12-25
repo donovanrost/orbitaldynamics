@@ -22,8 +22,8 @@ as were all 12,768 standard illumination transitions. A transition cache
 would have had no hits. On empty timelines the sampled path work on network
 violations was 152.1 and 1,316.2 s respectively. Extra resource assessments
 on path failures took 1.8 and 11.6 s. With existing bookings the comparison
-reversed to 13.1 versus 27.2 s and 5.2 versus 25.3 s. This is why only the
-first booking attempt on an empty timeline checks resources early.
+reversed to 13.1 versus 27.2 s and 5.2 versus 25.3 s. This is why the network
+itself requests early assessment only on an empty timeline.
 
 The table compares paths first with the new order on an eight-core development
 host with four workers. Battery and network rows average two fresh runs per build
@@ -59,6 +59,94 @@ threshold so that those inputs leave room for transient batches. In a
 separate mixed detour trace, major collections fell from 1,590 to 259 and
 total collection time fell from 122.0 to 40.5 s. The worker restores the
 previous threshold on exit.
+
+## Circuit battery screening
+
+In compact fleet proposals with route screens enabled, each model can
+request an order through the optional `screen_order(session, modes)`
+callback at preparation. The widest request applies to the asset's full
+set of resources. The order is fixed for that preparation.
+
+| Model request | Empty timeline | Append | Insertion before a booking |
+|---|---|---|---|
+| Circuit with peak load above initial capability (`:append`) | Resources first | Resources first | Paths first |
+| Thermal network (`:first_booking`) | Resources first | Paths first | Paths first |
+| Other circuits, energy storage and default (`:after_paths`) | Paths first | Paths first | Paths first |
+
+For a [circuit](battery_equivalent_circuit.md), compare the largest mode
+load plus the largest phase load with bus power available at the initial
+SOC, polarization and temperature, including converter loss. A linked
+pack uses its node's initial temperature. This sizing heuristic ignores
+generation and whether both maxima coincide. Equality or unavailable
+inputs leave paths first. A pack with sufficient initial power may still
+fail later on reserve, temperature or voltage. Only replay decides that.
+The heuristic never rejects work. A global generation ceiling cannot
+prove a shortfall here. The array alone allows up to
+1361 × 2 × 0.3 × 0.9 = 734.94 W, above the combined 700 W peak.
+
+Early assessment follows timing, the arc probe, tracking and successor fit.
+It uses the actual proposed timeline including the terminal maneuver.
+A decisive resource violation skips sampled paths and their evidence.
+It takes precedence even if a path would fail or return unknown, so an
+attempt can change from unknown to infeasible. A resource unknown still
+runs paths and yields to a path failure. On path failure, speculative
+resource state is discarded and work remains charged. Tight budgets can
+therefore exhaust at different points. Verified route replay and final
+verification retain their original checks.
+
+For the 64-spacecraft days above, add `--wheels battery --circuit` for a
+60 s resource grid, plus `--thermal network` for the paired day or
+`--circuit-parallel 6` for the larger pack. In a separate profile, replay
+also ran on path failures without committing the result. The table counts
+path time on all resource violations and extra replay time on path failures.
+A simultaneous failure contributes to both columns.
+
+| Day and placement | Trials reaching checks | Avoidable paths (s) | Extra replay (s) |
+|---|---:|---:|---:|
+| Mixed 7s4p, empty | 2,003 | 44.44 | 0.55 |
+| Mixed 7s4p, append | 18,096 | 332.64 | 15.28 |
+| Illumination 7s4p, empty | 1,250 | 23.70 | 1.50 |
+| Illumination 7s4p, append | 23,828 | 527.21 | 17.03 |
+| Mixed paired 7s4p, append | 15,896 | 275.48 | 24.76 |
+| Mixed network with energy storage, append | 6,373 | 12.15 | 27.20 |
+| Illumination network with energy storage, append | 4,932 | 4.38 | 23.49 |
+| Mixed 7s6p, append | 5,735 | 0 | 14.91 |
+
+No insertion reached these checks. Choosing the best order separately
+for each spacecraft in hindsight would have saved at most another 4.36 s
+on any day. The 7s6p pack had no violations. Checking every circuit early
+increased its mean wall time from 178.6 to 194.1 s across four runs per
+build, which motivated the sizing rule.
+
+The following production runs compare the original network-only order
+with the sizing rule. Each row averages two runs per build in baseline,
+changed, changed, baseline order on an eight-core M1 Pro with four workers.
+Moving, horizon and replay are sampled verification stage seconds. They
+can overlap other stage counters. Assessments include early and late work.
+
+| Design and model | Wall (s) | Moving (s) | Horizon (s) | Replay (s) | Assessments | Early refusals after |
+|---|---:|---:|---:|---:|---:|---:|
+| Mixed 7s4p | 618.2 → 223.0 | 231.8 → 29.1 | 67.2 → 6.7 | 17.4 → 19.8 | 16,258 → 20,099 | 17,578 |
+| Illumination 7s4p | 900.9 → 326.1 | 384.6 → 45.6 | 96.3 → 9.1 | 23.0 → 25.1 | 21,381 → 25,078 | 21,920 |
+| Mixed paired 7s4p | 622.0 → 337.5 | 163.7 → 30.2 | 52.5 → 7.0 | 97.8 → 106.0 | 22,123 → 25,642 | 23,319 |
+| Mixed 7s6p | 182.1 → 181.8 | 48.5 → 49.3 | 13.1 → 13.1 | 2.5 → 2.5 | 2,329 → 2,329 | 0 |
+| Mixed network | 270.0 → 270.2 | 48.8 → 49.1 | 14.2 → 14.4 | 51.3 → 50.9 | 10,231 → 10,231 | 7,454 |
+| Illumination network | 676.5 → 677.5 | 35.0 → 34.6 | 11.0 → 11.1 | 271.6 → 272.6 | 61,201 → 61,201 | 59,267 |
+
+The default energy days took 232.6 → 228.9 s mixed and 255.7 → 252.7 s
+illumination. Detours took 261.0 → 263.1 s and 270.9 → 275.3 s in one
+pair each, changed first on mixed and baseline first on illumination.
+All eight digests matched for these controls, the 7s6p pack and the two
+network days with energy storage.
+
+Independent traces agreed on acceptance, start and duration across
+438,899 attempts on the three 7s4p and two network stress days. Resource
+violations replaced simultaneous path violations on 3,037 mixed, 2,660
+illumination and 2,843 paired attempts. Published decisions retained 501,
+122 and 483 of these changes respectively. No unknown became infeasible.
+Other changed refusals omitted sampled path evidence. Final schedules and
+asset verdicts matched. Decoded planning evidence differed only in the
+attitude, path and resource evaluation counts.
 
 ## Continuous service
 

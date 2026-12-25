@@ -190,8 +190,10 @@ takes priority over that unknown. Only supported or disabled resources and
 successful path checks allow a booking.
 
 This check uses the candidate's actual motion, service and return timeline.
-A violation in idle replay alone cannot rule out service. Once there is a
-booking, paths run first because replaying a longer timeline for every
-path failure can cost more than it saves. Final verification is unchanged.
+A violation in idle replay alone cannot rule out service. With existing
+bookings, the network leaves paths first. A linked circuit battery can
+request early assessment for appends when peak load exceeds initial
+discharge capability at the pack node's starting temperature. The pair
+then runs together. Insertions always check paths first. Final verification is unchanged.
 Evaluation budgets charge the work performed, so a tight budget can be
-exhausted at a different point. See the [fleet measurements](refined_fleet_scaling.md#first-booking-resource-checks).
+exhausted at a different point. See the [fleet measurements](refined_fleet_scaling.md#circuit-battery-screening).
