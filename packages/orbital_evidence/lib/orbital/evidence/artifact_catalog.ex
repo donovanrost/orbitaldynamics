@@ -4,6 +4,7 @@ defmodule Orbital.Evidence.ArtifactCatalog do
   @impl true
   def contract_modules,
     do: [
+      Orbital.Evidence.EventComparison.Spec,
       Orbital.Evidence.TrajectoryComparison.Spec,
       Orbital.Evidence.TrajectoryComparison.SpecV2,
       Orbital.Evidence.ModelReport.Spec
