@@ -308,7 +308,7 @@ defmodule OcmBench do
             header: h,
             metadata: %{"EPOCH_TZERO" => @origin},
             trajectories: if(kind == "cov", do: [], else: [block]),
-            covariances: if(kind == "ocm", do: [], else: [cov])
+            covariances: if(kind in ["ocm", "absolute"], do: [], else: [cov])
           }
 
           {:ok, s} = Ocm.encode(msg, format: fmt)
@@ -323,9 +323,14 @@ defmodule OcmBench do
       else
         for line <- String.split(front, "\n", trim: true) do
           cond do
-            String.starts_with?(line, ["0.0 7", "<trajLine>"]) -> rows(io, n, format, "traj")
-            String.starts_with?(line, ["0.0 0.0", "<covLine>"]) -> rows(io, n, format, "cov")
-            true -> IO.binwrite(io, [line, "\n"])
+            String.starts_with?(line, ["0.0 7", "<trajLine>"]) ->
+              rows(io, n, format, "traj", kind == "absolute")
+
+            String.starts_with?(line, ["0.0 0.0", "<covLine>"]) ->
+              rows(io, n, format, "cov")
+
+            true ->
+              IO.binwrite(io, [line, "\n"])
           end
         end
       end
@@ -335,7 +340,7 @@ defmodule OcmBench do
   defp date(i),
     do: Epoch.format(Orbital.Foundation.Epoch.new!(i, :utc), 0) |> String.trim_trailing("Z")
 
-  defp rows(io, n, format, kind) do
+  defp rows(io, n, format, kind, absolute \\ false) do
     values =
       if kind == "cov",
         do: for(i <- 0..5, j <- 0..i, do: if(i == j, do: 1.0, else: 0.0)),
@@ -346,7 +351,7 @@ defmodule OcmBench do
     for base <- 0..(n - 1)//1024 do
       lines =
         for i <- base..min(base + 1023, n - 1) do
-          tag = if kind == "oem", do: date(i), else: "#{i}.0"
+          tag = if absolute or kind == "oem", do: date(i), else: "#{i}.0"
 
           cond do
             format == "kvn" ->
@@ -423,7 +428,7 @@ end
 
 case System.argv() do
   ["ocm", path, n, format, kind]
-  when format in ["kvn", "xml", "indented"] and kind in ["ocm", "cov", "both", "oem"] ->
+  when format in ["kvn", "xml", "indented"] and kind in ["ocm", "absolute", "cov", "both", "oem"] ->
     OcmBench.generate(path, String.to_integer(n), format, kind)
 
   ["ocm-measure", path, mode, reps] ->

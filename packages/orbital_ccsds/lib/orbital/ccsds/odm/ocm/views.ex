@@ -208,6 +208,9 @@ defmodule Orbital.Ccsds.Ocm.Views do
     _ in [ArgumentError, ArithmeticError] -> {:error, :invalid_maneuver}
   end
 
+  defp axes(label, :impulse, _) when label in ~w(RSW RTN RIC), do: {:ok, :rtn}
+  defp axes("TNW", :impulse, _), do: {:ok, :tnw}
+
   defp axes(label, mode, opts) do
     case String.split(label, "_", parts: 2) do
       [axis, suffix] when suffix == "ROTATING" or (mode == :impulse and suffix == "INERTIAL") ->

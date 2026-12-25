@@ -1,6 +1,6 @@
 defmodule Orbital.Ccsds.Ocm.Writer do
   @moduledoc false
-  alias Orbital.Ccsds.{Ndm, ParseError}
+  alias Orbital.Ccsds.{Ndm, Number, ParseError}
   alias Orbital.Ccsds.Ocm.{Block, Builder, Fields, History}
   import Orbital.Ccsds.Syntax.Writer, only: [escape: 1, wrap: 2]
 
@@ -75,8 +75,8 @@ defmodule Orbital.Ccsds.Ocm.Writer do
         {tag, _, composition} = b.layout
 
         History.map_batches(block.rows, b, fn row, b ->
-          b = Builder.advance(b, row, nil)
-          values = Tuple.to_list(row)
+          {wire_row, values} = wire_values(row)
+          b = Builder.advance(b, wire_row, nil)
 
           if is_nil(composition) and not Enum.all?(tl(values), &is_number/1),
             do: ParseError.fail(:invalid_number, nil, tag)
@@ -112,10 +112,25 @@ defmodule Orbital.Ccsds.Ocm.Writer do
     {data, Builder.close(b, kind, nil)}
   end
 
+  # Check order and usable bounds against the transmitted time. Rounding
+  # a long mantissa can collapse two distinct binary64 tags into one.
+  defp wire_values(row) when is_tuple(row) and tuple_size(row) > 0 and is_float(elem(row, 0)) do
+    [t | rest] = Tuple.to_list(row)
+    text = Number.format(t)
+
+    rounded =
+      if byte_size(text) >= 17, do: put_elem(row, 0, :erlang.binary_to_float(text)), else: row
+
+    {rounded, [text | rest]}
+  end
+
+  defp wire_values(row) when is_tuple(row), do: {row, Tuple.to_list(row)}
+  defp wire_values(_), do: ParseError.fail(:invalid_row_width, nil, "data")
+
   # XML epochType accepts decimal offsets but excludes exponent notation.
   defp field_value(kind, key, v, :xml) when is_float(v) do
     if kind != :user_defined and elem(Fields.spec(kind, key, nil), 0) == :tag do
-      case String.split(Float.to_string(v), "e") do
+      case String.split(Number.format(v), "e") do
         [s] ->
           s
 
@@ -162,7 +177,8 @@ defmodule Orbital.Ccsds.Ocm.Writer do
   defp entry(:xml, k, v, u),
     do: ["<", k, if(u, do: [" units=\"", u, "\""], else: []), ">", escape(v), "</", k, ">\n"]
 
-  defp render(v, _) when is_number(v) or is_binary(v), do: to_string(v)
+  defp render(v, _) when is_number(v), do: Number.format(v)
+  defp render(v, _) when is_binary(v), do: v
   defp render(:on, _), do: "ON"
   defp render(:off, _), do: "OFF"
   defp render({x, y, z}, k), do: Enum.map_join([x, y, z], " ", &render(&1, k))

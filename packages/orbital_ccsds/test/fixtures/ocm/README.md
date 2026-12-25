@@ -35,6 +35,9 @@ The masters require explicit elements for mandatory defaults. XML day
 intervals are nonnegative, angles lie in [−360,360), and revolution
 numbers are nonnegative integers in the intersection of the two grammars.
 
+The XML user type permits interleaved comments. Both readers follow the
+text rule that comments precede the user fields. The writer sorts user keys.
+
 ## Independent exchange
 
 `exchange.kvn` is a synthetic EME2000 example. The [pinned harness](../orekit/README.md)
@@ -44,5 +47,5 @@ off-diagonal covariance, thrust and deployment ΔV in SI units against
 the sealed summaries. A one-day relative offset range keeps all trajectory
 rows in the same time representation. A zero range would emit a relative
 zero followed by absolute dates. Orekit's angle conversion also changes
-the last bit of the 30 degree node. The parser was checked offline against
+the last bit of the 30 degree node. The 16-digit writer rounds it back to 30 degrees. The parser was checked offline against
 both writer formats for every repaired figure, including the OCM member of G-22.

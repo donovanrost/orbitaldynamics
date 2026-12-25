@@ -47,7 +47,7 @@ There is one header and one metadata map with its own `comments` list.
 `trajectories`, `covariances` and `maneuvers` are ordered lists of
 `%Ocm.Block{kind: kind, fields: fields, comments: comments, rows: rows}`.
 `physical`, `perturbations`, `orbit_determination` and `user_defined` are single
-blocks or `nil`. User fields use the full KVN spelling, including `USER_DEFINED_`.
+blocks or `nil`. User fields use the full KVN spelling, including `USER_DEFINED_`. The writer sorts user keys, so source order is lost.
 All sections after metadata are optional. Orbit determination requires perturbations.
 
 Field maps use CCSDS strings and native units. Mandatory defaults are stored
@@ -56,7 +56,10 @@ and emitted, including UTC, EARTH, ICRF3, CARTPV, LTM, TNW_INERTIAL and CONTINUO
 degree 3 and orbit revolution basis 0 without changing the transmitted fields.
 SCLK requires both clock parameters. The XML writer observes the schema bounds
 on day intervals, revolution numbers and angles even where the text is more permissive.
-OCM uses round-tripping binary64 decimals and limits each KVN line to 1 MiB.
+The writer limits floating-point mantissas to 16 digits, which can round
+binary64 values. It rejects relative time tags that coincide after rounding.
+OCM limits each KVN line to 1 MiB. KVN accepts free-text TRAJ_BASIS and
+COV_BASIS. Both XML input and output require schema-enumerated values.
 
 Rows are tuples beginning with an absolute epoch string or floating-point SI
 seconds from EPOCH_TZERO. Numeric histories store batches of packed doubles
@@ -112,24 +115,27 @@ determine widths and column units. Unknown codes fail at decode.
   `cartesian_covariances/2` converts CARTPV into CCSDS lower-triangle covariances.
 * `burns/3` maps ΔV at the duration midpoint, or constant thrust with positive
   duration and specific impulse, applying THR_EFFIC. Rotating RSW/RTN and TNW
-  are supported. Frozen local axes are impulse-only. For inertial axes, specify
+  are supported. Only impulses accept plain RSW, RTN, RIC or TNW and frozen local axes.
+  For inertial axes, specify
   the matching `inertial_frame:` label and `center:` (default EARTH).
   Deployment, acceleration-only, interpolated thrust and duty cycles stay as rows.
 
 ### OCM measurements
 
 Warm median of three runs in µs per row on OTP 29, 100,000 one-second
-Cartesian position and velocity samples. OCM uses relative tags, OEM uses
+Cartesian position and velocity samples. OCM defaults to relative tags in this benchmark. OEM uses
 absolute UTC. The covariance workload has 21 LTM entries per row.
 
 | Input | Decode | Encode | Decode file | Counting fold | Stream |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| OCM KVN | 2.97 | 1.39 | 2.93 | 1.77 | 1.88 |
+| OCM KVN | 2.97 | 1.56 | 2.93 | 1.77 | 1.88 |
+| OCM KVN absolute UTC | 3.18 | 1.94 | — | — | — |
 | OEM KVN | 3.31 | 1.68 | — | — | — |
-| OCM XML | 3.94 | 1.20 | 4.04 | 2.51 | 2.53 |
+| OCM XML | 3.94 | 1.40 | 4.04 | 2.51 | 2.53 |
+| OCM XML absolute UTC | 4.06 | 1.20 | — | — | — |
 | OEM XML | 10.13 | 1.66 | — | — | — |
-| Covariance KVN | 6.97 | 5.87 | 6.87 | 4.08 | 3.91 |
-| Covariance XML | 8.43 | 6.22 | 8.74 | 4.92 | 4.97 |
+| Covariance KVN | 6.97 | 6.41 | 6.87 | 4.08 | 3.91 |
+| Covariance XML | 8.43 | 6.41 | 8.74 | 4.92 | 4.97 |
 
 Collected OCM decode at one million rows took 3.11 µs/row KVN and 4.09
 µs/row XML. Peak RSS in MiB includes Mix startup in fresh VMs. The fold
@@ -142,7 +148,7 @@ and stream read 64 KiB chunks. Binary decode includes the input.
 
 From `packages/orbital_bench`, run
 `MIX_ENV=test mix run dev/ccsds.exs ocm /tmp/ocm.xml 100000 xml ocm`.
-Select `kvn`, `xml` or `indented` and `ocm`, `cov`, `both` or `oem`.
+Select `kvn`, `xml` or `indented` and `ocm`, `absolute`, `cov`, `both` or `oem`.
 For OEM use a basename containing `oem`. Use a `.kvn` suffix for KVN.
 Then run `MIX_ENV=test /usr/bin/time -l mix run --no-compile dev/ccsds.exs ocm-measure /tmp/ocm.xml decode 3`,
 substituting `encode`, `file`, `reduce` or `stream` for `decode`.

@@ -173,8 +173,8 @@
     {
       "name": "encoded/ocm.kvn",
       "role": "input",
-      "sha256": "b7125414a52ee18b81a98d919fcf3c023c270846b8eaa000692c675940bd750a",
-      "byte_count": 1127
+      "sha256": "b8ae5f8aff0d1ea4fe0d7b473ab8c54589eb22e21638223b043050bd6e5c4c5b",
+      "byte_count": 1132
     },
     {
       "name": "encoded/ocm.kvn.json",
@@ -185,8 +185,8 @@
     {
       "name": "encoded/ocm.xml",
       "role": "input",
-      "sha256": "5a881796e6b89d9c049d382d90898659c300840fe26c7f6f4e1dc8487d274047",
-      "byte_count": 1780
+      "sha256": "3937f4e4c57a361a65b489fb671ef7247acc42cbb50d64a2597cc6dcb97d0e7d",
+      "byte_count": 1785
     },
     {
       "name": "encoded/ocm.xml.json",
@@ -435,6 +435,6 @@
       "byte_count": 932
     }
   ],
-  "sha256": "975b4b147366588185cd8510167c5b0d62b1ff73d6984e640a21655d30f9103b",
-  "byte_count": 113676
+  "sha256": "cc6a3c7733022817cfd0f366a49d10d7050588f1248d4c6bcca83a22c9112829",
+  "byte_count": 113686
 }

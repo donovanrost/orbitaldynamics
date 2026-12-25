@@ -272,7 +272,14 @@ defmodule Orbital.Ccsds.OcmTest do
       path = "test/fixtures/orekit/generated/ocm." <> ext
       encoded = String.replace(path, "generated", "encoded")
       assert {:ok, m} = Ocm.decode_file(path)
-      assert {:ok, ^m} = Ocm.decode_file(encoded)
+      assert {:ok, rounded} = Ocm.decode_file(encoded)
+      [cart, kep] = m.trajectories
+      [^cart, rounded_kep] = rounded.trajectories
+      [original] = Ocm.rows(kep)
+      [output] = Ocm.rows(rounded_kep)
+      assert_in_delta elem(original, 4), 30.0, 4.0e-15
+      assert output == put_elem(original, 4, 30.0)
+      assert %{rounded | trajectories: m.trajectories} == m
       assert {:ok, bytes} = Ocm.encode(m, format: String.to_existing_atom(ext))
       assert bytes == File.read!(encoded)
       summary = JSON.decode!(File.read!(path <> ".json"))
@@ -343,5 +350,87 @@ defmodule Orbital.Ccsds.OcmTest do
 
     assert {:error, %{reason: :invalid_character}} =
              Ocm.encode(%{m | comments: ["bad\nMETA_STOP"]})
+  end
+
+  test "the encoder rejects relative times which collapse at wire precision" do
+    {:ok, m} = Ocm.decode(traj("0.3 1 2 3 4 5 6\n0.30000000000000004 1 2 3 4 5 6"))
+
+    for fmt <- [:kvn, :xml] do
+      assert {:error, %{reason: :non_increasing_time}} = Ocm.encode(m, format: fmt)
+    end
+  end
+
+  test "the sixteen-digit limit covers fields, vectors, time offsets and history values" do
+    v = 0.1 + 0.2
+    assert {:ok, m} = Ocm.decode(traj(@row))
+    block = %{hd(m.trajectories) | rows: [{v, v, 2.0, 3.0, 4.0, 5.0, 6.0}]}
+
+    m = %{
+      m
+      | trajectories: [block],
+        metadata: Map.merge(m.metadata, %{"START_TIME" => v, "UT1MUTC_AT_TZERO" => v})
+    }
+
+    for fmt <- [:kvn, :xml] do
+      assert {:ok, text} = Ocm.encode(m, format: fmt)
+      refute text =~ Float.to_string(v)
+      assert {:ok, decoded} = Ocm.decode(text)
+      [{t, x, _, _, _, _, _}] = Ocm.rows(hd(decoded.trajectories))
+
+      for value <- [t, x, decoded.metadata["START_TIME"], decoded.metadata["UT1MUTC_AT_TZERO"]] do
+        assert_in_delta value, v, 5.551115123125783e-17
+      end
+
+      assert {:ok, with_vector} =
+               Ocm.decode(man("TIME_RELATIVE,DV_X", "0 1", "DC_REF_DIR = #{v} 0 1\n"))
+
+      assert {:ok, encoded} = Ocm.encode(with_vector, format: fmt)
+      refute encoded =~ Float.to_string(v)
+    end
+  end
+
+  test "trajectory and covariance bases are suggestions in KVN and restricted in XML" do
+    for {key, section} <- [{"TRAJ_BASIS", "TRAJ_START"}, {"COV_BASIS", "COV_START"}] do
+      source = String.replace(repaired(19), key <> " = PREDICTED", key <> " = LOCAL")
+      assert source =~ section
+      assert {:ok, m} = Ocm.decode(source)
+      assert {:ok, kvn} = Ocm.encode(m)
+      assert kvn =~ key <> " = LOCAL"
+      assert {:error, %{keyword: ^key}} = Ocm.encode(m, format: :xml)
+      assert {:ok, xml} = Ocm.encode(msg(19), format: :xml)
+
+      assert {:error, %{keyword: ^key}} =
+               Ocm.decode(String.replace(xml, "<#{key}>PREDICTED", "<#{key}>LOCAL"))
+    end
+  end
+
+  test "plain orbit-relative axes are unambiguous only for impulses" do
+    for {label, axes} <- [{"RTN", :rtn}, {"RSW", :rtn}, {"RIC", :rtn}, {"TNW", :tnw}] do
+      fields = "MAN_REF_FRAME = #{label}\n"
+      assert {:ok, m} = Ocm.decode(man("TIME_RELATIVE,DV_X,DV_Y,DV_Z", "0 1 2 3", fields))
+      assert {:ok, [%ImpulsiveBurn{axes: ^axes}]} = Ocm.burns(m, 0)
+
+      assert {:ok, m} =
+               Ocm.decode(
+                 man("TIME_RELATIVE,MAN_DURA,THR_X,THR_Y,THR_Z,THR_ISP", "0 5 1 2 3 250", fields)
+               )
+
+      assert {:error, :unsupported_maneuver_frame} = Ocm.burns(m, 0)
+    end
+  end
+
+  test "spacecraft clocks have a civil UTC origin and positive clock rate" do
+    input =
+      @head
+      |> String.replace("23:59:59", "23:59:60")
+      |> String.replace(
+        "META_STOP",
+        "TIME_SYSTEM = SCLK\nSCLK_OFFSET_AT_EPOCH = 0\nSCLK_SEC_PER_SI_SEC = 1\nMETA_STOP"
+      )
+
+    assert {:ok, _} = Ocm.decode(input)
+
+    assert {:error, %{keyword: "SCLK_SEC_PER_SI_SEC"}} =
+             Ocm.decode(String.replace(input, "SI_SEC = 1", "SI_SEC = 0"))
   end
 end

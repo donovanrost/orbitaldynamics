@@ -57,7 +57,7 @@ defmodule Orbital.Ccsds.Ocm.Fields do
       {"ORBIT_CATEGORY", :text, nil, :optional},
       {"OCM_DATA_ELEMENTS", :text, nil, :optional},
       {"SCLK_OFFSET_AT_EPOCH", :real, "s", :optional},
-      {"SCLK_SEC_PER_SI_SEC", :nonnegative, "s", :optional},
+      {"SCLK_SEC_PER_SI_SEC", :positive, "s", :optional},
       {"PREVIOUS_MESSAGE_EPOCH", :tag, nil, :optional},
       {"NEXT_MESSAGE_EPOCH", :tag, nil, :optional},
       {"START_TIME", :tag, nil, :optional},
@@ -308,6 +308,8 @@ defmodule Orbital.Ccsds.Ocm.Fields do
   def parse(kind, key, text, unit, format, n) do
     {type, expected} = spec(kind, key, n)
 
+    # The Blue Book suggests basis labels. Only the schemas restrict these two.
+    type = if format == :kvn and key in ["TRAJ_BASIS", "COV_BASIS"], do: :text, else: type
     raw = text
 
     {text, unit} =
@@ -363,7 +365,10 @@ defmodule Orbital.Ccsds.Ocm.Fields do
     for {key, type, _, _} <- table(kind), type in [:epoch, :tag], is_binary(fields[key]) do
       Ndm.Fields.check_epoch(
         fields[key],
-        if(key == "NEXT_LEAP_EPOCH", do: "UTC", else: scale),
+        if(key == "NEXT_LEAP_EPOCH" or (key == "EPOCH_TZERO" and scale == "SCLK"),
+          do: "UTC",
+          else: scale
+        ),
         n,
         key
       )
