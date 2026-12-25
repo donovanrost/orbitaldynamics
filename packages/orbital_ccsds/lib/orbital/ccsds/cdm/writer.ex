@@ -29,10 +29,6 @@ defmodule Orbital.Ccsds.Cdm.Writer do
     Rules.frames!(a, b, nil)
     user = user(msg.user_defined, msg.user_comments, v, f)
 
-    if f == :kvn and b.comments[:covariance_metadata] not in [nil, []] and
-         b.covariance_metadata == %{} and msg.user_defined == [],
-       do: ParseError.fail(:unexpected_comment, nil, "COMMENT")
-
     Ndm.Envelope.write(:cdm, v, f, head, [r, first, second, user], mode)
   end
 
@@ -53,6 +49,11 @@ defmodule Orbital.Ccsds.Cdm.Writer do
     type = alternate(m, alt)
 
     if v == "1.0" and obj.covariance_metadata != %{}, do: invalid("additionalCovariance")
+
+    # Only additionalCovariance can be empty after the last required field.
+    # A pending KVN comment would otherwise migrate to OBJECT2 or user data.
+    if f == :kvn and c[:covariance_metadata] not in [nil, []] and obj.covariance_metadata == %{},
+      do: ParseError.fail(:unexpected_comment, nil, "COMMENT")
 
     parts =
       Enum.map(wrappers, fn {key, tag} ->

@@ -107,8 +107,9 @@ defmodule Orbital.Ccsds.Ndm.Xml do
     s = enter(s, ns, tag, attrs, line)
 
     text =
-      if (tag == "COMMENT" and s.builder != nil and s.builder.type in [:apm, :aem, :cdm]) or
-           (tag in ["COMMENT", "MESSAGE_ID"] and s.stack == [tag, "ndm"]),
+      if tag == "COMMENT" and
+           (s.stack == ["COMMENT", "ndm"] or
+              (s.builder != nil and s.builder.type in [:apm, :aem, :cdm])),
          do: raw,
          else: Orbital.Ccsds.Syntax.Whitespace.trim(raw)
 

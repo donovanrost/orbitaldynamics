@@ -18,7 +18,7 @@ defmodule Orbital.Ccsds.Syntax.Writer do
                do: not Regex.match?(~r/[^ -~]/, text),
                else:
                  byte_size(text) <= 1_048_576 and String.valid?(text) and
-                   not Regex.match?(~r/[\x00-\x08\x0A-\x1F\x{FFFE}\x{FFFF}]/u, text)
+                   not Regex.match?(~r/[\x00-\x08\x0B-\x1F\x{FFFE}\x{FFFF}]/u, text)
              ),
            do: ParseError.fail(:invalid_character, nil, key)
 

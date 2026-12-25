@@ -553,7 +553,8 @@ deviation records are omitted. Negative drag area per mass or SEDR fails
 validation. XML requires all six relative vector components if any are present.
 KVN requires printable ASCII and at most 254 bytes per line. A data-level
 comment or a comment in an otherwise empty XML block attaches to the next
-field's block in KVN. Trailing comments without a field are rejected.
+field's block in KVN. A trailing comment with no following field in that
+object is rejected so it cannot move to another object or to user data.
 See the [offline exchange checks](test/fixtures/cdm/README.md) for the draft
 features that require special handling in other readers.
 

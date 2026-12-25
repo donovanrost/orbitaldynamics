@@ -117,6 +117,28 @@ defmodule Orbital.Ccsds.NdmWriterTest do
     end
   end
 
+  test "pretty-printed identifiers trim padding while XML comments retain whitespace" do
+    note = "\n  one\n\ttwo\n"
+
+    cdm =
+      read("cdm/b1c2-4.xml")
+      |> String.replace(~r/^<\?xml.*?\?>/, "")
+      |> String.replace("<header>", "<header><COMMENT>#{note}</COMMENT>")
+
+    doc =
+      collection("<ndm><MESSAGE_ID>\n  ABC\n</MESSAGE_ID><COMMENT>#{note}</COMMENT>#{cdm}</ndm>")
+
+    assert %Ndm{message_id: "ABC", comments: [^note], messages: [m]} = doc
+    assert hd(m.header.comments) == note
+    roundtrip(doc)
+    assert {:ok, xml} = Ccsds.Cdm.encode(m, format: :xml)
+    assert {:ok, ^m} = Ccsds.Cdm.decode(xml)
+    assert {:error, %ParseError{reason: :invalid_character}} = Ccsds.Cdm.encode(m)
+
+    assert {:error, %ParseError{reason: :invalid_character}} =
+             Ccsds.encode_ndm(%{doc | comments: ["a\rb"]})
+  end
+
   test "invalid documents and failing members are located" do
     m = message(CdmExamples.repaired("b1c2-1.kvn"))
     doc = %Ndm{messages: [m]}

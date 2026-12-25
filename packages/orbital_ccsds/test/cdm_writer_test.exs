@@ -180,6 +180,18 @@ defmodule Orbital.Ccsds.CdmWriterTest do
         do: assert({:error, %ParseError{}} = Cdm.encode(bad))
   end
 
+  test "trailing KVN comments cannot cross object or user boundaries" do
+    m = example("p11-1.kvn")
+
+    for index <- [0, 1], user <- [[], [{"SOURCE", "example"}]] do
+      obj = elem(m.objects, index)
+      obj = put_in(obj.comments[:covariance_metadata], ["This object's covariance"])
+      doc = %{m | objects: put_elem(m.objects, index, obj), user_defined: user}
+      roundtrip(doc, :xml, doc)
+      assert {:error, %ParseError{reason: :unexpected_comment}} = Cdm.encode(doc)
+    end
+  end
+
   test "wire limits, strict output and comment-only blocks" do
     m = example("b1c2-1.kvn")
     assert {:error, %{reason: :unsupported_version}} = Cdm.encode(m, version: "2.0")
