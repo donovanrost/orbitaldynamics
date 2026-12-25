@@ -78,15 +78,15 @@ defmodule Orbital.Conjunction.Kepler do
       y = stm_row(ry, vy, coeffs, {0, f, 0, 0, g, 0})
       z = stm_row(rz, vz, coeffs, {0, 0, f, 0, 0, g})
       # Only the lower triangle of the position block is consumed.
-      px = Enum.map(k.cov_columns, &Matrix.dot(x, &1))
-      py = Enum.map(k.cov_columns, &Matrix.dot(y, &1))
-      pz = Enum.map(k.cov_columns, &Matrix.dot(z, &1))
-      a = Matrix.dot(px, x)
-      b = Matrix.dot(py, x)
-      c = Matrix.dot(py, y)
-      d = Matrix.dot(pz, x)
-      e = Matrix.dot(pz, y)
-      h = Matrix.dot(pz, z)
+      px = Enum.map(k.cov_columns, &dot6(x, &1))
+      py = Enum.map(k.cov_columns, &dot6(y, &1))
+      pz = Enum.map(k.cov_columns, &dot6(z, &1))
+      a = dot6(px, x)
+      b = dot6(py, x)
+      c = dot6(py, y)
+      d = dot6(pz, x)
+      e = dot6(pz, y)
+      h = dot6(pz, z)
 
       {:ok,
        {%{s | position_km: pos, velocity_km_s: vel, epoch: Epoch.add(s.epoch, t)},
@@ -94,6 +94,12 @@ defmodule Orbital.Conjunction.Kepler do
     end
   rescue
     ArithmeticError -> {:error, :propagation_failed}
+  end
+
+  # The STM and covariance have six columns. Keep Matrix.dot's initial
+  # value and summation order while avoiding a recursive walk per product.
+  defp dot6([a, b, c, d, e, f], [u, v, w, x, y, z]) do
+    0.0 + a * u + b * v + c * w + d * x + e * y + f * z
   end
 
   defp stm_row(

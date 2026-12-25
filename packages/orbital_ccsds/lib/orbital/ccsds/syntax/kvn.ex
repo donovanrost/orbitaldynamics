@@ -131,11 +131,12 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
         fun.({:comment, ""}, acc, line)
 
       text ->
-        case :binary.split(text, "=") do
-          [key, value] ->
+        case :binary.match(text, "=") do
+          {n, _} ->
+            <<key::binary-size(^n), ?=, value::binary>> = text
             fun.({:field, trim_padding(key), trim_padding(trim_left(value))}, acc, line)
 
-          [_] ->
+          :nomatch ->
             fun.({:raw, text}, acc, line)
         end
     end
@@ -143,14 +144,22 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
 
   defp trim_left(" " <> rest), do: trim_left(rest)
   defp trim_left(text), do: text
-  def trim_padding(text), do: trim_right(text, byte_size(text))
+  def trim_padding(""), do: ""
+
+  def trim_padding(text) do
+    if :binary.last(text) == 32, do: trim_right(text, byte_size(text) - 1), else: text
+  end
+
+  # Padded KVN keys often occupy a complete column. Match the padding
+  # directly without allocating a sub-binary for each block of spaces.
   defp trim_right(_, 0), do: ""
 
   defp trim_right(text, n) do
-    cond do
-      n >= 8 and binary_part(text, n - 8, 8) == "        " -> trim_right(text, n - 8)
-      :binary.at(text, n - 1) == 32 -> trim_right(text, n - 1)
-      true -> binary_part(text, 0, n)
+    case text do
+      <<_::binary-size(^n - 16), "                ", _::binary>> -> trim_right(text, n - 16)
+      <<_::binary-size(^n - 4), "    ", _::binary>> -> trim_right(text, n - 4)
+      <<_::binary-size(^n - 1), 32, _::binary>> -> trim_right(text, n - 1)
+      _ -> binary_part(text, 0, n)
     end
   end
 
