@@ -9,6 +9,7 @@ defmodule Orbital.Artifact.Dataset do
 
   alias Orbital.Artifact.Encoding
 
+  @roles ~w(reference input generator lock licence documentation)
   @required ~w(kind sha256 byte_count source provenance)
   @optional ~w(version members)
   @enforce_keys [:kind, :sha256, :byte_count, :source, :provenance]
@@ -30,6 +31,7 @@ defmodule Orbital.Artifact.Dataset do
           "type" => "string",
           "pattern" => "^#{component}(?:/#{component})*(?![\\s\\S])"
         },
+        "role" => %{"enum" => @roles},
         "sha256" => digest,
         "byte_count" => count
       }
@@ -146,7 +148,8 @@ defmodule Orbital.Artifact.Dataset do
   defp verify_members(_, _, _), do: :error
 
   defp member?(%{"name" => name, "sha256" => sha, "byte_count" => count} = m) do
-    map_size(m) == 3 and text?(name) and Regex.match?(~r/\A[A-Za-z0-9._\/-]+\z/, name) and
+    (map_size(m) == 3 or (map_size(m) == 4 and m["role"] in @roles)) and text?(name) and
+      Regex.match?(~r/\A[A-Za-z0-9._\/-]+\z/, name) and
       Enum.all?(String.split(name, "/"), &(&1 not in ["", ".", ".."])) and digest?(sha) and
       count?(count)
   end

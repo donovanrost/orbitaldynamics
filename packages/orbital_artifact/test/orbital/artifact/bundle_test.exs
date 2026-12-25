@@ -1,0 +1,106 @@
+defmodule Orbital.Artifact.Dataset.BundleTest do
+  use ExUnit.Case, async: true
+  alias Orbital.Artifact.{Dataset, Encoding}
+  alias Orbital.Artifact.Dataset.Bundle
+  @moduletag :tmp_dir
+
+  setup %{tmp_dir: dir} do
+    File.mkdir!(Path.join(dir, "data"))
+    File.write!(Path.join(dir, "data/vector"), "abc")
+
+    fields = %{
+      "kind" => "example",
+      "version" => "1",
+      "source" => "example",
+      "provenance" => %{
+        "licence" => %{"attribution" => "example", "texts" => [], "redistribution" => "unclear"},
+        "generator" => %{"tools" => [%{"name" => "example"}], "entries" => [], "inputs" => []}
+      }
+    }
+
+    d = Dataset.collection!(fields, [{"data/vector", "abc"}])
+
+    descriptor =
+      Dataset.to_map(d) |> Map.put("members", [Map.put(hd(d.members), "role", "reference")])
+
+    bytes = JSON.encode!(descriptor)
+    File.write!(Path.join(dir, "dataset.json"), bytes)
+    pin = %{dataset: Bundle.reference(d), sha256: Encoding.sha256_hex(bytes)}
+    %{dir: dir, pin: pin, bytes: bytes}
+  end
+
+  test "read exact bytes and compare independent pins", %{dir: dir, pin: pin, bytes: bytes} do
+    b = Bundle.load!(dir, pin)
+    assert b.members == %{"data/vector" => "abc"}
+
+    assert {:error, {:version_mismatch, _, _, _}} =
+             Bundle.verify_ref(b, %{pin.dataset | "version" => "2"})
+
+    assert {:error, {:digest_mismatch, _, _, _}} =
+             Bundle.verify_ref(b, %{
+               pin.dataset
+               | "ref" => "example@sha256:" <> String.duplicate("0", 64)
+             })
+
+    File.write!(Path.join(dir, "dataset.json"), bytes <> " ")
+
+    assert {:error, {_, {:bundle_integrity_failed, "dataset.json.sha256", _, _}}} =
+             Bundle.load(dir, pin)
+  end
+
+  for {name, change, reason} <- [
+        {"changed byte", :change, "data/vector.sha256"},
+        {"extra hidden file", :extra, ".extra"},
+        {"missing", :missing, "data/vector"},
+        {"renamed", :rename, "data/vector"},
+        {"file swap", :file_swap, "handle_identity_mismatch"},
+        {"parent swap", :parent_swap, "symlink_path_component"},
+        {"growth", :growth, "file_size_exceeds_limit"}
+      ] do
+    test name, %{dir: dir, pin: pin} do
+      assert {:error, reason} = tamper(dir, pin, unquote(change))
+      assert inspect(reason) =~ unquote(reason)
+    end
+  end
+
+  defp tamper(dir, pin, action) do
+    path = Path.join(dir, "data/vector")
+
+    case action do
+      :change -> File.write!(path, "xyz")
+      :extra -> File.write!(Path.join(dir, ".extra"), "")
+      :missing -> File.rm!(path)
+      :rename -> File.rename!(path, path <> "2")
+      _ -> :ok
+    end
+
+    seam = fn stage, member ->
+      case {action, stage, member} do
+        {:file_swap, :after_path_preflight, "data/vector"} ->
+          File.rename!(path, path <> "2")
+          File.write!(path, "abc")
+
+        {:parent_swap, :after_handle_preflight, "data/vector"} ->
+          parent = Path.dirname(path)
+          File.rename!(parent, parent <> "2")
+          File.ln_s!(parent <> "2", parent)
+
+        {:growth, :after_handle_preflight, "data/vector"} ->
+          File.write!(path, "x", [:append])
+
+        _ ->
+          :ok
+      end
+    end
+
+    Bundle.load(dir, pin, read_seam: seam)
+  end
+
+  test "strict decoding and limits", %{dir: dir, pin: pin} do
+    assert {:error, {:duplicate_json_key, "a"}} = Bundle.decode_json_strict(~s({"a":1,"a":2}))
+    File.write!(Path.join(dir, "dataset.json"), :binary.copy("x", 1_048_577))
+
+    assert {:error, {_, {:invalid_bundle, {:expected_byte_count_exceeds_limit, _, _, _}}}} =
+             Bundle.load(dir, pin)
+  end
+end
