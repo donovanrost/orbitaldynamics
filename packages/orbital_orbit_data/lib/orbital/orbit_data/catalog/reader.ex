@@ -108,12 +108,7 @@ defmodule Orbital.OrbitData.Catalog.Reader do
     |> Stream.with_index()
     |> Stream.map(fn
       {{:ok, r}, i} ->
-        elements =
-          if r.elements.object_name,
-            do: %{r.elements | object_name: :binary.copy(r.elements.object_name)},
-            else: r.elements
-
-        case finish(gp(elements, d, []), name, i, d) do
+        case finish(gp(r.elements, d, []), name, i, d) do
           {:ok, entry} when r.diagnostics != [] ->
             {:ok, entry, Enum.map(r.diagnostics, &checksum_note(&1, name, i))}
 

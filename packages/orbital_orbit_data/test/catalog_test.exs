@@ -17,6 +17,16 @@ defmodule Orbital.OrbitData.CatalogTest do
 
   test "pinned example keeps source frames, leading zeros, aliases and both GP identifiers" do
     assert {:ok, s} = Catalog.bundled()
+
+    assert Orbital.Artifact.Encoding.content_digest(s.lock) ==
+             "10349887052a00dc59f7ad0e88ab392ce8ddabaaed6e0be2ff9ea0c0ff256be8"
+
+    assert Catalog.size(s) == Enum.count(s)
+    assert Catalog.ids(s) == Enum.map(s, & &1.id)
+    assert Enum.slice(s, 0..2//2) == [Catalog.entry(s, 0), Catalog.entry(s, 2)]
+    assert Enum.take(s, 1) == [Catalog.entry(s, 0)]
+    assert_raise ArgumentError, fn -> Catalog.entry(s, -1) end
+    assert_raise ArgumentError, fn -> Catalog.entry(s, 3) end
     assert s.report["counts"] == %{"absent" => 2, "supplied" => 1, "sgp4" => 2, "state" => 1}
     assert {:ok, %{orbit: {:sgp4, _}, format: :tle}} = Catalog.fetch(s, {"SATCAT", 100_000})
     assert {:ok, mean} = Catalog.fetch(s, {"SATCAT", 123_456_789})
@@ -46,7 +56,7 @@ defmodule Orbital.OrbitData.CatalogTest do
 
       ns = if fmt == :opm, do: "EXAMPLE", else: "SATCAT"
       assert {:ok, s} = load(b, fmt, %{namespace: ns})
-      e = elem(s.entries, 0)
+      e = Catalog.entry(s, 0)
       query = Epoch.add(Catalog.Entry.epoch(e), :rand.uniform(100_000) - 50000)
 
       if cov? do
@@ -72,13 +82,13 @@ defmodule Orbital.OrbitData.CatalogTest do
              m |> Map.to_list() |> Enum.reverse() |> Map.new() |> CovariancePolicy.parse()
 
     {:ok, s} = Catalog.bundled()
-    e = elem(s.entries, 0)
+    e = Catalog.entry(s, 0)
     q = Epoch.add(Catalog.Entry.epoch(e), -86400)
     assert {:assumed, a} = Catalog.covariance(e, p, q)
     assert a.matrix_km2 == [[1, 0, 0], [0, 4, 0], [0, 0, 9]]
     assert a.element_age_days == -1 and a.model_digest == p.digest and a.query_epoch == q
     assert a.frame == :rtn_of_object_at_query_epoch
-    provided = elem(s.entries, 2)
+    provided = Catalog.entry(s, 2)
     assert Catalog.covariance(provided, p, q) == provided.covariance
 
     for invalid <- [[0, 1, 1], [-1, 2, 3], [1, 2], ["1", 1, 1], [1.0e308, 1, 1]] do
@@ -97,7 +107,7 @@ defmodule Orbital.OrbitData.CatalogTest do
       |> String.replace("0.002", "0.001")
 
     {:ok, catalog} = load(omm, :omm)
-    e = elem(catalog.entries, 0)
+    e = Catalog.entry(catalog, 0)
     t = Catalog.Entry.epoch(e)
 
     assert {:assumed, %{element_epoch: ^t, day_bin: 1, age_s: 86400.0}} =
@@ -109,9 +119,9 @@ defmodule Orbital.OrbitData.CatalogTest do
     {:ok, bundled} = Catalog.bundled()
 
     assert {:unsupported, :no_independent_age_calibration} =
-             Catalog.covariance(elem(bundled.entries, 0), policy, t)
+             Catalog.covariance(Catalog.entry(bundled, 0), policy, t)
 
-    state = elem(bundled.entries, 2)
+    state = Catalog.entry(bundled, 2)
 
     assert {:unsupported, :not_gp_elements} =
              Catalog.covariance(%{state | covariance: :absent}, policy, t)
@@ -127,7 +137,7 @@ defmodule Orbital.OrbitData.CatalogTest do
     for format <- [:kvn, :xml] do
       {:ok, wire} = Omm.encode(msg, format: format)
       assert {:ok, s} = load(wire, :omm)
-      e = elem(s.entries, 0)
+      e = Catalog.entry(s, 0)
       assert {:supplied, c} = e.covariance
 
       assert c.attached_to_mean_elements and c.frame == "TEME" and
@@ -222,7 +232,7 @@ defmodule Orbital.OrbitData.CatalogTest do
                }
              ] = s.report["warnings"]
 
-      assert elem(s.entries, 0).aliases == []
+      assert Catalog.entry(s, 0).aliases == []
     end
   end
 
@@ -234,7 +244,7 @@ defmodule Orbital.OrbitData.CatalogTest do
         String.duplicate("# padding\n", 10000)
 
     assert {:ok, s} = load(member, :tle)
-    {:sgp4, e} = elem(s.entries, 0).orbit
+    {:sgp4, e} = Catalog.entry(s, 0).orbit
     assert e.object_name == name
     assert :binary.referenced_byte_size(e.object_name) == byte_size(name)
     assert s.dataset.version == nil
@@ -325,6 +335,13 @@ defmodule Orbital.OrbitData.CatalogTest do
 
     assert {:ok, s} = Catalog.ingest(members, source: "test")
     assert s.report["accepted"] == 2050 and length(s.report["members"]) == 2050
+    ids = Catalog.ids(s)
+
+    for {id, row} <- Enum.with_index(ids) do
+      assert {:ok, ^row} = Catalog.row(s, id)
+    end
+
+    assert Enum.map(Catalog.by_alias(s, {"COSPAR", "2020-002B"}), & &1.id) == ids
 
     assert s.dataset.provenance["declarations_sha256"] ==
              s.lock["selection"]["declarations_sha256"]
@@ -345,9 +362,62 @@ defmodule Orbital.OrbitData.CatalogTest do
            ] = s.report["warnings"]
   end
 
+  test "exact age bounds agree with a full scan across tied fractional extrema" do
+    {:ok, unlimited} = Policy.parse(%{})
+
+    {:ok, limited} =
+      Policy.parse(%{"catalog" => %{"element_age" => %{"max_days" => 1, "on_exceed" => "warn"}}})
+
+    assert {:ok, empty} =
+             Catalog.ingest([{"bad", "bad", %{format: :omm, namespace: "SATCAT"}}],
+               source: "test",
+               on_record_error: :exclude
+             )
+
+    assert {:ok, %{count: 0, min_days: nil, max_days: nil, outcome: :pass, exceedances: []}} =
+             Catalog.assess(empty, Epoch.new!(0, :tai), limited)
+
+    members =
+      for {day, i} <- Enum.with_index([4, 1, 2, 4, 1]) do
+        name = to_string(i)
+
+        data =
+          String.replace(
+            bytes("mean.omm"),
+            "2024-01-02T00:00:00",
+            "2024-01-0#{day}T00:00:00.123456789012345"
+          )
+
+        {name, data, %{format: :omm, primary: {"LOCAL", name}}}
+      end
+
+    {:ok, s} = Catalog.ingest(members, source: "test")
+    t = Catalog.entry(s, 2).tai_epoch
+    start = Epoch.add(t, -1, 999_999_999_999_999)
+    stop = Epoch.add(t, 0, 1_000_000_000)
+
+    rows =
+      for e <- s,
+          do: %{
+            id: Catalog.Identity.json(e.id),
+            min_days: Epoch.diff(start, e.tai_epoch) / 86400,
+            max_days: Epoch.diff(stop, e.tai_epoch) / 86400
+          }
+
+    exceeded = Enum.filter(rows, &(max(abs(&1.min_days), abs(&1.max_days)) > 1))
+    assert length(exceeded) == 4
+
+    for {policy, expected} <- [{unlimited, []}, {limited, exceeded}] do
+      assert {:ok, report} = Catalog.assess(s, {start, stop}, policy)
+      assert report.min_days === Enum.min(Enum.map(rows, & &1.min_days))
+      assert report.max_days === Enum.max(Enum.map(rows, & &1.max_days))
+      assert report.exceedances === expected
+    end
+  end
+
   test "signed ages use TAI across UTC leaps, with strict exceedance in either direction" do
     {:ok, s} = load(bytes("mean.omm") |> String.replace("2024-01-02", "2016-12-31"), :omm)
-    e = elem(s.entries, 0)
+    e = Catalog.entry(s, 0)
     assert {:ok, days} = Catalog.age_days(e, Epoch.add(Catalog.Entry.epoch(e), 86400))
     assert_in_delta days, 86401 / 86400, 1.0e-12
 

@@ -1,0 +1,88 @@
+defmodule Orbital.OrbitData.Catalog.Elements do
+  @moduledoc """
+  Packed mean elements in snapshot order. Layout 1 uses 96-byte little-endian
+  rows. UTC seconds and femtoseconds (signed i64 each) precede nine f64s in
+  published units (inclination, RAAN, eccentricity, argument of perigee, mean
+  anomaly, mean motion, B*, first and second Taylor coefficients). The tail
+  is catalog number (u32), ephemeris type (u8), kind (u8, 1 for GP, 0 for
+  Cartesian), and flags (u16, low nine bits restore integers, bits 9 and 10
+  indicate absent derivatives). See the SGP4 native reader for the same layout.
+  """
+  import Bitwise
+  alias Orbital.Foundation.Epoch
+  alias Orbital.OrbitData.Sgp4Elements
+  defstruct version: 1, data: <<>>
+
+  @fields ~w(inclination_deg raan_deg eccentricity argument_of_perigee_deg mean_anomaly_deg mean_motion_rev_per_day bstar mean_motion_dot_over_2 mean_motion_ddot_over_6)a
+
+  @doc false
+  def append(data, {:state, _}), do: {<<data::binary, 0::768>>, %{}}
+
+  def append(data, {:sgp4, e}) do
+    flags =
+      if(e.mean_motion_dot_over_2 == nil, do: 512, else: 0) +
+        if e.mean_motion_ddot_over_6 == nil, do: 1024, else: 0
+
+    {flags, overflow, _} =
+      Enum.reduce(@fields, {flags, %{}, 1}, fn field, {flags, extra, bit} ->
+        value = Map.fetch!(e, field)
+
+        cond do
+          is_integer(value) and abs(value) > 9_007_199_254_740_992 ->
+            {flags, Map.put(extra, field, value), bit * 2}
+
+          is_integer(value) ->
+            {flags ||| bit, extra, bit * 2}
+
+          true ->
+            {flags, extra, bit * 2}
+        end
+      end)
+
+    {pack(data, e, flags), overflow}
+  end
+
+  defp pack(data, e, flags) do
+    <<data::binary, e.epoch.seconds::little-signed-64, e.epoch.femtoseconds::little-signed-64,
+      e.inclination_deg::little-float-64, e.raan_deg::little-float-64,
+      e.eccentricity::little-float-64, e.argument_of_perigee_deg::little-float-64,
+      e.mean_anomaly_deg::little-float-64, e.mean_motion_rev_per_day::little-float-64,
+      e.bstar::little-float-64, e.mean_motion_dot_over_2 || 0::little-float-64,
+      e.mean_motion_ddot_over_6 || 0::little-float-64, e.catalog_number::little-32,
+      e.ephemeris_type, 1, flags::little-16>>
+  end
+
+  @doc false
+  def read(data, row, name, designator, classification, set, rev) do
+    offset = row * 96
+
+    <<_::binary-size(^offset), s::little-signed-64, fs::little-signed-64, i::little-float-64,
+      node::little-float-64, e::little-float-64, arg::little-float-64, m::little-float-64,
+      n::little-float-64, b::little-float-64, d::little-float-64, dd::little-float-64,
+      cat::little-32, type, 1, flags::little-16, _::binary>> = data
+
+    %Sgp4Elements{
+      object_name: name,
+      international_designator: designator,
+      classification: classification,
+      element_set_number: set,
+      revolution_number: rev,
+      epoch: %Epoch{scale: :utc, seconds: s, femtoseconds: fs},
+      catalog_number: cat,
+      ephemeris_type: type,
+      inclination_deg: value(i, flags, 1),
+      raan_deg: value(node, flags, 2),
+      eccentricity: value(e, flags, 4),
+      argument_of_perigee_deg: value(arg, flags, 8),
+      mean_anomaly_deg: value(m, flags, 16),
+      mean_motion_rev_per_day: value(n, flags, 32),
+      bstar: value(b, flags, 64),
+      mean_motion_dot_over_2: if((flags &&& 512) == 0, do: value(d, flags, 128)),
+      mean_motion_ddot_over_6: if((flags &&& 1024) == 0, do: value(dd, flags, 256))
+    }
+  end
+
+  @compile {:inline, value: 3}
+  defp value(x, flags, bit) when (flags &&& bit) != 0, do: trunc(x)
+  defp value(x, _, _), do: x
+end

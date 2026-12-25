@@ -1,4 +1,4 @@
-# mix run dev/catalog_bench.exs 30000 50000 500000
+# mix run dev/catalog_bench.exs 10000 100000 500000
 alias Orbital.Astro.ReferenceData.Policy
 alias Orbital.OrbitData.{Catalog, Tle}
 alias Orbital.OrbitData.Catalog.CovariancePolicy
@@ -19,15 +19,27 @@ defmodule CatalogBench do
 
   # A fresh receiver sees only the copied snapshot and its referenced binaries.
   def memory(snapshot) do
+    parent = self()
+
     task =
       Task.async(fn ->
         receive do
-          {:snapshot, copy} -> retained(copy)
+          {:snapshot, copy} ->
+            send(parent, :received)
+            retained(copy)
         end
       end)
 
-    send(task.pid, {:snapshot, snapshot})
-    Task.await(task, :infinity)
+    {us, _} =
+      :timer.tc(fn ->
+        send(task.pid, {:snapshot, snapshot})
+
+        receive do
+          :received -> :ok
+        end
+      end)
+
+    Map.put(Task.await(task, :infinity), :send_us, us)
   end
 
   defp retained(snapshot) do
@@ -35,11 +47,13 @@ defmodule CatalogBench do
     {:memory, heap} = Process.info(self(), :memory)
     {:binary, bins} = Process.info(self(), :binary)
     binaries = Enum.sum_by(Enum.uniq_by(bins, &elem(&1, 0)), &elem(&1, 1))
-    n = tuple_size(snapshot.entries)
+    n = Catalog.size(snapshot)
 
     %{
       receiver_bytes_per_entry: (heap + binaries) / n,
-      flat_bytes_per_entry: :erts_debug.flat_size(snapshot) * :erlang.system_info(:wordsize) / n
+      flat_storage_bytes_per_entry:
+        :erts_debug.flat_size(Map.take(snapshot, [:store, :epoch_range, :primary, :aliases])) *
+          :erlang.system_info(:wordsize) / n
     }
   end
 
@@ -74,18 +88,17 @@ defmodule CatalogBench do
     build =
       median(fn ->
         {:ok, s} = Catalog.ingest(members, source: "bench")
-        ^n = tuple_size(s.entries)
+        ^n = Catalog.size(s)
       end)
 
     IO.inspect(%{ndm_objects: n, raw_us_per_entry: raw / n, build_us_per_entry: build / n})
   end
 
-  def lookups(s, fun) do
+  def lookups(keys, fun) do
     times =
-      for i <- 1..10000 do
-        row = elem(s.entries, rem(i * 7919, tuple_size(s.entries)))
+      for key <- keys do
         t = System.monotonic_time(:nanosecond)
-        fun.(row)
+        fun.(key)
         System.monotonic_time(:nanosecond) - t
       end
       |> Enum.sort()
@@ -113,11 +126,11 @@ for arg <- System.argv() do
   build_us = CatalogBench.median(build)
   s = build.()
   {:ok, p} = Policy.parse(%{})
-  epoch = Catalog.Entry.epoch(elem(s.entries, 0))
+  epoch = Catalog.Entry.epoch(Catalog.entry(s, 0))
 
   time =
     CatalogBench.median(fn ->
-      Catalog.assess(s, {epoch, Orbital.Foundation.Epoch.add(epoch, 86400)}, p)
+      Enum.each(1..10_000, fn _ -> Catalog.assess(s, epoch, p) end)
     end)
 
   {:ok, cp} =
@@ -131,19 +144,34 @@ for arg <- System.argv() do
   cost =
     CatalogBench.median(fn ->
       for i <- 0..(n - 1), reduce: nil do
-        _ -> Catalog.covariance(elem(s.entries, i), cp, epoch)
+        _ -> Catalog.covariance(Catalog.entry(s, i), cp, epoch)
       end
     end)
 
+  keys = for i <- (n - 1)..0//-1, do: Catalog.Index.key(Catalog.Store.id(s.store, i), i)
+  index = CatalogBench.median(fn -> Catalog.Index.build(keys, &Catalog.Store.id(s.store, &1)) end)
+  iteration = CatalogBench.median(fn -> Enum.reduce(s, 0, fn e, a -> e.record + a end) end)
+  memory = for _ <- 1..6, do: CatalogBench.memory(s)
+
+  primary = for i <- 1..10_000, do: Catalog.Store.id(s.store, rem(i * 7919, n))
+  aliases = for i <- 1..10_000, do: Catalog.Store.alias_id(s.store, rem(i * 7919, n))
+
   IO.inspect(%{
     n: n,
+    iteration_us: iteration,
+    primary_build_us: index,
+    row_ns_p50_p99: CatalogBench.lookups(primary, &Catalog.row(s, &1)),
+    alias_row_ns_p50_p99:
+      CatalogBench.lookups(aliases, fn id ->
+        Catalog.Index.lookup(s.aliases, id, &Catalog.Store.alias_id(s.store, &1))
+      end),
     raw_us_per_entry: raw / n,
     build_us_per_entry: build_us / n,
-    memory: CatalogBench.memory(s),
-    span_ms: time / 1000,
+    memory: Enum.at(Enum.sort_by(tl(memory), & &1.send_us), 2),
+    assessment_us: time / 10_000,
     assumed_us_per_entry: cost / n,
-    primary_ns_p50_p99: CatalogBench.lookups(s, &Catalog.fetch(s, &1.id)),
-    alias_ns_p50_p99: CatalogBench.lookups(s, &Catalog.by_alias(s, hd(&1.aliases)))
+    primary_ns_p50_p99: CatalogBench.lookups(primary, &Catalog.fetch(s, &1)),
+    alias_ns_p50_p99: CatalogBench.lookups(aliases, &Catalog.by_alias(s, &1))
   })
 
   if n == 50000 do

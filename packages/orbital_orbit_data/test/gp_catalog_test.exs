@@ -20,8 +20,8 @@ defmodule Orbital.OrbitData.GpCatalogTest do
       end
 
     for s <- [xml, json] do
-      assert Map.take(kvn, [:entries, :aliases, :primary]) ===
-               Map.take(s, [:entries, :aliases, :primary])
+      assert Enum.to_list(kvn) ===
+               Enum.to_list(s)
 
       assert Map.delete(kvn.report, "members") === Map.delete(s.report, "members")
       assert s.dataset != kvn.dataset
@@ -79,7 +79,20 @@ defmodule Orbital.OrbitData.GpCatalogTest do
       {name, wire, decl} = member(ext)
       invalid = {name, wire <> "!", decl}
       assert {:ok, s} = Catalog.ingest([invalid], @opts ++ [on_record_error: :exclude])
-      assert s.entries == {} and s.primary == %{} and s.aliases == %{}
+      assert Catalog.size(s) == 0 and Enum.to_list(s) == []
+      assert :error = Catalog.fetch(s, {"SATCAT", 5})
+      assert [] = Catalog.by_alias(s, {"COSPAR", "1958-002B"})
+
+      # Reusing the same primaries after a failed document must not leave
+      # tentative rows, stale offsets or duplicate keys in the accumulator.
+      assert {:ok, recovered} =
+               Catalog.ingest(
+                 [invalid, {"valid", wire, decl}],
+                 @opts ++ [on_record_error: :exclude]
+               )
+
+      assert Catalog.size(recovered) == 3
+      assert {:ok, %{member: "valid", record: 0}} = Catalog.fetch(recovered, {"SATCAT", 5})
       assert [%{"level" => "member"}] = s.report["errors"]
     end
   end
@@ -96,5 +109,72 @@ defmodule Orbital.OrbitData.GpCatalogTest do
     assert [%{"field" => "MEAN_MOTION", "record" => 1, "line" => line}] = s.report["errors"]
     assert Enum.at(String.split(broken, "\n"), line - 1) =~ "bad"
     assert {:ok, %{record: 2}} = Catalog.fetch(s, {"SATCAT", 28129})
+  end
+
+  test "exact keys distinguish a shared hash and locate each duplicate in source order" do
+    [row | _] = JSON.decode!(bytes("json"))
+    a = {"SATCAT", 891}
+    b = {"SATCAT", 8485}
+    assert Catalog.Index.key(a, 0) == Catalog.Index.key(b, 0)
+
+    member = fn name, ids ->
+      {name, JSON.encode!(Enum.map(ids, &Map.put(row, "NORAD_CAT_ID", &1))), @json}
+    end
+
+    assert {:ok, s} = Catalog.ingest([member.("a", [891, 8485])], @opts)
+    assert {:ok, 0} = Catalog.row(s, a)
+    assert {:ok, 1} = Catalog.row(s, b)
+    assert :error = Catalog.row(s, {"SATCAT", 891.0})
+    assert [^a, ^b] = Enum.map(Catalog.by_alias(s, {"COSPAR", row["OBJECT_ID"]}), & &1.id)
+
+    for mode <- [:exclude, :fail] do
+      assert {:error, {:invalid_snapshot, r}} =
+               Catalog.ingest(
+                 [member.("z", [8485, 891]), member.("a", [891, 8485, 891])],
+                 @opts ++ [on_record_error: mode]
+               )
+
+      assert r["accepted"] == 5 and r["counts"]["sgp4"] == 5
+      assert r["error_count"] == 2 and r["excluded_count"] == 0
+      assert [%{"primaries" => primaries}] = r["alias_collisions"]
+      assert Enum.map(primaries, & &1["value"]) == [891, 8485, 891, 8485, 891]
+
+      assert [
+               %{"id" => %{"value" => 891}, "occurrences" => first},
+               %{"id" => %{"value" => 8485}, "occurrences" => second}
+             ] = r["errors"]
+
+      assert first == [
+               %{"member" => "a", "record" => 0},
+               %{"member" => "a", "record" => 2},
+               %{"member" => "z", "record" => 1}
+             ]
+
+      assert second == [%{"member" => "a", "record" => 1}, %{"member" => "z", "record" => 0}]
+    end
+  end
+
+  test "sparse overflow preserves large integer fields and optional numbers" do
+    [row | _] = JSON.decode!(bytes("json"))
+    wide = 9_007_199_254_740_993
+
+    row =
+      Map.merge(row, %{
+        "INCLINATION" => 90,
+        "BSTAR" => wide,
+        "ELEMENT_SET_NO" => wide,
+        "REV_AT_EPOCH" => wide
+      })
+
+    assert {:ok, s} = Catalog.ingest([{"gp", JSON.encode!([row]), @json}], @opts)
+
+    assert [%{orbit: {:sgp4, e}} = entry] = Enum.to_list(s)
+    assert e.element_set_number === wide and e.revolution_number === wide
+    # The GP codec projects real fields to floats before the catalog sees them.
+    # Exercise integer-valued inputs at the packing boundary as well.
+    e = %{e | inclination_deg: 90, bstar: wide, mean_motion_dot_over_2: nil}
+    entry = %{entry | orbit: {:sgp4, e}}
+    store = Catalog.Store.new([{"gp", "", @json}]) |> Catalog.Store.append(entry, 0, 0)
+    assert Catalog.Store.entry(store, 0) === entry
   end
 end

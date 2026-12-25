@@ -3,13 +3,18 @@ defmodule Orbital.OrbitData.Catalog do
   Immutable, offline snapshot of namespaced space objects. Members are decoded in
   bytewise name order, with zero-based record indices within each member. SGP4
   mean elements and osculating Cartesian states remain distinct orbit forms.
+
+  Use `fetch/2`, `entry/2` and enumeration for complete typed entries. Each
+  access reconstructs a row. For bulk work, `assess/3` scans the TAI column,
+  `ids/1` reads primary identifiers and `elements/1` shares the packed block
+  with the SGP4 batch kernel.
   """
   alias Orbital.Artifact.{Dataset, Encoding}
   alias Orbital.Astro.ReferenceData.{Finding, Policy}
   alias Orbital.Foundation.Epoch
-  alias Orbital.OrbitData.Catalog.{Identity, Reader, CovariancePolicy}
+  alias Orbital.OrbitData.Catalog.{Identity, Reader, CovariancePolicy, Store, Elements, Index}
   @version "1"
-  defstruct [:entries, :primary, :aliases, :dataset, :report, :lock]
+  defstruct [:store, :count, :epoch_range, :primary, :aliases, :dataset, :report, :lock]
 
   @doc "Build from {relative_name, bytes, declaration} members and caller-reported provenance."
   def ingest(members, opts) when is_list(members) and members != [] and is_list(opts) do
@@ -77,12 +82,12 @@ defmodule Orbital.OrbitData.Catalog do
 
   defp build(members, declarations, declaration_digest, dataset, mode) do
     init = %{
-      rows: [],
-      primary: %{},
+      store: Store.new(members),
+      member: 0,
+      primary: [],
       alias_pairs: [],
       errors: [],
       warnings: [],
-      duplicate: false,
       count: 0,
       sgp4_count: 0,
       supplied_count: 0,
@@ -94,28 +99,34 @@ defmodule Orbital.OrbitData.Catalog do
       Enum.map_reduce(members, init, fn {name, bytes, d}, acc ->
         {acc, details} = Reader.reduce(name, bytes, d, acc, &collect/2)
 
-        {{name, Map.put(details, "declaration", declarations[name])}, acc}
+        {{name, Map.put(details, "declaration", declarations[name])},
+         %{acc | member: acc.member + 1}}
       end)
 
     details = Map.new(details)
-    rows = acc.rows |> Enum.reverse() |> List.to_tuple()
-    # Construct the immutable multimap in bulk. Most identifiers have one
-    # match; only shared aliases need the grouping pass.
-    aliases = :maps.from_list(acc.alias_pairs)
+    store = acc.store
+    {primary, duplicates} = Index.build(acc.primary, &Store.id(store, &1))
+    {aliases, shared} = Index.build(acc.alias_pairs, &Store.alias_id(store, &1))
 
-    aliases =
-      if map_size(aliases) == length(acc.alias_pairs),
-        do: aliases,
-        else:
-          Enum.reduce(acc.alias_pairs, %{}, fn {id, [i]}, map ->
-            Map.update(map, id, [i], &[i | &1])
-          end)
+    duplicate_errors =
+      duplicates
+      |> Enum.sort_by(fn {_, [first | _]} -> first end)
+      |> Enum.map(fn {id, rows} ->
+        %{
+          "level" => "record",
+          "reason" => "duplicate_primary",
+          "id" => Identity.json(id),
+          "occurrences" => Enum.map(rows, &Store.location(store, &1))
+        }
+      end)
+
+    errors = Enum.reverse(acc.errors, duplicate_errors)
 
     collisions =
-      for {id, [_, _ | _] = indices} <- aliases,
+      for {id, indices} <- shared,
           do: %{
             "alias" => Identity.json(id),
-            "primaries" => Enum.map(indices, &Identity.json(elem(rows, &1).id))
+            "primaries" => Enum.map(indices, &Identity.json(Store.id(store, &1)))
           }
 
     collisions = Enum.sort_by(collisions, & &1["alias"])
@@ -130,16 +141,17 @@ defmodule Orbital.OrbitData.Catalog do
         "absent" => acc.count - acc.supplied_count
       },
       "accepted" => acc.count,
-      "errors" => Enum.reverse(acc.errors),
+      "errors" => errors,
       "warnings" => Enum.reverse(acc.warnings),
-      "error_count" => length(acc.errors),
+      "error_count" => length(errors),
       "excluded_count" => if(mode == :exclude, do: length(acc.errors), else: 0),
       "on_record_error" => to_string(mode),
-      "epoch_range_tai_s" => if(acc.count > 0, do: [acc.min, acc.max], else: :null),
+      "epoch_range_tai_s" =>
+        if(acc.count > 0, do: [Epoch.to_seconds(acc.min), Epoch.to_seconds(acc.max)], else: :null),
       "alias_collisions" => collisions
     }
 
-    if acc.duplicate or (mode == :fail and acc.errors != []) do
+    if duplicates != [] or (mode == :fail and acc.errors != []) do
       {:error, {:invalid_snapshot, report}}
     else
       selection = %{
@@ -158,8 +170,10 @@ defmodule Orbital.OrbitData.Catalog do
 
       {:ok,
        %__MODULE__{
-         entries: rows,
-         primary: acc.primary,
+         store: store,
+         count: acc.count,
+         epoch_range: {acc.min, acc.max},
+         primary: primary,
          aliases: aliases,
          dataset: dataset,
          report: report,
@@ -174,40 +188,59 @@ defmodule Orbital.OrbitData.Catalog do
   defp collect({:error, e}, a), do: %{a | errors: [e | a.errors]}
 
   defp collect({:ok, e}, a) do
-    if Map.has_key?(a.primary, e.id) do
-      error = %{
-        "level" => "record",
-        "member" => e.member,
-        "record" => e.record,
-        "reason" => "duplicate_primary",
-        "id" => Identity.json(e.id)
-      }
+    pairs =
+      Enum.reduce(e.aliases, a.alias_pairs, fn id, pairs -> [Index.key(id, a.count) | pairs] end)
 
-      %{a | duplicate: true, errors: [error | a.errors]}
-    else
-      pairs = Enum.reduce(e.aliases, a.alias_pairs, fn id, pairs -> [{id, [a.count]} | pairs] end)
+    tai = e.tai_epoch
 
-      %{
-        a
-        | rows: [e | a.rows],
-          primary: Map.put(a.primary, e.id, a.count),
-          alias_pairs: pairs,
-          count: a.count + 1,
-          min: min(a.min || Epoch.to_seconds(e.tai_epoch), Epoch.to_seconds(e.tai_epoch)),
-          max: max(a.max || Epoch.to_seconds(e.tai_epoch), Epoch.to_seconds(e.tai_epoch)),
-          sgp4_count: if(elem(e.orbit, 0) == :sgp4, do: a.sgp4_count + 1, else: a.sgp4_count),
-          supplied_count:
-            if(e.covariance == :absent, do: a.supplied_count, else: a.supplied_count + 1)
-      }
+    %{
+      a
+      | store: Store.append(a.store, e, a.member, a.count),
+        primary: [Index.key(e.id, a.count) | a.primary],
+        alias_pairs: pairs,
+        count: a.count + 1,
+        min: if(a.min == nil or Epoch.compare(tai, a.min) == :lt, do: tai, else: a.min),
+        max: if(a.max == nil or Epoch.compare(tai, a.max) == :gt, do: tai, else: a.max),
+        sgp4_count: if(elem(e.orbit, 0) == :sgp4, do: a.sgp4_count + 1, else: a.sgp4_count),
+        supplied_count:
+          if(e.covariance == :absent, do: a.supplied_count, else: a.supplied_count + 1)
+    }
+  end
+
+  @doc "Number of accepted rows."
+  def size(%__MODULE__{count: count}), do: count
+
+  @doc "Materialize one entry by zero-based row in snapshot order."
+  def entry(%__MODULE__{count: n, store: store}, row)
+      when is_integer(row) and row >= 0 and row < n, do: Store.entry(store, row)
+
+  def entry(%__MODULE__{}, _), do: raise(ArgumentError, "row outside snapshot")
+
+  @doc "Packed block for native batch propagation, including placeholders for state rows."
+  def elements(%__MODULE__{store: store}), do: %Elements{data: store.data}
+
+  @doc "Primary identifiers in snapshot order."
+  def ids(%__MODULE__{store: store, count: n}),
+    do: for(i <- 0..(n - 1)//1, do: Store.id(store, i))
+
+  @doc "Find a zero-based row by primary identifier without materializing the entry."
+  def row(snapshot, id) do
+    case Index.lookup(snapshot.primary, id, &Store.id(snapshot.store, &1)) do
+      [i] -> {:ok, i}
+      [] -> :error
     end
   end
 
   def fetch(snapshot, id) do
-    with {:ok, index} <- Map.fetch(snapshot.primary, id), do: {:ok, elem(snapshot.entries, index)}
+    with {:ok, index} <- row(snapshot, id), do: {:ok, entry(snapshot, index)}
   end
 
   def by_alias(snapshot, id),
-    do: Enum.map(Map.get(snapshot.aliases, id, []), &elem(snapshot.entries, &1))
+    do:
+      Enum.map(
+        Index.lookup(snapshot.aliases, id, &Store.alias_id(snapshot.store, &1)),
+        &entry(snapshot, &1)
+      )
 
   @doc "Rebuild and check exact bytes, interpretation and report against a recorded lock entry."
   def replay(members, opts, expected) when is_map(expected) do
@@ -233,49 +266,54 @@ defmodule Orbital.OrbitData.Catalog do
          true <- Epoch.compare(start, stop) != :gt do
       limit = get_in(settings, ["catalog", "element_age"])
 
-      init = %{
-        count: 0,
-        min_days: nil,
-        max_days: nil,
-        over_limit: 0,
-        outcome: :pass,
-        exceedances: []
-      }
+      {minimum, maximum, outcome} = bounds(snapshot.epoch_range, start, stop, limit)
+      rows = if outcome == :pass, do: [], else: exceedances(snapshot.store, start, stop, limit)
 
-      result =
-        Enum.reduce(0..(tuple_size(snapshot.entries) - 1)//1, init, fn i, acc ->
-          e = elem(snapshot.entries, i)
-          lo = Epoch.diff(start, e.tai_epoch) / 86400
-          hi = Epoch.diff(stop, e.tai_epoch) / 86400
-
-          acc = %{
-            acc
-            | count: i + 1,
-              min_days: min(acc.min_days || lo, lo),
-              max_days: max(acc.max_days || hi, hi)
-          }
-
-          case Finding.limit_outcome(max(abs(lo), abs(hi)), limit) do
-            :pass ->
-              acc
-
-            outcome ->
-              %{
-                acc
-                | outcome: outcome,
-                  over_limit: acc.over_limit + 1,
-                  exceedances: [
-                    %{id: Identity.json(e.id), min_days: lo, max_days: hi} | acc.exceedances
-                  ]
-              }
-          end
-        end)
-
-      {:ok, %{result | exceedances: Enum.reverse(result.exceedances)}}
+      {:ok,
+       %{
+         count: snapshot.count,
+         min_days: minimum,
+         max_days: maximum,
+         outcome: outcome,
+         over_limit: length(rows),
+         exceedances: rows
+       }}
     else
       false -> {:error, :reversed_span}
       error -> error
     end
+  end
+
+  defp bounds({nil, nil}, _, _, _), do: {nil, nil, :pass}
+
+  # Signed age decreases monotonically with element epoch. The largest
+  # absolute age over every row and query time is therefore attained at
+  # one of these two corners. A single policy threshold governs all rows.
+  defp bounds({earliest, latest}, start, stop, limit) do
+    lo = Epoch.diff(start, latest) / 86400
+    hi = Epoch.diff(stop, earliest) / 86400
+    {lo, hi, Finding.limit_outcome(max(abs(lo), abs(hi)), limit)}
+  end
+
+  defp exceedances(store, start, stop, limit) do
+    {_, rows} =
+      for <<s::signed-64, fs::64 <- store.tai>>, reduce: {0, []} do
+        {i, rows} ->
+          tai = %Epoch{scale: :tai, seconds: s, femtoseconds: fs}
+          lo = Epoch.diff(start, tai) / 86400
+          hi = Epoch.diff(stop, tai) / 86400
+
+          case Finding.limit_outcome(max(abs(lo), abs(hi)), limit) do
+            :pass ->
+              {i + 1, rows}
+
+            _ ->
+              row = %{id: Identity.json(Store.id(store, i)), min_days: lo, max_days: hi}
+              {i + 1, [row | rows]}
+          end
+      end
+
+    Enum.reverse(rows)
   end
 
   def covariance(%{covariance: {:supplied, _} = supplied}, %CovariancePolicy{}, _), do: supplied
@@ -368,4 +406,20 @@ defmodule Orbital.OrbitData.Catalog do
       do: ingest(members, source: "synthetic offline example"),
       else: {:error, :bundled_checksum_mismatch}
   end
+end
+
+defimpl Enumerable, for: Orbital.OrbitData.Catalog do
+  alias Orbital.OrbitData.Catalog
+  def count(s), do: {:ok, s.count}
+  def member?(_, _), do: {:error, __MODULE__}
+
+  def slice(s),
+    do:
+      {:ok, s.count,
+       fn start, len, step ->
+         Enum.map(0..(len - 1)//1, &Catalog.entry(s, start + &1 * step))
+       end}
+
+  def reduce(s, acc, fun),
+    do: Enumerable.reduce(0..(s.count - 1)//1, acc, fn i, a -> fun.(Catalog.entry(s, i), a) end)
 end

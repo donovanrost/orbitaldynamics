@@ -50,14 +50,14 @@ defmodule GpBench do
 
   def build(members, n) do
     {:ok, s} = Catalog.ingest(members, source: "synthetic")
-    ^n = tuple_size(s.entries)
+    ^n = Catalog.size(s)
     s
   end
 
   def verify(n) do
     [a, b, c] =
       for fmt <- ~w(kvn xml json) do
-        members(fmt, n) |> build(n) |> Map.take([:entries, :primary, :aliases])
+        members(fmt, n) |> build(n) |> Enum.to_list()
       end
 
     true = a === b and b === c
