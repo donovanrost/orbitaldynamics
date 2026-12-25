@@ -451,7 +451,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
           },
           {
             "path": ["strategy_metadata", "strategy_id"],
-            "value": "44afad6339568c07dab37eb275c8ae1d6e5f2b41f62da5cc25a7d3a91cee9939"
+            "value": "87b0d2ddae004e87105cf1c314a0eab5c20089712ec4a4f15455411d724611a5"
           },
           {
             "path": ["source_plan_id"],
