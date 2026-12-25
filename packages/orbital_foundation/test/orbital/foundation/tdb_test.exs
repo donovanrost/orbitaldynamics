@@ -2,9 +2,12 @@ defmodule Orbital.Foundation.TdbTest do
   use ExUnit.Case, async: true
   alias Orbital.Foundation.{Epoch, SurfaceSite, TimeScale}
 
+  @tdb Path.expand("../../../../orbital_fixtures/standard_suites/frames/tdb.json", __DIR__)
+  @epochs Path.expand("../../fixtures/epoch_reference.json", __DIR__)
+
   test "offsets and split-date TCG and TCB chains against PyERFA" do
     %{"sites" => sites, "rows" => rows} =
-      File.read!("../orbital_fixtures/standard_suites/frames/tdb.json") |> JSON.decode!()
+      File.read!(@tdb) |> JSON.decode!()
 
     assert length(rows) >= 230
 
@@ -36,7 +39,7 @@ defmodule Orbital.Foundation.TdbTest do
   end
 
   test "default and explicit Circular 179 match the original seven-term route exactly" do
-    for row <- JSON.decode!(File.read!("test/fixtures/epoch_reference.json"))["vectors"],
+    for row <- JSON.decode!(File.read!(@epochs))["vectors"],
         {src, dst, sign} <- [{:tt, :tdb, 1}, {:tdb, :tt, -1}] do
       e = Epoch.new!(row["seconds"], row["fs"], src)
       expected = Epoch.add(%{e | scale: dst}, sign * row["offsets"]["tttdb"])

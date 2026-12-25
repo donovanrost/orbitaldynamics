@@ -5,13 +5,14 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
   """
   @behaviour Orbital.Astro.Environment.Provider
   alias Orbital.Astro.Environment.{Ephemeris, EphemerisTime}
+  @provider_id "environment.provider.ephemeris.spk"
   @impl true
   def id, do: "ephemeris_provider"
 
   @impl true
   def capabilities do
     %{
-      "id" => "environment.provider.ephemeris.spk",
+      "id" => @provider_id,
       "schema_contract" => "environment_provider_capability.v1",
       "category" => "ephemeris",
       "model" => "spk_geometric_state",
@@ -63,15 +64,17 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
 
   @impl true
   def fetch(kind, opts) do
-    with %Ephemeris{} = p <- opts[:prepared],
+    body = Keyword.get(opts, :body)
+    frame = Keyword.get(opts, :frame)
+
+    with %Ephemeris{} = p <- Keyword.get(opts, :prepared),
          true <-
-           is_nil(opts[:body]) or
-             (is_atom(opts[:body]) and
-                Atom.to_string(opts[:body]) == Ephemeris.body_name(p.observer)),
+           is_nil(body) or
+             (is_atom(body) and Atom.to_string(body) == Ephemeris.body_name(p.observer)),
          true <-
-           is_nil(opts[:frame]) or opts[:frame] == p.axes or
-             (p.axes == :icrf and p.observer == 399 and opts[:frame] == :gcrf),
-         {:ok, t, evidence} <-
+           is_nil(frame) or frame == p.axes or
+             (p.axes == :icrf and p.observer == 399 and frame == :gcrf),
+         {:ok, t, model} <-
            EphemerisTime.query_time(opts, Keyword.get(opts, :time_options, [])) do
       case value(kind, p, t) do
         {:error, _} = error ->
@@ -80,22 +83,13 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
         vector ->
           {:ok,
            %{
-             "provider_id" => capabilities()["id"],
+             "provider_id" => @provider_id,
              Atom.to_string(kind) => Tuple.to_list(vector),
              "target" => p.target,
              "observer" => p.observer,
              "frame" => Atom.to_string(p.axes),
              "prepared_sha256" => p.identity,
-             "provenance" =>
-               Map.merge(evidence, %{
-                 "content_sha256" => p.provenance["file_sha256"],
-                 "dataset_semantic_sha256" => p.identity,
-                 "coverage" => %{
-                   "starts_at_s" => p.lo,
-                   "ends_at_s" => p.hi,
-                   "time_scale" => "tdb"
-                 }
-               })
+             "provenance" => provenance(p, model)
            }}
       end
     else
@@ -103,6 +97,16 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
       {:error, _} = error -> error
       _ -> {:error, :missing_prepared_ephemeris}
     end
+  end
+
+  defp provenance(p, model) do
+    source = %{
+      "content_sha256" => p.provenance["file_sha256"],
+      "dataset_semantic_sha256" => p.identity,
+      "coverage" => %{"starts_at_s" => p.lo, "ends_at_s" => p.hi, "time_scale" => "tdb"}
+    }
+
+    if model, do: Map.put(source, "tdb_model", model), else: source
   end
 
   defp value(:position, p, t), do: Ephemeris.position(p, t)

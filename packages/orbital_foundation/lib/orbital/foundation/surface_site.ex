@@ -6,6 +6,8 @@ defmodule Orbital.Foundation.SurfaceSite do
   height in kilometers above the central body’s reference surface, and `minimum_elevation_deg` is the
   required spacecraft elevation above the site local horizon. `priority` is the
   non-negative planning weight of the site (default `1.0`); stations ignore it.
+
+  For Earth observer timing coordinates, see `Orbital.Foundation.TimeScale.tdb_observer/2`.
   """
 
   @enforce_keys [

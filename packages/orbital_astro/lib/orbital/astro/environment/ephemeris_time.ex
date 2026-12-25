@@ -9,32 +9,38 @@ defmodule Orbital.Astro.Environment.EphemerisTime do
     end
   end
 
-  @doc "Returns the SPK query time and evidence for the TT/TDB edge, if traversed."
+  @default_model TimeScale.tdb_model_id(:circular_179)
+  @doc "Returns the SPK query time and the model id if the TT/TDB edge was traversed."
   def query_time(opts, conversion) do
-    {t, scale} =
-      case Keyword.fetch(opts, :seconds_since_j2000) do
-        {:ok, t} -> {t, opts[:time_scale]}
-        :error -> {opts[:tdb_seconds], :tdb}
-      end
-
-    cond do
-      not is_number(t) or scale not in Epoch.scales() ->
-        {:error, :invalid_ephemeris_epoch}
-
-      conversion == [] and scale in [:tdb, :tt, :tai, :utc] ->
-        with value when is_number(value) <- tdb(t, scale),
-             do: {:ok, value, evidence([scale], conversion)}
-
-      true ->
-        with {:ok, value} <- Epoch.convert(Epoch.new!(t, scale), :tdb, conversion),
-             do: {:ok, Epoch.to_seconds(value), evidence([scale], conversion)}
+    case Keyword.fetch(opts, :seconds_since_j2000) do
+      {:ok, t} -> query(t, Keyword.get(opts, :time_scale), conversion)
+      :error -> query(Keyword.get(opts, :tdb_seconds), :tdb, conversion)
     end
   end
 
+  defp query(t, :tdb, []) when is_number(t), do: {:ok, t, nil}
+
+  defp query(t, scale, []) when scale in [:tt, :tai, :utc] do
+    with value when is_number(value) <- tdb(t, scale), do: {:ok, value, @default_model}
+  end
+
+  defp query(t, scale, conversion) do
+    if is_number(t) and scale in Epoch.scales() do
+      with {:ok, value} <- Epoch.convert(Epoch.new!(t, scale), :tdb, conversion) do
+        id = if scale not in [:tdb, :tcb], do: model_id(conversion)
+        {:ok, Epoch.to_seconds(value), id}
+      end
+    else
+      {:error, :invalid_ephemeris_epoch}
+    end
+  end
+
+  defp model_id(options),
+    do: TimeScale.tdb_model_id(Keyword.get(options, :tdb_model, :circular_179))
+
   def evidence(scales, conversion) do
     if Enum.any?(scales, &(&1 not in [:tdb, :tcb])) do
-      model = Keyword.get(conversion, :tdb_model, :circular_179)
-      %{"tdb_model" => TimeScale.tdb_model_id(model)}
+      %{"tdb_model" => model_id(conversion)}
     else
       %{}
     end
