@@ -5,7 +5,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   """
   alias Orbital.Astro.EarthOrientation.{C04, Finals2000A, Parameters, Subdaily}
   alias Orbital.Astro.InputIntegrity
-  alias Orbital.Foundation.{Epoch, LeapSeconds}
+  alias Orbital.Foundation.{Epoch, LeapSeconds, Utc}
   @day 86_400
   @compile {:inline, at: 3, tai_day: 2, utc_day: 1}
   @enforce_keys [:first_mjd, :last_mjd, :columns, :provenance]
@@ -147,18 +147,15 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   def span(%__MODULE__{} = series, first, last) do
     with {:ok, start_tai} <- to_tai(series, first),
          {:ok, stop_tai} <- to_tai(series, last),
-         {:ok, start_utc} <-
-           Epoch.convert(start_tai, :utc, LeapSeconds.options(series.leap_seconds)),
-         {:ok, stop_utc} <-
-           Epoch.convert(stop_tai, :utc, LeapSeconds.options(series.leap_seconds)) do
-      start = Epoch.to_seconds(start_utc) / @day + 51544.5
-      stop = Epoch.to_seconds(stop_utc) / @day + 51544.5
-
-      first_day = Integer.floor_div(start_utc.seconds + 43_200, 86_400) + 51_544
-      last_day = Integer.floor_div(stop_utc.seconds + 43_200, 86_400) + 51_544
+         {:ok, start_utc} <- Utc.from_tai(start_tai, series.leap_seconds),
+         {:ok, stop_utc} <- Utc.from_tai(stop_tai, series.leap_seconds) do
+      first_day = start_utc.day
+      last_day = stop_utc.day
+      start = civil_mjd(start_utc, series.leap_seconds)
+      stop = civil_mjd(stop_utc, series.leap_seconds)
 
       end_node =
-        if stop_utc.seconds == utc_day(last_day) and stop_utc.femtoseconds == 0,
+        if stop_utc.second == 0 and stop_utc.femtoseconds == 0,
           do: last_day,
           else: last_day + 1
 
@@ -195,6 +192,17 @@ defmodule Orbital.Astro.EarthOrientation.Series do
            }}
       end
     end
+  end
+
+  # A UTC quasi-MJD spans one unit even on a long or short day.
+  defp civil_mjd(u, h) do
+    midnight = trunc(utc_day(u.day))
+
+    length =
+      @day + LeapSeconds.tai_minus_utc(midnight + @day, h) -
+        LeapSeconds.tai_minus_utc(midnight, h)
+
+    u.day + (u.second + u.femtoseconds / 1.0e15) / length
   end
 
   @doc "Count predicted bracketing nodes needed by a union of closed TAI spans."
@@ -329,8 +337,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
            tai.seconds >= tai_day(s, 0) and
              (tai.seconds < last or (tai.seconds == last and tai.femtoseconds == 0)),
          {a, node} = bracket(s, tai.seconds),
-         b = if(a == node and tai.femtoseconds != 0, do: a + 1, else: node),
-         :ok <- representable(s, tai.seconds, a, b) do
+         b = if(a == node and tai.femtoseconds != 0, do: a + 1, else: node) do
       w = weights(s, a, b, t)
       {ut, us, um} = interpolate(s, 0, 6, a, b, w)
       {xp, ps, pm} = interpolate(s, 1, 7, a, b, w)
@@ -359,6 +366,8 @@ defmodule Orbital.Astro.EarthOrientation.Series do
                }),
              {:ok, params, stencil} <-
                rates(params, s, a, b, t, policy, mode, {um, pm, cm}, {rx, ry, ru}) do
+          params = %{params | ut1_tai: {-at(s, 9, a), params.supplied.ut1_utc_s}}
+
           if mode == :sample do
             evidence = %{
               rate_stencil: stencil,
@@ -401,9 +410,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
       end
     else
       false ->
-        with {:ok, tai} <- to_tai(s, epoch),
-             {:ok, _} <- Epoch.convert(tai, :utc, LeapSeconds.options(s.leap_seconds)),
-             do: outside(s)
+        outside(s)
 
       error ->
         error
@@ -485,14 +492,6 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     # Subtract the common offset, especially the tens of seconds of UT1−TAI.
     base = at(s, k, i)
     a * (at(s, k, i - 1) - base) + b * (at(s, k, i + 1) - base) + c * (at(s, k, i + 2) - base)
-  end
-
-  # The left node carries the effective offset until the next midnight.
-  # The final SI second of a long day has no calendar UTC coordinate.
-  defp representable(s, t, a, b) do
-    if at(s, 9, a) != at(s, 9, b) and t >= tai_day(s, b) - 1,
-      do: {:error, :unrepresentable_utc_leap_second},
-      else: :ok
   end
 
   defp utc_day(day), do: (day - 51544.5) * @day

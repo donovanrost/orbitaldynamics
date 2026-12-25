@@ -1,18 +1,17 @@
 defmodule Orbital.Astro.EarthOrientation.Finals2000A do
   @moduledoc "Fixed-width IERS finals2000A records for terrestrial orientation."
   # Fixed columns from https://maia.usno.navy.mil/ser7/readme.finals2000A
-  alias Orbital.Foundation.LeapSeconds
+  alias Orbital.Foundation.{Epoch, LeapSeconds, Utc}
 
   @doc "Select complete, byte-exact daily records including both outer cubic support nodes."
   def excerpt(bytes, first, last) when is_binary(bytes) do
-    with {:ok, a} <- Orbital.Foundation.Epoch.convert(first, :utc),
-         {:ok, b} <- Orbital.Foundation.Epoch.convert(last, :utc),
-         true <- Orbital.Foundation.Epoch.compare(a, b) != :gt do
-      left = Integer.floor_div(a.seconds + 43_200, 86_400) + 51_544 - 1
-
-      right =
-        Integer.floor_div(b.seconds + 43_200, 86_400) + 51_544 +
-          if(rem(b.seconds + 43_200, 86_400) == 0 and b.femtoseconds == 0, do: 1, else: 2)
+    with {:ok, start} <- Epoch.convert(first, :tai),
+         {:ok, stop} <- Epoch.convert(last, :tai),
+         true <- Epoch.compare(start, stop) != :gt,
+         {:ok, a} <- Utc.from_tai(start),
+         {:ok, b} <- Utc.from_tai(stop) do
+      left = a.day - 1
+      right = b.day + if(b.second == 0 and b.femtoseconds == 0, do: 1, else: 2)
 
       # Keep line endings (including a missing final newline) in the digest.
       rows =

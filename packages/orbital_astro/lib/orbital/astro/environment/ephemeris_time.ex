@@ -28,9 +28,11 @@ defmodule Orbital.Astro.Environment.EphemerisTime do
   def continuous_span(scale, lo, hi, h \\ nil)
 
   def continuous_span(:utc, lo, hi, h) do
-    with a when is_integer(a) <- LeapSeconds.tai_minus_utc(lo, h),
-         b when is_integer(b) <- LeapSeconds.tai_minus_utc(hi, h) do
-      if a == b, do: :ok, else: {:error, :utc_span_crosses_leap_second}
+    with a when is_number(a) <- LeapSeconds.tai_minus_utc(lo, h),
+         b when is_number(b) <- LeapSeconds.tai_minus_utc(hi, h) do
+      if LeapSeconds.transition?(min(lo, hi), max(lo, hi), h),
+        do: {:error, :utc_span_crosses_leap_second},
+        else: :ok
     end
   end
 

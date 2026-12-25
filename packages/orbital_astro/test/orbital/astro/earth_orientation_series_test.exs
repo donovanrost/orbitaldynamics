@@ -46,7 +46,15 @@ defmodule Orbital.Astro.EarthOrientationSeriesTest do
     end
 
     gap = Epoch.add(Epoch.convert!(utc(57754), :tai), -0.5)
-    assert {:error, :unrepresentable_utc_leap_second} = Series.sample(s, gap)
+    assert {:ok, _, %{bracket_mjd: {57753, 57754}}} = Series.sample(s, gap)
+    assert {:ok, excerpt} = EarthOrientation.Finals2000A.excerpt(bytes("leap.txt"), gap, gap)
+    assert length(String.split(excerpt, "\n", trim: true)) == 4
+    assert {:ok, tl} = Timeline.prepare(s, gap, Epoch.add(gap, 1))
+    assert {:ok, r} = Timeline.rotation_at(tl, gap, Frame.gcrf())
+    assert {:ok, r2} = Timeline.rotation_at(tl, Epoch.add(gap, 1), Frame.gcrf())
+    assert_in_delta Epoch.diff(r2.ut1, r.ut1), 1, 1.0e-6
+    assert {:ok, back} = Series.to_tai(s, r.ut1)
+    assert_in_delta Epoch.diff(back, gap), 0, 1.0e-10
   end
 
   test "published leap midnights retain the leap offset after subtracting UT1 drift" do

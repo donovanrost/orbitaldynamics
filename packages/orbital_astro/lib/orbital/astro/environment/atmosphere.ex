@@ -17,7 +17,7 @@ defmodule Orbital.Astro.Environment.Atmosphere do
   }
 
   alias Orbital.Astro.EarthOrientation.{Matrix, Timeline}
-  alias Orbital.Foundation.{Epoch, Vector3}
+  alias Orbital.Foundation.{Epoch, Utc, Vector3}
 
   defstruct [
     :leap_seconds,
@@ -216,23 +216,16 @@ defmodule Orbital.Astro.Environment.Atmosphere do
   defp utc(p, t) do
     epoch = Epoch.new!(t, p.epoch.scale)
 
-    case Epoch.convert(epoch, :utc, time_options(p)) do
-      {:ok, e} ->
-        # Keep the civil slot when float rounding would cross its right boundary.
-        t = Epoch.to_seconds(e)
-        {:ok, if(t == e.seconds + 1, do: EphemerisTime.previous_float(t), else: t)}
-
-      {:error, :unrepresentable_utc_leap_second} ->
-        # The UTC scalar omits 23:59:60. Keep that SI second in the final
-        # civil slot until the following midnight becomes representable.
-        with {:ok, tai} <- Epoch.convert(epoch, :tai, time_options(p)),
-             {:ok, preceding} <- Epoch.convert(Epoch.add(tai, -1), :utc, time_options(p)) do
-          midnight = preceding.seconds + 1
-          {:ok, EphemerisTime.previous_float(midnight * 1.0)}
-        end
-
-      error ->
-        error
+    with {:ok, tai} <- Epoch.convert(epoch, :tai, time_options(p)),
+         {:ok, u} <- Utc.from_tai(tai, p.leap_seconds) do
+      whole = (u.day - 51544) * 86400 - 43200 + u.second
+      t = whole + u.femtoseconds / 1.0e15
+      # Driver slots are half open. Keep :60 in the last slot of its civil day.
+      cond do
+        u.second == 86400 -> {:ok, EphemerisTime.previous_float(whole * 1.0)}
+        t == whole + 1 -> {:ok, EphemerisTime.previous_float(t)}
+        true -> {:ok, t}
+      end
     end
   end
 

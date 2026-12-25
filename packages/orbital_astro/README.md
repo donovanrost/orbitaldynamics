@@ -97,7 +97,10 @@ alias Orbital.Astro.EarthOrientation.{Series, Timeline}
 ```
 
 Interpolation uses four daily nodes with matching status, or a linear bracket at an edge or
-status transition. Interpolating UT1−TAI keeps the time offset continuous across leap seconds.
+status transition. Series-derived parameters carry continuous UT1−TAI through frame rotations,
+including instants inside a leap second. Supply those instants on TAI via `Utc.to_tai/2`.
+Span reports use fractional UTC days scaled to the actual day length. Fixed DUT1 parameters
+require representable UTC counts.
 `predicted: :reject` requires observed values in all groups, including LOD. A missing celestial
 pole observation contributes zero offset and carries an absent status. The retrieval age check
 uses the supplied calendar dates. The pinned leap-table expiry is recorded separately.

@@ -7,7 +7,13 @@ defmodule Orbital.Astro.EarthOrientation.Parameters do
   @fields [:ut1_utc_s, :xp_arcsec, :yp_arcsec, :dx_mas, :dy_mas, :lod_s]
   @enforce_keys [:supplied, :xp_rad, :yp_rad, :dx_rad, :dy_rad]
   defstruct @enforce_keys ++
-              [:leap_seconds, :ut1_rate, pole_rates: {0.0, 0.0, 0.0, 0.0}, subdaily: []]
+              [:leap_seconds, :ut1_tai, :ut1_rate, pole_rates: {0.0, 0.0, 0.0, 0.0}, subdaily: []]
+
+  def time_options(%__MODULE__{ut1_tai: offset, leap_seconds: nil}) when not is_nil(offset),
+    do: [ut1_tai: offset]
+
+  def time_options(%__MODULE__{ut1_tai: offset, leap_seconds: h}) when not is_nil(offset),
+    do: [ut1_tai: offset, leap_seconds: h]
 
   def time_options(%__MODULE__{supplied: p, leap_seconds: nil}), do: [ut1_utc: p.ut1_utc_s]
 
