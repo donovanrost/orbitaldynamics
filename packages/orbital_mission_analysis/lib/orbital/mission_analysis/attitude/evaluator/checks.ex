@@ -1,21 +1,26 @@
 defmodule Orbital.MissionAnalysis.Attitude.Evaluator.Checks do
   @moduledoc false
   alias Orbital.MissionAnalysis.Budget
-  alias Orbital.MissionAnalysis.Resource.{Model, Runner}
+  alias Orbital.MissionAnalysis.Resource.Runner
   alias Orbital.MissionAnalysis.Support.ReplayCache
 
-  # Once an asset has bookings, replaying the whole timeline on a path
-  # failure costs more than the sampled path work avoided on refusals.
-  def order([], id, %{
+  def order(timeline, start, id, %{
         route_screens: true,
         resource: %{policy: %{compact_replay: true}, prepared: prepared}
       }) do
-    if not ReplayCache.active?() and Enum.any?(Map.get(prepared, id, []), &Model.before_paths?/1),
-      do: :before_paths,
-      else: :after_paths
+    models = Map.get(prepared, id, [])
+
+    if Enum.any?(models, &early?(&1.screen_order, timeline)) and not ReplayCache.active?() and
+         (timeline == [] or List.last(timeline)["ends_at_s"] <= start),
+       do: {:before_paths, timeline},
+       else: :after_paths
   end
 
-  def order(_, _, _), do: :after_paths
+  def order(_, _, _, _), do: :after_paths
+
+  defp early?(:append, _), do: true
+  defp early?(:first_booking, []), do: true
+  defp early?(_, _), do: false
 
   def early(result, cache, details, paths) do
     Budget.count_stage("early_resource_assessments")

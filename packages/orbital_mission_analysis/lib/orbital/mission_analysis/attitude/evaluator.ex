@@ -1410,10 +1410,11 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
           |> Enum.filter(&(&1["asset_id"] == asset.id))
           |> Enum.sort_by(& &1["starts_at_s"])
 
-        order = Checks.order(timeline, asset.id, cache)
         times = if stop < start, do: [], else: times
 
         Enum.reduce_while(times, {:search, [], cache}, fn t, {:search, attempts, cache} ->
+          order = Checks.order(timeline, t, asset.id, cache)
+
           result =
             if cache[:singleton_service] && not cache.singleton_service.(request, asset.id, t) do
               {:infeasible, :site_target_shortfall, %{}, cache}
@@ -1871,8 +1872,8 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
     ResourceRunner.assess(asset, proposed, policy, state_at, cache)
   end
 
-  # Only the first proposed booking has an empty timeline. Keep the
-  # path-first route free of speculative state and assessment closures.
+  # Only appends can run early. Insertions must check the outgoing path
+  # and any dependent suffix before assessing the proposed timeline.
   defp check_paths(
          asset,
          request,
@@ -1887,10 +1888,10 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
          policy,
          state_at,
          details,
-         :before_paths,
+         {:before_paths, timeline},
          cache
        ) do
-    trial = assess(asset, request, start, points, [], policy, state_at, cache)
+    trial = assess(asset, request, start, points, timeline, policy, state_at, cache)
 
     Checks.early(trial, cache, details, fn ctx ->
       check_paths(

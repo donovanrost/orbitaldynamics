@@ -1,7 +1,7 @@
 defmodule Orbital.MissionAnalysis.Attitude.Evaluator.ChecksTest do
   use ExUnit.Case, async: true
   alias Orbital.MissionAnalysis.Attitude.Evaluator.Checks
-  alias Orbital.MissionAnalysis.Resource.{Battery, DataStorage, Thermal, ThermalNetwork}
+  alias Orbital.MissionAnalysis.Resource.{Battery, DataStorage, Model, ThermalNetwork}
   alias Orbital.MissionAnalysis.Support.ReplayCache
 
   @cache %{
@@ -13,9 +13,15 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator.ChecksTest do
     path: :initial
   }
 
-  test "only an empty screened fleet timeline with an early model changes order" do
-    prepare = fn modules ->
-      models = Enum.map(modules, &%{module: Code.ensure_loaded!(&1)})
+  test "prepared session orders apply only to screened proposals and never to insertions" do
+    energy = Model.screen_order(Code.ensure_loaded!(Battery), struct(Battery.Session), %{})
+    network = Model.screen_order(Code.ensure_loaded!(ThermalNetwork), %{}, %{})
+    assert energy == :after_paths
+    assert network == :first_booking
+    assert Model.screen_order(Code.ensure_loaded!(DataStorage), %{}, %{}) == :after_paths
+
+    prepare = fn orders ->
+      models = Enum.map(orders, &%{screen_order: &1})
 
       %{
         route_screens: true,
@@ -23,20 +29,22 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator.ChecksTest do
       }
     end
 
-    for modules <- [[Battery], [Battery, Thermal], [DataStorage]] do
-      assert Checks.order([], "a", prepare.(modules)) == :after_paths
-    end
+    timeline = [%{"starts_at_s" => 1, "ends_at_s" => 2}, %{"starts_at_s" => 5, "ends_at_s" => 6}]
+    assert Checks.order([], 1, "a", prepare.([energy])) == :after_paths
+    cache = prepare.([energy, network])
+    assert Checks.order([], 1, "a", cache) == {:before_paths, []}
+    assert Checks.order(timeline, 7, "a", cache) == :after_paths
 
-    cache = prepare.([Battery, ThermalNetwork])
-    assert Checks.order([], "a", cache) == :before_paths
-    assert Checks.order([%{}], "a", cache) == :after_paths
-    assert Checks.order([], "b", cache) == :after_paths
-    assert Checks.order([], "a", Map.delete(cache, :route_screens)) == :after_paths
+    cache = prepare.([network, :append])
+    assert Checks.order(timeline, 6, "a", cache) == {:before_paths, timeline}
+    assert Checks.order(timeline, 3, "a", cache) == :after_paths
+    assert Checks.order([], 1, "b", cache) == :after_paths
+    assert Checks.order([], 1, "a", Map.delete(cache, :route_screens)) == :after_paths
 
-    assert Checks.order([], "a", put_in(cache.resource.policy.compact_replay, false)) ==
+    assert Checks.order([], 1, "a", put_in(cache.resource.policy.compact_replay, false)) ==
              :after_paths
 
-    assert ReplayCache.run(true, fn -> Checks.order([], "a", cache) end) == :after_paths
+    assert ReplayCache.run(true, fn -> Checks.order(timeline, 7, "a", cache) end) == :after_paths
   end
 
   defp assess(status) do

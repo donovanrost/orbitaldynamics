@@ -11,7 +11,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
   alias Orbital.Foundation.Vector3, as: V
   alias __MODULE__.{Config, Limits, Solver}
 
-  def screen_order, do: :before_paths
+  def screen_order(_session, _modes), do: :first_booking
 
   def id, do: "mission_analysis.resource.thermal_network"
 
@@ -121,6 +121,18 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
                Enum.any?(models, &(&1.id == id and &1.module == Battery))
              end),
            do: raise(ArgumentError, "heater requires one exclusively paired battery")
+  end
+
+  @doc false
+  def initial_battery_temperature(models, id) do
+    Enum.find_value(models, fn
+      %{module: __MODULE__, session: %{battery_id: ^id, battery_node: n, nodes: nodes}}
+      when is_integer(n) ->
+        Enum.at(nodes, n).t
+
+      _ ->
+        nil
+    end)
   end
 
   # Bind only after both contact searches. The pair then has one replay

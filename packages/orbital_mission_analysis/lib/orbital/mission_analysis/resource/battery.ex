@@ -149,6 +149,25 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
                 [:known_parameters, :charge_limit, :discharge_limit, :circuit, storage: :energy]
   end
 
+  # A sizing heuristic only. Actual generation, load coincidence, temperature
+  # and storage history are resolved by replay before accepting a proposal.
+  def screen_order(%Session{storage: :equivalent_circuit} = s, modes) do
+    loads = for {_, mode} <- modes, do: mode["power_load_w"]
+    phases = Map.values(s.configuration["phase_load_w"])
+
+    with true <- loads != [] and phases != [],
+         true <- Enum.all?(loads ++ phases, &(is_number(&1) and &1 >= 0 and &1 <= 1.0e12)),
+         watts when is_number(watts) <-
+           Circuit.initial_discharge_w(s.circuit, Circuit.initial(s.configuration)),
+         true <- Enum.max(loads) + Enum.max(phases) > watts do
+      :append
+    else
+      _ -> :after_paths
+    end
+  end
+
+  def screen_order(%Session{storage: :energy}, _modes), do: :after_paths
+
   def prepare(asset, context, c) do
     unless is_map(c["generation"]),
       do: raise(ArgumentError, "explicit generation configuration required")

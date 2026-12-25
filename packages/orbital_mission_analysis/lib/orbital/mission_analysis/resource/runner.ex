@@ -5,6 +5,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   alias Orbital.MissionAnalysis.Resource.{
     Battery,
     BatteryCache,
+    Model,
     NativeGrid,
     Policy,
     Strategy,
@@ -84,12 +85,32 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
           end)
 
         ThermalNetwork.validate_pairs!(entries)
-        if path && path.assets[id], do: validate_commands!(path.assets[id].modes, entries)
-        {id, entries}
+        modes = if path && path.assets[id], do: path.assets[id].modes, else: %{}
+        validate_commands!(modes, entries)
+
+        prepared =
+          Enum.map(entries, fn entry ->
+            session = order_session(entry, entries)
+            Map.put(entry, :screen_order, Model.screen_order(entry.module, session, modes))
+          end)
+
+        {id, prepared}
       end)
 
     %{policy: p, prepared: prepared, requests: requests, sessions: sessions, evaluations: 0}
   end
+
+  # A linked pack takes its temperature from the network on every step.
+  # Supply the initial value only to the order callback, never to replay.
+  defp order_session(
+         %{module: Battery, id: id, session: %{circuit: %{temperature: nil}} = s},
+         entries
+       ) do
+    temperature = ThermalNetwork.initial_battery_temperature(entries, id)
+    put_in(s.circuit.temperature, temperature)
+  end
+
+  defp order_session(entry, _), do: entry.session
 
   defp validate_commands!(modes, entries) do
     for %{module: ThermalNetwork, session: s} <- entries, {_, parameters} <- modes do
@@ -1005,7 +1026,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
                 search = fn -> model_search(owner, asset, source, refinement) end
 
                 if owner.module == Orbital.MissionAnalysis.Resource.Battery and
-                     Orbital.MissionAnalysis.Resource.Model.reusable?(owner),
+                     Model.reusable?(owner),
                    do: ReplayCache.prepare({:boundaries, key}, search),
                    else: search.()
               else

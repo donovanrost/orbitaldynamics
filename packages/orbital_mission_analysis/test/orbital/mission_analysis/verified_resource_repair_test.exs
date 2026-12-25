@@ -243,6 +243,37 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
     end
   end
 
+  test "a circuit append checks the booked prefix and refuses before sampling paths" do
+    circuit =
+      Orbital.MissionAnalysis.CircuitFixture.config() |> Map.put("phase_load_w", @zero_heat)
+
+    modes = %{@modes | "bad" => @modes["good"], "good" => @modes["bad"]}
+
+    evaluate = fn screens ->
+      options = %{sequential: true, global: true, checkpoints: true, screens: screens}
+
+      Orbital.MissionAnalysis.Budget.with_stage_times(fn ->
+        run("battery", Resource.Battery, circuit, modes, options)
+      end)
+    end
+
+    assert {{:ok, [booking], [first, second], balances, report}, counts} = evaluate.(true)
+    assert counts["early_resource_assessments"] == 2
+    assert counts["early_resource_refusals"] == 1
+    assert counts["battery_prefix_hits"] == 2
+    assert first["reason"] == "selected"
+    [attempt] = second["attitude_assessment"]["attempts"]
+    assert attempt["reason"] == ":resource_feasibility_violated"
+    assert attempt["path_checks"] == %{}
+
+    assert {{:ok, [^booking], [^first, control], ^balances, other}, late} = evaluate.(false)
+    refute late["early_resource_assessments"]
+    [full] = control["attitude_assessment"]["attempts"]
+    assert full["path_checks"]["terminal"]["status"] == "supported"
+    assert Map.put(full, "path_checks", %{}) == attempt
+    assert report["resource_feasibility"] == other["resource_feasibility"]
+  end
+
   test "an empty fleet timeline checks network heat once before sampling the first booking" do
     network = %{
       "nodes" => [

@@ -4,35 +4,28 @@ defmodule Orbital.MissionAnalysis.Resource.CircuitTest do
   alias Battery.Circuit
   alias Orbital.MissionAnalysis.Path.Result
 
-  defp config do
-    %{
-      "storage" => "equivalent_circuit",
-      "series" => 1,
-      "parallel" => 1,
-      "temperature_k" => 298,
-      "initial_soc" => 0.6,
-      "max_depth_of_discharge" => 1,
-      "charge_converter_efficiency" => 1,
-      "discharge_converter_efficiency" => 1,
-      "phase_load_w" => %{"activity" => 0},
-      "generation" => %{"kind" => "constant", "power_w" => 0},
-      "cell" => %{
-        "soc" => [0, 1],
-        "ocv_v" => [3, 4],
-        "entropy_v_k" => [0, 0],
-        "capacity_ah" => 1,
-        "temperature_k" => [263, 298, 320],
-        "reference_k" => 298,
-        "min_v" => 3,
-        "max_v" => 4,
-        "charge_ohm" => [[0.3, 0.3], [0.1, 0.1], [0.1, 0.1]],
-        "discharge_ohm" => [[0.3, 0.3], [0.1, 0.1], [0.1, 0.1]],
-        "charge_window_k" => [273, 320],
-        "discharge_window_k" => [263, 320],
-        "charge_a" => 1,
-        "discharge_a" => 1
-      }
-    }
+  import Orbital.MissionAnalysis.CircuitFixture, only: [config: 0]
+
+  test "only loads above the initial discharge capability request early assessment" do
+    modes = fn load -> %{"work" => %{"power_load_w" => load}} end
+    {:ok, s, _} = Battery.prepare(nil, nil, config())
+    assert Battery.screen_order(s, modes.(3.5)) == :after_paths
+    assert Battery.screen_order(s, modes.(3.501)) == :append
+    assert Battery.screen_order(s, modes.(:null)) == :after_paths
+    assert Battery.screen_order(s, %{}) == :after_paths
+    assert Battery.screen_order(put_in(s.circuit.temperature, 262), modes.(10)) == :after_paths
+
+    for {parallel, expected} <- [{4, :append}, {6, :after_paths}] do
+      c =
+        Map.merge(config(), %{
+          "series" => 7,
+          "parallel" => parallel,
+          "phase_load_w" => %{"brake" => 30}
+        })
+
+      {:ok, session, _} = Battery.prepare(nil, nil, c)
+      assert Battery.screen_order(session, modes.(80)) == expected
+    end
   end
 
   defp rc(c),
@@ -85,11 +78,8 @@ defmodule Orbital.MissionAnalysis.Resource.CircuitTest do
     end
   end
 
-  test "heat enters an insulated node once and uses its initial temperature" do
-    c = Map.delete(rc(config()), "temperature_k")
-    {:ok, b, _} = Battery.prepare(nil, nil, c)
-
-    cfg = %{
+  defp network do
+    %{
       "nodes" => [
         %{
           "id" => "pack",
@@ -108,7 +98,51 @@ defmodule Orbital.MissionAnalysis.Resource.CircuitTest do
       "absolute_tolerance_k" => 0.001,
       "max_substeps_per_interval" => 100
     }
+  end
 
+  test "prepared order reads the initial pack node without changing the replay session" do
+    alias Orbital.MissionAnalysis.Resource.{Policy, Runner}
+
+    modes = %{
+      "work" => %{
+        "power_load_w" => 3.4,
+        "network_heat_w" => %{},
+        "network_rejection_w_k" => %{},
+        "network_operating" => []
+      }
+    }
+
+    path = %{assets: %{"asset" => %{modes: modes}}}
+
+    for {temp, expected} <- [{263, :append}, {298, :after_paths}] do
+      c = Map.delete(config(), "temperature_k")
+      cfg = put_in(network(), ["nodes", Access.at(0), "initial_temperature_k"], temp)
+
+      models =
+        for {id, module, configuration} <- [{"b", Battery, c}, {"t", ThermalNetwork, cfg}],
+            do: %{id: id, module: module, configuration: configuration, exclusive_cost_keys: []}
+
+      policy =
+        Policy.new!(%{"asset" => models},
+          sample_steps_s: [1],
+          max_intervals_per_asset: 100,
+          max_evaluations: 1000
+        )
+
+      prepared = Runner.prepare(policy, %{"asset" => nil}, %{}, %{}, nil, path)
+      [battery, thermal] = prepared.prepared["asset"]
+      assert battery.screen_order == expected
+      assert thermal.screen_order == :first_booking
+      {:ok, original, _} = Battery.prepare(nil, nil, c)
+      assert battery.session === original
+    end
+  end
+
+  test "heat enters an insulated node once and uses its initial temperature" do
+    c = Map.delete(rc(config()), "temperature_k")
+    {:ok, b, _} = Battery.prepare(nil, nil, c)
+
+    cfg = network()
     {:ok, t, _} = ThermalNetwork.prepare(nil, nil, cfg)
 
     models =

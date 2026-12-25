@@ -230,7 +230,18 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
   defp decay(x), do: 1 - :math.exp(-x)
   defp clamp(z), do: max(0.0, min(1.0, z))
 
-  def step(state, m, temp, net, dt) do
+  @doc false
+  def initial_discharge_w(m, state) do
+    {point, _} = operating_point(m, m.temperature, -1.0)
+    {_, _, _, _, _, _, available} = current(point, state["soc"], state["polarization_v"])
+    available * point.scale * m.ed
+  rescue
+    ArithmeticError -> :unknown
+  catch
+    :domain -> :unknown
+  end
+
+  defp operating_point(m, temp, net) do
     unless is_number(temp) and temp >= elem(m.t, 0) and temp <= elem(m.t, tuple_size(m.t) - 1),
       do: throw(:domain)
 
@@ -254,6 +265,12 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
         temp: temp,
         scale: scale
       })
+
+    {m, margin}
+  end
+
+  def step(state, m, temp, net, dt) do
+    {m, margin} = operating_point(m, temp, net)
 
     s = %{
       z: state["soc"],
