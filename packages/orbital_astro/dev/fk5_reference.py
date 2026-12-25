@@ -59,8 +59,19 @@ def state(day, offset, corrected):
                 vallado=[[p.tolist(), u.tolist()] for p, u, _ in vallado])
 
 
+def sidereal(utc):
+    day, seconds = divmod(utc, 86400)
+    tt = e.taitt(*e.utctai(jd + day, seconds / 86400))
+    ut = jd + day, (seconds + dut) / 86400
+    # gst94 uses UT1 for both arguments. Replace its EE with the historical TT value.
+    ee = e.eqeq94(*tt) if utc >= switch else e.nut80(*tt)[0] * np.cos(e.obl80(*tt))
+    return dict(utc=utc, gast=e.gst94(*ut) - e.eqeq94(*ut) + ee)
+
+
+switch = int((e.cal2jd(1997, 2, 27)[1] - 51544.5) * 86400)
 example = 53101 - 51544.5 + (7 * 3600 + 51 * 60 + 28.386009) / 86400
-truth = dict(angles=[angles(d) for d in [-7305, -2000, 0, 1560.25, 8000, 18263]],
+truth = dict(sidereal=[sidereal(s) for s in [-2000 * 86400, switch - 1, switch, switch + 1]],
+             angles=[angles(d) for d in [-7305, -2000, 0, 1560.25, 8000, 18263]],
              states=[state(d, offset, c) for d, offset in [(example, 32), (3000.25, 33),
                                                            (8000.5, 37)] for c in (True, False)])
 (Path(__file__).parent.parent / "test/fixtures/fk5/reference.json").write_text(

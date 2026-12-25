@@ -107,8 +107,12 @@ defmodule Orbital.Astro.EarthOrientation.Parameters do
 
   def rates(%__MODULE__{fk5: {_, _, dp, de}} = p) do
     r = rates(%{p | fk5: nil})
-    r = if Map.has_key?(p.supplied, :dx_mas), do: r, else: Map.drop(r, [:dx_rad_s, :dy_rad_s])
     Map.merge(r, %{dpsi_rad_s: dp, deps_rad_s: de})
+  end
+
+  def rates(%__MODULE__{supplied: supplied, pole_rates: {x, y, _, _}, ut1_rate: u})
+      when not is_map_key(supplied, :dx_mas) do
+    %{xp_rad_s: x, yp_rad_s: y, ut1_tai_s_s: u, effective_lod_s: -86400 * u}
   end
 
   def rates(%__MODULE__{pole_rates: {x, y, dx, dy}, ut1_rate: u}) do

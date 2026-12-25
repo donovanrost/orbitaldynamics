@@ -100,13 +100,19 @@ defmodule Orbital.Astro.FK5Test do
     {:ok, p} = Parameters.new(@inputs)
     start = Date.diff(~D[1997-02-27], ~D[2000-01-01]) * 86400 - 43200
 
-    for dt <- [-1, 0, 1] do
-      e = Epoch.new!(start + dt, :utc)
+    for %{"utc" => utc, "gast" => expected} <- truth()["sidereal"] do
+      e = Epoch.new!(utc, :utc)
+      {:ok, %{matrix: {{c, s, _}, _, _}}} = F.prepare(@t, @p, e, {:fk5, p, :none})
+      angle = :math.atan2(s, c)
+
+      assert_in_delta :math.atan2(:math.sin(angle - expected), :math.cos(angle - expected)),
+                      0,
+                      1.2e-13
 
       {:ok, result} =
         F.transform(StateVector.new!(@r, @v, e, @t), @p, CentralBody.earth(), {:fk5, p, :none})
 
-      assert result.evidence.equation_of_equinoxes.complementary_terms == dt >= 0
+      assert result.evidence.equation_of_equinoxes.complementary_terms == utc >= start
     end
   end
 
@@ -169,6 +175,7 @@ defmodule Orbital.Astro.FK5Test do
     e = Epoch.new!((61458.5 - 51544.5) * 86400, :utc)
     assert {:ok, p, ev} = Series.sample(s, e)
     assert p.fk5 == nil and ev.status.fk5_pole == :absent
+    assert Map.take(ev.rates, [:dx_rad_s, :dy_rad_s, :dpsi_rad_s, :deps_rad_s]) == %{}
     assert {:error, {:missing_frame_data, :fk5_pole_offsets}} = F.prepare(@m, @t, e, p)
     {:ok, q} = Parameters.new(%{@inputs | dpsi_mas: 0, deps_mas: 0}, %{dpsi_rad_s: 1.0e-12})
     assert Parameters.rates(q).dpsi_rad_s == 1.0e-12
@@ -200,9 +207,13 @@ defmodule Orbital.Astro.FK5Test do
     e = Epoch.new!((53101.25 - 51544.5) * 86400, :utc)
     {:ok, tl} = Timeline.preflight(s, Epoch.add(e, -1000), Epoch.add(e, 1000), [])
 
-    for {a, b} <- [{@g, @m}, {@m, @t}, {@t, @p}, {@p, @i}, {@g, @p}, {@g, @i}, {@i, @t}] do
+    direct =
+      for {a, b} <- [{@g, @m}, {@m, @t}, {@t, @p}, {@p, @i}, {@g, @p}, {@g, @i}, {@i, @t}],
+          do: {a, b, {:fk5, tl, :published_iau1980}}
+
+    for {a, b, policy} <- [{@i, @t, tl}, {@g, @p, tl}, {@g, @t, :model_only} | direct] do
       at = fn dt ->
-        {:ok, r} = F.prepare(a, b, Epoch.add(e, dt), {:fk5, tl, :published_iau1980})
+        {:ok, r} = F.prepare(a, b, Epoch.add(e, dt), policy)
         r
       end
 
