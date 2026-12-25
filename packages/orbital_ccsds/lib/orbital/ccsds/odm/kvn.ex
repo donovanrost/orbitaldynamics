@@ -61,7 +61,6 @@ defmodule Orbital.Ccsds.Odm.Kvn do
       case key do
         "CCSDS_OPM_VERS" -> :opm
         "CCSDS_OMM_VERS" -> :omm
-        "CCSDS_OEM_VERS" -> :oem
         _ -> ParseError.fail(:unsupported_message, line, key)
       end
 
@@ -70,16 +69,9 @@ defmodule Orbital.Ccsds.Odm.Kvn do
 
   defp consume(_, nil, line), do: ParseError.fail(:unsupported_message, line, "header")
   defp consume({:comment, text}, s, _), do: Builder.comment(s, text)
-  defp consume({:raw, "META_START"}, s, line), do: Builder.start_meta(s, line)
-  defp consume({:raw, "META_STOP"}, s, line), do: Builder.stop_meta(s, line)
-  defp consume({:raw, "COVARIANCE_START"}, s, line), do: Builder.start_cov(s, line)
-  defp consume({:raw, "COVARIANCE_STOP"}, s, line), do: Builder.stop_cov(s, line)
-  defp consume({:raw, row}, s, line), do: Builder.raw(s, row, line)
+  defp consume({:raw, _}, _, line), do: ParseError.fail(:unexpected_block, line, "data row")
 
   defp consume({:field, key, value}, s, line) do
-    if s.mode == :cov and key not in ["EPOCH", "COV_REF_FRAME"],
-      do: ParseError.fail(:unexpected_block, line, key)
-
     {v, unit} =
       if value != "" and :binary.last(value) == ?] and Orbital.Ccsds.Odm.Fields.unit(key),
         do: Orbital.Ccsds.Syntax.Kvn.split_unit(value),

@@ -65,6 +65,35 @@ defmodule Orbital.Ccsds.Odm.Fields do
              end)
   @all_units Map.merge(@units, @cov_units)
 
+  def metadata_epochs(type, v, line, profile \\ :strict) do
+    required = ~w(OBJECT_NAME OBJECT_ID CENTER_NAME REF_FRAME TIME_SYSTEM)
+
+    keys =
+      case type do
+        :omm -> required ++ ["MEAN_ELEMENT_THEORY"]
+        :opm -> required
+        :oem -> required ++ ~w(START_TIME STOP_TIME)
+      end
+
+    keys =
+      if profile == :gp_producer do
+        for key <- ~w(OBJECT_NAME OBJECT_ID),
+            not Map.has_key?(v, key),
+            do: ParseError.fail(:missing_keyword, line, key)
+
+        Enum.drop(keys, 2)
+      else
+        keys
+      end
+
+    Orbital.Ccsds.Ndm.Fields.require_fields(v, keys, line)
+
+    for {key, text} <- v,
+        epoch?(key),
+        into: %{},
+        do: {key, Orbital.Ccsds.Ndm.Fields.check_epoch(text, v["TIME_SYSTEM"], line, key)}
+  end
+
   def blocks(type), do: Map.fetch!(@blocks, type)
   def keys(type, :metadata), do: Map.fetch!(@metadata_by_type, type)
   def keys(:oem, :state), do: @groups.state ++ @groups.accel

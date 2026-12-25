@@ -212,8 +212,13 @@ defmodule Orbital.Ccsds.XmlTest do
     [s | rest] = m.segments
 
     for count <- [1024, 2049] do
-      rows = Stream.cycle(s.samples) |> Enum.take(count)
-      message = %{m | segments: [%{s | samples: rows} | rest]}
+      rows = Stream.cycle(s.states) |> Enum.take(count)
+
+      message = %{
+        m
+        | segments: [Oem.Segment.new!(s.metadata, rows, s.covariances, s.comments) | rest]
+      }
+
       assert {:ok, xml} = Oem.encode(message, format: :xml)
       assert String.contains?(xml, @first)
       assert {:ok, ^message} = Oem.decode(xml)
@@ -223,10 +228,10 @@ defmodule Orbital.Ccsds.XmlTest do
       assert {:ok, ^message} = Oem.decode(mixed)
     end
 
-    bad = put_elem(hd(s.samples), 1, Integer.pow(10, 400))
+    bad = put_elem(Enum.at(s.states, 0), 1, Integer.pow(10, 400))
 
-    assert {:error, %ParseError{reason: :invalid_number}} =
-             Oem.encode(%{m | segments: [%{s | samples: [bad]}]}, format: :xml)
+    error = assert_raise ParseError, fn -> Oem.Segment.new!(s.metadata, [bad]) end
+    assert error.reason == :invalid_number
   end
 
   test "field errors point to opening lines, row errors to closing lines, truncation to EOF" do

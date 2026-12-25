@@ -19,7 +19,6 @@ defmodule Orbital.Ccsds.Segment do
   defstruct metadata: %{},
             blocks: %{},
             comments: %{},
-            samples: [],
             covariances: [],
             maneuvers: [],
             user_defined: []

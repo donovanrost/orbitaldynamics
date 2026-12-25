@@ -1,8 +1,8 @@
 defmodule Orbital.Ccsds.Odm.Codec do
   @moduledoc false
-  alias Orbital.Ccsds.{Opm, Omm, Oem, ParseError}
+  alias Orbital.Ccsds.{Opm, Omm, ParseError}
   alias Orbital.Ccsds.Odm.{Xml, Kvn, Writer}
-  @types %{opm: Opm, omm: Omm, oem: Oem}
+  @types %{opm: Opm, omm: Omm}
 
   def decode_all(bytes, opts) do
     with {:ok, rows} <-
@@ -46,6 +46,7 @@ defmodule Orbital.Ccsds.Odm.Codec do
         do: Orbital.Ccsds.Ndm.Xml.decode(bytes, false, Xml.families(), &configure(&1, profile)),
         else: Kvn.decode(input, profile)
 
+    if is_struct(data, Orbital.Ccsds.Oem), do: ParseError.fail(:unsupported_message, 1, :oem)
     type = elem(data, 0)
 
     if expected && expected != type, do: ParseError.fail(:unsupported_message, 1, type)

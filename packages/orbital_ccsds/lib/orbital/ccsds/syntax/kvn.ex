@@ -7,6 +7,13 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
   # swallowing its complementary byte even if it arrives on the next read.
   def new, do: {"", nil, 1}
 
+  # Orbit messages split only at LF, including the LF of CRLF. Carry the
+  # unfinished physical line across feeds, as in the tracking profile.
+  def feed_lf({carry, _, n}, bytes, acc, fun) do
+    {tail, _, n, acc} = chunk_lines(bytes, carry, n, acc, "\n", fun)
+    {{tail, nil, n}, acc}
+  end
+
   def feed({carry, skip, n}, bytes, acc, fun) do
     bytes =
       case bytes do
@@ -50,6 +57,7 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
   defp join(carry, text), do: carry <> text
   defp check_length(length, _, _) when length <= 254, do: :ok
 
+  defp check_length(_, _, %{line_limit: :unlimited}), do: :ok
   defp check_length(length, _, %{line_limit: limit}) when length <= limit, do: :ok
 
   defp check_length(_, n, b) do

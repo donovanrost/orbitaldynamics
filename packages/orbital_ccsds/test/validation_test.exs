@@ -35,9 +35,15 @@ defmodule Orbital.Ccsds.ValidationTest do
   test "mixed acceleration rows retain their shape" do
     {:ok, msg} = Oem.decode(read("g12.kvn"))
     [seg] = msg.segments
-    [first | rest] = seg.samples
+    [first | rest] = Enum.to_list(seg.states)
     shorter = first |> Tuple.to_list() |> Enum.take(7) |> List.to_tuple()
-    mixed = %{msg | segments: [%{seg | samples: [shorter | rest]}]}
+
+    mixed = %{
+      msg
+      | segments: [
+          Oem.Segment.new!(seg.metadata, [shorter | rest], seg.covariances, seg.comments)
+        ]
+    }
 
     for f <- [:kvn, :xml] do
       {:ok, bytes} = Oem.encode(mixed, format: f)

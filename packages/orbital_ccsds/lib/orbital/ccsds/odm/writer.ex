@@ -2,6 +2,7 @@ defmodule Orbital.Ccsds.Odm.Writer do
   @moduledoc false
   alias Orbital.Ccsds.{Number, ParseError}
   alias Orbital.Ccsds.Odm.Fields
+  alias Orbital.Ccsds.{Oem.Builder, Ndm.Batch}
 
   import Orbital.Ccsds.Syntax.Writer
 
@@ -23,7 +24,10 @@ defmodule Orbital.Ccsds.Odm.Writer do
     version = Keyword.get(opts, :version, msg.header.version)
     unless format in [:kvn, :xml], do: ParseError.fail(:invalid_value, nil, "format")
     unless version in ["2.0", "3.0"], do: ParseError.fail(:unsupported_version, nil, version)
-    Orbital.Ccsds.Odm.Builder.validate_model(type, msg.segments, %{msg.header | version: version})
+
+    validator = if type == :oem, do: Builder, else: Orbital.Ccsds.Odm.Builder
+    validator.validate_model(type, msg.segments, %{msg.header | version: version})
+
     h = msg.header
 
     header = Orbital.Ccsds.Ndm.Fields.header_fields(h)
@@ -53,47 +57,41 @@ defmodule Orbital.Ccsds.Odm.Writer do
   defp block(:oem, s, :state, format, _v) do
     [
       comments(s.comments[:samples] || [], format),
-      Enum.map(s.samples, fn sample ->
-        [epoch | ns] = Tuple.to_list(sample)
-
-        unless Enum.all?(ns, &is_number/1),
-          do: ParseError.fail(:invalid_number, nil, "stateVector")
-
-        if format == :kvn do
-          kvn_line([epoch, Enum.map(ns, &[" ", Number.format(&1)])])
-        else
-          # validate_model has already checked the epoch against the span.
-          ["<stateVector>\n<EPOCH>", epoch, "</EPOCH>\n", components(ns), "</stateVector>\n"]
+      Enum.map(Tuple.to_list(s.states.batches), fn batch ->
+        for i <- 0..(batch.count - 1) do
+          tag = Batch.tag(batch, i)
+          state_line(format, tag, Batch.values(batch, i))
         end
+        |> IO.iodata_to_binary()
       end)
     ]
   end
 
+  defp block(:oem, %{covariances: %{count: 0}}, :covariance, _, _), do: []
   defp block(_, s, :covariance, _, _) when s.covariances == [], do: []
 
-  defp block(:oem, s, :covariance, :kvn, v) do
-    [
-      "COVARIANCE_START\n",
-      Enum.map(s.covariances, fn c ->
-        rows =
-          for i <- 0..5 do
-            c.values
-            |> Tuple.to_list()
-            |> Enum.slice(div(i * (i + 1), 2), i + 1)
-            |> Enum.map(&Number.format/1)
-            |> Enum.intersperse(" ")
-            |> kvn_line()
-          end
+  defp block(:oem, s, :covariance, format, v) do
+    matrices =
+      Enum.map(Tuple.to_list(s.covariances.batches), fn batch ->
+        for i <- 0..(batch.count - 1) do
+          extra = Map.get(batch.extras, i, %Orbital.Ccsds.Covariance{})
+          data = Batch.values(batch, i)
 
-        [
-          comments(c.comments, :kvn),
-          field("EPOCH", c.epoch, :kvn, v),
-          field("COV_REF_FRAME", c.cov_ref_frame, :kvn, v),
-          rows
-        ]
-      end),
-      "COVARIANCE_STOP\n"
-    ]
+          group(
+            :covariance,
+            [
+              comments(extra.comments, format),
+              field("EPOCH", Batch.tag(batch, i), format, v),
+              field("COV_REF_FRAME", extra.cov_ref_frame, format, v),
+              covariance_values(data, extra, format, v)
+            ],
+            format
+          )
+        end
+        |> IO.iodata_to_binary()
+      end)
+
+    if format == :kvn, do: ["COVARIANCE_START\n", matrices, "COVARIANCE_STOP\n"], else: matrices
   end
 
   defp block(type, s, :covariance, f, v) do
@@ -161,26 +159,45 @@ defmodule Orbital.Ccsds.Odm.Writer do
     end
   end
 
+  defp covariance_values(data, _extra, :kvn, _v) do
+    for i <- 0..5 do
+      row = binary_part(data, 4 * i * (i + 1), 8 * (i + 1))
+      values = for <<x::float <- row>>, do: Number.format(x)
+      kvn_line(Enum.intersperse(values, " "))
+    end
+  end
+
+  defp covariance_values(data, extra, :xml, v) do
+    values = for <<x::float <- data>>, do: x
+
+    Enum.zip_with(Fields.covariance_keys(), values, fn key, x ->
+      field(key, x, :xml, v, extra.units[key])
+    end)
+  end
+
   for count <- [6, 9] do
     fields = Fields.keys(:oem, :state) |> tl() |> Enum.take(count)
     vars = Macro.generate_arguments(count, __MODULE__)
 
-    parts =
+    pattern = for var <- vars, do: quote(do: unquote(var) :: float)
+
+    xml =
       Enum.zip_with(fields, vars, fn key, var ->
         open = ~s(<#{key} units="#{Fields.unit(key)}">)
         close = "</#{key}>\n"
-        quote do: [unquote(open), component(unquote(var), unquote(key)), unquote(close)]
+        quote do: [unquote(open), Number.format(unquote(var)), unquote(close)]
       end)
 
-    defp components(unquote(vars)), do: [unquote_splicing(parts)]
-  end
+    kvn = for var <- vars, do: quote(do: [" ", Number.format(unquote(var))])
 
-  defp component(value, _) when is_float(value), do: Number.format(value)
+    defp state_line(:xml, tag, <<unquote_splicing(pattern)>>),
+      do: ["<stateVector>\n<EPOCH>", tag, "</EPOCH>\n", unquote_splicing(xml), "</stateVector>\n"]
 
-  defp component(value, key) do
-    text = Number.format(value)
-    Number.read(text, nil, key)
-    text
+    defp state_line(:kvn, tag, <<unquote_splicing(pattern)>>) do
+      line = [tag, unquote_splicing(kvn)]
+      if IO.iodata_length(line) > 254, do: ParseError.fail(:invalid_line, nil, "KVN")
+      [line, "\n"]
+    end
   end
 
   defp group(_, body, :kvn), do: body

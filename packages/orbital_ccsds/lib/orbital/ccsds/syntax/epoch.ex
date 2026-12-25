@@ -25,6 +25,19 @@ defmodule Orbital.Ccsds.Epoch do
 
   defp digits(_), do: -1
 
+  @doc "Resolve a history tag to a physical epoch, using TAI for civil time scales."
+  def instant(text, "UTC"), do: to_tai(text)
+
+  def instant(text, "GLONASS"),
+    do:
+      with(
+        {:ok, u} <- Orbital.Foundation.Glonass.parse(text),
+        do: Orbital.Foundation.Glonass.to_tai(u)
+      )
+
+  def instant(_, "UT1"), do: {:error, {:unconvertible_time_system, "UT1"}}
+  def instant(text, scale), do: to_epoch(text, scale)
+
   def to_epoch(text, scale) do
     with {:ok, s} <- resolve_scale(scale), do: CalendarTime.parse(text, s)
   end
@@ -55,12 +68,21 @@ defmodule Orbital.Ccsds.Epoch do
   end
 
   def elapsed(text, origin, scale) do
+    with {:ok, elapsed} <- elapsed_from(origin, scale), do: elapsed.(text)
+  end
+
+  @doc "Prepare an exact decimal elapsed-time conversion for a common origin."
+  def elapsed_from(origin, scale) do
     with {:ok, _} <- resolve_scale(scale),
-         {:ok, a} <- parts(text, scale),
          {:ok, b} <- parts(origin, scale),
-         {:ok, {aw, af}} <- continuous(a, scale),
          {:ok, {bw, bf}} <- continuous(b, scale) do
-      {:ok, decimal_difference(aw - bw, af, bf)}
+      {:ok,
+       fn text ->
+         with {:ok, a} <- parts(text, scale),
+              {:ok, {aw, af}} <- continuous(a, scale) do
+           {:ok, decimal_difference(aw - bw, af, bf)}
+         end
+       end}
     end
   end
 

@@ -13,10 +13,13 @@ defmodule NdmXmlBench do
     rows =
       for i <- 0..(n - 1) do
         epoch = NaiveDateTime.add(~N[2019-12-18 12:00:00.331], i) |> NaiveDateTime.to_iso8601()
-        put_elem(Enum.at(seg.samples, rem(i, length(seg.samples))), 0, epoch)
+        put_elem(Enum.at(seg.states, rem(i, seg.states.count)), 0, epoch)
       end
 
-    %{m | segments: [%{seg | samples: rows}]}
+    meta =
+      Map.put(seg.metadata, "STOP_TIME", max(seg.metadata["STOP_TIME"], elem(List.last(rows), 0)))
+
+    %{m | segments: [Oem.Segment.new!(meta, rows, seg.covariances, seg.comments)]}
   end
 
   def xml("omm", n) do

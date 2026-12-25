@@ -15,7 +15,14 @@ defmodule Orbital.Ccsds.Ndm.Xml do
 
   def reduce(bytes, collection, families, init, acc, fun) do
     state = new(collection, families, init, acc, fun)
-    result = Orbital.Ccsds.Syntax.Xml.reduce(bytes, state, &handle/3)
+
+    shortcut =
+      case families["oem"] do
+        {:oem, module} -> &module.shortcut/5
+        nil -> nil
+      end
+
+    result = Orbital.Ccsds.Syntax.Xml.reduce(bytes, state, &handle/3, shortcut)
     unless result.started, do: ParseError.fail(:unsupported_message, nil, "root")
     result.messages
   end

@@ -15,13 +15,8 @@ defmodule Orbital.Ccsds.Ocm.Views do
     {text, dt} =
       if is_binary(tag), do: {tag, offset}, else: {msg.metadata["EPOCH_TZERO"], tag + offset}
 
-    with {:ok, base} <- base(text, scale), do: {:ok, Epoch.add(base, dt)}
+    with {:ok, base} <- Time.instant(text, scale), do: {:ok, Epoch.add(base, dt)}
   end
-
-  defp base(text, "UTC"), do: Time.to_tai(text)
-  defp base(text, "GLONASS"), do: with({:ok, u} <- Glonass.parse(text), do: Glonass.to_tai(u))
-  defp base(_, "UT1"), do: {:error, {:unconvertible_time_system, "UT1"}}
-  defp base(text, scale), do: Time.to_epoch(text, scale)
 
   defp select(list, index) do
     case is_integer(index) and index >= 0 and Enum.fetch(list, index) do

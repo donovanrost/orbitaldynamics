@@ -20,14 +20,14 @@ defmodule Orbital.Ccsds.Syntax.Xml do
 
   def new, do: %__MODULE__{}
 
-  def reduce(bytes, state, handler) do
+  def reduce(bytes, state, handler, shortcut \\ nil) do
     bytes =
       case bytes do
         <<"\uFEFF", rest::binary>> -> rest
         _ -> bytes
       end
 
-    {parser, state} = feed(new(), bytes, state, handler)
+    {parser, state} = feed(%__MODULE__{shortcut: shortcut}, bytes, state, handler)
     finish(parser, state)
     state
   end

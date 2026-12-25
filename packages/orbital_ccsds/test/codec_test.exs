@@ -51,8 +51,8 @@ defmodule Orbital.Ccsds.CodecTest do
 
         %Oem{} ->
           assert length(msg.segments) == expected["segments"]
-          assert length(seg.samples) == expected["first_segment_samples"]
-          assert_in_delta elem(hd(seg.samples), 1) * 1000, expected["first_x_m"], 1.0e-8
+          assert Enum.count(seg.states) == expected["first_segment_samples"]
+          assert_in_delta elem(Enum.at(seg.states, 0), 1) * 1000, expected["first_x_m"], 1.0e-8
       end
     end
   end
@@ -70,10 +70,9 @@ defmodule Orbital.Ccsds.CodecTest do
 
   test "multi-segment ephemeris and packed covariance" do
     {:ok, msg} = Oem.decode(fixture("g11.kvn"))
-    {:ok, rows} = Oem.states(msg, 1)
-    assert length(rows) == 4
+    assert Enum.count(Enum.at(msg.segments, 1).states) == 4
     {:ok, %{segments: [seg]}} = Oem.decode(fixture("g13.kvn"))
-    assert [a, b] = seg.covariances
+    assert [a, b] = Enum.to_list(seg.covariances)
     assert tuple_size(a.values) == 21
     assert elem(a.values, 0) == 3.3313494e-4
     assert elem(b.values, 20) == 6.2244443e-10
@@ -266,7 +265,14 @@ defmodule Orbital.Ccsds.CodecTest do
       {:ok, msg} = codec.decode(fixture(file))
       [s] = msg.segments
       m = %{s.metadata | "CENTER_NAME" => "MOON", "REF_FRAME" => "ICRF", "TIME_SYSTEM" => "TDB"}
-      lunar = %{msg | segments: [%{s | metadata: m}]}
+
+      segment =
+        case codec do
+          Oem -> Oem.Segment.new!(m, s.states, s.covariances, s.comments)
+          Opm -> %{s | metadata: m}
+        end
+
+      lunar = %{msg | segments: [segment]}
 
       for format <- [:kvn, :xml] do
         assert {:ok, bytes} = codec.encode(lunar, format: format)
