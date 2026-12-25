@@ -204,69 +204,133 @@ pub fn sample(
     let conditional = c - beta * b.transpose();
     let normalization =
         radius.powi(2) / ((std::f64::consts::TAU).powi(3) * chol.determinant()).sqrt();
-    let mut peak: f64 = 0.;
-    let flux = &mut stats.flux;
-    flux.clear();
-    let linear_v = v - beta * r;
-
-    let quad = |a: M| {
-        let (xx, yy, zz) = (a[(0, 0)], a[(1, 1)], a[(2, 2)]);
-        let (xy, yz, xz) = (
-            a[(0, 1)] + a[(1, 0)],
-            a[(1, 2)] + a[(2, 1)],
-            a[(0, 2)] + a[(2, 0)],
-        );
-        move |x: f64, y: f64, z: f64| {
-            x * (xx * x + xy * y + xz * z) + y * (yy * y + yz * z) + zz * z * z
-        }
+    let sphere = Sphere {
+        r,
+        linear_v: v - beta * r,
+        inv,
+        beta,
+        conditional,
+        radius,
     };
-
-    let radial = quad(beta * radius);
-    let variance = quad(conditional);
-    // The Frobenius norm bounds the standard deviation squared in every
-    // direction. Far from the grazing band only one antipode contributes.
-    let band = 38. * conditional.norm().sqrt() + radius * beta.norm();
-    flux.reserve(nodes.x.len());
-    for i in 0..nodes.x.len() {
-        let (x, y, z) = (nodes.x[i], nodes.y[i], nodes.z[i]);
-        let n = V::new(x, y, z);
-        let speed = radial(x, y, z);
-        let projection = n.dot(&linear_v);
-        if projection.abs() > band {
-            let d = (-radius.copysign(projection)) * n - r;
-            let f = (projection.abs() - speed) * (-0.5 * d.dot(&(inv * d))).exp();
-            peak = peak.max(f);
-            flux.push(f);
-            s.rate += nodes.weight[i] * f;
-            continue;
-        }
-        let sigma = variance(x, y, z).max(0.).sqrt();
-        for (mean, sign) in [(speed + projection, radius), (speed - projection, -radius)] {
-            let inward = if mean <= -8. * sigma {
-                -mean
-            } else if mean >= 38. * sigma {
-                continue;
-            } else {
-                let z = mean / sigma;
-                sigma * 0.3989422804014327 * (-0.5 * z * z).exp()
-                    - 0.5 * mean * libm::erfc(z * std::f64::consts::FRAC_1_SQRT_2)
-            };
-            // Keep the displacement intact in the density quadratic. Expanding
-            // it loses digits for highly elongated position covariances.
-            let d = sign * n - r;
-            let f = inward.max(0.) * (-0.5 * d.dot(&(inv * d))).exp();
-            peak = peak.max(f);
-            flux.push(f);
-            s.rate += nodes.weight[i] * f;
-        }
-    }
-    s.rate *= normalization;
-    s.active = flux.iter().filter(|&&f| f > peak * 1e-3).count();
+    let (rate, active) = sphere.sum(nodes, &mut stats.flux);
+    s.rate = rate * normalization;
+    s.active = active;
     if let Some(t) = start {
         stats.sphere_ns += t.elapsed().as_nanos() as u64
     }
     s
 }
+
+#[derive(Clone, Copy)]
+struct Sphere {
+    r: V,
+    linear_v: V,
+    inv: M,
+    beta: M,
+    conditional: M,
+    radius: f64,
+}
+
+impl Sphere {
+    fn sum(&self, nodes: &Nodes, flux: &mut Vec<f64>) -> (f64, usize) {
+        let Self {
+            r,
+            linear_v,
+            inv,
+            beta,
+            conditional,
+            radius,
+        } = *self;
+
+        let quad = |a: M| {
+            let (xx, yy, zz) = (a[(0, 0)], a[(1, 1)], a[(2, 2)]);
+            let (xy, yz, xz) = (
+                a[(0, 1)] + a[(1, 0)],
+                a[(1, 2)] + a[(2, 1)],
+                a[(0, 2)] + a[(2, 0)],
+            );
+            move |x: f64, y: f64, z: f64| {
+                x * (xx * x + xy * y + xz * z) + y * (yy * y + yz * z) + zz * z * z
+            }
+        };
+
+        let radial = quad(beta * radius);
+        let variance = quad(conditional);
+        // The Frobenius norm bounds the standard deviation squared in every
+        // direction. Far from the grazing band only one antipode contributes.
+        let band = 38. * conditional.norm().sqrt() + radius * beta.norm();
+
+        // Stage independent arithmetic in cache-sized blocks so LLVM can
+        // vectorize it. Evaluate exp and add the fluxes in rule order.
+        // Keep the displacement intact in the density quadratic. Expanding
+        // it loses digits for highly elongated position covariances.
+        const BLOCK: usize = 128;
+        let mut rate = 0.;
+        let mut peak: f64 = 0.;
+        flux.clear();
+        flux.reserve(2 * nodes.x.len());
+        let mut speeds = [0.; BLOCK];
+        let mut projections = [0.; BLOCK];
+        let mut exponents = [0.; BLOCK];
+        for base in (0..nodes.x.len()).step_by(BLOCK) {
+            let end = (base + BLOCK).min(nodes.x.len());
+            let xs = &nodes.x[base..end];
+            let ys = &nodes.y[base..end];
+            let zs = &nodes.z[base..end];
+            for j in 0..xs.len() {
+                let (x, y, z) = (xs[j], ys[j], zs[j]);
+                let n = V::new(x, y, z);
+                let projection = n.dot(&linear_v);
+                // Stage the antipode opposed to the projected velocity.
+                let d = (-radius.copysign(projection)) * n - r;
+                speeds[j] = radial(x, y, z);
+                projections[j] = projection;
+                exponents[j] = -0.5 * d.dot(&(inv * d));
+            }
+            for j in 0..xs.len() {
+                let weight = nodes.weight[base + j];
+                let projection = projections[j];
+                let speed = speeds[j];
+                if projection.abs() > band {
+                    let f = (projection.abs() - speed) * exponents[j].exp();
+                    peak = peak.max(f);
+                    flux.push(f);
+                    rate += weight * f;
+                    continue;
+                }
+                let (x, y, z) = (xs[j], ys[j], zs[j]);
+                let n = V::new(x, y, z);
+                let sigma = variance(x, y, z).max(0.).sqrt();
+                for (mean, sign) in [(speed + projection, radius), (speed - projection, -radius)] {
+                    let inward = if mean <= -8. * sigma {
+                        -mean
+                    } else if mean >= 38. * sigma {
+                        continue;
+                    } else {
+                        let z = mean / sigma;
+                        sigma * 0.3989422804014327 * (-0.5 * z * z).exp()
+                            - 0.5 * mean * libm::erfc(z * std::f64::consts::FRAC_1_SQRT_2)
+                    };
+                    // Near grazing, the other antipode may contribute too.
+                    let exponent = if sign.is_sign_negative() != projection.is_sign_negative() {
+                        exponents[j]
+                    } else {
+                        let d = sign * n - r;
+                        -0.5 * d.dot(&(inv * d))
+                    };
+                    let f = inward.max(0.) * exponent.exp();
+                    peak = peak.max(f);
+                    flux.push(f);
+                    rate += weight * f;
+                }
+            }
+        }
+        (rate, flux.iter().filter(|&&f| f > peak * 1e-3).count())
+    }
+}
+
+#[cfg(test)]
+mod scalar;
 
 #[cfg(test)]
 mod tests {
