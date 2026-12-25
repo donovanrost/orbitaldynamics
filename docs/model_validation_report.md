@@ -5,8 +5,8 @@ Report status **pass**. The [JSON report](../packages/orbital_fixtures/study_res
 | Model | Sample scope | Declared level | Evidence | Isolated external | Composite external | Curated checks | Input warnings | Input failures |
 |---|---|---|---|---:|---:|---:|---:|---:|
 | `conjunction.collision_probability_2d` | — | validated | pass | 2 | 0 | 0 | 0 | 0 |
-| `conjunction.collision_probability_2d.pc_circle_sweep` | 1 sample regions | validated | pass | 1 | 0 | 0 | 0 | 0 |
-| `conjunction.encounter_duration` | 1 sample regions | validated | pass | 1 | 0 | 0 | 0 | 0 |
+| `conjunction.collision_probability_2d.pc_circle_sweep` | 1 sample region | validated | pass | 1 | 0 | 0 | 0 | 0 |
+| `conjunction.encounter_duration` | 1 sample region | validated | pass | 1 | 0 | 0 | 0 | 0 |
 | `conjunction.max_probability_scaling` | — | validated | pass | 1 | 0 | 0 | 0 | 0 |
 | `conjunction.pc2d_offset_variation` | — | validated | pass | 1 | 0 | 0 | 0 | 0 |
 | `conjunction.pc3d` | — | validated | pass | 2 | 0 | 0 | 0 | 0 |
@@ -60,16 +60,16 @@ Omitron 1, seven PcCircle radii and Test07 covariance remediation.
 
 The sweep has dispersions of 18.6 m and 123 km. These reference differences are informational. The independent integral grades the model. Relative spread is undefined at zero.
 
-| Radius (km) | Published PcCircle | Independent integral | Relative spread |
-|---:|---:|---:|---:|
-| 0.02 | 2.706023476569787e-5 | 2.706023527356621e-5 | 1.876806809963938e-8 |
-| 0.0 | 0.0 | 0.0 | — |
-| 0.01 | 2.514939701718358e-15 | 2.514939727612408e-15 | 1.0296091867978419e-8 |
-| 0.1 | 1.232312816404174e-5 | 1.2323128266357451e-5 | 8.302738385701502e-9 |
-| 1.0 | 0.006343318773183237 | 0.006342623496415666 | 1.0961974456846768e-4 |
-| 3.0 | 0.01917884657463699 | 0.019173556527982662 | 2.7590325491289036e-4 |
-| 10.0 | 0.06389821634646267 | 0.06390515255796594 | 1.0853915882569343e-4 |
-| 30.0 | 0.1900663422510684 | 0.190100862079102 | 1.8158690947578382e-4 |
+| Case | Radius (km) | Published PcCircle | Independent integral | Relative spread |
+|---|---:|---:|---:|---:|
+| Omitron 1 | 0.02 | 2.706023476569787e-5 | 2.706023527356621e-5 | 1.876806809963938e-8 |
+| Sweep | 0.0 | 0.0 | 0.0 | — |
+| Sweep | 0.01 | 2.514939701718358e-15 | 2.514939727612408e-15 | 1.0296091867978419e-8 |
+| Sweep | 0.1 | 1.232312816404174e-5 | 1.2323128266357451e-5 | 8.302738385701502e-9 |
+| Sweep | 1.0 | 0.006343318773183237 | 0.006342623496415666 | 1.0961974456846768e-4 |
+| Sweep | 3.0 | 0.01917884657463699 | 0.019173556527982662 | 2.7590325491289036e-4 |
+| Sweep | 10.0 | 0.06389821634646267 | 0.06390515255796594 | 1.0853915882569343e-4 |
+| Sweep | 30.0 | 0.1900663422510684 | 0.190100862079102 | 1.8158690947578382e-4 |
 
 ## `conjunction.encounter_duration`
 
@@ -101,7 +101,7 @@ Isolated CIO transform to ITRF for one PyERFA GCRF state and 25 Orekit EME2000 s
 
 ## `geometry.geodetic_conversion`
 
-Seven sampled ellipsoids. Within each band, cycle longitudes over latitude within height, starting at the first longitude.
+Seven sampled ellipsoids. Each region is ordered by height, then latitude. Row i uses longitudes_deg[i mod 7], starting at i = 0.
 
 ### `geodetic.custom.distant`
 
@@ -111,7 +111,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 46 | 3.7987391513924446e-8 | 8.0e-8 | pass |
 | `grid.*.height_km` | 46 | 1.4901161193847656e-8 | 6.0e-8 | pass |
-| `grid.*.latitude_rad` | 46 | 1.1102230246251565e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 46 | 1.1102230246251565e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 42 | 4.440892098500626e-16 | 2.0e-15 | pass |
 
 ### `geodetic.custom.interior`
@@ -122,7 +122,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 69 | 1.541714344578349e-12 | 4.0e-12 | pass |
 | `grid.*.height_km` | 69 | 1.1368683772161603e-12 | 4.0e-12 | pass |
-| `grid.*.latitude_rad` | 69 | 2.220446049250313e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 69 | 2.220446049250313e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 63 | 4.440892098500626e-16 | 2.0e-15 | pass |
 
 ### `geodetic.custom.orbit`
@@ -133,7 +133,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 207 | 1.2311433858524007e-11 | 3.0e-11 | pass |
 | `grid.*.height_km` | 207 | 7.275957614183426e-12 | 2.0e-11 | pass |
-| `grid.*.latitude_rad` | 207 | 2.220446049250313e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 207 | 2.220446049250313e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 189 | 4.440892098500626e-16 | 2.0e-15 | pass |
 
 ### `geodetic.flat.distant`
@@ -144,7 +144,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 46 | 2.7873071220392726e-8 | 8.0e-8 | pass |
 | `grid.*.height_km` | 46 | 1.4901161193847656e-8 | 6.0e-8 | pass |
-| `grid.*.latitude_rad` | 46 | 1.1102230246251565e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 46 | 1.1102230246251565e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 42 | 4.440892098500626e-16 | 2.0e-15 | pass |
 
 ### `geodetic.flat.interior`
@@ -155,7 +155,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 69 | 1.418131353651658e-12 | 4.0e-12 | pass |
 | `grid.*.height_km` | 69 | 1.3642420526593924e-12 | 4.0e-12 | pass |
-| `grid.*.latitude_rad` | 69 | 7.216449660063518e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 69 | 7.216449660063518e-16 | 3.0e-15 | pass |
 | `grid.*.longitude_rad` | 63 | 4.440892098500626e-16 | 2.0e-15 | pass |
 
 ### `geodetic.flat.orbit`
@@ -166,7 +166,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 207 | 1.2311434208364607e-11 | 3.0e-11 | pass |
 | `grid.*.height_km` | 207 | 7.275957614183426e-12 | 2.0e-11 | pass |
-| `grid.*.latitude_rad` | 207 | 2.220446049250313e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 207 | 2.220446049250313e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 189 | 4.440892098500626e-16 | 2.0e-15 | pass |
 
 ### `geodetic.grs80.distant`
@@ -177,7 +177,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 46 | 2.7873071220392726e-8 | 8.0e-8 | pass |
 | `grid.*.height_km` | 46 | 2.9802322387695312e-8 | 6.0e-8 | pass |
-| `grid.*.latitude_rad` | 46 | 2.220446049250313e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 46 | 2.220446049250313e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 42 | 4.440892098500626e-16 | 2.0e-15 | pass |
 | `grid.*.pyerfa_km` | 46 | 2.9802322387695312e-8 | 8.0e-8 | pass |
 
@@ -189,7 +189,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 69 | 1.2667684555402875e-12 | 4.0e-12 | pass |
 | `grid.*.height_km` | 69 | 1.8189894035458565e-12 | 4.0e-12 | pass |
-| `grid.*.latitude_rad` | 69 | 1.1102230246251565e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 69 | 1.1102230246251565e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 63 | 4.440892098500626e-16 | 2.0e-15 | pass |
 | `grid.*.pyerfa_km` | 69 | 1.2862197421537486e-12 | 4.0e-12 | pass |
 
@@ -201,7 +201,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 207 | 1.2311434208364607e-11 | 3.0e-11 | pass |
 | `grid.*.height_km` | 207 | 7.275957614183426e-12 | 2.0e-11 | pass |
-| `grid.*.latitude_rad` | 207 | 2.220446049250313e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 207 | 2.220446049250313e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 189 | 4.440892098500626e-16 | 2.0e-15 | pass |
 | `grid.*.pyerfa_km` | 207 | 7.499885442698834e-12 | 3.0e-11 | pass |
 
@@ -213,7 +213,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 46 | 2.7886033783882485e-8 | 8.0e-8 | pass |
 | `grid.*.height_km` | 46 | 2.9802322387695312e-8 | 6.0e-8 | pass |
-| `grid.*.latitude_rad` | 46 | 2.220446049250313e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 46 | 2.220446049250313e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 42 | 4.440892098500626e-16 | 2.0e-15 | pass |
 
 ### `geodetic.oblate.interior`
@@ -224,7 +224,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 69 | 2.1706854376473082e-11 | 6.0e-11 | pass |
 | `grid.*.height_km` | 69 | 1.5120349416974932e-11 | 5.0e-11 | pass |
-| `grid.*.latitude_rad` | 69 | 2.220446049250313e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 69 | 2.220446049250313e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 63 | 4.440892098500626e-16 | 2.0e-15 | pass |
 
 ### `geodetic.oblate.orbit`
@@ -235,7 +235,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 207 | 2.7512495636969668e-11 | 8.0e-11 | pass |
 | `grid.*.height_km` | 207 | 2.90754087473033e-11 | 9.0e-11 | pass |
-| `grid.*.latitude_rad` | 207 | 2.220446049250313e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 207 | 2.220446049250313e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 189 | 4.440892098500626e-16 | 2.0e-15 | pass |
 
 ### `geodetic.sphere.distant`
@@ -246,7 +246,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 46 | 2.787306971919306e-8 | 8.0e-8 | pass |
 | `grid.*.height_km` | 46 | 1.4901161193847656e-8 | 6.0e-8 | pass |
-| `grid.*.latitude_rad` | 46 | 1.1102230246251565e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 46 | 1.1102230246251565e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 42 | 4.440892098500626e-16 | 2.0e-15 | pass |
 
 ### `geodetic.sphere.interior`
@@ -257,7 +257,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 69 | 1.4947609733663408e-12 | 4.0e-12 | pass |
 | `grid.*.height_km` | 69 | 7.958078640513122e-13 | 4.0e-12 | pass |
-| `grid.*.latitude_rad` | 69 | 2.220446049250313e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 69 | 2.220446049250313e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 63 | 4.440892098500626e-16 | 2.0e-15 | pass |
 
 ### `geodetic.sphere.orbit`
@@ -268,7 +268,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 207 | 1.2310078091364461e-11 | 3.0e-11 | pass |
 | `grid.*.height_km` | 207 | 7.275957614183426e-12 | 2.0e-11 | pass |
-| `grid.*.latitude_rad` | 207 | 2.220446049250313e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 207 | 2.220446049250313e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 189 | 4.440892098500626e-16 | 2.0e-15 | pass |
 
 ### `geodetic.wgs72.distant`
@@ -279,9 +279,9 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 46 | 2.7873071220392726e-8 | 8.0e-8 | pass |
 | `grid.*.height_km` | 46 | 2.9802322387695312e-8 | 6.0e-8 | pass |
-| `grid.*.latitude_rad` | 46 | 1.1102230246251565e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 46 | 1.1102230246251565e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 42 | 4.440892098500626e-16 | 2.0e-15 | pass |
-| `grid.*.pyerfa_km` | 46 | 1.490116119384766e-8 | 8.0e-8 | pass |
+| `grid.*.pyerfa_km` | 46 | 1.490116119384766e-8 | 6.0e-8 | pass |
 
 ### `geodetic.wgs72.interior`
 
@@ -291,7 +291,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 69 | 1.266767981201837e-12 | 4.0e-12 | pass |
 | `grid.*.height_km` | 69 | 1.0231815394945443e-12 | 4.0e-12 | pass |
-| `grid.*.latitude_rad` | 69 | 2.220446049250313e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 69 | 2.220446049250313e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 63 | 4.440892098500626e-16 | 2.0e-15 | pass |
 | `grid.*.pyerfa_km` | 69 | 1.2912342630898533e-12 | 4.0e-12 | pass |
 
@@ -303,7 +303,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 207 | 1.2311433771063858e-11 | 3.0e-11 | pass |
 | `grid.*.height_km` | 207 | 7.275957614183426e-12 | 2.0e-11 | pass |
-| `grid.*.latitude_rad` | 207 | 2.220446049250313e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 207 | 2.220446049250313e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 189 | 4.440892098500626e-16 | 2.0e-15 | pass |
 | `grid.*.pyerfa_km` | 207 | 7.71731845292249e-12 | 3.0e-11 | pass |
 
@@ -315,7 +315,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 46 | 2.7873071220392726e-8 | 8.0e-8 | pass |
 | `grid.*.height_km` | 46 | 2.9802322387695312e-8 | 6.0e-8 | pass |
-| `grid.*.latitude_rad` | 46 | 2.220446049250313e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 46 | 2.220446049250313e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 42 | 4.440892098500626e-16 | 2.0e-15 | pass |
 | `grid.*.pyerfa_km` | 46 | 2.1073424255447017e-8 | 8.0e-8 | pass |
 
@@ -327,7 +327,7 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 69 | 1.4966280318879478e-12 | 4.0e-12 | pass |
 | `grid.*.height_km` | 69 | 1.5916157281026244e-12 | 4.0e-12 | pass |
-| `grid.*.latitude_rad` | 69 | 2.220446049250313e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 69 | 2.220446049250313e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 63 | 4.440892098500626e-16 | 2.0e-15 | pass |
 | `grid.*.pyerfa_km` | 69 | 1.520564038624036e-12 | 4.0e-12 | pass |
 
@@ -339,6 +339,6 @@ Seven sampled ellipsoids. Within each band, cycle longitudes over latitude withi
 |---|---:|---:|---:|---|
 | `grid.*.cartesian_km` | 207 | 1.2311434208364607e-11 | 3.0e-11 | pass |
 | `grid.*.height_km` | 207 | 7.275957614183426e-12 | 2.0e-11 | pass |
-| `grid.*.latitude_rad` | 207 | 2.220446049250313e-16 | 2.0e-15 | pass |
+| `grid.*.latitude_rad` | 207 | 2.220446049250313e-16 | 9.0e-16 | pass |
 | `grid.*.longitude_rad` | 189 | 4.440892098500626e-16 | 2.0e-15 | pass |
 | `grid.*.pyerfa_km` | 207 | 8.134767913360665e-12 | 3.0e-11 | pass |

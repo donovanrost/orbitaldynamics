@@ -273,7 +273,8 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
     [one, many] = JSON.decode!(truth.members["golden.json"])["omitron"]
 
     rows =
-      for {row, values} <- [{single, one}, {sweep, many}], reduce: [] do
+      for {label, row, values} <- [{"Omitron 1", single, one}, {"Sweep", sweep, many}],
+          reduce: [] do
         acc ->
           true =
             length(row["radii_km"]) == length(values) and
@@ -283,6 +284,7 @@ defmodule Orbital.Evidence.ModelReport.CaraProbability do
             Enum.map(Enum.zip([row["radii_km"], row["probabilities"], values]), fn {r, pc, ref} ->
               {assess(row, r).probability,
                %{
+                 "case" => label,
                  "radius_km" => r,
                  "published" => pc,
                  "independent" => ref,

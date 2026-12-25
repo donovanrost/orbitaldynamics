@@ -48,7 +48,12 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
     duration = report["sources"]["cara.linear_conj_duration"]["artifact"]
     assert pc["groups"]["pc.*.relative"]["count"] == 7
     assert pc["groups"]["pc.*.relative"]["tolerance"] == 2.0e-8
-    assert length(pc["reference_spread"]) == 8
+
+    assert Enum.frequencies_by(pc["reference_spread"], & &1["case"]) == %{
+             "Omitron 1" => 1,
+             "Sweep" => 7
+           }
+
     assert Enum.all?(pc["reference_spread"], &(Map.take(&1, ~w(status tolerance)) == %{}))
     assert Enum.any?(pc["reference_spread"], &((&1["relative_spread"] || 0) > 2.7e-4))
     assert duration["groups"]["window.*.relative"]["count"] == 82

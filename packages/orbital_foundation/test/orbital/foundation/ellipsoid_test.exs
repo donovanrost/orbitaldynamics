@@ -15,13 +15,22 @@ defmodule Orbital.Foundation.EllipsoidTest do
       for {{[xyz, [phi, lambda, height] | _], {lat, h}}, lon} <-
             Enum.zip(r["rows"], inputs) |> Enum.zip(Stream.cycle(r["longitudes_deg"])) do
         v = List.to_tuple(xyz)
+
+        # The model report grades each band separately. Keep this package independent of the registry.
         limit = max(1.0e-10, abs(h) * 1.0e-15)
 
         assert Vector3.norm(Vector3.subtract(Ellipsoid.to_cartesian(shape, lat, lon, h), v)) <
                  limit
 
         {a, b, c} = Ellipsoid.from_cartesian(shape, v)
-        assert_in_delta a * @rad, phi, 3.0e-15
+
+        assert_in_delta a * @rad,
+                        phi,
+                        if(r["shape"] == "flat" and r["band"] == "interior",
+                          do: 3.0e-15,
+                          else: 9.0e-16
+                        )
+
         assert_in_delta :math.sin((b * @rad - lambda) / 2), 0, 1.0e-15
         assert_in_delta c, height, limit
       end

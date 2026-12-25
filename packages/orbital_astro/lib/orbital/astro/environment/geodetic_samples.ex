@@ -34,14 +34,14 @@ defmodule Orbital.Astro.Environment.GeodeticSamples do
         }
       ],
       "covered_regime" =>
-        "Seven sampled ellipsoids. Within each band, cycle longitudes over latitude within height, starting at the first longitude.",
+        "Seven sampled ellipsoids. Each region is ordered by height, then latitude. Row i uses longitudes_deg[i mod 7], starting at i = 0.",
       "evidence" => [
         "ERFA routine vectors, PyERFA forward coordinates and a 60-digit independent grid with inverses of rounded inputs."
       ],
       "known_limits" => [
         "Only the listed samples are covered. No claim at or below h = −a(1−f)². The centre is undefined and longitude is omitted on the axis."
       ],
-      "tolerances" => %{"angular_rad" => 2.0e-15},
+      "tolerances" => %{"max_latitude_rad" => 3.0e-15, "longitude_rad" => 2.0e-15},
       "scope" => %{
         "regions" =>
           for {name, a, f} <- @shapes, band <- @bands do
@@ -86,12 +86,17 @@ defmodule Orbital.Astro.Environment.GeodeticSamples do
       end
 
     limits = %{
-      "grid.*.latitude_rad" => 2.0e-15,
+      "grid.*.latitude_rad" =>
+        if({name, band} == {"flat", "interior"}, do: 3.0e-15, else: 9.0e-16),
       "grid.*.longitude_rad" => 2.0e-15,
       "grid.*.height_km" => height,
       "grid.*.cartesian_km" => xyz
     }
 
-    if name in ~w(wgs84 grs80 wgs72), do: Map.put(limits, "grid.*.pyerfa_km", xyz), else: limits
+    case {name, band} do
+      {"wgs72", "distant"} -> Map.put(limits, "grid.*.pyerfa_km", 6.0e-8)
+      {id, _} when id in ~w(wgs84 grs80 wgs72) -> Map.put(limits, "grid.*.pyerfa_km", xyz)
+      _ -> limits
+    end
   end
 end

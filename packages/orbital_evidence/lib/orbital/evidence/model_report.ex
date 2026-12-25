@@ -275,7 +275,13 @@ defmodule Orbital.Evidence.ModelReport do
     rows =
       for {id, row} <- Enum.sort(report["models"]) do
         regions = get_in(row, ["claim", "scope", "regions"])
-        scope = if regions, do: "#{length(regions)} sample regions", else: "—"
+
+        scope =
+          case regions do
+            nil -> "—"
+            [_] -> "1 sample region"
+            _ -> "#{length(regions)} sample regions"
+          end
 
         "| `#{id}` | #{scope} | #{row["claim"]["validation_level"]} | #{row["evidence_status"]} | #{row["isolated_external"]} | #{row["composite_external"]} | #{row["curated_checks"]} | #{row["input_warnings"]} | #{row["input_failures"]} |"
       end
@@ -337,15 +343,15 @@ defmodule Orbital.Evidence.ModelReport do
     rows =
       for r <- values,
           do:
-            "| #{r["radius_km"]} | #{r["published"]} | #{r["independent"]} | #{r["relative_spread"] || "—"} |"
+            "| #{r["case"]} | #{r["radius_km"]} | #{r["published"]} | #{r["independent"]} | #{r["relative_spread"] || "—"} |"
 
     [
       "### Reference probability spread",
       "",
       "The sweep has dispersions of 18.6 m and 123 km. These reference differences are informational. The independent integral grades the model. Relative spread is undefined at zero.",
       "",
-      "| Radius (km) | Published PcCircle | Independent integral | Relative spread |",
-      "|---:|---:|---:|---:|"
+      "| Case | Radius (km) | Published PcCircle | Independent integral | Relative spread |",
+      "|---|---:|---:|---:|---:|"
     ] ++ rows ++ [""]
   end
 
