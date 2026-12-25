@@ -12,6 +12,12 @@ The orbit and tracking families have `decode/2`, `encode/2` and `encode_to_iodat
 
 Segment metadata and data-block maps use CCSDS keywords. Numeric values use the table units. OEM samples are tuples containing epoch text, three position components in km, three velocity components in km/s and optionally three accelerations in km/s². Covariances store the lower triangle as a 21-element tuple in row-major order. A missing covariance frame inherits the segment frame. KVN OEM covariances use six numeric rows. OPM and OMM use named components.
 
+The SANA time-system keywords `GALILEO`, `BEIDOU` and `GLONASS` resolve to
+`:galileo`, `:beidou` and `:glonass`. For GLONASS 02:59:60 use
+`Orbital.Foundation.Glonass.parse/2` on the original text. Count conversion
+returns `:unrepresentable_utc_leap_second`. Elapsed-time calculations use the
+same UTC publication for both civil scales. See [navigation system time](../orbital_foundation/README.md#navigation-system-time).
+
 Epoch strings retain their original precision and scale. `Epoch.to_epoch/2` explicitly converts supported calendar labels to Foundation coordinates. For an inserted UTC second use `Epoch.to_tai/1`. A UTC count cannot represent :60 and returns `:unrepresentable_utc_leap_second`. `Epoch.elapsed/3` accepts an origin in the same scale and accounts for known UTC leap seconds. `Epoch.format/2` formats a Foundation epoch with six fractional digits by default. UTC elapsed-time calculations return `:utc_beyond_table` past the leap-second table expiry. Integer identifiers are represented as numbers and written in decimal without leading zeros. Mission-relative clocks retain their text. Frame and centre names remain available verbatim. `Frame.resolve/3` maps Earth-centred EME2000, GCRF, TEME and generic ITRF to `Orbital.Foundation.Frame` structs. MOD and TOD require the IAU 2006/2000A convention option.
 
 The readers enforce block order, required fields, unique scalar fields and declared units. Orbit and tracking keywords within a block may arrive in any order. Writers emit table order and enforce the 254-byte KVN line-length limit. Orbit and tracking writers round floating-point mantissas to at most sixteen digits. Input may contain more digits. Combined XML writing, propagation and covariance frame transformations are outside this package.

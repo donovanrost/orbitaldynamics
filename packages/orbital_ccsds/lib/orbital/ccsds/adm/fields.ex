@@ -170,30 +170,20 @@ defmodule Orbital.Ccsds.Adm.Fields do
   end
 
   # Cross-scale comparisons are rare. Convert the exact decimal boundary to integer ticks.
-  def tai_key("UTC", {whole, normal, fraction}) do
-    case Orbital.Foundation.CalendarTime.tai_decimal({whole, fraction, !normal}) do
+  def tai_key(scale, {whole, normal, fraction}) when scale in ["UTC", "GLONASS"] do
+    case Orbital.Foundation.CalendarTime.tai_decimal({whole, fraction, !normal}, scale) do
       {:ok, key} -> key
       _ -> nil
     end
   end
 
   def tai_key(scale, {whole, _normal_second, fraction}) do
-    offset_ms =
-      case scale do
-        "TAI" ->
-          0
-
-        "GPS" ->
-          19_000
-
-        "TT" ->
-          -32_184
-
-        _ ->
-          nil
-      end
-
-    if offset_ms, do: decimal_key(whole, fraction, offset_ms)
+    with {:ok, system} <- Orbital.Ccsds.Epoch.resolve_scale(scale),
+         ms when is_integer(ms) <- Orbital.Foundation.TimeScale.tai_offset_ms(system) do
+      decimal_key(whole, fraction, ms)
+    else
+      _ -> nil
+    end
   end
 
   defp decimal_key(whole, fraction, offset_ms) do

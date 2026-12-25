@@ -80,6 +80,8 @@ defmodule Orbital.Ccsds.Epoch do
     String.to_float(sign <> Integer.to_string(div(magnitude, base)) <> "." <> fraction)
   end
 
-  defp continuous(parts, "UTC"), do: CalendarTime.tai_decimal(parts)
+  defp continuous(parts, scale) when scale in ["UTC", "GLONASS"],
+    do: CalendarTime.tai_decimal(parts, scale)
+
   defp continuous({whole, ds, _}, _), do: {:ok, {whole, ds}}
 end
