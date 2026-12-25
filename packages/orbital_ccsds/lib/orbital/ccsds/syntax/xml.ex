@@ -6,8 +6,20 @@ defmodule Orbital.Ccsds.Syntax.Xml do
   @limit 1_048_576
   @declaration ~r/\A[ \t\n]+version[ \t\n]*=[ \t\n]*(["'])1\.0\1(?:[ \t\n]+encoding[ \t\n]*=[ \t\n]*(["'])([a-zA-Z][a-zA-Z0-9._-]*)\2)?(?:[ \t\n]+standalone[ \t\n]*=[ \t\n]*(["'])(?:yes|no)\4)?[ \t\n]*\z/
 
-  # The unconsumed suffix and its line travel together. Only open ancestors
-  # retain namespace scopes. The consumer never needs to buffer a document.
+  alias Orbital.Ccsds.{ParseError, Syntax.Xml.Scanner}
+
+  defstruct stack: [],
+            shortcut: nil,
+            line: 1,
+            phase: :initial,
+            carry: nil,
+            cr: false,
+            text: [],
+            size: 0,
+            start: nil
+
+  def new, do: %__MODULE__{}
+
   def reduce(bytes, state, handler) do
     bytes =
       case bytes do
@@ -15,25 +27,276 @@ defmodule Orbital.Ccsds.Syntax.Xml do
         _ -> bytes
       end
 
+    {parser, state} = feed(new(), bytes, state, handler)
+    finish(parser, state)
+    state
+  end
+
+  def feed(parser, "", state, _), do: {parser, state}
+
+  def feed(parser, bytes, state, handler) do
     bytes =
-      if :binary.match(bytes, "\r") == :nomatch,
-        do: bytes,
-        else: :binary.replace(bytes, ["\r\n", "\r"], "\n", [:global])
+      case bytes do
+        <<"\n", tail::binary>> when parser.cr -> tail
+        _ -> bytes
+      end
 
-    {bytes, line} = declaration(bytes)
+    parser = %{parser | cr: false}
 
-    case misc(bytes, line) do
-      {<<"<", rest::binary>>, line} ->
-        {tail, next, result} = element(rest, line, Tag.root(), 1, state, handler)
+    if :binary.match(bytes, "\r") == :nomatch,
+      do: loop(bytes, parser, state, handler),
+      else: normalize(bytes, parser, state, handler)
+  end
 
-        case misc(tail, next) do
-          {"", _} -> result
-          {_, n} -> invalid(n, "trailing content")
+  # Bound CR normalization even when the caller supplies a whole file.
+  defp normalize(<<part::binary-size(65536), rest::binary>>, p, s, h) when rest != "" do
+    {p, s} = normalize_part(part, p, s, h)
+    feed(p, rest, s, h)
+  end
+
+  defp normalize(bytes, p, s, h), do: normalize_part(bytes, p, s, h)
+
+  defp normalize_part(bytes, p, s, h) do
+    loop(
+      :binary.replace(bytes, ["\r\n", "\r"], "\n", [:global]),
+      %{p | cr: :binary.last(bytes) == 13},
+      s,
+      h
+    )
+  end
+
+  def finish(%{phase: :done, carry: nil, stack: []}, _), do: :ok
+
+  def finish(p, s) do
+    line =
+      case p.carry do
+        {_, _, bytes} -> lines(bytes, p.line)
+        _ -> p.line
+      end
+
+    invalid(line)
+  rescue
+    e in ParseError -> raise locate(e, s)
+  end
+
+  defp locate(error, state), do: ParseError.locate(error, state)
+
+  defp loop("", p, s, _), do: {p, s}
+
+  # Run adjacent leaves without rebuilding the parser for each sibling.
+  defp loop(
+         <<"\n<", c, _::binary>> = bytes,
+         %{carry: nil, start: nil, text: [], stack: [{_, scope} | _]} = p,
+         s,
+         h
+       )
+       when c in ?A..?Z do
+    {rest, line, s} = siblings(bytes, p.line, s, h, Map.fetch!(scope, ""), length(p.stack))
+    {rest, p, s} = step(rest, %{p | line: line}, s, h)
+    loop(rest, p, s, h)
+  end
+
+  defp loop(bytes, p, s, h) do
+    {rest, p, s} = step(bytes, p, s, h)
+    loop(rest, p, s, h)
+  end
+
+  defp siblings(<<"\n<", tail::binary>> = bytes, line, s, h, ns, depth) when depth < 64 do
+    case leaf(tail) do
+      {key, attrs, text, rest} when rest != "" ->
+        next = dispatch(h, {:leaf, ns, key, attrs, text, line + 1}, line + 1, s)
+        siblings(rest, line + 1, next, h, ns, depth)
+
+      _ ->
+        {bytes, line, s}
+    end
+  end
+
+  defp siblings(bytes, line, s, _, _, _), do: {bytes, line, s}
+
+  defp dispatch(h, event, line, s) do
+    h.(event, line, s)
+  rescue
+    e in ParseError -> raise locate(e, s)
+  end
+
+  defp step(bytes, p, s, h) do
+    case p do
+      %{carry: nil, stack: []} ->
+        {rest, line} = space(bytes, p.line)
+
+        p =
+          if bytes == rest,
+            do: p,
+            else: %{p | line: line, phase: if(p.phase == :initial, do: :prolog, else: p.phase)}
+
+        case rest do
+          "" -> {"", p, s}
+          "<" <> _ -> token(Scanner.next(rest, line), p, s, h)
+          _ -> invalid(line, "trailing content")
         end
 
-      {_, n} ->
-        invalid(n)
+      %{carry: {:prefix, "<"}, stack: [_ | _]} ->
+        inside("<" <> bytes, %{p | carry: nil}, s, h)
+
+      %{carry: nil} ->
+        inside(bytes, p, s, h)
+
+      %{carry: carry} ->
+        token(Scanner.resume(carry, bytes, p.line), %{p | carry: nil}, s, h)
     end
+  rescue
+    e in ParseError -> raise locate(e, s)
+  end
+
+  defp inside(<<"\n<", c, _::binary>> = bytes, %{text: []} = p, s, h)
+       when c not in [?!, ??] and (c != ?/ or p.start == nil) do
+    <<"\n", rest::binary>> = bytes
+    inside(rest, %{p | line: p.line + 1}, s, h)
+  end
+
+  defp inside(
+         <<"</", bytes::binary>> = all,
+         %{start: nil, text: [], stack: [{raw, _} | tail]} = p,
+         s,
+         h
+       ) do
+    n = byte_size(raw)
+
+    case bytes do
+      <<^raw::binary-size(^n), ">", rest::binary>> when n + 3 <= @limit ->
+        {rest, %{p | stack: tail, phase: if(tail == [], do: :done, else: :body)},
+         h.(:end, p.line, s)}
+
+      _ ->
+        token(Scanner.next(all, p.line), p, s, h)
+    end
+  end
+
+  # Commit the parent transition before scanning the child. A lexical
+  # failure in the first child must see the same context at any split.
+  defp inside(<<"<", c, _::binary>> = bytes, p, s, h)
+       when c not in [?!, ??, ?/] and (p.start != nil or p.text != []) do
+    {p, s} = parent(p, s, h)
+    {bytes, p, s}
+  end
+
+  defp inside(<<"<", c, _::binary>> = bytes, p, s, h) when c not in [?!, ??, ?/] do
+    if length(p.stack) >= 64, do: invalid(p.line, "depth")
+    [{_, scope} | _] = p.stack
+    <<"<", tail::binary>> = bytes
+    ns = Map.fetch!(scope, "")
+
+    case leaf(tail) do
+      {key, attrs, text, rest} ->
+        {rest, p, h.({:leaf, ns, key, attrs, text, p.line}, p.line, s)}
+
+      {:open, key, rest} ->
+        case p.shortcut && p.shortcut.(ns, key, rest, p.line, s) do
+          {tail, line, s} ->
+            {tail, %{p | line: line}, s}
+
+          _ ->
+            {rest, %{p | stack: [{key, scope} | p.stack]}, h.({:start, ns, key, []}, p.line, s)}
+        end
+
+      :general ->
+        token(Scanner.next(bytes, p.line), p, s, h)
+    end
+  end
+
+  defp inside(bytes, p, s, h), do: token(Scanner.next(bytes, p.line), p, s, h)
+
+  defp token({:more, carry}, p, s, _), do: {"", %{p | carry: carry}, s}
+
+  defp token({:tag, "</" <> end_tag, rest}, %{stack: [{raw, _} | tail]} = p, s, h) do
+    if byte_size(end_tag) + 2 > @limit, do: invalid(p.line, "end tag")
+    {"", n} = close(end_tag, raw, p.line)
+    text = content(p)
+
+    s =
+      case p.start do
+        nil -> h.(:end, p.line, emit(text, p.line, s, h))
+        {uri, key, attrs, line} -> h.({:leaf, uri, key, attrs, text, p.line}, line, s)
+      end
+
+    phase = if tail == [], do: :done, else: :body
+    {rest, %{p | stack: tail, line: n, start: nil, text: [], size: 0, phase: phase}, s}
+  end
+
+  defp token({:tag, "<" <> tag, rest}, p, s, h) do
+    if p.phase == :done, do: invalid(p.line, "trailing content")
+    {p, s} = parent(p, s, h)
+    if length(p.stack) >= 64, do: invalid(p.line, "depth")
+
+    ns =
+      case p.stack do
+        [] -> Tag.root()
+        [{_, scope} | _] -> scope
+      end
+
+    {raw, uri, key, attrs, scope, empty, "", n} = Tag.open(tag, p.line, ns)
+
+    if empty do
+      phase = if p.stack == [], do: :done, else: :body
+      {rest, %{p | line: n, phase: phase}, h.({:leaf, uri, key, attrs, "", n}, p.line, s)}
+    else
+      {rest,
+       %{
+         p
+         | stack: [{raw, scope} | p.stack],
+           start: {uri, key, attrs, p.line},
+           line: n,
+           phase: :body
+       }, s}
+    end
+  end
+
+  defp token({:text, bytes, rest}, p, s, _) do
+    text = decode(bytes, p.line, :text)
+    {rest, append(p, text, lines(bytes, p.line)), s}
+  end
+
+  defp token({:cdata, "<![CDATA[" <> bytes, rest}, p, s, _) do
+    if p.stack == [], do: invalid(p.line)
+    {section, "", n} = take(bytes, "]]>", p.line)
+    validate(section, p.line)
+    {rest, append(p, section, n), s}
+  end
+
+  defp token({kind, bytes, rest}, p, s, _) do
+    if byte_size(bytes) > @limit, do: invalid(p.line, "XML")
+
+    {"", n} =
+      case {kind, bytes, p.phase} do
+        {:comment, "<!--" <> body, _} -> comment(body, p.line)
+        {:pi, <<"<?xml", c, _::binary>>, :initial} when c in [9, 10, 32] -> declaration(bytes)
+        {:pi, "<?" <> body, _} -> pi(body, p.line)
+      end
+
+    {rest, %{p | line: n, phase: if(p.phase == :initial, do: :prolog, else: p.phase)}, s}
+  end
+
+  defp parent(%{start: nil, text: []} = p, s, _), do: {p, s}
+
+  defp parent(p, s, h) do
+    s =
+      case p.start do
+        nil -> s
+        {uri, key, attrs, line} -> h.({:start, uri, key, attrs}, line, s)
+      end
+
+    {%{p | start: nil, text: [], size: 0}, emit(content(p), p.line, s, h)}
+  end
+
+  defp content(%{text: []}), do: ""
+  defp content(%{text: [one]}), do: one
+  defp content(p), do: IO.iodata_to_binary(Enum.reverse(p.text))
+
+  defp append(p, text, n) do
+    size = p.size + byte_size(text)
+    if size > @limit, do: invalid(p.line, "text")
+    if text == "", do: %{p | line: n}, else: %{p | line: n, size: size, text: [text | p.text]}
   end
 
   defp declaration(<<"<?xml", c, _::binary>> = bytes) when c in [9, 10, 32] do
@@ -49,23 +312,6 @@ defmodule Orbital.Ccsds.Syntax.Xml do
           do: invalid(1, "encoding")
 
         {tail, line}
-    end
-  end
-
-  defp declaration(bytes), do: {bytes, 1}
-
-  defp misc(bytes, line) do
-    case space(bytes, line) do
-      {<<"<!--", rest::binary>>, n} ->
-        {tail, l} = comment(rest, n)
-        misc(tail, l)
-
-      {<<"<?", rest::binary>>, n} ->
-        {tail, l} = pi(rest, n)
-        misc(tail, l)
-
-      pair ->
-        pair
     end
   end
 
@@ -94,64 +340,18 @@ defmodule Orbital.Ccsds.Syntax.Xml do
     {tail, n}
   end
 
-  defp element(bytes, line, ns, depth, state, handler) do
-    {raw, uri, key, attrs, scope, empty, rest, n} = Tag.open(bytes, line, ns)
-
-    if empty do
-      {rest, n, handler.({:leaf, uri, key, attrs, "", n}, line, state)}
-    else
-      {text, tail, next} = content(rest, n, <<>>)
-
-      case tail do
-        <<"</", rest::binary>> ->
-          {rest, l} = close(rest, raw, next)
-          {rest, l, handler.({:leaf, uri, key, attrs, text, next}, line, state)}
-
-        _ ->
-          state = handler.({:start, uri, key, attrs}, line, state)
-          children(tail, next, raw, scope, depth, emit(text, n, state, handler), handler)
-      end
-    end
-  end
-
-  defp children(<<"</", rest::binary>>, line, raw, _, _, state, handler) do
-    {tail, n} = close(rest, raw, line)
-    {tail, n, handler.(:end, line, state)}
-  end
-
-  defp children(<<"<", rest::binary>>, line, raw, scope, depth, state, handler) do
-    if depth >= 64, do: invalid(line, "depth")
-
-    case leaf(rest) do
-      {tag, attrs, text, tail} ->
-        state = handler.({:leaf, Map.fetch!(scope, ""), tag, attrs, text, line}, line, state)
-        after_child(tail, line, raw, scope, depth, state, handler)
-
-      :general ->
-        {rest, n, state} = element(rest, line, scope, depth + 1, state, handler)
-        after_child(rest, n, raw, scope, depth, state, handler)
-    end
-  end
-
-  defp after_child(<<"\n<", c, _::binary>> = rest, line, raw, scope, depth, state, handler)
-       when c not in [?!, ??] do
-    <<"\n", tail::binary>> = rest
-    children(tail, line + 1, raw, scope, depth, state, handler)
-  end
-
-  defp after_child(rest, n, raw, scope, depth, state, handler) do
-    {text, tail, next} = content(rest, n, <<>>)
-    children(tail, next, raw, scope, depth, emit(text, n, state, handler), handler)
-  end
-
   # Recognize the common simple-content production in one pass. Only
   # unprefixed names and literal ASCII need no expansion or normalization.
-  defp leaf(<<c, _::binary>> = bytes) when c in ?A..?Z or c in ?a..?z do
+  def leaf(<<c, _::binary>> = bytes) when c in ?A..?Z or c in ?a..?z do
     n = word(bytes, 0)
 
     case bytes do
       <<tag::binary-size(^n), ">", rest::binary>> when n + 2 <= @limit ->
-        value(rest, tag, [])
+        case rest do
+          <<"\n<", c, _::binary>> when c not in [?!, ??, ?/] -> {:open, tag, rest}
+          <<"<", c, _::binary>> when c not in [?!, ??, ?/] -> {:open, tag, rest}
+          _ -> value(rest, tag, [])
+        end
 
       <<tag::binary-size(^n), " ", c, _::binary>> when c in ?a..?z ->
         <<_::binary-size(^n), " ", attr::binary>> = bytes
@@ -170,9 +370,9 @@ defmodule Orbital.Ccsds.Syntax.Xml do
     end
   end
 
-  defp leaf(_), do: :general
+  def leaf(_), do: :general
 
-  defp word(<<c, rest::binary>>, n) when c in ?a..?z or c in ?A..?Z or c == ?_,
+  defp word(<<c, rest::binary>>, n) when c in ?a..?z or c in ?A..?Z or c == ?_ or c in ?0..?9,
     do: word(rest, n + 1)
 
   defp word(_, n), do: n
@@ -221,61 +421,6 @@ defmodule Orbital.Ccsds.Syntax.Xml do
 
       _ ->
         invalid(line)
-    end
-  end
-
-  # Join split simple content before dispatch, preserving raw COMMENT spacing.
-  defp content(bytes, line, acc) do
-    {text, tail, n} = text(bytes, line)
-    if byte_size(acc) + byte_size(text) > @limit, do: invalid(line, "text")
-    acc = if acc == "", do: text, else: acc <> text
-
-    case tail do
-      <<"<!--", rest::binary>> ->
-        {rest, l} = comment(rest, n)
-        content(rest, l, acc)
-
-      <<"<?", rest::binary>> ->
-        {rest, l} = pi(rest, n)
-        content(rest, l, acc)
-
-      <<"<![CDATA[", rest::binary>> ->
-        {section, rest, l} = take(rest, "]]>", n)
-        if byte_size(acc) + byte_size(section) > @limit, do: invalid(n, "text")
-        validate(section, n)
-        content(rest, l, acc <> section)
-
-      _ ->
-        {acc, tail, n}
-    end
-  end
-
-  defp text(<<"<", _::binary>> = bytes, line), do: {"", bytes, line}
-
-  defp text(<<"\n<", _::binary>> = bytes, line),
-    do: {"\n", binary_part(bytes, 1, byte_size(bytes) - 1), line + 1}
-
-  defp text(bytes, line) do
-    case simple(bytes, 0) do
-      n when n > @limit ->
-        invalid(line, "text")
-
-      n when n >= 0 ->
-        <<value::binary-size(^n), rest::binary>> = bytes
-        {value, rest, line}
-
-      _ ->
-        case :binary.match(bytes, "<") do
-          {n, _} when n > @limit ->
-            invalid(line, "text")
-
-          {n, _} ->
-            <<value::binary-size(^n), rest::binary>> = bytes
-            {decode(value, line, :text), rest, lines(value, line)}
-
-          :nomatch ->
-            invalid(lines(bytes, line))
-        end
     end
   end
 

@@ -1,20 +1,60 @@
 defmodule Orbital.Ccsds.Tdm do
   @moduledoc "CCSDS Tracking Data Message. Measurements retain source order, epoch text and native units."
   alias Orbital.Ccsds.{Header, Epoch, ParseError}
-  alias Orbital.Ccsds.Tdm.{Kvn, Xml, Writer, Tracking}
+  alias Orbital.Ccsds.Tdm.{Decoder, Collector, Writer, Tracking}
   defstruct header: %Header{version: "2.0"}, segments: []
 
-  def decode(bytes, _opts \\ []) do
-    input = String.trim_leading(bytes, "\uFEFF")
+  @doc "Decode a binary, collecting all segments and observations."
+  def decode(bytes, opts \\ []), do: collect([bytes], opts)
 
-    {:tdm, header, segments} =
-      if String.starts_with?(String.trim_leading(input), "<"),
-        do: Orbital.Ccsds.Ndm.Xml.decode(bytes, false, %{"tdm" => {:tdm, Xml}}),
-        else: Kvn.decode(input)
-
-    {:ok, %__MODULE__{header: header, segments: segments}}
+  @doc "Read 64 KiB chunks and collect the complete message."
+  def decode_file(path, opts \\ []) do
+    collect(File.stream!(path, 65_536), opts)
   rescue
-    e in ParseError -> {:error, e}
+    e in File.Error -> {:error, e.reason}
+  end
+
+  defp collect(chunks, opts) do
+    with {:ok, acc} <- reduce(chunks, nil, &Collector.event/2, opts) do
+      {:tdm, header, segments} = Collector.finish(acc)
+      {:ok, %__MODULE__{header: header, segments: segments}}
+    end
+  end
+
+  @doc "Fold decoder events over an enumerable of binary chunks. See `Decoder`."
+  def reduce(chunks, acc, fun, opts \\ []) do
+    result =
+      Enum.reduce_while(chunks, {:ok, Decoder.new(opts), acc}, fn chunk, {:ok, dec, a} ->
+        case Decoder.feed(dec, chunk, a, fun) do
+          {:ok, _, _} = next -> {:cont, next}
+          error -> {:halt, error}
+        end
+      end)
+
+    with {:ok, dec, a} <- result, do: Decoder.finish(dec, a, fun)
+  end
+
+  @doc "Lazily emit events from binary chunks. Raises `ParseError` on malformed input."
+  def stream(chunks, opts \\ []) do
+    sink = fn event, events -> [event | events] end
+
+    Stream.transform(
+      chunks,
+      fn -> Decoder.new(opts) end,
+      fn chunk, dec ->
+        case Decoder.feed(dec, chunk, [], sink) do
+          {:ok, dec, events} -> {Enum.reverse(events), dec}
+          {:error, e} -> raise e
+        end
+      end,
+      fn dec ->
+        case Decoder.finish(dec, [], sink) do
+          {:ok, events} -> {Enum.reverse(events), dec}
+          {:error, e} -> raise e
+        end
+      end,
+      fn _ -> :ok end
+    )
   end
 
   def encode_to_iodata(%__MODULE__{} = message, opts \\ []) do

@@ -14,8 +14,16 @@ defmodule Orbital.Ccsds.Ndm.Xml do
   end
 
   def reduce(bytes, collection, families, init, acc, fun) do
-    state = %{
+    state = new(collection, families, init, acc, fun)
+    result = Orbital.Ccsds.Syntax.Xml.reduce(bytes, state, &handle/3)
+    unless result.started, do: ParseError.fail(:unsupported_message, nil, "root")
+    result.messages
+  end
+
+  def new(collection, families, init, acc, fun) do
+    %{
       collection: collection,
+      index: nil,
       families: families,
       init: init,
       family: nil,
@@ -29,20 +37,16 @@ defmodule Orbital.Ccsds.Ndm.Xml do
       wrappers: MapSet.new(),
       seen: MapSet.new()
     }
-
-    result = Orbital.Ccsds.Syntax.Xml.reduce(bytes, state, &handle/3)
-    unless result.started, do: ParseError.fail(:unsupported_message, nil, "root")
-    result.messages
   end
 
-  defp handle({:start, ns, tag, attrs}, line, s), do: enter(s, ns, tag, attrs, line)
+  def handle({:start, ns, tag, attrs}, line, s), do: enter(s, ns, tag, attrs, line)
 
-  defp handle(
-         {:leaf, ns, tag, attrs, raw, _},
-         line,
-         %{stack: ["stateVector" | _], builder: %{type: :oem}} = s
-       )
-       when ns in @xmlns and tag != "COMMENT" do
+  def handle(
+        {:leaf, ns, tag, attrs, raw, _},
+        line,
+        %{stack: ["stateVector" | _], builder: %{type: :oem}} = s
+      )
+      when ns in @xmlns and tag != "COMMENT" do
     unit =
       case attrs do
         [] -> nil
@@ -53,7 +57,7 @@ defmodule Orbital.Ccsds.Ndm.Xml do
     s.family.state_field(s, tag, Orbital.Ccsds.Syntax.Whitespace.trim(raw), unit, line)
   end
 
-  defp handle({:leaf, ns, tag, attrs, raw, close}, line, s) do
+  def handle({:leaf, ns, tag, attrs, raw, close}, line, s) do
     s = enter(s, ns, tag, attrs, line)
 
     text =
@@ -69,18 +73,20 @@ defmodule Orbital.Ccsds.Ndm.Xml do
     leave(s, text, if(container, do: close, else: line))
   end
 
-  defp handle({:text, text}, line, s) do
+  def handle({:text, text}, line, s) do
     if Orbital.Ccsds.Syntax.Whitespace.trim(text) != "",
       do: ParseError.fail(:unexpected_text, line, hd(s.stack))
 
     s
   end
 
-  defp handle(:end, line, s), do: leave(s, "", line)
+  def handle(:end, line, s), do: leave(s, "", line)
 
   defp leave(%{stack: [tag | rest]} = s, text, line) do
     s = stop(s, List.first(rest), tag, text, line)
     %{s | stack: rest}
+  rescue
+    e in ParseError -> raise ParseError.locate(e, s)
   end
 
   defp enter(s, ns, tag, attrs, line) do
@@ -135,7 +141,7 @@ defmodule Orbital.Ccsds.Ndm.Xml do
     {type, family} = Map.fetch!(s.families, tag)
     builder = family.new(type, attrs["version"], line)
     builder = if s.init, do: s.init.(builder), else: builder
-    %{s | family: family, builder: builder, seen: MapSet.new()}
+    %{s | family: family, builder: builder, seen: MapSet.new(), index: nil}
   end
 
   defp start(s, parent, tag, _, line)
@@ -152,7 +158,8 @@ defmodule Orbital.Ccsds.Ndm.Xml do
 
     %{
       s
-      | wrappers: MapSet.new(),
+      | index: if(s.builder.type == :tdm, do: (s.index || -1) + 1),
+        wrappers: MapSet.new(),
         seen:
           s.seen |> MapSet.put("segment") |> MapSet.delete("metadata") |> MapSet.delete("data")
     }

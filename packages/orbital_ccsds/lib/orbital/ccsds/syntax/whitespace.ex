@@ -9,7 +9,15 @@ defmodule Orbital.Ccsds.Syntax.Whitespace do
   def leading(<<c, rest::binary>>) when c in [9, 10, 11, 12, 13, 32], do: leading(rest)
   def leading(<<c, _::binary>> = t) when c >= 128, do: String.trim_leading(t)
   def leading(t), do: t
-  def trailing(t), do: trailing(t, byte_size(t))
+  def trailing(""), do: ""
+
+  def trailing(t) do
+    case :binary.last(t) do
+      c when c in 33..127 -> t
+      _ -> trailing(t, byte_size(t))
+    end
+  end
+
   defp trailing(_, 0), do: ""
 
   defp trailing(t, n) do

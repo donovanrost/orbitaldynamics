@@ -1,9 +1,42 @@
 defmodule Orbital.Ccsds.Tdm.Xml do
   @moduledoc false
   alias Orbital.Ccsds.{ParseError, Tdm.Builder, Tdm.Fields}
-  defdelegate new(type, version, line), to: Builder
+  alias Orbital.Ccsds.Tdm.Collector
+  def new(type, version, line), do: %{Builder.new(type, version, line) | sink: &Collector.event/2}
   defdelegate metadata(builder, line), to: Builder
-  defdelegate finish(builder, line), to: Builder
+
+  def finish(builder, line) do
+    acc = Builder.finish(builder, line)
+    if builder.collect, do: Collector.finish(acc), else: acc
+  end
+
+  # Two literal leaves with no attributes need no namespace or unit work.
+  # All other observations, including split ones, use the regular callbacks.
+  def shortcut(ns, "observation", bytes, line, %{stack: ["data" | _]} = s)
+      when ns in ["", "urn:ccsds:schema:ndmxml"] do
+    with {"EPOCH", [], epoch, "\n<" <> rest} <- simple_child(bytes),
+         {key, [], text, "\n</observation>" <> tail} <- Orbital.Ccsds.Syntax.Xml.leaf(rest),
+         true <- key != "EPOCH" do
+      row =
+        Builder.record(
+          s.builder,
+          key,
+          Orbital.Ccsds.Syntax.Whitespace.trim(epoch),
+          Orbital.Ccsds.Syntax.Whitespace.trim(text),
+          :xml,
+          line + 2
+        )
+
+      {tail, line + 3, %{s | builder: row}}
+    else
+      _ -> nil
+    end
+  end
+
+  def shortcut(_, _, _, _, _), do: nil
+  defp simple_child("\n<" <> rest), do: Orbital.Ccsds.Syntax.Xml.leaf(rest)
+  defp simple_child(_), do: nil
+
   def container?(key), do: key in ~w(header metadata observation)
 
   def attribute?(tag, key, parent),
@@ -32,6 +65,9 @@ defmodule Orbital.Ccsds.Tdm.Xml do
   end
 
   def start(_, _, key, _, line), do: ParseError.fail(:unexpected_block, line, key)
+
+  def stop(state, "tdm", "header", _, line),
+    do: %{state | builder: Builder.close_header(state.builder, line)}
 
   def stop(state, _, "COMMENT", value, line),
     do: %{state | builder: Builder.comment(state.builder, value, line)}

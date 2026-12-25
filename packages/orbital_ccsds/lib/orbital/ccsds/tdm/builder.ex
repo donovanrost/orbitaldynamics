@@ -5,14 +5,20 @@ defmodule Orbital.Ccsds.Tdm.Builder do
 
   defstruct [
     :version,
-    :header,
     :config,
+    :index,
+    :sink,
+    :acc,
+    batch_size: 1024,
+    collect: true,
+    rows: [],
+    count: 0,
+    comment_bytes: 0,
+    comment_count: 0,
     type: :tdm,
     mode: :header,
     values: %{},
     comments: [],
-    segment: %Segment{},
-    segments: [],
     last: %{}
   ]
 
@@ -21,12 +27,22 @@ defmodule Orbital.Ccsds.Tdm.Builder do
     %__MODULE__{version: version}
   end
 
-  def comment(%{mode: mode, values: value, segment: segment} = builder, text, line) do
+  def comment(%{mode: mode, values: value, count: count} = builder, text, line) do
     unless (mode in [:header, :metadata] and value == %{}) or
-             (mode == :data and segment.observations == []),
+             (mode == :data and count == 0),
            do: ParseError.fail(:unexpected_comment, line, "COMMENT")
 
-    %{builder | comments: [text | builder.comments]}
+    bytes = builder.comment_bytes + byte_size(text)
+
+    if bytes > 1_048_576 or builder.comment_count >= 16_384,
+      do: ParseError.fail(:comment_limit, line, "COMMENT")
+
+    %{
+      builder
+      | comments: [detach(text) | builder.comments],
+        comment_bytes: bytes,
+        comment_count: builder.comment_count + 1
+    }
   end
 
   def field(%{mode: mode} = builder, key, value, line) when mode in [:header, :metadata] do
@@ -34,55 +50,88 @@ defmodule Orbital.Ccsds.Tdm.Builder do
     unless key in keys, do: ParseError.fail(:unknown_keyword, line, key)
     if Map.has_key?(builder.values, key), do: ParseError.fail(:duplicate_keyword, line, key)
     Fields.version!(key, builder.version, line)
-    %{builder | values: Map.put(builder.values, key, Fields.read(key, value, line, :kvn))}
+    %{builder | values: Map.put(builder.values, key, detach(Fields.read(key, value, line, :kvn)))}
   end
 
   def field(_, key, _, line), do: ParseError.fail(:unexpected_block, line, key)
 
-  def metadata(%{mode: :header} = builder, line) do
+  def close_header(builder, line) do
     header = Common.header(builder.values, builder.version, Enum.reverse(builder.comments), line)
-    metadata(%{builder | mode: :done, header: header}, line)
+    emit(%{builder | mode: :done}, {:header, header})
   end
 
+  def metadata(%{mode: :header} = builder, line), do: metadata(close_header(builder, line), line)
+
   def metadata(%{mode: :done} = builder, _),
-    do: %{builder | mode: :metadata, values: %{}, comments: [], segment: %Segment{}, last: %{}}
+    do: %{
+      builder
+      | mode: :metadata,
+        values: %{},
+        comments: [],
+        comment_count: 0,
+        comment_bytes: 0,
+        count: 0,
+        index: (builder.index || -1) + 1,
+        last: %{}
+    }
 
   def metadata(_, line), do: ParseError.fail(:unexpected_block, line, "META_START")
 
   def close_meta(%{mode: :metadata} = builder, line) do
     config = configuration(builder.values, builder.version, line)
 
-    segment = %{
-      builder.segment
-      | metadata: builder.values,
-        comments: comments(%{}, :metadata, builder.comments)
+    segment = %Segment{
+      metadata: builder.values,
+      comments: comments(%{}, :metadata, builder.comments)
     }
 
-    %{builder | segment: segment, config: config, mode: :after_meta, comments: []}
+    emit(
+      %{
+        builder
+        | config: config,
+          mode: :after_meta,
+          values: %{},
+          comments: [],
+          comment_count: 0,
+          comment_bytes: 0
+      },
+      {:segment, builder.index, segment}
+    )
   end
 
   def close_meta(_, line), do: ParseError.fail(:unexpected_block, line, "META_STOP")
   def data(%{mode: :after_meta} = builder, _), do: %{builder | mode: :data}
   def data(_, line), do: ParseError.fail(:unexpected_block, line, "DATA_START")
 
-  def close_data(%{mode: :data, segment: segment} = builder, line) do
-    if segment.observations == [], do: ParseError.fail(:missing_observation, line, "data")
+  def close_data(%{mode: :data, count: 0}, line),
+    do: ParseError.fail(:missing_observation, line, "data")
 
-    segment = %{
-      segment
-      | observations: Enum.reverse(segment.observations),
-        comments: comments(segment.comments, :data, builder.comments)
-    }
+  def close_data(%{mode: :data} = builder, _) do
+    builder = flush(builder)
 
-    %{builder | mode: :done, segments: [segment | builder.segments]}
+    emit(
+      %{builder | mode: :done, comments: [], last: %{}, config: nil},
+      {:segment_end, builder.index, Enum.reverse(builder.comments)}
+    )
   end
 
   def close_data(_, line), do: ParseError.fail(:unexpected_block, line, "DATA_STOP")
+
+  defp flush(%{rows: []} = b), do: b
+  defp flush(b), do: emit(%{b | rows: []}, {:observations, b.index, Enum.reverse(b.rows)})
+  defp emit(b, event), do: %{b | acc: b.sink.(event, b.acc)}
+
+  defp detach(text) when is_binary(text) and byte_size(text) > 64 do
+    if :binary.referenced_byte_size(text) > byte_size(text), do: :binary.copy(text), else: text
+  end
+
+  defp detach(value), do: value
+
   defp comments(metadata, _, []), do: metadata
   defp comments(metadata, key, values), do: Map.put(metadata, key, Enum.reverse(values))
 
   def finish(%{mode: :done} = builder, _),
-    do: {:tdm, builder.header, Enum.reverse(builder.segments)}
+    do: builder.acc
 
   def finish(_, line), do: ParseError.fail(:missing_keyword, line, "DATA_STOP")
 
@@ -162,14 +211,13 @@ defmodule Orbital.Ccsds.Tdm.Builder do
 
   def record(builder, key, epoch, text, format, line) do
     key = Fields.canonical(key) || ParseError.fail(:unknown_keyword, line, key)
+    epoch = detach(epoch)
     last = validate_epoch(builder.config, builder.last, builder.version, key, epoch, line)
-    row = {key, epoch, Fields.read(key, text, line, format)}
-
-    %{
-      builder
-      | last: last,
-        segment: %{builder.segment | observations: [row | builder.segment.observations]}
-    }
+    {shared, _} = last.current_epoch
+    row = {key, shared, detach(Fields.read(key, text, line, format))}
+    count = builder.count + 1
+    builder = %{builder | last: last, rows: [row | builder.rows], count: count}
+    if rem(count, builder.batch_size) == 0, do: flush(builder), else: builder
   end
 
   def validate_epoch(config, last, version, key, epoch, line) do
@@ -185,10 +233,14 @@ defmodule Orbital.Ccsds.Tdm.Builder do
       do: ParseError.fail(:missing_keyword, line, "RECEIVE_BAND")
 
     # Interleaved channels often share the exact time tag.
-    point =
+    {point, last} =
       case last[:current_epoch] do
-        {^epoch, point} -> point
-        _ -> Common.check_epoch(epoch, config.scale, line, key)
+        {^epoch, point} ->
+          {point, last}
+
+        _ ->
+          point = Common.check_epoch(epoch, config.scale, line, key)
+          {point, Map.put(last, :current_epoch, {epoch, point})}
       end
 
     # Transmit epochs may precede the reception span by the one-way light time
@@ -206,7 +258,7 @@ defmodule Orbital.Ccsds.Tdm.Builder do
         ParseError.fail(:unordered_epoch, line, key)
 
       _ ->
-        last |> Map.put(key, point) |> Map.put(:current_epoch, {epoch, point})
+        Map.put(last, key, point)
     end
   end
 end

@@ -40,6 +40,9 @@ defmodule Orbital.Ccsds.Tdm.Fields do
   @nonnegative expand.(
                  ~w(TEMPERATURE RANGE_MODULUS TRANSMIT_DELAY_n RECEIVE_DELAY_n TROPO_DRY TROPO_WET)
                )
+  @phase_table Map.from_keys(@phase, true)
+  @positive_table Map.from_keys(@positive, true)
+  @nonnegative_table Map.from_keys(@nonnegative, true)
   @indices for prefix <-
                  ~w(RECEIVE_FREQ TRANSMIT_FREQ TRANSMIT_FREQ_RATE RECEIVE_PHASE_CT TRANSMIT_PHASE_CT EPHEMERIS_NAME TRANSMIT_DELAY RECEIVE_DELAY),
                i <- 1..5,
@@ -56,6 +59,12 @@ defmodule Orbital.Ccsds.Tdm.Fields do
 
   def version!(_, _, _), do: :ok
 
+  def read(key, value, line, _)
+      when is_map_key(@observation_table, key) and not is_map_key(@phase_table, key) and
+             key != "DOPPLER_COUNT" do
+    domain(key, Number.read(value, line, key), line)
+  end
+
   def read(key, value, line, format) do
     value =
       cond do
@@ -65,10 +74,7 @@ defmodule Orbital.Ccsds.Tdm.Fields do
         key == "DOPPLER_COUNT" ->
           decimal_integer(key, value, line)
 
-        key in @phase ->
-          value
-
-        is_map_key(@observation_table, key) or key in @numeric ->
+        key in @numeric ->
           Number.read(value, line, key)
 
         true ->
@@ -131,7 +137,7 @@ defmodule Orbital.Ccsds.Tdm.Fields do
   def validate(key, value, line) do
     valid =
       cond do
-        key in @phase ->
+        is_map_key(@phase_table, key) ->
           is_binary(value) and Regex.match?(~r/\A[+-]?\d+(?:\.\d+)?\z/, value)
 
         key in @ints or key == "DOPPLER_COUNT" ->
@@ -147,12 +153,16 @@ defmodule Orbital.Ccsds.Tdm.Fields do
 
     unless valid, do: ParseError.fail(:invalid_value, line, key)
 
+    domain(key, value, line)
+  end
+
+  defp domain(key, value, line) do
     valid =
       cond do
-        key in @positive ->
+        is_map_key(@positive_table, key) ->
           value > 0
 
-        key in @nonnegative ->
+        is_map_key(@nonnegative_table, key) ->
           value >= 0
 
         key in ~w(ANGLE_1 ANGLE_2) ->

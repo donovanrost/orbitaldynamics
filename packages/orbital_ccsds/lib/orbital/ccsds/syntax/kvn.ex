@@ -1,6 +1,61 @@
 defmodule Orbital.Ccsds.Syntax.Kvn do
   @moduledoc false
   import Orbital.Ccsds.Syntax.Whitespace, only: [trim: 1, leading: 1, trailing: 1]
+  alias Orbital.Ccsds.ParseError
+
+  # Physical lines in the 254-byte profile. Commit a break immediately,
+  # swallowing its complementary byte even if it arrives on the next read.
+  def new, do: {"", nil, 1}
+
+  def feed({carry, skip, n}, bytes, acc, fun) do
+    bytes =
+      case bytes do
+        <<^skip, rest::binary>> -> rest
+        _ -> bytes
+      end
+
+    pattern =
+      if :binary.match(bytes, "\r") == :nomatch,
+        do: "\n",
+        else: :binary.compile_pattern(["\r", "\n"])
+
+    {tail, skip, n, acc} = chunk_lines(bytes, carry, n, acc, pattern, fun)
+    {{tail, skip, n}, acc}
+  end
+
+  def finish({"", _, n}, acc, _), do: {acc, max(1, n - 1)}
+  def finish({carry, _, n}, acc, fun), do: {fun.(carry, acc, n), n}
+
+  defp chunk_lines(bytes, carry, n, b, pattern, fun) do
+    case :binary.match(bytes, pattern) do
+      {len, _} ->
+        check_length(byte_size(carry) + len, n, b)
+        <<text::binary-size(^len), ending, rest::binary>> = bytes
+        b = fun.(join(carry, text), b, n)
+        other = if ending == 10, do: 13, else: 10
+
+        case rest do
+          "" -> {"", other, n + 1, b}
+          <<^other, tail::binary>> -> chunk_lines(tail, "", n + 1, b, pattern, fun)
+          _ -> chunk_lines(rest, "", n + 1, b, pattern, fun)
+        end
+
+      :nomatch ->
+        check_length(byte_size(carry) + byte_size(bytes), n, b)
+        {join(carry, bytes), nil, n, b}
+    end
+  end
+
+  defp join("", text), do: text
+  defp join(carry, text), do: carry <> text
+  defp check_length(length, _, _) when length <= 254, do: :ok
+
+  defp check_length(_, n, b) do
+    ParseError.fail(:invalid_line, n, "KVN")
+  rescue
+    e in ParseError -> raise ParseError.locate(e, b)
+  end
+
   def reduce(bytes, acc, fun, max_length \\ :unlimited), do: lines(bytes, acc, fun, 1, max_length)
   # ADM and CDM permit CR, LF and either two-character pair. Validate before trimming
   # so controls in padding and overlength blank lines retain their locations.
@@ -89,10 +144,10 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
     end
   end
 
-  defp token("COMMENT"), do: {:comment, ""}
-  defp token(<<"COMMENT", c, rest::binary>>) when c in [32, 9], do: {:comment, String.trim(rest)}
+  def token("COMMENT"), do: {:comment, ""}
+  def token(<<"COMMENT", c, rest::binary>>) when c in [32, 9], do: {:comment, String.trim(rest)}
 
-  defp token(text) do
+  def token(text) do
     case :binary.match(text, "=") do
       {len, _} ->
         <<key::binary-size(^len), ?=, value::binary>> = text
