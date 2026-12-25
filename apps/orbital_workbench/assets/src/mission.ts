@@ -14,7 +14,7 @@ export const NOUN = { fleet: "fleet group", target: "target", request: "request"
 /** Fields whose draft text is kept as text rather than parsed as a number. */
 const TEXT = new Set(["design_id", "target", "model", "fidelity", "activity_type"])
 /** Numbers that may be left blank to fall back to a default. */
-const OPTIONAL = new Set(["spacing_deg", "booked_at_s", "initial_wh", "maneuver_w", "payload_w"])
+const OPTIONAL = new Set(["spacing_deg", "booked_at_s", "initial_wh", "max_depth_of_discharge", "maneuver_w", "payload_w"])
 /** On/off fields that may be absent from the saved document. */
 const BOOLEAN = new Set(["needs_uplink", "uplink"])
 /** Request times are edited as seconds after the mission epoch. */

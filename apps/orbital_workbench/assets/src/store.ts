@@ -1,7 +1,7 @@
 import { reactive, watch } from "vue"
 import { api, ApiError } from "./api"
 import { connectRuns } from "./socket"
-import { clamp, fmtRunTime, shortId } from "./format"
+import { humanize, clamp, fmtRunTime, shortId } from "./format"
 import { executed, stageMeta } from "./domain"
 import { applyDrafts, cannotDelete, findItem, generate, itemPrefix, items, newItem, newRequest, NOUN, stationFromSite, type GenerateSpec, type ItemKind } from "./mission"
 import type { ProposedGrid } from "./draw/map"
@@ -77,7 +77,6 @@ export const store = reactive({
     search: "",
     filters: {} as Record<string, Record<string, [string, string]>>,
     origins: { built_in: true, team: true },
-    verifiedOnly: false,
     showRecorded: false,
     sort: { col: "name", dir: 1 },
     pinned: [] as string[],
@@ -382,7 +381,7 @@ export async function boot() {
     const ws = await api.workspace()
     store.libraryVersion = ws.library_version
     store.spacecraft = ws.spacecraft
-    store.componentKinds = ws.component_kinds ?? []
+    store.componentKinds = catalogKinds(ws)
     store.components = ws.components ?? []
     store.groundSites = ws.ground_sites ?? []
     store.studies = ws.studies
@@ -708,33 +707,16 @@ export async function refreshCatalog() {
   const ws = await api.workspace()
   store.spacecraft = ws.spacecraft
   store.components = ws.components
-  store.componentKinds = ws.component_kinds
+  store.componentKinds = catalogKinds(ws)
 }
 
-export async function createComponent(kind: string) {
-  try {
-    const label = kindOf(kind)?.label ?? "Component"
-    const c = await api.createComponent({ kind, name: `New ${label.toLowerCase()}`, datasheet: {}, sources: [] })
-    await refreshCatalog()
-    select({ kind: "component", id: c.id })
-  } catch (e) {
-    fail(e)
-  }
-}
-
-export async function updateComponent(id: string, patch: Partial<Component>, message?: string) {
-  store.saving = true
-  try {
-    await api.updateComponent(id, patch)
-    await refreshCatalog()
-    if (message) toast(message)
-    return true
-  } catch (e) {
-    fail(e)
-    return false
-  } finally {
-    store.saving = false
-  }
+function catalogKinds(ws: { component_kinds: ComponentKind[]; components: Component[] }): ComponentKind[] {
+  const groups: Record<string,string> = { flat_mirror: "Payload", imaging_camera: "Payload", battery: "Power", solar_panel: "Power", reaction_wheel: "Attitude" }
+  const known = new Map(ws.component_kinds.map(k => [k.id, k]))
+  return [...new Set([...known.keys(), ...ws.components.map(c => c.kind)])].map(id => ({
+    id, label: humanize(id), group: groups[id] ?? "Equipment", supported: known.has(id),
+    fields: known.get(id)?.fields ?? [], default_placement: known.get(id)?.default_placement ?? null
+  }))
 }
 
 export async function duplicateComponent(id: string) {

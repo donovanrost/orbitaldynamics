@@ -76,6 +76,28 @@ defmodule OrbitalWorkbenchWeb.ApiController do
          do: json(conn, WorkbenchJSON.study(study))
   end
 
+  def component_options(conn, %{"record" => r}) when is_map(r) do
+    record =
+      Map.merge(r, %{
+        "schema_contract" => "component_record.v1",
+        "id" => "team.draft",
+        "record_revision" => "1"
+      })
+
+    case Orbital.Components.Record.issues(record) do
+      [] ->
+        json(conn, %{
+          options: Catalog.Bindings.options(record),
+          selections: Catalog.Bindings.defaults(record)
+        })
+
+      issues ->
+        {:error, issues}
+    end
+  end
+
+  def component_options(_, _), do: {:error, "Expected a record."}
+
   def show_component(conn, %{"id" => id}) do
     with {:ok, c} <- fetch(fn -> Catalog.get_component!(id) end),
          do: json(conn, WorkbenchJSON.component(c))

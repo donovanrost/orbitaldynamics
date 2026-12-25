@@ -27,8 +27,8 @@ defmodule OrbitalWorkbench.Catalog.Cache do
   @impl true
   def handle_call({:put, group, key, value}, _, state) do
     limit = if group in [:snapshot, :parts], do: 2, else: 128
-    index = Map.get(state,group,0)
-    slot = {:slot,group,index}
+    index = Map.get(state, group, 0)
+    slot = {:slot, group, index}
 
     case :ets.lookup(__MODULE__, slot) do
       [{_, old}] -> :ets.delete(__MODULE__, {group, old})
@@ -36,6 +36,6 @@ defmodule OrbitalWorkbench.Catalog.Cache do
     end
 
     :ets.insert(__MODULE__, [{slot, key}, {{group, key}, value}])
-    {:reply, :ok, Map.put(state,group,rem(index+1,limit))}
+    {:reply, :ok, Map.put(state, group, rem(index + 1, limit))}
   end
 end

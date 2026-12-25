@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from "vue"
+import { ref, computed } from "vue"
+import { api } from "../../api"
 import Section from "../Section.vue"
-import { store, kindOf, componentById, editAssembly, select } from "../../store"
+import { store, kindOf, componentById, editAssembly, select, refreshCatalog } from "../../store"
 import { fmtNum } from "../../format"
 
 const props = defineProps<{ designId: string; lineId: string }>()
@@ -29,6 +30,15 @@ const remove = () =>
   editAssembly(props.designId, (a) => {
     a.parts = a.parts.filter((x) => x.id !== props.lineId)
   }).then((ok) => ok && (store.designLine = null))
+const mass = ref<number>()
+const error = ref("")
+async function allocate() {
+  if (!c.value || !mass.value) return
+  try {
+    await api.allocateMass(props.designId, c.value.id, mass.value)
+    await refreshCatalog()
+  } catch (e) { error.value = String(e) }
+}
 </script>
 
 <template>
@@ -56,18 +66,16 @@ const remove = () =>
       </template>
     </div>
   </Section>
-  <Section v-if="c && kind" title="Datasheet">
+  <Section v-if="c" title="Pinned models" :aside="`Revision ${c.revision}`">
     <div class="props">
-      <template v-for="f in kind.fields.filter((x) => x.used)" :key="f.id">
-        <div class="k">{{ f.label }}</div>
-        <div class="v">{{ c.datasheet[f.id]?.value == null ? "—" : `${fmtNum(c.datasheet[f.id].value, 3)} ${f.unit === "fraction" ? "" : f.unit}` }}</div>
+      <div v-for="v in c.variants" :key="v" class="full mono">{{ v }}</div>
+      <p v-for="issue in craft.compiled?.issues.filter(i => i.line_id === lineId)" :key="issue.path" class="note full">{{ issue.path }} · {{ issue.message }}</p>
+      <template v-if="c.kind === 'flat_mirror' && c.origin === 'team' && c.values.unit_mass_kg == null">
+        <label class="k" for="allocate">Move from structure (kg)</label>
+        <input id="allocate" v-model.number="mass" type="number" min="0" step="any" />
+        <button class="btn full" @click="allocate">Allocate mirror mass</button>
+        <p v-if="error" role="alert" class="full">{{ error }}</p>
       </template>
-    </div>
-  </Section>
-  <Section v-if="kind" title="Model" :open="false">
-    <div class="props">
-      <p class="note full">{{ kind.model.summary }}</p>
-      <p class="note full"><b>Not modelled:</b> {{ kind.model.ignores }}</p>
     </div>
   </Section>
 </template>

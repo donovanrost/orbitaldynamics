@@ -18,6 +18,10 @@ const vec = (v?: number[]) => (v ?? []).map((x) => fmtNum(x, 3)).join(", ")
 const compiled = computed(() => craft.value.compiled)
 const b = computed(() => compiled.value?.budgets)
 
+const setParameter = (name: string, unit: string, raw: string) =>
+  editAssembly(props.id, asm => {
+    if (raw && Number.isFinite(Number(raw))) asm.parameters[name] = { value: Number(raw), unit, source: { transcription: "assumed", basis: "Design editor setting" } }
+  })
 const setTarget = (field: string, raw: string) =>
   editAssembly(props.id, (asm) => {
     const n = raw.trim() === "" ? null : Number(raw)
@@ -79,6 +83,15 @@ const THERMAL = [
     </div>
   </Section>
   <template v-if="a && compiled && b">
+    <Section v-if="Object.keys(compiled.parameter_units ?? {}).length" title="Design parameters">
+      <div class="props">
+        <template v-for="(unit,name) in compiled.parameter_units" :key="name">
+          <label class="k" :for="`param-${name}`">{{ name.replaceAll('_',' ') }}</label>
+          <span class="inp"><input :id="`param-${name}`" type="number" step="any" :value="a.parameters[name]?.value" @change="setParameter(name,unit,($event.target as HTMLInputElement).value)" /><em>{{ unit }}</em></span>
+        </template>
+      </div>
+    </Section>
+    <p v-for="issue in compiled.issues" :key="issue.path" class="note">{{ issue.path }} · {{ issue.message }}</p>
     <Section title="Targets">
       <div class="props">
         <label class="k" for="tgt-mass">Launch mass limit</label>

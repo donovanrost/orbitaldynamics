@@ -79,6 +79,7 @@ defmodule OrbitalWorkbench.MixProject do
         "deps.unlock --unused",
         "format",
         "cmd --cd assets npm run typecheck",
+        "cmd --cd assets npm test",
         "test"
       ]
     ]

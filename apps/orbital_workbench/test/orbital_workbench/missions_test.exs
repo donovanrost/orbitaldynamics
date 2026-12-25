@@ -259,7 +259,17 @@ defmodule OrbitalWorkbench.MissionsTest do
     assert {:error, message} = Missions.run_inputs(study)
     assert message =~ "requires a battery"
     panel_id = parts["Generic deployable panel · 2 m²"]
-    {:ok,design}=Catalog.save_assembly(design,update_in(no_battery,["parts"],&Enum.reject(&1,fn p->p["component_id"]==panel_id end)))
+
+    {:ok, design} =
+      Catalog.save_assembly(
+        design,
+        update_in(
+          no_battery,
+          ["parts"],
+          &Enum.reject(&1, fn p -> p["component_id"] == panel_id end)
+        )
+      )
+
     {:ok, inputs} = Missions.run_inputs(study)
     assert hd(inputs["mission"]["assets"])["resource_budgets"]["energy_wh"] == 0
 
@@ -524,5 +534,63 @@ defmodule OrbitalWorkbench.MissionsTest do
     {_, stage} = run!(hot_doc.(small))
     assert stage["activities"] == []
     assert [%{"status" => "unfulfilled"}] = stage["requests"]
+  end
+
+  test "installed assets and evidence match direct compilation, instantiation and study expansion",
+       ctx do
+    alias Orbital.MissionReference.Design
+    alias OrbitalWorkbench.Catalog.Store
+    alias Orbital.Artifact.Encoding
+    snapshot = Store.snapshot(Catalog.components_map())
+
+    for name <- ["Generic flat mirror · 400 m²", "Generic frame camera"] do
+      craft = build(ctx.craft, ctx.parts, payload: name)
+
+      doc =
+        document(craft, "detailed")
+        |> put_in(["fleet", Access.at(0), "operating_conditions", "base_load_w"], 0)
+        |> put_in(["fleet", Access.at(0), "operating_conditions", "max_depth_of_discharge"], 0.65)
+
+      {:ok, result} = Missions.compile(doc)
+      [asset] = result["mission"]["assets"]
+      id = asset["id"]
+      provenance = result["design_provenance"][id]
+      design = provenance["design"]
+      conditions = provenance["conditions"]
+      {:ok, c} = Design.compile(design, snapshot)
+      {:ok, study} = Design.instantiate(c, conditions)
+      rows = result["planning"]["resources"]["assets"][id]
+      assert asset["resource_budgets"]["energy_wh"] == 650
+
+      for {actual, expected} <- [
+            {rows, study.hardware["resources"]},
+            {asset["payloads"], study.hardware["payloads"]},
+            {asset["dry_mass_kg"], study.dry_mass_kg},
+            {provenance["evidence"]["mass_budget"], c.mass_budget},
+            {provenance["evidence"]["fidelity"], c.fidelity},
+            {provenance["evidence"]["study_binding"], study.evidence}
+          ] do
+        assert Encoding.canonical_json(actual) == Encoding.canonical_json(expected)
+      end
+
+      study_input =
+        result["planning"]
+        |> put_in(~w(resources assets), %{})
+        |> update_in(["path_constraints", "assets", id, "modes"], fn modes ->
+          Map.new(modes, fn {k, v} -> {k, Map.delete(v, "power_load_w")} end)
+        end)
+        |> Map.merge(%{
+          "spacecraft_designs" => %{id => design},
+          "operating_conditions" => %{id => conditions}
+        })
+
+      manifest = Map.put(result["mission"], "assets", [Map.drop(asset, ~w(payloads dry_mass_kg))])
+
+      {expanded, planning, _} =
+        Design.Study.expand!(manifest, study_input, catalog_snapshot: snapshot)
+
+      assert expanded == result["mission"]
+      assert planning == result["planning"]
+    end
   end
 end

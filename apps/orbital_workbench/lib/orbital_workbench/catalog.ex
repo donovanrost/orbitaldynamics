@@ -8,8 +8,37 @@ defmodule OrbitalWorkbench.Catalog do
   defdelegate components_map(), to: Store, as: :all
   def list_components, do: Map.values(components_map())
 
-  def get_component!(id),
-    do: components_map()[id] || raise(Ecto.NoResultsError, queryable: "components")
+  def get_component!(id) do
+    case Repo.one(
+           from c in "components", where: c.id == ^id, select: {c.record_id, c.content_hash}
+         ) do
+      {_, hash} when is_binary(hash) ->
+        Cache.fetch(:component, {id, hash}, fn ->
+          {r, b} =
+            Repo.one!(
+              from r in "component_revisions",
+                where: r.content_hash == ^hash,
+                select: {r.record, r.bindings}
+            )
+
+          OrbitalWorkbench.Catalog.Component.new(id, "team", Jason.decode!(r), Jason.decode!(b))
+        end)
+
+      {record_id, nil} ->
+        Cache.fetch(:component, {id, record_id}, fn ->
+          {_, generic} = Store.generic()
+          %{Map.fetch!(generic, record_id) | id: id}
+        end)
+
+      nil ->
+        {_, generic} = Store.generic()
+        c = Enum.find_value(generic, fn {_, c} -> if c.id == id, do: c end)
+
+        if c && not Repo.exists?(from p in "components", where: p.record_id == ^c.record["id"]),
+          do: c,
+          else: raise(Ecto.NoResultsError, queryable: "components")
+    end
+  end
 
   def create_component(attrs), do: Store.save(nil, attrs)
 
@@ -300,6 +329,14 @@ defmodule OrbitalWorkbench.Catalog do
     targets = assembly["targets"] || %{}
 
     cond do
+      not is_map(assembly["parameters"] || %{}) or
+          Enum.any?(assembly["parameters"] || %{}, fn {_, p} -> not is_map(p) end) ->
+        {:error, "Expected sourced design parameters."}
+
+      not is_map(bus["thermal"] || %{}) or
+          Enum.any?(parts, fn p -> not is_map(p) or not is_map(p["placement"] || %{}) end) ->
+        {:error, "Expected part placements and a thermal configuration."}
+
       length(parts) > 64 ->
         {:error, "A design can have at most 64 parts."}
 

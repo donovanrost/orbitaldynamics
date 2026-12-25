@@ -73,7 +73,7 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
   end
 
   def component(c) do
-    Cache.fetch(:inspector, c.sha256, fn ->
+    Cache.fetch(:inspector, {c.id, c.sha256}, fn ->
       {:ok, s} = Store.compose(%{c.id => c})
 
       {:ok, report} =

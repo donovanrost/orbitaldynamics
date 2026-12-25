@@ -23,14 +23,11 @@ const moved = (now: number | undefined, was: number) => now != null && Math.abs(
 const pendingPart = computed(() => (change.value?.chosen ? componentById(change.value.chosen) : null))
 watch(() => craft.value?.id, (id) => store.partChange && store.partChange.designId !== id && closePartChange())
 
-const SUBSYSTEMS: [string, string[]][] = [
-  ["Payload", ["illumination_mirror", "imaging_camera"]],
-  ["Power", ["battery", "solar_panel"]],
-  ["Attitude", ["reaction_wheel"]],
-]
+const SUBSYSTEMS = computed<[string, string[]][]>(() =>
+  [...new Set(store.componentKinds.map(k => k.group))].map(group => [group, store.componentKinds.filter(k => k.group === group).map(k => k.id)]))
 const linesOf = (kinds: string[]) => (a.value?.parts ?? []).filter((l) => kinds.includes(componentById(l.component_id)?.kind ?? ""))
-const value = (l: AssemblyPart, f: string) => componentById(l.component_id)?.datasheet[f]?.value ?? null
-const lineMass = (l: AssemblyPart) => (value(l, "mass_kg") ?? 0) * l.quantity
+const value = (l: AssemblyPart, f: string) => componentById(l.component_id)?.values[f] ?? null
+const lineMass = (l: AssemblyPart) => (value(l, "unit_mass_kg") ?? 0) * l.quantity
 const groupMass = (kinds: string[]) => linesOf(kinds).reduce((s, l) => s + lineMass(l), 0)
 const AXES: Record<string, number[]> = { "+X": [1, 0, 0], "−X": [-1, 0, 0], "+Y": [0, 1, 0], "−Y": [0, -1, 0], "+Z": [0, 0, 1], "−Z": [0, 0, -1] }
 const axisName = (v?: number[]) => (v ? Object.entries(AXES).find(([, x]) => x.every((n, i) => Math.abs(n - v[i]) < 1e-9))?.[0] ?? `(${v.map((x) => fmtNum(x, 2)).join(", ")})` : "")
@@ -42,11 +39,11 @@ function rating(l: AssemblyPart) {
   switch (c.kind) {
     case "battery": return `${fmtNum((value(l, "capacity_wh") ?? 0) * l.quantity)} Wh`
     case "solar_panel": {
-      const p = (value(l, "area_m2") ?? 0) * (value(l, "cell_efficiency") ?? 0) * 1361 * (value(l, "conditioning_efficiency") ?? 1)
+      const p = (value(l, "area_m2") ?? 0) * (value(l, "efficiency") ?? 0) * 1361 * (a.value?.parameters.bus_efficiency?.value ?? 1)
       return `${fmtNum(p * l.quantity, 0)} W peak`
     }
     case "reaction_wheel": return `${fmtNum(value(l, "momentum_capacity_nms"), 3)} N·m·s`
-    case "illumination_mirror": return `${fmtNum(value(l, "mirror_area_m2"))} m²`
+    case "flat_mirror": return `${fmtNum(value(l, "mirror_area_m2"))} m²`
     case "imaging_camera": return `${fmtNum(value(l, "columns"), 0)} × ${fmtNum(value(l, "rows"), 0)} px`
   }
   return ""
@@ -166,7 +163,7 @@ const selectedLine = computed(() => (a.value?.parts.some((p) => p.id === store.d
                       <td class="mono">{{ l.quantity }}</td>
                       <td>{{ placement(l) }}</td>
                       <td class="mono">{{ rating(l) }}</td>
-                      <td class="mono">{{ fmtNum(lineMass(l), 2) }} kg{{ value(l, "mass_kg") == null ? " ?" : "" }}</td>
+                      <td class="mono">{{ fmtNum(lineMass(l), 2) }} kg{{ value(l, "unit_mass_kg") == null ? " ?" : "" }}</td>
                       <td class="mono">{{ value(l, "steady_power_w") ? `${fmtNum((value(l, "steady_power_w") ?? 0) * l.quantity, 1)} W` : "—" }}</td>
                       <td @click.stop><div class="act"><button @click="openSwap(l)">Swap…</button><button :aria-label="`Remove ${componentById(l.component_id)?.name}`" @click="removeLine(l)">✕</button></div></td>
                     </tr>

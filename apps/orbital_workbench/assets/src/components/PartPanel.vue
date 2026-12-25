@@ -26,7 +26,7 @@ const specFields = computed(() => (kindOf(change.value.kind)?.fields ?? []).filt
 const specs = (id: string) =>
   specFields.value
     .map((f) => {
-      const v = componentById(id)?.datasheet[f.id]?.value
+      const v = componentById(id)?.values[f.id]
       return v == null ? null : `${f.label} ${fmtNum(v, 3)}${f.unit && f.unit !== "fraction" ? ` ${f.unit}` : ""}`
     })
     .filter(Boolean)

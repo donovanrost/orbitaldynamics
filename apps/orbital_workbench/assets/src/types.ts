@@ -55,11 +55,8 @@ export interface FieldSpec {
   id: string
   label: string
   unit: string
-  min: number
-  max: number
-  /** False when the datasheet value is recorded but the current model ignores it. */
+  property: string
   used: boolean
-  help: string | null
 }
 
 export interface ComponentKind {
@@ -67,21 +64,8 @@ export interface ComponentKind {
   label: string
   group: string
   fields: FieldSpec[]
-  model: { library_model: string; record: string | null; summary: string; ignores: string }
+  supported: boolean
   default_placement: Record<string, number[]> | null
-}
-
-export interface DatasheetValue {
-  value: number | null
-  source?: { document?: string; page?: string | number | null } | null
-  verified?: boolean
-}
-
-export interface SourceDoc {
-  id: string
-  title: string
-  revision?: string | null
-  url?: string | null
 }
 
 export interface Component {
@@ -92,11 +76,9 @@ export interface Component {
   part_number: string | null
   revision: string | null
   origin: "built_in" | "team"
-  datasheet: Record<string, DatasheetValue>
-  sources: SourceDoc[]
-  notes: string | null
+  values: Record<string, number>
+  variants: string[]
   used_by: { id: string; name: string }[]
-  updated_at: string
 }
 
 export interface AssemblyPart {
@@ -107,6 +89,7 @@ export interface AssemblyPart {
 }
 
 export interface Assembly {
+  parameters: Record<string, { value: number; unit: string; source: { transcription: string; basis: string } }>
   bus: {
     structure_mass_kg: number
     principal_moments_kg_m2: number[]
@@ -147,6 +130,7 @@ export interface PartChange {
 export type WorkspaceId = "missions" | "spacecraft" | "catalog"
 
 export interface Compiled {
+  parameter_units: Record<string,string>
   budgets: {
     mass_kg: number
     mass_by_kind: Record<string, number>
@@ -160,7 +144,7 @@ export interface Compiled {
   }
   payloads: Record<string, Record<string, number>>
   resource_models: { id: string; model: string; configuration: Record<string, unknown> }[]
-  issues: { severity: "error" | "warning" | "info"; message: string }[]
+  issues: { path?: string; line_id?: string; severity: "error" | "warning" | "info"; message: string }[]
 }
 
 export interface StudyParams {

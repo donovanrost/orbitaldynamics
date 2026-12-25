@@ -26,6 +26,7 @@ const run = computed(() => (store.run?.study_id === study.value.id ? store.run :
 const inRun = computed(() => (run.value ? groupAssets(g.value).filter((a) => run.value!.assets.some((x) => x.id === a)) : []))
 const conditionFields = [
   ["base_load_w","Base load","W",0], ["maneuver_w","Maneuver load","W",""], ["payload_w","Payload load","W",""],
+  ["max_depth_of_discharge","Depth of discharge (blank for pack rating)","0–1",""],
   ["initial_wh","Initial battery energy","Wh",""], ["initial_temperature_k","Initial temperature","K",295],
   ["sink_temperature_k","Sink temperature","K",290], ["atmospheric_transmission","Atmospheric transmission","",0.8],
   ["solar_irradiance_w_m2","Solar irradiance","W/m²",1361], ["solar_angular_diameter_deg","Solar angular diameter","°",0.53]

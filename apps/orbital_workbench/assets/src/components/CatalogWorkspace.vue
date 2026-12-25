@@ -2,7 +2,7 @@
 import { computed } from "vue"
 import Splitter from "./Splitter.vue"
 import ComponentInspector from "./inspect/ComponentInspector.vue"
-import { store, kindOf, createComponent } from "../store"
+import { store, kindOf } from "../store"
 import { fmtNum } from "../format"
 import type { Component, ComponentKind, FieldSpec } from "../types"
 
@@ -10,22 +10,22 @@ const SOLAR = 1361
 const cat = store.catalog
 const kind = computed(() => kindOf(cat.kind) ?? store.componentKinds[0])
 const groups = computed(() => [...new Set(store.componentKinds.map((k) => k.group))])
-const value = (c: Component, f: string) => c.datasheet[f]?.value ?? null
+const value = (c: Component, f: string) => c.values[f] ?? null
 
-// Columns a parts engineer compares on, derived from datasheet values.
+// Columns a parts engineer compares on, derived from selected values.
 type Column = (FieldSpec & { derived?: false }) | { id: string; label: string; unit: string; used: true; derived: true; f: (c: Component) => number | null }
 const ratio = (a: number | null, b: number | null) => (a != null && b ? a / b : null)
 const peak = (c: Component) => {
-  const [a, e] = [value(c, "area_m2"), value(c, "cell_efficiency")]
-  return a != null && e != null ? a * e * SOLAR * (value(c, "conditioning_efficiency") ?? 1) : null
+  const [a, e] = [value(c, "area_m2"), value(c, "efficiency")]
+  return a != null && e != null ? a * e * SOLAR : null
 }
 const DERIVED: Record<string, Column[]> = {
-  battery: [{ id: "wh_per_kg", label: "Energy density", unit: "Wh/kg", used: true, derived: true, f: (c) => ratio(value(c, "capacity_wh"), value(c, "mass_kg")) }],
+  battery: [{ id: "wh_per_kg", label: "Energy density", unit: "Wh/kg", used: true, derived: true, f: (c) => ratio(value(c, "capacity_wh"), value(c, "unit_mass_kg")) }],
   solar_panel: [
-    { id: "peak_w", label: "Peak power", unit: "W", used: true, derived: true, f: peak },
-    { id: "w_per_kg", label: "Specific power", unit: "W/kg", used: true, derived: true, f: (c) => ratio(peak(c), value(c, "mass_kg")) },
+    { id: "peak_w", label: "Array input", unit: "W", used: true, derived: true, f: peak },
+    { id: "w_per_kg", label: "Specific power", unit: "W/kg", used: true, derived: true, f: (c) => ratio(peak(c), value(c, "unit_mass_kg")) },
   ],
-  reaction_wheel: [{ id: "nms_per_kg", label: "Momentum / mass", unit: "N·m·s/kg", used: true, derived: true, f: (c) => ratio(value(c, "momentum_capacity_nms"), value(c, "mass_kg")) }],
+  reaction_wheel: [{ id: "nms_per_kg", label: "Momentum / mass", unit: "N·m·s/kg", used: true, derived: true, f: (c) => ratio(value(c, "momentum_capacity_nms"), value(c, "unit_mass_kg")) }],
 }
 const columns = computed<Column[]>(() => [...(kind.value?.fields ?? []).filter((f) => f.used || cat.showRecorded), ...(DERIVED[cat.kind] ?? [])])
 const cell = (c: Component, col: Column) => (col.derived ? col.f(c) : value(c, col.id))
@@ -40,7 +40,6 @@ const rows = computed(() => {
   return store.components
     .filter((c) => c.kind === k.id && cat.origins[c.origin])
     .filter((c) => !s || [c.name, c.manufacturer, c.part_number].some((x) => (x ?? "").toLowerCase().includes(s)))
-    .filter((c) => !cat.verifiedOnly || k.fields.filter((f) => f.used).every((f) => c.datasheet[f.id]?.verified))
     .filter((c) =>
       Object.entries(filters.value).every(([f, [lo, hi]]) => {
         const v = value(c, f)
@@ -59,18 +58,14 @@ const setRange = (f: string, i: 0 | 1, v: string) => {
 }
 const togglePin = (id: string) => (cat.pinned = cat.pinned.includes(id) ? cat.pinned.filter((x) => x !== id) : [...cat.pinned, id])
 const marker = (c: Component, col: Column) => {
-  if (col.derived) return { cls: "", title: "Derived from datasheet values" }
-  const e = c.datasheet[col.id]
-  if (!e) return { cls: "", title: "Not on the datasheet" }
-  if (c.origin === "built_in") return { cls: "", title: "Illustrative generic value" }
-  if (!e.source) return { cls: "nosrc", title: "No source document" }
-  return e.verified ? { cls: "", title: "Verified against its source" } : { cls: "unv", title: "Not yet verified against its source" }
+  if (col.derived) return { cls: "", title: "Derived from selected values" }
+  return { cls: "", title: c.values[col.id] == null ? "No selection" : "Selected by binding" }
 }
 const usedIn = (c: Component) => c.used_by.map((d) => d.name.split(" ·")[0]).join(", ")
 
 // Compare tray: the pinned parts of this kind, best value per row highlighted.
 const pinned = computed(() => cat.pinned.map((id) => store.components.find((c) => c.id === id)).filter((c): c is Component => !!c && c.kind === cat.kind))
-const LOWER_IS_BETTER = ["mass_kg", "steady_power_w", "peak_power_w", "jitter_nm", "degradation_pct_year"]
+const LOWER_IS_BETTER = ["unit_mass_kg", "steady_power_w", "peak_power_w", "jitter_nm", "degradation_pct_year"]
 function best(col: Column): number | null {
   const vs = pinned.value.map((c) => cell(c, col)).filter((v): v is number => v != null)
   // Only highlight a value that actually wins; a tie across every pinned part isn't a best.
@@ -107,8 +102,7 @@ const selectKind = (id: string) => {
           <h3>Show</h3>
           <label class="check"><input v-model="cat.origins.built_in" type="checkbox" /> Built-in generic parts</label>
           <label class="check"><input v-model="cat.origins.team" type="checkbox" /> Your team's parts</label>
-          <label class="check"><input v-model="cat.verifiedOnly" type="checkbox" /> Every model value verified</label>
-          <label class="check"><input v-model="cat.showRecorded" type="checkbox" /> Columns the model ignores</label>
+          <label class="check"><input v-model="cat.showRecorded" type="checkbox" /> Optional parameters</label>
         </div>
       </div>
       <Splitter edge="left" />
@@ -117,9 +111,9 @@ const selectKind = (id: string) => {
     <div class="center">
       <div class="ws-head">
         <h1>{{ kind?.label }}s</h1>
-        <span class="sub">{{ rows.length }} of {{ kind ? countOf(kind) : 0 }} · feeds the {{ kind?.model.library_model }} model</span>
+        <span class="sub">{{ rows.length }} of {{ kind ? countOf(kind) : 0 }}</span>
         <input v-model="cat.search" class="search grow" placeholder="Filter by name, maker or part number" aria-label="Filter parts" />
-        <button class="btn" @click="kind && createComponent(kind.id)">New {{ kind?.label.toLowerCase() }}</button>
+        <button class="btn" @click="cat.part = 'new'">New {{ kind?.label.toLowerCase() }}</button>
       </div>
       <div class="ws-body">
         <table class="parts">
@@ -176,8 +170,8 @@ const selectKind = (id: string) => {
       <div class="pane-head"><span class="pane-title">Part</span></div>
       <div class="scroll">
         <div class="insp">
-          <ComponentInspector v-if="cat.part && store.components.some((c) => c.id === cat.part)" :id="cat.part" :key="cat.part" />
-          <p v-else class="empty">Select a part to see its datasheet, sources and model.</p>
+          <ComponentInspector v-if="cat.part === 'new' || cat.part && store.components.some((c) => c.id === cat.part)" :id="cat.part" :key="cat.part === 'new' ? cat.kind : cat.part" />
+          <p v-else class="empty">Select a part to see its facts, sources and models.</p>
         </div>
       </div>
     </aside>

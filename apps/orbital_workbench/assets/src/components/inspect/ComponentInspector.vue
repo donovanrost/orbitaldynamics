@@ -1,227 +1,157 @@
 <script setup lang="ts">
+import { computed, onMounted, ref } from "vue"
 import AddToDesign from "../AddToDesign.vue"
-import { computed, ref } from "vue"
 import Section from "../Section.vue"
-import Field from "../Field.vue"
-import { store, hasDraft, revertDraft, select, kindOf, updateComponent, duplicateComponent, deleteComponent } from "../../store"
-import { fmtNum } from "../../format"
-import type { DatasheetValue, FieldSpec } from "../../types"
+import RecordView from "./RecordView.vue"
+import { api, ApiError } from "../../api"
+import { blankRecord, draftFor, fieldIssues, payload, pretty, type Detail, type Issue, type Options, type Selections } from "../../records"
+import { store, kindOf, refreshCatalog, select, duplicateComponent, deleteComponent } from "../../store"
 
 const props = defineProps<{ id: string }>()
-const c = computed(() => store.components.find((x) => x.id === props.id)!)
-const kind = computed(() => kindOf(c.value.kind)!)
-const key = computed(() => `component:${props.id}`)
-const editable = computed(() => c.value.origin === "team")
-const used = computed(() => kind.value.fields.filter((f) => f.used))
-const recorded = computed(() => kind.value.fields.filter((f) => !f.used))
-const entry = (f: FieldSpec): DatasheetValue | undefined => c.value.datasheet[f.id]
-const docTitle = (id?: string) => c.value.sources.find((s) => s.id === id)?.title
-const unit = (f: FieldSpec) => (f.unit === "fraction" ? "" : f.unit)
-
-// Datasheet values are drafts like any other field; Save rebuilds the datasheet from them.
-async function save() {
-  const d = store.drafts[key.value] ?? {}
-  const datasheet: Record<string, DatasheetValue> = JSON.parse(JSON.stringify(c.value.datasheet))
-  for (const f of kind.value.fields) {
-    const raw = d[`ds.${f.id}`]
-    if (raw === undefined) continue
-    if (raw.trim() === "") delete datasheet[f.id]
-    else datasheet[f.id] = { ...(datasheet[f.id] ?? {}), value: Number(raw), verified: false }
-  }
-  const patch = {
-    name: d.name ?? c.value.name,
-    manufacturer: d.manufacturer ?? c.value.manufacturer,
-    part_number: d.part_number ?? c.value.part_number,
-    revision: d.revision ?? c.value.revision,
-    notes: d.notes ?? c.value.notes,
-    datasheet,
-  }
-  if (await updateComponent(props.id, patch, `Saved ${patch.name}. Designs using it have been recompiled.`)) revertDraft(key.value)
-}
-
-async function toggleVerified(f: FieldSpec) {
-  const e = entry(f)
-  if (!e) return
-  await updateComponent(props.id, { datasheet: { ...c.value.datasheet, [f.id]: { ...e, verified: !e.verified } } })
-}
-
-async function setSource(f: FieldSpec, document: string, page: string) {
-  const e = entry(f)
-  if (!e) return
-  const source = document ? { document, page: page || null } : null
-  await updateComponent(props.id, { datasheet: { ...c.value.datasheet, [f.id]: { ...e, source } } })
-}
-
-const newDoc = ref({ title: "", revision: "", url: "" })
-async function addSource() {
-  const t = newDoc.value.title.trim()
-  if (!t) return
-  const id = `doc-${Date.now().toString(36)}`
-  const ok = await updateComponent(props.id, { sources: [...c.value.sources, { id, title: t, revision: newDoc.value.revision || null, url: newDoc.value.url || null }] })
-  if (ok) newDoc.value = { title: "", revision: "", url: "" }
-}
-async function removeSource(id: string) {
-  const datasheet = Object.fromEntries(
-    Object.entries(c.value.datasheet).map(([k, v]) => [k, v.source?.document === id ? { ...v, source: null } : v]),
-  )
-  await updateComponent(props.id, { sources: c.value.sources.filter((s) => s.id !== id), datasheet })
-}
-const confirmDelete = ref(false)
-
+const creating = props.id === "new"
+const detail = ref<Detail>()
+const editing = ref(creating)
+const draft = ref(draftFor(blankRecord(store.catalog.kind)))
+const schema = computed(() => kindOf(draft.value.record.kind))
+const issues = ref<Issue[]>([])
+const error = ref("")
+const saving = ref(false)
 const adding = ref(false)
+const confirmDelete = ref(false)
+const options = ref<Options>()
+const choices = ref<Selections>({})
+const factId = ref("")
+const field = ref("")
+const dirty = ref(creating)
+
+function report(e: unknown) {
+  error.value = e instanceof Error ? e.message : String(e)
+  issues.value = e instanceof ApiError ? e.issues : []
+}
+onMounted(async () => {
+  if (creating) return
+  try { detail.value = await api.component(props.id) } catch (e) { report(e) }
+})
+function edit(d: Detail) {
+  draft.value = draftFor(d.record)
+  choices.value = JSON.parse(pretty(d.selections))
+  options.value = d
+  editing.value = true
+  dirty.value = false
+}
+function addFact() {
+  const spec = schema.value?.fields.find(f => f.id === field.value)
+  const id = factId.value.trim() || spec?.id
+  if (!id || id in draft.value.facts) { error.value = "Enter a unique fact id."; return }
+  draft.value.facts[id] = pretty({ type: "quantity", property: spec?.property ?? id, unit: spec?.unit ?? "1", value: null, source: { transcription: "assumed", basis: "" } })
+  factId.value = ""
+  dirty.value = true
+}
+async function check() {
+  error.value = ""
+  issues.value = []
+  try {
+    const result = await api.options(payload(draft.value).record)
+    options.value = result
+    choices.value = result.selections
+    dirty.value = false
+  } catch (e) { report(e) }
+}
+function enable(variant: string, model: string, enabled: boolean) {
+  for (const o of options.value?.options ?? []) if (o.model.id === model) delete choices.value[o.model.variant]
+  if (enabled) choices.value[variant] = { ...options.value?.selections[variant] }
+}
+function choose(variant: string, name: string, raw: string) {
+  if (raw) choices.value[variant][name] = JSON.parse(raw)
+  else delete choices.value[variant][name]
+}
+async function save() {
+  saving.value = true
+  error.value = ""
+  issues.value = []
+  try {
+    const data = payload(draft.value, choices.value)
+    const saved = creating ? await api.createComponent(data) : await api.updateComponent(props.id, data)
+    await refreshCatalog()
+    detail.value = saved
+    editing.value = false
+    select({ kind: "component", id: saved.id })
+  } catch (e) { report(e) } finally { saving.value = false }
+}
 </script>
 
 <template>
   <div class="insp-head">
-    <div class="kind">{{ kind.group }} · {{ kind.label }}</div>
-    <h2>{{ c.name }}</h2>
-    <p>
-      <template v-if="c.origin === 'built_in'">Built-in generic part with illustrative values, not a vendor datasheet. Duplicate it to make your own.</template>
-      <template v-else>Your team's part. Edits recompile every design that uses it; past runs keep the values they captured.</template>
-    </p>
-    <div class="actions">
-      <template v-if="editable && hasDraft(key)">
-        <button class="btn primary" :disabled="store.saving" @click="save">Save part</button>
-        <button class="btn" @click="revertDraft(key)">Revert</button>
-      </template>
-      <button v-else class="btn" @click="duplicateComponent(id)">Duplicate</button>
-      <button v-if="!hasDraft(key)" class="btn" aria-haspopup="dialog" @click="adding = true">Add to design…</button>
-      <template v-if="editable && !hasDraft(key)">
-        <button v-if="!confirmDelete" class="btn" @click="confirmDelete = true">Delete…</button>
-        <template v-else>
-          <button class="btn" @click="deleteComponent(id)">Delete {{ c.name }}</button>
-          <button class="btn" @click="confirmDelete = false">Keep</button>
-        </template>
-      </template>
+    <div class="kind">{{ detail?.origin === 'built_in' ? 'Generic · read only' : 'Team catalog' }}</div>
+    <h2>{{ detail?.name ?? (creating ? 'New component' : 'Loading record…') }}</h2>
+    <div v-if="detail && !editing" class="actions">
+      <button v-if="detail.origin === 'team'" class="btn primary" @click="edit(detail)">Edit revision</button>
+      <button class="btn" @click="duplicateComponent(id)">Duplicate</button>
+      <button class="btn" @click="adding = true">Add to design…</button>
+      <button v-if="detail.origin === 'team'" class="btn" @click="confirmDelete ? deleteComponent(id) : confirmDelete = true">{{ confirmDelete ? "Confirm deletion" : "Delete…" }}</button>
     </div>
+    <p v-if="error" role="alert">{{ error }}</p>
+    <p v-for="i in issues" :key="i.path" role="alert">{{ i.path }} · {{ i.message }}</p>
   </div>
-
-  <Section v-if="editable" title="Identity">
-    <div class="props">
-      <Field :draft-key="key" field="name" label="Name" :value="c.name" type="text" />
-      <Field :draft-key="key" field="manufacturer" label="Manufacturer" :value="c.manufacturer" type="text" />
-      <Field :draft-key="key" field="part_number" label="Part number" :value="c.part_number" type="text" />
-      <Field :draft-key="key" field="revision" label="Revision" :value="c.revision" type="text" />
-    </div>
-  </Section>
-  <Section v-else title="Identity">
-    <div class="props">
-      <div class="k">Manufacturer</div><div class="v text">{{ c.manufacturer ?? "—" }}</div>
-      <div class="k">Part number</div><div class="v">{{ c.part_number ?? "—" }}</div>
-    </div>
-  </Section>
-
-  <Section title="Model" :aside="kind.model.library_model">
-    <div class="props">
-      <p class="note full">{{ kind.model.summary }}</p>
-      <p class="note full"><b>Not modelled:</b> {{ kind.model.ignores }}</p>
-      <template v-if="kind.model.record"><div class="k">Fidelity record</div><div class="v" :title="kind.model.record">planning grade</div></template>
-    </div>
-  </Section>
-
-  <Section title="Datasheet · used by the model" :aside="`${used.filter((f) => entry(f)?.value != null).length}/${used.length}`">
-    <div class="props">
-      <template v-for="f in used" :key="f.id">
-        <Field v-if="editable" :draft-key="key" :field="`ds.${f.id}`" :label="f.label" :value="entry(f)?.value ?? ''" :unit="unit(f)" />
-        <template v-else><div class="k" :title="f.help ?? ''">{{ f.label }}</div><div class="v">{{ entry(f)?.value != null ? `${fmtNum(entry(f)!.value, 3)} ${unit(f)}` : "—" }}</div></template>
-        <div v-if="entry(f)" class="ds-meta full">
-          <span>{{ docTitle(entry(f)?.source?.document) ?? "no source" }}{{ entry(f)?.source?.page ? ` · p. ${entry(f)!.source!.page}` : "" }}</span>
-          <button v-if="editable" :class="['ds-verify', { on: entry(f)?.verified }]" :title="entry(f)?.verified ? 'Checked against the source' : 'Mark as checked against the source'" @click="toggleVerified(f)">
-            {{ entry(f)?.verified ? "✓ verified" : "unverified" }}
-          </button>
-          <span v-else :class="['ds-verify', { on: entry(f)?.verified }]">{{ entry(f)?.verified ? "✓ verified" : "unverified" }}</span>
-          <select v-if="editable && c.sources.length" class="select ds-src" :value="entry(f)?.source?.document ?? ''" aria-label="Source document" @change="setSource(f, ($event.target as HTMLSelectElement).value, String(entry(f)?.source?.page ?? ''))">
-            <option value="">No source</option>
-            <option v-for="s in c.sources" :key="s.id" :value="s.id">{{ s.title }}</option>
-          </select>
-          <input v-if="editable && entry(f)?.source?.document" class="ds-page" placeholder="page" :value="entry(f)?.source?.page ?? ''" aria-label="Page" @change="setSource(f, entry(f)!.source!.document!, ($event.target as HTMLInputElement).value)" />
-        </div>
-      </template>
-    </div>
-  </Section>
-
-  <Section title="Datasheet · recorded only" :aside="`${recorded.length} fields`" :open="false">
-    <div class="props">
-      <p class="note full">The current model ignores these. They're kept for when it grows, and for your own reference.</p>
-      <template v-for="f in recorded" :key="f.id">
-        <Field v-if="editable" :draft-key="key" :field="`ds.${f.id}`" :label="f.label" :value="entry(f)?.value ?? ''" :unit="unit(f)" />
-        <template v-else><div class="k">{{ f.label }}</div><div class="v">{{ entry(f)?.value != null ? `${fmtNum(entry(f)!.value, 3)} ${unit(f)}` : "—" }}</div></template>
-      </template>
-    </div>
-  </Section>
-
-  <Section title="Sources" :aside="c.sources.length">
-    <div class="props">
-      <div class="list">
-        <div v-for="s in c.sources" :key="s.id" class="li">
-          <a v-if="s.url" :href="s.url" target="_blank" rel="noopener">{{ s.title }}</a><span v-else>{{ s.title }}</span>
-          <span class="mono">{{ s.revision ? `rev ${s.revision}` : "" }}</span>
-          <button v-if="editable" class="x" :aria-label="`Remove ${s.title}`" @click="removeSource(s.id)">×</button>
-        </div>
-        <div v-if="!c.sources.length" class="k">No source documents yet</div>
+  <RecordView v-if="detail && !editing" :detail="detail" :issues="issues" />
+  <form v-if="editing" @submit.prevent="save">
+    <Section title="Identity">
+      <div class="editor">
+        <label>Kind<input v-model="draft.record.kind" :disabled="!creating" @input="dirty = true" /></label>
+        <p v-if="!schema?.supported">Record only. This kind has no planner model.</p>
+        <label>Name<input v-model="draft.record.part.name" /></label>
+        <label>Manufacturer<input v-model="draft.record.part.manufacturer" required /></label>
+        <label>Part number<input v-model="draft.record.part.part_number" required /></label>
+        <label>Notes<textarea v-model="draft.record.notes" rows="2" /></label>
       </div>
-      <template v-if="editable">
-        <label class="k" for="src-title">Add a document</label>
-        <span class="inp"><input id="src-title" v-model="newDoc.title" type="text" placeholder="Datasheet title" @keydown.enter="addSource" /></span>
-        <label class="k" for="src-rev">Revision</label>
-        <span class="inp"><input id="src-rev" v-model="newDoc.revision" type="text" placeholder="e.g. C" /></span>
-        <label class="k" for="src-url">Link</label>
-        <span class="inp"><input id="src-url" v-model="newDoc.url" type="text" placeholder="https://…" /></span>
-        <div class="actions full"><button class="btn" :disabled="!newDoc.title.trim()" @click="addSource">Add source</button></div>
-      </template>
-    </div>
-  </Section>
-
-  <Section title="Used by" :aside="c.used_by.length">
-    <div class="props">
-      <div class="list">
-        <div v-for="d in c.used_by" :key="d.id" class="li" @click="select({ kind: 'design', id: d.id })">{{ d.name }}<span class="mono">design</span></div>
-        <div v-if="!c.used_by.length" class="k">Not in any design yet</div>
+    </Section>
+    <Section title="Facts">
+      <div class="editor">
+        <p>Each fact uses record JSON. Include its source and any conditions, tolerance or curve points.</p>
+        <div v-for="(_,id) in draft.facts" :key="id">
+          <label>{{ id }}<textarea v-model="draft.facts[id]" rows="9" spellcheck="false" @input="dirty = true" /></label>
+          <p v-for="i in fieldIssues(issues,'facts.' + id)" :key="i.path" role="alert">{{ i.message }}</p>
+          <button type="button" class="btn" @click="delete draft.facts[id]; dirty = true">Remove fact</button>
+        </div>
+        <select v-model="field" aria-label="Parameter template">
+          <option value="">Custom fact</option>
+          <option v-for="f in schema?.fields" :key="f.id" :value="f.id">{{ f.label }} ({{ f.unit }})</option>
+        </select>
+        <input v-model="factId" aria-label="Fact id" :placeholder="field || 'Unique fact id'" />
+        <button class="btn" type="button" @click="addFact">Add fact</button>
+        <label>Documents (JSON)<textarea v-model="draft.documents" rows="5" /></label>
+        <label>Curation (JSON)<textarea v-model="draft.curation" rows="4" /></label>
       </div>
-    </div>
-  </Section>
+    </Section>
+    <Section title="Model selections">
+      <div class="editor">
+        <button v-if="dirty" type="button" class="btn" @click="check">Check facts and suggest selections</button>
+        <template v-else>
+          <div v-for="o in options?.options" :key="o.model.variant">
+            <label><input type="checkbox" :disabled="o.status === 'unavailable'" :checked="!!choices[o.model.variant]" @change="enable(o.model.variant,o.model.id,($event.target as HTMLInputElement).checked)" /> {{ o.model.variant }}</label>
+            <p v-if="o.status === 'unavailable'">Requires {{ o.missing.join(", ") || "equipment power facts" }}</p>
+            <template v-if="choices[o.model.variant]">
+              <label v-for="(list,k) in o.candidates" :key="k">{{ k }} {{ o.binding_parameters[k].required ? '*' : '' }}
+                <select :value="JSON.stringify(choices[o.model.variant][k]) || ''" @change="choose(o.model.variant,k,($event.target as HTMLSelectElement).value)">
+                  <option value="">No selection</option>
+                  <option v-for="item in list" :key="pretty(item)" :value="JSON.stringify(item)">{{ item.fact }} · {{ item.statistic }} ({{ item.unit }})</option>
+                </select>
+              </label>
+            </template>
+          </div>
+        </template>
+        <button class="btn primary" :disabled="dirty || saving">{{ saving ? 'Saving…' : 'Save revision' }}</button>
+        <button type="button" class="btn" @click="creating ? store.catalog.part = null : editing = false">Cancel</button>
+      </div>
+    </Section>
+  </form>
   <AddToDesign v-if="adding" :component-id="id" @close="adding = false" />
 </template>
 
 <style scoped>
-.ds-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: -1px 0 6px;
-  font-size: 11px;
-  color: var(--fg3);
-}
-.ds-verify {
-  font-size: 10.5px;
-  color: var(--fg3);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 0 6px;
-}
-.ds-verify.on {
-  color: var(--ok);
-  border-color: color-mix(in srgb, var(--ok) 50%, var(--line));
-}
-.ds-src {
-  width: auto;
-  max-width: 140px;
-  height: 20px;
-  font-size: 11px;
-}
-.ds-page {
-  width: 44px;
-  height: 20px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--bg);
-  color: var(--fg);
-  font: 11px var(--font-mono);
-  padding: 0 4px;
-}
-.x {
-  color: var(--fg3);
-  padding: 0 4px;
-}
+.editor { display: grid; gap: 10px; padding: 12px; overflow-wrap: anywhere; min-width: 0 }
+.editor > * { min-width: 0 }
+input:not([type=checkbox]), textarea, select { display: block; width: 100%; margin-top: 4px; border: 1px solid var(--line); border-radius: 4px; padding: 6px; background: var(--bg); color: var(--fg) }
+textarea { resize: vertical; font: 11px/1.5 var(--font-mono) }
+[role=alert] { color: var(--bad); overflow-wrap: anywhere }
 </style>

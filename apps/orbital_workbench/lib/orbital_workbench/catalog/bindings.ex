@@ -116,7 +116,14 @@ defmodule OrbitalWorkbench.Catalog.Bindings do
            {:error, [Spec.issue(path, "unknown variant or multiple variants for one model")]}}
 
         {:error, issues} ->
-          {:halt, {:error, Enum.map(issues, &Map.update!(&1, "path", fn p -> path <> p end))}}
+          {:halt,
+           {:error,
+            Enum.map(
+              issues,
+              &Map.update!(&1, "path", fn p ->
+                path <> String.replace_prefix(p, "$.parameters", "")
+              end)
+            )}}
 
         issues ->
           {:halt, {:error, issues}}
