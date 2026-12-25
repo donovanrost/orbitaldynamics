@@ -7,8 +7,6 @@ defmodule Orbital.Astro.EarthOrientation.C04 do
   @pole_offsets_start Date.diff(~D[1984-01-01], ~D[1858-11-17])
   def pole_offsets_start_mjd, do: @pole_offsets_start
 
-  @errors ~w(x_arcsec y_arcsec ut1_utc_s dx_arcsec dy_arcsec x_rate_arcsec_per_day y_rate_arcsec_per_day lod_s)
-
   def parse(bytes, leaps \\ nil) do
     lines = bytes |> String.trim_trailing() |> :binary.split("\n", [:global])
     {header, body} = Enum.split_while(lines, &String.starts_with?(&1, "#"))
@@ -60,7 +58,14 @@ defmodule Orbital.Astro.EarthOrientation.C04 do
           {dut - offset, x, y, dx * 1000, dy * 1000, lod, :observed, :observed, pole_quality,
            offset}
 
-        {:cont, {first || day, day, [{day, row} | rows], [List.to_tuple(sigmas) | errors]}}
+        [sx, sy, sut, sdx, sdy, sxr, syr, slod] = sigmas
+
+        packed =
+          for v <- [sx, sy, sut, slod, sdx * 1000, sdy * 1000, sxr, syr],
+              into: <<>>,
+              do: <<v::float-big-64>>
+
+        {:cont, {first || day, day, [{day, row} | rows], [packed | errors]}}
       end
     else
       _ -> {:halt, {:error, {:invalid_c04_record, n}}}
@@ -76,12 +81,10 @@ defmodule Orbital.Astro.EarthOrientation.C04 do
 
   defp decimal(_), do: :invalid
 
-  def errors(tuple), do: Map.new(Enum.zip(@errors, Tuple.to_list(tuple)))
-
   defp finish({first, last, [_, _ | _] = rows, errors}),
     do:
       {:ok, Enum.reverse(rows),
-       %{file_span: [first, last], formal_errors: errors |> Enum.reverse() |> List.to_tuple()}}
+       %{file_span: [first, last], sigmas: errors |> Enum.reverse() |> IO.iodata_to_binary()}}
 
   defp finish({:error, _} = error), do: error
   defp finish(_), do: {:error, :insufficient_usable_c04_samples}

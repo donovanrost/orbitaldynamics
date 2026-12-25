@@ -94,6 +94,7 @@ the same top-level field in a manifest.
     "as_of": "2026-12-09",
     "earth_orientation": {
       "predicted": "warn",
+      "formal_error": {"xp_arcsec": {"max": 0.001, "on_exceed": "warn"}},
       "prediction_lead": {"max_days": 7, "on_exceed": "fail"},
       "snapshot_age": {"max_days": 30, "on_exceed": "warn"}
     },
@@ -118,3 +119,27 @@ Snapshot age uses the declared analysis date and the snapshot's retrieval date.
 SGP4 reports signed offsets from each element epoch in nominal 86400-second
 UTC days and checks the largest absolute offset. Resume verifies the recorded
 checks against the inputs supplied for reuse.
+
+### Formal error limits
+
+Each series produces a finding per quantity over the union of requested TAI spans.
+Use `xp_arcsec`, `yp_arcsec`, `ut1_utc_s`, `lod_s`, and either `dx_mas`, `dy_mas` or
+`dpsi_mas`, `deps_mas` for IAU 1980. An incompatible pole key or a limit without a
+series is an error. Equality passes. Any unavailable portion or a maximum above the
+limit invokes `on_exceed` (`warn` or `fail`). Without a limit the measurement passes
+and still records gaps, including absent pole values and unpublished errors.
+
+The bound on published standard errors is Σ |wᵢ| σᵢ. It follows from the
+[NIST propagation law](https://www.nist.gov/pml/nist-technical-note-1297/nist-tn-1297-appendix-law-propagation-uncertainty)
+with correlations bounded by one. It uses the value's actual TAI weights. At a node only
+that node contributes. A mixed observed/predicted bracket uses linear weights. A centred
+cubic uses four like-status nodes. We evaluate the endpoints and interior stationary
+points of the resulting cubic. Daily LOD interpolates linearly when published. Otherwise
+the bound is the sum of adjacent UT1 errors times 86400 divided by elapsed TAI seconds.
+A missing node uses the interval to its right except at the last node.
+
+`max` covers available portions. `by_status` gives each supremum and its limiting TAI
+epoch, which can be an open interval endpoint. Exact nodes are assessed separately.
+`unavailable` lists gaps with endpoint openness and reason. The bound excludes
+interpolation truncation, the listed sub-daily corrections and all rates, including
+the differentiated rotation rate. It does not quantify total transform error.

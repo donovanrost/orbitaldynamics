@@ -150,6 +150,7 @@ defmodule Orbital.Astro.ReferenceData do
         "file_coverage" => [span(a, b, "closed", "daily")],
         "coverage" => [span(s.first_mjd, s.last_mjd, "closed", "daily")],
         "segments" => groups,
+        "formal_errors" => Orbital.Astro.EarthOrientation.Uncertainty.inventory(s),
         "column_set" => Atom.to_string(p.column_set),
         "subdaily" => s.dataset.provenance["subdaily"],
         "leap_table_sha256" => p.leap_table.sha256,
@@ -179,9 +180,7 @@ defmodule Orbital.Astro.ReferenceData do
                 "UT1-UTC,LOD" => "s",
                 "dX,dY" => "arcsec converted to mas",
                 "xrt,yrt" => "arcsec/day"
-              },
-              "formal_errors" =>
-                "published one-sigma values at source nodes in original column units"
+              }
             }),
           else: report
 

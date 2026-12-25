@@ -2,7 +2,7 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
   @moduledoc false
   alias Orbital.Artifact.Dataset
   alias Orbital.Astro.EarthOrientation.{Parameters, Series}
-  alias Orbital.Astro.ReferenceData.{Finding, Policy}
+  alias Orbital.Astro.ReferenceData.{Checks, Finding, Policy}
   alias Orbital.Foundation.{Epoch, LeapSeconds}
   alias Orbital.Studies.DatasetLock
 
@@ -14,7 +14,7 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
     with {:ok, %Policy{settings: policy}} <- Policy.parse(input),
          :ok <- validate_element_epochs(study.scenarios),
          {:ok, spans} <- utc_spans(study.scenarios, source, leaps),
-         {:ok, eop} <- orientation(source, spans, policy),
+         {:ok, eop} <- Checks.orientation(source, spans, policy),
          {:ok, weather} <- space_weather(study, policy, leaps) do
       findings = eop ++ leap(spans, policy, leaps) ++ elements(study.scenarios, policy) ++ weather
 
@@ -148,58 +148,6 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
 
     {:ok, Enum.reverse(merged)}
   end
-
-  defp orientation(%Series{} = s, spans, policy) do
-    config = policy["earth_orientation"]
-    ref = Dataset.ref(s.dataset)
-
-    with {:ok, groups} <- Series.prediction_support(s, spans),
-         {:ok, age} <- snapshot_age(s, ref, config["snapshot_age"], policy["as_of"]) do
-      counts = Map.new(groups, fn {k, v} -> {k, v.count} end)
-      leads = Map.new(groups, fn {k, v} -> {k, v.max_lead_days} end)
-      predicted = Enum.any?(counts, fn {_, n} -> n > 0 end)
-
-      {:ok,
-       [
-         %Finding{
-           kind: :earth_orientation,
-           ref: ref,
-           check: :coverage,
-           measurement: s.provenance.coverage_mjd,
-           outcome: :pass
-         },
-         %Finding{
-           kind: :earth_orientation,
-           ref: ref,
-           check: :predicted,
-           measurement: counts,
-           outcome: if(predicted, do: Finding.action(config["predicted"]), else: :pass)
-         },
-         limited(
-           :earth_orientation,
-           ref,
-           :prediction_lead,
-           leads,
-           Enum.max(Map.values(leads)),
-           config["prediction_lead"]
-         )
-       ] ++ age}
-    end
-  end
-
-  defp orientation(_, _, _), do: {:ok, []}
-
-  defp snapshot_age(_, _, nil, _), do: {:ok, []}
-
-  defp snapshot_age(%{provenance: %{retrieved_on: %Date{} = retrieved}}, ref, limit, as_of) do
-    days = Date.diff(Date.from_iso8601!(as_of), retrieved)
-
-    if days < 0,
-      do: {:error, :snapshot_from_future},
-      else: {:ok, [limited(:earth_orientation, ref, :snapshot_age, days, days, limit)]}
-  end
-
-  defp snapshot_age(_, _, _, _), do: {:error, :missing_snapshot_retrieval_date}
 
   defp leap([], _, _), do: []
 

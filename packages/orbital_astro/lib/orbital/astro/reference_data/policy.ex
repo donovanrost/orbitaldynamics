@@ -19,6 +19,20 @@ defmodule Orbital.Astro.ReferenceData.Policy do
       "earth_orientation" =>
         object(%{
           "predicted" => %{"enum" => @actions},
+          "formal_error" =>
+            object(
+              Map.new(Orbital.Astro.EarthOrientation.Uncertainty.quantities(), fn key ->
+                {key,
+                 %{
+                   @limit
+                   | "required" => ~w(max on_exceed),
+                     "properties" => %{
+                       "max" => @limit["properties"]["max_days"],
+                       "on_exceed" => @limit["properties"]["on_exceed"]
+                     }
+                 }}
+              end)
+            ),
           "prediction_lead" => @limit,
           "snapshot_age" => @limit
         }),

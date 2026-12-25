@@ -40,14 +40,14 @@ defmodule Orbital.Astro.EarthOrientation.Finals2000A do
     |> Enum.drop_while(&(&1 == ""))
     |> Enum.reverse()
     |> Enum.with_index(1)
-    |> Enum.reduce_while({[], nil, false}, fn {line, n}, {rows, previous, tail?} ->
+    |> Enum.reduce_while({[], nil, false, []}, fn {line, n}, {rows, previous, tail?, errors} ->
       with {:ok, day} <- date(line),
            true <- previous == nil or day == previous + 1,
            {:ok, sample} <- sample(String.pad_trailing(line, 185), day, columns, leaps) do
         case sample do
-          nil -> {:cont, {rows, day, true}}
+          nil -> {:cont, {rows, day, true, errors}}
           _ when tail? -> {:halt, {:error, {:interior_gap, n}}}
-          _ -> {:cont, {[{day, sample} | rows], day, false}}
+          {row, sigma} -> {:cont, {[{day, row} | rows], day, false, [sigma | errors]}}
         end
       else
         false -> {:halt, {:error, {:nonconsecutive_mjd, n}}}
@@ -55,9 +55,14 @@ defmodule Orbital.Astro.EarthOrientation.Finals2000A do
       end
     end)
     |> case do
-      {rows, _, _} when length(rows) >= 2 -> {:ok, Enum.reverse(rows)}
-      {_, _, _} -> {:error, :insufficient_eop_samples}
-      error -> error
+      {rows, _, _, errors} when length(rows) >= 2 ->
+        {:ok, Enum.reverse(rows), %{sigmas: IO.iodata_to_binary(Enum.reverse(errors))}}
+
+      {_, _, _, _} ->
+        {:error, :insufficient_eop_samples}
+
+      error ->
+        error
     end
   end
 
@@ -91,12 +96,28 @@ defmodule Orbital.Astro.EarthOrientation.Finals2000A do
            true <-
              (is_number(dx) and is_number(dy) and cp in [:observed, :predicted]) or
                (dx == nil and dy == nil and cp == :absent),
+           {:ok, sigma} <- errors(line, set),
            offset when is_integer(offset) <-
              LeapSeconds.tai_minus_utc((day - 51544.5) * 86400, leaps) do
-        {:ok, {dut - offset, xp, yp, dx || 0.0, dy || 0.0, lod, ut, pm, cp, offset}}
+        {:ok, {{dut - offset, xp, yp, dx || 0.0, dy || 0.0, lod, ut, pm, cp, offset}, sigma}}
       else
         _ -> {:error, :invalid_eop_record}
       end
+    end
+  end
+
+  defp errors(_, :bulletin_b), do: {:ok, <<>>}
+
+  defp errors(line, :bulletin_a) do
+    with {:ok, [x, y, ut, lod, dx, dy] = values} <-
+           numbers(line, [{27, 9}, {46, 9}, {68, 10}, {86, 7}, {106, 9}, {125, 9}]),
+         true <- Enum.all?(values, &(is_nil(&1) or &1 >= 0)) do
+      {:ok,
+       for(
+         v <- [x, y, ut, lod && lod / 1000, dx, dy],
+         into: <<>>,
+         do: <<v || -1.0::float-big-64>>
+       )}
     end
   end
 

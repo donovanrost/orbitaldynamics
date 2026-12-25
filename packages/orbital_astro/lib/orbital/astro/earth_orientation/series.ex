@@ -6,7 +6,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   dψ/dε. The default `:finals2000a` file carries dX/dY in the same columns.
   The two formats cannot be distinguished by field widths.
   """
-  alias Orbital.Astro.EarthOrientation.{C04, Finals2000A, Parameters, Subdaily}
+  alias Orbital.Astro.EarthOrientation.{C04, Finals2000A, Parameters, Subdaily, Uncertainty}
   alias Orbital.Astro.InputIntegrity
   alias Orbital.Foundation.{Epoch, LeapSeconds, Utc}
 
@@ -16,9 +16,9 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     eop_c04: {"iers.eop.c04", "IERS EOP 20 C04"}
   }
   @day 86_400
-  @compile {:inline, at: 3, tai_day: 2, utc_day: 1}
+  @compile {:inline, stencil: 7, at: 3, tai_day: 2, utc_day: 1}
   @enforce_keys [:first_mjd, :last_mjd, :columns, :provenance]
-  defstruct @enforce_keys ++ [:subdaily, :dataset, :formal_errors, :leap_seconds]
+  defstruct @enforce_keys ++ [:subdaily, :dataset, :sigmas, :leap_seconds]
 
   def from_file(path, identity, opts \\ []) do
     with {:ok, %{bytes: bytes, evidence: evidence}} <-
@@ -93,7 +93,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
        %__MODULE__{
          subdaily: components,
          leap_seconds: leaps,
-         formal_errors: extra[:formal_errors],
+         sigmas: extra.sigmas,
          first_mjd: first,
          last_mjd: last,
          dataset:
@@ -134,7 +134,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
 
   defp read_rows(bytes, format, set, leaps)
        when format in [:finals2000a, :finals1980] and set in [:bulletin_a, :bulletin_b] do
-    with {:ok, rows} <- Finals2000A.parse(bytes, set, leaps), do: {:ok, rows, %{}}
+    Finals2000A.parse(bytes, set, leaps)
   end
 
   defp read_rows(bytes, :eop_c04, :c04, leaps), do: C04.parse(bytes, leaps)
@@ -421,14 +421,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
                 evidence
               end
 
-            if s.formal_errors do
-              node_errors =
-                Map.new(a..b, fn i -> {s.first_mjd + i, C04.errors(elem(s.formal_errors, i))} end)
-
-              {:ok, params, Map.put(evidence, :formal_errors, node_errors)}
-            else
-              {:ok, params, evidence}
-            end
+            {:ok, params, evidence}
           else
             {:ok, params}
           end
@@ -563,12 +556,14 @@ defmodule Orbital.Astro.EarthOrientation.Series do
 
   defp utc_day(day), do: (day - 51544.5) * @day
   defp at(s, column, i), do: elem(elem(s.columns, column), i)
-  defp tai_day(s, i), do: utc_day(s.first_mjd + i) + at(s, 9, i)
+  @doc false
+  def tai_day(s, i), do: utc_day(s.first_mjd + i) + at(s, 9, i)
 
   defp outside(s),
     do: {:error, {:outside_coverage, :earth_orientation, {s.first_mjd, s.last_mjd}}}
 
-  defp bracket(s, t) do
+  @doc false
+  def bracket(s, t) do
     last = s.last_mjd - s.first_mjd
     i = min(last, floor((t - utc_day(s.first_mjd)) / @day))
     a = if t < tai_day(s, i), do: i - 1, else: i
@@ -608,6 +603,20 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     sa = at(s, g, a)
     sb = at(s, g, b)
 
+    {status, method} = stencil(s, g, a, b, sa, sb, cubic != nil)
+
+    if method == :cubic do
+      {w0, w1, w2, w3} = cubic
+
+      {w0 * at(s, k, a - 1) + w1 * at(s, k, a) + w2 * at(s, k, b) + w3 * at(s, k, b + 1), status,
+       :cubic}
+    else
+      {at(s, k, a) + f * (at(s, k, b) - at(s, k, a)), status, :linear}
+    end
+  end
+
+  @doc false
+  def stencil(s, g, a, b, sa, sb, interior) do
     status =
       cond do
         sa == sb -> sa
@@ -615,14 +624,26 @@ defmodule Orbital.Astro.EarthOrientation.Series do
         true -> :mixed
       end
 
-    if cubic != nil and sa == sb and sa != :absent and at(s, g, a - 1) == sa and
+    if interior and sa == sb and sa != :absent and at(s, g, a - 1) == sa and
          at(s, g, b + 1) == sa do
-      {w0, w1, w2, w3} = cubic
-
-      {w0 * at(s, k, a - 1) + w1 * at(s, k, a) + w2 * at(s, k, b) + w3 * at(s, k, b + 1), status,
-       :cubic}
+      {status, :cubic}
     else
-      {at(s, k, a) + f * (at(s, k, b) - at(s, k, a)), status, :linear}
+      {status, :linear}
+    end
+  end
+
+  @doc "Published standard errors at an integer MJD, in the value units. Missing fields are nil."
+  def node_sigmas(s, mjd) when mjd in s.first_mjd..s.last_mjd//1,
+    do: Uncertainty.node(s, mjd - s.first_mjd)
+
+  @doc "Bounds on daily formal errors over closed TAI spans in seconds since J2000."
+  def uncertainty(s, spans), do: Uncertainty.aggregate(s, spans)
+
+  @doc "Pointwise formal-error bounds at one epoch."
+  def uncertainty_at(s, epoch) do
+    with {:ok, tai} <- to_tai(s, epoch) do
+      t = Epoch.to_seconds(tai)
+      uncertainty(s, [{t, t}])
     end
   end
 

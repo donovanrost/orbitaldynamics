@@ -335,7 +335,7 @@ redistribution involves multiple data providers.
 | Format | Typed value and selection |
 |---|---|
 | `:finals2000a` | EarthOrientation.Series, Bulletin A (default) or `column_set: :bulletin_b`. |
-| `:eop_c04` | EarthOrientation.Series, daily 0h IAU 2000 dX/dY EOP 20 C04. Formal errors at the bracketing source nodes are available through `Series.sample/3`. The file is validated across its full span. Building a series requires two usable samples from 1972 onward. |
+| `:eop_c04` | EarthOrientation.Series, daily 0h IAU 2000 dX/dY EOP 20 C04. Use `Series.node_sigmas/2` for published errors. The file is validated across its full span. Building a series requires two usable samples from 1972 onward. |
 | `:leap_second_dat`, `:leap_seconds_list` | Foundation.LeapSecondTable. The NTP list requires its published SHA-1 line. |
 | `:celestrak_sw_csv` | ReferenceData.SpaceWeather. `lookup(series, date)` returns the published fields and flux and geomagnetic quality. The forecast boundary for geomagnetic data uses the caller's retrieval instant. |
 
@@ -349,6 +349,17 @@ error in either EOP format. This check only covers adjacent usable records.
 The report uses UTC modified Julian days. Each coverage interval and quantity segment has
 `first_mjd`, `last_mjd`, `bounds` and `cadence`. Closed intervals include both endpoints,
 half-open intervals exclude the last endpoint, and a node covers its exact epoch.
+The ingestion report lists each formal error's unit, published counts by status and closed
+unpublished MJD runs. `Series.node_sigmas(series, mjd)` reads packed daily errors on demand.
+The [finals2000A](https://maia.usno.navy.mil/ser7/readme.finals2000A) and
+[finals](https://maia.usno.navy.mil/ser7/readme.finals) Bulletin A columns supply observed
+and predicted errors. Blank fields and all Bulletin B errors return `nil`. Polar motion uses
+arcseconds, UT1 and LOD seconds, and dX/dY or dψ/dε milliarcseconds. C04 also retains polar
+rate errors in arcseconds/day. `Series.uncertainty_at/2` accepts an epoch and
+`Series.uncertainty/2` accepts closed pairs of TAI seconds since J2000. Both apply the
+[study aggregation rule](../orbital_studies/README.md#formal-error-limits). Transform
+queries never decode the error table.
+
 EOP quality segments describe published nodes. C04 reports its full validated file span separately from usable coverage. Its historical paired
 zero celestial-pole placeholders before 1984 are classified as absent. Daily weather samples cover UTC days and monthly forecasts cover
 discrete nodes. The report lists gaps at that transition. Leap coverage ends at the declared expiry.

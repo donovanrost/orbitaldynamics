@@ -141,7 +141,7 @@ defmodule Orbital.Astro.ReferenceDataTest do
 
       if is_struct(a.value, Series) do
         assert a.value.columns == b.value.columns
-        assert a.value.formal_errors == b.value.formal_errors
+        assert a.value.sigmas == b.value.sigmas
       else
         assert a.value == b.value
       end
@@ -159,10 +159,17 @@ defmodule Orbital.Astro.ReferenceDataTest do
     assert_in_delta p.supplied.dx_mas, 0.120, 1.0e-12
     assert_in_delta p.supplied.dy_mas, -0.168, 1.0e-12
     assert p.supplied.lod_s == 0.0009962
-    assert e.formal_errors[57754]["ut1_utc_s"] == 0.0000146
-    {:ok, _, between} = Series.sample(r.value, Epoch.new!(Epoch.to_seconds(utc) + 1, :utc))
-    assert Map.keys(between.formal_errors) |> Enum.sort() == [57754, 57755]
-    assert between.formal_errors[57754] == e.formal_errors[57754]
+    refute Map.has_key?(e, :formal_errors)
+
+    assert %{
+             "ut1_utc_s" => 0.0000146,
+             "dx_mas" => 0.089,
+             "dy_mas" => 0.089,
+             "x_rate_arcsec_per_day" => 0.000084,
+             "y_rate_arcsec_per_day" => 0.000102
+           } = Series.node_sigmas(r.value, 57754)
+
+    assert r.report["formal_errors"]["dx_mas"]["published"] == %{"observed" => 4}
     early = File.read!("test/fixtures/earth_orientation/c04_start.txt")
     {:ok, r} = ingest(:eop_c04, early)
     assert hd(r.report["file_coverage"])["first_mjd"] == 41316
