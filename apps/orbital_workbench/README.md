@@ -47,3 +47,94 @@ registry. The mission compiler accepts camera requests and adds reflected-beam
 protection whenever a mirror is installed. The seeded studies, mirror controls
 in the study editor and target darkness events remain reflector examples.
 Use a mission document for camera-specific request fields.
+
+## Component catalog
+
+The [component contracts](../../packages/orbital_components/README.md) define a record,
+its source documents, facts, units and versioned bindings. The picker lists kinds from
+the reference planner's fidelity declarations. The nine generic parts in
+[priv/catalog](priv/catalog) are read-only. Duplicate one to start a team revision, or
+choose **New** and enter the identity and measurements. A custom lower-case kind can
+be recorded even when the planner has no model for it.
+
+Use a parameter template to enter a value and its assumption basis. Expand the fact
+editor for a range, tolerance, curve, measurement conditions, derivation or citation.
+A citation needs a document key and a locator such as a page and table row. The
+documents editor accepts a JSON object keyed by document id. Document bytes stay
+outside the application. **Check facts and suggest selections** matches property and
+unit exactly. Select a statistic for a range or choose among measurements under
+different conditions. Only one variant per model can be active. Equipment input
+power uses one steady state across all modes. Check the model limitations in the
+inspector before using a rating.
+
+The workspace lists selected values for comparison. `GET /api/components/:id` returns
+the full record, revision history, available variants, choices and fidelity evidence.
+`POST /api/components/options` checks a draft `record`. For creation or update, send
+`component.record` and `component.selections` to `POST /api/components` or
+`PUT /api/components/:id`. Each selection maps a variant to its parameter choices
+(fact id, statistic and exact unit). Use the current record revision on update.
+A validation failure returns HTTP 422 with located issues. A successful edit appends
+an immutable revision and moves the current pointer. The live team layer is restricted.
+Runs contain engineering evidence, including locators and measurements. Review it
+before sharing a run.
+
+### Assembly and operating conditions
+
+A design stores editable lines. At compilation each line resolves its current
+record and binding pins. The reference design compiler computes mass, payloads,
+resources and fidelity. Structure is a kg allowance with zero growth and system
+margin. Payload operating limits and array conversion efficiency are editable design
+settings, initially seeded from matching facts. Simultaneous conflicting limits use
+the minimum and produce a diagnostic. Later component edits leave those settings
+in place. A fleet group may override the pack's depth of discharge. Mode power uses
+base load plus bound steady draws unless the group specifies a total for that mode.
+Phase loads are zero to avoid double counting.
+
+An incomplete design can be saved. Resolve its errors before launching a mission.
+Each part needs a positive mass. When converting a field-defined mirror, select its
+line and allocate the mirror's mass from the structure allowance. Packs must share
+one battery binding, solar panels require a battery, and a design can have one
+payload per model. Wheels need at least three independent axes. Quantity repeats
+the line's direction, so add separate lines for different axes. The run captures the
+pinned design, sourced conditions, compilation, mass budget, fidelity and study
+evidence. Execution uses those frozen inputs.
+
+### Existing databases
+
+Back up SQLite before `mix ecto.migrate`. The one-way migration replaces the old
+component table transactionally. It preserves UUIDs, maps mirrors to `flat_mirror`,
+normalizes line and document ids and seeds design settings. Every team measurement
+becomes a fact. A document and page become a citation. Missing locators become
+assumptions, with a document reference when only one part source exists. Source
+notes preserve the original reference and verification flag. No reviewer is inferred.
+Unknown manufacturer, part number and publisher use explicit placeholders. Missing
+document revisions use `undated` and unknown publication origins use `third_party`.
+An empty sheet becomes a text fact recording that no measurements were supplied.
+Inspect the structured migration logs and record notes for these conversions. A
+malformed measurement or unknown kind aborts the transaction with the component
+id so the original row can be corrected before retrying.
+
+### Performance
+
+Local SQLite timings in microseconds with nine generic and twenty team parts,
+four six-line designs, a 64-line design and the original field-defined design.
+Each warm value is the median of 31 calls after five warm-ups. First calls are
+after fixture setup, which already saves designs and compiles a mission. Workspace
+and inspector measurements include JSON encoding. The old inspector used the
+single-component query and renderer.
+
+| Operation | Previous first | Current first | Previous warm | Current warm |
+| --- | ---: | ---: | ---: | ---: |
+| Workspace | 8234 | 7277 | 2656 | 1778 |
+| Inspector | 416 | 8252 | 261 | 179 |
+| Save assembly | 514 | 542 | 439 | 249 |
+| Preview 22 battery replacements | 1512 | 69394 | 1657 | 351 |
+| Preview panel removal | 541 | 4195 | 540 | 156 |
+| Detailed mission compile | 2046 | 2046 | 1806 | 1827 |
+
+First inspection builds fidelity evidence. Each distinct preview initially pays
+for validated compilation and instantiation. Bounded caches reuse results by
+catalog content, design and conditions. Snapshot composition with 20 and 200 team
+records took 4691 and 67442 µs respectively, falling to 50 and 300 µs on cache hits.
+Run `mix precommit` for the Vue type check, rendered inspector and editor tests,
+migration tests and library equivalence checks.

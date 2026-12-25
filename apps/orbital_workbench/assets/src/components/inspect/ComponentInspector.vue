@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from "vue"
 import AddToDesign from "../AddToDesign.vue"
 import Section from "../Section.vue"
+import FactEditor from "./FactEditor.vue"
 import RecordView from "./RecordView.vue"
 import { api, ApiError } from "../../api"
 import { blankRecord, draftFor, fieldIssues, payload, pretty, type Detail, type Issue, type Options, type Selections } from "../../records"
@@ -40,6 +41,7 @@ function edit(d: Detail) {
   dirty.value = false
 }
 function addFact() {
+  error.value = ""
   const spec = schema.value?.fields.find(f => f.id === field.value)
   const id = factId.value.trim() || spec?.id
   if (!id || id in draft.value.facts) { error.value = "Enter a unique fact id."; return }
@@ -51,9 +53,23 @@ async function check() {
   error.value = ""
   issues.value = []
   try {
-    const result = await api.options(payload(draft.value).record)
+    const record = payload(draft.value).record
+    const result = await api.options(record)
+    if (pretty(record) !== pretty(payload(draft.value).record)) return
     options.value = result
-    choices.value = result.selections
+    const next = JSON.parse(pretty(result.selections)) as Selections
+    for (const option of result.options) {
+      const { variant, id } = option.model
+      const previous = choices.value[variant]
+      if (!previous || option.status === "unavailable") continue
+      for (const sibling of result.options) if (sibling.model.id === id) delete next[sibling.model.variant]
+      next[variant] = {}
+      for (const [name, choice] of Object.entries(previous)) {
+        const valid = option.candidates[name]?.find(c => c.fact === choice.fact && c.statistic === choice.statistic && c.unit === choice.unit)
+        if (valid) next[variant][name] = valid
+      }
+    }
+    choices.value = next
     dirty.value = false
   } catch (e) { report(e) }
 }
@@ -66,6 +82,7 @@ function choose(variant: string, name: string, raw: string) {
   else delete choices.value[variant][name]
 }
 async function save() {
+  if (dirty.value || saving.value) return
   saving.value = true
   error.value = ""
   issues.value = []
@@ -107,9 +124,9 @@ async function save() {
     </Section>
     <Section title="Facts">
       <div class="editor">
-        <p>Each fact uses record JSON. Include its source and any conditions, tolerance or curve points.</p>
+        <p>Give each value a source. Open its JSON to add a locator, measurement conditions, tolerance or curve points.</p>
         <div v-for="(_,id) in draft.facts" :key="id">
-          <label>{{ id }}<textarea v-model="draft.facts[id]" rows="9" spellcheck="false" @input="dirty = true" /></label>
+          <FactEditor :id="id" :text="draft.facts[id]" @change="draft.facts[id] = $event; dirty = true" />
           <p v-for="i in fieldIssues(issues,'facts.' + id)" :key="i.path" role="alert">{{ i.message }}</p>
           <button type="button" class="btn" @click="delete draft.facts[id]; dirty = true">Remove fact</button>
         </div>
@@ -119,8 +136,8 @@ async function save() {
         </select>
         <input v-model="factId" aria-label="Fact id" :placeholder="field || 'Unique fact id'" />
         <button class="btn" type="button" @click="addFact">Add fact</button>
-        <label>Documents (JSON)<textarea v-model="draft.documents" rows="5" /></label>
-        <label>Curation (JSON)<textarea v-model="draft.curation" rows="4" /></label>
+        <label>Documents (JSON)<textarea v-model="draft.documents" rows="5" @input="dirty = true" /></label>
+        <label>Curation (JSON)<textarea v-model="draft.curation" rows="4" @input="dirty = true" /></label>
       </div>
     </Section>
     <Section title="Model selections">
@@ -140,6 +157,7 @@ async function save() {
             </template>
           </div>
         </template>
+        <p v-if="error" role="alert">{{ error }}</p>
         <button class="btn primary" :disabled="dirty || saving">{{ saving ? 'Saving…' : 'Save revision' }}</button>
         <button type="button" class="btn" @click="creating ? store.catalog.part = null : editing = false">Cancel</button>
       </div>

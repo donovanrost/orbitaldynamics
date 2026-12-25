@@ -40,11 +40,14 @@ defmodule OrbitalWorkbench.Catalog.Intent do
   end
 
   def seed(a, parts) do
+    counts = Enum.frequencies_by(a["parts"], & &1["id"])
+
     lines =
       for {l, i} <- Enum.with_index(a["parts"]) do
-        if is_binary(l["id"]) and Regex.match?(~r/^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/, l["id"]),
-          do: l,
-          else: Map.put(l, "id", "line_#{i}_" <> String.slice(Encoding.content_digest(l), 0, 10))
+        if counts[l["id"]] == 1 and is_binary(l["id"]) and
+             Regex.match?(~r/^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/, l["id"]),
+           do: l,
+           else: Map.put(l, "id", "line_#{i}_" <> String.slice(Encoding.content_digest(l), 0, 10))
       end
 
     a = Map.put(a, "parts", lines)
@@ -72,6 +75,31 @@ defmodule OrbitalWorkbench.Catalog.Intent do
       end
 
     units = Map.new(specs, fn {k, u, _} -> {k, u} end)
+
+    units =
+      for line <- a["parts"], c = parts[line["component_id"]], b <- c.bindings, reduce: units do
+        acc ->
+          case b["model"]["id"] do
+            "mission_reference.power_conditioning" ->
+              Map.delete(acc, "bus_efficiency")
+
+            "mission_analysis.resource.battery" ->
+              d =
+                Enum.find(
+                  OrbitalWorkbench.Catalog.Bindings.declarations(c.kind),
+                  &(&1["model"] == b["model"])
+                )
+
+              for {k, p} <- d["binding_parameters"],
+                  p["unit"] == "1",
+                  not Map.has_key?(b["parameters"], k),
+                  into: acc,
+                  do: {k, p["unit"]}
+
+            _ ->
+              acc
+          end
+      end
 
     grouped =
       for {k, _, p} <- specs, p, reduce: %{} do
@@ -131,11 +159,6 @@ defmodule OrbitalWorkbench.Catalog.Intent do
     params = Map.merge(defaults, a["parameters"] || %{}) |> Map.take(Map.keys(units))
 
     params =
-      if Enum.any?(lines, &(parts[&1["component_id"]].kind == "power_conditioner")),
-        do: Map.delete(params, "bus_efficiency"),
-        else: params
-
-    params =
       for {k, u} <- @thermal, v = get_in(bus, ["thermal", k]), into: params, do: {k, input(v, u)}
 
     params =
@@ -170,7 +193,7 @@ defmodule OrbitalWorkbench.Catalog.Intent do
     doc = %{
       "schema_contract" => "spacecraft_design.v2",
       "id" => "workbench.design",
-      "design_revision" => Encoding.content_digest(a),
+      "design_revision" => Encoding.content_digest([instances, params, mass]),
       "instances" => instances,
       "mass" => mass,
       "parameters" => params

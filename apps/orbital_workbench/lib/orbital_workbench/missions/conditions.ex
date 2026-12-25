@@ -56,6 +56,11 @@ defmodule OrbitalWorkbench.Missions.Conditions do
              conditions["atmospheric_transmission"] <= 1,
            do: raise(ArgumentError, "Invalid atmospheric transmission")
 
+    depth = conditions["max_depth_of_discharge"]
+
+    unless is_nil(depth) or (is_number(depth) and depth >= 0 and depth <= 1),
+      do: raise(ArgumentError, "Depth of discharge must be a fraction from zero to one")
+
     h = conditions["initial_momentum_nms"]
 
     unless is_nil(h) or (is_list(h) and length(h) >= 3 and Enum.all?(h, &is_number/1)),
@@ -101,23 +106,26 @@ defmodule OrbitalWorkbench.Missions.Conditions do
         doc
       end
 
-    if compiled.electrical_loads == %{} do
-      doc
-    else
-      activities =
-        Map.new(compiled.electrical_loads, fn {id, e} ->
-          [state] = Map.keys(e.states)
-          {id, [%{"state" => state, "units" => e.quantity, "fraction" => 1}]}
-        end)
+    doc =
+      if compiled.electrical_loads == %{} do
+        doc
+      else
+        activities =
+          Map.new(compiled.electrical_loads, fn {id, e} ->
+            [state] = Map.keys(e.states)
+            {id, [%{"state" => state, "units" => e.quantity, "fraction" => 1}]}
+          end)
 
-      put(
-        doc,
-        "loads",
-        "mode_equipment_states",
-        Map.new(~w(standby maneuver payload), &{&1, activities}),
-        nil
-      )
-    end
+        put(
+          doc,
+          "loads",
+          "mode_equipment_states",
+          Map.new(~w(standby maneuver payload), &{&1, activities}),
+          nil
+        )
+      end
+
+    Map.put(doc, "revision", Orbital.Artifact.Encoding.content_digest(doc))
   end
 
   defp put(doc, cat, k, v, u),

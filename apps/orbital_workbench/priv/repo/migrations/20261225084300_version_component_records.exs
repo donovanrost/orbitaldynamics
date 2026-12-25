@@ -108,7 +108,8 @@ defmodule OrbitalWorkbench.Repo.Migrations.VersionComponentRecords do
       |> List.first()
 
     unless kind in ~w(flat_mirror battery solar_panel imaging_camera reaction_wheel) and
-             template != nil, do: raise("unknown kind")
+             template != nil,
+           do: raise("unknown kind")
 
     definitions = Jason.decode!(File.read!(template))["facts"]
 

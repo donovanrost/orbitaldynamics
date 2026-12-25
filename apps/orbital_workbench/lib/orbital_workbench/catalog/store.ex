@@ -131,7 +131,9 @@ defmodule OrbitalWorkbench.Catalog.Store do
                 Repo.update_all(
                   from(p in "components",
                     where: p.id == ^id and p.current_revision == ^old.revision
-                  ), set: [current_revision: rev, content_hash: c.sha256])
+                  ),
+                  set: [current_revision: rev, content_hash: c.sha256]
+                )
 
               if n == 0, do: Repo.rollback("This part changed. Reload its latest revision.")
             else

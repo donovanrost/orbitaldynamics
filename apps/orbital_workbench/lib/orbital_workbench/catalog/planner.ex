@@ -34,9 +34,22 @@ defmodule OrbitalWorkbench.Catalog.Planner do
       Cache.fetch(:compile, key, fn ->
         snapshot = Store.snapshot(parts)
 
+        missing =
+          for {line, i} <- Enum.with_index(a["parts"]),
+              p = parts[line["component_id"]],
+              not Enum.any?(p.bindings, &(&1["model"]["id"] != Components.Mass.model()["id"])),
+              do:
+                Spec.issue(
+                  "$.instances[#{i}].bindings",
+                  "#{p.name} has no selected behavior. Choose a model and its facts before launch."
+                )
+
         case Design.compile(doc, snapshot) do
-          {:ok, c} ->
+          {:ok, c} when missing == [] ->
             {:ok, c}
+
+          {:ok, c} ->
+            {:error, missing, c.mass_budget}
 
           {:error, errors} ->
             with {:ok, entries} <- Components.Design.resolve(doc, snapshot),
@@ -148,8 +161,9 @@ defmodule OrbitalWorkbench.Catalog.Planner do
     config
     |> Map.put("payloads", result["payloads"])
     |> Map.put("dry_mass_kg", result["budgets"]["mass_kg"])
-    |> Map.update!(
+    |> Map.update(
       "resource_budgets",
+      %{"energy_wh" => result["budgets"]["battery_usable_wh"]},
       &Map.put(&1, "energy_wh", result["budgets"]["battery_usable_wh"])
     )
   end

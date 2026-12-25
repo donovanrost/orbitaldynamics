@@ -31,8 +31,11 @@ defmodule OrbitalWorkbench.Catalog do
         end)
 
       nil ->
-        {_, generic} = Store.generic()
-        c = Enum.find_value(generic, fn {_, c} -> if c.id == id, do: c end)
+        c =
+          Cache.fetch(:schema, :generic_ids, fn ->
+            {_, generic} = Store.generic()
+            Map.new(generic, fn {_, c} -> {c.id, c} end)
+          end)[id]
 
         if c && not Repo.exists?(from p in "components", where: p.record_id == ^c.record["id"]),
           do: c,
@@ -262,6 +265,10 @@ defmodule OrbitalWorkbench.Catalog do
     r =
       template.record
       |> Map.put("facts", facts)
+      |> Map.put("curation", %{
+        "transcribed_by" => "Workbench team",
+        "transcribed_on" => Date.to_iso8601(Date.utc_today())
+      })
       |> Map.put("part", %{
         "name" => "Mirror from " <> craft.name,
         "manufacturer" => "Unknown",
@@ -286,6 +293,8 @@ defmodule OrbitalWorkbench.Catalog do
 
   def build_from_parts(craft), do: {:ok, craft}
 
+  def allocate_mass(%{assembly: nil}, _, _), do: {:error, "Build the design from parts first."}
+
   def allocate_mass(craft, id, kg) do
     a = craft.assembly
     c = get_component!(id)
@@ -293,6 +302,7 @@ defmodule OrbitalWorkbench.Catalog do
     available = a["bus"]["structure_mass_kg"]
 
     if c.kind == "flat_mirror" and c.origin == "team" and is_nil(c.record["facts"]["mass_kg"]) and
+         is_nil(c.values["unit_mass_kg"]) and
          match?([%{"quantity" => 1}], lines) and is_number(kg) and kg > 0 and kg <= available and
          length(used_by(id)) == 1 do
       fact = %{

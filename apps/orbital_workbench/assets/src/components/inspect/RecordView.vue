@@ -29,6 +29,7 @@ defineProps<{ detail: Detail; issues: Issue[] }>()
       </template>
       <div v-if="fact.conditions">Conditions <pre>{{ pretty(fact.conditions) }}</pre></div>
       <div v-if="fact.tolerance">Tolerance {{ pretty(fact.tolerance) }}</div>
+      <p v-if="!detail.fidelity.bindings.length" class="note">No binding selected</p>
       <div v-for="binding in detail.fidelity.bindings" :key="binding.model.variant" class="note">{{ binding.model.variant }} · {{ binding.facts[id]?.usage }}</div>
       <p v-for="i in fieldIssues(issues,'facts.' + id)" :key="i.path" role="alert">{{ i.path }} · {{ i.message }}</p>
     </article>

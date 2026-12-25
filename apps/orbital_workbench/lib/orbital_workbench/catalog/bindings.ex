@@ -14,16 +14,15 @@ defmodule OrbitalWorkbench.Catalog.Bindings do
     for d <- declarations(record["kind"]) do
       slots =
         if unit = d["named_parameter_unit"] do
-          for {id, %{"property" => "equipment_input_power"}} <- record["facts"],
-              into: %{},
-              do:
-                {id,
-                 %{
-                   "property" => "equipment_input_power",
-                   "unit" => unit,
-                   "required" => true,
-                   "description" => id
-                 }}
+          # Fleet policy occupies the selected steady state throughout each mode.
+          %{
+            "steady_power_w" => %{
+              "property" => "equipment_input_power",
+              "unit" => unit,
+              "required" => true,
+              "description" => "Steady equipment input power"
+            }
+          }
         else
           d["binding_parameters"]
         end
@@ -108,7 +107,8 @@ defmodule OrbitalWorkbench.Catalog.Bindings do
 
       with true <- d != nil and not Enum.any?(acc, &(&1["model"]["id"] == model["id"])),
            {:ok, _} <- Orbital.Components.resolve(b, record),
-           [] <- FidelityDeclaration.selection_issues(d, b, record["kind"], path) do
+           [] <- FidelityDeclaration.selection_issues(d, b, record["kind"], path),
+           [] <- supported_states(d, params, path) do
         {:cont, {:ok, [b | acc]}}
       else
         false ->
@@ -130,4 +130,9 @@ defmodule OrbitalWorkbench.Catalog.Bindings do
       end
     end)
   end
+
+  defp supported_states(%{"named_parameter_unit" => _}, params, path) when map_size(params) != 1,
+    do: [Spec.issue(path, "Select one steady equipment state for all operating modes.")]
+
+  defp supported_states(_, _, _), do: []
 end
