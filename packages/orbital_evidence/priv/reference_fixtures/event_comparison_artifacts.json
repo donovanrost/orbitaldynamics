@@ -1,0 +1,31 @@
+{
+  "fixture.artifact.event_comparison.v1": {
+    "id": "fixture.artifact.event_comparison.v1",
+    "model_id": "artifact.event_comparison.v1",
+    "reference_case": "Frozen six-hour LEO access boundaries",
+    "validation_level": "artifact_contract",
+    "fixture_type": "curated_internal_artifact_regression",
+    "inputs": {
+      "contract": "event_comparison.v1",
+      "runner": "Orbital.Evidence.ExternalTruth.OrekitLeoCase.verify/0"
+    },
+    "expected": {
+      "status": "pass",
+      "time_scale": "TDB_J2000_RELATIVE_SECONDS",
+      "paired_count": 4,
+      "absolute_s": 0.001,
+      "missing_count": 0,
+      "extra_count": 0
+    },
+    "tolerances": {
+      "status": 0,
+      "time_scale": 0,
+      "paired_count": 0,
+      "absolute_s": 0,
+      "missing_count": 0,
+      "extra_count": 0
+    },
+    "evidence": ["Live access comparison against the pinned six-hour reference."],
+    "known_limits": ["Only the two passes in the fixed spherical station geometry are covered."]
+  }
+}

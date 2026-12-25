@@ -392,6 +392,7 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
     ]
 
   def build do
+    {:ok, leo} = Orbital.Evidence.ExternalTruth.OrekitLeoCase.verify()
     {:ok, trajectory_report} = Orbital.Evidence.ExternalTruth.ItrfMissionBaseline.verify()
 
     {:ok, envelope} = Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope.trajectory_comparison()
@@ -441,6 +442,8 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
       "fixture.artifact.campaign_request_lint.v1" => campaign_request_lint_fixture_observations(),
       "fixture.artifact.campaign_strategy.leo_constellation_v3" =>
         campaign_strategy_fixture_observations(),
+      "fixture.artifact.event_comparison.v1" =>
+        Evidence.artifact_observations("event_comparison.v1", leo["event_comparisons"]["access"]),
       "fixture.artifact.reference_trajectory_comparison.v1" =>
         Evidence.artifact_observations("reference_trajectory_comparison.v1", envelope),
       "fixture.artifact.reference_trajectory_comparison.v2" =>

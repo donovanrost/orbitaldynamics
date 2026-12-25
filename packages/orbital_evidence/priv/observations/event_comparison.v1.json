@@ -1,0 +1,11 @@
+{
+  "contract": "event_comparison.v1",
+  "observations": {
+    "status": "status",
+    "time_scale": "time_scale",
+    "paired_count": "rules.access.paired_count",
+    "absolute_s": "rules.access.policy.absolute_s",
+    "missing_count": {"count": ["$.rules.access", "missing"]},
+    "extra_count": {"count": ["$.rules.access", "extra"]}
+  }
+}
