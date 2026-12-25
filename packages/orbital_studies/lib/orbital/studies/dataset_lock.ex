@@ -60,7 +60,7 @@ defmodule Orbital.Studies.DatasetLock do
   def bind(source, campaign, positions \\ []),
     do: bind(source, campaign, positions, leaps(source))
 
-  def bind(source, campaign, positions, leaps) do
+  def bind(source, campaign, positions, leaps, atmosphere \\ nil) do
     with {:ok, eop} <- orientation_entries(source),
          {:ok, table} <- campaign_entries(campaign) do
       ephemerides =
@@ -81,9 +81,22 @@ defmodule Orbital.Studies.DatasetLock do
           })
         end
 
-      {:ok, Enum.sort_by(core(leaps) ++ eop ++ table ++ ephemerides, & &1["role"])}
+      {:ok,
+       Enum.sort_by(
+         core(leaps) ++ weather_entries(atmosphere) ++ eop ++ table ++ ephemerides,
+         & &1["role"]
+       )}
     end
   end
+
+  defp weather_entries({Orbital.Astro.Environment.NRLMSISE00, opts}) do
+    case opts[:weather] do
+      %{dataset: %Dataset{} = dataset} -> [entry("space_weather", dataset, %{})]
+      _ -> []
+    end
+  end
+
+  defp weather_entries(_), do: []
 
   def leaps(%{leap_seconds: h}), do: h
   def leaps(_), do: nil

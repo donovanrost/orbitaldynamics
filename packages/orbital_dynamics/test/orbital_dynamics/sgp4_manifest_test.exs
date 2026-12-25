@@ -28,7 +28,10 @@ defmodule OrbitalDynamics.Sgp4ManifestTest do
     assert length(result.trajectory_results) == 1
 
     checks = result.assumptions.reference_data_checks
-    assert [%{check: :element_age, ref: "vanguard", measurement: age}] = checks.findings
+
+    assert [%{check: :element_age, measurement: %{scenario_id: "vanguard"} = age}] =
+             checks.findings
+
     assert age.min_days == 0 and age.max_days == 90 / 86400
     assert age.catalog_number == 5
 

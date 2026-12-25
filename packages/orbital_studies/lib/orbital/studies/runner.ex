@@ -195,6 +195,18 @@ defmodule Orbital.Studies.Runner do
               assumptions
           end
           |> Map.put(:reference_data_checks, checks)
+          |> maybe_put_map(
+            :eclipse_time_scales,
+            if :eclipses in study.outputs do
+              trajectory_results
+              |> Enum.flat_map(fn
+                %{trajectory: %{states: [first | _]}} -> [first.epoch.scale]
+                _ -> []
+              end)
+              |> Enum.uniq()
+              |> Enum.sort()
+            end
+          )
 
         assumptions =
           if physical_orientation?(study.outputs, declared_ground_track_crossings) do
@@ -380,7 +392,13 @@ defmodule Orbital.Studies.Runner do
          {:ok, raw} <- orientation_source(opts, campaign),
          {:ok, source, leaps} <- bind_time(raw, opts, campaign),
          {:ok, lock} <-
-           DatasetLock.bind(source, campaign, Keyword.get(opts, :eclipse_positions, []), leaps),
+           DatasetLock.bind(
+             source,
+             campaign,
+             Keyword.get(opts, :eclipse_positions, []),
+             leaps,
+             study.propagator_opts[:atmosphere_provider]
+           ),
          :ok <- DatasetLock.verify_option(opts, lock),
          do: {:ok, campaign, source, leaps, lock}
   end
@@ -473,6 +491,38 @@ defmodule Orbital.Studies.Runner do
 
     Timeline.prepare_epochs(source, endpoints, opts)
   end
+
+  @doc false
+  def active_inputs(
+        %{outputs: outputs_used, ground_track_crossings: crossings, propagator_opts: opts} = study
+      ) do
+    alias Orbital.Assurance.ModelValidation.Registry
+    outputs = Registry.output_ids()
+
+    events =
+      for output <- outputs_used, physical_orientation?([output], crossings), into: %{} do
+        {outputs[output], ~w(earth_orientation leap_seconds)}
+      end
+
+    events =
+      if :utc in (study[:eclipse_time_scales] || []),
+        do: Map.put(events, outputs[:eclipses], ["leap_seconds"]),
+        else: events
+
+    case opts[:atmosphere_provider] do
+      %{provider: "nrlmsise00"} ->
+        Map.put(
+          events,
+          Registry.implementation_ids()[study.propagator],
+          ~w(space_weather leap_seconds)
+        )
+
+      _ ->
+        events
+    end
+  end
+
+  def active_inputs(_), do: %{}
 
   defp physical_orientation?(outputs, crossings) do
     :access_windows in outputs or :target_visibility in outputs or

@@ -54,5 +54,5 @@ defmodule Orbital.Assurance.ModelValidation.RecordConditions do
 
   def fields,
     do:
-      ~w(model implementation known_limits datasets validation_level covered_regime tolerances scope refines)
+      ~w(model implementation known_limits input_roles datasets validation_level covered_regime tolerances scope refines)
 end

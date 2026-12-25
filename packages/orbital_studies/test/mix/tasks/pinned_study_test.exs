@@ -202,6 +202,13 @@ defmodule Orbital.Studies.PinnedStudyTest do
              r.assumptions.reference_data_checks.findings
 
     assert ref == Orbital.Artifact.Dataset.ref(h.dataset)
+    {:ok, eclipse} = Manifest.from_map(Map.put(manifest(631_108_800), "outputs", ["eclipses"]))
+    {:ok, er} = Runner.run(eclipse.study, Keyword.put(eclipse.run_opts, :leap_seconds, h))
+
+    binding =
+      ResultArtifact.build(er).assumptions["model_validation_inputs"]["event.eclipses.conical"]
+
+    assert [%{"check" => "leap_table_expiry", "ref" => ^ref}] = binding["findings"]
     assert {:ok, lock} = Runner.bound_datasets(m.study, opts)
     assert {:ok, default} = Runner.bound_datasets(m.study, m.run_opts)
     assert default == DatasetLock.baseline()

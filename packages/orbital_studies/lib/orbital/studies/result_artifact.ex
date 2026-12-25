@@ -1003,7 +1003,41 @@ defmodule Orbital.Studies.ResultArtifact do
 
     result_set.assumptions
     |> maybe_put_assumption("model_validation", validations)
+    |> add_validation_inputs(result_set, validations)
     |> maybe_put_assumption("environment_models", environment_models)
+  end
+
+  defp add_validation_inputs(assumptions, result, records) do
+    lock = get_in(result.metadata, [:run, "datasets"]) || []
+    selected = Orbital.Studies.Runner.active_inputs(assumptions)
+
+    inputs =
+      Map.new(records, fn record ->
+        active = Map.get(selected, record["refines"] || record["id"], [])
+
+        rows =
+          for row <- lock,
+              row["role"] in active,
+              row["role"] in (record["input_roles"] || []),
+              do: Map.take(row, ~w(role ref))
+
+        {record["id"], rows}
+      end)
+
+    refs = for {_, rows} <- inputs, row <- rows, do: row["ref"]
+
+    if refs == [] do
+      assumptions
+    else
+      # Study checks also include unselected datasets and scenario-only diagnostics.
+      findings =
+        assumptions.reference_data_checks.findings
+        |> Enum.filter(&(&1[:ref] in refs))
+        |> encode_value()
+
+      {:ok, bound} = ModelValidation.InputBinding.bind(Map.keys(inputs), inputs, findings)
+      Map.put(assumptions, "model_validation_inputs", bound)
+    end
   end
 
   defp maybe_put_assumption(assumptions, _key, []), do: assumptions

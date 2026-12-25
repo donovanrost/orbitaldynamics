@@ -80,6 +80,7 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
     },
     "propagator.two_body_drag" => %{
       "id" => "propagator.two_body_drag",
+      "input_roles" => ~w(space_weather leap_seconds),
       "datasets" => [],
       "model" => "fixed_step_point_mass_with_co_rotating_reference_atmosphere_drag",
       "implementation" => "two_body_drag",
@@ -100,6 +101,7 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
     },
     "propagator.j2_drag" => %{
       "id" => "propagator.j2_drag",
+      "input_roles" => ~w(space_weather leap_seconds),
       "datasets" => [
         %{
           "ref" =>

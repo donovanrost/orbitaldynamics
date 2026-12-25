@@ -13,7 +13,7 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
   def assess(study, source, input, leaps) do
     with {:ok, %Policy{settings: policy}} <- Policy.parse(input),
          :ok <- validate_element_epochs(study.scenarios),
-         {:ok, spans} <- utc_spans(study.scenarios, source, leaps),
+         {:ok, spans} <- utc_spans(study, source, leaps),
          {:ok, eop} <- Checks.orientation(source, spans, policy),
          {:ok, weather} <- space_weather(study, policy, leaps) do
       findings = eop ++ leap(spans, policy, leaps) ++ elements(study.scenarios, policy) ++ weather
@@ -79,7 +79,7 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
 
                 %Finding{
                   kind: :space_weather,
-                  ref: weather.identity[:file_sha256] || "constant_indices",
+                  ref: weather.dataset && Dataset.ref(weather.dataset),
                   check: quality,
                   measurement: %{
                     scenario_id: scenario.id,
@@ -101,10 +101,16 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
     end
   end
 
-  defp utc_spans(scenarios, source, leaps) do
-    scenarios
+  defp utc_spans(study, source, leaps) do
+    weather_utc =
+      match?(
+        {Orbital.Astro.Environment.NRLMSISE00, _},
+        study.propagator_opts[:atmosphere_provider]
+      )
+
+    study.scenarios
     |> Enum.filter(
-      &(is_struct(source, Series) or
+      &(weather_utc or is_struct(source, Series) or
           &1.initial_state.epoch.scale == :utc or
           &1.mean_elements != nil)
     )
@@ -197,34 +203,21 @@ defmodule Orbital.Studies.Runner.ReferenceDataChecks do
       b = a + scenario.duration_s / 86400
 
       measurement = %{
+        scenario_id: scenario.id,
         catalog_number: e.catalog_number,
         element_epoch_utc_s: origin,
         min_days: min(a, b),
         max_days: max(a, b)
       }
 
-      limited(
+      Finding.limited(
         :sgp4_elements,
-        scenario.id,
+        nil,
         :element_age,
         measurement,
         max(abs(a), abs(b)),
         policy["sgp4_elements"]["element_age"]
       )
     end
-  end
-
-  defp limited(kind, ref, check, measurement, value, limit) do
-    outcome =
-      Finding.limit_outcome(value, limit)
-
-    %Finding{
-      kind: kind,
-      ref: ref,
-      check: check,
-      measurement: measurement,
-      limit: limit,
-      outcome: outcome
-    }
   end
 end

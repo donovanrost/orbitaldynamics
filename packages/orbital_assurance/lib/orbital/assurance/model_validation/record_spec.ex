@@ -33,6 +33,7 @@ defmodule Orbital.Assurance.ModelValidation.RecordSpec do
     field :version, :string, required: true, min: 1
   end
 
+  field :input_roles, list_of(:stable_id)
   field :evidence, list_of(:string), required: true
   field :known_limits, list_of(:string), required: true
   field :tolerances, :map, required: true, schema: %{"additionalProperties" => true}

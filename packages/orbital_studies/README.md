@@ -143,3 +143,15 @@ epoch, which can be an open interval endpoint. Exact nodes are assessed separate
 `unavailable` lists gaps with endpoint openness and reason. The bound excludes
 interpolation truncation, the listed sub-daily corrections and all rates, including
 the differentiated rotation rate. It does not quantify total transform error.
+
+### Validation inputs
+
+Registered validation records declare direct `input_roles`. When a selected record
+uses a bound input, `assumptions.model_validation_inputs` lists each record's resolved
+roles, content references and matching warnings or failures. For example, station
+access and target visibility use Earth orientation, while an inertial crossing
+does not. Physical body-fixed crossings use the selected rotation. Conical eclipse
+calculations on the UTC axis use the leap table for solar ephemeris time. Empirical drag
+locks file-backed space weather in `run.datasets`. Constant indices and element ages
+remain scenario measurements without dataset references. The complete measurements,
+including passes and explicitly allowed inputs, stay in `reference_data_checks`.

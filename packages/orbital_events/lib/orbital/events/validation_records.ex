@@ -10,6 +10,7 @@ defmodule Orbital.Events.ValidationRecords do
   @records %{
     "event.access_windows" => %{
       "id" => "event.access_windows",
+      "input_roles" => ~w(earth_orientation leap_seconds),
       "datasets" => [],
       "model" => "sampled_ground_station_access",
       "implementation" => "access_windows",
@@ -67,6 +68,7 @@ defmodule Orbital.Events.ValidationRecords do
     },
     "event.eclipses.conical" => %{
       "id" => "event.eclipses.conical",
+      "input_roles" => ~w(leap_seconds),
       "datasets" => [
         %{
           "ref" =>
@@ -89,6 +91,7 @@ defmodule Orbital.Events.ValidationRecords do
     },
     "event.target_visibility" => %{
       "id" => "event.target_visibility",
+      "input_roles" => ~w(earth_orientation leap_seconds),
       "datasets" => [],
       "model" => "sampled_target_visibility",
       "implementation" => "target_visibility",
@@ -100,20 +103,20 @@ defmodule Orbital.Events.ValidationRecords do
     },
     "event.ground_track_crossings" => %{
       "id" => "event.ground_track_crossings",
+      "input_roles" => ~w(earth_orientation leap_seconds),
       "datasets" => [],
       "model" => "sampled_geocentric_ground_track_crossing",
       "implementation" => "ground_track_crossings",
       "validation_level" => "analysis",
       "covered_regime" =>
-        "manual geocentric latitude/longitude crossing examples with inertial and declared constant-rotation body-fixed frames",
+        "manual geocentric latitude/longitude crossing examples with inertial, constant-rotation and physical body-fixed frames",
       "tolerances" => %{"event_time_s" => "bounded by output step with linear interpolation"},
       "evidence" => [
         "unit tests cover latitude, longitude, antimeridian, and configured constant-rotation crossings"
       ],
       "known_limits" => [
         "geocentric spherical coordinates",
-        "body-fixed mode uses declared constant rotation assumptions",
-        "no Earth orientation parameters or time-system conversion"
+        "physical body-fixed mode uses the selected Earth orientation and time conversion"
       ]
     }
   }

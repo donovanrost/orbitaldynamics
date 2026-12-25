@@ -107,8 +107,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
                "known_limits" => %{
                  "const" => [
                    "geocentric spherical coordinates",
-                   "body-fixed mode uses declared constant rotation assumptions",
-                   "no Earth orientation parameters or time-system conversion"
+                   "physical body-fixed mode uses the selected Earth orientation and time conversion"
                  ]
                },
                "model" => %{"const" => "sampled_geocentric_ground_track_crossing"}
@@ -397,6 +396,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
   field :evidence, list_of(:string)
   field :id, :stable_id
   field :implementation, :string
+  field :input_roles, list_of(:stable_id)
   field :known_limits, list_of(:string)
   field :model, :string
   field :tolerances, :map, schema: %{"additionalProperties" => true}

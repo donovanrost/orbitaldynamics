@@ -2657,8 +2657,15 @@ defmodule OrbitalDynamics.Study.ManifestTest do
       assert [%{event_type: :eclipse, events: [_ | _]}] = result.event_results
       weather = trajectory.assumptions.atmosphere.weather
 
+      bindings =
+        Orbital.Studies.ResultArtifact.build(result).assumptions["model_validation_inputs"]
+
+      inputs = bindings["propagator.two_body_drag"]["inputs"]
+      assert bindings["event.eclipses.conical"]["findings"] == []
+
       case input do
         %{"constant_indices" => %{"ap" => ap}} ->
+          assert Enum.map(inputs, & &1["role"]) == ["leap_seconds"]
           assert weather.kind == :constant_indices
           assert weather.f107 === 105.0
           assert weather.f107a === 107.0
@@ -2668,6 +2675,12 @@ defmodule OrbitalDynamics.Study.ManifestTest do
 
         %{"space_weather" => csv} ->
           assert weather.file_sha256 == csv["sha256"]
+
+          assert [%{"role" => "leap_seconds"}, %{"role" => "space_weather", "ref" => ref}] =
+                   inputs
+
+          assert String.ends_with?(ref, "@sha256:" <> csv["sha256"])
+          assert Enum.any?(result.assumptions.reference_data_checks.findings, &(&1[:ref] == ref))
       end
 
       # J2 drag is a direct propagator with a different atmosphere provenance path.

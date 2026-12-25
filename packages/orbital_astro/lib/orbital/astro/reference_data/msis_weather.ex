@@ -10,7 +10,7 @@ defmodule Orbital.Astro.ReferenceData.MsisWeather do
   @day 86_400
   @slot 10_800
   @csv_version "cssi.utc_calendar.v1"
-  defstruct [:origin, :slots, :nodes, :table, :cutover, :constant, :identity]
+  defstruct [:origin, :slots, :nodes, :table, :cutover, :constant, :identity, :dataset]
 
   @doc "ECSS-E-ST-10-04C Rev.1 Table 6-3 constant activity levels."
   def band!(name) do
@@ -114,6 +114,7 @@ defmodule Orbital.Astro.ReferenceData.MsisWeather do
      %{
        p
        | slots: slots,
+         dataset: dataset,
          identity: %{
            convention: @csv_version,
            file_sha256: dataset.sha256,
