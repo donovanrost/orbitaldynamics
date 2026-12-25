@@ -71,20 +71,25 @@ defmodule Orbital.Ccsds.Epoch do
     with {:ok, elapsed} <- elapsed_from(origin, scale), do: elapsed.(text)
   end
 
-  @doc "Prepare an exact decimal elapsed-time conversion for a common origin."
+  @doc "Prepare an exact decimal elapsed-time conversion for text or validated calendar parts at a common origin."
   def elapsed_from(origin, scale) do
     with {:ok, _} <- resolve_scale(scale),
          {:ok, b} <- parts(origin, scale),
          {:ok, {bw, bf}} <- continuous(b, scale) do
+      bf = String.trim_trailing(bf, "0")
+
       {:ok,
-       fn text ->
-         with {:ok, a} <- parts(text, scale),
+       fn label ->
+         with {:ok, a} <- label_parts(label, scale),
               {:ok, {aw, af}} <- continuous(a, scale) do
-           {:ok, decimal_difference(aw - bw, af, bf)}
+           {:ok, decimal_difference(aw - bw, String.trim_trailing(af, "0"), bf)}
          end
        end}
     end
   end
+
+  defp label_parts({_, _, _} = parts, _), do: {:ok, parts}
+  defp label_parts(text, scale), do: parts(text, scale)
 
   defp decimal_difference(whole, "", ""), do: whole * 1.0
 

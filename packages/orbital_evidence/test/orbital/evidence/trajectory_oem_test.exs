@@ -35,4 +35,25 @@ defmodule Orbital.Evidence.TrajectoryOemTest do
     assert {:ok, %{"status" => "pass"}} =
              TrajectoryComparison.compare("physical-oem", reference, series, %{}, policy)
   end
+
+  test "packed seconds and original decimal labels retain civil time corrections" do
+    for {origin, label, expected} <- [
+          {"1961-01-01T00:00:00.000", "1961-01-01T00:00:01.000", 1.000000015},
+          {"2016-366T23:59:59", "2017-001T00:00:00", 2.0},
+          {"2016-366T23:59:60", "2016-366T23:59:60.000000000000000001", 1.0e-18}
+        ] do
+      metadata = %{
+        "OBJECT_NAME" => "SAMPLE",
+        "OBJECT_ID" => "1960-001A",
+        "START_TIME" => origin,
+        "STOP_TIME" => label,
+        "TIME_SYSTEM" => "UTC",
+        "REF_FRAME" => "EME2000",
+        "CENTER_NAME" => "EARTH"
+      }
+
+      seg = Orbital.Ccsds.Oem.Segment.new!(metadata, [{label, 1, 2, 3, 4, 5, 6, 7, 8, 9}])
+      assert {:ok, %{rows: [{^expected, _, _}]}} = TrajectoryComparison.Oem.series(seg, origin)
+    end
+  end
 end

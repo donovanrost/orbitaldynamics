@@ -1,6 +1,6 @@
 defmodule Orbital.Evidence.TrajectoryComparison.Oem do
   @moduledoc "Projects one OEM segment into SI trajectory-comparison rows at a specified epoch origin."
-  alias Orbital.Ccsds.{Epoch, Oem.Segment}
+  alias Orbital.Ccsds.{Epoch, Ndm.Batch, Oem.Segment}
   alias Orbital.Evidence.TrajectoryComparison
 
   def series(%Segment{metadata: meta, states: samples}, origin) do
@@ -18,22 +18,38 @@ defmodule Orbital.Evidence.TrajectoryComparison.Oem do
         else: coordinates
 
     with {:ok, elapsed} <- Epoch.elapsed_from(origin, scale) do
-      Enum.reduce_while(samples, {:ok, []}, fn sample, {:ok, rows} ->
-        [epoch, x, y, z, vx, vy, vz | _] = Tuple.to_list(sample)
-
-        case elapsed.(epoch) do
-          {:ok, seconds} ->
-            row = {seconds, [1000 * x, 1000 * y, 1000 * z], [1000 * vx, 1000 * vy, 1000 * vz]}
-            {:cont, {:ok, [row | rows]}}
-
-          error ->
-            {:halt, error}
-        end
+      samples.batches
+      |> Tuple.to_list()
+      |> Enum.reduce_while({:ok, []}, fn batch, {:ok, rows} ->
+        project(batch, 0, elapsed, rows)
       end)
       |> case do
         {:ok, rows} -> {:ok, %{coordinates: coordinates, rows: Enum.reverse(rows)}}
         error -> error
       end
+    end
+  end
+
+  defp project(%{count: n}, n, _, rows), do: {:cont, {:ok, rows}}
+
+  defp project(batch, i, elapsed, rows) do
+    # Whole seconds need no text parsing. Preserve all fractional and leap labels.
+    label =
+      case Batch.time(batch, i) do
+        {:ok, seconds, 0} -> {seconds, "", false}
+        _ -> Batch.tag(batch, i)
+      end
+
+    case elapsed.(label) do
+      {:ok, seconds} ->
+        <<x::float, y::float, z::float, vx::float, vy::float, vz::float, _::binary>> =
+          Batch.values(batch, i)
+
+        row = {seconds, [1000 * x, 1000 * y, 1000 * z], [1000 * vx, 1000 * vy, 1000 * vz]}
+        project(batch, i + 1, elapsed, [row | rows])
+
+      error ->
+        {:halt, error}
     end
   end
 end
