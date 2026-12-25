@@ -21,6 +21,9 @@ defmodule OrbitalWorkbench.Application do
         if(Application.get_env(:orbital_workbench, :run_queue, true),
           do: OrbitalWorkbench.RunQueue
         ),
+        if(Application.get_env(:orbital_workbench, :warm_inspectors, true),
+          do: {Task, &OrbitalWorkbench.Catalog.warm_inspectors/0}
+        ),
         # Start a worker by calling: OrbitalWorkbench.Worker.start_link(arg)
         # {OrbitalWorkbench.Worker, arg},
         # Start to serve requests, typically the last entry

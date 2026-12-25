@@ -33,7 +33,13 @@ defmodule OrbitalWorkbench.Catalog.Cache do
 
   @impl true
   def handle_call({:put, group, key, value}, _, state) do
-    limit = if group in [:snapshot, :parts], do: 2, else: 128
+    limit =
+      case group do
+        g when g in [:snapshot, :parts] -> 2
+        g when g in [:component, :inspector] -> 256
+        _ -> 128
+      end
+
     index = Map.get(state, group, 0)
     slot = {:slot, group, index}
 

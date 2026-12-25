@@ -9,7 +9,6 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
   """
   alias OrbitalWorkbench.Workbench.Configuration
   alias OrbitalWorkbench.Catalog
-  alias OrbitalWorkbench.Catalog.{Store, Bindings, Cache}
 
   def workspace(%{spacecraft: spacecraft, studies: studies, runs: runs} = ws) do
     components = ws[:components] || Catalog.components_map()
@@ -73,37 +72,7 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
     }
   end
 
-  def component(c) do
-    Cache.fetch(:inspector, {c.id, c.sha256}, fn ->
-      s = Store.inspect_snapshot(c)
-      models = MapSet.new(c.bindings, & &1["model"])
-
-      {:ok, report} =
-        Orbital.Components.Fidelity.catalog(
-          s,
-          Enum.filter(Bindings.declarations(c.kind), &MapSet.member?(models, &1["model"]))
-        )
-
-      entry = Enum.find(report["entries"], &(&1["component"]["id"] == c.record["id"]))
-      selected = Catalog.selections(c)
-
-      options =
-        for d <- Bindings.options(c.record) do
-          if selected[d["model"]["variant"]], do: Map.put(d, "status", "bound"), else: d
-        end
-
-      %{
-        id: c.id,
-        name: c.name,
-        origin: c.origin,
-        record: c.record,
-        selections: selected,
-        options: options,
-        fidelity: entry,
-        history: Store.history(c)
-      }
-    end)
-  end
+  defdelegate component(c), to: Catalog, as: :inspector
 
   def study(study) do
     mission = study.configuration["mission"] || %{}

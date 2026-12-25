@@ -121,16 +121,23 @@ four six-line designs, a 64-line design and the original field-defined design.
 The first table measures distinct requests. Structure mass changes on every
 edit. Values are medians of 31 edits after six warm-ups. Inspection measures
 the first traversal of 22 different batteries, including lookup and JSON
-encoding. The second battery took 254 µs previously and 1653 µs now.
+encoding. Background preparation took 38.7 ms for all 29 parts. Each save
+also prepares its revision after commit. The component and inspector caches
+each hold up to 256 entries. Requests during startup or after eviction may
+still need to compute fidelity.
+
+| Inspector | Previous | Empty caches | After startup preparation | After team saves alone |
+| --- | ---: | ---: | ---: | ---: |
+| Median across 22 distinct batteries | 235 | 1572 | 160 | 181 |
+| Second distinct battery | 254 | 1754 | 220 | 225 |
 
 | Operation | Previous distinct | Current distinct | Current identical request (cached) |
 | --- | ---: | ---: | ---: |
-| Inspect battery | 235 | 1502 | 157 |
 | Save assembly | 517 | 3697 | 253 |
 | Preview 22 battery replacements | 1553 | 16075 | 366 |
 | Preview panel removal | 511 | 4435 | 138 |
 
-Distinct requests are slower. The inspector builds fidelity for one record and
+Distinct assembly edits are slower. The inspector builds fidelity for one record and
 its selected models. A valid replacement spent 1855 µs in design compilation
 (including mass and fidelity), 374 µs in instantiation and under 1 µs in the
 planning annotation at timer resolution. Resolving and building mass after a
@@ -139,7 +146,7 @@ evidence and instantiation supplies the installed hardware and power modes.
 Independent candidates run in batches bounded by the online scheduler count.
 The preview cache retains only the displayed results.
 
-The next table shows the first request after fixture setup and the median
+The next table shows the first request without background preparation after fixture setup and the median
 of 31 identical requests after five warm-ups. Setup already saves designs and
 compiles a mission. Workspace and inspector timings include JSON encoding.
 Unchanged saves still write to SQLite.
@@ -155,9 +162,9 @@ Unchanged saves still write to SQLite.
 
 With 20 and 200 team records respectively, snapshot composition took 4691 and
 67442 µs, and in-memory hits took 50 and 300 µs. Reading and saving a new team
-revision took 7940 and 88353 µs. Validation caches the composed snapshot by
+revision took 8277 and 90572 µs. Validation caches the composed snapshot by
 content, so the next snapshot lookup including database reads took 184 and
-2440 µs.
+2410 µs.
 
 Run `mix precommit` for the Vue type check, rendered inspector and editor tests,
 migration tests and library equivalence checks.

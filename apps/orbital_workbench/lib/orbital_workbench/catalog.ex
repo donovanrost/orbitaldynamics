@@ -43,12 +43,61 @@ defmodule OrbitalWorkbench.Catalog do
     end
   end
 
-  def create_component(attrs), do: Store.save(nil, attrs)
+  def inspector(c) do
+    Cache.fetch(:inspector, {c.id, c.sha256}, fn ->
+      s = Store.inspect_snapshot(c)
+      models = MapSet.new(c.bindings, & &1["model"])
+
+      {:ok, report} =
+        Orbital.Components.Fidelity.catalog(
+          s,
+          Enum.filter(Bindings.declarations(c.kind), &MapSet.member?(models, &1["model"]))
+        )
+
+      entry = Enum.find(report["entries"], &(&1["component"]["id"] == c.record["id"]))
+      selected = Component.selections(c)
+
+      options =
+        for d <- Bindings.options(c.record) do
+          if selected[d["model"]["variant"]], do: Map.put(d, "status", "bound"), else: d
+        end
+
+      %{
+        id: c.id,
+        name: c.name,
+        origin: c.origin,
+        record: c.record,
+        selections: selected,
+        options: options,
+        fidelity: entry,
+        history: Store.history(c)
+      }
+    end)
+  end
+
+  def warm_inspectors do
+    Enum.each(list_components(), &warm_component/1)
+  end
+
+  defp warm_component(c) do
+    key = if c.origin == "team", do: c.sha256, else: c.record["id"]
+    Cache.fetch(:component, {c.id, key}, fn -> c end)
+    inspector(c)
+  end
+
+  defp save_component(old, attrs) do
+    with {:ok, c} <- Store.save(old, attrs) do
+      warm_component(c)
+      {:ok, c}
+    end
+  end
+
+  def create_component(attrs), do: save_component(nil, attrs)
 
   def update_component(id, attrs) do
     case get_component!(id) do
       %{origin: "built_in"} -> {:error, "Built-in parts are read-only. Duplicate one to edit it."}
-      c -> Store.save(c, attrs)
+      c -> save_component(c, attrs)
     end
   end
 

@@ -2,6 +2,7 @@ import Config
 
 config :orbital_workbench,
   run_queue: false,
+  warm_inspectors: false,
   artifact_directory: Path.expand("../tmp/test-runs", __DIR__)
 
 config :orbital_workbench, OrbitalWorkbench.Repo,

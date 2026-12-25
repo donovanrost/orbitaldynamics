@@ -24,6 +24,20 @@ defmodule OrbitalWorkbench.CatalogTest do
     )
   end
 
+  test "startup and saves prepare inspectors for the current revision", %{parts: parts} do
+    alias OrbitalWorkbench.Catalog.Cache
+    battery = parts["Generic Li-ion pack · 100 Wh"]
+    Catalog.warm_inspectors()
+    assert {:ok, _} = Cache.lookup(:inspector, {battery.id, battery.sha256})
+    assert {:ok, copy} = Catalog.duplicate_component(battery.id)
+    assert {:ok, first} = Cache.lookup(:inspector, {copy.id, copy.sha256})
+    assert first.history == ["1"]
+    assert {:ok, edited} = Catalog.update_component(copy.id, %{"record" => copy.record})
+    assert {:ok, second} = Cache.lookup(:inspector, {edited.id, edited.sha256})
+    assert second.history == ["2", "1"]
+    assert second == Catalog.inspector(Catalog.get_component!(copy.id))
+  end
+
   test "built-in generic parts seed once, validate, and are read-only", %{parts: parts} do
     count = map_size(parts)
     assert count == 9
