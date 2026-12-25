@@ -224,6 +224,7 @@ defmodule Orbital.Conjunction.ScreeningTest do
     assert {:ok, _} = ReportSpec.validate(original.report)
   end
 
+  @tag :tmp_dir
   test "injected RTN blocks bind to representative member, wire object and physical epoch", c do
     [first, second] = String.split(c.template, ~r/(?=^OBJECT\s*=\s*OBJECT2)/m, parts: 2)
     marker = (10 * 6_378_137.0) ** 2
@@ -250,6 +251,9 @@ defmodule Orbital.Conjunction.ScreeningTest do
     inject = fn bindings -> Keyword.put(opts, :assumed_covariance, bindings) end
     binding = %{{"a", 1} => {:assumed, model}}
     assert {:ok, r} = Screening.run(inputs, policy, inject.(binding))
+    path = Path.join(c.tmp_dir, "assumed")
+    assert {:ok, _} = Screening.replay_to(inputs, policy, inject.(binding), r.lock, path)
+    assert :ok = Screening.verify(path)
     u = row(r)
     assert is_number(u["recomputed"]["probability"])
     {primary, secondary} = msg.objects
@@ -588,7 +592,7 @@ defmodule Orbital.Conjunction.ScreeningTest do
     assert {:error, :earth_orientation_mismatch} =
              Screening.replay(input, p, [earth_orientation: eop] ++ opts, r.lock)
 
-    assert {:error, {:member_errors, [_, _, _]}} =
+    assert {:error, {:member_errors, %{counts: %{"rejected" => 1}, sample: [%{"name" => "bad"}]}}} =
              Screening.run(input, p, [on_member_error: :fail] ++ opts)
 
     assert {:error, :invalid_collection} = Screening.run([{"a", "a"}, {"a", "b"}], p, opts)

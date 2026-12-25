@@ -44,28 +44,16 @@ defmodule Orbital.Conjunction.Screening.Assumptions do
 
   defp valid?(_), do: false
 
-  def targets?(indexed, updates) when map_size(indexed) > 0 do
-    accepted = Map.new(updates, &{&1["member"], &1})
+  def target?(entries, u) do
+    Enum.all?(entries, fn {i, e} ->
+      obj = Enum.at(u["objects"], i)
+      {:ok, tai} = Epoch.convert(e.query_epoch, :tai)
 
-    Enum.all?(indexed, fn {name, entries} ->
-      case accepted[name] do
-        nil ->
-          false
-
-        u ->
-          Enum.all?(entries, fn {i, e} ->
-            obj = Enum.at(u["objects"], i)
-            {:ok, tai} = Epoch.convert(e.query_epoch, :tai)
-
-            Epoch.to_seconds(tai) == u["tca_tai_s"] and
-              Enum.any?(
-                ~w(position_covariance_present nondefault_covariance),
-                &(obj["checks"][&1]["status"] == "failed")
-              )
-          end)
-      end
+      Epoch.to_seconds(tai) == u["tca_tai_s"] and
+        Enum.any?(
+          ~w(position_covariance_present nondefault_covariance),
+          &(obj["checks"][&1]["status"] == "failed")
+        )
     end)
   end
-
-  def targets?(_, _), do: true
 end

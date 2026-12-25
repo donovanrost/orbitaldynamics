@@ -5,26 +5,51 @@ defmodule Orbital.Conjunction.Screening do
   """
   alias Orbital.Artifact.{Encoding, Dataset}
   alias Orbital.Astro.EarthOrientation.{Parameters, Timeline, Series, Coefficients, CIPTable}
-  alias Orbital.Ccsds.Cdm
-  alias Orbital.Conjunction.Screening.{Assessment, Assumptions, Events, Policy, ReportSpec}
+  alias Orbital.Conjunction.Screening.{Assumptions, Engine, Policy, Transport}
   alias Orbital.Foundation.{Epoch, LeapSeconds}
 
-  def run(members, policy, opts), do: evaluate(members, policy, opts, nil)
+  @doc "Write a framed report atomically to a new directory. Returns metadata and a replay lock."
+  def run_to(input, policy, opts, path) when is_binary(path),
+    do: evaluate(input, policy, opts, nil, path)
+
+  def run_to(_, _, _, _), do: {:error, :invalid_destination}
+
+  @doc "Recompute and publish only if the replay lock matches."
+  def replay_to(input, policy, opts, %{"ref" => _, "selection" => s} = lock, path)
+      when is_map(s) and is_binary(path),
+      do: evaluate(input, policy, opts, lock, path)
+
+  def replay_to(_, _, _, _, _), do: {:error, :invalid_screening_lock}
+
+  @doc "Check the framing, content digest, ledger, assessments and reconstructed event histories."
+  def verify(path, opts \\ []), do: Orbital.Conjunction.Screening.Verify.run(path, opts)
+
+  @doc "Read canonical ledger, events or updates rows lazily. Verify the directory before use."
+  defdelegate rows(path, name), to: Transport
+
+  @doc "Reassemble a small framed report as a v4 map."
+  defdelegate materialize(path), to: Transport
+
+  @doc """
+  Materialize a small report from an enumerable of named binaries or
+  `{:ndm, xml_chunks}`. Use `run_to/4` for collections larger than memory.
+  """
+  def run(members, policy, opts), do: evaluate(members, policy, opts, nil, nil)
 
   def replay(members, policy, opts, %{"ref" => _, "selection" => selection} = lock)
       when is_map(selection),
-      do: evaluate(members, policy, opts, lock)
+      do: evaluate(members, policy, opts, lock, nil)
 
   def replay(_, _, _, _), do: {:error, :invalid_screening_lock}
 
-  defp evaluate(members, %Policy{fields: fields} = policy, opts, expected) when is_list(opts) do
+  defp evaluate(members, %Policy{fields: fields} = policy, opts, expected, path)
+       when is_list(opts) do
     with {:ok, ^policy} <- Policy.parse(fields),
          {:ok, opts} <- options(opts),
          {:ok, assumed, digest} <-
            Assumptions.prepare(Keyword.get(opts, :assumed_covariance, %{})),
          {:ok, epoch} <- Epoch.convert(opts[:analysis_epoch], :tai),
-         {:ok, eop, binding} <- orientation(opts[:earth_orientation]),
-         {:ok, files, dataset} <- collection(members, opts) do
+         {:ok, eop, binding} <- orientation(opts[:earth_orientation]) do
       selection = %{
         "contract" => "conjunction_screening_report.v4",
         "assumed_covariance_sha256" => digest,
@@ -37,19 +62,45 @@ defmodule Orbital.Conjunction.Screening do
         "on_member_error" => Atom.to_string(opts[:on_member_error])
       }
 
-      with :ok <- verify_inputs(expected, Dataset.ref(dataset), selection),
-           {:ok, result} <- build(files, dataset, fields, eop, selection, assumed) do
-        if is_nil(expected) or expected == result.lock,
-          do: {:ok, result},
-          else: {:error, :screening_lock_mismatch}
+      env = %{
+        policy: fields,
+        selection: selection,
+        assumed: assumed,
+        eop: eop,
+        profile: opts[:cdm_profile],
+        workers: opts[:workers],
+        dataset: dataset(opts),
+        verify: false
+      }
+
+      build = fn ctx ->
+        {report, ref} = Engine.build(members, env, ctx)
+
+        lock = %{
+          "role" => "conjunction_data_messages",
+          "ref" => ref,
+          "selection" => Map.put(selection, "report_sha256", report["report_sha256"])
+        }
+
+        with :ok <- verify_inputs(expected, ref, selection) do
+          if is_nil(expected) or expected == lock,
+            do: {:ok, %{report: report, lock: lock}},
+            else: {:error, :screening_lock_mismatch}
+        end
       end
+
+      if path, do: Transport.publish(path, opts, build), else: build.(nil)
     else
       {:ok, %Policy{}} -> {:error, :invalid_policy_digest}
       {:error, _} = error -> error
     end
+  rescue
+    e in File.Error -> {:error, e.reason}
+  catch
+    {:screening, reason} -> {:error, reason}
   end
 
-  defp evaluate(_, _, _, _), do: {:error, :invalid_screening_inputs}
+  defp evaluate(_, _, _, _, _), do: {:error, :invalid_screening_inputs}
 
   defp verify_inputs(nil, _, _), do: :ok
 
@@ -74,46 +125,6 @@ defmodule Orbital.Conjunction.Screening do
     end
   end
 
-  defp build(files, dataset, fields, eop, selection, assumed) do
-    analysis = selection["analysis_tai_s"]
-    profile = if selection["cdm_profile"] == "producer", do: :producer, else: :strict
-    {rows, updates} = members(files, dataset, analysis, fields, eop, assumed, profile)
-
-    cond do
-      not Assumptions.targets?(assumed, updates) ->
-        {:error, :invalid_assumed_covariance_target}
-
-      selection["on_member_error"] == "fail" and
-          Enum.any?(rows, &(&1["status"] in ~w(rejected conflict))) ->
-        {:error, {:member_errors, rows}}
-
-      true ->
-        events = Events.group(updates, fields["tca_tolerance_s"], analysis)
-
-        report = %{
-          "schema_contract" => selection["contract"],
-          "selection" => selection,
-          "assessment_scope" => ReportSpec.assessment_scope(),
-          "policy" => fields,
-          "dataset" => Dataset.to_map(dataset),
-          "members" => rows,
-          "events" => events,
-          "counts" => ReportSpec.counts(rows, events)
-        }
-
-        digest = ReportSpec.digest(report)
-        report = Map.put(report, "report_sha256", digest)
-
-        lock = %{
-          "role" => "conjunction_data_messages",
-          "ref" => Dataset.ref(dataset),
-          "selection" => Map.put(selection, "report_sha256", digest)
-        }
-
-        {:ok, %{report: report, lock: lock}}
-    end
-  end
-
   defp options(opts) do
     with true <- Keyword.keyword?(opts) and Enum.uniq(Keyword.keys(opts)) == Keyword.keys(opts),
          {:ok, o} <-
@@ -124,10 +135,16 @@ defmodule Orbital.Conjunction.Screening do
              :retrieved_at,
              :version,
              :earth_orientation,
+             :work_dir,
+             workers: 1,
+             sort_bytes: 524_288,
              cdm_profile: :strict,
              on_member_error: :exclude
            ]),
          true <- is_nil(o[:retrieved_at]) or is_struct(o[:retrieved_at], DateTime),
+         true <- is_integer(o[:workers]) and o[:workers] > 0,
+         true <- is_integer(o[:sort_bytes]) and o[:sort_bytes] > 0,
+         true <- is_nil(o[:work_dir]) or is_binary(o[:work_dir]),
          true <- o[:cdm_profile] in [:strict, :producer],
          true <- o[:on_member_error] in [:fail, :exclude] do
       {:ok, o}
@@ -164,120 +181,18 @@ defmodule Orbital.Conjunction.Screening do
 
   defp orientation(_), do: {:error, :invalid_earth_orientation}
 
-  defp collection(members, opts) when is_list(members) do
-    if Enum.all?(members, fn
-         {n, b} -> is_binary(n) and String.valid?(n) and is_binary(b)
-         _ -> false
-       end) do
-      files =
-        members
-        |> Enum.map(fn {n, b} -> {String.normalize(n, :nfc), b} end)
-        |> Enum.sort_by(&elem(&1, 0))
+  defp dataset(opts) do
+    provenance =
+      if dt = opts[:retrieved_at], do: %{"retrieved_at" => DateTime.to_iso8601(dt)}, else: %{}
 
-      provenance =
-        if dt = opts[:retrieved_at], do: %{"retrieved_at" => DateTime.to_iso8601(dt)}, else: %{}
+    fields = %{
+      "kind" => "conjunction_data_messages",
+      "source" => opts[:source],
+      "provenance" => provenance
+    }
 
-      fields = %{
-        "kind" => "conjunction_data_messages",
-        "source" => opts[:source],
-        "provenance" => provenance
-      }
-
-      fields =
-        if Keyword.has_key?(opts, :version),
-          do: Map.put(fields, "version", opts[:version]),
-          else: fields
-
-      {:ok, files, Dataset.collection!(fields, files)}
-    else
-      {:error, :invalid_member}
-    end
-  rescue
-    ArgumentError -> {:error, :invalid_collection}
-  end
-
-  defp collection(_, _), do: {:error, :invalid_collection}
-
-  defp members(files, dataset, analysis, policy, eop, assumed, profile) do
-    {rejected, groups} =
-      Enum.zip_reduce(files, dataset.members, {[], %{}}, fn {name, bytes},
-                                                            meta,
-                                                            {errors, groups} ->
-        case decode(bytes, profile) do
-          {:ok, msg, tca, created} ->
-            key = {msg.header.originator, msg.header.message_id}
-            entry = {name, meta["sha256"], msg, tca, created}
-            {errors, Map.update(groups, key, [entry], &[entry | &1])}
-
-          {:error, error} ->
-            {[%{"name" => name, "status" => "rejected", "error" => error} | errors], groups}
-        end
-      end)
-
-    {rows, updates} =
-      Enum.reduce(groups, {rejected, []}, fn {{origin, id}, entries}, {rows, updates} ->
-        [{representative, sha, msg, tca, created} | _] = entries = Enum.reverse(entries)
-        conflict = Enum.any?(entries, &(elem(&1, 1) != sha))
-
-        rows =
-          Enum.reduce(entries, rows, fn {name, _, decoded, _, _}, acc ->
-            base = %{
-              "deviations" => Encoding.encode_value(decoded.deviations),
-              "name" => name,
-              "message_id" => id,
-              "originator" => origin
-            }
-
-            status =
-              cond do
-                conflict -> %{"status" => "conflict"}
-                name == representative -> %{"status" => "accepted"}
-                true -> %{"status" => "duplicate", "duplicate_of" => representative}
-              end
-
-            [Map.merge(base, status) | acc]
-          end)
-
-        if conflict,
-          do: {rows, updates},
-          else:
-            {rows,
-             [
-               Assessment.build(
-                 representative,
-                 msg,
-                 created,
-                 tca,
-                 analysis,
-                 policy,
-                 eop,
-                 Map.get(assumed, representative, %{})
-               )
-               | updates
-             ]}
-      end)
-
-    {Enum.sort_by(rows, & &1["name"]), updates}
-  end
-
-  defp decode(bytes, profile) do
-    with {:ok, msg} <- Cdm.decode(bytes, profile: profile),
-         {:ok, tca} <- Assessment.tai(msg.relative["TCA"]),
-         {:ok, created} <- Assessment.tai(msg.header.creation_date) do
-      {:ok, msg, tca, created}
-    else
-      {:error, %Orbital.Ccsds.ParseError{} = e} ->
-        details = Encoding.encode_value(Map.take(e, [:line, :reason, :keyword]))
-
-        if is_binary(e.keyword) and not String.valid?(e.keyword) do
-          {:error,
-           details |> Map.delete("keyword") |> Map.put("keyword_hex", Base.encode16(e.keyword))}
-        else
-          {:error, details}
-        end
-
-      {:error, reason} ->
-        {:error, %{"reason" => to_string(reason)}}
-    end
+    if Keyword.has_key?(opts, :version),
+      do: Map.put(fields, "version", opts[:version]),
+      else: fields
   end
 end

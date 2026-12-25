@@ -1,152 +1,187 @@
 defmodule Orbital.Conjunction.Screening.Events do
   @moduledoc false
-  alias Orbital.Conjunction.Screening.Assessment
+  alias Orbital.Conjunction.Screening.{Assessment, Sort}
   alias Orbital.Artifact.Encoding
 
-  def group(updates, tolerance, analysis) do
-    {named, inferred} = Enum.split_with(updates, &is_binary(&1["reported"]["CONJUNCTION_ID"]))
+  def compact(u, ref) do
+    pair = Enum.sort(Enum.map(u["objects"], & &1["identity"]))
 
-    explicit =
-      named
-      |> Enum.group_by(&[&1["originator"], &1["reported"]["CONJUNCTION_ID"]])
-      |> Enum.map(fn {key, rows} ->
-        flags =
-          if length(Enum.uniq_by(rows, &pair/1)) > 1,
-            do: ["conjunction_id_pair_conflict"],
-            else: []
-
-        event(["explicit" | key], rows, flags, analysis)
-      end)
-
-    fallback =
-      inferred
-      |> Enum.group_by(&[&1["originator"], pair(&1)])
-      |> Enum.flat_map(fn {key, rows} -> clusters(key, rows, tolerance, analysis) end)
-
-    events = explicit ++ fallback
-    mixed = mixed_ids(events, tolerance)
-
-    events
-    |> Enum.map(fn e ->
-      if MapSet.member?(mixed, e["event_id"]) do
-        %{
-          e
-          | "flags" => Enum.sort(["mixed_identity_overlap" | e["flags"]]),
-            "review_required" => true
-        }
-      else
-        e
+    key =
+      case u["reported"]["CONJUNCTION_ID"] do
+        id when is_binary(id) -> ["explicit", u["originator"], id]
+        _ -> ["fallback", [u["originator"], pair]]
       end
-    end)
-    |> Enum.sort_by(& &1["event_id"])
-  end
 
-  defp pair(row), do: row["objects"] |> Enum.map(& &1["identity"]) |> Enum.sort()
-
-  defp clusters(key, rows, tol, analysis) do
-    groups =
-      rows
-      |> Enum.sort_by(& &1["tca_tai_s"])
-      |> Enum.reduce([], fn row, acc ->
-        t = row["tca_tai_s"]
-
-        case acc do
-          [{anchor, _, old, ambiguous} | rest] when t - anchor <= tol ->
-            [{anchor, t, [row | old], ambiguous} | rest]
-
-          [{a, last, old, flag} | rest] ->
-            near = t - last <= tol
-            [{t, t, [row], near}, {a, last, old, flag or near} | rest]
-
-          [] ->
-            [{t, t, [row], false}]
-        end
-      end)
-
-    for {anchor, _, updates, near} <- groups do
-      event(
-        ["fallback", key, anchor],
-        updates,
-        if(near, do: ["ambiguous_grouping"], else: []),
-        analysis
+    r =
+      Map.take(
+        u,
+        ~w(originator member creation_tai_s message_id tca_tai_s quality tier tier_floor selected_pc)
       )
-    end
+      |> Map.put("reported", Map.take(u["reported"], ["MISS_DISTANCE"]))
+      |> Map.merge(%{
+        review: Assessment.review?(u),
+        assumed: "covariance_assumed" in u["flags"],
+        ref: ref,
+        pair: pair
+      })
+
+    {key, pair, u["tca_tai_s"], r}
   end
 
-  # Sweep each source/pair twice. A long explicit window can overlap many fallback events.
-  defp mixed_ids(events, tol) do
-    windows =
-      for e <- events, {pair, rows} <- Enum.group_by(e["updates"], &pair/1) do
-        {lo, hi} = Enum.min_max_by(rows, & &1["tca_tai_s"])
+  def group(updates, tol, analysis) do
+    {events, history} = plan(Enum.map(updates, &compact(&1, &1)), tol, analysis, nil)
+    rows = Enum.group_by(history, &elem(&1, 0), fn {_, _, r} -> r.ref end)
+    Enum.map(events, fn {e, _} -> Map.put(e, "updates", Map.fetch!(rows, e["event_id"])) end)
+  end
 
-        {[e["originator"], pair],
-         {lo["tca_tai_s"], hi["tca_tai_s"], e["event_id"], e["identity_method"]}}
+  def plan(input, tol, analysis, ctx) do
+    assigned =
+      input
+      |> Sort.sort(ctx)
+      |> Stream.transform(nil, fn {key, _, t, r}, prev ->
+        explicit = hd(key) == "explicit"
+
+        {id, anchor, flags} =
+          case prev do
+            {^key, id, a, _} when explicit or t - a <= tol ->
+              {id, a, []}
+
+            other ->
+              id = Encoding.content_digest(if explicit, do: key, else: key ++ [t])
+
+              flags =
+                case other do
+                  {^key, old, _, last} when t - last <= tol ->
+                    [{old, "ambiguous_grouping"}, {id, "ambiguous_grouping"}]
+
+                  _ ->
+                    []
+                end
+
+              {id, t, flags}
+          end
+
+        order = {r["creation_tai_s"], r["message_id"], r["member"]}
+        {[{id, order, Map.put(r, :method, hd(key))} | flags], {key, id, anchor, t}}
+      end)
+      |> Sort.sort(ctx)
+
+    history = Stream.filter(assigned, &(tuple_size(&1) == 3))
+    ambiguous = Stream.filter(assigned, &(tuple_size(&1) == 2))
+    summaries = Sort.groups(history, &elem(&1, 0), &start/1, &add/2, &summary(&1, analysis))
+    flags = Stream.concat(ambiguous, mixed(history, tol, ctx))
+
+    events =
+      Stream.concat(flags, summaries)
+      |> Sort.sort(ctx)
+      |> Sort.groups(&elem(&1, 0), fn x -> collect(x, {nil, []}) end, &collect/2, &finish_event/1)
+
+    {if(ctx, do: events, else: Enum.to_list(events)), history}
+  end
+
+  defp finish_event({{e, assumed}, flags}) do
+    flags = Enum.sort(Enum.uniq(flags ++ e["flags"]))
+    {%{e | "flags" => flags, "review_required" => flags != [] or e["review_required"]}, assumed}
+  end
+
+  defp collect({_, flag}, {e, flags}) when is_binary(flag), do: {e, Enum.uniq([flag | flags])}
+  defp collect({_, event}, {_, flags}), do: {event, flags}
+
+  # Per pair and identity method, sweep starts before queries at equal times.
+  # The furthest end seen suffices even for arbitrarily many nested windows.
+  defp mixed(history, tol, ctx) do
+    history
+    |> Stream.map(fn {id, _, r} -> {{r["originator"], r.pair}, id, r.method, r["tca_tai_s"]} end)
+    |> Sort.sort(ctx)
+    |> Sort.groups(
+      fn {p, id, _, _} -> {p, id} end,
+      fn {p, id, m, t} -> {p, id, m, t, t} end,
+      fn {_, _, _, t}, {p, id, m, lo, _} -> {p, id, m, lo, t} end,
+      &Function.identity/1
+    )
+    |> Stream.flat_map(fn {p, id, m, lo, hi} ->
+      explicit = m == "explicit"
+      [{{p, explicit}, lo, 0, hi, id}, {{p, not explicit}, hi + tol, 1, lo - tol, id}]
+    end)
+    |> Sort.sort(ctx)
+    |> Stream.transform(nil, fn {key, _, kind, v, id}, acc ->
+      last =
+        case acc do
+          {^key, last} -> last
+          _ -> nil
+        end
+
+      cond do
+        kind == 0 -> {[], {key, if(last, do: max(last, v), else: v)}}
+        is_number(last) and last >= v -> {[{id, "mixed_identity_overlap"}], acc}
+        true -> {[], acc}
       end
-
-    windows
-    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
-    |> Enum.reduce(MapSet.new(), fn {_, items}, acc ->
-      {a, b} = Enum.split_with(Enum.sort(items), &(elem(&1, 3) == "explicit"))
-      acc |> overlaps(a, b, tol) |> overlaps(b, a, tol)
     end)
   end
 
-  defp overlaps(acc, targets, others, tol) do
-    {_, _, ids} =
-      targets
-      |> Enum.sort_by(&elem(&1, 1))
-      |> Enum.reduce({others, nil, acc}, fn {lo, hi, id, _}, {remaining, max_end, ids} ->
-        {max_end, remaining} = consume(remaining, hi + tol, max_end)
-        ids = if is_number(max_end) and max_end >= lo - tol, do: MapSet.put(ids, id), else: ids
-        {remaining, max_end, ids}
-      end)
-
-    ids
-  end
-
-  defp consume([{lo, hi, _, _} | rest], bound, max_end) when lo <= bound,
-    do: consume(rest, bound, if(is_nil(max_end), do: hi, else: max(hi, max_end)))
-
-  defp consume(rest, _, max_end), do: {max_end, rest}
-
-  defp event(key, rows, flags, analysis) do
-    updates = Enum.sort_by(rows, &{&1["creation_tai_s"], &1["message_id"], &1["member"]})
-    latest = List.last(updates)
-    previous = Enum.at(updates, -2)
-    {lo, hi} = Enum.min_max_by(rows, & &1["tca_tai_s"])
-
-    Map.merge(summary(updates), %{
-      "event_id" => Encoding.content_digest(key),
-      "identity_method" => hd(key),
-      "originator" => latest["originator"],
-      "flags" => flags,
-      "updates" => updates,
-      "review_required" => flags != [] or Assessment.review?(latest),
-      "tca_span_tai_s" => [lo["tca_tai_s"], hi["tca_tai_s"]],
-      "tca_passed" => latest["tca_tai_s"] <= analysis,
-      "change" => delta(previous, latest)
-    })
-  end
-
-  def summary(updates) do
-    latest = List.last(updates)
-
-    peak =
-      updates
-      |> Enum.filter(&is_number(&1["selected_pc"]))
-      |> Enum.max_by(& &1["selected_pc"], fn -> %{} end)
+  defp start({id, _, r}) do
+    t = r["tca_tai_s"]
 
     %{
-      "update_count" => length(updates),
-      "first_member" => hd(updates)["member"],
-      "latest_member" => latest["member"],
-      "tier" => latest["tier"],
-      "tier_floor" => latest["tier_floor"],
-      "latest_quality" => latest["quality"],
-      "latest_pc" => latest["selected_pc"],
-      "max_pc" => peak["selected_pc"],
-      "max_member" => peak["member"]
+      id: id,
+      first: r["member"],
+      latest: r,
+      previous: nil,
+      peak: if(is_number(r["selected_pc"]), do: r, else: %{}),
+      lo: t,
+      hi: t,
+      count: 1,
+      assumed: r.assumed,
+      conflict: false
     }
+  end
+
+  defp add({_, _, r}, a) do
+    t = r["tca_tai_s"]
+    pc = r["selected_pc"]
+
+    peak =
+      if is_number(pc) and (is_nil(a.peak["selected_pc"]) or pc > a.peak["selected_pc"]),
+        do: r,
+        else: a.peak
+
+    %{
+      a
+      | latest: r,
+        previous: a.latest,
+        peak: peak,
+        lo: min(a.lo, t),
+        hi: max(a.hi, t),
+        count: a.count + 1,
+        assumed: a.assumed or r.assumed,
+        conflict: a.conflict or a.latest.pair != r.pair
+    }
+  end
+
+  defp summary(a, analysis) do
+    r = a.latest
+
+    event = %{
+      "event_id" => a.id,
+      "identity_method" => r.method,
+      "originator" => r["originator"],
+      "flags" => if(a.conflict, do: ["conjunction_id_pair_conflict"], else: []),
+      "review_required" => r.review,
+      "tca_span_tai_s" => [a.lo, a.hi],
+      "tca_passed" => r["tca_tai_s"] <= analysis,
+      "change" => delta(a.previous, r),
+      "update_count" => a.count,
+      "first_member" => a.first,
+      "latest_member" => r["member"],
+      "tier" => r["tier"],
+      "tier_floor" => r["tier_floor"],
+      "latest_quality" => r["quality"],
+      "latest_pc" => r["selected_pc"],
+      "max_pc" => a.peak["selected_pc"],
+      "max_member" => a.peak["member"]
+    }
+
+    {a.id, {event, a.assumed}}
   end
 
   defp delta(nil, _), do: nil

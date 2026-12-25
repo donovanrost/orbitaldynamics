@@ -7,7 +7,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     nested_contracts: []
 
   alias Orbital.Conjunction.Pc3D
-  alias Orbital.Conjunction.Screening.{Assessment, Events, Policy}
+  alias Orbital.Conjunction.Screening.{Assessment, Counts, Events, Policy}
   alias Orbital.Artifact.{Dataset, Encoding}
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
@@ -108,40 +108,18 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
   end
 
   def counts(members, events) do
-    updates = Enum.flat_map(events, & &1["updates"])
-    assumed? = fn u -> "covariance_assumed" in u["flags"] end
+    counts = %{Counts.new() | "members" => Enum.frequencies_by(members, & &1["status"])}
 
-    diagnostics =
-      Map.new(~w(max_probability offset_variation), fn key ->
-        present = for u <- updates, is_map(u["recomputed"][key]), do: u["recomputed"][key]
-        skipped = Enum.count(present, &(&1["status"] == "skipped"))
-        {key, %{"skipped" => skipped, "evaluated" => length(present) - skipped}}
-      end)
+    Enum.reduce(events, counts, fn e, c ->
+      rows = e["updates"]
 
-    extra = for u <- updates, d = u["recomputed"]["pc3d"], is_map(d), do: d
+      c =
+        Enum.reduce(rows, c, fn u, c ->
+          Counts.update(c, "covariance_assumed" in u["flags"], Counts.diagnostics(u))
+        end)
 
-    diagnostics =
-      if extra == [] do
-        diagnostics
-      else
-        Map.put(diagnostics, "pc3d", %{
-          "skipped" => Enum.count(extra, &(&1["status"] == "skipped")),
-          "evaluated" => Enum.count(extra, &(&1["evaluations"] > 0)),
-          "usage_failures" => Enum.count(extra, &(&1["usage"]["status"] != "converged")),
-          "triggered" => Enum.count(extra, &(&1["trigger"] not in [[], ["requested"]]))
-        })
-      end
-
-    %{
-      "diagnostics" => diagnostics,
-      "assumed_updates" => Enum.count(updates, assumed?),
-      "assumed_events" => Enum.count(events, &Enum.any?(&1["updates"], assumed?)),
-      "members" => Enum.frequencies_by(members, & &1["status"]),
-      "events" => length(events),
-      "quality" => Enum.frequencies_by(events, & &1["latest_quality"]),
-      "tiers" => Enum.frequencies_by(events, & &1["tier"]),
-      "review_required" => Enum.count(events, & &1["review_required"])
-    }
+      Counts.event({e, Enum.any?(rows, &("covariance_assumed" in &1["flags"]))}, c)
+    end)
   end
 
   @doc "Canonical JSON SHA-256, excluding the digest field. Hash each event before encoding the next."
@@ -192,7 +170,12 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     ledger_ok =
       match?({:ok, _}, Dataset.from_map(r["dataset"])) and is_list(manifest) and
         names == Enum.map(manifest, & &1["name"]) and Enum.sort(accepted) == Enum.sort(referenced) and
-        valid_ledger?(members, manifest, r["selection"]["cdm_profile"])
+        valid_ledger?(
+          members,
+          manifest,
+          r["selection"]["cdm_profile"],
+          not is_nil(r["dataset"]["provenance"]["ndm_sha256"])
+        )
 
     issues =
       if ledger_ok,
@@ -226,7 +209,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     with true <- ledger_ok,
          {:ok, policy} <- Policy.parse(r["policy"]),
          true <- is_number(analysis),
-         true <- Enum.all?(updates, &valid_update?(&1, policy.fields, by_name)) do
+         true <- Enum.all?(updates, &valid_update?(&1, policy.fields, by_name[&1["member"]])) do
       expected = Events.group(updates, policy.fields["tca_tolerance_s"], analysis)
       # OTP's JSON decoder represents null as :null; both forms have the same wire meaning.
       if Enum.map(events, &summary_fields/1) == Enum.map(expected, &summary_fields/1),
@@ -244,7 +227,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     end
   end
 
-  defp valid_update?(u, p, by_name) do
+  def valid_update?(u, p, member) do
     miss = u["reported"]["MISS_DISTANCE"]
     radius = u["radius"]["m"]
     radius = if radius == :null, do: nil, else: radius
@@ -257,7 +240,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
            ),
          true <- covariance_evidence?(u, p),
          true <- diagnostic_flags?(u["recomputed"], u["flags"]),
-         %{"deviations" => entries} = member <- by_name[u["member"]],
+         %{"deviations" => entries} <- member,
          true <-
            member["originator"] == u["originator"] and member["message_id"] == u["message_id"],
          true <- "producer_deviation" in u["flags"] == (entries != []),
@@ -571,15 +554,15 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     end) and Assessment.valid_citations?(objects, entries)
   end
 
-  defp valid_entries?([], _), do: true
+  def valid_entries?([], _), do: true
 
-  defp valid_entries?(entries, "producer") when is_list(entries) do
+  def valid_entries?(entries, "producer") when is_list(entries) do
     Enum.all?(entries, &valid_entry?/1) and
       Enum.sort_by(entries, & &1["line"]) == entries and
       Enum.uniq_by(entries, &{&1["object"], &1["keyword"]}) == entries
   end
 
-  defp valid_entries?(_, _), do: false
+  def valid_entries?(_, _), do: false
 
   defp valid_entry?(entry) do
     d = Encoding.encode_value(entry)
@@ -598,7 +581,14 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     end
   end
 
-  defp valid_ledger?(members, manifest, profile) do
+  def same_deviations?(a, b, false), do: a["deviations"] == b["deviations"]
+
+  def same_deviations?(a, b, true) do
+    strip = fn m -> Enum.map(m["deviations"], &Map.delete(&1, "line")) end
+    strip.(a) == strip.(b)
+  end
+
+  defp valid_ledger?(members, manifest, profile, ndm) do
     digests = Map.new(manifest, &{&1["name"], &1["sha256"]})
     {rejected, decoded} = Enum.split_with(members, &(&1["status"] == "rejected"))
 
@@ -616,7 +606,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
               Enum.all?(
                 others,
                 &(&1["status"] == "duplicate" and &1["duplicate_of"] == first["name"] and
-                    &1["deviations"] == first["deviations"])
+                    same_deviations?(&1, first, ndm))
               )
           end
       end)
