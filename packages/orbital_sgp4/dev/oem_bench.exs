@@ -62,7 +62,10 @@ run = fn ->
     fn view ->
       {:ok, tile} = Batch.propagate_catalog(view, 0..199, g)
       true = tile.status == :binary.copy(<<0>>, 200 * 1440)
-    end, timeout: :infinity, ordered: false)
+    end,
+    timeout: :infinity,
+    ordered: false
+  )
   |> Enum.each(fn {:ok, true} -> :ok end)
 end
 
