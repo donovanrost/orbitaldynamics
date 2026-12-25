@@ -39,11 +39,64 @@ planning windows, schedules and sampled event searches. The numeric constructor
 `Epoch.new!/2` and `add/2` round the fractional part to the nearest femtosecond
 within 1 fs of the supplied number. Precision already lost in a float cannot be recovered.
 
-`Epoch.convert/3` preserves an instant across UTC, TAI, TT, GPS, UT1, TCG, TDB and TCB.
+`Epoch.convert/3` preserves an instant across UTC, TAI, TT, GPS, Galileo, BeiDou, GLONASS, UT1, TCG, TDB and TCB.
 For example, `Epoch.convert!(Epoch.new!(0, :utc), :tt)` gives 64.184 TT seconds since J2000 noon.
 Pass `ut1_tai:` for continuous UT1, or `ut1_utc:` for a fixed DUT1 on a representable UTC count.
-`TimeScale` exposes each numerical conversion directly. GPS week helpers take full weeks since
-1980-01-06. `Epoch.gps_week/1` returns `{:ok, {week, whole_seconds, femtoseconds}}` for a GPS epoch. Pass the three integers to `Epoch.from_gps_week/3` for an exact round trip. The fixed GPS–TAI scalar relation also extends to earlier dates.
+`TimeScale` exposes each numerical conversion directly.
+
+### Navigation system time
+
+| Epoch scale | Nominal reading | First week starts at local system midnight | Broadcast week bits |
+| --- | --- | --- | --- |
+| `:gps` | TAI − 19 s | 1980-01-06 | 10 (LNAV), 13 (CNAV) |
+| `:galileo` (GST) | TAI − 19 s | 1999-08-22 | 12 |
+| `:beidou` (BDT) | TAI − 33 s | 2006-01-01 | 13 |
+
+These continuous scales count SI seconds without UTC steps. Each Sunday starts
+a new 604,800-second week. The Galileo OS SIS ICD section on GST places week
+zero at 1999-08-21T23:59:47 UTC, when GST led UTC by 13 seconds. This is GPS
+week 1024. The SANA registry supplies the CCSDS spelling, but its UTC midnight
+description would shift the origin by 13 seconds. The BeiDou B1I ICD sections
+on the time system and week number place BDT zero at 2006-01-01T00:00:00 UTC,
+14 seconds into GPS week 1356. BDT is steered to UTC(NTSC) modulo whole seconds.
+
+`GnssTime.week/1` returns `{:ok, {full_week, whole_seconds, femtoseconds}}`.
+Pass the scale and those integers to `GnssTime.from_week/4` for exact input,
+or numeric seconds of week to `from_week/3`. Week functions reject dates
+before each origin. Fixed offsets extend to earlier dates. A broadcast week
+wraps modulo two raised to the transmitted width. Supply a same-scale reference
+within half a cycle. Resolution chooses the nearest week to its full week,
+breaking ties toward the past and rejecting negative results.
+
+```elixir
+alias Orbital.Foundation.GnssTime
+{:ok, reference} = GnssTime.from_week(:galileo, 4095, 604_799)
+{:ok, 4096} = GnssTime.resolve_week(:galileo, 0, 12, reference)
+```
+
+The GLONASS L1/L2 ICD sections on system time and navigation messages and
+the leap correction appendix define GLONASS as UTC(SU) + 3 hours. Nominally,
+TAI minus GLONASS is TAI minus UTC less 10,800 seconds. Both views use the
+same leap publication, including any pinned replacement. The `:glonass` count
+uses 86,400 labels per date. An insertion at 02:59:60 returns
+`:unrepresentable_utc_leap_second` on conversion to a count. Use
+`Glonass.parse/2`, `Glonass.to_tai/2` and `Glonass.from_tai/2` to preserve it.
+A deletion skips 02:59:59. Historical readings extrapolate the UTC model,
+including its pre-1972 rates.
+
+`GnssTime.glonass_day/2` returns `{:ok, {n4, nt, hour, minute, second, fs}}`
+from a civil label or count. `from_glonass_day/2` returns a civil label.
+N4 runs from 1 through 31 with no assumed wrap. NT starts at 1 on January 1
+of 1996 + 4 × (N4 − 1). The ICD leaves 2100 unspecified. Gregorian counting
+gives interval 27 only 1,460 days. For NT alone, `resolve_glonass_day/3`
+uses the nearest local date to a GLONASS reference, earlier on ties, and
+rejects an invalid nearest interval. These functions take an optional leap handle.
+
+Broadcast clock terms including GGTO, UTC A0/A1, τc and τGPS and differences
+between UTC realizations belong to measurement products. The library neither
+fetches nor applies them. RINEX time tags GAL and BDT denote GST and BDT.
+RINEX GLO uses UTC(SU) hours, so its nominal mapping is `:utc`. CCSDS GLONASS
+uses the three-hour shift.
 
 ### Civil UTC
 

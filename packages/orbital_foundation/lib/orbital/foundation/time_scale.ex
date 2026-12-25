@@ -21,8 +21,26 @@ defmodule Orbital.Foundation.TimeScale do
 
   def tai_to_tt(s), do: s + 32.184
   def tt_to_tai(s), do: s - 32.184
-  def tai_to_gps(s), do: s - 19
-  def gps_to_tai(s), do: s + 19
+  @gnss [gps: 19, galileo: 19, beidou: 33]
+  @doc "Nominal integer TAI minus system time in seconds."
+  def gnss_offsets, do: @gnss
+  def glonass_shift, do: 10_800
+
+  for {system, offset} <- @gnss do
+    def unquote(:"tai_to_#{system}")(s), do: s - unquote(offset)
+    def unquote(:"#{system}_to_tai")(s), do: s + unquote(offset)
+  end
+
+  @doc "TAI minus a fixed-offset scale in milliseconds, or nil for other scales."
+  def tai_offset_ms(:tai), do: 0
+  def tai_offset_ms(:tt), do: -32_184
+
+  for {system, offset} <- @gnss do
+    def tai_offset_ms(unquote(system)), do: unquote(offset * 1000)
+  end
+
+  def tai_offset_ms(_), do: nil
+
   def utc_to_ut1(s, dut1), do: s + dut1
   def ut1_to_utc(s, dut1), do: s - dut1
   defdelegate tai_to_utc(s), to: LeapSeconds, as: :utc_from_tai

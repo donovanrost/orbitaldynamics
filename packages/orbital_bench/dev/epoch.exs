@@ -1,5 +1,5 @@
 # From orbital_ccsds, run mix run ../orbital_bench/dev/epoch.exs
-alias Orbital.Foundation.Epoch
+alias Orbital.Foundation.{Epoch, GnssTime}
 alias Orbital.Ccsds.Epoch, as: CalendarEpoch
 
 defmodule EpochTiming do
@@ -39,7 +39,7 @@ EpochTiming.measure(:diff, fn -> Epoch.diff(a, b) end)
 EpochTiming.measure(:diff_exact, fn -> Epoch.diff_exact(a, b) end)
 EpochTiming.measure(:compare, fn -> Epoch.compare(a, b) end)
 EpochTiming.measure(:project, fn -> Epoch.to_seconds(a) end)
-EpochTiming.measure(:gps, fn -> Epoch.gps_week(gps) end)
+EpochTiming.measure(:gps, fn -> GnssTime.week(gps) end)
 
 for {src, dst} <- [
       utc: :tai,
@@ -49,6 +49,15 @@ for {src, dst} <- [
       tai: :tt,
       tt: :tdb,
       gps: :tai,
+      tai: :gps,
+      galileo: :tai,
+      tai: :galileo,
+      beidou: :tai,
+      tai: :beidou,
+      glonass: :tai,
+      tai: :glonass,
+      glonass: :utc,
+      utc: :glonass,
       tai: :tdb
     ] do
   e = Epoch.convert!(a, src)
@@ -82,3 +91,8 @@ for {name, text} <- [
     EpochTiming.measure(:historical_epoch_to_tai, fn -> Epoch.convert(e, :tai) end)
   end
 end
+
+glo = Epoch.convert!(a, :glonass)
+EpochTiming.measure(:from_week, fn -> GnssTime.from_week(:gps, 2048, 1, 123) end)
+EpochTiming.measure(:resolve_week, fn -> GnssTime.resolve_week(:gps, 213, 10, gps) end)
+EpochTiming.measure(:glonass_day, fn -> GnssTime.glonass_day(glo) end)

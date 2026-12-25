@@ -18,6 +18,25 @@ defmodule Orbital.Foundation.UtcTest do
     h
   end
 
+  test "GLONASS validates both directions and rounds past a pinned deletion" do
+    alias Orbital.Foundation.{Glonass, CalendarTime}
+    h = pin(-1)
+    assert {:error, :nonexistent_utc} = Glonass.parse("2027-07-01T02:59:59", h)
+    {:ok, e} = CalendarTime.parse("2027-07-01T02:59:59", :glonass)
+    u = Epoch.convert!(e, :utc)
+
+    for {source, target} <- [{e, :utc}, {u, :glonass}, {e, :tai}] do
+      assert {:error, :nonexistent_utc} = Epoch.convert(source, target, leap_seconds: h)
+    end
+
+    {:ok, g} = Glonass.parse("2027-07-01T02:59:58.999", h)
+    assert Glonass.format(g, precision: 0, leap_seconds: h) == {:ok, "2027-07-01T03:00:00"}
+    {:ok, after_step} = Glonass.add(g, 1, 0, h)
+    {:ok, tai} = Glonass.to_tai(after_step, h)
+    assert Epoch.convert(tai, :glonass, leap_seconds: h) == Glonass.to_epoch(after_step, h)
+    assert {:ok, _} = Glonass.parse("2027-07-01T02:59:60", pin(1))
+  end
+
   test "every published insertion preserves the label, exact SI duration and decimal carry" do
     for {s, _, _} <- Enum.drop(LeapSeconds.table().entries, -1) do
       midnight = Epoch.new!(s, :utc)

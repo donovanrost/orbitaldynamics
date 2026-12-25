@@ -1,5 +1,6 @@
 defmodule Orbital.Foundation.PrecisionTest do
   use ExUnit.Case, async: true
+  alias Orbital.Foundation.GnssTime
   alias Orbital.Foundation.Epoch
 
   @reference Path.expand("../../fixtures/epoch_reference.json", __DIR__)
@@ -28,7 +29,7 @@ defmodule Orbital.Foundation.PrecisionTest do
 
         for target <- Epoch.scales(),
             row["seconds"] > -900_000_000 or
-              (target not in [:utc, :ut1] and scale not in [:utc, :ut1]) do
+              (target not in [:utc, :glonass, :ut1] and scale not in [:utc, :glonass, :ut1]) do
           result =
             a
             |> Epoch.convert!(target, ut1_utc: -0.3123)
@@ -102,7 +103,7 @@ defmodule Orbital.Foundation.PrecisionTest do
              Enum.reduce(1..100_000, a, fn _, e -> Epoch.add(e, 1.0e-9) end)
 
     assert_raise FunctionClauseError, fn -> Epoch.diff(a, %{a | scale: :tt}) end
-    assert {:ok, e} = Epoch.from_gps_week(2048, 604_799, 999_999_999_999_999)
-    assert Epoch.gps_week(e) == {:ok, {2048, 604_799, 999_999_999_999_999}}
+    assert {:ok, e} = GnssTime.from_week(:gps, 2048, 604_799, 999_999_999_999_999)
+    assert GnssTime.week(e) == {:ok, {2048, 604_799, 999_999_999_999_999}}
   end
 end

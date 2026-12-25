@@ -37,7 +37,15 @@ defmodule Orbital.Foundation.Utc do
   end
 
   def parse(text, table \\ nil) do
-    with {:ok, {s, ds, leap}} <- CalendarTime.parts(text, "UTC", table),
+    parse_civil(text, "UTC", table)
+  end
+
+  @doc false
+  def parse_civil(text, scale, table) when scale in ["UTC", "GLONASS"] do
+    shift = if scale == "UTC", do: 0, else: Orbital.Foundation.TimeScale.glonass_shift()
+
+    with {:ok, {count, ds, leap}} <- CalendarTime.parts(text, scale, table),
+         s = count - shift,
          :ok <- supported(s),
          {:ok, fs} <- CalendarTime.femtoseconds(ds),
          do: {:ok, split(s, fs, leap)}
@@ -48,10 +56,15 @@ defmodule Orbital.Foundation.Utc do
 
   @doc "Format calendar or ordinal UTC with 0–15 decimal places, rounding ties to even."
   def format(utc, opts \\ []) do
+    format_civil(utc, :utc, opts)
+  end
+
+  @doc false
+  def format_civil(utc, scale, opts) do
     table = opts[:leap_seconds]
 
     with {:ok, u} <- validate(utc, table) do
-      CalendarTime.render(count(u), u.femtoseconds, u.second == 86400, true, opts, table)
+      CalendarTime.render(count(u), u.femtoseconds, u.second == 86400, scale, opts, table)
     end
   end
 
@@ -73,7 +86,8 @@ defmodule Orbital.Foundation.Utc do
     }
   end
 
-  defp validate(u, h) do
+  @doc false
+  def validate(u, h) do
     with {:ok, _, _} <- parts(u, h), do: {:ok, u}
   end
 

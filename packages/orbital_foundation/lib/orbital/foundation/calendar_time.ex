@@ -1,6 +1,7 @@
 defmodule Orbital.Foundation.CalendarTime do
   @moduledoc "Extended calendar and ordinal time codes. Lexical fractions retain arbitrary precision."
   alias Orbital.Foundation.{Epoch, LeapSeconds, UtcHistory}
+  @shift Orbital.Foundation.TimeScale.glonass_shift()
   @origin :calendar.datetime_to_gregorian_seconds({{2000, 1, 1}, {12, 0, 0}})
   @modern LeapSeconds.modern_start()
   @start UtcHistory.start()
@@ -17,11 +18,14 @@ defmodule Orbital.Foundation.CalendarTime do
       whole = days * 86_400 + h * 3600 + m * 60 + s - @origin
 
       cond do
-        s == 60 and (scale != "UTC" or h != 23 or m != 59) ->
+        s == 60 and
+            not (m == 59 and ((scale == "UTC" and h == 23) or (scale == "GLONASS" and h == 2))) ->
           {:error, :invalid_leap_second}
 
-        scale == "UTC" ->
-          with :ok <- valid(whole, fraction, s == 60, table),
+        scale in ["UTC", "GLONASS"] ->
+          utc = if scale == "UTC", do: whole, else: whole - @shift
+
+          with :ok <- valid(utc, fraction, s == 60, table),
                do: {:ok, {whole, fraction, s == 60}}
 
         true ->
@@ -125,8 +129,10 @@ defmodule Orbital.Foundation.CalendarTime do
   def format(%Epoch{seconds: s, femtoseconds: f, scale: scale}, opts \\ []) do
     h = opts[:leap_seconds]
 
-    with :ok <- if(scale == :utc, do: validate_count(s, f, h), else: :ok),
-         do: render(s, f, false, scale == :utc, opts, h)
+    count = if scale == :glonass, do: s - @shift, else: s
+
+    with :ok <- if(scale in [:utc, :glonass], do: validate_count(count, f, h), else: :ok),
+         do: render(count, f, false, scale, opts, h)
   end
 
   defp validate_count(s, _, _) when s < @start, do: :ok
@@ -136,7 +142,7 @@ defmodule Orbital.Foundation.CalendarTime do
   end
 
   @doc false
-  def render(s, f, leap, utc, opts, h) do
+  def render(s, f, leap, scale, opts, h) do
     digits = opts[:precision] || precision(f, 15)
     style = opts[:style] || :calendar
 
@@ -146,7 +152,8 @@ defmodule Orbital.Foundation.CalendarTime do
       twice = 2 * rem(f, unit)
       parity = if digits == 0, do: s, else: q
       rounded = if twice > unit or (twice == unit and rem(parity, 2) != 0), do: q + 1, else: q
-      {whole, extra, n} = carry(s, leap, rounded, unit, utc, h)
+      {whole, extra, n} = carry(s, leap, rounded, unit, scale in [:utc, :glonass], h)
+      whole = if scale == :glonass, do: whole + @shift, else: whole
 
       {date, {hh, mm, ss}} =
         :calendar.gregorian_seconds_to_datetime(@origin + whole - if(extra, do: 1, else: 0))
@@ -180,7 +187,7 @@ defmodule Orbital.Foundation.CalendarTime do
          ":",
          pad(if(extra, do: 60, else: ss), 2),
          tail,
-         if(utc, do: "Z", else: "")
+         if(scale == :utc, do: "Z", else: "")
        ])}
     else
       {:error, :invalid_calendar_format}
@@ -219,6 +226,10 @@ defmodule Orbital.Foundation.CalendarTime do
         {s, leap, n}
     end
   end
+
+  @doc "Converts validated UTC or GLONASS decimal parts to TAI."
+  def tai_decimal({s, ds, leap}, "GLONASS"), do: tai_decimal({s - @shift, ds, leap})
+  def tai_decimal(parts, "UTC"), do: tai_decimal(parts)
 
   @doc "TAI seconds and decimal fraction for a validated UTC label within publication validity."
   def tai_decimal({s, ds, leap}) do

@@ -1,5 +1,6 @@
 defmodule Orbital.Foundation.EpochTest do
   use ExUnit.Case, async: true
+  alias Orbital.Foundation.GnssTime
   alias Orbital.Foundation.{Epoch, LeapSeconds, TimeScale}
 
   test "every ordered scale pair round trips across the supported era" do
@@ -52,18 +53,18 @@ defmodule Orbital.Foundation.EpochTest do
 
   test "GPS full week counts are independent of broadcast rollover" do
     for {day, week} <- [{~D[1980-01-06], 0}, {~D[2019-04-07], 2048}] do
-      assert {:ok, epoch} = Epoch.from_gps_week(week, 0.25)
-      assert Epoch.gps_week(epoch) == {:ok, {week, 0, 250_000_000_000_000}}
+      assert {:ok, epoch} = GnssTime.from_week(:gps, week, 0.25)
+      assert GnssTime.week(epoch) == {:ok, {week, 0, 250_000_000_000_000}}
       assert Epoch.to_seconds(epoch) == midnight(day) + 0.25
       assert Epoch.to_seconds(Epoch.convert!(epoch, :tai)) == Epoch.to_seconds(epoch) + 19
     end
 
     origin = Epoch.convert!(Epoch.new!(midnight(~D[1980-01-06]), :utc), :gps)
-    assert Epoch.gps_week(origin) == {:ok, {0, 0, 0}}
-    assert {:error, :invalid_gps_epoch} = Epoch.gps_week(Epoch.add(origin, -1))
+    assert GnssTime.week(origin) == {:ok, {0, 0, 0}}
+    assert {:error, :invalid_gnss_epoch} = GnssTime.week(Epoch.add(origin, -1))
 
     for {w, s} <- [{-1, 0}, {1, -1}, {1, 604_800}, {0.5, 0}],
-        do: assert({:error, :invalid_gps_week} == Epoch.from_gps_week(w, s))
+        do: assert({:error, :invalid_gnss_week} == GnssTime.from_week(:gps, w, s))
   end
 
   test "UT1 requires explicit DUT1 only when changing scales" do

@@ -2,8 +2,8 @@ defmodule Orbital.Foundation.Epoch do
   @moduledoc """
   Seconds since 2000-01-01T12:00:00 read in the declared time scale.
 
-  In calendar UTC every date counts 86,400 seconds. An inserted leap second
-  requires `Orbital.Foundation.Utc` instead. The coordinate is split into floor
+  In calendar UTC and GLONASS every date counts 86,400 seconds. An inserted leap second
+  requires `Orbital.Foundation.Utc` or `Orbital.Foundation.Glonass`. The coordinate is split into floor
   seconds and a nonnegative integer fraction in femtoseconds. Use compare/2
   for chronological order and diff/2 before projecting to model seconds.
   """
@@ -11,19 +11,23 @@ defmodule Orbital.Foundation.Epoch do
   alias Orbital.Foundation.LeapSeconds
   alias Orbital.Foundation.LeapSeconds.Handle
   alias Orbital.Foundation.TimeScale, as: Scale
-  @scales [:tdb, :tai, :utc, :tt, :gps, :ut1, :tcg, :tcb]
+  @scales [:tdb, :tai, :utc, :tt, :gps, :ut1, :tcg, :tcb, :galileo, :beidou, :glonass]
   @unit 1_000_000_000_000_000
   @enforce_keys [:scale, :seconds, :femtoseconds]
   defstruct @enforce_keys
-  @type scale :: :tdb | :tai | :utc | :tt | :gps | :ut1 | :tcg | :tcb
+
+  @type scale ::
+          :tdb | :tai | :utc | :tt | :gps | :ut1 | :tcg | :tcb | :galileo | :beidou | :glonass
   @type t :: %__MODULE__{scale: scale(), seconds: integer(), femtoseconds: 0..999_999_999_999_999}
 
   def scales, do: @scales
   defguard is_scale(value) when value in @scales
 
-  defguard is_epoch(e)
-           when is_struct(e, __MODULE__) and is_scale(e.scale) and is_integer(e.seconds) and
-                  is_integer(e.femtoseconds) and e.femtoseconds >= 0 and e.femtoseconds < @unit
+  defguardp valid_parts(e)
+            when is_integer(e.seconds) and
+                   is_integer(e.femtoseconds) and e.femtoseconds >= 0 and e.femtoseconds < @unit
+
+  defguard is_epoch(e) when is_struct(e, __MODULE__) and is_scale(e.scale) and valid_parts(e)
 
   def valid?(e) when is_epoch(e), do: true
   def valid?(_), do: false
@@ -146,47 +150,63 @@ defmodule Orbital.Foundation.Epoch do
   # use the same signed transition lookup as pinned publications.
   @current elem(LeapSeconds.provenance().last_entry, 0)
   @dat elem(LeapSeconds.provenance().last_entry, 1)
-  def convert(%__MODULE__{scale: :utc} = e, :tai, []) when is_epoch(e) and e.seconds >= @current,
-    do: {:ok, build(e.seconds + @dat, e.femtoseconds, :tai)}
+  @shift Scale.glonass_shift()
+  for {scale, shift} <- [utc: 0, glonass: @shift] do
+    def convert(%__MODULE__{scale: unquote(scale)} = e, :tai, [])
+        when valid_parts(e) and e.seconds >= @current + unquote(shift),
+        do: {:ok, build(e.seconds + unquote(@dat - shift), e.femtoseconds, :tai)}
 
-  def convert(%__MODULE__{scale: :tai} = e, :utc, [])
-      when is_epoch(e) and e.seconds >= @current + @dat,
-      do: {:ok, build(e.seconds - @dat, e.femtoseconds, :utc)}
+    def convert(%__MODULE__{scale: :tai} = e, unquote(scale), [])
+        when valid_parts(e) and e.seconds >= @current + @dat,
+        do: {:ok, build(e.seconds - unquote(@dat - shift), e.femtoseconds, unquote(scale))}
 
-  def convert(%__MODULE__{scale: :utc} = e, :tai, []) when is_epoch(e) and e.seconds >= @modern do
-    with offset when is_integer(offset) <- LeapSeconds.tai_minus_utc(e.seconds),
-         do: {:ok, build(e.seconds + offset, e.femtoseconds, :tai)}
+    def convert(%__MODULE__{scale: unquote(scale)} = e, :tai, [])
+        when valid_parts(e) and e.seconds >= @modern + unquote(shift) do
+      with offset when is_integer(offset) <- LeapSeconds.tai_minus_utc(e.seconds - unquote(shift)),
+           do: {:ok, build(e.seconds - unquote(shift) + offset, e.femtoseconds, :tai)}
+    end
+
+    def convert(%__MODULE__{scale: :tai} = e, unquote(scale), [])
+        when valid_parts(e) and e.seconds >= @modern + 10 do
+      with utc when is_integer(utc) <- LeapSeconds.utc_from_tai(e.seconds),
+           do: {:ok, build(utc + unquote(shift), e.femtoseconds, unquote(scale))}
+    end
+
+    def convert(%__MODULE__{scale: unquote(scale)} = e, :tai, leap_seconds: %Handle{} = h)
+        when valid_parts(e) and e.seconds >= @modern + unquote(shift) do
+      with offset when is_integer(offset) <-
+             LeapSeconds.tai_minus_utc(e.seconds - unquote(shift), h),
+           do: {:ok, build(e.seconds - unquote(shift) + offset, e.femtoseconds, :tai)}
+    end
+
+    def convert(%__MODULE__{scale: :tai} = e, unquote(scale), leap_seconds: %Handle{} = h)
+        when valid_parts(e) and e.seconds >= @modern + 10 do
+      with utc when is_integer(utc) <- LeapSeconds.utc_from_tai(e.seconds, h),
+           do: {:ok, build(utc + unquote(shift), e.femtoseconds, unquote(scale))}
+    end
   end
 
-  def convert(%__MODULE__{scale: :tai} = e, :utc, [])
-      when is_epoch(e) and e.seconds >= @modern + 10 do
-    with utc when is_integer(utc) <- LeapSeconds.utc_from_tai(e.seconds),
-         do: {:ok, build(utc, e.femtoseconds, :utc)}
-  end
-
-  def convert(%__MODULE__{scale: :utc} = e, :tai, leap_seconds: %Handle{} = h)
-      when is_epoch(e) and e.seconds >= @modern do
-    with offset when is_integer(offset) <- LeapSeconds.tai_minus_utc(e.seconds, h),
-         do: {:ok, build(e.seconds + offset, e.femtoseconds, :tai)}
-  end
-
-  def convert(%__MODULE__{scale: :tai} = e, :utc, leap_seconds: %Handle{} = h)
-      when is_epoch(e) and e.seconds >= @modern + 10 do
-    with utc when is_integer(utc) <- LeapSeconds.utc_from_tai(e.seconds, h),
-         do: {:ok, build(utc, e.femtoseconds, :utc)}
-  end
-
-  def convert(%__MODULE__{scale: :tai} = e, :tt, []) when is_epoch(e),
+  def convert(%__MODULE__{scale: :tai} = e, :tt, []) when valid_parts(e),
     do: {:ok, normalize(e.seconds + 32, e.femtoseconds + @tt_fs, :tt)}
 
-  def convert(%__MODULE__{scale: :tt} = e, :tai, []) when is_epoch(e),
+  def convert(%__MODULE__{scale: :tt} = e, :tai, []) when valid_parts(e),
     do: {:ok, normalize(e.seconds - 32, e.femtoseconds - @tt_fs, :tai)}
 
-  def convert(%__MODULE__{scale: :gps} = e, :tai, []) when is_epoch(e),
-    do: {:ok, build(e.seconds + 19, e.femtoseconds, :tai)}
+  for {scale, offset} <- Scale.gnss_offsets() do
+    def convert(%__MODULE__{scale: unquote(scale)} = e, :tai, []) when valid_parts(e),
+      do: {:ok, build(e.seconds + unquote(offset), e.femtoseconds, :tai)}
 
-  def convert(%__MODULE__{scale: :tai} = e, :gps, []) when is_epoch(e),
-    do: {:ok, build(e.seconds - 19, e.femtoseconds, :gps)}
+    def convert(%__MODULE__{scale: :tai} = e, unquote(scale), []) when valid_parts(e),
+      do: {:ok, build(e.seconds - unquote(offset), e.femtoseconds, unquote(scale))}
+  end
+
+  def convert(%__MODULE__{scale: :utc} = e, :glonass, [])
+      when valid_parts(e) and e.seconds >= @current,
+      do: {:ok, build(e.seconds + @shift, e.femtoseconds, :glonass)}
+
+  def convert(%__MODULE__{scale: :glonass} = e, :utc, [])
+      when valid_parts(e) and e.seconds >= @current + @shift,
+      do: {:ok, build(e.seconds - @shift, e.femtoseconds, :utc)}
 
   def convert(%__MODULE__{scale: src} = epoch, target, opts)
       when is_epoch(epoch) and is_scale(target) do
@@ -237,6 +257,18 @@ defmodule Orbital.Foundation.Epoch do
   defp route({:error, _} = error, _, _, _), do: error
   defp route(s, same, same, _), do: s
 
+  defp route(s, :glonass, :utc, opts), do: checked_utc(add(s, -@shift), handle(opts))
+
+  defp route(s, :utc, :glonass, opts) do
+    with %__MODULE__{} <- checked_utc(s, handle(opts)), do: add(s, @shift)
+  end
+
+  defp route(s, :glonass, dst, opts), do: route(add(s, -@shift), :utc, dst, opts)
+
+  defp route(s, src, :glonass, opts) do
+    with %__MODULE__{} = utc <- route(s, src, :utc, opts), do: add(utc, @shift)
+  end
+
   defp route(s, :ut1, dst, {{:tai, n, d}, _} = opts),
     do: route(add(add(s, -d), -n), :tai, dst, opts)
 
@@ -261,8 +293,11 @@ defmodule Orbital.Foundation.Epoch do
   defp route(s, :utc, :ut1, d), do: fixed_ut1(s, d, nil)
   defp route(s, :utc, dst, {_, h} = opts), do: route(utc_to_tai(s, h), :tai, dst, opts)
   defp route(s, :utc, dst, d), do: route(utc_to_tai(s, nil), :tai, dst, d)
-  defp route(s, :gps, dst, d), do: route(add(s, 19), :tai, dst, d)
-  defp route(s, :tai, :gps, _), do: add(s, -19)
+
+  for {scale, offset} <- Scale.gnss_offsets() do
+    defp route(s, unquote(scale), dst, d), do: route(add(s, unquote(offset)), :tai, dst, d)
+    defp route(s, :tai, unquote(scale), _), do: add(s, -unquote(offset))
+  end
 
   defp route(s, :tai, dst, {_, h} = opts) when dst in [:utc, :ut1],
     do: route(tai_to_utc(s, h), :utc, dst, opts)
@@ -281,6 +316,9 @@ defmodule Orbital.Foundation.Epoch do
   defp route(s, :tcb, dst, d), do: route(add(s, Scale.tdb_minus_tcb(to_seconds(s))), :tdb, dst, d)
   defp route(s, :tdb, :tcb, _), do: add(s, Scale.tcb_minus_tdb(to_seconds(s)))
   defp route(s, :tdb, dst, d), do: route(add(s, Scale.tt_minus_tdb(to_seconds(s))), :tt, dst, d)
+
+  defp handle({_, h}), do: h
+  defp handle(_), do: nil
 
   defp fixed_ut1(s, d, h) do
     with %__MODULE__{} <- checked_utc(s, h), do: add(s, d)
@@ -311,28 +349,4 @@ defmodule Orbital.Foundation.Epoch do
     with s when is_integer(s) <- LeapSeconds.utc_from_tai(e.seconds, handle),
          do: %{e | seconds: s}
   end
-
-  @gps_start Date.diff(~D[1980-01-06], ~D[2000-01-01]) * 86_400 - 43_200
-  @week 604_800
-  @doc "Builds a GPS epoch from a full week number and seconds of week."
-  def from_gps_week(week, sow)
-      when is_integer(week) and week >= 0 and is_number(sow) and sow >= 0 and sow < @week,
-      do: {:ok, add(new!(@gps_start + week * @week, :gps), sow)}
-
-  def from_gps_week(_, _), do: {:error, :invalid_gps_week}
-
-  def from_gps_week(week, sow, fs)
-      when is_integer(week) and week >= 0 and is_integer(sow) and sow >= 0 and sow < @week and
-             is_integer(fs) and fs >= 0 and fs < @unit,
-      do: {:ok, new!(@gps_start + week * @week + sow, fs, :gps)}
-
-  def from_gps_week(_, _, _), do: {:error, :invalid_gps_week}
-
-  @doc "Full GPS week, whole seconds of week and femtoseconds, starting 1980-01-06."
-  def gps_week(%__MODULE__{scale: :gps, seconds: s, femtoseconds: fs}) when s >= @gps_start do
-    delta = s - @gps_start
-    {:ok, {div(delta, @week), rem(delta, @week), fs}}
-  end
-
-  def gps_week(_), do: {:error, :invalid_gps_epoch}
 end
