@@ -9,11 +9,18 @@ defmodule Orbital.Sgp4.Batch do
   alias Orbital.Foundation.{Epoch, Frame}
   alias Orbital.Astro.FrameTransform
   alias Orbital.Astro.EarthOrientation.{CIPTable, Parameters}
+  alias Orbital.OrbitData.Catalog.Elements
   @gcrf Frame.gcrf()
 
-  def propagate(models, epochs, opts \\ []) when is_list(models) and is_list(epochs) do
-    with true <- Enum.all?(models, &match?(%Sgp4{handle: h} when is_reference(h), &1)),
-         true <-
+  defmodule Grid do
+    @moduledoc "Reusable UTC times and prepared rotations from Orbital.Sgp4.Batch.grid/2."
+    @enforce_keys [:times, :rotations]
+    defstruct @enforce_keys
+  end
+
+  @doc "Prepare the UTC epochs and frame transformations once for all object tiles."
+  def grid(epochs, opts \\ []) when is_list(epochs) do
+    with true <-
            Enum.all?(
              epochs,
              &(Epoch.valid?(&1) and &1.scale == :utc and
@@ -26,38 +33,71 @@ defmodule Orbital.Sgp4.Batch do
             into: <<>>,
             do: <<e.seconds::signed-native-64, e.femtoseconds::signed-native-64>>
 
-      {states, status} = packed(Enum.map(models, & &1.handle), times, rotations)
-      {:ok, %{states: states, status: status, shape: {length(models), length(epochs), 6}}}
+      {:ok, %Grid{times: times, rotations: rotations}}
     else
       false -> {:error, :invalid_batch}
       error -> error
     end
   end
 
-  defp packed([], _, _), do: {<<>>, <<>>}
-  defp packed(_, <<>>, _), do: {<<>>, <<>>}
+  def propagate(models, epochs_or_grid, opts \\ [])
 
-  defp packed(handles, times, rotations) do
-    limit = Native.sample_limit()
-    count = div(byte_size(times), 16)
-
-    if count * length(handles) <= limit do
-      segment(handles, times, rotations) |> binaries()
-    else
-      packed_tiles(handles, times, rotations, count, limit)
-    end
+  def propagate(models, epochs, opts) when is_list(models) and is_list(epochs) do
+    with {:ok, g} <- grid(epochs, opts), do: propagate(models, g)
   end
 
-  defp packed_tiles(handles, times, rotations, count, limit) do
-    rows = max(1, div(limit, count))
+  def propagate(models, %Grid{} = g, []) when is_list(models) do
+    if Enum.all?(models, &match?(%Sgp4{handle: h} when is_reference(h), &1)),
+      do: run(Enum.map(models, & &1.handle), length(models), g),
+      else: {:error, :invalid_batch}
+  end
 
+  @doc """
+  Propagate a contiguous ascending range of zero-based catalog rows on a prepared grid.
+  Uses WGS-72 and improved mode. Status 252 marks Cartesian rows, 253 invalid elements.
+  Failed samples retain their slot and contain canonical quiet NaNs.
+  """
+  def propagate_catalog(%Elements{version: 1, data: data}, first..last//1, %Grid{} = g)
+      when is_binary(data) and rem(byte_size(data), 96) == 0 and first >= 0 and last >= first - 1 and
+             last < div(byte_size(data), 96) do
+    run({data, first}, last - first + 1, g)
+  end
+
+  def propagate_catalog(_, _, _), do: {:error, :invalid_batch}
+
+  defp run(source, rows, %Grid{times: times, rotations: rotations})
+       when is_binary(times) and rem(byte_size(times), 16) == 0 and is_binary(rotations) and
+              (rotations == <<>> or byte_size(rotations) == 6 * byte_size(times)) do
+    count = div(byte_size(times), 16)
+    limit = Native.sample_limit()
+
+    {states, status} =
+      cond do
+        rows == 0 or count == 0 -> {<<>>, <<>>}
+        rows * count <= limit -> segment(source, rows, times, rotations) |> binaries()
+        true -> packed_tiles(source, rows, times, rotations, count, limit)
+      end
+
+    {:ok, %{states: states, status: status, shape: {rows, count, 6}}}
+  end
+
+  defp run(_, _, _), do: {:error, :invalid_batch}
+
+  defp groups({data, first}, rows, size) do
+    for i <- 0..(rows - 1)//size, do: {{data, first + i}, min(size, rows - i)}
+  end
+
+  defp groups(handles, _, size), do: Enum.map(Enum.chunk_every(handles, size), &{&1, length(&1)})
+
+  defp packed_tiles(source, rows, times, rotations, count, limit) do
     parts =
-      for group <- Enum.chunk_every(handles, rows),
+      for {group, nrows} <- groups(source, rows, max(1, div(limit, count))),
           start <- 0..(count - 1)//limit do
         n = min(limit, count - start)
 
         segment(
           group,
+          nrows,
           binary_part(times, start * 16, n * 16),
           rotation_slice(rotations, start, n)
         )
@@ -69,29 +109,42 @@ defmodule Orbital.Sgp4.Batch do
   defp binaries({states, _} = pair) when is_binary(states), do: pair
   defp binaries({states, codes}), do: {IO.iodata_to_binary(states), IO.iodata_to_binary(codes)}
 
-  defp segment(handles, times, rotations) do
-    case Native.batch(handles, times, rotations) do
-      :split -> split_resonance(handles, times, rotations)
+  defp segment(source, rows, times, rotations) do
+    result =
+      case source do
+        {data, first} -> Native.catalog(1, data, first, rows, times, rotations)
+        handles -> Native.batch(handles, times, rotations)
+      end
+
+    case result do
+      :split -> split_resonance(source, rows, times, rotations)
       pair -> pair
     end
   end
 
   # One epoch fits the native resonance-step budget even at the maximum offset.
-  defp split_resonance([handle], times, rotations) when byte_size(times) >= 32 do
+  defp split_resonance(source, 1, times, rotations) when byte_size(times) >= 32 do
     n = div(byte_size(times), 16)
     left = div(n, 2)
     bytes = left * 16
     <<first::binary-size(^bytes), rest::binary>> = times
 
     join(
-      segment([handle], first, rotation_slice(rotations, 0, left)),
-      segment([handle], rest, rotation_slice(rotations, left, n - left))
+      segment(source, 1, first, rotation_slice(rotations, 0, left)),
+      segment(source, 1, rest, rotation_slice(rotations, left, n - left))
     )
   end
 
-  defp split_resonance([_, _ | _] = handles, times, rotations) do
-    {left, right} = Enum.split(handles, div(length(handles), 2))
-    join(segment(left, times, rotations), segment(right, times, rotations))
+  defp split_resonance(source, rows, times, rotations) when rows > 1 do
+    mid = div(rows, 2)
+
+    {left, right} =
+      case source do
+        {data, first} -> {source, {data, first + mid}}
+        handles -> Enum.split(handles, mid)
+      end
+
+    join(segment(left, mid, times, rotations), segment(right, rows - mid, times, rotations))
   end
 
   defp join({a, b}, {c, d}), do: {[a, c], [b, d]}

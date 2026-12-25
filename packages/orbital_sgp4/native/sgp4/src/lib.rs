@@ -169,14 +169,7 @@ fn batch<'a>(
     epochs: Binary<'a>,
     rotations: Binary<'a>,
 ) -> NifResult<Term<'a>> {
-    let times = epochs.len() / 16;
-    if times == 0
-        || times > MAX_SAMPLES
-        || epochs.len() % 16 != 0
-        || (!rotations.is_empty() && rotations.len() != times * 96)
-    {
-        return Err(Error::BadArg);
-    }
+    let times = check_grid(&epochs, &rotations)?;
     let mut list = handles;
     let mut models = Vec::new();
     while !list.is_empty_list() {
@@ -187,29 +180,169 @@ fn batch<'a>(
         models.push(head.decode::<ResourceArc<Model>>()?);
         list = tail;
     }
+    run_grid(
+        env,
+        models.iter().map(|m| Ok((m.record, m.utc))),
+        epochs,
+        rotations,
+    )
+}
+
+fn check_grid(epochs: &[u8], rotations: &[u8]) -> NifResult<usize> {
+    let times = epochs.len() / 16;
+    if times == 0
+        || times > MAX_SAMPLES
+        || epochs.len() % 16 != 0
+        || (!rotations.is_empty() && rotations.len() != times * 96)
+    {
+        return Err(Error::BadArg);
+    }
+    // Validate the common grid once, outside the object loop.
+    if epochs
+        .chunks_exact(16)
+        .any(|t| !(0..FS).contains(&i64::from_ne_bytes(t[8..].try_into().unwrap())))
+    {
+        return Err(Error::BadArg);
+    }
+    Ok(times)
+}
+
+// Catalog.Elements layout 1. Read unaligned little-endian fields directly
+// from the BEAM binary. No native model survives the current row.
+const ROW_BYTES: usize = 96;
+type Initialized = Result<(ElsetRec, (i64, i64)), u8>;
+
+fn initialize_row(row: &[u8]) -> Initialized {
+    if row[93] == 0 {
+        return Err(252);
+    }
+    let s = i64::from_le_bytes(row[..8].try_into().unwrap());
+    let fs = i64::from_le_bytes(row[8..16].try_into().unwrap());
+    let field = |offset: usize| f64::from_le_bytes(row[offset..offset + 8].try_into().unwrap());
+    let (incl, node, ecc, argp, mo, motion, bstar) = (
+        field(16),
+        field(24),
+        field(32),
+        field(40),
+        field(48),
+        field(56),
+        field(64),
+    );
+    if row[93] != 1
+        || !matches!(row[92], 0 | 2)
+        || !(0..FS).contains(&fs)
+        || !(0.0..1.0).contains(&ecc)
+        || !motion.is_finite()
+        || motion <= 0.0
+        || !(0.0..=180.0).contains(&incl)
+        || ![argp, mo, node].iter().all(|x| (0.0..=360.0).contains(x))
+        || ![bstar, field(72), field(80)].iter().all(|x| x.is_finite())
+    {
+        return Err(253);
+    }
+    // Match Epoch.to_seconds and Sgp4.init, including both rounding points
+    // in the Julian date sum. Reassociating loses deep-space parity.
+    let utc = if s < 0 && fs > 0 {
+        (s + 1) as f64 + (fs - FS) as f64 / FS as f64
+    } else {
+        s as f64 + fs as f64 / FS as f64
+    };
+    let whole = (utc / 86400.0).floor();
+    let fraction = (utc - whole * 86400.0) / 86400.0;
+    let days = 2451545.0 + whole + fraction - 2433281.5;
+    let rad = std::f64::consts::PI / 180.0;
+    let xpdotp = 1440.0 / (2.0 * std::f64::consts::PI);
+    let mut rec = ElsetRec::default();
+    vallado::sgp4init(
+        GravConstType::Wgs72,
+        'i',
+        days,
+        bstar,
+        ecc,
+        argp * rad,
+        incl * rad,
+        mo * rad,
+        motion / xpdotp,
+        node * rad,
+        &mut rec,
+    );
+    if !rec.no_unkozai.is_finite() || !rec.gsto.is_finite() {
+        return Err(254);
+    }
+    Ok((rec, (s, fs)))
+}
+
+#[rustler::nif(schedule = "DirtyCpu")]
+fn catalog<'a>(
+    env: Env<'a>,
+    version: u32,
+    data: Binary<'a>,
+    first: usize,
+    rows: usize,
+    epochs: Binary<'a>,
+    rotations: Binary<'a>,
+) -> NifResult<Term<'a>> {
+    let times = check_grid(&epochs, &rotations)?;
+    let count = data.len() / ROW_BYTES;
+    if version != 1
+        || data.len() % ROW_BYTES != 0
+        || first > count
+        || rows > count - first
+        || rows > MAX_SAMPLES / times
+    {
+        return Err(Error::BadArg);
+    }
+    let tile = &data[first * ROW_BYTES..(first + rows) * ROW_BYTES];
+    run_grid(
+        env,
+        tile.chunks_exact(ROW_BYTES).map(initialize_row),
+        epochs,
+        rotations,
+    )
+}
+
+fn run_grid<'a>(
+    env: Env<'a>,
+    models: impl ExactSizeIterator<Item = Initialized>,
+    epochs: Binary<'a>,
+    rotations: Binary<'a>,
+) -> NifResult<Term<'a>> {
+    let times = epochs.len() / 16;
     let samples = models.len() * times;
     let mut states = OwnedBinary::new(samples * 48).ok_or(Error::RaiseAtom("enomem"))?;
     let mut status = OwnedBinary::new(samples).ok_or(Error::RaiseAtom("enomem"))?;
     let mut steps = 0;
-    for (i, model) in models.iter().enumerate() {
-        let mut rec = model.record;
+    for (i, model) in models.enumerate() {
+        let (mut rec, utc) = match model {
+            Ok(pair) => pair,
+            Err(code) => {
+                status.as_mut_slice()[i * times..(i + 1) * times].fill(code);
+                for slot in
+                    states.as_mut_slice()[i * times * 48..(i + 1) * times * 48].chunks_exact_mut(8)
+                {
+                    slot.copy_from_slice(&0x7ff8_0000_0000_0000u64.to_le_bytes());
+                }
+                continue;
+            }
+        };
         for (j, time) in epochs.chunks_exact(16).enumerate() {
             // Match Epoch.diff, including a borrow across an integral second.
             let seconds = i64::from_ne_bytes(time[..8].try_into().unwrap());
             let fraction = i64::from_ne_bytes(time[8..].try_into().unwrap());
-            if !(0..FS).contains(&fraction) {
-                return Err(Error::BadArg);
-            }
-            let mut s = seconds.saturating_sub(model.utc.0);
-            let mut fs = fraction - model.utc.1;
-            if s > 0 && fs < 0 {
-                s -= 1;
-                fs += FS;
-            } else if s < 0 && fs > 0 {
-                s += 1;
-                fs -= FS;
-            }
-            let t = (s as f64 + fs as f64 / FS as f64) / 60.0;
+            let mut s = seconds.saturating_sub(utc.0);
+            let mut fs = fraction - utc.1;
+            let t = if fs == 0 {
+                s as f64 / 60.0
+            } else {
+                if s > 0 && fs < 0 {
+                    s -= 1;
+                    fs += FS;
+                } else if s < 0 && fs > 0 {
+                    s += 1;
+                    fs -= FS;
+                }
+                (s as f64 + fs as f64 / FS as f64) / 60.0
+            };
             if rec.irez != 0 && t.abs() <= MAX_MINUTES {
                 // dspace restarts at epoch on a reversal or a move closer to epoch.
                 let start = if t * rec.atime > 0.0 && t.abs() >= rec.atime.abs() {

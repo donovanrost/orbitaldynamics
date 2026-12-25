@@ -39,6 +39,16 @@ defmodule Orbital.Sgp4.GpCatalogTest do
         assert %{e | object_name: nil} === r.elements
         {:ok, model} = Sgp4.init(e)
 
+        {:ok, row} = Catalog.row(s, {"SATCAT", id})
+
+        {:ok, times} =
+          Sgp4.Batch.grid(Enum.map(grid, &Orbital.Foundation.Epoch.add(e.epoch, &1 * 60)))
+
+        assert {:ok, expected} = Sgp4.Batch.propagate([baseline], times)
+
+        assert {:ok, ^expected} =
+                 Sgp4.Batch.propagate_catalog(Catalog.elements(s), row..row, times)
+
         for minutes <- grid do
           assert {:ok, state} = Sgp4.propagate(baseline, minutes)
           assert {:ok, ^state} = Sgp4.propagate(model, minutes)
