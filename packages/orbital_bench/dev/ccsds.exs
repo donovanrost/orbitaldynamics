@@ -1,5 +1,5 @@
 defmodule CcsdsBench do
-  alias Orbital.Ccsds.{Covariance, Epoch, Header, Oem, Segment}
+  alias Orbital.Ccsds.{Covariance, Epoch, Header, Oem}
   alias Orbital.Evidence.TrajectoryComparison
   @origin "2000-01-01T12:00:00"
   def run do
@@ -34,7 +34,7 @@ defmodule CcsdsBench do
           creation_date: "2001-01-01T00:00:00Z",
           originator: "BENCH"
         },
-        segments: [%Segment{metadata: meta, samples: samples, covariances: cov}]
+        segments: [Oem.Segment.new!(meta, samples, cov)]
       }
 
       for format <- [:kvn, :xml] do
@@ -44,9 +44,13 @@ defmodule CcsdsBench do
         measure(tag <> " decode", n, fn -> Oem.decode(bytes) end)
         measure(tag <> " encode", n, fn -> Oem.encode(msg, format: format) end)
 
-        IO.puts(
-          "#{tag} sample_words=#{:erts_debug.size(hd(hd(decoded.segments).samples))} decoded_bytes/row=#{:erts_debug.flat_size(decoded) * :erlang.system_info(:wordsize) / n}"
-        )
+        payload =
+          Enum.sum_by(Tuple.to_list(hd(decoded.segments).states.batches), fn batch ->
+            byte_size(batch.tags) + byte_size(batch.offsets) + byte_size(batch.data) +
+              byte_size(batch.presence) + byte_size(batch.times)
+          end)
+
+        IO.puts("#{tag} packed_state_bytes/row=#{payload / n}")
 
         if !extra and format == :kvn do
           measure("planning import", n, fn ->
@@ -260,7 +264,7 @@ defmodule CdmBench do
 end
 
 defmodule OcmBench do
-  alias Orbital.Ccsds.{Ocm, Oem, Header, Segment, Epoch}
+  alias Orbital.Ccsds.{Ocm, Oem, Header, Epoch}
   @origin "2000-01-01T12:00:00"
   @pv [7000.0, 0.0, 0.0, 0.0, 7.5, 0.0]
   def generate(path, n, format, kind) do
@@ -283,7 +287,7 @@ defmodule OcmBench do
           samples = for i <- [0, n - 1], do: List.to_tuple([date(i) | @pv])
 
           {:ok, s} =
-            Oem.encode(%Oem{header: h, segments: [%Segment{metadata: m, samples: samples}]},
+            Oem.encode(%Oem{header: h, segments: [Oem.Segment.new!(m, samples)]},
               format: fmt
             )
 
@@ -396,13 +400,13 @@ defmodule OcmBench do
           fn -> module.decode(bytes) end
 
         "file" ->
-          fn -> Ocm.decode_file(path) end
+          fn -> module.decode_file(path) end
 
         "reduce" ->
-          fn -> Ocm.reduce(chunks, 0, &count/2) end
+          fn -> module.reduce(chunks, 0, &count/2) end
 
         "stream" ->
-          fn -> {:ok, Enum.reduce(Ocm.stream(chunks), 0, &count/2)} end
+          fn -> {:ok, Enum.reduce(module.stream(chunks), 0, &count/2)} end
 
         "encode" ->
           {:ok, msg} = module.decode(bytes)
@@ -422,6 +426,7 @@ defmodule OcmBench do
     IO.puts("#{Path.basename(path)} #{mode} median_us=#{Enum.at(Enum.sort(times), div(reps, 2))}")
   end
 
+  defp count({kind, _, batch}, n) when kind in [:states, :covariances], do: n + batch.count
   defp count({:rows, _, _, rows}, n), do: n + length(rows)
   defp count(_, n), do: n
 end

@@ -4,13 +4,13 @@
 
 ```elixir
 {:ok, message} = Orbital.Ccsds.decode(File.read!("trajectory.oem"))
-{:ok, rows} = Orbital.Ccsds.Oem.states(message, 0)
+{:ok, row} = Orbital.Ccsds.Oem.History.fetch(hd(message.segments).states, 0)
 {:ok, xml} = Orbital.Ccsds.Oem.encode(message, format: :xml)
 ```
 
 The orbit and tracking families have `decode/2`, `encode/2` and `encode_to_iodata/2`. Encoding defaults to KVN and preserves the header version. New orbit message headers default to 3.0 and new tracking message headers to 2.0. Use `version:` for explicit conversion. `decode_ndm/2` reads an XML collection of the supported families in source order. Failures carry a reason, keyword and source line when available.
 
-Segment metadata and data-block maps use CCSDS keywords. Numeric values use the table units. OEM samples are tuples containing epoch text, three position components in km, three velocity components in km/s and optionally three accelerations in km/s². Covariances store the lower triangle as a 21-element tuple in row-major order. A missing covariance frame inherits the segment frame. KVN OEM covariances use six numeric rows. OPM and OMM use named components.
+Segment metadata and data-block maps use CCSDS keywords. Numeric values use the table units. Enumerating OEM states yields tuples containing epoch text, three position components in km, three velocity components in km/s and optionally three accelerations in km/s². Covariances store the lower triangle as a 21-element tuple in row-major order. A missing covariance frame inherits the segment frame. KVN OEM covariances use six numeric rows. OPM and OMM use named components.
 
 The SANA time-system keywords `GALILEO`, `BEIDOU` and `GLONASS` resolve to
 `:galileo`, `:beidou` and `:glonass`. For GLONASS 02:59:60 use
@@ -23,6 +23,84 @@ Epoch strings retain their original precision and scale. `Epoch.to_epoch/2` expl
 The readers enforce block order, required fields, unique scalar fields and declared units. Orbit and tracking keywords within a block may arrive in any order. Writers emit table order. Except for OCM, writers enforce the 254-byte KVN line-length limit. The OPM, OMM, OEM and tracking writers round floating-point mantissas to at most sixteen digits. Input may contain more digits. Combined XML writing, propagation and covariance frame transformations are outside this package.
 
 The syntax and NDM modules contain the number and epoch handling, structured errors and common header, segment and covariance representations. The ODM grammar and its KVN and XML readers and writers live under `odm/`. Annex examples and pinned Orekit exchanges are in the test fixtures. [Orbit Data Messages](https://ccsds.org/Pubs/502x0b3e1.pdf)
+
+## Orbit Ephemeris Message
+
+Use `Oem.decode_file/2` for a collected ephemeris without a whole-file input
+binary. Each `Oem.Segment` contains metadata, comments and two enumerable
+histories, `states` and `covariances`. Use `Enum.count/1`, `Enum.at/2` or
+`Oem.History.fetch/2` for constant-time access. Indices start at zero.
+Construct a segment with `Oem.Segment.new!(metadata, rows, covariances, comments)`.
+The last two arguments are optional. Rebuild the segment when changing its
+time system. The constructor validates the rows as it packs them.
+
+```elixir
+alias Orbital.Ccsds.Oem
+{:ok, message} = Oem.decode_file("trajectory.oem")
+segment = hd(message.segments)
+{:ok, row} = Oem.History.fetch(segment.states, 0)
+{:ok, seconds, fs} = Oem.History.time(segment.states, 0)
+{:ok, vectors} = Oem.states(message, 0)
+{:ok, matrices} = Oem.covariances(message, 0)
+```
+
+`History.time/2` reads the declared clock count in seconds and femtoseconds.
+It reports a conversion error for leap labels and significant sub-femtosecond
+digits. The original text and exact decimal ordering remain available in
+the codec. `Oem.states/3` resolves the frame and returns Foundation state
+vectors with position and velocity, converting civil instants to TAI.
+This view requires a resolvable frame and scale. For acceleration or epochs
+outside the conversion tables use the raw history. `Oem.covariances/2`
+returns the matrices with their declared frames, units and comments.
+
+The decoder accepts `format: :auto`, `:kvn` or `:xml` and a positive
+`batch_size` (default 1024). Each batch stores contiguous binary64 components,
+packed epoch text with byte offsets and two signed 64-bit time fields per
+row. A PV row with a 23-byte time label uses 91 bytes of payload, plus a
+four-byte final offset per batch. A uniform PVA batch adds 24 bytes per row.
+Mixed batches pad missing accelerations and store a presence byte so even
+alternating widths preserve their shape. Covariance rows use 21 components
+and a sparse table for declared attributes and comments.
+
+```elixir
+chunks = File.stream!("trajectory.oem", 65_536)
+{:ok, count} = Oem.reduce(chunks, 0, fn
+  {:states, _index, batch}, n -> n + batch.count
+  _, n -> n
+end)
+```
+
+`Oem.stream/2` emits the same events lazily and raises `ParseError` on
+failure. For a push source use `Oem.Decoder.new/1`, `feed/4` and `finish/3`.
+Events carry the header, each segment's metadata and comments, groups of
+state comments, packed state and covariance batches and the segment end.
+See `Oem.Decoder` for payloads. Events describe a prefix until finish
+succeeds. A counting fold retains a batch, framing state, the current
+logical line or XML token, header, metadata, matrix and pending comment group.
+The stream additionally buffers events produced by one input chunk.
+
+### OEM measurements
+
+Warm medians of three runs on OTP 29 with two schedulers, in microseconds
+per row. Inputs use one-second UTC labels with milliseconds and six decimal
+components. XML includes units. The baseline retained a list of state tuples.
+The current XML reader recognizes complete canonical state vectors directly.
+Split rows and other syntax use the general XML reader.
+
+| Input | Rows | Decode before | Decode packed | Encode before | Encode packed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| KVN | 100,000 | 3.68 | 3.43 | 2.12 | 1.06 |
+| XML | 100,000 | 12.10 | 5.81 | 1.83 | 1.33 |
+| KVN | 1,000,000 | 4.45 | 3.60 | 2.35 | 1.10 |
+| XML | 1,000,000 | 13.48 | 6.03 | 2.20 | 1.21 |
+
+Fresh VM peak RSS in MiB includes startup. The binary runs include the input
+(82 MiB KVN or 256 MiB XML). File collection and counting folds use 64 KiB reads.
+
+| Input | Binary before 1M | Binary packed 1M | File packed 1M | Fold 10k | Fold 100k | Fold 1M |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| KVN | 1437 | 265 | 183 | 87 | 87 | 91 |
+| XML | 1611 | 438 | 183 | 87 | 86 | 86 |
 
 ## Orbit Comprehensive Message
 
@@ -123,17 +201,14 @@ determine widths and column units. Unknown codes fail at decode.
 ### OCM measurements
 
 Warm median of three runs in µs per row on OTP 29, 100,000 one-second
-Cartesian position and velocity samples. OCM defaults to relative tags in this benchmark. OEM uses
-absolute UTC. The covariance workload has 21 LTM entries per row.
+Cartesian position and velocity samples. OCM defaults to relative tags in this benchmark. The covariance workload has 21 LTM entries per row.
 
 | Input | Decode | Encode | Decode file | Counting fold | Stream |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | OCM KVN | 2.97 | 1.56 | 2.93 | 1.77 | 1.88 |
 | OCM KVN absolute UTC | 3.18 | 1.94 | — | — | — |
-| OEM KVN | 3.31 | 1.68 | — | — | — |
 | OCM XML | 3.94 | 1.40 | 4.04 | 2.51 | 2.53 |
 | OCM XML absolute UTC | 4.06 | 1.20 | — | — | — |
-| OEM XML | 10.13 | 1.66 | — | — | — |
 | Covariance KVN | 6.97 | 6.41 | 6.87 | 4.08 | 3.91 |
 | Covariance XML | 8.43 | 6.41 | 8.74 | 4.92 | 4.97 |
 
@@ -141,10 +216,10 @@ Collected OCM decode at one million rows took 3.11 µs/row KVN and 4.09
 µs/row XML. Peak RSS in MiB includes Mix startup in fresh VMs. The fold
 and stream read 64 KiB chunks. Binary decode includes the input.
 
-| Format | Fold 10k | Fold 100k | Fold 1M | Stream 1M | OCM decode 1M | OEM decode 1M |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| KVN | 165 | 183 | 174 | 183 | 258 | 1475 |
-| XML | 178 | 171 | 171 | 172 | 280 | 1582 |
+| Format | Fold 10k | Fold 100k | Fold 1M | Stream 1M | OCM decode 1M |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| KVN | 165 | 183 | 174 | 183 | 258 |
+| XML | 178 | 171 | 171 | 172 | 280 |
 
 From `packages/orbital_bench`, run
 `MIX_ENV=test mix run dev/ccsds.exs ocm /tmp/ocm.xml 100000 xml ocm`.
@@ -171,33 +246,10 @@ comments or CDATA does not reset its text limit. Limit violations return
 `:invalid_xml` with the limit name and line. Field errors use the opening
 line. Missing fields and OEM span checks use the closing line of the block.
 
-The [benchmark](dev/ndm_xml_bench.exs) uses the first Annex G-11 segment
-with one-second epochs and six Cartesian components. Each measurement is
-the median of five fresh workers after warm-up on an Apple M1 Pro with OTP 29,
-two schedulers and default heaps. Times are microseconds per row or message.
-
-| Input | Count | Tokenize only | Decode | Encode |
-| --- | ---: | ---: | ---: | ---: |
-| OEM XML | 10,000 | 2.74 | 9.82 | 1.29 |
-| OEM XML | 100,000 | 2.80 | 10.01 | 1.84 |
-| OEM KVN before | 10,000 | — | 3.61 | 2.10 |
-| OEM KVN now | 10,000 | — | 3.21 | 2.13 |
-| OEM KVN before | 100,000 | — | 4.65 | 3.25 |
-| OEM KVN now | 100,000 | — | 3.38 | 3.09 |
-| OMM collection (G-07) | 1,000 | 18.52 | 81.89 | — |
-| OMM collection (G-07) | 10,000 | 19.17 | 100.60 | — |
-
-The KVN baseline predates shared row batching. XML decoding previously took
-30.10 and 43.14 µs per row at 10,000 and 100,000 rows. OMM decoding still
-costs 23% more per message at 10,000 than at 1,000. Tokenization time per
-message is nearly flat. Retaining the entire result list likely increases
-garbage collection costs as the collection grows.
-
-At 100,000 rows the 26 MB XML OEM took 232 MiB peak RSS to decode and 457 MiB
-to encode in separate VMs, including VM startup and input. The reader folds
-events directly into typed messages. It packs validated OEM rows in batches
-of 1,024 to reduce garbage collection while reading a segment. The public
-decoder still takes a complete binary and returns all samples.
+The [XML benchmark](dev/ndm_xml_bench.exs) separates tokenization, decode
+and encode stages. For OMM collections based on G-07, tokenization took
+18.52 and 19.17 µs per message at 1,000 and 10,000 messages respectively.
+Collected decode took 81.89 and 100.60 µs per message on OTP 29.
 
 ## General perturbations (GP) feeds
 
