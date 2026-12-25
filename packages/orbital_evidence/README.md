@@ -125,6 +125,24 @@ maximum errors and tolerances plus the SHA-256 of the full native verifier outpu
 comparisons. Declared levels come from the registry. An observed failure or a validated claim
 without a passing external comparison fails the report.
 
+### Exact validation samples
+
+The report checks each region against an isolated, passing case from a declared
+dataset. A different input map, tolerance or case binding fails the claim.
+The comparison uses the actual trajectory grid, initial state and captured
+force settings for `propagator.j2_drag.orekit_envelope`. Only the eight listed
+configurations qualify. Agreement at 200 states measures the implementation of
+the same RK4 discretisation. Physical drag accuracy remains outside the claim.
+
+`environment.earth_rotation.cio.reference_samples` covers one PyERFA GCRF state
+and the 25 EME2000 states in the Orekit frame-only comparison. The PyERFA
+generator supplies all six Earth orientation inputs and uses the same
+LOD-adjusted spin approximation. The Orekit region identifies the exact
+Bulletin B bytes and reference states by SHA-256. The observed velocity
+difference reaches 41 µm/s at LEO radius with precession-nutation and
+polar-motion rates omitted. These samples give no bound at other radii or
+epochs. EOP prediction, interpolation and zero defaults remain outside scope.
+
 ### Resolving external evidence
 
 Each external source and its comparison carry the same `dataset` object with a content

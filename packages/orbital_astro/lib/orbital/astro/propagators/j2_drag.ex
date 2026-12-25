@@ -908,6 +908,8 @@ defmodule Orbital.Astro.Propagators.J2Drag do
           epoch_scale: scenario.initial_state.epoch.scale,
           environment_policy: :offline_immutable_captured_once_before_integration,
           atmosphere_provider: atmosphere_provider_provenance(policy),
+          builtin_exponential_atmosphere:
+            policy.atmosphere_provider == ExponentialAtmosphereProvider,
           atmosphere_provider_id: policy.atmosphere_capability["id"],
           atmosphere_provider_model: policy.atmosphere_capability["model"],
           atmosphere_provider_source: policy.atmosphere_capability["source"],

@@ -1,14 +1,45 @@
 defmodule Orbital.Assurance.ModelValidation.ResultSetRecords do
   @moduledoc false
 
-  def build(assumptions, registry, propagator_ids, output_ids)
-      when is_map(assumptions) and is_map(registry) and is_map(propagator_ids) and
-             is_map(output_ids) do
-    assumptions
+  alias Orbital.Assurance.ModelValidation.Scope
+
+  def build(result, {registry, propagator_ids, output_ids, projectors}) do
+    result.assumptions
     |> validation_ids(propagator_ids, output_ids)
     |> Enum.uniq()
-    |> Enum.map(&Map.fetch!(registry, &1))
+    |> Enum.map(fn id ->
+      base = Map.fetch!(registry, id)
+
+      case Map.fetch(projectors, id) do
+        :error -> %{record: base, decisions: []}
+        {:ok, {claim, provider}} -> select(result, base, claim, provider)
+      end
+    end)
   end
+
+  defp select(%{errors: [], trajectory_results: [_ | _] = rows}, base, claim, provider)
+       when is_list(rows) do
+    decisions =
+      Enum.map(rows, fn
+        %{status: status} when status != :ok ->
+          {:outside, [:failed_trajectory]}
+
+        %{trajectory: trajectory} ->
+          case provider.validation_parameters(base["id"], trajectory) do
+            {:ok, params} -> Scope.coverage(claim, params)
+            {:error, reason} -> {:outside, [reason]}
+          end
+
+        _ ->
+          {:outside, [:missing_trajectory]}
+      end)
+
+    record = if Enum.all?(decisions, &match?({:covered, _}, &1)), do: claim, else: base
+    %{record: record, decisions: decisions}
+  end
+
+  defp select(_, base, _, _),
+    do: %{record: base, decisions: [{:outside, [:incomplete_result_set]}]}
 
   defp validation_ids(assumptions, propagator_ids, output_ids) do
     []

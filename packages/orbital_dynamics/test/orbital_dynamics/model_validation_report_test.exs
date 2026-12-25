@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
   alias Orbital.Assurance.ModelValidation
   alias Orbital.Evidence.ModelReport
 
-  @ids ~w(conjunction.collision_probability_2d conjunction.max_probability_scaling conjunction.pc2d_offset_variation conjunction.pc3d environment.earth_rotation.cio environment.earth_rotation.teme environment.frames.equinox event.access_windows event.access_windows.bracketed_bisection event.eclipses event.eclipses.conical event.ground_track_crossings event.target_visibility force_model.atmospheric_drag geometry.wgs84_station integrator.dop853 integrator.variational orbit_data.ccsds_oem_kvn orbit_data.ccsds_opm_kvn orbit_data.simple_json orbit_data.tle_metadata propagator.j2 propagator.j2_drag propagator.sgp4 propagator.two_body propagator.two_body_drag propagator.two_body_nx time.scales)
+  @ids ~w(conjunction.collision_probability_2d conjunction.max_probability_scaling conjunction.pc2d_offset_variation conjunction.pc3d environment.earth_rotation.cio environment.earth_rotation.cio.reference_samples environment.earth_rotation.teme environment.frames.equinox event.access_windows event.access_windows.bracketed_bisection event.eclipses event.eclipses.conical event.ground_track_crossings event.target_visibility force_model.atmospheric_drag geometry.wgs84_station integrator.dop853 integrator.variational orbit_data.ccsds_oem_kvn orbit_data.ccsds_opm_kvn orbit_data.simple_json orbit_data.tle_metadata propagator.j2 propagator.j2_drag propagator.j2_drag.orekit_envelope propagator.sgp4 propagator.two_body propagator.two_body_drag propagator.two_body_nx time.scales)
 
   test "replay distinguishes stale record versions and digests from unknown datasets" do
     report = read("model_validation_report")
@@ -39,7 +39,10 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
     assert models["event.access_windows"]["external_comparisons"] == 0
     [access] = models["event.access_windows.bracketed_bisection"]["evidence"]
     assert access["with"] == ~w(propagator.j2_drag event.eclipses)
-    assert models["environment.earth_rotation.cio"]["isolated_external"] == 3
+    assert models["environment.earth_rotation.cio.reference_samples"]["isolated_external"] == 3
+    assert models["environment.earth_rotation.cio"]["isolated_external"] == 0
+    assert models["propagator.j2_drag.orekit_envelope"]["isolated_external"] == 8
+    assert models["propagator.j2_drag"]["isolated_external"] == 0
     assert models["environment.earth_rotation.cio"]["composite_external"] == 5
     assert models["conjunction.collision_probability_2d"]["isolated_external"] == 2
     assert models["propagator.sgp4"]["isolated_external"] == 32

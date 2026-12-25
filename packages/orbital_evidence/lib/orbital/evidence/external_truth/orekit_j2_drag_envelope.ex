@@ -10,7 +10,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
 
   alias Orbital.Astro.Environment.ExponentialAtmosphereProvider
   alias Orbital.Evidence.TrajectoryComparison, as: Comparison
-  alias Orbital.Astro.Propagators.J2Drag
+  alias Orbital.Astro.Propagators.{J2Drag, J2DragEnvelope}
   alias Orbital.Evidence.ExternalTruth.StrictBundle
 
   alias Orbital.{
@@ -370,7 +370,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
 
           run = %{
             "propagator" => "j2_drag",
-            "parameters" => obs.inputs,
+            "parameters" => obs.parameters,
             "path" => json_safe(obs.path_identity)
           }
 
@@ -413,8 +413,10 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
     end
   end
 
-  defp valid_observation_case?(%{states: states}) when is_list(states) do
-    Enum.all?(states, &match?(%{epoch_s: _, position_m: _, velocity_m_s: _}, &1))
+  defp valid_observation_case?(%{states: states, inputs: inputs, parameters: params})
+       when is_list(states) and is_map(inputs) and is_map(params) do
+    params == J2DragEnvelope.sample_parameters(inputs) and
+      Enum.all?(states, &match?(%{epoch_s: _, position_m: _, velocity_m_s: _}, &1))
   end
 
   defp valid_observation_case?(_), do: false
@@ -755,22 +757,21 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitJ2DragEnvelope do
   defp execute_case(case_config) do
     {scenario, provider_opts} = scenario_and_atmosphere(case_config)
 
-    case J2Drag.propagate(scenario,
-           max_step_s: case_config["integrator_step_s"],
-           atmosphere_provider: {ExponentialAtmosphereProvider, provider_opts}
-         ) do
-      {:ok, trajectory} ->
-        {:ok,
-         %{
-           id: case_config["id"],
-           force_branch: case_config["force_branch"],
-           inputs: case_inputs(case_config),
-           states: observed_states(trajectory),
-           path_identity: observed_path_identity(trajectory)
-         }}
-
-      {:error, reason} ->
-        {:error, reason}
+    with {:ok, trajectory} <-
+           J2Drag.propagate(scenario,
+             max_step_s: case_config["integrator_step_s"],
+             atmosphere_provider: {ExponentialAtmosphereProvider, provider_opts}
+           ),
+         {:ok, parameters} <- J2DragEnvelope.parameters(trajectory) do
+      {:ok,
+       %{
+         id: case_config["id"],
+         force_branch: case_config["force_branch"],
+         inputs: Map.take(parameters, Map.keys(case_inputs(case_config))),
+         parameters: parameters,
+         states: observed_states(trajectory),
+         path_identity: observed_path_identity(trajectory)
+       }}
     end
   end
 

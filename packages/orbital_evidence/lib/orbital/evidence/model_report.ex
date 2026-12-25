@@ -43,7 +43,7 @@ defmodule Orbital.Evidence.ModelReport do
       models =
         Map.new(records, fn {id, claim} ->
           evidence = Map.get(links, id, []) |> Enum.sort_by(&{&1["source"], &1["case"]})
-          {id, model(claim, evidence)}
+          {id, model(claim, evidence, sources)}
         end)
 
       bound =
@@ -184,9 +184,10 @@ defmodule Orbital.Evidence.ModelReport do
       else: entry
   end
 
-  defp model(claim, evidence) do
+  defp model(claim, evidence, sources) do
     status =
       cond do
+        not Orbital.Evidence.ModelReport.Scope.valid?(claim, evidence, sources) -> "fail"
         evidence == [] -> "no_evidence"
         Enum.any?(evidence, &(&1["status"] == "fail")) -> "fail"
         true -> "pass"
@@ -214,7 +215,10 @@ defmodule Orbital.Evidence.ModelReport do
   def markdown(report) do
     rows =
       for {id, row} <- Enum.sort(report["models"]) do
-        "| `#{id}` | #{row["claim"]["validation_level"]} | #{row["evidence_status"]} | #{row["isolated_external"]} | #{row["composite_external"]} | #{row["curated_checks"]} |"
+        regions = get_in(row, ["claim", "scope", "regions"])
+        scope = if regions, do: "#{length(regions)} exact configurations", else: "—"
+
+        "| `#{id}` | #{scope} | #{row["claim"]["validation_level"]} | #{row["evidence_status"]} | #{row["isolated_external"]} | #{row["composite_external"]} | #{row["curated_checks"]} |"
       end
 
     Enum.join(
@@ -223,8 +227,8 @@ defmodule Orbital.Evidence.ModelReport do
         "",
         "Report status **#{report["status"]}**. The [JSON report](../packages/orbital_fixtures/study_results/model_validation_report.json) contains each model’s declared regime and the source cases, policies and residuals.",
         "",
-        "| Model | Declared level | Evidence | Isolated external | Composite external | Curated checks |",
-        "|---|---|---|---:|---:|---:|"
+        "| Model | Sample scope | Declared level | Evidence | Isolated external | Composite external | Curated checks |",
+        "|---|---|---|---|---:|---:|---:|"
       ] ++ rows ++ ["", Enum.join(report["known_limits"], " "), ""],
       "\n"
     )

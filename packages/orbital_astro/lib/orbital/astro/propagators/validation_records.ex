@@ -8,7 +8,7 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
   @behaviour Orbital.Assurance.ModelValidation.Provider
 
   alias Orbital.Astro.ForceModels.AtmosphericDrag
-  alias Orbital.Astro.Propagators.{J2Drag, TwoBodyDrag}
+  alias Orbital.Astro.Propagators.{J2Drag, J2DragEnvelope, TwoBodyDrag}
   alias Orbital.Astro.Propagators.Registry, as: PropagatorRegistry
 
   @records %{
@@ -103,11 +103,6 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
       "datasets" => [
         %{
           "ref" =>
-            "truth.orekit.j2_drag_envelope@sha256:533f3179aef9e45363e587dc6a7ce6b550aa96aa0abb424ff691eea549e10f34",
-          "version" => "1"
-        },
-        %{
-          "ref" =>
             "truth.orekit.leo_j2_drag_access_eclipse@sha256:fe66049d6cdaab7d0a2a6acb9bd717f8caf5d2f0ef2d3b3f69fb9f6c94ad460c",
           "version" => "1"
         }
@@ -115,25 +110,18 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
       "model" => "fixed_step_earth_j2_with_co_rotating_reference_atmosphere_drag",
       "implementation" => "j2_drag",
       "validation_level" => "educational",
-      "covered_regime" =>
-        "general Earth/J2000/TDB LEO fixed-step RK4 remains educational; external state-error evidence covers the declared eight-case 250..800 km, 1..24 hour, 5..30 second sample envelope with fixed Earth constants and the built-in exponential-atmosphere/constant-rotation path",
+      "covered_regime" => "Earth/J2000/TDB LEO planning examples with fixed-step RK4",
       "tolerances" => %{
         "planning_horizon_s" => 86_400.0,
         "coarse_max_step_s" => 10.0,
         "fine_max_step_s" => 5.0,
         "coarse_fine_position_delta_km" => 1.0e-3,
-        "coarse_fine_velocity_delta_km_s" => 1.0e-6,
-        "external_position_max_component_error_m" => 0.01,
-        "external_velocity_max_component_error_m_s" => 1.0e-5,
-        "external_case_count" => 8,
-        "external_state_sample_count" => 200
+        "coarse_fine_velocity_delta_km_s" => 1.0e-6
       },
       "evidence" => [
         "instantaneous total acceleration is checked against the declared component vector sum",
         "zero-density and zero-J2 controlled limits are checked against the scalar J2 and two-body-drag reference paths",
-        "the 24-hour 10-second versus 5-second fixture is internal step convergence, not external acceptance",
-        "the content-bound Apache Orekit 13.1.7 corpus independently checks 200 full-horizon states across six combined-force cases plus zero-density J2 and zero-J2 drag branches",
-        "counterfactual tests perturb combined and controlled-branch position and velocity observations beyond the external tolerances"
+        "the 24-hour 10-second versus 5-second fixture is internal step convergence, not external acceptance"
       ],
       "known_limits" => J2Drag.model_limits()
     },
@@ -191,7 +179,11 @@ defmodule Orbital.Astro.Propagators.ValidationRecords do
   }
 
   @impl true
-  def records, do: Map.values(@records)
+  def records, do: [J2DragEnvelope.record() | Map.values(@records)]
+
+  @impl true
+  def validation_parameters("propagator.j2_drag", trajectory),
+    do: J2DragEnvelope.parameters(trajectory)
 
   # Every registered propagator backend (including other packages') plus the drag force model.
   @impl true

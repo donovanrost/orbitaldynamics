@@ -35,6 +35,23 @@ Result artifacts archive the relevant validation records.
 - Standalone `validation_record.v1` JSON Schema exports type implementation and covered-regime provenance as strings, matching executable validation.
 - Registered validation record IDs now enforce exact registry-backed `model` and `known_limits` through executable validation and conditional JSON Schema constraints, while external records remain extensible.
 
+The [model index](../../model_validation_report.md) separates general models
+from validated samples. Registered records pin their implementation, datasets,
+level, regime, limits, tolerances and optional refinement and scope. Each
+region links its parameter map and tolerances to isolated passing evidence.
+
+- `propagator.j2_drag` remains educational. `propagator.j2_drag.orekit_envelope`
+  applies only when every trajectory matches one of the eight measured initial
+  states, grids, force settings and built-in providers. A prefix or a mixture
+  of measured and unmeasured configurations retains the general record.
+- `environment.earth_rotation.cio` is analysis-level for arbitrary campaign
+  spans. `environment.earth_rotation.cio.reference_samples` covers one PyERFA
+  state with all six EOP inputs supplied and the isolated two-hour Orekit
+  grid with pinned Bulletin B data. Their respective position and velocity
+  norm limits are 2e-8 km and 2e-11 km/s, and 0.002 m and 0.0001 m/s.
+  The first comparison shares the spin-only velocity approximation. Neither
+  claim validates EOP interpolation, prediction or other epochs.
+
 ## Validation-reference fixtures (overview)
 
 Curated fixtures that can be verified into `validation_reference_fixture_report.v1` and schema-linted span:

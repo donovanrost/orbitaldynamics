@@ -170,7 +170,17 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
       })
 
     frame_run =
-      Map.drop(run, ~w(propagator integrator step_s)) |> Map.put("state_source", "Orekit EME2000")
+      run
+      |> Map.drop(~w(propagator integrator step_s))
+      |> Map.put("state_source", "Orekit EME2000")
+      |> Map.put("parameters", %{
+        "epoch_utc" => utc,
+        "count" => length(inertial),
+        "step_s" => number(config, "sample_step_s"),
+        "eop" => run["eop"],
+        "eop_sha256" => StrictBundle.digest(b, "finals2000A.all"),
+        "eme2000_reference_output_sha256" => StrictBundle.digest(b, "reference-output.json")
+      })
 
     compare = fn id, frame, reference, observed, policy, ric, identity ->
       c = Comparison.coordinates(frame, "UTC", utc)

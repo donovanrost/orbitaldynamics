@@ -100,12 +100,15 @@ defmodule Orbital.Assurance.ModelValidation do
   @doc """
   Returns validation records relevant to a result set.
   """
-  def records_for_result_set(%{assumptions: assumptions}) when is_map(assumptions) do
-    ResultSetRecords.build(
-      assumptions,
-      registry(),
-      Registry.implementation_ids(),
-      Registry.output_ids()
-    )
+  def records_for_result_set(result_set) do
+    result_set_decisions(result_set) |> Enum.map(& &1.record)
+  end
+
+  @doc """
+  Selected records and ordered trajectory coverage decisions for a result set.
+  A failed or incomplete study retains the general record.
+  """
+  def result_set_decisions(%{assumptions: assumptions} = result_set) when is_map(assumptions) do
+    ResultSetRecords.build(result_set, Registry.result_set_context())
   end
 end

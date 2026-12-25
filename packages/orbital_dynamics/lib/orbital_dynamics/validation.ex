@@ -23,6 +23,7 @@ defmodule OrbitalDynamics.Validation do
   defdelegate registry, to: ModelValidation
   defdelegate tolerance_policy, to: ModelValidation
   defdelegate record(id_or_module), to: ModelValidation
+  defdelegate result_set_decisions(result_set), to: ModelValidation
   defdelegate records_for_result_set(result_set), to: ModelValidation
 
   @doc """

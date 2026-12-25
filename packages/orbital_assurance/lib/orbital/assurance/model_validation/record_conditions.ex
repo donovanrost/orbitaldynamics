@@ -1,7 +1,6 @@
 defmodule Orbital.Assurance.ModelValidation.RecordConditions do
   @moduledoc """
-  JSON Schema conditions that pin each registered validation record's `model` and
-  `known_limits` to the registry value for its `id`.
+  Schema conditions pin the registered claim, including exact sample coverage.
 
   The registry is filled at runtime by the model-validation providers of the loaded
   packages, so `Orbital.Assurance.ModelValidation.RecordSpec` asks for these keywords each
@@ -26,12 +25,15 @@ defmodule Orbital.Assurance.ModelValidation.RecordConditions do
     ModelValidation.registry()
     |> Map.values()
     |> Enum.sort_by(& &1["id"])
-    |> Enum.map(fn %{
-                     "id" => id,
-                     "model" => model,
-                     "known_limits" => limits,
-                     "datasets" => datasets
-                   } ->
+    |> Enum.map(fn %{"id" => id} = record ->
+      properties =
+        Map.new(fields(), fn field ->
+          case Map.fetch(record, field) do
+            {:ok, value} -> {field, %{"const" => value}}
+            :error -> {field, false}
+          end
+        end)
+
       %{
         "if" => %{
           "properties" => %{
@@ -43,13 +45,14 @@ defmodule Orbital.Assurance.ModelValidation.RecordConditions do
           }
         },
         "then" => %{
-          "properties" => %{
-            "model" => %{"const" => model},
-            "known_limits" => %{"const" => limits},
-            "datasets" => %{"const" => datasets}
-          }
+          "properties" => properties,
+          "required" => Map.keys(Map.take(record, fields())) |> Enum.sort()
         }
       }
     end)
   end
+
+  def fields,
+    do:
+      ~w(model implementation known_limits datasets validation_level covered_regime tolerances scope refines)
 end

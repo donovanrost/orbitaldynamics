@@ -37,8 +37,28 @@ defmodule Orbital.Assurance.ModelValidation.Registry do
   @spec output_ids() :: %{(atom() | String.t()) => String.t()}
   def output_ids, do: merged(:output_ids)
 
-  defp merged(callback) do
-    providers()
+  @doc false
+  def result_set_context do
+    providers = providers()
+
+    # Capture each provider once so selection and lookup see the same records.
+    {registry, projectors} =
+      for provider <- providers, record <- provider.records(), reduce: {%{}, %{}} do
+        {registry, projectors} ->
+          registry = Map.put(registry, Map.fetch!(record, "id"), record)
+
+          if record["refines"] && function_exported?(provider, :validation_parameters, 2) do
+            {registry, Map.put(projectors, record["refines"], {record, provider})}
+          else
+            {registry, projectors}
+          end
+      end
+
+    {registry, merged(:implementation_ids, providers), merged(:output_ids, providers), projectors}
+  end
+
+  defp merged(callback, providers \\ providers()) do
+    providers
     |> Enum.filter(&function_exported?(&1, callback, 0))
     |> Enum.reduce(%{}, &Map.merge(&2, apply(&1, callback, [])))
   end

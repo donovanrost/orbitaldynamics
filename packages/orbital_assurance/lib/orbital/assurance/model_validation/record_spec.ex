@@ -3,8 +3,8 @@ defmodule Orbital.Assurance.ModelValidation.RecordSpec do
   Contract of `validation_record.v1`: the evidence record of one validated model
   implementation (`Orbital.Assurance.ModelValidation.record/1`).
 
-  A record whose `id` is registered must carry the registry's `model` and `known_limits`;
-  the exported schema states the same through lazily built `allOf` conditions.
+  Registered ids must carry the registered claim. The exported schema enforces
+  this through lazily built `allOf` conditions.
   """
 
   use Orbital.Artifact.Spec,
@@ -14,7 +14,7 @@ defmodule Orbital.Assurance.ModelValidation.RecordSpec do
     nested_contracts: [],
     schema_keywords: {Orbital.Assurance.ModelValidation.RecordConditions, :keywords, []}
 
-  import Orbital.Artifact.PrimitiveValidation, only: [error: 2, expect_field_equals: 6]
+  import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
   alias Orbital.Assurance.ModelValidation
 
@@ -37,9 +37,25 @@ defmodule Orbital.Assurance.ModelValidation.RecordSpec do
   field :known_limits, list_of(:string), required: true
   field :tolerances, :map, required: true, schema: %{"additionalProperties" => true}
 
+  field :refines, :stable_id
+
+  field :scope, :object, closed: true do
+    field :regions, list_of({:object, [], closed: true}), required: true, min: 1 do
+      field :id, :stable_id, required: true
+      field :parameters, :map, required: true, schema: %{"minProperties" => 1}
+      field :tolerances, :map, required: true, schema: %{"minProperties" => 1}
+
+      field :evidence, list_of({:object, [], closed: true}), required: true, min: 1 do
+        field :source, :stable_id, required: true
+        field :case, :stable_id, required: true
+      end
+    end
+  end
+
   def semantic_checks(record, path) do
     []
     |> tolerance_checks(path <> ".tolerances", record["tolerances"])
+    |> scope_checks(path, record)
     |> registry_checks(path, record)
   end
 
@@ -53,31 +69,59 @@ defmodule Orbital.Assurance.ModelValidation.RecordSpec do
     end)
   end
 
+  defp scope_checks(
+         issues,
+         path,
+         %{"scope" => %{"regions" => regions}, "refines" => base, "implementation" => impl} =
+           record
+       ) do
+    ids = Enum.map(regions, & &1["id"])
+
+    with {:ok, %{"implementation" => ^impl} = parent} <- ModelValidation.record(base),
+         true <- parent["refines"] == nil and base != record["id"],
+         true <- ids != [] and ids == Enum.uniq(ids) do
+      Enum.reduce(regions, issues, fn region, acc ->
+        if map_size(region["parameters"]) > 0 and map_size(region["tolerances"]) > 0 and
+             region["evidence"] != [] do
+          tolerance_checks(acc, path <> ".scope." <> region["id"], region["tolerances"])
+        else
+          [error(path <> ".scope", "each region needs parameters, limits and evidence") | acc]
+        end
+      end)
+    else
+      _ ->
+        [
+          error(
+            path <> ".scope",
+            "requires distinct regions and a registered base with the same implementation"
+          )
+          | issues
+        ]
+    end
+  end
+
+  defp scope_checks(issues, path, record)
+       when is_map_key(record, "scope") or is_map_key(record, "refines"),
+       do: [error(path <> ".scope", "scope and refines must occur together") | issues]
+
+  defp scope_checks(issues, _, _), do: issues
+
   defp registry_checks(issues, path, record) do
     case ModelValidation.record(record["id"]) do
       {:ok, expected} ->
-        issues
-        |> expect_field_equals(
-          path,
-          record,
-          "datasets",
-          expected["datasets"],
-          "must match registered datasets"
-        )
-        |> expect_field_equals(
-          path,
-          record,
-          "model",
-          expected["model"],
-          "must match registered validation record model"
-        )
-        |> expect_field_equals(
-          path,
-          record,
-          "known_limits",
-          expected["known_limits"],
-          "must match registered validation record known limits"
-        )
+        Enum.reduce(ModelValidation.RecordConditions.fields(), issues, fn field, acc ->
+          if Map.fetch(record, field) == Map.fetch(expected, field) do
+            acc
+          else
+            [
+              error(
+                path <> "." <> field,
+                "must match registered validation record " <> String.replace(field, "_", " ")
+              )
+              | acc
+            ]
+          end
+        end)
 
       :error ->
         issues

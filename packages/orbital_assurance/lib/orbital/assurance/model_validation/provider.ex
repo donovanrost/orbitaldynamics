@@ -19,5 +19,8 @@ defmodule Orbital.Assurance.ModelValidation.Provider do
   @callback implementation_ids() :: %{module() => String.t()}
   @callback output_ids() :: %{(atom() | String.t()) => String.t()}
 
-  @optional_callbacks implementation_ids: 0, output_ids: 0
+  @doc "Project a trajectory into canonical validation parameters for a base record."
+  @callback validation_parameters(String.t(), term()) :: {:ok, map()} | {:error, atom()}
+
+  @optional_callbacks implementation_ids: 0, output_ids: 0, validation_parameters: 2
 end

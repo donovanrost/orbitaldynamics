@@ -2,6 +2,9 @@ defmodule Orbital.Assurance.Validation.ModelAcceptanceReport do
   @moduledoc """
   Builds `model_acceptance_report.v1` from registry-backed model records for a declared intended use.
 
+  Explicit ids classify the named claims. Use ModelValidation.records_for_result_set/1
+  first to evaluate application inputs.
+
   The report classifies models as accepted, requiring review, or blocked. It is an artifact
   evidence summary, not certification.
   """
@@ -118,14 +121,14 @@ defmodule Orbital.Assurance.Validation.ModelAcceptanceReport do
           "validation_record" => record
         }
 
-      {:error, id} ->
+      {:error, id, reason} ->
         %{
           "id" => "model_acceptance:#{intended_use}:#{rank}:unknown",
           "rank" => rank,
           "model_id" => id,
           "validation_level" => "unknown",
           "status" => "blocked",
-          "reason" => "model is not registered in the model validation registry"
+          "reason" => reason
         }
     end
   end
@@ -133,17 +136,24 @@ defmodule Orbital.Assurance.Validation.ModelAcceptanceReport do
   defp model_acceptance_record(%{} = record) do
     record = stringify_keys(record)
 
-    if Map.has_key?(record, "id") and Map.has_key?(record, "validation_level") do
-      {:ok, record}
+    with %{"id" => id, "validation_level" => _} when is_binary(id) <- record,
+         {:ok, expected} <- ModelValidation.record(id),
+         true <- Map.delete(record, "schema_contract") == expected do
+      {:ok, expected}
     else
-      {:error, Map.get(record, "id") || "unknown"}
+      _ ->
+        {:error, record["id"] || "unknown", "supplied claim does not match a registered record"}
     end
   end
 
   defp model_acceptance_record(id_or_module) do
     case ModelValidation.record(id_or_module) do
-      {:ok, record} -> {:ok, record}
-      :error -> {:error, implementation_name(id_or_module)}
+      {:ok, record} ->
+        {:ok, record}
+
+      :error ->
+        {:error, implementation_name(id_or_module),
+         "model is not registered in the model validation registry"}
     end
   end
 

@@ -8,7 +8,7 @@ defmodule Orbital.Evidence.ModelReport.Sources do
   @station "geometry.wgs84_station"
   @mission %{
     "propagation" => ["propagator.j2"],
-    "frame_only" => [@cio],
+    "frame_only" => [@cio <> ".reference_samples"],
     "end_to_end" => ["propagator.j2", @cio],
     "station" => ["propagator.j2", @cio, @station]
   }
@@ -46,7 +46,7 @@ defmodule Orbital.Evidence.ModelReport.Sources do
          end)},
         {"orekit.j2_drag_envelope",
          source("trajectory", OrekitJ2DragEnvelope.registration()["covered_regime"], envelope),
-         Map.new(envelope["cases"], &{&1["id"], ["propagator.j2_drag"]})},
+         Map.new(envelope["cases"], &{&1["id"], ["propagator.j2_drag.orekit_envelope"]})},
         {"orekit.dop853",
          source(
            "trajectory",

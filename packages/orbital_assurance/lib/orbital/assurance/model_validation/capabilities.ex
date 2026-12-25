@@ -61,6 +61,7 @@ defmodule Orbital.Assurance.ModelValidation.Capabilities do
         :validation_registry,
         :validation_record,
         :validation_records_for_result_set,
+        :validation_result_set_decisions,
         :validation_tolerance_policy,
         :backend_acceptance_policy,
         :backend_acceptance_evidence,

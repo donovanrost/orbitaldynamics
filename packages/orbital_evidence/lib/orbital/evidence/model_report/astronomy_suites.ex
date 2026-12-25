@@ -198,12 +198,26 @@ defmodule Orbital.Evidence.ModelReport.AstronomySuites do
             ]
           end)
 
-        source(
-          suite,
-          model,
-          "PyERFA Cartesian states at UTC J2000 + 800000000 s with fixed EOP.",
-          extra ++ checks
-        )
+        {id, entry, links} =
+          source(
+            suite,
+            model,
+            "PyERFA Cartesian states at UTC J2000 + 800000000 s with fixed EOP.",
+            extra ++ checks
+          )
+
+        if model == @cio do
+          params =
+            Map.merge(Orbital.Artifact.Encoding.stringify_keys(p.supplied), %{
+              "utc_j2000_s" => Epoch.to_seconds(utc),
+              "gcrf_position_km" => Tuple.to_list(r),
+              "gcrf_velocity_km_s" => Tuple.to_list(v)
+            })
+
+          {id, Map.put(entry, "parameters", params), links}
+        else
+          {id, entry, links}
+        end
       end
 
     tdb =
@@ -231,7 +245,7 @@ defmodule Orbital.Evidence.ModelReport.AstronomySuites do
 
     SuiteSource.source(
       id,
-      model,
+      if(model == @cio, do: @cio <> ".reference_samples", else: model),
       regime,
       checks,
       suite,

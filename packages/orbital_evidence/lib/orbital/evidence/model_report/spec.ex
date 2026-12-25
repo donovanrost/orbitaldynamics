@@ -45,6 +45,7 @@ defmodule Orbital.Evidence.ModelReport.Spec do
       field(:version, :string, required: true, min: 1)
     end
 
+    field(:parameters, :map)
     field(:artifact, :map, required: true)
     field(:artifact_sha256, :string, required: true, pattern: "^[0-9a-f]{64}$")
     field(:case_models, map_of(list_of(:string)), required: true)
