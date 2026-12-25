@@ -39,15 +39,15 @@
           "sha256": "90b0b2e85a0fae9d586567895c894f0d59ce835e84127ba088cd9a2ed84ce388"
         },
         {
-          "name": "AcmExchange.java",
+          "name": "acm/AcmExchange.java",
           "sha256": "865c9e04be21ee3b0048e677032fd61ad5aaa18a6521edb2c0020efdd1903bd4"
         },
         {
-          "name": "exchange.sh",
+          "name": "acm/exchange.sh",
           "sha256": "0d677b3e47d9c2d10ae5bca5265f583a6b25de317f57a798a9bbdc6a85b8683b"
         },
         {
-          "name": "encode.exs",
+          "name": "acm/encode.exs",
           "sha256": "06475d464d320eee90f87cbd92af8b5bd25dd6a1a84421e89c326a364fe89552"
         },
         {
