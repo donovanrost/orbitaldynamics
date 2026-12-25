@@ -6,9 +6,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
   alias Orbital.Ccsds.Epoch
 
   def tai(text) do
-    # elapsed/3 preserves UTC leap-second labels that a Foundation UTC epoch cannot represent.
-    with {:ok, elapsed} <- Epoch.elapsed(text, "2000-01-01T12:00:00", "UTC"),
-         do: {:ok, elapsed + Orbital.Foundation.LeapSeconds.tai_minus_utc(0)}
+    with {:ok, tai} <- Epoch.to_tai(text), do: {:ok, Orbital.Foundation.Epoch.to_seconds(tai)}
   end
 
   def build(name, msg, created, tca, analysis, p, eop, injected \\ %{}) do

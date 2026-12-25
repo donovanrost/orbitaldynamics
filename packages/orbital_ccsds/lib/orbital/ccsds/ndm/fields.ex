@@ -10,20 +10,12 @@ defmodule Orbital.Ccsds.Ndm.Fields do
 
   def check_epoch(text, scale, line, key) do
     case is_binary(text) && Epoch.parts(text, scale) do
-      {:ok, {whole, fraction, leap}} ->
-        {whole, !leap, trim_fraction(fraction, byte_size(fraction))}
+      {:ok, parts} ->
+        Orbital.Foundation.CalendarTime.ordering_key(parts)
 
       _ ->
         ParseError.fail(:invalid_epoch, line, key)
     end
-  end
-
-  defp trim_fraction(_, 0), do: ""
-
-  defp trim_fraction(digits, size) do
-    if :binary.at(digits, size - 1) == ?0,
-      do: trim_fraction(digits, size - 1),
-      else: binary_part(digits, 0, size)
   end
 
   def header(v, version, comments, line, blanks \\ false) do

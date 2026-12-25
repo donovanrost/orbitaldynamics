@@ -11,9 +11,32 @@ defmodule Orbital.Ccsds.EpochTest do
         scale <- [:tai, :tt, :tcg, :tdb, :tcb, :ut1, :utc, :gps] do
       text = row["text"] <> if(scale == :utc, do: "Z", else: "")
       epoch = Epoch.new!(row["seconds"], row["fs"], scale)
-      assert {:ok, ^epoch} = CalendarEpoch.to_epoch(text, String.upcase(Atom.to_string(scale)))
-      assert CalendarEpoch.format(epoch) == text
+
+      if scale == :utc and text < "1960" do
+        assert {:error, :utc_before_table} = CalendarEpoch.to_epoch(text, "UTC")
+      else
+        assert {:ok, ^epoch} = CalendarEpoch.to_epoch(text, String.upcase(Atom.to_string(scale)))
+        assert CalendarEpoch.format(epoch) == text
+      end
     end
+  end
+
+  test "civil leap labels project to TAI without changing a segment scale" do
+    label = "2016-366T23:59:60.5Z"
+    assert {:error, :unrepresentable_utc_leap_second} = CalendarEpoch.to_epoch(label, "UTC")
+    assert {:ok, t} = CalendarEpoch.to_tai(label)
+    assert t == Epoch.new!(536_500_836.5, :tai)
+    assert {:ok, 1.5} = CalendarEpoch.elapsed(label, "2016-12-31T23:59:59", "UTC")
+
+    assert {:ok, 1.000000015} =
+             CalendarEpoch.elapsed("1961-01-01T00:00:01", "1961-01-01T00:00:00", "UTC")
+
+    assert {:ok, 1.0e-18} =
+             CalendarEpoch.elapsed(
+               "2016-366T23:59:60.000000000000000001",
+               "2016-366T23:59:60",
+               "UTC"
+             )
   end
 
   test "explicit precision rounds ties to even including a calendar carry" do
