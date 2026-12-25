@@ -2,10 +2,19 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   @moduledoc """
   An immutable daily Earth-orientation snapshot. Query times are bracketed in elapsed TAI
   seconds, including the extra SI second on a positive UTC leap day.
+  Select `format: :finals1980` for the USNO finals product with IAU 1980
+  dψ/dε. The default `:finals2000a` file carries dX/dY in the same columns.
+  The two formats cannot be distinguished by field widths.
   """
   alias Orbital.Astro.EarthOrientation.{C04, Finals2000A, Parameters, Subdaily}
   alias Orbital.Astro.InputIntegrity
   alias Orbital.Foundation.{Epoch, LeapSeconds, Utc}
+
+  @products %{
+    finals2000a: {"iers.eop.finals2000a", "IERS finals2000A"},
+    finals1980: {"iers.eop.finals1980", "IERS finals (IAU 1980)"},
+    eop_c04: {"iers.eop.c04", "IERS EOP 20 C04"}
+  }
   @day 86_400
   @compile {:inline, at: 3, tai_day: 2, utc_day: 1}
   @enforce_keys [:first_mjd, :last_mjd, :columns, :provenance]
@@ -52,6 +61,18 @@ defmodule Orbital.Astro.EarthOrientation.Series do
           {name, runs}
         end
 
+      {kind, source} = Map.fetch!(@products, format)
+
+      groups =
+        if format == :finals1980 do
+          Map.merge(groups, %{
+            fk5_pole: groups.celestial_pole,
+            celestial_pole: [%{first_mjd: first, last_mjd: last, status: :absent}]
+          })
+        else
+          groups
+        end
+
       provenance = %{
         subdaily: Subdaily.describe(components),
         format: format,
@@ -77,10 +98,10 @@ defmodule Orbital.Astro.EarthOrientation.Series do
          last_mjd: last,
          dataset:
            Orbital.Artifact.Dataset.new!(%{
-             "kind" => if(format == :eop_c04, do: "iers.eop.c04", else: "iers.eop.finals2000a"),
+             "kind" => kind,
              "sha256" => sha256,
              "byte_count" => byte_size(bytes),
-             "source" => if(format == :eop_c04, do: "IERS EOP 20 C04", else: "IERS finals2000A"),
+             "source" => source,
              "provenance" =>
                Map.reject(
                  %{
@@ -111,7 +132,8 @@ defmodule Orbital.Astro.EarthOrientation.Series do
 
   defp continuous(_), do: :ok
 
-  defp read_rows(bytes, :finals2000a, set, leaps) when set in [:bulletin_a, :bulletin_b] do
+  defp read_rows(bytes, format, set, leaps)
+       when format in [:finals2000a, :finals1980] and set in [:bulletin_a, :bulletin_b] do
     with {:ok, rows} <- Finals2000A.parse(bytes, set, leaps), do: {:ok, rows, %{}}
   end
 
@@ -349,9 +371,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
 
       if policy == :reject and
            {us, ps, cs, lod_source} != {:observed, :observed, :observed, :observed} do
-        {:error,
-         {:observed_eop_required,
-          %{ut1: us, polar_motion: ps, celestial_pole: cs, lod: ls, lod_source: lod_source}}}
+        {:error, {:observed_eop_required, status(s, us, ps, cs, ls, lod_source)}}
       else
         {{cx, cy, cu}, {rx, ry, ru}} =
           Subdaily.sample(s.subdaily, table, t + 32.184, mode != :position)
@@ -367,6 +387,9 @@ defmodule Orbital.Astro.EarthOrientation.Series do
                }),
              {:ok, params, stencil} <-
                rates(params, s, a, b, t, policy, mode, {um, pm, cm}, {rx, ry, ru}) do
+          params =
+            if s.provenance.format == :finals1980, do: fk5_parameters(params, cs), else: params
+
           if mode == :sample do
             evidence = %{
               rate_stencil: stencil,
@@ -382,17 +405,21 @@ defmodule Orbital.Astro.EarthOrientation.Series do
                 ut1_s_s: ru
               },
               dataset_id: s.provenance.sha256,
-              status: %{
-                ut1: us,
-                polar_motion: ps,
-                celestial_pole: cs,
-                lod: ls,
-                lod_source: lod_source
-              },
+              status: status(s, us, ps, cs, ls, lod_source),
               quality: if(us == ps and us == cs and us == ls, do: us, else: :mixed),
               bracket_mjd: {s.first_mjd + a, s.first_mjd + b},
               stencil: %{ut1: um, polar_motion: pm, celestial_pole: cm}
             }
+
+            evidence =
+              if s.provenance.format == :finals1980 do
+                evidence
+                |> Map.put(:format, :finals1980)
+                |> Map.update!(:stencil, &fk5_stencil/1)
+                |> Map.update!(:rate_stencil, &fk5_stencil/1)
+              else
+                evidence
+              end
 
             if s.formal_errors do
               node_errors =
@@ -414,6 +441,44 @@ defmodule Orbital.Astro.EarthOrientation.Series do
       error ->
         error
     end
+  end
+
+  defp status(s, ut, pm, cp, lod, source) do
+    flags = %{ut1: ut, polar_motion: pm, celestial_pole: cp, lod: lod, lod_source: source}
+
+    if s.provenance.format == :finals1980,
+      do: Map.merge(flags, %{celestial_pole: :absent, fk5_pole: cp}),
+      else: flags
+  end
+
+  defp fk5_stencil(stencil) do
+    {method, rest} = Map.pop!(stencil, :celestial_pole)
+    Map.put(rest, :fk5_pole, method)
+  end
+
+  # Both finals files use the same columns. Bind the interpolated pair and
+  # its slopes to the declared product before exposing parameters to callers.
+  defp fk5_parameters(p, status) do
+    {x, y, dp, de} = p.pole_rates
+    base = Map.drop(p.supplied, [:dx_mas, :dy_mas])
+
+    {inputs, pair} =
+      if status == :absent do
+        {base, nil}
+      else
+        {Map.merge(base, %{dpsi_mas: p.supplied.dx_mas, deps_mas: p.supplied.dy_mas}),
+         {p.dx_rad, p.dy_rad, dp, de}}
+      end
+
+    %{
+      p
+      | supplied: inputs,
+        dx_rad: 0.0,
+        dy_rad: 0.0,
+        pole_rates: {x, y, 0.0, 0.0},
+        fk5: pair,
+        pole_product: :finals1980
+    }
   end
 
   @as2r :math.pi() / 648_000

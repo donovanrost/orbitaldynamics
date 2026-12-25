@@ -60,7 +60,9 @@ defmodule Orbital.Astro.ReferenceData do
 
   def ingest_file(format, path, identity, opts) do
     consumer =
-      if format in [:finals2000a, :eop_c04], do: "earth_orientation", else: "reference_data"
+      if format in [:finals2000a, :finals1980, :eop_c04],
+        do: "earth_orientation",
+        else: "reference_data"
 
     with {:ok, %{bytes: bytes, evidence: e}} <-
            InputIntegrity.verify_file(path, identity, consumer: consumer),
@@ -120,7 +122,7 @@ defmodule Orbital.Astro.ReferenceData do
     end
   end
 
-  defp read(format, bytes, sha, opts) when format in [:finals2000a, :eop_c04] do
+  defp read(format, bytes, sha, opts) when format in [:finals2000a, :finals1980, :eop_c04] do
     with {:ok, s} <- Series.parse_snapshot(bytes, Keyword.put(opts, :format, format), sha) do
       p = s.provenance
       [a, b] = s.dataset.provenance["file_span"] || [s.first_mjd, s.last_mjd]
@@ -142,6 +144,8 @@ defmodule Orbital.Astro.ReferenceData do
            end)}
         end)
 
+      pole_columns = if format == :finals1980, do: ~w(dPsi dEps), else: ~w(dX dY)
+
       report = %{
         "file_coverage" => [span(a, b, "closed", "daily")],
         "coverage" => [span(s.first_mjd, s.last_mjd, "closed", "daily")],
@@ -153,14 +157,12 @@ defmodule Orbital.Astro.ReferenceData do
         "units" => %{
           "x,y" => "arcsec",
           "UT1-UTC" => "s",
-          "dX,dY" => "mas",
+          Enum.join(pole_columns, ",") => "mas",
           "LOD" => "ms converted to s"
         },
         "columns" =>
-          if(p.column_set == :bulletin_b,
-            do: ~w(x y UT1-UTC dX dY),
-            else: ~w(x y UT1-UTC dX dY LOD)
-          )
+          ~w(x y UT1-UTC) ++
+            pole_columns ++ if(p.column_set == :bulletin_b, do: [], else: ["LOD"])
       }
 
       report =

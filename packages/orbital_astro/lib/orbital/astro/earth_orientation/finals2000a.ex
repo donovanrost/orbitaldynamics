@@ -1,5 +1,6 @@
 defmodule Orbital.Astro.EarthOrientation.Finals2000A do
-  @moduledoc "Fixed-width IERS finals2000A records for terrestrial orientation."
+  @moduledoc "Shared fixed-width IERS finals and finals2000A rows. Series binds the pole columns to the selected model."
+  # https://maia.usno.navy.mil/ser7/readme.finals uses the same layout.
   # Fixed columns from https://maia.usno.navy.mil/ser7/readme.finals2000A
   alias Orbital.Foundation.{Epoch, LeapSeconds, Utc}
 

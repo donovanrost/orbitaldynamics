@@ -266,6 +266,14 @@ defmodule Orbital.Astro.EarthOrientation.Model do
     )
   end
 
+  @doc "GMST82 derivative per UT1 second."
+  def gmst82_rate(seconds) do
+    t = centuries(seconds)
+
+    (1 + (8_640_184.812866 + t * (2 * 0.093104 - 3 * 6.2e-6 * t)) / 3_155_760_000) *
+      (@tau / 86400)
+  end
+
   defp precession_ra(tt_seconds) do
     @as2r *
       poly(centuries(tt_seconds), [
