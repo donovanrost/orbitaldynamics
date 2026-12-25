@@ -213,6 +213,38 @@ defmodule Orbital.EstimationStudyTest do
   end
 
   @tag :tmp_dir
+  test "verified tracking files release segments without mixing passes", %{tmp_dir: dir} do
+    single = File.read!(Path.join(@fixtures, "range.kvn"))
+    [_, segment] = :binary.split(single, "META_START")
+    bytes = single <> "META_START" <> String.replace(segment, "640.0", "641.0")
+    hash = Encoding.sha256_hex(bytes)
+
+    input = %{
+      "path" => "passes.kvn",
+      "format" => "tdm",
+      "sha256" => hash,
+      "spacecraft" => "SYNTHETIC",
+      "noise" => %{"range" => 1},
+      "stations" => %{"SITE" => %{"latitude_deg" => 0, "longitude_deg" => 0}}
+    }
+
+    path = Path.join(dir, input["path"])
+    File.write!(path, bytes)
+    assert {:ok, [first, second], [_]} = EstimationStudy.Inputs.load([input], dir)
+    assert {first.track_id, first.observed} == {hash <> "/0", [640.0]}
+    assert {second.track_id, second.observed} == {hash <> "/1", [641.0]}
+    File.write!(path, bytes <> "INVALID")
+
+    assert {:error, {:input_content_verification_failed, _}} =
+             EstimationStudy.Inputs.load([input], dir)
+
+    bad = %{input | "sha256" => Encoding.sha256_hex(bytes <> "INVALID")}
+
+    assert {:error, %Orbital.Ccsds.ParseError{segment: 1}} =
+             EstimationStudy.Inputs.load([bad], dir)
+  end
+
+  @tag :tmp_dir
   test "pinned Earth orientation identifies its bytes and keeps the CIP table out of the solution",
        %{tmp_dir: dir} do
     c04 = Path.expand("../../orbital_astro/test/fixtures/earth_orientation/c04.txt", __DIR__)

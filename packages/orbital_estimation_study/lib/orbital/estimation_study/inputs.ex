@@ -33,8 +33,7 @@ defmodule Orbital.EstimationStudy.Inputs do
   end
 
   defp parse("tdm", bytes, opts) do
-    with {:ok, tdm} <- Orbital.Ccsds.Tdm.decode(bytes),
-         %{} = sites <- opts["stations"],
+    with %{} = sites <- opts["stations"],
          %{} = noise <- opts["noise"] do
       stations =
         Map.new(sites, fn {id, s} ->
@@ -54,10 +53,42 @@ defmodule Orbital.EstimationStudy.Inputs do
         scaling: %{"half" => :half, "round_trip" => :round_trip}[opts["scaling"]]
       ]
 
-      traverse(Enum.with_index(tdm.segments), fn {segment, index} ->
-        with {:ok, rows} <- Tdm.measurements(segment, stations, config),
-             do: {:ok, Enum.map(rows, &%{&1 | track_id: "#{opts["sha256"]}/#{index}"})}
-      end)
+      # Keep verification ahead of parsing. Weather and angle pairing require
+      # one complete segment, but previous raw rows can be released.
+      chunks =
+        Stream.unfold(bytes, fn
+          "" -> nil
+          <<chunk::binary-size(65_536), rest::binary>> -> {chunk, rest}
+          tail -> {tail, ""}
+        end)
+
+      collect = fn
+        _, {:error, _} = error ->
+          error
+
+        {:header, _}, acc ->
+          acc
+
+        {:segment, _, seg}, {nil, groups} ->
+          {seg, groups}
+
+        {:observations, _, rows}, {seg, groups} ->
+          {%{seg | observations: [rows | seg.observations]}, groups}
+
+        {:segment_end, index, _}, {seg, groups} ->
+          rows = :lists.append(Enum.reverse(seg.observations))
+          track = "#{opts["sha256"]}/#{index}"
+
+          with {:ok, ms} <- Tdm.measurements(%{seg | observations: rows}, stations, config) do
+            {nil, [Enum.map(ms, &%{&1 | track_id: track}) | groups]}
+          end
+      end
+
+      case Orbital.Ccsds.Tdm.reduce(chunks, {nil, []}, collect) do
+        {:ok, {nil, groups}} -> {:ok, Enum.reverse(groups)}
+        {:ok, {:error, _} = error} -> error
+        {:error, _} = error -> error
+      end
     else
       {:error, _} = e -> e
       _ -> {:error, :invalid_tdm_file}
