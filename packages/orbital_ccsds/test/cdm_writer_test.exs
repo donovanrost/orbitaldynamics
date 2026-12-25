@@ -10,6 +10,23 @@ defmodule Orbital.Ccsds.CdmWriterTest do
     m
   end
 
+  test "chunked collections recover at member boundaries but still check XML syntax" do
+    m = example("b1c2-1.kvn")
+    {:ok, xml} = Orbital.Ccsds.encode_ndm(%Orbital.Ccsds.Ndm{messages: [m, m]})
+
+    input =
+      "\uFEFF" <>
+        String.replace(xml, "<cdm ", "<cdm id=\"invalid\"><body/></cdm><cdm ", global: false)
+
+    for chunks <- [[input], for(<<b <- input>>, do: <<b>>)] do
+      assert {:ok, [{:ok, ^m}, {:ok, ^m}, {:error, %ParseError{member: 1}}]} =
+               Cdm.Collection.reduce(chunks, [], &[&1 | &2])
+    end
+
+    assert {:error, %ParseError{}} =
+             Cdm.Collection.reduce([String.replace(input, "<body/>", "<body>")], [], &[&1 | &2])
+  end
+
   defp first(%{objects: {a, b}} = m, fun), do: %{m | objects: {fun.(a), b}}
 
   defp roundtrip(m, format, expected) do
