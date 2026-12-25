@@ -3,7 +3,7 @@ defmodule Orbital.OrbitData.CovarianceEphemeris do
   alias Orbital.Astro.StateCovariance
   alias Orbital.Astro.Propagators.Numerical.Covariance, as: Arc
   alias Orbital.Ccsds.{Covariance, Epoch, Header, Oem, Segment}
-  alias Orbital.Foundation.{Frame, Matrix, StateVector}
+  alias Orbital.Foundation.{Matrix, StateVector}
 
   @doc "Import one covariance block with its segment metadata and matching nominal state. Rotating RTN requires chief acceleration in km/s²."
   def seed(%Covariance{} = block, %Segment{} = segment, %StateVector{} = state, opts \\ []) do
@@ -11,7 +11,7 @@ defmodule Orbital.OrbitData.CovarianceEphemeris do
     name = block.cov_ref_frame || meta["REF_FRAME"]
     date = block.epoch || get_in(segment.blocks, [:state, "EPOCH"])
 
-    with {:ok, frame} <- Orbital.Ccsds.Frame.resolve(meta["REF_FRAME"], meta["CENTER_NAME"]),
+    with {:ok, frame} <- Orbital.Ccsds.Frame.resolve(meta["REF_FRAME"], meta["CENTER_NAME"], opts),
          true <- frame == state.frame and is_binary(date),
          {:ok, epoch} <- Epoch.to_epoch(date, meta["TIME_SYSTEM"]),
          true <- epoch == state.epoch,
@@ -48,7 +48,7 @@ defmodule Orbital.OrbitData.CovarianceEphemeris do
     states = tr.states
 
     with [first | _] <- states,
-         {:ok, label} <- label(first.frame),
+         {:ok, label} <- Orbital.Ccsds.Frame.earth_label(first.frame, opts),
          true <- length(covs) == length(states),
          true <-
            Enum.chunk_every(states, 2, 1, :discard)
@@ -84,14 +84,6 @@ defmodule Orbital.OrbitData.CovarianceEphemeris do
       [] -> {:error, :empty_ephemeris}
       false -> {:error, :invalid_covariance_ephemeris}
       e -> e
-    end
-  end
-
-  defp label(frame) do
-    cond do
-      frame == Frame.earth_inertial_j2000() -> {:ok, "EME2000"}
-      frame == Frame.gcrf() -> {:ok, "GCRF"}
-      true -> {:error, :unsupported_oem_frame}
     end
   end
 

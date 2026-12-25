@@ -52,6 +52,15 @@ defmodule Orbital.Foundation.Frame do
   @doc "True equator and equinox of date (nominal IAU 2006/2000A)."
   def tod, do: new!(:tod, :earth, :tod_iau2006_2000a)
 
+  @doc "Mean equator and equinox of date, IAU 1976."
+  def mod_fk5, do: new!(:mod_fk5, :earth, :mod_iau1976)
+
+  @doc "True equator and equinox of date, IAU 1976/1980."
+  def tod_fk5, do: new!(:tod_fk5, :earth, :tod_iau1976_1980)
+
+  @doc "Greenwich true of date (pseudo-Earth-fixed), before polar motion."
+  def gtod_fk5, do: new!(:gtod_fk5, :earth, :gtod_iau1982_1994)
+
   @doc "True equator, mean equinox of date (Vallado GMST82 convention)."
   def teme, do: new!(:teme, :earth, :teme_vallado)
 

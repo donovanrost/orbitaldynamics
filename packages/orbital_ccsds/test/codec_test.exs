@@ -212,10 +212,48 @@ defmodule Orbital.Ccsds.CodecTest do
     assert Epoch.format(epoch, 4) == "2000-01-01T12:00:00.0123"
   end
 
+  test "Earth OPM and OEM preserve SANA labels through KVN and XML" do
+    for file <- ~w(g01.kvn g11.kvn), label <- ~w(MOD TOD TDR), format <- [:kvn, :xml] do
+      bytes =
+        fixture(file)
+        |> String.replace("MARS BARYCENTER", "EARTH")
+        |> String.replace(["ITRF2000", "EME2000"], label)
+
+      {:ok, msg} = Ccsds.decode(bytes)
+      {:ok, encoded} = msg.__struct__.encode(msg, format: format)
+      assert {:ok, ^msg} = Ccsds.decode(encoded)
+
+      for seg <- msg.segments do
+        assert seg.metadata["REF_FRAME"] == label
+        assert {:ok, axes} = Frame.resolve(label, seg.metadata["CENTER_NAME"])
+        assert {:ok, ^label} = Frame.earth_label(axes)
+      end
+    end
+
+    for {label, axes} <- [
+          {"MOD", Orbital.Foundation.Frame.mod()},
+          {"TOD", Orbital.Foundation.Frame.tod()}
+        ] do
+      assert {:ok, ^label} = Frame.earth_label(axes, convention: :iau_2006_2000a)
+      assert {:ok, ^axes} = Frame.resolve(label, "EARTH", convention: :iau_2006_2000a)
+      assert {:error, _} = Frame.earth_label(axes)
+    end
+  end
+
   test "frame resolution respects center and convention" do
     assert {:ok, %Orbital.Foundation.Frame{name: :eci_j2000}} = Frame.resolve("EME2000", "EARTH")
     assert {:error, :unresolved_frame} = Frame.resolve("EME2000", "MARS")
-    assert {:error, :ambiguous_frame} = Frame.resolve("TOD", "EARTH")
+
+    for {labels, expected} <- [
+          {~w(MOD MOD_EARTH), Orbital.Foundation.Frame.mod_fk5()},
+          {~w(TOD TOD_EARTH), Orbital.Foundation.Frame.tod_fk5()},
+          {~w(TDR GTOD GRC), Orbital.Foundation.Frame.gtod_fk5()}
+        ] do
+      for label <- labels, do: assert({:ok, ^expected} = Frame.resolve(label, "EARTH"))
+      assert {:ok, label} = Frame.earth_label(expected)
+      assert label == hd(labels)
+      assert {:ok, ^expected} = Frame.resolve(label, "EARTH", convention: :iau_1976_1980)
+    end
 
     assert {:ok, %Orbital.Foundation.Frame{} = tod} =
              Frame.resolve("TOD", "EARTH", convention: :iau_2006_2000a)

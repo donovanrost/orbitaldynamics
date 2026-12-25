@@ -38,6 +38,24 @@ defmodule Orbital.OrbitData.CovarianceEphemerisTest do
       originator: "Example"
     }
 
+    for {frame, label, opts} <- [
+          {Frame.mod_fk5(), "MOD", []},
+          {Frame.tod_fk5(), "TOD", []},
+          {Frame.gtod_fk5(), "TDR", []},
+          {Frame.tod(), "TOD", [convention: :iau_2006_2000a]}
+        ] do
+      states = Enum.map(r.trajectory.states, &%{&1 | frame: frame})
+      covs = Enum.map(r.covariances, &%{&1 | frame: frame})
+      arc = %{r | trajectory: %{r.trajectory | states: states}, covariances: covs}
+      assert {:ok, msg} = CovarianceEphemeris.oem(arc, info, opts)
+      assert {:ok, bytes} = Oem.encode(msg)
+      assert {:ok, %Oem{segments: [segment]}} = Oem.decode(bytes)
+      assert segment.metadata["REF_FRAME"] == label
+
+      assert {:ok, %{frame: ^frame}} =
+               CovarianceEphemeris.seed(hd(segment.covariances), segment, hd(states), opts)
+    end
+
     acceleration = fn s ->
       Orbital.Foundation.Vector3.scale(
         s.position_km,

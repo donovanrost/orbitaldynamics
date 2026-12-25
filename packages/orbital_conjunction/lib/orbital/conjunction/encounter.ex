@@ -5,7 +5,16 @@ defmodule Orbital.Conjunction.Encounter do
   alias Orbital.Foundation.Vector3, as: V
 
   alias Orbital.Foundation.{Epoch, Frame, StateVector}
-  @frames [Frame.gcrf(), Frame.earth_inertial_j2000(), Frame.teme(), Frame.tod(), Frame.mod()]
+
+  @frames [
+    Frame.gcrf(),
+    Frame.earth_inertial_j2000(),
+    Frame.teme(),
+    Frame.tod(),
+    Frame.mod_fk5(),
+    Frame.tod_fk5(),
+    Frame.mod()
+  ]
 
   @doc false
   def validate_pair(%StateVector{} = p, %StateVector{} = s, r) do

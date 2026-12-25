@@ -31,7 +31,10 @@ defmodule Orbital.OrbitData.Catalog.Reader do
   end
 
   defp options(:omm, [profile: :gp_producer] = opts), do: {:ok, opts}
-  defp options(:opm, [convention: :iau_2006_2000a] = opts), do: {:ok, opts}
+
+  defp options(:opm, [convention: c] = opts) when c in [:iau_2006_2000a, :iau_1976_1980],
+    do: {:ok, opts}
+
   defp options(_, []), do: {:ok, []}
   defp options(_, _), do: :error
 

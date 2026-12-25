@@ -17,7 +17,16 @@ defmodule Orbital.Astro.LocalOrbitalFrame do
 
   @enforce_keys [:chief, :matrix, :omega]
   defstruct @enforce_keys
-  @inertial [Frame.gcrf(), Frame.earth_inertial_j2000(), Frame.teme(), Frame.mod(), Frame.tod()]
+
+  @inertial [
+    Frame.gcrf(),
+    Frame.earth_inertial_j2000(),
+    Frame.teme(),
+    Frame.mod(),
+    Frame.tod(),
+    Frame.mod_fk5(),
+    Frame.tod_fk5()
+  ]
 
   def prepare(chief, axes, kinematics, acceleration \\ nil)
 

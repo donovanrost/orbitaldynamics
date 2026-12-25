@@ -48,7 +48,9 @@ defmodule Orbital.Conjunction.Avoidance.Input do
           Frame.earth_inertial_j2000(),
           Frame.teme(),
           Frame.mod(),
-          Frame.tod()
+          Frame.tod(),
+          Frame.mod_fk5(),
+          Frame.tod_fk5()
         ],
       :frame_mismatch
     )

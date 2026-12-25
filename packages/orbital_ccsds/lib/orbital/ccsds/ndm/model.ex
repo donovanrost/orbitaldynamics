@@ -34,16 +34,46 @@ defmodule Orbital.Ccsds.Frame do
   def resolve("MOON_PA440", "MOON", _), do: {:ok, Frame.moon_pa()}
   def resolve("MOON_ME", "MOON", _), do: {:ok, Frame.moon_me()}
   def resolve("ICRF", "SUN", _), do: {:ok, Frame.sun_icrf()}
-  def resolve("EME2000", "EARTH", _), do: {:ok, Frame.earth_inertial_j2000()}
-  def resolve("GCRF", "EARTH", _), do: {:ok, Frame.gcrf()}
-  def resolve("TEME", "EARTH", _), do: {:ok, Frame.teme()}
-  def resolve("ITRF", "EARTH", _), do: {:ok, Frame.itrf()}
+  # SANA MOD_EARTH and TOD_EARTH specify IAU 1976 and 1980. A producer
+  # using the short labels for modern axes must opt into that convention.
+  def resolve(label, "EARTH", opts) when label in ["MOD", "TOD"] do
+    case Keyword.get(opts, :convention, :iau_1976_1980) do
+      :iau_2006_2000a -> {:ok, if(label == "MOD", do: Frame.mod(), else: Frame.tod())}
+      :iau_1976_1980 -> {:ok, if(label == "MOD", do: Frame.mod_fk5(), else: Frame.tod_fk5())}
+      _ -> {:error, :unresolved_frame}
+    end
+  end
 
-  def resolve(frame, "EARTH", opts) when frame in ["MOD", "TOD"] do
-    if opts[:convention] == :iau_2006_2000a,
-      do: {:ok, if(frame == "MOD", do: Frame.mod(), else: Frame.tod())},
-      else: {:error, :ambiguous_frame}
+  @earth [
+    {"EME2000", Frame.earth_inertial_j2000()},
+    {"GCRF", Frame.gcrf()},
+    {"TEME", Frame.teme()},
+    {"ITRF", Frame.itrf()},
+    {"TDR", Frame.gtod_fk5()}
+  ]
+  for {label, frame} <-
+        @earth ++
+          [
+            {"MOD_EARTH", Frame.mod_fk5()},
+            {"TOD_EARTH", Frame.tod_fk5()},
+            {"GTOD", Frame.gtod_fk5()},
+            {"GRC", Frame.gtod_fk5()}
+          ] do
+    def resolve(unquote(label), "EARTH", _), do: {:ok, unquote(Macro.escape(frame))}
   end
 
   def resolve(_, _, _), do: {:error, :unresolved_frame}
+
+  @doc "Canonical Earth label that resolves back to the supplied axes under the selected convention."
+  def earth_label(frame, opts \\ [])
+
+  for {label, frame} <- @earth do
+    def earth_label(unquote(Macro.escape(frame)), _), do: {:ok, unquote(label)}
+  end
+
+  def earth_label(frame, opts) do
+    Enum.find_value(["MOD", "TOD"], {:error, :unsupported_oem_frame}, fn label ->
+      if resolve(label, "EARTH", opts) == {:ok, frame}, do: {:ok, label}
+    end)
+  end
 end
