@@ -85,12 +85,12 @@ defmodule Orbital.Ccsds.Syntax.Xml do
 
   # Run adjacent leaves without rebuilding the parser for each sibling.
   defp loop(
-         <<"\n<", c, _::binary>> = bytes,
+         <<"\n", c, _::binary>> = bytes,
          %{carry: nil, start: nil, text: [], stack: [{_, scope} | _]} = p,
          s,
          h
        )
-       when c in ?A..?Z do
+       when c in [9, 32, ?<] do
     {rest, line, s} = siblings(bytes, p.line, s, h, Map.fetch!(scope, ""), length(p.stack))
     {rest, p, s} = step(rest, %{p | line: line}, s, h)
     loop(rest, p, s, h)
@@ -101,14 +101,14 @@ defmodule Orbital.Ccsds.Syntax.Xml do
     loop(rest, p, s, h)
   end
 
-  defp siblings(<<"\n<", tail::binary>> = bytes, line, s, h, ns, depth) when depth < 64 do
-    case leaf(tail) do
-      {key, attrs, text, rest} when rest != "" ->
-        next = dispatch(h, {:leaf, ns, key, attrs, text, line + 1}, line + 1, s)
-        siblings(rest, line + 1, next, h, ns, depth)
-
-      _ ->
-        {bytes, line, s}
+  defp siblings("\n" <> _ = bytes, line, s, h, ns, depth) when depth < 64 do
+    with <<"<", c, _::binary>> = tag when c in ?A..?Z <- next_line(bytes),
+         <<"<", tail::binary>> <- tag,
+         {key, attrs, text, rest} when rest != "" <- leaf(tail) do
+      next = dispatch(h, {:leaf, ns, key, attrs, text, line + 1}, line + 1, s)
+      siblings(rest, line + 1, next, h, ns, depth)
+    else
+      _ -> {bytes, line, s}
     end
   end
 
@@ -149,10 +149,24 @@ defmodule Orbital.Ccsds.Syntax.Xml do
     e in ParseError -> raise locate(e, s)
   end
 
-  defp inside(<<"\n<", c, _::binary>> = bytes, %{text: []} = p, s, h)
-       when c not in [?!, ??] and (c != ?/ or p.start == nil) do
-    <<"\n", rest::binary>> = bytes
-    inside(rest, %{p | line: p.line + 1}, s, h)
+  # Only skip horizontal padding after one newline. In particular, a
+  # newline before the closing tag of a pending leaf is part of its text.
+  def next_line("\n" <> bytes), do: indent(bytes, @limit - 1)
+  def next_line(_), do: nil
+
+  defp indent(<<c, rest::binary>>, left) when c in [9, 32] and left > 0,
+    do: indent(rest, left - 1)
+
+  defp indent(bytes, _), do: bytes
+
+  defp inside("\n" <> _ = bytes, %{text: []} = p, s, h) do
+    case next_line(bytes) do
+      <<"<", c, _::binary>> = rest when c not in [?!, ??] and (c != ?/ or p.start == nil) ->
+        inside(rest, %{p | line: p.line + 1}, s, h)
+
+      _ ->
+        token(Scanner.next(bytes, p.line), p, s, h)
+    end
   end
 
   defp inside(
@@ -348,9 +362,17 @@ defmodule Orbital.Ccsds.Syntax.Xml do
     case bytes do
       <<tag::binary-size(^n), ">", rest::binary>> when n + 2 <= @limit ->
         case rest do
-          <<"\n<", c, _::binary>> when c not in [?!, ??, ?/] -> {:open, tag, rest}
-          <<"<", c, _::binary>> when c not in [?!, ??, ?/] -> {:open, tag, rest}
-          _ -> value(rest, tag, [])
+          "\n" <> _ ->
+            case next_line(rest) do
+              <<"<", c, _::binary>> when c not in [?!, ??, ?/] -> {:open, tag, rest}
+              _ -> :general
+            end
+
+          <<"<", c, _::binary>> when c not in [?!, ??, ?/] ->
+            {:open, tag, rest}
+
+          _ ->
+            value(rest, tag, [])
         end
 
       <<tag::binary-size(^n), " ", c, _::binary>> when c in ?a..?z ->

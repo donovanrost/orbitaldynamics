@@ -5,9 +5,30 @@ defmodule Orbital.Ccsds.Tdm do
   defstruct header: %Header{version: "2.0"}, segments: []
 
   @doc "Decode a binary, collecting all segments and observations."
-  def decode(bytes, opts \\ []), do: collect([bytes], opts)
+  def decode(bytes, opts \\ []) do
+    # The live input counts against the process binary heap throughout the
+    # fold. Leave room for it so collections can promote completed batches
+    # instead of repeatedly sweeping the entire growing model.
+    words = div(2 * :binary.referenced_byte_size(bytes), :erlang.system_info(:wordsize))
+    {:garbage_collection, gc} = Process.info(self(), :garbage_collection)
 
-  @doc "Read 64 KiB chunks and collect the complete message."
+    if words > gc[:min_bin_vheap_size] do
+      previous = Process.flag(:min_bin_vheap_size, words)
+
+      try do
+        collect([bytes], opts)
+      after
+        Process.flag(:min_bin_vheap_size, previous)
+      end
+    else
+      collect([bytes], opts)
+    end
+  end
+
+  @doc """
+  Read 64 KiB chunks and collect the complete message. Returns `{:ok, message}`,
+  `{:error, posix_atom}` for file errors or `{:error, %ParseError{}}` for format errors.
+  """
   def decode_file(path, opts \\ []) do
     collect(File.stream!(path, 65_536), opts)
   rescue

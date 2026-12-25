@@ -2,6 +2,7 @@ defmodule Orbital.Ccsds.Tdm.Xml do
   @moduledoc false
   alias Orbital.Ccsds.{ParseError, Tdm.Builder, Tdm.Fields}
   alias Orbital.Ccsds.Tdm.Collector
+  alias Orbital.Ccsds.Syntax.{Xml, Whitespace}
   def new(type, version, line), do: %{Builder.new(type, version, line) | sink: &Collector.event/2}
   defdelegate metadata(builder, line), to: Builder
 
@@ -14,15 +15,15 @@ defmodule Orbital.Ccsds.Tdm.Xml do
   # All other observations, including split ones, use the regular callbacks.
   def shortcut(ns, "observation", bytes, line, %{stack: ["data" | _]} = s)
       when ns in ["", "urn:ccsds:schema:ndmxml"] do
-    with {"EPOCH", [], epoch, "\n<" <> rest} <- simple_child(bytes),
-         {key, [], text, "\n</observation>" <> tail} <- Orbital.Ccsds.Syntax.Xml.leaf(rest),
-         true <- key != "EPOCH" do
+    with {"EPOCH", [], epoch, rest} <- simple_child(bytes),
+         {key, [], text, rest} when key != "EPOCH" <- simple_child(rest),
+         "</observation>" <> tail <- Xml.next_line(rest) do
       row =
         Builder.record(
           s.builder,
           key,
-          Orbital.Ccsds.Syntax.Whitespace.trim(epoch),
-          Orbital.Ccsds.Syntax.Whitespace.trim(text),
+          Whitespace.trim(epoch),
+          Whitespace.trim(text),
           :xml,
           line + 2
         )
@@ -34,8 +35,10 @@ defmodule Orbital.Ccsds.Tdm.Xml do
   end
 
   def shortcut(_, _, _, _, _), do: nil
-  defp simple_child("\n<" <> rest), do: Orbital.Ccsds.Syntax.Xml.leaf(rest)
-  defp simple_child(_), do: nil
+
+  defp simple_child(bytes) do
+    with "<" <> rest <- Xml.next_line(bytes), do: Xml.leaf(rest)
+  end
 
   def container?(key), do: key in ~w(header metadata observation)
 

@@ -56,6 +56,7 @@ defmodule Orbital.Ccsds.Syntax.Kvn do
     e in ParseError -> raise ParseError.locate(e, b)
   end
 
+  # ODM splits only on LF. Its bare CR semantics differ from the tracking profile.
   def reduce(bytes, acc, fun, max_length \\ :unlimited), do: lines(bytes, acc, fun, 1, max_length)
   # ADM and CDM permit CR, LF and either two-character pair. Validate before trimming
   # so controls in padding and overlength blank lines retain their locations.

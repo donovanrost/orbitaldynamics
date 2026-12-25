@@ -257,4 +257,37 @@ defmodule Orbital.Ccsds.TdmStreamTest do
       end
     end
   end
+
+  test "indented observations preserve lines, including mixed spaces and tabs" do
+    m = model(2)
+    {:ok, bytes} = Tdm.encode(m, format: :xml)
+
+    for indent <- ["        ", "\t \t"] do
+      xml = String.replace(bytes, "\n<", "\n" <> indent <> "<")
+      assert {:ok, ^m} = Tdm.decode(xml)
+      assert {:ok, ^m} = fold(chunks(xml, 1))
+      bad = String.replace(xml, "<RANGE>2.0", "<RANGE>bad")
+      [prefix, _] = :binary.split(bad, "<RANGE>bad")
+      line = 1 + length(:binary.matches(prefix, "\n"))
+
+      assert {:error, %{line: ^line, segment: 0, keyword: "RANGE", reason: :invalid_number}} =
+               error = Tdm.decode(bad)
+
+      assert fold(chunks(bad, 1)) == error
+    end
+  end
+
+  test "the binary collector restores the caller's GC setting on every exit" do
+    setting = fn -> elem(Process.info(self(), :garbage_collection), 1)[:min_bin_vheap_size] end
+    before = setting.()
+    {:ok, xml} = Tdm.encode(model(1), format: :xml)
+    input = xml <> :binary.copy(" ", 1_000_000)
+    assert {:ok, _} = Tdm.decode(input)
+    assert setting.() == before
+    assert {:error, %ParseError{}} = Tdm.decode(input <> "bad")
+    assert setting.() == before
+    assert_raise ArgumentError, fn -> Tdm.decode(input, batch_size: 0) end
+    assert setting.() == before
+    assert {:error, :enoent} = Tdm.decode_file(Path.join(@fixtures, "missing-file"))
+  end
 end

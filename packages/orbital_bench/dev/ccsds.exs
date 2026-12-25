@@ -124,7 +124,9 @@ defmodule TdmBench do
       segments: [%Tdm.Segment{metadata: meta, observations: observations}]
     }
 
-    {enc, {:ok, bytes}} = :timer.tc(fn -> Tdm.encode(msg, format: format) end)
+    wire = if format == :indented, do: :xml, else: format
+    {enc, {:ok, bytes}} = :timer.tc(fn -> Tdm.encode(msg, format: wire) end)
+    bytes = if format == :indented, do: indent(bytes, 0, <<>>), else: bytes
     if path = System.get_env("TDM_BENCH_OUTPUT"), do: File.write!(path, bytes)
     :erlang.garbage_collect()
     {dec, {:ok, decoded}} = :timer.tc(fn -> Tdm.decode(bytes) end)
@@ -171,6 +173,20 @@ defmodule TdmBench do
         kvn_tokenizer_us_per_obs: lex / n
       })
     end
+  end
+
+  # The tracking writer emits one tag or complete leaf per line.
+  defp indent("", _, acc), do: acc
+
+  defp indent(bytes, depth, acc) do
+    [line, rest] = :binary.split(bytes, "\n")
+    level = if match?("</" <> _, line), do: depth - 1, else: depth
+
+    next =
+      if match?("<" <> _, line) and not match?("<?" <> _, line) and
+           :binary.match(line, "</") == :nomatch, do: level + 1, else: level
+
+    indent(rest, next, <<acc::binary, :binary.copy("  ", level)::binary, line::binary, "\n">>)
   end
 
   def decode_file(path, mode) do
@@ -247,10 +263,11 @@ case System.argv() do
   ["cdm"] ->
     CdmBench.run()
 
-  ["tdm", n, format] when format in ["kvn", "xml"] ->
+  ["tdm", n, format] when format in ["kvn", "xml", "indented"] ->
     TdmBench.run(String.to_integer(n), String.to_existing_atom(format), "mixed")
 
-  ["tdm", n, format, mix] when format in ["kvn", "xml"] and mix in ["mixed", "single"] ->
+  ["tdm", n, format, mix]
+  when format in ["kvn", "xml", "indented"] and mix in ["mixed", "single"] ->
     TdmBench.run(String.to_integer(n), String.to_existing_atom(format), mix)
 
   ["tdm-decode", path] ->
