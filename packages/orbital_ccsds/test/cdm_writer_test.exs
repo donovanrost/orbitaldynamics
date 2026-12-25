@@ -27,6 +27,17 @@ defmodule Orbital.Ccsds.CdmWriterTest do
              Cdm.Collection.reduce([String.replace(input, "<body/>", "<body>")], [], &[&1 | &2])
   end
 
+  test "a consumer parse error is not emitted again as a rejected member" do
+    {:ok, xml} = Orbital.Ccsds.encode_ndm(%Orbital.Ccsds.Ndm{messages: [example("b1c2-1.kvn")]})
+
+    consumer = fn
+      {:ok, _}, _ -> ParseError.fail(:consumer, 1, "consumer")
+      {:error, _}, _ -> flunk("consumer called twice")
+    end
+
+    assert {:error, %ParseError{reason: :consumer}} = Cdm.Collection.reduce([xml], nil, consumer)
+  end
+
   defp first(%{objects: {a, b}} = m, fun), do: %{m | objects: {fun.(a), b}}
 
   defp roundtrip(m, format, expected) do

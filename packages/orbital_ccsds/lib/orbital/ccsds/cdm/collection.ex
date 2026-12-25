@@ -17,7 +17,7 @@ defmodule Orbital.Ccsds.Cdm.Collection do
     init = Cdm.configure(Cdm.profile(opts))
 
     state =
-      Ndm.Xml.new(true, %{"cdm" => {:cdm, Cdm.Xml}}, init, acc, fn m, a -> fun.({:ok, m}, a) end)
+      Ndm.Xml.new(true, %{"cdm" => {:cdm, Cdm.Xml}}, init, acc, fn m, _ -> m end)
 
     handler = fn event, line, s -> handle(event, line, s, fun) end
 
@@ -55,25 +55,36 @@ defmodule Orbital.Ccsds.Cdm.Collection do
   defp handle(event, _, {s, n}, _) when n > 0, do: {s, n + delta(event)}
 
   defp handle(event, line, {s, 0}, fun) do
-    next = Ndm.Xml.handle(event, line, s)
-    # The envelope needs only a sentinel to enforce MESSAGE_ID ordering.
-    {if(next.comments == [], do: next, else: %{next | comments: [true]}), 0}
+    case advance(event, line, s) do
+      {:rejected, e, next, depth} ->
+        {%{next | messages: fun.({:error, e}, s.messages)}, depth}
+
+      next when next.member != s.member ->
+        {%{next | messages: fun.({:ok, next.messages}, s.messages)}, 0}
+
+      next ->
+        # The envelope needs only a sentinel to enforce MESSAGE_ID ordering.
+        {if(next.comments == [], do: next, else: %{next | comments: [true]}), 0}
+    end
+  end
+
+  defp advance(event, line, s) do
+    Ndm.Xml.handle(event, line, s)
   rescue
     e in ParseError ->
       unless s.family != nil or (s.stack == ["ndm"] and cdm?(event)),
         do: reraise(e, __STACKTRACE__)
 
       depth = length(s.stack) - 1 + delta(event)
-      acc = fun.({:error, ParseError.member(e, s.member)}, s.messages)
 
-      {%{
+      {:rejected, ParseError.member(e, s.member),
+       %{
          s
          | stack: ["ndm"],
            family: nil,
            builder: nil,
            started: true,
-           member: s.member + 1,
-           messages: acc
+           member: s.member + 1
        }, depth}
   end
 
