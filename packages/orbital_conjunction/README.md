@@ -125,7 +125,7 @@ opts = [source: "operator archive", version: "1", analysis_epoch: epoch]
 
 ### Large collections and replay
 
-Pass a one-pass enumerable of `{relative_name, bytes}` pairs in any order. Each pair holds one KVN or XML CDM. Names follow the dataset manifest rules and must be unique after NFC normalization. Use a fresh destination under an existing directory.
+Pass a one-pass enumerable of `{relative_name, bytes}` pairs in any order. Each pair holds one KVN or XML CDM. Names follow the dataset manifest rules and must be unique after NFC normalization. Use a fresh destination under an existing directory. Reserve the name for the duration of the operation. On POSIX, the final rename can replace an empty directory created concurrently.
 
 ```elixir
 input = fn -> Stream.map(paths, fn {name, path} -> {name, File.read!(path)} end) end
@@ -136,7 +136,7 @@ summary = Screening.rows("screen", "events") |> Enum.take(1)
 {:ok, _} = Screening.replay_to(input.(), policy, opts, lock, "replayed")
 ```
 
-`run_to/4` writes a staging directory and renames it on success. `replay_to/5` also checks the supplied lock before publishing. Keep the lock separately as a trusted reference. `verify/1` checks internal consistency, including the manifest, duplicate and conflict decisions, assessment evidence, policy, counts, grouping, order, summaries and digests. Replay checks the original bytes and reruns the numerical assessment. The lazy readers assume a verified, unchanged directory. `Screening.materialize/1` assembles the nested v4 map for small reports. It and the in-memory `run/3` and `replay/4` retain the result in memory.
+`run_to/4` writes a staging directory and renames it on success. Give `replay_to/5` a fresh enumerable. Replay checks policy, Earth orientation and other selection settings before consuming input. It checks the manifest after member accounting and checks the complete lock before publishing. A selection mismatch takes precedence over changed member bytes. Keep the lock separately as a trusted reference. `verify/1` checks internal consistency, including the manifest, duplicate and conflict decisions, assessment evidence, policy, counts, grouping, order, summaries and digests. A verification failure returns `{:error, {:invalid_screening_report, stage}}` where the stage is `:metadata`, `:ledger`, `:updates`, `:events`, `:digest` or `:streams`. Replay checks the original bytes and reruns the numerical assessment. The lazy readers assume a verified, unchanged directory. `Screening.materialize/1` assembles the nested v4 map for small reports. It and the in-memory `run/3` and `replay/4` retain the result in memory.
 
 The `framed_ndjson.v1` directory has four files. Each record is canonical JSON followed by one LF.
 
@@ -149,7 +149,7 @@ The `framed_ndjson.v1` directory has four files. Each record is canonical JSON f
 
 Use `Screening.rows(path, section)` with `"ledger"`, `"events"` or `"updates"`. Each event consumes the next `update_count` rows from the updates stream. The report hash covers the canonical v4 document including the reconstructed manifest and nested histories, excluding `report_sha256`. Transport settings do not affect the lock.
 
-Directory builds and verification use disk proportional to collection size. Private scratch defaults to the destination parent for builds and the system temporary directory for verification. Set `work_dir:` to an existing directory to override it. Scratch is removed on return or exception. The external sorter uses a 524,288-byte run target (`sort_bytes:`) and merges up to eight files at once. This target excludes VM, term decoding and I/O buffers. With fixed settings, resident storage is independent of row count, even for one event or one repeated message ID. Allow for the largest member, row and input chunk, plus caller-owned input, policy, Earth orientation and assumed covariance data. Named input defaults to one worker. With more workers the reader batches at most twice the worker count and waits for the batch before reading more.
+Directory builds and verification use disk proportional to collection size. Private scratch defaults to the destination parent for builds and the system temporary directory for verification. Set `work_dir:` to an existing directory to override it. Scratch is removed on return or exception. The external sorter uses a 524,288-byte run target (`sort_bytes:`) and merges up to eight files at once. This target excludes VM, term decoding and I/O buffers. With fixed settings, resident storage is independent of row count, even for one event or one repeated message ID. Allow for the largest member, row and input chunk, plus caller-owned input, policy, Earth orientation and assumed covariance data. The default of one worker avoids startup and copying costs for small inputs and callers that already parallelize across reports. With `workers: w` greater than one, each persistent worker gets one copy of the assessment settings, including the Earth orientation timeline. At most `4 * w + 1` jobs can be outstanding, counting completed rows awaiting ordered emission. The XML fold stays sequential and uses the same pool for assessment.
 
 For a combined XML document, pass `{:ndm, File.stream!(path, 65_536)}`. The sequential fold accepts only CDM members. Member names are 1-based ordinals padded to 20 digits. A member's logical bytes are the canonical JSON of its decoded model, excluding absolute line numbers from deviation identity. The ledger retains those line numbers. A CDM parse error instead uses the canonical array `["rejected", name, error]`. The dataset provenance binds the entire original document as `ndm_sha256` and `ndm_byte_count`, including envelope comments and formatting. Malformed XML or an invalid envelope fails the whole operation. A member validation error produces a rejected row and parsing continues at the next member.
 
@@ -186,7 +186,7 @@ for stage in generate screen verify replay; do
 done
 ```
 
-A local four-scheduler run of the mixed workload measured the following times in µs per CDM. Peak RSS includes the VM. Each 100,000-update run consumed about 910 MB of generated input and wrote about 759 MB of report data. Both sort targets produced identical locks at each size.
+A local four-scheduler run of the mixed workload measured the following times in µs per CDM. Peak RSS includes the VM. Each 100,000-update run consumed about 910 MB of generated input and wrote about 758 MB of report data. Both sort targets produced identical locks at each size.
 
 | Updates | Sort target | Screen | Peak screen RSS (MiB) |
 | ---: | ---: | ---: | ---: |

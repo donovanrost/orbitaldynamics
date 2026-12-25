@@ -8,6 +8,7 @@ defmodule Orbital.Conjunction.Screening.Engine do
     Assumptions,
     Counts,
     Events,
+    Pool,
     ReportSpec,
     Sort,
     Transport
@@ -20,34 +21,38 @@ defmodule Orbital.Conjunction.Screening.Engine do
     finish(ledger, dataset, env, ctx)
   end
 
-  defp ingest({:ndm, chunks}, env, ctx, acc, emit) do
-    sink = fn result, {i, acc} ->
-      name = ordinal(i)
+  defp ingest(input, env, ctx, acc, emit) do
+    config = %{
+      profile: env.profile,
+      policy: env.policy,
+      analysis: env.selection["analysis_tai_s"],
+      assumed: env.assumed,
+      eop: env.eop
+    }
 
-      identity =
-        case result do
-          {:ok, msg} ->
-            Encoding.encode_value(%{
-              msg
-              | deviations: Enum.map(msg.deviations, &Map.delete(&1, :line))
-            })
+    work =
+      case input do
+        {:ndm, _} -> &ndm_member(&1, config)
+        _ -> &named_member(&1, config)
+      end
 
-          {:error, _} ->
-            nil
-        end
+    framed = not is_nil(ctx)
 
-      bytes = Encoding.canonical_json(identity)
+    Pool.run(
+      env.workers,
+      fn item ->
+        {member, update} = work.(item)
+        {member, if(update, do: prepare(update, framed))}
+      end,
+      acc,
+      fn row, a -> emit.(store(row, ctx), a) end,
+      &produce(input, env.profile, &1, &2)
+    )
+  end
 
-      row =
-        case decode(name, bytes, result, env) do
-          {%{"error" => e} = m, nil} -> {Map.merge(m, rejection(name, e)), nil}
-          accepted -> accepted
-        end
-
-      {i + 1, emit.(store(row, ctx), acc)}
-    end
-
-    decoder = Cdm.Collection.new({1, acc}, sink, profile: env.profile)
+  defp produce({:ndm, chunks}, profile, acc, emit) do
+    sink = fn result, {i, a} -> {i + 1, emit.({ordinal(i), result}, a)} end
+    decoder = Cdm.Collection.new({1, acc}, sink, profile: profile)
 
     {decoder, h, n} =
       Enum.reduce(chunks, {decoder, :crypto.hash_init(:sha256), 0}, fn b, {d, h, n} ->
@@ -60,38 +65,38 @@ defmodule Orbital.Conjunction.Screening.Engine do
     e in ParseError -> fail(e)
   end
 
-  defp ingest(input, env, ctx, acc, emit) do
+  defp produce(input, _, acc, emit) do
     unless Enumerable.impl_for(input), do: fail(:invalid_collection)
+    {Enum.reduce(input, acc, emit), %{}}
+  end
 
-    decode = fn
-      {name, b} when is_binary(name) and is_binary(b) ->
-        if String.valid?(name) do
-          decode(String.normalize(name, :nfc), b, Cdm.decode(b, profile: env.profile), env)
-        else
-          :invalid
-        end
+  defp ndm_member({name, result}, env) do
+    identity =
+      case result do
+        {:ok, msg} ->
+          Encoding.encode_value(%{
+            msg
+            | deviations: Enum.map(msg.deviations, &Map.delete(&1, :line))
+          })
 
-      _ ->
-        :invalid
-    end
-
-    rows =
-      if env.workers == 1 do
-        Stream.map(input, decode)
-      else
-        input
-        |> Stream.chunk_every(env.workers * 2)
-        |> Stream.flat_map(fn batch ->
-          Task.async_stream(batch, decode, max_concurrency: env.workers, timeout: :infinity)
-          |> Enum.map(fn {:ok, r} -> r end)
-        end)
+        {:error, _} ->
+          nil
       end
 
-    {Enum.reduce(rows, acc, fn
-       :invalid, _ -> fail(:invalid_member)
-       row, a -> emit.(store(row, ctx), a)
-     end), %{}}
+    bytes = Encoding.canonical_json(identity)
+
+    case decode(name, bytes, result, env) do
+      {%{"error" => e} = m, nil} -> {Map.merge(m, rejection(name, e)), nil}
+      accepted -> accepted
+    end
   end
+
+  defp named_member({name, b}, env) when is_binary(name) and is_binary(b) do
+    unless String.valid?(name), do: fail(:invalid_member)
+    decode(String.normalize(name, :nfc), b, Cdm.decode(b, profile: env.profile), env)
+  end
+
+  defp named_member(_, _), do: fail(:invalid_member)
 
   def ordinal(i), do: Integer.to_string(i) |> String.pad_leading(20, "0")
 
@@ -123,7 +128,7 @@ defmodule Orbital.Conjunction.Screening.Engine do
           msg,
           created,
           tca,
-          env.selection["analysis_tai_s"],
+          env.analysis,
           env.policy,
           env.eop,
           Map.get(env.assumed, name, %{})
@@ -145,21 +150,25 @@ defmodule Orbital.Conjunction.Screening.Engine do
 
   defp error(reason), do: %{"reason" => to_string(reason)}
 
-  defp store({m, nil}, _), do: entry(m, nil)
-  defp store({m, u}, ctx), do: entry(m, compact(u, ctx))
-
-  def compact(u, ctx) do
-    ref =
-      if ctx do
-        bytes = IO.iodata_to_binary(Encoding.canonical_json(u))
-        {:ok, pos} = :file.position(ctx.file, :cur)
-        :ok = :file.write(ctx.file, bytes)
-        {pos, byte_size(bytes)}
-      else
-        u
-      end
-
+  # Encode before returning from the worker. Only the small sort key and
+  # a reference-counted binary cross the process boundary for framed runs.
+  defp prepare(u, framed) do
+    ref = if framed, do: IO.iodata_to_binary(Encoding.canonical_json(u)), else: u
     {Events.compact(u, ref), Counts.diagnostics(u)}
+  end
+
+  defp store({m, nil}, _), do: entry(m, nil)
+  defp store({m, payload}, nil), do: entry(m, payload)
+  defp store({m, payload}, ctx), do: entry(m, spill(payload, ctx))
+
+  def compact(u, ctx), do: spill(prepare(u, true), ctx)
+
+  defp spill({{key, pair, t, r}, counts}, ctx) do
+    size = byte_size(r.ref)
+    pos = :counters.get(ctx.offset, 1)
+    :ok = :file.write(ctx.file, r.ref)
+    :counters.add(ctx.offset, 1, size)
+    {{key, pair, t, %{r | ref: {pos, size}}}, counts}
   end
 
   def entry(m, payload) do
@@ -263,6 +272,8 @@ defmodule Orbital.Conjunction.Screening.Engine do
         {:ok, descriptor} -> Dataset.ref(descriptor)
         _ -> fail(:invalid_collection)
       end
+
+    if env[:expected] && ref != env.expected["ref"], do: fail(:member_bytes_mismatch)
 
     updates =
       Stream.flat_map(ledger, fn

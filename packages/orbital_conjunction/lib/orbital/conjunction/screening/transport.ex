@@ -1,7 +1,7 @@
 defmodule Orbital.Conjunction.Screening.Transport do
   @moduledoc false
   alias Orbital.Artifact.Encoding
-  alias Orbital.Conjunction.Screening.{Engine, ReportSpec, Sort}
+  alias Orbital.Conjunction.Screening.{Engine, ReportSpec}
   @sections ~w(ledger events updates)
   @transport "framed_ndjson.v1"
 
@@ -12,9 +12,18 @@ defmodule Orbital.Conjunction.Screening.Transport do
     try do
       File.chmod!(dir, 0o700)
 
-      File.open!(Path.join(dir, "payload"), [:read, :write, :raw, :binary], fn file ->
-        fun.(%{dir: dir, file: file, budget: opts[:sort_bytes] || 524_288})
-      end)
+      File.open!(
+        Path.join(dir, "payload"),
+        [:read, :write, :raw, :binary, :delayed_write],
+        fn file ->
+          fun.(%{
+            dir: dir,
+            file: file,
+            offset: :counters.new(1, []),
+            budget: opts[:sort_bytes] || 524_288
+          })
+        end
+      )
     after
       File.rm_rf!(dir)
     end
@@ -79,30 +88,37 @@ defmodule Orbital.Conjunction.Screening.Transport do
       end)
 
     hash = push(hash, ["],", fields(suffix), "},\"events\":["])
-    # Interleave event openers with their update references in canonical order.
-    summaries = Stream.map(events, fn {e, _} -> {e["event_id"], 0, e} end)
-    refs = Stream.map(history, fn {id, order, r} -> {id, 1, {order, r.ref}} end)
-    ordered = Stream.concat(summaries, refs) |> Sort.sort(ctx)
+    # Expand each sorted summary to one opener and count-1 separators
+    # lazily, so even a single long history only needs one row in hand.
+    openers =
+      Stream.flat_map(events, fn {e, _} ->
+        Stream.map(1..e["update_count"], fn i -> if i == 1, do: e end)
+      end)
+
+    ordered = Stream.zip(openers, history)
 
     {{hash, update_info}, event_info} =
       writer(ctx, "events", fn ew ->
         {{hash, ew}, uw} =
           writer(ctx, "updates", fn uw ->
-            {hash, ew, uw, _} =
-              Enum.reduce(ordered, {hash, ew, uw, false}, fn
-                {_, 0, e}, {hash, ew, uw, _} ->
-                  bytes = json(e)
-                  prefix = if ew.rows == 0, do: "", else: "]},"
+            {hash, ew, uw} =
+              Enum.reduce(ordered, {hash, ew, uw}, fn {event, {_, _, r}}, {hash, ew, uw} ->
+                {hash, ew} =
+                  if event do
+                    bytes = json(event)
+                    prefix = if ew.rows == 0, do: "", else: "]},"
 
-                  {push(hash, [
-                     prefix,
-                     binary_part(bytes, 0, byte_size(bytes) - 1),
-                     ",\"updates\":["
-                   ]), write(ew, bytes), uw, false}
+                    {push(hash, [
+                       prefix,
+                       binary_part(bytes, 0, byte_size(bytes) - 1),
+                       ",\"updates\":["
+                     ]), write(ew, bytes)}
+                  else
+                    {push(hash, ","), ew}
+                  end
 
-                {_, 1, {_, ref}}, {hash, ew, uw, sep} ->
-                  bytes = read(ctx, ref)
-                  {push(hash, [if(sep, do: ",", else: ""), bytes]), ew, write(uw, bytes), true}
+                bytes = read(ctx, r.ref)
+                {push(hash, bytes), ew, write(uw, bytes)}
               end)
 
             {{hash, ew}, uw}

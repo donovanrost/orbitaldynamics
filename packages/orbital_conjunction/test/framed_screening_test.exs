@@ -85,7 +85,7 @@ defmodule Orbital.Conjunction.FramedScreeningTest do
             ]
             |> Enum.with_index() do
         path = Path.join(c.tmp_dir, "#{kind}-#{i}")
-        opts = c.opts ++ [sort_bytes: budget]
+        opts = c.opts ++ [sort_bytes: budget, workers: if(i == 2, do: 3, else: 1)]
         assert {:ok, %{lock: ^lock}} = Screening.run_to(Stream.map(order, & &1), c.p, opts, path)
         assert :ok = Screening.verify(path, sort_bytes: budget)
 
@@ -106,7 +106,16 @@ defmodule Orbital.Conjunction.FramedScreeningTest do
              Enum.take(Enum.sort(Enum.map(input, &elem(&1, 0))), 64)
 
     assert {:error, :invalid_collection} = Screening.run_to(input ++ input, c.p, c.opts, path)
+
+    assert {:error, :invalid_member} =
+             Screening.run_to([:bad | input], c.p, c.opts ++ [workers: 3], path)
+
+    assert File.ls!(c.tmp_dir) == []
     {:ok, r} = Screening.run(input, c.p, c.opts)
+
+    unread = Stream.map(input, fn _ -> flunk("read input before selection check") end)
+    wrong = put_in(r.lock, ["selection", "policy_sha256"], "wrong")
+    assert {:error, :policy_mismatch} = Screening.replay_to(unread, c.p, c.opts, wrong, path)
 
     assert {:error, :member_bytes_mismatch} =
              Screening.replay_to(tl(input), c.p, c.opts, r.lock, path)
@@ -123,6 +132,7 @@ defmodule Orbital.Conjunction.FramedScreeningTest do
     assert :ok = Screening.verify(path)
 
     for file <- ~w(ledger.ndjson events.ndjson updates.ndjson metadata.json) do
+      stage = file |> Path.rootname() |> String.to_existing_atom()
       target = Path.join(path, file)
       b = File.read!(target)
 
@@ -139,18 +149,18 @@ defmodule Orbital.Conjunction.FramedScreeningTest do
             )
           ] do
         File.write!(target, replacement)
-        assert {:error, :invalid_screening_report} = Screening.verify(path)
+        assert {:error, {:invalid_screening_report, _}} = Screening.verify(path)
       end
 
       File.rm!(target)
-      assert {:error, :invalid_screening_report} = Screening.verify(path)
+      assert {:error, {:invalid_screening_report, ^stage}} = Screening.verify(path)
       File.write!(target, b)
     end
 
     meta = Path.join(path, "metadata.json")
     h = File.read!(meta) |> JSON.decode!() |> put_in(["streams", "events", "row_count"], 2)
     File.write!(meta, [Encoding.canonical_json(h), "\n"])
-    assert {:error, :invalid_screening_report} = Screening.verify(path)
+    assert {:error, {:invalid_screening_report, _}} = Screening.verify(path)
   end
 
   test "re-signing invalid summaries and assessments cannot bypass semantic validation", c do
@@ -170,7 +180,7 @@ defmodule Orbital.Conjunction.FramedScreeningTest do
         |> put_in(["streams", name, "byte_count"], byte_size(bytes))
 
       File.write!(Path.join(path, "metadata.json"), [Encoding.canonical_json(metadata), "\n"])
-      assert {:error, :invalid_screening_report} = Screening.verify(path)
+      assert {:error, {:invalid_screening_report, _}} = Screening.verify(path)
     end
   end
 
@@ -205,7 +215,10 @@ defmodule Orbital.Conjunction.FramedScreeningTest do
     assert hd(r.report["members"])["name"] == "00000000000000000001"
     assert [] == Screening.ReportSpec.issues(r.report)
     chunks = for <<b <- xml>>, do: <<b>>
-    assert {:ok, _} = Screening.replay_to({:ndm, chunks}, c.p, c.opts, r.lock, path)
+
+    assert {:ok, _} =
+             Screening.replay_to({:ndm, chunks}, c.p, c.opts ++ [workers: 3], r.lock, path)
+
     assert :ok = Screening.verify(path)
 
     assert {:error, :screening_lock_mismatch} =

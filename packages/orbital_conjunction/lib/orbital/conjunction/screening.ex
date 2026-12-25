@@ -62,7 +62,13 @@ defmodule Orbital.Conjunction.Screening do
         "on_member_error" => Atom.to_string(opts[:on_member_error])
       }
 
+      case verify_selection(expected, selection) do
+        :ok -> :ok
+        {:error, reason} -> Engine.fail(reason)
+      end
+
       env = %{
+        expected: expected,
         policy: fields,
         selection: selection,
         assumed: assumed,
@@ -82,11 +88,9 @@ defmodule Orbital.Conjunction.Screening do
           "selection" => Map.put(selection, "report_sha256", report["report_sha256"])
         }
 
-        with :ok <- verify_inputs(expected, ref, selection) do
-          if is_nil(expected) or expected == lock,
-            do: {:ok, %{report: report, lock: lock}},
-            else: {:error, :screening_lock_mismatch}
-        end
+        if is_nil(expected) or expected == lock,
+          do: {:ok, %{report: report, lock: lock}},
+          else: {:error, :screening_lock_mismatch}
       end
 
       if path, do: Transport.publish(path, opts, build), else: build.(nil)
@@ -102,15 +106,12 @@ defmodule Orbital.Conjunction.Screening do
 
   defp evaluate(_, _, _, _, _), do: {:error, :invalid_screening_inputs}
 
-  defp verify_inputs(nil, _, _), do: :ok
+  defp verify_selection(nil, _), do: :ok
 
-  defp verify_inputs(lock, ref, s) do
+  defp verify_selection(lock, s) do
     expected = lock["selection"]
 
     cond do
-      ref != lock["ref"] ->
-        {:error, :member_bytes_mismatch}
-
       s["policy_sha256"] != expected["policy_sha256"] ->
         {:error, :policy_mismatch}
 
