@@ -105,7 +105,7 @@ The element-only path needs no OEM grid preparation.
 | 0 | usable state |
 | 250 | outside OEM coverage or in a gap |
 | 251 | invalid OEM interpolation or non-finite transformed state |
-| 252 | Cartesian state without a propagation model |
+| 252 | Cartesian state without a propagation model or an OEM placeholder stripped of its descriptor |
 | 253 | invalid mean elements |
 | 254 | non-finite initialization or propagation |
 
@@ -114,7 +114,20 @@ Failed samples occupy their slots with six quiet NaNs. Preserve the optional
 It maps zero-based tile rows to sorted left interval indices. Two valid samples
 in different segments cannot define a continuous screening cubic, even when
 no grid sample falls in the gap. Screening omits those intervals and reports
-incomplete coverage. Use strictly increasing epochs and elapsed physical
+incomplete coverage.
+
+A horizon spanning a segment boundary cannot screen clear for that object.
+Even when a maneuver lands exactly on the grid, the shared sample holds
+the later segment's state. The preceding interval therefore lacks its
+left-hand limit at the maneuver. With no detected conflict, screening
+returns `:coverage_gap`. To screen the continuous portions separately,
+split the grids using the `start` and `stop` TAI epochs in
+`Tuple.to_list(ephemeris.segments)`. End the earlier grid strictly before
+a shared endpoint and begin the later grid at it. Treat the remaining
+sliver as unscreened unless you independently supply the earlier endpoint
+from that segment alone. Splitting cannot restore missing coverage.
+
+Use strictly increasing epochs and elapsed physical
 seconds for the screening grid. Within a segment screening tests the grid's
 cubic reconstruction, so choose a step that resolves the motion.
 
