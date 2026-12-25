@@ -8,6 +8,8 @@ defmodule Orbital.Sgp4.Batch do
   alias Orbital.Sgp4.Native.V2, as: Native
   alias Orbital.Foundation.{Epoch, Frame}
   alias Orbital.Astro.FrameTransform
+  alias Orbital.Astro.EarthOrientation.{CIPTable, Parameters}
+  @gcrf Frame.gcrf()
 
   def propagate(models, epochs, opts \\ []) when is_list(models) and is_list(epochs) do
     with true <- Enum.all?(models, &match?(%Sgp4{handle: h} when is_reference(h), &1)),
@@ -96,10 +98,30 @@ defmodule Orbital.Sgp4.Batch do
   defp rotation_slice(<<>>, _, _), do: <<>>
   defp rotation_slice(bytes, start, n), do: binary_part(bytes, start * 96, n * 96)
 
+  # Amortize the nutation series only when the grid pays for the six
+  # support knots. UTC ordering also covers reversed and repeated epochs.
+  defp grid_policy(epochs, @gcrf, %Parameters{} = p) when length(epochs) >= 16 do
+    {a, b} = Enum.min_max_by(epochs, &{&1.seconds, &1.femtoseconds})
+    opts = Parameters.time_options(p)
+
+    with true <- b.seconds - a.seconds <= 1800 * (length(epochs) - 12),
+         {:ok, first} <- Epoch.convert(a, :tt, opts),
+         {:ok, last} <- Epoch.convert(b, :tt, opts),
+         {:ok, cip} <- CIPTable.build(Epoch.to_seconds(first), Epoch.to_seconds(last), 3600) do
+      {:iers, p, cip}
+    else
+      _ -> p
+    end
+  end
+
+  defp grid_policy(_, _, policy), do: policy
+
   defp rotations(epochs, target, policy) do
     if target == Frame.teme() do
       {:ok, <<>>}
     else
+      policy = grid_policy(epochs, target, policy)
+
       Enum.reduce_while(epochs, {:ok, <<>>}, fn epoch, {:ok, acc} ->
         case FrameTransform.prepare(Frame.teme(), target, epoch, policy) do
           {:ok, r} ->

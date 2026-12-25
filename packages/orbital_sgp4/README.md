@@ -18,7 +18,12 @@ release mode on Linux and macOS.
 Raw output is in TEME of date. Supply Earth-orientation parameters or an IERS
 timeline for transformations to GCRF or ITRF. The batch prepares one transform
 per absolute UTC epoch and applies it to every object, including the velocity
-term. The returned shape is {objects, epochs, 6}. The states binary contains
+term. Direct TEME to ITRF retains the Vallado frozen-pole convention.
+Kinematic TEME to GCRF follows the ITRF edge and includes the inverse CIO rate.
+Dense GCRF batches with fixed parameters amortize nutation over a one-hour
+CIP table when the number of grid points covers at least twice its knot count.
+Sparse grids and single epochs evaluate the series directly.
+The returned shape is {objects, epochs, 6}. The states binary contains
 little-endian float64 x, y, z, vx, vy, vz with epoch varying fastest within each
 object. The companion status binary contains one byte per state in the same
 order. The native kernel processes at most 32,768 samples and 16,384 resonance

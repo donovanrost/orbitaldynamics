@@ -197,6 +197,26 @@ defmodule Orbital.Sgp4.ApiTest do
     end
   end
 
+  test "dense reversed GCRF grids agree with exact single-epoch rotations", %{models: [m | _]} do
+    {:ok, p} = Parameters.new(Map.new(Parameters.fields(), &{&1, 0.0}))
+    opts = [frame: Frame.gcrf(), policy: p]
+    epochs = for i <- 60..0//-1, do: Epoch.add(m.elements.epoch, i * 250)
+    {:ok, tile} = Batch.propagate([m], epochs, opts)
+
+    for {t, i} <- Enum.with_index(epochs) do
+      {:ok, %{states: exact, status: <<0>>}} = Batch.propagate([m], [t], opts)
+      segment = binary_part(tile.states, 48 * i, 48)
+
+      for {a, b} <-
+            Enum.zip(
+              for(<<f::float-little-64 <- exact>>, do: f),
+              for(<<f::float-little-64 <- segment>>, do: f)
+            ) do
+        assert_in_delta a, b, 2.0e-9
+      end
+    end
+  end
+
   test "prepared batch rotations agree with independent PyERFA states", %{models: models} do
     fixture = File.read!(Path.join(__DIR__, "fixtures/frames.json")) |> JSON.decode!()
 
