@@ -94,15 +94,35 @@ A converged `nc` counts expected inward crossings. For a single isolated encount
 
 Run `mix run dev/pc3d_benchmark.exs` for per-case JSON measurements. The benchmark alone enables kernel timers and alternative Lebedev orders. The lower orders missed the 0.1% relative CARA tolerance in three cases at 1,202 nodes and one at 2,702. Maximum relative differences were 0.86%, 0.31% and 0.0334% at 1,202, 2,702 and 5,810 nodes respectively. Production always uses 5,810.
 
-Pairs below are median / p99 on one local run, in microseconds for timing columns. The 84 inputs include seven rejected covariance pairs and the twelve full-precision spreadsheets with lower triangles and published time windows. POP includes Kepler propagation during overlap iteration. Total includes native dispatch and refinement.
+The sphere sum processes 128 antipodal pairs at a time. Each block computes the projected velocities and density exponents independently, then evaluates flux and adds contributions in the original node order. The exponent uses the direct displacement to preserve precision for elongated covariances. Near grazing, both antipodes can contribute. Scratch storage is reused across time samples. There is no reuse across updates.
 
-| Cases | Total µs | POP µs | Sphere µs | Time samples | Refinements | POP iterations |
-|---|---:|---:|---:|---:|---:|---:|
-| 53 workbook | 4,603 / 21,468 | 358 / 761 | 4,134 / 20,826 | 146 / 246 | 2 / 19 | 584 / 1,269 |
-| 12 Alfano | 77,919 / 275,425 | 2,154 / 14,509 | 74,478 / 270,501 | 1,170 / 1,676 | 3 / 26 | 3,510 / 22,853 |
-| 84 combined | 4,640 / 275,425 | 367 / 14,509 | 4,155 / 270,501 | 146 / 1,676 | 2 / 26 | 584 / 22,853 |
+On an M1 Pro with Rust 1.100, each cell gives median / nearest-rank p99 in µs over inputs, using the median of three fresh single-scheduler runs per input. Total includes native dispatch and refinement. POP includes Kepler propagation. The combined set includes seven rejected covariance pairs and the twelve full-precision spreadsheets with lower triangles and published windows.
 
-Sharing terms between antipodal nodes and reusing scratch storage reduced median workbook sphere time from 9.00 to 4.87 ns per grid node (sphere time divided by samples × 5,810). Total workbook sphere time fell from 453 to 265 ms. The largest relative count change across the 65 references was 4.45 × 10⁻¹⁶ or less. Expanding the displacement quadratic before subtraction lost up to 4.76 × 10⁻¹⁰ relative accuracy against the original computation, so the kernel still forms the displacement directly.
+| Cases | Total before | Total after | POP after | Sphere before | Sphere after |
+|---|---:|---:|---:|---:|---:|
+| 53 workbook | 4,540 / 21,599 | 2,980 / 20,567 | 364 / 776 | 4,090 / 20,965 | 2,524 / 19,936 |
+| 12 Alfano | 119,085 / 277,334 | 114,588 / 276,862 | 2,635 / 14,682 | 116,588 / 272,379 | 111,682 / 271,962 |
+| 84 combined | 4,584 / 277,334 | 3,030 / 276,862 | 375 / 14,682 | 4,107 / 272,379 | 2,535 / 271,962 |
+
+For the [screening benchmark](dev/screening_benchmark.exs), each cell below is elapsed µs per update in one fresh VM for 10,000 updates, including generation and framed output. The example policy ran 7,448 integrations on mixed inputs and 10,000 on the repeated single geometry. The `off` control removes only the 3D diagnostic. Use a fresh output path for each run.
+
+```sh
+ERL_FLAGS='+S 1:1' mix run dev/pc3d_benchmark.exs
+ERL_FLAGS='+S 1:1' mix run dev/screening_benchmark.exs workbook 53
+ERL_FLAGS='+S 1:1' mix run dev/screening_benchmark.exs screen 10000 mixed /tmp/mixed-one 524288 1
+ERL_FLAGS='+S 4:4' mix run dev/screening_benchmark.exs screen 10000 single off /tmp/single-off 524288 4
+```
+
+| Input | Workers | Before | After | Off before | Off after |
+|---|---:|---:|---:|---:|---:|
+| mixed | 1 | 3,817 | 3,416 | 811 | 824 |
+| mixed | 4 | 1,068 | 953 | 302 | 299 |
+| single | 1 | 5,880 | 4,250 | 1,190 | 1,219 |
+| single | 4 | 1,573 | 1,171 | 401 | 387 |
+
+The `workbook` stage takes the first N sorted messages and checks the digest across the first call and six warm calls. Across three fresh VMs, median first-call / warm latency in ms went from 34.7 / 5.97 to 33.9 / 4.39 for one message, 44.0 / 14.2 to 43.0 / 12.6 for ten, and 306.9 / 278.0 to 263.2 / 234.3 for all 53.
+
+Mixed inputs spend more time in peak overlap because alternate secondaries are displaced by 1,000 km. In a separate 1,000-update trace, the 3D assessment cost per update dropped from 2,921 to 2,528 µs for mixed inputs and from 4,617 to 3,016 µs for the single geometry. On mixed inputs 740 updates triggered integration. Of the 500 displaced updates, 350 fell below numerical range and 121 failed peak overlap. All report files and locks matched byte for byte before and after on both 1,000- and 10,000-update comparisons. The 84 kernel cases also matched across one and four schedulers at all three orders, excluding timings.
 
 Six of 65 references have multiple maxima above the flux cutoff, all Alfano cases. The benchmark reports the minimum between each pair divided by the lower summit in `valleys`. In time order these ratios were 4.46 × 10⁻¹⁵⁹ (case 1), 0 (2), 0.69293 (9), 0.64900 (10), 0.28664 and 0.95248 (11), and 0.18220, 0.99992375 and 0.99999995 (12). A 1% dip separates the two tiny ripples from the other dips of at least 4.75%. For review we merge shallower maxima, retaining the taller summit and checking the full valley to the next maximum. Only case 12 changes, from four peaks to three. All six still require review. Integration uses the original maxima.
 
@@ -205,7 +225,7 @@ For a build-only comparison, use the `prebuilt` stage with a fresh path. It hold
 
 In nine warmed alternating batches on one scheduler, the median time for a single in-memory update with assumed covariance went from 908 to 915 µs (within the observed 881–959 µs range). With supplied covariance it went from 2,052 to 2,044 µs. The 53-message workbook went from 94.49 to 92.63 ms. Standalone producer decode went from 317 to 305 µs/message after reducing repeated KVN padding scans.
 
-Selective call-time tracing on 1,000 updates identified three-dimensional assessment as the largest cost. The table gives exclusive µs/update for selected functions on one scheduler. Tracing and garbage collection affect attribution. The framed engine encodes rows during preparation and hashes them again in final report order. The previous digest pass encoded the entire report.
+Before blocking the sphere sum, selective call-time tracing on 1,000 updates identified three-dimensional assessment as the largest cost. The table gives exclusive µs/update for selected functions on one scheduler. Tracing and garbage collection affect attribution. The framed engine encodes rows during preparation and hashes them again in final report order. The previous digest pass encoded the entire report.
 
 | Stage | Resident mixed | Framed mixed | Resident single | Framed single |
 | --- | ---: | ---: | ---: | ---: |

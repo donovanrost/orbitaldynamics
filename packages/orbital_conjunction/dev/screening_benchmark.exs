@@ -6,11 +6,11 @@ alias Orbital.Foundation.Epoch
 [stage, count | options] = System.argv()
 n = String.to_integer(count)
 
-templates =
+workbook =
   :json.decode(:zlib.gunzip(File.read!("test/fixtures/cara/messages.json.gz")))
   |> Enum.sort()
-  |> Enum.map(&elem(&1, 1))
-  |> List.to_tuple()
+
+templates = workbook |> Enum.map(&elem(&1, 1)) |> List.to_tuple()
 
 template = elem(templates, 0)
 
@@ -33,8 +33,24 @@ fields =
 
 opts = [source: "synthetic CARA-derived benchmark", analysis_epoch: Epoch.new!(0, :tai)]
 
-profile = if "mixed" in options, do: :producer, else: :strict
+profile = if stage == "workbook" or "mixed" in options, do: :producer, else: :strict
 opts = Keyword.put(opts, :cdm_profile, profile)
+
+if stage == "workbook" do
+  unless n in 1..length(workbook), do: raise("count must fit the workbook")
+  input = Enum.take(workbook, n)
+
+  [cold | warm] =
+    for _ <- 1..7 do
+      {us, {:ok, result}} = :timer.tc(fn -> Screening.run(input, p, opts) end)
+      {us, result.report["report_sha256"]}
+    end
+
+  {cold_us, digest} = cold
+  warm_us = Enum.map(warm, fn {us, ^digest} -> us end)
+  IO.inspect(%{n: n, cold_us: cold_us, warm_us: warm_us, digest: digest}, charlists: :as_lists)
+  System.halt(0)
+end
 
 generate = fn ->
   Stream.map(0..(n - 1), fn i ->
