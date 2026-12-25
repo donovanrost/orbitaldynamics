@@ -120,9 +120,13 @@ defmodule Orbital.MissionAnalysis.Resource.ElectricalTest do
   defp sweep(f, low, high) do
     a = amps(f, high)
     b = amps(f, low)
-    h = (b - a) / 100_000
     p = fn i -> i * f.(i) end
-    k = Enum.max_by(0..100_000, fn k -> p.(a + h * k) end)
+    max(refine_peak(p, a, b, 100_000), max(a * high, b * low))
+  end
+
+  defp refine_peak(p, a, b, steps) do
+    h = (b - a) / steps
+    k = Enum.max_by(0..steps, fn k -> p.(a + h * k) end)
 
     {x, y} =
       Enum.reduce(1..48, {max(a, a + h * (k - 1)), min(b, a + h * (k + 1))}, fn _, {l, r} ->
@@ -131,7 +135,7 @@ defmodule Orbital.MissionAnalysis.Resource.ElectricalTest do
         if p.(u) > p.(v), do: {l, v}, else: {u, r}
       end)
 
-    max(p.((x + y) / 2), max(a * high, b * low))
+    max(p.((x + y) / 2), max(p.(a), p.(b)))
   end
 
   @tag timeout: 120_000
@@ -155,6 +159,29 @@ defmodule Orbital.MissionAnalysis.Resource.ElectricalTest do
       {v, i} = Curve.mpp([sample(mask, t, g)], low, high)
       assert v >= low and v <= high
       close(v * i, sweep(oracle(mask, t, g), low, high))
+    end
+  end
+
+  @tag timeout: 120_000
+  test "parallel MPPT matches an independent voltage sweep across all branches" do
+    :rand.seed(:exsss, {89, 72, 133})
+
+    for {n, low, high} <- [{2, 0, 60}, {3, 0, 60}, {3, 23, 36}] do
+      branches =
+        for count <- 1..n do
+          mask = [1, :rand.uniform()]
+          t = 200 + 190 * :rand.uniform()
+          flux = 500 + 1000 * :rand.uniform()
+          {%{sample(mask, t, flux) | count: count}, oracle(mask, t, flux)}
+        end
+
+      power = fn v ->
+        v * Enum.sum_by(branches, fn {s, f} -> s.count * amps(f, v) end)
+      end
+
+      {v, i} = Curve.mpp(Enum.map(branches, &elem(&1, 0)), low, high)
+      assert v >= low and v <= high
+      close(v * i, refine_peak(power, low, high, 2500))
     end
   end
 
@@ -358,7 +385,11 @@ defmodule Orbital.MissionAnalysis.Resource.ElectricalTest do
     }
 
     assert :unknown == SolarArray.fixed_pose_bound(solar, nil, nil, nil, nil)
-    assert :unknown == SolarArray.terminal_power(solar, nil, nil)
+
+    assert_raise ArgumentError, ~r/rated panels/, fn ->
+      SolarArray.terminal_power(solar, nil, nil)
+    end
+
     assert :unknown == Battery.reserve_bound(session, [], [], 0)
     assert :unknown == Battery.phase_bounds(session, [], [], 0, 0)
     assert :unknown == Battery.transfer(session, 0)

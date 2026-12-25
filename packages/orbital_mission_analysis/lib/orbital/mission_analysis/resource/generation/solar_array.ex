@@ -578,7 +578,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   end
 
   @doc false
-  def terminal_power(%{electrical: _}, _, _), do: :unknown
+  def terminal_power(%{electrical: _}, _, _),
+    do: raise(ArgumentError, "terminal power bounds require rated panels")
 
   def terminal_power(s, {_, _, far}, floors) do
     {_, maximum} = s.range_bounds

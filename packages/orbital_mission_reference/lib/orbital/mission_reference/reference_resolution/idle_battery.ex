@@ -368,6 +368,9 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
           %{"minimum_lit_generation_w" => 0.0}
         end
 
+      if pose == :unknown,
+        do: raise(ArgumentError, "fixed-pose bound requires a validated solar envelope")
+
       Map.merge(pose, %{
         "phase" => seg.phase,
         "starts_at_s" => seg.start,
