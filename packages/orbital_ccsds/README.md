@@ -78,6 +78,8 @@ See `Oem.Decoder` for payloads. Events describe a prefix until finish
 succeeds. A counting fold retains a batch, framing state, the current
 logical line or XML token, header, metadata, matrix and pending comment group.
 The stream additionally buffers events produced by one input chunk.
+The OEM reader rejects KVN physical lines over 1 MiB with `:invalid_line`,
+including when a line spans multiple chunks. The writer enforces 254 bytes.
 
 ### OEM measurements
 
@@ -89,18 +91,18 @@ Split rows and other syntax use the general XML reader.
 
 | Input | Rows | Decode before | Decode packed | Encode before | Encode packed |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| KVN | 100,000 | 3.68 | 3.43 | 2.12 | 1.06 |
-| XML | 100,000 | 12.10 | 5.81 | 1.83 | 1.33 |
-| KVN | 1,000,000 | 4.45 | 3.60 | 2.35 | 1.10 |
-| XML | 1,000,000 | 13.48 | 6.03 | 2.20 | 1.21 |
+| KVN | 100,000 | 3.68 | 3.41 | 2.12 | 1.08 |
+| XML | 100,000 | 12.10 | 5.33 | 1.83 | 1.33 |
+| KVN | 1,000,000 | 4.45 | 3.56 | 2.35 | 1.06 |
+| XML | 1,000,000 | 13.48 | 5.61 | 2.20 | 1.23 |
 
 Fresh VM peak RSS in MiB includes startup. The binary runs include the input
 (82 MiB KVN or 256 MiB XML). File collection and counting folds use 64 KiB reads.
 
 | Input | Binary before 1M | Binary packed 1M | File packed 1M | Fold 10k | Fold 100k | Fold 1M |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| KVN | 1437 | 265 | 183 | 87 | 87 | 91 |
-| XML | 1611 | 438 | 183 | 87 | 86 | 86 |
+| KVN | 1437 | 272 | 191 | 86 | 92 | 90 |
+| XML | 1611 | 447 | 188 | 87 | 90 | 86 |
 
 ## Orbit Comprehensive Message
 
@@ -247,9 +249,17 @@ comments or CDATA does not reset its text limit. Limit violations return
 line. Missing fields and OEM span checks use the closing line of the block.
 
 The [XML benchmark](dev/ndm_xml_bench.exs) separates tokenization, decode
-and encode stages. For OMM collections based on G-07, tokenization took
-18.52 and 19.17 µs per message at 1,000 and 10,000 messages respectively.
-Collected decode took 81.89 and 100.60 µs per message on OTP 29.
+and encode stages. These G-07 OMM collection measurements are medians of
+five fresh workers after warm-up on OTP 29 with two schedulers.
+
+| OMM messages | Tokenize only (µs/message) | Decode (µs/message) |
+| ---: | ---: | ---: |
+| 1,000 | 18.52 | 81.89 |
+| 10,000 | 19.17 | 100.60 |
+
+OMM decoding costs 23% more per message at 10,000 than at 1,000.
+Tokenization time per message is nearly flat. Retaining the result list
+may increase garbage collection costs as the collection grows.
 
 ## General perturbations (GP) feeds
 

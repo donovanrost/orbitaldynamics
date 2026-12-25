@@ -115,6 +115,7 @@ defmodule Orbital.OrbitData.TrajectoryProvider do
     case History.time(samples, i) do
       {:ok, s, fs} -> Epoch.new!(s, fs, :utc)
       {:error, reason} -> Provider.reject!(reason)
+      :error -> Provider.reject!(:oem_coverage)
     end
   end
 

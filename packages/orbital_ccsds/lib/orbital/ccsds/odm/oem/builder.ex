@@ -28,7 +28,7 @@ defmodule Orbital.Ccsds.Oem.Builder do
     width: nil,
     extras: %{},
     seen: false,
-    line_limit: :unlimited
+    line_limit: 1_048_576
   ]
 
   def new(:oem, version, line) do

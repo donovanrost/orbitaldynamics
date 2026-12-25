@@ -10,15 +10,27 @@ defmodule Orbital.Ccsds.Oem.History do
   def new(kind, meta, reversed) do
     batches = Enum.reverse(reversed)
 
+    size = if batches != [], do: hd(batches).count
+    validate_batches!(batches, size)
+
     %__MODULE__{
       kind: kind,
       scale: meta["TIME_SYSTEM"],
       span: {meta["START_TIME"], meta["STOP_TIME"]},
-      size: if(batches != [], do: hd(batches).count),
+      size: size,
       count: Enum.sum_by(batches, & &1.count),
       batches: List.to_tuple(batches)
     }
   end
+
+  # Quotient/remainder lookup is valid only for full interior batches.
+  defp validate_batches!([], nil), do: :ok
+  defp validate_batches!([%{count: n}], size) when n > 0 and n <= size, do: :ok
+
+  defp validate_batches!([%{count: size} | rest], size) when size > 0,
+    do: validate_batches!(rest, size)
+
+  defp validate_batches!(_, _), do: raise(ArgumentError, "invalid OEM batch sizes")
 
   def fetch(%{count: count} = h, i) when is_integer(i) and i >= 0 and i < count do
     {:ok, row(h.kind, elem(h.batches, div(i, h.size)), rem(i, h.size))}

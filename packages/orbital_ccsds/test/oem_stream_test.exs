@@ -142,6 +142,18 @@ defmodule Orbital.Ccsds.OemStreamTest do
     assert {:ok, ^units} = Oem.encode(with_units, format: :xml)
   end
 
+  test "short interior batches and oversized physical lines are rejected" do
+    {:ok, m} = Oem.decode(@small <> @row <> @row, batch_size: 2)
+    [seg] = m.segments
+    {full, short} = seg.states.batches
+    assert_raise ArgumentError, fn -> History.new(:states, seg.metadata, [full, short, full]) end
+    assert_raise ArgumentError, fn -> History.new(:states, seg.metadata, [full, short]) end
+    padding = :binary.copy(" ", 1_048_576)
+
+    assert {:error, %ParseError{reason: :invalid_line, line: 1}} =
+             Oem.reduce([padding, " "], nil, fn _, a -> a end)
+  end
+
   test "exceptional counts remain exact in raw data" do
     for {tag, reason} <- [
           {"2016-366T23:59:60.5Z", :unrepresentable_utc_leap_second},
