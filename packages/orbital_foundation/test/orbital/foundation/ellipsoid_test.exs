@@ -3,24 +3,53 @@ defmodule Orbital.Foundation.EllipsoidTest do
   alias Orbital.Foundation.{Ellipsoid, Vector3}
   @rad :math.pi() / 180
 
-  test "ERFA forward-generated coordinates, below sea level through high orbit" do
-    shape = Ellipsoid.wgs84()
+  test "independent rounded inputs through the deep interior and high orbit" do
+    regions = JSON.decode!(File.read!("standard_suites/geodetic/grid.json"))
+    assert length(regions) == 21
 
-    for row <- File.stream!("test/fixtures/geodetic.csv") |> Stream.drop(1) do
-      [lat, lon, h, x, y, z, erfa_lat] =
-        for s <- String.split(String.trim(row), ","), do: elem(Float.parse(s), 0)
+    for r <- regions do
+      shape = Ellipsoid.new!(:sample, r["a_km"], r["f"])
+      inputs = for h <- r["heights_km"], lat <- r["latitudes_deg"], do: {lat, h}
+      assert length(r["rows"]) == length(inputs)
 
-      xyz = Ellipsoid.to_cartesian(shape, lat, lon, h)
-      assert Vector3.norm(Vector3.subtract(xyz, {x, y, z})) < 1.0e-9
+      for {{[xyz, [phi, lambda, height] | _], {lat, h}}, lon} <-
+            Enum.zip(r["rows"], inputs) |> Enum.zip(Stream.cycle(r["longitudes_deg"])) do
+        v = List.to_tuple(xyz)
+        limit = max(1.0e-10, abs(h) * 1.0e-15)
 
-      for v <- [xyz, {x, y, z}] do
-        {phi, lambda, height} = Ellipsoid.from_cartesian(shape, v)
-        assert abs(phi - lat) * @rad < 1.0e-12
-        assert abs(phi - erfa_lat) * @rad < 5.0e-11
-        assert abs(lambda - lon) * @rad < 1.0e-12
-        assert_in_delta height, h, 1.0e-9
+        assert Vector3.norm(Vector3.subtract(Ellipsoid.to_cartesian(shape, lat, lon, h), v)) <
+                 limit
+
+        {a, b, c} = Ellipsoid.from_cartesian(shape, v)
+        assert_in_delta a * @rad, phi, 3.0e-15
+        assert_in_delta :math.sin((b * @rad - lambda) / 2), 0, 1.0e-15
+        assert_in_delta c, height, limit
       end
     end
+  end
+
+  test "both sides of the radius and flattening switches reconstruct the input" do
+    for f <- [0.003359999, 0.00336, 0.003360001],
+        r <- [899.999999, 900.0, 900.000001],
+        angle <- 0..90 do
+      shape = Ellipsoid.new!(:custom, 1000, f)
+      v = {r * :math.cos(angle * @rad), 0.0, r * :math.sin(angle * @rad)}
+      {lat, lon, h} = Ellipsoid.from_cartesian(shape, v)
+
+      assert Vector3.norm(Vector3.subtract(Ellipsoid.to_cartesian(shape, lat, lon, h), v)) <
+               2.0e-12
+    end
+  end
+
+  test "the nearest equatorial-disc foot takes the northern tie" do
+    shape = Ellipsoid.wgs84()
+    {lat, lon, h} = Ellipsoid.from_cartesian(shape, {20, 0, 0})
+    assert lat > 0 and abs(h) < shape.a_km - 20
+
+    assert Vector3.norm(Vector3.subtract(Ellipsoid.to_cartesian(shape, lat, lon, h), {20, 0, 0})) <
+             2.0e-12
+
+    assert {90.0, 0.0, _} = Ellipsoid.from_cartesian(shape, {0, 0, 12})
   end
 
   test "ERFA t_erfa_c published WGS84 and general ellipsoid cases" do

@@ -23,6 +23,14 @@
     "path": "orbital_fixtures/standard_suites/frames",
     "sha256": "69cfd59bfd85b9e9272fa3cd3bb2f5618bfcacfed46aa50fb5101694722f94fa"
   },
+  "standard_suite.geodetic": {
+    "dataset": {
+      "ref": "standard_suite.geodetic@sha256:796450575da0c9bb0b335d445443e61432b15c24368a2037a0a24c73c95b5254",
+      "version": "1"
+    },
+    "path": "orbital_fixtures/standard_suites/geodetic",
+    "sha256": "b6fb4fc40ff65043a5e90ae87d5833124b3e5dce7c277ea3a8ef8edeb4b0aeea"
+  },
   "standard_suite.vallado": {
     "dataset": {
       "ref": "standard_suite.vallado@sha256:5abf813b5720482512dc91fbc675ddb780af3349a3232d7137644bf4fa687552",
@@ -113,11 +121,11 @@
   },
   "truth.foundation": {
     "dataset": {
-      "ref": "truth.foundation@sha256:70053d26de7bc3fbdf375d5dd4a7c04f7f7fa7e6c99af5c8fc69d786bc65ba9f",
+      "ref": "truth.foundation@sha256:e1814fe2c086e944200b8965535eef4a360d2e697cb878b4c017429053a9c94f",
       "version": "1"
     },
     "path": "orbital_foundation/test/fixtures",
-    "sha256": "c379e85cb7295732c3f25f1a6244a1b390895d6b2add85f4a9b405fcbce26d9c"
+    "sha256": "9330247b85b9f19b0b7890e8597abf1e802db0d7e3072532db054733ca5a73d5"
   },
   "truth.geodetic_sites": {
     "dataset": {

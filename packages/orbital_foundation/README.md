@@ -209,3 +209,18 @@ Conversion rejects negative steps and conflicting history. A shorter history mus
 expire by its first omitted transition. From midnight UTC on the expiry date,
 the final offset is extrapolated. Check `table.expiry` in UTC seconds since J2000
 or enforce the study expiry policy. Calendar UTC cannot represent 23:59:60.
+
+## Geodetic conversion
+
+`Ellipsoid` takes geodetic angles in degrees and lengths in km. The inverse
+solves for the reduced latitude β via u = p tan β, where p is the distance
+to the rotation axis. With k = 1 − f, the normal equation is
+u = k z + a e² u / √(p² + u²). For f ≤ 0.00336 and radius ≥ 0.90 a,
+two Newton steps from k z reached 2.3e−16 rad latitude error or less on
+the reference grid. Elsewhere, iteration starts at an upper bound on
+the magnitude and converges to the largest root. On the equatorial medial
+disc the nearest feet tie and the northern one wins. The centre raises.
+
+Run `mix run dev/geodetic_benchmark.exs` for Earth and mixed-grid quartiles.
+The [reference grid](../orbital_fixtures/standard_suites/geodetic/grid.py)
+samples seven shapes. Its accuracy limits apply only to the sampled inputs.
