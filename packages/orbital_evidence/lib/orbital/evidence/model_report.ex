@@ -6,6 +6,8 @@ defmodule Orbital.Evidence.ModelReport do
   """
   alias Orbital.Artifact.{Catalog, Encoding}
 
+  alias Orbital.Assurance.ModelValidation.InputBinding
+
   @limits [
     "Each comparison covers only its declared configuration and sampled regime.",
     "Coverage of the model's declared regime requires human review.",
@@ -52,7 +54,8 @@ defmodule Orbital.Evidence.ModelReport do
            Map.merge(source, %{
              "artifact_sha256" => Encoding.content_digest(source["artifact"]),
              "case_models" => associations[id]
-           })}
+           })
+           |> bind_digest()}
         end)
 
       {:ok,
@@ -71,15 +74,37 @@ defmodule Orbital.Evidence.ModelReport do
     end
   end
 
+  defp bind_digest(%{"case_inputs" => _} = source) do
+    payload = Map.take(source, ~w(artifact_sha256 case_inputs reference_data_checks))
+    Map.put(source, "input_binding_sha256", Encoding.content_digest(payload))
+  end
+
+  defp bind_digest(source), do: source
+
+  defp bindings(
+         %{"case_inputs" => inputs, "reference_data_checks" => %{"findings" => findings}},
+         cases
+       ) do
+    InputBinding.bind(Enum.map(cases, &elem(&1, 0)), inputs, findings)
+  end
+
+  defp bindings(source, _)
+       when is_map_key(source, "case_inputs") or is_map_key(source, "reference_data_checks"),
+       do: {:error, :invalid_input_binding}
+
+  defp bindings(_, _), do: {:ok, %{}}
+
   defp links(records, sources, associations) do
     Enum.reduce_while(sources, {:ok, %{}}, fn {id, source}, {:ok, acc} ->
       with :ok <- dataset_binding(id, source),
            {:ok, cases} <- source_cases(source),
-           :ok <- validate_links(cases, associations[id], records, source) do
+           :ok <- validate_links(cases, associations[id], records, source),
+           {:ok, bound} <- bindings(source, cases) do
         links =
           for {case_id, status} <- cases, model <- associations[id][case_id], reduce: acc do
             acc ->
               entry = link(id, case_id, status, source, associations[id][case_id] -- [model])
+              entry = Map.merge(entry, Map.get(bound, case_id, %{}))
               Map.update(acc, model, [entry], &[entry | &1])
           end
 
@@ -194,6 +219,13 @@ defmodule Orbital.Evidence.ModelReport do
       end
 
     external = Enum.reject(evidence, &(&1["kind"] == "curated"))
+
+    warnings =
+      for link <- evidence,
+          finding <- Map.get(link, "findings", []),
+          finding["outcome"] == "warn",
+          do: finding
+
     isolated = Enum.count(external, &(&1["with"] == []))
 
     %{
@@ -203,6 +235,7 @@ defmodule Orbital.Evidence.ModelReport do
       "external_comparisons" => length(external),
       "isolated_external" => isolated,
       "composite_external" => length(external) - isolated,
+      "input_warnings" => length(warnings),
       "curated_checks" => Enum.sum(Enum.map(evidence, &Map.get(&1, "fixture_checks", 0)))
     }
   end
@@ -218,7 +251,7 @@ defmodule Orbital.Evidence.ModelReport do
         regions = get_in(row, ["claim", "scope", "regions"])
         scope = if regions, do: "#{length(regions)} exact configurations", else: "—"
 
-        "| `#{id}` | #{scope} | #{row["claim"]["validation_level"]} | #{row["evidence_status"]} | #{row["isolated_external"]} | #{row["composite_external"]} | #{row["curated_checks"]} |"
+        "| `#{id}` | #{scope} | #{row["claim"]["validation_level"]} | #{row["evidence_status"]} | #{row["isolated_external"]} | #{row["composite_external"]} | #{row["curated_checks"]} | #{row["input_warnings"]} |"
       end
 
     Enum.join(
@@ -227,8 +260,8 @@ defmodule Orbital.Evidence.ModelReport do
         "",
         "Report status **#{report["status"]}**. The [JSON report](../packages/orbital_fixtures/study_results/model_validation_report.json) contains each model’s declared regime and the source cases, policies and residuals.",
         "",
-        "| Model | Sample scope | Declared level | Evidence | Isolated external | Composite external | Curated checks |",
-        "|---|---|---|---|---:|---:|---:|"
+        "| Model | Sample scope | Declared level | Evidence | Isolated external | Composite external | Curated checks | Input warnings |",
+        "|---|---|---|---|---:|---:|---:|---:|"
       ] ++ rows ++ ["", Enum.join(report["known_limits"], " "), ""],
       "\n"
     )

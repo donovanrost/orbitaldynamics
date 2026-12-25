@@ -150,6 +150,107 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
              })
   end
 
+  test "study warnings stay on the exact dataset and consuming comparisons" do
+    alias Orbital.Studies.{Manifest, Runner, ResultArtifact}
+    alias Orbital.Astro.EarthOrientation.Series
+    alias Orbital.Foundation.Epoch
+
+    {:ok, series} =
+      Series.parse(File.read!("../orbital_astro/priv/reference_data/finals2000A.daily"))
+
+    epoch = Epoch.new!((61383 - 51544.5) * 86400, :utc)
+
+    {:ok, m} =
+      Manifest.from_map(%{
+        "schema_version" => 1,
+        "study_id" => "quality",
+        "outputs" => ~w(trajectories access_windows eclipses ground_track_crossings),
+        "ground_track_crossings" => [
+          %{
+            "id" => "inertial",
+            "crossing" => "longitude",
+            "longitude_deg" => 0,
+            "frame" => "inertial"
+          }
+        ],
+        "ground_stations" => [%{"id" => "equator", "latitude_deg" => 0, "longitude_deg" => 0}],
+        "scenarios" => [
+          %{
+            "generator" => "circular_leo",
+            "count" => 1,
+            "duration_s" => 120,
+            "output_step_s" => 60,
+            "epoch" => Epoch.to_map(epoch)
+          }
+        ],
+        "reference_data_policy" => %{
+          "earth_orientation" => %{
+            "formal_error" => %{"xp_arcsec" => %{"max" => 0.0001, "on_exceed" => "warn"}}
+          }
+        }
+      })
+
+    {:ok, result} = Runner.run(m.study, Keyword.put(m.run_opts, :earth_orientation, series))
+    assert result.errors == []
+    assumptions = ResultArtifact.build(result).assumptions
+    bound = assumptions["model_validation_inputs"]
+    access = bound["event.access_windows"]
+    assert Enum.map(access["findings"], & &1["check"]) == ~w(predicted formal_error)
+    assert Enum.map(access["inputs"], & &1["role"]) == ~w(earth_orientation leap_seconds)
+
+    assert %{"inputs" => [%{"role" => "leap_seconds"}], "findings" => []} =
+             bound["event.eclipses.conical"]
+
+    for id <- ~w(propagator.two_body event.ground_track_crossings) do
+      assert bound[id] == %{"inputs" => [], "findings" => []}
+    end
+
+    # Exercise the source API with a study's actual checks and a multi-case comparison.
+    report = read("model_validation_report")
+    id = "orekit.itrf_mission"
+    source = report["sources"][id]
+    clean = Map.drop(source, ~w(case_models artifact_sha256 input_binding_sha256))
+
+    inputs =
+      Map.new(source["case_inputs"], fn {key, rows} ->
+        {key, if(rows == [], do: [], else: access["inputs"])}
+      end)
+
+    study_source = %{
+      clean
+      | "case_inputs" => inputs,
+        "reference_data_checks" => assumptions["reference_data_checks"]
+    }
+
+    links = %{id => source["case_models"]}
+    records = Map.take(ModelValidation.registry(), Enum.uniq(List.flatten(Map.values(links[id]))))
+    assert {:ok, rebuilt} = ModelReport.build(records, %{id => study_source}, links)
+    assert {:ok, _} = Catalog.validate(rebuilt)
+    assert rebuilt["models"]["propagator.j2"]["input_warnings"] == 4
+
+    for {_, row} <- rebuilt["models"], link <- row["evidence"] do
+      assert link["findings"] ==
+               if(link["case"] == "propagation", do: [], else: access["findings"])
+
+      assert link["status"] == "pass"
+    end
+
+    assert {:error, _} =
+             ModelReport.build(
+               records,
+               %{id => %{study_source | "case_inputs" => clean["case_inputs"]}},
+               links
+             )
+
+    for changed <- [
+          put_in(rebuilt, ["sources", id, "reference_data_checks", "policy"], %{}),
+          put_in(rebuilt, ["sources", id, "case_inputs", "station"], []),
+          put_in(rebuilt, ["sources", id, "input_binding_sha256"], String.duplicate("0", 64))
+        ] do
+      assert {:error, _} = Catalog.validate(changed)
+    end
+  end
+
   defp read(name), do: File.read!("study_results/#{name}.json") |> JSON.decode!()
 
   # Residuals at the round-off floor can move with libm. Allow a small fraction
@@ -187,7 +288,10 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
 
   defp compare(a, b) when is_map(a) and is_map(b) do
     assert Enum.sort(Map.keys(a)) == Enum.sort(Map.keys(b))
-    for {key, v} <- a, key not in ~w(artifact_sha256 native_sha256), do: compare(v, b[key])
+
+    for {key, v} <- a,
+        key not in ~w(artifact_sha256 native_sha256 input_binding_sha256),
+        do: compare(v, b[key])
   end
 
   defp compare(a, b) when is_list(a) and is_list(b) do

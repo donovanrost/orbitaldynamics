@@ -2,6 +2,7 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
   @moduledoc "Matched J2 propagation, CIO Earth orientation and WGS-84 station checks against Orekit."
   alias Orbital.Astro.{EarthOrientation, Scenario, Topocentric}
   alias Orbital.Astro.EarthOrientation.{Parameters, Series}
+  alias Orbital.Astro.ReferenceData.{Checks, Finding, Policy}
   alias Orbital.Astro.Propagators.{J2, Numerical}
 
   alias Orbital.Foundation.{
@@ -35,14 +36,30 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
 
   @doc false
   def comparisons do
-    with {:ok, bundle} <- StrictBundle.load(bundle_path(), @pin) do
-      {:ok, adaptive(bundle), verify_loaded(bundle, [])}
+    with {:ok, bundle} <- StrictBundle.load(bundle_path(), @pin),
+         {:ok, series} <- orientation(bundle),
+         {:ok, policy} <- Policy.parse(%{}),
+         epoch = initial_epoch(bundle.config["epoch_utc"]),
+         stop = Epoch.add(epoch, number(bundle.config, "duration_s")),
+         [a, b] = Enum.map([epoch, stop], &Epoch.to_seconds(Epoch.convert!(&1, :tai))),
+         {:ok, findings} <- Checks.orientation(series, [{a, b}], policy.settings) do
+      checks =
+        Orbital.Artifact.Encoding.stringify_keys(%{
+          policy: policy.settings,
+          requested_tai_seconds_since_j2000: [[a, b]],
+          findings: Enum.map(findings, &Finding.to_map/1)
+        })
+
+      {:ok, adaptive(bundle), run(bundle, series, []),
+       Orbital.Artifact.Dataset.ref(series.dataset), checks}
     end
   end
 
+  defp orientation(b),
+    do: Series.parse(b.source_bytes["finals2000A.all"], column_set: :bulletin_b, subdaily: [])
+
   defp verify_loaded(b, opts) do
-    with {:ok, series} <-
-           Series.parse(b.source_bytes["finals2000A.all"], column_set: :bulletin_b, subdaily: []) do
+    with {:ok, series} <- orientation(b) do
       run(b, series, opts)
     end
   end

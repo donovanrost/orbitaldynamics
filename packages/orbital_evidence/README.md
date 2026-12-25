@@ -163,3 +163,19 @@ regeneration and the two digest scopes, see the
 The retained source manifests for the two drag generators are generator inputs whose
 digests are embedded in the original outputs. The CARA lock describes upstream files.
 Local payload integrity always comes from the shared descriptor.
+
+### Reference inputs by comparison
+
+A source passed to `ModelReport.build/3` can include `reference_data_checks` with a
+`findings` list and `case_inputs` mapping every case ID to a list of `role` and
+`ref` pairs. Use an empty list for an independent case. Supply only artifact findings
+for those inputs. The binder rejects unknown cases, duplicate roles, invalid references
+and findings with no dependent case. An evidence link carries the case inputs and the
+warnings and failures for those exact content references. The Markdown index counts
+warnings per comparison link. Numerical status is independent of input quality.
+
+`input_binding_sha256` covers the comparison artifact digest, case inputs and checks.
+Catalog replay recomputes the digest and projections. The offline ITRF baseline runs
+the shared orientation checker directly. Its frame, end-to-end and station cases
+use observed Bulletin B columns, which have no published errors. Its inertial
+propagation case has no EOP dependency.

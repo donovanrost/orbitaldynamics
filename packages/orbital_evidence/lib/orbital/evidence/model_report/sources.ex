@@ -19,12 +19,22 @@ defmodule Orbital.Evidence.ModelReport.Sources do
     with {:ok, sgp4} <- Orbital.Evidence.ExternalTruth.Sgp4Vectors.compare(vallado),
          {:ok, comparison, cases, case_digest} <- OrekitJ2DragEnvelope.comparison_with_inputs(),
          {:ok, envelope} <- result(comparison),
-         {:ok, adaptive_result, mission_result} <- ItrfMissionBaseline.comparisons(),
+         {:ok, adaptive_result, mission_result, eop_ref, checks} <-
+           ItrfMissionBaseline.comparisons(),
          {:ok, adaptive} <- result(adaptive_result),
          {:ok, mission} <- result(mission_result),
          {:ok, native} <- result(OrekitLeoCase.verify()),
          {:ok, leo} <- ModelReport.FixtureSummary.from_native(native) do
       registration = OrekitLeoCase.registration()
+
+      orientation = [%{"role" => "earth_orientation", "ref" => eop_ref}]
+
+      inputs = %{
+        "propagation" => [],
+        "frame_only" => orientation,
+        "end_to_end" => orientation,
+        "station" => orientation
+      }
 
       external = [
         Orbital.Evidence.ExternalTruth.OrekitSTM.source(cases, case_digest),
@@ -58,7 +68,8 @@ defmodule Orbital.Evidence.ModelReport.Sources do
            "trajectory",
            "Two-hour EME2000, observed EOP and WGS-84 mission baseline.",
            mission
-         ), @mission},
+         )
+         |> Map.merge(%{"case_inputs" => inputs, "reference_data_checks" => checks}), @mission},
         {registration["id"],
          Map.merge(source("external_fixture", registration["covered_regime"], leo), %{
            "reference_tool" => %{"name" => "Orekit", "version" => "13.1.7"},

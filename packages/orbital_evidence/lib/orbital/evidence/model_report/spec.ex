@@ -22,6 +22,8 @@ defmodule Orbital.Evidence.ModelReport.Spec do
       field(:kind, enum(~w(trajectory external_fixture curated)), required: true)
       field(:status, enum(~w(pass fail)), required: true)
       field(:with, list_of(:string), required: true)
+      field(:inputs, list_of(:map))
+      field(:findings, list_of(:map))
       field(:fixture_checks, :integer, min: 0)
     end
 
@@ -29,6 +31,7 @@ defmodule Orbital.Evidence.ModelReport.Spec do
     field(:external_comparisons, :integer, min: 0, required: true)
     field(:isolated_external, :integer, min: 0, required: true)
     field(:composite_external, :integer, min: 0, required: true)
+    field(:input_warnings, :integer, min: 0, required: true)
     field(:curated_checks, :integer, min: 0, required: true)
   end
 
@@ -48,6 +51,9 @@ defmodule Orbital.Evidence.ModelReport.Spec do
     field(:parameters, :map)
     field(:artifact, :map, required: true)
     field(:artifact_sha256, :string, required: true, pattern: "^[0-9a-f]{64}$")
+    field(:case_inputs, map_of(list_of(:map)))
+    field(:reference_data_checks, :map)
+    field(:input_binding_sha256, :string, pattern: "^[0-9a-f]{64}$")
     field(:case_models, map_of(list_of(:string)), required: true)
   end
 
@@ -56,7 +62,9 @@ defmodule Orbital.Evidence.ModelReport.Spec do
     records = Map.new(r["models"], fn {id, row} -> {id, row["claim"]} end)
 
     sources =
-      Map.new(r["sources"], fn {id, s} -> {id, Map.drop(s, ~w(case_models artifact_sha256))} end)
+      Map.new(r["sources"], fn {id, s} ->
+        {id, Map.drop(s, ~w(case_models artifact_sha256 input_binding_sha256))}
+      end)
 
     links = Map.new(r["sources"], fn {id, s} -> {id, s["case_models"]} end)
 
