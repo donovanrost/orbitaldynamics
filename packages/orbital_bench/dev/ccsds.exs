@@ -173,17 +173,42 @@ defmodule TdmBench do
     end
   end
 
-  def decode_file(path) do
-    bytes = File.read!(path)
-    {us, {:ok, msg}} = :timer.tc(fn -> Tdm.decode(bytes) end)
-    n = Enum.sum(Enum.map(msg.segments, &length(&1.observations)))
+  def decode_file(path, mode) do
+    input = if mode == "decode", do: File.read!(path), else: File.stream!(path, 65_536)
+    :erlang.garbage_collect()
+
+    {us, {:ok, result}} =
+      :timer.tc(fn ->
+        case mode do
+          "decode" -> Tdm.decode(input)
+          "file" -> Tdm.decode_file(path)
+          "reduce" -> Tdm.reduce(input, 0, &count/2)
+          "stream" -> {:ok, Enum.reduce(Tdm.stream(input), 0, &count/2)}
+        end
+      end)
+
+    n =
+      case result do
+        %Tdm{segments: segments} -> Enum.sum(Enum.map(segments, &length(&1.observations)))
+        n -> n
+      end
 
     IO.inspect(%{
-      input_bytes: byte_size(bytes),
+      mode: mode,
+      input_bytes: File.stat!(path).size,
       observations: n,
-      decode_us_per_obs: us / n,
-      decoded_flat_bytes_per_obs: :erts_debug.flat_size(msg) * :erlang.system_info(:wordsize) / n
+      decode_us_per_obs: us / n
     })
+  end
+
+  defp count({:observations, _, rows}, n), do: n + length(rows)
+  defp count(_, n), do: n
+
+  # Keep serialization out of the timed and peak-memory runs.
+  def digest(path) do
+    {:ok, msg} = Tdm.decode_file(path)
+    bytes = :erlang.term_to_binary(msg, [:deterministic])
+    IO.puts(Base.encode16(:crypto.hash(:sha256, bytes), case: :lower))
   end
 
   defp measure_layout(label, term, n),
@@ -229,7 +254,13 @@ case System.argv() do
     TdmBench.run(String.to_integer(n), String.to_existing_atom(format), mix)
 
   ["tdm-decode", path] ->
-    TdmBench.decode_file(path)
+    TdmBench.decode_file(path, "decode")
+
+  ["tdm-decode", path, mode] when mode in ["decode", "file", "stream", "reduce"] ->
+    TdmBench.decode_file(path, mode)
+
+  ["tdm-digest", path] ->
+    TdmBench.digest(path)
 
   [] ->
     CcsdsBench.run()

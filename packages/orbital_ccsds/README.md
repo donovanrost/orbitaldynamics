@@ -150,6 +150,53 @@ Each keyword's observations must increase strictly in time within its segment. S
 
 The reader accepts metadata in any order, including documents with non-ASCII participant names. XML input accepts optional angle units in degrees and humidity units in percent. The writer omits those optional attributes for compatibility across schema editions. Run `python3 dev/tdm_schemas/validate.py FILE.xml` in this package to validate TDM 2.0 output against the pinned SANA 2.0.0, 3.0.0 and 4.0.0 masters. TDM 1.0 validation requires the archived schema set. Supply its local master with `--v1-master PATH`. [Annex examples and interoperability fixtures](test/fixtures/tdm/README.md)
 
+### Incremental tracking input
+
+Use a counting fold when the input or decoded message is too large to retain.
+
+```elixir
+alias Orbital.Ccsds.Tdm
+
+{:ok, count} =
+  File.stream!("tracking.tdm", 65_536)
+  |> Tdm.reduce(0, fn
+    {:observations, _index, rows}, total -> total + length(rows)
+    _event, total -> total
+  end, batch_size: 1024)
+```
+
+`Tdm.reduce/4` accepts an enumerable of binary chunks and returns `{:ok, accumulator}` or `{:error, %Orbital.Ccsds.ParseError{}}`. The exception gives the physical line (one-based), keyword, reason and segment index (zero-based, `nil` before the first segment). `Tdm.stream/2` emits the same events lazily, buffering events from one input chunk at a time, and raises on malformed input. File and source errors propagate from the enumerable. For push sources, start with `Tdm.Decoder.new/1`, pass the decoder, chunk, accumulator and callback to `feed/4`, then call `finish/3` with the final decoder, accumulator and callback. Only successful completion validates the entire message. A later error cannot undo side effects of an earlier callback.
+
+| Event | When it arrives |
+| --- | --- |
+| `{:header, header}` | Once the header validates |
+| `{:segment, index, segment}` | After metadata validation, with metadata comments and an empty observation list. Use `Tdm.tracking(segment)` here. |
+| `{:observations, index, rows}` | A source-ordered batch of `{keyword, epoch_text, value}` triples, confined to one segment |
+| `{:segment_end, index, data_comments}` | After any final partial batch, with the data comments in source order |
+
+The defaults are `format: :auto` (or specify `:kvn` or `:xml`) and `batch_size: 1024` (any positive integer). Ordering and uniqueness checks span batches and reset for each segment. With a bounded consumer, memory depends on the chunk and batch sizes, open XML scopes, current metadata and per-keyword state. KVN lines are limited to 254 bytes. XML limits are 64 levels, 256 attributes per element and 1 MiB each for tags, attribute values, text, declarations, processing instructions and XML comments. Each TDM header, metadata section and data section accepts at most 16,384 COMMENT records and 1 MiB of combined comment text. Empty records count. These limits also apply to whole-message decoding. `Tdm.decode_file/2` reads 64 KiB chunks and returns the complete model, so its memory grows with observation count.
+
+### Tracking decoder measurements
+
+Each cell gives microseconds per observation and peak process RSS in MiB. The baseline is the previous whole-binary decoder. Binary timings exclude the file read. File, reduce and stream timings include it. The latter two consumers count observations. Each figure is the median of five fresh precompiled VMs with Elixir 1.20.4 and OTP 29.0.5, using 64 KiB reads and 1,024-row batches. RSS includes VM startup and was measured with `/usr/bin/time -l`. Mixed inputs interleave eight keywords per epoch. Single-channel inputs have one distinct epoch per row.
+
+| Input | Rows | Baseline | Binary | File | Reduce | Stream |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| KVN mixed | 10,000 | 3.53 / 99.7 | 3.52 / 96.0 | 3.14 / 94.1 | 2.93 / 93.6 | 3.12 / 93.6 |
+| KVN mixed | 100,000 | 2.87 / 166.7 | 2.49 / 138.8 | 1.71 / 121.5 | 1.56 / 93.4 | 1.59 / 94.9 |
+| KVN mixed | 1,000,000 | 3.26 / 759.2 | 2.93 / 527.8 | 1.54 / 425.0 | 1.38 / 94.6 | 1.40 / 94.1 |
+| XML mixed | 10,000 | 6.13 / 103.3 | 4.92 / 95.4 | 3.80 / 97.5 | 3.61 / 93.3 | 3.86 / 92.8 |
+| XML mixed | 100,000 | 6.07 / 162.4 | 3.45 / 144.5 | 2.02 / 113.7 | 1.91 / 93.9 | 1.99 / 93.8 |
+| XML mixed | 1,000,000 | 7.21 / 790.3 | 4.16 / 564.5 | 1.81 / 373.2 | 1.73 / 94.5 | 1.75 / 94.2 |
+| KVN single | 10,000 | 3.94 / 100.1 | 3.93 / 100.4 | 3.16 / 97.1 | 3.08 / 94.0 | 3.13 / 93.6 |
+| KVN single | 100,000 | 3.49 / 160.1 | 3.22 / 159.8 | 2.05 / 156.0 | 1.63 / 93.2 | 1.67 / 94.1 |
+| KVN single | 1,000,000 | 4.11 / 678.2 | 3.79 / 664.9 | 1.71 / 663.7 | 1.55 / 95.3 | 1.48 / 96.8 |
+| XML single | 10,000 | 6.80 / 102.1 | 5.04 / 101.3 | 3.92 / 99.8 | 3.73 / 93.4 | 3.82 / 92.6 |
+| XML single | 100,000 | 6.70 / 169.8 | 4.34 / 164.4 | 2.31 / 151.1 | 2.12 / 95.1 | 2.06 / 93.8 |
+| XML single | 1,000,000 | 8.27 / 825.9 | 5.04 / 680.7 | 2.08 / 559.0 | 1.86 / 93.4 | 1.97 / 93.7 |
+
+To reproduce the workload, run `TDM_BENCH_OUTPUT=/tmp/pass.xml MIX_ENV=test mix run dev/ccsds.exs tdm 1000000 xml mixed` from `packages/orbital_bench`. Use `kvn` or `single` for the other variants. In a fresh VM run `MIX_ENV=test mix run --no-compile dev/ccsds.exs tdm-decode /tmp/pass.xml reduce` with mode `decode`, `file`, `reduce` or `stream`. Run `tdm-digest /tmp/pass.xml` separately to hash the deterministic model without including serialization in the peak. Running under Mix adds project startup overhead to RSS.
+
 ## Conjunction data
 
 ```elixir
