@@ -83,3 +83,20 @@ mix orbital.replanning.run --type strategy --request studies/leo_constellation_c
 ```
 
 The Vallado suite pins the reference distribution and TEME outputs used to verify the Rust SGP4 kernel.
+
+### Geodetic reference grid
+
+Run `python packages/orbital_fixtures/standard_suites/geodetic/grid.py` twice
+in the [pinned environment](standard_suites/geodetic/dataset.json). From
+`packages/orbital_artifact`, run
+`mix orbital.dataset.seal --check "$(cd ../orbital_fixtures/standard_suites/geodetic && pwd)"`
+after each run. Both generations must match the sealed bytes. The 60-digit
+calculation rounds the forward position to binary64 before solving the tangent
+equation for the inverse. A row holds XYZ in km, inverse latitude and longitude
+in radians and height in km, then optional PyERFA XYZ in km. For each height,
+visit the listed latitudes in order. Cycle longitude continuously within each
+band. Every input satisfies h > −a(1−f)², so its normal has yet to reach the
+equatorial medial disc. Exact poles use x = y = 0.
+
+The [CARA member index](standard_suites/cara/member_sources.json) links unit
+vectors and derived products to their source locks and agreements.

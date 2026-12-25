@@ -181,3 +181,18 @@ Catalog replay recomputes the digest and projections. The offline ITRF baseline 
 the shared orientation checker directly. Its frame, end-to-end and station cases
 use observed Bulletin B columns, which have no published errors. Its inertial
 propagation case has no EOP dependency.
+
+### Geodetic and encounter residuals
+
+The Markdown index lists peak errors, counts and bounds for each scoped
+external fixture. The geodetic grid has 21 regions across seven shapes.
+Each uses Euclidean Cartesian error, absolute height error and separate
+latitude and wrapped longitude errors. Longitude is omitted on the axis.
+Pinned ERFA routine vectors retain their original tolerances. PyERFA supplies
+a second forward comparison for three shapes. Its inverse loses accuracy
+at depth, so the grid uses a high-precision solve of the rounded coordinates.
+
+The PcCircle source binds both the CARA input and the independently integrated
+probability dataset. It checks the generator’s input digest before comparing
+values. The published probability spread has no status. Encounter intervals
+have their own record with endpoint, window and exact outcome groups.

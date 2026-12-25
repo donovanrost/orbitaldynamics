@@ -40,6 +40,12 @@ from validated samples. Registered records pin their implementation, datasets,
 level, regime, limits, tolerances and optional refinement and scope. Each
 region links its parameter map and tolerances to isolated passing evidence.
 
+- `geometry.geodetic_conversion` covers 2,254 sampled positions in 21 regions.
+  Forward position, inverse angles and height have separate residuals.
+- `conjunction.collision_probability_2d.pc_circle_sweep` compares to independent
+  integration. The published probability spread is informational.
+- `conjunction.encounter_duration` checks both interval endpoints, 82 independent
+  windows and two exact undefined outcomes at γ = 1e−16.
 - `propagator.j2_drag` remains educational. `propagator.j2_drag.orekit_envelope`
   applies only when every trajectory matches one of the eight measured initial
   states, grids, force settings and built-in providers. A prefix or a mixture

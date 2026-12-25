@@ -4,7 +4,7 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
   alias Orbital.Assurance.ModelValidation
   alias Orbital.Evidence.ModelReport
 
-  @ids ~w(conjunction.collision_probability_2d conjunction.max_probability_scaling conjunction.pc2d_offset_variation conjunction.pc3d environment.earth_rotation.cio environment.earth_rotation.cio.reference_samples environment.earth_rotation.teme environment.frames.equinox event.access_windows event.access_windows.bracketed_bisection event.eclipses event.eclipses.conical event.ground_track_crossings event.target_visibility force_model.atmospheric_drag geometry.wgs84_station integrator.dop853 integrator.variational orbit_data.ccsds_oem_kvn orbit_data.ccsds_opm_kvn orbit_data.simple_json orbit_data.tle_metadata propagator.j2 propagator.j2_drag propagator.j2_drag.orekit_envelope propagator.sgp4 propagator.two_body propagator.two_body_drag propagator.two_body_nx time.scales)
+  @ids ~w(conjunction.collision_probability_2d conjunction.collision_probability_2d.pc_circle_sweep conjunction.encounter_duration conjunction.max_probability_scaling conjunction.pc2d_offset_variation conjunction.pc3d environment.earth_rotation.cio environment.earth_rotation.cio.reference_samples environment.earth_rotation.teme environment.frames.equinox event.access_windows event.access_windows.bracketed_bisection event.eclipses event.eclipses.conical event.ground_track_crossings event.target_visibility force_model.atmospheric_drag geometry.geodetic_conversion geometry.wgs84_station integrator.dop853 integrator.variational orbit_data.ccsds_oem_kvn orbit_data.ccsds_opm_kvn orbit_data.simple_json orbit_data.tle_metadata propagator.j2 propagator.j2_drag propagator.j2_drag.orekit_envelope propagator.sgp4 propagator.two_body propagator.two_body_drag propagator.two_body_nx time.scales)
 
   test "scoped claims retain the same input roles as their base" do
     records = ModelValidation.registry()
@@ -20,6 +20,52 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
 
       assert inspect(issues) =~ "same implementation and input roles"
     end
+  end
+
+  test "standalone samples require nonempty, isolated evidence" do
+    id = "geometry.geodetic_conversion"
+    claim = ModelValidation.registry()[id]
+    refute Map.has_key?(claim, "refines")
+    assert length(claim["scope"]["regions"]) == 21
+    assert {:ok, %{"status" => "fail"}} = ModelReport.build(%{id => claim}, %{}, %{})
+    [first | _] = claim["scope"]["regions"]
+
+    for regions <- [[], [Map.put(first, "evidence", [])]] do
+      bad = put_in(claim, ["scope", "regions"], regions)
+      issues = ModelValidation.RecordSpec.semantic_checks(bad, "claim")
+
+      assert Enum.any?(
+               issues,
+               &(&1["path"] == "claim.scope" and
+                   not String.contains?(&1["message"], "must match registered"))
+             )
+    end
+  end
+
+  test "the probability oracle is pinned separately and its published spread has no grade" do
+    report = read("model_validation_report")
+    pc = report["sources"]["cara.pc_circle_sweep"]["artifact"]
+    duration = report["sources"]["cara.linear_conj_duration"]["artifact"]
+    assert pc["groups"]["pc.*.relative"]["count"] == 7
+    assert pc["groups"]["pc.*.relative"]["tolerance"] == 2.0e-8
+    assert length(pc["reference_spread"]) == 8
+    assert Enum.all?(pc["reference_spread"], &(Map.take(&1, ~w(status tolerance)) == %{}))
+    assert Enum.any?(pc["reference_spread"], &((&1["relative_spread"] || 0) > 2.7e-4))
+    assert duration["groups"]["window.*.relative"]["count"] == 82
+    assert duration["groups"]["window.*.undefined"]["count"] == 2
+    assert duration["groups"]["duration.*.start_relative"]["tolerance"] == 5.0e-8
+    assert duration["groups"]["duration.*.end_relative"]["count"] == 2
+    bad = Map.put(pc, "integral_dataset", pc["dataset"])
+    report = put_in(report, ["sources", "cara.pc_circle_sweep", "artifact"], bad)
+
+    report =
+      put_in(
+        report,
+        ["sources", "cara.pc_circle_sweep", "artifact_sha256"],
+        Orbital.Artifact.Encoding.content_digest(bad)
+      )
+
+    assert {:error, _} = Catalog.validate(report)
   end
 
   test "replay distinguishes stale record versions and digests from unknown datasets" do
@@ -85,7 +131,7 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
     end
 
     for {id, source} <- live["sources"],
-        String.starts_with?(id, ~w(erfa. frames. vallado. cara.)) do
+        String.starts_with?(id, ~w(erfa. frames. vallado. cara. geodetic.)) do
       assert %{"ref" => "standard_suite." <> _, "version" => version} = source["dataset"]
       assert version != ""
     end

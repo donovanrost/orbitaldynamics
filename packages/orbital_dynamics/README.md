@@ -67,3 +67,11 @@ mix orbital.layers     # layer rules from layers.exs
 ```
 
 Per-package checks for the whole workspace run through `tools/gate <package>` from the root.
+
+## Scoped numerical evidence
+
+Run `MIX_ENV=test mix orbital.evidence.validation_report` here to reproduce
+the [model report](../../docs/model_validation_report.md). The geodetic
+record lists the sampled shapes, angles and heights. The two CARA records
+separate circular probability accuracy from encounter timing and show
+reference disagreement separately.
