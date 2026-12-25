@@ -10,6 +10,12 @@ defmodule Orbital.Astro.EarthOrientation.Matrix do
     {rotate(cols, a), rotate(cols, b), rotate(cols, c)}
   end
 
+  # Left multiplication by a passive z rotation leaves row three untouched.
+  def spin({{c, s, _}, _, _}, {{a, b, d}, {e, f, g}, last}) do
+    {{c * a + s * e, c * b + s * f, c * d + s * g},
+     {-s * a + c * e, -s * b + c * f, -s * d + c * g}, last}
+  end
+
   # Passive coordinate rotations as in SOFA.
   def rx(angle) do
     c = :math.cos(angle)

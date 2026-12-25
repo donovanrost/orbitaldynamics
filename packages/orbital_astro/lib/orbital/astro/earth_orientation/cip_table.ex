@@ -3,7 +3,7 @@ defmodule Orbital.Astro.EarthOrientation.CIPTable do
   Immutable six-point Lagrange table of nominal CIP X, Y, CIO locator s and equation of the origins.
   Times are TT seconds since J2000. Private support knots cover both endpoints.
   """
-  alias Orbital.Astro.EarthOrientation.{Matrix, Model}
+  alias Orbital.Astro.EarthOrientation.{Interpolation, Matrix, Model}
   @enforce_keys [:first_tt_s, :last_tt_s, :step_s, :samples]
   defstruct @enforce_keys ++ [origins: nil]
 
@@ -32,8 +32,8 @@ defmodule Orbital.Astro.EarthOrientation.CIPTable do
   # Keep timeline.rs in sync. IlluminationBatchTest checks packed states byte for byte.
   def lookup(%__MODULE__{first_tt_s: first, last_tt_s: last, step_s: h, samples: samples}, tt)
       when is_number(tt) and tt >= first and tt <= last do
-    {k, weights} = stencil(tt, first, h)
-    {:ok, weighted(samples, k, weights, {0.0, 0.0, 0.0})}
+    {k, weights, _} = Interpolation.stencil(tt, first, h)
+    {:ok, Interpolation.weighted(samples, k, weights, {0.0, 0.0, 0.0})}
   end
 
   def lookup(%__MODULE__{}, _), do: {:error, {:unsupported_time, :outside_cip_table}}
@@ -45,8 +45,8 @@ defmodule Orbital.Astro.EarthOrientation.CIPTable do
 
   def tod(%__MODULE__{first_tt_s: first, last_tt_s: last} = table, tt)
       when is_number(tt) and tt >= first and tt <= last do
-    {k, weights} = stencil(tt, first, table.step_s)
-    {x, y, s} = weighted(table.samples, k, weights, {0.0, 0.0, 0.0})
+    {k, weights, _} = Interpolation.stencil(tt, first, table.step_s)
+    {x, y, s} = Interpolation.weighted(table.samples, k, weights, {0.0, 0.0, 0.0})
 
     eo =
       weights
@@ -58,27 +58,13 @@ defmodule Orbital.Astro.EarthOrientation.CIPTable do
 
   def tod(%__MODULE__{}, _), do: {:error, {:unsupported_time, :outside_cip_table}}
 
-  defp stencil(tt, first, h) do
-    u = (tt - first) / h
-    k = floor(u)
-    f = u - k
-    # Six cardinal basis polynomials at knots -2,-1,0,1,2,3.
-    weights = [
-      -(f + 1) * f * (f - 1) * (f - 2) * (f - 3) / 120,
-      (f + 2) * f * (f - 1) * (f - 2) * (f - 3) / 24,
-      -(f + 2) * (f + 1) * (f - 1) * (f - 2) * (f - 3) / 12,
-      (f + 2) * (f + 1) * f * (f - 2) * (f - 3) / 12,
-      -(f + 2) * (f + 1) * f * (f - 1) * (f - 3) / 24,
-      (f + 2) * (f + 1) * f * (f - 1) * (f - 2) / 120
-    ]
-
-    {k, weights}
+  def lookup_rates(
+        %__MODULE__{first_tt_s: first, last_tt_s: last, step_s: h, samples: samples},
+        tt
+      )
+      when tt >= first and tt <= last do
+    {:ok, Interpolation.sample(samples, tt, first, h, true)}
   end
 
-  defp weighted(_, _, [], sum), do: sum
-
-  defp weighted(samples, k, [w | rest], {x, y, s}) do
-    {a, b, c} = elem(samples, k)
-    weighted(samples, k + 1, rest, {x + w * a, y + w * b, s + w * c})
-  end
+  def lookup_rates(_, _), do: {:error, {:unsupported_time, :outside_cip_table}}
 end

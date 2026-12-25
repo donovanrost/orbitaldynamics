@@ -127,6 +127,14 @@
     "path": "orbital_astro/test/fixtures/geodetic_sites",
     "sha256": "386b9805270577ac6fcd910d43fa52461c0b5b7d2e18835d99b4cec115ef354e"
   },
+  "truth.iers_subdaily": {
+    "dataset": {
+      "ref": "truth.iers_subdaily@sha256:224b5b1ea8458ee6295f144a53aa60195b1c0cf87fdec5ff9408ee2a6cce725c",
+      "version": "1"
+    },
+    "path": "orbital_astro/test/fixtures/iers_subdaily",
+    "sha256": "1d5093fa0ef687ff2980e7e602e563e46c8bb81b23bac1c3b4d310a5d448e851"
+  },
   "truth.imager": {
     "dataset": {
       "ref": "truth.imager@sha256:12355756166fb30582f47ef68dd4dfbeb72e367c0e89bd80adafbac2cdac79db",

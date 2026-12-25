@@ -1,0 +1,32 @@
+# IERS sub-daily terms
+
+This is an independent derived work. It is neither IERS Conventions software nor
+distributed or endorsed by the IERS Conventions Center. The original routines
+and test cases are copyright © 2008 IERS Conventions Center. The
+[software licence](IERS_CONVENTIONS_LICENSE) applies. Please acknowledge use
+of the software in publications that include results obtained with it.
+
+Sources are the IERS Conventions (2010) [Chapter 5](https://iers-conventions.obspm.fr/chapter5.php)
+and [Chapter 8](https://iers-conventions.obspm.fr/chapter8.php). The archived
+[Fortran sources](https://github.com/DSOlab/iers2010/tree/658fadbead71125a11525ab49ae12c37668c5b52)
+used here are `test/fortran/{CNMTX,ORTHO_EOP}.F` and
+`fortran_impl/{PMSDNUT2,UTLIBR}_D0.F`. The reference examples in
+`test/fixtures/iers_subdaily` come from their headers.
+
+* R. Eanes' CNMTX gives the 71 rows of `ocean.txt` in source order, retaining
+  order m, amplitude, phase and frequency (rad/day). Degree is always two.
+  `orthoweights.txt` contains ORTHO_EOP's three columns, each split into
+  two rows of six. With A = H cos α and B = −H sin α, the sum of the samples
+  at ±2 days multiplies both by 2 cos(2f). Their cross differences multiply
+  them by 2 sin(2f). `Subdaily` contracts these factors with the weights at
+  compile time and differentiates the remaining 71 harmonics analytically.
+* `polar_libration.txt` keeps the ten quasi-diurnal PMSDNUT2 rows (IBAND=1).
+  The observed poles already include long-period and secular terms.
+  `ut1_libration.txt` keeps all eleven UTLIBR rows. Each row starts with
+  multipliers of GMST82 + π, l, l′, F, D and Ω. The remaining sine and cosine
+  pairs describe xp and yp in µas, or UT1 and LOD in µs and µs/day.
+  The period column is omitted. Arguments use one TT date and the analytic
+  rates of the GMST and fundamental argument polynomials. The tabulated
+  LOD and negative UT1 derivative differ by 0.259 and 0.184 µs/day in the
+  two header examples because the columns are rounded separately. State
+  transforms use the derivative.

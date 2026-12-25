@@ -12,7 +12,7 @@ defmodule Orbital.Astro.EarthOrientation.Model do
   def centuries(tt_seconds), do: tt_seconds / 3_155_760_000
   defp poly(t, coefficients), do: Enum.reduce(coefficients, 0.0, fn c, sum -> c + t * sum end)
 
-  defp lunar(t, sun, elongation) do
+  defp lunar_terms(sun, elongation) do
     [
       [-0.00024470, 0.051635, 31.8792, 1_717_915_923.2178, 485_868.249036],
       [-0.00001149, 0.000136, -0.5532, 129_596_581.0481, sun],
@@ -20,7 +20,20 @@ defmodule Orbital.Astro.EarthOrientation.Model do
       [-0.00003169, 0.006593, -6.3706, 1_602_961_601.2090, elongation],
       [-0.00005939, 0.007702, 7.4722, -6_962_890.5431, 450_160.398036]
     ]
+  end
+
+  defp lunar(t, sun, elongation) do
+    lunar_terms(sun, elongation)
     |> Enum.map(&(:math.fmod(poly(t, &1), 1_296_000) * @as2r))
+    |> List.to_tuple()
+  end
+
+  def fundamental(t), do: lunar(t, 1_287_104.793048, 1_072_260.703692)
+
+  # Radians per Julian century. The two ERFA argument sets differ only in constants.
+  def lunar_rates(t) do
+    lunar_terms(0, 0)
+    |> Enum.map(fn [a, b, c, d, _] -> (((4 * a * t + 3 * b) * t + 2 * c) * t + d) * @as2r end)
     |> List.to_tuple()
   end
 
@@ -30,61 +43,101 @@ defmodule Orbital.Astro.EarthOrientation.Model do
   defp precession(t), do: (0.024381750 + 0.00000538691 * t) * t
 
   @doc "Nutation in longitude and obliquity, in radians, at TT century t."
-  def nut06a(t) do
-    {l, lp, f, d, om} = lunar(t, 1_287_104.79305, 1_072_260.70369)
+  def nut06a(t), do: nutation(t, false)
 
-    {psi_ls, eps_ls} =
-      Enum.reduce(Coefficients.xls(), {0.0, 0.0}, fn
-        {nl, nlp, nf, nd, nom, sp, spt, cp, ce, cet, se}, {psi, eps} ->
-          a = nl * l + nlp * lp + nf * f + nd * d + nom * om
-          s = :math.sin(a)
-          c = :math.cos(a)
-          {psi + (sp + spt * t) * s + cp * c, eps + (ce + cet * t) * c + se * s}
-      end)
+  # Specialize the reductions so position-only series evaluations do no rate work.
+  for rates? <- [false, true] do
+    defp nutation(t, unquote(rates?)) do
+      {dl, dlp, df, dd, dom} = if unquote(rates?), do: lunar_rates(t), else: {0, 0, 0, 0, 0}
+      pa_rate = 0.024381750 + 2 * 0.00000538691 * t
+      {l, lp, f, d, om} = lunar(t, 1_287_104.79305, 1_072_260.70369)
 
-    l = longitude(t, 2.35555598, 8328.6914269554)
-    f = longitude(t, 1.627905234, 8433.466158131)
-    d = longitude(t, 5.198466741, 7771.3771468121)
-    om = longitude(t, 2.18243920, -33.757045)
-    me = longitude(t, 4.402608842, 2608.7903141574)
-    ve = venus(t)
-    ea = earth(t)
-    ma = longitude(t, 6.203480913, 334.0612426700)
-    ju = longitude(t, 0.599546497, 52.9690962641)
-    sa = longitude(t, 0.874016757, 21.3299104960)
-    ur = longitude(t, 5.481293872, 7.4781598567)
-    ne = longitude(t, 5.321159000, 3.8127774000)
-    pa = precession(t)
+      {psi_ls, eps_ls, dpls, dels} =
+        Enum.reduce(Coefficients.xls(), {0.0, 0.0, 0.0, 0.0}, fn
+          {nl, nlp, nf, nd, nom, sp, spt, cp, ce, cet, se}, {psi, eps, dp, de} ->
+            a = nl * l + nlp * lp + nf * f + nd * d + nom * om
+            s = :math.sin(a)
+            c = :math.cos(a)
+            ps = sp + spt * t
+            ec = ce + cet * t
+            vp = psi + ps * s + cp * c
+            ve = eps + ec * c + se * s
 
-    {psi_pl, eps_pl} =
-      Enum.reduce(Coefficients.xpl(), {0.0, 0.0}, fn
-        {nl, nf, nd, nom, nme, nve, nea, nma, nju, nsa, nur, nne, npa, sp, cp, se, ce},
-        {psi, eps} ->
-          a =
-            nl * l + nf * f + nd * d + nom * om + nme * me + nve * ve + nea * ea + nma * ma +
-              nju * ju + nsa * sa + nur * ur + nne * ne + npa * pa
+            if unquote(rates?) do
+              da = nl * dl + nlp * dlp + nf * df + nd * dd + nom * dom
 
-          s = :math.sin(a)
-          c = :math.cos(a)
-          {psi + sp * s + cp * c, eps + se * s + ce * c}
-      end)
+              {vp, ve, dp + spt * s + (ps * c - cp * s) * da,
+               de + cet * c + (se * c - ec * s) * da}
+            else
+              {vp, ve, dp, de}
+            end
+        end)
 
-    j2 = -2.7774e-6 * t
-    {(psi_ls + psi_pl) * @unit * (1 + 0.4697e-6 + j2), (eps_ls + eps_pl) * @unit * (1 + j2)}
+      l = longitude(t, 2.35555598, 8328.6914269554)
+      f = longitude(t, 1.627905234, 8433.466158131)
+      d = longitude(t, 5.198466741, 7771.3771468121)
+      om = longitude(t, 2.18243920, -33.757045)
+      me = longitude(t, 4.402608842, 2608.7903141574)
+      ve = venus(t)
+      ea = earth(t)
+      ma = longitude(t, 6.203480913, 334.0612426700)
+      ju = longitude(t, 0.599546497, 52.9690962641)
+      sa = longitude(t, 0.874016757, 21.3299104960)
+      ur = longitude(t, 5.481293872, 7.4781598567)
+      ne = longitude(t, 5.321159000, 3.8127774000)
+      pa = precession(t)
+
+      {psi_pl, eps_pl, dppl, depl} =
+        Enum.reduce(Coefficients.xpl(), {0.0, 0.0, 0.0, 0.0}, fn
+          {nl, nf, nd, nom, nme, nve, nea, nma, nju, nsa, nur, nne, npa, sp, cp, se, ce},
+          {psi, eps, dp, de} ->
+            a =
+              nl * l + nf * f + nd * d + nom * om + nme * me + nve * ve + nea * ea + nma * ma +
+                nju * ju + nsa * sa + nur * ur + nne * ne + npa * pa
+
+            s = :math.sin(a)
+            c = :math.cos(a)
+            vp = psi + sp * s + cp * c
+            ve = eps + se * s + ce * c
+
+            if unquote(rates?) do
+              da =
+                nl * 8328.6914269554 + nf * 8433.466158131 + nd * 7771.3771468121 -
+                  nom * 33.757045 + nme * 2608.7903141574 + nve * 1021.3285546211 +
+                  nea * 628.3075849991 + nma * 334.0612426700 + nju * 52.9690962641 +
+                  nsa * 21.3299104960 + nur * 7.4781598567 + nne * 3.8127774000 + npa * pa_rate
+
+              {vp, ve, dp + (sp * c - cp * s) * da, de + (se * c - ce * s) * da}
+            else
+              {vp, ve, dp, de}
+            end
+        end)
+
+      j2 = -2.7774e-6 * t
+      p = psi_ls + psi_pl
+      e = eps_ls + eps_pl
+      values = {p * @unit * (1 + 0.4697e-6 + j2), e * @unit * (1 + j2)}
+
+      if unquote(rates?) do
+        {values,
+         {@unit * ((dpls + dppl) * (1 + 0.4697e-6 + j2) - p * 2.7774e-6),
+          @unit * ((dels + depl) * (1 + j2) - e * 2.7774e-6)}}
+      else
+        values
+      end
+    end
   end
 
+  @fw [
+    [0.0000000260, -0.000002788, -0.00031238, 0.4932044, 10.556378, -0.052928],
+    [-0.0000000176, -0.000000440, 0.00053289, 0.0511268, -46.811016, 84381.412819],
+    [-0.0000000148, -0.000026452, -0.00018522, 1.5584175, 5038.481484, -0.041775],
+    [-0.0000000434, -0.000000576, 0.00200340, -0.0001831, -46.836769, 84381.406]
+  ]
+  @fw_rates for row <- @fw, do: Enum.zip_with(row, 5..1//-1, &Kernel.*/2)
   @doc "Fukushima–Williams bias-precession angles γ̄, φ̄, ψ̄, ε, in radians."
-  def pfw06(t) do
-    {
-      @as2r * poly(t, [0.0000000260, -0.000002788, -0.00031238, 0.4932044, 10.556378, -0.052928]),
-      @as2r *
-        poly(t, [-0.0000000176, -0.000000440, 0.00053289, 0.0511268, -46.811016, 84381.412819]),
-      @as2r *
-        poly(t, [-0.0000000148, -0.000026452, -0.00018522, 1.5584175, 5038.481484, -0.041775]),
-      @as2r *
-        poly(t, [-0.0000000434, -0.000000576, 0.00200340, -0.0001831, -46.836769, 84381.406])
-    }
-  end
+  def pfw06(t), do: angles(t, @fw)
+  defp angles(t, terms), do: terms |> Enum.map(&(@as2r * poly(t, &1))) |> List.to_tuple()
 
   defp fw_matrix({gamma, phi, psi, eps}) do
     Matrix.rx(-eps)
@@ -104,7 +157,10 @@ defmodule Orbital.Astro.EarthOrientation.Model do
 
   def xy({_, _, {x, y, _}}), do: {x, y}
 
-  def s06(t, x, y) do
+  def s06(t, x, y), do: elem(locator(t, x, y, 0, 0, false), 0)
+
+  defp locator(t, x, y, dx, dy, rates?) do
+    {dl, dlp, df, dd, dom} = lunar_rates(t)
     {l, lp, f, d, om} = lunar(t, 1_287_104.793048, 1_072_260.703692)
     ve = venus(t)
     ea = earth(t)
@@ -118,18 +174,55 @@ defmodule Orbital.Astro.EarthOrientation.Model do
       {94.00e-6, Coefficients.s0()}
     ]
 
-    sum =
-      Enum.reduce(orders, 15.62e-6, fn {constant, rows}, acc ->
-        w =
-          Enum.reduce(rows, constant, fn {nl, nlp, nf, nd, nom, nve, nea, npa, s, c}, w ->
+    {sum, dsum} =
+      Enum.reduce(orders, {15.62e-6, 0.0}, fn {constant, rows}, {acc, dacc} ->
+        {w, dw} =
+          Enum.reduce(rows, {constant, 0.0}, fn {nl, nlp, nf, nd, nom, nve, nea, npa, s, c},
+                                                {w, dw} ->
             a = nl * l + nlp * lp + nf * f + nd * d + nom * om + nve * ve + nea * ea + npa * pa
-            w + s * :math.sin(a) + c * :math.cos(a)
+            si = :math.sin(a)
+            co = :math.cos(a)
+
+            derivative =
+              if rates? do
+                da =
+                  nl * dl + nlp * dlp + nf * df + nd * dd + nom * dom + nve * 1021.3285546211 +
+                    nea * 628.3075849991 + npa * (0.024381750 + 2 * 0.00000538691 * t)
+
+                dw + (s * co - c * si) * da
+              else
+                dw
+              end
+
+            {w + s * si + c * co, derivative}
           end)
 
-        w + t * acc
+        {w + t * acc, dw + acc + t * dacc}
       end)
 
-    sum * @as2r - x * y / 2
+    {sum * @as2r - x * y / 2, dsum * @as2r - (x * dy + y * dx) / 2}
+  end
+
+  @doc "Nominal X,Y,s and their TT derivatives in radians per second."
+  def xys_rates(tt) do
+    t = centuries(tt)
+    {g, p, q, e} = pfw06(t)
+    {dg, dp, dq, de} = angles(t, @fw_rates)
+    {{psi, eps}, {dpsi, deps}} = nutation(t, true)
+    {row1, row2, {x, y, _}} = fw_matrix({g, p, q + psi, e + eps})
+    # Compose the four passive rotations. Row 3 of M' is wy row1 − wx row2.
+    {a, b, c} = Matrix.rotate(Matrix.rx(p), {0, 0, dg})
+    {u, v, w} = Matrix.rotate(Matrix.rz(-q - psi), {a + dp, b, c})
+    {i, j, _} = Matrix.rotate(Matrix.rx(-e - eps), {u, v, w - dq - dpsi})
+
+    {dx, dy, _} =
+      Orbital.Foundation.Vector3.subtract(
+        Orbital.Foundation.Vector3.scale(row1, j),
+        Orbital.Foundation.Vector3.scale(row2, i - de - deps)
+      )
+
+    {s, ds} = locator(t, x, y, dx, dy, true)
+    {{x, y, s}, {centuries(dx), centuries(dy), centuries(ds)}}
   end
 
   def xys(tt_seconds) do
@@ -212,14 +305,24 @@ defmodule Orbital.Astro.EarthOrientation.Model do
 
   def sp(t), do: -47.0e-6 * @as2r * t
 
-  def polar(xp, yp, sp),
-    do: Matrix.rx(-yp) |> Matrix.multiply(Matrix.ry(-xp)) |> Matrix.multiply(Matrix.rz(sp))
+  # Rx(−yp) Ry(−xp) Rz(s′), omitting products with zeros and ones.
+  def polar(xp, yp, sp) do
+    cx = :math.cos(xp)
+    sx = :math.sin(xp)
+    cy = :math.cos(yp)
+    sy = :math.sin(yp)
+    c = :math.cos(sp)
+    s = :math.sin(sp)
+
+    {{cx * c, cx * s, sx}, {sy * sx * c - cy * s, sy * sx * s + cy * c, -sy * cx},
+     {-cy * sx * c - sy * s, -cy * sx * s + sy * c, cy * cx}}
+  end
 
   # Keep timeline.rs in sync. IlluminationBatchTest checks packed states byte for byte.
   def celestial(x, y, s) do
     a = 1 / (1 + :math.sqrt(1 - x * x - y * y))
 
-    Matrix.multiply(
+    Matrix.spin(
       Matrix.rz(-s),
       {{1 - a * x * x, -a * x * y, -x}, {-a * x * y, 1 - a * y * y, -y},
        {x, y, 1 - a * (x * x + y * y)}}
