@@ -79,14 +79,14 @@ defmodule Orbital.Ccsds.AcmTest do
       assert {:error, :unknown_history} = Acm.covariances(m, 6)
 
       for i <- 0..5 do
-        {:ok, %{units: u, samples: [{+0.0, diag}]}} = Acm.covariances(m, i)
+        {:ok, %{units: u, samples: [{_, diag}]}} = Acm.covariances(m, i)
         assert length(u) == tuple_size(diag)
       end
 
       assert {:ok, ^bytes} = Acm.encode(m, format: fmt)
     end
 
-    assert Enum.map(message("g7").determination.sensors, & &1["SENSOR_NUMBER"]) == [1, 2, 5, 6]
+    assert Enum.map(message("g7").determination.children, & &1["SENSOR_NUMBER"]) == [1, 2, 5, 6]
   end
 
   test "wire-only derivatives and invalid rotations fail explicitly at conversion" do
@@ -300,6 +300,89 @@ defmodule Orbital.Ccsds.AcmTest do
 
       assert {:error, %{reason: :invalid_unit, keyword: "WET_MASS", line: ^line}} =
                Acm.decode(bad)
+    end
+  end
+
+  test "ACM block multiplicities, nesting and keyword order are strict in both encodings" do
+    for fmt <- [:kvn, :xml] do
+      {:ok, data} = Acm.encode(message("exchange"), format: fmt)
+      lines = String.split(data, "\n")
+      field = fn k, v -> if fmt == :kvn, do: "#{k} = #{v}", else: "<#{k}>#{v}</#{k}>" end
+      start = fn k -> if fmt == :kvn, do: String.upcase(k) <> "_START", else: "<#{k}>" end
+      stop = fn k -> if fmt == :kvn, do: String.upcase(k) <> "_STOP", else: "</#{k}>" end
+      comment = if fmt == :kvn, do: "COMMENT late", else: "<COMMENT>late</COMMENT>"
+      sensor = if fmt == :kvn, do: "SENSOR_START", else: "<sensorData/>"
+
+      insert = fn before, extra, offset, reason, keyword ->
+        i = if is_integer(before), do: before, else: Enum.find_index(lines, &(&1 == before))
+        bad = List.insert_at(lines, i, extra) |> Enum.join("\n")
+        line = i + offset + 1
+
+        assert {:error, %ParseError{reason: ^reason, keyword: ^keyword, line: ^line}} =
+                 Acm.decode(bad)
+      end
+
+      for {prior, illegal} <- [
+            {"phys", "phys"},
+            {"ad", "ad"},
+            {"user", "user"},
+            {"cov", "phys"},
+            {"man", "att"}
+          ] do
+        i = Enum.find_index(lines, &(&1 == stop.(prior)))
+
+        insert.(
+          i + 1,
+          if(fmt == :xml, do: "<#{illegal}/>", else: start.(illegal)),
+          0,
+          :unexpected_block,
+          illegal
+        )
+      end
+
+      insert.(
+        start.("phys"),
+        sensor,
+        0,
+        :unexpected_block,
+        if(fmt == :xml, do: "sensorData", else: "sensor")
+      )
+
+      insert.(field.("SENSOR_NUMBER", 1), comment, 0, :unexpected_comment, "COMMENT")
+      insert.(field.("REF_FRAME_B", "SC_BODY_1"), comment, 0, :unexpected_comment, "COMMENT")
+
+      insert.(
+        field.("NUMBER_STATES", 7),
+        field.("ATT_TYPE", "QUATERNION"),
+        1,
+        :unexpected_keyword,
+        "NUMBER_STATES"
+      )
+
+      insert.(
+        field.("RATE_TYPE", "ANGVEL"),
+        field.("EULER_ROT_SEQ", "XYZ"),
+        2,
+        :unexpected_keyword,
+        "EULER_ROT_SEQ"
+      )
+
+      insert.(stop.("ad"), field.("SIGMA_U", "0.1"), 0, :unexpected_keyword, "SIGMA_U")
+      insert.(stop.("phys"), field.("NOT_A_FIELD", 1), 0, :unknown_keyword, "NOT_A_FIELD")
+
+      i = Enum.find_index(lines, &(&1 == start.("ad")))
+      {head, ad} = Enum.split(lines, i)
+
+      bad =
+        head ++
+          Enum.map(ad, fn line ->
+            if line == field.("NUMBER_STATES", 6), do: field.("NUMBER_STATES", 5), else: line
+          end)
+
+      n = Enum.find_index(lines, &(&1 == stop.("ad"))) + 1
+
+      assert {:error, %ParseError{reason: :invalid_value, keyword: "NUMBER_STATES", line: ^n}} =
+               Acm.decode(Enum.join(bad, "\n"))
     end
   end
 end

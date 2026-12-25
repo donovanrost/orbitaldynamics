@@ -9,9 +9,14 @@ import org.orekit.files.ccsds.utils.generation.*;
 
 /** Compare raw A-to-B action before any attitude-provider endpoint reversal. */
 public class AcmExchange {
-    static String truth(AcmData data) {
+    static String truth(Acm acm) {
+        var data = acm.getData();
+        var origin = acm.getMetadata().getEpochT0();
+        var offsets = new StringJoiner(",", "[", "]");
         var states = new StringJoiner(",", "[", "]");
         for (var history : data.getAttitudeBlocks()) {
+            offsets.add(Arrays.toString(history.getAttitudeStates().stream()
+                .mapToDouble(s -> s.getDate().durationFrom(origin)).toArray()));
             var sample = history.getAttitudeStates().getFirst();
             if (sample.getRateElementsType() == RateElementsType.GYRO_BIAS) {
                 states.add(Arrays.toString(sample.getElements()));
@@ -21,6 +26,8 @@ public class AcmExchange {
         }
         var cov = new StringJoiner(",", "[", "]");
         for (var history : data.getCovarianceBlocks()) {
+            offsets.add(Arrays.toString(history.getCovariances().stream()
+                .mapToDouble(s -> s.getDate().durationFrom(origin)).toArray()));
             var matrix = history.getCovariances().getFirst().getMatrix();
             var diag = new double[matrix.getRowDimension()];
             for (int i = 0; i < diag.length; ++i) diag[i] = matrix.getEntry(i, i);
@@ -31,7 +38,7 @@ public class AcmExchange {
         var q = m.get(1).getTargetAttitude();
         var ad = data.getAttitudeDeterminationBlock();
         var sensor = ad.getSensorsUsed().getFirst();
-        return "{\"states\":" + states + ",\"covariances\":" + cov +
+        return "{\"offsets\":" + offsets + ",\"states\":" + states + ",\"covariances\":" + cov +
             ",\"masses\":[" + p.getWetMass() + "," + p.getDryMass() + "]" +
             ",\"cp\":" + Arrays.toString(p.getCenterOfPressure().toArray()) +
             ",\"times\":[" + m.get(0).getBeginTime() + "," + m.get(0).getDuration() + "," +
@@ -52,11 +59,11 @@ public class AcmExchange {
         if (common.getData().getAttitudeBlocks().size() != 6) throw new AssertionError("missing history");
         for (var fmt : new String[]{"kvn", "xml"}) {
             var acm = new ParserBuilder().buildAcmParser().parseMessage(new DataSource(Path.of("input." + fmt).toFile()));
-            Files.writeString(Path.of(fmt + ".json"), truth(acm.getData()));
+            Files.writeString(Path.of(fmt + ".json"), truth(acm));
             var output = new StringBuilder();
             var name = "acm." + fmt;
-            try (Generator gen = fmt.equals("xml") ? new XmlGenerator(output, 2, name, 0, false, null)
-                                                   : new KvnGenerator(output, 20, name, 0, 0)) {
+            try (Generator gen = fmt.equals("xml") ? new XmlGenerator(output, 2, name, 30, false, null)
+                                                   : new KvnGenerator(output, 20, name, 30, 0)) {
                 new WriterBuilder().buildAcmWriter().writeMessage(gen, acm);
             }
             Files.writeString(Path.of(name), output);

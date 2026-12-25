@@ -44,9 +44,9 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Kvn do
 
   defp consume({:raw, t}, b, n) do
     sections =
-      if Keyword.has_key?(b.spec.sections, :determination),
-        do: [{:sensor, "sensor"} | b.spec.sections],
-        else: b.spec.sections
+      Enum.reduce(b.spec.children, b.spec.sections, fn {_, child}, acc ->
+        [{child.kind, child.kvn} | acc]
+      end)
 
     case String.split(t, "_") do
       [name, action] when action in ["START", "STOP"] ->

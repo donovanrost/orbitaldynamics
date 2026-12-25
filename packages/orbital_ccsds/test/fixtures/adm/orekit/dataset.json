@@ -40,7 +40,7 @@
         },
         {
           "name": "AcmExchange.java",
-          "sha256": "ff91308fc2018c46febdab143628b23e5580641a181b0471045f86abe2d10a0b"
+          "sha256": "865c9e04be21ee3b0048e677032fd61ad5aaa18a6521edb2c0020efdd1903bd4"
         },
         {
           "name": "exchange.sh",
@@ -48,11 +48,11 @@
         },
         {
           "name": "encode.exs",
-          "sha256": "24dd97b347f3ac268627139a83ff48d9369bd85d30c62f340633c92cbcca4c09"
+          "sha256": "06475d464d320eee90f87cbd92af8b5bd25dd6a1a84421e89c326a364fe89552"
         },
         {
           "name": "exchange.kvn",
-          "sha256": "95c311c7a0304eda9b8850192a2d6554c19ff45855f9f85fb9cecd5e8b494d89"
+          "sha256": "55f91a03c806e3e7b919983a4859b9656f4ed0cd4326c2bd15a60ef7ac922f71"
         }
       ]
     }
@@ -61,20 +61,20 @@
     {
       "name": "acm.json",
       "role": "reference",
-      "sha256": "5355b90c562e49955542d17089b3823a7fe09b60c5851bc600506af7923fc3ad",
-      "byte_count": 4102
+      "sha256": "e056a04e102109656f4c76a8eeada91a03a3dfa7444996360205c2850c4c541a",
+      "byte_count": 4446
     },
     {
       "name": "acm.kvn",
       "role": "reference",
-      "sha256": "a1615a6eea12b5431c527df70225f887330ef9bd4b89f1fc3f708625d5c79bf1",
-      "byte_count": 3264
+      "sha256": "87485786c877b3b2b58e4c6cf3dc7090c26b7944bca03b270fbdeea193c91992",
+      "byte_count": 3321
     },
     {
       "name": "acm.xml",
       "role": "reference",
-      "sha256": "672fc83a3f5b1a57ac6aa49c7c7a08125bd593cb0af0742c61711ca6c4582eaa",
-      "byte_count": 5039
+      "sha256": "267b37f61c5508f96a320472d06a7c5a83e4d2fcfde0ce72fce1187aa5ccf249",
+      "byte_count": 5125
     },
     {
       "name": "aem-1.0-body-a.kvn",
@@ -185,6 +185,6 @@
       "byte_count": 4473
     }
   ],
-  "sha256": "a3d561846f62f1eb6d350139787b83654be2b2d1d87f41cce6d72720446aa1e0",
-  "byte_count": 71197
+  "sha256": "449a890dcb3310b95917f0fc0972b188562ed569393f4e512c21f25fdf7bf1be",
+  "byte_count": 71684
 }

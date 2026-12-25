@@ -310,21 +310,27 @@ defmodule Orbital.Ccsds.Ocm.Fields do
   @history [:trajectory, :covariance, :maneuver]
   @rank @sections |> Keyword.keys() |> Enum.with_index() |> Map.new()
 
-  def config,
-    do: %{
-      type: :ocm,
-      version: "3.0",
-      id: "CCSDS_OCM_VERS",
-      elements: "OCM_DATA_ELEMENTS",
-      model: Orbital.Ccsds.Ocm,
-      sections: @sections,
-      ranks: @rank,
-      histories: @history,
-      lists: %{trajectory: :trajectories, covariance: :covariances, maneuver: :maneuvers},
-      ordered: false,
-      fields: __MODULE__,
-      layout: Orbital.Ccsds.Ocm.Layout
-    }
+  @config %{
+    type: :ocm,
+    version: "3.0",
+    id: "CCSDS_OCM_VERS",
+    elements: "OCM_DATA_ELEMENTS",
+    model: Orbital.Ccsds.Ocm,
+    sections: @sections,
+    ranks: @rank,
+    labels:
+      Map.put(Map.new(@sections, fn {k, v} -> {k, String.upcase(v)} end), :trajectory, "ORB"),
+    basis_keys: ~w(TRAJ_BASIS COV_BASIS),
+    lines: %{"traj" => "trajLine", "cov" => "covLine", "man" => "manLine"},
+    list_histories: [:maneuver],
+    children: %{},
+    histories: @history,
+    lists: %{trajectory: :trajectories, covariance: :covariances, maneuver: :maneuvers},
+    ordered: false,
+    fields: __MODULE__,
+    layout: Orbital.Ccsds.Ocm.Layout
+  }
+  def config, do: @config
 
   def opening(:orbit_determination, counts, n) when not is_map_key(counts, :perturbations),
     do: ParseError.fail(:missing_keyword, n, "PERT")

@@ -101,20 +101,21 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Writer do
         {[], b}
       end
 
-    if block.sensors != [] and kind != :determination,
-      do: ParseError.fail(:unexpected_block, nil, "SENSOR")
+    child = b.spec.children[kind]
+    if block.children != [] and is_nil(child), do: ParseError.fail(:unexpected_block, nil, kind)
 
-    {sensors, b} =
-      Enum.map_reduce(block.sensors, b, fn fields, b ->
-        section(%Block{kind: :sensor, fields: fields}, b)
+    {children, b} =
+      Enum.map_reduce(block.children, b, fn fields, b ->
+        section(%Block{kind: child.kind, fields: fields}, b)
       end)
 
-    content = [comments, entries, rows, sensors]
+    content = [comments, entries, rows, children]
 
     tag =
-      if kind == :sensor,
-        do: if(b.format == :xml, do: "sensorData", else: "sensor"),
-        else: b.spec.sections[kind]
+      case b.parent do
+        nil -> b.spec.sections[kind]
+        {_, _, _, nested} -> Map.fetch!(nested, b.format)
+      end
 
     data =
       cond do

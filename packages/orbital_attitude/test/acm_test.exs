@@ -62,4 +62,37 @@ defmodule Orbital.Attitude.AcmTest do
       assert {:error, ^error} = Acm.from_message(%{m | attitudes: [b, other]}, 1)
     end
   end
+
+  test "UTC relative and absolute samples agree on a continuous TAI timeline across a leap" do
+    labels = ~w(2016-12-31T23:59:59 2016-12-31T23:59:60 2017-01-01T00:00:00)
+    {:ok, origin} = Ccsds.Epoch.to_tai(hd(labels))
+    start = Orbital.Foundation.Epoch.to_seconds(origin)
+
+    for tags <- [labels, [0.0, 1.0, 2.0]] do
+      rows = Enum.map_join(tags, "\n", &"#{&1} 0 0 0 1 0 0 0")
+
+      bytes = """
+      CCSDS_ACM_VERS = 2.0
+      CREATION_DATE = 2016-12-31T12:00:00
+      ORIGINATOR = TEST
+      META_START
+      OBJECT_NAME = TEST
+      TIME_SYSTEM = UTC
+      EPOCH_TZERO = 2016-12-31T23:59:59
+      META_STOP
+      ATT_START
+      REF_FRAME_A = EME2000
+      REF_FRAME_B = SC_BODY_1
+      NUMBER_STATES = 7
+      ATT_TYPE = QUATERNION
+      RATE_TYPE = ANGVEL
+      #{rows}
+      ATT_STOP
+      """
+
+      assert {:ok, %{time_scale: :tai, frame: frame, segments: [segment]}} = Acm.decode(bytes)
+      assert frame == Frame.earth_inertial_j2000()
+      assert Profile.sample_epochs(segment) == [start, start + 1, start + 2]
+    end
+  end
 end

@@ -202,32 +202,29 @@ determine widths and column units. Unknown codes fail at decode.
 
 ### OCM measurements
 
-Warm median of three runs in µs per row on OTP 29, 100,000 one-second
-Cartesian position and velocity samples. OCM defaults to relative tags in this benchmark. The covariance workload has 21 LTM entries per row.
+Warm median of three in µs per row on OTP 29 with a one-million-word
+minimum process heap (`+hms 1000000`). The 100,000 one-second CARTPV rows
+use relative tags unless marked absolute. Covariances have 21 LTM entries.
+The fold consumes 64 KiB file chunks. Binary decode includes the input.
 
-| Input | Decode | Encode | Decode file | Counting fold | Stream |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| OCM KVN | 2.97 | 1.56 | 2.93 | 1.77 | 1.88 |
-| OCM KVN absolute UTC | 3.18 | 1.94 | — | — | — |
-| OCM XML | 3.94 | 1.40 | 4.04 | 2.51 | 2.53 |
-| OCM XML absolute UTC | 4.06 | 1.20 | — | — | — |
-| Covariance KVN | 6.97 | 6.41 | 6.87 | 4.08 | 3.91 |
-| Covariance XML | 8.43 | 6.41 | 8.74 | 4.92 | 4.97 |
+| Input | Decode | Encode | Fold |
+| --- | ---: | ---: | ---: |
+| OCM KVN | 1.37 | 0.68 | 1.36 |
+| OCM KVN absolute UTC | 1.59 | 0.84 | 1.50 |
+| OCM XML | 2.15 | 0.67 | 2.06 |
+| OCM XML absolute UTC | 2.33 | 0.91 | 2.21 |
+| Covariance KVN | 2.55 | 1.60 | 2.38 |
+| Covariance XML | 3.42 | 1.75 | 3.22 |
 
-Collected OCM decode at one million rows took 3.11 µs/row KVN and 4.09
-µs/row XML. Peak RSS in MiB includes Mix startup in fresh VMs. The fold
-and stream read 64 KiB chunks. Binary decode includes the input.
-
-| Format | Fold 10k | Fold 100k | Fold 1M | Stream 1M | OCM decode 1M |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| KVN | 165 | 183 | 174 | 183 | 258 |
-| XML | 178 | 171 | 171 | 172 | 280 |
+At one million relative-tag CARTPV rows, binary decode took 1.40 µs/row
+for KVN and 2.13 for XML. Peak RSS in fresh VMs without Mix was 219 MiB
+and 239 MiB respectively.
 
 From `packages/orbital_bench`, run
 `MIX_ENV=test mix run dev/ccsds.exs ocm /tmp/ocm.xml 100000 xml ocm`.
 Select `kvn`, `xml` or `indented` and `ocm`, `absolute`, `cov`, `both` or `oem`.
 For OEM use a basename containing `oem`. Use a `.kvn` suffix for KVN.
-Then run `MIX_ENV=test /usr/bin/time -l mix run --no-compile dev/ccsds.exs ocm-measure /tmp/ocm.xml decode 3`,
+Then run `MIX_ENV=test ERL_FLAGS="+hms 1000000" /usr/bin/time -l mix run --no-compile dev/ccsds.exs ocm-measure /tmp/ocm.xml decode 3`,
 substituting `encode`, `file`, `reduce` or `stream` for `decode`.
 See the [Annex G fixtures and offline checks](test/fixtures/ocm/README.md).
 
@@ -352,8 +349,8 @@ The reader does not infer a global span from different histories and maneuvers.
 The message has a header, metadata and metadata comments. The lists
 `attitudes`, `covariances` and `maneuvers` and optional `physical`, `determination`
 and `user_defined` contain `Orbital.Ccsds.Ndm.Comprehensive.Block` structs.
-Maneuvers are keyword blocks. Determination has an ordered `sensors` list of
-field maps. Sensor numbers must increase and may have gaps. USER keys retain
+Maneuvers are keyword blocks. The determination block stores its ordered
+sensor field maps in `determination.children`. Sensor numbers must increase and may have gaps. USER keys retain
 the USER_DEFINED_ prefix. Field names are strings and units follow section 5.
 
 ATT and COV events carry lists of native tuples, with a time tag first.
@@ -376,6 +373,8 @@ Other pairings lack a transmitted quaternion sign or Euler branch and return
 Missing rates yield `:unavailable`. Rate-only ATT_TYPE values round-trip and
 return `:unsupported_attitude_type` from the orientation view.
 `Acm.covariances/2` returns type, frame, units and `{tag, diagonal}` samples.
+The unit `"1"` denotes a dimensionless quaternion variance. As in OCM,
+the writer retains signed zero, including `-0.0`, despite section 6.8.5.
 
 | Wire difference | Codec behavior |
 |---|---|

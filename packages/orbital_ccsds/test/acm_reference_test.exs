@@ -27,17 +27,31 @@ defmodule Orbital.Ccsds.AcmReferenceTest do
       compare(other)
       assert other.user_defined == ours.user_defined
       assert other.physical == ours.physical
-      assert other.determination.sensors == ours.determination.sensors
+      assert other.determination.children == ours.determination.children
     end
   end
 
   defp compare(m) do
     assert length(m.attitudes) == 6
 
+    {:ok, origin} = Acm.epoch(m, 0.0)
+    blocks = m.attitudes ++ m.covariances
+    assert length(blocks) == length(@oracle["offsets"])
+
+    for {block, offsets} <- Enum.zip(blocks, @oracle["offsets"]) do
+      elapsed =
+        Enum.map(block.rows, fn row ->
+          {:ok, t} = Acm.epoch(m, elem(row, 0))
+          Orbital.Foundation.Epoch.diff(t, origin)
+        end)
+
+      close(elapsed, offsets, 1.0e-12)
+    end
+
     for {oracle, i} <- Enum.with_index(@oracle["states"]) do
       assert {:ok, view} = Acm.attitudes(m, i)
       assert view.frame_a_class == if(i == 1, do: :spacecraft_body, else: :celestial)
-      [{+0.0, q, r}] = view.samples
+      [{_, q, r} | _] = view.samples
 
       if i == 5 do
         assert {:gyro_bias, bias} = r
@@ -67,7 +81,7 @@ defmodule Orbital.Ccsds.AcmReferenceTest do
     end
 
     for {expected, i} <- Enum.with_index(@oracle["covariances"]) do
-      {:ok, %{units: units, samples: [{+0.0, diag}]}} = Acm.covariances(m, i)
+      {:ok, %{units: units, samples: [{_, diag}]}} = Acm.covariances(m, i)
 
       si =
         Enum.zip_with(Tuple.to_list(diag), units, fn x, u ->
@@ -97,8 +111,8 @@ defmodule Orbital.Ccsds.AcmReferenceTest do
     ad = m.determination
     assert ad.fields["AD_METHOD"] == @oracle["method"]
     assert ad.fields["NUMBER_STATES"] == @oracle["dimension"]
-    assert length(ad.sensors) == @oracle["sensor_count"]
-    sensor = hd(ad.sensors)
+    assert length(ad.children) == @oracle["sensor_count"]
+    sensor = hd(ad.children)
     assert sensor["SENSOR_FREQUENCY"] == @oracle["frequency"]
 
     close(

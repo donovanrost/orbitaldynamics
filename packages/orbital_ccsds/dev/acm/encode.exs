@@ -8,5 +8,5 @@ for fmt <- [:kvn, :xml] do
 end
 
 # Exercise the XML spelling shared by both readers without any preprocessing.
-{:ok, xml} = Acm.encode(%{msg | determination: %{msg.determination | sensors: []}}, format: :xml)
+{:ok, xml} = Acm.encode(%{msg | determination: %{msg.determination | children: []}}, format: :xml)
 File.write!(Path.join(dest, "common.xml"), xml)

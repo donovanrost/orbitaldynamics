@@ -36,6 +36,12 @@ and moves EULER_ROT_SEQ after ATT_TYPE in both formats. It checks rejection
 of the original out-of-order files. Orekit also emits zero process noise for
 unspecified values.
 
+The oracle records every ATT and COV offset from EPOCH_TZERO. The tests
+compare these with differences of Foundation instants, including a second
+row at +12.375 s, a negative covariance offset and an absolute UTC label at
++62.125 s. The Orekit writer uses a 30 s relative-time threshold so that
+all rows in each history use the same time representation.
+
 The comparison uses the raw A-to-B action on three unit vectors for both
 endpoint orders, with a component tolerance of 5 × 10⁻¹⁵. Rates in B agree
 within 10⁻¹³ deg/s. Gyro bias is compared as raw SI values because Orekit

@@ -6,7 +6,7 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Builder do
   defstruct type: nil,
             spec: nil,
             parent: nil,
-            sensors: [],
+            children: [],
             position: -1,
             line_limit: 1_048_576,
             format: :kvn,
@@ -27,6 +27,7 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Builder do
             batch_size: 1024,
             sink: nil,
             acc: nil,
+            pack: false,
             collect: true
 
   def new(spec), do: %__MODULE__{type: spec.type, spec: spec, acc: spec}
@@ -36,12 +37,8 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Builder do
 
   def version(b, _, n), do: ParseError.fail(:unsupported_version, n, b.spec.id)
 
-  def open(%{kind: :determination} = b, :sensor, _) do
-    %{b | kind: :sensor, parent: {b.fields, b.comments}, fields: %{}, comments: [], position: -1}
-  end
-
   def open(%{kind: nil} = b, kind, n) do
-    rank = b.spec.ranks[kind] || ParseError.fail(:unexpected_block, n, kind)
+    rank = b.spec.ranks[kind] || ParseError.fail(:unexpected_block, n, name(b, kind))
     key = b.spec.sections[kind]
 
     if rank < b.rank or (rank == b.rank and not Map.has_key?(b.spec.lists, kind)) or
@@ -56,7 +53,7 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Builder do
           nil
 
         [head | tail] ->
-          if head != if(kind == :trajectory, do: "ORB", else: String.upcase(key)),
+          if head != b.spec.labels[kind],
             do: ParseError.fail(:invalid_value, n, b.spec.elements)
 
           tail
@@ -77,10 +74,32 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Builder do
     }
   end
 
-  def open(b, kind, n), do: ParseError.fail(:unexpected_block, n, b.spec.sections[kind])
+  def open(b, kind, n) do
+    case b.spec.children[b.kind] do
+      %{kind: ^kind} = child ->
+        %{
+          b
+          | kind: kind,
+            parent: {b.kind, b.fields, b.comments, child},
+            fields: %{},
+            comments: [],
+            position: -1
+        }
+
+      _ ->
+        ParseError.fail(:unexpected_block, n, name(b, kind))
+    end
+  end
+
+  defp name(b, kind),
+    do:
+      b.spec.sections[kind] ||
+        Enum.find_value(b.spec.children, "header", fn {_, child} ->
+          if child.kind == kind, do: child.kvn
+        end)
 
   def comment(%{fields: f, layout: nil, kind: k} = b, text, _)
-      when map_size(f) == 0 and k not in [nil, :sensor] and b.sensors == [],
+      when map_size(f) == 0 and k != nil and is_nil(b.parent) and b.children == [],
       do: %{b | comments: [:binary.copy(text) | b.comments]}
 
   def comment(_, _, n), do: ParseError.fail(:unexpected_comment, n, "COMMENT")
@@ -96,14 +115,14 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Builder do
 
         :binary.copy(text)
       else
-        Fields.parse(b.spec.fields, b.kind, key, text, unit, b.format, n)
+        Fields.parse(b.spec, b.kind, key, text, unit, b.format, n)
       end
 
     pos =
       if b.spec.ordered and b.kind != :user_defined do
         i = Enum.find_index(b.spec.fields.table(b.kind), &(elem(&1, 0) == key))
 
-        if i <= b.position or (b.kind == :determination and b.sensors != []),
+        if i <= b.position or (is_nil(b.parent) and b.children != []),
           do: ParseError.fail(:unexpected_keyword, n, key)
 
         i
@@ -123,7 +142,7 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Builder do
     b.spec.fields.validate(b.kind, f, n)
 
     %Block{
-      sensors: Enum.reverse(b.sensors),
+      children: Enum.reverse(b.children),
       kind: b.kind,
       fields: f,
       comments: Enum.reverse(b.comments)
@@ -134,7 +153,13 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Builder do
     unless kind in b.spec.histories, do: ParseError.fail(:unexpected_line, n, "data")
     block = block(b, n)
     layout = b.spec.layout.new(kind, block.fields, b.metadata, n)
-    emit(%{b | layout: layout, fields: block.fields}, {:history_start, kind, b.index, block})
+    # Only collection retains parsed calendar keys alongside the raw rows.
+    pack = match?(%Collector{}, b.acc) and kind not in b.spec.list_histories
+
+    emit(
+      %{b | layout: layout, fields: block.fields, pack: pack},
+      {:history_start, kind, b.index, block}
+    )
   end
 
   def prepare(b, _), do: b
@@ -145,7 +170,7 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Builder do
     b = advance(b, row, n)
 
     row =
-      if is_tuple(b.order) and b.sink == (&Collector.event/2) and elem(b.layout, 2) == nil,
+      if is_tuple(b.order) and b.pack,
         do: {row, b.order},
         else: row
 
@@ -162,20 +187,21 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Builder do
   defp flush(%{rows: []} = b), do: b
   defp flush(b), do: emit(%{b | rows: []}, {:rows, b.kind, b.index, Enum.reverse(b.rows)})
 
-  def close(%{kind: :sensor, parent: {fields, comments}} = b, :sensor, n) do
-    f = b.spec.fields.defaults(:sensor, b.fields, n)
-    b.spec.fields.validate(:sensor, f, n)
+  def close(%{kind: kind, parent: {parent, fields, comments, child}} = b, kind, n) do
+    f = b.spec.fields.defaults(kind, b.fields, n)
+    b.spec.fields.validate(kind, f, n)
+    key = child.sequence
 
-    if b.sensors != [] and hd(b.sensors)["SENSOR_NUMBER"] >= f["SENSOR_NUMBER"],
-      do: ParseError.fail(:invalid_value, n, "SENSOR_NUMBER")
+    if key != nil and b.children != [] and hd(b.children)[key] >= f[key],
+      do: ParseError.fail(:invalid_value, n, key)
 
     %{
       b
-      | kind: :determination,
+      | kind: parent,
         fields: fields,
         comments: comments,
         parent: nil,
-        sensors: [f | b.sensors]
+        children: [f | b.children]
     }
   end
 
@@ -186,7 +212,7 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Builder do
       b
       | kind: nil,
         position: -1,
-        sensors: [],
+        children: [],
         fields: %{},
         comments: [],
         layout: nil,
@@ -198,7 +224,7 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Builder do
     }
   end
 
-  def close(b, k, n), do: ParseError.fail(:unexpected_block, n, b.spec.sections[k] || "header")
+  def close(b, k, n), do: ParseError.fail(:unexpected_block, n, name(b, k))
 
   defp complete(%{kind: k, index: i} = b, n) when is_integer(i) do
     if b.count == 0, do: ParseError.fail(:missing_data, n, b.spec.sections[k])
@@ -231,7 +257,7 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Builder do
   end
 
   def finish(b, n) do
-    if b.kind != nil, do: ParseError.fail(:unclosed_block, n, b.spec.sections[b.kind] || "header")
+    if b.kind != nil, do: ParseError.fail(:unclosed_block, n, name(b, b.kind))
     unless b.metadata, do: ParseError.fail(:missing_keyword, n, "META_START")
     unless b.expected in [nil, []], do: ParseError.fail(:invalid_value, n, b.spec.elements)
     b.acc

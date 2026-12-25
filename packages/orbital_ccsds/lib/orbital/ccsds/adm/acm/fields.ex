@@ -13,21 +13,28 @@ defmodule Orbital.Ccsds.Acm.Fields do
     user_defined: "user"
   ]
   @rank @sections |> Keyword.keys() |> Enum.with_index() |> Map.new()
-  def config,
-    do: %{
-      type: :acm,
-      version: "2.0",
-      id: "CCSDS_ACM_VERS",
-      elements: "ACM_DATA_ELEMENTS",
-      model: Orbital.Ccsds.Acm,
-      sections: @sections,
-      ranks: @rank,
-      histories: [:attitude, :covariance],
-      lists: %{attitude: :attitudes, covariance: :covariances, maneuver: :maneuvers},
-      ordered: true,
-      fields: __MODULE__,
-      layout: __MODULE__
-    }
+  @config %{
+    type: :acm,
+    version: "2.0",
+    id: "CCSDS_ACM_VERS",
+    elements: "ACM_DATA_ELEMENTS",
+    model: Orbital.Ccsds.Acm,
+    sections: @sections,
+    ranks: @rank,
+    labels: Map.new(@sections, fn {k, v} -> {k, String.upcase(v)} end),
+    basis_keys: ~w(ATT_BASIS COV_BASIS),
+    lines: %{"att" => "attLine", "cov" => "covLine"},
+    list_histories: [],
+    children: %{
+      determination: %{kind: :sensor, kvn: "sensor", xml: "sensorData", sequence: "SENSOR_NUMBER"}
+    },
+    histories: [:attitude, :covariance],
+    lists: %{attitude: :attitudes, covariance: :covariances, maneuver: :maneuvers},
+    ordered: true,
+    fields: __MODULE__,
+    layout: __MODULE__
+  }
+  def config, do: @config
 
   @widths %{
     "QUATERNION" => 4,

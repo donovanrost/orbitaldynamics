@@ -65,11 +65,11 @@
   },
   "truth.ccsds.adm": {
     "dataset": {
-      "ref": "truth.ccsds.adm@sha256:a3d561846f62f1eb6d350139787b83654be2b2d1d87f41cce6d72720446aa1e0",
+      "ref": "truth.ccsds.adm@sha256:449a890dcb3310b95917f0fc0972b188562ed569393f4e512c21f25fdf7bf1be",
       "version": "1"
     },
     "path": "orbital_ccsds/test/fixtures/adm/orekit",
-    "sha256": "82c5917876883f65df936b64cd1a5b3bd15b1a7abf0e04a8e488ed63ceea1066"
+    "sha256": "37b91f9b7188501ee089d12177beb0c72b7773065e940137957895cffc76f42a"
   },
   "truth.ccsds.cdm": {
     "dataset": {

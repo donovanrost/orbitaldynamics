@@ -1,6 +1,6 @@
 defmodule Orbital.Ccsds.Ndm.Comprehensive.Block do
   @moduledoc "Section fields, leading comments and, for a history, enumerable native-unit rows."
-  defstruct [:kind, fields: %{}, comments: [], rows: [], sensors: []]
+  defstruct [:kind, fields: %{}, comments: [], rows: [], children: []]
 end
 
 defmodule Orbital.Ccsds.Ndm.Comprehensive.History do

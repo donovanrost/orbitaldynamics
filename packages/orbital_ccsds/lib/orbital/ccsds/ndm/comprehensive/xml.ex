@@ -1,7 +1,6 @@
 defmodule Orbital.Ccsds.Ndm.Comprehensive.Xml do
   @moduledoc false
   alias Orbital.Ccsds.{ParseError, Ndm.Comprehensive.Builder, Ndm.Comprehensive.Collector}
-  @lines %{"traj" => "trajLine", "cov" => "covLine", "man" => "manLine", "att" => "attLine"}
   def new(spec, v, n), do: Builder.version(%{Builder.new(spec) | format: :xml}, v, n)
   def metadata(b, n), do: Builder.open(b, :metadata, n)
 
@@ -9,19 +8,6 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Xml do
     a = Builder.finish(b, n)
     if b.collect, do: Collector.finish(a), else: a
   end
-
-  def container?(tag),
-    do:
-      tag in ["header", "metadata"] or tag in ~w(traj phys cov man pert od user att ad sensorData)
-
-  def attribute?("USER_DEFINED", "parameter", "user"), do: true
-
-  def attribute?(tag, "units", parent),
-    do:
-      container?(parent) and parent != "user" and
-        tag not in ["COMMENT", "attLine", "trajLine", "covLine", "manLine"]
-
-  def attribute?(_, _, _), do: false
 
   def start(s, "data", tag, _, n) do
     kind =
@@ -32,13 +18,21 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Xml do
     %{s | builder: b, index: b.index}
   end
 
-  def start(s, "ad", "sensorData", _, n), do: %{s | builder: Builder.open(s.builder, :sensor, n)}
-
   def start(s, parent, tag, _, n) do
-    unless container?(parent) and not container?(tag) and tag not in ~w(body segment data ocm acm),
-      do: ParseError.fail(:unexpected_block, n, tag)
+    b = s.builder
 
-    s
+    case b.spec.children[b.kind] do
+      %{xml: ^tag, kind: child} ->
+        unless b.spec.sections[b.kind] == parent, do: ParseError.fail(:unexpected_block, n, tag)
+        %{s | builder: Builder.open(b, child, n)}
+
+      _ ->
+        unless s.family.container?(parent) and not s.family.container?(tag) and
+                 tag not in ~w(body segment data) and not is_map_key(s.families, tag),
+               do: ParseError.fail(:unexpected_block, n, tag)
+
+        s
+    end
   end
 
   def stop(s, _, "header", _, n), do: %{s | builder: Builder.close(s.builder, :header, n)}
@@ -49,15 +43,16 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Xml do
   def stop(s, "data", _tag, _, n),
     do: %{s | builder: Builder.close(s.builder, s.builder.kind, n), index: nil}
 
-  def stop(s, "ad", "sensorData", _, n), do: %{s | builder: Builder.close(s.builder, :sensor, n)}
-  def stop(s, _, "COMMENT", value, n), do: %{s | builder: Builder.comment(s.builder, value, n)}
+  def stop(%{builder: %{parent: {_, _, _, %{xml: tag}}}} = s, _, tag, _, n),
+    do: %{s | builder: Builder.close(s.builder, s.builder.kind, n)}
 
-  def stop(s, parent, tag, value, n)
-      when parent in ~w(header metadata) or
-             parent in ~w(traj phys cov man pert od user att ad sensorData) do
+  def stop(s, _, "COMMENT", value, n), do: %{s | builder: Builder.comment(s.builder, value, n)}
+  def stop(s, _, tag, _, _) when tag in ~w(body segment data), do: s
+
+  def stop(s, parent, tag, value, n) do
     b =
       cond do
-        @lines[parent] == tag and s.builder.kind in s.builder.spec.histories ->
+        s.builder.spec.lines[parent] == tag ->
           Builder.line(s.builder, value, n)
 
         parent == "user" and tag == "USER_DEFINED" ->
@@ -72,6 +67,4 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Xml do
 
     %{s | builder: b}
   end
-
-  def stop(s, _, _, _, _), do: s
 end

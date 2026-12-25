@@ -13,11 +13,11 @@ defmodule Orbital.Ccsds.Ndm.Comprehensive.Fields do
   end
 
   def parse(spec, kind, key, text, unit, format, n) do
-    {type, expected} = spec.spec(kind, key, n)
+    {type, expected} = spec.fields.spec(kind, key, n)
 
     # The Blue Book suggests basis labels. Only the schemas restrict them.
     type =
-      if format == :kvn and key in ["TRAJ_BASIS", "COV_BASIS", "ATT_BASIS"], do: :text, else: type
+      if format == :kvn and key in spec.basis_keys, do: :text, else: type
 
     raw = text
 

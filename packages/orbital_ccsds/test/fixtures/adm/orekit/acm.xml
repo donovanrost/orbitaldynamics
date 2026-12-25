@@ -22,6 +22,7 @@
           <ATT_TYPE>QUATERNION</ATT_TYPE>
           <RATE_TYPE>ANGVEL</RATE_TYPE>
           <attLine>0.0 0.0 0.0 0.6 0.8 1.0 2.0 3.0</attLine>
+          <attLine>12.375 0.0 0.0 0.6 0.8 1.0 2.0 3.0</attLine>
         </att>
         <att>
           <REF_FRAME_A>SC_BODY_1</REF_FRAME_A>
@@ -53,7 +54,7 @@
           <REF_FRAME_B>SC_BODY_1</REF_FRAME_B>
           <NUMBER_STATES>9</NUMBER_STATES>
           <ATT_TYPE>DCM</ATT_TYPE>
-          <attLine>0.0 0.0 -1.0 0.0 1.0 0.0 0.0 0.0 0.0 1.0</attLine>
+          <attLine>2000-01-01T12:01:02.125 0.0 -1.0 0.0 1.0 0.0 0.0 0.0 0.0 1.0</attLine>
         </att>
         <att>
           <REF_FRAME_A>EME2000</REF_FRAME_A>
@@ -79,7 +80,7 @@
         <cov>
           <COV_REF_FRAME>SC_BODY_1</COV_REF_FRAME>
           <COV_TYPE>ANGLE_GYROBIAS</COV_TYPE>
-          <covLine>0.0 1.0 2.0 3.0 4.0 5.0 6.0</covLine>
+          <covLine>-2.25 1.0 2.0 3.0 4.0 5.0 6.0</covLine>
         </cov>
         <cov>
           <COV_REF_FRAME>SC_BODY_1</COV_REF_FRAME>
