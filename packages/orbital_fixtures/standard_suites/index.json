@@ -17,11 +17,11 @@
   },
   "standard_suite.frames": {
     "dataset": {
-      "ref": "standard_suite.frames@sha256:3a17dec4758e78e3564a7eaf25f2e74ec81d0d7c1dc8f688c5e15b6bc571186b",
+      "ref": "standard_suite.frames@sha256:1b2d914601ecbf0237a70937f0249147f57b70851876772b26c81d598f912b6b",
       "version": "1"
     },
     "path": "orbital_fixtures/standard_suites/frames",
-    "sha256": "fa23353ee75b8d7b1f5882d95e0b030b4fbafca7207abe858f786765eaa49e1e"
+    "sha256": "69cfd59bfd85b9e9272fa3cd3bb2f5618bfcacfed46aa50fb5101694722f94fa"
   },
   "standard_suite.vallado": {
     "dataset": {

@@ -199,7 +199,14 @@ relativistic coordinate scaling. EME2000 axes at Earth, Moon and the
 Earth–Moon barycentre include the fixed bias. Pass `earth: timeline` for
 ITRF or TEME. SPK and lunar angles use TDB. The geocentric TT conversion
 has about 9.3 µs maximum measured error, about 1 cm at lunar orbital speed.
-Use TDB input to avoid that conversion.
+Use TDB input to avoid that conversion. For the full series pass
+`time_options: [tdb_model: :fairhead_bretagnon]` to `Ephemeris.prepare/5`
+and `EphemerisProvider.fetch/2`, or `tdb_model: :fairhead_bretagnon` directly
+to `Ephemeris.at/3`. Window and query options are independent. Convert
+observer-dependent endpoints separately before preparing a window, since
+each needs its own UT1 fraction. Prepared provenance describes the window
+conversion and provider result provenance describes the query conversion.
+SPK interpolation still uses binary64 TDB seconds.
 
 Select `Frame.moon_pa()` for DE440 principal axes, `Frame.moon_me()` for
 mean Earth, or `Frame.iau_moon()` for the explicit lower-accuracy model

@@ -4,7 +4,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
   @pyerfa "frames.environment.earth_rotation.cio"
   @frames %{
     "ref" =>
-      "standard_suite.frames@sha256:3a17dec4758e78e3564a7eaf25f2e74ec81d0d7c1dc8f688c5e15b6bc571186b",
+      "standard_suite.frames@sha256:1b2d914601ecbf0237a70937f0249147f57b70851876772b26c81d598f912b6b",
     "version" => "1"
   }
   @mission %{
@@ -115,7 +115,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
           },
           %{
             "ref" =>
-              "standard_suite.frames@sha256:3a17dec4758e78e3564a7eaf25f2e74ec81d0d7c1dc8f688c5e15b6bc571186b",
+              "standard_suite.frames@sha256:1b2d914601ecbf0237a70937f0249147f57b70851876772b26c81d598f912b6b",
             "version" => "1"
           },
           %{
@@ -150,7 +150,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
           },
           %{
             "ref" =>
-              "standard_suite.frames@sha256:3a17dec4758e78e3564a7eaf25f2e74ec81d0d7c1dc8f688c5e15b6bc571186b",
+              "standard_suite.frames@sha256:1b2d914601ecbf0237a70937f0249147f57b70851876772b26c81d598f912b6b",
             "version" => "1"
           }
         ],
@@ -173,7 +173,7 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
           },
           %{
             "ref" =>
-              "standard_suite.frames@sha256:3a17dec4758e78e3564a7eaf25f2e74ec81d0d7c1dc8f688c5e15b6bc571186b",
+              "standard_suite.frames@sha256:1b2d914601ecbf0237a70937f0249147f57b70851876772b26c81d598f912b6b",
             "version" => "1"
           }
         ],
@@ -181,10 +181,21 @@ defmodule Orbital.Astro.Environment.GeometryValidationRecords do
         "implementation" => "time_scale",
         "validation_level" => "validated",
         "covered_regime" =>
-          "Twelve directed scale conversions at JD 2453750.5 plus a fractional day, three UTC leap offsets (2003–2017), five geocentric TT/TDB samples from the 1972–2100 grid",
-        "tolerances" => %{"scale_edge_s" => 1.0e-7, "tt_tdb_s" => 9.4e-6},
-        "evidence" => ["ERFA split-date conversions and PyERFA geocentric dtdb samples"],
-        "known_limits" => ["Geocentric TT/TDB approximation; UT1 requires a supplied DUT1."]
+          "Twelve directed scale conversions at JD 2453750.5 plus a fractional day, three UTC leap offsets (2003–2017), 235 TT/TDB dates over 1900–2100 at the geocentre and three Earth sites",
+        "tolerances" => %{
+          "scale_edge_s" => 1.0e-7,
+          "circular_179_s" => 9.3e-6,
+          "fairhead_bretagnon_s" => 1.0e-12
+        },
+        "evidence" => [
+          "ERFA split-date conversions and PyERFA dtdb offsets",
+          "usno_circular_179_eq_2_6",
+          "erfa_dtdb_fairhead_bretagnon_1990"
+        ],
+        "known_limits" => [
+          "Circular 179 is geocentric. Observer corrections require the UT1 day fraction.",
+          "Full-series tolerance measures agreement with ERFA. ERFA quotes 3 ns against DE405 over 1950–2050."
+        ]
       },
       %{
         "id" => "geometry.wgs84_station",

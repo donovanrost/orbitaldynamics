@@ -220,15 +220,38 @@ defmodule Orbital.Evidence.ModelReport.AstronomySuites do
         end
       end
 
+    %{"sites" => sites, "rows" => rows} = JSON.decode!(suite.members["tdb.json"])
+    observers = Enum.map(sites, &List.to_tuple/1)
+
+    # Retain the worst sample for each model and location in the report.
     tdb =
-      for [s, expected] <- JSON.decode!(suite.members["tdb.json"]) do
-        SuiteSource.check("dtdb.epoch_#{s}", TimeScale.tt_to_tdb(s) - s, expected, 9.4e-6)
-      end
+      rows
+      |> Enum.map(fn [s, ut, geo, x, y, z, _, _] ->
+        [
+          offset_check(s, :circular_179, geo, "geocentre", 9.3e-6),
+          offset_check(s, :fairhead_bretagnon, geo, "geocentre", 1.0e-12)
+          | Enum.zip([observers, [x, y, z], 1..3])
+            |> Enum.map(fn {site, expected, i} ->
+              offset_check(s, {:fairhead_bretagnon, site, ut}, expected, "site_#{i}", 1.0e-12)
+            end)
+        ]
+      end)
+      |> Enum.zip_with(fn checks -> Enum.max_by(checks, & &1["error"]) end)
 
     [
-      source(suite, @time, "Five geocentric TT/TDB samples drawn from the 1972–2100 grid.", tdb)
+      source(
+        suite,
+        @time,
+        "Largest PyERFA dtdb residuals across #{length(rows)} dates over 1900–2100 at the geocentre and three sites.",
+        tdb
+      )
       | measured
     ]
+  end
+
+  defp offset_check(s, model, expected, site, bound) do
+    field = "#{TimeScale.tdb_model_id(model)}.#{site}.epoch_#{s}"
+    SuiteSource.check(field, TimeScale.tdb_minus_tt(s, model), expected, bound)
   end
 
   defp norm(label, actual, row, bound),

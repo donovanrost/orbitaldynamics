@@ -6,6 +6,7 @@ defmodule Orbital.Astro.Environment.Ephemeris do
   ICRF-aligned axes are independent of the choice of origin.
   """
   alias __MODULE__.{Chain, DAF, Segment}
+  alias Orbital.Astro.Environment.EphemerisTime
   alias Orbital.Foundation.Epoch
 
   defstruct [:target, :observer, :lo, :hi, :axes, :outputs, :pieces, :identity, :provenance]
@@ -41,7 +42,8 @@ defmodule Orbital.Astro.Environment.Ephemeris do
     outputs = Keyword.get(opts, :outputs, :state)
     conversion = Keyword.get(opts, :time_options, [])
 
-    with {:ok, target} <- id(target),
+    with :ok <- window_options(conversion, start, stop),
+         {:ok, target} <- id(target),
          {:ok, observer} <- id(observer),
          {:ok, a} <- Epoch.convert(start, :tdb, conversion),
          {:ok, b} <- Epoch.convert(stop, :tdb, conversion) do
@@ -80,6 +82,9 @@ defmodule Orbital.Astro.Environment.Ephemeris do
             "prepared_sha256" => identity
           }
 
+          provenance =
+            Map.merge(provenance, EphemerisTime.evidence([start.scale, stop.scale], conversion))
+
           {:ok,
            %__MODULE__{
              target: target,
@@ -96,6 +101,19 @@ defmodule Orbital.Astro.Environment.Ephemeris do
       else
         {:error, :invalid_ephemeris_configuration}
       end
+    end
+  end
+
+  defp window_options(options, start, stop) do
+    cond do
+      not Keyword.keyword?(options) ->
+        {:error, :invalid_conversion_options}
+
+      start != stop and match?({:fairhead_bretagnon, _, _}, options[:tdb_model]) ->
+        {:error, :observer_requires_single_epoch}
+
+      true ->
+        :ok
     end
   end
 

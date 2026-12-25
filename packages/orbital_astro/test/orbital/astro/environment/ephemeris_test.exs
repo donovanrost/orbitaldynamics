@@ -58,6 +58,52 @@ defmodule Orbital.Astro.Environment.EphemerisTest do
   end
 
   @segment {10, 42, 0, 4, 2, 1, 0}
+  test "SPK preparation and queries distinguish modelled time from direct TDB and TCB" do
+    {:ok, k} = Ephemeris.load({:binary, kernel([@segment])})
+    span = {Epoch.new!(1, :tt), Epoch.new!(3, :tt)}
+    opts = [tdb_model: :fairhead_bretagnon]
+    id = "erfa_dtdb_fairhead_bretagnon_1990"
+    assert {:ok, p} = Ephemeris.prepare(k, :sun, 42, span, time_options: opts)
+    assert p.provenance["tdb_model"] == id
+    assert p.lo == Epoch.to_seconds(Epoch.convert!(elem(span, 0), :tdb, opts))
+    epoch = Epoch.new!(2, :tt)
+    query = [prepared: p, seconds_since_j2000: 2, time_scale: :tt]
+    assert {:ok, precise} = EphemerisProvider.fetch(:position, query ++ [time_options: opts])
+    assert precise["provenance"]["tdb_model"] == id
+    {{x, 2.0, 3.0}, _} = Ephemeris.at(p, epoch, opts)
+    assert precise["position"] == [x, 2.0, 3.0]
+    assert {:ok, fast} = EphemerisProvider.fetch(:position, query)
+    assert fast["provenance"]["tdb_model"] == "usno_circular_179_eq_2_6"
+    refute fast["position"] == precise["position"]
+    assert {:ok, native} = Ephemeris.prepare(k, :sun, 42, window(0, 4), time_options: opts)
+    refute Map.has_key?(native.provenance, "tdb_model")
+
+    for scale <- [:tdb, :tcb] do
+      t = Epoch.convert!(Epoch.new!(2), scale) |> Epoch.to_seconds()
+
+      assert {:ok, result} =
+               EphemerisProvider.fetch(:position,
+                 prepared: native,
+                 seconds_since_j2000: t,
+                 time_scale: scale,
+                 time_options: opts
+               )
+
+      refute Map.has_key?(result["provenance"], "tdb_model")
+    end
+
+    top = [tdb_model: {:fairhead_bretagnon, {0, 6300, 50}, 0.25}]
+
+    assert {:error, :observer_requires_single_epoch} =
+             Ephemeris.prepare(k, :sun, 42, span, time_options: top)
+
+    assert {:ok, local} = EphemerisProvider.fetch(:position, query ++ [time_options: top])
+    refute local["position"] == precise["position"]
+
+    assert {:error, :invalid_conversion_options} =
+             EphemerisProvider.fetch(:position, query ++ [time_options: [tdb_model: :bad]])
+  end
+
   test "type 2 derivative, type 3 velocity, boundaries, endian parity and serialization" do
     for type <- [2, 3] do
       handles =

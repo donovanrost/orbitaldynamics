@@ -26,6 +26,7 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
         "geometric only, without light time or aberration",
         "no relativistic BCRS to GCRS transformation",
         "TDB-compatible coordinates",
+        "TT conversion defaults to Circular 179. Select Fairhead–Bretagnon via time_options.",
         "epoch conversion accuracy and leap-second coverage apply",
         "SPK frame 1 is treated as ICRF"
       ]
@@ -70,7 +71,8 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
          true <-
            is_nil(opts[:frame]) or opts[:frame] == p.axes or
              (p.axes == :icrf and p.observer == 399 and opts[:frame] == :gcrf),
-         t when is_number(t) <- EphemerisTime.query_time(opts) do
+         {:ok, t, evidence} <-
+           EphemerisTime.query_time(opts, Keyword.get(opts, :time_options, [])) do
       case value(kind, p, t) do
         {:error, _} = error ->
           error
@@ -84,11 +86,16 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
              "observer" => p.observer,
              "frame" => Atom.to_string(p.axes),
              "prepared_sha256" => p.identity,
-             "provenance" => %{
-               "content_sha256" => p.provenance["file_sha256"],
-               "dataset_semantic_sha256" => p.identity,
-               "coverage" => %{"starts_at_s" => p.lo, "ends_at_s" => p.hi, "time_scale" => "tdb"}
-             }
+             "provenance" =>
+               Map.merge(evidence, %{
+                 "content_sha256" => p.provenance["file_sha256"],
+                 "dataset_semantic_sha256" => p.identity,
+                 "coverage" => %{
+                   "starts_at_s" => p.lo,
+                   "ends_at_s" => p.hi,
+                   "time_scale" => "tdb"
+                 }
+               })
            }}
       end
     else

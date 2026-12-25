@@ -1,11 +1,42 @@
 defmodule Orbital.Astro.Environment.EphemerisTime do
   @moduledoc "Time arguments for geometric position queries. Numeric inputs are seconds past J2000 on the named scale."
-  alias Orbital.Foundation.{LeapSeconds, TimeScale}
+  alias Orbital.Foundation.{Epoch, LeapSeconds, TimeScale}
 
   def query_time(opts) do
     case Keyword.fetch(opts, :seconds_since_j2000) do
       {:ok, t} -> tdb(t, opts[:time_scale])
       :error -> tdb(opts[:tdb_seconds], :tdb)
+    end
+  end
+
+  @doc "Returns the SPK query time and evidence for the TT/TDB edge, if traversed."
+  def query_time(opts, conversion) do
+    {t, scale} =
+      case Keyword.fetch(opts, :seconds_since_j2000) do
+        {:ok, t} -> {t, opts[:time_scale]}
+        :error -> {opts[:tdb_seconds], :tdb}
+      end
+
+    cond do
+      not is_number(t) or scale not in Epoch.scales() ->
+        {:error, :invalid_ephemeris_epoch}
+
+      conversion == [] and scale in [:tdb, :tt, :tai, :utc] ->
+        with value when is_number(value) <- tdb(t, scale),
+             do: {:ok, value, evidence([scale], conversion)}
+
+      true ->
+        with {:ok, value} <- Epoch.convert(Epoch.new!(t, scale), :tdb, conversion),
+             do: {:ok, Epoch.to_seconds(value), evidence([scale], conversion)}
+    end
+  end
+
+  def evidence(scales, conversion) do
+    if Enum.any?(scales, &(&1 not in [:tdb, :tcb])) do
+      model = Keyword.get(conversion, :tdb_model, :circular_179)
+      %{"tdb_model" => TimeScale.tdb_model_id(model)}
+    else
+      %{}
     end
   end
 
