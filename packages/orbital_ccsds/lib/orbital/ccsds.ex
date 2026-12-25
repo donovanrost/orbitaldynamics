@@ -12,7 +12,7 @@ defmodule Orbital.Ccsds do
   @families Map.merge(Odm.Xml.families(), %{
               "aem" => {:aem, Adm.Xml},
               "apm" => {:apm, Adm.Xml},
-              "ocm" => {:ocm, Orbital.Ccsds.Ocm.Xml},
+              "ocm" => {:ocm, Orbital.Ccsds.Ocm.Codec},
               "tdm" => {:tdm, Tdm.Xml},
               "cdm" => {:cdm, Cdm.Xml}
             })

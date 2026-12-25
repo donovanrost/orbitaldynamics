@@ -168,7 +168,7 @@ defmodule Orbital.Ccsds.Ocm.Views do
   def burns(msg, i, opts) do
     with {:ok, b} <- select(msg.maneuvers, i) do
       f = Ocm.effective_fields(msg, b)
-      names = Layout.csv(f["MAN_COMPOSITION"])
+      names = Orbital.Ccsds.Ndm.Comprehensive.Layout.csv(f["MAN_COMPOSITION"])
 
       convert(Stream.with_index(b.rows), fn {row, j} ->
         values = Map.new(Enum.zip(names, Tuple.to_list(row)))

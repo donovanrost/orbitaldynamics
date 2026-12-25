@@ -297,13 +297,13 @@ defmodule OcmBench do
            if(fmt == :xml, do: "</data>" <> List.last(String.split(b, "</data>")), else: "")}
 
         _ ->
-          block = %Ocm.Block{
+          block = %Orbital.Ccsds.Ndm.Comprehensive.Block{
             kind: :trajectory,
             fields: %{"TRAJ_REF_FRAME" => "EME2000"},
             rows: [List.to_tuple([0.0 | @pv])]
           }
 
-          cov = %Ocm.Block{
+          cov = %Orbital.Ccsds.Ndm.Comprehensive.Block{
             kind: :covariance,
             rows: [List.to_tuple([0.0 | List.duplicate(0.0, 21)])]
           }

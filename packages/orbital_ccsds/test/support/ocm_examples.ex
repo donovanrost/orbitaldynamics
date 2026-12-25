@@ -34,7 +34,7 @@ end
 
 defmodule OcmMaximal do
   @moduledoc false
-  alias Orbital.Ccsds.{Header, Ocm, Ocm.Block, Ocm.Fields}
+  alias Orbital.Ccsds.{Header, Ocm, Ndm.Comprehensive.Block, Ocm.Fields}
   @epoch "2020-01-01T00:00:00"
   defp all(kind, overrides) do
     fields =

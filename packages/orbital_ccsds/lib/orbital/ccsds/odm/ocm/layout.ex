@@ -1,7 +1,8 @@
 defmodule Orbital.Ccsds.Ocm.Layout do
   @moduledoc false
-  alias Orbital.Ccsds.{Ndm, ParseError, Epoch}
-  alias Orbital.Ccsds.Ocm.Fields
+  alias Orbital.Ccsds.{Ndm, ParseError}
+  alias Orbital.Ccsds.Ndm.Comprehensive.Fields
+  import Orbital.Ccsds.Ndm.Comprehensive.Layout, only: [ordered: 5, csv: 1]
   @spherical ~w(deg deg deg deg km km/s)
   @kepler ~w(km n/a deg deg deg deg)
   @equinoctial ~w(km n/a n/a deg n/a n/a n/a)
@@ -69,7 +70,6 @@ defmodule Orbital.Ccsds.Ocm.Layout do
     "DEPLOY_DV_CDA" => "m**2"
   }
   def dimension(type), do: length(Map.fetch!(@covariance, type))
-  def csv(text), do: text |> String.split(",") |> Enum.map(&String.trim/1)
 
   def new(:trajectory, f, _, n) do
     units = @elements[f["TRAJ_TYPE"]] || ParseError.fail(:unsupported_element_set, n, "TRAJ_TYPE")
@@ -131,7 +131,7 @@ defmodule Orbital.Ccsds.Ocm.Layout do
         ],
         do: ordered(f[a], f[b], m, b, n)
 
-    {"manLine", length(cols), {time, cols}}
+    {"manLine", length(cols), {__MODULE__, time, cols}}
   end
 
   defp check_units(f, k, expected, n) do
@@ -142,99 +142,45 @@ defmodule Orbital.Ccsds.Ocm.Layout do
     end
   end
 
-  def ordered(nil, _, _, _, _), do: :ok
-  def ordered(_, nil, _, _, _), do: :ok
-
-  def ordered(a, b, m, k, n) when is_binary(a) and is_binary(b) do
-    if Ndm.Fields.check_epoch(a, m["TIME_SYSTEM"], n, k) >
-         Ndm.Fields.check_epoch(b, m["TIME_SYSTEM"], n, k),
-       do: ParseError.fail(:invalid_interval, n, k)
+  def values(cols, values, format, n) do
+    Enum.zip_with(cols, values, fn
+      "DEPLOY_ID", v -> :binary.copy(v)
+      c, "ON" when c in ["THR_INTERP", "ACC_INTERP"] -> :on
+      c, "OFF" when c in ["THR_INTERP", "ACC_INTERP"] -> :off
+      c, v -> Fields.number(v, format, n, c)
+    end)
   end
 
-  def ordered(a, b, m, k, n) do
-    with {:ok, x} <- relative(a, m),
-         {:ok, y} <- relative(b, m),
-         true <- x > y,
-         do: ParseError.fail(:invalid_interval, n, k)
+  def check_values(time, cols, tag, row, n) do
+    if time == "TIME_ABSOLUTE" != is_binary(tag), do: ParseError.fail(:invalid_epoch, n, time)
+
+    Enum.zip_with(cols, tl(Tuple.to_list(row)), fn k, v ->
+      ok =
+        case k do
+          "DEPLOY_ID" ->
+            is_binary(v) and v != "" and not String.contains?(v, [" ", "\t", "\n", "\r", "="])
+
+          c when c in ["THR_INTERP", "ACC_INTERP"] ->
+            v in [:on, :off]
+
+          "DEPLOY_MASS" ->
+            is_number(v) and v <= 0
+
+          _ ->
+            is_number(v)
+        end
+
+      unless ok, do: ParseError.fail(:invalid_value, n, k)
+    end)
   end
 
-  defp relative(v, _) when is_number(v), do: {:ok, v}
-  defp relative(v, m), do: Epoch.elapsed(v, m["EPOCH_TZERO"], m["TIME_SYSTEM"])
-
-  def parse({key, width, composition}, text, format, n) do
-    parts =
-      if :binary.match(text, "\t") == :nomatch and :binary.match(text, "\r") == :nomatch and
-           :binary.match(text, "\n") == :nomatch,
-         do: :binary.split(text, " ", [:global, :trim_all]),
-         else: String.split(text)
-
-    unless length(parts) == width + 1, do: ParseError.fail(:invalid_row_width, n, key)
-    [time | values] = parts
-
-    tag =
-      if :binary.match(time, "T") == :nomatch,
-        do: Fields.number(time, format, n, key),
-        else: :binary.copy(time)
-
-    data =
-      case composition do
-        nil ->
-          Enum.map(values, &Fields.number(&1, format, n, key))
-
-        {_, cols} ->
-          Enum.zip_with(cols, values, fn
-            "DEPLOY_ID", v -> :binary.copy(v)
-            c, "ON" when c in ["THR_INTERP", "ACC_INTERP"] -> :on
-            c, "OFF" when c in ["THR_INTERP", "ACC_INTERP"] -> :off
-            c, v -> Fields.number(v, format, n, c)
-          end)
-      end
-
-    List.to_tuple([tag | data])
+  def complete(%{kind: :trajectory} = b, n) do
+    a = b.fields["USEABLE_START_TIME"]
+    z = b.fields["USEABLE_STOP_TIME"]
+    ordered(b.first, a || b.first, b.metadata, "USEABLE_START_TIME", n)
+    ordered(a || b.first, z || b.last, b.metadata, "USEABLE_STOP_TIME", n)
+    ordered(z || b.last, b.last, b.metadata, "USEABLE_STOP_TIME", n)
   end
 
-  def check({key, width, composition}, row, scale, last, n) do
-    unless is_tuple(row) and tuple_size(row) == width + 1,
-      do: ParseError.fail(:invalid_row_width, n, key)
-
-    tag = elem(row, 0)
-
-    order =
-      cond do
-        is_binary(tag) -> Ndm.Fields.check_epoch(tag, scale, n, key)
-        is_number(tag) -> tag
-        true -> ParseError.fail(:invalid_epoch, n, key)
-      end
-
-    if last != nil do
-      if is_tuple(order) != is_tuple(last), do: ParseError.fail(:mixed_time_tags, n, key)
-      if order <= last, do: ParseError.fail(:non_increasing_time, n, key)
-    end
-
-    if composition do
-      {time, cols} = composition
-      if time == "TIME_ABSOLUTE" != is_binary(tag), do: ParseError.fail(:invalid_epoch, n, time)
-
-      Enum.zip_with(cols, tl(Tuple.to_list(row)), fn k, v ->
-        ok =
-          case k do
-            "DEPLOY_ID" ->
-              is_binary(v) and v != "" and not String.contains?(v, [" ", "\t", "\n", "\r", "="])
-
-            c when c in ["THR_INTERP", "ACC_INTERP"] ->
-              v in [:on, :off]
-
-            "DEPLOY_MASS" ->
-              is_number(v) and v <= 0
-
-            _ ->
-              is_number(v)
-          end
-
-        unless ok, do: ParseError.fail(:invalid_value, n, k)
-      end)
-    end
-
-    order
-  end
+  def complete(_, _), do: :ok
 end

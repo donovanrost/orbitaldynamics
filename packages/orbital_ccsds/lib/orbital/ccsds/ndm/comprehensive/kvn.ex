@@ -1,8 +1,8 @@
-defmodule Orbital.Ccsds.Ocm.Kvn do
+defmodule Orbital.Ccsds.Ndm.Comprehensive.Kvn do
   @moduledoc false
-  alias Orbital.Ccsds.{ParseError, Ocm.Builder}
+  alias Orbital.Ccsds.{ParseError, Ndm.Comprehensive.Builder}
   alias Orbital.Ccsds.Syntax.{Kvn, Whitespace}
-  def new(size), do: {Kvn.new(), %Builder{batch_size: size}}
+  def new(size, spec), do: {Kvn.new(), %{Builder.new(spec) | batch_size: size}}
 
   def feed({cursor, b}, bytes, acc, sink) do
     {cursor, b} = Kvn.feed(cursor, bytes, %{b | acc: acc, sink: sink}, &line/3)
@@ -30,11 +30,11 @@ defmodule Orbital.Ccsds.Ocm.Kvn do
     e in ParseError -> raise ParseError.locate(e, b)
   end
 
-  defp consume({:field, "CCSDS_OCM_VERS", v}, %{kind: nil, rank: -1} = b, n),
+  defp consume({:field, id, v}, %{spec: %{id: id}, kind: nil, rank: -1} = b, n),
     do: Builder.version(b, v, n)
 
-  defp consume(_, %{kind: nil, rank: -1}, n),
-    do: ParseError.fail(:unsupported_message, n, "CCSDS_OCM_VERS")
+  defp consume(_, %{kind: nil, rank: -1} = b, n),
+    do: ParseError.fail(:unsupported_message, n, b.spec.id)
 
   defp consume({:comment, t}, b, n), do: Builder.comment(b, t, n)
   defp consume({:field, k, v}, b, n), do: Builder.field(b, k, v, nil, n)
@@ -42,13 +42,22 @@ defmodule Orbital.Ccsds.Ocm.Kvn do
   defp consume({:raw, "META_START"}, %{kind: :header} = b, n),
     do: b |> Builder.close(:header, n) |> Builder.open(:metadata, n)
 
-  for {kind, key} <- Builder.sections() do
-    defp consume({:raw, unquote(String.upcase(key) <> "_START")}, b, n),
-      do: Builder.open(b, unquote(kind), n)
+  defp consume({:raw, t}, b, n) do
+    sections =
+      if Keyword.has_key?(b.spec.sections, :determination),
+        do: [{:sensor, "sensor"} | b.spec.sections],
+        else: b.spec.sections
 
-    defp consume({:raw, unquote(String.upcase(key) <> "_STOP")}, b, n),
-      do: Builder.close(b, unquote(kind), n)
+    case String.split(t, "_") do
+      [name, action] when action in ["START", "STOP"] ->
+        kind =
+          Enum.find_value(sections, fn {kind, key} -> if String.upcase(key) == name, do: kind end) ||
+            ParseError.fail(:unexpected_line, n, t)
+
+        if action == "START", do: Builder.open(b, kind, n), else: Builder.close(b, kind, n)
+
+      _ ->
+        ParseError.fail(:unexpected_line, n, t)
+    end
   end
-
-  defp consume({:raw, t}, _, n), do: ParseError.fail(:unexpected_line, n, t)
 end

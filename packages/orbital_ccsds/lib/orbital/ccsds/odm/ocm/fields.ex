@@ -1,6 +1,6 @@
 defmodule Orbital.Ccsds.Ocm.Fields do
   @moduledoc false
-  alias Orbital.Ccsds.{Ndm, Number, ParseError}
+  alias Orbital.Ccsds.{Ndm, ParseError}
   # Tables 6-2 through 6-11, in XML sequence order. The last column is
   # :optional, :required or the mandatory field's implicit value.
   @tables %{
@@ -264,15 +264,7 @@ defmodule Orbital.Ccsds.Ocm.Fields do
   def spec(kind, key, n),
     do: Map.get(@lookup, {kind, key}) || ParseError.fail(:unknown_keyword, n, key)
 
-  def defaults(kind, fields, n) do
-    Enum.reduce(table(kind), fields, fn {key, _, _, default}, m ->
-      cond do
-        Map.has_key?(m, key) or default == :optional -> m
-        default == :required -> ParseError.fail(:missing_keyword, n, key)
-        true -> Map.put(m, key, default)
-      end
-    end)
-  end
+  def defaults(kind, fields, n), do: Ndm.Comprehensive.Fields.defaults(table(kind), fields, n)
 
   def effective(kind, f, m) do
     f = defaults(kind, f, nil)
@@ -305,75 +297,53 @@ defmodule Orbital.Ccsds.Ocm.Fields do
   defp maybe(m, k, v, true), do: Map.put_new(m, k, v)
   defp maybe(m, _, _, false), do: m
 
-  def parse(kind, key, text, unit, format, n) do
-    {type, expected} = spec(kind, key, n)
+  @sections [
+    metadata: "meta",
+    trajectory: "traj",
+    physical: "phys",
+    covariance: "cov",
+    maneuver: "man",
+    perturbations: "pert",
+    orbit_determination: "od",
+    user_defined: "user"
+  ]
+  @history [:trajectory, :covariance, :maneuver]
+  @rank @sections |> Keyword.keys() |> Enum.with_index() |> Map.new()
 
-    # The Blue Book suggests basis labels. Only the schemas restrict these two.
-    type = if format == :kvn and key in ["TRAJ_BASIS", "COV_BASIS"], do: :text, else: type
-    raw = text
+  def config,
+    do: %{
+      type: :ocm,
+      version: "3.0",
+      id: "CCSDS_OCM_VERS",
+      elements: "OCM_DATA_ELEMENTS",
+      model: Orbital.Ccsds.Ocm,
+      sections: @sections,
+      ranks: @rank,
+      histories: @history,
+      lists: %{trajectory: :trajectories, covariance: :covariances, maneuver: :maneuvers},
+      ordered: false,
+      fields: __MODULE__,
+      layout: Orbital.Ccsds.Ocm.Layout
+    }
 
-    {text, unit} =
-      if format == :kvn and type not in [:text] and not is_list(type),
-        do: Orbital.Ccsds.Syntax.Kvn.split_unit(text),
-        else: {text, unit}
+  def opening(:orbit_determination, counts, n) when not is_map_key(counts, :perturbations),
+    do: ParseError.fail(:missing_keyword, n, "PERT")
 
-    if format == :kvn and unit != nil and raw != text and :binary.at(raw, byte_size(text)) != 32,
-      do: ParseError.fail(:invalid_unit, n, key)
+  def opening(_, _, _), do: :ok
 
-    if unit != nil and unit != expected, do: ParseError.fail(:invalid_unit, n, key)
-    if text == "", do: ParseError.fail(:invalid_value, n, key)
-
-    v =
-      cond do
-        type in [:text, :epoch] or is_list(type) ->
-          :binary.copy(text)
-
-        type == :tag and String.contains?(text, "T") ->
-          :binary.copy(text)
-
-        type == :vector ->
-          text |> String.split() |> Enum.map(&number(&1, format, n, key)) |> List.to_tuple()
-
-        type in [:positive_integer, :count, :basis] ->
-          case Integer.parse(text) do
-            {i, ""} -> i
-            _ -> ParseError.fail(:invalid_integer, n, key)
-          end
-
-        true ->
-          number(text, format, n, key)
-      end
-
-    unless valid?(type, v, format), do: ParseError.fail(:invalid_value, n, key)
-    v
+  def validate(:metadata, f, n) do
+    if f["TIME_SYSTEM"] == "SCLK",
+      do: Ndm.Fields.require_fields(f, ~w(SCLK_OFFSET_AT_EPOCH SCLK_SEC_PER_SI_SEC), n)
   end
 
-  def number(text, :kvn, n, k), do: Number.read(text, n, k)
-  def number(text, :xml, n, k), do: Number.xml(text, n, k)
-  defp valid?(type, v, _) when is_list(type), do: v in type
-  defp valid?(:basis, v, _), do: v in [0, 1]
-  defp valid?(:vector, v, _), do: tuple_size(v) == 3
-  defp valid?(:angle, v, :xml), do: v >= -360 and v < 360
-  defp valid?(:days, v, :xml), do: v >= 0
-  defp valid?(:percent, v, _), do: v >= 0 and v <= 100
-  defp valid?(:probability, v, _), do: v >= 0 and v <= 1
-  defp valid?(type, v, _) when type in [:positive, :positive_integer], do: v > 0
-  defp valid?(type, v, _) when type in [:count, :nonnegative], do: v >= 0
-  defp valid?(_, _, _), do: true
+  def validate(:physical, f, n) do
+    q = ~w(OEB_Q1 OEB_Q2 OEB_Q3 OEB_QC)
+    if Enum.any?(q, &Map.has_key?(f, &1)), do: Ndm.Fields.require_fields(f, q, n)
 
-  def epochs(kind, fields, scale, n) do
-    for {key, type, _, _} <- table(kind), type in [:epoch, :tag], is_binary(fields[key]) do
-      Ndm.Fields.check_epoch(
-        fields[key],
-        if(key == "NEXT_LEAP_EPOCH" or (key == "EPOCH_TZERO" and scale == "SCLK"),
-          do: "UTC",
-          else: scale
-        ),
-        n,
-        key
-      )
-    end
-
-    :ok
+    if is_number(f["OEB_QC"]) and f["OEB_QC"] < 0 and f["OEB_QC"] != -999,
+      do: ParseError.fail(:invalid_value, n, "OEB_QC")
   end
+
+  def validate(_, _, _), do: :ok
+  def output(_, f, _), do: f
 end

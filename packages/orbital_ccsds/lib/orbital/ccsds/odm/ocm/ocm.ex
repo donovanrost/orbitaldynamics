@@ -1,7 +1,8 @@
 defmodule Orbital.Ccsds.Ocm do
   @moduledoc "Orbit Comprehensive Message 3.0. Fields retain CCSDS units. History indices start at zero."
   alias Orbital.Ccsds.{Header, ParseError}
-  alias Orbital.Ccsds.Ocm.{Decoder, Collector, Writer, Fields, Views}
+  alias Orbital.Ccsds.Ocm.{Decoder, Fields, Views}
+  alias Orbital.Ccsds.Ndm.Comprehensive.{Collector, Writer}
 
   defstruct header: %Header{},
             metadata: %{},
@@ -14,7 +15,7 @@ defmodule Orbital.Ccsds.Ocm do
             orbit_determination: nil,
             user_defined: nil
 
-  def decode(bytes, opts \\ []), do: collect([bytes], opts)
+  def decode(bytes, opts \\ []), do: collect(Collector.chunks(bytes), opts)
 
   def decode_file(path, opts \\ []) do
     collect(File.stream!(path, 65_536), opts)
@@ -23,7 +24,8 @@ defmodule Orbital.Ccsds.Ocm do
   end
 
   defp collect(chunks, opts) do
-    with {:ok, a} <- reduce(chunks, nil, &Collector.event/2, opts), do: {:ok, Collector.finish(a)}
+    with {:ok, a} <- reduce(chunks, Fields.config(), &Collector.event/2, opts),
+         do: {:ok, Collector.finish(a)}
   end
 
   def rows(block), do: Enum.to_list(block.rows)
@@ -41,7 +43,7 @@ defmodule Orbital.Ccsds.Ocm do
   def stream(chunks, opts \\ []), do: Orbital.Ccsds.Ndm.Decoder.stream(chunks, Decoder.new(opts))
 
   def encode_to_iodata(%__MODULE__{} = message, opts \\ []) do
-    {:ok, Writer.write(message, opts)}
+    {:ok, Writer.write(message, opts, Fields.config())}
   rescue
     e in ParseError -> {:error, e}
   end

@@ -133,8 +133,15 @@ defmodule Orbital.Ccsds.OcmTest do
 
       assert {:ok, rev} = Ocm.reduce([text], [], &[&1 | &2], batch_size: 2)
       assert Enum.reverse(rev) == events
-      assert {:ok, a} = Ocm.reduce(chunks, nil, &Ocm.Collector.event/2)
-      assert Ocm.Collector.finish(a) == msg(19)
+
+      assert {:ok, a} =
+               Ocm.reduce(
+                 chunks,
+                 Ocm.Fields.config(),
+                 &Orbital.Ccsds.Ndm.Comprehensive.Collector.event/2
+               )
+
+      assert Orbital.Ccsds.Ndm.Comprehensive.Collector.finish(a) == msg(19)
     end
 
     assert {:ok, m} = Ocm.decode_file("test/fixtures/ocm/g19.kvn")

@@ -125,7 +125,7 @@ first = Enum.take(hd(msg.trajectories).rows, 2)
 
 There is one header and one metadata map with its own `comments` list.
 `trajectories`, `covariances` and `maneuvers` are ordered lists of
-`%Ocm.Block{kind: kind, fields: fields, comments: comments, rows: rows}`.
+`%Ndm.Comprehensive.Block{kind: kind, fields: fields, comments: comments, rows: rows}`.
 `physical`, `perturbations`, `orbit_determination` and `user_defined` are single
 blocks or `nil`. User fields use the full KVN spelling, including `USER_DEFINED_`. The writer sorts user keys, so source order is lost.
 All sections after metadata are optional. Orbit determination requires perturbations.
