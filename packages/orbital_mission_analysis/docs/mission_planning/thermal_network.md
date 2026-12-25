@@ -170,7 +170,7 @@ nodes and one day) with Richardson-extrapolated RK4 to 0.01 K. The orbit
 test allows relative loss error up to 1e-3.
 
 Rebuild `packages/orbital_mission_analysis/native/platform/build` from the
-repository root and load platform ABI 7 on every worker. The native batch
+repository root and load platform ABI 8 on every worker. The native batch
 handles fixed surfaces, supported holds and motion, and dense searches.
 It returns new violations to scalar replay for complete evidence, then
 can resume on the original grid. Linked drives and the analytic singleton

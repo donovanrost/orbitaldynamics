@@ -24,6 +24,12 @@ pulse temperature conditions and calendar and cycle coefficients.
 pack design and study inputs. Its `fidelity_declaration/0` describes the
 `equivalent_circuit_v1` variant. See the [runnable comparison](../orbital_mission_analysis/docs/mission_planning/battery_equivalent_circuit.md).
 
+The [synthetic solar cell](priv/examples/solar_cell.json) provides AM0
+single-diode parameters, I–V samples and remaining factors at two fluences.
+`Orbital.MissionReference.Design.SolarCell.configuration!/3` assembles it
+with the installed string layout, channel limits and study conditions.
+See [electrical operating points](../orbital_mission_analysis/docs/mission_planning/solar_generation.md#electrical-operating-points).
+
 The [example battery](priv/catalog/records/battery.json) attributes rated charge and
 voltage to rows in its [source document](priv/catalog/documents/battery_sheet.md).
 Its energy fact lists those two inputs and the curator's calculation. The

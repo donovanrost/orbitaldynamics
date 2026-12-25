@@ -35,7 +35,7 @@ defmodule Orbital.MissionReference.Design.Power do
         %{
           "id" => "operating_point",
           "description" =>
-            "Constant conversion at the specified operating point. No I–V tracking, operating-point capture, per-channel limits or load-dependent efficiency.",
+            "This constant converter omits capture and per-channel limits. Electrical arrays specify these on each channel. Neither variant varies efficiency with load.",
           "properties" => ~w(iv_curve capture_fraction channel_limit load_efficiency),
           "conditions" => ["operating_point"]
         }

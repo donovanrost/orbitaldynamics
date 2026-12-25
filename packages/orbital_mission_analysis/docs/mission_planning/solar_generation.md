@@ -7,6 +7,7 @@ holds. Spacecraft shadow uses an explicitly selected cylindrical point-Sun or
 spherical finite-Sun model. Both runnable studies select finite Sun. Hardware parameters and irradiance remain declared
 assumptions; this is analysis support, not spacecraft validation.
 
+For string mismatch and regulated channels, see [electrical operating points](#electrical-operating-points).
 For SOC reserve, voltage cut-off, charge taper, heat and ageing, see the
 [equivalent-circuit battery](battery_equivalent_circuit.md).
 
@@ -342,12 +343,143 @@ The drive mount supplies the ordered axes, initial and park angles. Use
 See [linked thermal surfaces](thermal_resource.md) for absorbed heat.
 
 Rebuild the optional platform library with
-`packages/orbital_mission_analysis/native/platform/build` and load ABI 7 on
+`packages/orbital_mission_analysis/native/platform/build` and load ABI 8 on
 each worker. Compact finite-Sun replay batches supported stationary poses
 and constant-acceleration motion. Activity laws and unsupported intervals
 use scalar evaluation. The independent checker reconstructs normals from
 saved angles and attitude and checks power and heat. It does not regenerate
 the ephemeris or prove optimal guidance.
+
+## Electrical operating points
+
+Use the optional `electrical` block to study a fixed regulated bus (direct
+energy transfer, DET) or a maximum power point tracker (MPPT). With this
+block, omit `bus_efficiency`, `max_array_input_w` and all rated temperature,
+age and loss fields. Each panel keeps its area, normal and optional drive.
+Replace its `efficiency` and `rating` with `strings`. The area describes the
+incident-power evidence. Cell count sets the electrical scale. The installer
+must check that the strings fit on the panel.
+
+From `packages/orbital_mission_reference`, this example assembles a generation
+map suitable for either storage model.
+
+```elixir
+alias Orbital.MissionReference.Design.SolarCell
+record = File.read!("../orbital_components/priv/examples/solar_cell.json") |> :json.decode()
+string = %{"channel" => "wing", "cells_per_group" => 8, "count" => 48,
+           "mask" => [1, 1], "temperature_k" => 353, "harness_ohm" => 0.08,
+           "blocking_v" => 0.35, "bypass_v" => 0.5}
+panel = %{"id" => "front", "normal_body" => [1, 0, 0], "area_m2" => 2.4,
+          "strings" => [string]}
+channel = %{"id" => "wing", "kind" => "mppt", "min_v" => 10, "max_v" => 60,
+            "tracking_efficiency" => 0.99, "conversion_efficiency" => 0.9}
+light = %{"shadow_model" => "cylindrical_point_sun", "solar_irradiance_w_m2" => 1361}
+generation = SolarCell.configuration!(record, %{"panels" => [panel], "channels" => [channel]}, light)
+```
+
+For DET replace the channel with `%{"id" => "wing", "kind" => "det_bus",
+"bus_v" => 29.887, "conversion_efficiency" => 0.9}`. At 353 K and 1361 W/m²
+the fresh 16-cell string has a peak near 32.762 V. At the example fluence of
+10¹⁵ equivalent 1 MeV electrons/cm² its peak moves to about 29.887 V. Set
+`"fluence_1mev_e_cm2" => 1.0e15` in the study to select this second condition.
+The assembler requires an exact fluence match. Bus voltage is prescribed even
+with circuit storage. The battery's separate charge and discharge regulators
+isolate the pack terminal voltage.
+
+The [booking comparison](../../../orbital_bench/test/orbital/bench/plan_validation/electrical_array_test.exs)
+uses the same wiring at a fixed cold 235 K, a 2 s cadence and a tracker window
+of 0–80 V in the 250 s illumination study. With an 8 Wh reserve both can
+schedule the activity. Minimum charge with service is 22.856 Wh on MPPT and
+22.654 Wh on DET. At 22.75 Wh reserve only MPPT admits it. This is a
+controlled cold-temperature case. The short study does not cross an eclipse.
+
+### Cell and environmental assumptions
+
+The [synthetic record](../../../orbital_components/priv/examples/solar_cell.json)
+represents a lumped multijunction cell at 301 K and 1361 W/m² under AM0.
+Its reference 1.225 W peak over 30 cm² gives about 30% efficiency. The sampled
+curve and Isc, Voc, Imp and Vmp are synthetic consistency checks. Obtain
+parameters for hardware from conditioned I–V measurements or an external
+[datasheet fit](https://pvlib-python.readthedocs.io/en/stable/reference/generated/pvlib.ivtools.sdm.fit_desoto_batzelis.html).
+Convert module parameters to the cell basis and check the predicted curve and
+temperature slopes against independent data before use.
+
+A direct configuration supplies `electrical.cell` (the quantities in
+`Electrical.units/0`, with `iam_b` defaulting to zero), `electrical.channels`,
+optional `transmission` in [0, 1] and optional `radiation` with
+`fluence_1mev_e_cm2`, `il_remaining` and `voc_remaining`. These last two factors
+multiply reference photocurrent and open-circuit voltage before temperature
+translation. Optical transmission reduces irradiance separately. Assumptions
+report the combined remaining Isc, Vmp and Pmp under `panel_ratings` at the
+reference temperature and incident flux, before masks and wiring.
+
+The [single-diode equation](https://pvpmc.sandia.gov/modeling-guide/2-dc-module-iv/single-diode-equivalent-circuit-models/)
+uses junction voltage `u = Vcell + I Rs`. With `ΔT = T − Tref`, apply
+[De Soto scaling](https://pvpmc.sandia.gov/modeling-guide/2-dc-module-iv/single-diode-equivalent-circuit-models/de-soto-five-parameter-module-model/)
+to the photocurrent, diode voltage scale and shunt conductance. The saturation
+current instead closes the specified linear Voc law at reference flux.
+
+```text
+L = ILref + alpha_IL ΔT             U = Vocref + beta_Voc ΔT
+a = aref T / Tref                   I0 = (L − U / Rsh_ref) / (exp(U/a) − 1)
+I = (G/Gref) (L − u/Rsh_ref) − I0 (exp(u/a) − 1)
+```
+
+Series resistance is fixed. The photocurrent slope can differ from the
+short-circuit slope. The operating temperature and group irradiance must lie
+within `min_k..max_k` and `0..max_w_m2`. An excursion returns unknown.
+Zero light supplies no current. The effective irradiance G multiplies the
+incident flux, visible fraction, transmission and group mask by
+`max(0, (1 + b) cos θ − b)` using the achieved normal. This projected
+[angular response](https://pvpmc.sandia.gov/modeling-guide/1-weather-design-inputs/shading-soiling-and-reflection-losses/incident-angle-reflection-losses/ashrae-iam-model/)
+cuts off at cosine `b/(1+b)` and is approximate near grazing incidence.
+
+### Wiring and limits
+
+An array supports one cell technology, 1–8 channels and 1–16 string types
+total. A type represents 1–10,000 identical parallel copies on one panel.
+Its mask lists 1–8 series groups of 1–256 cells each. Each entry gives the
+fraction of light transmitted to that group. For example, `[1, 0.2]` shades
+the second group by 80%. Split a type into two counts to shade only some
+copies. Static masks move with the panel. A fixed bypass drop bounds each
+group's negative terminal voltage. A completely dark group drops the bypass
+voltage for positive current. The series harness loss is I²R and the blocking
+diode prevents reverse flow even when its forward drop is set to zero.
+
+[Series groups share current and parallel strings share voltage](https://pvpmc.sandia.gov/modeling-guide/3-dc-array-iv/).
+Different channels track independently. The solver brackets roots and uses
+Newton steps inside the bracket. It collapses uniform groups. For mismatch it
+splits the voltage window at all bypass transitions and string cutoffs.
+Between transitions the current is decreasing and concave, so power is
+concave at nonnegative voltage. The search compares the stationary points and
+edges of every interval. Global tracking is optimistic for controllers that
+can settle on a local peak.
+
+Each channel in `generation_evidence.channels` reports available voltage and
+current before shunting. Tracking loss reduces available watts first. The
+optional `max_input_w` and DET `max_current_a` cap accepted input. Conversion
+efficiency then applies, followed by optional `max_output_w`. Tracking loss,
+input clipping, conversion loss, output clipping and bus watts sum to available
+power. The model does not infer post-shunt voltage or current. Battery
+curtailment occurs downstream. Full traces also give the unrestricted channel
+peak. `parallel_mismatch_w` compares that peak with the sum of independently
+tracked string peaks, each including its own mask and harness.
+`operating_point_loss_w` is the additional loss from the fixed bus or tracking
+window before tracking and conversion efficiency.
+
+Replace a string's `temperature_k` with `temperature_node` to sample a
+[thermal network](thermal_network.md) at interval start. Set its
+`battery_resource_id` even without heaters. The link is one-way. Choose
+effective absorptance for the thermal study. Exported power is not subtracted
+automatically and shunt heat is not deposited. The model omits spectral and
+junction mismatch, reverse breakdown, hot spots, moving obstructions, controller
+dynamics and unregulated battery-bus operation.
+
+Compact fixed-panel replay batches stationary and moving spacecraft attitudes
+with either battery model on platform ABI 8. Articulated and network-paired
+electrical arrays use scalar replay. Exact prefixes remain available.
+Generation bounds and truncated energy screens decline these arrays. Reduced
+energy handoffs and the independent plan checker do not support this variant.
 
 ## Rated panels
 
@@ -444,7 +576,7 @@ provider errors and budget exhaustion fail analysis. Arbitrarily narrow contacts
 or grazes may remain undiscovered; zero contacts does not prove continuous
 sunlight. Root bounds apply to the supplied numerical model only.
 
-The model omits body flattening, atmosphere, terrain, reflected/albedo power,
+The rated model omits body flattening, atmosphere, terrain, reflected/albedo power,
 array self-shadowing, deployment, thermal transients, maximum-power tracking and regulator dynamics. Finite-Sun disk overlap does not provide an
 operations acceptance certificate or a conservative energy bound.
 
@@ -508,7 +640,7 @@ The conditioned spacecraft example composes a pinned regulator and balanced
 identical packs. Cell and regulator efficiencies multiply. Installed terminal
 charge watts divided by charge-regulator efficiency give the bus charge
 ceiling. Installed terminal discharge watts times discharge-regulator
-efficiency give the bus discharge ceiling. The model assumes the panels and
-packs can operate at their specified electrical conditions. Voltage matching,
+efficiency give the bus discharge ceiling. The rated model assumes the panels and
+packs can operate at their specified electrical conditions. For the rated variant, voltage matching,
 converter operating-point tracking and individual channel limits require
 separate hardware analysis.

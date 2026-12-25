@@ -1,0 +1,664 @@
+{
+  "schema_contract": "component_record.v1",
+  "id": "example.solar_cell",
+  "record_revision": "1",
+  "kind": "solar_cell",
+  "part": {
+    "manufacturer": "Synthetic",
+    "part_number": "PV-1"
+  },
+  "documents": {
+    "model": {
+      "title": "Synthetic lumped multijunction cell",
+      "publisher": "Example authors",
+      "revision": "1",
+      "origin": "synthetic_example"
+    }
+  },
+  "facts": {
+    "il_a": {
+      "property": "il_a",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": 0.53,
+      "unit": "A"
+    },
+    "voc_v": {
+      "property": "voc_v",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": 2.72,
+      "unit": "V"
+    },
+    "a_v": {
+      "property": "a_v",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": 0.081,
+      "unit": "V"
+    },
+    "series_ohm": {
+      "property": "series_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": 0.08,
+      "unit": "Ohm"
+    },
+    "shunt_ohm": {
+      "property": "shunt_ohm",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": 900,
+      "unit": "Ohm"
+    },
+    "alpha_il_a_k": {
+      "property": "alpha_il_a_k",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": 0.00032,
+      "unit": "A/K"
+    },
+    "beta_voc_v_k": {
+      "property": "beta_voc_v_k",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": -0.006,
+      "unit": "V/K"
+    },
+    "reference_k": {
+      "property": "reference_k",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": 301,
+      "unit": "K"
+    },
+    "reference_w_m2": {
+      "property": "reference_w_m2",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": 1361,
+      "unit": "W/m2"
+    },
+    "min_k": {
+      "property": "min_k",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": 190,
+      "unit": "K"
+    },
+    "max_k": {
+      "property": "max_k",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": 405,
+      "unit": "K"
+    },
+    "max_w_m2": {
+      "property": "max_w_m2",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": 1700,
+      "unit": "W/m2"
+    },
+    "iam_b": {
+      "property": "iam_b",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": 0.035,
+      "unit": "1"
+    },
+    "active_area_m2": {
+      "property": "active_area_m2",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": 0.003,
+      "unit": "m2"
+    },
+    "isc_a": {
+      "property": "isc_a",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": 0.5299528931,
+      "unit": "A"
+    },
+    "vmp_v": {
+      "property": "vmp_v",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": 2.4029184,
+      "unit": "V"
+    },
+    "imp_a": {
+      "property": "imp_a",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "quantity",
+      "value": 0.5098900621,
+      "unit": "A"
+    },
+    "iv_curve": {
+      "property": "iv_curve",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "curve",
+      "x": {
+        "quantity": "voltage",
+        "unit": "V"
+      },
+      "y": {
+        "quantity": "current",
+        "unit": "A"
+      },
+      "points": [
+        [
+          0,
+          0.5299528931
+        ],
+        [
+          1,
+          0.5288418802
+        ],
+        [
+          2,
+          0.5276085006
+        ],
+        [
+          2.2,
+          0.5260654308
+        ],
+        [
+          2.35,
+          0.5182172887
+        ],
+        [
+          2.4,
+          0.5104987296
+        ],
+        [
+          2.5,
+          0.4716496115
+        ],
+        [
+          2.6,
+          0.3567079541
+        ],
+        [
+          2.7,
+          0.0810179588
+        ],
+        [
+          2.72,
+          0.0
+        ]
+      ]
+    },
+    "il_remaining": {
+      "property": "il_remaining",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "curve",
+      "x": {
+        "quantity": "fluence_1mev_e_cm2",
+        "unit": "1/cm2"
+      },
+      "y": {
+        "quantity": "il_remaining",
+        "unit": "1"
+      },
+      "points": [
+        [
+          0,
+          1
+        ],
+        [
+          1000000000000000.0,
+          0.95
+        ]
+      ]
+    },
+    "voc_remaining": {
+      "property": "voc_remaining",
+      "conditions": {
+        "temperature": {
+          "value": 301,
+          "unit": "K"
+        },
+        "irradiance": {
+          "value": 1361,
+          "unit": "W/m2"
+        },
+        "spectrum": {
+          "text": "AM0"
+        },
+        "fluence": {
+          "value": 0,
+          "unit": "1/cm2"
+        }
+      },
+      "source": {
+        "transcription": "assumed",
+        "basis": "Synthetic single-diode planning example. No laboratory measurements.",
+        "document": "model"
+      },
+      "type": "curve",
+      "x": {
+        "quantity": "fluence_1mev_e_cm2",
+        "unit": "1/cm2"
+      },
+      "y": {
+        "quantity": "voc_remaining",
+        "unit": "1"
+      },
+      "points": [
+        [
+          0,
+          1
+        ],
+        [
+          1000000000000000.0,
+          0.93
+        ]
+      ]
+    }
+  },
+  "curation": {
+    "transcribed_by": "Example authors",
+    "transcribed_on": "2026-12-24"
+  }
+}

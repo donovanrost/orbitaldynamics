@@ -51,3 +51,5 @@ Ohm
 V/K
 F
 d
+A/K
+1/cm2

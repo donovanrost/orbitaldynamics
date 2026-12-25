@@ -557,6 +557,171 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       end
     end
 
+    defp electrical_config(kind, masks, opts \\ []) do
+      record =
+        Application.app_dir(:orbital_components, "priv/examples/solar_cell.json")
+        |> File.read!()
+        |> :json.decode()
+
+      strings =
+        for mask <- masks do
+          base = %{
+            "channel" => "main",
+            "count" => 4,
+            "cells_per_group" => 8,
+            "mask" => mask,
+            "harness_ohm" => 0.08,
+            "blocking_v" => 0.35,
+            "bypass_v" => 0.5
+          }
+
+          if opts[:node],
+            do: Map.put(base, "temperature_node", opts[:node]),
+            else: Map.put(base, "temperature_k", 301)
+        end
+
+      limits =
+        if kind == "mppt",
+          do: %{"min_v" => 5, "max_v" => 45, "tracking_efficiency" => 0.99},
+          else: %{"bus_v" => 28}
+
+      ch =
+        Map.merge(limits, %{
+          "id" => "main",
+          "kind" => kind,
+          "conversion_efficiency" => 0.91,
+          "max_input_w" => 122
+        })
+
+      update_in(config(), ["generation"], fn g ->
+        panels =
+          for p <- Enum.take(g["panels"], 2) do
+            panel = p |> Map.delete("efficiency") |> Map.put("strings", strings)
+            if opts[:drive], do: Map.put(panel, "drive", opts[:drive]), else: panel
+          end
+
+        Orbital.MissionReference.Design.SolarCell.configuration!(
+          record,
+          %{"panels" => panels, "channels" => [ch]},
+          Map.drop(g, ~w(kind panels max_array_input_w bus_efficiency))
+        )
+      end)
+    end
+
+    test "electrical channels retain exact energy and circuit prefixes through movement and eclipse",
+         %{scene: scene} do
+      f = {_, _, a, b} = fixture(scene, true, 2400)
+
+      segments = [
+        segment(a, a + 1280, 12, "hold"),
+        segment(a + 1280, a + 1300, 12, "activity"),
+        segment(a + 1300, b, 12, "slew_accelerate", %{
+          "angular_velocity_inertial_deg_s" => [0, 0.45, 0]
+        })
+      ]
+
+      for kind <- ~w(det_bus mppt), masks <- [[[1, 1]], [[1, 0.2], [0, 0.8]]] do
+        c = put_in(electrical_config(kind, masks), ["phase_load_w", "slew_accelerate"], 5)
+
+        for cfg <- [c, circuit(c)] do
+          {_, stages} =
+            Budget.with_stage_times(fn ->
+              compare(f, scene, config: cfg, segments: segments, steps: [20.0], fold: :append)
+            end)
+
+          assert Map.get(stages, "battery_native_hold", 0) > 0
+          assert Map.get(stages, "battery_native_slew_accelerate", 0) > 0
+        end
+      end
+    end
+
+    test "electrical articulation and thermal pairing deliberately use scalar replay", %{
+      scene: scene
+    } do
+      alias Orbital.MissionAnalysis.Resource.ThermalNetwork
+      f = {asset, _, a, b} = fixture(scene, false, 1800)
+
+      drive = %{
+        "joints" => [
+          %{
+            "axis_body" => [0, 1, 0],
+            "min_deg" => -170,
+            "max_deg" => 170,
+            "max_rate_deg_s" => 1,
+            "max_accel_deg_s2" => 0.2,
+            "park_deg" => 0,
+            "initial_deg" => 0
+          }
+        ]
+      }
+
+      c = electrical_config("det_bus", [[1, 1]], drive: drive)
+
+      {_, stages} =
+        Budget.with_stage_times(fn ->
+          compare(f, scene,
+            config: c,
+            steps: [30.0],
+            segments: [segment(a, b, 12, "hold")],
+            tail: :route
+          )
+        end)
+
+      assert Map.get(stages, "electrical_drive_native_declined", 0) > 0
+      assert Map.get(stages, "electrical_bound_declined", 0) > 0
+      assert Map.get(stages, "battery_native_hold", 0) == 0
+      linked = electrical_config("mppt", [[1, 1]], node: "wing")
+
+      network = %{
+        "nodes" => [
+          %{
+            "id" => "wing",
+            "initial_temperature_k" => 290,
+            "heat_capacity_j_k" => 100,
+            "survival" => [180, 440],
+            "operating" => [200, 410]
+          }
+        ],
+        "couplings" => [],
+        "surfaces" => [],
+        "heaters" => [],
+        "battery_resource_id" => "store",
+        "absolute_tolerance_k" => 0.00001,
+        "max_substeps_per_interval" => 256,
+        "phase_heat_w" => %{"hold" => %{}}
+      }
+
+      net = prepared("net", ThermalNetwork, network, asset, scene)
+      battery = prepared("store", Battery, linked, asset, scene)
+      assert_raise ArgumentError, fn -> ThermalNetwork.validate_pairs!([battery]) end
+      ThermalNetwork.validate_pairs!([battery, net])
+
+      seg =
+        update_in(
+          segment(a, b, 12, "hold"),
+          [:mode, "parameters"],
+          &Map.merge(&1, %{
+            "network_heat_w" => %{"wing" => 1},
+            "network_rejection_w_k" => %{},
+            "network_operating" => ["wing"]
+          })
+        )
+
+      {result, stages} =
+        Budget.with_stage_times(fn ->
+          compare(f, scene,
+            config: linked,
+            models: fn m -> [m, net] end,
+            steps: [30.0],
+            segments: [seg]
+          )
+        end)
+
+      assert {{%{"status" => "supported"}, _, _}, _} = result
+      assert Map.get(stages, "electrical_thermal_native_declined", 0) > 0
+      assert Map.get(stages, "thermal_native", 0) == 0
+    end
+
     defp config do
       %{
         "initial_wh" => 35,

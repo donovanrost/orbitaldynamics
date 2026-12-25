@@ -265,7 +265,7 @@ Binding layer `builtin` (public).
 
 #### Effects outside the model
 
-- Constant conversion at the specified operating point. No I–V tracking, operating-point capture, per-channel limits or load-dependent efficiency. Matching facts: array_conversion_efficiency, charge_regulator_efficiency, discharge_regulator_efficiency, max_array_input_w.
+- This constant converter omits capture and per-channel limits. Electrical arrays specify these on each channel. Neither variant varies efficiency with load. Matching facts: array_conversion_efficiency, charge_regulator_efficiency, discharge_regulator_efficiency, max_array_input_w.
 
 #### Other out-of-scope properties
 

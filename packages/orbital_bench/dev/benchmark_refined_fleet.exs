@@ -12,6 +12,7 @@ size = String.to_integer(size_arg)
       screen: :boolean,
       design: :string,
       thermal: :string,
+      array_channel: :string,
       circuit: :boolean,
       circuit_parallel: :integer,
       wheels: :string,
@@ -282,6 +283,39 @@ study =
 
           {key, Map.merge(mode, settings)}
         end)
+      end)
+    end)
+  else
+    study
+  end
+
+# At 353 K and normal incidence the fresh field delivers 817.34 W at MPP.
+# The regulated bus is set to its 353 K irradiated maximum-power voltage.
+study =
+  if kind = opts[:array_channel] do
+    record = Application.app_dir(:orbital_components, "priv/examples/solar_cell.json")
+             |> File.read!() |> :json.decode()
+    limits = case kind do
+      "mppt" -> %{"min_v" => 10, "max_v" => 60, "tracking_efficiency" => 0.99}
+      "det_bus" -> %{"bus_v" => 29.887}
+    end
+    string = %{"channel" => "main", "count" => 48, "cells_per_group" => 8,
+      "mask" => [1, 1], "temperature_k" => 353, "harness_ohm" => 0.08,
+      "blocking_v" => 0.35, "bypass_v" => 0.5}
+    update_in(study, ["resources", "assets"], fn assets ->
+      Map.new(assets, fn {id, rows} ->
+        models = Enum.map(rows, fn
+          %{"model" => "battery"} = row ->
+            update_in(row, ["configuration", "generation"], fn g ->
+              [p] = g["panels"]
+              panel = Map.take(p, ~w(id normal_body drive)) |> Map.merge(%{"area_m2" => 2.4, "strings" => [string]})
+              channel = Map.merge(limits, %{"id" => "main", "kind" => kind, "conversion_efficiency" => g["bus_efficiency"]})
+              Orbital.MissionReference.Design.SolarCell.configuration!(record,
+                %{"panels" => [panel], "channels" => [channel]}, Map.drop(g, ~w(panels kind bus_efficiency)))
+            end)
+          row -> row
+        end)
+        {id, models}
       end)
     end)
   else

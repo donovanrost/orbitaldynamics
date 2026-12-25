@@ -1822,7 +1822,7 @@
           },
           "not_represented": [
             {
-              "description": "Constant conversion at the specified operating point. No I–V tracking, operating-point capture, per-channel limits or load-dependent efficiency.",
+              "description": "This constant converter omits capture and per-channel limits. Electrical arrays specify these on each channel. Neither variant varies efficiency with load.",
               "facts": [
                 "array_conversion_efficiency",
                 "charge_regulator_efficiency",
