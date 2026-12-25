@@ -182,20 +182,24 @@ Each cell gives microseconds per observation and peak process RSS in MiB. The ba
 
 | Input | Rows | Baseline | Binary | File | Reduce | Stream |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| KVN mixed | 10,000 | 3.53 / 99.7 | 3.52 / 96.0 | 3.14 / 94.1 | 2.93 / 93.6 | 3.12 / 93.6 |
-| KVN mixed | 100,000 | 2.87 / 166.7 | 2.49 / 138.8 | 1.71 / 121.5 | 1.56 / 93.4 | 1.59 / 94.9 |
-| KVN mixed | 1,000,000 | 3.26 / 759.2 | 2.93 / 527.8 | 1.54 / 425.0 | 1.38 / 94.6 | 1.40 / 94.1 |
-| XML mixed | 10,000 | 6.13 / 103.3 | 4.92 / 95.4 | 3.80 / 97.5 | 3.61 / 93.3 | 3.86 / 92.8 |
-| XML mixed | 100,000 | 6.07 / 162.4 | 3.45 / 144.5 | 2.02 / 113.7 | 1.91 / 93.9 | 1.99 / 93.8 |
-| XML mixed | 1,000,000 | 7.21 / 790.3 | 4.16 / 564.5 | 1.81 / 373.2 | 1.73 / 94.5 | 1.75 / 94.2 |
-| KVN single | 10,000 | 3.94 / 100.1 | 3.93 / 100.4 | 3.16 / 97.1 | 3.08 / 94.0 | 3.13 / 93.6 |
-| KVN single | 100,000 | 3.49 / 160.1 | 3.22 / 159.8 | 2.05 / 156.0 | 1.63 / 93.2 | 1.67 / 94.1 |
-| KVN single | 1,000,000 | 4.11 / 678.2 | 3.79 / 664.9 | 1.71 / 663.7 | 1.55 / 95.3 | 1.48 / 96.8 |
-| XML single | 10,000 | 6.80 / 102.1 | 5.04 / 101.3 | 3.92 / 99.8 | 3.73 / 93.4 | 3.82 / 92.6 |
-| XML single | 100,000 | 6.70 / 169.8 | 4.34 / 164.4 | 2.31 / 151.1 | 2.12 / 95.1 | 2.06 / 93.8 |
-| XML single | 1,000,000 | 8.27 / 825.9 | 5.04 / 680.7 | 2.08 / 559.0 | 1.86 / 93.4 | 1.97 / 93.7 |
+| KVN mixed | 10,000 | 3.53 / 99.7 | 2.79 / 93.5 | 3.13 / 96.1 | 3.00 / 92.6 | 3.13 / 92.7 |
+| KVN mixed | 100,000 | 2.87 / 166.7 | 1.54 / 131.1 | 1.69 / 122.5 | 1.53 / 93.6 | 1.57 / 93.5 |
+| KVN mixed | 1,000,000 | 3.26 / 759.2 | 1.53 / 566.5 | 1.54 / 429.0 | 1.37 / 94.2 | 1.36 / 95.5 |
+| XML mixed | 10,000 | 6.13 / 103.3 | 3.58 / 93.0 | 3.92 / 97.4 | 3.74 / 94.2 | 3.81 / 94.1 |
+| XML mixed | 100,000 | 6.07 / 162.4 | 1.92 / 120.5 | 2.09 / 117.3 | 2.02 / 93.6 | 2.00 / 93.9 |
+| XML mixed | 1,000,000 | 7.21 / 790.3 | 1.83 / 503.8 | 1.88 / 363.4 | 1.78 / 94.2 | 1.82 / 95.3 |
+| KVN single | 10,000 | 3.94 / 100.1 | 2.88 / 96.1 | 3.19 / 97.5 | 3.09 / 93.6 | 3.12 / 94.1 |
+| KVN single | 100,000 | 3.49 / 160.1 | 1.65 / 152.8 | 2.03 / 151.3 | 1.59 / 93.7 | 1.62 / 94.0 |
+| KVN single | 1,000,000 | 4.11 / 678.2 | 1.58 / 641.8 | 1.68 / 695.2 | 1.46 / 94.9 | 1.47 / 94.6 |
+| XML single | 10,000 | 6.80 / 102.1 | 3.72 / 96.4 | 4.01 / 100.1 | 3.87 / 93.2 | 3.89 / 93.1 |
+| XML single | 100,000 | 6.70 / 169.8 | 2.11 / 157.6 | 2.44 / 156.4 | 2.11 / 93.9 | 2.13 / 95.6 |
+| XML single | 1,000,000 | 8.27 / 825.9 | 2.02 / 669.7 | 2.06 / 486.4 | 1.93 / 94.0 | 2.02 / 94.5 |
+| XML indented | 100,000 | 11.39 / 173.7 | 2.04 / 140.2 | 2.18 / 116.2 | 2.11 / 94.1 | 2.19 / 94.3 |
+| XML indented | 1,000,000 | 13.46 / 838.1 | 1.95 / 553.5 | 1.99 / 362.8 | 1.92 / 93.9 | 1.93 / 94.8 |
 
-To reproduce the workload, run `TDM_BENCH_OUTPUT=/tmp/pass.xml MIX_ENV=test mix run dev/ccsds.exs tdm 1000000 xml mixed` from `packages/orbital_bench`. Use `kvn` or `single` for the other variants. In a fresh VM run `MIX_ENV=test mix run --no-compile dev/ccsds.exs tdm-decode /tmp/pass.xml reduce` with mode `decode`, `file`, `reduce` or `stream`. Run `tdm-digest /tmp/pass.xml` separately to hash the deterministic model without including serialization in the peak. Running under Mix adds project startup overhead to RSS.
+The binary collector temporarily raises the calling process's minimum binary heap threshold when needed to accommodate a large live input. It restores the original setting on return or error. For large inputs, use `reduce` or `stream` to avoid retaining the model. Use `decode_file` if you need the model and want to avoid holding the entire input binary.
+
+To reproduce the workload, run `TDM_BENCH_OUTPUT=/tmp/pass.xml MIX_ENV=test mix run dev/ccsds.exs tdm 1000000 xml mixed` from `packages/orbital_bench`. Select `kvn`, `xml` or `indented` (XML with two spaces per nesting level) and `mixed` or `single`. In a fresh VM run `MIX_ENV=test mix run --no-compile dev/ccsds.exs tdm-decode /tmp/pass.xml reduce` with mode `decode`, `file`, `reduce` or `stream`. Run `tdm-digest /tmp/pass.xml` separately to hash the deterministic model without including serialization in the peak. Running under Mix adds project startup overhead to RSS.
 
 ## Conjunction data
 
