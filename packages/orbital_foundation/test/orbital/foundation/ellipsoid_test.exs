@@ -58,7 +58,8 @@ defmodule Orbital.Foundation.EllipsoidTest do
     assert Vector3.norm(Vector3.subtract(Ellipsoid.to_cartesian(shape, lat, lon, h), {20, 0, 0})) <
              2.0e-12
 
-    assert {90.0, 0.0, _} = Ellipsoid.from_cartesian(shape, {0, 0, 12})
+    assert {90.0, axis_lon, _} = Ellipsoid.from_cartesian(shape, {0, 0, 12})
+    assert axis_lon == 0.0
   end
 
   test "ERFA t_erfa_c published WGS84 and general ellipsoid cases" do
