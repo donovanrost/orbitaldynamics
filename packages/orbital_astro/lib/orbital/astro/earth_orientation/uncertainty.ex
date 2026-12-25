@@ -6,6 +6,7 @@ defmodule Orbital.Astro.EarthOrientation.Uncertainty do
   @cip ~w(dx_mas dy_mas)
   @fk5 ~w(dpsi_mas deps_mas)
   @rates ~w(x_rate_arcsec_per_day y_rate_arcsec_per_day)
+  # Quality column in Series.columns for each packed field, in storage order.
   @groups {7, 7, 6, 6, 8, 8, 7, 7}
   def quantities, do: @common ++ @cip ++ @fk5
   defp names(%{provenance: %{format: :finals1980}}), do: @common ++ @fk5
@@ -122,26 +123,27 @@ defmodule Orbital.Astro.EarthOrientation.Uncertainty do
   end
 
   defp bound(s, 3, i, j, a, b) do
-    if is_nil(col(s, 5, i)) or is_nil(col(s, 5, j)) do
-      l = min(i, s.last_mjd - s.first_mjd - 1)
-      status = status(s, 2, l, l + 1, false) |> elem(0)
+    case Series.lod_stencil(s, i, j) do
+      l when is_integer(l) ->
+        status = status(s, 2, l, l + 1, false) |> elem(0)
 
-      case {sigma(s, l, 2), sigma(s, l + 1, 2)} do
-        {x, y} when is_number(x) and is_number(y) ->
-          {status, (x + y) * 86400 / (time(s, l + 1) - time(s, l)), a}
+        case {sigma(s, l, 2), sigma(s, l + 1, 2)} do
+          {x, y} when is_number(x) and is_number(y) ->
+            {status, (x + y) * 86400 / (time(s, l + 1) - time(s, l)), a}
 
-        _ ->
-          {:missing, :unpublished_ut1}
-      end
-    else
-      interpolate(s, 3, i, j, a, b)
+          _ ->
+            {:missing, :unpublished_ut1}
+        end
+
+      _ ->
+        interpolate(s, 3, i, j, a, b)
     end
   end
 
   defp bound(s, k, i, j, a, b), do: interpolate(s, k, i, j, a, b)
 
   defp status(s, k, i, j, interior),
-    do: Series.stencil(s, elem(@groups, k), i, j, flag(s, k, i), flag(s, k, j), interior)
+    do: Series.stencil(s, elem(@groups, k), i, j, interior)
 
   defp interpolate(s, k, i, i, t, _) do
     case {flag(s, k, i), sigma(s, i, k)} do
@@ -173,7 +175,7 @@ defmodule Orbital.Astro.EarthOrientation.Uncertainty do
 
   defp peak(_, _, _, _, [x, y], a, b) do
     f = if y > x, do: b, else: a
-    {(1 - f) * x + f * y, f}
+    {if(x == y, do: x, else: (1 - f) * x + f * y), f}
   end
 
   # On the central interval the outer cardinal weights are negative.
@@ -182,6 +184,17 @@ defmodule Orbital.Astro.EarthOrientation.Uncertainty do
     u = (time(s, i - 1) - t) / h
     v = (time(s, i + 2) - t) / h
 
+    if w == x and x == y and y == z and u == -1 and v == 2 do
+      # The Lebesgue function simplifies exactly on equal, uniform nodes.
+      # Avoid rounding a constant published error above an inclusive limit.
+      f = min(max(0.5, a), b)
+      {x * (1 + f * (1 - f)), f}
+    else
+      cubic_peak(u, v, w, x, y, z, a, b)
+    end
+  end
+
+  defp cubic_peak(u, v, w, x, y, z, a, b) do
     terms = [
       {-w / (u * (u - 1) * (u - v)), 0, 1, v},
       {x / (-u * v), u, 1, v},

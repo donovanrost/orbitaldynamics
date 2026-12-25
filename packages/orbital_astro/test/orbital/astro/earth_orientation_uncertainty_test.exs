@@ -75,11 +75,50 @@ defmodule Orbital.Astro.EarthOrientationUncertaintyTest do
     assert_in_delta point(s, 61294.5)["ut1_utc_s"].max, 0.000023425, 1.0e-18
     {:ok, s} = Series.parse(@daily)
     {:ok, r} = Series.uncertainty(s, [{tai(61380), tai(61381)}])
-    assert_in_delta r["dx_mas"].max, 1.25 * 0.128, 1.0e-15
+    assert r["dx_mas"].max == 1.25 * 0.128
     assert_in_delta r["dx_mas"].by_status.predicted.tai_s, tai(61380.5), 1.0e-6
     {:ok, s} = Series.parse(String.replace(bytes, " 0.0000142", "          "))
     assert point(s, 61294)["ut1_utc_s"].max == 0.0000146
     assert [%{reason: :unpublished}] = point(s, 61294.5)["ut1_utc_s"].unavailable
+  end
+
+  test "an asymmetric cubic peaks away from the midpoint and respects disjoint spans" do
+    # Only the left outer error is nonzero, giving f(1-f)(2-f)/6.
+    rows = @daily |> String.split("\n") |> Enum.take(4)
+
+    bytes =
+      Enum.map_join(Enum.with_index(rows), "\n", fn {row, i} ->
+        <<prefix::binary-size(27), _::binary-size(9), tail::binary>> = row
+        prefix <> if(i == 0, do: " 1.000000", else: " 0.000000") <> tail
+      end)
+
+    {:ok, s} = Series.parse(bytes)
+    a = tai(61294)
+    b = tai(61295)
+    {:ok, r} = Series.uncertainty(s, [{a, b}])
+    peak = r["xp_arcsec"].by_status.observed
+    assert_in_delta peak.sigma, 1 / (9 * :math.sqrt(3)), 1.0e-15
+    assert_in_delta peak.tai_s, b - 86400 / :math.sqrt(3), 1.0e-6
+    {:ok, r} = Series.uncertainty(s, [{a, a + 21600}, {b - 21600, b}])
+    assert_in_delta r["xp_arcsec"].max, 0.25 * 0.75 * 1.75 / 6, 1.0e-15
+  end
+
+  test "derived daily LOD follows the leap-length TAI bracket and preserves an isolated value" do
+    rows =
+      File.read!("test/fixtures/earth_orientation/leap.txt") |> String.split("\n", trim: true)
+
+    bytes =
+      for {row, i} <- Enum.with_index(rows), into: "" do
+        <<prefix::binary-size(79), _::binary-size(14), tail::binary>> = row
+        if i in [2, 4], do: prefix <> String.duplicate(" ", 14) <> tail <> "\n", else: row <> "\n"
+      end
+
+    {:ok, s} = Series.parse(bytes)
+    t = tai(57754)
+    {:ok, r} = Series.uncertainty(s, [{t - 86401, t}])
+    assert_in_delta r["lod_s"].max, (0.0000078 + 0.0000077) * 86400 / 86401, 1.0e-18
+    assert point(s, 57754)["lod_s"].max == 0.0050 / 1000
+    assert_in_delta point(s, 57754.5)["lod_s"].max, 0.000014, 1.0e-18
   end
 
   defp check(s, key, max, action) do

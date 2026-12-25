@@ -16,7 +16,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     eop_c04: {"iers.eop.c04", "IERS EOP 20 C04"}
   }
   @day 86_400
-  @compile {:inline, stencil: 7, at: 3, tai_day: 2, utc_day: 1}
+  @compile {:inline, stencil: 5, lod_stencil: 3, at: 3, tai_day: 2, utc_day: 1}
   @enforce_keys [:first_mjd, :last_mjd, :columns, :provenance]
   defstruct @enforce_keys ++ [:subdaily, :dataset, :sigmas, :leap_seconds]
 
@@ -600,10 +600,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   defp interpolate(s, k, g, a, a, _), do: {at(s, k, a), at(s, g, a), :node}
 
   defp interpolate(s, k, g, a, b, {f, cubic}) do
-    sa = at(s, g, a)
-    sb = at(s, g, b)
-
-    {status, method} = stencil(s, g, a, b, sa, sb, cubic != nil)
+    {status, method} = stencil(s, g, a, b, cubic != nil)
 
     if method == :cubic do
       {w0, w1, w2, w3} = cubic
@@ -616,7 +613,10 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   end
 
   @doc false
-  def stencil(s, g, a, b, sa, sb, interior) do
+  def stencil(s, g, a, b, interior) do
+    sa = at(s, g, a)
+    sb = at(s, g, b)
+
     status =
       cond do
         sa == sb -> sa
@@ -647,17 +647,27 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     end
   end
 
-  defp lod(s, a, b, t) do
+  @doc false
+  def lod_stencil(s, a, b) do
     case {at(s, 5, a), at(s, 5, b)} do
-      {x, _} when a == b and is_number(x) ->
-        {x, at(s, 6, a), at(s, 6, a)}
+      {x, _} when a == b and is_number(x) -> :node
+      {x, y} when is_number(x) and is_number(y) -> :linear
+      _ -> min(a, s.last_mjd - s.first_mjd - 1)
+    end
+  end
 
-      {x, y} when is_number(x) and is_number(y) ->
+  defp lod(s, a, b, t) do
+    case lod_stencil(s, a, b) do
+      :node ->
+        {at(s, 5, a), at(s, 6, a), at(s, 6, a)}
+
+      :linear ->
+        x = at(s, 5, a)
+        y = at(s, 5, b)
         status = if(at(s, 6, a) == at(s, 6, b), do: at(s, 6, a), else: :mixed)
         {x + (y - x) * (t - tai_day(s, a)) / (tai_day(s, b) - tai_day(s, a)), status, status}
 
-      _ ->
-        i = min(a, s.last_mjd - s.first_mjd - 1)
+      i ->
         status = if at(s, 6, i) == at(s, 6, i + 1), do: at(s, 6, i), else: :mixed
 
         {-(at(s, 0, i + 1) - at(s, 0, i)) * @day / (tai_day(s, i + 1) - tai_day(s, i)), :derived,

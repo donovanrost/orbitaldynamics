@@ -13,6 +13,10 @@ large =
     Calendar.strftime(date, "%y%m%d") <> " #{day}.00" <> fields <> "\n"
   end
 
+# Use the same working heap for each series. Otherwise the size of the
+# parser's last collection sets the GC cadence of unrelated lookup trials.
+:erlang.process_flag(:min_heap_size, 1_000_000)
+
 median = fn n, fun ->
   fun.()
 

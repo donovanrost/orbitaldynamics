@@ -17,4 +17,18 @@ defmodule Orbital.Astro.ReferenceData.Finding do
   def limit_outcome(_, _), do: :pass
 
   def to_map(finding), do: finding |> Map.from_struct() |> Map.reject(fn {_, v} -> is_nil(v) end)
+
+  def limited(kind, ref, check, measurement, value, limit) do
+    outcome =
+      limit_outcome(value, limit)
+
+    %__MODULE__{
+      kind: kind,
+      ref: ref,
+      check: check,
+      measurement: measurement,
+      limit: limit,
+      outcome: outcome
+    }
+  end
 end

@@ -3,17 +3,22 @@ defmodule Orbital.Astro.ReferenceData.Policy do
   defstruct [:settings]
 
   @actions ~w(allow warn fail)
-  @limit %{
-    "type" => "object",
-    "additionalProperties" => false,
-    "required" => ~w(max_days on_exceed),
-    "properties" => %{
-      "max_days" => %{"type" => "number", "minimum" => 0},
-      "on_exceed" => %{"enum" => ~w(warn fail)}
+  defp limit(key) do
+    %{
+      "type" => "object",
+      "additionalProperties" => false,
+      "required" => [key, "on_exceed"],
+      "properties" => %{
+        key => %{"type" => "number", "minimum" => 0},
+        "on_exceed" => %{"enum" => ~w(warn fail)}
+      }
     }
-  }
+  end
 
   def schema do
+    days = limit("max_days")
+    sigma = limit("max")
+
     object(%{
       "as_of" => %{"type" => "string", "format" => "date"},
       "earth_orientation" =>
@@ -22,19 +27,11 @@ defmodule Orbital.Astro.ReferenceData.Policy do
           "formal_error" =>
             object(
               Map.new(Orbital.Astro.EarthOrientation.Uncertainty.quantities(), fn key ->
-                {key,
-                 %{
-                   @limit
-                   | "required" => ~w(max on_exceed),
-                     "properties" => %{
-                       "max" => @limit["properties"]["max_days"],
-                       "on_exceed" => @limit["properties"]["on_exceed"]
-                     }
-                 }}
+                {key, sigma}
               end)
             ),
-          "prediction_lead" => @limit,
-          "snapshot_age" => @limit
+          "prediction_lead" => days,
+          "snapshot_age" => days
         }),
       "space_weather" =>
         object(
@@ -44,8 +41,8 @@ defmodule Orbital.Astro.ReferenceData.Policy do
           )
         ),
       "leap_seconds" => object(%{"beyond_expiry" => %{"enum" => @actions}}),
-      "catalog" => object(%{"element_age" => @limit}),
-      "sgp4_elements" => object(%{"element_age" => @limit})
+      "catalog" => object(%{"element_age" => days}),
+      "sgp4_elements" => object(%{"element_age" => days})
     })
   end
 

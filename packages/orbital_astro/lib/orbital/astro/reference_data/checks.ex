@@ -31,7 +31,7 @@ defmodule Orbital.Astro.ReferenceData.Checks do
            measurement: counts,
            outcome: if(predicted, do: Finding.action(config["predicted"]), else: :pass)
          },
-         limited(
+         Finding.limited(
            :earth_orientation,
            ref,
            :prediction_lead,
@@ -87,22 +87,8 @@ defmodule Orbital.Astro.ReferenceData.Checks do
 
     if days < 0,
       do: {:error, :snapshot_from_future},
-      else: {:ok, [limited(:earth_orientation, ref, :snapshot_age, days, days, limit)]}
+      else: {:ok, [Finding.limited(:earth_orientation, ref, :snapshot_age, days, days, limit)]}
   end
 
   defp snapshot_age(_, _, _, _), do: {:error, :missing_snapshot_retrieval_date}
-
-  defp limited(kind, ref, check, measurement, value, limit) do
-    outcome =
-      Finding.limit_outcome(value, limit)
-
-    %Finding{
-      kind: kind,
-      ref: ref,
-      check: check,
-      measurement: measurement,
-      limit: limit,
-      outcome: outcome
-    }
-  end
 end
