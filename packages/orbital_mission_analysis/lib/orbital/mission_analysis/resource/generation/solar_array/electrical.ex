@@ -245,6 +245,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
       for ch <- e.channels do
         strings =
           for s <- ch.strings do
+            if s.node && is_nil(temperatures[s.node]), do: throw(:solar_temperature_missing)
             s = if s.node, do: condition(s, c, temperatures[s.node]), else: s
             cosine = Enum.at(panels, s.panel)["incidence_cosine"]
             g = flux * max(0.0, (1.0 + c.b) * cosine - c.b) * c.optical

@@ -415,6 +415,79 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
     end
   end
 
+  test "fixed-temperature electrical screening preserves full replay bookings" do
+    alias Orbital.Astro.Environment.FixedEnvironment
+    frame = Frame.new!(:quality_inertial, :synthetic, :synthetic)
+
+    env =
+      FixedEnvironment.new!(frame, Epoch.new!(0, :tai),
+        starts_at_s: 0,
+        ends_at_s: 100,
+        sun_direction: {1, 0, 0},
+        rotation_rate_rad_s: 0,
+        rotation_angle_rad: 0
+      )
+
+    scene =
+      Orbital.Astro.SphericalScene.new!(
+        Orbital.Foundation.CentralBody.new!(:synthetic, 1, equatorial_radius_km: 1),
+        frame,
+        :tai,
+        {FixedEnvironment, env}
+      )
+
+    cell = %{
+      "reference_k" => 301,
+      "reference_w_m2" => 1361,
+      "min_k" => 190,
+      "max_k" => 405,
+      "max_w_m2" => 1700,
+      "il_a" => 0.53,
+      "voc_v" => 2.72,
+      "a_v" => 0.081,
+      "series_ohm" => 0.08,
+      "shunt_ohm" => 900,
+      "alpha_il_a_k" => 0.00032,
+      "beta_voc_v_k" => -0.006
+    }
+
+    channel = %{"kind" => "det_bus", "id" => "main", "bus_v" => 28, "conversion_efficiency" => 1}
+
+    string = %{
+      "channel" => "main",
+      "count" => 1,
+      "cells_per_group" => 8,
+      "mask" => [1, 1],
+      "harness_ohm" => 0.08,
+      "blocking_v" => 0.35,
+      "bypass_v" => 0.5,
+      "temperature_k" => 301
+    }
+
+    g = %{
+      "kind" => "solar_array",
+      "electrical" => %{"cell" => cell, "channels" => [channel]},
+      "panels" => [
+        %{"id" => "wing", "area_m2" => 1, "normal_body" => [1, 0, 0], "strings" => [string]}
+      ],
+      "shadow_model" => "cylindrical_point_sun",
+      "solar_irradiance_w_m2" => 1361
+    }
+
+    evaluate = fn screens ->
+      options = %{global: true, checkpoints: true, screens: screens, scene: scene}
+
+      Orbital.MissionAnalysis.Budget.with_stage_times(fn ->
+        run("battery", Resource.Battery, %{@battery | "generation" => g}, @modes, options)
+      end)
+    end
+
+    assert {{:ok, [booking], _, balances, _}, counts} = evaluate.(true)
+    assert booking["request_id"] == "good"
+    assert Map.get(counts, "energy_screen_refused_count", 0) > 0
+    assert {{:ok, [^booking], _, ^balances, _}, _} = evaluate.(false)
+  end
+
   defp run(name, module, config, modes, options \\ %{}) do
     frame = Frame.new!(:quality_inertial, :synthetic, :synthetic)
     state = fn t -> StateVector.new!({2000, 0, 0}, {0, 0, 0}, Epoch.new!(t, :tai), frame) end
@@ -549,7 +622,9 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
         {{asset.id, r.id}, session}
       end)
 
-    {:ok, runtime} = Attitude.Evaluator.prepare([asset], requests, sessions, policy, nil)
+    {:ok, runtime} =
+      Attitude.Evaluator.prepare([asset], requests, sessions, policy, options[:scene])
+
     sites = Map.new(requests, &{&1.id, %{"demand_s" => 10, "priority" => &1.value}})
 
     windows =

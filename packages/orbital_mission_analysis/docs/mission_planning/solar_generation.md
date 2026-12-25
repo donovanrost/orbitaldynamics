@@ -478,7 +478,9 @@ dynamics and unregulated battery-bus operation.
 Compact fixed-panel replay batches stationary and moving spacecraft attitudes
 with either battery model on platform ABI 8. Articulated and network-paired
 electrical arrays use scalar replay. Exact prefixes remain available.
-Generation bounds and truncated energy screens decline these arrays. Reduced
+Rated generation bounds decline electrical arrays. With fixed temperature and
+no drives the energy screen can replay the actual electrical model from an
+upper bound on stored Wh. The screen declines circuit and linked models. Reduced
 energy handoffs and the independent plan checker do not support this variant.
 
 ## Rated panels

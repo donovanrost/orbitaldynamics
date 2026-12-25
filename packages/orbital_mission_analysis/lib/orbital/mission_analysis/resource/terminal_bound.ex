@@ -10,6 +10,19 @@ defmodule Orbital.MissionAnalysis.Resource.TerminalBound do
   # Booked sweeps have no proposal workspace. Multi-model replay and full
   # traces always require the real end state.
   def prepare(
+        [%{session: %{generation_session: %{electrical: _}}, initial: %{"arrays" => _}}] = models,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _
+      ) do
+    Budget.count_stage("electrical_terminal_bound_declined")
+    models
+  end
+
+  def prepare(
         [
           %{session: %{storage: :energy}, strategy: %{battery: ctx}, initial: %{"arrays" => _}} =
             model

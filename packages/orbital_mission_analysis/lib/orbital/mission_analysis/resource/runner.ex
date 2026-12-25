@@ -544,19 +544,6 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   # full therefore also occurs (or occurred earlier) on the real timeline.
   defp energy_screen(
          _,
-         [%{module: Battery, session: %{generation_session: %{electrical: _}}}],
-         _,
-         _,
-         _,
-         _,
-         %{energy_screen: true} = cache
-       ) do
-    Budget.count_stage("electrical_energy_screen_declined")
-    {nil, cache}
-  end
-
-  defp energy_screen(
-         _,
          [%{module: Battery, session: %{storage: :equivalent_circuit}}],
          _,
          _,

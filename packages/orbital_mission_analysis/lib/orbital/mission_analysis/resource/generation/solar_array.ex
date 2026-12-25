@@ -578,6 +578,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   end
 
   @doc false
+  def terminal_power(%{electrical: _}, _, _), do: :unknown
+
   def terminal_power(s, {_, _, far}, floors) do
     {_, maximum} = s.range_bounds
     irradiance = flux(s, (maximum + far) * (1 + @bound_guard)) * (1 - @bound_guard)
@@ -598,6 +600,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   end
 
   @doc "Lower bus generation in full sunlight for one fixed inertial pose."
+  def fixed_pose_bound(%{electrical: _}, _, _, _, _), do: :unknown
+
   def fixed_pose_bound(%{drives: _}, _, _, _, _),
     do: raise(ArgumentError, "a fixed pose does not bound joint history")
 
@@ -741,7 +745,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
        "panels" => panels
      })}
   catch
-    :solar_operating_envelope -> {:unknown, :solar_operating_envelope}
+    reason when reason in [:solar_operating_envelope, :solar_temperature_missing] ->
+      {:unknown, reason}
   end
 
   @doc false

@@ -94,7 +94,7 @@ defmodule Orbital.MissionAnalysis.Resource.ElectricalTest do
     do: assert_in_delta(actual, expected, 1.0e-9 * max(1, abs(expected)))
 
   test "implicit terminal equation, open-circuit cutoff, DET and bypass knees" do
-    for mask <- [[1, 1], [1, 0.18], [1, 0], [0, 0]],
+    for mask <- [[1, 1], [1, 0.18], [1, 0], [0, 0], [0.25, 1, 0.8]],
         t <- [190, 301, 405],
         g <- [0, 0.01, 700, 1361, 1700] do
       s = sample(mask, t, g)
@@ -146,6 +146,7 @@ defmodule Orbital.MissionAnalysis.Resource.ElectricalTest do
 
     for {mask, t, g, low, high} <- [
           {[1, 1], 301, 1361, 0, 80},
+          {[1, 0.73, 0.24], 340, 1210, 0, 80},
           {[1, 0.44], 301, 1361, 21, 43},
           {[1, 0.6], 301, 1361, 10, 23},
           {[1, 0], 353, 1000, 0, 40},
@@ -169,7 +170,8 @@ defmodule Orbital.MissionAnalysis.Resource.ElectricalTest do
 
     {v, i} = Curve.mpp([a, b], 0, 50)
     close(i, amps(f, v) + 3 * amps(h, v))
-    assert v * i > 3 * elem(Curve.mpp([a], 0, 50), 1)
+    {x, y} = Curve.mpp([a], 0, 50)
+    assert v * i > x * y
 
     for x <- [v - 0.001, v + 0.001, 12, 16, 18, 25, 35, 40],
         do: assert(x * (amps(f, x) + 3 * amps(h, x)) <= v * i + 1.0e-9)
@@ -265,7 +267,9 @@ defmodule Orbital.MissionAnalysis.Resource.ElectricalTest do
     link = Map.put(Map.delete(@string, "temperature_k"), "temperature_node", "front")
     {e, _} = prepare([link], [@det])
 
-    for t <- [189, 406, nil] do
+    assert catch_throw(Electrical.evaluate(e, @sun, 1361, %{})) == :solar_temperature_missing
+
+    for t <- [189, 406] do
       assert catch_throw(Electrical.evaluate(e, @sun, 1361, %{"front" => t})) ==
                :solar_operating_envelope
     end
@@ -289,7 +293,22 @@ defmodule Orbital.MissionAnalysis.Resource.ElectricalTest do
       "solar_irradiance_w_m2" => 1361
     }
 
-    assert {:ok, _, _} = SolarArray.prepare(nil, nil, c)
+    assert {:ok, solar, _} = SolarArray.prepare(nil, nil, c)
+    alias Orbital.MissionAnalysis.Resource.Battery
+
+    session = %Battery.Session{
+      generation_module: SolarArray,
+      generation_session: solar,
+      configuration: %{},
+      storage: :energy
+    }
+
+    assert :unknown == SolarArray.fixed_pose_bound(solar, nil, nil, nil, nil)
+    assert :unknown == SolarArray.terminal_power(solar, nil, nil)
+    assert :unknown == Battery.reserve_bound(session, [], [], 0)
+    assert :unknown == Battery.phase_bounds(session, [], [], 0, 0)
+    assert :unknown == Battery.transfer(session, 0)
+    assert :unknown == Battery.extend_transfer(nil, nil, 0, 1, session)
 
     for bad <- [
           Map.put(c, "bus_efficiency", 1),

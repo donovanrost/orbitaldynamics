@@ -595,7 +595,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
 
       update_in(config(), ["generation"], fn g ->
         panels =
-          for p <- Enum.take(g["panels"], 2) do
+          for p <- Enum.take(g["panels"], if(length(masks) == 1, do: 1, else: 2)) do
             panel = p |> Map.delete("efficiency") |> Map.put("strings", strings)
             if opts[:drive], do: Map.put(panel, "drive", opts[:drive]), else: panel
           end
@@ -620,7 +620,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
         })
       ]
 
-      for kind <- ~w(det_bus mppt), masks <- [[[1, 1]], [[1, 0.2], [0, 0.8]]] do
+      for kind <- ~w(det_bus mppt), masks <- [[[1, 1]], [[1, 0.2], [0, 0.8]], [[0.25, 1, 0.8]]] do
         c = put_in(electrical_config(kind, masks), ["phase_load_w", "slew_accelerate"], 5)
 
         for cfg <- [c, circuit(c)] do
@@ -668,6 +668,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
         end)
 
       assert Map.get(stages, "electrical_drive_native_declined", 0) > 0
+      assert Map.get(stages, "electrical_terminal_bound_declined", 0) > 0
       assert Map.get(stages, "electrical_bound_declined", 0) > 0
       assert Map.get(stages, "battery_native_hold", 0) == 0
       linked = electrical_config("mppt", [[1, 1]], node: "wing")
