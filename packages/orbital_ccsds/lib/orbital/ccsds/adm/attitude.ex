@@ -50,6 +50,49 @@ defmodule Orbital.Ccsds.Adm.Attitude do
     e in ParseError -> {:error, e}
   end
 
+  def acm(block, scale) do
+    f = block.fields
+    type = String.upcase(f["ATT_TYPE"])
+    rate = String.upcase(f["RATE_TYPE"] || "NONE")
+
+    cond do
+      type not in ~w(QUATERNION EULER_ANGLES DCM) ->
+        {:error, :unsupported_attitude_type}
+
+      (rate == "Q_DOT" and type != "QUATERNION") or
+          (rate == "EULER_RATE" and type != "EULER_ANGLES") ->
+        # Derivatives need the transmitted quaternion sign or Euler branch.
+        {:error, :unsupported_derivative_pairing}
+
+      true ->
+        base = if type == "EULER_ANGLES", do: "EULER_ANGLE", else: type
+
+        suffix =
+          case rate do
+            "NONE" -> ""
+            "ANGVEL" -> "/ANGVEL"
+            "GYRO_BIAS" -> "/GYRO_BIAS"
+            _ -> "/DERIVATIVE"
+          end
+
+        c =
+          config(
+            Map.merge(f, %{"ATTITUDE_TYPE" => base <> suffix, "ANGVEL_FRAME" => "REF_FRAME_B"})
+          )
+
+        rows =
+          Enum.map(block.rows, fn row ->
+            [tag | values] = Tuple.to_list(row)
+            {q, r} = sample(c, values)
+            {tag, q, r}
+          end)
+
+        {:ok, Map.merge(endpoints(c), %{time_system: scale, samples: rows})}
+    end
+  rescue
+    e in ParseError -> {:error, e}
+  end
+
   def apm(s) do
     {:ok,
      %{
@@ -169,6 +212,21 @@ defmodule Orbital.Ccsds.Adm.Attitude do
     {q, r}
   end
 
+  # B4 lists the columns of M_BA. Its rows are the B axes expressed in A.
+  defp orientation(%{type: "DCM" <> suffix} = config, [a, b, c, d, e, f, g, h, i | tail]) do
+    x = {a, b, c}
+    y = {d, e, f}
+    z = {g, h, i}
+
+    unless Enum.all?([a, b, c, d, e, f, g, h, i], &(abs(&1) <= 1.001)) and
+             Enum.all?([x, y, z], &(abs(Vector3.dot(&1, &1) - 1) <= 0.001)) and
+             Enum.all?([{x, y}, {x, z}, {y, z}], fn {u, v} -> abs(Vector3.dot(u, v)) <= 0.001 end) and
+             Vector3.dot(Vector3.cross(x, y), z) > 0,
+           do: ParseError.fail(:invalid_dcm, nil, "attLine")
+
+    {Quaternion.from_axes({a, d, g}, {b, e, h}, {c, f, i}), direct(suffix, tail, config)}
+  end
+
   defp orientation(%{type: "QUATERNION" <> suffix} = c, [a, b, d, e | tail]) do
     {w, x, y, z} = order(c.first, a, b, d, e)
     # Check the largest component first to keep malformed finite inputs from overflowing the norm.
@@ -250,6 +308,7 @@ defmodule Orbital.Ccsds.Adm.Attitude do
     {q, {:source, Vector3.add(spin, precession)}}
   end
 
+  defp direct("/GYRO_BIAS", [x, y, z], _), do: {:gyro_bias, {x, y, z}}
   defp direct("", [], _), do: :unavailable
   defp direct("/RATE", _, _), do: :ambiguous
   defp direct("/ANGVEL", [x, y, z], c), do: {:reported, c.rate_frame, {x, y, z}}

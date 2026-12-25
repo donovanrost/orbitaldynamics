@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<acm id="CCSDS_ACM_VERS" version="2.0">
+  <header>
+    <CREATION_DATE>2000-01-01T12:00:00.000</CREATION_DATE>
+    <ORIGINATOR>EXCHANGE</ORIGINATOR>
+  </header>
+
+  <body>
+    <segment>
+      <metadata>
+        <OBJECT_NAME>SAMPLE</OBJECT_NAME>
+        <INTERNATIONAL_DESIGNATOR>1999-001A</INTERNATIONAL_DESIGNATOR>
+        <CENTER_NAME>EARTH</CENTER_NAME>
+        <TIME_SYSTEM>UTC</TIME_SYSTEM>
+        <EPOCH_TZERO>2000-01-01T12:00:00.000</EPOCH_TZERO>
+      </metadata>
+      <data>
+        <att>
+          <REF_FRAME_A>EME2000</REF_FRAME_A>
+          <REF_FRAME_B>SC_BODY_1</REF_FRAME_B>
+          <NUMBER_STATES>7</NUMBER_STATES>
+          <ATT_TYPE>QUATERNION</ATT_TYPE>
+          <RATE_TYPE>ANGVEL</RATE_TYPE>
+          <attLine>0.0 0.0 0.0 0.6 0.8 1.0 2.0 3.0</attLine>
+        </att>
+        <att>
+          <REF_FRAME_A>SC_BODY_1</REF_FRAME_A>
+          <REF_FRAME_B>EME2000</REF_FRAME_B>
+          <NUMBER_STATES>7</NUMBER_STATES>
+          <ATT_TYPE>QUATERNION</ATT_TYPE>
+          <RATE_TYPE>ANGVEL</RATE_TYPE>
+          <attLine>0.0 0.0 0.0 0.6 0.8 1.0 2.0 3.0</attLine>
+        </att>
+        <att>
+          <REF_FRAME_A>EME2000</REF_FRAME_A>
+          <REF_FRAME_B>SC_BODY_1</REF_FRAME_B>
+          <NUMBER_STATES>8</NUMBER_STATES>
+          <ATT_TYPE>QUATERNION</ATT_TYPE>
+          <RATE_TYPE>Q_DOT</RATE_TYPE>
+          <attLine>0.0 0.0 0.0 0.6 0.8 0.001 0.002 0.008 -0.006</attLine>
+        </att>
+        <att>
+          <REF_FRAME_A>EME2000</REF_FRAME_A>
+          <REF_FRAME_B>SC_BODY_1</REF_FRAME_B>
+          <EULER_ROT_SEQ>ZXZ</EULER_ROT_SEQ>
+          <NUMBER_STATES>6</NUMBER_STATES>
+          <ATT_TYPE>EULER_ANGLES</ATT_TYPE>
+          <RATE_TYPE>EULER_RATE</RATE_TYPE>
+          <attLine>0.0 29.999999999999996 40.0 50.0 1.0 2.0 3.0</attLine>
+        </att>
+        <att>
+          <REF_FRAME_A>EME2000</REF_FRAME_A>
+          <REF_FRAME_B>SC_BODY_1</REF_FRAME_B>
+          <NUMBER_STATES>9</NUMBER_STATES>
+          <ATT_TYPE>DCM</ATT_TYPE>
+          <attLine>0.0 0.0 -1.0 0.0 1.0 0.0 0.0 0.0 0.0 1.0</attLine>
+        </att>
+        <att>
+          <REF_FRAME_A>EME2000</REF_FRAME_A>
+          <REF_FRAME_B>SC_BODY_1</REF_FRAME_B>
+          <NUMBER_STATES>7</NUMBER_STATES>
+          <ATT_TYPE>QUATERNION</ATT_TYPE>
+          <RATE_TYPE>GYRO_BIAS</RATE_TYPE>
+          <attLine>0.0 0.0 0.0 0.6 0.8 0.001 0.002 0.003</attLine>
+        </att>
+        <phys>
+          <WET_MASS>120.0</WET_MASS>
+          <DRY_MASS>100.0</DRY_MASS>
+          <CP_REF_FRAME>SC_BODY_1</CP_REF_FRAME>
+          <CP>0.1 0.2 0.3</CP>
+          <INERTIA_REF_FRAME>SC_BODY_1</INERTIA_REF_FRAME>
+          <IXX>12.0</IXX>
+          <IYY>15.0</IYY>
+          <IZZ>20.0</IZZ>
+          <IXY>0.1</IXY>
+          <IXZ>0.2</IXZ>
+          <IYZ>0.3</IYZ>
+        </phys>
+        <cov>
+          <COV_REF_FRAME>SC_BODY_1</COV_REF_FRAME>
+          <COV_TYPE>ANGLE_GYROBIAS</COV_TYPE>
+          <covLine>0.0 1.0 2.0 3.0 4.0 5.0 6.0</covLine>
+        </cov>
+        <cov>
+          <COV_REF_FRAME>SC_BODY_1</COV_REF_FRAME>
+          <COV_TYPE>QUATERNION_ANGVEL</COV_TYPE>
+          <covLine>0.0 1.0 2.0 3.0 4.0 5.0 6.0 7.0</covLine>
+        </cov>
+        <man>
+          <MAN_PURPOSE>MOM_DESAT</MAN_PURPOSE>
+          <MAN_BEGIN_TIME>10.0</MAN_BEGIN_TIME>
+          <MAN_DURATION>30.0</MAN_DURATION>
+          <TARGET_MOMENTUM>1.0 2.0 3.0</TARGET_MOMENTUM>
+          <TARGET_MOM_FRAME>EME2000</TARGET_MOM_FRAME>
+        </man>
+        <man>
+          <MAN_PURPOSE>ATT_ADJUST</MAN_PURPOSE>
+          <MAN_BEGIN_TIME>50.0</MAN_BEGIN_TIME>
+          <MAN_END_TIME>60.0</MAN_END_TIME>
+          <TARGET_ATTITUDE>0.0 0.0 0.6 0.8</TARGET_ATTITUDE>
+        </man>
+        <man>
+          <MAN_PURPOSE>SPIN_RATE_ADJUST</MAN_PURPOSE>
+          <MAN_BEGIN_TIME>80.0</MAN_BEGIN_TIME>
+          <MAN_DURATION>10.0</MAN_DURATION>
+          <TARGET_SPINRATE>1.5</TARGET_SPINRATE>
+        </man>
+        <ad>
+          <AD_METHOD>EKF</AD_METHOD>
+          <ATTITUDE_SOURCE>OBC</ATTITUDE_SOURCE>
+          <NUMBER_STATES>6</NUMBER_STATES>
+          <ATTITUDE_STATES>QUATERNION</ATTITUDE_STATES>
+          <COV_TYPE>ANGLE_GYROBIAS</COV_TYPE>
+          <REF_FRAME_A>EME2000</REF_FRAME_A>
+          <REF_FRAME_B>SC_BODY_1</REF_FRAME_B>
+          <RATE_STATES>GYRO_BIAS</RATE_STATES>
+          <SIGMA_U>0.0</SIGMA_U>
+          <SIGMA_V>0.0</SIGMA_V>
+          <RATE_PROCESS_NOISE_STDDEV>0.0</RATE_PROCESS_NOISE_STDDEV>
+          <SENSOR>
+            <SENSOR_NUMBER>1</SENSOR_NUMBER>
+            <SENSOR_USED>AST</SENSOR_USED>
+            <NUMBER_SENSOR_NOISE_COVARIANCE>2</NUMBER_SENSOR_NOISE_COVARIANCE>
+            <SENSOR_NOISE_STDDEV>0.1 0.2</SENSOR_NOISE_STDDEV>
+            <SENSOR_FREQUENCY>5.0</SENSOR_FREQUENCY>
+          </SENSOR>
+          <SENSOR>
+            <SENSOR_NUMBER>2</SENSOR_NUMBER>
+            <SENSOR_USED>IMU</SENSOR_USED>
+          </SENSOR>
+        </ad>
+        <user>
+          <USER_DEFINED parameter="NOTE">exchange</USER_DEFINED>
+        </user>
+      </data>
+    </segment>
+  </body>
+</acm>

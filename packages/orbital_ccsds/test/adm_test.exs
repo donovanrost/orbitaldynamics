@@ -26,14 +26,8 @@ defmodule Orbital.Ccsds.AdmTest do
     end
   end
 
-  test "combined Annex G example locates unsupported ACM after the two supported members" do
-    bytes = fixture("g12.xml")
-
-    assert {:error, %ParseError{reason: :unsupported_message, keyword: "acm"}} =
-             Ccsds.decode_ndm(bytes)
-
-    assert {:ok, [%Apm{}, %Aem{}]} =
-             Ccsds.decode_ndm(Regex.replace(~r/<acm\b.*<\/acm>/s, bytes, ""))
+  test "combined Annex G example preserves each constituent in order" do
+    assert {:ok, [%Apm{}, %Aem{}, %Ccsds.Acm{}]} = Ccsds.decode_ndm(fixture("g12.xml"))
   end
 
   test "legacy repeated axes and unpaired rates retain their ordering and ambiguity" do

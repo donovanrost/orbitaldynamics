@@ -1,6 +1,6 @@
 # orbital_ccsds
 
-`Orbital.Ccsds` reads CCSDS Orbit Parameter (OPM), Orbit Mean-elements (OMM) and Orbit Ephemeris (OEM) messages, versions 2.0 and 3.0, Orbit Comprehensive Messages (OCM) version 3.0, Tracking Data Messages (TDM), versions 1.0 and 2.0, Conjunction Data Messages (CDM), and Attitude Parameter and Ephemeris Messages (APM and AEM), versions 1.0 and 2.0. It depends on `orbital_foundation` and includes a shared XML reader.
+`Orbital.Ccsds` reads CCSDS Orbit Parameter (OPM), Orbit Mean-elements (OMM) and Orbit Ephemeris (OEM) messages, versions 2.0 and 3.0, Orbit Comprehensive Messages (OCM) version 3.0, Tracking Data Messages (TDM), versions 1.0 and 2.0, Conjunction Data Messages (CDM), Attitude Comprehensive Messages (ACM) version 2.0, and Attitude Parameter and Ephemeris Messages (APM and AEM), versions 1.0 and 2.0. It depends on `orbital_foundation` and includes a shared XML reader.
 
 ```elixir
 {:ok, message} = Orbital.Ccsds.decode(File.read!("trajectory.oem"))
@@ -20,7 +20,7 @@ same UTC publication for both civil scales. See [navigation system time](../orbi
 
 Epoch strings retain their original precision and scale. `Epoch.to_epoch/2` explicitly converts supported calendar labels to Foundation coordinates. For an inserted UTC second use `Epoch.to_tai/1`. A UTC count cannot represent :60 and returns `:unrepresentable_utc_leap_second`. `Epoch.elapsed/3` accepts an origin in the same scale and accounts for known UTC leap seconds. `Epoch.format/2` formats a Foundation epoch with six fractional digits by default. UTC elapsed-time calculations return `:utc_beyond_table` past the leap-second table expiry. Integer identifiers are represented as numbers and written in decimal without leading zeros. Mission-relative clocks retain their text. Frame and centre names remain available verbatim. `Frame.resolve/3` maps Earth-centred EME2000, GCRF, TEME and generic ITRF to `Orbital.Foundation.Frame` structs. The SANA definitions select FK5 for MOD/MOD_EARTH and TOD/TOD_EARTH. TDR, GTOD and GRC select rotating Greenwich true of date. Use `convention: :iau_2006_2000a` for producers using the short MOD and TOD labels for modern axes. `Frame.earth_label/2` applies the same convention on output.
 
-The readers enforce block order, required fields, unique scalar fields and declared units. Orbit and tracking keywords within a block may arrive in any order. Writers emit table order. Except for OCM, writers enforce the 254-byte KVN line-length limit. The OPM, OMM, OEM and tracking writers round floating-point mantissas to at most sixteen digits. Input may contain more digits. Combined XML writing, propagation and covariance frame transformations are outside this package.
+The readers enforce block order, required fields, unique scalar fields and declared units. Orbit and tracking keywords within a block may arrive in any order. Writers emit table order. Except for OCM and ACM, writers enforce the 254-byte KVN line-length limit. The OPM, OMM, OEM and tracking writers round floating-point mantissas to at most sixteen digits. Input may contain more digits. Combined XML writing, propagation and covariance frame transformations are outside this package.
 
 The syntax and NDM modules contain the number and epoch handling, structured errors and common header, segment and covariance representations. The ODM grammar and its KVN and XML readers and writers live under `odm/`. Annex examples and pinned Orekit exchanges are in the test fixtures. [Orbit Data Messages](https://ccsds.org/Pubs/502x0b3e1.pdf)
 
@@ -143,7 +143,7 @@ COV_BASIS. Both XML input and output require schema-enumerated values.
 
 Rows are tuples beginning with an absolute epoch string or floating-point SI
 seconds from EPOCH_TZERO. Numeric histories store batches of packed doubles
-and separate absolute labels. Iterate `block.rows` directly or use `Ocm.rows(block)`
+and indexed absolute labels with civil counts. Iterate `block.rows` directly or use `Ocm.rows(block)`
 to materialize a list. Writers also accept plain tuple lists. Decoded models
 compare directly with the same batch size. Compare enumerated rows across
 different batch sizes or caller-built lists. Maneuver rows follow MAN_COMPOSITION,
@@ -324,6 +324,86 @@ A Foundation quaternion uses Hamilton order `{w,x,y,z}`. Applying `Quaternion.ro
 ADM v1 leaves the spin convention to the exchanging parties. The view assumes the edition 2 Annex F phase and nutation conventions for legacy spin data. A v1 AEM uses one time system throughout. The v2 reader checks span ordering across different clocks when the supplied scales have a known exact offset. It preserves independently validated segments when a cross-scale comparison requires unavailable clock information.
 
 Angular velocity describes B relative to A in degrees per second. A rate tuple contains `:reported` or `:derived`, its component frame, and a three-vector. An omitted AEM angular-velocity frame is `:unspecified`. Derivatives and spin models yield instantaneous rates expressed in A. A sample with orientation alone has rate `:unavailable`. Legacy Euler-rate fields yield `:ambiguous` because the v1 rate wording admits different interpretations. KVN enforces section order, printable ASCII, line lengths and the unit for each supplied dimensional field. Schema and third-party reader differences are recorded alongside the fixtures. [Attitude examples and exchange checks](test/fixtures/adm/README.md)
+
+### Attitude Comprehensive Message
+
+`Orbital.Ccsds.Acm` reads and writes [ACM 2.0](https://ccsds.org/Pubs/504x0b2.pdf)
+in KVN and XML. `Orbital.Ccsds.decode_ndm/2` accepts ACM alongside APM, AEM
+and the other supported XML families.
+
+```elixir
+alias Orbital.Ccsds.{Acm, Ndm.Comprehensive.History}
+{:ok, message} = Acm.decode_file("spacecraft.acm")
+{:ok, row} = History.fetch(hd(message.attitudes).rows, 0)
+{:ok, instant} = Acm.epoch(message, elem(row, 0))
+{:ok, view} = Acm.attitudes(message, 0)
+{:ok, xml} = Acm.encode(message, format: :xml)
+```
+
+`decode/2`, `decode_file/2`, `reduce/4`, `stream/2` and the push interface
+`Acm.Decoder.new/1`, `feed/4`, `finish/3` share the [OCM event model](#incremental-reading).
+Options are `format: :auto` (or `:kvn`, `:xml`) and `batch_size: 1024`.
+The writer defaults to KVN. Use `encode_to_iodata/2` to avoid flattening.
+ACM enforces table order, leading comments and a 1 MiB KVN line limit.
+When supplied, ACM_DATA_ELEMENTS lists every block in order, including repeats.
+START_TIME and STOP_TIME are checked against each other when comparable.
+The reader does not infer a global span from different histories and maneuvers.
+
+The message has a header, metadata and metadata comments. The lists
+`attitudes`, `covariances` and `maneuvers` and optional `physical`, `determination`
+and `user_defined` contain `Orbital.Ccsds.Ndm.Comprehensive.Block` structs.
+Maneuvers are keyword blocks. Determination has an ordered `sensors` list of
+field maps. Sensor numbers must increase and may have gaps. USER keys retain
+the USER_DEFINED_ prefix. Field names are strings and units follow section 5.
+
+ATT and COV events carry lists of native tuples, with a time tag first.
+Collected histories pack binary64 columns in indexed batches. `History.fetch/2`
+and `History.time/2` use zero-based constant-time lookup. Time returns
+`{:ok, relative_seconds}` or `{:ok, civil_seconds, femtoseconds}` for an absolute
+label, with the same leap and precision errors as OEM. Enumerate `block.rows`
+or use `Acm.rows(block)` to materialize a list. Plain lists are accepted on
+write. Each history uses increasing absolute labels or increasing signed
+seconds from EPOCH_TZERO. `Acm.epoch/2` resolves UTC and GLONASS to continuous TAI.
+
+`Acm.attitudes/2` returns the endpoint labels and classes, time system and
+`{tag, q_b_to_a, rate}` samples. Wire quaternions are scalar last. Euler angles
+use intrinsic XYZ-axis sequences. The nine DCM entries are columns of the
+A-to-B matrix. Conversion requires a positive determinant and each entry of
+MᵀM within 0.001 of the identity. ANGVEL is reported in B. Quaternion and Euler
+derivatives yield rates in A only with their corresponding orientation type.
+Other pairings lack a transmitted quaternion sign or Euler branch and return
+`:unsupported_derivative_pairing`. Gyro corrections yield `{:gyro_bias, vector}`.
+Missing rates yield `:unavailable`. Rate-only ATT_TYPE values round-trip and
+return `:unsupported_attitude_type` from the orientation view.
+`Acm.covariances/2` returns type, frame, units and `{tag, diagonal}` samples.
+
+| Wire difference | Codec behavior |
+|---|---|
+| CLASSIFICATION in metadata | KVN preserves it. XML output returns `:unrepresentable_xml`. Header classification works in both. |
+| Explicit NONE in RATE_TYPE, RATE_STATES or AD COV_TYPE | XML output omits these optional values. KVN retains them. |
+| Multiple maneuver purposes | Each named adjustment requires its target. XML output rejects multiple target groups because the schema permits one. |
+| ATT_BASIS and COV_BASIS | KVN permits free text. XML requires a schema value. |
+| TAIMUTC_TZERO in table 7-6 | Both formats use TAIMUTC_AT_TZERO from table 5-3 and the schema. |
+
+[Annex examples and independent checks](test/fixtures/acm/README.md)
+
+#### ACM measurements
+
+Warm median of three in µs/row on OTP 29 with a one-million-word minimum
+process heap. The generated history has relative tags, a quaternion and
+angular velocity. File, fold and stream read 64 KiB chunks.
+
+| Format | Rows | Decode | Encode | File | Fold | Stream |
+|---|---:|---:|---:|---:|---:|---:|
+| KVN | 100k | 1.53 | 0.83 | 1.60 | 1.50 | 1.49 |
+| XML | 100k | 2.34 | 0.80 | 2.40 | 2.24 | 2.34 |
+| KVN | 1M | 1.58 | 1.47 | 1.61 | 1.47 | 1.52 |
+| XML | 1M | 2.45 | 1.26 | 2.40 | 2.38 | 2.28 |
+
+Peak RSS in fresh VMs at 10k and 1M rows was 147 and 137 MiB for KVN fold,
+138 and 118 MiB for KVN stream, 120 and 116 MiB for XML fold, and 120 and
+116 MiB for XML stream. The full million-row binary decode peaked at 235 MiB
+for KVN and 246 MiB for XML.
 
 ## Tracking data
 

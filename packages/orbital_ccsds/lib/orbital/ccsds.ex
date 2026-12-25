@@ -12,6 +12,7 @@ defmodule Orbital.Ccsds do
   @families Map.merge(Odm.Xml.families(), %{
               "aem" => {:aem, Adm.Xml},
               "apm" => {:apm, Adm.Xml},
+              "acm" => {:acm, Orbital.Ccsds.Acm.Codec},
               "ocm" => {:ocm, Orbital.Ccsds.Ocm.Codec},
               "tdm" => {:tdm, Tdm.Xml},
               "cdm" => {:cdm, Cdm.Xml}
@@ -20,6 +21,7 @@ defmodule Orbital.Ccsds do
     {"CCSDS_AEM_VERS", Aem},
     {"CCSDS_APM_VERS", Apm},
     {"CCSDS_OEM_VERS", Orbital.Ccsds.Oem},
+    {"CCSDS_ACM_VERS", Orbital.Ccsds.Acm},
     {"CCSDS_OCM_VERS", Orbital.Ccsds.Ocm},
     {"CCSDS_TDM_VERS", Tdm}
   ]
@@ -56,6 +58,7 @@ defmodule Orbital.Ccsds do
   end
 
   defp message(%Orbital.Ccsds.Oem{} = message), do: message
+  defp message(%Orbital.Ccsds.Acm{} = message), do: message
   defp message(%Orbital.Ccsds.Ocm{} = message), do: message
   defp message(%Cdm{} = message), do: message
 
