@@ -2,14 +2,13 @@ defmodule Orbital.OrbitData.CovarianceEphemeris do
   @moduledoc "CCSDS OPM/OEM covariance seeds and multi-epoch OEM projections in native km and seconds."
   alias Orbital.Astro.StateCovariance
   alias Orbital.Astro.Propagators.Numerical.Covariance, as: Arc
-  alias Orbital.Ccsds.{Covariance, Epoch, Header, Oem, Segment}
+  alias Orbital.Ccsds.{Covariance, Epoch, Header, Oem}
   alias Orbital.Foundation.{Matrix, StateVector}
 
   @doc "Import one covariance block with its segment metadata and matching nominal state. Rotating RTN requires chief acceleration in km/s²."
-  def seed(%Covariance{} = block, %Segment{} = segment, %StateVector{} = state, opts \\ []) do
-    meta = segment.metadata
+  def seed(%Covariance{} = block, %{metadata: meta} = segment, %StateVector{} = state, opts \\ []) do
     name = block.cov_ref_frame || meta["REF_FRAME"]
-    date = block.epoch || get_in(segment.blocks, [:state, "EPOCH"])
+    date = block.epoch || get_in(Map.get(segment, :blocks, %{}), [:state, "EPOCH"])
 
     with {:ok, frame} <- Orbital.Ccsds.Frame.resolve(meta["REF_FRAME"], meta["CENTER_NAME"], opts),
          true <- frame == state.frame and is_binary(date),
@@ -57,7 +56,7 @@ defmodule Orbital.OrbitData.CovarianceEphemeris do
            end),
          {:ok, blocks} <- blocks(states, covs, label, opts) do
       samples =
-        Enum.map(states, fn s ->
+        Stream.map(states, fn s ->
           [
             Epoch.format(s.epoch)
             | Tuple.to_list(s.position_km) ++ Tuple.to_list(s.velocity_km_s)
@@ -71,14 +70,14 @@ defmodule Orbital.OrbitData.CovarianceEphemeris do
         "CENTER_NAME" => "EARTH",
         "REF_FRAME" => label,
         "TIME_SYSTEM" => String.upcase(to_string(first.epoch.scale)),
-        "START_TIME" => elem(hd(samples), 0),
-        "STOP_TIME" => elem(List.last(samples), 0)
+        "START_TIME" => Epoch.format(first.epoch),
+        "STOP_TIME" => Epoch.format(List.last(states).epoch)
       }
 
       {:ok,
        %Oem{
          header: %Header{creation_date: created, originator: org},
-         segments: [%Segment{metadata: meta, samples: samples, covariances: blocks}]
+         segments: [Oem.Segment.new!(meta, samples, blocks)]
        }}
     else
       [] -> {:error, :empty_ephemeris}

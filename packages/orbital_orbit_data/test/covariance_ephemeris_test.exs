@@ -53,7 +53,12 @@ defmodule Orbital.OrbitData.CovarianceEphemerisTest do
       assert segment.metadata["REF_FRAME"] == label
 
       assert {:ok, %{frame: ^frame}} =
-               CovarianceEphemeris.seed(hd(segment.covariances), segment, hd(states), opts)
+               CovarianceEphemeris.seed(
+                 Enum.at(segment.covariances, 0),
+                 segment,
+                 hd(states),
+                 opts
+               )
     end
 
     acceleration = fn s ->
@@ -76,7 +81,7 @@ defmodule Orbital.OrbitData.CovarianceEphemerisTest do
         do: if(format == :xml, do: File.write!(path, encoded))
 
       assert {:ok, %Oem{segments: [seg]}} = Oem.decode(encoded)
-      assert length(seg.samples) == 3
+      assert Enum.count(seg.states) == 3
 
       for {block, s, c} <- Enum.zip([seg.covariances, r.trajectory.states, r.covariances]) do
         assert {:ok, seed} =

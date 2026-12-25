@@ -36,15 +36,14 @@ defmodule Orbital.OrbitData.Ccsds do
       "ORIGINATOR" => msg.header.originator
     }
 
-    fields = Enum.reduce(Map.values(seg.blocks), Map.merge(header, seg.metadata), &Map.merge/2)
+    fields =
+      Enum.reduce(
+        Map.values(Map.get(seg, :blocks, %{})),
+        Map.merge(header, seg.metadata),
+        &Map.merge/2
+      )
 
     with {:ok, covariance} <- covariance(seg.covariances) do
-      samples =
-        Enum.map(seg.samples, fn row ->
-          [epoch, x, y, z, vx, vy, vz | _] = Tuple.to_list(row)
-          %{"epoch" => epoch, "position_km" => [x, y, z], "velocity_km_s" => [vx, vy, vz]}
-        end)
-
       {:ok,
        %{
          fields: fields,
@@ -52,11 +51,19 @@ defmodule Orbital.OrbitData.Ccsds do
          format: format,
          segment: seg,
          covariance: covariance,
-         samples: samples
+         samples: Map.get(seg, :states)
        }}
     end
   end
 
+  def sample(samples, index) do
+    {:ok, row} = Oem.History.fetch(samples, index)
+    [epoch, x, y, z, vx, vy, vz | _] = Tuple.to_list(row)
+    %{"epoch" => epoch, "position_km" => [x, y, z], "velocity_km_s" => [vx, vy, vz]}
+  end
+
+  defp covariance(%Oem.History{count: 0}), do: {:ok, nil}
+  defp covariance(%Oem.History{count: 1} = covs), do: Oem.History.fetch(covs, 0)
   defp covariance([]), do: {:ok, nil}
   defp covariance([cov]), do: {:ok, cov}
   defp covariance(_), do: {:error, {:unsupported_field, "oem_covariance_segment"}}

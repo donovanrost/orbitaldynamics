@@ -60,8 +60,7 @@ defmodule Orbital.OrbitData.OemInterpolation do
          {:ok, source_metadata} <- source_metadata(fields),
          :ok <- matching_time_scale(strategy_epoch, source_metadata),
          {:ok, coverage} <- coverage(fields),
-         {:ok, samples} <- samples(source_samples, fields["TIME_SYSTEM"]),
-         :ok <- validate_samples_against_coverage(samples, coverage),
+         {:ok, samples} <- samples(source_samples, strategy_epoch.instant, fields["TIME_SYSTEM"]),
          :ok <- validate_requested_coverage(strategy_epoch, coverage),
          {:ok, max_bracket_s} <- max_bracket_s(opts),
          {:ok, selection} <- select_bracket(samples, strategy_epoch, max_bracket_s),
@@ -256,30 +255,48 @@ defmodule Orbital.OrbitData.OemInterpolation do
     end
   end
 
-  defp samples(source_samples, scale)
-       when is_list(source_samples) and length(source_samples) >= 2 do
-    source_samples
-    |> Enum.with_index()
-    |> Enum.reduce_while({:ok, []}, fn {sample, index}, {:ok, acc} ->
-      case normalize_sample(sample, index, scale) do
-        {:ok, normalized} -> {:cont, {:ok, [normalized | acc]}}
-        {:error, reason} -> {:halt, {:error, reason}}
-      end
-    end)
-    |> case do
-      {:ok, normalized} ->
-        normalized = Enum.reverse(normalized)
+  # The codec checks every row against the declared span. Validate the
+  # complete label column before projecting just the requested bracket.
+  defp samples(%{count: count} = history, requested, scale) when count >= 2 do
+    target = {requested.seconds, requested.femtoseconds}
 
-        if strictly_increasing?(normalized),
-          do: {:ok, normalized},
-          else: {:error, {:invalid_field, "ephemeris_data.epochs_not_strictly_increasing"}}
+    result =
+      Enum.reduce_while(0..(count - 1), {nil, true, nil}, fn i, {prior, sorted, upper} ->
+        case Orbital.Ccsds.Oem.History.time(history, i) do
+          {:ok, s, fs} ->
+            key = {s, fs}
 
-      {:error, reason} ->
-        {:error, reason}
+            {:cont,
+             {key, sorted and (is_nil(prior) or prior < key), upper || if(key >= target, do: i)}}
+
+          {:error, _} ->
+            {:halt, {:error, {:invalid_field, "ephemeris_data.epoch"}}}
+        end
+      end)
+
+    case result do
+      {:error, _} = error ->
+        error
+
+      {_, false, _} ->
+        {:error, {:invalid_field, "ephemeris_data.epochs_not_strictly_increasing"}}
+
+      {_, _, nil} ->
+        {:ok, []}
+
+      {_, _, upper} ->
+        Enum.reduce_while(upper..max(0, upper - 1)//-1, {:ok, []}, fn i, {:ok, rows} ->
+          sample = Orbital.OrbitData.Ccsds.sample(history, i)
+
+          case normalize_sample(sample, i, scale) do
+            {:ok, row} -> {:cont, {:ok, [row | rows]}}
+            error -> {:halt, error}
+          end
+        end)
     end
   end
 
-  defp samples(_source_samples, _scale), do: {:error, {:missing_field, "ephemeris_data.bracket"}}
+  defp samples(_, _, _), do: {:error, {:missing_field, "ephemeris_data.bracket"}}
 
   defp normalize_sample(%{} = sample, index, scale) do
     with {:ok, epoch} <- parse_epoch(Map.get(sample, "epoch"), "ephemeris_data.epoch", scale),
@@ -296,9 +313,6 @@ defmodule Orbital.OrbitData.OemInterpolation do
     end
   end
 
-  defp normalize_sample(_sample, _index, _scale),
-    do: {:error, {:invalid_field, "ephemeris_data"}}
-
   defp finite_vector([x, y, z], _field) do
     if Enum.all?([x, y, z], &finite_number?/1),
       do: :ok,
@@ -306,25 +320,6 @@ defmodule Orbital.OrbitData.OemInterpolation do
   end
 
   defp finite_vector(_vector, field), do: {:error, {:invalid_field, field}}
-
-  defp strictly_increasing?(samples) do
-    samples
-    |> Enum.chunk_every(2, 1, :discard)
-    |> Enum.all?(fn [left, right] ->
-      Epoch.diff(left.instant, right.instant) < 0
-    end)
-  end
-
-  defp validate_samples_against_coverage(samples, coverage) do
-    if Enum.all?(samples, fn sample ->
-         Epoch.diff(sample.instant, coverage.declared_start) >= 0 and
-           Epoch.diff(sample.instant, coverage.declared_stop) <= 0
-       end) do
-      :ok
-    else
-      {:error, {:invalid_field, "ephemeris_data.outside_declared_coverage"}}
-    end
-  end
 
   defp validate_requested_coverage(strategy_epoch, coverage) do
     requested = strategy_epoch.instant

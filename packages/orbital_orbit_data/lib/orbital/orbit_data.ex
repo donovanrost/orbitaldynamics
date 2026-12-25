@@ -634,25 +634,17 @@ defmodule Orbital.OrbitData do
   defp oem_selected_sample(samples, opts) do
     sample_selector = Keyword.get(opts, :sample) || Keyword.get(opts, :sample_index) || :first
 
-    case sample_selector do
-      selector when selector in [:first, "first"] ->
-        {:ok, List.first(samples), 0}
+    index =
+      case sample_selector do
+        selector when selector in [:first, "first"] -> 0
+        selector when selector in [:last, "last"] -> samples.count - 1
+        i when is_number(i) and i >= 0 and i < samples.count and trunc(i) == i -> trunc(i)
+        _ -> nil
+      end
 
-      selector when selector in [:last, "last"] ->
-        index = length(samples) - 1
-        {:ok, Enum.at(samples, index), index}
-
-      index when is_integer(index) and index >= 0 and index < length(samples) ->
-        {:ok, Enum.at(samples, index), index}
-
-      index
-      when is_float(index) and index >= 0 and index < length(samples) and trunc(index) == index ->
-        index = trunc(index)
-        {:ok, Enum.at(samples, index), index}
-
-      _selector ->
-        {:error, {:invalid_field, "sample"}}
-    end
+    if index,
+      do: {:ok, Orbital.OrbitData.Ccsds.sample(samples, index), index},
+      else: {:error, {:invalid_field, "sample"}}
   end
 
   defp oem_state_estimate(
@@ -1339,21 +1331,22 @@ defmodule Orbital.OrbitData do
 
       text = wire_epoch(export_epoch, time_scale)
 
-      segment = %Orbital.Ccsds.Segment{
-        metadata: %{
-          "OBJECT_NAME" => object_name,
-          "OBJECT_ID" => object_id,
-          "CENTER_NAME" => center_name,
-          "REF_FRAME" => ref_frame,
-          "TIME_SYSTEM" => String.upcase(time_scale),
-          "START_TIME" => text,
-          "STOP_TIME" => text,
-          "INTERPOLATION" => "NONE",
-          "INTERPOLATION_DEGREE" => 0
-        },
-        samples: [List.to_tuple([text | position ++ velocity])],
-        covariances: export_covariance(covariance_evidence, text)
-      }
+      segment =
+        Orbital.Ccsds.Oem.Segment.new!(
+          %{
+            "OBJECT_NAME" => object_name,
+            "OBJECT_ID" => object_id,
+            "CENTER_NAME" => center_name,
+            "REF_FRAME" => ref_frame,
+            "TIME_SYSTEM" => String.upcase(time_scale),
+            "START_TIME" => text,
+            "STOP_TIME" => text,
+            "INTERPOLATION" => "NONE",
+            "INTERPOLATION_DEGREE" => 0
+          },
+          [List.to_tuple([text | position ++ velocity])],
+          export_covariance(covariance_evidence, text)
+        )
 
       Orbital.Ccsds.Oem.encode(
         %Orbital.Ccsds.Oem{header: export_header(artifact, metadata, opts), segments: [segment]},

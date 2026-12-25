@@ -337,7 +337,7 @@ defmodule OrbitalDynamics.TrajectoryProviderTest do
     assert e["max_position_residual_m"] < 1.0e-6
     {:ok, %{segments: [seg]}} = Orbital.Ccsds.Oem.decode(@oem)
 
-    for {state, {_, x, y, z, u, v, w}} <- Enum.zip(Enum.take_every(states, 2), seg.samples) do
+    for {state, {_, x, y, z, u, v, w}} <- Enum.zip(Enum.take_every(states, 2), seg.states) do
       assert state.position_km == {x, y, z}
       assert state.velocity_km_s == {u, v, w}
     end

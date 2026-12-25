@@ -2,6 +2,7 @@ defmodule Orbital.OrbitData.TrajectoryProvider do
   @moduledoc "Single-segment UTC OEM source. Only aligned subdivisions of the source cubic are admitted."
   alias Orbital.Astro.Trajectory.{Provider, Hermite}
   alias Orbital.Foundation.{Epoch, Frame, StateVector}
+  alias Orbital.Ccsds.Oem.History
   @behaviour Provider
 
   @impl true
@@ -22,7 +23,7 @@ defmodule Orbital.OrbitData.TrajectoryProvider do
 
   defp epoch(text), do: Provider.require_ok!(Orbital.Ccsds.Epoch.to_epoch(text, "UTC"))
 
-  defp sample(%{metadata: m, samples: samples}, ctx, times, text) do
+  defp sample(%{metadata: m, states: samples}, ctx, times, text) do
     frame =
       case {Map.get(ctx, :source_center, :earth), m["CENTER_NAME"], m["REF_FRAME"]} do
         {:earth, "EARTH", label} when label in ["EME2000", "J2000"] ->
@@ -46,59 +47,59 @@ defmodule Orbital.OrbitData.TrajectoryProvider do
     unless {m["INTERPOLATION"], m["INTERPOLATION_DEGREE"]} in [{nil, nil}, {"HERMITE", 3}],
       do: Provider.reject!(:unsupported_oem_interpolation)
 
-    states =
-      Enum.map(samples, fn row ->
-        if tuple_size(row) not in [7, 10], do: Provider.reject!(:invalid_oem_sample)
-
-        StateVector.new!(
-          {elem(row, 1), elem(row, 2), elem(row, 3)},
-          {elem(row, 4), elem(row, 5), elem(row, 6)},
-          epoch(elem(row, 0)),
-          frame
-        )
+    first = label(samples, 0)
+    if samples.count < 2, do: Provider.reject!(:oem_coverage)
+    second = label(samples, 1)
+    spacing = ticks(second, first)
+    # Visit even off-bracket labels. A conversion error takes precedence
+    # over coverage and grid errors, just as in a full state projection.
+    {last, uniform} =
+      Enum.reduce(2..(samples.count - 1)//1, {second, true}, fn i, {prior, uniform} ->
+        current = label(samples, i)
+        {current, uniform and ticks(current, prior) == spacing}
       end)
 
-    if length(states) < 2, do: Provider.reject!(:oem_coverage)
-    [first, second | _] = states
-    last = List.last(states)
     stop = Epoch.add(ctx.epoch, ctx.duration)
 
-    if Epoch.diff(ctx.epoch, first.epoch) < 0 or Epoch.diff(stop, last.epoch) > 0 or
+    if Epoch.diff(ctx.epoch, first) < 0 or Epoch.diff(stop, last) > 0 or
          Epoch.diff(ctx.epoch, epoch(m["USEABLE_START_TIME"] || m["START_TIME"])) < 0 or
          Epoch.diff(stop, epoch(m["USEABLE_STOP_TIME"] || m["STOP_TIME"])) > 0,
        do: Provider.reject!(:oem_coverage)
 
-    h = Epoch.diff(second.epoch, first.epoch)
-    spacing = ticks(second.epoch, first.epoch)
+    h = Epoch.diff(second, first)
+    unless h > 0 and uniform, do: Provider.reject!(:oem_gap)
 
-    unless h > 0 and
-             Enum.all?(Enum.chunk_every(states, 2, 1, :discard), fn [a, b] ->
-               ticks(b.epoch, a.epoch) == spacing
-             end),
-           do: Provider.reject!(:oem_gap)
-
-    offset = ticks(ctx.epoch, first.epoch)
+    offset = ticks(ctx.epoch, first)
     step = ticks(Epoch.add(ctx.epoch, ctx.step), ctx.epoch)
 
     unless step > 0 and rem(spacing, step) == 0 and rem(offset, step) == 0,
       do: Provider.reject!(:oem_grid)
 
-    nodes = List.to_tuple(states)
-
-    result =
-      Enum.map(times, fn t ->
+    {result, _} =
+      Enum.map_reduce(times, nil, fn t, cache ->
         instant = Epoch.add(ctx.epoch, t)
-        i = min(div(ticks(instant, first.epoch), spacing), tuple_size(nodes) - 2)
-        a = elem(nodes, i)
-        b = elem(nodes, i + 1)
+        i = min(div(ticks(instant, first), spacing), samples.count - 2)
+        # A requested subdivision usually shares both nodes with the last
+        # query. Retain one bracket, even for dense output on a long arc.
+        {_, a, b} =
+          bracket =
+          case cache do
+            {^i, _, _} -> cache
+            {j, _, prior} when j + 1 == i -> {i, prior, node(samples, i + 1, frame)}
+            _ -> {i, node(samples, i, frame), node(samples, i + 1, frame)}
+          end
+
         dt = Epoch.diff(instant, a.epoch)
 
-        cond do
-          instant == a.epoch -> a
-          instant == b.epoch -> b
-          dt > 0 and dt < h -> Hermite.sample(a, b, dt, h, instant)
-          true -> Provider.reject!(:oem_grid)
-        end
+        value =
+          cond do
+            instant == a.epoch -> a
+            instant == b.epoch -> b
+            dt > 0 and dt < h -> Hermite.sample(a, b, dt, h, instant)
+            true -> Provider.reject!(:oem_grid)
+          end
+
+        {value, bracket}
       end)
 
     {:ok, result,
@@ -108,6 +109,24 @@ defmodule Orbital.OrbitData.TrajectoryProvider do
        "frame" => m["REF_FRAME"],
        "object_id" => m["OBJECT_ID"]
      }}
+  end
+
+  defp label(samples, i) do
+    case History.time(samples, i) do
+      {:ok, s, fs} -> Epoch.new!(s, fs, :utc)
+      {:error, reason} -> Provider.reject!(reason)
+    end
+  end
+
+  defp node(samples, i, frame) do
+    {:ok, row} = History.fetch(samples, i)
+
+    StateVector.new!(
+      {elem(row, 1), elem(row, 2), elem(row, 3)},
+      {elem(row, 4), elem(row, 5), elem(row, 6)},
+      label(samples, i),
+      frame
+    )
   end
 
   defp ticks(a, b) do
