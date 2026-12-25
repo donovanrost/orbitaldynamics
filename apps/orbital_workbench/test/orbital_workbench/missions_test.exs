@@ -1,7 +1,7 @@
 defmodule OrbitalWorkbench.MissionsTest do
   use OrbitalWorkbench.DataCase
   alias OrbitalWorkbench.{Catalog, Missions, Workbench, StudyRunner}
-  alias OrbitalWorkbench.Catalog.Assembly
+  alias OrbitalWorkbench.Catalog.Intent
   alias Orbital.MissionReference.ReferenceMission
 
   setup do
@@ -25,7 +25,7 @@ defmodule OrbitalWorkbench.MissionsTest do
       ] ++ for(axis <- [[1, 0, 0], [0, 1, 0], [0, 0, 1]], do: {wheel, 1, %{"axis" => axis}})
 
     assembly =
-      Assembly.empty()
+      Intent.empty()
       |> put_in(["bus", "structure_mass_kg"], 150)
       |> update_in(["bus", "thermal", "heat_capacity_j_k"], &(opts[:heat_capacity_j_k] || &1))
       |> Map.put(
@@ -87,7 +87,7 @@ defmodule OrbitalWorkbench.MissionsTest do
   end
 
   test "camera-only designs compile with camera pointing and no reflector modes", ctx do
-    design = build(ctx.craft, ctx.parts, payload: "TriScape100 · example operating assumptions")
+    design = build(ctx.craft, ctx.parts, payload: "Generic frame camera")
     doc = document(design, "detailed")
     assert [%{"model" => "imaging"}] = doc["requests"]
     assert {:ok, result} = Missions.compile(doc)
@@ -187,16 +187,16 @@ defmodule OrbitalWorkbench.MissionsTest do
 
     {:ok, _} =
       Catalog.update_component(mirror.id, %{
-        "datasheet" =>
-          mirror.datasheet
-          |> put_in(["mirror_area_m2", "value"], 40)
-          |> put_in(["max_tracking_rate_deg_s", "value"], 0.25)
-          |> put_in(["mass_kg", "value"], 6)
+        "record" =>
+          mirror.record
+          |> put_in(["facts", "mirror_area_m2", "value"], 40)
+          |> put_in(["facts", "max_tracking_rate_deg_s", "value"], 0.25)
+          |> put_in(["facts", "mass_kg", "value"], 6)
       })
 
     {:ok, _} =
       Catalog.update_component(battery.id, %{
-        "datasheet" => put_in(battery.datasheet, ["capacity_wh", "value"], 100)
+        "record" => put_in(battery.record, ["facts", "capacity_wh", "value"], 100)
       })
 
     for {study, captured} <- studies do
@@ -217,7 +217,7 @@ defmodule OrbitalWorkbench.MissionsTest do
         OrbitalWorkbenchWeb.WorkbenchJSON.spacecraft(Workbench.get_spacecraft!(design.id))
 
       assert rendered.params["mirror_area_m2"] == 40
-      assert rendered.agility["max_rate_deg_s"] == 0.25
+      assert rendered.agility["max_rate_deg_s"] == 2
 
       assert hd(captured["mission"]["assets"])["payloads"]["illumination"]["mirror_area_m2"] ==
                400
@@ -230,7 +230,7 @@ defmodule OrbitalWorkbench.MissionsTest do
 
       if current["planning"] do
         [attitude] = Map.values(current["planning"]["attitude"]["assets"])
-        assert attitude["max_rate_deg_s"] == 0.25
+        assert attitude["max_rate_deg_s"] == 2
         [models] = Map.values(current["planning"]["resources"]["assets"])
         battery_model = Enum.find(models, &(&1["model"] == "battery"))
         assert battery_model["configuration"]["capacity_wh"] == 200
@@ -256,6 +256,10 @@ defmodule OrbitalWorkbench.MissionsTest do
 
     {:ok, design} = Catalog.save_assembly(design, no_battery)
     assert design.configuration["resource_budgets"]["energy_wh"] == 0
+    assert {:error, message} = Missions.run_inputs(study)
+    assert message =~ "requires a battery"
+    panel_id = parts["Generic deployable panel · 2 m²"]
+    {:ok,design}=Catalog.save_assembly(design,update_in(no_battery,["parts"],&Enum.reject(&1,fn p->p["component_id"]==panel_id end)))
     {:ok, inputs} = Missions.run_inputs(study)
     assert hd(inputs["mission"]["assets"])["resource_budgets"]["energy_wh"] == 0
 

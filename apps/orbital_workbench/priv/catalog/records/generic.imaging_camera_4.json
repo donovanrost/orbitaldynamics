@@ -1,0 +1,128 @@
+{
+  "curation": {
+    "transcribed_by": "Workbench",
+    "transcribed_on": "2026-12-25"
+  },
+  "documents": {},
+  "facts": {
+    "bits_per_sample": {
+      "property": "bits_per_sample",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "bit",
+      "value": 10
+    },
+    "columns": {
+      "property": "columns",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "{pixel}",
+      "value": 4096
+    },
+    "compression_ratio": {
+      "property": "compression_ratio",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 1
+    },
+    "focal_length_m": {
+      "property": "focal_length_m",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "m",
+      "value": 0.58
+    },
+    "idle_power_w": {
+      "property": "idle_power_w",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "W",
+      "value": 2.75
+    },
+    "imaging_power_w": {
+      "property": "imaging_power_w",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "W",
+      "value": 6.75
+    },
+    "mass_kg": {
+      "property": "mass",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "kg",
+      "value": 1.26
+    },
+    "max_off_nadir_deg": {
+      "property": "max_off_nadir_deg",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "deg",
+      "value": 30
+    },
+    "max_tracking_rate_deg_s": {
+      "property": "max_tracking_rate_deg_s",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "deg/s",
+      "value": 1
+    },
+    "pixel_pitch_m": {
+      "property": "pixel_pitch_m",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "m",
+      "value": 5.5e-6
+    },
+    "rows": {
+      "property": "rows",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "{pixel}",
+      "value": 3072
+    }
+  },
+  "id": "generic.imaging_camera_4",
+  "kind": "imaging_camera",
+  "part": {
+    "manufacturer": "Generic",
+    "name": "Generic frame camera",
+    "part_number": "G-4"
+  },
+  "record_revision": "1",
+  "schema_contract": "component_record.v1"
+}

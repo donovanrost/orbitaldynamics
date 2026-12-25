@@ -1,0 +1,21 @@
+{
+  "binding_revision": "1",
+  "component": {
+    "id": "generic.solar_panel_8",
+    "record_revision": "1",
+    "sha256": "3d04a4974bfce568985b909c82c131e40dbc84c54b3387a54664c006da33eaa1"
+  },
+  "id": "generic.solar_panel_8.point_mass_v1",
+  "model": {
+    "id": "components.mass_properties",
+    "variant": "point_mass_v1"
+  },
+  "parameters": {
+    "unit_mass_kg": {
+      "fact": "mass_kg",
+      "statistic": "value",
+      "unit": "kg"
+    }
+  },
+  "schema_contract": "component_binding.v1"
+}

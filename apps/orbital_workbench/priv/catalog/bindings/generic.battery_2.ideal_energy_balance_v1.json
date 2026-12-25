@@ -1,0 +1,31 @@
+{
+  "binding_revision": "1",
+  "component": {
+    "id": "generic.battery_2",
+    "record_revision": "1",
+    "sha256": "f2cae651d4c46e164e55c7f83c87358b34f5ecd45467007546ab30979d1e22d5"
+  },
+  "id": "generic.battery_2.ideal_energy_balance_v1",
+  "model": {
+    "id": "mission_analysis.resource.battery",
+    "variant": "ideal_energy_balance_v1"
+  },
+  "parameters": {
+    "capacity_wh": {
+      "fact": "capacity_wh",
+      "statistic": "value",
+      "unit": "Wh"
+    },
+    "charge_efficiency": {
+      "fact": "charge_efficiency",
+      "statistic": "value",
+      "unit": "1"
+    },
+    "discharge_efficiency": {
+      "fact": "discharge_efficiency",
+      "statistic": "value",
+      "unit": "1"
+    }
+  },
+  "schema_contract": "component_binding.v1"
+}

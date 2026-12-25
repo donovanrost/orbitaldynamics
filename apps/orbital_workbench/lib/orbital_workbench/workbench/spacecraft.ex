@@ -6,7 +6,7 @@ defmodule OrbitalWorkbench.Workbench.Spacecraft do
     field :name, :string
     field :configuration, :map
 
-    # Parts list and bus properties when the design is built from catalog components; see Catalog.Assembly.
+    # Parts list and bus properties when the design is built from catalog components; see Catalog.Intent.
     field :assembly, :map
     timestamps(type: :utc_datetime_usec)
   end

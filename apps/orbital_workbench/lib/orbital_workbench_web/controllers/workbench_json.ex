@@ -9,6 +9,7 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
   """
   alias OrbitalWorkbench.Workbench.Configuration
   alias OrbitalWorkbench.Catalog
+  alias OrbitalWorkbench.Catalog.{Store, Bindings, Cache}
 
   def workspace(%{spacecraft: spacecraft, studies: studies, runs: runs} = ws) do
     components = ws[:components] || Catalog.components_map()
@@ -21,7 +22,7 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
         components
         |> Map.values()
         |> Enum.sort_by(&{&1.kind, &1.origin != "built_in", &1.name})
-        |> Enum.map(&component(&1, spacecraft)),
+        |> Enum.map(&summary(&1, spacecraft)),
       spacecraft: Enum.map(spacecraft, &spacecraft(&1, components)),
       studies: Enum.map(studies, &study/1),
       runs: Enum.map(runs, &run_summary/1)
@@ -35,7 +36,7 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
       id: craft.id,
       name: craft.name,
       updated_at: craft.updated_at,
-      params: Configuration.spacecraft_params(Catalog.configuration(craft, compiled)),
+      params: Configuration.spacecraft_params(Catalog.current_asset(craft, compiled)),
       assembly: craft.assembly,
       compiled: compiled,
       # What detailed planning will assume for slews, derived from the wheels and inertia.
@@ -51,9 +52,9 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
     }
   end
 
-  def component(c, designs \\ nil) do
-    used_by =
-      for d <- designs || OrbitalWorkbench.Workbench.list_spacecraft(),
+  defp summary(c, designs) do
+    used =
+      for d <- designs,
           Enum.any?((d.assembly || %{})["parts"] || [], &(&1["component_id"] == c.id)),
           do: %{id: d.id, name: d.name}
 
@@ -61,16 +62,45 @@ defmodule OrbitalWorkbenchWeb.WorkbenchJSON do
       id: c.id,
       kind: c.kind,
       name: c.name,
-      manufacturer: c.manufacturer,
-      part_number: c.part_number,
-      revision: c.revision,
       origin: c.origin,
-      datasheet: c.datasheet,
-      sources: c.sources,
-      notes: c.notes,
-      used_by: used_by,
-      updated_at: c.updated_at
+      revision: c.revision,
+      manufacturer: c.record["part"]["manufacturer"],
+      part_number: c.record["part"]["part_number"],
+      values: c.values,
+      variants: Enum.map(c.bindings, & &1["model"]["variant"]),
+      used_by: used
     }
+  end
+
+  def component(c) do
+    Cache.fetch(:inspector, c.sha256, fn ->
+      {:ok, s} = Store.compose(%{c.id => c})
+
+      {:ok, report} =
+        Orbital.Components.Fidelity.catalog(
+          s,
+          Orbital.MissionReference.Design.fidelity_declarations()
+        )
+
+      entry = Enum.find(report["entries"], &(&1["component"]["id"] == c.record["id"]))
+      selected = Catalog.selections(c)
+
+      options =
+        for d <- Bindings.options(c.record) do
+          if selected[d["model"]["variant"]], do: Map.put(d, "status", "bound"), else: d
+        end
+
+      %{
+        id: c.id,
+        name: c.name,
+        origin: c.origin,
+        record: c.record,
+        selections: selected,
+        options: options,
+        fidelity: entry,
+        history: Store.history(c)
+      }
+    end)
   end
 
   def study(study) do

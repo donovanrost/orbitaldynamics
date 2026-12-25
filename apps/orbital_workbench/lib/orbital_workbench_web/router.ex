@@ -30,6 +30,8 @@ defmodule OrbitalWorkbenchWeb.Router do
     put "/spacecraft/:id/assembly", ApiController, :save_assembly
     post "/spacecraft/:id/build_from_parts", ApiController, :build_from_parts
     post "/spacecraft/:id/preview_parts", ApiController, :preview_parts
+    get "/components/:id", ApiController, :show_component
+    post "/spacecraft/:id/allocate_mass", ApiController, :allocate_mass
     post "/components", ApiController, :create_component
     put "/components/:id", ApiController, :update_component
     post "/components/:id/duplicate", ApiController, :duplicate_component

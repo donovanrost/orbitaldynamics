@@ -1,0 +1,26 @@
+{
+  "binding_revision": "1",
+  "component": {
+    "id": "generic.reaction_wheel_6",
+    "record_revision": "1",
+    "sha256": "7c1d08c4eb0904c9fd97ef3e11a1f0534fc8fc8550e207fa83518cea6ef5de98"
+  },
+  "id": "generic.reaction_wheel_6.wheel_array_momentum.v2",
+  "model": {
+    "id": "mission_analysis.resource.reaction_wheels",
+    "variant": "wheel_array_momentum.v2"
+  },
+  "parameters": {
+    "max_motor_torque_nm": {
+      "fact": "max_torque_nm",
+      "statistic": "value",
+      "unit": "N.m"
+    },
+    "momentum_capacity_nms": {
+      "fact": "momentum_capacity_nms",
+      "statistic": "value",
+      "unit": "N.m.s"
+    }
+  },
+  "schema_contract": "component_binding.v1"
+}

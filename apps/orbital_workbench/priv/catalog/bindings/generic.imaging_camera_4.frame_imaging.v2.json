@@ -1,0 +1,51 @@
+{
+  "binding_revision": "1",
+  "component": {
+    "id": "generic.imaging_camera_4",
+    "record_revision": "1",
+    "sha256": "8e03757c423d7f8271282e0c43def04449dd9eee78ea2826ba6a20b7811837d3"
+  },
+  "id": "generic.imaging_camera_4.frame_imaging.v2",
+  "model": {
+    "id": "mission_analysis.model.imaging",
+    "variant": "frame_imaging.v2"
+  },
+  "parameters": {
+    "bits_per_sample": {
+      "fact": "bits_per_sample",
+      "statistic": "value",
+      "unit": "bit"
+    },
+    "columns": {
+      "fact": "columns",
+      "statistic": "value",
+      "unit": "{pixel}"
+    },
+    "focal_length_m": {
+      "fact": "focal_length_m",
+      "statistic": "value",
+      "unit": "m"
+    },
+    "idle_power_w": {
+      "fact": "idle_power_w",
+      "statistic": "value",
+      "unit": "W"
+    },
+    "imaging_power_w": {
+      "fact": "imaging_power_w",
+      "statistic": "value",
+      "unit": "W"
+    },
+    "pixel_pitch_m": {
+      "fact": "pixel_pitch_m",
+      "statistic": "value",
+      "unit": "m"
+    },
+    "rows": {
+      "fact": "rows",
+      "statistic": "value",
+      "unit": "{pixel}"
+    }
+  },
+  "schema_contract": "component_binding.v1"
+}

@@ -1,0 +1,78 @@
+{
+  "curation": {
+    "transcribed_by": "Workbench",
+    "transcribed_on": "2026-12-25"
+  },
+  "documents": {},
+  "facts": {
+    "mass_kg": {
+      "property": "mass",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "kg",
+      "value": 60
+    },
+    "max_mirror_incidence_deg": {
+      "property": "max_mirror_incidence_deg",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "deg",
+      "value": 80
+    },
+    "max_tracking_rate_deg_s": {
+      "property": "max_tracking_rate_deg_s",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "deg/s",
+      "value": 2
+    },
+    "mirror_area_m2": {
+      "property": "mirror_area_m2",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "m2",
+      "value": 400
+    },
+    "mirror_max_dimension_m": {
+      "property": "mirror_max_dimension_m",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "m",
+      "value": 20
+    },
+    "reflectivity": {
+      "property": "reflectivity",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.9
+    }
+  },
+  "id": "generic.flat_mirror_3",
+  "kind": "flat_mirror",
+  "part": {
+    "manufacturer": "Generic",
+    "name": "Generic flat mirror · 400 m²",
+    "part_number": "G-3"
+  },
+  "record_revision": "1",
+  "schema_contract": "component_record.v1"
+}

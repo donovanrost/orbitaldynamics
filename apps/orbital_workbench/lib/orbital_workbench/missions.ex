@@ -236,8 +236,15 @@ defmodule OrbitalWorkbench.Missions do
   defp designs_for(doc) do
     ids = doc["fleet"] |> Enum.map(& &1["design_id"]) |> Enum.uniq()
 
+    parts = Catalog.components_map()
+
     for id <- ids, craft = get_design(id), into: %{} do
-      {id, %{spacecraft: craft, compiled: Catalog.compile(craft)}}
+      {id,
+       %{
+         spacecraft: craft,
+         parts: parts,
+         compiled: if(craft.assembly, do: Catalog.compile(craft, parts))
+       }}
     end
   end
 
@@ -254,7 +261,10 @@ defmodule OrbitalWorkbench.Missions do
        %{
          "name" => d.spacecraft.name,
          "updated_at" => DateTime.to_iso8601(d.spacecraft.updated_at),
-         "configuration" => Catalog.configuration(d.spacecraft, d.compiled),
+         "configuration" =>
+           OrbitalWorkbench.Missions.Conditions.hardware(
+             Catalog.current_asset(d.spacecraft, d.compiled)
+           ),
          "assembly" => d.spacecraft.assembly,
          "compiled" => d.compiled
        }}
@@ -286,6 +296,7 @@ defmodule OrbitalWorkbench.Missions do
          "mission" => compiled["mission"],
          "planning" => compiled["planning"],
          "designs" => compiled["designs"],
+         "design_provenance" => compiled["design_provenance"],
          "fleet_assets" => compiled["assets"],
          "stations" => Enum.map(doc["stations"] || [], &with_uplink_basis/1)
        }}

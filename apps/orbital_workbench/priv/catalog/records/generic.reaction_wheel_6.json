@@ -1,0 +1,58 @@
+{
+  "curation": {
+    "transcribed_by": "Workbench",
+    "transcribed_on": "2026-12-25"
+  },
+  "documents": {},
+  "facts": {
+    "mass_kg": {
+      "property": "mass",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "kg",
+      "value": 1.6
+    },
+    "max_torque_nm": {
+      "property": "available_torque",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "N.m",
+      "value": 0.05
+    },
+    "momentum_capacity_nms": {
+      "property": "momentum_capacity",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "N.m.s",
+      "value": 1.0
+    },
+    "steady_power_w": {
+      "property": "equipment_input_power",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "W",
+      "value": 3
+    }
+  },
+  "id": "generic.reaction_wheel_6",
+  "kind": "reaction_wheel",
+  "part": {
+    "manufacturer": "Generic",
+    "name": "Generic medium wheel · 1 N·m·s",
+    "part_number": "G-6"
+  },
+  "record_revision": "1",
+  "schema_contract": "component_record.v1"
+}

@@ -18,6 +18,12 @@ defmodule OrbitalWorkbenchWeb.ApiFallback do
     conn |> put_status(:unprocessable_entity) |> json(%{error: message})
   end
 
+  def call(conn, {:error, [first | _] = issues}),
+    do:
+      conn
+      |> put_status(:unprocessable_entity)
+      |> json(%{error: first["message"], issues: issues})
+
   def call(conn, {:error, message}) when is_binary(message),
     do: conn |> put_status(:unprocessable_entity) |> json(%{error: message})
 end

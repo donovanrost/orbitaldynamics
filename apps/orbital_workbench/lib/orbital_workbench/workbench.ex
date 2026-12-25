@@ -77,7 +77,6 @@ defmodule OrbitalWorkbench.Workbench do
 
   def ensure_examples! do
     # Seeding is explicit and idempotent; application startup never recreates user data.
-    OrbitalWorkbench.Catalog.ensure_built_ins!()
 
     Repo.transaction(fn ->
       if Repo.aggregate(Spacecraft, :count) == 0 do
@@ -140,7 +139,7 @@ defmodule OrbitalWorkbench.Workbench do
       if craft.assembly,
         do: %{
           name: Configuration.name!(params),
-          configuration: OrbitalWorkbench.Catalog.configuration(craft)
+          configuration: OrbitalWorkbench.Catalog.current_asset(craft)
         },
         else: Configuration.spacecraft(params, base)
 
@@ -156,7 +155,7 @@ defmodule OrbitalWorkbench.Workbench do
     %Spacecraft{}
     |> Spacecraft.changeset(%{
       name: String.slice("#{craft.name} (copy)", 0, 80),
-      configuration: OrbitalWorkbench.Catalog.configuration(craft),
+      configuration: OrbitalWorkbench.Catalog.current_asset(craft),
       assembly: craft.assembly
     })
     |> Repo.insert()

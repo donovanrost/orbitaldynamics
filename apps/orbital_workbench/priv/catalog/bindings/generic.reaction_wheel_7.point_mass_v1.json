@@ -1,0 +1,21 @@
+{
+  "binding_revision": "1",
+  "component": {
+    "id": "generic.reaction_wheel_7",
+    "record_revision": "1",
+    "sha256": "8c1fd84104b4808611334c6ed288ca58a465f75d168d8496e6d8176ffaa74a89"
+  },
+  "id": "generic.reaction_wheel_7.point_mass_v1",
+  "model": {
+    "id": "components.mass_properties",
+    "variant": "point_mass_v1"
+  },
+  "parameters": {
+    "unit_mass_kg": {
+      "fact": "mass_kg",
+      "statistic": "value",
+      "unit": "kg"
+    }
+  },
+  "schema_contract": "component_binding.v1"
+}

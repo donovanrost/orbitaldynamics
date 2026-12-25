@@ -1,0 +1,58 @@
+{
+  "curation": {
+    "transcribed_by": "Workbench",
+    "transcribed_on": "2026-12-25"
+  },
+  "documents": {},
+  "facts": {
+    "area_m2": {
+      "property": "area_m2",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "m2",
+      "value": 0.5
+    },
+    "cell_efficiency": {
+      "property": "efficiency",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.29
+    },
+    "conditioning_efficiency": {
+      "property": "conditioning_efficiency",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.9
+    },
+    "mass_kg": {
+      "property": "mass",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "kg",
+      "value": 1.2
+    }
+  },
+  "id": "generic.solar_panel_8",
+  "kind": "solar_panel",
+  "part": {
+    "manufacturer": "Generic",
+    "name": "Generic body panel · 0.5 m²",
+    "part_number": "G-8"
+  },
+  "record_revision": "1",
+  "schema_contract": "component_record.v1"
+}

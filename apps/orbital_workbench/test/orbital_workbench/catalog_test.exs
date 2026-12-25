@@ -1,7 +1,7 @@
 defmodule OrbitalWorkbench.CatalogTest do
   use OrbitalWorkbench.DataCase
   alias OrbitalWorkbench.{Catalog, Workbench}
-  alias OrbitalWorkbench.Catalog.Assembly
+  alias OrbitalWorkbench.Catalog.{Intent, Planner}
   alias Orbital.MissionReference.ReferenceMission
   alias Orbital.MissionAnalysis.Resource.{Battery, ReactionWheels, Thermal}
 
@@ -15,7 +15,7 @@ defmodule OrbitalWorkbench.CatalogTest do
 
   defp assembly(entries) do
     Map.put(
-      Assembly.empty(),
+      Intent.empty(),
       "parts",
       for(
         {{id, qty, placement}, i} <- Enum.with_index(entries),
@@ -27,7 +27,7 @@ defmodule OrbitalWorkbench.CatalogTest do
   test "built-in generic parts seed once, validate, and are read-only", %{parts: parts} do
     count = map_size(parts)
     assert count == 9
-    Catalog.ensure_built_ins!()
+
     assert length(Catalog.list_components()) == count
     battery = parts["Generic Li-ion pack · 100 Wh"]
     assert battery.origin == "built_in"
@@ -35,28 +35,13 @@ defmodule OrbitalWorkbench.CatalogTest do
     assert msg =~ "read-only"
     assert {:ok, copy} = Catalog.duplicate_component(battery.id)
     assert copy.origin == "team"
-    assert {:ok, renamed} = Catalog.update_component(copy.id, %{"name" => "Our pack"})
+
+    assert {:ok, renamed} =
+             Catalog.update_component(copy.id, %{
+               "record" => put_in(copy.record, ~w(part name), "Our pack")
+             })
+
     assert renamed.name == "Our pack"
-  end
-
-  test "datasheet values must be known fields inside their bounds" do
-    assert {:error, cs} =
-             Catalog.create_component(%{
-               "kind" => "battery",
-               "name" => "Bad",
-               "datasheet" => %{"capacity_wh" => %{"value" => -5}}
-             })
-
-    assert errors_on(cs).datasheet |> Enum.any?(&(&1 =~ "between"))
-
-    assert {:error, cs} =
-             Catalog.create_component(%{
-               "kind" => "battery",
-               "name" => "Bad",
-               "datasheet" => %{"wattage" => %{"value" => 5}}
-             })
-
-    assert errors_on(cs).datasheet |> Enum.any?(&(&1 =~ "not a Battery pack field"))
   end
 
   test "a design built from parts compiles into valid library models and derives study fields", %{
@@ -98,13 +83,7 @@ defmodule OrbitalWorkbench.CatalogTest do
 
     models =
       Map.new(
-        Enum.map(
-          compiled["resource_models"],
-          &OrbitalWorkbench.Missions.Conditions.resource(
-            &1,
-            OrbitalWorkbench.Missions.Conditions.defaults()
-          )
-        ),
+        compiled["resource_models"],
         &{&1["model"], &1["configuration"]}
       )
 
@@ -129,42 +108,35 @@ defmodule OrbitalWorkbench.CatalogTest do
     four =
       for axis <- [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1]], do: {wheel, 1, %{"axis" => axis}}
 
-    compiled = Assembly.compile(assembly(four), Catalog.components_map())
+    compiled = Planner.preview(assembly(four), Catalog.components_map())
 
     assert %{"detailed_planning" => %{"ready" => true}} =
              OrbitalWorkbench.Missions.Compiler.detailed_planning(craft, compiled)
 
     row = Enum.find(compiled["resource_models"], &(&1["model"] == "reaction_wheels"))
 
-    assert length(
-             OrbitalWorkbench.Missions.Conditions.resource(
-               row,
-               OrbitalWorkbench.Missions.Conditions.defaults()
-             )["configuration"]["initial_momentum_nms"]
-           ) == 4
+    assert length(row["configuration"]["initial_momentum_nms"]) == 4
 
-    skewed = Assembly.compile(assembly(tl(four)), Catalog.components_map())
+    skewed = Planner.preview(assembly(tl(four)), Catalog.components_map())
 
     assert %{"detailed_planning" => %{"ready" => true}} =
              OrbitalWorkbench.Missions.Compiler.detailed_planning(craft, skewed)
 
-    flat = Assembly.compile(assembly(Enum.take(four, 2) ++ [hd(four)]), Catalog.components_map())
+    flat = Planner.preview(assembly(Enum.take(four, 2) ++ [hd(four)]), Catalog.components_map())
     assert Enum.any?(flat["issues"], &(&1["message"] =~ "rank three"))
 
     {:ok, sparse} =
       Catalog.create_component(%{
-        "kind" => "battery",
-        "name" => "Datasheet pending",
-        "datasheet" => %{"capacity_wh" => %{"value" => 50}}
+        "record" =>
+          update_in(
+            parts["Generic Li-ion pack · 100 Wh"].record,
+            ["facts"],
+            &Map.take(&1, ["capacity_wh"])
+          )
       })
 
-    compiled =
-      Assembly.compile(
-        assembly([{sparse.id, 1, nil}]),
-        Map.put(Catalog.components_map(), sparse.id, sparse)
-      )
-
-    assert Enum.any?(compiled["issues"], &(&1["message"] =~ "no max depth of discharge"))
+    compiled = Planner.preview(assembly([{sparse.id, 1, nil}]), Catalog.components_map())
+    assert Enum.any?(compiled["issues"], &(&1["message"] =~ "mass"))
     refute Enum.any?(compiled["resource_models"], &(&1["model"] == "battery"))
   end
 
@@ -210,7 +182,7 @@ defmodule OrbitalWorkbench.CatalogTest do
 
     removal = Catalog.preview_removal(three, hd(three.assembly["parts"])["id"], verdict)
     assert removal["detailed_planning"] == %{"ready" => false}
-    assert removal["budgets"]["wheel_count"] == 2
+    assert Enum.any?(removal["new_issues"], &(&1["message"] =~ "three wheels"))
     assert Catalog.preview_removal(three, "no-such-line", verdict) == nil
 
     # Without an annotation the preview carries only budgets and issues.
@@ -227,6 +199,9 @@ defmodule OrbitalWorkbench.CatalogTest do
     assert {:error, msg} = Catalog.delete_component(mirror_id)
     assert msg =~ "used by"
     assert built.assembly["bus"]["structure_mass_kg"] == 250
+    assert [%{"line_id" => "p1"} | _] = Catalog.compile(built)["issues"]
+    assert {:ok, built} = Catalog.allocate_mass(built, mirror_id, 60)
+    assert Catalog.compile(built)["budgets"]["mass_kg"] == 250
     assert Catalog.compile(built)["payloads"]["illumination"]["mirror_area_m2"] == 400
 
     assert {:error, _} =

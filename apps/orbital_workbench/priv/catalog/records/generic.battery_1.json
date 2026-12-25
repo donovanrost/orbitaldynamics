@@ -1,0 +1,68 @@
+{
+  "curation": {
+    "transcribed_by": "Workbench",
+    "transcribed_on": "2026-12-25"
+  },
+  "documents": {},
+  "facts": {
+    "capacity_wh": {
+      "property": "energy",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "Wh",
+      "value": 100
+    },
+    "charge_efficiency": {
+      "property": "charge_efficiency",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.95
+    },
+    "discharge_efficiency": {
+      "property": "discharge_efficiency",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.95
+    },
+    "mass_kg": {
+      "property": "mass",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "kg",
+      "value": 0.8
+    },
+    "max_depth_of_discharge": {
+      "property": "max_depth_of_discharge",
+      "source": {
+        "basis": "Illustrative generic part.",
+        "transcription": "assumed"
+      },
+      "type": "quantity",
+      "unit": "1",
+      "value": 0.8
+    }
+  },
+  "id": "generic.battery_1",
+  "kind": "battery",
+  "part": {
+    "manufacturer": "Generic",
+    "name": "Generic Li-ion pack · 100 Wh",
+    "part_number": "G-1"
+  },
+  "record_revision": "1",
+  "schema_contract": "component_record.v1"
+}

@@ -7,6 +7,7 @@ defmodule OrbitalWorkbench.Missions.Conditions do
       "maneuver_w" => nil,
       "payload_w" => nil,
       "initial_wh" => nil,
+      "max_depth_of_discharge" => nil,
       "initial_momentum_nms" => nil,
       "initial_temperature_k" => 295,
       "sink_temperature_k" => 290,
@@ -63,39 +64,110 @@ defmodule OrbitalWorkbench.Missions.Conditions do
     conditions
   end
 
-  def resource(%{"model" => model, "configuration" => cfg} = row, conditions) do
-    values =
-      case model do
-        "thermal" ->
-          Map.take(conditions, ~w(initial_temperature_k sink_temperature_k))
+  alias OrbitalWorkbench.Catalog.Intent
 
-        "reaction_wheels" ->
-          %{
-            "initial_momentum_nms" =>
-              conditions["initial_momentum_nms"] ||
-                List.duplicate(0, length(cfg["wheel_axes_body"]))
-          }
+  @phases ~w(activity brake hold continuation slew_accelerate slew_cruise slew_decelerate settle ramp_to_tracking)
+  def document(compiled, settings, dod) do
+    doc = %{
+      "schema_contract" => "operating_conditions.v1",
+      "id" => "workbench.study",
+      "revision" => "1",
+      "initial_state" => %{},
+      "environment" => %{},
+      "loads" => %{},
+      "policy" => %{}
+    }
 
-        "battery" ->
-          generation = cfg["generation"]
+    doc =
+      Enum.reduce(compiled.hardware["resources"], doc, &resource_inputs(&1, &2, settings, dod))
 
-          generation =
-            if generation["kind"] == "solar_array",
-              do:
-                Map.put(generation, "solar_irradiance_w_m2", conditions["solar_irradiance_w_m2"]),
-              else: generation
-
-          initial = conditions["initial_wh"] || cfg["capacity_wh"]
-
-          if initial > cfg["capacity_wh"],
-            do: raise(ArgumentError, "Initial charge exceeds installed capacity")
-
-          %{"initial_wh" => initial, "generation" => generation}
-
-        _ ->
-          %{}
+    doc =
+      if compiled.hardware["payloads"]["illumination"] do
+        doc
+        |> put("environment", "solar_irradiance_w_m2", settings["solar_irradiance_w_m2"], "W/m2")
+        |> put(
+          "environment",
+          "atmospheric_transmission",
+          settings["atmospheric_transmission"],
+          "1"
+        )
+        |> put(
+          "environment",
+          "solar_angular_diameter_deg",
+          settings["solar_angular_diameter_deg"],
+          "deg"
+        )
+      else
+        doc
       end
 
-    Map.put(row, "configuration", Map.merge(cfg, values))
+    if compiled.electrical_loads == %{} do
+      doc
+    else
+      activities =
+        Map.new(compiled.electrical_loads, fn {id, e} ->
+          [state] = Map.keys(e.states)
+          {id, [%{"state" => state, "units" => e.quantity, "fraction" => 1}]}
+        end)
+
+      put(
+        doc,
+        "loads",
+        "mode_equipment_states",
+        Map.new(~w(standby maneuver payload), &{&1, activities}),
+        nil
+      )
+    end
   end
+
+  defp put(doc, cat, k, v, u),
+    do: put_in(doc, [cat, k], Intent.input(v, u, "Fleet operating assumption"))
+
+  defp resource_inputs(%{"model" => "thermal"}, d, s, _) do
+    d
+    |> put("initial_state", "initial_temperature_k", s["initial_temperature_k"], "K")
+    |> put("environment", "sink_temperature_k", s["sink_temperature_k"], "K")
+    |> put("loads", "phase_heat_w", Map.new(@phases, &{&1, 0}), "W")
+  end
+
+  defp resource_inputs(%{"model" => "reaction_wheels", "configuration" => c}, d, s, _) do
+    d
+    |> put(
+      "initial_state",
+      "initial_momentum_nms",
+      s["initial_momentum_nms"] || List.duplicate(0, length(c["wheel_axes_body"])),
+      "N.m.s"
+    )
+    |> put("environment", "disturbance_torque_body_nm", [0, 0, 0], "N.m")
+    |> put("policy", "unload_modes", %{}, "N.m")
+  end
+
+  defp resource_inputs(%{"model" => "battery", "configuration" => c}, d, s, dod) do
+    d =
+      d
+      |> put("initial_state", "initial_wh", s["initial_wh"] || c["capacity_wh"], "Wh")
+      |> put("loads", "phase_load_w", Map.new(@phases -- ["continuation"], &{&1, 0}), "W")
+
+    d =
+      cond do
+        s["max_depth_of_discharge"] ->
+          put(d, "policy", "max_depth_of_discharge", s["max_depth_of_discharge"], "1")
+
+        dod ->
+          put_in(d, ["policy", "max_depth_of_discharge"], dod)
+
+        true ->
+          d
+      end
+
+    if c["generation"] do
+      d
+      |> put("environment", "shadow_model", "cylindrical_point_sun", nil)
+      |> put("environment", "solar_irradiance_w_m2", s["solar_irradiance_w_m2"], "W/m2")
+    else
+      put(d, "environment", "generation", %{"kind" => "constant", "power_w" => 0}, nil)
+    end
+  end
+
+  defp resource_inputs(_, d, _, _), do: d
 end

@@ -76,6 +76,18 @@ defmodule OrbitalWorkbenchWeb.ApiController do
          do: json(conn, WorkbenchJSON.study(study))
   end
 
+  def show_component(conn, %{"id" => id}) do
+    with {:ok, c} <- fetch(fn -> Catalog.get_component!(id) end),
+         do: json(conn, WorkbenchJSON.component(c))
+  end
+
+  def allocate_mass(conn, %{"id" => id, "component_id" => part, "kg" => kg}) do
+    with {:ok, craft} <- fetch(fn -> Workbench.get_spacecraft!(id) end),
+         {:ok, _} <- fetch(fn -> Catalog.get_component!(part) end),
+         {:ok, saved} <- Catalog.allocate_mass(craft, part, kg),
+         do: json(conn, WorkbenchJSON.spacecraft(saved))
+  end
+
   def create_component(conn, %{"component" => params}) do
     with {:ok, c} <- OrbitalWorkbench.Catalog.create_component(params),
          do: conn |> put_status(:created) |> json(WorkbenchJSON.component(c))

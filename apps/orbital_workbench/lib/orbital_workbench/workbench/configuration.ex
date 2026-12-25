@@ -51,7 +51,7 @@ defmodule OrbitalWorkbench.Workbench.Configuration do
       )
 
     configuration =
-      OrbitalWorkbench.Catalog.configuration(craft)
+      OrbitalWorkbench.Catalog.current_asset(craft)
       |> Map.update!(
         "payloads",
         &OrbitalWorkbench.Missions.Conditions.payloads(

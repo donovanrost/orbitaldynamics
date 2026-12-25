@@ -1,42 +1,45 @@
 defmodule OrbitalWorkbench.Catalog.Component do
-  use Ecto.Schema
-  import Ecto.Changeset
-  alias OrbitalWorkbench.Catalog.Kind
+  @moduledoc "A resolved current catalog revision, identified in the editor by its stable UUID."
+  alias Orbital.Artifact.Encoding
+  alias Orbital.Components.{Binding, Record}
+  defstruct [:id, :origin, :name, :kind, :revision, :record, :bindings, :pins, :sha256, :values]
 
-  @primary_key {:id, :binary_id, autogenerate: true}
-  schema "components" do
-    field :kind, :string
-    field :name, :string
-    field :manufacturer, :string
-    field :part_number, :string
-    field :revision, :string
-    field :origin, :string, default: "team"
-    field :datasheet, :map, default: %{}
-    field :sources, {:array, :map}, default: []
-    field :notes, :string
-    timestamps(type: :utc_datetime_usec)
+  def new(id, origin, r, bs) do
+    pins =
+      for b <- bs, do: Map.put(Map.take(b, ~w(id binding_revision)), "sha256", Binding.digest(b))
+
+    values =
+      for b <- bs,
+          {key, p} <- b["parameters"],
+          into: %{},
+          do: {key, r["facts"][p["fact"]][p["statistic"]]}
+
+    %__MODULE__{
+      id: id,
+      origin: origin,
+      name: r["part"]["name"] || r["part"]["part_number"],
+      kind: r["kind"],
+      revision: r["record_revision"],
+      record: r,
+      bindings: bs,
+      pins: pins,
+      sha256: Encoding.content_digest([r, bs]),
+      values: values
+    }
   end
 
-  def changeset(component, attrs) do
-    changeset =
-      component
-      |> cast(attrs, [
-        :kind,
-        :name,
-        :manufacturer,
-        :part_number,
-        :revision,
-        :origin,
-        :datasheet,
-        :sources,
-        :notes
-      ])
-      |> validate_required([:kind, :name, :origin])
-      |> validate_length(:name, max: 120)
-      |> validate_inclusion(:origin, ["built_in", "team"])
-      |> validate_inclusion(:kind, Kind.ids())
-
-    kind = get_field(changeset, :kind)
-    validate_change(changeset, :datasheet, fn :datasheet, sheet -> Kind.validate(kind, sheet) end)
+  def revision_row(c) do
+    %{
+      component_id: c.id,
+      record_id: c.record["id"],
+      record_revision: c.revision,
+      kind: c.kind,
+      sha256: Record.digest(c.record),
+      content_hash: c.sha256,
+      record: bytes(c.record),
+      bindings: bytes(c.bindings)
+    }
   end
+
+  def bytes(value), do: IO.iodata_to_binary(Encoding.canonical_json(value))
 end

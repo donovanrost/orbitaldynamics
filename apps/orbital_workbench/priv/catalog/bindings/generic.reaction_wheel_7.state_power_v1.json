@@ -1,0 +1,21 @@
+{
+  "binding_revision": "1",
+  "component": {
+    "id": "generic.reaction_wheel_7",
+    "record_revision": "1",
+    "sha256": "8c1fd84104b4808611334c6ed288ca58a465f75d168d8496e6d8176ffaa74a89"
+  },
+  "id": "generic.reaction_wheel_7.state_power_v1",
+  "model": {
+    "id": "components.electrical_load",
+    "variant": "state_power_v1"
+  },
+  "parameters": {
+    "steady_power_w": {
+      "fact": "steady_power_w",
+      "statistic": "value",
+      "unit": "W"
+    }
+  },
+  "schema_contract": "component_binding.v1"
+}

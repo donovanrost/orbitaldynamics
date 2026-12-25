@@ -1,0 +1,26 @@
+{
+  "binding_revision": "1",
+  "component": {
+    "id": "generic.solar_panel_9",
+    "record_revision": "1",
+    "sha256": "92b7801baeee5feec28a2a73ef7039ba12e2279f2aebd134dce8bfb09c89861d"
+  },
+  "id": "generic.solar_panel_9.body_fixed_solar_array_v1",
+  "model": {
+    "id": "mission_analysis.resource_generation.solar_array",
+    "variant": "body_fixed_solar_array_v1"
+  },
+  "parameters": {
+    "area_m2": {
+      "fact": "area_m2",
+      "statistic": "value",
+      "unit": "m2"
+    },
+    "efficiency": {
+      "fact": "cell_efficiency",
+      "statistic": "value",
+      "unit": "1"
+    }
+  },
+  "schema_contract": "component_binding.v1"
+}

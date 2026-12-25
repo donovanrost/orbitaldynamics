@@ -1,70 +1,76 @@
 defmodule OrbitalWorkbench.Catalog do
-  @moduledoc """
-  Spacecraft components and the designs built from them.
-
-  Built-in parts ship with the workbench, are read-only and carry illustrative generic values,
-  never invented vendor numbers. Team parts are added or duplicated by you; real COTS entries
-  are meant to arrive with cited datasheet values (document, revision, page) and a verified
-  flag per value.
-  """
+  @moduledoc "Component curation, design editing and previews over pinned library artifacts."
   import Ecto.Query
   alias OrbitalWorkbench.Repo
-  alias OrbitalWorkbench.Catalog.{Assembly, Component, Kind}
+  alias OrbitalWorkbench.Catalog.{Store, Intent, Planner, Bindings, Cache}
   alias OrbitalWorkbench.Workbench.Spacecraft
 
-  def list_components,
-    do: Repo.all(from c in Component, order_by: [asc: c.kind, desc: c.origin, asc: c.name])
+  defdelegate components_map(), to: Store, as: :all
+  def list_components, do: Map.values(components_map())
 
-  def get_component!(id), do: Repo.get!(Component, id)
-  def components_map, do: Map.new(list_components(), &{&1.id, &1})
+  def get_component!(id),
+    do: components_map()[id] || raise(Ecto.NoResultsError, queryable: "components")
 
-  def create_component(attrs) do
-    %Component{}
-    |> Component.changeset(Map.put(stringify(attrs), "origin", "team"))
-    |> Repo.insert()
-  end
+  def create_component(attrs), do: Store.save(nil, attrs)
 
   def update_component(id, attrs) do
     case get_component!(id) do
-      %Component{origin: "built_in"} ->
-        {:error, "Built-in parts are read-only; duplicate one to edit it."}
-
-      c ->
-        c |> Component.changeset(Map.drop(stringify(attrs), ["origin", "kind"])) |> Repo.update()
+      %{origin: "built_in"} -> {:error, "Built-in parts are read-only. Duplicate one to edit it."}
+      c -> Store.save(c, attrs)
     end
   end
 
   def duplicate_component(id) do
     c = get_component!(id)
-
-    create_component(%{
-      "kind" => c.kind,
-      "name" => String.slice("#{c.name} (copy)", 0, 120),
-      "manufacturer" => c.manufacturer,
-      "part_number" => c.part_number,
-      "revision" => c.revision,
-      "datasheet" => c.datasheet,
-      "sources" => c.sources,
-      "notes" => c.notes
-    })
+    r = put_in(c.record, ["part", "name"], c.name <> " (copy)")
+    create_component(%{"record" => r, "selections" => selections(c)})
   end
+
+  def selections(c), do: Map.new(c.bindings, &{&1["model"]["variant"], &1["parameters"]})
 
   def delete_component(id) do
     c = get_component!(id)
 
     cond do
       c.origin == "built_in" ->
-        {:error, "Built-in parts can't be deleted."}
+        {:error, "Built-in parts cannot be deleted."}
 
       used_by(id) != [] ->
-        {:error,
-         "#{c.name} is used by #{Enum.map_join(used_by(id), ", ", & &1.name)}; remove it there first."}
+        {:error, "#{c.name} is used by #{Enum.map_join(used_by(id), ", ", & &1.name)}."}
 
       true ->
-        Repo.delete(c)
+        Repo.delete_all(from p in "components", where: p.id == ^id)
+        {:ok, c}
     end
   end
 
+  def describe_kinds do
+    Cache.fetch(:schema, :kinds, fn ->
+      ds = Orbital.MissionReference.Design.fidelity_declarations()
+
+      kinds =
+        for d <- ds, is_list(d["component_kinds"]), k <- d["component_kinds"], uniq: true, do: k
+
+      for k <- kinds do
+        fields =
+          for d <- Bindings.declarations(k),
+              {id, p} <- d["binding_parameters"],
+              do: %{
+                id: id,
+                label: String.replace(id, "_", " "),
+                unit: p["unit"],
+                property: p["property"],
+                used: p["required"]
+              }
+
+        %{id: k, fields: Enum.uniq_by(fields, & &1.id), default_placement: default_placement(k)}
+      end
+    end)
+  end
+
+  def default_placement("reaction_wheel"), do: %{"axis" => [1, 0, 0]}
+  def default_placement("solar_panel"), do: %{"normal" => [0, 0, -1]}
+  def default_placement(_), do: nil
   @doc "Designs whose assembly includes this component."
   def used_by(component_id) do
     Repo.all(from s in Spacecraft, where: not is_nil(s.assembly))
@@ -77,7 +83,7 @@ defmodule OrbitalWorkbench.Catalog do
   def compile(%Spacecraft{assembly: nil}), do: nil
 
   def compile(%Spacecraft{assembly: assembly}, components \\ components_map()),
-    do: Assembly.compile(assembly, components)
+    do: Planner.preview(assembly, components)
 
   @doc """
   Replaces a design's assembly after validating it, then derives the fields today's studies read
@@ -87,8 +93,9 @@ defmodule OrbitalWorkbench.Catalog do
     components = components_map()
 
     with :ok <- validate_assembly(assembly, components) do
-      compiled = Assembly.compile(assembly, components)
-      config = derive(craft.configuration, compiled)
+      assembly = Intent.seed(assembly, components)
+      compiled = Planner.preview(assembly, components)
+      config = Planner.asset(craft.configuration, compiled)
       craft |> Spacecraft.changeset(%{assembly: assembly, configuration: config}) |> Repo.update()
     end
   end
@@ -178,13 +185,13 @@ defmodule OrbitalWorkbench.Catalog do
           do: get_in(p, ["placement", "axis"]) || [1, 0, 0]
 
     case Enum.find(@body_axes, fn axis -> not Enum.any?(taken, &parallel?(&1, axis)) end) do
-      nil -> Kind.fetch(candidate.kind).default_placement()
+      nil -> default_placement(candidate.kind)
       axis -> %{"axis" => axis}
     end
   end
 
   def placement_for(candidate, _parts, _components),
-    do: Kind.fetch(candidate.kind).default_placement()
+    do: default_placement(candidate.kind)
 
   defp parallel?([a, b, c] = v, [x, y, z] = w) do
     norm =
@@ -198,7 +205,7 @@ defmodule OrbitalWorkbench.Catalog do
 
   defp trial(craft, parts, base, components, annotate) do
     assembly = Map.put(craft.assembly, "parts", parts)
-    compiled = Assembly.compile(assembly, components)
+    compiled = Planner.preview(assembly, components)
 
     Map.merge(
       %{
@@ -209,60 +216,84 @@ defmodule OrbitalWorkbench.Catalog do
     )
   end
 
-  @doc "Starts a parts list for a design that was defined by flat fields, keeping its mirror as a team part."
   def build_from_parts(%Spacecraft{assembly: nil} = craft) do
-    mirror = get_in(craft.configuration, ["payloads", "illumination"]) || %{}
+    mirror = get_in(craft.configuration, ~w(payloads illumination)) || %{}
 
-    fields =
-      ~w(mirror_area_m2 mirror_max_dimension_m reflectivity max_mirror_incidence_deg max_tracking_rate_deg_s)
+    template =
+      Enum.find(list_components(), &(&1.kind == "flat_mirror" and &1.origin == "built_in"))
 
-    with {:ok, part} <-
-           create_component(%{
-             "kind" => "illumination_mirror",
-             "name" => String.slice("Mirror from #{craft.name}", 0, 120),
-             "datasheet" =>
-               Map.new(
-                 for(
-                   f <- fields,
-                   is_number(mirror[f]),
-                   do: {f, %{"value" => mirror[f], "verified" => false}}
-                 )
-               ),
-             "notes" => "Created from the design's original mirror values."
-           }) do
-      assembly =
-        Assembly.empty()
-        |> put_in(["bus", "structure_mass_kg"], craft.configuration["dry_mass_kg"] || 0)
-        |> Map.put("parts", [
-          %{"id" => "p1", "component_id" => part.id, "quantity" => 1, "placement" => nil}
-        ])
+    facts =
+      for {key, f} <- template.record["facts"],
+          is_number(mirror[key]),
+          into: %{},
+          do:
+            {key,
+             %{f | "value" => mirror[key], "source" => Intent.source("Original design mirror")}}
 
-      save_assembly(craft, assembly)
+    r =
+      template.record
+      |> Map.put("facts", facts)
+      |> Map.put("part", %{
+        "name" => "Mirror from " <> craft.name,
+        "manufacturer" => "Unknown",
+        "part_number" => "Unknown"
+      })
+
+    Repo.transaction(fn ->
+      with {:ok, part} <- create_component(%{"record" => r}),
+           a =
+             Intent.empty()
+             |> put_in(~w(bus structure_mass_kg), craft.configuration["dry_mass_kg"])
+             |> Map.put("parts", [
+               %{"id" => "p1", "component_id" => part.id, "quantity" => 1, "placement" => nil}
+             ]),
+           {:ok, saved} <- save_assembly(craft, a) do
+        saved
+      else
+        {:error, e} -> Repo.rollback(e)
+      end
+    end)
+  end
+
+  def build_from_parts(craft), do: {:ok, craft}
+
+  def allocate_mass(craft, id, kg) do
+    a = craft.assembly
+    c = get_component!(id)
+    lines = Enum.filter(a["parts"], &(&1["component_id"] == id))
+    available = a["bus"]["structure_mass_kg"]
+
+    if c.kind == "flat_mirror" and c.origin == "team" and is_nil(c.record["facts"]["mass_kg"]) and
+         match?([%{"quantity" => 1}], lines) and is_number(kg) and kg > 0 and kg <= available and
+         length(used_by(id)) == 1 do
+      fact = %{
+        "type" => "quantity",
+        "property" => "mass",
+        "unit" => "kg",
+        "value" => kg,
+        "source" => Intent.source("Allocated from structure allowance")
+      }
+
+      Repo.transaction(fn ->
+        with {:ok, _} <-
+               update_component(id, %{"record" => put_in(c.record, ~w(facts mass_kg), fact)}),
+             {:ok, s} <-
+               save_assembly(craft, put_in(a, ~w(bus structure_mass_kg), available - kg)) do
+          s
+        else
+          {:error, e} -> Repo.rollback(e)
+        end
+      end)
+    else
+      {:error, "Allocate a positive mass within the structure allowance to one unshared mirror."}
     end
   end
 
-  def build_from_parts(%Spacecraft{} = craft), do: {:ok, craft}
+  def current_asset(craft, compiled \\ nil)
+  def current_asset(%Spacecraft{assembly: nil, configuration: config}, _), do: config
 
-  @doc "Library configuration from the current parts; field-defined designs keep their saved values."
-  def configuration(craft, compiled \\ nil)
-  def configuration(%Spacecraft{assembly: nil, configuration: config}, _compiled), do: config
-
-  def configuration(%Spacecraft{} = craft, compiled),
-    do: derive(craft.configuration, compiled || compile(craft))
-
-  defp derive(config, compiled) do
-    config
-    |> Map.put("dry_mass_kg", compiled["budgets"]["mass_kg"])
-    |> Map.put("payloads", compiled["payloads"])
-    |> Map.put(
-      "resource_budgets",
-      Map.put(
-        config["resource_budgets"] || %{},
-        "energy_wh",
-        compiled["budgets"]["battery_usable_wh"]
-      )
-    )
-  end
+  def current_asset(craft, compiled),
+    do: Planner.asset(craft.configuration, compiled || compile(craft))
 
   defp validate_assembly(%{"parts" => parts, "bus" => bus} = assembly, components)
        when is_list(parts) and is_map(bus) do
@@ -319,127 +350,4 @@ defmodule OrbitalWorkbench.Catalog do
     do: x == 0 and y == 0 and z == 0
 
   defp bad_vector?(_), do: true
-
-  # ---------- built-in generic parts ----------
-
-  @generic_source %{
-    "id" => "generic",
-    "title" => "Workbench generic part · illustrative values, not a vendor datasheet",
-    "revision" => "1"
-  }
-
-  @built_ins [
-    {"battery", "Generic Li-ion pack · 100 Wh",
-     %{
-       "capacity_wh" => 100,
-       "max_depth_of_discharge" => 0.8,
-       "charge_efficiency" => 0.95,
-       "discharge_efficiency" => 0.95,
-       "mass_kg" => 0.8
-     }},
-    {"battery", "Generic Li-ion pack · 500 Wh",
-     %{
-       "capacity_wh" => 500,
-       "max_depth_of_discharge" => 0.8,
-       "charge_efficiency" => 0.95,
-       "discharge_efficiency" => 0.95,
-       "mass_kg" => 4.0
-     }},
-    {"solar_panel", "Generic body panel · 0.5 m²",
-     %{
-       "area_m2" => 0.5,
-       "cell_efficiency" => 0.29,
-       "conditioning_efficiency" => 0.9,
-       "mass_kg" => 1.2
-     }},
-    {"solar_panel", "Generic deployable panel · 2 m²",
-     %{
-       "area_m2" => 2.0,
-       "cell_efficiency" => 0.29,
-       "conditioning_efficiency" => 0.9,
-       "mass_kg" => 4.5
-     }},
-    {"reaction_wheel", "Generic small wheel · 0.05 N·m·s",
-     %{
-       "momentum_capacity_nms" => 0.05,
-       "max_torque_nm" => 0.005,
-       "mass_kg" => 0.25,
-       "steady_power_w" => 0.6
-     }},
-    {"reaction_wheel", "Generic medium wheel · 1 N·m·s",
-     %{
-       "momentum_capacity_nms" => 1.0,
-       "max_torque_nm" => 0.05,
-       "mass_kg" => 1.6,
-       "steady_power_w" => 3
-     }},
-    {"reaction_wheel", "Generic large wheel · 12 N·m·s",
-     %{
-       "momentum_capacity_nms" => 12,
-       "max_torque_nm" => 0.2,
-       "mass_kg" => 5.0,
-       "steady_power_w" => 10
-     }},
-    {"illumination_mirror", "Generic flat mirror · 400 m²",
-     %{
-       "mirror_area_m2" => 400,
-       "mirror_max_dimension_m" => 20,
-       "reflectivity" => 0.9,
-       "max_mirror_incidence_deg" => 80,
-       "max_tracking_rate_deg_s" => 2,
-       "mass_kg" => 60
-     }},
-    {"imaging_camera", "TriScape100 · example operating assumptions",
-     %{
-       "focal_length_m" => 0.58,
-       "pixel_pitch_m" => 5.5e-6,
-       "columns" => 4096,
-       "rows" => 3072,
-       "bits_per_sample" => 10,
-       "compression_ratio" => 1,
-       "idle_power_w" => 2.75,
-       "imaging_power_w" => 6.75,
-       "max_off_nadir_deg" => 30,
-       "max_tracking_rate_deg_s" => 1,
-       "mass_kg" => 1.26
-     }}
-  ]
-
-  @doc "Startup seeding: built-in parts ship with the app. Skipped quietly before migrations have run."
-  def ensure_built_ins_quietly do
-    ensure_built_ins!()
-  rescue
-    _ -> :skipped
-  end
-
-  @doc "Inserts the generic built-in parts that are missing, by name. Never touches team parts."
-  def ensure_built_ins! do
-    existing =
-      MapSet.new(Repo.all(from c in Component, where: c.origin == "built_in", select: c.name))
-
-    for {kind, name, values} <- @built_ins, not MapSet.member?(existing, name) do
-      %Component{}
-      |> Component.changeset(%{
-        "kind" => kind,
-        "name" => name,
-        "manufacturer" => "Generic",
-        "origin" => "built_in",
-        "datasheet" =>
-          Map.new(values, fn {f, v} ->
-            {f, %{"value" => v, "source" => %{"document" => "generic"}, "verified" => false}}
-          end),
-        "sources" => [@generic_source]
-      })
-      |> Ecto.Changeset.unique_constraint(:name, name: :components_built_in_name_index)
-      # Another process seeding at the same time already inserted it; that's the outcome we want.
-      |> Repo.insert()
-    end
-
-    :ok
-  end
-
-  @doc "Catalog shapes for the client."
-  def describe_kinds, do: Enum.map(Kind.all(), &Kind.describe/1)
-
-  defp stringify(attrs), do: Map.new(attrs, fn {k, v} -> {to_string(k), v} end)
 end

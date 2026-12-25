@@ -10,6 +10,7 @@ defmodule OrbitalWorkbench.Missions.Compiler do
   Orbits are circular sun-synchronous, which is what both the manifest and the planner accept.
   """
   alias OrbitalWorkbench.Missions.Conditions
+  alias OrbitalWorkbench.Catalog.Planner
   alias Orbital.Foundation.Epoch
   alias Orbital.Astro.Environment.SourceBoundProvider, as: Provider
   alias Orbital.Astro.Environment.CachedEnvironment
@@ -28,6 +29,12 @@ defmodule OrbitalWorkbench.Missions.Compiler do
       {:ok,
        %{
          "mission" => manifest,
+         "design_provenance" =>
+           Map.new(
+             for a <- assets,
+                 a.design.compiled,
+                 do: {a.group, Map.take(a.design.compiled, ~w(design conditions evidence))}
+           ),
          "planning" => planning,
          "assets" => Enum.map(assets, &%{"id" => &1.id, "design_id" => &1.design_id})
        }}
@@ -60,6 +67,29 @@ defmodule OrbitalWorkbench.Missions.Compiler do
 
         design ->
           conditions = Conditions.for_group(group)
+
+          {design, config} =
+            if design.spacecraft.assembly do
+              compiled = Planner.run(design.spacecraft.assembly, design.parts, conditions)
+
+              if issue = Enum.find(compiled["issues"], &(&1["severity"] == "error")),
+                do:
+                  raise(
+                    ArgumentError,
+                    "#{design.spacecraft.name} #{issue["path"]} #{issue["message"]}"
+                  )
+
+              {%{design | compiled: compiled},
+               Planner.asset(design.spacecraft.configuration, compiled)}
+            else
+              {design,
+               Map.update!(
+                 design.spacecraft.configuration,
+                 "payloads",
+                 &Conditions.payloads(&1, conditions)
+               )}
+            end
+
           count = group["count"] || 1
           spacing = group["spacing_deg"] || min(2, 360 / count)
 
@@ -68,8 +98,7 @@ defmodule OrbitalWorkbench.Missions.Compiler do
               id = if count == 1, do: group["id"], else: "#{group["id"]}-#{n}"
 
               config =
-                OrbitalWorkbench.Catalog.configuration(design.spacecraft, design.compiled)
-                |> Map.update!("payloads", &Conditions.payloads(&1, conditions))
+                config
                 |> Map.merge(%{
                   "id" => id,
                   "altitude_km" => group["altitude_km"],
@@ -80,6 +109,7 @@ defmodule OrbitalWorkbench.Missions.Compiler do
 
               %{
                 id: id,
+                group: group["id"],
                 design_id: group["design_id"],
                 config: config,
                 design: design,
@@ -214,7 +244,7 @@ defmodule OrbitalWorkbench.Missions.Compiler do
     }
 
   @doc """
-  Catalog.Assembly builds a diagonal tensor from the three principal moments.
+  Catalog.Intent builds a diagonal tensor from the three principal moments.
   For this diagonal tensor the inverse spectral norm is the reciprocal
   of its smallest moment. Bound total torque and momentum by the sum of ratings,
   leaving directional limits to the wheel model and tracking to the payload.
@@ -231,7 +261,7 @@ defmodule OrbitalWorkbench.Missions.Compiler do
       rate = Enum.sum(c["momentum_capacity_nms"]) / moment
 
       tracking =
-        (OrbitalWorkbench.Catalog.configuration(craft, compiled)["payloads"] || %{})
+        (compiled["payloads"] || %{})
         |> Map.values()
         |> Enum.map(&(&1["max_tracking_rate_deg_s"] || 1.0e9))
         |> Enum.min(fn -> 1.0e9 end)
@@ -370,20 +400,7 @@ defmodule OrbitalWorkbench.Missions.Compiler do
     if mirror, do: Map.put(params, "optical_behavior", "reflecting"), else: params
   end
 
-  # Mode loads now carry every power draw, so the battery's per-phase loads are zero.
-  defp resources(a) do
-    for row <- a.design.compiled["resource_models"] do
-      m = Conditions.resource(row, a.conditions)
-
-      case m["model"] do
-        "battery" ->
-          update_in(m, ["configuration", "phase_load_w"], &Map.new(&1, fn {k, _} -> {k, 0} end))
-
-        _ ->
-          m
-      end
-    end
-  end
+  defp resources(a), do: a.design.compiled["resource_models"]
 
   defp wrap_deg(x) do
     w = :math.fmod(x, 360)
