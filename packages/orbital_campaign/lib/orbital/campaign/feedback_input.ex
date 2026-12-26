@@ -12,10 +12,15 @@ defmodule Orbital.Campaign.FeedbackInput do
   duplicate groups and the requested summary and sink output.
   """
   alias Orbital.Activity.RealizedActivitySpec
+  alias Orbital.Artifact.{Catalog, Contract}
+  alias Orbital.Review.HandoffManifest.ManifestSpec
   alias Orbital.Timeline.Feedback
+
+  @manifest "scheduler_handoff_manifest.v2"
 
   def reduce(planned, manifest, reopen, initial, sink, opts \\ []) do
     index = manifest_index(manifest)
+    manifest = Map.take(manifest, ~w(manifest_id plan_revision))
 
     source = fn pass, revision ->
       if manifest["plan_revision"] != revision, do: manifest_error("/plan_revision", :stale_plan)
@@ -57,7 +62,9 @@ defmodule Orbital.Campaign.FeedbackInput do
   end
 
   defp manifest_index(manifest) do
-    case Orbital.Artifact.Catalog.validate(manifest, contract: "scheduler_handoff_manifest.v2") do
+    # Preserve catalogue inference (including wrapped inputs) and error
+    # reporting without loading every unrelated schema for an explicit pin.
+    case Contract.run(manifest, [contract: @manifest], &fetch_manifest/1, &Catalog.infer/2) do
       {:error, %{"errors" => [issue | _]}} ->
         pointer = Orbital.Artifact.Spec.issue_pointer(issue, manifest)
         manifest_error(pointer, :invalid_manifest, issue["message"])
@@ -76,6 +83,11 @@ defmodule Orbital.Campaign.FeedbackInput do
         end)
     end
   end
+
+  defp fetch_manifest(@manifest),
+    do: {:ok, ManifestSpec, Map.fetch!(ManifestSpec.contracts(), @manifest)}
+
+  defp fetch_manifest(name), do: Catalog.fetch(name)
 
   defp manifest_error(pointer, reason, message \\ nil) do
     throw(

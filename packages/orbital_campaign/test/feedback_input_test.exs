@@ -61,6 +61,34 @@ defmodule Orbital.Campaign.FeedbackInputTest do
   defp deliver(ctx, reopen),
     do: FeedbackInput.reduce(ctx.plan, ctx.manifest, reopen, [], &[&1 | &2])
 
+  test "malformed wrappers retain the catalogue's first located error before delivery", ctx do
+    for manifest <- [
+          nil,
+          [],
+          %{},
+          %{"campaign_plan" => %{}},
+          %{"candidate_refresh" => %{"rows" => :bad}},
+          Map.put(ctx.manifest, "rows", [nil])
+        ] do
+      assert {:error, %{"errors" => [issue | _]}} =
+               Orbital.Artifact.Catalog.validate(manifest,
+                 contract: "scheduler_handoff_manifest.v2"
+               )
+
+      pointer = Orbital.Artifact.Spec.issue_pointer(issue, manifest)
+      message = issue["message"]
+
+      assert {:error,
+              %{
+                source: :manifest,
+                reason: :invalid_manifest,
+                pointer: ^pointer,
+                message: ^message
+              }} =
+               deliver(%{ctx | manifest: manifest}, fn -> flunk("opened delivery") end)
+    end
+  end
+
   test "success and early rejection restore the caller's binary heap setting", ctx do
     floor = fn -> elem(Process.info(self(), :garbage_collection), 1)[:min_bin_vheap_size] end
     previous = floor.()
