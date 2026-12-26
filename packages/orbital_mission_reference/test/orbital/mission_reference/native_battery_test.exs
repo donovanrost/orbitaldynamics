@@ -761,21 +761,25 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       {{asset, refinement, a + 1500, b}, [seg]}
     end
 
+    defp coarse_boom, do: Map.put(boom(), "max_radial_excess_m", 0.001)
+
     test "a cylindrical boom reproduces scalar clipping in native replay", %{scene: scene} do
       {f, segments} = sunlit(scene)
 
-      cfg =
-        put_in(shaded(electrical_config("det_bus", [[1, 1]])), ["generation", "structure"], [
-          boom()
-        ])
+      for shape <- [boom(), coarse_boom()] do
+        cfg =
+          put_in(shaded(electrical_config("det_bus", [[1, 1]])), ["generation", "structure"], [
+            shape
+          ])
 
-      {_, stages} =
-        Budget.with_stage_times(fn ->
-          compare(f, scene, config: cfg, segments: segments, steps: [20.0])
-        end)
+        {_, stages} =
+          Budget.with_stage_times(fn ->
+            compare(f, scene, config: cfg, segments: segments, steps: [20.0])
+          end)
 
-      assert is_number(stages["shadow_partial_intervals"]) and
-               stages["shadow_partial_intervals"] > 0
+        assert is_number(stages["shadow_partial_intervals"]) and
+                 stages["shadow_partial_intervals"] > 0
+      end
     end
 
     if System.get_env("SOLAR_SHADOW_TIMING") do
@@ -789,7 +793,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
             "size_m" => [1, 1, 0.25]
         }
 
-        for shape <- [box, boom()] do
+        for shape <- [box, boom(), coarse_boom()] do
           cfg = put_in(c, ["generation", "structure"], [shape])
 
           times =
@@ -803,7 +807,9 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
               stages["battery_kernel"] * 1.0e6 / stages["shadow_native_intervals"]
             end
 
-          IO.inspect(times, label: shape["shape"] <> " ns/interval")
+          IO.inspect(times,
+            label: "#{shape["shape"]} #{shape["max_radial_excess_m"]} ns/interval"
+          )
         end
       end
     end

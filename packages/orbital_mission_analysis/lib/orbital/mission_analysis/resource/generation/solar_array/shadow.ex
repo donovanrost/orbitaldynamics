@@ -179,7 +179,12 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow do
   end
 
   defp shape(%{"shape" => "cylinder"} = m) do
-    Arguments.fields!(m, ~w(id frame shape base_m axis length_m radius_m), "cylinder")
+    Arguments.fields!(
+      Map.delete(m, "max_radial_excess_m"),
+      ~w(id frame shape base_m axis length_m radius_m),
+      "cylinder"
+    )
+
     n = unit(m["axis"])
     o = point(m["base_m"])
     [r, h] = numbers([m["radius_m"], m["length_m"]], 2)
@@ -193,8 +198,19 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow do
 
     v = V.cross(n, u)
 
+    tolerance =
+      case Map.fetch(m, "max_radial_excess_m") do
+        :error ->
+          1.0e-4
+
+        {:ok, value} ->
+          excess = Arguments.number!(value, "max_radial_excess_m", 0, 0.1 * r)
+          check(excess > 0, "cylinder radial excess")
+          excess
+      end
+
     count =
-      Enum.find([16, 32, 64, 128], 256, fn k -> r / :math.cos(:math.pi() / k) - r <= 1.0e-4 end)
+      Enum.find([16, 32, 64, 128], 256, fn k -> r / :math.cos(:math.pi() / k) - r <= tolerance end)
 
     radius = r / :math.cos(:math.pi() / count)
 

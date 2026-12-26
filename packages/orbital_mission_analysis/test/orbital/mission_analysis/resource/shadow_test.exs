@@ -140,6 +140,46 @@ defmodule Orbital.MissionAnalysis.Resource.ShadowTest do
     assert [%{count: 2, groups: [{16, 0.75}]}] = hd(clear.channels).strings
   end
 
+  test "cylinder tolerance selects an enclosing prism and reports the achieved excess" do
+    boom = %{
+      "id" => "boom",
+      "frame" => "body",
+      "shape" => "cylinder",
+      "base_m" => [0, 0, 0.1],
+      "axis" => [0, 0, 1],
+      "radius_m" => 0.5,
+      "length_m" => 0.25
+    }
+
+    prepare = fn e ->
+      SolarArray.prepare(nil, nil, %{
+        config()
+        | "structure" => [Map.put(boom, "max_radial_excess_m", e)]
+      })
+    end
+
+    for invalid <- [nil, 0, -1, 0.051, "loose"] do
+      assert_raise ArgumentError, fn -> prepare.(invalid) end
+    end
+
+    {:ok, fine, _} = prepare.(1.0e-9)
+    assert [%{"sides" => 256}] = fine.shadow.cylinders
+    {:ok, s, assumptions} = prepare.(0.001)
+    assert [%{"sides" => 64, "radial_excess_m" => excess}] = s.shadow.cylinders
+    assert excess <= 0.001
+
+    assert Enum.any?(
+             assumptions["limits"],
+             &String.contains?(&1, "64 sides, radial excess #{excess}")
+           )
+
+    [ps] = Shadow.project(s.shadow, {0, 0, 1}, %{})
+    {lit, _} = Shadow.Polygon.fractions({{0, 0, 1, 1}, 1, 1, 1}, ps)
+    # Normal incidence, a quarter of the true disk lies on the panel.
+    error = 1 - lit - :math.pi() / 16
+    assert_in_delta error, (64 * :math.tan(:math.pi() / 64) - :math.pi()) / 16, 1.0e-12
+  end
+
   test "invalid layouts fail before projection" do
     c = config()
 

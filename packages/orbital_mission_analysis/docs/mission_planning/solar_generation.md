@@ -542,8 +542,11 @@ Linear and rated arrays reject structure.
   [Half-plane clipping](https://doi.org/10.1145/360767.360802) subtracts
   overlapping silhouettes only once. A coplanar plate contributes nothing.
   Cylinders use an enclosing regular prism with 16, 32, 64, 128 or 256 sides.
-  Choose the first giving radial excess r(sec(π/N) − 1) ≤ 0.1 mm, stopping
-  at 256. Assumptions record N and actual excess. Grazing incidence can
+  The first N giving radial excess r(sec(π/N) − 1) within the target is
+  selected. The target defaults to 0.1 mm. To trade accuracy for speed, set
+  `max_radial_excess_m` on a cylinder to a positive value up to 10% of its
+  radius. The 256-side cap takes precedence even when the target is missed.
+  Assumptions record N and actual excess. Grazing incidence can
   magnify this distance, so it gives no universal fraction tolerance.
 
 The electrical solver multiplies each static mask by the minimum cell lit
@@ -665,8 +668,17 @@ Set `SOLAR_SHADOW_TIMING=1` to include the fine power scan and scalar
 timings. The same flag enables a [native timing test](../../../orbital_mission_reference/test/orbital/mission_reference/native_battery_test.exs)
 with the platform library loaded. For 2,400 sunlit DET intervals with a
 partially shaded 64-cell panel, median kernel time over three runs was
-5.47 µs per interval for a box and 57.35 µs for a 0.5 m radius cylinder
-of the same extent. Both implementations intersect a single large silhouette
+as follows for a box and a 0.5 m radius cylinder of the same extent.
+
+| Obstruction | Sides | Kernel µs/interval |
+| --- | ---: | ---: |
+| Box | — | 5.48 |
+| Cylinder, default | 256 | 57.39 |
+| Cylinder, `max_radial_excess_m` of 0.001 | 64 | 20.42 |
+
+At normal incidence with the cylinder axis through a corner of a 1 m square,
+the 64-sided prism overestimates the true quarter-disk shadow fraction by
+0.000158. Both implementations intersect a single large silhouette
 with the four cell sides directly. The 256-sided prism still costs more to
 project and clip than a box.
 
