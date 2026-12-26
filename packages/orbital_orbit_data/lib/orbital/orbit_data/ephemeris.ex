@@ -193,15 +193,20 @@ defmodule Orbital.OrbitData.Ephemeris do
     end
   end
 
-  defp segment(%{segments: arcs}, epoch) do
+  defp segment(%{segments: arcs}, epoch, side \\ :right) do
     with {:ok, t} <- Epoch.convert(epoch, :tai),
-         {:ok, i} <- locate(arcs, t, 0, tuple_size(arcs)),
-         do: {:ok, elem(arcs, i), t}
+         {:ok, i} <- locate(arcs, t, 0, tuple_size(arcs)) do
+      left = side == :left and i > 0 and elem(arcs, i - 1).stop == t
+      {:ok, elem(arcs, if(left, do: i - 1, else: i)), t}
+    end
   end
 
-  @doc "Sample at an absolute epoch without extrapolation or crossing a segment boundary."
-  def evaluate(e, epoch) do
-    with {:ok, s, t} <- segment(e, epoch) do
+  @doc """
+  Sample without extrapolation. At a shared endpoint, `:left` selects the
+  ending segment and `:right` (default) selects the starting segment.
+  """
+  def evaluate(e, epoch, side \\ :right) when side in [:left, :right] do
+    with {:ok, s, t} <- segment(e, epoch, side) do
       i = upper(s.times, t, 0, s.states.count) - 1
       {p, v} = if at(s.times, i) == t, do: pv(s, i), else: interpolate(s, i, t)
       {:ok, StateVector.new!(p, v, epoch, s.frame)}

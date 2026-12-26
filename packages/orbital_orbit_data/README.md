@@ -141,7 +141,11 @@ generic ITRF) and the query epoch. UTC, TAI, TT and GPS labels map to TAI
 before interpolation, including UTC leap-second samples. Use a TAI query
 for an instant inside an inserted second. Each USEABLE bound defaults to
 the corresponding START_TIME or STOP_TIME and must be bracketed by samples.
-Both ends are inclusive. A shared endpoint belongs to the later segment.
+Both ends are inclusive. At a shared endpoint, `Ephemeris.evaluate(e, epoch, :left)`
+returns the earlier segment's limiting state. The default (`:right`) returns
+the later state. Elsewhere both sides agree, including at a lone segment start.
+`Catalog.covariance/3` selects the later segment at a shared endpoint even
+when the closest approach occurs on the earlier piece at that instant.
 Padding samples can support interpolation. No cadence is inferred within a
 segment. A query in a gap or beyond coverage returns
 `{:error, {:outside_coverage, tai_epoch}}`. No window crosses a segment.
