@@ -35,7 +35,9 @@ defmodule Orbital.Studies.CheckpointVMTest do
             "--",
             path,
             mode
-          ], stderr_to_stdout: true)
+          ],
+          stderr_to_stdout: true
+        )
 
       assert status == 0, output
       assert output =~ "reused=#{count}", output

@@ -5,6 +5,30 @@ defmodule Orbital.Studies.Checkpoint.Implementation do
   # An installation is immutable for the lifetime of a worker. Cache the
   # application closure, never study inputs or the set of lazily loaded NIFs.
   def fingerprint(propagator) do
+    {owner, {base, _modules}} = installation(propagator)
+
+    fields =
+      if owner do
+        base
+      else
+        put_in(base, ["code", "propagator"], digest({propagator, checksum(propagator)}))
+      end
+
+    {:ok, Map.put(fields, "sha256", digest(fields))}
+  rescue
+    error -> {:error, {:implementation_unavailable, Exception.message(error)}}
+  end
+
+  # Safe ETF decoding requires result atoms to exist in the reader. Load
+  # trusted producers only, never names supplied by the checkpoint. An
+  # unavailable optional module cannot relax the decoder's safe mode.
+  def preload(propagator) do
+    {_, {_, modules}} = installation(propagator)
+    _ = Code.ensure_all_loaded([propagator | modules])
+    :ok
+  end
+
+  defp installation(propagator) do
     owner = Application.get_application(propagator) || load_owner(propagator)
     apps = [:orbital_astro, owner] |> Enum.reject(&is_nil/1) |> Enum.uniq() |> Enum.sort()
     key = {__MODULE__, apps}
@@ -20,16 +44,7 @@ defmodule Orbital.Studies.Checkpoint.Implementation do
           value
       end
 
-    fields =
-      if owner do
-        base
-      else
-        put_in(base, ["code", "propagator"], digest({propagator, checksum(propagator)}))
-      end
-
-    {:ok, Map.put(fields, "sha256", digest(fields))}
-  rescue
-    error -> {:error, {:implementation_unavailable, Exception.message(error)}}
+    {owner, base}
   end
 
   # A code-only peer may have the application on its path without starting it.
@@ -61,7 +76,7 @@ defmodule Orbital.Studies.Checkpoint.Implementation do
         {Atom.to_string(app) <> "/" <> Path.basename(file), Encoding.sha256_hex(File.read!(file))}
       end
 
-    %{
+    fields = %{
       "code" => code,
       "native" => native,
       "runtime" => %{
@@ -73,6 +88,8 @@ defmodule Orbital.Studies.Checkpoint.Implementation do
         "nif_version" => to_string(:erlang.system_info(:nif_version))
       }
     }
+
+    {fields, Enum.flat_map(apps, &Application.spec(&1, :modules))}
   end
 
   defp visit(app, seen) do

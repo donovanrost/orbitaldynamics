@@ -49,16 +49,17 @@ defmodule Orbital.Studies.Checkpoint do
              is_integer(chunk_size) and chunk_size > 0 and is_function(execute_chunk, 2) do
     with {:ok, path, mode} <- checkpoint_path_and_mode(checkpoint_config),
          {:ok, expected_identity} <- build_identity(study, identity_inputs),
-         {:ok, checkpoint, reused_results} <-
+         {:ok, writer, reused_results} <-
            open_checkpoint(
              path,
              mode,
+             study.propagator,
              expected_identity,
              Keyword.get(opts, :initial_publish_test_hook)
            ),
          {:ok, completed_checkpoint, run_results, run_indexes, run_chunk_count} <-
            execute_missing_chunks(
-             checkpoint,
+             writer,
              expected_identity,
              study,
              path,
@@ -110,7 +111,7 @@ defmodule Orbital.Studies.Checkpoint do
       when is_binary(path) and is_map(identity_inputs) do
     with {:ok, expected_identity} <- build_identity(study, identity_inputs),
          {:ok, checkpoint} <- read_checkpoint(path),
-         {:ok, results} <- validate_checkpoint(checkpoint, expected_identity) do
+         {:ok, results} <- validate_checkpoint(checkpoint, expected_identity, study.propagator) do
       {:ok,
        %{
          schema_contract: @schema_contract,
@@ -149,10 +150,6 @@ defmodule Orbital.Studies.Checkpoint do
     with {:ok, manifest_identity} <- manifest_identity(manifest),
          :ok <- require_identity_input(:model, model),
          :ok <- require_identity_input(:run_options, run_options) do
-      # Safe ETF decoding requires the producer's result atoms to exist even
-      # when a fresh VM reuses every scenario without running the propagator.
-      Code.ensure_loaded!(study.propagator)
-      Code.ensure_loaded!(Orbital.Astro.Propagators.ManeuverPlan)
       compacted = Enum.map(study.propagator_opts, &project_option/1)
 
       model =
@@ -250,8 +247,8 @@ defmodule Orbital.Studies.Checkpoint do
 
   defp require_identity_input(_field, _value), do: :ok
 
-  defp open_checkpoint(path, :create, expected_identity, initial_publish_test_hook) do
-    checkpoint =
+  defp open_checkpoint(path, :create, _propagator, expected_identity, initial_publish_test_hook) do
+    writer =
       %{
         "schema_contract" => @schema_contract,
         "schema_version" => @schema_version,
@@ -260,22 +257,30 @@ defmodule Orbital.Studies.Checkpoint do
         "completed_scenarios" => [],
         "write_sequence" => 0
       }
-      |> seal_checkpoint()
+      |> prepare_writer()
 
-    with :ok <- atomic_write(path, checkpoint, :create, initial_publish_test_hook) do
-      {:ok, checkpoint, []}
+    with :ok <- atomic_write(path, sealed_document(writer), :create, initial_publish_test_hook) do
+      {:ok, writer, []}
     end
   end
 
-  defp open_checkpoint(path, :resume, expected_identity, _initial_publish_test_hook) do
+  defp open_checkpoint(path, :resume, propagator, expected_identity, _initial_publish_test_hook) do
     with {:ok, checkpoint} <- read_checkpoint(path),
-         {:ok, results} <- validate_checkpoint(checkpoint, expected_identity) do
-      {:ok, checkpoint, results}
+         {:ok, results} <- validate_checkpoint(checkpoint, expected_identity, propagator) do
+      writer =
+        if checkpoint["completed_scenario_count"] == expected_identity["study"]["scenario_count"],
+          do: {:complete, checkpoint},
+          else: prepare_writer(checkpoint)
+
+      {:ok, writer, results}
     end
   end
+
+  defp execute_missing_chunks({:complete, checkpoint}, _, _, _, _, _, _),
+    do: {:ok, checkpoint, [], [], 0}
 
   defp execute_missing_chunks(
-         checkpoint,
+         writer,
          expected_identity,
          study,
          path,
@@ -284,9 +289,7 @@ defmodule Orbital.Studies.Checkpoint do
          test_hook
        ) do
     completed_indexes =
-      checkpoint
-      |> Map.fetch!("completed_scenarios")
-      |> MapSet.new(&Map.fetch!(&1, "scenario_index"))
+      MapSet.new(writer.entries, &elem(&1, 0))
 
     missing_rows =
       expected_identity
@@ -296,9 +299,9 @@ defmodule Orbital.Studies.Checkpoint do
 
     missing_rows
     |> Enum.chunk_every(chunk_size)
-    |> Enum.reduce_while({:ok, checkpoint, [], [], 0}, fn chunk,
-                                                          {:ok, current, results, indexes,
-                                                           chunk_count} ->
+    |> Enum.reduce_while({:ok, writer, [], [], 0}, fn chunk,
+                                                      {:ok, current, results, indexes,
+                                                       chunk_count} ->
       {chunk_rows, chunk_scenarios} = Enum.unzip(chunk)
       chunk_indexes = Enum.map(chunk_rows, &Map.fetch!(&1, "scenario_index"))
 
@@ -314,7 +317,7 @@ defmodule Orbital.Studies.Checkpoint do
                    chunk_number: chunk_count + 1,
                    completed_scenario_indexes: chunk_indexes,
                    published_completed_scenario_count:
-                     Map.fetch!(updated, "completed_scenario_count")
+                     Map.fetch!(updated.header, "completed_scenario_count")
                  }) do
             {:cont,
              {:ok, updated, Enum.reverse(chunk_results, results),
@@ -327,6 +330,10 @@ defmodule Orbital.Studies.Checkpoint do
           {:halt, {:error, {:invalid_checkpoint_chunk_result, other}}}
       end
     end)
+    |> case do
+      {:ok, final, results, indexes, count} -> {:ok, final.header, results, indexes, count}
+      error -> error
+    end
   end
 
   defp validate_chunk_results(results, expected_rows) do
@@ -377,21 +384,52 @@ defmodule Orbital.Studies.Checkpoint do
     end
   end
 
-  defp append_chunk(checkpoint, results, path) do
-    entries =
-      results
-      |> Enum.map(&checkpoint_entry/1)
-      |> then(&(Map.fetch!(checkpoint, "completed_scenarios") ++ &1))
-      |> Enum.sort_by(&Map.fetch!(&1, "scenario_index"))
+  # Keep encoded fragments beside the rows for this execution. A publication
+  # still hashes and writes the entire document, but encodes only new rows.
+  defp prepare_writer(checkpoint) do
+    %{
+      header: Map.drop(checkpoint, ["content_sha256", "completed_scenarios"]),
+      identity: encoded(checkpoint["identity"]),
+      entries: Enum.map(checkpoint["completed_scenarios"], &prepared_entry/1)
+    }
+  end
 
-    updated =
-      checkpoint
-      |> Map.put("completed_scenarios", entries)
-      |> Map.put("completed_scenario_count", length(entries))
+  defp prepared_entry(row), do: {row["scenario_index"], row, encoded(row)}
+
+  defp encoded(value) do
+    {:ok, bytes} = CanonicalTerm.encode(value)
+    bytes
+  end
+
+  defp append_chunk(writer, results, path) do
+    added = results |> Enum.map(&prepared_entry(checkpoint_entry(&1))) |> Enum.sort()
+
+    header =
+      writer.header
+      |> Map.update!("completed_scenario_count", &(&1 + length(added)))
       |> Map.update!("write_sequence", &(&1 + 1))
-      |> seal_checkpoint()
 
-    with :ok <- atomic_write(path, updated), do: {:ok, updated}
+    updated = %{writer | header: header, entries: :lists.merge(writer.entries, added)}
+    with :ok <- atomic_write(path, sealed_document(updated)), do: {:ok, updated}
+  end
+
+  defp sealed_document(writer) do
+    encoded_header =
+      Map.new(writer.header, fn
+        {"identity", _} -> {"identity", writer.identity}
+        {key, value} -> {key, encoded(value)}
+      end)
+
+    rows = Enum.map(writer.entries, &elem(&1, 2))
+
+    {:ok, seal} =
+      CanonicalTerm.digest_encoded_map(
+        Map.put(encoded_header, "completed_scenarios", CanonicalTerm.encoded_list(rows))
+      )
+
+    writer.header
+    |> Map.put("completed_scenarios", Enum.map(writer.entries, &elem(&1, 1)))
+    |> Map.put("content_sha256", seal)
   end
 
   defp checkpoint_entry(%ScenarioRunner.Result{} = result) do
@@ -440,14 +478,18 @@ defmodule Orbital.Studies.Checkpoint do
       {:error, %{reason: :invalid_checkpoint_json, error: Exception.message(error)}}
   end
 
-  defp validate_checkpoint(checkpoint, expected_identity) do
+  defp validate_checkpoint(checkpoint, expected_identity, propagator) do
     with :ok <- validate_checkpoint_header(checkpoint),
          :ok <- validate_checkpoint_content_hash(checkpoint),
          :ok <- validate_checkpoint_identity(checkpoint, expected_identity),
+         :ok <- preload_results(checkpoint["completed_scenarios"], propagator),
          {:ok, results} <- validate_checkpoint_entries(checkpoint, expected_identity) do
       {:ok, results}
     end
   end
+
+  defp preload_results([], _), do: :ok
+  defp preload_results(_, propagator), do: Implementation.preload(propagator)
 
   defp validate_checkpoint_header(checkpoint) do
     cond do
@@ -668,11 +710,6 @@ defmodule Orbital.Studies.Checkpoint do
       true ->
         :ok
     end
-  end
-
-  defp seal_checkpoint(checkpoint) do
-    body = Map.delete(checkpoint, "content_sha256")
-    Map.put(body, "content_sha256", component(body, []))
   end
 
   defp atomic_write(

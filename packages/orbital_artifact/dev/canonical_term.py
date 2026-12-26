@@ -88,6 +88,8 @@ def cases():
         time = dict(hour=12, minute=34, second=56, microsecond=us)
         yield record("Time", calendar=date["calendar"], **time)
         yield record("NaiveDateTime", **date, **time)
+        yield record("DateTime", **date, **time, utc_offset=0, std_offset=0,
+                     time_zone="Etc/UTC", zone_abbr="UTC")
         yield record("DateTime", **date, **time, utc_offset=3600, std_offset=0,
                      time_zone="Europe/Paris", zone_abbr="CET")
 

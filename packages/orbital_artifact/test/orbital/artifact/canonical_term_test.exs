@@ -13,6 +13,24 @@ defmodule Orbital.Artifact.CanonicalTermTest do
     end
   end
 
+  test "calendar vectors describe actual standard library structs" do
+    vectors =
+      for row <- File.read!("dev/canonical_term.json") |> JSON.decode!(), into: %{} do
+        {decode(row["input"]), Base.decode16!(row["encoding_hex"], case: :lower)}
+      end
+
+    date = ~D[2024-02-29]
+
+    for time <- [~T[12:34:56], ~T[12:34:56.000], ~T[12:34:56.123456]] do
+      utc = DateTime.new!(date, time, "Etc/UTC")
+      paris = %{utc | time_zone: "Europe/Paris", zone_abbr: "CET", utc_offset: 3600}
+
+      for term <- [date, time, NaiveDateTime.new!(date, time), utc, paris] do
+        assert CanonicalTerm.encode(term) == {:ok, Map.fetch!(vectors, term)}
+      end
+    end
+  end
+
   test "map representation, insertion order and scheduling are immaterial" do
     for size <- [12, 100] do
       pairs = for i <- 1..size, do: {{i, :a}, [i, %{time: ~T[12:34:56.000]}]}

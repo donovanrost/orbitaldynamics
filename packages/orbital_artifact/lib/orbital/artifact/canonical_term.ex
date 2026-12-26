@@ -15,7 +15,22 @@ defmodule Orbital.Artifact.CanonicalTerm do
 
   @doc "Compute the domain-separated SHA-256 digest as lowercase hex."
   @spec digest(term()) :: {:ok, String.t()} | error()
-  def digest(value), do: convert(value, &Encoding.sha256_hex(["orbital.term.v1\0", &1]))
+  def digest(value), do: convert(value, &hash/1)
+
+  defp hash(bytes), do: Encoding.sha256_hex(["orbital.term.v1\0", bytes])
+
+  @doc "Frame a list of already encoded values, without copying their bytes."
+  def encoded_list(elements), do: [<<?l, length(elements)::64>>, elements]
+
+  @doc """
+  Digest a map whose values have already been encoded. Only pass trusted
+  output of encode/1 or encoded_list/1 as values. Keys are ordinary terms.
+  """
+  def digest_encoded_map(map) when is_map(map) do
+    {:ok, hash(map_bytes(map, [], fn bytes, _ -> bytes end))}
+  catch
+    {:unsupported_term, _, _} = reason -> {:error, reason}
+  end
 
   defp convert(value, finish) do
     {:ok, finish.(wire(value, []))}
@@ -37,24 +52,7 @@ defmodule Orbital.Artifact.CanonicalTerm do
     <<?a, byte_size(name)::64, name::binary>>
   end
 
-  defp wire(m, path) when is_map(m) do
-    entries =
-      :maps.fold(
-        fn key, value, acc ->
-          encoded = wire(key, [:map_key | path]) |> IO.iodata_to_binary()
-          [{encoded, value, key} | acc]
-        end,
-        [],
-        m
-      )
-
-    [
-      <<?m, map_size(m)::64>>,
-      for {encoded, value, key} <- Enum.sort(entries) do
-        [encoded, wire(value, [key | path])]
-      end
-    ]
-  end
+  defp wire(m, path) when is_map(m), do: map_bytes(m, path, &wire/2)
 
   defp wire(t, path) when is_tuple(t),
     do: [<<?t, tuple_size(t)::64>>, elements(Tuple.to_list(t), path, 0)]
@@ -74,6 +72,25 @@ defmodule Orbital.Artifact.CanonicalTerm do
       end
 
     throw({:unsupported_term, Enum.reverse(path), kind})
+  end
+
+  defp map_bytes(m, path, encode_value) do
+    entries =
+      :maps.fold(
+        fn key, value, acc ->
+          encoded = wire(key, [:map_key | path]) |> IO.iodata_to_binary()
+          [{encoded, value, key} | acc]
+        end,
+        [],
+        m
+      )
+
+    [
+      <<?m, map_size(m)::64>>,
+      for {encoded, value, key} <- Enum.sort(entries) do
+        [encoded, encode_value.(value, [key | path])]
+      end
+    ]
   end
 
   defp elements([], _, _), do: []
