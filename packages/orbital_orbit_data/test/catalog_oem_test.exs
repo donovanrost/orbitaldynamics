@@ -256,7 +256,7 @@ defmodule Orbital.OrbitData.CatalogOemTest do
              Catalog.assess(s, t(1), policy)
 
     {:ok, gp_rules} =
-      CovariancePolicy.parse(%{"model" => "calibrated_rules", "rules" => "gp_rtn_rms.v1"})
+      CovariancePolicy.parse(%{"model" => "calibrated_rules", "rules" => "gp_rtn_rms.v2"})
 
     assert {:unsupported, :not_gp_elements} = Catalog.covariance(entry, gp_rules, t(1))
 

@@ -98,7 +98,7 @@ defmodule Orbital.OrbitData.CatalogTest do
 
   test "calibrated GP covariance records element and query epochs only within the sampled envelope" do
     {:ok, policy} =
-      CovariancePolicy.parse(%{"model" => "calibrated_rules", "rules" => "gp_rtn_rms.v1"})
+      CovariancePolicy.parse(%{"model" => "calibrated_rules", "rules" => "gp_rtn_rms.v2"})
 
     omm =
       bytes("mean.omm")

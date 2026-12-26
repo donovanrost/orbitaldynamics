@@ -31,7 +31,7 @@ defmodule Orbital.Evidence.GpScreeningTest do
       |> Screening.Policy.parse()
 
     {:ok, rule} =
-      Catalog.CovariancePolicy.parse(%{"model" => "calibrated_rules", "rules" => "gp_rtn_rms.v1"})
+      Catalog.CovariancePolicy.parse(%{"model" => "calibrated_rules", "rules" => "gp_rtn_rms.v2"})
 
     for fmt <- ~w(json kvn) do
       {bytes, d} = feed(fmt, Epoch.add(tca, -86400))

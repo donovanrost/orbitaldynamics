@@ -57,7 +57,7 @@ defmodule Orbital.OrbitData.Catalog.CovariancePolicy do
 
   defp base(%{"model" => "calibrated_rules", "rules" => spec} = m) when map_size(m) == 2 do
     parsed =
-      if spec == "gp_rtn_rms.v1",
+      if spec == "gp_rtn_rms.v2",
         do: {:ok, AssumedCovariance.bundled()},
         else: AssumedCovariance.parse(spec)
 
