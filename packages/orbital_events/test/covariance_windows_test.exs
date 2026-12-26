@@ -187,6 +187,17 @@ defmodule Orbital.Events.CovarianceWindowsTest do
     end
   end
 
+  test "station batch preserves evidence, order, duplicate IDs and individual errors" do
+    {_, _, r} = setup_arc(1800, 30, 1)
+    stations = [site(5), site(23), site(5)]
+
+    for margins <- [nil, [covariance: r], [covariance: r, near_miss: {:margin, 90}], [k: -1]] do
+      opts = [earth_orientation: :synthetic, window_margins: margins]
+      expected = Enum.map(stations, &Products.access(r.trajectory, [ground_station: &1] ++ opts))
+      assert Products.access_many(r.trajectory, stations, opts) === expected
+    end
+  end
+
   test "a near miss is distinct from a sub-cadence pass and the default list is unchanged" do
     {s, _, r} = setup_arc(1800, 30, 1)
     tr = r.trajectory

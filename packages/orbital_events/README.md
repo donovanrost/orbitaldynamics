@@ -80,6 +80,13 @@ The same option works for `Products.visibility/2`, `Products.eclipse/2` and
 It tests a point target against a circular cone. It assumes fixed pointing at each
 epoch under perturbation and does not infer occultation.
 
+For several stations, `Products.access_many(trajectory, stations, opts)` returns
+a list of individual `Products.access/2` results in input order. Supply the
+stations separately from the common options. Duplicate station IDs are allowed.
+Continuous trajectories share scan states, and margin projections at exactly
+equal epochs share a state and transition matrix. Each station retains its own
+search evidence and error result.
+
 Omit `near_miss` for an ordinary event list with nominal margins only. An implicit
 covariance binding with margin sigmas also selects this mode. The legacy access and
 visibility detectors accept only nominal margins. Without a covariance binding, the
@@ -104,8 +111,11 @@ an outer window. No joint probability across occulters is estimated.
 
 - **Peak.** The signed scalar g is positive inside. At a smooth maximum its time
   derivative vanishes, so the time shift contributes only at higher order to the
-  peak value. A central position gradient projects the propagated covariance at
-  `peak.epoch_s` to `sigma`. With z = `margin / sigma`, `existence_probability` is
+  peak value. The position gradient projects the propagated covariance at
+  `peak.epoch_s` to `sigma`. Elevation and individual spherical shadow contacts
+  use analytic gradients. Other scalars use central differences at two scales.
+  Near a switch between inner contact branches, the same stencil checks for
+  a cusp. Exact branch ties and zenith have no unique gradient. With z = `margin / sigma`, `existence_probability` is
   the standard normal CDF Φ(z). A positive nominal peak is `:assured` when z > k
   and `:uncertain` otherwise. Misses have tier `:near_miss`. Zero sigma gives a
   deterministic sign test. An undefined gradient or tied constraint has a status.
@@ -133,6 +143,50 @@ an outer window. No joint probability across occulters is estimated.
   Curvature in other directions can escape detection. Use `validity: false` to
   skip the check and receive an undetermined status.
 
+The validity check fits a local parabola to each displaced scalar using shared
+state and transition samples at the nominal peak and up to 0.25 s either side.
+It evaluates the proposed vertex with the moving geometry. Both signs must have
+negative curvature, a vertex within half the probe spacing and a nonnegative
+gain matching the prediction within 1e-7 times kᵥσ. The check repeats both
+maximizations over the full basin with safeguarded Brent interpolation if
+either sign fails, η is within 1e-6 of the threshold, the arc contains a jump
+or switch, or the displacement exceeds 1% of the position norm. A local fit
+cannot exclude distant competing peaks hidden by the sampling cadence.
+
+### Window costs and numerical agreement
+
+From `packages/orbital_events`, run
+`ERL_FLAGS="+S 1:1" mix run ../orbital_bench/dev/covariance.exs --windows`.
+These are medians of three runs in microseconds on an eight-core arm64 host
+with OTP 29 and Elixir 1.20. The trajectory spans six hours at 30 s cadence.
+Off uses the plain trajectory. Dense uses the covariance trajectory without
+margins. Margins includes nominal validity. Band adds near misses with validity
+disabled. Checked enables both. The last row uses four separate calls.
+
+| Product | Off | Dense | Margins | Band | Checked |
+|---|---:|---:|---:|---:|---:|
+| Access | 5068 | 4829 | 6514 | 5473 | 6492 |
+| Eclipse | 4303 | 3888 | 7340 | 6325 | 8161 |
+| Cone | 10188 | 10061 | 12583 | 11527 | 12647 |
+| Four stations | 13480 | 13495 | 16794 | 15586 | 19621 |
+
+In a paired run, checked access took 16.24 ms with `access_many/3` and 19.48 ms
+with four calls. The benchmark's large 1 km and 1 km/s factor diagonals trigger
+full searches on all eight interior eclipse peaks and all 16 station peaks.
+The savings here come primarily from evaluating only the requested dense
+columns and using the continuous ground search. On the smaller calibration seed
+below, both signs used the local fit in all 16 smooth cases. The zenith control
+used full searches. At z = 0, re-maximization per peak took 38 µs locally versus
+243 µs with full searches for access, and 40 versus 203 µs for outer contact.
+
+Against the previous finite-difference reports, the comparison tolerances are
+1e-6 relative for nonzero peak and edge sigmas, 1e-8 absolute for probability
+and 1e-6 absolute for η on the calibration cases. Analytic gradients remove
+spatial differencing error. The largest probability change was 4.6e-9.
+Span roots still use 1 µs tolerance at a fixed level. Changes in projected
+sigma also shift that level, moving one 5725 s span by 78 µs. Near tangency
+even small level changes can have a larger timing effect.
+
 ### Independent propagation evidence
 
 The `window_probability` integration test draws 1,000 initial states from a correlated
@@ -153,9 +207,9 @@ directions are nearly parallel, both radial from the shadow axis.
 | Access | -2 | 21 | 0.0228 | 0.0083–0.0426 | 2.39e-05 | 1.237 | 0.811–2.172 |
 | Access | -1 | 174 | 0.1587 | 0.1333–0.2207 | 2.39e-05 | 1.503 | 1.287–1.781 |
 | Access | -0.5 | 332 | 0.3085 | 0.2794–0.3877 | 2.39e-05 | 1.690 | 1.480–1.935 |
-| Access | 0 | 503 | 0.5000 | 0.4456–0.5604 | 2.4e-05 | 1.928 | 1.873–2.189 |
-| Access | 0.5 | 695 | 0.6915 | 0.6403–0.7461 | 2.4e-05 | 2.224 | 2.107–2.484 |
-| Access | 1 | 832 | 0.8413 | 0.7859–0.8721 | 2.4e-05 | 2.572 | 2.482–2.778 |
+| Access | 0 | 503 | 0.5000 | 0.4456–0.5604 | 2.39e-05 | 1.928 | 1.873–2.189 |
+| Access | 0.5 | 695 | 0.6915 | 0.6403–0.7461 | 2.39e-05 | 2.224 | 2.107–2.484 |
+| Access | 1 | 832 | 0.8413 | 0.7859–0.8721 | 2.39e-05 | 2.572 | 2.482–2.778 |
 | Access | 2 | 964 | 0.9772 | 0.9378–0.9816 | 2.39e-05 | 3.345 | 3.256–3.491 |
 | Outer contact | -1 | 163 | 0.1587 | 0.1235–0.2087 | 3.93e-05 | 8.376 | 7.657–11.185 |
 | Outer contact | 0 | 492 | 0.5000 | 0.4347–0.5495 | 3.93e-05 | 10.748 | 9.862–11.845 |

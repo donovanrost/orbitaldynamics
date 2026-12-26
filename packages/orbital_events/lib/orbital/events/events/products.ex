@@ -12,6 +12,7 @@ defmodule Orbital.Events.Events.Products do
   }
 
   alias Orbital.Events.EventSearch.{Function, Source}
+  alias Orbital.Events.{SampledBoundary, WindowMargins}
 
   def capabilities(kind, surface_model \\ :reference_ellipsoid) do
     if kind == :finite_sun_spherical_occultation do
@@ -54,13 +55,7 @@ defmodule Orbital.Events.Events.Products do
   def surface_samples(trajectory, orientation) do
     source = Source.from_trajectory!(trajectory, interpolation: Source.interpolation(trajectory))
     step = controls(source, trajectory, [])[:max_check_step_s]
-    first = Orbital.Foundation.Epoch.to_seconds(source.start)
-    last = Orbital.Foundation.Epoch.to_seconds(source.stop)
-    epochs = EventSearch.scan_epochs(first, last, step, ceil((last - first) / step))
-
-    # Window classification also samples the midpoint of each unsplit scan interval.
-    midpoints = Enum.zip_with(epochs, tl(epochs), fn a, b -> a + (b - a) / 2 end)
-    evaluation_epochs = Enum.sort(epochs ++ midpoints)
+    evaluation_epochs = Enum.sort(scan_times(source, step))
 
     states =
       Enum.map(evaluation_epochs, fn t ->
@@ -73,6 +68,66 @@ defmodule Orbital.Events.Events.Products do
   rescue
     # Invalid trajectories retain the individual product's normal error reporting.
     _ in [ArgumentError, MatchError, FunctionClauseError] -> orientation
+  end
+
+  defp scan_times(source, step) do
+    first = Orbital.Foundation.Epoch.to_seconds(source.start)
+    last = Orbital.Foundation.Epoch.to_seconds(source.stop)
+    epochs = EventSearch.scan_epochs(first, last, step, ceil((last - first) / step))
+
+    # Window classification also samples the midpoint of each unsplit scan interval.
+    midpoints = Enum.zip_with(epochs, tl(epochs), fn a, b -> a + (b - a) / 2 end)
+    epochs ++ midpoints
+  end
+
+  @doc """
+  Return one access result per station in input order, including duplicate IDs.
+  Shares the trajectory scan grid and batches margin projections at equal epochs.
+  Each entry has the same success or error shape as an individual access/2 call.
+  """
+  def access_many(trajectory, stations, opts) when is_list(stations) do
+    individual = fn -> Enum.map(stations, &access(trajectory, [ground_station: &1] ++ opts)) end
+
+    try do
+      body = Keyword.get(opts, :central_body, CentralBody.earth())
+      unless Keyword.has_key?(opts, :site_orientation), do: validate_frame!(trajectory, body)
+
+      with {:ok, timeline} <- AccessGeometry.for_site(body, trajectory.states, opts),
+           {:ok, config} <- WindowMargins.options(trajectory, opts),
+           source =
+             Source.from_trajectory!(trajectory, interpolation: Source.interpolation(trajectory)),
+           [] <- Map.get(source.provenance, "discontinuities_s", []),
+           controls = controls(source, trajectory, opts),
+           shared = cached_source(source, controls[:max_check_step_s]),
+           batch = %{source: shared, controls: controls, config: config},
+           {:ok, rows} <-
+             SampledBoundary.map(stations, fn station ->
+               ground_product(
+                 trajectory,
+                 opts,
+                 :ground_station_access,
+                 :ground_station,
+                 station,
+                 body,
+                 timeline,
+                 batch
+               )
+             end),
+           {:ok, results} <-
+             if(config, do: WindowMargins.analyze_many(config, rows), else: {:ok, rows}) do
+        Enum.map(results, &{:ok, &1})
+      else
+        # Preserve per-station errors and successful siblings on partial failure.
+        _ -> individual.()
+      end
+    rescue
+      _ in [ArgumentError, MatchError, FunctionClauseError, KeyError] -> individual.()
+    end
+  end
+
+  defp cached_source(source, step) do
+    states = Map.new(scan_times(source, step), &{&1, source.sampler.(&1)})
+    %{source | sampler: fn t -> Map.get_lazy(states, t, fn -> source.sampler.(t) end) end}
   end
 
   def access(trajectory, opts),
@@ -110,11 +165,10 @@ defmodule Orbital.Events.Events.Products do
       {:error, {:invalid_event_search, Exception.message(e)}}
   end
 
-  defp ground_product(trajectory, opts, type, key, object, body, timeline) do
+  defp ground_product(trajectory, opts, type, key, object, body, timeline, batch \\ nil) do
     assumptions = AccessGeometry.assumptions(timeline, body)
-    f = ground_function(type, object, body, timeline)
-
     site = AccessGeometry.site(object, body)
+    f = elevation_function(type, object, site, timeline)
     gradient = Orbital.Events.WindowMargins.ground_gradient(object, site, timeline)
 
     run(
@@ -136,14 +190,17 @@ defmodule Orbital.Events.Events.Products do
             else: %{target_id: object.id, target_priority: object.priority}
         )
       end,
-      gradient
+      gradient,
+      batch
     )
   end
 
   @doc false
   def ground_function(type, object, body, timeline) do
-    site = AccessGeometry.site(object, body)
+    elevation_function(type, object, AccessGeometry.site(object, body), timeline)
+  end
 
+  defp elevation_function(type, object, site, timeline) do
     Function.new!(
       Atom.to_string(type),
       fn state ->
@@ -269,9 +326,16 @@ defmodule Orbital.Events.Events.Products do
       {:error, {:invalid_event_search, Exception.message(e)}}
   end
 
-  defp run(trajectory, f, opts, type, details, gradient \\ nil) do
-    source = Source.from_trajectory!(trajectory, interpolation: Source.interpolation(trajectory))
-    controls = controls(source, trajectory, opts)
+  defp run(trajectory, f, opts, type, details, gradient \\ nil, batch \\ nil) do
+    {source, controls} =
+      if batch do
+        {batch.source, batch.controls}
+      else
+        source =
+          Source.from_trajectory!(trajectory, interpolation: Source.interpolation(trajectory))
+
+        {source, controls(source, trajectory, opts)}
+      end
 
     search =
       if type in [:ground_station_access, :target_visibility] and
@@ -394,28 +458,35 @@ defmodule Orbital.Events.Events.Products do
         if f.condition == :none do
           {:ok, events}
         else
-          Orbital.Events.WindowMargins.annotate(
-            events,
-            trajectory,
-            opts,
-            fn state ->
-              with {:ok, v, _, _} <- f.evaluate.(state),
-                   do: {:ok, if(f.condition == :nonpositive, do: -v, else: v)}
-            end,
-            fn ->
-              scan =
-                for %{"epoch_s" => t, "value" => v} <- result["scan_samples"],
-                    do: {t, if(f.condition == :nonpositive, do: -v, else: v)}
+          g = fn state ->
+            with {:ok, v, _, _} <- f.evaluate.(state),
+                 do: {:ok, if(f.condition == :nonpositive, do: -v, else: v)}
+          end
 
-              {scan,
-               %{
-                 type: type,
-                 units: f.units,
-                 metadata: Map.put(details.([]), :scenario_id, trajectory.scenario_id)
-               }}
-            end,
-            gradient
-          )
+          samples = fn ->
+            scan =
+              for %{"epoch_s" => t, "value" => v} <- result["scan_samples"],
+                  do: {t, if(f.condition == :nonpositive, do: -v, else: v)}
+
+            {scan,
+             %{
+               type: type,
+               units: f.units,
+               metadata: Map.put(details.([]), :scenario_id, trajectory.scenario_id)
+             }}
+          end
+
+          case batch do
+            nil ->
+              WindowMargins.annotate(events, trajectory, opts, g, samples, gradient)
+
+            %{config: nil} ->
+              {:ok, events}
+
+            _ ->
+              {scan, label} = samples.()
+              {:ok, {events, g, scan, label, gradient}}
+          end
         end
       end
     end
