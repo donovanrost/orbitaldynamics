@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from sources import HERE, PERIODS, snapshot
+from sources import HERE, PERIODS, snapshot, fidelity
 
 DAYS = [*range(-7, 0), *range(1, 8)]
 ROW = np.dtype([("id", "<i4"), ("day", "<i4"), ("rtn", "<3f8")])
@@ -80,6 +80,7 @@ def summary(samples, day, weeks, geo, seed):
     if seed is not None:
         if len(blocks) > 1:
             without = np.sqrt((moments.sum(axis=0) - moments) / (len(blocks) - 1))
+            stats["loo_min_ratio"] = rounded((without / rms).min(axis=0))
             stats["stable"] = bool(((without >= rms / 2) & (without <= 2 * rms)).all())
         else:
             stats["stable"] = False
@@ -183,6 +184,7 @@ def publish(root, work, sats, digest):
     rule = json.loads((HERE / "polar.json").read_text())
     report = {
         "manifest_sha256": digest,
+        "archive_fidelity": fidelity(root, sats),
         "periods": periods,
         "fit": fit,
         "holdout": test,
@@ -203,6 +205,8 @@ def publish(root, work, sats, digest):
             f"{label}, active navigation satellites in 2023–2024. Equal satellite mean squares, "
             "manoeuvres included. Transfer to debris, rocket bodies and SupGP unverified."
         )
+        if geo:
+            coverage += " One satellite dominates cross-track RMS (75–78% of fit mean square in the verified bins)."
         detail = {}
         report["cells"][group] = {
             "envelope": envelope(a[group]),
@@ -286,7 +290,7 @@ def publish(root, work, sats, digest):
         (
             "Fit RMS [95% confidence interval] and held-out RMS in km. Arrows mark values below or above the interval. "
             "Counts are satellites, distinct sets and matched samples for fit / hold-out. "
-            "The stability test removes each fit satellite in turn."
+            "Stable shows the outcome and minimum RMS ratio across axes when removing each fit satellite in turn."
         ),
         "",
     ]
@@ -318,7 +322,8 @@ def publish(root, work, sats, digest):
                         day,
                         counts,
                         *values,
-                        "yes" if x["stable"] else "no",
+                        ("yes" if x["stable"] else "no")
+                        + f" ({min(x['loo_min_ratio']):.3f})",
                         "yes" if item["accepted"] else "no",
                     ]
                 )

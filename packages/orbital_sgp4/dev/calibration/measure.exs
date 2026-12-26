@@ -184,6 +184,15 @@ defmodule Calibration.Measure do
     s
   end
 
+  def slots_for(t, slots) when t >= 0 and t < slots * 1800 do
+    max(0, ceil(t / 1800) - 336)..min(slots - 1, floor(t / 1800) + 336)
+  end
+
+  def day_bin(slot, t) do
+    age = (slot * 1800 - t) / 86400
+    if age < 0, do: floor(age), else: max(1, ceil(age))
+  end
+
   defp satellite(info, work, prn, times, truth, start, slots) do
     File.open!(Path.join(work, prn <> ".bin"), [:write, :binary, :raw], fn file ->
       info["sets"]
@@ -196,9 +205,8 @@ defmodule Calibration.Measure do
         e = gp.eccentricity
         t = Epoch.diff(Epoch.convert!(gp.epoch, :gps), start)
         true = t >= 0 and t < slots * 1800
-        first = max(0, ceil(t / 1800) - 336)
-        last = min(slots - 1, floor(t / 1800) + 336)
-        epochs = for i <- first..last, do: elem(times, i)
+        first.._//1 = window = slots_for(t, slots)
+        epochs = for i <- window, do: elem(times, i)
         {us, states} = :timer.tc(fn -> propagate(s, epochs) end)
         data = residuals(states, truth, first, t, id, [])
         :ok = :file.write(file, data)
@@ -232,8 +240,7 @@ defmodule Calibration.Measure do
         residuals(rest, truth, i + 1, t, id, acc)
 
       p ->
-        age = (i * 1800 - t) / 86400
-        day = if age < 0, do: floor(age), else: max(1, ceil(age))
+        day = day_bin(i, t)
         {r, s, n} = difference({x, y, z}, {u, v, w}, p)
 
         row =

@@ -18,14 +18,29 @@ forward prediction. The original low polar rule has separate evidence.
 population share elements and epochs. They are correlated. In particular,
 a single verified age provides no evidence for its neighbours.
 
-**Changes across periods matter.** Held-out GLONASS and BeiDou MEO RMS
-usually fell below the fit interval. Even within the fit, radial RMS on
-day +1 fell from 0.883 to 0.141 km for GLONASS and from 0.840 to 0.168 km
-for BeiDou MEO between April and the partial November window. The cause is
-undetermined. Galileo had larger errors on all axes in verification, with a
+**Changes across periods matter.** GLONASS and BeiDou MEO show a step
+between May and June 2023. Day +1 radial RMS by element month in km was
+
+| Population | Mar | Apr | May | Jun | Jul | Aug | Sep | Oct | Nov |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| GLONASS | 0.890 | 0.883 | 0.705 | 0.150 | 0.201 | 0.195 | 0.152 | 0.159 | 0.141 |
+| BeiDou MEO | 0.849 | 0.840 | 0.668 | 0.185 | 0.233 | 0.221 | 0.187 | 0.190 | 0.168 |
+
+March and November are partial. The fit sigmas, including BeiDou MEO −7,
+average two error regimes. A small rotation preserves radius and affects
+the nearly aligned radial residual only weakly, so realistic UT1 or pole
+errors are implausible explanations. The archive checks below also argue
+against systematic TLE reconstruction error in the sampled files. The
+cause remains undetermined, and no direct BeiDou MEO capture was available.
+
+Galileo had larger errors on all axes in verification, with a
 single satellite accounting for over 98% of radial mean square on day −7.
 GEO cross-track RMS has broad intervals. One satellite contributed 78.4%
-of the fit mean square on day −6. Treat the seven-satellite GEO estimates
+of the fit mean square on day −6. Removing that satellite leaves just
+0.502 of the original cross-track RMS on day −6 and 0.543 on day −7,
+close to the 0.5 rejection boundary. On day −7 verification gave 9.86 km
+against 30.12 km in the fit, still inside the wide 3.85–58.55 km interval.
+Treat the seven-satellite GEO estimates
 with particular caution. They give no general calibration for GEO.
 
 [Full statistics](statistics.json) include fit and verification bias,
@@ -94,6 +109,25 @@ solar cycles. Mean observed F10.7 was 154.71 and 166.54 sfu respectively
   truth epochs. Fit envelopes use contributing elements only. Both
   Brouwer-recovered apsides must fit. We round the hull out to 1 km,
   0.0001 eccentricity and 0.1 degree and pad by 10 km, 0.0001 and 0.1 degree.
+
+## Archive fidelity
+
+We compared two 69-byte lines at matching NORAD number, epoch and set
+number against twelve [Internet Archive](https://web.archive.org/) captures
+of CelesTrak files from March 2023 to January 2024. This separate check
+includes every GPS, Galileo and GLONASS set in those group captures and
+all eight eligible BeiDou GEOs in each of two general GEO captures. Extra
+queries include dates outside the calibration periods. The [manifest](sha256.txt)
+gives exact URLs and hashes. See `archive_fidelity` in [statistics.json](statistics.json)
+for each capture.
+
+Of 292 pairs, 237 were byte-identical, 55 differed and none were absent.
+In 54 differences only the revolution number and checksum differed, with
+no effect on propagation. One BeiDou GEO set (44231, April 21 capture)
+had different orbital elements. Propagating both versions with WGS-72
+(sgp4 2.27) gave 8.2 m separation at epoch and at most 27.9 m sampled
+every 30 minutes from −7 to +7 days. No archive record was replaced.
+These sparse checks cannot establish fidelity for every epoch or system.
 
 ## Verification and limitations
 

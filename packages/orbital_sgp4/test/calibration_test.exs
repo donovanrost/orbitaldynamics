@@ -7,6 +7,29 @@ defmodule Orbital.Sgp4.CalibrationTest do
   alias Orbital.OrbitData.SP3
   alias Calibration.Measure
 
+  test "half-hour grid clips to the period and agrees with signed runtime days" do
+    rules = Orbital.Astro.AssumedCovariance.bundled()
+    t = 400 * 1800
+    assert Measure.slots_for(0, 1000) == 0..336
+    assert Measure.slots_for(999 * 1800, 1000) == 663..999
+    assert Measure.slots_for(t, 1000) == 64..736
+    assert Measure.slots_for(t + 0.001, 1000) == 65..736
+    assert Measure.day_bin(64, t) == -7
+    assert Measure.day_bin(400, t + 0.001) == -1
+    assert Measure.day_bin(400, t) == 1
+    assert Measure.day_bin(736, t) == 7
+
+    for epoch <- [t, t + 0.001, t + 1799.999], slot <- Measure.slots_for(epoch, 1000) do
+      age = (slot * 1800 - epoch) / 86400
+      assert age >= -7 and age <= 7
+
+      assert {:ok, %{day_bin: day}} =
+               Orbital.Astro.AssumedCovariance.evaluate(rules, 450, 510, 0.001, 90, age)
+
+      assert day == Measure.day_bin(slot, epoch)
+    end
+  end
+
   @tle """
   1 99901U 23001A   24001.50000000  .00000000  00000+0  00000+0 0    18
   2 99901  55.0000  30.0000 0010000  20.0000  10.0000  2.00560000    11

@@ -141,7 +141,7 @@
     {
       "id": "beidou_geo",
       "source": "GBM0MGXRAP",
-      "coverage": "BDS-2/BDS-3 station-kept GEO, active navigation satellites in 2023\u20132024. Equal satellite mean squares, manoeuvres included. Transfer to debris, rocket bodies and SupGP unverified. Replay only. Adjacent unlisted ages are unsupported.",
+      "coverage": "BDS-2/BDS-3 station-kept GEO, active navigation satellites in 2023\u20132024. Equal satellite mean squares, manoeuvres included. Transfer to debris, rocket bodies and SupGP unverified. One satellite dominates cross-track RMS (75\u201378% of fit mean square in the verified bins). Replay only. Adjacent unlisted ages are unsupported.",
       "altitude_km": [
         35668,
         35905
@@ -165,7 +165,7 @@
           "2023-12-15",
           "2024-02-22"
         ],
-        "manifest_sha256": "8773c4c148c5b2cb9315695ae90cd3d25ff12b6ad65f4b074c94c62237c19ed3"
+        "manifest_sha256": "6acd63355ff23cd858256762877f9f44e8a1926f841a83047b0a9480c83fb2bc"
       },
       "bins": [
         {
@@ -247,7 +247,7 @@
           "2023-12-15",
           "2024-02-22"
         ],
-        "manifest_sha256": "8773c4c148c5b2cb9315695ae90cd3d25ff12b6ad65f4b074c94c62237c19ed3"
+        "manifest_sha256": "6acd63355ff23cd858256762877f9f44e8a1926f841a83047b0a9480c83fb2bc"
       },
       "bins": [
         {
