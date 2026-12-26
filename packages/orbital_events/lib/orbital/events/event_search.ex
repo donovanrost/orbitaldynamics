@@ -189,7 +189,7 @@ defmodule Orbital.Events.EventSearch do
   end
 
   @doc false
-  # A built-in elevation function on a Hermite source never queries another
+  # A built-in elevation function on a continuous source never queries another
   # state or function. Its scalar observations are the complete audit trail.
   # Only root refinement can revisit a sample. Keep the audit trail in a list
   # and reserve the lookup map for intervals with crossings.

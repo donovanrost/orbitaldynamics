@@ -1,7 +1,7 @@
 defmodule Orbital.Events.Events.Products do
   @moduledoc """
   Study event products evaluated by the shared scalar search on an explicitly
-  declared cubic-Hermite trajectory interpolant. Root bounds apply to that
+  declared dense or cubic-Hermite trajectory interpolant. Root bounds apply to that
   interpolant, not to propagation accuracy. Incomplete searches fail closed.
   """
   alias Orbital.{
@@ -275,8 +275,14 @@ defmodule Orbital.Events.Events.Products do
 
     search =
       if type in [:ground_station_access, :target_visibility] and
-           Source.interpolation(trajectory) == :cubic_hermite do
-        EventSearch.ground_search(source, f, controls)
+           Map.get(source.provenance, "discontinuities_s", []) == [] do
+        case EventSearch.ground_search(source, f, controls) do
+          {:error, _} when is_map_key(trajectory.assumptions, :dense_ephemeris) ->
+            EventSearch.run(source, [f], controls)
+
+          result ->
+            result
+        end
       else
         EventSearch.run(source, [f], controls)
       end
