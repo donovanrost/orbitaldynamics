@@ -1,0 +1,21 @@
+{
+  "schema_contract": "tracking_input.v1",
+  "producer": "analysis",
+  "trust_boundary": "external",
+  "spacecraft": "CAS",
+  "time_system": "UTC",
+  "stations": [
+    {
+      "participant": "DSS-14",
+      "station_id": "site",
+      "latitude_deg": 0,
+      "longitude_deg": 0,
+      "altitude_km": 0
+    }
+  ],
+  "two_way_scaling": "half",
+  "tdm": {
+    "ref": "pass",
+    "sha256": "0cb0d3a0f8b4ef140da117b8f35d0b1f1f8464ce9be1e4bb2f7053b88a6effc3"
+  }
+}

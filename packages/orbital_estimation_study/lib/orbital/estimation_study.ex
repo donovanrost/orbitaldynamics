@@ -16,7 +16,8 @@ defmodule Orbital.EstimationStudy do
     with true <-
            Keyword.take(opts, [:resume, :checkpoint, :resume_checkpoint, :retry_failed_from]) ==
              [],
-         {:ok, rows, pins} <- Inputs.load(source["measurements"], base),
+         {:ok, rows, pins} <-
+           Inputs.load(source["measurements"], base, Keyword.get(opts, :tracking_files, %{})),
          {:ok, s} <- scenario(source),
          {:ok, forces} <- forces(source["force_profile"]),
          {:ok, policy, eop_pins} <- orientation(source["earth_orientation"], s, rows, base),

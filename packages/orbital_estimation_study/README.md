@@ -18,15 +18,29 @@ Set `estimator.filter` to `unscented` for the UKF or its smoother. The default
 is `extended`. Set `estimator.sigma_points` to an object with optional numeric
 `alpha`, `beta` and `kappa` settings. Filter products record the selected kind.
 
-Each file in `measurements` requires a path, format and lowercase SHA-256 of
+Each GNSS file in `measurements` requires a path, format and lowercase SHA-256 of
 its exact bytes. Relative paths resolve from the manifest directory. The
 GNSS JSON format uses a `fixes` list. Every fix specifies epoch (seconds since
 J2000 and scale), frame, component units and values, and either a full covariance
 or one positive sigma per component. Optional keys are `id`, `track_id` and
-`enabled`. The TDM format uses the existing calibrated station measurement
-adapter. Supply `spacecraft`, `stations` keyed by participant with latitude
-and longitude in degrees, and `noise` keyed by observable in native input
-units. Two-way data also require `scaling` of `half` or `round_trip`.
+`enabled`.
+
+For tracking, add a measurement entry with `tracking_input` containing a
+`tracking_input.v1` document and a separate `noise` map keyed by observable
+in native units. See the [embedded example](../orbital_fixtures/study_results/tracking_embedded.json)
+and [offline reference](../orbital_fixtures/study_results/tracking_reference.json).
+For a reference, pass `tracking_files: %{"pass" => trusted_path}` to
+`Orbital.EstimationStudy.run/3`. The reader hashes exact bytes during decoding.
+It never treats a document reference as a path or fetches a URL.
+
+Declare the spacecraft and station participants, WGS84 geodetic coordinates
+in degrees and km, producer, trust boundary and the common TDM time system.
+Set `two_way_scaling` to `half` or `round_trip` only for two-way range or
+Doppler according to the producer's interface specification (CCSDS 503.0-B-2,
+§3.5.2.7). For range units requiring calibration, set `km_per_ru` beside `noise` or pass `km_per_ru:` to
+`Orbital.EstimationStudy.TrackingInput.load/4`. Unsupported paths or observables
+produce a located error. No measurements are released on digest failure.
+
 Station and terrestrial GNSS inputs require an explicit `earth_orientation`. Supply a pinned `{path, sha256, format}` using `finals2000a` or `eop_c04`, or select `"nominal_zero"` explicitly for a synthetic run. Each imported
 segment receives its file digest and segment index as a track identity.
 

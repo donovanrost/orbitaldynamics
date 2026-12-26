@@ -1,0 +1,19 @@
+{
+  "schema_contract": "tracking_input.v1",
+  "producer": "analysis",
+  "trust_boundary": "external",
+  "spacecraft": "SYNTHETIC",
+  "time_system": "UTC",
+  "stations": [
+    {
+      "participant": "SITE",
+      "station_id": "site",
+      "latitude_deg": 0,
+      "longitude_deg": 0,
+      "altitude_km": 0
+    }
+  ],
+  "tdm": {
+    "content": "CCSDS_TDM_VERS = 2.0\nCREATION_DATE = 2000-01-01T13:00:00Z\nORIGINATOR = EXAMPLE\nMETA_START\nTIME_SYSTEM = UTC\nPARTICIPANT_1 = SITE\nPARTICIPANT_2 = SYNTHETIC\nMODE = SEQUENTIAL\nPATH = 2,1\nRANGE_UNITS = km\nMETA_STOP\nDATA_START\nRANGE = 2000-01-01T12:01:00 640.0\nDATA_STOP\n"
+  }
+}

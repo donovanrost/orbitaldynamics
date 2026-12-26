@@ -16,7 +16,13 @@ defmodule OrbitalEstimationStudy.MixProject do
   end
 
   def application do
-    [extra_applications: [:logger], env: [study_manifest_kinds: [Orbital.EstimationStudy]]]
+    [
+      extra_applications: [:logger],
+      env: [
+        artifact_catalogs: [Orbital.EstimationStudy.ArtifactCatalog],
+        study_manifest_kinds: [Orbital.EstimationStudy]
+      ]
+    ]
   end
 
   defp deps do

@@ -67,8 +67,9 @@ defmodule Orbital.Ccsds.Tdm do
   def to_epoch(segment, text),
     do: Epoch.to_epoch(text, String.upcase(segment.metadata["TIME_SYSTEM"]))
 
-  def same_participant?(a, b), do: normalize(a) == normalize(b)
+  def same_participant?(a, b), do: participant_key(a) == participant_key(b)
 
-  defp normalize(name),
+  @doc "Comparison key for indexing station declarations under the TDM participant rules."
+  def participant_key(name),
     do: name |> String.upcase() |> String.replace(~r/[ _]+/, " ") |> String.trim()
 end

@@ -178,16 +178,7 @@ defmodule Orbital.EstimationStudyTest do
     hash = Encoding.sha256_hex(bytes)
     source = JSON.decode!(File.read!(@manifest))
 
-    input = %{
-      "format" => "tdm",
-      "path" => "range.kvn",
-      "sha256" => hash,
-      "spacecraft" => "SYNTHETIC",
-      "noise" => %{"range" => 1000},
-      "stations" => %{
-        "SITE" => %{"latitude_deg" => 0, "longitude_deg" => 0, "minimum_elevation_deg" => 90}
-      }
-    }
+    input = tracking(%{"content" => bytes, "sha256" => hash}, 1000)
 
     source = Map.update!(source, "measurements", &(&1 ++ [input]))
     assert {:error, :earth_orientation_required} = EstimationStudy.run(source, @fixtures, [])
@@ -219,29 +210,23 @@ defmodule Orbital.EstimationStudyTest do
     bytes = single <> "META_START" <> String.replace(segment, "640.0", "641.0")
     hash = Encoding.sha256_hex(bytes)
 
-    input = %{
-      "path" => "passes.kvn",
-      "format" => "tdm",
-      "sha256" => hash,
-      "spacecraft" => "SYNTHETIC",
-      "noise" => %{"range" => 1},
-      "stations" => %{"SITE" => %{"latitude_deg" => 0, "longitude_deg" => 0}}
-    }
-
-    path = Path.join(dir, input["path"])
+    input = tracking(%{"ref" => "passes", "sha256" => hash}, 1)
+    path = Path.join(dir, "passes.kvn")
+    refs = %{"passes" => path}
     File.write!(path, bytes)
-    assert {:ok, [first, second], [_]} = EstimationStudy.Inputs.load([input], dir)
+    assert {:ok, [first, second], [_]} = EstimationStudy.Inputs.load([input], dir, refs)
     assert {first.track_id, first.observed} == {hash <> "/0", [640.0]}
     assert {second.track_id, second.observed} == {hash <> "/1", [641.0]}
     File.write!(path, bytes <> "INVALID")
 
-    assert {:error, {:input_content_verification_failed, _}} =
-             EstimationStudy.Inputs.load([input], dir)
+    assert {:error, %{pointer: "/tdm/sha256"}} =
+             EstimationStudy.Inputs.load([input], dir, refs)
 
-    bad = %{input | "sha256" => Encoding.sha256_hex(bytes <> "INVALID")}
+    bad =
+      put_in(input, ["tracking_input", "tdm", "sha256"], Encoding.sha256_hex(bytes <> "INVALID"))
 
-    assert {:error, %Orbital.Ccsds.ParseError{segment: 1}} =
-             EstimationStudy.Inputs.load([bad], dir)
+    assert {:error, %{reason: %Orbital.Ccsds.ParseError{segment: 1}}} =
+             EstimationStudy.Inputs.load([bad], dir, refs)
   end
 
   @tag :tmp_dir
@@ -327,4 +312,82 @@ defmodule Orbital.EstimationStudyTest do
 
   defp sum_squares(xs), do: Enum.sum(Enum.map(xs, &(&1 * &1)))
   defp rms(xs), do: :math.sqrt(sum_squares(xs) / length(xs))
+
+  defp tracking(src, sigma) do
+    %{
+      "noise" => %{"range" => sigma},
+      "tracking_input" => %{
+        "schema_contract" => "tracking_input.v1",
+        "producer" => "example",
+        "trust_boundary" => "external",
+        "time_system" => "UTC",
+        "tdm" => src,
+        "spacecraft" => "SYNTHETIC",
+        "stations" => [
+          %{
+            "participant" => "SITE",
+            "station_id" => "SITE",
+            "latitude_deg" => 0,
+            "longitude_deg" => 0,
+            "altitude_km" => 0,
+            "minimum_elevation_deg" => 90
+          }
+        ]
+      }
+    }
+  end
+
+  test "offline two-way tracking reaches problem preparation with verified provenance" do
+    alias Orbital.EstimationStudy.TrackingInput
+    path = Path.expand("../../orbital_ccsds/test/fixtures/tdm/e19.kvn", __DIR__)
+    hash = Encoding.sha256_hex(File.read!(path))
+
+    input =
+      tracking(%{"ref" => "pass", "sha256" => hash}, 1)["tracking_input"]
+      |> Map.merge(%{"two_way_scaling" => "half", "spacecraft" => "CAS"})
+      |> update_in(["stations"], fn [s] ->
+        [%{s | "participant" => "DSS-14", "minimum_elevation_deg" => 0}]
+      end)
+
+    load = fn doc ->
+      TrackingInput.load(doc, %{range: 1.0, azel: 0.01}, %{"pass" => path}, km_per_ru: 0.001)
+    end
+
+    assert {:ok, [first | _] = ms, %{"sha256" => ^hash, "originator" => origin}} = load.(input)
+    assert is_binary(origin)
+
+    file = %{
+      "tracking_input" => input,
+      "noise" => %{"range" => 1.0, "azel" => 0.01},
+      "km_per_ru" => 0.001
+    }
+
+    assert {:ok, ^ms, [%{"km_per_ru" => 0.001}]} =
+             EstimationStudy.Inputs.load([file], "", %{"pass" => path})
+
+    assert {:error, :invalid_measurement_file} =
+             EstimationStudy.Inputs.load([Map.put(file, "scaling", "half")], "", %{"pass" => path})
+
+    state = StateVector.new!({7000, 0, 0}, {0, 7.5, 0}, first.epoch, Frame.gcrf())
+
+    scenario =
+      Scenario.new!("test", Spacecraft.new!("sat", 1), state, duration_s: 3600, output_step_s: 60)
+
+    assert {:ok, _} =
+             Orbital.Estimation.Problem.prepare(
+               scenario,
+               [{Orbital.Astro.Propagators.Numerical.Gravity, [degree: 0]}],
+               ms,
+               frame_policy: Orbital.Astro.EarthOrientation.Timeline.nominal()
+             )
+
+    assert {:error, %{pointer: "/two_way_scaling", segment: 0}} =
+             load.(Map.delete(input, "two_way_scaling"))
+
+    assert {:error, %{pointer: "/time_system", segment: 0}} =
+             load.(%{input | "time_system" => "TAI"})
+
+    assert {:error, %{pointer: "/stations", segment: 0}} =
+             load.(put_in(input, ["stations", Access.at(0), "participant"], "other"))
+  end
 end
