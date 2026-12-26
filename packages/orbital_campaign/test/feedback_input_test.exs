@@ -201,6 +201,29 @@ defmodule Orbital.Campaign.FeedbackInputTest do
     end
   end
 
+  test "manifest counts precede duplicate ids, stale plans and delivery errors", ctx do
+    manifest =
+      ctx.manifest |> put_in(["rows", Access.at(1), "id"], "h") |> Map.put("ready_count", 1)
+
+    assert {:error, %{source: :manifest, pointer: "/ready_count", reason: :invalid_manifest}} =
+             deliver(%{ctx | plan: tl(ctx.plan), manifest: manifest}, fn ->
+               flunk("unexpected read")
+             end)
+
+    row = %{
+      ctx.bound
+      | "manifest_id" => "wrong",
+        "status" => "executed",
+        "handoff_row_id" => "unknown"
+    }
+
+    assert {:error, %{line: 1, pointer: "/status", reason: :invalid_activity}} =
+             deliver(ctx, [row, %{}])
+
+    assert {:error, %{line: 1, pointer: "/manifest_id", reason: :manifest_mismatch}} =
+             deliver(ctx, [%{row | "status" => "completed"}, %{}])
+  end
+
   test "changed, truncated and extended sources cannot return a partial result", ctx do
     row = JSON.encode!(ctx.bound)
 
