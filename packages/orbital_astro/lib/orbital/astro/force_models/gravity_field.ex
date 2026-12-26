@@ -36,13 +36,11 @@ defmodule Orbital.Astro.ForceModels.GravityField do
          layout when layout in [:both, :acceleration, :partials] <-
            Keyword.get(opts, :outputs, :both),
          :ok <- check_backend(backend) do
+      digest = Orbital.Artifact.CanonicalTerm.digest!(terms)
       kernel = FieldKernel.prepare(terms, d.degree, d.order, d.radius_km, d.mu_km3_s2, layout)
 
       {module, kernel} =
         if backend == :native, do: {Native, Native.pack(kernel)}, else: {FieldKernel, kernel}
-
-      digest =
-        Orbital.Artifact.CanonicalTerm.digest!(terms)
 
       description =
         Map.merge(d, %{
