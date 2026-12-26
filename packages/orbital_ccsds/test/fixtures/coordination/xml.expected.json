@@ -1,0 +1,234 @@
+{
+  "header": {
+    "classification": "UNCLASSIFIED. Operator proprietary data; secondary distribution not permitted",
+    "creation_date": "2025-05-16T02:14:49.000",
+    "originator": "TraCSS",
+    "message_for": "NOAA 20",
+    "message_id": "000043013E_conj_000000147_2025106110855_1747361689",
+    "version": "2.0"
+  },
+  "relative": {
+    "CONJUNCTION_ID": "dd8c054b-6bea-48fb-a245-6cb23331b156",
+    "TCA": "2025-05-16T11:08:55.944",
+    "MISS_DISTANCE": 4899.0,
+    "MAHALANOBIS_DISTANCE": 12.0,
+    "RELATIVE_SPEED": 13169.0,
+    "RELATIVE_POSITION_R": -372.4,
+    "RELATIVE_POSITION_T": -2269.7,
+    "RELATIVE_POSITION_N": 4325.9,
+    "RELATIVE_VELOCITY_R": 46.5,
+    "RELATIVE_VELOCITY_T": -11660.6,
+    "RELATIVE_VELOCITY_N": -6121.1,
+    "APPROACH_ANGLE": 30.0,
+    "START_SCREEN_PERIOD": "2025-05-16T01:57:29.615",
+    "STOP_SCREEN_PERIOD": "2025-05-21T01:57:29.615",
+    "SCREEN_VOLUME_FRAME": "RTN",
+    "SCREEN_VOLUME_SHAPE": "BOX",
+    "SCREEN_VOLUME_X": 400.0,
+    "SCREEN_VOLUME_Y": 12000.0,
+    "SCREEN_VOLUME_Z": 12000.0,
+    "SCREEN_PC_THRESHOLD": 0.0,
+    "COLLISION_PROBABILITY": 3.656957e-06,
+    "COLLISION_PROBABILITY_METHOD": "FOSTER-1992"
+  },
+  "objects": [
+    {
+      "comments": {
+        "state": [
+          "Object1 State Vector"
+        ]
+      },
+      "metadata": {
+        "OBJECT": "OBJECT1",
+        "OBJECT_DESIGNATOR": "43013",
+        "CATALOG_NAME": "TraCSS OCM Catalog",
+        "OBJECT_NAME": "NOAA 20",
+        "INTERNATIONAL_DESIGNATOR": "2017-073A",
+        "OBJECT_TYPE": "PAYLOAD",
+        "OPS_STATUS": "OPERATIONAL_MANEUVERABLE",
+        "OPERATOR_ORGANIZATION": "NOAA",
+        "OPERATOR_PHONE": "123-456-7891",
+        "OPERATOR_EMAIL": "First.Last@email.org",
+        "EPHEMERIS_NAME": "d49d5103-1124-4909-952a-a391d92dc372",
+        "COVARIANCE_METHOD": "CALCULATED",
+        "MANEUVERABLE": "YES",
+        "REF_FRAME": "ITRF"
+      },
+      "od": {
+        "TIME_LASTOB_START": "2025-05-15T02:14:49.000",
+        "TIME_LASTOB_END": "2025-05-16T02:14:49.000",
+        "RECOMMENDED_OD_SPAN": 2.76,
+        "ACTUAL_OD_SPAN": 2.76,
+        "OBS_AVAILABLE": 57,
+        "OBS_USED": 57,
+        "TRACKS_AVAILABLE": 7,
+        "TRACKS_USED": 7,
+        "RESIDUALS_ACCEPTED": 99.3,
+        "WEIGHTED_RMS": 1.4
+      },
+      "additional": {
+        "AREA_PC": 3.12,
+        "MASS": 10.1,
+        "HBR": 5.0,
+        "CD_AREA_OVER_MASS": 0.161615504658,
+        "CR_AREA_OVER_MASS": 0.0,
+        "THRUST_ACCELERATION": 0.0,
+        "SEDR": 0.020492,
+        "APOAPSIS_ALTITUDE": 822.0,
+        "PERIAPSIS_ALTITUDE": 813.0,
+        "INCLINATION": 98.7
+      },
+      "state": [
+        2844.283804,
+        680.613524,
+        6576.532975,
+        -5.436234569,
+        -4.382970189,
+        2.799657377
+      ],
+      "covariance": [
+        27.62478951638903,
+        -6.541950061667144,
+        1090.607087502915,
+        -1.587445746741558,
+        -53.17841526701392,
+        87.97136762538368,
+        -0.006857932575721321,
+        -1.093942116989287,
+        0.05141264772990662,
+        0.001122438786460208,
+        -0.02853074300735485,
+        0.005986579249990964,
+        0.00147851442216654,
+        7.996126426440161e-06,
+        2.947267656834074e-05,
+        -0.006272024074839294,
+        -0.05847356784490015,
+        0.0251080830554275,
+        5.918716392405004e-05,
+        6.412943205733823e-06,
+        3.037280667193719e-05
+      ],
+      "covariance_metadata": {
+        "DENSITY_FORECAST_UNCERTAINTY": 2.14337031,
+        "SCREENING_DATA_SOURCE": "O/O Operational Ephemeris",
+        "DCP_SENSITIVITY_VECTOR_POSITION": [
+          -734.5809012167026,
+          386595.7136169006,
+          -145.6925086066596
+        ],
+        "DCP_SENSITIVITY_VECTOR_VELOCITY": [
+          -219.50099668721,
+          0.2630946954519584,
+          0.326560742236418
+        ]
+      }
+    },
+    {
+      "comments": {},
+      "metadata": {
+        "OBJECT": "OBJECT2",
+        "OBJECT_DESIGNATOR": "147",
+        "CATALOG_NAME": "DOD Catalog",
+        "OBJECT_NAME": "THOR ABLESTAR DEB",
+        "INTERNATIONAL_DESIGNATOR": "1961-015AH",
+        "OBJECT_TYPE": "DEBRIS",
+        "EPHEMERIS_NAME": "NONE",
+        "COVARIANCE_METHOD": "CALCULATED",
+        "MANEUVERABLE": "UNKNOWN",
+        "REF_FRAME": "ITRF",
+        "GRAVITY_MODEL": "EGM-96: 70D 70O",
+        "ATMOSPHERIC_MODEL": "JBH09",
+        "N_BODY_PERTURBATIONS": "MOON,SUN",
+        "SOLAR_RAD_PRESSURE": "YES",
+        "EARTH_TIDES": "YES",
+        "INTRACK_THRUST": "NO"
+      },
+      "od": {
+        "TIME_LASTOB_START": "2025-05-15T02:14:49.000",
+        "TIME_LASTOB_END": "2025-05-16T02:14:49.000",
+        "RECOMMENDED_OD_SPAN": 7.25,
+        "ACTUAL_OD_SPAN": 7.25,
+        "OBS_AVAILABLE": 313,
+        "OBS_USED": 313,
+        "TRACKS_AVAILABLE": 60,
+        "TRACKS_USED": 60,
+        "RESIDUALS_ACCEPTED": 99.9,
+        "WEIGHTED_RMS": 0.996
+      },
+      "additional": {
+        "AREA_PC": 0.2018,
+        "CD_AREA_OVER_MASS": 0.138262501967,
+        "CR_AREA_OVER_MASS": 0.058242754989,
+        "THRUST_ACCELERATION": 0.0,
+        "SEDR": 0.000297971,
+        "APOAPSIS_ALTITUDE": 846.0,
+        "PERIAPSIS_ALTITUDE": 765.0,
+        "INCLINATION": 66.6
+      },
+      "state": [
+        2848.181409,
+        678.294469,
+        6574.679699,
+        -0.180419626,
+        7.197457219,
+        -0.621074506
+      ],
+      "covariance": [
+        14.98875410381331,
+        -5.709098268816443,
+        1853.398041175769,
+        -2.569785155327145,
+        25.64985254662077,
+        25.42050981357448,
+        0.02777020131804811,
+        -1.908691876104752,
+        -0.01565827888876557,
+        0.002206553030886041,
+        -0.01542262326486165,
+        0.003165991979004596,
+        0.002704023643022659,
+        -2.62604787984156e-05,
+        1.592382568098604e-05,
+        0.009138690218879803,
+        0.06755770070597844,
+        0.01837606688621818,
+        -4.242901051675628e-05,
+        -9.29550219512537e-06,
+        0.0001015446392022411
+      ],
+      "covariance_metadata": {
+        "DENSITY_FORECAST_UNCERTAINTY": 0.204646067,
+        "SCREENING_DATA_SOURCE": "DOD HAC STATE VECTOR",
+        "DCP_SENSITIVITY_VECTOR_POSITION": [
+          -2.156258246508294,
+          132.0945659001562,
+          -0.06733863560415601
+        ],
+        "DCP_SENSITIVITY_VECTOR_VELOCITY": [
+          -0.1362417045790363,
+          0.001217913130193752,
+          -0.0002037024691761134
+        ]
+      }
+    }
+  ],
+  "user_defined": [
+    [
+      "MEETS_ALERTABLE_CRITERIA",
+      "NO"
+    ],
+    [
+      "RUN_ID",
+      "8e815679-b659-48df-957e-9c5b4921af52"
+    ],
+    [
+      "CORRELATION_ID",
+      "34772645"
+    ],
+    [
+      "ENVIRONMENTAL_IMPACT_FRAGMENTATION",
+      "2438"
+    ]
+  ]
+}
