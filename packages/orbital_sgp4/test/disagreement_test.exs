@@ -59,6 +59,8 @@ defmodule Orbital.Sgp4.DisagreementTest do
 
     assert r.covariance.position_km2 == [[3, 0.5, 0], [0.5, 0, 0], [0, 0, 0]]
     assert r.covariance.traces_km2 == {3, 6}
+    refute r.covariance.left.attached_to_mean_elements
+    refute r.covariance.right.propagated
     assert {:ok, late} = Disagreement.compare(l, @a, @b, Epoch.add(t, 1))
     assert late.covariance.reason == :not_at_epoch
     assert late.covariance.left.offset_s == 1
@@ -113,6 +115,11 @@ defmodule Orbital.Sgp4.DisagreementTest do
     assert r.state.distance_km < 1.0e-9
     assert r.state.speed_km_s < 1.0e-12
     assert r.covariance.reason == :missing
+
+    # Linear midpoint error is bounded by max acceleration times h²/8.
+    # At about 7000 km, 0.0082 km/s² over one second gives about 0.001 km.
+    assert {:ok, mid} = Disagreement.compare(l, @b, @a, Epoch.add(t, 0.5))
+    assert mid.state.distance_km > 0 and mid.state.distance_km < 2.0e-3
 
     assert {:ok, %{state: {:unavailable, {:ok, :coverage_gap}}}} =
              Disagreement.compare(l, @a, @b, Epoch.add(t, 2))

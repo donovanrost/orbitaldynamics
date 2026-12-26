@@ -168,7 +168,15 @@ defmodule Orbital.Sgp4.Disagreement do
     case Catalog.covariance(entry, p, t) do
       {:supplied, c} ->
         epoch = Epoch.convert!(c.epoch, :tai)
-        %{frame: c.frame, epoch: epoch, offset_s: Epoch.diff(t, epoch), matrix: c.matrix}
+
+        %{
+          frame: c.frame,
+          epoch: epoch,
+          offset_s: Epoch.diff(t, epoch),
+          matrix: c.matrix,
+          attached_to_mean_elements: c.attached_to_mean_elements,
+          propagated: c.propagated
+        }
 
       _ ->
         nil
