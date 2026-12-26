@@ -92,7 +92,9 @@ The temperature is fixed for the resource interval. The solver interpolates
 R₀ bilinearly and R₁ linearly. Outside the temperature grid the outcome is
 unknown. Inside it a temperature outside the charge window inhibits charging,
 and one outside the discharge window violates a positive demand.
-Coulombic efficiency is one. Converter losses apply only between bus and pack.
+Coulombic efficiency is one. The following power conversion applies to regulated
+source configurations. For direct transfer see [direct battery bus](#direct-battery-bus).
+Converter losses apply only between bus and pack.
 Divide a bus deficit by discharge efficiency or multiply a negative surplus
 by charge efficiency, then divide by the number of cells to obtain signed P.
 
@@ -125,6 +127,74 @@ Each positive interval reports endpoint pack `terminal_v` and `current_a`,
 temperature, interval heat and substep counts. The reserve margin is the SOC
 fraction above 1 − maximum depth of discharge. Wh-only execution ledgers
 cannot represent polarization and reject circuit handoffs.
+
+## Direct battery bus
+
+With [battery-bus channels](solar_generation.md#unregulated-battery-bus), the
+pack terminal sets the array voltage. The load draws constant power P.
+For series count Ns, parallel count Np and discharge-positive cell current i,
+solve the following balance at each predicted state.
+
+```text
+Vbus = Ns (U − v₁ − i R₀)
+H(i) = Vbus (Σ Iarray(Vbus) + Np i) − P
+```
+
+Current ratings, SOC endpoints, directional temperature windows and the
+cell voltage limits bound i. The solver splits at zero for the two resistance
+tables and at each bypass knee and string cutoff. Within one piece the
+array current I is decreasing and concave. Hence
+H″ = Vbus′² (2 I′ + Vbus I″) + 2 Np Vbus′ is negative. Starting at the
+highest voltage, take the first rising zero, including a marginal maximum.
+This deterministic quasi-static rule makes no claim about controller
+stability. The isolated pack peak x/(2R₀) need not maximize combined power.
+A nonpositive open terminal or empty admissible range yields unknown.
+
+At the charge clamp a surplus H flows to the shunt. Constant-voltage
+pieces use the mean taper current at fixed voltage. Other shunting pieces
+use midpoint power. Free operation contributes zero shunt energy. Illumination
+is frozen at the resource midpoint. Changes of regime, direction, SOC knot
+or shed set cause piece subdivision. Reserve includes interior piece endpoints.
+Identical forcing and carried state give equal joined voltages. Load,
+illumination or temperature changes can produce physical or sampled jumps.
+
+To shed the payload before an auxiliary load, use
+`"shed_order": ["payload", "aux"]` on the battery and
+`"power_load_w": 100, "sheddable_w": {"payload": 40, "aux": 15}`
+in a mode. The two groups are part of the 100 W. Phase and heater demand
+stay essential. If there is no root, drop whole groups in order until a
+solution exists. They stay off until the next timeline segment, including
+across grid edges and replay checkpoints. Any shed energy violates
+`battery_bus_load_shed`, so a booking cannot rely on an unpowered payload.
+For remaining essential shortfall, use the global maximum of H, breaking
+ties at higher voltage, and accumulate the deficit in `unserved_wh`.
+
+Full samples give `bus_start_v`, endpoint `terminal_v`, pack `current_a`,
+endpoint `bus_mode` and channel currents, mean `generation_w` and `shunted_w`,
+`shed_groups`, `shed_wh` and `shed_by_group_wh`. Compact state retains cumulative
+shed Wh by group and in total, shunt Wh in `curtailed_wh`, and voltage extrema
+and the latch under `bus`. The fixed-panel native batch uses the same law.
+Articulation and linked temperatures use scalar replay. Energy certificates
+and the independent regulated plan checker decline the direct bus.
+No resistive loads, discrete shunt sections, controller dynamics, bus harness
+loss or thermal deposition of shunted energy are modeled.
+
+### Coupled integration error
+
+The [independent comparison](../../test/orbital/mission_analysis/resource/electrical_test.exs)
+uses a 30 W load for 300 s, the eight-cell pack in the reserve example with
+a 0.05 Ω, 600 F polarization branch, and zero array series and blocking drops.
+At every RK4 stage it bisects the terminal equation with an explicit diode
+current. Halving the reference step from 0.25 to 0.125 s changes both states
+by less than 1e−12. The last column inserts a boundary one third of the way
+through every resource step. The errors approach second order for this smooth case.
+
+| Step (s) | Absolute SOC error | Absolute polarization error (V) | SOC change with inserted boundaries |
+| ---: | ---: | ---: | ---: |
+| 60 | 2.450e−6 | 2.425e−5 | 1.623e−6 |
+| 10 | 9.209e−8 | 7.266e−7 | 6.105e−8 |
+| 2 | 3.911e−9 | 2.923e−8 | 2.604e−9 |
+| 0.5 | 2.473e−10 | 1.828e−9 | 1.648e−10 |
 
 ## Thermal exchange and ageing
 
@@ -189,7 +259,7 @@ uses the initial discharge capability to decide whether to replay before
 sampled paths on empty timelines and appends. This applies to standalone
 and thermally linked packs. A path failure still takes priority over an
 unknown resource result. Rebuild
-`packages/orbital_mission_analysis/native/platform/build` and load ABI 8 on
+`packages/orbital_mission_analysis/native/platform/build` and load ABI 9 on
 each worker for compact finite-Sun batches with body-fixed panels on fixed
 or moving attitudes. Articulated circuit replay stays scalar. A circuit
 reserve violation returns the suffix to scalar replay, even during an

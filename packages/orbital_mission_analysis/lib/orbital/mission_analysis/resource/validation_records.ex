@@ -42,10 +42,12 @@ defmodule Orbital.MissionAnalysis.Resource.ValidationRecords do
       claim(
         Battery.id(),
         "equivalent_circuit_v1",
-        "Single RC branch with constant-current cutoff, exponential constant-voltage taper and capacitor energy balance. Power orbit compared with independent RK4 integration.",
+        "Single RC branch with constant-current cutoff, exponential constant-voltage taper and capacitor energy balance. Power orbit and direct battery bus compared with independent RK4 integration.",
         [
           @tests <>
             "circuit_test.exs — CC to cutoff, CC then exponential CV, polarization step and capacitor energy",
+          @tests <>
+            "electrical_test.exs — coupled terminal voltage, shunting, load shedding and polarization convergence",
           "orbital_bench/test/orbital/bench/plan_validation/circuit_test.exs — power orbit and RC charge taper converge against independent integration"
         ],
         %{
@@ -113,7 +115,7 @@ defmodule Orbital.MissionAnalysis.Resource.ValidationRecords do
       claim(
         SolarArray.id(),
         "electrical_solar_array_v1",
-        "Single-diode current and voltage against independent bisection at 190, 301 and 405 K and five fluxes spanning 0–1700 W/m². DET, bypass knees and masked single and parallel MPPT voltage sweeps.",
+        "Single-diode current and voltage against independent bisection at 190, 301 and 405 K and five fluxes spanning 0–1700 W/m². Regulated and battery-bus DET, bypass knees and masked single and parallel MPPT voltage sweeps.",
         [
           @tests <>
             "electrical_test.exs — implicit terminal equation, DET and bypass knees, global tracking and parallel MPPT against independent sweeps"

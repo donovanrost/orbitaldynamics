@@ -7,7 +7,7 @@ holds. Spacecraft shadow uses an explicitly selected cylindrical point-Sun or
 spherical finite-Sun model. Both runnable studies select finite Sun. Hardware parameters and irradiance remain declared
 assumptions; this is analysis support, not spacecraft validation.
 
-For string mismatch and regulated channels, see [electrical operating points](#electrical-operating-points).
+For string mismatch and bus architectures, see [electrical operating points](#electrical-operating-points).
 For SOC reserve, voltage cut-off, charge taper, heat and ageing, see the
 [equivalent-circuit battery](battery_equivalent_circuit.md).
 
@@ -343,7 +343,7 @@ The drive mount supplies the ordered axes, initial and park angles. Use
 See [linked thermal surfaces](thermal_resource.md) for absorbed heat.
 
 Rebuild the optional platform library with
-`packages/orbital_mission_analysis/native/platform/build` and load ABI 8 on
+`packages/orbital_mission_analysis/native/platform/build` and load ABI 9 on
 each worker. Compact finite-Sun replay batches supported stationary poses
 and constant-acceleration motion. Activity laws and unsupported intervals
 use scalar evaluation. The independent checker reconstructs normals from
@@ -352,8 +352,9 @@ the ephemeris or prove optimal guidance.
 
 ## Electrical operating points
 
-Use the optional `electrical` block to study a fixed regulated bus (direct
-energy transfer, DET) or a maximum power point tracker (MPPT). With this
+Use the optional `electrical` block to study direct energy transfer (DET) at a
+fixed regulated voltage or on a [battery bus](#unregulated-battery-bus), or a
+maximum power point tracker (MPPT). With this
 block, omit `bus_efficiency`, `max_array_input_w` and all rated temperature,
 age and loss fields. Each panel keeps its area, normal and optional drive.
 Replace its `efficiency` and `rating` with `strings`. The area describes the
@@ -377,7 +378,7 @@ light = %{"shadow_model" => "cylindrical_point_sun", "solar_irradiance_w_m2" => 
 generation = SolarCell.configuration!(record, %{"panels" => [panel], "channels" => [channel]}, light)
 ```
 
-For DET replace the channel with `%{"id" => "wing", "kind" => "det_bus",
+For regulated DET replace the channel with `%{"id" => "wing", "kind" => "det_bus",
 "bus_v" => 29.887, "conversion_efficiency" => 0.9}`. At 353 K and 1361 W/m²
 the fresh 16-cell string has a peak near 32.762 V. At the example fluence of
 10¹⁵ equivalent 1 MeV electrons/cm² its peak moves to about 29.887 V. Set
@@ -455,7 +456,7 @@ concave at nonnegative voltage. The search compares the stationary points and
 edges of every interval. Global tracking is optimistic for controllers that
 can settle on a local peak.
 
-Each channel in `generation_evidence.channels` reports available voltage and
+For regulated DET and MPPT, each channel in `generation_evidence.channels` reports available voltage and
 current before shunting. Tracking loss reduces available watts first. The
 optional `max_input_w` and DET `max_current_a` cap accepted input. Conversion
 efficiency then applies, followed by optional `max_output_w`. Tracking loss,
@@ -472,11 +473,11 @@ Replace a string's `temperature_k` with `temperature_node` to sample a
 `battery_resource_id` even without heaters. The link is one-way. Choose
 effective absorptance for the thermal study. Exported power is not subtracted
 automatically and shunt heat is not deposited. The model omits spectral and
-junction mismatch, reverse breakdown, hot spots, moving obstructions, controller
-dynamics and unregulated battery-bus operation.
+junction mismatch, reverse breakdown, hot spots, moving obstructions and controller
+dynamics.
 
 Compact fixed-panel replay batches stationary and moving spacecraft attitudes
-with either battery model on platform ABI 8. Articulated and network-paired
+with either battery model on platform ABI 9. Articulated and network-paired
 electrical arrays use scalar replay. Exact prefixes remain available.
 Route and idle reserve certificates can credit fixed panels with static masks
 and fixed temperatures. They check peak irradiance against the cell envelope
@@ -486,6 +487,31 @@ Moving phases receive zero credit. With fixed temperature and
 no drives the energy screen can replay the actual electrical model from an
 upper bound on stored Wh. The screen declines circuit and linked models. Reduced
 energy handoffs and the independent plan checker do not support this variant.
+
+### Unregulated battery bus
+
+In the electrical example above, replace the channel with
+`%{"id" => "wing", "kind" => "battery_bus"}`. Use this kind for **every**
+channel, choose `equivalent_circuit` storage and omit both pack converter
+efficiencies. Keep the panel string layout. Each channel connects directly
+to the same pack terminals, with no tracking window, prescribed voltage,
+conversion efficiency or channel power or current clips. The string harness,
+blocking diode and bypass drops still apply. An ideal continuous shunt
+controls charging. See the [battery-bus equations and load priority](battery_equivalent_circuit.md#direct-battery-bus)
+and the [unregulated DET topology diagram](https://ntrs.nasa.gov/api/citations/19950007168/downloads/19950007168.pdf#page=33).
+
+**Reserve example.** The [electrical tests](../../test/orbital/mission_analysis/resource/electrical_test.exs)
+hold one 16-cell string normal to 1361 W/m² at 301 K. It has a 0.08 Ω
+harness and 0.35 V blocking drop. Eight 1 Ah battery cells in series start
+at 60% SOC and 298 K. Each has 0.1 Ω series resistance, no polarization
+branch and open voltage 3 + SOC in volts. A 28 W load runs for 360 s in
+10 s steps. At the fixed 28 V set point the array supplies 13.305 W after
+90% conversion. A second 90% discharge converter increases the pack demand
+to 16.328 W. The regulated pack ends at **54.190%**, below the 55% reserve.
+On the direct bus the string still operates near 28 V and the two conversion
+losses disappear. The pack ends at **55.366%**. Other string lengths or
+temperatures can move the pack voltage beyond the array knee and reverse
+this advantage.
 
 ## Rated panels
 
@@ -533,8 +559,11 @@ and [NASA Small Spacecraft Technology State of the Art, power](https://www.nasa.
 - `boundaries(session)` declares known absolute-epoch discontinuities.
 - Optional `search_boundaries(session, source)` returns contact boundaries and
   evidence, unknown, or an error using a checked runtime state source.
-- `evaluate(input, session)` returns `{:ok, nonnegative_bus_watts, metrics}`,
+- For independent sources, `evaluate(input, session)` returns `{:ok, nonnegative_bus_watts, metrics}`,
   `{:unknown, reason}` or `{:error, reason}`.
+
+For the direct battery bus the built-in solar provider instead returns prepared
+string curves for the coupled solve.
 
 Input is the resource model's sampled state, full pointing, mode, scope, phase
 and interval timing. Generation is frozen at the midpoint for that resource
