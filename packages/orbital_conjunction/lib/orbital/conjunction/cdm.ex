@@ -13,6 +13,14 @@ defmodule Orbital.Conjunction.Cdm do
 
   @doc false
   def assess(%Cdm{} = msg, opts, assumed) do
+    case assess_many(msg, opts, assumed, [], nil) do
+      {:ok, result, []} -> result
+      error -> error
+    end
+  end
+
+  @doc false
+  def assess_many(msg, opts, assumed, radii, states) do
     opts =
       case Keyword.fetch(opts, :offset_variation) do
         value when value in [:error, {:ok, false}, {:ok, nil}] ->
@@ -30,20 +38,35 @@ defmodule Orbital.Conjunction.Cdm do
           opts
       end
 
-    with {:ok, {p, a_cov, s, b_cov, r, source}} <- inputs(msg, opts),
+    with {:ok, {p, a_cov, s, b_cov, r, source}} <- inputs(msg, opts, states),
          cp = Map.get(assumed, 0, a_cov),
          cs = Map.get(assumed, 1, b_cov),
-         {:ok, result} <- Conjunction.assess(p, cp, s, cs, r, assumption_options(assumed, opts)) do
-      {:ok, %{result | radius_source: source, source_deviations: msg.deviations}}
+         {:ok, selected, alternatives} <-
+           Conjunction.assess_many(p, cp, s, cs, r, assumption_options(assumed, opts), radii) do
+      selected =
+        with {:ok, result} <- selected,
+             do: {:ok, %{result | radius_source: source, source_deviations: msg.deviations}}
+
+      {:ok, selected, alternatives}
     end
   end
 
   @doc "Resolve aligned states, tagged covariances, combined radius and source. Request offset variation for full matrices."
-  def inputs(%Cdm{objects: {a, b}} = msg, opts) do
+  def inputs(msg, opts), do: inputs(msg, opts, nil)
+
+  @doc false
+  def states(%Cdm{objects: {a, b}} = msg, opts) do
+    case Cdm.tca(msg) do
+      {:ok, epoch} -> {state(a, epoch, opts), state(b, epoch, opts)}
+      error -> {error, error}
+    end
+  end
+
+  defp inputs(%Cdm{objects: {a, b}} = msg, opts, resolved) do
     with {:ok, r, source} <- radius(a, b, opts),
-         {:ok, epoch} <- Cdm.tca(msg),
-         {:ok, p} <- state(a, epoch, opts),
-         {:ok, s} <- state(b, epoch, opts) do
+         {first, second} <- resolved || states(msg, opts),
+         {:ok, p} <- first,
+         {:ok, s} <- second do
       {:ok, {p, cov(a, opts), s, cov(b, opts), r, source}}
     end
   end

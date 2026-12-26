@@ -42,6 +42,10 @@ defmodule Orbital.Conjunction.Encounter do
   def validate_pair(_, _, _), do: {:error, :invalid_state}
 
   def project(dr, dv, c, r, policy) do
+    with {:ok, setup} <- prepare(dr, dv, c), do: at_radius(setup, r, policy)
+  end
+
+  def prepare(dr, dv, c) do
     speed = V.norm(dv)
 
     if speed == 0 do
@@ -52,7 +56,7 @@ defmodule Orbital.Conjunction.Encounter do
       axis = V.cross(normal, seed)
       u = V.scale(axis, 1 / V.norm(axis))
       w = V.cross(normal, u)
-      project_on_plane(dr, normal, speed, u, w, c, r, policy)
+      project_on_plane(dr, normal, speed, u, w, c)
     end
   end
 
@@ -60,8 +64,8 @@ defmodule Orbital.Conjunction.Encounter do
         %{plane: {{normal, _, _, _, u, w}, _, _}, radius_km: r, relative_speed_km_s: speed},
         c
       ) do
-    with {:ok, %{sigma_km: {sx, sz}}} <-
-           project_on_plane({0, 0, 0}, normal, speed, u, w, c, r, :reject) do
+    with {:ok, setup} <- project_on_plane({0, 0, 0}, normal, speed, u, w, c),
+         {:ok, %{sigma_km: {sx, sz}}} <- at_radius(setup, r, :reject) do
       ratio = sx / sz
       bound = r / sx * (r / sz) / 2
 
@@ -77,7 +81,7 @@ defmodule Orbital.Conjunction.Encounter do
     ArithmeticError -> %{status: :unavailable, reason: :numerical_range}
   end
 
-  defp project_on_plane(dr, normal, speed, u, w, c, r, policy) do
+  defp project_on_plane(dr, normal, speed, u, w, c) do
     cu = Matrix.rotate(c, u)
     cw = Matrix.rotate(c, w)
     a = V.dot(u, cu)
@@ -100,6 +104,11 @@ defmodule Orbital.Conjunction.Encounter do
     first = {a + t * b, abs(cos * (x + t * z))}
     second = {d - t * b, abs(cos * (z - t * x))}
     {{large, xm}, {small, zm}} = if first >= second, do: {first, second}, else: {second, first}
+    plane = {{normal, cu, cw, c, u, w}, {a, b, d, large * small}, {x, z}}
+    {:ok, {large, small, xm, zm, speed, -V.dot(dr, normal) / speed, plane}}
+  end
+
+  def at_radius({large, small, xm, zm, speed, offset, plane}, r, policy) do
     floor = (1.0e-4 * r) ** 2
 
     cond do
@@ -125,8 +134,8 @@ defmodule Orbital.Conjunction.Encounter do
            remediated?: small < floor,
            radius_km: r,
            relative_speed_km_s: speed,
-           linear_tca_offset_s: -V.dot(dr, normal) / speed,
-           plane: {{normal, cu, cw, c, u, w}, {a, b, d, large * small}, {x, z}}
+           linear_tca_offset_s: offset,
+           plane: plane
          }}
     end
   end

@@ -57,8 +57,17 @@ defmodule Orbital.Conjunction do
   """
   def assess(primary, primary_cov, secondary, secondary_cov, radius_km, opts \\ [])
 
-  def assess(%StateVector{} = p, cp, %StateVector{} = s, cs, r, opts) do
+  def assess(p, cp, s, cs, r, opts) do
+    case assess_many(p, cp, s, cs, r, opts, []) do
+      {:ok, result, []} -> result
+      error -> error
+    end
+  end
+
+  @doc false
+  def assess_many(%StateVector{} = p, cp, %StateVector{} = s, cs, r, opts, radii) do
     policy = Keyword.get(opts, :npd, :remediate)
+    validation_radius = if r == :missing_radius and radii != [], do: hd(radii), else: r
 
     cond do
       policy not in [:remediate, :reject] ->
@@ -67,7 +76,7 @@ defmodule Orbital.Conjunction do
       not valid_diagnostics?(opts) ->
         {:error, :invalid_diagnostic_options}
 
-      (error = Encounter.validate_pair(p, s, r)) != :ok ->
+      (error = Encounter.validate_pair(p, s, validation_radius)) != :ok ->
         error
 
       true ->
@@ -75,40 +84,36 @@ defmodule Orbital.Conjunction do
              {:ok, b, bn} <- Covariance.inertial(cs, s) do
           combined = Covariance.add(a, b)
 
-          with {:ok, projected} <-
-                 Encounter.project(
+          with {:ok, setup} <-
+                 Encounter.prepare(
                    V.subtract(p.position_km, s.position_km),
                    V.subtract(p.velocity_km_s, s.velocity_km_s),
-                   combined,
-                   r,
-                   policy
+                   combined
                  ) do
             npd = %{primary: an, secondary: bn, combined: not Covariance.positive?(combined)}
 
-            nominal = %__MODULE__{
-              miss_km: projected.miss_km,
-              sigma_km: projected.sigma_km,
-              floor_km2: projected.floor_km2,
-              remediated?: projected.remediated?,
-              raw_eigenvalues_km2: projected.raw_eigenvalues_km2,
-              radius_km: r,
-              relative_speed_km_s: projected.relative_speed_km_s,
-              linear_tca_offset_s: projected.linear_tca_offset_s,
-              probability: Encounter.probability(projected),
-              radius_source: :caller,
-              coppola_bounds_s: Encounter.duration(projected, npd.combined),
-              npd: npd
-            }
+            {selected, prepared} =
+              case at_radius(setup, r, policy, npd, a, b, opts[:assumed]) do
+                {:ok, nominal} ->
+                  {result, prepared} = diagnostics(nominal, p, cp, s, cs, opts)
+                  {{:ok, result}, prepared}
 
-            bound =
-              case opts[:assumed] do
-                :primary -> Encounter.known_covariance_bound(projected, b)
-                :secondary -> Encounter.known_covariance_bound(projected, a)
-                :both -> %{status: :unavailable, reason: :no_supplied_covariance}
-                nil -> nil
+                error ->
+                  {error, nil}
               end
 
-            {:ok, diagnostics(%{nominal | known_covariance_bound: bound}, p, cp, s, cs, opts)}
+            alternatives =
+              Enum.map(radii, fn radius ->
+                with {:ok, alt} <- at_radius(setup, radius, policy, npd, a, b, nil) do
+                  extra =
+                    if prepared && opts[:sweep_pc3d],
+                      do: Orbital.Conjunction.Pc3D.alternative(prepared, alt)
+
+                  {:ok, %{alt | pc3d: extra}}
+                end
+              end)
+
+            {:ok, selected, alternatives}
           end
         end
     end
@@ -116,9 +121,42 @@ defmodule Orbital.Conjunction do
     ArithmeticError -> {:error, :numerical_range}
   end
 
-  def assess(_, _, _, _, _, _), do: {:error, :invalid_state}
+  def assess_many(_, _, _, _, _, _, _), do: {:error, :invalid_state}
 
-  defp diagnostics(nominal, _, _, _, _, []), do: nominal
+  defp at_radius(_, :missing_radius, _, _, _, _, _), do: {:error, :missing_radius}
+
+  defp at_radius(setup, r, policy, npd, a, b, assumed) do
+    with {:ok, projected} <- Encounter.at_radius(setup, r, policy) do
+      nominal = %__MODULE__{
+        miss_km: projected.miss_km,
+        sigma_km: projected.sigma_km,
+        floor_km2: projected.floor_km2,
+        remediated?: projected.remediated?,
+        raw_eigenvalues_km2: projected.raw_eigenvalues_km2,
+        radius_km: r,
+        relative_speed_km_s: projected.relative_speed_km_s,
+        linear_tca_offset_s: projected.linear_tca_offset_s,
+        probability: Encounter.probability(projected),
+        radius_source: :caller,
+        coppola_bounds_s: Encounter.duration(projected, npd.combined),
+        npd: npd
+      }
+
+      bound =
+        case assumed do
+          :primary -> Encounter.known_covariance_bound(projected, b)
+          :secondary -> Encounter.known_covariance_bound(projected, a)
+          :both -> %{status: :unavailable, reason: :no_supplied_covariance}
+          nil -> nil
+        end
+
+      {:ok, %{nominal | known_covariance_bound: bound}}
+    end
+  rescue
+    ArithmeticError -> {:error, :numerical_range}
+  end
+
+  defp diagnostics(nominal, _, _, _, _, []), do: {nominal, nil}
 
   defp diagnostics(nominal, p, cp, s, cs, opts) do
     maximum =
@@ -165,21 +203,23 @@ defmodule Orbital.Conjunction do
           )
       end
 
-    extra =
-      if opts[:pc3d],
-        do:
-          Orbital.Conjunction.Pc3D.assess(
-            p,
-            cp,
-            s,
-            cs,
-            nominal.radius_km,
-            nominal,
-            variation,
-            options(opts[:pc3d])
-          )
+    {extra, prepared} =
+      if opts[:pc3d] do
+        Orbital.Conjunction.Pc3D.assess_prepared(
+          p,
+          cp,
+          s,
+          cs,
+          nominal.radius_km,
+          nominal,
+          variation,
+          options(opts[:pc3d])
+        )
+      else
+        {nil, nil}
+      end
 
-    %{nominal | max_probability: maximum, offset_variation: variation, pc3d: extra}
+    {%{nominal | max_probability: maximum, offset_variation: variation, pc3d: extra}, prepared}
   end
 
   defp valid_diagnostics?([]), do: true

@@ -35,6 +35,12 @@ defmodule Orbital.Conjunction.Pc3D do
 
   @doc false
   def assess(p, cp, s, cs, r, nominal, v, opts) do
+    {result, _} = assess_prepared(p, cp, s, cs, r, nominal, v, opts)
+    result
+  end
+
+  @doc false
+  def assess_prepared(p, cp, s, cs, r, nominal, v, opts) do
     with {:ok, a} <- Covariance.full(cp, p),
          {:ok, b} <- Covariance.full(cs, s),
          {:ok, _} <- Matrix.cholesky(a, 6),
@@ -43,39 +49,54 @@ defmodule Orbital.Conjunction.Pc3D do
       sb = pack(s, b)
       usage = usage(Pc3DNative.usage(pa, sb, r * 1.0), nominal && nominal.probability)
       evidence = metadata(usage, v, opts)
-      window = opts[:window_s] || initial(nominal)
+      prepared = {pa, sb, opts}
 
-      cond do
-        evidence.trigger == [] ->
-          Map.merge(evidence, %{status: :skipped, reason: :not_triggered})
-
-        r == 0 ->
-          unavailable(evidence, :zero_radius)
-
-        is_nil(window) ->
-          unavailable(evidence, :coppola_bounds_unavailable)
-
-        true ->
-          {l, h} = window
-
-          result =
-            Pc3DNative.calculate(
-              pa,
-              sb,
-              r * 1.0,
-              {l * 1.0, h * 1.0},
-              opts[:window_s] != nil,
-              Keyword.get(opts, :max_evaluations, @max),
-              nil
-            )
-
-          report(evidence, result)
+      if evidence.trigger == [] do
+        {Map.merge(evidence, %{status: :skipped, reason: :not_triggered}), nil}
+      else
+        result = integrate(prepared, r, nominal, evidence)
+        {result, if(Map.has_key?(result, :lebedev_points), do: prepared)}
       end
     else
-      {:error, reason} -> failed_setup(v, opts, reason)
+      {:error, reason} -> {failed_setup(v, opts, reason), nil}
     end
   rescue
-    ArithmeticError -> failed_setup(v, opts, :numerical_range)
+    ArithmeticError -> {failed_setup(v, opts, :numerical_range), nil}
+  end
+
+  @doc false
+  def alternative(prepared, nominal) do
+    integrate(prepared, nominal.radius_km, nominal, %{})
+  rescue
+    ArithmeticError -> unavailable(%{}, :numerical_range)
+  end
+
+  defp integrate({pa, sb, opts}, r, nominal, evidence) do
+    window = opts[:window_s] || initial(nominal)
+
+    cond do
+      r == 0 ->
+        unavailable(evidence, :zero_radius)
+
+      is_nil(window) ->
+        unavailable(evidence, :coppola_bounds_unavailable)
+
+      true ->
+        {l, h} = window
+
+        result =
+          Pc3DNative.calculate(
+            pa,
+            sb,
+            r * 1.0,
+            {l * 1.0, h * 1.0},
+            opts[:window_s] != nil,
+            Keyword.get(opts, :max_evaluations, @max),
+            nil
+          )
+
+        report(evidence, result)
+    end
   end
 
   defp failed_setup(v, opts, reason) do
