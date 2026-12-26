@@ -277,6 +277,58 @@ does not conserve the circular model's Jacobi constant.
 [Independent verification](test/fixtures/cislunar/README.md) covers
 orientation, centre shifts, rotating axes, propagation and site geometry.
 
+### Caller-supplied TT−TDB
+
+For a numerically integrated geocentric correction, prepare a combined or
+standalone time SPK once and reuse it. The library does no network I/O.
+
+```elixir
+alias Orbital.Astro.Environment.{Ephemeris, TimeEphemeris}
+alias Orbital.Foundation.Epoch
+
+{:ok, kernel} = Ephemeris.load(path, expect_sha256: digest, label: "DE440t")
+window = {Epoch.new!(0, :tdb), Epoch.new!(86_400, :tdb)}
+{:ok, model} = TimeEphemeris.prepare(kernel, window)
+{:ok, {seconds, rate}} = TimeEphemeris.value_and_rate(model, 3600)
+{:ok, tdb} = Epoch.convert(Epoch.new!(3600, :tt), :tdb, tdb_model: model)
+```
+
+Both endpoints are inclusive. Direct queries take TDB seconds past J2000.
+`value/2` returns the offset alone and `batch/2` returns one value and rate
+result per input. TT→TDB uses two fixed-point evaluations within the mapped
+window. Coverage errors propagate without falling back to the default.
+Pass `time_options: [tdb_model: model]` for each ephemeris window or query
+that needs this conversion. Evidence includes `tdb_model` and `tdb_source`
+with file and prepared digests, selected descriptors, window and units.
+
+Following the [coordinate time SPK convention](https://arxiv.org/abs/1507.04291)
+and [JPL time kernel notes](https://ssd.jpl.nasa.gov/ftp/eph/planets/bsp/README.txt),
+the reader selects X of target 1000000001 or 1000000003 relative to 1000000000,
+frame 1. Type 2 differentiates X and type 3 reads Vx in s/s. TCB arguments,
+TCG−TCB alone and native non-DAF files are unsupported. Use Fairhead–Bretagnon
+with a site and UT1 fraction for the topocentric term.
+
+Preparation compares the offset and rate against the full geocentric series
+at each selected piece's ends and midpoint. The rate uses a centred ±100 s
+difference. Limits of 50 µs and 1e-12 s/s allow over 150 times the measured
+DE440t maxima (247 ns and 6.59e-15 s/s). These samples check sign and units.
+Pin the file digest to verify identity.
+
+Daily absolute maximum and RMS differences from DE440t, in seconds, using
+401,793 samples overall and 73,050 within one Julian century of J2000:
+
+| Span | Fairhead–Bretagnon max | RMS | Circular 179 max | RMS |
+| --- | ---: | ---: | ---: | ---: |
+| 1550–2650 | 2.467e-7 | 1.436e-7 | 9.956e-6 | 2.640e-6 |
+| 1900–2100 | 5.894e-8 | 2.928e-8 | 9.260e-6 | 2.717e-6 |
+
+The series agreed with PyERFA to 7.92e-16 s across the full span.
+Against jplephem the largest errors across the daily grid and six-hour
+excerpt grid were 2.17e-19 s and 1.04e-25 s/s. Regression tolerances are
+5e-19 s and 3e-25 s/s. See the [verification excerpt and reproduction steps](test/fixtures/time_ephemeris/README.md).
+Run `DE440T_KERNEL=/path/de440t.bsp mix run dev/time_ephemeris_bench.exs`
+to measure preparation and evaluation locally.
+
 ## Equinox, orbit-relative and station frames
 
 Use `FrameTransform.prepare(source, target, epoch, policy)` to reuse a rotation across

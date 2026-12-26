@@ -103,6 +103,14 @@
     "path": "orbital_astro/test/fixtures/ephemeris",
     "sha256": "3e5b90d4c29a23bde43b38edebbc1ad5d9dcff07a483ef7fa55d5ab8d30aecd2"
   },
+  "truth.de440t": {
+    "dataset": {
+      "ref": "truth.de440t@sha256:dba8578a5d499831beac575ba87c3640f763ec64db1464165e6a25f2e1a6a2c6",
+      "version": "1"
+    },
+    "path": "orbital_astro/test/fixtures/time_ephemeris",
+    "sha256": "387b555c7f034e512563d323f8b2f3f481696082ac4574b2ca425fe858e07b43"
+  },
   "truth.earth_orientation": {
     "dataset": {
       "ref": "truth.earth_orientation@sha256:43ce4622112d9b0ffdc57747a26317d308c2b7eb88572aaa8c6b8f780fbee972",
