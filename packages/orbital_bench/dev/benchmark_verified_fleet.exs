@@ -349,12 +349,12 @@ if opts[:discovery_only] do
   end
 
   calls = fn mfa -> elem(:erlang.trace_info(mfa, :call_count), 1) end
-  Process.put(:digest, :crypto.hash_init(:sha256))
+  Process.put(:digest, :crypto.hash_update(:crypto.hash_init(:sha256), "retained_batches.v1\0"))
 
   observer = fn rows, acc, times ->
     Process.put(
       :digest,
-      :crypto.hash_update(Process.get(:digest), :erlang.term_to_binary(rows, [:deterministic]))
+      :crypto.hash_update(Process.get(:digest), Orbital.Artifact.CanonicalTerm.encode!(rows))
     )
 
     elapsed = times["elapsed_ms"]
@@ -501,24 +501,20 @@ result = %{
   unmet_s: Enum.sum(Map.values(demand["unmet_s"])),
   synthetic_heights: synthetic?,
   report_sha256:
-    Orbital.MissionAnalysis.Support.ReplayCache.digest(report) |> Base.encode16(case: :lower),
+    Orbital.Artifact.CanonicalTerm.stream_digest!(report),
   science_sha256:
     Map.take(
       report,
       ~w(activities demand assets relaxed_proposal_score verified_score proposal_score_gap)
     )
-    |> Orbital.MissionAnalysis.Support.ReplayCache.digest()
-    |> Base.encode16(case: :lower),
+    |> Orbital.Artifact.CanonicalTerm.stream_digest!(),
   schedule_sha256:
-    Base.encode16(:crypto.hash(:sha256, :erlang.term_to_binary(bookings, [:deterministic])),
-      case: :lower
-    ),
+    Orbital.Artifact.CanonicalTerm.digest!(bookings),
   assets: report["assets"] || [],
   physical_sha256:
     (report["assets"] || [])
     |> Enum.map(&{&1["asset_id"], &1["physical_sha256"]})
-    |> Orbital.MissionAnalysis.Support.ReplayCache.digest()
-    |> Base.encode16(case: :lower),
+    |> Orbital.Artifact.CanonicalTerm.stream_digest!(),
   token_rejections:
     Enum.count(
       report["selection_decisions"] || [],

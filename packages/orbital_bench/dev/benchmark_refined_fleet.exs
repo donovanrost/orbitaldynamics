@@ -812,12 +812,7 @@ defmodule RefinedFleetSummary do
         if(opts[:sparse],
           do: :null,
           else:
-            report["analyses"]
-            |> Enum.reduce(:crypto.hash_init(:sha256), fn row, digest ->
-              :crypto.hash_update(digest, :erlang.term_to_binary(row, [:deterministic]))
-            end)
-            |> :crypto.hash_final()
-            |> Base.encode16(case: :lower)
+            Orbital.Artifact.CanonicalTerm.stream_digest!(report["analyses"])
         ),
       "timings" => summary["timings"],
       "planning_status" => summary["planning_status"],
@@ -869,23 +864,13 @@ defmodule RefinedFleetSummary do
       "window_boundaries_sha256" =>
         report["opportunities"]
         |> Enum.map(&Map.take(&1, ~w(id asset_id request_id starts_at_s ends_at_s)))
-        |> :erlang.term_to_binary([:deterministic])
-        |> then(&:crypto.hash(:sha256, &1))
-        |> Base.encode16(case: :lower),
+        |> Orbital.Artifact.CanonicalTerm.digest!(),
       "plan_except_window_sample_counts_sha256" => RefinedFleetDigest.plan(report),
       "window_schedule_sha256" =>
-        Base.encode16(
-          :crypto.hash(
-            :sha256,
-            :erlang.term_to_binary(Map.delete(decisions, "requests"), [:deterministic])
-          ),
-          case: :lower
-        ),
+        Orbital.Artifact.CanonicalTerm.digest!(Map.delete(decisions, "requests")),
       "evaluations" => summary["opportunity_evaluation_count"],
       "decisions_sha256" =>
-        Base.encode16(:crypto.hash(:sha256, :erlang.term_to_binary(decisions, [:deterministic])),
-          case: :lower
-        )
+        Orbital.Artifact.CanonicalTerm.digest!(decisions)
     }
 
     result =

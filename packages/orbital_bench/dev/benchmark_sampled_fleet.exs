@@ -18,7 +18,11 @@ unless count in 1..6000 and demand in 1..max_requests,
   do:
     raise(ArgumentError, "benchmark supports 1..6000 spacecraft and 1..#{max_requests} requests")
 
-base = ReferenceMission.load!(Application.app_dir(:orbital_mission_reference, "priv/studies/small_constellation.json"))
+base =
+  ReferenceMission.load!(
+    Application.app_dir(:orbital_mission_reference, "priv/studies/small_constellation.json")
+  )
+
 prototype = hd(base["assets"])
 
 assets =
@@ -68,17 +72,12 @@ IO.puts(
     sampled_model_evaluations:
       Enum.sum(Enum.map(report["analyses"], & &1["evaluated_sample_count"])),
     schedule_sha256:
-      :crypto.hash(
-        :sha256,
-        :erlang.term_to_binary(
-          Map.take(
-            report,
-            ~w(requests opportunities activities selection_decisions remaining_resource_budgets)
-          ),
-          [:deterministic]
+      Orbital.Artifact.CanonicalTerm.stream_digest!(
+        Map.take(
+          report,
+          ~w(requests opportunities activities selection_decisions remaining_resource_budgets)
         )
-      )
-      |> Base.encode16(case: :lower),
+      ),
     spacecraft: count,
     requests: demand,
     sites: length(Enum.uniq_by(requests, & &1["target"])),

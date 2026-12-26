@@ -136,8 +136,7 @@ for {mode, tr, opts} <- bindings do
       do:
         IO.inspect(
           {kind,
-           :erlang.md5(:erlang.term_to_binary(elem(hd(results), 1), [:deterministic]))
-           |> Base.encode16()}
+           Orbital.Artifact.CanonicalTerm.digest!(elem(hd(results), 1))}
         )
 
     IO.inspect(

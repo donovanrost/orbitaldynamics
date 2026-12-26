@@ -1,6 +1,6 @@
 # Run from orbital_mission_reference. Supply the platform and J2 batch library paths
 # without extensions to compare the same controls in a fresh native VM.
-alias Orbital.MissionAnalysis.{Budget, Support.ReplayCache}
+alias Orbital.MissionAnalysis.Budget
 
 alias Orbital.MissionReference.{
   Attitude.Reference,
@@ -62,7 +62,7 @@ products = Enum.flat_map(ledger["inventory"], fn {_, i} -> i["products"] end)
 true = abs(totals["delivered_bit"] - Enum.sum_by(products, & &1["delivered_bit"])) < 1
 true = abs(totals["generated_bit"] - bookings * 125_829_120) < 1
 true = totals["lost_bit"] == 0
-digest = fn value -> ReplayCache.digest(value) |> Base.encode16(case: :lower) end
+digest = &Orbital.Artifact.CanonicalTerm.stream_digest!/1
 
 # Rebuild the identical horizon index outside the timed planner. Count
 # candidates before the model's coarse predicate, without rerunning searches.

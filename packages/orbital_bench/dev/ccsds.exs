@@ -230,8 +230,7 @@ defmodule TdmBench do
   # Keep serialization out of the timed and peak-memory runs.
   def digest(path) do
     {:ok, msg} = Tdm.decode_file(path)
-    bytes = :erlang.term_to_binary(msg, [:deterministic])
-    IO.puts(Base.encode16(:crypto.hash(:sha256, bytes), case: :lower))
+    IO.puts(Orbital.Artifact.CanonicalTerm.digest!(msg))
   end
 
   defp measure_layout(label, term, n),
