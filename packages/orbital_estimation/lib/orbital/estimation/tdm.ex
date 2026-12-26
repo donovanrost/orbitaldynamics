@@ -1,7 +1,7 @@
 defmodule Orbital.Estimation.Tdm do
   @moduledoc """
   Import a decoded sequential tracking segment into station observations.
-  Supply the tracked spacecraft name, a map of station names to SurfaceSite,
+  Supply the tracked spacecraft name, a map of station names to SurfaceSite or StationMotion.Site,
   and one-sigma noise by observation kind in the source observable's units.
   """
   alias Orbital.Ccsds.Tdm, as: Codec
@@ -94,6 +94,7 @@ defmodule Orbital.Estimation.Tdm do
 
       true ->
         case Enum.find(stations, fn {id, _} -> Codec.same_participant?(id, name) end) do
+          {_, %Orbital.Astro.StationMotion.Site{} = site} -> {:ok, kind, site, delay}
           {_, %SurfaceSite{} = site} -> {:ok, kind, site, delay}
           _ -> {:error, {:unknown_participant, name}}
         end

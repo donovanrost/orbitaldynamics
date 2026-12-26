@@ -59,6 +59,14 @@ defmodule Orbital.Estimation.TdmTest do
     })
   end
 
+  test "import preserves the exact motion site" do
+    [seg] = segments("e17")
+    site = Orbital.Astro.StationMotion.Site.new!("CAMRA", {5000, 1000, 3800})
+
+    assert {:ok, [%Station{site: ^site} | _]} =
+             Tdm.measurements(seg, %{"CAMRA" => site}, [spacecraft: "CRYOSAT"] ++ @opts)
+  end
+
   test "blue-book observations, corrections, scaling, angular noise and references" do
     [seg] = segments("e17")
     {:ok, [r, a | _] = all} = import_segment(seg, "CRYOSAT", "CAMRA")

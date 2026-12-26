@@ -118,6 +118,13 @@ defmodule Orbital.Estimation.Station.Geometry do
       else: solve(next, f, n - 1)
   end
 
+  # Drift is the ITRF coordinate derivative expressed in receive axes.
+  # Advance it inside the rotation, including the implicit transmit-time partial.
+  defp transmit(%{drift: nil} = s, t), do: rotate(s.origin, s, t)
+  defp transmit(s, t), do: rotate(plus(s.origin, times(s.drift, t)), s, t)
+  defp speed(%{drift: nil} = s, p, _), do: cross(s.omega, p)
+  defp speed(s, p, t), do: plus(cross(s.omega, p), rotate(s.drift, s, t))
+
   defp legs(:downlink, down, _, _, _, _), do: {:ok, [down]}
 
   defp legs(:two_way, down, p, v, s, tb) do
@@ -127,15 +134,15 @@ defmodule Orbital.Estimation.Station.Geometry do
            solve(
              value(tb),
              fn t ->
-               value(tb) - Vector3.norm(Vector3.subtract(bounce, rotate(s.origin, s, t))) / @c
+               value(tb) - Vector3.norm(Vector3.subtract(bounce, transmit(s, t))) / @c
              end,
              10
            ) do
-      fixed = rotate(s.origin, s, offset)
+      fixed = transmit(s, offset)
       ray0 = minus(p, fixed)
       len0 = norm(ray0)
       u0 = Vector3.scale(values(ray0), 1 / value(len0))
-      v0 = Vector3.cross(s.omega, fixed)
+      v0 = speed(s, fixed, offset)
       # At the uplink root the station moves with the unknown transmit time.
       rhs = sub(tb, divide(len0, @c))
       delta = divide(sub(rhs, value(rhs)), 1 - Vector3.dot(u0, v0) / @c)
@@ -153,7 +160,7 @@ defmodule Orbital.Estimation.Station.Geometry do
 
         leg =
           if Map.has_key?(down, :rate) do
-            vs = cross(s.omega, origin)
+            vs = speed(s, origin, te)
             bounce_rate = sub(1, divide(down.rate, @c))
             rate = divide(mul(dot(u, minus(v, vs)), bounce_rate), sub(1, divide(dot(u, vs), @c)))
             emit_rate = sub(bounce_rate, divide(rate, @c))

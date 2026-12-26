@@ -1,7 +1,8 @@
 defmodule Orbital.Estimation.Problem do
   @moduledoc false
   alias Orbital.Astro.ForceModels.Force
-  alias Orbital.Estimation.Measurement
+  alias Orbital.Estimation.{Measurement, Station}
+  alias Orbital.Astro.StationMotion
   alias Orbital.Foundation.Matrix
   alias Orbital.Foundation.{Arguments, Epoch}
   alias Orbital.Astro.Propagators.Numerical.DOP853
@@ -11,6 +12,7 @@ defmodule Orbital.Estimation.Problem do
     integrator: {DOP853, []},
     force_parameters: [],
     frame_policy: :frame_bias,
+    station_motion: nil,
     time_options: [],
     output_epochs: [],
     editing: true,
@@ -68,6 +70,21 @@ defmodule Orbital.Estimation.Problem do
       spacecraft: p.scenario.spacecraft,
       measurement_models: Enum.frequencies_by(p.obs, & &1.model)
     })
+    |> describe_motion(p.obs)
+  end
+
+  defp describe_motion(%{station_motion: nil} = config, _),
+    do: Map.delete(config, :station_motion)
+
+  defp describe_motion(config, obs) do
+    sites =
+      for %{
+            model: Station,
+            measurement: %{data: {%Station{site: %StationMotion.Site{} = site}, _, _}}
+          } <- obs,
+          do: site
+
+    %{config | station_motion: StationMotion.describe(config.station_motion, sites)}
   end
 
   defp policy_identity(%Orbital.Astro.EarthOrientation.Timeline{source: :nominal}),
@@ -93,11 +110,14 @@ defmodule Orbital.Estimation.Problem do
 
   defp prepare_observations(s, forces, measurements, o) do
     with true <- valid_options?(o),
+         :ok <-
+           if(is_nil(o.station_motion), do: :ok, else: StationMotion.validate(o.station_motion)),
          {:ok, obs} <-
            observations(measurements, %{
              state: s.initial_state,
              central_body: s.central_body,
              frame_policy: o.frame_policy,
+             station_motion: o.station_motion,
              time_options: o.time_options
            }),
          {:ok, nominal} <- merge_parameters(obs),
@@ -163,20 +183,36 @@ defmodule Orbital.Estimation.Problem do
     end
   end
 
+  defp model(%mod{} = input), do: {mod, input}
+  defp model({mod, arg}) when is_atom(mod), do: {mod, arg}
+  defp model(_), do: {nil, nil}
+
+  defp prepare_group({mod, rows}, ctx) do
+    args = Enum.map(rows, fn {{_, arg}, _} -> arg end)
+
+    results =
+      cond do
+        not Code.ensure_loaded?(mod) or not function_exported?(mod, :prepare, 2) -> []
+        function_exported?(mod, :prepare_many, 2) -> mod.prepare_many(args, ctx)
+        true -> Enum.map(args, &mod.prepare(&1, ctx))
+      end
+
+    if is_list(results) and length(results) == length(rows) do
+      Enum.zip_with(rows, results, fn {_, i}, result -> {i, mod, result} end)
+    else
+      Enum.map(rows, fn {_, i} -> {i, mod, {:error, :invalid_model}} end)
+    end
+  end
+
   defp observations(measurements, ctx) do
     measurements
+    |> Enum.map(&model/1)
     |> Enum.with_index()
-    |> Enum.reduce_while({:ok, []}, fn {input, i}, {:ok, acc} ->
-      {mod, arg} =
-        case input do
-          %mod{} -> {mod, input}
-          {mod, arg} -> {mod, arg}
-          _ -> {nil, nil}
-        end
-
-      with true <-
-             is_atom(mod) and Code.ensure_loaded?(mod) and function_exported?(mod, :prepare, 2),
-           {:ok, %Measurement{} = m} <- mod.prepare(arg, ctx),
+    |> Enum.group_by(fn {{mod, _}, _} -> mod end)
+    |> Enum.flat_map(&prepare_group(&1, ctx))
+    |> List.keysort(0)
+    |> Enum.reduce_while({:ok, []}, fn {i, mod, result}, {:ok, acc} ->
+      with {:ok, %Measurement{} = m} <- result,
            true <- is_list(m.observed) and is_list(m.units),
            n = length(m.observed),
            true <-

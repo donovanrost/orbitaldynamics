@@ -7,7 +7,8 @@ defmodule Orbital.Estimation.Station do
   alias Orbital.Estimation.Measurement
   alias Orbital.Foundation.Matrix
   alias Orbital.Estimation.Station.{Geometry, Differential}
-  alias Orbital.Astro.{FrameTransform, Topocentric}
+  alias Orbital.Astro.{FrameTransform, Topocentric, StationMotion}
+  alias StationMotion.Site
   alias Orbital.Foundation.{Arguments, Epoch, Frame, SurfaceSite, Vector3}
   @enforce_keys [:kind, :site, :epoch, :observed, :covariance]
   defstruct @enforce_keys ++
@@ -48,12 +49,82 @@ defmodule Orbital.Estimation.Station do
 
   @impl true
   def prepare(%__MODULE__{site: %SurfaceSite{}} = o, ctx) do
+    with {:ok, tag, epochs, n} <- tags(o, ctx) do
+      topo = Topocentric.prepare(o.site, ctx.central_body)
+
+      finish(o, tag, epochs, n, ctx, topo)
+    end
+  end
+
+  def prepare(%__MODULE__{site: %Site{}} = o, ctx), do: hd(prepare_many([o], ctx))
+  def prepare(_, _), do: {:error, :invalid_station_observation}
+
+  @impl true
+  def prepare_many(observations, ctx) do
+    tagged = Enum.map(observations, &{&1, tags(&1, ctx)})
+    pairs = for {o, {:ok, _, epochs, _}} <- tagged, t <- epochs, uniq: true, do: {o.site, t}
+
+    {moving, fixed} =
+      Enum.split_with(pairs, fn {s, _} -> is_struct(s, Site) and ctx[:station_motion] != nil end)
+
+    env = %{
+      frame_policy: ctx.frame_policy,
+      frame: ctx.state.frame,
+      time_options: ctx.time_options
+    }
+
+    results =
+      if moving == [], do: [], else: StationMotion.evaluate(ctx.station_motion, moving, env)
+
+    cache =
+      Enum.zip(moving, results)
+      |> Map.new(fn {{site, _} = pair, result} ->
+        value =
+          with {:ok, motion} <- result,
+               do: {:ok, geometry(topo(site, ctx), site.surface, motion.transform, ctx, motion)}
+
+        {pair, value}
+      end)
+
+    shared =
+      for {{_, t}, {:ok, sample}} <- Enum.zip(moving, results),
+          into: %{},
+          do: {t, {:ok, sample.transform}}
+
+    cache =
+      fixed
+      |> Enum.group_by(&elem(&1, 1))
+      |> Enum.reduce(cache, fn {t, rows}, acc ->
+        tr = Map.get_lazy(shared, t, fn -> transform(ctx, t) end)
+
+        Enum.reduce(rows, acc, fn {site, _} = pair, a ->
+          value =
+            with {:ok, r} <- tr, do: {:ok, geometry(topo(site, ctx), surface(site), r, ctx, nil)}
+
+          Map.put(a, pair, value)
+        end)
+      end)
+
+    for {o, result} <- tagged do
+      with {:ok, tag, epochs, n} <- result,
+           do: finish(o, tag, epochs, n, ctx, cache)
+    end
+  end
+
+  defp tags(%__MODULE__{site: site} = o, ctx)
+       when is_struct(site, SurfaceSite) or is_struct(site, Site) do
     n = if o.kind in [:azel, :radec], do: 2, else: 1
 
     with :ok <- validate(o, ctx, n),
          {:ok, tag} <- Epoch.convert(o.epoch, ctx.state.epoch.scale, ctx.time_options),
          {:ok, epochs} <- epochs(o, tag),
-         {:ok, sites} <- prepare_sites(o, epochs, ctx),
+         do: {:ok, tag, epochs, n}
+  end
+
+  defp tags(_, _), do: {:error, :invalid_station_observation}
+
+  defp finish(o, tag, epochs, n, ctx, lookup) do
+    with {:ok, sites} <- prepare_sites(o, epochs, ctx, lookup),
          bindings = if(o.biases == [], do: List.duplicate(nil, n), else: o.biases),
          params = for({id, v} <- bindings, into: %{}, do: {id, v}) do
       units =
@@ -85,8 +156,6 @@ defmodule Orbital.Estimation.Station do
        }}
     end
   end
-
-  def prepare(_, _), do: {:error, :invalid_station_observation}
 
   defp validate(o, ctx, n) do
     cond do
@@ -163,48 +232,81 @@ defmodule Orbital.Estimation.Station do
   defp epochs(%{kind: :integrated_rate}, _), do: {:error, :invalid_integration_interval}
   defp epochs(_, tag), do: {:ok, [tag]}
 
-  defp prepare_sites(o, epochs, ctx) do
-    topo = Topocentric.prepare(o.site, ctx.central_body)
+  defp surface(%Site{surface: site}), do: site
+  defp surface(site), do: site
+
+  defp topo(%Site{surface: site, position_km: r}, _),
+    do: Topocentric.prepare(r, site.latitude_deg, site.longitude_deg)
+
+  defp topo(site, ctx), do: Topocentric.prepare(site, ctx.central_body)
+
+  defp transform(ctx, t) do
+    policy = if is_function(ctx.frame_policy, 1), do: ctx.frame_policy.(t), else: ctx.frame_policy
+    FrameTransform.prepare(Frame.itrf(), ctx.state.frame, t, policy)
+  end
+
+  defp geometry(topo, site, tr, ctx, motion, atm \\ nil, refraction \\ false) do
+    {r, dr} =
+      if motion do
+        {Vector3.add(topo.origin, Vector3.scale(motion.displacement_m, 0.001)),
+         Vector3.scale(motion.velocity_m_s, 0.001)}
+      else
+        {topo.origin, {0, 0, 0}}
+      end
+
+    {p, v} = FrameTransform.apply(tr, r, dr)
+    {e, n, u} = topo.basis
+    omega = Vector3.scale(tr.omega, -1)
+    spin = Vector3.norm(omega)
+
+    %{
+      origin: p,
+      atmosphere: atm,
+      refraction: refraction,
+      height: site.altitude_km,
+      velocity: v,
+      drift: if(motion, do: FrameTransform.position(tr, dr)),
+      east: FrameTransform.position(tr, e),
+      north: FrameTransform.position(tr, n),
+      up: FrameTransform.position(tr, u),
+      body: ctx.central_body,
+      min_sin: :math.sin(site.minimum_elevation_deg * :math.pi() / 180),
+      omega: omega,
+      spin: spin,
+      axis: if(spin > 0, do: Vector3.scale(omega, 1 / spin), else: omega)
+    }
+  end
+
+  defp prepare_sites(o, epochs, ctx, lookup) do
     delays = if o.kind in [:range, :range_rate, :integrated_rate], do: o.atmosphere
 
     Enum.reduce_while(epochs, {:ok, %{}}, fn t, {:ok, acc} ->
-      policy =
-        if is_function(ctx.frame_policy, 1), do: ctx.frame_policy.(t), else: ctx.frame_policy
-
       with {:ok, atm} <-
              Orbital.Estimation.Station.Atmosphere.prepare(
                delays,
-               o.site,
+               surface(o.site),
                t,
                ctx.time_options
              ),
-           {:ok, tr} <- FrameTransform.prepare(Frame.itrf(), ctx.state.frame, t, policy) do
-        {p, v} = FrameTransform.apply(tr, topo.origin, {0, 0, 0})
-        {e, n, u} = topo.basis
-        omega = Vector3.scale(tr.omega, -1)
-        spin = Vector3.norm(omega)
-
-        site = %{
-          origin: p,
-          atmosphere: atm,
-          refraction: o.refraction,
-          height: o.site.altitude_km,
-          velocity: v,
-          east: FrameTransform.position(tr, e),
-          north: FrameTransform.position(tr, n),
-          up: FrameTransform.position(tr, u),
-          body: ctx.central_body,
-          min_sin: :math.sin(o.site.minimum_elevation_deg * :math.pi() / 180),
-          omega: omega,
-          spin: spin,
-          axis: if(spin > 0, do: Vector3.scale(omega, 1 / spin), else: omega)
-        }
-
+           {:ok, site} <- lookup(lookup, o, t, ctx, atm) do
         {:cont, {:ok, Map.put(acc, t, site)}}
       else
         err -> {:halt, err}
       end
     end)
+  end
+
+  defp lookup(%Topocentric{} = topo, o, t, ctx, atm) do
+    with {:ok, tr} <- transform(ctx, t),
+         do: {:ok, geometry(topo, o.site, tr, ctx, nil, atm, o.refraction)}
+  end
+
+  defp lookup(cache, o, t, _, atm) do
+    with {:ok, site} <- Map.fetch!(cache, {o.site, t}) do
+      if is_nil(atm) and not o.refraction,
+        do: {:ok, site},
+        else: {:ok, %{site | atmosphere: atm, refraction: o.refraction}}
+    end
   end
 
   @impl true

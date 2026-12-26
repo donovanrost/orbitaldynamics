@@ -65,6 +65,35 @@ Noise is one sigma in source units, including degrees for TDM angles. Direct sta
 
 The models cover receive-tagged Earth-orbit observations. Three-way paths, transmit tags, X/Y angle conventions, carrier frequencies, ramps, phase counts, ionosphere and aberration require additional models. Fixed sites omit plate motion, antenna offsets, solid-Earth and ocean loading tides. Solid-Earth tides can reach about 0.3 m. Geometric light time omits Earth Shapiro delay (order 1 mm per leg in LEO and 1–2 cm at GEO) and proper-time corrections.
 
+### Time-dependent tracking coordinates
+
+Use a [StationMotion.Site and model map](../orbital_astro/README.md#tracking-station-motion)
+for a moving receiver. Pass the same site to `Station.new/6` or in the station
+catalogue for `Tdm.measurements/3`. Both batch estimation and filtering accept
+`station_motion: motion, frame_policy: timeline`. A plain `SurfaceSite` remains
+fixed even in a mixed catalogue. Omitting `station_motion` holds the exact ITRF
+reference vector fixed.
+
+Select `:plate`, `:solid`, `:ocean` and `:pole` independently. For a centre-of-mass
+orbit select CMC=YES loading coefficients. The configuration records the model
+identifiers, site reference data, loading digest and prepared source identities.
+The [conventions and verification notes](../orbital_astro/README.md#tracking-station-motion)
+explain the STEP2 and TDFRPH angle choices, the published P1 sign and the
+duplicated fourth DEHANTTIDEINEL example.
+
+Preparation shares each epoch across observations. Each integrated rate uses
+both displaced endpoints. During the uplink solve, the receiver drifts at its
+instantaneous ITRF velocity inside the frozen-spin rotation. Azimuth, elevation,
+mask and atmospheric corrections retain the reference geodetic axes and height.
+Custom measurement models can implement `prepare_many/2` to return a result
+per input in order.
+
+From this package run `mix run ../orbital_bench/dev/station_estimation.exs measured`
+for single-observable timings and `mix run ../orbital_bench/dev/station_motion.exs`
+for sparse batches. Append `fit` to the latter for a 1,116-observation fit.
+Set `OCEAN_NIF` to the built library path without its suffix to benchmark native
+loading. The benchmark applies two sample spectra to synthetic stations.
+
 **Validation domain.** In one-hour full-force LEO and GEO arcs sampled once per minute, the cubic tag-local shift included central jerk and J2 acceleration. At 12 ms in LEO and 150 ms in GEO, the respective worst position errors against dense propagation were 0.0079 and 0.000075 mm, and the worst velocity errors were 0.0026 and 0.0010 mm/s. Frozen-spin station rotation over twice each light time differed from a fresh frame transform by at most 0.00069 and 0.0071 mm. Reproduce with `mix run ../orbital_bench/dev/estimation.exs shift` from this package using the benchmark’s native full-force dependencies. The approximation assumes smooth motion during signal transit. [Independent Orekit comparisons](../orbital_evidence/priv/validation/external_truth/orekit_13_1_7_station_measurements/README.md)
 
 ## Measurement models

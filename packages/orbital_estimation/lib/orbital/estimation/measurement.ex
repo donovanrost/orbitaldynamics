@@ -44,6 +44,9 @@ defmodule Orbital.Estimation.Measurement do
 
   @type t :: %__MODULE__{}
   @callback prepare(term(), map()) :: {:ok, t()} | {:error, term()}
+  @doc "Prepare inputs together, returning one result per input in the original order."
+  @callback prepare_many([term()], map()) :: [{:ok, t()} | {:error, term()}]
+  @optional_callbacks prepare_many: 2
   @callback evaluate(t(), map(), map()) ::
               {:ok, map()} | {:invalid, term()} | {:error, term()}
 end
