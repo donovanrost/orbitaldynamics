@@ -5,6 +5,8 @@ defmodule Orbital.Astro.Application do
 
   @impl true
   def start(_type, _args) do
+    Code.ensure_loaded!(Orbital.Astro.EarthOrientation.Native)
+
     children = [
       {Task.Supervisor, name: Orbital.Astro.ScenarioSupervisor}
     ]
