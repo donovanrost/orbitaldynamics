@@ -1,6 +1,38 @@
 defmodule Orbital.Activity.Timeline.Sparse do
   @moduledoc false
 
+  # Index aliases once so a single scan of a source and its metadata can
+  # select all relevant projections, including fields shared by two facets.
+  def index(families) do
+    for {name, keys} <- families, key <- keys, reduce: %{} do
+      index -> Map.update(index, key, %{name => true}, &Map.put(&1, name, true))
+    end
+  end
+
+  def families(activity, index) do
+    active = scan(Map.keys(activity), index, %{})
+
+    case activity do
+      %{"metadata" => %{} = meta} -> scan(Map.keys(meta), index, active)
+      _ -> active
+    end
+  end
+
+  defp scan([], _, active), do: active
+
+  defp scan([key | rest], index, active) do
+    case index do
+      %{^key => flags} -> scan(rest, index, Map.merge(active, flags))
+      _ -> scan(rest, index, active)
+    end
+  end
+
+  defmacro include(active, name, projection) do
+    quote do
+      if is_map_key(unquote(active), unquote(name)), do: unquote(projection), else: %{}
+    end
+  end
+
   def present?(activity, inputs) do
     contains?(Map.keys(activity), inputs) or
       case activity do

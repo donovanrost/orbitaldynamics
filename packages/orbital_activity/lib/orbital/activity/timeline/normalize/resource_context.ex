@@ -11,15 +11,11 @@ defmodule Orbital.Activity.Timeline.Normalize.ResourceContext do
     provenance resource_blocking_dimension resource_id resource_provenance resource_source_quality
     resource_trust_boundary resource_trust_boundary_status source_quality spacecraft_available
     storage_margin suppressed_activity_types trust_boundary trust_boundary_status
-  ) |> Map.from_keys(true)
+  )
+
+  def inputs, do: @inputs
 
   def build(activity) do
-    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
-      do: project(activity),
-      else: %{}
-  end
-
-  defp project(activity) do
     %{
       "resource_id" => activity["resource_id"],
       "resource_source_quality" =>

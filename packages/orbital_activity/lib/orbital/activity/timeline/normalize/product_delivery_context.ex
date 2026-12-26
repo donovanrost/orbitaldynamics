@@ -16,15 +16,11 @@ defmodule Orbital.Activity.Timeline.Normalize.ProductDeliveryContext do
     received_at_s received_data_mb required_downlink_mb required_latency_s target_latency_s
     target_priority target_priority_objective_ids target_priority_objective_type
     target_priority_source
-  ) |> Map.from_keys(true)
+  )
+
+  def inputs, do: @inputs
 
   def build(activity, stable_id_validation) do
-    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
-      do: project(activity, stable_id_validation),
-      else: %{}
-  end
-
-  defp project(activity, stable_id_validation) do
     collection_ends_at_s = collection_ends_at_s(activity)
     planned_delivery_at_s = planned_delivery_at_s(activity)
     actual_delivery_at_s = actual_delivery_at_s(activity)

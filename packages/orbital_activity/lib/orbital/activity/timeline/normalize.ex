@@ -309,10 +309,16 @@ defmodule Orbital.Activity.Timeline.Normalize do
   Builds one deterministic timeline row.
   """
   def operational_timeline_row(activity, sequence) when is_integer(sequence) and sequence > 0 do
-    normalized_timeline_row(activity_to_map(activity), sequence)
+    activity = activity_to_map(activity)
+
+    Map.put(
+      normalized_timeline_row(activity),
+      "id",
+      "timeline_row:#{sequence}:#{activity_id(activity)}"
+    )
   end
 
-  defp normalized_timeline_row(activity, sequence) do
+  defp normalized_timeline_row(activity) do
     timeline_identity = valid_timeline_identity(activity)
     source_window = Map.get(activity, "source_window", %{})
     operational_kind = operational_kind(activity)
@@ -326,7 +332,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
       required_operator_action(activity, operational_kind, scheduler_handoff_status)
 
     Sparse.map(%{
-      "id" => "timeline_row:#{sequence}:#{activity_id(activity)}",
       "activity_id" => activity_id(activity),
       "timeline_id" => Map.get(timeline_identity, "timeline_id"),
       "scenario_id" => Map.get(activity, "scenario_id"),
@@ -381,24 +386,48 @@ defmodule Orbital.Activity.Timeline.Normalize do
     |> Map.merge(relationships)
     |> Map.merge(facets.hints)
     |> Map.merge(facets.product)
-    |> Map.merge(activity_pointing_context(activity))
+    |> Map.merge(Sparse.include(facets.active, :orientation, activity_pointing_context(activity)))
     |> Map.merge(facets.orientation)
     |> Map.merge(facets.operational)
   end
 
+  @facet_index Sparse.index(
+                 orientation: Orbital.Activity.Timeline.Normalize.OrientationContext.inputs(),
+                 observation_evidence:
+                   Orbital.Activity.Timeline.Normalize.ObservationEvidenceContext.inputs(),
+                 thermal: Orbital.Activity.Timeline.Normalize.ThermalContext.inputs(),
+                 link: Orbital.Activity.Timeline.Normalize.LinkContext.inputs(),
+                 feedback: Orbital.Activity.Timeline.Normalize.FeedbackContext.inputs(),
+                 product_delivery:
+                   Orbital.Activity.Timeline.Normalize.ProductDeliveryContext.inputs(),
+                 command_authority:
+                   Orbital.Activity.Timeline.Normalize.CommandAuthorityContext.inputs(),
+                 resource: Orbital.Activity.Timeline.Normalize.ResourceContext.inputs(),
+                 throughput: Orbital.Activity.Timeline.Normalize.ThroughputContext.inputs(),
+                 operational_hint:
+                   Orbital.Activity.Timeline.Normalize.OperationalHintContext.inputs()
+               )
+
   # These projections appear in both the timeline row and its nested context.
   defp facets(activity) do
+    active = Sparse.families(activity, @facet_index)
+
     %{
-      product: activity_product_context(activity),
-      hints: activity_operational_hint_context(activity),
+      active: active,
+      product: Sparse.include(active, :product_delivery, activity_product_context(activity)),
+      hints:
+        Sparse.include(active, :operational_hint, activity_operational_hint_context(activity)),
       orientation:
-        activity_attitude_context(activity) |> Map.merge(activity_link_context(activity)),
+        Sparse.include(active, :orientation, activity_attitude_context(activity))
+        |> Map.merge(Sparse.include(active, :link, activity_link_context(activity))),
       operational:
-        activity_command_authority_context(activity)
-        |> Map.merge(activity_lighting_context(activity))
-        |> Map.merge(activity_thermal_context(activity))
-        |> Map.merge(activity_throughput_context(activity))
-        |> Map.merge(activity_resource_context(activity))
+        Sparse.include(active, :command_authority, activity_command_authority_context(activity))
+        |> Map.merge(
+          Sparse.include(active, :observation_evidence, activity_lighting_context(activity))
+        )
+        |> Map.merge(Sparse.include(active, :thermal, activity_thermal_context(activity)))
+        |> Map.merge(Sparse.include(active, :throughput, activity_throughput_context(activity)))
+        |> Map.merge(Sparse.include(active, :resource, activity_resource_context(activity)))
         |> Map.merge(activity_execution_uncertainty_context(activity))
         |> Map.merge(activity_command_window_context(activity))
         |> Map.merge(station_calendar_context(activity))
@@ -438,12 +467,10 @@ defmodule Orbital.Activity.Timeline.Normalize do
 
   @doc false
   def normalize_valid_activity(activity, opts) do
-    sequence = Keyword.get(opts, :sequence, 1)
     protection_decision = protection_fields(activity, protection_status(activity, opts), opts)
 
     activity
-    |> normalized_timeline_row(sequence)
-    |> Map.drop(["id"])
+    |> normalized_timeline_row()
     |> Map.merge(%{
       "approved" => activity_approved?(activity),
       "protection_decision" => protection_decision["protection_decision"],
@@ -547,10 +574,16 @@ defmodule Orbital.Activity.Timeline.Normalize do
     |> Map.merge(facets.hints)
     |> Map.merge(activity_source_window_context(activity))
     |> Map.merge(facets.product)
-    |> Map.merge(activity_observation_quality_context(activity))
+    |> Map.merge(
+      Sparse.include(
+        facets.active,
+        :observation_evidence,
+        activity_observation_quality_context(activity)
+      )
+    )
     |> Map.merge(facets.orientation)
     |> Map.merge(facets.operational)
-    |> Map.merge(activity_feedback_context(activity))
+    |> Map.merge(Sparse.include(facets.active, :feedback, activity_feedback_context(activity)))
     |> Map.merge(relationships)
     |> Map.merge(activity_template_context(activity))
     |> Map.put("timeline_identity", identity)
@@ -707,6 +740,7 @@ defmodule Orbital.Activity.Timeline.Normalize do
     preserve_approved? = Keyword.get(opts, :preserve_approved?, true)
     preserve_executed? = Keyword.get(opts, :preserve_executed?, true)
     allow_locked_changes? = Keyword.get(opts, :allow_locked_changes?, false)
+    protected? = protected_by_lock_or_approval?(activity)
 
     cond do
       activity["invalid_activity_input"] == true ->
@@ -730,7 +764,7 @@ defmodule Orbital.Activity.Timeline.Normalize do
           "reason" => "activity_already_#{status}"
         }
 
-      protected_by_lock_or_approval?(activity) and preserve_approved? and
+      protected? and preserve_approved? and
         not allow_locked_changes? and
           Orbital.Activity.Lifecycle.repairable?(status) ->
         %{
@@ -739,7 +773,7 @@ defmodule Orbital.Activity.Timeline.Normalize do
           "reason" => "realized_status_#{status}_requires_repair_review"
         }
 
-      protected_by_lock_or_approval?(activity) and preserve_approved? and
+      protected? and preserve_approved? and
           not allow_locked_changes? ->
         %{
           "protection_decision" => "preserve",
@@ -747,7 +781,7 @@ defmodule Orbital.Activity.Timeline.Normalize do
           "reason" => "activity_locked_or_approved"
         }
 
-      protected_by_lock_or_approval?(activity) and allow_locked_changes? ->
+      protected? and allow_locked_changes? ->
         %{
           "protection_decision" => "review_change",
           "protection_category" => "locked_or_approved",

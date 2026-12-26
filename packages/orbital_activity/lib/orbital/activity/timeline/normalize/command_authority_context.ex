@@ -7,15 +7,11 @@ defmodule Orbital.Activity.Timeline.Normalize.CommandAuthorityContext do
     authority_granted authority_status command_authority_status command_authorized
     command_authorized? command_safety_checked command_safety_checked? command_safety_status
     required_authority required_escalation_authority safety_checked safety_status
-  ) |> Map.from_keys(true)
+  )
+
+  def inputs, do: @inputs
 
   def build(activity) do
-    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
-      do: project(activity),
-      else: %{}
-  end
-
-  defp project(activity) do
     %{
       "command_authority_status" =>
         first_scalar_string(activity, ["command_authority_status", "authority_status"]),

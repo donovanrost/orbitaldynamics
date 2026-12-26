@@ -9,15 +9,11 @@ defmodule Orbital.Activity.Timeline.Normalize.ThroughputContext do
     duration_s estimated_downlink_mb estimated_throughput_mb planned_estimated_throughput_mb
     rate_unit received_rate_mb_s received_rate_mbps received_throughput_mb
     throughput_completion_fraction throughput_delta_mb
-  ) |> Map.from_keys(true)
+  )
+
+  def inputs, do: @inputs
 
   def build(activity) do
-    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
-      do: project(activity),
-      else: %{}
-  end
-
-  defp project(activity) do
     planned = planned_estimated_throughput_mb(activity)
     derivation = actual_data_rate_throughput_derivation(activity)
 

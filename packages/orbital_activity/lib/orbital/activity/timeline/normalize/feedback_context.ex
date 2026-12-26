@@ -9,15 +9,11 @@ defmodule Orbital.Activity.Timeline.Normalize.FeedbackContext do
     feedback_weight feedback_weight_source maneuver_result maneuver_success
     maneuver_success_factor maneuver_success_factor_source observation_result observation_success
     observation_success_factor observation_success_factor_source
-  ) |> Map.from_keys(true)
+  )
+
+  def inputs, do: @inputs
 
   def build(activity, provider_result_map_value_keys) do
-    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
-      do: project(activity, provider_result_map_value_keys),
-      else: %{}
-  end
-
-  defp project(activity, provider_result_map_value_keys) do
     %{
       "contact_success" => first_boolean(activity, ["contact_success"]),
       "contact_result" =>

@@ -1,6 +1,10 @@
 defmodule Orbital.Activity.Timeline.Normalize.BooleanPolicy do
   @moduledoc false
 
+  def locked?(activity)
+      when is_map(activity) and not is_map_key(activity, "locked") and
+             not is_map_key(activity, "metadata"), do: false
+
   def locked?(activity) do
     truthy?(activity["locked"]) || truthy?(get_in(activity, ["metadata", "locked"]))
   end
@@ -10,6 +14,11 @@ defmodule Orbital.Activity.Timeline.Normalize.BooleanPolicy do
     |> first_present_boolean_value(["allow_overlap", "allow_overlap?"])
     |> boolean_value()
   end
+
+  def approved?(activity)
+      when is_map(activity) and not is_map_key(activity, "approved") and
+             not is_map_key(activity, "approval_status") and not is_map_key(activity, "metadata"),
+      do: false
 
   def approved?(activity) do
     approval_status = Orbital.Activity.Lifecycle.row_approval_status(activity)

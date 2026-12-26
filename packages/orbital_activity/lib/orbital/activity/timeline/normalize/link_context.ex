@@ -11,15 +11,11 @@ defmodule Orbital.Activity.Timeline.Normalize.LinkContext do
     eb_no_db ebn0_db frame_loss_rate frequency_band link_margin_d_b link_margin_db link_protocol
     link_quality_status modulation packet_loss_rate polarization received_rate_mb_s
     received_rate_mbps rf_band rf_status snr_db symbol_lock symbol_locked
-  ) |> Map.from_keys(true)
+  )
+
+  def inputs, do: @inputs
 
   def build(activity) do
-    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
-      do: project(activity),
-      else: %{}
-  end
-
-  defp project(activity) do
     %{
       "link_protocol" => first_scalar_string(activity, ["link_protocol"]),
       "frequency_band" => first_scalar_string(activity, ["frequency_band", "rf_band"]),

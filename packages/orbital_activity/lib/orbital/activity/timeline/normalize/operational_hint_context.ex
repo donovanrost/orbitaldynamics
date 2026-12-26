@@ -6,15 +6,11 @@ defmodule Orbital.Activity.Timeline.Normalize.OperationalHintContext do
   @inputs ~w(
     activity_template cooldown_duration_s operational_hints setup_duration_s
     telemetry_confirmation_required telemetry_confirmation_required? telemetry_confirmation_status
-  ) |> Map.from_keys(true)
+  )
+
+  def inputs, do: @inputs
 
   def build(activity) do
-    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
-      do: project(activity),
-      else: %{}
-  end
-
-  defp project(activity) do
     %{
       "setup_duration_s" => number(activity, "setup_duration_s"),
       "cooldown_duration_s" => number(activity, "cooldown_duration_s"),
