@@ -19,7 +19,8 @@ defmodule Orbital.Activity.Timeline.IntegrityAnnotation do
       is_map_key(row, "duplicate_dependency_timeline_ids") or
       is_map_key(row, "duplicate_exclusivity_activity_ids") or
       is_map_key(row, "duplicate_exclusivity_timeline_ids") or
-      is_map_key(row, "exclusivity_group")
+      is_map_key(row, "exclusivity_group") or
+      match?(%{"activity_context" => %{"exclusivity_group" => _}}, row)
   end
 
   defp check(rows, validate_missing_dependencies?) do

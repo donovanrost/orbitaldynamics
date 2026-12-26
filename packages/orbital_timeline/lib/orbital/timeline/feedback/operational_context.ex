@@ -134,23 +134,17 @@ defmodule Orbital.Timeline.Feedback.OperationalContext do
       "command_authority_status" =>
         first_string(activity, [
           "command_authority_status",
-          "authority_status",
-          ["metadata", "command_authority_status"],
-          ["metadata", "authority_status"]
+          "authority_status"
         ]),
       "required_authority" =>
         first_string(activity, [
           "required_authority",
-          "required_escalation_authority",
-          ["metadata", "required_authority"],
-          ["metadata", "required_escalation_authority"]
+          "required_escalation_authority"
         ]),
       "command_safety_status" =>
         first_string(activity, [
           "command_safety_status",
-          "safety_status",
-          ["metadata", "command_safety_status"],
-          ["metadata", "safety_status"]
+          "safety_status"
         ]),
       "command_authorized" =>
         first_boolean(activity, [

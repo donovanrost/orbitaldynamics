@@ -97,10 +97,7 @@ defmodule Orbital.Timeline.Feedback.ExecutionUncertainty do
     Orbital.Timeline.Feedback.RealizedIdentity.first_value(activity, [
       "delta_v_km_s",
       "actual_delta_v_km_s",
-      "executed_delta_v_km_s",
-      ["metadata", "delta_v_km_s"],
-      ["metadata", "actual_delta_v_km_s"],
-      ["metadata", "executed_delta_v_km_s"]
+      "executed_delta_v_km_s"
     ])
     |> numeric_triplet()
   end

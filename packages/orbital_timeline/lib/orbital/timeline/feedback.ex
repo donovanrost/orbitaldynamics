@@ -567,6 +567,10 @@ defmodule Orbital.Timeline.Feedback do
     |> Enum.sort_by(& &1["id"])
   end
 
+  defp realized_issue(%{"metadata" => metadata})
+       when not is_map(metadata) and not is_nil(metadata),
+       do: "invalid_realized_feedback_metadata"
+
   defp realized_issue(activity) do
     realized_input_identity_issue(activity) ||
       if not realized_status_supported?(activity), do: invalid_realized_status_reason(activity)

@@ -130,6 +130,20 @@ defmodule Orbital.Campaign.FeedbackParityTest do
            }
   end
 
+  test "malformed realized metadata is reported regardless of optional lifecycle fields" do
+    for metadata <- ["note", [], false, 0],
+        extras <- [%{}, %{"locked" => true, "executed" => true, "spacecraft_id" => "sc1"}] do
+      input = Map.merge(extras, %{"id" => "r1", "status" => "completed", "metadata" => metadata})
+      [row] = Feedback.reconciliation([], [input])["rows"]
+      assert row["realized_activity"] == input
+      assert row["realized_status"] == "invalid"
+      assert row["invalid_realized_feedback_input_reason"] == "invalid_realized_feedback_metadata"
+
+      assert row["activity_id"] ==
+               "invalid_realized_feedback:invalid_realized_feedback_metadata:1"
+    end
+  end
+
   test "equal realized ids retain last-delivery precedence for typed planned activities" do
     typed =
       Orbital.Activity.from_map!(%{

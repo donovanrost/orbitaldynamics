@@ -41,7 +41,7 @@ defmodule Orbital.Timeline.Feedback.ResourceFeedback do
 
   defp nested_id(source, key) do
     case source do
-      %{^key => nested} -> FeedbackAggregation.stable_identifier(nested["spacecraft_id"])
+      %{^key => %{"spacecraft_id" => id}} -> FeedbackAggregation.stable_identifier(id)
       _ -> nil
     end
   end

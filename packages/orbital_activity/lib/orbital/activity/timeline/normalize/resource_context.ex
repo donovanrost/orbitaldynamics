@@ -38,12 +38,7 @@ defmodule Orbital.Activity.Timeline.Normalize.ResourceContext do
           "energy_generated_wh",
           "estimated_energy_generated_wh",
           "estimated_battery_energy_generated_wh",
-          "planned_energy_generated_wh",
-          ["metadata", "battery_energy_generated_wh"],
-          ["metadata", "energy_generated_wh"],
-          ["metadata", "estimated_energy_generated_wh"],
-          ["metadata", "estimated_battery_energy_generated_wh"],
-          ["metadata", "planned_energy_generated_wh"]
+          "planned_energy_generated_wh"
         ]),
       "battery_state_of_charge" => first_number(activity, ["battery_state_of_charge"]),
       "spacecraft_available" => first_boolean(activity, ["spacecraft_available"]),

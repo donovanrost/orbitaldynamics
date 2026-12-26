@@ -41,41 +41,26 @@ defmodule Orbital.Timeline.Feedback.LinkContext do
       "link_protocol" =>
         first_string(activity, [
           "link_protocol",
-          "protocol",
-          ["link", "protocol"],
-          ["communications", "protocol"],
-          ["metadata", "link_protocol"]
+          "protocol"
         ]),
       "frequency_band" =>
         first_string(activity, [
           "frequency_band",
-          "rf_band",
-          ["link", "frequency_band"],
-          ["communications", "frequency_band"],
-          ["metadata", "frequency_band"]
+          "rf_band"
         ]),
       "modulation" =>
         first_string(activity, [
           "modulation",
-          "modulation_scheme",
-          ["link", "modulation"],
-          ["communications", "modulation"],
-          ["metadata", "modulation"]
+          "modulation_scheme"
         ]),
       "coding_scheme" =>
         first_string(activity, [
           "coding_scheme",
-          "coding",
-          ["link", "coding_scheme"],
-          ["communications", "coding_scheme"],
-          ["metadata", "coding_scheme"]
+          "coding"
         ]),
       "polarization" =>
         first_string(activity, [
-          "polarization",
-          ["link", "polarization"],
-          ["communications", "polarization"],
-          ["metadata", "polarization"]
+          "polarization"
         ]),
       "data_rate_mbps" => Throughput.data_rate_mbps(activity),
       "link_margin_db" =>
@@ -144,10 +129,7 @@ defmodule Orbital.Timeline.Feedback.LinkContext do
       "link_quality_status" =>
         first_string(activity, [
           "link_quality_status",
-          "rf_status",
-          ["link", "quality_status"],
-          ["communications", "link_quality_status"],
-          ["metadata", "link_quality_status"]
+          "rf_status"
         ])
     }
     |> ArtifactValue.compact_map()
