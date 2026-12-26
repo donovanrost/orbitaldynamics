@@ -417,8 +417,9 @@ including edits made before field preparation.
 
 Force evidence records the source hash, format, model, degree and order,
 physical constants, normalization, tide system, backend and orientation.
-The declared permanent tide system is preserved. The model applies no tide
-correction and rejects time-variable records and unnormalized data.
+The static loader preserves the declared tide system and rejects time-variable
+records and unnormalized data. Set the optional [tidal gravity](tidal_gravity.md)
+configuration to add solid Earth, ocean and pole corrections with analytic partials.
 
 An IERS timeline maps EME2000 positions to terrestrial axes at each stage. Its
 coverage must include every item's integration span. The force transforms the

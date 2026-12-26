@@ -6,6 +6,8 @@ Astrodynamics: environment and frame providers, force models, the propagator beh
 
 See [Composable numerical propagation](docs/numerical_propagation.md) for ordered forces, integrators, packed fleet batches and checkpoints.
 
+See [Tidal gravity](docs/tidal_gravity.md) for the optional solid Earth, ocean and pole corrections, input conventions and validation.
+
 ## Main modules
 
 - `Orbital.Astro.Scenario`, `Orbital.Astro.ScenarioRunner`, `Orbital.Astro.ScenarioSupervisor`

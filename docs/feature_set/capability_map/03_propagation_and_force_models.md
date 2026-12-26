@@ -62,7 +62,10 @@
 - `near-term`: adaptive/root-solved event workflows beyond scalar two-body
   step-doubling, richer maneuver uncertainty propagation beyond review metadata,
   and cleaner backend contracts for shape and capability limits.
-- `later`: higher-order gravity, higher-fidelity combined propagation, solar radiation
+- `implemented`: fully normalized spherical harmonics through degree and order
+  360 with optional [solid Earth, ocean and pole tides](../../../packages/orbital_astro/docs/tidal_gravity.md),
+  analytic position partials and caller-supplied ocean models.
+- `later`: higher-fidelity combined propagation, solar radiation
   pressure, third-body perturbations, finite burns, native/NIF
   kernels, and external high-fidelity backend adapters.
 - `out of scope`: hiding model fidelity behind an opaque universal propagator.
