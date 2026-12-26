@@ -393,49 +393,33 @@ defmodule Orbital.Artifact.Encoding do
       ~s({"a":[true,null,"x"],"b":1})
   """
   @spec canonical_json(term()) :: iodata()
-  def canonical_json(value), do: json(value, [])
+  def canonical_json(value) do
+    json(value, &json/2)
+  catch
+    {:json_key_error, reason, map, key} ->
+      path = locate_map(value, map, [])
+      raise ArgumentError, "#{reason} JSON key at #{inspect(Enum.reverse([key | path]))}"
+  end
 
   defp json(%type{} = value, _) when type in [Date, Time, NaiveDateTime, DateTime],
     do: :json.encode(stringify_keys(value))
 
-  defp json(%_{} = struct, path), do: json(Map.from_struct(struct), path)
+  defp json(%_{} = struct, encode), do: json(Map.from_struct(struct), encode)
 
-  defp json(%{} = map, path) do
+  defp json(%{} = map, encode) do
     pairs = :maps.to_list(map)
 
     sorted =
       if Enum.all?(pairs, fn {key, _} -> is_binary(key) end) do
         :lists.keysort(1, pairs)
       else
-        Enum.map(pairs, fn {key, v} ->
-          name =
-            cond do
-              is_binary(key) ->
-                key
-
-              is_atom(key) ->
-                Atom.to_string(key)
-
-              is_integer(key) ->
-                Integer.to_string(key)
-
-              true ->
-                raise ArgumentError,
-                      "unsupported JSON key at #{inspect(Enum.reverse([key | path]))}"
-            end
-
-          {name, v}
-        end)
+        pairs
+        |> Enum.map(fn {key, v} -> {json_key(key, map), v} end)
         |> then(&:lists.keysort(1, &1))
-        |> unique_keys!(path)
+        |> unique_keys!(map)
       end
 
-    entries = for {key, value} <- sorted, do: [:json.encode(key), ?:, json(value, [key | path])]
-    [?{, Enum.intersperse(entries, ?,), ?}]
-  end
-
-  defp json(values, path) when is_list(values) do
-    [?[, Enum.with_index(values, fn v, i -> json(v, [i | path]) end) |> Enum.intersperse(?,), ?]]
+    :json.encode_key_value_list(sorted, encode)
   end
 
   defp json(nil, _), do: "null"
@@ -445,18 +429,42 @@ defmodule Orbital.Artifact.Encoding do
   defp json(value, _) when is_atom(value),
     do: :json.encode(Orbital.Artifact.Identifier.name(value))
 
-  defp json(value, _), do: :json.encode(value)
+  defp json(value, encode), do: :json.encode_value(value, encode)
 
-  defp unique_keys!(pairs, path) do
+  defp json_key(key, _) when is_binary(key), do: key
+  defp json_key(key, _) when is_atom(key), do: Atom.to_string(key)
+  defp json_key(key, _) when is_integer(key), do: Integer.to_string(key)
+  defp json_key(key, map), do: throw({:json_key_error, "unsupported", map, key})
+
+  defp unique_keys!(pairs, map) do
     Enum.reduce(pairs, nil, fn {key, _}, previous ->
-      if key == previous,
-        do: raise(ArgumentError, "duplicate JSON key at #{inspect(Enum.reverse([key | path]))}")
-
+      if key == previous, do: throw({:json_key_error, "duplicate", map, key})
       key
     end)
 
     pairs
   end
+
+  # Reconstruct a diagnostic path only for rejected inputs.
+  defp locate_map(%_{} = struct, target, path),
+    do: locate_map(Map.from_struct(struct), target, path)
+
+  defp locate_map(target, target, path), do: path
+
+  defp locate_map(map, target, path) when is_map(map) do
+    Enum.find_value(map, fn {key, child} ->
+      if is_binary(key) or is_atom(key) or is_integer(key),
+        do: locate_map(child, target, [json_key(key, map) | path])
+    end)
+  end
+
+  defp locate_map(list, target, path) when is_list(list) do
+    list
+    |> Enum.with_index()
+    |> Enum.find_value(fn {child, i} -> locate_map(child, target, [i | path]) end)
+  end
+
+  defp locate_map(_, _, _), do: nil
 
   @doc """
   Lowercase hexadecimal SHA-256 digest of binary or iodata.

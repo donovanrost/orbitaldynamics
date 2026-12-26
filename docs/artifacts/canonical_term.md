@@ -14,7 +14,8 @@ the producer.
 spaces between tokens, a BOM or a trailing newline. `Encoding.content_digest/1`
 is lowercase SHA-256 of exactly those bytes. Sort object keys by unsigned
 UTF-8 bytes. Elixir callers may also supply atom keys (their names) and
-integer keys (decimal strings). Reject other keys and collisions after
+integer keys (decimal strings). The keys `nil`, `true` and `false` become
+`"nil"`, `"true"` and `"false"`. Reject other keys and collisions after
 conversion. Arrays retain order. Both `nil` and `:null` values become null.
 Booleans stay booleans. Other atom values become strings, using the declared
 artifact identifier for a module. Date, Time, NaiveDateTime and DateTime
@@ -29,7 +30,7 @@ decimal digits, retaining a decimal point with at least one fractional digit.
 Preserve `-0.0`. Scientific notation has one leading digit, lowercase `e`,
 no plus sign and no exponent padding. Use it at absolute values at least
 2^53. Below that threshold use the shorter form, preferring fixed on a tie.
-For example, 1000.0 stays fixed and 10000.0 becomes `1.0e4`. A reader that
+For example, 100.0 stays fixed on a tie and 1000.0 becomes `1.0e3`. A reader that
 merges integer and float tokens (including ordinary JavaScript JSON.parse)
 cannot generally reproduce either profile. Preserve the tokens and large
 integer precision.

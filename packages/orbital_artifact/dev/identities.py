@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import math
+import struct
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -40,6 +41,21 @@ def canonical(x):
     return json.dumps(x)
 
 
+def float_vectors():
+    # Deterministic bit patterns, independent of the host PRNG and decimal parser.
+    bits = [hashlib.sha256(f"orbital.json.v1/{i}".encode()).digest()[:8] for i in range(256)]
+    bits.extend([bytes.fromhex(h) for h in ("0000000000000001", "8000000000000002",
+                                           "000fffffffffffff", "0010000000000000")])
+    for x in [2**53, 1e-16, *(float(f"1e{k}") for k in range(-10, 23))]:
+        center = int.from_bytes(struct.pack(">d", x), "big")
+        bits.extend((center + offset).to_bytes(8, "big") for offset in (-1, 0, 1))
+    pairs = [(b.hex(), struct.unpack(">d", b)[0]) for b in bits]
+    pairs = [(h, x) for h, x in pairs if math.isfinite(x)]
+    wire = canonical([x for _, x in pairs])
+    return dict(binary64=[h for h, _ in pairs], wire=wire,
+                sha256=hashlib.sha256(wire.encode()).hexdigest())
+
+
 def vectors():
     cases = [
         [0.0, -0.0, 1.0, 1, 2**100, 5e-324, 1.7976931348623157e308],
@@ -49,7 +65,7 @@ def vectors():
         "".join(map(chr, range(32))) + '/"\\\u2028\u2029',
     ]
     return [dict(value=v, wire=canonical(v), sha256=hashlib.sha256(canonical(v).encode()).hexdigest())
-            for v in cases]
+            for v in cases] + [float_vectors()]
 
 
 def term(x, null=None):

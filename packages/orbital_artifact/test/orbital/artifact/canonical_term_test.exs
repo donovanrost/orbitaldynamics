@@ -5,10 +5,22 @@ defmodule Orbital.Artifact.CanonicalTermTest do
 
   test "independent compact JSON profile vectors" do
     for row <- File.read!("dev/canonical_json.json") |> :json.decode() do
-      assert IO.iodata_to_binary(Orbital.Artifact.Encoding.canonical_json(row["value"])) ==
+      value =
+        case row do
+          %{"value" => value} ->
+            value
+
+          %{"binary64" => bits} ->
+            Enum.map(bits, fn hex ->
+              <<x::float>> = Base.decode16!(hex, case: :lower)
+              x
+            end)
+        end
+
+      assert IO.iodata_to_binary(Orbital.Artifact.Encoding.canonical_json(value)) ==
                row["wire"]
 
-      assert Orbital.Artifact.Encoding.content_digest(row["value"]) == row["sha256"]
+      assert Orbital.Artifact.Encoding.content_digest(value) == row["sha256"]
     end
   end
 
