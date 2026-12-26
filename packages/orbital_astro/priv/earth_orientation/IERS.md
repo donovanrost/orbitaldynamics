@@ -30,3 +30,22 @@ used here are `test/fortran/{CNMTX,ORTHO_EOP}.F` and
   LOD and negative UT1 derivative differ by 0.259 and 0.184 µs/day in the
   two header examples because the columns are rounded separately. State
   transforms use the derivative.
+
+## Station displacements
+
+These independent adaptations use the same notice and licence above. The
+[Chapter 7 routines](https://github.com/varenius/ascot/tree/affdd0b35bec9947e7e0ebde60ae175fcb5b6eb2/src/iers)
+supply the DEHANTTIDEINEL model and STEP2DIU / STEP2LON rows in
+`step2diu.txt` and `step2lon.txt`. The five integer multipliers precede
+the four millimetre coefficients in routine order. Solid factors out
+station longitude, combines the ST1IDIU, ST1ISEM and ST1L1 corrections in
+a local basis and differentiates with a one-second stencil.
+
+The [HARDISP sources](https://github.com/craigmillernz/pyhardisp/tree/f436adfa3de7e7650e5e20d9b8344e43eb9a31ad/src)
+supply the 342 ADMINT Doodson rows and signed Cartwright–Edden amplitudes
+in `admint.txt`. Admittance precomputes double-precision spline weights
+at J2000. Ocean evaluates each epoch directly with analytic rates instead
+of recurring on a uniform grid. Arguments uses the frame model's full
+precision lunar polynomials for TDFRPH. Both models use UT1 for Earth
+rotation. The reference cases in test/fixtures/station_motion come from
+the routine headers and use UTC for the hour angle.

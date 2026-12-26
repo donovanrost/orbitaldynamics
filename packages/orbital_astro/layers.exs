@@ -9,13 +9,16 @@
        "orbital/astro/scenario_supervisor"
      ]
    ]},
-  {:earth_orientation, [paths: ["orbital/astro/earth_orientation"]]},
+  {:earth_orientation,
+   [paths: ["orbital/astro/earth_orientation", "orbital/astro/tides/arguments"]]},
   {:reference_data, [paths: ["orbital/astro/reference_data"]]},
   # Environment models, propagation and scenarios.
   {:dynamics,
    [
      paths: [
        "orbital/astro/access_geometry",
+       "orbital/astro/station_motion",
+       "orbital/astro/tides/bodies",
        "orbital/astro/orbit_design",
        "orbital/astro/constellation",
        "orbital/astro/assumed_covariance",

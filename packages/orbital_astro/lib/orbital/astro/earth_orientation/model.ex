@@ -288,6 +288,16 @@ defmodule Orbital.Astro.EarthOrientation.Model do
 
   @doc "IAU 2006 GMST; both arguments are seconds since J2000 in the indicated scales."
   def gmst06(ut1_seconds, tt_seconds), do: wrapped(era(ut1_seconds) + precession_ra(tt_seconds))
+
+  def gmst06_rate(tt_seconds, ut1_speed) do
+    t = centuries(tt_seconds)
+
+    @tau * 1.00273781191135448 * ut1_speed / 86400 +
+      @as2r *
+        poly(t, [-5 * 0.0000000368, -4 * 0.000029956, -3 * 0.00000044, 2 * 1.3915817, 4612.156534]) /
+        3_155_760_000
+  end
+
   def gst06(ut1_seconds, tt_seconds), do: wrapped(era(ut1_seconds) - eo06(tt_seconds))
 
   def ee06(tt_seconds) do
