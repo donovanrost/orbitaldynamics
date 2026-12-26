@@ -1,6 +1,6 @@
 defmodule Orbital.OrbitData.Tle do
   @moduledoc """
-  Reads fixed-column two- and three-line general perturbations element sets.
+  Reads and writes fixed-column two- and three-line general perturbations element sets.
   The optional name line may start with `0 `. Source positions count physical
   lines, including comments and blanks. A stream consumes an enumerable of
   individual lines, such as `File.stream!(path)`.
@@ -24,6 +24,24 @@ defmodule Orbital.OrbitData.Tle do
   end
 
   defstruct [:elements, :line1, :line2, :line_numbers, :epoch_token, :trailing, :diagnostics]
+
+  @doc "Writes one LF-terminated element set. See the package README for field grids and policies."
+  def encode(elements, opts \\ []),
+    do: __MODULE__.Writer.encode(elements, __MODULE__.Writer.options(opts))
+
+  @doc "Writes ordered sets in chunks to a collectable. The report includes its final output."
+  def encode_many(elements, target, opts \\ []) do
+    {policy, opts} = Keyword.pop(opts, :on_row_error, :halt)
+    config = __MODULE__.Writer.options(opts)
+
+    Orbital.OrbitData.ElementBatch.write(
+      elements,
+      target,
+      policy,
+      &__MODULE__.Writer.encode(&1, config),
+      & &1.catalog_number
+    )
+  end
 
   @doc "Decodes exactly one element set from text or a list of physical lines."
   def decode(source, opts \\ []) when is_binary(source) or is_list(source) do
@@ -186,7 +204,7 @@ defmodule Orbital.OrbitData.Tle do
       end)
 
   defp trailer(<<body::binary-size(68), tail::binary>>, n, policy, trailing) do
-    expected = rem(sum(body, 0), 10)
+    expected = checksum(body)
 
     {digit, suffix} =
       case tail do
@@ -222,6 +240,9 @@ defmodule Orbital.OrbitData.Tle do
       true -> fail(n, 70..(69 + byte_size(suffix)), :trailing, :unexpected_text)
     end
   end
+
+  @doc false
+  def checksum(body), do: rem(sum(body, 0), 10)
 
   defp sum(<<>>, acc), do: acc
   defp sum(<<d, rest::binary>>, acc) when d in ?0..?9, do: sum(rest, acc + d - ?0)
