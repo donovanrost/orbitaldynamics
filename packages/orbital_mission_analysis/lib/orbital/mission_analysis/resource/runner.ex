@@ -548,6 +548,9 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   # For fixed mode and generation inputs, adding the same increment and
   # clipping to [0, capacity] preserves order. A reserve breach starting
   # full therefore also occurs (or occurred earlier) on the real timeline.
+  defp energy_screen(_, [%{session: %{generation_session: %{shadow: _}}}], _, _, _, _, cache),
+    do: {nil, cache}
+
   defp energy_screen(
          _,
          [%{module: Battery, session: %{storage: :equivalent_circuit}}],
@@ -642,6 +645,9 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   end
 
   defp energy_screen(_, _, _, _, _, _, cache), do: {nil, cache}
+
+  defp route_proof(_, [%{session: %{generation_session: %{shadow: _}}}], _, _, _, _, cache, _),
+    do: {nil, cache}
 
   defp route_proof(
          _,
@@ -882,15 +888,87 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     end)
   end
 
+  defp shadow_grids(shaded, asset, segments, boundaries, policy, state_at, cache, native) do
+    sample = fn seg, t, ctx ->
+      if ctx.resource.evaluations >= ctx.resource.policy.max_evaluations,
+        do: throw({:shadow_search, ctx})
+
+      case input(asset, seg, t, state_at, charge(ctx)) do
+        {:ok, i, ctx} -> {i, ctx}
+        {_, _, ctx} -> throw({:shadow_search, ctx})
+      end
+    end
+
+    {fixed, moving} = Enum.split_with(shaded, fn {_, s} -> not is_map_key(s, :drives) end)
+
+    search = fn models, parents, cache ->
+      Enum.map_reduce(models, cache, fn {id, solar}, ctx ->
+        if solar.scene == nil, do: throw({:shadow_search, ctx})
+
+        {events, plans, ctx} =
+          Budget.time_stage("shadow_search", fn ->
+            Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow.Search.run(
+              solar,
+              parents,
+              sample,
+              ctx
+            )
+          end)
+
+        {{id, events, plans}, ctx}
+      end)
+    end
+
+    {static, cache} = search.(fixed, Enum.map(segments, &{&1, &1.start, &1.stop}), cache)
+
+    Enum.map_reduce(policy.resources.sample_steps_s, cache, fn step, ctx ->
+      {dynamic, ctx} =
+        if moving == [] do
+          {[], ctx}
+        else
+          case compact_intervals(
+                 segments,
+                 boundaries,
+                 step,
+                 policy.resources.max_intervals_per_asset
+               ) do
+            {:ok, parents} -> search.(moving, parents, ctx)
+            _ -> throw({:shadow_search, ctx})
+          end
+        end
+
+      results = static ++ dynamic
+      edges = for {_, events, _} <- results, event <- events, do: event["epoch_s"]
+      splits = Enum.sort(Enum.uniq(boundaries ++ edges))
+      single = put_in(policy.resources.sample_steps_s, [step])
+      [{_, grid}] = sample_grids(segments, splits, single, native)
+      {{step, {:shadow, grid, results}}, ctx}
+    end)
+  catch
+    {:shadow_search, ctx} ->
+      {Enum.map(
+         policy.resources.sample_steps_s,
+         &{&1, {:unknown, :structural_shadow_search_incomplete}}
+       ), ctx}
+  end
+
   @doc false
   def sampled(asset, segments, boundaries, models, policy, state_at, cache, idle?) do
+    shaded =
+      for %{id: id, session: %{generation_session: %{shadow: _} = solar}} <- models,
+          do: {id, solar}
+
     models = ThermalNetwork.pair(models)
     {models, native} = Strategy.prepare(models, asset, policy, state_at, cache, idle?)
     models = TerminalBound.prepare(models, asset, segments, policy, state_at, cache, idle?)
-    grids = sample_grids(segments, boundaries, policy, native)
+
+    {grids, cache} =
+      if shaded == [],
+        do: {sample_grids(segments, boundaries, policy, native), cache},
+        else: shadow_grids(shaded, asset, segments, boundaries, policy, state_at, cache, native)
 
     proofs =
-      if idle? and cache[:idle_battery_source] do
+      if shaded == [] and idle? and cache[:idle_battery_source] do
         {recorders, others} =
           Enum.split_with(models, &(&1.module == Orbital.MissionAnalysis.Resource.DataStorage))
 
@@ -951,8 +1029,30 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
             else: grid
 
         case grid do
-          {:unknown, reason} -> {unknown_level(step, policy, reason), cache}
-          {:ok, intervals} -> level(asset, model, intervals, step, policy, state_at, cache)
+          {:shadow, {:unknown, reason}, _} ->
+            {unknown_level(step, policy, reason), cache}
+
+          {:shadow, {:ok, intervals}, results} ->
+            id =
+              case model.session do
+                %{battery: %{id: id}} -> id
+                _ -> model.id
+              end
+
+            {_, events, plans} = List.keyfind(results, id, 0, {id, [], []})
+            model = put_in(model.strategy.reusable, false)
+
+            model =
+              if plans == [], do: model, else: Map.put(model, :shadow_plans, List.to_tuple(plans))
+
+            {row, cache} = level(asset, model, intervals, step, policy, state_at, cache)
+            {Map.put(row, "structural_contacts", events), cache}
+
+          {:unknown, reason} ->
+            {unknown_level(step, policy, reason), cache}
+
+          {:ok, intervals} ->
+            level(asset, model, intervals, step, policy, state_at, cache)
         end
       end)
 
@@ -1258,6 +1358,13 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     end)
   end
 
+  defp parent(plans, _, i, i), do: elem(plans, i)
+
+  defp parent(plans, t, i, j) do
+    m = div(i + j, 2)
+    if t < elem(elem(plans, m), 1), do: parent(plans, t, i, m), else: parent(plans, t, m + 1, j)
+  end
+
   defp level(asset, model, intervals, step, policy, state_at, cache) do
     start = Orbital.Foundation.Epoch.to_seconds(policy.horizon.start)
     stop = Orbital.Foundation.Epoch.to_seconds(policy.horizon.stop)
@@ -1325,6 +1432,16 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
                           %{battery: %{session: %{generation_session: %{electrical: _}}}},
                           model.session
                         )), do: Map.put(input, :full_resource_evidence, true), else: input
+
+              input =
+                if is_map_key(model, :shadow_plans) and b > a do
+                  {origin, _, plans} =
+                    parent(model.shadow_plans, midpoint, 0, tuple_size(model.shadow_plans) - 1)
+
+                  Map.put(input, :shadow_parent, {origin, plans})
+                else
+                  input
+                end
 
               {next, result, cache} = call(model, acc.state, input, b - a, cache)
               status = Result.status(result)

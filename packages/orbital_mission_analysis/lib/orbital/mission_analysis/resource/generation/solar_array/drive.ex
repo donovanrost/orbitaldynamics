@@ -32,11 +32,30 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Drive do
     }
   end
 
-  def step(d, old, mode, id, r, sun, dt, flux) do
+  def step(d, old, mode, id, r, sun, dt, flux, input \\ %{}) do
     drive = inertial(d, r)
     override = get_in(mode, ["parameters", "array_commands", id])
     state = Enum.zip(old["angles_deg"], old["rates_deg_s"])
-    step = A.advance(drive, state, sun, dt, override)
+
+    {step, elapsed} =
+      case input[:shadow_parent] do
+        nil ->
+          {A.advance(drive, state, sun, dt, override), dt}
+
+        {origin, plans} ->
+          p = plans[id]
+          elapsed = input.interval_end_s - origin
+          mid = Enum.map(p.moves, &A.at(&1, input.epoch_s - origin))
+
+          final =
+            for m <- p.moves do
+              {x, v, _, _} = A.at(m, elapsed)
+              {x, v}
+            end
+
+          {%{p | mid: mid, final: final}, elapsed}
+      end
+
     angles = Enum.map(step.mid, &elem(&1, 0))
     normal = A.normal(drive, angles)
     cosine = min(1.0, max(-1.0, V.dot(normal, sun)))
@@ -44,7 +63,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Drive do
 
     {speed, accel} =
       Enum.reduce(step.moves, {old["peak_rate_deg_s"], old["peak_accel_deg_s2"]}, fn m, {v, a} ->
-        {p, q} = A.peaks(m, dt)
+        {p, q} = A.peaks(m, elapsed)
         {max(v, p), max(a, q)}
       end)
 

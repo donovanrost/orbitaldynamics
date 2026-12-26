@@ -9,7 +9,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   alias Orbital.Astro.EarthOrientation.Matrix
   alias Orbital.Foundation.Quaternion, as: Q
 
-  alias __MODULE__.{Drive, Electrical, Rating}
+  alias __MODULE__.{Drive, Electrical, Rating, Shadow}
 
   @doc false
   def solar_contacts(refinement, asset, %{scene: scene} = solar, source) do
@@ -151,6 +151,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
   def prepare(asset, context, c) do
     electrical? = is_map(c) and Map.has_key?(c, "electrical")
+    shaded = electrical? and Map.has_key?(c, "structure")
+    extra = if shaded, do: ~w(structure group_illumination), else: []
     variant = if electrical?, do: ~w(electrical), else: ~w(bus_efficiency)
 
     rated =
@@ -162,6 +164,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
       c,
       ~w(kind panels shadow_model) ++
         variant ++
+        extra ++
         Map.keys(
           Map.take(
             c,
@@ -170,7 +173,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
         ) ++
         if(c["shadow_model"] == "finite_sun",
           do: ~w(solar_radius_km event_search),
-          else: []
+          else: if(shaded, do: ["event_search"], else: [])
         ),
       "solar array"
     )
@@ -197,7 +200,10 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
         Support.fields!(
           p,
-          ~w(id area_m2 normal_body) ++ keys ++ Map.keys(Map.take(p, ["drive"])),
+          ~w(id area_m2 normal_body) ++
+            keys ++
+            if(shaded, do: ~w(origin_body_m in_plane_body outline_m), else: []) ++
+            Map.keys(Map.take(p, ["drive"])),
           "solar panel"
         )
 
@@ -220,7 +226,11 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
     drives =
       for {p, panel} <- Enum.zip(c["panels"], panels), Map.has_key?(p, "drive"), into: %{} do
-        {panel.id, Orbital.Attitude.Articulation.new!(panel.normal, p["drive"])}
+        {panel.id,
+         Orbital.Attitude.Articulation.new!(
+           panel.normal,
+           if(shaded, do: Shadow.drive!(p["drive"]), else: p["drive"])
+         )}
       end
 
     commands = Map.get(c, "array_commands", %{})
@@ -241,12 +251,13 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
     {light, ratings} =
       if electrical? do
-        {electrical, factors} = Electrical.prepare(c["electrical"], c["panels"])
+        {electrical, factors} = Electrical.prepare(c["electrical"], c["panels"], shaded)
         {Map.put(light, :electrical, electrical), factors}
       else
         {light, ratings}
       end
 
+    light = if shaded, do: Map.put(light, :shadow, Shadow.prepare(c, panels, drives)), else: light
     scene = light.scene
 
     {:ok,
@@ -293,11 +304,15 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
              "spherical opaque body, parallel point-Sun rays, binary cylindrical shadow; no penumbra"
          ),
          "visible disk area fraction times center-ray panel cosine is a separable approximation, not a finite-disk projected irradiance integral near panel edges",
-         if(articulated,
-           do:
-             "Predictive midpoint guidance each replay interval, including eclipse. Singular axes brake to rest. Acceleration and speed limited moves to held targets. No self-shadowing or drive loads.",
+         if(shaded,
+           do: Enum.join(Shadow.limits(light.shadow), " "),
            else:
-             "fixed single-sided body-mounted panels; no deployment, hinge, mode-dependent inhibition or self-shadowing"
+             if(articulated,
+               do:
+                 "Predictive midpoint guidance each replay interval, including eclipse. Singular axes brake to rest. Acceleration and speed limited moves to held targets. No self-shadowing or drive loads.",
+               else:
+                 "fixed single-sided body-mounted panels; no deployment, hinge, mode-dependent inhibition or self-shadowing"
+             )
          ),
          cond do
            match?(%{electrical: %{channels: [%{direct: true} | _]}}, light) ->
@@ -622,6 +637,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   def electrical_peak(_, _), do: :unknown
 
   @doc "Lower bus generation in full sunlight for one fixed inertial pose."
+  def fixed_pose_bound(%{shadow: _}, _, _, _, _), do: :unknown
+
   def fixed_pose_bound(%{electrical: _} = s, q, first, last, far) do
     with {:ok, _} <- electrical_peak(s, far), do: pose_bound(s, q, first, last, far)
   end
@@ -689,7 +706,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
                rotation,
                sun,
                input.duration_s,
-               irradiance * fraction
+               irradiance * fraction,
+               input
              )}
           end
 
@@ -723,11 +741,22 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
         end
       end)
 
+    {panels, array} =
+      if is_map_key(s, :shadow),
+        do:
+          Shadow.apply_masks(
+            s.shadow,
+            Matrix.rotate(Matrix.transpose(rotation), sun),
+            panels,
+            s.electrical
+          ),
+        else: {panels, s[:electrical]}
+
     {watts, electrical} =
       cond do
         is_map_key(s, :electrical) ->
           Electrical.evaluate(
-            s.electrical,
+            array,
             panels,
             irradiance * fraction,
             Map.get(input, :solar_temperatures, %{}),

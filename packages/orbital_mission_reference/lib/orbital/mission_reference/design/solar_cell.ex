@@ -12,7 +12,15 @@ defmodule Orbital.MissionReference.Design.SolarCell do
     unless Record.issues(record) == [] and record["kind"] == "solar_cell",
       do: raise(ArgumentError, "invalid solar cell record")
 
-    Orbital.Foundation.Arguments.fields!(design, ~w(panels channels), "electrical installation")
+    geometry =
+      if Map.has_key?(design, "structure"), do: ~w(structure group_illumination), else: []
+
+    Orbital.Foundation.Arguments.fields!(
+      design,
+      ~w(panels channels) ++ geometry,
+      "electrical installation"
+    )
+
     f = record["facts"]
 
     conditions = %{
@@ -54,11 +62,14 @@ defmodule Orbital.MissionReference.Design.SolarCell do
 
     {optical, study} = Map.pop(study, "transmission", 1)
 
-    if Enum.any?(~w(kind panels electrical), &Map.has_key?(study, &1)),
-      do: raise(ArgumentError, "duplicate array inputs")
+    if Enum.any?(
+         ~w(kind panels electrical structure group_illumination),
+         &Map.has_key?(study, &1)
+       ),
+       do: raise(ArgumentError, "duplicate array inputs")
 
     config =
-      Map.merge(study, %{
+      Map.merge(Map.merge(study, Map.take(design, geometry)), %{
         "kind" => "solar_array",
         "panels" => design["panels"],
         "electrical" => %{

@@ -347,6 +347,11 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
 
   def replay_deterministic?(_), do: false
 
+  def initial(%Session{generation_session: %{shadow: scene} = g} = s) do
+    initial(%{s | generation_session: Map.delete(g, :shadow)})
+    |> Map.put("shadowed_s", Map.new(scene.receivers, &{&1.id, 0.0}))
+  end
+
   def initial(
         %Session{
           generation_module: Orbital.MissionAnalysis.Resource.Generation.SolarArray,
@@ -378,6 +383,23 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
 
   @doc false
   def step(state, input, dt, %Session{} = session, light_sample) do
+    case advance(state, input, dt, session, light_sample) do
+      {:ok, next, result} when is_map_key(state, "shadowed_s") and dt > 0 ->
+        panels = get_in(result.metrics, ["generation_evidence", "panels"]) || []
+
+        times =
+          Enum.reduce(panels, state["shadowed_s"], fn row, times ->
+            if row["shadowed"], do: Map.update!(times, row["id"], &(&1 + dt)), else: times
+          end)
+
+        {:ok, Map.put(next, "shadowed_s", times), result}
+
+      other ->
+        other
+    end
+  end
+
+  defp advance(state, input, dt, session, light_sample) do
     c = session.configuration
     load = get_in(input, [:mode, "parameters", "power_load_w"])
     phase = c["phase_load_w"][input.phase]
@@ -506,7 +528,8 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
         _,
         _
       )
-      when peak == :unknown or is_map_key(solar, :drives), do: :unknown
+      when peak == :unknown or is_map_key(solar, :drives) or is_map_key(solar, :shadow),
+      do: :unknown
 
   def reserve_bound(%Session{storage: :equivalent_circuit}, _, _, _), do: :unknown
 
@@ -530,7 +553,8 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
         _,
         _
       )
-      when peak == :unknown or is_map_key(solar, :drives), do: :unknown
+      when peak == :unknown or is_map_key(solar, :drives) or is_map_key(solar, :shadow),
+      do: :unknown
 
   def phase_bounds(%Session{storage: :equivalent_circuit}, _, _, _, _), do: :unknown
 
@@ -585,7 +609,8 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
   # positive charge throughout before a transfer can support a booking.
   @doc false
   def transfer(%Session{generation_session: %{electrical: %{bound_peak: peak}} = solar}, _)
-      when peak == :unknown or is_map_key(solar, :drives), do: :unknown
+      when peak == :unknown or is_map_key(solar, :drives) or is_map_key(solar, :shadow),
+      do: :unknown
 
   def transfer(%Session{storage: :equivalent_circuit}, _), do: :unknown
 
@@ -598,7 +623,8 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
   def extend_transfer(_, _, _, _, %Session{
         generation_session: %{electrical: %{bound_peak: peak}} = solar
       })
-      when peak == :unknown or is_map_key(solar, :drives), do: :unknown
+      when peak == :unknown or is_map_key(solar, :drives) or is_map_key(solar, :shadow),
+      do: :unknown
 
   def extend_transfer(_, _, _, _, %Session{storage: :equivalent_circuit}), do: :unknown
 

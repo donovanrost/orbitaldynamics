@@ -74,6 +74,17 @@ defmodule Orbital.MissionVerification.PlanValidation.Battery do
     |> Map.put(:paired, true)
   end
 
+  def verify(%{"generation" => %{"structure" => _}}, _, _, _, path),
+    do:
+      {[
+         C.issue(
+           "battery_model_unsupported",
+           path,
+           "Structural solar shading is unsupported",
+           "unsupported"
+         )
+       ], %{}}
+
   def verify(%{"storage" => "equivalent_circuit"} = c, segments, model, steps, path),
     do: Orbital.MissionVerification.PlanValidation.Circuit.verify(c, segments, model, steps, path)
 

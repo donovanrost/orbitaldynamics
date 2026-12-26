@@ -40,7 +40,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
   defp list(xs, n) when is_list(xs) and length(xs) in 1..n//1, do: xs
   defp list(_, n), do: raise(ArgumentError, "expected 1..#{n} electrical entries")
 
-  def prepare(e, panels) do
+  def prepare(e, panels, shaded \\ false) do
     fields(e, ~w(cell channels), ~w(radiation transmission))
     cell = e["cell"]
     fields(cell, Map.keys(@units) -- ["iam_b"], ["iam_b"])
@@ -97,8 +97,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
 
     strings =
       for {p, index} <- Enum.with_index(panels),
-          s <- list(p["strings"], 16),
-          do: layout(s, index, c)
+          {s, i} <- Enum.with_index(list(p["strings"], 16)),
+          do: layout(s, index, c, if(shaded, do: i))
 
     unless length(strings) <= 16 and
              Enum.sort(ids) == Enum.sort(Enum.uniq(Enum.map(strings, & &1.channel))),
@@ -160,10 +160,11 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
     %{"isc_remaining" => j / i, "vmp_remaining" => w / v, "pmp_remaining" => q / p}
   end
 
-  defp layout(s, index, c) do
+  defp layout(s, index, c, i) do
     fields(
       s,
-      ~w(channel count cells_per_group mask harness_ohm blocking_v bypass_v),
+      ~w(channel count cells_per_group mask harness_ohm blocking_v bypass_v) ++
+        if(i, do: ~w(groups_m cell_grid copy_pitch_m), else: []),
       ~w(temperature_k temperature_node)
     )
 
@@ -188,6 +189,11 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
       block: num(s, "blocking_v", 0, 10),
       bypass: num(s, "bypass_v", 0, 10)
     }
+
+    layout =
+      if i,
+        do: Map.merge(layout, %{index: i, cells: n, harness: num(s, "harness_ohm", 0, 100)}),
+        else: layout
 
     case Map.take(s, ~w(temperature_node temperature_k)) do
       %{"temperature_node" => id} = m when map_size(m) == 1 ->

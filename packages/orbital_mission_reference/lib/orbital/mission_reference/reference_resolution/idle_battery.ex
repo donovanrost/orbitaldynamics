@@ -147,7 +147,8 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
   def certify(_, _, _, _, _, _, _), do: nil
 
   defp solar_envelope(solar, lookup, refinement, asset, start, stop) do
-    with true <- solar.input_limit != :null,
+    with false <- is_map_key(solar, :shadow),
+         true <- solar.input_limit != :null,
          %{environment_provider: CachedEnvironment} = scene <- solar.scene,
          {a, b} <- solar.coverage,
          true <- a <= start and b >= stop,
