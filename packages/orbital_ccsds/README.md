@@ -328,6 +328,12 @@ For OPM, OMM and OEM XML, §8.1 defers to the XML schema. Finite double forms su
 `.5`, `5.` and `1E5` work in strict mode. Table 4-3 requires both motion
 derivatives for SGP and PPT3. SGP4 uses BSTAR.
 
+OPM, OMM and OEM XML writers use shortest round-trip binary64 decimals.
+KVN retains the 16-digit mantissa limit. The
+[typed mean-element adapters](../orbital_orbit_data/README.md#writing-mean-elements)
+supply SGP4 and SGP4-XP fields, validate the caller's header and support
+streaming SGP4 catalog export.
+
 ### Typed GP JSON
 
 The [CelesTrak GP format](https://celestrak.org/NORAD/documentation/gp-data-formats.php)

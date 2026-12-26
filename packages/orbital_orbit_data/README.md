@@ -2,7 +2,7 @@
 
 Namespace `Orbital.OrbitData`.
 
-The orbit-data adapter boundary: accepted planning-state artifacts, TLE/OMM/OEM import and metadata, covariance rules and trust boundaries, spacecraft state estimates and maneuver-execution deltas.
+The orbit-data adapter boundary: accepted planning-state artifacts, TLE/OMM interchange, OEM import and metadata, covariance rules and trust boundaries, spacecraft state estimates and maneuver-execution deltas.
 
 ## Main modules
 
@@ -26,7 +26,7 @@ The allowed set is declared in `packages.exs` and checked by `mix orbital.packag
 
 ```sh
 tools/gate orbital_orbit_data
-cd packages/orbital_orbit_data && mix test
+tools/test orbital_orbit_data
 ```
 
 ## CCSDS interchange
@@ -51,6 +51,105 @@ published Kozai mean motion in revolutions per day. TLE Alpha-5 and numeric OMM
 catalog IDs resolve to integers. TLE epoch years span 1957–2056, with day zero
 denoting December 31 of the previous year. The library's Earth frame tree
 provides the TEME transformations.
+
+### Writing mean elements
+
+```elixir
+alias Orbital.OrbitData.{Catalog, Sgp4Elements, Tle}
+alias Orbital.Ccsds.{Header, Omm}
+
+{:ok, %{elements: elements}} = Tle.decode(input)
+{:ok, lines} = Tle.encode(elements, catalog_number: :alpha5)
+
+header = %Header{creation_date: "2026-01-01T00:00:00Z", originator: "EXAMPLE"}
+{:ok, message} = Sgp4Elements.to_omm(elements, header: header)
+{:ok, xml} = Omm.encode(message, format: :xml)
+{:ok, kvn} = Omm.encode(message)
+
+{:ok, report} = Catalog.write_omm(snapshot, File.stream!("out.xml"), header: header, format: :xml)
+{:ok, report} = Catalog.write_tle(snapshot, File.stream!("out.tle"), on_row_error: :skip)
+```
+
+Both writers require Earth TEME of date and a UTC epoch. Errors return
+`{:error, %Orbital.OrbitData.EncodeError{}}` with field, reason, input value and
+either an OMM keyword or a TLE line and inclusive byte columns. Name lines use
+line zero. A TLE carries the two published Taylor coefficients unchanged.
+The [column conventions](https://celestrak.org/columns/v04n03/) use two
+69-byte lines, each ending in a checksum digit followed by LF. Digits
+contribute their value and minus signs contribute one, modulo ten.
+
+All TLE rounding is nearest, ties to even, on the exact input value. A
+floating-point literal can lie on either side of a decimal midpoint. The
+writer checks domain limits and rejects overflow after rounding.
+
+| Field | Canonical output and limits |
+|---|---|
+| Catalog | Five digits through 99999. Opt in to [Alpha-5](https://www.space-track.org/documentation) through 339999 with `catalog_number: :alpha5`. I and O are skipped. |
+| Classification and ephemeris | U, C or S and type 0 or 2. |
+| International designator | `YYYY-NNNPPP` with 1957–2056, 000–999 and one to three uppercase letters. A missing designator gives eight spaces. |
+| Epoch | 1957–2056 both before and after rounding. One tick is 864 µs. Day numbers start at 001 and carry across year boundaries. |
+| First coefficient | Signed implied zero and eight fractional places. Rounded magnitude must be below one. |
+| Second coefficient and B* | Five implied decimal places, signed exponent −9 through +9. The smallest step is 10⁻¹⁴, including gradual underflow to zero. Mantissa carry advances the exponent. Zero is ` 00000+0`. |
+| Angles | Four fractional places in degrees. Inclination spans 0–180, other angles 0–360 inclusive. No wrapping. |
+| Eccentricity | Seven implied fractional places, nonnegative and below one. |
+| Mean motion | Eight fractional places, strictly between 0 and 100 rev/day. |
+| Set and revolution | Space-padded integers 0–9999 and 0–99999. A missing set stays blank. Neither counter wraps. |
+
+Missing revolution or derivative values fail by default. `missing: :zero`
+explicitly fills them in TLE. A nil name omits the name line. Otherwise
+`name_line: :plain` preserves trimmed printable ASCII names unless the reader
+would interpret them as comments, prefixes or data. Use `:zero` to add a
+`0 ` prefix or `:none` to discard the name. Optional `name_width: 24` pads
+the name and rejects longer text. See the [corpus notes](test/fixtures/tle/README.md)
+for normalization counts and provenance.
+
+### OMM editions and precision
+
+Supply a header with creation date and originator. Version 3.0 uses SGP4
+and allows header classification and a message ID. Version 2.0 uses
+SGP/SGP4 and excludes both optional header fields. Names and identifiers
+use `UNKNOWN` for nil on the wire. Typed reads restore nil, including in GP
+catalogs. A literal `"UNKNOWN"` in either typed field is reserved and fails
+on export. Text must be nonempty printable ASCII, without edge spaces, and
+fit the 254-byte KVN line profile. Catalog numbers are numeric up to nine
+digits. The set number is limited to 0–9999. Revolution numbers are nonnegative.
+
+The pinned SANA 2.0.0 master requires set and revolution numbers. Masters
+3.0.0 and 4.0.0 specify OMM 3.0 and allow their omission. All three require
+the first derivative and the paired drag and second derivative fields for
+SGP4. Typed export enforces these constraints for both formats.
+`missing: :zero` can fill absent derivatives only. For OMM 3.0, use
+`Sgp4XpElements.from_omm/2` and `Sgp4XpElements.to_omm/2` to exchange
+SGP4-XP type 4 with BTERM and AGOM in m²/kg. XP is excluded from TLE,
+catalog ingestion and propagation.
+
+Epoch fractions use six through fifteen digits, preserving femtoseconds.
+XML preserves binary64 values. [CCSDS 502.0-B-3](https://ccsds.org/Pubs/502x0b3e1.pdf)
+§§7.5.6–7 limit KVN mantissas to 16 digits. TLE values survive both
+encodings exactly. For values needing more digits, KVN rounds to 16 digits
+and guards the largest finite double against overflow. The off-grid test
+sample measured a maximum difference of four binary64 steps. Use XML for
+exact exchange of arbitrary doubles. The
+[offline validator](../orbital_ccsds/dev/tdm_schemas/validate.py) accepts
+`--offline --cache DIR --master-version 4.0.0 FILE.xml` with the pinned schemas.
+
+### Streaming catalog output
+
+`Tle.encode_many/3` accepts an enumerable of elements. The two catalog
+writers read packed rows in snapshot order, including sparse integer
+overrides, and emit chunks of up to 512 records to a collectable. KVN is
+a sequence of messages for `Omm.decode_all/1`. XML is one nonempty NDM
+collection. Every member uses the supplied header, which must omit the
+per-message ID. State and ephemeris rows produce errors.
+
+The default `on_row_error: :halt` stops at the first failure. A file may
+already contain complete chunks and an unfinished XML document. Use a
+temporary file for atomic replacement. With `:skip`, the report includes
+ordered `{row, id, error}` triples. Rows are zero-based and IDs are catalog
+primary keys or the input catalog number for `Tle.encode_many/3`. All-skipped
+XML fails with `:empty_collection`. Successful reports include `rows_written`,
+`skipped` and the collectable's final `output`. Memory is bounded for a file
+sink plus storage for each skip. A list sink retains all chunks.
 
 ## Space-object catalogs
 
@@ -307,6 +406,39 @@ kind and keyword with a count, first zero-based record and first source line
 these details, the declared format and profile, and the exact input bytes.
 Malformed JSON or XML invalidates that member, even if parsing reached valid
 records first. KVN and JSON record errors support exclusion by index.
+
+### Catalog export throughput
+
+Run the [writer benchmark](dev/writer_bench.exs) from this package with
+`ERL_FLAGS='+S 1' mix run dev/writer_bench.exs 500000 --baseline`, then
+`mix run dev/writer_bench.exs 500000`. The input uses verification elements
+with synthetic identifiers. The writer streams 500,000 rows to a local
+file in order, on one process. Each timing is the median of five runs after
+warm-up on arm64, Elixir 1.20.4 and OTP 29. The eight-scheduler VM uses the
+same serial writer. Each pair below gives one scheduler then eight.
+
+| Format | µs/row | Rows/s | Sampled peak RSS growth (MiB) | Heap bytes/row |
+|---|---:|---:|---:|---:|
+| TLE | 3.31 / 3.09 | 302,538 / 323,954 | 0.58 / 0.52 | 2,163 |
+| OMM KVN | 7.25 / 6.45 | 137,874 / 154,952 | 0 / 3.52 | 7,365 |
+| OMM XML | 7.34 / 6.56 | 136,259 / 152,354 | 1.52 / 3.00 | 7,640 |
+
+RSS is sampled with `ps` about every 50 ms above the resident snapshot
+before each format, including warm-up. Zero means no observed increase.
+Allocator reuse and sampling can conceal short peaks. Heap allocations
+come from a separate 10,000-row `:tprof` call-memory sample with a list
+sink, at eight bytes per word, excluding off-heap binary payloads.
+Reconstructing typed entries and encoding 100,000 rows in 512-record groups
+took 3.76, 54.01 and 59.27 µs/row respectively with one scheduler.
+The XML baseline writes one collection per group.
+
+TLE exceeded the provisional 2 µs/row target. On 10,000 rows the original
+checksum took 31% of traced time. Consuming four bytes per step reduced
+median write time from 5.45 to 4.74 µs/row and read time from 5.95 to
+5.40 µs/row. Direct fixed-width digit emission then reduced writes from
+4.71 to 3.07 µs/row in a separate paired trial. The final profile attributed
+16% to checksums and 12% to row assembly, with no exact-ratio fallbacks on
+the TLE grid.
 
 ### Catalog throughput
 
