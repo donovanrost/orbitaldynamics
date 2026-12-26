@@ -12,7 +12,7 @@ defmodule Orbital.Campaign.CampaignPlannerTest do
     margins = %{
       k: 2,
       inner: %{starts_at_s: 104.0, ends_at_s: 165.0},
-      peak: %{existence_uncertain: false}
+      peak: %{tier: :assured}
     }
 
     build = fn m ->
@@ -43,7 +43,7 @@ defmodule Orbital.Campaign.CampaignPlannerTest do
     assert contact["source_window"]["nominal_starts_at_s"] == 100.0
     assert contact["source_window"]["window_policy"] == "inner"
     assert [] = build.(%{margins | inner: nil})
-    assert [] = build.(%{margins | peak: %{existence_uncertain: true}})
+    assert [] = build.(%{margins | peak: %{tier: :uncertain}})
   end
 
   test "campaign generated IDs and ordering are stable across event result permutations" do

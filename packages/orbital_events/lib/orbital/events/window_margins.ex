@@ -1,6 +1,6 @@
 defmodule Orbital.Events.WindowMargins do
   @moduledoc """
-  First-order marginal timing and existence diagnostics for nominal windows.
+  First-order marginal timing and existence diagnostics for windows and near misses.
   The scalar callback returns a positive margin inside the window, in any
   consistent units. A clipped coverage edge has no physical crossing sigma.
   """
@@ -8,6 +8,10 @@ defmodule Orbital.Events.WindowMargins do
   alias Orbital.Astro.Propagators.Numerical
   alias Orbital.Events.EventSearch.Source
   alias Orbital.Foundation.Arguments
+
+  alias Orbital.Events.WindowMargins.{Profile, Validity}
+  alias Orbital.Events.SampledBoundary
+  alias Orbital.Foundation.Epoch
 
   def timing_keys,
     do: [
@@ -26,46 +30,245 @@ defmodule Orbital.Events.WindowMargins do
       :window_margins
     ]
 
-  def ground(events, tr, opts, object, site, timeline) do
-    annotate(events, tr, opts, fn state ->
-      with {:ok, e} <- AccessGeometry.elevation(state, site, timeline),
-           do: {:ok, e - object.minimum_elevation_deg}
-    end)
+  def ground(events, tr, opts, object, site, timeline, samples \\ []) do
+    annotate(
+      events,
+      tr,
+      opts,
+      fn state ->
+        with {:ok, e} <- AccessGeometry.elevation(state, site, timeline),
+             do: {:ok, e - object.minimum_elevation_deg}
+      end,
+      fn ->
+        {Enum.map(samples, &{Epoch.to_seconds(&1.state.epoch), &1.elevation_margin_deg}), %{}}
+      end
+    )
   end
 
-  def annotate(events, tr, opts, margin) do
-    case Keyword.get_lazy(opts, :window_margins, fn ->
-           case tr.assumptions[:covariance_solution] do
-             {_, nil} -> nil
-             binding -> binding
-           end
-         end) do
-      nil ->
-        {:ok, events}
-
-      {%Numerical.Covariance{trajectory: nominal} = arc, k} ->
-        if Arguments.finite_number?(k) and k > 0 and nominal.states == tr.states do
-          source = Source.from_trajectory!(tr, interpolation: Source.interpolation(tr))
-          Orbital.Events.SampledBoundary.map(events, &window(&1, source, arc, k, margin))
-        else
-          {:error, :invalid_window_margins}
+  @doc false
+  def options(tr, opts) do
+    input =
+      Keyword.get_lazy(opts, :window_margins, fn ->
+        case tr.assumptions[:covariance_solution] do
+          {arc, k} when not is_nil(k) -> [covariance: arc, k: k]
+          _ -> nil
         end
+      end)
 
-      _ ->
-        {:error, :invalid_window_margins}
+    if is_nil(input) do
+      {:ok, nil}
+    else
+      with true <- keys?(input, [:covariance, :k, :near_miss, :validity]),
+           %Numerical.Covariance{trajectory: nominal} = arc <- input[:covariance],
+           true <-
+             nominal.states == tr.states and
+               nominal.assumptions[:dense_ephemeris] == tr.assumptions[:dense_ephemeris],
+           k = Keyword.get(input, :k, 3),
+           true <- positive?(k),
+           band = input[:near_miss],
+           true <- band?(band),
+           {:ok, validity} <- validity(Keyword.get(input, :validity, [])) do
+        source = Source.from_trajectory!(tr, interpolation: Source.interpolation(tr))
+
+        {:ok,
+         %{
+           source: source,
+           arc: arc,
+           k: k,
+           band: band,
+           validity: validity,
+           lo: Epoch.to_seconds(source.start),
+           hi: Epoch.to_seconds(source.stop)
+         }}
+      else
+        _ -> {:error, :invalid_window_margins}
+      end
     end
   end
 
-  defp window(event, source, arc, k, g) do
-    a = Orbital.Foundation.Epoch.to_seconds(event.starts_at)
-    b = Orbital.Foundation.Epoch.to_seconds(event.ends_at)
-    lo = Orbital.Foundation.Epoch.to_seconds(source.start)
-    hi = Orbital.Foundation.Epoch.to_seconds(source.stop)
+  defp keys?(opts, keys), do: Keyword.keyword?(opts) and Keyword.keys(opts) -- keys == []
+  defp positive?(x), do: Arguments.finite_number?(x) and x > 0
+  defp band?(nil), do: true
+  defp band?({kind, x}) when kind in [:margin, :sigma], do: Arguments.finite_number?(x) and x >= 0
+  defp band?(_), do: false
+  defp validity(false), do: {:ok, false}
+
+  defp validity(opts) do
+    with true <- keys?(opts, [:k, :max_nonlinearity]),
+         k = Keyword.get(opts, :k, 2),
+         threshold = Keyword.get(opts, :max_nonlinearity, 0.1),
+         true <- positive?(k) and positive?(threshold),
+         do: {:ok, %{k: k, max_nonlinearity: threshold}}
+  end
+
+  def annotate(events, tr, opts, g, scan \\ nil) do
+    with {:ok, config} <- options(tr, opts) do
+      case config do
+        nil ->
+          {:ok, events}
+
+        %{band: band} when band != nil and is_nil(scan) ->
+          {:error, :unsupported_near_miss}
+
+        _ ->
+          {samples, label} = if scan, do: scan.(), else: {[], %{}}
+          analyze(events, config, g, samples, label)
+      end
+    end
+  end
+
+  @doc false
+  def analyze(events, config, g, samples, label) do
+    f = fn t -> value(config.source, g, t) end
+    extrema = Profile.extrema(samples)
+    valleys = for {:valley, t} <- extrema, do: t
+    peaks = for {:peak, a, b, t, v} <- extrema, do: {a, b, t, v}
+    ctx = Map.merge(config, %{g: g, f: f, valleys: valleys, peaks: peaks})
+
+    with {:ok, windows} <- SampledBoundary.map(events, &window(&1, ctx)) do
+      if ctx.band do
+        candidates = for {a, b, _, v} <- peaks, v <= 0, do: {a, b}
+
+        with {:ok, results} <- SampledBoundary.map(candidates, &discover(&1, ctx, events, label)) do
+          extra = for {:window, w} <- results, do: w
+          misses = for {:miss, m} <- results, do: m
+
+          {:ok,
+           %{
+             windows: Enum.sort_by(windows ++ Enum.uniq_by(extra, &start/1), &start/1),
+             near_misses: Enum.uniq_by(misses, & &1.window_margins.peak.epoch_s)
+           }}
+        end
+      else
+        {:ok, windows}
+      end
+    end
+  end
+
+  defp start(w), do: Epoch.to_seconds(w.starts_at)
+  defp stop(w), do: Epoch.to_seconds(w.ends_at)
+
+  defp basin(ctx, t) do
+    {left, right} = Enum.split_while(ctx.valleys, &(&1 < t))
+    {List.last(left, ctx.lo), List.first(right, ctx.hi)}
+  end
+
+  defp discover({a, b}, ctx, events, label) do
+    with {:ok, {t, v} = point} <- Profile.maximum(ctx.f, a, b) do
+      cond do
+        Enum.any?(events, &(start(&1) <= t and t <= stop(&1))) ->
+          {:ok, nil}
+
+        v > 0 ->
+          recover(point, ctx, label)
+
+        true ->
+          with {:ok, m} <- diagnostics(ctx, point, basin(ctx, t), [], true) do
+            if m, do: {:ok, {:miss, Map.put(label, :window_margins, m)}}, else: {:ok, nil}
+          end
+      end
+    end
+  end
+
+  defp recover({t, _} = point, ctx, label) do
+    with {:ok, {a, b, lc, rc}} <- Profile.interval(ctx.f, point, basin(ctx, t), 0) do
+      metadata =
+        Map.merge(label.metadata, %{
+          recovered: :sub_cadence,
+          start_boundary_detail: %{root_solved: not lc, event_time_tolerance_s: 1.0e-6},
+          end_boundary_detail: %{root_solved: not rc, event_time_tolerance_s: 1.0e-6}
+        })
+
+      event = %{
+        type: label.type,
+        starts_at: Epoch.new!(a, ctx.source.start.scale),
+        ends_at: Epoch.new!(b, ctx.source.start.scale),
+        metadata: metadata
+      }
+
+      with {:ok, w} <- window(event, ctx), do: {:ok, {:window, w}}
+    end
+  end
+
+  defp nominal(ctx, a, b) do
+    brackets = for {l, r, t, _} <- ctx.peaks, t >= a and t <= b, do: {max(l, a), min(r, b)}
+    brackets = if brackets == [], do: [{a, b}], else: brackets
+
+    with {:ok, points} <-
+           SampledBoundary.map(brackets, fn {l, r} -> Profile.maximum(ctx.f, l, r) end) do
+      [{t, _} = point | rest] = Enum.sort_by(points, fn {x, y} -> {-y, x} end)
+      diagnostics(ctx, point, basin(ctx, t), rest, false)
+    else
+      {:error, :constraint_tie} -> {:ok, unavailable(ctx, %{}, :constraint_tie)}
+      e -> e
+    end
+  end
+
+  defp diagnostics(ctx, {t, v}, bounds, others, miss) do
+    base = %{epoch_s: t, margin: v}
+
+    with {:ok, s} <- ctx.source.sampler.(t),
+         {:ok, c} <- Numerical.covariance_at(ctx.arc, Epoch.diff(s.epoch, ctx.arc.seed.epoch)),
+         {:ok, grad} <- position_gradient(s, ctx.g) do
+      sigma = StateCovariance.position_sigma(c, grad)
+      z = if sigma > 0, do: v / sigma
+
+      tier =
+        cond do
+          miss -> :near_miss
+          v > ctx.k * sigma -> :assured
+          true -> :uncertain
+        end
+
+      p = if z, do: Profile.cdf(z), else: if(v > 0, do: 1.0, else: 0.0)
+
+      peak =
+        Map.merge(base, %{sigma: sigma, margin_in_sigmas: z, tier: tier, existence_probability: p})
+
+      if miss and not inside?(ctx.band, v, sigma) do
+        {:ok, nil}
+      else
+        reason =
+          if Enum.any?(others, fn {_, w} -> v - w <= ctx.k * sigma end),
+            do: :competing_maxima
+
+        validity = Validity.check(ctx, peak, {c, grad}, bounds, reason)
+
+        with {:ok, span} <-
+               if(sigma == 0 and v <= 0, do: {:ok, nil}, else: Profile.span(ctx.f, peak, bounds)) do
+          {:ok, %{peak: peak, k: ctx.k, validity: validity, span: span}}
+        end
+      end
+    else
+      {:error, r} when r in [:constraint_tie, :undefined_gradient] ->
+        if miss and not (match?({:margin, _}, ctx.band) and inside?(ctx.band, v, 0)),
+          do: {:ok, nil},
+          else: {:ok, unavailable(ctx, base, r)}
+
+      e ->
+        e
+    end
+  end
+
+  defp inside?({:margin, x}, v, _), do: v >= -x
+  defp inside?({:sigma, n}, v, s), do: v >= -n * s
+
+  defp unavailable(ctx, base, r),
+    do: %{
+      k: ctx.k,
+      peak: Map.put(base, :status, r),
+      span: nil,
+      validity: Validity.check(ctx, base, nil, {ctx.lo, ctx.hi}, r)
+    }
+
+  defp window(event, %{source: source, arc: arc, k: k, g: g, lo: lo, hi: hi} = ctx) do
+    a = start(event)
+    b = stop(event)
 
     with {:ok, left} <- edge(a, source, arc, g, lo, hi),
          {:ok, right} <- edge(b, source, arc, g, lo, hi),
-         {:ok, peak} <- peak(source, arc, g, a, b, k) do
-      window = %{k: k, start: left, end: right, peak: peak}
+         {:ok, info} <- nominal(ctx, a, b) do
+      window = Map.merge(info, %{start: left, end: right})
 
       margins =
         with x when is_number(x) <- displacement(left, k),
@@ -158,34 +361,5 @@ defmodule Orbital.Events.WindowMargins do
 
   defp value(source, g, t) do
     with {:ok, s} <- source.sampler.(t), do: g.(s)
-  end
-
-  defp peak(source, arc, g, a, b, k) do
-    at = fn t ->
-      with {:ok, v} <- value(source, g, t), do: {:ok, {-v, t}}
-    end
-
-    with {:ok, interior} <- Orbital.Foundation.BracketedRoot.interior_minimum(at, a, b, :refine),
-         {:ok, left} <- at.(a),
-         {:ok, right} <- at.(b),
-         {_, t} = Enum.min([interior, left, right]),
-         {:ok, s} <- source.sampler.(t),
-         {:ok, v} <- g.(s),
-         {:ok, sigma} <- projected(s, arc, g) do
-      {:ok,
-       %{
-         epoch_s: t,
-         margin: v,
-         sigma: sigma,
-         margin_in_sigmas: if(sigma > 0, do: v / sigma),
-         existence_uncertain: v <= k * sigma
-       }}
-    else
-      {:error, reason} when reason in [:constraint_tie, :undefined_gradient] ->
-        {:ok, %{status: reason}}
-
-      e ->
-        e
-    end
   end
 end

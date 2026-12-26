@@ -210,7 +210,7 @@ defmodule Orbital.Campaign.Planner.ActivityCandidate do
       {"inner",
        %{
          "inner" => %{"starts_at_s" => start, "ends_at_s" => stop},
-         "peak" => %{"existence_uncertain" => false}
+         "peak" => %{"tier" => "assured"}
        }}
       when is_number(start) and is_number(stop) and start >= a and stop <= b and start < stop ->
         contact_row(result, {event, index}, policy, type, start, stop, %{

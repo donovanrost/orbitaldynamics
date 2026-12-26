@@ -1,8 +1,8 @@
 defmodule Orbital.Events.EventDetectors.ConicalEclipses do
   @moduledoc false
   alias Orbital.Astro.Environment.{SolarGeometry, Shadow}
-  alias Orbital.Events.{BoundaryRoot, SampledBoundary}
-  alias Orbital.Foundation.{CentralBody, Frame}
+  alias Orbital.Events.{BoundaryRoot, SampledBoundary, WindowMargins}
+  alias Orbital.Foundation.{CentralBody, Frame, Epoch}
 
   @model :finite_sun_spherical_occultation
   def detect(%{states: []}, _), do: {:ok, []}
@@ -29,21 +29,99 @@ defmodule Orbital.Events.EventDetectors.ConicalEclipses do
                {:error, :incompatible_eclipse_states}
              end
            end),
+         {:ok, config} <- WindowMargins.options(tr, opts),
          {:ok, windows} <- windows(samples, p, tr.assumptions[:dense_ephemeris], controls) do
-      Orbital.Events.WindowMargins.annotate(products(windows, p, tr), tr, opts, fn state ->
-        with {:ok, values} <- margins(p, state) do
-          outer = values |> Tuple.to_list() |> Enum.map(&elem(&1, 0)) |> Enum.sort()
-
-          case outer do
-            [a, b | _] when abs(a - b) <= 1.0e-14 -> {:error, :constraint_tie}
-            [active | _] -> {:ok, -active}
-          end
-        end
-      end)
+      report(config, windows, samples, p, tr)
     else
       {:ok, :linear} -> {:error, :conical_eclipse_requires_bracketed_root}
       error -> error
     end
+  end
+
+  defp report(nil, groups, _, p, tr), do: {:ok, products(groups, p, tr)}
+
+  defp report(config, groups, samples, p, tr) do
+    scale = hd(tr.states).epoch.scale
+
+    with {:ok, reports} <-
+           SampledBoundary.map(Enum.zip(keys(p), groups), fn {{body, kind, i, j}, contacts} ->
+             get = fn values -> -elem(elem(values, i), j) end
+             g = fn state -> with {:ok, values} <- margins(p, state), do: {:ok, get.(values)} end
+             scan = for {s, values} <- samples, do: {Epoch.to_seconds(s.epoch), get.(values)}
+
+             events =
+               for c <- contacts,
+                   do: %{
+                     type: :eclipse,
+                     starts_at: Epoch.new!(c.starts_at_s, scale),
+                     ends_at: Epoch.new!(c.ends_at_s, scale),
+                     metadata: c
+                   }
+
+             label = %{
+               type: :eclipse,
+               occulter: body,
+               regime: kind,
+               units: "1",
+               metadata: %{occulter: body, regime: kind}
+             }
+
+             WindowMargins.analyze(events, config, g, scan, label)
+           end) do
+      rows = if config.band, do: Enum.map(reports, & &1.windows), else: reports
+
+      contacts =
+        for events <- rows, e <- events do
+          Map.merge(e.metadata, %{
+            starts_at_s: Epoch.to_seconds(e.starts_at),
+            ends_at_s: Epoch.to_seconds(e.ends_at)
+          })
+        end
+
+      events = products([contacts], p, tr)
+
+      with {:ok, windows} <- union_margins(events, p, config, samples) do
+        if config.band do
+          misses =
+            reports
+            |> Enum.flat_map(& &1.near_misses)
+            |> Enum.sort_by(& &1.window_margins.peak.epoch_s)
+
+          {:ok, %{windows: windows, near_misses: misses}}
+        else
+          {:ok, windows}
+        end
+      end
+    end
+  end
+
+  defp union_margins(events, %{moon: nil}, _, _) do
+    {:ok,
+     Enum.map(events, fn e ->
+       outer = Enum.find(e.metadata.contacts, &(&1.regime == :any_obscuration))
+       metadata = Map.put(e.metadata, :window_margins, outer.window_margins)
+
+       metadata =
+         if outer[:recovered], do: Map.put(metadata, :recovered, outer.recovered), else: metadata
+
+       %{e | metadata: metadata}
+     end)}
+  end
+
+  defp union_margins(events, p, config, samples) do
+    outer = fn values -> values |> Tuple.to_list() |> Enum.map(&elem(&1, 0)) |> Enum.sort() end
+
+    g = fn state ->
+      with {:ok, values} <- margins(p, state) do
+        case outer.(values) do
+          [a, b | _] when abs(a - b) <= 1.0e-14 -> {:error, :constraint_tie}
+          [active | _] -> {:ok, -active}
+        end
+      end
+    end
+
+    scan = for {s, values} <- samples, do: {Epoch.to_seconds(s.epoch), -hd(outer.(values))}
+    WindowMargins.analyze(events, %{config | band: nil}, g, scan, %{})
   end
 
   defp margins(p, state) do
@@ -54,13 +132,14 @@ defmodule Orbital.Events.EventDetectors.ConicalEclipses do
          do: {:ok, List.to_tuple(values)}
   end
 
-  defp windows(samples, p, dense, controls) do
-    keys =
-      for {body, i} <- Enum.with_index(if(p.moon, do: [:earth, :moon], else: [:earth])),
-          {kind, j} <- Enum.with_index([:any_obscuration, :umbra, :antumbra]),
-          do: {body, kind, i, j}
+  defp keys(p) do
+    for {body, i} <- Enum.with_index(if(p.moon, do: [:earth, :moon], else: [:earth])),
+        {kind, j} <- Enum.with_index([:any_obscuration, :umbra, :antumbra]),
+        do: {body, kind, i, j}
+  end
 
-    SampledBoundary.map(keys, fn {body, kind, i, j} ->
+  defp windows(samples, p, dense, controls) do
+    SampledBoundary.map(keys(p), fn {body, kind, i, j} ->
       get = fn values -> elem(elem(values, i), j) end
       at = fn state -> with {:ok, values} <- margins(p, state), do: {:ok, get.(values)} end
 

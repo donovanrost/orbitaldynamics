@@ -148,7 +148,8 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
         opts,
         station,
         AccessGeometry.site(station, central_body),
-        timeline
+        timeline,
+        samples
       )
     end
   end
@@ -671,11 +672,13 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
     end)
   end
 
-  defp preflight_option_value(
-         :window_margins,
-         {%Orbital.Astro.Propagators.Numerical.Covariance{}, k}
-       )
-       when is_number(k) and k > 0, do: :ok
+  defp preflight_option_value(:window_margins, opts) do
+    cond do
+      not Keyword.keyword?(opts) -> {:error, :invalid_window_margins}
+      Keyword.has_key?(opts, :near_miss) -> {:error, :unsupported_near_miss}
+      true -> :ok
+    end
+  end
 
   defp preflight_option_value(
          :site_orientation,

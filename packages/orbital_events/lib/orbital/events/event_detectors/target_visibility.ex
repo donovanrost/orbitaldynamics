@@ -139,7 +139,8 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
         opts,
         target,
         AccessGeometry.site(target, central_body),
-        timeline
+        timeline,
+        samples
       )
     end
   end
@@ -453,11 +454,13 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
     end)
   end
 
-  defp preflight_option_value(
-         :window_margins,
-         {%Orbital.Astro.Propagators.Numerical.Covariance{}, k}
-       )
-       when is_number(k) and k > 0, do: :ok
+  defp preflight_option_value(:window_margins, opts) do
+    cond do
+      not Keyword.keyword?(opts) -> {:error, :invalid_window_margins}
+      Keyword.has_key?(opts, :near_miss) -> {:error, :unsupported_near_miss}
+      true -> :ok
+    end
+  end
 
   defp preflight_option_value(:earth_orientation, %AccessGeometry.Samples{}), do: :ok
   defp preflight_option_value(:earth_orientation, %Timeline{}), do: :ok

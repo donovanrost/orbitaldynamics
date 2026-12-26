@@ -46,6 +46,7 @@ defmodule Orbital.Events.Events.Products do
   defp physics_limits(kind, shape) when kind in [:ground_station_access, :target_visibility],
     do: [shape, :earth_orientation_source, :no_refraction, :no_terrain_mask]
 
+  defp physics_limits(:field_of_view, _), do: [:epoch_only_pointing, :point_target]
   defp physics_limits(_, :geodetic_coordinates), do: []
   defp physics_limits(_, _), do: [:geocentric_spherical_coordinates]
 
@@ -78,6 +79,23 @@ defmodule Orbital.Events.Events.Products do
     do: ground(trajectory, opts, :ground_station_access, :ground_station)
 
   def visibility(trajectory, opts), do: ground(trajectory, opts, :target_visibility, :target)
+
+  @doc "Circular field of view for a target Source and an epoch-only pointing callback."
+  def field_of_view(trajectory, opts) do
+    f =
+      Orbital.Events.EventDetectors.Geometry.field_of_view(
+        "field_of_view",
+        Keyword.fetch!(opts, :target),
+        Keyword.fetch!(opts, :pose_at),
+        Keyword.fetch!(opts, :boresight_body),
+        Keyword.fetch!(opts, :half_angle_deg),
+        value_tolerance: 1.0e-12
+      )
+
+    run(trajectory, f, opts, :field_of_view, fn _ -> %{geometry: f.assumptions} end)
+  rescue
+    e in [ArgumentError, KeyError] -> {:error, {:invalid_event_search, Exception.message(e)}}
+  end
 
   defp ground(trajectory, opts, type, key) do
     object = Keyword.fetch!(opts, key)
@@ -360,10 +378,27 @@ defmodule Orbital.Events.Events.Products do
         if f.condition == :none do
           {:ok, events}
         else
-          Orbital.Events.WindowMargins.annotate(events, trajectory, opts, fn state ->
-            with {:ok, v, _, _} <- f.evaluate.(state),
-                 do: {:ok, if(f.condition == :nonpositive, do: -v, else: v)}
-          end)
+          Orbital.Events.WindowMargins.annotate(
+            events,
+            trajectory,
+            opts,
+            fn state ->
+              with {:ok, v, _, _} <- f.evaluate.(state),
+                   do: {:ok, if(f.condition == :nonpositive, do: -v, else: v)}
+            end,
+            fn ->
+              scan =
+                for %{"epoch_s" => t, "value" => v} <- result["scan_samples"],
+                    do: {t, if(f.condition == :nonpositive, do: -v, else: v)}
+
+              {scan,
+               %{
+                 type: type,
+                 units: f.units,
+                 metadata: Map.put(details.([]), :scenario_id, trajectory.scenario_id)
+               }}
+            end
+          )
         end
       end
     end
