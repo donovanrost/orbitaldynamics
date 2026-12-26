@@ -1,7 +1,8 @@
 defmodule OrbitalDynamics.Schema.StrictPatternsTest do
   use ExUnit.Case, async: true
 
-  alias Orbital.Artifact.{Catalog, Patterns}
+  alias Orbital.Artifact.{Catalog, Encoding}
+  alias Orbital.Studies.Manifest.EarthOrientationInput
   alias Orbital.Studies.DatasetLock
 
   @digest String.duplicate("a", 64)
@@ -48,13 +49,24 @@ defmodule OrbitalDynamics.Schema.StrictPatternsTest do
         match?({:ok, _}, Catalog.validate(Map.put(artifact, key, value)))
       end)
     end
+  end
 
-    for {contract, field} <- [
-          {"study_manifest.v2", "earth_orientation"},
-          {"campaign_request_lint.v1", "request"}
-        ] do
-      parity(properties(contract)[field]["properties"]["sha256"], @digest, &Patterns.sha256?/1)
-    end
+  test "digest fields agree with the campaign validator and manifest loader" do
+    lint = File.read!("study_results/campaign_request_lint_v1.json") |> JSON.decode!()
+    request = properties("campaign_request_lint.v1")["request"]["properties"]
+
+    parity(request["sha256"], lint["request"]["sha256"], fn value ->
+      match?({:ok, _}, Catalog.validate(put_in(lint, ["request", "sha256"], value)))
+    end)
+
+    base = Application.app_dir(:orbital_astro, "priv/reference_data")
+    path = "finals2000A.daily"
+    digest = Encoding.sha256_hex(File.read!(Path.join(base, path)))
+    orientation = properties("study_manifest.v2")["earth_orientation"]["properties"]
+
+    parity(orientation["sha256"], digest, fn value ->
+      match?({:ok, _}, EarthOrientationInput.parse(%{"path" => path, "sha256" => value}, base))
+    end)
   end
 
   defp properties(contract),
@@ -73,9 +85,10 @@ defmodule OrbitalDynamics.Schema.StrictPatternsTest do
           "schemas/*.json",
           "../orbital_campaign/priv/schemas/*.json",
           "../*/lib/**/*.schema.json"
-        ],
-        file <- Path.wildcard(glob) do
-      file |> File.read!() |> JSON.decode!() |> check_patterns(file)
+        ] do
+      files = Path.wildcard(glob)
+      assert files != [], "no schemas matched #{glob}"
+      for file <- files, do: file |> File.read!() |> JSON.decode!() |> check_patterns(file)
     end
   end
 
