@@ -1,0 +1,38 @@
+#!/bin/bash
+# Run from the repository root on Apple silicon. One fresh Linux build at a time.
+set -euo pipefail
+mode=${1:-verify}
+case "$mode" in verify|measure) ;; *) echo "usage: $0 [verify|measure]" >&2; exit 2;; esac
+git diff --quiet || { echo "Stage source edits before capturing" >&2; exit 1; }
+tree=$(git write-tree)
+out="$PWD/tmp/residuals"
+mkdir -p "$out"
+git archive "$tree" > "$out/source.tar"
+export CORPUS=$(git ls-tree -r "$tree" -- packages tools/build_rust_nif tools/cross_platform |
+  grep -vE 'priv/validation/residuals.json$|\.md$' | shasum -a 256 | cut -d' ' -f1)
+export MIX_ENV=test MODE=$mode
+(
+  cd packages/orbital_dynamics
+  start=$SECONDS
+  mix deps.get --check-locked
+  mix compile
+  BUILD_SECONDS=$((SECONDS-start)) mix run --no-compile ../../tools/cross_platform/capture.exs "$out/mac.json"
+)
+for arch in arm64 amd64; do
+  start=$SECONDS
+  docker build --platform "linux/$arch" -t "residuals:$arch" tools/cross_platform
+  docker run --rm --platform "linux/$arch" --cpus 4 --memory 6g \
+    -e CORPUS -e MODE -e IMAGE_SECONDS=$((SECONDS-start)) \
+    -v "$out/source.tar:/source.tar:ro" -v "$out:/output" -w /work \
+    "residuals:$arch" bash -ec '
+      tar xf /source.tar
+      packages/orbital_astro/native/gravity_field/build
+      packages/orbital_mission_analysis/native/platform/build
+      cd packages/orbital_dynamics
+      mix deps.get --check-locked
+      mix compile
+      BUILD_SECONDS=$((SECONDS+IMAGE_SECONDS)) mix run --no-compile ../../tools/cross_platform/capture.exs "/output/$1.json"
+    ' bash "$arch"
+done
+cd packages/orbital_dynamics
+mix run --no-compile ../../tools/cross_platform/compare.exs "$out"

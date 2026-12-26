@@ -152,19 +152,7 @@ defmodule Orbital.Bench.ValidationTest do
              "reports" => reports
            } = report
 
-    live_bytes = report |> :json.encode() |> IO.iodata_to_binary() |> Kernel.<>("\n")
-
-    checked_in_bytes = File.read!("study_results/validation_reference_fixtures.json")
-    checked_in_report = :json.decode(checked_in_bytes)
-
-    assert checked_in_bytes == live_bytes
-    assert checked_in_report == report
-
-    stale_checked_in_report =
-      checked_in_report
-      |> Map.update!("fixture_count", &(&1 - 1))
-
-    refute stale_checked_in_report == report
+    assert :ok = Orbital.Bench.Validation.Residuals.verify!("rollup", report)
 
     assert Enum.map(reports, & &1["fixture_id"]) ==
              Evidence.reference_fixtures()

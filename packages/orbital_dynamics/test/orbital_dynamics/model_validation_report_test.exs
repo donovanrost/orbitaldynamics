@@ -99,7 +99,10 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
     assert ModelReport.markdown(frozen) == File.read!("../../docs/model_validation_report.md")
 
     assert {:ok, live} =
-             ModelReport.Sources.generate(records, read("validation_reference_fixtures"))
+             ModelReport.Sources.generate(
+               records,
+               Orbital.Bench.Validation.DeterministicReferenceFixtureReport.build()
+             )
 
     assert {:ok, _} = Catalog.validate(live)
     models = frozen["models"]
@@ -176,7 +179,7 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
     assert summary["groups"]["state.*.position_m"]["count"] == 2161
     assert summary["groups"]["state.*.position_m"]["max_error"] < 0.01
     refute ModelReport.FixtureSummary.valid?(Map.update!(summary, "check_count", &(&1 + 1)))
-    compare(live, frozen)
+    assert :ok = Orbital.Bench.Validation.Residuals.verify!("model", live)
   end
 
   test "failure and missing external evidence are visible independently of the declared level" do
@@ -342,55 +345,4 @@ defmodule OrbitalDynamics.ModelValidationReportTest do
   end
 
   defp read(name), do: File.read!("study_results/#{name}.json") |> JSON.decode!()
-
-  # Residuals at the round-off floor can move with libm. Allow a small fraction
-  # of the claimed budgets (10 µm in position, 10 nm/s in velocity). The
-  # ratios use one percentage point of the bound. Status, provenance, bound
-  # coefficients, and every configuration value still compare exactly.
-  defp compare(%{"unit" => unit, "rms" => _} = a, b) do
-    tol = %{"m" => 1.0e-5, "m/s" => 1.0e-8, "deg" => 1.0e-9}[unit]
-    for k <- ~w(max rms limiting_residual), do: near(a[k], b[k], tol)
-    for k <- ~w(margin max_ratio), do: near(a[k], b[k], 0.01)
-    # At the noise floor several equally acceptable samples can exchange rank.
-    if b["max"] > 10 * tol, do: assert(a["worst_epoch_s"] == b["worst_epoch_s"])
-
-    if (b["limiting_residual"] || 0) > 10 * tol do
-      assert a["limiting_epoch_s"] == b["limiting_epoch_s"]
-      assert a["limiting_bound"] == b["limiting_bound"]
-    end
-
-    fields =
-      ~w(max rms limiting_residual margin max_ratio limiting_epoch_s limiting_bound worst_epoch_s)
-
-    assert Map.drop(a, fields) == Map.drop(b, fields)
-  end
-
-  defp compare(%{"max_error" => peak, "tolerance" => bound} = a, b) when is_number(bound) do
-    near(peak, b["max_error"], bound * 0.001)
-    assert Map.delete(a, "max_error") == Map.delete(b, "max_error")
-  end
-
-  # Build identity records the compiler that executed each report.
-  defp compare(%{"compiler" => local, "profile" => "release"} = a, %{"compiler" => frozen} = b) do
-    assert is_binary(local) and byte_size(local) > 0 and is_binary(frozen)
-    assert Map.delete(a, "compiler") == Map.delete(b, "compiler")
-  end
-
-  defp compare(a, b) when is_map(a) and is_map(b) do
-    assert Enum.sort(Map.keys(a)) == Enum.sort(Map.keys(b))
-
-    for {key, v} <- a,
-        key not in ~w(artifact_sha256 native_sha256 input_binding_sha256),
-        do: compare(v, b[key])
-  end
-
-  defp compare(a, b) when is_list(a) and is_list(b) do
-    assert length(a) == length(b)
-    Enum.each(Enum.zip(a, b), fn {x, y} -> compare(x, y) end)
-  end
-
-  defp compare(a, b), do: assert(a == b)
-
-  defp near(nil, nil, _), do: :ok
-  defp near(a, b, tol), do: assert_in_delta(a, b, tol)
 end

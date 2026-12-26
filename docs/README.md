@@ -8,6 +8,8 @@ reference that spans packages. Package-specific documentation stays in the packa
 
 ## Index
 
+- [Cross-platform validation residuals](cross_platform_residuals.md) compares the pinned model and fixture runs.
+
 - [Published schemas and compatibility](schema_compatibility.md) covers offline validation and contract revisions.
 
 - [feature_set/](feature_set/README.md): the feature map. Executive summary, product thesis,

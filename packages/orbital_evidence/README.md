@@ -116,6 +116,8 @@ use a ten-second identity bound. Finite-Sun comparisons use a 10 ms identity bou
 
 ## Model validation report
 
+See [cross-platform residuals](../../docs/cross_platform_residuals.md) for measured regression allowances and the manual rerun procedure.
+
 From `packages/orbital_dynamics`, run `MIX_ENV=test mix orbital.evidence.validation_report`
 to load every workspace model provider and regenerate the [model index](../../docs/model_validation_report.md)
 and its linked JSON. The generator runs the pinned Orekit comparisons offline and reads the
