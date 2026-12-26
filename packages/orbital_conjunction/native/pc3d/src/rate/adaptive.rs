@@ -1,5 +1,7 @@
-// Integrate in azimuth and cosine of polar angle about the conditional velocity.
-// Equal azimuth spacing makes the antipode of each positive cosine a node too.
+// Choose one bounded product rule per sphere. Both use the same error
+// estimate, activity measure and fixed fallback.
+mod local;
+
 use super::*;
 use std::f64::consts::TAU;
 
@@ -10,6 +12,9 @@ pub const TOL: f64 = 1e-6;
 pub struct Work {
     calls: usize,
     accepted: usize,
+    band: usize,
+    meridian: usize,
+    zero_speed: usize,
     density: usize,
     velocity: usize,
     estimate: usize,
@@ -32,92 +37,145 @@ enum Guard {
     Velocity,
 }
 
+enum Plan {
+    Band(Frame),
+    Local(local::Local),
+}
+
+fn perpendicular(axis: V) -> V {
+    axis.cross(&if axis.x.abs() < 0.9 { V::x() } else { V::y() })
+        .normalize()
+}
+
+fn inward(mean: f64, sigma: f64) -> Option<f64> {
+    if mean <= -8. * sigma {
+        Some(-mean)
+    } else if mean >= 38. * sigma {
+        None
+    } else {
+        let z = mean / sigma;
+        let speed = sigma * 0.3989422804014327 * (-0.5 * z * z).exp()
+            - 0.5 * mean * libm::erfc(z * std::f64::consts::FRAC_1_SQRT_2);
+        Some(speed.max(0.))
+    }
+}
+
+// Compare the two panels separately to avoid cancellation. Positive flux
+// makes the first comparison against zero fail.
+fn accept(stats: &mut Stats, parts: [f64; 2], last: [f64; 2]) -> Option<(f64, usize)> {
+    let rate = parts[0] + parts[1];
+    let error = ((parts[0] - last[0]).abs() + (parts[1] - last[1]).abs()) / rate;
+    if !rate.is_normal() || !(0. ..=TOL).contains(&error) {
+        return None;
+    }
+    stats.work.accepted += 1;
+    stats.work.max_error = stats.work.max_error.max(error);
+    // Preserve the fixed warning's area scale under nonuniform spacing.
+    let peak = stats.flux.chunks_exact(2).map(|p| p[0]).fold(0., f64::max);
+    let area: f64 = stats
+        .flux
+        .chunks_exact(2)
+        .filter(|p| p[0] > peak * 1e-3)
+        .map(|p| p[1])
+        .sum();
+    Some((rate, (area * 5810. / (2. * TAU)).round() as usize))
+}
+
 impl Sphere {
-    fn frame(&self) -> Result<Frame, Guard> {
+    fn plan(&self) -> Result<Plan, Guard> {
         // Removing the isotropic part leaves the eigenvalue spread unchanged.
         // The spectral diameter is at most sqrt(2) times the Frobenius norm.
         let spread = (self.inv - M::identity() * (self.inv.trace() / 3.)).norm();
-        let range = 2. * self.radius * (self.inv * self.r).norm()
+        let gradient = self.inv * self.r;
+        let range = 2. * self.radius * gradient.norm()
             + self.radius.powi(2) * std::f64::consts::FRAC_1_SQRT_2 * spread;
-        if !range.is_finite() || range > 20. {
+        // The graded product still has finite azimuth resolution. Larger
+        // ranges rarely converge in two stages and risk missing a narrow lobe.
+        if !range.is_finite() || range > 40. {
             return Err(Guard::Density);
         }
         let speed = self.linear_v.norm();
         // Bound |R nᵀβn| and sqrt(nᵀC′n) for every unit direction.
         // Outside this interval the mean has known sign, at least 8σ from zero.
-        let width = (self.radius * self.beta.norm() + 8. * self.conditional.norm().sqrt()) / speed;
-        if !speed.is_finite() || speed < 1e-12 || !(0. < width && width < 0.25) {
-            return Err(Guard::Velocity);
+        if speed.is_finite() && speed >= 1e-12 {
+            let width =
+                (self.radius * self.beta.norm() + 8. * self.conditional.norm().sqrt()) / speed;
+            if 0. < width && width < 0.25 && (range <= 20. || width < 0.002) {
+                let axis = self.linear_v / speed;
+                let x = perpendicular(axis);
+                return Ok(Plan::Band(Frame {
+                    axis,
+                    x,
+                    y: axis.cross(&x),
+                    width,
+                    speed,
+                }));
+            }
         }
-        let axis = self.linear_v / speed;
-        let x = axis
-            .cross(&if axis.x.abs() < 0.9 { V::x() } else { V::y() })
-            .normalize();
-        Ok(Frame {
-            axis,
-            x,
-            y: axis.cross(&x),
-            width,
-            speed,
-        })
+        // With a displaced, thin grazing layer the local trial usually
+        // costs more than a direct fixed sum, including failed estimates.
+        if self.beta != M::zeros() && self.conditional.norm().sqrt() < 0.03 * speed {
+            return Err(if range > 20. {
+                Guard::Density
+            } else {
+                Guard::Velocity
+            });
+        }
+        local::Local::new(self, speed, gradient * self.radius)
+            .map(Plan::Local)
+            .ok_or(Guard::Velocity)
     }
 
     // Keep the adaptive trials separate from the vectorized reference loop.
     #[inline(never)]
     fn trial(&self, stats: &mut Stats, cost: &mut usize) -> Option<(f64, usize)> {
-        let work = &mut stats.work;
-        let mut accepted = None;
-        work.tolerance = TOL;
+        stats.work.tolerance = TOL;
         let start = stats.profile.then(Instant::now);
-        let frame = self.frame();
+        let plan = self.plan();
         if let Some(t) = start {
             stats.setup_ns += t.elapsed().as_nanos() as u64;
         }
-        match frame {
-            Err(Guard::Density) => work.density += 1,
-            Err(Guard::Velocity) => work.velocity += 1,
-            Ok(frame) => {
-                // Positive flux makes the initial comparison against zero
-                // fail. Compare intervals separately to avoid cancellation.
-                let mut last = [0.; 2];
-                let rules = products();
-                let narrow = frame.width < 0.002;
-                for (stage, outer) in rules[3..].iter().enumerate() {
-                    // The grazing integral scales quadratically with its
-                    // width. Resolve it independently of the broad panel.
-                    let inner = if narrow { &rules[stage] } else { outer };
-                    *cost += 2 * (inner.size() + outer.size());
-                    stats.flux.clear();
-                    let parts = [
-                        self.panel(&frame, inner, true, &mut stats.flux),
-                        self.panel(&frame, outer, false, &mut stats.flux),
-                    ];
-                    let rate = parts[0] + parts[1];
-                    let error = ((parts[0] - last[0]).abs() + (parts[1] - last[1]).abs()) / rate;
-                    if rate.is_normal() && error <= TOL {
-                        work.accepted += 1;
-                        work.max_error = work.max_error.max(error);
-                        let peak = stats.flux.chunks_exact(2).map(|p| p[0]).fold(0., f64::max);
-                        // Match the fixed warning's area scale despite the
-                        // nonuniform latitude spacing and narrow grazing band.
-                        let area: f64 = stats
-                            .flux
-                            .chunks_exact(2)
-                            .filter(|p| p[0] > peak * 1e-3)
-                            .map(|p| p[1])
-                            .sum();
-                        accepted = Some((rate, (area * 5810. / (2. * TAU)).round() as usize));
-                        break;
-                    }
-                    last = parts;
-                }
-                if accepted.is_none() {
-                    work.estimate += 1;
-                }
+        let result = match plan {
+            Err(Guard::Density) => {
+                stats.work.density += 1;
+                return None;
+            }
+            Err(Guard::Velocity) => {
+                stats.work.velocity += 1;
+                return None;
+            }
+            Ok(Plan::Local(frame)) => frame.integrate(self, stats, cost),
+            Ok(Plan::Band(frame)) => self.band(&frame, stats, cost),
+        };
+        if result.is_none() {
+            stats.work.estimate += 1;
+            if let Some(t) = start {
+                stats.failed_ns += t.elapsed().as_nanos() as u64;
             }
         }
+        result
+    }
 
-        accepted
+    fn band(&self, frame: &Frame, stats: &mut Stats, cost: &mut usize) -> Option<(f64, usize)> {
+        let mut last = [0.; 2];
+        let rules = products();
+        let narrow = frame.width < 0.002;
+        for (stage, outer) in rules[3..].iter().enumerate() {
+            // The grazing integral scales quadratically with its width.
+            let inner = if narrow { &rules[stage] } else { outer };
+            *cost += 2 * (inner.size() + outer.size());
+            stats.flux.clear();
+            let parts = [
+                self.panel(frame, inner, true, &mut stats.flux),
+                self.panel(frame, outer, false, &mut stats.flux),
+            ];
+            if let Some(result) = accept(stats, parts, last) {
+                stats.work.band += 1;
+                return Some(result);
+            }
+            last = parts;
+        }
+        None
     }
 
     #[inline(always)]
@@ -178,13 +236,8 @@ impl Sphere {
                     let sigma = n.dot(&(self.conditional * n)).max(0.).sqrt();
                     for sign in [-1., 1.] {
                         let mean = shift + sign * projection;
-                        if mean <= -8. * sigma {
-                            add(sign, -mean);
-                        } else if mean < 38. * sigma {
-                            let z = mean / sigma;
-                            let speed = sigma * 0.3989422804014327 * (-0.5 * z * z).exp()
-                                - 0.5 * mean * libm::erfc(z * std::f64::consts::FRAC_1_SQRT_2);
-                            add(sign, speed.max(0.));
+                        if let Some(speed) = inward(mean, sigma) {
+                            add(sign, speed)
                         }
                     }
                 }
@@ -384,14 +437,73 @@ mod tests {
     }
 
     #[test]
+    fn concentrated_density_and_grazing_peak() {
+        let mut s = flat(0.);
+        s.radius = 1.;
+        s.r = V::x();
+        let k: f64 = 16.;
+        s.inv = M::identity() * k;
+        s.linear_v = V::zeros();
+        s.conditional = M::identity() * TAU;
+        // The conditional inward speed is identically one.
+        let (rate, work) = run(s);
+        let exact = TAU * (1. - (-2. * k).exp()) / k;
+        assert_eq!(work.zero_speed, 1);
+        assert!((rate / exact - 1.).abs() < TOL);
+
+        // Projecting the incoming hemisphere onto the unit disk gives
+        // 2 pi exp(-k) I_1(k)/k. Sum the positive Bessel series directly.
+        s.linear_v = V::z();
+        s.conditional = M::zeros();
+        let (rate, work) = run(s);
+        let (mut term, mut sum) = (0.5, 0.5);
+        for i in 1..60 {
+            term *= k * k / (4. * i as f64 * (i + 1) as f64);
+            sum += term;
+        }
+        assert_eq!(work.meridian, 1);
+        assert!((rate / (TAU * (-k).exp() * sum) - 1.).abs() < TOL);
+    }
+
+    #[test]
+    fn stationary_cone_with_girdle_and_two_peaks() {
+        for (a, b) in [(2., 8.), (8., 2.)] {
+            let mut s = flat(0.02);
+            s.radius = 1.;
+            s.linear_v = V::zeros();
+            s.inv = M::from_diagonal(&V::new(a, a, b));
+            s.beta = M::from_diagonal(&V::new(-1., -1., 2.));
+            let (rate, work) = run(s);
+            // Independent uniform midpoint rule in axial cosine. Both
+            // hemispheres have the same density and conditional speed.
+            let dense = |n: usize| {
+                let mut sum = 0.;
+                for j in 0..n {
+                    let z = (j as f64 + 0.5) / n as f64;
+                    let m = 3. * z * z - 1.;
+                    let q = m / 0.02;
+                    let g = 0.02 * (-0.5 * q * q).exp() / TAU.sqrt()
+                        - 0.5 * m * libm::erfc(q / 2_f64.sqrt());
+                    sum += g * (-0.5 * (a + (b - a) * z * z)).exp();
+                }
+                sum * 2. * TAU / n as f64
+            };
+            let exact = dense(32768);
+            assert!((dense(16384) / exact - 1.).abs() < 1e-10);
+            assert_eq!(work.zero_speed, 1);
+            assert!((rate / exact - 1.).abs() < TOL);
+        }
+    }
+
+    #[test]
     fn guards_preserve_fixed_sum_and_activity() {
         let mut sphere = flat(0.001);
-        for speed in [0., 1e-15, 0.01] {
+        for speed in [1e-15, 1e-13] {
             sphere.linear_v = V::x() * speed;
             assert_eq!(run(sphere).1.velocity, 1);
         }
         sphere.linear_v = V::z();
-        sphere.r = V::x() * 11.;
+        sphere.r = V::x() * 21.;
         sphere.inv *= 100.;
         assert_eq!(run(sphere).1.density, 1);
 
@@ -402,5 +514,14 @@ mod tests {
         assert_eq!(rate, 0.);
         assert_eq!(w.estimate, 1);
         assert_eq!(w.accepted, 0);
+
+        // A failed stationary trial charges both antipodes before restoring
+        // the fixed rate and activity count.
+        dark.linear_v = V::zeros();
+        dark.beta = M::from_diagonal(&V::new(-1., -1., 2.));
+        let (rate, w) = run(dark);
+        assert_eq!(rate, 0.);
+        assert_eq!(w.estimate, 1);
+        assert_eq!(w.total_nodes, 3200 + 5810);
     }
 }

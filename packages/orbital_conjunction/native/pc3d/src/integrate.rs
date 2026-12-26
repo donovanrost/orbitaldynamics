@@ -250,6 +250,7 @@ pub fn run(
         profile_ns: (stats.pop_ns, stats.sphere_ns),
         setup_ns: stats.setup_ns,
         fallback_ns: stats.fallback_ns,
+        failed_ns: stats.failed_ns,
         steps: stats.steps,
         work: stats.work,
         ..ResultMap::default()

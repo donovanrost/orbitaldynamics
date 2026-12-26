@@ -88,12 +88,25 @@ defmodule Orbital.Conjunction.Pc3DTest do
     assert actual.evaluated? and fixed.evaluated?
     assert fixed.sphere.rule == :lebedev_5810
     assert fixed.sphere.adaptive_samples == 0
+    assert fixed.sphere.accepted_by_rule == %{band: 0, meridian: 0, zero_speed: 0}
+    assert fixed.sphere.fallbacks == %{density: 0, velocity: 0, estimate: 0}
+    assert fixed.sphere.max_nodes == 5810
     assert fixed.sphere.mean_nodes == 5810.0
     assert fixed.sphere.max_error_estimate == nil
     assert actual.sphere.rule == :adaptive
     w = actual.sphere
     assert w.calls == w.adaptive_samples + Enum.sum(Map.values(w.fallbacks))
+    assert w.adaptive_samples == Enum.sum(Map.values(w.accepted_by_rule))
+    assert w.max_nodes <= 5810 + 3200
     assert w.mean_nodes <= w.max_nodes
+
+    case id do
+      "Spreadsheet7" -> assert w.accepted_by_rule.meridian > w.calls / 2
+      "Spreadsheet12" -> assert w.accepted_by_rule.zero_speed > w.calls / 2
+      "Spreadsheet5" -> assert w.fallbacks.density == w.calls
+      _ -> :ok
+    end
+
     if w.adaptive_samples > 0, do: assert(w.max_error_estimate <= w.tolerance)
 
     assert Map.take(actual, [:status, :reason, :review?, :sharp_integrand?]) ==
@@ -130,6 +143,8 @@ defmodule Orbital.Conjunction.Pc3DTest do
         end
 
       assert fixed.reason == adaptive.reason, id
+      assert fixed.evaluations == adaptive.evaluations, id
+      assert fixed.refinements == adaptive.refinements, id
       assert_in_delta adaptive.nc, fixed.nc, 1.0e-15 + 5.0e-4 * abs(fixed.nc), id
     end
   end

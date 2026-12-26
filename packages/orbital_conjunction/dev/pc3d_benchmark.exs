@@ -88,6 +88,7 @@ for row <- rows do
           steps: out.steps,
           setup: out.setup_ns / 1000,
           fallback: out.fallback_ns / 1000,
+          failed_trial: out.failed_ns / 1000,
           peak_time: out.t_peak_s,
           rotated: out.reoriented,
           nc: out.nc,
