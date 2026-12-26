@@ -564,6 +564,31 @@ object is rejected so it cannot move to another object or to user data.
 See the [offline exchange checks](test/fixtures/cdm/README.md) for the draft
 features that require special handling in other readers.
 
+### Civil coordination profile
+
+`Orbital.Ccsds.Cdm.Coordination` reads Release 2.1 of the coordination profile into the same `%Cdm{}` as the CCSDS reader. The wire version is 2.0. Use this entry point explicitly. The ordinary CCSDS codecs retain their own rules.
+
+```elixir
+alias Orbital.Ccsds.Cdm.Coordination
+
+{:ok, cdm} = Coordination.decode(bytes, format: :kvn)
+chunks = File.stream!(path, 65_536)
+Coordination.reduce(chunks, 0, fn
+  {:ok, _cdm}, count -> count + 1
+  {:error, error}, _count -> raise error
+end, format: :csv)
+```
+
+`decode/2` accepts exactly one message. The default `:json` accepts a flat object, adjacent or whitespace-separated objects, an array or the published `tracssCdms` array wrapper. All JSON field values are strings. `:csv` uses a header row with the same keys and supports doubled quotes, embedded commas and newlines, LF and CRLF. For these two formats, `reduce/4` folds arbitrary binary chunks into `{:ok, acc}`. `stream/2` yields the same tagged records lazily. Record errors allow the next record to be read. Syntax or envelope errors invalidate the document and terminate processing. Discard partial results on a document error. Errors carry the one-based member and source keyword, plus a physical line for CSV, KVN and XML when available.
+
+`:kvn` uses repeated OBJECT sections. `:xml` accepts one cdm element, optionally inside tracssCdms, using the printed layout or the service schema layout. JSON supports ITRF and EME2000. Other formats require ITRF. Both objects must use the same frame. No frame transformation is applied.
+
+The flat formats use SAT1_ and SAT2_ for the two objects. Relative fields remain unprefixed. CONJUNCTION_ID joins the relative fields, and density uncertainty, screening source and sensitivity vectors go into each object's covariance metadata. The reader normalises spaced object labels, converts maneuverability N/A to UNKNOWN and merges agreeing correlation identifiers. Empty values mean absence. The full header, relative requirements, both states and both 21-term RTN covariance triangles are required. Unknown, duplicate, contradictory and superseded draft keys are errors.
+
+Epochs are UTC. State vectors use km and km/s. Relative vectors and covariance use metre-based units. Optional _UNIT siblings must agree with the published units. Screen dimensions default to km in JSON, CSV and KVN. XML requires explicit m or km. The model always stores screen dimensions in metres. This profile permits screen shapes without entry and exit times. Strict CCSDS writing checks those conditions and can reject the result. There is no profile writer.
+
+See the [pinned sources, examples, independent checks and streaming measurements](test/fixtures/coordination/README.md).
+
 ### Folding CDM collections
 
 `Orbital.Ccsds.Cdm.Collection.reduce(chunks, acc, fun, profile: :strict)` accepts binary chunks of a CDM-only XML NDM document. The callback receives `{:ok, cdm}` or `{:error, parse_error}` followed by the accumulator. It returns the next accumulator. The fold returns `{:ok, acc}` only after the document closes. Discard partial results on a document error. A CDM field error skips the rest of that member while XML syntax validation continues. Use `profile: :producer` for producer deviations. The push interface has `new/3`, `feed/2` and `finish/1` and raises on document errors.
