@@ -60,39 +60,51 @@ defmodule Orbital.Astro.StationMotion do
   end
 
   def evaluate(config, requests, env) do
+    requests
+    |> Enum.with_index()
+    |> Enum.group_by(fn {{_, t}, _} -> t end)
+    |> Map.values()
+    |> List.flatten()
+    |> then(fn ordered ->
+      pairs = Stream.map(ordered, &elem(&1, 0))
+      Enum.zip_with(ordered, stream(config, pairs, env), fn {_, i}, result -> {i, result} end)
+    end)
+    |> List.keysort(0)
+    |> Enum.map(&elem(&1, 1))
+  end
+
+  @doc """
+  Lazy ordered evaluation for long arcs. Group requests by epoch to share
+  each sample. Retains one epoch and the prepared sites seen so far.
+  """
+  def stream(config, requests, env) do
+    opts = Map.get(env, :time_options, [])
+    frame = Map.get(env, :frame, Frame.gcrf())
+
     case validate(config) do
       :ok ->
-        opts = Map.get(env, :time_options, [])
-        frame = Map.get(env, :frame, Frame.gcrf())
+        Stream.transform(requests, {%{}, nil, nil}, fn {site, t}, {sites, last, sample} ->
+          {prepared, sites} =
+            case Map.fetch(sites, site) do
+              {:ok, p} ->
+                {p, sites}
 
-        sites =
-          requests
-          |> Enum.map(&elem(&1, 0))
-          |> Enum.uniq()
-          |> Map.new(&{&1, prepare(&1, config, opts)})
+              :error ->
+                p = prepare(site, config, opts)
+                {p, Map.put(sites, site, p)}
+            end
 
-        # Group sparse pairs without materializing an epoch-by-station grid.
-        # Only one epoch's harmonic workspace is live at a time.
-        requests
-        |> Enum.with_index()
-        |> Enum.group_by(fn {{_, t}, _} -> t end)
-        |> Enum.flat_map(fn {t, rows} ->
-          sample = epoch(config, t, env.frame_policy, frame, opts)
+          current =
+            if t == last and sample != nil,
+              do: sample,
+              else: epoch(config, t, env[:frame_policy], frame, opts)
 
-          for {{site, _}, i} <- rows do
-            result =
-              with {:ok, s} <- Map.fetch!(sites, site),
-                   {:ok, e} <- sample,
-                   do: evaluate_site(s, e)
-
-            {i, result}
-          end
+          result = with {:ok, s} <- prepared, {:ok, e} <- current, do: evaluate_site(s, e)
+          {[result], {sites, t, current}}
         end)
-        |> List.keysort(0)
-        |> Enum.map(&elem(&1, 1))
 
       error ->
-        List.duplicate(error, length(requests))
+        Stream.map(requests, fn _ -> error end)
     end
   end
 

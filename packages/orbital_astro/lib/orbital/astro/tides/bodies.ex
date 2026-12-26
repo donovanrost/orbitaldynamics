@@ -9,7 +9,8 @@ defmodule Orbital.Astro.Tides.Bodies do
   def validate(%{
         sun: %Ephemeris{target: 10, observer: 399, outputs: :state},
         moon: %Ephemeris{target: 301, observer: 399, outputs: :state}
-      }), do: :ok
+      }),
+      do: :ok
 
   def validate(_), do: {:error, :geocentric_sun_moon_states_required}
 

@@ -296,6 +296,64 @@ and relative velocity in those axes. [CCSDS orbit-relative frames](https://sanar
 azimuth east of north, elevation in degrees, and their rates per second. Azimuth and
 both angular rates are undefined at zenith and nadir.
 
+## Tracking station motion
+
+`Orbital.Astro.StationMotion` evaluates sparse pairs of reference sites and epochs.
+It returns ITRF displacement in metres, velocity in metres per second and the prepared
+ITRF-to-inertial transform. The input coordinates are **tide-free ITRF kilometres**.
+The caller supplies the Earth orientation timeline, kernel and loading data.
+
+```elixir
+alias Orbital.Astro.{StationMotion, Environment.Ephemeris}
+alias StationMotion.{BLQ, Site}
+
+{:ok, blocks} = BLQ.parse(File.read!(blq_path))
+site = Site.new!("A", position_km,
+  reference_epoch: reference_epoch, velocity_m_year: {0.012, -0.021, 0.003},
+  blq: Map.fetch!(blocks, "A"))
+{:ok, kernel} = Ephemeris.load(kernel_path)
+{:ok, sun} = Ephemeris.prepare(kernel, :sun, :earth, {first, last})
+{:ok, moon} = Ephemeris.prepare(kernel, :moon, :earth, {first, last})
+motion = %{models: [:plate, :solid, :ocean, :pole], sun: sun, moon: moon}
+requests = Enum.map(epochs, &{site, &1})
+results = StationMotion.evaluate(motion, requests, %{frame_policy: timeline})
+```
+
+Each entry is `{:ok, sample}` or `{:error, reason}` in request order. For long arcs,
+`StationMotion.stream/3` reads lazily and shares work across consecutive requests at
+the same epoch. The eager API groups even nonadjacent requests. Set `:frame` to
+GCRF (default) or EME2000 and supply `:time_options` for the chosen epoch conversions.
+Cover all observation endpoints with both the timeline and the kernel.
+
+| Model | Convention and required inputs |
+| --- | --- |
+| `:plate` | Constant Cartesian metres per Julian year and a tagged reference epoch. Elapsed time is measured in TT. |
+| `:solid` | IERS 2010 Chapter 7 degrees 2 and 3, out-of-phase and latitude terms, 31 diurnal and five long-period corrections. No permanent-tide subtraction. Supply geocentric SPK states including velocity. A centred one-second stencil advances the rotated body states linearly. |
+| `:ocean` | BLQ up, west and south amplitudes in metres and Greenwich lags in degrees. The geodetic axes stay fixed. Interpolate complex admittance at J2000 frequencies for 342 constituents, then differentiate the epoch phases analytically. |
+| `:pole` | Measured IERS series with polar motion and slopes, geocentric axes and the [2018 secular pole](https://ilrs.gsfc.nasa.gov/docs/2018/ILRS_ASC_EGU2018_PRESENTATIONS.pdf#page=129). Nominal orientation is rejected. |
+
+BLQ keys are uppercase. The six rows use M2, S2, N2, K2, K1, O1, P1, Q1, Mf, Mm and Ssa.
+Use a file with `$$ CMC: YES` for a centre-of-mass orbit. The parser records
+`:yes`, `:no` or `:unknown` without converting the coefficients. Errors include
+the one-based line, field and reason. Omit disabled models and their inputs.
+
+`Orbital.Astro.Tides.Arguments.at/3` accepts a convention and TT and UT1 seconds
+since J2000. The Chapter 6 `:conventional` form uses GMST06 + π and the frame
+model's Delaunay angles. The `:step2` form computes τ before adding lunar
+precession, shifting K1 by about 0.13° in 2009. The `:tdfrph` form uses UT1
+day fraction minus lunar elongation. At the HARDISP example its τ exceeds the
+conventional value by 23.6 arcseconds with TT−UT1 of 66.184 seconds.
+
+The published P1 radial out-of-phase coefficient is −0.07 mm. Orekit uses
++0.07 mm. DEHANTTIDEINEL case D duplicates case C's output for different
+inputs, so the tests use A–C and [independent displacement vectors](../orbital_evidence/priv/validation/external_truth/orekit_13_1_7_station_motion/README.md).
+See the [source and licence notes](priv/earth_orientation/IERS.md#station-displacements).
+
+The portable backend is the default. For the optional harmonic kernel run
+`native/ocean_loading/build` from this package, call
+`Orbital.Astro.StationMotion.Native.load("native/ocean_loading/target/release/liborbital_ocean_loading")`
+and add `backend: :native` to the motion map. The library path omits the suffix.
+
 ## Workspace dependencies
 
 `orbital_assurance`, `orbital_foundation`

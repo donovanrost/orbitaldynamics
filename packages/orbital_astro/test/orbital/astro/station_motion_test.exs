@@ -167,6 +167,26 @@ defmodule Orbital.Astro.StationMotionTest do
     end
   end
 
+  test "sparse evaluation restores input order and reports incomplete model data" do
+    site = Site.new!(:s, {6378, 0, 0})
+    t = Epoch.new!(830_000_000, :tt)
+    env = %{frame_policy: Timeline.nominal()}
+    pairs = [{site, t}, {site, Epoch.add(t, 1)}, {site, t}]
+    model = %{models: []}
+    [a, b, c] = StationMotion.evaluate(model, pairs, env)
+    assert a == c and a != b
+    assert [a, b, c] == Enum.to_list(StationMotion.stream(model, pairs, env))
+
+    for {name, reason} <- [
+          plate: :plate_velocity_and_epoch_required,
+          solid: :geocentric_sun_moon_states_required,
+          ocean: :blq_required,
+          pole: :measured_eop_required
+        ] do
+      assert [{:error, ^reason}] = StationMotion.evaluate(%{models: [name]}, [{site, t}], env)
+    end
+  end
+
   test "measured polar motion and SPK velocity against a fourth order stencil" do
     {:ok, series} = Series.parse(File.read!("test/fixtures/earth_orientation/b_end.txt"))
     t = Epoch.new!((61345 - 51544.5) * 86400 + 3600, :utc)
