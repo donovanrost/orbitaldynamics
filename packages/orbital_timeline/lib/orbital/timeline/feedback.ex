@@ -224,7 +224,9 @@ defmodule Orbital.Timeline.Feedback do
   def reconciliation(planned_activities, realized_activities, opts)
       when is_list(planned_activities) and is_list(realized_activities) and is_list(opts) do
     source = fn _pass, _revision -> Stream.map(realized_activities, &{&1, nil}) end
-    {report, rows} = reduce(planned_activities, source, [], &[&1 | &2], opts)
+    # Retaining every report row makes binary-triggered full sweeps more
+    # expensive than in the streaming fold. Allow more transient bytes here.
+    {report, rows} = reduce(planned_activities, source, [], &[&1 | &2], opts, 64)
     Map.put(report, "rows", Enum.sort_by(rows, & &1["activity_id"]))
   end
 
@@ -232,13 +234,16 @@ defmodule Orbital.Timeline.Feedback do
     do: raise(ArgumentError, "planned and realized activities must be lists")
 
   @doc false
-  def reduce(activities, source, initial, sink, opts) do
+  def reduce(activities, source, initial, sink, opts),
+    do: reduce(activities, source, initial, sink, opts, 8)
+
+  defp reduce(activities, source, initial, sink, opts, binary_budget_mib) do
     # Short-lived JSON chunks and canonical bytes can trigger binary heap
     # collections that repeatedly copy the entire live plan and index. Allow
-    # up to 8 MiB between those collections, without reserving a larger heap.
+    # transient binaries between collections without reserving a larger heap.
     {:garbage_collection, settings} = Process.info(self(), :garbage_collection)
     previous = settings[:min_bin_vheap_size]
-    floor = div(8 * 1024 * 1024, :erlang.system_info(:wordsize))
+    floor = div(binary_budget_mib * 1024 * 1024, :erlang.system_info(:wordsize))
 
     if previous < floor do
       Process.flag(:min_bin_vheap_size, floor)
