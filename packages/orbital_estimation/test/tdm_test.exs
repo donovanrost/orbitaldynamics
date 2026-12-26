@@ -86,7 +86,7 @@ defmodule Orbital.Estimation.TdmTest do
     assert r.kind == :radec
     assert {:ok, _} = prepare(r)
     [seg | _] = segments("e09")
-    assert {:error, :unsupported_transmit_tag} = import_segment(seg, "SAT", "STA")
+    assert {:ok, [%{tag: :transmit} | _]} = import_segment(seg, "yyyy-nnnA", "USC1")
   end
 
   test "equipment delay and second or RU scaling are applied once to observations and covariance" do
@@ -125,7 +125,7 @@ defmodule Orbital.Estimation.TdmTest do
     [seg] = segments("e17")
 
     for key <-
-          ~w(RECEIVE_FREQ TRANSMIT_FREQ_1 TRANSMIT_FREQ_RATE_1 DOPPLER_COUNT RECEIVE_PHASE_CT_1 STEC DOR VLBI_DELAY) do
+          ~w(RECEIVE_FREQ DOPPLER_COUNT RECEIVE_PHASE_CT_1 STEC DOR VLBI_DELAY) do
       assert {:error, {:unsupported_observable, ^key}} =
                import_segment(
                  %{seg | observations: [{key, "2011-05-12T00:00:00", 0}]},

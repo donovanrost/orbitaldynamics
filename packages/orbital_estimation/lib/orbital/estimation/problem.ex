@@ -70,7 +70,42 @@ defmodule Orbital.Estimation.Problem do
       spacecraft: p.scenario.spacecraft,
       measurement_models: Enum.frequencies_by(p.obs, & &1.model)
     })
+    |> describe_tracking(p.obs)
     |> describe_motion(p.obs)
+  end
+
+  defp describe_tracking(config, obs) do
+    models =
+      for %{model: Station, measurement: %{data: {o, _, _}}} <- obs, uniq: true do
+        profile =
+          case o.uplink_hz do
+            %Station.Frequency{digest: hash} -> %{sha256: hash}
+            hz -> hz
+          end
+
+        ionosphere =
+          for {leg, spec} <- o.ionosphere || %{}, into: %{} do
+            case spec do
+              {:stec, _} -> {leg, :stec}
+              {:vtec, _, mapping} -> {leg, {:vtec, mapping}}
+            end
+          end
+
+        %{
+          path: o.path,
+          tag: o.tag,
+          kind: o.kind,
+          scaling: o.scaling,
+          turnaround: o.turnaround,
+          carrier_hz: o.carrier_hz,
+          uplink_hz: profile,
+          ionosphere: ionosphere,
+          atmosphere: if(o.atmosphere, do: :niell),
+          transmit_atmosphere: if(o.transmit_atmosphere, do: :niell)
+        }
+      end
+
+    if models == [], do: config, else: Map.put(config, :tracking_models, models)
   end
 
   defp describe_motion(%{station_motion: nil} = config, _),
@@ -78,10 +113,9 @@ defmodule Orbital.Estimation.Problem do
 
   defp describe_motion(config, obs) do
     sites =
-      for %{
-            model: Station,
-            measurement: %{data: {%Station{site: %StationMotion.Site{} = site}, _, _}}
-          } <- obs,
+      for %{model: Station, measurement: %{data: {o, _, _}}} <- obs,
+          %StationMotion.Site{} = site <- [o.site, o.transmitter],
+          uniq: true,
           do: site
 
     %{config | station_motion: StationMotion.describe(config.station_motion, sites)}

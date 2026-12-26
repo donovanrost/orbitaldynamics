@@ -70,13 +70,13 @@ defmodule Orbital.Estimation.Station.Atmosphere do
   end
 
   defp hydrostatic(d, _, t, opts), do: sample(Map.get(d, :dry_m, 0), t, opts)
-  defp sample(x, _, _) when is_number(x) and x >= 0, do: {:ok, {x, 0}}
+  def sample(x, _, _) when is_number(x) and x >= 0, do: {:ok, {x, 0}}
 
-  defp sample(series, t, opts) when is_list(series) do
+  def sample(series, t, opts) when is_list(series) do
     with {:ok, table} <- series(series, opts), do: sample(table, t, opts)
   end
 
-  defp sample({:utc_series, points}, t, _) when is_tuple(points) and tuple_size(points) > 0 do
+  def sample({:utc_series, points}, t, _) when is_tuple(points) and tuple_size(points) > 0 do
     last = tuple_size(points) - 1
     {a, v} = elem(points, 0)
     {b, _} = elem(points, last)
@@ -97,7 +97,7 @@ defmodule Orbital.Estimation.Station.Atmosphere do
     end
   end
 
-  defp sample(_, _, _), do: {:error, :invalid_atmosphere}
+  def sample(_, _, _), do: {:error, :invalid_atmosphere}
 
   def series(input, opts) do
     with {:ok, [_ | _] = points} <-

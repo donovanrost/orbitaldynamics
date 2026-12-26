@@ -43,15 +43,17 @@ Use a catalogue `SurfaceSite` directly, or construct it with `Station.site_from_
 
 | Kind | Observed components | Convention |
 | --- | --- | --- |
-| `:range` | km | Light-time path length. Two-way range requires explicit `:half` or `:round_trip` scaling. |
-| `:range_rate` | km/s | Receive-time derivative of the path. Positive means receding. Same two-way scaling. |
+| `:range` | km | Light-time path length. Two- and three-way range require explicit `:half` or `:round_trip` scaling. |
+| `:range_rate` | km/s | Tag-time derivative of the phase path. Positive means receding. Same scaling as range. |
 | `:integrated_rate` | km/s | Difference of path lengths over two endpoints. Supply `interval:` seconds and `reference: :start \| :middle \| :end` (direct API default end). |
+| `:frequency` | Hz | Instantaneous received carrier. Direct API only. |
+| `:integrated_frequency` | Hz | Mean received carrier over an integration window, using the same interval and reference options as integrated rate. |
 | `:azel` | [azimuth, elevation], rad | Downlink in the station’s east-north-up frame. Azimuth increases clockwise from north. |
 | `:radec` | [right ascension, declination], rad | Topocentric downlink in the propagation frame. A declared `reference_frame:` must match. |
 
-Azimuth and right ascension residuals wrap to the nearest revolution. Undefined azimuth at zenith and RA at the pole invalidate the observation. Timing offsets in each light-time iteration remain relative to the receive tag. Integrated rate uses the difference between the **represented** endpoint epochs. Both endpoints must lie inside the arc. A positive range `modulus:` wraps the residual to the nearest ambiguity. This requires an a priori range error below half the modulus. An incorrect ambiguity can give a small residual and evade editing.
+Azimuth and right ascension residuals wrap to the nearest revolution. Undefined azimuth at zenith and RA at the pole invalidate the observation. Timing offsets in each light-time iteration remain relative to the chosen tag. Integrated rate uses the difference between the **represented** endpoint epochs. Both endpoints must lie inside the arc. A positive range `modulus:` wraps the residual to the nearest ambiguity. This requires an a priori range error below half the modulus. An incorrect ambiguity can give a small residual and evade editing.
 
-**Atmosphere.** Supply `atmosphere: %{dry_m: 2.3, wet_m: 0.12}` to activate per-leg Niell mapping. Alternatively supply `pressure_hpa:` for Davis hydrostatic zenith delay. Wet delay defaults to zero. Either delay or pressure can be a sorted list of `{epoch, value}` samples. Interpolation is linear, with the right-hand slope at interior knots and the left-hand slope at the final sample. Preparation returns `{:error, :no_troposphere_coverage}` outside the table. Calibrations and seasonal coefficients are sampled at the receive tag of each endpoint. Uplink and downlink use their own geometric elevations. Instantaneous rate includes the derivative of elevation, seasonal mapping and changing zenith delay. The mapping requires positive geometric elevation. Independently enable P.834 bending with `refraction: true` for AZEL at or above the geometric horizon. The reference-atmosphere approximation was derived for site heights of 0–3 km. Equation (14) uses 0.01380 for the height-times-elevation-squared coefficient. Orekit 13.1.7 uses 0.011380, giving about 0.0016° more bending at 1 km altitude and 5° elevation. Omitting bending biases apparent radio elevation by roughly 0.09° at 10° and 0.16° at 5°. [Niell mapping](https://doi.org/10.1029/95JB03048) · [ITU-R P.834](https://www.itu.int/rec/R-REC-P.834/en)
+**Atmosphere.** Supply `atmosphere: %{dry_m: 2.3, wet_m: 0.12}` to activate per-leg Niell mapping. Alternatively supply `pressure_hpa:` for Davis hydrostatic zenith delay. Wet delay defaults to zero. Either delay or pressure can be a sorted list of `{epoch, value}` samples. Interpolation is linear, with the right-hand slope at interior knots and the left-hand slope at the final sample. Preparation returns `{:error, :no_troposphere_coverage}` outside the table. Calibrations and seasonal coefficients are sampled at the tag of each endpoint. Uplink and downlink use their own geometric elevations. Instantaneous rate includes the derivative of elevation, seasonal mapping and changing zenith delay. The mapping requires positive geometric elevation. Independently enable P.834 bending with `refraction: true` for AZEL at or above the geometric horizon. The reference-atmosphere approximation was derived for site heights of 0–3 km. Equation (14) uses 0.01380 for the height-times-elevation-squared coefficient. Orekit 13.1.7 uses 0.011380, giving about 0.0016° more bending at 1 km altitude and 5° elevation. Omitting bending biases apparent radio elevation by roughly 0.09° at 10° and 0.16° at 5°. [Niell mapping](https://doi.org/10.1029/95JB03048) · [ITU-R P.834](https://www.itu.int/rec/R-REC-P.834/en)
 
 **TDM.** Import one decoded sequential segment with the tracked spacecraft name and a map from participant names to sites.
 
@@ -61,14 +63,76 @@ Azimuth and right ascension residuals wrap to the nearest revolution. Undefined 
   noise: %{range: 0.005, range_rate: 0.00005, integrated_rate: 0.00002, azel: [0.01, 0.02]})
 ```
 
-Noise is one sigma in source units, including degrees for TDM angles. Direct station observations take a covariance matrix in internal units. TDM range accepts km, seconds (multiplied by light speed) and RU with caller-specified `km_per_ru:`. Two-way scaling comes from the exchange ICD and applies to the prediction. The adapter preserves the measured full or half path. It adds signed unapplied corrections in native units and subtracts the scaled light speed times equipment delays along the traversed path. This assumes equipment delays remain in the supplied range. Constant equipment delays are omitted from rate and angle timing; the rate error from a microsecond-scale tag shift is of order range acceleration times that shift. For integrated Doppler provide the ICD’s `integration_ref:` if the segment omits it. Standalone calibration segments can be read with `Tdm.atmosphere(segment)` and passed as `atmosphere:` in a subsequent import. MAG, RCS, carrier power, SNR, temperature and humidity are ancillary. Unsupported tracking keywords return errors. [CCSDS Tracking Data Message](https://ccsds.org/Pubs/503x0b2c1.pdf)
+Noise is one sigma in source units, including degrees for TDM angles. Direct station observations take a covariance matrix in internal units. TDM range accepts km, seconds (multiplied by light speed) and RU with caller-specified `km_per_ru:`. Two- and three-way scaling comes from the exchange ICD and applies to the prediction. The adapter preserves the measured full or half path. It adds signed unapplied corrections in native units and subtracts the scaled light speed times equipment delays along the traversed path. This assumes equipment delays remain in the supplied range. Constant equipment delays are omitted from rate and angle timing; the rate error from a microsecond-scale tag shift is of order range acceleration times that shift. For integrated Doppler provide the ICD’s `integration_ref:` if the segment omits it. Standalone calibration segments can be read with `Tdm.atmosphere(segment)` and passed as `atmosphere:` in a subsequent import. MAG, RCS, carrier power, SNR, temperature and humidity are ancillary. Unsupported tracking keywords return errors. [CCSDS Tracking Data Message](https://ccsds.org/Pubs/503x0b2c1.pdf)
 
-The models cover receive-tagged Earth-orbit observations. Three-way paths, transmit tags, X/Y angle conventions, carrier frequencies, ramps, phase counts, ionosphere and aberration require additional models. Fixed sites omit plate motion, antenna offsets, solid-Earth and ocean loading tides. Solid-Earth tides can reach about 0.3 m. Geometric light time omits Earth Shapiro delay (order 1 mm per leg in LEO and 1–2 cm at GEO) and proper-time corrections.
+### Coherent tracking and calibration
+
+Use `path: :three_way` and pass a distinct `transmitter:` alongside the receiving site.
+Each station can move independently. The default `tag: :receive` solves backward
+from the receiver. With `tag: :transmit` the solver advances from the transmitter
+(spacecraft for a one-way downlink). Both stations use their own masks. In a
+three-way observation `atmosphere:` belongs to the receiver and
+`transmit_atmosphere:` to the transmitter. Angles always use the receive downlink.
+
+```elixir
+{:ok, profile} = Station.Frequency.new([{start, 7.2e9}], [{start, 0.4}])
+observation = Station.new(:integrated_frequency, receiver, epoch, sky_hz, [[0.01 ** 2]],
+  path: :three_way, transmitter: transmitter, tag: :receive,
+  uplink_hz: profile, turnaround: {880, 749}, interval: 60, reference: :middle,
+  ionosphere: %{uplink: {:stec, 20}, downlink: {:vtec, 15, {:single_layer, 450, 6371}}})
+```
+
+Supply a positive constant `uplink_hz:` or prepare a profile once with separate
+ordered lists of frequency and slope declarations. A frequency resets the value,
+a rate sets Hz/s until the next rate, and the initial slope is zero. A lone
+frequency is a constant. Other profiles begin at their first frequency and
+continue to an optional `stop:` epoch. Allow enough lead time for propagation.
+Outside coverage the observation is invalid. At a step the evaluator uses the
+right-hand value and derivative. The measurement is nonsmooth at that point.
+
+TDM import pairs `TRANSMIT_FREQ_n` and `TRANSMIT_FREQ_RATE_n` for the first
+PATH participant with `RECEIVE_FREQ_n` for the last. The latter requires an
+integration interval and reference. Supply `noise: %{integrated_frequency: sigma_hz}`.
+The adapter adds FREQ_OFFSET to recover sky Hz. A separate segment can supply
+`{:ok, profile} = Tdm.frequency_profile(segment, participant_index)` via
+`frequency_profile:`. Supply turnaround numerator and denominator in metadata
+or as `turnaround: {num, den}`. For a downlink the source is the spacecraft
+beacon and the ratio is implicitly one. Frequency takes no half-path scaling.
+
+The prediction integrates transmitted cycles between solved emission epochs,
+multiplies by the turnaround ratio and divides by elapsed **receive** seconds.
+START, MIDDLE and END locate the window in tag time. With TIMETAG_REF=TRANSMIT
+the receive duration is the transmit interval plus the change in phase path
+divided by light speed. The instantaneous multiplier is 1 − path rate/c for
+receive tags and 1/(1 + path rate/c) for transmit tags. To report Doppler
+shift, `Station.doppler_hz(received_hz, reference_hz, {num, den})` uses the
+caller’s reference frequency or window mean and subtracts received Hz.
+See [Moyer, chapters 8, 10 and 13](https://descanso.jpl.nasa.gov/monograph/series2/Descanso2_all.pdf)
+and the [sealed tracking reference](../orbital_evidence/priv/validation/external_truth/orekit_13_1_7_tracking_paths/README.md).
+
+Each optional ionosphere leg takes slant TEC or vertical TEC with explicit
+single-layer height and Earth radius in km. TECU values may be constant or
+ordered `{epoch, value}` samples, interpolated at each tag like the atmosphere.
+`Tdm.stec(segment)` reads a standalone slant series. For elevation e the
+mapping is 1/√(1 − (R cos(e)/(R + H))²). The first-order group delay in metres
+is 40.3082 × 10¹⁶ × STEC/f² (f in Hz). Phase uses the opposite sign.
+Range and km/s rates can use `carrier_hz: %{uplink: 2.1e9, downlink: 2.3e9}`
+instead of a profile and ratio. With a profile, the geometric emission time
+sets the carrier and its slope for each endpoint, scaled by the turnaround
+on the downlink. The media calculation is first order, without iterating the
+carrier inside the delay. Instantaneous rates include mapping, TEC and ramp
+derivatives. Omit calibration options to disable those corrections.
+
+The local spacecraft expansion targets Earth-orbit flight times. X/Y angles,
+phase counts, aberration, solar plasma and relativistic clock terms are outside
+this model. A one-way proper-time offset of order 3 × 10⁻¹⁰ in LEO corresponds
+to about 2.4 Hz at 8 GHz. An additive Hz bias removes only the constant part.
+Fixed sites omit plate motion, antenna offsets, solid-Earth and ocean loading tides. Solid-Earth tides can reach about 0.3 m. Geometric light time omits Earth Shapiro delay (order 1 mm per leg in LEO and 1–2 cm at GEO) and proper-time corrections.
 
 ### Time-dependent tracking coordinates
 
 Use a [StationMotion.Site and model map](../orbital_astro/README.md#tracking-station-motion)
-for a moving receiver. Pass the same site to `Station.new/6` or in the station
+for either moving station. Pass the same site to `Station.new/6` or in the station
 catalogue for `Tdm.measurements/3`. Both batch estimation and filtering accept
 `station_motion: motion, frame_policy: timeline`. A plain `SurfaceSite` remains
 fixed even in a mixed catalogue. Omitting `station_motion` holds the exact ITRF
@@ -81,8 +145,8 @@ The [conventions and verification notes](../orbital_astro/README.md#tracking-sta
 explain the STEP2 and TDFRPH angle choices, the published P1 sign and the
 duplicated fourth DEHANTTIDEINEL example.
 
-Preparation shares each epoch across observations. Each integrated rate uses
-both displaced endpoints. During the uplink solve, the receiver drifts at its
+Preparation shares each epoch across observations. Each integrated observable uses
+both displaced endpoints. During the light-time solve, each station drifts at its
 instantaneous ITRF velocity inside the frozen-spin rotation. Azimuth, elevation,
 mask and atmospheric corrections retain the reference geodetic axes and height.
 Custom measurement models can implement `prepare_many/2` to return a result

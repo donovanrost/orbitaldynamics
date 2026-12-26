@@ -44,14 +44,39 @@ defmodule Orbital.Estimation.Station.Geometry do
     )
   end
 
+  alias Orbital.Estimation.Station.{Frequency, Ionosphere}
+
+  # All rays point from ground to spacecraft. The sign advances (+1) or
+  # retards (-1) the unknown event from the known end of each leg.
   def evaluate(state, station, path, kind) do
+    with {:ok, legs} <- trace(state, station, path, kind in [:range_rate, :frequency]) do
+      observable(kind, legs, station)
+    end
+  end
+
+  def trace(state, station, path, rates) do
     r = seed(state.position_km, 0)
     v = seed(state.velocity_km_s, 3)
-    m = motion(r, v, station.body)
 
-    plain = m |> Tuple.to_list() |> Enum.map(&values/1) |> List.to_tuple()
+    case station do
+      %{tag: :transmit} when path == :downlink ->
+        with {:ok, leg} <- ground(r, v, station, 0.0, 1, 1, rates), do: {:ok, [leg]}
 
-    if Vector3.norm(Vector3.subtract(state.position_km, station.origin)) == 0 do
+      %{tag: :transmit} ->
+        spacecraft(r, v, Map.get(station, :tx, station), station, 1, rates)
+
+      _ ->
+        other = if path != :downlink, do: Map.get(station, :tx, station)
+        spacecraft(r, v, station, other, -1, rates)
+    end
+  end
+
+  defp spacecraft(r, v, s, other, sign, rates) do
+    m = motion(r, v, s.body)
+    {p0, v0, a, j} = m
+    plain = {values(p0), values(v0), values(a), values(j)}
+
+    if values(r) == s.origin do
       {:invalid, :coincident_station}
     else
       with {:ok, offset} <-
@@ -59,49 +84,52 @@ defmodule Orbital.Estimation.Station.Geometry do
                0.0,
                fn t ->
                  {p, _} = shift(plain, t)
-                 -Vector3.norm(Vector3.subtract(p, station.origin)) / @c
+                 sign * Vector3.norm(Vector3.subtract(p, s.origin)) / @c
                end,
                10
              ) do
-        {fixed_position, fixed_velocity} = shift(m, offset)
-        fixed_ray = minus(fixed_position, station.origin)
-        length = norm(fixed_ray)
-        u0 = Vector3.scale(values(fixed_ray), 1 / value(length))
-        v0 = values(fixed_velocity)
-        # Implicit derivative of the downlink light-time equation at its
-        # converged root. delta has zero value and carries only timing partials.
-        delta = divide(sub(value(length), length), @c + Vector3.dot(u0, v0))
-        bounce = plus(fixed_position, times(v0, delta))
-        {_, _, a, j} = plain
-        velocity = plus(fixed_velocity, times(Vector3.add(a, Vector3.scale(j, offset)), delta))
-        ray = minus(bounce, station.origin)
-        len = norm(ray)
+        {fixed, velocity} = shift(m, offset)
+        ray0 = minus(fixed, s.origin)
+        len0 = norm(ray0)
+        u0 = Vector3.scale(values(ray0), 1 / value(len0))
+        speed = values(velocity)
+        # Differentiate the converged scalar root instead of the iterations.
+        delta = divide(sub(len0, value(len0)), sign * @c - Vector3.dot(u0, speed))
+        bounce = plus(fixed, times(speed, delta))
+        ray = minus(bounce, s.origin)
+        len = add(value(len0), mul(sign * @c, delta))
         u = times(ray, divide(1, len))
 
-        if value(dot(u, station.up)) < station.min_sin do
+        if value(dot(u, s.up)) < s.min_sin do
           {:invalid, :below_mask}
         else
-          down = %{ray: ray, length: len, unit: u, up: station.up}
+          leg = %{ray: ray, length: len, unit: u, up: s.up, site: s}
 
-          down =
-            if kind == :range_rate do
+          {leg, velocity, factor} =
+            if rates do
+              {_, _, acc, jerk} = plain
+              vel = plus(velocity, times(Vector3.add(acc, Vector3.scale(jerk, offset)), delta))
+
               rate =
-                divide(
-                  dot(u, minus(velocity, station.velocity)),
-                  add(1, divide(dot(u, velocity), @c))
-                )
+                divide(dot(u, minus(vel, s.velocity)), sub(1, divide(dot(u, vel), sign * @c)))
 
-              Map.merge(down, %{
-                rate: rate,
-                relative_velocity:
-                  minus(times(velocity, sub(1, divide(rate, @c))), station.velocity)
-              })
+              factor = add(1, divide(rate, sign * @c))
+
+              {Map.merge(leg, %{
+                 rate: rate,
+                 relative_velocity: minus(times(vel, factor), s.velocity)
+               }), vel, factor}
             else
-              down
+              {leg, velocity, 1}
             end
 
-          with {:ok, legs} <- legs(path, down, bounce, velocity, station, add(offset, delta)) do
-            observable(kind, legs, station)
+          if other do
+            with {:ok, next} <-
+                   ground(bounce, velocity, other, add(offset, delta), factor, sign, rates) do
+              {:ok, if(sign == 1, do: [next, leg], else: [leg, next])}
+            end
+          else
+            {:ok, [leg]}
           end
         end
       end
@@ -125,56 +153,58 @@ defmodule Orbital.Estimation.Station.Geometry do
   defp speed(%{drift: nil} = s, p, _), do: cross(s.omega, p)
   defp speed(s, p, t), do: plus(cross(s.omega, p), rotate(s.drift, s, t))
 
-  defp legs(:downlink, down, _, _, _, _), do: {:ok, [down]}
-
-  defp legs(:two_way, down, p, v, s, tb) do
+  defp ground(p, v, s, tb, factor, sign, rates) do
     bounce = values(p)
 
     with {:ok, offset} <-
            solve(
              value(tb),
              fn t ->
-               value(tb) - Vector3.norm(Vector3.subtract(bounce, transmit(s, t))) / @c
+               value(tb) + sign * Vector3.norm(Vector3.subtract(bounce, transmit(s, t))) / @c
              end,
              10
            ) do
       fixed = transmit(s, offset)
-      ray0 = minus(p, fixed)
-      len0 = norm(ray0)
-      u0 = Vector3.scale(values(ray0), 1 / value(len0))
-      v0 = speed(s, fixed, offset)
-      # At the uplink root the station moves with the unknown transmit time.
-      rhs = sub(tb, divide(len0, @c))
-      delta = divide(sub(rhs, value(rhs)), 1 - Vector3.dot(u0, v0) / @c)
-      origin = plus(fixed, times(v0, delta))
-      te = add(offset, delta)
-      ray = minus(p, origin)
-      len = norm(ray)
-      u = times(ray, divide(1, len))
-      up = rotate(s.up, s, te)
 
-      if value(dot(u, up)) < s.min_sin do
-        {:invalid, :below_mask}
+      if bounce == fixed do
+        {:invalid, :coincident_station}
       else
-        leg = %{length: len, unit: u, up: up}
+        ray0 = minus(p, fixed)
+        len0 = norm(ray0)
+        u0 = Vector3.scale(values(ray0), 1 / value(len0))
+        v0 = speed(s, fixed, offset)
+        rhs = add(tb, divide(len0, sign * @c))
+        delta = divide(sub(rhs, value(rhs)), 1 + Vector3.dot(u0, v0) / (sign * @c))
+        origin = plus(fixed, times(v0, delta))
+        te = add(offset, delta)
+        ray = minus(p, origin)
+        len = sub(len0, mul(Vector3.dot(u0, v0), delta))
+        u = times(ray, divide(1, len))
+        up = rotate(s.up, s, te)
 
-        leg =
-          if Map.has_key?(down, :rate) do
+        if value(dot(u, up)) < s.min_sin do
+          {:invalid, :below_mask}
+        else
+          leg = %{length: len, unit: u, up: up, site: s}
+
+          if rates do
             vs = speed(s, origin, te)
-            bounce_rate = sub(1, divide(down.rate, @c))
-            rate = divide(mul(dot(u, minus(v, vs)), bounce_rate), sub(1, divide(dot(u, vs), @c)))
-            emit_rate = sub(bounce_rate, divide(rate, @c))
 
-            Map.merge(leg, %{
-              rate: rate,
-              tag_rate: emit_rate,
-              relative_velocity: minus(times(v, bounce_rate), times(vs, emit_rate))
-            })
+            rate =
+              divide(mul(dot(u, minus(v, vs)), factor), add(1, divide(dot(u, vs), sign * @c)))
+
+            tag_rate = add(factor, divide(rate, sign * @c))
+
+            {:ok,
+             Map.merge(leg, %{
+               rate: rate,
+               tag_rate: tag_rate,
+               relative_velocity: minus(times(v, factor), times(vs, tag_rate))
+             })}
           else
-            leg
+            {:ok, leg}
           end
-
-        {:ok, [down, leg]}
+        end
       end
     end
   end
@@ -202,37 +232,108 @@ defmodule Orbital.Estimation.Station.Geometry do
     end
   end
 
-  defp observable(kind, legs, %{atmosphere: atm} = s) when not is_nil(atm) do
-    Enum.reduce_while(legs, {:ok, [0.0]}, fn leg, {:ok, [acc]} ->
-      sine = dot(leg.unit, leg.up)
+  defp observable(kind, legs, s) do
+    length = total(legs, :length)
+    rate = if kind in [:frequency, :range_rate], do: total(legs, :rate), else: 0
 
-      if value(sine) <= 0 do
-        {:halt, {:invalid, :troposphere_below_horizon}}
-      else
-        contribution =
-          if kind == :range_rate do
-            spin = times(cross(s.omega, leg.up), Map.get(leg, :tag_rate, 1.0))
+    with {:ok, carrier} <- carrier(s, length, rate),
+         {:ok, {path, speed}} <- media(legs, kind, s, carrier, length, rate) do
+      case kind do
+        :frequency ->
+          offset = if s.tag == :receive, do: divide(path, -@c), else: 0
 
-            ds =
-              add(
-                divide(sub(dot(leg.relative_velocity, leg.up), mul(sine, leg.rate)), leg.length),
-                dot(leg.unit, spin)
-              )
+          with {:ok, f, _, _} <- sample(s, offset) do
+            ratio =
+              if s.tag == :receive,
+                do: sub(1, divide(speed, @c)),
+                else: divide(1, add(1, divide(speed, @c)))
 
-            {_, rate} = Atmosphere.delay(atm, sine, ds)
-            add(leg.rate, rate)
-          else
-            add(leg.length, Atmosphere.slant(atm, sine))
+            {:ok, [mul(s.ratio, mul(f, ratio))]}
           end
 
-        {:cont, {:ok, [add(acc, contribution)]}}
+        :range_rate ->
+          {:ok, [speed]}
+
+        _ ->
+          {:ok, [path]}
       end
-    end)
+    end
   end
 
-  defp observable(kind, legs, _) do
-    field = if kind == :range_rate, do: :rate, else: :length
-    {:ok, [Enum.reduce(legs, 0.0, fn leg, acc -> add(acc, Map.fetch!(leg, field)) end)]}
+  defp total([a], field), do: Map.fetch!(a, field)
+  defp total([a, b], field), do: add(Map.fetch!(a, field), Map.fetch!(b, field))
+
+  defp sample(s, offset) do
+    with {:ok, f, r, i} <- Frequency.sample(s.profile, s.time, value(offset)) do
+      {:ok, add(f, mul(r, sub(offset, value(offset)))), r, i}
+    end
+  end
+
+  defp carrier(%{iono: iono} = s, length, rate) when iono != nil do
+    if s.nominal do
+      {:ok, s.nominal}
+    else
+      {offset, factor} =
+        if s.tag == :receive, do: {divide(length, -@c), sub(1, divide(rate, @c))}, else: {0, 1}
+
+      with {:ok, f, r, _} <- sample(s, offset) do
+        df = mul(r, factor)
+        {:ok, %{uplink: {f, df}, downlink: {mul(f, s.ratio), mul(df, s.ratio)}}}
+      end
+    end
+  end
+
+  defp carrier(_, _, _), do: {:ok, nil}
+
+  defp media([%{site: %{atmosphere: nil}}], _, _, nil, l, r), do: {:ok, {l, r}}
+
+  defp media([%{site: %{atmosphere: nil}}, %{site: %{atmosphere: nil}}], _, _, nil, l, r),
+    do: {:ok, {l, r}}
+
+  defp media([down | rest], kind, s, carrier, l, r) do
+    with {:ok, pair} <- correct(down, :downlink, kind, s, carrier, {l, r}) do
+      case rest do
+        [] -> {:ok, pair}
+        [up] -> correct(up, :uplink, kind, s, carrier, pair)
+      end
+    end
+  end
+
+  defp correct(leg, key, kind, s, carrier, {l, r}) do
+    atm = leg.site.atmosphere
+    ion = carrier && s.iono[key]
+    sine = dot(leg.unit, leg.up)
+
+    if atm && value(sine) <= 0 do
+      {:invalid, :troposphere_below_horizon}
+    else
+      ds =
+        if kind in [:range_rate, :frequency] do
+          spin = times(cross(leg.site.omega, leg.up), Map.get(leg, :tag_rate, 1.0))
+
+          add(
+            divide(sub(dot(leg.relative_velocity, leg.up), mul(sine, leg.rate)), leg.length),
+            dot(leg.unit, spin)
+          )
+        else
+          0
+        end
+
+      {a, b} =
+        cond do
+          is_nil(atm) -> {0, 0}
+          kind in [:range_rate, :frequency] -> Atmosphere.delay(atm, sine, ds)
+          true -> {Atmosphere.slant(atm, sine), 0}
+        end
+
+      if ion do
+        {f, df} = carrier[key]
+        {i, di} = Ionosphere.delay(ion, sine, ds, f, df)
+        {:ok, {add(add(l, a), if(kind == :range, do: i, else: mul(-1, i))), sub(add(r, b), di)}}
+      else
+        {:ok, {add(l, a), add(r, b)}}
+      end
+    end
   end
 
   defp values({x, y, z}), do: {value(x), value(y), value(z)}

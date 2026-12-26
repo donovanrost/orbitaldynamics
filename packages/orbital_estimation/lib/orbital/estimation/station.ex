@@ -1,19 +1,28 @@
 defmodule Orbital.Estimation.Station do
   @moduledoc """
-  Receive-tagged ground observations. Range is in km, rates in km/s and
-  angle pairs in radians. Supply covariance in these same component units.
+  Receive- or transmit-tagged ground observations. Range is in km, rates in km/s,
+  frequencies in Hz and angle pairs in radians. Supply covariance in these same component units.
   """
   @behaviour Orbital.Estimation.Measurement
   alias Orbital.Estimation.Measurement
   alias Orbital.Foundation.Matrix
-  alias Orbital.Estimation.Station.{Geometry, Differential}
+  alias Orbital.Estimation.Station.{Geometry, Differential, Frequency, Ionosphere, Atmosphere}
   alias Orbital.Astro.{FrameTransform, Topocentric, StationMotion}
   alias StationMotion.Site
   alias Orbital.Foundation.{Arguments, Epoch, Frame, SurfaceSite, Vector3}
+  @c 299_792.458
+  @frequencies [:frequency, :integrated_frequency]
   @enforce_keys [:kind, :site, :epoch, :observed, :covariance]
   defstruct @enforce_keys ++
               [
                 path: :downlink,
+                transmitter: nil,
+                tag: :receive,
+                transmit_atmosphere: nil,
+                uplink_hz: nil,
+                turnaround: nil,
+                ionosphere: nil,
+                carrier_hz: nil,
                 track_id: nil,
                 scaling: nil,
                 interval: nil,
@@ -47,7 +56,13 @@ defmodule Orbital.Estimation.Station do
     SurfaceSite.new!(id, lat, lon, Keyword.put(opts, :altitude_km, height))
   end
 
+  @doc "Doppler shift in Hz for an explicit reference carrier (or its window mean)."
+  def doppler_hz(received, reference, {num, den} \\ {1, 1}),
+    do: reference * (num / den) - received
+
   @impl true
+  def prepare(%__MODULE__{path: :three_way} = o, ctx), do: hd(prepare_many([o], ctx))
+
   def prepare(%__MODULE__{site: %SurfaceSite{}} = o, ctx) do
     with {:ok, tag, epochs, n} <- tags(o, ctx) do
       topo = Topocentric.prepare(o.site, ctx.central_body)
@@ -62,7 +77,13 @@ defmodule Orbital.Estimation.Station do
   @impl true
   def prepare_many(observations, ctx) do
     tagged = Enum.map(observations, &{&1, tags(&1, ctx)})
-    pairs = for {o, {:ok, _, epochs, _}} <- tagged, t <- epochs, uniq: true, do: {o.site, t}
+
+    pairs =
+      for {o, {:ok, _, epochs, _}} <- tagged,
+          t <- epochs,
+          site <- endpoints(o),
+          uniq: true,
+          do: {site, t}
 
     {moving, fixed} =
       Enum.split_with(pairs, fn {s, _} -> is_struct(s, Site) and ctx[:station_motion] != nil end)
@@ -111,6 +132,9 @@ defmodule Orbital.Estimation.Station do
     end
   end
 
+  defp endpoints(%{path: :three_way} = o), do: [o.site, o.transmitter]
+  defp endpoints(o), do: [o.site]
+
   defp tags(%__MODULE__{site: site} = o, ctx)
        when is_struct(site, SurfaceSite) or is_struct(site, Site) do
     n = if o.kind in [:azel, :radec], do: 2, else: 1
@@ -130,6 +154,7 @@ defmodule Orbital.Estimation.Station do
       units =
         case o.kind do
           :range -> [:km]
+          k when k in @frequencies -> [:hz]
           k when k in [:azel, :radec] -> [:rad, :rad]
           _ -> [:km_s]
         end
@@ -171,17 +196,36 @@ defmodule Orbital.Estimation.Station do
       o.reference_frame != nil and o.reference_frame != ctx.state.frame ->
         {:error, :mismatched_reference_frame}
 
-      o.kind not in [:range, :range_rate, :integrated_rate, :azel, :radec] ->
+      o.kind not in [
+        :range,
+        :range_rate,
+        :integrated_rate,
+        :frequency,
+        :integrated_frequency,
+        :azel,
+        :radec
+      ] ->
         {:error, :unsupported_observable}
 
-      o.path not in [:downlink, :two_way] ->
+      o.path not in [:downlink, :two_way, :three_way] ->
         {:error, :unsupported_path}
 
-      o.path == :two_way and o.kind not in [:azel, :radec] and
+      o.tag not in [:receive, :transmit] or (n == 2 and o.tag == :transmit) ->
+        {:error, :unsupported_transmit_tag}
+
+      o.path == :three_way and
+          (not (is_struct(o.transmitter, SurfaceSite) or is_struct(o.transmitter, Site)) or
+             o.transmitter.id == o.site.id) ->
+        {:error, :invalid_transmitter}
+
+      o.path != :three_way and (o.transmitter != nil or o.transmit_atmosphere != nil) ->
+        {:error, :unexpected_transmitter}
+
+      o.path != :downlink and o.kind not in [:azel, :radec, :frequency, :integrated_frequency] and
           o.scaling not in [:round_trip, :half] ->
         {:error, :two_way_scaling_required}
 
-      o.path == :downlink and o.scaling != nil ->
+      (o.path == :downlink or o.kind in @frequencies) and o.scaling != nil ->
         {:error, :invalid_scaling}
 
       not Matrix.vector?(o.observed, n) or not Matrix.shape?(o.covariance, n, n) ->
@@ -193,11 +237,54 @@ defmodule Orbital.Estimation.Station do
       not valid_biases?(o.biases, n) ->
         {:error, :invalid_station_bias}
 
+      o.kind in @frequencies or o.ionosphere != nil or o.uplink_hz != nil or o.turnaround != nil or
+          o.carrier_hz != nil ->
+        valid_carrier(o)
+
       true ->
         :ok
     end
   end
 
+  @doc false
+  def valid_carrier(o) do
+    legs = if o.path == :downlink, do: [:downlink], else: [:downlink, :uplink]
+
+    cond do
+      o.ionosphere != nil and
+          (not is_map(o.ionosphere) or map_size(o.ionosphere) == 0 or
+             Map.keys(o.ionosphere) -- legs != [] or
+             Enum.any?(Map.values(o.ionosphere), &is_nil/1) or o.kind in [:azel, :radec]) ->
+        {:error, :invalid_ionosphere}
+
+      o.carrier_hz != nil ->
+        if is_map(o.carrier_hz) and is_map(o.ionosphere) and o.kind not in @frequencies and
+             is_nil(o.uplink_hz) and is_nil(o.turnaround) and
+             Map.keys(o.carrier_hz) -- legs == [] and
+             Enum.all?(Map.keys(o.ionosphere), &positive?(o.carrier_hz[&1])) and
+             Enum.all?(Map.values(o.carrier_hz), &positive?/1),
+           do: :ok,
+           else: {:error, :invalid_leg_carriers}
+
+      not (positive?(o.uplink_hz) or is_struct(o.uplink_hz, Frequency)) ->
+        {:error, :carrier_frequency_required}
+
+      o.path == :downlink and o.turnaround != nil ->
+        {:error, :unexpected_turnaround}
+
+      o.path != :downlink and
+          not match?(
+            {a, b} when is_integer(a) and a > 0 and is_integer(b) and b > 0,
+            o.turnaround
+          ) ->
+        {:error, :turnaround_required}
+
+      true ->
+        :ok
+    end
+  end
+
+  defp positive?(x), do: is_number(x) and x > 0
   defp valid_biases?([], _), do: true
 
   defp valid_biases?(bs, n) when is_list(bs) and length(bs) == n do
@@ -212,8 +299,9 @@ defmodule Orbital.Estimation.Station do
 
   defp valid_biases?(_, _), do: false
 
-  defp epochs(%{kind: :integrated_rate, interval: i, reference: ref}, tag)
-       when is_number(i) and i > 0 and ref in [:start, :middle, :end] do
+  defp epochs(%{kind: kind, interval: i, reference: ref}, tag)
+       when kind in [:integrated_rate, :integrated_frequency] and is_number(i) and i > 0 and
+              ref in [:start, :middle, :end] do
     {a, b} =
       case ref do
         :end -> {-i, 0}
@@ -229,7 +317,9 @@ defmodule Orbital.Estimation.Station do
       else: {:error, :collapsed_interval}
   end
 
-  defp epochs(%{kind: :integrated_rate}, _), do: {:error, :invalid_integration_interval}
+  defp epochs(%{kind: k}, _) when k in [:integrated_rate, :integrated_frequency],
+    do: {:error, :invalid_integration_interval}
+
   defp epochs(_, tag), do: {:ok, [tag]}
 
   defp surface(%Site{surface: site}), do: site
@@ -278,7 +368,7 @@ defmodule Orbital.Estimation.Station do
   end
 
   defp prepare_sites(o, epochs, ctx, lookup) do
-    delays = if o.kind in [:range, :range_rate, :integrated_rate], do: o.atmosphere
+    delays = if o.kind not in [:azel, :radec], do: o.atmosphere
 
     Enum.reduce_while(epochs, {:ok, %{}}, fn t, {:ok, acc} ->
       with {:ok, atm} <-
@@ -288,12 +378,47 @@ defmodule Orbital.Estimation.Station do
                t,
                ctx.time_options
              ),
-           {:ok, site} <- lookup(lookup, o, t, ctx, atm) do
+           {:ok, site} <- lookup(lookup, o, t, ctx, atm),
+           {:ok, site} <- path_site(site, o, t, ctx, lookup),
+           {:ok, site} <- radio(site, o, t, ctx) do
         {:cont, {:ok, Map.put(acc, t, site)}}
       else
         err -> {:halt, err}
       end
     end)
+  end
+
+  defp path_site(site, %{path: :three_way} = o, t, ctx, cache) do
+    with {:ok, tx} <- Map.fetch!(cache, {o.transmitter, t}),
+         {:ok, atm} <-
+           Atmosphere.prepare(o.transmit_atmosphere, surface(o.transmitter), t, ctx.time_options) do
+      {:ok, Map.put(site, :tx, %{tx | atmosphere: atm})}
+    end
+  end
+
+  defp path_site(site, _, _, _, _), do: {:ok, site}
+
+  defp radio(site, %{ionosphere: nil, kind: k, tag: tag}, _, _) when k not in @frequencies,
+    do: {:ok, if(tag == :receive, do: site, else: Map.put(site, :tag, tag))}
+
+  defp radio(site, o, t, ctx) do
+    with {:ok, time} <- Epoch.convert(t, :tai, ctx.time_options),
+         {:ok, down} <- Ionosphere.prepare(o.ionosphere[:downlink], t, ctx.time_options),
+         {:ok, up} <- Ionosphere.prepare(o.ionosphere[:uplink], t, ctx.time_options) do
+      {a, b} = o.turnaround || {1, 1}
+      ion = if o.ionosphere, do: %{downlink: down, uplink: up}
+      nominal = if o.carrier_hz, do: Map.new(o.carrier_hz, fn {key, f} -> {key, {f, 0}} end)
+
+      {:ok,
+       Map.merge(site, %{
+         tag: o.tag,
+         time: time,
+         profile: o.uplink_hz,
+         ratio: a / b,
+         iono: ion,
+         nominal: nominal
+       })}
+    end
   end
 
   defp lookup(%Topocentric{} = topo, o, t, ctx, atm) do
@@ -343,6 +468,28 @@ defmodule Orbital.Estimation.Station do
 
   defp predict([t], o, sites, states) do
     with {:ok, v, h} <- sample(t, o, sites, states), do: {:ok, v, [{t, h}]}
+  end
+
+  defp predict([s, e], %{kind: :integrated_frequency} = o, sites, states) do
+    dt = Epoch.diff(e, s)
+    receive = o.tag == :receive
+
+    with {:ok, [a], [ha]} <- sample(s, o, sites, states),
+         {:ok, [b], [hb]} <- sample(e, o, sites, states),
+         start = {sites[s].time, if(receive, do: -a / @c, else: 0)},
+         stop = {sites[e].time, if(receive, do: -b / @c, else: 0)},
+         {:ok, cycles, f, g} <- Frequency.integral(o.uplink_hz, start, stop, dt) do
+      duration = if receive, do: dt, else: dt + (b - a) / @c
+      ratio = sites[s].ratio
+      mean = ratio * cycles / duration
+      # Differentiate the integration bounds on receive tags and the
+      # elapsed receive time in the denominator on transmit tags.
+      {x, y} = if receive, do: {ratio * f, ratio * g}, else: {mean, mean}
+      scale = 1 / (@c * duration)
+
+      {:ok, [mean],
+       [{s, [Enum.map(ha, &(&1 * x * scale))]}, {e, [Enum.map(hb, &(-&1 * y * scale))]}]}
+    end
   end
 
   defp predict([s, e], o, sites, states) do

@@ -114,9 +114,122 @@ defmodule Orbital.Estimation.StationMotionTest do
                     1.0e-9
   end
 
+  test "moving three-way links preserve carrier identities, phase sign and mapping rates", %{
+    ctx: ctx,
+    site: rx,
+    t: t
+  } do
+    tx =
+      Site.new!(:tx, {6350, 500, 200},
+        velocity_m_year: {0.1, 0.2, 0.1},
+        reference_epoch: Epoch.add(t, -31_557_600),
+        blq: rx.blq
+      )
+
+    ion = %{
+      uplink:
+        {:vtec, [{Epoch.add(t, -5), 45}, {Epoch.add(t, 5), 55}], {:single_layer, 450, 6371}},
+      downlink: {:stec, 50}
+    }
+
+    for tag <- [:receive, :transmit] do
+      value = fn kind, h, extra ->
+        opts = [
+          tag: tag,
+          path: :three_way,
+          transmitter: tx,
+          turnaround: {2, 1},
+          scaling: if(kind not in [:frequency, :integrated_frequency], do: :round_trip),
+          interval: 2,
+          uplink_hz: 2.1e9
+        ]
+
+        o = Station.new(kind, rx, Epoch.add(t, h), 0, [[1]], Keyword.merge(opts, extra))
+        hd(predict(o, ctx))
+      end
+
+      delta = fn k, h -> value.(k, h, ionosphere: ion) - value.(k, h, []) end
+      assert delta.(:range, 0) > 0
+
+      assert_in_delta delta.(:range_rate, 0),
+                      -(delta.(:range, 0.01) - delta.(:range, -0.01)) / 0.02,
+                      1.0e-9
+
+      assert_in_delta delta.(:integrated_rate, 0),
+                      -(delta.(:range, 0) - delta.(:range, -2)) / 2,
+                      1.0e-10
+
+      for ref <- [:start, :middle, :end],
+          {rate, freq} <- [integrated_rate: :integrated_frequency, range_rate: :frequency] do
+        opts = [ionosphere: ion, reference: ref]
+        r = value.(rate, 0, opts) / 299_792.458
+        factor = if tag == :receive, do: 1 - r, else: 1 / (1 + r)
+        assert_in_delta value.(freq, 0, opts), 4.2e9 * factor, 2.0e-6
+      end
+
+      stec = fn f ->
+        value.(:range, 0,
+          uplink_hz: f,
+          ionosphere: %{uplink: {:stec, 100}, downlink: {:stec, 100}}
+        ) - value.(:range, 0, [])
+      end
+
+      assert_in_delta stec.(2.1e9), 16 * stec.(8.4e9), 1.0e-11
+      assert_in_delta stec.(2.1e9), 1.25 * 40.3082e13 * 100 / 2.1e9 / 2.1e9, 1.0e-12
+    end
+  end
+
+  test "ramp integral agrees with Simpson quadrature on a short receive window", %{
+    ctx: ctx,
+    t: t,
+    site: site
+  } do
+    {:ok, profile} =
+      Station.Frequency.new([{Epoch.add(t, -5), 7.2e9}], [{Epoch.add(t, -5), 1000}])
+
+    opts = [
+      path: :two_way,
+      turnaround: {880, 749},
+      uplink_hz: profile,
+      interval: 4,
+      reference: :middle
+    ]
+
+    eval = fn k, h -> hd(predict(Station.new(k, site, Epoch.add(t, h), 0, [[1]], opts), ctx)) end
+
+    mean =
+      Enum.sum(
+        for i <- -8..8 do
+          weight =
+            cond do
+              abs(i) == 8 -> 1
+              rem(i, 2) == 0 -> 2
+              true -> 4
+            end
+
+          weight * eval.(:frequency, i / 4)
+        end
+      ) / 48
+
+    assert_in_delta eval.(:integrated_frequency, 0), mean, 0.0001
+  end
+
   test "two-way derivatives include the moving transmit point", %{ctx: ctx, site: site, t: t} do
-    for k <- [:range, :range_rate] do
-      {:ok, m} = Station.prepare(obs(k, site, t, :two_way), ctx)
+    tx =
+      Site.new!(:tx, {6350, 500, 200},
+        velocity_m_year: {0.1, 0.2, 0.1},
+        reference_epoch: Epoch.add(t, -31_557_600),
+        blq: site.blq
+      )
+
+    for k <- [:range, :range_rate],
+        {path, transmitter, tag} <- [
+          {:two_way, nil, :receive},
+          {:three_way, tx, :receive},
+          {:three_way, tx, :transmit}
+        ] do
+      o = %{obs(k, site, t, :two_way) | path: path, transmitter: transmitter, tag: tag}
+      {:ok, m} = Station.prepare(o, ctx)
 
       eval = fn state ->
         {:ok, r} = Station.evaluate(m, %{t => state}, %{})

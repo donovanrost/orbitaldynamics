@@ -58,14 +58,15 @@ defmodule StationBench do
       frame_policy: policy
     }
 
-    for k <- [:range, :range_rate, :integrated_rate, :azel, :radec],
+    for path <- [:downlink, :two_way],
+        k <- [:range, :range_rate, :integrated_rate, :azel, :radec],
         atm <- [nil, %{dry_m: 2.3, wet_m: 0.12}] do
       n = if k in [:azel, :radec], do: 2, else: 1
 
       o =
         Station.new(k, site, t, List.duplicate(0, n), Matrix.identity(n),
-          path: :two_way,
-          scaling: :half,
+          path: path,
+          scaling: if(path == :two_way, do: :half),
           interval: 2,
           atmosphere: atm,
           refraction: atm != nil
@@ -76,8 +77,37 @@ defmodule StationBench do
       states = Map.new(m.epochs, &{&1, state})
       eval = fn -> {:ok, _} = Station.evaluate(m, states, %{}) end
 
-      IO.inspect({k, atm != nil, median(prepare, 500), median(eval, 500)},
+      IO.inspect({path, k, atm != nil, median(prepare, 500), median(eval, 500)},
         label: "atmosphere, prepare and evaluate us"
+      )
+    end
+
+    tx = SurfaceSite.new!(:transmitter, 36, -119)
+    start = Epoch.add(t, -5)
+    {:ok, profile} = Station.Frequency.new([{start, 7.2e9}], [{start, 1000}])
+
+    for tag <- [:receive, :transmit],
+        kind <- [:range, :frequency, :integrated_frequency],
+        ion <- [nil, %{uplink: {:stec, 40}, downlink: {:vtec, 30, {:single_layer, 450, 6371}}}] do
+      o =
+        Station.new(kind, site, t, 0, [[1]],
+          path: :three_way,
+          transmitter: tx,
+          tag: tag,
+          scaling: if(kind == :range, do: :round_trip),
+          interval: 2,
+          uplink_hz: profile,
+          turnaround: {880, 749},
+          ionosphere: ion
+        )
+
+      prepare = fn -> Station.prepare(o, ctx) end
+      {:ok, m} = prepare.()
+      states = Map.new(m.epochs, &{&1, state})
+      eval = fn -> {:ok, _} = Station.evaluate(m, states, %{}) end
+
+      IO.inspect({tag, kind, ion != nil, median(prepare, 500), median(eval, 500)},
+        label: "three-way tag, kind, ionosphere, prepare and evaluate us"
       )
     end
 

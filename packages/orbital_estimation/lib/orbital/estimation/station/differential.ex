@@ -11,7 +11,10 @@ defmodule Orbital.Estimation.Station.Differential do
   def add({a, g}, b) when is_number(b), do: {a + b, g}
   def add(a, {b, g}) when is_number(a), do: {a + b, g}
   def add({a, g}, {b, h}), do: {a + b, combine(g, 1, h, 1)}
-  def sub(a, b), do: add(a, mul(b, -1))
+  def sub(a, b) when is_number(a) and is_number(b), do: a - b
+  def sub({a, g}, b) when is_number(b), do: {a - b, g}
+  def sub(a, {b, h}) when is_number(a), do: {a - b, scale(h, -1)}
+  def sub({a, g}, {b, h}), do: {a - b, combine(g, 1, h, -1)}
 
   def mul(a, b) when is_number(a) and is_number(b), do: a * b
   def mul({a, g}, b) when is_number(b), do: {a * b, scale(g, b)}

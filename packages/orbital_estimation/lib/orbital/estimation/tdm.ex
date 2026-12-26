@@ -20,12 +20,17 @@ defmodule Orbital.Estimation.Tdm do
     with true <- Keyword.keyword?(opts),
          :ok <- validate(tr),
          {:ok, path, site, delay} <- path(tr, stations, opts[:spacecraft]),
+         {:ok, tx} <- transmitter(path, tr, stations, opts[:spacecraft]),
+         {:ok, profile, ratio} <- radio(seg, tr, opts),
          {:ok, atmosphere} <- weather(seg, opts[:atmosphere] || %{}, opts[:time_options] || []),
          ctx = %{
            seg: seg,
            tr: tr,
            path: path,
            site: site,
+           tx: tx,
+           profile: profile,
+           ratio: ratio,
            delay: delay,
            opts: opts,
            atm: atmosphere
@@ -45,9 +50,6 @@ defmodule Orbital.Estimation.Tdm do
     cond do
       tr.mode not in [nil, :sequential] ->
         {:error, {:unsupported_mode, tr.mode}}
-
-      tr.timetag_ref == :transmit ->
-        {:error, :unsupported_transmit_tag}
 
       unknown != [] ->
         {:error, {:unsupported_correction, hd(Enum.sort(unknown))}}
@@ -77,10 +79,29 @@ defmodule Orbital.Estimation.Tdm do
             tr.receive_delays[a]
         )
 
+      [a, b, c] when a != b and b != c and a != c and is_map_key(tr.participants, c) ->
+        endpoints(
+          tr,
+          stations,
+          sc,
+          b,
+          c,
+          :three_way,
+          tr.transmit_delays[a] + tr.receive_delays[b] + tr.transmit_delays[b] +
+            tr.receive_delays[c]
+        )
+
       _ ->
         {:error, {:unsupported_path, tr.path}}
     end
   end
+
+  defp transmitter(:three_way, tr, stations, sc) do
+    [a, b, _] = tr.path
+    with {:ok, _, site, _} <- endpoints(tr, stations, sc, b, a, :three_way, 0), do: {:ok, site}
+  end
+
+  defp transmitter(_, _, _, _), do: {:ok, nil}
 
   defp endpoints(tr, stations, sc, sat, ground, kind, delay) do
     name = tr.participants[ground]
@@ -141,6 +162,93 @@ defmodule Orbital.Estimation.Tdm do
     end
   end
 
+  @doc "Read a standalone slant TEC series in TECU."
+  def stec(%Segment{} = seg, opts \\ []) do
+    with {:ok, points} <- series(seg, "STEC", :only),
+         {:ok, table} <- Station.Atmosphere.series(points, opts),
+         do: {:ok, {:stec, table}}
+  end
+
+  defp series(seg, key, mode) do
+    Enum.reduce_while(seg.observations, {:ok, []}, fn
+      {^key, text, x}, {:ok, acc} ->
+        case Codec.to_epoch(seg, text) do
+          {:ok, t} -> {:cont, {:ok, [{t, x} | acc]}}
+          err -> {:halt, err}
+        end
+
+      {k, _, _}, acc ->
+        if mode == :only, do: {:halt, {:error, {:unsupported_observable, k}}}, else: {:cont, acc}
+    end)
+    |> case do
+      {:ok, points} -> {:ok, Enum.reverse(points)}
+      err -> err
+    end
+  end
+
+  @doc "Prepare a carrier profile from the indexed transmitter's TDM rows."
+  def frequency_profile(seg, index, opts \\ []) do
+    with {:ok, fs} <- series(seg, "TRANSMIT_FREQ_#{index}", :mixed),
+         {:ok, rs} <- series(seg, "TRANSMIT_FREQ_RATE_#{index}", :mixed) do
+      Station.Frequency.new(fs, rs, opts)
+    end
+  end
+
+  defp radio(seg, tr, opts) do
+    index = hd(tr.path)
+    keys = ["TRANSMIT_FREQ_#{index}", "TRANSMIT_FREQ_RATE_#{index}"]
+    tx = Enum.any?(seg.observations, fn {k, _, _} -> k in keys end)
+
+    bad =
+      Enum.find(seg.observations, fn {k, _, _} ->
+        String.starts_with?(k, "TRANSMIT_FREQ") and k not in keys
+      end)
+
+    supplied = opts[:frequency_profile] || opts[:uplink_hz]
+
+    cond do
+      bad ->
+        {:error, :wrong_transmitter}
+
+      (tx and supplied != nil) or (opts[:frequency_profile] != nil and opts[:uplink_hz] != nil) ->
+        {:error, :duplicate_frequency_profile}
+
+      true ->
+        profile =
+          if tx,
+            do: frequency_profile(seg, index, time_options: opts[:time_options] || []),
+            else: {:ok, supplied}
+
+        with {:ok, f} <- profile,
+             {:ok, ratio} <- turnaround(tr, opts[:turnaround]),
+             do: {:ok, f, ratio}
+    end
+  end
+
+  defp turnaround(tr, icd) do
+    a = tr.turnaround_numerator
+    b = tr.turnaround_denominator
+    meta = if a != nil or b != nil, do: {a, b}
+
+    cond do
+      not Enum.all?([meta, icd], fn
+        nil -> true
+        {x, y} when is_integer(x) and x > 0 and is_integer(y) and y > 0 -> true
+        _ -> false
+      end) ->
+        {:error, :invalid_turnaround}
+
+      tr.path_type == :one_way and (meta != nil or icd != nil) ->
+        {:error, :unexpected_turnaround}
+
+      meta != nil and icd != nil and a * elem(icd, 1) != b * elem(icd, 0) ->
+        {:error, :conflicting_turnaround}
+
+      true ->
+        {:ok, meta || icd}
+    end
+  end
+
   defp rows(obs, c) do
     Enum.reduce_while(obs, {:ok, [], %{}}, fn {key, text, val}, {:ok, acc, pairs} ->
       case record(key, text, val, c, pairs) do
@@ -156,6 +264,36 @@ defmodule Orbital.Estimation.Tdm do
   end
 
   defp record(k, _, _, _, p) when k in @ancillary or is_map_key(@weather, k), do: {:ok, nil, p}
+
+  defp record("TRANSMIT_FREQ" <> _, _, _, _, p), do: {:ok, nil, p}
+
+  defp record("RECEIVE_FREQ_" <> index, text, value, c, p) do
+    sky = value + c.tr.freq_offset
+
+    cond do
+      index != to_string(List.last(c.tr.path)) ->
+        {:error, :wrong_receiver}
+
+      sky <= 0 ->
+        {:error, :nonpositive_sky_frequency}
+
+      true ->
+        with {:ok, t} <- Codec.to_epoch(c.seg, text),
+             :ok <- interval(:integrated_rate, c.tr),
+             :ok <- interval_reference(:integrated_rate, c.tr, c.opts),
+             {:ok, o} <-
+               build(c, :integrated_frequency, t, [sky], 1,
+                 path: c.path,
+                 interval: c.tr.integration_interval,
+                 reference: c.tr.integration_ref || c.opts[:integration_ref]
+               ) do
+          {:ok, o, p}
+        end
+    end
+  end
+
+  defp record(k, _, _, %{tr: %{timetag_ref: :transmit}}, _) when k in ["ANGLE_1", "ANGLE_2"],
+    do: {:error, :unsupported_transmit_tag}
 
   defp record(k, t, v, c, p) when k in ["ANGLE_1", "ANGLE_2"] do
     with {:ok, kind, frame} <- angle_type(c.tr),
@@ -193,7 +331,7 @@ defmodule Orbital.Estimation.Tdm do
          :ok <- interval_reference(kind, c.tr, c.opts) do
       opts = [
         path: c.path,
-        scaling: if(c.path == :two_way, do: c.opts[:scaling]),
+        scaling: if(c.path != :downlink, do: c.opts[:scaling]),
         interval: c.tr.integration_interval,
         reference: c.tr.integration_ref || c.opts[:integration_ref],
         modulus: c.tr.range_modulus * unit
@@ -201,7 +339,7 @@ defmodule Orbital.Estimation.Tdm do
 
       value =
         if kind == :range do
-          f = if c.path == :two_way and c.opts[:scaling] == :half, do: 0.5, else: 1
+          f = if c.path != :downlink and c.opts[:scaling] == :half, do: 0.5, else: 1
           (v + correction(c.tr, "CORRECTION_RANGE")) * unit - f * @c * c.delay
         else
           v + correction(c.tr, "CORRECTION_DOPPLER")
@@ -213,7 +351,7 @@ defmodule Orbital.Estimation.Tdm do
 
   defp record(k, _, _, _, _), do: {:error, {:unsupported_observable, k}}
 
-  defp scaling(%{path: :two_way, opts: opts}) do
+  defp scaling(%{path: path, opts: opts}) when path != :downlink do
     if opts[:scaling] in [:half, :round_trip], do: :ok, else: {:error, :two_way_scaling_required}
   end
 
@@ -266,15 +404,31 @@ defmodule Orbital.Estimation.Tdm do
         for {s, i} <- Enum.with_index(ss),
             do: List.replace_at(List.duplicate(0, length(vs)), i, s * unit * (s * unit))
 
-      {:ok,
-       Station.new(
-         k,
-         c.site,
-         t,
-         vs,
-         cov,
-         [atmosphere: c.atm, refraction: c.opts[:refraction] || false] ++ opts
-       )}
+      common = [atmosphere: c.atm, refraction: c.opts[:refraction] || false]
+
+      path =
+        if k in [:azel, :radec],
+          do: [],
+          else: [
+            tag: c.tr.timetag_ref || :receive,
+            transmitter: c.tx,
+            transmit_atmosphere: c.opts[:transmit_atmosphere]
+          ]
+
+      radio =
+        if k == :integrated_frequency or (k not in [:azel, :radec] and c.opts[:ionosphere] != nil) do
+          [
+            uplink_hz: c.profile,
+            turnaround: c.ratio,
+            ionosphere: c.opts[:ionosphere],
+            carrier_hz: c.opts[:carrier_hz]
+          ]
+        else
+          []
+        end
+
+      o = Station.new(k, c.site, t, vs, cov, common ++ path ++ radio ++ opts)
+      with :ok <- if(radio == [], do: :ok, else: Station.valid_carrier(o)), do: {:ok, o}
     else
       {:error, {:noise_required, k}}
     end

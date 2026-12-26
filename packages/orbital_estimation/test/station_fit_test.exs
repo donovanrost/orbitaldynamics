@@ -97,6 +97,67 @@ defmodule Orbital.Estimation.StationFitTest do
     r
   end
 
+  test "ramped coherent tracking at three sites recovers the epoch state" do
+    {s, _, policy} = arc(:leo)
+    t = s.initial_state.epoch
+
+    ctx = %{
+      state: s.initial_state,
+      frame_policy: policy,
+      time_options: [],
+      central_body: s.central_body
+    }
+
+    times = for i <- 1..10, off <- [-2, 0], do: i * 20 + off
+    {:ok, truth} = Numerical.propagate_variational_at(s, @forces, @integrator, times)
+    states = Map.new(truth.trajectory.states, &{&1.epoch, &1})
+    tx = SurfaceSite.new!(:a, 0, 0)
+    sites = [tx, SurfaceSite.new!(:b, 8, 11), SurfaceSite.new!(:c, -7, 12)]
+    {:ok, profile} = Station.Frequency.new([{t, 2.1e9}], [{t, 1000}])
+
+    rows =
+      for i <- 1..10, site <- sites, kind <- [:range, :integrated_frequency] do
+        sigma = if kind == :range, do: 0.001, else: 0.05
+
+        o =
+          Station.new(kind, site, Epoch.add(t, i * 20), 0, [[sigma * sigma]],
+            interval: 2,
+            path: if(tx == site, do: :two_way, else: :three_way),
+            transmitter: if(tx != site, do: tx),
+            scaling: if(kind == :range, do: :round_trip),
+            uplink_hz: profile,
+            turnaround: {240, 221},
+            ionosphere: %{uplink: {:stec, 80}, downlink: {:stec, 50}}
+          )
+
+        {:ok, m} = Station.prepare(o, ctx)
+        {:ok, r} = Station.evaluate(m, states, %{})
+        %{o | observed: r.predicted}
+      end
+
+    {us, fit} = :timer.tc(fn -> estimate(s, rows, policy) end)
+    if System.get_env("OD_METRICS"), do: IO.inspect(us, label: "three-site fit us")
+
+    delta = fn fit ->
+      Matrix.sub(Problem.state_vector(fit.state), Problem.state_vector(s.initial_state))
+    end
+
+    for {x, var} <- Enum.zip(delta.(fit), Matrix.diag(fit.covariance)),
+        do: assert(abs(x) < 3 * :math.sqrt(var))
+
+    uncalibrated = estimate(s, Enum.map(rows, &%{&1 | ionosphere: nil}), policy)
+    assert Enum.max(Enum.map(delta.(uncalibrated), &abs/1)) > 0.001
+
+    {:ok, filter} =
+      Orbital.Estimation.Filter.run(s, @forces, rows,
+        frame_policy: policy,
+        integrator: @integrator,
+        covariance: Orbital.Estimation.GNSS.noise(0.1, 0.001)
+      )
+
+    assert Enum.all?(filter.residuals, &(&1.status == :accepted))
+  end
+
   test "fixed-seed LEO and GEO ground fits recover the epoch state at their stated covariance",
        ctx do
     :rand.seed(:exsss, {210, 42, 69})
