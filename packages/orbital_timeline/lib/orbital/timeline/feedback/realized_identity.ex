@@ -101,7 +101,7 @@ defmodule Orbital.Timeline.Feedback.RealizedIdentity do
     Enum.reduce_while(keys, nil, fn key, _value ->
       metadata = Map.get(map, "metadata") || Map.get(map, :metadata) || %{}
 
-      case fetch_key_or_atom(map, key) do
+      case fetch_field(map, key) do
         {:ok, nil} -> first_value_from_metadata(metadata, key)
         {:ok, value} -> {:halt, value}
         :error -> first_value_from_metadata(metadata, key)
@@ -177,29 +177,16 @@ defmodule Orbital.Timeline.Feedback.RealizedIdentity do
   defp raw_value_identifier(_value), do: nil
 
   defp first_value_from_metadata(metadata, key) do
-    case fetch_key_or_atom(metadata, key) do
+    case fetch_field(metadata, key) do
       {:ok, nil} -> {:cont, nil}
       {:ok, value} -> {:halt, value}
       :error -> {:cont, nil}
     end
   end
 
-  defp fetch_key_or_atom(map, key) when is_map(map) do
-    case Map.fetch(map, key) do
-      {:ok, value} -> {:ok, value}
-      :error when is_binary(key) -> fetch_existing_atom_key(map, key)
-      :error -> :error
-    end
-  end
-
-  defp fetch_key_or_atom(_map, _key), do: :error
-
-  defp fetch_existing_atom_key(map, key) do
-    atom_key = String.to_existing_atom(key)
-    Map.fetch(map, atom_key)
-  rescue
-    ArgumentError -> :error
-  end
+  # Ingress has already stringified the keys, including nested metadata.
+  defp fetch_field(map, key) when is_map(map), do: Map.fetch(map, key)
+  defp fetch_field(_, _), do: :error
 
   defp id_values(%{} = value, map_keys) do
     Enum.flat_map(map_keys, fn key ->

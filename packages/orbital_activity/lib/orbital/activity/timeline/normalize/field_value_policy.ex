@@ -21,12 +21,12 @@ defmodule Orbital.Activity.Timeline.Normalize.FieldValuePolicy do
     Enum.find_value(keys, :error, fn key ->
       metadata = Map.get(activity, "metadata") || Map.get(activity, :metadata) || %{}
 
-      case fetch_key_or_atom(activity, key) do
+      case fetch_field(activity, key) do
         {:ok, value} ->
           {:ok, value}
 
         :error ->
-          case fetch_key_or_atom(metadata, key) do
+          case fetch_field(metadata, key) do
             {:ok, value} -> {:ok, value}
             :error -> false
           end
@@ -38,12 +38,12 @@ defmodule Orbital.Activity.Timeline.Normalize.FieldValuePolicy do
     Enum.find_value(keys, fn key ->
       metadata = Map.get(activity, "metadata") || Map.get(activity, :metadata) || %{}
 
-      case fetch_key_or_atom(activity, key) do
+      case fetch_field(activity, key) do
         {:ok, value} when not is_nil(value) ->
           value
 
         _value ->
-          case fetch_key_or_atom(metadata, key) do
+          case fetch_field(metadata, key) do
             {:ok, value} -> value
             :error -> nil
           end
@@ -110,20 +110,7 @@ defmodule Orbital.Activity.Timeline.Normalize.FieldValuePolicy do
     end)
   end
 
-  defp fetch_key_or_atom(map, key) when is_map(map) do
-    case Map.fetch(map, key) do
-      {:ok, value} -> {:ok, value}
-      :error when is_binary(key) -> fetch_existing_atom_key(map, key)
-      :error -> :error
-    end
-  end
-
-  defp fetch_key_or_atom(_map, _key), do: :error
-
-  defp fetch_existing_atom_key(map, key) do
-    atom_key = String.to_existing_atom(key)
-    Map.fetch(map, atom_key)
-  rescue
-    ArgumentError -> :error
-  end
+  # Ingress has already stringified the keys, including nested metadata.
+  defp fetch_field(map, key) when is_map(map), do: Map.fetch(map, key)
+  defp fetch_field(_, _), do: :error
 end

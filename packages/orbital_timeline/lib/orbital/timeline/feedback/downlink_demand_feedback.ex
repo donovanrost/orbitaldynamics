@@ -123,11 +123,8 @@ defmodule Orbital.Timeline.Feedback.DownlinkDemandFeedback do
           row_sources = downlink_demand_feedback_sources(row)
 
           if weight > 0.0 and weighted_demand_mb > 0.0 and row_sources != [] do
-            Map.update(sources, key, row_sources, fn existing ->
-              existing
-              |> Kernel.++(row_sources)
-              |> Enum.uniq()
-              |> Enum.sort()
+            Map.update(sources, key, MapSet.new(row_sources), fn existing ->
+              Enum.reduce(row_sources, existing, &MapSet.put(&2, &1))
             end)
           else
             sources
@@ -137,8 +134,7 @@ defmodule Orbital.Timeline.Feedback.DownlinkDemandFeedback do
           sources
       end
     end)
-    |> Enum.sort_by(fn {key, _sources} -> key end)
-    |> Map.new()
+    |> Map.new(fn {key, sources} -> {key, Enum.sort(sources)} end)
   end
 
   defp downlink_demand_feedback_sources(row) do
