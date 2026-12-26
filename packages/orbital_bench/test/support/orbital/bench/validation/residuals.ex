@@ -283,8 +283,7 @@ defmodule Orbital.Bench.Validation.Residuals do
     unit =
       cond do
         String.starts_with?(id, "cara.") -> "ratio"
-        String.starts_with?(field, "c2t") -> "matrix element"
-        String.starts_with?(id, "erfa.") -> "rad"
+        String.starts_with?(id, "erfa.") -> erfa_unit(field)
         true -> unit(field)
       end
 
@@ -313,6 +312,13 @@ defmodule Orbital.Bench.Validation.Residuals do
 
   defp metric!(id, _, path), do: raise("unexpected drift at #{id} #{inspect(path)}")
 
+  defp erfa_unit(field) when field in ~w(c2t06a.13 c2t06a.23 c2t06a.32), do: "matrix element"
+
+  defp erfa_unit(field) when field in ~w(xys06a.s xys06a.y ee06a.value eo06a.value hd2ae.e),
+    do: "rad"
+
+  defp erfa_unit(field), do: raise("unknown ERFA unit for #{field}")
+
   defp unit(field) do
     cond do
       String.ends_with?(field, "_m") -> "m"
@@ -326,7 +332,8 @@ defmodule Orbital.Bench.Validation.Residuals do
     platforms =
       for key <- evidence["order"] do
         p = evidence["platforms"][key]
-        "| #{key} | #{p["os"]} | #{p["arch"]} | #{p["libc"]} | #{p["build_s"]} | #{p["run_s"]} |"
+
+        "| #{key} | #{p["os"]} | #{p["arch"]} | #{p["libc"]} | #{p["build_s"]} (#{p["build_kind"]}) | #{p["run_s"]} |"
       end
 
     rows = Enum.sort(evidence["cases"])
@@ -364,7 +371,11 @@ defmodule Orbital.Bench.Validation.Residuals do
     |---|---|---|---|---:|---:|
     #{Enum.join(platforms, "\n")}
 
-    Build includes dependency setup and compilation with available caches. Warm wall time
+    The clean verification run used an incremental macOS build (3 s) and fresh
+    Linux builds (116 s on arm64 and 1,200 s on amd64). Warm validation took
+    4.245016 s, 5.136342 s and 95.687745 s respectively. The table identifies the
+    build type used for each capture. Build time includes setup and compilation.
+    Warm wall time
     covers live fixture generation, model regeneration, a second independent call to the
     native verifier and validation. It excludes VM startup and writing the capture.
     Both Linux runs use Debian trixie for matching compiler and runtime libraries.
@@ -410,8 +421,9 @@ defmodule Orbital.Bench.Validation.Residuals do
     |---|---|---|---:|---:|---:|
     #{Enum.join(exceptions, "\n")}
 
-    The ERFA routine tolerances target floating-point agreement. The 5.55e-17 rad
-    change in the pole coordinate is one rounding step at magnitude 0.25. The long
+    The ERFA routine tolerances target floating-point agreement. The spread in
+    the Y pole coordinate residual equals 2⁻⁵⁴ rad. The experiment did not isolate
+    the intermediate responsible for that difference. The long
     Vallado orbit amplifies small trigonometric differences over the extended arc.
     The two STM peak samples exchange rank near the rounding floor. Neither change
     affects the grade. Between the two Linux architectures only the third dilution
@@ -439,7 +451,17 @@ defmodule Orbital.Bench.Validation.Residuals do
     the pair, both maxima were 0.00011545047163963318 m. Only two external group
     differences remained, in dilution and three-dimensional collision counts,
     each 2.22e-16 in relative error. Their exact source remains unresolved.
-    This experiment changed seven otherwise exact internal drag checks on macOS.
+    The substitution changed seven internal drag checks on macOS. They agreed
+    exactly with the standard math libraries on the three measured platforms.
+    Recheck them when changing math libraries.
+
+    - `fixture.propagator.j2_drag.earth_400km_24h_step_convergence` covers
+      `coarse_final_position_km`, `coarse_final_velocity_km_s`,
+      `fine_final_position_km`, `fine_final_velocity_km_s`,
+      `coarse_fine_position_delta_km` and `coarse_fine_velocity_delta_km_s`.
+    - `fixture.propagator.two_body_drag.earth_400km_600s` covers `final_velocity_km_s`.
+
+
     A library cannot choose the math implementation of its host VM.
     Production math is unchanged.
     Rust libm does not guarantee correct rounding. The [glibc accuracy goals](https://sourceware.org/glibc/manual/latest/html_node/Errors-in-Math-Functions.html)
@@ -451,7 +473,13 @@ defmodule Orbital.Bench.Validation.Residuals do
     emulation, run `tools/cross_platform/run` from the root with a clean checkout.
     This manual check uses the staged source tree and builds one Linux target at a
     time. Network access is needed for image and dependency setup. The corpus runs
-    offline. No container is started by the test suite.
+    offline. No container is started by the test suite. Stage all source edits
+    first, including new files under `packages/` and `tools/`.
+
+    Verification exits 0 when measurements and source identity reproduce. It
+    checks measurements first. Changed measurements or failed validation exit 1.
+    Exit 2 means the measurements reproduced on a different source tree.
+    Captures from different trees cannot be combined in either mode.
 
     For a deliberate recalibration run `tools/cross_platform/run measure`. Inspect the
     three captures, candidate JSON and Markdown in `tmp/residuals/`. Review all

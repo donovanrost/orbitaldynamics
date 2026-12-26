@@ -8,11 +8,15 @@ records triples in mac, arm64, amd64 order, plus the extreme pair, units and app
 
 | Run | OS | Target | C library | Build (s) | Warm corpus (s) |
 |---|---|---|---|---:|---:|
-| mac | macOS 26.6.2 | aarch64-apple-darwin | libSystem | 3 | 4.245016 |
-| arm64 | Linux | aarch64-unknown-linux-gnu | glibc 2.41 | 116 | 5.136342 |
-| amd64 | Linux | x86_64-pc-linux-gnu | glibc 2.41 | 1200 | 95.687745 |
+| mac | macOS 26.6.2 | aarch64-apple-darwin | libSystem | 2 (incremental) | 4.434618 |
+| arm64 | Linux | aarch64-unknown-linux-gnu | glibc 2.41 | 3 (incremental) | 4.490367 |
+| amd64 | Linux | x86_64-pc-linux-gnu | glibc 2.41 | 14 (incremental) | 96.635421 |
 
-Build includes dependency setup and compilation with available caches. Warm wall time
+The clean verification run used an incremental macOS build (3 s) and fresh
+Linux builds (116 s on arm64 and 1,200 s on amd64). Warm validation took
+4.245016 s, 5.136342 s and 95.687745 s respectively. The table identifies the
+build type used for each capture. Build time includes setup and compilation.
+Warm wall time
 covers live fixture generation, model regeneration, a second independent call to the
 native verifier and validation. It excludes VM startup and writing the capture.
 Both Linux runs use Debian trixie for matching compiler and runtime libraries.
@@ -62,8 +66,9 @@ every such statistic, including dimensionless ratios of the same measurements.
 | `trajectory/vallado.sgp4/teme.20413.32` | `quantities/position_component/margin` | ratio | 0.005476176738739014 | 1 | 2.19% |
 | `trajectory/vallado.sgp4/teme.20413.32` | `quantities/position_component/max` | m | 1.0952353477478027e-6 | 0.0002 | 2.19% |
 
-The ERFA routine tolerances target floating-point agreement. The 5.55e-17 rad
-change in the pole coordinate is one rounding step at magnitude 0.25. The long
+The ERFA routine tolerances target floating-point agreement. The spread in
+the Y pole coordinate residual equals 2⁻⁵⁴ rad. The experiment did not isolate
+the intermediate responsible for that difference. The long
 Vallado orbit amplifies small trigonometric differences over the extended arc.
 The two STM peak samples exchange rank near the rounding floor. Neither change
 affects the grade. Between the two Linux architectures only the third dilution
@@ -91,7 +96,17 @@ pair on macOS, the extended orbit still differed by 1.095 micrometres. With
 the pair, both maxima were 0.00011545047163963318 m. Only two external group
 differences remained, in dilution and three-dimensional collision counts,
 each 2.22e-16 in relative error. Their exact source remains unresolved.
-This experiment changed seven otherwise exact internal drag checks on macOS.
+The substitution changed seven internal drag checks on macOS. They agreed
+exactly with the standard math libraries on the three measured platforms.
+Recheck them when changing math libraries.
+
+- `fixture.propagator.j2_drag.earth_400km_24h_step_convergence` covers
+  `coarse_final_position_km`, `coarse_final_velocity_km_s`,
+  `fine_final_position_km`, `fine_final_velocity_km_s`,
+  `coarse_fine_position_delta_km` and `coarse_fine_velocity_delta_km_s`.
+- `fixture.propagator.two_body_drag.earth_400km_600s` covers `final_velocity_km_s`.
+
+
 A library cannot choose the math implementation of its host VM.
 Production math is unchanged.
 Rust libm does not guarantee correct rounding. The [glibc accuracy goals](https://sourceware.org/glibc/manual/latest/html_node/Errors-in-Math-Functions.html)
@@ -103,7 +118,13 @@ On macOS arm64 with the repository toolchain, Rust 1.100.0, Docker and amd64
 emulation, run `tools/cross_platform/run` from the root with a clean checkout.
 This manual check uses the staged source tree and builds one Linux target at a
 time. Network access is needed for image and dependency setup. The corpus runs
-offline. No container is started by the test suite.
+offline. No container is started by the test suite. Stage all source edits
+first, including new files under `packages/` and `tools/`.
+
+Verification exits 0 when measurements and source identity reproduce. It
+checks measurements first. Changed measurements or failed validation exit 1.
+Exit 2 means the measurements reproduced on a different source tree.
+Captures from different trees cannot be combined in either mode.
 
 For a deliberate recalibration run `tools/cross_platform/run measure`. Inspect the
 three captures, candidate JSON and Markdown in `tmp/residuals/`. Review all

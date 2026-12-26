@@ -2,7 +2,8 @@ alias Orbital.Bench.Validation.{DeterministicReferenceFixtureReport, Residuals}
 alias Orbital.Evidence.{ExternalTruth.OrekitLeoCase, ModelReport}
 alias Orbital.Artifact.Catalog
 
-[output] = System.argv()
+[mode, output] = System.argv()
+true = mode in ~w(measure verify)
 
 {elapsed, reports} =
   :timer.tc(fn ->
@@ -21,7 +22,7 @@ alias Orbital.Artifact.Catalog
       "pass" = report["status"]
     end
 
-    if System.fetch_env!("MODE") == "verify" do
+    if mode == "verify" do
       Residuals.verify!("rollup", rollup)
       Residuals.verify!("model", model)
     end
@@ -72,6 +73,7 @@ platform =
     "erts" => to_string(:erlang.system_info(:version)),
     "elixir" => System.version(),
     "rust" => command.("rustc", ["--version"]),
+    "build_kind" => System.get_env("BUILD_KIND", "incremental"),
     "build_s" => String.to_integer(System.fetch_env!("BUILD_SECONDS")),
     "run_s" => elapsed / 1_000_000
   })
