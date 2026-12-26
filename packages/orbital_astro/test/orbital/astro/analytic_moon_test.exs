@@ -43,6 +43,30 @@ defmodule Orbital.Astro.AnalyticMoonTest do
              AnalyticMoon.prepare(window(0, 1), axes: :icrf)
   end
 
+  test "solar positions and velocities on both sides of annual basis changes" do
+    {a, b} = MoonReference.full()
+    year = 31_557_600
+
+    for t <- [a - 1, b + 1] do
+      assert {:error, {:outside_ephemeris_coverage, 10, 399, t}} ==
+               AnalyticSun.prepare(window(t, t))
+    end
+
+    for {lo, hi} <- [{a, a + 2 * year}, {-year, year}, {b - 2 * year, b}] do
+      {dp, dv} = MoonReference.sun_fit({lo, hi})
+      {:ok, h} = AnalyticSun.prepare(window(lo, hi))
+      {:ok, q} = AnalyticSun.prepare(window(lo + 1, hi - 1))
+      assert dp <= h.provenance["fit_max_m"]
+      assert dv <= h.provenance["fit_velocity_max_mm_s"]
+
+      for t <- [lo + 1, lo + year, hi - 1],
+          do: assert(Ephemeris.state(h, t) == Ephemeris.state(q, t))
+
+      for t <- [lo - 1, hi + 1],
+          do: assert({:error, {:outside_ephemeris_coverage, 10, 399, ^t}} = Ephemeris.state(h, t))
+    end
+  end
+
   test "direct and prepared products retain analytic evidence, scene bounds cover the fit" do
     {:ok, d} = AnalyticMoon.fetch(:position, tdb_seconds: 0)
     assert d["position"] == Tuple.to_list(AnalyticMoon.position(0))

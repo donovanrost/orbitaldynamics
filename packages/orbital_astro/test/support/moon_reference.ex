@@ -9,6 +9,60 @@ defmodule Orbital.Astro.MoonReference do
   def full, do: {@lo, @hi}
   def excerpt, do: {817_819_200, 852_033_600}
 
+  # The direct Sun's basis is linear within a Julian year. At a knot
+  # the record to the right supplies the derivative. Keep every stencil
+  # in the same segment, including samples immediately before a knot.
+  def sun_fit({a, b}) do
+    alias Orbital.Astro.Environment.AnalyticSun
+    {:ok, h} = AnalyticSun.prepare(window(a, b))
+    direct = &AnalyticSun.position(%AnalyticSun{}, &1)
+    year = 31_557_600
+    step = h.provenance["grid"]["step_s"]
+
+    joins =
+      for i <- ceil(a / step)..floor(b / step),
+          dt <- [-1, 0, 1],
+          t = i * step + dt,
+          t >= a and t <= b,
+          do: t
+
+    for t <- [a, b | joins] ++ Enum.to_list(a..b//43200), reduce: {0.0, 0.0} do
+      {dp, dv} ->
+        {p, v} = Ephemeris.state(h, t)
+        lo = max(@lo, floor(t / year) * year)
+        hi = min(@hi, lo + year)
+
+        rate =
+          cond do
+            t - 14400 < lo ->
+              forward(direct, t, 7200)
+
+            t + 14400 >= hi ->
+              forward(direct, t, -7200)
+
+            true ->
+              a = V.subtract(direct.(t + 7200), direct.(t - 7200))
+              b = V.subtract(direct.(t + 14400), direct.(t - 14400))
+              V.scale(V.subtract(V.scale(a, 8), b), 1 / 86400)
+          end
+
+        {max(dp, 1000 * distance(p, direct.(t))), max(dv, 1.0e6 * distance(v, rate))}
+    end
+  end
+
+  defp forward(f, t, h) do
+    p = f.(t)
+    [a, b, c, d] = for i <- 1..4, do: V.subtract(f.(t + i * h), p)
+
+    V.scale(
+      V.add(
+        V.subtract(V.scale(a, 48), V.scale(b, 36)),
+        V.subtract(V.scale(c, 16), V.scale(d, 3))
+      ),
+      1 / (12 * h)
+    )
+  end
+
   def handles(kernel, a, b) do
     w = window(a, b)
     {:ok, moon} = Ephemeris.prepare(kernel, :moon, :earth, w, axes: :eci_j2000)

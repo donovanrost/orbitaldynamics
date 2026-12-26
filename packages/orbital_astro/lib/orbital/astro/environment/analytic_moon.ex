@@ -79,7 +79,7 @@ defmodule Orbital.Astro.Environment.AnalyticMoon do
   def prepare(window, opts \\ []) do
     Ephemeris.Analytic.prepare(
       301,
-      Map.put(@provenance, "fit_max_m", 0.00233),
+      Map.merge(@provenance, %{"fit_max_m" => 0.00233, "fit_velocity_max_mm_s" => 0.0494}),
       window,
       opts,
       {172_800, 8},

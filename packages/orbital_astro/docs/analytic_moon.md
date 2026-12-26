@@ -36,14 +36,26 @@ are restricted to the requested window.
 
 The implementation uses the 60 longitude/range and 60 latitude terms of
 Meeus, *Astronomical Algorithms*, second edition, chapter 47, with the Simon
-mean longitude and no light-time correction. The IAU 2006 ecliptic of date
+mean longitude and no light-time correction. We follow ERFA moon98 in using
+positive T⁴/113065000 for D and positive T³/3526000 for F. These signs
+differ from the printed Meeus equations and affect the arguments by less
+than 0.01 arcsec over this interval. The IAU 2006 ecliptic of date
 rotates to GCRS, then frame bias gives EME2000. See the
 [ERFA notice](../priv/lunar/ERFA_LICENSE). There is no aberration correction.
 
 Each two-day record interpolates nine Chebyshev roots. Differentiating the
 fitted position includes motion of the ecliptic basis. The Sun uses degree
 10 over 1/16 Julian year to align with its basis changes. Records start on a
-fixed J2000 grid so overlapping windows agree. The prepared identity hashes
+fixed J2000 grid so overlapping windows agree.
+
+Against the direct Sun, the fitted Sun differed by at most 0.062 m and
+0.018 mm/s (rounded up) over the same 150 years. Samples include the
+12-hour grid, every record boundary and one second on either side.
+Fourth-order finite differences use a two-hour step and switch to a
+one-sided stencil near annual knots to stay within a single linear basis
+segment. At a knot, the derivative comes from the segment on the right.
+
+The prepared identity hashes
 the versioned model, grid, window and outputs. The handle carries the source,
 model span, grid and sampled error evidence in `provenance`.
 
@@ -126,9 +138,9 @@ including collection after the call. Serialized bytes use external term size.
 | Source | Scalar µs | Batch ms | Batch reductions/epoch | GC words/epoch | Bytes/year |
 |---|---:|---:|---:|---:|---:|
 | SPK position | 0.570 | 7.745 | 32.5 | 179 | 32,324 |
-| Analytic position | 0.426 | 5.984 | 28.6 | 129 | 45,982 |
+| Analytic position | 0.426 | 5.984 | 28.6 | 129 | 46,017 |
 | SPK state | 1.061 | 15.697 | 56.1 | 346 | 58,817 |
-| Analytic state | 0.764 | 12.217 | 48.2 | 246 | 81,115 |
+| Analytic state | 0.764 | 12.217 | 48.2 | 246 | 81,150 |
 
 A direct lunar position took 8.52 µs. The two-day grid traded more storage
 for faster queries than a four-day degree-10 trial (0.42 vs 0.48 µs per

@@ -108,7 +108,11 @@ defmodule Orbital.Astro.Environment.AnalyticSun do
   def prepare(window, opts \\ []) do
     provenance =
       Map.take(capabilities(), ~w(model source coverage known_limits))
-      |> Map.put("kind", "analytic")
+      |> Map.merge(%{
+        "kind" => "analytic",
+        "fit_max_m" => 0.062,
+        "fit_velocity_max_mm_s" => 0.018
+      })
 
     # Align records with the annual basis changes.
     Orbital.Astro.Environment.Ephemeris.Analytic.prepare(
