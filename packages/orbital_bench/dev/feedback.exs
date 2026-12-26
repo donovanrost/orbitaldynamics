@@ -1,7 +1,8 @@
 # From orbital_campaign: mix run ../orbital_bench/dev/feedback.exs bulk 100000 [plan_count]
-# Use list, validate, decode or duplicates for the other workloads.
+# Bulk counts emitted rows. Serialize also encodes and hashes every emitted row.
 # Modes bulk, list, serialize, duplicates, validate and decode accept an optional
-# --rich corpus. --parity hashes length-prefixed canonical rows then the summary.
+# --rich corpus. Run --parity separately from timing to hash length-prefixed
+# canonical rows and the summary.
 # Use list --malformed (after the size) to include invalid review inputs.
 Code.require_file("../../orbital_campaign/test/support/feedback_corpus.ex", __DIR__)
 

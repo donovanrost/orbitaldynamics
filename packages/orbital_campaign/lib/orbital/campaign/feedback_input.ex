@@ -2,6 +2,10 @@ defmodule Orbital.Campaign.FeedbackInput do
   @moduledoc """
   Fold a delivery of realized_activity.v2 JSON Lines into timeline feedback.
 
+  Before opening the delivery, the reducer validates the manifest and
+  indexes its handoff rows. The normalized plan supplies both the canonical
+  revision bytes and the lookup tables used for matching.
+
   The zero-argument source returns a fresh enumerable of binary chunks on each
   call, for example `fn -> File.stream!(path, 65_536) end`. Both passes must
   return the same lines. The first checks the contract and the supplied pinned
