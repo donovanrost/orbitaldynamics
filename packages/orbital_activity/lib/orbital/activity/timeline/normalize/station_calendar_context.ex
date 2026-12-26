@@ -1,32 +1,33 @@
 defmodule Orbital.Activity.Timeline.Normalize.StationCalendarContext do
   @moduledoc false
 
+  @fields ~w(
+    station_calendar_entry_id station_calendar_provider_id station_calendar_provider_entry_id station_calendar_directions
+    station_calendar_status station_calendar_overlap_count station_calendar_overlap_entry_ids station_calendar_overlap_availabilities
+    station_calendar_entry_ambiguous station_calendar_ambiguous_entry_count station_calendar_ambiguous_entry_ids station_contention_status
+    station_reservation_id station_reservation_expires_at_s station_reserved_by station_reservation_status
+    station_reservation_match_status station_calendar_reservation_overlap_count station_calendar_reservation_expires_at_s station_calendar_reservation_ids
+    station_calendar_reserved_by station_calendar_reservation_statuses
+  )
+  @inputs Map.from_keys(
+            [
+              "reservation_expires_at_s",
+              "source_station_calendar_entry",
+              "source_station_calendar_overlaps" | @fields
+            ],
+            true
+          )
   def build(activity) do
+    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs) do
+      project(activity)
+    else
+      %{}
+    end
+  end
+
+  defp project(activity) do
     activity
-    |> Map.take([
-      "station_calendar_entry_id",
-      "station_calendar_provider_id",
-      "station_calendar_provider_entry_id",
-      "station_calendar_directions",
-      "station_calendar_status",
-      "station_calendar_overlap_count",
-      "station_calendar_overlap_entry_ids",
-      "station_calendar_overlap_availabilities",
-      "station_calendar_entry_ambiguous",
-      "station_calendar_ambiguous_entry_count",
-      "station_calendar_ambiguous_entry_ids",
-      "station_contention_status",
-      "station_reservation_id",
-      "station_reservation_expires_at_s",
-      "station_reserved_by",
-      "station_reservation_status",
-      "station_reservation_match_status",
-      "station_calendar_reservation_overlap_count",
-      "station_calendar_reservation_expires_at_s",
-      "station_calendar_reservation_ids",
-      "station_calendar_reserved_by",
-      "station_calendar_reservation_statuses"
-    ])
+    |> Map.take(@fields)
     |> put_station_calendar_directions(activity)
     |> put_flattened_station_calendar_entry_id(activity)
     |> put_station_reservation_expiration_context(activity)

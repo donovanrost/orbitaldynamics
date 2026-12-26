@@ -60,19 +60,15 @@ defmodule Orbital.Activity.Timeline.Normalize.InputPolicy do
 
   defp invalid_unit_interval_declared?(activity, aliases) do
     Enum.any?(aliases, fn field_alias ->
-      activity
-      |> unit_interval_candidate_values(field_alias)
-      |> Enum.any?(&invalid_unit_interval_value?/1)
+      invalid_unit_interval_value?(Map.get(activity, field_alias)) or
+        case activity do
+          %{"metadata" => %{^field_alias => value}} -> invalid_unit_interval_value?(value)
+          _ -> false
+        end
     end)
   end
 
-  defp unit_interval_candidate_values(activity, field) do
-    [
-      Map.get(activity, field),
-      get_in(activity, ["metadata", field])
-    ]
-    |> Enum.reject(&is_nil/1)
-  end
+  defp invalid_unit_interval_value?(nil), do: false
 
   defp invalid_unit_interval_value?(value) do
     case Orbital.Artifact.Encoding.numeric_value(value) do

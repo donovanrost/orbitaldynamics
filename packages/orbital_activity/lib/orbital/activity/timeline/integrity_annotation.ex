@@ -4,6 +4,25 @@ defmodule Orbital.Activity.Timeline.IntegrityAnnotation do
   """
 
   def annotate(rows, validate_missing_dependencies?) do
+    if Enum.any?(rows, &references?/1) do
+      check(rows, validate_missing_dependencies?)
+    else
+      rows
+    end
+  end
+
+  defp references?(row) do
+    is_map_key(row, "dependency_activity_ids") or is_map_key(row, "dependency_timeline_ids") or
+      is_map_key(row, "exclusive_with_activity_ids") or
+      is_map_key(row, "exclusive_with_timeline_ids") or
+      is_map_key(row, "duplicate_dependency_activity_ids") or
+      is_map_key(row, "duplicate_dependency_timeline_ids") or
+      is_map_key(row, "duplicate_exclusivity_activity_ids") or
+      is_map_key(row, "duplicate_exclusivity_timeline_ids") or
+      is_map_key(row, "exclusivity_group")
+  end
+
+  defp check(rows, validate_missing_dependencies?) do
     by_activity_id = Map.new(rows, &{&1["activity_id"], &1})
     by_timeline_id = Map.new(rows, &{&1["timeline_id"], &1})
 

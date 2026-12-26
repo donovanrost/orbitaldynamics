@@ -117,41 +117,74 @@ defmodule Orbital.Activity.Lifecycle do
   @review_approval_statuses_s Enum.map(@review_approval_statuses, &Atom.to_string/1)
   @activity_statuses_s Enum.map(@activity_statuses, &Atom.to_string/1)
 
+  @approval_statuses_s Enum.map(@approval_statuses, &Atom.to_string/1)
+  @events_s Enum.map(@events, &Atom.to_string/1)
+  @status_preserving @executed_statuses ++ @terminal_exception_statuses
+  @status_preserving_s @executed_statuses_s ++ @terminal_exception_statuses_s
+  @event_aliases_s Map.new(@event_aliases, fn {k, v} -> {k, Atom.to_string(v)} end)
+  @activity_status_aliases_s Map.new(@activity_status_aliases, fn {k, v} ->
+                               {k, Atom.to_string(v)}
+                             end)
+  @approval_status_aliases_s Map.new(@approval_status_aliases, fn {k, v} ->
+                               {k, Atom.to_string(v)}
+                             end)
+
   @type form :: :atom | :string
 
   @doc "Approval statuses that protect an activity from automatic change."
-  def protected_approval_statuses(form \\ :atom), do: form(@protected_approval_statuses, form)
+  def protected_approval_statuses(form \\ :atom)
+  def protected_approval_statuses(:atom), do: @protected_approval_statuses
+  def protected_approval_statuses(:string), do: @protected_approval_statuses_s
 
   @doc "Approval statuses that still need an operator decision."
-  def review_approval_statuses(form \\ :atom), do: form(@review_approval_statuses, form)
+  def review_approval_statuses(form \\ :atom)
+  def review_approval_statuses(:atom), do: @review_approval_statuses
+  def review_approval_statuses(:string), do: @review_approval_statuses_s
 
   @doc "All approval statuses."
-  def approval_statuses(form \\ :atom), do: form(@approval_statuses, form)
+  def approval_statuses(form \\ :atom)
+  def approval_statuses(:atom), do: @approval_statuses
+  def approval_statuses(:string), do: @approval_statuses_s
 
   @doc "All activity statuses."
-  def activity_statuses(form \\ :atom), do: form(@activity_statuses, form)
+  def activity_statuses(form \\ :atom)
+  def activity_statuses(:atom), do: @activity_statuses
+  def activity_statuses(:string), do: @activity_statuses_s
 
   @doc "Statuses recording that execution happened."
-  def executed_statuses(form \\ :atom), do: form(@executed_statuses, form)
+  def executed_statuses(form \\ :atom)
+  def executed_statuses(:atom), do: @executed_statuses
+  def executed_statuses(:string), do: @executed_statuses_s
 
   @doc "Terminal statuses recording an exception (missed, failed, canceled, rejected)."
-  def terminal_exception_statuses(form \\ :atom), do: form(@terminal_exception_statuses, form)
+  def terminal_exception_statuses(form \\ :atom)
+  def terminal_exception_statuses(:atom), do: @terminal_exception_statuses
+  def terminal_exception_statuses(:string), do: @terminal_exception_statuses_s
 
   @doc "Statuses an approval update must not overwrite (executed plus terminal exception)."
-  def status_preserving(form \\ :atom),
-    do: form(@executed_statuses ++ @terminal_exception_statuses, form)
+  def status_preserving(form \\ :atom)
+  def status_preserving(:atom), do: @status_preserving
+  def status_preserving(:string), do: @status_preserving_s
 
   @doc "Lifecycle events."
-  def events(form \\ :atom), do: form(@events, form)
+  def events(form \\ :atom)
+  def events(:atom), do: @events
+  def events(:string), do: @events_s
 
   @doc "Lifecycle event aliases, mapped to event atoms (or their strings)."
-  def event_aliases(form \\ :atom), do: alias_form(@event_aliases, form)
+  def event_aliases(form \\ :atom)
+  def event_aliases(:atom), do: @event_aliases
+  def event_aliases(:string), do: @event_aliases_s
 
   @doc "Activity status aliases."
-  def activity_status_aliases(form \\ :atom), do: alias_form(@activity_status_aliases, form)
+  def activity_status_aliases(form \\ :atom)
+  def activity_status_aliases(:atom), do: @activity_status_aliases
+  def activity_status_aliases(:string), do: @activity_status_aliases_s
 
   @doc "Approval status aliases."
-  def approval_status_aliases(form \\ :atom), do: alias_form(@approval_status_aliases, form)
+  def approval_status_aliases(form \\ :atom)
+  def approval_status_aliases(:atom), do: @approval_status_aliases
+  def approval_status_aliases(:string), do: @approval_status_aliases_s
 
   @doc "True when a normalized row status records execution."
   def executed?(status), do: status in @executed_statuses_s
@@ -159,12 +192,6 @@ defmodule Orbital.Activity.Lifecycle do
   @doc "Statuses from which a repairable replacement is expected."
   def repairable?(status),
     do: status in ["missed", "failed", "delayed", "canceled", "cancelled", "rejected"]
-
-  defp form(values, :atom), do: values
-  defp form(values, :string), do: Enum.map(values, &Atom.to_string/1)
-
-  defp alias_form(aliases, :atom), do: aliases
-  defp alias_form(aliases, :string), do: Map.new(aliases, fn {k, v} -> {k, Atom.to_string(v)} end)
 
   # -- Atom form: transition rules used by the Activity struct --
 
@@ -269,6 +296,9 @@ defmodule Orbital.Activity.Lifecycle do
   # -- String form: normalization of timeline rows --
 
   @doc "Normalizes a status/event token: trims, downcases, and snake-cases separators."
+  def normalize_token(value) when value in @activity_statuses_s or value in @approval_statuses_s,
+    do: value
+
   def normalize_token(value) when is_binary(value) do
     value
     |> String.trim()

@@ -3,7 +3,23 @@ defmodule Orbital.Activity.Timeline.Normalize.ResourceContext do
 
   alias Orbital.Artifact.Encoding
 
+  @inputs ~w(
+    antenna_available battery_capacity_wh battery_energy_generated_wh battery_energy_used_wh
+    battery_state_of_charge degraded downlink_margin energy_generated_wh
+    estimated_battery_energy_generated_wh estimated_energy_generated_wh fuel_margin
+    incompatible_activity_types mode payload_available planned_energy_generated_wh power_margin
+    provenance resource_blocking_dimension resource_id resource_provenance resource_source_quality
+    resource_trust_boundary resource_trust_boundary_status source_quality spacecraft_available
+    storage_margin suppressed_activity_types trust_boundary trust_boundary_status
+  ) |> Map.from_keys(true)
+
   def build(activity) do
+    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
+      do: project(activity),
+      else: %{}
+  end
+
+  defp project(activity) do
     %{
       "resource_id" => activity["resource_id"],
       "resource_source_quality" =>

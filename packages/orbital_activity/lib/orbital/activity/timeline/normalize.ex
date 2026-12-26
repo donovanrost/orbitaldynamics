@@ -10,6 +10,7 @@ defmodule Orbital.Activity.Timeline.Normalize do
   """
 
   alias Orbital.Artifact.Encoding
+  require Orbital.Activity.Timeline.Sparse, as: Sparse
 
   @executed_statuses Orbital.Activity.Lifecycle.executed_statuses(:string)
   @terminal_exception_statuses Orbital.Activity.Lifecycle.terminal_exception_statuses(:string)
@@ -318,11 +319,13 @@ defmodule Orbital.Activity.Timeline.Normalize do
     scheduler_handoff = scheduler_handoff(activity)
     scheduler_handoff_status = scheduler_handoff_status(activity, operational_kind)
     precondition_summary = activity_precondition_row_summary(activity)
+    facets = facets(activity)
+    relationships = activity_dependency_context(activity)
 
     {required_operator_action, operator_action_reason} =
       required_operator_action(activity, operational_kind, scheduler_handoff_status)
 
-    %{
+    Sparse.map(%{
       "id" => "timeline_row:#{sequence}:#{activity_id(activity)}",
       "activity_id" => activity_id(activity),
       "timeline_id" => Map.get(timeline_identity, "timeline_id"),
@@ -332,7 +335,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
       "approval_status" => Orbital.Activity.Lifecycle.row_approval_status(activity),
       "activity_template" => activity_template_provenance(activity),
       "locked" => activity_locked?(activity),
-      "allow_overlap" => activity_allow_overlap(activity),
       "operational_kind" => operational_kind,
       "required_operator_action" => required_operator_action,
       "operator_action_reason" => operator_action_reason,
@@ -346,15 +348,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
       "scheduler_handoff_status" => scheduler_handoff_status,
       "starts_at_s" => activity_start(activity),
       "ends_at_s" => activity_end(activity),
-      "setup_duration_s" => activity_operational_hint_number(activity, "setup_duration_s"),
-      "cooldown_duration_s" => activity_operational_hint_number(activity, "cooldown_duration_s"),
-      "telemetry_confirmation_required" =>
-        activity_operational_hint_boolean(activity, [
-          "telemetry_confirmation_required",
-          "telemetry_confirmation_required?"
-        ]),
-      "telemetry_confirmation_status" =>
-        activity_operational_hint_string(activity, "telemetry_confirmation_status"),
       "direction" => Map.get(activity, "direction"),
       "spacecraft_id" => Map.get(activity, "spacecraft_id"),
       "ground_station_id" => Map.get(activity, "ground_station_id"),
@@ -364,14 +357,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
       "station_availability" => Map.get(activity, "station_availability"),
       "schedule_conflict_status" => activity_schedule_conflict_status(activity),
       "exclusivity_group" => Map.get(activity, "exclusivity_group"),
-      "dependency_activity_ids" => dependency_activity_ids(activity),
-      "dependency_timeline_ids" => dependency_timeline_ids(activity),
-      "exclusive_with_activity_ids" => exclusive_with_activity_ids(activity),
-      "exclusive_with_timeline_ids" => exclusive_with_timeline_ids(activity),
-      "duplicate_dependency_activity_ids" => duplicate_dependency_activity_ids(activity),
-      "duplicate_dependency_timeline_ids" => duplicate_dependency_timeline_ids(activity),
-      "duplicate_exclusivity_activity_ids" => duplicate_exclusivity_activity_ids(activity),
-      "duplicate_exclusivity_timeline_ids" => duplicate_exclusivity_timeline_ids(activity),
       "source_window_id" => activity_source_window_id(activity),
       "source_window_type" => activity_source_window_type(activity),
       "scheduler_handoff_type" => Map.get(scheduler_handoff, "activity_type"),
@@ -390,22 +375,35 @@ defmodule Orbital.Activity.Timeline.Normalize do
         is_map(Map.get(activity, "scheduler_handoff")) and
           not invalid_scheduler_handoff?(activity),
       "timeline_identity" => timeline_identity,
-      "activity_context" => valid_activity_context(activity)
-    }
-    |> Map.merge(invalid_scheduler_handoff_context(activity))
-    |> Map.merge(activity_product_context(activity))
+      "activity_context" =>
+        valid_activity_context(activity, timeline_identity, facets, relationships)
+    })
+    |> Map.merge(relationships)
+    |> Map.merge(facets.hints)
+    |> Map.merge(facets.product)
     |> Map.merge(activity_pointing_context(activity))
-    |> Map.merge(activity_attitude_context(activity))
-    |> Map.merge(activity_link_context(activity))
-    |> Map.merge(activity_command_authority_context(activity))
-    |> Map.merge(activity_lighting_context(activity))
-    |> Map.merge(activity_thermal_context(activity))
-    |> Map.merge(activity_throughput_context(activity))
-    |> Map.merge(activity_resource_context(activity))
-    |> Map.merge(activity_execution_uncertainty_context(activity))
-    |> Map.merge(activity_command_window_context(activity))
-    |> Map.merge(station_calendar_context(activity))
-    |> Encoding.compact_map()
+    |> Map.merge(facets.orientation)
+    |> Map.merge(facets.operational)
+  end
+
+  # These projections appear in both the timeline row and its nested context.
+  defp facets(activity) do
+    %{
+      product: activity_product_context(activity),
+      hints: activity_operational_hint_context(activity),
+      orientation:
+        activity_attitude_context(activity) |> Map.merge(activity_link_context(activity)),
+      operational:
+        activity_command_authority_context(activity)
+        |> Map.merge(activity_lighting_context(activity))
+        |> Map.merge(activity_thermal_context(activity))
+        |> Map.merge(activity_throughput_context(activity))
+        |> Map.merge(activity_resource_context(activity))
+        |> Map.merge(activity_execution_uncertainty_context(activity))
+        |> Map.merge(activity_command_window_context(activity))
+        |> Map.merge(station_calendar_context(activity))
+        |> Map.merge(invalid_scheduler_handoff_context(activity))
+    }
   end
 
   @doc "Provider result keys whose map values are searched for failure evidence."
@@ -441,7 +439,7 @@ defmodule Orbital.Activity.Timeline.Normalize do
   @doc false
   def normalize_valid_activity(activity, opts) do
     sequence = Keyword.get(opts, :sequence, 1)
-    protection_decision = valid_protection_decision(activity, opts)
+    protection_decision = protection_fields(activity, protection_status(activity, opts), opts)
 
     activity
     |> normalized_timeline_row(sequence)
@@ -452,7 +450,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
       "protection_category" => protection_decision["protection_category"],
       "protection_reason" => protection_decision["reason"]
     })
-    |> Encoding.compact_map()
     |> maybe_preserve_transition_application_provenance(activity)
   end
 
@@ -501,7 +498,12 @@ defmodule Orbital.Activity.Timeline.Normalize do
   def activity_context(activity) do
     case activity_input_to_map(activity, 1) do
       {:ok, activity} ->
-        valid_activity_context(activity)
+        valid_activity_context(
+          activity,
+          valid_timeline_identity(activity),
+          facets(activity),
+          activity_dependency_context(activity)
+        )
 
       {:error, row} ->
         row
@@ -529,39 +531,29 @@ defmodule Orbital.Activity.Timeline.Normalize do
     |> Map.new()
   end
 
-  defp valid_activity_context(activity) do
+  @context_fields Map.from_keys(
+                    @activity_context_keys --
+                      ~w(setup_duration_s cooldown_duration_s telemetry_confirmation_required telemetry_confirmation_status),
+                    true
+                  )
+  defp valid_activity_context(activity, identity, facets, relationships) do
     activity
-    |> Map.take(@activity_context_keys)
-    |> Map.drop([
-      "setup_duration_s",
-      "cooldown_duration_s",
-      "telemetry_confirmation_required",
-      "telemetry_confirmation_status"
-    ])
+    |> Map.filter(fn {key, value} ->
+      is_map_key(@context_fields, key) and value not in [nil, []]
+    end)
     |> drop_invalid_activity_context_scheduler_handoff(activity)
-    |> Enum.reject(fn {_key, value} -> value in [nil, []] end)
-    |> Map.new()
     |> Map.merge(activity_lifecycle_context(activity))
-    |> Map.merge(invalid_scheduler_handoff_context(activity))
     |> Map.merge(activity_timing_context(activity))
-    |> Map.merge(activity_operational_hint_context(activity))
+    |> Map.merge(facets.hints)
     |> Map.merge(activity_source_window_context(activity))
-    |> Map.merge(activity_product_context(activity))
+    |> Map.merge(facets.product)
     |> Map.merge(activity_observation_quality_context(activity))
-    |> Map.merge(activity_throughput_context(activity))
-    |> Map.merge(activity_attitude_context(activity))
-    |> Map.merge(activity_link_context(activity))
-    |> Map.merge(activity_lighting_context(activity))
-    |> Map.merge(activity_thermal_context(activity))
-    |> Map.merge(activity_resource_context(activity))
-    |> Map.merge(activity_command_authority_context(activity))
-    |> Map.merge(activity_execution_uncertainty_context(activity))
+    |> Map.merge(facets.orientation)
+    |> Map.merge(facets.operational)
     |> Map.merge(activity_feedback_context(activity))
-    |> Map.merge(activity_command_window_context(activity))
-    |> Map.merge(station_calendar_context(activity))
-    |> Map.merge(activity_dependency_context(activity))
+    |> Map.merge(relationships)
     |> Map.merge(activity_template_context(activity))
-    |> Map.put("timeline_identity", valid_timeline_identity(activity))
+    |> Map.put("timeline_identity", identity)
   end
 
   defp activity_template_context(activity) do
@@ -590,18 +582,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
 
   defp activity_operational_hint_context(activity) do
     Orbital.Activity.Timeline.Normalize.OperationalHintContext.build(activity)
-  end
-
-  defp activity_operational_hint_number(activity, key) do
-    Orbital.Activity.Timeline.Normalize.OperationalHintContext.number(activity, key)
-  end
-
-  defp activity_operational_hint_boolean(activity, keys) do
-    Orbital.Activity.Timeline.Normalize.OperationalHintContext.boolean(activity, keys)
-  end
-
-  defp activity_operational_hint_string(activity, key) do
-    Orbital.Activity.Timeline.Normalize.OperationalHintContext.string(activity, key)
   end
 
   defp activity_source_window_context(activity) do
@@ -684,14 +664,7 @@ defmodule Orbital.Activity.Timeline.Normalize do
 
   @doc false
   def valid_protection_decision(activity, opts) do
-    status =
-      opts
-      |> Keyword.get(:realized_status, Orbital.Activity.Lifecycle.row_status(activity))
-      |> Orbital.Activity.Lifecycle.normalize_token()
-
-    preserve_approved? = Keyword.get(opts, :preserve_approved?, true)
-    preserve_executed? = Keyword.get(opts, :preserve_executed?, true)
-    allow_locked_changes? = Keyword.get(opts, :allow_locked_changes?, false)
+    status = protection_status(activity, opts)
 
     base =
       %{
@@ -705,62 +678,73 @@ defmodule Orbital.Activity.Timeline.Normalize do
       }
       |> Encoding.compact_map()
 
-    decision =
-      cond do
-        activity["invalid_activity_input"] == true ->
-          %{
-            "protection_decision" => "review_change",
-            "protection_category" => "invalid_activity_input",
-            "reason" => activity["invalid_activity_input_reason"] || "invalid_activity_input"
-          }
+    Map.merge(base, protection_fields(activity, status, opts))
+  end
 
-        Orbital.Activity.Lifecycle.unsupported_activity_status?(status) ->
-          %{
-            "protection_decision" => "review_change",
-            "protection_category" => "unsupported_status",
-            "reason" => "unsupported_realized_status"
-          }
+  defp protection_status(activity, opts) do
+    opts
+    |> Keyword.get(:realized_status, Orbital.Activity.Lifecycle.row_status(activity))
+    |> Orbital.Activity.Lifecycle.normalize_token()
+  end
 
-        preserve_executed? and status in @executed_statuses ->
-          %{
-            "protection_decision" => "preserve",
-            "protection_category" => "executed",
-            "reason" => "activity_already_#{status}"
-          }
+  defp protection_fields(activity, status, opts) do
+    preserve_approved? = Keyword.get(opts, :preserve_approved?, true)
+    preserve_executed? = Keyword.get(opts, :preserve_executed?, true)
+    allow_locked_changes? = Keyword.get(opts, :allow_locked_changes?, false)
 
-        protected_by_lock_or_approval?(activity) and preserve_approved? and
-          not allow_locked_changes? and
-            Orbital.Activity.Lifecycle.repairable?(status) ->
-          %{
-            "protection_decision" => "review_change",
-            "protection_category" => "locked_or_approved",
-            "reason" => "realized_status_#{status}_requires_repair_review"
-          }
+    cond do
+      activity["invalid_activity_input"] == true ->
+        %{
+          "protection_decision" => "review_change",
+          "protection_category" => "invalid_activity_input",
+          "reason" => activity["invalid_activity_input_reason"] || "invalid_activity_input"
+        }
 
-        protected_by_lock_or_approval?(activity) and preserve_approved? and
-            not allow_locked_changes? ->
-          %{
-            "protection_decision" => "preserve",
-            "protection_category" => "locked_or_approved",
-            "reason" => "activity_locked_or_approved"
-          }
+      Orbital.Activity.Lifecycle.unsupported_activity_status?(status) ->
+        %{
+          "protection_decision" => "review_change",
+          "protection_category" => "unsupported_status",
+          "reason" => "unsupported_realized_status"
+        }
 
-        protected_by_lock_or_approval?(activity) and allow_locked_changes? ->
-          %{
-            "protection_decision" => "review_change",
-            "protection_category" => "locked_or_approved",
-            "reason" => "locked_or_approved_changes_allowed_with_review"
-          }
+      preserve_executed? and status in @executed_statuses ->
+        %{
+          "protection_decision" => "preserve",
+          "protection_category" => "executed",
+          "reason" => "activity_already_#{status}"
+        }
 
-        true ->
-          %{
-            "protection_decision" => "mutable",
-            "protection_category" => "none",
-            "reason" => "no_timeline_protection"
-          }
-      end
+      protected_by_lock_or_approval?(activity) and preserve_approved? and
+        not allow_locked_changes? and
+          Orbital.Activity.Lifecycle.repairable?(status) ->
+        %{
+          "protection_decision" => "review_change",
+          "protection_category" => "locked_or_approved",
+          "reason" => "realized_status_#{status}_requires_repair_review"
+        }
 
-    Map.merge(base, decision)
+      protected_by_lock_or_approval?(activity) and preserve_approved? and
+          not allow_locked_changes? ->
+        %{
+          "protection_decision" => "preserve",
+          "protection_category" => "locked_or_approved",
+          "reason" => "activity_locked_or_approved"
+        }
+
+      protected_by_lock_or_approval?(activity) and allow_locked_changes? ->
+        %{
+          "protection_decision" => "review_change",
+          "protection_category" => "locked_or_approved",
+          "reason" => "locked_or_approved_changes_allowed_with_review"
+        }
+
+      true ->
+        %{
+          "protection_decision" => "mutable",
+          "protection_category" => "none",
+          "reason" => "no_timeline_protection"
+        }
+    end
   end
 
   defp maybe_preserve_transition_application_provenance(row, activity) do
@@ -955,10 +939,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
     Orbital.Activity.Timeline.Normalize.BooleanPolicy.locked?(activity)
   end
 
-  defp activity_allow_overlap(activity) do
-    Orbital.Activity.Timeline.Normalize.BooleanPolicy.allow_overlap(activity)
-  end
-
   @doc false
   def activity_approved?(activity) do
     Orbital.Activity.Timeline.Normalize.BooleanPolicy.approved?(activity)
@@ -998,62 +978,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
 
   defp activity_source_window_type(activity) do
     Orbital.Activity.Timeline.Normalize.IdentityPolicy.source_window_type(activity)
-  end
-
-  defp dependency_activity_ids(activity) do
-    Orbital.Activity.Timeline.Normalize.RelationshipContext.dependency_activity_ids(
-      activity,
-      @stable_id_validation
-    )
-  end
-
-  defp duplicate_dependency_activity_ids(activity) do
-    Orbital.Activity.Timeline.Normalize.RelationshipContext.duplicate_dependency_activity_ids(
-      activity,
-      @stable_id_validation
-    )
-  end
-
-  defp dependency_timeline_ids(activity) do
-    Orbital.Activity.Timeline.Normalize.RelationshipContext.dependency_timeline_ids(
-      activity,
-      @stable_id_validation
-    )
-  end
-
-  defp duplicate_dependency_timeline_ids(activity) do
-    Orbital.Activity.Timeline.Normalize.RelationshipContext.duplicate_dependency_timeline_ids(
-      activity,
-      @stable_id_validation
-    )
-  end
-
-  defp exclusive_with_activity_ids(activity) do
-    Orbital.Activity.Timeline.Normalize.RelationshipContext.exclusive_with_activity_ids(
-      activity,
-      @stable_id_validation
-    )
-  end
-
-  defp duplicate_exclusivity_activity_ids(activity) do
-    Orbital.Activity.Timeline.Normalize.RelationshipContext.duplicate_exclusivity_activity_ids(
-      activity,
-      @stable_id_validation
-    )
-  end
-
-  defp exclusive_with_timeline_ids(activity) do
-    Orbital.Activity.Timeline.Normalize.RelationshipContext.exclusive_with_timeline_ids(
-      activity,
-      @stable_id_validation
-    )
-  end
-
-  defp duplicate_exclusivity_timeline_ids(activity) do
-    Orbital.Activity.Timeline.Normalize.RelationshipContext.duplicate_exclusivity_timeline_ids(
-      activity,
-      @stable_id_validation
-    )
   end
 
   @doc false

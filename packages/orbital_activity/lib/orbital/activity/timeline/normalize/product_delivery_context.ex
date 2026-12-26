@@ -3,7 +3,28 @@ defmodule Orbital.Activity.Timeline.Normalize.ProductDeliveryContext do
 
   alias Orbital.Artifact.Encoding
 
+  @inputs ~w(
+    actual_data_volume_mb actual_delivered_at_s actual_delivery_at_s actual_downlink_at_s
+    actual_downlink_mb actual_latency_s actual_storage_mb collection collection_end_s
+    collection_ends_at_s collection_id data_product_id data_product_ids
+    data_volume_completion_fraction data_volume_delta_mb data_volume_mb delivered_at_s
+    delivered_data_mb delivery_due_at_s estimated_data_volume_mb estimated_downlink_mb
+    estimated_storage_mb instrument instrument_id latency_delta_s latency_margin_s max_latency_s
+    objective_id observation_ends_at_s observation_objective_ids observation_objective_type
+    observed_ends_at_s payload payload_id planned_data_volume_mb planned_delivered_at_s
+    planned_delivery_at_s planned_downlink_at_s planned_latency_s product_id product_ids
+    received_at_s received_data_mb required_downlink_mb required_latency_s target_latency_s
+    target_priority target_priority_objective_ids target_priority_objective_type
+    target_priority_source
+  ) |> Map.from_keys(true)
+
   def build(activity, stable_id_validation) do
+    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
+      do: project(activity, stable_id_validation),
+      else: %{}
+  end
+
+  defp project(activity, stable_id_validation) do
     collection_ends_at_s = collection_ends_at_s(activity)
     planned_delivery_at_s = planned_delivery_at_s(activity)
     actual_delivery_at_s = actual_delivery_at_s(activity)

@@ -3,7 +3,23 @@ defmodule Orbital.Activity.Timeline.Normalize.ObservationEvidenceContext do
 
   alias Orbital.Artifact.Encoding
 
+  @inputs ~w(
+    blur_score cloud_cover cloud_cover_fraction cloud_fraction eclipse_overlap_fraction
+    eclipse_overlap_s image_blur_score image_quality_score image_quality_source
+    image_quality_status lighting_condition lighting_condition_detail lighting_condition_model
+    lighting_confidence lighting_confidence_label lighting_detail lighting_detail_model
+    lighting_detail_source lighting_model lighting_status product_quality_score
+    product_quality_source product_quality_status quality_score quality_source quality_status
+    sharpness_loss_fraction
+  ) |> Map.from_keys(true)
+
   def quality(activity) do
+    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
+      do: project_quality(activity),
+      else: %{}
+  end
+
+  defp project_quality(activity) do
     %{
       "image_quality_score" =>
         first_number(activity, ["image_quality_score", "product_quality_score", "quality_score"]),
@@ -28,6 +44,12 @@ defmodule Orbital.Activity.Timeline.Normalize.ObservationEvidenceContext do
   end
 
   def lighting(activity) do
+    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
+      do: project_lighting(activity),
+      else: %{}
+  end
+
+  defp project_lighting(activity) do
     %{
       "eclipse_overlap_fraction" => first_number(activity, ["eclipse_overlap_fraction"]),
       "eclipse_overlap_s" => first_number(activity, ["eclipse_overlap_s"]),

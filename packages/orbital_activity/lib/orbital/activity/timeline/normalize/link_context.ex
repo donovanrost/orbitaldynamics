@@ -3,7 +3,23 @@ defmodule Orbital.Activity.Timeline.Normalize.LinkContext do
 
   alias Orbital.Artifact.Encoding
 
+  @inputs ~w(
+    actual_contact_duration_s actual_data_rate_mb_s actual_data_rate_mbps
+    actual_downlink_rate_mb_s actual_downlink_rate_mbps actual_duration_s ber bit_error_rate
+    carrier_lock carrier_locked coding_scheme contact_duration_s data_rate_mb_s data_rate_mbps
+    delivered_rate_mb_s delivered_rate_mbps downlink_rate_mb_s downlink_rate_mbps eb_no_d_b
+    eb_no_db ebn0_db frame_loss_rate frequency_band link_margin_d_b link_margin_db link_protocol
+    link_quality_status modulation packet_loss_rate polarization received_rate_mb_s
+    received_rate_mbps rf_band rf_status snr_db symbol_lock symbol_locked
+  ) |> Map.from_keys(true)
+
   def build(activity) do
+    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
+      do: project(activity),
+      else: %{}
+  end
+
+  defp project(activity) do
     %{
       "link_protocol" => first_scalar_string(activity, ["link_protocol"]),
       "frequency_band" => first_scalar_string(activity, ["frequency_band", "rf_band"]),

@@ -1,7 +1,35 @@
 defmodule Orbital.Activity.Timeline.Normalize.PreconditionContext do
   @moduledoc false
 
+  alias Orbital.Activity.Timeline.Normalize.FieldValuePolicy
+
+  @inputs Map.from_keys(
+            ~w(spacecraft_available payload_available antenna_available degraded
+      resource_blocking_dimension incompatible_activity_types suppressed_activity_types
+      command_authorized command_authorized? authority_granted command_authority_status
+      authority_status required_authority required_escalation_authority command_safety_checked
+      command_safety_checked? safety_checked command_safety_status safety_status activity_template
+      activity_context) ++
+              Enum.flat_map(FieldValuePolicy.unit_interval_field_aliases(), &elem(&1, 1)),
+            true
+          )
+
   def build(activity) do
+    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs) do
+      summarize(activity)
+    else
+      %{
+        "precondition_status" => "clear",
+        "blocked_precondition_count" => 0,
+        "review_precondition_count" => 0,
+        "blocked_precondition_types" => [],
+        "review_precondition_types" => [],
+        "preconditions" => []
+      }
+    end
+  end
+
+  defp summarize(activity) do
     preconditions =
       activity
       |> activity_precondition_rows()

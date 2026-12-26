@@ -3,7 +3,23 @@ defmodule Orbital.Activity.Timeline.Normalize.ThermalContext do
 
   alias Orbital.Artifact.Encoding
 
+  @inputs ~w(
+    actual_temp_c actual_temperature_c estimated_temperature_c max_operating_temperature_c
+    max_temperature_c maximum_operating_temperature_c measured_temp_c measured_temperature_c
+    min_operating_temperature_c min_temperature_c minimum_operating_temperature_c planned_temp_c
+    planned_temperature_c predicted_temperature_c temp_c temperature_c temperature_confidence
+    temperature_delta_c temperature_margin_c temperature_model temperature_source
+    temperature_status thermal_component_id thermal_confidence thermal_margin_c thermal_model
+    thermal_node_id thermal_source thermal_status thermal_zone_id
+  ) |> Map.from_keys(true)
+
   def build(activity, stable_id_validation) do
+    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
+      do: project(activity, stable_id_validation),
+      else: %{}
+  end
+
+  defp project(activity, stable_id_validation) do
     planned_temperature_c = planned_temperature_c(activity)
     actual_temperature_c = actual_temperature_c(activity)
 

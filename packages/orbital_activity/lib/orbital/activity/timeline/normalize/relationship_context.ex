@@ -3,7 +3,21 @@ defmodule Orbital.Activity.Timeline.Normalize.RelationshipContext do
 
   alias Orbital.Artifact.Encoding
 
+  @inputs ~w(
+    allow_overlap? allow_overlap dependencies dependency_activity_ids dependency_timeline_ids
+    depends_on depends_on_activity_ids depends_on_timeline_ids duplicate_dependency_activity_ids
+    duplicate_dependency_timeline_ids duplicate_exclusivity_activity_ids
+    duplicate_exclusivity_timeline_ids exclusions exclusive_with exclusive_with_activity_ids
+    exclusive_with_timeline_ids
+  ) |> Map.from_keys(true)
+
   def build(activity, stable_id_validation) do
+    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
+      do: project(activity, stable_id_validation),
+      else: %{}
+  end
+
+  defp project(activity, stable_id_validation) do
     %{
       "dependency_activity_ids" => dependency_activity_ids(activity, stable_id_validation),
       "dependency_timeline_ids" => dependency_timeline_ids(activity, stable_id_validation),
