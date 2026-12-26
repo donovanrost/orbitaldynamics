@@ -1,6 +1,6 @@
 defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.FeedbackEvidence do
   @moduledoc """
-  Replay rules of `campaign_strategy.v4` for the branch comparison feedback, priority commitment, downlink completion, coverage and revisit and collection latency evidence.
+  Replay rules of `campaign_strategy.v5` for the branch comparison feedback, priority commitment, downlink completion, coverage and revisit and collection latency evidence.
   """
 
   import Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.Support

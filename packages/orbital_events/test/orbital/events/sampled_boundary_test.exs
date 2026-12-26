@@ -33,20 +33,19 @@ defmodule Orbital.Events.SampledBoundaryTest do
 
     for {module, opts, expected} <- [
           {Eclipses, [central_body: body, sun_direction: {1.0, 0.0, 0.0}],
-           "e156b27983b254ce682f23cddf02c92b9cea8ff2587133ca0bce0a51b5d418f6"},
+           "7d08994112ffb992093469b021b0d43419b1750f42f09badd435f0ebe2cd4a90"},
           {AccessWindows,
            [ground_station: site, central_body: body, earth_orientation: :synthetic],
-           "7868c8c0ab28e38d8fd891909f1b20704b284942a96c244df599b4a36fa4b7de"},
+           "abe32529c747d86f196036bc2141a43446da3db414bfe8c74dd2aff73062fffb"},
           {TargetVisibility, [target: site, central_body: body, earth_orientation: :synthetic],
-           "55bd8aed98ea7735685ee77e9d7d09571006a78ec2a6652bd0ce1e3bbca4cf21"},
+           "c9b86160baf20bf4d9a7b0fe3eced324b2c5505b63955bc5ce90d1586cc21d21"},
           {GroundTrackCrossings, [crossing: :longitude, longitude_deg: 45.0],
-           "444557e67a0b57f04816fc1d42310fece2c6073444584b2e4c231dcd13937213"}
+           "1e9e0e64a5f0dd28f899ebfcdb49711b28839158241dad7b8fabaa4c68c1fb13"}
         ] do
       assert {:ok, [_] = events} =
                historical(module, tr, [boundary_refinement: :linear_sample_crossing] ++ opts)
 
-      bytes = :erlang.term_to_binary(events, [:deterministic])
-      assert Base.encode16(:crypto.hash(:sha256, bytes), case: :lower) == expected
+      assert Orbital.Artifact.CanonicalTerm.digest!(events) == expected
     end
   end
 

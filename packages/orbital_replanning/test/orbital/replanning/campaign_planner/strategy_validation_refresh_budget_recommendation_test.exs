@@ -107,7 +107,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyValidationRefreshBudgetReco
                  &1["error_count"] == 1)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     review_artifact =
@@ -147,7 +147,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyValidationRefreshBudgetReco
                  &1["issue_severity"] == "warning")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(review_artifact)
   end
 
@@ -279,7 +279,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyValidationRefreshBudgetReco
                  &1["candidate_limit_status"] == "invalid")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     review_artifact =
@@ -319,7 +319,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyValidationRefreshBudgetReco
                  &1["candidate_limit_status"] == "dropped")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(review_artifact)
 
     limited_artifact =
@@ -356,7 +356,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyValidationRefreshBudgetReco
                  &1["candidate_limit_status"] == "limited")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(limited_artifact)
   end
 end

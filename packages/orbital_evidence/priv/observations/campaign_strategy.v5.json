@@ -1,5 +1,5 @@
 {
-  "contract": "campaign_strategy.v4",
+  "contract": "campaign_strategy.v5",
   "observations": {
     "approval_status": "recommendation.approval_status",
     "branch_count": {

@@ -79,7 +79,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.SchedulerHandoffFeedbackSourceTes
              "feedback_source" => "operational_feedback.contact_success_rate"
            } = List.first(branch(artifact, "derived_contact_success_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -208,7 +208,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.SchedulerHandoffFeedbackSourceTes
                  &1["derivation_reasons"] == ["realized_maneuver_uncertainty"])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -345,7 +345,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.SchedulerHandoffFeedbackSourceTes
              }
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -356,7 +356,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.SchedulerHandoffFeedbackSourceTes
         "activities" => [downlink("dl_cadence_feedback", 100.0, 160.0)],
         "scheduler_handoff_manifest" => %{
           "schema_contract" => "scheduler_handoff_manifest.v2",
-          "source_artifact_type" => "campaign_strategy.v4",
+          "source_artifact_type" => "campaign_strategy.v5",
           "provenance" => %{"trust_boundary" => "cadence_manifest_feedback_archive"},
           "rows" => [
             %{
@@ -422,7 +422,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.SchedulerHandoffFeedbackSourceTes
              "contact_success_factor" => 0.42
            } = List.first(branch(artifact, "derived_contact_success_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -541,7 +541,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.SchedulerHandoffFeedbackSourceTes
              "contact_success_factor" => 0.47
            } = List.first(branch(artifact, "derived_contact_success_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

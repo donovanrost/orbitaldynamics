@@ -59,7 +59,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.RealizedStatusFeedbackSourceTest 
              "required_downlink_mb" => 120.0
            } = List.first(branch(artifact, "derived_downlink_demand_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -164,7 +164,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.RealizedStatusFeedbackSourceTest 
     assert %{"maneuver_success_factor" => 0.5} =
              List.first(branch(artifact, "derived_maneuver_success_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

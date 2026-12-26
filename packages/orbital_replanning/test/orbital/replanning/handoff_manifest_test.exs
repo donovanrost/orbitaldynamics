@@ -13,7 +13,7 @@ defmodule Orbital.Replanning.HandoffManifestTest do
              supported_sources: [
                "campaign_plan.v2",
                "campaign_repair.v3",
-               "campaign_strategy.v4",
+               "campaign_strategy.v5",
                "candidate_refresh.v2",
                "proposed_contact.v2",
                "planned_activity.v2",
@@ -2742,7 +2742,7 @@ defmodule Orbital.Replanning.HandoffManifestTest do
     package = %{
       "schema_contract" => "operator_review_package.v2",
       "model" => "artifact_only_operator_review_package",
-      "source_artifact_type" => "campaign_strategy.v4",
+      "source_artifact_type" => "campaign_strategy.v5",
       "source_artifact_id" => "strategy:warning_risk_manifest",
       "review_count" => 2,
       "warning_count" => 1,
@@ -3277,7 +3277,7 @@ defmodule Orbital.Replanning.HandoffManifestTest do
     package = %{
       "schema_contract" => "operator_review_package.v2",
       "model" => "artifact_only_operator_review_package",
-      "source_artifact_type" => "campaign_strategy.v4",
+      "source_artifact_type" => "campaign_strategy.v5",
       "source_artifact_id" => "strategy:recommendation_manifest",
       "review_count" => 1,
       "recommendation_count" => 1,
@@ -3814,12 +3814,12 @@ defmodule Orbital.Replanning.HandoffManifestTest do
 
   test "builds strategy recommendation import rows from branch comparisons" do
     strategy = %{
-      "schema_version" => 4,
+      "schema_version" => 5,
       "planner" => "campaign_planner.v3",
       "source_plan_id" => "campaign_plan:manifest_test",
       "source_repair_id" => "repair:manifest_test",
       "recommendation" => %{
-        "schema_contract" => "strategy_recommendation.v2",
+        "schema_contract" => "strategy_recommendation.v3",
         "recommended_branch_id" => "baseline",
         "approval_status" => "operator_review_required",
         "reason" => "best_expected_score_requiring_operator_review",
@@ -3940,7 +3940,7 @@ defmodule Orbital.Replanning.HandoffManifestTest do
       "strategy_metadata" => %{"strategy_id" => "strategy:manifest_test"},
       "operator_review_package" => %{
         "schema_contract" => "operator_review_package.v2",
-        "source_artifact_type" => "campaign_strategy.v4",
+        "source_artifact_type" => "campaign_strategy.v5",
         "source_artifact_id" => "strategy:manifest_test",
         "review_count" => 2,
         "rows" => [
@@ -3999,7 +3999,7 @@ defmodule Orbital.Replanning.HandoffManifestTest do
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
-             "source_artifact_type" => "campaign_strategy.v4",
+             "source_artifact_type" => "campaign_strategy.v5",
              "source_artifact_id" => "strategy:manifest_test",
              "row_count" => 3,
              "ready_count" => 0,
@@ -4160,10 +4160,10 @@ defmodule Orbital.Replanning.HandoffManifestTest do
   test "strategy import lifts generated branch resource projection review rows" do
     manifest =
       HandoffManifest.from_strategy_artifact(%{
-        "schema_version" => 4,
+        "schema_version" => 5,
         "strategy_metadata" => %{"strategy_id" => "strategy:resource_projection"},
         "recommendation" => %{
-          "schema_contract" => "strategy_recommendation.v2",
+          "schema_contract" => "strategy_recommendation.v3",
           "recommended_branch_id" => "baseline",
           "approval_status" => "operator_review_required",
           "reason" => "review_resource_pressure",
@@ -4203,7 +4203,7 @@ defmodule Orbital.Replanning.HandoffManifestTest do
       })
 
     assert %{
-             "source_artifact_type" => "campaign_strategy.v4",
+             "source_artifact_type" => "campaign_strategy.v5",
              "row_count" => 1,
              "review_required_count" => 1,
              "blocked_count" => 0,
@@ -12715,7 +12715,7 @@ defmodule Orbital.Replanning.HandoffManifestTest do
     %{
       "campaign_plan.v2" => {:path, "study_results/leo_constellation_campaign.json"},
       "campaign_repair.v3" => {:path, "study_results/leo_constellation_campaign_repair_v2.json"},
-      "campaign_strategy.v4" =>
+      "campaign_strategy.v5" =>
         {:path, "study_results/leo_constellation_campaign_strategy_v3_small.json"},
       "candidate_refresh.v2" => {:path, "study_results/candidate_refresh_v1.json"},
       "proposed_contact.v2" => {:path, "study_results/proposed_contact_v2.json"},

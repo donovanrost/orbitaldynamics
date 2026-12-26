@@ -47,8 +47,7 @@ defmodule Orbital.Astro.ForceModels.GravityField.Admittance do
     end
 
     hash =
-      :crypto.hash(:sha256, :erlang.term_to_binary({rows, cols, bytes}))
-      |> Base.encode16(case: :lower)
+      Orbital.Artifact.CanonicalTerm.digest!({rows, cols, bytes})
 
     {:ok,
      %__MODULE__{majors: rows, weights: weights, description: %{model: :matrix, sha256: hash}}}

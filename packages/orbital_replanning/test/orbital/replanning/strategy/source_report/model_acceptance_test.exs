@@ -305,7 +305,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.ModelAcceptanceTest do
 
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "model_acceptance")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

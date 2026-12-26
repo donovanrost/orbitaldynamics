@@ -31,7 +31,7 @@ bundle classifies a decision. Built-in bundles currently include:
 
 ## Authority Context
 
-`authority_context.v1` is optional caller-supplied evidence for the bounded V3
+`authority_context.v2` is optional caller-supplied evidence for the bounded V3
 strategy policy path. It requires `authority_context_id`, `authority_source`,
 `source_revision`, `effective_from`, `valid_until`, and `evaluation_time`; the
 identity is derived from the remaining canonical fields, so changing a revision

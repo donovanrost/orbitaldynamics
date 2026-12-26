@@ -160,7 +160,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.PriorReviewObjectiveTest do
              "trust_boundary" => "cadence_objective_import_queue"
            } = List.first(flat_cadence_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -241,7 +241,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.PriorReviewObjectiveTest do
                  &1["required_downlink_mb"] == 40.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -481,7 +481,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.PriorReviewObjectiveTest do
              "trust_boundary" => "cadence_tradeoff_import_queue"
            } = List.first(flat_cadence_target_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -579,7 +579,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.PriorReviewObjectiveTest do
              )
            ) == MapSet.new([["dl_tradeoff_a"], ["dl_tradeoff_b"]])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -695,7 +695,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.PriorReviewObjectiveTest do
                  get_in(&1, ["activity_context", "trust_boundary"]) == "ops_tradeoff_review")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -778,7 +778,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.PriorReviewObjectiveTest do
                    "mission_state.source_objective_tradeoff_report")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1158,7 +1158,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.PriorReviewObjectiveTest do
     assert score_gap_summary["source_activity_id_counts"]["dl_score_live_result"] == 2
     assert score_gap_summary["trust_boundaries"] == ["live_objective_result_review"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1311,7 +1311,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.PriorReviewObjectiveTest do
              |> get_in(["assumptions", "candidate_source"])
              |> CandidateRefresh.constraint_replay_summary()
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1495,7 +1495,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.PriorReviewObjectiveTest do
                  &1["target_id"] == "target_b")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1591,7 +1591,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.PriorReviewObjectiveTest do
              "warnings"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

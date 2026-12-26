@@ -5967,14 +5967,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "contact_intent.v2"
 
     assert get_in(schemas, [
-             "strategy_recommendation.v2",
+             "strategy_recommendation.v3",
              "properties",
              "approval_status",
              "enum"
            ]) == strategy_approval_status_values
 
     assert get_in(schemas, [
-             "strategy_recommendation.v2",
+             "strategy_recommendation.v3",
              "properties",
              "ranked_branch_ids",
              "items",
@@ -5982,7 +5982,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
-             "campaign_strategy.v4",
+             "campaign_strategy.v5",
              "properties",
              "recommendation",
              "properties",
@@ -5992,7 +5992,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
-             "campaign_strategy.v4",
+             "campaign_strategy.v5",
              "properties",
              "recommendation",
              "properties",
@@ -6001,7 +6001,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == strategy_approval_status_values
 
     assert get_in(schemas, [
-             "campaign_strategy.v4",
+             "campaign_strategy.v5",
              "properties",
              "strategy_policy",
              "properties",
@@ -6010,7 +6010,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "campaign_strategy.v4",
+             "campaign_strategy.v5",
              "properties",
              "strategy_policy",
              "properties",
@@ -6019,7 +6019,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "campaign_strategy.v4",
+             "campaign_strategy.v5",
              "properties",
              "approval_policy",
              "properties",
@@ -6054,7 +6054,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == classification_values
 
     assert get_in(schemas, [
-             "campaign_strategy.v4",
+             "campaign_strategy.v5",
              "properties",
              "branches",
              "items",
@@ -7209,7 +7209,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     end
 
     assert get_in(schemas, [
-             "campaign_strategy.v4",
+             "campaign_strategy.v5",
              "properties",
              "approval_policy",
              "properties",
@@ -7219,7 +7219,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "strategy_recommendation.v2",
+             "strategy_recommendation.v3",
              "properties",
              "tradeoffs",
              "items",
@@ -7229,7 +7229,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "strategy_recommendation.v2",
+             "strategy_recommendation.v3",
              "properties",
              "requires_approval",
              "items",

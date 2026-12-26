@@ -210,7 +210,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.StationReservationReviewTest do
 
     assert Enum.all?(reservation_pressure_rows, &("ground_station_reserved" in &1["risk_types"]))
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -436,7 +436,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.StationReservationReviewTest do
 
     assert_station_reservation_expiration_pressure_score_terms(reserved_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

@@ -306,7 +306,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.StationReservationHoldTest do
              "direct_reservation_hold"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -605,7 +605,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.StationReservationHoldTest do
     assert_station_reservation_expiration_pressure_score_terms(hold_branch, artifact)
     assert_station_reservation_expiration_pressure_score_terms(provider_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

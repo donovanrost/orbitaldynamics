@@ -104,7 +104,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.RefreshFreshnessTest do
                  &1["state_quality_status"] == "stale")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     review_artifact =
@@ -144,7 +144,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.RefreshFreshnessTest do
                  &1["state_quality_status"] == "unknown")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(review_artifact)
   end
 end

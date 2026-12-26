@@ -82,7 +82,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.StationCalendarTest do
                  &1["affected_contact_availability_counts"] == %{"unavailable" => 1})
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     review_artifact =
@@ -119,7 +119,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.StationCalendarTest do
                  &1["affected_contact_availability_counts"] == %{"reserved" => 1})
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(review_artifact)
   end
 

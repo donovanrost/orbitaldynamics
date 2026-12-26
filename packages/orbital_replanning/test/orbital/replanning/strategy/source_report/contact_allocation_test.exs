@@ -218,7 +218,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.ContactAllocationTest do
     assert comparison_row["branch_source_activity_ids"] == ["stale_dl_deferred"]
     assert "downlink_completion_gap" in comparison_row["risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -449,7 +449,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.ContactAllocationTest do
              "mission_state.source_result_artifact.contact_allocation_report"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

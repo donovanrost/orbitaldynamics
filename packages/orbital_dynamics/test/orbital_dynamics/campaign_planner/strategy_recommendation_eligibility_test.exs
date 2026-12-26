@@ -11,7 +11,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
   alias OrbitalDynamics.Schema
   alias Orbital.Artifact.JsonSafety
 
-  @legacy_digest "98b7738bf210be0e9710b32c151895879c66b6d33844deaeeb3bf90f133cce3e"
+  @legacy_digest "1f6b614b1367322dd3ad0a8960b90e2e408718812e31157f0d96ae63c7fb41a7"
 
   test "hard mode ranks only eligible branches by score descending then branch_id" do
     branches = [
@@ -35,7 +35,7 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
 
     assert Enum.all?(eligibility["evaluations"], & &1["eligible"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5"}} =
              Orbital.Artifact.Catalog.validate(artifact)
 
     assert_json_roundtrip(artifact)
@@ -603,8 +603,8 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
   end
 
   test "exported hard-eligibility schema is deterministic and closes nested maps" do
-    assert {:ok, first_schema} = Schema.json_schema("campaign_strategy.v4")
-    assert {:ok, second_schema} = Schema.json_schema("campaign_strategy.v4")
+    assert {:ok, first_schema} = Schema.json_schema("campaign_strategy.v5")
+    assert {:ok, second_schema} = Schema.json_schema("campaign_strategy.v5")
     assert first_schema == second_schema
 
     eligibility = get_in(first_schema, ["properties", "recommendation_eligibility"])
@@ -808,10 +808,5 @@ defmodule OrbitalDynamics.CampaignPlanner.StrategyRecommendationEligibilityTest 
     assert {:ok, _report} = Orbital.Artifact.Catalog.validate(decoded)
   end
 
-  defp digest(value) do
-    value
-    |> :erlang.term_to_binary([:deterministic])
-    |> then(&:crypto.hash(:sha256, &1))
-    |> Base.encode16(case: :lower)
-  end
+  defp digest(value), do: Orbital.Artifact.CanonicalTerm.digest!(value)
 end

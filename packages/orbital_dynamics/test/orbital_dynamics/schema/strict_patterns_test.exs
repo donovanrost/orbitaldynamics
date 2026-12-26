@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.Schema.StrictPatternsTest do
   test "digests, UTC suffixes and prefixed identities have strict ends" do
     context =
       Orbital.Governance.AuthorityContext.new!(%{
-        "schema_contract" => "authority_context.v1",
+        "schema_contract" => "authority_context.v2",
         "authority_source" => "board",
         "source_revision" => "rev-1",
         "effective_from" => "2026-01-01T00:00:00.000000Z",

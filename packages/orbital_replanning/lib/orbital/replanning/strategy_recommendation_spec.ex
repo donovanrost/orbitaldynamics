@@ -2,10 +2,10 @@ defmodule Orbital.Replanning.StrategyRecommendationSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "strategy_recommendation.v2",
+    contract: "strategy_recommendation.v3",
     family: "strategy_recommendation",
-    version: 2,
-    nested_contracts: ["approval_requirement.v2", "authority_context.v1"]
+    version: 3,
+    nested_contracts: ["approval_requirement.v2", "authority_context.v2"]
 
   schema_contract_field()
   field :recommended_branch_id, :stable_id, required: true, nullable: true
@@ -208,7 +208,7 @@ defmodule Orbital.Replanning.StrategyRecommendationSpec do
   field :eligibility_status, :string
 
   field :authority_context, :object, closed: true do
-    field :schema_contract, :string, required: true, const: "authority_context.v1"
+    field :schema_contract, :string, required: true, const: "authority_context.v2"
 
     field :authority_context_id, :string,
       required: true,
@@ -285,7 +285,7 @@ defmodule Orbital.Replanning.StrategyRecommendationSpec do
     field :branch_score_term_identity, :object, required: true, closed: true do
       field :algorithm, :string,
         required: true,
-        const: "erlang_term_to_binary_deterministic_sha256.v1"
+        const: "orbital.term.v1"
 
       field :sha256, :string, required: true, pattern: Orbital.Artifact.Patterns.sha256()
     end

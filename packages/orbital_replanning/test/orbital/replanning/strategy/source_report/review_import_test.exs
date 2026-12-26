@@ -209,7 +209,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.ReviewImportTest do
              "mission_state.source_scheduler_handoff_manifest.rows.source_contact_intent[0]"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

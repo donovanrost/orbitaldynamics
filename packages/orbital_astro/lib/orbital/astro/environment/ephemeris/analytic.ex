@@ -27,9 +27,7 @@ defmodule Orbital.Astro.Environment.Ephemeris.Analytic do
 
       identity =
         {source["model"], grid, lo, hi, outputs}
-        |> :erlang.term_to_binary([:deterministic])
-        |> then(&:crypto.hash(:sha256, &1))
-        |> Base.encode16(case: :lower)
+        |> Orbital.Artifact.CanonicalTerm.digest!()
 
       provenance =
         source

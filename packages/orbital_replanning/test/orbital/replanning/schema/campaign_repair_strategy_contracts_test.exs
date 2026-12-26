@@ -878,7 +878,7 @@ defmodule Orbital.Replanning.Schema.CampaignRepairStrategyContractsTest do
     assert {:ok, %{"schema_contract" => "policy_decision.v2"}} =
              Orbital.Artifact.Catalog.validate(repair["policy_decision"])
 
-    assert {:ok, %{"schema_contract" => "strategy_recommendation.v2"}} =
+    assert {:ok, %{"schema_contract" => "strategy_recommendation.v3"}} =
              Orbital.Artifact.Catalog.validate(strategy["recommendation"])
 
     invalid_decision = Map.put(repair["policy_decision"], "classification", "maybe")
@@ -1010,7 +1010,7 @@ defmodule Orbital.Replanning.Schema.CampaignRepairStrategyContractsTest do
     assert {:ok, %{"schema_contract" => "link_capacity_report.v2"}} =
              Orbital.Artifact.Catalog.validate(repair["link_capacity_report"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5"}} =
              Orbital.Artifact.Catalog.validate(strategy)
 
     invalid_strategy_event =
@@ -1048,7 +1048,7 @@ defmodule Orbital.Replanning.Schema.CampaignRepairStrategyContractsTest do
              Orbital.Artifact.Catalog.validate(strategy["ranking_comparison_report"])
 
     assert {:ok, strategy_schema} =
-             Orbital.Artifact.JsonExport.json_schema("campaign_strategy.v4")
+             Orbital.Artifact.JsonExport.json_schema("campaign_strategy.v5")
 
     assert get_in(strategy_schema, ["properties", "ranking_comparison_report", "type"]) ==
              "object"

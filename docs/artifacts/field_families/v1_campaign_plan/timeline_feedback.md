@@ -350,7 +350,7 @@ failed provider result no longer satisfies latency recovery or blocks the
 replacement contact, including when the failed contact is supplied through
 array/object missed-downlink lineage such as `missed_downlink_activity_ids`;
 the exported `strategy_branch.v2` and nested
-`campaign_strategy.v4` branch event schemas expose the associated
+`campaign_strategy.v5` branch event schemas expose the associated
 `contact_result`, realized status, missed downlink ID, contact count,
 downlink-volume, latency, downlink-demand and downlink-completion source
 lineage, and combined-branch source lineage fields as typed optional

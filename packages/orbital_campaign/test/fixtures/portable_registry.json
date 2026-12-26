@@ -1,0 +1,50 @@
+{
+  "parameters": {
+    "campaign_policy:seed": {
+      "contact_value_weight": 0.1,
+      "target_value_weight": 1.0
+    },
+    "campaign_policy:target_value_weight:decrease": {
+      "contact_value_weight": 0.1,
+      "target_value_weight": 0.0
+    },
+    "campaign_policy:target_value_weight:increase": {
+      "contact_value_weight": 0.1,
+      "target_value_weight": 2.0
+    }
+  },
+  "registry": {
+    "entries": {
+      "campaign_policy:seed": {
+        "downlink_link_budget_id": "downlink_link_budget:57b56798e201aef0b1bba8cc5a184f62bf05f68b33f5372aac60fc9efe4026a6",
+        "parameter_content_identity": {
+          "algorithm": "orbital.term.v1",
+          "sha256": "41f430237d9aaed29648b482578e6b52728cd56b9ba9cb6cd4da9a4b3d175065"
+        },
+        "parameter_revision": "campaign-policy-r1",
+        "resource_state_trace_id": "resource_state_trace:db3ceac90e021b9dd848f82505a663b79751377f1eada11950831c3ec1584ee0"
+      },
+      "campaign_policy:target_value_weight:decrease": {
+        "downlink_link_budget_id": "downlink_link_budget:353ae4367fa873bebf9b6dc0a80c402e2742a30e6a834610b69164c0a7e9917c",
+        "parameter_content_identity": {
+          "algorithm": "orbital.term.v1",
+          "sha256": "8b7968ab6530012ed87725e62cf6c66ce8b1391ea967607445a6ace260977ea9"
+        },
+        "parameter_revision": "campaign-policy-r1",
+        "resource_state_trace_id": "resource_state_trace:bfdf3ec07bfa60175865ab2e69794ce3eb7b967461e3b2c0ce78d1bc4913d064"
+      },
+      "campaign_policy:target_value_weight:increase": {
+        "downlink_link_budget_id": "downlink_link_budget:2a1ecfd61d0393da4248b736bc0cab0c9aefb0341dfe31ccb2bb701a86f3d843",
+        "parameter_content_identity": {
+          "algorithm": "orbital.term.v1",
+          "sha256": "ba46665541090178ce0809a5de16fcbb6be2200772d3e13ce5d6d2a0b7126b2b"
+        },
+        "parameter_revision": "campaign-policy-r1",
+        "resource_state_trace_id": "resource_state_trace:ad48bdbdff56d82b29f850adbb161386eed0b9afcd7b8fb762dd125b577c4827"
+      }
+    },
+    "id": "local_search_source_evidence_registry:77916bfb38ff31ad6dddbba2afc1a682004af406e7691dc2cff937d774f588a6",
+    "schema_contract": "local_search_source_evidence_registry.v2",
+    "trust_boundary": "caller_supplied_trusted_composition_snapshot"
+  }
+}

@@ -21,8 +21,8 @@ defmodule Orbital.Cadence do
       adapter_contract: "cadence_consumer_dry_run_adapter.v1",
       operations: ["dry_run"],
       writes: false,
-      supported_sources: ["campaign_strategy.v4", "scheduler_handoff_manifest.v2"],
-      result_type: "cadence_consumer_conformance.v1",
+      supported_sources: ["campaign_strategy.v5", "scheduler_handoff_manifest.v2"],
+      result_type: "cadence_consumer_conformance.v2",
       idempotency: :deterministic_semantic_request_identity,
       max_adapter_options: 2_048,
       execution_modes: [
@@ -60,7 +60,7 @@ defmodule Orbital.Cadence do
   Validates a V3 campaign strategy handoff and asks an explicit adapter to
   evaluate it without writing or mutating scheduler state.
 
-  The input may be a complete `campaign_strategy.v4` artifact with an embedded
+  The input may be a complete `campaign_strategy.v5` artifact with an embedded
   scheduler handoff manifest or the bound `scheduler_handoff_manifest.v2`
   itself. A fixed whole-input admission pass runs before schema inference,
   manifest extraction, or delegation. Returns a typed, deterministic

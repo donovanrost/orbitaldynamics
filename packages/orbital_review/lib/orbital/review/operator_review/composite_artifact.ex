@@ -80,7 +80,7 @@ defmodule Orbital.Review.OperatorReview.CompositeArtifact do
   def strategy_package(artifact) do
     {rows, source_artifact_id, provenance} = strategy_package_input(artifact)
 
-    package(rows, "campaign_strategy.v4", source_artifact_id, provenance)
+    package(rows, "campaign_strategy.v5", source_artifact_id, provenance)
     |> put_authority_context(artifact)
     |> ContactAllocationSummary.put_strategy(artifact)
   end

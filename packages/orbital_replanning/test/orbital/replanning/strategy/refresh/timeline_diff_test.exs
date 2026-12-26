@@ -310,7 +310,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TimelineDiffTest do
     assert List.first(maneuver_branch["events"])["maneuver_success_factor"] == 0.0
     assert maneuver_branch["feedback_adjustments"]["maneuver_success_factor"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -402,7 +402,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TimelineDiffTest do
              "source_report_input_paths"
            ]) == ["mission_state.source_timeline_diff_report"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -510,7 +510,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TimelineDiffTest do
              "trust_boundary" => "live_result_artifact_review"
            } = List.first(application_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -852,7 +852,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TimelineDiffTest do
                  get_in(&1, ["feasibility", "source_activity_id"]) == "obs_import_application")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -983,7 +983,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TimelineDiffTest do
              "trust_boundary" => "cadence_transition_alias_import_queue"
            } = List.first(import_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1076,7 +1076,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TimelineDiffTest do
              }
            } = List.first(application_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1171,7 +1171,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TimelineDiffTest do
                  get_in(&1, ["feasibility", "source_activity_id"]) == "obs_result_application")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1306,7 +1306,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TimelineDiffTest do
                    "obs_source_result_application")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

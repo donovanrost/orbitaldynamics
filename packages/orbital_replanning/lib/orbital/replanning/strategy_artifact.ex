@@ -71,7 +71,7 @@ defmodule Orbital.Replanning.StrategyArtifact do
 
   def recommendation_map(%StrategyRecommendation{} = recommendation) do
     %{
-      "schema_contract" => "strategy_recommendation.v2",
+      "schema_contract" => "strategy_recommendation.v3",
       "status" => recommendation.status || "pass",
       "recommended_branch_id" => recommendation.recommended_branch_id || :null,
       "approval_status" => recommendation.approval_status,
@@ -125,25 +125,9 @@ defmodule Orbital.Replanning.StrategyArtifact do
     stable_input =
       strategy_identity_input(request, branch_maps, source_plan_id)
       |> Encoding.encode_value()
-      |> canonical_hash_term()
 
-    :crypto.hash(
-      :sha256,
-      :erlang.term_to_binary(stable_input)
-    )
-    |> Base.encode16(case: :lower)
+    Orbital.Artifact.CanonicalTerm.digest!(stable_input)
   end
-
-  defp canonical_hash_term(%{} = map) do
-    map
-    |> Enum.map(fn {key, value} -> {to_string(key), canonical_hash_term(value)} end)
-    |> Enum.sort_by(fn {key, _value} -> key end)
-  end
-
-  defp canonical_hash_term(values) when is_list(values),
-    do: Enum.map(values, &canonical_hash_term/1)
-
-  defp canonical_hash_term(value), do: value
 
   defp strip_realized_snapshot_model_limits(
          %{"schema_contract" => "realized_state_snapshot.v3"} = snapshot

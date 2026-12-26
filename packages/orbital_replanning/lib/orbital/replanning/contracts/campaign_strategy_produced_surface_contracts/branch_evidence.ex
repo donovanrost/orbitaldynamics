@@ -1,6 +1,6 @@
 defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.BranchEvidence do
   @moduledoc """
-  Replay rules of `campaign_strategy.v4` for the branch comparison score, operational, risk classification and resource impact evidence.
+  Replay rules of `campaign_strategy.v5` for the branch comparison score, operational, risk classification and resource impact evidence.
   """
 
   import Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.Support

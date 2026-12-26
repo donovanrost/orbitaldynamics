@@ -41,7 +41,7 @@ defmodule Orbital.Review.OperatorReview.CompositeArtifactPackageInputTest do
 
   test "strategy artifact source id and provenance use mapper package input" do
     assert %{
-             "source_artifact_type" => "campaign_strategy.v4",
+             "source_artifact_type" => "campaign_strategy.v5",
              "source_artifact_id" => "strategy:atom",
              "provenance" => %{"source" => "strategy_test"}
            } =

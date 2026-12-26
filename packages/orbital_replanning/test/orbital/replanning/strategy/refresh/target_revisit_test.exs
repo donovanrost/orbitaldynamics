@@ -102,7 +102,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetRevisitTest do
                  get_in(&1, ["repair", "reason"]) == "target_revisit_candidate_inserted")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -151,7 +151,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetRevisitTest do
                  get_in(&1, ["repair", "reason"]) == "target_observation_candidate_inserted")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -194,7 +194,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetRevisitTest do
                    "target_observation_candidate_inserted")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -248,7 +248,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetRevisitTest do
                  get_in(&1, ["repair", "reason"]) == "target_revisit_candidate_inserted")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -357,7 +357,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetRevisitTest do
                    ])
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

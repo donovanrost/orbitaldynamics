@@ -194,7 +194,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ReviewRowTest do
              "default_reduced_capacity_policy"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -484,7 +484,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ReviewRowTest do
                  ])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -600,7 +600,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ReviewRowTest do
              "kept_candidate_count" => 2
            } = import_branch["repair_result"]["source_refresh_budget_report"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -695,7 +695,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ReviewRowTest do
              "scope" => "branch_generated"
            } = unknown_branch["assumptions"]["candidate_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

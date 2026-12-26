@@ -176,9 +176,7 @@ defmodule Orbital.Contacts.ContactPlanning.RelayDataPath do
             product_ids,
             collection_ids
           ]
-          |> :erlang.term_to_binary()
-          |> Encoding.sha256_hex()
-          |> binary_part(0, 12)
+          |> Orbital.Artifact.CanonicalTerm.prefix!(12)
 
         ["relay_data_path", readable, fingerprint]
         |> Enum.reject(&(&1 in [nil, ""]))

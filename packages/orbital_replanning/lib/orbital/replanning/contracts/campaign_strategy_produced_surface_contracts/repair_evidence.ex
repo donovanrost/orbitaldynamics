@@ -1,6 +1,6 @@
 defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.RepairEvidence do
   @moduledoc """
-  Replay rules of `campaign_strategy.v4` for the branch comparison repair score, repair link selection and repair constraint evidence.
+  Replay rules of `campaign_strategy.v5` for the branch comparison repair score, repair link selection and repair constraint evidence.
   """
 
   import Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.Support

@@ -79,8 +79,7 @@ defmodule Orbital.Estimation.Station.Frequency do
       knots = rev |> Enum.reverse() |> List.to_tuple()
 
       digest =
-        :crypto.hash(:sha256, :erlang.term_to_binary({knots, stop}))
-        |> Base.encode16(case: :lower)
+        Orbital.Artifact.CanonicalTerm.digest!({knots, stop})
 
       {:ok, %__MODULE__{knots: knots, stop: stop, digest: digest}}
     end

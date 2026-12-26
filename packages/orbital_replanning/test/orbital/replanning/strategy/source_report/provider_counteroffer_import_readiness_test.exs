@@ -276,7 +276,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.ProviderCounterofferImportRea
 
     assert "provider_counteroffer_pressure" in comparison_row["risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -419,7 +419,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.ProviderCounterofferImportRea
                  &1["term_key"] == "provider_counteroffer_pressure_penalty" and &1["value"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

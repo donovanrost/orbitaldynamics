@@ -78,7 +78,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.OperationalFeedbackTelemetryTest d
                    "prior_plan.source_timeline_feedback_report.operational_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -151,7 +151,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.OperationalFeedbackTelemetryTest d
                    "prior_plan.source_timeline_feedback_report.operational_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -271,7 +271,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.OperationalFeedbackTelemetryTest d
              "leo_1" => %{"antenna_available" => false, "antenna_status" => "Maintenance"}
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -336,7 +336,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.OperationalFeedbackTelemetryTest d
                &(&1["source"] == "mission_state.realized_activities")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -409,7 +409,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.OperationalFeedbackTelemetryTest d
                &(&1["resource_field"] == "payload_available")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -519,7 +519,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.OperationalFeedbackTelemetryTest d
              }
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -690,7 +690,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.OperationalFeedbackTelemetryTest d
              "equator_prime" => 0.5
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -763,7 +763,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.OperationalFeedbackTelemetryTest d
                &(&1["source"] == "mission_state.realized_activities")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -807,7 +807,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.OperationalFeedbackTelemetryTest d
              &(&1["type"] == "contact_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -846,7 +846,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.OperationalFeedbackTelemetryTest d
 
     assert get_in(downlink, ["throughput_model", "contact_success_factor"]) == 0.35
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -968,7 +968,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.OperationalFeedbackTelemetryTest d
              "invalid_operational_feedback_sections"
            ]) == invalid_sections
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1201,7 +1201,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.OperationalFeedbackTelemetryTest d
     assert "station_throughput_factor_low" in feedback_row["feedback_risk_types"]
     assert "contact_success_rate_low" in feedback_row["feedback_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1308,7 +1308,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.OperationalFeedbackTelemetryTest d
     assert "downlink_demand_mb" in timeline_feedback_input_keys
     assert "station_throughput_factor" in timeline_feedback_input_keys
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

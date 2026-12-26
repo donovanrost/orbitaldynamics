@@ -290,9 +290,7 @@ defmodule Orbital.Campaign.CandidateRefresh.SourceObjectives.ContactAllocation d
         "#{type}:#{index}"
 
     hash =
-      :crypto.hash(:sha256, :erlang.term_to_binary({path, row, index, type}))
-      |> Base.encode16(case: :lower)
-      |> binary_part(0, 8)
+      Orbital.Artifact.CanonicalTerm.prefix!({path, row, index, type}, 8)
 
     ["contact_allocation", type, base, hash]
     |> Enum.reject(&(&1 in [nil, ""]))

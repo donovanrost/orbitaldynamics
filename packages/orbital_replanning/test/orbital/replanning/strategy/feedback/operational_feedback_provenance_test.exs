@@ -96,7 +96,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackProvenanceTest
              "source_operational_feedback_provenance" => %{"source_count" => 1}
            } = selected_import
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -195,7 +195,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackProvenanceTest
              "trust_boundary" => "ops_timeline_result_artifact"
            } = List.first(demand_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -300,7 +300,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackProvenanceTest
              "trust_boundary" => "ops_timeline_archive_b"
            } = List.first(branch(artifact, "derived_downlink_demand_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -345,7 +345,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackProvenanceTest
                  &1["ground_station_id"] == "polar_station")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -400,7 +400,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackProvenanceTest
              "trust_boundary" => "ops_feedback_result_artifact"
            } = List.first(contact_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -547,7 +547,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackProvenanceTest
              "trust_boundary" => "live_feedback_result_artifact"
            } = List.first(branch(artifact, "derived_command_success_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -625,7 +625,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackProvenanceTest
                &(&1["source"] == "request.candidate_refresh.operational_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -672,7 +672,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackProvenanceTest
              "station_throughput_factor" => ["request.candidate_refresh.operational_feedback"]
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -809,7 +809,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackProvenanceTest
                  })
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -926,7 +926,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackProvenanceTest
 
     refute Map.has_key?(selected_import, "operational_feedback_trust_boundary")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -987,7 +987,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackProvenanceTest
              "invalid_feedback_shape"
            ]) == "bad_feedback"
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1146,7 +1146,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackProvenanceTest
              "invalid_operational_feedback_sections"
            ]) == invalid_sections
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1287,7 +1287,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackProvenanceTest
              "invalid_operational_feedback_sections"
            ]) == invalid_sections
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

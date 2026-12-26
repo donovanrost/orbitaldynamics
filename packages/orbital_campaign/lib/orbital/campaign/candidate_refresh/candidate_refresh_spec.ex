@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec do
 
   use Orbital.Artifact.Spec,
     contract: "candidate_refresh.v2",
-    revision: 2,
+    revision: 3,
     family: "candidate_refresh",
     version: 2,
     nested_contracts: [

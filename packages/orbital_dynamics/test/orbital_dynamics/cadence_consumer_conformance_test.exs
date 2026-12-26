@@ -357,8 +357,8 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
              adapter_contract: "cadence_consumer_dry_run_adapter.v1",
              operations: ["dry_run"],
              writes: false,
-             supported_sources: ["campaign_strategy.v4", "scheduler_handoff_manifest.v2"],
-             result_type: "cadence_consumer_conformance.v1",
+             supported_sources: ["campaign_strategy.v5", "scheduler_handoff_manifest.v2"],
+             result_type: "cadence_consumer_conformance.v2",
              idempotency: :deterministic_semantic_request_identity,
              max_adapter_options: 2_048,
              execution_modes: [
@@ -400,13 +400,13 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     assert direct_result == result
 
     assert request["source_identity"] == %{
-             "source_artifact_type" => "campaign_strategy.v4",
+             "source_artifact_type" => "campaign_strategy.v5",
              "source_artifact_id" => get_in(strategy, ["strategy_metadata", "strategy_id"]),
              "manifest_id" => manifest["manifest_id"]
            }
 
     assert request["authority_evidence"] == %{}
-    assert result["type"] == "cadence_consumer_conformance.v1"
+    assert result["type"] == "cadence_consumer_conformance.v2"
     assert result["status"] == "conformant"
     assert result["source_identity"] == request["source_identity"]
     assert result["authority_evidence"] == request["authority_evidence"]
@@ -608,10 +608,10 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     oversized_top_level =
       1..64
       |> Map.new(fn index -> {"unknown_field_#{index}", shared_payload} end)
-      |> Map.put("schema_contract", "campaign_strategy.v4")
+      |> Map.put("schema_contract", "campaign_strategy.v5")
 
     oversized_branches = %{
-      "schema_contract" => "campaign_strategy.v4",
+      "schema_contract" => "campaign_strategy.v5",
       "branches" => List.duplicate(%{"padding" => shared_payload}, 65)
     }
 
@@ -1464,7 +1464,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   defp valid_manifest_with_authority do
     context =
       AuthorityContext.new!(%{
-        "schema_contract" => "authority_context.v1",
+        "schema_contract" => "authority_context.v2",
         "authority_source" => "mission-operations-authority-registry",
         "source_revision" => "consumer-conformance-1",
         "effective_from" => "2026-08-20T00:00:00Z",
@@ -1480,7 +1480,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
       "schema_version" => 2,
       "model" => "artifact_only_scheduler_handoff_manifest",
       "manifest_id" => "scheduler_handoff_manifest:#{source_id}",
-      "source_artifact_type" => "campaign_strategy.v4",
+      "source_artifact_type" => "campaign_strategy.v5",
       "source_artifact_id" => source_id,
       "eligibility_status" => "eligible",
       "authority_context" => context,
@@ -1493,7 +1493,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
       "rows" => [],
       "provenance" => %{
         "source" => "CadenceConsumerConformanceTest",
-        "source_artifact_type" => "campaign_strategy.v4",
+        "source_artifact_type" => "campaign_strategy.v5",
         "source_artifact_id" => source_id
       },
       "assumptions" => %{
@@ -1518,7 +1518,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
       end)
 
     %{
-      "schema_contract" => "campaign_strategy.v4",
+      "schema_contract" => "campaign_strategy.v5",
       "branches" => List.duplicate(%{"repair_result" => repair_result}, 64),
       "scheduler_handoff_manifest" => %{"rows" => List.duplicate(%{}, manifest_row_count)},
       "padding" => :null
@@ -1529,7 +1529,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     branch_count = 16
 
     base = %{
-      "schema_contract" => "campaign_strategy.v4",
+      "schema_contract" => "campaign_strategy.v5",
       "branches" => List.duplicate(%{"padding" => <<>>}, branch_count)
     }
 

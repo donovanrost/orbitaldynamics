@@ -98,7 +98,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.DownlinkTest do
              &(&1["type"] == "downlink" and &1["ground_station_id"] == "equator_prime")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -144,7 +144,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.DownlinkTest do
              ]
            } = List.first(downlink_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -213,7 +213,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.DownlinkTest do
     assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              downlink_branch["assumptions"]["candidate_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -256,7 +256,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.DownlinkTest do
 
     refute "no prior candidates compared" in downlink_branch["repair_result"]["warnings"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -292,7 +292,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.DownlinkTest do
     refute branch(artifact, "derived_downlink_constrained")
     refute branch(artifact, "derived_downlink_demand_feedback")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -328,7 +328,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.DownlinkTest do
     refute branch(artifact, "derived_downlink_constrained")
     refute branch(artifact, "derived_downlink_demand_feedback")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

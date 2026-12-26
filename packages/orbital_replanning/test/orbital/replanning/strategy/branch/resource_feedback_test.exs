@@ -112,7 +112,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceFeedbackTest do
 
     assert suppressed_count > 0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -190,7 +190,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceFeedbackTest do
     assert degraded_row["payload_availability"] == 0.0
     assert degraded_row["antenna_availability"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -224,7 +224,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceFeedbackTest do
              "leo_1" => %{"payload_available" => false}
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -271,7 +271,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceFeedbackTest do
              "leo_1" => %{"antenna_available" => false}
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -299,7 +299,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceFeedbackTest do
              "equator_prime" => 0.9
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

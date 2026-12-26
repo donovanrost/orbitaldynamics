@@ -407,7 +407,7 @@ defmodule Orbital.Replanning.Schema.CampaignStrategyProducedSurfaceOperationalCo
         &Map.put(&1, "scheduler_handoff_manifest", HandoffManifest.from_strategy_artifact(&1))
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5"}} =
              Orbital.Artifact.Catalog.validate(artifact)
 
     for {field, value} <- feedback_details do

@@ -3,6 +3,7 @@ defmodule Orbital.Contacts.ContactPlanning.CommandWindow.ReportSpec do
 
   use Orbital.Artifact.Spec,
     contract: "command_window_report.v2",
+    revision: 2,
     family: "command_window_report",
     version: 2,
     nested_contracts: ["operational_timeline_report.v2"]

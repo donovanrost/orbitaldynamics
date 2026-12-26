@@ -429,8 +429,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.VerifiedRoute do
             digest =
               evidence
               |> Orbital.MissionAnalysis.ReportData.encode()
-              |> Orbital.MissionAnalysis.Support.ReplayCache.digest()
-              |> Base.encode16(case: :lower)
+              |> Orbital.Artifact.CanonicalTerm.digest!()
 
             {:ok, verified, decisions, balances, Map.put(attitude, "physical_sha256", digest)}
 

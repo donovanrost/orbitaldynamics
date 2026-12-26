@@ -3,6 +3,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.StationPressureSumm
 
   use Orbital.Artifact.Spec,
     contract: "contact_allocation_station_pressure_summary.v2",
+    revision: 2,
     family: "contact_allocation_station_pressure_summary",
     version: 2,
     nested_contracts: ["contact_allocation_report.v2"]

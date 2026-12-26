@@ -310,7 +310,7 @@ defmodule Orbital.Replanning.OperatorReview.LinkCapacityTest do
              "subject_id" => "dss_14",
              "ground_station_id" => "dss_14",
              "source_link_capacity" => %{
-               "route_id" => "relay_data_path:sat_a:downlink_1:54b7e7ff594c",
+               "route_id" => "relay_data_path:sat_a:downlink_1:ab8c12a72216",
                "source_summary_schema_contract" => "relay_data_path_summary.v1",
                "source_link_capacity_summary" => %{
                  "schema_contract" => "relay_data_path_summary.v1",
@@ -322,7 +322,7 @@ defmodule Orbital.Replanning.OperatorReview.LinkCapacityTest do
              Enum.find(
                package["rows"],
                &(&1["source_link_capacity"]["route_id"] ==
-                   "relay_data_path:sat_a:downlink_1:54b7e7ff594c")
+                   "relay_data_path:sat_a:downlink_1:ab8c12a72216")
              )
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =
@@ -352,14 +352,14 @@ defmodule Orbital.Replanning.OperatorReview.LinkCapacityTest do
              "ground_station_id" => "dss_14",
              "required_operator_action" => "review_link_capacity_summary",
              "source_link_capacity" => %{
-               "route_id" => "relay_data_path:sat_a:downlink_1:54b7e7ff594c",
+               "route_id" => "relay_data_path:sat_a:downlink_1:ab8c12a72216",
                "source_spacecraft_id" => "sat_a",
                "source_summary_schema_contract" => "relay_data_path_summary.v1",
                "source_link_capacity_summary" => %{
                  "route_count" => 2,
                  "relay_route_count" => 1,
                  "route_ids_by_ground_station_id" => %{
-                   "dss_14" => ["relay_data_path:sat_a:downlink_1:54b7e7ff594c"]
+                   "dss_14" => ["relay_data_path:sat_a:downlink_1:ab8c12a72216"]
                  }
                }
              }
@@ -367,7 +367,7 @@ defmodule Orbital.Replanning.OperatorReview.LinkCapacityTest do
              Enum.find(
                package["rows"],
                &(&1["source_link_capacity"]["route_id"] ==
-                   "relay_data_path:sat_a:downlink_1:54b7e7ff594c")
+                   "relay_data_path:sat_a:downlink_1:ab8c12a72216")
              )
 
     assert %{

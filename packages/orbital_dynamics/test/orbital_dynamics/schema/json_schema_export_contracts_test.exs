@@ -24,7 +24,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
   end
 
   test "exports selected recommendation reservation expiration context" do
-    assert {:ok, schema} = Schema.json_schema("campaign_strategy.v4")
+    assert {:ok, schema} = Schema.json_schema("campaign_strategy.v5")
 
     assert get_in(schema, [
              "properties",
@@ -40,7 +40,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
   end
 
   test "exports recommendation risk context" do
-    assert {:ok, strategy_schema} = Schema.json_schema("campaign_strategy.v4")
+    assert {:ok, strategy_schema} = Schema.json_schema("campaign_strategy.v5")
     assert {:ok, review_schema} = Schema.json_schema("operator_review_package.v2")
     assert {:ok, import_schema} = Schema.json_schema("scheduler_handoff_manifest.v2")
 

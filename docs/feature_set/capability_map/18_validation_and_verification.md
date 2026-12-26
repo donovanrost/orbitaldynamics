@@ -687,7 +687,7 @@ The validation-reference fixture set now includes checked-in `backend_acceptance
 
 Status: **implemented**.
 
-The validation-reference fixture set now includes checked-in `capability_catalog.v1`, `optimizer_contract.v1`, `strategy_branch.v2`, and `strategy_recommendation.v2` artifact-contract cases, with observation support for:
+The validation-reference fixture set now includes checked-in `capability_catalog.v1`, `optimizer_contract.v1`, `strategy_branch.v2`, and `strategy_recommendation.v3` artifact-contract cases, with observation support for:
 
 - Public capability catalog counts.
 - Optimizer contract selection/order metadata.

@@ -102,7 +102,7 @@ defmodule Orbital.Replanning.Validation.CampaignArtifactFixtures do
   def campaign_strategy_fixture_observations do
     "study_results/leo_constellation_campaign_strategy_v3_small.json"
     |> read_json!()
-    |> then(&Evidence.artifact_observations("campaign_strategy.v4", &1))
+    |> then(&Evidence.artifact_observations("campaign_strategy.v5", &1))
   end
 
   def read_json!(path) do

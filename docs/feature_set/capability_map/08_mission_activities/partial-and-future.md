@@ -165,7 +165,7 @@ It advertises those identity objects in the exported `realized_activity.v2` JSON
 
 ## V3 strategy provenance and feedback facets
 
-- V3 strategy operational-feedback provenance now records source-level input keys for feedback derived from mission-state realized telemetry, and `strategy_branch.v2` plus `strategy_recommendation.v2` explanation rows now expose typed feedback-adjustment factor fields plus branch-generated activity-source provenance instead of leaving the branch-local feedback model as an opaque object.
+- V3 strategy operational-feedback provenance now records source-level input keys for feedback derived from mission-state realized telemetry, and `strategy_branch.v2` plus `strategy_recommendation.v3` explanation rows now expose typed feedback-adjustment factor fields plus branch-generated activity-source provenance instead of leaving the branch-local feedback model as an opaque object.
 - Delayed or otherwise non-success telemetry rows emit only the feedback facets they actually support, so data-volume, target-priority, or throughput evidence no longer fabricates contact or observation success rates.
 - Timeline-feedback reports can derive station-throughput feedback from required-downlink evidence when explicit planned throughput is absent.
 

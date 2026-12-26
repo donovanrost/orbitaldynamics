@@ -376,7 +376,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.CandidateDiffTest do
              "source_wrapped_invalidated_candidate_boundary"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -585,7 +585,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.CandidateDiffTest do
                    Map.get(&1, "candidate_diff") == observe_addition["repair"]["candidate_diff"])
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

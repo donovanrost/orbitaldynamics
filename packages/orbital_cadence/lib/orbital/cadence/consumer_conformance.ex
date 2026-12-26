@@ -12,12 +12,12 @@ defmodule Orbital.Cadence.ConsumerConformance do
     "operations" => ["dry_run"],
     "writes" => false
   }
-  @campaign_contract "campaign_strategy.v4"
+  @campaign_contract "campaign_strategy.v5"
   @manifest_contract "scheduler_handoff_manifest.v2"
   @request_type "cadence_consumer_dry_run_request.v1"
-  @result_type "cadence_consumer_conformance.v1"
+  @result_type "cadence_consumer_conformance.v2"
   @error_type "cadence_consumer_conformance_error.v1"
-  @identity_algorithm "erlang_term_to_binary_deterministic_sha256.v1"
+  @identity_algorithm "orbital.term.v1"
   @max_adapter_options 2_048
   @authority_fields ~w(eligibility_status authority_context authority_context_evaluation)
   @acknowledgement_fields ~w(
@@ -230,7 +230,7 @@ defmodule Orbital.Cadence.ConsumerConformance do
 
   defp campaign_artifact?(input) do
     input["schema_contract"] == @campaign_contract or
-      (input["schema_version"] == 4 and
+      (input["schema_version"] == 5 and
          input["planner"] == "campaign_planner.v3")
   end
 
@@ -797,12 +797,7 @@ defmodule Orbital.Cadence.ConsumerConformance do
     end
   end
 
-  defp semantic_sha256(term) do
-    term
-    |> :erlang.term_to_binary([:deterministic])
-    |> then(&:crypto.hash(:sha256, &1))
-    |> Base.encode16(case: :lower)
-  end
+  defp semantic_sha256(term), do: Orbital.Artifact.CanonicalTerm.digest!(term)
 
   defp typed_error(code, message, details) do
     {:error,

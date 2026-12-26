@@ -68,7 +68,7 @@ defmodule Orbital.Replanning.Schema.CampaignRepairSourceRelayDataPathSummaryHand
     review_rows = source_review_rows(repair)
     import_rows = source_import_rows(repair)
 
-    assert ["relay_data_path:sat_a:downlink_1:54b7e7ff594c", "route_direct"] ==
+    assert ["relay_data_path:sat_a:downlink_1:ab8c12a72216", "route_direct"] ==
              Enum.map(review_rows, &get_in(&1, ["source_link_capacity", "route_id"]))
 
     assert ["dss_14", "dss_35"] == Enum.map(review_rows, & &1["ground_station_id"])

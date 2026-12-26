@@ -90,7 +90,7 @@ defmodule Orbital.Astro.Environment.CampaignEnvironmentValidationReuseTest do
     assert count == 1
 
     assert provenance["dataset_semantic_sha256"] ==
-             "0f34b8a7461c01fe7dabf74aac29afd2865448ecc42155ffd0d87865a190afda"
+             "202020cc6b445d00aff292f9638099c85d51dadc4943ec0f2f5a6c492e08c668"
   end
 
   test "numeric equality is insufficient and failed admissions do not replace the valid entry" do
@@ -197,7 +197,7 @@ defmodule Orbital.Astro.Environment.CampaignEnvironmentValidationReuseTest do
       )
 
     source = File.read!(path)
-    anchor = "  defp canonical_term(value), do: value"
+    anchor = "defmodule Orbital.Astro.Environment.SourceBoundProvider do"
     assert String.contains?(source, anchor)
 
     upgraded =

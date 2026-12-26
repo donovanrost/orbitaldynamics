@@ -1,23 +1,23 @@
 {
-  "fixture.artifact.authority_context.v1": {
+  "fixture.artifact.authority_context.v2": {
     "evidence": [
       "generated through Orbital.Governance.AuthorityContext.new!/1",
       "content identity and deterministic effective-time validation are re-evaluated by the observation builder",
       "checked by Orbital.Evidence.verify_reference_fixture/2"
     ],
     "expected": {
-      "authority_context_id": "authority_context:b558e497b2879009d0b400b04173519ccff07f599bb4c8646f6daa485ac4d70a",
+      "authority_context_id": "authority_context:f4425f14275ab4209d7becf70acc5964f8858e1c5c84db8571ebaa2b83e96225",
       "authority_source": "mission-operations-authority-registry",
       "effective_from": "2026-05-14T00:00:00.000000Z",
       "evaluation_time": "2026-05-14T12:00:00.000000Z",
       "identity_matches_content": true,
-      "schema_contract": "authority_context.v1",
+      "schema_contract": "authority_context.v2",
       "source_revision": "authority-revision-17",
       "valid_until": "2026-05-15T00:00:00.000000Z",
       "validation_status": "valid"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.authority_context.v1",
+    "id": "fixture.artifact.authority_context.v2",
     "inputs": {
       "authority_source": "mission-operations-authority-registry",
       "evaluation_time": "2026-05-14T12:00:00Z",
@@ -28,7 +28,7 @@
       "internal authority-boundary regression, not authorization or approval",
       "uses caller-supplied immutable evidence and evaluation time only"
     ],
-    "model_id": "artifact.authority_context.v1",
+    "model_id": "artifact.authority_context.v2",
     "reference_case": "effective immutable mission-operations authority context",
     "tolerances": {},
     "validation_level": "artifact_contract"
@@ -58,7 +58,7 @@
       "selection_contract": "v1_outer_local_search_inner_greedy",
       "source_candidate_evidence_count": 3,
       "source_evidence_registry_entry_count": 3,
-      "source_evidence_registry_id": "local_search_source_evidence_registry:20a98e90ff60354a04e7dc1a85bdeab663e6cffea4d0e9d2c1288428405424b6",
+      "source_evidence_registry_id": "local_search_source_evidence_registry:77916bfb38ff31ad6dddbba2afc1a682004af406e7691dc2cff937d774f588a6",
       "status": "selected_plan"
     },
     "fixture_type": "curated_internal_artifact_regression",
@@ -97,24 +97,24 @@
     "expected": {
       "access_boundary_refinement": "shared_scalar_bisection",
       "access_window_count": 1,
-      "access_windows_sha256": "fefe345e538d7063c8d45e48e3ebbda0ceb8b98839141ede13685f2c81b808c4",
+      "access_windows_sha256": "2ba89b4a958f10d3d54986be9ed16d38e29c2426867f7b943ccc6cbc44b29395",
       "atmosphere_co_rotation_rate_rad_s": 7.292115e-05,
       "bundle_id": "candidate_refresh.earth_j2_drag_access_eclipse.v2",
       "candidate_activity_count": 1,
-      "candidate_source_windows_sha256": "d7793956995d6ee4ef4e3de49c864795dc0a3afef20ea4bd4a987e696cabc493",
+      "candidate_source_windows_sha256": "dbb65082f9c1d1d44d0cf8473944faae7f6aeece64f90f21efcea8f74697b147",
       "downlink_candidate_count": 1,
       "earth_orientation_model": "iau_2006_2000a_cio",
       "eclipse_interval_count": 0,
-      "eclipse_intervals_sha256": "df071894cd939bc2281c5ca0325b880152b9717dd0fc0a3ce971847e02fb76e2",
+      "eclipse_intervals_sha256": "11f7bb16d20ad29ab5c9c99f24d38dd7fe1195c23b67cc9e0e92a451857656b6",
       "eop_sha256": "14c340866d3382cc52edd5c4d5b5e92a9e0fc71a807bbefb1337282955ed7556",
       "execution_mode": "offline_deterministic",
       "external_validation_dataset_ref": "truth.orekit.leo_j2_drag_access_eclipse@sha256:fe66049d6cdaab7d0a2a6acb9bd717f8caf5d2f0ef2d3b3f69fb9f6c94ad460c",
       "external_validation_status": "referenced_not_evaluated_by_runner",
       "ground_station_id": "station_a",
       "model_limit_count": 15,
-      "policy_fingerprint": "d3becbb16765f65484bb51aa68f49366be182ffd66b17d8c944efd62ce25c814",
+      "policy_fingerprint": "20b68a194e0d1222665b6cf5abdbc8d5e5c1e8e7bbafbe3e211c858a03a13890",
       "propagation_max_step_s": 10.0,
-      "refresh_id": "candidate_refresh:scenario_a:8ca92a2ffdfc2d06",
+      "refresh_id": "candidate_refresh:scenario_a:ffd06af4fdbb75d1",
       "scenario_id": "scenario_a",
       "schema_contract": "candidate_refresh_execution.v2",
       "snapshot_id": "snapshot_a",
@@ -160,7 +160,7 @@
       "contact_id": "dl_1",
       "eb_n0_db": 35.3338302048096,
       "geometry_margin_deg": 20.0,
-      "id": "downlink_link_budget:67efd779339d12e4145a5f66bfa6025882f4c1e6f5f622c529a65b9c9902eab7",
+      "id": "downlink_link_budget:3a7ccd06de10d9c1018c610b639c63639f4fbc1ed48e837216947c11fb35cdee",
       "identity_matches_content": true,
       "model": "deterministic_point_one_way_downlink_budget",
       "model_limit_count": 10,
@@ -275,7 +275,7 @@
       "final_recorder_used_mb": 100.0,
       "first_activity_id": "limit_crossing",
       "first_state_status": "overflow_and_depletion",
-      "id": "resource_state_trace:72714369d42ae7dcd6f85fcb7c61f0dde0c27078bc8a8140446d7016171e2150",
+      "id": "resource_state_trace:e7705a37306f6b276595981b156d4ed295e2d4bdb0fc7531d7adfb05c77a4fa9",
       "identity_matches_content": true,
       "ignored_activity_count": 0,
       "input_activity_count": 1,

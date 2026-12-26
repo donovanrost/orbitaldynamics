@@ -240,7 +240,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.ResourceProjectionTest do
              "source_wrapped_resource_projection_row_boundary"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -282,7 +282,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.CandidateRejectionTest do
                  &1["term_key"] == "candidate_rejection_pressure_penalty" and &1["value"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -236,15 +236,15 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
              "maximum_latency_s" => 500.0,
              "maximum_latency_limit_s" => 300.0,
              "route_ids" => [
-               "relay_data_path:sat_a:downlink_1:54b7e7ff594c",
+               "relay_data_path:sat_a:downlink_1:ab8c12a72216",
                "route_direct"
              ],
              "route_ids_by_risk_status" => %{
                "high" => ["route_direct"],
-               "nominal" => ["relay_data_path:sat_a:downlink_1:54b7e7ff594c"]
+               "nominal" => ["relay_data_path:sat_a:downlink_1:ab8c12a72216"]
              },
              "row_route_ids" => [
-               "relay_data_path:sat_a:downlink_1:54b7e7ff594c",
+               "relay_data_path:sat_a:downlink_1:ab8c12a72216",
                "route_direct"
              ],
              "row_custody_statuses" => ["confirmed", "missing_ack"],
@@ -316,7 +316,7 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
              "schema_version" => 3,
              "planner" => "campaign_planner.v2",
              "source_plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
-             "repair_id" => "932191878aa841fa37d4016678346221616b46ac18bad96cdfd1072a2a679f11",
+             "repair_id" => "b9e253ed7c2f509c6174bd46bf542f25c1bc1df6e72df9a2637983e00d227a55",
              "transition_selected_activity_count" => 0,
              "transition_application_review_required_count" => 1,
              "approval_status" => "operator_review_required",
@@ -491,10 +491,10 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
     surface = strategy_golden_surface(strategy)
 
     assert %{
-             "schema_version" => 4,
+             "schema_version" => 5,
              "planner" => "campaign_planner.v3",
              "source_plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
-             "strategy_id" => "961a436531a3e0ab7bac853c1e5d323c67f580542c133229191b447685429245",
+             "strategy_id" => "cd11676761f94e0b70f5dc10ec07e3158a6c3127e553c1e1e320d04902a2ae8f",
              "recommended_branch_id" => "operator_placeholder_urgent",
              "approval_status" => "operator_review_required",
              "recommendation_status" => "pass"

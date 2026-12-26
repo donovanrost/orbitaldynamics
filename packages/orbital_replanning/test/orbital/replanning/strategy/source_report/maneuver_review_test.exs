@@ -275,7 +275,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.ManeuverReviewTest do
              "review_maneuver_uncertainty"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

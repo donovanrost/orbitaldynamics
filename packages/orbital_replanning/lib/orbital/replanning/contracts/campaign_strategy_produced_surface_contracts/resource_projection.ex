@@ -1,6 +1,6 @@
 defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.ResourceProjection do
   @moduledoc """
-  Replay rules of `campaign_strategy.v4` for the branch comparison resource projection summary, aggregates, availability, peaks and first resource pressure context.
+  Replay rules of `campaign_strategy.v5` for the branch comparison resource projection summary, aggregates, availability, peaks and first resource pressure context.
   """
 
   import Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.Support

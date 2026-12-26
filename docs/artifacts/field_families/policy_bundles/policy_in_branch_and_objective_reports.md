@@ -59,7 +59,7 @@ requires `recommended_branch_id` to exist as exactly the selected branch row, so
 strategy review/import adapters can trust selected-branch routing metadata.
 Executable validation also checks report-level `model_limits` against
 `CampaignPlanner.branch_comparison_model_limits/0`.
-Selected-branch `strategy_recommendation.v2` explanations also surface repaired
+Selected-branch `strategy_recommendation.v3` explanations also surface repaired
 link-capacity shortfall evidence when selected adjusted throughput remains below
 required downlink volume, and executable validation checks those explanation
 rows for stable IDs, numeric shortfall fields, typed requirement status,

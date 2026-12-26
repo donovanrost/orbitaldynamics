@@ -1,6 +1,6 @@
 # Artifact Overview and Branch Replay
 
-`campaign_strategy.v4` compares branch-local repairs and recommends a branch.
+`campaign_strategy.v5` compares branch-local repairs and recommends a branch.
 
 ## Top-level shape
 

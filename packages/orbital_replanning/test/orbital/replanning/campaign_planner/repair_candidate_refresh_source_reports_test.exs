@@ -1960,7 +1960,7 @@ defmodule Orbital.Replanning.CampaignPlanner.RepairCandidateRefreshSourceReports
              "subject_id" => "dss_14",
              "ground_station_id" => "dss_14",
              "source_link_capacity" => %{
-               "route_id" => "relay_data_path:sat_a:downlink_1:54b7e7ff594c",
+               "route_id" => "relay_data_path:sat_a:downlink_1:ab8c12a72216",
                "source_spacecraft_id" => "sat_a",
                "relay_chain_spacecraft_ids" => ["relay_2", "relay_1"],
                "ground_downlink_contact_id" => "downlink_1",

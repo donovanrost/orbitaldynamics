@@ -77,7 +77,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy do
   @doc false
   def canonical_sort_key(value) do
     case normalize_json_input(value) do
-      {:ok, normalized} -> normalized |> JsonTerms.canonical_term() |> :erlang.term_to_binary()
+      {:ok, normalized} -> Orbital.Artifact.CanonicalTerm.encode!(normalized)
       {:error, _reason} -> raise ArgumentError, "invalid canonical input"
     end
   end
@@ -87,10 +87,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy do
     with {:ok, normalized} <- normalize_json_input(value) do
       {:ok,
        normalized
-       |> JsonTerms.canonical_term()
-       |> :erlang.term_to_binary()
-       |> then(&:crypto.hash(:sha256, &1))
-       |> Base.encode16(case: :lower)}
+       |> Orbital.Artifact.CanonicalTerm.digest!()}
     end
   end
 

@@ -181,11 +181,23 @@ defmodule Orbital.Artifact.EncodingTest do
       assert Encoding.sha256_hex(["a", ?b, "c"]) == Encoding.sha256_hex("abc")
     end
 
-    test "content_digest ignores key order and term_digest is deterministic" do
+    test "content_digest ignores key order" do
       assert Encoding.content_digest(%{a: 1, b: 2}) == Encoding.content_digest(%{b: 2, a: 1})
       refute Encoding.content_digest(%{a: 1}) == Encoding.content_digest(%{a: 2})
-      assert Encoding.term_digest(%{a: 1}) == Encoding.term_digest(%{a: 1})
-      assert String.length(Encoding.term_digest(:x)) == 64
+    end
+
+    test "canonical keys are unambiguous and errors include the path" do
+      assert_raise ArgumentError, ~r/duplicate JSON key.*outer.*0.*x/, fn ->
+        Encoding.canonical_json(%{"outer" => [%{"x" => 1, x: 2}]})
+      end
+
+      assert_raise ArgumentError, ~r/unsupported JSON key.*outer/, fn ->
+        Encoding.canonical_json(%{"outer" => %{{:a, 1} => 1}})
+      end
+
+      assert_raise ArgumentError, ~r/duplicate JSON key/, fn ->
+        Encoding.canonical_json(%{1 => true, "1" => false})
+      end
     end
   end
 end

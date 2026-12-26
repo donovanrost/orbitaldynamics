@@ -74,7 +74,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ResourceMarginFeedbackTest do
              "leo_1" => %{"storage_margin" => 0.05}
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -142,7 +142,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ResourceMarginFeedbackTest do
     assert resource_row["thermal_margin_c"] == 1.5
     assert "thermal_margin_low" in resource_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -207,7 +207,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ResourceMarginFeedbackTest do
     assert resource_row["power_margin"] == 0.05
     assert "power_margin_low" in resource_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -267,7 +267,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ResourceMarginFeedbackTest do
              &(&1["spacecraft_id"] == "leo_1" and &1["storage_margin"] == 0.05)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -353,7 +353,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ResourceMarginFeedbackTest do
                &(&1["resource_field"] == "payload_available")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -416,7 +416,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ResourceMarginFeedbackTest do
                  &1["thermal_margin_c"] == 1.5)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

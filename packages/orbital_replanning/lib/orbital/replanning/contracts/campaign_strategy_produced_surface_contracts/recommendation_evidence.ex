@@ -1,6 +1,6 @@
 defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.RecommendationEvidence do
   @moduledoc """
-  Replay rules of `campaign_strategy.v4` for branch metadata, ranked-branch eligibility, recommended-branch evidence, branch comparison identity and assumptions, and the strategy ranking comparison and Pareto frontier evidence.
+  Replay rules of `campaign_strategy.v5` for branch metadata, ranked-branch eligibility, recommended-branch evidence, branch comparison identity and assumptions, and the strategy ranking comparison and Pareto frontier evidence.
   """
 
   alias Orbital.Replanning.BranchComparisonReport

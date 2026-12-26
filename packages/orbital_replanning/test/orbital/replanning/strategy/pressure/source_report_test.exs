@@ -278,7 +278,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.SourceReportTest do
              "trust_boundary" => "ops_source_resource_comms_artifact"
            } = List.first(calendar_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -392,7 +392,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.SourceReportTest do
     assert alpha_branch_id in comparison_branch_ids
     assert beta_branch_id in comparison_branch_ids
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

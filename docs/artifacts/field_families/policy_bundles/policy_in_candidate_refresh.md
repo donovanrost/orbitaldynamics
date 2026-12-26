@@ -59,7 +59,7 @@ selector list in `product_ids`; objective-only downlink-completion branch
 events omit singular data-identity fields for broad selector sets and retain
 normalized plural selector sets such as `collection_ids`, `product_ids`,
 `payload_ids`, and `instrument_ids`; `strategy_branch.v2` and nested
-`campaign_strategy.v4` branch-event validation now check those plural fields as
+`campaign_strategy.v5` branch-event validation now check those plural fields as
 stable-ID arrays, and the exported branch-event JSON Schema exposes the same
 array contracts.
 Provider-shaped

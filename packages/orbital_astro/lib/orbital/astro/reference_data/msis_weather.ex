@@ -48,7 +48,7 @@ defmodule Orbital.Astro.ReferenceData.MsisWeather do
              Enum.all?(Enum.chunk_every(nodes, 2, 1, :discard), fn [{a, _}, {b, _}] -> a < b end),
            do: raise(ArgumentError, "expected at least two strictly increasing weather epochs")
 
-    digest = :crypto.hash(:sha256, :erlang.term_to_binary(nodes)) |> Base.encode16(case: :lower)
+    digest = Orbital.Artifact.CanonicalTerm.digest!(nodes)
     first = elem(hd(nodes), 0)
     last = elem(List.last(nodes), 0)
 
@@ -107,8 +107,7 @@ defmodule Orbital.Astro.ReferenceData.MsisWeather do
     slots = List.to_tuple(slots)
 
     digest =
-      :crypto.hash(:sha256, :erlang.term_to_binary({slots, nodes, dataset.sha256}))
-      |> Base.encode16(case: :lower)
+      Orbital.Artifact.CanonicalTerm.digest!({slots, nodes, dataset.sha256})
 
     {:ok,
      %{

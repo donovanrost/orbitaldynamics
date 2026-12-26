@@ -47,12 +47,12 @@ defmodule Orbital.Replanning.Validation.CandidateStrategyFixtures do
   end
 
   def strategy_recommendation_fixture_observations do
-    "strategy_recommendation.v2"
+    "strategy_recommendation.v3"
     |> Evidence.artifact_observations(strategy_recommendation_fixture())
   end
 
   def strategy_recommendation_fixture do
-    read_json!("study_results/strategy_recommendation_v2.json")
+    read_json!("study_results/strategy_recommendation_v3.json")
   end
 
   defp read_json!(path) do

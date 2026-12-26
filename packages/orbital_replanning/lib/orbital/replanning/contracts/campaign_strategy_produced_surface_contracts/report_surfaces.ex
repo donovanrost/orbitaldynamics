@@ -1,6 +1,6 @@
 defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.ReportSurfaces do
   @moduledoc """
-  Replay rules of `campaign_strategy.v4` for the source provenance, the optional embedded report surfaces and the operational feedback provenance.
+  Replay rules of `campaign_strategy.v5` for the source provenance, the optional embedded report surfaces and the operational feedback provenance.
   """
 
   alias Orbital.Campaign.Contracts.{CampaignDecisionSupportValidation, DecisionSupportValidation}

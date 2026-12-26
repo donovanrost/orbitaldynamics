@@ -160,7 +160,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.PriorityCommitmentTest do
                  &1["missing_observations"] == 1)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -223,7 +223,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.PriorityCommitmentTest do
     assert baseline_row["priority_commitment_required_target_ids"] == ["target_b"]
     assert baseline_row["priority_commitment_missed_target_ids"] == ["target_b"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -278,7 +278,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.PriorityCommitmentTest do
                  get_in(&1, ["repair", "reason"]) == "priority_commitment_candidate_inserted")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -336,7 +336,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.PriorityCommitmentTest do
     assert baseline_row["priority_commitment_required_target_ids"] == ["target_required_spec"]
     assert baseline_row["priority_commitment_missed_target_ids"] == ["target_required_spec"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

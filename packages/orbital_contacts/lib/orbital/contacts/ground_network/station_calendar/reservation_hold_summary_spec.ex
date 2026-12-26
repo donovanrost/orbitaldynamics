@@ -3,6 +3,7 @@ defmodule Orbital.Contacts.GroundNetwork.StationCalendar.ReservationHoldSummaryS
 
   use Orbital.Artifact.Spec,
     contract: "station_reservation_hold_summary.v2",
+    revision: 2,
     family: "station_reservation_hold_summary",
     version: 2,
     nested_contracts: ["station_reservation_review_summary.v2"]

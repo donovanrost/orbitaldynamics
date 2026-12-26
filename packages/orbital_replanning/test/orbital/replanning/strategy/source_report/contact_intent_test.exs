@@ -201,7 +201,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.ContactIntentTest do
       assert source_path in replay_source_paths
     end
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -466,7 +466,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.ContactIntentTest do
     assert_contact_intent_pressure_score_terms(result_branch, artifact)
     assert_contact_intent_pressure_score_terms(mirrored_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -776,7 +776,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.ContactIntentTest do
              "source_wrapped_contact_intent_boundary"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

@@ -11,11 +11,7 @@ defmodule Orbital.ManeuverDesign.Plan do
       end)
 
     digest =
-      :crypto.hash(
-        :sha256,
-        :erlang.term_to_binary(%{problem | forces: forces}, [:deterministic])
-      )
-      |> Base.encode16(case: :lower)
+      Orbital.Artifact.CanonicalTerm.digest!(%{problem | forces: forces})
 
     goals =
       Enum.zip_with(problem.goals, ev.rows, fn g, row ->

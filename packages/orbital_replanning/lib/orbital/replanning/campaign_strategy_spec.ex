@@ -2,21 +2,21 @@ defmodule Orbital.Replanning.CampaignStrategySpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "campaign_strategy.v4",
+    contract: "campaign_strategy.v5",
     revision: 2,
     family: "campaign_strategy",
-    version: 4,
+    version: 5,
     semantic_checks: :after_own_primitives,
     nested_contracts: [
       "strategy_branch.v2",
-      "strategy_recommendation.v2",
+      "strategy_recommendation.v3",
       "branch_comparison_report.v1",
       "ranking_comparison_report.v1",
       "score_term_report.v1",
       "objective_tradeoff_report.v1",
       "pareto_frontier_report.v1",
       "approval_requirement.v2",
-      "authority_context.v1",
+      "authority_context.v2",
       "operator_review_package.v2",
       "scheduler_handoff_manifest.v2"
     ]
@@ -232,7 +232,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec do
     field :source_evidence_registry, :object, required: true, closed: true do
       field :schema_contract, :string,
         required: true,
-        const: "local_search_source_evidence_registry.v1"
+        const: "local_search_source_evidence_registry.v2"
 
       field :id, :stable_id, required: true
 

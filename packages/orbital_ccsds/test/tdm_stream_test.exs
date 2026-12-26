@@ -50,7 +50,7 @@ defmodule Orbital.Ccsds.TdmStreamTest do
         case expected do
           {:ok, m} ->
             assert {:ok, ^m} = Orbital.Ccsds.decode(bytes)
-            name <> " " <> digest(:erlang.term_to_binary(m, [:deterministic])) <> "\n"
+            name <> " " <> Orbital.Artifact.CanonicalTerm.digest!(m) <> "\n"
 
           {:error, e} ->
             assert {e.reason, e.line, e.keyword} == Map.fetch!(@errors, name)
@@ -59,7 +59,7 @@ defmodule Orbital.Ccsds.TdmStreamTest do
       end
 
     # One digest of the sorted file names and deterministic model digests.
-    assert digest(hashes) == "303c3124372350d247c8b49ee3eabc2599ad4c87db0486076b4345f3ba070318"
+    assert digest(hashes) == "58e02a7690a2752580e0bd97bfbcb99cfab1a3372c35d544042b445dfad3b31c"
   end
 
   defp model(n) do

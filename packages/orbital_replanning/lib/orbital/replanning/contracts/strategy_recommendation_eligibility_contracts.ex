@@ -1,6 +1,6 @@
 defmodule Orbital.Replanning.Contracts.StrategyRecommendationEligibilityContracts do
   @moduledoc """
-  Replay rules of `recommendation_eligibility` in `campaign_strategy.v4`: the evaluations must
+  Replay rules of `recommendation_eligibility` in `campaign_strategy.v5`: the evaluations must
   re-derive from the enclosing branches, policy decisions and source evidence registry. Shape
   (types, closed objects, patterns, enums, constants) is declared in
   `Orbital.Replanning.CampaignStrategySpec`, not checked here.

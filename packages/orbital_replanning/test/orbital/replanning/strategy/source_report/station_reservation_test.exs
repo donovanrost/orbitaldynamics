@@ -241,7 +241,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.StationReservationTest do
              "source_wrapped_station_reservation_row_boundary"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -9,7 +9,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec.Evaluations do
   field :branch_score_term_identity, :object, required: true, closed: true do
     field :algorithm, :string,
       required: true,
-      const: "erlang_term_to_binary_deterministic_sha256.v1"
+      const: "orbital.term.v1"
 
     field :sha256, :string, required: true, pattern: Orbital.Artifact.Patterns.sha256()
   end

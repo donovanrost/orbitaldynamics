@@ -236,13 +236,13 @@ defmodule Orbital.Replanning.Validation.CampaignArtifactFixtureTest do
     assert Enum.all?(report["checks"], &(&1["status"] == "pass"))
   end
 
-  # Full campaign_strategy.v4 validation takes several seconds, more under load.
+  # Full campaign_strategy.v5 validation takes several seconds, more under load.
   @tag timeout: 180_000
   test "verifies curated strategy artifact reference fixtures" do
     assert {:ok, fixture} =
              Evidence.reference_fixture("fixture.artifact.campaign_strategy.leo_constellation_v3")
 
-    assert fixture["model_id"] == "artifact.campaign_strategy.v4"
+    assert fixture["model_id"] == "artifact.campaign_strategy.v5"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     artifact = read_json!("study_results/leo_constellation_campaign_strategy_v3_small.json")
@@ -318,7 +318,7 @@ defmodule Orbital.Replanning.Validation.CampaignArtifactFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "campaign_strategy.v4")
+             Orbital.Artifact.Catalog.validate(artifact, schema_contract: "campaign_strategy.v5")
 
     stale_policy_decision_count =
       put_in(
@@ -329,7 +329,7 @@ defmodule Orbital.Replanning.Validation.CampaignArtifactFixtureTest do
 
     assert {:error, stale_count_report} =
              Orbital.Artifact.Catalog.validate(stale_policy_decision_count,
-               schema_contract: "campaign_strategy.v4"
+               schema_contract: "campaign_strategy.v5"
              )
 
     assert Enum.any?(
@@ -355,7 +355,7 @@ defmodule Orbital.Replanning.Validation.CampaignArtifactFixtureTest do
 
     assert {:error, stale_safety_case_event_report} =
              Orbital.Artifact.Catalog.validate(stale_validation_safety_case_event,
-               schema_contract: "campaign_strategy.v4"
+               schema_contract: "campaign_strategy.v5"
              )
 
     assert Enum.any?(
@@ -381,7 +381,7 @@ defmodule Orbital.Replanning.Validation.CampaignArtifactFixtureTest do
 
     assert {:error, stale_safety_case_action_report} =
              Orbital.Artifact.Catalog.validate(stale_validation_safety_case_action,
-               schema_contract: "campaign_strategy.v4"
+               schema_contract: "campaign_strategy.v5"
              )
 
     assert Enum.any?(
@@ -409,7 +409,7 @@ defmodule Orbital.Replanning.Validation.CampaignArtifactFixtureTest do
 
     assert {:error, stale_safety_case_status_report} =
              Orbital.Artifact.Catalog.validate(stale_validation_safety_case_status,
-               schema_contract: "campaign_strategy.v4"
+               schema_contract: "campaign_strategy.v5"
              )
 
     assert Enum.any?(
@@ -441,7 +441,7 @@ defmodule Orbital.Replanning.Validation.CampaignArtifactFixtureTest do
 
     assert {:error, missing_safety_case_evidence_status_report} =
              Orbital.Artifact.Catalog.validate(missing_validation_safety_case_evidence_status,
-               schema_contract: "campaign_strategy.v4"
+               schema_contract: "campaign_strategy.v5"
              )
 
     assert Enum.any?(

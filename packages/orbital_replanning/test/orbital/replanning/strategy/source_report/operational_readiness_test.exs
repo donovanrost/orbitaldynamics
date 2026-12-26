@@ -276,7 +276,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.OperationalReadinessTest do
              "mission_state.source_result_artifact.operational_readiness_report"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

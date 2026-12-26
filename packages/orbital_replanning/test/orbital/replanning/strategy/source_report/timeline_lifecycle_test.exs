@@ -141,7 +141,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.TimelineLifecycleTest do
       assert source_path in replay_source_paths
     end
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -393,7 +393,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.TimelineLifecycleTest do
              "timeline_row:5:bad_missing_type"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -572,7 +572,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.TimelineLifecycleTest do
              "timeline_row:4:stale_strategy_bad_missing_type"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -755,7 +755,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.TimelineLifecycleTest do
              "trust_boundary" => "wrapped_lifecycle_artifact_boundary"
            } = List.first(wrapped_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -889,7 +889,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.TimelineLifecycleTest do
              "timeline_row:4:stale_lifecycle_bad_missing_type"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1041,7 +1041,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.TimelineLifecycleTest do
              "trust_boundary" => "wrapped_activity_lifecycle_artifact_boundary"
            } = List.first(wrapped_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

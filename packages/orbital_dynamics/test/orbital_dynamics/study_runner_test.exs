@@ -320,7 +320,7 @@ defmodule OrbitalDynamics.StudyRunnerTest do
     assert provenance["dataset_revision"] == "jpl_de441__iers_finals2000a_2026-08-13.v3"
 
     assert provenance["dataset_semantic_sha256"] ==
-             "0f34b8a7461c01fe7dabf74aac29afd2865448ecc42155ffd0d87865a190afda"
+             "202020cc6b445d00aff292f9638099c85d51dadc4943ec0f2f5a6c492e08c668"
 
     assert provenance["content_sha256"] ==
              "fd5061bef7b72121ea6eb7ba06fe5046b48cce0560f456cc717c08b076b46e63"

@@ -183,7 +183,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ReducedCapacityTest do
                &(&1["id"] == "planned_dl_2")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -462,7 +462,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ReducedCapacityTest do
                    &1["activity_id"] == "planned_dl_2")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -509,7 +509,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ReducedCapacityTest do
                  get_in(&1, ["throughput_model", "station_capacity_fraction"]) == 0.5)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

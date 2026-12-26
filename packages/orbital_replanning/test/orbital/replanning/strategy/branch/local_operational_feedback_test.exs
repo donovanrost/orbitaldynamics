@@ -207,7 +207,7 @@ defmodule Orbital.Replanning.Strategy.Branch.LocalOperationalFeedbackTest do
     assert "payload_availability_low" in alias_row["resource_risk_types"]
     assert "antenna_availability_low" in alias_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -297,7 +297,7 @@ defmodule Orbital.Replanning.Strategy.Branch.LocalOperationalFeedbackTest do
                  &1["feedback_score_adjustment"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -359,7 +359,7 @@ defmodule Orbital.Replanning.Strategy.Branch.LocalOperationalFeedbackTest do
                  &1["value"] == 0.25)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -557,7 +557,7 @@ defmodule Orbital.Replanning.Strategy.Branch.LocalOperationalFeedbackTest do
                    "branch branch_feedback downlink_demand_feedback ignored invalid required_downlink_mb -50.0")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -658,7 +658,7 @@ defmodule Orbital.Replanning.Strategy.Branch.LocalOperationalFeedbackTest do
              "operator_sample_weight"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -748,7 +748,7 @@ defmodule Orbital.Replanning.Strategy.Branch.LocalOperationalFeedbackTest do
              "invalid_operational_feedback_sections"
            ]) == invalid_sections
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -794,11 +794,11 @@ defmodule Orbital.Replanning.Strategy.Branch.LocalOperationalFeedbackTest do
              &(&1["type"] == "contact_success_rate_low" and &1["value"] == 0.4)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
-  # Full campaign_strategy.v4 validation takes several seconds, more under load.
+  # Full campaign_strategy.v5 validation takes several seconds, more under load.
   @tag timeout: 180_000
   test "strategy derives branch-local refresh from review package command maneuver and realized feedback rows" do
     prior_plan =
@@ -817,7 +817,7 @@ defmodule Orbital.Replanning.Strategy.Branch.LocalOperationalFeedbackTest do
         ],
         "operator_review_package" => %{
           "schema_contract" => "operator_review_package.v2",
-          "source_artifact_type" => "campaign_strategy.v4",
+          "source_artifact_type" => "campaign_strategy.v5",
           "review_count" => 4,
           "provenance" => %{"trust_boundary" => "ops_review_queue"},
           "rows" => [
@@ -1266,7 +1266,7 @@ defmodule Orbital.Replanning.Strategy.Branch.LocalOperationalFeedbackTest do
 
     assert cadence_observation_success_factor == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
 
     command_row_index =

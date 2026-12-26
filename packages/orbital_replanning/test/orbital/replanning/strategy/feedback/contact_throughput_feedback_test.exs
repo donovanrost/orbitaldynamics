@@ -135,7 +135,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ContactThroughputFeedbackTest do
                    &1["contact_id"] == "dl_dsn" and &1["branch_id"] == "baseline")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -176,7 +176,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ContactThroughputFeedbackTest do
              &(&1["type"] == "station_throughput_factor_low" and &1["value"] == 0.5)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -211,7 +211,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ContactThroughputFeedbackTest do
              "equator_prime" => 15.0
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

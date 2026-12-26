@@ -1,6 +1,6 @@
 defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts do
   @moduledoc """
-  Replay rules of `campaign_strategy.v4` over the produced surfaces of a strategy artifact:
+  Replay rules of `campaign_strategy.v5` over the produced surfaces of a strategy artifact:
   branch comparison evidence, ranking and Pareto evidence, embedded report surfaces and
   operational feedback provenance. Each section lives in its own module under this namespace;
   this entry runs them in a fixed order.

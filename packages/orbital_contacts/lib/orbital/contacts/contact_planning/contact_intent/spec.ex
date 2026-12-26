@@ -3,6 +3,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactIntent.Spec do
 
   use Orbital.Artifact.Spec,
     contract: "contact_intent.v2",
+    revision: 2,
     family: "contact_intent",
     version: 2,
     nested_contracts: ["approval_requirement.v2", "policy_decision.v2"]

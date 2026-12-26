@@ -86,7 +86,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ObjectiveConstraintTest do
              &(&1["type"] == "downlink_completion_gap" and &1["reason"] =~ "120.0 MB")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -173,7 +173,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ObjectiveConstraintTest do
                  get_in(&1, ["throughput_model", "required_downlink_mb"]) == 120.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -250,7 +250,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ObjectiveConstraintTest do
              &(&1["type"] == "observe" and &1["target_id"] == "target_missed")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -537,7 +537,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ObjectiveConstraintTest do
              "trust_boundary" => "cadence_constraint_import_queue"
            } = List.first(flat_cadence_constraint_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -656,7 +656,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ObjectiveConstraintTest do
 
     assert_candidate_source_report_path(downlink_branch, "mission_state.source_constraint_report")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -726,7 +726,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ObjectiveConstraintTest do
     assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              constraint_branch["assumptions"]["candidate_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -818,7 +818,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ObjectiveConstraintTest do
              )
            ) == MapSet.new([0.25, 0.1])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -936,7 +936,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ObjectiveConstraintTest do
                  ])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

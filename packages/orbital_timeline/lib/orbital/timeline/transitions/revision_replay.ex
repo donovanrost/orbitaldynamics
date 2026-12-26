@@ -166,7 +166,7 @@ defmodule Orbital.Timeline.Transitions.RevisionReplay do
 
     bytes =
       ties
-      |> Enum.map(fn {_, row} -> IO.iodata_to_binary(canonical(row, &canonical/2)) end)
+      |> Enum.map(fn {_, row} -> IO.iodata_to_binary(Encoding.canonical_json(row)) end)
       |> Enum.sort()
       |> Enum.intersperse(?,)
 
@@ -174,25 +174,8 @@ defmodule Orbital.Timeline.Transitions.RevisionReplay do
   end
 
   defp hash_rows([{_, row} | tail], hash, separator) do
-    hash_rows(tail, :crypto.hash_update(hash, [separator, canonical(row, &canonical/2)]), ?,)
+    hash_rows(tail, :crypto.hash_update(hash, [separator, Encoding.canonical_json(row)]), ?,)
   end
-
-  # Sort binary keys directly. Embedded caller terms still need the artifact
-  # scalar and key coercions before encoding.
-  defp canonical(%{} = map, encode) do
-    pairs = :maps.to_list(map)
-
-    if Enum.all?(pairs, fn {key, _} -> is_binary(key) end) do
-      :json.encode_key_value_list(:lists.keysort(1, pairs), encode)
-    else
-      Encoding.canonical_json(Encoding.stringify_keys(map))
-    end
-  end
-
-  defp canonical(nil, _), do: "null"
-  defp canonical(:null, _), do: "null"
-  defp canonical(value, _) when is_atom(value), do: Encoding.canonical_json(value)
-  defp canonical(value, encode), do: :json.encode_value(value, encode)
 
   defp validate_evidence(evidence) do
     required = %{

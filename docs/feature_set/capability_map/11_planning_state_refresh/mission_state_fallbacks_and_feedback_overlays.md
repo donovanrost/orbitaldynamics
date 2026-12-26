@@ -55,7 +55,7 @@
   until a selector is truly singular, while retaining full normalized plural
   sets such as `collection_ids`, `product_ids`, `payload_ids`, and
   `instrument_ids`.
-- `strategy_branch.v2` / nested `campaign_strategy.v4` event validation and
+- `strategy_branch.v2` / nested `campaign_strategy.v5` event validation and
   exported JSON Schema provide coverage for those plural stable-ID arrays.
 
 ### Window cardinality evidence

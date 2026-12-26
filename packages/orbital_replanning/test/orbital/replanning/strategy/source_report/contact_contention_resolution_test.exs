@@ -318,7 +318,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.ContactContentionResolutionTe
              "wrapped_contact_contention_resolution_boundary"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -626,7 +626,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.ContactContentionResolutionTe
              "mission_state.source_result_artifact.contact_contention_resolution_report"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -30,7 +30,7 @@ defmodule Orbital.Review.HandoffManifest.Capability do
       supported_sources: [
         "campaign_plan.v2",
         "campaign_repair.v3",
-        "campaign_strategy.v4",
+        "campaign_strategy.v5",
         "candidate_refresh.v2",
         "proposed_contact.v2",
         "planned_activity.v2",

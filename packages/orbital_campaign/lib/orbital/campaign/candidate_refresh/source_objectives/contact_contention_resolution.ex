@@ -292,14 +292,10 @@ defmodule Orbital.Campaign.CandidateRefresh.SourceObjectives.ContactContentionRe
       ) || "#{type}:#{recommendation_index}:#{contact_index}"
 
     hash =
-      :crypto.hash(
-        :sha256,
-        :erlang.term_to_binary(
-          {path, recommendation, source_contact, recommendation_index, contact_index, type}
-        )
+      Orbital.Artifact.CanonicalTerm.prefix!(
+        {path, recommendation, source_contact, recommendation_index, contact_index, type},
+        8
       )
-      |> Base.encode16(case: :lower)
-      |> binary_part(0, 8)
 
     ["contact_contention_resolution", type, base, hash]
     |> Enum.reject(&(&1 in [nil, ""]))

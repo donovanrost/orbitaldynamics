@@ -193,7 +193,7 @@ defmodule Orbital.Replanning.Schema.CampaignStrategyProducedSurfaceRepairProvena
         &Map.delete(&1, "source_plan_id")
       )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5"}} =
              Orbital.Artifact.Catalog.validate(older)
   end
 
@@ -281,7 +281,7 @@ defmodule Orbital.Replanning.Schema.CampaignStrategyProducedSurfaceRepairProvena
       "$.scheduler_handoff_manifest.schema_contract"
     ]
 
-    assert public_validation_report["schema_contract"] == "campaign_strategy.v4"
+    assert public_validation_report["schema_contract"] == "campaign_strategy.v5"
     assert public_validation_report["status"] == "fail"
     assert public_validation_report["warnings"] == []
     assert length(public_validation_report["errors"]) >= length(expected_paths)
@@ -292,7 +292,7 @@ defmodule Orbital.Replanning.Schema.CampaignStrategyProducedSurfaceRepairProvena
   end
 
   test "exports direct schemas for every produced-surface report" do
-    assert {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("campaign_strategy.v4")
+    assert {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("campaign_strategy.v5")
     properties = schema["properties"]
 
     assert properties["source_repair_id"]["type"] == ["string", "null"]

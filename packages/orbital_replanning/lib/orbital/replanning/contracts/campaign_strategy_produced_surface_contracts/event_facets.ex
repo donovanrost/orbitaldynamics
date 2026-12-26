@@ -1,6 +1,6 @@
 defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.EventFacets do
   @moduledoc """
-  Replay rules of `campaign_strategy.v4` for the per-facet field validators of the branch comparison event summary (capacity pack, downlink, execution uncertainty, operational readiness, station reservations, timeline lifecycle and publication).
+  Replay rules of `campaign_strategy.v5` for the per-facet field validators of the branch comparison event summary (capacity pack, downlink, execution uncertainty, operational readiness, station reservations, timeline lifecycle and publication).
   """
 
   import Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.Support

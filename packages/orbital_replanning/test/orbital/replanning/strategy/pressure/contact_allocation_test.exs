@@ -117,7 +117,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactAllocationTest do
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(import_manifest)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -576,7 +576,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactAllocationTest do
              &(&1 == "operational feedback was applied without a declared trust boundary")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -680,7 +680,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactAllocationTest do
       "contact_allocation"
     )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1576,7 +1576,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactAllocationTest do
              "derived_contact_allocation_pressure_provider_reservation_request_ready_summary_provider_dl_reserved_owner"
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
 
     reservation_row_index =
@@ -1751,7 +1751,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactAllocationTest do
              "downlink" => ["prior_capacity_dl_capacity_overflow"]
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1827,7 +1827,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactAllocationTest do
     assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              pressure_branch["assumptions"]["candidate_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1955,7 +1955,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactAllocationTest do
     assert source_branch_id in comparison_branch_ids
     assert canonical_branch_id in comparison_branch_ids
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

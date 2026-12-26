@@ -557,7 +557,7 @@ defmodule Orbital.Review.OperatorReview do
   def from_artifact(%{"schema_version" => 3} = artifact),
     do: from_repair_artifact(artifact)
 
-  def from_artifact(%{"schema_version" => 4} = artifact),
+  def from_artifact(%{"schema_version" => 5} = artifact),
     do: from_strategy_artifact(artifact)
 
   def from_artifact(%{"schema_contract" => "timeline_feedback_report.v2"} = artifact),
@@ -1014,7 +1014,7 @@ defmodule Orbital.Review.OperatorReview do
   def from_artifact(%{schema_version: 3} = artifact),
     do: from_repair_artifact(artifact)
 
-  def from_artifact(%{schema_version: 4} = artifact),
+  def from_artifact(%{schema_version: 5} = artifact),
     do: from_strategy_artifact(artifact)
 
   def from_artifact(%{} = artifact) do

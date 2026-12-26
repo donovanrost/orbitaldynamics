@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.CampaignRepairSpec do
 
   use Orbital.Artifact.Spec,
     contract: "campaign_repair.v3",
-    revision: 2,
+    revision: 3,
     family: "campaign_repair",
     version: 3,
     semantic_checks: :after_own_primitives,

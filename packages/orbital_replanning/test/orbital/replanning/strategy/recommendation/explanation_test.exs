@@ -368,7 +368,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.ExplanationTest do
                  &1["resource_pressure_types"] == ["spacecraft_unavailable"])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -478,7 +478,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.ExplanationTest do
 
     assert "leo_1_downlink_equator_prime_1" in import_activity_ids
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

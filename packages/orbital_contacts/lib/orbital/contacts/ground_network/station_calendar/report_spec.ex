@@ -3,6 +3,7 @@ defmodule Orbital.Contacts.GroundNetwork.StationCalendar.ReportSpec do
 
   use Orbital.Artifact.Spec,
     contract: "station_calendar_report.v2",
+    revision: 2,
     family: "station_calendar_report",
     version: 2,
     nested_contracts: ["station_calendar_provider.v1"]

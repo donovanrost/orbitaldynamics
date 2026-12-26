@@ -56,7 +56,7 @@ Status: **`partial`**.
 
 ### Event schemas
 
-- `strategy_branch.v2` / nested `campaign_strategy.v4` event schemas type the provider result, realized status, source activity identity arrays, missed downlink identity, contact-count, downlink-volume, and latency evidence fields.
+- `strategy_branch.v2` / nested `campaign_strategy.v5` event schemas type the provider result, realized status, source activity identity arrays, missed downlink identity, contact-count, downlink-volume, and latency evidence fields.
 
 ## Objectives and gap derivation
 

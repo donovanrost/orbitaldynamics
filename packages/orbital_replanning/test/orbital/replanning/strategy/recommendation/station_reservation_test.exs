@@ -117,7 +117,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.StationReservationTest do
                  &1["station_reservation_expiration_status"] == "expired")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     review_artifact =
@@ -156,7 +156,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.StationReservationTest do
                  &1["station_reservation_expiration_status"] == "active")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(review_artifact)
   end
 end

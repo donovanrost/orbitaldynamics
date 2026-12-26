@@ -254,7 +254,7 @@ defmodule Orbital.Bench.Schema.ValidationPolicyContractsTest do
 
     migration_report =
       Orbital.Assurance.Validation.SchemaMigrationReport.build(
-        deprecated_contracts: %{"campaign_plan.v2" => "campaign_strategy.v4"}
+        deprecated_contracts: %{"campaign_plan.v2" => "campaign_strategy.v5"}
       )
 
     assert {:ok, %{"schema_contract" => "schema_migration_report.v1"}} =

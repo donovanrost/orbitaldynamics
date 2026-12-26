@@ -3,6 +3,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention.ReportSpec do
 
   use Orbital.Artifact.Spec,
     contract: "contact_contention_report.v2",
+    revision: 2,
     family: "contact_contention_report",
     version: 2,
     nested_contracts: []

@@ -13,9 +13,9 @@ defmodule Orbital.Campaign.Planner.PlanSearchTraceSpec.Checks do
   @selection_contract "v1_outer_local_search_inner_greedy"
   @objective "maximize first ranked timeline aggregate score"
   @score_term "first_ranked_timeline_score"
-  @registry_contract "local_search_source_evidence_registry.v1"
+  @registry_contract "local_search_source_evidence_registry.v2"
   @registry_trust_boundary "caller_supplied_trusted_composition_snapshot"
-  @identity_algorithm "erlang_term_to_binary_deterministic_sha256.v1"
+  @identity_algorithm "orbital.term.v1"
   @deterministic_ordering [
     "hard-feasibility eligible alternatives only",
     "objective score descending",

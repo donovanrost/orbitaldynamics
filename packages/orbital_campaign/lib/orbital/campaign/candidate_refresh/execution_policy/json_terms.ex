@@ -12,19 +12,6 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.JsonTerms do
   @max_total_byte_work Spec.max_total_byte_work()
   @max_visited_terms Spec.max_visited_terms()
 
-  @doc false
-  def canonical_term(%{} = map) do
-    {:map,
-     map
-     |> Enum.map(fn {key, value} -> {key, canonical_term(value)} end)
-     |> Enum.sort_by(&elem(&1, 0))}
-  end
-
-  def canonical_term(values) when is_list(values),
-    do: {:list, Enum.map(values, &canonical_term/1)}
-
-  def canonical_term(value), do: {:value, value}
-
   # Keys excluded from the policy fingerprint. The fingerprint identifies declared policy data and
   # versions only. `executable_beam_digests` captures compiled code identity for drift detection
   # (`ExecutionPolicy.verify_executable_modules/1`); hashing it here made policy and refresh
@@ -35,10 +22,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ExecutionPolicy.JsonTerms do
   def fingerprint_normalized(document) do
     document
     |> Map.drop(@fingerprint_excluded_keys)
-    |> canonical_term()
-    |> :erlang.term_to_binary()
-    |> then(&:crypto.hash(:sha256, &1))
-    |> Base.encode16(case: :lower)
+    |> Orbital.Artifact.CanonicalTerm.digest!()
   end
 
   @doc false

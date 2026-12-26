@@ -1,6 +1,6 @@
 defmodule Orbital.Replanning.Contracts.CampaignStrategySpec.Checks do
   @moduledoc """
-  Cross-field and replay checks of `campaign_strategy.v4`: boundary and propagation rules,
+  Cross-field and replay checks of `campaign_strategy.v5`: boundary and propagation rules,
   operational feedback, every branch and the recommendation. The embedded review package and
   comparison reports are `contract/1` fields of the spec.
   """

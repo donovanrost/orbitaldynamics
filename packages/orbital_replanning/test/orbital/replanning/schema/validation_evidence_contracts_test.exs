@@ -302,7 +302,7 @@ defmodule Orbital.Replanning.Schema.ValidationEvidenceContractsTest do
   defp campaign_strategy_fixture_observations do
     "study_results/leo_constellation_campaign_strategy_v3_small.json"
     |> read_json!()
-    |> then(&Evidence.artifact_observations("campaign_strategy.v4", &1))
+    |> then(&Evidence.artifact_observations("campaign_strategy.v5", &1))
   end
 
   defp candidate_refresh_fixture_observations do

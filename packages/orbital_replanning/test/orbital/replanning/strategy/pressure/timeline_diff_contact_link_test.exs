@@ -91,7 +91,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffContactLinkTest do
                  &1["source_activity_ids"] == ["contact_changed", "contact_source"])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -165,7 +165,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffContactLinkTest do
     assert List.first(branch["events"])["contact_success_factor"] == 0.0
     assert branch["feedback_adjustments"]["contact_success_factor"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -213,7 +213,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffContactLinkTest do
 
     refute branch(artifact, "derived_timeline_diff_changed_contact_success_source")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -322,7 +322,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffContactLinkTest do
              &(&1["type"] == "contact_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -441,7 +441,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffContactLinkTest do
 
     assert get_in(downlink, ["throughput_model", "contact_success_factor"]) == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -578,7 +578,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffContactLinkTest do
              &(&1["type"] == "contact_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -644,7 +644,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffContactLinkTest do
 
     refute branch(artifact, "derived_timeline_diff_changed_healthy_link_quality_source")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -726,7 +726,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffContactLinkTest do
                  &1["ground_station_id"] == "equator_prime")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -797,7 +797,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffContactLinkTest do
 
     assert branch["feedback_adjustments"]["station_throughput_factor"] == 0.5
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -844,7 +844,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffContactLinkTest do
 
     refute branch(artifact, "derived_timeline_diff_changed_healthy_throughput_source")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

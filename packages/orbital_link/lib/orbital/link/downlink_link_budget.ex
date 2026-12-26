@@ -279,7 +279,8 @@ defmodule Orbital.Link.DownlinkLinkBudget do
 
   @doc false
   def artifact_id(core) when is_map(core) do
-    "downlink_link_budget:" <> Encoding.term_digest(Encoding.stringify_keys(core))
+    "downlink_link_budget:" <>
+      Orbital.Artifact.CanonicalTerm.digest!(Encoding.stringify_keys(core))
   end
 
   defp validate_artifact!(artifact) do

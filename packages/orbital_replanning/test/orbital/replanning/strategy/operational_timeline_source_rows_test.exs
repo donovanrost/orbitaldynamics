@@ -220,7 +220,7 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
              "trust_boundaries" => ["cadence_timeline_export"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -418,7 +418,7 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
     assert "contact_success_rate" in operational_timeline_input_keys
     assert "station_throughput_factor" in operational_timeline_input_keys
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -535,7 +535,7 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
              "feedback_weight_sources" => ["planned_activity_sample_count"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -665,7 +665,7 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
              "feedback_weight_sources" => ["proposed_contact_sample_count"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -819,7 +819,7 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
              "feedback_weight_sources" => ["mission_proposed_samples"]
            } = proposed_source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -947,7 +947,7 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
              "trust_boundaries" => ["cadence_execution_feedback"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1079,7 +1079,7 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
              "trust_boundaries" => ["live_execution_feedback", "live_execution_snapshot"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1196,7 +1196,7 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
              "trust_boundaries" => ["cadence_execution_snapshot"]
            } = source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

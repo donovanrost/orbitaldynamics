@@ -77,7 +77,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ObservationDemandFeedbackTest do
                &(&1["source"] == "mission_state.realized_activities")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -117,7 +117,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ObservationDemandFeedbackTest do
     assert branch(artifact, "derived_target_priority_feedback")
     refute branch(artifact, "derived_observation_success_feedback")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -185,7 +185,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ObservationDemandFeedbackTest do
                &(&1["source"] == "mission_state.realized_activities")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -243,7 +243,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ObservationDemandFeedbackTest do
                &(&1["source"] == "mission_state.operational_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -293,7 +293,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ObservationDemandFeedbackTest do
              "leo_1" => %{"payload_available" => false}
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

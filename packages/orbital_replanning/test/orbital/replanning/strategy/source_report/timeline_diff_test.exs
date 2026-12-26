@@ -212,7 +212,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.TimelineDiffTest do
              "source_wrapped_timeline_diff_row_boundary"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -433,7 +433,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.TimelineDiffTest do
     assert urgent_row["branch_timeline_diff_trust_boundaries"] ==
              Enum.sort(replay_trust_boundaries)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

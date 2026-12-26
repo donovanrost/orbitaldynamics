@@ -1916,7 +1916,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyBranchGeneratedCandidateRef
 
     assert "mission_state.source_timeline_transition_application_report" in timeline_transition_application_source_paths
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

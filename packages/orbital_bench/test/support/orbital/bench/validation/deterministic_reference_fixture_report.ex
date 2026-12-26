@@ -751,7 +751,7 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
       "fixture.artifact.station_calendar_report.v2" =>
         checked_in_station_calendar_report_fixture_observations(),
       "fixture.artifact.strategy_branch.v2" => strategy_branch_fixture_observations(),
-      "fixture.artifact.strategy_recommendation.v2" =>
+      "fixture.artifact.strategy_recommendation.v3" =>
         strategy_recommendation_fixture_observations(),
       "fixture.artifact.study_benchmark.distributed_concurrency_sweep" =>
         distributed_concurrency_benchmark_fixture_observations(),
@@ -820,7 +820,7 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
         j2_drag_convergence_fixture_observations(),
       "fixture.propagator.two_body_drag.earth_400km_600s" => two_body_drag_fixture_observations(),
       "fixture.two_body.circular_leo_600s" => two_body_fixture_observations(),
-      "fixture.artifact.authority_context.v1" => authority_context_fixture_observations(),
+      "fixture.artifact.authority_context.v2" => authority_context_fixture_observations(),
       "fixture.artifact.campaign_plan_search_trace.v1" =>
         campaign_plan_search_trace_fixture_observations(),
       "fixture.artifact.candidate_refresh_execution.v2" =>

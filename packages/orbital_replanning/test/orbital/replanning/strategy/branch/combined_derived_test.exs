@@ -103,7 +103,7 @@ defmodule Orbital.Replanning.Strategy.Branch.CombinedDerivedTest do
     assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              combined["assumptions"]["candidate_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

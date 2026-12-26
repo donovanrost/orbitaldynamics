@@ -3,7 +3,7 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanSpec do
 
   use Orbital.Artifact.Spec,
     contract: "campaign_plan.v2",
-    revision: 2,
+    revision: 3,
     family: "campaign_plan",
     version: 2,
     semantic_checks: :after_own_primitives,

@@ -71,7 +71,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetRevisitFeedbackTest do
              &(&1["type"] == "observe" and &1["target_id"] == "target_a")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -109,7 +109,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetRevisitFeedbackTest do
              "source_activity_ids" => ["target_a_late_a", "target_a_late_b"]
            } = List.first(revisit["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -143,7 +143,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetRevisitFeedbackTest do
              "derivation_reason" => "realized_observation_rejected"
            } = List.first(revisit["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -186,7 +186,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetRevisitFeedbackTest do
              "derivation_reason" => "realized_observation_failed"
            } = List.first(revisit["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

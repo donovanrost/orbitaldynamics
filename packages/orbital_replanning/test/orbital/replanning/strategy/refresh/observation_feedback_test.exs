@@ -150,7 +150,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObservationFeedbackTest do
              Enum.map(timeline_branches, &get_in(&1, ["events", Access.at(0), "trust_boundary"]))
            ) == MapSet.new(["live_timeline_review_queue", "live_timeline_import_queue"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -241,7 +241,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObservationFeedbackTest do
                    "branch_generated_source_candidates")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -346,7 +346,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObservationFeedbackTest do
                  &1["target_id"] == "target_a")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -406,7 +406,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObservationFeedbackTest do
              "candidate_count"
            ] == 1
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -617,7 +617,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObservationFeedbackTest do
                    &1["branch_id"] == "quality_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
 
     quality_row_index =
@@ -713,7 +713,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObservationFeedbackTest do
                  &1["target_id"] == "target_a")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -768,7 +768,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObservationFeedbackTest do
              "observation_success_rate"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -824,7 +824,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObservationFeedbackTest do
                  abs(&1["value"] - 0.2) < 1.0e-12)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -874,7 +874,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObservationFeedbackTest do
                  &1["target_id"] == "target_a" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -922,7 +922,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObservationFeedbackTest do
 
     assert observation["score_terms"]["target_value"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1057,7 +1057,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObservationFeedbackTest do
              }
            ] = observation_branch["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1259,7 +1259,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObservationFeedbackTest do
              &(&1["type"] == "target_priority_feedback_high" and &1["value"] == 12.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1315,7 +1315,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObservationFeedbackTest do
                &(&1["source"] == "mission_state.realized_activities")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1395,7 +1395,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObservationFeedbackTest do
              "feedback_source" => "operational_feedback.target_priority_overrides"
            } = List.first(priority_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1438,7 +1438,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObservationFeedbackTest do
                &(&1["source"] == "mission_state.realized_activities")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

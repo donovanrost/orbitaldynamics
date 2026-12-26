@@ -42,8 +42,7 @@ defmodule Orbital.Astro.StationMotion.Site do
   def describe(site) do
     blq =
       if b = site.blq do
-        hash = :crypto.hash(:sha256, :erlang.term_to_binary(b.rows, [:deterministic]))
-        %{name: b.name, cmc: b.cmc, sha256: Base.encode16(hash, case: :lower)}
+        %{name: b.name, cmc: b.cmc, sha256: Orbital.Artifact.CanonicalTerm.digest!(b.rows)}
       end
 
     site

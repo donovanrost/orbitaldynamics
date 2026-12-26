@@ -102,7 +102,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ModelGovernanceTest do
 
     assert_validation_refresh_pressure_score_terms(model_branch, artifact, "model_acceptance")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
 
     model_branch_index =
@@ -252,7 +252,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ModelGovernanceTest do
 
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "model_acceptance")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -424,7 +424,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ModelGovernanceTest do
       "validation_safety_case"
     )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
 
     safety_case_branch_index =
@@ -755,10 +755,10 @@ defmodule Orbital.Replanning.Strategy.Pressure.ModelGovernanceTest do
       "validation_safety_case"
     )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(replay_artifact)
   end
 
@@ -869,7 +869,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ModelGovernanceTest do
 
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "validation_safety_case")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -947,7 +947,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ModelGovernanceTest do
 
     assert_validation_refresh_pressure_score_terms(budget_branch, artifact, "refresh_budget")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1062,7 +1062,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ModelGovernanceTest do
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

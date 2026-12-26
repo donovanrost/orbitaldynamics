@@ -90,7 +90,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.FilterLinkTest do
 
     assert_resource_filter_pressure_score_terms(pressure_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -171,7 +171,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.FilterLinkTest do
              ["assumptions", "candidate_source", "operational_feedback_input_keys"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -242,7 +242,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.FilterLinkTest do
                  get_in(&1, ["provenance", "trust_boundary"]) == "ops_result_artifact")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -358,7 +358,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.FilterLinkTest do
     assert source_branch_id in comparison_branch_ids
     assert canonical_branch_id in comparison_branch_ids
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -464,7 +464,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.FilterLinkTest do
 
     assert_resource_filter_pressure_score_terms(pressure_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -591,7 +591,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.FilterLinkTest do
 
     assert_contact_filter_pressure_score_terms(pressure_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -684,7 +684,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.FilterLinkTest do
 
     assert_contact_filter_pressure_score_terms(pressure_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -749,7 +749,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.FilterLinkTest do
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -836,7 +836,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.FilterLinkTest do
                  get_in(&1, ["feasibility", "trust_boundary"]) == "ops_result_artifact")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -952,7 +952,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.FilterLinkTest do
     assert source_branch_id in comparison_branch_ids
     assert canonical_branch_id in comparison_branch_ids
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1183,7 +1183,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.FilterLinkTest do
 
     assert_link_capacity_pressure_score_terms(pressure_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1305,7 +1305,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.FilterLinkTest do
                  ])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1412,7 +1412,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.FilterLinkTest do
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1474,7 +1474,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.FilterLinkTest do
     assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              pressure_branch["assumptions"]["candidate_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1555,7 +1555,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.FilterLinkTest do
              "trust_boundary" => "ops_link_capacity"
            } = List.first(beta_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

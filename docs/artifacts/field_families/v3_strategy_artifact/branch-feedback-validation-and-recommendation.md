@@ -230,9 +230,9 @@ Branch-comparison, operator-review, and scheduler-handoff rows also expose row-d
 
 Command feedback still requires selected command or health-check activities to scope the event.
 
-## `strategy_recommendation.v2` exports
+## `strategy_recommendation.v3` exports
 
-`strategy_recommendation.v2` exports nested ranked branch ID arrays, tradeoff rows, risk rows, explanation rows, feedback factor activity-source provenance, and approval-requirement rows, so downstream review tooling can inspect recommendation rationale and approval boundaries without treating those fields as free-form lists.
+`strategy_recommendation.v3` exports nested ranked branch ID arrays, tradeoff rows, risk rows, explanation rows, feedback factor activity-source provenance, and approval-requirement rows, so downstream review tooling can inspect recommendation rationale and approval boundaries without treating those fields as free-form lists.
 
 `branch_event_summary` explanation rows expose, with executable type checks:
 
@@ -249,9 +249,9 @@ Resource-pressure explanation rows preserve first-pressure activity, direction, 
 
 ## Policy surfaces and approval enums
 
-`campaign_strategy.v4.recommendation` exports the same nested recommendation shape. Recommendation `approval_status` is constrained to the policy classification enum. `campaign_strategy.v4.strategy_policy` exports string-keyed numeric scoring-weight fields instead of an opaque object.
+`campaign_strategy.v5.recommendation` exports the same nested recommendation shape. Recommendation `approval_status` is constrained to the policy classification enum. `campaign_strategy.v5.strategy_policy` exports string-keyed numeric scoring-weight fields instead of an opaque object.
 
-The embedded `campaign_strategy.v4.approval_policy` exports the same typed approval-rule surface as `policy_bundle.v2`, including schema-constrained policy-classification selectors. `campaign_repair.v3.approval_policy` uses the same nested approval-policy schema, so repair-time approval rules are checked before scheduler-facing review or import.
+The embedded `campaign_strategy.v5.approval_policy` exports the same typed approval-rule surface as `policy_bundle.v2`, including schema-constrained policy-classification selectors. `campaign_repair.v3.approval_policy` uses the same nested approval-policy schema, so repair-time approval rules are checked before scheduler-facing review or import.
 
 ### Policy-decision shape
 
@@ -277,7 +277,7 @@ Their `source_policy_escalation` snapshots likewise expose schema-constrained cl
 
 ## Standalone fixtures and wrappers
 
-The standalone `strategy_recommendation_v2.json` fixture keeps that scheduler-facing import surface lintable without requiring consumers to load a full V3 strategy artifact.
+The standalone `strategy_recommendation_v3.json` fixture keeps that scheduler-facing import surface lintable without requiring consumers to load a full V3 strategy artifact.
 
 `strategy_branch.v2` is also exported as a standalone wrapper around the V3 branch row shape, preserving:
 

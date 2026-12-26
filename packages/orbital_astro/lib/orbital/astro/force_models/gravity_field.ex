@@ -42,8 +42,7 @@ defmodule Orbital.Astro.ForceModels.GravityField do
         if backend == :native, do: {Native, Native.pack(kernel)}, else: {FieldKernel, kernel}
 
       digest =
-        :crypto.hash(:sha256, :erlang.term_to_binary(terms, [:deterministic]))
-        |> Base.encode16(case: :lower)
+        Orbital.Artifact.CanonicalTerm.digest!(terms)
 
       description =
         Map.merge(d, %{

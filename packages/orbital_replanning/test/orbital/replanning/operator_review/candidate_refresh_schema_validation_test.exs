@@ -219,7 +219,7 @@ defmodule Orbital.Replanning.OperatorReview.CandidateRefreshSchemaValidationTest
 
     wrapped_report =
       schema_validation_report()
-      |> Map.put("validated_contract", "campaign_strategy.v4")
+      |> Map.put("validated_contract", "campaign_strategy.v5")
       |> Map.put("validated_artifact_family", "campaign_strategy")
       |> Map.put("artifact_path", "study_results/bad_strategy.json")
 
@@ -272,7 +272,7 @@ defmodule Orbital.Replanning.OperatorReview.CandidateRefreshSchemaValidationTest
                "review_type" => "schema_validation_review",
                "source" =>
                  "candidate_refresh.source_result_artifact.schema_validation_report.errors",
-               "validated_contract" => "campaign_strategy.v4",
+               "validated_contract" => "campaign_strategy.v5",
                "artifact_path" => "study_results/bad_strategy.json",
                "issue_path" => "$.plan_id",
                "source_schema_validation_report" => ^wrapped_report

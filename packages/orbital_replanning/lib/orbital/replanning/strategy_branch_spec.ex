@@ -3,6 +3,7 @@ defmodule Orbital.Replanning.StrategyBranchSpec do
 
   use Orbital.Artifact.Spec,
     contract: "strategy_branch.v2",
+    revision: 2,
     family: "strategy_branch",
     version: 2,
     nested_contracts: ["policy_decision.v2", "approval_requirement.v2"]

@@ -3,6 +3,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.CapacityPackSummary
 
   use Orbital.Artifact.Spec,
     contract: "contact_allocation_capacity_pack_summary.v2",
+    revision: 2,
     family: "contact_allocation_capacity_pack_summary",
     version: 2,
     nested_contracts: ["contact_allocation_report.v2"]

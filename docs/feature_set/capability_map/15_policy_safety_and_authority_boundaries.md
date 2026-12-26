@@ -34,7 +34,7 @@ Status: **implemented**.
 ### Versioned authority context
 
 - `Orbital.Governance.AuthorityContext` builds and validates immutable
-  `authority_context.v1` evidence with a content-derived stable identity,
+  `authority_context.v2` evidence with a content-derived stable identity,
   authority source, immutable source revision, effective-from and valid-until
   bounds, and a caller-supplied evaluation time.
 - Authority-context validation is deterministic and does not read the wall
@@ -58,8 +58,8 @@ Status: **implemented**.
   links are otherwise coherent. Rejected input maps retain structural evidence
   for ambiguous atom/string keys and unsupported term types.
 - The bounded V3 representative path preserves valid context and every typed
-  evaluation through `policy_decision.v2`, `strategy_recommendation.v2`,
-  `campaign_strategy.v4`, its `operator_review_package.v2`, and the existing
+  evaluation through `policy_decision.v2`, `strategy_recommendation.v3`,
+  `campaign_strategy.v5`, its `operator_review_package.v2`, and the existing
   selected-strategy row and provenance in `scheduler_handoff_manifest.v2`.
 - Authority evidence remains optional. Only callers supplying neither mode nor
   context retain the prior policy and campaign-strategy artifact shape and
@@ -475,7 +475,7 @@ Status: **partial**.
 - Operator-review and scheduler handoff `source_policy_decision` and
   `source_policy_escalation` snapshots expose and validate their known
   policy-classification and escalation evidence.
-- **But** — `authority_context.v1` is caller-supplied evidence for one bounded
+- **But** — `authority_context.v2` is caller-supplied evidence for one bounded
   campaign-policy path, not an authority registry or a repository-wide retrofit
   of every policy surface. Command/contact execution boundaries remain
   classification-only, and organization-specific policy adapters intentionally

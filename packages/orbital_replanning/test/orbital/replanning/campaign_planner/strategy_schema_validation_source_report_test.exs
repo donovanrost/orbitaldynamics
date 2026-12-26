@@ -86,7 +86,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategySchemaValidationSourceRepor
       schema_validation_report.(
         "result_wrapped",
         "pass",
-        "campaign_strategy.v4",
+        "campaign_strategy.v5",
         "artifact",
         0,
         0,
@@ -151,7 +151,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategySchemaValidationSourceRepor
              },
              "source_report_schema_validation_validated_contract_counts" => %{
                "campaign_plan.v2" => 1,
-               "campaign_strategy.v4" => 1,
+               "campaign_strategy.v5" => 1,
                "candidate_refresh.v2" => 1,
                "operator_review_package.v2" => 1
              },
@@ -189,7 +189,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategySchemaValidationSourceRepor
              "status_counts" => %{"fail" => 1, "pass" => 1, "warning" => 2},
              "validated_contract_counts" => %{
                "campaign_plan.v2" => 1,
-               "campaign_strategy.v4" => 1,
+               "campaign_strategy.v5" => 1,
                "candidate_refresh.v2" => 1,
                "operator_review_package.v2" => 1
              },
@@ -248,7 +248,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategySchemaValidationSourceRepor
                  &1["status_counts"] == %{"fail" => 1, "pass" => 1, "warning" => 2} and
                  &1["validated_contract_counts"] == %{
                    "campaign_plan.v2" => 1,
-                   "campaign_strategy.v4" => 1,
+                   "campaign_strategy.v5" => 1,
                    "candidate_refresh.v2" => 1,
                    "operator_review_package.v2" => 1
                  } and
@@ -282,7 +282,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategySchemaValidationSourceRepor
 
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "schema_validation")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -396,7 +396,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategySchemaValidationSourceRepor
 
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "schema_validation")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -613,7 +613,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategySchemaValidationSourceRepor
              "wrapped_schema_batch_boundary"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

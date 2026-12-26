@@ -7,7 +7,7 @@ defmodule Orbital.Studies.Validation.RuntimeObservations do
   """
 
   @builders %{
-    "authority_context.v1" => Orbital.Governance.Validation.RuntimeObservations.AuthorityContext,
+    "authority_context.v2" => Orbital.Governance.Validation.RuntimeObservations.AuthorityContext,
     "downlink_link_budget.v1" => Orbital.Link.Validation.RuntimeObservations.DownlinkLinkBudget,
     "local_search_optimization_certificate.v1" =>
       Orbital.Optimization.Validation.RuntimeObservations.LocalSearchOptimizationCertificate,

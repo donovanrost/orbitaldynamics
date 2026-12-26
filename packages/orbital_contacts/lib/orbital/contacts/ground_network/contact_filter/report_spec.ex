@@ -3,6 +3,7 @@ defmodule Orbital.Contacts.GroundNetwork.ContactFilter.ReportSpec do
 
   use Orbital.Artifact.Spec,
     contract: "contact_filter_report.v2",
+    revision: 2,
     family: "contact_filter_report",
     version: 2,
     nested_contracts: []

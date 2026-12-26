@@ -12,7 +12,7 @@ Status: **implemented** (with a **partial** semantic-depth area, plus **near-ter
   - `planned_activity.v2`, `proposed_contact.v2`, `contact_intent.v2`
   - `resource_summary.v1`, `realized_activity.v2`, `realized_state_snapshot.v3`
   - `plan_delta.v2`, `approval_requirement.v2`, `policy_decision.v2`, `policy_bundle.v2`
-  - `operator_review_package.v2`, `strategy_recommendation.v2`
+  - `operator_review_package.v2`, `strategy_recommendation.v3`
   - `maneuver_recommendation.v1`, `maneuver_review_report.v2`, `branch_comparison_report.v1`
   - `optimizer_contract.v1`, `link_capacity_report.v2`, `contact_allocation_report.v2`, `contact_filter_report.v2`
   - `station_calendar_provider.v1`, `station_calendar_report.v2`
@@ -35,7 +35,7 @@ Status: **implemented** (with a **partial** semantic-depth area, plus **near-ter
 
 - `Orbital.Cadence.dry_run/3` and the opt-in
   `Orbital.Cadence.bounded_dry_run/4` accept either a validated
-  `campaign_strategy.v4` artifact with its bound embedded manifest or that
+  `campaign_strategy.v5` artifact with its bound embedded manifest or that
   validated `scheduler_handoff_manifest.v2` directly. Neither path rebuilds the
   strategy, chooses a recommendation, or rereads ambient configuration.
 - The handwritten `Orbital.Cadence.Adapter` contract exposes

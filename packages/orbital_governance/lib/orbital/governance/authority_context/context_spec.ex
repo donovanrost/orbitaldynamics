@@ -2,9 +2,9 @@ defmodule Orbital.Governance.AuthorityContext.ContextSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "authority_context.v1",
+    contract: "authority_context.v2",
     family: "authority_context",
-    version: 1,
+    version: 2,
     nested_contracts: []
 
   schema_contract_field()

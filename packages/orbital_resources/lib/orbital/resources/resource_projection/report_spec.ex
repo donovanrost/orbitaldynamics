@@ -3,6 +3,7 @@ defmodule Orbital.Resources.ResourceProjection.ReportSpec do
 
   use Orbital.Artifact.Spec,
     contract: "resource_projection_report.v2",
+    revision: 2,
     family: "resource_projection_report",
     version: 2,
     nested_contracts: []

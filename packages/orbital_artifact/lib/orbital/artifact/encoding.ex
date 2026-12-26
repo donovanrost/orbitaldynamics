@@ -383,7 +383,9 @@ defmodule Orbital.Artifact.Encoding do
   Encodes a term as canonical JSON iodata: maps are emitted with keys sorted bytewise, so
   equal data always encodes to the same bytes.
 
-  Keys go through `key_string/1`; `nil` and `:null` encode as JSON null, booleans as booleans and other atoms as strings; tuples are not supported.
+  Keys are UTF-8 binaries, atom names or decimal integers. Duplicate keys after
+  conversion and unsupported keys raise with their path. Values `nil` and `:null`
+  encode as JSON null, booleans as booleans and other atoms as artifact names.
 
       iex> %{b: 1, a: [true, nil, :x]}
       ...> |> Orbital.Artifact.Encoding.canonical_json()
@@ -391,28 +393,70 @@ defmodule Orbital.Artifact.Encoding do
       ~s({"a":[true,null,"x"],"b":1})
   """
   @spec canonical_json(term()) :: iodata()
-  def canonical_json(%{} = map) do
-    entries =
-      map
-      |> Enum.map(fn {key, value} -> {key_string(key), value} end)
-      |> Enum.sort_by(&elem(&1, 0))
-      |> Enum.map(fn {key, value} -> [:json.encode(key), ?:, canonical_json(value)] end)
+  def canonical_json(value), do: json(value, [])
 
+  defp json(%type{} = value, _) when type in [Date, Time, NaiveDateTime, DateTime],
+    do: :json.encode(stringify_keys(value))
+
+  defp json(%_{} = struct, path), do: json(Map.from_struct(struct), path)
+
+  defp json(%{} = map, path) do
+    pairs = :maps.to_list(map)
+
+    sorted =
+      if Enum.all?(pairs, fn {key, _} -> is_binary(key) end) do
+        :lists.keysort(1, pairs)
+      else
+        Enum.map(pairs, fn {key, v} ->
+          name =
+            cond do
+              is_binary(key) ->
+                key
+
+              is_atom(key) ->
+                Atom.to_string(key)
+
+              is_integer(key) ->
+                Integer.to_string(key)
+
+              true ->
+                raise ArgumentError,
+                      "unsupported JSON key at #{inspect(Enum.reverse([key | path]))}"
+            end
+
+          {name, v}
+        end)
+        |> then(&:lists.keysort(1, &1))
+        |> unique_keys!(path)
+      end
+
+    entries = for {key, value} <- sorted, do: [:json.encode(key), ?:, json(value, [key | path])]
     [?{, Enum.intersperse(entries, ?,), ?}]
   end
 
-  def canonical_json(values) when is_list(values) do
-    [?[, values |> Enum.map(&canonical_json/1) |> Enum.intersperse(?,), ?]]
+  defp json(values, path) when is_list(values) do
+    [?[, Enum.with_index(values, fn v, i -> json(v, [i | path]) end) |> Enum.intersperse(?,), ?]]
   end
 
-  def canonical_json(nil), do: "null"
-  def canonical_json(:null), do: "null"
-  def canonical_json(value) when is_boolean(value), do: :json.encode(value)
+  defp json(nil, _), do: "null"
+  defp json(:null, _), do: "null"
+  defp json(value, _) when is_boolean(value), do: :json.encode(value)
 
-  def canonical_json(value) when is_atom(value),
+  defp json(value, _) when is_atom(value),
     do: :json.encode(Orbital.Artifact.Identifier.name(value))
 
-  def canonical_json(value), do: :json.encode(value)
+  defp json(value, _), do: :json.encode(value)
+
+  defp unique_keys!(pairs, path) do
+    Enum.reduce(pairs, nil, fn {key, _}, previous ->
+      if key == previous,
+        do: raise(ArgumentError, "duplicate JSON key at #{inspect(Enum.reverse([key | path]))}")
+
+      key
+    end)
+
+    pairs
+  end
 
   @doc """
   Lowercase hexadecimal SHA-256 digest of binary or iodata.
@@ -434,15 +478,4 @@ defmodule Orbital.Artifact.Encoding do
   """
   @spec content_digest(term()) :: String.t()
   def content_digest(value), do: value |> canonical_json() |> sha256_hex()
-
-  @doc """
-  SHA-256 hex digest of a term's deterministic external term format.
-
-  This is not portable across OTP major versions. Use
-  `Orbital.Artifact.CanonicalTerm.digest/1` for portable typed values.
-  """
-  @spec term_digest(term()) :: String.t()
-  def term_digest(term) do
-    term |> :erlang.term_to_binary([:deterministic]) |> sha256_hex()
-  end
 end

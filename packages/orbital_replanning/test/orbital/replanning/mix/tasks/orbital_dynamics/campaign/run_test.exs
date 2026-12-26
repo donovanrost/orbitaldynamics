@@ -69,15 +69,15 @@ defmodule Orbital.Replanning.Mix.Tasks.OrbitalDynamics.Campaign.RunTest do
 
     assert output =~ "OrbitalDynamics campaign run"
     assert output =~ "type: strategy"
-    assert output =~ "contract: campaign_strategy.v4"
+    assert output =~ "contract: campaign_strategy.v5"
     assert output =~ "status: pass"
 
     artifact = output_path |> File.read!() |> :json.decode()
 
-    assert artifact["schema_version"] == 4
+    assert artifact["schema_version"] == 5
     assert Enum.any?(artifact["branches"], &(&1["branch_id"] == "operator_station_outage"))
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

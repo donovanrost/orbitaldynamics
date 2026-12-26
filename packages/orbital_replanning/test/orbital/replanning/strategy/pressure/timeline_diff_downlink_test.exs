@@ -147,7 +147,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffDownlinkTest do
              |> get_in(["events"])
              |> List.first()
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -220,7 +220,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffDownlinkTest do
     assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              branch["assumptions"]["candidate_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -326,7 +326,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffDownlinkTest do
              }
            ] = branch["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -448,7 +448,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffDownlinkTest do
              )
            ) == MapSet.new([100.0, 70.0])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -559,7 +559,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffDownlinkTest do
              }
            ] = branch["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -687,7 +687,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffDownlinkTest do
     assert {:ok, %{"schema_contract" => "timeline_diff_report.v2", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(timeline_diff_report)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -814,7 +814,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffDownlinkTest do
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(import_manifest)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -910,7 +910,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffDownlinkTest do
              }
            ] = branch["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -959,7 +959,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffDownlinkTest do
 
     refute branch(artifact, "derived_timeline_diff_changed_dl_satisfied_source")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -249,7 +249,7 @@ defmodule Orbital.Replanning.Strategy.CandidateRefreshBranchRepairTest do
     assert {:ok, %{"schema_contract" => "branch_comparison_report.v1"}} =
              Orbital.Artifact.Catalog.validate(artifact["branch_comparison_report"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5"}} =
              Orbital.Artifact.Catalog.validate(artifact)
 
     outage_row_index =

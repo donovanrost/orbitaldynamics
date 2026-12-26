@@ -252,7 +252,7 @@ defmodule Orbital.MissionReference.AdmissionTest do
       )
 
     # Serial site-service report, including the untouched spacecraft balances.
-    digest = "58cbdc664fc65ad0ab8c90bc3ccbaeca28444905838658e5baec42fb091b18c6"
+    digest = "52ac3b8e4c1f1c3683a7de65c274c360e7a1c5a54caa8f3f82c80efbc2aadca1"
 
     for workers <- [1, 4] do
       options = [

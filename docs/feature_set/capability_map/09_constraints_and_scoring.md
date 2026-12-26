@@ -109,7 +109,7 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
 
 ### Strategy recommendations (V3)
 
-- V3 embedded and standalone `strategy_recommendation.v2` artifacts now expose schema-visible `status` plus deterministic tradeoff deltas for coverage, revisit, latency, downlink completion, fuel preservation, asset balance, resource score, feedback adjustment, risk, approval load, and schedule stability, alongside expected score and mission value.
+- V3 embedded and standalone `strategy_recommendation.v3` artifacts now expose schema-visible `status` plus deterministic tradeoff deltas for coverage, revisit, latency, downlink completion, fuel preservation, asset balance, resource score, feedback adjustment, risk, approval load, and schedule stability, alongside expected score and mission value.
 - Selected recommendation explanation rows now mirror the branch-local objective-satisfaction evidence for priority commitments, downlink completion, coverage, revisit, and collection latency, including stable target ID lists and deterministic count/ratio fields.
 - Executable validation now checks strategy-recommendation tradeoff, risk, approval, and explanation row contents, including stable IDs, numeric-or-boolean risk values, and the repaired link-capacity shortfall fields.
 - Branch-level `risk_indicators` are now validated against the same typed risk-row contract before recommendation selection.
@@ -126,12 +126,11 @@ Status: **implemented** (core), with **partial**, **near-term**, **later**, and 
   calibrated, or pure.
 - Bounded local search also accepts an opt-in `hard_feasibility` map with exact
   mode `hard`, candidate evidence, and a separately content-addressed
-  `local_search_source_evidence_registry.v1` composition snapshot keyed by
+  `local_search_source_evidence_registry.v2` composition snapshot keyed by
   alternative ID. Each registry entry declares the exact expected resource
-  trace ID, downlink link-budget ID, parameter revision, and deterministic
-  BEAM-term parameter-content SHA-256. Candidate artifacts do not self-declare
-  or modify this routing. The declared content algorithm is deliberately
-  BEAM-specific and is not represented as portable JSON canonicalization.
+  trace ID, downlink link-budget ID, parameter revision, and portable
+  [orbital.term.v1](../../artifacts/canonical_term.md) parameter-content SHA-256.
+  Candidate artifacts cannot modify this routing.
 - The registry is a caller-supplied trusted composition snapshot: it supplies
   immutable content-identity routing to the optimizer, not authentication.
   Signatures, evidence-generating input authenticity, and malicious coordinated

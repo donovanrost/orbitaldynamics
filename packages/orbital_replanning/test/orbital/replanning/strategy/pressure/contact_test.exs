@@ -184,7 +184,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactTest do
              "trust_boundary" => "cadence_contact_intent_review"
            } = List.first(missing_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -386,7 +386,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactTest do
              branch["branch_id"] =~ "dl_intent_review_only"
            end)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -493,7 +493,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactTest do
                "contact_intent"
              ])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -607,7 +607,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactTest do
              "trust_boundary" => "cadence_plan_delta_review"
            } = List.first(downlink_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -706,7 +706,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactTest do
 
     assert_contact_contention_pressure_score_terms(pressure_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -808,7 +808,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactTest do
 
     assert_contact_contention_pressure_score_terms(pressure_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -925,7 +925,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactTest do
 
     assert planned_downlink_mb == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1001,7 +1001,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactTest do
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1087,7 +1087,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactTest do
     assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              pressure_branch["assumptions"]["candidate_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1433,7 +1433,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ContactTest do
     assert source_branch_id in comparison_branch_ids
     assert canonical_branch_id in comparison_branch_ids
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

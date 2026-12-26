@@ -190,9 +190,7 @@ defmodule Orbital.Campaign.CandidateRefresh.StationCalendarReportStationFeedback
         "provider_calendar_contention"
 
     hash =
-      :crypto.hash(:sha256, :erlang.term_to_binary({path, group}))
-      |> Base.encode16(case: :lower)
-      |> binary_part(0, 8)
+      Orbital.Artifact.CanonicalTerm.prefix!({path, group}, 8)
 
     ["station_calendar_provider_contention", base, hash]
     |> Enum.reject(&(&1 in [nil, ""]))

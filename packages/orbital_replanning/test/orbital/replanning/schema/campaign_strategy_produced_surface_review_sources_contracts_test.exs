@@ -62,7 +62,7 @@ defmodule Orbital.Replanning.Schema.CampaignStrategyProducedSurfaceReviewSources
     end
   end
 
-  # Full campaign_strategy.v4 validation takes several seconds, more under load.
+  # Full campaign_strategy.v5 validation takes several seconds, more under load.
   @tag timeout: 180_000
   test "rejects CampaignStrategy scheduler handoff manifest source drift", %{
     strategy: strategy

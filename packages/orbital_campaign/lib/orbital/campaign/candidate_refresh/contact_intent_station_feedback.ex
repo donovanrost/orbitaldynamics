@@ -107,9 +107,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ContactIntentStationFeedback do
         "contact_intent_station_feedback"
 
     hash =
-      :crypto.hash(:sha256, :erlang.term_to_binary({path, intent}))
-      |> Base.encode16(case: :lower)
-      |> binary_part(0, 8)
+      Orbital.Artifact.CanonicalTerm.prefix!({path, intent}, 8)
 
     ["contact_intent", base, hash]
     |> Enum.reject(&(&1 in [nil, ""]))

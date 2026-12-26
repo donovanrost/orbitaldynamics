@@ -246,7 +246,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.TimelineDependencyImpactTest 
                  &1["value"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -421,7 +421,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.TimelineDependencyImpactTest 
              "trust_boundary" => "mission_dependency_impact_artifact_boundary"
            } = List.first(mission_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

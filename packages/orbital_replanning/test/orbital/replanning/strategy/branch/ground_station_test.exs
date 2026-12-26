@@ -255,7 +255,7 @@ defmodule Orbital.Replanning.Strategy.Branch.GroundStationTest do
              &(&1["id"] == "planned_dl_1")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -293,7 +293,7 @@ defmodule Orbital.Replanning.Strategy.Branch.GroundStationTest do
              &(&1["type"] == "downlink" and &1["ground_station_id"] == "equator_prime")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -338,7 +338,7 @@ defmodule Orbital.Replanning.Strategy.Branch.GroundStationTest do
 
     assert suppressed_count > 0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -391,7 +391,7 @@ defmodule Orbital.Replanning.Strategy.Branch.GroundStationTest do
            |> Enum.map(&{&1["starts_at_s"], &1["ends_at_s"]})
            |> Enum.sort() == [{0.0, 600.0}, {1_200.0, 1_800.0}]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -509,7 +509,7 @@ defmodule Orbital.Replanning.Strategy.Branch.GroundStationTest do
              &(&1["type"] == "downlink" and &1["ground_station_id"] == "equator_prime")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -591,7 +591,7 @@ defmodule Orbital.Replanning.Strategy.Branch.GroundStationTest do
                row["station_calendar_reservation_ids"] == ["provider_branch_reservation"]
            end)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -675,7 +675,7 @@ defmodule Orbital.Replanning.Strategy.Branch.GroundStationTest do
              &(&1["type"] == "downlink" and &1["ground_station_id"] == "equator_prime")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -734,7 +734,7 @@ defmodule Orbital.Replanning.Strategy.Branch.GroundStationTest do
              &(&1["type"] == "downlink" and &1["ground_station_id"] == "equator_prime")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

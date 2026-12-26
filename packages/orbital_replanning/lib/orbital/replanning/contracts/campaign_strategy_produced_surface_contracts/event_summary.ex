@@ -1,6 +1,6 @@
 defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.EventSummary do
   @moduledoc """
-  Replay rules of `campaign_strategy.v4` for the branch comparison target identity and the event summary rows.
+  Replay rules of `campaign_strategy.v5` for the branch comparison target identity and the event summary rows.
   """
 
   import Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.EventFacets

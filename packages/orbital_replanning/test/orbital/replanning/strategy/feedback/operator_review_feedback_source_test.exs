@@ -25,7 +25,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperatorReviewFeedbackSourceTest 
         ],
         "operator_review_package" => %{
           "schema_contract" => "operator_review_package.v2",
-          "source_artifact_type" => "campaign_strategy.v4",
+          "source_artifact_type" => "campaign_strategy.v5",
           "review_count" => 5,
           "rows" => [
             %{
@@ -334,7 +334,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperatorReviewFeedbackSourceTest 
 
     refute branch(artifact, "derived_operational_timeline_feedback_dl_reviewed_light")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -558,7 +558,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperatorReviewFeedbackSourceTest 
                  &1["derivation_reasons"] == ["realized_maneuver_uncertainty"])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

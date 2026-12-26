@@ -8,9 +8,9 @@ defmodule Orbital.Governance.AuthorityContext do
   `effective_from` is inclusive and `valid_until` is exclusive.
   """
 
-  alias Orbital.Artifact.Encoding
+  alias Orbital.Artifact.{CanonicalTerm, Encoding}
 
-  @schema_contract "authority_context.v1"
+  @schema_contract "authority_context.v2"
   @identity_prefix "authority_context:"
   @builder_fields [
     "schema_contract",
@@ -179,7 +179,7 @@ defmodule Orbital.Governance.AuthorityContext do
       }
 
     digest =
-      Encoding.term_digest(stable_input)
+      CanonicalTerm.digest!(stable_input)
 
     @identity_prefix <> digest
   end
@@ -276,7 +276,7 @@ defmodule Orbital.Governance.AuthorityContext do
         {:error,
          failure(
            "missing_authority_context",
-           "explicit authority-context mode requires authority_context.v1",
+           "explicit authority-context mode requires authority_context.v2",
            "explicit",
            provenance
          )}
@@ -417,7 +417,7 @@ defmodule Orbital.Governance.AuthorityContext do
   defp validate_schema_contract(@schema_contract), do: :ok
 
   defp validate_schema_contract(_value),
-    do: {:error, [error("$.schema_contract", "must equal authority_context.v1")]}
+    do: {:error, [error("$.schema_contract", "must equal authority_context.v2")]}
 
   defp validate_bounds(context) do
     with {:ok, effective_from, _offset} <- DateTime.from_iso8601(context["effective_from"]),
@@ -628,7 +628,7 @@ defmodule Orbital.Governance.AuthorityContext do
          ]}
 
       {:error, _failure} ->
-        {:error, [error("$.authority_context", "must be a valid authority_context.v1 object")]}
+        {:error, [error("$.authority_context", "must be a valid authority_context.v2 object")]}
     end
   end
 
@@ -783,10 +783,7 @@ defmodule Orbital.Governance.AuthorityContext do
     do: %{"term_type" => "float", "value" => value}
 
   defp term_evidence(%DateTime{} = value),
-    do: %{
-      "term_type" => "datetime",
-      "base64" => value |> :erlang.term_to_binary([:deterministic]) |> Base.encode64()
-    }
+    do: %{"term_type" => "datetime", "fields" => term_evidence(Map.from_struct(value))}
 
   defp term_evidence(%UnsupportedEvidence{evidence: evidence}), do: evidence
 
@@ -825,11 +822,15 @@ defmodule Orbital.Governance.AuthorityContext do
     %{"term_type" => "function", "arity" => arity}
   end
 
-  defp term_evidence(value) when is_bitstring(value),
-    do: %{
+  defp term_evidence(value) when is_bitstring(value) do
+    padding = 8 - rem(bit_size(value), 8)
+
+    %{
       "term_type" => "bitstring",
-      "base64" => value |> :erlang.term_to_binary([:deterministic]) |> Base.encode64()
+      "bits" => bit_size(value),
+      "base64" => Base.encode64(<<value::bitstring, 0::size(padding)>>)
     }
+  end
 
   defp list_evidence([], items),
     do: %{"term_type" => "list", "items" => Enum.reverse(items)}
@@ -869,13 +870,15 @@ defmodule Orbital.Governance.AuthorityContext do
        when map_size(evidence) == 2 and is_float(value),
        do: {:ok, value}
 
-  defp decode_evidence(%{"term_type" => "datetime", "base64" => encoded} = evidence)
-       when map_size(evidence) == 2 and is_binary(encoded) do
-    with {:ok, binary} <- Base.decode64(encoded),
-         {:ok, %DateTime{} = datetime} <- safe_binary_to_term(binary) do
-      {:ok, datetime}
+  defp decode_evidence(%{"term_type" => "datetime", "fields" => fields} = evidence)
+       when map_size(evidence) == 2 do
+    with {:ok, attrs} when is_map(attrs) <- decode_evidence(fields),
+         true <-
+           Enum.sort(Map.keys(attrs)) ==
+             Enum.sort(Map.keys(Map.from_struct(DateTime.__struct__()))) do
+      {:ok, struct!(DateTime, attrs)}
     else
-      _error -> invalid_evidence()
+      _ -> invalid_evidence()
     end
   end
 
@@ -924,11 +927,16 @@ defmodule Orbital.Governance.AuthorityContext do
        when map_size(evidence) == 3 and is_binary(module) and is_map(fields),
        do: {:ok, %UnsupportedEvidence{evidence: evidence}}
 
-  defp decode_evidence(%{"term_type" => "bitstring", "base64" => encoded} = evidence)
-       when map_size(evidence) == 2 and is_binary(encoded) do
+  defp decode_evidence(
+         %{"term_type" => "bitstring", "base64" => encoded, "bits" => bits} = evidence
+       )
+       when map_size(evidence) == 3 and is_binary(encoded) and is_integer(bits) and bits > 0 and
+              rem(bits, 8) != 0 do
+    padding = 8 - rem(bits, 8)
+
     case Base.decode64(encoded) do
-      {:ok, _binary} -> {:ok, %UnsupportedEvidence{evidence: evidence}}
-      :error -> invalid_evidence()
+      {:ok, <<value::bitstring-size(^bits), 0::size(^padding)>>} -> {:ok, value}
+      _ -> invalid_evidence()
     end
   end
 
@@ -953,18 +961,10 @@ defmodule Orbital.Governance.AuthorityContext do
     end
   end
 
-  defp safe_binary_to_term(binary) do
-    try do
-      {:ok, :erlang.binary_to_term(binary, [:safe])}
-    rescue
-      ArgumentError -> invalid_evidence()
-    end
-  end
-
   defp invalid_evidence,
     do: {:error, [error("$.provenance", "contains invalid canonical term evidence")]}
 
-  defp evidence_sort_key(value), do: :erlang.term_to_binary(value, [:deterministic])
+  defp evidence_sort_key(value), do: CanonicalTerm.encode!(value)
 
   defp maybe_put_evidence(map, _key, false, _value), do: map
   defp maybe_put_evidence(map, key, true, value), do: Map.put(map, key, term_evidence(value))

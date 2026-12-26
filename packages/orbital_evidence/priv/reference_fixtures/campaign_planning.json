@@ -98,7 +98,7 @@
       "planner": "campaign_planner.v3",
       "ranked_branch_count": 1,
       "recommended_branch_id": "operator_placeholder_urgent",
-      "schema_version": 4,
+      "schema_version": 5,
       "score_term_report_derived_row_count": 186,
       "score_term_report_key_count": 62,
       "score_term_report_key_counts": {
@@ -242,13 +242,13 @@
     "id": "fixture.artifact.campaign_strategy.leo_constellation_v3",
     "inputs": {
       "artifact_path": "study_results/leo_constellation_campaign_strategy_v3_small.json",
-      "contract": "campaign_strategy.v4"
+      "contract": "campaign_strategy.v5"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external mission validation",
       "checks contract shape and stable product counts only"
     ],
-    "model_id": "artifact.campaign_strategy.v4",
+    "model_id": "artifact.campaign_strategy.v5",
     "reference_case": "checked-in reduced LEO constellation campaign strategy artifact (baseline plus two explicit what-if branches)",
     "tolerances": {
       "branch_count": 0,

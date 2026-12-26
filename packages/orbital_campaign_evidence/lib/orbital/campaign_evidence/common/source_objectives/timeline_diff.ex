@@ -126,9 +126,8 @@ defmodule Orbital.CampaignEvidence.Common.SourceObjectives.TimelineDiff do
   end
 
   defp objective_suffix(path, row) do
-    :crypto.hash(
-      :sha256,
-      :erlang.term_to_binary({
+    Orbital.Artifact.CanonicalTerm.prefix!(
+      {
         path,
         row["timeline_id"],
         row["source_activity_id"],
@@ -137,10 +136,9 @@ defmodule Orbital.CampaignEvidence.Common.SourceObjectives.TimelineDiff do
         row["replacement_target_id"],
         row["source_activity_context"],
         row["replacement_activity_context"]
-      })
+      },
+      8
     )
-    |> Base.encode16(case: :lower)
-    |> binary_part(0, 8)
   end
 
   defp target_identity_value(%{} = target) do

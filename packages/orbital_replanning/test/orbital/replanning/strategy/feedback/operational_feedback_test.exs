@@ -121,7 +121,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackTest do
       "station_throughput_factor_low"
     ])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -222,7 +222,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackTest do
              &(&1["type"] == "maneuver_success_rate_low" and &1["value"] == 0.4)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -264,7 +264,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackTest do
              &(&1["type"] == "command_success_rate_low" and &1["value"] == 0.25)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -307,7 +307,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.OperationalFeedbackTest do
              &(&1["type"] == "command_success_rate_low" and &1["value"] == 0.25)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

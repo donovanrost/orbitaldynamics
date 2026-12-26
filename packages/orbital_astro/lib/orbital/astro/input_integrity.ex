@@ -165,7 +165,13 @@ defmodule Orbital.Astro.InputIntegrity do
       "file_content_verification:#{consumer}:sha256:#{expected_sha256}"
     else
       suffix =
-        sha256(Enum.join([to_string(consumer), inspect(expected_sha256)], "\0"))
+        case Orbital.Artifact.CanonicalTerm.digest({consumer, expected_sha256}) do
+          {:ok, hex} ->
+            hex
+
+          {:error, {:unsupported_term, _, kind}} ->
+            Orbital.Artifact.CanonicalTerm.digest!({consumer, :unsupported, kind})
+        end
 
       "file_content_verification:#{consumer}:unverified:#{binary_part(suffix, 0, 16)}"
     end

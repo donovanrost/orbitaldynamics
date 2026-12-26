@@ -162,7 +162,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.TimelineActivityPreconditionT
                  &1["value"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -362,7 +362,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.TimelineActivityPreconditionT
              "branch_timeline_activity_precondition_invalid_activity_input_reasons"
            ] == ["missing_activity_type"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -497,7 +497,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.TimelineActivityPreconditionT
              "subsystem_state_required"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

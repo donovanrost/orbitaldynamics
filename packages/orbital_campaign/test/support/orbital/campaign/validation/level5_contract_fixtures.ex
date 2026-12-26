@@ -12,12 +12,12 @@ defmodule Orbital.Campaign.Validation.Level5ContractFixtures do
   @generated_at ~U[2026-05-14 00:00:00Z]
 
   def authority_context_fixture_observations do
-    RuntimeObservations.build("authority_context.v1", authority_context_fixture())
+    RuntimeObservations.build("authority_context.v2", authority_context_fixture())
   end
 
   def authority_context_fixture do
     AuthorityContext.new!(%{
-      "schema_contract" => "authority_context.v1",
+      "schema_contract" => "authority_context.v2",
       "authority_source" => "mission-operations-authority-registry",
       "source_revision" => "authority-revision-17",
       "effective_from" => "2026-05-14T00:00:00Z",

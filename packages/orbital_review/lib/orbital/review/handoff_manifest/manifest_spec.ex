@@ -3,10 +3,10 @@ defmodule Orbital.Review.HandoffManifest.ManifestSpec do
 
   use Orbital.Artifact.Spec,
     contract: "scheduler_handoff_manifest.v2",
-    revision: 2,
+    revision: 3,
     family: "scheduler_handoff_manifest",
     version: 2,
-    nested_contracts: ["policy_decision.v2", "authority_context.v1"]
+    nested_contracts: ["policy_decision.v2", "authority_context.v2"]
 
   @rows_schema_path Path.join(__DIR__, "rows.schema.json")
   @external_resource @rows_schema_path
@@ -38,7 +38,7 @@ defmodule Orbital.Review.HandoffManifest.ManifestSpec do
   field :eligibility_status, :string
 
   field :authority_context, :object, closed: true do
-    field :schema_contract, :string, required: true, const: "authority_context.v1"
+    field :schema_contract, :string, required: true, const: "authority_context.v2"
 
     field :authority_context_id, :string,
       required: true,

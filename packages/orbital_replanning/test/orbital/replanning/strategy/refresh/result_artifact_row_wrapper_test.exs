@@ -3,7 +3,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ResultArtifactRowWrapperTest do
 
   import Orbital.Campaign.Planner.TestSupport
 
-  # Full campaign_strategy.v4 validation takes several seconds, more under load.
+  # Full campaign_strategy.v5 validation takes several seconds, more under load.
   @tag timeout: 180_000
   test "strategy derives branch-local refresh from mission-state result artifact row wrappers" do
     prior_plan =
@@ -39,7 +39,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ResultArtifactRowWrapperTest do
       },
       "source_operator_review_package" => %{
         "schema_contract" => "operator_review_package.v2",
-        "source_artifact_type" => "campaign_strategy.v4",
+        "source_artifact_type" => "campaign_strategy.v5",
         "rows" => [
           %{
             "id" => "operator_review:command_window:cmd_result_review_package",
@@ -312,7 +312,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ResultArtifactRowWrapperTest do
              "source_report_paths"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

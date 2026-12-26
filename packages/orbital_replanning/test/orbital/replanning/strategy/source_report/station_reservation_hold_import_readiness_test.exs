@@ -287,7 +287,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.StationReservationHoldImportR
     assert "ground_station_reserved" in comparison_row["risk_types"]
     assert comparison_row["branch_station_reservation_ids"] == ["direct_reservation_expired"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

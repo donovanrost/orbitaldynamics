@@ -236,35 +236,35 @@ defmodule Orbital.Replanning.Schema.FixtureVisibilityContractsTest do
     )
 
     assert_fixture_fields_are_schema_visible(
-      "strategy_recommendation.v2",
-      "study_results/strategy_recommendation_v2.json",
+      "strategy_recommendation.v3",
+      "study_results/strategy_recommendation_v3.json",
       ["properties"]
     )
 
     assert_fixture_row_fields_are_schema_visible(
-      "strategy_recommendation.v2",
-      "study_results/strategy_recommendation_v2.json",
+      "strategy_recommendation.v3",
+      "study_results/strategy_recommendation_v3.json",
       ["properties", "tradeoffs", "items", "properties"],
       fn artifact -> Map.get(artifact, "tradeoffs", []) end
     )
 
     assert_fixture_row_fields_are_schema_visible(
-      "strategy_recommendation.v2",
-      "study_results/strategy_recommendation_v2.json",
+      "strategy_recommendation.v3",
+      "study_results/strategy_recommendation_v3.json",
       ["properties", "explanation", "items", "properties"],
       fn artifact -> Map.get(artifact, "explanation", []) end
     )
 
     assert_fixture_row_fields_are_schema_visible(
-      "strategy_recommendation.v2",
-      "study_results/strategy_recommendation_v2.json",
+      "strategy_recommendation.v3",
+      "study_results/strategy_recommendation_v3.json",
       ["properties", "risks_remaining", "items", "properties"],
       fn artifact -> Map.get(artifact, "risks_remaining", []) end
     )
 
     assert_fixture_row_fields_are_schema_visible(
-      "strategy_recommendation.v2",
-      "study_results/strategy_recommendation_v2.json",
+      "strategy_recommendation.v3",
+      "study_results/strategy_recommendation_v3.json",
       ["properties", "requires_approval", "items", "properties"],
       fn artifact -> Map.get(artifact, "requires_approval", []) end
     )
@@ -297,7 +297,7 @@ defmodule Orbital.Replanning.Schema.FixtureVisibilityContractsTest do
     )
 
     assert_fixture_row_fields_are_schema_visible(
-      "campaign_strategy.v4",
+      "campaign_strategy.v5",
       "study_results/leo_constellation_campaign_strategy_v3_small.json",
       ["properties", "branches", "items", "properties"],
       fn artifact -> Map.get(artifact, "branches", []) end

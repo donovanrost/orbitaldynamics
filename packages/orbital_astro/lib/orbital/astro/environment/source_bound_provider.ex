@@ -30,7 +30,7 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
   @earth_fixed_frame "itrf"
   @table_sha256 "fd5061bef7b72121ea6eb7ba06fe5046b48cce0560f456cc717c08b076b46e63"
   @horizons_extracted_payload_sha256 "b8daa37d9404d73f7eb5551bfe8f71f6561c85f9972b96aab807a83a67c3c9ca"
-  @dataset_semantic_sha256 "0f34b8a7461c01fe7dabf74aac29afd2865448ecc42155ffd0d87865a190afda"
+  @dataset_semantic_sha256 "202020cc6b445d00aff292f9638099c85d51dadc4943ec0f2f5a6c492e08c668"
   @validated_dataset_key {__MODULE__, :validated_dataset}
 
   @j2000_mjd_utc 51_544.5
@@ -666,25 +666,8 @@ defmodule Orbital.Astro.Environment.SourceBoundProvider do
     dataset
     |> Map.from_struct()
     |> Map.update!(:content_verification, &Map.delete(&1, "verification_id"))
-    |> canonical_term()
-    |> :erlang.term_to_binary([:deterministic])
-    |> sha256()
+    |> Orbital.Artifact.CanonicalTerm.digest!()
   end
-
-  defp canonical_term(%{} = map) do
-    {:map,
-     map
-     |> Enum.map(fn {key, value} -> {canonical_term(key), canonical_term(value)} end)
-     |> Enum.sort()}
-  end
-
-  defp canonical_term(list) when is_list(list), do: {:list, Enum.map(list, &canonical_term/1)}
-
-  defp canonical_term(tuple) when is_tuple(tuple) do
-    {:tuple, tuple |> Tuple.to_list() |> Enum.map(&canonical_term/1)}
-  end
-
-  defp canonical_term(value), do: value
 
   defp validate_keyword(opts) do
     if proper_list?(opts) and Keyword.keyword?(opts),

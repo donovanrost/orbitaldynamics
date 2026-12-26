@@ -87,7 +87,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceAvailabilityTest do
     assert payload_row["payload_availability"] == 0.0
     assert "payload_availability_low" in payload_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -144,7 +144,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceAvailabilityTest do
              &(&1["type"] == "payload_unavailable" and &1["value"] == false)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -213,7 +213,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceAvailabilityTest do
     assert antenna_row["antenna_availability"] == 0.0
     assert "antenna_availability_low" in antenna_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -254,7 +254,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceAvailabilityTest do
              &(&1["type"] == "antenna_unavailable" and &1["value"] == false)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -326,7 +326,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceAvailabilityTest do
     assert branch(artifact, "derived_payload_constrained_leo_1")
     assert branch(artifact, "derived_antenna_constrained_leo_1")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

@@ -34,9 +34,9 @@ defmodule Orbital.Replanning.ArtifactCatalog do
       else: :pass
   end
 
-  def infer(%{"schema_version" => 4, "planner" => "campaign_planner.v3"} = artifact, opts) do
+  def infer(%{"schema_version" => 5, "planner" => "campaign_planner.v3"} = artifact, opts) do
     if is_nil(Keyword.get(opts, :contract) || Keyword.get(opts, :schema_contract)),
-      do: {:ok, "campaign_strategy.v4", artifact},
+      do: {:ok, "campaign_strategy.v5", artifact},
       else: :pass
   end
 

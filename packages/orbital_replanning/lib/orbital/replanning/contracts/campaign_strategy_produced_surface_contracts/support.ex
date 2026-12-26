@@ -1,6 +1,6 @@
 defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.Support do
   @moduledoc """
-  Replay rules of `campaign_strategy.v4` for helpers shared by the section modules.
+  Replay rules of `campaign_strategy.v5` for helpers shared by the section modules.
   """
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]

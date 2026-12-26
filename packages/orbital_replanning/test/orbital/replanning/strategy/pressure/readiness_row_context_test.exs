@@ -152,7 +152,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ReadinessRowContextTest do
              "mission_state.source_operational_quality_gate_import_readiness_summary"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -417,7 +417,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ReadinessRowContextTest do
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -502,7 +502,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ReadinessRowContextTest do
     assert_operator_training_pressure_score_terms(readiness_branch, artifact)
     assert readiness_branch["score_terms"]["operational_readiness_pressure_penalty"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -596,7 +596,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ReadinessRowContextTest do
     assert_import_readiness_pressure_score_terms(readiness_branch, artifact)
     assert readiness_branch["score_terms"]["operational_readiness_pressure_penalty"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -688,7 +688,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ReadinessRowContextTest do
 
     assert readiness_branch["score_terms"]["operational_readiness_pressure_penalty"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -839,7 +839,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ReadinessRowContextTest do
              "summary_blocked_without_classification"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -974,7 +974,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ReadinessRowContextTest do
     assert quality_gate_row["branch_quality_gate_gate_classifications"] == ["review_only"]
     assert "quality_gate_pressure" in quality_gate_row["risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "branch_comparison_report.v1", "status" => "pass"}} =
@@ -1086,7 +1086,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ReadinessRowContextTest do
 
     assert_resource_availability_pressure_score_terms(quality_gate_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "branch_comparison_report.v1", "status" => "pass"}} =
@@ -1160,7 +1160,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ReadinessRowContextTest do
              }
            } = List.first(quality_gate_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

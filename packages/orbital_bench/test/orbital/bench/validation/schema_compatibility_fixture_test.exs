@@ -171,7 +171,7 @@ defmodule Orbital.Bench.Validation.SchemaCompatibilityFixtureTest do
              "status" => "review_required",
              "deprecated_contract_count" => 1,
              "deprecated_contracts" => "campaign_plan.v2",
-             "replacement_contracts" => "campaign_strategy.v4",
+             "replacement_contracts" => "campaign_strategy.v5",
              "status_counts" => %{"current" => 127, "deprecated" => 1},
              "row_derived_status_counts" => %{"current" => 127, "deprecated" => 1}
            } = schema_migration_report_fixture_observations()

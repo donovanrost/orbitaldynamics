@@ -13,16 +13,16 @@ defmodule Orbital.Replanning.Schema.CampaignStrategyProducedSurfaceRankingContra
   )
 
   test "validates the complete checked V3 produced top-level surface", %{strategy: strategy} do
-    assert {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("campaign_strategy.v4")
+    assert {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("campaign_strategy.v5")
     declared_fields = schema["properties"] |> Map.keys() |> MapSet.new()
 
     assert {:ok, inferred_report} = Orbital.Artifact.Catalog.validate(strategy)
 
     assert {:ok, explicit_report} =
-             Orbital.Artifact.Catalog.validate(strategy, contract: "campaign_strategy.v4")
+             Orbital.Artifact.Catalog.validate(strategy, contract: "campaign_strategy.v5")
 
     assert inferred_report == explicit_report
-    assert inferred_report["schema_contract"] == "campaign_strategy.v4"
+    assert inferred_report["schema_contract"] == "campaign_strategy.v5"
     assert inferred_report["status"] == "pass"
 
     assert strategy
@@ -34,7 +34,7 @@ defmodule Orbital.Replanning.Schema.CampaignStrategyProducedSurfaceRankingContra
   test "keeps produced-surface fields optional for older strategies", %{strategy: strategy} do
     artifact = Map.drop(strategy, @produced_fields)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

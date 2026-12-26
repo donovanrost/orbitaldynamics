@@ -166,7 +166,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.FreshnessTest do
 
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "refresh_freshness")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -241,7 +241,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.FreshnessTest do
 
     assert_validation_refresh_pressure_score_terms(urgent, artifact, "refresh_freshness")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

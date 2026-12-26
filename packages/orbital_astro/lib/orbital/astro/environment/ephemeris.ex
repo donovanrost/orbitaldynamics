@@ -71,9 +71,7 @@ defmodule Orbital.Astro.Environment.Ephemeris do
 
           identity =
             {1, kernel.sha256, target, observer, lo, hi, axes, outputs, pieces}
-            |> :erlang.term_to_binary([:deterministic])
-            |> then(&:crypto.hash(:sha256, &1))
-            |> Base.encode16(case: :lower)
+            |> Orbital.Artifact.CanonicalTerm.digest!()
 
           provenance = %{
             "file_sha256" => kernel.sha256,

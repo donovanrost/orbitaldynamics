@@ -3,6 +3,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.SummarySpec do
 
   use Orbital.Artifact.Spec,
     contract: "contact_allocation_summary.v2",
+    revision: 2,
     family: "contact_allocation_summary",
     version: 2,
     nested_contracts: ["contact_allocation_report.v2"]

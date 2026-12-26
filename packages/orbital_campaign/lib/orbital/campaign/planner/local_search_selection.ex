@@ -12,7 +12,7 @@ defmodule Orbital.Campaign.Planner.LocalSearchSelection do
   @objective "maximize first ranked timeline aggregate score"
   @score_term "first_ranked_timeline_score"
   @default_id_prefix "campaign_v1"
-  @identity_algorithm "erlang_term_to_binary_deterministic_sha256.v1"
+  @identity_algorithm "orbital.term.v1"
   @derived_plan_fields ~w(
     optimizer_search_trace operator_review_package scheduler_handoff_manifest
     operational_readiness_report quality_gate_report
@@ -387,10 +387,5 @@ defmodule Orbital.Campaign.Planner.LocalSearchSelection do
     |> Enum.map(& &1["id"])
   end
 
-  defp deterministic_digest(value) do
-    value
-    |> :erlang.term_to_binary([:deterministic])
-    |> then(&:crypto.hash(:sha256, &1))
-    |> Base.encode16(case: :lower)
-  end
+  defp deterministic_digest(value), do: Orbital.Artifact.CanonicalTerm.digest!(value)
 end

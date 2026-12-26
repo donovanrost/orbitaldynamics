@@ -21,7 +21,7 @@ defmodule Orbital.Cadence.OuterAdmission do
 
   alias Orbital.Artifact.JsonSafety
 
-  @campaign_contract "campaign_strategy.v4"
+  @campaign_contract "campaign_strategy.v5"
   @manifest_contract "scheduler_handoff_manifest.v2"
   @max_external_size_bytes 67_108_864
   @max_top_level_fields 64
@@ -296,7 +296,7 @@ defmodule Orbital.Cadence.OuterAdmission do
 
   defp campaign_artifact?(input) do
     input["schema_contract"] == @campaign_contract or
-      (input["schema_version"] == 4 and
+      (input["schema_version"] == 5 and
          input["planner"] == "campaign_planner.v3")
   end
 

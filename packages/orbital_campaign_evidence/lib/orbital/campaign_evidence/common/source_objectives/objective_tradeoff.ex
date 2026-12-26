@@ -273,9 +273,7 @@ defmodule Orbital.CampaignEvidence.Common.SourceObjectives.ObjectiveTradeoff do
     subject = stable_id_or_nil(subject)
 
     hash =
-      :crypto.hash(:sha256, :erlang.term_to_binary({path, row, index, type, subject}))
-      |> Base.encode16(case: :lower)
-      |> binary_part(0, 8)
+      Orbital.Artifact.CanonicalTerm.prefix!({path, row, index, type, subject}, 8)
 
     ["objective_tradeoff", type, subject || base, hash]
     |> Enum.reject(&(&1 in [nil, ""]))

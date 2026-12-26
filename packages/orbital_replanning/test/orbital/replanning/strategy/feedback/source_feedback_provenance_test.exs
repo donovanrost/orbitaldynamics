@@ -10,7 +10,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.SourceFeedbackProvenanceTest do
         "activities" => [downlink("dl_operator_feedback", 100.0, 160.0)],
         "operator_review_package" => %{
           "schema_contract" => "operator_review_package.v2",
-          "source_artifact_type" => "campaign_strategy.v4",
+          "source_artifact_type" => "campaign_strategy.v5",
           "provenance" => %{"trust_boundary" => "operator_review_feedback_archive"},
           "rows" => [
             %{
@@ -72,7 +72,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.SourceFeedbackProvenanceTest do
              "contact_success_factor" => 0.58
            } = List.first(branch(artifact, "derived_contact_success_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -86,7 +86,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.SourceFeedbackProvenanceTest do
         ],
         "operator_review_package" => %{
           "schema_contract" => "operator_review_package.v2",
-          "source_artifact_type" => "campaign_strategy.v4",
+          "source_artifact_type" => "campaign_strategy.v5",
           "rows" => [
             %{
               "id" => "operator_review:strategy_recommendation:malformed_feedback",
@@ -101,7 +101,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.SourceFeedbackProvenanceTest do
         },
         "scheduler_handoff_manifest" => %{
           "schema_contract" => "scheduler_handoff_manifest.v2",
-          "source_artifact_type" => "campaign_strategy.v4",
+          "source_artifact_type" => "campaign_strategy.v5",
           "rows" => [
             %{
               "id" => "scheduler_handoff:strategy_branch:malformed_feedback",
@@ -179,7 +179,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.SourceFeedbackProvenanceTest do
              }
            ] = cadence_source["invalid_operational_feedback_sections"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -300,7 +300,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.SourceFeedbackProvenanceTest do
              }
            ] = cadence_source["invalid_operational_feedback_sections"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -141,7 +141,7 @@ priority-commitment required/planned/missing observation counts plus ratio are
 promoted onto those rows so downstream import queues can route objective-gap,
 low-confidence command/contact/station-throughput, and resource-pressure review
 without unpacking the source branch-comparison payload.
-Direct strategy-branch import rows produced from a full `campaign_strategy.v4`
+Direct strategy-branch import rows produced from a full `campaign_strategy.v5`
 artifact expose the same promoted branch evidence before the full source branch
 comparison row is attached. Strategy recommendation rows from standalone
 operator-review packages are likewise typed `review_strategy_recommendation`

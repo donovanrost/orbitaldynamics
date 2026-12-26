@@ -52,7 +52,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.CommandFeedbackSourceTest do
                  &1["activity_id"] == "cmd_health_1")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -92,7 +92,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.CommandFeedbackSourceTest do
              &(&1["type"] == "command_success_rate_low" and &1["activity_id"] == "cmd_from_result")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -173,7 +173,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.CommandFeedbackSourceTest do
              "feedback_scope" => "activity"
            } = List.first(command_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -252,7 +252,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.CommandFeedbackSourceTest do
              "source_command_window_report_paths"
            ]) == ["mission_state.source_command_window_report"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -330,7 +330,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.CommandFeedbackSourceTest do
              "trust_boundary" => "ops_command_result_artifact"
            } = List.first(command_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -368,7 +368,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.CommandFeedbackSourceTest do
 
     assert command_branch["feedback_adjustments"]["command_success_factor"] == 0.25
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -409,7 +409,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.CommandFeedbackSourceTest do
              &(&1["type"] == "command_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -454,7 +454,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.CommandFeedbackSourceTest do
              &(&1["type"] == "command_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -500,7 +500,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.CommandFeedbackSourceTest do
              &(&1["type"] == "command_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -554,7 +554,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.CommandFeedbackSourceTest do
              &(&1["type"] == "command_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -601,7 +601,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.CommandFeedbackSourceTest do
              &(&1["type"] == "command_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -625,7 +625,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.CommandFeedbackSourceTest do
 
     refute branch(artifact, "derived_command_success_feedback")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -681,7 +681,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.CommandFeedbackSourceTest do
                    &1["branch_id"] == "command_review")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

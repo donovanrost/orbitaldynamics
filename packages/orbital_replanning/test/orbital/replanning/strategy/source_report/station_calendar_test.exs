@@ -283,7 +283,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.StationCalendarTest do
                  &1["term_key"] == "station_calendar_pressure_penalty" and &1["value"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -428,7 +428,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.StationCalendarTest do
       assert source_path in station_calendar_source_paths
     end
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

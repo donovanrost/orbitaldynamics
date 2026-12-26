@@ -602,9 +602,7 @@ defmodule Orbital.OrbitData.OemInterpolation do
   end
 
   defp digest(value) do
-    value
-    |> :erlang.term_to_binary([:deterministic])
-    |> digest()
+    Orbital.Artifact.CanonicalTerm.digest!(value)
   end
 
   defp compact_map(map) do

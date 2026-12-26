@@ -58,7 +58,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.DownlinkDemandFeedbackTest do
              &(&1["type"] == "downlink_demand_declared" and &1["value"] == 240.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -186,7 +186,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.DownlinkDemandFeedbackTest do
              ]
            } = artifact["operational_feedback_provenance"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -333,7 +333,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.DownlinkDemandFeedbackTest do
                    "prior_plan.source_timeline_feedback_report.operational_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -432,7 +432,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.DownlinkDemandFeedbackTest do
              "trust_boundary" => "timeline_feedback_throughput_archive"
            } = List.first(branch(artifact, "derived_station_throughput_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -542,7 +542,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.DownlinkDemandFeedbackTest do
              "operational_feedback_provenance"
            ]["merge_order"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -650,7 +650,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.DownlinkDemandFeedbackTest do
 
     assert_in_delta station_throughput, 120.0 / 360.0, 1.0e-12
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

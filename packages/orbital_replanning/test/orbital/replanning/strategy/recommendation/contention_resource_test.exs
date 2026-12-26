@@ -117,7 +117,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.ContentionResourceTest do
                  &1["policy_classification"] == "blocked_by_policy")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     review_artifact =
@@ -156,7 +156,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.ContentionResourceTest do
                  &1["approval_status"] == "operator_review_required")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(review_artifact)
   end
 
@@ -263,7 +263,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.ContentionResourceTest do
                  &1["policy_classification"] == "blocked_by_policy")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     review_artifact =
@@ -302,7 +302,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.ContentionResourceTest do
                  &1["value"] == 0.12)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(review_artifact)
   end
 end

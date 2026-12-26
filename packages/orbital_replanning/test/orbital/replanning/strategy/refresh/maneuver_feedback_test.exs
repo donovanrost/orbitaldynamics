@@ -56,7 +56,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ManeuverFeedbackTest do
                  &1["activity_id"] == "burn_impulsive")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -177,7 +177,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ManeuverFeedbackTest do
                    &1["branch_id"] == "derived_maneuver_execution_uncertainty_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -223,7 +223,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ManeuverFeedbackTest do
 
     assert maneuver_branch["feedback_adjustments"]["maneuver_success_factor"] == 0.5
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -281,7 +281,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ManeuverFeedbackTest do
 
     assert maneuver_branch["feedback_adjustments"]["maneuver_success_factor"] == 0.2
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -315,7 +315,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ManeuverFeedbackTest do
 
     refute branch(artifact, "derived_maneuver_success_feedback")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -405,7 +405,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ManeuverFeedbackTest do
              "burn_failed" => 0.0
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

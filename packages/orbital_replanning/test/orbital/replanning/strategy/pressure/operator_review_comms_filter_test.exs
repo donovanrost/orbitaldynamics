@@ -3,14 +3,14 @@ defmodule Orbital.Replanning.Strategy.Pressure.OperatorReviewCommsFilterTest do
 
   import Orbital.Campaign.Planner.TestSupport
 
-  # Full campaign_strategy.v4 validation takes several seconds, more under load.
+  # Full campaign_strategy.v5 validation takes several seconds, more under load.
   @tag timeout: 180_000
   test "strategy derives communications refresh from operator review source rows" do
     prior_plan =
       base_plan(%{
         "operator_review_package" => %{
           "schema_contract" => "operator_review_package.v2",
-          "source_artifact_type" => "campaign_strategy.v4",
+          "source_artifact_type" => "campaign_strategy.v5",
           "review_count" => 8,
           "provenance" => %{"trust_boundary" => "ops_review_queue"},
           "rows" => [
@@ -187,7 +187,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.OperatorReviewCommsFilterTest do
         },
         "scheduler_handoff_manifest" => %{
           "schema_contract" => "scheduler_handoff_manifest.v2",
-          "source_artifact_type" => "campaign_strategy.v4",
+          "source_artifact_type" => "campaign_strategy.v5",
           "provenance" => %{"trust_boundary" => "cadence_comms_import_queue"},
           "rows" => [
             %{
@@ -695,7 +695,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.OperatorReviewCommsFilterTest do
              "trust_boundary" => "cadence_comms_import_queue"
            } = List.first(flat_cadence_contention_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1000,7 +1000,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.OperatorReviewCommsFilterTest do
              "suppressed_candidate_count"
            ] >= 1
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1156,7 +1156,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.OperatorReviewCommsFilterTest do
              "suppressed_candidate_count"
            ] >= 1
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1322,7 +1322,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.OperatorReviewCommsFilterTest do
              "trust_boundary" => "cadence_allocation_import"
            } = List.first(cadence_filter_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

@@ -21,7 +21,7 @@ defmodule Orbital.Governance.GovernanceArtifactSpecsTest do
 
   @specs %{
     "approval_requirement.v2" => Orbital.Governance.Policy.ApprovalRequirementSpec,
-    "authority_context.v1" => Orbital.Governance.AuthorityContext.ContextSpec,
+    "authority_context.v2" => Orbital.Governance.AuthorityContext.ContextSpec,
     "maneuver_recommendation.v1" => Orbital.Governance.ManeuverReview.RecommendationSpec,
     "maneuver_review_report.v2" => Orbital.Governance.ManeuverReview.ReportSpec,
     "policy_decision.v2" => Orbital.Governance.Policy.PolicyDecisionSpec

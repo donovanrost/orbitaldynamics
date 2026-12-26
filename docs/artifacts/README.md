@@ -5,7 +5,7 @@ original `docs/artifact_reference.md` monolith.
 
 ## Front matter
 
-- [Portable checkpoint identities](canonical_term.md) covers the wire format and v2 migration.
+- [Portable artifact identities](canonical_term.md) covers the JSON and typed profiles, runtime exceptions and checkpoint migration.
 - [overview.md](overview.md) — the front-matter intro listing what artifacts
   this reference covers.
 - [canonical_examples.md](canonical_examples.md) — checked-in canonical

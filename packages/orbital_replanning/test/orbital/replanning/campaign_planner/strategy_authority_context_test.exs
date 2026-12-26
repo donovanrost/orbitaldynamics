@@ -6,7 +6,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyAuthorityContextTest do
   alias Orbital.Governance.AuthorityContext
   alias Orbital.Governance.Policy
 
-  test "authority_context.v1 is deterministic, schema-valid, and revision-sensitive" do
+  test "authority_context.v2 is deterministic, schema-valid, and revision-sensitive" do
     attrs = authority_attrs("authority-revision-17")
     left = AuthorityContext.new!(attrs)
     right = AuthorityContext.new!(attrs)
@@ -18,10 +18,10 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyAuthorityContextTest do
 
     assert {:ok, ^left} = AuthorityContext.validate(left)
 
-    assert {:ok, %{"schema_contract" => "authority_context.v1", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "authority_context.v2", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(left)
 
-    assert {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("authority_context.v1")
+    assert {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("authority_context.v2")
     assert schema["required"] == AuthorityContext.required_fields()
     assert schema["properties"]["evaluation_time"]["format"] == "date-time"
     assert schema["properties"]["evaluation_time"]["pattern"] == "Z$"
@@ -110,6 +110,20 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyAuthorityContextTest do
     assert {:error, zone_failure} =
              AuthorityContext.new(Map.put(attrs, "effective_from", unsupported_zone))
 
+    assert {:ok, nil, ^zone_failure} = AuthorityContext.recompute_evaluation(zone_failure)
+
+    for bits <- [<<1::1>>, <<12345::15>>] do
+      assert {:error, failure} = AuthorityContext.evaluate("explicit", bits)
+      assert {:ok, nil, ^failure} = AuthorityContext.recompute_evaluation(failure)
+      encoded = failure["provenance"]["provided_authority_context"]
+      assert encoded["bits"] == bit_size(bits)
+
+      assert {:error, _} =
+               AuthorityContext.recompute_evaluation(
+                 put_in(failure, ["provenance", "provided_authority_context", "base64"], "/w==")
+               )
+    end
+
     assert zone_failure["reason_code"] == "malformed_authority_context"
 
     assert Enum.any?(
@@ -191,7 +205,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyAuthorityContextTest do
     assert {:ok, %{"schema_contract" => "policy_decision.v2", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(decision)
 
-    assert {:ok, %{"schema_contract" => "strategy_recommendation.v2", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "strategy_recommendation.v3", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(recommendation)
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2", "status" => "pass"}} =
@@ -200,7 +214,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyAuthorityContextTest do
     assert {:ok, %{"schema_contract" => "scheduler_handoff_manifest.v2", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(manifest)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(left)
 
     replacement = AuthorityContext.new!(authority_attrs("authority-revision-18"))
@@ -786,7 +800,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyAuthorityContextTest do
     cases = [
       {"missing_authority_context", nil},
       {"malformed_authority_context", false},
-      {"malformed_authority_context", %{"schema_contract" => "authority_context.v1"}},
+      {"malformed_authority_context", %{"schema_contract" => "authority_context.v2"}},
       {"authority_context_not_yet_effective",
        AuthorityContext.new!(
          authority_attrs("authority-revision-17",
@@ -945,7 +959,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyAuthorityContextTest do
                  |> Orbital.Artifact.Catalog.validate()
       end
 
-      assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
                Orbital.Artifact.Catalog.validate(artifact)
     end
   end
@@ -964,10 +978,8 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyAuthorityContextTest do
     context_without_mode = strategy(test_plan(), strategy_request(authority_context: context))
 
     assert legacy
-           |> :erlang.term_to_binary([:deterministic])
-           |> then(&:crypto.hash(:sha256, &1))
-           |> Base.encode16(case: :lower) ==
-             "0228a588de73c83c926cd35e2d66ff6b2c941eb0ae2c801ab42074a2b7d9179e"
+           |> Orbital.Artifact.CanonicalTerm.digest!() ==
+             "119560363da2be2f2624499745086b0989fc1a8263b277b96aa1ecbf0aaff785"
 
     refute Map.has_key?(legacy, "authority_context")
     refute Map.has_key?(legacy, "authority_context_evaluation")
@@ -1382,7 +1394,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyAuthorityContextTest do
 
   defp authority_attrs(revision, overrides \\ []) do
     %{
-      "schema_contract" => "authority_context.v1",
+      "schema_contract" => "authority_context.v2",
       "authority_source" => "mission-operations-authority-registry",
       "source_revision" => revision,
       "effective_from" => "2026-05-14T00:00:00Z",
@@ -1520,22 +1532,11 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyAuthorityContextTest do
         artifact["approval_policy"],
         strip_snapshot_model_limits(artifact["branches"])
       }
-      |> canonical_hash_term()
 
-    :crypto.hash(:sha256, :erlang.term_to_binary(stable_input))
-    |> Base.encode16(case: :lower)
+    stable_input
+    |> Orbital.Artifact.Encoding.encode_value()
+    |> Orbital.Artifact.CanonicalTerm.digest!()
   end
-
-  defp canonical_hash_term(%{} = map) do
-    map
-    |> Enum.map(fn {key, value} -> {to_string(key), canonical_hash_term(value)} end)
-    |> Enum.sort_by(fn {key, _value} -> key end)
-  end
-
-  defp canonical_hash_term(values) when is_list(values),
-    do: Enum.map(values, &canonical_hash_term/1)
-
-  defp canonical_hash_term(value), do: value
 
   defp strip_snapshot_model_limits(%{"schema_contract" => "realized_state_snapshot.v3"} = value) do
     value

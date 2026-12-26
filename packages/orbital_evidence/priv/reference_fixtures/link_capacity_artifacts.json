@@ -200,22 +200,22 @@
         "nominal": 1
       },
       "route_count": 2,
-      "route_ids": "relay_data_path:sat_a:downlink_1:54b7e7ff594c|route_direct",
+      "route_ids": "relay_data_path:sat_a:downlink_1:ab8c12a72216|route_direct",
       "route_ids_by_custody_status": {
-        "confirmed": ["relay_data_path:sat_a:downlink_1:54b7e7ff594c"],
+        "confirmed": ["relay_data_path:sat_a:downlink_1:ab8c12a72216"],
         "missing_ack": ["route_direct"]
       },
       "route_ids_by_ground_station_id": {
-        "dss_14": ["relay_data_path:sat_a:downlink_1:54b7e7ff594c"],
+        "dss_14": ["relay_data_path:sat_a:downlink_1:ab8c12a72216"],
         "dss_35": ["route_direct"]
       },
       "route_ids_by_latency_status": {
         "exceeds_limit": ["route_direct"],
-        "within_limit": ["relay_data_path:sat_a:downlink_1:54b7e7ff594c"]
+        "within_limit": ["relay_data_path:sat_a:downlink_1:ab8c12a72216"]
       },
       "route_ids_by_risk_status": {
         "high": ["route_direct"],
-        "nominal": ["relay_data_path:sat_a:downlink_1:54b7e7ff594c"]
+        "nominal": ["relay_data_path:sat_a:downlink_1:ab8c12a72216"]
       },
       "row_derived_custody_status_counts": {
         "confirmed": 1,
@@ -237,22 +237,22 @@
         "nominal": 1
       },
       "row_derived_route_count": 2,
-      "row_derived_route_ids": "relay_data_path:sat_a:downlink_1:54b7e7ff594c|route_direct",
+      "row_derived_route_ids": "relay_data_path:sat_a:downlink_1:ab8c12a72216|route_direct",
       "row_derived_route_ids_by_custody_status": {
-        "confirmed": ["relay_data_path:sat_a:downlink_1:54b7e7ff594c"],
+        "confirmed": ["relay_data_path:sat_a:downlink_1:ab8c12a72216"],
         "missing_ack": ["route_direct"]
       },
       "row_derived_route_ids_by_ground_station_id": {
-        "dss_14": ["relay_data_path:sat_a:downlink_1:54b7e7ff594c"],
+        "dss_14": ["relay_data_path:sat_a:downlink_1:ab8c12a72216"],
         "dss_35": ["route_direct"]
       },
       "row_derived_route_ids_by_latency_status": {
         "exceeds_limit": ["route_direct"],
-        "within_limit": ["relay_data_path:sat_a:downlink_1:54b7e7ff594c"]
+        "within_limit": ["relay_data_path:sat_a:downlink_1:ab8c12a72216"]
       },
       "row_derived_route_ids_by_risk_status": {
         "high": ["route_direct"],
-        "nominal": ["relay_data_path:sat_a:downlink_1:54b7e7ff594c"]
+        "nominal": ["relay_data_path:sat_a:downlink_1:ab8c12a72216"]
       },
       "row_derived_source_spacecraft_ids": "sat_a|sat_b",
       "schema_contract": "relay_data_path_summary.v1",

@@ -3,13 +3,13 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
 
   use Orbital.Artifact.Spec,
     contract: "operator_review_package.v2",
-    revision: 2,
+    revision: 3,
     family: "operator_review_package",
     version: 2,
     nested_contracts: [
       "approval_requirement.v2",
-      "strategy_recommendation.v2",
-      "authority_context.v1"
+      "strategy_recommendation.v3",
+      "authority_context.v2"
     ]
 
   @rows_schema_path Path.join(__DIR__, "rows.schema.json")
@@ -37,7 +37,7 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :eligibility_status, :string
 
   field :authority_context, :object, closed: true do
-    field :schema_contract, :string, required: true, const: "authority_context.v1"
+    field :schema_contract, :string, required: true, const: "authority_context.v2"
 
     field :authority_context_id, :string,
       required: true,

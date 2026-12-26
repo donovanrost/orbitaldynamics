@@ -95,7 +95,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffResourceManeuverTest 
                  &1["value"] == false)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -207,7 +207,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffResourceManeuverTest 
                  &1["resource_match_status"] == "mismatch")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -299,7 +299,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffResourceManeuverTest 
     assert comparison_row["power_margin"] == 0.05
     assert "power_margin_low" in comparison_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -409,7 +409,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffResourceManeuverTest 
     assert comparison_row["thermal_margin_c"] == -3.0
     assert "thermal_margin_low" in comparison_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -457,7 +457,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffResourceManeuverTest 
 
     refute branch(artifact, "derived_timeline_diff_changed_obs_power_healthy_source")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -508,7 +508,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffResourceManeuverTest 
 
     refute branch(artifact, "derived_timeline_diff_changed_obs_thermal_healthy_source")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -578,7 +578,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffResourceManeuverTest 
     assert List.first(branch["events"])["maneuver_success_factor"] == 0.0
     assert branch["feedback_adjustments"]["maneuver_success_factor"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -622,7 +622,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffResourceManeuverTest 
 
     refute branch(artifact, "derived_timeline_diff_changed_burn_success_source")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -700,7 +700,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.TimelineDiffResourceManeuverTest 
              &(&1["type"] == "maneuver_success_rate_low" and &1["value"] == 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

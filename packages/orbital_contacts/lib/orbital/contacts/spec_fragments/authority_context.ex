@@ -3,7 +3,7 @@ defmodule Orbital.Contacts.SpecFragments.AuthorityContext do
 
   use Orbital.Artifact.Spec, fragment: true, closed: true
 
-  field(:schema_contract, :string, required: true, const: "authority_context.v1")
+  field(:schema_contract, :string, required: true, const: "authority_context.v2")
 
   field(:authority_context_id, :string,
     required: true,

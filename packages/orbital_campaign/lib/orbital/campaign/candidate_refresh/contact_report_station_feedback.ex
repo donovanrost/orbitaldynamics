@@ -112,9 +112,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ContactReportStationFeedback do
         "contact_filter_suppression"
 
     hash =
-      :crypto.hash(:sha256, :erlang.term_to_binary({path, row}))
-      |> Base.encode16(case: :lower)
-      |> binary_part(0, 8)
+      Orbital.Artifact.CanonicalTerm.prefix!({path, row}, 8)
 
     ["contact_filter", base, hash]
     |> Enum.reject(&(&1 in [nil, ""]))
@@ -338,9 +336,7 @@ defmodule Orbital.Campaign.CandidateRefresh.ContactReportStationFeedback do
         "contact_allocation_row"
 
     hash =
-      :crypto.hash(:sha256, :erlang.term_to_binary({path, index, row}))
-      |> Base.encode16(case: :lower)
-      |> binary_part(0, 8)
+      Orbital.Artifact.CanonicalTerm.prefix!({path, index, row}, 8)
 
     ["contact_allocation", base, hash]
     |> Enum.reject(&(&1 in [nil, ""]))

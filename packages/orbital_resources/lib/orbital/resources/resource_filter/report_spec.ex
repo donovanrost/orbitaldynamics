@@ -3,6 +3,7 @@ defmodule Orbital.Resources.ResourceFilter.ReportSpec do
 
   use Orbital.Artifact.Spec,
     contract: "resource_filter_report.v2",
+    revision: 2,
     family: "resource_filter_report",
     version: 2,
     nested_contracts: []

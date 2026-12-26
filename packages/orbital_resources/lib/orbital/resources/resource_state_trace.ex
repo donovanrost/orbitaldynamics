@@ -188,7 +188,7 @@ defmodule Orbital.Resources.ResourceStateTrace do
   @doc false
   def artifact_id(core) when is_map(core) do
     core = JsonSafety.validate_artifact!(core, "resource_state_trace.v1 content")
-    "resource_state_trace:" <> Encoding.term_digest(core)
+    "resource_state_trace:" <> Orbital.Artifact.CanonicalTerm.digest!(core)
   end
 
   defp normalize_opts!(opts) do
@@ -436,7 +436,7 @@ defmodule Orbital.Resources.ResourceStateTrace do
   end
 
   defp invalid_activity(source_activity, activity_id, reason_codes) do
-    digest = Encoding.term_digest({source_activity, Enum.sort(reason_codes)})
+    digest = Orbital.Artifact.CanonicalTerm.digest!({source_activity, Enum.sort(reason_codes)})
 
     %{
       "activity_id" => activity_id || "invalid_activity:#{String.slice(digest, 0, 24)}",

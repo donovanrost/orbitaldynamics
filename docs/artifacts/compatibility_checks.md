@@ -47,7 +47,7 @@ the same combined semantic validator used by manifest lint:
 `Orbital.Studies.Manifest.from_map/1 +
 Orbital.Studies.Runner.validate_run_inputs/2`.
 
-`campaign_strategy.v4` declares its complete produced top-level surface.
+`campaign_strategy.v5` declares its complete produced top-level surface.
 Source-repair identity, score-term, objective-tradeoff, Pareto-frontier,
 operational-feedback provenance, and scheduler-handoff fields remain optional for
 older artifacts; the four report fields embed their direct V1 contracts.
@@ -62,7 +62,7 @@ as a compatibility example:
 
 ```bash
 mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaign.json
-mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaign_strategy_v3_small.json --contract campaign_strategy.v4
+mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaign_strategy_v3_small.json --contract campaign_strategy.v5
 mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaign.json --format json
 mix orbital_dynamics.schema.lint --all --input-dir study_results
 mix orbital.study.lint --manifest studies/leo_constellation_campaign.json
@@ -1063,7 +1063,7 @@ observed, and tolerance fields provide enough evidence to derive them.
 `study_results/capability_catalog_v1.json`,
 `study_results/optimizer_contract_v1.json`,
 `study_results/strategy_branch_v2.json`, and
-`study_results/strategy_recommendation_v2.json` now feed curated
+`study_results/strategy_recommendation_v3.json` now feed curated
 validation-reference fixtures. The observations check public capability catalog
 counts, model identity, exact executable contract registry routing, deterministic greedy
 optimizer selection and ordering metadata, optimizer candidate/selected/ranked

@@ -44,7 +44,7 @@ defmodule Orbital.Replanning.Strategy.SourceSummaryPathsTest do
 
     assert "mission_state.source_result_artifact.timeline_publication_summary" in source_report_input_paths
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -84,7 +84,7 @@ defmodule Orbital.Replanning.Strategy.SourceSummaryPathsTest do
              "source_report_input_paths"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

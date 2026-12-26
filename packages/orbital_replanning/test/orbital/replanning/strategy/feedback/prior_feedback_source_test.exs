@@ -206,7 +206,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.PriorFeedbackSourceTest do
              "trust_boundary" => "ops_source_operational_feedback_artifact"
            } = List.first(branch(artifact, "derived_maneuver_success_feedback")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -228,7 +228,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.PriorFeedbackSourceTest do
         ],
         "operator_review_package" => %{
           "schema_contract" => "operator_review_package.v2",
-          "source_artifact_type" => "campaign_strategy.v4",
+          "source_artifact_type" => "campaign_strategy.v5",
           "review_count" => 2,
           "rows" => [
             %{
@@ -351,7 +351,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.PriorFeedbackSourceTest do
              "execution_uncertainty_source" => "review_queue_covariance"
            } = List.first(uncertainty_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -367,7 +367,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.PriorFeedbackSourceTest do
           "metadata" => %{"trust_boundary" => "ops_operator_review_result_artifact"},
           "operator_review_package" => %{
             "schema_contract" => "operator_review_package.v2",
-            "source_artifact_type" => "campaign_strategy.v4",
+            "source_artifact_type" => "campaign_strategy.v5",
             "review_count" => 1,
             "rows" => [
               %{
@@ -441,7 +441,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.PriorFeedbackSourceTest do
              "trust_boundary" => "ops_operator_review_result_artifact"
            } = List.first(feedback_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -533,7 +533,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.PriorFeedbackSourceTest do
              "trust_boundary" => "ops_scheduler_handoff_result_artifact"
            } = List.first(feedback_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

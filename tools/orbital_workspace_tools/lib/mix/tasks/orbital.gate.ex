@@ -93,6 +93,7 @@ defmodule Mix.Tasks.Orbital.Gate do
         Mix.shell().info("  #{step.label}: mix #{Enum.join(step.args, " ")}")
       end)
     else
+      Orbital.Workspace.IdentityAudit.check!(root)
       {outcome, results} = Gate.run(steps)
       Mix.shell().info(Gate.summary(outcome, results, steps))
 

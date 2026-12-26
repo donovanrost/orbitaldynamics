@@ -75,7 +75,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ScoreTermDownlinkContactTest do
              "score_term:score_gap:downlink:downlink_shortfall_mb"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -148,7 +148,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ScoreTermDownlinkContactTest do
              "score_term:score_gap:downlink:downlink_shortfall_mb"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -212,7 +212,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ScoreTermDownlinkContactTest do
     assert %{"type" => "candidate_refresh.v2", "scope" => "branch_generated"} =
              score_branch["assumptions"]["candidate_source"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -295,7 +295,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ScoreTermDownlinkContactTest do
              )
            ) == MapSet.new([["dl_score_a"], ["dl_score_b"]])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -345,7 +345,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ScoreTermDownlinkContactTest do
              "feedback_source" => "prior_plan.source_score_term_report"
            } = List.first(score_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -404,7 +404,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ScoreTermDownlinkContactTest do
                  get_in(&1, ["feasibility", "required_contacts"]) == 2.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -507,7 +507,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ScoreTermDownlinkContactTest do
              ]
            } = List.first(score_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

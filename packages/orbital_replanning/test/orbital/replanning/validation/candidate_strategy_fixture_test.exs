@@ -311,11 +311,11 @@ defmodule Orbital.Replanning.Validation.CandidateStrategyFixtureTest do
   end
 
   test "verifies curated strategy recommendation reference fixtures" do
-    fixture_id = "fixture.artifact.strategy_recommendation.v2"
+    fixture_id = "fixture.artifact.strategy_recommendation.v3"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.strategy_recommendation.v2"
+    assert fixture["model_id"] == "artifact.strategy_recommendation.v3"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = strategy_recommendation_fixture()
@@ -345,7 +345,7 @@ defmodule Orbital.Replanning.Validation.CandidateStrategyFixtureTest do
 
     assert {:ok, _valid_report} =
              Orbital.Artifact.Catalog.validate(report,
-               schema_contract: "strategy_recommendation.v2"
+               schema_contract: "strategy_recommendation.v3"
              )
 
     stale_ranked_branch_ids =
@@ -357,7 +357,7 @@ defmodule Orbital.Replanning.Validation.CandidateStrategyFixtureTest do
 
     assert {:error, stale_rank_report} =
              Orbital.Artifact.Catalog.validate(stale_ranked_branch_ids,
-               schema_contract: "strategy_recommendation.v2"
+               schema_contract: "strategy_recommendation.v3"
              )
 
     assert Enum.any?(stale_rank_report["errors"], &(&1["path"] == "$.recommended_branch_id"))

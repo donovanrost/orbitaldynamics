@@ -58,7 +58,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
       "required_artifact_contracts": [
         "result_artifact.v2",
         "campaign_repair.v3",
-        "campaign_strategy.v4",
+        "campaign_strategy.v5",
         "scheduler_handoff_manifest.v2"
       ]
     },
@@ -86,8 +86,8 @@ The fenced block is the source of truth consumed by the focused workflow test.
         "schema_version": 3
       },
       {
-        "contract": "campaign_strategy.v4",
-        "schema_version": 4
+        "contract": "campaign_strategy.v5",
+        "schema_version": 5
       },
       {
         "contract": "scheduler_handoff_manifest.v2",
@@ -327,8 +327,8 @@ The fenced block is the source of truth consumed by the focused workflow test.
               },
               "authority_context_mode": "explicit",
               "authority_context": {
-                "schema_contract": "authority_context.v1",
-                "authority_context_id": "authority_context:7602bacdb0ca9b119ebbf4584145bdf627193e1d63136664c46dbcd5718a4097",
+                "schema_contract": "authority_context.v2",
+                "authority_context_id": "authority_context:b553b3d0291ce749f8ee97389a15e33db9d599edc79d6457d30057cfb916d3ab",
                 "authority_source": "mission-operations-authority-registry",
                 "source_revision": "level5-workflow-r2",
                 "effective_from": "2026-05-14T00:00:00.000000Z",
@@ -338,7 +338,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
             },
             "hard_eligibility": {
               "builder": "Orbital.Campaign.Planner.LocalSearchSupport.hard_feasibility/1",
-              "expected_evidence_registry_id": "local_search_source_evidence_registry:ec5bbbd3e9738f3f328db008c3005af490c59eb9008292cacd94db7c74823f83",
+              "expected_evidence_registry_id": "local_search_source_evidence_registry:a55107fb31bdfe259fe8db5288d047190451def8204e6c8ee181bb3290abf5c8",
               "common_parameters": {
                 "timeline_activity_state_pressure_penalty": 0.0,
                 "resource_filter_pressure_penalty": 0.0,
@@ -441,8 +441,8 @@ The fenced block is the source of truth consumed by the focused workflow test.
         }
       },
       "expected_output": {
-        "validation_contract": "campaign_strategy.v4",
-        "schema_version": 4,
+        "validation_contract": "campaign_strategy.v5",
+        "schema_version": 5,
         "assertions": [
           {
             "path": ["planner"],
@@ -450,7 +450,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
           },
           {
             "path": ["strategy_metadata", "strategy_id"],
-            "value": "a277a97564069afd9703bb06bc86801ab02cfe246a2276c3cf753ba4b524d2a9"
+            "value": "035df719933e3955a718c68183ae5040243483deb926fcc126d28e558a244fbf"
           },
           {
             "path": ["source_plan_id"],
@@ -490,7 +490,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
           },
           {
             "path": ["authority_context", "authority_context_id"],
-            "value": "authority_context:7602bacdb0ca9b119ebbf4584145bdf627193e1d63136664c46dbcd5718a4097"
+            "value": "authority_context:b553b3d0291ce749f8ee97389a15e33db9d599edc79d6457d30057cfb916d3ab"
           }
         ],
         "summary_assertions": [
@@ -500,7 +500,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
           },
           {
             "path": ["schema_contract"],
-            "value": "campaign_strategy.v4"
+            "value": "campaign_strategy.v5"
           },
           {
             "path": ["status"],

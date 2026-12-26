@@ -121,7 +121,7 @@ defmodule Orbital.Replanning.Strategy.ManeuverReviewSourceTest do
              "feedback_scope" => "activity"
            } = List.first(uncertainty_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -224,7 +224,7 @@ defmodule Orbital.Replanning.Strategy.ManeuverReviewSourceTest do
              "source_maneuver_review_report_paths"
            ]) == ["mission_state.source_maneuver_review_report"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -330,7 +330,7 @@ defmodule Orbital.Replanning.Strategy.ManeuverReviewSourceTest do
              "feedback_scope" => "activity"
            } = List.first(maneuver_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

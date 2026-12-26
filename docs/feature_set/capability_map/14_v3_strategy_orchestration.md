@@ -1982,7 +1982,7 @@ readiness pressure without reopening `source_recommendation.explanation`.
 
 ## Executable validation
 
-The exported `campaign_strategy.v4` surface now declares every top-level field
+The exported `campaign_strategy.v5` surface now declares every top-level field
 emitted by the public V3 producer. Optional `source_repair_id`,
 `score_term_report`, `objective_tradeoff_report`, `pareto_frontier_report`,
 `operational_feedback_provenance`, and `scheduler_handoff_manifest` fields preserve

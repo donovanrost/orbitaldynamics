@@ -5,6 +5,15 @@ defmodule Orbital.Campaign.OptimizerHardFeasibilityTest do
   alias Orbital.CampaignEvidence.SourceEvidenceRegistry
   alias Orbital.Optimization.Search.Local
 
+  test "parameter and registry digests match the portable reference fixture" do
+    alias Orbital.Campaign.Planner.LocalSearchSupport
+    fixture = File.read!("test/fixtures/portable_registry.json") |> JSON.decode!()
+    assert LocalSearchSupport.hard_feasibility()["evidence_registry"] == fixture["registry"]
+
+    assert Map.new(LocalSearchSupport.alternatives(), &{&1["id"], &1["parameters"]}) ==
+             fixture["parameters"]
+  end
+
   test "an infeasible higher score cannot outrank a lower-score feasible candidate" do
     config =
       hard_config()
@@ -268,7 +277,7 @@ defmodule Orbital.Campaign.OptimizerHardFeasibilityTest do
     assert :ok =
              Orbital.Link.DownlinkLinkBudget.validate_artifact(budget)
 
-    assert registry["schema_contract"] == "local_search_source_evidence_registry.v1"
+    assert registry["schema_contract"] == "local_search_source_evidence_registry.v2"
     assert registry["trust_boundary"] == "caller_supplied_trusted_composition_snapshot"
     assert entry["resource_state_trace_id"] == trace["id"]
     assert entry["downlink_link_budget_id"] == budget["id"]
@@ -560,10 +569,8 @@ defmodule Orbital.Campaign.OptimizerHardFeasibilityTest do
     assert "no_constraint_or_feasibility_evaluation_beyond_bounds" in result["model_limits"]
 
     assert result
-           |> :erlang.term_to_binary([:deterministic])
-           |> then(&:crypto.hash(:sha256, &1))
-           |> Base.encode16(case: :lower) ==
-             "2423de6ab2d8d5162687c963e7808077e54b90c381bee887ced6be1b3ba5d535"
+           |> Orbital.Artifact.CanonicalTerm.digest!() ==
+             "e9ebd5b279e6437546020dddc1ab7895ef1b786ce627853734c746697d07d3b1"
 
     refute Map.has_key?(result, "feasibility_mode")
     refute Map.has_key?(result, "recommendation_outcome")

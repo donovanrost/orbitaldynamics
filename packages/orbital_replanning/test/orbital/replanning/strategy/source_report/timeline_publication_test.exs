@@ -254,7 +254,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.TimelinePublicationTest do
              "trust_boundary" => "mission_publication_artifact_boundary"
            } = List.first(mission_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
 
     clean_summary =
@@ -402,7 +402,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.TimelinePublicationTest do
              "timeline:health_check:5.0"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

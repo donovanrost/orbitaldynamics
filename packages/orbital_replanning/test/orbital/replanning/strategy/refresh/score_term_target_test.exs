@@ -216,7 +216,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ScoreTermTargetTest do
              "trust_boundary" => "cadence_score_import_queue"
            } = List.first(flat_import_score_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -327,7 +327,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ScoreTermTargetTest do
              &(&1["type"] == "observe" and &1["target_id"] == "target_score_missed_obs")
            ) == 1
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -409,7 +409,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ScoreTermTargetTest do
              }
            ] = score_branch["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -536,7 +536,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ScoreTermTargetTest do
              &(&1["type"] == "observe" and &1["target_id"] == "target_missed_alias")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -610,7 +610,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ScoreTermTargetTest do
 
     assert Enum.all?(revisit_additions, &(&1["target_id"] == "target_revisit_alias"))
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -670,7 +670,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ScoreTermTargetTest do
              &(&1["type"] == "observe" and &1["target_id"] == "target_alias")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -718,7 +718,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ScoreTermTargetTest do
     refute branch(artifact, "derived_score_term_pressure_score_gap:unrouted_downlink")
     refute branch(artifact, "derived_score_term_pressure_score_gap:unrouted_target")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

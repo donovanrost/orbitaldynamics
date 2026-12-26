@@ -26,7 +26,7 @@ defmodule Orbital.CadenceTest do
   defp manifest do
     context =
       AuthorityContext.new!(%{
-        "schema_contract" => "authority_context.v1",
+        "schema_contract" => "authority_context.v2",
         "authority_source" => "mission-operations-authority-registry",
         "source_revision" => "cadence-smoke-1",
         "effective_from" => "2026-08-20T00:00:00Z",
@@ -42,7 +42,7 @@ defmodule Orbital.CadenceTest do
       "schema_version" => 2,
       "model" => "artifact_only_scheduler_handoff_manifest",
       "manifest_id" => "scheduler_handoff_manifest:#{source_id}",
-      "source_artifact_type" => "campaign_strategy.v4",
+      "source_artifact_type" => "campaign_strategy.v5",
       "source_artifact_id" => source_id,
       "eligibility_status" => "eligible",
       "authority_context" => context,
@@ -55,7 +55,7 @@ defmodule Orbital.CadenceTest do
       "rows" => [],
       "provenance" => %{
         "source" => "CadenceSmokeTest",
-        "source_artifact_type" => "campaign_strategy.v4",
+        "source_artifact_type" => "campaign_strategy.v5",
         "source_artifact_id" => source_id
       },
       "assumptions" => %{
@@ -119,7 +119,7 @@ defmodule Orbital.CadenceTest do
 
     assert {:ok, result} = Cadence.dry_run(manifest, EchoAdapter)
     assert result["manifest_evidence"]["row_count"] == 0
-    assert result["type"] == "cadence_consumer_conformance.v1"
+    assert result["type"] == "cadence_consumer_conformance.v2"
     assert result["status"] == "conformant"
     assert result["source_identity"]["manifest_id"] == manifest["manifest_id"]
     assert result["conformance"]["writes_permitted"] == false

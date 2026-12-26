@@ -23,7 +23,7 @@
       "migration_row_count": 128,
       "model": "executable_schema_migration_and_deprecation_report",
       "model_limit_count": 4,
-      "replacement_contracts": "campaign_strategy.v4",
+      "replacement_contracts": "campaign_strategy.v5",
       "row_derived_contract_count": 128,
       "row_derived_migration_action_counts": {
         "continue_current_contract": 127,

@@ -41,7 +41,7 @@ defmodule OrbitalDynamics.SchemaExportTest do
     assert bundle["schema_count"] == map_size(Schema.contracts())
     assert Map.has_key?(bundle["schemas"], "candidate_refresh.v2")
     assert Map.has_key?(bundle["schemas"], "policy_decision.v2")
-    assert Map.has_key?(bundle["schemas"], "strategy_recommendation.v2")
+    assert Map.has_key?(bundle["schemas"], "strategy_recommendation.v3")
     assert Map.has_key?(bundle["schemas"], "maneuver_recommendation.v1")
     assert Map.has_key?(bundle["schemas"], "maneuver_review_report.v2")
     assert Map.has_key?(bundle["schemas"], "execution_report.v1")

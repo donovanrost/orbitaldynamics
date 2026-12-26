@@ -75,16 +75,12 @@ defmodule Orbital.Replanning.RepairMetadata do
   end
 
   def id(prior_plan, realized_state, current_epoch_s, candidate_source) do
-    :crypto.hash(
-      :sha256,
-      :erlang.term_to_binary({
-        source_plan_id(prior_plan),
-        realized_state_identity_input(realized_state),
-        current_epoch_s,
-        candidate_source
-      })
-    )
-    |> Base.encode16(case: :lower)
+    Orbital.Artifact.CanonicalTerm.digest!({
+      source_plan_id(prior_plan),
+      realized_state_identity_input(realized_state),
+      current_epoch_s,
+      candidate_source
+    })
   end
 
   def source_plan_id(prior_plan) do

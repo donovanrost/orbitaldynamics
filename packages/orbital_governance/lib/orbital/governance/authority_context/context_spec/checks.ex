@@ -194,7 +194,7 @@ defmodule Orbital.Governance.AuthorityContext.ContextSpec.Checks do
       "additionalProperties" => false,
       "required" => Orbital.Governance.AuthorityContext.required_fields(),
       "properties" => %{
-        "schema_contract" => %{"const" => "authority_context.v1", "type" => "string"},
+        "schema_contract" => %{"const" => "authority_context.v2", "type" => "string"},
         "authority_context_id" => %{"type" => "string", "pattern" => @identity_pattern},
         "authority_source" => %{"type" => "string", "minLength" => 1},
         "source_revision" => %{"type" => "string", "minLength" => 1},
@@ -419,7 +419,7 @@ defmodule Orbital.Governance.AuthorityContext.ContextSpec.Checks do
 
   defp authoritative_recommendation?(recommendation) do
     complete_source_fields?(recommendation, @strategy_recommendation_source_required_fields) and
-      recommendation["schema_contract"] == "strategy_recommendation.v2" and
+      recommendation["schema_contract"] == "strategy_recommendation.v3" and
       is_binary(recommendation["approval_status"]) and
       is_binary(recommendation["eligibility_status"]) and
       is_map(recommendation["authority_context_evaluation"])
@@ -672,7 +672,7 @@ defmodule Orbital.Governance.AuthorityContext.ContextSpec.Checks do
       Orbital.Artifact.Catalog.validate_embedded(
         issues,
         path <> ".source_recommendation",
-        "strategy_recommendation.v2",
+        "strategy_recommendation.v3",
         recommendation
       )
     else

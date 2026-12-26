@@ -76,25 +76,7 @@ defmodule Orbital.MissionReference.PlanRevision.Snapshot do
     end
   end
 
-  def digest(value),
-    do:
-      value |> canonical_json() |> then(&:crypto.hash(:sha256, &1)) |> Base.encode16(case: :lower)
-
-  defp canonical_json(%{} = m) do
-    [
-      ?{,
-      m
-      |> Enum.sort_by(&elem(&1, 0))
-      |> Enum.map(fn {k, v} -> [:json.encode(k), ?:, canonical_json(v)] end)
-      |> Enum.intersperse(?,),
-      ?}
-    ]
-  end
-
-  defp canonical_json(list) when is_list(list),
-    do: [?[, Enum.map(list, &canonical_json/1) |> Enum.intersperse(?,), ?]]
-
-  defp canonical_json(v), do: :json.encode(v)
+  def digest(value), do: Orbital.Artifact.Encoding.content_digest(value)
 
   def validate_report!(r) do
     if is_map(r) and is_map(get_in(r, ~w(scheduling_search demand coverage))),

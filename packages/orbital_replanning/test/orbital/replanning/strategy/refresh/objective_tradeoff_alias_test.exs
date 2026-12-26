@@ -119,7 +119,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObjectiveTradeoffAliasTest do
                  get_in(&1, ["feasibility", "source_branch_id"]) == "target_score_terms_gap")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -200,7 +200,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObjectiveTradeoffAliasTest do
              &(get_in(&1, ["feasibility", "source_branch_id"]) == "revisit_score_terms_gap")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -264,7 +264,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObjectiveTradeoffAliasTest do
              &(&1["type"] == "downlink" and &1["ground_station_id"] == "equator_prime")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -333,7 +333,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObjectiveTradeoffAliasTest do
              &(&1["type"] == "downlink" and &1["ground_station_id"] == "equator_prime")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -402,7 +402,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObjectiveTradeoffAliasTest do
                  get_in(&1, ["feasibility", "required_contacts"]) == 2)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -480,7 +480,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObjectiveTradeoffAliasTest do
              &(&1["type"] == "observe" and &1["target_id"] == "target_tradeoff_alias")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -573,7 +573,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObjectiveTradeoffAliasTest do
              }
            ] = branch["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -662,7 +662,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObjectiveTradeoffAliasTest do
                  get_in(&1, ["feasibility", "required_observations"]) == 2)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -844,7 +844,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObjectiveTradeoffAliasTest do
                    "singular_missed_target_object_gap")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -941,7 +941,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObjectiveTradeoffAliasTest do
 
     assert length(additions) >= 2
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1087,7 +1087,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ObjectiveTradeoffAliasTest do
                  get_in(&1, ["feasibility", "feedback_scope"]) == "objective_tradeoff")
            ) == 1
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

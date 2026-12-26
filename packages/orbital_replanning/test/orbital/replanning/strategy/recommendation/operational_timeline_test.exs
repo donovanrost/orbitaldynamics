@@ -114,7 +114,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.OperationalTimelineTest do
                  &1["approval_status_counts"] == %{"blocked_by_policy" => 1})
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(blocked_artifact)
 
     review_artifact =
@@ -150,7 +150,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.OperationalTimelineTest do
                  &1["approval_status_counts"] == %{"operator_review_required" => 1})
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(review_artifact)
   end
 end

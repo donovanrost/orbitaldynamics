@@ -3,6 +3,7 @@ defmodule Orbital.Governance.ManeuverReview.ReportSpec do
 
   use Orbital.Artifact.Spec,
     contract: "maneuver_review_report.v2",
+    revision: 2,
     family: "maneuver_review_report",
     version: 2,
     json_boundary: true,

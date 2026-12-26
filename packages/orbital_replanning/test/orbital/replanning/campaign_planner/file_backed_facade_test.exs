@@ -35,7 +35,7 @@ defmodule Orbital.Replanning.CampaignPlanner.FileBackedFacadeTest do
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
-  # Full campaign_strategy.v4 validation takes several seconds, more under load.
+  # Full campaign_strategy.v5 validation takes several seconds, more under load.
   @tag timeout: 180_000
   test "strategy accepts checked-in JSON request with embedded branch candidate refresh" do
     artifact =
@@ -62,7 +62,7 @@ defmodule Orbital.Replanning.CampaignPlanner.FileBackedFacadeTest do
              }
            } = branch(artifact, "operator_station_outage")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

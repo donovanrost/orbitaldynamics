@@ -152,7 +152,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ScoreTermTest do
     assert "operational_readiness_pressure" in pressure_comparison["risk_types"]
     assert "quality_gate_pressure" in pressure_comparison["risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
 
     assert {:ok, %{"schema_contract" => "branch_comparison_report.v1", "status" => "pass"}} =
@@ -280,7 +280,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ScoreTermTest do
 
     assert "approval_boundary_pressure" in pressure_comparison["risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

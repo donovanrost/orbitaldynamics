@@ -202,7 +202,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ReviewImportCommandFeedbackReplay
              "trust_boundaries" => ["ops_source_activity_artifact"]
            } = realized_source
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -217,7 +217,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ReviewImportCommandFeedbackReplay
         ],
         "operator_review_package" => %{
           "schema_contract" => "operator_review_package.v2",
-          "source_artifact_type" => "campaign_strategy.v4",
+          "source_artifact_type" => "campaign_strategy.v5",
           "review_count" => 2,
           "rows" => [
             %{
@@ -334,7 +334,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ReviewImportCommandFeedbackReplay
              "row_index" => 1
            } in cadence_invalid_sections
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -347,7 +347,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ReviewImportCommandFeedbackReplay
         ],
         "operator_review_package" => %{
           "schema_contract" => "operator_review_package.v2",
-          "source_artifact_type" => "campaign_strategy.v4",
+          "source_artifact_type" => "campaign_strategy.v5",
           "review_count" => 1,
           "provenance" => %{"trust_boundary" => "ops_review_queue"},
           "rows" => [
@@ -429,14 +429,14 @@ defmodule Orbital.Replanning.Strategy.Feedback.ReviewImportCommandFeedbackReplay
            |> Enum.map(& &1["command_success_factor"])
            |> Enum.sort() == [0.25, 0.6]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy replays list-valued reviewed and imported command feedback from result artifacts" do
     operator_package = %{
       "schema_contract" => "operator_review_package.v2",
-      "source_artifact_type" => "campaign_strategy.v4",
+      "source_artifact_type" => "campaign_strategy.v5",
       "review_count" => 1,
       "rows" => [
         %{
@@ -575,14 +575,14 @@ defmodule Orbital.Replanning.Strategy.Feedback.ReviewImportCommandFeedbackReplay
              "cmd_wrapped_source_review" => 0.4
            }
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy replays direct list-valued reviewed and imported command feedback" do
     operator_package = %{
       "schema_contract" => "operator_review_package.v2",
-      "source_artifact_type" => "campaign_strategy.v4",
+      "source_artifact_type" => "campaign_strategy.v5",
       "review_count" => 1,
       "provenance" => %{"trust_boundary" => "ops_review_list"},
       "rows" => [
@@ -688,14 +688,14 @@ defmodule Orbital.Replanning.Strategy.Feedback.ReviewImportCommandFeedbackReplay
                  &1["trust_boundaries"] == ["ops_import_list"])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
   test "strategy traces direct list-valued replayed operational feedback rows" do
     operator_package = %{
       "schema_contract" => "operator_review_package.v2",
-      "source_artifact_type" => "campaign_strategy.v4",
+      "source_artifact_type" => "campaign_strategy.v5",
       "review_count" => 1,
       "provenance" => %{"trust_boundary" => "ops_source_feedback_review_list"},
       "rows" => [
@@ -815,7 +815,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ReviewImportCommandFeedbackReplay
                    "prior_plan.scheduler_handoff_manifest.rows.source_operational_feedback")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -833,7 +833,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ReviewImportCommandFeedbackReplay
 
     operator_package = %{
       "schema_contract" => "operator_review_package.v2",
-      "source_artifact_type" => "campaign_strategy.v4",
+      "source_artifact_type" => "campaign_strategy.v5",
       "review_count" => 1,
       "provenance" => %{"trust_boundary" => "live_ops_review_list"},
       "rows" => [
@@ -1032,7 +1032,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ReviewImportCommandFeedbackReplay
                    "mission_state.scheduler_handoff_manifest.rows.source_review_row")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1049,7 +1049,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ReviewImportCommandFeedbackReplay
       mission_state_with_refresh_inputs()
       |> Map.put(:operator_review_package, %{
         "schema_contract" => "operator_review_package.v2",
-        "source_artifact_type" => "campaign_strategy.v4",
+        "source_artifact_type" => "campaign_strategy.v5",
         "review_count" => 1,
         "provenance" => %{"trust_boundary" => "live_ops_review_queue"},
         "rows" => [
@@ -1147,7 +1147,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ReviewImportCommandFeedbackReplay
                  &1["trust_boundaries"] == ["live_scheduler_handoff_queue"])
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

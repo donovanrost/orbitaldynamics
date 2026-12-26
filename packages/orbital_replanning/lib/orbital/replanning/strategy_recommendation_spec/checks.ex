@@ -1,6 +1,6 @@
 defmodule Orbital.Replanning.StrategyRecommendationSpec.Checks do
   @moduledoc """
-  Checks of `strategy_recommendation.v2` (also run on the recommendation embedded in a
+  Checks of `strategy_recommendation.v3` (also run on the recommendation embedded in a
   campaign strategy) beyond the shapes the specs derive.
   """
 
@@ -40,7 +40,7 @@ defmodule Orbital.Replanning.StrategyRecommendationSpec.Checks do
     |> SchemaContractField.validate_optional(
       path,
       recommendation,
-      "strategy_recommendation.v2"
+      "strategy_recommendation.v3"
     )
     |> expect_optional_type(path, recommendation, "status", :binary)
     |> expect_optional_type(path, recommendation, "authority_context", :map)

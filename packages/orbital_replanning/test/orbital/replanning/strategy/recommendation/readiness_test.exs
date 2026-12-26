@@ -125,7 +125,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.ReadinessTest do
                &(&1["type"] == risk_type and &1["severity"] == "high")
              )
 
-      assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
                Orbital.Artifact.Catalog.validate(artifact)
     end
   end
@@ -259,7 +259,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.ReadinessTest do
                &(&1["type"] == risk_type and &1["import_blocked"] == true)
              )
 
-      assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
                Orbital.Artifact.Catalog.validate(artifact)
     end
 
@@ -321,7 +321,7 @@ defmodule Orbital.Replanning.Strategy.Recommendation.ReadinessTest do
                    &1["import_status_counts"] == %{"review_required_before_import" => 1})
              )
 
-      assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+      assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
                Orbital.Artifact.Catalog.validate(review_artifact)
     end
   end

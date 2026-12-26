@@ -3,9 +3,9 @@ defmodule Orbital.CampaignEvidence.SourceEvidenceRegistry do
 
   alias Orbital.Artifact.JsonSafety
 
-  @schema_contract "local_search_source_evidence_registry.v1"
+  @schema_contract "local_search_source_evidence_registry.v2"
   @trust_boundary "caller_supplied_trusted_composition_snapshot"
-  @algorithm "erlang_term_to_binary_deterministic_sha256.v1"
+  @algorithm "orbital.term.v1"
   @fields ~w(schema_contract id trust_boundary entries)
   @entry_fields ~w(
     parameter_revision parameter_content_identity
@@ -143,12 +143,7 @@ defmodule Orbital.CampaignEvidence.SourceEvidenceRegistry do
   defp registry_id(core),
     do: "local_search_source_evidence_registry:" <> deterministic_digest(core)
 
-  defp deterministic_digest(value) do
-    value
-    |> :erlang.term_to_binary([:deterministic])
-    |> then(&:crypto.hash(:sha256, &1))
-    |> Base.encode16(case: :lower)
-  end
+  defp deterministic_digest(value), do: Orbital.Artifact.CanonicalTerm.digest!(value)
 
   defp finite_number?(value) when is_integer(value), do: true
 

@@ -25,10 +25,7 @@ defmodule Orbital.Campaign.CandidateRefresh.BuildRefreshId do
         refresh_ground_network,
         refresh_objectives
       )
-      |> :erlang.term_to_binary()
-      |> then(&:crypto.hash(:sha256, &1))
-      |> Base.encode16(case: :lower)
-      |> binary_part(0, 16)
+      |> Orbital.Artifact.CanonicalTerm.prefix!(16)
 
     "candidate_refresh:" <> encode_value(study_id) <> ":" <> hash
   end

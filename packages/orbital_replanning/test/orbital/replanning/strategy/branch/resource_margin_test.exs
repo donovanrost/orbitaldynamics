@@ -98,7 +98,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceMarginTest do
 
     assert_storage_downlink_pressure_score_terms(downlink_branch, artifact, 2)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -180,7 +180,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceMarginTest do
 
     assert_storage_downlink_pressure_score_terms(downlink_branch, artifact, 1, 1)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -250,7 +250,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceMarginTest do
 
     assert_resource_margin_pressure_score_terms(fuel_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -299,7 +299,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceMarginTest do
     assert fuel_row["fuel_margin"] == 0.1
     assert "fuel_margin_low" in fuel_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -373,7 +373,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceMarginTest do
     assert fuel_row["fuel_preservation_mode"] == true
     assert "fuel_margin_low" in fuel_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -426,7 +426,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceMarginTest do
     assert downlink_row["downlink_capacity_margin"] == 0.4
     assert "downlink_capacity_low" in downlink_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -531,7 +531,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceMarginTest do
     assert power_row["power_margin"] == 0.1
     assert "power_margin_low" in power_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -590,7 +590,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceMarginTest do
              )
            end)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -653,7 +653,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceMarginTest do
     assert "storage_margin_low" in downlink_row["resource_risk_types"]
     assert "downlink_capacity_low" in downlink_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -722,7 +722,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceMarginTest do
     assert downlink_row["storage_margin"] == 0.05
     assert downlink_row["downlink_capacity_margin"] == 0.3
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -780,7 +780,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceMarginTest do
              &(&1["type"] == "power_margin_low" and &1["value"] == 0.05)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -848,7 +848,7 @@ defmodule Orbital.Replanning.Strategy.Branch.ResourceMarginTest do
     assert thermal_row["thermal_margin_c"] == 1.5
     assert "thermal_margin_low" in thermal_row["resource_risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

@@ -1,4 +1,103 @@
-# Portable checkpoint identities
+# Portable artifact identities
+
+Choose the input before choosing the encoder. Hash exact bytes for a file,
+line, schema bundle member or other byte stream. Use **orbital.json.v1** for
+JSON document content that must agree with a compact writer. Use
+**orbital.term.v1** for typed inputs and structured identity preimages,
+including maps with non-text keys. A digest is reproducible from its specified
+inputs. A summary may omit some of those inputs. Neither digest authenticates
+the producer.
+
+## Compact JSON profile
+
+`Encoding.canonical_json/1` emits UTF-8 without normalization, indentation,
+spaces between tokens, a BOM or a trailing newline. `Encoding.content_digest/1`
+is lowercase SHA-256 of exactly those bytes. Sort object keys by unsigned
+UTF-8 bytes. Elixir callers may also supply atom keys (their names) and
+integer keys (decimal strings). Reject other keys and collisions after
+conversion. Arrays retain order. Both `nil` and `:null` values become null.
+Booleans stay booleans. Other atom values become strings, using the declared
+artifact identifier for a module. Date, Time, NaiveDateTime and DateTime
+values use their ISO 8601 strings. Other structs contribute their fields
+without the struct tag. Use the typed profile when that tag matters.
+
+Escape double quote and backslash with a backslash. Use the short escapes
+for backspace, tab, LF, form feed and CR. Other controls below U+0020 use
+`\u00XX` with uppercase hexadecimal. Leave slash, U+2028 and U+2029 literal.
+Integers use exact decimal text. For finite binary64 use shortest round-trip
+decimal digits, retaining a decimal point with at least one fractional digit.
+Preserve `-0.0`. Scientific notation has one leading digit, lowercase `e`,
+no plus sign and no exponent padding. Use it at absolute values at least
+2^53. Below that threshold use the shorter form, preferring fixed on a tie.
+For example, 1000.0 stays fixed and 10000.0 becomes `1.0e4`. A reader that
+merges integer and float tokens (including ordinary JavaScript JSON.parse)
+cannot generally reproduce either profile. Preserve the tokens and large
+integer precision.
+
+The dataset lock, JSON evidence seals and local-search certificate use this
+profile. Timeline revisions hash a streamed array in timeline, activity and
+row ID order, sorting ties by encoded row. The independent mission verifier
+checks the same vectors. Keep the NDM member format, feedback revision
+framing, schema files and dataset manifest framing when checking those
+domain contracts. A file digest includes any final newline. Checkpoint v2
+uses typed fragments even for decoded JSON, as specified below.
+
+## Typed identity derivations, version 1
+
+Use the term digest below and retain each family's textual prefix where
+present. Parentheses denote tuples and brackets denote lists. JSON object
+keys and strings are binaries. When regenerating an artifact, also regenerate
+its enclosing IDs, seals, handoffs and evidence. Old runtime-derived IDs
+cannot be converted without their inputs.
+
+| Family | Input to orbital.term.v1 |
+|---|---|
+| Authority context v2 | (contract, authority source, source revision, effective from, valid until, evaluation time), using canonical UTC strings |
+| Downlink link budget | Artifact without id after key and scalar stringification, JSON null as nil |
+| Resource state trace | JSON-safe artifact without id, with null as the atom null. Invalid rows bind (source activity, sorted reason codes), using 24 hex digits for a missing activity ID |
+| Local search and hard eligibility | Normalized numeric parameter map, registry v2 without id, search root without id, or the declared content projection. JSON null is the atom null. The algorithm field is orbital.term.v1 |
+| Campaign repair | (source plan ID, realized state without top-level model_limits, current epoch seconds, candidate source) |
+| Campaign strategy v5 | [source plan ID, mission state snapshot, strategy policy, approval policy, branches] with recommendation eligibility appended when supplied. Drop model_limits from realized_state_snapshot.v3 recursively in snapshot and branches, then apply Encoding.encode_value (null as nil) |
+| Execution policy | Normalized document without policy_fingerprint and executable_beam_digests. Policy comparisons use the normalized value's encoded bytes |
+| Candidate refresh | First 16 hex digits of the ordered tuple in [BuildRefreshId](../../packages/orbital_campaign/lib/orbital/campaign/candidate_refresh/build_refresh_id.ex), including declared policy and excluding executable build pins |
+| Feedback and objective disambiguators | First eight digits of (path, row) with index, type and subject where applicable. Contact rows use (path, index, row). Contention binds recommendation, contact, both indices and type. Timeline diffs bind timeline ID and both activity IDs, target IDs and contexts. These suffixes are scoped by the readable IDs and paths |
+| Relay path | First 12 digits over [source, relay chain, station, downlink contact, latency, limit, products, collections] |
+| Verified fleet | ReportData projection of activities, transitions, horizon and resources, with null as the atom null. Consumer conformance hashes its normalized semantic projections |
+| Environment | Source-bound dataset fields without the verification ID, BLQ rows, gravity coefficient map, admittance (rows, columns, bytes), frequency (knots, stop), weather profile nodes or (slots, monthly nodes, file SHA-256). Derived data stays bound even when file bytes are unchanged |
+| Ephemerides | (1, kernel SHA-256, target, observer, lower and upper times, axes, outputs, pieces) or (analytic model, grid, lower and upper times, outputs). OEM interpolation hashes the description without id and separately hashes source bytes |
+| Maneuvers | Targeting problem with described forces. Station keeping binds (scenario, provenance, policy module, policy identity, config) and seals continuation data excluding measurement timing and the seal itself |
+| Failed file verification | First 16 digits over (consumer, expected value) or (consumer, atom unsupported, unsupported kind) for nonportable input |
+
+Authority provenance orders evidence by encoded bytes. A datetime carries
+its fields as recursively typed evidence, including calendar, zone, offsets
+and microsecond precision. A partial-byte bitstring carries its bit count and
+base64 of the bytes padded with zero bits on the right. Replay checks padding.
+The typed representation preserves even rejected inputs without decoding
+external terms.
+
+Fleet comparison tools use incremental term hashing for large reports. The
+refined plan comparison hashes a list of (table name, rows) tuples in declared
+table order, omitting work counts. The retained-batch probe hashes the ASCII
+domain `retained_batches.v1`, a zero byte and consecutive encoded batches.
+Run `python3 -IB packages/orbital_artifact/dev/identities.py` from the root to
+check the [JSON vectors and artifact identities](../../packages/orbital_artifact/dev/identities.py).
+
+## Runtime-only data
+
+The [workspace gate](../../tools/orbital_workspace_tools/lib/orbital/workspace/identity_audit.ex)
+checks the remaining uses against a counted list. Replay prefix, path and
+job-local proof caches and orbit catalogue buckets stay VM-local. Screening
+sort runs, opportunity partitions and verification rows are temporary storage.
+Numerical propagation continuations bind opaque caller force configurations,
+including callbacks. Resume them within the same installation and job. Their
+bindings and cursor seals are transient and do not identify published output.
+Worker byte accounting uses external sizes. Cache entries, spills and heap
+sizes have no portable identity contract. The checkpoint payload is the
+separate byte-storage exception described below. Build and executable pins
+identify the installation itself.
+
+## Typed digest
+
 
 The `orbital.term.v1` digest is the lowercase hexadecimal SHA-256 of the ASCII
 bytes `orbital.term.v1`, one zero byte, and exactly one encoded value.

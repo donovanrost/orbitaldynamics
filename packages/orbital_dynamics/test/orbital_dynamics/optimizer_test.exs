@@ -33,7 +33,7 @@ defmodule OrbitalDynamics.OptimizerTest do
     assert "no_solver_execution" in local_search_model_limits
 
     assert local_search_hard_feasibility.evidence_registry_contract ==
-             "local_search_source_evidence_registry.v1"
+             "local_search_source_evidence_registry.v2"
 
     assert local_search_hard_feasibility.evidence_registry_trust_boundary ==
              "caller_supplied_trusted_composition_snapshot"

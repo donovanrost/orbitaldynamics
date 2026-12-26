@@ -465,7 +465,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ResourceProjectionTest do
     assert_resource_margin_pressure_score_terms(thermal_pressure_branch, artifact)
     assert_resource_projection_pressure_score_terms(pressure_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -542,7 +542,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ResourceProjectionTest do
              ["assumptions", "candidate_source", "operational_feedback_input_keys"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -665,7 +665,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ResourceProjectionTest do
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -780,7 +780,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.ResourceProjectionTest do
                  &1["thermal_margin_c"] == -2.25)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

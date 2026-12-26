@@ -33,7 +33,7 @@ defmodule Orbital.Replanning.Strategy.ScoringPolicyTest do
                &(&1["branch_id"] == "baseline" and &1["term_key"] == "mission_value_score")
              )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

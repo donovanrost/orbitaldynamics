@@ -15,7 +15,7 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanSpec.PolicyDecision do
   field :assumptions, :map, schema: %{"additionalProperties" => true}
 
   field :authority_context, :object, closed: true do
-    field :schema_contract, :string, required: true, const: "authority_context.v1"
+    field :schema_contract, :string, required: true, const: "authority_context.v2"
 
     field :authority_context_id, :string,
       required: true,

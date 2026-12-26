@@ -90,7 +90,7 @@ defmodule Orbital.Replanning.ArtifactSpec.RealArtifactContractsTest do
     {"operational_readiness_gate_summary.v2", GateSummarySpec},
     {"operational_readiness_report.v2", Orbital.Campaign.OperationalReadiness.ReportSpec},
     {"operator_review_package.v2", PackageSpec},
-    {"strategy_recommendation.v2", StrategyRecommendationSpec},
+    {"strategy_recommendation.v3", StrategyRecommendationSpec},
     {"timeline_feedback_report.v2", Orbital.Replanning.TimelineFeedback.ReportSpec}
   ]
 

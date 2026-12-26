@@ -381,7 +381,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 - `operator_review_package.v2` has a checked-in standalone approval plus
   realized-feedback package fixture for import-gate compatibility checks.
-- `strategy_recommendation.v2` has a checked-in standalone recommendation fixture
+- `strategy_recommendation.v3` has a checked-in standalone recommendation fixture
   covering ranked branches, tradeoffs, risks, explanation rows, schema-visible
   branch-event transition summaries, and approval requirements.
 - `strategy_branch.v2` has a checked-in standalone fixture covering branch
@@ -616,7 +616,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 ## Strategy V3 and branch exports (implemented)
 
-- `campaign_strategy.v4` and standalone `strategy_branch.v2` export nested
+- `campaign_strategy.v5` and standalone `strategy_branch.v2` export nested
   branch-event and `operational_feedback` map shapes for
   score/risk/approval/resource context, maneuver execution uncertainty feedback
   events, branch repair command-window report references, strategy
@@ -645,7 +645,7 @@ Schemas are now executable for the following artifacts and rows:
   `resource_summary.v1`, `resource_projection_report.v2`, `realized_activity.v2`,
   and `realized_state_snapshot.v3`.
 - `plan_delta.v2`, `approval_requirement.v2`, `policy_decision.v2`,
-  `strategy_recommendation.v2`, `maneuver_recommendation.v1`,
+  `strategy_recommendation.v3`, `maneuver_recommendation.v1`,
   `execution_report.v1`.
 - `objective_tradeoff_report.v1`, `ranking_comparison_report.v1`,
   `branch_comparison_report.v1`, and `optimizer_contract.v1`.
@@ -719,7 +719,7 @@ First nested coverage exists for:
 - `approval_requirement.v2`, `refreshed_window.v1`, `source_window_lineage.v1`,
   `validation_record.v1`, `remaining_horizon.v1`, `candidate_activity.v2`,
   `invalidated_candidate.v1`, `candidate_diff_report.v1`, `candidate_diff_row.v1`,
-  `plan_delta.v2`, `strategy_recommendation.v2`, `strategy_branch.v2`,
+  `plan_delta.v2`, `strategy_recommendation.v3`, `strategy_branch.v2`,
   `branch_comparison_report.v1`.
 - Standalone candidate-activity duration, eclipse-overlap, schema-enumerated
   lighting-condition/detail/model/confidence exports matching embedded refresh

@@ -44,7 +44,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetCoverageTest do
                  get_in(&1, ["repair", "reason"]) == "target_coverage_candidate_inserted")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -131,7 +131,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetCoverageTest do
              "target_branch_identity" => "coverage_morning"
            } = morning_comparison
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
 
     morning_index =
@@ -240,7 +240,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetCoverageTest do
 
     refute branch(artifact, "derived_target_coverage_target_a")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -286,7 +286,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetCoverageTest do
              }
            ] = coverage["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -333,7 +333,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetCoverageTest do
              }
            ] = coverage["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -384,7 +384,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetCoverageTest do
              }
            ] = coverage["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -430,7 +430,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetCoverageTest do
              }
            ] = coverage["candidate_plan"]["strategic_additions"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -487,7 +487,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetCoverageTest do
                  get_in(&1, ["repair", "reason"]) == "target_coverage_candidate_inserted")
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -531,7 +531,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetCoverageTest do
              "target_id" => "target_a"
            } = List.first(branch(artifact, "derived_target_coverage_target_a")["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -571,7 +571,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.TargetCoverageTest do
     refute branch(artifact, "derived_target_coverage_target_a")
     assert branch(artifact, "derived_target_coverage_target_b")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

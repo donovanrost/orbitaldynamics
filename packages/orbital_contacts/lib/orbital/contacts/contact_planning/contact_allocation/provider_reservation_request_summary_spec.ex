@@ -3,6 +3,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.ProviderReservation
 
   use Orbital.Artifact.Spec,
     contract: "contact_allocation_provider_reservation_request_summary.v2",
+    revision: 2,
     family: "contact_allocation_provider_reservation_request_summary",
     version: 2,
     nested_contracts: ["contact_allocation_report.v2"]

@@ -3,6 +3,7 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity.ReportSpec do
 
   use Orbital.Artifact.Spec,
     contract: "link_capacity_report.v2",
+    revision: 2,
     family: "link_capacity_report",
     version: 2,
     nested_contracts: []

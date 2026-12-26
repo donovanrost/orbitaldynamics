@@ -1,6 +1,6 @@
 defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.TimelineFacets do
   @moduledoc """
-  Replay rules of `campaign_strategy.v4` for the timeline facets of the branch comparison event summary (lifecycle state, publication, preconditions, dependency impact, integrity and preservation).
+  Replay rules of `campaign_strategy.v5` for the timeline facets of the branch comparison event summary (lifecycle state, publication, preconditions, dependency impact, integrity and preservation).
   """
 
   import Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.Support

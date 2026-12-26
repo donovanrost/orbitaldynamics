@@ -2,11 +2,11 @@ defmodule Orbital.Replanning.Schema.StrategyRecommendationContractsTest do
   use ExUnit.Case, async: true
 
   test "exports nested strategy recommendation schemas" do
-    assert {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("strategy_recommendation.v2")
+    assert {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("strategy_recommendation.v3")
 
-    recommendation = read_json!("study_results/strategy_recommendation_v2.json")
+    recommendation = read_json!("study_results/strategy_recommendation_v3.json")
 
-    assert {:ok, %{"schema_contract" => "strategy_recommendation.v2"}} =
+    assert {:ok, %{"schema_contract" => "strategy_recommendation.v3"}} =
              Orbital.Artifact.Catalog.validate(recommendation)
 
     assert %{

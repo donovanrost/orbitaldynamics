@@ -1430,14 +1430,7 @@ defmodule Orbital.Optimization.LocalSearchCertificate do
     case JsonSafety.errors(value) do
       [] ->
         try do
-          digest =
-            value
-            |> canonical_json_iodata()
-            |> IO.iodata_to_binary()
-            |> then(&:crypto.hash(:sha256, &1))
-            |> Base.encode16(case: :lower)
-
-          {:ok, digest}
+          {:ok, Orbital.Artifact.Encoding.content_digest(value)}
         rescue
           _error -> {:error, identity_failure("identity_encoding_failed")}
         catch
@@ -1447,30 +1440,6 @@ defmodule Orbital.Optimization.LocalSearchCertificate do
       issues ->
         {:error, identity_failure("identity_input_not_strict_json", issues)}
     end
-  end
-
-  defp canonical_json_iodata(:null), do: "null"
-  defp canonical_json_iodata(nil), do: "null"
-
-  defp canonical_json_iodata(value)
-       when is_boolean(value) or is_binary(value) or is_number(value),
-       do: :json.encode(value)
-
-  defp canonical_json_iodata(values) when is_list(values) do
-    encoded = values |> Enum.map(&canonical_json_iodata/1) |> Enum.intersperse(",")
-    ["[", encoded, "]"]
-  end
-
-  defp canonical_json_iodata(%{} = map) do
-    encoded =
-      map
-      |> Enum.sort_by(fn {key, _value} -> key end)
-      |> Enum.map(fn {key, value} ->
-        [:json.encode(key), ":", canonical_json_iodata(value)]
-      end)
-      |> Enum.intersperse(",")
-
-    ["{", encoded, "}"]
   end
 
   defp finite_sum!(values, message) do

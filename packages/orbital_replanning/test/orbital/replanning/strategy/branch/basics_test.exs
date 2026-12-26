@@ -102,7 +102,7 @@ defmodule Orbital.Replanning.Strategy.Branch.BasicsTest do
     right = strategy(prior_plan, request)
 
     assert left == right
-    assert left["schema_version"] == 4
+    assert left["schema_version"] == 5
     assert is_binary(left["strategy_metadata"]["strategy_id"])
   end
 
@@ -387,7 +387,7 @@ defmodule Orbital.Replanning.Strategy.Branch.BasicsTest do
     assert lineage_row["combined_source_branch_ids"] == ["branch_a", "branch_b", "branch_z"]
     assert lineage_row["branch_event_trust_boundary_status_counts"] == %{"declared" => 1}
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -558,7 +558,7 @@ defmodule Orbital.Replanning.Strategy.Branch.BasicsTest do
 
     assert %{
              "schema_contract" => "operator_review_package.v2",
-             "source_artifact_type" => "campaign_strategy.v4",
+             "source_artifact_type" => "campaign_strategy.v5",
              "realized_feedback_count" => 0,
              "recommendation_count" => 1,
              "review_count" => review_count,
@@ -583,7 +583,7 @@ defmodule Orbital.Replanning.Strategy.Branch.BasicsTest do
 
     assert %{
              "schema_contract" => "scheduler_handoff_manifest.v2",
-             "source_artifact_type" => "campaign_strategy.v4",
+             "source_artifact_type" => "campaign_strategy.v5",
              "source_artifact_id" => strategy_id,
              "row_count" => row_count,
              "ready_count" => ready_count,

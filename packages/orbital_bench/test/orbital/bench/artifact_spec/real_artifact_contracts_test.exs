@@ -53,7 +53,7 @@ defmodule Orbital.Bench.ArtifactSpec.RealArtifactContractsTest do
     {"campaign_plan.v2", CampaignPlanSpec},
     {"campaign_repair.v3", CampaignRepairSpec},
     {"campaign_request_lint.v1", RequestLintSpec},
-    {"campaign_strategy.v4", CampaignStrategySpec},
+    {"campaign_strategy.v5", CampaignStrategySpec},
     {"constraint_report.v1", ConstraintReportSpec},
     {"objective_satisfaction_report.v1", ObjectiveSatisfactionReportSpec},
     {"objective_tradeoff_report.v1", ObjectiveTradeoffReportSpec},
@@ -72,9 +72,9 @@ defmodule Orbital.Bench.ArtifactSpec.RealArtifactContractsTest do
       &(is_map(&1) and &1["schema_version"] == 3 and is_list(&1["activities"]) and
           is_list(&1["deltas"]) and is_map(&1["realized_state_snapshot"]))
 
-  defp matcher("campaign_strategy.v4", _spec),
+  defp matcher("campaign_strategy.v5", _spec),
     do:
-      &(is_map(&1) and &1["schema_version"] == 4 and is_list(&1["branches"]) and
+      &(is_map(&1) and &1["schema_version"] == 5 and is_list(&1["branches"]) and
           is_map(&1["recommendation"]) and is_map(&1["strategy_policy"]))
 
   defp matcher("campaign_plan.v2", _spec),

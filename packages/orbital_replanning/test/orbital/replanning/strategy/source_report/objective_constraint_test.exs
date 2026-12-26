@@ -156,7 +156,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.ObjectiveConstraintTest do
              "mission_state.source_score_term_report"
            ]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 end

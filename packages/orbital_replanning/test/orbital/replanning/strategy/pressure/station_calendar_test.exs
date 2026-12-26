@@ -434,7 +434,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.StationCalendarTest do
              "trust_boundary" => "cadence_station_calendar_review"
            } = List.first(import_branch["events"])
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -583,7 +583,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.StationCalendarTest do
              }
            ] = provider_contention_branch["events"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -784,7 +784,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.StationCalendarTest do
 
     assert_station_calendar_pressure_score_terms(reserved_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -919,7 +919,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.StationCalendarTest do
 
     assert result_row["branch_event_trust_boundary_status_counts"] == %{"declared" => 1}
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -1001,7 +1001,7 @@ defmodule Orbital.Replanning.Strategy.Pressure.StationCalendarTest do
            |> Enum.map(& &1["ground_station_id"])
            |> Enum.sort() == ["equator_prime", "polar_prime"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

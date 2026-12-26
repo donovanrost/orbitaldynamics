@@ -277,7 +277,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.LinkCapacityTest do
                  &1["term_key"] == "link_capacity_pressure_penalty" and &1["value"] < 0.0)
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -439,7 +439,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.LinkCapacityTest do
       assert source_path in link_capacity_source_paths
     end
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -594,7 +594,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.LinkCapacityTest do
 
     assert "downlink_completion_gap" in urgent_row["risk_types"]
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -808,7 +808,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.LinkCapacityTest do
 
     assert Enum.all?(relay_pressure_rows, &("relay_data_path_pressure" in &1["risk_types"]))
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

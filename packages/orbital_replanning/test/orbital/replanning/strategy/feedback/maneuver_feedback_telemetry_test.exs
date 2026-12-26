@@ -117,7 +117,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ManeuverFeedbackTelemetryTest do
 
     assert maneuver_event["maneuver_success_factor"] == 0.0
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 

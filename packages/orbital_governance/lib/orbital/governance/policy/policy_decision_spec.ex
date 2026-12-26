@@ -3,9 +3,10 @@ defmodule Orbital.Governance.Policy.PolicyDecisionSpec do
 
   use Orbital.Artifact.Spec,
     contract: "policy_decision.v2",
+    revision: 2,
     family: "policy_decision",
     version: 2,
-    nested_contracts: ["approval_requirement.v2", "authority_context.v1"]
+    nested_contracts: ["approval_requirement.v2", "authority_context.v2"]
 
   schema_contract_field()
 
@@ -32,7 +33,7 @@ defmodule Orbital.Governance.Policy.PolicyDecisionSpec do
   field(:eligibility_status, :string)
 
   field :authority_context, :object, closed: true do
-    field(:schema_contract, :string, required: true, const: "authority_context.v1")
+    field(:schema_contract, :string, required: true, const: "authority_context.v2")
 
     field(:authority_context_id, :string,
       required: true,

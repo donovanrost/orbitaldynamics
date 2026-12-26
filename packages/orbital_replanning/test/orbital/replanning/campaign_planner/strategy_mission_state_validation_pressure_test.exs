@@ -89,7 +89,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyMissionStateValidationPress
              ["assumptions", "candidate_source", "source_report_input_paths"]
            )
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -160,7 +160,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyMissionStateValidationPress
 
     assert_candidate_rejection_pressure_score_terms(rejection_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -272,7 +272,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyMissionStateValidationPress
 
     assert_provider_counteroffer_pressure_score_terms(counteroffer_branch, artifact)
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
@@ -352,7 +352,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyMissionStateValidationPress
 
     assert_validation_refresh_pressure_score_terms(schema_branch, artifact, "schema_validation")
 
-    assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =
+    assert {:ok, %{"schema_contract" => "campaign_strategy.v5", "status" => "pass"}} =
              Orbital.Artifact.Catalog.validate(artifact)
   end
 
