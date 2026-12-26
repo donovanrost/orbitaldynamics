@@ -182,7 +182,7 @@ pub fn run(
     initial: Window,
     explicit: bool,
     cap: usize,
-    order: usize,
+    adaptive: bool,
     profile: bool,
 ) -> Option<ResultMap> {
     let grid = if explicit { 1000 } else { 101 };
@@ -205,8 +205,9 @@ pub fn run(
         .map(|i| a + (b - a) * (i as f64 / (grid - 1) as f64))
         .collect();
     times[grid - 1] = b;
-    let nodes = rule(order);
+    let nodes = rule();
     let mut stats = Stats {
+        adaptive,
         profile,
         ..Stats::default()
     };
@@ -247,6 +248,10 @@ pub fn run(
         segment_s: limits,
         reason,
         profile_ns: (stats.pop_ns, stats.sphere_ns),
+        setup_ns: stats.setup_ns,
+        fallback_ns: stats.fallback_ns,
+        steps: stats.steps,
+        work: stats.work,
         ..ResultMap::default()
     };
     if s.is_empty() {

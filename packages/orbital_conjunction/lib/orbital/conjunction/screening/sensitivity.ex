@@ -86,7 +86,7 @@ defmodule Orbital.Conjunction.Screening.Sensitivity do
       row["error"] ->
         %{"status" => "skipped", "reason" => "alternative_unavailable"}
 
-      !selected["lebedev_points"] ->
+      !selected["evaluated?"] ->
         %{"status" => "skipped", "reason" => "selected_not_evaluated"}
 
       row["pc3d"]["status"] == "converged" ->
@@ -112,7 +112,7 @@ defmodule Orbital.Conjunction.Screening.Sensitivity do
 
       nc =
         p["radius_sensitivity"]["pc3d"] == "when_evaluated" &&
-          u["recomputed"]["pc3d"]["lebedev_points"]
+          u["recomputed"]["pc3d"]["evaluated?"]
 
       Enum.all?(candidates, fn {_, m} -> is_number(m) and m >= 0 end) and
         source == Encoding.stringify_keys(radius["source"]) and

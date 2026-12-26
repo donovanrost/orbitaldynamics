@@ -7,24 +7,35 @@ defmodule Orbital.Conjunction.Pc3D do
   alias Orbital.Conjunction.{Covariance, Pc3DNative}
   alias Orbital.Foundation.Matrix
   @max 8192
+  @default_sphere :adaptive
   @model :two_body_equinoctial_gaussian_at_tca
 
-  @doc "Evaluate a specified interval in seconds around TCA, even at zero relative speed."
-  def evaluate(p, cp, s, cs, r, {lo, hi} = window)
+  @doc """
+  Evaluate a specified interval in seconds around TCA, even at zero relative speed.
+  Select the sphere rule with `sphere: :adaptive` or `sphere: :lebedev_5810`.
+  """
+  def evaluate(p, cp, s, cs, r, window, opts \\ [])
+
+  def evaluate(p, cp, s, cs, r, {lo, hi} = window, opts)
       when is_number(lo) and is_number(hi) and lo < 0 and hi > 0 do
     with :ok <- Orbital.Conjunction.Encounter.validate_pair(p, s, r) do
-      assess(p, cp, s, cs, r, nil, nil, window_s: window)
+      if is_list(opts) and valid?(opts) and Keyword.keys(opts) -- [:sphere] == [] do
+        assess(p, cp, s, cs, r, nil, nil, Keyword.put(opts, :window_s, window))
+      else
+        {:error, :invalid_diagnostic_options}
+      end
     end
   end
 
-  def evaluate(_, _, _, _, _, _), do: {:error, :invalid_window}
+  def evaluate(_, _, _, _, _, _, _), do: {:error, :invalid_window}
 
   @doc false
   def valid?(value) when value in [nil, false, true], do: true
 
   def valid?(opts) do
     Keyword.keyword?(opts) and
-      Keyword.keys(opts) -- [:mode, :window_s, :max_evaluations, :long_encounter_s] == [] and
+      Keyword.keys(opts) -- [:mode, :window_s, :max_evaluations, :long_encounter_s, :sphere] == [] and
+      Keyword.get(opts, :sphere, @default_sphere) in [:adaptive, :lebedev_5810] and
       Keyword.get(opts, :mode, :always) in [:always, :triggered] and
       Keyword.get(opts, :max_evaluations, @max) in 1..@max and
       (is_nil(opts[:long_encounter_s]) or
@@ -55,7 +66,7 @@ defmodule Orbital.Conjunction.Pc3D do
         {Map.merge(evidence, %{status: :skipped, reason: :not_triggered}), nil}
       else
         result = integrate(prepared, r, nominal, evidence)
-        {result, if(Map.has_key?(result, :lebedev_points), do: prepared)}
+        {result, if(result[:evaluated?], do: prepared)}
       end
     else
       {:error, reason} -> {failed_setup(v, opts, reason), nil}
@@ -84,6 +95,8 @@ defmodule Orbital.Conjunction.Pc3D do
       true ->
         {l, h} = window
 
+        mode = Keyword.get(opts, :sphere, @default_sphere)
+
         result =
           Pc3DNative.calculate(
             pa,
@@ -92,10 +105,10 @@ defmodule Orbital.Conjunction.Pc3D do
             {l * 1.0, h * 1.0},
             opts[:window_s] != nil,
             Keyword.get(opts, :max_evaluations, @max),
-            nil
+            %{adaptive: mode == :adaptive, profile: false}
           )
 
-        report(evidence, result)
+        report(evidence, result, mode)
     end
   end
 
@@ -121,6 +134,7 @@ defmodule Orbital.Conjunction.Pc3D do
       method: :hall_3d_nc,
       model: @model,
       evaluations: 0,
+      evaluated?: false,
       trigger: trigger,
       usage: usage,
       variation_skipped?: v[:status] == :skipped
@@ -200,10 +214,23 @@ defmodule Orbital.Conjunction.Pc3D do
         do: name
   end
 
-  defp report(base, res) do
+  defp report(base, res, mode) do
+    w = res.work
+
+    sphere = %{
+      rule: mode,
+      calls: w.calls,
+      adaptive_samples: w.accepted,
+      fallbacks: Map.take(w, [:density, :velocity, :estimate]),
+      mean_nodes: if(w.calls > 0, do: w.total_nodes / w.calls, else: 0.0),
+      max_nodes: w.max_nodes,
+      tolerance: if(mode == :adaptive and w.calls > 0, do: w.tolerance),
+      max_error_estimate: if(w.accepted > 0, do: w.max_error)
+    }
+
     details =
       Map.merge(base, Map.take(res, [:evaluations, :refinements, :pop_iterations, :pop_failures]))
-      |> Map.merge(%{lebedev_points: 5810, retrograde_reoriented?: res.reoriented})
+      |> Map.merge(%{evaluated?: true, sphere: sphere, retrograde_reoriented?: res.reoriented})
 
     case res.reason do
       "below_numerical_range" ->

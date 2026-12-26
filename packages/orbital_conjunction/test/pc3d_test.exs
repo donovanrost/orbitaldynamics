@@ -28,6 +28,8 @@ defmodule Orbital.Conjunction.Pc3DTest do
             [{p, a}, {s, b}] = objects(row, ref)
             window = {-half, half}
             actual = Pc3D.evaluate(p, a, s, b, r, window)
+            fixed = Pc3D.evaluate(p, a, s, b, r, window, sphere: :lebedev_5810)
+            compare_rules(actual, fixed, id)
 
             if id in ~w(Spreadsheet1 Spreadsheet2 Spreadsheet4 Spreadsheet8 Spreadsheet9 Spreadsheet10 Spreadsheet11) do
               {:ok, n} =
@@ -52,6 +54,8 @@ defmodule Orbital.Conjunction.Pc3DTest do
           else
             {:ok, msg} = Orbital.Ccsds.Cdm.decode(messages[id], profile: :producer)
             {:ok, n} = Cdm.assess(msg, radius_km: r, pc3d: true)
+            {:ok, fixed} = Cdm.assess(msg, radius_km: r, pc3d: [sphere: :lebedev_5810])
+            compare_rules(n.pc3d, fixed.pc3d, id)
             assert n.pc3d.status == :converged, id
 
             assert (n.pc3d.offset > 0.75 or n.pc3d.extended > 0.5 or n.pc3d.sharp_integrand?) ==
@@ -74,8 +78,60 @@ defmodule Orbital.Conjunction.Pc3DTest do
 
     assert length(results) == 65
 
+    # Resolving the grazing layer moves the borderline workbook count
+    # just inside its published 95% interval.
     assert for({id, true} <- results, do: String.split(id, "_") |> hd()) ==
-             ~w(000025994 000040115 000043613 Spreadsheet12)
+             ~w(000040115 000043613 Spreadsheet12)
+  end
+
+  defp compare_rules(actual, fixed, id) do
+    assert actual.evaluated? and fixed.evaluated?
+    assert fixed.sphere.rule == :lebedev_5810
+    assert fixed.sphere.adaptive_samples == 0
+    assert fixed.sphere.mean_nodes == 5810.0
+    assert fixed.sphere.max_error_estimate == nil
+    assert actual.sphere.rule == :adaptive
+    w = actual.sphere
+    assert w.calls == w.adaptive_samples + Enum.sum(Map.values(w.fallbacks))
+    assert w.mean_nodes <= w.max_nodes
+    if w.adaptive_samples > 0, do: assert(w.max_error_estimate <= w.tolerance)
+
+    assert Map.take(actual, [:status, :reason, :review?, :sharp_integrand?]) ==
+             Map.take(fixed, [:status, :reason, :review?, :sharp_integrand?]),
+           id
+
+    if w.adaptive_samples == 0 do
+      assert Map.drop(actual, [:sphere]) === Map.drop(fixed, [:sphere]), id
+    end
+
+    assert_in_delta actual.nc, fixed.nc, 1.0e-15 + 5.0e-4 * abs(fixed.nc), id
+  end
+
+  test "supplementary geometries preserve fixed results or rejection reasons" do
+    refs = read("pc3d.json")
+
+    for row <- read("offset_variation.json"), id = row["id"], not is_map(refs[id]) do
+      [{p, a}, {s, b}] = objects(row, nil)
+      r = row["radius_km"]
+      {:ok, nominal} = Conjunction.assess(p, a, s, b, r)
+
+      window =
+        case nominal.coppola_bounds_s do
+          {l, h} -> {l + nominal.linear_tca_offset_s, h + nominal.linear_tca_offset_s}
+          _ -> {-1.0, 1.0}
+        end
+
+      [fixed, adaptive] =
+        for adaptive <- [false, true] do
+          Pc3DNative.calculate(pack(p, a), pack(s, b), r, window, false, 8192, %{
+            adaptive: adaptive,
+            profile: false
+          })
+        end
+
+      assert fixed.reason == adaptive.reason, id
+      assert_in_delta adaptive.nc, fixed.nc, 1.0e-15 + 5.0e-4 * abs(fixed.nc), id
+    end
   end
 
   test "cost caps, non-SPD input and missing velocity blocks retain the nominal assessment" do
@@ -86,6 +142,11 @@ defmodule Orbital.Conjunction.Pc3DTest do
     run = fn cov, opt ->
       Conjunction.assess(p, {:inertial, cov}, s, b, row["radius_km"], pc3d: opt)
     end
+
+    assert {:error, :invalid_diagnostic_options} = run.(a, sphere: :unknown)
+
+    assert {:error, :invalid_diagnostic_options} =
+             Pc3D.evaluate(p, {:inertial, a}, s, b, 0.01, {-1, 1}, sphere: :unknown)
 
     {:ok, original} = run.(a, false)
     {:ok, limited} = run.(a, max_evaluations: 1)

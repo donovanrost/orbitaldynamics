@@ -210,6 +210,22 @@ task =
 
       fn -> Enum.each(1..n, fn _ -> {:ok, _} = Screening.run(input, p, settings) end) end
 
+    "latency" ->
+      fn ->
+        generate.()
+        |> Enum.map(fn {name, bytes} ->
+          {:ok, msg} = Orbital.Ccsds.Cdm.decode(bytes, profile: profile)
+          {:ok, tca} = Assessment.tai(msg.relative["TCA"])
+          {:ok, created} = Assessment.tai(msg.header.creation_date)
+
+          {us, _} =
+            :timer.tc(fn -> Assessment.build(name, msg, created, tca, 0, p.fields, nil) end)
+
+          {us, name}
+        end)
+        |> Enum.max()
+      end
+
     "assess" ->
       {:ok, msg} = Orbital.Ccsds.Cdm.decode(template)
       {:ok, tca} = Assessment.tai(msg.relative["TCA"])
@@ -269,7 +285,7 @@ task =
       end
   end
 
-samples = if stage == "build", do: 1, else: 3
+samples = if stage in ~w(build latency), do: 1, else: 3
 
 trials =
   for _ <- 1..samples do

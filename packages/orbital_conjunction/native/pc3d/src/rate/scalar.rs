@@ -125,7 +125,7 @@ fn workbook_sample() {
         ]),
         radius: 0.01,
     };
-    compare(sphere, rule(5810), &mut Vec::new());
+    compare(sphere, rule(), &mut Vec::new());
 }
 
 #[test]
@@ -139,7 +139,7 @@ fn grazing_underflow_and_zero_flux() {
         conditional: M::zeros(),
         radius: 0.01,
     };
-    let nodes = rule(5810);
+    let nodes = rule();
     compare(sphere, nodes, &mut scratch);
     assert!(scratch.iter().all(|&f| f == 0.));
     sphere.conditional = M::identity();
@@ -169,10 +169,6 @@ fn random_spheres_match_each_flux_in_order() {
             conditional: b * b.transpose() * 10f64.powi(-(i % 12)),
             radius: 0.01,
         };
-        compare(
-            sphere,
-            rule([1202, 2702, 5810][i as usize % 3]),
-            &mut scratch,
-        );
+        compare(sphere, rule(), &mut scratch);
     }
 }

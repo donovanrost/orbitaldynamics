@@ -8,6 +8,11 @@ use orbit::*;
 
 #[derive(Default)]
 struct Stats {
+    adaptive: bool,
+    work: rate::Work,
+    setup_ns: u64,
+    fallback_ns: u64,
+    steps: Vec<usize>,
     flux: Vec<f64>,
     iterations: usize,
     failures: usize,
@@ -19,6 +24,10 @@ struct Stats {
 #[derive(Default, rustler::NifMap)]
 #[rustler(encode)]
 struct ResultMap {
+    work: rate::Work,
+    setup_ns: u64,
+    fallback_ns: u64,
+    steps: Vec<usize>,
     reason: &'static str,
     nc: f64,
     segment_s: (f64, f64),
@@ -36,6 +45,13 @@ struct ResultMap {
     profile_ns: (u64, u64),
 }
 
+#[derive(rustler::NifMap)]
+#[rustler(decode)]
+struct Options {
+    adaptive: bool,
+    profile: bool,
+}
+
 #[rustler::nif(schedule = "DirtyCpu")]
 fn calculate(
     a: Vec<f64>,
@@ -44,14 +60,13 @@ fn calculate(
     window: (f64, f64),
     explicit: bool,
     cap: usize,
-    bench: Option<usize>,
+    options: Options,
 ) -> ResultMap {
     let fail = |reason| ResultMap {
         reason,
         ..ResultMap::default()
     };
-    let order = bench.unwrap_or(5810);
-    if a.len() != 42 || b.len() != 42 || cap > 8192 || !matches!(order, 1202 | 2702 | 5810) {
+    if a.len() != 42 || b.len() != 42 || cap > 8192 {
         return fail("invalid_input");
     }
     let pair = match prepare(&a, &b) {
@@ -64,8 +79,8 @@ fn calculate(
         window,
         explicit,
         cap,
-        order,
-        bench.is_some(),
+        options.adaptive,
+        options.profile,
     )
     .unwrap_or_else(|| fail("numerical_range"));
     result.reoriented = pair.rotated;

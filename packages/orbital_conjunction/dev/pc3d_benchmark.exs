@@ -63,7 +63,7 @@ for row <- rows do
         end
       end
 
-    for order <- [5810, 2702, 1202] do
+    for mode <- [:lebedev_5810, :adaptive] do
       {us, out} =
         :timer.tc(fn ->
           Pc3DNative.calculate(
@@ -73,7 +73,7 @@ for row <- rows do
             window,
             half != nil,
             8192,
-            order
+            %{adaptive: mode == :adaptive, profile: true}
           )
         end)
 
@@ -83,7 +83,13 @@ for row <- rows do
         JSON.encode!(%{
           id: id,
           us: us,
-          order: order,
+          mode: mode,
+          work: out.work,
+          steps: out.steps,
+          setup: out.setup_ns / 1000,
+          fallback: out.fallback_ns / 1000,
+          peak_time: out.t_peak_s,
+          rotated: out.reoriented,
           nc: out.nc,
           error: if(ref, do: out.nc / ref["nc"] - 1),
           reason: out.reason,

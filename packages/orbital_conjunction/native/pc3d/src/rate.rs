@@ -13,14 +13,14 @@ pub struct Nodes {
     weight: Vec<f64>,
 }
 
-pub fn rule(order: usize) -> &'static Nodes {
-    static RULES: [OnceLock<Nodes>; 3] = [const { OnceLock::new() }; 3];
-    let (slot, rows) = match order {
-        1202 => (0, RULE_1202),
-        2702 => (1, RULE_2702),
-        _ => (2, RULE_5810),
-    };
-    RULES[slot].get_or_init(|| {
+mod adaptive;
+pub use adaptive::Work;
+
+pub fn rule() -> &'static Nodes {
+    static RULE: OnceLock<Nodes> = OnceLock::new();
+    RULE.get_or_init(|| {
+        let rows = RULE_5810;
+        let order = 5810;
         let mut out = Vec::new();
         for &[a, b, c, w] in rows {
             let start = out.len();
@@ -212,7 +212,7 @@ pub fn sample(
         conditional,
         radius,
     };
-    let (rate, active) = sphere.sum(nodes, &mut stats.flux);
+    let (rate, active) = sphere.integrate(nodes, stats);
     s.rate = rate * normalization;
     s.active = active;
     if let Some(t) = start {
@@ -232,6 +232,7 @@ struct Sphere {
 }
 
 impl Sphere {
+    #[inline(always)]
     fn sum(&self, nodes: &Nodes, flux: &mut Vec<f64>) -> (f64, usize) {
         let Self {
             r,
@@ -277,6 +278,7 @@ impl Sphere {
             let xs = &nodes.x[base..end];
             let ys = &nodes.y[base..end];
             let zs = &nodes.z[base..end];
+            let weights = &nodes.weight[base..end];
             for j in 0..xs.len() {
                 let (x, y, z) = (xs[j], ys[j], zs[j]);
                 let n = V::new(x, y, z);
@@ -288,7 +290,7 @@ impl Sphere {
                 exponents[j] = -0.5 * d.dot(&(inv * d));
             }
             for j in 0..xs.len() {
-                let weight = nodes.weight[base + j];
+                let weight = weights[j];
                 let projection = projections[j];
                 let speed = speeds[j];
                 if projection.abs() > band {
@@ -346,18 +348,16 @@ mod tests {
     }
     #[test]
     fn sphere_moments() {
-        for order in [1202, 2702, 5810] {
-            let nodes = rule(order);
-            for power in [0, 2, 4, 10] {
-                let actual: f64 = nodes
-                    .x
-                    .iter()
-                    .zip(&nodes.weight)
-                    .map(|(x, w)| 2. * w * x.powi(power))
-                    .sum();
-                let expected = 4. * std::f64::consts::PI / (power + 1) as f64;
-                assert!((actual - expected).abs() < 1e-12);
-            }
+        let nodes = rule();
+        for power in [0, 2, 4, 10] {
+            let actual: f64 = nodes
+                .x
+                .iter()
+                .zip(&nodes.weight)
+                .map(|(x, w)| 2. * w * x.powi(power))
+                .sum();
+            let expected = 4. * std::f64::consts::PI / (power + 1) as f64;
+            assert!((actual - expected).abs() < 1e-12);
         }
     }
 }

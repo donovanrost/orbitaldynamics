@@ -1,0 +1,355 @@
+// Integrate in azimuth and cosine of polar angle about the conditional velocity.
+// Equal azimuth spacing makes the antipode of each positive cosine a node too.
+use super::*;
+use std::f64::consts::TAU;
+
+pub const TOL: f64 = 1e-6;
+
+#[derive(Default, rustler::NifMap)]
+#[rustler(encode)]
+pub struct Work {
+    calls: usize,
+    accepted: usize,
+    density: usize,
+    velocity: usize,
+    estimate: usize,
+    total_nodes: usize,
+    max_nodes: usize,
+    max_error: f64,
+    tolerance: f64,
+}
+
+struct Frame {
+    axis: V,
+    x: V,
+    y: V,
+    width: f64,
+    speed: f64,
+}
+
+enum Guard {
+    Density,
+    Velocity,
+}
+
+impl Sphere {
+    fn frame(&self) -> Result<Frame, Guard> {
+        // Removing the isotropic part leaves the eigenvalue spread unchanged.
+        // The spectral diameter is at most sqrt(2) times the Frobenius norm.
+        let spread = (self.inv - M::identity() * (self.inv.trace() / 3.)).norm();
+        let range = 2. * self.radius * (self.inv * self.r).norm()
+            + self.radius.powi(2) * std::f64::consts::FRAC_1_SQRT_2 * spread;
+        if !range.is_finite() || range > 20. {
+            return Err(Guard::Density);
+        }
+        let speed = self.linear_v.norm();
+        // Bound |R nᵀβn| and sqrt(nᵀC′n) for every unit direction.
+        // Outside this interval the mean has known sign, at least 8σ from zero.
+        let width = (self.radius * self.beta.norm() + 8. * self.conditional.norm().sqrt()) / speed;
+        if !speed.is_finite() || speed < 1e-12 || !(0. < width && width < 0.25) {
+            return Err(Guard::Velocity);
+        }
+        let axis = self.linear_v / speed;
+        let x = axis
+            .cross(&if axis.x.abs() < 0.9 { V::x() } else { V::y() })
+            .normalize();
+        Ok(Frame {
+            axis,
+            x,
+            y: axis.cross(&x),
+            width,
+            speed,
+        })
+    }
+
+    // Keep the adaptive trials separate from the vectorized reference loop.
+    #[inline(never)]
+    fn trial(&self, stats: &mut Stats, cost: &mut usize) -> Option<(f64, usize)> {
+        let work = &mut stats.work;
+        let mut accepted = None;
+        work.tolerance = TOL;
+        let start = stats.profile.then(Instant::now);
+        let frame = self.frame();
+        if let Some(t) = start {
+            stats.setup_ns += t.elapsed().as_nanos() as u64;
+        }
+        match frame {
+            Err(Guard::Density) => work.density += 1,
+            Err(Guard::Velocity) => work.velocity += 1,
+            Ok(frame) => {
+                // Positive flux makes the initial comparison against zero
+                // fail. Compare intervals separately to avoid cancellation.
+                let mut last = [0.; 2];
+                let rules = products();
+                let narrow = frame.width < 0.002;
+                for (stage, outer) in rules[3..].iter().enumerate() {
+                    // The grazing integral scales quadratically with its
+                    // width. Resolve it independently of the broad panel.
+                    let inner = if narrow { &rules[stage] } else { outer };
+                    *cost += 2 * (inner.size() + outer.size());
+                    stats.flux.clear();
+                    let parts = [
+                        self.panel(&frame, inner, true, &mut stats.flux),
+                        self.panel(&frame, outer, false, &mut stats.flux),
+                    ];
+                    let rate = parts[0] + parts[1];
+                    let error = ((parts[0] - last[0]).abs() + (parts[1] - last[1]).abs()) / rate;
+                    if rate.is_normal() && error <= TOL {
+                        work.accepted += 1;
+                        work.max_error = work.max_error.max(error);
+                        let peak = stats.flux.chunks_exact(2).map(|p| p[0]).fold(0., f64::max);
+                        // Match the fixed warning's area scale despite the
+                        // nonuniform latitude spacing and narrow grazing band.
+                        let area: f64 = stats
+                            .flux
+                            .chunks_exact(2)
+                            .filter(|p| p[0] > peak * 1e-3)
+                            .map(|p| p[1])
+                            .sum();
+                        accepted = Some((rate, (area * 5810. / (2. * TAU)).round() as usize));
+                        break;
+                    }
+                    last = parts;
+                }
+                if accepted.is_none() {
+                    work.estimate += 1;
+                }
+            }
+        }
+
+        accepted
+    }
+
+    #[inline(always)]
+    pub(super) fn integrate(&self, nodes: &Nodes, stats: &mut Stats) -> (f64, usize) {
+        let mut cost = 0;
+        let trial = if stats.adaptive {
+            self.trial(stats, &mut cost)
+        } else {
+            None
+        };
+        let result = if let Some(result) = trial {
+            result
+        } else {
+            cost += 5810;
+            let start = (stats.profile && stats.adaptive).then(Instant::now);
+            let result = self.sum(nodes, &mut stats.flux);
+            if let Some(t) = start {
+                stats.fallback_ns += t.elapsed().as_nanos() as u64;
+            }
+            result
+        };
+        let work = &mut stats.work;
+        work.calls += 1;
+        if stats.profile {
+            stats.steps.push(cost);
+        }
+        work.total_nodes += cost;
+        work.max_nodes = work.max_nodes.max(cost);
+        result
+    }
+
+    fn panel(&self, frame: &Frame, rule: &Product, grazing: bool, flux: &mut Vec<f64>) -> f64 {
+        let mut sum = 0.;
+        let (lo, length) = if grazing {
+            (0., frame.width)
+        } else {
+            (frame.width, 1. - frame.width)
+        };
+        let scale = length * TAU / rule.azimuth.len() as f64;
+        for &(cos, sin) in &rule.azimuth {
+            let transverse = frame.x * cos + frame.y * sin;
+            for &(u, w) in rule.polar {
+                let z = lo + length * u;
+                let n = frame.axis * z + transverse * (1. - z * z).sqrt();
+                let weight = w * scale;
+                let shift = self.radius * n.dot(&(self.beta * n));
+                let projection = frame.speed * z;
+                let mut add = |sign: f64, inward: f64| {
+                    let d = n * (sign * self.radius) - self.r;
+                    let f = inward * (-0.5 * d.dot(&(self.inv * d))).exp();
+                    sum += weight * f;
+                    flux.extend_from_slice(&[f, weight]);
+                };
+                if !grazing {
+                    // Beyond the grazing interval the opposite tail is below eight sigma.
+                    add(-1., projection - shift);
+                } else {
+                    let sigma = n.dot(&(self.conditional * n)).max(0.).sqrt();
+                    for sign in [-1., 1.] {
+                        let mean = shift + sign * projection;
+                        if mean <= -8. * sigma {
+                            add(sign, -mean);
+                        } else if mean < 38. * sigma {
+                            let z = mean / sigma;
+                            let speed = sigma * 0.3989422804014327 * (-0.5 * z * z).exp()
+                                - 0.5 * mean * libm::erfc(z * std::f64::consts::FRAC_1_SQRT_2);
+                            add(sign, speed.max(0.));
+                        }
+                    }
+                }
+            }
+        }
+        sum
+    }
+}
+
+struct Product {
+    polar: &'static [(f64, f64)],
+    azimuth: Vec<(f64, f64)>,
+}
+
+impl Product {
+    fn size(&self) -> usize {
+        self.polar.len() * self.azimuth.len()
+    }
+}
+
+fn products() -> &'static [Product] {
+    static RULES: OnceLock<Vec<Product>> = OnceLock::new();
+    RULES.get_or_init(|| {
+        [GL2, GL4, GL6, GL4, GL8, GL12]
+            .into_iter()
+            .map(|polar| {
+                let m = polar.len() * 2;
+                Product {
+                    polar,
+                    azimuth: (0..m)
+                        .map(|j| {
+                            let angle = TAU * j as f64 / m as f64;
+                            (angle.cos(), angle.sin())
+                        })
+                        .collect(),
+                }
+            })
+            .collect()
+    })
+}
+
+// Gauss–Legendre abscissas and weights mapped to [0,1].
+const GL2: &[(f64, f64)] = &[(0.21132486540518708, 0.5), (0.7886751345948129, 0.5)];
+const GL6: &[(f64, f64)] = &[
+    (0.033765242898423975, 0.08566224618958473),
+    (0.16939530676686776, 0.1803807865240696),
+    (0.3806904069584015, 0.2339569672863457),
+    (0.6193095930415985, 0.2339569672863457),
+    (0.8306046932331322, 0.1803807865240696),
+    (0.966234757101576, 0.08566224618958473),
+];
+const GL4: &[(f64, f64)] = &[
+    (0.06943184420297371, 0.17392742256872679),
+    (0.33000947820757187, 0.3260725774312732),
+    (0.6699905217924281, 0.3260725774312732),
+    (0.9305681557970262, 0.17392742256872679),
+];
+const GL8: &[(f64, f64)] = &[
+    (0.019855071751231912, 0.05061426814518867),
+    (0.10166676129318664, 0.1111905172266872),
+    (0.2372337950418355, 0.1568533229389435),
+    (0.4082826787521751, 0.1813418916891806),
+    (0.5917173212478248, 0.1813418916891806),
+    (0.7627662049581645, 0.1568533229389435),
+    (0.8983332387068134, 0.1111905172266872),
+    (0.9801449282487681, 0.05061426814518867),
+];
+const GL12: &[(f64, f64)] = &[
+    (0.009219682876640323, 0.023587668193255747),
+    (0.0479413718147626, 0.05346966299765943),
+    (0.11504866290284765, 0.08003916427167314),
+    (0.20634102285669126, 0.10158371336153298),
+    (0.31608425050090994, 0.11674626826917736),
+    (0.43738329574426554, 0.12457352290670136),
+    (0.5626167042557345, 0.12457352290670136),
+    (0.6839157494990901, 0.11674626826917736),
+    (0.7936589771433087, 0.10158371336153298),
+    (0.8849513370971523, 0.08003916427167314),
+    (0.9520586281852375, 0.05346966299765943),
+    (0.9907803171233597, 0.023587668193255747),
+];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn flat(s: f64) -> Sphere {
+        Sphere {
+            radius: 0.01,
+            inv: M::identity(),
+            r: V::zeros(),
+            linear_v: V::z(),
+            beta: M::zeros(),
+            conditional: M::identity() * s.powi(2),
+        }
+    }
+
+    fn run(sphere: Sphere) -> (f64, Work) {
+        let mut stats = Stats {
+            adaptive: true,
+            ..Stats::default()
+        };
+        let (rate, count) = sphere.integrate(rule(), &mut stats);
+        if stats.work.accepted == 0 {
+            assert_eq!((rate, count), sphere.sum(rule(), &mut Vec::new()));
+        }
+        (rate, stats.work)
+    }
+
+    #[test]
+    fn grazing_layer_and_shift() {
+        // Integrate over cosine first, then average the squared displaced
+        // interval length over Gaussian noise. Clipping tails are > 90 sigma away.
+        for s in [1e-6, 1e-4, 1e-3, 0.01] {
+            for shift in [0., s * 0.5] {
+                let mut sphere = flat(s);
+                sphere.beta = M::identity() * (shift / sphere.radius);
+                sphere.linear_v = V::new(1., 1., 1.).normalize();
+                let expected = std::f64::consts::PI
+                    * (-0.5 * sphere.radius.powi(2)).exp()
+                    * ((1. - shift).powi(2) + s * s);
+                let (rate, w) = run(sphere);
+                assert_eq!(w.accepted, 1, "{s} {shift}");
+                assert!(w.max_error <= TOL);
+                assert!(
+                    (rate / expected - 1.).abs() < TOL,
+                    "{s} {shift} {rate} {expected}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn antipodes_and_anisotropic_variance() {
+        let mut sphere = flat(0.001);
+        sphere.conditional[(0, 0)] *= 0.25;
+        sphere.conditional[(2, 2)] *= 2.;
+        sphere.r = V::new(0.1, 0.3, -0.2);
+        let (rate, w) = run(sphere);
+        assert_eq!(w.accepted, 1);
+        sphere.linear_v = -sphere.linear_v;
+        sphere.r = -sphere.r;
+        let (opposite, w) = run(sphere);
+        assert_eq!(w.accepted, 1);
+        assert!((rate / opposite - 1.).abs() < 1e-14);
+    }
+
+    #[test]
+    fn guards_preserve_fixed_sum_and_activity() {
+        let mut sphere = flat(0.001);
+        for speed in [0., 1e-15, 0.01] {
+            sphere.linear_v = V::x() * speed;
+            assert_eq!(run(sphere).1.velocity, 1);
+        }
+        sphere.linear_v = V::z();
+        sphere.r = V::x() * 11.;
+        sphere.inv *= 100.;
+        assert_eq!(run(sphere).1.density, 1);
+
+        // An underflowed stage cannot establish relative convergence.
+        let mut dark = flat(0.001);
+        dark.r = V::x() * 40.;
+        let (rate, w) = run(dark);
+        assert_eq!(rate, 0.);
+        assert_eq!(w.estimate, 1);
+        assert_eq!(w.accepted, 0);
+    }
+}
