@@ -73,8 +73,8 @@ defmodule Orbital.Events.WindowMargins.Validity do
   end
 
   defp perturbed(ctx, t, dx, sign) do
-    with {:ok, s} <- ctx.source.sampler.(t),
-         {:ok, flat} <- DenseEphemeris.stm_at(ctx.arc.trajectory.assumptions.dense_ephemeris, t) do
+    with {:ok, {s, flat}} <-
+           DenseEphemeris.state_and_stm_at(ctx.arc.trajectory.assumptions.dense_ephemeris, t) do
       n = length(dx)
       dr = flat |> Enum.take(3 * n) |> Enum.chunk_every(n) |> Matrix.mv(dx)
       pos = Enum.zip_with(Tuple.to_list(s.position_km), dr, &(&1 + sign * &2)) |> List.to_tuple()

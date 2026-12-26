@@ -39,7 +39,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
 
   def at(e, t, side) when side in [:left, :right] do
     with {:ok, elapsed, epoch} <- coordinate(e, t) do
-      case sample(e, elapsed, side) do
+      case sample(e, elapsed, side, :state) do
         :final -> {:ok, e.final}
         y -> state(e, epoch, y)
       end
@@ -50,21 +50,32 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
 
   @doc "Samples the row-major augmented matrix, optionally at the left limit of an impulse."
   def stm_at(e, t, side \\ :right)
-  def stm_at(%{final_columns: nil}, _, _), do: {:error, :stm_unavailable}
 
-  def stm_at(e, t, side) when side in [:left, :right] do
-    with {:ok, elapsed, _} <- coordinate(e, t) do
-      columns =
-        case sample(e, elapsed, side) do
-          :final -> e.final_columns
-          {[_ | rs], [_ | vs]} -> {rs, vs}
+  def stm_at(e, t, side) do
+    with {:ok, {_, flat}} <- state_and_stm_at(e, t, side), do: {:ok, flat}
+  end
+
+  @doc "Samples the state and row-major transition matrix in a single interpolation."
+  def state_and_stm_at(e, t, side \\ :right)
+  def state_and_stm_at(%{final_columns: nil}, _, _), do: {:error, :stm_unavailable}
+
+  def state_and_stm_at(e, t, side) when side in [:left, :right] do
+    with {:ok, elapsed, epoch} <- coordinate(e, t) do
+      {st, columns} =
+        case sample(e, elapsed, side, :all) do
+          :final ->
+            {e.final, e.final_columns}
+
+          {[r | rs], [v | vs]} ->
+            {:ok, st} = state(e, epoch, {r, v})
+            {st, {rs, vs}}
         end
 
-      {:ok, Orbital.Astro.Propagators.Numerical.Variational.matrix(columns)}
+      {:ok, {st, Orbital.Astro.Propagators.Numerical.Variational.matrix(columns)}}
     end
   end
 
-  def stm_at(_, _, _), do: {:unknown, :outside_state_source_coverage}
+  def state_and_stm_at(_, _, _), do: {:unknown, :outside_state_source_coverage}
 
   defp coordinate(e, %Epoch{scale: scale} = epoch) when scale == e.reference_epoch.scale do
     if Epoch.compare(epoch, e.reference_epoch) != :lt and
@@ -82,7 +93,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
 
   defp coordinate(_, _), do: {:unknown, :outside_state_source_coverage}
 
-  defp sample(e, elapsed, side) do
+  defp sample(e, elapsed, side, mode) do
     case Map.get(e.jumps, elapsed * 1.0) || Map.get(e.switch_limits, elapsed * 1.0) do
       {left, _} when side == :left ->
         left
@@ -94,7 +105,11 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
         :final
 
       nil ->
-        e.stepper.interpolate(lookup(e.segments, elapsed, 0, tuple_size(e.segments) - 1), elapsed)
+        segment = lookup(e.segments, elapsed, 0, tuple_size(e.segments) - 1)
+
+        if mode == :state and e.stepper == Orbital.Astro.Propagators.Numerical.DOP853,
+          do: e.stepper.interpolate_state(segment, elapsed),
+          else: e.stepper.interpolate(segment, elapsed)
     end
   end
 

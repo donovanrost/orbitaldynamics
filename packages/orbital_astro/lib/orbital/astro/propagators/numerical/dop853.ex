@@ -131,6 +131,10 @@ defmodule Orbital.Astro.Propagators.Numerical.DOP853 do
   def interpolate({start, stop, poly}, time),
     do: Kernel.evaluate(poly, (time - start) / (stop - start))
 
+  @doc false
+  def interpolate_state({start, stop, poly}, time),
+    do: Kernel.evaluate(Kernel.primary(poly), (time - start) / (stop - start))
+
   defp cover(%{contact_stops: [epoch | rest], node: node} = c, target, rhs) when epoch <= node do
     cover(%{c | contact_stops: rest}, target, rhs)
   end

@@ -349,6 +349,15 @@ defmodule Orbital.Astro.Propagators.NumericalTest do
         t = Epoch.to_seconds(state.epoch)
         assert {:ok, ^state} = Numerical.DenseEphemeris.at(eph, t)
         assert {:ok, ^matrix} = Numerical.DenseEphemeris.stm_at(eph, t)
+        assert {:ok, {^state, ^matrix}} = Numerical.DenseEphemeris.state_and_stm_at(eph, t)
+      end
+
+      for limits <- [:jumps, :switch_limits], {t, _} <- eph.jumps, side <- [:left, :right] do
+        e = %{eph | jumps: %{}, switch_limits: %{}} |> Map.put(limits, eph.jumps)
+        epoch = eph.origin + t
+        assert {:ok, st} = Numerical.DenseEphemeris.at(e, epoch, side)
+        assert {:ok, flat} = Numerical.DenseEphemeris.stm_at(e, epoch, side)
+        assert {:ok, {^st, ^flat}} = Numerical.DenseEphemeris.state_and_stm_at(e, epoch, side)
       end
 
       if duration > 0 do

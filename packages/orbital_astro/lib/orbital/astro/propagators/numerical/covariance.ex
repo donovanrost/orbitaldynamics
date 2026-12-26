@@ -234,13 +234,7 @@ defmodule Orbital.Astro.Propagators.Numerical.Covariance do
   def at(%__MODULE__{} = r, t) when is_number(t) and t >= 0 and t <= r.duration do
     case r.trajectory.assumptions do
       %{dense_ephemeris: e} ->
-        query(r, t, fn offset ->
-          epoch = e.origin + offset
-
-          with {:ok, st} <- DenseEphemeris.at(e, epoch),
-               {:ok, m} <- DenseEphemeris.stm_at(e, epoch),
-               do: {:ok, {st, m}}
-        end)
+        query(r, t, &DenseEphemeris.state_and_stm_at(e, e.origin + &1))
 
       _ ->
         {:error, :dense_ephemeris_unavailable}
