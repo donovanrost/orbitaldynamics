@@ -17,16 +17,27 @@ defmodule StationBench do
   def median(fun, n) do
     fun.()
 
-    for(_ <- 1..9, do: elem(:timer.tc(fn -> for _ <- 1..n, do: fun.() end), 0) / n)
+    for(_ <- 1..9, do: elem(:timer.tc(fn -> Enum.each(1..n, fn _ -> fun.() end) end), 0) / n)
     |> Enum.sort()
     |> Enum.at(4)
   end
 
   def run do
-    t = Epoch.new!(830_000_000.0, :utc)
+    {t, source} =
+      if "measured" in System.argv() do
+        {:ok, series} =
+          Orbital.Astro.EarthOrientation.Series.parse(
+            File.read!("../orbital_astro/test/fixtures/earth_orientation/b_end.txt")
+          )
+
+        {Epoch.new!((61345 - 51544.5) * 86400 + 3600, :utc), series}
+      else
+        {Epoch.new!(830_000_000.0, :utc), :nominal}
+      end
+
     site = SurfaceSite.new!(:station, 35, -120)
     frame = Frame.earth_inertial_j2000()
-    {:ok, policy} = Timeline.prepare(:nominal, Epoch.add(t, -10), Epoch.add(t, 601))
+    {:ok, policy} = Timeline.prepare(source, Epoch.add(t, -10), Epoch.add(t, 601))
     {:ok, tr} = FrameTransform.prepare(Frame.itrf(), frame, t, policy)
     topo = Orbital.Astro.Topocentric.prepare(site, CentralBody.earth())
     {east, north, up} = topo.basis
@@ -65,7 +76,7 @@ defmodule StationBench do
       states = Map.new(m.epochs, &{&1, state})
       eval = fn -> {:ok, _} = Station.evaluate(m, states, %{}) end
 
-      IO.inspect({k, atm != nil, median(prepare, 100), median(eval, 200)},
+      IO.inspect({k, atm != nil, median(prepare, 500), median(eval, 500)},
         label: "atmosphere, prepare and evaluate us"
       )
     end
