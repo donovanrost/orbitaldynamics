@@ -15,6 +15,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     finals1980: {"iers.eop.finals1980", "IERS finals (IAU 1980)"},
     eop_c04: {"iers.eop.c04", "IERS EOP 20 C04"}
   }
+  @as2r :math.pi() / 648_000
   @day 86_400
   @compile {:inline, stencil: 5, lod_stencil: 3, at: 3, tai_day: 2, utc_day: 1}
   @enforce_keys [:first_mjd, :last_mjd, :columns, :provenance]
@@ -330,7 +331,8 @@ defmodule Orbital.Astro.EarthOrientation.Series do
 
   defp daily_offset(s, t) do
     {a, b} = bracket(s, t)
-    {base, _, _} = interpolate(s, 0, 6, a, b, weights(s, a, b, t))
+    {_, m} = method(s, 6, a, b, a > 0 and b < s.last_mjd - s.first_mjd)
+    {base, _} = pair(s, 0, a, m, weights(s, a, b, t, false))
     base
   end
 
@@ -361,12 +363,10 @@ defmodule Orbital.Astro.EarthOrientation.Series do
              (tai.seconds < last or (tai.seconds == last and tai.femtoseconds == 0)),
          {a, node} = bracket(s, tai.seconds),
          b = if(a == node and tai.femtoseconds != 0, do: a + 1, else: node) do
-      w = weights(s, a, b, t)
-      {ut, us, um} = interpolate(s, 0, 6, a, b, w)
-      {xp, ps, pm} = interpolate(s, 1, 7, a, b, w)
-      {yp, _, _} = interpolate(s, 2, 7, a, b, w)
-      {dx, cs, cm} = interpolate(s, 3, 8, a, b, w)
-      {dy, _, _} = interpolate(s, 4, 8, a, b, w)
+      interior = a > 0 and b < s.last_mjd - s.first_mjd
+      {us, um} = method(s, 6, a, b, interior)
+      {ps, pm} = method(s, 7, a, b, interior)
+      {cs, cm} = method(s, 8, a, b, interior)
       {lod, ls, lod_source} = lod(s, a, b, t)
 
       if policy == :reject and
@@ -376,17 +376,53 @@ defmodule Orbital.Astro.EarthOrientation.Series do
         {{cx, cy, cu}, {rx, ry, ru}} =
           Subdaily.sample(s.subdaily, table, t + 32.184, mode != :position)
 
-        with {:ok, params} <-
-               Parameters.new(%{
-                 ut1_utc_s: ut + at(s, 9, a) + cu,
-                 xp_arcsec: xp + cx,
-                 yp_arcsec: yp + cy,
-                 dx_mas: dx,
-                 dy_mas: dy,
-                 lod_s: lod
-               }),
-             {:ok, params, stencil} <-
-               rates(params, s, a, b, t, policy, mode, {um, pm, cm}, {rx, ry, ru}) do
+        with {:ok, i, {mu, mp, mc}} <- interval(s, a, b, policy, mode, {um, pm, cm}),
+             w = weights(s, i, if(mu == :node, do: i, else: i + 1), t, mode != :position),
+             {ut, du} = pair(s, 0, i, mu, w),
+             {xp, vx} = pair(s, 1, i, mp, w),
+             {yp, vy} = pair(s, 2, i, mp, w),
+             {dx, ox} = pair(s, 3, i, mc, w),
+             {dy, oy} = pair(s, 4, i, mc, w),
+             # A one-sided slope must never replace the published node value.
+             {ut, xp, yp, dx, dy} =
+               if(a == b,
+                 do: {at(s, 0, a), at(s, 1, a), at(s, 2, a), at(s, 3, a), at(s, 4, a)},
+                 else: {ut, xp, yp, dx, dy}
+               ),
+             leap = at(s, 9, a),
+             dut = ut + leap + cu,
+             true <- abs(dut) < 0.9 do
+          stencil =
+            if mode == :sample,
+              do: %{first_mjd: s.first_mjd + i, ut1: mu, polar_motion: mp, celestial_pole: mc}
+
+          supplied = %{
+            ut1_utc_s: dut,
+            xp_arcsec: xp + cx,
+            yp_arcsec: yp + cy,
+            dx_mas: dx,
+            dy_mas: dy,
+            lod_s: lod
+          }
+
+          params = %Parameters{
+            supplied: supplied,
+            leap_seconds: s.leap_seconds,
+            ut1_tai: {-leap, dut},
+            xp_rad: (xp + cx) * @as2r,
+            yp_rad: (yp + cy) * @as2r,
+            dx_rad: dx * (@as2r / 1000),
+            dy_rad: dy * (@as2r / 1000),
+            subdaily: s.subdaily,
+            ut1_rate: if(mode == :position, do: -lod / 86400, else: du + ru),
+            pole_rates:
+              if(mode == :position,
+                do: {0.0, 0.0, 0.0, 0.0},
+                else:
+                  {(vx + rx) * @as2r, (vy + ry) * @as2r, ox * (@as2r / 1000), oy * (@as2r / 1000)}
+              )
+          }
+
           params =
             if s.provenance.format == :finals1980, do: fk5_parameters(params, cs), else: params
 
@@ -425,6 +461,9 @@ defmodule Orbital.Astro.EarthOrientation.Series do
           else
             {:ok, params}
           end
+        else
+          false -> {:error, :invalid_earth_orientation_parameters}
+          error -> error
         end
       end
     else
@@ -474,41 +513,13 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     }
   end
 
-  @as2r :math.pi() / 648_000
-  defp rates(p, s, a, _, _, _, :position, _, _),
-    do:
-      {:ok, %{p | leap_seconds: s.leap_seconds, ut1_tai: {-at(s, 9, a), p.supplied.ut1_utc_s}},
-       nil}
+  defp method(s, g, a, a, _), do: {at(s, g, a), :node}
+  defp method(s, g, a, b, interior), do: stencil(s, g, a, b, interior)
 
-  defp rates(p, s, a, b, t, policy, mode, methods, {rx, ry, ru}) do
-    with {:ok, i, {um, pm, cm}} <- rate_interval(s, a, b, t, policy, methods) do
-      h = tai_day(s, i + 1) - tai_day(s, i)
-      dw = if :cubic in [um, pm, cm], do: derivative_weights(s, i, t, h)
-      u = slope(s, 0, i, um, h, dw) + ru
-      x = (slope(s, 1, i, pm, h, dw) + rx) * @as2r
-      y = (slope(s, 2, i, pm, h, dw) + ry) * @as2r
-      dx = slope(s, 3, i, cm, h, dw) * (@as2r / 1000)
-      dy = slope(s, 4, i, cm, h, dw) * (@as2r / 1000)
+  defp interval(_, a, b, _, mode, methods) when a != b or mode == :position,
+    do: {:ok, a, methods}
 
-      stencil =
-        if mode == :sample,
-          do: %{first_mjd: s.first_mjd + i, ut1: um, polar_motion: pm, celestial_pole: cm}
-
-      {:ok,
-       %{
-         p
-         | leap_seconds: s.leap_seconds,
-           ut1_tai: {-at(s, 9, a), p.supplied.ut1_utc_s},
-           ut1_rate: u,
-           pole_rates: {x, y, dx, dy},
-           subdaily: s.subdaily
-       }, stencil}
-    end
-  end
-
-  defp rate_interval(_, a, b, _, _, methods) when a != b, do: {:ok, a, methods}
-
-  defp rate_interval(s, a, a, t, policy, _) do
+  defp interval(s, a, a, policy, _, _) do
     # Choose a whole interval for all groups. Cubic support is already restricted
     # to matching flags, so checking the adjacent endpoint suffices.
     last = s.last_mjd - s.first_mjd
@@ -521,11 +532,8 @@ defmodule Orbital.Astro.EarthOrientation.Series do
       end
 
     if i do
-      w = weights(s, i, i + 1, t)
-
-      methods =
-        for {k, g} <- [{0, 6}, {1, 7}, {3, 8}], do: elem(interpolate(s, k, g, i, i + 1, w), 2)
-
+      interior = i > 0 and i + 1 < last
+      methods = for g <- [6, 7, 8], do: elem(stencil(s, g, i, i + 1, interior), 1)
       {:ok, i, List.to_tuple(methods)}
     else
       {:error, :unavailable_eop_rate}
@@ -535,23 +543,10 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   defp observed?(s, i),
     do: at(s, 6, i) == :observed and at(s, 7, i) == :observed and at(s, 8, i) == :observed
 
-  defp derivative_weights(s, i, t, v) do
-    left = tai_day(s, i)
-    x = t - left
-    u = tai_day(s, i - 1) - left
-    z = tai_day(s, i + 2) - left
-
+  defp derivative_weights(x, u, v, z) do
     {(3 * x * x - 2 * (v + z) * x + v * z) / (u * (u - v) * (u - z)),
      (3 * x * x - 2 * (u + z) * x + u * z) / ((v - u) * v * (v - z)),
      (3 * x * x - 2 * (u + v) * x + u * v) / ((z - u) * z * (z - v))}
-  end
-
-  defp slope(s, k, i, :linear, h, _), do: (at(s, k, i + 1) - at(s, k, i)) / h
-
-  defp slope(s, k, i, :cubic, _, {a, b, c}) do
-    # Subtract the common offset, especially the tens of seconds of UT1−TAI.
-    base = at(s, k, i)
-    a * (at(s, k, i - 1) - base) + b * (at(s, k, i + 1) - base) + c * (at(s, k, i + 2) - base)
   end
 
   defp utc_day(day), do: (day - 51544.5) * @day
@@ -570,15 +565,15 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     if t == tai_day(s, a), do: {a, a}, else: {a, a + 1}
   end
 
-  defp weights(_, a, a, _), do: :node
+  defp weights(_, a, a, _, _), do: :node
 
-  defp weights(s, a, b, t) do
+  defp weights(s, a, b, t, rates?) do
     left = tai_day(s, a)
     right = tai_day(s, b)
     f = (t - left) / (right - left)
 
     if a == 0 or b == s.last_mjd - s.first_mjd do
-      {f, nil}
+      {f, nil, if(rates?, do: right - left), nil}
     else
       # All four abscissae are relative to the left bracket on the TAI axis.
       x = t - left
@@ -592,27 +587,34 @@ defmodule Orbital.Astro.EarthOrientation.Series do
          (x - u) * x * (x - z) / ((v - u) * v * (v - z)),
          (x - u) * x * (x - v) / ((z - u) * z * (z - v))}
 
-      {f, cubic}
+      {f, cubic, if(rates?, do: right - left), if(rates?, do: derivative_weights(x, u, v, z))}
     end
   end
 
   # Keep timeline.rs in sync. IlluminationBatchTest checks packed states byte for byte.
-  defp interpolate(s, k, g, a, a, _), do: {at(s, k, a), at(s, g, a), :node}
+  defp pair(s, k, i, :node, _), do: {at(s, k, i), 0.0}
 
-  defp interpolate(s, k, g, a, b, {f, cubic}) do
-    {status, method} = stencil(s, g, a, b, cubic != nil)
-
-    if method == :cubic do
-      {w0, w1, w2, w3} = cubic
-
-      {w0 * at(s, k, a - 1) + w1 * at(s, k, a) + w2 * at(s, k, b) + w3 * at(s, k, b + 1), status,
-       :cubic}
-    else
-      {at(s, k, a) + f * (at(s, k, b) - at(s, k, a)), status, :linear}
-    end
+  defp pair(s, k, i, :linear, {f, _, h, _}) do
+    a = at(s, k, i)
+    diff = at(s, k, i + 1) - a
+    {a + f * diff, if(h, do: diff / h, else: 0.0)}
   end
 
-  @doc false
+  defp pair(s, k, i, :cubic, {_, {w0, w1, w2, w3}, _, dw}) do
+    a = at(s, k, i - 1)
+    b = at(s, k, i)
+    c = at(s, k, i + 1)
+    d = at(s, k, i + 2)
+
+    rate =
+      case dw do
+        nil -> 0.0
+        {u, v, z} -> u * (a - b) + v * (c - b) + z * (d - b)
+      end
+
+    {w0 * a + w1 * b + w2 * c + w3 * d, rate}
+  end
+
   def stencil(s, g, a, b, interior) do
     sa = at(s, g, a)
     sb = at(s, g, b)

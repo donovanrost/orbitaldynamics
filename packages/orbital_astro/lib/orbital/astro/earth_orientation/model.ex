@@ -45,6 +45,19 @@ defmodule Orbital.Astro.EarthOrientation.Model do
   @doc "Nutation in longitude and obliquity, in radians, at TT century t."
   def nut06a(t), do: nutation(t, false)
 
+  # Planetary frequencies are constant except for accumulated precession.
+  @planetary (for row <- Coefficients.xpl() do
+                {nl, nf, nd, nom, nme, nve, nea, nma, nju, nsa, nur, nne, _, _, _, _, _} = row
+
+                frequency =
+                  nl * 8328.6914269554 + nf * 8433.466158131 + nd * 7771.3771468121 -
+                    nom * 33.757045 + nme * 2608.7903141574 + nve * 1021.3285546211 +
+                    nea * 628.3075849991 + nma * 334.0612426700 + nju * 52.9690962641 +
+                    nsa * 21.3299104960 + nur * 7.4781598567 + nne * 3.8127774000
+
+                Tuple.insert_at(row, 17, frequency)
+              end)
+
   # Specialize the reductions so position-only series evaluations do no rate work.
   for rates? <- [false, true] do
     defp nutation(t, unquote(rates?)) do
@@ -88,8 +101,9 @@ defmodule Orbital.Astro.EarthOrientation.Model do
       pa = precession(t)
 
       {psi_pl, eps_pl, dppl, depl} =
-        Enum.reduce(Coefficients.xpl(), {0.0, 0.0, 0.0, 0.0}, fn
-          {nl, nf, nd, nom, nme, nve, nea, nma, nju, nsa, nur, nne, npa, sp, cp, se, ce},
+        Enum.reduce(@planetary, {0.0, 0.0, 0.0, 0.0}, fn
+          {nl, nf, nd, nom, nme, nve, nea, nma, nju, nsa, nur, nne, npa, sp, cp, se, ce,
+           frequency},
           {psi, eps, dp, de} ->
             a =
               nl * l + nf * f + nd * d + nom * om + nme * me + nve * ve + nea * ea + nma * ma +
@@ -101,11 +115,7 @@ defmodule Orbital.Astro.EarthOrientation.Model do
             ve = eps + se * s + ce * c
 
             if unquote(rates?) do
-              da =
-                nl * 8328.6914269554 + nf * 8433.466158131 + nd * 7771.3771468121 -
-                  nom * 33.757045 + nme * 2608.7903141574 + nve * 1021.3285546211 +
-                  nea * 628.3075849991 + nma * 334.0612426700 + nju * 52.9690962641 +
-                  nsa * 21.3299104960 + nur * 7.4781598567 + nne * 3.8127774000 + npa * pa_rate
+              da = frequency + npa * pa_rate
 
               {vp, ve, dp + (sp * c - cp * s) * da, de + (se * c - ce * s) * da}
             else
@@ -134,7 +144,13 @@ defmodule Orbital.Astro.EarthOrientation.Model do
     [-0.0000000148, -0.000026452, -0.00018522, 1.5584175, 5038.481484, -0.041775],
     [-0.0000000434, -0.000000576, 0.00200340, -0.0001831, -46.836769, 84381.406]
   ]
-  @fw_rates for row <- @fw, do: Enum.zip_with(row, 5..1//-1, &Kernel.*/2)
+  defp fw_rates(t) do
+    Enum.map(@fw, fn row ->
+      {v, d} = Enum.reduce(row, {0.0, 0.0}, fn a, {v, d} -> {a + t * v, v + t * d} end)
+      {@as2r * v, @as2r * d}
+    end)
+  end
+
   @doc "Fukushima–Williams bias-precession angles γ̄, φ̄, ψ̄, ε, in radians."
   def pfw06(t), do: angles(t, @fw)
   defp angles(t, terms), do: terms |> Enum.map(&(@as2r * poly(t, &1))) |> List.to_tuple()
@@ -206,8 +222,7 @@ defmodule Orbital.Astro.EarthOrientation.Model do
   @doc "Nominal X,Y,s and their TT derivatives in radians per second."
   def xys_rates(tt) do
     t = centuries(tt)
-    {g, p, q, e} = pfw06(t)
-    {dg, dp, dq, de} = angles(t, @fw_rates)
+    [{g, dg}, {p, dp}, {q, dq}, {e, de}] = fw_rates(t)
     {{psi, eps}, {dpsi, deps}} = nutation(t, true)
     {row1, row2, {x, y, _}} = fw_matrix({g, p, q + psi, e + eps})
     # Compose the four passive rotations. Row 3 of M' is wy row1 − wx row2.
@@ -324,7 +339,9 @@ defmodule Orbital.Astro.EarthOrientation.Model do
   def sp(t), do: -47.0e-6 * @as2r * t
 
   # Rx(−yp) Ry(−xp) Rz(s′), omitting products with zeros and ones.
-  def polar(xp, yp, sp) do
+  def polar(xp, yp, sp), do: elem(polar_axes(xp, yp, sp), 0)
+  @doc false
+  def polar_axes(xp, yp, sp) do
     cx = :math.cos(xp)
     sx = :math.sin(xp)
     cy = :math.cos(yp)
@@ -332,18 +349,22 @@ defmodule Orbital.Astro.EarthOrientation.Model do
     c = :math.cos(sp)
     s = :math.sin(sp)
 
-    {{cx * c, cx * s, sx}, {sy * sx * c - cy * s, sy * sx * s + cy * c, -sy * cx},
-     {-cy * sx * c - sy * s, -cy * sx * s + sy * c, cy * cx}}
+    {{{cx * c, cx * s, sx}, {sy * sx * c - cy * s, sy * sx * s + cy * c, -sy * cx},
+      {-cy * sx * c - sy * s, -cy * sx * s + sy * c, cy * cx}}, cy, sy}
   end
 
   # Keep timeline.rs in sync. IlluminationBatchTest checks packed states byte for byte.
-  def celestial(x, y, s) do
-    a = 1 / (1 + :math.sqrt(1 - x * x - y * y))
+  def celestial(x, y, s), do: elem(celestial_axes(x, y, s), 0)
+  @doc false
+  def celestial_axes(x, y, s) do
+    z = :math.sqrt(1 - x * x - y * y)
+    a = 1 / (1 + z)
+    rz = Matrix.rz(-s)
 
-    Matrix.spin(
-      Matrix.rz(-s),
-      {{1 - a * x * x, -a * x * y, -x}, {-a * x * y, 1 - a * y * y, -y},
-       {x, y, 1 - a * (x * x + y * y)}}
-    )
+    {Matrix.spin(
+       rz,
+       {{1 - a * x * x, -a * x * y, -x}, {-a * x * y, 1 - a * y * y, -y},
+        {x, y, 1 - a * (x * x + y * y)}}
+     ), rz, a, z}
   end
 end

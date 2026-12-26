@@ -3,9 +3,25 @@ defmodule Orbital.Astro.EarthOrientation.Interpolation do
   @zero {0.0, 0.0, 0.0}
   def sample(samples, tt, first, h, rates?) do
     {k, w, f} = stencil(tt, first, h)
-    value = weighted(samples, k, w, @zero)
-    rate = if rates?, do: weighted(samples, k, derivatives(f, h), @zero), else: @zero
-    {value, rate}
+
+    if rates?,
+      do: both(samples, k, w, derivatives(f, h), @zero, @zero),
+      else: {weighted(samples, k, w, @zero), @zero}
+  end
+
+  defp both(_, _, [], [], v, r), do: {v, r}
+
+  defp both(samples, k, [w | ws], [d | ds], {x, y, s}, {dx, dy, dz}) do
+    {a, b, c} = elem(samples, k)
+
+    both(
+      samples,
+      k + 1,
+      ws,
+      ds,
+      {x + w * a, y + w * b, s + w * c},
+      {dx + d * a, dy + d * b, dz + d * c}
+    )
   end
 
   # Analytic derivatives of the same cardinal polynomials, including at knots.

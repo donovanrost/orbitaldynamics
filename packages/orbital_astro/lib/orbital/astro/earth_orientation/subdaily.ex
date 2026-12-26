@@ -79,7 +79,7 @@ defmodule Orbital.Astro.EarthOrientation.Subdaily do
   def prepare(components, first, last, h) do
     samples =
       for i <- -2..(floor((last - first) / h) + 3),
-          do: elem(evaluate(components, first + i * h), 0)
+          do: elem(evaluate(components, first + i * h, false), 0)
 
     {first, h, List.to_tuple(samples)}
   end
@@ -95,61 +95,83 @@ defmodule Orbital.Astro.EarthOrientation.Subdaily do
 
   def evaluate([], _), do: {@zero, @zero}
 
-  def evaluate(components, tt) do
+  def evaluate(components, tt), do: evaluate(components, tt, true)
+
+  defp evaluate(components, tt, rates?) do
     {x, y, u, dx, dy, du} =
       if :ocean_tides in components,
-        do: ocean(51544.5 + tt / @day),
+        do: ocean(51544.5 + tt / @day, rates?),
         else: {0.0, 0.0, 0.0, 0.0, 0.0, 0.0}
 
-    {px, py, pdx, pdy, ut, dut, _} = libration(components, tt)
+    {px, py, pdx, pdy, ut, dut, _} = libration(components, tt, rates?)
 
     {{(x + px) * 1.0e-6, (y + py) * 1.0e-6, (u + ut) * 1.0e-6},
      {(dx + pdx) * 1.0e-6 / @day, (dy + pdy) * 1.0e-6 / @day, (du + dut) * 1.0e-6 / @day}}
   end
 
   @doc false
-  def ocean(mjd) do
-    days = mjd - 37076.5
-
-    Enum.reduce(@ocean, {0.0, 0.0, 0.0, 0.0, 0.0, 0.0}, fn {p, f, a, b, c, d, e, g},
-                                                           {x, y, u, dx, dy, du} ->
-      theta = p + :math.fmod(f * days, 2 * :math.pi())
-      co = :math.cos(theta)
-      si = :math.sin(theta)
-
-      {x + a * co + b * si, y + c * co + d * si, u + e * co + g * si, dx + f * (b * co - a * si),
-       dy + f * (d * co - c * si), du + f * (g * co - e * si)}
-    end)
-  end
-
-  # Native header units (microarcseconds, microseconds and derivatives per day).
-  # Tabulated excess day length is independently rounded, retained only for comparison.
+  def ocean(mjd), do: ocean(mjd, true)
   @doc false
-  def libration(components, tt) do
-    t = Model.centuries(tt)
-    gmst = Model.gmst82(tt) + :math.pi()
+  def libration(components, tt), do: libration(components, tt, true)
 
-    dg =
-      (3_155_760_000 + 8_640_184.812866 + t * (2 * 0.093104 - 3 * 6.2e-6 * t)) * 2 * :math.pi() /
-        @day
+  for rates? <- [false, true] do
+    defp ocean(mjd, unquote(rates?)) do
+      days = mjd - 37076.5
 
-    {l, lp, f, d, o} = Model.fundamental(t)
-    {dl, dlp, df, dd, do1} = Model.lunar_rates(t)
+      Enum.reduce(@ocean, {0.0, 0.0, 0.0, 0.0, 0.0, 0.0}, fn {p, f, a, b, c, d, e, g},
+                                                             {x, y, u, dx, dy, du} ->
+        theta = p + :math.fmod(f * days, 2 * :math.pi())
+        co = :math.cos(theta)
+        si = :math.sin(theta)
 
-    sum = fn rows ->
-      Enum.reduce(rows, {0.0, 0.0, 0.0, 0.0}, fn {m, i, j, k, n, r, a, b, c, e}, {x, y, dx, dy} ->
-        arg = m * gmst + i * l + j * lp + k * f + n * d + r * o
-        rate = (m * dg + i * dl + j * dlp + k * df + n * dd + r * do1) / 36525
-        si = :math.sin(arg)
-        co = :math.cos(arg)
+        x = x + a * co + b * si
+        y = y + c * co + d * si
+        u = u + e * co + g * si
 
-        {x + a * si + b * co, y + c * si + e * co, dx + rate * (a * co - b * si),
-         dy + rate * (c * co - e * si)}
+        if unquote(rates?) do
+          {x, y, u, dx + f * (b * co - a * si), dy + f * (d * co - c * si),
+           du + f * (g * co - e * si)}
+        else
+          {x, y, u, dx, dy, du}
+        end
       end)
     end
 
-    {x, y, dx, dy} = sum.(if :polar_libration in components, do: @polar, else: [])
-    {u, lod, du, _} = sum.(if :ut1_libration in components, do: @axial, else: [])
-    {x, y, dx, dy, u, du, lod}
+    # Native header units (microarcseconds, microseconds and derivatives per day).
+    # Tabulated excess day length is independently rounded, retained only for comparison.
+    defp libration(components, tt, unquote(rates?)) do
+      t = Model.centuries(tt)
+      gmst = Model.gmst82(tt) + :math.pi()
+
+      dg =
+        (3_155_760_000 + 8_640_184.812866 + t * (2 * 0.093104 - 3 * 6.2e-6 * t)) * 2 * :math.pi() /
+          @day
+
+      {l, lp, f, d, o} = Model.fundamental(t)
+      {dl, dlp, df, dd, do1} = if unquote(rates?), do: Model.lunar_rates(t), else: {0, 0, 0, 0, 0}
+
+      sum = fn rows ->
+        Enum.reduce(rows, {0.0, 0.0, 0.0, 0.0}, fn {m, i, j, k, n, r, a, b, c, e},
+                                                   {x, y, dx, dy} ->
+          arg = m * gmst + i * l + j * lp + k * f + n * d + r * o
+          si = :math.sin(arg)
+          co = :math.cos(arg)
+
+          x = x + a * si + b * co
+          y = y + c * si + e * co
+
+          if unquote(rates?) do
+            rate = (m * dg + i * dl + j * dlp + k * df + n * dd + r * do1) / 36525
+            {x, y, dx + rate * (a * co - b * si), dy + rate * (c * co - e * si)}
+          else
+            {x, y, dx, dy}
+          end
+        end)
+      end
+
+      {x, y, dx, dy} = sum.(if :polar_libration in components, do: @polar, else: [])
+      {u, lod, du, _} = sum.(if :ut1_libration in components, do: @axial, else: [])
+      {x, y, dx, dy, u, du, lod}
+    end
   end
 end

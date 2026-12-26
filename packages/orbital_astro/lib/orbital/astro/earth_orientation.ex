@@ -8,6 +8,7 @@ defmodule Orbital.Astro.EarthOrientation do
   alias Orbital.Foundation.{Epoch, Vector3}
   @spin 7.292115146706979e-5
   @bias Model.bias()
+  @sp_rate Model.sp(Model.centuries(1))
   @enforce_keys [:to_tirs, :from_tirs, :rate, :tt, :ut1]
   defstruct @enforce_keys ++ [:omega]
 
@@ -49,16 +50,26 @@ defmodule Orbital.Astro.EarthOrientation do
       y = y + eop.dy_rad
 
       if x * x + y * y < 1 do
-        q = Model.celestial(x, y, s)
+        {q, rz, a, z} = Model.celestial_axes(x, y, s)
         r = Matrix.rz(rotation_angle(epoch, ut1, eop.supplied.ut1_utc_s))
-        w = Model.polar(eop.xp_rad, eop.yp_rad, Model.sp(Model.centuries(Epoch.to_seconds(tt))))
+        rate = if mode == :state, do: spin(eop)
+
+        {w, cy, sy} =
+          Model.polar_axes(
+            eop.xp_rad,
+            eop.yp_rad,
+            Model.sp(Model.centuries(Epoch.to_seconds(tt)))
+          )
 
         {:ok,
          %__MODULE__{
            to_tirs: Matrix.spin(r, q),
            from_tirs: w,
-           rate: if(mode == :state, do: spin(eop)),
-           omega: if(mode == :state, do: omega(x, y, s, rates, r, w, eop)),
+           rate: rate,
+           omega:
+             if(mode == :state,
+               do: omega(x, y, rz, a, z, rates, r, w, cy, sy, rate, eop.pole_rates)
+             ),
            tt: tt,
            ut1: ut1
          }}
@@ -89,24 +100,21 @@ defmodule Orbital.Astro.EarthOrientation do
 
   # For the unspun celestial matrix B, B' Bᵀ = −[ω]×. Project its
   # third-row derivative onto the first two rows, then compose Rz(−s).
-  defp omega(x, y, s, {vx, vy, ds}, r, w, eop) do
-    {xp, yp, ox, oy} = eop.pole_rates
+  defp omega(x, y, rz, a, z, {vx, vy, ds}, r, w, cy, sy, rate, {xp, yp, ox, oy}) do
     dx = vx + ox
     dy = vy + oy
-    z = :math.sqrt(1 - x * x - y * y)
-    a = 1 / (1 + z)
     radial = (x * dx + y * dy) * a / z
 
     q =
       Matrix.rotate(
-        Matrix.rz(-s),
+        rz,
         {-dy - y * radial, dx + x * radial, a * (y * dx - x * dy) - ds}
       )
 
     {i, j, k} = Matrix.rotate(r, q)
     # W = Rx(−yp) Ry(−xp) Rz(s′). Rotate each axis rate into ITRS.
-    {u, v, b} = Matrix.rotate(w, {i, j, k + spin(eop) + Model.sp(Model.centuries(1))})
-    {u - yp, v - xp * :math.cos(eop.yp_rad), b - xp * :math.sin(eop.yp_rad)}
+    {u, v, b} = Matrix.rotate(w, {i, j, k + rate + @sp_rate})
+    {u - yp, v - xp * cy, b - xp * sy}
   end
 
   @doc "Compose the fixed EME2000 → GCRF bias before the celestial rotation."
