@@ -137,7 +137,7 @@ defmodule Orbital.Ccsds.Cdm.Builder do
     data
   end
 
-  defp object(s, line) do
+  def object(s, line) do
     m = required(s, :metadata, line)
     state = required(s, :state, line)
     rtn = matrix(s, :rtn, "RTN", line)

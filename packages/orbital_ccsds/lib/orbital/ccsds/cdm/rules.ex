@@ -59,7 +59,9 @@ defmodule Orbital.Ccsds.Cdm.Rules do
 
   def relative!(_, "1.0", _), do: :ok
 
-  def relative!(r, "2.0", line) do
+  def relative!(r, "2.0", line), do: relative!(r, "2.0", line, :strict)
+
+  def relative!(r, "2.0", line, profile) do
     complete!(r, ~w(RELATIVE_POSITION_R RELATIVE_POSITION_T RELATIVE_POSITION_N), line)
     complete!(r, ~w(RELATIVE_VELOCITY_R RELATIVE_VELOCITY_T RELATIVE_VELOCITY_N), line)
     types = String.split(r["SCREEN_TYPE"] || "", ",", trim: true) |> Enum.map(&String.trim/1)
@@ -68,7 +70,7 @@ defmodule Orbital.Ccsds.Cdm.Rules do
     if Enum.any?(types, &(&1 in ~w(PC PC_MAX))),
       do: Common.require_fields(r, ["SCREEN_PC_THRESHOLD"], line)
 
-    if r["SCREEN_VOLUME_SHAPE"],
+    if profile == :strict and r["SCREEN_VOLUME_SHAPE"],
       do: Common.require_fields(r, ~w(SCREEN_ENTRY_TIME SCREEN_EXIT_TIME), line)
 
     case r["SCREEN_VOLUME_SHAPE"] do
