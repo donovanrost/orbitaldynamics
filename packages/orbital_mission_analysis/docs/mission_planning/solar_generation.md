@@ -343,7 +343,7 @@ The drive mount supplies the ordered axes, initial and park angles. Use
 See [linked thermal surfaces](thermal_resource.md) for absorbed heat.
 
 Rebuild the optional platform library with
-`packages/orbital_mission_analysis/native/platform/build` and load ABI 10 on
+`packages/orbital_mission_analysis/native/platform/build` and load ABI 11 on
 each worker. Compact finite-Sun replay batches supported stationary poses
 and constant-acceleration motion. Activity laws and unsupported intervals
 use scalar evaluation. The independent checker reconstructs normals from
@@ -477,7 +477,7 @@ junction mismatch, reverse breakdown, hot spots and controller
 dynamics.
 
 Compact fixed-panel replay batches stationary and moving spacecraft attitudes
-with either battery model on platform ABI 10. Articulated and network-paired
+with either battery model on platform ABI 11. Articulated and network-paired
 electrical arrays use scalar replay. Exact prefixes remain available.
 Route and idle reserve certificates can credit fixed panels with static masks
 and fixed temperatures. They check peak irradiance against the cell envelope
@@ -596,8 +596,42 @@ At zero visibility the structural flags clear, overlap contributes no
 duration and geometric transmission is reported as unity. The static masks
 still apply to zero irradiance. A visibility change can therefore mark a
 structural contact if an obstruction overlaps the array at that time.
-The fixed-panel native
-batch uses the same event edges and commits duration only with battery state.
+The fixed-panel native batch commits shadow duration only with battery state.
+For a constant hold with a certified finite-Sun trajectory it checks up to
+8,192 interior epochs together. The original check grid, scalar endpoints and
+bisection remain unchanged. This preserves the bracket even when the next
+phase owns the right endpoint. An unsupported pose, trajectory or budget
+falls back to scalar checks.
+
+At each check epoch the kernel subtracts the centre of a certified spacecraft
+position ball from the interpolated Sun position. If the ball radius is
+*r* and the resulting distance is *d*, normalization changes the ray by at
+most `2r/d`. The kernel allows `3r/d + 1e-10` per component after the two
+rotations, covering frame tolerances and roundoff. When the entire interval
+faces away from the Sun, the panel is clear. Otherwise the denominator must
+stay above `1e-12` before the kernel bounds both projection slopes. Since
+each clipped vertex has nonnegative height, projecting the slope endpoints
+bounds its coordinates. If all vertices of each obstacle are outside the
+active bounds on a common side for that obstacle, no rectangle can overlap
+it, even in full sunlight. Any ambiguity requires an exact probe. The
+kernel never infers positive shadow area from overlap of bounding boxes.
+
+`shadow_search_samples` counts logical evaluations, including checks proved
+clear. This keeps the search and resource limits and replay admission charges
+unchanged. `shadow_grid_samples` counts batched checks, of which
+`shadow_grid_clear` needed no spacecraft sample. Subtract the latter from
+the logical count to obtain the number of physical probes. Planning scopes
+that count individual callbacks and workers with shared budgets continue
+to use the scalar search.
+
+During replay the kernel reuses polygon, layout and electrical buffers
+within a batch. It merges equal masks in first-seen order and reevaluates
+the IV curve at the actual irradiance. At a fixed bus voltage it can rule
+out bypass transitions using the open-circuit voltage bounds. For two
+conducting groups only the smaller transition current is needed. Ambiguous
+comparisons use the full calculation. MPPT and direct battery operation
+retain their variable-voltage sweeps. No transmission or temperature bins
+are used.
 
 #### Reserve and contact examples
 

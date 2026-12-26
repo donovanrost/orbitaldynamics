@@ -62,10 +62,10 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
           packed = for t <- bounds, into: <<>>, do: <<t::float-native>>
           expected = Enum.map(SampleMesh.epochs(a, b, step, bounds, :resource), &(&1 * 1.0))
 
-          assert Orbital.MissionAnalysis.Native.KernelV10.diagnostic_epochs({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV11.diagnostic_epochs({a, b, step}, packed) ===
                    expected
 
-          assert Orbital.MissionAnalysis.Native.KernelV10.stats({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV11.stats({a, b, step}, packed) ===
                    {length(expected) - 1,
                     Enum.chunk_every(expected, 2, 1, :discard)
                     |> Enum.map(fn [x, y] -> y - x end)
@@ -95,7 +95,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       for step <- [1.0e-6, 0.0001220703125] do
         expected = Enum.to_list(SampleMesh.epochs(a, b, step, [], :resource))
 
-        assert Orbital.MissionAnalysis.Native.KernelV10.diagnostic_epochs({a, b, step}, <<>>) ===
+        assert Orbital.MissionAnalysis.Native.KernelV11.diagnostic_epochs({a, b, step}, <<>>) ===
                  expected
       end
     end
@@ -848,6 +848,33 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
                refinement.state_at,
                cache
              ) == nil
+    end
+
+    test "fixed holds preserve eclipse brackets, logical charges and exhaustion", %{scene: scene} do
+      f = {_, _, a, b} = fixture(scene, true, 6000)
+      {:ok, env} = CachedEnvironment.at(Epoch.new!(a, :utc), scene.environment_config)
+      {x, y, z} = List.to_tuple(env.sun_direction)
+      c = electrical_config("det_bus", [[1, 1]]) |> shaded()
+
+      for {sign, expected} <- [{1, :shadow}, {-1, :clear}] do
+        seg =
+          segment(a, b, 5, "hold", %{"quaternion_wxyz" => [1 + sign * x, 0, -sign * z, sign * y]})
+
+        opts = [segments: [seg], config: c, steps: [30.0]]
+        {_, times} = Budget.with_stage_times(fn -> compare(f, scene, opts) end)
+        assert times["shadow_grid_samples"] == 299
+
+        if expected == :shadow do
+          assert times["shadow_edges"] >= 4
+        else
+          assert times["shadow_grid_clear"] == 299
+        end
+
+        for cap <- [[max: 100], [admission: 100], [admission: 301]] do
+          {_, fallback} = Budget.with_stage_times(fn -> compare(f, scene, cap ++ opts) end)
+          if cap != [admission: 301], do: refute(Map.has_key?(fallback, "shadow_grid_samples"))
+        end
+      end
     end
 
     test "structural contacts split native fixed array replay without changing scalar prefixes",
@@ -2036,7 +2063,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
   else
     test "the optional library is absent by default" do
       assert_raise ErlangError, fn ->
-        Orbital.MissionAnalysis.Native.KernelV10.stats({0.0, 1.0, 1.0}, <<>>)
+        Orbital.MissionAnalysis.Native.KernelV11.stats({0.0, 1.0, 1.0}, <<>>)
       end
     end
   end

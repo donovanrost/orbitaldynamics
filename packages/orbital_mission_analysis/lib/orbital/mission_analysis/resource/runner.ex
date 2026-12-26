@@ -899,10 +899,10 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       end
     end
 
-    {fixed, moving} = Enum.split_with(shaded, fn {_, s} -> not is_map_key(s, :drives) end)
+    {fixed, moving} = Enum.split_with(shaded, fn {_, s, _} -> not is_map_key(s, :drives) end)
 
     search = fn models, parents, cache ->
-      Enum.map_reduce(models, cache, fn {id, solar}, ctx ->
+      Enum.map_reduce(models, cache, fn {id, solar, batch}, ctx ->
         if solar.scene == nil, do: throw({:shadow_search, ctx})
 
         {events, plans, ctx} =
@@ -911,7 +911,8 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
               solar,
               parents,
               sample,
-              ctx
+              ctx,
+              batch
             )
           end)
 
@@ -961,6 +962,14 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     models = ThermalNetwork.pair(models)
     {models, native} = Strategy.prepare(models, asset, policy, state_at, cache, idle?)
     models = TerminalBound.prepare(models, asset, segments, policy, state_at, cache, idle?)
+
+    shaded =
+      for {id, solar} <- shaded do
+        prepared = Enum.find(models, &(&1.id == id))
+        battery = prepared && prepared.strategy.battery
+
+        {id, solar, battery && battery.shadow_grid}
+      end
 
     {grids, cache} =
       if shaded == [],

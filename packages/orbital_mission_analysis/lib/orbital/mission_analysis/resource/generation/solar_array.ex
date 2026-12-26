@@ -35,7 +35,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
         grid = for t <- times, into: <<>>, do: <<t::float-native>>
 
-        Native.KernelV10.solar_contacts(
+        Native.KernelV11.solar_contacts(
           Orbital.Astro.Trajectory.handle(prepared),
           grid,
           radii,

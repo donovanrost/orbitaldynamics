@@ -1,6 +1,6 @@
 defmodule Orbital.MissionAnalysis.Resource.NativeGrid do
   @moduledoc false
-  alias Orbital.MissionAnalysis.Native.KernelV10, as: Kernel
+  alias Orbital.MissionAnalysis.Native.KernelV11, as: Kernel
   alias Orbital.MissionAnalysis.Support.SampleMesh
   alias Orbital.Foundation.{Pointing, Quaternion}
   alias Orbital.Attitude.Motion

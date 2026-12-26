@@ -4,7 +4,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   and load the library without its platform extension on each planning VM.
   Unsupported inputs and unreserved work retain scalar callback order.
   """
-  alias Orbital.MissionAnalysis.Native.KernelV10, as: Kernel
+  alias Orbital.MissionAnalysis.Native.KernelV11, as: Kernel
   alias Orbital.Foundation.Frame
   alias Orbital.MissionAnalysis.Resource.Generation.SolarArray.Drive
   alias Orbital.MissionAnalysis.Resource.{NativeGrid, TerminalBound}
@@ -80,7 +80,18 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
           do: %{session | circuit: Battery.Circuit.native(session.circuit)},
           else: session
 
-      %{source: source, model: model, session: session}
+      batch =
+        if scene = solar[:shadow] do
+          Budget.time_stage("shadow_search", fn ->
+            panels =
+              for p <- scene.receivers, do: {scene.frames[p.id].axes, p.fixed, p.rects, p.bounds}
+
+            cells = Screening.position_cells(refinement, asset, solar.scene)
+            {source, model.radii, panels, if(is_binary(cells), do: cells, else: <<>>)}
+          end)
+        end
+
+      %{source: source, model: model, session: session, shadow_grid: batch}
     else
       _ -> nil
     end
@@ -259,7 +270,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
       end
 
     panels =
-      for p <- scene.receivers, do: {scene.frames[p.id].axes, p.fixed, p.strings, bounds(p.rects)}
+      for p <- scene.receivers, do: {scene.frames[p.id].axes, p.fixed, p.strings, p.bounds}
 
     wiring =
       for ch <- solar.electrical.channels, s <- ch.strings, do: {s.index, s.cells, s.harness}
@@ -269,12 +280,6 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   end
 
   defp shadow(_, _, _), do: nil
-
-  defp bounds([r | rs]),
-    do:
-      Enum.reduce(rs, r, fn {a, b, c, d}, {x, y, z, w} ->
-        {min(a, x), min(b, y), max(c, z), max(d, w)}
-      end)
 
   defp commit(%{count: k} = summary, acc, cache, s, session) when k > 0 do
     Budget.settle_replay!(k)

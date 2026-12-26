@@ -264,7 +264,7 @@ uses the initial discharge capability to decide whether to replay before
 sampled paths on empty timelines and appends. This applies to standalone
 and thermally linked packs. A path failure still takes priority over an
 unknown resource result. Rebuild
-`packages/orbital_mission_analysis/native/platform/build` and load ABI 10 on
+`packages/orbital_mission_analysis/native/platform/build` and load ABI 11 on
 each worker for compact finite-Sun batches with body-fixed panels on fixed
 or moving attitudes. Articulated circuit replay stays scalar. A circuit
 reserve violation returns the suffix to scalar replay, even during an

@@ -74,7 +74,15 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow do
           end)
 
         static = Enum.map(fixed, &local(&1, id, frames)) |> Enum.reject(&(&1 == []))
-        %{id: id, strings: strings, fixed: static, moving: moving, rects: rects}
+
+        %{
+          id: id,
+          strings: strings,
+          fixed: static,
+          moving: moving,
+          rects: rects,
+          bounds: bounds(rects)
+        }
       end
 
     cylinders = for {id, _, {_, info}} <- objects, info, do: Map.put(info, "id", id)
@@ -129,6 +137,12 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow do
       end
     end
   end
+
+  defp bounds([r | rs]),
+    do:
+      Enum.reduce(rs, r, fn {a, b, c, d}, {x, y, z, w} ->
+        {min(a, x), min(b, y), max(c, z), max(d, w)}
+      end)
 
   defp validate_rects(rs, {x, y, z, w}, area) do
     Enum.reduce(rs, [], fn {a, b, c, d} = r, prev ->

@@ -1,5 +1,6 @@
 //! Fixed installations. Arithmetic follows Shadow.Polygon, including vertex
 //! order and fragment accumulation so a supported prefix can resume in BEAM.
+mod search;
 use super::{Array, Direct, Layout};
 use crate::{dot, motion};
 use orbital_trajectory::V;

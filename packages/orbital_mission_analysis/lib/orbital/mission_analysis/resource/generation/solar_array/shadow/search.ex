@@ -4,11 +4,11 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow.Search d
   alias Orbital.Attitude.Articulation
   alias Orbital.MissionAnalysis.Resource.Generation.SolarArray
   alias SolarArray.{Shadow, Drive}
-  alias Orbital.MissionAnalysis.Budget
+  alias Orbital.MissionAnalysis.{Budget, Native, Resource.NativeGrid}
 
   # A parent command is issued once, on the original cadence. Child
   # midpoints and endpoints sample the very same continuous joint moves.
-  def run(solar, intervals, sample, cache) do
+  def run(solar, intervals, sample, cache, batch \\ nil) do
     states = Map.new(solar[:drives] || %{}, fn {id, d} -> {id, Articulation.initial(d)} end)
 
     initial = %{
@@ -73,7 +73,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow.Search d
           end
         end
 
-        scan(solar, seg, flags, a, b, ctx)
+        scan(solar, seg, flags, a, b, ctx, batch)
       end)
 
     Budget.count_stage("shadow_search_samples", solar.search["max_evaluations"] - result.left)
@@ -83,7 +83,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow.Search d
      result.cache}
   end
 
-  defp scan(solar, seg, flags, a, b, ctx) do
+  defp scan(solar, seg, flags, a, b, ctx, batch) do
     c = solar.search
     n = max(1, ceil((b - a) / c["max_check_step_s"]))
     if n > ctx.left, do: throw({:shadow_search, ctx.cache})
@@ -94,10 +94,30 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow.Search d
         _ -> flags.(a, ctx)
       end
 
+    grid = grid(batch, solar, seg, a, b, n, ctx)
+
     {_, last, ctx} =
       Enum.reduce(1..n, {a, first, ctx}, fn k, {lo, prev, ctx} ->
         hi = if k == n, do: b, else: a + (b - a) * k / n
-        {next, ctx} = flags.(hi, ctx)
+
+        {next, ctx} =
+          if grid && k < n do
+            if ctx.left <= 0 or
+                 ctx.cache.resource.evaluations >= ctx.cache.resource.policy.max_evaluations,
+               do: throw({:shadow_search, ctx.cache})
+
+            Budget.charge!("resource")
+            mask = elem(grid, k - 1)
+
+            next =
+              for i <- 0..(length(solar.panels) - 1),
+                  do: Bitwise.band(mask, Bitwise.bsl(1, i)) != 0
+
+            charged = update_in(ctx.cache.resource.evaluations, &(&1 + 1))
+            {next, %{charged | left: ctx.left - 1}}
+          else
+            flags.(hi, ctx)
+          end
 
         ctx =
           if next == prev do
@@ -128,6 +148,47 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow.Search d
 
     %{ctx | prev: {seg, b, last}}
   end
+
+  # The prepared battery certifies the sampler and scene. NativeGrid.pose
+  # additionally checks the original phase clock. The right endpoint may
+  # already belong to another phase, so keep both ends and bisection scalar.
+  defp grid(
+         {source, radii, panels, cells},
+         solar,
+         %{phase: "hold", mode: mode} = seg,
+         a,
+         b,
+         n,
+         ctx
+       )
+       when n in 8..8193 and not is_nil(mode) do
+    with true <-
+           n <= ctx.left and
+             ctx.cache.resource.evaluations + n <= ctx.cache.resource.policy.max_evaluations,
+         :enabled <- Budget.replay_gate(n),
+         {:fixed, q} <- NativeGrid.pose(seg, solar.scene.frame),
+         true <- a + (b - a) * (n - 1) / n < b,
+         times = for(k <- 1..(n - 1), into: <<>>, do: <<a + (b - a) * k / n::float-native>>),
+         {masks, skipped} <-
+           Native.KernelV11.shadow_grid(
+             source,
+             times,
+             radii,
+             SolarArray.body_rotation(q),
+             panels,
+             cells
+           ) do
+      Budget.count_stage("shadow_grid_samples", n - 1)
+      Budget.count_stage("shadow_grid_clear", skipped)
+      List.to_tuple(masks)
+    else
+      _ -> nil
+    end
+  rescue
+    _ in [ArgumentError, ArithmeticError, ErlangError] -> nil
+  end
+
+  defp grid(_, _, _, _, _, _, _), do: nil
 
   defp bisect(_, _, _, a, b, tol, _, ctx) when b - a <= tol, do: {a, b, ctx}
 

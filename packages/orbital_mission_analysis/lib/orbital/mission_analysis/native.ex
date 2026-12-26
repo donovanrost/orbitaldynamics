@@ -1,7 +1,8 @@
-defmodule Orbital.MissionAnalysis.Native.KernelV10 do
+defmodule Orbital.MissionAnalysis.Native.KernelV11 do
   @moduledoc false
   @nifs [
     solar_contacts: 4,
+    shadow_grid: 6,
     states: 2,
     replay: 7,
     electrical_replay: 7,
@@ -20,6 +21,7 @@ defmodule Orbital.MissionAnalysis.Native.KernelV10 do
   def load(path), do: :erlang.load_nif(String.to_charlist(Path.expand(path)), 0)
   def abi_version, do: :erlang.nif_error(:nif_not_loaded)
 
+  def shadow_grid(_, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
   def solar_contacts(_, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
   def states(_, _), do: :erlang.nif_error(:nif_not_loaded)
   def wheel_hold(_, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
@@ -50,20 +52,20 @@ defmodule Orbital.MissionAnalysis.Native do
   three position components and two angular margins in degrees (zero placeholders
   outside the domain). Only scalar replay produces published evidence.
   """
-  alias __MODULE__.KernelV10
+  alias __MODULE__.KernelV11
 
   @doc "Sample packed UTC epochs, returning 152-byte big-endian inertial and terrestrial state rows."
   def states(trajectory, times),
-    do: KernelV10.states(Orbital.Astro.Trajectory.handle(trajectory), times)
+    do: KernelV11.states(Orbital.Astro.Trajectory.handle(trajectory), times)
 
   def load!(path) do
-    :ok = KernelV10.load(path)
-    10 = KernelV10.abi_version()
+    :ok = KernelV11.load(path)
+    11 = KernelV11.abi_version()
     :ok
   end
 
   def available? do
-    KernelV10.abi_version() == 10
+    KernelV11.abi_version() == 11
   rescue
     ErlangError -> false
   end
@@ -82,8 +84,8 @@ defmodule Orbital.MissionAnalysis.Native do
   end
 
   @doc "Stop at the first flag, returning its index and code. Skip {offset, stride} or {0, 0}."
-  defdelegate check(anchors, params, start, step, count, verdict, skip), to: KernelV10
+  defdelegate check(anchors, params, start, step, count, verdict, skip), to: KernelV11
 
   @doc "Return the first zero-based tick needing scalar review (count if none), and the packed rows."
-  defdelegate diagnostics(anchors, params, start, step, count, verdict), to: KernelV10
+  defdelegate diagnostics(anchors, params, start, step, count, verdict), to: KernelV11
 end
