@@ -82,7 +82,7 @@ The fit evaluates the quadratic in normalized time on bisection while retaining 
 
 The default `sphere: :adaptive` applies to both assessment and explicit windows. To reproduce the reference sum, pass `pc3d: [sphere: :lebedev_5810]` to `Conjunction.assess` or `Cdm.assess`, or append `sphere: :lebedev_5810` to `Pc3D.evaluate`. Screening uses the default. The choice affects only the spatial integral. The time search, peak-overlap solve and numerical-range cutoff are shared.
 
-At each time the pole follows the conditional velocity vector v. Integrating in azimuth and polar cosine u gives area element dφ du. The mean radial speed is |v|u + R nᵀβn for surface normal n and radius R, with conditional variance nᵀC′n. The kernel pairs antipodes and splits each hemisphere at
+The fast path places the pole along the conditional velocity vector v. Integrating in azimuth and polar cosine u gives area element dφ du. The mean radial speed is |v|u + R nᵀβn for surface normal n and radius R, with conditional variance nᵀC′n. The kernel pairs antipodes and splits each hemisphere at
 
     h = (R ‖β‖F + 8 √‖C′‖F) / |v|.
 
@@ -90,9 +90,15 @@ Beyond h only the inward antipode contributes to eight-sigma accuracy. Inside, b
 
 The outer panel uses Gauss–Legendre in |u| and periodic trapezoids in φ, first 4×8, then 8×16 and if needed 12×24. The inner panel uses the same stages, reduced to 2×4, 4×8 and 6×12 for h below 0.002 because both its width and characteristic speed scale with h. The sum of absolute panel changes divided by the new total must be at most 10⁻⁶. This is a local estimate. It does not bound the final count or the time integration error.
 
-The 5,810-point Lebedev rule is used directly when speed is below 10⁻¹² km/s, h lies outside (0, 0.25), or a bound on the range of log density exceeds 20. For position precision P and relative position r the bound is 2R‖Pr‖ + R²‖P − I tr(P)/3‖F/√2. The second term bounds half the eigenvalue spread times R². Nonfinite guards and unresolved estimates also fall back. At most 1,792 trial nodes precede a fixed sum. The fixed kernel processes blocks of 128 antipodal pairs, retains direct displacement in the quadratic for elongated covariances and accumulates in rule order.
+For position precision P and relative position r, the log-density range is at most 2R‖Pr‖ + R²‖P − I tr(P)/3‖F/√2. The second term bounds half the eigenvalue spread times R². The fast path requires |v| ≥ 10⁻¹² km/s, 0 < h < 0.25 and range bound ≤ 20, extended to 40 for h < 0.002.
 
-`evaluated?` records entry into the integration kernel. The `sphere` map records the requested rule, sphere calls, accepted adaptive samples, fallback counts by density, velocity or estimate, mean and maximum node counts including trials and both antipodes, tolerance and largest accepted relative estimate. A missing estimate means no sample was accepted. The separate `average_nodes` review diagnostic still uses the 5,810-point scale. An accepted sample counts the weighted area above 0.1% of peak flux, rounded to equivalent nodes. A fixed sample uses the original node count. The time average weights both by flux.
+For harder samples with range bound ≤ 40, a second product rule resolves the grazing curve separately on each meridian. With x = R‖β‖F/|v| < 1/√5, every zero of the radial mean lies in |sin θ| ≤ x, where θ is latitude. The derivative there is at least |v|(√(1 − x²) − 2x) > 0. A bounded Newton iteration finds the unique crossing. On either side, squared Gauss–Legendre coordinates concentrate nodes near the crossing. A periodic change of azimuth concentrates meridians towards the component of RPr perpendicular to the pole. Both stages (16×20 then 20×24 per panel) cover the full sphere and use the same summed panel estimate.
+
+At exactly zero velocity, the mean R nᵀβn and the variance can still give positive inward flux. When the symmetric part of β is indefinite and nonsingular, its odd-sign eigenvector gives a pole. The zero-mean cone intersects each northern meridian at a latitude determined by the two diagonal coefficients in that plane. With β = 0, the rule grades from the density pole instead. Opposite normals share the velocity factor but retain separate densities.
+
+The 5,810-point Lebedev sum handles larger ranges, unsupported geometry, nonzero speeds below 10⁻¹² km/s and failed estimates. Outside the fast path it also handles displaced thin layers (β ≠ 0 and √‖C′‖F < 0.03|v|), where unsuccessful trials were costly. At most 3,200 trial nodes precede a fixed sum, counting both antipodes. No density region is discarded. The fixed kernel processes blocks of 128 antipodal pairs, retains direct displacement in the quadratic for elongated covariances and accumulates in rule order.
+
+`evaluated?` records entry into the integration kernel. The `sphere` map records the requested rule, sphere calls, accepted adaptive samples by path (`accepted_by_rule` splits `band`, `meridian` and `zero_speed`), fallback counts by density, velocity or estimate, mean and maximum node counts including trials and both antipodes, tolerance and largest accepted relative estimate. A missing estimate means no sample was accepted. The separate `average_nodes` review diagnostic still uses the 5,810-point scale. An accepted sample counts the weighted area above 0.1% of peak flux, rounded to equivalent nodes. A fixed sample uses the original node count. The time average weights both by flux.
 
 The search brackets TCA and the Coppola midpoint with separation maxima, falling back to half the shorter period on either side. The trapezoid grid starts with 101 samples over the Coppola interval, expanding toward the segment limits. For an interval exceeding 5% of the segment or relative speed below 50 m/s the grid starts across the segment to look for distant peaks. This grid heuristic only affects requested integrations. Explicit `window_s: {lo, hi}` replaces the segment with an interval straddling zero and starts with 1,000 points. Refinement bisects peak flanks, large trapezoid contributions and gaps in the active interval. Limits are 100 overlap iterations per sample, 250 refinement rounds and `max_evaluations` of 8,192 time samples, which callers can reduce. A finite grid can miss a narrow peak. Failed overlap iterations adjacent to significant flux, unresolved flux and exhausted budgets return `unconverged`. Invalid inputs to the diagnostic give `unavailable`. Neither supplies a count. When the refined grid has zero flux, all overlap solves succeeded and every effective surface Mahalanobis distance squared exceeds 1,491, the result is a converged zero with reason `below_numerical_range`. This numerical cutoff alone requires no review.
 
@@ -106,33 +112,35 @@ A converged `nc` counts expected inward crossings. For a single isolated encount
 
 ### 3D timing and verification
 
-Run `ERL_FLAGS='+S 1:1' mix run dev/pc3d_benchmark.exs` for both rules on 84 inputs. Each JSON row includes the node count sequence in evaluation order, fallback totals, setup and fixed fallback times. Lower Lebedev rules are not nested. At 1,202 and 2,702 points they missed the 0.1% published tolerance in three cases and one case respectively, with maximum relative errors of 0.86% and 0.31%. Successive differences are unreliable near grazing. Even the fixed rule's relative error on the uniform-density example at s = 10⁻⁴ changes from −1.10 × 10⁻⁴ for axial velocity to −1.09 × 10⁻⁵ for diagonal velocity.
+Run `ERL_FLAGS='+S 1:1' mix run dev/pc3d_benchmark.exs` for both rules on 84 inputs. Each JSON row includes the node count sequence in evaluation order, fallback totals, setup, failed-trial and fixed fallback times. Failed-trial time includes setup for that trial. Lower Lebedev rules are not nested. At 1,202 and 2,702 points they missed the 0.1% published tolerance in three cases and one case respectively, with maximum relative errors of 0.86% and 0.31%. Successive differences are unreliable near grazing. Even the fixed rule's relative error on the uniform-density example at s = 10⁻⁴ changes from −1.10 × 10⁻⁴ for axial velocity to −1.09 × 10⁻⁵ for diagonal velocity.
 
 On all 84 inputs, including seven rejected covariance pairs, the reference mode reproduced the previous numerical results exactly. Status, reason, review flags and time evaluation and refinement counts agreed across modes. Every converged pair met
 
     |Nc_adaptive − Nc_fixed| ≤ 10⁻¹⁵ + 5 × 10⁻⁴ |Nc_fixed|.
 
-The largest observed relative difference was 4.78 × 10⁻⁵ or less. All 65 published counts remained within 0.1%. Resolving grazing moves 25994/37558 from 0.0211904104 to 0.0211907226, just above the published 95% lower bound of 0.0211904395. Three estimates remain outside their intervals. The pinned [reference comparisons](test/fixtures/cara/README.md#expected-collision-counts) record the four fixed-rule exceptions. A separate check sampled significant rates above the peak times 2.54 × 10⁻⁶, including nearly uniform densities, broad grazing intervals, values near the density guard and the largest discrepancies. Against independently refined, azimuth-shifted product rules, 20 accepted samples differed by less than 9 × 10⁻⁹ relative. Five guarded samples reproduced the fixed sum. Among significant accepted samples, the largest ratio of R‖β‖F to maximum directional velocity deviation was 2.68. Its relative error against the refined rule was 3.4 × 10⁻¹². The maximum across all accepted samples was 19.24, at just 6.4 × 10⁻⁶⁴ of that encounter’s peak rate. These are empirical checks on this corpus.
+The largest observed relative difference was 4.78 × 10⁻⁵ or less. All 65 published counts remained within 0.1%. Resolving grazing moves 25994/37558 from 0.0211904104 to 0.0211907226, just above the published 95% lower bound of 0.0211904395. Three estimates remain outside their intervals. The pinned [reference comparisons](test/fixtures/cara/README.md#expected-collision-counts) record the four fixed-rule exceptions.
 
-| Inputs | Sphere calls | Adaptive | Density fallback | Velocity fallback | Estimate fallback | Mean / p99 / max nodes |
-|---|---:|---:|---:|---:|---:|---:|
-| 53 workbook | 7,834 | 7,675 | 128 | 12 | 19 | 828 / 5,810 / 7,602 |
-| 12 Alfano spreadsheets | 11,258 | 0 | 8,777 | 2,481 | 0 | 5,810 / 5,810 / 5,810 |
-| 84 combined | 20,789 | 7,798 | 10,184 | 2,787 | 20 | 3,906 / 5,810 / 7,602 |
+A replay of all 20,789 calls reproduced every previous adaptive acceptance. An independent check selected 27 newly accepted samples above 2.54 × 10⁻⁶ of each encounter’s peak rate, including guard edges and large discrepancies. Dense azimuth-shifted products in signed polar cosine gave maximum relative differences of 7.1 × 10⁻¹² for four band samples and 1.42 × 10⁻⁷ for eleven meridian samples. For twelve stationary samples, composite integration in cosine around the cone gave a maximum difference of 5.32 × 10⁻⁸. Corresponding maxima for the fixed sum were 2.91 × 10⁻⁵, 3.14 × 10⁻⁵ and 3.25 × 10⁻⁴. These sample checks provide empirical evidence only.
 
-A wide grazing interval can still contain sharp velocity structure. Of the 2,481 Alfano velocity fallbacks, 694 had zero speed. On the full group an unsplit 16×32 versus 24×48 trial met the estimate only 58 times. In case 7 the median ratio of smallest to largest directional velocity deviation was 0.0051. Density dominated the spreadsheet set overall, while case 7 alone had 472 density and 1,085 velocity fallbacks. The density bound exceeded 30 on 9,580 calls, all already guarded. The bound alone cannot locate negligible regions or bound their share of inward flux, so the reference sum retains all nodes.
+Eight concentrated samples from spreadsheet 5 retained the fixed rule. Its largest relative difference from the dense integral was 3.87% at a rate only 2.78 × 10⁻⁶ of peak. At the peak the difference was 9.1 × 10⁻⁷. The fixed sum is a reproducible comparison for the integrated count, with limited resolution at individual sharp peaks.
 
-A replay that started one stage higher after a third-stage acceptance predicted 2,650 of 2,717 subsequent adaptive stage choices correctly. Allowing for overshoots, the projected saving was 0.24% of all nodes, 3.0% on the workbook. The production rule keeps each sample independent of evaluation order.
-
-On an M1 Pro with Rust 1.100, each cell gives median / nearest-rank p99 in µs over inputs after taking the median of three fresh single-scheduler VMs per input. Total includes native dispatch and time refinement. POP includes Kepler propagation. Setup includes the guard and velocity frame.
-
-| Inputs | Previous total | Fixed total | Adaptive total | Fixed POP | Adaptive POP | Fixed sphere | Adaptive sphere | Adaptive setup |
+| Inputs | Sphere calls | Band | Meridian | Zero speed | Density fallback | Velocity fallback | Estimate fallback | Mean / p99 / max nodes |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 53 workbook | 2,923 / 20,265 | 2,875 / 20,348 | 1,523 / 8,946 | 391 / 838 | 391 / 842 | 2,376 / 19,639 | 1,053 / 8,196 | 7 / 9 |
-| 12 Alfano | 112,597 / 274,702 | 113,145 / 273,912 | 113,007 / 275,456 | 2,808 / 15,805 | 2,805 / 15,856 | 110,013 / 268,526 | 109,865 / 270,026 | 20 / 44 |
-| 84 combined | 2,966 / 274,702 | 2,915 / 273,912 | 2,054 / 275,456 | 404 / 15,805 | 402 / 15,856 | 2,396 / 268,526 | 1,688 / 270,026 | 7 / 44 |
+| 53 workbook | 7,834 | 7,772 | 1 | 0 | 31 | 2 | 28 | 771 / 1,792 / 7,602 |
+| 12 Alfano spreadsheets | 11,258 | 0 | 1,027 | 603 | 8,120 | 1,037 | 471 | 5,380 / 9,010 / 9,010 |
+| 84 combined | 20,789 | 7,895 | 1,149 | 603 | 9,365 | 1,250 | 527 | 3,629 / 7,602 / 9,010 |
 
-The combined median fell 31% from the previous implementation. The slowest case, Alfano 7, stayed within the previous 272.6–280.4 ms range. Its fixed fallbacks consumed 99.94% of sphere time. The workbook spent 9.3% of sphere time on fixed fallbacks.
+The previous adaptive rule accepted 7,798 calls. Of 10,184 former density fallbacks, 233 now pass, including 136 on the graded rule. Of 2,787 former velocity fallbacks, 1,616 now pass. The most concentrated samples remain expensive. All 9,011 calls with a density range bound above 40 retain the reference sum. Failed trials increase the worst node count.
+
+On an M1 Pro with Rust 1.100, each cell gives median / nearest-rank p99 in µs over inputs after taking the median of three fresh single-scheduler VMs per input. The comparison uses the previous and current adaptive defaults. Total includes native dispatch and time refinement. POP includes Kepler propagation. Setup includes routing and frame construction.
+
+| Inputs | Previous total | Current total | Previous POP | Current POP | Previous sphere | Current sphere | Previous setup | Current setup |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 53 workbook | 1,531 / 9,005 | 1,503 / 9,493 | 391 / 835 | 356 / 762 | 1,047 / 8,247 | 1,083 / 8,878 | 7 / 9 | 6 / 9 |
+| 12 Alfano | 112,609 / 273,674 | 96,383 / 188,555 | 2,781 / 15,825 | 2,577 / 14,443 | 109,473 / 268,331 | 94,119 / 183,705 | 21 / 44 | 27 / 149 |
+| 84 combined | 2,049 / 273,674 | 2,071 / 188,555 | 401 / 15,825 | 369 / 14,443 | 1,684 / 268,331 | 1,728 / 183,705 | 7 / 44 | 6 / 149 |
+
+The slowest input, Alfano spreadsheet 7, fell 31% from 273.7 to 188.6 ms. Its 280 unsuccessful trials took 20.1 ms and its 530 fixed sums took 92.1 ms. Spreadsheet 12 fell from 156.5 to 121.2 ms. The combined median increased 1.1%, and the workbook maximum increased 0.49 ms.
 
 The [screening benchmark](dev/screening_benchmark.exs) includes generation, assessment and framed output. Use a fresh path per run, matching the worker count to the scheduler count. The separate `latency` stage times individual assessments after decoding on one scheduler and reports the slowest update and its identifier.
 
@@ -144,18 +152,18 @@ ERL_FLAGS='+S 1:1' mix run dev/screening_benchmark.exs latency 10000 mixed
 
 The table gives median elapsed µs per update across three fresh VMs.
 
-| Input | Updates | Workers | Previous | Adaptive |
+| Input | Updates | Workers | Previous | Current |
 |---|---:|---:|---:|---:|
-| Mixed | 1,000 | 1 | 3,532 | 2,881 |
-| Mixed | 1,000 | 4 | 985 | 851 |
-| Single | 1,000 | 1 | 4,233 | 2,465 |
-| Single | 1,000 | 4 | 1,202 | 760 |
-| Mixed | 10,000 | 1 | 3,455 | 2,894 |
-| Mixed | 10,000 | 4 | 955 | 832 |
-| Single | 10,000 | 1 | 4,223 | 2,456 |
-| Single | 10,000 | 4 | 1,206 | 732 |
+| Mixed | 1,000 | 1 | 2,939 | 2,788 |
+| Mixed | 1,000 | 4 | 854 | 830 |
+| Single | 1,000 | 1 | 2,438 | 2,454 |
+| Single | 1,000 | 4 | 771 | 778 |
+| Mixed | 10,000 | 1 | 2,920 | 2,787 |
+| Mixed | 10,000 | 4 | 825 | 803 |
+| Single | 10,000 | 1 | 2,482 | 2,451 |
+| Single | 10,000 | 4 | 806 | 744 |
 
-Over 10,000 individual assessments, the largest observed latency went from 55.44 to 11.82 ms on mixed inputs and 73.35 to 11.82 ms on the repeated geometry. These maxima include VM scheduling effects.
+Over 10,000 individual assessments, the largest observed latency went from 18.61 to 11.90 ms on mixed inputs and 12.14 to 11.48 ms on the repeated geometry. These maxima include VM scheduling effects.
 
 Across the mixed and repeated single-geometry sets, all 22,000 updates retained their nominal tier, tier floor, selected probability lower bound, 3D tier, tier-difference flag and review decisions. The nearest count was 95.9 comparison tolerances from a tier boundary. One and four workers gave identical report digests within each implementation. The changed diagnostics and counts change report identities across implementations. Separate radius-sensitivity and avoidance tests cover tier crossings, clearance and rejection.
 
