@@ -343,12 +343,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
       "operational_kind" => operational_kind,
       "required_operator_action" => required_operator_action,
       "operator_action_reason" => operator_action_reason,
-      "precondition_status" => precondition_summary["precondition_status"],
-      "blocked_precondition_count" => precondition_summary["blocked_precondition_count"],
-      "review_precondition_count" => precondition_summary["review_precondition_count"],
-      "blocked_precondition_types" => precondition_summary["blocked_precondition_types"],
-      "review_precondition_types" => precondition_summary["review_precondition_types"],
-      "preconditions" => precondition_summary["preconditions"],
       "execution_boundary" => "planned_not_commanded",
       "scheduler_handoff_status" => scheduler_handoff_status,
       "starts_at_s" => activity_start(activity),
@@ -383,6 +377,7 @@ defmodule Orbital.Activity.Timeline.Normalize do
       "activity_context" =>
         valid_activity_context(activity, timeline_identity, facets, relationships)
     })
+    |> Map.merge(precondition_summary)
     |> Map.merge(relationships)
     |> Map.merge(facets.hints)
     |> Map.merge(facets.product)
@@ -496,8 +491,9 @@ defmodule Orbital.Activity.Timeline.Normalize do
     validate_missing_dependencies? = Keyword.get(opts, :validate_missing_dependencies?, false)
 
     activities
-    |> Enum.with_index(1)
-    |> Enum.map(&normalize_activity_input(&1, opts))
+    |> Enum.with_index(fn activity, index ->
+      normalize_activity_input({activity, index + 1}, opts)
+    end)
     |> annotate_duplicate_timeline_identity_rows()
     |> annotate_timeline_integrity_rows(validate_missing_dependencies?)
   end

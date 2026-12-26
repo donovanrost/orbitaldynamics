@@ -26,21 +26,24 @@ defmodule Orbital.Timeline.Feedback.ResourceFeedback do
   end
 
   def spacecraft_id(row) do
-    [
-      row,
-      Map.get(row, "realized_activity_context", %{}),
-      Map.get(row, "realized_activity", %{})
-    ]
-    |> Enum.find_value(fn source ->
-      [
-        Map.get(source, "spacecraft_id"),
-        Map.get(source, "scenario_id"),
-        Map.get(source, "resource_spacecraft_id"),
-        get_in(source, ["metadata", "spacecraft_id"]),
-        get_in(source, ["provenance", "spacecraft_id"])
-      ]
-      |> Enum.find_value(&FeedbackAggregation.stable_identifier/1)
-    end)
+    source_id(row) || source_id(row["realized_activity_context"]) ||
+      source_id(row["realized_activity"])
+  end
+
+  defp source_id(%{} = source) do
+    FeedbackAggregation.stable_identifier(source["spacecraft_id"]) ||
+      FeedbackAggregation.stable_identifier(source["scenario_id"]) ||
+      FeedbackAggregation.stable_identifier(source["resource_spacecraft_id"]) ||
+      nested_id(source, "metadata") || nested_id(source, "provenance")
+  end
+
+  defp source_id(_), do: nil
+
+  defp nested_id(source, key) do
+    case source do
+      %{^key => nested} -> FeedbackAggregation.stable_identifier(nested["spacecraft_id"])
+      _ -> nil
+    end
   end
 
   defp margin_values(row) do

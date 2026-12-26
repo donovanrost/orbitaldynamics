@@ -341,7 +341,8 @@ defmodule Orbital.Activity.Lifecycle do
   @doc "Normalized status of a timeline row."
   def row_status(activity)
       when is_map(activity) and not is_map_key(activity, "status") and
-             not is_map_key(activity, "metadata"), do: "planned"
+             not is_map_key(activity, "metadata"),
+      do: "planned"
 
   def row_status(activity) do
     activity
@@ -352,7 +353,8 @@ defmodule Orbital.Activity.Lifecycle do
   @doc "Normalized approval status of a timeline row."
   def row_approval_status(activity)
       when is_map(activity) and not is_map_key(activity, "approval_status") and
-             not is_map_key(activity, "metadata"), do: "not_evaluated"
+             not is_map_key(activity, "metadata"),
+      do: "not_evaluated"
 
   def row_approval_status(activity) do
     activity

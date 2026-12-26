@@ -23,22 +23,25 @@ defmodule Orbital.Timeline.Feedback.RealizedIdentity do
     Enum.find_value(@identity_keys, &identifier(activity, &1, stable_id_validation))
   end
 
+  @checked_keys @identity_keys ++
+                  ~w(ground_station_id target_id spacecraft_id resource_id source_window_id scenario_id)
+
   def input_issue(activity, stable_id_validation) do
-    raw_identities =
-      @identity_keys
-      |> Enum.map(&raw_identifier(activity, &1))
-      |> Kernel.++(raw_context_identifiers(activity))
-      |> Enum.reject(&is_nil/1)
+    check_identifiers(@checked_keys, activity, stable_id_validation, false)
+  end
 
-    cond do
-      Enum.any?(raw_identities, &(not stable?(&1, stable_id_validation))) ->
-        "invalid_realized_feedback_id"
+  defp check_identifiers([], _, _, true), do: nil
+  defp check_identifiers([], _, _, false), do: "missing_realized_feedback_id"
 
-      input_identity(activity, stable_id_validation) in [nil, ""] ->
-        "missing_realized_feedback_id"
+  defp check_identifiers([key | rest], activity, validation, found?) do
+    case raw_identifier(activity, key) do
+      nil ->
+        check_identifiers(rest, activity, validation, found?)
 
-      true ->
-        nil
+      value ->
+        if stable?(value, validation),
+          do: check_identifiers(rest, activity, validation, found? or key in @identity_keys),
+          else: "invalid_realized_feedback_id"
     end
   end
 
@@ -134,13 +137,6 @@ defmodule Orbital.Timeline.Feedback.RealizedIdentity do
       value when is_atom(value) -> Atom.to_string(value)
       _value -> nil
     end
-  end
-
-  defp raw_context_identifiers(activity) do
-    Enum.map(
-      ~w(ground_station_id target_id spacecraft_id resource_id source_window_id scenario_id),
-      &raw_identifier(activity, &1)
-    )
   end
 
   defp id_values(%{} = value, map_keys) do

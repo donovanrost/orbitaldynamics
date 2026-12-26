@@ -3,7 +3,8 @@ defmodule Orbital.Activity.Timeline.Normalize.BooleanPolicy do
 
   def locked?(activity)
       when is_map(activity) and not is_map_key(activity, "locked") and
-             not is_map_key(activity, "metadata"), do: false
+             not is_map_key(activity, "metadata"),
+      do: false
 
   def locked?(activity) do
     truthy?(activity["locked"]) || truthy?(get_in(activity, ["metadata", "locked"]))

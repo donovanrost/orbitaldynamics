@@ -6,7 +6,7 @@ defmodule Orbital.Activity.Timeline.Normalize.InputNormalization do
   def normalize({activity, sequence}, opts) do
     case to_map(activity, sequence) do
       {:ok, activity} ->
-        Normalize.normalize_valid_activity(activity, Keyword.put(opts, :sequence, sequence))
+        Normalize.normalize_valid_activity(activity, opts)
 
       {:error, row} ->
         Map.drop(row, ["id"])

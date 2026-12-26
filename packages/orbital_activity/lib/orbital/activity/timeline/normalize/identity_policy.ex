@@ -37,7 +37,8 @@ defmodule Orbital.Activity.Timeline.Normalize.IdentityPolicy do
       when is_map(activity) and not is_map_key(activity, "source_window") and
              not is_map_key(activity, "source_window_type") and
              not is_map_key(activity, "source_window_kind") and
-             not is_map_key(activity, "metadata"), do: nil
+             not is_map_key(activity, "metadata"),
+      do: nil
 
   def source_window_type(activity) do
     activity["source_window_type"] ||

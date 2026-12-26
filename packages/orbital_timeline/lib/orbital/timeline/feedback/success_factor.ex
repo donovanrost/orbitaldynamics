@@ -62,6 +62,8 @@ defmodule Orbital.Timeline.Feedback.SuccessFactor do
     end)
   end
 
+  def unit_interval_number_or_nil(nil), do: nil
+
   def unit_interval_number_or_nil(value) do
     case unit_interval_number_status(value) do
       {:ok, number} -> number

@@ -2,6 +2,11 @@ defmodule Orbital.Timeline.Feedback do
   @moduledoc """
   Reconciles planned timeline activities with realized feedback rows.
 
+  The list report and streaming reducer share a normalized plan, matching
+  rules and summary fold. The plan keeps source evidence alongside a sparse
+  projection of the fields used for comparison. Only the list report retains
+  all emitted rows and sorts them by activity id.
+
   This is an artifact helper only. It compares identifiers, status, and timing
   fields so repair and operator-review flows can reason about execution feedback
   without mutating schedules or executing commands.
@@ -698,7 +703,7 @@ defmodule Orbital.Timeline.Feedback do
     exclusivity_violation_activity_ids exclusivity_violation_timeline_ids
     exclusivity_violation_group
   )
-  @planned_fields @integrity ++ ~w(
+  @planned_fields ~w(
     timeline_id timeline_identity operational_kind direction ground_station_id target_id
     source_window_id source_window_type dependency_activity_ids dependency_timeline_ids
     exclusive_with_activity_ids exclusive_with_timeline_ids scheduler_handoff_status
@@ -707,11 +712,12 @@ defmodule Orbital.Timeline.Feedback do
     superseded_required_operator_action superseded_operator_action_reason
     approval_status approved locked
   )
-  @context_fields @integrity ++ ~w(
+  @context_fields ~w(
     timeline_id direction ground_station_id spacecraft_id target_id resource_id target_priority
     source_window_id timeline_identity maneuver_success_factor maneuver_success_factor_source status
   )
-  @overridden @context_fields ++
+  @overridden @integrity ++
+                @context_fields ++
                 ~w(activity_id activity_type scenario_id approval_status
     command_authority_status required_authority command_safety_status command_authorized command_safety_checked)
   @overridden_keys Map.from_keys(@overridden, true)
@@ -732,6 +738,8 @@ defmodule Orbital.Timeline.Feedback do
                     thermal: ThermalContext.inputs(),
                     station: StationCalendarContext.inputs(),
                     volume: @volume_inputs,
+                    realized_product:
+                      ~w(collection_id product_id product_ids payload_id instrument_id actual_data_volume_mb required_downlink_mb),
                     factors:
                       @factor_inputs ++
                         ~w(contact_success contact_result command_success command_result maneuver_success maneuver_result),
@@ -765,8 +773,14 @@ defmodule Orbital.Timeline.Feedback do
           else: %{}
       )
 
+    integrity =
+      if is_map_key(timeline_row, "timeline_integrity_status"),
+        do: :maps.with(@integrity, timeline_row),
+        else: %{}
+
     row =
       :maps.with(@planned_fields, timeline_row)
+      |> Map.merge(integrity)
       |> Map.merge(
         Sparse.map(%{
           "normalized_status" => timeline_row["status"],
@@ -808,6 +822,7 @@ defmodule Orbital.Timeline.Feedback do
       (timeline_row["activity_context"] || %{})
       |> Map.reject(fn {key, v} -> is_nil(v) or is_map_key(@overridden_keys, key) end)
       |> Map.merge(:maps.with(@context_fields, row))
+      |> Map.merge(integrity)
       |> Map.merge(
         Sparse.map(%{
           "activity_id" => activity_id,
@@ -872,7 +887,9 @@ defmodule Orbital.Timeline.Feedback do
     context = realized_activity_context(id, planned_id, timeline_id, status, activity)
 
     context
-    |> Map.drop(["activity_id", "activity_type", "realized_activity_id"])
+    |> Map.delete("activity_id")
+    |> Map.delete("activity_type")
+    |> Map.delete("realized_activity_id")
     |> Map.merge(
       Sparse.map(%{
         "id" => id,
@@ -926,7 +943,11 @@ defmodule Orbital.Timeline.Feedback do
 
   defp realized_activity_context(id, planned_activity_id, timeline_id, status, activity) do
     active = Sparse.families(activity, @evidence_index)
-    derivation = actual_data_rate_throughput_derivation(activity)
+
+    derivation =
+      if is_map_key(activity, "actual_data_rate_mb_s") or
+           is_map_key(activity, "actual_data_rate_mbps"),
+         do: actual_data_rate_throughput_derivation(activity)
 
     Sparse.map(%{
       "activity_id" => planned_activity_id || id,
@@ -945,8 +966,8 @@ defmodule Orbital.Timeline.Feedback do
       "timeline_identity" =>
         realized_timeline_identity(id, planned_activity_id, timeline_id, activity),
       "approval_status" => activity["approval_status"],
-      "locked" => realized_activity_locked(activity),
-      "executed" => realized_activity_executed(activity),
+      "locked" => activity_boolean(activity, "locked"),
+      "executed" => activity_boolean(activity, "executed"),
       "execution_status" => activity["execution_status"],
       "source_window_id" => Map.get(activity, "source_window_id"),
       "actual_starts_at_s" => first_number(activity, ["actual_starts_at_s"]),
@@ -957,7 +978,6 @@ defmodule Orbital.Timeline.Feedback do
           else: ExecutionUncertainty.numeric_value(activity["actual_throughput_mb"])
         ),
       "actual_data_rate_throughput_derivation" => derivation,
-      "actual_data_volume_mb" => actual_data_volume_mb(activity),
       "reason" => Map.get(activity, "reason")
     })
     |> Map.merge(Sparse.include(active, :factors, realized_factors(activity)))
@@ -966,7 +986,7 @@ defmodule Orbital.Timeline.Feedback do
     |> Map.merge(ExecutionUncertainty.realized_context(activity))
     |> Map.merge(Sparse.include(active, :operational, operational_context(activity)))
     |> Map.merge(Sparse.include(active, :thermal, ThermalContext.realized(activity)))
-    |> Map.merge(realized_product_context(activity))
+    |> Map.merge(Sparse.include(active, :realized_product, realized_product_context(activity)))
     |> Map.merge(realized_provider_context(activity))
   end
 
@@ -993,18 +1013,11 @@ defmodule Orbital.Timeline.Feedback do
     })
   end
 
-  defp realized_activity_locked(activity) do
-    first_boolean(activity, [
-      "locked",
-      ["metadata", "locked"]
-    ])
-  end
-
-  defp realized_activity_executed(activity) do
-    first_boolean(activity, [
-      "executed",
-      ["metadata", "executed"]
-    ])
+  defp activity_boolean(activity, key) do
+    case boolean_value(Map.get(activity, key)) do
+      nil -> boolean_value(get_in(activity, ["metadata", key]))
+      value -> value
+    end
   end
 
   defp operational_context(activity),
@@ -1016,21 +1029,6 @@ defmodule Orbital.Timeline.Feedback do
 
   defp station_calendar_context(activity) do
     StationCalendarContext.build(activity)
-  end
-
-  defp first_boolean(map, keys) do
-    Enum.reduce_while(keys, nil, fn key, _value ->
-      value =
-        case key do
-          path when is_list(path) -> get_in(map, path)
-          key -> first_value(map, [key])
-        end
-
-      case boolean_value(value) do
-        value when is_boolean(value) -> {:halt, value}
-        nil -> {:cont, nil}
-      end
-    end)
   end
 
   defp first_string(map, keys) do
@@ -1062,6 +1060,8 @@ defmodule Orbital.Timeline.Feedback do
   end
 
   defp realized_product_context(activity) do
+    volume = actual_data_volume_mb(activity)
+
     Sparse.map(%{
       "collection_id" => identifier(activity, "collection_id"),
       "product_id" => identifier(activity, "product_id"),
@@ -1070,13 +1070,14 @@ defmodule Orbital.Timeline.Feedback do
         |> normalize_id_list(["id", "product_id", "data_product_id"]),
       "payload_id" => identifier(activity, "payload_id"),
       "instrument_id" => identifier(activity, "instrument_id"),
-      "actual_data_volume_mb" => actual_data_volume_mb(activity),
-      "data_volume_mb" => actual_data_volume_mb(activity),
+      "actual_data_volume_mb" => volume,
+      "data_volume_mb" => volume,
       "required_downlink_mb" => first_number(activity, ["required_downlink_mb"])
     })
   end
 
   defp realized_provider_context(activity) do
+    invalid? = invalid_scheduler_handoff?(activity)
     raw_scheduler_handoff = Map.get(activity, "scheduler_handoff")
     scheduler_handoff = if is_map(raw_scheduler_handoff), do: raw_scheduler_handoff, else: %{}
 
@@ -1096,11 +1097,10 @@ defmodule Orbital.Timeline.Feedback do
       "provenance" => Map.get(activity, "provenance"),
       "metadata" => Map.get(activity, "metadata"),
       "scheduler_handoff" => if(is_map(raw_scheduler_handoff), do: raw_scheduler_handoff),
-      "invalid_scheduler_handoff" => if(invalid_scheduler_handoff?(activity), do: true),
-      "invalid_scheduler_handoff_reason" =>
-        if(invalid_scheduler_handoff?(activity), do: "scheduler_handoff_must_be_object"),
+      "invalid_scheduler_handoff" => if(invalid?, do: true),
+      "invalid_scheduler_handoff_reason" => if(invalid?, do: "scheduler_handoff_must_be_object"),
       "source_scheduler_handoff" =>
-        if(invalid_scheduler_handoff?(activity),
+        if(invalid?,
           do: %{"invalid_import_shape" => stringify_keys(raw_scheduler_handoff)}
         )
     })

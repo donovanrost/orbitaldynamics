@@ -51,21 +51,28 @@ defmodule Orbital.Activity.Timeline.Normalize.InputPolicy do
     end
   end
 
+  @interval_fields for {field, aliases} <-
+                         Normalize.FieldValuePolicy.unit_interval_field_aliases(),
+                       key <- aliases,
+                       do: {key, "invalid_#{field}"}
+
   defp activity_unit_interval_issue(activity) do
-    Enum.find_value(Normalize.unit_interval_field_aliases(), fn {field, aliases} ->
-      if invalid_unit_interval_declared?(activity, aliases),
-        do: "invalid_#{field}"
-    end)
+    interval_issue(@interval_fields, activity, Map.get(activity, "metadata"))
   end
 
-  defp invalid_unit_interval_declared?(activity, aliases) do
-    Enum.any?(aliases, fn field_alias ->
-      invalid_unit_interval_value?(Map.get(activity, field_alias)) or
-        case activity do
-          %{"metadata" => %{^field_alias => value}} -> invalid_unit_interval_value?(value)
-          _ -> false
-        end
-    end)
+  defp interval_issue([], _, _), do: nil
+
+  defp interval_issue([{key, issue} | rest], activity, metadata) do
+    if invalid_interval?(activity, key) or invalid_interval?(metadata, key),
+      do: issue,
+      else: interval_issue(rest, activity, metadata)
+  end
+
+  defp invalid_interval?(map, key) do
+    case map do
+      %{^key => value} -> invalid_unit_interval_value?(value)
+      _ -> false
+    end
   end
 
   defp invalid_unit_interval_value?(nil), do: false
@@ -85,41 +92,26 @@ defmodule Orbital.Activity.Timeline.Normalize.InputPolicy do
     end
   end
 
-  defp activity_identity_issue(activity) do
-    Enum.find_value(Normalize.stable_identity_paths(), fn {field, path} ->
-      case activity_path_value(activity, path) do
-        :missing ->
-          nil
+  defp activity_identity_issue(activity),
+    do: identity_issue(Normalize.stable_identity_paths(), activity)
 
-        value when value in [nil, ""] ->
-          nil
+  defp identity_issue([], _), do: nil
 
-        value when is_binary(value) ->
-          if Normalize.stable_activity_id?(value), do: nil, else: "invalid_#{field}"
+  defp identity_issue([{field, path} | rest], activity) do
+    value = activity_path_value(activity, path)
 
-        _value ->
-          "invalid_#{field}"
-      end
-    end)
+    if value in [nil, ""] or (is_binary(value) and Normalize.stable_activity_id?(value)),
+      do: identity_issue(rest, activity),
+      else: "invalid_#{field}"
   end
 
-  defp activity_path_value(%{} = activity, [field]) do
-    case Map.fetch(activity, field) do
-      {:ok, value} -> value
-      :error -> :missing
+  defp activity_path_value(activity, [field | rest]) do
+    case activity do
+      %{^field => value} when rest == [] -> value
+      %{^field => nested} -> activity_path_value(nested, rest)
+      _ -> nil
     end
   end
-
-  defp activity_path_value(%{} = activity, [field | rest]) do
-    case Map.fetch(activity, field) do
-      {:ok, nil} -> :missing
-      {:ok, %{} = nested} -> activity_path_value(nested, rest)
-      {:ok, _value} -> :missing
-      :error -> :missing
-    end
-  end
-
-  defp activity_path_value(_activity, _path), do: :missing
 
   defp activity_id_issue(id) when id in [nil, ""], do: "missing_activity_id"
 

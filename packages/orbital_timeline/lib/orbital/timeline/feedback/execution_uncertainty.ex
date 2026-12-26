@@ -26,6 +26,8 @@ defmodule Orbital.Timeline.Feedback.ExecutionUncertainty do
     |> Map.merge(uncertainty_context(activity, uncertainty))
   end
 
+  defp delta_context(nil), do: %{}
+
   defp delta_context(delta_v) do
     %{
       "delta_v_km_s" => delta_v,

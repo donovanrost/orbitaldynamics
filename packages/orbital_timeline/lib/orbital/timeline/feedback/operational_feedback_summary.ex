@@ -178,7 +178,7 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackSummary do
     acc = add_kind(acc, row, weight, specs)
 
     acc =
-      case ResourceFeedback.spacecraft_id(row) |> FeedbackAggregation.stable_identifier() do
+      case ResourceFeedback.spacecraft_id(row) do
         nil ->
           acc
 
