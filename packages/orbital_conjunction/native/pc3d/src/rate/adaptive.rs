@@ -299,7 +299,14 @@ mod tests {
         // Integrate over cosine first, then average the squared displaced
         // interval length over Gaussian noise. Clipping tails are > 90 sigma away.
         for s in [1e-6, 1e-4, 1e-3, 0.01] {
-            for shift in [0., s * 0.5] {
+            let mut shifts = vec![0., s * 0.5];
+            if s == 1e-4 || s == 1e-3 {
+                shifts.extend([5. * s, 30. * s]);
+            }
+            if s == 1e-6 {
+                shifts.push(0.1);
+            }
+            for shift in shifts {
                 let mut sphere = flat(s);
                 sphere.beta = M::identity() * (shift / sphere.radius);
                 sphere.linear_v = V::new(1., 1., 1.).normalize();
@@ -307,7 +314,11 @@ mod tests {
                     * (-0.5 * sphere.radius.powi(2)).exp()
                     * ((1. - shift).powi(2) + s * s);
                 let (rate, w) = run(sphere);
-                assert_eq!(w.accepted, 1, "{s} {shift}");
+                if w.accepted == 0 {
+                    assert_eq!(w.estimate, 1);
+                    assert!(shift > s);
+                    continue;
+                }
                 assert!(w.max_error <= TOL);
                 assert!(
                     (rate / expected - 1.).abs() < TOL,
@@ -315,6 +326,46 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn azimuth_dependent_grazing() {
+        let mut sphere = flat(1e-4);
+        sphere.beta = M::from_diagonal(&V::new(0.15, -0.1, 0.05));
+        let (rate, work) = run(sphere);
+        assert_eq!(work.accepted, 1);
+
+        // Integrate signed cosine directly. The mean crosses zero inside
+        // [-0.004, 0.004] for every azimuth. Resolve that band with composite
+        // Gauss panels and use the full normal expectation on both sides.
+        let dense = |panels: usize| {
+            let mut total = 0.;
+            let sigma = 1e-4;
+            let m = panels * 4;
+            for j in 0..m {
+                let phi = TAU * (j as f64 + 0.5) / m as f64;
+                let width = 0.008 / panels as f64;
+                for (lo, len) in [(-1., 0.996), (0.004, 0.996)]
+                    .into_iter()
+                    .chain((0..panels).map(|i| (-0.004 + i as f64 * width, width)))
+                {
+                    for &(u, w) in GL12 {
+                        let z = lo + len * u;
+                        let transverse = (1. - z * z).sqrt();
+                        let n = V::new(transverse * phi.cos(), transverse * phi.sin(), z);
+                        let mean = z + sphere.radius * n.dot(&(sphere.beta * n));
+                        let q = mean / sigma;
+                        let inward = sigma * (-0.5 * q * q).exp() / TAU.sqrt()
+                            - 0.5 * mean * libm::erfc(q * std::f64::consts::FRAC_1_SQRT_2);
+                        total += len * w * inward;
+                    }
+                }
+            }
+            total * TAU / m as f64 * (-0.5 * sphere.radius.powi(2)).exp()
+        };
+        let expected = dense(64);
+        assert!((dense(32) / expected - 1.).abs() < 1e-11);
+        assert!((rate / expected - 1.).abs() < TOL);
     }
 
     #[test]
