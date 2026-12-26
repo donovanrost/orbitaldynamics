@@ -223,7 +223,8 @@ defmodule Orbital.OrbitData.OmmElements do
       do: fail(:element_set_number, "ELEMENT_SET_NO", set)
 
     unless (is_integer(rev) and rev >= 0 and byte_size(Integer.to_string(rev)) <= 239) or
-             (rev == nil and v == "3.0"), do: fail(:revolution_number, "REV_AT_EPOCH", rev)
+             (rev == nil and v == "3.0"),
+           do: fail(:revolution_number, "REV_AT_EPOCH", rev)
 
     n = real(e.mean_motion_rev_per_day, :mean_motion_rev_per_day, "MEAN_MOTION")
     unless n > 0, do: fail(:mean_motion_rev_per_day, "MEAN_MOTION", n)
