@@ -31,10 +31,11 @@ defmodule Orbital.Sgp4.Batch do
              &(Epoch.valid?(&1) and &1.scale == :utc and
                  &1.seconds in -9_223_372_036_854_775_808..9_223_372_036_854_775_807)
            ),
+         policy = grid_policy(epochs, target, opts[:policy]),
          {:ok, rotations} <-
-           rotations(epochs, Frame.teme(), target, opts[:policy]),
+           rotations(epochs, Frame.teme(), target, policy),
          {:ok, tai, sources} <-
-           prepare_sources(opts[:catalog], epochs, target, opts[:policy], rotations) do
+           prepare_sources(opts[:catalog], epochs, target, policy, rotations) do
       times =
         for e <- epochs,
             into: <<>>,
@@ -59,8 +60,10 @@ defmodule Orbital.Sgp4.Batch do
       Enum.reduce_while(frames, {:ok, tai, %{}}, fn f, {:ok, _, sources} ->
         result = if f == Frame.teme(), do: {:ok, teme}, else: rotations(epochs, f, target, policy)
 
-        case result do
-          {:ok, r} -> {:cont, {:ok, tai, Map.put(sources, f, r)}}
+        with {:ok, r} <- result,
+             {:ok, ends} <- endpoint_rotations(table, tai, r, f, target, policy) do
+          {:cont, {:ok, tai, Map.put(sources, f, {r, ends})}}
+        else
           error -> {:halt, error}
         end
       end)
@@ -68,6 +71,48 @@ defmodule Orbital.Sgp4.Batch do
   end
 
   defp prepare_sources(_, _, _, _, _), do: {:error, :invalid_catalog}
+
+  defp endpoint_rotations(_, _, <<>>, _, _, _), do: {:ok, %{}}
+
+  defp endpoint_rotations(table, tai, rotations, frame, target, policy) do
+    times = for <<s::signed-64, fs::64 <- tai>>, do: {s, fs}
+    {first, last} = Enum.min_max(times)
+    indices = times |> Enum.with_index() |> Map.new()
+
+    ends =
+      for {_, e} <- table,
+          arc <- Tuple.to_list(e.segments),
+          arc.frame == frame,
+          t <- [arc.start, arc.stop],
+          first <= key(t) and key(t) <= last,
+          uniq: true,
+          do: t
+
+    Enum.reduce_while(ends, {:ok, %{}}, fn t, {:ok, acc} ->
+      result =
+        case indices[key(t)] do
+          nil ->
+            # Inside an inserted second there may be no UTC label.
+            epoch =
+              case Epoch.convert(t, :utc) do
+                {:ok, utc} -> utc
+                {:error, _} -> t
+              end
+
+            rotations([epoch], frame, target, policy)
+
+          i ->
+            {:ok, rotation_slice(rotations, i, 1)}
+        end
+
+      case result do
+        {:ok, bytes} -> {:cont, {:ok, Map.put(acc, key(t), bytes)}}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp key(t), do: {t.seconds, t.femtoseconds}
 
   defp tai_grid(epochs) do
     Enum.reduce_while(epochs, {:ok, <<>>}, fn e, {:ok, acc} ->
@@ -97,7 +142,9 @@ defmodule Orbital.Sgp4.Batch do
   Accepts the same gravity and mode options as `Orbital.Sgp4.init/2`.
   Status 250 marks uncovered epochs, 251 invalid OEM results, 252 Cartesian
   rows and 253 invalid elements. Preserve `:breaks` for screening. It maps
-  local rows to the left indices of intervals crossing segment boundaries.
+  local rows to sorted `{left_index, complete?, pieces}` records. Each piece
+  is `{start_fraction, {position, velocity}, stop_fraction, {position, velocity}}`
+  in the target frame. Only increasing grid pairs produce records.
   Failed samples retain their slot and contain canonical quiet NaNs.
   """
   def propagate_catalog(block, rows, grid, opts \\ [])
@@ -169,26 +216,32 @@ defmodule Orbital.Sgp4.Batch do
     count = div(byte_size(g.tai), 16)
     limit = Native.sample_limit()
 
-    {chunks, _} =
-      Enum.map_reduce(0..(count - 1)//limit, 0, fn start, previous ->
-        n = min(count - start, limit)
+    # Overlap one node so every adjacent pair belongs to exactly one NIF call.
+    chunks =
+      for offset <- 0..(count - 1)//(limit - 1), offset == 0 or offset < count - 1 do
+        n = min(count - offset, limit)
 
         arcs =
           for s <- Tuple.to_list(e.segments) do
             batches = for b <- Tuple.to_list(s.states.batches), do: {b.stride, b.data}
+            span = {key(s.start), key(s.stop)}
+            {r, ends} = g.sources[s.frame]
 
-            span =
-              {{s.start.seconds, s.start.femtoseconds}, {s.stop.seconds, s.stop.femtoseconds}}
+            rotations =
+              {rotation_slice(r, offset, n), Map.get(ends, key(s.start), <<>>),
+               Map.get(ends, key(s.stop), <<>>)}
 
-            {span, s.nodes, s.method == :hermite, s.times, s.states.size, batches,
-             rotation_slice(g.sources[s.frame], start, n)}
+            {span, s.nodes, s.method == :hermite, s.times, s.states.size, batches, rotations}
           end
 
-        {states, codes, indices, next} =
-          Native.ephemeris(arcs, binary_part(g.tai, start * 16, n * 16), previous)
+        {states, codes, records} =
+          Native.ephemeris(arcs, binary_part(g.tai, offset * 16, n * 16))
 
-        {{{states, codes}, Enum.map(indices, &(&1 + start))}, next}
-      end)
+        skip = if offset == 0, do: 0, else: 1
+
+        {{binary_part(states, skip * 48, (n - skip) * 48), binary_part(codes, skip, n - skip)},
+         for({i, complete, pieces} <- records, do: {i + offset, complete, pieces})}
+      end
 
     {pairs, breaks} = Enum.unzip(chunks)
     {states, codes} = Enum.unzip(pairs)
@@ -303,8 +356,6 @@ defmodule Orbital.Sgp4.Batch do
     if target == source do
       {:ok, <<>>}
     else
-      policy = grid_policy(epochs, target, policy)
-
       Enum.reduce_while(epochs, {:ok, <<>>}, fn epoch, {:ok, acc} ->
         case FrameTransform.prepare(source, target, epoch, policy) do
           {:ok, r} ->

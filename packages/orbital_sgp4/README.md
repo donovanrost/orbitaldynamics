@@ -111,25 +111,30 @@ The element-only path needs no OEM grid preparation.
 
 Failed samples occupy their slots with six quiet NaNs. Preserve the optional
 `breaks` map when passing a tile to close-approach screening or avoidance.
-It maps zero-based tile rows to sorted left interval indices. Two valid samples
-in different segments cannot define a continuous screening cubic, even when
-no grid sample falls in the gap. Screening omits those intervals and reports
-incomplete coverage.
+It maps zero-based tile rows to ordered `{left_index, complete?, pieces}`
+records. Each record replaces one interval of the dense tile. A piece is
+`{u0, {p0, v0}, u1, {p1, v1}}` with fractions of elapsed TAI time and
+three-component position and velocity tuples in the target frame (km, km/s).
+Only increasing adjacent pairs produce records. Ordinary intervals within
+one segment use the dense samples directly.
 
-A horizon spanning a segment boundary cannot screen clear for that object.
-Even when a maneuver lands exactly on the grid, the shared sample holds
-the later segment's state. The preceding interval therefore lacks its
-left-hand limit at the maneuver. With no detected conflict, screening
-returns `:coverage_gap`. To screen the continuous portions separately,
-split the grids using the `start` and `stop` TAI epochs in
-`Tuple.to_list(ephemeris.segments)`. End the earlier grid strictly before
-a shared endpoint and begin the later grid at it. Treat the remaining
-sliver as unscreened unless you independently supply the earlier endpoint
-from that segment alone. Splitting cannot restore missing coverage.
+Each piece covers the positive-length intersection of the step and one
+segment's usable span. At a shared endpoint the dense sample belongs to
+the later segment. The preceding piece ends with the earlier segment's
+limiting state, even when the maneuver falls between grid samples.
+Screening restricts the primary cubic to each piece and builds a separate
+object cubic from that piece's endpoint states. No cubic spans a maneuver
+or gap. Choose a step that resolves the motion within each segment.
+Use strictly increasing epochs and elapsed physical seconds for screening.
 
-Use strictly increasing epochs and elapsed physical
-seconds for the screening grid. Within a segment screening tests the grid's
-cubic reconstruction, so choose a step that resolves the motion.
+A shared endpoint alone does not cause a coverage gap. The kernel checks
+continuity in split TAI before rounding fractions. A false `complete?` marks
+unscreened time even if the rounded fractions meet. Gaps, failed samples
+and pieces too short to represent leave the object in `coverage_gaps`.
+Covered pieces next to gaps are still screened. A hit takes precedence
+over `:coverage_gap`, and only full coverage without a hit yields `:clear`.
+At a shared endpoint covariance lookup always selects the later segment,
+including for a hit on the earlier piece.
 
 Consume each tile promptly
 to bound memory. A full 500,000 by 1,440 result would occupy 35.28 GB.
@@ -170,7 +175,9 @@ OEM ingestion averaged 18.85 ms per member. Slicing all mixed views took
 for passing the entire view to every worker. The scalar Elixir evaluator
 measured 204,000 Hermite 7 and 97,900 Lagrange 7 states/s on one process.
 Run `ERL_FLAGS='+S 2' /usr/bin/time -l mix run dev/oem_bench.exs mixed`
-or substitute `oem`. Run `mix run dev/oem_scalar.exs` for scalar timings.
+or substitute `oem`. The `maneuver` variant uses TEME segments of about
+six hours each with alternating on-grid and off-grid boundaries and
+reports the size and dispatch cost of the additional data. Run `mix run dev/oem_scalar.exs` for scalar timings.
 
 ## Reference and verification
 

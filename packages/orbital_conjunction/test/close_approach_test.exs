@@ -4,6 +4,40 @@ defmodule Orbital.Conjunction.CloseApproachTest do
 
   defp track(z), do: {C.segment({{7000, 0, z}, {0, 7, 0}}, {{7000, 70, z}, {0, 7, 0}}, 10)}
 
+  test "rejects malformed, overlapping, unordered and falsely complete pieces" do
+    pv = {{7000, 0, 0}, {0, 7, 0}}
+    piece = {0, pv, 0.6, pv}
+    full = {0, true, [{0, pv, 1, pv}]}
+
+    cat = %{
+      states: :binary.copy(<<0>>, 144),
+      status: <<0, 0, 0>>,
+      shape: {1, 3, 6},
+      ids: ["object"],
+      radius_km: 1
+    }
+
+    for records <- [
+          [full, full],
+          [{1, false, []}, full],
+          [{2, false, []}],
+          [{-1, false, []}],
+          [{0, :unknown, []}],
+          [{0, true, []}],
+          [{0, true, [piece]}],
+          [{0, true, [piece, {0.7, pv, 1, pv}]}],
+          [{0, false, [piece, {0.5, pv, 1, pv}]}],
+          [{0, false, [{0, pv, 0, pv}]}],
+          [{0, false, [{0, pv, 2, pv}]}],
+          [{0, false, [{0, pv, 1, {{0, 0, 0}, {0, nil, 0}}}]}],
+          [{0, false, :bad}],
+          [0]
+        ] do
+      assert {:error, :invalid_catalog} =
+               C.prepare(Map.put(cat, :breaks, %{0 => records}), [0, 1, 2])
+    end
+  end
+
   test "packed cull bounds the actual displaced trajectory, even between samples" do
     states =
       for z <- [0, 2, 1, 2, 50], t <- [0, 10], into: <<>> do

@@ -1,11 +1,11 @@
 defmodule OrbitalDynamics.OemScreenTest do
   use ExUnit.Case, async: true
   alias Orbital.Conjunction.CloseApproach
-  alias Orbital.OrbitData.Catalog
+  alias Orbital.OrbitData.{Catalog, Ephemeris}
   alias Orbital.Sgp4.Batch
   alias Orbital.Foundation.Epoch
 
-  defp arc(a, b, x) do
+  defp arc(a, b, x, vx \\ 1) do
     """
     META_START
     OBJECT_NAME = TEST
@@ -18,8 +18,8 @@ defmodule OrbitalDynamics.OemScreenTest do
     INTERPOLATION = LINEAR
     INTERPOLATION_DEGREE = 1
     META_STOP
-    2024-01-01T12:00:0#{a} #{x} 1 0 1 0 0
-    2024-01-01T12:00:0#{b} #{x + b - a} 1 0 1 0 0
+    2024-01-01T12:00:0#{a} #{x} 1 0 #{vx} 0 0
+    2024-01-01T12:00:0#{b} #{x + (b - a) * vx} 1 0 #{vx} 0 0
     """
   end
 
@@ -61,7 +61,16 @@ defmodule OrbitalDynamics.OemScreenTest do
     offsets = [-1, 0, 2, 4, 6, 7]
     {:ok, g} = Batch.grid(Enum.map(offsets, &Epoch.add(t, &1)), catalog: block)
     {:ok, tile} = Batch.propagate_catalog(block, 0..1, g)
-    assert tile.breaks == %{1 => [1, 2]}
+
+    assert %{
+             1 => [
+               {0, false, []},
+               {1, false, [{+0.0, _, 0.5, _}]},
+               {2, true, [{+0.0, _, 1.0, _}]},
+               {4, false, []}
+             ]
+           } = tile.breaks
+
     assert tile.status == <<0, 0, 0, 0, 0, 0, 250, 0, 0, 0, 0, 250>>
 
     assert binary_part(tile.states, 6 * 48, 48) ==
@@ -100,6 +109,164 @@ defmodule OrbitalDynamics.OemScreenTest do
     assert %{status: :coverage_gap, hits: []} = CloseApproach.screen(prepared, one, kept)
 
     {:ok, g} = Batch.grid(List.duplicate(t, 32768) ++ [Epoch.add(t, 2)], catalog: block)
-    assert {:ok, %{breaks: %{0 => [32767]}}} = Batch.propagate_catalog(block, 1..1, g)
+
+    assert {:ok, %{breaks: %{0 => [{32767, false, [_]}]}}} =
+             Batch.propagate_catalog(block, 1..1, g)
+  end
+
+  defp block(arcs) do
+    source =
+      """
+      CCSDS_OEM_VERS = 3.0
+      CREATION_DATE = 2024-01-01T12:00:00Z
+      ORIGINATOR = TEST
+      """ <> arcs
+
+    {:ok, s} =
+      Catalog.ingest([{"oem", source, %{format: :oem, namespace: "OWNER"}}], source: "test")
+
+    Catalog.elements(s)
+  end
+
+  defp epoch(t) do
+    {:ok, origin} = Orbital.Ccsds.Epoch.to_epoch("2024-01-01T12:00:00", "UTC")
+    Epoch.add(origin, t)
+  end
+
+  defp tile(block, times, opts \\ []) do
+    {:ok, g} = Batch.grid(Enum.map(times, &epoch/1), [catalog: block] ++ opts)
+    {:ok, tile} = Batch.propagate_catalog(block, 0..0, g)
+    tile
+  end
+
+  defp track(times, z) do
+    pv = fn t -> {{7000.0, 1 + 0.01 * (t - 4) ** 2, z}, {0.0, 0.02 * (t - 4), 0.0}} end
+
+    Enum.zip_with(times, tl(times), fn a, b -> CloseApproach.segment(pv.(a), pv.(b), b - a) end)
+    |> List.to_tuple()
+  end
+
+  defp screen(tile, times) do
+    input = Map.merge(tile, %{ids: ["owner"], radius_km: 0.02})
+    {:ok, c} = CloseApproach.prepare(input, times)
+    nominal = track(times, 2.0)
+    actual = track(times, 0.0)
+    kept = CloseApproach.cull(c, nominal, [actual])
+    {kept.coverage_gaps, CloseApproach.screen(c, actual, kept)}
+  end
+
+  test "both sides of a velocity jump agree with separately screened arcs" do
+    for {x, side} <- [{7000.1, :before}, {6999.9, :after}] do
+      left = arc(0, 4, x - 4, 1)
+      right = arc(4, 8, x, 3)
+      both = block(left <> right)
+      {single, grid} = if side == :before, do: {left, [0, 4]}, else: {right, [4, 8]}
+      {[], %{hits: [expected]}} = screen(tile(block(single), grid), grid)
+      assert abs(expected.time_s - 4) < 0.11
+      assert expected.time_s < 4 == (side == :before)
+
+      for times <- [[0, 4, 8], [0, 8]] do
+        data = tile(both, times)
+        assert {[], %{status: :conflict, hits: [hit]}} = screen(data, times)
+        assert_in_delta hit.time_s, expected.time_s, 1.0e-8
+        assert_in_delta hit.miss_km, expected.miss_km, 1.0e-8
+      end
+    end
+  end
+
+  test "embedded segments, partial coverage and conflicts next to gaps" do
+    data = block(arc(1, 3, 6980) <> arc(3, 5, 6999) <> arc(6, 7, 7010))
+    t = tile(data, [0, 8])
+    assert t.status == <<250, 250>>
+    assert %{0 => [{0, false, [_, _, _]}]} = t.breaks
+    assert {["owner"], %{status: :conflict, hits: [hit]}} = screen(t, [0, 8])
+    assert_in_delta hit.time_s, 4, 1.0e-8
+    assert {["owner"], %{status: :conflict}} = screen(tile(data, [3, 6]), [3, 6])
+
+    full = block(arc(0, 3, 6980) <> arc(3, 5, 6999) <> arc(5, 8, 7010))
+    assert {[], %{status: :conflict}} = screen(tile(full, [0, 8]), [0, 8])
+    assert {[], %{status: :clear}} = screen(tile(full, [0, 3]), [0, 3])
+    assert %{0 => [{2, true, [_, _, _]}]} = tile(full, [8, 0, 0, 8]).breaks
+  end
+
+  test "transformed piece endpoints agree with one-sided scalar evaluation" do
+    alias Orbital.Astro.{EarthOrientation.Parameters, FrameTransform}
+    alias Orbital.Foundation.Frame
+    {:ok, p} = Parameters.new(Map.new(Parameters.fields(), &{&1, 0.0}))
+    # Both usable bounds fall inside padded histories, away from samples.
+    left =
+      String.replace(
+        arc(0, 5, 6996),
+        "INTERPOLATION =",
+        "USEABLE_STOP_TIME = 2024-01-01T12:00:04\nINTERPOLATION ="
+      )
+
+    right =
+      String.replace(
+        arc(3, 8, 6997, 3),
+        "INTERPOLATION =",
+        "USEABLE_START_TIME = 2024-01-01T12:00:04\nINTERPOLATION ="
+      )
+
+    block = block(left <> right)
+    e = block.ephemerides[0]
+    assert Ephemeris.evaluate(e, epoch(0), :left) == Ephemeris.evaluate(e, epoch(0))
+    assert Ephemeris.evaluate(e, epoch(4), :right) == Ephemeris.evaluate(e, epoch(4))
+
+    for times <- [[1, 7], [1, 4, 7]] do
+      t = tile(block, times, frame: Frame.gcrf(), policy: p)
+      [{0, true, pieces}] = t.breaks[0]
+
+      for {a, x, b, y} <- pieces, {u, actual, side} <- [{a, x, :right}, {b, y, :left}] do
+        at = epoch(1 + u * (Enum.at(times, 1) - 1))
+        {:ok, state} = Ephemeris.evaluate(e, at, side)
+        {:ok, rotation} = FrameTransform.prepare(state.frame, Frame.gcrf(), at, p)
+        expected = FrameTransform.apply(rotation, state.position_km, state.velocity_km_s)
+
+        for {i, tol} <- [{0, 1.0e-8}, {1, 1.0e-10}], k <- 0..2 do
+          z = elem(elem(expected, i), k)
+          assert_in_delta elem(elem(actual, i), k), z, tol + 1.0e-12 * abs(z)
+        end
+      end
+    end
+  end
+
+  test "elapsed TAI fractions include the inserted UTC second" do
+    arcs =
+      (arc(0, 1, 6999) <> arc(1, 3, 7000, 3))
+      |> String.replace("2024-01-01T12:00:00", "2016-12-31T23:59:59")
+      |> String.replace("2024-01-01T12:00:01", "2016-12-31T23:59:60")
+      |> String.replace("2024-01-01T12:00:03", "2017-01-01T00:00:01")
+
+    block = block(arcs)
+    {:ok, t} = Orbital.Ccsds.Epoch.to_epoch("2016-12-31T23:59:59", "UTC")
+    {:ok, grid} = Batch.grid([t, Epoch.add(t, 2)], catalog: block)
+    {:ok, tile} = Batch.propagate_catalog(block, 0..0, grid)
+    assert %{0 => [{0, true, [{_, _, u, _}, {u, _, _, _}]}]} = tile.breaks
+    assert u == 1 / 3
+  end
+
+  test "one femtosecond of missing coverage survives identical rounded fractions" do
+    first = arc(0, 4, 6900) |> String.replace("12:00:00", "11:59:06")
+    second = arc(4, 6, 7100) |> String.replace("12:00:04", "12:00:04.000000000000001")
+    times = [-54, 6]
+    data = tile(block(first <> second), times)
+    assert %{0 => [{0, false, [{_, _, u, _}, {u, _, _, _}]}]} = data.breaks
+    assert {["owner"], %{status: :coverage_gap}} = screen(data, times)
+  end
+
+  test "a failed sample never suppresses a valid adjacent piece" do
+    block = block(arc(0, 3, 6990) <> arc(3, 6, 6999))
+    e = block.ephemerides[0]
+    {first, second} = e.segments
+    # Inject a non-finite packed coordinate after ingestion to exercise status 251.
+    {batch} = first.states.batches
+    <<_::64, tail::binary>> = batch.data
+    invalid = %{batch | data: <<0x7FF8000000000000::64, tail::binary>>}
+    bad = put_in(first.states.batches, {invalid})
+    data = tile(%{block | ephemerides: %{0 => %{e | segments: {bad, second}}}}, [0, 6])
+    assert data.status == <<251, 0>>
+    assert %{0 => [{0, false, [{0.5, _, 1.0, _}]}]} = data.breaks
+    assert {["owner"], %{status: :conflict}} = screen(data, [0, 6])
   end
 end

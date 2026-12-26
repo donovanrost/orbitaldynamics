@@ -26,7 +26,7 @@ defmodule Orbital.Sgp4.Native.V2 do
   def init(_, _, _, _, _), do: :erlang.nif_error(:not_loaded)
   def propagate(_, _), do: :erlang.nif_error(:not_loaded)
   def propagate_dirty(_, _), do: :erlang.nif_error(:not_loaded)
-  def ephemeris(_, _, _), do: :erlang.nif_error(:not_loaded)
+  def ephemeris(_, _), do: :erlang.nif_error(:not_loaded)
   def catalog(_, _, _, _, _, _), do: :erlang.nif_error(:not_loaded)
   def batch(_, _, _), do: :erlang.nif_error(:not_loaded)
   def build(), do: :erlang.nif_error(:not_loaded)

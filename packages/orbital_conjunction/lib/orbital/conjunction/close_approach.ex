@@ -47,12 +47,30 @@ defmodule Orbital.Conjunction.CloseApproach do
 
   defp valid_breaks?(breaks, n, m) do
     is_map(breaks) and
-      Enum.all?(breaks, fn {i, indices} ->
-        is_integer(i) and i >= 0 and i < n and is_list(indices) and
-          Enum.all?(indices, &(is_integer(&1) and &1 >= 0 and &1 < m - 1)) and
-          indices == Enum.sort(Enum.uniq(indices))
+      Enum.all?(breaks, fn {i, records} ->
+        is_integer(i) and i >= 0 and i < n and valid_records?(records, -1, m)
       end)
   end
+
+  defp valid_records?([], _, _), do: true
+
+  defp valid_records?([{i, complete, pieces} | rest], prev, m)
+       when is_integer(i) and i > prev and i < m - 1 and is_boolean(complete) do
+    valid_pieces?(pieces, 0, complete) and valid_records?(rest, i, m)
+  end
+
+  defp valid_records?(_, _, _), do: false
+
+  # A real gap may round to zero width, so only the forward implication holds.
+  defp valid_pieces?([], stop, complete), do: not complete or stop == 1
+
+  defp valid_pieces?([{a, {p, v}, b, {q, w}} | rest], stop, complete)
+       when is_number(a) and is_number(b) and stop <= a and a < b and b <= 1 do
+    (not complete or a == stop) and V.valid?(p) and V.valid?(v) and V.valid?(q) and
+      V.valid?(w) and valid_pieces?(rest, b, complete)
+  end
+
+  defp valid_pieces?(_, _, _), do: false
 
   # The cubic displacement is a convex combination of differences of control
   # points. Pad each nominal interval once for all actual candidate tracks.
@@ -77,9 +95,17 @@ defmodule Orbital.Conjunction.CloseApproach do
     indexed = Enum.with_index(c.ids)
 
     if workers > 1 and length(c.ids) * c.m >= 500_000 do
+      %{states: states, status: status, m: m, breaks: breaks} = c
+
       indexed
       |> Enum.chunk_every(ceil(length(c.ids) / workers))
-      |> Task.async_stream(&chunk(&1, c.states, c.status, c.m, bounds, c.breaks),
+      |> Stream.map(fn rows ->
+        local =
+          if map_size(breaks) == 0, do: %{}, else: Map.take(breaks, Enum.map(rows, &elem(&1, 1)))
+
+        {rows, local}
+      end)
+      |> Task.async_stream(fn {rows, local} -> chunk(rows, states, status, m, bounds, local) end,
         max_concurrency: workers,
         ordered: true,
         timeout: :infinity
@@ -107,18 +133,51 @@ defmodule Orbital.Conjunction.CloseApproach do
     %{intervals: Enum.reverse(rows), coverage_gaps: Enum.reverse(gaps)}
   end
 
-  # A break invalidates only the interval. Retain both endpoints for
-  # adjacent continuous runs, even when both endpoint statuses are zero.
+  # Keep the packed scan on each ordinary run, including its two end nodes.
   defp scan_runs([], s, flags, bounds, start, id, acc, gap),
     do: scan(s, flags, bounds, start - 1, id, acc, gap, nil)
 
-  defp scan_runs([left | rest], s, flags, bounds, start, id, acc, _) do
+  defp scan_runs([{left, complete, pieces} | rest], s, flags, bounds, start, id, acc, gap) do
     n = left + 1 - start
     <<part::binary-size(^n * 48), tail::binary>> = s
     <<codes::binary-size(^n), more::binary>> = flags
-    {hits, _} = scan(part, codes, bounds, start - 1, id, acc, true, nil)
-    scan_runs(rest, tail, more, bounds, left + 1, id, hits, true)
+    {hits, gap} = scan(part, codes, bounds, start - 1, id, acc, gap or not complete, nil)
+    {primary, h, limit} = elem(bounds, left)
+
+    hits =
+      Enum.reduce(pieces, hits, fn {a, x, b, y}, kept ->
+        obj = segment(x, y, 3 * h * (b - a))
+        # Subdivision takes convex combinations of control displacements, preserving the pad.
+        p = restrict(primary, a, b)
+        if near_piece?(obj, p, limit), do: [{id, {left, a, b}, obj} | kept], else: kept
+      end)
+
+    scan_runs(rest, tail, more, bounds, left + 1, id, hits, gap)
   end
+
+  defp near_piece?(obj, p, limit) do
+    Enum.all?(0..2, fn k ->
+      offsets = for i <- 0..3, do: elem(elem(obj, i), k) - elem(elem(p, i), k)
+      Enum.min(offsets) <= limit and Enum.max(offsets) >= -limit
+    end)
+  end
+
+  defp restrict(curve, a, b) do
+    prefix = if b == 1, do: curve, else: elem(split(curve, b), 0)
+    if a == 0, do: prefix, else: elem(split(prefix, a / b), 1)
+  end
+
+  defp split({p, q, r, s}, t) do
+    a = lerp(p, q, t)
+    b = lerp(q, r, t)
+    c = lerp(r, s, t)
+    d = lerp(a, b, t)
+    e = lerp(b, c, t)
+    f = lerp(d, e, t)
+    {{p, a, d, f}, {f, e, c, s}}
+  end
+
+  defp lerp(p, q, t), do: V.add(p, V.scale(V.subtract(q, p), t))
 
   defp scan(<<>>, <<>>, _, _, _, acc, gap, _), do: {acc, gap}
 
@@ -164,15 +223,20 @@ defmodule Orbital.Conjunction.CloseApproach do
 
   def screen(c, track, survivors) do
     hits =
-      Enum.reduce(survivors.intervals, %{}, fn {id, i, obj}, acc ->
-        primary = elem(track, i)
+      Enum.reduce(survivors.intervals, %{}, fn {id, span, obj}, acc ->
+        {i, start, width, primary} =
+          case span do
+            {i, a, b} -> {i, a, b - a, restrict(elem(track, i), a, b)}
+            i -> {i, 0, 1, elem(track, i)}
+          end
+
         [a, b, d, e] = for j <- 0..3, do: V.subtract(elem(obj, j), elem(primary, j))
         curve = power(a, b, d, e)
         {dist, u, dr} = minimum(curve)
 
         if dist <= c.radius do
           {t, stop} = elem(c.grid, i)
-          time = t + u * (stop - t)
+          time = t + (start + u * width) * (stop - t)
           hit = %{id: id, time_s: time, miss_km: dist, rtn_km: nil, inside_at_tca: nil}
           hit = local(hit, primary, u, dr, c.axes)
           Map.update(acc, id, hit, fn old -> if old.miss_km <= dist, do: old, else: hit end)
