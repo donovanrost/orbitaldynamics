@@ -367,25 +367,32 @@ defmodule Orbital.Estimation.Station do
     }
   end
 
-  defp prepare_sites(o, epochs, ctx, lookup) do
+  defp prepare_sites(o, [t], ctx, lookup) do
+    with {:ok, site} <- prepare_site(o, t, ctx, lookup), do: {:ok, %{t => site}}
+  end
+
+  defp prepare_sites(o, [s, e], ctx, lookup) do
+    with {:ok, start} <- prepare_site(o, s, ctx, lookup),
+         {:ok, stop} <- prepare_site(o, e, ctx, lookup),
+         do: {:ok, %{s => start, e => stop}}
+  end
+
+  defp prepare_site(
+         %{tag: :receive, atmosphere: nil, ionosphere: nil, path: path, kind: kind} = o,
+         t,
+         ctx,
+         lookup
+       )
+       when path != :three_way and kind not in @frequencies,
+       do: lookup(lookup, o, t, ctx, nil)
+
+  defp prepare_site(o, t, ctx, lookup) do
     delays = if o.kind not in [:azel, :radec], do: o.atmosphere
 
-    Enum.reduce_while(epochs, {:ok, %{}}, fn t, {:ok, acc} ->
-      with {:ok, atm} <-
-             Orbital.Estimation.Station.Atmosphere.prepare(
-               delays,
-               surface(o.site),
-               t,
-               ctx.time_options
-             ),
-           {:ok, site} <- lookup(lookup, o, t, ctx, atm),
-           {:ok, site} <- path_site(site, o, t, ctx, lookup),
-           {:ok, site} <- radio(site, o, t, ctx) do
-        {:cont, {:ok, Map.put(acc, t, site)}}
-      else
-        err -> {:halt, err}
-      end
-    end)
+    with {:ok, atm} <- Atmosphere.prepare(delays, surface(o.site), t, ctx.time_options),
+         {:ok, site} <- lookup(lookup, o, t, ctx, atm),
+         {:ok, site} <- path_site(site, o, t, ctx, lookup),
+         do: radio(site, o, t, ctx)
   end
 
   defp path_site(site, %{path: :three_way} = o, t, ctx, cache) do

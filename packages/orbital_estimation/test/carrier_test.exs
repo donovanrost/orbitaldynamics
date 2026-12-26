@@ -71,6 +71,8 @@ defmodule Orbital.Estimation.CarrierTest do
 
   test "frequency declarations fail before observations escape" do
     for {rows, changes, why} <- [
+          {[@tx, put_elem(@rx, 0, "RECEIVE_FREQ")], %{"MODE" => "SEQUENTIAL"},
+           {:unsupported_observable, "RECEIVE_FREQ"}},
           {[@rx], %{}, :carrier_frequency_required},
           {[@tx, @rx], %{"INTEGRATION_INTERVAL" => nil}, :invalid_integration_interval},
           {[@tx, @rx], %{"INTEGRATION_REF" => nil}, :integration_reference_required},

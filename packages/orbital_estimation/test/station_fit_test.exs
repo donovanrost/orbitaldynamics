@@ -115,6 +115,8 @@ defmodule Orbital.Estimation.StationFitTest do
     sites = [tx, SurfaceSite.new!(:b, 8, 11), SurfaceSite.new!(:c, -7, 12)]
     {:ok, profile} = Station.Frequency.new([{t, 2.1e9}], [{t, 1000}])
 
+    :rand.seed(:exsss, {210, 42, 69})
+
     rows =
       for i <- 1..10, site <- sites, kind <- [:range, :integrated_frequency] do
         sigma = if kind == :range, do: 0.001, else: 0.05
@@ -132,21 +134,32 @@ defmodule Orbital.Estimation.StationFitTest do
 
         {:ok, m} = Station.prepare(o, ctx)
         {:ok, r} = Station.evaluate(m, states, %{})
-        %{o | observed: r.predicted}
+        %{o | observed: [hd(r.predicted) + sigma * :rand.normal()]}
       end
 
     {us, fit} = :timer.tc(fn -> estimate(s, rows, policy) end)
     if System.get_env("OD_METRICS"), do: IO.inspect(us, label: "three-site fit us")
 
-    delta = fn fit ->
-      Matrix.sub(Problem.state_vector(fit.state), Problem.state_vector(s.initial_state))
+    max_sigma = fn result ->
+      delta =
+        Matrix.sub(Problem.state_vector(result.state), Problem.state_vector(s.initial_state))
+
+      Enum.zip_with(delta, Matrix.diag(result.covariance), fn x, var ->
+        abs(x) / :math.sqrt(var)
+      end)
+      |> Enum.max()
     end
 
-    for {x, var} <- Enum.zip(delta.(fit), Matrix.diag(fit.covariance)),
-        do: assert(abs(x) < 3 * :math.sqrt(var))
-
     uncalibrated = estimate(s, Enum.map(rows, &%{&1 | ionosphere: nil}), policy)
-    assert Enum.max(Enum.map(delta.(uncalibrated), &abs/1)) > 0.001
+    calibrated_error = max_sigma.(fit)
+    uncalibrated_error = max_sigma.(uncalibrated)
+
+    if System.get_env("OD_METRICS"),
+      do:
+        IO.inspect({calibrated_error, uncalibrated_error}, label: "max component error in sigma")
+
+    assert calibrated_error < 3
+    assert uncalibrated_error > 5
 
     {:ok, filter} =
       Orbital.Estimation.Filter.run(s, @forces, rows,
