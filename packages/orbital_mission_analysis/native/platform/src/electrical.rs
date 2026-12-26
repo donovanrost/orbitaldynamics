@@ -428,6 +428,13 @@ fn fixed_current(
     v: f64,
     shared: &mut SharedGroup,
 ) -> Option<f64> {
+    if let [(n, mask)] = s.groups.as_slice() {
+        let irradiance = flux * mask;
+        if irradiance > limit {
+            return None;
+        }
+        return Some(Group::new(s, irradiance, *n).at_voltage(s.r, v + s.block));
+    }
     if let [(n, x), (m, y)] = s.groups.as_slice() {
         if flux * x > limit || flux * y > limit {
             return None;
@@ -472,9 +479,6 @@ fn parallel(strings: &[Branch], v: f64) -> Jet {
 
 impl Channel {
     fn operating_point(&self, strings: &[Branch], edges: &mut Vec<f64>) -> (f64, f64) {
-        if self.lo == self.hi {
-            return (self.lo, parallel(strings, self.lo).0);
-        }
         if let [s] = strings {
             if let [g] = s.groups() {
                 return s.single(g, self.lo, self.hi);
@@ -560,15 +564,15 @@ impl Array {
                 let cosine = dot(normal, ray).clamp(-1., 1.);
                 Some(flux * ((1. + cell.b) * cosine - cell.b).max(0.) * cell.optical)
             };
-            let (v, i) = if let [s] = ch.strings.as_slice() {
-                ch.operating_point(&[Branch::new(s, branch(s)?, cell.limit)?], &mut field.edges)
-            } else if ch.lo == ch.hi {
+            let (v, i) = if ch.lo == ch.hi {
                 let mut current = 0.;
                 for s in &ch.strings {
                     current += s.count as f64
                         * fixed_current(s, branch(s)?, cell.limit, ch.lo, &mut shared)?;
                 }
                 (ch.lo, current)
+            } else if let [s] = ch.strings.as_slice() {
+                ch.operating_point(&[Branch::new(s, branch(s)?, cell.limit)?], &mut field.edges)
             } else {
                 field.strings.clear();
                 for s in &ch.strings {
@@ -659,6 +663,7 @@ mod tests {
             s.rs = rs;
             for mask in [0., 1e-12, 0.01, 0.3, 0.79, 0.99999, 1.] {
                 for groups in [
+                    vec![(16, mask)],
                     vec![(8, 1.), (8, mask)],
                     vec![(8, mask), (8, 1.)],
                     vec![(8, 1.), (8, mask), (8, 1.)],
