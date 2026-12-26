@@ -91,6 +91,48 @@ defmodule Orbital.Astro.AccessGeometry do
          do: {:ok, fixed_elevation(fixed, constants)}
   end
 
+  @doc "Elevation in degrees and its position gradient in the state frame (degrees/km)."
+  def elevation_gradient(state, constants, %Samples{orientation: source}),
+    do: elevation_gradient(state, constants, source)
+
+  def elevation_gradient(state, {up, origin} = constants, source) do
+    alias Orbital.Foundation.Vector3, as: V
+
+    with {:ok, fixed, back} <- rotation(state, source) do
+      ray = V.subtract(fixed, origin)
+      range = V.norm(ray)
+      horizontal = V.norm(V.cross(up, ray))
+
+      if horizontal <= 4 * 2.220446049250313e-16 * max(range, V.norm(origin)) do
+        {:error, :undefined_gradient}
+      else
+        # Project the vertical onto the plane normal to the line of sight.
+        normal = V.subtract(up, V.scale(ray, V.dot(ray, up) / (range * range)))
+        gradient = back.(V.scale(normal, 180 / (:math.pi() * horizontal)))
+        {:ok, fixed_elevation(fixed, constants), gradient}
+      end
+    end
+  end
+
+  defp rotation(state, :synthetic) do
+    r = Matrix.rz(7.2921150e-5 * Orbital.Foundation.Epoch.to_seconds(state.epoch))
+    {:ok, Matrix.rotate(r, state.position_km), &Matrix.rotate(Matrix.transpose(r), &1)}
+  end
+
+  defp rotation(state, {frame, %Context{} = context}) do
+    with {:ok, t} <- FrameTransform.prepare(state.frame, frame, state.epoch, context),
+         do:
+           {:ok, FrameTransform.position(t, state.position_km),
+            &Matrix.rotate(Matrix.transpose(t.matrix), &1)}
+  end
+
+  defp rotation(state, %Timeline{} = timeline) do
+    with {:ok, r} <- Timeline.position_at(timeline, state.epoch, state.frame),
+         do:
+           {:ok, EarthOrientation.position(r, state.position_km, :forward),
+            &EarthOrientation.position(r, &1, :inverse)}
+  end
+
   defp fixed_position(state, %Samples{} = samples) do
     case Map.fetch(samples.positions, position_key(state)) do
       {:ok, result} -> result

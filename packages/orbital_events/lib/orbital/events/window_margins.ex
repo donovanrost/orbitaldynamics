@@ -41,8 +41,17 @@ defmodule Orbital.Events.WindowMargins do
       end,
       fn ->
         {Enum.map(samples, &{Epoch.to_seconds(&1.state.epoch), &1.elevation_margin_deg}), %{}}
-      end
+      end,
+      ground_gradient(object, site, timeline)
     )
+  end
+
+  @doc false
+  def ground_gradient(object, site, timeline) do
+    fn state ->
+      with {:ok, e, grad} <- AccessGeometry.elevation_gradient(state, site, timeline),
+           do: {:ok, e - object.minimum_elevation_deg, grad}
+    end
   end
 
   @doc false
@@ -101,7 +110,7 @@ defmodule Orbital.Events.WindowMargins do
          do: {:ok, %{k: k, max_nonlinearity: threshold}}
   end
 
-  def annotate(events, tr, opts, g, scan \\ nil) do
+  def annotate(events, tr, opts, g, scan \\ nil, gradient \\ nil) do
     with {:ok, config} <- options(tr, opts) do
       case config do
         nil ->
@@ -112,18 +121,26 @@ defmodule Orbital.Events.WindowMargins do
 
         _ ->
           {samples, label} = if scan, do: scan.(), else: {[], %{}}
-          analyze(events, config, g, samples, label)
+          analyze(events, config, g, samples, label, gradient)
       end
     end
   end
 
   @doc false
-  def analyze(events, config, g, samples, label) do
+  def analyze(events, config, g, samples, label, gradient \\ nil) do
     f = fn t -> value(config.source, g, t) end
     extrema = Profile.extrema(samples)
     valleys = for {:valley, t} <- extrema, do: t
     peaks = for {:peak, a, b, t, v} <- extrema, do: {a, b, t, v}
-    ctx = Map.merge(config, %{g: g, f: f, valleys: valleys, peaks: peaks})
+
+    ctx =
+      Map.merge(config, %{
+        gradient: gradient || fn s -> value_gradient(s, g, 0.001) end,
+        g: g,
+        f: f,
+        valleys: valleys,
+        peaks: peaks
+      })
 
     with {:ok, windows} <- SampledBoundary.map(events, &window(&1, ctx)) do
       if ctx.band do
@@ -186,7 +203,7 @@ defmodule Orbital.Events.WindowMargins do
         metadata: metadata
       }
 
-      with {:ok, w} <- window(event, ctx), do: {:ok, {:window, w}}
+      with {:ok, w} <- window(event, ctx, point), do: {:ok, {:window, w}}
     end
   end
 
@@ -211,7 +228,7 @@ defmodule Orbital.Events.WindowMargins do
 
     with {:ok, s} <- ctx.source.sampler.(t),
          {:ok, c} <- Numerical.covariance_at(ctx.arc, Epoch.diff(s.epoch, ctx.arc.seed.epoch)),
-         {:ok, grad} <- position_gradient(s, ctx.g) do
+         {:ok, _, grad} <- ctx.gradient.(s) do
       sigma = StateCovariance.position_sigma(c, grad)
       z = if sigma > 0, do: v / sigma
 
@@ -263,13 +280,19 @@ defmodule Orbital.Events.WindowMargins do
       validity: Validity.check(ctx, base, nil, {ctx.lo, ctx.hi}, r)
     }
 
-  defp window(event, %{source: source, arc: arc, k: k, g: g, lo: lo, hi: hi} = ctx) do
+  defp window(event, %{k: k, lo: lo, hi: hi} = ctx, recovered \\ nil) do
     a = start(event)
     b = stop(event)
 
-    with {:ok, left} <- edge(a, source, arc, g, lo, hi),
-         {:ok, right} <- edge(b, source, arc, g, lo, hi),
-         {:ok, info} <- nominal(ctx, a, b) do
+    with {:ok, left} <- edge(a, ctx),
+         {:ok, right} <- edge(b, ctx),
+         {:ok, info} <-
+           if(
+             recovered &&
+               not Enum.any?(ctx.peaks, fn {_, _, t, v} -> t >= a and t <= b and v > 0 end),
+             do: diagnostics(ctx, recovered, basin(ctx, elem(recovered, 0)), [], false),
+             else: nominal(ctx, a, b)
+           ) do
       window = Map.merge(info, %{start: left, end: right})
 
       margins =
@@ -294,16 +317,17 @@ defmodule Orbital.Events.WindowMargins do
   defp displacement(%{sigma_s: s}, k), do: k * s
   defp displacement(_, _), do: nil
 
-  defp edge(t, _, _, _, lo, hi) when t == lo or t == hi, do: {:ok, %{status: :clipped}}
+  defp edge(t, %{lo: lo, hi: hi}) when t == lo or t == hi, do: {:ok, %{status: :clipped}}
 
-  defp edge(t, source, arc, g, lo, hi) do
+  defp edge(t, %{source: source, arc: arc, g: g, lo: lo, hi: hi, gradient: gradient}) do
     h = min(0.02, min(t - lo, hi - t) / 2)
 
     with {:ok, s} <- source.sampler.(t),
-         {:ok, sigma} <- projected(s, arc, g),
+         {:ok, center, grad} <- gradient.(s),
+         {:ok, c} <- Numerical.covariance_at(arc, Epoch.diff(s.epoch, arc.seed.epoch)),
          {:ok, minus} <- value(source, g, t - h),
-         {:ok, plus} <- value(source, g, t + h),
-         {:ok, center} <- g.(s) do
+         {:ok, plus} <- value(source, g, t + h) do
+      sigma = StateCovariance.position_sigma(c, grad)
       rate = (plus - minus) / (2 * h)
       curvature = abs(plus + minus - 2 * center) / (2 * h)
 
@@ -319,23 +343,17 @@ defmodule Orbital.Events.WindowMargins do
     end
   end
 
-  defp projected(s, arc, g) do
-    with {:ok, c} <-
-           Numerical.covariance_at(
-             arc,
-             Orbital.Foundation.Epoch.diff(s.epoch, arc.seed.epoch)
-           ),
-         {:ok, gradient} <- position_gradient(s, g) do
-      {:ok, StateCovariance.position_sigma(c, gradient)}
-    end
-  end
-
   @doc "Spatial gradient of a signed boundary scalar in state-frame coordinates, with a two-scale cusp check."
   def position_gradient(s, g, h \\ 0.001) when is_number(h) and h > 0 do
+    with {:ok, _, grad} <- value_gradient(s, g, h), do: {:ok, grad}
+  end
+
+  @doc false
+  def value_gradient(s, g, h) do
     with {:ok, center} <- g.(s),
          {:ok, partials} <-
            Orbital.Events.SampledBoundary.map([0, 1, 2], &partial(s, g, center, &1, h)) do
-      {:ok, List.to_tuple(partials)}
+      {:ok, center, List.to_tuple(partials)}
     end
   end
 

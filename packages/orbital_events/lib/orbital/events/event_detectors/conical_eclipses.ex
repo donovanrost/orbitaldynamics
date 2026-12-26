@@ -66,7 +66,19 @@ defmodule Orbital.Events.EventDetectors.ConicalEclipses do
                metadata: %{occulter: body, regime: kind}
              }
 
-             WindowMargins.analyze(events, config, g, scan, label)
+             gradient = fn state ->
+               with {:ok, sun, bodies} <-
+                      SolarGeometry.positions(p, Epoch.to_seconds(state.epoch), nil),
+                    {:ok, value, grad} <-
+                      Shadow.contact_gradient(state.position_km, sun, Enum.at(bodies, i), j) do
+                 {:ok, -value, Orbital.Foundation.Vector3.scale(grad, -1)}
+               else
+                 {:error, :near_contact_switch} -> WindowMargins.value_gradient(state, g, 0.001)
+                 error -> error
+               end
+             end
+
+             WindowMargins.analyze(events, config, g, scan, label, gradient)
            end) do
       rows = if config.band, do: Enum.map(reports, & &1.windows), else: reports
 

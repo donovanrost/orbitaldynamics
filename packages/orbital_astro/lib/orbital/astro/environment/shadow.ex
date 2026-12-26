@@ -164,7 +164,12 @@ defmodule Orbital.Astro.Environment.Shadow do
   end
 
   @doc "Signed contact margins for any obscuration, full umbra and annular containment (negative inside)."
-  def contact_margins(r, sun, {body, radius}) do
+  def contact_margins(r, sun, body), do: contacts(r, sun, body, nil)
+
+  @doc "Contact value and observer position gradient (1/km) for outer, umbra or antumbra (indices 0..2)."
+  def contact_gradient(r, sun, body, index) when index in 0..2, do: contacts(r, sun, body, index)
+
+  defp contacts(r, sun, {body, radius}, index) do
     source = V.subtract(sun, r)
     occ = V.subtract(body, r)
     ds = V.norm(source)
@@ -175,7 +180,7 @@ defmodule Orbital.Astro.Environment.Shadow do
         {:error, :observer_inside_occultation_body}
 
       db - radius > ds + @sun_radius ->
-        {:ok, {1.0, 1.0, 1.0}}
+        if index, do: {:ok, 1.0, @zero}, else: {:ok, {1.0, 1.0, 1.0}}
 
       db + radius >= ds - @sun_radius ->
         {:error, :occultation_depth_order_unresolved}
@@ -185,7 +190,39 @@ defmodule Orbital.Astro.Environment.Shadow do
         sb = radius / db
         dot = V.dot(source, occ) / (ds * db)
         {outer, inner} = cosine_margins(sa, sb, dot)
-        {:ok, {outer, max(sa - sb, inner), max(sb - sa, inner)}}
+
+        if index do
+          # u and v point from the observer to the two centres. Differentiating
+          # their normalized dot product and the apparent angular radii gives
+          # two coefficients in this basis, including the moving observer.
+          u = V.scale(source, 1 / ds)
+          v = V.scale(occ, 1 / db)
+          size = if index == 1, do: sa - sb, else: sb - sa
+
+          cond do
+            index != 0 and abs(size - inner) <= 1.0e-14 ->
+              {:error, :undefined_gradient}
+
+            # A refined extremum can be a few microseconds off a branch
+            # switch. Check the original metre-scale stencil in that case.
+            index != 0 and
+                abs(size - inner) <= 0.001 * (1 / ds + 1 / db) / :math.sqrt(1 - sb * sb) ->
+              {:error, :near_contact_switch}
+
+            index != 0 and size > inner ->
+              grad = V.subtract(V.scale(u, sa / ds), V.scale(v, sb / db))
+              {:ok, size, if(index == 1, do: grad, else: V.scale(grad, -1))}
+
+            true ->
+              sign = if index == 0, do: -1, else: 1
+              ratio = :math.sqrt((1 - sb * sb) / (1 - sa * sa))
+              x = (sa * (sign * sb - sa * ratio) - dot) / ds + 1 / db
+              y = (sb * (sign * sa - sb / ratio) - dot) / db + 1 / ds
+              {:ok, if(index == 0, do: outer, else: inner), V.add(V.scale(u, x), V.scale(v, y))}
+          end
+        else
+          {:ok, {outer, max(sa - sb, inner), max(sb - sa, inner)}}
+        end
     end
   end
 

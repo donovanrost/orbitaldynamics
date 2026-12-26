@@ -132,6 +132,61 @@ defmodule Orbital.Events.CovarianceWindowsTest do
     end
   end
 
+  test "analytic projections agree with independent spatial differences and reject singularities" do
+    alias Orbital.Astro.Environment.Shadow
+    alias Orbital.Events.WindowMargins
+    {s, _, _} = setup_arc(60, 30, 1)
+    st = s.initial_state
+    sun = {149_597_870.7, 0, 0}
+    body = {{0, 0, 0}, s.central_body.equatorial_radius_km}
+    ground = AccessGeometry.site(SurfaceSite.new!(:site, 0, 0), s.central_body)
+
+    assert {:error, :undefined_gradient} =
+             AccessGeometry.elevation_gradient(st, ground, :synthetic)
+
+    # Equal apparent radii on the same ray put both inner branches at zero.
+    for j <- [1, 2] do
+      assert {:error, :undefined_gradient} =
+               Shadow.contact_gradient(
+                 {0, 0, 0},
+                 {139_140_000, 0, 0},
+                 {{1_000_000, 0, 0}, 5000},
+                 j
+               )
+    end
+
+    :rand.seed(:exsss, {55, 17, 24})
+
+    for _ <- 1..40 do
+      state = %{
+        st
+        | position_km:
+            {14_000 * :rand.uniform() - 7000, 6800 + :rand.uniform() * 500,
+             1000 * :rand.uniform()},
+          epoch: Epoch.new!(10000 * :rand.uniform())
+      }
+
+      {:ok, e, grad} = AccessGeometry.elevation_gradient(state, ground, :synthetic)
+      g = &AccessGeometry.elevation(&1, ground, :synthetic)
+      assert {:ok, ^e} = g.(state)
+      {:ok, fd} = WindowMargins.position_gradient(state, g)
+      for i <- 0..2, do: assert_in_delta(elem(grad, i), elem(fd, i), 1.0e-9)
+
+      for j <- 0..2 do
+        {:ok, v, grad} = Shadow.contact_gradient(state.position_km, sun, body, j)
+
+        g = fn x ->
+          {:ok, values} = Shadow.contact_margins(x.position_km, sun, body)
+          {:ok, elem(values, j)}
+        end
+
+        assert {:ok, ^v} = g.(state)
+        {:ok, fd} = WindowMargins.position_gradient(state, g)
+        for i <- 0..2, do: assert_in_delta(elem(grad, i), elem(fd, i), 2.0e-12)
+      end
+    end
+  end
+
   test "a near miss is distinct from a sub-cadence pass and the default list is unchanged" do
     {s, _, r} = setup_arc(1800, 30, 1)
     tr = r.trajectory

@@ -134,15 +134,23 @@ defmodule Orbital.Events.WindowMargins.Profile do
     if log_q(x) > target, do: invert(target, x, b, n - 1), else: invert(target, a, x, n - 1)
   end
 
-  def span(f, %{epoch_s: t, margin: v, sigma: sigma, margin_in_sigmas: z}, basin) do
-    with {:ok, rows} <-
-           SampledBoundary.map([0.05, 0.5, 0.95], fn q ->
-             shift = if sigma == 0, do: 0, else: sigma * quantile(z, q)
+  def span(f, %{epoch_s: t, margin: v, sigma: sigma, margin_in_sigmas: z}, {a, b} = basin) do
+    shifts = for q <- [0.05, 0.5, 0.95], do: if(sigma == 0, do: 0, else: sigma * quantile(z, q))
 
-             with {:ok, {l, r, lc, rc}} <- interval(f, {t, v}, basin, shift),
-                  do: {:ok, {r - l, lc or rc}}
+    with {:ok, left} <- f.(a),
+         {:ok, right} <- f.(b),
+         cached = fn
+           x when x == a -> {:ok, left}
+           x when x == b -> {:ok, right}
+           x -> f.(x)
+         end,
+         {:ok, rows} <-
+           SampledBoundary.map(Enum.uniq(shifts), fn shift ->
+             with {:ok, {l, r, lc, rc}} <- interval(cached, {t, v}, basin, shift),
+                  do: {:ok, {shift, {r - l, lc or rc}}}
            end) do
-      [{lo, _}, {med, _}, {hi, _}] = rows
+      by_shift = Map.new(rows)
+      [lo, med, hi] = Enum.map(shifts, &elem(Map.fetch!(by_shift, &1), 0))
 
       {:ok,
        %{
@@ -150,7 +158,7 @@ defmodule Orbital.Events.WindowMargins.Profile do
          p05_s: lo,
          median_s: med,
          p95_s: hi,
-         clipped: Enum.any?(rows, &elem(&1, 1))
+         clipped: Enum.any?(rows, fn {_, {_, clipped}} -> clipped end)
        }}
     end
   end

@@ -114,20 +114,30 @@ defmodule Orbital.Events.Events.Products do
     assumptions = AccessGeometry.assumptions(timeline, body)
     f = ground_function(type, object, body, timeline)
 
-    run(trajectory, f, opts, type, fn samples ->
-      elevations = Enum.map(samples, & &1["metadata"]["elevation_deg"])
+    site = AccessGeometry.site(object, body)
+    gradient = Orbital.Events.WindowMargins.ground_gradient(object, site, timeline)
 
-      assumptions
-      |> Map.merge(%{
-        minimum_elevation_deg: object.minimum_elevation_deg,
-        max_elevation_deg: Enum.max(elevations, fn -> nil end)
-      })
-      |> Map.merge(
-        if key == :ground_station,
-          do: %{ground_station_id: object.id},
-          else: %{target_id: object.id, target_priority: object.priority}
-      )
-    end)
+    run(
+      trajectory,
+      f,
+      opts,
+      type,
+      fn samples ->
+        elevations = Enum.map(samples, & &1["metadata"]["elevation_deg"])
+
+        assumptions
+        |> Map.merge(%{
+          minimum_elevation_deg: object.minimum_elevation_deg,
+          max_elevation_deg: Enum.max(elevations, fn -> nil end)
+        })
+        |> Map.merge(
+          if key == :ground_station,
+            do: %{ground_station_id: object.id},
+            else: %{target_id: object.id, target_priority: object.priority}
+        )
+      end,
+      gradient
+    )
   end
 
   @doc false
@@ -259,7 +269,7 @@ defmodule Orbital.Events.Events.Products do
       {:error, {:invalid_event_search, Exception.message(e)}}
   end
 
-  defp run(trajectory, f, opts, type, details) do
+  defp run(trajectory, f, opts, type, details, gradient \\ nil) do
     source = Source.from_trajectory!(trajectory, interpolation: Source.interpolation(trajectory))
     controls = controls(source, trajectory, opts)
 
@@ -397,7 +407,8 @@ defmodule Orbital.Events.Events.Products do
                  units: f.units,
                  metadata: Map.put(details.([]), :scenario_id, trajectory.scenario_id)
                }}
-            end
+            end,
+            gradient
           )
         end
       end
