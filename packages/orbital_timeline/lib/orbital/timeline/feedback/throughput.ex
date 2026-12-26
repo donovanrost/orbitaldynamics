@@ -25,15 +25,8 @@ defmodule Orbital.Timeline.Feedback.Throughput do
     ])
   end
 
-  def actual_data_volume_mb(activity) do
-    first_number(activity, [
-      "actual_data_volume_mb",
-      "actual_storage_mb",
-      "actual_downlink_mb",
-      "delivered_data_mb",
-      "received_data_mb"
-    ])
-  end
+  def actual_data_volume_mb(activity),
+    do: ExecutionUncertainty.numeric_value(activity["actual_data_volume_mb"])
 
   def data_rate_mbps(activity) do
     first_number(activity, [
@@ -162,20 +155,8 @@ defmodule Orbital.Timeline.Feedback.Throughput do
     end
   end
 
-  defp explicit_actual_throughput_mb(activity) do
-    first_number(activity, [
-      "actual_throughput_mb",
-      "actual_downlink_mb",
-      "actual_data_volume_mb",
-      "delivered_data_mb",
-      "received_data_mb",
-      ["throughput_model", "actual_throughput_mb"],
-      ["throughput_model", "actual_downlink_mb"],
-      ["throughput_model", "actual_data_volume_mb"],
-      ["throughput_model", "delivered_data_mb"],
-      ["throughput_model", "received_data_mb"]
-    ])
-  end
+  defp explicit_actual_throughput_mb(activity),
+    do: ExecutionUncertainty.numeric_value(activity["actual_throughput_mb"])
 
   defp actual_data_rate_derived_throughput_mb(activity) do
     case actual_data_rate_throughput_derivation(activity) do
@@ -187,61 +168,20 @@ defmodule Orbital.Timeline.Feedback.Throughput do
     end
   end
 
-  defp actual_data_rate_mb_s(activity) do
-    first_number(activity, [
-      "actual_data_rate_mb_s",
-      "actual_downlink_rate_mb_s",
-      "delivered_rate_mb_s",
-      "received_rate_mb_s",
-      ["throughput_model", "actual_data_rate_mb_s"],
-      ["throughput_model", "actual_downlink_rate_mb_s"],
-      ["throughput_model", "delivered_rate_mb_s"],
-      ["throughput_model", "received_rate_mb_s"]
-    ])
-  end
+  defp actual_data_rate_mb_s(activity),
+    do: ExecutionUncertainty.numeric_value(activity["actual_data_rate_mb_s"])
 
-  defp actual_data_rate_mbps(activity) do
-    first_number(activity, [
-      "actual_data_rate_mbps",
-      "actual_downlink_rate_mbps",
-      "delivered_rate_mbps",
-      "received_rate_mbps",
-      ["throughput_model", "actual_data_rate_mbps"],
-      ["throughput_model", "actual_downlink_rate_mbps"],
-      ["throughput_model", "delivered_rate_mbps"],
-      ["throughput_model", "received_rate_mbps"]
-    ])
-  end
+  defp actual_data_rate_mbps(activity),
+    do: ExecutionUncertainty.numeric_value(activity["actual_data_rate_mbps"])
 
-  defp actual_duration_s(activity) do
-    first_number(activity, [
-      "actual_duration_s",
-      "actual_contact_duration_s",
-      "contact_duration_s",
-      "duration_s",
-      ["throughput_model", "actual_duration_s"],
-      ["throughput_model", "actual_contact_duration_s"],
-      ["throughput_model", "contact_duration_s"],
-      ["throughput_model", "duration_s"]
-    ]) || interval_duration_s(activity)
-  end
+  defp actual_duration_s(activity),
+    do:
+      ExecutionUncertainty.numeric_value(activity["actual_duration_s"]) ||
+        interval_duration_s(activity)
 
   defp interval_duration_s(activity) do
-    start_s =
-      first_number(activity, [
-        "actual_starts_at_s",
-        "actual_start_s",
-        "starts_at_s",
-        "start_s"
-      ])
-
-    end_s =
-      first_number(activity, [
-        "actual_ends_at_s",
-        "actual_end_s",
-        "ends_at_s",
-        "end_s"
-      ])
+    start_s = ExecutionUncertainty.numeric_value(activity["actual_starts_at_s"])
+    end_s = ExecutionUncertainty.numeric_value(activity["actual_ends_at_s"])
 
     if is_number(start_s) and is_number(end_s) and end_s > start_s do
       end_s - start_s

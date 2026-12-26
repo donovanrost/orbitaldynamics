@@ -41,14 +41,13 @@ defmodule Orbital.Replanning.Repair.DeterminismTest do
 
     assert left["realized_state_snapshot"]["activities"] == [
              %{
-               "schema_contract" => "realized_activity.v1",
+               "schema_contract" => "realized_activity.v2",
                "id" => "dl_1",
-               "metadata" => %{},
                "status" => "missed"
              }
            ]
 
-    assert left["realized_state_snapshot"]["schema_contract"] == "realized_state_snapshot.v2"
+    assert left["realized_state_snapshot"]["schema_contract"] == "realized_state_snapshot.v3"
 
     assert left["realized_state_snapshot"]["model_limits"] == [
              "provider_feedback_snapshot_only",

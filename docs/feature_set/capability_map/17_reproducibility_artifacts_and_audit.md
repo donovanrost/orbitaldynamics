@@ -26,7 +26,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
   `result_artifact.v2` wrapper contract for run metadata, payload metrics, and
   promoted event rows, plus embedded constraint, maneuver-review, and Monte Carlo
   reproducibility report contracts.
-- Inspect the inline `study_manifest.v2` schema with
+- Inspect the inline `study_manifest.v3` schema with
   `mix orbital_dynamics.manifest.schema.export`.
 
 ### Compatibility policy
@@ -39,7 +39,7 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 ### Identity policy
 
 - A stable public-ID policy in `OrbitalDynamics.Schema.identity_policy/0`,
-  embedded in inline contract schemas and the structural `study_manifest.v2`
+  embedded in inline contract schemas and the structural `study_manifest.v3`
   manifest schema.
 - It names generated-ID semantic invariants for campaign/candidate-refresh
   source ordering, sequence suffix assignment, and timeline-publication
@@ -333,13 +333,13 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
   stable study/source identity, non-negative row-derived change counts, exact
   preserved-activity subsets, and shared policy validation for top-level
   approval rule matches. Older repairs may omit these additive fields.
-- `realized_state_snapshot.v2` and `timeline_feedback_report.v2` export nested
+- `realized_state_snapshot.v3` and `timeline_feedback_report.v2` export nested
   operational-feedback rows plus command/contact feedback, throughput-delta,
   success fields, and source planned/realized activity context.
 
 ### Realized-activity rows
 
-- `realized_activity.v1` rows now type source-window IDs, top-level
+- `realized_activity.v2` rows now type source-window IDs, top-level
   `activity_type`, direction, station/target IDs, actual throughput,
   command/contact success, command result, success-factor evidence, maneuver
   delta-v vectors, provider/import provenance fields, source/provenance, and
@@ -642,8 +642,8 @@ Schemas are now executable for the following artifacts and rows:
 
 - Campaign V1/V2/V3 and candidate-refresh artifacts.
 - `planned_activity.v2`, `proposed_contact.v2`, `contact_intent.v2`,
-  `resource_summary.v1`, `resource_projection_report.v2`, `realized_activity.v1`,
-  and `realized_state_snapshot.v2`.
+  `resource_summary.v1`, `resource_projection_report.v2`, `realized_activity.v2`,
+  and `realized_state_snapshot.v3`.
 - `plan_delta.v2`, `approval_requirement.v2`, `policy_decision.v2`,
   `strategy_recommendation.v2`, `maneuver_recommendation.v1`,
   `execution_report.v1`.

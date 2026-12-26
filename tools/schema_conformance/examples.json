@@ -24,6 +24,9 @@
   "model_validation_report.v1": [
     "study_results/model_validation_report.json"
   ],
+  "realized_activity.v2": [
+    "study_results/bound_activity.json"
+  ],
   "reference_trajectory_comparison.v1": [
     "study_results/model_validation_report.json",
     "sources",
@@ -36,8 +39,11 @@
     "orekit.dop853",
     "artifact"
   ],
-  "study_manifest.v2": [
+  "study_manifest.v3": [
     "studies/two_body_drag_demo.json"
+  ],
+  "tracking_input.v1": [
+    "study_results/tracking_embedded.json"
   ],
   "truth_dataset": [
     "../orbital_astro/test/fixtures/aida/dataset.json"

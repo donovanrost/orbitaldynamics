@@ -1,7 +1,7 @@
 defmodule Orbital.Studies.Manifest.FieldReferenceSpec do
   @moduledoc """
   Contract of `manifest_field_reference.v1` (`Orbital.Studies.Manifest.FieldReference`):
-  the flat reference of every `study_manifest.v2` field.
+  the flat reference of every `study_manifest.v3` field.
 
   Shapes are derived. The row-integrity, top-level-required and supported-vocabulary checks
   are in `FieldReferenceSpec.Checks` (the former bridge to the
@@ -10,12 +10,16 @@ defmodule Orbital.Studies.Manifest.FieldReferenceSpec do
 
   use Orbital.Artifact.Spec,
     contract: "manifest_field_reference.v1",
+    revision: 2,
     family: "manifest_field_reference",
     version: 1,
     nested_contracts: []
 
   # The reference names the manifest contract it documents, not its own contract.
-  field :schema_contract, :string, required: true, const: "study_manifest.v2"
+  field :schema_contract, :string,
+    required: true,
+    schema: %{"enum" => ["study_manifest.v2", "study_manifest.v3"]}
+
   field :reference_mode, :string, required: true, const: "study_manifest_schema_field_reference"
   schema_version_field()
   field :field_count, :integer, required: true, min: 0

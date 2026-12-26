@@ -9,6 +9,7 @@ defmodule Orbital.Studies.Manifest.LintReportSpec do
 
   use Orbital.Artifact.Spec,
     contract: "study_manifest_lint.v1",
+    revision: 2,
     family: "study_manifest_lint",
     version: 1,
     nested_contracts: []
@@ -18,7 +19,11 @@ defmodule Orbital.Studies.Manifest.LintReportSpec do
   schema_contract_field()
   schema_version_field()
   field :schema_id, :string, required: true
-  field :manifest_schema_contract, :string, required: true, const: "study_manifest.v2"
+
+  field :manifest_schema_contract, :string,
+    required: true,
+    schema: %{"enum" => ["study_manifest.v2", "study_manifest.v3"]}
+
   field :manifest_schema_id, :string, required: true
   field :validation_mode, :string, required: true, const: "study_manifest_lint"
 

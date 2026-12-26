@@ -2,16 +2,15 @@
 
 `Orbital.Review.TimelineFeedbackReport.reconcile/2` builds
 `timeline_feedback_report.v2` rows by comparing planned activity IDs with
-`realized_activity.v1` feedback. Realized feedback accepts completed, executed,
-partial, missed, failed, delayed, canceled/cancelled, and rejected provider
-statuses. Provider-shaped rows whose `status` is a correlation state such as
-`matched` and whose `realized_status` carries the execution outcome use
-`realized_status` for feedback classification, status transitions, protection
-decisions, operator review, and scheduler handoff while preserving the match state
-as `feedback_status`. Realized rows can also derive terminal execution status
-from normalized lifecycle-event tokens such as `record_completion` and
-`record_failure`; lifecycle events that describe non-terminal states, such as
-`start_execution`, stay reviewable as invalid realized feedback. The report embeds an
+`realized_activity.v2` feedback. The closed input uses `status` for the outcome
+and `feedback_status` for correlation. Accepted outcomes are completed, executed,
+partial, missed, failed, delayed, canceled and rejected. Bound rows exclude
+executed and delayed. The [campaign reader](../../../../packages/orbital_campaign/README.md#ingest-execution-feedback)
+checks each binding, paired times and the exact planned activity identity.
+Report and lifecycle evidence can include additional provider fields for
+review. Those fields do not extend the external input contract.
+
+The report embeds an
 `operator_review_package.v2` with `realized_feedback` rows for completed,
 variance, exception, missing-realization, and unplanned-realization review
 cases, including typed planned-to-realized status transitions. When realized
@@ -72,11 +71,9 @@ rows with invalid feedback weights are excluded from weighted operational
 feedback until reviewed. Explicit valid realized success factors take
 precedence over planned confidence factors when deriving operational feedback
 from provider execution rows.
-Clean provider numeric strings are accepted on planned and realized feedback
-ingress for timing aliases, throughput/data-volume evidence, completion and
-confidence factors, resource and pointing telemetry, maneuver vectors, and
-execution-uncertainty scalars/vectors. Malformed optional numeric strings remain
-missing evidence instead of being coerced into invalid numbers.
+Use JSON numbers for timing, resource use, data volume and confidence
+factors in external execution evidence. Use flat identifiers such as
+`spacecraft_id`, `target_id` and `ground_station_id`.
 Planned or realized maneuver feedback may also declare
 `execution_uncertainty`; timeline-feedback rows normalize the raw map into
 `execution_uncertainty_status`, `timing_3sigma_s`, `delta_v_3sigma_km_s`,
@@ -121,22 +118,19 @@ exported JSON Schema rule for external feedback provenance. The report also
 embeds a `scheduler_handoff_manifest.v2` with deterministic record/review
 adapter rows for those feedback comparisons. This is also artifact-only: it
 records feedback review/import rows but does not update the source schedule.
-The upstream `realized_activity.v1` contract and `realized_state_snapshot.v2`
+The upstream `realized_activity.v2` contract and `realized_state_snapshot.v3`
 activity rows expose the same trust-boundary requirement in exported JSON Schema:
 provider, adapter, adapter-version, or external ID context requires
 `external_id` plus a direct `trust_boundary` or `provenance.trust_boundary`;
-`realized_activity.v1` rows may also declare `source_quality`, `quality`, or
-`quality_level`, which normalize to `realized_source_quality` in downstream
-feedback, review, and import rows. Realized activity exports also type
-actual data-rate and duration aliases such as `actual_data_rate_mbps`,
-`actual_downlink_rate_mb_s`, `delivered_rate_mb_s`, `received_rate_mb_s`,
-`actual_duration_s`, and `actual_contact_duration_s`, matching the telemetry
-shape used to derive actual throughput for timeline feedback and branch-local
-refresh. When timeline feedback derives throughput from rate and duration
+`source_quality` becomes `realized_source_quality` in downstream reports.
+Use `actual_data_rate_mbps` for megabits per second or `actual_data_rate_mb_s`
+for megabytes per second. Supply `actual_duration_s` or paired actual times.
+Data volume and throughput are separate quantities.
+When timeline feedback derives throughput from rate and duration
 instead of provider-supplied `actual_throughput_mb`, rows preserve an
 `actual_data_rate_throughput_derivation` audit object with the rate unit,
 duration, formula label, and derived megabytes.
-`realized_state_snapshot.v2` executable validation also checks snapshot-level
+`realized_state_snapshot.v3` executable validation also checks snapshot-level
 `model_limits` against `CampaignPlanner.realized_state_snapshot_model_limits/0`,
 so provider-feedback snapshots cannot silently drift from the planner's
 artifact-only no-mutation boundary.
@@ -170,7 +164,7 @@ remain top-level row fields. Top-level or metadata-supplied trimmed case-insensi
 availability/degraded booleans normalize before row and operational-feedback
 emission, and explicit `false` availability values are preserved instead of
 being treated as absent feedback.
-Standalone `realized_activity.v1` rows that declare provider, adapter,
+Standalone `realized_activity.v2` rows that declare provider, adapter,
 adapter-version, or external-ID metadata must also declare `external_id` plus
 either `trust_boundary` or `provenance.trust_boundary`; executable validation
 and exported JSON Schema share that external-feedback boundary.
@@ -417,7 +411,7 @@ success factors still win. Maneuver feedback rows expose planned and realized
 delta-v vectors, vector deltas, magnitude deltas, and match status; completed
 maneuver feedback with a planned/realized delta-v mismatch is routed to
 realized-variance review before scheduler handoff.
-`realized_activity.v1` itself now types direction, flat station/target/spacecraft IDs,
+`realized_activity.v2` itself now types direction, flat station/target/spacecraft IDs,
 provider-shaped `station`, `ground_station`, `target`, `spacecraft`, and `satellite` identity objects,
 source-window ID, actual start/end timing, completion fraction, provider reason,
 received/ingested timestamps, top-level `activity_type` as the realized
@@ -455,13 +449,13 @@ also declare `external_id` and a `trust_boundary` either directly or in
 provenance. Provider-shaped realized contact rows may use `station_id`;
 timeline feedback normalizes that alias into canonical `ground_station_id`
 report and context fields while preserving the original realized activity row.
-Standalone `realized_activity.v1` rows can be replayed directly by V3 strategy
+Standalone `realized_activity.v2` rows can be replayed directly by V3 strategy
 as branch-local contact, throughput, observation, command, or maneuver feedback,
 and can be normalized through `OrbitalDynamics.operator_review_package/1` and
 `Orbital.Review.HandoffManifest.manifest/2`; without planned activity context
 they are reconciled as `realized_only` feedback and routed to
 `review_unplanned_realization` / `review_realized_feedback` rows.
-Standalone `realized_state_snapshot.v2` rows use the same replay and facade
+Standalone `realized_state_snapshot.v3` rows use the same replay and facade
 paths by expanding their embedded activities into deterministic branch-local
 feedback and realized-feedback review/import rows while preserving the snapshot
 ID as the source artifact.

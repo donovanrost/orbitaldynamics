@@ -333,7 +333,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RealizedActivityFeedbackBuildTest do
           ])
           |> Map.put("mission_state", %{
             "source_realized_activity" => %{
-              "schema_contract" => "realized_activity.v1",
+              "schema_contract" => "realized_activity.v2",
               "id" => "realized:prior_downlink_equator_prime",
               "planned_activity_id" => "prior_downlink_equator_prime",
               "type" => "downlink",
@@ -348,12 +348,12 @@ defmodule Orbital.Campaign.CandidateRefresh.RealizedActivityFeedbackBuildTest do
               "trust_boundary" => "cadence_live_realized_feedback"
             },
             "source_realized_state_snapshot" => %{
-              "schema_contract" => "realized_state_snapshot.v2",
+              "schema_contract" => "realized_state_snapshot.v3",
               "snapshot_id" => "snapshot:ops",
               "provenance" => %{"trust_boundary" => "cadence_realized_snapshot"},
               "activities" => [
                 %{
-                  "schema_contract" => "realized_activity.v1",
+                  "schema_contract" => "realized_activity.v2",
                   "id" => "realized:prior_observe_target_a",
                   "planned_activity_id" => "prior_observe_target_a",
                   "type" => "observe",
@@ -371,7 +371,7 @@ defmodule Orbital.Campaign.CandidateRefresh.RealizedActivityFeedbackBuildTest do
               "study_id" => "realized_wrapper",
               "metadata" => %{"trust_boundary" => "wrapped_realized_feedback"},
               "source_realized_activity" => %{
-                "schema_contract" => "realized_activity.v1",
+                "schema_contract" => "realized_activity.v2",
                 "id" => "realized:prior_command_health",
                 "planned_activity_id" => "prior_command_health",
                 "type" => "command",

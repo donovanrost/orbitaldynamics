@@ -248,7 +248,7 @@
     },
     "validation_level": "artifact_contract"
   },
-  "fixture.artifact.realized_activity.v1": {
+  "fixture.artifact.realized_activity.v2": {
     "evidence": [
       "checked by Orbital.Evidence.verify_reference_fixture/2",
       "schema-linted by mix orbital_dynamics.schema.lint"
@@ -270,7 +270,7 @@
       "product_count": 2,
       "provenance_trust_boundary": "operator_supplied",
       "resource_trust_boundary_status": "declared",
-      "schema_contract": "realized_activity.v1",
+      "schema_contract": "realized_activity.v2",
       "source_window_id": "window:leo_1:ground_station_access:equator_prime:1",
       "status": "partial",
       "timeline_id": "timeline:downlink:equator_prime:access:leo_1:equator_prime:1",
@@ -278,16 +278,16 @@
       "type": "downlink"
     },
     "fixture_type": "curated_internal_artifact_regression",
-    "id": "fixture.artifact.realized_activity.v1",
+    "id": "fixture.artifact.realized_activity.v2",
     "inputs": {
-      "artifact_path": "study_results/realized_activity_v1.json",
-      "contract": "realized_activity.v1"
+      "artifact_path": "study_results/realized_activity_v2.json",
+      "contract": "realized_activity.v2"
     },
     "known_limits": [
       "internal checked-in artifact regression, not external execution validation",
       "checks realized activity status, planned-vs-actual data volume, contact feedback, provenance, and adapter identity only"
     ],
-    "model_id": "artifact.realized_activity.v1",
+    "model_id": "artifact.realized_activity.v2",
     "reference_case": "checked-in realized activity artifact",
     "tolerances": {
       "actual_data_volume_mb": 0,

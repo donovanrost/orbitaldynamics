@@ -17,7 +17,7 @@ defmodule OrbitalDynamics.Validation.ActivityTimelineFixtureCoverageTest do
     operational_timeline_report.v2
     plan_delta.v2
     planned_activity.v2
-    realized_activity.v1
+    realized_activity.v2
     source_window_lineage.v1
   )
 

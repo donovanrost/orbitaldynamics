@@ -175,9 +175,9 @@ defmodule Orbital.Replanning.Schema.TimelineActivityStateContractsTest do
       id: :cmd_new,
       type: :command,
       status: :executed,
-      starts_at_s: 130,
-      ends_at_s: 140,
-      metadata: %{timeline_id: :"timeline:cmd_new"}
+      actual_starts_at_s: 130,
+      actual_ends_at_s: 140,
+      timeline_id: :"timeline:cmd_new"
     }
 
     generated_state = Orbital.Timeline.Feedback.activity_state(planned, realized)

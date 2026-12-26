@@ -39,3 +39,30 @@ throughput. The source window records the nominal times and producing margins. A
 existence-uncertain inner window produces no contact candidate. Selecting the inner
 policy for an access event without margins raises `MissingWindowMarginsError` with the
 scenario and station identifiers. The default policy uses nominal times.
+
+## Ingest execution feedback
+
+Pin the same planned activities that will be reconciled before exporting a
+scheduler handoff. Each JSON Lines record follows `realized_activity.v2`.
+
+```elixir
+manifest = Orbital.Review.HandoffManifest.pin_plan(manifest, activities)
+reopen = fn -> File.stream!(path, 65_536) end
+{:ok, summary, count} =
+  Orbital.Campaign.FeedbackInput.reduce(activities, manifest, reopen, 0,
+    fn _row, count -> count + 1 end)
+```
+
+Bound rows repeat the manifest's `manifest_id` and `plan_revision`, the row's
+`id` as `handoff_row_id`, and its `activity_id` as `planned_activity_id`.
+Use `completed`, `partial` or `failed` with ordered `actual_starts_at_s` and
+`actual_ends_at_s` in the plan's time basis. Omit both for `missed`, `canceled`
+or `rejected`. Include `completed_fraction` for partial work. Optional
+`deviations` contain a stable `kind` and optional free-text `detail`.
+
+The first pass validates and indexes the delivery. The second checks each
+line digest and emits groups at their last occurrence, then planned-only rows
+in key order. Use a pure sink. A changed file can invalidate earlier callbacks.
+Errors return `{:error, %{line: line, pointer: pointer, reason: reason, message: message}}`.
+Memory includes the plan, index, digests, open duplicate groups and output.
+The summary can grow with the number of distinct observation sources.

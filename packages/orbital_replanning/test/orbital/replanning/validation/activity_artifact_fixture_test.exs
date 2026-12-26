@@ -230,11 +230,11 @@ defmodule Orbital.Replanning.Validation.ActivityArtifactFixtureTest do
   end
 
   test "verifies curated realized activity reference fixtures" do
-    fixture_id = "fixture.artifact.realized_activity.v1"
+    fixture_id = "fixture.artifact.realized_activity.v2"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.realized_activity.v1"
+    assert fixture["model_id"] == "artifact.realized_activity.v2"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = realized_activity_fixture()
@@ -263,19 +263,19 @@ defmodule Orbital.Replanning.Validation.ActivityArtifactFixtureTest do
            )
 
     assert {:ok, _valid_report} =
-             Orbital.Artifact.Catalog.validate(report, schema_contract: "realized_activity.v1")
+             Orbital.Artifact.Catalog.validate(report, schema_contract: "realized_activity.v2")
 
     stale_metadata =
-      put_in(report, ["metadata", "planned_activity_id"], "other_activity")
+      Map.put(report, "metadata", %{"planned_activity_id" => "other_activity"})
 
     assert {:error, stale_metadata_report} =
              Orbital.Artifact.Catalog.validate(stale_metadata,
-               schema_contract: "realized_activity.v1"
+               schema_contract: "realized_activity.v2"
              )
 
     assert Enum.any?(
              stale_metadata_report["errors"],
-             &(&1["path"] == "$.metadata.planned_activity_id")
+             &(&1["path"] == "$.metadata")
            )
   end
 

@@ -1,14 +1,45 @@
-defmodule Orbital.Campaign.Planner.RealizedActivitySpec do
+defmodule Orbital.Activity.RealizedActivitySpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "realized_activity.v1",
+    contract: "realized_activity.v2",
     family: "realized_activity",
-    version: 1,
+    version: 2,
+    closed: true,
+    semantic_checks: :after_primitives,
     nested_contracts: [],
     schema_keywords: [
       {"allOf",
        [
+         %{
+           "if" => %{
+             "anyOf" => [
+               %{"required" => ["manifest_id"]},
+               %{"required" => ["handoff_row_id"]},
+               %{"required" => ["plan_revision"]}
+             ]
+           },
+           "then" => %{
+             "required" => ~w(manifest_id handoff_row_id plan_revision planned_activity_id),
+             "properties" => %{
+               "status" => %{"enum" => ~w(completed partial failed missed canceled rejected)}
+             },
+             "if" => %{"properties" => %{"status" => %{"enum" => ~w(completed partial failed)}}},
+             "then" => %{"required" => ~w(actual_starts_at_s actual_ends_at_s)},
+             "else" => %{
+               "not" => %{
+                 "anyOf" => [
+                   %{"required" => ["actual_starts_at_s"]},
+                   %{"required" => ["actual_ends_at_s"]}
+                 ]
+               }
+             }
+           }
+         },
+         %{
+           "if" => %{"properties" => %{"status" => %{"const" => "partial"}}},
+           "then" => %{"required" => ["completed_fraction"]}
+         },
          %{
            "if" => %{
              "anyOf" => [
@@ -51,74 +82,48 @@ defmodule Orbital.Campaign.Planner.RealizedActivitySpec do
           "failed",
           "delayed",
           "canceled",
-          "cancelled",
           "rejected"
         ]),
         required: true
 
-  field :realized_status,
-        enum([
-          "completed",
-          "executed",
-          "partial",
-          "missed",
-          "failed",
-          "delayed",
-          "canceled",
-          "cancelled",
-          "rejected"
-        ])
+  field :manifest_id, :stable_id
+  field :handoff_row_id, :stable_id
 
+  field :plan_revision, :string,
+    pattern: Orbital.Artifact.Patterns.sha256("timeline_revision.sha256:")
+
+  field :deviations, list_of({:object, [], closed: true}) do
+    field :kind, :stable_id, required: true
+    field :detail, :string
+  end
+
+  field :scenario_id, :stable_id
   field :feedback_status, :string
   field :source_quality, :string
-  field :quality, :string
   field :planned_activity_id, :stable_id
   field :timeline_id, :stable_id
-  field :actual_starts_at_s, :number
-  field :actual_ends_at_s, :number
+
+  field :actual_starts_at_s, :number,
+    schema: %{
+      "description" => "SI seconds in the time basis of the plan identified by the binding."
+    }
+
+  field :actual_ends_at_s, :number,
+    schema: %{
+      "description" => "SI seconds in the time basis of the plan identified by the binding."
+    }
+
   field :completed_fraction, :number, min: 0.0, max: 1.0
   field :reason, :string
   field :received_at, :string
   field :ingested_at, :string
   field :type, :string
-  field :activity_type, :string
   field :direction, :string
   field :ground_station_id, :stable_id
-  field :station_id, :stable_id
-
-  field :station, :object do
-    field :ground_station_id, :stable_id
-    field :id, :stable_id
-    field :station_id, :stable_id
-  end
-
-  field :ground_station, :object do
-    field :ground_station_id, :stable_id
-    field :id, :stable_id
-    field :station_id, :stable_id
-  end
 
   field :target_id, :stable_id
 
-  field :target, :object do
-    field :id, :stable_id
-    field :target_id, :stable_id
-  end
-
   field :spacecraft_id, :stable_id
-  field :satellite_id, :stable_id
-
-  field :spacecraft, :object do
-    field :id, :stable_id
-    field :satellite_id, :stable_id
-    field :spacecraft_id, :stable_id
-  end
-
-  field :satellite, :object do
-    field :id, :stable_id
-    field :satellite_id, :stable_id
-    field :spacecraft_id, :stable_id
-  end
 
   field :source_window_id, :stable_id
   field :resource_id, :stable_id
@@ -171,11 +176,6 @@ defmodule Orbital.Campaign.Planner.RealizedActivitySpec do
   field :command_result, :string
   field :command_success_factor, :number, min: 0.0, max: 1.0
   field :command_success_factor_source, :string
-  field :command_authority_status, :string
-  field :required_authority, :string
-  field :command_safety_status, :string
-  field :command_authorized, :boolean
-  field :command_safety_checked, :boolean
   field :observation_success, :boolean
   field :observation_result, :string
   field :observation_success_factor, :number, min: 0.0, max: 1.0
@@ -189,22 +189,12 @@ defmodule Orbital.Campaign.Planner.RealizedActivitySpec do
   field :maneuver_result, :string
   field :maneuver_success_factor, :number, min: 0.0, max: 1.0
   field :maneuver_success_factor_source, :string
-  field :feedback_weight, :number
+  field :feedback_weight, :number, min: 0
   field :feedback_weight_source, :string
   field :delta_v_km_s, vector(3)
-  field :actual_delta_v_km_s, vector(3)
-  field :executed_delta_v_km_s, vector(3)
   field :delta_v_magnitude_km_s, :number
 
   field :execution_uncertainty, :object do
-    field :delta_v_3sigma_km_s, vector(3)
-    field :delta_v_3sigma_magnitude_km_s, :number
-    field :model, :string
-    field :source, :string
-    field :timing_3sigma_s, :number
-  end
-
-  field :maneuver_execution_uncertainty, :object do
     field :delta_v_3sigma_km_s, vector(3)
     field :delta_v_3sigma_magnitude_km_s, :number
     field :model, :string
@@ -262,20 +252,10 @@ defmodule Orbital.Campaign.Planner.RealizedActivitySpec do
   field :coding_scheme, :string
   field :polarization, :string
   field :data_rate_mbps, :number
-  field :downlink_rate_mbps, :number
   field :data_rate_mb_s, :number
-  field :downlink_rate_mb_s, :number
   field :actual_data_rate_mbps, :number
-  field :actual_downlink_rate_mbps, :number
   field :actual_data_rate_mb_s, :number
-  field :actual_downlink_rate_mb_s, :number
-  field :delivered_rate_mbps, :number
-  field :received_rate_mbps, :number
-  field :delivered_rate_mb_s, :number
-  field :received_rate_mb_s, :number
   field :actual_duration_s, :number
-  field :actual_contact_duration_s, :number
-  field :contact_duration_s, :number
   field :link_margin_db, :number
   field :snr_db, :number
   field :eb_no_db, :number
@@ -292,9 +272,95 @@ defmodule Orbital.Campaign.Planner.RealizedActivitySpec do
   field :trust_boundary, :string
   field :source, :map
   field :provenance, :map
-  field :metadata, :map
 
-  # Bridge: the hand validator still owns the cross-field checks.
-  def semantic_checks(artifact, path),
-    do: Orbital.Campaign.Planner.RealizedActivitySpec.Checks.validate([], path, artifact)
+  field :capacity_fraction, :number, min: 0.0, max: 1.0
+  field :station_calendar_provider_id, :stable_id
+  field :station_calendar_provider_entry_id, :stable_id
+  field :station_calendar_entry_ambiguous, :boolean
+  field :station_calendar_ambiguous_entry_count, :integer, min: 0
+  field :station_calendar_ambiguous_entry_ids, list_of(:stable_id)
+  field :station_calendar_reservation_overlap_count, :integer, min: 0
+  field :station_calendar_reservation_ids, list_of(:stable_id)
+  field :station_calendar_reservation_expires_at_s, list_of(:number)
+  field :station_calendar_reserved_by, list_of(:string)
+  field :station_calendar_reservation_statuses, list_of(:string)
+  field :station_reservation_expires_at_s, :number
+  field :station_availability, :string
+  field :station_contention_status, :string
+  field :station_calendar_entry_id, :stable_id
+  field :station_calendar_directions, list_of(:string)
+  field :station_calendar_status, :string
+  field :station_calendar_overlap_count, :integer, min: 0
+  field :station_calendar_overlap_entry_ids, list_of(:stable_id)
+  field :station_calendar_overlap_availabilities, list_of(:string)
+  field :station_calendar_trust_boundary_status, :string
+  field :station_reservation_id, :stable_id
+  field :station_reserved_by, :string
+  field :station_reservation_status, :string
+  field :station_reservation_match_status, :string
+  field :source_station_calendar_entry, :map
+  field :source_station_calendar_overlaps, list_of(:map)
+
+  def field_names, do: Enum.map(__spec__().fields, & &1.name)
+
+  @binding ~w(manifest_id handoff_row_id plan_revision)
+  @times ~w(actual_starts_at_s actual_ends_at_s)
+  def semantic_checks(row, path) do
+    bound = Enum.any?(@binding, &Map.has_key?(row, &1))
+    provider = Enum.any?(~w(provider adapter adapter_version external_id), &Map.has_key?(row, &1))
+    performed = row["status"] in ~w(completed partial failed)
+    missing = Enum.find(@binding ++ ["planned_activity_id"], &(!Map.has_key?(row, &1)))
+    trust = row["trust_boundary"] || get_in(row, ["provenance", "trust_boundary"])
+
+    cond do
+      null_field = Enum.find(Map.keys(row), &(row[&1] in [nil, :null])) ->
+        issue(path, null_field, "must not be null")
+
+      Map.has_key?(row, "lighting_confidence") and
+          not (is_binary(row["lighting_confidence"]) or is_number(row["lighting_confidence"])) ->
+        issue(path, "lighting_confidence", "must be a number or string")
+
+      bound and missing != nil ->
+        issue(path, missing, "required for handoff binding")
+
+      bound and row["status"] in ~w(executed delayed) ->
+        issue(path, "status", "expected a final execution outcome")
+
+      bound and performed and not is_number(row["actual_starts_at_s"]) ->
+        issue(path, "actual_starts_at_s", "required for performed activity")
+
+      bound and performed and not is_number(row["actual_ends_at_s"]) ->
+        issue(path, "actual_ends_at_s", "required for performed activity")
+
+      bound and not performed and Enum.any?(@times, &Map.has_key?(row, &1)) ->
+        issue(
+          path,
+          Enum.find(@times, &Map.has_key?(row, &1)),
+          "not allowed for unperformed activity"
+        )
+
+      is_number(row["actual_starts_at_s"]) and is_number(row["actual_ends_at_s"]) and
+          row["actual_ends_at_s"] < row["actual_starts_at_s"] ->
+        issue(path, "actual_ends_at_s", "precedes actual start")
+
+      row["status"] == "partial" and is_nil(row["completed_fraction"]) ->
+        issue(path, "completed_fraction", "required for partial activity")
+
+      provider and !row["external_id"] ->
+        issue(path, "external_id", "is required for provider realized feedback")
+
+      provider and (not is_binary(trust) or trust == "") ->
+        issue(
+          path,
+          "trust_boundary",
+          "provider realized feedback requires trust_boundary or provenance.trust_boundary"
+        )
+
+      true ->
+        []
+    end
+  end
+
+  defp issue(path, field, reason), do: [Orbital.Artifact.Spec.issue(path <> "." <> field, reason)]
+  def validate_row(acc, path, row), do: issues(row, path) ++ acc
 end

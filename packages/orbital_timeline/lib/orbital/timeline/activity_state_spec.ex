@@ -3,6 +3,7 @@ defmodule Orbital.Timeline.ActivityStateSpec do
 
   use Orbital.Artifact.Spec,
     contract: "timeline_activity_state.v2",
+    revision: 2,
     family: "timeline_activity_state",
     version: 2,
     nested_contracts: ["timeline_feedback_report.v2"]

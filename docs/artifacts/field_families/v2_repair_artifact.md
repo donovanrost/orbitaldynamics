@@ -145,7 +145,7 @@ remain valid.
 ### `source_realized_state_snapshot`
 
 When repair consumes CandidateRefresh evidence, V2 preserves the distinct
-upstream `realized_state_snapshot.v2` exactly at
+upstream `realized_state_snapshot.v3` exactly at
 `source_realized_state_snapshot`. Its realized activities, spacecraft states,
 provider/trust-boundary metadata, row-derived counts, and model limits receive
 full executable validation. Existing realized-feedback conversion routes each

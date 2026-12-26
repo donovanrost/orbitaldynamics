@@ -24,6 +24,9 @@ defmodule Orbital.EstimationStudy.TrackingInputTest do
     assert {:error, %{pointer: "/two_way_scaling", reason: :unused}} =
              load.(Map.put(doc, "two_way_scaling", "half"))
 
+    assert {:error, %{pointer: "/tdm"}} =
+             load.(put_in(doc, ["tdm", "odd.key[1]~/"], 1))
+
     assert {:error, %{pointer: "/tdm/sha256"}} =
              load.(put_in(doc, ["tdm", "sha256"], String.duplicate("0", 64)))
 

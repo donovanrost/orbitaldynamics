@@ -153,14 +153,14 @@
   classification, so command/contact review, approval review, conflict
   resolution, terminal-exception review, and missing scheduler handoff preparation
   are available without wrapping the row in a full report. Standalone
-  `realized_activity.v1` rows can likewise flow into V3 branch-local realized
+  `realized_activity.v2` rows can likewise flow into V3 branch-local realized
   contact/throughput/observation/command/maneuver feedback, merge into
   strategy-level operational feedback when supplied through mission-state
   source fields, and flow through the same public review and import facades by
   reusing timeline-feedback reconciliation;
   without planned context they are kept as `realized_only` feedback and routed to
   `review_unplanned_realization` / `review_realized_feedback` gates.
-  `realized_state_snapshot.v2` rows route each embedded activity through V3
+  `realized_state_snapshot.v3` rows route each embedded activity through V3
   branch-local replay and through those same public review/import gates while
   preserving the snapshot artifact ID.
   Top-level `result_artifact.v2` wrappers now dispatch before the generic

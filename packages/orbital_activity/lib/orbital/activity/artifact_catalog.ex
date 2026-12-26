@@ -12,6 +12,7 @@ defmodule Orbital.Activity.ArtifactCatalog do
   def contract_modules do
     [
       Orbital.Activity.PlannedActivitySpec,
+      Orbital.Activity.RealizedActivitySpec,
       Orbital.Activity.TemplateCatalog.TemplateSpec
     ]
   end

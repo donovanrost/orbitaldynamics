@@ -120,7 +120,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.ResultArtifactRowWrapperTest do
           "window:leo_1:ground_station_access:equator_prime:result_intent_blocked"
       },
       "source_realized_activity" => %{
-        "schema_contract" => "realized_activity.v1",
+        "schema_contract" => "realized_activity.v2",
         "id" => "realized:dl_result_realized",
         "planned_activity_id" => "dl_result_realized",
         "type" => "downlink",
@@ -136,11 +136,11 @@ defmodule Orbital.Replanning.Strategy.Refresh.ResultArtifactRowWrapperTest do
         "required_downlink_mb" => 80.0
       },
       "source_realized_state_snapshot" => %{
-        "schema_contract" => "realized_state_snapshot.v2",
+        "schema_contract" => "realized_state_snapshot.v3",
         "snapshot_id" => "realized_snapshot:result_wrapper",
         "activities" => [
           %{
-            "schema_contract" => "realized_activity.v1",
+            "schema_contract" => "realized_activity.v2",
             "id" => "realized:obs_result_snapshot",
             "planned_activity_id" => "obs_result_snapshot",
             "type" => "observe",

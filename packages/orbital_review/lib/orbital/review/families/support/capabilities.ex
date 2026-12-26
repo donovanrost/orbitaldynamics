@@ -13,6 +13,8 @@ defmodule Orbital.Review.Families.Support.Capabilities do
     planned_activity.v2
     realized_activity.v1
     realized_state_snapshot.v2
+    realized_activity.v2
+    realized_state_snapshot.v3
     result_artifact.v2
     timeline_feedback_report.v2
     operational_timeline_report.v2

@@ -3,22 +3,6 @@ defmodule Orbital.Timeline.Feedback.ResourceFeedback do
 
   alias Orbital.Timeline.Feedback.{ArtifactValue, ExecutionUncertainty, FeedbackAggregation}
 
-  def margin_overrides(rows) do
-    rows
-    |> Enum.reject(&FeedbackAggregation.excluded?/1)
-    |> Enum.reduce(%{}, fn row, feedback ->
-      spacecraft_id = spacecraft_id(row)
-      margins = margin_values(row)
-
-      if spacecraft_id in [nil, ""] or margins == %{} do
-        feedback
-      else
-        Map.update(feedback, spacecraft_id, margins, &merge_margin_feedback(&1, margins))
-      end
-    end)
-    |> sort_nested_feedback_map()
-  end
-
   def margin_trust_value(row) do
     if FeedbackAggregation.excluded?(row) do
       nil
@@ -28,27 +12,6 @@ defmodule Orbital.Timeline.Feedback.ResourceFeedback do
         _values -> nil
       end
     end
-  end
-
-  def availability_overrides(rows) do
-    rows
-    |> Enum.reject(&FeedbackAggregation.excluded?/1)
-    |> Enum.reduce(%{}, fn row, feedback ->
-      spacecraft_id = spacecraft_id(row)
-      availability = availability_values(row)
-
-      if spacecraft_id in [nil, ""] or availability == %{} do
-        feedback
-      else
-        Map.update(
-          feedback,
-          spacecraft_id,
-          availability,
-          &merge_availability_feedback(&1, availability)
-        )
-      end
-    end)
-    |> sort_nested_feedback_map()
   end
 
   def availability_trust_value(row) do
@@ -98,7 +61,7 @@ defmodule Orbital.Timeline.Feedback.ResourceFeedback do
     |> Map.new(fn {field, value} -> {field, value * 1.0} end)
   end
 
-  defp merge_margin_feedback(existing, incoming) do
+  def merge_margin_feedback(existing, incoming) do
     Map.merge(existing, incoming, fn field, current, candidate ->
       merge_margin_value(field, current, candidate)
     end)
@@ -132,7 +95,7 @@ defmodule Orbital.Timeline.Feedback.ResourceFeedback do
     |> Map.new()
   end
 
-  defp merge_availability_feedback(existing, incoming) do
+  def merge_availability_feedback(existing, incoming) do
     Map.merge(existing, incoming, fn
       field, current, candidate when field in ["payload_available", "antenna_available"] ->
         current != false and candidate != false
@@ -213,16 +176,5 @@ defmodule Orbital.Timeline.Feedback.ResourceFeedback do
     ) ||
       candidate ||
       current
-  end
-
-  defp sort_nested_feedback_map(feedback) do
-    feedback
-    |> Enum.sort_by(fn {key, _value} -> key end)
-    |> Map.new(fn {key, value} ->
-      {key,
-       value
-       |> Enum.sort_by(fn {field, _field_value} -> field end)
-       |> Map.new()}
-    end)
   end
 end

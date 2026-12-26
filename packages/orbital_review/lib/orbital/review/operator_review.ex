@@ -563,10 +563,10 @@ defmodule Orbital.Review.OperatorReview do
   def from_artifact(%{"schema_contract" => "timeline_feedback_report.v2"} = artifact),
     do: from_timeline_feedback_report(artifact)
 
-  def from_artifact(%{"schema_contract" => "realized_activity.v1"} = artifact),
+  def from_artifact(%{"schema_contract" => "realized_activity.v2"} = artifact),
     do: from_realized_activity(artifact)
 
-  def from_artifact(%{"schema_contract" => "realized_state_snapshot.v2"} = artifact),
+  def from_artifact(%{"schema_contract" => "realized_state_snapshot.v3"} = artifact),
     do: from_realized_state_snapshot(artifact)
 
   def from_artifact(%{"schema_contract" => "planned_activity.v2"} = artifact),
@@ -784,10 +784,10 @@ defmodule Orbital.Review.OperatorReview do
   def from_artifact(%{schema_contract: "timeline_feedback_report.v2"} = artifact),
     do: from_timeline_feedback_report(artifact)
 
-  def from_artifact(%{schema_contract: "realized_activity.v1"} = artifact),
+  def from_artifact(%{schema_contract: "realized_activity.v2"} = artifact),
     do: from_realized_activity(artifact)
 
-  def from_artifact(%{schema_contract: "realized_state_snapshot.v2"} = artifact),
+  def from_artifact(%{schema_contract: "realized_state_snapshot.v3"} = artifact),
     do: from_realized_state_snapshot(artifact)
 
   def from_artifact(%{schema_contract: "result_artifact.v2"} = artifact),

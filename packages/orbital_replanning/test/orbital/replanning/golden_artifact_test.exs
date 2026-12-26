@@ -316,7 +316,7 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
              "schema_version" => 3,
              "planner" => "campaign_planner.v2",
              "source_plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
-             "repair_id" => "086830f86fa48bafd91fc64e06c0c55d49a357b678f595a3dda5a9c8a3eb8b6b",
+             "repair_id" => "932191878aa841fa37d4016678346221616b46ac18bad96cdfd1072a2a679f11",
              "transition_selected_activity_count" => 0,
              "transition_application_review_required_count" => 1,
              "approval_status" => "operator_review_required",
@@ -494,7 +494,7 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
              "schema_version" => 4,
              "planner" => "campaign_planner.v3",
              "source_plan_id" => "campaign_plan:leo_constellation_campaign:2026-05-14T00:00:00Z",
-             "strategy_id" => "f839670d71256f4f69afd3922489d722c18be230c18626bdb01191d9c0d43a8c",
+             "strategy_id" => "961a436531a3e0ab7bac853c1e5d323c67f580542c133229191b447685429245",
              "recommended_branch_id" => "operator_placeholder_urgent",
              "approval_status" => "operator_review_required",
              "recommendation_status" => "pass"

@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, "../../packages/orbital_fixtures");
 const read = file => JSON.parse(fs.readFileSync(path.join(root, file)));
 const index = read("schemas/manifest.json").schemas;
 const { cases, negatives, vectors } = JSON.parse(fs.readFileSync(0, "utf8"));
-const ajv = new Ajv({ strict: false, validateFormats: false, inlineRefs: false });
+const ajv = new Ajv({ allErrors: true, strict: false, validateFormats: false, inlineRefs: false });
 
 for (const entry of Object.values(index)) ajv.addSchema(read("schemas/" + entry.file));
 const validators = new Map();
@@ -35,11 +35,12 @@ for (const [name, location] of cases) {
 }
 
 const examples = new Map(cases);
-for (const { fixture, path, value, keyword } of negatives) {
+for (const { fixture, path, value, keyword, remove, at = path } of negatives) {
   const obj = instance(examples.get(fixture));
   const parent = path.slice(0, -1).reduce((obj, key) => obj[key], obj);
-  parent[path.at(-1)] = value;
+  if (remove) delete parent[path.at(-1)];
+  else parent[path.at(-1)] = value;
   const validate = validators.get(fixture);
   assert.equal(validate(obj), false, fixture);
-  assert.ok(validate.errors.some(e => e.keyword === keyword && e.instancePath === "/" + path.join("/")), fixture);
+  assert.ok(validate.errors.some(e => e.keyword === keyword && e.instancePath === at.map(k => "/" + k).join("")), fixture);
 }

@@ -224,3 +224,7 @@ external OD/catalog/tracking source -> accepted planning state -> refreshed cand
 OrbitalDynamics may validate, normalize, propagate, and compare planning states,
 but it should not pretend to be the authoritative OD system until that is a
 deliberate project.
+
+[Tracking intake](../../../packages/orbital_estimation_study/README.md)
+accepts embedded or digest-pinned offline TDM data, checks segment declarations
+and supplies station measurements with track identities to orbit determination.

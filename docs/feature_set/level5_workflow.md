@@ -52,7 +52,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
     "expected": {
       "schema_contract": "capability_catalog.v1",
       "schema_version": 1,
-      "artifact_contract_count": 151,
+      "artifact_contract_count": 152,
       "compatibility_policy_version": 1,
       "identity_policy_version": 1,
       "required_artifact_contracts": [
@@ -103,9 +103,9 @@ The fenced block is the source of truth consumed by the focused workflow test.
     "task": "orbital_dynamics.manifest.schema.export",
     "argv": [
       "--output",
-      "${OUTPUT_ROOT}/study_manifest.v2.schema.json"
+      "${OUTPUT_ROOT}/study_manifest.v3.schema.json"
     ],
-    "contract": "study_manifest.v2",
+    "contract": "study_manifest.v3",
     "schema_version": 1,
     "compatibility_policy_version": 1,
     "identity_policy_version": 1
@@ -132,7 +132,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
         {
           "role": "study_manifest",
           "path": "studies/leo_access_demo.json",
-          "validation_contract": "study_manifest.v2",
+          "validation_contract": "study_manifest.v3",
           "schema_version": 1
         }
       ],
@@ -450,7 +450,7 @@ The fenced block is the source of truth consumed by the focused workflow test.
           },
           {
             "path": ["strategy_metadata", "strategy_id"],
-            "value": "b45d9632c64e67a5a4d66bdd3d3ce6e013a8b24b8ddd1ea5be9edefdf3d86f05"
+            "value": "a277a97564069afd9703bb06bc86801ab02cfe246a2276c3cf753ba4b524d2a9"
           },
           {
             "path": ["source_plan_id"],

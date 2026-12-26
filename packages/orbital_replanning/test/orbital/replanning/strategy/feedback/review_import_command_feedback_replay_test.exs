@@ -56,7 +56,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.ReviewImportCommandFeedbackReplay
             "planned_protection_decision" => "mutable"
           },
           "source_realized_activity" => %{
-            "schema_contract" => "realized_activity.v1",
+            "schema_contract" => "realized_activity.v2",
             "id" => "realized:dl_source_realized_wrapper",
             "planned_activity_id" => "dl_source_realized_wrapper",
             "type" => "downlink",
@@ -71,11 +71,11 @@ defmodule Orbital.Replanning.Strategy.Feedback.ReviewImportCommandFeedbackReplay
             "estimated_throughput_mb" => 100.0
           },
           "source_realized_state_snapshot" => %{
-            "schema_contract" => "realized_state_snapshot.v2",
+            "schema_contract" => "realized_state_snapshot.v3",
             "snapshot_id" => "source_snapshot:activity_wrapper",
             "activities" => [
               %{
-                "schema_contract" => "realized_activity.v1",
+                "schema_contract" => "realized_activity.v2",
                 "id" => "realized:obs_source_snapshot_wrapper",
                 "planned_activity_id" => "obs_source_snapshot_wrapper",
                 "type" => "observe",

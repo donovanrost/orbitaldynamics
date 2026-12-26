@@ -15,7 +15,7 @@ activities survive as metadata.
   activity/status/approval/direction values and boundary limits through the
   top-level capability catalog. This includes first-class attitude activities
   for declared pointing/hold operations.
-- The `study_manifest.v2` activity schema derives its type, direction, status,
+- The `study_manifest.v3` activity schema derives its type, direction, status,
   and approval-status enums from that same capability surface.
 - `Timeline.capabilities/0` publishes the provider status and approval alias
   maps as row semantics, plus candidate-rejection station-capacity fraction
@@ -140,9 +140,9 @@ scheduler handoff metadata canonicalizes provider aliases such as `id`,
 artifact-only no-schedule-mutation boundary. Artifact-only `scheduler_handoff`
 metadata is also carried for downstream adapter preflight.
 
-## Manifest-backed activities (`study_manifest.v2`)
+## Manifest-backed activities (`study_manifest.v3`)
 
-- The `study_manifest.v2` mission-plan activity schema/ingress accepts the same
+- The `study_manifest.v3` mission-plan activity schema/ingress accepts the same
   explicit scope, durable timeline identity, resource/product identity,
   target-priority evidence, observation-objective context,
   collection-latency objective context, feedback success evidence,

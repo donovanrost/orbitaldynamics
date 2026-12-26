@@ -11,7 +11,7 @@ contracts are documented across focused sub-files in
 - [contact_allocation.md](v1_campaign_plan/contact_allocation.md) — `contact_allocation_report.v2` filtering, reduced-capacity packing, reservation/match status, and capacity-pack ledger semantics.
 - [candidate_refresh.md](v1_campaign_plan/candidate_refresh.md) — candidate-refresh replay of prior filter/allocation/contention/calendar evidence, embedded subreports, and strategy branch derivation.
 - [timeline_diff.md](v1_campaign_plan/timeline_diff.md) — `timeline_diff_report.v2` row semantics, transition decisions, integrity evidence, and review/import propagation.
-- [timeline_feedback.md](v1_campaign_plan/timeline_feedback.md) — `timeline_feedback_report.v2` reconciliation, realized-feedback handoffs, operational-feedback derivation, and `realized_activity.v1`/`realized_state_snapshot.v2` contracts.
+- [timeline_feedback.md](v1_campaign_plan/timeline_feedback.md) — `timeline_feedback_report.v2` reconciliation, realized-feedback handoffs, operational-feedback derivation, and `realized_activity.v2`/`realized_state_snapshot.v3` contracts.
 - [command_window.md](v1_campaign_plan/command_window.md) — `command_window_report.v2` rows for command/tracking/health-check/uplink contacts and the V3 command/maneuver feedback replay paths.
 - [station_calendar.md](v1_campaign_plan/station_calendar.md) — `station_calendar_report.v2`, provider artifact normalization, provider-calendar contention groups, and direction-scoped overlay semantics.
 - [maneuver_review.md](v1_campaign_plan/maneuver_review.md) — `maneuver_review_report.v2` and `maneuver_recommendation.v1` handoff into review/import rows.

@@ -2,12 +2,12 @@
 
 | Example | Path | Contract | Validation |
 | --- | --- | --- | --- |
-| Study manifest schema | `schemas/study_manifest.v2.schema.json` | `study_manifest.v2` | `mix orbital_dynamics.schema.publish` |
-| Manifest field reference | `study_results/manifest_field_reference.json` | `manifest_field_reference.v1` for `study_manifest.v2` | `mix orbital_dynamics.schema.lint --input study_results/manifest_field_reference.json --contract manifest_field_reference.v1` |
-| Manifest lint report | `study_results/study_manifest_lint_v1.json` | `study_manifest_lint.v1` for `study_manifest.v2` | `mix orbital_dynamics.schema.lint --input study_results/study_manifest_lint_v1.json --contract study_manifest_lint.v1` |
+| Study manifest schema | `schemas/study_manifest.v3.schema.json` | `study_manifest.v3` | `mix orbital_dynamics.schema.publish` |
+| Manifest field reference | `study_results/manifest_field_reference.json` | `manifest_field_reference.v1` for `study_manifest.v3` | `mix orbital_dynamics.schema.lint --input study_results/manifest_field_reference.json --contract manifest_field_reference.v1` |
+| Manifest lint report | `study_results/study_manifest_lint_v1.json` | `study_manifest_lint.v1` for `study_manifest.v3` | `mix orbital_dynamics.schema.lint --input study_results/study_manifest_lint_v1.json --contract study_manifest_lint.v1` |
 | Capability catalog | `study_results/capability_catalog_v1.json` | `capability_catalog.v1` | `mix orbital_dynamics.schema.lint --input study_results/capability_catalog_v1.json --contract capability_catalog.v1` |
-| LEO campaign manifest | `studies/leo_constellation_campaign.json` | `study_manifest.v2` | `mix orbital.study.lint --manifest studies/leo_constellation_campaign.json` |
-| Two-body drag manifest | `studies/two_body_drag_demo.json` | `study_manifest.v2` | `mix orbital.study.lint --manifest studies/two_body_drag_demo.json` |
+| LEO campaign manifest | `studies/leo_constellation_campaign.json` | `study_manifest.v3` | `mix orbital.study.lint --manifest studies/leo_constellation_campaign.json` |
+| Two-body drag manifest | `studies/two_body_drag_demo.json` | `study_manifest.v3` | `mix orbital.study.lint --manifest studies/two_body_drag_demo.json` |
 | V1 campaign result | `study_results/leo_constellation_campaign.json` | `campaign_plan.v2` inside result artifact | `mix orbital_dynamics.schema.lint --input study_results/leo_constellation_campaign.json` |
 | Optimizer contract | `study_results/optimizer_contract_v1.json` | `optimizer_contract.v1` | `mix orbital_dynamics.schema.lint --input study_results/optimizer_contract_v1.json --contract optimizer_contract.v1` |
 | Ranking comparison report | `study_results/ranking_comparison_report_v1.json` | `ranking_comparison_report.v1` | `mix orbital_dynamics.schema.lint --input study_results/ranking_comparison_report_v1.json --contract ranking_comparison_report.v1` |
@@ -51,8 +51,11 @@
 | Operational timeline report | `study_results/operational_timeline_report_v2.json` | `operational_timeline_report.v2` | `mix orbital_dynamics.schema.lint --input study_results/operational_timeline_report_v2.json --contract operational_timeline_report.v2` |
 | Timeline diff report | `study_results/timeline_diff_report_v2.json` | `timeline_diff_report.v2` | `mix orbital_dynamics.schema.lint --input study_results/timeline_diff_report_v2.json --contract timeline_diff_report.v2` |
 | Timeline feedback report | `study_results/timeline_feedback_report_v2.json` | `timeline_feedback_report.v2` | `mix orbital_dynamics.schema.lint --input study_results/timeline_feedback_report_v2.json --contract timeline_feedback_report.v2` |
-| Realized activity feedback | `study_results/realized_activity_v1.json` | `realized_activity.v1` | `mix orbital_dynamics.schema.lint --input study_results/realized_activity_v1.json --contract realized_activity.v1` |
-| Realized state snapshot | `study_results/realized_state_snapshot_v2.json` | `realized_state_snapshot.v2` | `mix orbital_dynamics.schema.lint --input study_results/realized_state_snapshot_v2.json --contract realized_state_snapshot.v2` |
+| Bound execution feedback | `study_results/bound_activity.json` | `realized_activity.v2` | `mix orbital_dynamics.schema.lint --input study_results/bound_activity.json --contract realized_activity.v2` |
+| Embedded tracking | `study_results/tracking_embedded.json` | `tracking_input.v1` | `mix orbital_dynamics.schema.lint --input study_results/tracking_embedded.json --contract tracking_input.v1` |
+| Offline tracking reference | `study_results/tracking_reference.json` | `tracking_input.v1` | `mix orbital_dynamics.schema.lint --input study_results/tracking_reference.json --contract tracking_input.v1` |
+| Realized activity feedback | `study_results/realized_activity_v2.json` | `realized_activity.v2` | `mix orbital_dynamics.schema.lint --input study_results/realized_activity_v2.json --contract realized_activity.v2` |
+| Realized state snapshot | `study_results/realized_state_snapshot_v3.json` | `realized_state_snapshot.v3` | `mix orbital_dynamics.schema.lint --input study_results/realized_state_snapshot_v3.json --contract realized_state_snapshot.v3` |
 | Operator review package | `study_results/operator_review_package_v2.json` | `operator_review_package.v2` | `mix orbital_dynamics.schema.lint --input study_results/operator_review_package_v2.json --contract operator_review_package.v2` |
 | Policy bundle | `study_results/policy_bundle_v2.json` | `policy_bundle.v2` | `mix orbital_dynamics.schema.lint --input study_results/policy_bundle_v2.json --contract policy_bundle.v2` |
 | Default policy bundle | `study_results/policy_bundle_default_v1.json` | `policy_bundle.v2` | `mix orbital_dynamics.schema.lint --input study_results/policy_bundle_default_v1.json --contract policy_bundle.v2` |

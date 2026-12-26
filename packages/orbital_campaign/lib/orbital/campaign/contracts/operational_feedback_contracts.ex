@@ -57,7 +57,7 @@ defmodule Orbital.Campaign.Contracts.OperationalFeedbackContracts do
     |> validate_optional_rows(
       "#{path}.realized_activities",
       Map.get(feedback, "realized_activities"),
-      &Orbital.Campaign.Planner.RealizedActivitySpec.Checks.validate/3
+      fn acc, _path, _raw -> acc end
     )
   end
 

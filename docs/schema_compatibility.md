@@ -47,3 +47,17 @@ Use `--check` for a byte comparison without writes. The command selects the test
 environment to include the evidence catalogue. Remove retired files when retiring
 a contract. The [conformance instructions](../tools/schema_conformance/README.md)
 cover provisioning and offline verification.
+
+## Execution and tracking inputs
+
+`realized_activity.v2` closes the input object and uses canonical field names.
+Snapshots and studies embedding it move to `realized_state_snapshot.v3` and
+`study_manifest.v3`. These replace the previous input versions. Report slots
+that preserve raw evidence accept objects so reviewers can inspect rejected
+input. Historical source labels on reports do not select an input parser.
+The optional plan pin widens `scheduler_handoff_manifest.v2`.
+
+`tracking_input.v1` describes a single embedded or locally resolved TDM.
+Schema validation checks the declarations. Ingestion additionally verifies
+the digest, participant mapping, time scale and observable-dependent scaling.
+Execution ingestion checks time ordering, handoff identity and plan revision.

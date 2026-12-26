@@ -40,7 +40,6 @@
        "orbital/campaign/planner/objective_tradeoff_report_spec/checks",
        "orbital/campaign/planner/optimizer_contract_spec/checks",
        "orbital/campaign/planner/plan_search_trace_spec/checks",
-       "orbital/campaign/planner/realized_activity_spec/checks",
        "orbital/campaign/planner/realized_state_snapshot_spec/checks",
        "orbital/campaign/planner/score_term_report_spec/checks"
      ]
@@ -79,7 +78,6 @@
        "orbital/campaign/planner/plan_search_trace_spec",
        "orbital/campaign/planner/proposed_contact_spec",
        "orbital/campaign/planner/quality_gate_report_spec",
-       "orbital/campaign/planner/realized_activity_spec",
        "orbital/campaign/planner/realized_state_snapshot_spec",
        "orbital/campaign/planner/request_lint_spec",
        "orbital/campaign/planner/score_term_report_spec"

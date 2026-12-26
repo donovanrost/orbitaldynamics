@@ -1,0 +1,18 @@
+{
+  "schema_contract": "realized_activity.v2",
+  "id": "run-1",
+  "manifest_id": "manifest-1",
+  "handoff_row_id": "row-1",
+  "planned_activity_id": "a1",
+  "plan_revision": "timeline_revision.sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "status": "completed",
+  "actual_starts_at_s": 11,
+  "actual_ends_at_s": 16,
+  "battery_energy_used_wh": 2,
+  "deviations": [
+    {
+      "kind": "late_start",
+      "detail": "Station delay"
+    }
+  ]
+}

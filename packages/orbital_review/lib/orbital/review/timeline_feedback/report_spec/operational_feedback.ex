@@ -31,7 +31,8 @@ defmodule Orbital.Review.TimelineFeedback.ReportSpec.OperationalFeedback do
   field :provenance, :map, schema: %{"additionalProperties" => true}
 
   field :realized_activities,
-        list_of(nested(Orbital.Review.TimelineFeedback.ReportSpec.RealizedActivity))
+        list_of(:map),
+        schema: %{"description" => "Original feedback evidence, including rejected input."}
 
   field :resource_availability_overrides, :json_term,
     schema: %{

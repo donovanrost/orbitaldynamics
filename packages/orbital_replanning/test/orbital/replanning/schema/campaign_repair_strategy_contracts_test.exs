@@ -44,13 +44,13 @@ defmodule Orbital.Replanning.Schema.CampaignRepairStrategyContractsTest do
     invalid_realized_delta =
       put_in(fixture_plan_delta, ["realized", "completed_fraction"], 1.2)
 
-    assert {:error, invalid_realized_delta_report} =
-             Orbital.Artifact.Catalog.validate(invalid_realized_delta)
+    # Rejected raw evidence must survive reporting, but the slot is still an object.
+    assert {:ok, _} = Orbital.Artifact.Catalog.validate(invalid_realized_delta)
 
-    assert Enum.any?(
-             invalid_realized_delta_report["errors"],
-             &(&1["path"] == "$.realized.completed_fraction")
-           )
+    assert {:error, report} =
+             Orbital.Artifact.Catalog.validate(Map.put(fixture_plan_delta, "realized", 1))
+
+    assert Enum.any?(report["errors"], &(&1["path"] == "$.realized"))
 
     assert {:ok, %{"schema_contract" => "approval_requirement.v2"}} =
              Orbital.Artifact.Catalog.validate(approval_requirement)

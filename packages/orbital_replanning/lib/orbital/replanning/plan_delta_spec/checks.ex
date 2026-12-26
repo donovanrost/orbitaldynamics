@@ -363,7 +363,6 @@ defmodule Orbital.Replanning.PlanDeltaSpec.Checks do
        )
        when is_map(realized) do
     issues
-    |> validate_realized_activity(path <> ".realized", realized)
     |> validate_realized_source_outcome(path <> ".realized", realized, delta)
   end
 
@@ -403,7 +402,4 @@ defmodule Orbital.Replanning.PlanDeltaSpec.Checks do
 
   defp validate_optional_execution_uncertainty(issues, path, map, field),
     do: ExecutionMetricContracts.validate_optional_execution_uncertainty(issues, path, map, field)
-
-  defp validate_realized_activity(issues, path, activity),
-    do: Orbital.Campaign.Planner.RealizedActivitySpec.Checks.validate(issues, path, activity)
 end

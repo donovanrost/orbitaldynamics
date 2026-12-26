@@ -4,13 +4,13 @@ defmodule Orbital.Replanning.OperatorReview.RealizedStateSnapshotTest do
   alias Orbital.Review.{OperatorReview}
 
   test "builds realized state snapshot review package from activity rows" do
-    snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
+    snapshot = read_json!("study_results/realized_state_snapshot_v3.json")
 
     package = OperatorReview.from_realized_state_snapshot(snapshot)
     assert Orbital.Review.OperatorReview.from_artifact(snapshot) == package
 
     assert %{
-             "source_artifact_type" => "realized_state_snapshot.v2",
+             "source_artifact_type" => "realized_state_snapshot.v3",
              "source_artifact_id" => "realized-state-demo-2026-05-14T00:00:00Z",
              "review_count" => 2,
              "realized_feedback_count" => 2,
@@ -55,7 +55,7 @@ defmodule Orbital.Replanning.OperatorReview.RealizedStateSnapshotTest do
   end
 
   test "builds source-aware rows with exact snapshot context" do
-    snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
+    snapshot = read_json!("study_results/realized_state_snapshot_v3.json")
 
     assert [first | _rest] =
              Orbital.Review.OperatorReview.RealizedStateSnapshot.source_rows(

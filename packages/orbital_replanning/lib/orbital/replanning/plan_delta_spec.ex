@@ -3,9 +3,10 @@ defmodule Orbital.Replanning.PlanDeltaSpec do
 
   use Orbital.Artifact.Spec,
     contract: "plan_delta.v2",
+    revision: 2,
     family: "plan_delta",
     version: 2,
-    nested_contracts: ["planned_activity.v2", "realized_activity.v1"]
+    nested_contracts: ["planned_activity.v2", "realized_activity.v2"]
 
   schema_contract_field()
   field :activity_id, :stable_id, required: true
@@ -18,7 +19,10 @@ defmodule Orbital.Replanning.PlanDeltaSpec do
   field :source_timeline_id, :stable_id
   field :replacement_timeline_id, :stable_id
   field :planned, nested(Orbital.Replanning.PlanDeltaSpec.Planned)
-  field :realized, nested(Orbital.Replanning.PlanDeltaSpec.Realized)
+
+  field :realized, :map,
+    schema: %{"description" => "Original feedback evidence, including rejected input."}
+
   field :timeline_link, :map
 
   field :source_activity_context,

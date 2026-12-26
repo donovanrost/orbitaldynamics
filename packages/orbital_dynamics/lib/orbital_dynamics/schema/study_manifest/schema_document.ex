@@ -6,7 +6,7 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
 
   alias OrbitalDynamics.Schema
 
-  alias Orbital.Studies.Manifest.{ActivityInput, ActivitySchema, RealizedActivitySchema}
+  alias Orbital.Studies.Manifest.{ActivityInput, ActivitySchema}
 
   @scenario_scale_labels Enum.map(
                            Orbital.Astro.Scenario.supported_time_scales(),
@@ -723,7 +723,7 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
     }
   end
 
-  defp realized_activity_input_schema, do: RealizedActivitySchema.json_schema()
+  defp realized_activity_input_schema, do: Orbital.Activity.RealizedActivitySpec.json_schema()
 
   defp prior_candidate_activity_schema do
     object_property(%{

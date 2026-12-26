@@ -8,7 +8,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 
 - Study manifests are decoded from JSON, and constructors perform basic domain validation.
 - `mix orbital.study.lint` validates manifests without running propagation.
-- `mix orbital_dynamics.schema.publish` includes the `study_manifest.v2` JSON Schema for external tooling, including nested candidate-refresh input fields.
+- `mix orbital_dynamics.schema.publish` includes the `study_manifest.v3` JSON Schema for external tooling, including nested candidate-refresh input fields.
 - Manifest lint can emit a JSON validation report with stable error codes, paths, messages, executable-validator metadata, export-command metadata, and supported value lists.
 
 ### Orbit-data import provenance and trust boundaries
@@ -60,7 +60,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 
 ### Realized activity rows
 
-- Provider-shaped `realized_activity.v1` rows that declare provider or adapter identity must also declare external identity and trust boundary before they pass import-gate validation.
+- Provider-shaped `realized_activity.v2` rows that declare provider or adapter identity must also declare external identity and trust boundary before they pass import-gate validation.
 - Realized rows expose actual start/end timing, completion fraction, reason, and received/ingested timestamps through the standalone schema, with executable completion-fraction bounds.
 - Realized rows can declare provider-shaped `target`, `station`, `ground_station`, `spacecraft`, and `satellite` objects, whose nested identity fields are covered by JSON Schema and stable-ID validation.
 - **Nested scheduler handoff metadata** applies the same adapter/provider trust-boundary rule when adapter context is present.
@@ -93,7 +93,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 ### Realized-feedback trust boundaries
 
 - Timeline-feedback, operator-review, and scheduler-handoff rows that declare realized provider, adapter, or adapter-version metadata now require `realized_trust_boundary` or `realized_provenance.trust_boundary` before schema validation accepts that external feedback context.
-- Standalone `realized_activity.v1` and `realized_state_snapshot.v2` activity rows now expose and enforce the same provider feedback boundary in exported JSON Schema and executable validation, requiring `external_id` plus a direct `trust_boundary` or `provenance.trust_boundary` whenever provider, adapter, adapter-version, or external-ID metadata is declared.
+- Standalone `realized_activity.v2` and `realized_state_snapshot.v3` activity rows now expose and enforce the same provider feedback boundary in exported JSON Schema and executable validation, requiring `external_id` plus a direct `trust_boundary` or `provenance.trust_boundary` whenever provider, adapter, adapter-version, or external-ID metadata is declared.
 
 ### Reconciliation stable-ID guards
 

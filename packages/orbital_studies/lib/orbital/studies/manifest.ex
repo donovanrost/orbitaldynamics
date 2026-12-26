@@ -56,7 +56,7 @@ defmodule Orbital.Studies.Manifest do
     "ground_track_crossings" => :ground_track_crossings
   }
   @json_schema_draft "https://json-schema.org/draft/2020-12/schema"
-  @json_schema_contract "study_manifest.v2"
+  @json_schema_contract "study_manifest.v3"
   @lint_schema_contract "study_manifest_lint.v1"
   @semantic_validator "study_manifest.from_map + study_runner.validate_run_inputs"
   @lint_error_codes [

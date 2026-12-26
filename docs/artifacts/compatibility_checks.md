@@ -28,7 +28,7 @@ the identity policy now names semantic generated-ID invariants such as
 canonical source ordering before sequence suffix assignment for campaign and
 candidate-refresh generated rows. Nested `$defs` keep the policy version
 references without duplicating the full policy maps. The structural
-`study_manifest.v2` schema exposes the same policy metadata for manifest
+`study_manifest.v3` schema exposes the same policy metadata for manifest
 preflight tooling, and the generated manifest field reference carries the
 policy version numbers so CLI consumers can detect which compatibility and
 public-ID rules informed the reference. The exported identity policy and
@@ -42,7 +42,7 @@ reference also publishes the supported manifest-lint error-code vocabulary under
 `supported.lint_error_codes`,
 including run-input preflight codes such as `missing_run_option` and
 `invalid_run_option`, so import gates can route failures without parsing
-free-text messages. The exported `study_manifest.v2` JSON Schema metadata names
+free-text messages. The exported `study_manifest.v3` JSON Schema metadata names
 the same combined semantic validator used by manifest lint:
 `Orbital.Studies.Manifest.from_map/1 +
 Orbital.Studies.Runner.validate_run_inputs/2`.
@@ -74,7 +74,7 @@ mix orbital_dynamics.capabilities --format json
 
 Manifest lint JSON reports declare the executable `study_manifest_lint.v1`
 contract and preserve the subject manifest schema as `manifest_schema_contract:
-study_manifest.v2`. The report contract validates `lint_task`, `error_count`,
+study_manifest.v3`. The report contract validates `lint_task`, `error_count`,
 and `warning_count` fields alongside stable error-code rows, giving preflight
 automation count fields to check without rerunning or re-counting diagnostics.
 Validation-reference fixture rollups schema-export `fixture_count` as a
@@ -1117,7 +1117,7 @@ import metadata plus top-level/nested source-window identity drift, and
 invalidated-candidate replacement, source-target context, and semantic-change
 routing.
 `study_results/planned_activity_v2.json`,
-`study_results/realized_activity_v1.json`, and
+`study_results/realized_activity_v2.json`, and
 `study_results/plan_delta_v2.json` now feed curated validation-reference
 fixtures. The observations check planned activity timeline identity,
 dependency/exclusivity counts, resource trust metadata, execution uncertainty,
@@ -1136,7 +1136,7 @@ import metadata identity, no-provider/no-schedule boundaries, refreshed-window
 event-timing assumptions plus sample-cadence coverage, and source-window
 lineage identity/type consistency.
 `study_results/spacecraft_state_estimate_v1.json`,
-`study_results/realized_state_snapshot_v2.json`, and
+`study_results/realized_state_snapshot_v3.json`, and
 `study_results/remaining_horizon_v1.json` now feed curated validation-reference
 fixtures. The observations check state-estimate source/provenance and quality
 metadata, quality sigma triplets, vector dimensions, realized snapshot

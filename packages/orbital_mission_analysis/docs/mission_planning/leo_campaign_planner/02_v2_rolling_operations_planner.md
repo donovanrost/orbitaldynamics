@@ -658,7 +658,7 @@ schema-type their stable IDs, invalid-input flags, and protected/change counts.
   aggregate direction/station capacity routing before existing adapters emit
   review-gated rows; V2 does not allocate or reserve contacts from the summary.
 - `source_realized_state_snapshot` is an optional direct
-  `realized_state_snapshot.v2` contract, separate from the repair request's
+  `realized_state_snapshot.v3` contract, separate from the repair request's
   operative snapshot. Its standalone validator pins exact realized activities,
   spacecraft states, provider/trust-boundary metadata, and row-derived counts
   before source-aware adapters emit review-gated realized-feedback rows; it does

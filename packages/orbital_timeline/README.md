@@ -27,3 +27,12 @@ The allowed set is declared in `packages.exs` and checked by `mix orbital.packag
 tools/gate orbital_timeline
 cd packages/orbital_timeline && mix test
 ```
+
+## Execution evidence
+
+`Orbital.Timeline.Feedback.reconciliation/3` collects the same rows and
+summaries as the [campaign JSON Lines reader](../orbital_campaign/README.md#ingest-execution-feedback)
+and sorts the rows by activity id. Use that reader to check an external
+delivery against a pinned manifest. A bound row matches its planned activity
+id exactly. Unbound review evidence can also match by timeline or activity
+id. Ambiguous matches and rejected raw input remain visible in the report.

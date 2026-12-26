@@ -3,6 +3,7 @@ defmodule Orbital.Review.HandoffManifest.ManifestSpec do
 
   use Orbital.Artifact.Spec,
     contract: "scheduler_handoff_manifest.v2",
+    revision: 2,
     family: "scheduler_handoff_manifest",
     version: 2,
     nested_contracts: ["policy_decision.v2", "authority_context.v1"]
@@ -14,10 +15,14 @@ defmodule Orbital.Review.HandoffManifest.ManifestSpec do
   schema_contract_field()
   schema_version_field()
   field :model, :string, required: true, const: "artifact_only_scheduler_handoff_manifest"
+
+  field :plan_revision, :string,
+    pattern: Orbital.Artifact.Patterns.sha256("timeline_revision.sha256:")
+
   field :manifest_id, :stable_id, required: true
 
   field :source_artifact_type,
-        enum({Orbital.Review.HandoffManifest, :capabilities, [], :supported_sources}),
+        enum({Orbital.Review.HandoffManifest.Capability, :source_labels, []}),
         required: true,
         nullable: true
 

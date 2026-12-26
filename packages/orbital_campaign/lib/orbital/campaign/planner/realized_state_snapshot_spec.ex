@@ -2,15 +2,15 @@ defmodule Orbital.Campaign.Planner.RealizedStateSnapshotSpec do
   @moduledoc false
 
   use Orbital.Artifact.Spec,
-    contract: "realized_state_snapshot.v2",
+    contract: "realized_state_snapshot.v3",
     family: "realized_state_snapshot",
-    version: 2,
-    nested_contracts: ["realized_activity.v1", "operator_review_package.v2"]
+    version: 3,
+    nested_contracts: ["realized_activity.v2", "operator_review_package.v2"]
 
   schema_contract_field()
 
   field :activities,
-        list_of(nested(Orbital.Campaign.Planner.RealizedStateSnapshotSpec.Activities)),
+        list_of(nested(Orbital.Activity.RealizedActivitySpec)),
         required: true
 
   field :spacecraft_states, list_of(:object), required: true do

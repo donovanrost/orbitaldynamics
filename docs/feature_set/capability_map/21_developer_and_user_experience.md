@@ -39,11 +39,11 @@
   - lint-task and schema export command metadata,
   - executable validator metadata,
   - supported output/propagator/objective lists,
-  - and a first-class `study_manifest_lint.v1` report contract that preserves `manifest_schema_contract: study_manifest.v2` for the manifest being checked.
+  - and a first-class `study_manifest_lint.v1` report contract that preserves `manifest_schema_contract: study_manifest.v3` for the manifest being checked.
 - **`mix orbital.study.lint --output`** — writes the same report for preflight automation.
 - **`mix orbital_dynamics.manifest.reference --format json`** — provides a compact manifest field reference derived from the exported JSON Schema.
 - **`mix orbital_dynamics.manifest.reference --output`** — writes that reference for docs and import-gate automation.
-- The generated reference is now lintable as `manifest_field_reference.v1` while preserving `schema_contract: study_manifest.v2` as the schema being described.
+- The generated reference is now lintable as `manifest_field_reference.v1` while preserving `schema_contract: study_manifest.v3` as the schema being described.
 
 ### Operator-review package provenance
 
@@ -75,7 +75,7 @@
 
 ### Manifest schema nested coverage
 
-The `study_manifest.v2` JSON Schema export includes nested coverage for:
+The `study_manifest.v3` JSON Schema export includes nested coverage for:
 
 - candidate-refresh accepted planning-state artifacts,
 - simple orbit-data rows,

@@ -12,9 +12,8 @@
   },
   "realized": {
     "id": "leo_1_observe_target_a_1",
-    "metadata": {},
     "reason": "payload timeout",
-    "schema_contract": "realized_activity.v1",
+    "schema_contract": "realized_activity.v2",
     "status": "failed"
   },
   "reason": "failed_observation_no_viable_replacement_window",

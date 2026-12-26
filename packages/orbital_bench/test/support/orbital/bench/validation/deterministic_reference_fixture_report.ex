@@ -606,8 +606,13 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
         objective_tradeoff_report_fixture_observations(),
       "fixture.artifact.ranking_comparison_report.v1" =>
         ranking_comparison_report_fixture_observations(),
-      "fixture.artifact.realized_activity.v1" => realized_activity_fixture_observations(),
-      "fixture.artifact.realized_state_snapshot.v2" =>
+      "fixture.artifact.tracking_input.v1" =>
+        Evidence.artifact_observations(
+          "tracking_input.v1",
+          JSON.decode!(File.read!("study_results/tracking_reference.json"))
+        ),
+      "fixture.artifact.realized_activity.v2" => realized_activity_fixture_observations(),
+      "fixture.artifact.realized_state_snapshot.v3" =>
         realized_state_snapshot_fixture_observations(),
       "fixture.artifact.refresh_budget_report.v1" => refresh_budget_report_fixture_observations(),
       "fixture.artifact.refreshed_window.v1" => refreshed_window_fixture_observations(),

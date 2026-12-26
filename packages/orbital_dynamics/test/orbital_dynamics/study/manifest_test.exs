@@ -17,12 +17,12 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     schema = OrbitalDynamics.Schema.StudyManifest.json_schema()
 
     assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
-    assert schema["$id"] =~ "study_manifest.v2.schema.json"
+    assert schema["$id"] =~ "study_manifest.v3.schema.json"
     assert schema["type"] == "object"
     assert schema["required"] == ["schema_version", "study_id", "outputs"]
 
     assert %{
-             "schema_contract" => "study_manifest.v2",
+             "schema_contract" => "study_manifest.v3",
              "executable_contract" => false,
              "executable_validator" =>
                "study_manifest.from_map + study_runner.validate_run_inputs",
@@ -414,236 +414,17 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert mission_plan_activity_properties["source_window"]["type"] == "object"
     assert mission_plan_activity_properties["scheduler_handoff"]["type"] == "object"
 
-    assert candidate_refresh_properties["operational_feedback"]["properties"][
-             "realized_activities"
-           ][
-             "items"
-           ]["properties"]["station_id"] == %{"type" => "string"}
-
     assert candidate_refresh_properties["mission_state"]["type"] == "object"
 
-    realized_activity_properties =
-      candidate_refresh_properties["operational_feedback"]["properties"][
-        "realized_activities"
-      ][
-        "items"
-      ]["properties"]
+    realized =
+      get_in(
+        candidate_refresh_properties,
+        ~w(operational_feedback properties realized_activities items)
+      )
 
-    assert realized_activity_properties["target"]["properties"]["id"] == %{"type" => "string"}
-
-    assert realized_activity_properties["target"]["properties"]["target_id"] == %{
-             "type" => "string"
-           }
-
-    assert realized_activity_properties["station"]["properties"]["station_id"] == %{
-             "type" => "string"
-           }
-
-    assert realized_activity_properties["ground_station"]["properties"]["ground_station_id"] == %{
-             "type" => "string"
-           }
-
-    assert realized_activity_properties["spacecraft"]["properties"]["spacecraft_id"] == %{
-             "type" => "string"
-           }
-
-    assert realized_activity_properties["satellite"]["properties"]["satellite_id"] == %{
-             "type" => "string"
-           }
-
-    assert realized_activity_properties["resource_id"] == %{"type" => "string"}
-    assert realized_activity_properties["resource_source_quality"] == %{"type" => "string"}
-    assert realized_activity_properties["resource_trust_boundary"] == %{"type" => "string"}
-
-    assert realized_activity_properties["resource_trust_boundary_status"] == %{
-             "type" => "string"
-           }
-
-    assert realized_activity_properties["resource_provenance"] == %{
-             "type" => "object",
-             "additionalProperties" => true,
-             "properties" => %{}
-           }
-
-    assert realized_activity_properties["resource_blocking_dimension"] == %{"type" => "string"}
-    assert realized_activity_properties["fuel_margin"] == %{"type" => "number"}
-    assert realized_activity_properties["power_margin"] == %{"type" => "number"}
-    assert realized_activity_properties["storage_margin"] == %{"type" => "number"}
-    assert realized_activity_properties["downlink_margin"] == %{"type" => "number"}
-    assert realized_activity_properties["battery_capacity_wh"] == %{"type" => "number"}
-    assert realized_activity_properties["battery_energy_used_wh"] == %{"type" => "number"}
-
-    assert realized_activity_properties["battery_energy_generated_wh"] == %{
-             "type" => "number",
-             "minimum" => 0.0
-           }
-
-    assert realized_activity_properties["battery_state_of_charge"] == %{"type" => "number"}
-    assert realized_activity_properties["spacecraft_available"] == %{"type" => "boolean"}
-    assert realized_activity_properties["payload_available"] == %{"type" => "boolean"}
-    assert realized_activity_properties["antenna_available"] == %{"type" => "boolean"}
-    assert realized_activity_properties["degraded"] == %{"type" => "boolean"}
-    assert realized_activity_properties["mode"] == %{"type" => "string"}
-
-    assert realized_activity_properties["incompatible_activity_types"]["items"] == %{
-             "type" => "string"
-           }
-
-    assert realized_activity_properties["suppressed_activity_types"]["items"] == %{
-             "type" => "string"
-           }
-
-    assert realized_activity_properties["collection_id"] == %{"type" => "string"}
-    assert realized_activity_properties["product_id"] == %{"type" => "string"}
-    assert realized_activity_properties["product_ids"]["items"] == %{"type" => "string"}
-    assert realized_activity_properties["payload_id"] == %{"type" => "string"}
-    assert realized_activity_properties["instrument_id"] == %{"type" => "string"}
-    assert realized_activity_properties["actual_data_volume_mb"] == %{"type" => "number"}
-    assert realized_activity_properties["estimated_downlink_mb"] == %{"type" => "number"}
-    assert realized_activity_properties["required_downlink_mb"] == %{"type" => "number"}
-    assert realized_activity_properties["actual_latency_s"] == %{"type" => "number"}
-    assert realized_activity_properties["target_priority"] == %{"type" => "number"}
-    assert realized_activity_properties["contact_result"] == %{"type" => "string"}
-    assert realized_activity_properties["contact_success_factor"] == %{"type" => "number"}
-
-    assert realized_activity_properties["contact_success_factor_source"] == %{
-             "type" => "string"
-           }
-
-    assert realized_activity_properties["command_result"] == %{"type" => "string"}
-    assert realized_activity_properties["command_success_factor"] == %{"type" => "number"}
-
-    assert realized_activity_properties["command_success_factor_source"] == %{
-             "type" => "string"
-           }
-
-    assert realized_activity_properties["observation_success"] == %{"type" => "boolean"}
-    assert realized_activity_properties["observation_result"] == %{"type" => "string"}
-    assert realized_activity_properties["observation_success_factor"] == %{"type" => "number"}
-
-    assert realized_activity_properties["observation_success_factor_source"] == %{
-             "type" => "string"
-           }
-
-    assert realized_activity_properties["image_quality_score"] == %{"type" => "number"}
-    assert realized_activity_properties["image_quality_status"] == %{"type" => "string"}
-    assert realized_activity_properties["image_quality_source"] == %{"type" => "string"}
-    assert realized_activity_properties["cloud_cover_fraction"] == %{"type" => "number"}
-    assert realized_activity_properties["blur_score"] == %{"type" => "number"}
-
-    assert realized_activity_properties["maneuver_success"] == %{"type" => "boolean"}
-    assert realized_activity_properties["maneuver_result"] == %{"type" => "string"}
-    assert realized_activity_properties["maneuver_success_factor"] == %{"type" => "number"}
-
-    assert realized_activity_properties["maneuver_success_factor_source"] == %{
-             "type" => "string"
-           }
-
-    assert realized_activity_properties["feedback_weight"] == %{"type" => "number"}
-    assert realized_activity_properties["feedback_weight_source"] == %{"type" => "string"}
-    assert realized_activity_properties["delta_v_km_s"]["items"] == %{"type" => "number"}
-    assert realized_activity_properties["delta_v_km_s"]["minItems"] == 3
-    assert realized_activity_properties["actual_delta_v_km_s"]["maxItems"] == 3
-    assert realized_activity_properties["executed_delta_v_km_s"]["minItems"] == 3
-    assert realized_activity_properties["execution_uncertainty"]["type"] == "object"
-
-    assert realized_activity_properties["maneuver_execution_uncertainty"]["type"] ==
-             "object"
-
-    assert realized_activity_properties["execution_uncertainty_status"] == %{
-             "type" => "string"
-           }
-
-    assert realized_activity_properties["timing_3sigma_s"] == %{"type" => "number"}
-    assert realized_activity_properties["delta_v_3sigma_km_s"]["minItems"] == 3
-
-    assert realized_activity_properties["pointing_mode"] == %{"type" => "string"}
-    assert realized_activity_properties["pointing_target_id"] == %{"type" => "string"}
-    assert realized_activity_properties["boresight_axis"] == %{"type" => "string"}
-    assert realized_activity_properties["off_nadir_angle_deg"] == %{"type" => "number"}
-    assert realized_activity_properties["slew_angle_deg"] == %{"type" => "number"}
-    assert realized_activity_properties["slew_rate_deg_s"] == %{"type" => "number"}
-    assert realized_activity_properties["pointing_error_deg"] == %{"type" => "number"}
-    assert realized_activity_properties["pointing_status"] == %{"type" => "string"}
-    assert realized_activity_properties["pointing_model"] == %{"type" => "string"}
-    assert realized_activity_properties["pointing_source"] == %{"type" => "string"}
-    assert realized_activity_properties["pointing_confidence"] == %{"type" => "number"}
-    assert realized_activity_properties["attitude_mode"] == %{"type" => "string"}
-    assert realized_activity_properties["attitude_target_id"] == %{"type" => "string"}
-    assert realized_activity_properties["roll_deg"] == %{"type" => "number"}
-    assert realized_activity_properties["pitch_deg"] == %{"type" => "number"}
-    assert realized_activity_properties["yaw_deg"] == %{"type" => "number"}
-    assert realized_activity_properties["attitude_error_deg"] == %{"type" => "number"}
-    assert realized_activity_properties["attitude_status"] == %{"type" => "string"}
-    assert realized_activity_properties["attitude_model"] == %{"type" => "string"}
-    assert realized_activity_properties["attitude_source"] == %{"type" => "string"}
-    assert realized_activity_properties["attitude_confidence"] == %{"type" => "number"}
-    assert realized_activity_properties["thermal_zone_id"] == %{"type" => "string"}
-    assert realized_activity_properties["temperature_c"] == %{"type" => "number"}
-    assert realized_activity_properties["planned_temperature_c"] == %{"type" => "number"}
-    assert realized_activity_properties["actual_temperature_c"] == %{"type" => "number"}
-
-    assert realized_activity_properties["min_operating_temperature_c"] == %{
-             "type" => "number"
-           }
-
-    assert realized_activity_properties["max_operating_temperature_c"] == %{
-             "type" => "number"
-           }
-
-    assert realized_activity_properties["thermal_margin_c"] == %{"type" => "number"}
-    assert realized_activity_properties["thermal_status"] == %{"type" => "string"}
-    assert realized_activity_properties["thermal_model"] == %{"type" => "string"}
-    assert realized_activity_properties["thermal_source"] == %{"type" => "string"}
-    assert realized_activity_properties["thermal_confidence"] == %{"type" => "number"}
-    assert realized_activity_properties["eclipse_overlap_fraction"] == %{"type" => "number"}
-    assert realized_activity_properties["eclipse_overlap_s"] == %{"type" => "number"}
-    assert realized_activity_properties["lighting_condition"] == %{"type" => "string"}
-    assert realized_activity_properties["lighting_condition_detail"] == %{"type" => "string"}
-    assert realized_activity_properties["lighting_condition_model"] == %{"type" => "string"}
-    assert realized_activity_properties["lighting_detail_model"] == %{"type" => "string"}
-
-    assert realized_activity_properties["lighting_confidence"] == %{
-             "type" => ["number", "string"]
-           }
-
-    assert realized_activity_properties["link_protocol"] == %{"type" => "string"}
-    assert realized_activity_properties["frequency_band"] == %{"type" => "string"}
-    assert realized_activity_properties["modulation"] == %{"type" => "string"}
-    assert realized_activity_properties["coding_scheme"] == %{"type" => "string"}
-    assert realized_activity_properties["polarization"] == %{"type" => "string"}
-    assert realized_activity_properties["data_rate_mbps"] == %{"type" => "number"}
-    assert realized_activity_properties["downlink_rate_mbps"] == %{"type" => "number"}
-    assert realized_activity_properties["data_rate_mb_s"] == %{"type" => "number"}
-    assert realized_activity_properties["downlink_rate_mb_s"] == %{"type" => "number"}
-    assert realized_activity_properties["actual_data_rate_mbps"] == %{"type" => "number"}
-
-    assert realized_activity_properties["actual_downlink_rate_mbps"] == %{
-             "type" => "number"
-           }
-
-    assert realized_activity_properties["actual_data_rate_mb_s"] == %{"type" => "number"}
-
-    assert realized_activity_properties["actual_downlink_rate_mb_s"] == %{
-             "type" => "number"
-           }
-
-    assert realized_activity_properties["delivered_rate_mbps"] == %{"type" => "number"}
-    assert realized_activity_properties["received_rate_mbps"] == %{"type" => "number"}
-    assert realized_activity_properties["delivered_rate_mb_s"] == %{"type" => "number"}
-    assert realized_activity_properties["received_rate_mb_s"] == %{"type" => "number"}
-    assert realized_activity_properties["actual_duration_s"] == %{"type" => "number"}
-    assert realized_activity_properties["actual_contact_duration_s"] == %{"type" => "number"}
-    assert realized_activity_properties["contact_duration_s"] == %{"type" => "number"}
-    assert realized_activity_properties["link_margin_db"] == %{"type" => "number"}
-    assert realized_activity_properties["snr_db"] == %{"type" => "number"}
-    assert realized_activity_properties["eb_no_db"] == %{"type" => "number"}
-    assert realized_activity_properties["bit_error_rate"] == %{"type" => "number"}
-    assert realized_activity_properties["packet_loss_rate"] == %{"type" => "number"}
-    assert realized_activity_properties["frame_loss_rate"] == %{"type" => "number"}
-    assert realized_activity_properties["carrier_lock"] == %{"type" => "boolean"}
-    assert realized_activity_properties["symbol_lock"] == %{"type" => "boolean"}
-    assert realized_activity_properties["link_quality_status"] == %{"type" => "string"}
+    assert realized == Orbital.Activity.RealizedActivitySpec.json_schema()
+    assert realized["additionalProperties"] == false
+    refute Map.has_key?(realized["properties"], "station_id")
 
     assert candidate_refresh_properties["prior_candidate_activities"]["items"]["properties"][
              "station_id"
@@ -753,9 +534,9 @@ defmodule OrbitalDynamics.Study.ManifestTest do
   end
 
   test "published study manifest keeps the exporter identifier" do
-    assert File.exists?("schemas/study_manifest.v2.schema.json")
+    assert File.exists?("schemas/study_manifest.v3.schema.json")
 
-    assert "schemas/study_manifest.v2.schema.json"
+    assert "schemas/study_manifest.v3.schema.json"
            |> File.read!()
            |> :json.decode()
            |> Map.fetch!("$id") == OrbitalDynamics.Schema.StudyManifest.json_schema()["$id"]
@@ -777,9 +558,9 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "schema_contract" => "study_manifest_lint.v1",
              "schema_id" =>
                "https://orbital-dynamics.local/schemas/study_manifest_lint.v1.schema.json",
-             "manifest_schema_contract" => "study_manifest.v2",
+             "manifest_schema_contract" => "study_manifest.v3",
              "manifest_schema_id" =>
-               "https://orbital-dynamics.local/schemas/study_manifest.v2.schema.json",
+               "https://orbital-dynamics.local/schemas/study_manifest.v3.schema.json",
              "semantic_validator" => "study_manifest.from_map + study_runner.validate_run_inputs",
              "lint_task" => "mix orbital.study.lint --manifest PATH",
              "supported" => %{
@@ -2042,18 +1823,19 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              get_in(manifest.study.metadata, ["candidate_refresh", "prior_candidate_activities"])
   end
 
-  test "candidate refresh manifests preserve provider-shaped realized feedback identities" do
+  test "candidate refresh manifests preserve canonical realized feedback identities" do
     source =
       candidate_refresh_manifest()
       |> put_in(["candidate_refresh", "operational_feedback"], %{
         "realized_activities" => [
           %{
+            "schema_contract" => "realized_activity.v2",
             "id" => "provider_realized_observe",
             "planned_activity_id" => "old_candidate",
             "type" => "observe",
             "status" => "completed",
-            "spacecraft" => %{"spacecraft_id" => "sat_1"},
-            "target" => %{"id" => "target_a"},
+            "spacecraft_id" => "sat_1",
+            "target_id" => "target_a",
             "resource_id" => "payload_power_bus",
             "resource_source_quality" => "declared",
             "resource_trust_boundary" => "operator_supplied",
@@ -2130,23 +1912,43 @@ defmodule OrbitalDynamics.Study.ManifestTest do
             "link_quality_status" => "low_margin"
           },
           %{
+            "schema_contract" => "realized_activity.v2",
             "id" => "provider_realized_contact",
             "planned_activity_id" => "old_downlink",
             "type" => "downlink",
             "status" => "partial",
-            "satellite" => %{"satellite_id" => "sat_1"},
-            "station" => %{"id" => "equator_prime"}
+            "completed_fraction" => 0.5,
+            "spacecraft_id" => "sat_1",
+            "ground_station_id" => "equator_prime"
           }
         ]
       })
+
+    invalid =
+      put_in(
+        source,
+        [
+          "candidate_refresh",
+          "operational_feedback",
+          "realized_activities",
+          Access.at(1),
+          "station"
+        ],
+        "other"
+      )
+
+    assert {:error,
+            {:invalid_field,
+             "candidate_refresh.operational_feedback.realized_activities[1].station"}} =
+             Manifest.from_map(invalid)
 
     assert {:ok, manifest} = Manifest.from_map(source)
 
     assert %{
              "realized_activities" => [
                %{
-                 "spacecraft" => %{"spacecraft_id" => "sat_1"},
-                 "target" => %{"id" => "target_a"},
+                 "spacecraft_id" => "sat_1",
+                 "target_id" => "target_a",
                  "resource_id" => "payload_power_bus",
                  "resource_source_quality" => "declared",
                  "resource_trust_boundary" => "operator_supplied",
@@ -2223,8 +2025,8 @@ defmodule OrbitalDynamics.Study.ManifestTest do
                  "link_quality_status" => "low_margin"
                },
                %{
-                 "satellite" => %{"satellite_id" => "sat_1"},
-                 "station" => %{"id" => "equator_prime"}
+                 "spacecraft_id" => "sat_1",
+                 "ground_station_id" => "equator_prime"
                }
              ]
            } = get_in(manifest.study.metadata, ["candidate_refresh", "operational_feedback"])

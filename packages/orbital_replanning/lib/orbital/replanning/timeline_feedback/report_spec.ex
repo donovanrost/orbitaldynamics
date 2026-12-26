@@ -3,9 +3,10 @@ defmodule Orbital.Replanning.TimelineFeedback.ReportSpec do
 
   use Orbital.Artifact.Spec,
     contract: "timeline_feedback_report.v2",
+    revision: 2,
     family: "timeline_feedback_report",
     version: 2,
-    nested_contracts: ["realized_activity.v1", "operator_review_package.v2"]
+    nested_contracts: ["realized_activity.v2", "operator_review_package.v2"]
 
   schema_contract_field()
   field :model, :string, required: true, const: "planned_vs_realized_activity_reconciliation"

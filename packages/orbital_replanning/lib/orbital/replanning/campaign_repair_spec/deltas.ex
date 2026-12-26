@@ -8,7 +8,10 @@ defmodule Orbital.Replanning.CampaignRepairSpec.Deltas do
   field :status, :string, required: true
   field :repair_action, :string, required: true
   field :planned, nested(Orbital.Replanning.CampaignRepairSpec.Planned)
-  field :realized, nested(Orbital.Campaign.Planner.SpecFragments.Realized)
+
+  field :realized, :map,
+    schema: %{"description" => "Original feedback evidence, including rejected input."}
+
   field :reason, :string
 
   field :replacement_activity_context,

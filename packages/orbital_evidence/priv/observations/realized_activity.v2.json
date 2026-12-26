@@ -1,5 +1,5 @@
 {
-  "contract": "realized_activity.v1",
+  "contract": "realized_activity.v2",
   "observations": {
     "actual_data_volume_mb": "actual_data_volume_mb",
     "adapter": "adapter",

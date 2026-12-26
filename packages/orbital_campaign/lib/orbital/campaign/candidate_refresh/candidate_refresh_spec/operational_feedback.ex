@@ -31,7 +31,8 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.OperationalFeed
   field :provenance, :map, schema: %{"additionalProperties" => true}
 
   field :realized_activities,
-        list_of(nested(Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.RealizedActivities))
+        list_of(:map),
+        schema: %{"description" => "Original feedback evidence, including rejected input."}
 
   field :resource_availability_overrides, :json_term,
     schema: %{

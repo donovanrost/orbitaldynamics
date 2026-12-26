@@ -1,5 +1,5 @@
 {
-  "schema_contract": "realized_activity.v1",
+  "schema_contract": "realized_activity.v2",
   "id": "downlink_equator",
   "planned_activity_id": "downlink_equator",
   "timeline_id": "timeline:downlink:equator_prime:access:leo_1:equator_prime:1",
@@ -77,16 +77,6 @@
   "feedback_weight": 3.0,
   "feedback_weight_source": "provider_sample_count",
   "delta_v_km_s": [
-    0.0,
-    0.008,
-    0.0
-  ],
-  "actual_delta_v_km_s": [
-    0.0,
-    0.008,
-    0.0
-  ],
-  "executed_delta_v_km_s": [
     0.0,
     0.008,
     0.0
@@ -179,11 +169,5 @@
   },
   "provenance": {
     "trust_boundary": "operator_supplied"
-  },
-  "metadata": {
-    "source": "cadence_execution_feedback",
-    "planned_activity_id": "downlink_equator",
-    "planned_timeline_id": "timeline:downlink:equator_prime:access:leo_1:equator_prime:1",
-    "feedback_boundary": "artifact_only_no_schedule_mutation"
   }
 }

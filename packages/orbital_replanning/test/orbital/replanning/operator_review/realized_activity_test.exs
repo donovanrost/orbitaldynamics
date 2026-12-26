@@ -5,7 +5,7 @@ defmodule Orbital.Replanning.OperatorReview.RealizedActivityTest do
 
   test "builds standalone realized activity review package" do
     activity = %{
-      "schema_contract" => "realized_activity.v1",
+      "schema_contract" => "realized_activity.v2",
       "id" => "downlink_equator",
       "planned_activity_id" => "downlink_equator",
       "timeline_id" => "timeline:downlink:equator_prime:access:leo_1:equator_prime:1",
@@ -30,22 +30,16 @@ defmodule Orbital.Replanning.OperatorReview.RealizedActivityTest do
     package = OperatorReview.from_realized_activity(activity)
     assert Orbital.Review.OperatorReview.from_artifact(activity) == package
 
-    alias_package =
-      activity
-      |> Map.delete("type")
-      |> Map.put("activity_type", "downlink")
-      |> OperatorReview.from_realized_activity()
-
     assert [
              %{
                "activity_id" => "downlink_equator",
                "activity_type" => "downlink",
                "realized_activity_context" => %{"activity_type" => "downlink"}
              }
-           ] = alias_package["rows"]
+           ] = package["rows"]
 
     assert %{
-             "source_artifact_type" => "realized_activity.v1",
+             "source_artifact_type" => "realized_activity.v2",
              "source_artifact_id" => "downlink_equator",
              "review_count" => 1,
              "realized_feedback_count" => 1,
@@ -59,7 +53,7 @@ defmodule Orbital.Replanning.OperatorReview.RealizedActivityTest do
                  "realized_source_quality" => "operator_verified",
                  "required_operator_action" => "review_unplanned_realization",
                  "approval_status" => "operator_review_required",
-                 "realized_activity" => %{"schema_contract" => "realized_activity.v1"},
+                 "realized_activity" => %{"schema_contract" => "realized_activity.v2"},
                  "realized_activity_context" => %{
                    "provider" => "cadence",
                    "source_quality" => "operator_verified",
@@ -76,7 +70,7 @@ defmodule Orbital.Replanning.OperatorReview.RealizedActivityTest do
 
   test "realized feedback review rows reject stale source feedback evidence" do
     activity = %{
-      "schema_contract" => "realized_activity.v1",
+      "schema_contract" => "realized_activity.v2",
       "id" => "downlink_equator",
       "status" => "matched",
       "realized_status" => "failed",
@@ -104,9 +98,9 @@ defmodule Orbital.Replanning.OperatorReview.RealizedActivityTest do
            )
   end
 
-  test "standalone realized activity review uses provider realized_status from match-state rows" do
+  test "standalone realized activity review flags match-state rows and retains the original evidence" do
     activity = %{
-      "schema_contract" => "realized_activity.v1",
+      "schema_contract" => "realized_activity.v2",
       "id" => "downlink_equator",
       "status" => "matched",
       "realized_status" => "failed",
@@ -123,23 +117,11 @@ defmodule Orbital.Replanning.OperatorReview.RealizedActivityTest do
 
     assert %{
              "review_type" => "realized_feedback",
-             "activity_id" => "downlink_equator",
              "feedback_status" => "realized_only",
-             "realized_status" => "failed",
-             "required_operator_action" => "review_unplanned_realization",
-             "contact_success" => false,
-             "status_transition" => %{
-               "to" => "failed",
-               "transition_type" => "added"
-             },
-             "realized_activity_context" => %{
-               "status" => "failed",
-               "feedback_status" => "matched"
-             },
-             "realized_activity" => %{
-               "status" => "matched",
-               "realized_status" => "failed"
-             }
+             "action" => "review_invalid_realized_feedback_input",
+             "invalid_realized_feedback_input" => true,
+             "invalid_realized_feedback_input_reason" => "unsupported_realized_status",
+             "realized_activity" => ^activity
            } = List.first(package["rows"])
 
     assert {:ok, %{"schema_contract" => "operator_review_package.v2"}} =

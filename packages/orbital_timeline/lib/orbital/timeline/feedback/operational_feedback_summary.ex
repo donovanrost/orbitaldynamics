@@ -10,34 +10,6 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackSummary do
     ResourceFeedback
   }
 
-  def build(rows, config) do
-    rows = Enum.map(rows, &ArtifactValue.stringify_keys/1)
-
-    %{
-      "contact_success_rate" =>
-        average_by(rows, & &1["ground_station_id"], &contact_success_value(&1, config)),
-      "station_throughput_factor" =>
-        average_by(rows, & &1["ground_station_id"], &station_throughput_value/1),
-      "observation_success_rate" =>
-        average_by(rows, & &1["target_id"], &observation_success_value(&1, config)),
-      "image_quality_score" => average_by(rows, & &1["target_id"], &image_quality_score_value/1),
-      "image_quality_status" => text_by(rows, & &1["target_id"], &image_quality_status_value/1),
-      "image_quality_source" => text_by(rows, & &1["target_id"], &image_quality_source_value/1),
-      "cloud_cover_fraction" => average_by(rows, & &1["target_id"], &cloud_cover_value/1),
-      "blur_score" => average_by(rows, & &1["target_id"], &blur_score_value/1),
-      "downlink_demand_mb" => DownlinkDemandFeedback.demand(rows),
-      "downlink_demand_sources" => DownlinkDemandFeedback.sources(rows),
-      "target_priority_overrides" => target_priority_feedback(rows),
-      "resource_margin_overrides" => ResourceFeedback.margin_overrides(rows),
-      "resource_availability_overrides" => ResourceFeedback.availability_overrides(rows),
-      "maneuver_success_rate" =>
-        average_by(rows, & &1["activity_id"], &maneuver_success_value(&1, config)),
-      "maneuver_execution_uncertainty" => maneuver_execution_uncertainty_feedback(rows),
-      "command_success_rate" =>
-        average_by(rows, & &1["activity_id"], &command_success_value(&1, config))
-    }
-  end
-
   def trust_specs(config) do
     [
       {"contact_success_rate", & &1["ground_station_id"], &contact_success_value(&1, config)},
@@ -60,41 +32,6 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackSummary do
     ]
   end
 
-  defp average_by(rows, key_fun, value_fun),
-    do: FeedbackAggregation.average_by(rows, key_fun, value_fun)
-
-  defp text_by(rows, key_fun, value_fun),
-    do: FeedbackAggregation.text_by(rows, key_fun, value_fun)
-
-  defp target_priority_feedback(rows) do
-    rows
-    |> Enum.reject(&FeedbackAggregation.excluded?/1)
-    |> Enum.reduce(%{}, fn row, grouped ->
-      key = FeedbackAggregation.stable_identifier(row["target_id"])
-      value = target_priority_value(row)
-      weight = feedback_average_weight(row)
-
-      if is_binary(key) and key != "" and is_number(value) and is_number(weight) and
-           weight > 0.0 do
-        Map.update(
-          grouped,
-          key,
-          [{max(value, 0.0), weight}],
-          &[
-            {max(value, 0.0), weight} | &1
-          ]
-        )
-      else
-        grouped
-      end
-    end)
-    |> Enum.map(fn {key, weighted_values} ->
-      {key, OutcomeValue.weighted_average(weighted_values)}
-    end)
-    |> Enum.sort_by(fn {key, _value} -> key end)
-    |> Map.new()
-  end
-
   defp target_priority_value(%{"feedback_kind" => "observation"} = row) do
     first_target_priority_number(row, [
       ["realized_activity_context", "target_priority"],
@@ -105,22 +42,6 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackSummary do
   end
 
   defp target_priority_value(_row), do: nil
-
-  defp maneuver_execution_uncertainty_feedback(rows) do
-    rows
-    |> Enum.reject(&FeedbackAggregation.excluded?/1)
-    |> Enum.reduce(%{}, fn row, feedback ->
-      key = FeedbackAggregation.stable_identifier(row["activity_id"])
-      entry = maneuver_execution_uncertainty_feedback_entry(row)
-
-      if is_binary(key) and key != "" and entry != %{} do
-        Map.put(feedback, key, entry)
-      else
-        feedback
-      end
-    end)
-    |> sort_nested_feedback_map()
-  end
 
   defp maneuver_execution_uncertainty_feedback_entry(row) do
     %{
@@ -141,17 +62,6 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackSummary do
       _entry ->
         %{}
     end
-  end
-
-  defp sort_nested_feedback_map(feedback) do
-    feedback
-    |> Enum.sort_by(fn {key, _value} -> key end)
-    |> Map.new(fn {key, value} ->
-      {key,
-       value
-       |> Enum.sort_by(fn {field, _field_value} -> field end)
-       |> Map.new()}
-    end)
   end
 
   defp first_target_priority_number(row, fields) do
@@ -244,9 +154,102 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackSummary do
 
   defp command_success_value(_row, _config), do: nil
 
-  defp feedback_average_weight(%{"feedback_weight" => weight}) do
-    OutcomeValue.average_weight(%{"feedback_weight" => weight})
+  @text ~w(image_quality_status image_quality_source)
+  @extra @text ++ ["maneuver_execution_uncertainty"]
+
+  def build(rows, config) do
+    specs = trust_specs(config)
+
+    Enum.reduce(rows, new(specs), fn row, acc ->
+      add(acc, ArtifactValue.stringify_keys(row), specs)
+    end)
+    |> finish()
   end
 
-  defp feedback_average_weight(_row), do: 1.0
+  def new(specs), do: Map.new(@extra ++ Enum.map(specs, &elem(&1, 0)), &{&1, %{}})
+
+  def add(acc, row, specs) do
+    if FeedbackAggregation.excluded?(row) do
+      acc
+    else
+      weight = OutcomeValue.average_weight(row)
+
+      acc =
+        Enum.reduce(specs, acc, fn {field, key_fun, value_fun}, state ->
+          key = FeedbackAggregation.stable_identifier(key_fun.(row))
+          if key, do: put(state, field, key, value_fun.(row), weight), else: state
+        end)
+
+      acc
+      |> put("image_quality_status", row["target_id"], image_quality_status_value(row), weight)
+      |> put("image_quality_source", row["target_id"], image_quality_source_value(row), weight)
+      |> put(
+        "maneuver_execution_uncertainty",
+        row["activity_id"],
+        maneuver_execution_uncertainty_feedback_entry(row),
+        weight
+      )
+    end
+  end
+
+  defp put(acc, _, key, value, _) when key in [nil, ""] or value in [nil, "", %{}], do: acc
+
+  defp put(acc, field, key, value, w) do
+    values = Map.fetch!(acc, field)
+    old = Map.get(values, key)
+
+    result =
+      case field do
+        "downlink_demand_sources" ->
+          Enum.reduce(value, old || MapSet.new(), &MapSet.put(&2, &1))
+
+        "downlink_demand_mb" ->
+          sum(old || {0.0, 0.0}, value)
+
+        "resource_margin_overrides" ->
+          ResourceFeedback.merge_margin_feedback(old || %{}, value)
+
+        "resource_availability_overrides" ->
+          ResourceFeedback.merge_availability_feedback(old || %{}, value)
+
+        "maneuver_execution_uncertainty" ->
+          value
+
+        f when f in @text ->
+          if(old, do: min(old, value), else: value)
+
+        _ when is_number(value) and w > 0 ->
+          v = if field == "target_priority_overrides", do: max(value, 0.0), else: value
+          {total, weights} = old || {{0.0, 0.0}, {0.0, 0.0}}
+          {sum(total, v * w), sum(weights, w)}
+
+        _ ->
+          nil
+      end
+
+    if result, do: Map.put(acc, field, Map.put(values, key, result)), else: acc
+  end
+
+  # Neumaier compensation also handles a new term larger than the running sum.
+  defp sum({s, c}, x) do
+    t = s + x
+    e = if abs(s) >= abs(x), do: s - t + x, else: x - t + s
+    {t, c + e}
+  end
+
+  def finish(acc) do
+    Map.new(acc, fn {field, values} ->
+      {field, Map.new(values, fn {k, v} -> {k, final(field, v)} end)}
+    end)
+  end
+
+  defp final(_, %MapSet{} = values), do: Enum.sort(values)
+
+  defp final(field, {{s, c}, {w, d}}) do
+    avg = (s + c) / (w + d)
+    if field == "target_priority_overrides", do: avg, else: max(0.0, min(1.0, avg))
+  end
+
+  defp final(_, {s, c}), do: s + c
+  defp final(_, v), do: v
 end

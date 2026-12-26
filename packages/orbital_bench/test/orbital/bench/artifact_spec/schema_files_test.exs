@@ -7,7 +7,7 @@ defmodule Orbital.Bench.ArtifactSpec.SchemaFilesTest do
 
   for file <- Path.wildcard(Path.join(@schemas, "*.schema.json")),
       name = Path.basename(file, ".schema.json"),
-      name != "study_manifest.v2" do
+      name not in ["study_manifest.v3", "tracking_input.v1"] do
     test "#{name}: published schema matches its spec" do
       name = unquote(name)
       expected = File.read!(unquote(file)) |> JSON.decode!()

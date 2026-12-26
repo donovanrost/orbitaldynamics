@@ -274,17 +274,20 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
              Enum.sort(["invalid" | statuses])
 
     assert {:ok, realized_schema} =
-             Orbital.Artifact.JsonExport.json_schema("realized_activity.v1")
+             Orbital.Artifact.JsonExport.json_schema("realized_activity.v2")
 
     assert Enum.sort(get_in(realized_schema, ["properties", "status", "enum"])) ==
-             Enum.sort(statuses)
+             Enum.sort(statuses -- ["cancelled"])
 
-    assert Enum.sort(get_in(realized_schema, ["properties", "realized_status", "enum"])) ==
-             Enum.sort(statuses)
+    refute realized_schema["additionalProperties"]
+
+    for key <-
+          ~w(realized_status quality station ground_station spacecraft satellite actual_delta_v_km_s) do
+      refute Map.has_key?(realized_schema["properties"], key)
+    end
 
     assert get_in(realized_schema, ["properties", "feedback_status", "type"]) == "string"
     assert get_in(realized_schema, ["properties", "source_quality", "type"]) == "string"
-    assert get_in(realized_schema, ["properties", "quality", "type"]) == "string"
     stable_pattern = Orbital.Artifact.StableIdValidation.pattern()
 
     assert get_in(realized_schema, ["properties", "external_id", "pattern"]) == stable_pattern
@@ -295,7 +298,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
                "if" => %{"anyOf" => provider_context},
                "then" => %{"required" => ["external_id"], "anyOf" => trust_boundary_options}
              }
-           ] = realized_schema["allOf"]
+           ] = Enum.take(realized_schema["allOf"], -1)
 
     assert %{"required" => ["provider"]} in provider_context
     assert %{"required" => ["adapter"]} in provider_context
@@ -303,7 +306,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
     assert %{"required" => ["external_id"]} in provider_context
     assert %{"required" => ["trust_boundary"]} in trust_boundary_options
 
-    assert get_in(realized_schema, ["properties", "target", "properties", "id", "pattern"]) ==
+    assert get_in(realized_schema, ["properties", "target_id", "pattern"]) ==
              stable_pattern
 
     assert get_in(realized_schema, ["properties", "resource_id", "pattern"]) ==
@@ -354,30 +357,14 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
     assert get_in(realized_schema, ["properties", "maneuver_success_factor", "type"]) == "number"
     assert get_in(realized_schema, ["properties", "feedback_weight", "type"]) == "number"
     assert get_in(realized_schema, ["properties", "delta_v_km_s", "minItems"]) == 3
-    assert get_in(realized_schema, ["properties", "actual_delta_v_km_s", "maxItems"]) == 3
+    assert get_in(realized_schema, ["properties", "delta_v_km_s", "maxItems"]) == 3
     assert get_in(realized_schema, ["properties", "execution_uncertainty", "type"]) == "object"
     assert get_in(realized_schema, ["properties", "timing_3sigma_s", "type"]) == "number"
     assert get_in(realized_schema, ["properties", "delta_v_3sigma_km_s", "minItems"]) == 3
 
-    assert get_in(
-             realized_schema,
-             ["properties", "station", "properties", "station_id", "pattern"]
-           ) == stable_pattern
-
-    assert get_in(
-             realized_schema,
-             ["properties", "ground_station", "properties", "ground_station_id", "pattern"]
-           ) == stable_pattern
-
-    assert get_in(
-             realized_schema,
-             ["properties", "spacecraft", "properties", "spacecraft_id", "pattern"]
-           ) == stable_pattern
-
-    assert get_in(
-             realized_schema,
-             ["properties", "satellite", "properties", "satellite_id", "pattern"]
-           ) == stable_pattern
+    for key <- ~w(ground_station_id spacecraft_id) do
+      assert get_in(realized_schema, ["properties", key, "pattern"]) == stable_pattern
+    end
 
     assert get_in(realized_schema, ["properties", "attitude_target_id", "pattern"]) ==
              stable_pattern
@@ -459,10 +446,10 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
   test "normalizes realized activity feedback rows through public helpers" do
     activity = %{
       id: :realized_obs_1,
-      activity_type: :observe,
+      type: :observe,
       planned_activity_id: :obs_1,
-      status: :matched,
-      realized_status: :completed,
+      feedback_status: :matched,
+      status: :completed,
       actual_data_rate_mb_s: 0.25,
       actual_duration_s: 50.0,
       target_id: :target_alpha,
@@ -548,7 +535,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
     activity = %{
       id: :realized_cmd_alias,
       status: :completed,
-      activity_type: :planned_contact,
+      type: :planned_contact,
       direction: :"s-band command",
       ground_station_id: :equator_prime,
       command_result: :accepted
@@ -564,7 +551,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
                "direction" => "command"
              },
              "source_activity" => %{
-               "activity_type" => "planned_contact",
+               "type" => "planned_contact",
                "direction" => "s-band command"
              }
            } =
@@ -635,8 +622,8 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
       actual_starts_at_s: 102.0,
       actual_ends_at_s: 150.0,
       actual_throughput_mb: 72.0,
-      provider_id: "ksat",
-      quality_level: "provider_declared",
+      provider: "ksat",
+      source_quality: "provider_declared",
       trust_boundary: "provider_adapter",
       reason: "provider reported reduced throughput"
     }
@@ -953,15 +940,16 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
              Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
-  test "accepts activity_type alias for realized feedback activity kind" do
+  test "preserves the canonical type for realized feedback" do
     report =
       Orbital.Review.TimelineFeedbackReport.reconcile([], [
         %{
-          "schema_contract" => "realized_activity.v1",
+          "schema_contract" => "realized_activity.v2",
           "id" => "downlink_equator",
           "planned_activity_id" => "downlink_equator",
           "status" => "partial",
-          "activity_type" => "downlink",
+          "type" => "downlink",
+          "completed_fraction" => 0.6,
           "direction" => "downlink",
           "ground_station_id" => "equator_prime",
           "actual_starts_at_s" => 102.0,
@@ -975,7 +963,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
                "activity_id" => "downlink_equator",
                "realized_type" => "downlink",
                "realized_activity_context" => %{"activity_type" => "downlink"},
-               "realized_activity" => %{"activity_type" => "downlink"}
+               "realized_activity" => %{"type" => "downlink"}
              }
            ] = report["rows"]
 
@@ -1171,7 +1159,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
             planned_activity_id: :downlink_equator,
             status: :completed,
             type: :downlink,
-            station: %{"id" => "bad station"},
+            ground_station_id: "bad station",
             actual_throughput_mb: 80.0
           },
           %{
@@ -1179,7 +1167,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
             planned_activity_id: :obs_target_a,
             status: :completed,
             type: :observe,
-            target: %{"id" => "bad target"},
+            target_id: "bad target",
             observation_result: :delivered
           }
         ]
@@ -1193,7 +1181,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
              "realized_activity_id" => "provider_contact_1",
              "invalid_realized_feedback_input" => true,
              "invalid_realized_feedback_input_reason" => "invalid_realized_feedback_id",
-             "realized_activity" => %{"station" => %{"id" => "bad station"}}
+             "realized_activity" => %{"ground_station_id" => "bad station"}
            } = Enum.find(report["rows"], &(&1["activity_id"] == "downlink_equator"))
 
     assert %{
@@ -1202,7 +1190,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
              "realized_activity_id" => "provider_obs_1",
              "invalid_realized_feedback_input" => true,
              "invalid_realized_feedback_input_reason" => "invalid_realized_feedback_id",
-             "realized_activity" => %{"target" => %{"id" => "bad target"}}
+             "realized_activity" => %{"target_id" => "bad target"}
            } = Enum.find(report["rows"], &(&1["activity_id"] == "obs_target_a"))
 
     assert report["operational_feedback"]["station_throughput_factor"] == %{}
@@ -3663,7 +3651,8 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
             "type" => "downlink",
             "status" => "completed",
             "ground_station_id" => "equator_prime",
-            "throughput_model" => %{"actual_data_rate_mb_s" => 0.5, "actual_duration_s" => 60.0}
+            "actual_data_rate_mb_s" => 0.5,
+            "actual_duration_s" => 60.0
           }
         ]
       )
@@ -4831,7 +4820,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
              Orbital.Artifact.Catalog.validate(report)
   end
 
-  test "preserves provider realized activity id when feedback uses realized_activity_id" do
+  test "preserves provider realized activity id and quality" do
     report =
       Orbital.Review.TimelineFeedbackReport.reconcile(
         [
@@ -4845,7 +4834,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
         ],
         [
           %{
-            realized_activity_id: :provider_obs_1,
+            id: :provider_obs_1,
             planned_activity_id: :obs_1,
             type: :observe,
             status: :completed,
@@ -4853,11 +4842,11 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
             actual_ends_at_s: 20.5,
             source: %{system: :cadence_realized_activity_import, source_id: :feedback_42},
             provider: :cadence,
-            quality: :operator_verified,
+            source_quality: :operator_verified,
             adapter: :cadence_feedback_adapter,
             adapter_version: "2026.05",
             external_id: :cadence_evt_42,
-            schema_contract: :"realized_activity.v1",
+            schema_contract: :"realized_activity.v2",
             trust_boundary: :operator_supplied,
             received_at: "2026-05-14T00:05:00Z",
             ingested_at: "2026-05-14T00:05:02Z",
@@ -4883,7 +4872,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
              "realized_adapter" => "cadence_feedback_adapter",
              "realized_adapter_version" => "2026.05",
              "realized_external_id" => "cadence_evt_42",
-             "realized_schema_contract" => "realized_activity.v1",
+             "realized_schema_contract" => "realized_activity.v2",
              "realized_trust_boundary" => "operator_supplied",
              "realized_received_at" => "2026-05-14T00:05:00Z",
              "realized_ingested_at" => "2026-05-14T00:05:02Z",
@@ -4906,7 +4895,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
                "adapter" => "cadence_feedback_adapter",
                "adapter_version" => "2026.05",
                "external_id" => "cadence_evt_42",
-               "schema_contract" => "realized_activity.v1",
+               "schema_contract" => "realized_activity.v2",
                "trust_boundary" => "operator_supplied",
                "received_at" => "2026-05-14T00:05:00Z",
                "ingested_at" => "2026-05-14T00:05:02Z",
@@ -4951,7 +4940,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
              "realized_source_quality" => "operator_verified",
              "realized_adapter" => "cadence_feedback_adapter",
              "realized_external_id" => "cadence_evt_42",
-             "realized_schema_contract" => "realized_activity.v1",
+             "realized_schema_contract" => "realized_activity.v2",
              "realized_trust_boundary" => "operator_supplied",
              "realized_activity_context" => %{
                "realized_activity_id" => "provider_obs_1",
@@ -4959,7 +4948,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
                "source_quality" => "operator_verified",
                "adapter" => "cadence_feedback_adapter",
                "external_id" => "cadence_evt_42",
-               "schema_contract" => "realized_activity.v1",
+               "schema_contract" => "realized_activity.v2",
                "trust_boundary" => "operator_supplied"
              }
            } = List.first(report["operator_review_package"]["rows"])
@@ -4971,7 +4960,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
              "realized_source_quality" => "operator_verified",
              "realized_adapter" => "cadence_feedback_adapter",
              "realized_external_id" => "cadence_evt_42",
-             "realized_schema_contract" => "realized_activity.v1",
+             "realized_schema_contract" => "realized_activity.v2",
              "realized_trust_boundary" => "operator_supplied",
              "import_activity_context" => %{
                "realized_activity_id" => "provider_obs_1",
@@ -4979,7 +4968,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
                "source_quality" => "operator_verified",
                "adapter" => "cadence_feedback_adapter",
                "external_id" => "cadence_evt_42",
-               "schema_contract" => "realized_activity.v1",
+               "schema_contract" => "realized_activity.v2",
                "trust_boundary" => "operator_supplied"
              }
            } = List.first(report["scheduler_handoff_manifest"]["rows"])
@@ -6183,7 +6172,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
              Orbital.Artifact.Catalog.validate(report)
   end
 
-  test "normalizes station-id realized provider contacts into canonical feedback rows" do
+  test "reconciles realized provider ground station ids" do
     report =
       Orbital.Review.TimelineFeedbackReport.reconcile(
         [],
@@ -6193,7 +6182,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
             "timeline_id" => "provider:contact:equator_prime:1",
             "type" => "contact",
             "direction" => "downlink",
-            "station_id" => "equator_prime",
+            "ground_station_id" => "equator_prime",
             "status" => "completed",
             "actual_starts_at_s" => 200.0,
             "actual_ends_at_s" => 260.0,
@@ -6220,14 +6209,14 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
 
     assert %{
              "ground_station_id" => "equator_prime",
-             "realized_activity" => %{"station_id" => "equator_prime"}
+             "realized_activity" => %{"ground_station_id" => "equator_prime"}
            } = List.first(report["operator_review_package"]["rows"])
 
     assert {:ok, %{"schema_contract" => "timeline_feedback_report.v2"}} =
              Orbital.Artifact.Catalog.validate(report)
   end
 
-  test "normalizes provider-shaped realized target station and spacecraft objects into feedback rows" do
+  test "reconciles realized target station and spacecraft ids" do
     report =
       Orbital.Review.TimelineFeedbackReport.reconcile(
         [
@@ -6253,8 +6242,8 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
             "planned_activity_id" => "obs_target_a",
             "type" => "observe",
             "status" => "completed",
-            "target" => %{"id" => "target_a"},
-            "spacecraft" => %{"spacecraft_id" => "sat_1"},
+            "target_id" => "target_a",
+            "spacecraft_id" => "sat_1",
             "observation_result" => "delivered"
           },
           %{
@@ -6262,8 +6251,8 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
             "planned_activity_id" => "downlink_equator",
             "type" => "downlink",
             "status" => "completed",
-            "station" => %{"id" => "equator_prime"},
-            "satellite" => %{"satellite_id" => "sat_2"},
+            "ground_station_id" => "equator_prime",
+            "spacecraft_id" => "sat_2",
             "actual_throughput_mb" => 90.0,
             "contact_success" => true
           }
@@ -6542,11 +6531,11 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
              Orbital.Artifact.Catalog.validate(report["scheduler_handoff_manifest"])
   end
 
-  test "uses provider realized_status when feedback status is a match state" do
+  test "keeps match status separate from the execution outcome" do
     report =
       Orbital.Review.TimelineFeedbackReport.reconcile(
         [%{"id" => "obs_1", "type" => "observe", "target_id" => "target_a"}],
-        [%{"id" => "obs_1", "status" => "matched", "realized_status" => "failed"}]
+        [%{"id" => "obs_1", "feedback_status" => "matched", "status" => "failed"}]
       )
 
     row = Enum.find(report["rows"], &(&1["activity_id"] == "obs_1"))
@@ -6568,8 +6557,8 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
              },
              "realized_activity" => %{
                "id" => "obs_1",
-               "status" => "matched",
-               "realized_status" => "failed"
+               "feedback_status" => "matched",
+               "status" => "failed"
              }
            } = row
 

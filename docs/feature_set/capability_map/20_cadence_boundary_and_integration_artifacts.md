@@ -10,7 +10,7 @@ Status: **implemented** (with a **partial** semantic-depth area, plus **near-ter
 - V1 proposed contacts carry explicit direction, estimated throughput, source-window lineage, contact intents, and scheduler handoff IDs.
 - Executable contracts validate V1 campaign, V2 repair, and V3 strategy artifacts, plus the following standalone contracts:
   - `planned_activity.v2`, `proposed_contact.v2`, `contact_intent.v2`
-  - `resource_summary.v1`, `realized_activity.v1`, `realized_state_snapshot.v2`
+  - `resource_summary.v1`, `realized_activity.v2`, `realized_state_snapshot.v3`
   - `plan_delta.v2`, `approval_requirement.v2`, `policy_decision.v2`, `policy_bundle.v2`
   - `operator_review_package.v2`, `strategy_recommendation.v2`
   - `maneuver_recommendation.v1`, `maneuver_review_report.v2`, `branch_comparison_report.v1`

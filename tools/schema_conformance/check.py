@@ -103,11 +103,14 @@ def main():
         parent = value
         for key in case["path"][:-1]:
             parent = parent[key]
-        parent[case["path"][-1]] = case["value"]
-        lf = isinstance(case["value"], str) and case["value"].endswith("\n")
+        if case.get("remove"):
+            del parent[case["path"][-1]]
+        else:
+            parent[case["path"][-1]] = case["value"]
+        lf = isinstance(case.get("value"), str) and case["value"].endswith("\n")
         validator = Strict if lf else Draft202012Validator
         errors = validator(docs[name], registry=registry).iter_errors(value)
-        assert any(e.validator == case["keyword"] and list(e.path) == case["path"] for e in errors), case
+        assert any(e.validator == case["keyword"] and list(e.path) == case.get("at", case["path"]) for e in errors), case
 
     subprocess.run(["node", str(HERE / "check.cjs")], check=True, text=True,
                    input=json.dumps({"cases": cases, "negatives": negatives, "vectors": vectors}))

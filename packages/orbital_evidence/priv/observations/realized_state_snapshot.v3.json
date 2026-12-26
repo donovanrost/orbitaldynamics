@@ -1,5 +1,5 @@
 {
-  "contract": "realized_state_snapshot.v2",
+  "contract": "realized_state_snapshot.v3",
   "observations": {
     "activity_count": {
       "length": ["$activities"]

@@ -26,7 +26,7 @@ defmodule Orbital.Review.HandoffManifest.ActivityResultImport do
       activity,
       opts,
       &OperatorReview.from_realized_activity/1,
-      "realized_activity.v1",
+      "realized_activity.v2",
       &(&1["id"] || &1["realized_activity_id"]),
       "realized_activity"
     )
@@ -37,7 +37,7 @@ defmodule Orbital.Review.HandoffManifest.ActivityResultImport do
       snapshot,
       opts,
       &OperatorReview.from_realized_state_snapshot/1,
-      "realized_state_snapshot.v2",
+      "realized_state_snapshot.v3",
       &(&1["snapshot_id"] || get_in(&1, ["metadata", "snapshot_id"])),
       "realized_state_snapshot"
     )

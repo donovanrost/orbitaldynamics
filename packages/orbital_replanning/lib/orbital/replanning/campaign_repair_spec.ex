@@ -3,6 +3,7 @@ defmodule Orbital.Replanning.CampaignRepairSpec do
 
   use Orbital.Artifact.Spec,
     contract: "campaign_repair.v3",
+    revision: 2,
     family: "campaign_repair",
     version: 3,
     semantic_checks: :after_own_primitives,
@@ -28,7 +29,7 @@ defmodule Orbital.Replanning.CampaignRepairSpec do
       "quality_gate_report.v2",
       "contact_intent.v2",
       "contact_intent_summary.v2",
-      "realized_state_snapshot.v2",
+      "realized_state_snapshot.v3",
       "resource_summary.v1",
       "candidate_diff_report.v1",
       "source_window_lineage.v1",

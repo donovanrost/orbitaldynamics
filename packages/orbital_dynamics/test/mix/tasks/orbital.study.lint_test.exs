@@ -72,7 +72,7 @@ defmodule Mix.Tasks.Orbital.Study.LintTest do
 
     assert %{
              "schema_contract" => "study_manifest_lint.v1",
-             "manifest_schema_contract" => "study_manifest.v2",
+             "manifest_schema_contract" => "study_manifest.v3",
              "semantic_validator" => "study_manifest.from_map + study_runner.validate_run_inputs",
              "lint_task" => "mix orbital.study.lint --manifest PATH",
              "schema_export_command" => "mix orbital_dynamics.schema.publish",
@@ -121,7 +121,7 @@ defmodule Mix.Tasks.Orbital.Study.LintTest do
 
     assert %{
              "schema_contract" => "study_manifest_lint.v1",
-             "manifest_schema_contract" => "study_manifest.v2",
+             "manifest_schema_contract" => "study_manifest.v3",
              "status" => "pass",
              "study_id" => "manifest_lint",
              "manifest" => %{"sha256" => ^digest},

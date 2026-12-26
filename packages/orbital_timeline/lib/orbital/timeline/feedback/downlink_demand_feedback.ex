@@ -10,29 +10,6 @@ defmodule Orbital.Timeline.Feedback.DownlinkDemandFeedback do
     Throughput
   }
 
-  def demand(rows) do
-    rows
-    |> Enum.reject(&excluded?/1)
-    |> Enum.reduce(%{}, fn row, demands ->
-      case downlink_demand_feedback_entry(row) do
-        {key, demand_mb} when is_binary(key) and is_number(demand_mb) and demand_mb > 0.0 ->
-          weight = average_weight(row)
-          weighted_demand_mb = demand_mb * weight
-
-          if weight > 0.0 and weighted_demand_mb > 0.0 do
-            Map.update(demands, key, weighted_demand_mb, &(&1 + weighted_demand_mb))
-          else
-            demands
-          end
-
-        _entry ->
-          demands
-      end
-    end)
-    |> Enum.sort_by(fn {key, _value} -> key end)
-    |> Map.new()
-  end
-
   defp downlink_demand_feedback_entry(%{"feedback_kind" => "observation"} = row) do
     actual_data_volume_mb = numeric_value(row["actual_data_volume_mb"])
     planned_data_volume_mb = numeric_value(row["planned_data_volume_mb"])
@@ -110,31 +87,6 @@ defmodule Orbital.Timeline.Feedback.DownlinkDemandFeedback do
       value when value in [nil, ""] -> "default"
       value -> stable_identifier(value)
     end
-  end
-
-  def sources(rows) do
-    rows
-    |> Enum.reject(&excluded?/1)
-    |> Enum.reduce(%{}, fn row, sources ->
-      case downlink_demand_feedback_entry(row) do
-        {key, demand_mb} when is_binary(key) and is_number(demand_mb) and demand_mb > 0.0 ->
-          weight = average_weight(row)
-          weighted_demand_mb = demand_mb * weight
-          row_sources = downlink_demand_feedback_sources(row)
-
-          if weight > 0.0 and weighted_demand_mb > 0.0 and row_sources != [] do
-            Map.update(sources, key, MapSet.new(row_sources), fn existing ->
-              Enum.reduce(row_sources, existing, &MapSet.put(&2, &1))
-            end)
-          else
-            sources
-          end
-
-        _entry ->
-          sources
-      end
-    end)
-    |> Map.new(fn {key, sources} -> {key, Enum.sort(sources)} end)
   end
 
   defp downlink_demand_feedback_sources(row) do

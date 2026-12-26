@@ -27,7 +27,6 @@ defmodule Orbital.Timeline.Feedback.RealizedIdentity do
     raw_identities =
       @identity_keys
       |> Enum.map(&raw_identifier(activity, &1))
-      |> Kernel.++([get_in(activity, ["metadata", "timeline_id"])])
       |> Kernel.++(raw_context_identifiers(activity))
       |> Enum.reject(&is_nil/1)
 
@@ -55,8 +54,7 @@ defmodule Orbital.Timeline.Feedback.RealizedIdentity do
   end
 
   def invalid_timeline_id(source_activity, stable_id_validation) do
-    identifier(source_activity, "timeline_id", stable_id_validation) ||
-      stable_value(get_in(source_activity, ["metadata", "timeline_id"]), stable_id_validation)
+    identifier(source_activity, "timeline_id", stable_id_validation)
   end
 
   def id!(activity, stable_id_validation) do
@@ -97,17 +95,15 @@ defmodule Orbital.Timeline.Feedback.RealizedIdentity do
     end)
   end
 
-  def first_value(map, keys) do
-    Enum.reduce_while(keys, nil, fn key, _value ->
-      metadata = Map.get(map, "metadata") || Map.get(map, :metadata) || %{}
-
-      case fetch_field(map, key) do
-        {:ok, nil} -> first_value_from_metadata(metadata, key)
-        {:ok, value} -> {:halt, value}
-        :error -> first_value_from_metadata(metadata, key)
-      end
-    end)
+  def first_value(map, [key | keys]) do
+    case map do
+      %{^key => value} when not is_nil(value) -> value
+      %{"metadata" => %{^key => value}} when not is_nil(value) -> value
+      _ -> first_value(map, keys)
+    end
   end
+
+  def first_value(_, []), do: nil
 
   def normalize_list(nil, _map_keys, _stable_id_validation), do: nil
 
@@ -141,52 +137,11 @@ defmodule Orbital.Timeline.Feedback.RealizedIdentity do
   end
 
   defp raw_context_identifiers(activity) do
-    [
-      raw_identifier(activity, "ground_station_id"),
-      raw_identifier(activity, "station_id"),
-      raw_identifier(activity, "target_id"),
-      raw_identifier(activity, "spacecraft_id"),
-      raw_identifier(activity, "satellite_id"),
-      raw_identifier(activity, "resource_id"),
-      raw_identifier(activity, "source_window_id"),
-      raw_identifier(activity, "scenario_id"),
-      raw_value_identifier(get_in(activity, ["metadata", "ground_station_id"])),
-      raw_value_identifier(get_in(activity, ["metadata", "station_id"])),
-      raw_value_identifier(get_in(activity, ["metadata", "target_id"])),
-      raw_value_identifier(get_in(activity, ["metadata", "spacecraft_id"])),
-      raw_value_identifier(get_in(activity, ["metadata", "source_window_id"])),
-      raw_nested_identifier(activity, "target", ["target_id", "id"]),
-      raw_nested_identifier(activity, "ground_station", ["ground_station_id", "station_id", "id"]),
-      raw_nested_identifier(activity, "station", ["station_id", "id"]),
-      raw_nested_identifier(activity, "spacecraft", ["spacecraft_id", "id"]),
-      raw_nested_identifier(activity, "satellite", ["satellite_id", "id"]),
-      raw_nested_identifier(activity, "source_window", ["source_window_id", "id"])
-    ]
-    |> Enum.reject(&is_nil/1)
+    Enum.map(
+      ~w(ground_station_id target_id spacecraft_id resource_id source_window_id scenario_id),
+      &raw_identifier(activity, &1)
+    )
   end
-
-  defp raw_nested_identifier(activity, object_key, identity_keys) do
-    case Map.get(activity, object_key) do
-      %{} = object -> Enum.find_value(identity_keys, &raw_identifier(object, &1))
-      _value -> nil
-    end
-  end
-
-  defp raw_value_identifier(value) when is_binary(value) and value != "", do: value
-  defp raw_value_identifier(value) when is_atom(value), do: Atom.to_string(value)
-  defp raw_value_identifier(_value), do: nil
-
-  defp first_value_from_metadata(metadata, key) do
-    case fetch_field(metadata, key) do
-      {:ok, nil} -> {:cont, nil}
-      {:ok, value} -> {:halt, value}
-      :error -> {:cont, nil}
-    end
-  end
-
-  # Ingress has already stringified the keys, including nested metadata.
-  defp fetch_field(map, key) when is_map(map), do: Map.fetch(map, key)
-  defp fetch_field(_, _), do: :error
 
   defp id_values(%{} = value, map_keys) do
     Enum.flat_map(map_keys, fn key ->

@@ -352,13 +352,10 @@ defmodule Orbital.Replanning.Schema.CampaignPlanContractsTest do
              "pattern"
            ]) == Orbital.Artifact.StableIdValidation.pattern()
 
-    assert get_in(standalone_delta_schema, [
-             "properties",
-             "realized",
-             "properties",
-             "completed_fraction",
-             "maximum"
-           ]) == 1.0
+    for spec <- [standalone_delta_schema, delta_schema] do
+      assert %{"type" => "object", "description" => _} = get_in(spec, ["properties", "realized"])
+      refute get_in(spec, ["properties", "realized", "properties"])
+    end
 
     assert get_in(standalone_delta_schema, [
              "properties",
@@ -367,18 +364,6 @@ defmodule Orbital.Replanning.Schema.CampaignPlanContractsTest do
              "timeline_identity",
              "type"
            ]) == "object"
-
-    assert get_in(delta_schema, ["properties", "realized", "properties", "status", "enum"]) == [
-             "completed",
-             "executed",
-             "partial",
-             "missed",
-             "failed",
-             "delayed",
-             "canceled",
-             "cancelled",
-             "rejected"
-           ]
 
     requirement_schema = get_in(schema, ["properties", "approval_requirements", "items"])
 

@@ -18,7 +18,6 @@ defmodule Orbital.Campaign.ArtifactCatalog do
       Orbital.Campaign.Planner.PlanSearchTraceSpec,
       Orbital.Campaign.Planner.ProposedContactSpec,
       Orbital.Campaign.Planner.QualityGateReportSpec,
-      Orbital.Campaign.Planner.RealizedActivitySpec,
       Orbital.Campaign.Planner.RealizedStateSnapshotSpec,
       Orbital.Campaign.Planner.RequestLintSpec,
       Orbital.Campaign.Planner.ScoreTermReportSpec,

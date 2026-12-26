@@ -386,7 +386,7 @@ defmodule Orbital.Replanning.Strategy.Feedback.CommandFeedbackSourceTest do
     mission_state =
       mission_state([])
       |> Map.put(:realized_activities, [
-        %{id: "cmd_health_1", status: "executed", command_success: " FALSE "}
+        %{id: "cmd_health_1", status: "executed", command_success: false}
       ])
 
     artifact =

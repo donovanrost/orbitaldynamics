@@ -40,12 +40,12 @@ defmodule Orbital.Replanning.Validation.ActivityArtifactFixtures do
   end
 
   def realized_activity_fixture_observations do
-    "realized_activity.v1"
+    "realized_activity.v2"
     |> Evidence.artifact_observations(realized_activity_fixture())
   end
 
   def realized_activity_fixture do
-    read_json!("study_results/realized_activity_v1.json")
+    read_json!("study_results/realized_activity_v2.json")
   end
 
   def plan_delta_fixture_observations do

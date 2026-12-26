@@ -11,7 +11,6 @@ defmodule Orbital.Timeline.Feedback.SuccessFactor do
 
   def observation_source(activity, provider_result_map_value_keys) do
     Map.get(activity, "observation_success_factor_source") ||
-      get_in(activity, ["metadata", "observation_success_factor_source"]) ||
       if is_nil(explicit_observation(activity)) do
         provider_result_observation_source(activity, provider_result_map_value_keys) ||
           completed_fraction_observation_source(activity)
@@ -55,7 +54,7 @@ defmodule Orbital.Timeline.Feedback.SuccessFactor do
       value =
         case field do
           path when is_list(path) -> path_value(activity, path)
-          field -> first_value(activity, [field])
+          field -> Map.get(activity, field)
         end
 
       unit_interval_number_or_nil(value)
@@ -124,12 +123,8 @@ defmodule Orbital.Timeline.Feedback.SuccessFactor do
     }
   end
 
-  defp explicit_observation(activity) do
-    first_unit_interval_number(activity, [
-      "observation_success_factor",
-      ["metadata", "observation_success_factor"]
-    ])
-  end
+  defp explicit_observation(activity),
+    do: unit_interval_number_or_nil(activity["observation_success_factor"])
 
   defp provider_result_observation(
          %{"observation_result" => result} = activity,
@@ -168,31 +163,15 @@ defmodule Orbital.Timeline.Feedback.SuccessFactor do
     if completed_fraction_observation(activity), do: "realized_activity.completed_fraction"
   end
 
-  defp explicit_contact(activity) do
-    first_unit_interval_number(activity, [
-      "contact_success_factor",
-      ["metadata", "contact_success_factor"],
-      ["throughput_model", "contact_success_factor"]
-    ])
-  end
+  defp explicit_contact(activity),
+    do: unit_interval_number_or_nil(activity["contact_success_factor"])
 
-  defp explicit_contact_source(activity) do
-    Map.get(activity, "contact_success_factor_source") ||
-      get_in(activity, ["metadata", "contact_success_factor_source"]) ||
-      get_in(activity, ["throughput_model", "confidence_source"])
-  end
+  defp explicit_contact_source(activity), do: activity["contact_success_factor_source"]
 
-  defp explicit_command(activity) do
-    first_unit_interval_number(activity, [
-      "command_success_factor",
-      ["metadata", "command_success_factor"]
-    ])
-  end
+  defp explicit_command(activity),
+    do: unit_interval_number_or_nil(activity["command_success_factor"])
 
-  defp explicit_command_source(activity) do
-    Map.get(activity, "command_success_factor_source") ||
-      get_in(activity, ["metadata", "command_success_factor_source"])
-  end
+  defp explicit_command_source(activity), do: activity["command_success_factor_source"]
 
   defp completed_fraction(activity) do
     unit_interval_number_or_nil(Map.get(activity, "completed_fraction"))
@@ -217,10 +196,7 @@ defmodule Orbital.Timeline.Feedback.SuccessFactor do
 
   defp contact_activity?(activity, directions) do
     not command_activity?(activity, directions) and
-      (present_string?(Map.get(activity, "ground_station_id")) or
-         present_string?(Map.get(activity, "station_id")) or
-         is_map(Map.get(activity, "ground_station")) or
-         is_map(Map.get(activity, "station")))
+      present_string?(activity["ground_station_id"])
   end
 
   defp path_value(%{} = map, [key]), do: Map.get(map, key)
@@ -233,43 +209,6 @@ defmodule Orbital.Timeline.Feedback.SuccessFactor do
   end
 
   defp path_value(_value, _path), do: nil
-
-  defp first_value(map, keys) do
-    Enum.reduce_while(keys, nil, fn key, _value ->
-      metadata = Map.get(map, "metadata") || Map.get(map, :metadata) || %{}
-
-      case fetch_key_or_atom(map, key) do
-        {:ok, nil} -> first_value_from_metadata(metadata, key)
-        {:ok, value} -> {:halt, value}
-        :error -> first_value_from_metadata(metadata, key)
-      end
-    end)
-  end
-
-  defp first_value_from_metadata(metadata, key) do
-    case fetch_key_or_atom(metadata, key) do
-      {:ok, nil} -> {:cont, nil}
-      {:ok, value} -> {:halt, value}
-      :error -> {:cont, nil}
-    end
-  end
-
-  defp fetch_key_or_atom(map, key) when is_map(map) do
-    case Map.fetch(map, key) do
-      {:ok, value} -> {:ok, value}
-      :error when is_binary(key) -> fetch_existing_atom_key(map, key)
-      :error -> :error
-    end
-  end
-
-  defp fetch_key_or_atom(_map, _key), do: :error
-
-  defp fetch_existing_atom_key(map, key) do
-    atom_key = String.to_existing_atom(key)
-    Map.fetch(map, atom_key)
-  rescue
-    ArgumentError -> :error
-  end
 
   defp numeric_value(value) when is_number(value), do: value
 

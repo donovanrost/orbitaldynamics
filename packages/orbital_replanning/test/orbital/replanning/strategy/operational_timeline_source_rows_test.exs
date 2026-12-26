@@ -833,7 +833,7 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
           observe("obs_realized_row", "leo_1", "target_a", 300.0, 340.0, 8.0)
         ],
         "realized_activity" => %{
-          "schema_contract" => "realized_activity.v1",
+          "schema_contract" => "realized_activity.v2",
           "id" => "realized:dl_realized_row",
           "planned_activity_id" => "dl_realized_row",
           "type" => "downlink",
@@ -853,7 +853,7 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
         },
         "realized_activities" => [
           %{
-            "schema_contract" => "realized_activity.v1",
+            "schema_contract" => "realized_activity.v2",
             "id" => "realized:obs_realized_row",
             "planned_activity_id" => "obs_realized_row",
             "type" => "observe",
@@ -934,7 +934,7 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
       )
 
     assert %{
-             "source_report_contract" => "realized_activity.v1",
+             "source_report_contract" => "realized_activity.v2",
              "source_report_count" => 2,
              "source_report_row_count" => 2,
              "source_report_paths" => [
@@ -965,7 +965,7 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
     mission_state =
       mission_state_with_refresh_inputs()
       |> Map.put(:source_realized_activity, %{
-        "schema_contract" => "realized_activity.v1",
+        "schema_contract" => "realized_activity.v2",
         "id" => "realized:dl_mission_realized_row",
         "planned_activity_id" => "dl_mission_realized_row",
         "type" => "downlink",
@@ -983,12 +983,12 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
         "trust_boundary" => "live_execution_feedback"
       })
       |> Map.put(:source_realized_state_snapshot, %{
-        "schema_contract" => "realized_state_snapshot.v2",
+        "schema_contract" => "realized_state_snapshot.v3",
         "snapshot_id" => "realized_snapshot:mission_source",
         "provenance" => %{"trust_boundary" => "live_execution_snapshot"},
         "activities" => [
           %{
-            "schema_contract" => "realized_activity.v1",
+            "schema_contract" => "realized_activity.v2",
             "id" => "realized:obs_mission_snapshot_row",
             "planned_activity_id" => "obs_mission_snapshot_row",
             "type" => "observe",
@@ -1064,7 +1064,7 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
       )
 
     assert %{
-             "source_report_contract" => "realized_activity.v1",
+             "source_report_contract" => "realized_activity.v2",
              "source_report_count" => 2,
              "source_report_row_count" => 2,
              "source_report_paths" => [
@@ -1093,12 +1093,12 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
           observe("obs_snapshot_row", "leo_1", "target_a", 300.0, 340.0, 8.0)
         ],
         "realized_state_snapshot" => %{
-          "schema_contract" => "realized_state_snapshot.v2",
+          "schema_contract" => "realized_state_snapshot.v3",
           "snapshot_id" => "cadence-snapshot-1",
           "trust_boundary" => "cadence_execution_snapshot",
           "activities" => [
             %{
-              "schema_contract" => "realized_activity.v1",
+              "schema_contract" => "realized_activity.v2",
               "id" => "realized:dl_snapshot_row",
               "planned_activity_id" => "dl_snapshot_row",
               "type" => "downlink",
@@ -1114,7 +1114,7 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
               "required_downlink_mb" => 80.0
             },
             %{
-              "schema_contract" => "realized_activity.v1",
+              "schema_contract" => "realized_activity.v2",
               "id" => "realized:obs_snapshot_row",
               "planned_activity_id" => "obs_snapshot_row",
               "type" => "observe",
@@ -1188,7 +1188,7 @@ defmodule Orbital.Replanning.Strategy.OperationalTimelineSourceRowsTest do
       )
 
     assert %{
-             "source_report_contract" => "realized_activity.v1",
+             "source_report_contract" => "realized_activity.v2",
              "source_report_count" => 2,
              "source_report_row_count" => 2,
              "source_report_paths" => ["prior_plan.realized_state_snapshot.activities"],

@@ -35,13 +35,8 @@ defmodule Orbital.EstimationStudy.TrackingInput do
         {:ok, rows, pin}
       end
     else
-      [%{"path" => path, "message" => message} | _] ->
-        pointer =
-          path
-          |> String.trim_leading("$")
-          |> String.replace([".", "["], "/")
-          |> String.replace("]", "")
-
+      [%{"message" => message} = issue | _] ->
+        pointer = Orbital.Artifact.Spec.issue_pointer(issue, input)
         error(pointer, message)
 
       other ->

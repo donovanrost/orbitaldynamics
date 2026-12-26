@@ -82,7 +82,7 @@ defmodule Orbital.ReplanningEvidence.ActivitySourceRows.RealizedRows do
     end
   end
 
-  defp realized_activity_row?(%{"schema_contract" => "realized_activity.v1"}), do: true
+  defp realized_activity_row?(%{"schema_contract" => "realized_activity.v2"}), do: true
   defp realized_activity_row?(_row), do: false
 
   defp realized_state_snapshot_activity_source_rows(%{} = snapshot, source_path) do
@@ -109,7 +109,7 @@ defmodule Orbital.ReplanningEvidence.ActivitySourceRows.RealizedRows do
   defp realized_state_snapshot_activity_source_rows(_snapshot, _source_path),
     do: []
 
-  defp realized_state_snapshot_row?(%{"schema_contract" => "realized_state_snapshot.v2"}),
+  defp realized_state_snapshot_row?(%{"schema_contract" => "realized_state_snapshot.v3"}),
     do: true
 
   defp realized_state_snapshot_row?(_snapshot), do: false

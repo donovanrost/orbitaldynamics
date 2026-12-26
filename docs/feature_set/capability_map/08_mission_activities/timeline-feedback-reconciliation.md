@@ -1,6 +1,8 @@
 # Timeline Feedback Reconciliation
 
-`TimelineFeedback` reconciles planned activities with `realized_activity.v1` rows into schema-validated `timeline_feedback_report.v2` rows. Each report carries timing deltas, status counts, and an explicit typed status-transition object for planned-to-realized lifecycle changes, plus planned timeline protection decisions.
+`TimelineFeedback` reconciles planned activities with `realized_activity.v2` rows into schema-validated `timeline_feedback_report.v2` rows. Each report carries timing deltas, status counts, and an explicit typed status-transition object for planned-to-realized lifecycle changes, plus planned timeline protection decisions.
+
+External deliveries follow the [closed execution contract](../../../../packages/orbital_campaign/README.md#ingest-execution-feedback). The additional source fields described below apply to planned activities and internal review evidence.
 
 ## Schema-visible counters
 
@@ -64,10 +66,10 @@ pin that same list for dependency/exclusivity integrity handoffs.
 
 ## Status derivation and lifecycle vocabulary
 
-- **Match-state vs execution-outcome rows** — provider-shaped realized rows whose `status` is a match/correlation state and whose `realized_status` carries the execution outcome use that `realized_status` for feedback, typed status transitions, protection decisions, operator review, and scheduler handoff, while preserving the original match state as `feedback_status`.
-- **Lifecycle-event-derived status** — realized rows may also derive terminal execution status from normalized lifecycle events such as `record_completion` and `record_failure`. Non-terminal lifecycle events remain invalid-feedback review rows.
+- **Execution and correlation** — send the outcome in `status` and any match state in `feedback_status`. Reports expose the outcome as `realized_status`.
+- **Lifecycle-event-derived status** — internal review rows may also derive terminal execution status from normalized lifecycle events such as `record_completion` and `record_failure`. Non-terminal lifecycle events remain invalid-feedback review rows.
 - **Capabilities advertisement** — `TimelineFeedback.capabilities/0` advertises the lifecycle-event to realized-status map, terminal completion/failure status families, and match feedback statuses.
-- **Accepted provider statuses** — the realized feedback contract accepts executed, cancelled, and rejected provider statuses.
+- **Accepted outcomes** — bound activities accept completed, partial, failed, missed, canceled and rejected. Unbound evidence also accepts executed and delayed.
 
 ## Executable validation
 
@@ -154,7 +156,7 @@ Feedback rows preserve:
 - timeline-integrity review evidence from the shared typed activity normalizer, and
 - normalized source planned and realized activity rows.
 
-**Station-ID normalization** — provider-shaped realized contact `station_id` normalizes into canonical `ground_station_id` report/context fields while the original realized row remains intact.
+**Station identity** — supply the canonical `ground_station_id` on realized contacts. Raw evidence remains available for review.
 
 **Match strategy** — feedback rows preserve the match strategy when external execution rows identify the planned item by `planned_activity_id` or timeline identity instead of reusing the plan activity ID.
 

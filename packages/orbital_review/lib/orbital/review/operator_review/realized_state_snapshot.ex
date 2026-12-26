@@ -9,7 +9,7 @@ defmodule Orbital.Review.OperatorReview.RealizedStateSnapshot do
   def package(snapshot) do
     {rows, source_artifact_id, provenance} = package_input(snapshot)
 
-    build_package(rows, "realized_state_snapshot.v2", source_artifact_id, provenance)
+    build_package(rows, "realized_state_snapshot.v3", source_artifact_id, provenance)
   end
 
   def package_input(snapshot) do

@@ -7,8 +7,8 @@ campaign planner. `OrbitalDynamics.operator_review_package/1` and
 operational-timeline rows that require command review, approval review,
 conflict resolution, terminal-exception review, or missing scheduler handoff
 preparation into deterministic artifact-only review/import queues.
-When standalone `planned_activity.v2`, `realized_activity.v1`,
-`realized_state_snapshot.v2` activity rows, or operational-timeline rows appear
+When standalone `planned_activity.v2`, `realized_activity.v2`,
+`realized_state_snapshot.v3` activity rows, or operational-timeline rows appear
 directly in a prior plan, or return through an operator-review package, their
 source contact, throughput, observation, command, maneuver, and image-quality
 evidence feeds the same strategy `operational_feedback` handoff used by
@@ -206,7 +206,7 @@ slew angles, pointing error/status/model/source/confidence, explicit attitude
 mode/target, roll/pitch/yaw, attitude error/status/model/source/confidence, and
 planned-versus-realized pointing target/mode/delta fields flow through
 timeline-feedback, operator-review, and scheduler-handoff rows without claiming an
-attitude propagator. `Activity` and `study_manifest.v2` now accept
+attitude propagator. `Activity` and `study_manifest.v3` now accept
 declared product data-volume, required downlink, collection/delivery latency,
 planned/actual throughput, resource source/trust/provenance, margin, battery,
 availability/degraded mode, incompatible/suppressed activity type, pointing,

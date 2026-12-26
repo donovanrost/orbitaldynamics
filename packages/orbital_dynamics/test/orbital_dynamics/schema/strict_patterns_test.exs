@@ -72,14 +72,14 @@ defmodule OrbitalDynamics.Schema.StrictPatternsTest do
     base = Application.app_dir(:orbital_astro, "priv/reference_data")
     path = "finals2000A.daily"
     digest = Encoding.sha256_hex(File.read!(Path.join(base, path)))
-    orientation = properties("study_manifest.v2")["earth_orientation"]["properties"]
+    orientation = properties("study_manifest.v3")["earth_orientation"]["properties"]
 
     parity(orientation["sha256"], digest, fn value ->
       match?({:ok, _}, EarthOrientationInput.parse(%{"path" => path, "sha256" => value}, base))
     end)
   end
 
-  defp properties("study_manifest.v2"),
+  defp properties("study_manifest.v3"),
     do: OrbitalDynamics.Schema.StudyManifest.json_schema()["properties"]
 
   defp properties(contract) do

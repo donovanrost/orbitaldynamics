@@ -217,7 +217,7 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
 
   test "validates realized feedback row and snapshot contracts" do
     realized_activity = %{
-      "schema_contract" => "realized_activity.v1",
+      "schema_contract" => "realized_activity.v2",
       "id" => "dl_1",
       "planned_activity_id" => "downlink_equator",
       "timeline_id" =>
@@ -226,9 +226,6 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
       "type" => "downlink",
       "direction" => "downlink",
       "ground_station_id" => "equator_prime",
-      "station" => %{"id" => "equator_prime"},
-      "ground_station" => %{"station_id" => "equator_prime"},
-      "target" => %{"id" => "target_a"},
       "source_window_id" => "window:leo_1:ground_station_access:equator_prime:1",
       "resource_id" => "payload_power_bus",
       "resource_source_quality" => "declared",
@@ -286,8 +283,6 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
       "feedback_weight" => 3.0,
       "feedback_weight_source" => "provider_sample_count",
       "delta_v_km_s" => [0.0, 0.008, 0.0],
-      "actual_delta_v_km_s" => [0.0, 0.008, 0.0],
-      "executed_delta_v_km_s" => [0.0, 0.008, 0.0],
       "delta_v_magnitude_km_s" => 0.008,
       "execution_uncertainty" => %{
         "timing_3sigma_s" => 5.0,
@@ -358,26 +353,24 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
       "actual_duration_s" => 45.0,
       "actual_throughput_mb" => 72.0,
       "actual_data_rate_mbps" => 12.8,
-      "actual_downlink_rate_mb_s" => 1.6,
-      "delivered_rate_mb_s" => 1.6,
+      "actual_data_rate_mb_s" => 1.6,
       "contact_success" => false,
       "completed_fraction" => 0.75,
       "reason" => "station mask",
-      "source" => %{"system" => "cadence_execution_feedback", "source_id" => "feedback-1"},
-      "metadata" => %{"operator" => "alpha"}
+      "source" => %{"system" => "cadence_execution_feedback", "source_id" => "feedback-1"}
     }
 
     realized_snapshot = %{
-      "schema_contract" => "realized_state_snapshot.v2",
+      "schema_contract" => "realized_state_snapshot.v3",
       "activities" => [realized_activity],
       "spacecraft_states" => [],
       "metadata" => %{"snapshot_id" => "ops-1"}
     }
 
-    assert {:ok, %{"schema_contract" => "realized_activity.v1"}} =
+    assert {:ok, %{"schema_contract" => "realized_activity.v2"}} =
              Orbital.Artifact.Catalog.validate(realized_activity)
 
-    assert {:ok, %{"schema_contract" => "realized_state_snapshot.v2"}} =
+    assert {:ok, %{"schema_contract" => "realized_state_snapshot.v3"}} =
              Orbital.Artifact.Catalog.validate(realized_snapshot)
 
     invalid_snapshot = put_in(realized_snapshot, ["activities", Access.at(0), "status"], "lost")
@@ -684,12 +677,12 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
     assert Enum.any?(roll_report["errors"], &(&1["path"] == "$.roll_deg"))
 
     invalid_station_object =
-      put_in(realized_activity, ["station", "id"], "station id with spaces")
+      Map.put(realized_activity, "station", %{"id" => "station"})
 
     assert {:error, station_object_report} =
              Orbital.Artifact.Catalog.validate(invalid_station_object)
 
-    assert Enum.any?(station_object_report["errors"], &(&1["path"] == "$.station.id"))
+    assert Enum.any?(station_object_report["errors"], &(&1["path"] == "$.station"))
 
     invalid_target_object = put_in(realized_activity, ["target"], "target_a")
 
@@ -730,15 +723,15 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
       provider_missing_trust_boundary
       |> Map.put("provenance", %{"trust_boundary" => "operator_supplied"})
 
-    assert {:ok, %{"schema_contract" => "realized_activity.v1"}} =
+    assert {:ok, %{"schema_contract" => "realized_activity.v2"}} =
              Orbital.Artifact.Catalog.validate(provider_with_provenance_trust)
   end
 
   test "validates checked-in realized feedback examples" do
-    realized_activity = read_json!("study_results/realized_activity_v1.json")
-    realized_snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
+    realized_activity = read_json!("study_results/realized_activity_v2.json")
+    realized_snapshot = read_json!("study_results/realized_state_snapshot_v3.json")
 
-    assert {:ok, %{"schema_contract" => "realized_activity.v1"}} =
+    assert {:ok, %{"schema_contract" => "realized_activity.v2"}} =
              Orbital.Artifact.Catalog.validate(realized_activity)
 
     alias_realized_activity =
@@ -746,8 +739,7 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
       |> Map.delete("type")
       |> Map.put("activity_type", "downlink")
 
-    assert {:ok, %{"schema_contract" => "realized_activity.v1"}} =
-             Orbital.Artifact.Catalog.validate(alias_realized_activity)
+    assert {:error, _} = Orbital.Artifact.Catalog.validate(alias_realized_activity)
 
     invalid_alias_realized_activity =
       Map.put(alias_realized_activity, "activity_type", 42)
@@ -819,8 +811,6 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
              "feedback_weight" => 3.0,
              "feedback_weight_source" => "provider_sample_count",
              "delta_v_km_s" => realized_delta_v_km_s,
-             "actual_delta_v_km_s" => actual_delta_v_km_s,
-             "executed_delta_v_km_s" => executed_delta_v_km_s,
              "delta_v_magnitude_km_s" => 0.008,
              "execution_uncertainty" => execution_uncertainty,
              "execution_uncertainty_status" => "declared",
@@ -888,8 +878,6 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
 
     assert observation_success_factor == 0.0
     assert realized_delta_v_km_s == [0.0, 0.008, 0.0]
-    assert actual_delta_v_km_s == [0.0, 0.008, 0.0]
-    assert executed_delta_v_km_s == [0.0, 0.008, 0.0]
 
     assert execution_uncertainty == %{
              "timing_3sigma_s" => 5.0,
@@ -914,7 +902,7 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
     assert {:error, ingested_at_report} = Orbital.Artifact.Catalog.validate(invalid_ingested_at)
     assert Enum.any?(ingested_at_report["errors"], &(&1["path"] == "$.ingested_at"))
 
-    assert {:ok, %{"schema_contract" => "realized_state_snapshot.v2"}} =
+    assert {:ok, %{"schema_contract" => "realized_state_snapshot.v3"}} =
              Orbital.Artifact.Catalog.validate(realized_snapshot)
 
     assert %{

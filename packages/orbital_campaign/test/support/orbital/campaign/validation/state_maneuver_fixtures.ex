@@ -13,12 +13,12 @@ defmodule Orbital.Campaign.Validation.StateManeuverFixtures do
   end
 
   def realized_state_snapshot_fixture_observations do
-    "realized_state_snapshot.v2"
+    "realized_state_snapshot.v3"
     |> Evidence.artifact_observations(realized_state_snapshot_fixture())
   end
 
   def realized_state_snapshot_fixture do
-    read_json!("study_results/realized_state_snapshot_v2.json")
+    read_json!("study_results/realized_state_snapshot_v3.json")
   end
 
   def remaining_horizon_fixture_observations do

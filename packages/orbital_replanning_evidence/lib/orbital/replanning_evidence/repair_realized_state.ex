@@ -44,7 +44,7 @@ defmodule Orbital.ReplanningEvidence.RepairRealizedState do
       |> normalize_string_list(model_limits)
 
     %{
-      "schema_contract" => "realized_state_snapshot.v2",
+      "schema_contract" => "realized_state_snapshot.v3",
       "activities" => activities,
       "spacecraft_states" => spacecraft_states,
       "metadata" => metadata,
@@ -248,57 +248,20 @@ defmodule Orbital.ReplanningEvidence.RepairRealizedState do
       |> Encoding.encode_value()
       |> normalize_status_value()
 
-    {status, feedback_status, realized_status} =
+    {status, feedback_status, _realized_status} =
       activity_status(raw_status, raw_realized_status)
 
     unless status in RealizedStatuses.all() do
       raise ArgumentError, "unsupported realized activity status #{inspect(status)}"
     end
 
-    %{
-      "schema_contract" => "realized_activity.v1",
-      "id" => Encoding.encode_value(Map.fetch!(activity, "id")),
-      "status" => status,
-      "actual_starts_at_s" =>
-        Map.get(activity, "actual_starts_at_s") || Map.get(activity, "actual_start_s"),
-      "actual_ends_at_s" =>
-        Map.get(activity, "actual_ends_at_s") || Map.get(activity, "actual_end_s"),
-      "completed_fraction" => Map.get(activity, "completed_fraction"),
-      "reason" => Map.get(activity, "reason"),
-      "feedback_status" => feedback_status,
-      "realized_status" => realized_status,
-      "metadata" => Map.get(activity, "metadata", %{})
-    }
-    |> Map.merge(activity_passthrough_context(activity))
-    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
-    |> Map.new()
-  end
-
-  defp activity_passthrough_context(activity) do
     activity
-    |> Map.take([
-      "type",
-      "direction",
-      "ground_station_id",
-      "station_availability",
-      "station_contention_status",
-      "station_calendar_entry_id",
-      "station_calendar_directions",
-      "station_calendar_status",
-      "station_calendar_overlap_count",
-      "station_calendar_overlap_entry_ids",
-      "station_calendar_overlap_availabilities",
-      "station_calendar_trust_boundary_status",
-      "station_reservation_id",
-      "station_reserved_by",
-      "station_reservation_status",
-      "station_reservation_match_status",
-      "trust_boundary",
-      "provenance",
-      "source_station_calendar_entry",
-      "source_station_calendar_overlaps"
-    ])
-    |> Encoding.compact_map()
+    |> Map.take(Orbital.Activity.RealizedActivitySpec.field_names())
+    |> Map.put("schema_contract", "realized_activity.v2")
+    |> Map.put("id", Encoding.encode_value(Map.fetch!(activity, "id")))
+    |> Map.put("status", if(status == "cancelled", do: "canceled", else: status))
+    |> put_if_present("feedback_status", feedback_status)
+    |> Map.reject(fn {_, value} -> is_nil(value) end)
   end
 
   def activity_status(status, realized_status) do

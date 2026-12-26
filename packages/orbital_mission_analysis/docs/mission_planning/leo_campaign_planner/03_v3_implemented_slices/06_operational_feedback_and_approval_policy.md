@@ -29,7 +29,7 @@ when they carry realized provider factors, and standalone realized-activity rows
 replay directly into V3 operational feedback when they carry provider execution
 factors; realized-state snapshots replay their embedded activities through the
 same path. V2 repair snapshots
-also carry `realized_state_snapshot.v2` and `realized_activity.v1` contracts so
+also carry `realized_state_snapshot.v3` and `realized_activity.v2` contracts so
 planned-vs-realized feedback can preserve source planned and realized activity
 context through review and import gates without mutating the source schedule.
 Cadence-sourced execution feedback can be validated independently before repair.

@@ -8,6 +8,11 @@ defmodule Orbital.Timeline.Feedback do
   """
 
   @schema_contract "timeline_feedback_report.v2"
+  @frequencies ~w(status feedback_kind match_strategy scheduler_handoff_status planned_protection_decision)
+  @summary_counts ~w(execution_uncertainty_declared_count execution_uncertainty_missing_count operational_feedback_excluded_count)
+  @source_counts Enum.map(@frequencies, &(&1 <> "_counts")) ++ @summary_counts
+  @totals ~w(row_count duplicate_realized_match_count duplicate_realized_feedback_count ambiguous_timeline_match_count ambiguous_timeline_feedback_count) ++
+            @summary_counts
   @activity_state_schema_contract "timeline_activity_state.v2"
   @report_statuses Orbital.Timeline.FeedbackVocabulary.report_statuses()
   @match_strategies Orbital.Timeline.FeedbackVocabulary.match_strategies()
@@ -218,106 +223,211 @@ defmodule Orbital.Timeline.Feedback do
 
   def reconciliation(planned_activities, realized_activities, opts)
       when is_list(planned_activities) and is_list(realized_activities) and is_list(opts) do
-    validate_missing_dependencies? = Keyword.get(opts, :validate_missing_dependencies?, false)
-    timing_variance_threshold_s = timing_variance_threshold(opts)
-    planned = normalize_planned_rows(planned_activities, validate_missing_dependencies?)
-    realized = normalize_realized_rows(realized_activities)
-
-    planned_by_id = Map.new(planned, &{&1["id"], &1})
-    planned_by_timeline_id = planned_by_timeline_id(planned)
-
-    realized_by_planned_id =
-      realized
-      |> Enum.reduce(%{}, fn realized_row, matched_rows ->
-        {planned_id, strategy, ambiguity} =
-          realized_match(realized_row, planned_by_id, planned_by_timeline_id)
-
-        matched_row =
-          realized_row
-          |> Map.put("match_strategy", strategy)
-          |> Map.merge(ambiguity || %{})
-          |> put_realized_match_context(planned_id, strategy, ambiguity)
-
-        Map.update(matched_rows, planned_id, [matched_row], &[matched_row | &1])
-      end)
-      |> Map.new(fn {planned_id, realized_rows} ->
-        {planned_id, Enum.sort_by(realized_rows, & &1["id"])}
-      end)
-
-    rows =
-      (Map.keys(planned_by_id) ++ Map.keys(realized_by_planned_id))
-      |> Enum.uniq()
-      |> Enum.sort()
-      |> Enum.map(
-        &reconciliation_row(
-          &1,
-          planned_by_id,
-          realized_by_planned_id,
-          timing_variance_threshold_s
-        )
-      )
-
-    status_counts = status_counts(rows)
-    feedback_kind_counts = count_by(rows, "feedback_kind")
-    match_strategy_counts = count_by(rows, "match_strategy")
-    scheduler_handoff_status_counts = count_by(rows, "scheduler_handoff_status")
-    planned_protection_decision_counts = count_by(rows, "planned_protection_decision")
-    execution_uncertainty_declared_count = execution_uncertainty_status_count(rows, "declared")
-    execution_uncertainty_missing_count = execution_uncertainty_status_count(rows, "missing")
-    operational_feedback_excluded_count = Enum.count(rows, &operational_feedback_excluded?/1)
-    operational_feedback = operational_feedback(rows)
-
-    operational_feedback_provenance =
-      operational_feedback_provenance(rows, operational_feedback, %{
-        "source_report_status_counts" => status_counts,
-        "source_feedback_kind_counts" => feedback_kind_counts,
-        "source_match_strategy_counts" => match_strategy_counts,
-        "source_scheduler_handoff_status_counts" => scheduler_handoff_status_counts,
-        "source_planned_protection_decision_counts" => planned_protection_decision_counts,
-        "source_execution_uncertainty_declared_count" => execution_uncertainty_declared_count,
-        "source_execution_uncertainty_missing_count" => execution_uncertainty_missing_count,
-        "source_operational_feedback_excluded_count" => operational_feedback_excluded_count
-      })
-
-    %{
-      "schema_contract" => @schema_contract,
-      "model" => "planned_vs_realized_activity_reconciliation",
-      "planned_count" => length(planned),
-      "realized_count" => length(realized),
-      "row_count" => length(rows),
-      "duplicate_realized_match_count" => duplicate_realized_match_count(rows),
-      "duplicate_realized_feedback_count" => duplicate_realized_feedback_count(rows),
-      "ambiguous_timeline_match_count" => ambiguous_timeline_match_count(rows),
-      "ambiguous_timeline_feedback_count" => ambiguous_timeline_feedback_count(rows),
-      "status_counts" => status_counts,
-      "feedback_kind_counts" => feedback_kind_counts,
-      "match_strategy_counts" => match_strategy_counts,
-      "scheduler_handoff_status_counts" => scheduler_handoff_status_counts,
-      "planned_protection_decision_counts" => planned_protection_decision_counts,
-      "execution_uncertainty_declared_count" => execution_uncertainty_declared_count,
-      "execution_uncertainty_missing_count" => execution_uncertainty_missing_count,
-      "operational_feedback_excluded_count" => operational_feedback_excluded_count,
-      "operational_feedback" => operational_feedback,
-      "model_limits" => model_limits(),
-      "rows" => rows,
-      "assumptions" =>
-        %{
-          "identity_match" =>
-            "planned.id matches realized.planned_activity_id, realized.timeline_id, or realized.id; duplicate planned timeline identities are review-gated as ambiguous",
-          "timing_delta" => "actual time minus planned time when both are declared",
-          "boundary" => "report_only_no_schedule_mutation",
-          "dependency_model" =>
-            "planned dependencies and exclusivity are checked inside the artifact when referenced rows are present; missing dependency checks are opt-in and schedules are not mutated",
-          "missing_dependency_validation" =>
-            if(validate_missing_dependencies?, do: "enabled", else: "disabled")
-        }
-        |> maybe_put("timing_variance_threshold_s", timing_variance_threshold_s)
-    }
-    |> maybe_put("operational_feedback_provenance", operational_feedback_provenance)
+    source = fn _pass, _revision -> Stream.map(realized_activities, &{&1, nil}) end
+    {report, rows} = reduce(planned_activities, source, [], &[&1 | &2], opts)
+    Map.put(report, "rows", Enum.sort_by(rows, & &1["activity_id"]))
   end
 
-  def reconciliation(_planned_activities, _realized_activities, _opts),
+  def reconciliation(_, _, _),
     do: raise(ArgumentError, "planned and realized activities must be lists")
+
+  @doc false
+  def reduce(activities, source, initial, sink, opts) do
+    # Short-lived JSON chunks and canonical bytes can trigger binary heap
+    # collections that repeatedly copy the entire live plan and index. Allow
+    # up to 8 MiB between those collections, without reserving a larger heap.
+    {:garbage_collection, settings} = Process.info(self(), :garbage_collection)
+    previous = settings[:min_bin_vheap_size]
+    floor = div(8 * 1024 * 1024, :erlang.system_info(:wordsize))
+
+    if previous < floor do
+      Process.flag(:min_bin_vheap_size, floor)
+
+      try do
+        reconcile_rows(activities, source, initial, sink, opts)
+      after
+        Process.flag(:min_bin_vheap_size, previous)
+      end
+    else
+      reconcile_rows(activities, source, initial, sink, opts)
+    end
+  end
+
+  defp reconcile_rows(activities, source, initial, sink, opts) do
+    validate_missing_dependencies? = Keyword.get(opts, :validate_missing_dependencies?, false)
+    timing_variance_threshold_s = timing_variance_threshold(opts)
+
+    normalized =
+      Orbital.Activity.Timeline.Normalize.normalize_activities(activities,
+        validate_missing_dependencies?: validate_missing_dependencies?
+      )
+
+    revision =
+      if opts[:pin_plan],
+        do: Orbital.Timeline.Transitions.RevisionReplay.normalized_revision_id(normalized)
+
+    planned = normalize_planned_rows(activities, normalized)
+    plan = {Map.new(planned, &{&1["id"], &1}), planned_by_timeline_id(planned)}
+
+    {index, digests, n} =
+      source.(:index, revision)
+      |> Stream.with_index(1)
+      |> Enum.reduce({%{}, [], 0}, fn {{input, digest}, i}, {index, hashes, _} ->
+        key = match_key(input, i, plan)
+        {Map.update(index, key, {1, i}, fn {n, _} -> {n + 1, i} end), [{digest, key} | hashes], i}
+      end)
+
+    specs = OperationalFeedbackSummary.trust_specs(operational_feedback_summary_config())
+
+    start =
+      {counts(), OperationalFeedbackSummary.new(specs), OperationalFeedbackProvenance.new(),
+       initial}
+
+    emit = fn key, matches, acc ->
+      row = reconciliation_row(key, elem(plan, 0), matches, timing_variance_threshold_s)
+      fold(row, acc, specs, sink)
+    end
+
+    {acc, _, remaining} =
+      source.(:emit, revision)
+      |> Stream.with_index(1)
+      |> Enum.reduce({start, %{}, Enum.reverse(digests)}, fn {{input, digest}, i},
+                                                             {acc, groups, hashes} ->
+        case hashes do
+          [{^digest, key} | rest] ->
+            raw = {input, i}
+
+            case Map.fetch!(index, key) do
+              {1, _} ->
+                {emit.(key, [matched_row(raw, plan)], acc), groups, rest}
+
+              {_, ^i} ->
+                {previous, groups} = Map.pop!(groups, key)
+
+                matches =
+                  [raw | previous] |> Enum.map(&matched_row(&1, plan)) |> Enum.sort_by(& &1["id"])
+
+                {emit.(key, matches, acc), groups, rest}
+
+              _ ->
+                {acc, Map.update(groups, key, [raw], &[raw | &1]), rest}
+            end
+
+          _ ->
+            throw({:changed_feedback_source, i})
+        end
+      end)
+
+    if remaining != [], do: throw({:changed_feedback_source, n - length(remaining) + 1})
+
+    {counts, summary, provenance, result} =
+      elem(plan, 0)
+      |> Map.keys()
+      |> Enum.reject(&Map.has_key?(index, &1))
+      |> Enum.sort()
+      |> Enum.reduce(acc, &emit.(&1, [], &2))
+
+    feedback = OperationalFeedbackSummary.finish(summary)
+
+    source_counts =
+      Map.new(@source_counts, fn key ->
+        {if(key == "status_counts", do: "source_report_status_counts", else: "source_" <> key),
+         counts[key]}
+      end)
+
+    origin =
+      OperationalFeedbackProvenance.build(provenance, feedback, source_counts, @schema_contract)
+
+    report =
+      %{
+        "schema_contract" => @schema_contract,
+        "model" => "planned_vs_realized_activity_reconciliation",
+        "planned_count" => length(activities),
+        "realized_count" => n,
+        "operational_feedback" => feedback,
+        "model_limits" => model_limits(),
+        "assumptions" =>
+          %{
+            "identity_match" =>
+              "planned.id matches realized.planned_activity_id, realized.timeline_id, or realized.id; duplicate planned timeline identities are review-gated as ambiguous",
+            "timing_delta" => "actual time minus planned time when both are declared",
+            "boundary" => "report_only_no_schedule_mutation",
+            "dependency_model" =>
+              "planned dependencies and exclusivity are checked inside the artifact when referenced rows are present; missing dependency checks are opt-in and schedules are not mutated",
+            "missing_dependency_validation" =>
+              if(validate_missing_dependencies?, do: "enabled", else: "disabled")
+          }
+          |> maybe_put("timing_variance_threshold_s", timing_variance_threshold_s)
+      }
+      |> Map.merge(counts)
+      |> maybe_put("operational_feedback_provenance", origin)
+
+    {report, result}
+  end
+
+  defp matched_row(raw, {ids, timelines}) do
+    row = realized_input_to_row(raw)
+    {key, strategy, ambiguity} = realized_match(row, ids, timelines)
+
+    row
+    |> Map.put("match_strategy", strategy)
+    |> Map.merge(ambiguity || %{})
+    |> put_realized_match_context(key, strategy, ambiguity)
+  end
+
+  defp match_key(%{"manifest_id" => _, "planned_activity_id" => id}, _, _), do: id
+
+  defp match_key(input, i, {ids, timelines}) do
+    {id, _, _} = realized_match(realized_input_to_row({input, i}), ids, timelines)
+    id
+  end
+
+  defp counts do
+    Map.merge(Map.new(@frequencies, &{&1 <> "_counts", %{}}), Map.new(@totals, &{&1, 0}))
+  end
+
+  defp fold(row, {counts, summary, provenance, result}, specs, sink) do
+    counts =
+      Enum.reduce(@frequencies, counts, fn key, acc ->
+        case row[key] do
+          nil ->
+            acc
+
+          value ->
+            Map.update!(acc, key <> "_counts", &Map.update(&1, value, 1, fn n -> n + 1 end))
+        end
+      end)
+
+    duplicates = Map.get(row, "realized_match_count", 1) - 1
+    ambiguous = Map.get(row, "ambiguous_planned_match_count", 0)
+
+    counts =
+      counts
+      |> increment("row_count", 1)
+      |> increment("duplicate_realized_match_count", duplicates > 0)
+      |> increment("duplicate_realized_feedback_count", duplicates)
+      |> increment(
+        "ambiguous_timeline_match_count",
+        row["match_strategy"] == "ambiguous_timeline_id"
+      )
+      |> increment("ambiguous_timeline_feedback_count", if(ambiguous > 1, do: ambiguous, else: 0))
+      |> increment(
+        "execution_uncertainty_declared_count",
+        row["execution_uncertainty_status"] == "declared"
+      )
+      |> increment(
+        "execution_uncertainty_missing_count",
+        row["execution_uncertainty_status"] == "missing"
+      )
+      |> increment("operational_feedback_excluded_count", FeedbackAggregation.excluded?(row))
+
+    {counts, OperationalFeedbackSummary.add(summary, row, specs),
+     OperationalFeedbackProvenance.add(provenance, row, specs), sink.(row, result)}
+  end
+
+  defp increment(map, _, x) when x in [false, 0], do: map
+  defp increment(map, key, true), do: increment(map, key, 1)
+  defp increment(map, key, n), do: Map.update!(map, key, &(&1 + n))
 
   @doc """
   Normalizes one realized activity feedback row into the report-compatible shape.
@@ -411,16 +521,6 @@ defmodule Orbital.Timeline.Feedback do
   def operational_feedback(_report_or_rows),
     do: raise(ArgumentError, "timeline feedback report or rows are required")
 
-  defp operational_feedback_provenance(rows, operational_feedback, source_counts) do
-    OperationalFeedbackProvenance.build(
-      rows,
-      operational_feedback,
-      source_counts,
-      @schema_contract,
-      OperationalFeedbackSummary.trust_specs(operational_feedback_summary_config())
-    )
-  end
-
   defp operational_feedback_summary_config do
     %{
       realized_completion_statuses: @realized_completion_statuses,
@@ -445,16 +545,9 @@ defmodule Orbital.Timeline.Feedback do
   defp realized_input_to_row({%{} = activity, sequence}) do
     source_activity = stringify_keys(activity)
 
-    activity =
-      source_activity
-      |> normalize_realized_activity_type_alias()
-      |> normalize_realized_activity_direction_alias()
+    activity = normalize_realized_activity_direction_alias(source_activity)
 
-    invalid_sections =
-      invalid_realized_feedback_unit_interval_sections(activity) ++
-        invalid_realized_feedback_nonnegative_number_sections(activity)
-
-    feedback_activity = sanitize_realized_feedback_unit_interval_values(activity)
+    {feedback_activity, invalid_sections} = RealizedFeedbackValidation.sanitize(activity)
 
     case realized_input_identity_issue(activity) do
       nil ->
@@ -481,19 +574,6 @@ defmodule Orbital.Timeline.Feedback do
     )
   end
 
-  defp normalize_realized_activity_type_alias(%{} = activity) do
-    cond do
-      present_string?(Map.get(activity, "type")) ->
-        activity
-
-      present_string?(Map.get(activity, "activity_type")) ->
-        Map.put(activity, "type", String.trim(Map.get(activity, "activity_type")))
-
-      true ->
-        activity
-    end
-  end
-
   defp normalize_realized_activity_direction_alias(%{} = activity) do
     case Map.get(activity, "direction") do
       direction when is_binary(direction) ->
@@ -507,20 +587,12 @@ defmodule Orbital.Timeline.Feedback do
     end
   end
 
-  defp normalize_planned_rows(rows, validate_missing_dependencies?) do
-    normalized_timeline_rows =
-      Orbital.Activity.Timeline.Normalize.normalize_activities(rows,
-        validate_missing_dependencies?: validate_missing_dependencies?
-      )
-
-    rows
-    |> Enum.zip(normalized_timeline_rows)
-    |> Enum.map(fn {activity, timeline_row} ->
+  defp normalize_planned_rows(rows, normalized_timeline_rows) do
+    # Only ambiguous timeline groups and the final output need ordering.
+    Enum.zip_with(rows, normalized_timeline_rows, fn activity, timeline_row ->
       activity = planned_activity_for_timeline_row(activity, timeline_row)
-
       planned_row(activity, timeline_row)
     end)
-    |> Enum.sort_by(& &1["id"])
   end
 
   defp planned_activity_for_timeline_row(_activity, %{"invalid_activity_input" => true} = row),
@@ -711,90 +783,30 @@ defmodule Orbital.Timeline.Feedback do
     |> compact_map()
   end
 
-  defp realized_row(%{} = activity, source_activity, invalid_sections) do
-    activity = stringify_keys(activity)
-    source_activity = source_activity || activity
+  defp realized_row(activity, source_activity, invalid_sections) do
     status = realized_status(activity)
-    feedback_status = realized_feedback_status(activity)
-
     id = realized_id!(activity)
 
-    planned_activity_id =
-      identifier(activity, "planned_activity_id") || identifier(activity, "activity_id")
+    planned_id =
+      identifier(activity, "planned_activity_id")
 
     timeline_id =
-      identifier(activity, "timeline_id") || get_in(activity, ["metadata", "timeline_id"])
+      identifier(activity, "timeline_id")
 
-    %{
+    context = realized_activity_context(id, planned_id, timeline_id, status, activity)
+
+    context
+    |> Map.drop(["activity_id", "activity_type"])
+    |> Map.merge(%{
       "id" => id,
-      "source_activity" => source_activity,
+      "source_activity" => source_activity || activity,
       "realized_activity_id" =>
         identifier(activity, "id") || identifier(activity, "realized_activity_id"),
-      "planned_activity_id" => planned_activity_id,
-      "timeline_id" => timeline_id,
-      "status" => status,
-      "feedback_status" => feedback_status,
-      "actual_starts_at_s" => first_number(activity, ["actual_starts_at_s", "actual_start_s"]),
-      "actual_ends_at_s" => first_number(activity, ["actual_ends_at_s", "actual_end_s"]),
-      "type" => Map.get(activity, "type"),
-      "direction" => Map.get(activity, "direction"),
-      "ground_station_id" => activity_ground_station_id(activity),
-      "spacecraft_id" => activity_spacecraft_id(activity),
-      "target_id" => activity_target_id(activity),
-      "resource_id" => first_identifier(activity, ["resource_id", "resource"]),
-      "target_priority" =>
-        first_number(activity, ["target_priority", ["metadata", "target_priority"]]),
-      "timeline_identity" =>
-        realized_timeline_identity(id, planned_activity_id, timeline_id, activity),
-      "approval_status" => first_string(activity, ["approval_status", "approval_state"]),
-      "locked" => realized_activity_locked(activity),
-      "executed" => realized_activity_executed(activity),
-      "execution_status" => first_string(activity, ["execution_status", "execution_state"]),
-      "source_window_id" =>
-        Map.get(activity, "source_window_id") || get_in(activity, ["source_window", "id"]),
-      "actual_throughput_mb" => actual_throughput_mb(activity),
-      "actual_data_rate_throughput_derivation" =>
-        actual_data_rate_throughput_derivation(activity),
-      "actual_data_volume_mb" => actual_data_volume_mb(activity),
-      "contact_success" => Map.get(activity, "contact_success"),
-      "contact_result" => provider_result_artifact_value(Map.get(activity, "contact_result")),
-      "contact_success_factor" => realized_contact_success_factor(activity),
-      "contact_success_factor_source" => realized_contact_success_factor_source(activity),
-      "command_success" => Map.get(activity, "command_success"),
-      "command_success_factor" => realized_command_success_factor(activity),
-      "command_success_factor_source" => realized_command_success_factor_source(activity),
-      "observation_success_factor" => realized_observation_success_factor(activity),
-      "observation_success_factor_source" => realized_observation_success_factor_source(activity),
-      "observation_success" => Map.get(activity, "observation_success"),
-      "observation_result" =>
-        provider_result_artifact_value(Map.get(activity, "observation_result")),
-      "feedback_weight" => normalized_feedback_weight(activity),
-      "feedback_weight_source" => normalized_feedback_weight_source(activity),
-      "maneuver_success_factor" =>
-        first_unit_interval_number(activity, [
-          "maneuver_success_factor",
-          ["metadata", "maneuver_success_factor"]
-        ]),
-      "maneuver_success_factor_source" =>
-        Map.get(activity, "maneuver_success_factor_source") ||
-          get_in(activity, ["metadata", "maneuver_success_factor_source"]),
-      "maneuver_success" => Map.get(activity, "maneuver_success"),
-      "delta_v_km_s" => maneuver_delta_v(activity),
-      "delta_v_magnitude_km_s" => vector_norm(maneuver_delta_v(activity)),
-      "maneuver_result" => provider_result_artifact_value(Map.get(activity, "maneuver_result")),
-      "command_result" => provider_result_artifact_value(Map.get(activity, "command_result")),
-      "completed_fraction" => normalized_completed_fraction(activity),
-      "reason" => Map.get(activity, "reason"),
-      "realized_activity_context" =>
-        realized_activity_context(id, planned_activity_id, timeline_id, status, activity)
-    }
-    |> Map.merge(link_context(activity))
-    |> Map.merge(station_calendar_context(activity))
-    |> Map.merge(activity_execution_uncertainty_context(activity))
-    |> Map.merge(operational_context(activity))
-    |> Map.merge(thermal_context(activity))
-    |> Map.merge(realized_product_context(activity))
-    |> Map.merge(realized_provider_context(activity))
+      "type" => activity["type"],
+      "observation_success" => activity["observation_success"],
+      "observation_result" => provider_result_artifact_value(activity["observation_result"]),
+      "realized_activity_context" => context
+    })
     |> compact_map()
     |> put_invalid_realized_feedback_sections(invalid_sections)
   end
@@ -831,15 +843,6 @@ defmodule Orbital.Timeline.Feedback do
     }
     |> compact_map()
   end
-
-  defp invalid_realized_feedback_unit_interval_sections(activity),
-    do: RealizedFeedbackValidation.invalid_realized_feedback_unit_interval_sections(activity)
-
-  defp invalid_realized_feedback_nonnegative_number_sections(activity),
-    do: RealizedFeedbackValidation.invalid_realized_feedback_nonnegative_number_sections(activity)
-
-  defp sanitize_realized_feedback_unit_interval_values(activity),
-    do: RealizedFeedbackValidation.sanitize_realized_feedback_unit_interval_values(activity)
 
   defp put_invalid_realized_feedback_sections(row, invalid_sections),
     do: RealizedFeedbackValidation.put_invalid_realized_feedback_sections(row, invalid_sections)
@@ -908,24 +911,22 @@ defmodule Orbital.Timeline.Feedback do
       "timeline_id" => timeline_id,
       "activity_type" => Map.get(activity, "type"),
       "status" => status,
-      "feedback_status" => realized_feedback_status(activity),
+      "feedback_status" => activity["feedback_status"] || realized_feedback_status(activity),
       "direction" => Map.get(activity, "direction"),
-      "ground_station_id" => activity_ground_station_id(activity),
-      "spacecraft_id" => activity_spacecraft_id(activity),
-      "target_id" => activity_target_id(activity),
-      "resource_id" => first_identifier(activity, ["resource_id", "resource"]),
-      "target_priority" =>
-        first_number(activity, ["target_priority", ["metadata", "target_priority"]]),
+      "ground_station_id" => identifier(activity, "ground_station_id"),
+      "spacecraft_id" => identifier(activity, "spacecraft_id"),
+      "target_id" => identifier(activity, "target_id"),
+      "resource_id" => identifier(activity, "resource_id"),
+      "target_priority" => first_number(activity, ["target_priority"]),
       "timeline_identity" =>
         realized_timeline_identity(id, planned_activity_id, timeline_id, activity),
-      "approval_status" => first_string(activity, ["approval_status", "approval_state"]),
+      "approval_status" => activity["approval_status"],
       "locked" => realized_activity_locked(activity),
       "executed" => realized_activity_executed(activity),
-      "execution_status" => first_string(activity, ["execution_status", "execution_state"]),
-      "source_window_id" =>
-        Map.get(activity, "source_window_id") || get_in(activity, ["source_window", "id"]),
-      "actual_starts_at_s" => first_number(activity, ["actual_starts_at_s", "actual_start_s"]),
-      "actual_ends_at_s" => first_number(activity, ["actual_ends_at_s", "actual_end_s"]),
+      "execution_status" => activity["execution_status"],
+      "source_window_id" => Map.get(activity, "source_window_id"),
+      "actual_starts_at_s" => first_number(activity, ["actual_starts_at_s"]),
+      "actual_ends_at_s" => first_number(activity, ["actual_ends_at_s"]),
       "actual_throughput_mb" => actual_throughput_mb(activity),
       "actual_data_rate_throughput_derivation" =>
         actual_data_rate_throughput_derivation(activity),
@@ -942,13 +943,8 @@ defmodule Orbital.Timeline.Feedback do
       "feedback_weight" => normalized_feedback_weight(activity),
       "feedback_weight_source" => normalized_feedback_weight_source(activity),
       "maneuver_success_factor" =>
-        first_unit_interval_number(activity, [
-          "maneuver_success_factor",
-          ["metadata", "maneuver_success_factor"]
-        ]),
-      "maneuver_success_factor_source" =>
-        Map.get(activity, "maneuver_success_factor_source") ||
-          get_in(activity, ["metadata", "maneuver_success_factor_source"]),
+        SuccessFactor.unit_interval_number_or_nil(activity["maneuver_success_factor"]),
+      "maneuver_success_factor_source" => activity["maneuver_success_factor_source"],
       "maneuver_success" => Map.get(activity, "maneuver_success"),
       "command_result" => provider_result_artifact_value(Map.get(activity, "command_result")),
       "maneuver_result" => provider_result_artifact_value(Map.get(activity, "maneuver_result")),
@@ -1037,13 +1033,13 @@ defmodule Orbital.Timeline.Feedback do
 
   defp realized_product_context(activity) do
     %{
-      "collection_id" => first_identifier(activity, ["collection_id", "collection"]),
-      "product_id" => first_identifier(activity, ["product_id", "data_product_id"]),
+      "collection_id" => identifier(activity, "collection_id"),
+      "product_id" => identifier(activity, "product_id"),
       "product_ids" =>
-        first_value(activity, ["product_ids", "data_product_ids"])
+        activity["product_ids"]
         |> normalize_id_list(["id", "product_id", "data_product_id"]),
-      "payload_id" => first_identifier(activity, ["payload_id", "payload"]),
-      "instrument_id" => first_identifier(activity, ["instrument_id", "instrument"]),
+      "payload_id" => identifier(activity, "payload_id"),
+      "instrument_id" => identifier(activity, "instrument_id"),
       "actual_data_volume_mb" => actual_data_volume_mb(activity),
       "data_volume_mb" => actual_data_volume_mb(activity),
       "required_downlink_mb" => first_number(activity, ["required_downlink_mb"])
@@ -1057,20 +1053,11 @@ defmodule Orbital.Timeline.Feedback do
 
     %{
       "source" => Map.get(activity, "source"),
-      "provider" => Map.get(activity, "provider") || Map.get(activity, "provider_id"),
-      "source_quality" =>
-        first_string(activity, [
-          "source_quality",
-          "quality",
-          "quality_level",
-          ["provenance", "source_quality"],
-          ["metadata", "source_quality"],
-          ["metadata", "quality"]
-        ]),
-      "adapter" => Map.get(activity, "adapter") || Map.get(activity, "import_adapter"),
+      "provider" => Map.get(activity, "provider"),
+      "source_quality" => activity["source_quality"],
+      "adapter" => Map.get(activity, "adapter"),
       "adapter_version" => Map.get(activity, "adapter_version"),
-      "external_id" =>
-        identifier(activity, "external_id") || identifier(activity, "provider_activity_id"),
+      "external_id" => identifier(activity, "external_id"),
       "schema_contract" =>
         Map.get(activity, "schema_contract") || Map.get(scheduler_handoff, "schema_contract"),
       "trust_boundary" =>
@@ -1104,9 +1091,8 @@ defmodule Orbital.Timeline.Feedback do
       "activity_type" => Map.get(activity, "type"),
       "scenario_id" => Map.get(activity, "scenario_id"),
       "subject_id" =>
-        activity_ground_station_id(activity) ||
-          activity_target_id(activity) ||
-          activity_spacecraft_id(activity),
+        identifier(activity, "ground_station_id") || identifier(activity, "target_id") ||
+          identifier(activity, "spacecraft_id"),
       "source_window_id" =>
         Map.get(activity, "source_window_id") || get_in(activity, ["source_window", "id"])
     }
@@ -1149,6 +1135,15 @@ defmodule Orbital.Timeline.Feedback do
     end)
   end
 
+  defp realized_match(
+         %{"source_activity" => %{"manifest_id" => _, "planned_activity_id" => id}},
+         planned,
+         _
+       ) do
+    {id, if(Map.has_key?(planned, id), do: "planned_activity_id", else: "unmatched_realized"),
+     nil}
+  end
+
   defp realized_match(realized, planned_by_id, planned_by_timeline_id) do
     planned_activity_id = Map.get(realized, "planned_activity_id")
     timeline_id = Map.get(realized, "timeline_id")
@@ -1185,9 +1180,8 @@ defmodule Orbital.Timeline.Feedback do
     }
   end
 
-  defp reconciliation_row(id, planned_by_id, realized_by_id, timing_variance_threshold_s) do
+  defp reconciliation_row(id, planned_by_id, realized_matches, timing_variance_threshold_s) do
     planned = Map.get(planned_by_id, id)
-    realized_matches = Map.get(realized_by_id, id, [])
     realized = List.first(realized_matches)
     feedback_kind = feedback_kind(planned, realized)
 
@@ -1250,51 +1244,7 @@ defmodule Orbital.Timeline.Feedback do
 
   defp put_duplicate_realized_feedback(row, _realized_matches), do: row
 
-  defp status_counts(rows) do
-    rows
-    |> Enum.group_by(& &1["status"])
-    |> Map.new(fn {status, status_rows} -> {status, length(status_rows)} end)
-  end
-
-  defp count_by(rows, field) do
-    rows
-    |> Enum.map(&Map.get(&1, field))
-    |> Enum.reject(&is_nil/1)
-    |> Enum.frequencies()
-    |> Enum.sort_by(fn {key, _count} -> key end)
-    |> Map.new()
-  end
-
-  defp execution_uncertainty_status_count(rows, status) do
-    Enum.count(rows, &(Map.get(&1, "execution_uncertainty_status") == status))
-  end
-
-  defp duplicate_realized_match_count(rows) do
-    Enum.count(rows, &(Map.get(&1, "realized_match_count", 0) > 1))
-  end
-
-  defp duplicate_realized_feedback_count(rows) do
-    Enum.reduce(rows, 0, fn row, count ->
-      count + max(Map.get(row, "realized_match_count", 1) - 1, 0)
-    end)
-  end
-
-  defp operational_feedback_excluded?(row), do: FeedbackAggregation.excluded?(row)
-
   defp stable_scalar_identifier(value), do: FeedbackAggregation.stable_identifier(value)
-
-  defp ambiguous_timeline_match_count(rows) do
-    Enum.count(rows, &(&1["match_strategy"] == "ambiguous_timeline_id"))
-  end
-
-  defp ambiguous_timeline_feedback_count(rows) do
-    Enum.reduce(rows, 0, fn row, count ->
-      case row["ambiguous_planned_match_count"] do
-        match_count when is_integer(match_count) and match_count > 1 -> count + match_count
-        _other -> count
-      end
-    end)
-  end
 
   defp value(nil, _key), do: nil
   defp value(map, key), do: Map.get(map, key)
@@ -1342,27 +1292,6 @@ defmodule Orbital.Timeline.Feedback do
        do: "contact"
 
   defp realized_operational_kind(_activity), do: nil
-
-  defp activity_ground_station_id(activity) do
-    [
-      Map.get(activity, "ground_station_id"),
-      Map.get(activity, "station_id"),
-      nested_identity(activity, ["ground_station", "station"], [
-        "ground_station_id",
-        "station_id",
-        "id"
-      ])
-    ]
-    |> Enum.find_value(&stable_scalar_identifier/1)
-  end
-
-  defp activity_target_id(activity) do
-    [
-      Map.get(activity, "target_id"),
-      nested_identity(activity, ["target"], ["target_id", "id"])
-    ]
-    |> Enum.find_value(&stable_scalar_identifier/1)
-  end
 
   defp activity_spacecraft_id(activity) do
     [
@@ -1506,8 +1435,6 @@ defmodule Orbital.Timeline.Feedback do
 
   defp unit_interval_number_or_nil(value),
     do: SuccessFactor.unit_interval_number_or_nil(value)
-
-  defp present_string?(value), do: ArtifactValue.present_string?(value)
 
   defp first_identifier(map, keys),
     do: RealizedIdentity.first_identifier(map, keys, @stable_id_validation)

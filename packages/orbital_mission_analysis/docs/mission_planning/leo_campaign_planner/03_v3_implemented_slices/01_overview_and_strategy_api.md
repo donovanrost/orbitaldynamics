@@ -155,8 +155,8 @@ non-overlapping validated candidate windows first and uses an
   row-derived `branch_event_trust_boundary_status_counts` whose keys are
   limited to `declared` / `missing` and whose values must add up to
   `branch_event_count`.
-  Standalone `proposed_contact.v2`, `realized_activity.v1`, and
-  `realized_state_snapshot.v2` activity rows now join planned-activity and
+  Standalone `proposed_contact.v2`, `realized_activity.v2`, and
+  `realized_state_snapshot.v3` activity rows now join planned-activity and
   operational-timeline rows as direct V3 replay inputs for branch-local
   contact-success, station-throughput, observation, command, and maneuver
   pressure, so the scheduler contact and execution-feedback exports can drive refresh

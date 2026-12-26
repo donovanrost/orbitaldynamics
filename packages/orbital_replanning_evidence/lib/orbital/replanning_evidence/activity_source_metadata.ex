@@ -50,7 +50,7 @@ defmodule Orbital.ReplanningEvidence.ActivitySourceMetadata do
     trust_boundaries = realized_activity_source_trust_boundaries(rows)
 
     %{
-      "source_report_contract" => "realized_activity.v1",
+      "source_report_contract" => "realized_activity.v2",
       "source_report_count" => length(rows),
       "source_report_paths" => if(source_paths == [], do: nil, else: source_paths),
       "source_report_row_count" => length(rows),

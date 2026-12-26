@@ -13,6 +13,10 @@ defmodule Orbital.Review.HandoffManifest.Capability do
     review_required_before_import
   )
   def schema_contract, do: @schema_contract
+  # Historical labels remain valid in previously generated evidence.
+  def source_labels,
+    do: describe().supported_sources ++ ~w(realized_activity.v1 realized_state_snapshot.v2)
+
   def schema_version, do: @schema_version
   def accepted_statuses, do: Orbital.Timeline.capabilities().scheduler_handoff_statuses
 
@@ -30,8 +34,8 @@ defmodule Orbital.Review.HandoffManifest.Capability do
         "candidate_refresh.v2",
         "proposed_contact.v2",
         "planned_activity.v2",
-        "realized_activity.v1",
-        "realized_state_snapshot.v2",
+        "realized_activity.v2",
+        "realized_state_snapshot.v3",
         "result_artifact.v2",
         "timeline_feedback_report.v2",
         "operational_timeline_report.v2",

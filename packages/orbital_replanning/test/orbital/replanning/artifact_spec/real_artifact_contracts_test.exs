@@ -18,7 +18,7 @@ defmodule Orbital.Replanning.ArtifactSpec.RealArtifactContractsTest do
 
   alias Orbital.{
     Replanning.PlanDeltaSpec,
-    Campaign.Planner.RealizedActivitySpec,
+    Activity.RealizedActivitySpec,
     Campaign.Planner.RealizedStateSnapshotSpec
   }
 
@@ -68,8 +68,8 @@ defmodule Orbital.Replanning.ArtifactSpec.RealArtifactContractsTest do
     {"freshness_report.v1", FreshnessReportSpec},
     {"invalidated_candidate.v1", InvalidatedCandidateSpec},
     {"plan_delta.v2", PlanDeltaSpec},
-    {"realized_activity.v1", RealizedActivitySpec},
-    {"realized_state_snapshot.v2", RealizedStateSnapshotSpec},
+    {"realized_activity.v2", RealizedActivitySpec},
+    {"realized_state_snapshot.v3", RealizedStateSnapshotSpec},
     {"refresh_budget_report.v1", RefreshBudgetReportSpec},
     {"refreshed_window.v1", RefreshedWindowSpec},
     {"remaining_horizon.v1", RemainingHorizonSpec},

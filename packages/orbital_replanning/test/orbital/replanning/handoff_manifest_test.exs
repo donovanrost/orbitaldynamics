@@ -17,8 +17,8 @@ defmodule Orbital.Replanning.HandoffManifestTest do
                "candidate_refresh.v2",
                "proposed_contact.v2",
                "planned_activity.v2",
-               "realized_activity.v1",
-               "realized_state_snapshot.v2",
+               "realized_activity.v2",
+               "realized_state_snapshot.v3",
                "result_artifact.v2",
                "timeline_feedback_report.v2",
                "operational_timeline_report.v2",
@@ -213,7 +213,9 @@ defmodule Orbital.Replanning.HandoffManifestTest do
     schema_supported_sources =
       get_in(schema, ["properties", "source_artifact_type", "enum"])
 
-    assert Enum.sort([:null | supported_sources]) == Enum.sort(schema_supported_sources)
+    assert Enum.sort(
+             [:null | supported_sources] ++ ~w(realized_activity.v1 realized_state_snapshot.v2)
+           ) == Enum.sort(schema_supported_sources)
 
     schema_actions =
       get_in(schema, ["properties", "rows", "items", "properties", "import_action", "enum"])
@@ -12718,8 +12720,8 @@ defmodule Orbital.Replanning.HandoffManifestTest do
       "candidate_refresh.v2" => {:path, "study_results/candidate_refresh_v1.json"},
       "proposed_contact.v2" => {:path, "study_results/proposed_contact_v2.json"},
       "planned_activity.v2" => {:path, "study_results/planned_activity_v2.json"},
-      "realized_activity.v1" => {:path, "study_results/realized_activity_v1.json"},
-      "realized_state_snapshot.v2" => {:path, "study_results/realized_state_snapshot_v2.json"},
+      "realized_activity.v2" => {:path, "study_results/realized_activity_v2.json"},
+      "realized_state_snapshot.v3" => {:path, "study_results/realized_state_snapshot_v3.json"},
       "timeline_feedback_report.v2" => {:path, "study_results/timeline_feedback_report_v2.json"},
       "operational_timeline_report.v2" =>
         {:path, "study_results/operational_timeline_report_v2.json"},

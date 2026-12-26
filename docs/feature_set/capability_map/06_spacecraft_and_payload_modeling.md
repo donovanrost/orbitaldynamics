@@ -168,7 +168,7 @@ Status: **implemented**.
 - Standalone `candidate_refresh.v2` turns station-scoped collection-latency objectives into the same required-downlink demand fields, score terms, throughput-model context, and activity context used by explicit downlink-completion objectives, including the campaign-compatible `required_throughput_mb`, `required_volume_mb`, and `min_downlink_mb` demand aliases.
 - Declared `ground_network` rows that use `station_id` feed standalone contact filtering, candidate-refresh station capacity/availability annotations, and V3 mission-state derived branch generation instead of being treated as unrelated stations.
 - Candidate refresh treats provider `capacity_percent` / `station_capacity_percent` aliases and nested throughput/capacity/activity context as station-capacity evidence before scoring generated downlinks.
-- `study_manifest.v2` exposes the same alias for campaign and candidate-refresh ground-network inputs while normalizing campaign entries into canonical `ground_station_id` metadata.
+- `study_manifest.v3` exposes the same alias for campaign and candidate-refresh ground-network inputs while normalizing campaign entries into canonical `ground_station_id` metadata.
 - Mission-plan contact activities in study manifests accept `station_id` for downlink, tracking, command, and planned-contact station context while preserving canonical activity metadata.
 
 ### Candidate-refresh fallbacks from mission/accepted state

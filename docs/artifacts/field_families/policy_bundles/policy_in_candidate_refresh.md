@@ -271,7 +271,7 @@ trust boundaries without treating the reports as candidate-selection commands.
 Candidate-refresh manifest inputs may supply
 `operational_feedback.realized_activities` directly; those rows share the
 provider-shaped `target`, `station`, `ground_station`, `spacecraft`, and `satellite` identity objects from
-`realized_activity.v1` and are reconciled into ordinary station, target, and
+`realized_activity.v2` and are reconciled into ordinary station, target, and
 downlink-demand feedback maps during refresh generation, with provenance marking
 the derivation, timeline-feedback contract/row-count identity and trust-boundary
 summary, realized-row count, positive weighted-row count, and

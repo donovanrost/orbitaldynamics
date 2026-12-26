@@ -5,7 +5,7 @@ defmodule Orbital.Replanning.Schema.CampaignRepairRealizedStateSnapshotSourceCon
 
   setup do
     artifact = read_json!("study_results/leo_constellation_campaign_repair_v2.json")
-    source_snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
+    source_snapshot = read_json!("study_results/realized_state_snapshot_v3.json")
 
     artifact =
       artifact
@@ -19,7 +19,7 @@ defmodule Orbital.Replanning.Schema.CampaignRepairRealizedStateSnapshotSourceCon
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Orbital.Artifact.Catalog.validate(artifact)
 
-    assert {:ok, %{"schema_contract" => "realized_state_snapshot.v2"}} =
+    assert {:ok, %{"schema_contract" => "realized_state_snapshot.v3"}} =
              artifact
              |> Map.fetch!(@source_field)
              |> Orbital.Artifact.Catalog.validate()
@@ -50,7 +50,7 @@ defmodule Orbital.Replanning.Schema.CampaignRepairRealizedStateSnapshotSourceCon
     assert {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("campaign_repair.v3")
     assert get_in(schema, ["properties", @source_field, "type"]) == "object"
 
-    assert get_in(schema, ["$defs", "realized_state_snapshot.v2", "type"]) == "object"
+    assert get_in(schema, ["$defs", "realized_state_snapshot.v3", "type"]) == "object"
   end
 
   defp read_json!(path) do

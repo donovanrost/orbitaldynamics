@@ -1,0 +1,11 @@
+{
+  "contract": "tracking_input.v1",
+  "observations": {
+    "schema_contract": "schema_contract",
+    "producer": "producer",
+    "trust_boundary": "trust_boundary",
+    "spacecraft": "spacecraft",
+    "time_system": "time_system",
+    "two_way_scaling": "two_way_scaling"
+  }
+}

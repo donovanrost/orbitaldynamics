@@ -9,7 +9,7 @@ defmodule Orbital.Review.OperatorReview.RealizedActivity do
   def package(activity) do
     {rows, source_artifact_id, provenance} = package_input(activity)
 
-    build_package(rows, "realized_activity.v1", source_artifact_id, provenance)
+    build_package(rows, "realized_activity.v2", source_artifact_id, provenance)
   end
 
   def package_input(activity) do

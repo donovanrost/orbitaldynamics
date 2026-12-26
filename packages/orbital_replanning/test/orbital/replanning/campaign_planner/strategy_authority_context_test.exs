@@ -967,7 +967,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyAuthorityContextTest do
            |> :erlang.term_to_binary([:deterministic])
            |> then(&:crypto.hash(:sha256, &1))
            |> Base.encode16(case: :lower) ==
-             "7dded75630014cb016eb9e38d5d967c11c0f406b955dcedad0324785066f1f4a"
+             "0228a588de73c83c926cd35e2d66ff6b2c941eb0ae2c801ab42074a2b7d9179e"
 
     refute Map.has_key?(legacy, "authority_context")
     refute Map.has_key?(legacy, "authority_context_evaluation")
@@ -1537,7 +1537,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyAuthorityContextTest do
 
   defp canonical_hash_term(value), do: value
 
-  defp strip_snapshot_model_limits(%{"schema_contract" => "realized_state_snapshot.v2"} = value) do
+  defp strip_snapshot_model_limits(%{"schema_contract" => "realized_state_snapshot.v3"} = value) do
     value
     |> Map.delete("model_limits")
     |> Map.new(fn {key, nested_value} -> {key, strip_snapshot_model_limits(nested_value)} end)

@@ -7402,7 +7402,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "number"
 
     assert get_in(schemas, [
-             "realized_state_snapshot.v2",
+             "realized_state_snapshot.v3",
              "properties",
              "activities",
              "items",
@@ -7417,12 +7417,11 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "failed",
              "delayed",
              "canceled",
-             "cancelled",
              "rejected"
            ]
 
     assert get_in(schemas, [
-             "realized_state_snapshot.v2",
+             "realized_state_snapshot.v3",
              "properties",
              "spacecraft_states",
              "items",
@@ -7432,63 +7431,53 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "attitude_target_id",
              "pattern"
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "resource_id",
              "pattern"
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
-             "activity_type",
+             "type",
              "type"
            ]) == "string"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "battery_state_of_charge",
              "type"
            ]) == "number"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "battery_energy_generated_wh",
              "minimum"
            ]) == 0.0
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "payload_available",
              "type"
            ]) == "boolean"
 
-    assert get_in(schemas, [
-             "realized_activity.v1",
-             "properties",
-             "command_authority_status",
-             "type"
-           ]) == "string"
+    refute Map.has_key?(schemas["realized_activity.v2"]["properties"], "command_authority_status")
+
+    refute Map.has_key?(schemas["realized_activity.v2"]["properties"], "command_authorized")
 
     assert get_in(schemas, [
-             "realized_activity.v1",
-             "properties",
-             "command_authorized",
-             "type"
-           ]) == "boolean"
-
-    assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "suppressed_activity_types",
              "items",
@@ -7496,98 +7485,98 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == "string"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "pointing_target_id",
              "pattern"
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "off_nadir_angle_deg",
              "type"
            ]) == "number"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "pointing_confidence",
              "type"
            ]) == "number"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "thermal_zone_id",
              "pattern"
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "actual_temperature_c",
              "type"
            ]) == "number"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "thermal_confidence",
              "type"
            ]) == "number"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "eclipse_overlap_fraction",
              "type"
            ]) == "number"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "lighting_condition",
              "type"
            ]) == "string"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "lighting_confidence",
              "type"
            ]) == ["number", "string"]
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "frequency_band",
              "type"
            ]) == "string"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "data_rate_mbps",
              "type"
            ]) == "number"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "carrier_lock",
              "type"
            ]) == "boolean"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "collection_id",
              "pattern"
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "product_ids",
              "items",
@@ -7595,81 +7584,81 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
            ]) == Schema.identity_policy()["stable_id_pattern"]
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "actual_data_volume_mb",
              "type"
            ]) == "number"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "actual_latency_s",
              "type"
            ]) == "number"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "contact_result",
              "type"
            ]) == "string"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "contact_success_factor",
              "type"
            ]) == "number"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "observation_success",
              "type"
            ]) == "boolean"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "maneuver_success_factor_source",
              "type"
            ]) == "string"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "delta_v_km_s",
              "minItems"
            ]) == 3
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
-             "actual_delta_v_km_s",
+             "delta_v_km_s",
              "maxItems"
            ]) == 3
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "execution_uncertainty",
              "type"
            ]) == "object"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "delta_v_3sigma_km_s",
              "items",
              "type"
            ]) == "number"
 
-    assert get_in(schemas, ["realized_activity.v1", "properties", "roll_deg", "type"]) ==
+    assert get_in(schemas, ["realized_activity.v2", "properties", "roll_deg", "type"]) ==
              "number"
 
     assert get_in(schemas, [
-             "realized_activity.v1",
+             "realized_activity.v2",
              "properties",
              "attitude_confidence",
              "type"

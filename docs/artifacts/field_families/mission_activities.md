@@ -285,7 +285,7 @@ evidence, observation-objective context, collection-latency objective context,
 feedback success evidence, observation/product quality evidence,
 lighting/eclipsing context, source-window and command-window context, Cadence
 import metadata, and dependency/exclusivity arrays in
-`study_manifest.v2.schema.json`;
+`study_manifest.v3.schema.json`;
 manifest-backed activities inherit the parent
 mission-plan ID and spacecraft ID when those scope fields are omitted, and
 conflicting child scope is rejected.

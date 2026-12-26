@@ -24,6 +24,7 @@
    [
      paths: [
        "orbital/activity/planned_activity_spec",
+       "orbital/activity/realized_activity_spec",
        "orbital/activity/template_catalog/template_spec"
      ]
    ]},

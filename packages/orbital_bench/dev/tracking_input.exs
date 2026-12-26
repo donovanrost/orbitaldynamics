@@ -30,6 +30,14 @@ noise = %{range: 1.0}
 for {label, fun} <- [
       decode: fn -> {:ok, _} = Tdm.decode(bytes) end,
       digest: fn -> :crypto.hash(:sha256, bytes) end,
+      # Amortize the path, participant and weather setup over the same segment.
+      segment_setup: fn ->
+        {:ok, []} =
+          Orbital.Estimation.Tdm.measurements(%{seg | observations: []}, sites,
+            spacecraft: input["spacecraft"],
+            noise: noise
+          )
+      end,
       measurements: fn ->
         {:ok, ms} =
           Orbital.Estimation.Tdm.measurements(seg, sites,

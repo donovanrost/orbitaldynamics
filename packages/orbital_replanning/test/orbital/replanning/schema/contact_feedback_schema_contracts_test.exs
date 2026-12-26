@@ -3,14 +3,14 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackSchemaContractsTest do
 
   test "exports nested realized-state and timeline-feedback row schemas" do
     assert {:ok, realized_schema} =
-             Orbital.Artifact.JsonExport.json_schema("realized_state_snapshot.v2")
+             Orbital.Artifact.JsonExport.json_schema("realized_state_snapshot.v3")
 
     activity_schema = get_in(realized_schema, ["properties", "activities", "items"])
 
     assert activity_schema["required"] == ["schema_contract", "id", "status"]
 
     assert get_in(activity_schema, ["properties", "schema_contract", "const"]) ==
-             "realized_activity.v1"
+             "realized_activity.v2"
 
     assert get_in(activity_schema, ["properties", "id", "pattern"]) ==
              Orbital.Artifact.StableIdValidation.pattern()
@@ -23,7 +23,6 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackSchemaContractsTest do
              "failed",
              "delayed",
              "canceled",
-             "cancelled",
              "rejected"
            ]
 
@@ -89,338 +88,14 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackSchemaContractsTest do
              Orbital.Artifact.StableIdValidation.pattern()
 
     assert {:ok, realized_activity_contract_schema} =
-             Orbital.Artifact.JsonExport.json_schema("realized_activity.v1")
+             Orbital.Artifact.JsonExport.json_schema("realized_activity.v2")
 
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "planned_activity_id",
-             "pattern"
-           ]) == Orbital.Artifact.StableIdValidation.pattern()
+    for key <- ~w(properties required allOf additionalProperties) do
+      assert activity_schema[key] == realized_activity_contract_schema[key]
+    end
 
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "resource_id",
-             "pattern"
-           ]) == Orbital.Artifact.StableIdValidation.pattern()
-
-    assert get_in(realized_activity_contract_schema, ["properties", "activity_type", "type"]) ==
-             "string"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "battery_state_of_charge",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "battery_energy_generated_wh",
-             "minimum"
-           ]) == 0.0
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "payload_available",
-             "type"
-           ]) == "boolean"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "suppressed_activity_types",
-             "items",
-             "type"
-           ]) == "string"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "collection_id",
-             "pattern"
-           ]) == Orbital.Artifact.StableIdValidation.pattern()
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "product_ids",
-             "items",
-             "pattern"
-           ]) == Orbital.Artifact.StableIdValidation.pattern()
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "actual_data_volume_mb",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "actual_starts_at_s",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "actual_ends_at_s",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "actual_duration_s",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "actual_data_rate_mbps",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "actual_downlink_rate_mb_s",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "delivered_rate_mb_s",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "actual_latency_s",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "contact_result",
-             "type"
-           ]) == "string"
-
-    Enum.each(
-      [
-        "contact_success_factor",
-        "command_success_factor",
-        "observation_success_factor",
-        "image_quality_score",
-        "eclipse_overlap_fraction",
-        "bit_error_rate",
-        "packet_loss_rate",
-        "frame_loss_rate",
-        "cloud_cover_fraction",
-        "blur_score",
-        "maneuver_success_factor",
-        "battery_state_of_charge"
-      ],
-      fn field ->
-        assert get_in(realized_activity_contract_schema, ["properties", field]) == %{
-                 "type" => "number",
-                 "minimum" => 0.0,
-                 "maximum" => 1.0
-               }
-      end
-    )
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "observation_success",
-             "type"
-           ]) == "boolean"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "maneuver_success_factor_source",
-             "type"
-           ]) == "string"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "feedback_weight",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "completed_fraction",
-             "maximum"
-           ]) == 1.0
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "reason",
-             "type"
-           ]) == "string"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "delta_v_km_s",
-             "items",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "delta_v_km_s",
-             "minItems"
-           ]) == 3
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "execution_uncertainty",
-             "type"
-           ]) == "object"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "execution_uncertainty",
-             "properties",
-             "timing_3sigma_s",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "timing_3sigma_s",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "delta_v_3sigma_km_s",
-             "maxItems"
-           ]) == 3
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "attitude_target_id",
-             "pattern"
-           ]) == Orbital.Artifact.StableIdValidation.pattern()
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "pointing_target_id",
-             "pattern"
-           ]) == Orbital.Artifact.StableIdValidation.pattern()
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "off_nadir_angle_deg",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "pointing_confidence",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "thermal_zone_id",
-             "pattern"
-           ]) == Orbital.Artifact.StableIdValidation.pattern()
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "actual_temperature_c",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "thermal_confidence",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "lighting_condition",
-             "type"
-           ]) == "string"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "lighting_confidence",
-             "type"
-           ]) == ["number", "string"]
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "frequency_band",
-             "type"
-           ]) == "string"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "data_rate_mbps",
-             "type"
-           ]) == "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "carrier_lock",
-             "type"
-           ]) == "boolean"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "command_authority_status",
-             "type"
-           ]) == "string"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "required_authority",
-             "type"
-           ]) == "string"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "command_safety_status",
-             "type"
-           ]) == "string"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "command_authorized",
-             "type"
-           ]) == "boolean"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "command_safety_checked",
-             "type"
-           ]) == "boolean"
-
-    assert get_in(realized_activity_contract_schema, ["properties", "roll_deg", "type"]) ==
-             "number"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "attitude_confidence",
-             "type"
-           ]) == "number"
-
-    Enum.each(["pointing_confidence", "attitude_confidence", "thermal_confidence"], fn field ->
-      assert get_in(realized_activity_contract_schema, ["properties", field]) == %{
-               "type" => "number",
-               "minimum" => 0.0,
-               "maximum" => 1.0
-             }
-    end)
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "received_at",
-             "type"
-           ]) == "string"
-
-    assert get_in(realized_activity_contract_schema, [
-             "properties",
-             "ingested_at",
-             "type"
-           ]) == "string"
+    refute activity_schema["additionalProperties"]
+    assert get_in(activity_schema, ["properties", "deviations", "items", "required"]) == ["kind"]
 
     assert {:ok, feedback_schema} =
              Orbital.Artifact.JsonExport.json_schema("timeline_feedback_report.v2")
@@ -790,18 +465,10 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackSchemaContractsTest do
 
     assert get_in(row_schema, ["properties", "timeline_identity", "type"]) == "object"
 
-    assert get_in(row_schema, ["properties", "realized_activity", "properties", "status", "enum"]) ==
-             [
-               "completed",
-               "executed",
-               "partial",
-               "missed",
-               "failed",
-               "delayed",
-               "canceled",
-               "cancelled",
-               "rejected"
-             ]
+    assert %{"type" => "object", "description" => _} =
+             get_in(row_schema, ["properties", "realized_activity"])
+
+    refute get_in(row_schema, ["properties", "realized_activity", "properties"])
 
     feedback_report = read_json!("study_results/timeline_feedback_report_v2.json")
 

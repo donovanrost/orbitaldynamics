@@ -311,8 +311,25 @@ defmodule Orbital.Campaign.CandidateRefresh.ManifestSection do
   defp candidate_refresh_approval_policy(refresh),
     do: optional_map(refresh, "approval_policy")
 
-  defp candidate_refresh_operational_feedback(refresh),
-    do: optional_map(refresh, "operational_feedback")
+  defp candidate_refresh_operational_feedback(refresh) do
+    with {:ok, feedback} <- optional_map(refresh, "operational_feedback") do
+      path = "candidate_refresh.operational_feedback.realized_activities"
+
+      case Map.get(feedback, "realized_activities", []) do
+        rows when is_list(rows) ->
+          Enum.with_index(rows)
+          |> Enum.reduce_while({:ok, feedback}, fn {row, i}, acc ->
+            case Orbital.Activity.RealizedActivitySpec.issues(row, "#{path}[#{i}]") do
+              [] -> {:cont, acc}
+              [%{"path" => location} | _] -> {:halt, {:error, {:invalid_field, location}}}
+            end
+          end)
+
+        _ ->
+          {:error, {:invalid_field, path}}
+      end
+    end
+  end
 
   defp candidate_refresh_mission_state(%{"mission_state" => %{} = mission_state}),
     do: {:ok, mission_state}

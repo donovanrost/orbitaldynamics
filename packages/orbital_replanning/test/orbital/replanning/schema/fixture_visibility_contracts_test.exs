@@ -169,8 +169,8 @@ defmodule Orbital.Replanning.Schema.FixtureVisibilityContractsTest do
     )
 
     assert_fixture_fields_are_schema_visible(
-      "realized_activity.v1",
-      "study_results/realized_activity_v1.json",
+      "realized_activity.v2",
+      "study_results/realized_activity_v2.json",
       ["properties"]
     )
 

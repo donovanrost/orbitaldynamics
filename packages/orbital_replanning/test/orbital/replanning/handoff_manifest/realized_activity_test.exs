@@ -5,7 +5,7 @@ defmodule Orbital.Replanning.HandoffManifest.RealizedActivityTest do
 
   test "builds import manifest from standalone realized activity" do
     activity = %{
-      "schema_contract" => "realized_activity.v1",
+      "schema_contract" => "realized_activity.v2",
       "id" => "downlink_equator",
       "planned_activity_id" => "downlink_equator",
       "timeline_id" => "timeline:downlink:equator_prime:access:leo_1:equator_prime:1",
@@ -30,22 +30,16 @@ defmodule Orbital.Replanning.HandoffManifest.RealizedActivityTest do
     manifest = HandoffManifest.from_realized_activity(activity)
     assert Orbital.Review.HandoffManifest.manifest(activity) == manifest
 
-    alias_manifest =
-      activity
-      |> Map.delete("type")
-      |> Map.put("activity_type", "downlink")
-      |> HandoffManifest.from_realized_activity()
-
     assert [
              %{
                "activity_id" => "downlink_equator",
                "activity_type" => "downlink",
                "realized_activity_context" => %{"activity_type" => "downlink"}
              }
-           ] = alias_manifest["rows"]
+           ] = manifest["rows"]
 
     assert %{
-             "source_artifact_type" => "realized_activity.v1",
+             "source_artifact_type" => "realized_activity.v2",
              "source_artifact_id" => "downlink_equator",
              "row_count" => 1,
              "import_action_counts" => %{"review_realized_feedback" => 1},
@@ -58,7 +52,7 @@ defmodule Orbital.Replanning.HandoffManifest.RealizedActivityTest do
                  "feedback_status" => "realized_only",
                  "realized_status" => "partial",
                  "realized_source_quality" => "operator_verified",
-                 "realized_activity" => %{"schema_contract" => "realized_activity.v1"},
+                 "realized_activity" => %{"schema_contract" => "realized_activity.v2"},
                  "realized_activity_context" => %{
                    "provider" => "cadence",
                    "source_quality" => "operator_verified",
@@ -75,7 +69,7 @@ defmodule Orbital.Replanning.HandoffManifest.RealizedActivityTest do
 
   test "realized feedback imports reject stale nested source review evidence" do
     activity = %{
-      "schema_contract" => "realized_activity.v1",
+      "schema_contract" => "realized_activity.v2",
       "id" => "downlink_equator",
       "status" => "matched",
       "realized_status" => "failed",
@@ -104,9 +98,9 @@ defmodule Orbital.Replanning.HandoffManifest.RealizedActivityTest do
            )
   end
 
-  test "realized activity import uses provider realized_status from match-state rows" do
+  test "realized activity import flags match-state rows and retains the original evidence" do
     activity = %{
-      "schema_contract" => "realized_activity.v1",
+      "schema_contract" => "realized_activity.v2",
       "id" => "downlink_equator",
       "status" => "matched",
       "realized_status" => "failed",
@@ -123,22 +117,12 @@ defmodule Orbital.Replanning.HandoffManifest.RealizedActivityTest do
 
     assert %{
              "import_action" => "review_realized_feedback",
-             "source_review_action" => "review_unplanned_realization",
-             "activity_id" => "downlink_equator",
+             "source_review_action" => "review_invalid_realized_feedback_input",
              "feedback_status" => "realized_only",
-             "realized_status" => "failed",
-             "contact_success" => false,
-             "status_transition" => %{
-               "to" => "failed",
-               "transition_type" => "added"
-             },
-             "realized_activity_context" => %{
-               "status" => "failed",
-               "feedback_status" => "matched"
-             },
-             "realized_activity" => %{
-               "status" => "matched",
-               "realized_status" => "failed"
+             "import_activity_context" => %{
+               "invalid_realized_feedback_input" => true,
+               "invalid_realized_feedback_input_reason" => "unsupported_realized_status",
+               "source_activity" => ^activity
              }
            } = List.first(manifest["rows"])
 
@@ -147,13 +131,13 @@ defmodule Orbital.Replanning.HandoffManifest.RealizedActivityTest do
   end
 
   test "builds import manifest from realized state snapshot activities" do
-    snapshot = read_json!("study_results/realized_state_snapshot_v2.json")
+    snapshot = read_json!("study_results/realized_state_snapshot_v3.json")
 
     manifest = HandoffManifest.from_realized_state_snapshot(snapshot)
     assert Orbital.Review.HandoffManifest.manifest(snapshot) == manifest
 
     assert %{
-             "source_artifact_type" => "realized_state_snapshot.v2",
+             "source_artifact_type" => "realized_state_snapshot.v3",
              "source_artifact_id" => "realized-state-demo-2026-05-14T00:00:00Z",
              "row_count" => 2,
              "import_action_counts" => %{"review_realized_feedback" => 2},

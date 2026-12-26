@@ -102,7 +102,7 @@ This applies across operational timeline, timeline feedback, timeline diff, oper
 
 ## First-class mission-plan and study-manifest fields
 
-- Typed `Activity` inputs and `study_manifest.v2` mission-plan activities preserve declared product data-volume, required downlink, collection/delivery latency, planned/actual throughput, resource source/trust, provenance, blocking dimension, margins, battery, availability flags, degraded/mode state, incompatible/suppressed activity types, target-priority evidence, feedback success/result evidence, link profile/quality, pointing, attitude, thermal, lighting/eclipsing, and provider-declared observation/product quality evidence as first-class fields, instead of forcing manifest authors to hide it in metadata.
+- Typed `Activity` inputs and `study_manifest.v3` mission-plan activities preserve declared product data-volume, required downlink, collection/delivery latency, planned/actual throughput, resource source/trust, provenance, blocking dimension, margins, battery, availability flags, degraded/mode state, incompatible/suppressed activity types, target-priority evidence, feedback success/result evidence, link profile/quality, pointing, attitude, thermal, lighting/eclipsing, and provider-declared observation/product quality evidence as first-class fields, instead of forcing manifest authors to hide it in metadata.
 - Common provider-style volume, delivery, throughput, RF/link, resource availability, attitude, temperature, lighting, observation-quality, and command-window aliases normalize at typed activity ingress.
 - First-class `attitude` activities copy pointing aliases into explicit attitude context when canonical attitude fields are absent.
 - The study-manifest schema and loader now expose explicit attitude mode/target, roll/pitch/yaw, attitude error/status/model/source/confidence fields rather than relying on pointing aliases alone.
@@ -135,7 +135,7 @@ This applies across operational timeline, timeline feedback, timeline diff, oper
 - Realized feedback normalization also accepts provider-shaped singular `target`, `station`, and `ground_station` objects as identity evidence.
 - It emits canonical `target_id` / `ground_station_id` feedback rows and contexts for planned-vs-realized matching and operational-feedback handoff.
 
-It advertises those identity objects in the exported `realized_activity.v1` JSON Schema, plus:
+It advertises those identity objects in the exported `realized_activity.v2` JSON Schema, plus:
 
 - Resource identity/source/trust/provenance, fuel/power/storage/downlink/battery margins, availability/degraded flags, activity suppression arrays.
 - Declared pointing mode/target, boresight axis.
@@ -172,7 +172,7 @@ It advertises those identity objects in the exported `realized_activity.v1` JSON
 ## Provider result failure routing and status vocabulary
 
 - Operational timeline reports route scalar, comma-delimited, list-valued, and map-valued provider result failure aliases on otherwise completed or executed contacts/commands to terminal-exception review, while preserving schema-safe `contact_result` / `command_result` / `observation_result` values through timeline rows, activity context, operator review, and scheduler-handoff handoff.
-- Timeline-feedback realized statuses now share an exported schema-visible vocabulary with `realized_activity.v1`, with the additional `invalid` sentinel reserved for review-gated malformed feedback rows and executable validation rejecting unknown provider-specific status values in persisted feedback artifacts.
+- Timeline-feedback realized statuses now share an exported schema-visible vocabulary with `realized_activity.v2`, with the additional `invalid` sentinel reserved for review-gated malformed feedback rows and executable validation rejecting unknown provider-specific status values in persisted feedback artifacts.
 
 ## Resource-margin and resource-availability feedback
 

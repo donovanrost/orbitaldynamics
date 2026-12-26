@@ -15,3 +15,7 @@ external workflow.
 - [Command-Window Reports and Operational Timeline Builder](08_mission_activities/command-window-and-timeline-builder.md)
 - [Lifecycle Helpers, Timeline Diffs, and Transitions](08_mission_activities/lifecycle-helpers-diffs-and-transitions.md)
 - [Partial, Near-Term, Later, and Out-of-Scope](08_mission_activities/partial-and-future.md)
+
+[Execution feedback](../../../packages/orbital_campaign/README.md#ingest-execution-feedback)
+can be delivered as JSON Lines bound to a pinned scheduler handoff. The
+analysis reports differences and resource use without modifying the plan.

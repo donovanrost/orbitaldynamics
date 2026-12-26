@@ -3,6 +3,7 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
 
   use Orbital.Artifact.Spec,
     contract: "operator_review_package.v2",
+    revision: 2,
     family: "operator_review_package",
     version: 2,
     nested_contracts: [

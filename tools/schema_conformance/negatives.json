@@ -5,5 +5,15 @@
   {"fixture":"scheduler_handoff_manifest.v2","path":["row_count"],"value":-1,"keyword":"minimum"},
   {"fixture":"timeline_feedback_report.v2","path":["rows",0,"activity_id"],"value":"activity\n","keyword":"pattern"},
   {"fixture":"timeline_feedback_report.v2","path":["rows",0,"planned_activity","id"],"value":"bad id","keyword":"pattern"},
-  {"fixture":"timeline_feedback_report.v2","path":["schema_contract"],"value":"timeline_feedback_report.v1","keyword":"const"}
+  {"fixture":"timeline_feedback_report.v2","path":["schema_contract"],"value":"timeline_feedback_report.v1","keyword":"const"},
+  {"fixture":"realized_activity.v2","path":["unknown"],"keyword":"additionalProperties","value":1,"at":[]},
+  {"fixture":"realized_activity.v2","path":["actual_start_s"],"keyword":"additionalProperties","value":1,"at":[]},
+  {"fixture":"realized_activity.v2","path":["status"],"keyword":"enum","value":"cancelled"},
+  {"fixture":"realized_activity.v2","path":["handoff_row_id"],"keyword":"required","remove":true,"at":[]},
+  {"fixture":"realized_activity.v2","path":["status"],"keyword":"enum","value":"executed"},
+  {"fixture":"realized_activity.v2","path":["status"],"keyword":"required","value":"partial","at":[]},
+  {"fixture":"realized_activity.v2","path":["plan_revision"],"keyword":"pattern","value":"bad"},
+  {"fixture":"tracking_input.v1","path":["tdm","ref"],"keyword":"oneOf","value":"pass","at":["tdm"]},
+  {"fixture":"tracking_input.v1","path":["tdm","sha256"],"keyword":"pattern","value":"bad"},
+  {"fixture":"tracking_input.v1","path":["two_way_scaling"],"keyword":"enum","value":"full"}
 ]

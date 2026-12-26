@@ -346,10 +346,10 @@ defmodule Orbital.Campaign.Evidence.CandidateRefresh.FeedbackSources.RealizedAct
       fallback["realized_status"] || source["realized_status"] || fallback["status"]
 
     source
-    |> Map.put("schema_contract", "realized_activity.v1")
+    |> Map.put("schema_contract", "realized_activity.v2")
     |> maybe_put("feedback_status", feedback_status)
     |> maybe_put("status", realized_status)
-    |> put_feedback_fallback(fallback, "activity_id")
+    |> put_feedback_fallback(fallback, "planned_activity_id", "activity_id")
     |> put_feedback_fallback(fallback, "id", "activity_id")
     |> put_feedback_fallback(fallback, "timeline_id", "timeline_identity")
     |> put_feedback_fallback(fallback, "scenario_id")
@@ -509,11 +509,11 @@ defmodule Orbital.Campaign.Evidence.CandidateRefresh.FeedbackSources.RealizedAct
 
   defp entries(_path, _row_or_rows, _artifact, _opts), do: []
 
-  defp realized_activity_feedback_row?(%{"schema_contract" => "realized_activity.v1"}), do: true
+  defp realized_activity_feedback_row?(%{"schema_contract" => "realized_activity.v2"}), do: true
   defp realized_activity_feedback_row?(_row), do: false
 
   defp realized_state_snapshot_feedback_row?(%{
-         "schema_contract" => "realized_state_snapshot.v2"
+         "schema_contract" => "realized_state_snapshot.v3"
        }),
        do: true
 

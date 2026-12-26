@@ -110,7 +110,7 @@ defmodule Orbital.Replanning.CampaignPlanner.RepairCandidateRefreshSourceReports
       |> :json.decode()
 
     source_realized_state_snapshot =
-      "study_results/realized_state_snapshot_v2.json"
+      "study_results/realized_state_snapshot_v3.json"
       |> File.read!()
       |> :json.decode()
 
@@ -836,7 +836,7 @@ defmodule Orbital.Replanning.CampaignPlanner.RepairCandidateRefreshSourceReports
              "realized_status" => "completed",
              "required_operator_action" => "review_unplanned_realization",
              "source_realized_state_snapshot" => %{
-               "schema_contract" => "realized_state_snapshot.v2",
+               "schema_contract" => "realized_state_snapshot.v3",
                "metadata" => %{
                  "snapshot_id" => "realized-state-demo-2026-05-14T00:00:00Z",
                  "trust_boundary" => "operator_supplied"
@@ -863,7 +863,7 @@ defmodule Orbital.Replanning.CampaignPlanner.RepairCandidateRefreshSourceReports
              "source_review_row" => %{
                "source" => "campaign_repair.source_realized_state_snapshot.activities",
                "source_realized_state_snapshot" => %{
-                 "schema_contract" => "realized_state_snapshot.v2",
+                 "schema_contract" => "realized_state_snapshot.v3",
                  "metadata" => %{
                    "snapshot_id" => "realized-state-demo-2026-05-14T00:00:00Z"
                  }

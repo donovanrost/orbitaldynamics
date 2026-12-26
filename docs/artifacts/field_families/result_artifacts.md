@@ -187,7 +187,7 @@ strings for scenario counts, sample counts, failure counts, elapsed timings, and
 sample-rate metadata before computing median runtime and speedup groups.
 `manifest_field_reference.v1` validates the generated study-manifest reference
 artifact used by docs and import-gate automation. The artifact keeps
-`schema_contract: study_manifest.v2` to identify the schema it describes, while
+`schema_contract: study_manifest.v3` to identify the schema it describes, while
 schema lint infers the reference contract from `reference_mode` and checks field
 paths, parent paths, top-level sections, array-item flags, required flags,
 supported values, object-level required-child lists, `anyOf` required

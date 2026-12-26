@@ -70,11 +70,11 @@ defmodule Orbital.Campaign.Validation.StateManeuverFixtureTest do
   end
 
   test "verifies curated realized state snapshot reference fixtures" do
-    fixture_id = "fixture.artifact.realized_state_snapshot.v2"
+    fixture_id = "fixture.artifact.realized_state_snapshot.v3"
 
     assert {:ok, fixture} = Evidence.reference_fixture(fixture_id)
 
-    assert fixture["model_id"] == "artifact.realized_state_snapshot.v2"
+    assert fixture["model_id"] == "artifact.realized_state_snapshot.v3"
     assert fixture["fixture_type"] == "curated_internal_artifact_regression"
 
     report = realized_state_snapshot_fixture()
@@ -104,14 +104,14 @@ defmodule Orbital.Campaign.Validation.StateManeuverFixtureTest do
 
     assert {:ok, _valid_report} =
              Orbital.Artifact.Catalog.validate(report,
-               schema_contract: "realized_state_snapshot.v2"
+               schema_contract: "realized_state_snapshot.v3"
              )
 
     stale_degraded_count = Map.put(report, "degraded_count", 0)
 
     assert {:error, stale_degraded_count_report} =
              Orbital.Artifact.Catalog.validate(stale_degraded_count,
-               schema_contract: "realized_state_snapshot.v2"
+               schema_contract: "realized_state_snapshot.v3"
              )
 
     assert Enum.any?(

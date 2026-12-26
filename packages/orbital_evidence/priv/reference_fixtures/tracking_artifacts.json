@@ -1,0 +1,28 @@
+{
+  "fixture.artifact.tracking_input.v1": {
+    "evidence": [
+      "Verified by the offline tracking intake test."
+    ],
+    "expected": {
+      "schema_contract": "tracking_input.v1",
+      "producer": "analysis",
+      "trust_boundary": "external",
+      "spacecraft": "CAS",
+      "time_system": "UTC",
+      "two_way_scaling": "half"
+    },
+    "fixture_type": "curated_internal_artifact_regression",
+    "id": "fixture.artifact.tracking_input.v1",
+    "inputs": {
+      "artifact_path": "study_results/tracking_reference.json",
+      "contract": "tracking_input.v1"
+    },
+    "known_limits": [
+      "Checks declarations only. The station coordinates are synthetic."
+    ],
+    "model_id": "artifact.tracking_input.v1",
+    "reference_case": "Offline two-way tracking declarations",
+    "tolerances": {},
+    "validation_level": "artifact_contract"
+  }
+}

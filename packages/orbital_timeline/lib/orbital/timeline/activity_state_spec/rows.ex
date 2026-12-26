@@ -173,7 +173,10 @@ defmodule Orbital.Timeline.ActivityStateSpec.Rows do
   field(:planned_type, :string)
   field(:planned_yaw_deg, :number)
   field(:product_ids, list_of(:stable_id))
-  field(:realized_activity, nested(Orbital.Timeline.ActivityStateSpec.RealizedActivity))
+
+  field(:realized_activity, :map,
+    schema: %{"description" => "Original feedback evidence, including rejected input."}
+  )
 
   field(
     :realized_activity_context,

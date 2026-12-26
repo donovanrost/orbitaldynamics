@@ -8,6 +8,15 @@ defmodule Orbital.Review.HandoffManifest do
   scheduler APIs or mutate schedules.
   """
 
+  @doc "Pin a handoff to the exact planned activities before exporting it."
+  def pin_plan(manifest, activities) do
+    Map.put(
+      manifest,
+      "plan_revision",
+      Orbital.Timeline.Transitions.RevisionReplay.revision_id(activities)
+    )
+  end
+
   alias Orbital.Review.HandoffManifest.{
     ActivityResultImport,
     CampaignArtifactImport,

@@ -5,7 +5,7 @@ defmodule Orbital.ReplanningEvidence.RepairRealizedStateSnapshotSourceTest do
 
   test "resolves source, collected, and canonical realized-state snapshots" do
     snapshot = %{
-      "schema_contract" => "realized_state_snapshot.v2",
+      "schema_contract" => "realized_state_snapshot.v3",
       "activities" => []
     }
 

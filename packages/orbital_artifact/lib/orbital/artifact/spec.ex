@@ -404,6 +404,37 @@ defmodule Orbital.Artifact.Spec do
   def issue(path, message),
     do: %{"severity" => "error", "path" => path, "message" => message}
 
+  @doc "JSON Pointer for a validation issue on a document rooted at $. Unknown fields identify their containing object."
+  def issue_pointer(%{"path" => "$" <> path, "message" => message}, document) do
+    path =
+      if message == "is not a declared field",
+        do: containing_path(document, path, ""),
+        else: path
+
+    path
+    |> String.replace("~", "~0")
+    |> String.replace("/", "~1")
+    |> String.replace([".", "["], "/")
+    |> String.replace("]", "")
+  end
+
+  # An unknown key can itself contain dots, brackets and pointer escapes.
+  # Check for the literal suffix before following another declared field.
+  defp containing_path(map, "." <> key, prefix) when is_map_key(map, key), do: prefix
+
+  defp containing_path(map, "." <> rest, prefix) when is_map(map) do
+    [field | _] = String.split(rest, [".", "["], parts: 2)
+    suffix = binary_part(rest, byte_size(field), byte_size(rest) - byte_size(field))
+    containing_path(map[field], suffix, prefix <> "." <> field)
+  end
+
+  defp containing_path(rows, "[" <> rest, prefix) when is_list(rows) do
+    {index, "]" <> suffix} = Integer.parse(rest)
+    containing_path(Enum.at(rows, index), suffix, prefix <> "[#{index}]")
+  end
+
+  defp containing_path(_, _, prefix), do: prefix
+
   @doc false
   def __push__(module),
     do:

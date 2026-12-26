@@ -13,17 +13,6 @@ defmodule Orbital.Timeline.Feedback.RealizedStatus do
   end
 
   defp do_value(
-         %{"status" => status, "realized_status" => realized_status},
-         feedback_match_statuses,
-         _lifecycle_event_statuses
-       ) do
-    status = normalize_value(status)
-    realized_status = normalize_value(realized_status)
-
-    if status in feedback_match_statuses, do: realized_status, else: status
-  end
-
-  defp do_value(
          %{"status" => status, "lifecycle_event" => lifecycle_event},
          feedback_match_statuses,
          lifecycle_event_statuses
@@ -60,18 +49,6 @@ defmodule Orbital.Timeline.Feedback.RealizedStatus do
       feedback_match_statuses,
       lifecycle_event_statuses
     )
-  end
-
-  defp do_feedback_value(
-         %{"status" => status, "realized_status" => realized_status},
-         terminal_statuses,
-         feedback_match_statuses,
-         _lifecycle_event_statuses
-       ) do
-    status = normalize_value(status)
-    realized_status = normalize_value(realized_status)
-
-    if status in feedback_match_statuses and realized_status in terminal_statuses, do: status
   end
 
   defp do_feedback_value(

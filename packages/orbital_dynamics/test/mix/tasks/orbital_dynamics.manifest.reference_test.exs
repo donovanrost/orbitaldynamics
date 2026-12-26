@@ -14,7 +14,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.ReferenceTest do
       end)
 
     assert output =~ "OrbitalDynamics manifest field reference"
-    assert output =~ "schema: study_manifest.v2"
+    assert output =~ "schema: study_manifest.v3"
     assert output =~ "required: schema_version,study_id,outputs"
     assert output =~ "lint error codes:"
     assert output =~ "invalid_run_option"
@@ -51,7 +51,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.ReferenceTest do
       end)
 
     assert %{
-             "schema_contract" => "study_manifest.v2",
+             "schema_contract" => "study_manifest.v3",
              "reference_mode" => "study_manifest_schema_field_reference",
              "compatibility_policy_version" => compatibility_policy_version,
              "identity_policy_version" => identity_policy_version,
@@ -192,7 +192,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.ReferenceTest do
     end)
 
     assert %{
-             "schema_contract" => "study_manifest.v2",
+             "schema_contract" => "study_manifest.v3",
              "reference_mode" => "study_manifest_schema_field_reference",
              "compatibility_policy_version" => compatibility_policy_version,
              "identity_policy_version" => identity_policy_version,

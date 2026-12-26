@@ -708,7 +708,7 @@ defmodule Orbital.Replanning.Strategy.Refresh.OperationalFeedbackTelemetryTest d
         %{
           id: "rejected_contact",
           status: "executed",
-          contact_success: " FALSE ",
+          contact_success: false,
           actual_throughput_mb: 0.0,
           confidence_weight: 3.0,
           confidence_weight_source: "provider_confidence"

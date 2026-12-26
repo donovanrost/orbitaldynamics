@@ -39,7 +39,7 @@ defmodule OrbitalDynamics.Schema.Distribution do
       end
 
     extras = [
-      entry("study_manifest.v2", 1, study_manifest()),
+      entry("study_manifest.v3", 1, study_manifest()),
       entry("dataset", 1, dataset("dataset", Dataset.schema())),
       entry("truth_dataset", 1, dataset("truth_dataset", Dataset.Bundle.schema()))
     ]

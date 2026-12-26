@@ -1737,7 +1737,7 @@ defmodule Orbital.Replanning.Strategy.Branch.DownlinkCompletionTest do
              downlink_branch["repair_result"]["deltas"],
              &(&1["activity_id"] == "dl_cancelled" and
                  &1["repair_action"] == "canceled" and
-                 &1["status"] == "cancelled")
+                 &1["status"] == "canceled")
            )
 
     assert {:ok, %{"schema_contract" => "campaign_strategy.v4", "status" => "pass"}} =

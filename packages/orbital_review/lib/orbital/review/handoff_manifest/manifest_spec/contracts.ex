@@ -45,7 +45,7 @@ defmodule Orbital.Review.HandoffManifest.ManifestSpec.Contracts do
   ]
 
   def validate(issues, path, manifest) do
-    supported_sources = Orbital.Review.HandoffManifest.capabilities().supported_sources
+    supported_sources = Orbital.Review.HandoffManifest.Capability.source_labels()
     model_limits = Orbital.Review.HandoffManifest.model_limits()
     scalar_fields = Orbital.Review.HandoffManifest.manifest_scalar_count_fields()
     rows = Map.get(manifest, "rows", [])

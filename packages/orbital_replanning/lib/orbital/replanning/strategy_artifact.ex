@@ -146,7 +146,7 @@ defmodule Orbital.Replanning.StrategyArtifact do
   defp canonical_hash_term(value), do: value
 
   defp strip_realized_snapshot_model_limits(
-         %{"schema_contract" => "realized_state_snapshot.v2"} = snapshot
+         %{"schema_contract" => "realized_state_snapshot.v3"} = snapshot
        ) do
     snapshot
     |> Map.delete("model_limits")
