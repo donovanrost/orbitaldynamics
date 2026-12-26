@@ -28,6 +28,27 @@ tools/gate orbital_studies
 cd packages/orbital_studies && mix test
 ```
 
+## Eclipse ephemerides
+
+For an Earth-centred study requesting `"eclipses"`, add this top-level
+manifest field to enable lunar occultation without a kernel.
+
+```json
+{"eclipse_ephemeris":{"analytic":["moon"]}}
+```
+
+Omitting this field keeps the default Sun and Earth-only occultation.
+Select `["sun","moon"]` for two prepared analytic handles. For precision,
+use `{"path":"de440s.bsp","sha256":"<64 lowercase hex digits>","bodies":["sun","moon"]}`
+as the field value. To mix sources, select `"bodies":["sun"]` with the
+same file pin and add `"analytic":["moon"]` in that object. Each body
+can appear only once. Kernel paths resolve relative to the manifest.
+
+The runner prepares the complete scenario span. The run and result assumptions
+record `eclipse_ephemerides` with the identities and source evidence. Only
+file-backed ephemerides have dataset pins. See the [analytic Moon model and
+sampled errors](../orbital_astro/docs/analytic_moon.md).
+
 ## Replay with pinned reference data
 
 Each new result records its reference data in `run.datasets`. The leap-second role

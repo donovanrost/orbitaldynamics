@@ -6,6 +6,8 @@ Astrodynamics: environment and frame providers, force models, the propagator beh
 
 See [Composable numerical propagation](docs/numerical_propagation.md) for ordered forces, integrators, packed fleet batches and checkpoints.
 
+See [Analytic Moon](docs/analytic_moon.md) for opt-in lunar gravity, shadows, tides and pointing without a kernel.
+
 See [Tidal gravity](docs/tidal_gravity.md) for the optional solid Earth, ocean and pole corrections, input conventions and validation.
 
 ## Main modules
@@ -330,7 +332,7 @@ Cover all observation endpoints with both the timeline and the kernel.
 | Model | Convention and required inputs |
 | --- | --- |
 | `:plate` | Constant Cartesian metres per Julian year and a tagged reference epoch. Elapsed time is measured in TT. |
-| `:solid` | IERS 2010 Chapter 7 degrees 2 and 3, out-of-phase and latitude terms, 31 diurnal and five long-period corrections. No permanent-tide subtraction. Supply geocentric SPK states including velocity. A centred one-second stencil advances the rotated body states linearly. |
+| `:solid` | IERS 2010 Chapter 7 degrees 2 and 3, out-of-phase and latitude terms, 31 diurnal and five long-period corrections. No permanent-tide subtraction. Supply geocentric SPK or prepared analytic states including velocity. A centred one-second stencil advances the rotated body states linearly. |
 | `:ocean` | BLQ up, west and south amplitudes in metres and Greenwich lags in degrees. The geodetic axes stay fixed. Interpolate complex admittance at J2000 frequencies for 342 constituents, then differentiate the epoch phases analytically. |
 | `:pole` | Measured IERS series with polar motion and slopes, geocentric axes and the [2018 secular pole](https://ilrs.gsfc.nasa.gov/docs/2018/ILRS_ASC_EGU2018_PRESENTATIONS.pdf#page=129). Nominal orientation is rejected. |
 

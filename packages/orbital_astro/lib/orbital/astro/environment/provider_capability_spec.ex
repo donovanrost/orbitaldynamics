@@ -11,6 +11,7 @@ defmodule Orbital.Astro.Environment.ProviderCapabilitySpec do
     contract: "environment_provider_capability.v1",
     family: "environment_provider_capability",
     version: 1,
+    revision: 2,
     nested_contracts: [],
     schema_keywords: {Orbital.Astro.Environment.KnownLimitConditions, :provider_keywords, []}
 

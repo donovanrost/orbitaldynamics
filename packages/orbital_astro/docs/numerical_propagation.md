@@ -111,16 +111,21 @@ the final position by 8.45 m. The eclipse detector defaults to this analytic Sun
 accepts `sun_direction_provider: {Orbital.Astro.Environment.EphemerisProvider, [prepared: sun]}`
 for a kernel-backed geometric Sun.
 
-Warm single-scheduler Apple M1 medians from
+For lunar gravity or shadow without a kernel, use
+`Orbital.Astro.Environment.AnalyticMoon.prepare(window, outputs: :position)`.
+See [analytic Moon accuracy and coverage](analytic_moon.md). The analytic
+columns below use prepared records for both bodies where selected.
+
+Warm single-scheduler M1 Pro medians from
 [`third_body.exs`](../../orbital_bench/dev/third_body.exs) are in microseconds
 per state-only RHS evaluation. Each sampled the same prepared one-year window.
 
-| Central field | Off | Sun | Moon | Sun and Moon |
-|---|---:|---:|---:|---:|
-| Point mass | 0.12 | 1.57 | 1.02 | 2.42 |
-| J2 | 0.19 | 1.62 | 1.10 | 2.45 |
-| 70×70 Elixir | 87.50 | 88.56 | 87.89 | 89.62 |
-| 70×70 Rust | 7.37 | 9.19 | 8.99 | 10.17 |
+| Central field | Off | SPK Sun | SPK Moon | SPK both | Analytic Moon | Analytic both |
+|---|---:|---:|---:|---:|---:|---:|
+| Point mass | 0.12 | 1.52 | 1.01 | 2.36 | 0.88 | 1.63 |
+| J2 | 0.18 | 1.61 | 1.08 | 2.44 | 0.95 | 1.70 |
+| 70×70 Elixir | 85.51 | 86.52 | 86.19 | 87.08 | 85.70 | 86.80 |
+| 70×70 Rust | 6.83 | 8.66 | 8.09 | 9.42 | 7.99 | 8.78 |
 
 A one-hour J2 run with 252 DOP853 stage evaluations took 0.162 ms without
 third bodies and 0.827 ms with both. With the STM the corresponding times
@@ -132,7 +137,7 @@ configurations took 0.75 ms with shared handles and 223 ms when rebuilt for
 each row. Hashing the compact force binding took 1.74 µs.
 
 The analytic Sun covers 1950-01-01 through 2100-01-01 TDB. The force checks
-the complete arc against the Sun model or SPK table bounds at preparation
+the complete arc against the selected model or prepared table bounds at preparation
 and again for a displaced fleet item. Individual queries also enforce coverage.
 
 Seven-run single-scheduler Apple M1 medians for eclipse search on retained
@@ -621,10 +626,11 @@ Numerical assets take the same initial orbit fields or Cartesian
 
 The numerical source integrates once with DOP853 (120 s maximum step).
 Choose `point_mass` or `j2` gravity. Optional exponential drag uses the
-asset's dry mass in kg. Optional `third_body` accepts `"analytic_sun"`
-or an object with `spk_base64` containing local SPK bytes for both Sun
-and Moon relative to Earth. Supply coverage for the horizon plus one
-second on each side.
+asset's dry mass in kg. For Earth-centred third bodies set
+`"third_body": {"analytic": ["sun", "moon"]}`. Either body may be omitted.
+List Sun first when using both. For precision, pass an object with
+`spk_base64` containing local SPK bytes for both Sun and Moon relative to
+Earth. Supply SPK coverage for the horizon plus one second on each side.
 
 For external sources omit the initial orbit fields. Keep the asset ID,
 mass and payloads. The following Elixir expressions build complete provider

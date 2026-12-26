@@ -761,18 +761,12 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
       "bodies" => names
     }
 
-    mixed =
-      for {a, b} <- [{"sun", "moon"}, {"moon", "sun"}],
-          do: %{"analytic" => %{"const" => [a]}, "bodies" => %{"const" => [b]}}
-
-    variants = [spk, %{"analytic" => names}] ++ Enum.map(mixed, &Map.merge(spk, &1))
-
-    %{
-      "oneOf" =>
-        Enum.map(variants, fn fields ->
-          object_property(fields, Enum.sort(Map.keys(fields)))
-          |> Map.put("additionalProperties", false)
-        end)
-    }
+    # The runtime also requires disjoint body selections.
+    object_property(Map.put(spk, "analytic", names))
+    |> Map.put("anyOf", [%{"required" => ~w(path sha256 bodies)}, %{"required" => ["analytic"]}])
+    |> Map.put(
+      "dependentRequired",
+      Map.new(Map.keys(spk), fn key -> {key, ~w(path sha256 bodies) -- [key]} end)
+    )
   end
 end

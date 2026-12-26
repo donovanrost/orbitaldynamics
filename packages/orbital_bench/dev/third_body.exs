@@ -52,6 +52,18 @@ measure = &ThirdBodyTiming.median/3
 measure.(:prepare_year_us, 5, build)
 [sun, moon] = bodies = build.()
 sm = {ThirdBody, bodies}
+window = {epoch, Epoch.add(epoch, 365 * 86400 - 1)}
+
+[analytic_sun, analytic_moon] =
+  for {mod, {_, gm, label}} <-
+        Enum.zip(
+          [Orbital.Astro.Environment.AnalyticSun, Orbital.Astro.Environment.AnalyticMoon],
+          bodies
+        ) do
+    {:ok, h} = mod.prepare(window, outputs: :position)
+    {h, gm, label}
+  end
+
 {:ok, field} = GravityField.Coefficients.parse(SyntheticGravity.gfc(70), degree: 70)
 :ok = GravityField.Native.load("native/gravity_field/target/release/liborbital_gravity_field")
 
@@ -67,7 +79,14 @@ fields =
           ]}}
 
 for {name, gravity} <- [{:point, {Gravity, []}}, {:j2, {Gravity, [degree: 2]}}] ++ fields,
-    {label, selected} <- [{:off, []}, {:sun, [sun]}, {:moon, [moon]}, {:both, bodies}] do
+    {label, selected} <- [
+      {:off, []},
+      {:sun, [sun]},
+      {:moon, [moon]},
+      {:both, bodies},
+      {:analytic_moon, [analytic_moon]},
+      {:analytic_both, [analytic_sun, analytic_moon]}
+    ] do
   specs = [gravity] ++ if(selected == [], do: [], else: [{ThirdBody, selected}])
   {:ok, p} = Force.prepare_all(specs, s, :acceleration)
   rhs = Force.compile(p)

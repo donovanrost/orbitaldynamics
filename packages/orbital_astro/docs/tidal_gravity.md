@@ -11,7 +11,9 @@ estimated tide parameters.
 ## Configure the force
 
 Start with the [prepared field and timeline](numerical_propagation.md#static-spherical-harmonic-gravity).
-Use a local, caller-supplied SPK and an EOP timeline covering the arc.
+Use an EOP timeline covering the arc. The example uses a local SPK.
+For [analytic sources](analytic_moon.md), substitute prepared Sun and Moon
+position handles in the same tuples.
 The example uses km, seconds, and GM in km³/s². Replace the example
 constants, labels and epoch with those of your sources.
 
