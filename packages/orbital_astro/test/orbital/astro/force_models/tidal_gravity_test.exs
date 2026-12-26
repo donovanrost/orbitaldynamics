@@ -282,6 +282,13 @@ defmodule Orbital.Astro.ForceModels.TidalGravityTest do
     {:ok, p} = prepare.(:unknown, [assume_tide_system: :zero_tide] ++ t)
     assert p.description.tides.solid.assumed_tide_system == :zero_tide
     assert p.description.tides.solid.added_c20 == -Solid.permanent()
+    {:ok, free} = prepare.(:tide_free, t)
+    {:ok, zero} = prepare.(:zero_tide, t)
+    {:ok, z} = GravityField.tide_coefficients(zero, @time)
+    {:ok, f} = GravityField.tide_coefficients(free, @time)
+    assert Map.delete(z, {2, 0}) == Map.delete(f, {2, 0})
+    assert_in_delta elem(z[{2, 0}], 0) - elem(f[{2, 0}], 0), -Solid.permanent(), 2.0e-24
+    assert GravityField.tide_coefficients(p, @time) == {:ok, z}
     assert p.description.tides.degree == 4
     assert p.description.tides.ocean.sha256 == t[:ocean].description.sha256
 
@@ -360,6 +367,11 @@ defmodule Orbital.Astro.ForceModels.TidalGravityTest do
     {:ok, q} = GravityField.prepare([tides: limited] ++ base, s)
     assert {_, _, _} = eval.(q, @time)
     assert {:error, {:outside_ephemeris_coverage, 10, 399, _}} = eval.(q, @time + 801)
+
+    assert {:error, {:outside_ephemeris_coverage, 10, 399, _}} =
+             GravityField.validate_span(q, @time, @time + 801)
+
+    assert eval.(q, @time + 600) == eval.(d, @time + 600)
   end
 
   test "state gradient at constant epoch includes only the position block" do
@@ -404,12 +416,19 @@ defmodule Orbital.Astro.ForceModels.TidalGravityTest do
       {:ok, p} = GravityField.prepare(opts, s)
       {:ok, q} = GravityField.prepare([backend: :native] ++ opts, s)
 
-      for x <- [p, q] do
-        {a, h, nil, []} = GravityField.partials(x, @time, @pos, nil, nil, [])
-        {b, j, nil, []} = GravityField.partials(p, @time, @pos, nil, nil, [])
+      for time <- [@time, @time + 189.2, @time + 1.5, @time + 86400] do
+        {a, h, nil, []} = GravityField.partials(q, time, @pos, nil, nil, [])
+        {b, j, nil, []} = GravityField.partials(p, time, @pos, nil, nil, [])
         assert error(Tuple.to_list(a), Tuple.to_list(b)) < 1.0e-24
         assert error(Tuple.to_list(h), Tuple.to_list(j)) < 1.0e-27
+
+        assert Vector3.norm(
+                 Vector3.subtract(a, GravityField.acceleration(q, time, @pos, nil, nil))
+               ) < 1.0e-24
       end
+
+      assert {:error, {:invalid_state, :position_km}} =
+               Native.acceleration(%{acceleration: {<<>>, 4, 2, @radius}}, @pos)
     end
   end
 end

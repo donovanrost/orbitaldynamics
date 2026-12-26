@@ -8,6 +8,10 @@ fn next(bytes: &mut &[u8]) -> NifResult<f64> {
     Ok(f64::from_ne_bytes(head.try_into().unwrap()))
 }
 
+fn packed_size<const N: usize>(degree: usize, order: usize) -> usize {
+    (order + 1) * (1 + (degree + 1) * (2 + 2 * N) - order * (1 + N)) * 8
+}
+
 fn evaluate<const N: usize>(
     block: Binary,
     degree: usize,
@@ -22,24 +26,30 @@ fn evaluate<const N: usize>(
     let r2 = x * x + y * y + z * z;
     let k = radius / r2;
     let (x, y, z, q) = (x * k, y * k, z * k, radius * k);
-    let mut bytes = block.as_slice();
+    // Check the entire packed triangle before the hot loop. Returning
+    // a Rustler error per scalar adds branches to the dot products.
+    if block.len() != packed_size::<N>(degree, order) {
+        return Err(Error::BadArg);
+    }
+    let mut bytes = block.as_chunks::<8>().0.iter();
+    let mut scalar = || f64::from_ne_bytes(*bytes.next().unwrap());
     let mut seed = (radius / r2.sqrt(), 0.);
     let mut sums = [0.; N];
     for m in 0..=order {
-        let diagonal = next(&mut bytes)?;
+        let diagonal = scalar();
         let mut prev = (0., 0.);
         let mut value = seed;
         for n in m..=degree {
-            let az = next(&mut bytes)? * z;
-            let bq = next(&mut bytes)? * q;
+            let az = scalar() * z;
+            let bq = scalar() * q;
             if n != m {
                 let v = (az * value.0 - bq * prev.0, az * value.1 - bq * prev.1);
                 prev = value;
                 value = v;
             }
             for sum in &mut sums {
-                *sum += next(&mut bytes)? * value.0;
-                *sum += next(&mut bytes)? * value.1;
+                *sum += scalar() * value.0;
+                *sum += scalar() * value.1;
             }
         }
         seed = (
@@ -47,7 +57,7 @@ fn evaluate<const N: usize>(
             diagonal * (x * seed.1 + y * seed.0),
         );
     }
-    if !bytes.is_empty() || !sums.iter().all(|v| v.is_finite()) {
+    if !sums.iter().all(|v| v.is_finite()) {
         return Err(Error::BadArg);
     }
     Ok(sums)

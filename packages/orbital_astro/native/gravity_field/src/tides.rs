@@ -145,7 +145,7 @@ fn interpolate<const N: usize>(
     if degree > 122 || order > degree {
         return Err(Error::BadArg);
     }
-    let size = (order + 1) * (1 + (degree + 1) * (2 + 2 * N) - order * (1 + N)) * 8;
+    let size = super::packed_size::<N>(degree, order);
     if nodes.iter().any(|(b, _)| b.len() != size) {
         return Err(Error::BadArg);
     }
