@@ -2,14 +2,21 @@ defmodule Orbital.Artifact.StableIdValidation do
   @moduledoc false
 
   @stable_id_pattern "^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
-  @stable_id_regex ~r/\A[A-Za-z0-9][A-Za-z0-9._:@-]*\z/
 
   def pattern, do: @stable_id_pattern
 
-  def valid?(value) when is_binary(value),
-    do: String.valid?(value) and Regex.match?(@stable_id_regex, value)
+  defguardp alphanumeric(byte) when byte in ?A..?Z or byte in ?a..?z or byte in ?0..?9
 
-  def valid?(_value), do: false
+  # Every permitted byte is ASCII, so matching the grammar also validates UTF-8.
+  def valid?(<<first, rest::binary>>) when alphanumeric(first), do: tail?(rest)
+  def valid?(_), do: false
+
+  defp tail?(<<>>), do: true
+
+  defp tail?(<<byte, rest::binary>>) when alphanumeric(byte) or byte in [?., ?_, ?:, ?@, ?-],
+    do: tail?(rest)
+
+  defp tail?(_), do: false
 
   def validate_stable_ids(issues, path, map, fields) when is_map(map) do
     Enum.reduce(fields, issues, fn field, acc ->
