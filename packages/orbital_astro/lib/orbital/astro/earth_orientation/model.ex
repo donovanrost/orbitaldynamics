@@ -82,7 +82,7 @@ defmodule Orbital.Astro.EarthOrientation.Model do
     planets = {{l, f, d, om}, {me, ve, ea, ma}, {ju, sa, ur, ne, pa}}
 
     {{psi_ls, eps_ls, dpls, dels}, {psi_pl, eps_pl, dppl, depl}} =
-      Native.nutation(t * 1.0, lunar, rates, planets, @xls, @xpl)
+      Native.nutation(t, lunar, rates, planets, @xls, @xpl)
 
     j2 = -2.7774e-6 * t
     p = psi_ls + psi_pl

@@ -1,6 +1,6 @@
 defmodule Orbital.Astro.KinematicOrientationTest do
   use ExUnit.Case, async: true
-  alias Orbital.Astro.{EarthOrientation, FrameTransform}
+  alias Orbital.Astro.{EarthOrientation, FrameTransform, ScalarOrientation}
   alias EarthOrientation.{Interpolation, Matrix, Model, Series, Timeline}
   alias Orbital.Foundation.{Epoch, Frame}
 
@@ -42,6 +42,38 @@ defmodule Orbital.Astro.KinematicOrientationTest do
       {:ok, q} = Timeline.position_at(tl, e, frame)
       assert %{r | rate: nil, omega: nil} === q
     end
+  end
+
+  test "both modes preserve the scalar series and matrix arithmetic on this host", %{
+    timeline: tl,
+    first: first
+  } do
+    for j <- 1..2000//53 do
+      e = Epoch.add(first, j * 431.97)
+      {:ok, p, _} = Timeline.parameters(tl, e)
+      tt = Epoch.to_seconds(Epoch.convert!(e, :tt, EarthOrientation.Parameters.time_options(p)))
+      {x, y, s} = values = ScalarOrientation.xys(tt)
+      assert Model.xys(tt) === values
+      {^values, expected} = ScalarOrientation.xys_rates(tt)
+      {^values, actual} = Model.xys_rates(tt)
+      assert_rates(actual, expected)
+      assert Model.celestial(x, y, s) === ScalarOrientation.celestial(x, y, s)
+      sp = Model.sp(Model.centuries(tt))
+
+      assert Model.polar(p.xp_rad, p.yp_rad, sp) ===
+               ScalarOrientation.polar(p.xp_rad, p.yp_rad, sp)
+
+      for mode <- [:state, :position] do
+        scalar = ScalarOrientation.rotation(e, p, mode)
+        {:ok, r} = EarthOrientation.rotation(e, p, :exact, mode)
+        assert %{r | omega: scalar.omega} === scalar
+        if mode == :state, do: assert_rates(r.omega, scalar.omega)
+      end
+    end
+  end
+
+  defp assert_rates(actual, expected) do
+    for i <- 0..2, do: assert_in_delta(elem(actual, i), elem(expected, i), 3.0e-26)
   end
 
   test "native rotation uses the host's separate scalar sine and cosine", %{
