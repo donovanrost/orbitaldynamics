@@ -536,7 +536,42 @@ defmodule Orbital.Events.CovarianceWindowsTest do
       end
 
     [row] = rows
+    compare_search(r, g, row.window_margins)
     {kind, z, g, row.window_margins}
+  end
+
+  # Independent finite-difference direction and full-basin search, including
+  # the nonlinear control. These calibration arcs have one isolated maximum.
+  defp compare_search(r, g, %{peak: peak, validity: validity}) do
+    alias Orbital.Events.WindowMargins
+    alias WindowMargins.Validity
+    t = peak.epoch_s
+    {:ok, st} = Numerical.DenseEphemeris.at(r.trajectory.assumptions.dense_ephemeris, t)
+    {:ok, grad} = WindowMargins.position_gradient(st, g)
+    {:ok, c} = Numerical.covariance_at(r, t)
+    sigma = StateCovariance.position_sigma(c, grad)
+    weights = Matrix.mv(Matrix.transpose(Enum.take(c.factor, 3)), Tuple.to_list(grad))
+    dx = Matrix.mv(r.seed.factor, Enum.map(weights, &(&1 * validity.k / sigma)))
+    ctx = %{arc: r, g: g, validity: validity, peaks: [{t - 15, t + 15, t, peak.margin}]}
+    bounds = {0, r.duration}
+    step = validity.k * sigma
+    assert {:ok, reference, :search} = Validity.search(ctx, peak, dx, bounds, step)
+    assert {:ok, eta, method} = Validity.estimate(ctx, peak, dx, bounds, step)
+    assert_in_delta eta, reference, 1.0e-6
+    assert_in_delta validity.eta, reference, 1.0e-6
+    assert reference <= validity.max_nonlinearity == (validity.linear_gaussian == :valid)
+    method
+  end
+
+  test "local peak verification accepts a smooth pass and falls back near the decision threshold" do
+    {s, _, r} = setup_arc(1800, 30, 1)
+    {g, product} = geometry(:access, 20, s, r)
+    {:ok, [event]} = product.(window_margins: [covariance: r])
+    m = event.metadata.window_margins
+    assert compare_search(r, g, m) == :local
+
+    assert compare_search(r, g, put_in(m.validity.max_nonlinearity, m.validity.eta + 5.0e-7)) ==
+             :search
   end
 
   defp geometry(kind, x, s, r) when kind in [:access, :cusp] do

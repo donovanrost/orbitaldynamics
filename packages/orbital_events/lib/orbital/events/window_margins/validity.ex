@@ -3,6 +3,7 @@ defmodule Orbital.Events.WindowMargins.Validity do
   alias Orbital.Events.{SampledBoundary, WindowMargins.Profile}
   alias Orbital.Astro.Propagators.Numerical.DenseEphemeris
   alias Orbital.Foundation.Matrix
+  alias Orbital.Foundation.Vector3, as: V
 
   def check(%{validity: false}, _, _, _, _),
     do: %{linear_gaussian: :undetermined, reason: :disabled}
@@ -32,15 +33,7 @@ defmodule Orbital.Events.WindowMargins.Validity do
 
         with {:ok, dx} <-
                direction(ctx.arc, peak.epoch_s, projection, settings.k / peak.sigma),
-             {:ok, errors} <-
-               SampledBoundary.map([-1, 1], fn sign ->
-                 f = fn t -> perturbed(ctx, t, dx, sign) end
-
-                 with {:ok, {_, v}} <- Profile.maximum(f, a, b),
-                      do: {:ok, abs(v - peak.margin - sign * step) / step}
-               end) do
-          eta = Enum.max(errors)
-
+             {:ok, eta, _method} <- estimate(ctx, peak, dx, {a, b}, step) do
           Map.merge(record, %{
             eta: eta,
             linear_gaussian: if(eta <= settings.max_nonlinearity, do: :valid, else: :nonlinear)
@@ -72,13 +65,69 @@ defmodule Orbital.Events.WindowMargins.Validity do
     end
   end
 
-  defp perturbed(ctx, t, dx, sign) do
-    with {:ok, {s, flat}} <-
-           DenseEphemeris.state_and_stm_at(ctx.arc.trajectory.assumptions.dense_ephemeris, t) do
+  # Fit both signs to the same three transported probes. Using the actual
+  # scalar at each epoch includes motion of the Sun, site or pointing law.
+  def estimate(ctx, peak, dx, {a, b} = bounds, step) do
+    t = peak.epoch_s
+    e = ctx.arc.trajectory.assumptions.dense_ephemeris
+    bracket = Enum.find(ctx.peaks, fn {l, r, _, _} -> l < t and t < r end)
+
+    with {l, r, _, _} <- bracket,
+         h = min(0.25, min(t - max(l, a), min(r, b) - t) / 2),
+         true <- h > max(1.0e-4, abs(t) * 1.0e-12),
+         true <- map_size(e.jumps) == 0 and map_size(e.switch_limits) == 0,
+         {:ok, {s, dr} = center} <- transport(e, t, dx),
+         true <- V.norm(dr) <= 0.01 * V.norm(s.position_km),
+         {:ok, left} <- transport(e, t - h, dx),
+         {:ok, right} <- transport(e, t + h, dx),
+         {:ok, errors} <-
+           SampledBoundary.map([-1, 1], fn sign ->
+             with {:ok, y} <- value(ctx, center, sign),
+                  {:ok, u} <- value(ctx, left, sign),
+                  {:ok, v} <- value(ctx, right, sign),
+                  curvature = y - u + (y - v),
+                  true <- curvature > 1.0e-14 * max(1, abs(y)),
+                  offset = (v - u) / (2 * curvature),
+                  true <- abs(offset) <= 0.5,
+                  gain = 0.5 * curvature * offset * offset,
+                  {:ok, trial} <- transport(e, t + h * offset, dx),
+                  {:ok, actual} <- value(ctx, trial, sign),
+                  true <- actual >= y and abs(actual - y - gain) <= 1.0e-7 * step do
+               {:ok, abs(actual - peak.margin - sign * step) / step}
+             end
+           end),
+         eta = Enum.max(errors),
+         true <- abs(eta - ctx.validity.max_nonlinearity) > 1.0e-6 do
+      {:ok, eta, :local}
+    else
+      _ -> search(ctx, peak, dx, bounds, step)
+    end
+  end
+
+  def search(ctx, peak, dx, {a, b}, step) do
+    e = ctx.arc.trajectory.assumptions.dense_ephemeris
+
+    with {:ok, errors} <-
+           SampledBoundary.map([-1, 1], fn sign ->
+             f = fn t ->
+               with {:ok, sample} <- transport(e, t, dx), do: value(ctx, sample, sign)
+             end
+
+             with {:ok, {_, v}} <- Profile.maximum(f, a, b),
+                  do: {:ok, abs(v - peak.margin - sign * step) / step}
+           end),
+         do: {:ok, Enum.max(errors), :search}
+  end
+
+  defp transport(e, t, dx) do
+    with {:ok, {s, flat}} <- DenseEphemeris.state_and_stm_at(e, t) do
       n = length(dx)
       dr = flat |> Enum.take(3 * n) |> Enum.chunk_every(n) |> Matrix.mv(dx)
-      pos = Enum.zip_with(Tuple.to_list(s.position_km), dr, &(&1 + sign * &2)) |> List.to_tuple()
-      ctx.g.(%{s | position_km: pos})
+      {:ok, {s, List.to_tuple(dr)}}
     end
+  end
+
+  defp value(ctx, {s, dr}, sign) do
+    ctx.g.(%{s | position_km: V.add(s.position_km, V.scale(dr, sign))})
   end
 end
