@@ -1,15 +1,17 @@
 defmodule Orbital.Foundation.TimeScale do
   @moduledoc """
   Defining time-scale conversions on seconds from noon J2000 in the source scale.
-  Functions return numeric seconds, or a tagged error for UTC table limits.
+  Functions return numeric seconds or a tagged error at UTC table limits
+  or outside a prepared time model’s coverage.
   DUT1 is UT1 − UTC in seconds at the instant, supplied by the caller.
 
   TT/TCG and TDB/TCB use the IAU defining linear relations (IERS Conventions
-  2010, chapter 10). TT/TDB uses the geocentric seven-term approximation in
+  2010, chapter 10). TT/TDB defaults to the geocentric seven-term approximation in
   USNO Circular 179, equation 2.6 (maximum error about 10 microseconds over 1600–2200).
   Daily comparisons with geocentric ERFA dtdb over 1900–2100 gave a maximum
   difference of 9.284 microseconds. Select the full Fairhead–Bretagnon series
   explicitly for closer agreement or a terrestrial observer correction.
+  Select a prepared time ephemeris for a numerical geocentric TT−TDB model.
   """
 
   alias Orbital.Foundation.{Ellipsoid, FairheadBretagnon, LeapSeconds, SurfaceSite}
