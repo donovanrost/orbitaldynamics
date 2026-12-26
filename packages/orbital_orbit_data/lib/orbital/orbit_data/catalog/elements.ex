@@ -102,6 +102,17 @@ defmodule Orbital.OrbitData.Catalog.Elements do
   end
 
   # Compile the same layout for public typed reads and scalar export.
+  defmacrop restore(:read, seconds, fraction, fields) do
+    epoch =
+      quote do: %Epoch{scale: :utc, seconds: unquote(seconds), femtoseconds: unquote(fraction)}
+
+    quote do: %Sgp4Elements{unquote_splicing([epoch: epoch] ++ fields)}
+  end
+
+  defmacrop restore(:unpack, seconds, fraction, fields) do
+    quote do: {%{unquote_splicing(fields)}, unquote(seconds), unquote(fraction)}
+  end
+
   for mode <- [:read, :unpack] do
     @doc false
     def unquote(mode)(data, row, name, designator, classification, set, rev) do
@@ -112,7 +123,7 @@ defmodule Orbital.OrbitData.Catalog.Elements do
         n::little-float-64, b::little-float-64, d::little-float-64, dd::little-float-64,
         cat::little-32, type, 1, flags::little-16, _::binary>> = data
 
-      values = %{
+      restore(unquote(mode), s, fs,
         object_name: name,
         international_designator: designator,
         classification: classification,
@@ -129,13 +140,7 @@ defmodule Orbital.OrbitData.Catalog.Elements do
         bstar: value(b, flags, 64),
         mean_motion_dot_over_2: if((flags &&& 512) == 0, do: value(d, flags, 128)),
         mean_motion_ddot_over_6: if((flags &&& 1024) == 0, do: value(dd, flags, 256))
-      }
-
-      if unquote(mode) == :read do
-        Map.merge(%Sgp4Elements{epoch: %Epoch{scale: :utc, seconds: s, femtoseconds: fs}}, values)
-      else
-        {values, s, fs}
-      end
+      )
     end
   end
 

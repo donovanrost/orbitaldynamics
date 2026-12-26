@@ -97,6 +97,19 @@ defmodule Orbital.OrbitData.OmmWriterTest do
     refute inspect(s.report) =~ "non_designator_object_id"
   end
 
+  test "half a decimal step is below 4.5 ulps in every binary64 decade" do
+    for k <- -324..308 do
+      # floor(log2(10^k)) using integer bit length. Negative powers of ten
+      # are strictly between powers of two. Subnormals have fixed spacing.
+      bits = byte_size(Integer.to_string(Integer.pow(10, abs(k)), 2))
+      binade = if k < 0, do: -bits, else: bits - 1
+      spacing = max(binade - 52, -1074)
+
+      assert Integer.pow(10, max(k - 15, 0)) * Integer.pow(2, max(-spacing, 0)) <
+               9 * Integer.pow(10, max(15 - k, 0)) * Integer.pow(2, max(spacing, 0))
+    end
+  end
+
   test "KVN mantissas keep at most sixteen digits while XML retains binary64" do
     errors =
       for x <- [

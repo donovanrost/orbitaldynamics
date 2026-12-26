@@ -127,8 +127,10 @@ Epoch fractions use six through fifteen digits, preserving femtoseconds.
 XML preserves binary64 values. [CCSDS 502.0-B-3](https://ccsds.org/Pubs/502x0b3e1.pdf)
 §§7.5.6–7 limit KVN mantissas to 16 digits. TLE values survive both
 encodings exactly. For values needing more digits, KVN rounds to 16 digits
-and guards the largest finite double against overflow. The off-grid test
-sample measured a maximum difference of four binary64 steps. Use XML for
+and guards the largest finite double against overflow. Across all binary64 decimal
+decades, half a 16-digit decimal step is less than 4.5 units in the last
+place (ulps) at the smallest spacing in that decade. Re-reading therefore
+moves at most four binary64 steps, a bound attained in the tests. Use XML for
 exact exchange of arbitrary doubles. The
 [offline validator](../orbital_ccsds/dev/tdm_schemas/validate.py) accepts
 `--offline --cache DIR --master-version 4.0.0 FILE.xml` with the pinned schemas.
