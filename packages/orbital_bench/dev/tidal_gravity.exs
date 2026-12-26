@@ -123,10 +123,14 @@ state =
     Frame.earth_inertial_j2000()
   )
 
+# Short orientation regression workload using the same source data and field.
+short? = "--orientation" in System.argv()
+duration = if short?, do: 1200.0, else: 86400.0
+
 s =
   Scenario.new!(:leo, Spacecraft.new!(:sat, 100.0), state,
-    duration_s: 86400.0,
-    output_step_s: 86400.0
+    duration_s: duration,
+    output_step_s: duration
   )
 
 dir = System.fetch_env!("COST_G")
@@ -167,12 +171,25 @@ cases = [
   all: [solid: solid, solid_pole: true, ocean_pole: desai, ocean: minor]
 ]
 
-for backend <- [:native, :elixir], n <- [20, 70, 120] do
+runs =
+  if short?,
+    do: [{:native, 70}],
+    else: for(b <- [:native, :elixir], n <- [20, 70, 120], do: {b, n})
+
+cases = if short?, do: Keyword.take(cases, [:solid, :pole, :all]), else: cases
+
+for {backend, n} <- runs do
   {:ok, prepared} = GravityField.prepare_field(TideBench.field(n), backend: backend)
   base = [field: prepared, body_frame: {:iers, tl}]
   {:ok, p} = GravityField.prepare(base, s)
   {ms, ref} = TideBench.arc(s, base)
-  count = if backend == :native, do: 1800, else: 180
+
+  count =
+    cond do
+      short? -> 300
+      backend == :native -> 1800
+      true -> 180
+    end
 
   IO.inspect(
     {backend, n, :static, TideBench.time(p, :acceleration, start, count),

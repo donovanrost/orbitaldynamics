@@ -2,6 +2,9 @@
 
 Namespace `Orbital.Astro`.
 
+Mix builds the Earth orientation kernel with Rust 1.86 or later and the platform
+linker. The application loads this library at startup.
+
 Astrodynamics: environment and frame providers, force models, the propagator behaviours and registry, scenarios and the concurrent scenario runner, surface-site access geometry and spherical-scene helpers. Starts `Orbital.Astro.ScenarioSupervisor`.
 
 See [Composable numerical propagation](docs/numerical_propagation.md) for ordered forces, integrators, packed fleet batches and checkpoints.
@@ -115,7 +118,10 @@ The state transform differentiates all three rotations. In terrestrial axes it s
 `ω × position` from the rotated velocity. `ω` combines the full X, Y, s derivative, celestial
 offset rates, ERA spin and polar motion including s′. Exact evaluation differentiates the
 nutation and locator series in the same trigonometric pass. Prepared evaluation differentiates
-the six-point polynomial. Use `Timeline.position_at/3` for geometry that needs no velocity.
+the same six-point polynomial in one pass over each stencil. The daily
+interpolant shares abscissae and column reads between values and slopes.
+The two modes share a native matrix composition that reuses the angle functions
+for the pole and spin rates. Use `Timeline.position_at/3` for geometry that needs no velocity.
 
 For fixed instantaneous inputs, LOD sets spin. `Parameters.new/2` accepts a second map of
 optional `xp_rad_s`, `yp_rad_s`, `dx_rad_s` and `dy_rad_s` rates, each zero by default.
@@ -138,10 +144,47 @@ manifests and campaign orientation inputs use an array of the same names as stri
 The selection follows the series through UT1 inversion, timelines and native batches.
 `Timeline.describe/1` reports the models. `Series.sample/3` also returns the actual deltas,
 rates, effective LOD and derivative stencil. Direct queries evaluate at TT. Prepared timelines
-interpolate half-hour TT samples. Over 4001 epochs spaced 211 seconds apart starting at
+interpolate half-hour TT samples. Table construction evaluates only values.
+The lookup differentiates their interpolant, including at knots. Over 4001 epochs spaced 211 seconds apart starting at
 765432100 TT seconds from J2000, all three components together differed from direct
 evaluation by at most 0.0008 µas in either pole and 0.000041 µs in UT1. The largest
 corresponding rate errors were below 8e-18 rad/s. Zonal tide removal is outside this model.
+
+### Orientation performance and reproducibility
+
+Run `ERL_FLAGS='+S 1:1' mix run dev/kinematic_bench.exs` here. These are
+medians of five warmed runs on an M1 Pro with OTP 29 and Elixir 1.20.4.
+The benchmark uses 2,000 UTC epochs spaced 431.97 s apart from MJD 60401
+in the 2024 Bulletin A excerpt, default corrections and a four-hour CIP table.
+Exact rotation uses the first day's fixed parameters at every fourth query.
+Times include native calls and result construction.
+
+| Operation | Position only (µs) | With rates (µs) |
+|---|---:|---:|
+| Prepared timeline rotation | 2.357 | 2.552 |
+| Prepared rotation and application | 2.535 | 3.111 |
+| Exact rotation | 25.388 | 29.394 |
+
+Ten days of tables took 6.29 ms to build and occupied 50,400 bytes, excluding
+the source series and shared coefficient literals. Against the previous scalar
+evaluation, all position matrices and knots matched bit for bit on this host.
+Prepared angular velocity, polar motion, celestial offset and UT1 rates were
+unchanged. The largest absolute differences for exact angular velocity
+(x, y, z) were (1.62e-27, 2.59e-26, 0) rad/s. The corresponding X, Y, s
+derivative differences were at most (1.62e-27, 4.04e-28, 3.95e-31) rad/s.
+These are measured differences, not bounds on the physical model.
+
+For downstream comparisons use the same scheduler flag. From
+`packages/orbital_estimation` run `mix run ../orbital_bench/dev/station_motion.exs`
+with and without the `fit` argument, then
+`mix run ../orbital_bench/dev/station_estimation.exs measured`. From
+`packages/orbital_astro`, build `native/gravity_field/build`, set `COST_G`
+to the [comparison inputs](docs/tidal_gravity.md#one-day-orbit-effect) and run
+`mix run ../orbital_bench/dev/tidal_gravity.exs --orientation` for degree 70,
+300 samples and a 1,200 s arc. Station loading and gravity retain their
+distinct IERS argument conventions.
+
+### Terrestrial rate contributions
 
 The following speed scales are radius times peak angular rate, in mm/s. They bound each
 contribution separately for the sampled epochs. The sweep used the 366 daily Bulletin A
@@ -469,32 +512,32 @@ year-long validation sample was 3.33e-15 rad. An estimated rotation perturbation
 of 1e-14 rad corresponds to about 70 nm at a radius of 7000 km and about
 8e-12 degrees of elevation at 500 km range. Across 601 one-second samples on the
 reference pass, the largest terrestrial position and elevation differences
-from exact evaluation were 0.93 nm and 2.85e-14 degrees. Crossing sensitivity
+from exact evaluation were 0.53 nm and 3.55e-14 degrees. Crossing sensitivity
 also depends on the local slope at the threshold.
 
 Run the physical comparison from `packages/orbital_bench` with
 `ERL_FLAGS='+S 1:1' mix run dev/pass_capacity.exs --physical`.
-On an Apple M1 (OTP 29, one scheduler, median of five warmed runs), one day of
-table preparation took 2.05 ms. With the same finals2000A series, a GCRF-to-ITRF
-transform took about 175 µs with exact CIP and 4.0 µs with the table.
+On an Apple M1 Pro (OTP 29, one scheduler, median of five warmed runs), one day of
+table preparation took 0.853 ms. With the same finals2000A series, a GCRF-to-ITRF
+transform took about 32 µs with exact CIP and 3.1 µs with the table.
 
 | 600 s physical pass | Grid step | Geometry evaluations | Exact CIP | Prepared table |
 |---|---:|---:|---:|---:|
-| S-band, nadir-fixed | 10 s | 145 | 26.68 ms | 1.41 ms |
-| X-band, station-tracking | 10 s | 201 | 36.85 ms | 2.32 ms |
-| S-band, nadir-fixed | 1 s | 661 | 124.47 ms | 6.84 ms |
-| X-band, station-tracking | 1 s | 701 | 132.78 ms | 8.38 ms |
-| S-band, nadir-fixed | 0.05 s | 12037 | 2240.38 ms | 134.44 ms |
-| X-band, station-tracking | 0.05 s | 12061 | 2296.92 ms | 156.34 ms |
+| S-band, nadir-fixed | 10 s | 145 | 5.91 ms | 1.57 ms |
+| X-band, station-tracking | 10 s | 201 | 7.93 ms | 2.11 ms |
+| S-band, nadir-fixed | 1 s | 661 | 26.52 ms | 7.71 ms |
+| X-band, station-tracking | 1 s | 701 | 28.41 ms | 7.56 ms |
+| S-band, nadir-fixed | 0.05 s | 12037 | 485.76 ms | 136.65 ms |
+| X-band, station-tracking | 0.05 s | 12061 | 489.77 ms | 141.74 ms |
 
 Both paths selected the same clock, crossings and supported bits at every step.
 
 In the one-day synthetic fleet (24 spacecraft, four planes, five stations),
 the detector found 521 contacts with identical acquisition and loss times.
-Capacity on those same windows took 4.924 s with exact CIP and 0.379 s with the
-table. Median/p95 capacity time per contact fell from 7.90/13.72 ms to
-0.60/1.79 ms. Access detection took 6.172 s and 0.290 s respectively.
-Including table preparation once, access plus capacity took 11.096 s and
-0.671 s. Every contact retained its clock, segment crossings and bit count.
-The largest dwell-bin change was 1.32e-11 s and the largest margin change
+Capacity on those same windows took 1.054 s with exact CIP and 0.425 s with the
+table. Median/p95 capacity time per contact fell from 1.68/2.95 ms to
+0.62/1.81 ms. Access detection took 0.997 s and 0.189 s respectively.
+Including table preparation once, access plus capacity took 2.051 s and
+0.615 s. Every contact retained its clock, segment crossings and bit count.
+The largest dwell-bin change was 5.85e-12 s and the largest margin change
 was 8.53e-14 dB.

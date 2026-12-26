@@ -76,14 +76,6 @@ for {name, fun} <- [
     ],
     do: measure.(name, [1], 4, fun)
 
-# Account for ref-counted payloads as well as the on-heap table terms.
-tables = {tl.cip, tl.corrections}
-
-payload =
-  for binary <- [tl.cip.samples, elem(tl.corrections, 2)], is_binary(binary), reduce: 0 do
-    n -> n + byte_size(binary)
-  end
-
-IO.inspect(:erts_debug.size(tables) * :erlang.system_info(:wordsize) + payload,
+IO.inspect(:erts_debug.size({tl.cip, tl.corrections}) * :erlang.system_info(:wordsize),
   label: "table bytes"
 )
