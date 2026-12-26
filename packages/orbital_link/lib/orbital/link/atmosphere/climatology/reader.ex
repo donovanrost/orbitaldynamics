@@ -57,6 +57,7 @@ defmodule Orbital.Link.Atmosphere.Climatology.Reader do
       end
 
     case domain do
+      :lognormal when v == -32 -> throw({i, j, :domain})
       :positive when v <= 0 -> throw({i, j, :domain})
       d when d in [:nonnegative, :vapour] and v < 0 -> throw({i, j, :domain})
       :percent when v < 0 or v > 100 -> throw({i, j, :domain})

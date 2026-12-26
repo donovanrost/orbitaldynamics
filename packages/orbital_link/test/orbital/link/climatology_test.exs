@@ -126,7 +126,10 @@ defmodule Orbital.Link.ClimatologyTest do
     pl = grid(constant(0), fn _, j -> if j == 0, do: 5, else: 0.02 end)
     g = %{pl: pl, ml: constant(-2), sl: constant(1)}
     refute Statistics.lognormal(g, 90, 0).zero_attenuation
-    assert Statistics.lognormal(g, 45, 45).zero_attenuation
+    assert %{zero_attenuation: true, ml: nil, sl: nil} = Statistics.lognormal(g, 45, 45)
+
+    assert {:error, {"synthetic", 1, 2, :domain}} =
+             parse("NaN -32.000", Grid.new(1, 2, 0, 0, 1, 0, {16, 1000}), :lognormal)
   end
 
   test "source attribution, stable request identity, height datums and probability floor" do

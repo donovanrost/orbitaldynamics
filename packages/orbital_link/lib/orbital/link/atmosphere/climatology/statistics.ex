@@ -157,7 +157,7 @@ defmodule Orbital.Link.Atmosphere.Climatology.Statistics do
       end)
 
     if zero do
-      %{ml: 0.0, sl: 0.0, pl_percent: pl, zero_attenuation: true}
+      %{ml: nil, sl: nil, pl_percent: pl, zero_attenuation: true}
     else
       for {i, j} <- Grid.corners(pos),
           active?(pos, i, j),

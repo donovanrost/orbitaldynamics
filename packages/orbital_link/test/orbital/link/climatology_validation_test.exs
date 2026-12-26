@@ -68,8 +68,14 @@ defmodule Orbital.Link.ClimatologyValidationTest do
 
     for {lat, lon, m, s, pl} <- lognormal() do
       params = lookup(pack, location(lat, lon), :lognormal)
-      close(params.ml, m)
-      close(params.sl, s)
+
+      if pl <= 0.02 do
+        assert is_nil(params.ml) and is_nil(params.sl)
+      else
+        close(params.ml, m)
+        close(params.sl, s)
+      end
+
       close(params.pl_percent, pl)
       assert params.zero_attenuation == pl <= 0.02
     end
@@ -110,22 +116,25 @@ defmodule Orbital.Link.ClimatologyValidationTest do
       close(result["oxygen_db"], ox)
       close(result["vapour_db"], wv)
       close(result["scintillation_db"], scint)
-      # Att_Tot specifies the iterative rainfall method, while the input grid
-      # rounds R001 to 0.001 mm/h. Propagate half a grid unit through the
-      # model. The quadrature norm is 1-Lipschitz in the rain contribution.
+      # Att_Tot rows 15–16 specify bisection to 0.001% relative error in
+      # probability. The implied rates differ from R001 by 2.3 and 4.1 ppm.
+      # Use the same 10 ppm as an empirical comparison budget on rate, not
+      # as a mathematical conversion from probability to rate uncertainty.
+      # The quadrature norm is 1-Lipschitz in the rain contribution.
       rain_bound =
-        for delta <- [-0.0005, 0.0005] do
+        for delta <- [-1.0e-5, 1.0e-5] do
           {:ok, changed} =
-            Atmosphere.prepare(%{site | rain_rate: site.rain_rate + delta}, link, p, tables)
+            Atmosphere.prepare(%{site | rain_rate: site.rain_rate * (1 + delta)}, link, p, tables)
 
           {:ok, sample} = Atmosphere.evaluate(changed, angle)
           abs(sample["rain_db"] - result["rain_db"])
         end
         |> Enum.max()
 
-      # Allow one single-precision relative unit in the combined cloud term.
+      # The combined cloud term has an unexplained workbook residual.
+      # Use an empirical 1e-7 relative bound for this comparison only.
       # Direct L(p) is checked independently with double precision above.
-      cloud_bound = abs(cloud) * 1.2e-7
+      cloud_bound = abs(cloud) * 1.0e-7
       assert_in_delta result["cloud_db"], cloud, cloud_bound
       assert_in_delta result["rain_db"], rain, rain_bound
       assert_in_delta result["total_db"], total, rain_bound + cloud_bound
@@ -545,7 +554,9 @@ defmodule Orbital.Link.ClimatologyValidationTest do
     ]
   end
 
-  # SG3 ValEx 8.3.0, P.618-14 Att_Tot rows 26–27, 29–30 and 32–33
+  # SG3 ValEx 8.3.0, P.618-14 Att_Tot rows 26–27, 29–30, 32–33, 35–36, 38–39, 41–42.
+  # At 33.94° N, 18.43° E, the full method and map differ by 0.0033%
+  # (P.837-7 Rp row 74), outside the comparison budget used here.
   defp attenuation do
     [
       {51.5, -0.14, 13.75, 31.076991235657, 1, 0.0931817425386552, 0.0976657436560575,
@@ -559,7 +570,19 @@ defmodule Orbital.Link.ClimatologyValidationTest do
       {51.5, -0.14, 13.75, 31.076991235657, 0.01, 0.0931817425386552, 0.0976657436560575,
        0.122773379063252, 6.32267531737444, 0.615808111746655, 6.665646983391775},
       {41.9, 12.49, 13.75, 40.2320359963616, 0.01, 0.0732486094673029, 0.0855651434504749,
-       0.0459702421135333, 7.6418512288277, 0.526822940033729, 7.864664866144065}
+       0.0459702421135333, 7.6418512288277, 0.526822940033729, 7.864664866144065},
+      {51.5, -0.14, 20, 31.076991235657, 1, 0.120561395156538, 0.753844216377048,
+       0.25356729187459, 1.06420425429397, 0.316526337653611, 2.2296586396873272},
+      {41.9, 12.49, 20, 40.2320359963616, 1, 0.0947465291167726, 0.665798481294302,
+       0.0949436261222601, 1.35112092272579, 0.270357535365228, 2.231665629654743},
+      {51.5, -0.14, 20, 31.076991235657, 0.1, 0.120561395156538, 0.753844216377048,
+       0.25356729187459, 4.39798700818763, 0.510979017752146, 5.553941588851238},
+      {41.9, 12.49, 20, 40.2320359963616, 0.1, 0.0947465291167726, 0.665798481294302,
+       0.0949436261222601, 5.47047804502599, 0.436447181257934, 6.343053811990753},
+      {51.5, -0.14, 20, 31.076991235657, 0.01, 0.120561395156538, 0.753844216377048,
+       0.25356729187459, 12.8089130431171, 0.759241175251795, 13.958932338329719},
+      {41.9, 12.49, 20, 40.2320359963616, 0.01, 0.0947465291167726, 0.665798481294302,
+       0.0949436261222601, 15.6093825164224, 0.648497608162728, 16.478255045247714}
     ]
   end
 end

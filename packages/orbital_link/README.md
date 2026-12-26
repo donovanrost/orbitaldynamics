@@ -205,7 +205,8 @@ products = Climatology.default_products() ++ [:vapour, :lognormal]
 ```
 
 The lognormal result flags zero attenuation where the P.840 cloud probability
-threshold applies. Missing data at contributing corners, absent layers and
+threshold applies. In that case `ml` and `sl` are `nil`. A prepared collection
+can be shared across processes for batch queries. Missing data at contributing corners, absent layers and
 out-of-range probabilities return errors. File and grid error positions are
 one-based. Cache loading checks integrity and the current source pins. Only
 load caches you prepared yourself.
