@@ -54,10 +54,12 @@ defmodule Orbital.Assurance.ModelValidation.RecordSpec do
   end
 
   def semantic_checks(record, path) do
+    registry = ModelValidation.registry()
+
     []
     |> tolerance_checks(path <> ".tolerances", record["tolerances"])
-    |> scope_checks(path, record)
-    |> registry_checks(path, record)
+    |> scope_checks(path, record, registry)
+    |> registry_checks(path, record, registry)
   end
 
   defp tolerance_checks(issues, path, tolerances) do
@@ -70,8 +72,8 @@ defmodule Orbital.Assurance.ModelValidation.RecordSpec do
     end)
   end
 
-  defp valid_parent?(%{"refines" => base, "implementation" => impl} = record) do
-    case ModelValidation.record(base) do
+  defp valid_parent?(%{"refines" => base, "implementation" => impl} = record, registry) do
+    case Map.fetch(registry, base) do
       {:ok, %{"implementation" => ^impl} = parent} ->
         parent["refines"] == nil and base != record["id"] and
           parent["input_roles"] == record["input_roles"]
@@ -81,12 +83,12 @@ defmodule Orbital.Assurance.ModelValidation.RecordSpec do
     end
   end
 
-  defp valid_parent?(record), do: not Map.has_key?(record, "refines")
+  defp valid_parent?(record, _registry), do: not Map.has_key?(record, "refines")
 
-  defp scope_checks(issues, path, %{"scope" => %{"regions" => regions}} = record) do
+  defp scope_checks(issues, path, %{"scope" => %{"regions" => regions}} = record, registry) do
     ids = Enum.map(regions, & &1["id"])
 
-    if ids != [] and ids == Enum.uniq(ids) and valid_parent?(record) do
+    if ids != [] and ids == Enum.uniq(ids) and valid_parent?(record, registry) do
       Enum.reduce(regions, issues, fn region, acc ->
         if map_size(region["parameters"]) > 0 and map_size(region["tolerances"]) > 0 and
              region["evidence"] != [] do
@@ -106,14 +108,14 @@ defmodule Orbital.Assurance.ModelValidation.RecordSpec do
     end
   end
 
-  defp scope_checks(issues, path, record)
+  defp scope_checks(issues, path, record, _registry)
        when is_map_key(record, "scope") or is_map_key(record, "refines"),
        do: [error(path <> ".scope", "refinements require a scope with regions") | issues]
 
-  defp scope_checks(issues, _, _), do: issues
+  defp scope_checks(issues, _, _, _), do: issues
 
-  defp registry_checks(issues, path, record) do
-    case ModelValidation.record(record["id"]) do
+  defp registry_checks(issues, path, record, registry) do
+    case Map.fetch(registry, record["id"]) do
       {:ok, expected} ->
         Enum.reduce(ModelValidation.RecordConditions.fields(), issues, fn field, acc ->
           if Map.fetch(record, field) == Map.fetch(expected, field) do
