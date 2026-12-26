@@ -295,6 +295,14 @@
     "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_tidal_gravity",
     "sha256": "49e38b82d4558a8d6a8b5d5a2a2f8798035431c4a2f5c21f51fd08e06df5968b"
   },
+  "truth.orekit.tracking_paths": {
+    "dataset": {
+      "ref": "truth.orekit.tracking_paths@sha256:c0c52d76f7db5debfe9ba35d25e8bc8e9751c3d5136c237d59b66400ff6b50eb",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_tracking_paths",
+    "sha256": "7ca210c2f72325b7821f44e17ce0763ea05cf2e79a66741c1acce93b3210d16b"
+  },
   "truth.orekit.unscented": {
     "dataset": {
       "ref": "truth.orekit.unscented@sha256:c32c16e32cad3373dcb2c291368d671d9130e714f0c0ad8c2b4b3ccbc904442c",
