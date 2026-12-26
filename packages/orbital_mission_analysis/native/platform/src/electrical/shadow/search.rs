@@ -98,6 +98,7 @@ fn shadow_grid(
     // RefinedScreen.subinterval_balls encloses the same reconstruction
     // as this handle, including the next anchor at the right endpoint.
     // Gaps simply disable certification until the next containing row.
+    let mut stack = [(0., 0.); 64];
     let mut cursor = 0;
     for bytes in times {
         let t = f64::from_ne_bytes(*bytes);
@@ -135,9 +136,9 @@ fn shadow_grid(
                 if s[2] > 1e-12
                     && solids.iter().any(|v| {
                         project(v, s, *bounds, &mut points, &mut polygon)
-                            && rects
-                                .iter()
-                                .any(|&r| overlap(r, polygon.bounds) && single(r, &polygon) < 1.)
+                            && rects.iter().any(|&r| {
+                                overlap(r, polygon.bounds) && single(r, &polygon, &mut stack) < 1.
+                            })
                     })
                 {
                     mask |= 1u64 << i;
@@ -169,7 +170,7 @@ mod tests {
             &mut vec![],
             &mut p
         ));
-        assert!(single(rect, &p) < 1.);
+        assert!(single(rect, &p, &mut [(0., 0.); 64]) < 1.);
         assert!(separated(&receiver, [1., 0., -1.], 1e-5));
         assert!(!separated(&receiver, [1., 0., 1e-12], 1e-10));
     }

@@ -138,20 +138,17 @@ fn subtract(mut points: Vec<Point>, p: &Polygon, out: &mut Vec<Vec<Point>>) {
 }
 // A rectangle clipped by k planes has at most 4+k vertices. The usual
 // box/plate case needs no heap allocation or outside fragment list.
-fn single(r: Rect, p: &Polygon) -> f64 {
-    if !overlap(r, p.bounds) {
-        return 1.;
-    }
+// The caller has already checked the silhouette bounds.
+fn single(r: Rect, p: &Polygon, stack: &mut [Point; 64]) -> f64 {
     let (x, y, z, w) = r;
     let rect = [(x, y), (z, y), (z, w), (x, w)];
-    let mut stack = [(0., 0.); 64];
     let mut heap;
     // Clip a large hull by the four cell sides, avoiding quadratic growth.
     let (subject, planes, buffer): (&[Point], &[Point], &mut [Point]) = if p.hull.len() > 12 {
         heap = vec![(0., 0.); 2 * (p.hull.len() + 8)];
         (&p.hull, &rect, &mut heap)
     } else {
-        (&rect, &p.hull, &mut stack)
+        (&rect, &p.hull, stack)
     };
     let (mut points, mut next) = buffer.split_at_mut(buffer.len() / 2);
     let mut start = points.len() - subject.len();
@@ -192,14 +189,18 @@ fn single(r: Rect, p: &Polygon) -> f64 {
         * 0.5;
     snap(1. - area / ((z - x) * (w - y)))
 }
-fn lit(r: Rect, polys: &[Polygon]) -> f64 {
+fn lit(r: Rect, polys: &[Polygon], stack: &mut [Point; 64]) -> f64 {
     if let [p] = polys {
-        return single(r, p);
+        return if overlap(r, p.bounds) {
+            single(r, p, stack)
+        } else {
+            1.
+        };
     }
     let mut hits = polys.iter().filter(|p| overlap(r, p.bounds));
     let Some(p) = hits.next() else { return 1. };
     if hits.next().is_none() {
-        return single(r, p);
+        return single(r, p, stack);
     }
 
     let (a, b, c, d) = r;
@@ -338,6 +339,7 @@ impl Sample {
         self.polys.iter().all(|p| p.used == 0)
     }
     fn strings(&mut self, scene: &Scene, strings: &[Layout], out: &mut Vec<Layout>) -> Option<()> {
+        let mut stack = [(0., 0.); 64];
         self.masks.extend(out.drain(..).map(|s| s.groups));
         for l in strings {
             let &(index, n, harness) = scene.wiring.get(self.index)?;
@@ -406,7 +408,7 @@ impl Sample {
                                         a + (i + 1) as f64 * dx,
                                         b + (j + 1) as f64 * dy,
                                     );
-                                    let f = lit(cell, polys);
+                                    let f = lit(cell, polys, &mut stack);
                                     sum += f;
                                     low = low.min(f);
                                     self.partial |= f > 0. && f < 1.;
