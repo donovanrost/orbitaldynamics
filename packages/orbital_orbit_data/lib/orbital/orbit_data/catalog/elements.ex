@@ -101,34 +101,42 @@ defmodule Orbital.OrbitData.Catalog.Elements do
       e.ephemeris_type, 1, flags::little-16>>
   end
 
-  @doc false
-  def read(data, row, name, designator, classification, set, rev) do
-    offset = row * 96
+  # Compile the same layout for public typed reads and scalar export.
+  for mode <- [:read, :unpack] do
+    @doc false
+    def unquote(mode)(data, row, name, designator, classification, set, rev) do
+      offset = row * 96
 
-    <<_::binary-size(^offset), s::little-signed-64, fs::little-signed-64, i::little-float-64,
-      node::little-float-64, e::little-float-64, arg::little-float-64, m::little-float-64,
-      n::little-float-64, b::little-float-64, d::little-float-64, dd::little-float-64,
-      cat::little-32, type, 1, flags::little-16, _::binary>> = data
+      <<_::binary-size(^offset), s::little-signed-64, fs::little-signed-64, i::little-float-64,
+        node::little-float-64, e::little-float-64, arg::little-float-64, m::little-float-64,
+        n::little-float-64, b::little-float-64, d::little-float-64, dd::little-float-64,
+        cat::little-32, type, 1, flags::little-16, _::binary>> = data
 
-    %Sgp4Elements{
-      object_name: name,
-      international_designator: designator,
-      classification: classification,
-      element_set_number: set,
-      revolution_number: rev,
-      epoch: %Epoch{scale: :utc, seconds: s, femtoseconds: fs},
-      catalog_number: cat,
-      ephemeris_type: type,
-      inclination_deg: value(i, flags, 1),
-      raan_deg: value(node, flags, 2),
-      eccentricity: value(e, flags, 4),
-      argument_of_perigee_deg: value(arg, flags, 8),
-      mean_anomaly_deg: value(m, flags, 16),
-      mean_motion_rev_per_day: value(n, flags, 32),
-      bstar: value(b, flags, 64),
-      mean_motion_dot_over_2: if((flags &&& 512) == 0, do: value(d, flags, 128)),
-      mean_motion_ddot_over_6: if((flags &&& 1024) == 0, do: value(dd, flags, 256))
-    }
+      values = %{
+        object_name: name,
+        international_designator: designator,
+        classification: classification,
+        element_set_number: set,
+        revolution_number: rev,
+        catalog_number: cat,
+        ephemeris_type: type,
+        inclination_deg: value(i, flags, 1),
+        raan_deg: value(node, flags, 2),
+        eccentricity: value(e, flags, 4),
+        argument_of_perigee_deg: value(arg, flags, 8),
+        mean_anomaly_deg: value(m, flags, 16),
+        mean_motion_rev_per_day: value(n, flags, 32),
+        bstar: value(b, flags, 64),
+        mean_motion_dot_over_2: if((flags &&& 512) == 0, do: value(d, flags, 128)),
+        mean_motion_ddot_over_6: if((flags &&& 1024) == 0, do: value(dd, flags, 256))
+      }
+
+      if unquote(mode) == :read do
+        Map.merge(%Sgp4Elements{epoch: %Epoch{scale: :utc, seconds: s, femtoseconds: fs}}, values)
+      else
+        {values, s, fs}
+      end
+    end
   end
 
   @compile {:inline, value: 3}

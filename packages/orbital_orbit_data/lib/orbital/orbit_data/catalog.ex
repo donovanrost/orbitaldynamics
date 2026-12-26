@@ -27,6 +27,47 @@ defmodule Orbital.OrbitData.Catalog do
     :lock
   ]
 
+  @doc "Stream TLE sets to a collectable in snapshot order. See Tle.encode/2 for field policies."
+  def write_tle(%__MODULE__{} = snapshot, target, opts \\ []) do
+    {policy, opts} = Keyword.pop(opts, :on_row_error, :halt)
+    config = Orbital.OrbitData.Tle.Writer.options(opts)
+
+    write_rows(
+      snapshot,
+      target,
+      policy,
+      {"", ""},
+      &Orbital.OrbitData.Tle.Writer.row(&1, &2, &3, config)
+    )
+  end
+
+  @doc "Stream a KVN sequence or XML NDM collection with a shared caller-owned header."
+  def write_omm(%__MODULE__{} = snapshot, target, opts \\ []) do
+    {policy, opts} = Keyword.pop(opts, :on_row_error, :halt)
+
+    with {:ok, {_, _, _, wrapper} = config} <-
+           Orbital.OrbitData.OmmElements.prepare(opts, false, true) do
+      write_rows(
+        snapshot,
+        target,
+        policy,
+        wrapper,
+        &Orbital.OrbitData.OmmElements.row(&1, &2, &3, config)
+      )
+    end
+  end
+
+  defp write_rows(%{store: store, count: n}, target, policy, wrapper, encode) do
+    Orbital.OrbitData.ElementBatch.write(
+      0..(n - 1)//1,
+      target,
+      policy,
+      &Store.write_row(store, &1, encode),
+      &Store.id(store, &1),
+      wrapper
+    )
+  end
+
   @doc "Build from {relative_name, bytes, declaration} members and caller-reported provenance."
   def ingest(members, opts) when is_list(members) and members != [] and is_list(opts) do
     with true <- Keyword.keyword?(opts) and Enum.uniq(Keyword.keys(opts)) == Keyword.keys(opts),

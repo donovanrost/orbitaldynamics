@@ -221,13 +221,13 @@ defmodule Orbital.OrbitData.CatalogTest do
   test "free-text CCSDS object ids produce located warnings and retain their primary" do
     for {fmt, file, id} <- [{:opm, "state.opm", "2020-003C"}, {:omm, "mean.omm", "2020-002B"}] do
       assert {:ok, s} =
-               load(String.replace(bytes(file), id, "UNKNOWN"), fmt, %{namespace: "EXAMPLE"})
+               load(String.replace(bytes(file), id, "UNASSIGNED"), fmt, %{namespace: "EXAMPLE"})
 
       assert [
                %{
                  "member" => "input",
                  "record" => 0,
-                 "value" => "UNKNOWN",
+                 "value" => "UNASSIGNED",
                  "reason" => "non_designator_object_id"
                }
              ] = s.report["warnings"]

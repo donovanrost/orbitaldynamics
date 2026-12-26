@@ -140,6 +140,54 @@ defmodule Orbital.OrbitData.Catalog.Store do
   defp string(store, start, n) when n <= 64, do: binary_part(store.strings, start, n)
   defp string(store, start, n), do: :binary.copy(binary_part(store.strings, start, n))
 
+  @doc false
+  def write_row(store, row, encode) do
+    pos = row * @stride
+
+    <<_::binary-size(^pos), member::32, _::32, code::32, d::32, c::32, set::32, rev::32, flags,
+      _::binary>> = store.meta
+
+    if :binary.at(store.data, row * 96 + 93) == 1 do
+      start =
+        offset(store, row) +
+          if(elem(elem(store.members, member), 2) == "SATCAT", do: 0, else: code)
+
+      designator = if (flags &&& 2) != 0, do: string(store, start, d)
+
+      name =
+        if (flags &&& 1) != 0,
+          do: string(store, start + d + c, offset(store, row + 1) - start - d - c)
+
+      {values, s, fs} =
+        Elements.unpack(
+          store.data,
+          row,
+          name,
+          designator,
+          string(store, start + d, c),
+          if(set != @nil32, do: set),
+          if(rev != @nil32, do: rev)
+        )
+
+      # Restore even integers too large for binary64 (flag 11) before checking
+      # the destination's field bounds. Never emit the projected placeholder.
+      values =
+        case store.extras do
+          %{^row => extra} -> Map.merge(values, Map.delete(extra, :covariance))
+          _ -> values
+        end
+
+      encode.(values, s, fs)
+    else
+      {:error,
+       %Orbital.OrbitData.EncodeError{
+         field: :orbit,
+         reason: :unsupported_orbit,
+         value: elem(elem(store.members, member), 1)
+       }}
+    end
+  end
+
   def entry(store, row) do
     pos = row * @stride
 

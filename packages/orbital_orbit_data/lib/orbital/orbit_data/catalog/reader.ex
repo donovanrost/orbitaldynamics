@@ -222,7 +222,12 @@ defmodule Orbital.OrbitData.Catalog.Reader do
   defp record({:ok, %{segments: [seg]}}, i, name, d) do
     result = finish(segment(seg, d), name, i, d)
 
-    case {result, seg.metadata["OBJECT_ID"]} do
+    object_id = seg.metadata["OBJECT_ID"]
+
+    object_id =
+      if d.format in [:omm, :gp_json] and object_id == "UNKNOWN", do: nil, else: object_id
+
+    case {result, object_id} do
       {{:ok, %Entry{aliases: [], id: id} = entry}, value}
       when value not in [nil, ""] and id != {"COSPAR", value} ->
         {:ok, entry,
