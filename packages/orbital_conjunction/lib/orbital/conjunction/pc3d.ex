@@ -221,7 +221,7 @@ defmodule Orbital.Conjunction.Pc3D do
       rule: mode,
       calls: w.calls,
       adaptive_samples: w.accepted,
-      accepted_by_rule: Map.take(w, [:band, :meridian, :zero_speed]),
+      accepted_by_rule: Map.take(w, [:band, :meridian, :zero_speed, :cap]),
       fallbacks: Map.take(w, [:density, :velocity, :estimate]),
       mean_nodes: if(w.calls > 0, do: w.total_nodes / w.calls, else: 0.0),
       max_nodes: w.max_nodes,

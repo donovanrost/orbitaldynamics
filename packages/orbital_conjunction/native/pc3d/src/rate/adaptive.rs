@@ -1,5 +1,6 @@
-// Choose one bounded product rule per sphere. Both use the same error
+// Choose one bounded product rule per sphere. All use the same error
 // estimate, activity measure and fixed fallback.
+mod cap;
 mod local;
 
 use super::*;
@@ -12,6 +13,7 @@ pub const TOL: f64 = 1e-6;
 pub struct Work {
     calls: usize,
     accepted: usize,
+    cap: usize,
     band: usize,
     meridian: usize,
     zero_speed: usize,
@@ -38,6 +40,7 @@ enum Guard {
 }
 
 enum Plan {
+    Cap(cap::Cap),
     Band(Frame),
     Local(local::Local),
 }
@@ -60,11 +63,15 @@ fn inward(mean: f64, sigma: f64) -> Option<f64> {
     }
 }
 
+fn relative_change(parts: [f64; 2], last: [f64; 2]) -> f64 {
+    ((parts[0] - last[0]).abs() + (parts[1] - last[1]).abs()) / (parts[0] + parts[1])
+}
+
 // Compare the two panels separately to avoid cancellation. Positive flux
 // makes the first comparison against zero fail.
 fn accept(stats: &mut Stats, parts: [f64; 2], last: [f64; 2]) -> Option<(f64, usize)> {
     let rate = parts[0] + parts[1];
-    let error = ((parts[0] - last[0]).abs() + (parts[1] - last[1]).abs()) / rate;
+    let error = relative_change(parts, last);
     if !rate.is_normal() || !(0. ..=TOL).contains(&error) {
         return None;
     }
@@ -89,10 +96,14 @@ impl Sphere {
         let gradient = self.inv * self.r;
         let range = 2. * self.radius * gradient.norm()
             + self.radius.powi(2) * std::f64::consts::FRAC_1_SQRT_2 * spread;
-        // The graded product still has finite azimuth resolution. Larger
-        // ranges rarely converge in two stages and risk missing a narrow lobe.
-        if !range.is_finite() || range > 40. {
+        if !range.is_finite() {
             return Err(Guard::Density);
+        }
+        // A narrow lobe can lie between velocity-aligned meridians.
+        if range > 40. {
+            return cap::Cap::new(self, gradient * self.radius)
+                .map(Plan::Cap)
+                .ok_or(Guard::Density);
         }
         let speed = self.linear_v.norm();
         // Bound |R nᵀβn| and sqrt(nᵀC′n) for every unit direction.
@@ -144,6 +155,7 @@ impl Sphere {
                 stats.work.velocity += 1;
                 return None;
             }
+            Ok(Plan::Cap(frame)) => frame.integrate(self, stats, cost),
             Ok(Plan::Local(frame)) => frame.integrate(self, stats, cost),
             Ok(Plan::Band(frame)) => self.band(&frame, stats, cost),
         };
@@ -245,6 +257,32 @@ impl Sphere {
         }
         sum
     }
+}
+
+// Newton iteration on the Legendre polynomial, mapped to [0,1].
+fn gauss(n: usize, i: usize) -> (f64, f64) {
+    let mut x = (TAU * (i as f64 + 0.75) / (2 * n + 1) as f64).cos();
+    let mut dp = 0.;
+    for _ in 0..8 {
+        let (mut p, mut q) = (1., 0.);
+        for j in 1..=n {
+            let j = j as f64;
+            (p, q) = (((2. * j - 1.) * x * p - (j - 1.) * q) / j, p);
+        }
+        dp = n as f64 * (q - x * p) / (1. - x * x);
+        x -= p / dp;
+    }
+    ((1. + x) * 0.5, 1. / ((1. - x * x) * dp * dp))
+}
+
+fn polar(n: usize) -> Vec<(f64, f64)> {
+    (0..n).map(|i| gauss(n, i)).collect()
+}
+
+fn azimuth(m: usize) -> Vec<(f64, f64)> {
+    (0..m)
+        .map(|i| (TAU * i as f64 / m as f64).sin_cos())
+        .collect()
 }
 
 struct Product {

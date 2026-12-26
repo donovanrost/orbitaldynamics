@@ -88,7 +88,7 @@ defmodule Orbital.Conjunction.Pc3DTest do
     assert actual.evaluated? and fixed.evaluated?
     assert fixed.sphere.rule == :lebedev_5810
     assert fixed.sphere.adaptive_samples == 0
-    assert fixed.sphere.accepted_by_rule == %{band: 0, meridian: 0, zero_speed: 0}
+    assert fixed.sphere.accepted_by_rule == %{band: 0, meridian: 0, zero_speed: 0, cap: 0}
     assert fixed.sphere.fallbacks == %{density: 0, velocity: 0, estimate: 0}
     assert fixed.sphere.max_nodes == 5810
     assert fixed.sphere.mean_nodes == 5810.0
@@ -97,13 +97,14 @@ defmodule Orbital.Conjunction.Pc3DTest do
     w = actual.sphere
     assert w.calls == w.adaptive_samples + Enum.sum(Map.values(w.fallbacks))
     assert w.adaptive_samples == Enum.sum(Map.values(w.accepted_by_rule))
-    assert w.max_nodes <= 5810 + 3200
+    assert w.max_nodes <= 5810 + 5776
     assert w.mean_nodes <= w.max_nodes
 
     case id do
       "Spreadsheet7" -> assert w.accepted_by_rule.meridian > w.calls / 2
       "Spreadsheet12" -> assert w.accepted_by_rule.zero_speed > w.calls / 2
-      "Spreadsheet5" -> assert w.fallbacks.density == w.calls
+      "Spreadsheet5" -> assert w.accepted_by_rule.cap > 0
+      "Spreadsheet10" -> assert w.accepted_by_rule.cap > 0
       _ -> :ok
     end
 

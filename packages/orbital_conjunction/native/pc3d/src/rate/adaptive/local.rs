@@ -64,25 +64,38 @@ impl Local {
         })
     }
 
-    fn root(&self, shift: &Quadratic) -> Option<f64> {
+    fn root(&self, shift: &Quadratic) -> f64 {
         match self.split {
-            Split::Pole => Some(FRAC_PI_2),
+            Split::Pole => FRAC_PI_2,
             // No cross term in the cone frame. Use the northern hemisphere
             // and evaluate its antipodes with the same conditional speed.
-            Split::Cone => Some((-shift.xx / shift.zz).sqrt().atan()),
+            Split::Cone => (-shift.xx / shift.zz).sqrt().atan(),
             Split::Transverse(bound) => {
                 let mut z: f64 = 0.;
-                for _ in 0..6 {
+                let (mut lo, mut hi) = (-bound, bound);
+                // Restrict Newton to the sign bracket. After the fast
+                // iterations, bisection alone guarantees a bounded finish.
+                for step in 0..52 {
                     let c = (1. - z * z).sqrt();
                     let m = self.speed * z + shift.at(c, z);
                     if m.abs() <= 1e-13 * self.speed {
-                        return Some(z.asin());
+                        return z.asin();
                     }
                     let slope =
                         self.speed + 2. * z * (shift.zz - shift.xx) + shift.xz * (c - z * z / c);
-                    z = (z - m / slope).clamp(-bound, bound);
+                    if m > 0. {
+                        hi = z
+                    } else {
+                        lo = z
+                    }
+                    let next = z - m / slope;
+                    z = if step < 6 && next > lo && next < hi {
+                        next
+                    } else {
+                        0.5 * (lo + hi)
+                    };
                 }
-                None
+                z.asin()
             }
         }
     }
@@ -95,7 +108,7 @@ impl Local {
     ) -> Option<(f64, usize)> {
         let paired = self.speed == 0.;
         let mut last = [0.; 2];
-        for stage in stages() {
+        for (index, stage) in stages().iter().enumerate() {
             let mut parts = [0.; 2];
             stats.flux.clear();
             let step = TAU / stage.azimuth.len() as f64;
@@ -107,7 +120,7 @@ impl Local {
                 let t = self.x * (cos * cw + sin * sw) + self.y * (sin * cw - cos * sw);
                 let shift = Quadratic::new(s.beta * s.radius, t, self.axis);
                 let variance = Quadratic::new(s.conditional, t, self.axis);
-                let root = self.root(&shift)?;
+                let root = self.root(&shift);
                 let lo = if paired { 0. } else { -FRAC_PI_2 };
                 for (part, end) in parts.iter_mut().zip([lo, FRAC_PI_2]) {
                     let len = end - root;
@@ -147,6 +160,11 @@ impl Local {
                 }
                 return Some(result);
             }
+            // Only near misses justify a third stage. In particular, an
+            // underflowed estimate cannot establish relative convergence.
+            if index == 1 && !(0. ..=10. * TOL).contains(&relative_change(parts, last)) {
+                return None;
+            }
             last = parts;
         }
         None
@@ -181,32 +199,14 @@ struct Stage {
 fn stages() -> &'static [Stage] {
     static RULES: OnceLock<Vec<Stage>> = OnceLock::new();
     RULES.get_or_init(|| {
-        [(16, 20), (20, 24)]
+        [(16, 20), (20, 24), (23, 28)]
             .into_iter()
             .map(|(n, m)| Stage {
-                polar: (0..n).map(|i| gauss(n, i)).collect(),
-                azimuth: (0..m)
-                    .map(|i| (TAU * i as f64 / m as f64).sin_cos())
-                    .collect(),
+                polar: polar(n),
+                azimuth: azimuth(m),
             })
             .collect()
     })
-}
-
-// Newton iteration on the Legendre polynomial, mapped to [0,1].
-fn gauss(n: usize, i: usize) -> (f64, f64) {
-    let mut x = (TAU * (i as f64 + 0.75) / (2 * n + 1) as f64).cos();
-    let mut dp = 0.;
-    for _ in 0..8 {
-        let (mut p, mut q) = (1., 0.);
-        for j in 1..=n {
-            let j = j as f64;
-            (p, q) = (((2. * j - 1.) * x * p - (j - 1.) * q) / j, p);
-        }
-        dp = n as f64 * (q - x * p) / (1. - x * x);
-        x -= p / dp;
-    }
-    ((1. + x) * 0.5, 1. / ((1. - x * x) * dp * dp))
 }
 
 #[cfg(test)]
@@ -229,7 +229,7 @@ mod tests {
         s.beta[(0, 0)] = edge * (1. - 1e-10);
         let frame = Local::new(&s, 1., V::zeros()).unwrap();
         let shift = Quadratic::new(s.beta, V::x(), V::z());
-        let z = frame.root(&shift).unwrap().sin();
+        let z = frame.root(&shift).sin();
         assert!(z.abs() <= edge);
         assert!((z + s.beta[(0, 0)] * (1. - z * z)).abs() < 1e-13);
     }
