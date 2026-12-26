@@ -55,13 +55,13 @@ defmodule Orbital.Events.CovarianceWindowsTest do
 
   test "surface and finite-Sun products project a dense covariance at the roots" do
     {_, _, r} = setup_arc(6000, 60, 1)
-    {:ok, passes} = access(r.trajectory, site(5), window_margins: {r, 3})
+    {:ok, passes} = access(r.trajectory, site(5), window_margins: [covariance: r, k: 3])
     [w | _] = passes
     m = w.metadata.window_margins
     assert m.start.sigma_s > 0 and m.end.sigma_s > 0
     assert m.inner.starts_at_s > Epoch.to_seconds(w.starts_at)
     assert m.widened.ends_at_s > Epoch.to_seconds(w.ends_at)
-    {:ok, eclipses} = Products.eclipse(r.trajectory, window_margins: {r, 3})
+    {:ok, eclipses} = Products.eclipse(r.trajectory, window_margins: [covariance: r, k: 3])
 
     assert Enum.any?(eclipses, fn e ->
              e.metadata.window_margins[:start][:sigma_s] > 0 and
@@ -130,6 +130,70 @@ defmodule Orbital.Events.CovarianceWindowsTest do
       {:ok, analytic} = Shadow.geometry_states(observer, sun, 695_700, earth, radius)
       assert_in_delta elem(grad, i), analytic.outer_rate, 1.0e-11
     end
+  end
+
+  test "a near miss is distinct from a sub-cadence pass and the default list is unchanged" do
+    {s, _, r} = setup_arc(1800, 30, 1)
+    tr = r.trajectory
+    {:ok, [event]} = access(tr, site(7), window_margins: [covariance: r])
+    p = event.metadata.window_margins.peak
+    assert p.tier == :assured
+    station = fn z -> %{site(7) | minimum_elevation_deg: 1 + p.margin - z * p.sigma} end
+    opts = fn band -> [window_margins: [covariance: r, near_miss: band]] end
+    assert {:ok, []} = access(tr, station.(0.5), [])
+    assert {:ok, %{windows: [w], near_misses: []}} = access(tr, station.(0.5), opts.({:sigma, 3}))
+    assert w.metadata.recovered == :sub_cadence
+    assert w.metadata.window_margins.peak.tier == :uncertain
+    assert w.metadata.window_margins.start.sigma_s > 0
+
+    assert {:ok, %{windows: [], near_misses: [miss]}} =
+             access(tr, station.(-1), opts.({:sigma, 2}))
+
+    assert miss.window_margins.peak.tier == :near_miss
+    assert_in_delta miss.window_margins.peak.existence_probability, 0.15865525, 1.0e-5
+    assert {:ok, %{near_misses: []}} = access(tr, station.(-1), opts.({:margin, p.sigma / 2}))
+
+    assert {:ok, %{near_misses: [^miss]}} =
+             access(tr, station.(-1), opts.({:margin, p.sigma * 2}))
+
+    assert {:ok, %{near_misses: [target]}} =
+             Products.visibility(
+               tr,
+               [target: station.(-1), earth_orientation: :synthetic] ++ opts.({:sigma, 2})
+             )
+
+    assert target.window_margins == miss.window_margins
+    assert {:error, :invalid_window_margins} = access(tr, station.(0), window_margins: {r, 3})
+    assert {:error, :invalid_window_margins} = access(tr, station.(0), opts.({:margin, -1}))
+
+    for detector <- [
+          Orbital.Events.EventDetectors.AccessWindows,
+          Orbital.Events.EventDetectors.TargetVisibility
+        ] do
+      assert {:error, :unsupported_near_miss} = detector.detect(tr, opts.({:sigma, 3}))
+    end
+
+    {:ok, reference} = refined_peak_pass(tr, station.(0.5), p.epoch_s, s.central_body)
+    assert_in_delta Epoch.diff(w.starts_at, reference.starts_at), 0, 2.0e-6
+    assert_in_delta Epoch.diff(w.ends_at, reference.ends_at), 0, 2.0e-6
+  end
+
+  test "repeated passes stay ordered and process noise uses the local transition" do
+    {s, c, _} = setup_arc(12000, 60, 1)
+
+    {:ok, r} =
+      Numerical.propagate_covariance(s, @forces, @dense, c,
+        process_noise: {:snc, [frame: :ric, psd: {1.0e-12, 2.0e-12, 1.0e-12}]}
+      )
+
+    opts = [window_margins: [covariance: r, near_miss: {:margin, 20}]]
+    station = %{site(7) | minimum_elevation_deg: 31}
+    assert {:ok, %{near_misses: misses} = report} = access(r.trajectory, station, opts)
+    assert length(misses) >= 2
+    assert Enum.sort_by(misses, & &1.window_margins.peak.epoch_s) == misses
+    assert {:ok, ^report} = access(r.trajectory, station, opts)
+    assert Enum.all?(misses, & &1.window_margins.validity.noise_frozen)
+    assert Enum.any?(misses, &(&1.window_margins.validity.linear_gaussian == :valid))
   end
 
   @tag :integration
@@ -201,7 +265,7 @@ defmodule Orbital.Events.CovarianceWindowsTest do
   defp check_timing(seed) do
     :rand.seed(:exsss, seed)
     {s, c, r} = setup_arc(6000, 30, 1)
-    opts = [window_margins: {r, 3}]
+    opts = [window_margins: [covariance: r, k: 3]]
     sites = [site(7), site(0.5)]
 
     nominal =
@@ -233,7 +297,7 @@ defmodule Orbital.Events.CovarianceWindowsTest do
       )
 
     grazing_peak = annotated.metadata.window_margins.peak
-    assert grazing_peak.existence_uncertain
+    assert grazing_peak.tier == :uncertain
     assert_in_delta grazing_peak.margin_in_sigmas, 0.5, 0.001
     n = 600
 
@@ -309,5 +373,257 @@ defmodule Orbital.Events.CovarianceWindowsTest do
 
       {:ok, %{starts_at: left, ends_at: right, metadata: %{}}}
     end
+  end
+
+  alias Orbital.Astro.Environment.{Shadow, TabulatedSun}
+  alias Orbital.Events.EventSearch.Source
+  alias Orbital.Foundation.{BracketedRoot, Pointing, Vector3}
+
+  @tag :integration
+  @tag :window_probability
+  @tag timeout: :infinity
+  test "independent nonlinear arcs validate grazing probability and conditional median" do
+    for {scale, seed} <- [{1, {394, 121, 621}}, {100, {913, 524, 73}}] do
+      :rand.seed(:exsss, seed)
+      {s, c, r} = setup_arc(1800, 30, scale)
+
+      cases =
+        if scale == 1 do
+          for {kind, zs} <- [
+                access: [-2, -1, -0.5, 0, 0.5, 1, 2],
+                any_obscuration: [-1, 0, 1],
+                umbra: [-1, 0, 1],
+                fov: [-1, 0, 1]
+              ],
+              z <- zs,
+              do: calibrated(kind, z, s, r)
+        else
+          [calibrated(:cusp, -1, s, r)]
+        end
+
+      draws =
+        for _ <- 1..1000 do
+          {:ok, tr} = Numerical.propagate(sample(s, c), @forces, @dense)
+          for {_, _, g, _} <- cases, do: observed_span(tr, g)
+        end
+
+      for {{kind, z, _, m}, spans} <- Enum.zip(cases, Matrix.transpose(draws)) do
+        xs = Enum.sort(Enum.filter(spans, &is_number/1))
+        n = length(xs)
+        # Bonferroni over 17 probability and 16 median comparisons.
+        tail = 0.01 / (2 * 33)
+        {lo, hi} = cp(n, 1000, tail)
+        p = m.peak.existence_probability
+        i = Enum.find(0..div(n, 2), fn j -> binomial(n, j, 0.5) > tail end)
+        interval = if i && i > 0, do: {Enum.at(xs, i - 1), Enum.at(xs, -i)}
+
+        IO.inspect({kind, z, n, lo, p, hi, m.validity[:eta], m.span.median_s, interval},
+          label: "grazing",
+          width: 240
+        )
+
+        assert_in_delta m.peak.margin_in_sigmas, z, 0.001
+
+        if kind == :cusp do
+          assert m.validity.linear_gaussian == :nonlinear
+          assert p < lo or p > hi
+        else
+          assert m.validity.linear_gaussian == :valid
+          assert lo <= p and p <= hi
+
+          if interval do
+            {a, b} = interval
+            assert a <= m.span.median_s and m.span.median_s <= b
+          end
+        end
+      end
+    end
+  end
+
+  defp calibrated(kind, z, s, r) do
+    {a, b} =
+      case kind do
+        :access -> {20, 35}
+        :cusp -> {89.5, 89.999}
+        :fov -> {5, 20}
+        _ -> {1.0, 1.35}
+      end
+
+    residual = fn x ->
+      {g, _} = geometry(kind, x, s, r)
+      {v, t} = observed_peak(r.trajectory, g)
+      {:ok, st} = Numerical.DenseEphemeris.at(r.trajectory.assumptions.dense_ephemeris, t)
+      {:ok, grad} = Orbital.Events.WindowMargins.position_gradient(st, g)
+      {:ok, c} = Numerical.covariance_at(r, t)
+      {:ok, v - z * StateCovariance.position_sigma(c, grad)}
+    end
+
+    {:ok, l} = residual.(a)
+    {:ok, h} = residual.(b)
+
+    {:ok, _, _, x, _, _, _} =
+      BracketedRoot.solve(residual, {a, l}, {b, h}, %{
+        root_tolerance_s: 1.0e-13,
+        root_max_iterations: 80
+      })
+
+    {g, product} = geometry(kind, x, s, r)
+    {:ok, report} = product.(window_margins: [covariance: r, near_miss: {:sigma, 3}])
+
+    rows =
+      if kind in [:umbra, :any_obscuration] do
+        Enum.filter(
+          Enum.flat_map(report.windows, & &1.metadata.contacts) ++ report.near_misses,
+          &(&1.regime == kind)
+        )
+      else
+        Enum.map(report.windows, & &1.metadata) ++ report.near_misses
+      end
+
+    [row] = rows
+    {kind, z, g, row.window_margins}
+  end
+
+  defp geometry(kind, x, s, r) when kind in [:access, :cusp] do
+    station = %{site(if(kind == :access, do: 7, else: 0.01)) | minimum_elevation_deg: x}
+    site = AccessGeometry.site(station, s.central_body)
+
+    g = fn st ->
+      with {:ok, v} <- AccessGeometry.elevation(st, site, :synthetic), do: {:ok, v - x}
+    end
+
+    {g, &access(r.trajectory, station, &1)}
+  end
+
+  defp geometry(:fov, x, s, r) do
+    st = s.initial_state
+    axis = direction(0.2)
+
+    target =
+      Source.new!(
+        fn t ->
+          {:ok,
+           %{
+             st
+             | position_km: {0, 0, 0},
+               velocity_km_s: {0, 0, 0},
+               epoch: Epoch.new!(t, st.epoch.scale)
+           }}
+        end,
+        st.epoch,
+        List.last(r.trajectory.states).epoch,
+        st.frame,
+        %{}
+      )
+
+    pose = Pointing.new!(st.frame, {1, 0, 0, 0})
+
+    opts = [
+      target: target,
+      pose_at: fn _ -> {:ok, pose} end,
+      boresight_body: axis,
+      half_angle_deg: x
+    ]
+
+    g = fn st ->
+      pos = st.position_km
+      {:ok, -Vector3.dot(pos, axis) / Vector3.norm(pos) - :math.cos(x * :math.pi() / 180)}
+    end
+
+    {g, &Products.field_of_view(r.trajectory, opts ++ &1)}
+  end
+
+  defp geometry(kind, x, s, r) do
+    sun = Vector3.scale(direction(x), 149_597_870.7)
+
+    table = %TabulatedSun{
+      samples: {{-1000, sun}, {3000, sun}},
+      lo: -1000,
+      hi: 3000,
+      identity: "constant"
+    }
+
+    body = {{0, 0, 0}, s.central_body.equatorial_radius_km}
+
+    g = fn st ->
+      {:ok, m} = Shadow.contact_margins(st.position_km, sun, body)
+      {:ok, -elem(m, if(kind == :umbra, do: 1, else: 0))}
+    end
+
+    {g, &Products.eclipse(r.trajectory, [sun: table] ++ &1)}
+  end
+
+  defp direction(x),
+    do: {-:math.cos(1.4) * :math.cos(x), -:math.sin(1.4) * :math.cos(x), :math.sin(x)}
+
+  defp observed_peak(tr, g) do
+    at = fn t ->
+      {:ok, st} = Numerical.DenseEphemeris.at(tr.assumptions.dense_ephemeris, t)
+      {:ok, v} = g.(st)
+      {:ok, {-v, t}}
+    end
+
+    {:ok, {neg, t}} = BracketedRoot.interior_minimum(at, 1050, 1500, :refine)
+    {-neg, t}
+  end
+
+  defp observed_span(tr, g) do
+    {v, t} = observed_peak(tr, g)
+
+    if v > 0 do
+      f = fn u ->
+        with {:ok, st} <- Numerical.DenseEphemeris.at(tr.assumptions.dense_ephemeris, u),
+             do: g.(st)
+      end
+
+      [a, b] =
+        for x <- [1050, 1500] do
+          {:ok, y} = f.(x)
+
+          {:ok, _, _, root, _, _, _} =
+            BracketedRoot.solve(f, {t, v}, {x, y}, %{
+              root_tolerance_s: 1.0e-6,
+              root_max_iterations: 64
+            })
+
+          root
+        end
+
+      b - a
+    end
+  end
+
+  # Invert the two exact binomial tails. The fixed n <= 1000 keeps
+  # the initial mass representable on the smaller-p side.
+  defp cp(k, n, tail) do
+    lower = fn count ->
+      if count == 0 do
+        0.0
+      else
+        {a, b} =
+          Enum.reduce(1..52, {0.0, 1.0}, fn _, {a, b} ->
+            p = (a + b) / 2
+            if binomial(n, count - 1, p) > 1 - tail, do: {p, b}, else: {a, p}
+          end)
+
+        (a + b) / 2
+      end
+    end
+
+    {lower.(k), 1 - lower.(n - k)}
+  end
+
+  defp binomial(n, k, p) when p > 0.5, do: 1 - binomial(n, n - k - 1, 1 - p)
+
+  defp binomial(n, k, p) do
+    mass = :math.pow(1 - p, n)
+
+    {_, sum} =
+      Enum.reduce(1..k//1, {mass, mass}, fn j, {last, sum} ->
+        next = last * (n - j + 1) / j * p / (1 - p)
+        {next, sum + next}
+      end)
+
+    sum
   end
 end
