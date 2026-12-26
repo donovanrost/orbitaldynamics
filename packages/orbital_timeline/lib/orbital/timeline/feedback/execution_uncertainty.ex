@@ -1,5 +1,6 @@
 defmodule Orbital.Timeline.Feedback.ExecutionUncertainty do
   @moduledoc false
+  require Orbital.Activity.Timeline.Sparse, as: Sparse
 
   alias Orbital.Timeline.Feedback.ArtifactValue
 
@@ -62,22 +63,25 @@ defmodule Orbital.Timeline.Feedback.ExecutionUncertainty do
     end
   end
 
-  def maneuver_reconciliation_context(planned, realized) do
+  def append(pairs, planned, realized) do
     planned_delta_v = value(planned, "delta_v_km_s")
     realized_delta_v = value(realized, "delta_v_km_s")
     planned_delta_v_magnitude = value(planned, "delta_v_magnitude_km_s")
     realized_delta_v_magnitude = value(realized, "delta_v_magnitude_km_s")
 
-    %{
-      "planned_delta_v_km_s" => planned_delta_v,
-      "realized_delta_v_km_s" => realized_delta_v,
-      "delta_v_delta_km_s" => vector_delta(realized_delta_v, planned_delta_v),
-      "planned_delta_v_magnitude_km_s" => planned_delta_v_magnitude,
-      "realized_delta_v_magnitude_km_s" => realized_delta_v_magnitude,
-      "delta_v_magnitude_delta_km_s" =>
-        delta(realized_delta_v_magnitude, planned_delta_v_magnitude),
-      "delta_v_match_status" => match_status(planned_delta_v, realized_delta_v)
-    }
+    Sparse.pairs(
+      %{
+        "planned_delta_v_km_s" => planned_delta_v,
+        "realized_delta_v_km_s" => realized_delta_v,
+        "delta_v_delta_km_s" => vector_delta(realized_delta_v, planned_delta_v),
+        "planned_delta_v_magnitude_km_s" => planned_delta_v_magnitude,
+        "realized_delta_v_magnitude_km_s" => realized_delta_v_magnitude,
+        "delta_v_magnitude_delta_km_s" =>
+          delta(realized_delta_v_magnitude, planned_delta_v_magnitude),
+        "delta_v_match_status" => match_status(planned_delta_v, realized_delta_v)
+      },
+      pairs
+    )
   end
 
   def maneuver_delta_v(activity) do

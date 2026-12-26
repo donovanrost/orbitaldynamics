@@ -1,5 +1,6 @@
 defmodule Orbital.Timeline.Feedback.Throughput do
   @moduledoc false
+  require Orbital.Activity.Timeline.Sparse, as: Sparse
 
   alias Orbital.Timeline.Feedback.{ExecutionUncertainty, RealizedIdentity}
 
@@ -111,7 +112,7 @@ defmodule Orbital.Timeline.Feedback.Throughput do
     end
   end
 
-  def reconciliation_context(planned, realized) do
+  def append(pairs, planned, realized) do
     planned_throughput = value(planned, "estimated_throughput_mb")
 
     throughput_denominator =
@@ -122,22 +123,25 @@ defmodule Orbital.Timeline.Feedback.Throughput do
     planned_data_volume_mb = value(planned, "planned_data_volume_mb")
     actual_data_volume_mb = value(realized, "actual_data_volume_mb")
 
-    %{
-      "planned_estimated_throughput_mb" => planned_throughput,
-      "actual_throughput_mb" => actual_throughput,
-      "actual_data_rate_throughput_derivation" =>
-        value(realized, "actual_data_rate_throughput_derivation"),
-      "throughput_delta_mb" => delta(actual_throughput, planned_throughput),
-      "throughput_completion_fraction" =>
-        throughput_fraction(actual_throughput, throughput_denominator),
-      "planned_data_volume_mb" => planned_data_volume_mb,
-      "actual_data_volume_mb" => actual_data_volume_mb,
-      "data_volume_delta_mb" => delta(actual_data_volume_mb, planned_data_volume_mb),
-      "data_volume_completion_fraction" =>
-        throughput_fraction(actual_data_volume_mb, planned_data_volume_mb),
-      "required_downlink_mb" =>
-        value(planned, "required_downlink_mb") || value(realized, "required_downlink_mb")
-    }
+    Sparse.pairs(
+      %{
+        "planned_estimated_throughput_mb" => planned_throughput,
+        "actual_throughput_mb" => actual_throughput,
+        "actual_data_rate_throughput_derivation" =>
+          value(realized, "actual_data_rate_throughput_derivation"),
+        "throughput_delta_mb" => delta(actual_throughput, planned_throughput),
+        "throughput_completion_fraction" =>
+          throughput_fraction(actual_throughput, throughput_denominator),
+        "planned_data_volume_mb" => planned_data_volume_mb,
+        "actual_data_volume_mb" => actual_data_volume_mb,
+        "data_volume_delta_mb" => delta(actual_data_volume_mb, planned_data_volume_mb),
+        "data_volume_completion_fraction" =>
+          throughput_fraction(actual_data_volume_mb, planned_data_volume_mb),
+        "required_downlink_mb" =>
+          value(planned, "required_downlink_mb") || value(realized, "required_downlink_mb")
+      },
+      pairs
+    )
   end
 
   defp data_rate_mb_s(activity) do

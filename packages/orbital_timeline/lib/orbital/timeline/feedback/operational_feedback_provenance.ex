@@ -99,7 +99,7 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackProvenance do
       weighted: 0
     }
 
-  def add(acc, row, specs) do
+  def add(acc, row, {_, specs}) do
     boundaries = row_feedback_trust_boundaries(row)
     weighted = is_number(row["feedback_weight"]) and row["feedback_weight"] > 0
     source = row["feedback_weight_source"]

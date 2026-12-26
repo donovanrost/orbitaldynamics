@@ -1,55 +1,61 @@
 defmodule Orbital.Timeline.Feedback.ReconciliationOutcomeEvidence do
   @moduledoc false
+  require Orbital.Activity.Timeline.Sparse, as: Sparse
 
   alias Orbital.Timeline.Feedback.ProviderResult
 
-  def context(realized, feedback_kind, provider_result_keys, failure_statuses) do
+  def append(pairs, realized, feedback_kind, provider_result_keys, failure_statuses) do
     status = value(realized, "status")
 
-    %{
-      "contact_success" =>
-        contact_success(
-          feedback_kind,
-          status,
-          value(realized, "contact_success"),
-          value(realized, "contact_result"),
-          provider_result_keys
-        ),
-      "contact_result" => artifact_value(value(realized, "contact_result"), provider_result_keys),
-      "command_success" =>
-        command_success(
-          feedback_kind,
-          status,
-          value(realized, "command_success"),
-          value(realized, "command_result"),
-          provider_result_keys
-        ),
-      "command_result" => artifact_value(value(realized, "command_result"), provider_result_keys),
-      "observation_success" =>
-        observation_success(
-          feedback_kind,
-          status,
-          value(realized, "observation_success"),
-          value(realized, "observation_result"),
-          provider_result_keys,
-          failure_statuses
-        ),
-      "observation_result" =>
-        artifact_value(value(realized, "observation_result"), provider_result_keys),
-      "maneuver_success" =>
-        maneuver_success(
-          feedback_kind,
-          status,
-          value(realized, "maneuver_success"),
-          value(realized, "maneuver_result"),
-          provider_result_keys,
-          failure_statuses
-        ),
-      "maneuver_result" =>
-        artifact_value(value(realized, "maneuver_result"), provider_result_keys),
-      "completed_fraction" => value(realized, "completed_fraction"),
-      "reason" => value(realized, "reason")
-    }
+    Sparse.pairs(
+      %{
+        "contact_success" =>
+          contact_success(
+            feedback_kind,
+            status,
+            value(realized, "contact_success"),
+            value(realized, "contact_result"),
+            provider_result_keys
+          ),
+        "contact_result" =>
+          artifact_value(value(realized, "contact_result"), provider_result_keys),
+        "command_success" =>
+          command_success(
+            feedback_kind,
+            status,
+            value(realized, "command_success"),
+            value(realized, "command_result"),
+            provider_result_keys
+          ),
+        "command_result" =>
+          artifact_value(value(realized, "command_result"), provider_result_keys),
+        "observation_success" =>
+          observation_success(
+            feedback_kind,
+            status,
+            value(realized, "observation_success"),
+            value(realized, "observation_result"),
+            provider_result_keys,
+            failure_statuses
+          ),
+        "observation_result" =>
+          artifact_value(value(realized, "observation_result"), provider_result_keys),
+        "maneuver_success" =>
+          maneuver_success(
+            feedback_kind,
+            status,
+            value(realized, "maneuver_success"),
+            value(realized, "maneuver_result"),
+            provider_result_keys,
+            failure_statuses
+          ),
+        "maneuver_result" =>
+          artifact_value(value(realized, "maneuver_result"), provider_result_keys),
+        "completed_fraction" => value(realized, "completed_fraction"),
+        "reason" => value(realized, "reason")
+      },
+      pairs
+    )
   end
 
   defp contact_success("contact", _status, explicit, _result, _keys)

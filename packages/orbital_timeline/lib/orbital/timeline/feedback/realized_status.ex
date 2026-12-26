@@ -92,12 +92,8 @@ defmodule Orbital.Timeline.Feedback.RealizedStatus do
   defp normalize_value(status) when is_atom(status), do: status |> Atom.to_string() |> normalize()
   defp normalize_value(_status), do: nil
 
-  defp normalize(status) when is_binary(status) do
-    status
-    |> String.trim()
-    |> String.downcase()
-    |> String.replace(~r/[\s-]+/, "_")
-  end
+  defp normalize(status) when is_binary(status),
+    do: Orbital.Activity.Lifecycle.normalize_token(status)
 
   defp lifecycle_event_value(event, lifecycle_event_statuses) do
     case normalize_value(event) do

@@ -42,25 +42,35 @@ defmodule Orbital.Timeline.Feedback.ReconciliationIdentity do
     {"source_window", "source_window_match_status"}
   ]
 
-  def context(planned, realized) do
-    @compared_fields
-    |> Enum.reduce(
-      %{
-        "spacecraft_id" => value(planned, "spacecraft_id") || value(realized, "spacecraft_id"),
-        "source_window_type" => value(planned, "source_window_type")
-      },
-      fn {identity, field}, context ->
-        planned_value = value(planned, field)
-        realized_value = value(realized, field)
+  @comparisons Enum.map(@compared_fields, fn {identity, field} ->
+                 {field, "planned_#{field}", "realized_#{field}", "#{identity}_match_status"}
+               end)
 
-        context
-        |> Map.put(field, planned_value || realized_value)
-        |> Map.put("planned_#{field}", planned_value)
-        |> Map.put("realized_#{field}", realized_value)
-        |> Map.put("#{identity}_match_status", match_status(planned_value, realized_value))
-      end
-    )
+  def append(pairs, planned, realized) do
+    pairs
+    |> put("spacecraft_id", value(planned, "spacecraft_id") || value(realized, "spacecraft_id"))
+    |> put("source_window_type", value(planned, "source_window_type"))
+    |> compare(planned, realized)
   end
+
+  defp compare(pairs, planned, realized) do
+    Enum.reduce(@comparisons, pairs, fn {field, pkey, rkey, status}, acc ->
+      case {value(planned, field), value(realized, field)} do
+        {nil, nil} ->
+          acc
+
+        {p, r} ->
+          acc
+          |> put(field, p || r)
+          |> put(pkey, p)
+          |> put(rkey, r)
+          |> put(status, match_status(p, r))
+      end
+    end)
+  end
+
+  defp put(acc, _, nil), do: acc
+  defp put(acc, k, v), do: [{k, v} | acc]
 
   def put_mismatch_summary(row) do
     mismatch_fields =

@@ -1,23 +1,28 @@
 defmodule Orbital.Timeline.Feedback.ReconciliationTimingEvidence do
   @moduledoc false
+  require Orbital.Activity.Timeline.Sparse, as: Sparse
 
-  def context(planned, realized, timing_variance_threshold_s) do
+  def append(pairs, planned, realized, timing_variance_threshold_s) do
     start_delta_s = delta(value(realized, "actual_starts_at_s"), value(planned, "starts_at_s"))
     end_delta_s = delta(value(realized, "actual_ends_at_s"), value(planned, "ends_at_s"))
     max_timing_delta_s = max_abs_timing_delta_s(start_delta_s, end_delta_s)
 
-    %{
-      "planned_starts_at_s" => value(planned, "starts_at_s"),
-      "planned_ends_at_s" => value(planned, "ends_at_s"),
-      "actual_starts_at_s" => value(realized, "actual_starts_at_s"),
-      "actual_ends_at_s" => value(realized, "actual_ends_at_s"),
-      "start_delta_s" => start_delta_s,
-      "end_delta_s" => end_delta_s,
-      "max_timing_delta_s" => if(is_number(timing_variance_threshold_s), do: max_timing_delta_s),
-      "timing_variance_threshold_s" => timing_variance_threshold_s,
-      "timing_variance_status" =>
-        timing_variance_status(max_timing_delta_s, timing_variance_threshold_s)
-    }
+    Sparse.pairs(
+      %{
+        "planned_starts_at_s" => value(planned, "starts_at_s"),
+        "planned_ends_at_s" => value(planned, "ends_at_s"),
+        "actual_starts_at_s" => value(realized, "actual_starts_at_s"),
+        "actual_ends_at_s" => value(realized, "actual_ends_at_s"),
+        "start_delta_s" => start_delta_s,
+        "end_delta_s" => end_delta_s,
+        "max_timing_delta_s" =>
+          if(is_number(timing_variance_threshold_s), do: max_timing_delta_s),
+        "timing_variance_threshold_s" => timing_variance_threshold_s,
+        "timing_variance_status" =>
+          timing_variance_status(max_timing_delta_s, timing_variance_threshold_s)
+      },
+      pairs
+    )
   end
 
   defp value(nil, _key), do: nil

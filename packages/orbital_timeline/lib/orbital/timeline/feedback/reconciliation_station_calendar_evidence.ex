@@ -33,9 +33,12 @@ defmodule Orbital.Timeline.Feedback.ReconciliationStationCalendarEvidence do
     station_reservation_match_status
   )
 
-  def context(planned, realized) do
-    Map.new(@fields, fn field ->
-      {field, realized_or_planned(realized, planned, field)}
+  def append(pairs, planned, realized) do
+    Enum.reduce(@fields, pairs, fn field, acc ->
+      case realized_or_planned(realized, planned, field) do
+        nil -> acc
+        value -> [{field, value} | acc]
+      end
     end)
   end
 

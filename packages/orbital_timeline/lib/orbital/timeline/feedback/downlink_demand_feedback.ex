@@ -41,6 +41,18 @@ defmodule Orbital.Timeline.Feedback.DownlinkDemandFeedback do
 
   defp downlink_demand_feedback_entry(_row), do: nil
 
+  # The summary has already checked exclusion and computed the weight.
+  def contribution(row, weight) do
+    with {key, mb} when is_binary(key) and is_number(mb) and mb > 0 and weight > 0 <-
+           downlink_demand_feedback_entry(row),
+         stable when is_binary(stable) <- FeedbackAggregation.stable_identifier(key),
+         weighted when weighted > 0 <- mb * weight do
+      {stable, weighted, downlink_demand_feedback_sources(row)}
+    else
+      _ -> nil
+    end
+  end
+
   def trust_key(row) do
     case downlink_demand_feedback_entry(row) do
       {key, demand_mb} when is_binary(key) and is_number(demand_mb) and demand_mb > 0.0 ->

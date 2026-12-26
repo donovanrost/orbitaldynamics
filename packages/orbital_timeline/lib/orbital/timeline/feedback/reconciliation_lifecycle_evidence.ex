@@ -1,29 +1,33 @@
 defmodule Orbital.Timeline.Feedback.ReconciliationLifecycleEvidence do
   @moduledoc false
+  require Orbital.Activity.Timeline.Sparse, as: Sparse
 
   alias Orbital.Timeline
   alias Orbital.Timeline.Feedback.ArtifactValue
 
-  def context(planned, realized) do
+  def append(pairs, planned, realized) do
     protection_decision = feedback_protection_decision(planned, realized)
 
-    %{
-      "status" => row_status(planned, realized),
-      "planned_type" => value(planned, "type"),
-      "realized_type" => value(realized, "type"),
-      "planned_status" => value(planned, "status"),
-      "realized_status" => value(realized, "status"),
-      "feedback_status" => value(realized, "feedback_status"),
-      "status_transition" => feedback_status_transition(planned, realized),
-      "planned_protection_decision" => value(protection_decision, "protection_decision"),
-      "planned_protection_category" => value(protection_decision, "protection_category"),
-      "planned_protection_reason" => value(protection_decision, "reason"),
-      "source_protection_decision" => protection_decision,
-      "planned_activity" => value(planned, "source_activity"),
-      "realized_activity" => value(realized, "source_activity"),
-      "source_activity_context" => feedback_source_activity_context(planned),
-      "realized_activity_context" => value(realized, "realized_activity_context")
-    }
+    Sparse.pairs(
+      %{
+        "status" => row_status(planned, realized),
+        "planned_type" => value(planned, "type"),
+        "realized_type" => value(realized, "type"),
+        "planned_status" => value(planned, "status"),
+        "realized_status" => value(realized, "status"),
+        "feedback_status" => value(realized, "feedback_status"),
+        "status_transition" => feedback_status_transition(planned, realized),
+        "planned_protection_decision" => value(protection_decision, "protection_decision"),
+        "planned_protection_category" => value(protection_decision, "protection_category"),
+        "planned_protection_reason" => value(protection_decision, "reason"),
+        "source_protection_decision" => protection_decision,
+        "planned_activity" => value(planned, "source_activity"),
+        "realized_activity" => value(realized, "source_activity"),
+        "source_activity_context" => feedback_source_activity_context(planned),
+        "realized_activity_context" => value(realized, "realized_activity_context")
+      },
+      pairs
+    )
   end
 
   defp row_status(nil, %{}), do: "realized_only"

@@ -11,25 +11,26 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackSummary do
   }
 
   def trust_specs(config) do
-    [
-      {"contact_success_rate", & &1["ground_station_id"], &contact_success_value(&1, config)},
-      {"station_throughput_factor", & &1["ground_station_id"], &station_throughput_value/1},
-      {"observation_success_rate", & &1["target_id"], &observation_success_value(&1, config)},
-      {"image_quality_score", & &1["target_id"], &image_quality_score_value/1},
-      {"cloud_cover_fraction", & &1["target_id"], &cloud_cover_value/1},
-      {"blur_score", & &1["target_id"], &blur_score_value/1},
-      {"target_priority_overrides", & &1["target_id"], &target_priority_value/1},
-      {"maneuver_success_rate", & &1["activity_id"], &maneuver_success_value(&1, config)},
-      {"command_success_rate", & &1["activity_id"], &command_success_value(&1, config)},
-      {"downlink_demand_mb", &DownlinkDemandFeedback.trust_key/1,
-       &DownlinkDemandFeedback.trust_value/1},
-      {"downlink_demand_sources", &DownlinkDemandFeedback.trust_key/1,
-       &DownlinkDemandFeedback.sources_trust_value/1},
-      {"resource_margin_overrides", &ResourceFeedback.spacecraft_id/1,
-       &ResourceFeedback.margin_trust_value/1},
-      {"resource_availability_overrides", &ResourceFeedback.spacecraft_id/1,
-       &ResourceFeedback.availability_trust_value/1}
-    ]
+    {config,
+     [
+       {"contact_success_rate", & &1["ground_station_id"], &contact_success_value(&1, config)},
+       {"station_throughput_factor", & &1["ground_station_id"], &station_throughput_value/1},
+       {"observation_success_rate", & &1["target_id"], &observation_success_value(&1, config)},
+       {"image_quality_score", & &1["target_id"], &image_quality_score_value/1},
+       {"cloud_cover_fraction", & &1["target_id"], &cloud_cover_value/1},
+       {"blur_score", & &1["target_id"], &blur_score_value/1},
+       {"target_priority_overrides", & &1["target_id"], &target_priority_value/1},
+       {"maneuver_success_rate", & &1["activity_id"], &maneuver_success_value(&1, config)},
+       {"command_success_rate", & &1["activity_id"], &command_success_value(&1, config)},
+       {"downlink_demand_mb", &DownlinkDemandFeedback.trust_key/1,
+        &DownlinkDemandFeedback.trust_value/1},
+       {"downlink_demand_sources", &DownlinkDemandFeedback.trust_key/1,
+        &DownlinkDemandFeedback.sources_trust_value/1},
+       {"resource_margin_overrides", &ResourceFeedback.spacecraft_id/1,
+        &ResourceFeedback.margin_trust_value/1},
+       {"resource_availability_overrides", &ResourceFeedback.spacecraft_id/1,
+        &ResourceFeedback.availability_trust_value/1}
+     ]}
   end
 
   defp target_priority_value(%{"feedback_kind" => "observation"} = row) do
@@ -166,31 +167,105 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackSummary do
     |> finish()
   end
 
-  def new(specs), do: Map.new(@extra ++ Enum.map(specs, &elem(&1, 0)), &{&1, %{}})
+  def new({_, specs}), do: Map.new(@extra ++ Enum.map(specs, &elem(&1, 0)), &{&1, %{}})
 
   def add(acc, row, specs) do
-    if FeedbackAggregation.excluded?(row) do
-      acc
-    else
-      weight = OutcomeValue.average_weight(row)
+    if FeedbackAggregation.excluded?(row), do: acc, else: add_included(acc, row, specs)
+  end
 
-      acc =
-        Enum.reduce(specs, acc, fn {field, key_fun, value_fun}, state ->
-          key = FeedbackAggregation.stable_identifier(key_fun.(row))
-          if key, do: put(state, field, key, value_fun.(row), weight), else: state
-        end)
+  def add_included(acc, row, specs) do
+    weight = OutcomeValue.average_weight(row)
+    acc = add_kind(acc, row, weight, specs)
 
-      acc
-      |> put("image_quality_status", row["target_id"], image_quality_status_value(row), weight)
-      |> put("image_quality_source", row["target_id"], image_quality_source_value(row), weight)
-      |> put(
+    acc =
+      case ResourceFeedback.spacecraft_id(row) |> FeedbackAggregation.stable_identifier() do
+        nil ->
+          acc
+
+        key ->
+          acc
+          |> put(
+            "resource_margin_overrides",
+            key,
+            ResourceFeedback.margin_trust_value(row),
+            weight
+          )
+          |> put(
+            "resource_availability_overrides",
+            key,
+            ResourceFeedback.availability_trust_value(row),
+            weight
+          )
+      end
+
+    acc =
+      case DownlinkDemandFeedback.contribution(row, weight) do
+        nil ->
+          acc
+
+        {key, mb, sources} ->
+          acc
+          |> put("downlink_demand_mb", key, mb, weight)
+          |> put("downlink_demand_sources", key, sources, weight)
+      end
+
+    if row["execution_uncertainty_status"] in ["declared", "missing"] do
+      put(
+        acc,
         "maneuver_execution_uncertainty",
         row["activity_id"],
         maneuver_execution_uncertainty_feedback_entry(row),
         weight
       )
+    else
+      acc
     end
   end
+
+  defp add_kind(acc, %{"feedback_kind" => "observation"} = row, w, {config, _}) do
+    target = row["target_id"]
+    key = FeedbackAggregation.stable_identifier(target)
+
+    acc
+    |> put("observation_success_rate", key, observation_success_value(row, config), w)
+    |> put("image_quality_score", key, image_quality_score_value(row), w)
+    |> put("cloud_cover_fraction", key, cloud_cover_value(row), w)
+    |> put("blur_score", key, blur_score_value(row), w)
+    |> put("target_priority_overrides", key, target_priority_value(row), w)
+    |> put("image_quality_status", target, image_quality_status_value(row), w)
+    |> put("image_quality_source", target, image_quality_source_value(row), w)
+  end
+
+  defp add_kind(acc, %{"feedback_kind" => "contact"} = row, w, {config, _}) do
+    key = FeedbackAggregation.stable_identifier(row["ground_station_id"])
+
+    acc
+    |> put("contact_success_rate", key, contact_success_value(row, config), w)
+    |> put("station_throughput_factor", key, station_throughput_value(row), w)
+  end
+
+  defp add_kind(acc, %{"feedback_kind" => "maneuver"} = row, w, {config, _}) do
+    put(
+      acc,
+      "maneuver_success_rate",
+      FeedbackAggregation.stable_identifier(row["activity_id"]),
+      maneuver_success_value(row, config),
+      w
+    )
+  end
+
+  defp add_kind(acc, %{"feedback_kind" => kind} = row, w, {config, _})
+       when kind in ["command", "health_check"] do
+    put(
+      acc,
+      "command_success_rate",
+      FeedbackAggregation.stable_identifier(row["activity_id"]),
+      command_success_value(row, config),
+      w
+    )
+  end
+
+  defp add_kind(acc, _, _, _), do: acc
 
   defp put(acc, _, key, value, _) when key in [nil, ""] or value in [nil, "", %{}], do: acc
 

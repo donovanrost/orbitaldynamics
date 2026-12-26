@@ -3,7 +3,36 @@ defmodule Orbital.Timeline.Feedback.OperationalContext do
 
   alias Orbital.Timeline.Feedback.{ArtifactValue, RealizedIdentity, SuccessFactor, Throughput}
 
+  @inputs ~w(
+    antenna_available antenna_available? attitude_confidence attitude_error_deg attitude_mode
+    attitude_model attitude_source attitude_status attitude_target_id authority_granted
+    authority_status battery_capacity_wh battery_energy_generated_wh battery_energy_used_wh
+    battery_state_of_charge blur_score boresight_axis cloud_cover cloud_cover_fraction
+    cloud_fraction command_authority_status command_authorized command_authorized?
+    command_safety_checked command_safety_checked? command_safety_status degraded degraded?
+    downlink_capacity_margin downlink_margin eclipse_duration_s eclipse_fraction
+    eclipse_fraction_of_activity eclipse_overlap_fraction eclipse_overlap_s energy_generated_wh
+    estimated_battery_energy_generated_wh estimated_energy_generated_wh fuel_margin
+    illumination_condition illumination_confidence illumination_detail illumination_detail_model
+    illumination_model image_blur_score image_quality_score image_quality_source
+    image_quality_status incompatible_activity_types lighting_condition lighting_condition_detail
+    lighting_condition_model lighting_confidence lighting_detail_model look_angle_deg mode
+    off_nadir_angle_deg payload_available payload_available? pitch_deg planned_energy_generated_wh
+    pointing_confidence pointing_error_deg pointing_mode pointing_model pointing_source
+    pointing_status pointing_target_id power_margin product_quality_score product_quality_source
+    product_quality_status quality_score quality_source quality_status required_authority
+    required_escalation_authority roll_deg safety_checked safety_status sensor_axis
+    sharpness_loss_fraction slew_angle_deg slew_rate_deg_s spacecraft_availability
+    spacecraft_available storage_margin suppressed_activity_types yaw_deg
+  ) |> Map.from_keys(true)
+
   def build(activity, stable_id_validation) do
+    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
+      do: project(activity, stable_id_validation),
+      else: %{}
+  end
+
+  defp project(activity, stable_id_validation) do
     activity
     |> resource_context()
     |> Map.merge(pointing_context(activity, stable_id_validation))

@@ -46,6 +46,23 @@ defmodule Orbital.Timeline.Feedback.StationCalendarContext do
     {:percent, ["activity_context", "capacity_percent"]}
   ]
 
+  @inputs ~w(
+    activity_context capacity_fraction capacity_fraction_max capacity_fraction_min capacity_model
+    capacity_pack_capacity_fraction capacity_percent reservation_expires_at_s
+    source_station_calendar_entry source_station_calendar_overlaps station_availability
+    station_calendar_ambiguous_entry_count station_calendar_ambiguous_entry_ids
+    station_calendar_directions station_calendar_entry_ambiguous station_calendar_entry_id
+    station_calendar_overlap_availabilities station_calendar_overlap_count
+    station_calendar_overlap_entry_ids station_calendar_provider_entry_id
+    station_calendar_provider_id station_calendar_reservation_expires_at_s
+    station_calendar_reservation_ids station_calendar_reservation_overlap_count
+    station_calendar_reservation_statuses station_calendar_reserved_by station_calendar_status
+    station_calendar_trust_boundary_status station_capacity_fraction station_capacity_percent
+    station_contention_status station_reservation_expires_at_s station_reservation_id
+    station_reservation_match_status station_reservation_status station_reserved_by
+    throughput_model
+  ) |> Map.from_keys(true)
+
   def capacity_fraction_paths, do: @station_capacity_fraction_paths
   def capacity_percent_paths, do: @station_capacity_percent_paths
 
@@ -53,7 +70,13 @@ defmodule Orbital.Timeline.Feedback.StationCalendarContext do
     Enum.map(@station_capacity_value_paths, fn {unit, path} -> %{unit: unit, path: path} end)
   end
 
-  def build(activity) when is_map(activity) do
+  def build(activity) do
+    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
+      do: project(activity),
+      else: %{}
+  end
+
+  defp project(activity) do
     capacity_context = station_capacity_context(activity)
 
     %{

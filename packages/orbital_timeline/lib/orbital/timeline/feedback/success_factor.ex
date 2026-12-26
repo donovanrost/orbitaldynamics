@@ -1,5 +1,6 @@
 defmodule Orbital.Timeline.Feedback.SuccessFactor do
   @moduledoc false
+  require Orbital.Activity.Timeline.Sparse, as: Sparse
 
   alias Orbital.Timeline.Feedback.{ArtifactValue, ProviderResult}
 
@@ -94,33 +95,36 @@ defmodule Orbital.Timeline.Feedback.SuccessFactor do
     end
   end
 
-  def reconciliation_context(planned, realized) do
-    %{
-      "contact_success_factor" =>
-        value(realized, "contact_success_factor") || value(planned, "contact_success_factor"),
-      "contact_success_factor_source" =>
-        value(realized, "contact_success_factor_source") ||
-          value(planned, "contact_success_factor_source"),
-      "command_success_factor" =>
-        value(realized, "command_success_factor") || value(planned, "command_success_factor"),
-      "command_success_factor_source" =>
-        value(realized, "command_success_factor_source") ||
-          value(planned, "command_success_factor_source"),
-      "observation_success_factor" =>
-        value(realized, "observation_success_factor") ||
-          value(planned, "observation_success_factor"),
-      "observation_success_factor_source" =>
-        value(realized, "observation_success_factor_source") ||
-          value(planned, "observation_success_factor_source"),
-      "feedback_weight" => feedback_weight(planned, realized),
-      "feedback_weight_source" =>
-        value(realized, "feedback_weight_source") || value(planned, "feedback_weight_source"),
-      "maneuver_success_factor" =>
-        value(realized, "maneuver_success_factor") || value(planned, "maneuver_success_factor"),
-      "maneuver_success_factor_source" =>
-        value(realized, "maneuver_success_factor_source") ||
-          value(planned, "maneuver_success_factor_source")
-    }
+  def append(pairs, planned, realized) do
+    Sparse.pairs(
+      %{
+        "contact_success_factor" =>
+          value(realized, "contact_success_factor") || value(planned, "contact_success_factor"),
+        "contact_success_factor_source" =>
+          value(realized, "contact_success_factor_source") ||
+            value(planned, "contact_success_factor_source"),
+        "command_success_factor" =>
+          value(realized, "command_success_factor") || value(planned, "command_success_factor"),
+        "command_success_factor_source" =>
+          value(realized, "command_success_factor_source") ||
+            value(planned, "command_success_factor_source"),
+        "observation_success_factor" =>
+          value(realized, "observation_success_factor") ||
+            value(planned, "observation_success_factor"),
+        "observation_success_factor_source" =>
+          value(realized, "observation_success_factor_source") ||
+            value(planned, "observation_success_factor_source"),
+        "feedback_weight" => feedback_weight(planned, realized),
+        "feedback_weight_source" =>
+          value(realized, "feedback_weight_source") || value(planned, "feedback_weight_source"),
+        "maneuver_success_factor" =>
+          value(realized, "maneuver_success_factor") || value(planned, "maneuver_success_factor"),
+        "maneuver_success_factor_source" =>
+          value(realized, "maneuver_success_factor_source") ||
+            value(planned, "maneuver_success_factor_source")
+      },
+      pairs
+    )
   end
 
   defp explicit_observation(activity),

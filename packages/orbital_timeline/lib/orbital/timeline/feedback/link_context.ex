@@ -6,7 +6,23 @@ defmodule Orbital.Timeline.Feedback.LinkContext do
   @realized_fields ~w(link_protocol frequency_band modulation coding_scheme polarization
     link_margin_db snr_db eb_no_db bit_error_rate packet_loss_rate frame_loss_rate carrier_lock
     symbol_lock link_quality_status)
+  @inputs ~w(
+    actual_data_rate_mb_s actual_data_rate_mbps actual_downlink_rate_mb_s
+    actual_downlink_rate_mbps data_rate_mb_s downlink_rate_mb_s downlink_rate_mbps
+    throughput_model ber bit_error_rate carrier_lock carrier_locked coding coding_scheme
+    communications data_rate_mbps eb_no_d_b eb_no_db ebn0_db frame_loss_rate frequency_band link
+    link_margin_d_b link_margin_db link_protocol link_quality_status modulation modulation_scheme
+    packet_loss_rate polarization protocol quality_status rf_band rf_status signal_to_noise_db
+    snr_db symbol_lock symbol_locked
+  ) |> Map.from_keys(true)
+
   def realized(activity) do
+    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
+      do: project_realized(activity),
+      else: %{}
+  end
+
+  defp project_realized(activity) do
     activity
     |> Map.take(@realized_fields)
     |> Map.new(fn
@@ -25,6 +41,12 @@ defmodule Orbital.Timeline.Feedback.LinkContext do
   end
 
   def build(activity) do
+    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
+      do: project(activity),
+      else: %{}
+  end
+
+  defp project(activity) do
     %{
       "link_protocol" =>
         first_string(activity, [
