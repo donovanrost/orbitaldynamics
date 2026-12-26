@@ -143,6 +143,14 @@
     "path": "orbital_astro/test/fixtures/geodetic_sites",
     "sha256": "386b9805270577ac6fcd910d43fa52461c0b5b7d2e18835d99b4cec115ef354e"
   },
+  "truth.gmat.mission_baseline": {
+    "dataset": {
+      "ref": "truth.gmat.mission_baseline@sha256:5e55200060bf4518e1bc36324e08fb257f721ef06a74b8d13ca874a74178b60b",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/gmat_r2026a_mission_baseline",
+    "sha256": "2c3227b760fae2674a462fa14b0dfebc53089dc17c951f63789694830472d742"
+  },
   "truth.iers_subdaily": {
     "dataset": {
       "ref": "truth.iers_subdaily@sha256:224b5b1ea8458ee6295f144a53aa60195b1c0cf87fdec5ff9408ee2a6cce725c",
