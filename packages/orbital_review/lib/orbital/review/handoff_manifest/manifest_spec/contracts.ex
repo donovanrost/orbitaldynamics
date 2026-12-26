@@ -148,89 +148,97 @@ defmodule Orbital.Review.HandoffManifest.ManifestSpec.Contracts do
   end
 
   defp validate_derived_counts(issues, path, manifest, rows) do
-    map_rows = Enum.filter(rows, &is_map/1)
+    {count, actions, statuses, handoffs, types, reviews, queues} =
+      Enum.reduce(rows, {0, %{}, %{}, %{}, %{}, %{}, %{}}, &count_row/2)
 
     issues
     |> expect_field_equals(
       path,
       manifest,
       "row_count",
-      if(is_list(rows), do: length(rows), else: nil)
+      count
     )
     |> expect_field_equals(
       path,
       manifest,
       "ready_count",
-      Enum.count(map_rows, &(Map.get(&1, "import_status") == "ready_for_import"))
+      Map.get(statuses, "ready_for_import", 0)
     )
     |> expect_field_equals(
       path,
       manifest,
       "review_required_count",
-      Enum.count(map_rows, &(Map.get(&1, "import_status") == "review_required_before_import"))
+      Map.get(statuses, "review_required_before_import", 0)
     )
     |> expect_field_equals(
       path,
       manifest,
       "blocked_count",
-      Enum.count(map_rows, &(Map.get(&1, "import_status") == "blocked_missing_scheduler_handoff"))
+      Map.get(statuses, "blocked_missing_scheduler_handoff", 0)
     )
     |> expect_field_equals(
       path,
       manifest,
       "missing_import_count",
-      Enum.count(map_rows, &(Map.get(&1, "scheduler_handoff_status") == "missing"))
+      Map.get(handoffs, "missing", 0)
     )
     |> expect_field_equals(
       path,
       manifest,
       "import_action_counts",
-      frequency_map(map_rows, "import_action"),
+      actions,
       "must equal row-derived import_action_counts"
     )
     |> expect_field_equals(
       path,
       manifest,
       "import_status_counts",
-      frequency_map(map_rows, "import_status"),
+      statuses,
       "must equal row-derived import_status_counts"
     )
     |> expect_field_equals(
       path,
       manifest,
       "scheduler_handoff_status_counts",
-      frequency_map(map_rows, "scheduler_handoff_status"),
+      handoffs,
       "must equal row-derived scheduler_handoff_status_counts"
     )
     |> expect_field_equals(
       path,
       manifest,
       "source_review_type_counts",
-      frequency_map(map_rows, "source_review_type"),
+      types,
       "must equal row-derived source_review_type_counts"
     )
     |> expect_field_equals(
       path,
       manifest,
       "source_review_action_counts",
-      frequency_map(map_rows, "source_review_action"),
+      reviews,
       "must equal row-derived source_review_action_counts"
     )
     |> expect_field_equals(
       path,
       manifest,
       "source_review_queue_counts",
-      frequency_map(map_rows, "source_review_queue_key"),
+      queues,
       "must equal row-derived source_review_queue_counts"
     )
   end
 
-  defp frequency_map(rows, field) do
-    rows
-    |> Enum.map(&Map.get(&1, field))
-    |> Enum.reject(&is_nil/1)
-    |> Enum.frequencies()
+  # Invalid entries still contribute to row_count. Only maps contribute
+  # to field frequencies, and only nil is absent.
+  defp count_row(row, {n, actions, statuses, handoffs, types, reviews, queues})
+       when is_map(row) do
+    {n + 1, bump(actions, row["import_action"]), bump(statuses, row["import_status"]),
+     bump(handoffs, row["scheduler_handoff_status"]), bump(types, row["source_review_type"]),
+     bump(reviews, row["source_review_action"]), bump(queues, row["source_review_queue_key"])}
   end
+
+  defp count_row(_, counts), do: put_elem(counts, 0, elem(counts, 0) + 1)
+
+  defp bump(counts, nil), do: counts
+  defp bump(counts, value), do: Map.update(counts, value, 1, &(&1 + 1))
 
   defp expect_field_equals(issues, path, map, field, nil),
     do: expect_field_equals(issues, path, map, field, nil, nil)
