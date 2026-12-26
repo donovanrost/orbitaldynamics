@@ -315,6 +315,22 @@ catalog = Map.merge(tile, %{ids: ids, epochs: epochs, frame: frame, radius_km: 2
 {:ok, screened} = Avoidance.run(Map.put(input, :catalog, catalog))
 ```
 
+For an explicit [identity selection](../orbital_orbit_data/README.md#cross-provider-identity-links),
+prepare the grid and propagate the selected block in its returned order. Preserve
+the tile's status and breaks. The optional `selection` map has string keys and values.
+Avoidance records its canonical digest as `selection_sha256` alongside the grid
+digest. Without the map the report shape is unchanged. The caller owns the
+crosswalk and the decision to exclude any object.
+
+```elixir
+alias Orbital.Sgp4.Batch
+{:ok, selected} = Orbital.OrbitData.Catalog.Links.screening(links, epochs)
+{:ok, grid} = Batch.grid(epochs, catalog: selected.elements, frame: frame, policy: eop)
+{:ok, tile} = Batch.propagate_catalog(selected.elements, 0..(length(selected.ids) - 1), grid)
+catalog = Map.merge(tile, %{ids: selected.ids, selection: selected.selection,
+                            epochs: epochs, frame: frame, radius_km: 2.0})
+```
+
 The first and last knots define the horizon. It must start by the earliest burn, include every burn as an exact knot and cover the encounter window within scenario coverage. Supply unique string ids and object-major little-endian float64 states (x,y,z,vx,vy,vz in km and km/s), shape {objects, epochs, 6}, one status byte per sample. Nonzero status or unreadable samples produce coverage gaps. No gap counts as clear. Use a sufficiently fine grid and check convergence by reducing the step. Cubic Hermite interpolation uses one-sided velocities at impulses. Within that model a nominal cull uses the coordinate bounds of the Bézier controls, padded by the maximum norm of the candidate displacement controls per interval plus roundoff slack. Refinement checks endpoints and stationary distances. The closest sphere hit per object is retained separately for nominal and post-burn trajectories, with secondary-minus-primary RTN components where defined. A hit is a candidate for [subsequent risk assessment](https://www.nasa.gov/cara/training-materials-and-documentation/). Optional `ellipsoid_km: {r,t,n}` semiaxes must fit the sphere. Membership is evaluated only at Euclidean closest approach. It cannot establish continuous ellipsoid clearance.
 
 ### Planning a later phase correction

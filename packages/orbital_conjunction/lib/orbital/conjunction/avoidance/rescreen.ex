@@ -47,6 +47,13 @@ defmodule Orbital.Conjunction.Avoidance.Rescreen do
       nominal: CloseApproach.screen(cat, nominal, survivors)
     }
 
+    info =
+      if cat.selection do
+        Map.put(info, :selection_sha256, Encoding.content_digest(cat.selection))
+      else
+        info
+      end
+
     results =
       for {row, track} <- rows do
         if track,

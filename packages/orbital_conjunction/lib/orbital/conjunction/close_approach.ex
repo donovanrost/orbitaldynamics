@@ -22,13 +22,14 @@ defmodule Orbital.Conjunction.CloseApproach do
     axes = Map.get(catalog, :ellipsoid_km)
     grid = Enum.zip(times, tl(times))
 
-    if valid_breaks?(breaks, n, m) and
+    if valid_selection?(Map.get(catalog, :selection, %{})) and valid_breaks?(breaks, n, m) and
          Enum.all?(grid, fn {a, b} -> is_number(a) and is_number(b) and b > a end) and
          Enum.all?(ids, &(is_binary(&1) and &1 != "")) and Enum.uniq(ids) == ids and
          (is_nil(axes) or
             (V.valid?(axes) and Enum.all?(Tuple.to_list(axes), &(&1 > 0 and &1 <= radius)))) do
       {:ok,
        %{
+         selection: Map.get(catalog, :selection),
          breaks: breaks,
          states: states,
          status: status,
@@ -44,6 +45,13 @@ defmodule Orbital.Conjunction.CloseApproach do
   end
 
   def prepare(_, _), do: {:error, :invalid_catalog}
+
+  defp valid_selection?(selection) do
+    is_map(selection) and
+      Enum.all?(selection, fn {k, v} ->
+        is_binary(k) and is_binary(v) and String.valid?(k) and String.valid?(v)
+      end)
+  end
 
   defp valid_breaks?(breaks, n, m) do
     is_map(breaks) and

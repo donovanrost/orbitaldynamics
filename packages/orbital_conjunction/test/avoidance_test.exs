@@ -254,6 +254,19 @@ defmodule Orbital.Conjunction.AvoidanceTest do
     assert {:ok, _} = ReportSpec.validate(JSON.decode!(JSON.encode!(r)))
     assert {:error, _} = ReportSpec.validate(Map.put(r, "epochs", []))
 
+    refute Map.has_key?(r["catalog"], "selection_sha256")
+    selection = %{"policy_sha256" => "test"}
+    bound = Map.put(catalog, :selection, selection)
+    assert {:ok, with_selection} = Avoidance.run(Map.put(opts, :catalog, bound))
+
+    assert with_selection["catalog"]["selection_sha256"] ==
+             Orbital.Artifact.Encoding.content_digest(selection)
+
+    assert Map.delete(with_selection["catalog"], "selection_sha256") == r["catalog"]
+
+    assert {:error, :invalid_catalog} =
+             Avoidance.run(Map.put(opts, :catalog, %{bound | selection: %{"invalid" => 1}}))
+
     # Replace the crossing intervals with distant one-sided states, keeping
     # the dense tile identical. Both screening and the input digest must change.
     for z <- [100, 200], reduce: r["catalog"]["breaks_sha256"] do
