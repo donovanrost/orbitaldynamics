@@ -271,6 +271,14 @@
     "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_station_measurements",
     "sha256": "298bdc2025e12844102b9e1849c1943abc1a55f60fa2f83477744b87ffc3d6e4"
   },
+  "truth.orekit.station_motion": {
+    "dataset": {
+      "ref": "truth.orekit.station_motion@sha256:4503931dd3fb75dfae46d3137b133de78a9ec75e708a8a68424cd601f22f77cf",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_station_motion",
+    "sha256": "91f82170e340c75e9cbd2c4d934162af8c17265463151dccb81e9b8bf54750d6"
+  },
   "truth.orekit.third_body": {
     "dataset": {
       "ref": "truth.orekit.third_body@sha256:b199dc2b5d25583df5996450ab3392926d5808c24eb37928a2b6d4321b6553a1",
