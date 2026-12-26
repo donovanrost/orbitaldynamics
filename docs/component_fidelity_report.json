@@ -166,7 +166,8 @@
             },
             "charge_efficiency": { "source": "not_bound" },
             "discharge_efficiency": { "source": "not_bound" }
-          }
+          },
+          "validation_record": "mission_analysis.resource.battery.ideal_energy_balance_v1"
         },
         {
           "binding": {
@@ -648,7 +649,8 @@
               "spread_unused": false,
               "value": 48
             }
-          }
+          },
+          "validation_record": "mission_analysis.resource.battery.rate_limited_energy_balance_v2"
         },
         {
           "binding": {
@@ -1178,7 +1180,8 @@
             },
             "charge_efficiency": { "source": "not_bound" },
             "discharge_efficiency": { "source": "not_bound" }
-          }
+          },
+          "validation_record": "mission_analysis.resource.battery.ideal_energy_balance_v1"
         },
         {
           "binding": {
@@ -2276,7 +2279,8 @@
               "spread_unused": false,
               "value": 1
             }
-          }
+          },
+          "validation_record": "mission_analysis.solar_array_drive.solar_array_drive_v1"
         },
         {
           "binding": {
@@ -2943,7 +2947,8 @@
               "spread_unused": false,
               "value": 0.9
             }
-          }
+          },
+          "validation_record": "mission_analysis.model.illumination.flat_mirror_illumination.v1"
         },
         {
           "binding": {
@@ -3341,7 +3346,8 @@
               "spread_unused": false,
               "value": 0.9
             }
-          }
+          },
+          "validation_record": "mission_analysis.model.illumination.flat_mirror_illumination.v1"
         },
         {
           "binding": {
@@ -4926,7 +4932,8 @@
               "spread_unused": false,
               "value": 0.3
             }
-          }
+          },
+          "validation_record": "mission_analysis.resource_generation.solar_array.body_fixed_solar_array_v1"
         },
         {
           "binding": {
@@ -5436,7 +5443,8 @@
               "value": 0.85
             },
             "wiring": { "source": "not_bound" }
-          }
+          },
+          "validation_record": "mission_analysis.resource_generation.solar_array.rated_cell_v2"
         }
       ],
       "component": {
@@ -5798,7 +5806,8 @@
               "spread_unused": false,
               "value": 0.2
             }
-          }
+          },
+          "validation_record": "mission_analysis.resource.reaction_wheels.wheel_array_momentum.v2"
         }
       ],
       "component": {
@@ -6500,7 +6509,8 @@
               "spread_unused": false,
               "value": 0.2
             }
-          }
+          },
+          "validation_record": "mission_analysis.resource.reaction_wheels.wheel_array_momentum.v2"
         }
       ],
       "component": {

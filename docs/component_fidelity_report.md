@@ -8,7 +8,7 @@ Record layer `builtin` (public). Curation is unreviewed. Document bytes: `batter
 
 ### ideal_energy_balance_v1
 
-Binding `example.battery_binding`, revision 1. Validation evidence: no linked validation record.
+Binding `example.battery_binding`, revision 1. Validation evidence: mission_analysis.resource.battery.ideal_energy_balance_v1.
 
 Binding layer `builtin` (public).
 
@@ -69,7 +69,7 @@ Record layer `builtin` (public). Curation is unreviewed. Document bytes: `batter
 
 ### rate_limited_energy_balance_v2
 
-Binding `example.battery_binding`, revision 2. Validation evidence: no linked validation record.
+Binding `example.battery_binding`, revision 2. Validation evidence: mission_analysis.resource.battery.rate_limited_energy_balance_v2.
 
 Binding layer `builtin` (public).
 
@@ -143,7 +143,7 @@ Record layer `builtin` (public). Curation is unreviewed. Document bytes: `batter
 
 ### ideal_energy_balance_v1
 
-Binding `example.battery_binding`, revision 3. Validation evidence: no linked validation record.
+Binding `example.battery_binding`, revision 3. Validation evidence: mission_analysis.resource.battery.ideal_energy_balance_v1.
 
 Binding layer `builtin` (public).
 
@@ -303,7 +303,7 @@ Record layer `builtin` (public). Curation is unreviewed. Document bytes: `drive_
 
 ### solar_array_drive_v1
 
-Binding `example.drive_binding`, revision 1. Validation evidence: no linked validation record.
+Binding `example.drive_binding`, revision 1. Validation evidence: mission_analysis.solar_array_drive.solar_array_drive_v1.
 
 Binding layer `builtin` (public).
 
@@ -430,7 +430,7 @@ Record layer `builtin` (public). Curation is unreviewed. Document bytes: `mirror
 
 ### flat_mirror_illumination.v1
 
-Binding `example.mirror_binding`, revision 1. Validation evidence: no linked validation record.
+Binding `example.mirror_binding`, revision 1. Validation evidence: mission_analysis.model.illumination.flat_mirror_illumination.v1.
 
 Binding layer `builtin` (public).
 
@@ -490,7 +490,7 @@ Record layer `builtin` (public). Curation is unreviewed. Document bytes: `mirror
 
 ### flat_mirror_illumination.v1
 
-Binding `example.mirror_binding`, revision 2. Validation evidence: no linked validation record.
+Binding `example.mirror_binding`, revision 2. Validation evidence: mission_analysis.model.illumination.flat_mirror_illumination.v1.
 
 Binding layer `builtin` (public).
 
@@ -739,7 +739,7 @@ Record layer `builtin` (public). Curation is unreviewed. Document bytes: `panel_
 
 ### body_fixed_solar_array_v1
 
-Binding `example.panel_binding`, revision 1. Validation evidence: no linked validation record.
+Binding `example.panel_binding`, revision 1. Validation evidence: mission_analysis.resource_generation.solar_array.body_fixed_solar_array_v1.
 
 Binding layer `builtin` (public).
 
@@ -822,7 +822,7 @@ Binding layer `builtin` (public).
 
 ### rated_cell_v2
 
-Binding `example.panel_rating`, revision 1. Validation evidence: no linked validation record.
+Binding `example.panel_rating`, revision 1. Validation evidence: mission_analysis.resource_generation.solar_array.rated_cell_v2.
 
 Binding layer `builtin` (public).
 
@@ -887,7 +887,7 @@ Binding layer `builtin` (public).
 
 ### wheel_array_momentum.v2
 
-Binding `example.wheel_binding`, revision 1. Validation evidence: no linked validation record.
+Binding `example.wheel_binding`, revision 1. Validation evidence: mission_analysis.resource.reaction_wheels.wheel_array_momentum.v2.
 
 Binding layer `builtin` (public).
 
@@ -981,7 +981,7 @@ Binding layer `builtin` (public).
 
 ### wheel_array_momentum.v2
 
-Binding `example.wheel_binding`, revision 2. Validation evidence: no linked validation record.
+Binding `example.wheel_binding`, revision 2. Validation evidence: mission_analysis.resource.reaction_wheels.wheel_array_momentum.v2.
 
 Binding layer `builtin` (public).
 

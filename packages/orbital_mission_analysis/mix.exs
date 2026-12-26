@@ -16,7 +16,10 @@ defmodule OrbitalMissionAnalysis.MixProject do
   end
 
   def application do
-    [extra_applications: [:logger]]
+    [
+      extra_applications: [:logger],
+      env: [model_validation_providers: [Orbital.MissionAnalysis.Resource.ValidationRecords]]
+    ]
   end
 
   defp deps do

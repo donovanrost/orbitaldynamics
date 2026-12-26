@@ -12,7 +12,8 @@ defmodule Orbital.Transceiver.Models.Transceiver do
   def capabilities,
     do: %{
       "id" => "fixed_clock.v1",
-      "validation_level" => "unvalidated_analytic_estimate",
+      "validation_level" => "assumption_declared",
+      "estimate" => "first_order_analytic",
       "outcomes" => ~w(link_margin_db information_rate_bit_s),
       "pointing_model" => "nadir"
     }

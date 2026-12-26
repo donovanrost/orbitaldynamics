@@ -19,6 +19,15 @@ defmodule Orbital.Reflector.Models.Illumination do
   alias Orbital.MissionAnalysis.Support
   alias __MODULE__.{Indexed, Native}
 
+  @doc "Limitations of the analytical irradiance estimate."
+  def validation_limits do
+    [
+      "Nominal uniform-disk irradiance is an analytic estimate, not a measured lower bound.",
+      "Excludes diffraction, limb darkening, penumbra, clouds, flexible optics, random pointing error and achieved attitude.",
+      "Internal analytical comparison only. No external validation or flight-fidelity claim."
+    ]
+  end
+
   @impl Orbital.MissionAnalysis.Model
   def id, do: "mission_analysis.model.illumination"
 
@@ -36,6 +45,7 @@ defmodule Orbital.Reflector.Models.Illumination do
     do: %{
       "schema_contract" => "model_fidelity_declaration.v1",
       "model" => %{"id" => id(), "variant" => "flat_mirror_illumination.v1"},
+      "validation_record" => id() <> ".flat_mirror_illumination.v1",
       "component_kinds" => ["flat_mirror"],
       "binding_parameters" => %{
         "mirror_area_m2" => %{
@@ -119,7 +129,10 @@ defmodule Orbital.Reflector.Models.Illumination do
   def capabilities do
     %{
       "id" => "flat_mirror_illumination.v1",
-      "validation_level" => "unvalidated_analytic_estimate",
+      "validation_level" => "analysis",
+      "validation_record" => id() <> ".flat_mirror_illumination.v1",
+      "estimate" => "first_order_analytic",
+      "known_limits" => validation_limits(),
       "outcomes" => [
         "nominal_irradiance_w_m2",
         "nominal_footprint_minor_km",

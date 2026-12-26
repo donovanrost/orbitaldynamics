@@ -59,6 +59,44 @@ region links its parameter map and tolerances to isolated passing evidence.
   uses simple EOP with sub-daily corrections disabled. Neither claim
   validates EOP interpolation, prediction or other epochs.
 
+### Component planning claims
+
+Use `Orbital.MissionReference.Design.declared_variants/0` to inspect all fidelity
+declarations, including the standalone circuit and electrical array builders.
+The design compiler accepts the smaller set returned by `fidelity_declarations/0`.
+For each variant below, look up the declaration's `validation_record` in
+`Orbital.Assurance.ModelValidation.record/1` or in the
+[model validation report](../../model_validation_report.md). The
+[component report](../../component_fidelity_report.md) includes only variants
+with catalog bindings.
+
+| Variant | Scope of the analysis claim |
+| --- | --- |
+| `ideal_energy_balance_v1` | Energy conversion, capacity and unmet demand |
+| `rate_limited_energy_balance_v2` | Bus and storage energy balance under charge and discharge limits |
+| `equivalent_circuit_v1` | Cutoff, taper, RC energy and independent integration of a power orbit, excluding ageing |
+| `wheel_array_momentum.v2` | Three-wheel momentum and motor demand on eight prescribed paths at two cadences |
+| `body_fixed_solar_array_v1` | Cosine incidence and cylindrical eclipse geometry |
+| `rated_cell_v2` | Packing and loss factors, with one end-of-life power comparison |
+| `rated_assembly_v2` | Assembly measurement boundary and temperature correction |
+| `electrical_solar_array_v1` | Single-diode curves, direct energy transfer and maximum power tracking on synthetic strings |
+| `solar_array_drive_v1` | Joint geometry, rates and achieved-angle power, excluding actuator dynamics |
+| `flat_mirror_illumination.v1` | Specular direction, overhead irradiance, power and footprint scaling |
+
+All ten claims have level `analysis` within the tested regimes. The JSON claims
+give the tolerances, checks and limitations. The index shows `no_evidence`
+when no measured report source is attached. Unit tests and the independent
+body-frame integration run by `mix orbital.mission.verify_wheels` support the
+claims without counting as external comparisons. These checks do not establish
+flight performance.
+
+Serialized mission capabilities now separate `estimate: first_order_analytic`
+from `validation_level`. Consumers of the previous `unvalidated_analytic_estimate`
+value should read both fields. Imaging and transceiver use `assumption_declared`.
+Illumination uses `analysis`, links its claim and lists its limitations.
+Its nominal uniform-disk irradiance is an analytic estimate. It provides no
+measured lower bound or guarantee of achieved pointing.
+
 ## Validation-reference fixtures (overview)
 
 Curated fixtures that can be verified into `validation_reference_fixture_report.v1` and schema-linted span:

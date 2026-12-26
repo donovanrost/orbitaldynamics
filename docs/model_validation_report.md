@@ -25,6 +25,16 @@ Report status **pass**. The [JSON report](../packages/orbital_fixtures/study_res
 | `geometry.wgs84_station` | — | analysis | pass | 1 | 1 | 0 | 0 | 0 |
 | `integrator.dop853` | — | analysis | pass | 1 | 0 | 0 | 0 | 0 |
 | `integrator.variational` | — | analysis | pass | 56 | 0 | 0 | 0 | 0 |
+| `mission_analysis.model.illumination.flat_mirror_illumination.v1` | — | analysis | no_evidence | 0 | 0 | 0 | 0 | 0 |
+| `mission_analysis.resource.battery.equivalent_circuit_v1` | — | analysis | no_evidence | 0 | 0 | 0 | 0 | 0 |
+| `mission_analysis.resource.battery.ideal_energy_balance_v1` | — | analysis | no_evidence | 0 | 0 | 0 | 0 | 0 |
+| `mission_analysis.resource.battery.rate_limited_energy_balance_v2` | — | analysis | no_evidence | 0 | 0 | 0 | 0 | 0 |
+| `mission_analysis.resource.reaction_wheels.wheel_array_momentum.v2` | — | analysis | no_evidence | 0 | 0 | 0 | 0 | 0 |
+| `mission_analysis.resource_generation.solar_array.body_fixed_solar_array_v1` | — | analysis | no_evidence | 0 | 0 | 0 | 0 | 0 |
+| `mission_analysis.resource_generation.solar_array.electrical_solar_array_v1` | — | analysis | no_evidence | 0 | 0 | 0 | 0 | 0 |
+| `mission_analysis.resource_generation.solar_array.rated_assembly_v2` | — | analysis | no_evidence | 0 | 0 | 0 | 0 | 0 |
+| `mission_analysis.resource_generation.solar_array.rated_cell_v2` | — | analysis | no_evidence | 0 | 0 | 0 | 0 | 0 |
+| `mission_analysis.solar_array_drive.solar_array_drive_v1` | — | analysis | no_evidence | 0 | 0 | 0 | 0 | 0 |
 | `orbit_data.ccsds_oem_kvn` | — | artifact_contract | no_evidence | 0 | 0 | 0 | 0 | 0 |
 | `orbit_data.ccsds_opm_kvn` | — | artifact_contract | no_evidence | 0 | 0 | 0 | 0 | 0 |
 | `orbit_data.simple_json` | — | artifact_contract | no_evidence | 0 | 0 | 0 | 0 | 0 |

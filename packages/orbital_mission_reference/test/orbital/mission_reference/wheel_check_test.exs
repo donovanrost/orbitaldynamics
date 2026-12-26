@@ -5,6 +5,12 @@ defmodule Orbital.MissionReference.WheelCheckTest do
   test "independent body-frame ODE matches production momentum and motor demand at both cadences" do
     assert {:ok, r} = WheelCheck.verify()
     assert r["status"] == "passed"
+
+    id =
+      Orbital.MissionAnalysis.Resource.ReactionWheels.fidelity_declaration()["validation_record"]
+
+    assert {:ok, claim} = Orbital.Assurance.ModelValidation.record(id)
+    assert claim["datasets"] == [r["dataset"]]
     assert length(r["rows"]) == 16
     assert Enum.all?(r["rows"], & &1["passed"])
     assert Enum.count(r["rows"], &(&1["actual_status"] == "violated")) == 4

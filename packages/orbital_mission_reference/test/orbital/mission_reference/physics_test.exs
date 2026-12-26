@@ -98,6 +98,15 @@ defmodule Orbital.MissionReference.PhysicsTest do
     assert Vector3.norm(Vector3.subtract(reflected, geometry.target_direction)) < 1.0e-12
   end
 
+  test "overhead nominal irradiance matches the projected mirror and solar disk" do
+    # The Sun is 80 degrees from nadir. The ideal normal bisects that angle.
+    power = 1361 * 400 * :math.cos(40 * :math.pi() / 180) * 0.9 * 0.8
+    radius = 600_000 * :math.tan(0.265 * :math.pi() / 180)
+    expected = power / (:math.pi() * radius * radius)
+    result = evaluate(Illumination, scene(night_sun()), payload(), params())
+    assert_in_delta result.metrics["nominal_irradiance_w_m2"], expected, 1.0e-12
+  end
+
   test "nominal footprint conserves transmitted power and scales with distance squared" do
     s = scene(night_sun())
     a = evaluate(Illumination, s, payload(), params())

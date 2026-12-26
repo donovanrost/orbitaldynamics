@@ -90,6 +90,7 @@ defmodule Orbital.MissionReference.Design.SolarCell do
     %{
       "schema_contract" => "model_fidelity_declaration.v1",
       "model" => %{"id" => SolarArray.id(), "variant" => "electrical_solar_array_v1"},
+      "validation_record" => SolarArray.id() <> ".electrical_solar_array_v1",
       "component_kinds" => ["solar_cell"],
       "binding_parameters" => params,
       "not_represented" => [

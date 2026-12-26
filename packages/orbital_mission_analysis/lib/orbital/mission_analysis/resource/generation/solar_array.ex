@@ -56,6 +56,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
     do: %{
       "schema_contract" => "model_fidelity_declaration.v1",
       "model" => %{"id" => id(), "variant" => "body_fixed_solar_array_v1"},
+      "validation_record" => id() <> ".body_fixed_solar_array_v1",
       "component_kinds" => ["solar_panel"],
       "binding_parameters" => %{
         "area_m2" => %{
@@ -136,6 +137,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
       %{
         base
         | "model" => %{"id" => id(), "variant" => "rated_#{basis}_v2"},
+          "validation_record" => id() <> ".rated_#{basis}_v2",
           "binding_parameters" =>
             put_in(
               parameters,

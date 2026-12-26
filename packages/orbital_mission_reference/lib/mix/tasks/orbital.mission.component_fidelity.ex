@@ -18,7 +18,7 @@ defmodule Mix.Tasks.Orbital.Mission.ComponentFidelity do
     {:ok, report} =
       Fidelity.catalog(
         Catalog.snapshot!(),
-        Design.fidelity_declarations() ++ Orbital.Propulsion.fidelity_declarations()
+        Design.declared_variants()
       )
 
     {:ok, _} = FidelityReport.validate(report)

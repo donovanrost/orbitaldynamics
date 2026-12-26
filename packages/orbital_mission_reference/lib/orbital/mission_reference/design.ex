@@ -55,6 +55,13 @@ defmodule Orbital.MissionReference.Design do
       ]
   end
 
+  @doc "All component declarations, including standalone configuration builders and propulsion."
+  def declared_variants do
+    fidelity_declarations() ++
+      [__MODULE__.Cell.fidelity_declaration(), __MODULE__.SolarCell.fidelity_declaration()] ++
+      Orbital.Propulsion.fidelity_declarations()
+  end
+
   defp targets, do: Map.new(fidelity_declarations(), &{&1["model"], &1})
 
   @thermal %{

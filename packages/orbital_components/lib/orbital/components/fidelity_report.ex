@@ -59,7 +59,7 @@ defmodule Orbital.Components.FidelityReport.Pair do
     field :variant, Fields.text(), required: true
   end
 
-  field :validation_record, Fields.text()
+  field :validation_record, :stable_id
 
   field :parameters,
         map_of(

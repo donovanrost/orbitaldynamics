@@ -117,6 +117,20 @@ defmodule Orbital.MissionAnalysis.Resource.SolarArrayTest do
     assert factors["contamination"]["rule"] == "not_applied"
   end
 
+  test "assembly efficiency includes wiring and omits cell packing" do
+    rating =
+      rated_panel()
+      |> Map.drop(~w(packing wiring))
+      |> Map.merge(%{"basis" => "assembly", "included" => ["wiring"]})
+
+    c =
+      put_in(config(), ["panels", Access.at(0), "rating"], rating)
+      |> Map.put("solar_array_temperature_k", 321.15)
+
+    {:ok, watts, _} = SolarArray.evaluate(input(), session(c))
+    assert_in_delta watts, 400 * 0.99 * 0.96, 1.0e-10
+  end
+
   test "rating rejects overlapping loss categories and incomplete measurement conditions" do
     r = rated_panel()
 

@@ -6,7 +6,7 @@ defmodule Orbital.MissionReference.ComponentFidelityTest do
   setup_all do
     %{
       snapshot: Catalog.snapshot!(),
-      declarations: Design.fidelity_declarations() ++ Orbital.Propulsion.fidelity_declarations()
+      declarations: Design.declared_variants()
     }
   end
 
@@ -63,8 +63,12 @@ defmodule Orbital.MissionReference.ComponentFidelityTest do
     assert radio_mass["facts"]["mass"]["usage"] == "selected"
     assert radio_mass["facts"]["frequency"]["effects"] == ["non_mass_properties"]
 
+    targets = Map.new(ctx.declarations, &{&1["model"], &1})
+
     for entry <- r["entries"], b <- entry["bindings"] do
-      refute Map.has_key?(b, "validation_record")
+      assert Map.fetch(b, "validation_record") ==
+               Map.fetch(targets[b["model"]], "validation_record")
+
       refute Enum.any?(b["facts"], fn {_, f} -> f["usage"] == "unclassified" end)
     end
 

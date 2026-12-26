@@ -14,6 +14,7 @@ defmodule Orbital.MissionAnalysis.Resource.ReactionWheels do
     do: %{
       "schema_contract" => "model_fidelity_declaration.v1",
       "model" => %{"id" => id(), "variant" => "wheel_array_momentum.v2"},
+      "validation_record" => id() <> ".wheel_array_momentum.v2",
       "component_kinds" => ["reaction_wheel"],
       "binding_parameters" => %{
         "momentum_capacity_nms" => %{

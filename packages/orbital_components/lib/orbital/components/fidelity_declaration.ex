@@ -44,7 +44,7 @@ defmodule Orbital.Components.FidelityDeclaration do
   field :named_parameter_unit, enum(Fields.units())
   field :not_represented, list_of(nested(__MODULE__.Effect)), required: true
   field :out_of_scope, list_of(nested(__MODULE__.Effect)), required: true
-  field :validation_record, Fields.text()
+  field :validation_record, :stable_id
 
   def semantic_checks(d, path) do
     ids = Enum.map(d["not_represented"] ++ d["out_of_scope"], & &1["id"])

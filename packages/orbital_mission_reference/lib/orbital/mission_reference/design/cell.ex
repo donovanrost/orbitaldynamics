@@ -163,6 +163,8 @@ defmodule Orbital.MissionReference.Design.Cell do
         "id" => "mission_analysis.resource.battery",
         "variant" => "equivalent_circuit_v1"
       },
+      "validation_record" =>
+        Orbital.MissionAnalysis.Resource.Battery.id() <> ".equivalent_circuit_v1",
       "component_kinds" => ["battery"],
       "binding_parameters" => params,
       "not_represented" => [

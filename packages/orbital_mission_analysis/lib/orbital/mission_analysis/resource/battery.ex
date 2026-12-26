@@ -21,6 +21,7 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
     do: %{
       "schema_contract" => "model_fidelity_declaration.v1",
       "model" => %{"id" => id(), "variant" => "ideal_energy_balance_v1"},
+      "validation_record" => id() <> ".ideal_energy_balance_v1",
       "component_kinds" => ["battery"],
       "binding_parameters" => %{
         "capacity_wh" => %{
@@ -110,6 +111,7 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
 
     fidelity_declaration()
     |> put_in(["model", "variant"], "rate_limited_energy_balance_v2")
+    |> Map.put("validation_record", id() <> ".rate_limited_energy_balance_v2")
     |> update_in(["not_represented"], fn effects ->
       effects ++
         [

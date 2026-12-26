@@ -19,6 +19,7 @@ defmodule OrbitalReflector.MixProject do
     [
       extra_applications: [:logger],
       env: [
+        model_validation_providers: [Orbital.Reflector.ValidationRecords],
         mission_models: [Orbital.Reflector.Models.Illumination],
         mission_path_checks: [Orbital.Reflector.Path.Checks.ReflectedBeam]
       ]

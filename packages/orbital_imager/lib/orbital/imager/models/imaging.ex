@@ -29,7 +29,8 @@ defmodule Orbital.Imager.Models.Imaging do
   def capabilities do
     %{
       "id" => "frame_imaging.v2",
-      "validation_level" => "unvalidated_analytic_estimate",
+      "validation_level" => "assumption_declared",
+      "estimate" => "first_order_analytic",
       "outcomes" => ["nominal_center_worst_axis_gsd_m", "nominal_footprint_minor_km"],
       "pointing_model" => "target_centered_boresight",
       "tracking_model" => "sample_secant_rate"

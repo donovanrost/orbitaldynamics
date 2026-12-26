@@ -28,6 +28,7 @@ defmodule Orbital.MissionReference.Design.ArrayDrive do
     %{
       "schema_contract" => "model_fidelity_declaration.v1",
       "model" => %{"id" => id(), "variant" => "solar_array_drive_v1"},
+      "validation_record" => id() <> ".solar_array_drive_v1",
       "component_kinds" => ["solar_array_drive"],
       "binding_parameters" => slots,
       "not_represented" => [],

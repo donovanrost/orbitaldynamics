@@ -7,6 +7,10 @@ defmodule Orbital.Assurance.ModelValidation.Registry do
   `:model_validation_providers` application environment key. Nothing here
   depends on those packages, and an entry is visible as soon as its application
   is loaded, which Mix guarantees for every dependency.
+
+  The exported validation record conditions reflect this loaded provider set.
+  Regenerate workspace schemas in the test environment of orbital_dynamics
+  to include the reference mission and its payload providers.
   """
 
   @env_key :model_validation_providers
