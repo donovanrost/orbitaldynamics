@@ -187,6 +187,35 @@ defmodule Orbital.Astro.StationMotionTest do
     end
   end
 
+  test "geocentric Sun and Moon agree with independent SPK and CIO reduction in both frames" do
+    # dev/tide_bodies_reference.py uses the published Bulletin A sample at midnight.
+    alias Orbital.Astro.{FrameTransform, Tides.Bodies}
+    alias Orbital.Foundation.Frame
+
+    {:ok, series} =
+      Series.parse(File.read!("test/fixtures/earth_orientation/b_end.txt"), subdaily: [])
+
+    t = Epoch.new!((61345 - 51544.5) * 86400, :utc)
+    window = {Epoch.add(t, -20), Epoch.add(t, 20)}
+    {:ok, tl} = Timeline.prepare(series, elem(window, 0), elem(window, 1))
+    {:ok, k} = Ephemeris.load("test/fixtures/ephemeris/de440s-excerpt.bsp")
+    [sun_ref, moon_ref] = rows("bodies.txt") |> Enum.map(&vectors/1)
+
+    for axes <- [:icrf, :eci_j2000], frame <- [Frame.gcrf(), Frame.earth_inertial_j2000()] do
+      {:ok, sun} = Ephemeris.prepare(k, :sun, :earth, window, axes: axes)
+      {:ok, moon} = Ephemeris.prepare(k, :moon, :earth, window, axes: axes)
+      {:ok, tr} = FrameTransform.prepare(Frame.itrf(), frame, t, tl)
+      {:ok, {solar, lunar}} = Bodies.sample(%{sun: sun, moon: moon}, tr, frame)
+
+      for {{r, v}, [position, velocity]} <- [{solar, sun_ref}, {lunar, moon_ref}] do
+        direction = :math.atan2(V.norm(V.cross(r, position)), V.dot(r, position))
+        assert direction < 1.0e-9
+        assert error(r, position) < 1.0e-9 * V.norm(position)
+        assert error(v, velocity) < 1.0e-6 * V.norm(velocity)
+      end
+    end
+  end
+
   test "measured polar motion and SPK velocity against a fourth order stencil" do
     {:ok, series} = Series.parse(File.read!("test/fixtures/earth_orientation/b_end.txt"))
     t = Epoch.new!((61345 - 51544.5) * 86400 + 3600, :utc)
