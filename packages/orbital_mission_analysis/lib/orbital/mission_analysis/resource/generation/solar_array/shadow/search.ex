@@ -73,7 +73,9 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow.Search d
 
     Budget.count_stage("shadow_search_samples", solar.search["max_evaluations"] - result.left)
     Budget.count_stage("shadow_edges", length(result.events))
-    {Enum.reverse(result.events), Enum.reverse(result.plans), result.cache}
+
+    {Enum.sort_by(result.events, &{&1["epoch_s"], &1["panel"]}), Enum.reverse(result.plans),
+     result.cache}
   end
 
   defp scan(solar, flags, a, b, ctx) do

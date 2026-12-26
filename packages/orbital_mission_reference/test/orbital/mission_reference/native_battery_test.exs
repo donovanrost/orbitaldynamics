@@ -62,10 +62,10 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
           packed = for t <- bounds, into: <<>>, do: <<t::float-native>>
           expected = Enum.map(SampleMesh.epochs(a, b, step, bounds, :resource), &(&1 * 1.0))
 
-          assert Orbital.MissionAnalysis.Native.KernelV9.diagnostic_epochs({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV10.diagnostic_epochs({a, b, step}, packed) ===
                    expected
 
-          assert Orbital.MissionAnalysis.Native.KernelV9.stats({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV10.stats({a, b, step}, packed) ===
                    {length(expected) - 1,
                     Enum.chunk_every(expected, 2, 1, :discard)
                     |> Enum.map(fn [x, y] -> y - x end)
@@ -95,7 +95,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       for step <- [1.0e-6, 0.0001220703125] do
         expected = Enum.to_list(SampleMesh.epochs(a, b, step, [], :resource))
 
-        assert Orbital.MissionAnalysis.Native.KernelV9.diagnostic_epochs({a, b, step}, <<>>) ===
+        assert Orbital.MissionAnalysis.Native.KernelV10.diagnostic_epochs({a, b, step}, <<>>) ===
                  expected
       end
     end
@@ -702,6 +702,128 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       state = level["final_state"].value
       assert state["bus"]["latched"] == 0
       assert_in_delta state["shed_wh"], 350 * 230 / 3600, 1.0e-12
+    end
+
+    defp shaded(c) do
+      update_in(c, ["generation"], fn g ->
+        [p] = g["panels"]
+        [s] = p["strings"]
+
+        string =
+          Map.merge(s, %{
+            "groups_m" => [[-0.5, -0.5, 0, -0.25], [0, -0.5, 0.5, -0.25]],
+            "cell_grid" => [4, 2],
+            "copy_pitch_m" => [0, 0.25]
+          })
+
+        panel =
+          Map.merge(p, %{
+            "strings" => [string],
+            "in_plane_body" => [0, 1, 0],
+            "origin_body_m" => [0, 0, 0],
+            "outline_m" => [-0.5, -0.5, 0.5, 0.5]
+          })
+
+        box = %{
+          "id" => "bus",
+          "frame" => "body",
+          "shape" => "box",
+          "center_m" => [0.4, 0.12, 0.2],
+          "axes" => [[0, 1, 0], [0, 0, 1]],
+          "size_m" => [0.28, 0.32, 0.15]
+        }
+
+        Map.merge(g, %{
+          "panels" => [panel],
+          "structure" => [box],
+          "group_illumination" => "minimum_cell"
+        })
+      end)
+    end
+
+    test "structural geometry declines energy handoff, idle and route shortcuts", %{scene: scene} do
+      alias Orbital.MissionReference.ReferenceResolution.IdleBattery
+      {asset, refinement, a, b} = fixture(scene, true, 240)
+      c = shaded(electrical_config("det_bus", [[1, 1]]))
+
+      assert_raise ArgumentError, fn ->
+        Orbital.MissionReference.Design.Replay.require_energy_state!(%{"configuration" => c})
+      end
+
+      model = prepared("store", Battery, c, asset, scene)
+
+      policy = %{
+        horizon: %{start: Epoch.new!(a, :utc), stop: Epoch.new!(b, :utc)},
+        resources: %{max_intervals_per_asset: 10000, sample_steps_s: [10]},
+        assets: %{asset.id => %{}}
+      }
+
+      cache = %{
+        resource: %{prepared: %{asset.id => [model]}},
+        idle_battery_source: {refinement.state_at, refinement}
+      }
+
+      assert IdleBattery.prepare_route(asset, policy, refinement, cache) == nil
+      assert IdleBattery.route(model.session, [], %{}, policy) == nil
+
+      assert IdleBattery.certify(
+               model,
+               asset,
+               [segment(a, b, 12, "hold")],
+               [{10, {:ok, [{nil, a, b}]}}],
+               policy,
+               refinement.state_at,
+               cache
+             ) == nil
+    end
+
+    test "structural contacts split native fixed array replay without changing scalar prefixes",
+         %{scene: scene} do
+      f = {_, _, a, b} = fixture(scene, true, 1200)
+
+      segments = [
+        segment(a, a + 100, 12, "hold"),
+        segment(a + 100, b, 12, "slew_accelerate", %{
+          "angular_velocity_inertial_deg_s" => [0, 0.45, 0]
+        })
+      ]
+
+      for kind <- ~w(det_bus mppt) do
+        c =
+          electrical_config(kind, [[1, 1]])
+          |> shaded()
+          |> put_in(["phase_load_w", "slew_accelerate"], 5)
+
+        for cfg <- [c, circuit(c), direct(c)] do
+          {result, stages} =
+            Budget.with_stage_times(fn ->
+              compare(f, scene, config: cfg, segments: segments, steps: [20.0], fold: :append)
+            end)
+
+          assert stages["shadow_native_intervals"] > 0 and
+                   is_number(stages["shadow_native_intervals"]),
+                 inspect(result)
+
+          assert stages["shadow_edges"] > 0 and is_number(stages["shadow_edges"])
+
+          assert is_number(stages["shadow_partial_intervals"]) and
+                   stages["shadow_partial_intervals"] > 0
+        end
+      end
+    end
+
+    test "a shaded native prefix hands shadow duration back to scalar at reserve", %{scene: scene} do
+      f = {_, _, a, b} = fixture(scene, true, 240)
+      c = electrical_config("det_bus", [[1, 1]]) |> shaded() |> Map.put("reserve_wh", 34)
+
+      {result, stages} =
+        Budget.with_stage_times(fn ->
+          compare(f, scene, config: c, segments: [segment(a, b, 180, "hold")], steps: [1.0])
+        end)
+
+      assert {{%{"status" => "violated"}, _, _}, _} = result
+      assert stages["shadow_native_intervals"] in 1..239
+      assert stages["battery_prefix_stop"] == 1
     end
 
     test "electrical channels retain exact energy and circuit prefixes through movement and eclipse",
@@ -1837,7 +1959,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
   else
     test "the optional library is absent by default" do
       assert_raise ErlangError, fn ->
-        Orbital.MissionAnalysis.Native.KernelV9.stats({0.0, 1.0, 1.0}, <<>>)
+        Orbital.MissionAnalysis.Native.KernelV10.stats({0.0, 1.0, 1.0}, <<>>)
       end
     end
   end

@@ -948,7 +948,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     {:shadow_search, ctx} ->
       {Enum.map(
          policy.resources.sample_steps_s,
-         &{&1, {:unknown, :structural_shadow_search_incomplete}}
+         &{&1, {:unknown, "structural_shadow_search_incomplete"}}
        ), ctx}
   end
 

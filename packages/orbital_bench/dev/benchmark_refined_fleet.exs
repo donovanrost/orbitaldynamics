@@ -13,6 +13,7 @@ size = String.to_integer(size_arg)
       design: :string,
       thermal: :string,
       array_channel: :string,
+      array_shading: :boolean,
       circuit: :boolean,
       circuit_parallel: :integer,
       wheels: :string,
@@ -312,8 +313,24 @@ study =
               panel = Map.take(p, ~w(id normal_body drive)) |> Map.merge(%{"area_m2" => 2.4, "strings" => [string]})
               channel = Map.merge(limits, %{"id" => "main", "kind" => kind, "conversion_efficiency" => g["bus_efficiency"]})
               channel = if kind == "battery_bus", do: Map.take(channel, ~w(id kind)), else: channel
+              design = if opts[:array_shading] do
+                n = Orbital.Foundation.Arguments.unit!(p["normal_body"],"normal")
+                axis = if abs(elem(n,2))<0.9, do: {0,0,1}, else: {0,1,0}
+                u = Orbital.Foundation.Arguments.unit!(Orbital.Foundation.Vector3.cross(axis,n),"u")
+                v = Orbital.Foundation.Vector3.cross(n,u)
+                center = Orbital.Foundation.Vector3.add(Orbital.Foundation.Vector3.scale(n,0.25),Orbital.Foundation.Vector3.scale(u,0.43))
+                box = %{"shape"=>"box","frame"=>"body","id"=>"mast","axes"=>[Tuple.to_list(u),Tuple.to_list(v)],
+                  "center_m"=>Tuple.to_list(center),"size_m"=>[0.08,0.06,0.12]}
+                wire = Map.merge(string,%{"groups_m"=>[[-0.4,-1.2,0,-1.15],[0,-1.2,0.4,-1.15]],
+                  "copy_pitch_m"=>[0,0.05],"cell_grid"=>[8,1]})
+                installed = Map.merge(panel,%{"origin_body_m"=>[0,0,0],"outline_m"=>[-0.4,-1.2,0.4,1.2],
+                  "in_plane_body"=>Tuple.to_list(u),"strings"=>[wire]})
+                %{"panels"=>[installed],"channels"=>[channel],"structure"=>[box],"group_illumination"=>"minimum_cell"}
+              else
+                %{"panels" => [panel], "channels" => [channel]}
+              end
               Orbital.MissionReference.Design.SolarCell.configuration!(record,
-                %{"panels" => [panel], "channels" => [channel]}, Map.drop(g, ~w(panels kind bus_efficiency)))
+                design, Map.drop(g, ~w(panels kind bus_efficiency)))
             end)
           row -> row
         end)

@@ -71,7 +71,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow.Polygon 
           for i <- 0..(nu - 1), j <- 0..(nv - 1), reduce: {0.0, 1.0} do
             {sum, low} ->
               cell = {a + i * dx, b + j * dy, a + (i + 1) * dx, b + (j + 1) * dy}
-              f = lit(cell, hits)
+              f = lit(cell, Enum.filter(hits, &overlap(cell, &1)))
               {sum + f, min(low, f)}
           end
 
@@ -81,14 +81,52 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow.Polygon 
 
   def shadowed?(r, polys), do: Enum.any?(polys, fn p -> overlap(r, p) and lit(r, [p]) < 1.0 end)
 
+  # A single silhouette needs only its intersection, not the outside
+  # fragments required to subtract a union. Keep winding and arithmetic
+  # aligned with the fixed-panel batch.
+  defp lit(_, []), do: 1.0
+
+  defp lit(r, [{_, edges} = p]) when length(edges) <= 12 do
+    if overlap(r, p) do
+      covered =
+        Enum.reduce_while(edges, corners(r), fn {a, b}, points ->
+          q = List.last(points)
+
+          {inside, _, _} =
+            Enum.reduce(points, {[], q, side(a, b, q)}, fn x, {inside, q, t} ->
+              s = side(a, b, x)
+
+              inside =
+                if s < 0 != t < 0 do
+                  k = t / (t - s)
+                  {u, v} = q
+                  [{u + k * (elem(x, 0) - u), v + k * (elem(x, 1) - v)} | inside]
+                else
+                  inside
+                end
+
+              {if(s < 0, do: inside, else: [x | inside]), x, s}
+            end)
+
+          if length(inside) < 3, do: {:halt, []}, else: {:cont, inside}
+        end)
+
+      if covered == [], do: 1.0, else: snap(1.0 - poly_area(covered) / area(r))
+    else
+      1.0
+    end
+  end
+
   defp lit(r, polys) do
     pieces =
       Enum.reduce(polys, [corners(r)], fn {_, edges} = p, parts ->
         if overlap(r, p), do: Enum.flat_map(parts, &subtract(&1, edges, [])), else: parts
       end)
 
-    fraction = Enum.sum_by(pieces, &poly_area/1) / area(r)
+    snap(Enum.sum_by(pieces, &poly_area/1) / area(r))
+  end
 
+  defp snap(fraction) do
     cond do
       fraction > 1 - 1.0e-14 -> 1.0
       fraction < 1.0e-14 -> 0.0

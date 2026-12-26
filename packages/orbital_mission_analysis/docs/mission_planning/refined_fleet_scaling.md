@@ -6140,7 +6140,7 @@ ticks with RK4. Median and p99 were 66.46 and 86.58 µs before, 67.58
 and 81.13 µs after, and 50.67 and 58.00 µs with every fourth tick reused.
 The production call now returns two integers instead of 21,504 bytes of
 row data. The diagnostic call still exposes positions and margins using
-the same math. The current platform library exposes this scan through ABI 9. In a separate local
+the same math. The current platform library exposes this scan through ABI 10. In a separate local
 worker loop, seven runs of one million scalar path charges with both
 limits enabled took a median 305 ms before and 118 ms after replacing
 local ETS increments with bounded atomic compare-and-exchange.

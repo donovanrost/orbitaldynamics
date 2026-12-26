@@ -1,20 +1,21 @@
 //! Regulated channels. Keep the order of arithmetic and tie breaks aligned
 //! with SolarArray.Electrical.Curve for exact scalar replay at batch stops.
+pub(crate) mod shadow;
 use super::{dot, motion, Panel};
 use rustler::NifMap;
 
-#[derive(NifMap)]
+#[derive(NifMap, Clone)]
 pub struct Array {
     cell: Cell,
     channels: Vec<Channel>,
 }
-#[derive(NifMap)]
+#[derive(NifMap, Clone)]
 struct Cell {
     b: f64,
     optical: f64,
     limit: f64,
 }
-#[derive(NifMap)]
+#[derive(NifMap, Clone)]
 struct Channel {
     lo: f64,
     hi: f64,
@@ -25,7 +26,7 @@ struct Channel {
     amps: f64,
     strings: Vec<Layout>,
 }
-#[derive(NifMap)]
+#[derive(NifMap, Clone)]
 struct Layout {
     panel: usize,
     count: usize,
@@ -384,7 +385,7 @@ impl Array {
 
 // A direct bus has one voltage, even across differently illuminated channels.
 // Build every string and its regime boundaries once per illumination sample.
-#[derive(NifMap)]
+#[derive(NifMap, Clone)]
 pub(crate) struct Direct {
     cell: Cell,
     strings: Vec<Layout>,

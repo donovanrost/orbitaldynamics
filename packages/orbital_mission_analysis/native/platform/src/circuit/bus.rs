@@ -314,13 +314,14 @@ fn battery_bus(
     source: Handle,
     span: grid::Span,
     boundaries: Binary,
-    model: (Model, Direct),
+    model: (Model, Direct, Option<crate::electrical::shadow::Scene>),
     pose: Pose,
     loads: (f64, Vec<f64>),
     initial: (Cell, State, usize, Vec<f64>, f64),
-) -> Option<Summary> {
+) -> Option<(Summary, Vec<f64>, usize)> {
     let source = decode(source).ok()?;
-    let (model, array) = model;
+    let (model, array, mut scene) = model;
+    let mut partial = 0;
     let (panels, command) = pose;
     let (c, state, latch, shed, total) = initial;
     let (load, groups) = loads;
@@ -365,6 +366,21 @@ fn battery_bus(
             Some(cmd) => Some(motion::rotation(cmd, t)?),
             None => None,
         };
+        let dt = end - acc.batch.last;
+        let mut shaded = None;
+        let active;
+        let array = if let Some(s) = &scene {
+            let mut sample = s.sample(g.ray, rotation)?;
+            if sample.clear() {
+                &array
+            } else {
+                active = sample.direct(s, &array)?;
+                shaded = Some(sample);
+                &active
+            }
+        } else {
+            &array
+        };
         let Some(field) = array.field(model.flux(g.range) * g.visible(), g.ray, &panels, rotation)
         else {
             acc.batch.stop = Some(Stop::SolarInput);
@@ -396,6 +412,9 @@ fn battery_bus(
             acc.batch.stop = Some(Stop::BatteryCheck);
             break;
         }
+        if let (Some(s), Some(sample)) = (&mut scene, shaded) {
+            partial += s.commit(sample, dt) as usize
+        }
     }
-    Some(acc)
+    Some((acc, scene.map_or_else(Vec::new, |s| s.seconds), partial))
 }

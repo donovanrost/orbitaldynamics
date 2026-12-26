@@ -1,4 +1,4 @@
-defmodule Orbital.MissionAnalysis.Native.KernelV9 do
+defmodule Orbital.MissionAnalysis.Native.KernelV10 do
   @moduledoc false
   @nifs [
     solar_contacts: 4,
@@ -50,20 +50,20 @@ defmodule Orbital.MissionAnalysis.Native do
   three position components and two angular margins in degrees (zero placeholders
   outside the domain). Only scalar replay produces published evidence.
   """
-  alias __MODULE__.KernelV9
+  alias __MODULE__.KernelV10
 
   @doc "Sample packed UTC epochs, returning 152-byte big-endian inertial and terrestrial state rows."
   def states(trajectory, times),
-    do: KernelV9.states(Orbital.Astro.Trajectory.handle(trajectory), times)
+    do: KernelV10.states(Orbital.Astro.Trajectory.handle(trajectory), times)
 
   def load!(path) do
-    :ok = KernelV9.load(path)
-    9 = KernelV9.abi_version()
+    :ok = KernelV10.load(path)
+    10 = KernelV10.abi_version()
     :ok
   end
 
   def available? do
-    KernelV9.abi_version() == 9
+    KernelV10.abi_version() == 10
   rescue
     ErlangError -> false
   end
@@ -82,8 +82,8 @@ defmodule Orbital.MissionAnalysis.Native do
   end
 
   @doc "Stop at the first flag, returning its index and code. Skip {offset, stride} or {0, 0}."
-  defdelegate check(anchors, params, start, step, count, verdict, skip), to: KernelV9
+  defdelegate check(anchors, params, start, step, count, verdict, skip), to: KernelV10
 
   @doc "Return the first zero-based tick needing scalar review (count if none), and the packed rows."
-  defdelegate diagnostics(anchors, params, start, step, count, verdict), to: KernelV9
+  defdelegate diagnostics(anchors, params, start, step, count, verdict), to: KernelV10
 end

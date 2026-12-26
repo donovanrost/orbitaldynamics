@@ -122,6 +122,7 @@ def main():
     parser.add_argument("--availability", choices=["twilight", "twilight-wide", "all-day"])
     parser.add_argument("--keep-out-detours", action="store_true")
     parser.add_argument("--tracking-arrays", action="store_true")
+    parser.add_argument("--array-shading", action="store_true")
     parser.add_argument("--array-channel", choices=["mppt", "det_bus", "battery_bus"])
     parser.add_argument("--circuit", action="store_true")
     parser.add_argument("--circuit-parallel", type=int, default=4)
@@ -195,6 +196,8 @@ def main():
         command.append("--tracking-arrays")
     if options.keep_out_detours:
         command.append("--keep-out-detours")
+    if options.array_shading:
+        command.append("--array-shading")
     if options.array_channel:
         command.extend(["--array-channel", options.array_channel])
     if options.circuit:

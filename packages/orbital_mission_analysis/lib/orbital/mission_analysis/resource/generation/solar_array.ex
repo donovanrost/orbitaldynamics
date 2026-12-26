@@ -35,7 +35,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
         grid = for t <- times, into: <<>>, do: <<t::float-native>>
 
-        Native.KernelV9.solar_contacts(
+        Native.KernelV10.solar_contacts(
           Orbital.Astro.Trajectory.handle(prepared),
           grid,
           radii,
@@ -152,6 +152,10 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   def prepare(asset, context, c) do
     electrical? = is_map(c) and Map.has_key?(c, "electrical")
     shaded = electrical? and Map.has_key?(c, "structure")
+
+    if shaded and not is_map(c["event_search"]),
+      do: raise(ArgumentError, "structural shading requires event_search")
+
     extra = if shaded, do: ~w(structure group_illumination), else: []
     variant = if electrical?, do: ~w(electrical), else: ~w(bus_efficiency)
 
@@ -315,6 +319,9 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
              )
          ),
          cond do
+           shaded ->
+             "Static masks multiply geometric transmission. Single diode and fixed drops. No spectral mismatch, controller dynamics, shunt heat or thermal correction for exported power."
+
            match?(%{electrical: %{channels: [%{direct: true} | _]}}, light) ->
              "Single diode, static masks, fixed drops and direct battery bus. No controller dynamics or shunt heat."
 

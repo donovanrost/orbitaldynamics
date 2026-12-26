@@ -4,7 +4,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   and load the library without its platform extension on each planning VM.
   Unsupported inputs and unreserved work retain scalar callback order.
   """
-  alias Orbital.MissionAnalysis.Native.KernelV9, as: Kernel
+  alias Orbital.MissionAnalysis.Native.KernelV10, as: Kernel
   alias Orbital.Foundation.Frame
   alias Orbital.MissionAnalysis.Resource.Generation.SolarArray.Drive
   alias Orbital.MissionAnalysis.Resource.{NativeGrid, TerminalBound}
@@ -131,7 +131,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
                   ctx.source,
                   span,
                   grid.edges,
-                  {ctx.model, array},
+                  {ctx.model, array, shadow(ctx.session.generation_session, s, state)},
                   pose,
                   loads,
                   initial
@@ -152,13 +152,13 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
                        ctx.source,
                        span,
                        grid.edges,
-                       {ctx.model, field},
+                       {ctx.model, field, shadow(ctx.session.generation_session, s, state)},
                        pose,
                        {(load + phase) * 1.0, groups},
                        {cell, values, latch, shed, state["shed_wh"]}
                      ) do
                   nil -> nil
-                  %{batch: batch} = bus -> Map.put(batch, :bus, {bus, s})
+                  {%{batch: batch} = bus, times, n} -> {Map.put(batch, :bus, {bus, s}), times, n}
                 end
 
               %{storage: :equivalent_circuit, generation_session: %{electrical: array}} ->
@@ -166,7 +166,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
                   ctx.source,
                   span,
                   grid.edges,
-                  {ctx.model, array},
+                  {ctx.model, array, shadow(ctx.session.generation_session, s, state)},
                   pose,
                   loads,
                   initial
@@ -180,6 +180,27 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
             end
           end)
         end
+      end
+
+    result =
+      case result do
+        {batch, [], _} ->
+          batch
+
+        {batch, times, partial} ->
+          Budget.count_stage("shadow_partial_intervals", partial)
+          Budget.count_stage("shadow_native_intervals", batch.count)
+
+          Map.put(
+            batch,
+            :shadowed,
+            Map.new(Enum.zip(ctx.session.generation_session.panels, times), fn {p, t} ->
+              {p.id, t}
+            end)
+          )
+
+        other ->
+          other
       end
 
     {acc, cache, done} = commit(result, acc, cache, s, ctx.session)
@@ -229,6 +250,31 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
         end)
     end
   end
+
+  defp shadow(%{shadow: scene} = solar, segment, state) do
+    fixed =
+      case NativeGrid.pose(segment, solar.scene.frame) do
+        {:fixed, q} -> SolarArray.body_rotation(q)
+        _ -> nil
+      end
+
+    panels =
+      for p <- scene.receivers, do: {scene.frames[p.id].axes, p.fixed, p.strings, bounds(p.rects)}
+
+    wiring =
+      for ch <- solar.electrical.channels, s <- ch.strings, do: {s.index, s.cells, s.harness}
+
+    times = for p <- scene.receivers, do: state["shadowed_s"][p.id]
+    {fixed, panels, wiring, solar.electrical.cell.rs, scene.rule == "minimum_cell", times}
+  end
+
+  defp shadow(_, _, _), do: nil
+
+  defp bounds([r | rs]),
+    do:
+      Enum.reduce(rs, r, fn {a, b, c, d}, {x, y, z, w} ->
+        {min(a, x), min(b, y), max(c, z), max(d, w)}
+      end)
 
   defp commit(%{count: k} = summary, acc, cache, s, session) when k > 0 do
     Budget.settle_replay!(k)
@@ -371,6 +417,11 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
 
   def initial(%{storage: :equivalent_circuit, circuit: c}, s),
     do: {c, List.to_tuple(Enum.map(@keys, &Map.fetch!(s, &1)))}
+
+  def merge(acc, %{shadowed: times} = r, session) do
+    acc = merge(acc, Map.delete(r, :shadowed), session)
+    put_in(acc.state["shadowed_s"], times)
+  end
 
   def merge(acc, %{bus: {bus, segment}} = r, session) do
     acc = merge(acc, Map.delete(r, :bus), session)

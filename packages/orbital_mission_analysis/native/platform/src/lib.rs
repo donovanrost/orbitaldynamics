@@ -250,17 +250,17 @@ fn electrical_replay(
     source: Handle,
     span: grid::Span,
     boundaries: Binary,
-    model: (Model, electrical::Array),
+    model: (Model, electrical::Array, Option<electrical::shadow::Scene>),
     pose: (Vec<Panel>, Option<motion::Command>),
     loads: (f64, f64),
     state: (f64, f64, f64),
-) -> Option<Summary> {
-    replay_store::<_, true>(
+) -> Option<(Summary, Vec<f64>, usize)> {
+    replay_electrical(
         source,
         span,
         boundaries,
-        &model.0,
-        (pose, Some(&model.1)),
+        model,
+        pose,
         loads,
         Summary::new(state, span.0),
     )
@@ -271,21 +271,78 @@ fn electrical_circuit(
     source: Handle,
     span: grid::Span,
     boundaries: Binary,
-    model: (Model, electrical::Array),
+    model: (Model, electrical::Array, Option<electrical::shadow::Scene>),
     pose: (Vec<Panel>, Option<motion::Command>),
     loads: (f64, f64),
     state: (circuit::Cell, circuit::State),
-) -> Option<circuit::Batch> {
-    replay_store::<_, true>(
+) -> Option<(circuit::Batch, Vec<f64>, usize)> {
+    replay_electrical(
         source,
         span,
         boundaries,
-        &model.0,
-        (pose, Some(&model.1)),
+        model,
+        pose,
         loads,
         (&state.0, circuit::Batch::new(state.1, span.0)),
     )
-    .map(|s| s.1)
+    .map(|(s, t, n)| (s.1, t, n))
+}
+
+fn replay_electrical<S: Storage>(
+    source: Handle,
+    span: grid::Span,
+    boundaries: Binary,
+    (model, array, scene): (Model, electrical::Array, Option<electrical::shadow::Scene>),
+    pose: Pose,
+    loads: (f64, f64),
+    mut acc: S,
+) -> Option<(S, Vec<f64>, usize)> {
+    let Some(mut scene) = scene else {
+        return replay_store::<_, true>(
+            source,
+            span,
+            boundaries,
+            &model,
+            (pose, Some(&array)),
+            loads,
+            acc,
+        )
+        .map(|s| (s, vec![], 0));
+    };
+    let source = decode(source).ok()?;
+    let mut partial = 0;
+    let times = grid::epochs(span, &boundaries)?;
+    for &end in &times[1..] {
+        let dt = end - acc.last();
+        let Some(t) = grid::midpoint(acc.last(), end) else {
+            acc.stop(Stop::EpochResolution);
+            break;
+        };
+        let g = geometry(source.position(t)?, source.sun_position(t)?, model.radii)?;
+        let rotation = match pose.1 {
+            Some(cmd) => Some(motion::rotation(cmd, t)?),
+            None => None,
+        };
+        let mut sample = scene.sample(g.ray, rotation)?;
+        let shaded;
+        let active = if sample.clear() {
+            &array
+        } else {
+            shaded = sample.array(&scene, &array)?;
+            &shaded
+        };
+        let Some(watts) = active.watts(model.flux(g.range) * g.visible(), g.ray, &pose.0, rotation)
+        else {
+            acc.stop(Stop::SolarInput);
+            break;
+        };
+        if !acc.step(&model, watts - loads.0 - loads.1, end) {
+            acc.stop(Stop::BatteryCheck);
+            break;
+        }
+        partial += scene.commit(sample, dt) as usize;
+    }
+    Some((acc, scene.seconds, partial))
 }
 
 trait Storage {
@@ -350,9 +407,9 @@ fn replay_store<S: Storage, const ELECTRICAL: bool>(
 }
 #[rustler::nif]
 fn abi_version() -> u32 {
-    9
+    10
 }
-rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV9");
+rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV10");
 
 #[cfg(test)]
 mod tests {

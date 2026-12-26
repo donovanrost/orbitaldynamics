@@ -417,7 +417,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Report do
           ) <>
           "\n\n" <>
           Enum.join(comparisons, "\n") <>
-          "\n\nShadow brackets use actual midpoint evaluation times. They are not exact roots or evidence that no other crossing occurred. Cadence spreads are numerical comparisons, not physical error bounds. Fixed panels, Sun range and efficiencies are declared assumptions; finite-Sun disk-area fractions multiply the center-ray panel cosine. Self-shadowing and deployment are not modeled. Contact search brackets and state-source provenance are retained in the JSON report; discovery remains bounded by the declared search policy."
+          "\n\nShadow brackets use actual midpoint evaluation times. They are not exact roots or evidence that no other crossing occurred. Cadence spreads are numerical comparisons, not physical error bounds. Fixed panels, Sun range and efficiencies are declared assumptions; finite-Sun disk-area fractions multiply the center-ray panel cosine. Structural contacts require an electrical array with explicit geometry. Deployment is excluded. Contact search brackets and state-source provenance are retained in the JSON report; discovery remains bounded by the declared search policy."
 
       _ ->
         ""

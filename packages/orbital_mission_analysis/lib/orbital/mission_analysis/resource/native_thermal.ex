@@ -134,7 +134,7 @@ defmodule Orbital.MissionAnalysis.Resource.NativeThermal do
 
         summary =
           Budget.time_stage("thermal_kernel", fn ->
-            Native.KernelV9.thermal(
+            Native.KernelV10.thermal(
               ctx.source,
               span,
               grid.edges,
