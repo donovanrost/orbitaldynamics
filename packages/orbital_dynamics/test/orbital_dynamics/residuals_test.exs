@@ -5,6 +5,15 @@ defmodule OrbitalDynamics.ResidualsTest do
   test "published calibration is derived from triples in the documented platform order" do
     evidence = Residuals.evidence()
     assert evidence["order"] == ~w(mac arm64 amd64)
+    clean = evidence["clean_run"]
+    assert Enum.map(evidence["order"], &clean[&1]["build_kind"]) == ~w(incremental clean clean)
+
+    for name <- evidence["order"] do
+      assert clean[name]["corpus"] =~ ~r/^[a-f0-9]{64}$/
+      assert clean[name]["build_s"] >= 0
+      assert clean[name]["run_s"] > 0
+    end
+
     assert evidence["fixtures"] == Residuals.read("../../tools/cross_platform/fixture_basis.json")
     assert Residuals.markdown(evidence) == File.read!("../../docs/cross_platform_residuals.md")
 

@@ -10,14 +10,29 @@ for capture <- captures, kind <- ~w(rollup model) do
   Residuals.verify!(kind, capture["reports"][kind], result)
 end
 
+pinned = Residuals.evidence()
+changed = Enum.filter(~w(cases fixtures order basis), &(pinned[&1] != result[&1]))
+
+clean_run =
+  case Enum.map(~w(arm64 amd64), &result["platforms"][&1]["build_kind"]) do
+    ["clean", "clean"] ->
+      Map.new(result["platforms"], fn {name, platform} ->
+        timing = Map.take(platform, ~w(build_kind build_s run_s))
+        {name, Map.put(timing, "corpus", result["corpus"])}
+      end)
+
+    ["incremental", "incremental"] when changed == [] ->
+      Map.fetch!(pinned, "clean_run")
+
+    ["incremental", "incremental"] ->
+      raise "validation measurements changed (#{Enum.join(changed, ", ")}), run a clean measurement before re-pinning"
+  end
+
+result = Map.put(result, "clean_run", clean_run)
 File.write!(Path.join(dir, "residuals.json"), [Encoding.canonical_json(result), "\n"])
 File.write!(Path.join(dir, "cross_platform_residuals.md"), Residuals.markdown(result))
 
 if mode == "verify" do
-  pinned = Residuals.evidence()
-
-  changed = Enum.filter(~w(cases fixtures order basis), &(pinned[&1] != result[&1]))
-
   cond do
     changed != [] ->
       raise "validation measurements changed (#{Enum.join(changed, ", ")}), review #{dir}/residuals.json"

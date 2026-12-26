@@ -336,6 +336,9 @@ defmodule Orbital.Bench.Validation.Residuals do
         "| #{key} | #{p["os"]} | #{p["arch"]} | #{p["libc"]} | #{p["build_s"]} (#{p["build_kind"]}) | #{p["run_s"]} |"
       end
 
+    clean = evidence["clean_run"]
+    [digest] = clean |> Map.values() |> Enum.map(& &1["corpus"]) |> Enum.uniq()
+
     rows = Enum.sort(evidence["cases"])
     changes = for {id, row} <- rows, {field, d} <- Enum.sort(row["changes"]), do: {id, field, d}
 
@@ -371,20 +374,20 @@ defmodule Orbital.Bench.Validation.Residuals do
     |---|---|---|---|---:|---:|
     #{Enum.join(platforms, "\n")}
 
-    The clean verification run used an incremental macOS build (3 s) and fresh
-    Linux builds (116 s on arm64 and 1,200 s on amd64). Warm validation took
-    4.245016 s, 5.136342 s and 95.687745 s respectively. The table identifies the
-    build type used for each capture. Build time includes setup and compilation.
-    Warm wall time
-    covers live fixture generation, model regeneration, a second independent call to the
+    The clean verification run used an incremental macOS build (#{clean["mac"]["build_s"]} s) and fresh
+    Linux builds (#{clean["arm64"]["build_s"]} s on arm64 and #{clean["amd64"]["build_s"]} s on amd64). Warm validation took
+    #{clean["mac"]["run_s"]} s, #{clean["arm64"]["run_s"]} s and #{clean["amd64"]["run_s"]} s respectively.
+    Its source digest was `#{digest}`.
+
+    Build time includes setup and compilation. Warm wall time covers live fixture
+    generation, model regeneration, a second independent call to the
     native verifier and validation. It excludes VM startup and writing the capture.
     Both Linux runs use Debian trixie for matching compiler and runtime libraries.
     The [image recipe](../tools/cross_platform/Dockerfile) pins the indexes for
     Elixir 1.20.4, OTP 29.0.5 and Rust 1.100.0 and lists each platform manifest.
     Linux also builds the optional gravity field and platform kernels, alongside
     the standard native dependencies and EXLA. The corpus does not exercise EXLA.
-    The initial cold amd64 probe took 19 min 19 s including compilation, before
-    adding the optional kernel builds and drift checks. The amd64 guest ran under
+    The amd64 guest ran under
     QEMU on Apple silicon (`/proc/1/exe` reported `/opt/orb/qemu-x86_64`).
     Its kernel CPU listing describes
     ARM, while the guest loader reports x86-64-v3 support. Neither identifies the
@@ -479,7 +482,16 @@ defmodule Orbital.Bench.Validation.Residuals do
     Verification exits 0 when measurements and source identity reproduce. It
     checks measurements first. Changed measurements or failed validation exit 1.
     Exit 2 means the measurements reproduced on a different source tree.
+    Invalid command arguments exit 64.
     Captures from different trees cannot be combined in either mode.
+
+    For faster repeats, `tools/cross_platform/run verify --reuse-build` uses
+    per-architecture Docker volumes for Mix build products and dependencies.
+    The first run populates the caches. Source extraction is always fresh.
+    This mode skips the two optional kernel builds. To reproduce incremental
+    captures use `tools/cross_platform/run measure --reuse-build`.
+    Reusing builds preserves the last clean timings and their source digest
+    only when the measurements match. Changed results need a clean run.
 
     For a deliberate recalibration run `tools/cross_platform/run measure`. Inspect the
     three captures, candidate JSON and Markdown in `tmp/residuals/`. Review all

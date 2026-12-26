@@ -2,7 +2,11 @@
 # Run from the repository root on Apple silicon. One fresh Linux build at a time.
 set -euo pipefail
 mode=${1:-verify}
-case "$mode" in verify|measure) ;; *) echo "usage: $0 [verify|measure]" >&2; exit 2;; esac
+if [[ $mode != verify && $mode != measure ]] || (( $# > 2 )) ||
+   [[ $# == 2 && $2 != --reuse-build ]]; then
+  echo "usage: $0 [verify|measure] [--reuse-build]" >&2
+  exit 64
+fi
 if ! git diff --quiet || [[ -n $(git ls-files --others --exclude-standard -- packages tools) ]]; then
   echo "Stage source edits and remove or stage untracked files under packages and tools" >&2
   exit 1
@@ -24,13 +28,21 @@ export MIX_ENV=test
 for arch in arm64 amd64; do
   start=$SECONDS
   docker build --platform "linux/$arch" -t "residuals:$arch" tools/cross_platform
+  options=(-e BUILD_KIND=clean)
+  if [[ ${2:-} == --reuse-build ]]; then
+    options=(-e BUILD_KIND=incremental
+      -v "orbital-residuals-$arch-build:/work/packages/orbital_dynamics/_build"
+      -v "orbital-residuals-$arch-deps:/work/packages/orbital_dynamics/deps")
+  fi
   docker run --rm --platform "linux/$arch" --cpus 4 --memory 6g \
-    -e CORPUS -e BUILD_KIND=clean -e IMAGE_SECONDS=$((SECONDS-start)) \
+    -e CORPUS "${options[@]}" -e IMAGE_SECONDS=$((SECONDS-start)) \
     -v "$out/source.tar:/source.tar:ro" -v "$out:/output" -w /work \
     "residuals:$arch" bash -ec '
       tar xf /source.tar
-      packages/orbital_astro/native/gravity_field/build
-      packages/orbital_mission_analysis/native/platform/build
+      if [[ $BUILD_KIND == clean ]]; then
+        packages/orbital_astro/native/gravity_field/build
+        packages/orbital_mission_analysis/native/platform/build
+      fi
       cd packages/orbital_dynamics
       mix deps.get --check-locked
       mix compile
