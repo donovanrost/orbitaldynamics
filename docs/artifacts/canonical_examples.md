@@ -2,7 +2,7 @@
 
 | Example | Path | Contract | Validation |
 | --- | --- | --- | --- |
-| Study manifest schema | `schemas/study_manifest.v2.schema.json` | `study_manifest.v2` | `mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v2.schema.json` |
+| Study manifest schema | `schemas/study_manifest.v2.schema.json` | `study_manifest.v2` | `mix orbital_dynamics.schema.publish` |
 | Manifest field reference | `study_results/manifest_field_reference.json` | `manifest_field_reference.v1` for `study_manifest.v2` | `mix orbital_dynamics.schema.lint --input study_results/manifest_field_reference.json --contract manifest_field_reference.v1` |
 | Manifest lint report | `study_results/study_manifest_lint_v1.json` | `study_manifest_lint.v1` for `study_manifest.v2` | `mix orbital_dynamics.schema.lint --input study_results/study_manifest_lint_v1.json --contract study_manifest_lint.v1` |
 | Capability catalog | `study_results/capability_catalog_v1.json` | `capability_catalog.v1` | `mix orbital_dynamics.schema.lint --input study_results/capability_catalog_v1.json --contract capability_catalog.v1` |

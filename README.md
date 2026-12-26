@@ -377,8 +377,9 @@ graph TD
 | `packages.exs` | The dependency registry. |
 | `.github/workflows/ci.yml` | CI. |
 
-Exported JSON Schemas live in `packages/orbital_fixtures/schemas/` (symlinked into
-`packages/orbital_dynamics`); regenerate them with `mix orbital_dynamics.schema.export` there.
+The [offline JSON Schema bundle](packages/orbital_fixtures/schemas/manifest.json) has a
+[compatibility policy](docs/schema_compatibility.md). Regenerate it with
+`mix orbital_dynamics.schema.publish` from `packages/orbital_dynamics`.
 
 ## Conventions
 

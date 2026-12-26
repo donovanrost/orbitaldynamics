@@ -8,6 +8,8 @@ reference that spans packages. Package-specific documentation stays in the packa
 
 ## Index
 
+- [Published schemas and compatibility](schema_compatibility.md) covers offline validation and contract revisions.
+
 - [feature_set/](feature_set/README.md): the feature map. Executive summary, product thesis,
   current capability snapshot, completeness levels, the 22-area capability map, roadmap,
   definition of feature complete, risks, assumptions and open questions.

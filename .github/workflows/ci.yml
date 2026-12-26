@@ -49,6 +49,19 @@ jobs:
             (cd "$(dirname "$lock")" && mix deps.get)
           done
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.22.0
+      - uses: astral-sh/setup-uv@v6
+      - name: Cache schema validator dependencies for offline checks
+        working-directory: tools/schema_conformance
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          uv run --no-project --with jsonschema==4.26.0 --with google-re2==1.1.20261208 python -I -c 'import jsonschema, re2'
+
       # Pull request: the packages changed against the base branch, and their dependents.
       - name: Gate (pull request)
         if: github.event_name == 'pull_request'

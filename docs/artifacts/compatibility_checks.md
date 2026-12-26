@@ -3,7 +3,7 @@
 Run the full checked-in schema export when contract surfaces change:
 
 ```bash
-mix orbital_dynamics.schema.export --all --directory schemas --output schemas/orbital_dynamics.schema_bundle.v1.json
+mix orbital_dynamics.schema.publish
 ```
 
 The exporter keeps common machine fields readable even when they rely on the
@@ -14,9 +14,9 @@ stable-ID strings. Standalone contract schemas also keep explicit stable-ID
 shapes for top-level identity fields whose semantics are enforced at runtime,
 including `manifest_id`, `refresh_id`, validation `fixture_id` / `model_id`,
 realized `planned_activity_id`, and contact-allocation invalid/blocked contact
-ID arrays. Standalone contract schemas also embed the schema export
-compatibility policy and stable public-ID policy under `x-orbital-dynamics`;
-policy action-rule schemas and nested `policy_decision.v2` /
+ID arrays. The [published bundle](../schema_compatibility.md) carries both
+policies in its manifest. Inline schemas embed them under `x-orbital-dynamics`.
+Policy action-rule schemas and nested `policy_decision.v2` /
 `approval_requirement.v2` rule-match schemas explicitly expose the same
 scalar/plural policy-context vocabulary used by runtime rule matching,
 including station-calendar, contact-allocation, timeline-protection, resource,

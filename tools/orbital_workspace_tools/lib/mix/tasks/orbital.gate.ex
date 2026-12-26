@@ -69,6 +69,7 @@ defmodule Mix.Tasks.Orbital.Gate do
     selected =
       if opts[:affected] do
         changes = TestPlan.changed_files(root, Keyword.get(opts, :base, "main"))
+        Orbital.Workspace.SchemaGate.run!(root, changes, opts[:dry_run])
 
         Mix.shell().info(
           "Affected: #{length(changes.files)} file(s) changed since " <>

@@ -1,0 +1,9 @@
+[
+  {"fixture":"campaign_plan.v2","path":["command_window_report","schema_contract"],"value":"wrong.v1","keyword":"const"},
+  {"fixture":"scheduler_handoff_manifest.v2","path":["manifest_id"],"value":"bad id","keyword":"pattern"},
+  {"fixture":"scheduler_handoff_manifest.v2","path":["manifest_id"],"value":"valid\n","keyword":"pattern"},
+  {"fixture":"scheduler_handoff_manifest.v2","path":["row_count"],"value":-1,"keyword":"minimum"},
+  {"fixture":"timeline_feedback_report.v2","path":["rows",0,"activity_id"],"value":"activity\n","keyword":"pattern"},
+  {"fixture":"timeline_feedback_report.v2","path":["rows",0,"planned_activity","id"],"value":"bad id","keyword":"pattern"},
+  {"fixture":"timeline_feedback_report.v2","path":["schema_contract"],"value":"timeline_feedback_report.v1","keyword":"const"}
+]

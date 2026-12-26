@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+export MISE_PNPM_VERSION=11.22.0
+pnpm install --offline --frozen-lockfile --ignore-scripts
+exec uv run --offline --no-project --with jsonschema==4.26.0 --with google-re2==1.1.20261208 python -I check.py

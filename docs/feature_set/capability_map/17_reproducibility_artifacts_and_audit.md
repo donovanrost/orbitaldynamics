@@ -35,13 +35,13 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 - An explicit schema export compatibility policy in
   `OrbitalDynamics.Schema.compatibility_policy/0` and the exported bundle.
-- Each standalone contract schema embeds the full compatibility policy, while
-  compact nested `$defs` retain policy-version references.
+- The [published distribution](../../schema_compatibility.md) stores the policies
+  in its manifest. Inline exports retain their own policy metadata.
 
 ### Identity policy
 
 - A stable public-ID policy in `OrbitalDynamics.Schema.identity_policy/0`,
-  embedded in standalone contract schemas and the structural `study_manifest.v2`
+  embedded in inline contract schemas and the structural `study_manifest.v2`
   manifest schema.
 - It names generated-ID semantic invariants for campaign/candidate-refresh
   source ordering, sequence suffix assignment, and timeline-publication

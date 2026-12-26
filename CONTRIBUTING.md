@@ -39,7 +39,7 @@ contracts need their JSON Schema regenerated (below).
 Shared fixtures (study manifests, results, JSON Schemas) live in
 [`packages/orbital_fixtures`](packages/orbital_fixtures/README.md) and are reached from packages
 through symlinks (`tools/link_fixtures PACKAGE DIR...`). Regenerate checked-in artifacts with the
-owning task, for example `mix orbital_dynamics.schema.export` or `mix orbital.studies.run` from
+owning task, for example `mix orbital_dynamics.schema.publish` or `mix orbital.studies.run` from
 `packages/orbital_dynamics`; the commands, including `--run-id` and `--generated-at` for stable
 identities, are in the [orbital_dynamics README](packages/orbital_dynamics/README.md). Review the
 diff of regenerated fixtures before committing.

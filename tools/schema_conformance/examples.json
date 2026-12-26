@@ -1,0 +1,48 @@
+{
+  "contact_allocation_provider_reservation_request_summary.v2": [
+    "study_results/contact_allocation_provider_reservation_request_summary_v2.json"
+  ],
+  "data_budget.v1": [
+    "study_results/campaign_data_budget_v1.json"
+  ],
+  "dataset": [
+    "../orbital_astro/test/fixtures/aida/dataset.json"
+  ],
+  "environment_model_capability.v1": [
+    "study_results/ground_track_crossings.json",
+    "assumptions",
+    "environment_models",
+    0
+  ],
+  "environment_provider_capability.v1": [
+    "study_results/avoidance_trade_report_v1.json",
+    "inputs",
+    "forces",
+    1,
+    "atmosphere"
+  ],
+  "model_validation_report.v1": [
+    "study_results/model_validation_report.json"
+  ],
+  "reference_trajectory_comparison.v1": [
+    "study_results/model_validation_report.json",
+    "sources",
+    "orekit.j2_drag_envelope",
+    "artifact"
+  ],
+  "reference_trajectory_comparison.v2": [
+    "study_results/model_validation_report.json",
+    "sources",
+    "orekit.dop853",
+    "artifact"
+  ],
+  "study_manifest.v2": [
+    "studies/two_body_drag_demo.json"
+  ],
+  "truth_dataset": [
+    "../orbital_astro/test/fixtures/aida/dataset.json"
+  ],
+  "validation_reference_fixture_report.v1": [
+    "study_results/validation_reference_fixtures.json"
+  ]
+}
