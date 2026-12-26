@@ -36,11 +36,20 @@ It never treats a document reference as a path or fetches a URL.
 Declare the spacecraft and station participants, WGS84 geodetic coordinates
 in degrees and km, producer, trust boundary and the common TDM time system.
 Use the uppercase `time_system` label from the tracking schema for all segments. UT1 requires Earth orientation data and is excluded.
-Set `two_way_scaling` to `half` or `round_trip` only for two-way range or
-Doppler according to the producer's interface specification (CCSDS 503.0-B-2,
+Set `two_way_scaling` to `half` or `round_trip` only for two- or three-way range or
+km/s Doppler according to the producer's interface specification (CCSDS 503.0-B-2,
 §3.5.2.7). For range units requiring calibration, set `km_per_ru` beside `noise` or pass `km_per_ru:` to
 `Orbital.EstimationStudy.TrackingInput.load/4`. Unsupported paths or observables
 produce a located error. No measurements are released on digest failure.
+
+For indexed received frequency, set `noise.integrated_frequency` in Hz and
+include the transmit profile and integration metadata in the TDM. Declare
+both stations in `stations` for a three-way PATH. The optional
+`"turnaround": {"numerator": 880, "denominator": 749}` must agree with the
+TDM ratio if both are present. Static calibration can be supplied as
+`"ionosphere": [{"leg": "uplink", "stec_tecu": 20}, {"leg": "downlink", "vtec_tecu": 15, "height_km": 450, "radius_km": 6371}]`.
+For range or km/s data without a profile, supply `carrier_hz` on every
+calibrated leg. See the [tag and carrier conventions](../orbital_estimation/README.md#coherent-tracking-and-calibration).
 
 Station and terrestrial GNSS inputs require an explicit `earth_orientation`. Supply a pinned `{path, sha256, format}` using `finals2000a` or `eop_c04`, or select `"nominal_zero"` explicitly for a synthetic run. Each imported
 segment receives its file digest and segment index as a track identity.

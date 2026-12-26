@@ -7,6 +7,7 @@ defmodule Orbital.EstimationStudy.TrackingInputSpec do
     contract: "tracking_input.v1",
     family: "tracking_input",
     version: 1,
+    revision: 2,
     closed: true,
     semantic_checks: :after_primitives
 
@@ -16,6 +17,20 @@ defmodule Orbital.EstimationStudy.TrackingInputSpec do
   field(:producer, :string, required: true, pattern: Patterns.nonblank())
   field(:trust_boundary, :string, required: true, pattern: Patterns.nonblank())
   field(:two_way_scaling, enum(["half", "round_trip"]))
+
+  field :turnaround, :object, closed: true do
+    field(:numerator, :integer, required: true, min: 1)
+    field(:denominator, :integer, required: true, min: 1)
+  end
+
+  field :ionosphere, list_of({:object, [], closed: true}), min: 1, max: 2 do
+    field(:leg, enum(["uplink", "downlink"]), required: true)
+    field(:stec_tecu, :number, min: 0)
+    field(:vtec_tecu, :number, min: 0)
+    field(:height_km, :number, min: 0)
+    field(:radius_km, :number, min: 0)
+    field(:carrier_hz, :number, min: 0)
+  end
 
   field :stations, list_of({:object, [], closed: true}), required: true, min: 1 do
     field(:participant, :string, required: true, pattern: Patterns.nonblank())
@@ -45,6 +60,17 @@ defmodule Orbital.EstimationStudy.TrackingInputSpec do
     tdm = input["tdm"]
 
     cond do
+      Map.has_key?(input, "turnaround") and not is_map(input["turnaround"]) ->
+        [Spec.issue(path <> ".turnaround", "expected a ratio")]
+
+      not valid_legs?(Map.get(input, "ionosphere", [])) ->
+        [
+          Spec.issue(
+            path <> ".ionosphere",
+            "declare distinct legs with STEC or VTEC and positive shell dimensions, and either all or no nominal carriers"
+          )
+        ]
+
       input["two_way_scaling"] in [nil, :null] and Map.has_key?(input, "two_way_scaling") ->
         [Spec.issue(path <> ".two_way_scaling", "must be a scaling convention")]
 
@@ -61,6 +87,22 @@ defmodule Orbital.EstimationStudy.TrackingInputSpec do
         unique_sites(input, path)
     end
   end
+
+  defp valid_legs?(rows) when is_list(rows) do
+    length(Enum.uniq_by(rows, & &1["leg"])) == length(rows) and
+      length(Enum.uniq_by(rows, &Map.has_key?(&1, "carrier_hz"))) <= 1 and
+      Enum.all?(rows, fn row ->
+        keys = Map.keys(Map.drop(row, ["leg", "carrier_hz"])) |> Enum.sort()
+        carrier = Map.get(row, "carrier_hz", 1)
+
+        is_number(carrier) and carrier > 0 and
+          ((keys == ["stec_tecu"] and is_number(row["stec_tecu"])) or
+             (keys == ["height_km", "radius_km", "vtec_tecu"] and is_number(row["vtec_tecu"]) and
+                Enum.all?(["height_km", "radius_km"], &(is_number(row[&1]) and row[&1] > 0))))
+      end)
+  end
+
+  defp valid_legs?(_), do: false
 
   defp unique_sites(input, path) do
     Enum.with_index(input["stations"])

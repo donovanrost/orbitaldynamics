@@ -21,7 +21,32 @@ defmodule Orbital.EstimationStudy.TrackingInput do
            )}
         end)
 
+      ratio = input["turnaround"]
+
+      legs =
+        Map.new(input["ionosphere"] || [], fn row ->
+          {if(row["leg"] == "uplink", do: :uplink, else: :downlink), row}
+        end)
+
+      ion =
+        if input["ionosphere"] do
+          Map.new(legs, fn {key, row} ->
+            spec =
+              if row["stec_tecu"],
+                do: {:stec, row["stec_tecu"]},
+                else:
+                  {:vtec, row["vtec_tecu"], {:single_layer, row["height_km"], row["radius_km"]}}
+
+            {key, spec}
+          end)
+        end
+
+      carriers = for {key, %{"carrier_hz" => hz}} <- legs, into: %{}, do: {key, hz}
+
       opts = [
+        ionosphere: ion,
+        carrier_hz: if(map_size(carriers) > 0, do: carriers),
+        turnaround: if(ratio, do: {ratio["numerator"], ratio["denominator"]}),
         spacecraft: input["spacecraft"],
         noise: noise,
         km_per_ru: options[:km_per_ru],
@@ -100,7 +125,7 @@ defmodule Orbital.EstimationStudy.TrackingInput do
     tr = Tdm.tracking(seg)
 
     scaled =
-      tr.path_type == :two_way and
+      tr.path_type in [:two_way, :three_way] and
         Enum.any?(seg.observations, fn {k, _, _} ->
           k in ~w(RANGE DOPPLER_INSTANTANEOUS DOPPLER_INTEGRATED)
         end)
@@ -154,7 +179,7 @@ defmodule Orbital.EstimationStudy.TrackingInput do
       pin =
         Map.take(
           input,
-          ~w(producer trust_boundary spacecraft time_system two_way_scaling stations)
+          ~w(producer trust_boundary spacecraft time_system two_way_scaling stations turnaround ionosphere)
         )
         |> Map.merge(%{
           "format" => "tdm",

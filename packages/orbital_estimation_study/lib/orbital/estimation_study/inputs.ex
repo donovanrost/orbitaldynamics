@@ -21,7 +21,10 @@ defmodule Orbital.EstimationStudy.Inputs do
                  (map_size(file) == 3 and is_number(:erlang.map_get("km_per_ru", file)) and
                     :erlang.map_get("km_per_ru", file) > 0)) do
     sigmas =
-      Map.new([:range, :range_rate, :azel, :radec, :integrated_rate], &{&1, noise[to_string(&1)]})
+      Map.new(
+        [:range, :range_rate, :azel, :radec, :integrated_rate, :integrated_frequency],
+        &{&1, noise[to_string(&1)]}
+      )
 
     with {:ok, rows, pin} <-
            Orbital.EstimationStudy.TrackingInput.load(input, sigmas, refs,
