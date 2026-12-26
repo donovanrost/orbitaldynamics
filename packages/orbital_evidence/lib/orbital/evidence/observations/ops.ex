@@ -1240,7 +1240,7 @@ defmodule Orbital.Evidence.Observations.Ops do
 
   def valid_id?(value, prefix) when is_binary(value) do
     String.starts_with?(value, prefix) and byte_size(value) == byte_size(prefix) + 64 and
-      value |> binary_part(byte_size(prefix), 64) |> String.match?(~r/^[0-9a-f]{64}$/)
+      value |> binary_part(byte_size(prefix), 64) |> Orbital.Artifact.Patterns.sha256?()
   end
 
   def valid_id?(_value, _prefix) do

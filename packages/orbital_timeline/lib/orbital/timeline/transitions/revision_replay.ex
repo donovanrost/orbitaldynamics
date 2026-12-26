@@ -190,7 +190,7 @@ defmodule Orbital.Timeline.Transitions.RevisionReplay do
     String.starts_with?(value, prefix) and byte_size(value) == byte_size(prefix) + 64 and
       value
       |> binary_part(byte_size(prefix), 64)
-      |> String.match?(~r/^[0-9a-f]{64}$/)
+      |> Orbital.Artifact.Patterns.sha256?()
   end
 
   defp valid_id?(_value, _prefix), do: false

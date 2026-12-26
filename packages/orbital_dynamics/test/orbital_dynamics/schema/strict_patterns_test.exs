@@ -1,0 +1,98 @@
+defmodule OrbitalDynamics.Schema.StrictPatternsTest do
+  use ExUnit.Case, async: true
+
+  alias Orbital.Artifact.{Catalog, Patterns}
+  alias Orbital.Studies.DatasetLock
+
+  @digest String.duplicate("a", 64)
+
+  test "dataset bindings reject a final LF in either external token" do
+    entry = %{"role" => "orbit", "ref" => "truth.orbit@sha256:" <> @digest, "selection" => %{}}
+
+    fields =
+      properties("result_artifact.v2")["run"]["properties"]["datasets"]["items"]["properties"]
+
+    for key <- ~w(role ref) do
+      parity(fields[key], entry[key], fn value ->
+        match?({:ok, _}, DatasetLock.index([Map.put(entry, key, value)]))
+      end)
+    end
+  end
+
+  test "digests, UTC suffixes and prefixed identities have strict ends" do
+    context =
+      Orbital.Governance.AuthorityContext.new!(%{
+        "schema_contract" => "authority_context.v1",
+        "authority_source" => "board",
+        "source_revision" => "rev-1",
+        "effective_from" => "2026-01-01T00:00:00.000000Z",
+        "evaluation_time" => "2026-06-01T00:00:00.000000Z",
+        "valid_until" => "2027-01-01T00:00:00.000000Z"
+      })
+
+    revision = %{
+      "schema_contract" => "timeline_revision.v1",
+      "identity_scheme" => "sha256_canonical_json",
+      "canonicalization" => "timeline_revision_content.v1",
+      "prior_revision_id" => "timeline_revision.sha256:" <> @digest,
+      "replacement_revision_id" => "timeline_revision.sha256:" <> String.duplicate("b", 64),
+      "transition_batch_id" => "timeline_transition_batch.sha256:" <> @digest
+    }
+
+    for {artifact, keys} <- [
+          {context, ~w(authority_context_id effective_from)},
+          {revision, ~w(prior_revision_id transition_batch_id)}
+        ],
+        key <- keys do
+      parity(properties(artifact["schema_contract"])[key], artifact[key], fn value ->
+        match?({:ok, _}, Catalog.validate(Map.put(artifact, key, value)))
+      end)
+    end
+
+    for {contract, field} <- [
+          {"study_manifest.v2", "earth_orientation"},
+          {"campaign_request_lint.v1", "request"}
+        ] do
+      parity(properties(contract)[field]["properties"]["sha256"], @digest, &Patterns.sha256?/1)
+    end
+  end
+
+  defp properties(contract),
+    do: JSON.decode!(File.read!("schemas/#{contract}.schema.json"))["properties"]
+
+  defp parity(%{"type" => "string", "pattern" => pattern}, good, valid?) do
+    regex = Regex.compile!(pattern)
+    assert valid?.(good)
+    assert Regex.match?(regex, good)
+    refute valid?.(good <> "\n")
+    refute Regex.match?(regex, good <> "\n")
+  end
+
+  test "exported and embedded schema patterns contain no loose dollar anchors" do
+    for glob <- [
+          "schemas/*.json",
+          "../orbital_campaign/priv/schemas/*.json",
+          "../*/lib/**/*.schema.json"
+        ],
+        file <- Path.wildcard(glob) do
+      file |> File.read!() |> JSON.decode!() |> check_patterns(file)
+    end
+  end
+
+  defp check_patterns(map, file) when is_map(map) do
+    Enum.each(map, fn
+      {"pattern", regex} when is_binary(regex) ->
+        # Skip escaped characters and bracket expressions before looking for anchors.
+        refute Regex.match?(~r/\\.(*SKIP)(*F)|\[(?:\\.|[^\]\\])*\](*SKIP)(*F)|\$/, regex),
+               "loose end anchor in #{file}: #{regex}"
+
+      {_, value} ->
+        check_patterns(value, file)
+    end)
+  end
+
+  defp check_patterns(list, file) when is_list(list),
+    do: Enum.each(list, &check_patterns(&1, file))
+
+  defp check_patterns(_, _), do: :ok
+end

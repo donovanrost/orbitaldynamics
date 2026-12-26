@@ -324,6 +324,19 @@ defmodule Orbital.Artifact.Spec do
     end
   end
 
+  defp check_patterns!(type) do
+    for {key, pattern} when key in [:pattern, :key_pattern] <- elem(type, tuple_size(type) - 1),
+        Regex.match?(~r/(?<!\\)(?:\\\\)*\$\z/, pattern) do
+      raise ArgumentError, "#{key} ends with a loose $ anchor, use (?![\\s\\S]) instead"
+    end
+
+    case type do
+      {kind, inner, _} when kind in [:list_of, :map_of] -> check_patterns!(inner)
+      {:one_of, choices, _} -> Enum.each(choices, &check_patterns!/1)
+      _ -> :ok
+    end
+  end
+
   defp normalize_check(nil), do: nil
   defp normalize_check({module, function}), do: normalize_check({module, function, []})
 
@@ -404,6 +417,7 @@ defmodule Orbital.Artifact.Spec do
        ]), opts}
 
     type = Types.with_constraints(type, const_opts)
+    check_patterns!(type)
     required? = Keyword.get(field_opts, :required, false)
     # `required: :standalone` -- see `Spec.Validator`
 

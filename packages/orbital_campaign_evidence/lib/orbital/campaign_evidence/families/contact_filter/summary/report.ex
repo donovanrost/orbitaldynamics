@@ -10,8 +10,6 @@ defmodule Orbital.CampaignEvidence.Families.ContactFilter.Summary.Report do
 
   alias Orbital.CampaignEvidence.Common.SourceReport.Counts
 
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
-
   # Station suppression is grouped by these row keys ...
   @station_groupings [
     {"ground_station", &__MODULE__.ground_station_id/1},
@@ -378,7 +376,9 @@ defmodule Orbital.CampaignEvidence.Families.ContactFilter.Summary.Report do
   defp stable_id_or_nil(_value), do: nil
 
   defp stable_id?("nil"), do: false
-  defp stable_id?(value) when is_binary(value), do: Regex.match?(@stable_id_pattern, value)
+
+  defp stable_id?(value) when is_binary(value),
+    do: Orbital.Artifact.StableIdValidation.valid?(value)
 
   defp normalized_token(value) do
     case Encoding.encode_value(value) do

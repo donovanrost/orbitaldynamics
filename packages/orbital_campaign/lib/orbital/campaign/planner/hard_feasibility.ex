@@ -16,7 +16,6 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
   alias Orbital.CampaignEvidence.SourceEvidenceRegistry
   alias Orbital.Artifact.JsonSafety
 
-  @stable_id ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
   @max_float 1.7976931348623157e308
   @config_fields ~w(mode evidence_registry candidates)
   @candidate_fields ~w(
@@ -467,7 +466,7 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
   defp registry_value(registry_entry, field), do: registry_entry[field]
 
   defp valid_revision?(value),
-    do: is_binary(value) and Regex.match?(@stable_id, value)
+    do: is_binary(value) and Orbital.Artifact.StableIdValidation.valid?(value)
 
   defp compare(actual, "greater_than_or_equal", threshold), do: actual >= threshold
   defp compare(actual, "less_than_or_equal", threshold), do: actual <= threshold

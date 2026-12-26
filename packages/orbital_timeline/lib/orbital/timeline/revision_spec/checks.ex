@@ -117,7 +117,7 @@ defmodule Orbital.Timeline.RevisionSpec.Checks do
     digest_size = 64
 
     if String.starts_with?(value, prefix) and byte_size(value) == byte_size(prefix) + digest_size and
-         String.match?(binary_part(value, byte_size(prefix), digest_size), ~r/^[0-9a-f]{64}$/) do
+         Orbital.Artifact.Patterns.sha256?(binary_part(value, byte_size(prefix), digest_size)) do
       issues
     else
       [error(path, "must be a canonical SHA-256 content identity") | issues]
@@ -129,7 +129,7 @@ defmodule Orbital.Timeline.RevisionSpec.Checks do
   defp content_id_schema(prefix, stable_id_pattern) do
     %{
       "type" => "string",
-      "pattern" => "^(?:#{Regex.escape(prefix)})[0-9a-f]{64}$",
+      "pattern" => Orbital.Artifact.Patterns.sha256(prefix),
       "x-stable-id-pattern" => stable_id_pattern
     }
   end

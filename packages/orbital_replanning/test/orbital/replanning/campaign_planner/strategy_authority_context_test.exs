@@ -24,7 +24,7 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyAuthorityContextTest do
     assert {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("authority_context.v1")
     assert schema["required"] == AuthorityContext.required_fields()
     assert schema["properties"]["evaluation_time"]["format"] == "date-time"
-    assert schema["properties"]["evaluation_time"]["pattern"] == "Z$"
+    assert schema["properties"]["evaluation_time"]["pattern"] == "Z(?![\\s\\S])"
 
     assert {:ok, decision_schema} = Orbital.Artifact.JsonExport.json_schema("policy_decision.v2")
 

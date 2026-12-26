@@ -1,8 +1,6 @@
 defmodule Orbital.CampaignEvidence.Common.OperationalFeedback.RowValues do
   @moduledoc false
 
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
-
   def first_number(row, paths) do
     Enum.find_value(paths, fn
       path when is_list(path) -> row |> get_in(path) |> numeric_value()
@@ -162,5 +160,5 @@ defmodule Orbital.CampaignEvidence.Common.OperationalFeedback.RowValues do
   def encode_value_with_keyword_maps(value) when is_atom(value), do: Atom.to_string(value)
   def encode_value_with_keyword_maps(value), do: value
 
-  defp stable_id?(value), do: Regex.match?(@stable_id_pattern, value)
+  defp stable_id?(value), do: Orbital.Artifact.StableIdValidation.valid?(value)
 end

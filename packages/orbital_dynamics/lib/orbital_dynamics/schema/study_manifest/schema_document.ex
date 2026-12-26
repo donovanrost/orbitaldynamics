@@ -107,7 +107,7 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
         object_property(
           %{
             "path" => string_property(),
-            "sha256" => %{"type" => "string", "pattern" => "^[a-f0-9]{64}$"},
+            "sha256" => %{"type" => "string", "pattern" => Orbital.Artifact.Patterns.sha256()},
             "bodies" => %{
               "type" => "array",
               "items" => enum_property(~w(sun moon)),
@@ -121,7 +121,7 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
         object_property(
           %{
             "path" => string_property(),
-            "sha256" => %{"type" => "string", "pattern" => "^[a-f0-9]{64}$"},
+            "sha256" => %{"type" => "string", "pattern" => Orbital.Artifact.Patterns.sha256()},
             "format" => enum_property(~w(leap_second_dat leap_seconds_list)),
             "retrieved_on" => %{"type" => "string", "format" => "date"}
           },
@@ -131,7 +131,7 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
         object_property(
           %{
             "path" => string_property(),
-            "sha256" => %{"type" => "string", "pattern" => "^[a-f0-9]{64}$"},
+            "sha256" => %{"type" => "string", "pattern" => Orbital.Artifact.Patterns.sha256()},
             "format" => enum_property(~w(finals2000a eop_c04)),
             "subdaily" => %{
               "type" => "array",
@@ -230,7 +230,7 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
       object_property(
         %{
           "path" => string_property(),
-          "sha256" => %{"type" => "string", "pattern" => "^[0-9a-f]{64}$"},
+          "sha256" => %{"type" => "string", "pattern" => Orbital.Artifact.Patterns.sha256()},
           "retrieved_at" => %{"type" => "string", "format" => "date-time"}
         },
         ~w(path sha256)

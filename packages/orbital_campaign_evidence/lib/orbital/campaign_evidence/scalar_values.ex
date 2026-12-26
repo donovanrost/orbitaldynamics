@@ -1,8 +1,6 @@
 defmodule Orbital.CampaignEvidence.ScalarValues do
   @moduledoc false
 
-  @stable_id_regex ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
-
   def truthy?(value), do: json_boolean_value(value) == true
 
   def numeric!(value, _field) when is_integer(value) or is_float(value), do: value
@@ -91,5 +89,5 @@ defmodule Orbital.CampaignEvidence.ScalarValues do
   def non_empty_string?(value), do: is_binary(value) and value != ""
 
   def stable_id_string?(value),
-    do: non_empty_string?(value) and Regex.match?(@stable_id_regex, value)
+    do: non_empty_string?(value) and Orbital.Artifact.StableIdValidation.valid?(value)
 end

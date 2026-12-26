@@ -11,7 +11,6 @@ defmodule Orbital.Resources.ResourceSummary do
 
   @enforce_keys [:spacecraft_id]
   @derived_margin_tolerance 1.0e-9
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
   @availability_value_aliases %{
     "payload_available" => ["payload_available?"],
     "antenna_available" => ["antenna_available?"],
@@ -364,7 +363,7 @@ defmodule Orbital.Resources.ResourceSummary do
       spacecraft_id
     else
       raise ArgumentError,
-            "spacecraft_id must be a stable ID matching #{@stable_id_pattern.source}"
+            "spacecraft_id must be a stable ID matching #{Orbital.Artifact.StableIdValidation.pattern()}"
     end
   end
 

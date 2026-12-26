@@ -18,7 +18,7 @@ defmodule Orbital.Studies.CheckpointSpec do
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2, expect_field_equals: 6]
 
-  @sha256 "^[0-9a-f]{64}(?![\\s\\S])"
+  @sha256 Orbital.Artifact.Patterns.sha256()
 
   schema_contract_field()
   schema_version_field()

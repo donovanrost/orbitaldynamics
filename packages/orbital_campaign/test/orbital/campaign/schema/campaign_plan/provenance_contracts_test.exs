@@ -59,7 +59,7 @@ defmodule Orbital.Campaign.Schema.CampaignPlan.ProvenanceContractsTest do
     assert get_in(provenance, ["properties", "manifest", "type"]) == ["object", "null"]
 
     assert get_in(provenance, ["properties", "manifest", "properties", "sha256", "pattern"]) ==
-             "^[0-9a-f]{64}$"
+             "^[0-9a-f]{64}(?![\\s\\S])"
 
     assert get_in(provenance, ["properties", "propagator_opts", "type"]) == [
              "object",

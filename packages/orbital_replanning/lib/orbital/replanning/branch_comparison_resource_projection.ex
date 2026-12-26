@@ -5,8 +5,6 @@ defmodule Orbital.Replanning.BranchComparisonResourceProjection do
 
   alias Orbital.CampaignEvidence.ResourceProjectionRisk
 
-  @stable_id_regex ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
-
   def fields(nil), do: %{}
 
   def fields(report) do
@@ -197,5 +195,5 @@ defmodule Orbital.Replanning.BranchComparisonResourceProjection do
   end
 
   defp stable_id_string?(value),
-    do: is_binary(value) and value != "" and Regex.match?(@stable_id_regex, value)
+    do: is_binary(value) and value != "" and Orbital.Artifact.StableIdValidation.valid?(value)
 end

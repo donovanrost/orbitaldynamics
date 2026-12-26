@@ -58,7 +58,6 @@ defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.
     activity_type_suppressed_by_resource_summary
     activity_type_incompatible_with_resource_summary
   )
-  @stable_id_regex ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
 
   def validate(issues, artifact) do
     issues
@@ -433,7 +432,7 @@ defmodule Orbital.Replanning.Contracts.CampaignStrategyProducedSurfaceContracts.
   end
 
   defp stable_id_string?(value),
-    do: is_binary(value) and value != "" and Regex.match?(@stable_id_regex, value)
+    do: is_binary(value) and value != "" and Orbital.Artifact.StableIdValidation.valid?(value)
 
   defp validate_branch_comparison_resource_projection_peaks(
          issues,

@@ -17,10 +17,10 @@ defmodule Orbital.Artifact.Dataset do
 
   @doc "JSON Schema for the descriptor, including collection members."
   def schema do
-    digest = %{"type" => "string", "pattern" => "^[0-9a-f]{64}(?![\\s\\S])"}
+    digest = %{"type" => "string", "pattern" => Orbital.Artifact.Patterns.sha256()}
     count = %{"type" => "integer", "minimum" => 0}
     text = %{"type" => "string", "minLength" => 1, "pattern" => "\\S"}
-    component = "(?!\\.{1,2}(?:/|$))[A-Za-z0-9._-]+"
+    component = "(?!\\.{1,2}(?:/|(?![\\s\\S])))[A-Za-z0-9._-]+"
 
     member = %{
       "type" => "object",
@@ -42,7 +42,7 @@ defmodule Orbital.Artifact.Dataset do
       "required" => @required,
       "additionalProperties" => false,
       "properties" => %{
-        "kind" => %{"type" => "string", "pattern" => "^[a-z0-9][a-z0-9._-]*(?![\\s\\S])"},
+        "kind" => %{"type" => "string", "pattern" => Orbital.Artifact.Patterns.dataset_role()},
         "sha256" => digest,
         "byte_count" => count,
         "source" => text,

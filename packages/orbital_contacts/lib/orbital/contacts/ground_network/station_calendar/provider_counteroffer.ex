@@ -4,7 +4,6 @@ defmodule Orbital.Contacts.GroundNetwork.StationCalendar.ProviderCounteroffer do
   alias Orbital.Artifact.Encoding
 
   @negotiation_states ~w(proposed pending accepted rejected expired canceled unknown)
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
 
   def negotiation_states, do: @negotiation_states
 
@@ -132,7 +131,7 @@ defmodule Orbital.Contacts.GroundNetwork.StationCalendar.ProviderCounteroffer do
   defp stable_id_or_nil(value), do: stable_id!(value)
 
   defp stable_id!(value) when is_binary(value) do
-    if value != "nil" and Regex.match?(@stable_id_pattern, value) do
+    if value != "nil" and Orbital.Artifact.StableIdValidation.valid?(value) do
       value
     else
       raise ArgumentError,

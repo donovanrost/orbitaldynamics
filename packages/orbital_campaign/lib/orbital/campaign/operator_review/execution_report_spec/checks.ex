@@ -355,7 +355,7 @@ defmodule Orbital.Campaign.OperatorReview.ExecutionReportSpec.Checks do
     |> Enum.reduce(issues, fn field, field_issues ->
       case Map.get(checkpoint, field) do
         <<value::binary-size(64)>> ->
-          if String.match?(value, ~r/^[0-9a-f]+$/) do
+          if String.match?(value, ~r/^[0-9a-f]+\z/) do
             field_issues
           else
             [

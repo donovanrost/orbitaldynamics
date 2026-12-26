@@ -27,9 +27,17 @@ defmodule Orbital.Contacts.SpecFragments.AuthorityContextEvaluation do
 
   field(:provenance, nested(Orbital.Contacts.SpecFragments.Provenance), required: true)
 
-  field(:authority_context_id, :string, pattern: "^authority_context:[0-9a-f]{64}$")
+  field(:authority_context_id, :string,
+    pattern: Orbital.Artifact.Patterns.sha256("authority_context:")
+  )
+
   field(:authority_source, :string, min: 1)
-  field(:evaluation_time, :string, pattern: "Z$", schema: %{"format" => "date-time"})
+
+  field(:evaluation_time, :string,
+    pattern: Orbital.Artifact.Patterns.utc_suffix(),
+    schema: %{"format" => "date-time"}
+  )
+
   field(:source_revision, :string, min: 1)
   field(:validation_errors, list_of(:map))
 end

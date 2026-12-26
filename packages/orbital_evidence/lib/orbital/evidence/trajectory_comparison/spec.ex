@@ -13,14 +13,17 @@ defmodule Orbital.Evidence.TrajectoryComparison.Spec do
   schema_contract_field(required: true)
 
   field :dataset, :object, required: true, closed: true do
-    field(:ref, :string, required: true, pattern: "^[a-z0-9][a-z0-9._-]*@sha256:[0-9a-f]{64}$")
+    field(:ref, :string, required: true, pattern: Orbital.Artifact.Patterns.dataset_ref())
     field(:version, :string, required: true, min: 1)
   end
 
   field :reference_tool, :object, required: true do
     field(:name, :string, required: true)
     field(:version, :string, required: true)
-    field(:source_files, map_of(string(pattern: "^[0-9a-f]{64}$")), required: true)
+
+    field(:source_files, map_of(string(pattern: Orbital.Artifact.Patterns.sha256())),
+      required: true
+    )
   end
 
   field :cases, list_of(:object), required: true do

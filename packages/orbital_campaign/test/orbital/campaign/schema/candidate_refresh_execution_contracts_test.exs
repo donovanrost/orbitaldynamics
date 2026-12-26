@@ -47,7 +47,7 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
              ExecutionPolicy.bundle_id()
 
     assert get_in(report, ["properties", "policy_fingerprint", "pattern"]) ==
-             "^[0-9a-f]{64}$"
+             "^[0-9a-f]{64}(?![\\s\\S])"
 
     assert get_in(report, ["properties", "counts", "properties", "access_window_count"]) ==
              %{"type" => "integer", "minimum" => 0}
@@ -61,7 +61,7 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
              "access_windows_sha256",
              "pattern"
            ]) ==
-             "^[0-9a-f]{64}$"
+             "^[0-9a-f]{64}(?![\\s\\S])"
 
     assert get_in(report, [
              "properties",
@@ -69,7 +69,7 @@ defmodule Orbital.Campaign.Schema.CandidateRefreshExecutionContractsTest do
              "properties",
              "candidate_source_windows_sha256",
              "pattern"
-           ]) == "^[0-9a-f]{64}$"
+           ]) == "^[0-9a-f]{64}(?![\\s\\S])"
 
     assert get_in(report, [
              "properties",

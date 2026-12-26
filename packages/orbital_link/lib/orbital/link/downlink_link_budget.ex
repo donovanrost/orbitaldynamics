@@ -20,7 +20,6 @@ defmodule Orbital.Link.DownlinkLinkBudget do
   @speed_of_light_m_s 299_792_458.0
   @boltzmann_constant_w_hz_k 1.380649e-23
   @megabyte_bits Orbital.Foundation.Units.bits_per_megabyte() * 1.0
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
   @maximum_finite_float 1.7976931348623157e308
   @maximum_time_s 1.0e12
   @input_envelopes %{
@@ -901,7 +900,7 @@ defmodule Orbital.Link.DownlinkLinkBudget do
   defp stable_id!(value, field) when is_binary(value) do
     value = String.trim(value)
 
-    if Regex.match?(@stable_id_pattern, value) do
+    if Orbital.Artifact.StableIdValidation.valid?(value) do
       value
     else
       raise ArgumentError, "#{field} must be a stable ID"

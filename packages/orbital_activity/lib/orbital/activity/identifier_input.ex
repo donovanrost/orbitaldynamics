@@ -1,12 +1,10 @@
 defmodule Orbital.Activity.IdentifierInput do
   @moduledoc false
 
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
-
   def optional_stable_identifier?(nil), do: true
 
   def optional_stable_identifier?(value) when is_binary(value),
-    do: Regex.match?(@stable_id_pattern, value)
+    do: Orbital.Artifact.StableIdValidation.valid?(value)
 
   def optional_stable_identifier?(value) when is_atom(value),
     do: value |> Atom.to_string() |> optional_stable_identifier?()
@@ -124,7 +122,7 @@ defmodule Orbital.Activity.IdentifierInput do
 
   defp id_list_value(value) when is_atom(value) and not is_nil(value) do
     string_value = Atom.to_string(value)
-    if Regex.match?(@stable_id_pattern, string_value), do: [value], else: []
+    if Orbital.Artifact.StableIdValidation.valid?(string_value), do: [value], else: []
   end
 
   defp id_list_value(value) when is_binary(value) do
@@ -139,5 +137,5 @@ defmodule Orbital.Activity.IdentifierInput do
   defp id_list_value(_value), do: []
 
   defp stable_id_string?(value),
-    do: value != "" and Regex.match?(@stable_id_pattern, value)
+    do: value != "" and Orbital.Artifact.StableIdValidation.valid?(value)
 end

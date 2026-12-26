@@ -178,7 +178,11 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec do
       const: "candidate_refresh.earth_j2_drag_access_eclipse.v2"
 
     field :execution_mode, :string, required: true, const: "offline_deterministic"
-    field :policy_fingerprint, :string, required: true, pattern: "^[0-9a-f]{64}$"
+
+    field :policy_fingerprint, :string,
+      required: true,
+      pattern: Orbital.Artifact.Patterns.sha256()
+
     field :refresh_id, :stable_id, required: true
     field :study_id, :stable_id, required: true
     field :snapshot_id, :stable_id, required: true
@@ -190,9 +194,18 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec do
       field :scenario_id, :stable_id, required: true
       field :ground_station_id, :stable_id, required: true
       field :trajectory_sample_count, :integer, required: true, min: 2
-      field :access_windows_sha256, :string, required: true, pattern: "^[0-9a-f]{64}$"
-      field :eclipse_intervals_sha256, :string, required: true, pattern: "^[0-9a-f]{64}$"
-      field :candidate_source_windows_sha256, :string, required: true, pattern: "^[0-9a-f]{64}$"
+
+      field :access_windows_sha256, :string,
+        required: true,
+        pattern: Orbital.Artifact.Patterns.sha256()
+
+      field :eclipse_intervals_sha256, :string,
+        required: true,
+        pattern: Orbital.Artifact.Patterns.sha256()
+
+      field :candidate_source_windows_sha256, :string,
+        required: true,
+        pattern: Orbital.Artifact.Patterns.sha256()
     end
 
     field :counts, :object, required: true, closed: true do

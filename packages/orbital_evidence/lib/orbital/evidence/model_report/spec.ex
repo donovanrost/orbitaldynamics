@@ -43,7 +43,7 @@ defmodule Orbital.Evidence.ModelReport.Spec do
     field :dataset, :object, closed: true do
       field(:ref, :string,
         required: true,
-        pattern: "^[a-z0-9][a-z0-9._-]*@sha256:[0-9a-f]{64}$"
+        pattern: Orbital.Artifact.Patterns.dataset_ref()
       )
 
       field(:version, :string, required: true, min: 1)
@@ -51,10 +51,10 @@ defmodule Orbital.Evidence.ModelReport.Spec do
 
     field(:parameters, :map)
     field(:artifact, :map, required: true)
-    field(:artifact_sha256, :string, required: true, pattern: "^[0-9a-f]{64}$")
+    field(:artifact_sha256, :string, required: true, pattern: Orbital.Artifact.Patterns.sha256())
     field(:case_inputs, map_of(list_of(:map)))
     field(:reference_data_checks, :map)
-    field(:input_binding_sha256, :string, pattern: "^[0-9a-f]{64}$")
+    field(:input_binding_sha256, :string, pattern: Orbital.Artifact.Patterns.sha256())
     field(:case_models, map_of(list_of(:string)), required: true)
   end
 

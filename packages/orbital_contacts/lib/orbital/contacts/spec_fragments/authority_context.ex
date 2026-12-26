@@ -7,7 +7,7 @@ defmodule Orbital.Contacts.SpecFragments.AuthorityContext do
 
   field(:authority_context_id, :string,
     required: true,
-    pattern: "^authority_context:[0-9a-f]{64}$"
+    pattern: Orbital.Artifact.Patterns.sha256("authority_context:")
   )
 
   field(:authority_source, :string, required: true, min: 1)
@@ -15,15 +15,19 @@ defmodule Orbital.Contacts.SpecFragments.AuthorityContext do
 
   field(:effective_from, :string,
     required: true,
-    pattern: "Z$",
+    pattern: Orbital.Artifact.Patterns.utc_suffix(),
     schema: %{"format" => "date-time"}
   )
 
-  field(:valid_until, :string, required: true, pattern: "Z$", schema: %{"format" => "date-time"})
+  field(:valid_until, :string,
+    required: true,
+    pattern: Orbital.Artifact.Patterns.utc_suffix(),
+    schema: %{"format" => "date-time"}
+  )
 
   field(:evaluation_time, :string,
     required: true,
-    pattern: "Z$",
+    pattern: Orbital.Artifact.Patterns.utc_suffix(),
     schema: %{"format" => "date-time"}
   )
 end

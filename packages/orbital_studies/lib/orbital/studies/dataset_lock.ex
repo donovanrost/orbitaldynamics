@@ -159,8 +159,8 @@ defmodule Orbital.Studies.DatasetLock do
   @doc false
   def schema(mode) when mode in [:expected, :recorded] do
     properties = %{
-      "role" => %{"type" => "string", "pattern" => "^[a-z0-9][a-z0-9._-]*$"},
-      "ref" => %{"type" => "string", "pattern" => "^[a-z0-9][a-z0-9._-]*@sha256:[0-9a-f]{64}$"},
+      "role" => %{"type" => "string", "pattern" => Orbital.Artifact.Patterns.dataset_role()},
+      "ref" => %{"type" => "string", "pattern" => Orbital.Artifact.Patterns.dataset_ref()},
       "selection" => %{"type" => "object", "additionalProperties" => %{"type" => "string"}},
       "dataset" => Dataset.input_schema()
     }

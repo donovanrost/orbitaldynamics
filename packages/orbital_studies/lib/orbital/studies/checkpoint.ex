@@ -22,7 +22,6 @@ defmodule Orbital.Studies.Checkpoint do
   @schema_contract "study_checkpoint.v1"
   @schema_version 1
   @payload_encoding "erlang_term_v1"
-  @hash_pattern ~r/^[0-9a-f]{64}$/
 
   @doc "Returns the checkpoint contract name."
   def schema_contract, do: @schema_contract
@@ -735,7 +734,7 @@ defmodule Orbital.Studies.Checkpoint do
     digest
   end
 
-  defp valid_sha256?(value), do: is_binary(value) and Regex.match?(@hash_pattern, value)
+  defp valid_sha256?(value), do: is_binary(value) and Orbital.Artifact.Patterns.sha256?(value)
 
   defp identity(value) when is_atom(value), do: Orbital.Artifact.Identifier.name(value)
   defp identity(value) when is_binary(value), do: value

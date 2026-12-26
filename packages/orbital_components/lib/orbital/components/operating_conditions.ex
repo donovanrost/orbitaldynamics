@@ -81,7 +81,7 @@ defmodule Orbital.Components.OperatingConditions do
       is_map(value) ->
         Enum.reduce(value, origins, fn {field, item}, acc ->
           suffix =
-            if Regex.match?(~r/^[A-Za-z_][A-Za-z0-9_]*$/, field),
+            if Regex.match?(~r/^[A-Za-z_][A-Za-z0-9_]*\z/, field),
               do: "." <> field,
               else: "[" <> IO.iodata_to_binary(:json.encode(field)) <> "]"
 

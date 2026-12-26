@@ -3849,7 +3849,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "sha256"
            ]) == %{
              "type" => "string",
-             "pattern" => "^[0-9a-f]{64}$"
+             "pattern" => "^[0-9a-f]{64}(?![\\s\\S])"
            }
 
     assert get_in(schemas, [
@@ -3860,7 +3860,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "sha256"
            ]) == %{
              "type" => "string",
-             "pattern" => "^[0-9a-f]{64}$"
+             "pattern" => "^[0-9a-f]{64}(?![\\s\\S])"
            }
 
     Enum.each(["error_count", "warning_count"], fn field ->

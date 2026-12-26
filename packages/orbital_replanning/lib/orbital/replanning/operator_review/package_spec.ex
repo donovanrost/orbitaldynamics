@@ -40,21 +40,24 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
 
     field :authority_context_id, :string,
       required: true,
-      pattern: "^authority_context:[0-9a-f]{64}$"
+      pattern: Orbital.Artifact.Patterns.sha256("authority_context:")
 
     field :authority_source, :string, required: true, min: 1
     field :source_revision, :string, required: true, min: 1
 
     field :effective_from, :string,
       required: true,
-      pattern: "Z$",
+      pattern: Orbital.Artifact.Patterns.utc_suffix(),
       schema: %{"format" => "date-time"}
 
-    field :valid_until, :string, required: true, pattern: "Z$", schema: %{"format" => "date-time"}
+    field :valid_until, :string,
+      required: true,
+      pattern: Orbital.Artifact.Patterns.utc_suffix(),
+      schema: %{"format" => "date-time"}
 
     field :evaluation_time, :string,
       required: true,
-      pattern: "Z$",
+      pattern: Orbital.Artifact.Patterns.utc_suffix(),
       schema: %{"format" => "date-time"}
   end
 
@@ -90,9 +93,15 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
       field :provided_options, :map
     end
 
-    field :authority_context_id, :string, pattern: "^authority_context:[0-9a-f]{64}$"
+    field :authority_context_id, :string,
+      pattern: Orbital.Artifact.Patterns.sha256("authority_context:")
+
     field :authority_source, :string, min: 1
-    field :evaluation_time, :string, pattern: "Z$", schema: %{"format" => "date-time"}
+
+    field :evaluation_time, :string,
+      pattern: Orbital.Artifact.Patterns.utc_suffix(),
+      schema: %{"format" => "date-time"}
+
     field :source_revision, :string, min: 1
     field :validation_errors, list_of(:map)
   end

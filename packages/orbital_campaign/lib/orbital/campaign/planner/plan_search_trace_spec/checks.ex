@@ -16,7 +16,6 @@ defmodule Orbital.Campaign.Planner.PlanSearchTraceSpec.Checks do
   @registry_contract "local_search_source_evidence_registry.v1"
   @registry_trust_boundary "caller_supplied_trusted_composition_snapshot"
   @identity_algorithm "erlang_term_to_binary_deterministic_sha256.v1"
-  @sha256 ~r/^[0-9a-f]{64}$/
   @deterministic_ordering [
     "hard-feasibility eligible alternatives only",
     "objective score descending",
@@ -2107,7 +2106,7 @@ defmodule Orbital.Campaign.Planner.PlanSearchTraceSpec.Checks do
          "sha256" => digest
        })
        when is_binary(digest),
-       do: Regex.match?(@sha256, digest)
+       do: Orbital.Artifact.Patterns.sha256?(digest)
 
   defp valid_content_identity?(_identity), do: false
 

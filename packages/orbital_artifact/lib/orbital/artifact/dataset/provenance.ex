@@ -21,7 +21,7 @@ defmodule Orbital.Artifact.Dataset.Provenance do
 
     field :inputs, list_of({:object, [], closed: true}), required: true do
       field :name, :string, required: true, min: 1
-      field :sha256, :string, required: true, pattern: "^[0-9a-f]{64}(?![\\s\\S])"
+      field :sha256, :string, required: true, pattern: Orbital.Artifact.Patterns.sha256()
     end
 
     field :environment, :map

@@ -5,7 +5,6 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanProvenanceContracts do
     only: [error: 2]
 
   @string_fields ["run_id", "git_revision", "propagator"]
-  @sha256_regex ~r/^[0-9a-f]{64}$/
 
   def validate(issues, artifact) when is_map(artifact) do
     case Map.get(artifact, "provenance") do
@@ -44,7 +43,7 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanProvenanceContracts do
   defp validate_non_empty(issues, _path, _value), do: issues
 
   defp validate_sha256(issues, sha256) when is_binary(sha256) do
-    if Regex.match?(@sha256_regex, sha256) do
+    if Orbital.Artifact.Patterns.sha256?(sha256) do
       issues
     else
       [error("$.provenance.manifest.sha256", "must be a lowercase SHA-256 digest") | issues]

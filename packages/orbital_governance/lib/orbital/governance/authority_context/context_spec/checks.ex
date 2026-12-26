@@ -3,8 +3,8 @@ defmodule Orbital.Governance.AuthorityContext.ContextSpec.Checks do
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
-  @identity_pattern "^authority_context:[0-9a-f]{64}$"
-  @utc_datetime_pattern "Z$"
+  @identity_pattern Orbital.Artifact.Patterns.sha256("authority_context:")
+  @utc_datetime_pattern Orbital.Artifact.Patterns.utc_suffix()
   @propagation_fields ~w(eligibility_status authority_context authority_context_evaluation)
   @evidence_propagation_fields ~w(authority_context authority_context_evaluation)
   @retained_recommendation_fields ~w(approval_status eligibility_status authority_context authority_context_evaluation)

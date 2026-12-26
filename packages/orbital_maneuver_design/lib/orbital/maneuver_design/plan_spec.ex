@@ -12,7 +12,7 @@ defmodule Orbital.ManeuverDesign.PlanSpec do
   field(:problem_fingerprint, :string, required: true)
 
   field :engine, :object do
-    field(:system_digest, :string, required: true, pattern: "^[0-9a-f]{64}$")
+    field(:system_digest, :string, required: true, pattern: Orbital.Artifact.Patterns.sha256())
     field(:mode, :string, required: true)
     field(:thrust_n, :number, min: 0, required: true)
     field(:isp_s, :number, min: 0, required: true)

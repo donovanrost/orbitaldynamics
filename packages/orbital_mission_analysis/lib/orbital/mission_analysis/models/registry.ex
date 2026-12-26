@@ -19,7 +19,7 @@ defmodule Orbital.MissionAnalysis.Models.Registry do
     Enum.reduce(modules, %{}, fn module, acc ->
       id = module.id()
 
-      unless is_binary(id) and Regex.match?(~r/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/, id),
+      unless is_binary(id) and Regex.match?(~r/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+\z/, id),
         do: raise(ArgumentError, "invalid mission plugin id")
 
       Enum.reduce([id, short(module)], acc, fn name, map ->

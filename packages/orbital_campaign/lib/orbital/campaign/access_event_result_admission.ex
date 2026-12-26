@@ -358,7 +358,6 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
   @max_scalar_bytes 1_024
   @max_total_bytes 8_000_000
   @safe_number_limit 1.0e15
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
 
   def admit_event_results(event_results) do
     with {:ok, event_results} <-
@@ -712,7 +711,7 @@ defmodule Orbital.Campaign.AccessEventResultAdmission do
       byte_size(value) > @max_scalar_bytes ->
         {:error, {:container_limit_exceeded, :scenario_id}}
 
-      Regex.match?(@stable_id_pattern, value) ->
+      Orbital.Artifact.StableIdValidation.valid?(value) ->
         {:ok, value}
 
       true ->

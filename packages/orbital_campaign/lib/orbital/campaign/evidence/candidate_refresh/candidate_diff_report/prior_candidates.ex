@@ -7,7 +7,6 @@ defmodule Orbital.Campaign.Evidence.CandidateRefresh.CandidateDiffReport.PriorCa
 
   alias Orbital.CampaignEvidence.Common.SourceReport, as: Common
 
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
   @optional_stable_identity_fields ~w(
     spacecraft_id
     ground_station_id
@@ -364,7 +363,10 @@ defmodule Orbital.Campaign.Evidence.CandidateRefresh.CandidateDiffReport.PriorCa
   end
 
   defp stable_id?("nil"), do: false
-  defp stable_id?(value) when is_binary(value), do: Regex.match?(@stable_id_pattern, value)
+
+  defp stable_id?(value) when is_binary(value),
+    do: Orbital.Artifact.StableIdValidation.valid?(value)
+
   defp stable_id?(value) when is_integer(value), do: value |> Integer.to_string() |> stable_id?()
   defp stable_id?(_value), do: false
 

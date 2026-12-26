@@ -106,5 +106,5 @@ defmodule Orbital.Evidence.ModelReport.FixtureSummary do
   end
 
   defp valid_group?(_), do: false
-  defp digest?(s), do: is_binary(s) and Regex.match?(~r/^[0-9a-f]{64}$/, s)
+  defp digest?(s), do: is_binary(s) and Orbital.Artifact.Patterns.sha256?(s)
 end

@@ -30,14 +30,14 @@ defmodule Orbital.Campaign.Planner.RequestLintSpec do
 
   field :request, :object, required: true do
     field :path, :string, required: true
-    field :sha256, :string, required: true, pattern: "^[0-9a-f]{64}$"
+    field :sha256, :string, required: true, pattern: Orbital.Artifact.Patterns.sha256()
   end
 
   field :source_plan, :object do
     field :schema_contract, :string, required: true
     field :status, enum(["pass", "fail"]), required: true
     field :path, :string, required: true
-    field :sha256, :string, required: true, pattern: "^[0-9a-f]{64}$"
+    field :sha256, :string, required: true, pattern: Orbital.Artifact.Patterns.sha256()
     field :artifact_key, :string
     field :plan_id, :stable_id
     field :requested_path, :string

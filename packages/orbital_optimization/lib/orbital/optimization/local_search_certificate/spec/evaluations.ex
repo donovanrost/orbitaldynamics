@@ -8,7 +8,7 @@ defmodule Orbital.Optimization.LocalSearchCertificate.Spec.Evaluations do
 
   field :source_evidence_identity, :object, required: true, closed: true do
     field :algorithm, :string, required: true, const: "canonical_json_sha256.v1"
-    field :sha256, :string, required: true, pattern: "^[0-9a-f]{64}(?![\\s\\S])"
+    field :sha256, :string, required: true, pattern: Orbital.Artifact.Patterns.sha256()
   end
 
   field :score_terms, :json_term,

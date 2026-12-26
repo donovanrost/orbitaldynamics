@@ -1,8 +1,6 @@
 defmodule Orbital.Contacts.Contracts.ContactAllocationReportContracts do
   @moduledoc false
 
-  @stable_id_regex ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
-
   import Orbital.Artifact.CollectionAggregation,
     only: [
       frequency_map: 2,
@@ -1467,7 +1465,7 @@ defmodule Orbital.Contacts.Contracts.ContactAllocationReportContracts do
       row["station_calendar_reservation_ids"]
     ]
     |> List.flatten()
-    |> Enum.filter(&(is_binary(&1) and Regex.match?(@stable_id_regex, &1)))
+    |> Enum.filter(&(is_binary(&1) and Orbital.Artifact.StableIdValidation.valid?(&1)))
   end
 
   def pressure_value?(nil), do: false

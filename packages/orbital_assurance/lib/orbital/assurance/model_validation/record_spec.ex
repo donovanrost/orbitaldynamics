@@ -29,7 +29,7 @@ defmodule Orbital.Assurance.ModelValidation.RecordSpec do
   field :covered_regime, :string, required: true
 
   field :datasets, list_of({:object, [], closed: true}), required: true do
-    field :ref, :string, required: true, pattern: "^[a-z0-9][a-z0-9._-]*@sha256:[0-9a-f]{64}$"
+    field :ref, :string, required: true, pattern: Orbital.Artifact.Patterns.dataset_ref()
     field :version, :string, required: true, min: 1
   end
 

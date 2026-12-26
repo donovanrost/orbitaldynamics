@@ -116,7 +116,7 @@ defmodule Orbital.Optimization.LocalSearchCertificate.Spec do
 
     field :identity, :object, required: true, closed: true do
       field :algorithm, :string, required: true, const: "canonical_json_sha256.v1"
-      field :sha256, :string, required: true, pattern: "^[0-9a-f]{64}(?![\\s\\S])"
+      field :sha256, :string, required: true, pattern: Orbital.Artifact.Patterns.sha256()
     end
   end
 
@@ -132,7 +132,7 @@ defmodule Orbital.Optimization.LocalSearchCertificate.Spec do
 
     field :identity, :object, required: true, closed: true do
       field :algorithm, :string, required: true, const: "canonical_json_sha256.v1"
-      field :sha256, :string, required: true, pattern: "^[0-9a-f]{64}(?![\\s\\S])"
+      field :sha256, :string, required: true, pattern: Orbital.Artifact.Patterns.sha256()
     end
   end
 

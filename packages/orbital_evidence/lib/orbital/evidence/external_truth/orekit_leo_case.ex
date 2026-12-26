@@ -990,7 +990,7 @@ defmodule Orbital.Evidence.ExternalTruth.OrekitLeoCase do
       "hipparchus_version" => single_value(hipparchus_versions),
       "artifact_count" => length(dependencies),
       "checksum_algorithm" =>
-        if(Enum.all?(dependencies, &Regex.match?(~r/^[0-9a-f]{64}$/, &1.sha256)),
+        if(Enum.all?(dependencies, &Orbital.Artifact.Patterns.sha256?(&1.sha256)),
           do: "sha256",
           else: :invalid
         ),

@@ -8,9 +8,9 @@ defmodule Orbital.ManeuverDesign.BudgetSpec do
 
   alias Orbital.ManeuverDesign.PropellantMath
   schema_contract_field()
-  field(:system_digest, :string, required: true, pattern: "^[0-9a-f]{64}$")
-  field(:catalog_sha256, :string, required: true, pattern: "^[0-9a-f]{64}$")
-  field(:design_sha256, :string, required: true, pattern: "^[0-9a-f]{64}$")
+  field(:system_digest, :string, required: true, pattern: Orbital.Artifact.Patterns.sha256())
+  field(:catalog_sha256, :string, required: true, pattern: Orbital.Artifact.Patterns.sha256())
+  field(:design_sha256, :string, required: true, pattern: Orbital.Artifact.Patterns.sha256())
   field(:g0_m_s2, :number, required: true, const: 9.80665)
   field(:status, enum(~w(pass fail)), required: true)
 
@@ -22,7 +22,7 @@ defmodule Orbital.ManeuverDesign.BudgetSpec do
   end
 
   field(:dry_mass_basis, enum(~w(basic predicted with_system_margin)), required: true)
-  field(:mass_budget_sha256, :string, required: true, pattern: "^[0-9a-f]{64}$")
+  field(:mass_budget_sha256, :string, required: true, pattern: Orbital.Artifact.Patterns.sha256())
   field(:dry_mass_kg, :number, min: 0, required: true)
   field(:loaded_kg, :number, min: 0, required: true)
   field(:max_load_kg, :number, min: 0, required: true)

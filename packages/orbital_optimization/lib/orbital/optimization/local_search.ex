@@ -293,7 +293,7 @@ defmodule Orbital.Optimization.LocalSearch do
   defp normalize_score_term_name!(key, alternative_id) do
     name = to_string(key)
 
-    if Regex.match?(~r/^[A-Za-z][A-Za-z0-9_.-]*$/, name) do
+    if Regex.match?(~r/^[A-Za-z][A-Za-z0-9_.-]*\z/, name) do
       name
     else
       raise ArgumentError,

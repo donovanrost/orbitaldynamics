@@ -128,7 +128,7 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanSpec do
 
     field :manifest, :object, required: true, nullable: true do
       field :path, :string, min: 1, nullable: true
-      field :sha256, :string, pattern: "^[0-9a-f]{64}$", nullable: true
+      field :sha256, :string, pattern: Orbital.Artifact.Patterns.sha256(), nullable: true
     end
 
     field :git_revision, :string, required: true, min: 1, nullable: true

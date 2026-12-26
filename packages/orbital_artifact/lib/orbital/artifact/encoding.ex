@@ -11,8 +11,6 @@ defmodule Orbital.Artifact.Encoding do
   the choices it makes.
   """
 
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
-
   # ---------------------------------------------------------------------------
   # Keys and scalars
   # ---------------------------------------------------------------------------
@@ -308,7 +306,7 @@ defmodule Orbital.Artifact.Encoding do
   @doc """
   Whether `value` is a stable identifier.
 
-  A stable identifier is a string matching `#{inspect(@stable_id_pattern.source)}`. Atoms
+  A stable identifier is a string matching `#{inspect(Orbital.Artifact.StableIdValidation.pattern())}`. Atoms
   (other than `nil`) and integers are checked by their string form; the string `"nil"` and
   every other term are rejected.
 
@@ -342,7 +340,10 @@ defmodule Orbital.Artifact.Encoding do
   """
   @spec stable_id_string?(term()) :: boolean()
   def stable_id_string?("nil"), do: false
-  def stable_id_string?(value) when is_binary(value), do: Regex.match?(@stable_id_pattern, value)
+
+  def stable_id_string?(value) when is_binary(value),
+    do: Orbital.Artifact.StableIdValidation.valid?(value)
+
   def stable_id_string?(_value), do: false
 
   @doc """

@@ -11,8 +11,6 @@ defmodule Orbital.CampaignEvidence.Families.ContactContentionResolution.Summary.
   #
   # `status` is `:selected` or `:deferred`; capacity values also accept `:all`.
 
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
-
   # A contact's required station capacity, as a fraction and then as a percent,
   # from the first of these fields that is numeric.
   @capacity_parents [nil, "throughput_model", "capacity_model", "activity_context"]
@@ -532,7 +530,7 @@ defmodule Orbital.CampaignEvidence.Families.ContactContentionResolution.Summary.
   defp stable_id_or_nil("nil"), do: nil
 
   defp stable_id_or_nil(value) when is_binary(value),
-    do: if(Regex.match?(@stable_id_pattern, value), do: value)
+    do: if(Orbital.Artifact.StableIdValidation.valid?(value), do: value)
 
   defp stable_id_or_nil(value) when is_atom(value),
     do: value |> Atom.to_string() |> stable_id_or_nil()

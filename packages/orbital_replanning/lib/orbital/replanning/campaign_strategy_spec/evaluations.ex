@@ -11,7 +11,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec.Evaluations do
       required: true,
       const: "erlang_term_to_binary_deterministic_sha256.v1"
 
-    field :sha256, :string, required: true, pattern: "^[0-9a-f]{64}$"
+    field :sha256, :string, required: true, pattern: Orbital.Artifact.Patterns.sha256()
   end
 
   field :status,

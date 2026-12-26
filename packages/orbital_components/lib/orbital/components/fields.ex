@@ -7,7 +7,7 @@ defmodule Orbital.Components.Fields do
   def stem_pattern, do: "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*(?![\\s\\S])"
   def stem, do: {:string, pattern: stem_pattern()}
   def record_id, do: {:string, pattern: "^[a-zA-Z0-9_-]+(?:\\.[a-zA-Z0-9_-]+)+(?![\\s\\S])"}
-  def sha, do: {:string, pattern: "^[0-9a-f]{64}(?![\\s\\S])"}
+  def sha, do: {:string, pattern: Orbital.Artifact.Patterns.sha256()}
   def date, do: {:string, pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}(?![\\s\\S])"}
 
   def check_date(value, path) do

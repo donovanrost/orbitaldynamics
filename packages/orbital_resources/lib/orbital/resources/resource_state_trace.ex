@@ -47,7 +47,6 @@ defmodule Orbital.Resources.ResourceStateTrace do
     :no_thermal_model,
     :not_digital_twin_state
   ]
-  @stable_id_pattern ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
 
   @doc """
   Declares the single Tier 1 trace approximation and its fidelity boundary.
@@ -701,7 +700,7 @@ defmodule Orbital.Resources.ResourceStateTrace do
 
   defp normalize_stable_id(value) when is_binary(value) do
     value = String.trim(value)
-    if Regex.match?(@stable_id_pattern, value), do: value
+    if Orbital.Artifact.StableIdValidation.valid?(value), do: value
   end
 
   defp normalize_stable_id(_value), do: nil

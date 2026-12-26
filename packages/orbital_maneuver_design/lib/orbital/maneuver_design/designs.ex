@@ -404,7 +404,7 @@ defmodule Orbital.ManeuverDesign.Designs do
          } = point
        ) do
     if is_binary(name) and name != "" and is_binary(digest) and
-         Regex.match?(~r/^[0-9a-f]{64}$/, digest) and
+         Orbital.Artifact.Patterns.sha256?(digest) and
          Orbital.Propulsion.consistent_point?(thrust, isp, flow, axis) do
       {:ok,
        %{

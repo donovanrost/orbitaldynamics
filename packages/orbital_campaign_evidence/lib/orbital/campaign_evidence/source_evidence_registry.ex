@@ -6,8 +6,6 @@ defmodule Orbital.CampaignEvidence.SourceEvidenceRegistry do
   @schema_contract "local_search_source_evidence_registry.v1"
   @trust_boundary "caller_supplied_trusted_composition_snapshot"
   @algorithm "erlang_term_to_binary_deterministic_sha256.v1"
-  @stable_id ~r/^[A-Za-z0-9][A-Za-z0-9._:@-]*$/
-  @sha256 ~r/^[0-9a-f]{64}$/
   @fields ~w(schema_contract id trust_boundary entries)
   @entry_fields ~w(
     parameter_revision parameter_content_identity
@@ -75,7 +73,7 @@ defmodule Orbital.CampaignEvidence.SourceEvidenceRegistry do
 
     unless map_size(parameters) > 0 and
              Enum.all?(parameters, fn {key, value} ->
-               Regex.match?(~r/^[A-Za-z][A-Za-z0-9_.-]*$/, key) and finite_number?(value)
+               Regex.match?(~r/^[A-Za-z][A-Za-z0-9_.-]*\z/, key) and finite_number?(value)
              end) do
       raise ArgumentError, "parameters must be a non-empty finite numeric map"
     end
@@ -118,7 +116,7 @@ defmodule Orbital.CampaignEvidence.SourceEvidenceRegistry do
 
   defp validate_content_identity!(%{"algorithm" => @algorithm, "sha256" => digest} = identity)
        when map_size(identity) == 2 and is_binary(digest) do
-    unless Regex.match?(@sha256, digest) do
+    unless Orbital.Artifact.Patterns.sha256?(digest) do
       raise ArgumentError, "registry parameter SHA-256 must be lowercase hexadecimal"
     end
   end
@@ -129,7 +127,7 @@ defmodule Orbital.CampaignEvidence.SourceEvidenceRegistry do
   end
 
   defp stable_id!(value, field) when is_binary(value) do
-    if Regex.match?(@stable_id, value),
+    if Orbital.Artifact.StableIdValidation.valid?(value),
       do: value,
       else: raise(ArgumentError, "source evidence registry #{field} must be a stable identity")
   end

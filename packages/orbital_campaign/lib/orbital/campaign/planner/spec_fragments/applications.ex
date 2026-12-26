@@ -112,17 +112,17 @@ defmodule Orbital.Campaign.Planner.SpecFragments.Applications do
 
     field :prior_revision_id, :string,
       required: true,
-      pattern: "^(?:timeline_revision\\.sha256:)[0-9a-f]{64}$",
+      pattern: Orbital.Artifact.Patterns.sha256("timeline_revision.sha256:"),
       schema: %{"x-stable-id-pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])"}
 
     field :transition_batch_id, :string,
       required: true,
-      pattern: "^(?:timeline_transition_batch\\.sha256:)[0-9a-f]{64}$",
+      pattern: Orbital.Artifact.Patterns.sha256("timeline_transition_batch.sha256:"),
       schema: %{"x-stable-id-pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])"}
 
     field :replacement_revision_id, :string,
       required: true,
-      pattern: "^(?:timeline_revision\\.sha256:)[0-9a-f]{64}$",
+      pattern: Orbital.Artifact.Patterns.sha256("timeline_revision.sha256:"),
       schema: %{"x-stable-id-pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])"}
   end
 
