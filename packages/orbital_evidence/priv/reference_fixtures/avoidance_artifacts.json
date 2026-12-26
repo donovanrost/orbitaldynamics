@@ -15,7 +15,7 @@
       "catalog_status": "not_requested",
       "reconstruction": "none"
     },
-    "tolerances": {"baseline_pc": 1e-10, "frontier_count": 0},
+    "tolerances": {"baseline_pc": 0, "frontier_count": 0},
     "evidence": ["Numerically verified impulse for a synthetic crossing encounter."],
     "known_limits": ["One signed direction without catalog screening."]
   }

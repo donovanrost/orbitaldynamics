@@ -33,11 +33,11 @@
     "model_id": "event.access_windows",
     "reference_case": "manual three-sample equatorial overhead access window",
     "tolerances": {
-      "first_window_duration_s": 1.0e-9,
-      "first_window_ends_at_s": 1.0e-9,
-      "first_window_max_elevation_deg": 1.0e-9,
+      "first_window_duration_s": 0,
+      "first_window_ends_at_s": 0,
+      "first_window_max_elevation_deg": 0,
       "first_window_sample_count": 0,
-      "first_window_starts_at_s": 1.0e-12,
+      "first_window_starts_at_s": 0,
       "window_count": 0
     },
     "validation_level": "analysis"
@@ -72,12 +72,12 @@
     "model_id": "event.eclipses",
     "reference_case": "manual three-sample cylindrical Earth-shadow interval",
     "tolerances": {
-      "first_interval_duration_s": 1.0e-9,
-      "first_interval_ends_at_s": 1.0e-9,
-      "first_interval_maximum_shadow_margin_km": 1.0e-9,
-      "first_interval_minimum_shadow_axis_distance_km": 1.0e-12,
+      "first_interval_duration_s": 0,
+      "first_interval_ends_at_s": 0,
+      "first_interval_maximum_shadow_margin_km": 0,
+      "first_interval_minimum_shadow_axis_distance_km": 0,
       "first_interval_sample_count": 0,
-      "first_interval_starts_at_s": 1.0e-12,
+      "first_interval_starts_at_s": 0,
       "interval_count": 0
     },
     "validation_level": "analysis"
@@ -108,7 +108,7 @@
     "tolerances": {
       "crossing_count": 0,
       "first_crossing_direction": 0,
-      "first_crossing_epoch_s": 1.0e-12,
+      "first_crossing_epoch_s": 0,
       "first_crossing_target_deg": 0
     },
     "validation_level": "analysis"
@@ -149,11 +149,11 @@
     "model_id": "event.target_visibility",
     "reference_case": "manual three-sample equatorial target visibility window",
     "tolerances": {
-      "first_window_duration_s": 1.0e-9,
-      "first_window_ends_at_s": 1.0e-9,
-      "first_window_max_elevation_deg": 1.0e-9,
+      "first_window_duration_s": 0,
+      "first_window_ends_at_s": 0,
+      "first_window_max_elevation_deg": 0,
       "first_window_sample_count": 0,
-      "first_window_starts_at_s": 1.0e-12,
+      "first_window_starts_at_s": 0,
       "target_priority": 0,
       "window_count": 0
     },
@@ -198,17 +198,17 @@
     "model_id": "force_model.atmospheric_drag",
     "reference_case": "400 km equatorial Earth/J2000 state with constant co-rotation and reference atmosphere density",
     "tolerances": {
-      "acceleration_km_s2": 1.0e-15,
-      "acceleration_magnitude_km_s2": 1.0e-15,
-      "altitude_km": 1.0e-12,
+      "acceleration_km_s2": 0,
+      "acceleration_magnitude_km_s2": 0,
+      "altitude_km": 0,
       "atmosphere_provider_id": 0,
-      "atmosphere_velocity_km_s": 1.0e-12,
-      "density_kg_m3": 1.0e-18,
+      "atmosphere_velocity_km_s": 0,
+      "density_kg_m3": 0,
       "earth_rotation_provider_id": 0,
       "model_limit_count": 0,
-      "relative_speed_km_s": 1.0e-12,
-      "relative_velocity_km_s": 1.0e-12,
-      "spacecraft_mass_kg": 1.0e-12
+      "relative_speed_km_s": 0,
+      "relative_velocity_km_s": 0,
+      "spacecraft_mass_kg": 0
     },
     "validation_level": "educational"
   },
@@ -243,9 +243,9 @@
     "model_id": "propagator.j2",
     "reference_case": "7000 km circular equatorial LEO propagated for 600 s with J2",
     "tolerances": {
-      "final_epoch_s": 1.0e-12,
-      "final_position_km": 1.0e-5,
-      "final_velocity_km_s": 1.0e-8,
+      "final_epoch_s": 0,
+      "final_position_km": 0,
+      "final_velocity_km_s": 0,
       "sample_count": 0
     },
     "validation_level": "educational"
@@ -297,15 +297,15 @@
     "tolerances": {
       "atmosphere_provider_id": 0,
       "atmosphere_source_revision": 0,
-      "coarse_final_position_km": 1.0e-8,
-      "coarse_final_velocity_km_s": 1.0e-11,
-      "coarse_fine_position_delta_km": 1.0e-8,
-      "coarse_fine_velocity_delta_km_s": 1.0e-11,
+      "coarse_final_position_km": 0,
+      "coarse_final_velocity_km_s": 0,
+      "coarse_fine_position_delta_km": 0,
+      "coarse_fine_velocity_delta_km_s": 0,
       "convergence_classification": 0,
       "declared_position_tolerance_km": 0,
       "declared_velocity_tolerance_km_s": 0,
-      "fine_final_position_km": 1.0e-8,
-      "fine_final_velocity_km_s": 1.0e-11,
+      "fine_final_position_km": 0,
+      "fine_final_velocity_km_s": 0,
       "model_limit_count": 0,
       "sample_count": 0
     },
@@ -353,14 +353,14 @@
     "tolerances": {
       "atmosphere_provider_id": 0,
       "earth_rotation_provider_id": 0,
-      "final_position_km": 1.0e-8,
-      "final_specific_energy_km2_s2": 1.0e-10,
-      "final_velocity_km_s": 1.0e-11,
-      "initial_position_km": 1.0e-12,
-      "initial_specific_energy_km2_s2": 1.0e-10,
-      "initial_velocity_km_s": 1.0e-12,
+      "final_position_km": 0,
+      "final_specific_energy_km2_s2": 0,
+      "final_velocity_km_s": 0,
+      "initial_position_km": 0,
+      "initial_specific_energy_km2_s2": 0,
+      "initial_velocity_km_s": 0,
       "model_limit_count": 0,
-      "specific_energy_change_km2_s2": 1.0e-10
+      "specific_energy_change_km2_s2": 0
     },
     "validation_level": "educational"
   },
@@ -394,9 +394,9 @@
     "model_id": "propagator.two_body",
     "reference_case": "7000 km circular equatorial LEO propagated for 600 s",
     "tolerances": {
-      "final_epoch_s": 1.0e-12,
-      "final_position_km": 1.0e-6,
-      "final_velocity_km_s": 1.0e-9,
+      "final_epoch_s": 0,
+      "final_position_km": 0,
+      "final_velocity_km_s": 0,
       "sample_count": 0
     },
     "validation_level": "educational"

@@ -1,0 +1,172 @@
+{
+  "fixture.artifact.avoidance_trade_report.v1": {
+    "previous": {
+      "baseline_pc": 1e-10
+    },
+    "reason": "Internal regression against archived or generated artifact fields",
+    "basis": "self-captured"
+  },
+  "fixture.artifact.candidate_activity.v2": {
+    "previous": {
+      "duration_s": 1e-12,
+      "ends_at_s": 1e-12,
+      "score": 1e-09
+    },
+    "reason": "Internal regression against archived or generated artifact fields",
+    "basis": "self-captured"
+  },
+  "fixture.artifact.downlink_link_budget.v1": {
+    "previous": {
+      "c_n0_db_hz": 1e-12,
+      "eb_n0_db": 1e-12,
+      "geometry_margin_deg": 1e-12,
+      "pass_fail_margin_db": 1e-12,
+      "received_power_dbw": 1e-12,
+      "supported_data_rate_bps": 1e-09,
+      "supported_volume_mb": 1e-12
+    },
+    "reason": "Internal regression against archived or generated artifact fields",
+    "basis": "self-captured"
+  },
+  "fixture.artifact.downlink_pass_capacity.v1": {
+    "previous": {
+      "supported_bits": 4000
+    },
+    "reason": "Independent rate times usable duration, allowing one millisecond at 4 Mbit/s",
+    "basis": "independent"
+  },
+  "fixture.artifact.plan_delta.v2": {
+    "previous": {
+      "planned_ends_at_s": 1e-12
+    },
+    "reason": "Internal regression against archived or generated artifact fields",
+    "basis": "self-captured"
+  },
+  "fixture.artifact.proposed_contact.v2": {
+    "previous": {
+      "duration_s": 1e-09,
+      "estimated_throughput_mb": 1e-09
+    },
+    "reason": "Internal regression against archived or generated artifact fields",
+    "basis": "self-captured"
+  },
+  "fixture.artifact.refreshed_window.v1": {
+    "previous": {
+      "duration_s": 1e-12,
+      "ends_at_s": 1e-12
+    },
+    "reason": "Internal regression against archived or generated artifact fields",
+    "basis": "self-captured"
+  },
+  "fixture.artifact.spacecraft_mass_budget.v1": {
+    "previous": {
+      "basic_kg": 1e-10,
+      "dry_kg": 1e-10,
+      "growth_kg": 1e-10
+    },
+    "reason": "Independent component mass sums in kg, including decimal addition roundoff",
+    "basis": "independent"
+  },
+  "fixture.artifact.spacecraft_state_estimate.v1": {
+    "previous": {
+      "velocity_y_km_s": 1e-12
+    },
+    "reason": "Internal regression against archived or generated artifact fields",
+    "basis": "self-captured"
+  },
+  "fixture.event.access.equator_overhead_120s": {
+    "previous": {
+      "first_window_duration_s": 1e-09,
+      "first_window_ends_at_s": 1e-09,
+      "first_window_max_elevation_deg": 1e-09,
+      "first_window_starts_at_s": 1e-12
+    },
+    "reason": "Internal observations from the named generator in orbital.json",
+    "basis": "self-captured"
+  },
+  "fixture.event.eclipse.cylindrical_shadow_120s": {
+    "previous": {
+      "first_interval_duration_s": 1e-09,
+      "first_interval_ends_at_s": 1e-09,
+      "first_interval_maximum_shadow_margin_km": 1e-09,
+      "first_interval_minimum_shadow_axis_distance_km": 1e-12,
+      "first_interval_starts_at_s": 1e-12
+    },
+    "reason": "Internal observations from the named generator in orbital.json",
+    "basis": "self-captured"
+  },
+  "fixture.event.ground_track.latitude_equator_60s": {
+    "previous": {
+      "first_crossing_epoch_s": 1e-12
+    },
+    "reason": "Internal observations from the named generator in orbital.json",
+    "basis": "self-captured"
+  },
+  "fixture.event.target_visibility.equator_overhead_120s": {
+    "previous": {
+      "first_window_duration_s": 1e-09,
+      "first_window_ends_at_s": 1e-09,
+      "first_window_max_elevation_deg": 1e-09,
+      "first_window_starts_at_s": 1e-12
+    },
+    "reason": "Internal observations from the named generator in orbital.json",
+    "basis": "self-captured"
+  },
+  "fixture.force_model.atmospheric_drag.earth_400km": {
+    "previous": {
+      "acceleration_km_s2": 1e-15,
+      "acceleration_magnitude_km_s2": 1e-15,
+      "altitude_km": 1e-12,
+      "atmosphere_velocity_km_s": 1e-12,
+      "density_kg_m3": 1e-18,
+      "relative_speed_km_s": 1e-12,
+      "relative_velocity_km_s": 1e-12,
+      "spacecraft_mass_kg": 1e-12
+    },
+    "reason": "Internal observations from the named generator in orbital.json",
+    "basis": "self-captured"
+  },
+  "fixture.j2.circular_leo_600s": {
+    "previous": {
+      "final_epoch_s": 1e-12,
+      "final_position_km": 1e-05,
+      "final_velocity_km_s": 1e-08
+    },
+    "reason": "Internal observations from the named generator in orbital.json",
+    "basis": "self-captured"
+  },
+  "fixture.propagator.j2_drag.earth_400km_24h_step_convergence": {
+    "previous": {
+      "coarse_final_position_km": 1e-08,
+      "coarse_final_velocity_km_s": 1e-11,
+      "coarse_fine_position_delta_km": 1e-08,
+      "coarse_fine_velocity_delta_km_s": 1e-11,
+      "fine_final_position_km": 1e-08,
+      "fine_final_velocity_km_s": 1e-11
+    },
+    "reason": "Internal observations from the named generator in orbital.json",
+    "basis": "self-captured"
+  },
+  "fixture.propagator.two_body_drag.earth_400km_600s": {
+    "previous": {
+      "final_position_km": 1e-08,
+      "final_specific_energy_km2_s2": 1e-10,
+      "final_velocity_km_s": 1e-11,
+      "initial_position_km": 1e-12,
+      "initial_specific_energy_km2_s2": 1e-10,
+      "initial_velocity_km_s": 1e-12,
+      "specific_energy_change_km2_s2": 1e-10
+    },
+    "reason": "Internal observations from the named generator in orbital.json",
+    "basis": "self-captured"
+  },
+  "fixture.two_body.circular_leo_600s": {
+    "previous": {
+      "final_epoch_s": 1e-12,
+      "final_position_km": 1e-06,
+      "final_velocity_km_s": 1e-09
+    },
+    "reason": "Internal observations from the named generator in orbital.json",
+    "basis": "self-captured"
+  }
+}

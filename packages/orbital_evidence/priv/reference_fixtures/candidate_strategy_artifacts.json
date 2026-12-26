@@ -270,8 +270,8 @@
     "model_id": "artifact.proposed_contact.v2",
     "reference_case": "checked-in proposed contact artifact",
     "tolerances": {
-      "duration_s": 1.0e-9,
-      "estimated_throughput_mb": 1.0e-9,
+      "duration_s": 0,
+      "estimated_throughput_mb": 0,
       "event_time_tolerance_s": 0,
       "model_limit_count": 0
     },

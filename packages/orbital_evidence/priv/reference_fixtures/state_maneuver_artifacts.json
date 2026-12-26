@@ -211,7 +211,7 @@
       "position_x_km": 0,
       "velocity_component_count": 0,
       "velocity_sigma_component_count": 0,
-      "velocity_y_km_s": 1.0e-12
+      "velocity_y_km_s": 0
     },
     "validation_level": "artifact_contract"
   }

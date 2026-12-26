@@ -123,16 +123,16 @@
     "reference_case": "checked-in candidate activity artifact",
     "tolerances": {
       "collection_latency_objective_count": 0,
-      "duration_s": 1.0e-12,
+      "duration_s": 0,
       "eclipse_overlap_s": 0,
-      "ends_at_s": 1.0e-12,
+      "ends_at_s": 0,
       "event_time_tolerance_s": 0,
       "max_sample_step_s": 0,
       "observation_objective_count": 0,
       "product_count": 0,
       "required_downlink_mb": 0,
       "required_observations": 0,
-      "score": 1.0e-9,
+      "score": 0,
       "score_term_count": 0,
       "starts_at_s": 0,
       "target_priority": 0,
@@ -178,7 +178,7 @@
     "model_id": "artifact.plan_delta.v2",
     "reference_case": "checked-in plan delta artifact",
     "tolerances": {
-      "planned_ends_at_s": 1.0e-12,
+      "planned_ends_at_s": 0,
       "planned_starts_at_s": 0,
       "timeline_identity_field_count": 0
     },
