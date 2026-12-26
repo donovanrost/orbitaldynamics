@@ -287,6 +287,14 @@
     "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_third_body",
     "sha256": "6b6064b8c7e9adfe961bfd62d46a6810f6f84b2346a911311fcb9ac411588ade"
   },
+  "truth.orekit.tidal_gravity": {
+    "dataset": {
+      "ref": "truth.orekit.tidal_gravity@sha256:074ecb0a3aa295ca8a5054e90261f9b8650961a041040f9a55549706ff7e9ee7",
+      "version": "1"
+    },
+    "path": "orbital_evidence/priv/validation/external_truth/orekit_13_1_7_tidal_gravity",
+    "sha256": "49e38b82d4558a8d6a8b5d5a2a2f8798035431c4a2f5c21f51fd08e06df5968b"
+  },
   "truth.orekit.unscented": {
     "dataset": {
       "ref": "truth.orekit.unscented@sha256:c32c16e32cad3373dcb2c291368d671d9130e714f0c0ad8c2b4b3ccbc904442c",
