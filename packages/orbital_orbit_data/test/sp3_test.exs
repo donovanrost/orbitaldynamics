@@ -33,8 +33,10 @@ defmodule Orbital.OrbitData.SP3Test do
                manoeuvre: true,
                predicted: true,
                clock_missing: true,
-               position_km: {12345.0, 0.0, -23456.0}
+               position_km: pos
              } = record
+
+      assert pos == {12345.0, 0.0, -23456.0}
     end
 
     assert {:ok, %{epochs: [{_, %{"G01" => %{position_km: nil, clock_missing: false}}}]}} =
