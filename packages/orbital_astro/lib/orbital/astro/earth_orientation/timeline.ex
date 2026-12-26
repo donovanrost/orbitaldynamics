@@ -186,11 +186,11 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
 
   @doc false
   def rotation_parameters(
-         %__MODULE__{source: %Series{} = s, predicted: policy, corrections: table},
-         epoch,
-         mode
-       ),
-       do: Series.lookup(s, epoch, policy, mode, table)
+        %__MODULE__{source: %Series{} = s, predicted: policy, corrections: table},
+        epoch,
+        mode
+      ),
+      do: Series.lookup(s, epoch, policy, mode, table)
 
   def rotation_parameters(%__MODULE__{source: :nominal, leap_seconds: h}, _, _),
     do: {:ok, nominal_parameters(h)}
