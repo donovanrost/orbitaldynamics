@@ -16,8 +16,7 @@ defmodule Orbital.Campaign.FeedbackInput do
   duplicate groups and the requested summary and sink output.
   """
   alias Orbital.Activity.RealizedActivitySpec
-  alias Orbital.Artifact.{Catalog, Contract}
-  alias Orbital.Review.HandoffManifest.ManifestSpec
+  alias Orbital.Artifact.Catalog
   alias Orbital.Timeline.Feedback
 
   @manifest "scheduler_handoff_manifest.v2"
@@ -66,9 +65,7 @@ defmodule Orbital.Campaign.FeedbackInput do
   end
 
   defp manifest_index(manifest) do
-    # Preserve catalogue inference (including wrapped inputs) and error
-    # reporting without loading every unrelated schema for an explicit pin.
-    case Contract.run(manifest, [contract: @manifest], &fetch_manifest/1, &Catalog.infer/2) do
+    case Catalog.validate(manifest, contract: @manifest) do
       {:error, %{"errors" => [issue | _]}} ->
         pointer = Orbital.Artifact.Spec.issue_pointer(issue, manifest)
         manifest_error(pointer, :invalid_manifest, issue["message"])
@@ -87,11 +84,6 @@ defmodule Orbital.Campaign.FeedbackInput do
         end)
     end
   end
-
-  defp fetch_manifest(@manifest),
-    do: {:ok, ManifestSpec, Map.fetch!(ManifestSpec.contracts(), @manifest)}
-
-  defp fetch_manifest(name), do: Catalog.fetch(name)
 
   defp manifest_error(pointer, reason, message \\ nil) do
     throw(

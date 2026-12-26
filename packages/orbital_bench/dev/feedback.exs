@@ -77,6 +77,14 @@ defmodule FeedbackBench do
             {0, fn _, n -> n + 1 end}
         end
 
+      # The catalogue is cached per VM. Keep first-use startup separate from delivery work.
+      unless mode in ["list", "validate", "decode"] do
+        {cold_us, {:ok, _, _}} =
+          :timer.tc(fn -> Orbital.Artifact.Catalog.fetch("scheduler_handoff_manifest.v2") end)
+
+        IO.inspect(cold_us, label: "catalogue lookup us")
+      end
+
       :erlang.garbage_collect()
 
       IO.inspect({mode, count, size, File.stat!(file).size, :erlang.memory(:total)},
