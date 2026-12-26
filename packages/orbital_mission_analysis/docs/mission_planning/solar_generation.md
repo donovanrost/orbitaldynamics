@@ -729,6 +729,34 @@ the 64-sided prism overestimates the true quarter-disk shadow fraction by
 with the four cell sides directly. The 256-sided prism still costs more to
 project and clip than a box.
 
+#### Refined fleet-day cost
+
+This local measurement used eight assets, 32 sites and a 24-hour horizon
+on an eight-core ARM64 laptop with OTP 29, Elixir 1.20.4 and release Rust
+1.100. The [fleet benchmark](../../../orbital_bench/dev/benchmark_refined_fleet.exs)
+used 30 s anchors and coarse scans, certified interiors and 40 s demand.
+The shaded modes add a box above 48 strings with two eight-cell groups
+each, using minimum-cell transmission. The table gives medians of three
+sequential runs per mode, except for one run per build on the shaded
+direct bus. Kernel time includes trial and booked replay.
+
+| Mode | Before, s | After, s | Before, ns/interval | After, ns/interval |
+| --- | ---: | ---: | ---: | ---: |
+| Normal | 3.725 | 3.681 | 239.7 | 241.1 |
+| Circuit | 34.207 | 34.407 | 457.0 | 456.7 |
+| Regulated DET | 39.653 | 37.545 | 607.0 | 545.0 |
+| Direct bus | 54.257 | 50.975 | 999.5 | 913.8 |
+| Shaded DET | 108.120 | 47.016 | 2393.3 | 1083.5 |
+| Shaded direct bus | 153.308 | 116.979 | 3539.6 | 2995.9 |
+
+The shaded DET kernel cost 1.99× the unshaded DET cost, down from 3.94×.
+Of 38,680,412 intervals, 38.92% had partially lit cells. Structural contact
+search took 1.19 s, down from 14.12 s. Of 758,165 logical probes, 18,366 ran
+in the scalar evaluator and 739,799 were batched. The geometry bounds
+proved 451,174 of those batched checks clear, leaving 306,991 physical
+probes overall. All 658 contact brackets and the fleet report digests
+matched the baseline. These timings describe this installation and workload.
+
 ### Unregulated battery bus
 
 In the electrical example above, replace the channel with
