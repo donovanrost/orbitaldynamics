@@ -1,0 +1,84 @@
+defmodule Orbital.Campaign.FeedbackParityTest do
+  use ExUnit.Case, async: true
+
+  alias Orbital.Activity.Timeline.Normalize
+  alias Orbital.Campaign.{FeedbackCorpus, FeedbackInput}
+  alias Orbital.Timeline.Feedback
+  alias Orbital.Timeline.Transitions.RevisionReplay
+
+  test "mixed inputs preserve canonical normalized rows, list reports and delivery order" do
+    plan = FeedbackCorpus.plan(256, true)
+    normalized = Normalize.normalize_activities(plan)
+
+    assert FeedbackCorpus.digest(normalized) ==
+             "282c7cd8b51d3f2c455fb7ecd6a7cead2666f038f0e049aeaad59144210a1e47"
+
+    revision = RevisionReplay.normalized_revision_id(normalized)
+    manifest = FeedbackCorpus.manifest(plan, revision)
+    rows = FeedbackCorpus.delivery(256, revision, "bulk", true) |> Enum.to_list()
+    report = Feedback.reconciliation(plan, rows)
+
+    assert FeedbackCorpus.report(report) ==
+             "f5d21e0172352952b5c174f2ad256784c2b7ac21283515cc1bd8230c4a9e60de"
+
+    assert FeedbackCorpus.report(Feedback.reconciliation(plan, FeedbackCorpus.malformed(rows))) ==
+             "3f41f1091db44479850da8b00b9e4b9b5aac6650ea8a1c9b3d3ac9e488912cce"
+
+    reopen = fn -> Stream.map(rows, &(JSON.encode!(&1) <> "\n")) end
+
+    assert {:ok, summary, hash} =
+             FeedbackInput.reduce(
+               plan,
+               manifest,
+               reopen,
+               FeedbackCorpus.start(),
+               &FeedbackCorpus.add/2
+             )
+
+    assert summary == Map.delete(report, "rows")
+
+    assert FeedbackCorpus.finish(FeedbackCorpus.add(summary, hash)) ==
+             "067901d7e9a874cbdb6feb9e75ff79265959367b75e3fe18484d406f67522027"
+  end
+
+  test "metadata aliases, false and zero survive projection with integrity and timing checks" do
+    plan = [
+      %{
+        id: "a",
+        type: "observe",
+        starts_at_s: 0,
+        start_s: 1,
+        ends_at_s: 4,
+        dependency_activity_ids: ["missing"],
+        metadata: %{target_priority: 0, payload_available: false, cloud_fraction: 0.5},
+        cloud_cover_fraction: 0.0
+      }
+    ]
+
+    realized = [
+      %{
+        id: "r",
+        planned_activity_id: "a",
+        status: "completed",
+        actual_starts_at_s: 2,
+        payload_available: false,
+        product_ids: []
+      }
+    ]
+
+    [row] =
+      Feedback.reconciliation(plan, realized,
+        validate_missing_dependencies?: true,
+        timing_variance_threshold_s: 1
+      )["rows"]
+
+    assert row["planned_starts_at_s"] == 0
+    assert row["start_delta_s"] == 2
+    assert row["timing_variance_status"] == "exceeds_threshold"
+    assert row["missing_dependency_activity_ids"] == ["missing"]
+    assert row["source_activity_context"]["target_priority"] == 0
+    assert row["realized_activity"]["payload_available"] == false
+    assert row["realized_activity"]["product_ids"] == []
+    assert row["source_activity_context"]["cloud_cover_fraction"] == 0.0
+  end
+end

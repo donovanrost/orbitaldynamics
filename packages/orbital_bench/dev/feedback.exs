@@ -1,6 +1,12 @@
 # From orbital_campaign: mix run ../orbital_bench/dev/feedback.exs bulk 100000 [plan_count]
 # Use list, validate, decode or duplicates for the other workloads.
+# Modes bulk, list, serialize, duplicates, validate and decode accept an optional
+# --rich corpus. --parity hashes length-prefixed canonical rows then the summary.
+# Use list --malformed (after the size) to include invalid review inputs.
+Code.require_file("../../orbital_campaign/test/support/feedback_corpus.ex", __DIR__)
+
 defmodule FeedbackBench do
+  alias Orbital.Campaign.FeedbackCorpus, as: Corpus
   alias Orbital.Activity.RealizedActivitySpec
   alias Orbital.Campaign.FeedbackInput
   alias Orbital.Timeline.Feedback
@@ -20,19 +26,17 @@ defmodule FeedbackBench do
 
   def run([mode, n | rest], monitor) do
     count = String.to_integer(n)
-    size = String.to_integer(List.first(rest, n))
+
+    {opts, sizes} =
+      OptionParser.parse!(rest, strict: [rich: :boolean, parity: :boolean, malformed: :boolean])
+
+    size = String.to_integer(List.first(sizes, n))
+    rich? = Keyword.get(opts, :rich, false)
+    parity? = opts[:parity]
     file = Path.join(System.tmp_dir!(), "feedback-#{System.pid()}.jsonl")
 
     try do
-      plan =
-        for i <- 1..size,
-            do: %{
-              "id" => "a#{i}",
-              "type" => "observe",
-              "target_id" => "t#{rem(i, 100)}",
-              "starts_at_s" => i * 10,
-              "ends_at_s" => i * 10 + 5
-            }
+      plan = Corpus.plan(size, rich?)
 
       {normalize_us, normalized} =
         :timer.tc(fn -> Orbital.Activity.Timeline.Normalize.normalize_activities(plan) end)
@@ -44,49 +48,9 @@ defmodule FeedbackBench do
 
       IO.inspect({normalize_us, pin_us}, label: "setup normalization and pin us")
 
-      template =
-        Orbital.Review.HandoffManifest.from_planned_activity(
-          Map.put(hd(plan), "schema_contract", "planned_activity.v2")
-        )
-
-      rows =
-        for {activity, i} <- Enum.with_index(plan, 1) do
-          %{
-            "id" => activity["id"],
-            "activity_id" => activity["id"],
-            "rank" => i,
-            "import_action" => "review_operational_timeline",
-            "import_status" => "not_applicable"
-          }
-        end
-
-      manifest =
-        template
-        |> Map.reject(fn {k, _} -> String.ends_with?(k, "_counts") end)
-        |> Map.merge(%{
-          "manifest_id" => "example",
-          "row_count" => size,
-          "rows" => rows,
-          "plan_revision" => revision
-        })
-
-      data =
-        Stream.map(1..count, fn i ->
-          key = if mode == "duplicates", do: rem(i - 1, div(count, 2)) + 1, else: i
-
-          %{
-            "schema_contract" => "realized_activity.v2",
-            "manifest_id" => "example",
-            "handoff_row_id" => "a#{key}",
-            "plan_revision" => manifest["plan_revision"],
-            "id" => "r#{i}",
-            "planned_activity_id" => "a#{key}",
-            "status" => "completed",
-            "actual_starts_at_s" => i * 10 + 1,
-            "actual_ends_at_s" => i * 10 + 6,
-            "actual_data_volume_mb" => 1.0
-          }
-        end)
+      if parity?, do: IO.puts("normalized #{Corpus.digest(normalized)}")
+      manifest = Corpus.manifest(plan, revision)
+      data = Corpus.delivery(count, revision, mode, rich?)
 
       data
       |> Stream.map(&[JSON.encode_to_iodata!(&1), "\n"])
@@ -94,6 +58,24 @@ defmodule FeedbackBench do
       |> Stream.run()
 
       input = if mode == "list", do: Enum.to_list(data)
+      input = if opts[:malformed], do: Corpus.malformed(input), else: input
+
+      {initial, sink} =
+        cond do
+          parity? ->
+            {Corpus.start(), &Corpus.add/2}
+
+          mode == "serialize" ->
+            {0,
+             fn row, n ->
+               Orbital.Artifact.Encoding.content_digest(row)
+               n + 1
+             end}
+
+          true ->
+            {0, fn _, n -> n + 1 end}
+        end
+
       :erlang.garbage_collect()
 
       IO.inspect({mode, count, size, File.stat!(file).size, :erlang.memory(:total)},
@@ -134,17 +116,21 @@ defmodule FeedbackBench do
 
                     File.stream!(file, 65536)
                   end,
-                  0,
-                  fn _, n ->
-                    n + 1
-                  end
+                  initial,
+                  sink
                 )
 
-              ^emitted = summary["row_count"]
+              if parity? do
+                IO.puts("bulk #{Corpus.finish(Corpus.add(summary, emitted))}")
+              else
+                ^emitted = summary["row_count"]
+              end
+
               summary
           end
         end)
 
+      if parity? && mode == "list", do: IO.puts("list #{Corpus.report(report)}")
       sample(:finish)
 
       IO.inspect(
