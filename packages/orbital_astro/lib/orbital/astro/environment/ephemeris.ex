@@ -141,7 +141,7 @@ defmodule Orbital.Astro.Environment.Ephemeris do
     end
   end
 
-  def acceleration(grid, t), do: sum(select(grid, t), t, :position)
+  def acceleration(grid, t), do: sum(Chain.select(grid, t), t, :position)
 
   @doc false
   def angles(p, t), do: query(p, t, :angles)
@@ -167,19 +167,12 @@ defmodule Orbital.Astro.Environment.Ephemeris do
 
   defp query(%{lo: lo, hi: hi, pieces: pieces}, t, kind)
        when is_number(t) and t >= lo and t <= hi do
-    chain = select(pieces, t)
+    chain = Chain.select(pieces, t)
     pos = sum(chain, t, if(kind == :angles, do: :angles, else: :position))
     if kind == :position, do: pos, else: {pos, sum(chain, t, :velocity)}
   end
 
   defp query(p, t, _), do: {:error, {:outside_ephemeris_coverage, p.target, p.observer, t}}
-  defp select([{_, _, _, _, chain}], _), do: chain
-
-  defp select([{lo, hi, left, right, chain} | rest], t) do
-    if (lo < t or (left and lo == t)) and (t < hi or (right and hi == t)),
-      do: chain,
-      else: select(rest, t)
-  end
 
   defp sum(chain, t, kind) do
     Enum.reduce(chain, {0.0, 0.0, 0.0}, fn s, {a, b, c} ->

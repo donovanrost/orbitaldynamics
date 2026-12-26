@@ -10,7 +10,7 @@ defmodule Orbital.Astro.Environment.EphemerisTime do
   end
 
   @default_model TimeScale.tdb_model_id(:circular_179)
-  @doc "Returns the SPK query time and the model id if the TT/TDB edge was traversed."
+  @doc "Returns the SPK query time and the model evidence if the TT/TDB edge was traversed."
   def query_time(opts, conversion) do
     case Keyword.fetch(opts, :seconds_since_j2000) do
       {:ok, t} -> query(t, Keyword.get(opts, :time_scale), conversion)
@@ -27,7 +27,7 @@ defmodule Orbital.Astro.Environment.EphemerisTime do
   defp query(t, scale, conversion) do
     if is_number(t) and scale in Epoch.scales() do
       with {:ok, value} <- Epoch.convert(Epoch.new!(t, scale), :tdb, conversion) do
-        id = if scale not in [:tdb, :tcb], do: model_id(conversion)
+        id = if scale not in [:tdb, :tcb], do: model_evidence(conversion)
         {:ok, Epoch.to_seconds(value), id}
       end
     else
@@ -35,12 +35,24 @@ defmodule Orbital.Astro.Environment.EphemerisTime do
     end
   end
 
-  defp model_id(options),
-    do: TimeScale.tdb_model_id(Keyword.get(options, :tdb_model, :circular_179))
+  defp model_evidence(options) do
+    case Keyword.get(options, :tdb_model, :circular_179) do
+      %module{} = model -> {TimeScale.tdb_model_id(model), module.tdb_source(model)}
+      model -> TimeScale.tdb_model_id(model)
+    end
+  end
+
+  @doc false
+  def put_model(source, nil), do: Map.drop(source, ["tdb_model", "tdb_source"])
+
+  def put_model(source, {id, detail}),
+    do: Map.merge(source, %{"tdb_model" => id, "tdb_source" => detail})
+
+  def put_model(source, id), do: source |> Map.delete("tdb_source") |> Map.put("tdb_model", id)
 
   def evidence(scales, conversion) do
     if Enum.any?(scales, &(&1 not in [:tdb, :tcb])) do
-      %{"tdb_model" => model_id(conversion)}
+      put_model(%{}, model_evidence(conversion))
     else
       %{}
     end

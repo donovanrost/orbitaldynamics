@@ -64,8 +64,7 @@ defmodule Orbital.Astro.Environment.AnalyticMoon do
          "target" => 301,
          "observer" => 399,
          "frame" => "eci_j2000",
-         "provenance" =>
-           if(model, do: Map.put(@provenance, "tdb_model", model), else: @provenance)
+         "provenance" => EphemerisTime.put_model(@provenance, model)
        }}
     else
       false -> {:error, :ephemeris_frame_or_origin_mismatch}

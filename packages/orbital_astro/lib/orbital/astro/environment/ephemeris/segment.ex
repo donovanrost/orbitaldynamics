@@ -4,6 +4,53 @@ defmodule Orbital.Astro.Environment.Ephemeris.Segment do
   alias Orbital.Astro.EarthOrientation
 
   def prepare({sign, s}, read, order, lo, hi, axes, outputs) do
+    grid(s, read, order, lo, hi, fn mid, radius, x, y, z, v ->
+      pos = pack(x, y, z, axes, sign)
+
+      vel =
+        case {outputs, v} do
+          {:position, _} ->
+            <<>>
+
+          {:state, [vx, vy, vz]} ->
+            pack(vx, vy, vz, axes, sign)
+
+          {:state, []} ->
+            pack(
+              derivative(x, radius),
+              derivative(y, radius),
+              derivative(z, radius),
+              axes,
+              sign
+            )
+        end
+
+      {mid, radius, pos, vel}
+    end)
+  end
+
+  def prepare_time(s, read, order, lo, hi) do
+    grid(s, read, order, lo, hi, fn mid, radius, x, y, z, v ->
+      {rate, unused} =
+        case v do
+          [] -> {derivative(x, radius), [y, z]}
+          [vx, vy, vz] -> {vx, [y, z, vy, vz]}
+        end
+
+      for [a, b] <- Enum.chunk_every(unused, 2) do
+        unless Enum.all?(b, &(&1 == 0)) and
+                 (s.target == 1_000_000_003 or Enum.all?(a, &(&1 == 0))) do
+          DAF.fail({:nonzero_time_padding, s, mid})
+        end
+      end
+
+      {mid, radius, scalar(x), scalar(rate)}
+    end)
+  end
+
+  defp scalar(terms), do: for(a <- Enum.reverse(terms), into: <<>>, do: <<a::little-float>>)
+
+  defp grid(s, read, order, lo, hi, pack_record) do
     DAF.check(s.last - s.first >= 4, :segment_length)
     [init, step, size, n] = DAF.floats(read.((s.last - 4) * 8, 32), order)
     components = if s.type == 2, do: 3, else: 6
@@ -35,27 +82,7 @@ defmodule Orbital.Astro.Environment.Ephemeris.Segment do
         )
 
         [x, y, z | v] = Enum.chunk_every(coefficients, div(width - 2, components))
-        pos = pack(x, y, z, axes, sign)
-
-        vel =
-          case {outputs, v} do
-            {:position, _} ->
-              <<>>
-
-            {:state, [vx, vy, vz]} ->
-              pack(vx, vy, vz, axes, sign)
-
-            {:state, []} ->
-              pack(
-                derivative(x, radius),
-                derivative(y, radius),
-                derivative(z, radius),
-                axes,
-                sign
-              )
-          end
-
-        {mid, radius, pos, vel}
+        pack_record.(mid, radius, x, y, z, v)
       end
 
     {init, step, first, List.to_tuple(records)}
@@ -151,9 +178,26 @@ defmodule Orbital.Astro.Environment.Ephemeris.Segment do
     {init, step, first, List.to_tuple(rows)}
   end
 
-  def evaluate({init, step, first, records}, t, output) do
+  @compile {:inline, record: 2}
+  defp record({init, step, first, records}, t) do
     index = min(floor((t - init) / step) - first, tuple_size(records) - 1)
-    {mid, radius, p, v} = elem(records, index)
+    elem(records, index)
+  end
+
+  def time(grid, t, output) do
+    {mid, radius, p, v} = record(grid, t)
+    x = (t - mid) / radius
+    value = clenshaw(p, x, 2 * x, 0.0, 0.0)
+    if output == :value, do: value, else: {value, clenshaw(v, x, 2 * x, 0.0, 0.0)}
+  end
+
+  defp clenshaw(<<a::little-float>>, x, _, u, v), do: a + (x * u - v)
+
+  defp clenshaw(<<a::little-float, rest::binary>>, x, xx, u, v),
+    do: clenshaw(rest, x, xx, a + xx * u - v, u)
+
+  def evaluate(grid, t, output) do
+    {mid, radius, p, v} = record(grid, t)
     x = (t - mid) / radius
 
     case output do

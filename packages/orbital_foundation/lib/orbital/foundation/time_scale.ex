@@ -79,7 +79,10 @@ defmodule Orbital.Foundation.TimeScale do
 
   @type observer :: {number(), number(), number()}
   @type tdb_model ::
-          :circular_179 | :fairhead_bretagnon | {:fairhead_bretagnon, observer(), number()}
+          :circular_179
+          | :fairhead_bretagnon
+          | {:fairhead_bretagnon, observer(), number()}
+          | struct()
 
   @doc """
   Returns {east longitude in radians, distance from spin axis in km, signed
@@ -103,6 +106,12 @@ defmodule Orbital.Foundation.TimeScale do
   def tdb_model_id({:fairhead_bretagnon, {east, u, v}, ut}) when valid_site(east, u, v, ut),
     do: tdb_model_id(:fairhead_bretagnon)
 
+  def tdb_model_id(%module{} = model) do
+    if function_exported?(module, :tdb_model_id, 1) and
+         function_exported?(module, :offset, 3) and function_exported?(module, :tdb_source, 1),
+       do: module.tdb_model_id(model)
+  end
+
   def tdb_model_id(_), do: nil
 
   @doc """
@@ -113,16 +122,21 @@ defmodule Orbital.Foundation.TimeScale do
   `{:fairhead_bretagnon, observer, ut1_fraction}` for one instant. Supply
   the observer as in `tdb_observer/2` and the fraction of the UT1 day since
   midnight in [0, 1). Reuse that fraction for the inverse at the same event.
+
+  A prepared `Orbital.Foundation.TDBModel` can also supply the geocentric
+  correction. Outside its window both directions return a coverage error.
   """
-  @spec tdb_minus_tt(number(), tdb_model()) :: float()
+  @spec tdb_minus_tt(number(), tdb_model()) :: float() | {:error, term()}
+  def tdb_minus_tt(s, %module{} = model), do: module.offset(model, :tt, s)
   def tdb_minus_tt(s, :circular_179), do: tdb_minus_tt(s)
   def tdb_minus_tt(s, :fairhead_bretagnon), do: FairheadBretagnon.offset(s)
 
   def tdb_minus_tt(s, {:fairhead_bretagnon, {east, u, v} = site, ut})
       when valid_site(east, u, v, ut), do: FairheadBretagnon.offset(s, site, ut)
 
-  @doc "TT minus TDB at TDB seconds from J2000, using one inverse iteration."
-  @spec tt_minus_tdb(number(), tdb_model()) :: float()
+  @doc "TT minus TDB at TDB seconds from J2000, direct for a prepared time ephemeris."
+  @spec tt_minus_tdb(number(), tdb_model()) :: float() | {:error, term()}
+  def tt_minus_tdb(s, %module{} = model), do: module.offset(model, :tdb, s)
   def tt_minus_tdb(s, model), do: -tdb_minus_tt(s, model)
 
   defp geocentric_tdb_minus_tt(s) do

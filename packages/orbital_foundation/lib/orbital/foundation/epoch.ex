@@ -140,7 +140,8 @@ defmodule Orbital.Foundation.Epoch do
   cannot distinguish the inserted UTC second from the midnight alias.
   For continuous UT1, pass `ut1_tai: seconds` instead.
   Pass `leap_seconds: handle` from `LeapSeconds.pin/3` to select a publication.
-  Pass `tdb_model: :fairhead_bretagnon` for the full series on routes
+  Pass `tdb_model: :fairhead_bretagnon` for the full series or supply a prepared
+  `Orbital.Foundation.TDBModel` as `tdb_model` for bounded conversions on routes
   crossing TT/TDB. See `Orbital.Foundation.TimeScale.tdb_minus_tt/2` for
   observer inputs and the default `:circular_179` model.
   Identity conversions preserve the epoch without consulting external offsets.
@@ -280,6 +281,15 @@ defmodule Orbital.Foundation.Epoch do
   defp continuous(_, _), do: {:error, :invalid_conversion_options}
 
   # Only the TT/TDB edge depends on the model. Route either side normally.
+  defp barycentric(e, src, dst, d, %module{} = model) do
+    {from, to} = if src in [:tdb, :tcb], do: {:tdb, :tt}, else: {:tt, :tdb}
+
+    with %__MODULE__{} = input <- route(e, src, from, d),
+         dt when is_float(dt) <- module.offset(model, from, %{input | scale: from}) do
+      route(add(input, dt), to, dst, d)
+    end
+  end
+
   defp barycentric(e, src, dst, d, model) when src in [:tdb, :tcb] do
     tdb = route(e, src, :tdb, d)
     route(add(tdb, Scale.tt_minus_tdb(to_seconds(tdb), model)), :tt, dst, d)

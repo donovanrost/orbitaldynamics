@@ -119,7 +119,7 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
   defp base(_), do: capabilities()
 
   defp provenance(%{provenance: %{"kind" => "analytic"} = source}, model) do
-    if model, do: Map.put(source, "tdb_model", model), else: source
+    EphemerisTime.put_model(source, model)
   end
 
   defp provenance(p, model) do
@@ -129,7 +129,7 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
       "coverage" => %{"starts_at_s" => p.lo, "ends_at_s" => p.hi, "time_scale" => "tdb"}
     }
 
-    if model, do: Map.put(source, "tdb_model", model), else: source
+    EphemerisTime.put_model(source, model)
   end
 
   defp value(:position, p, t), do: Ephemeris.position(p, t)
