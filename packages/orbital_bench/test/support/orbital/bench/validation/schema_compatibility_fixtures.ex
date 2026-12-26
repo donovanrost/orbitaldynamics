@@ -1,7 +1,17 @@
 defmodule Orbital.Bench.Validation.SchemaCompatibilityFixtures do
   @moduledoc false
 
+  alias Orbital.Artifact.Catalog
   alias Orbital.Evidence
+
+  # Pin the catalog owners sampled by this fixture. The distribution loads
+  # additional applications when it builds the same rollup.
+  @owners ~w(orbital_activity orbital_artifact orbital_assurance orbital_astro
+    orbital_bench orbital_campaign orbital_components orbital_conjunction
+    orbital_contacts orbital_data_storage orbital_estimation orbital_evidence
+    orbital_governance orbital_link orbital_maneuver_design orbital_optimization
+    orbital_orbit_data orbital_replanning orbital_resources orbital_review
+    orbital_studies orbital_timeline)a
 
   def schema_validation_report_fixture_observations do
     "schema_validation_report.v1"
@@ -37,6 +47,7 @@ defmodule Orbital.Bench.Validation.SchemaCompatibilityFixtures do
 
   def schema_migration_future_contract_fixture do
     Orbital.Assurance.Validation.SchemaMigrationReport.build(
+      contracts: fixture_contracts(),
       future_contracts: [
         %{
           "schema_contract" => "campaign_plan.v2",
@@ -48,6 +59,17 @@ defmodule Orbital.Bench.Validation.SchemaCompatibilityFixtures do
         }
       ]
     )
+  end
+
+  defp fixture_contracts do
+    ids =
+      for catalog <- Catalog.catalogs(),
+          Application.get_application(catalog) in @owners,
+          module <- catalog.contract_modules(),
+          id <- Map.keys(module.contracts()),
+          do: id
+
+    Map.take(Catalog.contracts(), ids)
   end
 
   defp read_json!(path) do
