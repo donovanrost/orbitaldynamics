@@ -81,4 +81,39 @@ defmodule Orbital.Campaign.FeedbackParityTest do
     assert row["realized_activity"]["product_ids"] == []
     assert row["source_activity_context"]["cloud_cover_fraction"] == 0.0
   end
+
+  test "equal realized ids retain last-delivery precedence for typed planned activities" do
+    typed =
+      Orbital.Activity.from_map!(%{
+        "id" => "typed",
+        "type" => "observe",
+        "starts_at_s" => 1,
+        "ends_at_s" => 2,
+        "target_id" => "p"
+      })
+
+    realized = [
+      %{id: "r", planned_activity_id: "typed", status: "completed", reason: "first"},
+      %{id: "r", planned_activity_id: "typed", status: "failed", reason: "last"}
+    ]
+
+    [row] = Feedback.reconciliation([typed], realized)["rows"]
+    assert row["realized_status"] == "failed"
+    assert row["reason"] == "last"
+    assert row["source_protection_decision"]["approved"] == false
+    assert row["status_transition"]["from"] == "planned"
+    assert row["status_transition"]["to"] == "failed"
+  end
+
+  test "invalid planned rows retain review evidence without a protection decision" do
+    [row] =
+      Feedback.reconciliation([%{"id" => "bad", "type" => "observe", "metadata" => 2}], [])[
+        "rows"
+      ]
+
+    assert row["invalid_activity_input"] == true
+    assert row["invalid_activity_input_reason"] == "invalid_activity_shape"
+    assert row["status_transition"]["transition_type"] == "removed"
+    refute Map.has_key?(row, "source_protection_decision")
+  end
 end
