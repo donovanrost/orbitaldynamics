@@ -221,7 +221,7 @@ target relative to the natural stopping position, so a reversal can first
 carry the joint away from its target. The [trapezoidal speed profile](https://modernrobotics.northwestern.edu/nu-gm-book-resource/9-1-and-9-2-point-to-point-trajectories-part-2-of-2/)
 has continuous position and velocity. Acceleration can jump at switches.
 Only the achieved midpoint normal enters the cosine calculation. No load,
-reaction torque, flexibility, self-shadowing or deployment model is inferred
+reaction torque, flexibility or deployment model is inferred
 from the drive.
 
 Changing cadence changes the simulated drive and the energy quadrature.
@@ -343,7 +343,7 @@ The drive mount supplies the ordered axes, initial and park angles. Use
 See [linked thermal surfaces](thermal_resource.md) for absorbed heat.
 
 Rebuild the optional platform library with
-`packages/orbital_mission_analysis/native/platform/build` and load ABI 9 on
+`packages/orbital_mission_analysis/native/platform/build` and load ABI 10 on
 each worker. Compact finite-Sun replay batches supported stationary poses
 and constant-acceleration motion. Activity laws and unsupported intervals
 use scalar evaluation. The independent checker reconstructs normals from
@@ -359,7 +359,7 @@ block, omit `bus_efficiency`, `max_array_input_w` and all rated temperature,
 age and loss fields. Each panel keeps its area, normal and optional drive.
 Replace its `efficiency` and `rating` with `strings`. The area describes the
 incident-power evidence. Cell count sets the electrical scale. The installer
-must check that the strings fit on the panel.
+must check string fit unless [structural geometry](#structural-shading) supplies the active rectangles.
 
 From `packages/orbital_mission_reference`, this example assembles a generation
 map suitable for either storage model.
@@ -473,11 +473,11 @@ Replace a string's `temperature_k` with `temperature_node` to sample a
 `battery_resource_id` even without heaters. The link is one-way. Choose
 effective absorptance for the thermal study. Exported power is not subtracted
 automatically and shunt heat is not deposited. The model omits spectral and
-junction mismatch, reverse breakdown, hot spots, moving obstructions and controller
+junction mismatch, reverse breakdown, hot spots and controller
 dynamics.
 
 Compact fixed-panel replay batches stationary and moving spacecraft attitudes
-with either battery model on platform ABI 9. Articulated and network-paired
+with either battery model on platform ABI 10. Articulated and network-paired
 electrical arrays use scalar replay. Exact prefixes remain available.
 Route and idle reserve certificates can credit fixed panels with static masks
 and fixed temperatures. They check peak irradiance against the cell envelope
@@ -487,6 +487,164 @@ Moving phases receive zero credit. With fixed temperature and
 no drives the energy screen can replay the actual electrical model from an
 upper bound on stored Wh. The screen declines circuit and linked models. Reduced
 energy handoffs and the independent plan checker do not support this variant.
+
+### Structural shading
+
+Use the electrical installation in `SolarCell.configuration!/3` to place the
+active cells and any opaque structure. The catalog cell describes the diode.
+Its installation supplies the geometry. The separate rated-panel mount only
+specifies directions and cannot locate shadows. Starting with the example above,
+the following adds a small mast and lays out all 48 copies on a fixed panel.
+
+```elixir
+wiring = Map.merge(string, %{
+  "groups_m" => [[-0.4, -1.2, 0, -1.15], [0, -1.2, 0.4, -1.15]],
+  "cell_grid" => [8, 1], "copy_pitch_m" => [0, 0.05]
+})
+installed = Map.merge(panel, %{
+  "origin_body_m" => [0, 0, 0], "in_plane_body" => [0, 1, 0],
+  "outline_m" => [-0.4, -1.2, 0.4, 1.2], "strings" => [wiring]
+})
+mast = %{"id" => "mast", "frame" => "body", "shape" => "box",
+         "center_m" => [0.25, 0.43, 0], "axes" => [[0, 1, 0], [0, 0, 1]],
+         "size_m" => [0.08, 0.06, 0.12]}
+design = %{"panels" => [installed], "channels" => [channel],
+           "structure" => [mast], "group_illumination" => "minimum_cell"}
+search = %{"max_check_step_s" => 2, "time_tolerance_s" => 0.001,
+           "max_iterations" => 64, "max_evaluations" => 100000}
+generation = SolarCell.configuration!(record, design, Map.put(light, "event_search", search))
+```
+
+In a direct generation map, place `structure` and `group_illumination` alongside
+`electrical`. Omit both and all geometry fields to retain static masks alone.
+An empty structure list still makes each other panel an opaque two-sided plate.
+Linear and rated arrays reject structure.
+
+* Use metres. The zero-angle panel origin and unit u direction are in body
+  coordinates. The unit v direction is normal × u. Each joint needs a
+  `pivot_body_m` on its zero-angle axis. Both inner axis and pivot follow
+  the outer joint. Set an object's `frame` to a panel ID to express its
+  points and directions in that panel's moving (u, v, normal) coordinates.
+  The reserved frame name `body` uses the spacecraft coordinates directly.
+* Supply up to 32 objects with unique IDs. Boxes and plates take two
+  orthonormal axes and a center. Box depth follows the cross product.
+  A `plate` takes two side lengths. A `cylinder` takes `base_m`, unit
+  `axis`, `length_m` and `radius_m`. All dimensions are positive.
+* Rectangles use [u min, v min, u max, v max]. Give one active rectangle per
+  mask entry in series order. Copy k starts at k times the pitch, counting
+  from zero. All copies must fit the outline without overlapping and their
+  total active area must fit `area_m2`. At most 64 string copies are installed
+  across all panels. The two positive grid counts multiply to
+  `cells_per_group`. Cells tile the rectangle without gaps. Separate
+  rectangles can have gaps.
+* The parallel center ray is independent of the Earth's disk occultation.
+  Each solid is clipped to the front of the receiver before projection.
+  [Half-plane clipping](https://doi.org/10.1145/360767.360802) subtracts
+  overlapping silhouettes only once. A coplanar plate contributes nothing.
+  Cylinders use an enclosing regular prism with 16, 32, 64, 128 or 256 sides.
+  Choose the first giving radial excess r(sec(π/N) − 1) ≤ 0.1 mm, stopping
+  at 256. Assumptions record N and actual excess. Grazing incidence can
+  magnify this distance, so it gives no universal fraction tolerance.
+
+The electrical solver multiplies each static mask by the minimum cell lit
+fraction (`minimum_cell`) or their mean (`area_average`). For a one-cell
+bypass group these agree. For larger groups use the minimum for conservative
+regulated-power checks. At fixed current and conditioned temperature, write
+the required illumination as
+`f(u) = (I + I0 (exp(u/a) − 1)) / (IL − u/Rsh)`. Below the pole, on the
+nonnegative solution branch, both factors (numerator and reciprocal
+denominator) are nonnegative, increasing and convex. The inverse junction
+voltage is increasing and concave. The series resistance drop is fixed.
+Consequently n times the voltage at the minimum bounds the cell sum below,
+and n times the voltage at the mean bounds it above. The bypass clamp,
+series and parallel composition, fixed-voltage DET and maximization over the
+MPPT window preserve this order. This assumes the validated envelope,
+IL·Rsh > Voc > 0 and the model's dark-cell bypass convention. It brackets
+the tiled-cell model for the chosen silhouettes, excluding reverse breakdown,
+spectral mismatch and hot spots. For one dark cell among eight with the next
+group lit, independent per-cell inversion gave 9.348 W at peak versus bounds
+9.348–17.487 W. At 28 V it gave zero versus bounds 0–12.956 W.
+
+On a battery bus, increasing array current at every voltage cannot increase
+the first feasible discharge current at identical pack state, served load and
+latch. This says nothing about the shortfall maximum or different shedding
+decisions. Neither rule certifies reserve, SOC or thermal history. Structure
+disables energy screens, fixed-pose floors, reserve certificates and reduced
+handoffs. Linked temperature and battery heat still affect replay. Absorbed
+sunlight on thermal surfaces remains unshaded. Structural penumbra, diffuse
+light, reflections, deployment and interpenetrating hardware are excluded.
+
+Both Earth shadow models require `event_search` with structure. Each attitude
+segment is scanned for changes in positive shadow area on any active rectangle
+per panel. Bisection adds the estimated contact to every resource's mesh.
+Driven panels keep the original midpoint command for each parent interval,
+including through eclipse. The child intervals evaluate its achieved motion.
+Each level records `structural_contacts` with lower and upper bracket and
+estimate in seconds. Search exhaustion gives unknown. Short grazes or a pair
+of transitions between checks can escape detection. Use continuous pointing
+and avoid grazing incidence. The mesh locates panel entry and exit, leaving
+individual cell and bypass changes to cadence refinement.
+
+Full samples give `shadowed`, `active_lit_fraction` and `string_copies`
+with zero-based indices and per-group `area_fraction`, `minimum_cell_fraction`
+and `effective_mask`. Battery state accumulates `shadowed_s` by panel,
+including structural overlap during Earth eclipse. The fixed-panel native
+batch uses the same event edges and commits duration only with battery state.
+
+#### Reserve and contact examples
+
+The [synthetic test](../../test/orbital/mission_analysis/resource/shadow_test.exs)
+uses one 16-cell string, two eight-cell bypass groups on opposite halves of
+a square metre and a 0.5 × 1 m plate 1 m above it. At normal incidence,
+1,361 W/m² and 301 K, a one-hour hold draws 11 W from a 20 Wh initial
+charge with unit efficiencies, 30 Wh capacity and 18.5 Wh reserve.
+
+| Plate center u | Reduction | MPPT W | Final Wh | Reserve |
+| --- | --- | ---: | ---: | --- |
+| 0.25 m | Mean | 9.348 | 18.348 | Violated |
+| 0.50 m | Mean | 9.563 | 18.563 | Supported |
+| 0.50 m | Minimum | 0 | 9 | Violated |
+
+In the [cold-wing mission fixture](../../../orbital_bench/test/orbital/bench/plan_validation/electrical_array_test.exs),
+a 0.9 × 2.5 m cover 1 mm above the array changes the selected activity count
+from one to zero at a 22.75 Wh reserve. The array and battery are unchanged.
+
+The first placement bypasses an entire group. The second covers half of each
+group, leaving at least one dark cell in each. This illustrates why the shadow
+pattern matters, as in [NASA TM-106994](https://ntrs.nasa.gov/citations/19950023591).
+
+For a 5°/s attitude sweep from −40° to 60°, the projected plate moves by
+tan(angle) metres. Entry at −atan(0.5) and exit at 45° matched within 1 ms.
+A driven wing with the same relative geometry and 5°/s² acceleration adds
+0.5 s to both times. Transmission approaches unity on both sides of contact.
+Power can jump when a bus changes branch or sheds a load.
+
+| Midpoint step | Absolute Wh error without edges | With edges |
+| ---: | ---: | ---: |
+| 4 s | 0.000181 | 0.001560 |
+| 2 s | 0.001060 | 0.000237 |
+| 1 s | 0.000030 | 0.000063 |
+| 0.5 s | 0.000035 | 0.000049 |
+
+The reference used a 0.01 s step with edges and yielded 0.0590787424 Wh.
+Splitting locates contacts but need not reduce total error at every cadence.
+
+The [offline ray caster](../../dev/shadow_reference.py) uses seed 8191 and
+96 × 96 midpoint rays per cell. Only tiles crossed by a silhouette boundary
+can disagree with exact coverage. A convex boundary crosses each internal
+grid line at most twice, giving a conservative fraction allowance of 4/96
+per silhouette, added for overlaps. The empirical regression threshold is
+0.015 including the prism approximation. In 10,000 direction and angle
+combinations the largest absolute differences were 0.00812 for boxes,
+0.00867 for plates, 0.00844 for overlapping shadows, 0.00589 for moving
+wings and 0.00298 for a true circular cylinder. Coplanar plates gave zero.
+The normal tests read 96 saved cases. To repeat the full comparison from
+the repository root, run
+
+```sh
+uv run --with numpy python packages/orbital_mission_analysis/dev/shadow_reference.py --full > /tmp/rays.json
+SOLAR_RAY_REFERENCE=/tmp/rays.json tools/test --only-changed orbital_mission_analysis -- test/orbital/mission_analysis/resource/shadow_test.exs
+```
 
 ### Unregulated battery bus
 

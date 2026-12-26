@@ -723,4 +723,59 @@ defmodule Orbital.MissionAnalysis.Resource.ElectricalTest do
     assert short["shed_wh"] == 0
     assert r.metrics["bus_mode"] == "shortfall"
   end
+
+  # Reference each cell separately at a shared current, then bypass the
+  # series sum. The negative bracket exceeds seven open-circuit voltages.
+  defp resolved(groups) do
+    i0 = (0.53 - 2.72 / 900) / (:math.exp(2.72 / 0.081) - 1)
+
+    fn i ->
+      Enum.reduce(groups, -0.35 - 0.08 * i, fn cells, v ->
+        section =
+          if 0.0 in cells do
+            -0.5
+          else
+            Enum.sum_by(cells, fn f ->
+              bisect(
+                -32,
+                4,
+                fn x ->
+                  u = x + i * 0.08
+                  f * (0.53 - u / 900) - i - i0 * (:math.exp(u / 0.081) - 1)
+                end,
+                55
+              )
+            end)
+          end
+
+        v + max(-0.5, section)
+      end)
+    end
+  end
+
+  test "per-cell series inversion lies between geometric reductions at DET and global tracking" do
+    for factors <- [[0.0], [0.08], [0.45, 0.82], [0.16, 0.25, 0.51, 0.74], [0.9, 0.9]] do
+      cells = factors ++ List.duplicate(1.0, 8 - length(factors))
+      reference = resolved([cells, List.duplicate(1.0, 8)])
+
+      for ch <- [@det, @mppt] do
+        [low, high] =
+          for fraction <- [Enum.min(cells), Enum.sum(cells) / 8] do
+            {e, _} = prepare([%{@string | "mask" => [fraction, 1]}], [ch])
+            {w, _} = Electrical.evaluate(e, @sun, 1361, %{})
+            w
+          end
+
+        exact =
+          if ch == @det,
+            do: 28 * amps(reference, 28),
+            else: refine_peak(fn i -> i * reference.(i) end, 0, amps(reference, 0), 2048)
+
+        assert low <= exact + 1.0e-9 and exact <= high + 1.0e-9
+
+        if System.get_env("SOLAR_RAY_REFERENCE"),
+          do: IO.inspect({factors, ch["kind"], low, exact, high})
+      end
+    end
+  end
 end

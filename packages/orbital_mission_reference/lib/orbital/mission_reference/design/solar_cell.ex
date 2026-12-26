@@ -107,7 +107,8 @@ defmodule Orbital.MissionReference.Design.SolarCell do
       "not_represented" => [
         %{
           "id" => "junctions",
-          "description" => "One lumped diode without spectral mismatch or reverse breakdown.",
+          "description" =>
+            "One lumped diode per illumination group. Optional structural shadows reduce tiled cells to one fraction per bypass group. Spectral mismatch and reverse breakdown are excluded.",
           "conditions" => [],
           "properties" => ["spectral_response", "breakdown_voltage"]
         }

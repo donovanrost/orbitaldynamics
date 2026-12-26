@@ -118,7 +118,9 @@ defmodule Orbital.MissionAnalysis.Resource.ValidationRecords do
         "Single-diode current and voltage against independent bisection at 190, 301 and 405 K and five fluxes spanning 0–1700 W/m². DET, bypass knees and masked single and parallel MPPT voltage sweeps.",
         [
           @tests <>
-            "electrical_test.exs — implicit terminal equation, regulated and battery-bus DET and bypass knees, global tracking and parallel MPPT against independent sweeps"
+            "electrical_test.exs — implicit terminal equation, regulated and battery-bus DET and bypass knees, global tracking and parallel MPPT against independent sweeps",
+          @tests <>
+            "shadow_test.exs — structural transmission against independent rays, achieved-angle contacts and reserve reversals"
         ],
         %{
           "absolute_error" =>

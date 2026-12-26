@@ -214,7 +214,7 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
         _,
         _
       )
-      when peak == :unknown or is_map_key(solar, :drives), do: nil
+      when peak == :unknown or is_map_key(solar, :drives) or is_map_key(solar, :shadow), do: nil
 
   def route(%Battery.Session{storage: :equivalent_circuit}, _, _, _), do: nil
 

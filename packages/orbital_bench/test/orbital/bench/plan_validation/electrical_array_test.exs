@@ -136,4 +136,67 @@ defmodule Orbital.Bench.PlanValidation.ElectricalArrayTest do
 
     assert counts == [1, 0]
   end
+
+  test "an installed opaque cover reverses the cold wing booking" do
+    mission = load("reference_energy")
+    base = put_in(load("illumination_solar"), ["resources", "sample_steps_s"], [2])
+    path = ["resources", "assets", "demo-1", Access.at(0), "configuration"]
+    cfg = get_in(base, path)
+    env = Map.drop(cfg["generation"], ~w(kind panels bus_efficiency))
+
+    env =
+      Map.put_new(env, "event_search", %{
+        "max_check_step_s" => 2,
+        "time_tolerance_s" => 0.001,
+        "max_iterations" => 64,
+        "max_evaluations" => 100_000
+      })
+
+    s =
+      Map.merge(@string, %{
+        "count" => 48,
+        "cells_per_group" => 8,
+        "mask" => [1, 1],
+        "temperature_k" => 235,
+        "harness_ohm" => 0.08,
+        "blocking_v" => 0.35,
+        "groups_m" => [[-0.4, -1.2, 0, -1.15], [0, -1.2, 0.4, -1.15]],
+        "copy_pitch_m" => [0, 0.05],
+        "cell_grid" => [8, 1]
+      })
+
+    panel =
+      Map.merge(@panel, %{
+        "strings" => [s],
+        "origin_body_m" => [0, 0, 0],
+        "in_plane_body" => [0, 1, 0],
+        "outline_m" => [-0.4, -1.2, 0.4, 1.2]
+      })
+
+    cover = %{
+      "id" => "cover",
+      "shape" => "plate",
+      "frame" => panel["id"],
+      "center_m" => [0, 0, 0.001],
+      "size_m" => [0.9, 2.5],
+      "axes" => [[1, 0, 0], [0, 1, 0]]
+    }
+
+    counts =
+      for structure <- [[], [cover]] do
+        design = %{
+          "panels" => [panel],
+          "channels" => [@channel],
+          "group_illumination" => "minimum_cell",
+          "structure" => structure
+        }
+
+        g = SolarCell.configuration!(record(), design, env)
+        study = put_in(base, path, Map.merge(cfg, %{"generation" => g, "reserve_wh" => 22.75}))
+        report = Reference.run!(mission, study)
+        length(report["activities"])
+      end
+
+    assert counts == [1, 0]
+  end
 end

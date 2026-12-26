@@ -113,12 +113,45 @@ defmodule Orbital.MissionAnalysis.Resource.ShadowTest do
     assert det == 0.0
   end
 
+  test "panel events exclude inactive gaps and static masks still multiply each copy" do
+    c = config()
+
+    wire =
+      Map.merge(@string, %{
+        "groups_m" => [[0, 0, 0.4, 0.5], [0.6, 0, 1, 0.5]],
+        "mask" => [0.75, 0.75],
+        "count" => 2,
+        "cell_grid" => [2, 4],
+        "copy_pitch_m" => [0, 0.5]
+      })
+
+    c = put_in(c, ["panels", Access.at(0), "strings"], [wire])
+    plate = %{@plate | "center_m" => [0.5, 0.25, 1], "size_m" => [0.2, 0.5]}
+    {:ok, s, assumptions} = SolarArray.prepare(nil, nil, %{c | "structure" => [plate]})
+    assert Enum.any?(assumptions["limits"], &String.contains?(&1, "absorbed thermal sunlight"))
+    assert Shadow.flags(s.shadow, {0, 0, 1}, %{}) == [false]
+    assert Shadow.flags(s.shadow, {0.2, 0, 1}, %{}) == [true]
+    {[row], e} = Shadow.apply_masks(s.shadow, {0.2, 0, 1}, [%{"id" => "wing"}], s.electrical)
+    [first, second] = row["string_copies"]
+    assert_in_delta hd(first["groups"])["effective_mask"], 0.375, 1.0e-12
+    assert hd(second["groups"])["effective_mask"] == 0.75
+    assert length(hd(e.channels).strings) == 2
+    {_, clear} = Shadow.apply_masks(s.shadow, {0, 0, 1}, [%{"id" => "wing"}], s.electrical)
+    assert [%{count: 2, groups: [{16, 0.75}]}] = hd(clear.channels).strings
+  end
+
   test "invalid layouts fail before projection" do
     c = config()
 
     for bad <-
           [
             Map.delete(c, "event_search"),
+            Map.put(c, "event_search", nil),
+            Map.delete(c, "electrical") |> Map.put("bus_efficiency", 1),
+            Map.put(c, "group_illumination", "guess"),
+            put_in(c, ["structure", Access.at(0), "frame"], "unknown"),
+            put_in(c, ["structure", Access.at(0), "axes"], [[0, 0, 1], [0, 0, 1]]),
+            put_in(c, ["structure", Access.at(0), "size_m"], [0, 1]),
             %{c | "structure" => [@plate, @plate]},
             put_in(c, ["panels", Access.at(0), "area_m2"], 0.5),
             put_in(c, ["panels", Access.at(0), "in_plane_body"], [0, 0, 1])
@@ -134,6 +167,377 @@ defmodule Orbital.MissionAnalysis.Resource.ShadowTest do
               do: put_in(c, ["panels", Access.at(0), "strings", Access.at(0), k], v)
             ) do
       assert_raise ArgumentError, fn -> SolarArray.prepare(nil, nil, bad) end
+    end
+  end
+
+  defp reference_scene(kind) do
+    c = config()
+
+    box = %{
+      @plate
+      | "shape" => "box",
+        "id" => "box",
+        "size_m" => [0.4, 0.6, 0.5],
+        "center_m" => [1.1, 0.5, if(kind == 0, do: 0.4, else: 0)]
+    }
+
+    plate = %{
+      @plate
+      | "size_m" => [1, 1],
+        "center_m" => [0.5, 0.5, if(kind == 7, do: 0, else: 0.5)]
+    }
+
+    objects =
+      case kind do
+        i when i in [0, 1] ->
+          [box]
+
+        i when i in [2, 7] ->
+          [plate]
+
+        3 ->
+          [
+            %{
+              "id" => "boom",
+              "shape" => "cylinder",
+              "base_m" => [0.42, 0.39, 0.1],
+              "axis" => [0, 0, 1],
+              "radius_m" => 0.115,
+              "length_m" => 0.5,
+              "frame" => "body"
+            }
+          ]
+
+        4 ->
+          [plate, %{box | "center_m" => [0.4, 0.35, 0.2], "size_m" => [0.4, 0.6, 0.3]}]
+
+        _ ->
+          []
+      end
+
+    panels =
+      if kind in [5, 6] do
+        js =
+          for {axis, pivot} <-
+                Enum.take([{[0, 1, 0], [0.2, 0, 1]}, {[1, 0, 0], [0, 0.4, 1]}], kind - 4) do
+            %{
+              "axis_body" => axis,
+              "pivot_body_m" => pivot,
+              "min_deg" => -60,
+              "max_deg" => 60,
+              "initial_deg" => 0,
+              "park_deg" => 0,
+              "max_rate_deg_s" => 3,
+              "max_accel_deg_s2" => 1
+            }
+          end
+
+        c["panels"] ++
+          [
+            Map.merge(hd(c["panels"]), %{
+              "id" => "other",
+              "origin_body_m" => [0, 0, 1],
+              "drive" => %{"joints" => js}
+            })
+          ]
+      else
+        c["panels"]
+      end
+
+    {:ok, s, _} = SolarArray.prepare(nil, nil, %{c | "panels" => panels, "structure" => objects})
+    s.shadow
+  end
+
+  test "cell fractions match independent midpoint rays across structure and achieved hinges" do
+    file = System.get_env("SOLAR_RAY_REFERENCE", "test/support/shadow_reference.json")
+    %{"seed" => 8191, "grid" => 96, "rows" => rows} = File.read!(file) |> :json.decode()
+    cases = Map.new(0..7, &{&1, reference_scene(&1)})
+
+    errors =
+      for [kind, sun, angles, expected] <- rows do
+        [polys | _] = Shadow.project(cases[kind], List.to_tuple(sun), %{"other" => angles})
+
+        actual =
+          for y <- [0, 0.5], x <- [0, 0.5] do
+            {f, _} = Shadow.Polygon.fractions({{x, y, x + 0.5, y + 0.5}, 1, 1, 1}, polys)
+            f
+          end
+
+        error = Enum.zip_with(actual, expected, &abs(&1 - &2)) |> Enum.max()
+        assert error < 0.015, inspect({kind, sun, angles, expected, actual})
+        {kind, error}
+      end
+
+    if System.get_env("SOLAR_RAY_REFERENCE"),
+      do:
+        IO.inspect(
+          Enum.group_by(errors, &elem(&1, 0), &elem(&1, 1))
+          |> Map.new(fn {k, x} -> {k, Enum.max(x)} end),
+          label: "Maximum errors"
+        )
+  end
+
+  alias Orbital.Foundation.{CentralBody, Epoch, Frame, Pointing, Quaternion, StateVector}
+  alias Orbital.Astro.{Environment.FixedEnvironment, SphericalScene}
+  alias Orbital.MissionAnalysis.Resource.Battery
+
+  defp frame, do: Frame.new!(:toy, :toy, :inertial)
+
+  defp scene do
+    env =
+      FixedEnvironment.new!(frame(), Epoch.new!(0, :tai),
+        starts_at_s: 0,
+        ends_at_s: 4000,
+        sun_direction: {0, 0, 1},
+        rotation_rate_rad_s: 0,
+        rotation_angle_rad: 0
+      )
+
+    SphericalScene.new!(
+      CentralBody.new!(:toy, 1, equatorial_radius_km: 1),
+      frame(),
+      :tai,
+      {FixedEnvironment, env}
+    )
+  end
+
+  defp input(t, angle) do
+    %{
+      epoch_s: Epoch.to_seconds(Epoch.new!(t, :tai)),
+      pointing: Pointing.new!(frame(), Quaternion.increment({0, angle, 0})),
+      spacecraft_state: StateVector.new!({0, 0, 2}, {0, 0, 0}, Epoch.new!(t, :tai), frame()),
+      phase: "hold",
+      mode: %{"parameters" => %{"power_load_w" => 11}}
+    }
+  end
+
+  defp turning(c) do
+    j = %{
+      "axis_body" => [0, 1, 0],
+      "pivot_body_m" => [0.5, 0, 0],
+      "min_deg" => -60,
+      "max_deg" => 60,
+      "initial_deg" => -40,
+      "park_deg" => 55,
+      "max_rate_deg_s" => 5,
+      "max_accel_deg_s2" => 5
+    }
+
+    c
+    |> put_in(["panels", Access.at(0), "drive"], %{
+      "joints" => [j],
+      "command" => %{"kind" => "park"}
+    })
+    |> put_in(["structure", Access.at(0), "frame"], "wing")
+  end
+
+  test "contact brackets follow attitude and achieved hinge motion" do
+    for moving <- [false, true] do
+      c = if moving, do: turning(config()), else: config()
+      {:ok, s, _} = SolarArray.prepare(nil, scene(), c)
+      offset = if moving, do: 0.5, else: 0
+      sample = fn _, t, cache -> {input(t, if(moving, do: 0, else: -40 + 5 * t)), cache} end
+      {events, plans, _} = Shadow.Search.run(s, [{%{mode: %{}}, 0, 20}], sample, nil)
+      assert Enum.map(events, & &1["kind"]) == ["entry", "exit"]
+      assert length(plans) == if(moving, do: 1, else: 0)
+
+      for {event, angle} <- Enum.zip(events, [-:math.atan(0.5) * 180 / :math.pi(), 45]) do
+        expected = offset + (angle + 40) / 5
+        assert_in_delta event["epoch_s"], expected, 0.001
+        assert event["upper_s"] - event["lower_s"] <= 0.001
+
+        for delta <- [-1.0e-8, 1.0e-8] do
+          theta = (angle + delta) * :math.pi() / 180
+
+          {sun, angles} =
+            if moving,
+              do: {{0, 0, 1}, %{"wing" => [angle + delta]}},
+              else: {{-:math.sin(theta), 0, :math.cos(theta)}, %{}}
+
+          [polys] = Shadow.project(s.shadow, sun, angles)
+
+          assert_in_delta elem(Shadow.Polygon.fractions({{0, 0, 1, 1}, 1, 1, 1}, polys), 0),
+                          1,
+                          1.0e-9
+        end
+      end
+    end
+  end
+
+  test "the same obscured area changes reserve by wiring and illumination rule" do
+    for {x, rule} <- [{0.25, "area_average"}, {0.5, "area_average"}, {0.5, "minimum_cell"}] do
+      g = %{
+        config()
+        | "structure" => [%{@plate | "center_m" => [x, 0.5, 1]}],
+          "group_illumination" => rule
+      }
+
+      cfg = %{
+        "generation" => g,
+        "initial_wh" => 20,
+        "capacity_wh" => 30,
+        "reserve_wh" => 18.5,
+        "charge_efficiency" => 1,
+        "discharge_efficiency" => 1,
+        "phase_load_w" => %{"hold" => 0}
+      }
+
+      {:ok, s, _} = Battery.prepare(nil, scene(), cfg)
+      {:ok, next, result} = Battery.step(Battery.initial(s), input(1800, 0), 3600, s)
+      assert next["shadowed_s"] == %{"wing" => 3600.0}
+      expected = if x == 0.5 and rule == "area_average", do: :supported, else: :violated
+      assert Orbital.MissionAnalysis.Path.Result.outcome(result) == expected
+      assert result.metrics["generation_w"] <= s.generation_session.electrical.bound_peak
+
+      energy =
+        cond do
+          x == 0.25 -> 18.347976929296
+          rule == "area_average" -> 18.562741549158
+          true -> 9.0
+        end
+
+      assert_in_delta next["energy_wh"], energy, 1.0e-10
+      assert Battery.transfer(s, 0) == :unknown
+      assert Battery.reserve_bound(s, [], [], 0) == :unknown
+      assert SolarArray.fixed_pose_bound(s.generation_session, nil, nil, nil, nil) == :unknown
+    end
+  end
+
+  defp replay(g) do
+    cfg = %{
+      "generation" => g,
+      "initial_wh" => 20,
+      "capacity_wh" => 30,
+      "reserve_wh" => 18.5,
+      "charge_efficiency" => 1,
+      "discharge_efficiency" => 1,
+      "phase_load_w" => %{"hold" => 0}
+    }
+
+    {:ok, s, _} = Battery.prepare(nil, scene(), cfg)
+
+    model = %{
+      id: "pack",
+      session: s,
+      initial: Battery.initial(s),
+      module: Battery,
+      boundary_status: :complete,
+      assumptions: %{}
+    }
+
+    {:ok, other, _} =
+      Battery.prepare(nil, scene(), %{
+        cfg
+        | "generation" => %{"kind" => "constant", "power_w" => 11}
+      })
+
+    plain = %{model | id: "other", session: other, initial: Battery.initial(other)}
+
+    policy = %{
+      resources: %{
+        sample_steps_s: [20.0],
+        max_intervals_per_asset: 100,
+        max_evaluations: 500,
+        compact_replay: false
+      },
+      horizon: %{start: Epoch.new!(0, :tai), stop: Epoch.new!(20, :tai)}
+    }
+
+    mode = %{"name" => "hold", "parameters" => %{"power_load_w" => 11}}
+
+    seg = %{
+      mode: mode,
+      start: 0,
+      stop: 20,
+      scope: "terminal",
+      phase: "hold",
+      profile: Orbital.Attitude.Profile.hold(0, 20, {1, 0, 0, 0})
+    }
+
+    source = fn _, t -> {:ok, input(t, 0).spacecraft_state} end
+    cache = %{resource: %{policy: policy.resources, evaluations: 0}}
+
+    {:ok, r, _} =
+      Orbital.MissionAnalysis.Resource.Runner.sampled(
+        %{id: "asset"},
+        [seg],
+        [],
+        [model, plain],
+        policy,
+        source,
+        cache,
+        false
+      )
+
+    Orbital.MissionAnalysis.ReportData.encode(r)
+  end
+
+  test "shared mesh keeps the original command and fails closed on search exhaustion" do
+    g = turning(config())
+    r = replay(g)
+    assert r["status"] == "supported"
+    [a, b] = Enum.map(r["models"], &hd(&1["levels"]))
+    assert a["requested_interval_count"] == 3
+    assert Enum.map(a["samples"], & &1["ends_at_s"]) == Enum.map(b["samples"], & &1["ends_at_s"])
+    assert get_in(a, ["final_state", "arrays", "wing", "angles_deg"]) == [55.0]
+
+    assert_in_delta a["final_state"]["shadowed_s"]["wing"],
+                    (45 + :math.atan(0.5) * 180 / :math.pi()) / 5,
+                    0.001
+
+    assert replay(put_in(g, ["event_search", "max_evaluations"], 2))["status"] == "unknown"
+  end
+
+  test "contact refinement integrates the crossing against a fine midpoint reference" do
+    {:ok, s, _} = SolarArray.prepare(nil, scene(), config())
+    sample = fn _, t, ctx -> {input(t, -40 + 5 * t), ctx} end
+    {events, _, _} = Shadow.Search.run(s, [{%{}, 0, 20}], sample, nil)
+    edges = Enum.map(events, & &1["epoch_s"])
+
+    integrate = fn n, extra ->
+      grid = Enum.sort(for(i <- 0..n, do: 20 * i / n) ++ extra)
+
+      grid
+      |> Enum.chunk_every(2, 1, :discard)
+      |> Enum.sum_by(fn [a, b] ->
+        t = (a + b) / 2
+        {:ok, w, _} = SolarArray.evaluate(input(t, -40 + 5 * t), s)
+        w * (b - a) / 3600
+      end)
+    end
+
+    ref = integrate.(2000, edges)
+
+    for n <- [5, 10, 20, 40] do
+      errors = for cuts <- [[], edges], do: abs(integrate.(n, cuts) - ref)
+      if System.get_env("SOLAR_RAY_REFERENCE"), do: IO.inspect({20 / n, ref, errors})
+      if n == 40, do: assert(Enum.max(errors) < 0.0003)
+    end
+  end
+
+  if System.get_env("SOLAR_SHADOW_TIMING") do
+    test "bounded scalar timing" do
+      for count <- [1, 4], nu <- [1, 4, 16] do
+        objects =
+          for i <- 1..count, do: %{@plate | "id" => "plate-#{i}", "center_m" => [0.2 * i, 0.5, 1]}
+
+        {:ok, s, _} = SolarArray.prepare(nil, scene(), %{config() | "structure" => objects})
+
+        {us, _} =
+          :timer.tc(fn ->
+            for k <- 1..1000 do
+              [ps] = Shadow.project(s.shadow, {0.1 + k / 10000, 0.3, 1}, %{})
+              Shadow.Polygon.fractions({{0, 0, 1, 1}, nu, nu, 1}, ps)
+            end
+          end)
+
+        IO.inspect({count, nu * nu, us}, label: "objects, cells, ns/panel")
+      end
+
+      {:ok, s, _} = SolarArray.prepare(nil, scene(), turning(config()))
+      i = Map.merge(input(1, 0), %{arrays: SolarArray.Drive.initial(s.drives), duration_s: 2})
+      {us, _} = :timer.tc(fn -> for _ <- 1..1000, do: SolarArray.evaluate(i, s) end)
+      IO.inspect(us, label: "articulated ns/sample")
     end
   end
 end
