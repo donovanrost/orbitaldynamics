@@ -10,7 +10,10 @@ defmodule Orbital.MissionVerification.PlanValidation.Circuit do
     levels = model["levels"]
     panels = c["generation"]["panels"] || []
 
-    if is_map_key(model, :paired) or not is_number(c["temperature_k"]) or
+    if match?(
+         [%{"kind" => "battery_bus"} | _],
+         get_in(c, ["generation", "electrical", "channels"])
+       ) or is_map_key(model, :paired) or not is_number(c["temperature_k"]) or
          List.last(segments).b - hd(segments).a > 86400 or
          Enum.any?(panels, &Map.has_key?(&1, "drive")) or
          model["status"] != "supported" or levels == [] or

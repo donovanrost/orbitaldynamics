@@ -99,6 +99,15 @@ defmodule Orbital.Bench.PlanValidation.ElectricalArrayTest do
     end
   end
 
+  test "the independent regulated circuit checker declines a direct battery bus" do
+    channel = %{"kind" => "battery_bus", "id" => "bus"}
+    g = SolarCell.configuration!(record(), %{@design | "channels" => [channel]}, @light)
+    c = %{"storage" => "equivalent_circuit", "generation" => g}
+
+    assert {[%{"severity" => "unsupported", "code" => "battery_model_unsupported"}], %{}} =
+             Battery.verify(c, [], %{}, [], "battery")
+  end
+
   test "a cold wing clears the reserve with tracking and misses it at the hot end-of-life bus voltage" do
     mission = load("reference_energy")
     base = put_in(load("illumination_solar"), ["resources", "sample_steps_s"], [2])

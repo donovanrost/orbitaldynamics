@@ -57,7 +57,7 @@ struct Branch<'a> {
 }
 type Jet = (f64, f64, f64);
 
-fn root(mut a: f64, mut b: f64, mut x: f64, f: impl Fn(f64) -> (f64, f64)) -> f64 {
+pub(crate) fn root(mut a: f64, mut b: f64, mut x: f64, f: impl Fn(f64) -> (f64, f64)) -> f64 {
     for left in (1..=80).rev() {
         let (y, d) = f(x);
         if y > 0. {
@@ -379,5 +379,51 @@ impl Array {
             total += (accepted * ch.eff).min(ch.output);
         }
         (0. ..=1e12).contains(&total).then_some(total)
+    }
+}
+
+// A direct bus has one voltage, even across differently illuminated channels.
+// Build every string and its regime boundaries once per illumination sample.
+#[derive(NifMap)]
+pub(crate) struct Direct {
+    cell: Cell,
+    strings: Vec<Layout>,
+}
+pub(crate) struct Field<'a> {
+    strings: Vec<Branch<'a>>,
+    pub edges: Vec<f64>,
+}
+impl Direct {
+    pub fn field(
+        &self,
+        flux: f64,
+        ray: [f64; 3],
+        panels: &[Panel],
+        rotation: Option<motion::Rotation>,
+    ) -> Option<Field<'_>> {
+        let mut strings = Vec::with_capacity(self.strings.len());
+        let mut edges = Vec::with_capacity(self.strings.len());
+        for s in &self.strings {
+            let &((x, y, z), _) = panels.get(s.panel)?;
+            let normal = rotation.map_or([x, y, z], |rows| rows.map(|row| dot(row, [x, y, z])));
+            let cosine = dot(normal, ray).clamp(-1., 1.);
+            let g = flux * ((1. + self.cell.b) * cosine - self.cell.b).max(0.) * self.cell.optical;
+            let b = Branch::new(s, g, self.cell.limit)?;
+            if b.groups().len() == 1 {
+                edges.push(b.voltage(0.).0);
+            } else {
+                edges.push(b.cutoff);
+                edges.extend(b.knees[..b.groups().len()].iter().map(|k| k.0));
+            }
+            strings.push(b);
+        }
+        edges.sort_unstable_by(|a, b| b.total_cmp(a));
+        edges.dedup();
+        Some(Field { strings, edges })
+    }
+}
+impl Field<'_> {
+    pub fn current(&self, v: f64) -> Jet {
+        parallel(&self.strings, v)
     }
 }

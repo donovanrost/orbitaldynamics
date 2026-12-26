@@ -8,7 +8,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation do
   still contain unobserved crossings between epochs. Optional search_boundaries/2
   accepts the runtime state source for bounded geometric contact searches. Its
   evaluation budget is separate from resource midpoint stepping. Unknown is not
-  zero power.
+  zero power. Direct battery-bus generation supplies per-channel I–V curves
+  instead of a power value. The battery resolves them at its terminal voltage.
   """
   @doc "Stable artifact identifier of this resource generation model (lower_snake, dotted); never a module name."
   @callback id() :: String.t()
@@ -18,6 +19,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation do
   @callback search_boundaries(term(), Orbital.Events.EventSearch.Source.t()) ::
               {:ok, [number()], term()} | {:unknown, term()} | {:error, term()}
   @optional_callbacks search_boundaries: 2
+  @type source :: number() | {:battery_bus, [{map(), [map()]}]}
   @callback evaluate(map(), term()) ::
-              {:ok, number(), map()} | {:unknown, term()} | {:error, term()}
+              {:ok, source(), map()} | {:unknown, term()} | {:error, term()}
 end

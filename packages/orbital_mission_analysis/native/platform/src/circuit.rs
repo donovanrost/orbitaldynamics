@@ -201,6 +201,19 @@ impl Batch {
             histogram: (0, 0, 0, 0, 0),
         }
     }
+    fn commit(&mut self, next: State, end: f64) {
+        self.state = next;
+        self.low.0 = self.low.0.min(next.0);
+        self.high.0 = self.high.0.max(next.0);
+        self.low.1 = self.low.1.min(next.1);
+        self.high.1 = self.high.1.max(next.1);
+        self.high.2 = next.2;
+        self.low.3 = self.low.3.min(next.3);
+        self.high.3 = self.high.3.max(next.3);
+        self.high.4 = next.4;
+        self.count += 1;
+        self.last = end;
+    }
     pub fn advance(&mut self, c: &Cell, net: f64, end: f64, node: Option<f64>) -> Option<f64> {
         let temp = node.or(c.temperature)?;
         let n = c.z.len();
@@ -345,17 +358,7 @@ impl Batch {
             self.temperature_margin = Some(self.temperature_margin.unwrap_or(margin).min(margin));
             self.capability = Some(self.capability.unwrap_or(capability).min(capability));
         }
-        self.state = next;
-        self.low.0 = self.low.0.min(z);
-        self.high.0 = self.high.0.max(z);
-        self.low.1 = self.low.1.min(v);
-        self.high.1 = self.high.1.max(v);
-        self.high.2 = next.2;
-        self.low.3 = self.low.3.min(next.3);
-        self.high.3 = self.high.3.max(next.3);
-        self.high.4 = next.4;
-        self.count += 1;
-        self.last = end;
+        self.commit(next, end);
         match steps {
             1 => self.pieces.0 += 1,
             2..=8 => self.pieces.1 += 1,
@@ -372,3 +375,4 @@ impl Batch {
         Some(heat / dt)
     }
 }
+pub(crate) mod bus;

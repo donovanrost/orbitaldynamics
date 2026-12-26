@@ -4,10 +4,11 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
   and load the library without its platform extension on each planning VM.
   Unsupported inputs and unreserved work retain scalar callback order.
   """
-  alias Orbital.MissionAnalysis.Native.KernelV8, as: Kernel
+  alias Orbital.MissionAnalysis.Native.KernelV9, as: Kernel
   alias Orbital.Foundation.Frame
   alias Orbital.MissionAnalysis.Resource.Generation.SolarArray.Drive
   alias Orbital.MissionAnalysis.Resource.{NativeGrid, TerminalBound}
+  alias Orbital.MissionAnalysis.Resource.Battery.Bus
   alias Orbital.MissionAnalysis.Budget
   alias Orbital.MissionAnalysis.Screening
   alias Orbital.MissionAnalysis.Resource.{Battery, Generation.SolarArray}
@@ -101,6 +102,10 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
     {span, n} = Map.fetch!(grid.counts, {s.start, s.stop})
     c = ctx.session.configuration
 
+    if match?(%{"parameters" => %{"sheddable_w" => _}}, s.mode) and
+         not match?(%{direct: true}, ctx.session.circuit),
+       do: raise(ArgumentError, "sheddable_w requires battery bus")
+
     result =
       with true <- acc.last == s.start || :timeline,
            :enabled <- Budget.replay_gate(n),
@@ -131,6 +136,30 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
                   loads,
                   initial
                 )
+
+              %{circuit: %{direct: true}, generation_session: %{electrical: array}} ->
+                {cell, values} = initial
+                order = Map.get(c, "shed_order", [])
+                groups = Bus.loads(c, s.mode["parameters"], load)
+                shed = Enum.map(order, &state["shed_by_group_wh"][&1])
+
+                latch =
+                  if state["bus"]["segment"] == s.start, do: state["bus"]["latched"], else: 0
+
+                field = %{cell: array.cell, strings: Enum.flat_map(array.channels, & &1.strings)}
+
+                case Kernel.battery_bus(
+                       ctx.source,
+                       span,
+                       grid.edges,
+                       {ctx.model, field},
+                       pose,
+                       {(load + phase) * 1.0, groups},
+                       {cell, values, latch, shed, state["shed_wh"]}
+                     ) do
+                  nil -> nil
+                  %{batch: batch} = bus -> Map.put(batch, :bus, {bus, s})
+                end
 
               %{storage: :equivalent_circuit, generation_session: %{electrical: array}} ->
                 Kernel.electrical_circuit(
@@ -342,6 +371,61 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
 
   def initial(%{storage: :equivalent_circuit, circuit: c}, s),
     do: {c, List.to_tuple(Enum.map(@keys, &Map.fetch!(s, &1)))}
+
+  def merge(acc, %{bus: {bus, segment}} = r, session) do
+    acc = merge(acc, Map.delete(r, :bus), session)
+    old = acc.state["bus"]
+    order = Map.get(session.configuration, "shed_order", [])
+
+    state = %{
+      acc.state
+      | "shed_wh" => bus.total,
+        "shed_by_group_wh" => Map.new(Enum.zip(order, bus.shed)),
+        "bus" => %{
+          "segment" => segment.start,
+          "latched" => bus.latch,
+          "min_v" => min(old["min_v"], bus.min_v),
+          "max_v" => if(old["max_v"] == :null, do: bus.max_v, else: max(old["max_v"], bus.max_v))
+        }
+    }
+
+    margins =
+      Enum.reduce(
+        [
+          {"battery_reserve", bus.reserve_low - session.circuit.reserve, "1"},
+          {"battery_bus_load_shed", -bus.worst, "Wh"}
+        ],
+        acc.margins,
+        fn {key, x, unit}, m ->
+          Map.update(m, key, %{"margin" => x, "margin_unit" => unit}, fn old ->
+            %{old | "margin" => min(old["margin"], x)}
+          end)
+        end
+      )
+
+    acc = %{
+      acc
+      | state: state,
+        margins: margins,
+        extrema: put_in(acc.extrema, ["shed_wh", "max"], bus.total)
+    }
+
+    if bus.first do
+      {a, b, low, amount, groups} = bus.first
+
+      issue =
+        if acc.first_issue == :null do
+          checks = Bus.checks(low - session.circuit.reserve, 0.0, amount)
+          Bus.issue(segment, a, b, checks, Map.new(Enum.zip(order, groups)))
+        else
+          acc.first_issue
+        end
+
+      %{acc | first_issue: issue, statuses: Enum.uniq(["violated" | acc.statuses])}
+    else
+      acc
+    end
+  end
 
   def merge(acc, r, %{storage: :equivalent_circuit, circuit: c}) do
     for {bin, n} <- Enum.zip(~w(0 1 2_8 9_32 over_32), Tuple.to_list(r.histogram)),

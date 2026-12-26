@@ -117,6 +117,12 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       ThermalNetwork.Config.validate_mode!(s, parameters)
     end
 
+    for {_, %{"sheddable_w" => _} = params} <- modes do
+      for %{module: Battery, session: s} <- entries do
+        Battery.Bus.loads(s.configuration, params, params["power_load_w"])
+      end
+    end
+
     for {_, %{"array_commands" => commands}} <- modes do
       unless is_map(commands),
         do: raise(ArgumentError, "expected array commands keyed by panel ID")
@@ -1305,7 +1311,12 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
               {:cont, {%{acc | last: b, propagated: acc.propagated + 1}, charge(cache)}}
 
             {:ok, input, cache} ->
-              input = Map.merge(input, %{interval_start_s: a, interval_end_s: b})
+              input =
+                Map.merge(input, %{
+                  interval_start_s: a,
+                  interval_end_s: b,
+                  segment_start_s: segment.start
+                })
 
               input =
                 if not compact and
@@ -1344,9 +1355,23 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
               end
 
               issue =
-                if status != "supported" and acc.first_issue == :null,
-                  do: evidence,
-                  else: acc.first_issue
+                cond do
+                  status == "supported" or acc.first_issue != :null ->
+                    acc.first_issue
+
+                  compact and is_map_key(next, "bus") and is_number(result.metrics["shed_wh"]) and
+                      result.metrics["shed_wh"] > 0 ->
+                    Battery.Bus.issue(
+                      segment,
+                      a,
+                      b,
+                      result.checks,
+                      result.metrics["shed_by_group_wh"]
+                    )
+
+                  true ->
+                    evidence
+                end
 
               acc = %{
                 acc

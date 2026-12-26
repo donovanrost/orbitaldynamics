@@ -1,6 +1,6 @@
 defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
   @moduledoc """
-  Per-channel regulated direct transfer and ideal global tracking. One cell
+  Per-channel direct transfer and ideal global tracking. One cell
   technology per installation. Strings may span different thermal nodes and
   illuminated panels on the same channel.
   """
@@ -88,6 +88,11 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
     end
 
     channels = Enum.map(list(e["channels"], 8), &channel/1)
+    bus = Enum.any?(channels, &Map.has_key?(&1, :direct))
+
+    if bus and not Enum.all?(channels, &Map.has_key?(&1, :direct)),
+      do: raise(ArgumentError, "battery bus requires all channels to be direct")
+
     ids = Enum.map(channels, & &1.id)
 
     strings =
@@ -107,8 +112,12 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
         Map.put(ch, :strings, Enum.filter(strings, &(&1.channel == ch.id)))
       end)
 
-    {%{channels: channels, nodes: Enum.uniq(nodes), cell: c, bound_peak: bound_peak(channels, c)},
-     remaining(base, c)}
+    {%{
+       channels: channels,
+       nodes: Enum.uniq(nodes),
+       cell: c,
+       bound_peak: if(bus, do: :unknown, else: bound_peak(channels, c))
+     }, remaining(base, c)}
   end
 
   defp translated(c, t) do
@@ -198,6 +207,11 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
 
   defp condition(s, _, _), do: Map.put(s, :outside, true)
 
+  defp channel(%{"kind" => "battery_bus"} = m) do
+    fields(m, ~w(id kind))
+    %{id: A.id!(m["id"]), direct: true}
+  end
+
   defp channel(m) do
     kind = m["kind"]
 
@@ -286,7 +300,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
   def evaluate(e, panels, flux, temperatures, full \\ false) do
     c = e.cell
 
-    rows =
+    channels =
       for ch <- e.channels do
         strings =
           for s <- ch.strings do
@@ -302,6 +316,21 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
             Curve.string(s, g)
           end
 
+        {ch, strings}
+      end
+
+    case channels do
+      [{%{direct: true}, _} | _] ->
+        {{:battery_bus, channels}, %{"model" => "electrical_solar_array_v1"}}
+
+      _ ->
+        regulated(channels, full)
+    end
+  end
+
+  defp regulated(channels, full) do
+    rows =
+      for {ch, strings} <- channels do
         {v, i} =
           if ch.lo == ch.hi,
             do: {ch.lo, Curve.current(strings, ch.lo)},

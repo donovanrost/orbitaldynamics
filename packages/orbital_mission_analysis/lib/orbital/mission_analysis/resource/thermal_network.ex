@@ -339,7 +339,9 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
 
   defp electric(b, s, state, input, dt, load, sample) do
     input =
-      update_in(input, [:mode, "parameters", "power_load_w"], fn x ->
+      input
+      |> Map.put(:base_load_w, get_in(input, [:mode, "parameters", "power_load_w"]))
+      |> update_in([:mode, "parameters", "power_load_w"], fn x ->
         if is_number(x), do: x + load, else: x
       end)
 

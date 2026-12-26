@@ -9,7 +9,7 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
   """
   @behaviour Orbital.MissionAnalysis.Resource.Model
   alias Orbital.MissionAnalysis.Path.CheckResult
-  alias __MODULE__.Circuit
+  alias __MODULE__.{Circuit, Bus}
   alias Orbital.MissionAnalysis.Support
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Path.Result
@@ -197,6 +197,9 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
         _ -> energy_parameters(c)
       end
 
+    if is_nil(circuit) and Circuit.direct?(c),
+      do: raise(ArgumentError, "battery bus requires equivalent_circuit")
+
     unless is_map(c["phase_load_w"]) and Enum.all?(Map.keys(c["phase_load_w"]), &(&1 in @phases)),
       do: raise(ArgumentError, "invalid battery motion phase loads")
 
@@ -210,6 +213,14 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
 
     with {:ok, generation_session, assumptions} when is_map(assumptions) <-
            provider.prepare(asset, context, provider_config) do
+      if match?(%{direct: true}, circuit) !=
+           match?(%{electrical: %{channels: [%{direct: true} | _]}}, generation_session),
+         do:
+           raise(
+             ArgumentError,
+             "battery bus requires direct electrical generation and equivalent_circuit"
+           )
+
       assumptions =
         Orbital.Artifact.JsonSafety.normalize_input!(
           assumptions,
@@ -259,6 +270,17 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
   end
 
   defp assumptions(nil, base), do: base
+
+  defp assumptions(%{direct: true}, base) do
+    assumptions(:circuit, base)
+    |> Map.merge(%{
+      "transfer_architecture" => "unregulated_battery_bus",
+      "generation_scope" => "direct array, constant-power loads and ideal continuous shunt",
+      "integration" =>
+        "frozen midpoint illumination, interval-start temperatures, coupled terminal voltage and RC polarization"
+    })
+    |> put_in(["state_units", "shed_wh"], "bus Wh")
+  end
 
   defp assumptions(_, base),
     do: %{
@@ -338,6 +360,7 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
     )
   end
 
+  def initial(%Session{circuit: %{direct: true}, configuration: c}), do: Bus.initial(c)
   def initial(%Session{storage: :equivalent_circuit, configuration: c}), do: Circuit.initial(c)
 
   def initial(%Session{storage: :energy, configuration: c}),
@@ -358,6 +381,10 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
     c = session.configuration
     load = get_in(input, [:mode, "parameters", "power_load_w"])
     phase = c["phase_load_w"][input.phase]
+
+    if match?(%{mode: %{"parameters" => %{"sheddable_w" => _}}}, input) and
+         not match?(%{direct: true}, session.circuit),
+       do: raise(ArgumentError, "sheddable_w requires battery bus")
 
     cond do
       not session.known_parameters ->
@@ -418,6 +445,9 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
           end
 
         case generation do
+          {:ok, {:battery_bus, channels}, metrics} ->
+            Bus.step(state, session, input, dt, channels, metrics, load, phase)
+
           {:ok, generation, metrics} when is_map(metrics) ->
             Arguments.number!(generation, "generation bus power", 0, 1.0e12)
 

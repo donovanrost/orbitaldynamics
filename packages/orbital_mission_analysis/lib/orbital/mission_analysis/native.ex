@@ -1,4 +1,4 @@
-defmodule Orbital.MissionAnalysis.Native.KernelV8 do
+defmodule Orbital.MissionAnalysis.Native.KernelV9 do
   @moduledoc false
   @nifs [
     solar_contacts: 4,
@@ -6,6 +6,7 @@ defmodule Orbital.MissionAnalysis.Native.KernelV8 do
     replay: 7,
     electrical_replay: 7,
     electrical_circuit: 7,
+    battery_bus: 7,
     circuit: 7,
     thermal: 7,
     articulated: 7,
@@ -25,6 +26,7 @@ defmodule Orbital.MissionAnalysis.Native.KernelV8 do
   def thermal(_, _, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
   def circuit(_, _, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
   def electrical_replay(_, _, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
+  def battery_bus(_, _, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
   def electrical_circuit(_, _, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
   def replay(_, _, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
   def articulated(_, _, _, _, _, _, _), do: :erlang.nif_error(:nif_not_loaded)
@@ -48,20 +50,20 @@ defmodule Orbital.MissionAnalysis.Native do
   three position components and two angular margins in degrees (zero placeholders
   outside the domain). Only scalar replay produces published evidence.
   """
-  alias __MODULE__.KernelV8
+  alias __MODULE__.KernelV9
 
   @doc "Sample packed UTC epochs, returning 152-byte big-endian inertial and terrestrial state rows."
   def states(trajectory, times),
-    do: KernelV8.states(Orbital.Astro.Trajectory.handle(trajectory), times)
+    do: KernelV9.states(Orbital.Astro.Trajectory.handle(trajectory), times)
 
   def load!(path) do
-    :ok = KernelV8.load(path)
-    8 = KernelV8.abi_version()
+    :ok = KernelV9.load(path)
+    9 = KernelV9.abi_version()
     :ok
   end
 
   def available? do
-    KernelV8.abi_version() == 8
+    KernelV9.abi_version() == 9
   rescue
     ErlangError -> false
   end
@@ -80,8 +82,8 @@ defmodule Orbital.MissionAnalysis.Native do
   end
 
   @doc "Stop at the first flag, returning its index and code. Skip {offset, stride} or {0, 0}."
-  defdelegate check(anchors, params, start, step, count, verdict, skip), to: KernelV8
+  defdelegate check(anchors, params, start, step, count, verdict, skip), to: KernelV9
 
   @doc "Return the first zero-based tick needing scalar review (count if none), and the packed rows."
-  defdelegate diagnostics(anchors, params, start, step, count, verdict), to: KernelV8
+  defdelegate diagnostics(anchors, params, start, step, count, verdict), to: KernelV9
 end

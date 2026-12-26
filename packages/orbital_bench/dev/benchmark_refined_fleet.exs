@@ -298,6 +298,7 @@ study =
     limits = case kind do
       "mppt" -> %{"min_v" => 10, "max_v" => 60, "tracking_efficiency" => 0.99}
       "det_bus" -> %{"bus_v" => 29.887}
+      "battery_bus" -> %{}
     end
     string = %{"channel" => "main", "count" => 48, "cells_per_group" => 8,
       "mask" => [1, 1], "temperature_k" => 353, "harness_ohm" => 0.08,
@@ -310,6 +311,7 @@ study =
               [p] = g["panels"]
               panel = Map.take(p, ~w(id normal_body drive)) |> Map.merge(%{"area_m2" => 2.4, "strings" => [string]})
               channel = Map.merge(limits, %{"id" => "main", "kind" => kind, "conversion_efficiency" => g["bus_efficiency"]})
+              channel = if kind == "battery_bus", do: Map.take(channel, ~w(id kind)), else: channel
               Orbital.MissionReference.Design.SolarCell.configuration!(record,
                 %{"panels" => [panel], "channels" => [channel]}, Map.drop(g, ~w(panels kind bus_efficiency)))
             end)
@@ -328,6 +330,7 @@ study =
              |> File.read!() |> :json.decode()
     design = %{"series" => 7, "parallel" => Keyword.get(opts, :circuit_parallel, 4), "charge_converter_efficiency" => 0.9,
                "discharge_converter_efficiency" => 0.9}
+    design = if opts[:array_channel] == "battery_bus", do: Map.take(design, ~w(series parallel)), else: design
     linked = opts[:thermal] == "network"
 
     update_in(study, ["resources", "assets"], fn assets ->

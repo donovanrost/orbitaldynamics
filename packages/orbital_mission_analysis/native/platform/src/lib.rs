@@ -350,9 +350,9 @@ fn replay_store<S: Storage, const ELECTRICAL: bool>(
 }
 #[rustler::nif]
 fn abi_version() -> u32 {
-    8
+    9
 }
-rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV8");
+rustler::init!("Elixir.Orbital.MissionAnalysis.Native.KernelV9");
 
 #[cfg(test)]
 mod tests {

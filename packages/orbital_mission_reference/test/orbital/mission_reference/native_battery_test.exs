@@ -62,10 +62,10 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
           packed = for t <- bounds, into: <<>>, do: <<t::float-native>>
           expected = Enum.map(SampleMesh.epochs(a, b, step, bounds, :resource), &(&1 * 1.0))
 
-          assert Orbital.MissionAnalysis.Native.KernelV8.diagnostic_epochs({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV9.diagnostic_epochs({a, b, step}, packed) ===
                    expected
 
-          assert Orbital.MissionAnalysis.Native.KernelV8.stats({a, b, step}, packed) ===
+          assert Orbital.MissionAnalysis.Native.KernelV9.stats({a, b, step}, packed) ===
                    {length(expected) - 1,
                     Enum.chunk_every(expected, 2, 1, :discard)
                     |> Enum.map(fn [x, y] -> y - x end)
@@ -95,7 +95,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       for step <- [1.0e-6, 0.0001220703125] do
         expected = Enum.to_list(SampleMesh.epochs(a, b, step, [], :resource))
 
-        assert Orbital.MissionAnalysis.Native.KernelV8.diagnostic_epochs({a, b, step}, <<>>) ===
+        assert Orbital.MissionAnalysis.Native.KernelV9.diagnostic_epochs({a, b, step}, <<>>) ===
                  expected
       end
     end
@@ -608,6 +608,79 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       end)
     end
 
+    defp direct(c) do
+      circuit(c)
+      |> Map.drop(~w(charge_converter_efficiency discharge_converter_efficiency))
+      |> put_in(["generation", "electrical", "channels"], [
+        %{"id" => "main", "kind" => "battery_bus"}
+      ])
+    end
+
+    test "battery bus batches preserve polarization, shunt and shed latch through grid joins", %{
+      scene: scene
+    } do
+      f = {_, _, a, b} = fixture(scene, true, 240)
+
+      for masks <- [[[1, 1]], [[1, 0.2], [0, 0.8]]], load <- [0, 12, 400] do
+        c =
+          direct(electrical_config("det_bus", masks)) |> Map.put("shed_order", ["payload", "aux"])
+
+        seg = segment(a, b, load, "hold")
+
+        seg =
+          if load == 400,
+            do:
+              put_in(seg, [:mode, "parameters", "sheddable_w"], %{"payload" => 350, "aux" => 30}),
+            else: seg
+
+        {result, stages} =
+          Budget.with_stage_times(fn ->
+            compare(f, scene, config: c, segments: [seg], steps: [10.0], edges: [a + 21.75])
+          end)
+
+        assert stages["battery_native_hold"] == 25
+        {{%{"models" => [%{"levels" => [level]}]}, _, _}, _} = result
+        assert level["final_state"].value["bus"]["min_v"] > 0
+
+        if load == 400 do
+          assert level["status"] == "violated"
+
+          assert_in_delta level["final_state"].value["shed_by_group_wh"]["payload"],
+                          350 * 240 / 3600,
+                          1.0e-12
+        end
+      end
+    end
+
+    test "reserve crossing hands a latched segment back to scalar and the next segment resets", %{
+      scene: scene
+    } do
+      f = {_, _, a, b} = fixture(scene, true, 240)
+
+      c =
+        direct(electrical_config("det_bus", [[1, 1]]))
+        |> Map.merge(%{"shed_order" => ["payload"], "max_depth_of_discharge" => 0.06})
+
+      first =
+        put_in(segment(a, b - 10, 400, "hold"), [:mode, "parameters", "sheddable_w"], %{
+          "payload" => 350
+        })
+
+      segments = [first, segment(b - 10, b, 5, "activity")]
+
+      {result, stages} =
+        Budget.with_stage_times(fn ->
+          compare(f, scene, config: c, segments: segments, steps: [10.0])
+        end)
+
+      assert stages["battery_native_hold"] in 1..22
+      assert stages["battery_stop_battery_check"] >= 1
+      {{%{"models" => [%{"levels" => [level]}]}, _, _}, _} = result
+      state = level["final_state"].value
+      assert state["bus"]["latched"] == 0
+      assert_in_delta state["shed_wh"], 350 * 230 / 3600, 1.0e-12
+    end
+
     test "electrical channels retain exact energy and circuit prefixes through movement and eclipse",
          %{scene: scene} do
       f = {_, _, a, b} = fixture(scene, true, 2400)
@@ -623,7 +696,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       for kind <- ~w(det_bus mppt), masks <- [[[1, 1]], [[1, 0.2], [0, 0.8]], [[0.25, 1, 0.8]]] do
         c = put_in(electrical_config(kind, masks), ["phase_load_w", "slew_accelerate"], 5)
 
-        for cfg <- [c, circuit(c)] do
+        for cfg <- [c, circuit(c), direct(c)] do
           {_, stages} =
             Budget.with_stage_times(fn ->
               compare(f, scene, config: cfg, segments: segments, steps: [20.0], fold: :append)
@@ -708,6 +781,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       assert Map.get(stages, "electrical_terminal_bound_declined", 0) > 0
       assert Map.get(stages, "electrical_bound_declined", 0) > 0
       assert Map.get(stages, "battery_native_hold", 0) == 0
+      compare(f, scene, config: direct(c), steps: [30.0], segments: [segment(a, b, 12, "hold")])
       linked = electrical_config("mppt", [[1, 1]], node: "wing")
 
       network = %{
@@ -756,6 +830,15 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
         end)
 
       assert {{%{"status" => "supported"}, _, _}, _} = result
+
+      assert {{%{"status" => "supported"}, _, _}, _} =
+               compare(f, scene,
+                 config: direct(linked),
+                 models: fn m -> [m, net] end,
+                 steps: [30.0],
+                 segments: [seg]
+               )
+
       assert Map.get(stages, "electrical_thermal_native_declined", 0) > 0
       assert Map.get(stages, "thermal_native", 0) == 0
     end
@@ -1731,7 +1814,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
   else
     test "the optional library is absent by default" do
       assert_raise ErlangError, fn ->
-        Orbital.MissionAnalysis.Native.KernelV8.stats({0.0, 1.0, 1.0}, <<>>)
+        Orbital.MissionAnalysis.Native.KernelV9.stats({0.0, 1.0, 1.0}, <<>>)
       end
     end
   end

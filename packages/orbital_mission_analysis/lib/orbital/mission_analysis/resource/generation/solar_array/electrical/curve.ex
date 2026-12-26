@@ -39,7 +39,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical.Curv
 
   # All residuals cross from positive to negative. A Newton proposal outside
   # the bracket is discarded. Keep the final bisections for ill-conditioned knees.
-  defp root(lo, hi, x, f, left \\ 80) do
+  @doc false
+  def root(lo, hi, x, f, left \\ 80) do
     {y, d} = f.(x)
     {a, b} = if y > 0, do: {x, hi}, else: {lo, x}
     next = if d < 0, do: x - y / d, else: nil
@@ -184,7 +185,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical.Curv
     {max(0.0, i), 1.0 / p, -q / (p * p * p)}
   end
 
-  defp parallel(strings, v) do
+  @doc false
+  def parallel(strings, v) do
     Enum.reduce(strings, {0.0, 0.0, 0.0}, fn s, {i, d, d2} ->
       {x, p, q} = branch(s, v)
       {i + s.count * x, d + s.count * p, d2 + s.count * q}
@@ -250,6 +252,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical.Curv
     end)
   end
 
-  defp switches(%{knees: knees, cutoff: cutoff}), do: [cutoff | Enum.map(knees, &elem(&1, 0))]
-  defp switches(s), do: [elem(voltage(s, 0.0), 0)]
+  @doc false
+  def switches(%{knees: knees, cutoff: cutoff}), do: [cutoff | Enum.map(knees, &elem(&1, 0))]
+  def switches(s), do: [elem(voltage(s, 0.0), 0)]
 end

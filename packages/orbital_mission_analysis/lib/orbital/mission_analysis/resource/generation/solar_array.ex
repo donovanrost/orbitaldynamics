@@ -35,7 +35,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
 
         grid = for t <- times, into: <<>>, do: <<t::float-native>>
 
-        Native.KernelV8.solar_contacts(
+        Native.KernelV9.solar_contacts(
           Orbital.Astro.Trajectory.handle(prepared),
           grid,
           radii,
@@ -299,12 +299,16 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
            else:
              "fixed single-sided body-mounted panels; no deployment, hinge, mode-dependent inhibition or self-shadowing"
          ),
-         if(electrical?,
-           do:
-             "Single diode, static masks, fixed drops and regulated bus or global tracking. No spectral mismatch, tracker dynamics or thermal correction for exported power.",
-           else:
+         cond do
+           match?(%{electrical: %{channels: [%{direct: true} | _]}}, light) ->
+             "Single diode, static masks, fixed drops and direct battery bus. No controller dynamics or shunt heat."
+
+           electrical? ->
+             "Single diode, static masks, fixed drops and regulated bus or global tracking. No spectral mismatch, tracker dynamics or thermal correction for exported power."
+
+           true ->
              "rated linear power versus irradiance; constant study temperature and life factors; no IV curve or regulator dynamics"
-         ),
+         end,
          "midpoint power integration; finite-Sun contact search uses the runtime state source with explicit discovery limits; contact brackets do not bound integrated energy error"
        ]
      }}
@@ -746,7 +750,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
            }}
       end
 
-    Arguments.number!(watts, "solar bus generation", 0, 1.0e12)
+    unless match?({:battery_bus, _}, watts),
+      do: Arguments.number!(watts, "solar bus generation", 0, 1.0e12)
 
     electrical =
       if states,

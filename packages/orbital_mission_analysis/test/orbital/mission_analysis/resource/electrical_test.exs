@@ -407,4 +407,301 @@ defmodule Orbital.MissionAnalysis.Resource.ElectricalTest do
       assert_raise ArgumentError, fn -> SolarArray.prepare(nil, nil, bad) end
     end
   end
+
+  alias Orbital.MissionAnalysis.Resource.Battery
+  alias Battery.{Bus, Circuit}
+  alias Orbital.MissionAnalysis.CircuitFixture
+  @direct %{"kind" => "battery_bus", "id" => "main"}
+  defp direct_config do
+    g = %{
+      "kind" => "solar_array",
+      "shadow_model" => "cylindrical_point_sun",
+      "solar_irradiance_w_m2" => 1361,
+      "panels" => [@panel],
+      "electrical" => %{"cell" => @cell, "channels" => [@direct]}
+    }
+
+    CircuitFixture.config()
+    |> Map.drop(~w(charge_converter_efficiency discharge_converter_efficiency))
+    |> Map.merge(%{"series" => 8, "generation" => g, "shed_order" => ["payload", "aux"]})
+  end
+
+  test "direct wiring rejects converters, mixed channels, double counting and energy shortcuts" do
+    c = direct_config()
+    {:ok, s, a} = Battery.prepare(nil, nil, c)
+    assert a["transfer_architecture"] == "unregulated_battery_bus"
+    assert Battery.reserve_bound(s, [], [], 0) == :unknown
+    assert Battery.phase_bounds(s, [], [], 0, 0) == :unknown
+    assert Battery.transfer(s, 0) == :unknown
+    assert Battery.extend_transfer(nil, nil, 0, 1, s) == :unknown
+    assert SolarArray.fixed_pose_bound(s.generation_session, nil, nil, nil, nil) == :unknown
+
+    for bad <- [
+          Map.put(c, "charge_converter_efficiency", 1),
+          Map.put(c, "shed_order", ["a", "a"]),
+          put_in(c, ["generation", "electrical", "channels"], [@direct, @mppt]),
+          put_in(c, ["generation", "electrical", "channels"], [Map.put(@direct, "bus_v", 24)])
+        ] do
+      assert_raise ArgumentError, fn -> Battery.prepare(nil, nil, bad) end
+    end
+
+    for group <- [%{"bad" => 1}, %{"aux" => -1}, %{"aux" => 8, "payload" => 4}] do
+      assert_raise ArgumentError, fn -> Bus.loads(c, %{"sheddable_w" => group}, 10) end
+    end
+
+    assert_raise ArgumentError, fn ->
+      Bus.loads(CircuitFixture.config(), %{"sheddable_w" => %{}}, 1)
+    end
+  end
+
+  # Independent voltage-grid search. The nested bisections above invert the
+  # implicit terminal diode law, without calling the production string solver.
+  defp reference_point(z, t, source, load, groups, k) do
+    r = if t >= 298, do: 0.1, else: 0.3 - 0.2 * (t - 263) / 35
+    x = 3 + z
+    high = if t < 273 or z == 1, do: x, else: min(4.0, x + r)
+    low = max(3.0, x - r)
+    h = fn v -> 8 * v * (4 * amps(source, 8 * v) + (x - v) / r) - load end
+
+    clamp =
+      cond do
+        high == x -> :blocked
+        x + r > 4 -> :cv
+        true -> :cc
+      end
+
+    cond do
+      h.(high) >= 0 ->
+        {high, (x - high) / r, clamp, k}
+
+      true ->
+        step = (high - low) / 128
+
+        case Enum.find(1..128, fn j -> h.(high - j * step) >= 0 end) do
+          nil when groups != [] ->
+            reference_point(z, t, source, load - hd(groups), tl(groups), k + 1)
+
+          nil ->
+            {low, (x - low) / r, :shortfall, k}
+
+          j ->
+            v = bisect(high - j * step, high - (j - 1) * step, h, 52)
+            {v, (x - v) / r, :coupled, k}
+        end
+    end
+  end
+
+  @tag timeout: 120_000
+  test "coupled current, shunt, taper and ordered shedding agree with independent terminal inversion" do
+    cell = Circuit.prepare(direct_config())
+
+    modes =
+      for mask <- [[1, 1], [1, 0.18]],
+          g <- [0, 5, 1361],
+          t <- [263, 273, 298, 320],
+          z <- [0.0, 0.05, 0.3, 0.6, 0.95, 1.0],
+          {load, groups} <- [{9.0, []}, {65.0, [25.0, 30.0]}] do
+        s = %{sample(mask, 301, g) | count: 4}
+        p = Bus.point(Bus.prepare(cell, t, [s], load, groups), z, 0.0, 0)
+        {v, i, mode, k} = reference_point(z, t, oracle(mask, 301, g), load, groups, 0)
+        assert_in_delta p.v, 8 * v, 8 * v * 1.0e-9
+        close(p.i, i)
+        assert {p.mode, p.latch} == {mode, k}
+        mode
+      end
+
+    assert Enum.sort(Enum.uniq(modes)) == Enum.sort([:cc, :cv, :coupled, :shortfall, :blocked])
+  end
+
+  test "a blocking transition separates two power peaks and four roots" do
+    cell = %{Circuit.prepare(direct_config()) | min_v: 0.1, discharge_a: 40.0}
+    {e, _} = prepare([%{@string | "cells_per_group" => 4, "mask" => [1], "count" => 20}])
+    s = Curve.string(hd(hd(e.channels).strings), 1361)
+    power = fn v -> v * ((3.6 - v / 8) / 0.1 + Curve.current([s], v)) end
+
+    assert Enum.map([28.8, 14.4, 10.6, 9.0, 0.8], &(power.(&1) > 250)) == [
+             false,
+             true,
+             false,
+             true,
+             false
+           ]
+
+    # The array is blocked at the highest-voltage root.
+    p = Bus.point(Bus.prepare(cell, 298, [s], 250, []), 0.6, 0.0, 0)
+    assert_in_delta p.v, (28.8 + :math.sqrt(28.8 * 28.8 - 4 * 0.8 * 250)) / 2, 1.0e-10
+    p = Bus.point(Bus.prepare(cell, 298, [s], 270, []), 0.6, 0.0, 0)
+    assert p.i > 18
+    assert_in_delta power.(p.v), 270, 1.0e-9
+  end
+
+  test "highest voltage root, bare-pack tangency, direction split and shortfall maximum" do
+    cell = Circuit.prepare(direct_config())
+    cell = %{cell | min_v: 0.1, discharge_a: 40.0, ns: 1.0}
+    point = fn watts -> Bus.point(Bus.prepare(cell, 298, [], watts, []), 0.6, 0.0, 0) end
+    # 3.6 i - 0.1 i² = 26 has roots 10 and 26 A.
+    assert_in_delta point.(26).i, 10, 1.0e-10
+    assert_in_delta point.(32.4).i, 18, 1.0e-6
+    assert_in_delta point.(33).i, 18, 1.0e-10
+    assert point.(33).mode == :shortfall
+    assert_in_delta point.(0).i, 0, 1.0e-12
+    assert catch_throw(Bus.point(Bus.prepare(cell, 298, [], 0, []), 0.6, 4.0, 0)) == :domain
+    m = Bus.prepare(Circuit.prepare(direct_config()), 298, [], 2.0, [])
+    assert catch_throw(Bus.point(m, 0.0, 0.05, 0)) == :domain
+    assert catch_throw(Bus.point(m, 1.0, -0.09, 0)) == :domain
+  end
+
+  # For this integration check set both solar resistances in series to zero.
+  # Then the terminal diode law is explicit and RK4 needs one bisection per stage.
+  defp rates({z, v}) do
+    i0 = (0.53 - 2.72 / 900) / (:math.exp(2.72 / 0.081) - 1)
+
+    i =
+      bisect(
+        -1.0,
+        1.0,
+        fn i ->
+          bus = 8 * (3 + z - v - 0.1 * i)
+          u = bus / 16
+          30 / bus - i - (0.53 - u / 900 - i0 * (:math.exp(u / 0.081) - 1))
+        end,
+        52
+      )
+
+    {-i / 3600, (i - v / 0.05) / 600}
+  end
+
+  defp add({z, v}, {dz, dv}, h), do: {z + h * dz, v + h * dv}
+
+  defp integrate(h) do
+    Enum.reduce(1..round(300 / h), {0.6, 0.0}, fn _, s ->
+      a = rates(s)
+      b = rates(add(s, a, h / 2))
+      c = rates(add(s, b, h / 2))
+      d = rates(add(s, c, h))
+      s |> add(a, h / 6) |> add(b, h / 3) |> add(c, h / 3) |> add(d, h / 6)
+    end)
+  end
+
+  defp replay_bus(c, string, steps, load) do
+    {:ok, session, _} = Battery.prepare(nil, nil, c)
+    input = %{mode: %{"parameters" => %{"power_load_w" => load}}}
+
+    Enum.reduce(steps, {Battery.initial(session), nil}, fn dt, {state, prior} ->
+      {:ok, next, result} =
+        Bus.step(state, session, input, dt, [{%{id: "main"}, [string]}], %{}, load, 0)
+
+      if prior, do: assert(result.metrics["bus_start_v"] === prior.metrics["terminal_v"])
+      {next, result}
+    end)
+  end
+
+  test "coupled polarization converges against step-doubled RK4 and joins exactly" do
+    {z, v} = integrate(0.125)
+    {z2, v2} = integrate(0.25)
+    assert_in_delta z, z2, 1.0e-12
+    assert_in_delta v, v2, 1.0e-12
+
+    c =
+      put_in(direct_config(), ["cell", "rc"], %{
+        "capacitance_f" => 600,
+        "resistance_ohm" => [0.05, 0.05, 0.05]
+      })
+
+    string = %{sample([1, 1], 301, 1361) | r: 0.0, block: 0.0}
+
+    errors =
+      for h <- [60, 10, 2, 0.5] do
+        steps = List.duplicate(h, round(300 / h))
+        {s, _} = replay_bus(c, string, steps, 30)
+        {split, _} = replay_bus(c, string, Enum.flat_map(steps, &[&1 / 3, 2 * &1 / 3]), 30)
+        {abs(s["soc"] - z), abs(s["polarization_v"] - v), abs(s["soc"] - split["soc"])}
+      end
+
+    for [{a, b, d}, {x, y, e}] <- Enum.chunk_every(errors, 2, 1, :discard) do
+      assert x < a and y < b and e < d
+    end
+
+    {ez, ev, _} = List.last(errors)
+    assert ez < 1.0e-7 and ev < 1.0e-7
+  end
+
+  test "regulated conversion losses flip the reserve decision for the same pack and field" do
+    c = Map.put(direct_config(), "max_depth_of_discharge", 0.45)
+    s = sample([1, 1], 301, 1361)
+    {direct, dr} = replay_bus(c, s, List.duplicate(10, 36), 28)
+
+    regulated =
+      c
+      |> Map.drop(["shed_order"])
+      |> Map.merge(%{
+        "charge_converter_efficiency" => 0.9,
+        "discharge_converter_efficiency" => 0.9
+      })
+      |> put_in(["generation", "electrical", "channels"], [
+        %{@det | "conversion_efficiency" => 0.9}
+      ])
+
+    {:ok, session, _} = Battery.prepare(nil, nil, regulated)
+    net = 28 * Curve.current([s], 28) * 0.9 - 28
+
+    {fixed, fr} =
+      Enum.reduce(1..36, {Battery.initial(session), nil}, fn _, {s, _} ->
+        {:ok, s, r} = Circuit.step(s, session.circuit, 298, net, 10)
+        {s, r}
+      end)
+
+    assert_in_delta direct["soc"], 0.5536607997, 1.0e-9
+    assert_in_delta fixed["soc"], 0.5418995517, 1.0e-9
+    assert hd(dr.checks).status == :supported
+    assert hd(fr.checks).status == :violated
+  end
+
+  test "CV shunt closes terminal work and blocked charge spills all usable array power" do
+    c = Map.put(direct_config(), "initial_soc", 0.95)
+    s = %{sample([1, 1], 301, 1361) | count: 4}
+    {state, result} = replay_bus(c, s, [360], 0)
+    assert result.metrics["bus_mode"] == "cv"
+    assert result.metrics["terminal_v"] == 32
+    assert_in_delta state["soc"], 1 - 0.05 / :math.exp(1), 1.0e-12
+    input_wh = 32 * Curve.current([s], 32) / 10
+    assert_in_delta state["curtailed_wh"], input_wh - 32 * (state["soc"] - 0.95), 1.0e-10
+    assert_in_delta result.metrics["shunted_w"], state["curtailed_wh"] * 10, 1.0e-10
+    {blocked, r} = replay_bus(Map.put(c, "temperature_k", 263), s, [360], 10)
+    assert r.metrics["bus_mode"] == "blocked"
+    assert blocked["soc"] == 0.95
+    assert_in_delta r.metrics["shunted_w"], r.metrics["generation_w"] - 10, 1.0e-10
+  end
+
+  test "a discharge crossing sheds only the needed group and stays latched when light returns" do
+    c = direct_config()
+    {:ok, session, _} = Battery.prepare(nil, nil, c)
+
+    input = %{
+      mode: %{
+        "parameters" => %{"power_load_w" => 27.5, "sheddable_w" => %{"payload" => 8, "aux" => 4}}
+      },
+      segment_start_s: 0.0
+    }
+
+    step = fn state, feed, g, dt ->
+      channels = [{%{id: "main"}, [sample([1, 1], 301, g)]}]
+      Bus.step(state, session, feed, dt, channels, %{}, 27.5, 0)
+    end
+
+    {:ok, next, r} = step.(Battery.initial(session), input, 0, 360)
+    assert r.metrics["shed_groups"] == ["payload"]
+    assert next["shed_wh"] > 0 and next["shed_wh"] < 0.8
+    assert next["unserved_wh"] == 0
+    {:ok, lit, r} = step.(next, input, 1361, 60)
+    assert r.metrics["shed_groups"] == ["payload"]
+    assert_in_delta lit["shed_wh"] - next["shed_wh"], 8 / 60, 1.0e-12
+    {:ok, reset, r} = step.(lit, %{input | segment_start_s: 420.0}, 1361, 60)
+    assert r.metrics["shed_groups"] == []
+    assert reset["shed_wh"] == lit["shed_wh"]
+    {short, r} = replay_bus(c, sample([1, 1], 301, 0), [10], 100)
+    assert short["unserved_wh"] > 0
+    assert short["shed_wh"] == 0
+    assert r.metrics["bus_mode"] == "shortfall"
+  end
 end

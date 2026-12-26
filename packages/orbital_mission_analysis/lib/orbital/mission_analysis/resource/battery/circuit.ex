@@ -1,6 +1,6 @@
 defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
   @moduledoc """
-  A regulated, balanced series/parallel pack. Positive cell current discharges.
+  A balanced series/parallel pack. Positive cell current discharges.
   Tables are row-major in temperature, then state of charge.
   """
   alias Orbital.Foundation.Arguments, as: A
@@ -8,11 +8,32 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
   alias Orbital.MissionAnalysis.Path.{CheckResult, Result}
   alias Orbital.MissionAnalysis.Resource.Battery.Ageing
 
+  def direct?(%{
+        "generation" => %{"electrical" => %{"channels" => [%{"kind" => "battery_bus"} | _]}}
+      }), do: true
+
+  def direct?(_), do: false
+
   def prepare(c) do
+    direct = direct?(c)
+
+    fields =
+      if direct,
+        do: Map.keys(Map.take(c, ["shed_order"])),
+        else: ~w(charge_converter_efficiency discharge_converter_efficiency)
+
+    order = Map.get(c, "shed_order", [])
+
+    unless is_list(order) and Enum.uniq(order) == order,
+      do: raise(ArgumentError, "expected unique shed_order")
+
+    Enum.each(order, &A.id!/1)
+
     Support.fields!(
       c,
       ~w(storage cell series parallel initial_soc max_depth_of_discharge
-      charge_converter_efficiency discharge_converter_efficiency phase_load_w generation) ++
+      phase_load_w generation) ++
+        fields ++
         Map.keys(Map.take(c, ~w(temperature_k usage initial_polarization_v))),
       "circuit battery"
     )
@@ -95,8 +116,17 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
       discharge_a: A.positive!(p["discharge_a"], "discharge current"),
       cw: window(p["charge_window_k"], t),
       dw: window(p["discharge_window_k"], t),
-      ec: A.number!(c["charge_converter_efficiency"], "charge efficiency", 1.0e-12, 1),
-      ed: A.number!(c["discharge_converter_efficiency"], "discharge efficiency", 1.0e-12, 1),
+      direct: direct,
+      ec:
+        if(direct,
+          do: 1.0,
+          else: A.number!(c["charge_converter_efficiency"], "charge efficiency", 1.0e-12, 1)
+        ),
+      ed:
+        if(direct,
+          do: 1.0,
+          else: A.number!(c["discharge_converter_efficiency"], "discharge efficiency", 1.0e-12, 1)
+        ),
       reserve: 1.0 - A.number!(c["max_depth_of_discharge"], "depth", 0, 1),
       temperature: temp
     }
@@ -165,7 +195,8 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
   defp lerp(a, b, f), do: a + (b - a) * f
   defp at(xs, i, f), do: lerp(elem(xs, i), elem(xs, i + 1), f)
 
-  defp properties(m, z) do
+  @doc false
+  def properties(m, z) do
     {i, f} = bracket(m.z, z)
     k = m.row * tuple_size(m.z) + i
     r = lerp(at(m.rs, k, f), at(m.rs, k + tuple_size(m.z), f), m.fraction)
@@ -215,9 +246,10 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
     {i, if(limited, do: reason, else: :power), u, r, e, j, available}
   end
 
-  defp relax(%{rp: r}, _, _, _) when r == 0, do: {0.0, 0.0, 0.0}
+  @doc false
+  def relax(%{rp: r}, _, _, _) when r == 0, do: {0.0, 0.0, 0.0}
 
-  defp relax(m, v, i, h) do
+  def relax(m, v, i, h) do
     a = i * m.rp
     b = v - a
     d = decay(h / m.tau)
@@ -241,7 +273,8 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
     :domain -> :unknown
   end
 
-  defp operating_point(m, temp, net) do
+  @doc false
+  def operating_point(m, temp, net) do
     unless is_number(temp) and temp >= elem(m.t, 0) and temp <= elem(m.t, tuple_size(m.t) - 1),
       do: throw(:domain)
 
@@ -337,7 +370,8 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
     :domain -> unknown(state)
   end
 
-  defp unknown(state),
+  @doc false
+  def unknown(state),
     do:
       {:ok, state,
        Result.build(
@@ -345,7 +379,8 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
          %{}
        )}
 
-  defp check(id, x, unit),
+  @doc false
+  def check(id, x, unit),
     do: %CheckResult{
       id: id,
       status: if(x < 0, do: :violated, else: :supported),
@@ -379,7 +414,8 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
   # During CV, R i + v = U - Vmax. Differentiating gives a homogeneous
   # two-state linear system in (i,v). Evaluate its two real decay modes
   # and use terminal work minus capacitor storage to integrate both losses.
-  defp taper(m, v, i, r, j, h) do
+  @doc false
+  def taper(m, v, i, r, j, h) do
     za = elem(m.z, j)
     zb = elem(m.z, j + 1)
     k = (elem(properties(m, zb), 0) - elem(properties(m, za), 0)) / (zb - za) / m.q

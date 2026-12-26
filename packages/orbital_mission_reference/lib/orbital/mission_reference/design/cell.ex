@@ -1,7 +1,7 @@
 defmodule Orbital.MissionReference.Design.Cell do
   @moduledoc """
   Assemble an attributed cell record into a battery configuration.
-  The installation supplies series and parallel counts and converter efficiencies.
+  The installation supplies series and parallel counts and, for a regulated bus, converter efficiencies.
   The study supplies initial SOC, depth policy, temperature, loads and generation.
   """
   alias Orbital.Components.Record
@@ -28,7 +28,10 @@ defmodule Orbital.MissionReference.Design.Cell do
 
     Orbital.Foundation.Arguments.fields!(
       design,
-      ~w(series parallel charge_converter_efficiency discharge_converter_efficiency),
+      if(Circuit.direct?(study),
+        do: ~w(series parallel),
+        else: ~w(series parallel charge_converter_efficiency discharge_converter_efficiency)
+      ),
       "pack"
     )
 
