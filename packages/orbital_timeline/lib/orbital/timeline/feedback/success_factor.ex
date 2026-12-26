@@ -238,6 +238,10 @@ defmodule Orbital.Timeline.Feedback.SuccessFactor do
     end)
   end
 
-  defp value(nil, _key), do: nil
-  defp value(map, key), do: Map.get(map, key)
+  defp value(map, key) do
+    case map do
+      %{^key => value} -> value
+      _ -> nil
+    end
+  end
 end

@@ -57,15 +57,11 @@ defmodule Orbital.Timeline.Feedback do
     OperationalFeedbackProvenance,
     OperationalFeedbackSummary,
     ProviderResult,
-    ReconciliationCommunicationsEvidence,
-    ReconciliationIdentity,
+    ReconciliationFields,
     ReconciliationLifecycleEvidence,
-    ReconciliationObservationEvidence,
     ReconciliationOutcomeEvidence,
     ReconciliationPlanEvidence,
     ReconciliationRealizedIngressEvidence,
-    ReconciliationResourceEvidence,
-    ReconciliationStationCalendarEvidence,
     ReconciliationTimingEvidence,
     RealizedFeedbackValidation,
     RealizedIdentity,
@@ -696,7 +692,44 @@ defmodule Orbital.Timeline.Feedback do
     |> compact_map()
   end
 
-  defp planned_row(activity, timeline_row) do
+  defp planned_row(activity, timeline_row), do: project_plan(activity, timeline_row)
+
+  @integrity ~w(
+    timeline_integrity_status timeline_integrity_issue_count timeline_integrity_issue_types
+    timeline_integrity_issues missing_dependency_activity_ids missing_dependency_timeline_ids
+    dependency_cycle_activity_ids dependency_cycle_timeline_ids
+    dependency_order_violation_activity_ids dependency_order_violation_timeline_ids
+    exclusivity_violation_activity_ids exclusivity_violation_timeline_ids
+    exclusivity_violation_group
+  )
+  @planned_fields @integrity ++ ~w(
+    timeline_id timeline_identity operational_kind direction ground_station_id target_id
+    source_window_id source_window_type dependency_activity_ids dependency_timeline_ids
+    exclusive_with_activity_ids exclusive_with_timeline_ids scheduler_handoff_status
+    scheduler_handoff_type scheduler_handoff_id scheduler_handoff_contract
+    has_scheduler_handoff required_operator_action operator_action_reason
+    superseded_required_operator_action superseded_operator_action_reason
+    approval_status approved locked
+  )
+  @context_fields @integrity ++ ~w(
+    timeline_id direction ground_station_id spacecraft_id target_id resource_id target_priority
+    source_window_id timeline_identity maneuver_success_factor maneuver_success_factor_source status
+  )
+  @overridden @context_fields ++
+                ~w(activity_id activity_type scenario_id approval_status
+    command_authority_status required_authority command_safety_status command_authorized command_safety_checked)
+  @factor_inputs ~w(contact_success_factor contact_success_factor_source throughput_model
+    command_success_factor command_success_factor_source observation_success_factor
+    observation_success_factor_source observation_success observation_result completed_fraction
+    feedback_weight feedback_sample_weight sample_weight confidence_weight feedback_weight_source
+    feedback_sample_weight_source sample_weight_source confidence_weight_source
+    maneuver_success_factor maneuver_success_factor_source) |> Map.from_keys(true)
+  @volume_inputs ~w(collection_id collection product_id data_product_id product_ids data_product_ids
+    payload_id payload instrument_id instrument planned_data_volume_mb data_volume_mb
+    estimated_data_volume_mb estimated_storage_mb estimated_downlink_mb required_downlink_mb
+    estimated_throughput_mb throughput_model) |> Map.from_keys(true)
+
+  defp project_plan(activity, timeline_row) do
     activity_id = required_id!(activity, "id")
 
     shared =
@@ -705,117 +738,104 @@ defmodule Orbital.Timeline.Feedback do
       |> Map.merge(activity_execution_uncertainty_context(activity))
       |> Map.merge(operational_context(activity))
       |> Map.merge(thermal_context(activity))
-      |> Map.merge(planned_product_context(activity))
+      |> Map.merge(maneuver_delta_v_context(activity))
+      |> Map.merge(
+        if Sparse.present?(activity, @volume_inputs),
+          do: planned_product_context(activity),
+          else: %{}
+      )
 
-    Sparse.map(%{
-      "normalized_status" => timeline_row["status"],
-      "approval_status" => timeline_row["approval_status"],
-      "approved" => timeline_row["approved"],
-      "locked" => timeline_row["locked"],
-      "id" => activity_id,
-      "type" => Map.get(activity, "type"),
-      "source_activity" => activity,
-      "status" => Map.get(activity, "status"),
-      "starts_at_s" =>
-        Map.get(timeline_row, "starts_at_s") ||
-          first_number(activity, ["starts_at_s", "start_s"]),
-      "ends_at_s" =>
-        Map.get(timeline_row, "ends_at_s") ||
-          first_number(activity, ["ends_at_s", "end_s"]),
-      "timeline_id" => Map.get(timeline_row, "timeline_id"),
-      "timeline_identity" => Map.get(timeline_row, "timeline_identity"),
-      "operational_kind" => Map.get(timeline_row, "operational_kind"),
-      "direction" => Map.get(timeline_row, "direction"),
-      "ground_station_id" => Map.get(timeline_row, "ground_station_id"),
-      "spacecraft_id" => activity_spacecraft_id(activity),
-      "target_id" => Map.get(timeline_row, "target_id"),
-      "resource_id" => first_identifier(activity, ["resource_id", "resource"]),
-      "target_priority" =>
-        first_number(activity, ["target_priority", ["metadata", "target_priority"]]),
-      "source_window_id" => Map.get(timeline_row, "source_window_id"),
-      "source_window_type" => Map.get(timeline_row, "source_window_type"),
-      "contact_success_factor" =>
-        first_unit_interval_number(activity, [
-          "contact_success_factor",
-          ["metadata", "contact_success_factor"],
-          ["throughput_model", "contact_success_factor"]
-        ]),
-      "contact_success_factor_source" =>
-        Map.get(activity, "contact_success_factor_source") ||
-          get_in(activity, ["metadata", "contact_success_factor_source"]) ||
-          get_in(activity, ["throughput_model", "confidence_source"]),
-      "command_success_factor" =>
-        first_unit_interval_number(activity, [
-          "command_success_factor",
-          ["metadata", "command_success_factor"]
-        ]),
-      "command_success_factor_source" =>
-        Map.get(activity, "command_success_factor_source") ||
-          get_in(activity, ["metadata", "command_success_factor_source"]),
-      "observation_success_factor" => realized_observation_success_factor(activity),
-      "observation_success_factor_source" => realized_observation_success_factor_source(activity),
-      "observation_success" => Map.get(activity, "observation_success"),
-      "observation_result" =>
-        provider_result_artifact_value(Map.get(activity, "observation_result")),
-      "feedback_weight" => normalized_feedback_weight(activity),
-      "feedback_weight_source" => normalized_feedback_weight_source(activity),
-      "maneuver_success_factor" =>
-        first_unit_interval_number(activity, [
-          "maneuver_success_factor",
-          ["metadata", "maneuver_success_factor"]
-        ]),
-      "maneuver_success_factor_source" =>
-        Map.get(activity, "maneuver_success_factor_source") ||
-          get_in(activity, ["metadata", "maneuver_success_factor_source"]),
-      "delta_v_km_s" => maneuver_delta_v(activity),
-      "delta_v_magnitude_km_s" => vector_norm(maneuver_delta_v(activity)),
-      "dependency_activity_ids" => Map.get(timeline_row, "dependency_activity_ids"),
-      "dependency_timeline_ids" => Map.get(timeline_row, "dependency_timeline_ids"),
-      "exclusive_with_activity_ids" => Map.get(timeline_row, "exclusive_with_activity_ids"),
-      "exclusive_with_timeline_ids" => Map.get(timeline_row, "exclusive_with_timeline_ids"),
-      "scheduler_handoff_status" => Map.get(timeline_row, "scheduler_handoff_status"),
-      "scheduler_handoff_type" => Map.get(timeline_row, "scheduler_handoff_type"),
-      "scheduler_handoff_id" => Map.get(timeline_row, "scheduler_handoff_id"),
-      "scheduler_handoff_contract" => Map.get(timeline_row, "scheduler_handoff_contract"),
-      "has_scheduler_handoff" => Map.get(timeline_row, "has_scheduler_handoff"),
-      "required_operator_action" => Map.get(timeline_row, "required_operator_action"),
-      "operator_action_reason" => Map.get(timeline_row, "operator_action_reason"),
-      "superseded_required_operator_action" =>
-        Map.get(timeline_row, "superseded_required_operator_action"),
-      "superseded_operator_action_reason" =>
-        Map.get(timeline_row, "superseded_operator_action_reason"),
-      "timeline_integrity_status" => Map.get(timeline_row, "timeline_integrity_status"),
-      "timeline_integrity_issue_count" => Map.get(timeline_row, "timeline_integrity_issue_count"),
-      "timeline_integrity_issue_types" => Map.get(timeline_row, "timeline_integrity_issue_types"),
-      "timeline_integrity_issues" => Map.get(timeline_row, "timeline_integrity_issues"),
-      "missing_dependency_activity_ids" =>
-        Map.get(timeline_row, "missing_dependency_activity_ids"),
-      "missing_dependency_timeline_ids" =>
-        Map.get(timeline_row, "missing_dependency_timeline_ids"),
-      "dependency_cycle_activity_ids" => Map.get(timeline_row, "dependency_cycle_activity_ids"),
-      "dependency_cycle_timeline_ids" => Map.get(timeline_row, "dependency_cycle_timeline_ids"),
-      "dependency_order_violation_activity_ids" =>
-        Map.get(timeline_row, "dependency_order_violation_activity_ids"),
-      "dependency_order_violation_timeline_ids" =>
-        Map.get(timeline_row, "dependency_order_violation_timeline_ids"),
-      "exclusivity_violation_activity_ids" =>
-        Map.get(timeline_row, "exclusivity_violation_activity_ids"),
-      "exclusivity_violation_timeline_ids" =>
-        Map.get(timeline_row, "exclusivity_violation_timeline_ids"),
-      "exclusivity_violation_group" => Map.get(timeline_row, "exclusivity_violation_group"),
-      "source_activity_context" =>
-        source_activity_context(activity_id, activity, timeline_row, shared),
-      "planned_data_volume_mb" => planned_data_volume_mb(activity),
-      "estimated_throughput_mb" =>
-        first_number(activity, [
-          "estimated_throughput_mb",
-          "estimated_downlink_mb",
-          ["metadata", "estimated_throughput_mb"],
-          ["metadata", "estimated_downlink_mb"],
-          ["throughput_model", "estimated_throughput_mb"]
-        ])
-    })
-    |> Map.merge(shared)
+    row =
+      timeline_row
+      |> Map.take(@planned_fields)
+      |> Map.merge(
+        Sparse.map(%{
+          "normalized_status" => timeline_row["status"],
+          "id" => activity_id,
+          "type" => activity["type"],
+          "source_activity" => activity,
+          "status" => activity["status"],
+          "starts_at_s" =>
+            timeline_row["starts_at_s"] || first_number(activity, ["starts_at_s", "start_s"]),
+          "ends_at_s" =>
+            timeline_row["ends_at_s"] || first_number(activity, ["ends_at_s", "end_s"]),
+          "spacecraft_id" => activity_spacecraft_id(activity),
+          "resource_id" => first_identifier(activity, ["resource_id", "resource"]),
+          "target_priority" =>
+            first_number(activity, ["target_priority", ["metadata", "target_priority"]]),
+          "planned_data_volume_mb" => shared["data_volume_mb"],
+          "estimated_throughput_mb" =>
+            first_number(activity, [
+              "estimated_throughput_mb",
+              "estimated_downlink_mb",
+              ["metadata", "estimated_throughput_mb"],
+              ["metadata", "estimated_downlink_mb"],
+              ["throughput_model", "estimated_throughput_mb"]
+            ])
+        })
+      )
+      |> Map.merge(planned_factors(activity))
+
+    # An absent source value also clears a normalized alias in this context.
+    context =
+      (timeline_row["activity_context"] || %{})
+      |> Map.drop(@overridden)
+      |> Map.merge(Map.take(row, @context_fields))
+      |> Map.merge(
+        Sparse.map(%{
+          "activity_id" => activity_id,
+          "activity_type" => activity["type"],
+          "scenario_id" => activity["scenario_id"],
+          "approval_status" => activity["approval_status"]
+        })
+      )
+      |> Map.merge(shared)
+      |> compact_map()
+
+    row |> Map.merge(shared) |> Map.put("source_activity_context", context)
+  end
+
+  defp planned_factors(activity) do
+    if Sparse.present?(activity, @factor_inputs) do
+      Sparse.map(%{
+        "contact_success_factor" =>
+          first_unit_interval_number(activity, [
+            "contact_success_factor",
+            ["metadata", "contact_success_factor"],
+            ["throughput_model", "contact_success_factor"]
+          ]),
+        "contact_success_factor_source" =>
+          Map.get(activity, "contact_success_factor_source") ||
+            get_in(activity, ["metadata", "contact_success_factor_source"]) ||
+            get_in(activity, ["throughput_model", "confidence_source"]),
+        "command_success_factor" =>
+          first_unit_interval_number(activity, [
+            "command_success_factor",
+            ["metadata", "command_success_factor"]
+          ]),
+        "command_success_factor_source" =>
+          Map.get(activity, "command_success_factor_source") ||
+            get_in(activity, ["metadata", "command_success_factor_source"]),
+        "observation_success_factor" => realized_observation_success_factor(activity),
+        "observation_success_factor_source" =>
+          realized_observation_success_factor_source(activity),
+        "observation_success" => Map.get(activity, "observation_success"),
+        "observation_result" =>
+          provider_result_artifact_value(Map.get(activity, "observation_result")),
+        "feedback_weight" => normalized_feedback_weight(activity),
+        "feedback_weight_source" => normalized_feedback_weight_source(activity),
+        "maneuver_success_factor" =>
+          first_unit_interval_number(activity, [
+            "maneuver_success_factor",
+            ["metadata", "maneuver_success_factor"]
+          ]),
+        "maneuver_success_factor_source" =>
+          Map.get(activity, "maneuver_success_factor_source") ||
+            get_in(activity, ["metadata", "maneuver_success_factor_source"])
+      })
+    else
+      %{}
+    end
   end
 
   defp realized_row(activity, source_activity, invalid_sections) do
@@ -882,57 +902,6 @@ defmodule Orbital.Timeline.Feedback do
 
   defp put_invalid_realized_feedback_sections(row, invalid_sections),
     do: RealizedFeedbackValidation.put_invalid_realized_feedback_sections(row, invalid_sections)
-
-  defp source_activity_context(activity_id, activity, timeline_row, shared) do
-    (Map.get(timeline_row, "activity_context") || %{})
-    |> Map.merge(%{
-      "activity_id" => activity_id,
-      "timeline_id" => Map.get(timeline_row, "timeline_id"),
-      "activity_type" => Map.get(activity, "type"),
-      "scenario_id" => Map.get(activity, "scenario_id"),
-      "status" => Map.get(activity, "status"),
-      "approval_status" => Map.get(activity, "approval_status"),
-      "direction" => Map.get(timeline_row, "direction"),
-      "ground_station_id" => Map.get(timeline_row, "ground_station_id"),
-      "spacecraft_id" => activity_spacecraft_id(activity),
-      "target_id" => Map.get(timeline_row, "target_id"),
-      "resource_id" => first_identifier(activity, ["resource_id", "resource"]),
-      "target_priority" =>
-        first_number(activity, ["target_priority", ["metadata", "target_priority"]]),
-      "source_window_id" => Map.get(timeline_row, "source_window_id"),
-      "timeline_identity" => Map.get(timeline_row, "timeline_identity"),
-      "timeline_integrity_status" => Map.get(timeline_row, "timeline_integrity_status"),
-      "timeline_integrity_issue_count" => Map.get(timeline_row, "timeline_integrity_issue_count"),
-      "timeline_integrity_issue_types" => Map.get(timeline_row, "timeline_integrity_issue_types"),
-      "timeline_integrity_issues" => Map.get(timeline_row, "timeline_integrity_issues"),
-      "missing_dependency_activity_ids" =>
-        Map.get(timeline_row, "missing_dependency_activity_ids"),
-      "missing_dependency_timeline_ids" =>
-        Map.get(timeline_row, "missing_dependency_timeline_ids"),
-      "dependency_cycle_activity_ids" => Map.get(timeline_row, "dependency_cycle_activity_ids"),
-      "dependency_cycle_timeline_ids" => Map.get(timeline_row, "dependency_cycle_timeline_ids"),
-      "dependency_order_violation_activity_ids" =>
-        Map.get(timeline_row, "dependency_order_violation_activity_ids"),
-      "dependency_order_violation_timeline_ids" =>
-        Map.get(timeline_row, "dependency_order_violation_timeline_ids"),
-      "exclusivity_violation_activity_ids" =>
-        Map.get(timeline_row, "exclusivity_violation_activity_ids"),
-      "exclusivity_violation_timeline_ids" =>
-        Map.get(timeline_row, "exclusivity_violation_timeline_ids"),
-      "exclusivity_violation_group" => Map.get(timeline_row, "exclusivity_violation_group"),
-      "maneuver_success_factor" =>
-        first_unit_interval_number(activity, [
-          "maneuver_success_factor",
-          ["metadata", "maneuver_success_factor"]
-        ]),
-      "maneuver_success_factor_source" =>
-        Map.get(activity, "maneuver_success_factor_source") ||
-          get_in(activity, ["metadata", "maneuver_success_factor_source"])
-    })
-    |> Map.merge(maneuver_delta_v_context(activity))
-    |> Map.merge(shared)
-    |> compact_map()
-  end
 
   defp realized_activity_context(id, planned_activity_id, timeline_id, status, activity) do
     Sparse.map(%{
@@ -1231,10 +1200,8 @@ defmodule Orbital.Timeline.Feedback do
       },
       :maps.to_list(execution_uncertainty_context)
     )
-    |> ReconciliationCommunicationsEvidence.append(planned, realized)
-    |> ReconciliationIdentity.append(planned, realized)
+    |> ReconciliationFields.append(planned, realized)
     |> ReconciliationLifecycleEvidence.append(planned, realized)
-    |> ReconciliationObservationEvidence.append(planned, realized)
     |> ReconciliationOutcomeEvidence.append(
       realized,
       feedback_kind,
@@ -1243,15 +1210,13 @@ defmodule Orbital.Timeline.Feedback do
     )
     |> ReconciliationPlanEvidence.append(planned)
     |> ReconciliationRealizedIngressEvidence.append(realized)
-    |> ReconciliationResourceEvidence.append(planned, realized)
-    |> ReconciliationStationCalendarEvidence.append(planned, realized)
     |> ReconciliationTimingEvidence.append(planned, realized, timing_variance_threshold_s)
     |> ExecutionUncertainty.append(planned, realized)
     |> SuccessFactor.append(planned, realized)
     |> Throughput.append(planned, realized)
     |> :maps.from_list()
     |> put_duplicate_realized_feedback(realized_matches)
-    |> ReconciliationIdentity.put_mismatch_summary()
+    |> ReconciliationFields.put_mismatch_summary()
     |> put_operational_feedback_exclusion()
   end
 
@@ -1270,8 +1235,12 @@ defmodule Orbital.Timeline.Feedback do
 
   defp stable_scalar_identifier(value), do: FeedbackAggregation.stable_identifier(value)
 
-  defp value(nil, _key), do: nil
-  defp value(map, key), do: Map.get(map, key)
+  defp value(map, key) do
+    case map do
+      %{^key => value} -> value
+      _ -> nil
+    end
+  end
 
   defp source_activity_value(%{} = source_activity, primary_key, fallback_key) do
     Map.get(source_activity, primary_key) || Map.get(source_activity, fallback_key)
@@ -1419,12 +1388,6 @@ defmodule Orbital.Timeline.Feedback do
   defp execution_uncertainty_reconciliation_context(planned, realized) do
     ExecutionUncertainty.reconciliation_context(planned, realized)
   end
-
-  defp maneuver_delta_v(activity) do
-    ExecutionUncertainty.maneuver_delta_v(activity)
-  end
-
-  defp vector_norm(value), do: ExecutionUncertainty.vector_norm(value)
 
   defp realized_observation_success_factor(activity) do
     SuccessFactor.observation(activity, @provider_result_map_value_keys)

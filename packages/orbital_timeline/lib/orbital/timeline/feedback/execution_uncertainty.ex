@@ -85,7 +85,7 @@ defmodule Orbital.Timeline.Feedback.ExecutionUncertainty do
   end
 
   def maneuver_delta_v(activity) do
-    first_value(activity, [
+    Orbital.Timeline.Feedback.RealizedIdentity.first_value(activity, [
       "delta_v_km_s",
       "actual_delta_v_km_s",
       "executed_delta_v_km_s",
@@ -211,8 +211,12 @@ defmodule Orbital.Timeline.Feedback.ExecutionUncertainty do
   defp missing?(%{"execution_uncertainty_status" => "missing"}), do: true
   defp missing?(_context), do: false
 
-  defp value(nil, _key), do: nil
-  defp value(map, key), do: Map.get(map, key)
+  defp value(map, key) do
+    case map do
+      %{^key => value} -> value
+      _ -> nil
+    end
+  end
 
   defp delta(actual, planned) when is_number(actual) and is_number(planned), do: actual - planned
   defp delta(_actual, _planned), do: nil
@@ -225,43 +229,6 @@ defmodule Orbital.Timeline.Feedback.ExecutionUncertainty do
   defp match_status(_planned, realized) when realized in [nil, "", []], do: "planned_only"
   defp match_status(value, value), do: "matched"
   defp match_status(_planned, _realized), do: "mismatch"
-
-  defp first_value(map, keys) do
-    Enum.reduce_while(keys, nil, fn key, _value ->
-      metadata = Map.get(map, "metadata") || Map.get(map, :metadata) || %{}
-
-      case fetch_key_or_atom(map, key) do
-        {:ok, nil} -> first_value_from_metadata(metadata, key)
-        {:ok, value} -> {:halt, value}
-        :error -> first_value_from_metadata(metadata, key)
-      end
-    end)
-  end
-
-  defp first_value_from_metadata(metadata, key) do
-    case fetch_key_or_atom(metadata, key) do
-      {:ok, nil} -> {:cont, nil}
-      {:ok, value} -> {:halt, value}
-      :error -> {:cont, nil}
-    end
-  end
-
-  defp fetch_key_or_atom(map, key) when is_map(map) do
-    case Map.fetch(map, key) do
-      {:ok, value} -> {:ok, value}
-      :error when is_binary(key) -> fetch_existing_atom_key(map, key)
-      :error -> :error
-    end
-  end
-
-  defp fetch_key_or_atom(_map, _key), do: :error
-
-  defp fetch_existing_atom_key(map, key) do
-    atom_key = String.to_existing_atom(key)
-    Map.fetch(map, atom_key)
-  rescue
-    ArgumentError -> :error
-  end
 
   defp stringify_keys(value), do: ArtifactValue.stringify_keys(value)
 

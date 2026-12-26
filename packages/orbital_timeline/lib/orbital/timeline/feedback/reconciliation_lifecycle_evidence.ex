@@ -70,7 +70,7 @@ defmodule Orbital.Timeline.Feedback.ReconciliationLifecycleEvidence do
 
   defp feedback_source_activity_context(nil), do: nil
 
-  defp feedback_source_activity_context(planned) do
+  defp feedback_source_activity_context(%{"invalid_activity_input" => true} = planned) do
     (value(planned, "source_activity_context") || %{})
     |> Map.merge(%{
       "command_authority_status" => value(planned, "command_authority_status"),
@@ -82,6 +82,12 @@ defmodule Orbital.Timeline.Feedback.ReconciliationLifecycleEvidence do
     |> ArtifactValue.compact_map()
   end
 
-  defp value(nil, _key), do: nil
-  defp value(map, key), do: Map.get(map, key)
+  defp feedback_source_activity_context(planned), do: planned["source_activity_context"]
+
+  defp value(map, key) do
+    case map do
+      %{^key => value} -> value
+      _ -> nil
+    end
+  end
 end

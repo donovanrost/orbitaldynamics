@@ -25,8 +25,12 @@ defmodule Orbital.Timeline.Feedback.ReconciliationTimingEvidence do
     )
   end
 
-  defp value(nil, _key), do: nil
-  defp value(map, key), do: Map.get(map, key)
+  defp value(map, key) do
+    case map do
+      %{^key => value} -> value
+      _ -> nil
+    end
+  end
 
   defp delta(actual, planned) when is_number(actual) and is_number(planned), do: actual - planned
   defp delta(_actual, _planned), do: nil
