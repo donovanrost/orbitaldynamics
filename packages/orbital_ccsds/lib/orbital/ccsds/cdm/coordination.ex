@@ -40,10 +40,10 @@ defmodule Orbital.Ccsds.Cdm.Coordination do
     end)
   end
 
-  @doc "Stream tagged JSON or CSV records. A document error is emitted last."
+  @doc "Stream tagged JSON or CSV records. Raises ParseError on malformed input or an invalid envelope."
   def stream(chunks, opts \\ []) do
     Stream.map(events(chunks, opts), fn
-      {:fatal, e} -> {:error, e}
+      {:fatal, e} -> raise e
       row -> row
     end)
   end

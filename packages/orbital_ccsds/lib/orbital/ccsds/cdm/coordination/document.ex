@@ -41,7 +41,22 @@ defmodule Orbital.Ccsds.Cdm.Coordination.Document do
   defp kvn({:field, k, text}, s, line) do
     if s.seen == %{}, do: ParseError.fail(:missing_keyword, line, "CCSDS_CDM_VERS")
     s = if k == "OBJECT", do: segment(s, line), else: s
-    {value, unit} = Value.kvn_value(text, k, line)
+
+    {value, unit} =
+      case {k, text} do
+        {"USER_DEFINED_" <> _, _} ->
+          {text, nil}
+
+        {_, "[" <> tail} when byte_size(tail) > 1 ->
+          case :binary.last(tail) do
+            ?] -> {"", binary_part(tail, 0, byte_size(tail) - 1)}
+            _ -> {text, nil}
+          end
+
+        _ ->
+          Value.kvn_value(text, k, line)
+      end
+
     field(s, k, value, unit, :kvn, nil, line)
   end
 
@@ -91,8 +106,14 @@ defmodule Orbital.Ccsds.Cdm.Coordination.Document do
     s
   end
 
+  defp xml({:leaf, ns, "tracssCdms", [], text, _}, line, %{stack: []}) when ns in @namespaces do
+    if String.trim(text) != "", do: ParseError.fail(:invalid_xml, line, "XML")
+    ParseError.fail(:missing_message, line, "tracssCdms")
+  end
+
   defp xml({:leaf, ns, "COMMENT", [], text, _}, _, %{stack: ["stateVector" | _]} = s)
        when ns in @namespaces do
+    text = :binary.copy(text)
     obj = elem(s.blocks, s.n)
     comments = Map.get(obj, :comments, %{}) |> Map.update(:state, [text], &[text | &1])
     %{s | blocks: put_elem(s.blocks, s.n, Map.put(obj, :comments, comments))}
@@ -148,7 +169,12 @@ defmodule Orbital.Ccsds.Cdm.Coordination.Document do
     blocks = Fields.put(s.blocks, spec, k, v, u, f, line)
     %{s | blocks: blocks, seen: Map.put(s.seen, name, true), user: block == :user, line: line}
   rescue
-    e in ParseError -> ParseError.fail(e.reason, line, k)
+    e in ParseError ->
+      e = %{e | keyword: k, message: "#{e.reason} at line #{line} (#{k})"}
+
+      if s.n in [1, 2] and not String.starts_with?(k, "USER_DEFINED_"),
+        do: raise(ParseError.locate(e, %{index: s.n})),
+        else: raise(e)
   end
 
   # The printed example uses these two containers instead of additionalParameters.

@@ -67,6 +67,13 @@ defmodule Orbital.Ccsds.CoordinationTest do
     assert {:ok, xml} = Reader.decode(fixture("example.xml"), format: :xml)
     assert model(xml) === expected("xml")
 
+    assert xml === xml_variant(fixed)
+
+    assert {:error, %ParseError{reason: :missing_keyword, keyword: "SCREEN_ENTRY_TIME"}} =
+             Cdm.encode(fixed)
+  end
+
+  defp xml_variant(%{objects: {a, b}} = fixed) do
     a = %{
       a
       | comments: %{state: ["Object1 State Vector"]},
@@ -85,15 +92,11 @@ defmodule Orbital.Ccsds.CoordinationTest do
           Map.put(b.covariance_metadata, "SCREENING_DATA_SOURCE", "DOD HAC STATE VECTOR")
     }
 
-    assert xml === %{
-             fixed
-             | objects: {a, b},
-               relative:
-                 Map.drop(fixed.relative, ~w(COLLISION_MAX_PROBABILITY COLLISION_MAX_PC_METHOD))
-           }
-
-    assert {:error, %ParseError{reason: :missing_keyword, keyword: "SCREEN_ENTRY_TIME"}} =
-             Cdm.encode(fixed)
+    %{
+      fixed
+      | objects: {a, b},
+        relative: Map.drop(fixed.relative, ~w(COLLISION_MAX_PROBABILITY COLLISION_MAX_PC_METHOD))
+    }
   end
 
   defp inertial({x, y, z, vx, vy, vz}) do
@@ -343,4 +346,138 @@ defmodule Orbital.Ccsds.CoordinationTest do
       1
     )
   end
+
+  test "labelled empty values are absent, but unit labels still require valid keys and units" do
+    data = Map.put(row(), "SAT2_MASS", "")
+    assert {:ok, m} = Reader.decode(JSON.encode!(data))
+    refute Map.has_key?(elem(m.objects, 1).additional, "MASS")
+
+    error(
+      Reader.decode(JSON.encode!(Map.put(data, "SAT2_MASS_UNIT", "m"))),
+      :invalid_unit,
+      "SAT2_MASS_UNIT",
+      1,
+      nil
+    )
+
+    error(
+      Reader.decode(JSON.encode!(Map.delete(data, "SAT2_MASS"))),
+      :orphan_unit,
+      "SAT2_MASS_UNIT",
+      1,
+      nil
+    )
+
+    error(
+      Reader.decode("SAT2_MASS_UNIT\nkg\n", format: :csv),
+      :orphan_unit,
+      "SAT2_MASS_UNIT",
+      1,
+      1
+    )
+
+    kvn = String.replace(fixture("derived.kvn"), "MASS = 10.1\n", "MASS = [kg]\n")
+    csv = String.replace(fixture("derived.csv"), ",10.1,kg,", ",,kg,")
+    assert {:ok, k} = Reader.decode(kvn, format: :kvn)
+    assert {:ok, ^k} = Reader.decode(csv, format: :csv)
+    refute Map.has_key?(elem(k.objects, 0).additional, "MASS")
+
+    xml =
+      Regex.replace(
+        ~r/<(MASS|HBR|MAHALANOBIS_DISTANCE|DCP_SENSITIVITY_VECTOR_POSITION|DCP_SENSITIVITY_VECTOR_VELOCITY) (units="[^"]+")>[^<]+<\/\1>/,
+        fixture("example.xml"),
+        "<\\1 \\2/>"
+      )
+
+    assert {:ok, x} = Reader.decode(xml, format: :xml)
+    refute Map.has_key?(x.relative, "MAHALANOBIS_DISTANCE")
+
+    for obj <- Tuple.to_list(x.objects) do
+      assert Map.take(obj.additional, ~w(MASS HBR)) == %{}
+
+      assert Map.take(
+               obj.covariance_metadata,
+               ~w(DCP_SENSITIVITY_VECTOR_POSITION DCP_SENSITIVITY_VECTOR_VELOCITY)
+             ) == %{}
+    end
+  end
+
+  test "stream document errors raise while semantic errors remain tagged" do
+    e = assert_raise ParseError, fn -> Enum.to_list(Reader.stream(["[{"])) end
+    assert %{reason: :invalid_json, member: 1, keyword: "JSON"} = e
+    e = assert_raise ParseError, fn -> Enum.to_list(Reader.stream(["TCA\n\""], format: :csv)) end
+    assert %{reason: :invalid_csv, member: 1, line: 2} = e
+    assert [{:error, %{reason: :missing_keyword}}] = Enum.to_list(Reader.stream(["[{}]"]))
+  end
+
+  test "user extensions retain spelling and order in each format" do
+    for {f, file} <- [
+          json: "fixed.json",
+          csv: "derived.csv",
+          kvn: "derived.kvn",
+          xml: "example.xml"
+        ] do
+      data = String.replace(fixture(file), "USER_DEFINED_RUN_ID", "USER_DEFINED_FOO")
+      assert {:ok, m} = Reader.decode(data, format: f)
+
+      assert [
+               {"MEETS_ALERTABLE_CRITERIA", "NO"},
+               {"FOO", "8e815679-b659-48df-957e-9c5b4921af52"} | _
+             ] = m.user_defined
+    end
+
+    error(
+      Reader.decode(~s({"USER_DEFINED_FOO":"","USER_DEFINED_FOO":"x"})),
+      :duplicate_keyword,
+      "USER_DEFINED_FOO",
+      1,
+      nil
+    )
+
+    error(
+      Reader.decode(~s({"USER_DEFINED_Foo":"x"})),
+      :unknown_keyword,
+      "USER_DEFINED_Foo",
+      1,
+      nil
+    )
+  end
+
+  test "object errors identify the segment and XML wrappers require exactly one member" do
+    xml = fixture("example.xml")
+
+    for {f, data} <- [xml: xml, kvn: fixture("derived.kvn")] do
+      assert {:error, %{member: 1, segment: 2, keyword: "OBJECT_NAME", reason: :missing_keyword}} =
+               Reader.decode(String.replace(data, "THOR ABLESTAR DEB", ""), format: f)
+    end
+
+    wrap = fn body -> Reader.decode("<tracssCdms>" <> body <> "</tracssCdms>", format: :xml) end
+    error(wrap.(""), :missing_message, "tracssCdms", 1, 1)
+    error(wrap.(xml <> xml), :multiple_messages, "cdm", 2, length(String.split(xml, "\n")))
+  end
+
+  test "decoded fields do not retain source chunks" do
+    json = fixture("fixed.json")
+    {:ok, fixed} = Reader.decode(json)
+
+    for parts <- [chunks(json), [String.duplicate(" ", 65_000) <> json]] do
+      assert [{:ok, m}] = Enum.to_list(Reader.stream(parts))
+      assert m === fixed
+      detached(m)
+      assert :erts_debug.size(m) == :erts_debug.size(fixed)
+    end
+
+    for {f, file} <- [kvn: "derived.kvn", csv: "derived.csv", xml: "example.xml"] do
+      {:ok, m} = Reader.decode(fixture(file), format: f)
+      detached(m)
+      equivalent = if f == :xml, do: xml_variant(fixed), else: fixed
+      assert :erts_debug.size(m) == :erts_debug.size(equivalent)
+    end
+  end
+
+  defp detached(b) when is_binary(b), do: assert(:binary.referenced_byte_size(b) == byte_size(b))
+  defp detached(m) when is_map(m), do: detached(Map.to_list(m))
+  defp detached(t) when is_tuple(t), do: detached(Tuple.to_list(t))
+  defp detached(l) when is_list(l), do: Enum.each(l, &detached/1)
+  defp detached(_), do: :ok
 end

@@ -27,7 +27,7 @@ Page furniture and invisible break characters were removed. Wrapped names and ta
 
 The [reader tests](../../coordination_test.exs) also adapt the printed XML to the service layout in memory. They add the default namespace and outer wrapper, rename physicalParameters to additionalParameters, move the density, source and sensitivity fields there from covarianceMatrix and move userDefinedParameters from the second segment to the body. This checks both layouts without requiring general XSD validation.
 
-The approved examples flatten relative fields at top level. The draft's object-prefixed relative vectors, angle and screen fields are rejected. The header's CONJUNCTION_ID maps to relative metadata. Dimensionless Mahalanobis distance tolerates the printed m label. An explicit unit without a value is an error. Screen values 0.4/12/12 km agree with 400/12000/12000 m in XML. Conversion shifts the decimal exponent before rounding to binary64.
+The approved examples flatten relative fields at top level. The draft's object-prefixed relative vectors, angle and screen fields are rejected. The header's CONJUNCTION_ID maps to relative metadata. Dimensionless Mahalanobis distance tolerates the printed m label. The metadata XML template includes empty elements with units. An empty value with a valid label remains absent. A populated JSON unit without a base key or a CSV unit column without its value column is an error. Screen values 0.4/12/12 km agree with 400/12000/12000 m in XML. Conversion shifts the decimal exponent before rounding to binary64.
 
 ## Independent checks
 
@@ -48,7 +48,7 @@ Apple M1 Pro, OTP 29.0.5, Elixir 1.20.4, two schedulers, 64 KiB chunks, one run 
 | CSV | count | 100,000 | 3,074.1 | 193.3 | 5,172 | 15.9 | 129.5 → 142.2 | 63.0 → 66.2 |
 | CSV | collect | 100,000 | 3,074.1 | 282.8 | 3,536 | 10.9 | 127.7 → 3,169.7 | 63.1 → 3,033.9 |
 
-The counting fold holds only the current parser state and a bounded batch of results. Retaining every decoded message grows the accumulator with the corpus. The JSON counting run fell short of the 50 MB/s target. Both counting runs at 100,000 stayed below the 100 MB RSS growth target. Single-message averages over 3,000 reads were 316.5 µs for profile KVN (6,019 bytes), 350.4 µs for XML (11,477 bytes) and 288.0 µs for strict CCSDS KVN ([repaired draft G1.3](../cdm/README.md), 12,733 bytes). These inputs have different field sets.
+The counting fold holds only the current parser state and a bounded batch of results. Retaining every decoded message grows the accumulator with the corpus. The reference-size test checks every binary for retained input and finds equal heap sizes for equivalent messages. The different collection peaks are consistent with heap growth and garbage collection timing. The JSON counting run fell short of the 50 MB/s target. Both counting runs at 100,000 stayed below the 100 MB RSS growth target. Single-message averages over 3,000 reads were 316.5 µs for profile KVN (6,019 bytes), 350.4 µs for XML (11,477 bytes) and 288.0 µs for strict CCSDS KVN ([repaired draft G1.3](../cdm/README.md), 12,733 bytes). These inputs have different field sets.
 
 From the package directory, use a temporary directory with space for about 1.4 GB. Collection can require several GB of RAM.
 

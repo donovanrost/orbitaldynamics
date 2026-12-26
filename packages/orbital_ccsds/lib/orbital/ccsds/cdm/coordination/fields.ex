@@ -45,9 +45,16 @@ defmodule Orbital.Ccsds.Cdm.Coordination.Fields do
     case @values do
       %{^name => spec} -> spec
       _ when name in @draft_names -> ParseError.fail(:superseded_profile_keyword, line, name)
-      _ -> ParseError.fail(:unknown_keyword, line, name)
+      _ -> extension(name, line)
     end
   end
+
+  defp extension("USER_DEFINED_" <> key, line) do
+    Rules.user!("2.0", 1, key, line)
+    {0, :user, :binary.copy(key), :text, nil}
+  end
+
+  defp extension(name, line), do: ParseError.fail(:unknown_keyword, line, name)
 
   def section("CONJUNCTION_ID", _), do: "header"
   def section(k, _) when k in @vectors, do: "relativeStateVector"
@@ -81,8 +88,26 @@ defmodule Orbital.Ccsds.Cdm.Coordination.Fields do
   def column(name, line) do
     case @columns do
       %{^name => col} -> col
-      _ -> spec(name, line)
+      _ -> {:binary.copy(name), :extension, spec(name, line)}
     end
+  end
+
+  def header(cells) do
+    seen =
+      Enum.reduce(cells, %{}, fn key, seen ->
+        if is_map_key(seen, key), do: ParseError.fail(:duplicate_keyword, 1, key)
+        Map.put(seen, key, true)
+      end)
+
+    Enum.map(cells, fn key ->
+      case @units do
+        %{^key => {base, _, _}} when not is_map_key(seen, base) ->
+          ParseError.fail(:orphan_unit, 1, key)
+
+        _ ->
+          column(key, 1)
+      end
+    end)
   end
 
   def start_row, do: {new(), 0, 0}
@@ -94,6 +119,14 @@ defmodule Orbital.Ccsds.Cdm.Coordination.Fields do
       end)
 
     end_row(state, format, line)
+  end
+
+  # Extension names have no assigned bit. Reserve them even when blank.
+  def push({name, :extension, entry}, text, {blocks, seen, blank}, format, line) do
+    header = elem(blocks, 0)
+    if is_map_key(header, name), do: ParseError.fail(:duplicate_keyword, line, name)
+    blocks = put_elem(blocks, 0, Map.put(header, name, true))
+    push({name, 0, entry}, text, {blocks, seen, blank}, format, line)
   end
 
   def push({name, bit, entry}, text, {blocks, seen, blank}, format, line) do
@@ -119,8 +152,8 @@ defmodule Orbital.Ccsds.Cdm.Coordination.Fields do
     present = bxor(seen, blank)
     units = present >>> map_size(@values)
 
-    if (present &&& units) != units do
-      {key, _} = Enum.find(@bits, fn {_, b} -> (b &&& units) != 0 and (b &&& present) == 0 end)
+    if (seen &&& units) != units do
+      {key, _} = Enum.find(@bits, fn {_, b} -> (b &&& units) != 0 and (b &&& seen) == 0 end)
       ParseError.fail(:orphan_unit, line, key <> "_UNIT")
     end
 
@@ -128,7 +161,6 @@ defmodule Orbital.Ccsds.Cdm.Coordination.Fields do
   end
 
   def put(blocks, {n, block, k, kind, u}, name, text, unit, format, line) do
-    if unit != nil and text == "", do: ParseError.fail(:orphan_unit, line, name)
     if unit != nil or format == :xml, do: unit!(k, unit, u, format, line, name)
 
     cond do
@@ -251,5 +283,5 @@ defmodule Orbital.Ccsds.Cdm.Coordination.Fields do
   defp located(e, n, format) when format in [:json, :csv],
     do: ParseError.fail(e.reason, e.line, "SAT#{n}_" <> e.keyword)
 
-  defp located(e, _, _), do: raise(e)
+  defp located(e, n, _), do: raise(ParseError.locate(e, %{index: n}))
 end

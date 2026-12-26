@@ -108,12 +108,7 @@ defmodule Orbital.Ccsds.Cdm.Coordination.Csv do
 
       scan(rest, %{next | rows: [result | s.rows], member: s.member + 1})
     else
-      Enum.reduce(cells, %{}, fn key, seen ->
-        if is_map_key(seen, key), do: ParseError.fail(:duplicate_keyword, 1, key)
-        Map.put(seen, key, true)
-      end)
-
-      scan(rest, %{next | header: Enum.map(cells, &Fields.column(&1, 1))})
+      scan(rest, %{next | header: Fields.header(cells)})
     end
   end
 
