@@ -5,7 +5,8 @@ defmodule Orbital.Link.Atmosphere do
   samples describes the dependence on geometry. Pass availability requires weighting
   by time at elevation (ITU-R P.618-14 §8).
 
-  Load a site snapshot with `Site.parse/1` and P.676 tables with `Coefficients.parse/3`.
+  Load a snapshot with `Site.parse/1` or extract a site with `Climatology.site/4`.
+  Load P.676 tables with `Coefficients.parse/3`.
   Prepare once per site, link and exceedance percentage, then evaluate in the pass loop.
   """
   alias Orbital.Artifact.Dataset

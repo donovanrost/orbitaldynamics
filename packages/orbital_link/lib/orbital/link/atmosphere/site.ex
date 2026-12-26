@@ -106,18 +106,8 @@ defmodule Orbital.Link.Atmosphere.Site do
           raise ArgumentError
       end
 
-    {tmr, source} =
-      case Map.fetch(n, "sky_surface_temperature_k") do
-        {:ok, t} when t > 0 -> {37.34 + 0.81 * t, "surface_temperature"}
-        :error -> {275.0, "default_275_k"}
-        _ -> raise ArgumentError
-      end
-
-    latitude = Map.fetch!(n, "latitude_deg")
-    true = abs(latitude) <= 90
-
-    %__MODULE__{
-      latitude: latitude,
+    site = %__MODULE__{
+      latitude: Map.fetch!(n, "latitude_deg"),
       height_difference: height - Map.fetch!(n, "station_height_km"),
       rain_rate: positive_or_zero!(n, "rain_rate_001_mm_h"),
       nwet: nwet,
@@ -128,17 +118,38 @@ defmodule Orbital.Link.Atmosphere.Site do
       mean: mean,
       surface: surface,
       column: positive_or_zero!(n, "integrated_vapour_kg_m2"),
-      tmr: tmr,
-      tmr_source: source,
       dataset: dataset
     }
+
+    finish(site, n["sky_surface_temperature_k"])
+  end
+
+  @doc false
+  def finish(%__MODULE__{} = site, sky) do
+    true = abs(site.latitude) <= 90
+    check_surface(site.mean)
+    check_surface(site.surface)
+
+    case sky do
+      nil ->
+        %{site | tmr: 275.0, tmr_source: "default_275_k"}
+
+      t when is_number(t) and t > 0 ->
+        %{site | tmr: 37.34 + 0.81 * t, tmr_source: "surface_temperature"}
+
+      _ ->
+        raise ArgumentError
+    end
+  end
+
+  defp check_surface({p, t, rho}) do
+    true = t > 0 and p > rho * t / 216.7
   end
 
   defp surface!(n, prefix) do
     p = Map.fetch!(n, prefix <> "pressure_hpa")
     t = Map.fetch!(n, prefix <> "temperature_k")
     rho = positive_or_zero!(n, prefix <> "vapour_g_m3")
-    true = t > 0 and p > rho * t / 216.7
     {p, t, rho}
   end
 
