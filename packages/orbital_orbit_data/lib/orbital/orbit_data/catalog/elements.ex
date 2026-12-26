@@ -25,6 +25,27 @@ defmodule Orbital.OrbitData.Catalog.Elements do
     %{view | data: binary_part(data, 96 * first, 96 * (last - first + 1)), ephemerides: selected}
   end
 
+  @doc "Gather strictly increasing snapshot rows and rebase sparse ephemerides."
+  def select(%__MODULE__{} = block, rows) when is_list(rows) do
+    {data, table, _, _} =
+      Enum.reduce(rows, {<<>>, %{}, -1, 0}, fn i, {data, table, prev, j} ->
+        unless is_integer(i) and i > prev and i < div(byte_size(block.data), 96),
+          do: raise(ArgumentError, "expected increasing catalog rows in range")
+
+        row = binary_part(block.data, i * 96, 96)
+
+        table =
+          case block.ephemerides[i] do
+            nil -> table
+            e -> Map.put(table, j, e)
+          end
+
+        {<<data::binary, row::binary>>, table, i, j + 1}
+      end)
+
+    %{block | data: data, ephemerides: table}
+  end
+
   @fields ~w(inclination_deg raan_deg eccentricity argument_of_perigee_deg mean_anomaly_deg mean_motion_rev_per_day bstar mean_motion_dot_over_2 mean_motion_ddot_over_6)a
 
   @doc false

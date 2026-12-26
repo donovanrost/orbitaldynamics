@@ -119,6 +119,78 @@ missing matrix the declared sigma model supplies a position-only diagonal in the
 object's radial, transverse and normal axes at the query epoch. Its sigmas stay
 constant with propagation age. The caller owns their calibration.
 
+### Cross-provider identity links
+
+Use `Catalog.Links` to attach caller assertions to an immutable snapshot for one epoch
+or inclusive screening window. No link is inferred from an orbit, name or shared
+designator. Primary IDs and snapshot row numbers stay unchanged.
+
+Each named member contains UTF-8 JSON Lines. Supply one object per line with two
+qualified IDs and nonblank provenance. The assertion date is an ISO calendar date.
+Validity bounds are inclusive UTC timestamps ending in Z, resolved to split TAI
+seconds and femtoseconds using the bundled leap table. Omitted or null bounds are
+open. Omit `valid` for a timeless assertion.
+
+```json
+{"ids":[{"namespace":"OWNER","value":"00017"},{"namespace":"SATCAT","value":100000}],"asserted_by":"analyst","source":"registry export","asserted_on":"2024-01-01","valid":{"from":"2024-01-01T00:00:00Z"}}
+```
+
+```elixir
+alias Orbital.OrbitData.Catalog.Links
+
+files = [{"identities.jsonl", bytes}]
+opts = [
+  source: "caller archive",
+  window: {hd(epochs), List.last(epochs)},
+  primary: {"OWNER", "00017"},
+  policy: %{"exclude_primary" => true, "representatives" => ["PRECISE", "SATCAT"]}
+]
+{:ok, links} = Links.build(snapshot, files, opts)
+{:ok, replayed} = Links.replay(snapshot, files, opts, links.lock)
+{:ok, selected} = Links.screening(replayed, epochs)
+```
+
+Members are ordered by name. Blank lines, duplicate keys, unknown fields and malformed
+records fail the build. An optional final newline is valid. With `on_record_error: :exclude`,
+inspect `links.report["errors"]` before using a partial result. Each error identifies
+the member, one-based line, zero-based record and field. `Links.link(links, i)` expands
+the zero-based accepted assertion, its original provenance, endpoint locations,
+activity and cycle flag. `Links.findings/1` streams affected assertions in source order.
+`links.report["counts"]` counts activity and endpoint issues
+per assertion and conflicts and ambiguities per component.
+
+* Only claims covering the entire window join rows. Partial overlap prevents
+  suppression in all touched components. Disjoint claims are inactive.
+* Resolution checks exact primaries and COSPAR aliases together. Dangling endpoints
+  never bridge rows. A multi-match quarantines the claim and makes all candidates
+  and the opposite endpoint unsafe during overlap. A declared primary may be
+  entirely external or a unique primary row. Alias-only and ambiguous subjects fail.
+* Links are undirected. A repeated namespace in a component is conflicting, even
+  across a chain. Direct fan-out to distinct rows of one namespace is also ambiguous.
+  A cycle-closing edge, including a self-link or reverse assertion, is informational.
+  `Links.component(links, row)` returns located members, safety reasons and link indices.
+* The default policy keeps all rows. `exclude_primary` removes the safe subject
+  component. For unsafe components only the exact subject row can be removed.
+  `representatives` retains the first ranked namespace present in each safe group.
+  Ties, unsafe groups and groups without a ranked row retain all secondaries.
+  Inspect `Links.rows/1` and `Links.exclusions/1` for ordered rows and exclusion reasons.
+
+Keep the `space_object_crosswalk` lock alongside the catalog lock. It binds member
+bytes, catalog reference and interpretation, exact window, primary, policy, report
+and ordered row digest. Rebuild for a new window. `Links.screening/2` rejects epochs
+outside the bound window and returns `{:error, :empty_selection}` when nothing remains.
+Use the returned packed elements, namespaced string IDs and selection together.
+`Catalog.Elements.select/2` also gathers arbitrary strictly increasing row lists
+and rebases sparse OEM indices.
+
+Run `mix run dev/links_bench.exs 100000 500000` in this package. On an eight-scheduler
+OTP 29 runtime, median builds over three runs took 0.32 s and 1.67 s for 50k and
+250k disjoint claims respectively. With one claim per row, half dangling, 1% bounded
+and injected conflicts and cycles, the medians were 0.72 s and 3.84 s. The overlay
+including raw inputs retained about 57 MB and 104 MB respectively at 500k rows.
+Ordinary ingest builds no overlay. Separate 500k-row ingest medians were 4.11 s
+before and 4.12 s after the change.
+
 ### OEM catalog entries
 
 Each KVN or XML OEM contributes one object. Use a namespace with the file's

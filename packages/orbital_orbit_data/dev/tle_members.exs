@@ -18,7 +18,7 @@ defmodule TleMembers do
     body <> Integer.to_string(rem(sum, 10))
   end
 
-  def members(n) do
+  def members(n, offset \\ 0) do
     pairs =
       Path.join(__DIR__, "../test/fixtures/tle/SGP4-VER.TLE")
       |> File.stream!()
@@ -29,7 +29,7 @@ defmodule TleMembers do
     for shard <- 0..div(n - 1, 90000) do
       rows =
         for j <- 0..(min(n - 90000 * shard, 90000) - 1) do
-          i = j + 90000 * shard
+          i = offset + j + 90000 * shard
           id = Integer.to_string(j + 1) |> String.pad_leading(5, "0")
 
           piece =
