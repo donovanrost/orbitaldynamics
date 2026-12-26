@@ -438,8 +438,8 @@ defmodule Orbital.Artifact.Encoding do
   @doc """
   SHA-256 hex digest of a term's deterministic external term format.
 
-  Stable for equal terms across runs of the same OTP major version; prefer
-  `content_digest/1` for anything persisted across versions.
+  This is not portable across OTP major versions. Use
+  `Orbital.Artifact.CanonicalTerm.digest/1` for portable typed values.
   """
   @spec term_digest(term()) :: String.t()
   def term_digest(term) do

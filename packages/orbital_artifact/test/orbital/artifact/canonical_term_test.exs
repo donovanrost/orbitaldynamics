@@ -1,0 +1,59 @@
+defmodule Orbital.Artifact.CanonicalTermTest do
+  use ExUnit.Case, async: true
+  alias Orbital.Artifact.CanonicalTerm
+
+  test "Python wire and digest vectors" do
+    for row <- File.read!("dev/canonical_term.json") |> JSON.decode!() do
+      term = decode(row["input"])
+
+      assert CanonicalTerm.encode(term) ==
+               {:ok, Base.decode16!(row["encoding_hex"], case: :lower)}
+
+      assert CanonicalTerm.digest(term) == {:ok, row["sha256"]}
+    end
+  end
+
+  test "map representation, insertion order and scheduling are immaterial" do
+    for size <- [12, 100] do
+      pairs = for i <- 1..size, do: {{i, :a}, [i, %{time: ~T[12:34:56.000]}]}
+      expected = CanonicalTerm.digest(Map.new(pairs))
+
+      for result <-
+            Task.async_stream(1..32, fn _ ->
+              CanonicalTerm.digest(Map.new(Enum.shuffle(pairs)))
+            end) do
+        assert result == {:ok, expected}
+      end
+    end
+  end
+
+  test "unsupported values have a located reason" do
+    for {kind, value} <- [
+          pid: self(),
+          reference: make_ref(),
+          function: &self/0,
+          bitstring: <<1::1>>,
+          improper_list: [1 | 2]
+        ] do
+      assert {:error, {:unsupported_term, [:opts, 0, 1], ^kind}} =
+               CanonicalTerm.digest(%{opts: [x: value]})
+    end
+
+    assert {:error, {:unsupported_term, [:map_key], :reference}} =
+             CanonicalTerm.encode(%{make_ref() => 1})
+  end
+
+  defp decode(%{"map" => pairs}), do: Map.new(pairs, fn [k, v] -> {decode(k), decode(v)} end)
+  defp decode(%{"atom" => a}), do: String.to_atom(a)
+  defp decode(%{"integer" => n}), do: String.to_integer(n)
+
+  defp decode(%{"float" => hex}) do
+    <<f::float>> = Base.decode16!(hex, case: :lower)
+    f
+  end
+
+  defp decode(%{"tuple" => list}), do: List.to_tuple(decode(list))
+  defp decode(%{"bytes" => hex}), do: Base.decode16!(hex, case: :lower)
+  defp decode(list) when is_list(list), do: Enum.map(list, &decode/1)
+  defp decode(value), do: value
+end
