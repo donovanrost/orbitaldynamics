@@ -875,7 +875,8 @@ defmodule Orbital.Governance.AuthorityContext do
     with {:ok, attrs} when is_map(attrs) <- decode_evidence(fields),
          true <-
            Enum.sort(Map.keys(attrs)) ==
-             Enum.sort(Map.keys(Map.from_struct(DateTime.__struct__()))) do
+             Enum.sort(Map.keys(Map.from_struct(DateTime.__struct__()))),
+         true <- datetime_fields?(attrs) do
       {:ok, struct!(DateTime, attrs)}
     else
       _ -> invalid_evidence()
@@ -947,6 +948,22 @@ defmodule Orbital.Governance.AuthorityContext do
        do: {:ok, %UnsupportedEvidence{evidence: evidence}}
 
   defp decode_evidence(_evidence), do: invalid_evidence()
+
+  # Preserve caller zones without consulting a local timezone database or
+  # invoking a calendar module named by the evidence.
+  defp datetime_fields?(%{microsecond: {us, precision}} = attrs) do
+    is_atom(attrs.calendar) and attrs.calendar not in [nil, true, false] and
+      is_binary(attrs.time_zone) and is_binary(attrs.zone_abbr) and
+      is_integer(attrs.utc_offset) and is_integer(attrs.std_offset) and
+      is_integer(attrs.year) and is_integer(attrs.month) and is_integer(attrs.day) and
+      is_integer(attrs.hour) and is_integer(attrs.minute) and is_integer(attrs.second) and
+      us in 0..999_999 and precision in 0..6 and
+      (attrs.calendar != Calendar.ISO or
+         (Calendar.ISO.valid_date?(attrs.year, attrs.month, attrs.day) and
+            Calendar.ISO.valid_time?(attrs.hour, attrs.minute, attrs.second, attrs.microsecond)))
+  end
+
+  defp datetime_fields?(_), do: false
 
   defp decode_evidence_list(items) do
     Enum.reduce_while(items, {:ok, []}, fn evidence, {:ok, values} ->

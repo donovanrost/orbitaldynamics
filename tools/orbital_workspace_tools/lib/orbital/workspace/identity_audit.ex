@@ -15,15 +15,18 @@ defmodule Orbital.Workspace.IdentityAudit do
     {"studies/checkpoint.ex", :payload, 1, "safe-mode result payload with separate byte digest"}
   ]
 
-  def check!(root) do
+  def check!(root), do: check!(root, @sites)
+
+  @doc false
+  def check!(root, sites) do
     expected =
-      Map.new(@sites, fn {file, _, count, _} ->
+      Map.new(sites, fn {file, _, count, _} ->
         [package | _] = String.split(file, "/")
         {"packages/orbital_#{package}/lib/orbital/#{file}", count}
       end)
 
     actual =
-      for file <- Path.wildcard(Path.join(root, "packages/*/lib/**/*.ex")),
+      for file <- Path.wildcard(Path.join(root, "{packages,apps}/*/lib/**/*.ex")),
           count =
             length(
               Regex.scan(

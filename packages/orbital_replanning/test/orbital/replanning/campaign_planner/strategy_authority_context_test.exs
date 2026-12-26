@@ -112,6 +112,11 @@ defmodule Orbital.Replanning.CampaignPlanner.StrategyAuthorityContextTest do
 
     assert {:ok, nil, ^zone_failure} = AuthorityContext.recompute_evaluation(zone_failure)
 
+    for bad <- [%{utc | day: 32}, %{utc | microsecond: {3, 7}}, %{utc | utc_offset: "0"}] do
+      assert {:error, failure} = AuthorityContext.evaluate("explicit", bad)
+      assert {:error, _} = AuthorityContext.recompute_evaluation(failure)
+    end
+
     for bits <- [<<1::1>>, <<12345::15>>] do
       assert {:error, failure} = AuthorityContext.evaluate("explicit", bits)
       assert {:ok, nil, ^failure} = AuthorityContext.recompute_evaluation(failure)
