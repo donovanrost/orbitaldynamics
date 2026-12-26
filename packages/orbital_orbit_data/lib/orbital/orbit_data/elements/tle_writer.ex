@@ -160,10 +160,9 @@ defmodule Orbital.OrbitData.Tle.Writer do
   defp uint(n, _, _, key), do: fail(key, n, :overflow)
 
   defp angle(x, max, _) when is_number(x) and x >= 0 and x <= max,
-    do: decimal(scaled(x, 10000), 10000, 3, 4)
+    do: decimal(scaled(x, 10000), 4)
 
   defp angle(x, _, key), do: fail(key, x, :out_of_range)
-  defp decimal(n, scale, w, p), do: pad(div(n, scale), w, 32) <> "." <> pad(rem(n, scale), p)
 
   defp eccentricity(x) do
     unless is_number(x) and x >= 0 and x <= 1, do: fail(:eccentricity, x, :out_of_range)
@@ -178,7 +177,7 @@ defmodule Orbital.OrbitData.Tle.Writer do
     n = scaled(x, 100_000_000)
     if n == 0, do: fail(:mean_motion_rev_per_day, x, :out_of_range)
     if n >= 10_000_000_000, do: fail(:mean_motion_rev_per_day, x, :overflow)
-    decimal(n, 100_000_000, 2, 8)
+    decimal(n, 8)
   end
 
   defp derivative(x) do
@@ -239,14 +238,39 @@ defmodule Orbital.OrbitData.Tle.Writer do
     if r > d or (r == d and rem(i, 2) == 1), do: i + 1, else: i
   end
 
-  defp pad(n, w, c \\ ?0) do
-    str = Integer.to_string(n)
-    count = w - byte_size(str)
+  # Emit each known width directly. Decimal points and leading spaces are
+  # fixed by the column layout, so no intermediate decimal strings are needed.
+  for {width, places, fill} <- [
+        {2, 0, ?0},
+        {3, 0, ?0},
+        {4, 0, ?0},
+        {5, 0, ?0},
+        {7, 0, ?0},
+        {8, 0, ?0},
+        {4, 0, 32},
+        {5, 0, 32},
+        {3, 4, 32},
+        {2, 8, 32}
+      ] do
+    digits =
+      for power <- (width + places - 1)..0//-1 do
+        divisor = Integer.pow(10, power)
+        digit = quote(do: ?0 + rem(div(var!(n), unquote(divisor)), 10))
 
-    case count do
-      0 -> str
-      1 -> <<c, str::binary>>
-      _ -> :binary.copy(<<c>>, count) <> str
+        if fill == 32 and power > places,
+          do: quote(do: if(var!(n) < unquote(divisor), do: 32, else: unquote(digit))),
+          else: digit
+      end
+
+    if places == 0 do
+      if fill == ?0 do
+        defp pad(n, unquote(width)), do: <<unquote_splicing(digits)>>
+      else
+        defp pad(n, unquote(width), 32), do: <<unquote_splicing(digits)>>
+      end
+    else
+      defp decimal(n, unquote(places)),
+        do: <<unquote_splicing(List.insert_at(digits, width, ?.))>>
     end
   end
 

@@ -20,11 +20,11 @@ The [SGP4 package](../../../../orbital_sgp4/README.md) describes the comparison 
 [active.tle](active.tle) contains 36 two-line records from the
 [public active GP feed](https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle)
 retrieved 2026-12-26. We kept the first 23 pairs and sampled high eccentricities,
-large revolution numbers and zero drag, removing duplicates and names and using LF.
+large revolution numbers, zero drag and positive exponents, removing duplicates and names and using LF.
 SHA-256 is 2d5d5e5b7211c23ee3f4a0f2e149b22c95d861484c2d60499893f301c2c4d724.
 All 36 pairs are canonical. The 33 verification records have 33 run-control
 suffixes, 25 minus-zero second derivative exponents, two minus-zero B* exponents,
 one blank ephemeris type and five stale checksums. The writer changes these
 spellings and recomputes checksums. The separate VANGUARD name loses its padding
-by default. Alpha-5, missing set numbers, positive exponents and calendar
+by default. Alpha-5, missing set numbers and calendar
 boundaries are covered by synthetic test cases.

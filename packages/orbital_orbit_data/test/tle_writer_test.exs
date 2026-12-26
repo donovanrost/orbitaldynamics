@@ -127,7 +127,7 @@ defmodule Orbital.OrbitData.TleWriterTest do
   end
 
   test "exact grid oracle across adjacent binary64 inputs" do
-    for {key, p, base} <-
+    for {key, {p, base}} <-
           [
             inclination_deg: {4, 1234},
             raan_deg: {4, 1562},
@@ -138,8 +138,7 @@ defmodule Orbital.OrbitData.TleWriterTest do
             mean_motion_dot_over_2: {8, 99_999_999},
             bstar: {9, 99999},
             mean_motion_ddot_over_6: {14, 0}
-          ]
-          |> Enum.map(fn {k, {p, b}} -> {k, p, b} end),
+          ],
         x <- adjacent((base + 0.5) / Integer.pow(10, p)) do
       scale = Integer.pow(10, p)
       {a, d} = Float.ratio(x)

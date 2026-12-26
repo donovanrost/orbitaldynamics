@@ -244,10 +244,24 @@ defmodule Orbital.OrbitData.Tle do
   @doc false
   def checksum(body), do: rem(sum(body, 0), 10)
 
+  # A checksum always spans 68 bytes. Consume four columns at a time.
+  @weights List.to_tuple(
+             for c <- 0..255,
+                 do:
+                   (cond do
+                      c in ?0..?9 -> c - ?0
+                      c == ?- -> 1
+                      true -> 0
+                    end)
+           )
   defp sum(<<>>, acc), do: acc
-  defp sum(<<d, rest::binary>>, acc) when d in ?0..?9, do: sum(rest, acc + d - ?0)
-  defp sum(<<?-, rest::binary>>, acc), do: sum(rest, acc + 1)
-  defp sum(<<_, rest::binary>>, acc), do: sum(rest, acc)
+
+  defp sum(<<a, b, c, d, rest::binary>>, acc),
+    do:
+      sum(
+        rest,
+        acc + elem(@weights, a) + elem(@weights, b) + elem(@weights, c) + elem(@weights, d)
+      )
 
   defp catalog(<<letter, rest::binary>>, n) when letter in ?A..?Z and letter not in [?I, ?O] do
     {offset, 1} = :binary.match("ABCDEFGHJKLMNPQRSTUVWXYZ", <<letter>>)
