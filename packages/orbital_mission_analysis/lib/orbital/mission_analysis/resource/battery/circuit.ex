@@ -10,7 +10,8 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Circuit do
 
   def direct?(%{
         "generation" => %{"electrical" => %{"channels" => [%{"kind" => "battery_bus"} | _]}}
-      }), do: true
+      }),
+      do: true
 
   def direct?(_), do: false
 
