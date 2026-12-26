@@ -82,6 +82,22 @@ defmodule Orbital.Campaign.FeedbackParityTest do
     assert row["source_activity_context"]["cloud_cover_fraction"] == 0.0
   end
 
+  test "lifecycle evidence preserves empty timeline ids and atom names in the review source" do
+    activity = %{"id" => "a", "type" => "observe", "starts_at_s" => 1, "ends_at_s" => 4}
+    feedback = [%{"id" => "r", "planned_activity_id" => "a", "status" => "completed"}]
+
+    for {input, expected} <- [{"", ""}, {:null, "null"}] do
+      [row] = Feedback.reconciliation([Map.put(activity, "timeline_id", input)], feedback)["rows"]
+      assert row["source_protection_decision"]["timeline_id"] == expected
+    end
+
+    plan = [Map.put(activity, "metadata", %{status: :null})]
+    [row] = Feedback.reconciliation(plan, feedback)["rows"]
+    assert row["status_transition"]["from"] == "null"
+    assert row["planned_protection_decision"] == "review_change"
+    assert row["planned_protection_reason"] == "unsupported_activity_status"
+  end
+
   test "equal realized ids retain last-delivery precedence for typed planned activities" do
     typed =
       Orbital.Activity.from_map!(%{

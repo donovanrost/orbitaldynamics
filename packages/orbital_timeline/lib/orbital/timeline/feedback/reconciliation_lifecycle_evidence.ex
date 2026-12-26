@@ -36,10 +36,23 @@ defmodule Orbital.Timeline.Feedback.ReconciliationLifecycleEvidence do
 
   defp feedback_status_transition(nil, nil), do: nil
 
-  defp feedback_status_transition(%{"invalid_activity_input" => true} = planned, realized) do
+  defp feedback_status_transition(planned, realized)
+       when is_map_key(planned, "invalid_activity_input") or
+              is_map_key(planned, :source_lifecycle) do
     Timeline.status_transition(
       planned["source_activity"],
       if(realized, do: Map.put(realized["source_activity"], "status", realized["status"]))
+    )
+  end
+
+  defp feedback_status_transition(
+         planned,
+         %{"source_activity" => %{"direction" => direction}} = realized
+       )
+       when not is_binary(direction) and not is_nil(direction) do
+    Timeline.status_transition(
+      value(planned, "source_activity"),
+      Map.put(realized["source_activity"], "status", realized["status"])
     )
   end
 
@@ -54,11 +67,11 @@ defmodule Orbital.Timeline.Feedback.ReconciliationLifecycleEvidence do
   defp feedback_protection_decision(nil, _realized), do: nil
   defp feedback_protection_decision(%{"invalid_activity_input" => true}, _realized), do: nil
 
-  defp feedback_protection_decision(
-         %{"source_activity" => %{"invalid_activity_input" => true} = source},
-         _
-       ) do
-    Timeline.protection_decision(source)
+  defp feedback_protection_decision(%{"source_activity" => source} = planned, realized)
+       when is_map_key(planned, :source_lifecycle) or not is_map_key(planned, "timeline_id") or
+              :erlang.map_get("invalid_activity_input", source) == true do
+    opts = if realized, do: [realized_status: realized["status"]], else: []
+    Timeline.protection_decision(source, opts)
   end
 
   defp feedback_protection_decision(planned, realized) do

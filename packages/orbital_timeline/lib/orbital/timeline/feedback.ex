@@ -614,25 +614,8 @@ defmodule Orbital.Timeline.Feedback do
 
   defp normalize_planned_rows(rows, normalized_timeline_rows) do
     # Only ambiguous timeline groups and the final output need ordering.
-    Enum.zip_with(rows, normalized_timeline_rows, fn activity, timeline_row ->
-      activity = planned_activity_for_timeline_row(activity, timeline_row)
-      planned_row(activity, timeline_row)
-    end)
+    Enum.zip_with(rows, normalized_timeline_rows, &planned_row/2)
   end
-
-  defp planned_activity_for_timeline_row(_activity, %{"invalid_activity_input" => true} = row),
-    do: Map.get(row, "source_activity", %{})
-
-  defp planned_activity_for_timeline_row(activity, _timeline_row),
-    do: planned_activity_to_map(activity)
-
-  defp planned_activity_to_map(%Orbital.Activity{} = activity) do
-    activity
-    |> Orbital.Activity.to_map()
-    |> stringify_keys()
-  end
-
-  defp planned_activity_to_map(%{} = activity), do: stringify_keys(activity)
 
   defp planned_row(_activity, %{"invalid_activity_input" => true} = timeline_row) do
     source_activity = Map.get(timeline_row, "source_activity", %{})
@@ -693,7 +676,19 @@ defmodule Orbital.Timeline.Feedback do
     |> compact_map()
   end
 
-  defp planned_row(activity, timeline_row), do: project_plan(activity, timeline_row)
+  defp planned_row(%Orbital.Activity{} = activity, timeline_row),
+    do: planned_row(Orbital.Activity.to_map(activity), timeline_row)
+
+  defp planned_row(activity, timeline_row) do
+    source = stringify_keys(activity)
+    row = project_plan(source, timeline_row)
+
+    # Feedback preserves atom names (including :null), whereas the timeline
+    # treats :null as nil. Only reuse lifecycle evidence for equivalent inputs.
+    if source !== activity and source !== Orbital.Artifact.Encoding.stringify_keys(activity),
+      do: Map.put(row, :source_lifecycle, true),
+      else: row
+  end
 
   @integrity ~w(
     timeline_integrity_status timeline_integrity_issue_count timeline_integrity_issue_types
@@ -756,6 +751,8 @@ defmodule Orbital.Timeline.Feedback do
 
     active = Sparse.families(activity, @evidence_index)
 
+    factors = Sparse.include(active, :factors, planned_factors(activity))
+
     shared =
       Sparse.include(active, :link, link_context(activity))
       |> Map.merge(Sparse.include(active, :station, station_calendar_context(activity)))
@@ -815,7 +812,7 @@ defmodule Orbital.Timeline.Feedback do
             end
         })
       )
-      |> Map.merge(Sparse.include(active, :factors, planned_factors(activity)))
+      |> Map.merge(factors)
 
     # An absent source value also clears a normalized alias in this context.
     context =
