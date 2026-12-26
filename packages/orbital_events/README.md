@@ -109,6 +109,8 @@ an outer window. No joint probability across occulters is estimated.
   the standard normal CDF Φ(z). A positive nominal peak is `:assured` when z > k
   and `:uncertain` otherwise. Misses have tier `:near_miss`. Zero sigma gives a
   deterministic sign test. An undefined gradient or tied constraint has a status.
+  A sigma band omits such misses because their projected sigma is unavailable.
+  An absolute margin band retains qualifying misses with their status.
 - **Edges.** Each physical crossing has `sigma_s` equal to scalar sigma divided by
   the absolute total time derivative, including moving geometry. The widened and
   inner intervals move each edge by k of its own sigmas. Clipped edges keep their
@@ -141,10 +143,14 @@ The near-zenith control scales both by 100. The eclipse cases use a constant tab
 Sun. The table gives exact Clopper–Pearson probability bounds and order-statistic
 median bounds with 99% family coverage by Bonferroni over 17 probabilities and
 16 conditional medians. All 16 smooth cases pass both checks. The flagged control
-falls outside its probability bounds.
+falls outside its probability bounds. Its conditional median is excluded from
+the 16 median checks because the linearization fails. Outer contact and umbra
+have identical counts here because they share draws and their sensitivity
+directions are nearly parallel, both radial from the shadow axis.
 
 | Geometry | z | Exists / 1000 | Φ(z) | Probability bounds | η | Median s | Median bounds s |
 |---|---:|---:|---:|---:|---:|---:|---:|
+| Access | -2 | 21 | 0.0228 | 0.0083–0.0426 | 2.39e-05 | 1.237 | 0.811–2.172 |
 | Access | -1 | 174 | 0.1587 | 0.1333–0.2207 | 2.39e-05 | 1.503 | 1.287–1.781 |
 | Access | -0.5 | 332 | 0.3085 | 0.2794–0.3877 | 2.39e-05 | 1.690 | 1.480–1.935 |
 | Access | 0 | 503 | 0.5000 | 0.4456–0.5604 | 2.4e-05 | 1.928 | 1.873–2.189 |

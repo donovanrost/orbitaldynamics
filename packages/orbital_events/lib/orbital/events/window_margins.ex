@@ -204,6 +204,8 @@ defmodule Orbital.Events.WindowMargins do
     end
   end
 
+  defp diagnostics(%{band: {:margin, x}}, {_, v}, _, _, true) when v < -x, do: {:ok, nil}
+
   defp diagnostics(ctx, {t, v}, bounds, others, miss) do
     base = %{epoch_s: t, margin: v}
 
@@ -241,7 +243,7 @@ defmodule Orbital.Events.WindowMargins do
       end
     else
       {:error, r} when r in [:constraint_tie, :undefined_gradient] ->
-        if miss and not (match?({:margin, _}, ctx.band) and inside?(ctx.band, v, 0)),
+        if miss and match?({:sigma, _}, ctx.band),
           do: {:ok, nil},
           else: {:ok, unavailable(ctx, base, r)}
 
