@@ -2262,8 +2262,8 @@ defmodule Orbital.Replanning.Schema.JsonSchemaStableIdContractsTest do
   test "stable ID executable and exported forms require absolute valid UTF-8 machine IDs" do
     pattern = Orbital.Artifact.StableIdValidation.pattern()
     assert pattern == StableIdValidation.pattern()
-    refute String.contains?(pattern, "$")
-    assert {:ok, regex} = Regex.compile(pattern)
+    assert String.ends_with?(pattern, "$")
+    assert {:ok, regex} = Regex.compile(pattern, [:dollar_endonly])
 
     assert StableIdValidation.valid?("machine.id:revision-1")
     assert Regex.match?(regex, "machine.id:revision-1")

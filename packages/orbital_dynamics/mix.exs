@@ -30,7 +30,8 @@ defmodule OrbitalDynamics.MixProject do
   def cli do
     [
       preferred_envs: [
-        precommit: :test
+        precommit: :test,
+        "orbital_dynamics.schema.publish": :test
       ]
     ]
   end

@@ -29,7 +29,7 @@ defmodule Orbital.Campaign.Schema.CampaignPlan.ActivitySchedulerHandoffContracts
       assert get_in(cadence_schema, ["properties", "activity_type"]) == %{
                "type" => "string",
                "minLength" => 1,
-               "pattern" => "\\S"
+               "pattern" => Orbital.Artifact.Patterns.nonblank()
              }
     end
   end

@@ -147,7 +147,7 @@ defmodule Orbital.Replanning.Schema.TimelineActivityStateContractsTest do
 
     assert row_properties["activity_id"] == %{
              "type" => "string",
-             "pattern" => ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+             "pattern" => ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
            }
 
     assert row_properties["timeline_identity"] ==

@@ -11,7 +11,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
              "properties" => %{
                "id" => %{
                  "const" => "event.access_windows",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }
@@ -30,7 +30,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
              "properties" => %{
                "id" => %{
                  "const" => "event.access_windows.bracketed_bisection",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }
@@ -55,7 +55,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
              "properties" => %{
                "id" => %{
                  "const" => "event.eclipses",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }
@@ -74,7 +74,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
              "properties" => %{
                "id" => %{
                  "const" => "event.eclipses.conical",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }
@@ -97,7 +97,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
              "properties" => %{
                "id" => %{
                  "const" => "event.ground_track_crossings",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }
@@ -119,7 +119,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
              "properties" => %{
                "id" => %{
                  "const" => "event.target_visibility",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }
@@ -138,7 +138,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
              "properties" => %{
                "id" => %{
                  "const" => "force_model.atmospheric_drag",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }
@@ -165,7 +165,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
              "properties" => %{
                "id" => %{
                  "const" => "orbit_data.ccsds_oem_kvn",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }
@@ -190,7 +190,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
              "properties" => %{
                "id" => %{
                  "const" => "orbit_data.ccsds_opm_kvn",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }
@@ -217,7 +217,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
              "properties" => %{
                "id" => %{
                  "const" => "orbit_data.simple_json",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }
@@ -240,7 +240,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
              "properties" => %{
                "id" => %{
                  "const" => "orbit_data.tle_metadata",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }
@@ -265,7 +265,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
              "properties" => %{
                "id" => %{
                  "const" => "propagator.j2",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }
@@ -288,7 +288,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
              "properties" => %{
                "id" => %{
                  "const" => "propagator.j2_drag",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }
@@ -323,7 +323,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
              "properties" => %{
                "id" => %{
                  "const" => "propagator.two_body",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }
@@ -346,7 +346,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
              "properties" => %{
                "id" => %{
                  "const" => "propagator.two_body_drag",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }
@@ -375,7 +375,7 @@ defmodule Orbital.Campaign.CandidateRefresh.CandidateRefreshSpec.ValidationRecor
              "properties" => %{
                "id" => %{
                  "const" => "propagator.two_body_nx",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }

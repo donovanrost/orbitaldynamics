@@ -8,7 +8,7 @@ defmodule Orbital.Artifact.Spec.JsonSchema do
       schema of a `nested/1` field and as the `$defs` entry of a nested contract.
     * `document/2`: the exported document: `$schema`, `$id`, `title`, the inline
       schema, `x-orbital-dynamics` metadata and `$defs` for each directly nested
-      contract. Matches the layout of `schemas/<name>.schema.json`.
+      contract. Publication uses local references instead of inline copies.
 
   Derivation rules (type -> schema):
 
@@ -43,7 +43,7 @@ defmodule Orbital.Artifact.Spec.JsonSchema do
   """
   @spec inline(Spec.t(), :root | :embedded) :: map()
   def inline(%Spec{} = spec, mode \\ :root),
-    do: object_schema(spec.fields, spec.closed, spec.schema_keywords, mode)
+    do: object_schema(spec.fields, spec.closed, spec.schema_keywords, mode, :inline)
 
   @doc """
   The exported document for `spec`.
@@ -138,7 +138,7 @@ defmodule Orbital.Artifact.Spec.JsonSchema do
 
   # --- schema pieces ---------------------------------------------------------
 
-  defp object_schema(fields, closed?, keywords, mode) do
+  defp object_schema(fields, closed?, keywords, mode, style) do
     required =
       for %{required: required, name: name} <- fields,
           required == true or (required == :standalone and mode == :root),
@@ -147,7 +147,7 @@ defmodule Orbital.Artifact.Spec.JsonSchema do
     %{
       "type" => "object",
       "additionalProperties" => not closed?,
-      "properties" => Map.new(fields, &{&1.name, field_schema(&1)})
+      "properties" => Map.new(fields, &{&1.name, field_schema(&1, style)})
     }
     |> put_unless_empty("required", required)
     |> Map.merge(resolve_keywords(keywords))
@@ -158,51 +158,70 @@ defmodule Orbital.Artifact.Spec.JsonSchema do
 
   defp resolve_keywords(keywords), do: keywords
 
-  defp field_schema(field) do
+  defp field_schema(field, style) do
     field.type
-    |> type_schema()
+    |> type_schema(style)
     |> nullable_schema(field.null_in_schema)
     |> put_present("description", field.description)
     |> Map.merge(field.schema)
   end
 
   # An explicit `nullable: true` is exported as `"type": [t, "null"]`.
+  defp nullable_schema(%{"$ref" => _} = schema, true),
+    do: %{"anyOf" => [schema, %{"type" => "null"}]}
+
   defp nullable_schema(%{"type" => type} = schema, true) when is_binary(type),
-    do: %{schema | "type" => [type, "null"]}
+    do: schema |> Map.put("type", [type, "null"]) |> nullable_enum()
 
   defp nullable_schema(schema, _nullable), do: schema
 
-  @doc "The schema of a single type."
-  def type_schema({:string, opts}), do: %{"type" => "string"} |> constraints(opts, :string)
+  defp nullable_enum(%{"enum" => values} = schema), do: Map.put(schema, "enum", values ++ [:null])
+  defp nullable_enum(schema), do: schema
 
-  def type_schema({:stable_id, opts}),
+  @doc "The schema of a single type."
+  def type_schema(type), do: type_schema(type, :inline)
+
+  @doc false
+  def publication_body(spec, mode),
+    do: object_schema(spec.fields, spec.closed, spec.schema_keywords, mode, :publish)
+
+  defp type_schema({:string, opts}, _style),
+    do: %{"type" => "string"} |> constraints(opts, :string)
+
+  defp type_schema({:stable_id, opts}, _style),
     do:
       %{"type" => "string", "pattern" => StableIdValidation.pattern()}
       |> constraints(opts, :string)
 
-  def type_schema({:integer, opts}), do: %{"type" => "integer"} |> constraints(opts, :number)
-  def type_schema({:number, opts}), do: %{"type" => "number"} |> constraints(opts, :number)
-  def type_schema({:boolean, opts}), do: %{"type" => "boolean"} |> constraints(opts, :none)
-  def type_schema({:map, opts}), do: %{"type" => "object"} |> constraints(opts, :none)
-  def type_schema({:list, opts}), do: %{"type" => "array"} |> constraints(opts, :none)
-  def type_schema({:json_term, opts}), do: constraints(%{}, opts, :none)
-  def type_schema({:null, opts}), do: %{"type" => "null"} |> constraints(opts, :none)
+  defp type_schema({:integer, opts}, _style),
+    do: %{"type" => "integer"} |> constraints(opts, :number)
 
-  def type_schema({:enum, source, opts}),
+  defp type_schema({:number, opts}, _style),
+    do: %{"type" => "number"} |> constraints(opts, :number)
+
+  defp type_schema({:boolean, opts}, _style),
+    do: %{"type" => "boolean"} |> constraints(opts, :none)
+
+  defp type_schema({:map, opts}, _style), do: %{"type" => "object"} |> constraints(opts, :none)
+  defp type_schema({:list, opts}, _style), do: %{"type" => "array"} |> constraints(opts, :none)
+  defp type_schema({:json_term, opts}, _style), do: constraints(%{}, opts, :none)
+  defp type_schema({:null, opts}, _style), do: %{"type" => "null"} |> constraints(opts, :none)
+
+  defp type_schema({:enum, source, opts}, _style),
     do:
       %{"type" => "string", "enum" => Types.resolve_vocabulary(source)}
       |> constraints(opts, :none)
 
-  def type_schema({:vector, n, opts}),
+  defp type_schema({:vector, n, opts}, _style),
     do:
       %{"type" => "array", "items" => %{"type" => "number"}, "minItems" => n, "maxItems" => n}
       |> constraints(opts, :none)
 
-  def type_schema({:list_of, item, opts}),
-    do: %{"type" => "array", "items" => type_schema(item)} |> constraints(opts, :items)
+  defp type_schema({:list_of, item, opts}, style),
+    do: %{"type" => "array", "items" => type_schema(item, style)} |> constraints(opts, :items)
 
-  def type_schema({:map_of, item, opts}) do
-    %{"type" => "object", "additionalProperties" => type_schema(item)}
+  defp type_schema({:map_of, item, opts}, style) do
+    %{"type" => "object", "additionalProperties" => type_schema(item, style)}
     |> put_present(
       "propertyNames",
       cond do
@@ -214,18 +233,25 @@ defmodule Orbital.Artifact.Spec.JsonSchema do
     |> constraints(opts, :none)
   end
 
-  def type_schema({:object, fields, opts}),
+  defp type_schema({:object, fields, opts}, style),
     do:
-      object_schema(fields, Keyword.get(opts, :closed, false), %{}, :embedded)
+      object_schema(fields, Keyword.get(opts, :closed, false), %{}, :embedded, style)
       |> constraints(opts, :none)
 
-  def type_schema({:nested, module, opts}),
+  defp type_schema({:nested, module, opts}, :publish),
+    do: %{"$ref" => "#/$defs/#{inspect(module)}"} |> constraints(opts, :none)
+
+  defp type_schema({:contract, name, opts}, :publish),
+    do: %{"$ref" => "#/$defs/#{name}"} |> constraints(opts, :none)
+
+  defp type_schema({:nested, module, opts}, _style),
     do: inline(module.__spec__(), :embedded) |> constraints(opts, :none)
 
-  def type_schema({:contract, _name, opts}), do: %{"type" => "object"} |> constraints(opts, :none)
+  defp type_schema({:contract, _name, opts}, _style),
+    do: %{"type" => "object"} |> constraints(opts, :none)
 
-  def type_schema({:one_of, types, opts}),
-    do: %{"oneOf" => Enum.map(types, &type_schema/1)} |> constraints(opts, :none)
+  defp type_schema({:one_of, types, opts}, style),
+    do: %{"oneOf" => Enum.map(types, &type_schema(&1, style))} |> constraints(opts, :none)
 
   defp constraints(schema, opts, kind) do
     schema

@@ -20,7 +20,7 @@ defmodule Orbital.Campaign.Schema.CampaignPlan.ActivityTypeContractsTest do
       assert type_schema == %{
                "type" => "string",
                "minLength" => 1,
-               "pattern" => "\\S"
+               "pattern" => Orbital.Artifact.Patterns.nonblank()
              }
 
       refute Map.has_key?(type_schema, "enum")

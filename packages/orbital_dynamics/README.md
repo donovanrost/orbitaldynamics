@@ -33,7 +33,8 @@ Tasks defined in this package:
 
 ```bash
 mix orbital_dynamics.capabilities            # print the capability catalogue
-mix orbital_dynamics.schema.export           # export artifact JSON schemas
+mix orbital_dynamics.schema.publish          # regenerate the published offline bundle
+mix orbital_dynamics.schema.export           # inspect inline artifact schemas
 mix orbital_dynamics.schema.lint             # validate artifact contracts
 mix orbital_dynamics.manifest.schema.export  # export the study manifest JSON Schema
 mix orbital_dynamics.manifest.reference      # print the study manifest field reference

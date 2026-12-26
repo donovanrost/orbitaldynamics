@@ -1,12 +1,12 @@
 defmodule Orbital.Artifact.Spec.NullAndKeyPatternTest do
   use ExUnit.Case, async: true
 
-  test "loose string and key anchors are rejected at definition time" do
+  test "non-portable string and key anchors are rejected at definition time" do
     for field <- [
-          ~s|field :value, :string, pattern: "Z$"|,
-          ~s|field :items, map_of(:string), key_pattern: "x$"|
+          ~s|field :value, :string, pattern: "Z(?=x)"|,
+          ~s|field :items, map_of(:string), key_pattern: "x(?!y)"|
         ] do
-      assert_raise ArgumentError, ~r/loose/, fn ->
+      assert_raise ArgumentError, ~r/non-portable/, fn ->
         Code.compile_string("""
         defmodule InvalidAnchor do
           use Orbital.Artifact.Spec, fragment: true
@@ -21,7 +21,7 @@ defmodule Orbital.Artifact.Spec.NullAndKeyPatternTest do
     use Orbital.Artifact.Spec, fragment: true, closed: true
 
     field :algorithm, :string, required: true, const: "sha"
-    field :digest, :string, required: true, pattern: "^[0-9a-f]{4}(?![\\s\\S])"
+    field :digest, :string, required: true, pattern: "^[0-9a-f]{4}$"
   end
 
   defmodule Sample do
@@ -29,7 +29,7 @@ defmodule Orbital.Artifact.Spec.NullAndKeyPatternTest do
 
     field :identity, one_of([:null, nested(Identity)]), required: true
 
-    field :entries, map_of(:object), required: true, key_pattern: "^[a-z]+(?![\\s\\S])" do
+    field :entries, map_of(:object), required: true, key_pattern: "^[a-z]+$" do
       field :id, :stable_id, required: true
     end
   end
@@ -54,10 +54,10 @@ defmodule Orbital.Artifact.Spec.NullAndKeyPatternTest do
   end
 
   test "key_pattern is enforced on map_of keys and exported as propertyNames" do
-    assert [{"$.entries.ABC", "key must match pattern ^[a-z]+(?![\\s\\S])"}] =
+    assert [{"$.entries.ABC", "key must match pattern ^[a-z]+$"}] =
              messages(%{@ok | "entries" => %{"ABC" => %{"id" => "x1"}}})
 
-    assert %{"propertyNames" => %{"pattern" => "^[a-z]+(?![\\s\\S])"}} =
+    assert %{"propertyNames" => %{"pattern" => "^[a-z]+$"}} =
              Sample.json_schema()["properties"]["entries"]
   end
 

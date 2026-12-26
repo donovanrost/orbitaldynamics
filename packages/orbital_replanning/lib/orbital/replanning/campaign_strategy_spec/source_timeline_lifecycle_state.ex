@@ -30,7 +30,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec.SourceTimelineLifecycleState d
           "additionalProperties" => true,
           "properties" => %{
             "activity_id" => %{
-              "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+              "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
               "type" => "string"
             },
             "approval_status" => %{"type" => "string"},
@@ -43,28 +43,28 @@ defmodule Orbital.Replanning.CampaignStrategySpec.SourceTimelineLifecycleState d
             "reason" => %{"type" => "string"},
             "status" => %{"type" => "string"},
             "timeline_id" => %{
-              "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+              "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
               "type" => "string"
             },
             "timeline_identity" => %{
               "additionalProperties" => true,
               "properties" => %{
                 "activity_id" => %{
-                  "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                  "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                   "type" => "string"
                 },
                 "activity_type" => %{"type" => "string"},
                 "scenario_id" => %{
-                  "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                  "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                   "type" => "string"
                 },
                 "source_window_id" => %{
-                  "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                  "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                   "type" => "string"
                 },
                 "subject_id" => %{"type" => "string"},
                 "timeline_id" => %{
-                  "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                  "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                   "type" => "string"
                 }
               },
@@ -92,7 +92,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec.SourceTimelineLifecycleState d
           "additionalProperties" => true,
           "properties" => %{
             "activity_id" => %{
-              "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+              "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
               "type" => "string"
             },
             "approval_status" => %{"type" => "string"},
@@ -105,28 +105,28 @@ defmodule Orbital.Replanning.CampaignStrategySpec.SourceTimelineLifecycleState d
             "reason" => %{"type" => "string"},
             "status" => %{"type" => "string"},
             "timeline_id" => %{
-              "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+              "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
               "type" => "string"
             },
             "timeline_identity" => %{
               "additionalProperties" => true,
               "properties" => %{
                 "activity_id" => %{
-                  "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                  "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                   "type" => "string"
                 },
                 "activity_type" => %{"type" => "string"},
                 "scenario_id" => %{
-                  "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                  "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                   "type" => "string"
                 },
                 "source_window_id" => %{
-                  "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                  "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                   "type" => "string"
                 },
                 "subject_id" => %{"type" => "string"},
                 "timeline_id" => %{
-                  "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                  "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                   "type" => "string"
                 }
               },

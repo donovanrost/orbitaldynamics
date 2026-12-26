@@ -94,7 +94,7 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanSpec do
         list_of(nested(Orbital.Campaign.Contracts.CampaignPlanSpec.RankedTimelines)),
         required: true
 
-  field :warnings, list_of(string(pattern: "\\S", min: 1)),
+  field :warnings, list_of(string(pattern: Orbital.Artifact.Patterns.nonblank(), min: 1)),
     required: true,
     schema: %{"uniqueItems" => true}
 

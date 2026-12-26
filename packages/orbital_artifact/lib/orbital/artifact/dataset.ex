@@ -19,8 +19,15 @@ defmodule Orbital.Artifact.Dataset do
   def schema do
     digest = %{"type" => "string", "pattern" => Orbital.Artifact.Patterns.sha256()}
     count = %{"type" => "integer", "minimum" => 0}
-    text = %{"type" => "string", "minLength" => 1, "pattern" => "\\S"}
-    component = "(?!\\.{1,2}(?:/|(?![\\s\\S])))[A-Za-z0-9._-]+"
+
+    text = %{
+      "type" => "string",
+      "minLength" => 1,
+      "pattern" => Orbital.Artifact.Patterns.nonblank()
+    }
+
+    component =
+      ~S"(?:[A-Za-z0-9_-][A-Za-z0-9._-]*|\.[A-Za-z0-9_-][A-Za-z0-9._-]*|\.\.[A-Za-z0-9._-]+)"
 
     member = %{
       "type" => "object",
@@ -29,7 +36,7 @@ defmodule Orbital.Artifact.Dataset do
       "properties" => %{
         "name" => %{
           "type" => "string",
-          "pattern" => "^#{component}(?:/#{component})*(?![\\s\\S])"
+          "pattern" => "^#{component}(?:/#{component})*$"
         },
         "role" => %{"enum" => @roles},
         "sha256" => digest,

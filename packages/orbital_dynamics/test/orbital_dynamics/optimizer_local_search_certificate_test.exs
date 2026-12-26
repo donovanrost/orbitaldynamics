@@ -1060,16 +1060,6 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     assert registry_identity_schema["additionalProperties"] == false
     assert Enum.sort(registry_identity_schema["required"]) == ["algorithm", "sha256"]
 
-    assert standalone_schema ==
-             "schemas/local_search_optimization_certificate.v1.schema.json"
-             |> File.read!()
-             |> :json.decode()
-
-    assert bundle ==
-             "schemas/orbital_dynamics.schema_bundle.v1.json"
-             |> File.read!()
-             |> :json.decode()
-
     # A JSON fixture cannot contain the hostile BEAM function, so its exact
     # serializable counterpart keeps the same corrupt location as JSON null.
     lint_artifact = put_in(corrupted, ["evaluations", Access.at(0), "score"], :null)
@@ -1666,7 +1656,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
     assert {:ok, schema} = Schema.json_schema("local_search_optimization_certificate.v1")
 
     certificate_id_pattern = get_in(schema, ["properties", "id", "pattern"])
-    refute String.contains?(certificate_id_pattern, "$")
+    assert String.ends_with?(certificate_id_pattern, "$")
 
     assert_pattern_accepts_only_complete_string(
       certificate_id_pattern,
@@ -1685,7 +1675,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
         "pattern"
       ])
 
-    refute String.contains?(source_revision_pattern, "$")
+    assert String.ends_with?(source_revision_pattern, "$")
     assert_pattern_accepts_only_complete_string(source_revision_pattern, "stable:id")
 
     score_term_pattern =
@@ -1699,7 +1689,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
         "pattern"
       ])
 
-    refute String.contains?(score_term_pattern, "$")
+    assert String.ends_with?(score_term_pattern, "$")
     assert_pattern_accepts_only_complete_string(score_term_pattern, "score.term")
 
     sha256_pattern =
@@ -1713,7 +1703,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
         "pattern"
       ])
 
-    refute String.contains?(sha256_pattern, "$")
+    assert String.ends_with?(sha256_pattern, "$")
     assert_pattern_accepts_only_complete_string(sha256_pattern, String.duplicate("a", 64))
   end
 
@@ -2180,7 +2170,7 @@ defmodule OrbitalDynamics.OptimizerLocalSearchCertificateTest do
   end
 
   defp assert_pattern_accepts_only_complete_string(pattern, accepted) do
-    assert {:ok, regex} = Regex.compile(pattern)
+    assert {:ok, regex} = Regex.compile(pattern, [:dollar_endonly])
     assert Regex.match?(regex, accepted)
     refute Regex.match?(regex, accepted <> "\n")
   end

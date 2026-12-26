@@ -842,7 +842,8 @@ defmodule Orbital.Replanning.Schema.SchedulerHandoffContractsTest do
              &(&1["path"] == "$.station_pressure_contact_ids[0]")
            )
 
-    cadence_schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
+    {:ok, cadence_schema} =
+      Orbital.Artifact.JsonExport.json_schema("scheduler_handoff_manifest.v2")
 
     assert get_in(cadence_schema, [
              "properties",
@@ -2611,7 +2612,7 @@ defmodule Orbital.Replanning.Schema.SchedulerHandoffContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("scheduler_handoff_manifest.v2")
 
     assert get_in(schema, ["properties", "capacity_pack_group_ids", "uniqueItems"]) == true
 
@@ -2709,7 +2710,7 @@ defmodule Orbital.Replanning.Schema.SchedulerHandoffContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("scheduler_handoff_manifest.v2")
     status = "deferred_by_reduced_station_capacity_pack"
 
     assert get_in(schema, [
@@ -2782,7 +2783,7 @@ defmodule Orbital.Replanning.Schema.SchedulerHandoffContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("scheduler_handoff_manifest.v2")
     status = "overlap"
 
     assert get_in(schema, [
@@ -2853,7 +2854,7 @@ defmodule Orbital.Replanning.Schema.SchedulerHandoffContractsTest do
       |> read_json!()
       |> Map.drop(["station_reservation_ids" | route_fields])
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("scheduler_handoff_manifest.v2")
 
     assert get_in(schema, ["properties", "station_reservation_ids", "uniqueItems"]) == true
 
@@ -2928,7 +2929,7 @@ defmodule Orbital.Replanning.Schema.SchedulerHandoffContractsTest do
           owner_evidence_fields ++ status_evidence_fields
       )
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("scheduler_handoff_manifest.v2")
     assert get_in(schema, ["properties", "station_reserved_bys", "uniqueItems"]) == true
 
     assert get_in(schema, ["properties", "station_reservation_statuses", "uniqueItems"]) ==
@@ -2985,7 +2986,7 @@ defmodule Orbital.Replanning.Schema.SchedulerHandoffContractsTest do
         "earliest_station_reservation_expires_at_s"
       ])
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("scheduler_handoff_manifest.v2")
 
     assert get_in(schema, ["properties", "station_reservation_expires_at_s"]) == %{
              "type" => "array",
@@ -3039,7 +3040,7 @@ defmodule Orbital.Replanning.Schema.SchedulerHandoffContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("scheduler_handoff_manifest.v2")
 
     for field <- fields do
       assert get_in(schema, ["properties", field, "additionalProperties", "uniqueItems"]) ==
@@ -3097,7 +3098,7 @@ defmodule Orbital.Replanning.Schema.SchedulerHandoffContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("scheduler_handoff_manifest.v2")
     owner = "mission_ops"
 
     assert get_in(schema, [
@@ -3165,7 +3166,7 @@ defmodule Orbital.Replanning.Schema.SchedulerHandoffContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("scheduler_handoff_manifest.v2")
     status = "confirmed"
 
     assert get_in(schema, [
@@ -3236,7 +3237,7 @@ defmodule Orbital.Replanning.Schema.SchedulerHandoffContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("scheduler_handoff_manifest.v2")
     status = "missing"
 
     assert get_in(schema, [
@@ -3323,7 +3324,7 @@ defmodule Orbital.Replanning.Schema.SchedulerHandoffContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/scheduler_handoff_manifest.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("scheduler_handoff_manifest.v2")
     source = "capacity_model"
 
     assert get_in(schema, [

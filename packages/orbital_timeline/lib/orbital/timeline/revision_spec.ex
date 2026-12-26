@@ -14,19 +14,19 @@ defmodule Orbital.Timeline.RevisionSpec do
   field(:prior_revision_id, :string,
     required: true,
     pattern: Orbital.Artifact.Patterns.sha256("timeline_revision.sha256:"),
-    schema: %{"x-stable-id-pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])"}
+    schema: %{"x-stable-id-pattern" => Orbital.Artifact.StableIdValidation.pattern()}
   )
 
   field(:transition_batch_id, :string,
     required: true,
     pattern: Orbital.Artifact.Patterns.sha256("timeline_transition_batch.sha256:"),
-    schema: %{"x-stable-id-pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])"}
+    schema: %{"x-stable-id-pattern" => Orbital.Artifact.StableIdValidation.pattern()}
   )
 
   field(:replacement_revision_id, :string,
     required: true,
     pattern: Orbital.Artifact.Patterns.sha256("timeline_revision.sha256:"),
-    schema: %{"x-stable-id-pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])"}
+    schema: %{"x-stable-id-pattern" => Orbital.Artifact.StableIdValidation.pattern()}
   )
 
   # Cross-field checks live in `Checks`; the primitive field checks derived above run first.

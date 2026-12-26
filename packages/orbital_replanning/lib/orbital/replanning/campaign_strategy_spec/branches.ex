@@ -33,7 +33,7 @@ defmodule Orbital.Replanning.CampaignStrategySpec.Branches do
         list_of(nested(Orbital.Campaign.Planner.SpecFragments.ApprovalRuleMatches))
 
   field :assumptions, nested(Orbital.Replanning.CampaignStrategySpec.Assumptions)
-  field :derived_source, :string
+  field :derived_source, :string, nullable: true
   field :feasibility_summary, :map, schema: %{"additionalProperties" => true}
   field :feedback_adjustments, :map, schema: %{"additionalProperties" => true}
   field :label, :string

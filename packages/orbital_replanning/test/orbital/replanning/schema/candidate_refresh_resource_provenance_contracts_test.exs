@@ -2523,7 +2523,7 @@ defmodule Orbital.Replanning.Schema.CandidateRefreshResourceProvenanceContractsT
              "additionalProperties",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     invalid_quality_gate_count =
       put_in(

@@ -13,18 +13,19 @@ defmodule Orbital.Artifact.ExportPolicy do
       "validation_mode" => "top_level_compatibility_export",
       "compatible_changes" => [
         "add_optional_fields",
-        "add_optional_nested_contracts",
-        "tighten_executable_semantic_validation_without_changing_exported_required_fields"
+        "widen_constraints",
+        "change_annotations"
       ],
       "breaking_changes" => [
-        "remove_required_fields",
-        "change_required_field_type",
-        "change_schema_contract_identifier",
-        "change_schema_version_const",
-        "change_required_field_semantics"
+        "remove_or_rename_fields",
+        "add_required_fields",
+        "narrow_constraints",
+        "change_field_semantics",
+        "change_constants"
       ],
-      "breaking_change_action" =>
-        "mint a new schema_contract name or increment the artifact schema_version before publishing"
+      "compatible_change_action" => "increment the schema revision",
+      "retention" => "current_registry",
+      "breaking_change_action" => "publish a new contract name, file and $id"
     }
   end
 

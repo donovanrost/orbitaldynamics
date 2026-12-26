@@ -158,6 +158,6 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportOperationalTimelineTest do
              "properties",
              "timeline_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
   end
 end

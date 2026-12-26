@@ -111,7 +111,7 @@ defmodule Orbital.Contacts.Schema.ProviderCounterofferContractsTest do
     row_schema = get_in(schema, ["properties", "rows", "items"])
 
     assert get_in(row_schema, ["properties", "provider_counteroffer_id", "pattern"]) ==
-             ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+             ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(row_schema, ["properties", "provider_counteroffer_cost_delta", "type"]) ==
              "number"

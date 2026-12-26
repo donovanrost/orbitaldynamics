@@ -1,7 +1,7 @@
 defmodule Orbital.Artifact.StableIdValidation do
   @moduledoc false
 
-  @stable_id_pattern "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])"
+  @stable_id_pattern "^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
   @stable_id_regex ~r/\A[A-Za-z0-9][A-Za-z0-9._:@-]*\z/
 
   def pattern, do: @stable_id_pattern

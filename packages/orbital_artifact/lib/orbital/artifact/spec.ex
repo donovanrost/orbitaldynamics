@@ -24,6 +24,7 @@ defmodule Orbital.Artifact.Spec do
     * `:contract` (required): contract name, e.g. `"my_report.v1"`. Omit with
       `fragment: true` for a nested object that is not itself a contract.
     * `:family`, `:version`: `artifact_family` and `schema_version` of the contract.
+    * `:revision`: positive publication revision within this contract (default 1).
     * `:nested_contracts`: contract names listed under `nested_contracts` and exported
       as `$defs`. Defaults to the contract names referenced by `contract/1` and
       `nested/1` fields, in order of appearance. Set it when the legacy list differs.
@@ -85,6 +86,7 @@ defmodule Orbital.Artifact.Spec do
     :module,
     :catalog,
     :nested_contracts,
+    revision: 1,
     fields: [],
     closed: false,
     json_boundary: false,
@@ -147,9 +149,15 @@ defmodule Orbital.Artifact.Spec do
     [fields] = Module.get_attribute(env.module, :spec_fields)
     fragment? = Keyword.get(options, :fragment, false)
 
+    revision = Keyword.get(options, :revision, 1)
+
+    unless is_integer(revision) and revision > 0,
+      do: raise(ArgumentError, "invalid schema revision")
+
     spec =
       Macro.escape(%__MODULE__{
         module: env.module,
+        revision: revision,
         contract: Keyword.get(options, :contract),
         family: Keyword.get(options, :family),
         version: Keyword.get(options, :version),
@@ -326,8 +334,8 @@ defmodule Orbital.Artifact.Spec do
 
   defp check_patterns!(type) do
     for {key, pattern} when key in [:pattern, :key_pattern] <- elem(type, tuple_size(type) - 1),
-        Regex.match?(~r/(?<!\\)(?:\\\\)*\$\z/, pattern) do
-      raise ArgumentError, "#{key} ends with a loose $ anchor, use (?![\\s\\S]) instead"
+        not Orbital.Artifact.Patterns.portable?(pattern) do
+      raise ArgumentError, "#{key} uses a non-portable regex: #{pattern}"
     end
 
     case type do

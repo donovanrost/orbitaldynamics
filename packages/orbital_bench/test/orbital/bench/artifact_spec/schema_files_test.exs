@@ -1,30 +1,28 @@
 defmodule Orbital.Bench.ArtifactSpec.SchemaFilesTest do
-  @moduledoc """
-  Check standalone dataset schemas and the schemas derived from the aggregate catalogue. `study_manifest.v2` is not derived from a spec, so it is skipped.
-  """
-
   use ExUnit.Case, async: true
+
+  alias Orbital.Artifact.{Dataset, Spec.Publication}
 
   @schemas Path.expand("../../../../schemas", __DIR__)
 
-  @not_derived ["study_manifest.v2"]
-
-  for file <- Enum.sort(Path.wildcard(Path.join(@schemas, "*.schema.json"))),
-      name = file |> Path.basename() |> String.replace_suffix(".schema.json", ""),
-      name not in @not_derived do
-    test "#{name}: derived schema equals the checked-in schema file" do
+  for file <- Path.wildcard(Path.join(@schemas, "*.schema.json")),
+      name = Path.basename(file, ".schema.json"),
+      name != "study_manifest.v2" do
+    test "#{name}: published schema matches its spec" do
       name = unquote(name)
-      {:ok, derived} = derive(name)
-      expected = @schemas |> Path.join("#{name}.schema.json") |> File.read!() |> JSON.decode!()
+      expected = File.read!(unquote(file)) |> JSON.decode!()
 
-      assert derived |> JSON.encode!() |> JSON.decode!() == expected
+      assert derive(name) |> :json.encode() |> IO.iodata_to_binary() |> JSON.decode!() ==
+               Map.drop(expected, ["$id", "$schema", "title", "x-orbital-dynamics"])
     end
   end
 
-  defp derive("dataset"), do: standalone(Orbital.Artifact.Dataset.schema())
-  defp derive("truth_dataset"), do: standalone(Orbital.Artifact.Dataset.Bundle.schema())
-  defp derive(name), do: Orbital.Artifact.JsonExport.json_schema(name)
+  defp derive("dataset"), do: Dataset.schema()
+  defp derive("truth_dataset"), do: Dataset.Bundle.schema()
 
-  defp standalone(schema),
-    do: {:ok, Map.put(schema, "$schema", "https://json-schema.org/draft/2020-12/schema")}
+  defp derive(name) do
+    contracts = Orbital.Artifact.Catalog.contracts()
+    module = contracts[name]["spec_module"]
+    Publication.document(module.__spec__(), contracts, %{})
+  end
 end

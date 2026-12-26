@@ -30,7 +30,7 @@ defmodule Orbital.Astro.Propagators.BackendAcceptancePolicySpec do
     required: true,
     schema: %{
       "additionalProperties" => %{"type" => "string"},
-      "propertyNames" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])"},
+      "propertyNames" => %{"pattern" => Orbital.Artifact.StableIdValidation.pattern()},
       "type" => "object"
     }
 

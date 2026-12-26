@@ -1268,7 +1268,7 @@ defmodule Orbital.Replanning.Schema.OperatorReviewSchemaContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/operator_review_package.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("operator_review_package.v2")
 
     assert get_in(schema, ["properties", "capacity_pack_group_ids", "uniqueItems"]) == true
 
@@ -1366,7 +1366,7 @@ defmodule Orbital.Replanning.Schema.OperatorReviewSchemaContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/operator_review_package.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("operator_review_package.v2")
     status = "deferred_by_reduced_station_capacity_pack"
 
     assert get_in(schema, [
@@ -1439,7 +1439,7 @@ defmodule Orbital.Replanning.Schema.OperatorReviewSchemaContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/operator_review_package.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("operator_review_package.v2")
     status = "overlap"
 
     assert get_in(schema, [
@@ -1510,7 +1510,7 @@ defmodule Orbital.Replanning.Schema.OperatorReviewSchemaContractsTest do
       |> read_json!()
       |> Map.drop(["station_reservation_ids" | route_fields])
 
-    schema = read_json!("schemas/operator_review_package.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("operator_review_package.v2")
 
     assert get_in(schema, ["properties", "station_reservation_ids", "uniqueItems"]) == true
 
@@ -1585,7 +1585,7 @@ defmodule Orbital.Replanning.Schema.OperatorReviewSchemaContractsTest do
           owner_evidence_fields ++ status_evidence_fields
       )
 
-    schema = read_json!("schemas/operator_review_package.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("operator_review_package.v2")
     assert get_in(schema, ["properties", "station_reserved_bys", "uniqueItems"]) == true
 
     assert get_in(schema, ["properties", "station_reservation_statuses", "uniqueItems"]) ==
@@ -1642,7 +1642,7 @@ defmodule Orbital.Replanning.Schema.OperatorReviewSchemaContractsTest do
         "earliest_station_reservation_expires_at_s"
       ])
 
-    schema = read_json!("schemas/operator_review_package.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("operator_review_package.v2")
 
     assert get_in(schema, ["properties", "station_reservation_expires_at_s"]) == %{
              "type" => "array",
@@ -1696,7 +1696,7 @@ defmodule Orbital.Replanning.Schema.OperatorReviewSchemaContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/operator_review_package.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("operator_review_package.v2")
     owner = "mission_ops"
 
     assert get_in(schema, [
@@ -1764,7 +1764,7 @@ defmodule Orbital.Replanning.Schema.OperatorReviewSchemaContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/operator_review_package.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("operator_review_package.v2")
     status = "confirmed"
 
     assert get_in(schema, [
@@ -1835,7 +1835,7 @@ defmodule Orbital.Replanning.Schema.OperatorReviewSchemaContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/operator_review_package.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("operator_review_package.v2")
     status = "declared"
 
     assert get_in(schema, [
@@ -1922,7 +1922,7 @@ defmodule Orbital.Replanning.Schema.OperatorReviewSchemaContractsTest do
       |> read_json!()
       |> Map.drop(fields)
 
-    schema = read_json!("schemas/operator_review_package.v2.schema.json")
+    {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("operator_review_package.v2")
     source = "capacity_model"
 
     assert get_in(schema, [

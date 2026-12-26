@@ -213,7 +213,7 @@ defmodule Orbital.Replanning.HandoffManifestTest do
     schema_supported_sources =
       get_in(schema, ["properties", "source_artifact_type", "enum"])
 
-    assert Enum.sort(supported_sources) == Enum.sort(schema_supported_sources)
+    assert Enum.sort([:null | supported_sources]) == Enum.sort(schema_supported_sources)
 
     schema_actions =
       get_in(schema, ["properties", "rows", "items", "properties", "import_action", "enum"])

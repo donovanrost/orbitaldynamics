@@ -63,7 +63,10 @@ defmodule Orbital.Resources.ResourceStateTrace.TraceSpec do
     required: true,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },

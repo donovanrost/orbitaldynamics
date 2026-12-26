@@ -13,7 +13,7 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
 
   @rows_schema_path Path.join(__DIR__, "rows.schema.json")
   @external_resource @rows_schema_path
-  @rows_schema @rows_schema_path |> File.read!() |> JSON.decode!()
+  @rows_schema @rows_schema_path |> Orbital.Artifact.Patterns.read_schema!()
 
   schema_contract_field()
   field :model, :string, required: true, const: "artifact_only_operator_review_package"
@@ -206,7 +206,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :station_pressure_contact_ids_by_ground_station_id, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -218,7 +221,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :station_pressure_contact_ids_by_availability, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -230,7 +236,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :station_pressure_contact_ids_by_precedence_availability, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -242,7 +251,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :station_pressure_contact_ids_by_precedence_rank, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -254,7 +266,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :station_pressure_contact_ids_by_status, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -264,7 +279,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :station_pressure_contact_ids_by_direction, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -276,7 +294,7 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
       "additionalProperties" => %{
         "additionalProperties" => %{
           "items" => %{
-            "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+            "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
             "type" => "string"
           },
           "type" => "array",
@@ -304,7 +322,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :capacity_pack_contact_ids_by_status, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -319,7 +340,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :required_capacity_fraction_contact_ids_by_source, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -346,7 +370,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :provider_reservation_request_contact_ids_by_ground_station_id, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -356,7 +383,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :provider_reservation_review_contact_ids_by_ground_station_id, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -366,7 +396,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :provider_reservation_no_request_contact_ids_by_direction, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -376,7 +409,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :provider_reservation_request_contact_ids_by_direction, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -386,7 +422,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :provider_reservation_review_contact_ids_by_direction, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -399,7 +438,7 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
           "additionalProperties" => %{
             "additionalProperties" => %{
               "items" => %{
-                "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                 "type" => "string"
               },
               "type" => "array",
@@ -415,7 +454,7 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
       "additionalProperties" => %{
         "additionalProperties" => %{
           "items" => %{
-            "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+            "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
             "type" => "string"
           },
           "type" => "array",
@@ -431,7 +470,7 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
       "additionalProperties" => %{
         "additionalProperties" => %{
           "items" => %{
-            "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+            "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
             "type" => "string"
           },
           "type" => "array",
@@ -445,7 +484,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :provider_reservation_request_contact_ids_by_match_status, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -456,7 +498,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :provider_reservation_review_contact_ids_by_match_status, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -467,7 +512,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :provider_reservation_request_ids_by_match_status, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -478,7 +526,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :provider_reservation_review_ids_by_match_status, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -498,7 +549,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :capacity_pack_group_ids_by_status, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -511,7 +565,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :station_reservation_contact_ids_by_expiration_status, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -521,7 +578,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :station_reservation_ids_by_expiration_status, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -531,7 +591,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :station_reservation_contact_ids_by_match_status, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -541,7 +604,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :station_reservation_contact_ids_by_status, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -551,7 +617,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :station_reservation_contact_ids_by_reserved_by, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -561,7 +630,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :station_reservation_ids_by_match_status, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -571,7 +643,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :station_reservation_ids_by_status, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },
@@ -581,7 +656,10 @@ defmodule Orbital.Replanning.OperatorReview.PackageSpec do
   field :station_reservation_ids_by_reserved_by, :json_term,
     schema: %{
       "additionalProperties" => %{
-        "items" => %{"pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])", "type" => "string"},
+        "items" => %{
+          "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
+          "type" => "string"
+        },
         "type" => "array",
         "uniqueItems" => true
       },

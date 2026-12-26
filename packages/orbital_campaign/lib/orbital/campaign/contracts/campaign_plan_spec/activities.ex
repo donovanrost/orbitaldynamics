@@ -223,7 +223,7 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanSpec.Activities do
     ]
 
   field :id, :stable_id, required: true
-  field :type, :string, required: true, pattern: "\\S", min: 1
+  field :type, :string, required: true, pattern: Orbital.Artifact.Patterns.nonblank(), min: 1
   field :scenario_id, :stable_id, required: true
   field :starts_at_s, :number, required: true
   field :ends_at_s, :number, required: true
@@ -237,7 +237,11 @@ defmodule Orbital.Campaign.Contracts.CampaignPlanSpec.Activities do
 
   field :scheduler_handoff, :object, required: true do
     field :external_id, :stable_id, required: true
-    field :activity_type, :string, required: true, pattern: "\\S", min: 1
+
+    field :activity_type, :string,
+      required: true,
+      pattern: Orbital.Artifact.Patterns.nonblank(),
+      min: 1
   end
 
   field :activity_context, nested(Orbital.Campaign.Contracts.CampaignPlanSpec.ActivityContext)

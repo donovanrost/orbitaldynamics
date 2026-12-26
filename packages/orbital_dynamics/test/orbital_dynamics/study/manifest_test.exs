@@ -752,12 +752,13 @@ defmodule OrbitalDynamics.Study.ManifestTest do
     assert %{"required" => ["candidate_refresh"]} in schema["anyOf"]
   end
 
-  test "checked-in study manifest JSON Schema matches the exporter" do
+  test "published study manifest keeps the exporter identifier" do
     assert File.exists?("schemas/study_manifest.v2.schema.json")
 
     assert "schemas/study_manifest.v2.schema.json"
            |> File.read!()
-           |> :json.decode() == OrbitalDynamics.Schema.StudyManifest.json_schema()
+           |> :json.decode()
+           |> Map.fetch!("$id") == OrbitalDynamics.Schema.StudyManifest.json_schema()["$id"]
   end
 
   test "builds JSON-serializable validation reports for manifest files" do

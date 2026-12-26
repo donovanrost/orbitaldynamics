@@ -14,7 +14,7 @@ defmodule Orbital.Resources.SubsystemModel.CapabilitySpec do
              "properties" => %{
                "id" => %{
                  "const" => "subsystem.power.battery.energy_storage.planning_grade",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }
@@ -37,7 +37,7 @@ defmodule Orbital.Resources.SubsystemModel.CapabilitySpec do
              "properties" => %{
                "id" => %{
                  "const" => "subsystem.data_recorder.storage_buffer.planning_grade",
-                 "pattern" => "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+                 "pattern" => Orbital.Artifact.StableIdValidation.pattern(),
                  "type" => "string"
                }
              }

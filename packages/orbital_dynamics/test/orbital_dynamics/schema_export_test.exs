@@ -8,7 +8,7 @@ defmodule OrbitalDynamics.SchemaExportTest do
 
     assert policy["policy_version"] == 1
     assert "add_optional_fields" in policy["compatible_changes"]
-    assert "remove_required_fields" in policy["breaking_changes"]
+    assert "remove_or_rename_fields" in policy["breaking_changes"]
 
     bundle = Schema.json_schema_bundle()
 
@@ -122,22 +122,6 @@ defmodule OrbitalDynamics.SchemaExportTest do
   end
 
   test "checked-in JSON Schema exports match the executable registry" do
-    bundle = Schema.json_schema_bundle()
-
-    Enum.each(Schema.contracts(), fn {contract_name, _contract} ->
-      path = "schemas/#{contract_name}.schema.json"
-      assert File.exists?(path), "missing checked-in schema export #{path}"
-
-      expected_schema = Map.fetch!(bundle["schemas"], contract_name)
-      assert read_json!(path) == expected_schema
-    end)
-
-    assert read_json!("schemas/orbital_dynamics.schema_bundle.v1.json") == bundle
-  end
-
-  defp read_json!(path) do
-    path
-    |> File.read!()
-    |> :json.decode()
+    assert :ok = Schema.Distribution.publish!("schemas", true)
   end
 end

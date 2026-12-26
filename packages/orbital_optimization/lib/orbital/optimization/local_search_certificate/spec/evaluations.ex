@@ -16,7 +16,7 @@ defmodule Orbital.Optimization.LocalSearchCertificate.Spec.Evaluations do
     schema: %{
       "additionalProperties" => %{"type" => "number"},
       "minProperties" => 1,
-      "propertyNames" => %{"pattern" => "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"},
+      "propertyNames" => %{"pattern" => Orbital.Artifact.Patterns.parameter()},
       "type" => "object"
     }
 

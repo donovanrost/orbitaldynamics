@@ -20,7 +20,7 @@
       "schema_version": 1,
       "section_count": 23,
       "semantic_invariant_count": 3,
-      "stable_id_pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\\s\\S])",
+      "stable_id_pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]*$",
       "supported_lint_error_code_count": 15,
       "supported_output_count": 5,
       "supported_propagator_count": 8,

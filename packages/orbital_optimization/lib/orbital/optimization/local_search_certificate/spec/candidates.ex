@@ -11,7 +11,7 @@ defmodule Orbital.Optimization.LocalSearchCertificate.Spec.Candidates do
     schema: %{
       "additionalProperties" => %{"type" => "number"},
       "minProperties" => 1,
-      "propertyNames" => %{"pattern" => "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"},
+      "propertyNames" => %{"pattern" => Orbital.Artifact.Patterns.parameter()},
       "type" => "object"
     }
 
@@ -32,7 +32,7 @@ defmodule Orbital.Optimization.LocalSearchCertificate.Spec.Candidates do
             "direction" => %{"enum" => ["decrease", "increase"], "type" => "string"},
             "from" => %{"type" => "number"},
             "parameter" => %{
-              "pattern" => "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])",
+              "pattern" => Orbital.Artifact.Patterns.parameter(),
               "type" => "string"
             },
             "to" => %{"type" => "number"},

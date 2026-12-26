@@ -93,7 +93,8 @@ defmodule Orbital.Artifact.Spec.Validator do
   defp vocabulary(source),
     do: cached({:vocabulary, source}, fn -> Types.resolve_vocabulary(source) end)
 
-  defp regex(pattern), do: cached({:regex, pattern}, fn -> Regex.compile!(pattern) end)
+  defp regex(pattern),
+    do: cached({:regex, pattern}, fn -> Regex.compile!(pattern, [:dollar_endonly]) end)
 
   defp resolve_const({:source, _} = const),
     do: cached({:const, const}, fn -> Types.resolve_const(const) end)
@@ -479,10 +480,9 @@ defmodule Orbital.Artifact.Spec.Validator do
     end
   end
 
-  # The pattern `\S` is how exported schemas say "non-empty".
   defp pattern_message(opts),
     do:
-      if(opts[:pattern] == "\\S",
+      if(opts[:pattern] == Orbital.Artifact.Patterns.nonblank(),
         do: "must be a non-empty string",
         else: "must match pattern #{opts[:pattern]}"
       )

@@ -7,6 +7,16 @@ defmodule OrbitalDynamics.Schema.StrictPatternsTest do
 
   @digest String.duplicate("a", 64)
 
+  test "the runtime agrees with the external token vectors" do
+    vectors = "../../tools/schema_conformance/tokens.json" |> File.read!() |> JSON.decode!()
+
+    for %{"pattern" => pattern, "valid" => valid, "invalid" => invalid} <- vectors do
+      regex = Regex.compile!(pattern, [:dollar_endonly])
+      for value <- valid, do: assert(Regex.match?(regex, value))
+      for value <- invalid, do: refute(Regex.match?(regex, value))
+    end
+  end
+
   test "dataset bindings reject a final LF in either external token" do
     entry = %{"role" => "orbit", "ref" => "truth.orbit@sha256:" <> @digest, "selection" => %{}}
 
@@ -69,18 +79,23 @@ defmodule OrbitalDynamics.Schema.StrictPatternsTest do
     end)
   end
 
-  defp properties(contract),
-    do: JSON.decode!(File.read!("schemas/#{contract}.schema.json"))["properties"]
+  defp properties("study_manifest.v2"),
+    do: OrbitalDynamics.Schema.StudyManifest.json_schema()["properties"]
+
+  defp properties(contract) do
+    {:ok, schema} = OrbitalDynamics.Schema.json_schema(contract)
+    schema["properties"]
+  end
 
   defp parity(%{"type" => "string", "pattern" => pattern}, good, valid?) do
-    regex = Regex.compile!(pattern)
+    regex = Regex.compile!(pattern, [:dollar_endonly])
     assert valid?.(good)
     assert Regex.match?(regex, good)
     refute valid?.(good <> "\n")
     refute Regex.match?(regex, good <> "\n")
   end
 
-  test "exported and embedded schema patterns contain no loose dollar anchors" do
+  test "exported and embedded schema patterns are portable" do
     for glob <- [
           "schemas/*.json",
           "../orbital_campaign/priv/schemas/*.json",
@@ -95,9 +110,8 @@ defmodule OrbitalDynamics.Schema.StrictPatternsTest do
   defp check_patterns(map, file) when is_map(map) do
     Enum.each(map, fn
       {"pattern", regex} when is_binary(regex) ->
-        # Skip escaped characters and bracket expressions before looking for anchors.
-        refute Regex.match?(~r/\\.(*SKIP)(*F)|\[(?:\\.|[^\]\\])*\](*SKIP)(*F)|\$/, regex),
-               "loose end anchor in #{file}: #{regex}"
+        assert Orbital.Artifact.Patterns.portable?(regex),
+               "non-portable pattern in #{file}: #{regex}"
 
       {_, value} ->
         check_patterns(value, file)

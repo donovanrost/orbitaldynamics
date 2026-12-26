@@ -208,7 +208,7 @@ defmodule Orbital.Campaign.Schema.CandidateRejectionContractsTest do
              "additionalProperties",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schema, [
              "properties",

@@ -49,7 +49,12 @@ defmodule Orbital.Campaign.Schema.CampaignPlan.WarningContractsTest do
 
     assert warnings["type"] == "array"
     assert warnings["uniqueItems"] == true
-    assert warnings["items"] == %{"type" => "string", "minLength" => 1, "pattern" => "\\S"}
+
+    assert warnings["items"] == %{
+             "type" => "string",
+             "minLength" => 1,
+             "pattern" => Orbital.Artifact.Patterns.nonblank()
+           }
   end
 
   test "rejects non-string and blank warning entries", %{artifact: artifact} do

@@ -94,7 +94,7 @@ defmodule Orbital.Replanning.CampaignRepairSpec do
                                 "priv/schemas/candidate_refresh_source_reports.schema.json"
                               )
   @external_resource @source_reports_schema_path
-  @source_reports_schema @source_reports_schema_path |> File.read!() |> JSON.decode!()
+  @source_reports_schema Orbital.Artifact.Patterns.read_schema!(@source_reports_schema_path)
 
   schema_version_field()
   field :generated_at, :string, required: true

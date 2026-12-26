@@ -31,7 +31,7 @@ defmodule Orbital.Optimization.LocalSearchCertificate.Spec do
 
   field :id, :string,
     required: true,
-    pattern: "^local_search_optimization_certificate:[0-9a-f]{64}(?![\\s\\S])"
+    pattern: Orbital.Artifact.Patterns.sha256("local_search_optimization_certificate:")
 
   field :model, :string,
     required: true,
@@ -80,7 +80,7 @@ defmodule Orbital.Optimization.LocalSearchCertificate.Spec do
       schema: %{
         "additionalProperties" => %{"type" => "number"},
         "minProperties" => 1,
-        "propertyNames" => %{"pattern" => "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"},
+        "propertyNames" => %{"pattern" => Orbital.Artifact.Patterns.parameter()},
         "type" => "object"
       }
 
@@ -91,7 +91,7 @@ defmodule Orbital.Optimization.LocalSearchCertificate.Spec do
       schema: %{
         "additionalProperties" => %{"type" => "number"},
         "minProperties" => 1,
-        "propertyNames" => %{"pattern" => "^[A-Za-z][A-Za-z0-9_.-]*(?![\\s\\S])"},
+        "propertyNames" => %{"pattern" => Orbital.Artifact.Patterns.parameter()},
         "type" => "object"
       }
 

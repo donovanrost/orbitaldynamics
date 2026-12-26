@@ -5,11 +5,13 @@ defmodule Orbital.Review.TimelineFeedback.ReportSpec.Rows do
 
   @planned_activity_schema_path Path.join(__DIR__, "planned_activity.schema.json")
   @external_resource @planned_activity_schema_path
-  @planned_activity_schema @planned_activity_schema_path |> File.read!() |> JSON.decode!()
+  @planned_activity_schema @planned_activity_schema_path
+                           |> Orbital.Artifact.Patterns.read_schema!()
 
   @realized_activity_schema_path Path.join(__DIR__, "realized_activity.schema.json")
   @external_resource @realized_activity_schema_path
-  @realized_activity_schema @realized_activity_schema_path |> File.read!() |> JSON.decode!()
+  @realized_activity_schema @realized_activity_schema_path
+                            |> Orbital.Artifact.Patterns.read_schema!()
 
   field :activity_id, :stable_id, required: true
 

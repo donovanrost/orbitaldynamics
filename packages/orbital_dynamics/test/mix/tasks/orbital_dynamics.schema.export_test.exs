@@ -139,7 +139,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "additionalProperties",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     candidate_refresh_contact_intent_source_report =
       get_in(schemas, [
@@ -160,7 +160,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "contact_ids",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(candidate_refresh_contact_intent_source_report, [
              "capacity_pack_required_capacity_fraction_by_direction",
@@ -219,7 +219,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                  "additionalProperties",
                  "items",
                  "pattern"
-               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -229,7 +229,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "additionalProperties",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     candidate_refresh_station_calendar_source_report =
       get_in(schemas, [
@@ -250,7 +250,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "provider_contention_provider_entry_ids",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(candidate_refresh_station_calendar_source_report, [
              "provider_calendar_contention_capacity_fractions_by_direction",
@@ -293,7 +293,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                  field,
                  "items",
                  "pattern"
-               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -375,7 +375,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                  field,
                  "items",
                  "pattern"
-               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -446,7 +446,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       ],
       fn path ->
         assert get_in(candidate_refresh_contact_contention_source_report, path ++ ["pattern"]) ==
-                 ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+                 ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -557,7 +557,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                    [
                      "pattern"
                    ]
-               ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+               ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -740,7 +740,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       ],
       fn path ->
         assert get_in(candidate_refresh_link_capacity_source_report, path ++ ["pattern"]) ==
-                 ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+                 ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -839,7 +839,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                  field,
                  "items",
                  "pattern"
-               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -857,7 +857,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                  "additionalProperties",
                  "items",
                  "pattern"
-               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -876,7 +876,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "activity_ids",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     candidate_refresh_command_window_source_report =
       get_in(schemas, [
@@ -947,7 +947,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       ],
       fn path ->
         assert get_in(candidate_refresh_command_window_source_report, path ++ ["pattern"]) ==
-                 ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+                 ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -1245,7 +1245,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "additionalProperties",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     candidate_refresh_freshness_source_report =
       get_in(schemas, [
@@ -1419,7 +1419,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                field,
                "items",
                "pattern"
-             ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+             ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
     end)
 
     candidate_refresh_validation_safety_case_source_report =
@@ -1727,7 +1727,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                  "additionalProperties",
                  "items",
                  "pattern"
-               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -1982,7 +1982,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                  field,
                  "items",
                  "pattern"
-               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -1991,7 +1991,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "additionalProperties",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     candidate_refresh_timeline_dependency_impact_source_report =
       get_in(schemas, [
@@ -2365,7 +2365,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
         assert get_in(
                  candidate_refresh_timeline_activity_state_source_report,
                  path ++ ["pattern"]
-               ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+               ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -2525,7 +2525,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       ],
       fn path ->
         assert get_in(candidate_refresh_contact_filter_source_report, path ++ ["pattern"]) ==
-                 ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+                 ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -2614,7 +2614,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
       ],
       fn path ->
         assert get_in(candidate_refresh_resource_filter_source_report, path ++ ["pattern"]) ==
-                 ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+                 ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -2741,7 +2741,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                  "additionalProperties",
                  "items",
                  "pattern"
-               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
         refute field in provider_reservation_request_schema["required"]
       end
@@ -2875,7 +2875,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "analysis_only_quality_gate_row_ids",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(import_readiness_schema, ["properties", "model_limits", "const"]) ==
              quality_gate_import_readiness_summary_model_limits()
@@ -2931,7 +2931,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "additionalProperties",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(timeline_diff_summary_schema, [
              "properties",
@@ -2987,7 +2987,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "selected_activity_ids",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(transition_application_summary_schema, [
              "properties",
@@ -2995,7 +2995,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "additionalProperties",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(transition_application_summary_schema, [
              "properties",
@@ -3003,7 +3003,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "additionalProperties",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(transition_application_summary_schema, [
              "properties",
@@ -3011,7 +3011,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "additionalProperties",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(transition_application_summary_schema, [
              "properties",
@@ -3144,7 +3144,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "additionalProperties",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(timeline_integrity_schema, ["properties", "rows", "items", "required"]) == [
              "id",
@@ -3183,7 +3183,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "impacted_exclusive_with_timeline_ids",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(dependency_impact_schema, [
              "properties",
@@ -3291,28 +3291,28 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "dependency_activity_ids",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(precondition_summary_schema, [
              "properties",
              "dependency_timeline_ids",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(precondition_summary_schema, [
              "properties",
              "exclusive_with_activity_ids",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(precondition_summary_schema, [
              "properties",
              "exclusive_with_timeline_ids",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(precondition_summary_schema, ["properties", "allow_overlap", "type"]) ==
              "boolean"
@@ -3396,7 +3396,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "timeline_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert Map.has_key?(schemas, "timeline_lifecycle_state_summary.v1")
 
@@ -3430,7 +3430,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "additionalProperties",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert Map.has_key?(schemas, "timeline_preservation_report.v1")
     assert Map.has_key?(schemas, "timeline_preservation_status.v1")
@@ -3601,7 +3601,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "scenario_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "result_artifact.v2",
@@ -3636,7 +3636,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "x-orbital-dynamics",
              "identity_policy",
              "stable_id_pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     publication_id_scope =
       schemas
@@ -3849,7 +3849,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "sha256"
            ]) == %{
              "type" => "string",
-             "pattern" => "^[0-9a-f]{64}(?![\\s\\S])"
+             "pattern" => "^[0-9a-f]{64}$"
            }
 
     assert get_in(schemas, [
@@ -3860,7 +3860,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "sha256"
            ]) == %{
              "type" => "string",
-             "pattern" => "^[0-9a-f]{64}(?![\\s\\S])"
+             "pattern" => "^[0-9a-f]{64}$"
            }
 
     Enum.each(["error_count", "warning_count"], fn field ->
@@ -3898,7 +3898,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "rule_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, ["station_calendar_provider.v1", "properties", "entries", "type"]) ==
              "array"
@@ -3911,7 +3911,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "ground_station_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     availability_schema =
       get_in(schemas, [
@@ -3959,7 +3959,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "reservation_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "station_calendar_provider.v1",
@@ -5207,7 +5207,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "scenario_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "objective_tradeoff_report.v1",
@@ -5273,7 +5273,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "selected_activity_ids",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "optimizer_contract.v1",
@@ -5418,7 +5418,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "route_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "relay_data_path_summary.v1",
@@ -5453,7 +5453,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "ground_station_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "link_capacity_report.v2",
@@ -5511,7 +5511,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "spacecraft_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "resource_projection_report.v2",
@@ -5651,7 +5651,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                  field,
                  "items",
                  "pattern"
-               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+               ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -5760,7 +5760,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "source_window_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "candidate_refresh.v2",
@@ -5783,7 +5783,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "replacement_candidate_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "candidate_refresh.v2",
@@ -5816,7 +5816,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "source_window_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert "source_window" in get_in(schemas, [
              "candidate_refresh.v2",
@@ -5891,7 +5891,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "spacecraft_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "campaign_plan.v2",
@@ -5909,7 +5909,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "source_window_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "campaign_plan.v2",
@@ -5934,7 +5934,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "campaign_plan.v2",
@@ -5992,7 +5992,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "ranked_branch_ids",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "campaign_strategy.v4",
@@ -6002,7 +6002,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "ranked_branch_ids",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "campaign_strategy.v4",
@@ -6513,7 +6513,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                schemas,
                [contract_name | path] ++
                  ["source_operational_readiness_report", "properties", "report_id", "pattern"]
-             ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+             ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
       assert get_in(
                schemas,
@@ -6535,7 +6535,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                    "source_artifact_id",
                    "pattern"
                  ]
-             ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+             ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
       assert get_in(
                schemas,
@@ -6575,7 +6575,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                schemas,
                [contract_name | path] ++
                  ["source_quality_gate_report", "properties", "report_id", "pattern"]
-             ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+             ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
       assert get_in(
                schemas,
@@ -6587,7 +6587,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                schemas,
                [contract_name | path] ++
                  ["source_quality_gate_report", "properties", "source_artifact_id", "pattern"]
-             ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+             ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
       assert get_in(
                schemas,
@@ -6742,7 +6742,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              schemas,
              ["candidate_refresh.v2" | timeline_lifecycle_state_source_report_summary_path] ++
                ["review_timeline_ids", "items", "pattern"]
-           ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(
              schemas,
@@ -6753,7 +6753,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                  "items",
                  "pattern"
                ]
-           ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(
              schemas,
@@ -6766,7 +6766,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                  "items",
                  "pattern"
                ]
-           ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(
              schemas,
@@ -6797,7 +6797,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                  "items",
                  "pattern"
                ]
-           ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(
              schemas,
@@ -6992,7 +6992,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                  schemas,
                  ["candidate_refresh.v2" | candidate_refresh_source_report_summary_path] ++
                    [field, "items", "pattern"]
-               ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+               ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -7029,7 +7029,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                      "items",
                      "pattern"
                    ]
-               ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+               ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
       end
     )
 
@@ -7056,7 +7056,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
                  "items",
                  "pattern"
                ]
-           ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     Enum.each(
       [
@@ -7302,7 +7302,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "source_window_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "campaign_repair.v3",
@@ -7389,7 +7389,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "generated_scenario_ids",
              "items",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "monte_carlo_reproducibility_report.v1",
@@ -7442,7 +7442,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "scenario_id",
              "pattern"
-           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*(?![\s\S])"
+           ]) == ~S"^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
 
     assert get_in(schemas, [
              "realized_activity.v1",
