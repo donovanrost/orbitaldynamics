@@ -138,6 +138,84 @@ combined losses, sky-noise arithmetic, dataset reference format and artifact
 identity. To reproduce the individual loss predictions, prepare and evaluate
 again with the site and coefficient bytes identified by the two dataset references.
 
+### Annual site climatology from digital maps
+
+For a site without a local snapshot, use `Atmosphere.Climatology`. Obtain the
+supplements directly from ITU-R and follow the applicable licence. Keep all
+maps, excerpts and prepared caches private, outside the repository. Do not
+redistribute them. The library never fetches data.
+
+Extract the nested ZIPs and put the following **unchanged files** together
+in one directory. Preserve spelling, case and line endings. The reader checks
+each file against the [SHA-256 manifest](lib/orbital/link/atmosphere/climatology/sha256.txt).
+
+| Product | ITU-R publication and files |
+|---|---|
+| `:rain` | [P.837-8](https://www.itu.int/rec/R-REC-P.837-8-202509-I/en) Maps → R001 Maps → `R001.TXT`. The [P.837-7](https://www.itu.int/rec/R-REC-P.837-7-201706-S/en) file is identical. Declare `rain_edition: "P.837-7"` when using that edition. |
+| `:isotherm` | [P.839-4](https://www.itu.int/rec/R-REC-P.839-4-201309-I/en) `h0.txt`. Rain height adds 0.36 km. |
+| `:wet` | [P.453-14](https://www.itu.int/rec/R-REC-P.453-14-201908-I/en) NWET Maps → Annual → `NWET_Annual_50.TXT`. |
+| `:terrain`, `:geoid` | [P.1511-3](https://www.itu.int/rec/R-REC-P.1511-3-202408-I/en) parts 1 and 2, `TOPO.dat` and `EGM2008.txt`. |
+| `:cloud` | [P.840-9](https://www.itu.int/rec/R-REC-P.840/en) Part 01, annual `L_*.TXT` percentiles. |
+| `:gas` | [P.2145-0](https://www.itu.int/rec/R-REC-P.2145/en) Part 01, annual P, T, RHO and V percentile and mean files, `PSCH.TXT`, `TSCH.TXT`, `VSCH.TXT` and one copy of `Z_ground.TXT`. |
+| Optional `:vapour` | [P.836-6](https://www.itu.int/rec/R-REC-P.836-6-201712-I/en) `TOPO_0DOT5.txt` and annual RHO, V and VSCH `*_v4.txt` maps. |
+| Optional `:lognormal` | [P.840-9](https://www.itu.int/rec/R-REC-P.840/en) Part 14, `mL.TXT`, `sL.TXT` and `PL.TXT`. |
+
+Use the link and P.676 tables from the preceding example.
+
+```elixir
+alias Orbital.Link.Atmosphere.Climatology
+dir = System.fetch_env!("ITU_MAPS")
+{:ok, maps} = Climatology.prepare(dir)
+point = %{latitude_deg: 51.5, longitude_deg: -0.14}
+{:ok, site} = Climatology.site(maps, point, 0.1)
+{:ok, profile} = Atmosphere.prepare(site, link, 0.1, tables)
+{:ok, result} = Atmosphere.evaluate(profile, 30.0)
+
+# Reuse a trusted local cache across VM restarts.
+file = Path.join(dir, "annual.cache")
+File.write!(file, Climatology.dump(maps))
+{:ok, restored} = Climatology.load(File.read!(file))
+results = Climatology.sites(restored, [point, Map.put(point, :msl_km, 0.1)], 0.1)
+```
+
+Coordinates are geodetic degrees, positive north and east. Longitude wraps.
+Supply `:msl_km` above mean sea level or `:ellipsoid_km` for a WGS84 ellipsoidal
+height (the convention of `SurfaceSite.altitude_km`). The latter subtracts geoid
+undulation. Omit both for terrain height. The gas route defaults to
+`"at_probability"`. Pass `gas_route: "mean"` for mean conditions or
+`sky_surface_temperature_k:` for a measured local temperature. The site dataset
+attributes fields to editions and identifies the normalized request and map
+collection. Retain `maps.manifest` with the site for file-level provenance.
+
+Default preparation includes annual gas and cloud levels 5, 10, 20, 30 and
+50%. The combined model applies the 5% floor automatically. To query the
+full annual tables independently, select `range: :all`. The methods follow
+[P.1144 Annex 1](https://www.itu.int/rec/R-REC-P.1144/en) for spatial
+interpolation and interpolate linearly in log probability between levels.
+P.2145 and P.836 scale the four corners to station altitude before spatial
+interpolation. P.836 uses its own terrain grid at those corners and supplies
+an independent vapour estimate. P.676 uses P.2145 for its complete gas inputs.
+
+```elixir
+products = Climatology.default_products() ++ [:vapour, :lognormal]
+{:ok, full} = Climatology.prepare(dir, products: products, range: :all)
+{:ok, {density_g_m3, column_kg_m2}} = Climatology.lookup(full, point, {:vapour, 0.15})
+{:ok, liquid_kg_m2} = Climatology.lookup(full, point, {:cloud, 0.015})
+{:ok, params} = Climatology.lookup(full, point, :lognormal)
+```
+
+The lognormal result flags zero attenuation where the P.840 cloud probability
+threshold applies. Missing data at contributing corners, absent layers and
+out-of-range probabilities return errors. File and grid error positions are
+one-based. Cache loading checks integrity and the current source pins. Only
+load caches you prepared yourself.
+
+For the SG3 ValEx 8.3.0 checks, put all listed files plus the two P.676 tables
+(`R11010000020001TXTM.txt` and `R11010000020002TXTM.txt`) in `ITU_MAPS`.
+From the repository root run
+`tools/test --jobs 1 --only-changed orbital_link -- --include integration test/orbital/link/climatology_validation_test.exs`.
+The [benchmark](../orbital_bench/dev/climatology.exs) uses the same directory.
+
 ## Workspace dependencies
 
 `orbital_artifact` and `orbital_foundation`. The package provides its budget contract via `Orbital.Link.ArtifactCatalog`.
