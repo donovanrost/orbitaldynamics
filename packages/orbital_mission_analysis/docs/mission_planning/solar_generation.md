@@ -588,7 +588,12 @@ individual cell and bypass changes to cadence refinement.
 Full samples give `shadowed`, `active_lit_fraction` and `string_copies`
 with zero-based indices and per-group `area_fraction`, `minimum_cell_fraction`
 and `effective_mask`. Battery state accumulates `shadowed_s` by panel,
-including structural overlap during Earth eclipse. The fixed-panel native
+only while the Earth-shadow model gives a positive visible fraction.
+At zero visibility the structural flags clear, overlap contributes no
+duration and geometric transmission is reported as unity. The static masks
+still apply to zero irradiance. A visibility change can therefore mark a
+structural contact if an obstruction overlaps the array at that time.
+The fixed-panel native
 batch uses the same event edges and commits duration only with battery state.
 
 #### Reserve and contact examples
@@ -605,7 +610,7 @@ charge with unit efficiencies, 30 Wh capacity and 18.5 Wh reserve.
 | 0.50 m | Mean | 9.563 | 18.563 | Supported |
 | 0.50 m | Minimum | 0 | 9 | Violated |
 
-In the [cold-wing mission fixture](../../../orbital_bench/test/orbital/bench/plan_validation/electrical_array_test.exs),
+As a full-cover sanity check in the [cold-wing mission fixture](../../../orbital_bench/test/orbital/bench/plan_validation/electrical_array_test.exs),
 a 0.9 × 2.5 m cover 1 mm above the array changes the selected activity count
 from one to zero at a 22.75 Wh reserve. The array and battery are unchanged.
 
@@ -625,9 +630,16 @@ Power can jump when a bus changes branch or sheds a load.
 | 2 s | 0.001060 | 0.000237 |
 | 1 s | 0.000030 | 0.000063 |
 | 0.5 s | 0.000035 | 0.000049 |
+| 0.25 s | 0.00000534 | 0.00000420 |
+| 0.125 s | 0.00000137 | 0.000000285 |
 
-The reference used a 0.01 s step with edges and yielded 0.0590787424 Wh.
-Splitting locates contacts but need not reduce total error at every cadence.
+The 0.005 s reference with edges yielded 0.0590787446 Wh, differing from
+the 0.01 s result by 2.19 × 10⁻⁹ Wh. Across this MPPT sweep the largest
+adjacent power change at 0.0001 s was 0.000384 W near 11.7806 s. Local
+refinement to 10⁻⁷ s reduced it to 3.84 × 10⁻⁷ W, consistent with continuous
+power. The table includes residual quadrature error at interior cell and
+bypass kinks. These are not mesh edges. Splitting at panel contacts changes
+how local errors cancel and can increase total error at coarse steps.
 
 The [offline ray caster](../../dev/shadow_reference.py) uses seed 8191 and
 96 × 96 midpoint rays per cell. Only tiles crossed by a silhouette boundary
@@ -635,9 +647,12 @@ can disagree with exact coverage. A convex boundary crosses each internal
 grid line at most twice, giving a conservative fraction allowance of 4/96
 per silhouette, added for overlaps. The empirical regression threshold is
 0.015 including the prism approximation. In 10,000 direction and angle
-combinations the largest absolute differences were 0.00812 for boxes,
-0.00867 for plates, 0.00844 for overlapping shadows, 0.00589 for moving
-wings and 0.00298 for a true circular cylinder. Coplanar plates gave zero.
+combinations the largest absolute differences were 0.00806 for boxes,
+0.00813 for plates, 0.00723 for overlaps, 0.00608 for moving occluders and
+0.00357 for a true circular cylinder. Coplanar plates gave zero. Rays from
+posed cells on one- and two-joint receivers with displaced pivots gave
+maxima of 0.00827 and 0.00499 for a body box, and 0.00833 and 0.00806
+for a plate attached to the receiver, respectively.
 The normal tests read 96 saved cases. To repeat the full comparison from
 the repository root, run
 
@@ -645,6 +660,15 @@ the repository root, run
 uv run --with numpy python packages/orbital_mission_analysis/dev/shadow_reference.py --full > /tmp/rays.json
 SOLAR_RAY_REFERENCE=/tmp/rays.json tools/test --only-changed orbital_mission_analysis -- test/orbital/mission_analysis/resource/shadow_test.exs
 ```
+
+Set `SOLAR_SHADOW_TIMING=1` to include the fine power scan and scalar
+timings. The same flag enables a [native timing test](../../../orbital_mission_reference/test/orbital/mission_reference/native_battery_test.exs)
+with the platform library loaded. For 2,400 sunlit DET intervals with a
+partially shaded 64-cell panel, median kernel time over three runs was
+5.47 µs per interval for a box and 57.35 µs for a 0.5 m radius cylinder
+of the same extent. Both implementations intersect a single large silhouette
+with the four cell sides directly. The 256-sided prism still costs more to
+project and clip than a box.
 
 ### Unregulated battery bus
 

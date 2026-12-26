@@ -755,7 +755,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
             s.shadow,
             Matrix.rotate(Matrix.transpose(rotation), sun),
             panels,
-            s.electrical
+            s.electrical,
+            sunlit
           ),
         else: {panels, s[:electrical]}
 

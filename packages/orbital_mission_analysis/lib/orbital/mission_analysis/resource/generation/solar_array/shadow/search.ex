@@ -16,6 +16,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow.Search d
       left: solar.search["max_evaluations"],
       events: [],
       states: states,
+      prev: nil,
       plans: []
     }
 
@@ -26,9 +27,9 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow.Search d
           {input, cache} = sample.(seg, t, ctx.cache)
 
           with {:ok, env} <- SphericalScene.environment_at(solar.scene, input.spacecraft_state),
-               {:ok, sun, _, _, _, _} <-
+               {:ok, sun, _, fraction, _, _} <-
                  SolarArray.illumination(input.spacecraft_state, env, solar) do
-            {SolarArray.body_rotation(input.pointing.quaternion), sun,
+            {SolarArray.body_rotation(input.pointing.quaternion), sun, fraction > 0,
              %{ctx | cache: cache, left: ctx.left - 1}}
           else
             _ -> throw({:shadow_search, cache})
@@ -37,7 +38,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow.Search d
 
         {plans, ctx} =
           if map_size(states) > 0 do
-            {r, sun, ctx} = f.(a + (b - a) / 2, ctx)
+            {r, sun, _, ctx} = f.(a + (b - a) / 2, ctx)
 
             plans =
               Map.new(solar.drives, fn {id, d} ->
@@ -58,17 +59,21 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow.Search d
           end
 
         flags = fn t, ctx ->
-          {r, sun, ctx} = f.(t, ctx)
+          {r, sun, visible, ctx} = f.(t, ctx)
 
-          angles =
-            Map.new(plans, fn {id, p} ->
-              {id, Enum.map(p.moves, &elem(Articulation.at(&1, t - a), 0))}
-            end)
+          if visible do
+            angles =
+              Map.new(plans, fn {id, p} ->
+                {id, Enum.map(p.moves, &elem(Articulation.at(&1, t - a), 0))}
+              end)
 
-          {Shadow.flags(solar.shadow, Matrix.rotate(Matrix.transpose(r), sun), angles), ctx}
+            {Shadow.flags(solar.shadow, Matrix.rotate(Matrix.transpose(r), sun), angles), ctx}
+          else
+            {List.duplicate(false, length(solar.panels)), ctx}
+          end
         end
 
-        scan(solar, flags, a, b, ctx)
+        scan(solar, seg, flags, a, b, ctx)
       end)
 
     Budget.count_stage("shadow_search_samples", solar.search["max_evaluations"] - result.left)
@@ -78,13 +83,18 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow.Search d
      result.cache}
   end
 
-  defp scan(solar, flags, a, b, ctx) do
+  defp scan(solar, seg, flags, a, b, ctx) do
     c = solar.search
     n = max(1, ceil((b - a) / c["max_check_step_s"]))
     if n > ctx.left, do: throw({:shadow_search, ctx.cache})
-    {first, ctx} = flags.(a, ctx)
 
-    {_, _, ctx} =
+    {first, ctx} =
+      case ctx.prev do
+        {^seg, ^a, last} -> {last, ctx}
+        _ -> flags.(a, ctx)
+      end
+
+    {_, last, ctx} =
       Enum.reduce(1..n, {a, first, ctx}, fn k, {lo, prev, ctx} ->
         hi = if k == n, do: b, else: a + (b - a) * k / n
         {next, ctx} = flags.(hi, ctx)
@@ -116,7 +126,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow.Search d
         {hi, next, ctx}
       end)
 
-    ctx
+    %{ctx | prev: {seg, b, last}}
   end
 
   defp bisect(_, _, _, a, b, tol, _, ctx) when b - a <= tol, do: {a, b, ctx}

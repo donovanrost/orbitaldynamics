@@ -741,6 +741,73 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       end)
     end
 
+    defp boom do
+      %{
+        "id" => "boom",
+        "shape" => "cylinder",
+        "frame" => "body",
+        "axis" => [1, 0, 0],
+        "base_m" => [0.1, 0.25, 0],
+        "length_m" => 0.25,
+        "radius_m" => 0.5
+      }
+    end
+
+    defp sunlit(scene) do
+      {asset, refinement, a, b} = fixture(scene, true, 2100)
+      {:ok, env} = CachedEnvironment.at(Epoch.new!(a, :utc), scene.environment_config)
+      {x, y, z} = List.to_tuple(env.sun_direction)
+      seg = segment(a + 1500, b, 12, "hold", %{"quaternion_wxyz" => [1 + x, 0, -z, y]})
+      {{asset, refinement, a + 1500, b}, [seg]}
+    end
+
+    test "a cylindrical boom reproduces scalar clipping in native replay", %{scene: scene} do
+      {f, segments} = sunlit(scene)
+
+      cfg =
+        put_in(shaded(electrical_config("det_bus", [[1, 1]])), ["generation", "structure"], [
+          boom()
+        ])
+
+      {_, stages} =
+        Budget.with_stage_times(fn ->
+          compare(f, scene, config: cfg, segments: segments, steps: [20.0])
+        end)
+
+      assert is_number(stages["shadow_partial_intervals"]) and
+               stages["shadow_partial_intervals"] > 0
+    end
+
+    if System.get_env("SOLAR_SHADOW_TIMING") do
+      test "native silhouette timing", %{scene: scene} do
+        {f, segments} = sunlit(scene)
+        c = shaded(electrical_config("det_bus", [[1, 1]]))
+
+        box = %{
+          hd(c["generation"]["structure"])
+          | "center_m" => [0.225, 0.25, 0],
+            "size_m" => [1, 1, 0.25]
+        }
+
+        for shape <- [box, boom()] do
+          cfg = put_in(c, ["generation", "structure"], [shape])
+
+          times =
+            for _ <- 1..3 do
+              {_, stages} =
+                Budget.with_stage_times(fn ->
+                  replay(f, scene, true, config: cfg, segments: segments, steps: [0.25])
+                end)
+
+              assert stages["shadow_partial_intervals"] == 2400, inspect(stages)
+              stages["battery_kernel"] * 1.0e6 / stages["shadow_native_intervals"]
+            end
+
+          IO.inspect(times, label: shape["shape"] <> " ns/interval")
+        end
+      end
+    end
+
     test "structural geometry declines energy handoff, idle and route shortcuts", %{scene: scene} do
       alias Orbital.MissionReference.ReferenceResolution.IdleBattery
       {asset, refinement, a, b} = fixture(scene, true, 240)
@@ -779,7 +846,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
 
     test "structural contacts split native fixed array replay without changing scalar prefixes",
          %{scene: scene} do
-      f = {_, _, a, b} = fixture(scene, true, 1200)
+      f = {_, _, a, b} = fixture(scene, true, 2100)
 
       segments = [
         segment(a, a + 100, 12, "hold"),
@@ -813,12 +880,16 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
     end
 
     test "a shaded native prefix hands shadow duration back to scalar at reserve", %{scene: scene} do
-      f = {_, _, a, b} = fixture(scene, true, 240)
+      {f, [seg]} = sunlit(scene)
       c = electrical_config("det_bus", [[1, 1]]) |> shaded() |> Map.put("reserve_wh", 34)
 
       {result, stages} =
         Budget.with_stage_times(fn ->
-          compare(f, scene, config: c, segments: [segment(a, b, 180, "hold")], steps: [1.0])
+          compare(f, scene,
+            config: c,
+            segments: [put_in(seg.mode["parameters"]["power_load_w"], 180)],
+            steps: [1.0]
+          )
         end)
 
       assert {{%{"status" => "violated"}, _, _}, _} = result

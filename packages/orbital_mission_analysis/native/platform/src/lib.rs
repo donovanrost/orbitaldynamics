@@ -323,7 +323,7 @@ fn replay_electrical<S: Storage>(
             Some(cmd) => Some(motion::rotation(cmd, t)?),
             None => None,
         };
-        let mut sample = scene.sample(g.ray, rotation)?;
+        let mut sample = scene.sample(g.ray, rotation, g.visible() > 0.)?;
         let shaded;
         let active = if sample.clear() {
             &array

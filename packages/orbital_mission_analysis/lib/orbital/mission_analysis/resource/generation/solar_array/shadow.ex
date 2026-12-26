@@ -311,9 +311,11 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow do
     end)
   end
 
-  def apply_masks(scene, sun, rows, electrical) do
+  def apply_masks(scene, sun, rows, electrical, visible \\ true) do
     angles = for row <- rows, row["drive"], into: %{}, do: {row["id"], row["drive"]["angles_deg"]}
-    projected = project(scene, sun, angles)
+
+    projected =
+      if visible, do: project(scene, sun, angles), else: List.duplicate([], length(rows))
 
     {panels, patterns} =
       Enum.zip_with([scene.receivers, projected, rows], fn [receiver, polys, row] ->

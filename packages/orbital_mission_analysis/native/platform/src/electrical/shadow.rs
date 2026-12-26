@@ -130,11 +130,20 @@ fn single(r: Rect, p: &Polygon) -> f64 {
         return 1.;
     }
     let (x, y, z, w) = r;
-    let mut points = [(0., 0.); 32];
-    let mut next = points;
-    points[..4].copy_from_slice(&[(x, y), (z, y), (z, w), (x, w)]);
-    let mut n = 4;
-    for (&a, &b) in p.hull.iter().zip(p.hull.iter().cycle().skip(1)) {
+    let rect = [(x, y), (z, y), (z, w), (x, w)];
+    let mut stack = [(0., 0.); 64];
+    let mut heap;
+    // Clip a large hull by the four cell sides, avoiding quadratic growth.
+    let (subject, planes, buffer): (&[Point], &[Point], &mut [Point]) = if p.hull.len() > 12 {
+        heap = vec![(0., 0.); 2 * (p.hull.len() + 8)];
+        (&p.hull, &rect, &mut heap)
+    } else {
+        (&rect, &p.hull, &mut stack)
+    };
+    let (points, next) = buffer.split_at_mut(buffer.len() / 2);
+    let mut n = subject.len();
+    points[..n].copy_from_slice(subject);
+    for (&a, &b) in planes.iter().zip(planes.iter().cycle().skip(1)) {
         let mut q = points[n - 1];
         let mut t = side(a, b, q);
         let mut used = 0;
@@ -171,7 +180,7 @@ fn single(r: Rect, p: &Polygon) -> f64 {
 fn lit(r: Rect, polys: &[Polygon]) -> f64 {
     let mut hits = polys.iter().filter(|p| overlap(r, p.bounds));
     let Some(p) = hits.next() else { return 1. };
-    if p.hull.len() <= 12 && hits.next().is_none() {
+    if hits.next().is_none() {
         return single(r, p);
     }
 
@@ -222,7 +231,20 @@ pub(crate) struct Sample {
     index: usize,
 }
 impl Scene {
-    pub fn sample(&self, ray: V, rotation: Option<motion::Rotation>) -> Option<Sample> {
+    pub fn sample(
+        &self,
+        ray: V,
+        rotation: Option<motion::Rotation>,
+        visible: bool,
+    ) -> Option<Sample> {
+        if !visible {
+            return Some(Sample {
+                polys: Vec::new(),
+                flags: Vec::new(),
+                partial: false,
+                index: 0,
+            });
+        }
         let m = rotation.or_else(|| self.fixed.map(rows))?;
         let sun: V = std::array::from_fn(|i| dot([m[0][i], m[1][i], m[2][i]], ray));
         let polys = self

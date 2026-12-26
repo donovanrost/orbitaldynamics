@@ -86,10 +86,20 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Shadow.Polygon 
   # aligned with the fixed-panel batch.
   defp lit(_, []), do: 1.0
 
-  defp lit(r, [{_, edges} = p]) when length(edges) <= 12 do
+  defp lit(r, [{_, edges} = p]) do
     if overlap(r, p) do
+      # Clip large hulls by the four cell sides to keep work linear in hull size.
+      rect = corners(r)
+
+      {points, planes} =
+        if length(edges) > 12 do
+          {Enum.map(edges, &elem(&1, 0)), Enum.zip(rect, tl(rect) ++ [hd(rect)])}
+        else
+          {rect, edges}
+        end
+
       covered =
-        Enum.reduce_while(edges, corners(r), fn {a, b}, points ->
+        Enum.reduce_while(planes, points, fn {a, b}, points ->
           q = List.last(points)
 
           {inside, _, _} =

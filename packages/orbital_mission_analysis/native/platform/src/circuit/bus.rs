@@ -370,7 +370,7 @@ fn battery_bus(
         let mut shaded = None;
         let active;
         let array = if let Some(s) = &scene {
-            let mut sample = s.sample(g.ray, rotation)?;
+            let mut sample = s.sample(g.ray, rotation, g.visible() > 0.)?;
             if sample.clear() {
                 &array
             } else {

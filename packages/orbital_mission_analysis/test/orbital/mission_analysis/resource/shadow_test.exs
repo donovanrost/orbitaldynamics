@@ -211,15 +211,24 @@ defmodule Orbital.MissionAnalysis.Resource.ShadowTest do
         4 ->
           [plate, %{box | "center_m" => [0.4, 0.35, 0.2], "size_m" => [0.4, 0.6, 0.3]}]
 
+        k when k in [8, 9] ->
+          [%{box | "center_m" => [0.55, 0.5, 0.5]}]
+
+        k when k in [10, 11] ->
+          [%{plate | "frame" => "wing"}]
+
         _ ->
           []
       end
 
     panels =
-      if kind in [5, 6] do
+      if kind in [5, 6] or kind >= 8 do
         js =
           for {axis, pivot} <-
-                Enum.take([{[0, 1, 0], [0.2, 0, 1]}, {[1, 0, 0], [0, 0.4, 1]}], kind - 4) do
+                Enum.take(
+                  [{[0, 1, 0], [0.2, 0, 1]}, {[1, 0, 0], [0, 0.4, 1]}],
+                  if(kind in [5, 8, 10], do: 1, else: 2)
+                ) do
             %{
               "axis_body" => axis,
               "pivot_body_m" => pivot,
@@ -232,14 +241,18 @@ defmodule Orbital.MissionAnalysis.Resource.ShadowTest do
             }
           end
 
-        c["panels"] ++
-          [
-            Map.merge(hd(c["panels"]), %{
-              "id" => "other",
-              "origin_body_m" => [0, 0, 1],
-              "drive" => %{"joints" => js}
-            })
-          ]
+        if kind >= 8 do
+          [Map.put(hd(c["panels"]), "drive", %{"joints" => js})]
+        else
+          c["panels"] ++
+            [
+              Map.merge(hd(c["panels"]), %{
+                "id" => "other",
+                "origin_body_m" => [0, 0, 1],
+                "drive" => %{"joints" => js}
+              })
+            ]
+        end
       else
         c["panels"]
       end
@@ -251,11 +264,14 @@ defmodule Orbital.MissionAnalysis.Resource.ShadowTest do
   test "cell fractions match independent midpoint rays across structure and achieved hinges" do
     file = System.get_env("SOLAR_RAY_REFERENCE", "test/support/shadow_reference.json")
     %{"seed" => 8191, "grid" => 96, "rows" => rows} = File.read!(file) |> :json.decode()
-    cases = Map.new(0..7, &{&1, reference_scene(&1)})
+    cases = Map.new(0..11, &{&1, reference_scene(&1)})
 
     errors =
       for [kind, sun, angles, expected] <- rows do
-        [polys | _] = Shadow.project(cases[kind], List.to_tuple(sun), %{"other" => angles})
+        [polys | _] =
+          Shadow.project(cases[kind], List.to_tuple(sun), %{
+            if(kind >= 8, do: "wing", else: "other") => angles
+          })
 
         actual =
           for y <- [0, 0.5], x <- [0, 0.5] do
@@ -280,6 +296,21 @@ defmodule Orbital.MissionAnalysis.Resource.ShadowTest do
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, Pointing, Quaternion, StateVector}
   alias Orbital.Astro.{Environment.FixedEnvironment, SphericalScene}
   alias Orbital.MissionAnalysis.Resource.Battery
+
+  test "a plate fixed to the receiver has invariant coverage for a fixed local ray" do
+    for {kind, angles} <- [{10, [35]}, {11, [-28, 40]}] do
+      [outer | rest] = angles
+      local = {0.5, 0.25, 1}
+      inner = Quaternion.increment({List.first(rest, 0), 0, 0})
+
+      sun =
+        Quaternion.rotate(Quaternion.increment({0, outer, 0}), Quaternion.rotate(inner, local))
+
+      [polys] = Shadow.project(reference_scene(kind), sun, %{"wing" => angles})
+      {lit, _} = Shadow.Polygon.fractions({{0, 0, 1, 1}, 1, 1, 1}, polys)
+      assert_in_delta lit, 1 - 0.75 * 0.875, 1.0e-12
+    end
+  end
 
   defp frame, do: Frame.new!(:toy, :toy, :inertial)
 
@@ -403,7 +434,7 @@ defmodule Orbital.MissionAnalysis.Resource.ShadowTest do
     end
   end
 
-  defp replay(g) do
+  defp replay(g, source \\ fn _, t -> {:ok, input(t, 0).spacecraft_state} end) do
     cfg = %{
       "generation" => g,
       "initial_wh" => 20,
@@ -454,7 +485,6 @@ defmodule Orbital.MissionAnalysis.Resource.ShadowTest do
       profile: Orbital.Attitude.Profile.hold(0, 20, {1, 0, 0, 0})
     }
 
-    source = fn _, t -> {:ok, input(t, 0).spacecraft_state} end
     cache = %{resource: %{policy: policy.resources, evaluations: 0}}
 
     {:ok, r, _} =
@@ -470,6 +500,41 @@ defmodule Orbital.MissionAnalysis.Resource.ShadowTest do
       )
 
     Orbital.MissionAnalysis.ReportData.encode(r)
+  end
+
+  test "driven search reuses a shared endpoint only within a segment" do
+    {:ok, s, _} = SolarArray.prepare(nil, scene(), turning(config()))
+    sample = fn _, t, times -> {input(t, 0), [t | times]} end
+    seg = %{mode: %{}}
+    next = Map.put(seg, :phase, "next")
+    {[], _, times} = Shadow.Search.run(s, [{seg, 0, 1}, {seg, 1, 2}, {next, 2, 3}], sample, [])
+    assert Enum.count(times, &(&1 == 1)) == 1
+    assert Enum.count(times, &(&1 == 2)) == 2
+  end
+
+  test "Earth occultation suspends structural contacts and duration in umbra" do
+    source = fn _, t ->
+      {:ok, StateVector.new!({(t - 10) / 5, 0, -2}, {0.2, 0, 0}, Epoch.new!(t, :tai), frame())}
+    end
+
+    result = replay(config(), source)
+    level = hd(hd(result["models"])["levels"])
+    [exit_event, entry] = level["structural_contacts"]
+    assert exit_event["kind"] == "exit"
+    assert entry["kind"] == "entry"
+    assert_in_delta exit_event["epoch_s"], 5, 0.001
+    assert_in_delta entry["epoch_s"], 15, 0.001
+    assert_in_delta level["final_state"]["shadowed_s"]["wing"], 10, 0.001
+
+    # The pointing sweeps across the plate and back while fully occulted.
+    {:ok, s, _} = SolarArray.prepare(nil, scene(), config())
+
+    sample = fn _, t, cache ->
+      {:ok, state} = source.(nil, t)
+      {%{input(t, 60 - 15 * abs(t - 10)) | spacecraft_state: state}, cache}
+    end
+
+    assert {[], [], _} = Shadow.Search.run(s, [{%{}, 6, 14}], sample, nil)
   end
 
   test "shared mesh keeps the original command and fails closed on search exhaustion" do
@@ -506,32 +571,88 @@ defmodule Orbital.MissionAnalysis.Resource.ShadowTest do
       end)
     end
 
-    ref = integrate.(2000, edges)
+    ref = integrate.(4000, edges)
+    drift = abs(ref - integrate.(2000, edges))
+    if System.get_env("SOLAR_RAY_REFERENCE"), do: IO.inspect(drift, label: "reference drift")
+    assert drift < 1.0e-8
 
-    for n <- [5, 10, 20, 40] do
+    for n <- [5, 10, 20, 40, 80, 160] do
       errors = for cuts <- [[], edges], do: abs(integrate.(n, cuts) - ref)
       if System.get_env("SOLAR_RAY_REFERENCE"), do: IO.inspect({20 / n, ref, errors})
-      if n == 40, do: assert(Enum.max(errors) < 0.0003)
+      if n == 160, do: assert(Enum.max(errors) < 2.0e-6)
     end
   end
 
   if System.get_env("SOLAR_SHADOW_TIMING") do
+    @tag timeout: 180_000
+    test "scan the largest adjacent power change" do
+      {:ok, s, _} = SolarArray.prepare(nil, scene(), config())
+
+      watts = fn t ->
+        {:ok, w, _} = SolarArray.evaluate(input(t, -40 + 5 * t), s)
+        w
+      end
+
+      scan = fn start, dt, n ->
+        {_, max_change} =
+          Enum.reduce(1..n, {watts.(start), {0.0, start}}, fn k, {prev, best} ->
+            t = start + k * dt
+            w = watts.(t)
+            {w, max(best, {abs(w - prev), t})}
+          end)
+
+        IO.inspect(max_change, label: "maximum delta W, time s")
+      end
+
+      {_, t} = scan.(0, 1.0e-4, 200_000)
+      scan.(t - 2.0e-4, 1.0e-7, 3000)
+    end
+
     test "bounded scalar timing" do
-      for count <- [1, 4], nu <- [1, 4, 16] do
+      for count <- [1, 4, :box, :cylinder], nu <- [1, 4, 16] do
         objects =
-          for i <- 1..count, do: %{@plate | "id" => "plate-#{i}", "center_m" => [0.2 * i, 0.5, 1]}
+          case count do
+            :cylinder ->
+              [
+                %{
+                  "id" => "boom",
+                  "shape" => "cylinder",
+                  "frame" => "body",
+                  "axis" => [0, 0, 1],
+                  "base_m" => [0.75, 0.5, 0.1],
+                  "length_m" => 0.25,
+                  "radius_m" => 0.5
+                }
+              ]
+
+            :box ->
+              [
+                %{
+                  @plate
+                  | "shape" => "box",
+                    "center_m" => [0.75, 0.5, 0.225],
+                    "size_m" => [1, 1, 0.25]
+                }
+              ]
+
+            _ ->
+              for i <- 1..count,
+                  do: %{@plate | "id" => "plate-#{i}", "center_m" => [0.2 * i, 0.5, 1]}
+          end
 
         {:ok, s, _} = SolarArray.prepare(nil, scene(), %{config() | "structure" => objects})
 
+        repeats = if count == :cylinder, do: 100, else: 1000
+
         {us, _} =
           :timer.tc(fn ->
-            for k <- 1..1000 do
-              [ps] = Shadow.project(s.shadow, {0.1 + k / 10000, 0.3, 1}, %{})
+            for k <- 1..repeats do
+              [ps] = Shadow.project(s.shadow, {0.1 + k / (10 * repeats), 0.3, 1}, %{})
               Shadow.Polygon.fractions({{0, 0, 1, 1}, nu, nu, 1}, ps)
             end
           end)
 
-        IO.inspect({count, nu * nu, us}, label: "objects, cells, ns/panel")
+        IO.inspect({count, nu * nu, us * 1000 / repeats}, label: "objects, cells, ns/panel")
       end
 
       {:ok, s, _} = SolarArray.prepare(nil, scene(), turning(config()))
