@@ -89,11 +89,11 @@ Older results remain readable. Verified replay requires a recorded lock.
 
 Keep file references relative to the manifest and copy the manifest byte for
 byte along with its pinned inputs. Resume checks the raw manifest SHA-256,
-dataset lock, study, model and run options. You can move the local checkpoint
-and switch local task supervisors. Older checkpoints that include the original
-path in their identity must be recreated. The model fingerprint excludes
-compiler paths and debug and line information. Checkpoints still require
-compatible runtime and implementation versions.
+dataset lock, study, model, run options and implementation. You can move the
+local checkpoint and change concurrency, task chunk size or run ID. A changed
+timeout can affect stored failures and prevents reuse. Recreate v1 checkpoints
+with `--checkpoint` at a new path. See the [v2 identity format](../../docs/artifacts/canonical_term.md)
+for the portable encoding, worker checks and their limits.
 
 Run metadata identifies manifests, retry inputs and checkpoints by digest.
 The CLI prints the working paths separately. Local checkpoint entries record

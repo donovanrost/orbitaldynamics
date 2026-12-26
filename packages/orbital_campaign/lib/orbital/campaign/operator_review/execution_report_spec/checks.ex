@@ -253,15 +253,15 @@ defmodule Orbital.Campaign.OperatorReview.ExecutionReportSpec.Checks do
           "#{path}.execution_plan.checkpoint",
           checkpoint,
           "schema_contract",
-          "study_checkpoint.v1",
+          "study_checkpoint.v2",
           "must identify the local study checkpoint contract"
         )
         |> expect_field_equals(
           "#{path}.execution_plan.checkpoint",
           checkpoint,
           "schema_version",
-          1,
-          "must use checkpoint schema version 1"
+          2,
+          "must use checkpoint schema version 2"
         )
         |> expect_one_of(
           "#{path}.execution_plan.checkpoint",

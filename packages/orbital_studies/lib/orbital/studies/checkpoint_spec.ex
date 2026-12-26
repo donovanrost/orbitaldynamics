@@ -1,6 +1,6 @@
 defmodule Orbital.Studies.CheckpointSpec do
   @moduledoc """
-  Contract of `study_checkpoint.v1`, the local-study checkpoint file written by
+  Contract of `study_checkpoint.v2`, the local-study checkpoint file written by
   `Orbital.Studies.Checkpoint`.
 
   Describes the JSON document: the study identity, the completed scenario payloads with their
@@ -11,9 +11,9 @@ defmodule Orbital.Studies.CheckpointSpec do
   """
 
   use Orbital.Artifact.Spec,
-    contract: "study_checkpoint.v1",
+    contract: "study_checkpoint.v2",
     family: "study_checkpoint",
-    version: 1,
+    version: 2,
     nested_contracts: []
 
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2, expect_field_equals: 6]
@@ -39,8 +39,23 @@ defmodule Orbital.Studies.CheckpointSpec do
       field :sha256, :string, required: true, pattern: @sha256
     end
 
-    field :datasets, :object do
+    field :datasets, :object, required: true do
       field :sha256, :string, required: true, pattern: @sha256
+    end
+
+    field :implementation, :object, required: true do
+      field :sha256, :string, required: true, pattern: @sha256
+      field :code, map_of(:string), required: true
+      field :native, map_of(:string), required: true
+
+      field :runtime, :object, required: true do
+        field :applications, map_of(:string), required: true
+        field :elixir_version, :string, required: true
+        field :otp_release, :string, required: true
+        field :erts_version, :string, required: true
+        field :nif_version, :string, required: true
+        field :system_architecture, :string, required: true
+      end
     end
 
     field :run_options, :object, required: true do

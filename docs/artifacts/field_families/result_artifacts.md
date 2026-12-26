@@ -12,7 +12,7 @@ propagation outputs plus run metadata:
   run ID when one is supplied; the same reusable preflight is exposed as
   `Orbital.Studies.ResultArtifact.resume_check/2`
 - opt-in interrupted local execution through `--checkpoint PATH` followed by
-  `--resume-checkpoint PATH`. The separate `study_checkpoint.v1` stores the full
+  `--resume-checkpoint PATH`. The separate `study_checkpoint.v2` stores the full
   ordered manifest index/ID identity and completed per-scenario propagation
   outcomes. Its deterministic manifest/study/model/run-option hashes,
   checkpoint-level content hash, and per-entry payload hashes are all validated

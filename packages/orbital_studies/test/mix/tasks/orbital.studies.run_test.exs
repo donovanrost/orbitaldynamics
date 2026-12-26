@@ -288,8 +288,8 @@ defmodule Mix.Tasks.Orbital.Studies.RunTest do
     assert :counters.get(checkpoint_hook_count, 1) == 1
 
     partial_checkpoint = checkpoint_path |> File.read!() |> :json.decode()
-    assert partial_checkpoint["schema_contract"] == "study_checkpoint.v1"
-    assert partial_checkpoint["schema_version"] == 1
+    assert partial_checkpoint["schema_contract"] == "study_checkpoint.v2"
+    assert partial_checkpoint["schema_version"] == 2
     assert partial_checkpoint["completed_scenario_count"] == 2
 
     assert Enum.map(partial_checkpoint["completed_scenarios"], & &1["scenario_index"]) == [

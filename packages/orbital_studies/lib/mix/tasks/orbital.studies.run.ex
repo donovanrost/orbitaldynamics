@@ -156,8 +156,11 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
              execution_report,
              Keyword.put(run_opts, :retry_source, retry_source)
            ) do
-        {:ok, result_set} -> result_set
-        {:error, reason} -> Mix.raise(retry_error_message(reason))
+        {:ok, result_set} ->
+          result_set
+
+        {:error, reason} ->
+          Mix.raise(retry_error_message(reason))
       end
 
     artifact = StudyResultArtifact.build(result_set, generated_at: generated_at(opts))
@@ -169,8 +172,16 @@ defmodule Mix.Tasks.Orbital.Studies.Run do
 
   defp run_study!(study, run_opts) do
     case Orbital.Studies.Runner.run(study, run_opts) do
-      {:ok, result_set} -> result_set
-      {:error, reason} -> Mix.raise("study run failed: #{inspect(reason)}")
+      {:ok, result_set} ->
+        result_set
+
+      {:error, {:unsupported_checkpoint_contract, "study_checkpoint.v1"}} ->
+        Mix.raise(
+          "study_checkpoint.v1 used non-portable identities. Recreate the checkpoint with --checkpoint at a new path."
+        )
+
+      {:error, reason} ->
+        Mix.raise("study run failed: #{inspect(reason)}")
     end
   end
 

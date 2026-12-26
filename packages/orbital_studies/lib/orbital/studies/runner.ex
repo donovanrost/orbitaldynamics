@@ -33,6 +33,7 @@ defmodule Orbital.Studies.Runner do
   ]
 
   alias Orbital.Studies.DatasetLock
+  alias Orbital.Studies.Checkpoint.Implementation
 
   @doc """
   Runs a study and returns a result set.
@@ -82,7 +83,7 @@ defmodule Orbital.Studies.Runner do
            ),
          :ok <- validate_scenario_indexes(study, scenario_indexes),
          :ok <- validate_task_supervisor_config(task_supervisor, task_supervisors),
-         :ok <- verify_worker_datasets(task_supervisors || [task_supervisor], leaps),
+         :ok <- verify_workers(task_supervisors || [task_supervisor], leaps, study.propagator),
          :ok <-
            validate_checkpoint_execution(
              checkpoint_config,
@@ -125,7 +126,7 @@ defmodule Orbital.Studies.Runner do
             checkpoint: checkpoint_config,
             checkpoint_identity_inputs:
               checkpoint_config &&
-                checkpoint_identity_inputs(study, opts,
+                checkpoint_identity_inputs(opts,
                   datasets: datasets,
                   reference_data_policy: checks.policy,
                   central_body: central_body,
@@ -135,11 +136,7 @@ defmodule Orbital.Studies.Runner do
                   eclipse_positions:
                     Enum.map(eclipse_positions, fn {k, h} -> {k, h.identity} end),
                   campaign_environment: campaign_environment_provenance(campaign_environment),
-                  max_concurrency: max_concurrency,
-                  timeout: timeout,
-                  requested_task_chunk_size: requested_task_chunk_size,
-                  resolved_task_chunk_size: task_chunk_size,
-                  batch_propagation?: batch_propagation?
+                  timeout: timeout
                 ),
             checkpoint_test_hook: Keyword.get(opts, :checkpoint_test_hook),
             checkpoint_initial_publish_test_hook:
@@ -1029,15 +1026,23 @@ defmodule Orbital.Studies.Runner do
     }
   end
 
-  defp verify_worker_datasets(supervisors, leaps) do
+  defp verify_workers(supervisors, leaps, propagator) do
     remote_nodes = for {_, peer} <- supervisors, peer != node(), uniq: true, do: peer
 
-    Enum.reduce_while(remote_nodes, :ok, fn peer, :ok ->
-      case DatasetLock.verify_node(peer, leaps) do
-        :ok -> {:cont, :ok}
-        error -> {:halt, error}
+    if remote_nodes == [] do
+      :ok
+    else
+      with {:ok, expected} <- Implementation.fingerprint(propagator) do
+        Enum.reduce_while(remote_nodes, :ok, fn peer, :ok ->
+          with :ok <- DatasetLock.verify_node(peer, leaps),
+               :ok <- Implementation.verify_node(peer, propagator, expected) do
+            {:cont, :ok}
+          else
+            error -> {:halt, error}
+          end
+        end)
       end
-    end)
+    end
   end
 
   defp validate_task_supervisor(nil), do: :ok
@@ -1882,15 +1887,11 @@ defmodule Orbital.Studies.Runner do
   defp batch_selection_reason(false, false), do: "propagator_does_not_support_batching"
   defp batch_selection_reason(false, true), do: "batch_selected_without_declared_capability"
 
-  defp checkpoint_identity_inputs(%Study{} = study, opts, run_data) do
+  defp checkpoint_identity_inputs(opts, run_data) do
     %{
       manifest: source_identity(opts[:manifest]),
       datasets: Keyword.fetch!(run_data, :datasets),
-      model: %{
-        propagator: study.propagator,
-        propagator_opts: StudyRun.compact_options(study.propagator_opts),
-        implementation_sha256: module_implementation_sha256(study.propagator)
-      },
+      model: :study,
       run_options: %{
         reference_data_policy: Keyword.fetch!(run_data, :reference_data_policy),
         central_body: Keyword.fetch!(run_data, :central_body),
@@ -1900,35 +1901,9 @@ defmodule Orbital.Studies.Runner do
         eclipse_positions: Keyword.fetch!(run_data, :eclipse_positions),
         campaign_environment: Keyword.fetch!(run_data, :campaign_environment),
         external_providers: Keyword.get(opts, :external_providers, []),
-        max_concurrency: Keyword.fetch!(run_data, :max_concurrency),
-        timeout: Keyword.fetch!(run_data, :timeout),
-        requested_task_chunk_size: Keyword.fetch!(run_data, :requested_task_chunk_size),
-        resolved_task_chunk_size: Keyword.fetch!(run_data, :resolved_task_chunk_size),
-        batch_propagation: Keyword.fetch!(run_data, :batch_propagation?),
-        batch_propagation_preference: Keyword.get(opts, :batch_propagation, :auto),
-        run_id: Keyword.get(opts, :run_id),
-        git_revision: Keyword.get_lazy(opts, :git_revision, &git_revision/0),
-        elixir_version: System.version(),
-        otp_release: List.to_string(:erlang.system_info(:otp_release)),
-        system_architecture: List.to_string(:erlang.system_info(:system_architecture))
+        timeout: Keyword.fetch!(run_data, :timeout)
       }
     }
-  end
-
-  defp module_implementation_sha256(module) do
-    case :code.get_object_code(module) do
-      {^module, object_code, _path} ->
-        # Keep loader chunks, excluding source locations and debugger metadata.
-        {:ok, {^module, stripped}} = :beam_lib.strip(object_code)
-        {:ok, ^module, chunks} = :beam_lib.all_chunks(stripped)
-
-        chunks
-        |> Enum.reject(fn {name, _} -> name in [~c"Line", ~c"DbgB"] end)
-        |> Encoding.term_digest()
-
-      :error ->
-        nil
-    end
   end
 
   defp external_provider_policy(opts) do

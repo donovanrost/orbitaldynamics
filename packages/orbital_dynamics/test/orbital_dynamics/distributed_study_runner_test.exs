@@ -30,8 +30,21 @@ defmodule OrbitalDynamics.DistributedStudyRunnerTest do
           alias Orbital.Foundation.LeapSeconds
           alias Orbital.Studies.DatasetLock
 
+          alias Orbital.Studies.Checkpoint.Implementation
+          {:ok, local} = Implementation.fingerprint(study.propagator)
+          changed = put_in(local, ["code", "orbital_astro"], "different")
+
+          assert {:error,
+                  {:node_implementation_mismatch, ^peer_node,
+                   {"implementation.code.orbital_astro", "different", _}}} =
+                   Implementation.verify_node(peer_node, study.propagator, changed)
+
           bytes =
-            String.replace(LeapSeconds.table().bytes, "28 June 2027", "1 January 2028") <>
+            String.replace(
+              File.read!("../orbital_foundation/test/support/Leap_Second.dat"),
+              "28 June 2027",
+              "1 January 2028"
+            ) <>
               "61587.0 1 7 2027 38\n"
 
           {:ok, h} =

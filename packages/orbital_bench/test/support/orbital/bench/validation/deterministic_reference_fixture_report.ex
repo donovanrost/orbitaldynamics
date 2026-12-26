@@ -843,7 +843,7 @@ defmodule Orbital.Bench.Validation.DeterministicReferenceFixtureReport do
       "fixture.artifact.local_search_optimization_certificate.v1" =>
         local_search_optimization_certificate_fixture_observations(),
       "fixture.artifact.resource_state_trace.v1" => resource_state_trace_fixture_observations(),
-      "fixture.artifact.study_checkpoint.v1" => study_checkpoint_fixture_observations(),
+      "fixture.artifact.study_checkpoint.v2" => study_checkpoint_fixture_observations(),
       "fixture.artifact.timeline_revision.v1" => timeline_revision_fixture_observations()
     })
   end

@@ -49,13 +49,13 @@ defmodule OrbitalDynamics.StudyCheckpointTest do
     assert checkpoint["completed_scenario_count"] == 3
     assert checkpoint["write_sequence"] == 2
 
-    # The checkpoint file is a `study_checkpoint.v1` artifact (spec in orbital_studies).
+    # The checkpoint file is a `study_checkpoint.v2` artifact (spec in orbital_studies).
     Orbital.Artifact.TestHelpers.assert_valid_artifact(checkpoint,
-      contract: "study_checkpoint.v1"
+      contract: "study_checkpoint.v2"
     )
 
     refute Orbital.Artifact.TestHelpers.valid_artifact?(Map.delete(checkpoint, "identity"),
-             contract: "study_checkpoint.v1"
+             contract: "study_checkpoint.v2"
            )
 
     content_corruption = Map.put(checkpoint, "content_sha256", String.duplicate("0", 64))
@@ -160,6 +160,52 @@ defmodule OrbitalDynamics.StudyCheckpointTest do
              resume(study, opts, variant_paths["manifest"])
   end
 
+  @tag :tmp_dir
+  test "v2 checks the seal, study, lock and implementation before reuse", %{tmp_dir: dir} do
+    path = Path.join(dir, "study.json")
+    study = checkpoint_study()
+    opts = run_opts(12)
+
+    assert {:ok, _} =
+             Orbital.Studies.Runner.run(
+               study,
+               Keyword.put(opts, :checkpoint, %{path: path, mode: :create})
+             )
+
+    original = File.read!(path) |> :json.decode()
+    assert original == seal_checkpoint(original)
+
+    assert {:error, {:checkpoint_identity_mismatch, "study", _, _}} =
+             resume(%{study | metadata: %{other: true}}, opts, path)
+
+    for keys <- [
+          ["datasets", "sha256"],
+          ["implementation", "runtime", "otp_release"],
+          ["implementation", "code", "orbital_astro"]
+        ] do
+      changed = put_in(original, ["identity" | keys], String.duplicate("0", 64))
+      write_checkpoint!(path, seal_checkpoint(changed))
+      field = if hd(keys) == "datasets", do: "datasets", else: Enum.join(keys, ".")
+      assert {:error, {:checkpoint_identity_mismatch, ^field, _, _}} = resume(study, opts, path)
+    end
+
+    write_checkpoint!(path, %{
+      original
+      | "schema_contract" => "study_checkpoint.v1",
+        "schema_version" => 1
+    })
+
+    assert {:error, {:unsupported_checkpoint_contract, "study_checkpoint.v1"}} =
+             resume(study, opts, path)
+
+    for {kind, value} <- [reference: make_ref(), pid: self(), function: &self/0] do
+      invalid = %{study | propagator_opts: [custom: value]}
+
+      assert {:error, {:unsupported_term, [:study, :propagator_opts, 0, 1], ^kind}} =
+               resume(invalid, opts, path)
+    end
+  end
+
   test "concurrent checkpoint creators publish once without replacing the winner" do
     unique = System.unique_integer([:positive])
     checkpoint_path = checkpoint_path(unique, "concurrent_create")
@@ -227,7 +273,7 @@ defmodule OrbitalDynamics.StudyCheckpointTest do
                checkpoint_path
              )
 
-    assert {:error, {:checkpoint_identity_mismatch, "run_options", _expected, _actual}} =
+    assert {:ok, _result_set} =
              resume(
                study,
                Keyword.put(base_opts, :run_id, "checkpoint-loser-#{unique}"),
@@ -285,7 +331,14 @@ defmodule OrbitalDynamics.StudyCheckpointTest do
     assert {:error, {:checkpoint_identity_mismatch, "model", _expected, _actual}} =
              resume(stale_model, opts, checkpoint_path)
 
-    stale_options = Keyword.put(opts, :max_concurrency, 1)
+    assert {:ok, _} =
+             resume(
+               study,
+               Keyword.merge(opts, max_concurrency: 1, task_chunk_size: 1),
+               checkpoint_path
+             )
+
+    stale_options = Keyword.put(opts, :timeout, 60000)
 
     assert {:error, {:checkpoint_identity_mismatch, "run_options", _expected, _actual}} =
              resume(study, stale_options, checkpoint_path)
@@ -569,13 +622,8 @@ defmodule OrbitalDynamics.StudyCheckpointTest do
 
   defp seal_checkpoint(checkpoint) do
     body = Map.delete(checkpoint, "content_sha256")
-    Map.put(body, "content_sha256", term_sha256(body))
-  end
-
-  defp term_sha256(term) do
-    term
-    |> :erlang.term_to_binary([:deterministic])
-    |> sha256()
+    {:ok, sha} = Orbital.Artifact.CanonicalTerm.digest(body)
+    Map.put(body, "content_sha256", sha)
   end
 
   defp sha256(content) do

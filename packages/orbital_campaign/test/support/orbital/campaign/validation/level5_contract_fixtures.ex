@@ -27,10 +27,10 @@ defmodule Orbital.Campaign.Validation.Level5ContractFixtures do
   end
 
   def study_checkpoint_fixture_observations do
-    "study_results/study_checkpoint_v1.json"
+    "study_results/study_checkpoint_v2.json"
     |> File.read!()
     |> :json.decode()
-    |> then(&Evidence.artifact_observations("study_checkpoint.v1", &1))
+    |> then(&Evidence.artifact_observations("study_checkpoint.v2", &1))
   end
 
   def campaign_plan_search_trace_fixture_observations do

@@ -169,8 +169,8 @@ defmodule Orbital.Campaign.Schema.ExecutionReproducibilityContractsTest do
 
   test "validates local checkpoint reuse limits, identities, and exact counts" do
     checkpoint = %{
-      "schema_contract" => "study_checkpoint.v1",
-      "schema_version" => 1,
+      "schema_contract" => "study_checkpoint.v2",
+      "schema_version" => 2,
       "checkpoint_sha256" => String.duplicate("a", 64),
       "checkpoint_mode" => "resume",
       "ordering" => "source_manifest_scenario_order",

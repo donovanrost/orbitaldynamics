@@ -1,5 +1,5 @@
 {
-  "contract": "study_checkpoint.v1",
+  "contract": "study_checkpoint.v2",
   "observations": {
     "completed_scenario_count": "completed_scenario_count",
     "scenario_manifest_count": {

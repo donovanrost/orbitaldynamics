@@ -16,11 +16,12 @@ defmodule Orbital.Studies.Checkpoint do
   retry policy, or a within-scenario integrator checkpoint.
   """
 
-  alias Orbital.Artifact.Encoding
+  alias Orbital.Artifact.{CanonicalTerm, Encoding}
+  alias Orbital.Studies.Checkpoint.Implementation
   alias Orbital.{Astro.ScenarioRunner, Studies.Study}
 
-  @schema_contract "study_checkpoint.v1"
-  @schema_version 1
+  @schema_contract "study_checkpoint.v2"
+  @schema_version 2
   @payload_encoding "erlang_term_v1"
 
   @doc "Returns the checkpoint contract name."
@@ -79,7 +80,7 @@ defmodule Orbital.Studies.Checkpoint do
         reused_scenario_count: length(reused_results),
         run_scenario_count: length(run_results),
         reused_scenario_indexes: reused_indexes,
-        run_scenario_indexes: run_indexes,
+        run_scenario_indexes: Enum.reverse(run_indexes),
         completed_scenario_count: length(results),
         completed_chunk_count: Map.fetch!(completed_checkpoint, "write_sequence"),
         run_completed_chunk_count: run_chunk_count,
@@ -148,41 +149,89 @@ defmodule Orbital.Studies.Checkpoint do
     with {:ok, manifest_identity} <- manifest_identity(manifest),
          :ok <- require_identity_input(:model, model),
          :ok <- require_identity_input(:run_options, run_options) do
-      scenario_manifest =
-        study.scenarios
-        |> Enum.with_index()
-        |> Enum.map(fn {scenario, scenario_index} ->
+      # Safe ETF decoding requires the producer's result atoms to exist even
+      # when a fresh VM reuses every scenario without running the propagator.
+      Code.ensure_loaded!(study.propagator)
+      Code.ensure_loaded!(Orbital.Astro.Propagators.ManeuverPlan)
+      compacted = Enum.map(study.propagator_opts, &project_option/1)
+
+      model =
+        if model == :study,
+          do: %{propagator: study.propagator, propagator_opts: compacted},
+          else: model
+
+      rows =
+        Enum.with_index(study.scenarios, fn scenario, index ->
           %{
-            "scenario_index" => scenario_index,
+            "scenario_index" => index,
             "scenario_id" => identity(scenario.id),
-            "scenario_sha256" => Encoding.term_digest(scenario)
+            "scenario_sha256" => component(scenario, [:scenarios, index])
           }
         end)
 
-      {:ok,
-       %{
-         "manifest" => manifest_identity,
-         "study" => %{
-           "id" => identity(study.id),
-           "scenario_count" => length(study.scenarios),
-           "sha256" => Encoding.term_digest(study)
-         },
-         "model" => %{
-           "propagator" => identity(study.propagator),
-           "sha256" => Encoding.term_digest(model)
-         },
-         "datasets" => %{
-           "sha256" =>
-             Orbital.Studies.DatasetLock.digest(
-               Map.get(identity_inputs, :datasets, Map.get(identity_inputs, "datasets", []))
-             )
-         },
-         "run_options" => %{"sha256" => Encoding.term_digest(run_options)},
-         "scenario_manifest" => scenario_manifest
-       }}
+      projection = %{study | scenarios: rows, propagator_opts: compacted}
+      datasets = Map.get(identity_inputs, :datasets, Map.get(identity_inputs, "datasets", []))
+      study_hash = component(projection, [:study])
+      model_hash = component(model, [:model])
+      options_hash = component(run_options, [:run_options])
+
+      with {:ok, implementation} <- Implementation.fingerprint(study.propagator) do
+        {:ok,
+         %{
+           "manifest" => manifest_identity,
+           "study" => %{
+             "id" => identity(study.id),
+             "scenario_count" => length(rows),
+             "sha256" => study_hash
+           },
+           "model" => %{"propagator" => identity(study.propagator), "sha256" => model_hash},
+           "datasets" => %{"sha256" => Orbital.Studies.DatasetLock.digest(datasets)},
+           "run_options" => %{"sha256" => options_hash},
+           "implementation" => implementation,
+           "scenario_manifest" => rows
+         }}
+      end
     end
   rescue
-    error in ArgumentError -> {:error, {:checkpoint_identity_error, Exception.message(error)}}
+    error in [ArgumentError, Code.LoadError] ->
+      {:error, {:checkpoint_identity_error, Exception.message(error)}}
+  catch
+    {:unsupported_term, _, _} = reason -> {:error, reason}
+  end
+
+  # Unlike report rendering, retain keyword order, duplicates and typed seed fields.
+  defp project_option(
+         {:atmosphere_provider, {Orbital.Astro.Environment.NRLMSISE00 = mod, config}}
+       )
+       when is_list(config) do
+    options =
+      Enum.map(config, fn
+        {:weather, %Orbital.Astro.ReferenceData.MsisWeather{identity: id}} ->
+          {:weather, id}
+
+        {:sun, %Orbital.Astro.Environment.Ephemeris{identity: id}} ->
+          {:sun, id}
+
+        {:body_frame, {:iers, %Orbital.Astro.EarthOrientation.Timeline{} = t}} ->
+          {:body_frame, {:iers, Orbital.Astro.EarthOrientation.Timeline.describe(t)}}
+
+        other ->
+          other
+      end)
+
+    {:atmosphere_provider, {mod, options}}
+  end
+
+  defp project_option(other), do: other
+
+  defp component(value, prefix) do
+    case CanonicalTerm.digest(value) do
+      {:ok, sha} ->
+        sha
+
+      {:error, {:unsupported_term, path, kind}} ->
+        throw({:unsupported_term, prefix ++ path, kind})
+    end
   end
 
   defp manifest_identity(%{} = manifest) do
@@ -242,15 +291,16 @@ defmodule Orbital.Studies.Checkpoint do
     missing_rows =
       expected_identity
       |> Map.fetch!("scenario_manifest")
-      |> Enum.reject(&MapSet.member?(completed_indexes, Map.fetch!(&1, "scenario_index")))
+      |> Enum.zip(study.scenarios)
+      |> Enum.reject(fn {row, _} -> MapSet.member?(completed_indexes, row["scenario_index"]) end)
 
     missing_rows
     |> Enum.chunk_every(chunk_size)
-    |> Enum.reduce_while({:ok, checkpoint, [], [], 0}, fn chunk_rows,
+    |> Enum.reduce_while({:ok, checkpoint, [], [], 0}, fn chunk,
                                                           {:ok, current, results, indexes,
                                                            chunk_count} ->
+      {chunk_rows, chunk_scenarios} = Enum.unzip(chunk)
       chunk_indexes = Enum.map(chunk_rows, &Map.fetch!(&1, "scenario_index"))
-      chunk_scenarios = Enum.map(chunk_indexes, &Enum.at(study.scenarios, &1))
 
       case execute_chunk.(chunk_scenarios, chunk_indexes) do
         chunk_results when is_list(chunk_results) ->
@@ -260,14 +310,15 @@ defmodule Orbital.Studies.Checkpoint do
                  invoke_test_hook(test_hook, %{
                    schema_contract: @schema_contract,
                    checkpoint_path: path,
-                   checkpoint_sha256: file_sha256!(path),
+                   checkpoint_sha256: if(test_hook, do: file_sha256!(path)),
                    chunk_number: chunk_count + 1,
                    completed_scenario_indexes: chunk_indexes,
                    published_completed_scenario_count:
                      Map.fetch!(updated, "completed_scenario_count")
                  }) do
             {:cont,
-             {:ok, updated, results ++ chunk_results, indexes ++ chunk_indexes, chunk_count + 1}}
+             {:ok, updated, Enum.reverse(chunk_results, results),
+              Enum.reverse(chunk_indexes, indexes), chunk_count + 1}}
           else
             {:error, reason} -> {:halt, {:error, reason}}
           end
@@ -429,7 +480,7 @@ defmodule Orbital.Studies.Checkpoint do
   end
 
   defp validate_checkpoint_content_hash(checkpoint) do
-    expected = checkpoint |> Map.delete("content_sha256") |> Encoding.term_digest()
+    expected = component(Map.delete(checkpoint, "content_sha256"), [])
     actual = Map.fetch!(checkpoint, "content_sha256")
 
     if actual == expected do
@@ -442,11 +493,20 @@ defmodule Orbital.Studies.Checkpoint do
   defp validate_checkpoint_identity(checkpoint, expected_identity) do
     actual_identity = Map.fetch!(checkpoint, "identity")
 
-    ["manifest", "model", "study", "datasets", "run_options", "scenario_manifest"]
+    ["manifest", "model", "scenario_manifest", "study", "datasets", "run_options"]
     |> Enum.find(&(Map.get(actual_identity, &1) != Map.get(expected_identity, &1)))
     |> case do
       nil ->
-        :ok
+        case Implementation.difference(
+               expected_identity["implementation"],
+               actual_identity["implementation"]
+             ) do
+          nil ->
+            :ok
+
+          {path, expected, actual} ->
+            {:error, {:checkpoint_identity_mismatch, path, expected, actual}}
+        end
 
       field ->
         {:error,
@@ -484,14 +544,14 @@ defmodule Orbital.Studies.Checkpoint do
                                                          {:ok, results, seen} ->
           case validate_checkpoint_entry(entry, row_index, scenario_rows, seen) do
             {:ok, result} ->
-              {:cont, {:ok, results ++ [result], MapSet.put(seen, result.scenario_index)}}
+              {:cont, {:ok, [result | results], MapSet.put(seen, result.scenario_index)}}
 
             {:error, reason} ->
               {:halt, {:error, reason}}
           end
         end)
         |> case do
-          {:ok, results, _seen} -> {:ok, results}
+          {:ok, results, _seen} -> {:ok, Enum.reverse(results)}
           {:error, reason} -> {:error, reason}
         end
     end
@@ -612,7 +672,7 @@ defmodule Orbital.Studies.Checkpoint do
 
   defp seal_checkpoint(checkpoint) do
     body = Map.delete(checkpoint, "content_sha256")
-    Map.put(body, "content_sha256", Encoding.term_digest(body))
+    Map.put(body, "content_sha256", component(body, []))
   end
 
   defp atomic_write(
