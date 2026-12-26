@@ -190,7 +190,7 @@ defmodule OrbitalDynamics.OemScreenTest do
   end
 
   test "transformed piece endpoints agree with one-sided scalar evaluation" do
-    alias Orbital.Astro.{EarthOrientation.Parameters, FrameTransform}
+    alias Orbital.Astro.EarthOrientation.Parameters
     alias Orbital.Foundation.Frame
     {:ok, p} = Parameters.new(Map.new(Parameters.fields(), &{&1, 0.0}))
     # Both usable bounds fall inside padded histories, away from samples.
@@ -220,14 +220,59 @@ defmodule OrbitalDynamics.OemScreenTest do
       for {a, x, b, y} <- pieces, {u, actual, side} <- [{a, x, :right}, {b, y, :left}] do
         at = epoch(1 + u * (Enum.at(times, 1) - 1))
         {:ok, state} = Ephemeris.evaluate(e, at, side)
-        {:ok, rotation} = FrameTransform.prepare(state.frame, Frame.gcrf(), at, p)
-        expected = FrameTransform.apply(rotation, state.position_km, state.velocity_km_s)
-
-        for {i, tol} <- [{0, 1.0e-8}, {1, 1.0e-10}], k <- 0..2 do
-          z = elem(elem(expected, i), k)
-          assert_in_delta elem(elem(actual, i), k), z, tol + 1.0e-12 * abs(z)
-        end
+        assert_rotated(actual, state, at, p)
       end
+    end
+  end
+
+  test "a long transformed grid reuses dense samples and the same CIP table off grid" do
+    alias Orbital.Astro.EarthOrientation.{CIPTable, Parameters}
+    alias Orbital.Foundation.Frame
+
+    {:ok, p} = Parameters.new(Map.new(Parameters.fields(), &{&1, 0.0}))
+    times = for i <- 0..15, do: 0.25 + i / 2
+    block = block(arc(0, 4, 6996) <> arc(4, 8, 7000, 3))
+    data = tile(block, times, frame: Frame.gcrf(), policy: p)
+    [{7, true, [{_, a, 0.5, left}, {0.5, right, _, b}]}] = data.breaks[0]
+
+    for {i, {position, velocity}} <- [{7, a}, {8, b}] do
+      bytes =
+        for x <- Tuple.to_list(position) ++ Tuple.to_list(velocity),
+            into: <<>>,
+            do: <<x::little-float-64>>
+
+      assert bytes == binary_part(data.states, 48 * i, 48)
+    end
+
+    tt = fn t ->
+      {:ok, instant} = Epoch.convert(epoch(t), :tt, Parameters.time_options(p))
+      Epoch.to_seconds(instant)
+    end
+
+    {:ok, cip} = CIPTable.build(tt.(hd(times)), tt.(List.last(times)), 3600)
+    at = epoch(4)
+
+    for {side, actual} <- [left: left, right: right] do
+      {:ok, state} = Ephemeris.evaluate(block.ephemerides[0], at, side)
+      assert_rotated(actual, state, at, {:iers, p, cip})
+    end
+  end
+
+  defp assert_rotated(actual, state, at, policy) do
+    {:ok, rotation} =
+      Orbital.Astro.FrameTransform.prepare(
+        state.frame,
+        Orbital.Foundation.Frame.gcrf(),
+        at,
+        policy
+      )
+
+    expected =
+      Orbital.Astro.FrameTransform.apply(rotation, state.position_km, state.velocity_km_s)
+
+    for {i, tol} <- [{0, 1.0e-8}, {1, 1.0e-10}], k <- 0..2 do
+      z = elem(elem(expected, i), k)
+      assert_in_delta elem(elem(actual, i), k), z, tol + 1.0e-12 * abs(z)
     end
   end
 
