@@ -78,6 +78,10 @@ defmodule Orbital.Astro.FrameTransform.Tree do
          do: {:ok, prepared_rotation(rotation)}
   end
 
+  def prepare(@itrf, dst, %Epoch{} = epoch, %Timeline{} = timeline) when dst in [@root, @bias] do
+    with {:ok, tr, _} <- from_itrf(timeline, epoch, dst), do: {:ok, tr}
+  end
+
   def prepare(src, dst, %Epoch{} = epoch, %Timeline{} = timeline) do
     with {:ok, p, _} <- timeline_parameters(timeline, epoch),
          do: prepare(src, dst, epoch, {:iers, p, timeline.cip})
@@ -112,6 +116,23 @@ defmodule Orbital.Astro.FrameTransform.Tree do
     end
   rescue
     ArithmeticError -> {:error, {:unsupported_state, :earth_orientation_out_of_range}}
+  end
+
+  # Stations also need polar motion and the UT1 slope. The ITRF edge checks
+  # the CIP bounds using the same TT that it returns to the caller.
+  @doc false
+  def from_itrf(timeline, epoch, dst) when dst in [@root, @bias] do
+    with {:ok, p} <- Timeline.rotation_parameters(timeline, epoch, :state),
+         {:ok, tr} <- prepare(@itrf, dst, epoch, {:iers, p, timeline.cip}) do
+      {:ok, tr, p}
+    end
+  end
+
+  def from_itrf(timeline, epoch, dst) do
+    with {:ok, p, _} <- timeline_parameters(timeline, epoch),
+         {:ok, tr} <- prepare(@itrf, dst, epoch, {:iers, p, timeline.cip}) do
+      {:ok, tr, p}
+    end
   end
 
   # Some paths (TEME/ITRF, MOD) do not query CIP. Respect the prepared

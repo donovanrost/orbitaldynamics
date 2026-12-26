@@ -143,8 +143,7 @@ defmodule Orbital.Astro.StationMotion do
     models = config.models
 
     with :ok <- check_policy(tl, models),
-         {:ok, p, _} <- FrameTransform.Tree.timeline_parameters(tl, t),
-         {:ok, tr} <- FrameTransform.prepare(Frame.itrf(), frame, t, {:iers, p, tl.cip}),
+         {:ok, tr, p} <- FrameTransform.Tree.from_itrf(tl, t, frame),
          tt = Epoch.to_seconds(tr.tt),
          ut = Epoch.to_seconds(tr.ut1),
          {:ok, solid} <- solid(config, tr, frame, opts, tt, ut) do

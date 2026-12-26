@@ -184,17 +184,18 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
       ),
       do: Series.lookup(s, epoch, policy, :sample, table)
 
-  defp rotation_parameters(
+  @doc false
+  def rotation_parameters(
          %__MODULE__{source: %Series{} = s, predicted: policy, corrections: table},
          epoch,
          mode
        ),
        do: Series.lookup(s, epoch, policy, mode, table)
 
-  defp rotation_parameters(%__MODULE__{source: :nominal, leap_seconds: h}, _, _),
+  def rotation_parameters(%__MODULE__{source: :nominal, leap_seconds: h}, _, _),
     do: {:ok, nominal_parameters(h)}
 
-  defp rotation_parameters(%__MODULE__{source: %Parameters{} = p}, _, _), do: {:ok, p}
+  def rotation_parameters(%__MODULE__{source: %Parameters{} = p}, _, _), do: {:ok, p}
 
   def rotation_at(timeline, epoch, frame), do: rotation(timeline, epoch, frame, :state)
   @doc "Position-only orientation. No angular velocity is computed."
