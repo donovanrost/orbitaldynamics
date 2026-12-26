@@ -1,19 +1,9 @@
 defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
   @moduledoc "Matched J2 propagation, CIO Earth orientation and WGS-84 station checks against Orekit."
-  alias Orbital.Astro.{EarthOrientation, Scenario, Topocentric}
-  alias Orbital.Astro.EarthOrientation.{Parameters, Series}
+  import Orbital.Evidence.ExternalTruth.MissionBaseline
+  alias Orbital.Foundation.Epoch
   alias Orbital.Astro.ReferenceData.{Checks, Finding, Policy}
   alias Orbital.Astro.Propagators.{J2, Numerical}
-
-  alias Orbital.Foundation.{
-    CentralBody,
-    Epoch,
-    Frame,
-    OrbitElements,
-    Spacecraft,
-    SurfaceSite,
-    Vector3
-  }
 
   alias Orbital.Evidence.TrajectoryComparison, as: Comparison
   alias Orbital.Evidence.ExternalTruth.StrictBundle
@@ -54,9 +44,6 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
        Orbital.Artifact.Dataset.ref(series.dataset), checks}
     end
   end
-
-  defp orientation(b),
-    do: Series.parse(b.source_bytes["finals2000A.all"], column_set: :bulletin_b, subdaily: [])
 
   defp verify_loaded(b, opts) do
     with {:ok, series} <- orientation(b) do
@@ -100,45 +87,16 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
 
     orbit = config |> scenario(epoch) |> J2.propagate!(step)
 
-    site =
-      SurfaceSite.new!(
-        "station",
-        number(config, "target_latitude_deg"),
-        number(config, "target_longitude_deg"),
-        altitude_km: number(config, "target_altitude_m") / 1000
-      )
-      |> Topocentric.prepare(CentralBody.earth())
-
     rows = b.reference["samples"]
 
-    ref = fn key ->
-      Enum.map(rows, fn row ->
-        [r, v] = row[key]
-        {row["elapsed_s"], r, v}
-      end)
-    end
+    inertial = reference_rows(rows, "eme2000")
+    fixed = reference_rows(rows, "itrf")
 
-    inertial = ref.("eme2000")
-    fixed = ref.("itrf")
-
-    obs =
-      Enum.map(orbit.states, fn s ->
-        to_row(
-          Epoch.diff(s.epoch, epoch),
-          s.position_km,
-          s.velocity_km_s
-        )
-      end)
-
+    obs = rows(orbit, epoch)
     apply_frame = fn states -> Enum.map(states, &terrestrial(&1, epoch, series, zero)) end
     observed_fixed = apply_frame.(obs)
 
-    station =
-      Enum.map(observed_fixed, fn {t, r, v} ->
-        {:ok, a} = Topocentric.look_angles(site, km(r), km(v))
-        {t, a.range_km * 1000, a.elevation_deg}
-      end)
-
+    station = station(config, observed_fixed)
     station_ref = Enum.map(rows, &{&1["elapsed_s"], &1["range_m"], &1["elevation_deg"]})
 
     propagation =
@@ -260,18 +218,10 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
 
     epoch = initial_epoch(utc)
 
-    settings = [
-      min_step_s: 0.001,
-      max_step_s: 30.0,
-      abs_position_km: 1.0e-8,
-      abs_velocity_km_s: 1.0e-11,
-      rel: 1.0e-13
-    ]
-
+    settings = settings()
     coordinates = Comparison.coordinates("EME2000", "UTC", utc)
 
-    reference =
-      for %{"elapsed_s" => t, "eme2000" => [r, v]} <- bundle.reference["samples"], do: {t, r, v}
+    reference = reference_rows(bundle.reference["samples"], "eme2000")
 
     policy =
       Comparison.policy("Matched Cartesian tolerances over the two-hour J2 arc.", %{
@@ -290,20 +240,11 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
              [{Numerical.Gravity, [degree: 2]}],
              {Numerical.DOP853, settings}
            ),
-         observed =
-           Enum.map(
-             trajectory.states,
-             &to_row(
-               Epoch.diff(&1.epoch, epoch),
-               &1.position_km,
-               &1.velocity_km_s
-             )
-           ),
          {:ok, comparison} <-
            Comparison.compare(
              "adaptive_j2",
              %{coordinates: coordinates, rows: reference},
-             %{coordinates: coordinates, rows: observed},
+             %{coordinates: coordinates, rows: rows(trajectory, epoch)},
              identity,
              policy,
              ric: true,
@@ -319,61 +260,6 @@ defmodule Orbital.Evidence.ExternalTruth.ItrfMissionBaseline do
 
       if report["status"] == "pass", do: {:ok, report}, else: {:error, report}
     end
-  end
-
-  defp initial_epoch(utc) do
-    Epoch.new!(
-      NaiveDateTime.diff(NaiveDateTime.from_iso8601!(utc), ~N[2000-01-01 12:00:00]),
-      :utc
-    )
-  end
-
-  defp scenario(config, epoch) do
-    body =
-      CentralBody.new!(:earth, number(config, "mu_m3_s2") / 1.0e9,
-        equatorial_radius_km: number(config, "radius_m") / 1000,
-        j2: number(config, "j2")
-      )
-
-    elements = %{
-      semi_major_axis_km: number(config, "semi_major_axis_m") / 1000,
-      inclination_deg: number(config, "inclination_deg"),
-      raan_deg: number(config, "raan_deg"),
-      argument_of_latitude_deg: number(config, "argument_of_latitude_deg"),
-      eccentricity: 0
-    }
-
-    state =
-      OrbitElements.to_state!(elements, body, epoch: epoch, frame: Frame.earth_inertial_j2000())
-
-    Scenario.new!("j2_mission", Spacecraft.new!("spacecraft", 1), state,
-      duration_s: number(config, "duration_s"),
-      output_step_s: number(config, "sample_step_s"),
-      central_body: body
-    )
-  end
-
-  defp terrestrial({t, r, v}, start, series, zero) do
-    epoch = Epoch.add(start, t)
-
-    {:ok, eop} =
-      if zero,
-        do: Parameters.new(Map.new(Parameters.fields(), &{&1, 0})),
-        else: Series.parameters(series, epoch, :reject)
-
-    {:ok, rot} = EarthOrientation.rotation(epoch, eop)
-    {p, w} = EarthOrientation.state(EarthOrientation.from_eme2000(rot), km(r), km(v), :forward)
-    to_row(t, p, w)
-  end
-
-  defp km(list), do: Vector3.scale(List.to_tuple(list), 0.001)
-
-  defp to_row(t, r, v),
-    do: {t, Tuple.to_list(Vector3.scale(r, 1000)), Tuple.to_list(Vector3.scale(v, 1000))}
-
-  defp number(config, key) do
-    {value, ""} = Float.parse(Map.fetch!(config, key))
-    value
   end
 
   defp digest(bytes), do: Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)

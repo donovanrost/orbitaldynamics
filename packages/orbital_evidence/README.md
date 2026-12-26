@@ -36,12 +36,19 @@ the actual run parameters, and a constant tolerance policy. An aligned compariso
 case summary even when a bound is exceeded. Check its status. Missing or misaligned samples
 return an error. Inertial cases can request absolute RIC position residuals with `ric: true`.
 
-Two offline runners produce registered trajectory comparison artifacts.
+Three offline runners produce registered trajectory comparison artifacts.
 `ExternalTruth.OrekitJ2DragEnvelope.trajectory_comparison/0` covers the eight matched drag
 cases under the v1 constant policy. `ExternalTruth.ItrfMissionBaseline.verify/0` emits v2 for a physical Earth-fixed mission
-baseline. Both modules live under `Orbital.Evidence`. The
+baseline. These modules live under `Orbital.Evidence`. The
 [physical fixture](priv/validation/external_truth/orekit_13_1_7_itrf_eop_mission_baseline/README.md)
 documents regeneration, error budgets and the zero-EOP sensitivity check.
+
+Run `Orbital.Evidence.ExternalTruth.GmatMissionBaseline.verify()` offline for the
+[GMAT cross-check](priv/validation/external_truth/gmat_r2026a_mission_baseline/README.md).
+It returns `{:ok, report, swaps}` on success. The v2 report compares matched gravity,
+frames and station geometry and gives raw and model-adjusted differences against the
+retained Orekit trajectory. The swaps isolate changes to the gravity pole, frame bias,
+Earth orientation interpolation and reduction.
 
 For a v2 comparison pass `version: 2` to `compare/6`. A linear policy supplies an explicit
 origin in seconds and a floor and rate with units for each bounded quantity. The comparison
