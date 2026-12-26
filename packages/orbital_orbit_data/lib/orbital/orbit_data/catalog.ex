@@ -517,8 +517,9 @@ defmodule Orbital.OrbitData.Catalog do
   end
 
   # Vallado SGP4 initl: recover the Brouwer mean motion before classifying the apsides.
-  defp recovered_axis_km(%{eccentricity: e, inclination_deg: i, mean_motion_rev_per_day: n})
-       when e >= 0 and e < 1 and n > 0 do
+  @doc "Brouwer mean semimajor axis in km recovered from WGS-72 GP elements."
+  def recovered_axis_km(%{eccentricity: e, inclination_deg: i, mean_motion_rev_per_day: n})
+      when e >= 0 and e < 1 and n > 0 do
     radius = 6378.135
     motion = n * (2 * :math.pi() / 86400)
     ak = (398_600.8 / (motion * motion)) ** (1 / 3) / radius
@@ -531,7 +532,7 @@ defmodule Orbital.OrbitData.Catalog do
     ArithmeticError -> {:unsupported, :no_independent_age_calibration}
   end
 
-  defp recovered_axis_km(_), do: {:unsupported, :no_independent_age_calibration}
+  def recovered_axis_km(_), do: {:unsupported, :no_independent_age_calibration}
 
   @doc "Load the digest-pinned, synthetic offline example."
   def bundled do

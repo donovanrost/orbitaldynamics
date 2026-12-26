@@ -2,7 +2,9 @@
   "id": "gp_rtn_rms",
   "version": 2,
   "sources": {
-    "aida2009": "Aida et al., Monitoring and Mitigation of Close Proximities in Low Earth Orbit, Tables 1 and 6, https://elib.dlr.de/74502/1/2009_ISSFD_Paper_AIDA.pdf"
+    "aida2009": "Aida et al., Monitoring and Mitigation of Close Proximities in Low Earth Orbit, Tables 1 and 6, https://elib.dlr.de/74502/1/2009_ISSFD_Paper_AIDA.pdf",
+    "GBM0MGXRAP": "IGS GBM0MGXRAP precise orbits vs USSF GP via CelesTrak and ETH Zurich Satellite Database",
+    "ESA0MGNFIN": "IGS ESA0MGNFIN precise orbits vs USSF GP via CelesTrak and ETH Zurich Satellite Database"
   },
   "cells": [
     {
@@ -133,6 +135,145 @@
             6.518795057370649,
             0.513986867536516
           ]
+        }
+      ]
+    },
+    {
+      "id": "beidou_geo",
+      "source": "GBM0MGXRAP",
+      "coverage": "BDS-2/BDS-3 station-kept GEO, active navigation satellites in 2023\u20132024. Equal satellite mean squares, manoeuvres included. Transfer to debris, rocket bodies and SupGP unverified. Replay only. Adjacent unlisted ages are unsupported.",
+      "altitude_km": [
+        35668,
+        35905
+      ],
+      "eccentricity": [
+        0.0,
+        0.0027
+      ],
+      "inclination_deg": [
+        0.7,
+        2.2
+      ],
+      "calibration": {
+        "product": "GBM0MGXRAP",
+        "analysis_centre": "GFZ",
+        "fit": [
+          "2023-03-17",
+          "2023-11-16"
+        ],
+        "holdout": [
+          "2023-12-15",
+          "2024-02-22"
+        ],
+        "manifest_sha256": "8773c4c148c5b2cb9315695ae90cd3d25ff12b6ad65f4b074c94c62237c19ed3"
+      },
+      "bins": [
+        {
+          "day": -7,
+          "sigma_rtn_km": [
+            2.497137508,
+            38.19814684,
+            30.121434522
+          ],
+          "ci95_rtn_km": [
+            [
+              1.758831771,
+              3.657934201
+            ],
+            [
+              23.306464394,
+              52.356445577
+            ],
+            [
+              3.849926239,
+              58.551884598
+            ]
+          ],
+          "n_satellites": 7,
+          "n_element_sets": 3048,
+          "n_samples": 141515
+        },
+        {
+          "day": -6,
+          "sigma_rtn_km": [
+            1.946778449,
+            29.368244082,
+            26.090023473
+          ],
+          "ci95_rtn_km": [
+            [
+              1.526953282,
+              2.391766578
+            ],
+            [
+              17.072800801,
+              40.790436261
+            ],
+            [
+              3.347107013,
+              51.734425105
+            ]
+          ],
+          "n_satellites": 7,
+          "n_element_sets": 3058,
+          "n_samples": 142077
+        }
+      ]
+    },
+    {
+      "id": "beidou_meo",
+      "source": "ESA0MGNFIN",
+      "coverage": "BeiDou-3 MEO, active navigation satellites in 2023\u20132024. Equal satellite mean squares, manoeuvres included. Transfer to debris, rocket bodies and SupGP unverified. Replay only. Adjacent unlisted ages are unsupported.",
+      "altitude_km": [
+        21462,
+        21593
+      ],
+      "eccentricity": [
+        0.0,
+        0.0021
+      ],
+      "inclination_deg": [
+        54.0,
+        56.0
+      ],
+      "calibration": {
+        "product": "ESA0MGNFIN",
+        "analysis_centre": "ESA",
+        "fit": [
+          "2023-03-17",
+          "2023-11-16"
+        ],
+        "holdout": [
+          "2023-12-15",
+          "2024-02-22"
+        ],
+        "manifest_sha256": "8773c4c148c5b2cb9315695ae90cd3d25ff12b6ad65f4b074c94c62237c19ed3"
+      },
+      "bins": [
+        {
+          "day": -7,
+          "sigma_rtn_km": [
+            0.502418245,
+            1.478931132,
+            0.258250274
+          ],
+          "ci95_rtn_km": [
+            [
+              0.456367167,
+              0.547800453
+            ],
+            [
+              1.313306694,
+              1.700956861
+            ],
+            [
+              0.236366794,
+              0.280847138
+            ]
+          ],
+          "n_satellites": 24,
+          "n_element_sets": 5918,
+          "n_samples": 282943
         }
       ]
     }

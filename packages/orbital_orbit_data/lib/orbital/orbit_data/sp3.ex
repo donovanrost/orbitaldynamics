@@ -37,7 +37,7 @@ defmodule Orbital.OrbitData.SP3 do
     sats =
       for "+ " <> rest <- header,
           <<id::binary-size(3) <- binary_part(rest, 7, byte_size(rest) - 7)>>,
-          id != "  0",
+          id not in ["  0", " 00"],
           id != "   ",
           do: id
 

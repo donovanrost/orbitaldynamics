@@ -127,6 +127,46 @@ defmodule Orbital.OrbitData.CatalogTest do
              Catalog.covariance(%{state | covariance: :absent}, policy, t)
   end
 
+  test "navigation replay requires a verified signed bin and carries fit support" do
+    {:ok, policy} =
+      CovariancePolicy.parse(%{"model" => "calibrated_rules", "rules" => "gp_rtn_rms.v2"})
+
+    for {motion, inc, cell, days} <- [
+          {"1.8623", "55", "beidou_meo", [-7]},
+          {"1.0027", "1", "beidou_geo", [-7, -6]}
+        ] do
+      omm =
+        bytes("mean.omm")
+        |> String.replace("14.5", motion)
+        |> String.replace("INCLINATION = 50", "INCLINATION = " <> inc)
+        |> String.replace("0.002", "0.001")
+
+      {:ok, catalog} = load(omm, :omm)
+      entry = Catalog.entry(catalog, 0)
+      t = Catalog.Entry.epoch(entry)
+
+      for day <- -8..8 do
+        result = Catalog.covariance(entry, policy, Epoch.add(t, day * 86400))
+
+        if day in days do
+          assert {:assumed,
+                  %{
+                    cell: ^cell,
+                    day_bin: ^day,
+                    ci95_rtn_km: [_, _, _],
+                    n_samples: n,
+                    n_element_sets: sets,
+                    n_satellites: satellites
+                  }} = result
+
+          assert n >= sets and sets >= 200 and satellites >= 3
+        else
+          assert {:unsupported, :outside_calibrated_age} = result
+        end
+      end
+    end
+  end
+
   test "OMM covariance retained in KVN and XML, with source frame default" do
     {:ok, opm} = Opm.decode(bytes("state.opm"))
     {:ok, omm} = Omm.decode(bytes("mean.omm"))

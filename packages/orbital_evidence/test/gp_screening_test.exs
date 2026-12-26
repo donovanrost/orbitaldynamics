@@ -55,6 +55,9 @@ defmodule Orbital.Evidence.GpScreeningTest do
       assert {:ok, run} = Screening.run([{"sample", a <> b}], policy, opts)
       update = hd(hd(run.report["events"])["updates"])
       assert "assumed_covariance" in update["flags"]
+      stored = List.last(update["objects"])["covariance"]["evidence"]
+      assert stored["model_version"] == 2
+      assert stored["model_digest"] == Orbital.Astro.AssumedCovariance.bundled().digest
       assert is_number(update["recomputed"]["probability"])
 
       [p, q] =
