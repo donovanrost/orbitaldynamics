@@ -90,7 +90,7 @@ The `study_manifest.v2` JSON Schema export includes nested coverage for:
 
 ### Schema and policy export output
 
-- `mix orbital_dynamics.schema.export`, `mix orbital_dynamics.manifest.schema.export`,
+- `mix orbital_dynamics.schema.publish`, `mix orbital_dynamics.schema.export`, `mix orbital_dynamics.manifest.schema.export`,
   and `mix orbital.policy.export` preserve caller-selected output paths
   and canonical JSON bytes while publishing each output file through a
   same-directory temp file and rename under a cooperative local-filesystem,

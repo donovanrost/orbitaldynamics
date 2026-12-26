@@ -10,7 +10,7 @@ defmodule Orbital.Artifact.Patterns do
 
   # Catch common mistakes at declaration time. The external engines check the full corpus.
   def portable?(pattern) do
-    not Regex.match?(~r/\\[AzZ1-9gk]|\(\?(?:[=!>]|<[=!])|(?:[*+?]|\{\d+,?\d*\})\+/, pattern)
+    not Regex.match?(~r/\\[AzZ1-9gksSdDwW]|\(\?(?:[=!>]|<[=!])|(?:[*+?]|\{\d+,?\d*\})\+/, pattern)
   end
 
   @doc "Reads a row schema and checks its tokens against the shared definitions."

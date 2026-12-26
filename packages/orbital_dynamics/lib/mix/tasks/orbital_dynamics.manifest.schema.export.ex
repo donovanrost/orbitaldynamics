@@ -4,7 +4,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Manifest.Schema.Export do
 
   Usage:
 
-      mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v2.schema.json
+      mix orbital_dynamics.manifest.schema.export --output tmp/study_manifest.json
   """
 
   use Mix.Task

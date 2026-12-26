@@ -131,15 +131,13 @@ For a new collection, prepare `dataset.json` with kind, version, source, provena
 a member list of name and role pairs. After reviewing the inputs and payload, run
 `mix orbital.dataset.seal /absolute/bundle/path` from this package. The task refreshes
 sizes and hashes only for explicitly listed members. Review the printed pin independently
-and update the index and affected model records. Re-export the two standalone schemas
-with `mix orbital.dataset.schemas ../orbital_fixtures/schemas`.
+and update the index and affected model records. Regenerate both schemas
+from `packages/orbital_dynamics` with `mix orbital_dynamics.schema.publish`.
 
 ### String pattern portability
 
 Use `Orbital.Artifact.Patterns` for digests, dataset tokens and UTC suffixes,
 and `Orbital.Artifact.StableIdValidation.pattern/0` for stable identifiers.
-For other complete tokens end the JSON Schema pattern with `(?![\s\S])`.
-This assertion requires absolute end of input. A trailing dollar can match
-before a final newline in PCRE and Python, even after a restricted character
-class. The spec DSL rejects that spelling. Consumers need a regular expression
-engine with negative lookahead support. RE2 cannot compile these patterns.
+End complete tokens with `$` and use explicit ASCII classes. Stay within
+the RE2 subset of ECMA-262. The runtime uses `:dollar_endonly` to reject
+a final newline. See the [compatibility policy](../../docs/schema_compatibility.md).

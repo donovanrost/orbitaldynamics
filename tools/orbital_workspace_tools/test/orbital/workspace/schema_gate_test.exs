@@ -7,12 +7,23 @@ defmodule Orbital.Workspace.SchemaGateTest do
     changed = %{"type" => "string", "minLength" => 1}
     assert :ok = SchemaGate.check!(before, before)
 
-    assert_raise Mix.Error, ~r/sample.v1 needs a higher schema revision/, fn ->
+    assert_raise Mix.Error, ~r/Higher schema revision.*sample.v1/, fn ->
       SchemaGate.check!(before, manifest("sample.v1", 1, changed))
     end
 
     assert :ok = SchemaGate.check!(before, manifest("sample.v1", 2, changed))
     assert :ok = SchemaGate.check!(before, manifest("sample.v2", 1, changed))
+  end
+
+  test "all affected contracts are reported together" do
+    baseline = %{"revision" => 1, "sha256" => "old"}
+    stale = %{baseline | "sha256" => "changed"}
+    before = %{"schemas" => %{"b" => baseline, "a" => baseline}}
+    after_change = %{"schemas" => %{"b" => stale, "a" => stale}}
+
+    assert_raise Mix.Error, ~r/required for a, b/, fn ->
+      SchemaGate.check!(before, after_change)
+    end
   end
 
   defp manifest(name, revision, schema) do

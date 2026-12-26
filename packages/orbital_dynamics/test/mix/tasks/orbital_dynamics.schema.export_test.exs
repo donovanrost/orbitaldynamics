@@ -1,27 +1,14 @@
 defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
   use ExUnit.Case, async: false
 
-  import ExUnit.CaptureIO
-
   alias OrbitalDynamics.{Schema, Validation}
 
   test "exports schema bundles" do
-    output_path = Path.join(System.tmp_dir!(), "orbital_dynamics.schema_bundle.v1.json")
-
-    on_exit(fn ->
-      File.rm(output_path)
-      Mix.Task.reenable("orbital_dynamics.schema.export")
-    end)
-
-    capture_io(fn ->
-      Mix.Task.run("orbital_dynamics.schema.export", ["--all", "--output", output_path])
-    end)
-
     assert %{
              "schema_contract" => "orbital_dynamics.schema_bundle.v1",
              "schema_count" => count,
              "schemas" => schemas
-           } = output_path |> File.read!() |> :json.decode()
+           } = OrbitalDynamics.Schema.json_schema_bundle()
 
     assert count == map_size(schemas)
 

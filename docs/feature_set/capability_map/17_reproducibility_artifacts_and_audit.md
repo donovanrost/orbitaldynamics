@@ -21,14 +21,12 @@ work, a **partial** executable-schema track, and **near-term** / **later** /
 
 ## Schema export and compatibility tooling (implemented)
 
-- Top-level and targeted nested JSON Schema compatibility exports that now embed
-  each contract's direct declared nested contracts under `$defs`, per-contract
-  bulk directory output, and bundle output through
-  `mix orbital_dynamics.schema.export`. This includes an explicit
+- The offline distribution uses local references for nested contracts and
+  a digest manifest. Regenerate it with `mix orbital_dynamics.schema.publish`. This includes an explicit
   `result_artifact.v2` wrapper contract for run metadata, payload metrics, and
   promoted event rows, plus embedded constraint, maneuver-review, and Monte Carlo
   reproducibility report contracts.
-- Structural `study_manifest.v2` JSON Schema export through
+- Inspect the inline `study_manifest.v2` schema with
   `mix orbital_dynamics.manifest.schema.export`.
 
 ### Compatibility policy

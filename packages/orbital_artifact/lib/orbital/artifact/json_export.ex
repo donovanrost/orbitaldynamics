@@ -1,6 +1,6 @@
 defmodule Orbital.Artifact.JsonExport do
   @moduledoc """
-  Exports contract JSON Schemas, singly, as a bundle, or as one file per contract.
+  Exports contract JSON Schemas, singly or as an in-memory bundle.
 
   The bundle identity (`:bundle_id`, `:bundle_title`, `:bundle_contract`) is supplied by the
   caller, so the exporter carries no catalogue-specific names.
@@ -39,20 +39,6 @@ defmodule Orbital.Artifact.JsonExport do
       when is_binary(name) and is_binary(path) and is_function(schema_fun, 1) do
     {:ok, schema} = schema_fun.(name)
     write_json!(schema, path)
-  end
-
-  def write_bundle!(bundle, path) when is_map(bundle) and is_binary(path) do
-    write_json!(bundle, path)
-  end
-
-  def write_files!(contracts, directory, schema_fun)
-      when is_map(contracts) and is_binary(directory) and is_function(schema_fun, 1) do
-    contracts
-    |> Map.keys()
-    |> Enum.sort()
-    |> Enum.map(fn name ->
-      write_schema!(name, Path.join(directory, "#{name}.schema.json"), schema_fun)
-    end)
   end
 
   defp write_json!(artifact, path) do

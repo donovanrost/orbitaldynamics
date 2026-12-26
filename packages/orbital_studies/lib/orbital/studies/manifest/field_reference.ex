@@ -17,8 +17,7 @@ defmodule Orbital.Studies.Manifest.FieldReference do
           "semantic_invariants",
           "generated_id_scopes"
         ]),
-      "schema_export_command" =>
-        "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v2.schema.json",
+      "schema_export_command" => "mix orbital_dynamics.schema.publish",
       "lint_command" => "mix orbital.study.lint --manifest PATH",
       "field_count" => length(fields),
       "top_level_required" => Map.get(schema, "required", []),

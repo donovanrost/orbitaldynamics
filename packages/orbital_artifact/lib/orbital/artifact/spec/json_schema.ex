@@ -161,10 +161,25 @@ defmodule Orbital.Artifact.Spec.JsonSchema do
   defp field_schema(field, style) do
     field.type
     |> type_schema(style)
+    |> check_reference!(field.schema)
     |> nullable_schema(field.null_in_schema)
     |> put_present("description", field.description)
     |> Map.merge(field.schema)
   end
+
+  # Draft 2020-12 intersects sibling constraints with the reference target.
+  # A structural override would have replaced those keys in the inline form.
+  defp check_reference!(%{"$ref" => ref} = schema, overrides) do
+    annotations = ~w(description title $comment deprecated examples)
+    siblings = (Map.keys(Map.delete(schema, "$ref")) ++ Map.keys(overrides)) -- annotations
+
+    if siblings != [],
+      do: raise(ArgumentError, "structural override on #{ref}: #{inspect(siblings)}")
+
+    schema
+  end
+
+  defp check_reference!(schema, _), do: schema
 
   # An explicit `nullable: true` is exported as `"type": [t, "null"]`.
   defp nullable_schema(%{"$ref" => _} = schema, true),

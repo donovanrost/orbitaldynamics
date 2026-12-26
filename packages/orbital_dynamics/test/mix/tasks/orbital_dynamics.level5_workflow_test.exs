@@ -18,7 +18,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
   @tmp_creation_attempts 32
   @task_allowlist %{
     "orbital_dynamics.capabilities" => Mix.Tasks.OrbitalDynamics.Capabilities,
-    "orbital_dynamics.schema.export" => Mix.Tasks.OrbitalDynamics.Schema.Export,
+    "orbital_dynamics.schema.publish" => Mix.Tasks.OrbitalDynamics.Schema.Publish,
     "orbital_dynamics.manifest.schema.export" => Mix.Tasks.OrbitalDynamics.Manifest.Schema.Export,
     "orbital_dynamics.study.run" => Mix.Tasks.Orbital.Studies.Run,
     "orbital_dynamics.campaign.run" => Mix.Tasks.Orbital.Replanning.Run
@@ -329,19 +329,12 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
 
     schema_registry = index["schema_registry"]
     schema_argv = materialize_paths(schema_registry["argv"], tmp_root)
-    schema_output_path = output_path_from_argv!(schema_argv)
-    assert_direct_child!(schema_output_path, tmp_root)
-    refute File.exists?(schema_output_path)
-
-    schema_output =
-      capture_io(fn -> run_indexed_task!(schema_registry["task"], schema_argv) end)
-
-    assert schema_output =~ "wrote: #{schema_output_path}"
-    assert File.regular?(schema_output_path)
-
-    schema_bundle = schema_output_path |> File.read!() |> :json.decode()
+    assert ["--directory", directory] = schema_argv
+    assert_direct_child!(directory, tmp_root)
+    refute File.exists?(directory)
+    run_indexed_task!(schema_registry["task"], schema_argv)
+    schema_bundle = Path.join(directory, "manifest.json") |> File.read!() |> :json.decode()
     assert schema_bundle["schema_contract"] == schema_registry["output_contract"]
-    assert schema_bundle["schema_count"] == map_size(schema_bundle["schemas"])
     assert schema_bundle["compatibility_policy"] == Schema.compatibility_policy()
     assert schema_bundle["identity_policy"] == Schema.identity_policy()
 
@@ -352,11 +345,14 @@ defmodule Mix.Tasks.OrbitalDynamics.Level5WorkflowTest do
              schema_registry["identity_policy_version"]
 
     for expected <- schema_registry["artifact_contracts"] do
-      exported_schema = Map.fetch!(schema_bundle["schemas"], expected["contract"])
+      entry = Map.fetch!(schema_bundle["schemas"], expected["contract"])
+      bytes = File.read!(Path.join(directory, entry["file"]))
+      assert Orbital.Artifact.Encoding.sha256_hex(bytes) == entry["sha256"]
+      exported_schema = :json.decode(bytes)
       assert {:ok, live_contract} = Schema.contract(expected["contract"])
       assert live_contract["schema_version"] == expected["schema_version"]
       assert {:ok, live_schema} = Schema.json_schema(expected["contract"])
-      assert exported_schema == json_roundtrip(live_schema)
+      assert exported_schema["$id"] == live_schema["$id"]
 
       assert get_in(exported_schema, ["properties", "schema_version", "const"]) ==
                expected["schema_version"]

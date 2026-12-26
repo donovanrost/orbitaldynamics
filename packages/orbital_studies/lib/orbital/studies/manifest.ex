@@ -245,8 +245,7 @@ defmodule Orbital.Studies.Manifest do
       "validation_mode" => "study_manifest_lint",
       "semantic_validator" => @semantic_validator,
       "lint_task" => "mix orbital.study.lint --manifest PATH",
-      "schema_export_command" =>
-        "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v2.schema.json",
+      "schema_export_command" => "mix orbital_dynamics.schema.publish",
       "supported" => %{
         "lint_error_codes" => @lint_error_codes,
         "outputs" => Enum.sort(Map.keys(@outputs)),

@@ -75,8 +75,7 @@ defmodule Mix.Tasks.Orbital.Study.LintTest do
              "manifest_schema_contract" => "study_manifest.v2",
              "semantic_validator" => "study_manifest.from_map + study_runner.validate_run_inputs",
              "lint_task" => "mix orbital.study.lint --manifest PATH",
-             "schema_export_command" =>
-               "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v2.schema.json",
+             "schema_export_command" => "mix orbital_dynamics.schema.publish",
              "supported" => %{
                "outputs" => supported_outputs,
                "propagators" => supported_propagators

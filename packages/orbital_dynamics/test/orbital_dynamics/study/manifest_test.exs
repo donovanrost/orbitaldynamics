@@ -805,8 +805,7 @@ defmodule OrbitalDynamics.Study.ManifestTest do
              "status" => "fail",
              "error_count" => 1,
              "warning_count" => 0,
-             "schema_export_command" =>
-               "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v2.schema.json",
+             "schema_export_command" => "mix orbital_dynamics.schema.publish",
              "errors" => [
                %{
                  "code" => "missing_field",

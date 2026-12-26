@@ -2,6 +2,14 @@ defmodule Orbital.Artifact.PatternsTest do
   use ExUnit.Case, async: true
   alias Orbital.Artifact.Patterns
 
+  test "engine-dependent character classes are not portable" do
+    for token <- ~S(\s \S \d \D \w \W) |> String.split() do
+      refute Patterns.portable?("^#{token}+$")
+    end
+
+    assert Patterns.portable?(Patterns.nonblank())
+  end
+
   test "digest prefixes quote literal dots and reject unsupported punctuation" do
     pattern = Regex.compile!(Patterns.sha256("source_1.sha256:"), [:dollar_endonly])
     digest = String.duplicate("a", 64)

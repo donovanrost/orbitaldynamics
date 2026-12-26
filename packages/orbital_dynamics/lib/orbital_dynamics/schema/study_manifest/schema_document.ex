@@ -47,8 +47,7 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
         "executable_validator" => config.semantic_validator,
         "lint_error_codes" => config.lint_error_codes,
         "lint_task" => "mix orbital.study.lint --manifest PATH",
-        "schema_export_task" =>
-          "mix orbital_dynamics.manifest.schema.export --output schemas/study_manifest.v2.schema.json",
+        "schema_export_task" => "mix orbital_dynamics.schema.publish",
         "nested_contracts" => [
           "accepted_planning_state.v1",
           "resource_summary.v1",

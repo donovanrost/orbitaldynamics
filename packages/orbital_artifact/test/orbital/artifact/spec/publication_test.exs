@@ -15,6 +15,17 @@ defmodule Orbital.Artifact.Spec.PublicationTest do
     field :other, :map
   end
 
+  defmodule Override do
+    use Orbital.Artifact.Spec, fragment: true
+    field :child, nested(Child), schema: %{"required" => []}
+  end
+
+  test "structural overrides cannot silently intersect a referenced schema" do
+    assert_raise ArgumentError, ~r/structural override.*required/, fn ->
+      Publication.document(Override.__spec__(), %{}, %{})
+    end
+  end
+
   test "contract references use root constraints and fragments use embedded constraints" do
     assert Parent.__spec__().revision == 2
     doc = Publication.document(Parent.__spec__(), Child.contracts(), %{})

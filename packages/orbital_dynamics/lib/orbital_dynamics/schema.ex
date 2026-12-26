@@ -109,24 +109,6 @@ defmodule OrbitalDynamics.Schema do
   end
 
   @doc """
-  Writes the exported JSON Schema registry bundle to disk.
-  """
-  def write_json_schema_bundle!(path) when is_binary(path) do
-    Orbital.Artifact.JsonExport.write_bundle!(json_schema_bundle(), path)
-  end
-
-  @doc """
-  Writes every exported contract schema to a directory.
-  """
-  def write_json_schema_files!(directory) when is_binary(directory) do
-    Orbital.Artifact.JsonExport.write_files!(
-      contracts(),
-      directory,
-      &json_schema/1
-    )
-  end
-
-  @doc """
   Declares the model limits for schema validation reports.
   """
   def schema_validation_model_limits,

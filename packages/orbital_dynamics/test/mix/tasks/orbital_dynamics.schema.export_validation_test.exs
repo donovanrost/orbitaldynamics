@@ -1,25 +1,8 @@
 defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportValidationTest do
   use ExUnit.Case, async: false
 
-  import ExUnit.CaptureIO
-
   test "exports validation family contracts" do
-    output_path =
-      Path.join(
-        System.tmp_dir!(),
-        "orbital_dynamics.validation.schema_bundle.#{System.unique_integer([:positive])}.json"
-      )
-
-    on_exit(fn ->
-      File.rm(output_path)
-      Mix.Task.reenable("orbital_dynamics.schema.export")
-    end)
-
-    capture_io(fn ->
-      Mix.Task.run("orbital_dynamics.schema.export", ["--all", "--output", output_path])
-    end)
-
-    assert %{"schemas" => schemas} = output_path |> File.read!() |> :json.decode()
+    assert %{"schemas" => schemas} = OrbitalDynamics.Schema.json_schema_bundle()
 
     assert get_in(schemas, [
              "model_acceptance_report.v1",

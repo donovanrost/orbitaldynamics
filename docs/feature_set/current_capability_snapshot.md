@@ -33,8 +33,8 @@ Implemented or partially implemented modules and artifacts include:
   campaign plans, V2 repair artifacts, V3 strategy artifacts,
   candidate-refresh artifacts, accepted planning-state snapshots, and reference
   fixture reports, plus `mix orbital_dynamics.schema.lint` for saved JSON
-  artifact validation and `mix orbital_dynamics.schema.export` for top-level
-  JSON Schema exports.
+  artifact validation and `mix orbital_dynamics.schema.publish` for the offline
+  JSON Schema distribution.
 - Validation registry: `OrbitalDynamics.Validation` records validation levels,
   tolerance metadata, evidence, and known limits for current propagators and
   event detectors, and result artifacts archive the relevant records. The

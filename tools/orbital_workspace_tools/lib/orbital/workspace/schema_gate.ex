@@ -4,11 +4,17 @@ defmodule Orbital.Workspace.SchemaGate do
   @directory "packages/orbital_fixtures/schemas/"
   @manifest @directory <> "manifest.json"
 
+  @inputs [
+    @directory,
+    "tools/schema_conformance/",
+    "packages/orbital_fixtures/study_results/",
+    "packages/orbital_fixtures/studies/",
+    "packages/orbital_evidence/priv/reference_fixtures/",
+    "packages/orbital_astro/test/fixtures/aida/"
+  ]
+
   def run!(root, changes, dry_run?) do
-    if Enum.any?(
-         changes.files,
-         &String.starts_with?(&1, [@directory, "tools/schema_conformance/"])
-       ) do
+    if Enum.any?(changes.files, &String.starts_with?(&1, @inputs)) do
       Mix.shell().info("Checking schema revisions and offline conformance")
 
       unless dry_run? do
@@ -41,18 +47,25 @@ defmodule Orbital.Workspace.SchemaGate do
   end
 
   def check!(%{"schemas" => before}, %{"schemas" => current}) do
-    for {name, entry} <- current do
-      revision = Map.fetch!(entry, "revision")
-      unless is_integer(revision) and revision > 0, do: Mix.raise("invalid revision for #{name}")
+    offenders =
+      for {name, entry} <- current, invalid?(before[name], entry), do: name
 
-      if previous = Map.get(before, name) do
-        changed = Map.fetch!(previous, "sha256") != Map.fetch!(entry, "sha256")
-
-        if revision < previous["revision"] or (changed and revision == previous["revision"]),
-          do: Mix.raise("#{name} needs a higher schema revision or a new contract name")
-      end
+    if offenders != [] do
+      Mix.raise(
+        "Higher schema revision or new contract name required for #{Enum.join(Enum.sort(offenders), ", ")}"
+      )
     end
 
     :ok
+  end
+
+  defp invalid?(_, %{"revision" => revision}) when not is_integer(revision) or revision < 1,
+    do: true
+
+  defp invalid?(nil, %{"revision" => _}), do: false
+
+  defp invalid?(previous, %{"revision" => revision, "sha256" => digest}) do
+    revision < previous["revision"] or
+      (revision == previous["revision"] and digest != previous["sha256"])
   end
 end

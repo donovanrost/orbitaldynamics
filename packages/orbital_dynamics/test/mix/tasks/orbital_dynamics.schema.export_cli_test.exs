@@ -162,7 +162,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportCliTest do
     end
   end
 
-  test "requires either a contract or all flag" do
+  test "requires a contract" do
     on_exit(fn -> Mix.Task.reenable("orbital_dynamics.schema.export") end)
 
     assert_raise Mix.Error, ~r/--contract is required/, fn ->
@@ -170,59 +170,12 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportCliTest do
     end
   end
 
-  @tag timeout: 120_000
-  test "exports all individual contract schemas to a directory" do
-    output_dir =
-      Path.join(
-        System.tmp_dir!(),
-        "orbital_dynamics_schema_export_#{System.unique_integer([:positive])}"
-      )
-
-    bundle_path = Path.join(output_dir, "orbital_dynamics.schema_bundle.v1.json")
-
-    on_exit(fn ->
-      File.rm_rf(output_dir)
-      Mix.Task.reenable("orbital_dynamics.schema.export")
-    end)
-
-    output =
-      capture_io(fn ->
-        Mix.Task.run("orbital_dynamics.schema.export", [
-          "--all",
-          "--directory",
-          output_dir,
-          "--output",
-          bundle_path
-        ])
-      end)
-
-    expected_contracts =
-      Schema.contracts()
-      |> Map.keys()
-      |> Enum.sort()
-
-    assert output =~ "OrbitalDynamics schema export"
-    assert output =~ "wrote: #{bundle_path}"
-
-    Enum.each(expected_contracts, fn contract ->
-      schema_path = Path.join(output_dir, "#{contract}.schema.json")
-
-      assert output =~ "wrote: #{schema_path}"
-      assert File.exists?(schema_path)
-
-      assert get_in(schema_path |> File.read!() |> :json.decode(), [
-               "x-orbital-dynamics",
-               "schema_contract"
-             ]) == contract
-    end)
-
-    assert File.exists?(bundle_path)
-
-    assert %{"schema_count" => count, "schemas" => schemas} =
-             bundle_path |> File.read!() |> :json.decode()
-
-    assert count == length(expected_contracts)
-    assert schemas |> Map.keys() |> Enum.sort() == expected_contracts
+  test "inline inspection rejects bulk export flags" do
+    for opts <- [["--all"], ["--directory", "unused"]] do
+      assert_raise Mix.Error, ~r/invalid schema export arguments/, fn ->
+        Mix.Tasks.OrbitalDynamics.Schema.Export.run(opts)
+      end
+    end
   end
 
   defp json_bytes(value) do

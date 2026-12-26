@@ -68,11 +68,10 @@ The fenced block is the source of truth consumed by the focused workflow test.
     }
   },
   "schema_registry": {
-    "task": "orbital_dynamics.schema.export",
+    "task": "orbital_dynamics.schema.publish",
     "argv": [
-      "--all",
-      "--output",
-      "${OUTPUT_ROOT}/orbital_dynamics.schema_bundle.v1.json"
+      "--directory",
+      "${OUTPUT_ROOT}/schemas"
     ],
     "output_contract": "orbital_dynamics.schema_bundle.v1",
     "compatibility_policy_version": 1,

@@ -335,7 +335,8 @@ defmodule Orbital.Artifact.Spec do
   defp check_patterns!(type) do
     for {key, pattern} when key in [:pattern, :key_pattern] <- elem(type, tuple_size(type) - 1),
         not Orbital.Artifact.Patterns.portable?(pattern) do
-      raise ArgumentError, "#{key} uses a non-portable regex: #{pattern}"
+      raise ArgumentError,
+            "#{key} uses a non-portable regex: #{pattern}. Use an explicit ASCII class for character sets."
     end
 
     case type do
