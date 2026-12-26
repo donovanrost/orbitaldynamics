@@ -30,10 +30,14 @@ defmodule Orbital.Ccsds.Odm.Writer do
 
     h = msg.header
 
-    header = Orbital.Ccsds.Ndm.Fields.header_fields(h)
-    head = [comments(h.comments, format), fields(header, @header_keys, format, version)]
+    head = header(h, format, version)
     segments = Enum.map(msg.segments, &segment(type, &1, format, version))
     Orbital.Ccsds.Ndm.Envelope.write(type, version, format, head, segments, mode)
+  end
+
+  def header(h, format, version) do
+    header = Orbital.Ccsds.Ndm.Fields.header_fields(h)
+    [comments(h.comments, format), fields(header, @header_keys, format, version)]
   end
 
   defp segment(type, s, format, v) do
@@ -185,7 +189,7 @@ defmodule Orbital.Ccsds.Odm.Writer do
       Enum.zip_with(fields, vars, fn key, var ->
         open = ~s(<#{key} units="#{Fields.unit(key)}">)
         close = "</#{key}>\n"
-        quote do: [unquote(open), Number.format(unquote(var)), unquote(close)]
+        quote do: [unquote(open), Number.roundtrip(unquote(var)), unquote(close)]
       end)
 
     kvn = for var <- vars, do: quote(do: [" ", Number.format(unquote(var))])
@@ -214,7 +218,13 @@ defmodule Orbital.Ccsds.Odm.Writer do
   defp field(_, nil, _, _, _), do: []
 
   defp field(key, value, f, v, unit) do
-    text = if is_number(value), do: Number.format(value), else: value
+    text =
+      cond do
+        not is_number(value) -> value
+        f == :xml -> Number.roundtrip(value)
+        true -> Number.format(value)
+      end
+
     Fields.value(key, text, nil, nil, v)
 
     if f == :kvn,

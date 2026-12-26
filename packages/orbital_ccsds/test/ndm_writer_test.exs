@@ -3,7 +3,7 @@ Code.require_file("../dev/cdm_examples.exs", __DIR__)
 defmodule Orbital.Ccsds.NdmWriterTest do
   use ExUnit.Case, async: true
   alias Orbital.Ccsds
-  alias Orbital.Ccsds.{Ndm, ParseError, Number}
+  alias Orbital.Ccsds.{Ndm, ParseError}
 
   defp read(name), do: File.read!(Path.join([__DIR__, "fixtures", name]))
 
@@ -38,24 +38,10 @@ defmodule Orbital.Ccsds.NdmWriterTest do
     assert length(g12.comments) == 1
     g22 = collection(OcmExamples.collection())
     assert length(g22.comments) == 3
-    # Three published OPM components exceed the shared 16-digit wire precision.
-    [opm | rest] = g22.messages
-    [segment] = opm.segments
-
-    state =
-      Map.new(segment.blocks.state, fn
-        {"EPOCH", _} = epoch -> epoch
-        {k, x} -> {k, Number.read(Number.format(x), nil, k)}
-      end)
-
-    expected = %{
-      g22
-      | messages: [%{opm | segments: [put_in(segment.blocks.state, state)]} | rest]
-    }
 
     for edition <- ["3.0.0", "4.0.0"] do
       assert {:ok, xml} = Ccsds.encode_ndm(g22, schema: edition)
-      assert collection(xml) == expected
+      assert collection(xml) == g22
       assert roundtrip(g21, schema: edition) =~ "ndmxml-#{edition}-master-"
     end
 

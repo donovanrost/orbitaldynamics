@@ -176,8 +176,8 @@
     {
       "name": "encoded/g13.xml",
       "role": "input",
-      "sha256": "c5b114a3225bb1ce7ae314ed0e5b49b0f537731cbc3db5ad520528924e8ac941",
-      "byte_count": 3692
+      "sha256": "a968e3bf8a709327033168a6ae4bbdaf98e4654080bc418b1e7d406d5fafa221",
+      "byte_count": 3689
     },
     {
       "name": "encoded/g13.xml.json",
@@ -450,6 +450,6 @@
       "byte_count": 932
     }
   ],
-  "sha256": "91310e9fe43d16926ab5efa2987a42fbae56f6a8ab54b10b8fd009c45e28ba9b",
-  "byte_count": 115408
+  "sha256": "868ea29d268b6ec99998b4af747e3fc0eb2fbacf08669c81e4cf53eef8453cf5",
+  "byte_count": 115405
 }

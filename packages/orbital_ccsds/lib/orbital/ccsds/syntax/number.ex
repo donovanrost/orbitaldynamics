@@ -63,6 +63,10 @@ defmodule Orbital.Ccsds.Number do
   defp all_digits?(<<d, rest::binary>>) when d in ?0..?9, do: all_digits?(rest)
   defp all_digits?(_), do: false
 
+  # XML Schema doubles preserve binary64 values, which can require 17 significant digits.
+  def roundtrip(n) when is_float(n), do: :erlang.float_to_binary(n, [:short])
+  def roundtrip(n) when is_integer(n), do: Integer.to_string(n)
+
   def format(n) when is_integer(n), do: Integer.to_string(n)
 
   def format(n) when is_float(n) do

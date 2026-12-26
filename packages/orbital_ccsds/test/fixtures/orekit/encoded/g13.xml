@@ -54,7 +54,7 @@
 <X units="km">2164.375</X>
 <Y units="km">1115.811</Y>
 <Z units="km">-688.131</Z>
-<X_DOT units="km/s">-3.533280000000000e+00</X_DOT>
+<X_DOT units="km/s">-3.5332800000000004</X_DOT>
 <Y_DOT units="km/s">-2.88452</Y_DOT>
 <Z_DOT units="km/s">0.88535</Z_DOT>
 </stateVector>
@@ -68,7 +68,7 @@
 <CZ_Y>-4.2212341e-4</CZ_Y>
 <CZ_Z>3.2319319e-4</CZ_Z>
 <CX_DOT_X>-3.349365e-7</CX_DOT_X>
-<CX_DOT_Y>-4.686084200000001e-07</CX_DOT_Y>
+<CX_DOT_Y>-4.6860842000000005e-7</CX_DOT_Y>
 <CX_DOT_Z>2.4849495e-7</CX_DOT_Z>
 <CX_DOT_X_DOT>4.2960228e-10</CX_DOT_X_DOT>
 <CY_DOT_X>-2.2118325e-7</CY_DOT_X>
