@@ -26,6 +26,51 @@ fields =
     do: put_in(fields, ["diagnostics", "variation_pc_floor"], 0),
     else: fields
 
+{template, fields} =
+  if "candidates" in options do
+    bytes =
+      template
+      |> String.replace(~r/^CCSDS_CDM_VERS.*$/m, "CCSDS_CDM_VERS = 2.0")
+      |> String.replace("N/A", "UNKNOWN")
+      |> String.replace("EPHEMERIS_NAME", "OBJECT_TYPE = DEBRIS\nEPHEMERIS_NAME")
+      |> String.replace(~r/^COMMENT EXCLUSION_VOLUME_RADIUS.*$/m, "")
+      |> String.replace("CD_AREA_OVER_MASS", "HBR = 6 [m]\nCD_AREA_OVER_MASS")
+
+    fields =
+      fields
+      |> Map.put("caller_combined_m", 15)
+      |> Map.update!("radius_sources", &(&1 ++ ["caller_combined"]))
+
+    {bytes, fields}
+  else
+    {template, fields}
+  end
+
+fields =
+  Enum.reduce(options, fields, fn
+    "sweep", f ->
+      Map.put(f, "radius_sensitivity", %{"pc3d" => "off"})
+
+    "sweep3d", f ->
+      Map.put(f, "radius_sensitivity", %{"pc3d" => "when_evaluated"})
+
+    "nc", f ->
+      put_in(f, ["diagnostics", "pc3d"], "always")
+
+    "quality", f ->
+      Map.put(f, "orbit_quality", %{
+        "edition" => "cara_rev2",
+        "checks" =>
+          Map.new(
+            ~w(geopotential_order ballistic_coefficient srp_coefficient od_span_bounds),
+            &{&1, "warn"}
+          )
+      })
+
+    _, f ->
+      f
+  end)
+
 {:ok, p} =
   Screening.Policy.parse(
     if("always" in options, do: Map.delete(fields, "diagnostics"), else: fields)

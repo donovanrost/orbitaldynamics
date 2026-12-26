@@ -2,7 +2,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
   @moduledoc false
   alias Orbital.Artifact.Encoding
   alias Orbital.Conjunction.{Cdm, Covariance}
-  alias Orbital.Conjunction.Screening.{Comments, Policy}
+  alias Orbital.Conjunction.Screening.{Comments, OrbitQuality, Policy, Sensitivity}
   alias Orbital.Ccsds.Epoch
 
   def tai(text) do
@@ -21,9 +21,12 @@ defmodule Orbital.Conjunction.Screening.Assessment do
 
     {rel, evidence, flags} = Comments.read(encounter_comments, profile, true)
 
+    opts = if eop, do: [frame_provider: eop], else: []
+    states = if p["orbit_quality"], do: Cdm.states(msg, opts)
+
     objects =
       for {obj, i} <- Enum.with_index(Tuple.to_list(msg.objects)),
-          do: object(obj, profile, p, tca, injected[i], msg.deviations, i + 1)
+          do: object(obj, profile, p, tca, injected[i], msg.deviations, i + 1, states)
 
     [{a, av, af}, {b, bv, bf}] = objects
 
@@ -39,7 +42,9 @@ defmodule Orbital.Conjunction.Screening.Assessment do
 
     source = Enum.find(p["radius_sources"], &Map.has_key?(candidates, &1))
     radius = candidates[source]
-    result = compute(msg, radius, eop, [a, b], p, injected)
+    groups = Sensitivity.groups(candidates, radius, p["radius_sensitivity"])
+    {result, alternatives} = compute(msg, radius, opts, [a, b], p, injected, groups, states)
+
     bound = result["known_covariance_bound"]["probability"]
     rep = msg.relative["COLLISION_PROBABILITY"]
     pc = result["probability"]
@@ -94,20 +99,26 @@ defmodule Orbital.Conjunction.Screening.Assessment do
       "radius" => %{"source" => source, "m" => radius, "candidates_m" => candidates},
       "recomputed" => result,
       "comparison" => comparison,
-      "quality" => quality([a, b]),
+      "quality" => quality([a, b], p),
       "flags" => Enum.sort(Enum.uniq(flags))
     }
     |> Map.merge(selection)
+    |> Sensitivity.attach(groups, alternatives, p)
   end
 
   @quality_checks ~w(position_covariance_present nonzero_covariance nondefault_covariance propagation_within_fit accepted_residuals weighted_rms)
-  def quality(objects) do
+  def quality(objects, p) do
+    names =
+      if p["orbit_quality"],
+        do: Map.keys(p["orbit_quality"]["checks"]) ++ @quality_checks,
+        else: @quality_checks
+
     statuses =
-      for obj <- objects, check <- @quality_checks, do: get_in(obj, ["checks", check, "status"])
+      for obj <- objects, check <- names, do: get_in(obj, ["checks", check, "status"])
 
     cond do
       "failed" in statuses -> "review_required"
-      Enum.all?(statuses, &(&1 == "passed")) -> "checks_passed"
+      Enum.all?(statuses, &(&1 in ["passed", "not_applicable"])) -> "checks_passed"
       true -> "insufficient_evidence"
     end
   end
@@ -117,7 +128,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
       is_binary(update["recomputed"]["error"]) or
       Enum.any?(
         update["flags"],
-        &(&1 in ~w(pc3d_review pc3d_tier_differs assumed_covariance pc2d_variation_boundary_exceeded pc_disagreement malformed_comment conflicting_comment))
+        &(&1 in ~w(radius_tier_sensitive pc3d_review pc3d_tier_differs assumed_covariance pc2d_variation_boundary_exceeded pc_disagreement malformed_comment conflicting_comment))
       )
   end
 
@@ -126,12 +137,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
 
   def pc3d_flags(%{"status" => "converged", "nc" => nc, "review?" => review}, selection, p)
       when is_number(nc) do
-    tier =
-      cond do
-        nc >= p["pc_thresholds"]["high"] -> "high"
-        nc >= p["pc_thresholds"]["elevated"] -> "elevated"
-        true -> "low"
-      end
+    tier = Policy.nc_tier(p, nc)
 
     for {flag, true} <- [
           {"pc3d_review", review},
@@ -152,7 +158,7 @@ defmodule Orbital.Conjunction.Screening.Assessment do
   defp sum(a, b) when is_number(a) and is_number(b), do: a + b
   defp sum(_, _), do: nil
 
-  defp object(o, profile, p, tca, injected, deviations, index) do
+  defp object(o, profile, p, tca, injected, deviations, index, states) do
     {v, ev, flags} = Comments.read(o.comments, profile, false)
     cov = o.covariance && o.covariance.values
     block = if cov, do: for(i <- 0..5, do: elem(cov, i))
@@ -213,6 +219,21 @@ defmodule Orbital.Conjunction.Screening.Assessment do
       "comment_evidence" => ev,
       "checks" => cite_sources(checks, deviations, index)
     }
+
+    row =
+      if states do
+        OrbitQuality.attach(
+          row,
+          o,
+          elem(states, index - 1),
+          profile,
+          p["orbit_quality"],
+          deviations,
+          index
+        )
+      else
+        row
+      end
 
     scale = o.covariance_metadata["CSCALE_FACTOR"]
 
@@ -277,9 +298,9 @@ defmodule Orbital.Conjunction.Screening.Assessment do
       "inputs" => inputs
     }
 
-  defp compute(_, nil, _, _, _, _), do: %{"error" => "missing_radius"}
+  defp compute(_, nil, _, _, _, _, [], _), do: {%{"error" => "missing_radius"}, []}
 
-  defp compute(msg, r, eop, objects, p, injected) do
+  defp compute(msg, r, opts, objects, p, injected, groups, states) do
     invalid =
       Enum.any?(objects, fn obj ->
         obj["covariance"]["source"] != "assumed" and
@@ -290,10 +311,8 @@ defmodule Orbital.Conjunction.Screening.Assessment do
       end)
 
     if invalid do
-      %{"error" => "covariance_not_credible"}
+      failures(r, groups, :covariance_not_credible)
     else
-      opts = if eop, do: [frame_provider: eop], else: []
-
       mode =
         case get_in(p, ["diagnostics", "pc3d"]) do
           "always" -> true
@@ -316,34 +335,55 @@ defmodule Orbital.Conjunction.Screening.Assessment do
 
       blocks = Map.new(injected, fn {i, e} -> {i, {:rtn, e.matrix_km2}} end)
 
-      case Cdm.assess(msg, [radius_km: r / 1000] ++ diagnostics ++ opts, blocks) do
-        {:ok, res} ->
-          res
-          |> Map.take([
-            :probability,
-            :sigma_km,
-            :miss_km,
-            :npd,
-            :remediated?,
-            :linear_tca_offset_s,
-            :coppola_bounds_s,
-            :offset_variation,
-            :max_probability
-          ])
-          |> Map.merge(if res.pc3d, do: %{pc3d: res.pc3d}, else: %{})
-          |> Map.merge(
-            if res.known_covariance_bound,
-              do: %{known_covariance_bound: res.known_covariance_bound},
-              else: %{}
-          )
-          |> Encoding.encode_value()
+      radii = Enum.map(groups, fn {m, _} -> m / 1000 end)
+
+      opts =
+        [
+          radius_km: if(r, do: r / 1000, else: :missing_radius),
+          sweep_pc3d: p["radius_sensitivity"]["pc3d"] == "when_evaluated"
+        ] ++ diagnostics ++ opts
+
+      case Cdm.assess_many(msg, opts, blocks, radii, states) do
+        {:ok, selected, alternatives} ->
+          {encode_result(selected), Enum.map(alternatives, &Sensitivity.evidence/1)}
 
         {:error, reason} ->
-          %{"error" => if(is_atom(reason), do: Atom.to_string(reason), else: inspect(reason))}
+          failures(r, groups, reason)
       end
     end
   rescue
-    ArithmeticError -> %{"error" => "numerical_range"}
+    ArithmeticError -> failures(r, groups, :numerical_range)
+  end
+
+  defp failures(r, groups, reason) do
+    error = Sensitivity.evidence({:error, reason})
+
+    {if(r, do: error, else: %{"error" => "missing_radius"}),
+     List.duplicate(error, length(groups))}
+  end
+
+  defp encode_result({:error, _} = error), do: Sensitivity.evidence(error)
+
+  defp encode_result({:ok, res}) do
+    res
+    |> Map.take([
+      :probability,
+      :sigma_km,
+      :miss_km,
+      :npd,
+      :remediated?,
+      :linear_tca_offset_s,
+      :coppola_bounds_s,
+      :offset_variation,
+      :max_probability
+    ])
+    |> Map.merge(if res.pc3d, do: %{pc3d: res.pc3d}, else: %{})
+    |> Map.merge(
+      if res.known_covariance_bound,
+        do: %{known_covariance_bound: res.known_covariance_bound},
+        else: %{}
+    )
+    |> Encoding.encode_value()
   end
 
   defp compare(c, r, error) when not is_number(c) or not is_number(r),

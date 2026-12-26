@@ -7,7 +7,16 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
     nested_contracts: []
 
   alias Orbital.Conjunction.Pc3D
-  alias Orbital.Conjunction.Screening.{Assessment, Counts, Events, Policy}
+
+  alias Orbital.Conjunction.Screening.{
+    Assessment,
+    Counts,
+    Events,
+    OrbitQuality,
+    Policy,
+    Sensitivity
+  }
+
   alias Orbital.Artifact.{Dataset, Encoding}
   import Orbital.Artifact.PrimitiveValidation, only: [error: 2]
 
@@ -238,6 +247,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
              u["objects"],
              &match?([a, b] when is_binary(a) and is_binary(b), &1["identity"])
            ),
+         true <- Sensitivity.valid?(u, p),
          true <- covariance_evidence?(u, p),
          true <- diagnostic_flags?(u["recomputed"], u["flags"]),
          %{"deviations" => entries} <- member,
@@ -245,6 +255,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
            member["originator"] == u["originator"] and member["message_id"] == u["message_id"],
          true <- "producer_deviation" in u["flags"] == (entries != []),
          true <- valid_sources?(u, entries),
+         true <- OrbitQuality.valid?(u, p, entries),
          selection <-
            Policy.selection(
              p,
@@ -255,7 +266,7 @@ defmodule Orbital.Conjunction.Screening.ReportSpec do
            ) do
       Enum.sort(Enum.filter(u["flags"], &(&1 in ~w(pc3d_review pc3d_tier_differs)))) ==
         Enum.sort(Assessment.pc3d_flags(u["recomputed"]["pc3d"], selection, p)) and
-        Assessment.quality(u["objects"]) == u["quality"] and
+        Assessment.quality(u["objects"], p) == u["quality"] and
         Encoding.stringify_keys(Map.take(u, Map.keys(selection))) == selection
     else
       _ -> false

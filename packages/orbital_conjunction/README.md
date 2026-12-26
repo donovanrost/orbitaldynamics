@@ -185,6 +185,43 @@ Each update records its data-quality checks and their inputs. By default, null p
 
 Supply `earth_orientation:` with physical IERS parameters at the relevant instant or a dataset-backed IERS timeline covering the TCA range for ITRF inputs. The replay lock binds the exact member bytes and names, policy, analysis epoch, reference data and report digest. Byte-identical messages with the same originator/message ID use the lowest member name as representative. A conflicting message key excludes all its members. By default the report includes errors for rejected members. Use `on_member_error: :fail` to return `{:error, {:member_errors, %{counts: counts, sample: sample}}}` on any rejection or conflict. Counts cover every status. The sample contains the first 64 error rows in name order. Duplicate paths and invalid collection envelopes fail the entire run.
 
+### Radius sensitivity
+
+Add either or both of these optional fields to the screening policy. Replay binds the complete policy. Omitting both preserves the original v4 report and lock.
+
+```json
+{
+  "radius_sensitivity": {"pc3d": "when_evaluated"},
+  "orbit_quality": {
+    "edition": "cara_rev2",
+    "checks": {
+      "geopotential_order": "warn",
+      "ballistic_coefficient": "fail",
+      "srp_coefficient": "not_applicable",
+      "od_span_bounds": "warn"
+    }
+  }
+}
+```
+
+The update's `radius.source` and `radius.m` identify the selected value. `radius.candidates_m` retains all complete sources, including equal values and sources outside the preference list. `radius.sensitivity.alternatives` groups the other values by exact radius, with sorted `sources`. If no policy source matches, all complete values become alternatives. Each row gives the recomputed 2-D `pc` and `remediated?` or an error, plus the selection outputs and `tier_crossing`. The producer's reported Pc stays fixed. With the reported metric only miss-distance escalation can change the declared tier.
+
+The sweep shares the state transformation, covariance projection and eigensystem. Each radius gets its own covariance floor and encounter interval. Maximum probability, offset variation, the known-covariance bound and the assumption review decision remain specific to the selection. Use `pc3d: "off"` inside `radius_sensitivity` for a 2-D sweep. With `"when_evaluated"`, alternative rows include a `pc3d` result or a skip reason. Only a selected native integration enables further integrations. Each uses the same prepared inputs with its own radius and interval. The trigger is evaluated once, so this comparison is conditional on the selected assessment.
+
+The sensitivity map lists affected sources in `tier_crossings` for the declared tier and `pc3d_tier_crossings` for converged expected collision counts (Nc) compared against the selected Nc using the Pc thresholds. A crossing requires two different determinate tiers. Either list being nonempty sets `radius_tier_sensitive` and requests review. The original tier stands.
+
+### Orbit-quality checks
+
+Select one or more checks. Each applies to the `cara` and `sds_annex_c` profiles in the originator mapping. Unmapped producers and objects with `EPHEMERIS_NAME` other than `NONE` are not applicable. Each selected key specifies how missing evidence affects that object. `warn` yields `not_evaluated` and insufficient evidence, `fail` yields a failure requiring review, and `not_applicable` is neutral. Failure takes precedence. Inspect each object's `checks` for reasons and limits, `object_type` for the class and `orbit_quality_inputs` for the shared values and producer deviation citations. Missing radius or covariance does not suppress these checks.
+
+The edition is [NASA-SP-20205011318/REV2-VOL2, August 2026, Appendix P §§P.3–P.4 and P.11, pp. 128–129](https://www.nasa.gov/wp-content/uploads/2026/08/ca-handbook-volume2-nasa-sp-20205011318-rev2-vol2.pdf#page=136). The [reference implementation and example CDM](https://github.com/nasa/CARA_Analysis_Tools/tree/4d1d54e69f8c425084c6b9dba0ff76ed9201badd/DistributedMatlab/ODQualityAssessment) supply conventions for ambiguous edges. The [original ODQA test input](test/fixtures/cara/odqa.kvn) comes from `UnitTests/InputFiles/ODQATestCaseCDM.txt` under the [same licence and attribution as the other examples](test/fixtures/cara/README.md).
+
+* **Geopotential order** uses the smaller of degree D and order O in `GRAVITY_MODEL`, such as `36D 36O`. Unparseable models are missing evidence. Table P-1 has the same limits for all object types. Perigee intervals include their lower bound. Below zero is outside the table. For eccentricity ≤ 0.25 the minimum is 36 below 900 km and 24 up to 2000 km. Above 0.25 the minimum is 36 below 500 km, 24 below 1000 km and 18 below 2000 km. Equality at 0.25 uses the lower band to resolve overlapping reference rows. From 2000 km the minimum is 12, then 8 from 10000 km with no upper cutoff. Rev 2 resolves the overlapping final row in Rev 1.
+* **Ballistic and SRP coefficients** use the magnitudes of `CD_AREA_OVER_MASS` and `CR_AREA_OVER_MASS` in m²/kg and retain signed inputs. Both require `SEDR` (W/kg) and `OBJECT_TYPE`. Table P-2 gives inclusive limits from 0.001 to 0.1 for PAYLOAD and to 0.2 for ROCKET BODY. DEBRIS and, by convention, UNKNOWN have maxima of 10 for drag and 1 for SRP. OTHER or absent type gives missing evidence. Rev 2 uses 10 in both drag bands, superseding Rev 1's 1 and differing from the reference code's 1 in the low positive band. In the zero bin the reference convention requires zero drag coefficient. These checks assess plausibility only.
+* **OD span bounds** compare `ACTUAL_OD_SPAN` in days with Table P-3. Both endpoints pass, following the handbook wording where the reference code uses strict inequalities. Bins use absolute `SEDR` with inclusive upper edges. The zero bin extends through 10⁻⁷ W/kg. In that bin, and through 0.0006 W/kg for eccentricity > 0.25, the lower bound is 14 days and the upper bound follows Figure P-4 using the reference fit `clamp(0.0098 × period_min + 14.009, 14, 30)`. The remaining low positive band uses 3.5–18 days. Above 0.0006 W/kg the table depends only on dissipation rate.
+
+Where needed, elements are osculating values from each inertial TCA state using μ = 398600.4418 km³/s² and Earth radius 6378.137 km. The calculation ignores optional CDM apsis fields. An unresolved frame, degenerate orbit or eccentricity ≥ 1 leaves state-dependent evidence unavailable for that object.
+
 ### Covariance realism
 
 Each object records `covariance.source` as `supplied`, `unavailable` or `assumed`. To use an assumption, evaluate the catalog policy at the CDM's TCA and pass the resulting `{:assumed, evidence}` to screening. Index 0 selects OBJECT1 and index 1 selects OBJECT2. For example, `assumed_covariance: %{{"pass-01.cdm", 1} => evaluated}` supplies the secondary's RTN position covariance in km². The member must be the accepted representative, and the wire covariance must be absent or a recognized default. Replay binds the complete injected evidence, including the query epoch and model digest.

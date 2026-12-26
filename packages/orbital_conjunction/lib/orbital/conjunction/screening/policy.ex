@@ -4,7 +4,7 @@ defmodule Orbital.Conjunction.Screening.Policy do
   defstruct [:fields, :digest]
 
   @sources ~w(caller_combined cara_relative_hbr ccsds_hbr_pair operator_hbr_pair exclusion_radius_pair)
-  @keys ~w(diagnostics variation_boundary dilution_tolerance pc_metric pc_thresholds miss_le_radius_escalates tca_tolerance_s pc_disagreement_log10_tolerance profiles radius_sources caller_combined_m residuals_min_pct rms_max)
+  @keys ~w(radius_sensitivity orbit_quality diagnostics variation_boundary dilution_tolerance pc_metric pc_thresholds miss_le_radius_escalates tca_tolerance_s pc_disagreement_log10_tolerance profiles radius_sources caller_combined_m residuals_min_pct rms_max)
 
   def parse(
         %{
@@ -17,6 +17,15 @@ defmodule Orbital.Conjunction.Screening.Policy do
          true <-
            is_number(high) and is_number(elevated) and 0 <= elevated and elevated < high and
              high <= 1,
+         true <-
+           not Map.has_key?(p, "radius_sensitivity") or
+             match?(
+               %{"pc3d" => mode} = m when map_size(m) == 1 and mode in ["off", "when_evaluated"],
+               p["radius_sensitivity"]
+             ),
+         true <-
+           not Map.has_key?(p, "orbit_quality") or
+             Orbital.Conjunction.Screening.OrbitQuality.valid_policy?(p["orbit_quality"]),
          true <- valid_diagnostics?(Map.get(p, "diagnostics", %{})),
          true <- p["pc_metric"] in ~w(recomputed reported max_of_both),
          true <-
@@ -67,6 +76,14 @@ defmodule Orbital.Conjunction.Screening.Policy do
   end
 
   defp nonnegative?(x), do: is_number(x) and x >= 0
+
+  def nc_tier(p, nc) do
+    cond do
+      nc >= p["pc_thresholds"]["high"] -> "high"
+      nc >= p["pc_thresholds"]["elevated"] -> "elevated"
+      true -> "low"
+    end
+  end
 
   def selection(p, reported, computed, miss, radius) do
     values =
