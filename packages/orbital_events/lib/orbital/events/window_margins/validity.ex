@@ -32,8 +32,8 @@ defmodule Orbital.Events.WindowMargins.Validity do
         step = settings.k * peak.sigma
 
         with {:ok, dx} <-
-               direction(ctx.arc, peak.epoch_s, projection, settings.k / peak.sigma),
-             {:ok, eta, _method} <- estimate(ctx, peak, dx, {a, b}, step) do
+               direction(ctx.arc, projection, settings.k / peak.sigma),
+             {:ok, eta, _method} <- estimate(ctx, peak, dx, {a, b}, step, projection.sample) do
           Map.merge(record, %{
             eta: eta,
             linear_gaussian: if(eta <= settings.max_nonlinearity, do: :valid, else: :nonlinear)
@@ -47,27 +47,25 @@ defmodule Orbital.Events.WindowMargins.Validity do
 
   # Without noise, propagated factors still use seed columns. With noise,
   # solve once for the equivalent seed displacement in augmented coordinates.
-  defp direction(arc, t, {cov, grad}, scale) do
-    weights =
-      Matrix.mv(Matrix.transpose(Enum.take(cov.factor, 3)), Tuple.to_list(grad))
-      |> Enum.map(&(&1 * scale))
+  defp direction(arc, projection, scale) do
+    weights = Enum.map(projection.weights, &(&1 * scale))
 
     if arc.noise == nil do
       {:ok, Matrix.mv(arc.seed.factor, weights)}
     else
       n = length(weights)
+      {_, flat} = projection.sample
+      psi = Enum.chunk_every(flat, n) ++ Enum.drop(Matrix.identity(n), 6)
 
-      with {:ok, flat} <- DenseEphemeris.stm_at(arc.trajectory.assumptions.dense_ephemeris, t),
-           psi = Enum.chunk_every(flat, n) ++ Enum.drop(Matrix.identity(n), 6),
-           {:ok, [dx]} <-
-             Matrix.right_solve([Matrix.mv(cov.factor, weights)], Matrix.transpose(psi)),
+      with {:ok, [dx]} <-
+             Matrix.right_solve([Matrix.mv(projection.factor, weights)], Matrix.transpose(psi)),
            do: {:ok, dx}
     end
   end
 
   # Fit both signs to the same three transported probes. Using the actual
   # scalar at each epoch includes motion of the Sun, site or pointing law.
-  def estimate(ctx, peak, dx, {a, b} = bounds, step) do
+  def estimate(ctx, peak, dx, {a, b} = bounds, step, sample \\ nil) do
     t = peak.epoch_s
     e = ctx.arc.trajectory.assumptions.dense_ephemeris
     bracket = Enum.find(ctx.peaks, fn {l, r, _, _} -> l < t and t < r end)
@@ -76,7 +74,8 @@ defmodule Orbital.Events.WindowMargins.Validity do
          h = min(0.25, min(t - max(l, a), min(r, b) - t) / 2),
          true <- h > max(1.0e-4, abs(t) * 1.0e-12),
          true <- map_size(e.jumps) == 0 and map_size(e.switch_limits) == 0,
-         {:ok, {s, dr} = center} <- transport(e, t, dx),
+         {:ok, {s, dr} = center} <-
+           if(sample, do: displacement(sample, dx), else: transport(e, t, dx)),
          true <- V.norm(dr) <= 0.01 * V.norm(s.position_km),
          {:ok, left} <- transport(e, t - h, dx),
          {:ok, right} <- transport(e, t + h, dx),
@@ -120,11 +119,13 @@ defmodule Orbital.Events.WindowMargins.Validity do
   end
 
   defp transport(e, t, dx) do
-    with {:ok, {s, flat}} <- DenseEphemeris.state_and_stm_at(e, t) do
-      n = length(dx)
-      dr = flat |> Enum.take(3 * n) |> Enum.chunk_every(n) |> Matrix.mv(dx)
-      {:ok, {s, List.to_tuple(dr)}}
-    end
+    with {:ok, sample} <- DenseEphemeris.state_and_stm_at(e, t), do: displacement(sample, dx)
+  end
+
+  defp displacement({s, flat}, dx) do
+    n = length(dx)
+    dr = flat |> Enum.take(3 * n) |> Enum.chunk_every(n) |> Matrix.mv(dx)
+    {:ok, {s, List.to_tuple(dr)}}
   end
 
   defp value(ctx, {s, dr}, sign) do

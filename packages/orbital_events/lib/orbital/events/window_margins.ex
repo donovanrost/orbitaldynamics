@@ -4,12 +4,12 @@ defmodule Orbital.Events.WindowMargins do
   The scalar callback returns a positive margin inside the window, in any
   consistent units. A clipped coverage edge has no physical crossing sigma.
   """
-  alias Orbital.Astro.{AccessGeometry, StateCovariance}
+  alias Orbital.Astro.AccessGeometry
   alias Orbital.Astro.Propagators.Numerical
   alias Orbital.Events.EventSearch.Source
   alias Orbital.Foundation.Arguments
 
-  alias Orbital.Events.WindowMargins.{Profile, Validity}
+  alias Orbital.Events.WindowMargins.{Profile, Projection, Validity}
   alias Orbital.Events.SampledBoundary
   alias Orbital.Foundation.Epoch
 
@@ -128,6 +128,20 @@ defmodule Orbital.Events.WindowMargins do
 
   @doc false
   def analyze(events, config, g, samples, label, gradient \\ nil) do
+    with {:ok, [report]} <- analyze_many(config, [{events, g, samples, label, gradient}]),
+         do: {:ok, report}
+  end
+
+  @doc false
+  def analyze_many(config, constraints) do
+    with {:ok, plans} <- SampledBoundary.map(constraints, &prepare(config, &1)) do
+      epochs = Enum.flat_map(plans, & &1.epochs)
+      batch = Projection.batch(config.arc, epochs)
+      SampledBoundary.map(plans, &finish(&1, batch))
+    end
+  end
+
+  defp prepare(config, {events, g, samples, label, gradient}) do
     f = fn t -> value(config.source, g, t) end
     extrema = Profile.extrema(samples)
     valleys = for {:valley, t} <- extrema, do: t
@@ -142,20 +156,50 @@ defmodule Orbital.Events.WindowMargins do
         peaks: peaks
       })
 
-    with {:ok, windows} <- SampledBoundary.map(events, &window(&1, ctx)) do
+    candidates = for {a, b, _, v} <- peaks, not is_nil(ctx.band), v <= 0, do: {a, b}
+
+    with {:ok, nominal} <- SampledBoundary.map(events, &nominal(ctx, &1)),
+         {:ok, found} <- SampledBoundary.map(candidates, &discover(&1, ctx, events, label)) do
+      extra = for {:window, w} <- found, do: w
+      misses = for {:miss, point} <- found, do: point
+      windows = nominal ++ Enum.uniq_by(extra, fn {event, _} -> start(event) end)
+
+      edges =
+        for {event, _} <- windows,
+            t <- [start(event), stop(event)],
+            t != ctx.lo and t != ctx.hi,
+            do: t
+
+      maxima = for {_, [{t, _} | _]} <- windows, do: t
+      epochs = edges ++ maxima ++ Enum.map(misses, &elem(&1, 0))
+
+      {:ok,
+       %{
+         ctx: ctx,
+         windows: windows,
+         misses: Enum.uniq_by(misses, &elem(&1, 0)),
+         epochs: epochs,
+         label: label
+       }}
+    end
+  end
+
+  defp finish(plan, batch) do
+    projections =
+      Map.new(Enum.uniq(plan.epochs), fn t ->
+        {t, Projection.project(Map.fetch!(batch, t), plan.ctx.gradient)}
+      end)
+
+    ctx = Map.put(plan.ctx, :projections, projections)
+
+    with {:ok, windows} <- SampledBoundary.map(plan.windows, &window(&1, ctx)),
+         {:ok, misses} <-
+           SampledBoundary.map(plan.misses, fn {t, _} = point ->
+             diagnostics(ctx, point, basin(ctx, t), [], true)
+           end) do
       if ctx.band do
-        candidates = for {a, b, _, v} <- peaks, v <= 0, do: {a, b}
-
-        with {:ok, results} <- SampledBoundary.map(candidates, &discover(&1, ctx, events, label)) do
-          extra = for {:window, w} <- results, do: w
-          misses = for {:miss, m} <- results, do: m
-
-          {:ok,
-           %{
-             windows: Enum.sort_by(windows ++ Enum.uniq_by(extra, &start/1), &start/1),
-             near_misses: Enum.uniq_by(misses, & &1.window_margins.peak.epoch_s)
-           }}
-        end
+        rows = for m <- misses, m, do: Map.put(plan.label, :window_margins, m)
+        {:ok, %{windows: Enum.sort_by(windows, &start/1), near_misses: rows}}
       else
         {:ok, windows}
       end
@@ -179,10 +223,11 @@ defmodule Orbital.Events.WindowMargins do
         v > 0 ->
           recover(point, ctx, label)
 
+        match?({:margin, x} when v < -x, ctx.band) ->
+          {:ok, nil}
+
         true ->
-          with {:ok, m} <- diagnostics(ctx, point, basin(ctx, t), [], true) do
-            if m, do: {:ok, {:miss, Map.put(label, :window_margins, m)}}, else: {:ok, nil}
-          end
+          {:ok, {:miss, point}}
       end
     end
   end
@@ -203,33 +248,38 @@ defmodule Orbital.Events.WindowMargins do
         metadata: metadata
       }
 
-      with {:ok, w} <- window(event, ctx, point), do: {:ok, {:window, w}}
+      if Enum.any?(ctx.peaks, fn {_, _, x, v} -> x >= a and x <= b and v > 0 end) do
+        with {:ok, w} <- nominal(ctx, event), do: {:ok, {:window, w}}
+      else
+        {:ok, {:window, {event, [point]}}}
+      end
     end
   end
 
-  defp nominal(ctx, a, b) do
+  defp nominal(ctx, event) do
+    a = start(event)
+    b = stop(event)
     brackets = for {l, r, t, _} <- ctx.peaks, t >= a and t <= b, do: {max(l, a), min(r, b)}
     brackets = if brackets == [], do: [{a, b}], else: brackets
 
     with {:ok, points} <-
            SampledBoundary.map(brackets, fn {l, r} -> Profile.maximum(ctx.f, l, r) end) do
-      [{t, _} = point | rest] = Enum.sort_by(points, fn {x, y} -> {-y, x} end)
-      diagnostics(ctx, point, basin(ctx, t), rest, false)
+      {:ok, {event, Enum.sort_by(points, fn {x, y} -> {-y, x} end)}}
     else
-      {:error, :constraint_tie} -> {:ok, unavailable(ctx, %{}, :constraint_tie)}
+      {:error, :constraint_tie} -> {:ok, {event, :constraint_tie}}
       e -> e
     end
   end
 
-  defp diagnostics(%{band: {:margin, x}}, {_, v}, _, _, true) when v < -x, do: {:ok, nil}
+  defp peak_info(ctx, :constraint_tie), do: {:ok, unavailable(ctx, %{}, :constraint_tie)}
+
+  defp peak_info(ctx, [{t, _} = point | rest]),
+    do: diagnostics(ctx, point, basin(ctx, t), rest, false)
 
   defp diagnostics(ctx, {t, v}, bounds, others, miss) do
     base = %{epoch_s: t, margin: v}
 
-    with {:ok, s} <- ctx.source.sampler.(t),
-         {:ok, c} <- Numerical.covariance_at(ctx.arc, Epoch.diff(s.epoch, ctx.arc.seed.epoch)),
-         {:ok, _, grad} <- ctx.gradient.(s) do
-      sigma = StateCovariance.position_sigma(c, grad)
+    with {:ok, %{sigma: sigma} = projection} <- Map.fetch!(ctx.projections, t) do
       z = if sigma > 0, do: v / sigma
 
       tier =
@@ -251,7 +301,7 @@ defmodule Orbital.Events.WindowMargins do
           if Enum.any?(others, fn {_, w} -> v - w <= ctx.k * sigma end),
             do: :competing_maxima
 
-        validity = Validity.check(ctx, peak, {c, grad}, bounds, reason)
+        validity = Validity.check(ctx, peak, projection, bounds, reason)
 
         with {:ok, span} <-
                if(sigma == 0 and v <= 0, do: {:ok, nil}, else: Profile.span(ctx.f, peak, bounds)) do
@@ -280,19 +330,13 @@ defmodule Orbital.Events.WindowMargins do
       validity: Validity.check(ctx, base, nil, {ctx.lo, ctx.hi}, r)
     }
 
-  defp window(event, %{k: k, lo: lo, hi: hi} = ctx, recovered \\ nil) do
+  defp window({event, points}, %{k: k, lo: lo, hi: hi} = ctx) do
     a = start(event)
     b = stop(event)
 
     with {:ok, left} <- edge(a, ctx),
          {:ok, right} <- edge(b, ctx),
-         {:ok, info} <-
-           if(
-             recovered &&
-               not Enum.any?(ctx.peaks, fn {_, _, t, v} -> t >= a and t <= b and v > 0 end),
-             do: diagnostics(ctx, recovered, basin(ctx, elem(recovered, 0)), [], false),
-             else: nominal(ctx, a, b)
-           ) do
+         {:ok, info} <- peak_info(ctx, points) do
       window = Map.merge(info, %{start: left, end: right})
 
       margins =
@@ -319,15 +363,12 @@ defmodule Orbital.Events.WindowMargins do
 
   defp edge(t, %{lo: lo, hi: hi}) when t == lo or t == hi, do: {:ok, %{status: :clipped}}
 
-  defp edge(t, %{source: source, arc: arc, g: g, lo: lo, hi: hi, gradient: gradient}) do
+  defp edge(t, %{lo: lo, hi: hi} = ctx) do
     h = min(0.02, min(t - lo, hi - t) / 2)
 
-    with {:ok, s} <- source.sampler.(t),
-         {:ok, center, grad} <- gradient.(s),
-         {:ok, c} <- Numerical.covariance_at(arc, Epoch.diff(s.epoch, arc.seed.epoch)),
-         {:ok, minus} <- value(source, g, t - h),
-         {:ok, plus} <- value(source, g, t + h) do
-      sigma = StateCovariance.position_sigma(c, grad)
+    with {:ok, %{center: center, sigma: sigma}} <- Map.fetch!(ctx.projections, t),
+         {:ok, minus} <- ctx.f.(t - h),
+         {:ok, plus} <- ctx.f.(t + h) do
       rate = (plus - minus) / (2 * h)
       curvature = abs(plus + minus - 2 * center) / (2 * h)
 

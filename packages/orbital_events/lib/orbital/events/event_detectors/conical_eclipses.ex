@@ -43,43 +43,45 @@ defmodule Orbital.Events.EventDetectors.ConicalEclipses do
   defp report(config, groups, samples, p, tr) do
     scale = hd(tr.states).epoch.scale
 
-    with {:ok, reports} <-
-           SampledBoundary.map(Enum.zip(keys(p), groups), fn {{body, kind, i, j}, contacts} ->
-             get = fn values -> -elem(elem(values, i), j) end
-             g = fn state -> with {:ok, values} <- margins(p, state), do: {:ok, get.(values)} end
-             scan = for {s, values} <- samples, do: {Epoch.to_seconds(s.epoch), get.(values)}
+    constraints =
+      Enum.map(Enum.zip(keys(p), groups), fn {{body, kind, i, j}, contacts} ->
+        get = fn values -> -elem(elem(values, i), j) end
+        g = fn state -> with {:ok, values} <- margins(p, state), do: {:ok, get.(values)} end
+        scan = for {s, values} <- samples, do: {Epoch.to_seconds(s.epoch), get.(values)}
 
-             events =
-               for c <- contacts,
-                   do: %{
-                     type: :eclipse,
-                     starts_at: Epoch.new!(c.starts_at_s, scale),
-                     ends_at: Epoch.new!(c.ends_at_s, scale),
-                     metadata: c
-                   }
+        events =
+          for c <- contacts,
+              do: %{
+                type: :eclipse,
+                starts_at: Epoch.new!(c.starts_at_s, scale),
+                ends_at: Epoch.new!(c.ends_at_s, scale),
+                metadata: c
+              }
 
-             label = %{
-               type: :eclipse,
-               occulter: body,
-               regime: kind,
-               units: "1",
-               metadata: %{occulter: body, regime: kind}
-             }
+        label = %{
+          type: :eclipse,
+          occulter: body,
+          regime: kind,
+          units: "1",
+          metadata: %{occulter: body, regime: kind}
+        }
 
-             gradient = fn state ->
-               with {:ok, sun, bodies} <-
-                      SolarGeometry.positions(p, Epoch.to_seconds(state.epoch), nil),
-                    {:ok, value, grad} <-
-                      Shadow.contact_gradient(state.position_km, sun, Enum.at(bodies, i), j) do
-                 {:ok, -value, Orbital.Foundation.Vector3.scale(grad, -1)}
-               else
-                 {:error, :near_contact_switch} -> WindowMargins.value_gradient(state, g, 0.001)
-                 error -> error
-               end
-             end
+        gradient = fn state ->
+          with {:ok, sun, bodies} <-
+                 SolarGeometry.positions(p, Epoch.to_seconds(state.epoch), nil),
+               {:ok, value, grad} <-
+                 Shadow.contact_gradient(state.position_km, sun, Enum.at(bodies, i), j) do
+            {:ok, -value, Orbital.Foundation.Vector3.scale(grad, -1)}
+          else
+            {:error, :near_contact_switch} -> WindowMargins.value_gradient(state, g, 0.001)
+            error -> error
+          end
+        end
 
-             WindowMargins.analyze(events, config, g, scan, label, gradient)
-           end) do
+        {events, g, scan, label, gradient}
+      end)
+
+    with {:ok, reports} <- WindowMargins.analyze_many(config, constraints) do
       rows = if config.band, do: Enum.map(reports, & &1.windows), else: reports
 
       contacts =
