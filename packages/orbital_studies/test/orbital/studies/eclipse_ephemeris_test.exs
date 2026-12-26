@@ -73,6 +73,40 @@ defmodule Orbital.Studies.EclipseEphemerisTest do
       end
     end
 
+    for spec <- [
+          %{"analytic" => ["moon"]},
+          %{"analytic" => ["sun", "moon"]},
+          Map.merge(descriptor, %{"bodies" => ["sun"], "analytic" => ["moon"]})
+        ] do
+      assert {:ok, m} = Manifest.from_map(Map.put(input, "eclipse_ephemeris", spec))
+      assert {:ok, r} = Runner.run(m.study, m.run_opts)
+      assert r.errors == []
+      assert [e] = r.event_results
+      assert e.source.occulters == [:earth, :moon]
+      moon = e.source.ephemerides["moon"]
+      assert moon["kind"] == "analytic" and moon["de440"]["direction_max_arcsec"] > 0
+      assert moon["prepared_sha256"] == m.run_opts[:eclipse_positions][:moon].identity
+      assert r.metadata.run["assumptions"]["eclipse_ephemerides"]["moon"] == moon
+      refute Enum.any?(r.metadata.run["datasets"], &(&1["role"] == "eclipse_moon"))
+      artifact = ResultArtifact.build(r)
+      assert artifact.assumptions["eclipse_ephemerides"]["moon"] == moon
+
+      assert Enum.any?(artifact.eclipse_intervals, fn w ->
+               Enum.any?(w.contacts, &(&1["occulter"] == "moon"))
+             end)
+    end
+
+    for bad <- [
+          %{},
+          %{"analytic" => []},
+          %{"analytic" => ["moon", "moon"]},
+          %{"analytic" => ["earth"]},
+          Map.put(descriptor, "analytic", ["sun"])
+        ] do
+      assert {:error, {:invalid_field, "eclipse_ephemeris"}} =
+               Manifest.from_map(Map.put(input, "eclipse_ephemeris", bad))
+    end
+
     assert {:error, {:kernel_digest_mismatch, :file}} =
              Manifest.from_map(
                Map.put(input, "eclipse_ephemeris", %{

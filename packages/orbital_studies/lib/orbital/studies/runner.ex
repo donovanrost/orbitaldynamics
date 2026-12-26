@@ -188,12 +188,13 @@ defmodule Orbital.Studies.Runner do
 
         assumptions =
           case eclipse_positions[:sun] do
-            %Orbital.Astro.Environment.Ephemeris{identity: id} ->
+            %Orbital.Astro.Environment.Ephemeris{identity: id, provenance: %{"file_sha256" => _}} ->
               Map.put(assumptions, :eclipse_sun_spk, id)
 
             _ ->
               assumptions
           end
+          |> maybe_put_map(:eclipse_ephemerides, ephemeris_sources(eclipse_positions))
           |> Map.put(:reference_data_checks, checks)
           |> maybe_put_map(
             :eclipse_time_scales,
@@ -1403,7 +1404,23 @@ defmodule Orbital.Studies.Runner do
     end)
   end
 
+  defp ephemeris_sources(positions) do
+    sources =
+      for {key, %Orbital.Astro.Environment.Ephemeris{provenance: p}} <- positions,
+          into: %{},
+          do: {Atom.to_string(key), p}
+
+    if map_size(sources) > 0, do: sources
+  end
+
   defp eclipse_results(trajectory_results, central_body, eclipse_positions) do
+    source =
+      %{
+        shadow_model: :finite_sun_spherical_occultation,
+        occulters: if(eclipse_positions[:moon], do: [:earth, :moon], else: [:earth])
+      }
+      |> maybe_put_map(:ephemerides, ephemeris_sources(eclipse_positions))
+
     Enum.map(trajectory_results, fn trajectory_result ->
       case Orbital.Events.Events.Products.eclipse(
              trajectory_result.trajectory,
@@ -1415,10 +1432,7 @@ defmodule Orbital.Studies.Runner do
              scenario_id: trajectory_result.scenario_id,
              event_type: :eclipse,
              events: events,
-             source: %{
-               shadow_model: :finite_sun_spherical_occultation,
-               occulters: if(eclipse_positions[:moon], do: [:earth, :moon], else: [:earth])
-             }
+             source: source
            }}
 
         {:error, reason} ->
@@ -1428,10 +1442,7 @@ defmodule Orbital.Studies.Runner do
              scenario_index: trajectory_result.scenario_index,
              stage: :eclipses,
              error: reason,
-             source: %{
-               shadow_model: :finite_sun_spherical_occultation,
-               occulters: if(eclipse_positions[:moon], do: [:earth, :moon], else: [:earth])
-             }
+             source: source
            }}
       end
     end)

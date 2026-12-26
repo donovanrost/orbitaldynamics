@@ -102,20 +102,7 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
         }),
       "datasets" => Orbital.Studies.DatasetLock.schema(:expected),
       "reference_data_policy" => Orbital.Astro.ReferenceData.Policy.schema(),
-      "eclipse_ephemeris" =>
-        object_property(
-          %{
-            "path" => string_property(),
-            "sha256" => %{"type" => "string", "pattern" => Orbital.Artifact.Patterns.sha256()},
-            "bodies" => %{
-              "type" => "array",
-              "items" => enum_property(~w(sun moon)),
-              "minItems" => 1,
-              "uniqueItems" => true
-            }
-          },
-          ~w(path sha256 bodies)
-        ),
+      "eclipse_ephemeris" => eclipse_ephemeris(),
       "leap_seconds" =>
         object_property(
           %{
@@ -759,4 +746,33 @@ defmodule OrbitalDynamics.Schema.StudyManifest.SchemaDocument do
   end
 
   defp contact_direction_property, do: ActivityInput.contact_direction_property()
+
+  defp eclipse_ephemeris do
+    names = %{
+      "type" => "array",
+      "items" => enum_property(~w(sun moon)),
+      "minItems" => 1,
+      "uniqueItems" => true
+    }
+
+    spk = %{
+      "path" => string_property(),
+      "sha256" => %{"type" => "string", "pattern" => Orbital.Artifact.Patterns.sha256()},
+      "bodies" => names
+    }
+
+    mixed =
+      for {a, b} <- [{"sun", "moon"}, {"moon", "sun"}],
+          do: %{"analytic" => %{"const" => [a]}, "bodies" => %{"const" => [b]}}
+
+    variants = [spk, %{"analytic" => names}] ++ Enum.map(mixed, &Map.merge(spk, &1))
+
+    %{
+      "oneOf" =>
+        Enum.map(variants, fn fields ->
+          object_property(fields, Enum.sort(Map.keys(fields)))
+          |> Map.put("additionalProperties", false)
+        end)
+    }
+  end
 end

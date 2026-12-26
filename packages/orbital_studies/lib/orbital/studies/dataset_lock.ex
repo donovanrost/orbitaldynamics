@@ -64,7 +64,8 @@ defmodule Orbital.Studies.DatasetLock do
     with {:ok, eop} <- orientation_entries(source),
          {:ok, table} <- campaign_entries(campaign) do
       ephemerides =
-        for {body, %Orbital.Astro.Environment.Ephemeris{provenance: p}} <- positions do
+        for {body, %Orbital.Astro.Environment.Ephemeris{provenance: %{"file_sha256" => _} = p}} <-
+              positions do
           dataset =
             Dataset.new!(%{
               "kind" => "spk",

@@ -1,31 +1,62 @@
 defmodule Orbital.Studies.Manifest.EclipseEphemeris do
   @moduledoc false
-  alias Orbital.Astro.Environment.{Ephemeris, EphemerisTime}
+  alias Orbital.Astro.Environment.{AnalyticSun, AnalyticMoon, Ephemeris, EphemerisTime}
   alias Orbital.Foundation.Epoch
 
+  @invalid {:error, {:invalid_field, "eclipse_ephemeris"}}
   def parse(nil, _, _, _), do: {:ok, []}
 
-  def parse(%{"path" => path, "sha256" => sha, "bodies" => bodies} = spec, base, scenarios, leaps)
-      when is_binary(path) and is_binary(sha) and is_list(bodies) do
-    with true <- map_size(spec) == 3 and path != "" and Regex.match?(~r/\A[a-f0-9]{64}\z/, sha),
-         true <- bodies != [] and Enum.uniq(bodies) == bodies and bodies -- ["sun", "moon"] == [],
-         {:ok, k} <- Ephemeris.load(Path.expand(path, base), expect_sha256: sha),
-         {:ok, window} <- span(scenarios, leaps) do
-      Enum.reduce_while(bodies, {:ok, []}, fn name, {:ok, acc} ->
-        key = if name == "sun", do: :sun, else: :moon
+  def parse(spec, base, scenarios, leaps) when is_map(spec) do
+    {analytic, spk} = Map.pop(spec, "analytic", [])
+    bodies = Map.get(spk, "bodies", [])
 
-        case Ephemeris.prepare(k, key, :earth, window, axes: :eci_j2000, outputs: :position) do
+    with true <- valid?(analytic, Map.has_key?(spec, "analytic")) and valid?(bodies, spk != %{}),
+         true <- analytic ++ bodies != [] and Enum.all?(analytic, &(&1 not in bodies)),
+         {:ok, kernel} <- kernel(spk, base),
+         {:ok, window} <- span(scenarios, leaps) do
+      Enum.reduce_while([sun: AnalyticSun, moon: AnalyticMoon], {:ok, []}, fn {key, mod},
+                                                                              {:ok, acc} ->
+        name = Atom.to_string(key)
+
+        result =
+          cond do
+            name in analytic ->
+              mod.prepare(window, outputs: :position)
+
+            name in bodies ->
+              Ephemeris.prepare(kernel, key, :earth, window, axes: :eci_j2000, outputs: :position)
+
+            true ->
+              :skip
+          end
+
+        case result do
+          :skip -> {:cont, {:ok, acc}}
           {:ok, h} -> {:cont, {:ok, [{key, h} | acc]}}
           error -> {:halt, error}
         end
       end)
     else
-      false -> {:error, {:invalid_field, "eclipse_ephemeris"}}
+      false -> @invalid
       e -> e
     end
   end
 
-  def parse(_, _, _, _), do: {:error, {:invalid_field, "eclipse_ephemeris"}}
+  def parse(_, _, _, _), do: @invalid
+
+  defp valid?([], false), do: true
+  defp valid?(names, true), do: names in [["sun"], ["moon"], ["moon", "sun"], ["sun", "moon"]]
+
+  defp kernel(spec, _) when map_size(spec) == 0, do: {:ok, nil}
+
+  defp kernel(%{"path" => path, "sha256" => sha, "bodies" => _} = spec, base)
+       when map_size(spec) == 3 and is_binary(path) and path != "" and is_binary(sha) do
+    if Regex.match?(~r/\A[a-f0-9]{64}\z/, sha),
+      do: Ephemeris.load(Path.expand(path, base), expect_sha256: sha),
+      else: @invalid
+  end
+
+  defp kernel(_, _), do: @invalid
 
   defp span(scenarios, leaps) do
     times =

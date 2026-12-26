@@ -79,6 +79,26 @@ defmodule Orbital.Astro.Trajectory.ProviderTest do
     end
   end
 
+  test "analytic third bodies are explicit, ordered and carry prepared evidence" do
+    ctx = context(42164, 0, 30)
+
+    spec = fn names ->
+      %{"kind" => "numerical", "gravity" => "point_mass", "third_body" => %{"analytic" => names}}
+    end
+
+    for names <- [["sun"], ["moon"], ["sun", "moon"]] do
+      p = Provider.prepare!(spec.(names), ctx)
+      evidence = p.assumptions["trajectory_provider"]["parameters"]
+      assert evidence["third_body"]["analytic"] == names
+      assert length(evidence["analytic_ephemerides"]) == length(names)
+      assert Enum.all?(evidence["analytic_ephemerides"], &(&1["kind"] == "analytic"))
+    end
+
+    for names <- [[], ["moon", "moon"], ["other"]] do
+      assert_raise Provider.Error, fn -> Provider.prepare!(spec.(names), ctx) end
+    end
+  end
+
   test "the solar and lunar GEO cubic follows a direct small-step integration" do
     alias Orbital.Astro.Environment.Ephemeris
     alias Orbital.Astro.ForceModels.ThirdBody

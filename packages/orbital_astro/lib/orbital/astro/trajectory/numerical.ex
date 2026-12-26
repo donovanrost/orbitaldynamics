@@ -4,7 +4,7 @@ defmodule Orbital.Astro.Trajectory.Numerical do
   alias Orbital.Astro.Propagators.Numerical
   alias Numerical.{Gravity, DOP853}
   alias Orbital.Astro.ForceModels.{AtmosphericDrag, ThirdBody}
-  alias Orbital.Astro.Environment.{AnalyticSun, Ephemeris}
+  alias Orbital.Astro.Environment.{AnalyticMoon, AnalyticSun, Ephemeris}
   alias Orbital.Foundation.{Epoch, Arguments}
   @behaviour Provider
 
@@ -55,8 +55,21 @@ defmodule Orbital.Astro.Trajectory.Numerical do
         :error ->
           {[], spec}
 
-        {:ok, "analytic_sun"} when center == :earth ->
-          {[{ThirdBody, [{%AnalyticSun{}, @gm[:sun], "analytic_sun"}]}], spec}
+        {:ok, %{"analytic" => names} = source}
+        when center == :earth and map_size(source) == 1 and
+               names in [["sun"], ["moon"], ["sun", "moon"]] ->
+          start = scenario.initial_state.epoch
+          span = {start, Epoch.add(start, scenario.duration_s)}
+
+          models =
+            for {name, mod} <- [sun: AnalyticSun, moon: AnalyticMoon],
+                Atom.to_string(name) in names do
+              h = Provider.require_ok!(mod.prepare(span, outputs: :position))
+              {h, @gm[name], "gm_de440.tpc"}
+            end
+
+          sources = Enum.map(models, fn {h, _, _} -> h.provenance end)
+          {[{ThirdBody, models}], Map.put(spec, "analytic_ephemerides", sources)}
 
         {:ok, %{"spk_base64" => bytes} = source}
         when map_size(source) == 1 and is_binary(bytes) ->
