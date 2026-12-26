@@ -49,3 +49,24 @@ of recurring on a uniform grid. Arguments uses the frame model's full
 precision lunar polynomials for TDFRPH. Both models use UT1 for Earth
 rotation. The reference cases in test/fixtures/station_motion come from
 the routine headers and use UTC for the hour angle.
+
+## Geopotential
+
+The [2018 revision of Chapter 6](https://iers-conventions.obspm.fr/content/chapter6/icc6.pdf)
+supplies the numerical tables. The above notice applies to derived work.
+The table values were cross-checked against the
+[Orekit 13.1.7 transcription](https://github.com/CS-SI/Orekit/tree/13.1.7/src/main/resources/assets/org/orekit/IERS-conventions/2010).
+
+* `love.txt` lists n, m, real, imaginary and plus Love numbers from Table 6.3.
+* `gravity_frequency.txt` combines Tables 6.5a–c. Each row gives Doodson
+  number, frequency in degrees/hour, six Doodson and five Delaunay
+  multipliers, real and imaginary Love corrections and in-phase and
+  out-of-phase amplitudes in 10⁻¹². The multipliers and printed amplitudes
+  drive the computation. Printed rates differ from GMST06 rates by up to
+  0.000012°/h except 185.355 (0.000072°/h). The two printed 6.5c real
+  corrections do not reproduce the listed amplitudes with HARDISP heights.
+* `gravity_admittance.txt` lists the 81 numeric astronomical heights
+  in Table 6.7, with pivot pairs where given. M4 has no tabulated height.
+  For 117.655 use Q1 (135.655), and for 245.555 and 245.645 use 2N2
+  (235.755), consistent with adjacent rows. The printed 135.455 and
+  237.755 do not exist in the table.

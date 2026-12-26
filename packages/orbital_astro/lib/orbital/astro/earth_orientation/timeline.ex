@@ -200,6 +200,18 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
   @doc "Position-only orientation. No angular velocity is computed."
   def position_at(timeline, epoch, frame), do: rotation(timeline, epoch, frame, :position)
 
+  @doc false
+  def tide_at(%__MODULE__{source: %Series{}} = timeline, %Epoch{scale: :tdb} = epoch) do
+    with {:ok, tt} <- Epoch.convert(epoch, :tt), do: tide_at(timeline, tt)
+  end
+
+  def tide_at(timeline, epoch) do
+    with {:ok, p} <- rotation_parameters(timeline, epoch, :position),
+         {:ok, r} <- EarthOrientation.position_rotation(epoch, p, timeline.cip) do
+      {:ok, EarthOrientation.from_eme2000(r), p.xp_rad, p.yp_rad}
+    end
+  end
+
   # EOP lookup, celestial motion and ERA all use the same TDB → TT conversion.
   defp rotation(
          %__MODULE__{source: %Series{}} = timeline,

@@ -1,9 +1,9 @@
 defmodule Orbital.Astro.ForceModels.GravityField do
-  @moduledoc "Static body-fixed spherical-harmonic gravity in the EME2000 integration frame."
+  @moduledoc "Body-fixed spherical-harmonic gravity in the EME2000 integration frame."
   @behaviour Orbital.Astro.ForceModels.Force
   alias Orbital.Astro.EarthOrientation.Matrix
   alias Orbital.Astro.Environment.BodyFrame
-  alias Orbital.Astro.ForceModels.GravityField.{Coefficients, Native}
+  alias Orbital.Astro.ForceModels.GravityField.{Coefficients, Native, Tides}
   alias Orbital.Astro.ForceModels.GravityField.Kernel, as: FieldKernel
   alias Orbital.Foundation.Frame
 
@@ -70,7 +70,8 @@ defmodule Orbital.Astro.ForceModels.GravityField do
   @impl true
   def prepare(opts, %{initial_state: state}, outputs) when is_list(opts) do
     with true <-
-           Keyword.keyword?(opts) and Keyword.keys(opts) -- [:field, :body_frame, :backend] == [],
+           Keyword.keyword?(opts) and
+             Keyword.keys(opts) -- [:field, :body_frame, :backend, :tides] == [],
          true <- state.frame.orientation == :j2000,
          true <-
            not match?({:iers, _}, opts[:body_frame]) or
@@ -78,10 +79,12 @@ defmodule Orbital.Astro.ForceModels.GravityField do
          {:ok, orientation, desc} <- BodyFrame.prepare(opts[:body_frame], state.epoch),
          {:ok, prepared} <- resolve(opts[:field], outputs, opts[:backend]),
          :ok <- check_backend(prepared.description.backend) do
-      {:ok,
-       prepared
-       |> Map.put(:orientation, orientation)
-       |> Map.update!(:description, &Map.put(&1, :body_frame, desc))}
+      Tides.prepare(
+        prepared
+        |> Map.put(:orientation, orientation)
+        |> Map.update!(:description, &Map.put(&1, :body_frame, desc)),
+        opts[:tides]
+      )
     else
       {:error, _} = error -> error
       _ -> {:error, :invalid_gravity_field}
@@ -115,7 +118,28 @@ defmodule Orbital.Astro.ForceModels.GravityField do
 
   defp check_backend(:elixir), do: :ok
 
+  @doc """
+  Evaluate exact, fully normalized tide corrections at absolute seconds since
+  J2000 in the prepared force's time scale. The returned map is keyed by
+  {degree, order}. Missing terms have zero correction. This diagnostic skips
+  interpolation even when the force uses it during propagation.
+  """
+  def tide_coefficients(%{tides: tides}, time) when is_number(time) do
+    with {:ok, sample} <- Tides.sample(tides, time),
+         do: {:ok, Tides.terms(Tides.inputs(tides, sample))}
+  end
+
+  def tide_coefficients(_, _), do: {:error, :invalid_tide_request}
+
   @impl true
+  def validate_span(%{tides: tides}, first, last) do
+    with {:ok, _} <- Tides.sample(tides, first), {:ok, _} <- Tides.sample(tides, last), do: :ok
+  end
+
+  def validate_span(_, _, _), do: :ok
+
+  @impl true
+  def orientation_handle(%{tides: _}), do: nil
   def orientation_handle(p), do: p.orientation
   @impl true
   def bind_orientation(p, slot), do: %{p | orientation: slot}
@@ -124,6 +148,15 @@ defmodule Orbital.Astro.ForceModels.GravityField do
   def describe(p), do: p.description
 
   @impl true
+  def acceleration(%{tides: tides} = p, t, r, _, _) do
+    with {:ok, s} <- Tides.sample(tides, t),
+         m = elem(s, 0),
+         pos = Matrix.rotate(m, r),
+         {_, _, _} = a <- p.module.acceleration(p.kernel, pos),
+         {_, _, _} = delta <- Tides.evaluate(tides, s, pos, :acceleration),
+         do: Matrix.rotate(Matrix.transpose(m), Tides.add(a, delta, 1.0))
+  end
+
   def acceleration(p, t, r, _, stage) do
     with {:ok, {m, _, _, _}} <- BodyFrame.at(p.orientation, t, stage),
          {_, _, _} = a <- p.module.acceleration(p.kernel, Matrix.rotate(m, r)),
@@ -131,17 +164,29 @@ defmodule Orbital.Astro.ForceModels.GravityField do
   end
 
   @impl true
+  def partials(%{tides: tides} = p, t, r, _, _, []) do
+    with {:ok, s} <- Tides.sample(tides, t),
+         m = elem(s, 0),
+         pos = Matrix.rotate(m, r),
+         a when tuple_size(a) == 8 <- p.module.partials(p.kernel, pos),
+         delta when tuple_size(delta) == 8 <- Tides.evaluate(tides, s, pos, :partials),
+         do: rotate_partials(m, Tides.add(a, delta, 1.0))
+  end
+
   def partials(p, t, r, _, stage, []) do
     with {:ok, {m, _, _, _}} <- BodyFrame.at(p.orientation, t, stage),
-         {x, y, z, xx, xy, xz, yy, yz} <- p.module.partials(p.kernel, Matrix.rotate(m, r)) do
-      mt = Matrix.transpose(m)
+         a when tuple_size(a) == 8 <- p.module.partials(p.kernel, Matrix.rotate(m, r)),
+         do: rotate_partials(m, a)
+  end
 
-      {{a, b, c}, {d, e, f}, {g, h, i}} =
-        mt
-        |> Matrix.multiply({{xx, xy, xz}, {xy, yy, yz}, {xz, yz, -xx - yy}})
-        |> Matrix.multiply(m)
+  defp rotate_partials(m, {x, y, z, xx, xy, xz, yy, yz}) do
+    mt = Matrix.transpose(m)
 
-      {Matrix.rotate(mt, {x, y, z}), {a, b, c, d, e, f, g, h, i}, nil, []}
-    end
+    {{a, b, c}, {d, e, f}, {g, h, i}} =
+      mt
+      |> Matrix.multiply({{xx, xy, xz}, {xy, yy, yz}, {xz, yz, -xx - yy}})
+      |> Matrix.multiply(m)
+
+    {Matrix.rotate(mt, {x, y, z}), {a, b, c, d, e, f, g, h, i}, nil, []}
   end
 end

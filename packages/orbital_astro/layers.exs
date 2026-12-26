@@ -19,6 +19,7 @@
        "orbital/astro/access_geometry",
        "orbital/astro/station_motion",
        "orbital/astro/tides/bodies",
+       "orbital/astro/tides/phases",
        "orbital/astro/orbit_design",
        "orbital/astro/constellation",
        "orbital/astro/assumed_covariance",

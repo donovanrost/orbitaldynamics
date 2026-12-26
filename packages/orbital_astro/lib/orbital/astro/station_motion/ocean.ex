@@ -1,7 +1,7 @@
 defmodule Orbital.Astro.StationMotion.Ocean do
   @moduledoc false
   alias Orbital.Astro.StationMotion.{Admittance, BLQ}
-  alias Orbital.Astro.Tides.Arguments
+  alias Orbital.Astro.Tides.Phases
   @external_resource Path.expand("../../../../priv/earth_orientation/admint.txt", __DIR__)
   @tides Admittance.weights(@external_resource)
   alias Orbital.Astro.StationMotion.Native
@@ -45,11 +45,7 @@ defmodule Orbital.Astro.StationMotion.Ocean do
 
   def epoch(%{doodson: angles, rates: rates}, :elixir) do
     for {k, offset, _} <- @tides do
-      theta = Arguments.angle(k, angles) + offset
-      omega = Arguments.angle(k, rates)
-      c = :math.cos(theta)
-      s = :math.sin(theta)
-      {c, s, -s * omega, c * omega}
+      Phases.at(k, offset, angles, rates)
     end
   end
 

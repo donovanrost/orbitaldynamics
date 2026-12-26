@@ -1,6 +1,18 @@
 defmodule Orbital.Astro.ForceModels.GravityField.Native do
   @moduledoc "Optional caller-built CPU kernel. Load the library before selecting the native backend."
-  @nifs [acceleration: 5, partials: 5, acceleration_small: 5, partials_small: 5, loaded: 0]
+  @nifs [
+    interpolate_tides: 4,
+    tide_node: 4,
+    tide_node_small: 4,
+    acceleration: 5,
+    partials: 5,
+    acceleration_small: 5,
+    partials_small: 5,
+    loaded: 0
+  ]
+  def interpolate_tides(_, _, _, _), do: :erlang.nif_error(:gravity_nif_not_loaded)
+  def tide_node(_, _, _, _), do: :erlang.nif_error(:gravity_nif_not_loaded)
+  def tide_node_small(_, _, _, _), do: :erlang.nif_error(:gravity_nif_not_loaded)
   def loaded, do: :erlang.nif_error(:gravity_nif_not_loaded)
 
   def available? do

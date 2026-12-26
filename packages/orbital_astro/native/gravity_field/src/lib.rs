@@ -123,3 +123,4 @@ fn loaded() -> bool {
 }
 
 rustler::init!("Elixir.Orbital.Astro.ForceModels.GravityField.Native");
+mod tides;
