@@ -60,8 +60,6 @@ defmodule Orbital.Timeline.Feedback do
     ReconciliationFields,
     ReconciliationLifecycleEvidence,
     ReconciliationOutcomeEvidence,
-    ReconciliationPlanEvidence,
-    ReconciliationRealizedIngressEvidence,
     ReconciliationTimingEvidence,
     RealizedFeedbackValidation,
     RealizedIdentity,
@@ -221,9 +219,7 @@ defmodule Orbital.Timeline.Feedback do
   def reconciliation(planned_activities, realized_activities, opts)
       when is_list(planned_activities) and is_list(realized_activities) and is_list(opts) do
     source = fn _pass, _revision -> Stream.map(realized_activities, &{&1, nil}) end
-    # Retaining every report row makes binary-triggered full sweeps more
-    # expensive than in the streaming fold. Allow more transient bytes here.
-    {report, rows} = reduce(planned_activities, source, [], &[&1 | &2], opts, 64)
+    {report, rows} = reduce(planned_activities, source, [], &[&1 | &2], opts)
     Map.put(report, "rows", Enum.sort_by(rows, & &1["activity_id"]))
   end
 
@@ -231,16 +227,13 @@ defmodule Orbital.Timeline.Feedback do
     do: raise(ArgumentError, "planned and realized activities must be lists")
 
   @doc false
-  def reduce(activities, source, initial, sink, opts),
-    do: reduce(activities, source, initial, sink, opts, 8)
-
-  defp reduce(activities, source, initial, sink, opts, binary_budget_mib) do
+  def reduce(activities, source, initial, sink, opts) do
     # Short-lived JSON chunks and canonical bytes can trigger binary heap
     # collections that repeatedly copy the entire live plan and index. Allow
     # transient binaries between collections without reserving a larger heap.
     {:garbage_collection, settings} = Process.info(self(), :garbage_collection)
     previous = settings[:min_bin_vheap_size]
-    floor = div(binary_budget_mib * 1024 * 1024, :erlang.system_info(:wordsize))
+    floor = div(64 * 1024 * 1024, :erlang.system_info(:wordsize))
 
     if previous < floor do
       Process.flag(:min_bin_vheap_size, floor)
@@ -276,7 +269,9 @@ defmodule Orbital.Timeline.Feedback do
       |> Stream.with_index(1)
       |> Enum.reduce({%{}, [], 0}, fn {{input, digest}, i}, {index, hashes, _} ->
         key = match_key(input, i, plan)
-        {Map.update(index, key, {1, i}, fn {n, _} -> {n + 1, i} end), [{digest, key} | hashes], i}
+
+        {Map.put(index, key, if(is_map_key(index, key), do: i, else: :single)),
+         [{digest, key} | hashes], i}
       end)
 
     specs = OperationalFeedbackSummary.trust_specs(operational_feedback_summary_config())
@@ -300,10 +295,10 @@ defmodule Orbital.Timeline.Feedback do
             raw = {input, i}
 
             case Map.fetch!(index, key) do
-              {1, _} ->
+              :single ->
                 {emit.(key, [matched_row(raw, plan)], acc), groups, rest}
 
-              {_, ^i} ->
+              ^i ->
                 {previous, groups} = Map.pop!(groups, key)
 
                 matches =
@@ -408,15 +403,16 @@ defmodule Orbital.Timeline.Feedback do
     Map.merge(Map.new(@frequencies, &{&1 <> "_counts", %{}}), Map.new(@totals, &{&1, 0}))
   end
 
+  @count_keys Enum.map(@frequencies, &{&1, &1 <> "_counts"})
   defp fold(row, {counts, summary, provenance, result}, specs, sink) do
     counts =
-      Enum.reduce(@frequencies, counts, fn key, acc ->
+      Enum.reduce(@count_keys, counts, fn {key, dest}, acc ->
         case row[key] do
           nil ->
             acc
 
           value ->
-            Map.update!(acc, key <> "_counts", &Map.update(&1, value, 1, fn n -> n + 1 end))
+            Map.update!(acc, dest, &Map.update(&1, value, 1, fn n -> n + 1 end))
         end
       end)
 
@@ -718,36 +714,59 @@ defmodule Orbital.Timeline.Feedback do
   @overridden @context_fields ++
                 ~w(activity_id activity_type scenario_id approval_status
     command_authority_status required_authority command_safety_status command_authorized command_safety_checked)
+  @overridden_keys Map.from_keys(@overridden, true)
   @factor_inputs ~w(contact_success_factor contact_success_factor_source throughput_model
     command_success_factor command_success_factor_source observation_success_factor
     observation_success_factor_source observation_success observation_result completed_fraction
     feedback_weight feedback_sample_weight sample_weight confidence_weight feedback_weight_source
     feedback_sample_weight_source sample_weight_source confidence_weight_source
-    maneuver_success_factor maneuver_success_factor_source) |> Map.from_keys(true)
+    maneuver_success_factor maneuver_success_factor_source)
   @volume_inputs ~w(collection_id collection product_id data_product_id product_ids data_product_ids
     payload_id payload instrument_id instrument planned_data_volume_mb data_volume_mb
     estimated_data_volume_mb estimated_storage_mb estimated_downlink_mb required_downlink_mb
-    estimated_throughput_mb throughput_model) |> Map.from_keys(true)
+    estimated_throughput_mb throughput_model)
+
+  @evidence_index Sparse.index(
+                    link: LinkContext.inputs(),
+                    operational: OperationalContext.inputs(),
+                    thermal: ThermalContext.inputs(),
+                    station: StationCalendarContext.inputs(),
+                    volume: @volume_inputs,
+                    factors:
+                      @factor_inputs ++
+                        ~w(contact_success contact_result command_success command_result maneuver_success maneuver_result),
+                    spacecraft: ~w(spacecraft_id satellite_id spacecraft satellite),
+                    resource: ~w(resource_id resource),
+                    priority: ~w(target_priority),
+                    maneuver: ~w(delta_v_km_s actual_delta_v_km_s executed_delta_v_km_s),
+                    uncertainty:
+                      ~w(execution_uncertainty maneuver_execution_uncertainty assumptions)
+                  )
 
   defp project_plan(activity, timeline_row) do
     activity_id = required_id!(activity, "id")
 
+    active = Sparse.families(activity, @evidence_index)
+
     shared =
-      link_context(activity)
-      |> Map.merge(station_calendar_context(activity))
-      |> Map.merge(activity_execution_uncertainty_context(activity))
-      |> Map.merge(operational_context(activity))
-      |> Map.merge(thermal_context(activity))
-      |> Map.merge(maneuver_delta_v_context(activity))
+      Sparse.include(active, :link, link_context(activity))
+      |> Map.merge(Sparse.include(active, :station, station_calendar_context(activity)))
       |> Map.merge(
-        if Sparse.present?(activity, @volume_inputs),
+        if is_map_key(active, :uncertainty) or activity["type"] == "impulsive_burn",
+          do: activity_execution_uncertainty_context(activity),
+          else: %{}
+      )
+      |> Map.merge(Sparse.include(active, :operational, operational_context(activity)))
+      |> Map.merge(Sparse.include(active, :thermal, thermal_context(activity)))
+      |> Map.merge(Sparse.include(active, :maneuver, maneuver_delta_v_context(activity)))
+      |> Map.merge(
+        if is_map_key(active, :volume),
           do: planned_product_context(activity),
           else: %{}
       )
 
     row =
-      timeline_row
-      |> Map.take(@planned_fields)
+      :maps.with(@planned_fields, timeline_row)
       |> Map.merge(
         Sparse.map(%{
           "normalized_status" => timeline_row["status"],
@@ -759,28 +778,36 @@ defmodule Orbital.Timeline.Feedback do
             timeline_row["starts_at_s"] || first_number(activity, ["starts_at_s", "start_s"]),
           "ends_at_s" =>
             timeline_row["ends_at_s"] || first_number(activity, ["ends_at_s", "end_s"]),
-          "spacecraft_id" => activity_spacecraft_id(activity),
-          "resource_id" => first_identifier(activity, ["resource_id", "resource"]),
+          "spacecraft_id" =>
+            if(is_map_key(active, :spacecraft), do: activity_spacecraft_id(activity)),
+          "resource_id" =>
+            if(is_map_key(active, :resource),
+              do: first_identifier(activity, ["resource_id", "resource"])
+            ),
           "target_priority" =>
-            first_number(activity, ["target_priority", ["metadata", "target_priority"]]),
+            if(is_map_key(active, :priority),
+              do: first_number(activity, ["target_priority", ["metadata", "target_priority"]])
+            ),
           "planned_data_volume_mb" => shared["data_volume_mb"],
           "estimated_throughput_mb" =>
-            first_number(activity, [
-              "estimated_throughput_mb",
-              "estimated_downlink_mb",
-              ["metadata", "estimated_throughput_mb"],
-              ["metadata", "estimated_downlink_mb"],
-              ["throughput_model", "estimated_throughput_mb"]
-            ])
+            if is_map_key(active, :volume) do
+              first_number(activity, [
+                "estimated_throughput_mb",
+                "estimated_downlink_mb",
+                ["metadata", "estimated_throughput_mb"],
+                ["metadata", "estimated_downlink_mb"],
+                ["throughput_model", "estimated_throughput_mb"]
+              ])
+            end
         })
       )
-      |> Map.merge(planned_factors(activity))
+      |> Map.merge(Sparse.include(active, :factors, planned_factors(activity)))
 
     # An absent source value also clears a normalized alias in this context.
     context =
       (timeline_row["activity_context"] || %{})
-      |> Map.drop(@overridden)
-      |> Map.merge(Map.take(row, @context_fields))
+      |> Map.reject(fn {key, v} -> is_nil(v) or is_map_key(@overridden_keys, key) end)
+      |> Map.merge(:maps.with(@context_fields, row))
       |> Map.merge(
         Sparse.map(%{
           "activity_id" => activity_id,
@@ -790,52 +817,46 @@ defmodule Orbital.Timeline.Feedback do
         })
       )
       |> Map.merge(shared)
-      |> compact_map()
 
     row |> Map.merge(shared) |> Map.put("source_activity_context", context)
   end
 
   defp planned_factors(activity) do
-    if Sparse.present?(activity, @factor_inputs) do
-      Sparse.map(%{
-        "contact_success_factor" =>
-          first_unit_interval_number(activity, [
-            "contact_success_factor",
-            ["metadata", "contact_success_factor"],
-            ["throughput_model", "contact_success_factor"]
-          ]),
-        "contact_success_factor_source" =>
-          Map.get(activity, "contact_success_factor_source") ||
-            get_in(activity, ["metadata", "contact_success_factor_source"]) ||
-            get_in(activity, ["throughput_model", "confidence_source"]),
-        "command_success_factor" =>
-          first_unit_interval_number(activity, [
-            "command_success_factor",
-            ["metadata", "command_success_factor"]
-          ]),
-        "command_success_factor_source" =>
-          Map.get(activity, "command_success_factor_source") ||
-            get_in(activity, ["metadata", "command_success_factor_source"]),
-        "observation_success_factor" => realized_observation_success_factor(activity),
-        "observation_success_factor_source" =>
-          realized_observation_success_factor_source(activity),
-        "observation_success" => Map.get(activity, "observation_success"),
-        "observation_result" =>
-          provider_result_artifact_value(Map.get(activity, "observation_result")),
-        "feedback_weight" => normalized_feedback_weight(activity),
-        "feedback_weight_source" => normalized_feedback_weight_source(activity),
-        "maneuver_success_factor" =>
-          first_unit_interval_number(activity, [
-            "maneuver_success_factor",
-            ["metadata", "maneuver_success_factor"]
-          ]),
-        "maneuver_success_factor_source" =>
-          Map.get(activity, "maneuver_success_factor_source") ||
-            get_in(activity, ["metadata", "maneuver_success_factor_source"])
-      })
-    else
-      %{}
-    end
+    Sparse.map(%{
+      "contact_success_factor" =>
+        first_unit_interval_number(activity, [
+          "contact_success_factor",
+          ["metadata", "contact_success_factor"],
+          ["throughput_model", "contact_success_factor"]
+        ]),
+      "contact_success_factor_source" =>
+        Map.get(activity, "contact_success_factor_source") ||
+          get_in(activity, ["metadata", "contact_success_factor_source"]) ||
+          get_in(activity, ["throughput_model", "confidence_source"]),
+      "command_success_factor" =>
+        first_unit_interval_number(activity, [
+          "command_success_factor",
+          ["metadata", "command_success_factor"]
+        ]),
+      "command_success_factor_source" =>
+        Map.get(activity, "command_success_factor_source") ||
+          get_in(activity, ["metadata", "command_success_factor_source"]),
+      "observation_success_factor" => realized_observation_success_factor(activity),
+      "observation_success_factor_source" => realized_observation_success_factor_source(activity),
+      "observation_success" => Map.get(activity, "observation_success"),
+      "observation_result" =>
+        provider_result_artifact_value(Map.get(activity, "observation_result")),
+      "feedback_weight" => normalized_feedback_weight(activity),
+      "feedback_weight_source" => normalized_feedback_weight_source(activity),
+      "maneuver_success_factor" =>
+        first_unit_interval_number(activity, [
+          "maneuver_success_factor",
+          ["metadata", "maneuver_success_factor"]
+        ]),
+      "maneuver_success_factor_source" =>
+        Map.get(activity, "maneuver_success_factor_source") ||
+          get_in(activity, ["metadata", "maneuver_success_factor_source"])
+    })
   end
 
   defp realized_row(activity, source_activity, invalid_sections) do
@@ -904,6 +925,9 @@ defmodule Orbital.Timeline.Feedback do
     do: RealizedFeedbackValidation.put_invalid_realized_feedback_sections(row, invalid_sections)
 
   defp realized_activity_context(id, planned_activity_id, timeline_id, status, activity) do
+    active = Sparse.families(activity, @evidence_index)
+    derivation = actual_data_rate_throughput_derivation(activity)
+
     Sparse.map(%{
       "activity_id" => planned_activity_id || id,
       "realized_activity_id" => id,
@@ -927,10 +951,27 @@ defmodule Orbital.Timeline.Feedback do
       "source_window_id" => Map.get(activity, "source_window_id"),
       "actual_starts_at_s" => first_number(activity, ["actual_starts_at_s"]),
       "actual_ends_at_s" => first_number(activity, ["actual_ends_at_s"]),
-      "actual_throughput_mb" => actual_throughput_mb(activity),
-      "actual_data_rate_throughput_derivation" =>
-        actual_data_rate_throughput_derivation(activity),
+      "actual_throughput_mb" =>
+        if(derivation,
+          do: derivation["actual_throughput_mb"],
+          else: ExecutionUncertainty.numeric_value(activity["actual_throughput_mb"])
+        ),
+      "actual_data_rate_throughput_derivation" => derivation,
       "actual_data_volume_mb" => actual_data_volume_mb(activity),
+      "reason" => Map.get(activity, "reason")
+    })
+    |> Map.merge(Sparse.include(active, :factors, realized_factors(activity)))
+    |> Map.merge(Sparse.include(active, :link, LinkContext.realized(activity)))
+    |> Map.merge(Sparse.include(active, :station, station_calendar_context(activity)))
+    |> Map.merge(ExecutionUncertainty.realized_context(activity))
+    |> Map.merge(Sparse.include(active, :operational, operational_context(activity)))
+    |> Map.merge(Sparse.include(active, :thermal, ThermalContext.realized(activity)))
+    |> Map.merge(realized_product_context(activity))
+    |> Map.merge(realized_provider_context(activity))
+  end
+
+  defp realized_factors(activity) do
+    Sparse.map(%{
       "contact_success" => Map.get(activity, "contact_success"),
       "contact_result" => provider_result_artifact_value(Map.get(activity, "contact_result")),
       "contact_success_factor" => realized_contact_success_factor(activity),
@@ -948,16 +989,8 @@ defmodule Orbital.Timeline.Feedback do
       "maneuver_success" => Map.get(activity, "maneuver_success"),
       "command_result" => provider_result_artifact_value(Map.get(activity, "command_result")),
       "maneuver_result" => provider_result_artifact_value(Map.get(activity, "maneuver_result")),
-      "completed_fraction" => normalized_completed_fraction(activity),
-      "reason" => Map.get(activity, "reason")
+      "completed_fraction" => normalized_completed_fraction(activity)
     })
-    |> Map.merge(LinkContext.realized(activity))
-    |> Map.merge(station_calendar_context(activity))
-    |> Map.merge(ExecutionUncertainty.realized_context(activity))
-    |> Map.merge(operational_context(activity))
-    |> Map.merge(ThermalContext.realized(activity))
-    |> Map.merge(realized_product_context(activity))
-    |> Map.merge(realized_provider_context(activity))
   end
 
   defp realized_activity_locked(activity) do
@@ -1208,8 +1241,6 @@ defmodule Orbital.Timeline.Feedback do
       @provider_result_map_value_keys,
       @realized_failure_statuses
     )
-    |> ReconciliationPlanEvidence.append(planned)
-    |> ReconciliationRealizedIngressEvidence.append(realized)
     |> ReconciliationTimingEvidence.append(planned, realized, timing_variance_threshold_s)
     |> ExecutionUncertainty.append(planned, realized)
     |> SuccessFactor.append(planned, realized)
@@ -1351,7 +1382,6 @@ defmodule Orbital.Timeline.Feedback do
   defp first_number(map, keys), do: Throughput.first_number(map, keys)
   defp planned_data_volume_mb(activity), do: Throughput.planned_data_volume_mb(activity)
   defp actual_data_volume_mb(activity), do: Throughput.actual_data_volume_mb(activity)
-  defp actual_throughput_mb(activity), do: Throughput.actual_throughput_mb(activity)
 
   defp actual_data_rate_throughput_derivation(activity),
     do: Throughput.actual_data_rate_throughput_derivation(activity)

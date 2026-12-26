@@ -115,6 +115,48 @@ defmodule Orbital.Timeline.Feedback.ReconciliationFields do
             end)
           )
 
+  @planned for(field <- ~w(
+    dependency_activity_ids dependency_timeline_ids exclusive_with_activity_ids
+    exclusive_with_timeline_ids scheduler_handoff_status scheduler_handoff_type
+    scheduler_handoff_id scheduler_handoff_contract has_scheduler_handoff
+    timeline_integrity_status timeline_integrity_issue_count
+    timeline_integrity_issue_types timeline_integrity_issues invalid_activity_input
+    invalid_activity_input_reason missing_dependency_activity_ids
+    missing_dependency_timeline_ids dependency_cycle_activity_ids
+    dependency_cycle_timeline_ids dependency_order_violation_activity_ids
+    dependency_order_violation_timeline_ids exclusivity_violation_activity_ids
+    exclusivity_violation_timeline_ids exclusivity_violation_group
+  ), into: %{}, do: {field, field})
+           |> Map.merge(%{
+             "required_operator_action" => "planned_operator_action",
+             "operator_action_reason" => "planned_operator_action_reason",
+             "superseded_required_operator_action" => "superseded_planned_operator_action",
+             "superseded_operator_action_reason" => "superseded_planned_operator_action_reason"
+           })
+  @realized for(field <- ~w(
+    realized_activity_id invalid_realized_feedback_input
+    invalid_realized_feedback_input_reason invalid_realized_feedback_sections
+    unsupported_realized_status invalid_scheduler_handoff invalid_scheduler_handoff_reason
+    source_scheduler_handoff
+  ), into: %{}, do: {field, field})
+            |> Map.merge(%{
+              "timeline_id" => "realized_timeline_id",
+              "source" => "realized_source",
+              "provider" => "realized_provider",
+              "source_quality" => "realized_source_quality",
+              "adapter" => "realized_adapter",
+              "adapter_version" => "realized_adapter_version",
+              "external_id" => "realized_external_id",
+              "schema_contract" => "realized_schema_contract",
+              "trust_boundary" => "realized_trust_boundary",
+              "received_at" => "realized_received_at",
+              "ingested_at" => "realized_ingested_at",
+              "provenance" => "realized_provenance"
+            })
+
+  @planned_rules Map.merge(@fields, @planned)
+  @realized_rules Map.merge(@fields, @realized)
+
   def append(pairs, planned, realized) do
     plan = planned || %{}
     actual = realized || %{}
@@ -131,7 +173,8 @@ defmodule Orbital.Timeline.Feedback.ReconciliationFields do
     pairs =
       :maps.fold(
         fn key, value, acc ->
-          case @fields do
+          case @planned_rules do
+            %{^key => dest} when is_binary(dest) -> put(acc, dest, value)
             %{^key => rule} -> project(acc, key, rule, value, Map.get(actual, key))
             _ -> acc
           end
@@ -142,7 +185,8 @@ defmodule Orbital.Timeline.Feedback.ReconciliationFields do
 
     :maps.fold(
       fn key, value, acc ->
-        case @fields do
+        case @realized_rules do
+          %{^key => dest} when is_binary(dest) -> put(acc, dest, value)
           %{^key => rule} when not is_map_key(plan, key) -> project(acc, key, rule, nil, value)
           _ -> acc
         end

@@ -267,7 +267,7 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackSummary do
 
   defp add_kind(acc, _, _, _), do: acc
 
-  defp put(acc, _, key, value, _) when key in [nil, ""] or value in [nil, "", %{}], do: acc
+  defp put(acc, _, key, value, _) when key in [nil, ""] or value in [nil, "", %{}, []], do: acc
 
   defp put(acc, field, key, value, w) do
     values = Map.fetch!(acc, field)

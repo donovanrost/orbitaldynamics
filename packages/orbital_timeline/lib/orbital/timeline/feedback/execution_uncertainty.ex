@@ -4,6 +4,13 @@ defmodule Orbital.Timeline.Feedback.ExecutionUncertainty do
 
   alias Orbital.Timeline.Feedback.ArtifactValue
 
+  def maneuver_delta_v_context(activity)
+      when not is_map_key(activity, "delta_v_km_s") and
+             not is_map_key(activity, "actual_delta_v_km_s") and
+             not is_map_key(activity, "executed_delta_v_km_s") and
+             not is_map_key(activity, "metadata"),
+      do: %{}
+
   def maneuver_delta_v_context(activity) do
     delta_context(maneuver_delta_v(activity))
   end
@@ -191,7 +198,8 @@ defmodule Orbital.Timeline.Feedback.ExecutionUncertainty do
     |> compact_map()
   end
 
-  defp row_context(nil), do: %{}
+  defp row_context(row) when is_nil(row) or not is_map_key(row, "execution_uncertainty_status"),
+    do: %{}
 
   defp row_context(row) do
     %{

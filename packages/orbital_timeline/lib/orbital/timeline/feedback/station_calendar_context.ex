@@ -61,7 +61,9 @@ defmodule Orbital.Timeline.Feedback.StationCalendarContext do
     station_contention_status station_reservation_expires_at_s station_reservation_id
     station_reservation_match_status station_reservation_status station_reserved_by
     throughput_model
-  ) |> Map.from_keys(true)
+  )
+
+  def inputs, do: @inputs
 
   def capacity_fraction_paths, do: @station_capacity_fraction_paths
   def capacity_percent_paths, do: @station_capacity_percent_paths
@@ -71,12 +73,6 @@ defmodule Orbital.Timeline.Feedback.StationCalendarContext do
   end
 
   def build(activity) do
-    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
-      do: project(activity),
-      else: %{}
-  end
-
-  defp project(activity) do
     capacity_context = station_capacity_context(activity)
 
     %{

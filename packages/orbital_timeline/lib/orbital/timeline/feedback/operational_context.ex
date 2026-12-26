@@ -24,15 +24,11 @@ defmodule Orbital.Timeline.Feedback.OperationalContext do
     required_escalation_authority roll_deg safety_checked safety_status sensor_axis
     sharpness_loss_fraction slew_angle_deg slew_rate_deg_s spacecraft_availability
     spacecraft_available storage_margin suppressed_activity_types yaw_deg
-  ) |> Map.from_keys(true)
+  )
+
+  def inputs, do: @inputs
 
   def build(activity, stable_id_validation) do
-    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
-      do: project(activity, stable_id_validation),
-      else: %{}
-  end
-
-  defp project(activity, stable_id_validation) do
     activity
     |> resource_context()
     |> Map.merge(pointing_context(activity, stable_id_validation))

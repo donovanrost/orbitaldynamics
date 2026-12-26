@@ -14,15 +14,11 @@ defmodule Orbital.Timeline.Feedback.LinkContext do
     link_margin_d_b link_margin_db link_protocol link_quality_status modulation modulation_scheme
     packet_loss_rate polarization protocol quality_status rf_band rf_status signal_to_noise_db
     snr_db symbol_lock symbol_locked
-  ) |> Map.from_keys(true)
+  )
+
+  def inputs, do: @inputs
 
   def realized(activity) do
-    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
-      do: project_realized(activity),
-      else: %{}
-  end
-
-  defp project_realized(activity) do
     activity
     |> Map.take(@realized_fields)
     |> Map.new(fn
@@ -41,12 +37,6 @@ defmodule Orbital.Timeline.Feedback.LinkContext do
   end
 
   def build(activity) do
-    if Orbital.Activity.Timeline.Sparse.present?(activity, @inputs),
-      do: project(activity),
-      else: %{}
-  end
-
-  defp project(activity) do
     %{
       "link_protocol" =>
         first_string(activity, [
