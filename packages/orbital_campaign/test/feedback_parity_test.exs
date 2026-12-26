@@ -6,23 +6,28 @@ defmodule Orbital.Campaign.FeedbackParityTest do
   alias Orbital.Timeline.Feedback
   alias Orbital.Timeline.Transitions.RevisionReplay
 
+  @tag :golden
   test "mixed inputs preserve canonical normalized rows, list reports and delivery order" do
-    plan = FeedbackCorpus.plan(256, true)
+    plan = FeedbackCorpus.evidence_plan()
     normalized = Normalize.normalize_activities(plan)
 
     assert FeedbackCorpus.digest(normalized) ==
-             "282c7cd8b51d3f2c455fb7ecd6a7cead2666f038f0e049aeaad59144210a1e47"
+             "c09b906c59e05d4f1c76d0df56d17ef77b41932e6123c2329e27d56e0a72a75d"
 
     revision = RevisionReplay.normalized_revision_id(normalized)
     manifest = FeedbackCorpus.manifest(plan, revision)
-    rows = FeedbackCorpus.delivery(256, revision, "bulk", true) |> Enum.to_list()
+    rows = FeedbackCorpus.evidence_delivery(revision)
     report = Feedback.reconciliation(plan, rows)
 
     assert FeedbackCorpus.report(report) ==
-             "f5d21e0172352952b5c174f2ad256784c2b7ac21283515cc1bd8230c4a9e60de"
+             "d1140a5ddaca1d38fff23ebc9890e6da842fa21b7137cfeebe3b92237d9939cf"
 
-    assert FeedbackCorpus.report(Feedback.reconciliation(plan, FeedbackCorpus.malformed(rows))) ==
-             "3f41f1091db44479850da8b00b9e4b9b5aac6650ea8a1c9b3d3ac9e488912cce"
+    {review_plan, review_rows} = FeedbackCorpus.review_inputs(plan, rows)
+
+    assert FeedbackCorpus.report(
+             Feedback.reconciliation(review_plan, FeedbackCorpus.malformed(review_rows))
+           ) ==
+             "9b7f7bc854e74194f1f4da09aefeea37f01a1a4c36441eba667e577418084890"
 
     reopen = fn -> Stream.map(rows, &(JSON.encode!(&1) <> "\n")) end
 
@@ -38,7 +43,7 @@ defmodule Orbital.Campaign.FeedbackParityTest do
     assert summary == Map.delete(report, "rows")
 
     assert FeedbackCorpus.finish(FeedbackCorpus.add(summary, hash)) ==
-             "067901d7e9a874cbdb6feb9e75ff79265959367b75e3fe18484d406f67522027"
+             "2a22ff3b772edda675b7ce8915708f8a85372c256e2c76c7a776fd85f6f82a3b"
   end
 
   test "metadata aliases, false and zero survive projection with integrity and timing checks" do

@@ -51,6 +51,123 @@ defmodule Orbital.Campaign.FeedbackCorpus do
     end
   end
 
+  # Exercise less frequent evidence in the golden corpus without changing
+  # the workload used for before/after scaling measurements.
+  def evidence_plan do
+    plan(256, true)
+    |> Enum.with_index(1)
+    |> Enum.map(fn {row, i} ->
+      extra =
+        case rem(i, 64) do
+          8 ->
+            %{
+              "station_calendar_entry_id" => "calendar",
+              "station_reservation_id" => "reservation",
+              "capacity_fraction" => 0.75,
+              "link_margin_db" => 4.5,
+              "carrier_lock" => true,
+              "throughput_model" => %{"estimated_throughput_mb" => 2.5, "data_rate_mbps" => 4.0}
+            }
+
+          9 ->
+            %{
+              "locked" => true,
+              "approval_status" => "approved",
+              "source_window" => %{"id" => "window", "type" => "observe"},
+              "temperature_c" => 24.0,
+              "max_operating_temperature_c" => 35.0
+            }
+
+          10 ->
+            %{
+              "scheduler_handoff" => %{
+                "activity_type" => "command",
+                "external_id" => "external",
+                "schema_contract" => "proposed_command.v2",
+                "provider" => "scheduler"
+              }
+            }
+
+          11 ->
+            %{
+              "execution_uncertainty" => %{
+                "timing_3sigma_s" => 2.0,
+                "delta_v_3sigma_km_s" => [0.01, 0.0, 0.0]
+              }
+            }
+
+          _ ->
+            %{}
+        end
+
+      Map.merge(row, extra)
+    end)
+  end
+
+  def evidence_delivery(revision) do
+    delivery(256, revision, "bulk", true)
+    |> Enum.with_index(1)
+    |> Enum.map(fn {row, i} ->
+      case rem(i, 64) do
+        8 ->
+          Map.merge(row, %{
+            "station_reservation_id" => "reservation",
+            "capacity_fraction" => 0.5,
+            "link_margin_db" => 3.0,
+            "carrier_lock" => false,
+            "link_quality_status" => "degraded"
+          })
+
+        9 ->
+          Map.put(row, "actual_temperature_c", 27.0)
+
+        11 ->
+          Map.put(row, "execution_uncertainty", %{
+            "timing_3sigma_s" => 1.5,
+            "source" => "navigation"
+          })
+
+        _ ->
+          row
+      end
+    end)
+  end
+
+  def review_inputs(plan, rows) do
+    typed =
+      Orbital.Activity.from_map!(%{
+        "id" => "typed",
+        "type" => "observe",
+        "target_id" => "object",
+        "starts_at_s" => 1,
+        "ends_at_s" => 4
+      })
+
+    command = %{
+      id: "atom",
+      type: "command",
+      starts_at_s: 6,
+      ends_at_s: 9,
+      metadata: %{locked: false}
+    }
+
+    observed = %{
+      id: "typed-run",
+      planned_activity_id: "typed",
+      status: "completed",
+      observation_result: %{outcome: "success"}
+    }
+
+    sent = %{
+      id: "command-run",
+      planned_activity_id: "atom",
+      status: "failed",
+      command_result: %{result: %{status: "failed"}}
+    }
+
+    {[typed, command | plan], [observed, sent | rows]}
+  end
+
   def manifest(plan, revision) do
     template =
       Orbital.Review.HandoffManifest.from_planned_activity(
