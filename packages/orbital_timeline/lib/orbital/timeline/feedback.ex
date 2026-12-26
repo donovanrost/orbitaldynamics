@@ -44,6 +44,7 @@ defmodule Orbital.Timeline.Feedback do
   }
 
   alias Orbital.Timeline
+  require Orbital.Activity.Timeline.Sparse, as: Sparse
 
   alias Orbital.Timeline.Feedback.{
     ActivityState,
@@ -694,7 +695,19 @@ defmodule Orbital.Timeline.Feedback do
   defp planned_row(activity, timeline_row) do
     activity_id = required_id!(activity, "id")
 
-    %{
+    shared =
+      link_context(activity)
+      |> Map.merge(station_calendar_context(activity))
+      |> Map.merge(activity_execution_uncertainty_context(activity))
+      |> Map.merge(operational_context(activity))
+      |> Map.merge(thermal_context(activity))
+      |> Map.merge(planned_product_context(activity))
+
+    Sparse.map(%{
+      "normalized_status" => timeline_row["status"],
+      "approval_status" => timeline_row["approval_status"],
+      "approved" => timeline_row["approved"],
+      "locked" => timeline_row["locked"],
       "id" => activity_id,
       "type" => Map.get(activity, "type"),
       "source_activity" => activity,
@@ -786,7 +799,8 @@ defmodule Orbital.Timeline.Feedback do
       "exclusivity_violation_timeline_ids" =>
         Map.get(timeline_row, "exclusivity_violation_timeline_ids"),
       "exclusivity_violation_group" => Map.get(timeline_row, "exclusivity_violation_group"),
-      "source_activity_context" => source_activity_context(activity_id, activity, timeline_row),
+      "source_activity_context" =>
+        source_activity_context(activity_id, activity, timeline_row, shared),
       "planned_data_volume_mb" => planned_data_volume_mb(activity),
       "estimated_throughput_mb" =>
         first_number(activity, [
@@ -796,14 +810,8 @@ defmodule Orbital.Timeline.Feedback do
           ["metadata", "estimated_downlink_mb"],
           ["throughput_model", "estimated_throughput_mb"]
         ])
-    }
-    |> Map.merge(link_context(activity))
-    |> Map.merge(station_calendar_context(activity))
-    |> Map.merge(activity_execution_uncertainty_context(activity))
-    |> Map.merge(operational_context(activity))
-    |> Map.merge(thermal_context(activity))
-    |> Map.merge(planned_product_context(activity))
-    |> compact_map()
+    })
+    |> Map.merge(shared)
   end
 
   defp realized_row(activity, source_activity, invalid_sections) do
@@ -870,7 +878,7 @@ defmodule Orbital.Timeline.Feedback do
   defp put_invalid_realized_feedback_sections(row, invalid_sections),
     do: RealizedFeedbackValidation.put_invalid_realized_feedback_sections(row, invalid_sections)
 
-  defp source_activity_context(activity_id, activity, timeline_row) do
+  defp source_activity_context(activity_id, activity, timeline_row, shared) do
     (Map.get(timeline_row, "activity_context") || %{})
     |> Map.merge(%{
       "activity_id" => activity_id,
@@ -916,13 +924,8 @@ defmodule Orbital.Timeline.Feedback do
         Map.get(activity, "maneuver_success_factor_source") ||
           get_in(activity, ["metadata", "maneuver_success_factor_source"])
     })
-    |> Map.merge(link_context(activity))
-    |> Map.merge(station_calendar_context(activity))
     |> Map.merge(maneuver_delta_v_context(activity))
-    |> Map.merge(activity_execution_uncertainty_context(activity))
-    |> Map.merge(operational_context(activity))
-    |> Map.merge(thermal_context(activity))
-    |> Map.merge(planned_product_context(activity))
+    |> Map.merge(shared)
     |> compact_map()
   end
 
@@ -1152,8 +1155,12 @@ defmodule Orbital.Timeline.Feedback do
     planned
     |> Enum.reject(&(Map.get(&1, "timeline_id") in [nil, ""]))
     |> Enum.group_by(& &1["timeline_id"])
-    |> Map.new(fn {timeline_id, planned_rows} ->
-      {timeline_id, Enum.sort_by(planned_rows, & &1["id"])}
+    |> Map.new(fn
+      {timeline_id, [row]} ->
+        {timeline_id, row["id"]}
+
+      {timeline_id, rows} ->
+        {timeline_id, ambiguous_timeline_match(timeline_id, Enum.sort_by(rows, & &1["id"]))}
     end)
   end
 
@@ -1177,12 +1184,8 @@ defmodule Orbital.Timeline.Feedback do
 
       is_binary(timeline_id) and Map.has_key?(planned_by_timeline_id, timeline_id) ->
         case Map.fetch!(planned_by_timeline_id, timeline_id) do
-          [planned_row] ->
-            {planned_row["id"], "timeline_id", nil}
-
-          planned_rows ->
-            {realized_id, "ambiguous_timeline_id",
-             ambiguous_timeline_match(timeline_id, planned_rows)}
+          id when is_binary(id) -> {id, "timeline_id", nil}
+          ambiguity -> {realized_id, "ambiguous_timeline_id", ambiguity}
         end
 
       Map.has_key?(planned_by_id, realized_id) ->

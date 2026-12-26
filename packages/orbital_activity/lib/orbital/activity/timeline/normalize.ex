@@ -681,6 +681,22 @@ defmodule Orbital.Activity.Timeline.Normalize do
     Map.merge(base, protection_fields(activity, status, opts))
   end
 
+  @doc false
+  def projected_protection_decision(planned, realized_status) do
+    status = realized_status || planned["normalized_status"]
+
+    %{
+      "activity_id" => planned["id"],
+      "timeline_id" => planned["timeline_id"],
+      "status" => status,
+      "approval_status" => planned["approval_status"],
+      "locked" => planned["locked"],
+      "approved" => planned["approved"],
+      "timeline_identity" => planned["timeline_identity"]
+    }
+    |> Map.merge(protection_fields(planned, status, []))
+  end
+
   defp protection_status(activity, opts) do
     opts
     |> Keyword.get(:realized_status, Orbital.Activity.Lifecycle.row_status(activity))

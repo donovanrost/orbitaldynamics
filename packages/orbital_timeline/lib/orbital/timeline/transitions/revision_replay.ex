@@ -145,16 +145,46 @@ defmodule Orbital.Timeline.Transitions.RevisionReplay do
     entries =
       rows
       |> Enum.map(fn row ->
-        row = Encoding.stringify_keys(row)
+        {row, bytes} = encode_row(row)
 
         {Map.get(row, "timeline_id", ""), Map.get(row, "activity_id", ""), Map.get(row, "id", ""),
-         IO.iodata_to_binary(Encoding.canonical_json(row))}
+         IO.iodata_to_binary(bytes)}
       end)
       |> Enum.sort()
       |> Enum.map_intersperse(?,, &elem(&1, 3))
 
     prefix <> Encoding.sha256_hex([?[, entries, ?]])
   end
+
+  # Normalized maps have string keys. Sort the pairs directly and let the
+  # standard encoder handle escaping, numbers and list traversal. Embedded
+  # caller terms still need the artifact scalar/key coercions.
+  defp encode_row(row) do
+    pairs = :maps.to_list(row)
+
+    if Enum.all?(pairs, fn {key, _} -> is_binary(key) end) and
+         Enum.all?(~w(timeline_id activity_id id), fn k -> is_binary(Map.get(row, k, "")) end) do
+      {row, :json.encode_key_value_list(:lists.keysort(1, pairs), &canonical/2)}
+    else
+      row = Encoding.stringify_keys(row)
+      {row, Encoding.canonical_json(row)}
+    end
+  end
+
+  defp canonical(%{} = map, encode) do
+    pairs = :maps.to_list(map)
+
+    if Enum.all?(pairs, fn {key, _} -> is_binary(key) end) do
+      :json.encode_key_value_list(:lists.keysort(1, pairs), encode)
+    else
+      Encoding.canonical_json(Encoding.stringify_keys(map))
+    end
+  end
+
+  defp canonical(nil, _), do: "null"
+  defp canonical(:null, _), do: "null"
+  defp canonical(value, _) when is_atom(value), do: Encoding.canonical_json(value)
+  defp canonical(value, encode), do: :json.encode_value(value, encode)
 
   defp validate_evidence(evidence) do
     required = %{

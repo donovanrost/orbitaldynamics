@@ -4,7 +4,11 @@ defmodule Orbital.Timeline.Feedback.ArtifactValue do
   def present_string?(value), do: is_binary(value) and value != ""
 
   def stringify_keys(%{} = map) do
-    Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
+    if json_object?(map) do
+      map
+    else
+      Map.new(map, fn {key, value} -> {encode_key(key), stringify_keys(value)} end)
+    end
   end
 
   def stringify_keys(values) when is_list(values), do: Enum.map(values, &stringify_keys/1)
@@ -72,6 +76,16 @@ defmodule Orbital.Timeline.Feedback.ArtifactValue do
   def maybe_put(map, _key, nil), do: map
   def maybe_put(map, _key, []), do: map
   def maybe_put(map, key, value), do: Map.put(map, key, value)
+
+  # JSON input and already projected activities have canonical keys and
+  # scalars. Keep their subtrees shared, including the source evidence.
+  defp json_object?(map) do
+    :maps.fold(fn key, value, ok -> ok and is_binary(key) and json_value?(value) end, true, map)
+  end
+
+  defp json_value?(%{} = map), do: json_object?(map)
+  defp json_value?(values) when is_list(values), do: Enum.all?(values, &json_value?/1)
+  defp json_value?(value), do: not is_atom(value) or value in [true, false, nil]
 
   defp encode_key(key) when is_atom(key), do: Atom.to_string(key)
   defp encode_key(key), do: key

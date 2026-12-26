@@ -32,36 +32,36 @@ defmodule Orbital.Timeline.Feedback.ReconciliationLifecycleEvidence do
 
   defp feedback_status_transition(nil, nil), do: nil
 
-  defp feedback_status_transition(planned, realized) do
+  defp feedback_status_transition(%{"invalid_activity_input" => true} = planned, realized) do
     Timeline.status_transition(
-      value(planned, "source_activity"),
-      realized_source_activity_for_transition(realized)
+      planned["source_activity"],
+      if(realized, do: Map.put(realized["source_activity"], "status", realized["status"]))
     )
   end
 
-  defp realized_source_activity_for_transition(nil), do: nil
-
-  defp realized_source_activity_for_transition(%{} = realized) do
-    case value(realized, "source_activity") do
-      %{} = source_activity -> Map.put(source_activity, "status", value(realized, "status"))
-      source_activity -> source_activity
-    end
+  defp feedback_status_transition(planned, realized) do
+    Orbital.Activity.Timeline.Lifecycle.TransitionPolicy.build(
+      "status",
+      value(planned, "normalized_status"),
+      value(realized, "status")
+    )
   end
 
   defp feedback_protection_decision(nil, _realized), do: nil
-
   defp feedback_protection_decision(%{"invalid_activity_input" => true}, _realized), do: nil
 
-  defp feedback_protection_decision(planned, realized) do
-    opts =
-      case value(realized, "status") do
-        nil -> []
-        status -> [realized_status: status]
-      end
+  defp feedback_protection_decision(
+         %{"source_activity" => %{"invalid_activity_input" => true} = source},
+         _
+       ) do
+    Timeline.protection_decision(source)
+  end
 
-    planned
-    |> value("source_activity")
-    |> Timeline.protection_decision(opts)
+  defp feedback_protection_decision(planned, realized) do
+    Orbital.Activity.Timeline.Normalize.projected_protection_decision(
+      planned,
+      value(realized, "status")
+    )
   end
 
   defp feedback_source_activity_context(nil), do: nil
