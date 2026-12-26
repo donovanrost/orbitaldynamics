@@ -60,6 +60,27 @@ scenario. An ordinary study manifest with `"propagator": "sgp4"` accepts a
 two- or three-line string in the scenario's `tle` field. It derives the starting
 Cartesian state from those elements. Maneuvers are unsupported.
 
+## Comparing linked providers
+
+`Orbital.Sgp4.Disagreement.compare(links, left_id, right_id, epoch, opts)`
+compares distinct linked primary IDs inside the [identity overlay](../orbital_orbit_data/README.md#cross-provider-identity-links)
+window. It includes unsafe groups for inspection and returns their safety reasons.
+All deltas are right minus left. Source epoch kinds distinguish GP elements, OEM
+creation and Cartesian state time. Metadata differences use only retained fields.
+
+The default frame is TEME. GCRF and Earth inertial J2000 are also accepted.
+Pass `frame:` and `policy:` as for `Batch.grid/2`.
+The result reports position and velocity vectors and norms in km and km/s.
+RTN projects those same differences onto the left state's radial, transverse
+and normal axes without a rotating-frame derivative term. Missing coverage and propagation failures remain visible.
+A Cartesian state is usable only at its own instant in its own frame.
+
+Only supplied, simultaneous covariance matrices with matching common frame labels
+yield a signed position-block difference and both traces in km². Object-local
+frames have different axes even when labels match. Inspect the frame and time
+offsets for unavailable comparisons. There is no covariance transport or assumption
+of independent provider errors.
+
 ## Propagating a packed catalog
 
 Prepare one grid for all tiles. Pass the element block from
