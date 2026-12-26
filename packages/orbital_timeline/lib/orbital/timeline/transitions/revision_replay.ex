@@ -139,38 +139,46 @@ defmodule Orbital.Timeline.Transitions.RevisionReplay do
 
   def normalized_revision_id(rows), do: content_id(@revision_id_prefix, rows)
 
-  # The canonical bytes break identity ties and are also the digest input.
-  # Encode each row once and avoid constructing a second tree of JSON iodata.
+  # Only identity ties need their encoded bytes for ordering. Stream the
+  # other rows into the digest instead of retaining an encoded copy of the plan.
   defp content_id(prefix, rows) do
-    entries =
-      rows
-      |> Enum.map(fn row ->
-        {row, bytes} = encode_row(row)
+    sorted = :lists.keysort(1, Enum.map(rows, &entry/1))
+    hash = :crypto.hash_update(:crypto.hash_init(:sha256), "[")
+    digest = hash_rows(sorted, hash, []) |> :crypto.hash_update("]") |> :crypto.hash_final()
+    prefix <> Base.encode16(digest, case: :lower)
+  end
 
-        {Map.get(row, "timeline_id", ""), Map.get(row, "activity_id", ""), Map.get(row, "id", ""),
-         IO.iodata_to_binary(bytes)}
-      end)
+  defp entry(row) do
+    row =
+      if is_struct(row) or not Enum.all?(Map.keys(row), &is_binary/1) or
+           not Enum.all?(~w(timeline_id activity_id id), fn key ->
+             is_binary(Map.get(row, key, ""))
+           end), do: Encoding.stringify_keys(row), else: row
+
+    {{Map.get(row, "timeline_id", ""), Map.get(row, "activity_id", ""), Map.get(row, "id", "")},
+     row}
+  end
+
+  defp hash_rows([], hash, _), do: hash
+
+  defp hash_rows([{key, _}, {other, _} | _] = rows, hash, separator) when key == other do
+    {ties, tail} = Enum.split_while(rows, fn {id, _} -> id == key end)
+
+    bytes =
+      ties
+      |> Enum.map(fn {_, row} -> IO.iodata_to_binary(canonical(row, &canonical/2)) end)
       |> Enum.sort()
-      |> Enum.map_intersperse(?,, &elem(&1, 3))
+      |> Enum.intersperse(?,)
 
-    prefix <> Encoding.sha256_hex([?[, entries, ?]])
+    hash_rows(tail, :crypto.hash_update(hash, [separator, bytes]), ?,)
   end
 
-  # Normalized maps have string keys. Sort the pairs directly and let the
-  # standard encoder handle escaping, numbers and list traversal. Embedded
-  # caller terms still need the artifact scalar/key coercions.
-  defp encode_row(row) do
-    pairs = :maps.to_list(row)
-
-    if Enum.all?(pairs, fn {key, _} -> is_binary(key) end) and
-         Enum.all?(~w(timeline_id activity_id id), fn k -> is_binary(Map.get(row, k, "")) end) do
-      {row, :json.encode_key_value_list(:lists.keysort(1, pairs), &canonical/2)}
-    else
-      row = Encoding.stringify_keys(row)
-      {row, Encoding.canonical_json(row)}
-    end
+  defp hash_rows([{_, row} | tail], hash, separator) do
+    hash_rows(tail, :crypto.hash_update(hash, [separator, canonical(row, &canonical/2)]), ?,)
   end
 
+  # Sort binary keys directly. Embedded caller terms still need the artifact
+  # scalar and key coercions before encoding.
   defp canonical(%{} = map, encode) do
     pairs = :maps.to_list(map)
 

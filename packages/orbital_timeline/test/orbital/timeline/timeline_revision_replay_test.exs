@@ -3,6 +3,35 @@ defmodule Orbital.Timeline.TimelineRevisionReplayTest do
 
   alias Orbital.Timeline
 
+  test "revision breaks identity ties by canonical bytes, including nested caller values" do
+    alias Orbital.Artifact.Encoding
+    alias Orbital.Timeline.Transitions.RevisionReplay
+
+    rows = [
+      %{"id" => "a", "detail" => [%{value: :ok, date: ~D[2024-01-02]}]},
+      %{id: "a", detail: [%{"escaped" => "λ\n\"\\", "flag" => false}]},
+      %{"id" => "a", "detail" => [nil, :null, 3.5]},
+      %{"timeline_id" => "later"},
+      %{"activity_id" => 1.0, "id" => "b"},
+      %{"activity_id" => 1, "id" => "b"}
+    ]
+
+    for input <- [[], rows, Enum.reverse(rows), rows ++ rows] do
+      bytes =
+        input
+        |> Enum.map(&Encoding.stringify_keys/1)
+        |> Enum.map(fn row ->
+          {Map.get(row, "timeline_id", ""), Map.get(row, "activity_id", ""),
+           Map.get(row, "id", ""), IO.iodata_to_binary(Encoding.canonical_json(row))}
+        end)
+        |> Enum.sort()
+        |> Enum.map_intersperse(?,, &elem(&1, 3))
+
+      assert RevisionReplay.normalized_revision_id(input) ==
+               "timeline_revision.sha256:" <> Encoding.sha256_hex([?[, bytes, ?]])
+    end
+  end
+
   test "identical replay returns the same named replacement revision" do
     {source, replacement} = timeline_pair()
     opts = [source: "timeline_revision_replay", timeline_revision?: true]
