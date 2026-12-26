@@ -2,7 +2,7 @@ defmodule Orbital.Astro.ForceModels.ThirdBody do
   @moduledoc """
   Differential Newtonian gravity for an ordered list of geometric ephemerides.
   Configure each body as `{positions, gm_km3_s2, source_label}`, using a shared
-  EME2000 SPK position handle or an `AnalyticSun` struct. The observer must be
+  EME2000 ephemeris position handle or an `AnalyticSun` struct. The observer must be
   the scenario centre. No light-time or aberration correction is applied.
   """
   @behaviour Orbital.Astro.ForceModels.Force
@@ -83,6 +83,7 @@ defmodule Orbital.Astro.ForceModels.ThirdBody do
             gm_km3_s2: gm,
             gm_source: source
           }
+          |> Ephemeris.describe_source(pos)
         end)
     }
   end

@@ -1,6 +1,7 @@
 defmodule Orbital.Astro.Environment.Ephemeris do
   @moduledoc """
-  Geometric target-minus-observer states from a caller-supplied type 2 or 3 SPK.
+  Geometric target-minus-observer states from prepared Chebyshev records.
+  Sources include caller-supplied type 2 or 3 SPK files and bounded analytic Sun and Moon fits.
   Load a path or `{:binary, bytes}`, then prepare an inclusive pair/window.
   Numeric queries use TDB seconds past J2000. Distances are km and speeds km/s.
   ICRF-aligned axes are independent of the choice of origin.
@@ -31,6 +32,12 @@ defmodule Orbital.Astro.Environment.Ephemeris do
 
   def load(source, opts \\ []), do: DAF.load(source, opts)
 
+  @doc false
+  def describe_source(record, %__MODULE__{provenance: %{"kind" => "analytic"} = p}),
+    do: Map.put(record, :provenance, p)
+
+  def describe_source(record, _), do: record
+
   def body_name(id),
     do:
       Enum.find_value(@ids, Integer.to_string(id), fn {name, i} ->
@@ -42,14 +49,9 @@ defmodule Orbital.Astro.Environment.Ephemeris do
     outputs = Keyword.get(opts, :outputs, :state)
     conversion = Keyword.get(opts, :time_options, [])
 
-    with :ok <- window_options(conversion, start, stop),
-         {:ok, target} <- id(target),
+    with {:ok, target} <- id(target),
          {:ok, observer} <- id(observer),
-         {:ok, a} <- Epoch.convert(start, :tdb, conversion),
-         {:ok, b} <- Epoch.convert(stop, :tdb, conversion) do
-      lo = Epoch.to_seconds(a)
-      hi = Epoch.to_seconds(b)
-
+         {:ok, lo, hi} <- window({start, stop}, conversion) do
       if lo <= hi and axes in [:icrf, :eci_j2000] and outputs in [:position, :state] do
         DAF.with_records(kernel, fn read ->
           spans = Chain.pieces(kernel.segments, target, observer, lo, hi)
@@ -102,6 +104,14 @@ defmodule Orbital.Astro.Environment.Ephemeris do
         {:error, :invalid_ephemeris_configuration}
       end
     end
+  end
+
+  @doc false
+  def window({start, stop}, conversion) do
+    with :ok <- window_options(conversion, start, stop),
+         {:ok, a} <- Epoch.convert(start, :tdb, conversion),
+         {:ok, b} <- Epoch.convert(stop, :tdb, conversion),
+         do: {:ok, Epoch.to_seconds(a), Epoch.to_seconds(b)}
   end
 
   defp window_options(options, start, stop) do

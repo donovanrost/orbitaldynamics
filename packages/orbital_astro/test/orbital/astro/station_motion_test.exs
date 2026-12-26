@@ -238,6 +238,15 @@ defmodule Orbital.Astro.StationMotionTest do
       )
 
     assert error(c.velocity_m_s, V.scale(diff, 1 / 60)) < 1.0e-7
+    {:ok, as} = Orbital.Astro.Environment.AnalyticSun.prepare(window)
+    {:ok, am} = Orbital.Astro.Environment.AnalyticMoon.prepare(window)
+
+    [{:ok, analytic}] =
+      StationMotion.evaluate(%{config | sun: as, moon: am}, [{site, t}], %{frame_policy: tl})
+
+    assert error(c.displacement_m, analytic.displacement_m) < 0.0002
+    assert error(c.velocity_m_s, analytic.velocity_m_s) < 1.0e-7
+
     pole = %{models: [:pole]}
 
     assert [{:error, :measured_eop_required}] =

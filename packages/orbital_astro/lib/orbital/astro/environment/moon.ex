@@ -1,7 +1,7 @@
 defmodule Orbital.Astro.Environment.Moon do
   @moduledoc """
   Geometric Earth-to-Moon positions and closed position balls in EME2000 km.
-  Numeric epochs use the attached scene scale. Bounds cover the supplied SPK
+  Numeric epochs use the attached scene scale. Bounds cover the selected Chebyshev
   interpolant, not ephemeris error or apparent-place corrections.
   """
   alias Orbital.Astro.Environment.{Ephemeris, EphemerisTime, Shadow}

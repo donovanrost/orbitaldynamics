@@ -61,6 +61,18 @@ defmodule Orbital.Astro.Environment.Ephemeris.Segment do
     {init, step, first, List.to_tuple(records)}
   end
 
+  # Coefficients already expressed on the requested axes, in ascending order.
+  def fitted_record(mid, radius, [x, y, z], outputs) do
+    velocity =
+      if outputs == :state do
+        pack(derivative(x, radius), derivative(y, radius), derivative(z, radius), :icrf, 1)
+      else
+        <<>>
+      end
+
+    {mid, radius, pack(x, y, z, :icrf, 1), velocity}
+  end
+
   # b[k-1] = b[k+1] + 2*k*a[k], with the constant term halved.
   defp derivative([_], _), do: [0.0]
 

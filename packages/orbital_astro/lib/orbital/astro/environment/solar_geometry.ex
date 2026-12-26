@@ -64,7 +64,11 @@ defmodule Orbital.Astro.Environment.SolarGeometry do
     %{
       scale: p.scale,
       leap_seconds_sha256: if(p.scale == :utc, do: LeapSeconds.dataset(p.leap_seconds).sha256),
-      positions: Enum.map(handles(p), &Map.take(&1, [:identity, :observer, :axes, :target])),
+      positions:
+        Enum.map(
+          handles(p),
+          &Ephemeris.describe_source(Map.take(&1, [:identity, :observer, :axes, :target]), &1)
+        ),
       earth_radius_km: p.earth_radius_km,
       sun_radius_km: Shadow.sun_radius_km(),
       moon_radius_km: Shadow.moon_radius_km(),

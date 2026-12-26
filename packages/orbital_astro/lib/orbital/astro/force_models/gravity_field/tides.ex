@@ -141,7 +141,11 @@ defmodule Orbital.Astro.ForceModels.GravityField.Tides do
 
     sources =
       for {h, gm, label} <- bodies,
-          do: %{target: h.target, positions: h.identity, gm_km3_s2: gm, gm_source: label}
+          do:
+            Ephemeris.describe_source(
+              %{target: h.target, positions: h.identity, gm_km3_s2: gm, gm_source: label},
+              h
+            )
 
     {bodies, offset, step2,
      %{

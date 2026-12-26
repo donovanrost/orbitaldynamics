@@ -43,7 +43,7 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
             if p.target == 10 and p.observer != 10, do: ["sun_direction"], else: []
 
         {:ok,
-         Map.merge(capabilities(), %{
+         Map.merge(base(p), %{
            "coverage" => %{"time_scale" => "tdb", "starts_at_s" => p.lo, "ends_at_s" => p.hi},
            "supported_bodies" => [Ephemeris.body_name(p.observer)],
            "supported_frames" => [Atom.to_string(p.axes)],
@@ -83,7 +83,7 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
         vector ->
           {:ok,
            %{
-             "provider_id" => @provider_id,
+             "provider_id" => provider_id(p),
              Atom.to_string(kind) => Tuple.to_list(vector),
              "target" => p.target,
              "observer" => p.observer,
@@ -97,6 +97,29 @@ defmodule Orbital.Astro.Environment.EphemerisProvider do
       {:error, _} = error -> error
       _ -> {:error, :missing_prepared_ephemeris}
     end
+  end
+
+  defp provider_id(%{provenance: %{"kind" => "analytic", "model" => model}}),
+    do: "environment.provider.ephemeris." <> model
+
+  defp provider_id(_), do: @provider_id
+
+  defp base(%{provenance: %{"kind" => "analytic"} = source} = p) do
+    capabilities()
+    |> Map.merge(Map.take(source, ~w(model source)))
+    |> Map.merge(%{
+      "id" => provider_id(p),
+      "known_limits" =>
+        Map.get(source, "known_limits", [
+          "Geometric analytic fit. DE440 errors are sampled maxima, not guarantees."
+        ])
+    })
+  end
+
+  defp base(_), do: capabilities()
+
+  defp provenance(%{provenance: %{"kind" => "analytic"} = source}, model) do
+    if model, do: Map.put(source, "tdb_model", model), else: source
   end
 
   defp provenance(p, model) do

@@ -262,6 +262,19 @@ defmodule Orbital.Astro.ForceModels.TidalGravityTest do
      [coefficient_epoch: @epoch, solid: solid, solid_pole: true, ocean: table, ocean_pole: d]}
   end
 
+  test "solid tides accept fitted positions for both bodies" do
+    {base, s, _} = fixture()
+    epoch = s.initial_state.epoch
+    window = {Epoch.add(epoch, -1200), Epoch.add(epoch, 1200)}
+    {:ok, sun} = Orbital.Astro.Environment.AnalyticSun.prepare(window, outputs: :position)
+    {:ok, moon} = Orbital.Astro.Environment.AnalyticMoon.prepare(window, outputs: :position)
+    [gs, gm] = @gm
+    solid = [sun: {sun, gs, "reference"}, moon: {moon, gm, "reference"}]
+    {:ok, p} = GravityField.prepare([tides: [coefficient_epoch: @epoch, solid: solid]] ++ base, s)
+    assert Enum.all?(p.description.tides.solid.bodies, &(&1.provenance["kind"] == "analytic"))
+    assert Vector3.norm(GravityField.acceleration(p, @time, @pos, nil, nil)) > 0
+  end
+
   test "explicit epoch, permanent tide and provenance" do
     {base, s, t} = fixture()
 

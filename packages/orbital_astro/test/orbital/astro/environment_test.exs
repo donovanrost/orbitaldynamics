@@ -44,7 +44,8 @@ defmodule Orbital.Astro.EnvironmentTest do
                "interpolation" => "analytic_single_scale_height",
                "network_access" => false
              },
-             %{"id" => "environment.provider.ephemeris.spk", "network_access" => false}
+             %{"id" => "environment.provider.ephemeris.spk", "network_access" => false},
+             %{"id" => "environment.provider.ephemeris.analytic_moon", "network_access" => false}
            ] = Environment.provider_capabilities()
 
     assert Enum.all?(Environment.provider_capabilities(), fn capability ->

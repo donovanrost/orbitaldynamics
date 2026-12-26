@@ -1,6 +1,6 @@
 defmodule Orbital.Astro.Tides.Bodies do
   @moduledoc """
-  Sample Earth-centred geometric Sun and Moon SPK states in ITRF (km, km/s).
+  Sample Earth-centred geometric Sun and Moon ephemeris states in ITRF (km, km/s).
   The prepared transform maps ITRF into GCRF or EME2000 at the sample epoch.
   """
   alias Orbital.Astro.{EarthOrientation, Environment.Ephemeris, FrameTransform.Prepared}

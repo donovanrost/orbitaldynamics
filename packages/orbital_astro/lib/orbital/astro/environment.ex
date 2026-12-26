@@ -28,7 +28,8 @@ defmodule Orbital.Astro.Environment do
       ConstantEarthRotationProvider.capabilities(),
       TabularEarthOrientationProvider.capabilities(),
       ExponentialAtmosphereProvider.capabilities(),
-      EphemerisProvider.capabilities()
+      EphemerisProvider.capabilities(),
+      Orbital.Astro.Environment.AnalyticMoon.capabilities()
     ]
   end
 

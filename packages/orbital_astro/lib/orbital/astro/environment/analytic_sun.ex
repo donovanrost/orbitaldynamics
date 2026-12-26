@@ -99,6 +99,29 @@ defmodule Orbital.Astro.Environment.AnalyticSun do
     do: %{"provider_id" => @provider_id, "frame" => "eci_j2000", kind => Tuple.to_list(vec)}
 
   def position(%__MODULE__{}, t) when is_number(t) and t >= @lo and t <= @hi do
+    evaluate(t)
+  end
+
+  def position(%__MODULE__{}, t), do: {:error, {:outside_ephemeris_coverage, 10, 399, t}}
+
+  @doc "Prepare a geometric Sun position or state on EME2000 axes for a pair of Epochs."
+  def prepare(window, opts \\ []) do
+    provenance =
+      Map.take(capabilities(), ~w(model source coverage known_limits))
+      |> Map.put("kind", "analytic")
+
+    # Align records with the annual basis changes.
+    Orbital.Astro.Environment.Ephemeris.Analytic.prepare(
+      10,
+      provenance,
+      window,
+      opts,
+      {div(@year_s, 16), 10},
+      &evaluate/1
+    )
+  end
+
+  defp evaluate(t) do
     centuries = t / 3_155_760_000
     m = 2 * :math.pi() * (0.9931267 + 99.9973583 * centuries)
 
@@ -119,8 +142,6 @@ defmodule Orbital.Astro.Environment.AnalyticSun do
     {component(a, b, c, d, 0, x, y, fraction), component(a, b, c, d, 1, x, y, fraction),
      component(a, b, c, d, 2, x, y, fraction)}
   end
-
-  def position(%__MODULE__{}, t), do: {:error, {:outside_ephemeris_coverage, 10, 399, t}}
 
   defp component(a, b, c, d, i, x, y, f) do
     u = elem(a, i)
