@@ -34,21 +34,21 @@ defmodule Orbital.Activity.Timeline.Normalize.FieldValuePolicy do
     end)
   end
 
-  def first_value(activity, keys) do
-    Enum.find_value(keys, fn key ->
-      metadata = Map.get(activity, "metadata") || Map.get(activity, :metadata) || %{}
+  def first_value(activity, [key | keys]) do
+    case lookup(activity, key) do
+      value when value in [nil, false] -> first_value(activity, keys)
+      value -> value
+    end
+  end
 
-      case fetch_field(activity, key) do
-        {:ok, value} when not is_nil(value) ->
-          value
+  def first_value(_, []), do: nil
 
-        _value ->
-          case fetch_field(metadata, key) do
-            {:ok, value} -> value
-            :error -> nil
-          end
-      end
-    end)
+  defp lookup(activity, key) do
+    case activity do
+      %{^key => value} when not is_nil(value) -> value
+      %{"metadata" => %{^key => value}} -> value
+      _ -> nil
+    end
   end
 
   def first_number(activity, keys) do

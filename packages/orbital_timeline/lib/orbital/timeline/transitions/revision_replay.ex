@@ -92,10 +92,8 @@ defmodule Orbital.Timeline.Transitions.RevisionReplay do
       "identity_scheme" => @identity_scheme,
       "canonicalization" => @canonicalization,
       "prior_revision_id" => revision_id(source_activities, opts),
-      "transition_batch_id" =>
-        content_id(@batch_id_prefix, canonical_timeline_order(applications)),
-      "replacement_revision_id" =>
-        content_id(@revision_id_prefix, canonical_timeline_order(selected_activities))
+      "transition_batch_id" => content_id(@batch_id_prefix, applications),
+      "replacement_revision_id" => content_id(@revision_id_prefix, selected_activities)
     }
   end
 
@@ -133,27 +131,30 @@ defmodule Orbital.Timeline.Transitions.RevisionReplay do
   def replay_evidence(_value),
     do: invalid_evidence("transition_application_report_must_be_an_object", "$")
 
-  defp revision_id(activities, opts) do
+  def revision_id(activities, opts \\ []) do
     activities
     |> Orbital.Activity.Timeline.Normalize.normalize_activities(opts)
-    |> canonical_timeline_order()
-    |> then(&content_id(@revision_id_prefix, &1))
+    |> normalized_revision_id()
   end
 
-  defp canonical_timeline_order(rows) do
-    rows
-    |> Enum.map(&Encoding.stringify_keys/1)
-    |> Enum.sort_by(fn row ->
-      {
-        Map.get(row, "timeline_id", ""),
-        Map.get(row, "activity_id", ""),
-        Map.get(row, "id", ""),
-        IO.iodata_to_binary(Encoding.canonical_json(row))
-      }
-    end)
-  end
+  def normalized_revision_id(rows), do: content_id(@revision_id_prefix, rows)
 
-  defp content_id(prefix, value), do: prefix <> Encoding.content_digest(value)
+  # The canonical bytes break identity ties and are also the digest input.
+  # Encode each row once and avoid constructing a second tree of JSON iodata.
+  defp content_id(prefix, rows) do
+    entries =
+      rows
+      |> Enum.map(fn row ->
+        row = Encoding.stringify_keys(row)
+
+        {Map.get(row, "timeline_id", ""), Map.get(row, "activity_id", ""), Map.get(row, "id", ""),
+         IO.iodata_to_binary(Encoding.canonical_json(row))}
+      end)
+      |> Enum.sort()
+      |> Enum.map_intersperse(?,, &elem(&1, 3))
+
+    prefix <> Encoding.sha256_hex([?[, entries, ?]])
+  end
 
   defp validate_evidence(evidence) do
     required = %{

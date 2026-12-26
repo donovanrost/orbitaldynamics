@@ -123,13 +123,13 @@ defmodule Orbital.Artifact.Spec.Validator do
   # Marks issues found inside a nested/contract value (not the "must be a map" on the field).
   defp tag_nested(issues), do: Enum.map(issues, &Map.put(&1, @nested_tag, true))
 
-  defp semantic(%Spec{module: module, fields: fields}, artifact, path) do
+  defp semantic(%Spec{module: module, fields: fields, checked_fields: checked}, artifact, path) do
     own =
       if function_exported?(module, :semantic_checks, 2),
         do: module.semantic_checks(artifact, path),
         else: []
 
-    own ++ field_checks(fields, artifact, path)
+    own ++ field_checks((module && checked) || fields, artifact, path)
   end
 
   # Per-field semantic checks (`check: {module, function, args}`): the function receives the
@@ -147,6 +147,47 @@ defmodule Orbital.Artifact.Spec.Validator do
   defp object_issues(_spec, value, path, context, _mode)
        when not is_map(value) or is_struct(value),
        do: [Spec.issue(path, not_object_message(context))]
+
+  # Compiled declarations index sparse objects by their supplied keys. Only
+  # failing fields need sorting to preserve declaration-order diagnostics.
+  # A caller may project a declaration onto a nested object by clearing
+  # its module and replacing its fields. Such inline specs have no index.
+  defp object_issues(%Spec{module: module, field_index: index} = spec, map, path, _, mode)
+       when not is_nil(module) and is_map(index) do
+    {invalid, unknown} =
+      :maps.fold(
+        fn key, value, {invalid, unknown} = acc ->
+          case index do
+            %{^key => {position, field}} ->
+              case present_issues(field, value, path, spec.catalog, mode) do
+                [] -> acc
+                errors -> {[{position, errors} | invalid], unknown}
+              end
+
+            _ when spec.closed ->
+              {invalid, [key | unknown]}
+
+            _ ->
+              acc
+          end
+        end,
+        {[], []},
+        map
+      )
+
+    invalid =
+      Enum.reduce(spec.required_fields, invalid, fn field, acc ->
+        if required?(field, mode) and not Map.has_key?(map, field.name) do
+          {position, _} = Map.fetch!(index, field.name)
+          [{position, [Spec.issue("#{path}.#{field.name}", "is required")]} | acc]
+        else
+          acc
+        end
+      end)
+
+    Enum.flat_map(Enum.sort(invalid), &elem(&1, 1)) ++
+      Enum.map(Enum.sort(unknown), &Spec.issue("#{path}.#{&1}", "is not a declared field"))
+  end
 
   defp object_issues(%Spec{} = spec, map, path, _context, mode) do
     field_issues(spec.fields, map, path, spec.catalog, mode) ++ closed_issues(spec, map, path)
@@ -177,17 +218,18 @@ defmodule Orbital.Artifact.Spec.Validator do
             do: [Spec.issue("#{path}.#{field.name}", "is required")],
             else: []
 
-        {:ok, value} when value in [nil, :null] ->
-          if field.nullable or not required?(field, mode),
-            do: [],
-            else: value_issues_cached(field.type, value, "#{path}.#{field.name}", :field, catalog)
-
         {:ok, value} ->
-          if quick_valid?(field.type, value),
-            do: [],
-            else: value_issues_cached(field.type, value, "#{path}.#{field.name}", :field, catalog)
+          present_issues(field, value, path, catalog, mode)
       end
     end)
+  end
+
+  defp present_issues(field, value, path, catalog, mode) do
+    cond do
+      value in [nil, :null] and (field.nullable or not required?(field, mode)) -> []
+      quick_valid?(field.type, value) -> []
+      true -> value_issues_cached(field.type, value, "#{path}.#{field.name}", :field, catalog)
+    end
   end
 
   # Path-free acceptance for the common scalar cases (a plain, unconstrained or simply

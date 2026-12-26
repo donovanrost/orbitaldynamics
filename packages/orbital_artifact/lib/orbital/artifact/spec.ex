@@ -86,6 +86,9 @@ defmodule Orbital.Artifact.Spec do
     :module,
     :catalog,
     :nested_contracts,
+    :field_index,
+    :required_fields,
+    :checked_fields,
     revision: 1,
     fields: [],
     closed: false,
@@ -154,6 +157,11 @@ defmodule Orbital.Artifact.Spec do
     unless is_integer(revision) and revision > 0,
       do: raise(ArgumentError, "invalid schema revision")
 
+    fields = Enum.reverse(fields)
+    # Keep publication-only schema overrides out of the runtime lookup table.
+    validators = Enum.map(fields, &Map.take(&1, [:name, :required, :nullable, :type]))
+    index = Map.new(Enum.with_index(validators), fn {field, i} -> {field.name, {i, field}} end)
+
     spec =
       Macro.escape(%__MODULE__{
         module: env.module,
@@ -167,7 +175,10 @@ defmodule Orbital.Artifact.Spec do
         json_boundary: Keyword.get(options, :json_boundary, false),
         semantic: Keyword.get(options, :semantic_checks, :after_primitives),
         fragment: fragment?,
-        fields: Enum.reverse(fields),
+        fields: fields,
+        field_index: if(map_size(index) == length(fields), do: index),
+        required_fields: Enum.filter(validators, & &1.required),
+        checked_fields: Enum.filter(fields, & &1.check),
         schema_keywords: normalize_keywords(Keyword.get(options, :schema_keywords, []))
       })
 

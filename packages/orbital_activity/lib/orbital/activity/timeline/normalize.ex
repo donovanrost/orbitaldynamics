@@ -308,8 +308,11 @@ defmodule Orbital.Activity.Timeline.Normalize do
   Builds one deterministic timeline row.
   """
   def operational_timeline_row(activity, sequence) when is_integer(sequence) and sequence > 0 do
-    activity = activity_to_map(activity)
-    timeline_identity = timeline_identity(activity)
+    normalized_timeline_row(activity_to_map(activity), sequence)
+  end
+
+  defp normalized_timeline_row(activity, sequence) do
+    timeline_identity = valid_timeline_identity(activity)
     source_window = Map.get(activity, "source_window", %{})
     operational_kind = operational_kind(activity)
     scheduler_handoff = scheduler_handoff(activity)
@@ -387,7 +390,7 @@ defmodule Orbital.Activity.Timeline.Normalize do
         is_map(Map.get(activity, "scheduler_handoff")) and
           not invalid_scheduler_handoff?(activity),
       "timeline_identity" => timeline_identity,
-      "activity_context" => activity_context(activity)
+      "activity_context" => valid_activity_context(activity)
     }
     |> Map.merge(invalid_scheduler_handoff_context(activity))
     |> Map.merge(activity_product_context(activity))
@@ -438,15 +441,13 @@ defmodule Orbital.Activity.Timeline.Normalize do
   @doc false
   def normalize_valid_activity(activity, opts) do
     sequence = Keyword.get(opts, :sequence, 1)
-    activity = activity_to_map(activity)
     protection_decision = valid_protection_decision(activity, opts)
 
     activity
-    |> operational_timeline_row(sequence)
+    |> normalized_timeline_row(sequence)
     |> Map.drop(["id"])
     |> Map.merge(%{
       "approved" => activity_approved?(activity),
-      "activity_context" => activity_context(activity),
       "protection_decision" => protection_decision["protection_decision"],
       "protection_category" => protection_decision["protection_category"],
       "protection_reason" => protection_decision["reason"]
@@ -516,8 +517,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
 
   @doc false
   def valid_timeline_identity(activity) do
-    activity = activity_to_map(activity)
-
     %{
       "timeline_id" => activity_timeline_id(activity),
       "activity_id" => activity_id(activity),
@@ -531,8 +530,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
   end
 
   defp valid_activity_context(activity) do
-    activity = activity_to_map(activity)
-
     activity
     |> Map.take(@activity_context_keys)
     |> Map.drop([
@@ -687,8 +684,6 @@ defmodule Orbital.Activity.Timeline.Normalize do
 
   @doc false
   def valid_protection_decision(activity, opts) do
-    activity = activity_to_map(activity)
-
     status =
       opts
       |> Keyword.get(:realized_status, Orbital.Activity.Lifecycle.row_status(activity))
@@ -706,7 +701,7 @@ defmodule Orbital.Activity.Timeline.Normalize do
         "approval_status" => Orbital.Activity.Lifecycle.row_approval_status(activity),
         "locked" => activity_locked?(activity),
         "approved" => activity_approved?(activity),
-        "timeline_identity" => timeline_identity(activity)
+        "timeline_identity" => valid_timeline_identity(activity)
       }
       |> Encoding.compact_map()
 

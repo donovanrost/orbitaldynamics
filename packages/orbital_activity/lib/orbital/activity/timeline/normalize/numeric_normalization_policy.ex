@@ -131,22 +131,22 @@ defmodule Orbital.Activity.Timeline.Normalize.NumericNormalizationPolicy do
     end
   end
 
+  @numeric_keys Map.from_keys(@numeric_activity_fields, true)
   def normalize(activity) do
-    Enum.reduce(@numeric_activity_fields, activity, fn field, acc ->
-      normalize_optional_number_field(acc, field)
-    end)
-  end
-
-  defp normalize_optional_number_field(%{} = activity, field) do
-    case Map.fetch(activity, field) do
-      {:ok, value} ->
-        case Orbital.Artifact.Encoding.numeric_value(value) do
-          nil -> Map.delete(activity, field)
-          number -> Map.put(activity, field, number)
+    :maps.fold(
+      fn field, value, acc ->
+        if is_map_key(@numeric_keys, field) do
+          case Orbital.Artifact.Encoding.numeric_value(value) do
+            nil -> Map.delete(acc, field)
+            ^value -> acc
+            number -> Map.put(acc, field, number)
+          end
+        else
+          acc
         end
-
-      :error ->
-        activity
-    end
+      end,
+      activity,
+      activity
+    )
   end
 end
