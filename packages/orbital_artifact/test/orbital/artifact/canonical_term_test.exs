@@ -1,6 +1,16 @@
 defmodule Orbital.Artifact.CanonicalTermTest do
   use ExUnit.Case, async: true
+
   alias Orbital.Artifact.CanonicalTerm
+
+  test "independent compact JSON profile vectors" do
+    for row <- File.read!("dev/canonical_json.json") |> :json.decode() do
+      assert IO.iodata_to_binary(Orbital.Artifact.Encoding.canonical_json(row["value"])) ==
+               row["wire"]
+
+      assert Orbital.Artifact.Encoding.content_digest(row["value"]) == row["sha256"]
+    end
+  end
 
   test "Python wire and digest vectors" do
     for row <- File.read!("dev/canonical_term.json") |> JSON.decode!() do
@@ -9,6 +19,8 @@ defmodule Orbital.Artifact.CanonicalTermTest do
       assert CanonicalTerm.encode(term) ==
                {:ok, Base.decode16!(row["encoding_hex"], case: :lower)}
 
+      assert CanonicalTerm.stream_digest!(term) == row["sha256"]
+      assert CanonicalTerm.prefix!(term, 8) == binary_part(row["sha256"], 0, 8)
       assert CanonicalTerm.digest(term) == {:ok, row["sha256"]}
     end
   end

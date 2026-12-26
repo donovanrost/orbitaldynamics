@@ -81,6 +81,10 @@ def cases():
                 [(Atom("key"), 1), (Atom("key"), 2)]]
     yield Map([(k, i) for i, k in enumerate([True, 1, 1.0, -0.0, 0.0, "a", Atom("a"), (), [1]])])
     yield Map([(k, -k) for k in range(40, -1, -1)])
+    # Table, source-objective and physical replay preimages.
+    yield (((Atom("ok"), (120.0, 115.0, (4, 2, 2, 2, 2, 2.0, 2.0))),), [], "a" * 64)
+    yield ("$.activities", Map([("id", "downlink")]), 3, "constraint")
+    yield Map([("activities", [Map([("start", -0.0)])]), ("resources", Atom("null"))])
     date = dict(calendar=Atom("Elixir.Calendar.ISO"), year=2024, month=2, day=29)
     yield record("Date", **date)
     yield record("Example", value=record("Date", **date))
