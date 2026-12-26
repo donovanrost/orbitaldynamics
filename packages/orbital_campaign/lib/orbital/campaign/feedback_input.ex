@@ -30,8 +30,9 @@ defmodule Orbital.Campaign.FeedbackInput do
 
       reopen.()
       |> lines()
-      |> Stream.with_index(1)
-      |> Stream.map(fn {bytes, i} ->
+      |> Stream.with_index(fn bytes, offset ->
+        i = offset + 1
+
         row =
           case JSON.decode(bytes) do
             {:ok, row} -> row

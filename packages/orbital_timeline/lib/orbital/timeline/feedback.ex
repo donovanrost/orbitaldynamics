@@ -271,8 +271,8 @@ defmodule Orbital.Timeline.Feedback do
 
     {index, digests, n} =
       source.(:index, revision)
-      |> Stream.with_index(1)
-      |> Enum.reduce({%{}, [], 0}, fn {{input, digest}, i}, {index, hashes, _} ->
+      |> Enum.reduce({%{}, [], 0}, fn {input, digest}, {index, hashes, count} ->
+        i = count + 1
         key = match_key(input, i, plan)
 
         {Map.put(index, key, if(is_map_key(index, key), do: i, else: :single)),
@@ -289,18 +289,17 @@ defmodule Orbital.Timeline.Feedback do
       fold(row, acc, config, sink)
     end
 
-    {acc, _, remaining} =
+    {acc, _, remaining, next_line} =
       source.(:emit, revision)
-      |> Stream.with_index(1)
-      |> Enum.reduce({start, %{}, Enum.reverse(digests)}, fn {{input, digest}, i},
-                                                             {acc, groups, hashes} ->
+      |> Enum.reduce({start, %{}, Enum.reverse(digests), 1}, fn {input, digest},
+                                                                {acc, groups, hashes, i} ->
         case hashes do
           [{^digest, key} | rest] ->
             raw = {input, i}
 
             case Map.fetch!(index, key) do
               :single ->
-                {emit.(key, [matched_row(raw, plan)], acc), groups, rest}
+                {emit.(key, [matched_row(raw, plan)], acc), groups, rest, i + 1}
 
               ^i ->
                 {previous, groups} = Map.pop!(groups, key)
@@ -308,10 +307,10 @@ defmodule Orbital.Timeline.Feedback do
                 matches =
                   [raw | previous] |> Enum.map(&matched_row(&1, plan)) |> Enum.sort_by(& &1["id"])
 
-                {emit.(key, matches, acc), groups, rest}
+                {emit.(key, matches, acc), groups, rest, i + 1}
 
               _ ->
-                {acc, Map.update(groups, key, [raw], &[raw | &1]), rest}
+                {acc, Map.update(groups, key, [raw], &[raw | &1]), rest, i + 1}
             end
 
           _ ->
@@ -319,7 +318,7 @@ defmodule Orbital.Timeline.Feedback do
         end
       end)
 
-    if remaining != [], do: throw({:changed_feedback_source, n - length(remaining) + 1})
+    if remaining != [], do: throw({:changed_feedback_source, next_line})
 
     {counts, summary, provenance, result} =
       elem(plan, 0)
@@ -700,15 +699,6 @@ defmodule Orbital.Timeline.Feedback do
     exclusivity_violation_activity_ids exclusivity_violation_timeline_ids
     exclusivity_violation_group
   )
-  @planned_fields ~w(
-    timeline_id timeline_identity operational_kind direction ground_station_id target_id
-    source_window_id source_window_type dependency_activity_ids dependency_timeline_ids
-    exclusive_with_activity_ids exclusive_with_timeline_ids scheduler_handoff_status
-    scheduler_handoff_type scheduler_handoff_id scheduler_handoff_contract
-    has_scheduler_handoff required_operator_action operator_action_reason
-    superseded_required_operator_action superseded_operator_action_reason
-    approval_status approved locked
-  )
   @context_fields ~w(
     timeline_id direction ground_station_id spacecraft_id target_id resource_id target_priority
     source_window_id timeline_identity maneuver_success_factor maneuver_success_factor_source status
@@ -778,42 +768,65 @@ defmodule Orbital.Timeline.Feedback do
         else: %{}
 
     row =
-      :maps.with(@planned_fields, timeline_row)
+      Sparse.map(%{
+        "timeline_id" => Map.get(timeline_row, "timeline_id"),
+        "timeline_identity" => Map.get(timeline_row, "timeline_identity"),
+        "operational_kind" => Map.get(timeline_row, "operational_kind"),
+        "direction" => Map.get(timeline_row, "direction"),
+        "ground_station_id" => Map.get(timeline_row, "ground_station_id"),
+        "target_id" => Map.get(timeline_row, "target_id"),
+        "source_window_id" => Map.get(timeline_row, "source_window_id"),
+        "source_window_type" => Map.get(timeline_row, "source_window_type"),
+        "dependency_activity_ids" => Map.get(timeline_row, "dependency_activity_ids"),
+        "dependency_timeline_ids" => Map.get(timeline_row, "dependency_timeline_ids"),
+        "exclusive_with_activity_ids" => Map.get(timeline_row, "exclusive_with_activity_ids"),
+        "exclusive_with_timeline_ids" => Map.get(timeline_row, "exclusive_with_timeline_ids"),
+        "scheduler_handoff_status" => Map.get(timeline_row, "scheduler_handoff_status"),
+        "scheduler_handoff_type" => Map.get(timeline_row, "scheduler_handoff_type"),
+        "scheduler_handoff_id" => Map.get(timeline_row, "scheduler_handoff_id"),
+        "scheduler_handoff_contract" => Map.get(timeline_row, "scheduler_handoff_contract"),
+        "has_scheduler_handoff" => Map.get(timeline_row, "has_scheduler_handoff"),
+        "required_operator_action" => Map.get(timeline_row, "required_operator_action"),
+        "operator_action_reason" => Map.get(timeline_row, "operator_action_reason"),
+        "superseded_required_operator_action" =>
+          Map.get(timeline_row, "superseded_required_operator_action"),
+        "superseded_operator_action_reason" =>
+          Map.get(timeline_row, "superseded_operator_action_reason"),
+        "approval_status" => Map.get(timeline_row, "approval_status"),
+        "approved" => Map.get(timeline_row, "approved"),
+        "locked" => Map.get(timeline_row, "locked"),
+        "normalized_status" => timeline_row["status"],
+        "id" => activity_id,
+        "type" => activity["type"],
+        "source_activity" => activity,
+        "status" => activity["status"],
+        "starts_at_s" =>
+          timeline_row["starts_at_s"] || first_number(activity, ["starts_at_s", "start_s"]),
+        "ends_at_s" =>
+          timeline_row["ends_at_s"] || first_number(activity, ["ends_at_s", "end_s"]),
+        "spacecraft_id" =>
+          if(is_map_key(active, :spacecraft), do: activity_spacecraft_id(activity)),
+        "resource_id" =>
+          if(is_map_key(active, :resource),
+            do: first_identifier(activity, ["resource_id", "resource"])
+          ),
+        "target_priority" =>
+          if(is_map_key(active, :priority),
+            do: first_number(activity, ["target_priority", ["metadata", "target_priority"]])
+          ),
+        "planned_data_volume_mb" => shared["data_volume_mb"],
+        "estimated_throughput_mb" =>
+          if is_map_key(active, :volume) do
+            first_number(activity, [
+              "estimated_throughput_mb",
+              "estimated_downlink_mb",
+              ["metadata", "estimated_throughput_mb"],
+              ["metadata", "estimated_downlink_mb"],
+              ["throughput_model", "estimated_throughput_mb"]
+            ])
+          end
+      })
       |> Map.merge(integrity)
-      |> Map.merge(
-        Sparse.map(%{
-          "normalized_status" => timeline_row["status"],
-          "id" => activity_id,
-          "type" => activity["type"],
-          "source_activity" => activity,
-          "status" => activity["status"],
-          "starts_at_s" =>
-            timeline_row["starts_at_s"] || first_number(activity, ["starts_at_s", "start_s"]),
-          "ends_at_s" =>
-            timeline_row["ends_at_s"] || first_number(activity, ["ends_at_s", "end_s"]),
-          "spacecraft_id" =>
-            if(is_map_key(active, :spacecraft), do: activity_spacecraft_id(activity)),
-          "resource_id" =>
-            if(is_map_key(active, :resource),
-              do: first_identifier(activity, ["resource_id", "resource"])
-            ),
-          "target_priority" =>
-            if(is_map_key(active, :priority),
-              do: first_number(activity, ["target_priority", ["metadata", "target_priority"]])
-            ),
-          "planned_data_volume_mb" => shared["data_volume_mb"],
-          "estimated_throughput_mb" =>
-            if is_map_key(active, :volume) do
-              first_number(activity, [
-                "estimated_throughput_mb",
-                "estimated_downlink_mb",
-                ["metadata", "estimated_throughput_mb"],
-                ["metadata", "estimated_downlink_mb"],
-                ["throughput_model", "estimated_throughput_mb"]
-              ])
-            end
-        })
-      )
       |> Map.merge(factors)
 
     # An absent source value also clears a normalized alias in this context.

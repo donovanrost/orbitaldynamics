@@ -2,7 +2,6 @@ defmodule Orbital.Timeline.Feedback.DownlinkDemandFeedback do
   @moduledoc false
 
   alias Orbital.Timeline.Feedback.{
-    ArtifactValue,
     ExecutionUncertainty,
     FeedbackAggregation,
     SuccessFactor,
@@ -62,10 +61,7 @@ defmodule Orbital.Timeline.Feedback.DownlinkDemandFeedback do
   defp downlink_demand_feedback_sources(row) do
     row
     |> downlink_demand_feedback_source_values()
-    |> Enum.map(&stringify_scalar/1)
-    |> Enum.reject(&(&1 in [nil, ""]))
-    |> Enum.uniq()
-    |> Enum.sort()
+    |> Enum.filter(&is_binary/1)
   end
 
   defp downlink_demand_feedback_source_values(%{"feedback_kind" => "contact"} = row) do
@@ -151,5 +147,4 @@ defmodule Orbital.Timeline.Feedback.DownlinkDemandFeedback do
     do: SuccessFactor.unit_interval_number_or_nil(value)
 
   defp stable_identifier(value), do: FeedbackAggregation.stable_identifier(value)
-  defp stringify_scalar(value), do: ArtifactValue.stringify_scalar(value)
 end
