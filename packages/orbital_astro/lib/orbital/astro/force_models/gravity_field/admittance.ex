@@ -101,9 +101,9 @@ defmodule Orbital.Astro.ForceModels.GravityField.Admittance do
   def prepare(_, _), do: fail(1, :admittance, :invalid)
 
   @doc false
-  def factors(weights, count, %{doodson: angles, rates: rates}) do
+  def factors(weights, count, %{doodson: angles}) do
     Enum.reduce(weights, :erlang.make_tuple(count, {0.0, 0.0}), fn {id, row}, acc ->
-      {c, s, _, _} = Phases.at(id, 0.0, angles, rates)
+      {c, s} = Phases.cos_sin(id, 0.0, angles)
 
       Enum.reduce(row, acc, fn {i, w}, a ->
         {x, y} = elem(a, i)

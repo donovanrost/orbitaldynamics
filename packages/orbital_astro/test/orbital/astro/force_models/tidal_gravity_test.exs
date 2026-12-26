@@ -172,6 +172,13 @@ defmodule Orbital.Astro.ForceModels.TidalGravityTest do
       )
 
     {_, [{0, a}, {1, b}]} = List.keyfind(t.weights, Phases.multipliers("265.455"), 0)
+    # L2 (2τ + s − p) lies between M2 (2τ) and K2 (2τ + 2s).
+    {tau, s, _, p, _, _} = args.rates
+    left = 2 * tau
+    right = 2 * tau + 2 * s
+    target = 2 * tau + s - p
+    assert_in_delta a, -0.01786 / 0.63192 * (right - target) / (right - left), 1.0e-15
+    assert_in_delta b, -0.01786 / 0.07996 * (target - left) / (right - left), 1.0e-15
     assert_in_delta a * 0.63192 + b * 0.07996, -0.01786, 1.0e-15
     assert Phases.multipliers("1A5.555") == {1, 5, 0, 0, 0, 0}
   end
@@ -356,11 +363,16 @@ defmodule Orbital.Astro.ForceModels.TidalGravityTest do
       for {time, v} <- Enum.zip(times, result),
           do: {Vector3.norm(Vector3.subtract(v, eval.(d, time))), time - @time}
 
-    assert elem(Enum.max(errors), 0) < 6.0e-18
+    assert elem(Enum.max(errors), 0) < 7.0e-18
 
     Process.delete(Tides)
     assert Enum.map(Enum.reverse(times), &eval.(p, &1)) === Enum.reverse(result)
     assert eval.(p, @time - 1200) == eval.(d, @time - 1200)
+    [{_, _, cache, :boundary}] = slots = Process.get(Tides)
+    assert :boundary in Map.values(cache)
+    assert Enum.any?(Map.values(cache), &is_map/1)
+    assert eval.(p, @time - 1200) == eval.(d, @time - 1200)
+    assert :erts_debug.same(slots, Process.get(Tides))
     assert {:error, _} = eval.(p, @time - 1201)
     {sun, gm, label} = t[:solid][:sun]
     limited = put_in(t[:solid][:sun], {%{sun | hi: sun.lo + 2000}, gm, label})
@@ -372,6 +384,33 @@ defmodule Orbital.Astro.ForceModels.TidalGravityTest do
              GravityField.validate_span(q, @time, @time + 801)
 
     assert eval.(q, @time + 600) == eval.(d, @time + 600)
+  end
+
+  test "interleaving two forces and both layouts reuses four stencils" do
+    {base, s, t} = fixture()
+
+    prepare = fn ->
+      {:ok, p} = GravityField.prepare([tides: t] ++ base, s)
+      p
+    end
+
+    forces = [prepare.(), prepare.()]
+
+    run = fn ->
+      for p <- forces do
+        {GravityField.acceleration(p, @time, @pos, nil, nil),
+         GravityField.partials(p, @time, @pos, nil, nil, [])}
+      end
+    end
+
+    values = run.()
+    slots = Process.get(Tides)
+    assert length(slots) == 4
+    assert Enum.all?(slots, fn {_, _, _, nodes} -> length(nodes) == 6 end)
+    assert run.() === values
+    assert :erts_debug.same(slots, Process.get(Tides))
+    GravityField.acceleration(prepare.(), @time, @pos, nil, nil)
+    assert length(Process.get(Tides)) == 4
   end
 
   test "state gradient at constant epoch includes only the position block" do
@@ -411,7 +450,15 @@ defmodule Orbital.Astro.ForceModels.TidalGravityTest do
 
     {base, s, t} = fixture()
 
-    for mode <- [:direct, :interpolated] do
+    # Exercise a rectangular truncation as well as the small full triangle.
+    {:ok, ocean} =
+      TideTable.parse(@sample <> "255.555 M2 30 12 0.1 0.2 0.3 0.4", :ocean,
+        degree: 30,
+        order: 12,
+        unit: 1.0e-11
+      )
+
+    for mode <- [:direct, :interpolated], t <- [t, [coefficient_epoch: @epoch, ocean: ocean]] do
       opts = [tides: [evaluation: mode] ++ t] ++ base
       {:ok, p} = GravityField.prepare(opts, s)
       {:ok, q} = GravityField.prepare([backend: :native] ++ opts, s)

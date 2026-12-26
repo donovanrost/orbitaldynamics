@@ -62,6 +62,8 @@ defmodule Orbital.Astro.ForceModels.CostGTest do
     if name == "EOT11a" do
       i = Enum.find_index(ids, &(&1 == "255.555"))
 
+      {linear, _} = Admittance.prepare(:iers, a.majors)
+
       single = %{
         t
         | blocks: [Enum.at(t.blocks, i)],
@@ -71,7 +73,9 @@ defmodule Orbital.Astro.ForceModels.CostGTest do
       [
         {"10oceanTide_eot11a_M2", single},
         {"10oceanTide_eot11a_18major", major},
-        {"10oceanTide_eot11a_with256Admittance", t}
+        {"10oceanTide_eot11a_with256Admittance", t},
+        {:majors_only, major},
+        {:table_6_7, %{t | weights: linear}}
       ]
     else
       [{"11oceanTide_fes2014b_34major", major}, {"11oceanTide_fes2014b_with361Admittance", t}]
@@ -152,7 +156,8 @@ defmodule Orbital.Astro.ForceModels.CostGTest do
       n = if is_atom(model), do: 4, else: model.description.degree
       base = K.prepare(%{}, n, n, @radius, @mu, :acceleration) |> Native.pack()
       t = %{degree: n, order: n, base: base, mu: @mu}
-      refs = rows(name <> "_icrf")
+      target = if is_atom(name), do: "10oceanTide_eot11a_with256Admittance", else: name
+      refs = rows(target <> "_icrf")
       assert length(refs) == 96
 
       for source <- [:injected, :own] do
@@ -170,6 +175,8 @@ defmodule Orbital.Astro.ForceModels.CostGTest do
 
         {rms_limit, worst_limit} =
           case {model, source} do
+            _ when name == :majors_only -> {0.152, 0.70}
+            _ when name == :table_6_7 -> {0.0153, 0.054}
             {:solid, :injected} -> {7.0e-9, 1.0e-8}
             {:solid, :own} -> {2.1e-6, 2.5e-6}
             {:pole, _} -> {4.0e-8, 1.4e-7}

@@ -2,12 +2,6 @@
 // Each column starts with its sectoral normalization multiplier.
 use rustler::{Binary, Error, NifResult};
 
-fn next(bytes: &mut &[u8]) -> NifResult<f64> {
-    let (head, tail) = bytes.split_at_checked(8).ok_or(Error::BadArg)?;
-    *bytes = tail;
-    Ok(f64::from_ne_bytes(head.try_into().unwrap()))
-}
-
 fn packed_size<const N: usize>(degree: usize, order: usize) -> usize {
     (order + 1) * (1 + (degree + 1) * (2 + 2 * N) - order * (1 + N)) * 8
 }

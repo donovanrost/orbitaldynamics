@@ -71,17 +71,22 @@ defmodule Orbital.Astro.ForceModels.GravityField.Solid do
   end
 
   defp frequency(base, args) do
-    Enum.reduce(@frequency, base, fn {ids, ip, op}, acc ->
-      theta = Arguments.delaunay_angle(args, ids)
-      c = :math.cos(theta)
-      s = :math.sin(theta)
+    # Accumulate in the source order without rebuilding the map for each wave.
+    {a, b, c} =
+      Enum.reduce(@frequency, {base[{2, 0}], base[{2, 1}], base[{2, 2}]}, fn {ids, ip, op},
+                                                                             {a, b, d} ->
+        theta = Arguments.delaunay_angle(args, ids)
+        c = :math.cos(theta)
+        s = :math.sin(theta)
 
-      case elem(ids, 0) do
-        0 -> add(acc, {2, 0}, ip * c - op * s, 0.0)
-        1 -> add(acc, {2, 1}, ip * s + op * c, ip * c - op * s)
-        2 -> add(acc, {2, 2}, ip * c, -ip * s)
-      end
-    end)
+        case elem(ids, 0) do
+          0 -> {{elem(a, 0) + (ip * c - op * s), 0.0}, b, d}
+          1 -> {a, {elem(b, 0) + (ip * s + op * c), elem(b, 1) + (ip * c - op * s)}, d}
+          2 -> {a, b, {elem(d, 0) + ip * c, elem(d, 1) - ip * s}}
+        end
+      end)
+
+    %{base | {2, 0} => a, {2, 1} => b, {2, 2} => c}
   end
 
   def add(map, key, c, s), do: Map.update(map, key, {c, s}, fn {x, y} -> {x + c, y + s} end)

@@ -28,19 +28,51 @@ defmodule Orbital.Astro.ForceModels.GravityField.Kernel do
   defp scale(map, factor),
     do: Map.new(map, fn {key, {c, s}} -> {key, {c * factor, s * factor}} end)
 
+  # For raw tidal interpolation the native recursion gathers the shifts
+  # from degree n-1 at orders m-1, m+1 and m. Store their multipliers in
+  # the otherwise empty template. Direct evaluation overwrites these slots.
+  def tide_basis(degree, order, radius, mu, outputs) do
+    base = prepare(%{}, degree, order, radius, mu, outputs)
+
+    if outputs == :partials or degree > 121 do
+      base
+    else
+      scale = mu / (radius * radius)
+
+      columns =
+        Enum.with_index(base.acceleration, fn {d, rows}, m ->
+          {d,
+           Enum.with_index(rows, fn {a, b, _}, j ->
+             n = m + j - 1
+             u = if n >= 2 and m > 0, do: elem(shifts(n, m - 1), 0), else: 0.0
+             l = if n >= 2 and m < n, do: elem(shifts(n, m + 1), 1), else: 0.0
+             z = if n >= 2 and m <= n, do: elem(shifts(n, m), 2), else: 0.0
+             {a, b, {scale * u, scale * l, scale * z, 0.0, 0.0, 0.0}}
+           end)}
+        end)
+
+      %{base | acceleration: columns}
+    end
+  end
+
+  defp shifts(n, m) do
+    ratio = (2 * n + 1) / (2 * n + 3)
+    upper = :math.sqrt(ratio * (n + m + 2) * (n + m + 1) * if(m == 0, do: 0.5, else: 1.0))
+    upper = if m == 0, do: upper, else: upper / 2
+
+    lower =
+      0.5 * :math.sqrt(ratio * (n - m + 2) * (n - m + 1) * if(m == 1, do: 2.0, else: 1.0))
+
+    {upper, lower, -:math.sqrt(ratio * (n - m + 1) * (n + m + 1))}
+  end
+
   defp derivatives(input) do
     Enum.map([:x, :y, :z], fn axis ->
       Enum.reduce(input, %{}, fn {{n, m}, {c, s}}, acc ->
-        ratio = (2 * n + 1) / (2 * n + 3)
-        upper = :math.sqrt(ratio * (n + m + 2) * (n + m + 1) * if(m == 0, do: 0.5, else: 1.0))
-        upper = if m == 0, do: upper, else: upper / 2
-
-        lower =
-          0.5 * :math.sqrt(ratio * (n - m + 2) * (n - m + 1) * if(m == 1, do: 2.0, else: 1.0))
+        {upper, lower, k} = shifts(n, m)
 
         case axis do
           :z ->
-            k = -:math.sqrt(ratio * (n - m + 1) * (n + m + 1))
             add(acc, n + 1, m, k * c, k * s)
 
           :x ->

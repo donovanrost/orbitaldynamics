@@ -107,7 +107,9 @@ to field constants. Desai defaults to 398600.4418 and 6378.1366.
   with another load model.
 * Ocean admittance defaults to `:none`. The `:iers` option adds missing
   Table 6.7 constituents whose two pivots are present, using equation
-  6.16 and J2000 argument rates. For a model-specific matrix use
+  6.16 and J2000 argument rates. These pivots were chosen for FES2004.
+  With other major sets, such as the 34 FES2014b waves, only rows with
+  both pivots apply. Prefer a model-specific matrix when available. Use
   `{:ok, a} = GravityField.Admittance.parse(matrix_bytes, majors, waves)`
   and pass `admittance: a`. Each axis is a list of Doodson strings.
   Each whitespace-separated row corresponds to a major in file order.
@@ -125,25 +127,30 @@ attribution terms. No model is downloaded by the library.
 ## Evaluation and verification
 
 Choose `evaluation: :direct` for raw coefficients at every stage or
-`:interpolated` for six-point Lagrange interpolation on a fixed 180 s
+`:interpolated` for six-point Lagrange interpolation on a fixed 360 s
 TT grid anchored at J2000. The default is direct for the two built-in
 pole terms alone and interpolated when solid, ocean or Desai is present.
-One process retains the last six derivative tables for one prepared force
-and output layout. A cache miss evaluates the same absolute nodes. The
+Each process caches one interval for up to four prepared force and
+output layout pairs. On an interval change it reuses overlapping knots,
+including known coverage failures. The oldest interval update is evicted
+first. The six knot times are independent of query order. The
 Elixir implementation weights the node responses at the **current**
 position, which is equivalent by linearity to weighting the channels.
-The native implementation interpolates channels in one basis pass through
-degree 120. Larger models use dirty CPU calls. Missing support knots
+Through degree 120, native acceleration interpolates the raw coefficients
+and applies precomputed derivative factors in one basis pass. Native
+partials interpolate eight derivative channels with the same basis.
+Both layouts keep recurrence constants separate from the six nodes.
+Larger models can use dirty CPU calls. Missing support knots
 trigger direct evaluation. Query coverage is always checked first.
-For best throughput prepare at least 540 s of extra coverage at either end.
+For best throughput prepare at least 1080 s of extra coverage at either end.
 
 The [sealed Orekit comparison](../../orbital_evidence/priv/validation/external_truth/orekit_13_1_7_tidal_gravity/README.md)
 covers individual coefficients, accelerations and Jacobians. A separate
 DE440s and finals test exercises the actual force. For the combined small
 fixture sampled every 137 s through one day including the endpoint, the
 largest direct versus interpolated acceleration difference was
-5.48 × 10⁻¹⁸ km/s² at the final EOP day boundary. The test limit is
-6 × 10⁻¹⁸ km/s². This empirical limit is specific to the fixture.
+6.82 × 10⁻¹⁸ km/s² at the final EOP day boundary. The test limit is
+7 × 10⁻¹⁸ km/s². This empirical limit is specific to the fixture.
 
 ### Independent COST-G check
 
@@ -182,6 +189,18 @@ computing the RMS and maximum.
 | 11oceanTide_fes2014b_34major | library | 6.401e-12 | 1.942e-11 | 9.016e-05 | 0.0002902 |
 | 11oceanTide_fes2014b_with361Admittance | supplied | 6.381e-13 | 1.462e-12 | 2.799e-05 | 0.0001878 |
 | 11oceanTide_fes2014b_with361Admittance | library | 6.172e-12 | 1.896e-11 | 9.62e-05 | 0.0004888 |
+
+To isolate the built-in admittance, the following rows all use the
+**same** EOT11a reference with 256-wave admittance. Adding the applicable
+Table 6.7 rows removes about 90% of the relative RMS error of the majors
+alone. The remaining difference reflects different wave sets and pivots.
+
+| EOT11a input | Arguments | RMS absolute | Max absolute | RMS relative | Max relative |
+|---|---|---:|---:|---:|---:|
+| 18 majors | supplied | 9.632e-9 | 2.859e-8 | 0.15124 | 0.69875 |
+| 18 majors | library | 9.633e-9 | 2.859e-8 | 0.15125 | 0.69880 |
+| 18 majors + Table 6.7 | supplied | 1.004e-9 | 2.833e-9 | 0.01521 | 0.05360 |
+| 18 majors + Table 6.7 | library | 9.985e-10 | 2.814e-9 | 0.01513 | 0.05340 |
 
 To reproduce, place the linked files in one directory with their original
 basenames. From the repository root, build the gravity NIF, then run
@@ -260,53 +279,95 @@ was 1.010.
 
 | Backend | Degree | Acceleration before | After | With partials before | After |
 |---|---:|---:|---:|---:|---:|
-| native | 20 | 3.13 | 3.12 | 4.76 | 4.59 |
-| elixir | 20 | 10.41 | 10.39 | 21.68 | 21.64 |
-| native | 70 | 9.66 | 9.66 | 18.49 | 17.02 |
-| elixir | 70 | 87.27 | 87.21 | 187.24 | 187.00 |
-| native | 120 | 21.77 | 22.03 | 44.46 | 40.31 |
-| elixir | 120 | 242.17 | 242.60 | 526.40 | 527.12 |
+| native | 20 | 3.05 | 3.04 | 4.66 | 4.51 |
+| elixir | 20 | 10.33 | 10.34 | 21.20 | 21.19 |
+| native | 70 | 8.81 | 8.79 | 17.51 | 16.07 |
+| elixir | 70 | 86.48 | 86.41 | 185.25 | 185.87 |
+| native | 120 | 21.41 | 21.67 | 44.33 | 40.22 |
+| elixir | 120 | 251.10 | 251.83 | 514.58 | 513.63 |
 
 For the end-to-end force comparison, the benchmark uses the finals series
 and SPK above. Each timing cell gives **acceleration μs / acceleration
 with partials μs / one-day wall time s**. Per-call times are medians
 of five runs with a 5 s epoch stride. Each arc has 17,280 force calls.
 The baseline includes the terrestrial rotation. Tidal rows use static
-degree 70. The Elixir timings include the original six-node cache lookup
-before adding a same-interval fast path.
+degree 70.
 
 | Terms | Mode | Native | Elixir |
 |---|---|---:|---:|
-| Degree 20 | static | 7.24 / 9.13 / 0.077 | 22.36 / 47.07 / 0.386 |
-| Degree 70 | static | 13.12 / 20.67 / 0.220 | 203.11 / 471.76 / 3.528 |
-| Solid step 1 | direct | 17.31 / 25.59 / 0.452 | 246.33 / 573.73 / 4.237 |
-| Solid step 1 | interpolated | 15.22 / 23.57 / 0.263 | 221.84 / 523.79 / 3.818 |
-| Solid steps 1 and 2 | direct | 55.64 / 64.42 / 0.979 | 261.68 / 594.38 / 4.723 |
-| Solid steps 1 and 2 | interpolated | 16.39 / 24.18 / 0.279 | 223.01 / 521.50 / 3.834 |
-| Solid pole | direct | 15.11 / 23.81 / 0.220 | 211.71 / 496.94 / 3.699 |
-| Solid pole | interpolated | 14.95 / 23.46 / 0.256 | 213.93 / 493.84 / 3.698 |
-| Ocean pole degree 2 | direct | 14.98 / 22.96 / 0.259 | 210.11 / 488.47 / 3.655 |
-| Ocean pole degree 2 | interpolated | 14.49 / 23.17 / 0.256 | 214.40 / 489.99 / 3.679 |
-| Solid and both built-in poles | direct | 55.74 / 65.40 / 0.997 | 261.68 / 592.92 / 4.498 |
-| Solid and both built-in poles | interpolated | 15.94 / 25.49 / 0.290 | 223.26 / 520.76 / 3.838 |
-| Desai | direct | 21.10 / 43.10 / 0.394 | 1869.54 / 5017.91 / 32.535 |
-| Desai | interpolated | 18.99 / 32.02 / 0.343 | 775.24 / 1675.68 / 11.942 |
-| Ocean majors | direct | 76.29 / 99.94 / 1.371 | 5824.11 / 10747.08 / 100.774 |
-| Ocean majors | interpolated | 20.56 / 33.87 / 0.372 | 928.73 / 1841.95 / 14.450 |
-| Ocean with admittance | direct | 127.66 / 155.52 / 2.335 | 6094.28 / 10215.99 / 106.755 |
-| Ocean with admittance | interpolated | 22.51 / 35.41 / 0.413 | 1039.15 / 2019.57 / 15.809 |
-| All with Desai and admittance | direct | 178.89 / 200.84 / 3.166 | 6288.88 / 11654.36 / 109.101 |
-| All with Desai and admittance | interpolated | 25.09 / 35.93 / 0.449 | 1021.72 / 1921.66 / 14.001 |
-| Degree 120 | static | 25.86 / 44.73 / 0.410 | 1192.89 / 2811.52 / 20.671 |
+| Degree 20 | static | 7.25 / 9.18 / 0.077 | 22.06 / 47.72 / 0.391 |
+| Degree 70 | static | 13.10 / 20.86 / 0.220 | 206.72 / 483.14 / 3.573 |
+| Solid step 1 | direct | 17.37 / 25.88 / 0.453 | 251.29 / 610.28 / 4.339 |
+| Solid step 1 | interpolated | 14.66 / 23.91 / 0.273 | 223.33 / 528.82 / 3.987 |
+| Solid steps 1 and 2 | direct | 48.37 / 58.92 / 0.886 | 268.61 / 619.97 / 4.649 |
+| Solid steps 1 and 2 | interpolated | 16.21 / 24.71 / 0.282 | 235.60 / 549.06 / 4.035 |
+| Solid pole | direct | 15.19 / 24.31 / 0.273 | 227.72 / 523.50 / 3.908 |
+| Solid pole | interpolated | 15.52 / 22.30 / 0.272 | 228.51 / 517.11 / 3.782 |
+| Ocean pole degree 2 | direct | 15.97 / 24.71 / 0.277 | 218.55 / 505.20 / 3.861 |
+| Ocean pole degree 2 | interpolated | 15.49 / 22.30 / 0.289 | 219.02 / 501.82 / 3.832 |
+| Solid and both built-in poles | direct | 52.29 / 64.88 / 0.945 | 261.74 / 607.75 / 4.549 |
+| Solid and both built-in poles | interpolated | 16.36 / 21.62 / 0.299 | 225.55 / 534.10 / 4.025 |
+| Desai | direct | 22.52 / 46.32 / 0.461 | 2073.06 / 5952.59 / 35.720 |
+| Desai | interpolated | 18.07 / 28.69 / 0.334 | 731.58 / 1960.13 / 17.902 |
+| Ocean majors | direct | 70.39 / 91.49 / 1.233 | 7937.72 / 15090.22 / 137.552 |
+| Ocean majors | interpolated | 19.56 / 33.76 / 0.348 | 1126.43 / 2537.31 / 18.509 |
+| Ocean with admittance | direct | 116.41 / 142.10 / 2.113 | 7716.33 / 14224.25 / 133.647 |
+| Ocean with admittance | interpolated | 21.06 / 33.08 / 0.368 | 1133.21 / 2256.50 / 18.536 |
+| All with Desai and admittance | direct | 155.10 / 176.67 / 2.444 | 8372.81 / 15047.09 / 144.861 |
+| All with Desai and admittance | interpolated | 22.07 / 35.78 / 0.382 | 1141.49 / 2662.27 / 18.708 |
+| Degree 120 | static | 26.75 / 46.06 / 0.454 | 1365.47 / 3146.95 / 23.561 |
 
-Native acceleration with all corrections took 1.91× static, and solid
-with both built-in poles took 1.21× static. These exceed the exploratory
+Native acceleration with all corrections took 1.69× static, and solid
+with both built-in poles took 1.25× static. These exceed the exploratory
 1.25× and 1.10× targets. Interpolation reduced the full native cost from
-178.89 to 25.09 μs. The remaining cost includes a second
-smaller harmonic recursion, reading six sets of derivative channels
-(about 200 KiB for acceleration alone) and constructing one new node
-every 36 samples. A trial with six independent native evaluations
-spent 67.12 μs per combined call on a 28.58 μs static baseline. Sharing
-the tidal basis avoids five recursions. The static field remains separate
-so tide degree and order can exceed its truncation and the static loop
-keeps its fixed layout.
+155.10 to 22.07 μs.
+
+### Choosing the interpolation grid and storage
+
+A separate development sweep used the same degree-70 scenario with 2700 s
+of padding, a 5 s stride and five blocks of 3600 acceleration calls. Each
+cell gives **median native μs / maximum tidal acceleration error in
+10⁻¹⁸ km/s²**. Errors compare against direct evaluation every 137 s
+through one day, plus the endpoint, at (6800, 1050, −720) km in ITRF.
+These prototype timings compare grid choices within the sweep. The
+end-to-end table above measures the final implementation.
+
+| Points | TT step (s) | Solid and both built-in poles | All with Desai and admittance |
+|---:|---:|---:|---:|
+| 6 | 180 | 14.85 / 4.33 | 21.22 / 4.22 |
+| 6 | 300 | 14.37 / 5.22 | 19.78 / 5.08 |
+| 6 | 360 | 14.37 / 5.41 | 19.48 / 5.26 |
+| 6 | 600 | 14.24 / 5.74 | 18.82 / 5.57 |
+| 8 | 180 | 15.69 / 4.21 | 22.37 / 4.10 |
+| 8 | 300 | 15.19 / 5.05 | 21.06 / 4.91 |
+| 8 | 360 | 15.02 / 5.21 | 20.79 / 5.07 |
+| 8 | 600 | 14.73 / 5.96 | 20.11 / 5.80 |
+
+Six points at 360 s halve the node build rate versus 180 s. Going to
+600 s saves another 0.66 μs for all terms but expands the maximum
+support margin from 1080 to 1800 s. Eight points cost more with little
+effect on peak error. On the small moving-frame test, switching from
+180 to 360 s raised the maximum from 5.48 to 6.82 × 10⁻¹⁸ km/s².
+
+At six points and 360 s, compact derivative channels took 20.16 μs
+for all terms and 14.33 μs for solid and poles. Raw pairs took 19.48
+and 14.37 μs. At 30 × 30 the raw triangle reads 7936 bytes per node
+versus 25,344 for compact acceleration channels. Partials keep the
+eight precomputed channels (71,808 bytes per node) to avoid applying
+second derivatives at every stage.
+
+In the prototype, a combined node took about 32 μs for body samples,
+angles and low-degree terms plus 81 μs to produce the native node.
+The latter included 52 μs for ocean phases and sparse weights.
+The final implementation skips unused phase rates and accumulates
+solid frequency terms before updating the coefficient map. Even removing
+the entire measured 84 μs of inputs and phase work would save about
+1.17 μs per call at one new node per 72 samples. Keeping those formulas
+in Elixir lets station loading and gravity share phase conventions.
+
+In the first end-to-end run, static acceleration took 13.13 μs,
+solid and both built-in poles 15.94 μs and all terms 25.09 μs.
+The final run gave 13.10, 16.36 and 22.07 μs respectively. The small
+case showed no speedup. All terms still require a second harmonic
+recursion, six coefficient reads per scalar and regular node construction.
+Keeping the static loop separate allows tides above its truncation.

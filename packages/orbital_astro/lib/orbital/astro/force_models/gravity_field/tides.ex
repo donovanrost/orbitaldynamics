@@ -6,7 +6,7 @@ defmodule Orbital.Astro.ForceModels.GravityField.Tides do
   alias Orbital.Astro.ForceModels.GravityField.Kernel, as: FieldKernel
   alias Orbital.Astro.Tides.Arguments
   alias Orbital.Foundation.{Epoch, TimeScale}
-  @step 180
+  @step 360
   @keys [
     :coefficient_epoch,
     :solid,
@@ -91,7 +91,7 @@ defmodule Orbital.Astro.ForceModels.GravityField.Tides do
       mode: mode,
       base:
         if(p.module == Native,
-          do: FieldKernel.prepare(%{}, n, m, d.radius_km, d.mu_km3_s2, d.layout) |> Native.pack()
+          do: FieldKernel.tide_basis(n, m, d.radius_km, d.mu_km3_s2, d.layout) |> Native.pack()
         ),
       module: p.module
     }
@@ -201,8 +201,6 @@ defmodule Orbital.Astro.ForceModels.GravityField.Tides do
     end)
   end
 
-  # Differentiation and spatial evaluation are linear in C,S. The stencil
-  # therefore operates on derivative channels at the current position.
   defp node(%{module: Native} = t, sample, mode) do
     native_node(t, inputs(t, sample), mode)
   end
@@ -210,7 +208,7 @@ defmodule Orbital.Astro.ForceModels.GravityField.Tides do
   defp node(t, sample, mode),
     do: FieldKernel.prepare(terms(inputs(t, sample)), t.degree, t.order, t.radius, t.mu, mode)
 
-  def native_node(t, {low, tables}, mode) do
+  def native_node(t, {low, tables}, mode, compact \\ false) do
     coeff = for {{n, m}, {c, s}} <- low, do: {n, m, c, s}
 
     waves =
@@ -219,6 +217,8 @@ defmodule Orbital.Astro.ForceModels.GravityField.Tides do
           do: {table.description.degree, table.description.order, block, x, y}
 
     {base, n, m, r} = Map.fetch!(t.base, mode)
+    # An empty template requests a stencil node without recurrence constants.
+    base = if compact and n <= 122, do: <<>>, else: base
     layout = {t.degree, t.order, t.mu * 1.0, r, mode == :partials}
 
     data =
@@ -234,60 +234,53 @@ defmodule Orbital.Astro.ForceModels.GravityField.Tides do
 
   def evaluate(t, sample, r, mode) do
     {i, weights, _} = Interpolation.stencil(elem(sample, 1), 0, @step)
+    # Each of the last four force/layout pairs retains one interval,
+    # including unsupported knots. Hits leave the entire list untouched.
     key = {t.id, mode}
+    slots = Process.get(__MODULE__, [])
+    slot = List.keyfind(slots, key, 0)
 
-    case Process.get(__MODULE__) do
-      {^key, ^i, _, nodes} -> combine(Enum.zip(nodes, weights), t.module, mode, r)
-      {^key, _, cache, _} -> interpolate(t, sample, r, mode, i, weights, key, cache)
-      _ -> interpolate(t, sample, r, mode, i, weights, key, %{})
-    end
-  end
-
-  # On a miss retain just the six nodes around this interval. Their
-  # absolute TT indices are independent of query order and shard start.
-  defp interpolate(t, sample, r, mode, i, weights, key, cache) do
-    case stencil(t, i - 2, weights, mode, cache, [], %{}) do
-      :boundary ->
-        apply(t.module, mode, [node(t, sample, mode), r])
-
-      {nodes, new} ->
-        Process.put(__MODULE__, {key, i, new, Enum.map(nodes, &elem(&1, 0))})
-        combine(nodes, t.module, mode, r)
-    end
-  end
-
-  defp stencil(_, _, [], _, _, nodes, new), do: {Enum.reverse(nodes), new}
-
-  defp stencil(t, i, [w | ws], mode, cache, nodes, new) do
-    k =
-      case cache do
-        %{^i => existing} ->
-          existing
-
-        _ ->
-          case sample(%{t | scale: :tt}, i * @step) do
-            {:ok, s} -> node(t, s, mode)
-            _ -> nil
-          end
+    nodes =
+      case slot do
+        {_, ^i, _, nodes} -> nodes
+        _ -> stencil(t, mode, key, i, slots, slot)
       end
 
-    if k,
-      do: stencil(t, i + 1, ws, mode, cache, [{k, w} | nodes], Map.put(new, i, k)),
-      else: :boundary
+    if nodes == :boundary do
+      apply(t.module, mode, [node(t, sample, mode), r])
+    else
+      combine(Enum.zip(nodes, weights), t, mode, r)
+    end
   end
 
-  defp combine([{k, _} | _] = nodes, Native, mode, {x, y, z} = r) do
-    {_, n, m, radius} = Map.fetch!(k, mode)
+  defp stencil(t, mode, key, i, slots, slot) do
+    cache = if slot, do: elem(slot, 2), else: %{}
+
+    {nodes, new} =
+      Enum.map_reduce((i - 2)..(i + 3), %{}, fn j, acc ->
+        value =
+          Map.get_lazy(cache, j, fn ->
+            case sample(%{t | scale: :tt}, j * @step) do
+              {:ok, s} when t.module == Native -> native_node(t, inputs(t, s), mode, true)
+              {:ok, s} -> node(t, s, mode)
+              _ -> :boundary
+            end
+          end)
+
+        {value, Map.put(acc, j, value)}
+      end)
+
+    nodes = if :boundary in nodes, do: :boundary, else: nodes
+    Process.put(__MODULE__, [{key, i, new, nodes} | Enum.take(List.keydelete(slots, key, 0), 3)])
+    nodes
+  end
+
+  defp combine(nodes, %{module: Native} = t, mode, {x, y, z} = r) do
+    {_, n, _, _} = layout = Map.fetch!(t.base, mode)
 
     if n <= 122 do
       blocks = for {node, w} <- nodes, do: {elem(Map.fetch!(node, mode), 0), w}
-
-      Native.interpolate_tides(
-        blocks,
-        {n, m, radius},
-        {x * 1.0, y * 1.0, z * 1.0},
-        mode == :partials
-      )
+      Native.interpolate_tides(blocks, layout, {x * 1.0, y * 1.0, z * 1.0}, mode == :partials)
     else
       weighted(nodes, Native, mode, r)
     end
@@ -295,7 +288,7 @@ defmodule Orbital.Astro.ForceModels.GravityField.Tides do
     ArgumentError -> {:error, {:invalid_state, :position_km}}
   end
 
-  defp combine(nodes, module, mode, r), do: weighted(nodes, module, mode, r)
+  defp combine(nodes, t, mode, r), do: weighted(nodes, t.module, mode, r)
 
   defp weighted(nodes, module, mode, r) do
     Enum.reduce_while(

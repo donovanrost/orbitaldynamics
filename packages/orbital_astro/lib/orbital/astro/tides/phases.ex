@@ -2,11 +2,14 @@ defmodule Orbital.Astro.Tides.Phases do
   @moduledoc false
   alias Orbital.Astro.Tides.Arguments
 
-  def at(k, offset, angles, rates) do
+  def cos_sin(k, offset, angles) do
     theta = Arguments.angle(k, angles) + offset
+    {:math.cos(theta), :math.sin(theta)}
+  end
+
+  def at(k, offset, angles, rates) do
+    {c, s} = cos_sin(k, offset, angles)
     omega = Arguments.angle(k, rates)
-    c = :math.cos(theta)
-    s = :math.sin(theta)
     {c, s, -s * omega, c * omega}
   end
 
