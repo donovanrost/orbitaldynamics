@@ -81,7 +81,10 @@ defmodule Orbital.MissionAnalysis.Resource.NativeBattery do
           else: session
 
       batch =
-        if scene = solar[:shadow] do
+        if solar[:shadow] && !solar[:drives] &&
+             Enum.all?(solar.shadow.receivers, &(&1.moving == [])) do
+          scene = solar.shadow
+
           Budget.time_stage("shadow_search", fn ->
             panels =
               for p <- scene.receivers, do: {scene.frames[p.id].axes, p.fixed, p.rects, p.bounds}

@@ -122,8 +122,15 @@ impl Group {
     // there: the upper bracket cannot move below hi - a. Allow a
     // further full thermal voltage for rounding and final bisection
     // (55 halvings of a bracket at most 160*a + 10 V wide).
-    fn open_floor(&self) -> f64 {
-        if self.il > 1e-20 && self.i0 <= self.il * 0.25 && self.k * self.hi <= self.il * 0.25 {
+    fn open_floor(&self, bypass: f64) -> f64 {
+        if (1e-4..=12.).contains(&self.a)
+            && self.hi <= 160. * self.a
+            && self.n <= 256.
+            && (0. ..=10.).contains(&bypass)
+            && self.il > 1e-20
+            && self.i0 <= self.il * 0.25
+            && self.k * self.hi <= self.il * 0.25
+        {
             self.hi - 2. * self.a
         } else {
             f64::NEG_INFINITY
@@ -161,6 +168,8 @@ impl Group {
     fn voltage(&self, i: f64, vb: f64, rs: f64) -> Jet {
         let n = self.n;
         let lo = rs * i - vb / n;
+        // At lo <= 0, exp(lo/a) <= 1 and -k*lo >= 0, so even
+        // after rounding the available current is at least il.
         if self.il == 0. || lo >= self.hi || ((lo > 0. || i > self.il) && i > self.diode(lo).0) {
             return (-vb, 0., 0.);
         }
@@ -229,7 +238,7 @@ impl Branch {
             let floor = branch
                 .groups()
                 .iter()
-                .fold(-s.block, |v, g| v + g.n * g.open_floor());
+                .fold(-s.block, |v, g| v + g.n * g.open_floor(s.bypass));
             let conducting = bus.is_some_and(|v| v < floor);
             branch.cutoff = if conducting { floor } else { -s.block };
             for (j, g) in groups[..s.groups.len()].iter().enumerate() {
@@ -426,7 +435,7 @@ fn fixed_current(
         let a = Group::new(s, flux * x, *n);
         let b = Group::new(s, flux * y, *m);
         let (weak, strong) = if a.il <= b.il { (&a, &b) } else { (&b, &a) };
-        if v < -s.block + a.n * a.open_floor() + b.n * b.open_floor()
+        if v < -s.block + a.n * a.open_floor(s.bypass) + b.n * b.open_floor(s.bypass)
             && v >= -s.block + (a.n * a.hi).max(b.n * b.hi)
             && s.bypass > strong.n * s.rs * strong.il + 1e-6
         {
@@ -677,6 +686,86 @@ mod tests {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    // Exercise both the single-voltage filter and the full curve used
+    // by MPPT and the direct bus. Recompute every knee independently.
+    #[test]
+    fn seeded_string_sweep() {
+        let mut seed = 0x7249_8517_u64;
+        let mut draw = || {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            (seed >> 11) as f64 / (1u64 << 53) as f64
+        };
+        let cases = if cfg!(debug_assertions) { 256 } else { 50_000 };
+        let mut shared = SharedGroup::default();
+        for k in 0..cases {
+            let n = match k % 5 {
+                0 => 1,
+                1 => 256,
+                _ => 1 + (draw() * 256.) as usize,
+            };
+            let mask = match (k / 5) % 5 {
+                0 => 0.,
+                1 => 1e-12,
+                2 => 1.,
+                _ => draw(),
+            };
+            let mut groups = vec![(n, 1.), (n, mask)];
+            if k % 3 == 0 {
+                groups.reverse();
+            }
+            if k % 7 == 0 {
+                groups.push((n, 1.));
+            }
+            let il = 10_f64.powf(4. * draw() - 3.);
+            let s = Layout {
+                panel: 0,
+                count: 1,
+                groups,
+                r: draw(),
+                rs: 10_f64.powf(4. * draw() - 4.),
+                block: draw(),
+                bypass: draw() * 2.,
+                reference: 1361.,
+                il,
+                i0: il * (-1. - 165. * draw()).exp(),
+                shunt: 10_f64.powf(8. * draw()),
+                a: 10_f64.powf(3. * draw() - 3.),
+            };
+            let flux = 1. + draw() * 1699.;
+            let mut full = Branch::new(&s, flux, 1700.).unwrap();
+            full.cutoff = full.voltage(0.).0;
+            for j in 0..full.len {
+                let g = full.groups[j];
+                let i = g.at_voltage(g.n * s.rs, -s.bypass);
+                full.knees[j] = (full.voltage(i).0, i);
+            }
+            let sweep = Branch::build(&s, flux, 1700., None, &mut shared).unwrap();
+            assert_eq!(sweep.cutoff.to_bits(), full.cutoff.to_bits());
+            for (a, b) in sweep.knees.iter().zip(full.knees) {
+                assert_eq!(
+                    (a.0.to_bits(), a.1.to_bits()),
+                    (b.0.to_bits(), b.1.to_bits())
+                );
+            }
+            let floor = full
+                .groups()
+                .iter()
+                .fold(-s.block, |v, g| v + g.n * g.open_floor(s.bypass));
+            let edges = full.knees[..full.len]
+                .iter()
+                .map(|k| k.0)
+                .chain([full.cutoff, floor, draw() * full.cutoff.max(0.)])
+                .filter(|v| v.is_finite());
+            for edge in edges {
+                for v in [edge.next_down(), edge, edge.next_up()] {
+                    let expected = full.branch::<true>(v).0;
+                    let actual = fixed_current(&s, flux, 1700., v, &mut shared).unwrap();
+                    assert_eq!(actual.to_bits(), expected.to_bits(), "case {k}, v={v}");
                 }
             }
         }

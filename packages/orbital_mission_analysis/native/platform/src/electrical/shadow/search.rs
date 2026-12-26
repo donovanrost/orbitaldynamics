@@ -66,7 +66,8 @@ fn ball(row: &[u8; 48], t: f64, sun: V, radii: (f64, f64)) -> Option<(V, f64)> {
         return None;
     }
     // Normalizing a perturbed vector moves it by <= 2*reach/range.
-    // The factor 3 covers the two near-orthogonal frame transforms.
+    // Two rotations preserve the norm to frame tolerance. The factor
+    // 3 leaves 50% slack over 2 for their combined norm error.
     // 1e-10 absorbs rounding in subtraction, normalization and dot products.
     Some((ray.map(|v| v * (1. / range)), 3. * reach / range + 1e-10))
 }
@@ -90,7 +91,13 @@ fn shadow_grid(
     let mut polygon = Polygon::default();
     let mut masks = Vec::with_capacity(times.len());
     let mut skipped = 0;
-    let cells = cells.as_chunks::<48>().0;
+    let (cells, tail) = cells.as_chunks::<48>();
+    if !tail.is_empty() {
+        return None;
+    }
+    // RefinedScreen.subinterval_balls encloses the same reconstruction
+    // as this handle, including the next anchor at the right endpoint.
+    // Gaps simply disable certification until the next containing row.
     let mut cursor = 0;
     for bytes in times {
         let t = f64::from_ne_bytes(*bytes);
@@ -101,6 +108,14 @@ fn shadow_grid(
             cursor += 1;
         }
         if let Some((axis, pad)) = cells.get(cursor).and_then(|r| ball(r, t, sun, radii)) {
+            #[cfg(debug_assertions)]
+            {
+                let row = &cells[cursor];
+                let read = |i: usize| f64::from_ne_bytes(row[8 * i..8 * i + 8].try_into().unwrap());
+                let r = source.position(t)?;
+                let delta = std::array::from_fn(|i| r[i] - read(i + 2));
+                debug_assert!(dot(delta, delta).sqrt() <= read(5));
+            }
             let center = body(m, axis);
             if panels.iter().all(|p| separated(p, center, pad)) {
                 masks.push(0);

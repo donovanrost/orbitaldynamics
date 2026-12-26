@@ -604,7 +604,12 @@ phase owns the right endpoint. An unsupported pose, trajectory or budget
 falls back to scalar checks.
 
 At each check epoch the kernel subtracts the centre of a certified spacecraft
-position ball from the interpolated Sun position. If the ball radius is
+position ball from the interpolated Sun position. The reference screening
+adapter constructs these balls from the same anchor states and acceleration
+bound used for the trajectory reconstruction. Each ball covers a quarter of
+an anchor interval, including the next stored position at the right endpoint
+of the final quarter. A gap in coverage requires an exact probe.
+If the ball radius is
 *r* and the resulting distance is *d*, normalization changes the ray by at
 most `2r/d`. The kernel allows `3r/d + 1e-10` per component after the two
 rotations, covering frame tolerances and roundoff. When the entire interval
@@ -632,6 +637,14 @@ conducting groups only the smaller transition current is needed. Ambiguous
 comparisons use the full calculation. MPPT and direct battery operation
 retain their variable-voltage sweeps. No transmission or temperature bins
 are used.
+
+The release test in [the native electrical solver](../../native/platform/src/electrical.rs)
+checks 50,000 seeded string configurations. It compares fixed-voltage current
+with the full curve at each transition, cutoff and finite lower bound,
+including the adjacent floating-point voltages and a random operating point.
+It also checks the reused open-circuit and bypass calculations against
+independent evaluations for each group. To reproduce it, run
+`cargo test --release --locked seeded_string_sweep` in `native/platform`.
 
 #### Reserve and contact examples
 

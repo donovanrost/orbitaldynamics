@@ -851,28 +851,32 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
     end
 
     test "fixed holds preserve eclipse brackets, logical charges and exhaustion", %{scene: scene} do
-      f = {_, _, a, b} = fixture(scene, true, 6000)
-      {:ok, env} = CachedEnvironment.at(Epoch.new!(a, :utc), scene.environment_config)
-      {x, y, z} = List.to_tuple(env.sun_direction)
-      c = electrical_config("det_bus", [[1, 1]]) |> shaded()
+      for reconstruction <- [true, :cubic] do
+        f = {_, _, a, b} = fixture(scene, reconstruction, 6000)
+        {:ok, env} = CachedEnvironment.at(Epoch.new!(a, :utc), scene.environment_config)
+        {x, y, z} = List.to_tuple(env.sun_direction)
+        c = electrical_config("det_bus", [[1, 1]]) |> shaded()
 
-      for {sign, expected} <- [{1, :shadow}, {-1, :clear}] do
-        seg =
-          segment(a, b, 5, "hold", %{"quaternion_wxyz" => [1 + sign * x, 0, -sign * z, sign * y]})
+        for {sign, expected} <- [{1, :shadow}, {-1, :clear}] do
+          seg =
+            segment(a, b, 5, "hold", %{
+              "quaternion_wxyz" => [1 + sign * x, 0, -sign * z, sign * y]
+            })
 
-        opts = [segments: [seg], config: c, steps: [30.0]]
-        {_, times} = Budget.with_stage_times(fn -> compare(f, scene, opts) end)
-        assert times["shadow_grid_samples"] == 299
+          opts = [segments: [seg], config: c, steps: [30.0]]
+          {_, times} = Budget.with_stage_times(fn -> compare(f, scene, opts) end)
+          assert times["shadow_grid_samples"] == 299
 
-        if expected == :shadow do
-          assert times["shadow_edges"] >= 4
-        else
-          assert times["shadow_grid_clear"] == 299
-        end
+          if expected == :shadow do
+            assert times["shadow_edges"] == 4
+          else
+            assert times["shadow_grid_clear"] == 299
+          end
 
-        for cap <- [[max: 100], [admission: 100], [admission: 301]] do
-          {_, fallback} = Budget.with_stage_times(fn -> compare(f, scene, cap ++ opts) end)
-          if cap != [admission: 301], do: refute(Map.has_key?(fallback, "shadow_grid_samples"))
+          for cap <- [[max: 100], [admission: 100], [admission: 301]] do
+            {_, fallback} = Budget.with_stage_times(fn -> compare(f, scene, cap ++ opts) end)
+            if cap != [admission: 301], do: refute(Map.has_key?(fallback, "shadow_grid_samples"))
+          end
         end
       end
     end
