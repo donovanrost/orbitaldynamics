@@ -48,13 +48,13 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Bus do
     b =
       if z <= 0 or m.temp < elem(m.dw, 0) or m.temp > elem(m.dw, 1), do: 0.0, else: m.discharge_a
 
-    lo = max(a, if(x > m.max_v, do: (x - m.max_v) / rd, else: -cv))
-    hi = min(b, (x - m.min_v) / if(x < m.min_v, do: rc, else: rd))
-    if lo > hi, do: throw(:domain)
+    # Voltage cutoffs inhibit one direction. They cannot force current
+    # through an open terminal when the field or load cannot supply it.
+    lo = max(a, min(0.0, -cv))
+    hi = min(b, max(0.0, (x - m.min_v) / rd))
 
     mode =
       cond do
-        lo > 0 -> :overvoltage
         lo == 0 -> :blocked
         cv < m.charge_a -> :cv
         true -> :cc
@@ -65,36 +65,24 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Bus do
   end
 
   defp solve(m, x, rc, rd, lo, hi, mode, watts, latch) do
-    start = sample(m, x, if(lo > 0, do: rd, else: rc), lo, watts)
+    start = sample(m, x, rc, lo, watts)
 
-    cond do
-      mode == :overvoltage and start.h > 0 ->
-        throw(:domain)
+    if start.h >= 0 do
+      Map.merge(start, %{mode: mode, latch: latch})
+    else
+      best = if lo < 0, do: scan(m, x, rc, lo, 0.0, watts, start), else: start
+      best = if best.h < 0 and hi > 0, do: scan(m, x, rd, 0.0, hi, watts, best), else: best
 
-      start.h >= 0 ->
-        Map.merge(start, %{mode: if(mode == :overvoltage, do: :coupled, else: mode), latch: latch})
+      cond do
+        best.h >= 0 ->
+          Map.merge(best, %{mode: :coupled, latch: latch})
 
-      true ->
-        best = if lo < 0, do: scan(m, x, rc, lo, min(hi, 0.0), watts, start), else: start
+        latch < length(m.groups) ->
+          solve(m, x, rc, rd, lo, hi, mode, watts - Enum.at(m.groups, latch), latch + 1)
 
-        best =
-          if best.h < 0 and hi > 0, do: scan(m, x, rd, max(lo, 0.0), hi, watts, best), else: best
-
-        cond do
-          best.h >= 0 ->
-            Map.merge(best, %{mode: :coupled, latch: latch})
-
-          latch < length(m.groups) ->
-            solve(m, x, rc, rd, lo, hi, mode, watts - Enum.at(m.groups, latch), latch + 1)
-
-          best.h + watts < 0 ->
-            # The field cannot even sustain the minimum allowed terminal
-            # voltage with every load disconnected.
-            throw(:domain)
-
-          true ->
-            Map.merge(best, %{mode: :shortfall, latch: latch})
-        end
+        true ->
+          Map.merge(best, %{mode: :shortfall, latch: latch})
+      end
     end
   end
 
@@ -208,7 +196,7 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Bus do
     strings = Enum.flat_map(channels, &elem(&1, 1))
     temp = Map.get(input, :battery_temperature_k, session.circuit.temperature)
     m = prepare(session.circuit, temp, strings, load + phase, groups)
-    seg = Map.get(input, :segment_start_s, 0.0)
+    seg = Map.fetch!(input, :segment_start_s)
     bus = state["bus"]
     latch = if bus["segment"] == seg, do: bus["latched"], else: 0
     z = state["soc"]
@@ -272,6 +260,7 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Bus do
       "generation_w" => s.solar / dt,
       "generation_evidence" => Map.put(metrics, "channels", rows),
       "cell_temperature_k" => temp,
+      "discharge_temperature_blocked" => temp < elem(m.dw, 0) or temp > elem(m.dw, 1),
       "heat_j" => s.heat,
       "substeps" => s.count,
       "bus_start_v" => start.v,

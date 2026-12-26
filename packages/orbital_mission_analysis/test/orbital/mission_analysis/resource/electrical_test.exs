@@ -547,8 +547,27 @@ defmodule Orbital.MissionAnalysis.Resource.ElectricalTest do
     assert_in_delta point.(0).i, 0, 1.0e-12
     assert catch_throw(Bus.point(Bus.prepare(cell, 298, [], 0, []), 0.6, 4.0, 0)) == :domain
     m = Bus.prepare(Circuit.prepare(direct_config()), 298, [], 2.0, [])
-    assert catch_throw(Bus.point(m, 0.0, 0.05, 0)) == :domain
-    assert catch_throw(Bus.point(m, 1.0, -0.09, 0)) == :domain
+    assert %{mode: :shortfall, i: +0.0, h: -2.0} = Bus.point(m, 0.0, 0.05, 0)
+    assert %{mode: :coupled, i: i, v: v} = Bus.point(m, 1.0, -0.09, 0)
+    assert i > 0 and v > 32
+    assert_in_delta i * v, 2, 1.0e-12
+    assert %{mode: :blocked, i: +0.0} = Bus.point(%{m | load: 0.0}, 1.0, -0.09, 0)
+
+    assert %{mode: :coupled, i: charge} =
+             Bus.point(
+               Bus.prepare(
+                 Circuit.prepare(direct_config()),
+                 298,
+                 [sample([1, 1], 301, 1361)],
+                 2.0,
+                 []
+               ),
+               0.0,
+               0.05,
+               0
+             )
+
+    assert charge < 0
   end
 
   # For this integration check set both solar resistances in series to zero.
@@ -585,7 +604,7 @@ defmodule Orbital.MissionAnalysis.Resource.ElectricalTest do
 
   defp replay_bus(c, string, steps, load) do
     {:ok, session, _} = Battery.prepare(nil, nil, c)
-    input = %{mode: %{"parameters" => %{"power_load_w" => load}}}
+    input = %{segment_start_s: 0.0, mode: %{"parameters" => %{"power_load_w" => load}}}
 
     Enum.reduce(steps, {Battery.initial(session), nil}, fn dt, {state, prior} ->
       {:ok, next, result} =

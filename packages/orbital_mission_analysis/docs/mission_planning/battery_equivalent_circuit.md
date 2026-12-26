@@ -148,7 +148,12 @@ H″ = Vbus′² (2 I′ + Vbus I″) + 2 Np Vbus′ is negative. Starting at th
 highest voltage, take the first rising zero, including a marginal maximum.
 This deterministic quasi-static rule makes no claim about controller
 stability. The isolated pack peak x/(2R₀) need not maximize combined power.
-A nonpositive open terminal or empty admissible range yields unknown.
+At or above the charge ceiling, charge is blocked. At or below cutoff,
+discharge is blocked. Neither limit forces current in the opposite direction.
+For example, a cooling full pack can have open voltage above the ceiling.
+The shunt diverts surplus array power while the terminal follows that open
+voltage. A nonpositive open terminal yields unknown. Full traces flag
+`discharge_temperature_blocked` outside the discharge window.
 
 At the charge clamp a surplus H flows to the shunt. Constant-voltage
 pieces use the mean taper current at fixed voltage. Other shunting pieces

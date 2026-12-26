@@ -652,6 +652,29 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       end
     end
 
+    test "cold full cells can shunt sunlight above the charge ceiling without forced discharge",
+         %{scene: scene} do
+      f = {_, _, a, b} = fixture(scene, true, 2400)
+
+      c =
+        direct(electrical_config("det_bus", [[1, 1], [1, 0.2]]))
+        |> Map.merge(%{"initial_soc" => 1.0, "temperature_k" => 263})
+        |> put_in(["cell", "entropy_v_k"], [-0.0001, 0, -0.0001])
+
+      {result, stages} =
+        Budget.with_stage_times(fn ->
+          compare(f, scene, config: c, segments: [segment(a, b, 0, "hold")], steps: [20.0])
+        end)
+
+      assert stages["battery_native_hold"] == 120
+      {{%{"models" => [%{"levels" => [level]}]}, _, _}, _} = result
+      state = level["final_state"].value
+      assert level["status"] == "supported"
+      assert state["soc"] == 1 and state["throughput_ah"] == 0
+      assert state["curtailed_wh"] > 0
+      assert_in_delta state["bus"]["min_v"], 4 * 4.2035, 1.0e-12
+    end
+
     test "reserve crossing hands a latched segment back to scalar and the next segment resets", %{
       scene: scene
     } do

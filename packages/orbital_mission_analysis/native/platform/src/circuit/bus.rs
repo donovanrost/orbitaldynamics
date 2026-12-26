@@ -136,25 +136,18 @@ impl Bus<'_> {
         } else {
             c.discharge_a
         };
-        let lo = a.max(if x > c.max_v { (x - c.max_v) / rd } else { -cv });
-        let hi = b.min((x - c.min_v) / if x < c.min_v { rc } else { rd });
-        if lo > hi {
-            return None;
-        }
+        // Open voltage can cross a directional cutoff without forcing current.
+        let lo = a.max((-cv).min(0.));
+        let hi = b.min(((x - c.min_v) / rd).max(0.));
         let mut watts = self
             .groups
             .get(..latch)?
             .iter()
             .fold(self.load, |p, w| p - w);
         loop {
-            let mut p = self.sample(x, if lo > 0. { rd } else { rc }, lo, watts);
+            let mut p = self.sample(x, rc, lo, watts);
             let mode = if p.h >= 0. {
-                if lo > 0. && p.h > 0. {
-                    return None;
-                }
-                if lo > 0. {
-                    Regime::Coupled
-                } else if lo == 0. {
+                if lo == 0. {
                     Regime::Blocked
                 } else if cv < c.charge_a {
                     Regime::Cv
@@ -163,10 +156,10 @@ impl Bus<'_> {
                 }
             } else {
                 if lo < 0. {
-                    p = self.scan(x, rc, lo, hi.min(0.), watts, p)
+                    p = self.scan(x, rc, lo, 0., watts, p)
                 }
                 if p.h < 0. && hi > 0. {
-                    p = self.scan(x, rd, lo.max(0.), hi, watts, p)
+                    p = self.scan(x, rd, 0., hi, watts, p)
                 }
                 if p.h >= 0. {
                     Regime::Coupled
