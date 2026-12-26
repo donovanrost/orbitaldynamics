@@ -1,6 +1,14 @@
 defmodule Orbital.Evidence.GmatMissionBaselineTest do
   use ExUnit.Case, async: true
-  alias Orbital.Evidence.ExternalTruth.{GmatMissionBaseline, StrictBundle}
+
+  alias Orbital.Evidence.ExternalTruth.{
+    GmatGravity,
+    GmatMissionBaseline,
+    MissionBaseline,
+    StrictBundle
+  }
+
+  alias Orbital.Foundation.Epoch
   alias Orbital.Evidence.Truth
 
   @id "truth.gmat.mission_baseline"
@@ -18,10 +26,27 @@ defmodule Orbital.Evidence.GmatMissionBaselineTest do
     assert cases["propagation"]["quantities"]["in_track"]["max"] < 6.0e-7
     assert cases["closure_inertial"]["quantities"]["position_norm"]["max"] < 8.0e-7
     assert cases["closure_fixed"]["quantities"]["position_norm"]["max"] < 0.0009
+    assert length(swaps.sidereal) == 25
+    assert Enum.all?(swaps.sidereal, &(&1.remainder_m < 2.0e-8))
+    assert_in_delta Enum.max(Enum.map(swaps.sidereal, &abs(&1.offset_us))), 0.71442, 0.001
     assert_in_delta hd(swaps.pole), 65.7464, 0.0001
     assert_in_delta hd(swaps.bias), 0.783, 0.001
     assert_in_delta hd(swaps.interpolation), 0.01482, 0.00001
     assert_in_delta hd(swaps.reduction), 1.514, 0.001
+  end
+
+  test "linear interpolation stays within the UTC date even away from noon" do
+    b = Truth.load!(@id)
+    {:ok, series} = MissionBaseline.orientation(%{source_bytes: b.members})
+    epoch = MissionBaseline.initial_epoch("2024-04-12T23:00:00")
+    assert {:error, :unsupported_gmat_day} = GmatGravity.interval(series, epoch, 3600)
+    assert {:ok, interval} = GmatGravity.interval(series, epoch, 3599)
+    assert {:ok, p} = GmatGravity.parameters(interval, Epoch.add(epoch, -23 * 3600))
+    assert_in_delta p.supplied.xp_arcsec, -0.007461, 1.0e-12
+    assert {:error, :outside_gmat_day} = GmatGravity.parameters(interval, Epoch.add(epoch, 3600))
+
+    assert {:error, :outside_gmat_day} =
+             GmatGravity.parameters(interval, Epoch.add(epoch, -23 * 3600 - 1))
   end
 
   @tag :tmp_dir

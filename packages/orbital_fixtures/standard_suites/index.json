@@ -145,11 +145,11 @@
   },
   "truth.gmat.mission_baseline": {
     "dataset": {
-      "ref": "truth.gmat.mission_baseline@sha256:5e55200060bf4518e1bc36324e08fb257f721ef06a74b8d13ca874a74178b60b",
+      "ref": "truth.gmat.mission_baseline@sha256:3d84342c1fd5c7c4d24e4ec8d6cb1f3fd377ce4c69eb42853700a518e456bdd7",
       "version": "1"
     },
     "path": "orbital_evidence/priv/validation/external_truth/gmat_r2026a_mission_baseline",
-    "sha256": "2c3227b760fae2674a462fa14b0dfebc53089dc17c951f63789694830472d742"
+    "sha256": "7d6b744a5605d0bee1b426371bb1d65b3e3c1ba06922189a29c2289b9fc96247"
   },
   "truth.iers_subdaily": {
     "dataset": {

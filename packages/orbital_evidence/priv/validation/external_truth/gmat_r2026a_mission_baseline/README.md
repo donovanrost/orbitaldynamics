@@ -64,9 +64,18 @@ algebraically the difference of two matched errors.
 The last three changes use identical matched inertial states in sequence.
 Peaks occur at different times and cannot be added as vectors. GMAT uses
 IAU 1976/1980 with no pole offsets, zero nutation update interval, and spin
-adjusted by LOD. Full library matrix derivatives contribute about 40 µm/s
-at this radius. A sub-microsecond sidereal time difference at 510 m/s can
-account for tenths of a millimetre. All arms use only central gravity and
+adjusted by LOD. The 40.55 µm/s velocity peak is consistent with
+the 40.77 µm/s spin-only versus full-rate gap recorded in the earlier Orekit
+fixture notes.
+
+At each epoch project the same-state position residual (library minus GMAT)
+onto (y, −x, 0) using GMAT EarthFixed coordinates. Divide the fitted angle
+by 7.292115e-5 rad/s. The largest absolute equivalent offset is 0.71442 µs
+at 7200 s and the largest orthogonal remainder is 12.1 nm at 2400 s.
+The 0.2854 mm position peak is almost entirely rotation about Z. This is
+consistent with rounding in double-precision date and sidereal calculations
+(about 2.3 GMAT date ulps at peak), without uniquely locating the cause.
+The returned `swaps.sidereal` lists every offset and remainder. All arms use only central gravity and
 J2. Higher degrees, drag, SRP, tides and third-body forces are absent.
 
 ## Generator and provenance
@@ -97,9 +106,10 @@ finals2000A records. It renders [mission.script](mission.script), a C04-layout
 [eop.dat](eop.dat) with Bulletin B x/y and UT1 and Bulletin A LOD, and
 [mission.cof](mission.cof) with normalized C20 = −J2/√5, μ = 398600.4418
 km³/s² and radius 6378.1363 km. The generator compares all three files
-before running. The gravity header overrides the station ellipsoid. Restoring
-GMAT's default Earth shape moved the equatorial station by 0.7 m and left
-both propagated state series unchanged.
+before running. The .cof header supplies gravity μ and radius.
+The WGS-84 Earth.EquatorialRadius and Earth.Flattening settings affect only
+the station here. Restoring GMAT's default shape moved the equatorial station
+by 0.7 m and left both spacecraft state series byte-identical.
 
 The 17-digit report gives TAI modified Julian days (JD − 2430000), MJ2000Eq
 and EarthFixed position and velocity in km and km/s, then station-centred

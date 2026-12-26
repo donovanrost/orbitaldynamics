@@ -12,7 +12,7 @@ defmodule Orbital.Evidence.ExternalTruth.GmatMissionBaseline do
   @id "truth.gmat.mission_baseline"
   @orekit "truth.orekit.itrf_eop_mission_baseline"
 
-  @doc "Return the v2 report and controlled swap peaks in metres and metres per second."
+  @doc "Return the v2 report and swap peaks in m and m/s, with per-epoch sidereal diagnostics."
   def verify(opts \\ []) do
     with {:ok, b} <- Bundle.load(Keyword.get(opts, :bundle_path, Truth.path(@id)), Truth.pin(@id)),
          {:ok, o} <- StrictBundle.load(ItrfMissionBaseline.bundle_path(), Truth.pin(@orekit)),
@@ -84,13 +84,13 @@ defmodule Orbital.Evidence.ExternalTruth.GmatMissionBaseline do
   defp run(bundle, orekit, c, states, series) do
     epoch = initial_epoch(c["epoch_utc"])
     scenario = scenario(c, epoch)
-    interval = GmatGravity.interval(series, epoch)
 
     propagate = fn force ->
       Numerical.propagate(scenario, [force], {Numerical.DOP853, settings()})
     end
 
-    with {:ok, m} <- propagate.({GmatGravity, interval}),
+    with {:ok, interval} <- GmatGravity.interval(series, epoch, number(c, "duration_s")),
+         {:ok, m} <- propagate.({GmatGravity, interval}),
          {:ok, j} <- propagate.({Numerical.Gravity, [degree: 2]}) do
       matched = rows(m, epoch)
       baseline = rows(j, epoch)
@@ -99,10 +99,12 @@ defmodule Orbital.Evidence.ExternalTruth.GmatMissionBaseline do
 
       fk5 = fn data ->
         transform(data, epoch, fn e ->
-          GmatGravity.rotation(e, GmatGravity.parameters(interval, e))
+          {:ok, p} = GmatGravity.parameters(interval, e)
+          GmatGravity.rotation(e, p)
         end)
       end
 
+      same_state = fk5.(inertial)
       matched_fixed = fk5.(matched)
       baseline_fixed = Enum.map(baseline, &terrestrial(&1, epoch, series, false))
 
@@ -124,18 +126,18 @@ defmodule Orbital.Evidence.ExternalTruth.GmatMissionBaseline do
 
       cases = [
         {"propagation", "EME2000", inertial, matched, run, propagation()},
-        {"frame_only", "EarthFixed", fixed, fk5.(inertial),
+        {"frame_only", "EarthFixed", fixed, same_state,
          Map.drop(run, ~w(integrator settings gravity)),
          policy(
            0.00035,
            4.5e-5,
-           "Sub-microsecond sidereal rounding at 510 m/s and full FK5 matrix rates versus GMAT spin alone (about 6 prad/s at 7000 km)."
+           "The 0.2854 mm peak projects onto Earth rotation with at most 13 nm remaining over the grid (peak equivalent offset 0.715 µs). Full rates versus spin alone give 40.55 µm/s, comparable to the historical 40.77 µm/s Orekit spin-only check."
          )},
         {"end_to_end", "EarthFixed", fixed, matched_fixed, run,
          policy(
            0.00036,
            4.6e-5,
-           "FK5 spin and sidereal rounding budget plus the sub-micrometre propagation allowance."
+           "Allow the observed FK5 rotation signal (0.2854 mm, up to 0.715 µs equivalent, under 13 nm transverse remainder) and 40.55 µm/s rate gap plus sub-micrometre propagation error."
          )},
         {"station", "EarthFixed", Enum.map(states, & &1.station), station(c, matched_fixed), run,
          TrajectoryComparison.policy(
@@ -192,9 +194,29 @@ defmodule Orbital.Evidence.ExternalTruth.GmatMissionBaseline do
           2
         )
 
-      swaps = swaps(matched, baseline, matched_fixed, epoch, series)
+      swaps =
+        swaps(matched, baseline, matched_fixed, epoch, series)
+        |> Map.put(:sidereal, sidereal(fixed, same_state))
+
       if report["status"] == "pass", do: {:ok, report, swaps}, else: {:error, report, swaps}
     end
+  end
+
+  # Project the position residual onto the tangent of increasing sidereal
+  # angle. This equivalent time is a diagnostic, never a state correction.
+  defp sidereal(fixed, same_state) do
+    Enum.zip_with(fixed, same_state, fn {t, [x, y, _] = r, _}, {t, p, _} ->
+      tangent = {y, -x, 0}
+      delta = Vector3.subtract(List.to_tuple(p), List.to_tuple(r))
+      angle = Vector3.dot(delta, tangent) / (x * x + y * y)
+      remainder = Vector3.subtract(delta, Vector3.scale(tangent, angle))
+
+      %{
+        elapsed_s: t,
+        offset_us: angle * 1.0e6 / 7.292115e-5,
+        remainder_m: Vector3.norm(remainder)
+      }
+    end)
   end
 
   defp transform(data, start, at) do
