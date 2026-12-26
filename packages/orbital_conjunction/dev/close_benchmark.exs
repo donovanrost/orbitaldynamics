@@ -54,3 +54,45 @@ for n <- [100, 1000, 10000] do
      byte_size(c.states) + byte_size(c.status), :erlang.memory(:total)}
   )
 end
+
+# Per-piece cost above the same ordinary intervals, including survivors.
+if System.argv() == ["pieces"] do
+  pv = fn t ->
+    a = t * 0.0011 + 0.00021
+    c = :math.cos(a)
+    s = :math.sin(a)
+    {{6900 * c, 6900 * s, 0.0}, {-7.59 * s, 7.59 * c, 0.0}}
+  end
+
+  records =
+    for i <- 0..(m - 2) do
+      t = i * 60
+      mid = pv.(t + 30)
+      {i, true, [{0, pv.(t), 0.5, mid}, {0.5, mid, 1, pv.(t + 60)}]}
+    end
+
+  for breaks <- [%{}, %{0 => records}] do
+    {:ok, c} =
+      C.prepare(
+        %{
+          states: near,
+          status: :binary.copy(<<0>>, m),
+          ids: ["close"],
+          shape: {1, m, 6},
+          radius_km: 1,
+          breaks: breaks
+        },
+        times
+      )
+
+    runs =
+      for _ <- 1..6 do
+        {cull, s} = :timer.tc(fn -> C.cull(c, nominal, [post]) end)
+        {screen, %{hits: [_]}} = :timer.tc(fn -> C.screen(c, post, s) end)
+        {length(s.intervals), cull, screen}
+      end
+
+    median = fn i -> tl(runs) |> Enum.map(&elem(&1, i)) |> Enum.sort() |> Enum.at(2) end
+    IO.inspect(%{survivors: median.(0), cull_us: median.(1), screen_us: median.(2)})
+  end
+end

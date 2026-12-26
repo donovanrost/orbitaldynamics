@@ -1,4 +1,4 @@
-# ERL_FLAGS='+S 2' /usr/bin/time -l mix run dev/oem_bench.exs mixed  (or oem)
+# ERL_FLAGS='+S 2' /usr/bin/time -l mix run dev/oem_bench.exs mixed  (or oem, maneuver)
 Code.require_file("catalog_source.exs", __DIR__)
 Code.require_file("oem_source.exs", __DIR__)
 alias Orbital.OrbitData.Catalog
@@ -10,10 +10,11 @@ alias Orbital.Foundation.{Epoch, Frame}
 gp =
   case mode do
     "mixed" -> CatalogSource.members(30000)
-    "oem" -> []
+    mode when mode in ["oem", "maneuver"] -> []
   end
 
-sources = {OemSource.source("HERMITE", 7), OemSource.source("LAGRANGE", 7)}
+split = mode == "maneuver"
+sources = {OemSource.source("HERMITE", 7, split), OemSource.source("LAGRANGE", 7, split)}
 
 members =
   for i <- 1..1000 do
@@ -71,3 +72,36 @@ end
 
 wall = median.(run)
 IO.inspect(%{rows: n, wall_us: wall, states_per_second: n * 1.44e9 / wall})
+
+if split do
+  grid = fn -> Batch.grid(epochs, frame: Frame.gcrf(), policy: p, catalog: block) end
+  # Shift the query day beyond the source spans for a grid-only control
+  # with the same number of epochs, source frames and metadata lookups.
+  outside = Enum.map(epochs, &Epoch.add(&1, 4 * 86400))
+  control = fn -> Batch.grid(outside, frame: Frame.gcrf(), policy: p, catalog: block) end
+  {:ok, g} = grid.()
+  {_, ends} = g.sources[Frame.teme()]
+
+  dispatch = fn rotations ->
+    tiles |> Task.async_stream(fn _ -> map_size(rotations) end) |> Stream.run()
+  end
+
+  totals =
+    for view <- tiles, reduce: {0, 0, 0} do
+      {count, pieces, bytes} ->
+        {:ok, t} = Batch.propagate_catalog(view, 0..199, g)
+        records = List.flatten(Map.values(t.breaks))
+
+        {count + length(records), pieces + Enum.sum(for {_, true, ps} <- records, do: length(ps)),
+         bytes + :erlang.external_size(t.breaks)}
+    end
+
+  IO.inspect(%{
+    records_pieces_external_bytes: totals,
+    distinct_ends: map_size(ends),
+    grid_us: median.(grid),
+    grid_without_ends_us: median.(control),
+    dispatch_us: median.(fn -> dispatch.(ends) end),
+    empty_dispatch_us: median.(fn -> dispatch.(%{}) end)
+  })
+end
