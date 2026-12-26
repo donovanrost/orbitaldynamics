@@ -311,6 +311,9 @@ fn replay_electrical<S: Storage>(
     };
     let source = decode(source).ok()?;
     let mut partial = 0;
+    let mut sample = electrical::shadow::Sample::default();
+    let mut shaded = array.clone();
+    let mut field = electrical::Field::default();
     let times = grid::epochs(span, &boundaries)?;
     for &end in &times[1..] {
         let dt = end - acc.last();
@@ -323,16 +326,21 @@ fn replay_electrical<S: Storage>(
             Some(cmd) => Some(motion::rotation(cmd, t)?),
             None => None,
         };
-        let mut sample = scene.sample(g.ray, rotation, g.visible() > 0.)?;
-        let shaded;
+        let visible = g.visible();
+        scene.sample(g.ray, rotation, visible > 0., &mut sample)?;
         let active = if sample.clear() {
             &array
         } else {
-            shaded = sample.array(&scene, &array)?;
+            sample.array(&scene, &array, &mut shaded)?;
             &shaded
         };
-        let Some(watts) = active.watts(model.flux(g.range) * g.visible(), g.ray, &pose.0, rotation)
-        else {
+        let Some(watts) = active.evaluate(
+            model.flux(g.range) * visible,
+            g.ray,
+            &pose.0,
+            rotation,
+            &mut field,
+        ) else {
             acc.stop(Stop::SolarInput);
             break;
         };
@@ -340,7 +348,7 @@ fn replay_electrical<S: Storage>(
             acc.stop(Stop::BatteryCheck);
             break;
         }
-        partial += scene.commit(sample, dt) as usize;
+        partial += scene.commit(&sample, dt) as usize;
     }
     Some((acc, scene.seconds, partial))
 }

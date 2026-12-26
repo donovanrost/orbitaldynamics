@@ -38,7 +38,7 @@ impl Operating {
 }
 struct Bus<'a> {
     m: Interval<'a>,
-    field: Field<'a>,
+    field: &'a Field,
     load: f64,
     groups: &'a [f64],
 }
@@ -194,7 +194,7 @@ struct Summary {
     first: Option<(f64, f64, f64, f64, Vec<f64>)>,
 }
 impl Summary {
-    fn advance(&mut self, bus: &Bus, end: f64) -> Option<()> {
+    fn advance(&mut self, bus: &Bus, end: f64, shed: &mut [f64]) -> Option<()> {
         let m = &bus.m;
         let c = m.cell;
         let scale = c.ns * c.np;
@@ -202,7 +202,7 @@ impl Summary {
         let mut low = z;
         let mut a = bus.point(z, v, self.latch)?;
         let (mut min_v, mut max_v) = (a.p.v, a.p.v);
-        let mut shed = vec![0.; self.shed.len()];
+        shed.fill(0.);
         let dt = end - self.batch.last;
         let (mut time, mut heat, mut ah, mut spill, mut steps) = (0., 0., 0., 0., 0);
         while time < dt {
@@ -293,11 +293,11 @@ impl Summary {
         }
         let amount = shed.iter().sum::<f64>();
         if amount > 0. && self.first.is_none() {
-            self.first = Some((self.batch.last, end, low, amount, shed.clone()))
+            self.first = Some((self.batch.last, end, low, amount, shed.to_vec()))
         }
         self.total += amount;
         self.worst = self.worst.max(amount);
-        for (s, w) in self.shed.iter_mut().zip(shed) {
+        for (s, &w) in self.shed.iter_mut().zip(shed.iter()) {
             *s += w
         }
         self.min_v = self.min_v.min(min_v);
@@ -322,6 +322,9 @@ fn battery_bus(
     let source = decode(source).ok()?;
     let (model, array, mut scene) = model;
     let mut partial = 0;
+    let mut field = Field::default();
+    let mut sample = crate::electrical::shadow::Sample::default();
+    let mut active = scene.as_ref().map(|_| array.clone());
     let (panels, command) = pose;
     let (c, state, latch, shed, total) = initial;
     let (load, groups) = loads;
@@ -355,6 +358,7 @@ fn battery_bus(
         max_v: 0.,
         first: None,
     };
+    let mut interval_shed = vec![0.; groups.len()];
     let times = grid::epochs(span, &boundaries)?;
     for &end in &times[1..] {
         let Some(t) = grid::midpoint(acc.batch.last, end) else {
@@ -367,22 +371,25 @@ fn battery_bus(
             None => None,
         };
         let dt = end - acc.batch.last;
-        let mut shaded = None;
-        let active;
-        let array = if let Some(s) = &scene {
-            let mut sample = s.sample(g.ray, rotation, g.visible() > 0.)?;
+        let visible = g.visible();
+        let array = if let (Some(s), Some(active)) = (&scene, &mut active) {
+            s.sample(g.ray, rotation, visible > 0., &mut sample)?;
             if sample.clear() {
                 &array
             } else {
-                active = sample.direct(s, &array)?;
-                shaded = Some(sample);
-                &active
+                sample.direct(s, &array, active)?;
+                active
             }
         } else {
             &array
         };
-        let Some(field) = array.field(model.flux(g.range) * g.visible(), g.ray, &panels, rotation)
-        else {
+        let Some(()) = array.field(
+            model.flux(g.range) * visible,
+            g.ray,
+            &panels,
+            rotation,
+            &mut field,
+        ) else {
             acc.batch.stop = Some(Stop::SolarInput);
             break;
         };
@@ -401,19 +408,20 @@ fn battery_bus(
             .advance(
                 &Bus {
                     m,
-                    field,
+                    field: &field,
                     load,
                     groups: &groups,
                 },
                 end,
+                &mut interval_shed,
             )
             .is_none()
         {
             acc.batch.stop = Some(Stop::BatteryCheck);
             break;
         }
-        if let (Some(s), Some(sample)) = (&mut scene, shaded) {
-            partial += s.commit(sample, dt) as usize
+        if let Some(s) = &mut scene {
+            partial += s.commit(&sample, dt) as usize
         }
     }
     Some((acc, scene.map_or_else(Vec::new, |s| s.seconds), partial))
