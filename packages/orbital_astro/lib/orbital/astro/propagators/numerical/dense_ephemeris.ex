@@ -107,7 +107,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
       nil ->
         segment = lookup(e.segments, elapsed, 0, tuple_size(e.segments) - 1)
 
-        if mode == :state and e.stepper == Orbital.Astro.Propagators.Numerical.DOP853,
+        if mode == :state and function_exported?(e.stepper, :interpolate_state, 2),
           do: e.stepper.interpolate_state(segment, elapsed),
           else: e.stepper.interpolate(segment, elapsed)
     end

@@ -89,10 +89,7 @@ defmodule Orbital.Events.Events.Products do
     individual = fn -> Enum.map(stations, &access(trajectory, [ground_station: &1] ++ opts)) end
 
     try do
-      body = Keyword.get(opts, :central_body, CentralBody.earth())
-      unless Keyword.has_key?(opts, :site_orientation), do: validate_frame!(trajectory, body)
-
-      with {:ok, timeline} <- AccessGeometry.for_site(body, trajectory.states, opts),
+      with {:ok, body, timeline} <- ground_context(trajectory, opts),
            {:ok, config} <- WindowMargins.options(trajectory, opts),
            source =
              Source.from_trajectory!(trajectory, interpolation: Source.interpolation(trajectory)),
@@ -152,12 +149,18 @@ defmodule Orbital.Events.Events.Products do
     e in [ArgumentError, KeyError] -> {:error, {:invalid_event_search, Exception.message(e)}}
   end
 
-  defp ground(trajectory, opts, type, key) do
-    object = Keyword.fetch!(opts, key)
+  defp ground_context(trajectory, opts) do
     body = Keyword.get(opts, :central_body, CentralBody.earth())
     unless Keyword.has_key?(opts, :site_orientation), do: validate_frame!(trajectory, body)
 
-    with {:ok, timeline} <- AccessGeometry.for_site(body, trajectory.states, opts) do
+    with {:ok, timeline} <- AccessGeometry.for_site(body, trajectory.states, opts),
+         do: {:ok, body, timeline}
+  end
+
+  defp ground(trajectory, opts, type, key) do
+    object = Keyword.fetch!(opts, key)
+
+    with {:ok, body, timeline} <- ground_context(trajectory, opts) do
       ground_product(trajectory, opts, type, key, object, body, timeline)
     end
   rescue
@@ -340,13 +343,7 @@ defmodule Orbital.Events.Events.Products do
     search =
       if type in [:ground_station_access, :target_visibility] and
            Map.get(source.provenance, "discontinuities_s", []) == [] do
-        case EventSearch.ground_search(source, f, controls) do
-          {:error, _} when is_map_key(trajectory.assumptions, :dense_ephemeris) ->
-            EventSearch.run(source, [f], controls)
-
-          result ->
-            result
-        end
+        EventSearch.ground_search(source, f, controls)
       else
         EventSearch.run(source, [f], controls)
       end

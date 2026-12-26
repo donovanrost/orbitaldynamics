@@ -187,6 +187,23 @@ defmodule Orbital.Events.CovarianceWindowsTest do
     end
   end
 
+  test "elevation gradient rotates back through timelines, frame transforms and cached samples" do
+    alias Orbital.Astro.FrameTransform.Context
+    {s, _, _} = setup_arc(60, 30, 1)
+    state = s.initial_state
+    constants = AccessGeometry.site(site(5), s.central_body)
+    {:ok, timeline} = AccessGeometry.for_states(:nominal, [state])
+    {:ok, samples} = AccessGeometry.prepare_samples(timeline, [state])
+
+    for source <- [timeline, {Frame.itrf(), %Context{earth: timeline}}, samples] do
+      g = &AccessGeometry.elevation(&1, constants, source)
+      assert {:ok, e, grad} = AccessGeometry.elevation_gradient(state, constants, source)
+      assert {:ok, ^e} = g.(state)
+      assert {:ok, fd} = Orbital.Events.WindowMargins.position_gradient(state, g)
+      for i <- 0..2, do: assert_in_delta(elem(grad, i), elem(fd, i), 1.0e-9)
+    end
+  end
+
   test "station batch preserves evidence, order, duplicate IDs and individual errors" do
     {_, _, r} = setup_arc(1800, 30, 1)
     stations = [site(5), site(23), site(5)]

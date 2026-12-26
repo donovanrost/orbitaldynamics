@@ -12,8 +12,9 @@ defmodule Orbital.Astro.Propagators.Numerical.Stepper do
   @callback init(map(), Scenario.t()) :: map()
   @callback sample(map(), number(), Integrator.dynamics()) :: {:ok, map()} | {:error, term()}
   @callback interpolate(term(), number()) :: {Vector3.t(), Vector3.t()}
+  @callback interpolate_state(term(), number()) :: {Vector3.t(), Vector3.t()}
   @callback validate_fleet(term()) :: :ok | {:error, term()}
-  @optional_callbacks validate_fleet: 1
+  @optional_callbacks validate_fleet: 1, interpolate_state: 2
 
   @doc false
   def implemented?(module) do
