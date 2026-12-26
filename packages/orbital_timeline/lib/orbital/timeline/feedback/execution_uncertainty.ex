@@ -4,8 +4,21 @@ defmodule Orbital.Timeline.Feedback.ExecutionUncertainty do
   alias Orbital.Timeline.Feedback.ArtifactValue
 
   def maneuver_delta_v_context(activity) do
-    delta_v = maneuver_delta_v(activity)
+    delta_context(maneuver_delta_v(activity))
+  end
 
+  def realized_context(activity) do
+    uncertainty =
+      case activity["execution_uncertainty"] do
+        %{} = value -> normalize(value)
+        _ -> nil
+      end
+
+    delta_context(numeric_triplet(activity["delta_v_km_s"]))
+    |> Map.merge(uncertainty_context(activity, uncertainty))
+  end
+
+  defp delta_context(delta_v) do
     %{
       "delta_v_km_s" => delta_v,
       "delta_v_magnitude_km_s" => vector_norm(delta_v)
@@ -14,8 +27,10 @@ defmodule Orbital.Timeline.Feedback.ExecutionUncertainty do
   end
 
   def activity_context(activity) do
-    uncertainty = activity_execution_uncertainty(activity)
+    uncertainty_context(activity, activity_execution_uncertainty(activity))
+  end
 
+  defp uncertainty_context(activity, uncertainty) do
     cond do
       is_map(uncertainty) ->
         uncertainty

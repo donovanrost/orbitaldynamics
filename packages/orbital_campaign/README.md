@@ -63,6 +63,7 @@ or `rejected`. Include `completed_fraction` for partial work. Optional
 The first pass validates and indexes the delivery. The second checks each
 line digest and emits groups at their last occurrence, then planned-only rows
 in key order. Use a pure sink. A changed file can invalidate earlier callbacks.
-Errors return `{:error, %{line: line, pointer: pointer, reason: reason, message: message}}`.
+Delivery errors return `{:error, %{line: line, pointer: pointer, reason: reason, message: message}}`.
+Manifest validation and stale plan errors identify `source: :manifest` and a JSON Pointer in the manifest, without a delivery line.
 Memory includes the plan, index, digests, open duplicate groups and output.
 The summary can grow with the number of distinct observation sources.

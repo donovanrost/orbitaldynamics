@@ -3,6 +3,27 @@ defmodule Orbital.Timeline.Feedback.LinkContext do
 
   alias Orbital.Timeline.Feedback.{ArtifactValue, RealizedIdentity, Throughput}
 
+  @realized_fields ~w(link_protocol frequency_band modulation coding_scheme polarization
+    link_margin_db snr_db eb_no_db bit_error_rate packet_loss_rate frame_loss_rate carrier_lock
+    symbol_lock link_quality_status)
+  def realized(activity) do
+    activity
+    |> Map.take(@realized_fields)
+    |> Map.new(fn
+      {key, value}
+      when key in ~w(link_margin_db snr_db eb_no_db bit_error_rate packet_loss_rate frame_loss_rate) ->
+        {key, Orbital.Timeline.Feedback.ExecutionUncertainty.numeric_value(value)}
+
+      {key, value} when key in ~w(carrier_lock symbol_lock) ->
+        {key, ArtifactValue.boolean_value(value)}
+
+      {key, value} ->
+        {key, ArtifactValue.stringify_scalar(value)}
+    end)
+    |> ArtifactValue.compact_map()
+    |> ArtifactValue.maybe_put("data_rate_mbps", Throughput.realized_rate_mbps(activity))
+  end
+
   def build(activity) do
     %{
       "link_protocol" =>

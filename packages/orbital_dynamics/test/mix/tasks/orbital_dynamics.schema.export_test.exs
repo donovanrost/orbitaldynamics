@@ -7545,7 +7545,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "lighting_confidence",
              "type"
-           ]) == ["number", "string"]
+           ]) == "number"
 
     assert get_in(schemas, [
              "realized_activity.v2",
@@ -7557,7 +7557,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
     assert get_in(schemas, [
              "realized_activity.v2",
              "properties",
-             "data_rate_mbps",
+             "actual_data_rate_mbps",
              "type"
            ]) == "number"
 
@@ -7590,12 +7590,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "type"
            ]) == "number"
 
-    assert get_in(schemas, [
-             "realized_activity.v2",
-             "properties",
-             "actual_latency_s",
-             "type"
-           ]) == "number"
+    refute Map.has_key?(schemas["realized_activity.v2"]["properties"], "actual_latency_s")
 
     assert get_in(schemas, [
              "realized_activity.v2",
@@ -7648,6 +7643,8 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
 
     assert get_in(schemas, [
              "realized_activity.v2",
+             "properties",
+             "execution_uncertainty",
              "properties",
              "delta_v_3sigma_km_s",
              "items",

@@ -60,6 +60,11 @@ defmodule Orbital.Ccsds.Epoch do
     end
   end
 
+  @doc "Time systems convertible by instant/2 without Earth orientation data."
+  def instant_scales do
+    for scale <- Epoch.scales(), scale != :ut1, do: String.upcase(Atom.to_string(scale))
+  end
+
   def resolve_scale(label) do
     case Epoch.parse_scale(String.downcase(label)) do
       {:ok, _} = ok -> ok

@@ -18,7 +18,7 @@ defmodule Orbital.Campaign.FeedbackInput do
     index = manifest_index(manifest)
 
     source = fn pass, revision ->
-      if manifest["plan_revision"] != revision, do: fail(1, "/plan_revision", :stale_plan)
+      if manifest["plan_revision"] != revision, do: manifest_error("/plan_revision", :stale_plan)
 
       reopen.()
       |> lines()
@@ -56,19 +56,38 @@ defmodule Orbital.Campaign.FeedbackInput do
        }}
   end
 
-  defp manifest_index(%{"schema_contract" => "scheduler_handoff_manifest.v2", "rows" => rows})
-       when is_list(rows) do
-    Enum.reduce(rows, %{}, fn
-      %{"id" => id} = row, index ->
-        if Map.has_key?(index, id), do: fail(1, "/handoff_row_id", :ambiguous_handoff_row)
-        Map.put(index, id, row["activity_id"])
+  defp manifest_index(manifest) do
+    case Orbital.Artifact.Catalog.validate(manifest, contract: "scheduler_handoff_manifest.v2") do
+      {:error, %{"errors" => [issue | _]}} ->
+        pointer = Orbital.Artifact.Spec.issue_pointer(issue, manifest)
+        manifest_error(pointer, :invalid_manifest, issue["message"])
 
-      _, _ ->
-        fail(1, "/handoff_row_id", :invalid_handoff_row)
-    end)
+      {:ok, _} ->
+        manifest["rows"]
+        |> Enum.with_index()
+        |> Enum.reduce(%{}, fn {row, i}, index ->
+          id = row["id"]
+
+          cond do
+            not is_binary(id) -> manifest_error("/rows/#{i}/id", :invalid_manifest)
+            Map.has_key?(index, id) -> manifest_error("/rows/#{i}/id", :ambiguous_handoff_row)
+            true -> Map.put(index, id, row["activity_id"])
+          end
+        end)
+    end
   end
 
-  defp manifest_index(_), do: fail(1, "/manifest_id", :invalid_manifest)
+  defp manifest_error(pointer, reason, message \\ nil) do
+    throw(
+      {:invalid_feedback,
+       %{
+         source: :manifest,
+         pointer: pointer,
+         reason: reason,
+         message: message || Atom.to_string(reason)
+       }}
+    )
+  end
 
   defp validate(row, i, manifest, index) do
     case RealizedActivitySpec.issues(row) do

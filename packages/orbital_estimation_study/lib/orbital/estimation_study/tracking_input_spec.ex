@@ -12,7 +12,7 @@ defmodule Orbital.EstimationStudy.TrackingInputSpec do
 
   schema_contract_field()
   field(:spacecraft, :string, required: true, pattern: Patterns.nonblank())
-  field(:time_system, :string, required: true, min: 1)
+  field(:time_system, enum({Orbital.Ccsds.Epoch, :instant_scales, []}), required: true)
   field(:producer, :string, required: true, pattern: Patterns.nonblank())
   field(:trust_boundary, :string, required: true, pattern: Patterns.nonblank())
   field(:two_way_scaling, enum(["half", "round_trip"]))

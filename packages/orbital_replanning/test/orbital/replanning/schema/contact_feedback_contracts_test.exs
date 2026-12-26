@@ -228,11 +228,6 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
       "ground_station_id" => "equator_prime",
       "source_window_id" => "window:leo_1:ground_station_access:equator_prime:1",
       "resource_id" => "payload_power_bus",
-      "resource_source_quality" => "declared",
-      "resource_trust_boundary" => "operator_supplied",
-      "resource_trust_boundary_status" => "declared",
-      "resource_provenance" => %{"source" => "cadence_execution_feedback"},
-      "resource_blocking_dimension" => "power",
       "fuel_margin" => 0.7,
       "power_margin" => 0.15,
       "storage_margin" => 0.05,
@@ -252,20 +247,8 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
       "product_ids" => ["image_alpha_1", "image_alpha_2"],
       "payload_id" => "payload_camera",
       "instrument_id" => "narrow_angle_camera",
-      "data_volume_mb" => 80.0,
-      "planned_data_volume_mb" => 80.0,
       "actual_data_volume_mb" => 60.0,
-      "estimated_data_volume_mb" => 80.0,
-      "estimated_storage_mb" => 80.0,
-      "estimated_downlink_mb" => 72.0,
       "required_downlink_mb" => 72.0,
-      "collection_ends_at_s" => 360.0,
-      "planned_delivery_at_s" => 540.0,
-      "actual_delivery_at_s" => 570.0,
-      "max_latency_s" => 240.0,
-      "planned_latency_s" => 180.0,
-      "actual_latency_s" => 210.0,
-      "planned_estimated_throughput_mb" => 72.0,
       "target_priority" => 4.0,
       "contact_result" => "dropped",
       "contact_success_factor" => 0.25,
@@ -283,17 +266,11 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
       "feedback_weight" => 3.0,
       "feedback_weight_source" => "provider_sample_count",
       "delta_v_km_s" => [0.0, 0.008, 0.0],
-      "delta_v_magnitude_km_s" => 0.008,
       "execution_uncertainty" => %{
         "timing_3sigma_s" => 5.0,
         "delta_v_3sigma_km_s" => [0.0, 0.001, 0.0],
         "source" => "provider_execution_covariance"
       },
-      "execution_uncertainty_status" => "declared",
-      "timing_3sigma_s" => 5.0,
-      "delta_v_3sigma_km_s" => [0.0, 0.001, 0.0],
-      "delta_v_3sigma_magnitude_km_s" => 0.001,
-      "execution_uncertainty_source" => "provider_execution_covariance",
       "pointing_mode" => "target_track",
       "pointing_target_id" => "target_a",
       "boresight_axis" => "+Z",
@@ -316,8 +293,6 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
       "attitude_source" => "cadence_execution_feedback",
       "attitude_confidence" => 0.92,
       "thermal_zone_id" => "payload_deck",
-      "temperature_c" => 42.0,
-      "planned_temperature_c" => 18.0,
       "actual_temperature_c" => 42.0,
       "min_operating_temperature_c" => -5.0,
       "max_operating_temperature_c" => 45.0,
@@ -338,7 +313,6 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
       "modulation" => "qpsk",
       "coding_scheme" => "ldpc",
       "polarization" => "rhcp",
-      "data_rate_mbps" => 8.0,
       "link_margin_db" => -1.5,
       "snr_db" => 2.0,
       "eb_no_db" => 0.5,
@@ -605,14 +579,18 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
            )
 
     invalid_delta_v_3sigma =
-      put_in(realized_activity, ["delta_v_3sigma_km_s"], [0.0, "uncertain", 0.0])
+      put_in(realized_activity, ["execution_uncertainty", "delta_v_3sigma_km_s"], [
+        0.0,
+        "uncertain",
+        0.0
+      ])
 
     assert {:error, delta_v_3sigma_report} =
              Orbital.Artifact.Catalog.validate(invalid_delta_v_3sigma)
 
     assert Enum.any?(
              delta_v_3sigma_report["errors"],
-             &(&1["path"] == "$.delta_v_3sigma_km_s")
+             &(&1["path"] == "$.execution_uncertainty.delta_v_3sigma_km_s")
            )
 
     invalid_attitude_target =
@@ -756,11 +734,6 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
              "ground_station_id" => "equator_prime",
              "source_window_id" => "window:leo_1:ground_station_access:equator_prime:1",
              "resource_id" => "payload_power_bus",
-             "resource_source_quality" => "declared",
-             "resource_trust_boundary" => "operator_supplied",
-             "resource_trust_boundary_status" => "declared",
-             "resource_provenance" => %{"source" => "cadence_execution_feedback"},
-             "resource_blocking_dimension" => "power",
              "fuel_margin" => 0.7,
              "power_margin" => 0.15,
              "storage_margin" => 0.05,
@@ -780,20 +753,8 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
              "product_ids" => ["image_alpha_1", "image_alpha_2"],
              "payload_id" => "payload_camera",
              "instrument_id" => "narrow_angle_camera",
-             "data_volume_mb" => 80.0,
-             "planned_data_volume_mb" => 80.0,
              "actual_data_volume_mb" => 60.0,
-             "estimated_data_volume_mb" => 80.0,
-             "estimated_storage_mb" => 80.0,
-             "estimated_downlink_mb" => 72.0,
              "required_downlink_mb" => 72.0,
-             "collection_ends_at_s" => 360.0,
-             "planned_delivery_at_s" => 540.0,
-             "actual_delivery_at_s" => 570.0,
-             "max_latency_s" => 240.0,
-             "planned_latency_s" => 180.0,
-             "actual_latency_s" => 210.0,
-             "planned_estimated_throughput_mb" => 72.0,
              "target_priority" => 4.0,
              "contact_result" => "dropped",
              "contact_success_factor" => 0.25,
@@ -811,13 +772,7 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
              "feedback_weight" => 3.0,
              "feedback_weight_source" => "provider_sample_count",
              "delta_v_km_s" => realized_delta_v_km_s,
-             "delta_v_magnitude_km_s" => 0.008,
              "execution_uncertainty" => execution_uncertainty,
-             "execution_uncertainty_status" => "declared",
-             "timing_3sigma_s" => 5.0,
-             "delta_v_3sigma_km_s" => delta_v_3sigma_km_s,
-             "delta_v_3sigma_magnitude_km_s" => 0.001,
-             "execution_uncertainty_source" => "provider_execution_covariance",
              "pointing_mode" => "earth_track",
              "pointing_target_id" => "equator_prime",
              "boresight_axis" => "+Z",
@@ -840,8 +795,6 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
              "attitude_source" => "cadence_execution_feedback",
              "attitude_confidence" => 0.92,
              "thermal_zone_id" => "payload_deck",
-             "temperature_c" => 42.0,
-             "planned_temperature_c" => 18.0,
              "actual_temperature_c" => 42.0,
              "min_operating_temperature_c" => -5.0,
              "max_operating_temperature_c" => 45.0,
@@ -862,7 +815,7 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
              "modulation" => "qpsk",
              "coding_scheme" => "ldpc",
              "polarization" => "rhcp",
-             "data_rate_mbps" => 8.0,
+             "actual_data_rate_mbps" => 8.0,
              "link_margin_db" => -1.5,
              "snr_db" => 2.0,
              "eb_no_db" => 0.5,
@@ -884,8 +837,6 @@ defmodule Orbital.Replanning.Schema.ContactFeedbackContractsTest do
              "delta_v_3sigma_km_s" => [0.0, 0.001, 0.0],
              "source" => "provider_execution_covariance"
            }
-
-    assert delta_v_3sigma_km_s == [0.0, 0.001, 0.0]
 
     invalid_completed_fraction = Map.put(realized_activity, "completed_fraction", 1.2)
 

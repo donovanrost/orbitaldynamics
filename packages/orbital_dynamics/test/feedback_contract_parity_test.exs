@@ -26,7 +26,9 @@ defmodule OrbitalDynamics.FeedbackContractParityTest do
           do: elem(pop_in(row, path), 1),
           else: put_in(row, path, mutation["value"])
 
-      assert {:error, _} = Orbital.Artifact.Catalog.validate(invalid)
+      assert {:error, %{"errors" => [issue | _]}} = Orbital.Artifact.Catalog.validate(invalid)
+      expected = Enum.map_join(Map.get(mutation, "at", path), &"/#{&1}")
+      assert Orbital.Artifact.Spec.issue_pointer(issue, invalid) == expected
     end
   end
 end

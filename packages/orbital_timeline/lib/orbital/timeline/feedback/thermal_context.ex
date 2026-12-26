@@ -5,6 +5,34 @@ defmodule Orbital.Timeline.Feedback.ThermalContext do
 
   @stable_id_validation Orbital.Artifact.StableIdValidation
 
+  @realized_fields ~w(thermal_zone_id actual_temperature_c min_operating_temperature_c
+    max_operating_temperature_c thermal_margin_c thermal_status thermal_model thermal_source thermal_confidence)
+  def realized(activity) do
+    activity =
+      activity
+      |> Map.take(@realized_fields)
+      |> Map.new(fn
+        {key, value}
+        when key in ~w(actual_temperature_c min_operating_temperature_c max_operating_temperature_c thermal_margin_c thermal_confidence) ->
+          {key, Orbital.Timeline.Feedback.ExecutionUncertainty.numeric_value(value)}
+
+        {key, value} ->
+          {key, ArtifactValue.stringify_scalar(value)}
+      end)
+
+    margin =
+      activity["thermal_margin_c"] ||
+        derived_thermal_margin_c(
+          activity["actual_temperature_c"],
+          activity["min_operating_temperature_c"],
+          activity["max_operating_temperature_c"]
+        )
+
+    activity
+    |> ArtifactValue.maybe_put("thermal_margin_c", margin)
+    |> ArtifactValue.compact_map()
+  end
+
   def build(activity) do
     planned_temperature_c = planned_temperature_c(activity)
     actual_temperature_c = actual_temperature_c(activity)

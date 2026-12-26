@@ -15,13 +15,6 @@
       "direction": "command",
       "ground_station_id": "equator_prime",
       "resource_id": "command_bus",
-      "resource_source_quality": "declared",
-      "resource_trust_boundary": "operator_supplied",
-      "resource_trust_boundary_status": "declared",
-      "resource_provenance": {
-        "source": "cadence_execution_feedback"
-      },
-      "resource_blocking_dimension": "none",
       "fuel_margin": 0.8,
       "power_margin": 0.72,
       "storage_margin": 0.8,
@@ -58,8 +51,6 @@
       "attitude_source": "cadence_execution_feedback",
       "attitude_confidence": 0.92,
       "thermal_zone_id": "bus",
-      "temperature_c": 20.0,
-      "planned_temperature_c": 19.0,
       "actual_temperature_c": 20.0,
       "min_operating_temperature_c": -5.0,
       "max_operating_temperature_c": 45.0,
@@ -80,7 +71,6 @@
       "modulation": "bpsk",
       "coding_scheme": "convolutional",
       "polarization": "lhcp",
-      "data_rate_mbps": 4.0,
       "link_margin_db": 5.0,
       "snr_db": 8.0,
       "eb_no_db": 6.0,
@@ -105,7 +95,8 @@
       },
       "provenance": {
         "trust_boundary": "operator_supplied"
-      }
+      },
+      "actual_data_rate_mbps": 4.0
     },
     {
       "schema_contract": "realized_activity.v2",
@@ -122,13 +113,6 @@
       "ground_station_id": "equator_prime",
       "source_window_id": "window:leo_1:ground_station_access:equator_prime:1",
       "resource_id": "payload_power_bus",
-      "resource_source_quality": "declared",
-      "resource_trust_boundary": "operator_supplied",
-      "resource_trust_boundary_status": "declared",
-      "resource_provenance": {
-        "source": "cadence_execution_feedback"
-      },
-      "resource_blocking_dimension": "power",
       "fuel_margin": 0.7,
       "power_margin": 0.15,
       "storage_margin": 0.05,
@@ -155,20 +139,8 @@
       ],
       "payload_id": "payload_camera",
       "instrument_id": "narrow_angle_camera",
-      "data_volume_mb": 80.0,
-      "planned_data_volume_mb": 80.0,
       "actual_data_volume_mb": 60.0,
-      "estimated_data_volume_mb": 80.0,
-      "estimated_storage_mb": 80.0,
-      "estimated_downlink_mb": 72.0,
       "required_downlink_mb": 72.0,
-      "collection_ends_at_s": 360.0,
-      "planned_delivery_at_s": 540.0,
-      "actual_delivery_at_s": 570.0,
-      "max_latency_s": 240.0,
-      "planned_latency_s": 180.0,
-      "actual_latency_s": 210.0,
-      "planned_estimated_throughput_mb": 72.0,
       "target_priority": 4.0,
       "contact_result": "dropped",
       "contact_success_factor": 0.25,
@@ -190,7 +162,6 @@
         0.008,
         0.0
       ],
-      "delta_v_magnitude_km_s": 0.008,
       "execution_uncertainty": {
         "timing_3sigma_s": 5.0,
         "delta_v_3sigma_km_s": [
@@ -200,15 +171,6 @@
         ],
         "source": "provider_execution_covariance"
       },
-      "execution_uncertainty_status": "declared",
-      "timing_3sigma_s": 5.0,
-      "delta_v_3sigma_km_s": [
-        0.0,
-        0.001,
-        0.0
-      ],
-      "delta_v_3sigma_magnitude_km_s": 0.001,
-      "execution_uncertainty_source": "provider_execution_covariance",
       "pointing_mode": "earth_track",
       "pointing_target_id": "equator_prime",
       "boresight_axis": "+Z",
@@ -231,8 +193,6 @@
       "attitude_source": "cadence_execution_feedback",
       "attitude_confidence": 0.92,
       "thermal_zone_id": "payload_deck",
-      "temperature_c": 42.0,
-      "planned_temperature_c": 18.0,
       "actual_temperature_c": 42.0,
       "min_operating_temperature_c": -5.0,
       "max_operating_temperature_c": 45.0,
@@ -253,7 +213,6 @@
       "modulation": "qpsk",
       "coding_scheme": "ldpc",
       "polarization": "rhcp",
-      "data_rate_mbps": 8.0,
       "link_margin_db": -1.5,
       "snr_db": 2.0,
       "eb_no_db": 0.5,
@@ -278,7 +237,8 @@
       },
       "provenance": {
         "trust_boundary": "operator_supplied"
-      }
+      },
+      "actual_data_rate_mbps": 8.0
     }
   ],
   "spacecraft_states": [

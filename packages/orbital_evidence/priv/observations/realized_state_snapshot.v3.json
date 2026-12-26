@@ -45,8 +45,8 @@
     "total_actual_data_volume_mb": {
       "sum_numeric": ["$activities","actual_data_volume_mb"]
     },
-    "total_planned_data_volume_mb": {
-      "sum_numeric": ["$activities","planned_data_volume_mb"]
+    "total_actual_throughput_mb": {
+      "sum_numeric": ["$activities","actual_throughput_mb"]
     },
     "trust_boundary": "metadata.trust_boundary",
     "type_counts": {

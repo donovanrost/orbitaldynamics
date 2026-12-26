@@ -260,16 +260,16 @@
       "completed_fraction": 0.6,
       "contact_result": "dropped",
       "contact_success": false,
-      "data_volume_shortfall_mb": 20,
+      "actual_data_rate_mbps": 8,
       "direction": "downlink",
-      "execution_uncertainty_status": "declared",
+      "uncertainty_source": "provider_execution_covariance",
       "ground_station_id": "equator_prime",
       "id": "downlink_equator",
       "planned_activity_id": "downlink_equator",
-      "planned_data_volume_mb": 80,
+      "actual_throughput_mb": 72,
       "product_count": 2,
       "provenance_trust_boundary": "operator_supplied",
-      "resource_trust_boundary_status": "declared",
+      "link_quality_status": "low_margin",
       "schema_contract": "realized_activity.v2",
       "source_window_id": "window:leo_1:ground_station_access:equator_prime:1",
       "status": "partial",
@@ -285,15 +285,15 @@
     },
     "known_limits": [
       "internal checked-in artifact regression, not external execution validation",
-      "checks realized activity status, planned-vs-actual data volume, contact feedback, provenance, and adapter identity only"
+      "checks realized activity status, actual data volume and throughput, contact feedback, provenance, and adapter identity only"
     ],
     "model_id": "artifact.realized_activity.v2",
     "reference_case": "checked-in realized activity artifact",
     "tolerances": {
       "actual_data_volume_mb": 0,
       "completed_fraction": 0.0,
-      "data_volume_shortfall_mb": 0,
-      "planned_data_volume_mb": 0,
+      "actual_data_rate_mbps": 0,
+      "actual_throughput_mb": 0,
       "product_count": 0
     },
     "validation_level": "artifact_contract"

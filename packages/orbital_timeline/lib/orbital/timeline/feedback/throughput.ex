@@ -28,6 +28,13 @@ defmodule Orbital.Timeline.Feedback.Throughput do
   def actual_data_volume_mb(activity),
     do: ExecutionUncertainty.numeric_value(activity["actual_data_volume_mb"])
 
+  def realized_rate_mbps(activity) do
+    case actual_data_rate_mb_s(activity) do
+      nil -> actual_data_rate_mbps(activity)
+      rate -> rate * 8.0
+    end
+  end
+
   def data_rate_mbps(activity) do
     first_number(activity, [
       "data_rate_mbps",

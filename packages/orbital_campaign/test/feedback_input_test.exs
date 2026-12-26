@@ -16,18 +16,27 @@ defmodule Orbital.Campaign.FeedbackInputTest do
             "timeline_id" => if(id == "a", do: "single", else: "shared")
           }
 
-    manifest =
-      HandoffManifest.pin_plan(
-        %{
-          "schema_contract" => "scheduler_handoff_manifest.v2",
-          "manifest_id" => "m",
-          "rows" => [
-            %{"id" => "h", "activity_id" => "a"},
-            %{"id" => "old", "activity_id" => "unknown"}
-          ]
-        },
-        plan
+    template =
+      HandoffManifest.from_planned_activity(
+        Map.put(hd(plan), "schema_contract", "planned_activity.v2")
       )
+
+    rows =
+      for {{id, activity}, rank} <- Enum.with_index([{"h", "a"}, {"old", "unknown"}], 1) do
+        %{
+          "id" => id,
+          "activity_id" => activity,
+          "rank" => rank,
+          "import_action" => "review_operational_timeline",
+          "import_status" => "not_applicable"
+        }
+      end
+
+    manifest =
+      template
+      |> Map.reject(fn {k, _} -> String.ends_with?(k, "_counts") end)
+      |> Map.merge(%{"manifest_id" => "m", "row_count" => 2, "rows" => rows})
+      |> HandoffManifest.pin_plan(plan)
 
     bound = %{
       "schema_contract" => "realized_activity.v2",
@@ -104,7 +113,8 @@ defmodule Orbital.Campaign.FeedbackInputTest do
     assert {:error, %{pointer: "/actual_starts_at_s"}} = deliver(ctx, [missed])
     assert {:ok, _, _} = deliver(ctx, [Map.drop(missed, ~w(actual_starts_at_s actual_ends_at_s))])
 
-    assert {:error, %{pointer: "/completed_fraction"}} =
+    assert {:error,
+            %{pointer: "", message: "completed_fraction is required for partial activity"}} =
              deliver(ctx, [Map.put(ctx.bound, "status", "partial")])
 
     assert {:error, %{pointer: "/deviations/0/kind"}} =
@@ -168,11 +178,27 @@ defmodule Orbital.Campaign.FeedbackInputTest do
                deliver(ctx, [ctx.bound, Map.put(ctx.bound, field, value)])
     end
 
-    assert {:error, %{pointer: "/plan_revision", reason: :stale_plan}} =
-             deliver(%{ctx | plan: tl(ctx.plan)}, [ctx.bound])
-
     assert {:error, %{line: 2, pointer: "", reason: :invalid_json}} =
              deliver(ctx, fn -> [JSON.encode!(ctx.bound), "\n{"] end)
+  end
+
+  test "invalid manifests and stale plans point to the manifest before opening the delivery",
+       ctx do
+    duplicate = put_in(ctx.manifest, ["rows", Access.at(1), "id"], "h")
+
+    for {manifest, plan, pointer, reason} <- [
+          {ctx.manifest, tl(ctx.plan), "/plan_revision", :stale_plan},
+          {duplicate, ctx.plan, "/rows/1/id", :ambiguous_handoff_row},
+          {Map.delete(ctx.manifest, "manifest_id"), ctx.plan, "/manifest_id", :invalid_manifest},
+          {Map.put(ctx.manifest, "row_count", -1), ctx.plan, "/row_count", :invalid_manifest}
+        ] do
+      assert {:error, %{source: :manifest, pointer: ^pointer, reason: ^reason} = error} =
+               deliver(%{ctx | plan: plan, manifest: manifest}, fn ->
+                 flunk("unexpected delivery read")
+               end)
+
+      refute Map.has_key?(error, :line)
+    end
   end
 
   test "changed, truncated and extended sources cannot return a partial result", ctx do

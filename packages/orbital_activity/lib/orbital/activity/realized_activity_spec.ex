@@ -97,7 +97,6 @@ defmodule Orbital.Activity.RealizedActivitySpec do
     field :detail, :string
   end
 
-  field :scenario_id, :stable_id
   field :feedback_status, :string
   field :source_quality, :string
   field :planned_activity_id, :stable_id
@@ -127,11 +126,6 @@ defmodule Orbital.Activity.RealizedActivitySpec do
 
   field :source_window_id, :stable_id
   field :resource_id, :stable_id
-  field :resource_source_quality, :string
-  field :resource_trust_boundary, :string
-  field :resource_trust_boundary_status, :string
-  field :resource_provenance, :map
-  field :resource_blocking_dimension, :string
   field :fuel_margin, :number, min: 0.0, max: 1.0
   field :power_margin, :number, min: 0.0, max: 1.0
   field :storage_margin, :number, min: 0.0, max: 1.0
@@ -152,20 +146,8 @@ defmodule Orbital.Activity.RealizedActivitySpec do
   field :product_ids, list_of(:stable_id)
   field :payload_id, :stable_id
   field :instrument_id, :stable_id
-  field :data_volume_mb, :number
-  field :planned_data_volume_mb, :number
   field :actual_data_volume_mb, :number
-  field :estimated_data_volume_mb, :number
-  field :estimated_storage_mb, :number
-  field :estimated_downlink_mb, :number
   field :required_downlink_mb, :number
-  field :collection_ends_at_s, :number
-  field :planned_delivery_at_s, :number
-  field :actual_delivery_at_s, :number
-  field :max_latency_s, :number
-  field :planned_latency_s, :number
-  field :actual_latency_s, :number
-  field :planned_estimated_throughput_mb, :number
   field :actual_throughput_mb, :number
   field :target_priority, :number
   field :contact_success, :boolean
@@ -192,7 +174,6 @@ defmodule Orbital.Activity.RealizedActivitySpec do
   field :feedback_weight, :number, min: 0
   field :feedback_weight_source, :string
   field :delta_v_km_s, vector(3)
-  field :delta_v_magnitude_km_s, :number
 
   field :execution_uncertainty, :object do
     field :delta_v_3sigma_km_s, vector(3)
@@ -202,11 +183,6 @@ defmodule Orbital.Activity.RealizedActivitySpec do
     field :timing_3sigma_s, :number
   end
 
-  field :execution_uncertainty_status, :string
-  field :timing_3sigma_s, :number
-  field :delta_v_3sigma_km_s, vector(3)
-  field :delta_v_3sigma_magnitude_km_s, :number
-  field :execution_uncertainty_source, :string
   field :pointing_mode, :string
   field :pointing_target_id, :stable_id
   field :boresight_axis, :string
@@ -229,8 +205,6 @@ defmodule Orbital.Activity.RealizedActivitySpec do
   field :attitude_source, :string
   field :attitude_confidence, :number, min: 0.0, max: 1.0
   field :thermal_zone_id, :stable_id
-  field :temperature_c, :number
-  field :planned_temperature_c, :number
   field :actual_temperature_c, :number
   field :min_operating_temperature_c, :number
   field :max_operating_temperature_c, :number
@@ -245,14 +219,12 @@ defmodule Orbital.Activity.RealizedActivitySpec do
   field :lighting_condition_detail, :string
   field :lighting_condition_model, :string
   field :lighting_detail_model, :string
-  field :lighting_confidence, :json_term, schema: %{"type" => ["number", "string"]}
+  field :lighting_confidence, :number
   field :link_protocol, :string
   field :frequency_band, :string
   field :modulation, :string
   field :coding_scheme, :string
   field :polarization, :string
-  field :data_rate_mbps, :number
-  field :data_rate_mb_s, :number
   field :actual_data_rate_mbps, :number
   field :actual_data_rate_mb_s, :number
   field :actual_duration_s, :number
@@ -316,12 +288,8 @@ defmodule Orbital.Activity.RealizedActivitySpec do
       null_field = Enum.find(Map.keys(row), &(row[&1] in [nil, :null])) ->
         issue(path, null_field, "must not be null")
 
-      Map.has_key?(row, "lighting_confidence") and
-          not (is_binary(row["lighting_confidence"]) or is_number(row["lighting_confidence"])) ->
-        issue(path, "lighting_confidence", "must be a number or string")
-
       bound and missing != nil ->
-        issue(path, missing, "required for handoff binding")
+        [Orbital.Artifact.Spec.issue(path, "#{missing} is required for handoff binding")]
 
       bound and row["status"] in ~w(executed delayed) ->
         issue(path, "status", "expected a final execution outcome")
@@ -344,7 +312,7 @@ defmodule Orbital.Activity.RealizedActivitySpec do
         issue(path, "actual_ends_at_s", "precedes actual start")
 
       row["status"] == "partial" and is_nil(row["completed_fraction"]) ->
-        issue(path, "completed_fraction", "required for partial activity")
+        [Orbital.Artifact.Spec.issue(path, "completed_fraction is required for partial activity")]
 
       provider and !row["external_id"] ->
         issue(path, "external_id", "is required for provider realized feedback")

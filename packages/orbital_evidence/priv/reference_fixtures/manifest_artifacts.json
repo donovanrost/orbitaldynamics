@@ -6,10 +6,10 @@
     ],
     "expected": {
       "activation_section_count": 6,
-      "array_item_count": 346,
+      "array_item_count": 345,
       "compatibility_policy_version": 1,
-      "field_count": 3385,
-      "field_row_count": 3385,
+      "field_count": 3356,
+      "field_row_count": 3356,
       "first_field_path": "$.campaign",
       "generated_id_scope_count": 7,
       "identity_policy_version": 1,

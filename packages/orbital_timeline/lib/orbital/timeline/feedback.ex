@@ -383,9 +383,29 @@ defmodule Orbital.Timeline.Feedback do
   defp match_key(%{"manifest_id" => _, "planned_activity_id" => id}, _, _), do: id
 
   defp match_key(input, i, {ids, timelines}) do
-    {id, _, _} = realized_match(realized_input_to_row({input, i}), ids, timelines)
+    {id, _, _} = realized_match(match_identity(input, i), ids, timelines)
     id
   end
+
+  # Derive only the fields used by realized_match/3. Invalid review inputs
+  # use the same synthetic identity as the full row builder.
+  defp match_identity(input, i) when is_map(input) do
+    activity = stringify_keys(input)
+
+    case realized_issue(activity) do
+      nil ->
+        %{
+          "id" => realized_id!(activity),
+          "planned_activity_id" => identifier(activity, "planned_activity_id"),
+          "timeline_id" => identifier(activity, "timeline_id")
+        }
+
+      reason ->
+        invalid_realized_row(activity, i, reason)
+    end
+  end
+
+  defp match_identity(input, i), do: realized_input_to_row({input, i})
 
   defp counts do
     Map.merge(Map.new(@frequencies, &{&1 <> "_counts", %{}}), Map.new(@totals, &{&1, 0}))
@@ -547,24 +567,22 @@ defmodule Orbital.Timeline.Feedback do
     |> Enum.sort_by(& &1["id"])
   end
 
+  defp realized_issue(activity) do
+    realized_input_identity_issue(activity) ||
+      if not realized_status_supported?(activity), do: invalid_realized_status_reason(activity)
+  end
+
   defp realized_input_to_row({%{} = activity, sequence}) do
     source_activity = stringify_keys(activity)
 
-    activity = normalize_realized_activity_direction_alias(source_activity)
-
-    {feedback_activity, invalid_sections} = RealizedFeedbackValidation.sanitize(activity)
-
-    case realized_input_identity_issue(activity) do
+    case realized_issue(source_activity) do
       nil ->
-        if realized_status_supported?(activity) do
-          realized_row(feedback_activity, source_activity, invalid_sections)
-        else
-          invalid_realized_row(
-            source_activity,
-            sequence,
-            invalid_realized_status_reason(activity)
-          )
-        end
+        {feedback_activity, invalid_sections} =
+          source_activity
+          |> normalize_realized_activity_direction_alias()
+          |> RealizedFeedbackValidation.sanitize()
+
+        realized_row(feedback_activity, source_activity, invalid_sections)
 
       reason ->
         invalid_realized_row(source_activity, sequence, reason)
@@ -956,12 +974,11 @@ defmodule Orbital.Timeline.Feedback do
       "completed_fraction" => normalized_completed_fraction(activity),
       "reason" => Map.get(activity, "reason")
     }
-    |> Map.merge(link_context(activity))
+    |> Map.merge(LinkContext.realized(activity))
     |> Map.merge(station_calendar_context(activity))
-    |> Map.merge(maneuver_delta_v_context(activity))
-    |> Map.merge(activity_execution_uncertainty_context(activity))
+    |> Map.merge(ExecutionUncertainty.realized_context(activity))
     |> Map.merge(operational_context(activity))
-    |> Map.merge(thermal_context(activity))
+    |> Map.merge(ThermalContext.realized(activity))
     |> Map.merge(realized_product_context(activity))
     |> Map.merge(realized_provider_context(activity))
     |> compact_map()

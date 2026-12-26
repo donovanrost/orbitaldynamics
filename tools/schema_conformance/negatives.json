@@ -15,5 +15,6 @@
   {"fixture":"realized_activity.v2","path":["plan_revision"],"keyword":"pattern","value":"bad"},
   {"fixture":"tracking_input.v1","path":["tdm","ref"],"keyword":"oneOf","value":"pass","at":["tdm"]},
   {"fixture":"tracking_input.v1","path":["tdm","sha256"],"keyword":"pattern","value":"bad"},
+  {"fixture":"tracking_input.v1","path":["time_system"],"keyword":"enum","value":"UT1"},
   {"fixture":"tracking_input.v1","path":["two_way_scaling"],"keyword":"enum","value":"full"}
 ]

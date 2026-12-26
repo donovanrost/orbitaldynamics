@@ -341,9 +341,9 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
              stable_pattern
 
     assert get_in(realized_schema, ["properties", "actual_data_volume_mb", "type"]) == "number"
-    assert get_in(realized_schema, ["properties", "estimated_downlink_mb", "type"]) == "number"
+    refute Map.has_key?(realized_schema["properties"], "estimated_downlink_mb")
     assert get_in(realized_schema, ["properties", "required_downlink_mb", "type"]) == "number"
-    assert get_in(realized_schema, ["properties", "actual_latency_s", "type"]) == "number"
+    refute Map.has_key?(realized_schema["properties"], "actual_latency_s")
     assert get_in(realized_schema, ["properties", "target_priority", "type"]) == "number"
     assert get_in(realized_schema, ["properties", "contact_result", "type"]) == "string"
     assert get_in(realized_schema, ["properties", "contact_success_factor", "type"]) == "number"
@@ -359,8 +359,22 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
     assert get_in(realized_schema, ["properties", "delta_v_km_s", "minItems"]) == 3
     assert get_in(realized_schema, ["properties", "delta_v_km_s", "maxItems"]) == 3
     assert get_in(realized_schema, ["properties", "execution_uncertainty", "type"]) == "object"
-    assert get_in(realized_schema, ["properties", "timing_3sigma_s", "type"]) == "number"
-    assert get_in(realized_schema, ["properties", "delta_v_3sigma_km_s", "minItems"]) == 3
+
+    assert get_in(realized_schema, [
+             "properties",
+             "execution_uncertainty",
+             "properties",
+             "timing_3sigma_s",
+             "type"
+           ]) == "number"
+
+    assert get_in(realized_schema, [
+             "properties",
+             "execution_uncertainty",
+             "properties",
+             "delta_v_3sigma_km_s",
+             "minItems"
+           ]) == 3
 
     for key <- ~w(ground_station_id spacecraft_id) do
       assert get_in(realized_schema, ["properties", key, "pattern"]) == stable_pattern
@@ -396,8 +410,8 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
     assert get_in(realized_schema, ["properties", "thermal_zone_id", "pattern"]) ==
              stable_pattern
 
-    assert get_in(realized_schema, ["properties", "temperature_c", "type"]) == "number"
-    assert get_in(realized_schema, ["properties", "planned_temperature_c", "type"]) == "number"
+    refute Map.has_key?(realized_schema["properties"], "temperature_c")
+    refute Map.has_key?(realized_schema["properties"], "planned_temperature_c")
     assert get_in(realized_schema, ["properties", "actual_temperature_c", "type"]) == "number"
 
     assert get_in(realized_schema, ["properties", "min_operating_temperature_c", "type"]) ==
@@ -421,17 +435,14 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
     assert get_in(realized_schema, ["properties", "lighting_condition_model", "type"]) == "string"
     assert get_in(realized_schema, ["properties", "lighting_detail_model", "type"]) == "string"
 
-    assert get_in(realized_schema, ["properties", "lighting_confidence", "type"]) == [
-             "number",
-             "string"
-           ]
+    assert get_in(realized_schema, ["properties", "lighting_confidence", "type"]) == "number"
 
     assert get_in(realized_schema, ["properties", "link_protocol", "type"]) == "string"
     assert get_in(realized_schema, ["properties", "frequency_band", "type"]) == "string"
     assert get_in(realized_schema, ["properties", "modulation", "type"]) == "string"
     assert get_in(realized_schema, ["properties", "coding_scheme", "type"]) == "string"
     assert get_in(realized_schema, ["properties", "polarization", "type"]) == "string"
-    assert get_in(realized_schema, ["properties", "data_rate_mbps", "type"]) == "number"
+    refute Map.has_key?(realized_schema["properties"], "data_rate_mbps")
     assert get_in(realized_schema, ["properties", "link_margin_db", "type"]) == "number"
     assert get_in(realized_schema, ["properties", "snr_db", "type"]) == "number"
     assert get_in(realized_schema, ["properties", "eb_no_db", "type"]) == "number"
@@ -3716,7 +3727,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
             "modulation" => "bpsk",
             "coding_scheme" => "convolutional",
             "polarization" => "lhcp",
-            "data_rate_mbps" => 4.0,
+            "actual_data_rate_mbps" => 4.0,
             "actual_throughput_mb" => 120.0
           }
         ]
@@ -5717,7 +5728,7 @@ defmodule Orbital.Replanning.Timeline.FeedbackTest do
             "planned_activity_id" => "burn_cleanup",
             "type" => "impulsive_burn",
             "status" => "completed",
-            "actual_delta_v_km_s" => [0.0, 0.008, 0.0],
+            "delta_v_km_s" => [0.0, 0.008, 0.0],
             "execution_uncertainty" => %{
               "timing_3sigma_s" => 5.0,
               "delta_v_3sigma_km_s" => [0.0, 0.001, 0.0],

@@ -105,7 +105,7 @@
         "partial": 1
       },
       "total_actual_data_volume_mb": 60,
-      "total_planned_data_volume_mb": 80,
+      "total_actual_throughput_mb": 72,
       "trust_boundary": "operator_supplied",
       "type_counts": {
         "command": 1,
@@ -131,7 +131,7 @@
       "model_limit_count": 0,
       "spacecraft_state_count": 0,
       "total_actual_data_volume_mb": 0,
-      "total_planned_data_volume_mb": 0
+      "total_actual_throughput_mb": 0
     },
     "validation_level": "artifact_contract"
   },

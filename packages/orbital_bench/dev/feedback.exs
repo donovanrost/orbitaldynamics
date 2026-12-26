@@ -44,16 +44,31 @@ defmodule FeedbackBench do
 
       IO.inspect({normalize_us, pin_us}, label: "setup normalization and pin us")
 
-      manifest =
-        Map.put(
-          %{
-            "schema_contract" => "scheduler_handoff_manifest.v2",
-            "manifest_id" => "example",
-            "rows" => Enum.map(plan, &%{"id" => &1["id"], "activity_id" => &1["id"]})
-          },
-          "plan_revision",
-          revision
+      template =
+        Orbital.Review.HandoffManifest.from_planned_activity(
+          Map.put(hd(plan), "schema_contract", "planned_activity.v2")
         )
+
+      rows =
+        for {activity, i} <- Enum.with_index(plan, 1) do
+          %{
+            "id" => activity["id"],
+            "activity_id" => activity["id"],
+            "rank" => i,
+            "import_action" => "review_operational_timeline",
+            "import_status" => "not_applicable"
+          }
+        end
+
+      manifest =
+        template
+        |> Map.reject(fn {k, _} -> String.ends_with?(k, "_counts") end)
+        |> Map.merge(%{
+          "manifest_id" => "example",
+          "row_count" => size,
+          "rows" => rows,
+          "plan_revision" => revision
+        })
 
       data =
         Stream.map(1..count, fn i ->

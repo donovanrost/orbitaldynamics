@@ -33,7 +33,7 @@ or import handoff.
 Those
 feedback rows also preserve planned-versus-realized link-profile evidence
 (`link_protocol`, `frequency_band`, `modulation`, `coding_scheme`,
-`polarization`, and `data_rate_mbps`, with MB/s provider aliases converted to
+`polarization`, and `data_rate_mbps`, with measured MB/s converted to
 Mbps), and contact feedback with a mismatched
 link profile is routed through review-only variance handling instead of feeding
 station-throughput or contact-success feedback automatically. Explicit realized

@@ -35,6 +35,7 @@ It never treats a document reference as a path or fetches a URL.
 
 Declare the spacecraft and station participants, WGS84 geodetic coordinates
 in degrees and km, producer, trust boundary and the common TDM time system.
+Use the uppercase `time_system` label from the tracking schema for all segments. UT1 requires Earth orientation data and is excluded.
 Set `two_way_scaling` to `half` or `round_trip` only for two-way range or
 Doppler according to the producer's interface specification (CCSDS 503.0-B-2,
 §3.5.2.7). For range units requiring calibration, set `km_per_ru` beside `noise` or pass `km_per_ru:` to
