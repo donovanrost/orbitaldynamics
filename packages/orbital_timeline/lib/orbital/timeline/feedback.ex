@@ -279,15 +279,14 @@ defmodule Orbital.Timeline.Feedback do
          [{digest, key} | hashes], i}
       end)
 
-    specs = OperationalFeedbackSummary.trust_specs(operational_feedback_summary_config())
+    config = operational_feedback_summary_config()
 
     start =
-      {counts(), OperationalFeedbackSummary.new(specs), OperationalFeedbackProvenance.new(),
-       initial}
+      {counts(), OperationalFeedbackSummary.new(), OperationalFeedbackProvenance.new(), initial}
 
     emit = fn key, matches, acc ->
       row = reconciliation_row(key, elem(plan, 0), matches, timing_variance_threshold_s)
-      fold(row, acc, specs, sink)
+      fold(row, acc, config, sink)
     end
 
     {acc, _, remaining} =
@@ -409,7 +408,7 @@ defmodule Orbital.Timeline.Feedback do
   end
 
   @count_keys Enum.map(@frequencies, &{&1, &1 <> "_counts"})
-  defp fold(row, {counts, summary, provenance, result}, specs, sink) do
+  defp fold(row, {counts, summary, provenance, result}, config, sink) do
     counts =
       Enum.reduce(@count_keys, counts, fn {key, dest}, acc ->
         case row[key] do
@@ -445,11 +444,10 @@ defmodule Orbital.Timeline.Feedback do
       )
       |> increment("operational_feedback_excluded_count", excluded?)
 
-    {counts,
-     if(excluded?,
-       do: summary,
-       else: OperationalFeedbackSummary.add_included(summary, row, specs)
-     ), OperationalFeedbackProvenance.add(provenance, row, specs), sink.(row, result)}
+    {summary, provenance} =
+      OperationalFeedbackSummary.fold(summary, provenance, row, config, excluded?)
+
+    {counts, summary, provenance, sink.(row, result)}
   end
 
   defp increment(map, _, x) when x in [false, 0], do: map

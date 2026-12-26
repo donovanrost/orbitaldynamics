@@ -6,32 +6,15 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackSummary do
     DownlinkDemandFeedback,
     ExecutionUncertainty,
     FeedbackAggregation,
+    OperationalFeedbackProvenance,
     OutcomeValue,
     ResourceFeedback
   }
 
-  def trust_specs(config) do
-    {config,
-     [
-       {"contact_success_rate", & &1["ground_station_id"], &contact_success_value(&1, config)},
-       {"station_throughput_factor", & &1["ground_station_id"], &station_throughput_value/1},
-       {"observation_success_rate", & &1["target_id"], &observation_success_value(&1, config)},
-       {"image_quality_score", & &1["target_id"], &image_quality_score_value/1},
-       {"cloud_cover_fraction", & &1["target_id"], &cloud_cover_value/1},
-       {"blur_score", & &1["target_id"], &blur_score_value/1},
-       {"target_priority_overrides", & &1["target_id"], &target_priority_value/1},
-       {"maneuver_success_rate", & &1["activity_id"], &maneuver_success_value(&1, config)},
-       {"command_success_rate", & &1["activity_id"], &command_success_value(&1, config)},
-       {"downlink_demand_mb", &DownlinkDemandFeedback.trust_key/1,
-        &DownlinkDemandFeedback.trust_value/1},
-       {"downlink_demand_sources", &DownlinkDemandFeedback.trust_key/1,
-        &DownlinkDemandFeedback.sources_trust_value/1},
-       {"resource_margin_overrides", &ResourceFeedback.spacecraft_id/1,
-        &ResourceFeedback.margin_trust_value/1},
-       {"resource_availability_overrides", &ResourceFeedback.spacecraft_id/1,
-        &ResourceFeedback.availability_trust_value/1}
-     ]}
-  end
+  @metrics ~w(contact_success_rate station_throughput_factor observation_success_rate
+              image_quality_score cloud_cover_fraction blur_score target_priority_overrides
+              maneuver_success_rate command_success_rate downlink_demand_mb downlink_demand_sources
+              resource_margin_overrides resource_availability_overrides)
 
   defp target_priority_value(%{"feedback_kind" => "observation"} = row) do
     first_target_priority_number(row, [
@@ -159,26 +142,47 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackSummary do
   @extra @text ++ ["maneuver_execution_uncertainty"]
 
   def build(rows, config) do
-    specs = trust_specs(config)
+    rows
+    |> Enum.reduce(new(), fn row, acc ->
+      row = ArtifactValue.stringify_keys(row)
 
-    Enum.reduce(rows, new(specs), fn row, acc ->
-      add(acc, ArtifactValue.stringify_keys(row), specs)
+      if FeedbackAggregation.excluded?(row),
+        do: acc,
+        else: add_included(acc, row, config, ResourceFeedback.spacecraft_id(row))
     end)
     |> finish()
   end
 
-  def new({_, specs}), do: Map.new(@extra ++ Enum.map(specs, &elem(&1, 0)), &{&1, %{}})
+  def new, do: Map.from_keys(@extra ++ @metrics, %{})
 
-  def add(acc, row, specs) do
-    if FeedbackAggregation.excluded?(row), do: acc, else: add_included(acc, row, specs)
+  # With a trust boundary, each contribution feeds both accumulators.
+  # Exclusions still attest kind-specific evidence, even at zero weight.
+  def fold(summary, provenance, row, config, excluded?) do
+    spacecraft = unless excluded?, do: ResourceFeedback.spacecraft_id(row)
+
+    case OperationalFeedbackProvenance.add(provenance, row) do
+      {updated, []} ->
+        {if(excluded?, do: summary, else: add_included(summary, row, config, spacecraft)),
+         updated}
+
+      {updated, boundaries} when excluded? ->
+        {nil, updated, _} = add_kind({nil, updated, boundaries}, row, 0, config)
+        {summary, updated}
+
+      {updated, boundaries} ->
+        {summary, updated, _} =
+          add_included({summary, updated, boundaries}, row, config, spacecraft)
+
+        {summary, updated}
+    end
   end
 
-  def add_included(acc, row, specs) do
+  defp add_included(acc, row, config, spacecraft) do
     weight = OutcomeValue.average_weight(row)
-    acc = add_kind(acc, row, weight, specs)
+    acc = add_kind(acc, row, weight, config)
 
     acc =
-      case ResourceFeedback.spacecraft_id(row) do
+      case spacecraft do
         nil ->
           acc
 
@@ -222,9 +226,9 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackSummary do
     end
   end
 
-  defp add_kind(acc, %{"feedback_kind" => "observation"} = row, w, {config, _}) do
+  defp add_kind(acc, %{"feedback_kind" => "observation"} = row, w, config) do
     target = row["target_id"]
-    key = FeedbackAggregation.stable_identifier(target)
+    key = ArtifactValue.stringify_scalar(target)
 
     acc
     |> put("observation_success_rate", key, observation_success_value(row, config), w)
@@ -236,30 +240,30 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackSummary do
     |> put("image_quality_source", target, image_quality_source_value(row), w)
   end
 
-  defp add_kind(acc, %{"feedback_kind" => "contact"} = row, w, {config, _}) do
-    key = FeedbackAggregation.stable_identifier(row["ground_station_id"])
+  defp add_kind(acc, %{"feedback_kind" => "contact"} = row, w, config) do
+    key = ArtifactValue.stringify_scalar(row["ground_station_id"])
 
     acc
     |> put("contact_success_rate", key, contact_success_value(row, config), w)
     |> put("station_throughput_factor", key, station_throughput_value(row), w)
   end
 
-  defp add_kind(acc, %{"feedback_kind" => "maneuver"} = row, w, {config, _}) do
+  defp add_kind(acc, %{"feedback_kind" => "maneuver"} = row, w, config) do
     put(
       acc,
       "maneuver_success_rate",
-      FeedbackAggregation.stable_identifier(row["activity_id"]),
+      ArtifactValue.stringify_scalar(row["activity_id"]),
       maneuver_success_value(row, config),
       w
     )
   end
 
-  defp add_kind(acc, %{"feedback_kind" => kind} = row, w, {config, _})
+  defp add_kind(acc, %{"feedback_kind" => kind} = row, w, config)
        when kind in ["command", "health_check"] do
     put(
       acc,
       "command_success_rate",
-      FeedbackAggregation.stable_identifier(row["activity_id"]),
+      ArtifactValue.stringify_scalar(row["activity_id"]),
       command_success_value(row, config),
       w
     )
@@ -268,6 +272,15 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackSummary do
   defp add_kind(acc, _, _, _), do: acc
 
   defp put(acc, _, key, value, _) when key in [nil, ""] or value in [nil, "", %{}, []], do: acc
+
+  defp put({summary, provenance, boundaries}, field, key, value, w) do
+    updated =
+      if field in @extra,
+        do: provenance,
+        else: OperationalFeedbackProvenance.record(provenance, boundaries, field, key)
+
+    {if(summary, do: put(summary, field, key, value, w)), updated, boundaries}
+  end
 
   defp put(acc, field, key, value, w) do
     values = Map.fetch!(acc, field)

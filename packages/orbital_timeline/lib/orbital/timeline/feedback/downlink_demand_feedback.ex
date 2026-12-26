@@ -5,7 +5,6 @@ defmodule Orbital.Timeline.Feedback.DownlinkDemandFeedback do
     ArtifactValue,
     ExecutionUncertainty,
     FeedbackAggregation,
-    OutcomeValue,
     SuccessFactor,
     Throughput
   }
@@ -50,47 +49,6 @@ defmodule Orbital.Timeline.Feedback.DownlinkDemandFeedback do
       {stable, weighted, downlink_demand_feedback_sources(row)}
     else
       _ -> nil
-    end
-  end
-
-  def trust_key(row) do
-    case downlink_demand_feedback_entry(row) do
-      {key, demand_mb} when is_binary(key) and is_number(demand_mb) and demand_mb > 0.0 ->
-        key
-
-      _entry ->
-        nil
-    end
-  end
-
-  def trust_value(row) do
-    if excluded?(row) do
-      nil
-    else
-      case downlink_demand_feedback_entry(row) do
-        {_key, demand_mb} when is_number(demand_mb) and demand_mb > 0.0 ->
-          weight = average_weight(row)
-
-          if weight > 0.0 and demand_mb * weight > 0.0 do
-            demand_mb * weight
-          end
-
-        _entry ->
-          nil
-      end
-    end
-  end
-
-  def sources_trust_value(row) do
-    case trust_value(row) do
-      value when is_number(value) ->
-        case downlink_demand_feedback_sources(row) do
-          [] -> nil
-          sources -> sources
-        end
-
-      _value ->
-        nil
     end
   end
 
@@ -186,8 +144,6 @@ defmodule Orbital.Timeline.Feedback.DownlinkDemandFeedback do
 
   defp contact_downlink_demand_mb(_row), do: nil
 
-  defp excluded?(row), do: FeedbackAggregation.excluded?(row)
-  defp average_weight(row), do: OutcomeValue.average_weight(row)
   defp numeric_value(value), do: ExecutionUncertainty.numeric_value(value)
   defp actual_throughput_mb(row), do: Throughput.actual_throughput_mb(row)
 

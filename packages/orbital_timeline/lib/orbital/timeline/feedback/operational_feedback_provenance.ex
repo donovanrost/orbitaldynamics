@@ -99,7 +99,7 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackProvenance do
       weighted: 0
     }
 
-  def add(acc, row, {_, specs}) do
+  def add(acc, row) do
     boundaries = row_feedback_trust_boundaries(row)
     weighted = is_number(row["feedback_weight"]) and row["feedback_weight"] > 0
     source = row["feedback_weight_source"]
@@ -110,31 +110,10 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackProvenance do
         do: Map.get(row, "realized_match_count", 1),
         else: 0
 
-    fields =
-      if boundaries == [] do
-        acc.fields
-      else
-        Enum.reduce(specs, acc.fields, fn {field, key_fun, value_fun}, fields ->
-          key = ArtifactValue.stringify_scalar(key_fun.(row))
-
-          if key in [nil, ""] or is_nil(value_fun.(row)) do
-            fields
-          else
-            values = Map.get(fields, field, %{})
-
-            merged =
-              Enum.reduce(boundaries, Map.get(values, key, MapSet.new()), &MapSet.put(&2, &1))
-
-            Map.put(fields, field, Map.put(values, key, merged))
-          end
-        end)
-      end
-
-    %{
+    updated = %{
       acc
       | rows: acc.rows + 1,
         realized: acc.realized + n,
-        fields: fields,
         weighted: acc.weighted + if(weighted, do: 1, else: 0),
         boundaries: Enum.reduce(boundaries, acc.boundaries, &MapSet.put(&2, &1)),
         sources:
@@ -145,5 +124,13 @@ defmodule Orbital.Timeline.Feedback.OperationalFeedbackProvenance do
         quality:
           if(quality, do: Map.update(acc.quality, quality, 1, &(&1 + 1)), else: acc.quality)
     }
+
+    {updated, boundaries}
+  end
+
+  def record(acc, boundaries, field, key) do
+    values = Map.get(acc.fields, field, %{})
+    merged = Enum.reduce(boundaries, Map.get(values, key, MapSet.new()), &MapSet.put(&2, &1))
+    %{acc | fields: Map.put(acc.fields, field, Map.put(values, key, merged))}
   end
 end

@@ -98,6 +98,38 @@ defmodule Orbital.Campaign.FeedbackParityTest do
     assert row["planned_protection_reason"] == "unsupported_activity_status"
   end
 
+  test "provenance retains zero-weight and excluded observations without changing the rate" do
+    plan =
+      for id <- ~w(a b c) do
+        %{
+          "id" => id,
+          "type" => "observe",
+          "target_id" => "target",
+          "starts_at_s" => 0,
+          "ends_at_s" => 1
+        }
+      end
+
+    realized =
+      for id <- ~w(a b c) do
+        %{
+          "id" => id,
+          "trust_boundary" => id,
+          "status" => if(id == "a", do: "completed", else: "failed"),
+          "feedback_weight" => if(id == "b", do: 0, else: 1),
+          "target_id" => if(id == "c", do: "other", else: "target")
+        }
+      end
+
+    report = Feedback.reconciliation(plan, realized)
+    assert report["operational_feedback"]["observation_success_rate"] == %{"target" => 1.0}
+    [source] = report["operational_feedback_provenance"]["sources"]
+
+    assert source["feedback_trust_boundaries"] == %{
+             "observation_success_rate" => %{"target" => ~w(a b c)}
+           }
+  end
+
   test "equal realized ids retain last-delivery precedence for typed planned activities" do
     typed =
       Orbital.Activity.from_map!(%{

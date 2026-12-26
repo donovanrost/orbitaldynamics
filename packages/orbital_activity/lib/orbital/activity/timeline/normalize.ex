@@ -320,7 +320,11 @@ defmodule Orbital.Activity.Timeline.Normalize do
 
   defp normalized_timeline_row(activity) do
     timeline_identity = valid_timeline_identity(activity)
-    source_window = Map.get(activity, "source_window", %{})
+
+    has_source_window =
+      map_size(Map.get(activity, "source_window", %{})) > 0 or
+        not is_nil(activity_source_window_id(activity))
+
     operational_kind = operational_kind(activity)
     scheduler_handoff = scheduler_handoff(activity)
     scheduler_handoff_status = scheduler_handoff_status(activity, operational_kind)
@@ -368,8 +372,7 @@ defmodule Orbital.Activity.Timeline.Normalize do
         Map.get(scheduler_handoff, "trust_boundary") ||
           get_in(scheduler_handoff, ["provenance", "trust_boundary"]),
       "scheduler_handoff_provenance" => Map.get(scheduler_handoff, "provenance"),
-      "has_source_window" =>
-        map_size(source_window) > 0 or not is_nil(activity_source_window_id(activity)),
+      "has_source_window" => has_source_window,
       "has_scheduler_handoff" =>
         is_map(Map.get(activity, "scheduler_handoff")) and
           not invalid_scheduler_handoff?(activity),
