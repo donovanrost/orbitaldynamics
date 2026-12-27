@@ -1,0 +1,12 @@
+[package]
+name = "wave_optics"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91"
+publish = false
+
+[dependencies]
+rustfft = "6.4.1"
+
+[profile.test]
+opt-level = 2
