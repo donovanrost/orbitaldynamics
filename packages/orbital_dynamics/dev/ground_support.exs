@@ -32,8 +32,7 @@ defmodule GroundBench do
         do:
           Map.put(link, :channel,
             direction: direction,
-            altitude_m: altitude,
-            launch_diameter_m: 0.12
+            altitude_m: altitude
           ),
         else: link
 
@@ -114,7 +113,9 @@ defmodule GroundBench do
     vacuum = model(nil, 0)
 
     cases = [
-      tracked: [:downlink, {:precompensated, :ideal}],
+      tracked: [:downlink, {:precompensated, :adaptive}],
+      uplink: [{:precompensated, :adaptive}],
+      tilt: [{:precompensated, :tilt}],
       wander: [:untracked],
       jitter: [:downlink]
     ]
@@ -178,7 +179,11 @@ defmodule GroundBench do
                 {us, bits} =
                   :timer.tc(fn ->
                     OpticalBench.run(scans, k, fn {g, scan} ->
-                      for {m, d} <- Enum.zip(ms[g], [:ab, :ba]),
+                      for {m, d} <-
+                            Enum.zip(
+                              ms[g],
+                              if(name in [:uplink, :tilt], do: [:ba], else: [:ab, :ba])
+                            ),
                           w <- O.evaluate(m, scan, direction: d).windows,
                           reduce: 0.0 do
                         sum -> sum + w.expected_bits

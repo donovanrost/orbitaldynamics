@@ -483,7 +483,7 @@ alias Orbital.Link.Optical.Cloud
 policy = %{jitter: {:fade, 0.01}, margin_db: 1}
 site = [altitude_m: 1500, telescope_m: 5, profile: :hv57]
 down = [direction: :downlink, phase: {:residual, 0.134}] ++ site
-up = [direction: :untracked, launch_diameter_m: 0.12] ++ site
+up = [direction: {:precompensated, :adaptive}, gain: :minimum_variance] ++ site
 ground_rx = %{rx | bodies: Map.delete(rx.bodies, :earth)}
 downlink = O.prepare(tx, ground_rx, Map.put(link, :channel, down), modes, policy)
 uplink = O.prepare(%{tx | beam: {:gaussian, 15.0e-6}}, rx,
@@ -553,33 +553,80 @@ for eight workers, 365 days and a ten-second step.
   uncorrected, 0.134 after tilt correction, or the residual coefficient
   after correcting J modes. The Maréchal approximation is reliable only
   for small residual variance. The default `:none` omits this loss.
-* The Gaussian uplink uses the effective launch diameter in metres.
-  `:untracked` models atmospheric wander independently of mechanical
-  tracking. [Barrios et al. eq. 5](https://elib.dlr.de/97153/1/Barrios%202020%20-%20Link%20budgte%20for%20OGEOFL.pdf)
-  gives the long-exposure gain ratio. P.1622 eq. 11b gives radial RMS
-  `wander_rad`. Other beam-wander and tilt conventions can give about
-  twice this variance for the same diameter, materially affecting uplink
-  fade reserves. The short-exposure squared half-angle is the long-exposure
-  square less twice the radial variance, floored at the vacuum square.
-  `wander_limited` flags the floor. Half the effective radial variance
-  enters each pointing axis, preserving long-exposure mean power.
-  `effective_wander_rad`, `wander_m`, `short_rad`, `long_rad` and
-  `long_m` report effective RMS displacement and 1/e² beam radii.
-  Alternatively `{:precompensated, :ideal}` assumes perfect correction on
-  the beacon axis. It uses [Fried (1982)](https://opg.optica.org/josa/abstract.cfm?uri=josa-72-1-52)
-  exp(−(paa_rad/θ₀)^(5/3)) on the full beacon separation, independently
-  of residual mechanical error. This idealized core gain omits the halo
-  and becomes unreliable at large variance. The `anisoplanatic_limit`
-  flag and window `anisoplanatic_limit_samples` count identify variance
-  above one radian squared. Neither model simulates a tilt-only control loop.
+* Uplinks require a Gaussian beam. Its vacuum 1/e² intensity half-angle
+  α fixes the 1/e launch amplitude radius W = λ/(πα). Omit the receiver
+  phase option. Use `:untracked` for an uncorrected launch,
+  `{:precompensated, :tilt}` for beacon tip and tilt, or
+  `{:precompensated, :adaptive}` for all beacon phase modes. The last
+  two use the full point-ahead angle independently of mechanical tracking.
+  They support 0–500 µrad inclusive. Larger separations give zero service,
+  unit outage and a domain-limit count like unsupported elevations.
+* For precompensation, `gain: :minimum_variance` (default) applies the
+  scalar beacon correlation that minimizes piston-free phase variance
+  (tilt variance for tilt-only control). This need not maximize peak
+  intensity. As correlation vanishes it recovers the untracked beam.
+  `gain: :unity` always subtracts the full beacon estimate. At complete
+  decorrelation this doubles the corrected modes' variance and can
+  give less power than an uncorrected launch. Ground layers can remain
+  correlated even many isoplanatic angles off axis.
 * Scintillation is independent unit-mean lognormal fading. `:mean` uses
   mean power. `{:fade, p}` splits p equally between two random factors
   by the union bound, or assigns all p to the sole random factor. Physical
   outage at detector threshold uses their product regardless of allocation.
-  The kernel integrates Rice survival over normal log irradiance, with
-  analytic limits for zero jitter and centered Gaussian beams. Scalar
+  The kernel integrates Rice survival over normal log irradiance or
+  averages the lognormal CDF over squared centered pointing offsets.
+  Zero jitter and centered single Gaussian beams have analytic limits. Scalar
   `terms` and `terms_db` separate extinction, phase, anisoplanatism,
   short-term spreading, pointing and scintillation allocation.
+
+**Uplink model and diagnostics.** The phase-only, far-field approximation
+uses Kolmogorov screens with infinite outer scale and a beacon at infinity.
+For pupil baseline ρ and layer displacement s = slant distance × point-ahead
+angle, each layer contributes D(r) = 2.91 k² Cn² ds |r|^(5/3), k = 2π/λ.
+Following the [anisoplanatic transfer function](https://arxiv.org/abs/astro-ph/0603170),
+full correction at gain g gives residual structure
+(1+g²)D(ρ) − g[D(ρ+s)+D(ρ−s)−2D(s)]. The on-axis long-exposure power
+relative to vacuum is the normalized Gaussian average of exp(−½ ΣD_res)
+over ρ with per-axis variance W². The untracked beam uses g = 0.
+This recovers [Fried's small-angle law](https://opg.optica.org/josa/abstract.cfm?uri=josa-72-1-52)
+at leading order. Preparation convolves the profile with dimensionless
+kernels on log separation and tabulates results versus log sine of elevation
+and log point-ahead angle, with a separate zero-angle limit.
+
+The Gaussian-amplitude least-squares tilt equals the weighted mean phase
+gradient by integration by parts. Its per-axis variance is
+2.03222 M₀ W^(−1/3), with M₀ the slant integral of Cn². For
+x = |s|²/(2W²), the trace correlation is the profile average of the
+confluent hypergeometric function M(1/6,1,−x). The piston-free correlation
+uses M(−5/6,1,−x) − x^(5/6)/Γ(11/6). These follow from the Gaussian
+average of |ρ+s|^(5/3) and its Laplacian. The pointing azimuth is unknown,
+so both axes use half the trace. Tilt-only control keeps the untracked
+higher-order beam and changes its independent tilt jitter.
+
+* `core_fraction` is the short-exposure energy in the vacuum-width core,
+  estimated by exp(−higher-order residual variance). The remaining energy
+  forms a Gaussian of half-angle `halo_rad`. Its width matches the
+  integrated peak after tilt averaging. The partition bounds tilt and core
+  energy if needed to keep the halo nonnegative. Both components see the
+  same Rice pointing offset. `residual_tilt_rad` is per-axis RMS before
+  mechanical jitter. `correction_gain` and `correlation` describe the
+  selected correction and are zero for untracked launches.
+* `short_rad` and `long_rad` are peak-equivalent Gaussian radii before
+  and after atmospheric tilt averaging. `long_m` is the latter at range.
+  The short-exposure peak factor appears once in `terms`, under
+  `anisoplanatic` for corrected beams or `spreading` for untracked beams.
+* Uplink `regime` is `:vacuum` for zero phase residual, `:core` or
+  `:halo` when that component supplies at least 80% of the long-exposure
+  peak, and `:mixed` otherwise. Packed codes are 0 vacuum, 1 core, 2 mixed,
+  3 halo. Windows count each in the corresponding `*_samples` field.
+* `near_field` and `near_field_samples` warn when πW²/λ exceeds a tenth
+  of the link range. `weak_limit` also warns of unreliable beacon
+  reciprocity. The model omits diffraction between layers, servo and
+  fitting errors, and changes in scintillation due to correction. Treat
+  the mixture fades as estimates. In [published wave-optics simulations](https://doi.org/10.1364/OE.413013)
+  at 1550 nm and 48.5 µrad, the weak-profile 30° case with W = 0.245 m
+  shows about 2 dB of full-correction loss relative to vacuum versus
+  4.75 dB here. Differences can be larger at low elevation.
 
 For a varying detector-plane sky contribution declare `background_max_w`
 in the channel and supply `:background_w` separately from the geometry.
