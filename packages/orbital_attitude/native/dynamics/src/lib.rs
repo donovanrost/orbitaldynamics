@@ -336,3 +336,6 @@ fn integrate<'a>(
     ))
 }
 rustler::init!("Elixir.Orbital.Attitude.Native");
+
+#[cfg(test)]
+mod timing;

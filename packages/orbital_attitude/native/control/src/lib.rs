@@ -189,6 +189,7 @@ impl<'a> Prepared<'a> {
 }
 
 /// Check the entire sample without modifying any caller storage.
+#[inline]
 pub fn prepare<'a>(
     config: &'a Config<'a>,
     estimate: &'a Estimate,
