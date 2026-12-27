@@ -4,7 +4,7 @@ defmodule Orbital.Events.EventSearch.Source do
   alias Orbital.Foundation.Arguments
   alias Orbital.Artifact.JsonSafety
   @enforce_keys [:sampler, :start, :stop, :frame, :provenance]
-  defstruct @enforce_keys
+  defstruct @enforce_keys ++ [anchors: nil]
 
   def new!(sampler, %Epoch{} = start, %Epoch{} = stop, %Frame{} = frame, provenance)
       when is_function(sampler, 1) and is_map(provenance) do
@@ -94,7 +94,7 @@ defmodule Orbital.Events.EventSearch.Source do
       {:ok, state}
     end
 
-    %{source | sampler: sampler}
+    %{source | sampler: sampler, anchors: anchors}
   end
 
   def at(%__MODULE__{} = s, t),
@@ -131,14 +131,33 @@ defmodule Orbital.Events.EventSearch.Source do
     last = min(last, Epoch.to_seconds(source.stop))
 
     if first <= last do
-      scale = source.start.scale
-
       %{
         frame: source.frame,
-        starts_at: Epoch.new!(first, scale),
-        ends_at: Epoch.new!(last, scale),
+        starts_at: grid_epoch(source, first),
+        ends_at: grid_epoch(source, last),
         samples: samples
       }
+    end
+  end
+
+  # A projected grid second can identify an exact split anchor. Reconstructing
+  # it from the float can move the converted TT epoch outside a closed table.
+  defp grid_epoch(source, t) do
+    cond do
+      t == Epoch.to_seconds(source.start) ->
+        source.start
+
+      t == Epoch.to_seconds(source.stop) ->
+        source.stop
+
+      source.anchors != nil ->
+        anchors = source.anchors
+        i = index(anchors, t, 0, tuple_size(anchors) - 1)
+        epoch = elem(anchors, i).epoch
+        if t == Epoch.to_seconds(epoch), do: epoch, else: Epoch.new!(t, source.start.scale)
+
+      true ->
+        Epoch.new!(t, source.start.scale)
     end
   end
 

@@ -125,6 +125,12 @@ scan, boundary refinement and peak estimates. When the estimated table has
 more knots than grid samples, the search uses bounded batches instead.
 You can also supply a prepared timeline to share across searches.
 
+For the one-day GCRF AP8MIN search in `dev/benchmark.exs` (10 s cadence,
+10 MeV, threshold 130), three warm runs on an M1 Pro gave medians of
+0.585 s with fixed parameters, 0.582 s with a supplied timeline and 0.597 s
+with a daily series at a covered epoch. Each search made 14,733 event
+function evaluations and found six windows.
+
 ```elixir
 q = Regions.quantity(model, :integral, energy_mev: 10, earth_orientation: eop)
 {:ok, result} = Regions.crossings(source, q, 130,

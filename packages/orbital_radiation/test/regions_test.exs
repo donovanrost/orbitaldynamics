@@ -72,6 +72,35 @@ defmodule Orbital.Radiation.RegionsTest do
     end
   end
 
+  test "full and interior grids retain split UTC epochs at trajectory anchors" do
+    orbit = Orbit.source(:leo, 1, Frame.gcrf())
+
+    states =
+      for k <- 0..20 do
+        {:ok, state} = orbit.sampler.(k * 60)
+        %{state | epoch: Epoch.new!(760_000_000 + k * 60, 123_456_789_012_345, :utc)}
+      end
+
+    source =
+      EventSearch.Source.from_trajectory!(
+        %Orbital.Foundation.Trajectory{scenario_id: "split", states: states, assumptions: %{}},
+        interpolation: :cubic_hermite
+      )
+
+    q = quantity(:nominal)
+    opts = Orbit.controls(source, 60)
+    t = Epoch.to_seconds(source.start)
+    candidates = Keyword.put(opts, :candidate_intervals, [{t + 310, t + 890}])
+
+    for {controls, first, last} <- [{opts, 0, 20}, {candidates, 5, 15}] do
+      assert {:ok, _, window} = EventSearch.prepare(source, [q], controls)
+      assert window.starts_at == Enum.at(states, first).epoch
+      assert window.ends_at == Enum.at(states, last).epoch
+      assert {{:ok, result}, 1} = builds(fn -> Regions.crossings(source, q, 25_000, controls) end)
+      assert Regions.crossings(source, %{q | prepare: nil}, 25_000, controls) === {:ok, result}
+    end
+  end
+
   test "sparse spans use bounded batches, while a dense candidate run uses one table" do
     source = Orbit.source(:leo, 65, Frame.earth_inertial_j2000())
     q = quantity(:nominal)
