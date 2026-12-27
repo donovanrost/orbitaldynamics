@@ -62,7 +62,11 @@ defmodule OrbitalDynamics.OpticalCrosslinkTest do
         model,
         track(7000, 0, 0, step),
         track(radius, 0.2, if(radius == 7000, do: 1.2, else: 0), step),
-        sky, columns: keys, acquisition_s: 4, chunk_steps: 237)
+        sky,
+        columns: keys,
+        acquisition_s: 4,
+        chunk_steps: 237
+      )
 
     for dir <- [:ab, :ba] do
       pass = Optical.evaluate(m, scan, direction: dir, columns: :all)
