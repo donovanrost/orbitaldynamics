@@ -114,7 +114,7 @@ Measure isolated controller cost in a standalone replay once the step is availab
 ## Ground performance reference
 
 The numerical source revision was 3e68c29b26d80658c85986c51905c548d6323214,
-the measured harness c6d68a54ecf279a062adc2c6804a7f3d0581fac4 and the corpus
+the measured harness 50670eb08a63e7ea83e276732d2bec8ceb7bb848 and the corpus
 01592cb6804ea31faf299c42e839e4afd6bb34f0. The controller and plant are identical
 in these revisions. The host was an M1 Pro, eight physical and logical cores,
 16 GiB RAM, macOS 26.6.2 arm64. OTP 29.0.5, Elixir 1.20.4, rustc 1.100.0
@@ -126,6 +126,13 @@ not target pins. Release NIF builds used thin LTO and one codegen unit.
 | Dynamics Cargo.lock | `755211134dcb3cbd8ca54729edd66c8fa88f7117ef33d1b9125aa00ddb06b0f7` |
 | Attitude test dynamics.so | `2cb88b0cb0deb6f02b99fdd35da8eeadb56729f0b2f06c27ecbb6735165d66fe` |
 | Benchmark dynamics.so | `7f1baf19d6e2f0a0dc3770f94de54fcf43bedf266ce53eecc71cfa04c057b666` |
+
+The SHA identifies one built artifact. Mach-O inspection with `otool -l` showed different
+absolute build paths in LC_ID_DYLIB and different LC_UUID values. Rebuilding the same
+source need not reproduce the hash. The harness conservatively requires one shared
+artifact across workers. All 34 scientific fingerprints (including the 16 acquisitions) and
+17 failure outcomes matched between the two builds on this host. Prefix the benchmark integration test command with `ATTITUDE_EXACT=1`
+to check the local benchmark against the committed acquisition fingerprints.
 
 Run each measurement serially from the benchmark package. Use a fresh output directory.
 
@@ -157,6 +164,11 @@ One job per lane can be in flight. Full results are retained until ordered verif
 There are no retries. A failed task, mismatched index, missing result or bad digest
 invalidates the batch. Worker loss and incompatible-build injection remain separate trials.
 
+Before every batch, collect garbage in every process on the coordinator and workers
+outside the timer, then sample RSS. This releases unreachable binaries from earlier
+batches. The RSS gate uses the sampled peak of each batch. The last column gives the
+median of the three VM high-water marks over all four batches for context.
+
 Each fresh VM runs the first batch cold after application and pool startup, followed by
 three warm batches. Report the median of three VM warm medians and their range.
 Cold wall is the median of the three first batches. Latency spans dispatch through receipt,
@@ -164,15 +176,15 @@ excluding time waiting for a lane. p99 is nearest rank (maximum for fewer than 1
 Every ordered scientific digest matched across all 84 batches within its workload.
 Both peers returned equal shares of each distributed batch.
 
-| Workload | Cold wall ms (range) | Warm wall ms (range) | Scenarios/s | p99 ms | Peak RSS MiB, coordinator / peers | Simultaneous MiB |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| W1 local | 213 (212–213) | 203 (200–204) | 4.94 | 199 | 209 | 209 |
-| W2 local | 2668 (2632–2694) | 2655 (2650–2673) | 24.1 | 330 | 657 | 657 |
-| W2 peers | 2817 (2807–2868) | 2790 (2779–2818) | 22.9 | 346 | 559 / 224 / 223 | 961 |
-| W3 local | 101 (100–104) | 87 (87–92) | 11764 | 0.930 | 247 | 247 |
-| W3 peers | 174 (171–175) | 141 (140–142) | 7241 | 1.425 | 216 / 94 / 94 | 403 |
-| W4 local | 692 (654–699) | 679 (671–685) | 11.8 | 366 | 926 | 926 |
-| W4 peers | 814 (785–844) | 745 (740–750) | 10.7 | 443 | 727 / 559 / 591 | 1819 |
+| Workload | Cold wall ms (range) | Warm wall ms (range) | Scenarios/s | p99 ms | Peak RSS MiB, coordinator / peers | Simultaneous MiB | VM high-water MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| W1 local | 205 (204–210) | 202 (199–204) | 4.95 | 199 | 199 | 199 | 200 |
+| W2 local | 2672 (2670–2683) | 2659 (2612–2703) | 24.07 | 323 | 651 | 651 | 660 |
+| W2 peers | 2805 (2792–2852) | 2786 (2784–2808) | 22.97 | 344 | 575 / 213 / 214 | 957 | 981 |
+| W3 local | 105 (102–106) | 90.81 (87.37–91.81) | 11276 | 0.86 | 230 | 230 | 236 |
+| W3 peers | 180 (172–180) | 140 (140–142) | 7313 | 1.36 | 213 / 96 / 95 | 401 | 405 |
+| W4 local | 690 (682–692) | 677 (673–685) | 11.81 | 374 | 952 | 952 | 962 |
+| W4 peers | 824 (819–828) | 751 (732–780) | 10.65 | 436 | 700 / 534 / 520 | 1690 | 1751 |
 
 Warm stage totals below are milliseconds summed across jobs, except aggregation, which is
 coordinator wall time for ordering and digest verification. Concurrent times overlap.
@@ -185,16 +197,16 @@ timing, placement and distribution framing. Local sizes describe equivalent payl
 
 | Workload | Tape | Guidance | Kernel | Assembly | Residual | Aggregation | Input / result bytes |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| W1 local | 2.93 | 113 | 79.0 | 0.058 | 0.050 | 3.91 | 17 / 5531323 |
-| W2 local | 299 | 11561 | 5889 | 4.28 | 8.73 | 241 | 1088 / 354004672 |
-| W2 peers | 246 | 12301 | 5936 | 5.72 | 306 | 262 | 1088 / 354004672 |
-| W3 local | 0 | 131 | 279 | 0.79 | 73.3 | 19.9 | 24832 / 21429532 |
-| W3 peers | 0.004 | 184 | 274 | 1.24 | 389 | 24.8 | 24832 / 21429532 |
-| W4 local | 36.0 | 1375 | 996 | 2.02 | 1.46 | 303 | 168 / 282026136 |
-| W4 peers | 32.5 | 1438 | 992 | 3.28 | 400 | 305 | 168 / 282026136 |
+| W1 local | 3.05 | 111 | 79.01 | 0.038 | 0.05 | 3.86 | 17 / 5531323 |
+| W2 local | 304 | 11527 | 5924 | 4.44 | 8.09 | 246 | 1088 / 354004672 |
+| W2 peers | 249 | 12239 | 5968 | 5.76 | 299 | 249 | 1088 / 354004672 |
+| W3 local | 0 | 130 | 265 | 0.802 | 75.04 | 21.3 | 24832 / 21429532 |
+| W3 peers | 0.004 | 183 | 266 | 1.25 | 382 | 23.22 | 24832 / 21429532 |
+| W4 local | 36.84 | 1381 | 981 | 2.68 | 1.51 | 301 | 168 / 282026136 |
+| W4 peers | 32.08 | 1451 | 999 | 1.78 | 412 | 319 | 168 / 282026136 |
 
 Guidance took about twice the summed NIF time on W2. W3 paid a larger fraction of wall
-time for distribution. W4 spent about 305 ms verifying the returned data on the coordinator.
+time for distribution. W4 spent 301–319 ms verifying the returned data on the coordinator.
 These loopback results do not predict a cross-host speedup. RSS comes from one ps call
 over all BEAM PIDs before each batch and then after each 20 ms wait plus sampling overhead.
 Shared pages count repeatedly and short spikes can be missed, especially on W3.
@@ -216,6 +228,7 @@ least eight passing pairs. For RSS subtract the allowance from candidate bytes b
 forming the ratio. A noisy reference overrides the verdict. Leave the gate open if the
 sample standard deviation of repeat VM medians divided by their mean exceeds half the
 fractional margin (5% for kernel, wall and RSS, 12.5% for latency and cold wall).
-In this sample W3 local kernel (6.2%), W1 and W2 local RSS (6.0%, 24.7%) and W4 peer
-topology coordinator and second worker RSS (7.8%, 15.6%) exceeded that rule. Recheck
-these on the paired host. These measurements establish a baseline only.
+In this sample the W3 local kernel (7.8%) exceeded that rule. So did local RSS for
+W1 and W3 (both 5.2%), the W3 peer topology coordinator (5.3%) and all three
+individual processes on W4 with peers (8.4%, 7.1%, 8.5%). Recheck these on the
+paired host. These measurements establish a baseline only.
