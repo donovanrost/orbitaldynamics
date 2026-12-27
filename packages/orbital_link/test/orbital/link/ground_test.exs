@@ -197,6 +197,29 @@ defmodule Orbital.Link.GroundTest do
     end
   end
 
+  test "outage resolves a steep core-to-halo crossover with and without bias" do
+    # Direct adaptive quadrature of the Rice density times the
+    # conditional lognormal CDF, at a fixed threshold / peak ratio.
+    angle = 1.55e-6 / (:math.pi() * 0.245)
+
+    for {dir, bias, ratio, probability} <- [
+          {:untracked, 0, 0.6, 0.7362055473},
+          {{:precompensated, :adaptive}, 0.4 * angle, 0.1, 0.2363623572}
+        ] do
+      m = model([direction: dir], angle: angle, bias: bias)
+      r = row(m, 10, 50.0e-6)
+
+      sample = %{
+        time_s: 0,
+        range_km: 2000 * :math.sqrt(ratio * r.on_axis_w / r.required_w),
+        paa_rad: 50.0e-6,
+        elevation_rad: 10 * @rad
+      }
+
+      assert_in_delta Optical.budget(m, sample).fade_probability, probability, 1.0e-6
+    end
+  end
+
   test "phase, altitude, caller profile, background, explicit domain" do
     m =
       model(

@@ -1,7 +1,7 @@
 // ITU-R P.1621-2 and P.1622-1. Integrate the profile once on straight
 // rays through spherical shells. All lengths in this module are metres.
 use crate::{
-    pointing::{Loss, Pointing},
+    pointing::{scaled_i0, Loss, Pointing},
     prepared, uplink,
 };
 use rustler::{Error, NifMap, NifResult};
@@ -294,28 +294,7 @@ impl Sample {
             } else if t == 0. {
                 0.
             } else {
-                let radius = if mixture {
-                    // Both components decrease with radius. Invert in
-                    // squared offset, bracketed by the two pure beams.
-                    let mut lo = -t.ln();
-                    let mut hi = (lo / beam.halo).min(0.5 * j * (b + 12.).powi(2));
-                    if hi <= lo {
-                        return 0.;
-                    }
-                    // A negligible halo may be extremely wide. Limit
-                    // the search to the support of the Rice offset.
-                    for _ in 0..48 {
-                        let x = (lo + hi) / 2.;
-                        if beam.intensity(x) > t * scale {
-                            lo = x
-                        } else {
-                            hi = x
-                        }
-                    }
-                    ((lo + hi) / j).sqrt()
-                } else {
-                    p.beam.radius(t) / sigma / inverse.sqrt()
-                };
+                let radius = p.beam.radius(t) / sigma / inverse.sqrt();
                 prepared::survival(b, radius)
             }
         };
@@ -324,16 +303,16 @@ impl Sample {
         }
         let log_t = ratio.ln() + v / 2.;
         let std = v.sqrt();
-        if mixture && b == 0. && j < 100. * std {
+        if mixture {
             let z = log_t / std;
             if z > 8. {
                 return 1.;
             }
-            let shift = |x: f64| (log_t - (beam.intensity(j * x) / scale).ln()) / std;
+
             // Squared Rayleigh offset is exponential. Laguerre is
             // efficient when the fastest component changes slowly
             // over one exponential scale relative to log scintillation.
-            if j <= 1.30 * std && j <= 1.8 {
+            if b == 0. && j <= 1.30 * std && j <= 1.8 {
                 let rule = if j <= 0.21 * std && j <= 0.25 {
                     LAGUERRE_4
                 } else if j <= 0.43 * std && j <= 0.65 {
@@ -362,27 +341,33 @@ impl Sample {
                     .sum::<f64>()
                     .clamp(0., 1.);
             }
-            // For steep transitions integrate directly. Each interval
-            // spans at most three units in x and in normal z, using
-            // the decreasing slope of minus log mixture intensity.
-            let mut x = 0.;
+            // Integrate the Rice density directly for biased or steep
+            // cases. A core/halo crossover may make the inverse beam
+            // radius vary abruptly inside the scintillation CDF.
+            let conditional = |x: f64| {
+                let intensity = beam.intensity(0.5 * j * (b + x).powi(2)) / scale;
+                ((log_t - intensity.ln()) / std).clamp(-9., 9.)
+            };
+            let density = |x: f64| {
+                let r = b + x;
+                r * (-x * x / 2.).exp() * scaled_i0(b * r) * normal_cdf(conditional(x))
+            };
             let mut sum = 0.;
-            while x < 25. {
-                let u = beam.core * (-j * x).exp();
-                let v = (1. - beam.core) * beam.halo * (-j * x * beam.halo).exp();
-                let z = (log_t - ((u + v) / scale).ln()) / std;
-                if z > 8. {
-                    sum += (-x).exp();
-                    break;
+            let mut x = -b.min(9.);
+            while x < 9. {
+                let lo = conditional(x);
+                let mut end = (x + 1.).min(9.);
+                while end - x > 1e-9 && conditional(end) - lo > 1.5 {
+                    end = (x + end) / 2.;
                 }
-                let slope = j / std * (u + v * beam.halo) / (u + v);
-                let dx = (3. / slope).max((-8. - z) / slope).min(3.);
-                sum += integral(x, x + dx, |y| (-y).exp() * normal_cdf(shift(y)));
-                x += dx;
+                if conditional(end) > -9. {
+                    sum += integral(x, end, density);
+                }
+                x = end;
             }
             return sum.clamp(0., 1.);
         }
-        if b == 0. && !p.beam.aperture() && !mixture {
+        if b == 0. && !p.beam.aperture() {
             // With Rayleigh offset, minus log pointing efficiency is
             // exponential. Convolve with normal log irradiance analytically.
             let z = log_t / std;

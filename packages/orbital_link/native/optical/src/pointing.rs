@@ -223,7 +223,7 @@ impl Pattern {
 }
 
 // exp(-x) I0(x), series near zero and asymptotic expansion at large x.
-fn scaled_i0(x: f64) -> f64 {
+pub fn scaled_i0(x: f64) -> f64 {
     let (mut sum, mut term) = (1., 1.);
     if x < 32. {
         for k in 1..=64 {
