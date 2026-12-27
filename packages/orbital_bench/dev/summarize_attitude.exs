@@ -6,7 +6,9 @@ defmodule AttitudeSummary do
     for {workload, batches} <- Enum.group_by(data, & &1["workload"]), into: %{} do
       # One ordered digest vector across all fresh VMs, warm repeats and placements.
       vectors =
-        for batch <- batches, run <- batch["runs"], do: Enum.map(run["rows"], & &1["digest"])
+        for batch <- batches,
+            run <- batch["runs"],
+            do: Enum.map(run["rows"], &{&1["index"], &1["status"], &1["digest"]})
 
       [_] = Enum.uniq(vectors)
 
@@ -31,9 +33,16 @@ defmodule AttitudeSummary do
     stages = reduce(Enum.map(rows, & &1["timings_us"]), &Enum.sum/1)
 
     totals =
-      reduce(Enum.map(rows, &Map.take(&1, ~w(input_bytes result_bytes residual_us))), &Enum.sum/1)
+      reduce(
+        Enum.map(
+          rows,
+          &Map.take(&1, ~w(input_bytes result_bytes residual_us encode_us verify_us))
+        ),
+        &Enum.sum/1
+      )
 
-    Map.take(run, ~w(wall_us aggregation_us p99_us per_second))
+    Map.take(run, ~w(wall_us aggregation_us p50_us p99_us per_second))
+    |> Map.put("wire_bytes", Enum.sum(Map.values(run["wire_bytes"])))
     |> Map.merge(run["rss_bytes"])
     |> Map.merge(stages)
     |> Map.merge(totals)

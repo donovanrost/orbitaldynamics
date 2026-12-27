@@ -1,0 +1,51 @@
+#!/bin/bash
+# From the repository root, with a native Linux arm64 container engine.
+set -euo pipefail
+out=${1:?supply an empty output directory}
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+image=${ATTITUDE_IMAGE:-residuals:arm64}
+[[ $(docker info --format '{{.Architecture}}') =~ ^(arm64|aarch64)$ ]]
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  docker build --platform linux/arm64 -t "$image" tools/cross_platform
+fi
+[[ $(docker image inspect "$image" --format '{{.Architecture}}') == arm64 ]]
+name="attitude-$$"
+revision=$(git rev-parse HEAD)
+cookie=$(openssl rand -hex 24)
+cleanup() {
+  docker rm -f "$name-a" "$name-b" "$name-coordinator" >/dev/null 2>&1 || true
+  docker network rm "$name" >/dev/null 2>&1 || true
+  docker volume rm "$name" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+docker volume create "$name" >/dev/null
+git archive "$revision" | docker run --rm -i -v "$name:/work" -w /work "$image" bash -ec '
+  tar xf -
+  cd packages/orbital_bench
+  mix deps.get --check-locked
+  mix deps.compile orbital_attitude orbital_studies --include-children
+  mkdir -p trial/ebin
+  ERL_LIBS=_build/test/lib elixirc -o trial/ebin ../orbital_attitude/test/support/baseline/scenarios.ex dev/support/attitude*.ex
+'
+docker network create --internal "$name" >/dev/null
+opts=(--network "$name" -v "$name:/work:ro" -w /work/packages/orbital_bench
+  -e ATTITUDE_REVISION="$revision" -e ERL_LIBS=_build/test/lib)
+docker run -d "${opts[@]}" --name "$name-coordinator" --hostname coordinator \
+  -v "$out:/output" -e ERL_FLAGS="+S 8:8 +SDcpu 8" -e ATTITUDE_WORKERS=worker@a,worker@b \
+  "$image" sleep infinity >/dev/null
+# Shared PID namespace lets the coordinator sample all three /proc entries together.
+for worker in a b; do
+  docker run -d "${opts[@]}" --name "$name-$worker" --hostname "$worker" --network-alias "$worker" \
+    --pid "container:$name-coordinator" -e ERL_FLAGS="+S 4:4 +SDcpu 4" "$image" \
+    elixir -pa trial/ebin --sname worker --cookie "$cookie" --no-halt \
+    -e '{:ok, _} = Application.ensure_all_started(:orbital_attitude)' >/dev/null
+done
+for w in W3 W4; do
+  for mode in local bridge; do
+    docker exec "$name-coordinator" elixir -pa trial/ebin --sname coordinator --cookie "$cookie" \
+      -e '{:ok, _} = Application.ensure_all_started(:orbital_attitude); Code.require_file("dev/benchmark_attitude.exs")' \
+      -- "$mode" "$w" "/output/$w-$mode.json"
+  done
+done
+elixir packages/orbital_bench/dev/summarize_attitude.exs "$out"/W{3,4}-{local,bridge}.json
