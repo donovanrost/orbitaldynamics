@@ -957,13 +957,15 @@ reproduced the direct Gaussian phase estimates to about 0.3 dB at 1% and
 0.1% in six sensitive cases. Preparing a single
 elevation and point-ahead cell took 29–35 ms in a prototype with 64 pupil
 interpolation nodes and 4,096 low-order samples. Even with the projected
-covariance matrices supplied, the remaining work took 6–8 ms per cell.
+covariance matrices supplied, the remaining work took 6–7 ms per cell.
 For comparison, the library filled 217 cached curves in about 4 ms on
 the same machine. Coarser rules lost accuracy at 0.1%. A shortcut that
 assumed independent residual tilt underestimated the scintillation index
 by 12% at 200 µrad point ahead. Neither trial advanced to wave validation.
 The library retains the joint lognormal–Rician law and its margin
 limitations.
+
+#### Varying sky background
 
 For a varying detector-plane sky contribution declare `background_max_w`
 in the channel and supply `:background_w` separately from the geometry.
