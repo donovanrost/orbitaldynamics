@@ -36,6 +36,7 @@ defmodule Orbital.Link.Optical.Channel do
         :direction,
         :gain,
         :background_max_w,
+        scintillation: :weak,
         altitude_m: 0,
         telescope_m: 0,
         profile: :hv57,
@@ -91,6 +92,13 @@ defmodule Orbital.Link.Optical.Channel do
 
     %{
       mode: mode,
+      scintillation:
+        case opts[:scintillation] do
+          :weak -> 0
+          {:extended_rytov, :lognormal} when mode == 0 -> 1
+          {:extended_rytov, :gamma_gamma} when mode == 0 -> 2
+          _ -> raise ArgumentError, "invalid scintillation law for channel direction"
+        end,
       unity:
         case Keyword.get(opts, :gain, :minimum_variance) do
           :unity -> true

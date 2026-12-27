@@ -15,7 +15,7 @@ defmodule Orbital.Link.GroundTest do
   defp model(opts, extra \\ []) do
     tx = %{
       power_w: extra[:power] || 1,
-      beam: {:gaussian, extra[:angle] || 1.0e-5},
+      beam: extra[:beam] || {:gaussian, extra[:angle] || 1.0e-5},
       efficiencies: %{}
     }
 
@@ -49,6 +49,89 @@ defmodule Orbital.Link.GroundTest do
         elevation_rad: el * @rad,
         background_w: 1.0e-12
       })
+
+  test "extended downlinks saturate and leave the weak law selectable" do
+    assert row(model([]), 5) == row(model(scintillation: :weak), 5)
+    assert row(model([]), 5).weak_limit
+    assert_raise ArgumentError, fn -> model(scintillation: :unknown) end
+
+    for shape <- [:lognormal, :gamma_gamma] do
+      law = {:extended_rytov, shape}
+      assert_raise ArgumentError, fn -> model(direction: :untracked, scintillation: law) end
+      r = row(model([scintillation: law], diameter: 0.001), 5)
+      assert r.rytov_variance > 1
+      refute r.weak_limit
+      assert_in_delta r.large_scale_log_strength, 0.20129388, 1.0e-7
+      assert_in_delta r.small_scale_log_strength, 0.58391511, 1.0e-7
+
+      assert_in_delta r.log_variance,
+                      r.large_scale_log_strength + r.small_scale_log_strength,
+                      1.0e-14
+
+      assert_in_delta r.scintillation_index, :math.exp(r.log_variance) - 1, 1.0e-14
+
+      vacuum = row(model(scintillation: law, profile: [{0, 0}, {100, 0}]), 10)
+      assert vacuum.scintillation_index == 0 and vacuum.scintillation_allocation == 1
+    end
+  end
+
+  test "vanishing turbulence approaches the point lognormal law and support padding is inert" do
+    profile = [{0, 1.0e-20}, {10000, 1.0e-20}, {10001, 0}]
+    opts = [diameter: 0.00016, jitter: {:fade, 0.001}]
+
+    [ln, gg] =
+      for shape <- [:lognormal, :gamma_gamma] do
+        law = {:extended_rytov, shape}
+        r = row(model([profile: profile, scintillation: law], opts), 90)
+        assert r.rytov_variance < 0.003
+        assert_in_delta r.log_variance / r.rytov_variance, 1, 0.001
+        r
+      end
+
+    assert_in_delta gg.scintillation_allocation, ln.scintillation_allocation, 1.0e-5
+
+    si = fn p ->
+      row(model([profile: p, scintillation: {:extended_rytov, :lognormal}], diameter: 0.4), 25).scintillation_index
+    end
+
+    assert_in_delta si.(profile) / si.(profile ++ [{50000, 1.0e-35}]), 1, 1.0e-10
+  end
+
+  test "gamma-gamma outage and split allocation against continuous gamma and Rice quadrature" do
+    # Integrate the regularized incomplete gamma over the second log-gamma
+    # density and the Rice offset, using the pupil integral for the last case.
+    for {sigma, bias, beam, ratio, probability} <- [
+          {0, 0, nil, 0.6420686199758431, 0.4930440279540368},
+          {2, 0, nil, 0.5471347866025214, 0.49364706619303905},
+          {3, 4, nil, 0.5066169923655894, 0.6324775925681502},
+          {3, 4, {:aperture, 0.15, 0.2, 1.0}, 0.5066169923655894, 0.6507910278605846}
+        ] do
+      m =
+        model([scintillation: {:extended_rytov, :gamma_gamma}],
+          diameter: 0.001,
+          beam: beam,
+          sigma: sigma * 1.0e-6,
+          bias: bias * 1.0e-6,
+          jitter: {:fade, 0.001}
+        )
+
+      r = row(m, 5)
+      expected = if sigma == 0, do: 0.00275167, else: 0.00158598
+      assert_in_delta r.scintillation_allocation, expected, 1.0e-6
+      range = 2000 * :math.sqrt(ratio * r.on_axis_w / r.required_w)
+
+      result =
+        Optical.budget(m, %{
+          time_s: 0,
+          range_km: range,
+          paa_rad: 0,
+          elevation_rad: 5 * @rad,
+          background_w: 1.0e-12
+        })
+
+      assert_in_delta result.fade_probability, probability, 1.0e-5
+    end
+  end
 
   test "HV 5/7 zenith and ITU-R P.1622-1 Table 2 point log variances" do
     r = row(model([], wave: 0.5e-6), 90)
@@ -354,6 +437,12 @@ defmodule Orbital.Link.GroundTest do
 
     [w] = Optical.evaluate(m, scan).windows
     assert w.weak_limit_samples == 2
+
+    for shape <- [:lognormal, :gamma_gamma] do
+      down = model(scintillation: {:extended_rytov, shape})
+      assert [%{weak_limit_samples: 0}] = Optical.evaluate(down, scan).windows
+    end
+
     assert w.vacuum_samples == 1
     assert w.core_samples + w.mixed_samples + w.halo_samples == 1
     assert w.near_field_samples == 0

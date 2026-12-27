@@ -1,6 +1,7 @@
 // ITU-R P.1621-2 and P.1622-1. Integrate the profile once on straight
 // rays through spherical shells. All lengths in this module are metres.
 use crate::{
+    gamma,
     pointing::{scaled_i0, Loss, Pointing},
     prepared, uplink,
 };
@@ -10,6 +11,7 @@ use std::f64::consts::{PI, SQRT_2};
 #[derive(NifMap)]
 pub struct Input {
     pub mode: u8,
+    pub scintillation: u8,
     pub unity: bool,
     pub diameter: f64,
     pub phase: f64,
@@ -22,9 +24,11 @@ pub struct Input {
 const N: usize = 1024;
 pub const MIN: f64 = 5. * PI / 180.;
 pub const BRACKET: f64 = PI / 180.;
-type Values = [f64; 7];
+type Values = [f64; 9];
 pub struct Channel {
     grid: Vec<Values>,
+    gamma: Option<gamma::Grid>,
+    weak: bool,
     scale: f64,
     grid_up: Option<uplink::Grid>,
     single_z: f64,
@@ -66,21 +70,46 @@ impl Input {
         let rytov = 2.25 * k.powf(7. / 6.) * m56;
         // Eq. 6–7 expressed in slant moments: (1/z_slant)^(7/6)=M_5/6/M_2.
         let d = self.diameter;
-        let variance = if self.mode == 0 && m2 > 0. {
-            rytov / (1. + 1.1 * (d * d / self.wavelength).powf(7. / 6.) * m56 / m2)
+        // Plane-wave aperture closure (Cohen et al., Eq. 8). Use a fixed
+        // turbulent slab so a profile's sampling extent cannot set the pupil scale.
+        let (variance, large, small) = if self.scintillation != 0 {
+            let d2 = k * d * d / (4. * ray(20000.).0);
+            let t = rytov.powf(1.2);
+            let large = 0.49 * rytov / (1. + 0.65 * d2 + 1.11 * t).powf(7. / 6.);
+            let small =
+                0.51 * rytov / ((1. + 0.69 * t).powf(5. / 6.) * (1. + d2 * (0.90 + 0.62 * t)));
+            (large + small, large, small)
+        } else if self.mode == 0 && m2 > 0. {
+            (
+                rytov / (1. + 1.1 * (d * d / self.wavelength).powf(7. / 6.) * m56 / m2),
+                0.,
+                0.,
+            )
         } else {
-            rytov
+            (rytov, 0., 0.)
         };
         let strength = d.powf(5. / 3.) * fried;
         let phase = self.phase * strength;
-        [mol, aerosol, fried, iso, rytov, variance, phase]
+        [
+            mol, aerosol, fried, iso, rytov, variance, phase, large, small,
+        ]
     }
-    pub fn prepare(&self, divergence: f64, sigma: f64, policy: f64) -> NifResult<Channel> {
+    pub fn prepare(
+        &self,
+        beam: &crate::pointing::Pattern,
+        sigma: f64,
+        policy: f64,
+    ) -> NifResult<Channel> {
+        let divergence = beam.divergence;
         let scale = -(N as f64) / MIN.sin().ln();
         let grid: Vec<_> = (0..=(-BRACKET.sin().ln() * scale).ceil() as usize)
             .map(|i| self.integrate((-(i as f64) / scale).exp()))
             .collect();
-        if grid.iter().flatten().any(|x| !x.is_finite() || *x < 0.) || self.mode > 3 {
+        if grid.iter().flatten().any(|x| !x.is_finite() || *x < 0.)
+            || self.mode > 3
+            || self.scintillation > 2
+            || (self.mode != 0 && self.scintillation != 0)
+        {
             return Err(Error::BadArg);
         }
         let random = grid[0][5] > 0.;
@@ -102,6 +131,15 @@ impl Input {
             z
         };
         Ok(Channel {
+            weak: self.scintillation == 0,
+            gamma: (random && self.scintillation == 2).then(|| {
+                let j = if beam.aperture() {
+                    0.
+                } else {
+                    4. * (sigma / divergence).powi(2)
+                };
+                gamma::Grid::new(grid.len(), |i| (grid[i][7], grid[i][8]), prob, j)
+            }),
             grid,
             scale,
             grid_up: (self.mode != 0).then(|| uplink::Grid::new(self, divergence)),
@@ -112,8 +150,10 @@ impl Input {
         })
     }
 }
-pub const COLUMNS: usize = 23;
-pub struct Sample {
+pub const COLUMNS: usize = 25;
+pub struct Sample<'a> {
+    pub weak_limit: bool,
+    gamma: Option<gamma::Law<'a>>,
     pub values: Values,
     pub sigma: f64,
     pub loss: Loss,
@@ -136,7 +176,7 @@ impl Channel {
         el: f64,
         paa: f64,
         bracket: bool,
-    ) -> NifResult<Option<Sample>> {
+    ) -> NifResult<Option<Sample<'_>>> {
         if !(-PI / 2. ..=PI / 2.).contains(&el) {
             return Err(Error::BadArg);
         }
@@ -150,7 +190,7 @@ impl Channel {
             let a = self.grid[i][j];
             a + (x - i as f64) * (self.grid[i + 1][j] - a)
         });
-        let [m, a, _, _, _, v, phase] = values;
+        let [m, a, _, _, r, v, phase, _, _] = values;
         let (beam, rayleigh) = if let Some(grid) = &self.grid_up {
             let Some(beam) = grid.sample(x / self.scale, paa) else {
                 return Ok(None);
@@ -195,13 +235,18 @@ impl Channel {
             intensity(p.tables.radius(bias, sigma, p.policy))
         };
         let z = if sigma == 0. { self.single_z } else { self.z };
+        let gamma = self.gamma.as_ref().map(|g| g.sample(x, v.sqrt()));
         let fade = if p.policy == 0. {
             1.
+        } else if let Some(law) = &gamma {
+            law.fade()
         } else {
             (z * v.sqrt() - v / 2.).exp()
         };
         let corrected = self.corrected();
         Ok(Some(Sample {
+            weak_limit: self.weak && r > 1.,
+            gamma,
             values,
             sigma,
             loss: Loss {
@@ -226,12 +271,12 @@ impl Channel {
     }
 }
 
-impl Sample {
+impl Sample<'_> {
     pub fn near_field(&self, km: f64) -> bool {
         self.rayleigh > 100. * km
     }
     pub fn diagnostics(&self, theta: f64, km: f64) -> [f64; COLUMNS] {
-        let [m, a, fried, iso, r, v, _] = self.values;
+        let [m, a, fried, iso, r, v, _, large, small] = self.values;
         let coherence = |x: f64| if x == 0. { -1. } else { x.powf(-0.6) };
         let [ext, phase, aniso, spread, fade] = self.factors;
         let b = self.beam;
@@ -244,7 +289,7 @@ impl Sample {
             r,
             v,
             v.min(709.).exp_m1(),
-            (r > 1.) as u8 as f64,
+            self.weak_limit as u8 as f64,
             b.core,
             theta / b.halo.sqrt(),
             theta * b.jitter.sqrt() / 2.,
@@ -260,6 +305,8 @@ impl Sample {
             spread,
             fade,
             self.near_field(km) as u8 as f64,
+            large,
+            small,
         ]
     }
     pub fn outage(&mut self, p: &Pointing, ratio: f64) -> f64 {
@@ -272,6 +319,9 @@ impl Sample {
         if sigma == 0. {
             if v == 0. {
                 return (loss.fixed < ratio) as u8 as f64;
+            }
+            if let Some(law) = &self.gamma {
+                return law.cdf((ratio / loss.fixed).ln(), false);
             }
             let z = ((ratio / loss.fixed).ln() + v / 2.) / v.sqrt();
             return if z < -38. {
@@ -300,6 +350,16 @@ impl Sample {
         };
         if v == 0. {
             return rice(ratio);
+        }
+        if let Some(law) = &self.gamma {
+            let log_t = ratio.ln();
+            if b == 0. && !p.beam.aperture() {
+                return law.cdf(log_t, true);
+            }
+            let bound = |r: f64| log_t - p.beam.intensity(r * sigma).ln();
+            return law.integrate([bound((b - 9.).max(0.)), bound(b), bound(b + 9.)], |x| {
+                rice((log_t - x).exp())
+            });
         }
         let log_t = ratio.ln() + v / 2.;
         let std = v.sqrt();
@@ -420,7 +480,7 @@ fn normal_integral(l: f64, h: f64, f: impl Fn(f64) -> f64) -> f64 {
         / (2. * PI).sqrt()
 }
 
-fn integral(l: f64, h: f64, f: impl Fn(f64) -> f64) -> f64 {
+pub(super) fn integral(l: f64, h: f64, f: impl Fn(f64) -> f64) -> f64 {
     const RULE: [(f64, f64); 4] = [
         (0.1834346424956498, 0.362683783378362),
         (0.525532409916329, 0.3137066458778873),

@@ -1,5 +1,6 @@
 mod channel;
 mod detector;
+mod gamma;
 mod pointing;
 mod prepared;
 mod uplink;
@@ -59,7 +60,7 @@ fn prepare(config: Config) -> NifResult<(ResourceArc<Model>, f64, f64)> {
     let channel = config
         .channel
         .take()
-        .map(|input| input.prepare(divergence, config.sigma, config.policy))
+        .map(|input| input.prepare(&beam, config.sigma, config.policy))
         .transpose()?;
     let split = channel.as_ref().is_some_and(|ch| ch.random);
     let policy = if split {
@@ -390,7 +391,7 @@ fn run<'a, const GROUND: bool>(
         {
             summaries[w].saturated_samples += usize::from(saturated != 0);
             if let Some(g) = ground {
-                summaries[w].weak_limit_samples += usize::from(g.values[4] > 1.);
+                summaries[w].weak_limit_samples += usize::from(g.weak_limit);
                 if g.uplink {
                     summaries[w].near_field_samples += usize::from(g.near_field(km));
                     match g.beam.regime() {
