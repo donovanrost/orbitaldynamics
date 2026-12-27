@@ -14,6 +14,7 @@ pub struct Case {
     pub range: f64,
     pub diameter: f64,
     pub spectrum: Spectrum,
+    pub tilt_gains: Vec<f64>,
     pub rounded: bool,
     pub finite: bool,
     pub forward: bool,
@@ -43,6 +44,7 @@ impl Case {
             range: 500e3 / s,
             diameter: 0.05,
             spectrum: Spectrum::default(),
+            tilt_gains: vec![],
             rounded: false,
             finite: false,
             forward: false,
@@ -144,15 +146,25 @@ impl Case {
     pub fn draw(&self, g: &mut Grid, seed: u64, widths: &[f64]) -> Vec<Row> {
         let paths = self.paths(g, seed);
         let mut rows = vec![];
-        for &w in widths {
-            let pupil = Pupil::new(g, w, &paths);
+        for (index, &w) in widths.iter().enumerate() {
+            let mut pupil = Pupil::new(g, w, &paths);
             let scale = PI * (self.diameter / 2.).powi(2) * g.dx.powi(2) / pupil.energy;
             let far = scale / (self.wavelength * self.range).powi(2);
             let near = scale / self.last().powi(2);
             for mode in 0..MODES.len() {
                 let mut row = [0.; 8];
+                if mode == 5 && !self.tilt_gains.is_empty() {
+                    for tilt in &mut pupil.tilts[..2] {
+                        *tilt = tilt.map(|x| x * self.tilt_gains[index]);
+                    }
+                }
                 for b in 0..2 {
-                    let launch = pupil.launch(g, &paths, mode, b);
+                    let control = if mode == 5 && !self.tilt_gains.is_empty() {
+                        1
+                    } else {
+                        mode
+                    };
+                    let launch = pupil.launch(g, &paths, control, b);
                     row[b] = far * overlap(&launch, &paths.collapsed).norm_sqr();
                     row[b + 2] = far * overlap(&launch, &paths.wave[1]).norm_sqr();
                     if b == 1 && !paths.target.is_empty() {

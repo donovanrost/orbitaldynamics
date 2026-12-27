@@ -10,9 +10,9 @@ fn main() {
         args.len() >= 8,
         "panel (10|30|90|strong) n dx count workers seed depth variant [width ...]"
     );
-    let strong = args[0] == "strong";
+    let strong = args[0] == "strong" || args[7].split(',').any(|s| s == "strong");
     let mut case = Case::leo(
-        if strong {
+        if args[0] == "strong" {
             30.
         } else {
             args[0].parse().unwrap()
@@ -29,7 +29,11 @@ fn main() {
     let mut raw = false;
     for flag in args[7].split(',') {
         match flag {
-            "base" => (),
+            "base" | "strong" => (),
+            _ if flag.starts_with("tilt=") => {
+                case.tilt_gains = flag[5..].split(':').map(|s| s.parse().unwrap()).collect();
+                assert!(case.tilt_gains.iter().all(|g| (0.0..=1.0).contains(g)));
+            }
             "geo" => {
                 case.angle = (3.7_f64 / 3600.).to_radians();
                 case.range = 36e6 / sine;
@@ -90,6 +94,11 @@ fn main() {
         (case.range - case.layers.last().unwrap().0) * case.wavelength / (dx * n as f64)
     );
     let t = Instant::now();
+    let mut modes = MODES;
+    if !case.tilt_gains.is_empty() {
+        assert_eq!(case.tilt_gains.len(), widths.len());
+        modes[5] = "tt_gain";
+    }
     let draws = ensemble(&case, n, dx, &widths, seed, count, workers);
     eprintln!(
         "{:.3} s, {:.2} ms/draw",
@@ -130,7 +139,7 @@ fn main() {
                 println!(
                     "{i},{},{},{}",
                     widths[k / MODES.len()],
-                    MODES[k % MODES.len()],
+                    modes[k % MODES.len()],
                     row.iter()
                         .map(|v| if *v > 0. {
                             v.to_string()
@@ -157,7 +166,7 @@ fn main() {
                 println!(
                     "{},{},{name},{mean},{},{},{},{}",
                     widths[k / MODES.len()],
-                    MODES[k % MODES.len()],
+                    modes[k % MODES.len()],
                     (var / m).sqrt(),
                     var / mean.powi(2),
                     a[(count - 1) / 100] / mean,

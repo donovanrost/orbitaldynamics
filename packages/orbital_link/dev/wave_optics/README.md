@@ -33,6 +33,8 @@ and a wider window. A larger window at fixed grid size also coarsens the pitch.
 
 | Switch | Effect |
 |---|---|
+| `strong` | Daytime ground layer at the specified elevation |
+| `tilt=g1:g2:…` | One gain in [0,1] per radius. Replace the auxiliary z fit with `tt_gain`, scaling both the geometric and centroid slopes. |
 | `base` | Exact shifts, randomized spectrum, plane target |
 | `fixed`, `legacy` | Regular FFT lattice, or that lattice with the three-level partial subharmonic pattern |
 | `outer=25` | Example finite von Kármán outer scale in metres (default infinity) |
@@ -220,10 +222,18 @@ sampling choices can be inferred from this comparison.
 The [package guide](../../README.md#optical-ground-links) compares outage
 quantiles. Its rank bounds use order statistics 8 and 24 from the binomial
 count at 1%. A first-order log-amplitude correction would lower the strong
-coincident-beacon mean by about 0.78 dB. Keeping independent point scintillation
-would then move the predicted 1% level from −10.18 to −10.96 dB relative
-to vacuum, farther from the simulated −1.43 dB. A mean correction alone
-does not resolve this failure.
+coincident-beacon mean by about 0.78 dB. The runtime law retains the phase-only mean. Its 1% level is −0.75 dB
+relative to vacuum, compared with −1.43 dB simulated. The mean bias
+accounts for most of this difference.
+
+For a high-count check including fractional tilt, run the command below.
+The gains come from the library's minimum-variance tilt controller at each
+width. The four primary outputs continue to use unity gain for correction.
+Only slopes are scaled, avoiding a fractional multiplier on wrapped phase.
+
+```sh
+target/release/wave_optics 45 512 0.004 16384 6 24401 12 taper,raw,strong,tilt=0.9870166392061221:0.9919834355444997:0.9961739951616408:0.9972269280466194 0.045 0.07 0.17 0.245
+```
 
 ### Independent checks
 

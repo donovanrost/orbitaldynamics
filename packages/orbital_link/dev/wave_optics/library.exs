@@ -96,31 +96,16 @@ defmodule UplinkComparison do
       a = Optical.budget(model, geometry)
       mean = (angle / a.long_rad) ** 2
       scale = a.anisoplanatic * a.spreading
-      # Invert the public outage CDF by varying range (threshold scales as range²).
-      {lo, hi} =
-        Enum.reduce(1..50, {-200.0, 10.0}, fn _, {lo, hi} ->
-          mid = (lo + hi) / 2
-          km = 2000 * :math.sqrt(10 ** (mid / 10) * mean / scale * a.on_axis_w / a.required_w)
-          u = Optical.budget(model, %{geometry | range_km: km})
-          if u.fade_probability < prob, do: {mid, hi}, else: {lo, mid}
-        end)
-
-      # Second moment of the two Gaussian components at exponential squared offset.
-      core = a.core_fraction
-      h = (angle / a.halo_rad) ** 2
-      j = 4 * (a.residual_tilt_rad / angle) ** 2
-
-      si =
-        :math.exp(a.log_variance) *
-          (core ** 2 / (1 + 2 * j) + 2 * core * (1 - core) * h / (1 + j * (1 + h)) +
-             ((1 - core) * h) ** 2 / (1 + 2 * j * h)) / mean ** 2 - 1
+      # The uplink allocation is the inverse joint outage CDF.
+      quantile = db(a.scintillation_allocation)
+      si = a.scintillation_index
 
       vacuum = 2 * (0.025 * s / (angle * 500_000)) ** 2
       allocation = a.terms.pointing * scale * a.scintillation_allocation
 
       IO.puts(
         Enum.join(
-          [panel, w, mode, prob, db(vacuum * mean), (lo + hi) / 2, si, db(allocation / mean)],
+          [panel, w, mode, prob, db(vacuum * mean), quantile, si, db(allocation / mean)],
           ","
         )
       )

@@ -365,3 +365,14 @@ fn receiver_normalization_counts_guard_losses() {
         assert!((b / a - 0.25).abs() < 1e-12);
     }
 }
+
+#[test]
+fn fractional_tilt_endpoints_use_the_same_draw() {
+    let mut case = Case::leo(45., true);
+    let mut grid = Grid::new(64, 0.012);
+    case.tilt_gains = vec![0., 1.];
+    let rows = case.draw(&mut grid, 812, &[0.05, 0.1]);
+    for (i, group) in rows.as_chunks::<{ MODES.len() }>().0.iter().enumerate() {
+        assert_eq!(group[5], group[i]);
+    }
+}
