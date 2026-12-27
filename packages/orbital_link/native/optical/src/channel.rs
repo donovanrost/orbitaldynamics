@@ -20,6 +20,7 @@ pub struct Input {
 }
 const N: usize = 1024;
 const MIN: f64 = 5. * PI / 180.;
+const BRACKET: f64 = PI / 180.;
 type Values = [f64; 9];
 pub struct Channel {
     grid: Vec<Values>,
@@ -82,7 +83,7 @@ impl Input {
     }
     pub fn prepare(&self, divergence: f64, sigma: f64, policy: f64) -> NifResult<Channel> {
         let scale = -(N as f64) / MIN.sin().ln();
-        let grid: Vec<_> = (0..=N)
+        let grid: Vec<_> = (0..=(-BRACKET.sin().ln() * scale).ceil() as usize)
             .map(|i| self.integrate((-(i as f64) / scale).exp(), divergence))
             .collect();
         if grid.iter().flatten().any(|x| !x.is_finite() || *x < 0.) || self.mode > 2 {
@@ -128,18 +129,18 @@ impl Channel {
     pub fn wander(&self) -> bool {
         self.mode == 1
     }
-    pub fn sample(&self, p: &Pointing, el: f64, paa: f64) -> NifResult<Sample> {
-        if !(MIN..=PI / 2.).contains(&el) {
+    pub fn sample(&self, p: &Pointing, el: f64, paa: f64, bracket: bool) -> NifResult<Sample> {
+        if !((if bracket { BRACKET } else { MIN })..=PI / 2.).contains(&el) {
             return Err(Error::BadArg);
         }
-        let x = (-el.sin().ln() * self.scale).min(N as f64);
-        let i = (x as usize).min(N - 1);
+        let x = (-el.sin().ln() * self.scale).min((self.grid.len() - 1) as f64);
+        let i = (x as usize).min(self.grid.len() - 2);
         let values = std::array::from_fn(|j| {
             let a = self.grid[i][j];
             a + (x - i as f64) * (self.grid[i + 1][j] - a)
         });
         let [m, a, _, iso, _, v, phase, extra, raw] = values;
-        let aniso = if self.mode == 2 {
+        let aniso = if self.mode == 2 && paa > 0. {
             iso * paa.powf(5. / 3.)
         } else {
             0.
@@ -150,7 +151,11 @@ impl Channel {
         let sigma = (p.sigma * p.sigma + wander).sqrt() / width;
         let residual = p.residual(paa);
         let bias = (p.bias + residual) / width;
-        let fixed = p.beam.intensity(bias);
+        let fixed = if bias == 0. {
+            1.
+        } else {
+            p.beam.intensity(bias)
+        };
         let mean = if sigma == 0. {
             fixed
         } else {
@@ -232,7 +237,14 @@ impl Sample {
             if v == 0. {
                 return (loss.fixed < ratio) as u8 as f64;
             }
-            return cdf(((ratio / loss.fixed).ln() + v / 2.) / v.sqrt());
+            let z = ((ratio / loss.fixed).ln() + v / 2.) / v.sqrt();
+            return if z < -38. {
+                0.
+            } else if z > 8.3 {
+                1.
+            } else {
+                cdf(z)
+            };
         }
         let b = loss.bias / sigma;
         let rice = |t: f64| {
@@ -249,6 +261,22 @@ impl Sample {
         }
         let log_t = ratio.ln() + v / 2.;
         let std = v.sqrt();
+        if b == 0. && !p.beam.aperture() {
+            // With Rayleigh offset, minus log pointing efficiency is
+            // exponential. Convolve with normal log irradiance analytically.
+            let z = log_t / std;
+            let a = std * (p.beam.divergence / sigma).powi(2) / 4.;
+            let x = z + a;
+            let tail = if x > 10. {
+                // Scaled normal tail via the Mills ratio asymptotic expansion.
+                let u = x.recip().powi(2);
+                (-0.5 * z * z).exp() / (x * (2. * PI).sqrt())
+                    * (1. - u * (1. - u * (3. - u * (15. - u * (105. - 945. * u)))))
+            } else {
+                (a * (z + a / 2.)).exp() * cdf(-x)
+            };
+            return (cdf(z) + tail).clamp(0., 1.);
+        }
         // The conditional outage goes from one to zero as the allowable
         // pointing radius passes through the Rice distribution. Isolate that
         // transition even when platform jitter is tiny.

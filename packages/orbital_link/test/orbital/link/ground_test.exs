@@ -220,4 +220,70 @@ defmodule Orbital.Link.GroundTest do
     [w] = Optical.evaluate(m, scan).windows
     assert w.weak_limit_samples == 2
   end
+
+  test "slant interpolation agrees with direct midpoint quadrature away from table nodes" do
+    m = model([])
+    k = 2 * :math.pi() / 1.55e-6
+
+    for e <- [7.23, 24.7, 71.2] do
+      r = row(m, e)
+      u = :math.sin(e * @rad)
+
+      {j, a, b, c} =
+        for i <- 0..19999, reduce: {0.0, 0.0, 0.0, 0.0} do
+          {j, a, b, c} ->
+            z = i + 0.5
+            x = 6_371_000 * u
+            root = :math.sqrt(x * x + z * (12_742_000 + z))
+            s = root - x
+
+            cn =
+              8.148e-56 * 441 * :math.pow(z, 10) * :math.exp(-z / 1000) +
+                2.7e-16 * :math.exp(-z / 1500) + 1.7e-14 * :math.exp(-z / 100)
+
+            w = cn * (6_371_000 + z) / root
+            {j + w, a + w * :math.pow(s, 5 / 6), b + w * :math.pow(s, 5 / 3), c + w * s * s}
+        end
+
+      ref = 2.25 * :math.pow(k, 7 / 6) * a
+      assert_in_delta r.rytov_variance / ref, 1, 1.0e-4
+      assert_in_delta r.fried_m * :math.pow(0.423 * k * k * j, 0.6), 1, 1.0e-4
+      assert_in_delta r.isoplanatic_rad * :math.pow(2.91 * k * k * b, 0.6), 1, 1.0e-4
+
+      assert_in_delta r.log_variance / ref * (1 + 1.1 * :math.pow(0.01 / 1.55e-6, 7 / 6) * a / c),
+                      1,
+                      1.0e-4
+    end
+  end
+
+  test "Barrios et al. Table 1 GEO range and receive gain, with the modified profile of eq. 2" do
+    for {h, d, e, km, fried, path} <- [
+          {2300, 0.246, 46.7, 37506.69, 0.5714, -289.66},
+          {667, 0.1002, 41.5, 37879.70, 0.2387, -289.75}
+        ] do
+      profile =
+        for z <- 0..20000//50 do
+          x = h + z
+
+          {z,
+           1.7e-14 * :math.exp(-h / 700 - z / 100) +
+             5.94e-53 * :math.pow(21 / 27, 2) * :math.pow(x, 10) * :math.exp(-x / 1000) +
+             2.7e-16 * :math.exp(-x / 1500)}
+        end
+
+      angle = :math.sqrt(8) * 1.55e-6 / (:math.pi() * d)
+
+      m =
+        model([profile: profile, altitude_m: h, direction: :untracked, launch_diameter_m: d],
+          diameter: 0.25,
+          angle: angle
+        )
+
+      r = Optical.budget(m, %{range_km: km, time_s: 0, paa_rad: 0, elevation_rad: e * @rad}, :ba)
+      assert_in_delta r.terms_db.path, path, 0.01
+      assert_in_delta r.terms_db.rx_gain, 114.10, 0.01
+      assert_in_delta r.fried_m / fried, 1, 0.04
+      assert_in_delta Enum.product(Map.values(r.terms)) / r.received_w, 1, 1.0e-12
+    end
+  end
 end

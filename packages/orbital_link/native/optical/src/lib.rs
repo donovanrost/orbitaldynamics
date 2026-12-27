@@ -195,7 +195,10 @@ fn evaluate<'a>(
                 }
                 background += power;
             }
-            Some(ch.sample(&model.point, read(&cols[j], i), paa)?)
+            let bracket = w < windows.len()
+                && ((t < windows[w].0 && i + 1 < n && read(&cols[0], i + 1) >= windows[w].0)
+                    || (t > windows[w].1 && before <= windows[w].1));
+            Some(ch.sample(&model.point, read(&cols[j], i), paa, bracket)?)
         } else {
             None
         };
