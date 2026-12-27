@@ -852,6 +852,40 @@ replication, 17/20 passed at 1%, including only 2/4 with minimum-variance
 tilt. Outside the weak domain the weak-profile 10° comparison passed
 37/40, with errors as large as 4.52 dB among the three misses.
 
+**How much extra margin?** A separate 16,384-draw strong 45° run at
+1550 nm, 48.5 µrad point ahead and zero mechanical jitter passed 15/20
+checks at 1% and 14/20 at 0.1%. All 20 scintillation indices agreed
+within a factor of 1.5. The table shows how far the library **overestimated**
+power in the sensitive cases, in dB relative to each distribution’s own
+mean. Parentheses give 95% binomial rank intervals for the error with the
+sample mean fixed. The 0.1% estimate uses only the 17th lowest draw.
+
+|Control|W (cm)|`core_fraction`|1% error (dB)|0.1% error (dB)|
+|---|---:|---:|---:|---:|
+|Tilt, unity|4.5|0.44|1.81 (1.55–2.11)|4.22 (3.20–5.55)|
+|Tilt, minimum variance|4.5|0.44|1.84 (1.58–2.15)|4.33 (3.33–5.65)|
+|Tilt, unity|7|0.20|1.79 (1.14–2.59)|3.44 (2.21–5.17)|
+|Tilt, minimum variance|7|0.20|1.85 (1.16–2.64)|3.45 (2.23–5.00)|
+|Adaptive, offset beacon|17|0.47|1.15 (0.91–1.44)|3.85 (2.57–6.44)|
+|Adaptive, offset beacon|24.5|0.40|2.00 (1.43–2.66)|5.58 (3.65–8.01)|
+
+For similar launches with Rytov variance near 0.38, test the link budget
+with about **2 dB less power at 1% and 6 dB less at 0.1%**. Account for
+mean bias separately. These are sensitivity checks based on observed
+errors. The intervals show why even those margins cannot guarantee a
+target outage probability. Verify critical designs with propagation
+simulations for the actual pupil, atmosphere and controller.
+
+[Paired phase experiments](dev/wave_optics/README.md#what-changes-the-lower-tail)
+found deep fades even without amplitude scintillation. At both tilt gains,
+removing defocus and astigmatism substantially reduced fading. For offset
+adaptive correction, exchanging residual tilt between independent draws
+preserved its distribution but weakened the fades. The model treats tilt
+as independent of the remaining field. A trial that retained tilt and
+quadratic phase exactly but modeled the remaining field as independent
+circular Gaussian speckle underestimated fading even more in these cases.
+The library retains the existing joint law.
+
 For a varying detector-plane sky contribution declare `background_max_w`
 in the channel and supply `:background_w` separately from the geometry.
 It adds to constant and in-field body background. For example, with a

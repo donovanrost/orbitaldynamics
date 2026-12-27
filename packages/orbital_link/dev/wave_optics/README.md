@@ -145,6 +145,59 @@ Three more pairs replace the linear term while keeping higher orders fixed.
   deviation in radians. To match the trace, supply √(E[x²+y²]/2) from the
   residual coefficients for each radius. The same inputs apply to all modes.
 
+### What changes the lower tail?
+
+The following comparison uses 4,096 paired draws at 45° with the strong
+profile. The values are 1% power in dB relative to each column’s own mean.
+Each column uses the same geometric screens. The swap preserves the joint
+distribution of the two tilt components while breaking their dependence on
+the remaining phase.
+
+```sh
+cargo run --release --offline -- 45 512 0.004 4096 6 24401 12 \
+  taper,strong,tilt=0.9870166392061221:0.9919834355444997:0.9961739951616408:0.9972269280466194,modal=0.2469303:0.2804017:0.4057762:0.4684454 \
+  0.045 0.07 0.17 0.245
+```
+
+|Control|W (cm)|Geometric|Remove tilt|Remove quadratic|Remove both|Swap tilt|
+|---|---:|---:|---:|---:|---:|---:|
+|Tilt, unity|4.5|−5.77|−5.31|−3.33|−2.54|−5.48|
+|Tilt, minimum variance|4.5|−5.81|−5.31|−3.35|−2.54|−5.51|
+|Tilt, unity|7|−11.98|−10.70|−6.74|−5.55|−11.87|
+|Tilt, minimum variance|7|−12.22|−10.70|−6.76|−5.55|−11.87|
+|Adaptive, offset beacon|17|−7.46|−1.86|−7.81|−1.14|−5.54|
+|Adaptive, offset beacon|24.5|−10.01|−2.59|−12.14|−1.42|−7.78|
+
+With tilt control, defocus and astigmatism account for much of the deep
+fading. Even after removing both orders, the residual field fluctuates
+more along one complex axis than the other. For centered field Z, the
+ratio |E[Z²]|/E[|Z|²] is 0.89 and 0.83 at 4.5 and 7 cm. A circular
+Gaussian would give zero. On the propagated paths the two tilt estimators
+(`z` and `ww`) differ by at most 0.08 dB in these four point estimates.
+The sample cannot resolve differences that small.
+
+With adaptive correction, exchanging tilt between draws raises the
+1% level by 1.9 and 2.2 dB. Approximate 95% bootstrap intervals from
+2,000 resamples of whole draw pairs are 1.1–2.4 and 1.3–3.7 dB.
+The tilt variance along the shift is about twice the transverse variance
+even after the swap. Anisotropy alone cannot explain the change.
+The linear and cubic coefficients along the shift have correlations of
+−0.57 and −0.63. The swap breaks dependence on all higher orders and
+does not isolate the cubic contribution.
+
+As a separate check, sample a Gaussian field directly from the continuous
+Kolmogorov covariance on pupil nodes, without randomizing Fourier
+frequencies. In units of W, use the piston-independent covariance
+−D(x−y)/2 for each layer and translate one argument for the target–beacon
+cross covariance. Apply the same geometric controllers, remove piston,
+factor the resulting covariance and draw independent normal coefficients.
+At 0.115 W pitch inside radius 2.9 W, 65,536 draws gave 1% levels of
+−6.17 and −12.13 dB for unity tilt and −7.22 and −10.45 dB for adaptive
+correction, in order of increasing radius above. Swapping tilt raised the
+adaptive levels to −5.63 and −7.43 dB. At 0.17 W pitch the corresponding
+changes were 1.9 and 3.1 dB. The dependence therefore also appears in
+a Gaussian phase model without the screen generator’s frequency mixture.
+
 ## Validation and limits
 
 The default tests cover Gaussian vacuum propagation, forward/reverse equality,
