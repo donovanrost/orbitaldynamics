@@ -1,6 +1,6 @@
 #![no_std]
 #![forbid(unsafe_code)]
-//! Validation and storage for a single attitude control sample.
+//! Validation, evaluation and storage for a single attitude control sample.
 //!
 //! Active Hamilton [w, x, y, z] maps body to inertial. Body rate is
 //! body-relative-to-inertial in body axes (rad/s). Reference derivatives
@@ -14,10 +14,12 @@
 //! [prepare] validates without mutation. Elapsed time is carried separately
 //! from the next hold. A zero hold observes tracking without replacing the
 //! previous command or counting clips. Passive runs skip preparation.
-//! This crate defines the interface only. It does not yet evaluate the law.
+//! Call [Prepared::evaluate] with one reusable [Staged] slot per wheel.
 
 mod config;
+mod evaluate;
 pub use config::*;
+pub use evaluate::Staged;
 
 pub type Vector = [f64; 3];
 pub type Quaternion = [f64; 4];
@@ -109,6 +111,15 @@ pub struct Observation {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TickError {
+    StageLength,
+    StoredMomentum,
+    TrackingRate,
+    Command,
+    OpenLoopCommand,
+    Request(usize),
+    MomentumRange(usize),
+    EnvelopeSpeed(usize),
+    Reaction,
     FeedbackLength,
     RequestedLength,
     LimitedLength,

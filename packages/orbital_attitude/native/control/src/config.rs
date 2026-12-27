@@ -123,10 +123,10 @@ impl<'a> Config<'a> {
 fn positive(x: f64) -> bool {
     x.is_finite() && x > 0.0
 }
-fn dot(a: Vector, b: Vector) -> f64 {
+pub(super) fn dot(a: Vector, b: Vector) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
-fn cross([a, b, c]: Vector, [x, y, z]: Vector) -> Vector {
+pub(super) fn cross([a, b, c]: Vector, [x, y, z]: Vector) -> Vector {
     [b * z - c * y, c * x - a * z, a * y - b * x]
 }
 fn det([a, b, c]: Matrix) -> f64 {

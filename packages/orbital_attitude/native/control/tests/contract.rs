@@ -300,3 +300,6 @@ fn a_wheelless_model_is_passive_only() {
     );
     assert_eq!(out.bits(), before);
 }
+
+#[path = "contract/evaluation.rs"]
+mod evaluation;
