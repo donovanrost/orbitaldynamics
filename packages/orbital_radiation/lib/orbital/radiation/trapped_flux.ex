@@ -7,6 +7,7 @@ defmodule Orbital.Radiation.TrappedFlux do
   alias Orbital.Radiation.{Native, Spectrum}
   alias Orbital.Foundation.{Frame, Epoch, Trajectory}
   alias Orbital.Astro.FrameTransform
+  alias Orbital.Astro.EarthOrientation.{Parameters, Series, Timeline}
   alias Orbital.Events.EventSearch.Source
   @enforce_keys [:resource, :provenance]
   defstruct @enforce_keys
@@ -216,13 +217,10 @@ defmodule Orbital.Radiation.TrappedFlux do
   # give each sink the adjacent epochs without repeating boundary states.
   defp chunks(states, count, policy, sink) do
     worker = fn {batch, prev, next} ->
-      {pts, epochs} =
-        Enum.reduce(batch, {[], []}, fn state, {pts, epochs} ->
-          epoch = ordered!(state.epoch, List.first(epochs, prev))
-          {[position(itrf!(state, policy)) | pts], [epoch | epochs]}
-        end)
-
-      sink.(Enum.reverse(pts), Enum.reverse(epochs), prev, next)
+      states = Enum.to_list(batch)
+      epochs = Enum.map(states, & &1.epoch)
+      Enum.reduce(epochs, prev, &ordered!/2)
+      sink.(positions!(states, policy), epochs, prev, next)
     end
 
     if count <= @chunk_size do
@@ -265,15 +263,71 @@ defmodule Orbital.Radiation.TrappedFlux do
     epoch
   end
 
+  @itrf Frame.itrf()
+  @celestial [Frame.gcrf(), Frame.earth_inertial_j2000()]
+
   @doc false
-  def itrf!(state, policy) do
-    if state.frame == Frame.itrf() do
-      state.position_km
-    else
-      case FrameTransform.prepare(state.frame, Frame.itrf(), state.epoch, policy) do
-        {:ok, transform} -> FrameTransform.Prepared.position(transform, state.position_km)
-        {:error, reason} -> raise ArgumentError, "ITRF transform failed: #{inspect(reason)}"
-      end
+  def positions!([], _), do: []
+
+  def positions!([first | _] = states, policy) do
+    frame = first.frame
+    scale = first.epoch.scale
+
+    cond do
+      not Enum.all?(states, &(&1.frame == frame and &1.epoch.scale == scale)) ->
+        states
+        |> Enum.chunk_by(&{&1.frame, &1.epoch.scale})
+        |> Enum.flat_map(&positions!(&1, policy))
+
+      frame == @itrf ->
+        Enum.map(states, &position(&1.position_km))
+
+      frame in @celestial and
+          (policy == :nominal or is_struct(policy, Parameters) or is_struct(policy, Series)) ->
+        {a, b} = Enum.min_max_by(states, &{&1.epoch.seconds, &1.epoch.femtoseconds})
+        # Bound support knots even on sparse, irregular trajectories.
+        if b.epoch.seconds - a.epoch.seconds > 31 * 86400 do
+          {left, right} = Enum.split(states, div(length(states), 2))
+          positions!(left, policy) ++ positions!(right, policy)
+        else
+          case Timeline.prepare(policy, a.epoch, b.epoch) do
+            {:ok, tl} -> batch!(states, frame, scale, tl)
+            {:error, reason} -> failed!(reason)
+          end
+        end
+
+      frame in @celestial and match?(%Timeline{cip: %{}}, policy) ->
+        batch!(states, frame, scale, policy)
+
+      true ->
+        Enum.map(states, fn state ->
+          case FrameTransform.prepare(frame, @itrf, state.epoch, policy) do
+            {:ok, transform} -> position(FrameTransform.position(transform, state.position_km))
+            {:error, reason} -> failed!(reason)
+          end
+        end)
     end
   end
+
+  defp batch!(states, frame, scale, tl) do
+    times =
+      for %{epoch: e} <- states,
+          into: <<>>,
+          do: <<e.seconds::signed-native-64, e.femtoseconds::signed-native-64>>
+
+    xyz =
+      for %{position_km: {x, y, z}} <- states,
+          into: <<>>,
+          do: <<x::float-native, y::float-native, z::float-native>>
+
+    case FrameTransform.positions(xyz, {scale, times}, frame, @itrf, tl) do
+      {:ok, packed} ->
+        for <<x::float-native, y::float-native, z::float-native <- packed>>, do: {x, y, z}
+
+      {:error, {reason, _}} ->
+        failed!(reason)
+    end
+  end
+
+  defp failed!(reason), do: raise(ArgumentError, "ITRF transform failed: #{inspect(reason)}")
 end

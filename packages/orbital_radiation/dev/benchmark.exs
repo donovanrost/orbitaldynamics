@@ -37,7 +37,7 @@ states =
     for t <- 0..86400//10, do: elem(Orbital.Events.EventSearch.Source.at(source, t), 1)
   end)
 
-pts = measure.("transform alone", 8641, fn -> Enum.map(states, &TrappedFlux.itrf!(&1, p)) end)
+pts = measure.("transform alone", 8641, fn -> TrappedFlux.positions!(states, p) end)
 
 measure.("native empty-grid dispatch, decode and pack", 864_100, fn ->
   for _ <- 1..100, reduce: nil do

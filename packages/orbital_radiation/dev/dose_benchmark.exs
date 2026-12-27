@@ -93,3 +93,32 @@ for g <- Map.keys(result.dose_rad) do
 
   IO.puts("#{g} maximum relative difference #{Enum.max(err)}")
 end
+
+# Hold the inertial source fixed when comparing exact and batched frames.
+alias Orbital.Astro.EarthOrientation.Parameters
+alias Orbital.Foundation.Frame
+{:ok, p} = Parameters.new(Map.new(Parameters.fields(), &{&1, 0.0}))
+inertial = %{phase | source: Orbit.source(:leo, 365, Frame.gcrf())}
+
+[exact, batch] =
+  for {label, policy} <- [{"exact", {:iers, p, :exact}}, {"batch", p}] do
+    job = Map.put(inertial, :earth_orientation, policy)
+    Mission.dose(m, [%{job | source: Orbit.source(:leo, 1, Frame.gcrf())}])
+
+    {elapsed, dose} =
+      for(_ <- 1..3, do: :timer.tc(fn -> Mission.dose(m, [job]) end))
+      |> Enum.sort_by(&elem(&1, 0))
+      |> Enum.at(1)
+
+    IO.puts("GCRF #{label} median #{elapsed / 1.0e6} s")
+    dose.dose_rad
+  end
+
+for {geometry, reference} <- exact do
+  errors =
+    Enum.zip_with(reference.total, batch[geometry].total, fn x, y ->
+      abs(x - y) / max(abs(x), 1.0e-100)
+    end)
+
+  IO.puts("GCRF #{geometry} maximum relative difference #{Enum.max(errors)}")
+end

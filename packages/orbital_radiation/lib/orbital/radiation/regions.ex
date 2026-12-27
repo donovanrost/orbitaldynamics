@@ -25,7 +25,7 @@ defmodule Orbital.Radiation.Regions do
     if grid != [], do: TrappedFlux.flux(model, [], grid)
 
     batch = fn states ->
-      pts = Enum.map(states, &TrappedFlux.itrf!(&1, policy))
+      pts = TrappedFlux.positions!(states, policy)
 
       s =
         if grid == [],

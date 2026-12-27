@@ -3,7 +3,8 @@ defmodule Orbital.Coverage.Source do
   alias Orbital.Astro.Constellation
   alias Orbital.Astro.Constellation.ReferenceArc
   alias Orbital.Astro.Environment.{AnalyticSun, EphemerisTime}
-  alias Orbital.Astro.EarthOrientation.{Matrix, Timeline}
+  alias Orbital.Astro.EarthOrientation.Timeline
+  alias Orbital.Astro.FrameTransform
   alias Orbital.Foundation.{Epoch, Frame, StateVector, CentralBody, OrbitElements, Arguments}
   def pack(xs), do: for(x <- xs, into: <<>>, do: <<x::float>>)
 
@@ -20,14 +21,29 @@ defmodule Orbital.Coverage.Source do
     with :ok <- EphemerisTime.continuous_span(:utc, t, t + duration),
          {:ok, timeline} <-
            Timeline.prepare(:nominal, Epoch.new!(t, :utc), Epoch.new!(t + 10 * n, :utc)) do
-      for k <- 0..n, into: <<>> do
-        time = t + 10 * k
+      for start <- 0..n//4096, into: <<>> do
+        times =
+          for k <- start..min(start + 4095, n), into: <<>> do
+            e = Epoch.new!(t + 10 * k, :utc)
+            <<e.seconds::signed-native-64, e.femtoseconds::signed-native-64>>
+          end
 
-        {:ok, r} =
-          Timeline.position_at(timeline, Epoch.new!(time, :utc), Frame.earth_inertial_j2000())
+        {:ok, matrices} =
+          FrameTransform.rotations(
+            {:utc, times},
+            Frame.earth_inertial_j2000(),
+            Frame.itrf(),
+            timeline
+          )
 
-        {a, b, c} = Matrix.multiply(r.from_tirs, r.to_tirs)
-        pack(Enum.flat_map([a, b, c, sun(time)], &Tuple.to_list/1))
+        for <<row::binary-size(72) <- matrices>>, reduce: {<<>>, start} do
+          {bytes, k} ->
+            matrix = for <<x::float-native <- row>>, into: <<>>, do: <<x::float>>
+
+            {<<bytes::binary, matrix::binary, pack(Tuple.to_list(sun(t + 10 * k)))::binary>>,
+             k + 1}
+        end
+        |> elem(0)
       end
     else
       _ -> raise ArgumentError, "unsupported UTC span"

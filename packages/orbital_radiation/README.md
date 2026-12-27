@@ -79,6 +79,15 @@ Pass a sampled Foundation trajectory to use its anchors. For resampling supply
 `step_s` with a trajectory or an EventSearch.Source. Sampling includes both
 endpoints and uses the source's interpolation. Supply an Earth orientation
 timeline or frame transform policy for inertial states. ITRF states need none.
+For GCRF and EME2000, `earth_orientation:` also accepts `:nominal`, fixed
+parameters or a daily series. These sources build [anchored orientation
+tables](../orbital_astro/README.md#packed-positions-and-rotations) for
+bounded chunks, including single-query event refinements. Sampling splits
+spans longer than 31 days before building a table. Reuse a prepared timeline
+to avoid repeated setup. For direct scalar series evaluation with fixed
+parameters use `{:iers, parameters, :exact}`. Other frames continue through
+the scalar frame graph.
+
 `flux/3` accepts ITRF positions in km. `lookup/3` takes **{L, B/B0}** pairs
 and bypasses both historical field choices. Its unused vector, B and minimum
 columns contain zeros. `magnetic_coordinates/2` skips the energy calculation.
@@ -293,3 +302,11 @@ and proton. These are IRBEM b334492 outputs on the test's 12 mm-grid
 depths, with 60 log-spaced input points per spectrum, unit duration and
 1001 integration points. The mission checks use the same oracle on
 integrated map spectra.
+
+On an M1 Pro with OTP 29 and Elixir 1.20.4, the median of three warmed
+paired silicon dose runs from GCRF took 3.44 s with batching and 6.17 s
+with exact scalar rotations. The 365-day LEO source has 525601 endpoints
+at 60 s, zero fixed EOP, AE8MAX and AP8MIN, six workers and 71 depths.
+All dose arrays were byte-identical. The separate uniform-spin ITRF control
+took 3.54 s with batching and 3.41 s before the change. The two sources
+use different Earth rotation models.

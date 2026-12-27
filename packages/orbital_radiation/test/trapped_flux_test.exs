@@ -4,6 +4,31 @@ defmodule Orbital.Radiation.TrappedFluxTest do
   alias Orbital.Events.EventSearch.{Function, Source}
   alias Orbital.Foundation.{Epoch, Trajectory}
 
+  test "GCRF samples are independent of chunk boundaries and single-point refinement" do
+    alias Orbital.Astro.EarthOrientation.Timeline
+    source = Orbit.source(:leo, 4, Orbital.Foundation.Frame.gcrf())
+    {:ok, tl} = Timeline.prepare(:nominal, source.start, source.stop)
+
+    states =
+      for i <- 0..4100 do
+        {:ok, state} = Source.at(source, i * 60.0)
+        state
+      end
+
+    expected = TrappedFlux.positions!(states, tl)
+
+    for n <- [17, 4096] do
+      assert expected ==
+               Enum.flat_map(Enum.chunk_every(states, n), &TrappedFlux.positions!(&1, :nominal))
+    end
+
+    assert [List.last(expected)] == TrappedFlux.positions!([List.last(states)], :nominal)
+    model = Synthetic.prepare()
+
+    assert TrappedFlux.sample(model, source, [1], step_s: 60, earth_orientation: tl) ==
+             TrappedFlux.sample(model, source, [1], step_s: 60, earth_orientation: :nominal)
+  end
+
   test "map pin and field pin are mandatory" do
     assert_raise ArgumentError, ~r/SHA-256/, fn -> TrappedFlux.prepare!(:ap8min, "", "") end
   end
