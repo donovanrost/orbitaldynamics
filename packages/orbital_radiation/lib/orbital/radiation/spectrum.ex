@@ -47,7 +47,7 @@ defmodule Orbital.Radiation.Spectrum do
       integral: value(s.integral, k),
       differential: value(s.differential, k),
       integral_status: coverage(status, f, 1, :below_map),
-      differential_status: coverage(status, f, 2, :missing_endpoint),
+      differential_status: coverage(coverage(status, f, 1, :below_map), f, 2, :missing_endpoint),
       clipped: (f &&& 4) != 0,
       nonmonotonic: (f &&& 8) != 0
     }
@@ -66,36 +66,26 @@ defmodule Orbital.Radiation.Spectrum do
     times = Enum.map(epochs, &Orbital.Foundation.Epoch.to_seconds/1)
     duration = List.last(times) - hd(times)
 
-    weights =
-      Enum.zip_with([hd(times) | times], tl(times) ++ [List.last(times)], fn a, b ->
-        (b - a) / 2
-      end)
-
-    n = length(s.energies_mev)
-    rows = Enum.with_index(weights)
+    sums =
+      Orbital.Radiation.Native.integrate(
+        times,
+        s.integral,
+        s.differential,
+        s.flags,
+        s.spatial,
+        length(s.energies_mev)
+      )
 
     bins =
-      Enum.with_index(s.energies_mev, fn e, j ->
-        {a, d, ca, cd} =
-          Enum.reduce(rows, {0.0, 0.0, %{}, %{}}, fn {w, i}, {a, d, ca, cd} ->
-            k = i * n + j
-            f = :binary.at(s.flags, k)
-            status = spatial_status(s, i)
-            ia = coverage(status, f, 1, :below_map)
-            id = coverage(status, f, 2, :missing_endpoint)
-
-            {a + w * value(s.integral, k), d + w * value(s.differential, k),
-             Map.update(ca, ia, w, &(&1 + w)), Map.update(cd, id, w, &(&1 + w))}
-          end)
-
+      Enum.zip_with(s.energies_mev, sums, fn e, {a, d, ca, cd} ->
         %{
           energy_mev: e,
           integral_fluence: a,
           differential_fluence: d,
           mean_integral: a / duration,
           mean_differential: d / duration,
-          integral_seconds: ca,
-          differential_seconds: cd
+          integral_seconds: seconds(ca),
+          differential_seconds: seconds(cd)
         }
       end)
 
@@ -107,5 +97,10 @@ defmodule Orbital.Radiation.Spectrum do
       bins: bins,
       provenance: s.provenance
     }
+  end
+
+  defp seconds(weights) do
+    statuses = [:valid, :outside_l_range, :trace_failed, :below_map, :missing_endpoint]
+    for {status, w} <- Enum.zip(statuses, weights), w > 0, into: %{}, do: {status, w}
   end
 end

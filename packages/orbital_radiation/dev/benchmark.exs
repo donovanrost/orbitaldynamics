@@ -32,6 +32,21 @@ es = [0.2, 0.5, 1, 2, 5, 10, 20, 40, 60, 100]
 {:ok, p} = Parameters.new(Map.new(Parameters.fields(), &{&1, 0.0}))
 source = Orbit.source(:leo, 1, Frame.gcrf())
 
+states =
+  measure.("source states", 8641, fn ->
+    for t <- 0..86400//10, do: elem(Orbital.Events.EventSearch.Source.at(source, t), 1)
+  end)
+
+pts = measure.("transform alone", 8641, fn -> Enum.map(states, &TrappedFlux.itrf!(&1, p)) end)
+
+measure.("native empty-grid dispatch, decode and pack", 864_100, fn ->
+  for _ <- 1..100, reduce: nil do
+    _ -> Orbital.Radiation.Native.evaluate(m.resource, pts, true, [])
+  end
+end)
+
+measure.("day ITRF", 8641, fn -> TrappedFlux.sample(m, Orbit.source(:leo), es, step_s: 10) end)
+
 day =
   measure.("day GCRF to ITRF", 8641, fn ->
     TrappedFlux.sample(m, source, es, step_s: 10, earth_orientation: p)
@@ -67,6 +82,5 @@ end
 
 year = Orbit.source(:leo, 365)
 
-measure.("year including fluence ITRF", 525_601, fn ->
-  TrappedFlux.sample(m, year, es, step_s: 60) |> Spectrum.fluence()
-end)
+spectrum = measure.("year ITRF", 525_601, fn -> TrappedFlux.sample(m, year, es, step_s: 60) end)
+measure.("year fluence", 525_601, fn -> Spectrum.fluence(spectrum) end)

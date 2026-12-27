@@ -83,6 +83,10 @@ timeline or frame transform policy for inertial states. ITRF states need none.
 and bypasses both historical field choices. Its unused vector, B and minimum
 columns contain zeros. `magnetic_coordinates/2` skips the energy calculation.
 Batches are limited to one million positions and ten million cells.
+Above 4096 samples the caller reads the source in order and up to six workers
+transform and evaluate separate chunks using the shared native model. The
+returned arrays retain the original order. Integration traverses the packed
+rows once.
 
 Use strictly increasing energies in MeV within the stored grid (AE8 0.04 to
 6.99984375, AP8 0.1 to 400). NASA TRARA truncates scaled L and B/B0 − 1
@@ -96,7 +100,8 @@ The packed little-endian float64 arrays are row-major, one row per epoch.
 Integral flux above E is in cm⁻² s⁻¹. Subtract two valid integral cells for a
 band. Differential flux in cm⁻² s⁻¹ MeV⁻¹ uses the decreasing secant at
 E ± 0.001 MeV, clipped at the grid limits. Cells flag clipped and negative
-(nonmonotonic) secants. Missing endpoints are distinct from zero slope.
+(nonmonotonic) secants. A missing integral at E makes both statuses below-map. A missing endpoint
+with a valid integral at E is distinct from a valid zero slope.
 Inspect `integral_status` and `differential_status` for each cell.
 `:below_map`, `:missing_endpoint`, `:outside_l_range` and `:trace_failed`
 contribute zero without asserting physical absence. Fluence uses nonuniform

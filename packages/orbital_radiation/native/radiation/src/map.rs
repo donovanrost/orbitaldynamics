@@ -265,7 +265,9 @@ impl Map {
             let integral = flux(e, i);
             let (left, right) = (flux(a, j), flux(b, k));
             let mut flags = u8::from(integral == 0.);
-            let differential = if left == 0. || right == 0. {
+            let differential = if integral == 0. {
+                0.
+            } else if left == 0. || right == 0. {
                 flags |= 2;
                 0.
             } else {

@@ -117,7 +117,7 @@ defmodule Orbital.Radiation.TrappedFlux do
         opts
       )
     else
-      states(model, states, energies, opts[:earth_orientation])
+      states(model, states, length(states), energies, opts[:earth_orientation])
     end
   end
 
@@ -145,25 +145,72 @@ defmodule Orbital.Radiation.TrappedFlux do
           other -> raise ArgumentError, "unavailable trajectory sample: #{inspect(other)}"
         end
       end),
+      ceil((b - a) / step) + 1,
       energies,
       opts[:earth_orientation]
     )
   end
 
-  defp states(model, states, energies, policy) do
+  @chunk_size 4096
+  defp states(model, states, count, energies, policy) do
+    energies = grid(energies)
+
+    if count > 1_000_000 or count * length(energies) > 10_000_000,
+      do: raise(ArgumentError, "spectrum exceeds batch limits")
+
+    # Validate the grid before launching workers or invoking a source callback.
+    template = evaluate(model, [], false, energies)
+
+    if count <= @chunk_size do
+      chunk(model, states, energies, policy)
+    else
+      # Source callbacks remain ordered in the caller. Each worker owns only
+      # one chunk of states and shares the immutable field and map resource.
+      chunks =
+        states
+        |> Stream.chunk_every(@chunk_size)
+        |> Task.async_stream(
+          fn batch ->
+            try do
+              chunk(model, batch, energies, policy)
+            rescue
+              e in [ArgumentError, ArithmeticError] -> {:invalid, e}
+            end
+          end, max_concurrency: min(6, System.schedulers_online()), timeout: :infinity)
+        |> Enum.map(fn
+          {:ok, {:invalid, e}} -> raise e
+          {:ok, s} -> s
+        end)
+
+      epochs = Enum.flat_map(chunks, & &1.epochs)
+      Enum.reduce(epochs, nil, &ordered!/2)
+
+      Enum.reduce(
+        [:integral, :differential, :spatial, :coordinates, :flags],
+        %{template | epochs: epochs},
+        fn key, s ->
+          Map.replace!(s, key, IO.iodata_to_binary(Enum.map(chunks, &Map.fetch!(&1, key))))
+        end
+      )
+    end
+  end
+
+  defp ordered!(epoch, prev) do
+    if prev != nil and
+         (epoch.scale != prev.scale or Epoch.to_seconds(epoch) <= Epoch.to_seconds(prev)),
+       do: raise(ArgumentError, "ordered epochs on one time scale required")
+
+    epoch
+  end
+
+  defp chunk(model, states, energies, policy) do
     {pts, epochs} =
       Enum.reduce(states, {[], []}, fn state, {pts, epochs} ->
-        epoch = state.epoch
-
-        if epochs != [] and
-             (epoch.scale != hd(epochs).scale or
-                Epoch.to_seconds(epoch) <= Epoch.to_seconds(hd(epochs))),
-           do: raise(ArgumentError, "ordered epochs on one time scale required")
-
-        {[itrf!(state, policy) | pts], [epoch | epochs]}
+        epoch = ordered!(state.epoch, List.first(epochs))
+        {[position(itrf!(state, policy)) | pts], [epoch | epochs]}
       end)
 
-    %{flux(model, Enum.reverse(pts), energies) | epochs: Enum.reverse(epochs)}
+    %{evaluate(model, Enum.reverse(pts), false, energies) | epochs: Enum.reverse(epochs)}
   end
 
   @doc false

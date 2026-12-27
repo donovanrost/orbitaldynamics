@@ -44,6 +44,10 @@ defmodule Orbital.Events.EventDetectors.Thresholds do
     end
   end
 
+  def environment(_, %Function{}, _, _) do
+    raise ArgumentError, "environment quantity must be unconditioned and have no root filter"
+  end
+
   defp shift({:ok, value, rate, metadata}, threshold),
     do: {:ok, value - threshold, rate, Map.put(metadata, "threshold", threshold)}
 

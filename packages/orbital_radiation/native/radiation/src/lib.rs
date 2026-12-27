@@ -63,8 +63,12 @@ fn evaluate<'a>(
             let p = [x, y, z].map(|v| v / 6371.2);
             let vector = model.field.at(p);
             let b = norm(vector);
-            let (min, l) = model.field.trace(p, vector).unwrap_or_default();
-            (vector, b, min, l, b * l.powi(3) / 31165.3)
+            if b.is_finite() && b > 0. {
+                let (min, l) = model.field.trace(p, vector).unwrap_or_default();
+                (vector, b, min, l, b * l.powi(3) / 31165.3)
+            } else {
+                ([0.; 3], 0., 0., 0., 0.)
+            }
         };
         for (k, value) in [vector[0], vector[1], vector[2], b, min, l, ratio]
             .into_iter()
@@ -89,5 +93,60 @@ fn evaluate<'a>(
         spatial.into(),
         coordinates.into(),
     ))
+}
+// Row-major integration keeps the two packed arrays contiguous. Coverage
+// uses the identical endpoint weights, including short final intervals.
+type Bin = (f64, f64, Vec<f64>, Vec<f64>);
+#[rustler::nif(schedule = "DirtyCpu")]
+fn integrate(
+    times: Vec<f64>,
+    integral: Binary,
+    differential: Binary,
+    flags: Binary,
+    spatial: Binary,
+    columns: usize,
+) -> NifResult<Vec<Bin>> {
+    let n = times.len();
+    let cells = n.checked_mul(columns).ok_or(Error::BadArg)?;
+    if n < 2
+        || columns == 0
+        || cells > 10_000_000
+        || spatial.len() != n
+        || integral.len() != 8 * cells
+        || differential.len() != 8 * cells
+        || flags.len() != cells
+        || times.windows(2).any(|w| w[1] <= w[0])
+    {
+        return Err(Error::BadArg);
+    }
+    let mut bins = vec![(0., 0., [0.; 4], [0.; 5]); columns];
+    let read =
+        |data: &[u8], k: usize| f64::from_le_bytes(data[k * 8..k * 8 + 8].try_into().unwrap());
+    for i in 0..n {
+        let weight = (times[(i + 1).min(n - 1)] - times[i.saturating_sub(1)]) * 0.5;
+        let status = spatial[i] as usize;
+        if status > 2 {
+            return Err(Error::BadArg);
+        }
+        for (j, bin) in bins.iter_mut().enumerate() {
+            let k = i * columns + j;
+            // 0 valid, 1 outside L range, 2 failed trace, 3 below map,
+            // 4 missing secant endpoint with a valid integral at E.
+            let a = if status == 0 && flags[k] & 1 != 0 {
+                3
+            } else {
+                status
+            };
+            let d = if a == 0 && flags[k] & 2 != 0 { 4 } else { a };
+            bin.0 += weight * read(&integral, k);
+            bin.1 += weight * read(&differential, k);
+            bin.2[a] += weight;
+            bin.3[d] += weight;
+        }
+    }
+    Ok(bins
+        .into_iter()
+        .map(|(a, d, ca, cd)| (a, d, ca.to_vec(), cd.to_vec()))
+        .collect())
 }
 rustler::init!("Elixir.Orbital.Radiation.Native");

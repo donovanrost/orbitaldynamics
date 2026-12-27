@@ -57,7 +57,7 @@ defmodule Orbital.Radiation.Regions do
     status = Spectrum.spatial_status(s, i)
 
     cond do
-      kind == :b_nt ->
+      kind == :b_nt and Spectrum.coordinates(s, i).b_nt > 0 ->
         {:ok, Spectrum.coordinates(s, i).b_nt, nil, %{}}
 
       status == :trace_failed ->
@@ -73,7 +73,7 @@ defmodule Orbital.Radiation.Regions do
         cell = Spectrum.cell(s, i, 0)
         coverage = if kind == :integral, do: cell.integral_status, else: cell.differential_status
 
-        if coverage == :missing_endpoint and cell.integral_status == :valid do
+        if coverage == :missing_endpoint do
           {:unknown, coverage}
         else
           {:ok, Map.fetch!(cell, kind), nil, %{"coverage" => Atom.to_string(coverage)}}

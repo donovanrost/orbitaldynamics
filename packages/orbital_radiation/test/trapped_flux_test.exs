@@ -29,6 +29,7 @@ defmodule Orbital.Radiation.TrappedFluxTest do
     assert_in_delta Spectrum.cell(s, 2, 2).integral, 10 ** 2.5, 1.0e-8
     assert_in_delta Spectrum.cell(s, 3, 2).integral, 10 ** 3.7475, 1.0e-8
     assert Spectrum.cell(s, 4, 2).integral_status == :below_map
+    assert Spectrum.cell(s, 4, 2).differential_status == :below_map
     assert Spectrum.cell(s, 5, 2).integral_status == :outside_l_range
     assert Spectrum.cell(s, 0, 4).nonmonotonic
     assert_raise ArgumentError, fn -> TrappedFlux.lookup(m, [{1, 1}], [31]) end
@@ -39,14 +40,36 @@ defmodule Orbital.Radiation.TrappedFluxTest do
     m = Synthetic.prepare()
     s = TrappedFlux.lookup(m, [{1.2, 1}, {1.2, 1.5}, {4, 1}], [10, 20])
     assert Spectrum.cell(s, 1, 0).integral_status == :valid
-    assert Spectrum.cell(s, 1, 1).differential_status == :missing_endpoint
+    assert Spectrum.cell(s, 1, 1).differential_status == :below_map
+    # A valid integral just below the missing plane has no upper secant.
+    edge = TrappedFlux.lookup(m, [{1.2, 1.5}], [19.9995])
+    assert Spectrum.cell(edge, 0, 0).integral_status == :valid
+    assert Spectrum.cell(edge, 0, 0).differential_status == :missing_endpoint
     s = %{s | epochs: Enum.map([0, 2, 8], &Epoch.new!(&1, :tai))}
     [a, b] = Spectrum.fluence(s).bins
     assert a.integral_seconds == %{valid: 5.0, outside_l_range: 3.0}
-    assert b.differential_seconds == %{valid: 1.0, missing_endpoint: 4.0, outside_l_range: 3.0}
+    assert b.differential_seconds == %{valid: 1.0, below_map: 4.0, outside_l_range: 3.0}
     assert_in_delta a.integral_fluence, 10000 + 4 * Spectrum.cell(s, 1, 0).integral, 1.0e-6
     assert a.mean_integral == a.integral_fluence / 8
     assert Spectrum.spatial_status(TrappedFlux.flux(m, [{1000, 0, 0}], [10]), 0) == :trace_failed
+  end
+
+  test "an undefined position does not poison neighboring traces" do
+    m = Synthetic.prepare()
+    s = TrappedFlux.flux(m, [{7000, 0, 0}, {0, 0, 0}, {7000, 0, 0}], [10])
+    assert Spectrum.coordinates(s, 0) == Spectrum.coordinates(s, 2)
+    assert Spectrum.coordinates(s, 0).b_nt > 0
+    assert Spectrum.coordinates(s, 1).vector_nt == {0.0, 0.0, 0.0}
+    assert Spectrum.cell(s, 1, 0).differential_status == :trace_failed
+  end
+
+  test "ordered chunk evaluation matches a single batch across the split" do
+    source = Orbit.source(:leo)
+    m = Synthetic.prepare()
+    s = TrappedFlux.sample(m, source, [1, 10], step_s: 20)
+    points = for t <- 0..86400//20, do: elem(Source.at(source, t), 1).position_km
+    assert %{s | epochs: nil} == TrappedFlux.flux(m, points, [1, 10])
+    assert Enum.map(s.epochs, &Epoch.to_seconds/1) == Enum.to_list(0..86400//20)
   end
 
   test "trajectory anchors and bounded resampling include final short step" do

@@ -64,6 +64,40 @@ defmodule Orbital.Events.Events.CatalogTest do
     )
   end
 
+  test "environment quantities shift batches and preserve unknowns and scalar fallback" do
+    eval = fn state ->
+      case state.position_km do
+        {0, _, _} -> {:unknown, :gap}
+        {x, _, _} -> {:ok, x, 2, %{"sample" => x}}
+      end
+    end
+
+    quantity =
+      Function.new!("weather", eval,
+        units: "K",
+        value_tolerance: 0.1,
+        assumptions: %{"model" => "test"}
+      )
+
+    batch = fn states -> {:ok, Enum.map(states, eval)} end
+    states = [state(0, {4, 0, 0}), state(1, {0, 0, 0})]
+    f = Thresholds.environment("warm", %{quantity | scan_batch: batch}, 3, [])
+    assert f.units == "K" and f.value_tolerance == 0.1 and f.condition == :nonnegative
+    assert f.assumptions["model"] == "test" and f.assumptions["threshold"] == 3
+    assert {:ok, results} = f.scan_batch.(states)
+    assert results == Enum.map(states, &Function.call(f, &1))
+    assert [{:ok, 1, 2, %{"threshold" => 3, "sample" => 4}}, {:unknown, :gap}] = results
+
+    fallback =
+      Thresholds.environment("warm", %{quantity | scan_batch: fn _ -> :scalar end}, 3, [])
+
+    assert fallback.scan_batch.(states) == :scalar
+
+    assert_raise ArgumentError, ~r/unconditioned/, fn ->
+      Thresholds.environment("nested", f, 0, [])
+    end
+  end
+
   test "angular regions follow geodetic centres at the radial intercept, including across the date line" do
     alias Orbital.Foundation.{Ellipsoid, Vector3}
     shape = Ellipsoid.wgs84()
