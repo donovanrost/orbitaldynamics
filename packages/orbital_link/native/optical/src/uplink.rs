@@ -2,6 +2,8 @@
 // normalized by W, the 1/e amplitude radius. See the package README.
 #[path = "projection.rs"]
 mod projection;
+#[path = "residual.rs"]
+mod residual;
 use crate::channel::{Input, BRACKET};
 use crate::fades::{Curve, Law, Lookup};
 use std::f64::consts::PI;
@@ -248,6 +250,7 @@ impl Beam {
 pub struct Grid {
     cells: Vec<Beam>,
     cache: Vec<OnceLock<Option<Curve>>>,
+    pieces: OnceLock<Vec<residual::Piece>>,
     variances: Vec<f64>,
     stride: usize,
     pub rayleigh: f64,
@@ -328,6 +331,7 @@ impl Grid {
             }
         }
         Self {
+            pieces: OnceLock::new(),
             cache: (0..cells.len()).map(|_| OnceLock::new()).collect(),
             cells,
             variances,

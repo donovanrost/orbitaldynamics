@@ -720,17 +720,22 @@ fixed bias on the elevation and point-ahead grid. Each cell uses 48 bytes
 plus at most 352 single-precision probabilities (1,408 bytes). With every
 cell populated the corrected model's 49 × 129 grid uses at most 9.46 MB
 including beams and aperture variances on a 64-bit build, excluding
-allocator overhead and temporary integration buffers.
+allocator overhead and temporary integration buffers. With incomplete
+compensation the kernel also caches along the varying pointing error.
+Separate grids on either side of a fixed offset or tracking limit keep
+interpolation from crossing a change in slope. Including these grids
+raises the conservative storage bound to 28.4 MB per corrected model.
 
 Reuse the prepared model across passes. In a 41-row packed pass with
 two detectors, full tracking and a 1% reserve, centered 12 and 24.5 cm
 launches took 171–474 µs/row on first use and 409–854 ns/row on repeats
 across untracked, tilt and adaptive modes. At 3.3 cm with 2 µrad fixed
 bias the corresponding ranges were 43–58 µs and 501–757 ns per row.
-A residual point-ahead angle requires direct integration on each row.
-Leaving the same 2 µrad error by compensating 43 of 45 µrad cost
-6.4–12.9 ms/row even on repeats. Very narrow transitions, large offsets
-and reserve probabilities below 0.0001 also use direct integration.
+Leaving the same 2 µrad error by compensating 43 of 45 µrad took
+57–337 µs/row on first use and 532–1,145 ns/row on repeats. Very
+narrow transitions, offsets above √2 times the divergence and reserve
+probabilities below 0.0001 still require direct integration, which can
+take milliseconds per row.
 These timings illustrate the cost on one machine.
 
 **Uplink use limits.** Use the mean for initial comparisons. Check

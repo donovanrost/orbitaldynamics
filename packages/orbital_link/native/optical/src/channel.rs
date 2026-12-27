@@ -221,6 +221,11 @@ impl Channel {
             ) else {
                 return Ok(None);
             };
+            let lookup = if residual == 0. {
+                lookup
+            } else {
+                grid.residual_lookup(p, x / self.scale, paa)
+            };
             (beam, grid.rayleigh, grid.variance(x / self.scale), lookup)
         } else {
             (uplink::Beam::VACUUM, 0., 0., None)
