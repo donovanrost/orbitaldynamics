@@ -616,6 +616,11 @@ below representative 40 cm observations at 20–45° in Oberpfaffenhofen
 ([Giggenbach and Moll, figs. 5–6](https://elib.dlr.de/115715/1/Scintillation_Loss_in_Optical_LEO_Downlinks-Giggenbach-DLR-IEEE-ICSOS2017_IEEE-copyright-note.pdf)).
 The profile matters, passes vary widely and measurements can include
 terminal jitter already represented separately by the pointing model.
+At the same site, [Moll et al. (2022)](https://elib.dlr.de/191905/1/Analysis_PSI_Fading_Margin_20220825_preprint.pdf)
+derived a 1% fade loss of 1.0–2.8 dB at 20° from 15 passes at 1550 nm
+assuming lognormal fading. With the earlier modified HV profile, the
+weak prediction was 1.59 dB and the extended predictions were 3.03 dB
+(lognormal) and 3.23 dB (gamma-gamma).
 At Tenerife, [Yura and Kozlowski](https://pubmed.ncbi.nlm.nih.gov/21725460/)
 reported agreement with weak theory. In [three GEO sessions, table 3](https://www.mdpi.com/1999-5903/11/6/131),
 the 26 cm measured SI was 0.014–0.018. Using the published wind inputs
