@@ -8,7 +8,7 @@ defmodule Orbital.Link.Optical do
   alias Orbital.Link.Optical.{Channel, Cloud, Native, Sensitivity}
   @pi :math.pi()
   @outputs ~w(received_w background_w required_w margin_db mode_index information_rate_bps static_loss_db mean_loss_db residual_rad fade_probability on_axis_w allocated_loss_db saturated_mask)a
-  @ground ~w(molecular_depth aerosol_depth fried_m isoplanatic_rad rytov_variance log_variance scintillation_index weak_limit wander_rad effective_wander_rad wander_limited short_rad long_rad wander_m long_m extinction phase anisoplanatic spreading scintillation_allocation)a
+  @ground ~w(molecular_depth aerosol_depth fried_m isoplanatic_rad rytov_variance log_variance scintillation_index weak_limit wander_rad effective_wander_rad wander_limited short_rad long_rad wander_m long_m extinction phase anisoplanatic spreading scintillation_allocation anisoplanatic_limit)a
   @angles %{
     ab: %{sun: :b_sun_rad, moon: :b_moon_rad, earth: :b_sunlit_earth_rad},
     ba: %{sun: :a_sun_rad, moon: :a_moon_rad, earth: :a_sunlit_earth_rad}
@@ -177,45 +177,48 @@ defmodule Orbital.Link.Optical do
         :math.pow(model.wavelength_m / (4000 * @pi * sample.range_km), 2)
       )
 
-    terms =
-      if model.atmospheric do
-        terms
-        |> Map.delete(:channel)
-        |> Map.merge(
-          Map.take(row, [
-            :extinction,
-            :phase,
-            :anisoplanatic,
-            :spreading,
-            :scintillation_allocation
-          ])
-        )
-      else
-        terms
-      end
+    {row, terms} =
+      cond do
+        not model.atmospheric ->
+          {row, Map.put(terms, :pointing, row.received_w / row.on_axis_w)}
 
-    terms =
-      Map.put(
-        terms,
-        :pointing,
-        if(row.on_axis_w == 0,
-          do: :math.pow(10, -row.allocated_loss_db / 10),
-          else:
-            row.received_w / row.on_axis_w /
-              max(Map.get(row, :scintillation_allocation, 1.0), 1.0e-300)
-        )
-      )
+        row.fried_m == -1.0e300 ->
+          row = Map.merge(row, Map.new(@ground, &{&1, nil}))
+          {Map.put(row, :domain_limit, true), Map.put(terms, :channel, 0.0)}
 
-    row =
-      if model.atmospheric do
-        row =
-          if row.fried_m < 0,
-            do: %{row | fried_m: :infinity, isoplanatic_rad: :infinity},
-            else: row
+        true ->
+          row =
+            if row.fried_m < 0,
+              do: %{row | fried_m: :infinity, isoplanatic_rad: :infinity},
+              else: row
 
-        %{row | weak_limit: row.weak_limit == 1, wander_limited: row.wander_limited == 1}
-      else
-        row
+          row =
+            Map.merge(row, %{
+              domain_limit: false,
+              weak_limit: row.weak_limit == 1,
+              wander_limited: row.wander_limited == 1,
+              anisoplanatic_limit: row.anisoplanatic_limit == 1
+            })
+
+          terms =
+            terms
+            |> Map.delete(:channel)
+            |> Map.merge(
+              Map.take(row, [
+                :extinction,
+                :phase,
+                :anisoplanatic,
+                :spreading,
+                :scintillation_allocation
+              ])
+            )
+
+          pointing =
+            if row.on_axis_w * row.scintillation_allocation == 0,
+              do: :math.pow(10, -row.allocated_loss_db / 10),
+              else: row.received_w / (row.on_axis_w * row.scintillation_allocation)
+
+          {row, Map.put(terms, :pointing, pointing)}
       end
 
     modes =

@@ -69,6 +69,12 @@ defmodule Orbital.Link.Optical.Channel do
           raise ArgumentError, "invalid channel direction"
       end
 
+    {tau, scale} =
+      case opts[:absorption] do
+        {tau, scale} -> {tau, num(scale, 100, 50000)}
+        tau -> {tau, 8000}
+      end
+
     %{
       mode: mode,
       diameter: diameter,
@@ -78,7 +84,7 @@ defmodule Orbital.Link.Optical.Channel do
       turbulence: profile(opts[:profile], site, h),
       extinction:
         extinction(opts[:extinction], site + h, w * 1.0e6) ++
-          exponential(0, num(opts[:absorption], 0, 100), 8000, 0),
+          exponential(0, num(tau, 0, 100), scale, 0),
       background: if(opts[:background_max_w], do: num(opts[:background_max_w], 0, 1.0e10))
     }
   end

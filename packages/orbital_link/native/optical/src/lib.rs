@@ -121,12 +121,28 @@ fn evaluate<'a>(
     ids: Vec<usize>,
     schedule: Option<Vec<(f64, f64, f64)>>,
 ) -> NifResult<Results<'a>> {
+    if model.channel.is_some() {
+        run::<true>(env, &model, cols, windows, ids, schedule)
+    } else {
+        run::<false>(env, &model, cols, windows, ids, schedule)
+    }
+}
+
+// Specialize once per scan so vacuum rows have no channel bookkeeping.
+fn run<'a, const GROUND: bool>(
+    env: Env<'a>,
+    model: &Model,
+    cols: Vec<Binary<'a>>,
+    windows: Vec<(f64, f64)>,
+    ids: Vec<usize>,
+    schedule: Option<Vec<(f64, f64, f64)>>,
+) -> NifResult<Results<'a>> {
     let c = &model.config;
     let extra = model
         .channel
         .as_ref()
         .map_or(0, |ch| 1 + usize::from(ch.background.is_some()));
-    let limit = if extra == 0 { 13 } else { 33 };
+    let limit = if GROUND { 34 } else { 13 };
     if cols.len() != 3 + c.bodies.len() + extra
         || ids.len() > limit
         || ids.iter().any(|&i| i >= limit)
@@ -142,6 +158,13 @@ fn evaluate<'a>(
         .iter()
         .map(|_| OwnedBinary::new(len).ok_or(Error::BadArg))
         .collect::<NifResult<Vec<_>>>()?;
+    // Borrow each binary once. The full vacuum manifest is already in
+    // result order, so no column lookup is needed on that path.
+    let mut buffers: Vec<_> = outputs
+        .iter_mut()
+        .map(|b| b.as_chunks_mut::<8>().0)
+        .collect();
+    let ordered = !GROUND && ids.iter().copied().eq(0..13);
     let mut summaries: Vec<Window> = windows.iter().map(|_| Window::default()).collect();
     let mut details = vec![];
     let mut w = 0;
@@ -155,6 +178,7 @@ fn evaluate<'a>(
     };
     let mut previous = f64::NEG_INFINITY;
     let mut cached = None;
+    let mut loss_db = [0.; 3];
     let diagnostics = (ids.contains(&6), ids.contains(&7));
     for i in 0..n {
         let t = read(&cols[0], i);
@@ -186,7 +210,8 @@ fn evaluate<'a>(
         {
             continue;
         }
-        let ground = if let Some(ch) = &model.channel {
+        let ground = if GROUND {
+            let ch = model.channel.as_ref().unwrap();
             let j = 3 + c.bodies.len();
             if let Some(max) = ch.background {
                 let power = read(&cols[j + 1], i);
@@ -195,10 +220,20 @@ fn evaluate<'a>(
                 }
                 background += power;
             }
-            let bracket = w < windows.len()
-                && ((t < windows[w].0 && i + 1 < n && read(&cols[0], i + 1) >= windows[w].0)
-                    || (t > windows[w].1 && before <= windows[w].1));
-            Some(ch.sample(&model.point, read(&cols[j], i), paa, bracket)?)
+            let el = read(&cols[j], i);
+            // Only extend a bracket for interpolation at an in-domain edge.
+            // Otherwise a low mask could create service entirely below the table.
+            let bracket = if el < channel::MIN && w < windows.len() {
+                let at = |other: usize, edge: f64| {
+                    let fraction = (edge - t) / (read(&cols[0], other) - t);
+                    fraction <= 1. && el + (read(&cols[j], other) - el) * fraction >= channel::MIN
+                };
+                (t < windows[w].0 && i + 1 < n && at(i + 1, windows[w].0))
+                    || (t > windows[w].1 && i > 0 && at(i - 1, windows[w].1))
+            } else {
+                false
+            };
+            ch.sample(&model.point, el, paa, bracket)?
         } else {
             None
         };
@@ -214,14 +249,21 @@ fn evaluate<'a>(
                 Some((k, v)) if k == key => v,
                 _ => {
                     let v = model.point.loss(paa, diagnostics);
+                    if !ids.is_empty() {
+                        loss_db = [-db(v.fixed), -db(v.mean), -db(v.allocated)];
+                    }
                     cached = Some((key, v));
                     v
                 }
             }
         };
-        let channel = ground
-            .as_ref()
-            .map_or(1., |g| g.factors[..4].iter().product());
+        let channel = if GROUND {
+            ground
+                .as_ref()
+                .map_or(0., |g| g.factors[..4].iter().product())
+        } else {
+            1.
+        };
         let on_axis = model.peak * channel / (km * km);
         let received = on_axis * loss.allocated * ground.as_ref().map_or(1., |g| g.factors[4]);
         let mut selected = 0;
@@ -260,6 +302,10 @@ fn evaluate<'a>(
             } else {
                 0.
             };
+            // Tracked vacuum rows often share one pointing distribution for the entire pass.
+            if GROUND {
+                loss_db = [-db(loss.fixed), -db(loss.mean), -db(loss.allocated)];
+            }
             let data = [
                 received,
                 background,
@@ -267,26 +313,30 @@ fn evaluate<'a>(
                 level.margin,
                 selected as f64,
                 rate,
-                -db(loss.fixed),
-                -db(loss.mean),
+                loss_db[0],
+                loss_db[1],
                 loss.residual,
                 level.outage,
                 on_axis,
-                -db(loss.allocated),
+                loss_db[2],
                 saturated as f64,
             ];
-            let extra = ground
-                .as_ref()
-                .map(|g| g.diagnostics(model.point.beam.divergence, km));
-            for (buf, &j) in outputs.iter_mut().zip(&ids) {
-                buf[8 * i..8 * i + 8].copy_from_slice(
-                    &if j < 13 {
+            if ordered {
+                for (buf, x) in buffers.iter_mut().zip(data) {
+                    buf[i] = x.to_ne_bytes()
+                }
+            } else {
+                let extra = ground.as_ref().map_or([-1e300; 21], |g| {
+                    g.diagnostics(model.point.beam.divergence, km)
+                });
+                for (buf, &j) in buffers.iter_mut().zip(&ids) {
+                    buf[i] = if !GROUND || j < 13 {
                         data[j]
                     } else {
-                        extra.unwrap()[j - 13]
+                        extra[j - 13]
                     }
-                    .to_ne_bytes(),
-                );
+                    .to_ne_bytes();
+                }
             }
         }
         if i > 0 {
@@ -329,14 +379,15 @@ fn evaluate<'a>(
                 w += 1;
             }
         }
-        if (saturated != 0 || ground.is_some())
-            && w < windows.len()
-            && windows[w].0 <= t
-            && t < windows[w].1
+        if (saturated != 0 || GROUND) && w < windows.len() && windows[w].0 <= t && t < windows[w].1
         {
             summaries[w].saturated_samples += usize::from(saturated != 0);
-            summaries[w].weak_limit_samples +=
-                usize::from(ground.is_some_and(|g| g.values[4] > 1.));
+            if let Some(g) = ground {
+                summaries[w].weak_limit_samples += usize::from(g.values[4] > 1.);
+                summaries[w].anisoplanatic_limit_samples += usize::from(g.anisoplanatic_limit);
+            } else if GROUND {
+                summaries[w].domain_limit_samples += 1;
+            }
         }
         std::mem::swap(&mut last, &mut row);
     }

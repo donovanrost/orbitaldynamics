@@ -3,11 +3,11 @@ defmodule OrbitalDynamics.OpticalCrosslinkTest do
   alias Orbital.Events.Crosslink, as: C
   alias Orbital.Link.{Capacity, Optical}
 
-  defp track(radius, phase, inc, step) do
+  defp track(radius, phase, inc, step, stop \\ 12000) do
     n = :math.sqrt(398_600.4418 / :math.pow(radius, 3))
 
     rows =
-      for t <- 0..12000//step do
+      for t <- 0..stop//step do
         x = radius * :math.cos(n * t + phase)
         y = radius * :math.sin(n * t + phase)
 
@@ -18,7 +18,7 @@ defmodule OrbitalDynamics.OpticalCrosslinkTest do
     C.track(C.pack(rows))
   end
 
-  defp budget do
+  defp budget(channel \\ nil) do
     tx = %{power_w: 1, beam: {:gaussian, 1.5e-5}, efficiencies: %{path: 0.8}}
 
     rx = %{
@@ -48,7 +48,47 @@ defmodule OrbitalDynamics.OpticalCrosslinkTest do
             implementation_db: 0
           }
 
+    link = if channel, do: Map.put(link, :channel, channel), else: link
     Optical.prepare(tx, rx, link, modes, %{jitter: :mean, margin_db: 0})
+  end
+
+  test "a full day retains blocked rows and counts unsupported elevations within low-mask passes" do
+    alias Orbital.Astro.Topocentric
+    site = Topocentric.prepare({6378.137, 0, 0}, 0, 0)
+    grid = 0..86400//10
+    times = for t <- grid, into: <<>>, do: <<t::float-native>>
+
+    rotations =
+      for t <- grid, into: <<>> do
+        a = t * 7.292115e-5
+        c = :math.cos(a)
+        s = :math.sin(a)
+        C.pack([{c, -s, 0, s, c, 0, 0, 0, 1}])
+      end
+
+    station = C.station(site, times, rotations)
+    satellite = track(7000, 0, 0, 10, 86400)
+    sky = C.environment(0, 1, [{{0, 0, 1}, {1.5e8, 0, 0}, {0, 380_000, 0}}])
+    m = budget(direction: :downlink)
+
+    for mask <- [3, 10] do
+      scan =
+        C.scan(C.ground(mask * :math.pi() / 180), satellite, station, sky,
+          columns: Optical.columns(m, :ab)
+        )
+
+      pass = Optical.evaluate(m, scan, columns: :all)
+      assert pass.count == 8641
+      assert pass.windows == Optical.evaluate(m, scan).windows
+      assert Enum.any?(pass.windows, &(&1.supported_bits > 0))
+      assert Enum.any?(pass.windows, &(&1.domain_limit_samples > 0)) == (mask == 3)
+
+      for i <- 0..8640//113, C.at(scan, i).elevation_rad < 0 do
+        row = C.at(pass, i)
+        assert row.fried_m == nil
+        assert row.mode_index == 0 and row.information_rate_bps == 0 and row.fade_probability == 1
+      end
+    end
   end
 
   defp volumes(m, radius, step) do

@@ -19,7 +19,7 @@ pub struct Input {
     pub background: Option<f64>,
 }
 const N: usize = 1024;
-const MIN: f64 = 5. * PI / 180.;
+pub const MIN: f64 = 5. * PI / 180.;
 const BRACKET: f64 = PI / 180.;
 type Values = [f64; 9];
 pub struct Channel {
@@ -124,14 +124,25 @@ pub struct Sample {
     pub effective: f64,
     pub long: f64,
     pub limited: bool,
+    pub anisoplanatic_limit: bool,
 }
 impl Channel {
     pub fn wander(&self) -> bool {
         self.mode == 1
     }
-    pub fn sample(&self, p: &Pointing, el: f64, paa: f64, bracket: bool) -> NifResult<Sample> {
-        if !((if bracket { BRACKET } else { MIN })..=PI / 2.).contains(&el) {
+    pub fn sample(
+        &self,
+        p: &Pointing,
+        el: f64,
+        paa: f64,
+        bracket: bool,
+    ) -> NifResult<Option<Sample>> {
+        if !(-PI / 2. ..=PI / 2.).contains(&el) {
             return Err(Error::BadArg);
+        }
+        let minimum = if bracket { BRACKET } else { MIN };
+        if el < minimum {
+            return Ok(None);
         }
         let x = (-el.sin().ln() * self.scale).min((self.grid.len() - 1) as f64);
         let i = (x as usize).min(self.grid.len() - 2);
@@ -171,7 +182,7 @@ impl Channel {
         } else {
             (self.z * v.sqrt() - v / 2.).exp()
         };
-        Ok(Sample {
+        Ok(Some(Sample {
             values,
             sigma,
             width,
@@ -193,12 +204,13 @@ impl Channel {
             effective: (2. * wander).sqrt(),
             long: (d * d + extra).sqrt(),
             limited: raw > extra / 2.,
-        })
+            anisoplanatic_limit: aniso > 1.,
+        }))
     }
 }
 
 impl Sample {
-    pub fn diagnostics(&self, theta: f64, km: f64) -> [f64; 20] {
+    pub fn diagnostics(&self, theta: f64, km: f64) -> [f64; 21] {
         let [m, a, fried, iso, r, v, _, _, _] = self.values;
         let length = km * 1000.;
         let coherence = |x: f64| if x == 0. { -1. } else { x.powf(-0.6) };
@@ -224,6 +236,7 @@ impl Sample {
             aniso,
             spread,
             fade,
+            self.anisoplanatic_limit as u8 as f64,
         ]
     }
     pub fn outage(&self, p: &Pointing, ratio: f64) -> f64 {

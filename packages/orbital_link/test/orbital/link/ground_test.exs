@@ -96,6 +96,8 @@ defmodule Orbital.Link.GroundTest do
     r = row(m, 60)
     assert_in_delta row(m, 60, r.isoplanatic_rad).anisoplanatic, :math.exp(-1), 1.0e-14
     assert row(m, 60, 0.01).fade_probability == 1
+    refute r.anisoplanatic_limit
+    assert row(m, 60, 50.0e-6).anisoplanatic_limit
   end
 
   test "phase, altitude, caller profile, background, explicit domain" do
@@ -110,7 +112,20 @@ defmodule Orbital.Link.GroundTest do
     r = row(m, 55)
     assert r.phase < 1 and r.background_w == 1.0e-12
     assert r.phase > row(m, 15).phase
-    assert_raise ArgumentError, fn -> row(m, 4) end
+
+    for el <- [-90, -1, 0, 4] do
+      invalid = row(m, el)
+      assert invalid.domain_limit and is_nil(invalid.fried_m)
+      assert invalid.received_w == 0 and invalid.fade_probability == 1
+      assert invalid.mode_index == 0 and invalid.information_rate_bps == 0
+    end
+
+    assert_raise ArgumentError, fn -> row(m, 91) end
+    assert_raise ArgumentError, fn -> row(m, -91) end
+    a = model(absorption: 0.2)
+    b = model(absorption: {0.2, 2000})
+    assert_in_delta row(a, 90).extinction, row(b, 90).extinction, 1.0e-12
+    assert row(b, 10).extinction < row(a, 10).extinction
     m = model(profile: [{0, 0}, {500, 0}], extinction: {:depths, 0, {0.1, 8000}, {0.2, 1000}})
     r = row(m, 90)
     assert r.fried_m == :infinity
@@ -205,7 +220,7 @@ defmodule Orbital.Link.GroundTest do
         [
           time_s: [0, 5, 10],
           range_km: [1000, 1000, 1000],
-          paa_rad: [0, 0, 0],
+          paa_rad: [0, 50.0e-6, 50.0e-6],
           elevation_rad: [10 * @rad, 10 * @rad, 1]
         ],
         fn {key, xs} -> {key, for(x <- xs, into: <<>>, do: <<x::float-native>>)} end
@@ -219,6 +234,7 @@ defmodule Orbital.Link.GroundTest do
 
     [w] = Optical.evaluate(m, scan).windows
     assert w.weak_limit_samples == 2
+    assert w.anisoplanatic_limit_samples == 1
   end
 
   test "slant interpolation agrees with direct midpoint quadrature away from table nodes" do
@@ -284,6 +300,48 @@ defmodule Orbital.Link.GroundTest do
       assert_in_delta r.terms_db.rx_gain, 114.10, 0.01
       assert_in_delta r.fried_m / fried, 1, 0.04
       assert_in_delta Enum.product(Map.values(r.terms)) / r.received_w, 1, 1.0e-12
+    end
+  end
+
+  test "separate allocations stay below independently inverted product quantiles" do
+    sigma = 1.5e-6
+    # Cartesian midpoint quadrature over platform errors. Combine cells
+    # with equal squared radius before inverting the Gaussian mixture.
+    for bias_sigma <- [0, 1, 4] do
+      masses =
+        for i <- -80..80, j <- -80..80, reduce: %{} do
+          weights ->
+            radius = (i + 10 * bias_sigma) ** 2 + j * j
+            weight = :math.exp(-(i * i + j * j) / 200) / (200 * :math.pi())
+            Map.update(weights, radius, weight, &(&1 + weight))
+        end
+
+      shifts = for {r, w} <- masses, do: {2 * r / 100 * :math.pow(sigma / 1.0e-5, 2), w}
+
+      for p <- [0.001, 0.01, 0.1] do
+        m = model([], bias: bias_sigma * sigma, sigma: sigma, jitter: {:fade, p})
+
+        for el <- [20, 45, 85] do
+          r = row(m, el)
+          v = r.log_variance
+          s = :math.sqrt(2 * v)
+
+          {lo, hi} =
+            Enum.reduce(1..24, {-40.0, 0.0}, fn _, {lo, hi} ->
+              mid = (lo + hi) / 2
+
+              prob =
+                Enum.reduce(shifts, 0.0, fn {shift, w}, sum ->
+                  sum + w * 0.5 * :math.erfc(-(mid + shift + v / 2) / s)
+                end)
+
+              if prob < p, do: {mid, hi}, else: {lo, mid}
+            end)
+
+          assert hi - lo < 3.0e-6
+          assert :math.log(r.received_w / r.on_axis_w) <= lo
+        end
+      end
     end
   end
 end

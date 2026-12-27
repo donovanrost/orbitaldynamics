@@ -497,9 +497,12 @@ schedule = Cloud.schedule(table, ~U[2026-01-01 00:00:00Z], 0, 86400)
 
 Pass `schedule: schedule` to `O.evaluate/3`. Supply the packed columns from
 `O.columns(model, direction)`. Use gathered passes with elevations 5°–90°.
-Exterior interpolation brackets may go down to 1°. Finer grids or a higher
-mask may be needed. Invalid evaluated rows raise. Full diagnostic output
-evaluates every row. Windows-only evaluation skips distant gaps. The
+Exterior interpolation brackets may go down to 1°. At other elevations
+below 5°, the budget returns zero service, first mode, outage one and
+`domain_limit: true`. Channel diagnostics are nil (packed −1e300).
+Each usable window counts such epochs in `domain_limit_samples`. Use
+a finer grid or a higher mask when the count matters. Physically impossible
+angles still raise. Full diagnostic output evaluates every row. Windows-only evaluation skips distant gaps. The
 [year benchmark](../orbital_dynamics/dev/ground_support.exs) demonstrates
 the full path. Run `mix run dev/ground_bench.exs 8 365 10` in orbital_dynamics
 for eight workers, 365 days and a ten-second step.
@@ -529,7 +532,9 @@ for eight workers, 365 days and a ten-second step.
   `{:depths, reference_m, {molecular, scale_m}, {aerosol, scale_m}}`
   for caller zenith optical depths at a reference altitude with separate
   exponential scale heights. Optional `absorption` adds zenith optical
-  depth at the telescope with an 8 km scale height. All depths are natural
+  depth at the telescope with an 8 km scale height. Use
+  `absorption: {depth, scale_m}` to specify another scale height, for
+  example 2,000 m for a water-vapour layer. All depths are natural
   log intensity losses. No absorption lines are inferred.
 * `fried_m` and `isoplanatic_rad` describe ground coherence. A zero profile
   gives `:infinity` (packed −1). The downlink uses P.1622 eqs. 4–8 with
@@ -552,7 +557,9 @@ for eight workers, 365 days and a ten-second step.
   `:untracked` models atmospheric wander independently of mechanical
   tracking. [Barrios et al. eq. 5](https://elib.dlr.de/97153/1/Barrios%202020%20-%20Link%20budgte%20for%20OGEOFL.pdf)
   gives the long-exposure gain ratio. P.1622 eq. 11b gives radial RMS
-  `wander_rad`. The short-exposure squared half-angle is the long-exposure
+  `wander_rad`. Other beam-wander and tilt conventions can give about
+  twice this variance for the same diameter, materially affecting uplink
+  fade reserves. The short-exposure squared half-angle is the long-exposure
   square less twice the radial variance, floored at the vacuum square.
   `wander_limited` flags the floor. Half the effective radial variance
   enters each pointing axis, preserving long-exposure mean power.
@@ -562,8 +569,9 @@ for eight workers, 365 days and a ten-second step.
   the beacon axis. It uses [Fried (1982)](https://opg.optica.org/josa/abstract.cfm?uri=josa-72-1-52)
   exp(−(paa_rad/θ₀)^(5/3)) on the full beacon separation, independently
   of residual mechanical error. This idealized core gain omits the halo
-  and becomes unreliable at large variance. Neither model simulates a
-  tilt-only control loop.
+  and becomes unreliable at large variance. The `anisoplanatic_limit`
+  flag and window `anisoplanatic_limit_samples` count identify variance
+  above one radian squared. Neither model simulates a tilt-only control loop.
 * Scintillation is independent unit-mean lognormal fading. `:mean` uses
   mean power. `{:fade, p}` splits p equally between two random factors
   by the union bound, or assigns all p to the sole random factor. Physical
