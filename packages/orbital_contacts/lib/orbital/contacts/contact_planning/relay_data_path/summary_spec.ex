@@ -3,6 +3,7 @@ defmodule Orbital.Contacts.ContactPlanning.RelayDataPath.SummarySpec do
 
   use Orbital.Artifact.Spec,
     contract: "relay_data_path_summary.v1",
+    revision: 2,
     family: "relay_data_path_summary",
     version: 1,
     nested_contracts: []

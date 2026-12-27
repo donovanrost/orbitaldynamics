@@ -31,6 +31,14 @@ including checks on schema-sourced review and feedback rows. Treat `format` as a
 - Each bundle tracks the current registry. Keep a contract while the library
   emits or accepts it. Retrieve older bundles from the corresponding Git revision.
 
+### Relay summary revision 2
+
+The pre-release `relay_data_path_summary.v1` contract was replaced in place.
+Revision 2 requires assigned-service evidence on relay rows and changes the
+model and assumptions. Treat this as a breaking change. Use the original
+revision 1 bundle to read older artifacts. To produce current evidence, rerun
+the declared chain with a contact plan, release time and bit count.
+
 ## Pattern dialect
 
 [JSON Schema patterns](https://json-schema.org/draft/2020-12/json-schema-validation#section-6.3.3)
