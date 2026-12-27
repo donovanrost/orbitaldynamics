@@ -1,4 +1,4 @@
-Code.require_file("optical_support.exs", __DIR__)
+Code.require_file("ground_support.exs", __DIR__)
 
 defmodule NetworkBench do
   alias Orbital.Contacts.Network, as: N
@@ -15,7 +15,7 @@ defmodule NetworkBench do
     )
   end
 
-  def run(size, k, fixed) do
+  def run(size, k, fixed, ground) do
     {planes, slots, days, range} =
       case size do
         100 -> {10, 10, 1, 6500}
@@ -80,23 +80,31 @@ defmodule NetworkBench do
             end
           end)
 
-        timed("scan+budget", fn ->
-          candidates =
-            C.fleet(geometry, tracks, sky,
-              defer: true,
-              pairs: pairs,
-              concurrency: k,
-              columns: N.columns(model),
-              observe: collect
-            )
-            |> N.optical(model, observe: resolved)
-
-          if days > 1 do
-            OpticalBench.run(candidates, k, &N.resolve/1)
+        ground_links =
+          if ground do
+            timed("station setup and discovery", fn -> GroundBench.gateways(tracks, sky, k) end)
           else
-            Enum.to_list(candidates)
+            []
           end
-        end)
+
+        ground_links ++
+          timed("scan+budget", fn ->
+            candidates =
+              C.fleet(geometry, tracks, sky,
+                defer: true,
+                pairs: pairs,
+                concurrency: k,
+                columns: N.columns(model),
+                observe: collect
+              )
+              |> N.optical(model, observe: resolved)
+
+            if days > 1 do
+              OpticalBench.run(candidates, k, &N.resolve/1)
+            else
+              Enum.to_list(candidates)
+            end
+          end)
       end
 
     links =
@@ -142,6 +150,17 @@ defmodule NetworkBench do
           acquisition_s: 5
         )
       end)
+
+    if ground do
+      bits =
+        for {id, _, "g" <> _, :optical} <- Tuple.to_list(plan.links),
+            {a, b, r, _} <- N.segments(plan, id),
+            reduce: 0.0 do
+          sum -> sum + (b - a) * r
+        end
+
+      IO.inspect(bits, label: "assigned optical gateway bits")
+    end
 
     IO.inspect({plan.segment_count, plan.event_count}, label: "assigned segments / events")
 
@@ -246,4 +265,10 @@ defmodule NetworkBench do
 end
 
 [size, k | opts] = System.argv()
-NetworkBench.run(String.to_integer(size), String.to_integer(k), opts == ["fixed"])
+
+NetworkBench.run(
+  String.to_integer(size),
+  String.to_integer(k),
+  opts == ["fixed"],
+  opts == ["ground"] and size == "100"
+)

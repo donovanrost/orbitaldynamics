@@ -92,7 +92,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 | [`orbital_activity`](packages/orbital_activity/README.md) | Planned-activity model, lifecycle and the shared timeline vocabulary. |
 | [`orbital_governance`](packages/orbital_governance/README.md) | Policy classification, authority contexts, maneuver review, policy-bundle export. |
 | [`orbital_timeline`](packages/orbital_timeline/README.md) | Operational timeline: reports, diffs, transitions, planned-versus-realized reconciliation. |
-| [`orbital_link`](packages/orbital_link/README.md) | RF downlinks and optical crosslink budgets, adaptive rates and capacity. |
+| [`orbital_link`](packages/orbital_link/README.md) | RF downlinks and optical ground and crosslink budgets, adaptive rates and capacity. |
 | [`orbital_resources`](packages/orbital_resources/README.md) | Spacecraft resources: summaries, projections, battery and recorder traces, subsystem model records. |
 | [`orbital_contacts`](packages/orbital_contacts/README.md) | Ground network and contact planning: station calendar, contention, allocation, link capacity. |
 

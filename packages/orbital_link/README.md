@@ -1,6 +1,6 @@
 # orbital_link
 
-See [optical crosslinks](#optical-crosslinks) for directed space-to-space laser budgets.
+See [optical crosslinks](#optical-crosslinks) for vacuum links and [optical ground links](#optical-ground-links) for atmospheric paths.
 
 Compute reciprocal antenna gain, polarization coupling and point-geometry budgets for a fixed one-way downlink mode. Gain is absolute in dBi. A pointing or polarization loss is a positive quantity in dB.
 
@@ -452,7 +452,7 @@ predict correlated outages or a pass-level confidence bound.
 
 After allocation, `Orbital.Link.Capacity.recorder_rows(window.segments, contact_id, source)`
 projects the same net-rate segments used by RF. The caller owns allocation,
-non-overlap and recorder limits. Routing and ground channels are separate.
+non-overlap and recorder limits. Routing is handled by the contacts package.
 Run [the benchmark](../orbital_dynamics/dev/optical_bench.exs) with
 `mix run dev/optical_bench.exs profile` from `orbital_dynamics`. Add
 `general` to measure a fixed forward offset, annular aperture and 0.1%
@@ -469,3 +469,143 @@ The former switches from πD to 2πD in the pointing argument. Tests show
 both conventions. The latter supplies an aggregate far-distance antenna
 factor in dB. Its linear entry disagrees, so the dB entry sets the reference
 for range scaling.
+
+## Optical ground links
+
+Use the same terminal maps and modes as in the crosslink example above.
+The [station scanner](../orbital_events/README.md#optical-station-geometry)
+always puts the station second. Downlink uses `:ab`, uplink `:ba`.
+This example uses a Gaussian uplink and a ground receiver with an illustrative
+residual phase coefficient.
+
+```elixir
+alias Orbital.Link.Optical.Cloud
+policy = %{jitter: {:fade, 0.01}, margin_db: 1}
+site = [altitude_m: 1500, telescope_m: 5, profile: :hv57]
+down = [direction: :downlink, phase: {:residual, 0.134}] ++ site
+up = [direction: :untracked, launch_diameter_m: 0.12] ++ site
+ground_rx = %{rx | bodies: Map.delete(rx.bodies, :earth)}
+downlink = O.prepare(tx, ground_rx, Map.put(link, :channel, down), modes, policy)
+uplink = O.prepare(%{tx | beam: {:gaussian, 15.0e-6}}, rx,
+                   Map.put(link, :channel, up), modes, policy)
+sample = %{time_s: 0, range_km: 1200, paa_rad: 3.0e-5, elevation_rad: 0.6,
+           b_sun_rad: 1, b_moon_rad: 2}
+O.budget(downlink, sample)
+table = Cloud.table(List.duplicate(0.65, 12))
+schedule = Cloud.schedule(table, ~U[2026-01-01 00:00:00Z], 0, 86400)
+```
+
+Pass `schedule: schedule` to `O.evaluate/3`. Supply the packed columns from
+`O.columns(model, direction)`. Use gathered passes with elevations 5°–90°.
+Exterior interpolation brackets may go down to 1°. Finer grids or a higher
+mask may be needed. Invalid evaluated rows raise. Full diagnostic output
+evaluates every row. Windows-only evaluation skips distant gaps. The
+[year benchmark](../orbital_dynamics/dev/ground_support.exs) demonstrates
+the full path. Run `mix run dev/ground_bench.exs 8 365 10` in orbital_dynamics
+for eight workers, 365 days and a ten-second step.
+
+### Atmospheric inputs and limits
+
+* Site altitude is metres above sea level. Telescope height is metres
+  above the site. The default Hufnagel–Valley 5/7 profile uses 21 m/s and
+  1.7e-14 m^(-2/3). For `{:hv, wind, c0, reference}` use RMS m/s or
+  `{:ground, speed_m_s}` for the Bufton fit. The reference is `:ground` or
+  `:msl` for the height argument of all three terms. Integration stops at
+  20 km above the site. Alternatively supply increasing `{height_m, cn2}`
+  pairs above the site. The profile is zero outside its support, log-linear
+  between positive values and linear on segments touching zero. Use at
+  least two points. See [P.1621-2 §5](https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.1621-2-201507-I%21%21PDF-E.pdf).
+* Straight rays cross spherical shells of radius 6,371 km plus altitude.
+  The prepared table interpolates in log sine of elevation. No refraction,
+  finite-range turbulence weighting or weather download is performed.
+  `:standard` extinction integrates Rayleigh and aerosol scattering from
+  [P.1622-1 Annex 2](https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.1622-1-202208-I%21%21PDF-E.pdf)
+  for 0.5–4 µm. The Rayleigh cross section is log-linear in wavelength and
+  the aerosol coefficient follows a power law between adjacent entries.
+  `extinction: {:visibility_km, v}` replaces only the sea-level aerosol
+  coefficient with [Kim et al. eq. 9](https://www.ece.mcmaster.ca/~hranilovic/woc/resources/local/spie2000b.pdf),
+  using 2% contrast visibility in km. This extrapolates a surface measurement
+  with the standard aerosol shape. Use
+  `{:depths, reference_m, {molecular, scale_m}, {aerosol, scale_m}}`
+  for caller zenith optical depths at a reference altitude with separate
+  exponential scale heights. Optional `absorption` adds zenith optical
+  depth at the telescope with an 8 km scale height. All depths are natural
+  log intensity losses. No absorption lines are inferred.
+* `fried_m` and `isoplanatic_rad` describe ground coherence. A zero profile
+  gives `:infinity` (packed −1). The downlink uses P.1622 eqs. 4–8 with
+  slant moments for aperture averaging. Uplink uses point scintillation.
+  `rytov_variance` is the point log variance, `log_variance` the variance
+  after averaging, and `scintillation_index` its exponential minus one
+  (exponent limited to 709). Treat `weak_limit` and each window's
+  `weak_limit_samples` as warnings when point variance exceeds one.
+  The weak model has no saturation law. In particular its aperture
+  averaging can predict smaller fluctuations than measured. Validate
+  against site data before sizing a fade reserve.
+* Use ground receiver half-field of view well above wavelength / Fried
+  length. For coherent or fibre reception include residual phase loss.
+  `phase: {:residual, c}` applies exp(−c(D/r₀)^(5/3)). Typical c values
+  from [Noll (1976)](https://doi.org/10.1364/JOSA.66.000207) are 1.0299
+  uncorrected, 0.134 after tilt correction, or the residual coefficient
+  after correcting J modes. The Maréchal approximation is reliable only
+  for small residual variance. The default `:none` omits this loss.
+* The Gaussian uplink uses the effective launch diameter in metres.
+  `:untracked` models atmospheric wander independently of mechanical
+  tracking. [Barrios et al. eq. 5](https://elib.dlr.de/97153/1/Barrios%202020%20-%20Link%20budgte%20for%20OGEOFL.pdf)
+  gives the long-exposure gain ratio. P.1622 eq. 11b gives radial RMS
+  `wander_rad`. The short-exposure squared half-angle is the long-exposure
+  square less twice the radial variance, floored at the vacuum square.
+  `wander_limited` flags the floor. Half the effective radial variance
+  enters each pointing axis, preserving long-exposure mean power.
+  `effective_wander_rad`, `wander_m`, `short_rad`, `long_rad` and
+  `long_m` report effective RMS displacement and 1/e² beam radii.
+  Alternatively `{:precompensated, :ideal}` assumes perfect correction on
+  the beacon axis. It uses [Fried (1982)](https://opg.optica.org/josa/abstract.cfm?uri=josa-72-1-52)
+  exp(−(paa_rad/θ₀)^(5/3)) on the full beacon separation, independently
+  of residual mechanical error. This idealized core gain omits the halo
+  and becomes unreliable at large variance. Neither model simulates a
+  tilt-only control loop.
+* Scintillation is independent unit-mean lognormal fading. `:mean` uses
+  mean power. `{:fade, p}` splits p equally between two random factors
+  by the union bound, or assigns all p to the sole random factor. Physical
+  outage at detector threshold uses their product regardless of allocation.
+  The kernel integrates Rice survival over normal log irradiance, with
+  analytic limits for zero jitter and centered Gaussian beams. Scalar
+  `terms` and `terms_db` separate extinction, phase, anisoplanatism,
+  short-term spreading, pointing and scintillation allocation.
+
+For a varying detector-plane sky contribution declare `background_max_w`
+in the channel and supply `:background_w` separately from the geometry.
+It adds to constant and in-field body background. For example, with a
+1.50 µm receiver, request `:sun_elevation_rad` and use a caller day/night
+rule. The daytime radiance below is the normal sunshine example in
+P.1621-2 Table 1, in W/(m² µm sr). Equation 1 uses the full angular width.
+
+```elixir
+area = :math.pi() * rx.diameter_m ** 2 * (1 - rx.obscuration ** 2) / 4
+omega = :math.pi() * (2 * rx.fov_rad) ** 2 / 4
+throughput = Enum.product(Map.values(rx.efficiencies))
+background = for <<sun::float-native <- scan.columns.sun_elevation_rad>>, into: <<>> do
+  radiance = if sun > 0, do: 6.0, else: 0.0
+  power = radiance * area * omega * (rx.filter_nm / 1000) * throughput
+  <<power::float-native>>
+end
+Map.put(scan.columns, :background_w, background)
+```
+
+### Cloud-free line of sight
+
+`Cloud.table/1` accepts twelve monthly probabilities or twelve rows with
+24 UTC hours each. `Cloud.at/2` looks up a UTC DateTime. Schedules are
+ordered half-open `{start_s, end_s, p}` intervals from a declared UTC
+origin, using civil seconds without leap seconds. Gaps block service.
+A 0/1 schedule can describe observations. Nominal segments and supported
+bits stay clear-sky. Expected time and bits integrate probability times
+clear-air success over exact overlaps, interpolating success inside a cell.
+
+`Cloud.diversity([{0.4, [0.6, 0.7]}, {0, [0.8]}])` gives the probability
+of at least one clear site. Regions are independent. Within a region,
+sites share a uniform draw with probability w and otherwise draw
+independently. The mixing weight differs from Pearson correlation.
+Covariance is w(min(p,q) − pq), so estimate w as covariance divided by
+min(p,q) − pq when positive. Use a common regional fit in [0,1].
+This model excludes negative dependence and temporal persistence.

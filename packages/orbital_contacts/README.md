@@ -106,7 +106,7 @@ so that uninterrupted service pays acquisition only once.
   explicit reservations, without full SABR procedures.
 * `LinkCapacity.relay_data_path_summary(routes, network: plan)` evaluates each
   declared chain independently. Intermediate hops must be optical, and
-  the last hop must use the exact named RF ground contact. Supply
+  the last hop must use the exact named RF or optical ground contact. Supply
   `release_s` and positive integer `bits`. A whole row travels as one bundle.
   Rows report delivered bits, latency and ordered contact ids for successful
   hops. Missing directed service, unassigned service and insufficient capacity
@@ -172,3 +172,42 @@ as the recorder's `downlink_contacts`. The recorder computes delivered bits from
 available data, transmit mode and read bandwidth. For campaign hard feasibility,
 supply `downlink_pass_capacity` on the alternative and bind its exact artifact ID
 in the registry's existing `downlink_link_budget_id` slot.
+
+## Optical gateways
+
+Use [ground models](../orbital_link/README.md#optical-ground-links) and
+[station tracks](../orbital_events/README.md#optical-station-geometry) on
+the same time axis. For example, with an existing satellite fleet and
+one station, a downlink-only service can share a plan with RF links.
+
+```elixir
+models = {downlink, nil}
+scans = Crosslink.gateways(Crosslink.ground(0.2), satellites, %{"site" => station},
+                           sky, columns: Network.columns(models), defer: true)
+links = Network.gateways(scans, models, %{"site" => schedule})
+plan = Network.assign(Stream.concat(links, rf_links), pools, acquisition_s: 5)
+```
+
+Use a pair function returning `{downlink, uplink}` for different models
+per station. Gather the union of the geometry columns. If using a caller
+background column, add it to each gathered scan before budget evaluation.
+For a deferred scan, wrap its gather function to add the column.
+Use unacquired geometry if assignment charges acquisition.
+
+Gateway service is nominal mode rate times cloud-free probability.
+Assignment, widest paths and booking all use this effective rate. The
+deferred ceiling uses the maximum scheduled probability. Nonzero changes
+preserve continuous service, while a blocked interval releases the link.
+A clear-sky plan uses probability one. This expected-capacity approximation
+cannot guarantee delivery of an individual bundle and excludes correlated
+routing decisions. Use budget window expected bits to include clear-air
+fades as well.
+
+Terminal maps may use arbitrary atom keys. For a satellite with two optical
+crosslink terminals and one dedicated ground terminal, use
+`%{optical: 2, dte: 1, rf: 1}` and pass
+`classes: %{gateway_link_id => {:dte, :optical}}` to `Network.assign/3`.
+Classes are ordered like the link endpoints. Unspecified links use their
+kind at both ends. Missing pools have zero capacity. The optical acquisition
+policy still applies. See the [routing benchmark](../orbital_dynamics/dev/network_bench.exs)
+with arguments `100 8 ground` for a mixed fleet.
