@@ -18,6 +18,19 @@ small vertical slices that convert existing review evidence into candidate
 selection, branch scoring, compatibility checks, and challenge fixtures while
 preserving OrbitalDynamics' no Cadence database/API/execution boundary.
 
+## Shared Rust and flight research
+
+Run the [attitude pilot](shared_rust_and_flight.md) alongside the ground roadmap.
+Capture baseline behavior and costs first. Prove standalone reuse and distributed
+ground parity before broadening the migration. Keep the existing ground queue and
+fleet benchmark commitments. The pilot does not activate a new planner version.
+
+The pilot blocks five [follow-on research areas](shared_rust_and_flight.md#expansion-after-review)
+covering orbit navigation, attitude determination, guidance, onboard autonomy and
+integrated fault recovery. Review each independently before starting work. The
+long-term goal is to replay a disconnected spacecraft decision in a distributed
+ground study using the same algorithms and recorded inputs.
+
 ## Fleet planning performance
 
 The named capacity workload, **FleetDay-6000**, covers 6,000 spacecraft and 2,000 fixed illumination sites over one continuous day. Measure sparse requests and contested demand with partial service from multiple spacecraft. Keep the 250-second parity fixture as a regression check. The benchmark contract, proposed budgets and comparison rules live in [the performance strategy](https://github.com/donovanrost/orbitaldynamics/issues/65).

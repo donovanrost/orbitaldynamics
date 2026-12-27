@@ -7,6 +7,13 @@ artifact with a stable identity, so runs are reproducible and diffable. The libr
 workspace of about 30 small packages under `packages/`, bundled for consumers by
 [`orbital_dynamics`](packages/orbital_dynamics/README.md); a Phoenix demo app sits in `apps/`.
 
+## Product direction
+
+Distributed ground planning remains a core product. We plan to share selected Rust
+algorithms between ground simulation and a standalone flight software research target,
+starting with attitude tracking. See the [architecture and verification plan](docs/feature_set/shared_rust_and_flight.md)
+for the current boundary, rollout and evidence required before expanding scope.
+
 ## Quick start
 
 Toolchain: the versions pinned in [`.tool-versions`](.tool-versions) (Erlang and Elixir), plus Rust 1.86 or later for Earth orientation, SGP4 and the conjunction kernel. Attitude propagation and the optional gravity, coverage and illumination kernels require Rust 1.91 or later. With

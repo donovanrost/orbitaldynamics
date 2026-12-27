@@ -3,6 +3,16 @@
 Orientation: [README.md](README.md) (package map, conventions). The human workflow is in
 [CONTRIBUTING.md](CONTRIBUTING.md); this file only adds rules for coding agents.
 
+## Product direction
+
+Read [the shared Rust and flight decision](docs/feature_set/shared_rust_and_flight.md)
+before planning or changing numerical kernels, distributed execution, GNC or autonomy.
+Keep distributed ground execution under Elixir/OTP. Keep reusable Rust independent of
+Rustler, hardware and the execution topology. Existing ground contracts stay supported.
+Use the linked GitHub tracker for sequencing and acceptance criteria. Treat proposed
+flight capabilities as research until the documented evidence supports stronger claims.
+Update the decision and relevant package docs if an implementation changes the boundary.
+
 ## Commands (from the repository root)
 
 ```sh

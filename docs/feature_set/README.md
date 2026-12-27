@@ -10,6 +10,8 @@ Use this directory as the reference map; the prioritization layer is
 
 - [executive_summary.md](executive_summary.md)
 - [product_thesis.md](product_thesis.md)
+- [Shared Rust and flight research](shared_rust_and_flight.md) — product decision and pilot acceptance criteria.
+
 - [current_capability_snapshot.md](current_capability_snapshot.md)
 
 ## Feature completeness levels
