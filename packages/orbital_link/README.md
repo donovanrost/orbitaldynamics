@@ -700,8 +700,8 @@ percentile. They assume zero mechanical jitter and unity correction gain.
 |Strong, full|−13.25|−14.70|−17.90 to −13.28|
 |Strong, coincident full|−10.18|−0.74|−0.84 to −0.68|
 
-The strong full-correction estimate is close to the upper end of the
-sampling interval. The 1,536 independent draws give only about 15 observations in the
+At strong 30° the library’s full-correction value (−13.25 dB) lies just
+above the interval’s upper end (−13.28 dB). The 1,536 independent draws give only about 15 observations in the
 lower tail. The intervals cover sampling of the quantile, with the
 sample mean held fixed. The separate `{:fade, p}` budget allocation
 splits risk between pointing and scintillation when both vary. For

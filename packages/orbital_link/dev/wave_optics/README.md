@@ -112,7 +112,16 @@ thin-screen check compares plane-wave SI with 2.25 k⁷ᐟ⁶ J z⁵ᐟ⁶ and u
 with the phase spectrum integrated against 4 sin²(πλzf²) exp(−2π²W²f²).
 The latter follows by linearizing the field and taking the Gaussian overlap.
 The edge guard matters in this small window. At 700 m the guarded estimates
-are 2.98 and 1.32 × 10⁻⁶ against 2.71 and 1.19 × 10⁻⁶ respectively.
+are (2.979 ± 0.143) and (1.315 ± 0.066) × 10⁻⁶ for 768 draws. With 16,384
+draws these become (2.713 ± 0.030) and (1.197 ± 0.013) × 10⁻⁶ against
+2.706 and 1.190 × 10⁻⁶. Errors are one delta-method standard error.
+
+The small 40² grid has a measurable low-frequency cutoff. With 50,000
+draws, the fitted per-axis tilt variance is 520.5 ± 2.4 rad²/m² against
+532.4 for the continuum and 522.4 after removing the central unsampled
+frequency square. At 18 mm offset the same small grid overestimates
+the continuum untracked and AO means by 0.036 and 0.011 dB, respectively.
+These differences are resolved at high count.
 
 [Reference values](reference.csv) are absolute dB and dimensionless SI from
 Figs. 8 and 10, plus the mapped library mean. Blank means hidden. The marker
@@ -189,7 +198,17 @@ At weak 10° and 8 mm pitch the same paired changes were +0.007 ± 0.039
 and −0.017 ± 0.003 dB. These tests separate edge bias from screen
 sampling. Six untracked means still moved beyond the tolerance under
 deeper subharmonics. The 8.192 m diagnostic at 10° also showed six
-unresolved changes in untracked means. They do not bound every numerical error in the plotted curves.
+unresolved changes in untracked means and also changed pitch to 8 mm.
+
+For untracked collapse the screen is Gaussian conditional on the random
+frequency positions. Averaging exp(−D/2) over those positions and Gaussian
+pupil separations gave +0.004 to +0.022 dB against the library over all
+40 baseline cases (50,000 draws per panel, SE ≤ 0.0032 dB). Exponentiating
+the average structure function instead changed the means by at most
+0.014 dB. This small mixture effect cannot explain the +0.43 ± 0.15 dB
+direct estimate at weak 30° and 24.5 cm. The shorter runs share screens
+across widths. Paper residuals are unadjusted. This check does not bound
+errors in propagated power or in the TT approximation.
 
 At strong 30° the untracked, TT and perfect SI values are 1.66, 1.22 and
 0.0055 versus 1.51, 1.16 and 0.0053 read from the figure. Weak 30° offset

@@ -72,6 +72,58 @@ fn otf(w: f64, s: f64, r0: f64, ao: bool) -> f64 {
     sum / 4096.
 }
 
+fn tilt_variance(w: f64, r0: f64) -> f64 {
+    // Integrate (2πfx)^2 Φ(f) exp(−2π²W²f²) in polar coordinates,
+    // f=u³/W removes the Kolmogorov endpoint singularity.
+    (0..1000)
+        .map(|i| {
+            let u = (i as f64 + 0.5) / 1000.;
+            3. * PI
+                * TAU.powi(2)
+                * 0.023
+                * r0.powf(-5. / 3.)
+                * w.powf(-1. / 3.)
+                * (-2. * PI * PI * u.powi(6)).exp()
+                / 1000.
+        })
+        .sum::<f64>()
+}
+
+#[test]
+#[ignore]
+fn tilt_precision() {
+    let mut g = Grid::new(40, 0.006);
+    let w = 0.03;
+    let r0: f64 = 0.12;
+    let mut c = Case::leo(90., false);
+    c.layers = vec![(1000., r0.powf(-5. / 3.) / c.strength(1.))];
+    c.angle = 0.018 / 1000.;
+    let sample: Vec<_> = (0..50_000)
+        .map(|i| {
+            let p = c.paths(&mut g, stream(11, i));
+            let [x, y] = Pupil::new(&g, w, &p).tilts[0];
+            (x * x + y * y) / 2.
+        })
+        .collect();
+    // The innermost unsampled square has half-width h. Integrate f^(-2/3)
+    // to h/cos(theta) over one octant. The Gaussian filter differs from
+    // unity by less than 5e-11 here, and is negligible at Nyquist.
+    let h = 0.5 / (g.n as f64 * g.dx * 3_f64.powi(c.spectrum.depth as i32));
+    let missing = 3.
+        * PI
+        * TAU.powi(2)
+        * 0.023
+        * r0.powf(-5. / 3.)
+        * (0..1000)
+            .map(|i| (h / (PI * (i as f64 + 0.5) / 4000.).cos()).cbrt())
+            .sum::<f64>()
+        / 1000.;
+    let (m, se) = stats(&sample);
+    let full = tilt_variance(w, r0);
+    eprintln!("tilt {m} ± {se}, continuum {full}, missing {missing}");
+    assert!((m - (full - missing)).abs() < 2. * se);
+}
+
 #[test]
 fn collapse_and_tilt_covariance() {
     let mut g = Grid::new(40, 0.006);
@@ -93,20 +145,7 @@ fn collapse_and_tilt_covariance() {
             let [x, y] = a.tilts[0];
             obs[2].push((x * x + y * y) / 2.);
         }
-        // Integrate (2πfx)^2 Φ(f) exp(−2π²W²f²) in polar coordinates,
-        // f=u³/W removes the Kolmogorov endpoint singularity.
-        let tilt = (0..1000)
-            .map(|i| {
-                let u = (i as f64 + 0.5) / 1000.;
-                3. * PI
-                    * TAU.powi(2)
-                    * 0.023
-                    * r0.powf(-5. / 3.)
-                    * w.powf(-1. / 3.)
-                    * (-2. * PI * PI * u.powi(6)).exp()
-                    / 1000.
-            })
-            .sum::<f64>();
+        let tilt = tilt_variance(w, r0);
         for (sample, truth) in obs
             .iter()
             .zip([otf(w, s, r0, false), otf(w, s, r0, true), tilt])
@@ -120,6 +159,16 @@ fn collapse_and_tilt_covariance() {
 
 #[test]
 fn weak_screen() {
+    check_weak_screen(768);
+}
+
+#[test]
+#[ignore]
+fn weak_screen_precision() {
+    check_weak_screen(16384);
+}
+
+fn check_weak_screen(count: usize) {
     let mut g = Grid::new(64, 0.004);
     let mut c = Case::leo(90., false);
     let z: f64 = 700.;
@@ -130,7 +179,7 @@ fn weak_screen() {
     c.taper = true;
     let mut point = vec![];
     let mut uplink = vec![];
-    for i in 0..768 {
+    for i in 0..count {
         let p = c.paths(&mut g, stream(55, i));
         let a = Pupil::new(&g, w, &p);
         point.push(p.wave[0][g.n * (g.n + 1) / 2].norm_sqr());
@@ -154,8 +203,17 @@ fn weak_screen() {
     for (x, theory) in [(point, rytov), (uplink, filtered)] {
         let (m, se) = stats(&x);
         let si = (se / m).powi(2) * x.len() as f64;
-        eprintln!("SI {si} vs {theory}");
-        assert!((si / theory - 1.).abs() < 0.2);
+        // Delta method including the sample mean in the denominator.
+        let influence: Vec<_> = x
+            .iter()
+            .map(|v| {
+                let d = v / m - 1.;
+                d * d - 2. * si * d
+            })
+            .collect();
+        let (_, error) = stats(&influence);
+        eprintln!("n={count} SI {si} ± {error} vs {theory}");
+        assert!((si - theory).abs() < 2. * error);
     }
 }
 
