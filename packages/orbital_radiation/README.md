@@ -260,7 +260,7 @@ since these operations depend on spectral shape.
 Override `electron_mev` or `proton_mev` to assess energy sensitivity. The
 defaults divide each map interval into four equal parts, with 16 parts
 per proton interval above 100 MeV (69 electron and 101 proton points).
-On the [70 reference depths](https://antoinebrunet.github.io/IRBEM/api/radiation_models.html#shieldose2),
+On the [70 reference depths](https://prbem.github.io/IRBEM/api/radiation_models.html),
 using only map nodes changed silicon total dose by up to 13%. Four equal
 parts throughout still changed deep LEO sphere dose by 1.53% relative to
 fourfold refinement. With the denser proton tail, maximum differences
