@@ -212,15 +212,24 @@ defmodule Orbital.Radiation.TrappedFlux do
     }
   end
 
+  @itrf Frame.itrf()
   @chunk_size 4096
   # Keep Source callbacks ordered in the caller. Look ahead one batch to
   # give each sink the adjacent epochs without repeating boundary states.
   defp chunks(states, count, policy, sink) do
     worker = fn {batch, prev, next} ->
-      states = Enum.to_list(batch)
-      epochs = Enum.map(states, & &1.epoch)
-      Enum.reduce(epochs, prev, &ordered!/2)
-      sink.(positions!(states, policy), epochs, prev, next)
+      states = if is_list(batch), do: batch, else: Enum.to_list(batch)
+      # Collect terrestrial inputs during the ordering check. Once an
+      # inertial row appears the whole chunk uses the frame dispatcher.
+      {points, epochs} =
+        Enum.reduce(states, {[], []}, fn state, {points, epochs} ->
+          epoch = ordered!(state.epoch, List.first(epochs, prev))
+          points = if points && state.frame == @itrf, do: [position(state.position_km) | points]
+          {points, [epoch | epochs]}
+        end)
+
+      points = if points, do: Enum.reverse(points), else: positions!(states, policy)
+      sink.(points, Enum.reverse(epochs), prev, next)
     end
 
     if count <= @chunk_size do
@@ -263,7 +272,6 @@ defmodule Orbital.Radiation.TrappedFlux do
     epoch
   end
 
-  @itrf Frame.itrf()
   @celestial [Frame.gcrf(), Frame.earth_inertial_j2000()]
 
   @doc false

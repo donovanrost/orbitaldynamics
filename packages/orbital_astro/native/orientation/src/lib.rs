@@ -22,7 +22,7 @@ fn axial(angle: f64) -> (f64, f64) {
     (angle.cos(), sine(angle))
 }
 
-// Preserve the operation order of the packed position sampler in timeline.rs.
+// Preserve the operation order of Table::matrix.
 fn celestial_axes((x, y, s): Vec3) -> (Matrix, (f64, f64), f64, f64) {
     let z = (1. - x * x - y * y).sqrt();
     let a = 1. / (1. + z);

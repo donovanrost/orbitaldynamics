@@ -80,6 +80,17 @@ for {label, f} <- [scalar: %{q | scan_batch: nil}, batch: q] do
   IO.inspect(Enum.map(r.windows, &{&1.starts_at_s, &1.ends_at_s}))
 end
 
+{:ok, timeline} = Orbital.Astro.EarthOrientation.Timeline.prepare(p, source.start, source.stop)
+
+for {label, policy} <- [exact: {:iers, p, :exact}, bare: p, prepared: timeline] do
+  q = Regions.quantity(m, :integral, energy_mev: 10, earth_orientation: policy)
+
+  {:ok, _} =
+    measure.("GCRF events #{label}", 1, fn ->
+      Regions.crossings(source, q, 130, Orbit.controls(source))
+    end)
+end
+
 year = Orbit.source(:leo, 365)
 
 spectrum = measure.("year ITRF", 525_601, fn -> TrappedFlux.sample(m, year, es, step_s: 60) end)

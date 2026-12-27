@@ -142,6 +142,9 @@ defmodule Orbital.Astro.EarthOrientation.Series do
       {_, _, lod_source} = lod(s, i, i, tai_day(s, i))
       rate_support = (i > 0 and observed?(s, i - 1)) or (i < last and observed?(s, i + 1))
       node = if observed?(s, i) and lod_source == :observed and rate_support, do: 0, else: 2
+      # On an open interval both published and derived LOD use the two
+      # UT1 statuses (lod/4). The bracket itself supplies the rate stencil.
+      # Only a node needs the separate adjacent-interval check above.
       interval = if observed?(s, i) and observed?(s, b), do: 0, else: 4
 
       {dx, dy} =

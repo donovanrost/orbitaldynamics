@@ -92,6 +92,29 @@ defmodule Orbital.Astro.FrameBatchTest do
     compare(tl, [Epoch.add(midnight, -1), Epoch.add(midnight, -0.5), midnight])
   end
 
+  test "observed-only intervals match scalar status and rate support" do
+    for file <- ["leap", "prediction", "absent"] do
+      {tl, a, _} = series(file, predicted: :reject)
+
+      for scale <- [:utc, :tai, :tt],
+          j <- 0..(tl.source.last_mjd - tl.source.first_mjd - 1),
+          dt <- [0, 0.001, 43123.456, 86399.999] do
+        e = Epoch.convert!(Epoch.add(a, j * 86400 + dt), scale)
+
+        case FrameTransform.prepare(@g, @i, e, tl) do
+          {:ok, _} ->
+            compare(tl, [e])
+
+          {:error, reason} ->
+            assert {:error, {^reason, 0}} = FrameTransform.rotations(times([e]), @g, @i, tl)
+
+            assert {:error, {^reason, 0}} =
+                     FrameTransform.positions(pack({7000, 0, 0}), times([e]), @g, @i, tl)
+        end
+      end
+    end
+  end
+
   test "observed-only policy uses the exact epoch even when projected seconds coincide" do
     {tl, a, _} = series("prediction", predicted: :reject)
 

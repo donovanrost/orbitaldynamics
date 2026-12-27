@@ -119,7 +119,17 @@ divide by the entire interval. Check coverage before using an integral for dose.
 
 ## High-flux windows
 
+For an inertial search, prepare one timeline over the search interval.
+A bare source builds a fresh table on each scalar refinement, even when
+the scan runs in batches. Reusing the timeline keeps the same knots and
+avoids repeating the series evaluations. For the one-day GCRF LEO search
+in `dev/benchmark.exs` (10 s scan, AP8MIN above 10 MeV, threshold 130),
+three warmed runs gave median times of 0.582 s with a shared timeline,
+1.60 s with bare zero parameters and 1.06 s for the previous exact path.
+All three found six windows.
+
 ```elixir
+{:ok, timeline} = Orbital.Astro.EarthOrientation.Timeline.prepare(eop, source.start, source.stop)
 q = Regions.quantity(model, :integral, energy_mev: 10, earth_orientation: timeline)
 {:ok, result} = Regions.crossings(source, q, 130,
   starts_at: source.start, ends_at: source.stop, max_check_step_s: 10,
@@ -307,6 +317,10 @@ On an M1 Pro with OTP 29 and Elixir 1.20.4, the median of three warmed
 paired silicon dose runs from GCRF took 3.44 s with batching and 6.17 s
 with exact scalar rotations. The 365-day LEO source has 525601 endpoints
 at 60 s, zero fixed EOP, AE8MAX and AP8MIN, six workers and 71 depths.
-All dose arrays were byte-identical. The separate uniform-spin ITRF control
-took 3.54 s with batching and 3.41 s before the change. The two sources
+The baseline passed bare fixed parameters to the scalar frame graph, which
+evaluated the exact CIP series at every epoch. The largest Euclidean position
+change across all endpoints was 19.33 nm. At this scale the trace and map
+lookup yielded byte-identical dose arrays for this orbit. That agreement
+need not hold near a map grid boundary. The separate uniform-spin ITRF control
+took 3.414 s after the change and 3.411 s before it. The two sources
 use different Earth rotation models.

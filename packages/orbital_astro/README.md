@@ -176,7 +176,7 @@ float64 values for a matrix). Inputs may be empty, repeated or unsorted.
 Failure returns `{:error, {reason, zero_based_row}}` without partial output.
 Use scalar preparation for exact series or velocities. The packed API requires
 a prepared table. It uses the selected leap publication and preserves split
-epochs at daily boundaries. UTC, TAI and TT have a native path. Other scales,
+epochs at daily boundaries. UTC, TAI and TT have a native path. Other scales (including GPS),
 historical UTC, continuous fixed UT1−TAI parameters and exceptional chunks
 use the scalar resolver. Work returns to the calling process between chunks
 of at most 4096 rows. Up to 128 rows run on the normal scheduler, larger
