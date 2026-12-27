@@ -125,6 +125,23 @@ defmodule Orbital.Events.EventSearch.Source do
     end
   end
 
+  @doc false
+  def window(source, first, last, samples) do
+    first = max(first, Epoch.to_seconds(source.start))
+    last = min(last, Epoch.to_seconds(source.stop))
+
+    if first <= last do
+      scale = source.start.scale
+
+      %{
+        frame: source.frame,
+        starts_at: Epoch.new!(first, scale),
+        ends_at: Epoch.new!(last, scale),
+        samples: samples
+      }
+    end
+  end
+
   def describe(s),
     do: %{
       "coverage" => %{

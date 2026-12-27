@@ -10,6 +10,7 @@ defmodule Orbital.Events.EventSearch.Function do
   @enforce_keys [:id, :evaluate, :units, :value_tolerance]
   defstruct @enforce_keys ++
               [
+                prepare: nil,
                 scan_batch: nil,
                 observation_projection: nil,
                 labels: %{},
@@ -75,6 +76,26 @@ defmodule Orbital.Events.EventSearch.Function do
       root_filter: filter,
       assumptions: JsonSafety.normalize_input!(assumptions, "event assumptions")
     }
+  end
+
+  @doc """
+  Specialize a function for one search. The optional `prepare` callback takes
+  the search window and returns `{:ok, specialized_function}` or `{:error, reason}`.
+  Only the evaluator and an already enabled batch callback are replaced.
+  """
+  def prepare(%__MODULE__{} = f, nil), do: {:ok, f}
+  def prepare(%__MODULE__{prepare: nil} = f, _), do: {:ok, f}
+
+  def prepare(%__MODULE__{} = f, window) do
+    with {:ok, %__MODULE__{} = prepared} <- f.prepare.(window) do
+      {:ok,
+       %{
+         f
+         | prepare: nil,
+           evaluate: prepared.evaluate,
+           scan_batch: f.scan_batch && prepared.scan_batch
+       }}
+    end
   end
 
   @doc "Evaluate through the active search's shared accounting context, or directly outside a search."
@@ -147,22 +168,43 @@ defmodule Orbital.Events.EventSearch.Function do
       end
     end
 
-    new!(
-      id,
-      callback,
-      [
-        units: "1",
-        assumptions: %{
-          "operation" => Atom.to_string(operation),
-          "children" =>
-            Enum.map(children, fn {f, scale} ->
-              %{"function" => describe(f), "normalization_scale" => scale}
-            end),
-          "limits" =>
-            "closed signed margins; :not reverses sense and retains equality, not a strict set complement; nonsmooth derivative/grazing behavior is not inferred"
-        }
-      ] ++ Keyword.put_new(opts, :condition, :nonnegative)
-    )
+    combined =
+      new!(
+        id,
+        callback,
+        [
+          units: "1",
+          assumptions: %{
+            "operation" => Atom.to_string(operation),
+            "children" =>
+              Enum.map(children, fn {f, scale} ->
+                %{"function" => describe(f), "normalization_scale" => scale}
+              end),
+            "limits" =>
+              "closed signed margins; :not reverses sense and retains equality, not a strict set complement; nonsmooth derivative/grazing behavior is not inferred"
+          }
+        ] ++ Keyword.put_new(opts, :condition, :nonnegative)
+      )
+
+    if Enum.any?(children, fn {child, _} -> child.prepare != nil end) do
+      prepare = fn window ->
+        with {:ok, prepared} <- prepare_children(children, window) do
+          {:ok, combine(id, prepared, operation, opts)}
+        end
+      end
+
+      %{combined | prepare: prepare}
+    else
+      combined
+    end
+  end
+
+  defp prepare_children([], _), do: {:ok, []}
+
+  defp prepare_children([{child, scale} | rest], window) do
+    with {:ok, child} <- prepare(child, window),
+         {:ok, rest} <- prepare_children(rest, window),
+         do: {:ok, [{child, scale} | rest]}
   end
 
   def describe(f),

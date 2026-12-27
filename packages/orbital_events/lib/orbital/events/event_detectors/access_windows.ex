@@ -170,6 +170,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
   model only. They do not claim dense propagation, authoritative Earth
   orientation, atmospheric refraction, terrain masking, external validation,
   or flight fidelity.
+  For repeated pairs, pass one prepared Earth-orientation timeline via `earth_orientation:`.
   """
   def refine_aos_los_boundary(before_state, after_state, station, opts \\ [])
 

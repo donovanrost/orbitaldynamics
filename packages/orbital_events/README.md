@@ -222,6 +222,23 @@ directions are nearly parallel, both radial from the shadow axis.
 | Cone | 1 | 838 | 0.8413 | 0.7924–0.8774 | 6.5e-06 | 1.450 | 1.385–1.539 |
 | Zenith control | -1 | 112 | 0.1587 | 0.0791–0.1520 | 0.684 | 0.285 | — |
 
+## Preparing event functions
+
+`EventSearch.run/3` prepares each function once before sampling. An optional
+`Function.prepare` field accepts a callback that receives the source `frame`,
+the `starts_at` and `ends_at` epochs of the searched cells clipped to source
+coverage, and their grid sample count (`samples`). It returns
+`{:ok, specialized_function}` or `{:error, reason}`. Only the scalar evaluator
+and any enabled batch evaluator change. Thresholds and composed conditions
+forward preparation to their children. Central differences include their
+derivative step on both sides, within the differentiation source.
+
+For work that continues after a search, `EventSearch.prepare(source, functions, opts)`
+returns `{:ok, prepared_functions, window}` using the same controls. Pass these
+functions to `run/3` and reuse them within that window. An empty search skips
+preparation and returns a nil window. Start each new search from the original
+functions.
+
 ## Environment thresholds
 
 `Orbital.Events.EventDetectors.Thresholds.environment/4` shifts an unconditioned

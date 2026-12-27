@@ -30,34 +30,20 @@ defmodule Orbital.Events.EventSearch do
     previous_context = Context.current()
 
     try do
-      unless Keyword.keyword?(opts),
-        do: raise(ArgumentError, "event search controls must be unique keywords")
-
-      {record_ids, opts} = Keyword.pop(opts, :record_function_observations, [])
-
-      unless is_list(record_ids) and length(record_ids) <= 32 and
-               Enum.all?(record_ids, &is_binary/1) and
-               length(record_ids) == length(Enum.uniq(record_ids)),
-             do: raise(ArgumentError, "bounded unique observation function IDs required")
-
-      {interiors, opts} = Keyword.pop(opts, :certified_interiors, [])
-      {intervals, opts} = Keyword.pop(opts, :candidate_intervals)
-      {check, opts} = Keyword.pop(opts, :sample_check)
-      {start, stop, controls} = controls!(source, functions, opts)
-
-      sample_check = sample_check!(check, functions)
-
-      unless Enum.all?(record_ids, fn id -> Enum.any?(functions, &(&1.id == id)) end),
-        do: raise(ArgumentError, "observation IDs must name searched functions")
+      %{
+        functions: functions,
+        controls: controls,
+        runs: runs,
+        start: start,
+        stop: stop,
+        check: sample_check,
+        record_ids: record_ids,
+        full_grid?: full_grid?,
+        certified_gap: certified_gap
+      } =
+        prepare!(source, functions, opts)
 
       Context.open(controls.max_evaluations)
-      count = ceil((stop - start) / controls.max_check_step_s)
-      {runs, full_grid?} = scan_grid(start, stop, controls.max_check_step_s, count, intervals)
-
-      if discontinuous?(source, runs),
-        do: throw({:event_search_failed, :discontinuous_state_source})
-
-      {runs, certified_gap} = compact_runs(runs, interiors)
 
       runtime = %{
         source: source,
@@ -135,6 +121,93 @@ defmodule Orbital.Events.EventSearch do
       {:event_search_failed, reason} -> {:error, reason}
     after
       Context.restore(previous_context)
+    end
+  end
+
+  @doc """
+  Validates the same grid as `run/3` and specializes functions for its searched span.
+  Returns `{:ok, functions, window}`. The window is nil when no cells overlap
+  source coverage. Reuse the returned functions only within that search.
+  """
+  def prepare(%Source{} = source, functions, opts) do
+    plan = prepare!(source, functions, opts)
+    {:ok, plan.functions, plan.window}
+  rescue
+    e in [ArgumentError, KeyError, ArithmeticError] ->
+      {:error, {:invalid_event_search, Exception.message(e)}}
+  catch
+    {:event_search_failed, reason} -> {:error, reason}
+  end
+
+  defp prepare!(source, functions, opts) do
+    unless Keyword.keyword?(opts),
+      do: raise(ArgumentError, "event search controls must be unique keywords")
+
+    {record_ids, opts} = Keyword.pop(opts, :record_function_observations, [])
+
+    unless is_list(record_ids) and length(record_ids) <= 32 and
+             Enum.all?(record_ids, &is_binary/1) and
+             length(record_ids) == length(Enum.uniq(record_ids)),
+           do: raise(ArgumentError, "bounded unique observation function IDs required")
+
+    {interiors, opts} = Keyword.pop(opts, :certified_interiors, [])
+    {intervals, opts} = Keyword.pop(opts, :candidate_intervals)
+    {check, opts} = Keyword.pop(opts, :sample_check)
+    {start, stop, controls} = controls!(source, functions, opts)
+
+    unless Enum.all?(record_ids, fn id -> Enum.any?(functions, &(&1.id == id)) end),
+      do: raise(ArgumentError, "observation IDs must name searched functions")
+
+    count = ceil((stop - start) / controls.max_check_step_s)
+    {runs, full_grid?} = scan_grid(start, stop, controls.max_check_step_s, count, intervals)
+
+    if discontinuous?(source, runs),
+      do: throw({:event_search_failed, :discontinuous_state_source})
+
+    {runs, certified_gap} = compact_runs(runs, interiors)
+
+    window = preparation_window(source, runs)
+
+    functions =
+      Enum.map(functions, fn f ->
+        case Function.prepare(f, window) do
+          {:ok, prepared} ->
+            prepared
+
+          {:error, reason} ->
+            throw({:event_search_failed, {:event_function_preparation_failed, f.id, reason}})
+        end
+      end)
+
+    %{
+      functions: functions,
+      window: window,
+      controls: controls,
+      start: start,
+      stop: stop,
+      runs: runs,
+      full_grid?: full_grid?,
+      certified_gap: certified_gap,
+      check: sample_check!(check, functions),
+      record_ids: record_ids
+    }
+  end
+
+  defp preparation_window(source, runs) do
+    first = Epoch.to_seconds(source.start)
+    last = Epoch.to_seconds(source.stop)
+    # Disjoint candidate runs can straddle the source without ever touching it.
+    case Enum.filter(runs, fn run -> hd(run) <= last and List.last(run) >= first end) do
+      [] ->
+        nil
+
+      [run | _] = active ->
+        Source.window(
+          source,
+          hd(run),
+          List.last(List.last(active)),
+          Enum.sum_by(active, &length/1)
+        )
     end
   end
 

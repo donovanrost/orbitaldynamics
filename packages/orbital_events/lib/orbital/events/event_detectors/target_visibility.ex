@@ -153,6 +153,7 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
   Refines one bracketed target visibility boundary between two sampled states.
 
   The default solves the target elevation margin on the cubic-Hermite state interpolant.
+  For repeated pairs, pass one prepared Earth-orientation timeline via `earth_orientation:`.
   """
   def refine_visibility_boundary(before_state, after_state, target, opts \\ [])
 

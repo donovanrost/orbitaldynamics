@@ -30,6 +30,18 @@ defmodule Orbital.Events.EventDetectors.Thresholds do
         ] ++ controls
       )
 
+    f =
+      if quantity.prepare do
+        prepare = fn window ->
+          with {:ok, child} <- Function.prepare(quantity, window),
+               do: {:ok, environment(id, child, threshold, opts)}
+        end
+
+        %{f | prepare: prepare}
+      else
+        f
+      end
+
     if quantity.scan_batch do
       batch = fn states ->
         case quantity.scan_batch.(states) do

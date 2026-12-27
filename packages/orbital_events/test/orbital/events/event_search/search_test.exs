@@ -42,6 +42,72 @@ defmodule Orbital.Events.EventSearch.SearchTest do
   defp search(f, opts \\ [], s \\ source()), do: EventSearch.run(s, List.wrap(f), controls(opts))
   defp result(report), do: hd(report["results"])
 
+  test "preparation follows searched cells, clips coverage and propagates through composites" do
+    q = function("q", fn _ -> raise "unprepared" end)
+
+    ready = %{
+      q
+      | evaluate: fn _ -> {:ok, 2, nil, %{}} end,
+        scan_batch: fn _ -> raise "disabled" end
+    }
+
+    q = %{
+      q
+      | prepare: fn window ->
+          send(self(), {:prepared, window})
+          {:ok, ready}
+        end
+    }
+
+    threshold = Thresholds.environment("high", q, 1, [])
+
+    combined =
+      Function.combine("both", [{threshold, 1}, {threshold, 2}], :all, value_tolerance: 0)
+
+    opts = controls(candidate_intervals: [{4, 5}])
+    assert {:ok, [prepared], window} = EventSearch.prepare(source(), [combined], opts)
+
+    assert window == %{
+             starts_at: Epoch.new!(3, :tai),
+             ends_at: Epoch.new!(6, :tai),
+             frame: frame(),
+             samples: 2
+           }
+
+    assert_receive {:prepared, ^window}
+    assert_receive {:prepared, ^window}
+    assert prepared.prepare == nil
+    assert {:ok, 0.5, nil, %{}} = Function.call(prepared, state(4))
+    assert {:ok, [single], _} = EventSearch.prepare(source(), [q], opts)
+    assert single.scan_batch == nil
+    assert_receive {:prepared, ^window}
+    assert {:ok, _, nil} = EventSearch.prepare(source(), [q], controls(candidate_intervals: []))
+    refute_received {:prepared, _}
+
+    extrema =
+      Orbital.Events.EventDetectors.Extrema.function("rate", source(), q, 4, value_tolerance: 0)
+
+    assert {:ok, _, _} = EventSearch.prepare(source(), [extrema], opts)
+    assert_received {:prepared, %{starts_at: a, ends_at: b}}
+    assert {a, b} == {source().start, source().stop}
+
+    assert {:ok, _, clipped} =
+             EventSearch.prepare(source(), [q], controls(starts_at: Epoch.new!(-1, :tai)))
+
+    assert clipped.starts_at == source().start
+  end
+
+  test "sample checks call the prepared prerequisite and preparation shares run validation" do
+    q = function("q", fn _ -> raise "unprepared" end)
+    ready = %{q | evaluate: fn _ -> {:ok, 2, nil, %{"ready" => true}} end}
+    q = %{q | prepare: fn _ -> {:ok, ready} end}
+    other = function("other", fn _ -> {:ok, 1, nil, %{}} end)
+    check = fn _, %{"ready" => true}, 1 -> :ok end
+    assert {:ok, _} = search([other, q], sample_check: {"q", check})
+    assert {:error, _} = error = EventSearch.prepare(source(), [q], [])
+    assert EventSearch.run(source(), [q], []) == error
+  end
+
   test "single ground-function cache preserves scalar samples, brackets, audits and budgets" do
     s =
       Source.from_trajectory!(

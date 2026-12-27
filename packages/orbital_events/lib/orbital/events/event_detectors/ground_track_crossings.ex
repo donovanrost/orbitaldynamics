@@ -271,6 +271,7 @@ defmodule Orbital.Events.EventDetectors.GroundTrackCrossings do
   Refines one bracketed latitude or longitude crossing boundary between two samples.
 
   The default solves the geocentric coordinate margin on the cubic-Hermite state interpolant.
+  For repeated pairs, pass one prepared Earth-orientation timeline via `earth_orientation:`.
   """
   def refine_crossing_boundary(before_state, after_state, opts \\ [])
 
