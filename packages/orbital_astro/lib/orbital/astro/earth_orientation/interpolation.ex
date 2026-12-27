@@ -36,9 +36,10 @@ defmodule Orbital.Astro.EarthOrientation.Interpolation do
     ]
 
   def stencil(tt, first, h) do
-    u = (tt - first) / h
-    k = floor(u)
-    f = u - k
+    # Keep the fractional argument independent of the prepared span.
+    index = floor(tt / h)
+    k = index - floor(first / h)
+    f = (tt - index * h) / h
     # Six cardinal basis polynomials at knots -2,-1,0,1,2,3.
     weights = [
       -(f + 1) * f * (f - 1) * (f - 2) * (f - 3) / 120,

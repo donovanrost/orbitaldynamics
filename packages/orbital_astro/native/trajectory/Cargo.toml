@@ -6,4 +6,5 @@ edition = "2021"
 publish = false
 
 [dependencies]
+orbital_orientation = { path = "../orientation" }
 orbital_j2 = { path = "../j2" }

@@ -150,6 +150,75 @@ The lookup differentiates their interpolant, including at knots. Over 4001 epoch
 evaluation by at most 0.0008 µas in either pole and 0.000041 µs in UT1. The largest
 corresponding rate errors were below 8e-18 rad/s. Zonal tide removal is outside this model.
 
+### Packed positions and rotations
+
+Prepare a closed span once and reuse the timeline. The epoch binary contains
+signed native-endian int64 pairs (floor seconds since J2000 and nonnegative
+femtoseconds below 10¹⁵). All rows use the same scale. Positions are native-endian
+float64 XYZ triples in km. Both directions between GCRF or EME2000 and ITRF
+are supported. Matrix rows use the same passive convention as `FrameTransform.prepare/4`.
+
+```elixir
+alias Orbital.Astro.{EarthOrientation.Timeline, FrameTransform}
+alias Orbital.Foundation.{Epoch, Frame}
+
+first = Epoch.new!(0, :tai)
+last = Epoch.add(first, 60)
+{:ok, timeline} = Timeline.prepare(:nominal, first, last)
+epochs = {:tai, <<0::signed-native-64, 0::signed-native-64, 60::signed-native-64, 0::signed-native-64>>}
+points = :binary.copy(<<7000.0::float-native, 0.0::float-native, 0.0::float-native>>, 2)
+{:ok, xyz} = FrameTransform.positions(points, epochs, Frame.gcrf(), Frame.itrf(), timeline)
+{:ok, matrices} = FrameTransform.rotations(epochs, Frame.gcrf(), Frame.itrf(), timeline)
+```
+
+The result owns a new binary of 24 or 72 bytes per row (nine row-major
+float64 values for a matrix). Inputs may be empty, repeated or unsorted.
+Failure returns `{:error, {reason, zero_based_row}}` without partial output.
+Use scalar preparation for exact series or velocities. The packed API requires
+a prepared table. It uses the selected leap publication and preserves split
+epochs at daily boundaries. UTC, TAI and TT have a native path. Other scales,
+historical UTC, continuous fixed UT1−TAI parameters and exceptional chunks
+use the scalar resolver. Work returns to the calling process between chunks
+of at most 4096 rows. Up to 128 rows run on the normal scheduler, larger
+chunks on a dirty CPU scheduler. At 128 fixed rows the respective calls took
+10 and 20 µs on the benchmark host.
+
+CIP and subdaily knots are anchored at integer multiples of their TT spacing
+from J2000. The fractional argument is local to the absolute knot, so changing
+the prepared span preserves overlapping results. This changes low bits relative
+to grids anchored at the first query. The closed CIP span uses projected TT,
+while daily coverage and prediction decisions retain split TAI. ERA, polar
+motion and s′ are evaluated at each row following [IERS Conventions chapter 5](https://iers-conventions.obspm.fr/content/chapter5/icc5.pdf).
+
+Run `ERL_FLAGS='+S 1:1' mix run dev/frame_batch.exs` here, appending `scalar`
+for the scalar comparisons. Warmed medians of three runs on M1 Pro, OTP 29,
+Elixir 1.20.4, in µs per position. Fixed uses zero parameters from TAI
+second zero. Daily uses Bulletin A from MJD 60310 UTC with default subdaily
+corrections. Both advance by 60 seconds. Scalar columns time preparation
+and application before batching. Inclusive covers input packing, the packed
+call and unpacking to tuples. Timeline construction is separate.
+
+| Source | Rows | Scalar exact | Scalar prepared | Build | Pack | Packed | Inclusive |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Fixed | 1 | 29.99 | 2.08 | 186.50 | 0.176 | 0.505 | 0.711 |
+| Fixed | 100 | 29.13 | 1.79 | 1.558 | 0.078 | 0.080 | 0.226 |
+| Fixed | 4096 | 29.95 | 1.97 | 0.143 | 0.163 | 0.079 | 0.217 |
+| Fixed | 525600 | 29.29 | 1.73 | 0.128 | 0.100 | 0.080 | 0.304 |
+| Daily | 1 | 45.05 | 3.31 | 329.69 | 0.181 | 0.545 | 0.767 |
+| Daily | 100 | 43.58 | 2.92 | 2.646 | 0.081 | 0.151 | 0.298 |
+| Daily | 4096 | 42.78 | 3.05 | 0.505 | 0.094 | 0.170 | 0.322 |
+| Daily | 525600 | 43.03 | 3.12 | 0.458 | 0.119 | 0.198 | 0.396 |
+
+Run `mix run dev/frame_accuracy.exs` to check both grids. On both 525600-row grids every GCRF to ITRF matrix matched scalar prepared
+evaluation byte for byte. The following measured maxima compare interpolation
+to exact CIP with identical EOP at each epoch. They describe these samples only.
+The matrix column is the largest absolute element difference.
+
+| TT grid | X, Y or s (rad) | Derivative (rad/s) | Matrix | Angular velocity component (rad/s) |
+|---|---:|---:|---:|---:|
+| 1 hour | 3.57e-16 | 9.88e-20 | 3.57e-16 | 9.38e-20 |
+| 4 hours | 3.68e-15 | 8.42e-19 | 3.68e-15 | 8.40e-19 |
+
 ### Orientation performance and reproducibility
 
 Run `ERL_FLAGS='+S 1:1' mix run dev/kinematic_bench.exs` here. These are
@@ -165,7 +234,7 @@ Times include native calls and result construction.
 | Prepared rotation and application | 2.535 | 3.111 |
 | Exact rotation | 25.388 | 29.394 |
 
-Ten days of tables took 6.29 ms to build and occupied 50,400 bytes, excluding
+Before grid anchoring and packed caches, ten days of tables took 6.29 ms to build and occupied 50,400 bytes, excluding
 the source series and shared coefficient literals. Against the previous scalar
 evaluation, all position matrices and knots matched bit for bit on this host.
 Prepared angular velocity, polar motion, celestial offset and UT1 rates were

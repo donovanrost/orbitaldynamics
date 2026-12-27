@@ -38,6 +38,10 @@ name = "orbital_j2"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_orientation"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_platform"
 version = "0.1.0"
 dependencies = [
@@ -51,6 +55,7 @@ name = "orbital_trajectory"
 version = "0.1.0"
 dependencies = [
  "orbital_j2",
+ "orbital_orientation",
 ]
 
 [[package]]

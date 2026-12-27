@@ -77,11 +77,14 @@ defmodule Orbital.Astro.EarthOrientation.Subdaily do
   def prepare([], _, _, _), do: nil
 
   def prepare(components, first, last, h) do
-    samples =
-      for i <- -2..(floor((last - first) / h) + 3),
-          do: elem(evaluate(components, first + i * h, false), 0)
+    # Projected TAI + 32.184 can straddle a knot relative to split TT.
+    start = floor(first / h) - 1
 
-    {first, h, List.to_tuple(samples)}
+    samples =
+      for i <- (start - 2)..(floor(last / h) + 4),
+          do: elem(evaluate(components, i * h, false), 0)
+
+    {start * h, h, List.to_tuple(samples)}
   end
 
   def sample([], _, _, _), do: {@zero, @zero}

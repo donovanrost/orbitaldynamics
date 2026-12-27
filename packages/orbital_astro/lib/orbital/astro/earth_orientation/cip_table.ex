@@ -12,7 +12,9 @@ defmodule Orbital.Astro.EarthOrientation.CIPTable do
 
   def build(first, last, step)
       when is_number(first) and is_number(last) and first <= last and step in [3600, 14400] do
-    knots = for i <- -2..(floor((last - first) / step) + 3), do: Model.xys_eo(first + i * step)
+    knots =
+      for i <- (floor(first / step) - 2)..(floor(last / step) + 3), do: Model.xys_eo(i * step)
+
     {samples, origins} = Enum.unzip(knots)
 
     {:ok,
@@ -29,7 +31,7 @@ defmodule Orbital.Astro.EarthOrientation.CIPTable do
 
   def build(_, _, _), do: {:error, :invalid_tt_span}
 
-  # Keep timeline.rs in sync. IlluminationBatchTest checks packed states byte for byte.
+  # Keep orbital_orientation in sync. IlluminationBatchTest checks packed states byte for byte.
   def lookup(%__MODULE__{first_tt_s: first, last_tt_s: last, step_s: h, samples: samples}, tt)
       when is_number(tt) and tt >= first and tt <= last do
     {k, weights, _} = Interpolation.stencil(tt, first, h)

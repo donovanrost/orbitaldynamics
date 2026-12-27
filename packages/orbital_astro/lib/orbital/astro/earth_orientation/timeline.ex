@@ -8,7 +8,8 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
   alias EarthOrientation.{Parameters, Series, CIPTable, Subdaily}
   alias Orbital.Foundation.{Epoch, Frame}
   @enforce_keys [:source, :cip, :predicted]
-  defstruct @enforce_keys ++ [corrections: nil, span_evidence: nil, leap_seconds: nil]
+  defstruct @enforce_keys ++
+              [packed: nil, corrections: nil, span_evidence: nil, leap_seconds: nil]
 
   {:ok, zero} =
     Parameters.new(%{
@@ -117,9 +118,53 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
             nil
         end
 
-      {:ok, %{timeline | cip: cip, corrections: corrections}}
+      packed = pack(cip, corrections, source)
+      {:ok, %{timeline | cip: cip, corrections: corrections, packed: packed}}
     end
   end
+
+  defp pack(cip, corrections, source) do
+    bias = EarthOrientation.Matrix.transpose(EarthOrientation.Model.bias())
+
+    header =
+      floats([
+        cip.first_tt_s,
+        cip.last_tt_s,
+        cip.step_s | Tuple.to_list(bias) |> Enum.flat_map(&Tuple.to_list/1)
+      ])
+
+    header =
+      case corrections do
+        nil ->
+          header
+
+        {first, h, samples} ->
+          <<header::binary, first::float-native, h::float-native, knots(samples)::binary>>
+      end
+
+    {days, fixed} =
+      case source do
+        %Series{} ->
+          {source.packed_days, <<>>}
+
+        %Parameters{} = p ->
+          {<<>>, floats([p.supplied.ut1_utc_s, p.xp_rad, p.yp_rad, p.dx_rad, p.dy_rad])}
+      end
+
+    leaps = source.leap_seconds || Orbital.Foundation.LeapSeconds.table()
+
+    offsets =
+      for {utc, tai, d} <- leaps.entries,
+          into: <<>>,
+          do: <<utc::signed-native-64, tai::signed-native-64, d::signed-native-64>>
+
+    {header, knots(cip.samples), days, fixed, offsets}
+  end
+
+  defp floats(xs), do: for(x <- xs, into: <<>>, do: <<x::float-native>>)
+
+  defp knots(samples),
+    do: for(xyz <- Tuple.to_list(samples), into: <<>>, do: floats(Tuple.to_list(xyz)))
 
   @doc "Prepare one orientation spanning endpoints expressed in different time scales."
   def prepare_epochs(source, epochs, opts) do

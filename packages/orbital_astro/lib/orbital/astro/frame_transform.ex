@@ -30,6 +30,21 @@ defmodule Orbital.Astro.FrameTransform do
   @maximum_velocity_component_km_s 2.0e4
   @maximum_epoch_magnitude_s 1.0e12
 
+  @doc """
+  Transform packed XYZ positions (native float64 km triples) between GCRF
+  or EME2000 and ITRF. Epochs are {scale, binary} with native signed int64
+  seconds and femtoseconds per row. Supply a prepared Timeline. Returns
+  {:ok, binary} in input order or {:error, {reason, zero_based_index}}.
+  """
+  def positions(points, epochs, from, to, timeline) when is_binary(points),
+    do: __MODULE__.Batch.run(points, epochs, from, to, timeline)
+
+  def positions(_, _, _, _, _), do: {:error, {:invalid_batch, 0}}
+
+  @doc "As positions/5, returning row-major native float64 rotation matrices (72 bytes each)."
+  def rotations(epochs, from, to, timeline),
+    do: __MODULE__.Batch.run(:matrices, epochs, from, to, timeline)
+
   def capabilities do
     frames = Graph.frames()
 

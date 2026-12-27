@@ -281,7 +281,23 @@ defmodule Orbital.Astro.Environment.SourceBoundProviderTest do
         midpoint_s + 69.184
       )
 
-    assert_in_delta rotation_midpoint["ut1_utc_s"], (0.0740869 + 0.0741827) / 2.0 + du, 1.0e-12
+    # The midpoint is no longer a correction knot on the absolute TT grid.
+    {:ok, timeline} = Provider.timeline(dataset)
+
+    {{_, _, prepared}, _} =
+      Orbital.Astro.EarthOrientation.Subdaily.sample(
+        [:ocean_tides, :polar_libration],
+        timeline.corrections,
+        midpoint_s + 69.184,
+        false
+      )
+
+    assert_in_delta prepared, du, 5.0e-12
+
+    assert_in_delta rotation_midpoint["ut1_utc_s"],
+                    (0.0740869 + 0.0741827) / 2.0 + prepared,
+                    1.0e-12
+
     assert rotation_before["ut1_utc_s"] != rotation_after["ut1_utc_s"]
 
     assert {:error, {:outside_coverage, :campaign_environment}} =

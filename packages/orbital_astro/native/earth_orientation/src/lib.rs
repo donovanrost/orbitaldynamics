@@ -1,4 +1,4 @@
-// One epoch per call. The fixed row counts also bound work on the normal scheduler.
+// Single-epoch series and small batches have fixed normal-scheduler bounds.
 use rustler::{Binary, Error, NifResult};
 
 // LLVM may contract sin and cos to a paired routine with different last
@@ -131,60 +131,14 @@ fn locator(
     Ok((sum, slope))
 }
 
-fn turn((c, s): (f64, f64), (a, b, last): Matrix) -> Matrix {
-    (
-        (c * a.0 + s * b.0, c * a.1 + s * b.1, c * a.2 + s * b.2),
-        (-s * a.0 + c * b.0, -s * a.1 + c * b.1, -s * a.2 + c * b.2),
-        last,
-    )
-}
-
-fn axial(angle: f64) -> (f64, f64) {
-    (angle.cos(), sine(angle))
-}
-
-// Preserve the operation order of the packed position sampler in timeline.rs.
-fn celestial_axes((x, y, s): Vec3) -> (Matrix, (f64, f64), f64, f64) {
-    let z = (1. - x * x - y * y).sqrt();
-    let a = 1. / (1. + z);
-    let rz = axial(-s);
-    let b = (
-        (1. - a * x * x, -a * x * y, -x),
-        (-a * x * y, 1. - a * y * y, -y),
-        (x, y, 1. - a * (x * x + y * y)),
-    );
-    (turn(rz, b), rz, a, z)
-}
-
-// Rx(-yp) Ry(-xp) Rz(s').
-fn polar_axes((xp, yp, sp): Vec3) -> (Matrix, f64, f64) {
-    let (cx, sx) = axial(xp);
-    let (cy, sy) = axial(yp);
-    let (c, s) = axial(sp);
-    (
-        (
-            (cx * c, cx * s, sx),
-            (sy * sx * c - cy * s, sy * sx * s + cy * c, -sy * cx),
-            (-cy * sx * c - sy * s, -cy * sx * s + sy * c, cy * cx),
-        ),
-        cy,
-        sy,
-    )
-}
-
 #[rustler::nif]
 fn polar(angles: Vec3) -> Matrix {
-    polar_axes(angles).0
+    orbital_orientation::polar(angles)
 }
 #[rustler::nif]
 fn celestial(angles: Vec3) -> Matrix {
-    celestial_axes(angles).0
+    orbital_orientation::celestial(angles)
 }
-
-fn rotate_z((c, s): (f64, f64), (x, y, z): Vec3) -> Vec3 {
-    (c * x + s * y, -s * x + c * y, z)
-}
-
 #[rustler::nif]
 fn compose(
     cip: Vec3,
@@ -192,26 +146,176 @@ fn compose(
     pole: Vec3,
     rates: Option<(Vec3, Four, f64, f64)>,
 ) -> (Matrix, Matrix, Option<Vec3>) {
-    let (q, rz, a, z) = celestial_axes(cip);
-    let r = axial(era);
-    let (w, cy, sy) = polar_axes(pole);
-    let omega = rates.map(|((vx, vy, ds), (xp, yp, ox, oy), spin, sp_rate)| {
-        // B' B^T = -[omega]x. Project the pole derivative, then compose
-        // the CIO, Earth spin and polar axis rates in terrestrial axes.
-        let (x, y, _) = cip;
-        let (dx, dy) = (vx + ox, vy + oy);
-        let radial = (x * dx + y * dy) * a / z;
-        let qdot = rotate_z(
-            rz,
-            (
-                -dy - y * radial,
-                dx + x * radial,
-                a * (y * dx - x * dy) - ds,
-            ),
-        );
-        let (i, j, k) = rotate_z(r, qdot);
-        let dot = |(u, v, b): Vec3| u * i + v * j + b * (k + spin + sp_rate);
-        (dot(w.0) - yp, dot(w.1) - xp * cy, dot(w.2) - xp * sy)
-    });
-    (turn(r, q), w, omega)
+    orbital_orientation::compose(cip, era, pole, rates)
+}
+
+use orbital_orientation::{era, rotate, Table};
+use rustler::{Env, NewBinary};
+
+const UNIT: i64 = 1_000_000_000_000_000;
+#[derive(Clone, Copy)]
+struct Instant {
+    sec: i64,
+    fs: i64,
+}
+impl Instant {
+    fn add(self, seconds: i64, fraction: i64) -> Self {
+        let fs = self.fs + fraction;
+        Self {
+            sec: self.sec + seconds + fs.div_euclid(UNIT),
+            fs: fs.rem_euclid(UNIT),
+        }
+    }
+    fn project(self) -> f64 {
+        if self.sec < 0 && self.fs > 0 {
+            (self.sec + 1) as f64 + (self.fs - UNIT) as f64 / UNIT as f64
+        } else {
+            self.sec as f64 + self.fs as f64 / UNIT as f64
+        }
+    }
+}
+
+fn integer(bytes: &[u8]) -> i64 {
+    i64::from_ne_bytes(bytes[..8].try_into().unwrap())
+}
+
+// Rows in reverse date order, supplied by the selected leap publication.
+// Historical UTC and unrepresentable civil instants use the scalar resolver.
+fn offset(entries: &[u8], sec: i64, utc: bool) -> Option<i64> {
+    let mut next = None;
+    for r in entries.chunks_exact(24) {
+        let start = integer(&r[if utc { 0 } else { 8 }..]);
+        let d = integer(&r[16..]);
+        if d.unsigned_abs() > 86400 {
+            return None;
+        }
+        if sec >= start {
+            if let Some((limit, after)) = next {
+                if sec == limit - 1 && (if utc { d > after } else { d < after }) {
+                    return None;
+                }
+            }
+            return Some(d);
+        }
+        next = Some((start, d));
+    }
+    None
+}
+
+type Packed<'a> = (Binary<'a>, Binary<'a>, Binary<'a>, Binary<'a>, Binary<'a>);
+type Options = (u8, bool, bool, bool, bool);
+
+fn run<'a>(
+    env: Env<'a>,
+    (header, cip, days, fixed, leaps): Packed<'a>,
+    times: Binary,
+    points: Binary,
+    (scale, eme, inverse, matrices, reject): Options,
+    limit: usize,
+) -> NifResult<Option<Binary<'a>>> {
+    let n = times.len() / 16;
+    if n > limit
+        || times.len() != n * 16
+        || points.len() != if matrices { 0 } else { 24 * n }
+        || leaps.len() % 24 != 0
+        || leaps.len() > 24000
+    {
+        return Err(Error::BadArg);
+    }
+    let table = Table::new(&header, &cip, &days).ok_or(Error::BadArg)?;
+    let fixed = match fixed.len() {
+        0 => None,
+        40 => Some(row::<5>(&fixed)),
+        _ => return Err(Error::BadArg),
+    };
+    let width = if matrices { 72 } else { 24 };
+    let mut output = NewBinary::new(env, n * width);
+    for (i, (t, out)) in times
+        .chunks_exact(16)
+        .zip(output.as_mut_slice().chunks_exact_mut(width))
+        .enumerate()
+    {
+        let epoch = Instant {
+            sec: integer(t),
+            fs: integer(&t[8..]),
+        };
+        if !(0..UNIT).contains(&epoch.fs) || epoch.sec.unsigned_abs() > 1 << 52 {
+            return Ok(None);
+        }
+        let utc = scale == 0;
+        let tai = match scale {
+            0 => {
+                let Some(d) = offset(&leaps, epoch.sec, true) else {
+                    return Ok(None);
+                };
+                epoch.add(d, 0)
+            }
+            1 => epoch,
+            2 => epoch.add(-32, -184_000_000_000_000),
+            _ => return Ok(None),
+        };
+        let tt = tai.add(32, 184_000_000_000_000).project();
+        let (d, p) = if let Some(p) = fixed {
+            let d = if utc {
+                0
+            } else {
+                let Some(d) = offset(&leaps, tai.sec, false) else {
+                    return Ok(None);
+                };
+                d
+            };
+            (d, p)
+        } else {
+            let Some(pair) = table.daily(tai.sec, tai.fs, tai.project(), reject) else {
+                return Ok(None);
+            };
+            pair
+        };
+        if d.unsigned_abs() > 86400 || !p[0].is_finite() || p[0].abs() >= 0.9 {
+            return Ok(None);
+        }
+        let angle = if utc {
+            era(epoch.project(), p[0])
+        } else {
+            let ut1 = tai.add(-d, (p[0] * UNIT as f64).round() as i64);
+            era(ut1.project(), 0.)
+        };
+        let Some(m) = table.matrix(tt, angle, p, eme, inverse) else {
+            return Ok(None);
+        };
+        if matrices {
+            for (dst, v) in out.chunks_exact_mut(8).zip(m.into_iter().flatten()) {
+                dst.copy_from_slice(&v.to_ne_bytes())
+            }
+        } else {
+            let v = rotate(m, row(&points[i * 24..]));
+            for (dst, x) in out.chunks_exact_mut(8).zip(v) {
+                if !x.is_finite() {
+                    return Ok(None);
+                }
+                dst.copy_from_slice(&x.to_ne_bytes())
+            }
+        }
+    }
+    Ok(Some(output.into()))
+}
+#[rustler::nif]
+fn small<'a>(
+    env: Env<'a>,
+    data: Packed<'a>,
+    times: Binary,
+    points: Binary,
+    opts: Options,
+) -> NifResult<Option<Binary<'a>>> {
+    run(env, data, times, points, opts, 128)
+}
+#[rustler::nif(schedule = "DirtyCpu")]
+fn batch<'a>(
+    env: Env<'a>,
+    data: Packed<'a>,
+    times: Binary,
+    points: Binary,
+    opts: Options,
+) -> NifResult<Option<Binary<'a>>> {
+    run(env, data, times, points, opts, 4096)
 }

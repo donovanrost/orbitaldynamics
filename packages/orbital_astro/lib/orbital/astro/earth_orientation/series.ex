@@ -19,7 +19,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
   @day 86_400
   @compile {:inline, stencil: 5, lod_stencil: 3, at: 3, tai_day: 2, utc_day: 1}
   @enforce_keys [:first_mjd, :last_mjd, :columns, :provenance]
-  defstruct @enforce_keys ++ [:subdaily, :dataset, :sigmas, :leap_seconds]
+  defstruct @enforce_keys ++ [:subdaily, :dataset, :sigmas, :leap_seconds, :packed_days]
 
   def from_file(path, identity, opts \\ []) do
     with {:ok, %{bytes: bytes, evidence: evidence}} <-
@@ -90,37 +90,77 @@ defmodule Orbital.Astro.EarthOrientation.Series do
         interpolation: :centered_lagrange_or_linear
       }
 
-      {:ok,
-       %__MODULE__{
-         subdaily: components,
-         leap_seconds: leaps,
-         sigmas: extra.sigmas,
-         first_mjd: first,
-         last_mjd: last,
-         dataset:
-           Orbital.Artifact.Dataset.new!(%{
-             "kind" => kind,
-             "sha256" => sha256,
-             "byte_count" => byte_size(bytes),
-             "source" => source,
-             "provenance" =>
-               Map.reject(
-                 %{
-                   "subdaily" =>
-                     Map.new(provenance.subdaily, fn {k, v} -> {Atom.to_string(k), v} end),
-                   "coverage_mjd" => [first, last],
-                   "file_span" => extra[:file_span],
-                   "retrieved_on" => retrieved && Date.to_iso8601(retrieved)
-                 },
-                 fn {_, v} -> is_nil(v) end
-               )
-           }),
-         columns: List.to_tuple(columns),
-         provenance: provenance
-       }}
+      series = %__MODULE__{
+        subdaily: components,
+        leap_seconds: leaps,
+        sigmas: extra.sigmas,
+        first_mjd: first,
+        last_mjd: last,
+        dataset:
+          Orbital.Artifact.Dataset.new!(%{
+            "kind" => kind,
+            "sha256" => sha256,
+            "byte_count" => byte_size(bytes),
+            "source" => source,
+            "provenance" =>
+              Map.reject(
+                %{
+                  "subdaily" =>
+                    Map.new(provenance.subdaily, fn {k, v} -> {Atom.to_string(k), v} end),
+                  "coverage_mjd" => [first, last],
+                  "file_span" => extra[:file_span],
+                  "retrieved_on" => retrieved && Date.to_iso8601(retrieved)
+                },
+                fn {_, v} -> is_nil(v) end
+              )
+          }),
+        columns: List.to_tuple(columns),
+        provenance: provenance
+      }
+
+      {:ok, %{series | packed_days: pack_days(series)}}
     else
       false -> {:error, :invalid_series_options}
       error -> error
+    end
+  end
+
+  # One row per UTC midnight. Low bits select the interpolation method.
+  # Higher bits of the UT1 flag reject the node (2) or following interval (4).
+  defp pack_days(s) do
+    last = s.last_mjd - s.first_mjd
+
+    for i <- 0..last, into: <<>> do
+      b = min(i + 1, last)
+
+      flags =
+        for g <- 6..8 do
+          if i < b and elem(stencil(s, g, i, b, i > 0 and b < last), 1) == :cubic, do: 1, else: 0
+        end
+
+      [ut, pm, cp] = flags
+      {_, _, lod_source} = lod(s, i, i, tai_day(s, i))
+      rate_support = (i > 0 and observed?(s, i - 1)) or (i < last and observed?(s, i + 1))
+      node = if observed?(s, i) and lod_source == :observed and rate_support, do: 0, else: 2
+      interval = if observed?(s, i) and observed?(s, b), do: 0, else: 4
+
+      {dx, dy} =
+        if s.provenance.format == :finals1980, do: {0, 0}, else: {at(s, 3, i), at(s, 4, i)}
+
+      for v <- [
+            utc_day(s.first_mjd + i),
+            at(s, 9, i),
+            at(s, 0, i),
+            at(s, 1, i),
+            at(s, 2, i),
+            dx,
+            dy,
+            ut + node + interval,
+            pm,
+            cp
+          ],
+          into: <<>>,
+          do: <<v::float-native>>
     end
   end
 
@@ -591,7 +631,7 @@ defmodule Orbital.Astro.EarthOrientation.Series do
     end
   end
 
-  # Keep timeline.rs in sync. IlluminationBatchTest checks packed states byte for byte.
+  # Keep orbital_orientation in sync. IlluminationBatchTest checks packed states byte for byte.
   defp pair(s, k, i, :node, _), do: {at(s, k, i), 0.0}
 
   defp pair(s, k, i, :linear, {f, _, h, _}) do
