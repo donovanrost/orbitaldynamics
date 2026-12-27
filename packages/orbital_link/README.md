@@ -687,6 +687,10 @@ columns give lognormal fade depths below mean power for the **pupil**.
 | Sea-level HV 5/7 (R = 1.54) | 1.77 / 0.887 | 0.220 / 0.131 | 0.124 / 0.147 | 3.81 dB | 4.93 dB | 1.12 dB |
 | Strong ground layer (R = 5.04) | 3.13 / 1.205 | 0.206 / 0.0444 | 0.066 / 0.037 | 2.20 dB | 4.78 dB | 2.58 dB |
 
+The tables retain the original estimates. With a 4.096 m window
+(768 paired draws), the strong case gave point SI of 3.00 and clear
+40 cm SI of 0.202, for 2.53 dB of extra reserve instead of 2.58 dB.
+
 For HV the high modeled A partly offsets the point error. For the
 seven-layer strong profile the model also averages away too much
 power variation. Its lowest layer has vertical integrated Cn² of
@@ -706,6 +710,11 @@ again applies to the clear 40 cm pupil.
 | HV 12°, 1550 nm | 1.11 | 1.236 / 0.750 | 0.150 / 0.102 | 0.72 dB |
 | Half strength 10°, 1550 nm | 3.02 | 3.100 / 1.110 | 0.211 / 0.0698 | 2.07 dB |
 | Weaker ground 10°, 850 nm | 2.98 | 3.135 / 1.107 | 0.199 / 0.102 | 1.34 dB |
+
+Across these cases (8–12°, R ≈ 1.1–5.0, 40 cm clear pupil, 850 and
+1550 nm), the extra 1% reserve ranged from 0.72 to 2.58 dB. It generally
+grew with R, but the profile and wavelength also varied. These examples
+do not quantify the reserve below 8° or for other pupils.
 
 To stress-test a similar link, increase the required margin by the
 last column for the stated case and recompute service. The calculation
