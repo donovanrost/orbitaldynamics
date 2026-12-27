@@ -417,7 +417,9 @@ quantum efficiency. The supported `detector` values are
   This flags a model limit, not a prediction of hardware saturation.
   The scalar mode reports `saturated: true` and `:infinity` for required
   power. A saturated fallback mode has zero rate, unit outage, the margin
-  floor less reserve and packed `required_w` of −1.
+  floor less reserve and packed `required_w` of −1. Saturation onset and
+  recovery are resolved only to the grid step, even when the interpolated
+  margin places a crossing inside that step.
 * `{:curve, watts}` or `{:curve, [{background_w, required_w}, ...]}`
   uses measured sensitivity. Supply increasing background values from
   zero through the maximum, with positive nondecreasing required watts.
