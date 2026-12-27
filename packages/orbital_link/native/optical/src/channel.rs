@@ -467,6 +467,12 @@ impl Sample<'_> {
     }
 }
 
+pub(super) const RULE: [(f64, f64); 4] = [
+    (0.1834346424956498, 0.362683783378362),
+    (0.525532409916329, 0.3137066458778873),
+    (0.7966664774136267, 0.2223810344533745),
+    (0.9602898564975363, 0.1012285362903763),
+];
 // Composite Gauss-Legendre integration in standard normal coordinates.
 fn normal_integral(l: f64, h: f64, f: impl Fn(f64) -> f64) -> f64 {
     let n = ((h - l) / 1.5).ceil() as usize;
@@ -481,12 +487,6 @@ fn normal_integral(l: f64, h: f64, f: impl Fn(f64) -> f64) -> f64 {
 }
 
 pub(super) fn integral(l: f64, h: f64, f: impl Fn(f64) -> f64) -> f64 {
-    const RULE: [(f64, f64); 4] = [
-        (0.1834346424956498, 0.362683783378362),
-        (0.525532409916329, 0.3137066458778873),
-        (0.7966664774136267, 0.2223810344533745),
-        (0.9602898564975363, 0.1012285362903763),
-    ];
     let half = (h - l) / 2.;
     let mid = l + half;
     RULE.iter()

@@ -1,5 +1,7 @@
 // Gaussian pupil, Kolmogorov phase screens. Distances in the pupil are
 // normalized by W, the 1/e amplitude radius. See the package README.
+#[path = "projection.rs"]
+mod projection;
 use crate::channel::{Input, BRACKET};
 use std::f64::consts::PI;
 use std::sync::LazyLock;
@@ -269,6 +271,7 @@ impl Grid {
                 cells.push(free);
                 continue;
             }
+            let projected = (input.mode == 3).then(|| projection::partition(strength));
             for i in 0..=POINTS {
                 let k = kernels[i + SHIFT as usize];
                 let adaptive = input.mode == 2;
@@ -288,8 +291,18 @@ impl Grid {
                 } else {
                     tilt * residual(k.tilt)
                 };
-                let beam = if !adaptive {
-                    Beam { jitter, ..free }
+                let beam = if let Some((core, halo)) = projected {
+                    // Independent Gaussian jitter on a tilt-removed beam does
+                    // not reproduce the free OTF. Interpolate by the residual
+                    // tilt fraction for continuity at zero controller gain.
+                    let f = residual(k.tilt).min(1.);
+                    let f = if i == POINTS { 0. } else { f };
+                    Beam {
+                        core: core + f * (free.core - core),
+                        halo: halo + f * (free.halo - halo),
+                        jitter,
+                        ..free
+                    }
                 } else if i == POINTS || strength == 0. {
                     Beam::VACUUM
                 } else {
