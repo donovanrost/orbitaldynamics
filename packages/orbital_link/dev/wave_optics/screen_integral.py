@@ -1,7 +1,11 @@
 """Gaussian Kolmogorov screen, Goodman & Narayan (2006), Eqs. 7–10 at eta=0."""
 
+import ast
+from pathlib import Path
+
 import numpy as np
 from numpy.polynomial.legendre import leggauss
+from scipy.interpolate import CubicSpline
 from scipy.special import gamma, j1
 
 alpha = 5 / 3
@@ -109,18 +113,67 @@ def check(refine):
         )
 
 
+def compare(table, profile):
+    """Evaluate both SI laws on the slant geometry printed by downlink."""
+    wavelength, data = Path(profile).read_text().strip().split(" ", 1)
+    layers, pupils = map(ast.literal_eval, data.replace("] [", "]|[").split("|"))
+    k = 2 * np.pi / float(wavelength)
+    z, strength = np.array(layers).T
+    r = 2.25 * k ** (7 / 6) * strength * z ** (5 / 6)
+    R = r.sum()
+    with np.load(table) as archive:
+        q = archive["q"]
+        grid = archive["R"]
+        if not grid[0] <= R <= grid[-1]:
+            raise ValueError("profile outside development table")
+        total = CubicSpline(np.log(grid), archive["first"] + archive["rest"])(np.log(R))
+    linear = C * q ** (-alpha) * (1 - fresnel(q)) / weak
+    linear /= integrate(q, linear)
+    large, small = 1 + 1.11 * R**1.2, 1 + 0.69 * R**1.2
+    print("R", R)
+    print("diameter obstruction extended_SI screen_mixture_SI")
+
+    def evaluate(diameter, obstruction):
+        x = q[None, :] * (diameter * np.sqrt(k / (4 * z)))[:, None]
+
+        def average(scale):
+            return (r / R) @ pupil(x * scale, obstruction) if diameter else 1.0
+
+        filtered = 0.49 * average(large ** (-0.5)) / large ** (7 / 6) + 0.51 * average(
+            small**0.5
+        ) / small ** (5 / 6)
+        print(
+            diameter,
+            obstruction,
+            np.expm1(R * integrate(q, linear * filtered)),
+            integrate(q, total * average(1)),
+        )
+
+    for diameter, obstruction in [(0.0, 0.0), *pupils]:
+        evaluate(diameter, obstruction)
+
+
 if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--compare",
+        nargs=2,
+        metavar=("TABLE", "PROFILE"),
+        help="compare laws using an existing archive and example stderr",
+    )
+    mode.add_argument(
         "--refine",
         action="store_true",
         help="increase radial and angular orders and extent",
     )
-    parser.add_argument("--table", help="save development spectra as a NumPy archive")
+    mode.add_argument("--table", help="save development spectra as a NumPy archive")
     args = parser.parse_args()
-    if args.table:
+    if args.compare:
+        compare(*args.compare)
+    elif args.table:
         R = np.geomspace(0.01, 20, 81)
         q, first, rest = spectrum(R)
         np.savez(args.table, R=R, q=q, first=first, rest=rest)

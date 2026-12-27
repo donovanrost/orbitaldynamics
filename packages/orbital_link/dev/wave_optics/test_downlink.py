@@ -1,11 +1,15 @@
 """Offline checks for the downlink example's Python analysis tools."""
 
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 
 from downlink_stats import estimates
-from screen_integral import C, alpha, fresnel, integrate, pupil, spectrum, weak
+from screen_integral import C, alpha, compare, fresnel, integrate, pupil, spectrum, weak
 
 
 class DownlinkTest(unittest.TestCase):
@@ -26,6 +30,29 @@ class DownlinkTest(unittest.TestCase):
             self.assertAlmostEqual(
                 (shifted - value["SI"][0]) / step, influence["SI"][i, 0], places=5
             )
+
+    def test_coincident_screens(self):
+        with TemporaryDirectory() as directory:
+            table = Path(directory) / "test.npz"
+            info = Path(directory) / "path.info"
+            q = np.geomspace(0.001, 100, 256)
+            R = np.array([0.1, 10.0])
+            first = R[:, None] * np.exp(-q) * q
+            np.savez(table, q=q, R=R, first=first, rest=first)
+
+            def evaluate(layers):
+                info.write_text(f"1.55e-6 {layers} [(0.2, 0.3)]")
+                out = StringIO()
+                with redirect_stdout(out):
+                    compare(table, info)
+                return np.loadtxt(StringIO(out.getvalue()), skiprows=2)
+
+            np.testing.assert_allclose(
+                evaluate([(10000.0, 1e-12)]),
+                evaluate([(10000.0, 3e-13), (10000.0, 7e-13)]),
+            )
+            with self.assertRaises(ValueError):
+                evaluate([(10000.0, 1e-9)])
 
     def test_screen_limits(self):
         q, first, rest = spectrum([0.1, 4, 1000])
