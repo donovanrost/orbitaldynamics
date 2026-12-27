@@ -90,9 +90,17 @@ fn nodes(lo: f64, hi: f64, n: usize) -> Vec<(f64, f64)> {
 
 pub(super) fn partition(s: f64) -> (f64, f64) {
     static TABLE: LazyLock<Vec<(f64, f64)>> = LazyLock::new(projected);
+    if s == 0. {
+        return (1., 1.);
+    }
     let x = s.ln() / STEP;
     if x < -64. {
-        return ((-s * (MOMENT - T)).exp(), 0.);
+        // The diffuse peak starts at second order. Continue the
+        // tabulated halo width linearly in strength at the weak end.
+        return (
+            (-s * (MOMENT - T)).exp(),
+            (TABLE[1].1 * s * 8_f64.exp()).max(1e-15),
+        );
     }
     if x > 160. {
         return (0., super::peak(s, 0., &[]));

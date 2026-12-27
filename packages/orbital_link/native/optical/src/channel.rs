@@ -217,7 +217,7 @@ impl Channel {
                 paa,
                 4. * (p.sigma / d).powi(2),
                 p.policy,
-                bias == 0.,
+                (residual == 0.).then_some(2. * (bias / d).powi(2)),
             ) else {
                 return Ok(None);
             };

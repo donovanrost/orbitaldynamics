@@ -290,10 +290,11 @@ mod tests {
 
     #[test]
     fn prepared_and_direct_joint_laws_agree() {
-        for (core, halo, j, v) in [
-            (0.9, 0.02, 0.12, 0.24),
-            (0.25, 0.07, 1., 0.12),
-            (0., 0.06, 0.2, 0.4),
+        for (core, halo, j, v, bias) in [
+            (0.9, 0.02, 0.12, 0.24, 0.),
+            (0.25, 0.07, 1., 0.12, 0.),
+            (0., 0.06, 0.2, 0.4, 0.),
+            (0.01, 0.003, 35., 0.002, 0.036),
         ] {
             let l = Law::new(
                 Beam {
@@ -302,7 +303,7 @@ mod tests {
                     ..Beam::VACUUM
                 },
                 j,
-                0.,
+                bias,
                 v,
             );
             let curve = Curve::new(l, 0.001).unwrap();

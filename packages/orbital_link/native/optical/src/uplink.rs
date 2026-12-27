@@ -348,7 +348,7 @@ impl Grid {
         paa: f64,
         mechanical: f64,
         policy: f64,
-        centered: bool,
+        fixed_bias: Option<f64>,
     ) -> Option<(Beam, Option<Lookup<'_>>)> {
         if self.stride > 1 && paa > MAX_PAA {
             return None;
@@ -383,7 +383,7 @@ impl Grid {
         } else {
             weights(x - j as f64 - 1.)
         };
-        let mut lookup = centered.then(Lookup::new);
+        let mut lookup = fixed_bias.map(|_| Lookup::new());
         let mut out = Beam {
             core: 0.,
             halo: 0.,
@@ -402,7 +402,12 @@ impl Grid {
                     let slot = &self.cache[start + k];
                     if let Some(c) = slot.get_or_init(|| {
                         Curve::new(
-                            Law::new(v, v.jitter + mechanical, 0., self.variances[i + r]),
+                            Law::new(
+                                v,
+                                v.jitter + mechanical,
+                                fixed_bias.unwrap_or_default(),
+                                self.variances[i + r],
+                            ),
                             policy,
                         )
                     }) {

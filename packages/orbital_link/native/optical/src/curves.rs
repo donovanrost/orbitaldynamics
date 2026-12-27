@@ -1,4 +1,4 @@
-// Prepared centered-tracking CDFs. Accumulate the distribution of log X
+// Prepared constant-bias CDFs. Accumulate the distribution of log X
 // once, then convolve with the Gaussian log-amplitude law. Cache only
 // elevation / point-ahead nodes actually touched by a link.
 use super::Law;
@@ -42,7 +42,7 @@ fn bessel(x: f64) -> f64 {
 pub struct Curve {
     start: f64,
     scale: f64,
-    values: Vec<f64>,
+    values: Box<[f32]>,
     quantile: f64,
 }
 
@@ -56,24 +56,30 @@ impl Curve {
         if i >= self.values.len() - 2 {
             return 1.;
         }
-        cubic(&self.values[i - 1..], x - i as f64)
+        cubic(
+            &std::array::from_fn::<_, 4, _>(|k| self.values[i - 1 + k] as f64),
+            x - i as f64,
+        )
     }
 
     pub fn new(l: Law, p: f64) -> Option<Self> {
         let std = l.v.sqrt();
         let width = l.log_variance.sqrt();
+        // Limit the grid extent and the number of offset panels. Very
+        // small tail probabilities need more precision than this table.
         if (p > 0. && p < 1e-4)
             || std < 0.015
-            || width > 8. * std
-            || l.j > 6. * std
+            || width > 64. * std
+            || l.j > 256.
+            || l.j * l.beam.halo > 12.
             || l.v > 16.
-            || l.bias != 0.
+            || l.bias > 4.
         {
             return None;
         }
         let scale = SCALE / std;
         // Gaussian padding beyond the part of the CDF used for inversion.
-        let left = (scale * (12. * width + 12.)).min(2400.).ceil() as usize;
+        let left = (scale * (12. * width + 12.)).ceil() as usize;
         let right = (scale * 10. * width).ceil() as usize + HALF;
         let mut mass = vec![0.; left + right + 1];
         let center = left as f64 - scale * l.mean.ln();
@@ -94,9 +100,6 @@ impl Curve {
                 add(a, weight);
                 return;
             }
-            // Change variable to log radius near zero. In the body of
-            // the Rice density resolve both its unit width and the width
-            // of the smoothing kernel in log power.
             if b > 12. && b * std > 6. {
                 // Standard-normal quadrature in r-b with the residual
                 // Rice factor. The omitted r<0 tail is negligible here.
@@ -106,26 +109,23 @@ impl Curve {
                 }
                 return;
             }
-            let mut r = b + 8.;
-            // Discard only a disk with probability below 5e-12.
+            // Trapezoids in log radius. Resolve both the unit-width
+            // density around b and the Gaussian smoothing in log power.
+            let step = (0.45 * std).min(0.65 / (b + 2.));
+            let factor = (-step).exp();
+            let mut u = b + 8.;
             let end = (b - 8.).max(3e-6);
-            let step = (-std.min(1.) * 1.5).exp();
-            while r > end {
-                let lo = (r - 2.5).max(r * step).max(end);
-                let half = (r - lo) * 0.5;
-                for (x, w) in RULE {
-                    for u in [r - half * (1. - x), r - half * (1. + x)] {
-                        let m =
-                            weight * half * w * u * (-0.5 * (u - b).powi(2)).exp() * bessel(b * u);
-                        add(d + 2. * u.ln() - 2_f64.ln(), m);
-                    }
-                }
-                r = lo;
+            let mut power = d + 2. * u.ln() - 2_f64.ln();
+            while u > end {
+                let m = weight * step * u * u * (-0.5 * (u - b).powi(2)).exp() * bessel(b * u);
+                add(power, m);
+                u *= factor;
+                power -= 2. * step;
             }
         };
-        if l.j == 0. {
-            offset(0., 1.);
-        } else if l.j <= 0.43 * std && l.j <= 0.65 {
+        if l.j < 1e-28 {
+            offset(l.bias, 1.);
+        } else if l.bias == 0. && l.j <= 0.43 * std && l.j <= 0.65 {
             let rule = if l.j <= 0.21 * std && l.j <= 0.25 {
                 LAGUERRE_4
             } else {
@@ -135,16 +135,30 @@ impl Curve {
                 offset(l.j * x, w);
             }
         } else {
-            let mut r = 0.;
-            while r < 8. {
-                let end = (r + 2_f64).min((r * r + 7. * std / l.j).sqrt()).min(8.);
-                let half = (end - r) / 2.;
-                for (x, w) in RULE {
-                    for u in [r + half * (1. - x), r + half * (1. + x)] {
-                        offset(l.j * u * u / 2., half * w * u * (-u * u / 2.).exp());
+            // Integrate the offset in units of its per-axis deviation.
+            // Deep in the halo only h*t changes the power scale. In the
+            // crossover the speckle itself broadens the conditional law.
+            let bias = (2. * l.bias / l.j).sqrt();
+            let mut x = -bias.min(8.);
+            while x < 8. {
+                let r = bias + x;
+                let t = l.j * r * r / 2.;
+                let log_ratio = ((1. - c) * h).ln() - c.ln() + t * (1. - h);
+                let blur = std.max((0.5 * log_ratio).exp().min(1.));
+                let slope = if log_ratio > 14. { h } else { 1. };
+                let step = 7. * blur / (l.j * slope);
+                let end = (x + 2.).min(x + step / ((r * r + step).sqrt() + r)).min(8.);
+                let half = (end - x) / 2.;
+                for (v, w) in RULE {
+                    for y in [x + half * (1. - v), x + half * (1. + v)] {
+                        let u = bias + y;
+                        offset(
+                            l.j * u * u / 2.,
+                            half * w * u * (-y * y / 2.).exp() * bessel(bias * u),
+                        );
                     }
                 }
-                r = end;
+                x = end;
             }
         }
         let mut values = vec![0.; mass.len()];
@@ -162,30 +176,44 @@ impl Curve {
                 }
             }
         }
-        let mut curve = Self {
-            start: left as f64 + scale * l.v / 2.,
-            scale: width * scale,
-            values,
-            quantile: 0.,
-        };
+        let start = left as f64 + scale * l.v / 2.;
+        let mut quantile = 0.;
         if p > 0. {
-            let i = curve.values.partition_point(|&v| v < p);
-            if i <= HALF + 2 || i + 2 >= curve.values.len() {
+            let i = values.partition_point(|&v| v < p);
+            if i <= HALF + 2 || i + 2 >= values.len() {
                 return None;
             }
             let mut low = 0.;
             let mut high = 1.;
             for _ in 0..24 {
                 let x = (low + high) / 2.;
-                if cubic(&curve.values[i - 2..], x) < p {
+                if cubic(&values[i - 2..], x) < p {
                     low = x;
                 } else {
                     high = x;
                 }
             }
-            curve.quantile = (i as f64 - 1. + low - curve.start) / curve.scale;
+            quantile = (i as f64 - 1. + low - start) / (width * scale);
         }
-        Some(curve)
+        // Keep at most 352 probabilities per cell. Invert before trimming
+        // and decimating so allocation retains full quadrature precision.
+        let first = values.partition_point(|&v| v < 1e-9).saturating_sub(3);
+        let last = (values.partition_point(|&v| v < 1. - 1e-8) + 3).min(values.len());
+        if last < first + 4 {
+            return None;
+        }
+        let stride = (last - first).div_ceil(352).max(1);
+        let values = values[first..last]
+            .iter()
+            .step_by(stride)
+            .map(|&x| x as f32)
+            .collect();
+        Some(Self {
+            start: (start - first as f64) / stride as f64,
+            scale: width * scale / stride as f64,
+            values,
+            quantile,
+        })
     }
 }
 
