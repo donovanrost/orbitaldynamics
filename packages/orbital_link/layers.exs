@@ -8,6 +8,7 @@
   {:radio_path, paths: ["orbital/link/radio_path"]},
   {:transmission, paths: ["orbital/link/transmission"]},
   {:capacity, paths: ["orbital/link/capacity"]},
+  {:optical, paths: ["orbital/link/optical"]},
   # Activities, timelines, communications, policy and resource planning artifacts.
   {:ops_planning,
    [
