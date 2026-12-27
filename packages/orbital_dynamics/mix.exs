@@ -53,6 +53,7 @@ defmodule OrbitalDynamics.MixProject do
       {:orbital_coverage, path: "../orbital_coverage"},
       {:orbital_deployment, path: "../orbital_deployment"},
       {:orbital_lifetime, path: "../orbital_lifetime"},
+      {:orbital_radiation, path: "../orbital_radiation"},
       {:orbital_estimation_study, path: "../orbital_estimation_study"},
       {:orbital_estimation, path: "../orbital_estimation"},
       {:orbital_events, path: "../orbital_events"},

@@ -221,3 +221,11 @@ directions are nearly parallel, both radial from the shadow axis.
 | Cone | 0 | 510 | 0.5000 | 0.4525–0.5673 | 6.5e-06 | 1.087 | 0.916–1.147 |
 | Cone | 1 | 838 | 0.8413 | 0.7924–0.8774 | 6.5e-06 | 1.450 | 1.385–1.539 |
 | Zenith control | -1 | 112 | 0.1587 | 0.0791–0.1520 | 0.684 | 0.285 | — |
+
+## Environment thresholds
+
+`Orbital.Events.EventDetectors.Thresholds.environment/4` shifts an unconditioned
+`EventSearch.Function` by a threshold in the function's units. It preserves
+the scalar and batch paths and records provider assumptions. A bracket may
+contain a discontinuous threshold transition. See the
+[radiation example](../orbital_radiation/README.md#high-flux-windows).
