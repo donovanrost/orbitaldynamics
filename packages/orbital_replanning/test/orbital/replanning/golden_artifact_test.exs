@@ -221,7 +221,7 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
 
     assert %{
              "schema_contract" => "relay_data_path_summary.v1",
-             "model" => "artifact_only_relay_data_path_summary",
+             "model" => "assigned_relay_data_path_summary",
              "source" => "relay_ops",
              "route_count" => 2,
              "relay_route_count" => 1,
@@ -236,15 +236,15 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
              "maximum_latency_s" => 500.0,
              "maximum_latency_limit_s" => 300.0,
              "route_ids" => [
-               "relay_data_path:sat_a:downlink_1:ab8c12a72216",
+               "relay_data_path:sat_a:downlink_1:35927a1e442a",
                "route_direct"
              ],
              "route_ids_by_risk_status" => %{
                "high" => ["route_direct"],
-               "nominal" => ["relay_data_path:sat_a:downlink_1:ab8c12a72216"]
+               "nominal" => ["relay_data_path:sat_a:downlink_1:35927a1e442a"]
              },
              "row_route_ids" => [
-               "relay_data_path:sat_a:downlink_1:ab8c12a72216",
+               "relay_data_path:sat_a:downlink_1:35927a1e442a",
                "route_direct"
              ],
              "row_custody_statuses" => ["confirmed", "missing_ack"],
@@ -255,19 +255,17 @@ defmodule Orbital.Replanning.GoldenArtifactTest do
                ["custody_missing_ack", "latency_exceeds_limit", "operator review queued"]
              ],
              "model_limits" => [
-               "artifact_level_relay_data_path_summary",
-               "no_crosslink_visibility_model",
-               "no_relay_scheduling",
+               "independent_route_evaluation",
                "no_custody_acknowledgement_delivery",
                "no_provider_reservation",
                "no_schedule_mutation"
              ],
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_relay_scheduling_or_schedule_mutation",
+               "execution_boundary" => "independent_routes_no_schedule_mutation",
                "operator_authority" => "not_granted_by_summary",
                "provider_reservation" => "not_performed",
                "custody_acknowledgement_delivery" => "not_performed",
-               "crosslink_visibility_model" => "not_evaluated"
+               "crosslink_visibility_model" => "assigned_directed_service"
              }
            } == relay_data_path_summary_surface(summary)
   end

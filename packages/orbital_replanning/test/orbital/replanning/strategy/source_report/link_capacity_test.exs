@@ -603,7 +603,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.LinkCapacityTest do
       %{
         "schema_contract" => "relay_data_path_summary.v1",
         "schema_version" => 1,
-        "model" => "artifact_only_relay_data_path_summary",
+        "model" => "assigned_relay_data_path_summary",
         "source" => "campaign_planner_test.#{prefix}.relay_data_path_summary",
         "route_count" => 1,
         "relay_route_count" => 0,
@@ -621,7 +621,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.LinkCapacityTest do
         "route_ids_by_risk_status" => %{"high" => [route_id]},
         "route_ids_by_ground_station_id" => %{station_id => [route_id]},
         "assumptions" => %{
-          "execution_boundary" => "artifact_only_no_relay_scheduling_or_schedule_mutation",
+          "execution_boundary" => "independent_routes_no_schedule_mutation",
           "provider_reservation" => "not_performed",
           "operator_authority" => "not_granted_by_summary"
         },
@@ -706,7 +706,7 @@ defmodule Orbital.Replanning.Strategy.SourceReport.LinkCapacityTest do
              "feedback_scope" => "link_capacity",
              "trust_boundary" => "direct_relay_boundary",
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_relay_scheduling_or_schedule_mutation",
+               "execution_boundary" => "independent_routes_no_schedule_mutation",
                "provider_reservation" => "not_performed",
                "operator_authority" => "not_granted_by_summary"
              }

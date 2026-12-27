@@ -232,4 +232,65 @@ defmodule Orbital.Contacts.NetworkTest do
 
     assert Enum.max(scores) - greedy == 2
   end
+
+  test "a named chain distinguishes missing service, denied terminals and insufficient volume" do
+    alias Orbital.Contacts.ContactPlanning.{LinkCapacity, RelayDataPath}
+    links = [edge("a", "b", 1, 1), N.link("down", "b", "g", :rf, [{0, 100, 1, 1}])]
+    caps = limits(~w(a b g))
+    plan = N.assign(links, caps)
+    blocked = N.assign(links, caps, fixed: [])
+
+    route = %{
+      source_spacecraft_id: "a",
+      relay_chain_spacecraft_ids: ["b"],
+      ground_station_id: "g",
+      ground_downlink_contact_id: "down",
+      release_s: 0,
+      bits: 10,
+      latency_limit_s: 20,
+      latency_s: 1,
+      latency_status: "within_limit",
+      risk_status: "nominal"
+    }
+
+    assert_raise ArgumentError, fn -> LinkCapacity.relay_data_path_summary([route]) end
+
+    assert_raise ArgumentError, fn ->
+      LinkCapacity.relay_data_path_summary([Map.delete(route, :bits)], network: plan)
+    end
+
+    for {p, r, status, ids} <- [
+          {blocked, route, "unassigned", []},
+          {plan, %{route | bits: 75}, "insufficient_capacity", ["ab"]},
+          {plan, %{route | ground_downlink_contact_id: "other"}, "missing_service", ["ab"]},
+          {plan, route, "delivered", ["ab", "down"]}
+        ] do
+      summary = LinkCapacity.relay_data_path_summary([r], network: p)
+      [row] = summary["rows"]
+      assert row["delivery_status"] == status
+      assert row["risk_status"] == "high"
+      assert row["hop_contact_ids"] == ids
+      assert RelayDataPath.replay([row], source: summary["source"]) == summary
+      assert {:ok, _} = Orbital.Artifact.Catalog.validate(summary)
+      bad = put_in(summary, ["rows", Access.at(0), "delivered_bits"], 123)
+      assert {:error, _} = Orbital.Artifact.Catalog.validate(bad)
+
+      if status == "delivered" do
+        assert row["latency_s"] == 22 and row["latency_status"] == "exceeds_limit"
+      else
+        refute Map.has_key?(row, "latency_s")
+      end
+    end
+  end
+
+  test "later contacts can overtake earlier ones and deadlines include processing" do
+    p =
+      N.assign([N.link("b", "x", "y", :optical, [{0, 2, 1, 50}, {2, 5, 1, 1}])], limits(~w(x y)))
+
+    [r] = N.deliver(p, [flow("x", "y", 1, deadline_s: 5)], processing_s: 1)
+    assert r.last_arrival_s == 5
+    assert hd(hd(r.bundles).hops).start_s == 2
+    [late] = N.deliver(p, [flow("x", "y", 1, deadline_s: 4)], processing_s: 1)
+    assert late.delivered_bits == 0
+  end
 end

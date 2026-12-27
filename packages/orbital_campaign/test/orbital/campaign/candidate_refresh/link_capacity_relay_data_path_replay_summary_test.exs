@@ -42,7 +42,7 @@ defmodule Orbital.Campaign.CandidateRefresh.LinkCapacityRelayDataPathReplaySumma
                  "count" => 4,
                  "row_count" => 8,
                  "source_summary_model_counts" => %{
-                   "artifact_only_relay_data_path_summary" => 4
+                   "assigned_relay_data_path_summary" => 4
                  },
                  "source_summary_schema_contract_counts" => %{
                    "relay_data_path_summary.v1" => 4
@@ -259,7 +259,7 @@ defmodule Orbital.Campaign.CandidateRefresh.LinkCapacityRelayDataPathReplaySumma
     %{
       "schema_contract" => "relay_data_path_summary.v1",
       "schema_version" => 1,
-      "model" => "artifact_only_relay_data_path_summary",
+      "model" => "assigned_relay_data_path_summary",
       "source" => "relay_ops",
       "route_count" => 2,
       "relay_route_count" => 1,
@@ -289,8 +289,8 @@ defmodule Orbital.Campaign.CandidateRefresh.LinkCapacityRelayDataPathReplaySumma
         "dss_35" => ["route_direct"]
       },
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_relay_scheduling_or_schedule_mutation",
-        "crosslink_visibility_model" => "not_evaluated",
+        "execution_boundary" => "independent_routes_no_schedule_mutation",
+        "crosslink_visibility_model" => "assigned_directed_service",
         "custody_acknowledgement_delivery" => "not_performed",
         "provider_reservation" => "not_performed",
         "operator_authority" => "not_granted_by_summary"

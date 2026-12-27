@@ -159,7 +159,7 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity do
         :station_reservation_identity_capacity_context,
         :link_capacity_summary_row_derived_counts,
         :link_capacity_row_count_list_consistency,
-        :artifact_only_relay_data_path_summary,
+        :assigned_relay_data_path_summary,
         :relay_data_path_row_derived_counts,
         :relay_data_path_custody_latency_risk_routing,
         :relay_data_path_generated_route_id_invariant
@@ -174,6 +174,10 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity do
           "relay_chain_spacecraft_ids",
           "ground_station_id",
           "ground_downlink_contact_id",
+          "release_s",
+          "bits",
+          "delivery_status",
+          "hop_contact_ids",
           "latency_s",
           "latency_limit_s",
           "product_ids",
@@ -767,12 +771,10 @@ defmodule Orbital.Contacts.ContactPlanning.LinkCapacity do
     do: raise(ArgumentError, "candidates and selected contacts must be lists")
 
   @doc """
-  Builds an artifact-only relay/store-and-forward data-path summary.
-
-  The summary preserves source spacecraft, relay chain, ground downlink,
-  custody, latency, and risk evidence without modeling crosslink visibility,
-  reserving provider contacts, delivering custody acknowledgements, or mutating
-  schedules.
+  Evaluate each declared relay chain independently against an assigned
+  `:network` plan. Supply `release_s`, `bits` and the exact ground contact.
+  Direct downlinks may carry their own latency without a plan. Custody and
+  provider reservations remain external.
   """
   def relay_data_path_summary(routes, opts \\ [])
 

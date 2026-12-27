@@ -1960,7 +1960,7 @@ defmodule Orbital.Replanning.CampaignPlanner.RepairCandidateRefreshSourceReports
              "subject_id" => "dss_14",
              "ground_station_id" => "dss_14",
              "source_link_capacity" => %{
-               "route_id" => "relay_data_path:sat_a:downlink_1:ab8c12a72216",
+               "route_id" => "relay_data_path:sat_a:downlink_1:35927a1e442a",
                "source_spacecraft_id" => "sat_a",
                "relay_chain_spacecraft_ids" => ["relay_2", "relay_1"],
                "ground_downlink_contact_id" => "downlink_1",
@@ -1973,8 +1973,7 @@ defmodule Orbital.Replanning.CampaignPlanner.RepairCandidateRefreshSourceReports
                  "route_count" => 2,
                  "relay_route_count" => 1,
                  "assumptions" => %{
-                   "execution_boundary" =>
-                     "artifact_only_no_relay_scheduling_or_schedule_mutation",
+                   "execution_boundary" => "independent_routes_no_schedule_mutation",
                    "provider_reservation" => "not_performed",
                    "operator_authority" => "not_granted_by_summary"
                  }

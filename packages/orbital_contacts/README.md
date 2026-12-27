@@ -4,6 +4,102 @@ Namespace `Orbital.Contacts`.
 
 Ground network and contact planning: station calendar (reservations, holds, counteroffers), contact filtering, contention, allocation, intent, command windows, link capacity and the relay data path, with their artifact specs.
 
+## Network
+
+`Orbital.Contacts.Network` assigns terminals to candidate links and routes
+over the assigned intervals. An application with both packages can stream
+[packed crosslink geometry](../orbital_events/README.md) into the optical
+budget. Use stable string identifiers and seconds on one common time axis.
+
+```elixir
+alias Orbital.Contacts.Network
+alias Orbital.Events.Crosslink
+
+# tracks maps spacecraft ids to packed tracks on a shared grid.
+# budget is a prepared Orbital.Link.Optical model.
+optical =
+  Crosslink.fleet(geometry, tracks, sky, columns: Network.columns(budget), concurrency: 4)
+  |> Network.optical(budget, concurrency: 4)
+
+downlink = Network.rf(contact, range_km: 1200)
+pools = Map.new(tracks, fn {id, _} -> {id, %{optical: 2, rf: 1}} end)
+pools = Map.put(pools, "gateway", %{rf: 1})
+plan = Network.assign(Stream.concat(optical, [downlink]), pools,
+  acquisition_s: 5, bonus_ratio: 0.1)
+
+Network.timeline(plan) |> Enum.take(10)
+Network.path(plan, 60, "a", ["gateway"], metric: :widest, processing_s: 0.002)
+snapshots = Network.snapshots(plan, 0..3600//10, ["gateway"], sources: ["a"])
+Network.at(snapshots, 6, "a")
+
+Network.deliver(plan, [%{id: "image", source: "a", destinations: ["gateway"],
+  release_s: 30, deadline_s: 3600, bits: 80_000_000, bundle_bits: 1_000_000}])
+```
+
+For asymmetric terminals supply `{ab_model, ba_model}` or a function from
+the ordered pair to models. Request the union of their columns. Rate segments
+use scheduled net bits/s. Each direction uses the maximum sampled one-way
+light time over the segment and its interpolation brackets. This bounds the
+linear sample interpolant, with no guarantee on unsampled extrema. RF uses
+bound pass segments or the supported point rate. Supply `light_s` or
+`range_km` when the evidence lacks a slant range. For an external plan use
+`Network.link("ab", "a", "b", :optical, [{0, 60, 1.0e9, 0.01}])` with
+an optional reverse segment list. The tuple contains start, exclusive end,
+rate and light time. Use one id per physical link, with sorted disjoint
+segments in each direction. Gaps in both directions release the pair.
+
+### Assignment and routing conventions
+
+* Separate optical and RF pools default to zero units. A duplex pair holds
+  one unit at each end, including during acquisition. `fixed: [{"a", "b"}]`
+  restricts optical pairs in either orientation. Greedy assignment processes
+  simultaneous changes together. The score is the sum of current directed
+  rates times the link's `weights` entry (default one). A challenger must
+  strictly exceed the weakest incumbent at each saturated endpoint after
+  multiplying the incumbent by `1 + bonus_ratio` and adding `bonus_bps` and
+  `switch_penalty_bps`. Equal candidates prefer the smaller id. This local
+  policy can fall short of maximum-weight matching. Acquisition is paid once
+  per make. A make must leave positive service time. Use `rf_acquisition_s`
+  only for additional setup beyond any acquisition already in the RF budget.
+* Snapshot costs sum light time and processing seconds per hop. Widest paths
+  maximize the minimum rate, then minimize latency at that rate. A reverse
+  multi-sink search updates incoming edges between epochs and runs a latency
+  pass for each distinct optimal width. Results use 32 bytes per requested
+  source and epoch. Batch increasing epochs to bound output memory. Use
+  `path/5` to reconstruct a route at the source threshold. Following another
+  node's independently widest next hop can give a slower route.
+* Delivery searches future contacts with waiting. Each bundle serializes
+  continuously across adjacent rate intervals, incurs the largest light time
+  encountered, and finishes processing before forwarding. Only a successful
+  delivery books its actual transmission intervals. Each call starts with
+  empty reservations. Earlier release wins, then higher priority, then smaller
+  id. The final remainder may succeed even when full bundles miss the deadline.
+  Mean latency weights received bundles by bits. Completion latency requires
+  full delivery. Storage is unlimited. This is sequential planning with no
+  global flow optimization, custody transfer or protocol overhead.
+* The search uses spacecraft vertices and parallel contacts as in the
+  [contact multigraph approach](https://ntrs.nasa.gov/citations/20230007392).
+  The test uses [CCSDS 734.3-B-1, figures 3-2 through 3-4](https://ccsds.org/Pubs/734x3b1.pdf#page=20)
+  as a contact plan. Only forward contacts 1, 5, 9 and 11 have listed ranges.
+  Contacts 3 and 7 lack them. With zero processing, the derived arrivals via
+  1 and 9 or via 5 and 11 are 1520 and 1590 seconds plus last-hop serialization.
+  The test uses 1000 bytes at 1000 bytes/s. This is a routing example with
+  explicit reservations, without full SABR procedures.
+* `LinkCapacity.relay_data_path_summary(routes, network: plan)` evaluates each
+  declared chain independently with its exact ground contact. Supply
+  `release_s` and positive integer `bits`. A whole row travels as one bundle.
+  Rows report delivered bits, latency and ordered contact ids for successful
+  hops. Missing directed service, unassigned service and insufficient capacity
+  are distinct. A terminal conflict says nothing about geometric visibility.
+  Direct downlinks can carry their own latency without a plan. Use
+  `Network.deliver/3` for shared booking.
+
+The native kernels require Rust 1.91 or later and build through Mix. From
+`packages/orbital_dynamics`, run `mix run dev/network_bench.exs 100 8`.
+The arguments select fleet size (100 or 1000 for a day, 6 for a year) and
+worker count. Times inside workers overlap. The year joins five-day track
+chunks before one assignment and delivery sweep.
+
 ## Station height and visibility
 
 For Earth stations, supply `SurfaceSite.altitude_km` as height above the

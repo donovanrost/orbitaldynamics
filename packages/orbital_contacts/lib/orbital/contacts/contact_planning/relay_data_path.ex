@@ -2,12 +2,12 @@ defmodule Orbital.Contacts.ContactPlanning.RelayDataPath do
   @moduledoc false
 
   alias Orbital.Artifact.Encoding
+  alias Orbital.Contacts.Network
+  @service_fields ~w(release_s bits delivery_status delivered_bits hop_contact_ids)
 
   @schema_contract "relay_data_path_summary.v1"
   @model_limits [
-    "artifact_level_relay_data_path_summary",
-    "no_crosslink_visibility_model",
-    "no_relay_scheduling",
+    "independent_route_evaluation",
     "no_custody_acknowledgement_delivery",
     "no_provider_reservation",
     "no_schedule_mutation"
@@ -46,19 +46,36 @@ defmodule Orbital.Contacts.ContactPlanning.RelayDataPath do
   end
 
   def summary(routes, opts) when is_list(routes) and is_list(opts) do
+    build(routes, opts, Keyword.get(opts, :network))
+  end
+
+  def summary(_routes, _opts),
+    do: raise(ArgumentError, "relay data path routes must be a list")
+
+  @doc "Rebuild row-derived aggregates from recorded evidence, without planning new routes."
+  def replay(rows, opts), do: build(rows, opts, :replay)
+
+  defp build(routes, opts, plan) do
     source = opts |> Keyword.get(:source, "relay_data_path_inputs") |> to_string()
     default_latency_limit_s = opts |> Keyword.get(:latency_limit_s) |> Encoding.numeric_or_nil()
 
     rows =
       routes
       |> Enum.map(&Encoding.stringify_keys/1)
-      |> Enum.map(fn route -> relay_data_path_row(route, default_latency_limit_s) end)
+      |> Enum.map(fn route ->
+        relay_data_path_row(
+          route,
+          default_latency_limit_s,
+          plan,
+          Keyword.get(opts, :processing_s, 0)
+        )
+      end)
       |> Enum.sort_by(& &1["route_id"])
 
     %{
       "schema_contract" => @schema_contract,
       "schema_version" => 1,
-      "model" => "artifact_only_relay_data_path_summary",
+      "model" => "assigned_relay_data_path_summary",
       "source" => source,
       "route_count" => length(rows),
       "relay_route_count" => Enum.count(rows, &(&1["relay_hop_count"] > 0)),
@@ -81,8 +98,8 @@ defmodule Orbital.Contacts.ContactPlanning.RelayDataPath do
       "maximum_latency_limit_s" => relay_maximum_number(rows, "latency_limit_s"),
       "model_limits" => @model_limits,
       "assumptions" => %{
-        "execution_boundary" => "artifact_only_no_relay_scheduling_or_schedule_mutation",
-        "crosslink_visibility_model" => "not_evaluated",
+        "execution_boundary" => "independent_routes_no_schedule_mutation",
+        "crosslink_visibility_model" => "assigned_directed_service",
         "custody_acknowledgement_delivery" => "not_performed",
         "provider_reservation" => "not_performed",
         "operator_authority" => "not_granted_by_summary"
@@ -92,20 +109,64 @@ defmodule Orbital.Contacts.ContactPlanning.RelayDataPath do
     |> Encoding.compact_map()
   end
 
-  def summary(_routes, _opts),
-    do: raise(ArgumentError, "relay data path routes must be a list")
+  defp service(route, :replay, _, _, _), do: Map.take(route, @service_fields)
 
-  defp relay_data_path_row(route, default_latency_limit_s) do
+  defp service(route, plan, ids, ground, processing) do
+    cond do
+      length(ids) == 2 and (is_nil(plan) or not Map.has_key?(route, "bits")) ->
+        %{}
+
+      is_nil(plan) ->
+        raise ArgumentError, "relay chains require an assigned network"
+
+      true ->
+        release = route["release_s"]
+        bits = route["bits"]
+
+        unless is_number(release) and is_integer(bits) and bits > 0,
+          do: raise(ArgumentError, "release_s and positive integer bits required")
+
+        result = Network.chain(plan, ids, ground, release, bits, processing)
+
+        %{
+          "release_s" => release * 1.0,
+          "bits" => bits,
+          "delivery_status" => Atom.to_string(result.status),
+          "delivered_bits" => result.delivered_bits,
+          "hop_contact_ids" => Enum.map(result.hops, & &1.contact_id),
+          "latency_s" => result.latency_s
+        }
+    end
+  end
+
+  defp relay_data_path_row(route, default_latency_limit_s, plan, processing) do
     source_spacecraft_id = relay_source_spacecraft_id(route)
     ground_station_id = relay_ground_station_id(route)
     ground_downlink_contact_id = relay_ground_downlink_contact_id(route)
     relay_chain_spacecraft_ids = relay_chain_spacecraft_ids(route)
-    latency_s = relay_latency_s(route)
+    ids = [source_spacecraft_id | relay_chain_spacecraft_ids] ++ [ground_station_id]
+    evidence = service(route, plan, ids, ground_downlink_contact_id, processing)
+    latency_s = Map.get_lazy(evidence, "latency_s", fn -> relay_latency_s(route) end)
+
+    route =
+      if Map.has_key?(evidence, "latency_s"),
+        do: Map.drop(route, ~w(latency_status delivery_latency_status risk_status risk)),
+        else: route
+
+    route = Map.merge(route, evidence)
     latency_limit_s = relay_latency_limit_s(route, default_latency_limit_s)
     custody_status = relay_custody_status(route)
     latency_status = relay_latency_status(route, latency_s, latency_limit_s)
     risk_reasons = relay_risk_reasons(route, custody_status, latency_status)
     risk_status = relay_risk_status(route, custody_status, latency_status)
+    failed = evidence["delivery_status"] not in [nil, "delivered"]
+    risk_status = if failed, do: "high", else: risk_status
+
+    risk_reasons =
+      if failed,
+        do: Enum.sort(Enum.uniq([evidence["delivery_status"] | risk_reasons])),
+        else: risk_reasons
+
     product_ids = relay_stable_id_list(route, ["product_ids", "product_id"])
     collection_ids = relay_stable_id_list(route, ["collection_ids", "collection_id"])
 
@@ -136,6 +197,7 @@ defmodule Orbital.Contacts.ContactPlanning.RelayDataPath do
       "product_ids" => product_ids,
       "collection_ids" => collection_ids
     }
+    |> Map.merge(evidence)
     |> Encoding.compact_map()
   end
 
@@ -171,6 +233,10 @@ defmodule Orbital.Contacts.ContactPlanning.RelayDataPath do
             relay_chain_spacecraft_ids,
             ground_station_id,
             ground_downlink_contact_id,
+            route["release_s"],
+            route["bits"],
+            route["delivery_status"],
+            route["hop_contact_ids"],
             latency_s,
             latency_limit_s,
             product_ids,

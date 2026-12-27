@@ -221,7 +221,7 @@ defmodule Orbital.CampaignEvidence.Families.Collect.Declarations do
           {:summary,
            %{
              count: "route_count",
-             model: "artifact_only_relay_data_path_summary",
+             model: "assigned_relay_data_path_summary",
              contract: "relay_data_path_summary.v1"
            }},
           {:report,

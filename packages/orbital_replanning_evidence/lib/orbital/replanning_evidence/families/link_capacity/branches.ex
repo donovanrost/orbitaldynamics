@@ -127,8 +127,8 @@ defmodule Orbital.ReplanningEvidence.Families.LinkCapacity.Branches do
   defp relay_data_path_summary?(%{} = report) do
     Map.get(report, "schema_contract") == "relay_data_path_summary.v1" or
       Map.get(report, "source_summary_schema_contract") == "relay_data_path_summary.v1" or
-      Map.get(report, "model") == "artifact_only_relay_data_path_summary" or
-      Map.get(report, "source_summary_model") == "artifact_only_relay_data_path_summary"
+      Map.get(report, "model") == "assigned_relay_data_path_summary" or
+      Map.get(report, "source_summary_model") == "assigned_relay_data_path_summary"
   end
 
   defp relay_pressure_rows(report) do

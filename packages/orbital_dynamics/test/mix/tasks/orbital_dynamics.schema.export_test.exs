@@ -5395,7 +5395,7 @@ defmodule Mix.Tasks.OrbitalDynamics.Schema.ExportTest do
              "properties",
              "model",
              "const"
-           ]) == "artifact_only_relay_data_path_summary"
+           ]) == "assigned_relay_data_path_summary"
 
     assert get_in(schemas, [
              "relay_data_path_summary.v1",

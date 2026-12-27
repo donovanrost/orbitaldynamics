@@ -8,7 +8,7 @@ Status: **partial**.
 - V1 can report:
   - same-station and same-spacecraft cross-station contention;
   - fixed-rate link-capacity summaries;
-  - artifact-only relay/store-and-forward data-path summaries with route,
+  - assigned relay/store-and-forward data-path summaries with route,
     custody, latency, risk, relay-chain, and ground-downlink routing;
   - manifest-supplied and declared-provider station calendar overlays, including reserved-overlap contention metadata and overlapping-entry context;
   - optional direction scoping for uplink/command/downlink/tracking-specific station state;
@@ -60,11 +60,11 @@ Status: **partial**.
 
 ## Not modeled
 
-- Link budgets, crosslink visibility, live external provider calendars, custody
+- Live external provider calendars, custody
   acknowledgement delivery, and schedule mutation/reservation are not modeled.
 
 ## Roadmap
 
 - **`near-term`** — add live provider station calendar adapters only when there is a concrete provider boundary and network policy.
-- **`later`** — link budgets, modulation/data-rate models, provider networks, calibrated station capacity packing, contact contention resolution, and calibrated command window constraints.
+- **`later`** — provider networks, calibrated station capacity packing, contact contention resolution, and calibrated command window constraints.
 - **`out of scope`** — direct Cadence scheduling, station provider API calls, and command execution.

@@ -921,8 +921,7 @@ defmodule Orbital.Campaign.Planner.StrategyRecommendationPressureEventsFixture d
                   "relay_data_path_risk_high"
                 ],
                 assumptions: %{
-                  "execution_boundary" =>
-                    "artifact_only_no_relay_scheduling_or_schedule_mutation",
+                  "execution_boundary" => "independent_routes_no_schedule_mutation",
                   "operator_authority" => "not_granted_by_summary",
                   "provider_reservation" => "not_performed"
                 }

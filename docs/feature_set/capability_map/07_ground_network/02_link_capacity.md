@@ -121,25 +121,24 @@ idempotent handoff inputs before any raw-contact capacity rows are derived.
 
 ## Relay data-path summaries
 
-`relay_data_path_summary.v1` publishes artifact-only relay and
-store-and-forward route evidence for paths that are not direct ground contacts.
-`LinkCapacity.relay_data_path_summary/2` and
-`Orbital.Contacts.ContactPlanning.LinkCapacity.relay_data_path_summary/2` derive rows and top-level routing
-from route inputs with source spacecraft, relay chain spacecraft, ground station,
-ground downlink contact, custody status, latency/limit, risk status/reasons,
-product IDs, and collection IDs.
+`Orbital.Contacts.ContactPlanning.LinkCapacity.relay_data_path_summary/2`
+evaluates each declared chain on an assigned `Orbital.Contacts.Network` plan.
+Pass `network: plan` with source, ordered relay spacecraft, station, exact
+downlink contact, `release_s` and `bits`. The `relay_data_path_summary.v1`
+rows carry hop contact IDs, delivery status, delivered bits and evaluated
+latency. Direct rows may supply their own latency. Independent checks do
+not reserve capacity across rows. Use the network delivery API for contention.
 
 The summary keeps row-derived route counts, relay/direct counts, custody,
 latency, and risk status counts, route IDs by status and ground station, source
 spacecraft IDs, relay spacecraft IDs, ground station IDs, downlink contact IDs,
-and latency maxima. It does not model crosslink visibility, schedule relay
-contacts, deliver custody acknowledgements, reserve provider contacts, or mutate
+and latency maxima. It does not deliver custody acknowledgements, reserve provider contacts, or mutate
 the mission schedule.
 
 Generated relay route IDs are stable under source route ordering changes:
 explicit `route_id`, `id`, or `data_path_id` values win when present, while
 generated IDs use source spacecraft, relay chain, ground station, downlink
-contact, latency/limit, product IDs, and collection IDs as the semantic
+contact, release time, bits, delivery status, hop contact IDs, latency/limit, product IDs, and collection IDs as the semantic
 fingerprint. `LinkCapacity.capabilities/0` publishes that generated-ID scope for
 adapter compatibility checks, and `Schema.identity_policy/0` exports the same
 scope in checked-in JSON Schema metadata.

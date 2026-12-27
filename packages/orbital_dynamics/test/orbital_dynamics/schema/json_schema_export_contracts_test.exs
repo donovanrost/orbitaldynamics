@@ -1337,7 +1337,7 @@ defmodule OrbitalDynamics.Schema.JsonSchemaExportContractsTest do
     assert "relay_hop_count" in row_schema["required"]
 
     assert get_in(schema, ["properties", "model", "const"]) ==
-             "artifact_only_relay_data_path_summary"
+             "assigned_relay_data_path_summary"
 
     assert get_in(schema, ["properties", "route_count"]) == %{
              "type" => "integer",

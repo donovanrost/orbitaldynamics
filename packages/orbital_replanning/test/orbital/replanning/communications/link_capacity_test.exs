@@ -260,7 +260,7 @@ defmodule Orbital.Replanning.Communications.LinkCapacityTest do
     assert :provider_result_map_value_keys in row_semantics
     assert :link_capacity_summary_row_derived_counts in row_semantics
     assert :link_capacity_row_count_list_consistency in row_semantics
-    assert :artifact_only_relay_data_path_summary in row_semantics
+    assert :assigned_relay_data_path_summary in row_semantics
     assert :relay_data_path_row_derived_counts in row_semantics
     assert :relay_data_path_custody_latency_risk_routing in row_semantics
     assert :relay_data_path_generated_route_id_invariant in row_semantics
@@ -275,6 +275,10 @@ defmodule Orbital.Replanning.Communications.LinkCapacityTest do
                "relay_chain_spacecraft_ids",
                "ground_station_id",
                "ground_downlink_contact_id",
+               "release_s",
+               "bits",
+               "delivery_status",
+               "hop_contact_ids",
                "latency_s",
                "latency_limit_s",
                "product_ids",
@@ -294,9 +298,7 @@ defmodule Orbital.Replanning.Communications.LinkCapacityTest do
            }
 
     assert relay_data_path_model_limits == [
-             "artifact_level_relay_data_path_summary",
-             "no_crosslink_visibility_model",
-             "no_relay_scheduling",
+             "independent_route_evaluation",
              "no_custody_acknowledgement_delivery",
              "no_provider_reservation",
              "no_schedule_mutation"
@@ -315,7 +317,21 @@ defmodule Orbital.Replanning.Communications.LinkCapacityTest do
     assert :no_schedule_mutation in known_limits
   end
 
-  test "builds artifact-only relay data-path summaries" do
+  test "builds assigned relay data-path summaries" do
+    alias Orbital.Contacts.Network
+
+    links = [
+      Network.link("isl_a", "sat_a", "relay_2", :optical, [{0, 60, 1, 0}]),
+      Network.link("isl_b", "relay_2", "relay_1", :optical, [{60, 120, 1, 0}]),
+      Network.link("downlink_1", "relay_1", "dss_14", :rf, [{120, 180, 1, 0}])
+    ]
+
+    plan =
+      Network.assign(
+        links,
+        Map.new(~w(sat_a relay_2 relay_1 dss_14), &{&1, %{optical: 1, rf: 1}})
+      )
+
     routes = [
       %{
         source_spacecraft_id: :sat_a,
@@ -323,7 +339,9 @@ defmodule Orbital.Replanning.Communications.LinkCapacityTest do
         ground_station_id: :dss_14,
         ground_downlink_contact_id: :downlink_1,
         custody_status: :acknowledged,
-        latency_s: "180",
+        release_s: 0,
+        bits: 60,
+        latency_s: "999",
         latency_limit_s: 240,
         product_ids: [:image_alpha],
         collection_id: :collection_alpha
@@ -340,7 +358,7 @@ defmodule Orbital.Replanning.Communications.LinkCapacityTest do
       }
     ]
 
-    summary = LinkCapacity.relay_data_path_summary(routes, source: "relay_ops")
+    summary = LinkCapacity.relay_data_path_summary(routes, network: plan, source: "relay_ops")
 
     assert %{"route_ids" => [relay_route_id, "route_direct"]} = summary
     assert String.starts_with?(relay_route_id, "relay_data_path:sat_a:downlink_1:")
@@ -357,6 +375,7 @@ defmodule Orbital.Replanning.Communications.LinkCapacityTest do
           }
           | Enum.reverse(routes)
         ],
+        network: plan,
         source: "relay_ops"
       )
 
@@ -367,7 +386,7 @@ defmodule Orbital.Replanning.Communications.LinkCapacityTest do
     changed_semantic_summary =
       routes
       |> update_in([Access.at(0), :latency_limit_s], fn _limit -> 360 end)
-      |> LinkCapacity.relay_data_path_summary(source: "relay_ops")
+      |> LinkCapacity.relay_data_path_summary(network: plan, source: "relay_ops")
 
     refute changed_semantic_summary["rows"]
            |> Enum.find(&(&1["source_spacecraft_id"] == "sat_a"))
@@ -376,7 +395,7 @@ defmodule Orbital.Replanning.Communications.LinkCapacityTest do
     explicit_id_summary =
       routes
       |> update_in([Access.at(1), :delivery_latency_s], fn _latency -> 900 end)
-      |> LinkCapacity.relay_data_path_summary(source: "relay_ops")
+      |> LinkCapacity.relay_data_path_summary(network: plan, source: "relay_ops")
 
     assert explicit_id_summary["rows"]
            |> Enum.find(&(&1["source_spacecraft_id"] == "sat_b"))
@@ -385,7 +404,7 @@ defmodule Orbital.Replanning.Communications.LinkCapacityTest do
     assert %{
              "schema_contract" => "relay_data_path_summary.v1",
              "schema_version" => 1,
-             "model" => "artifact_only_relay_data_path_summary",
+             "model" => "assigned_relay_data_path_summary",
              "source" => "relay_ops",
              "route_count" => 2,
              "relay_route_count" => 1,
@@ -421,8 +440,8 @@ defmodule Orbital.Replanning.Communications.LinkCapacityTest do
              "maximum_latency_limit_s" => 300.0,
              "model_limits" => model_limits,
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_relay_scheduling_or_schedule_mutation",
-               "crosslink_visibility_model" => "not_evaluated",
+               "execution_boundary" => "independent_routes_no_schedule_mutation",
+               "crosslink_visibility_model" => "assigned_directed_service",
                "custody_acknowledgement_delivery" => "not_performed",
                "provider_reservation" => "not_performed",
                "operator_authority" => "not_granted_by_summary"
@@ -470,6 +489,7 @@ defmodule Orbital.Replanning.Communications.LinkCapacityTest do
     assert model_limits == LinkCapacity.capabilities().relay_data_path_model_limits
 
     assert Orbital.Contacts.ContactPlanning.LinkCapacity.relay_data_path_summary(routes,
+             network: plan,
              source: "relay_ops"
            ) ==
              summary
@@ -483,7 +503,7 @@ defmodule Orbital.Replanning.Communications.LinkCapacityTest do
     assert {:ok, schema} = Orbital.Artifact.JsonExport.json_schema("relay_data_path_summary.v1")
 
     assert get_in(schema, ["properties", "model", "const"]) ==
-             "artifact_only_relay_data_path_summary"
+             "assigned_relay_data_path_summary"
 
     assert get_in(schema, ["properties", "model_limits", "const"]) == model_limits
 

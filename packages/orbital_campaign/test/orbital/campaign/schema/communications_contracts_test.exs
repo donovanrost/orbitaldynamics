@@ -995,7 +995,7 @@ defmodule Orbital.Campaign.Schema.CommunicationsContractsTest do
     summary = read_json!("study_results/relay_data_path_summary_v1.json")
 
     generated_summary =
-      Orbital.Contacts.ContactPlanning.LinkCapacity.relay_data_path_summary(summary["rows"],
+      Orbital.Contacts.ContactPlanning.RelayDataPath.replay(summary["rows"],
         source: summary["source"]
       )
 
@@ -1007,7 +1007,7 @@ defmodule Orbital.Campaign.Schema.CommunicationsContractsTest do
     assert %{
              "schema_contract" => "relay_data_path_summary.v1",
              "schema_version" => 1,
-             "model" => "artifact_only_relay_data_path_summary",
+             "model" => "assigned_relay_data_path_summary",
              "source" => "relay_ops",
              "route_count" => 2,
              "relay_route_count" => 1,
@@ -1039,8 +1039,8 @@ defmodule Orbital.Campaign.Schema.CommunicationsContractsTest do
              "maximum_latency_s" => 500.0,
              "maximum_latency_limit_s" => 300.0,
              "assumptions" => %{
-               "execution_boundary" => "artifact_only_no_relay_scheduling_or_schedule_mutation",
-               "crosslink_visibility_model" => "not_evaluated",
+               "execution_boundary" => "independent_routes_no_schedule_mutation",
+               "crosslink_visibility_model" => "assigned_directed_service",
                "custody_acknowledgement_delivery" => "not_performed",
                "provider_reservation" => "not_performed",
                "operator_authority" => "not_granted_by_summary"

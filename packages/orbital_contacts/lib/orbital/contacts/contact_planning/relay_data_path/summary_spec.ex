@@ -20,7 +20,7 @@ defmodule Orbital.Contacts.ContactPlanning.RelayDataPath.SummarySpec do
 
   schema_contract_field()
   schema_version_field()
-  field(:model, :string, required: true, const: "artifact_only_relay_data_path_summary")
+  field(:model, :string, required: true, const: "assigned_relay_data_path_summary")
   field(:source, :string, required: true)
   field(:route_count, :integer, required: true, min: 0)
   field(:relay_route_count, :integer, required: true, min: 0)
@@ -47,10 +47,14 @@ defmodule Orbital.Contacts.ContactPlanning.RelayDataPath.SummarySpec do
   field :assumptions, :object, required: true do
     field(:execution_boundary, :string,
       required: true,
-      const: "artifact_only_no_relay_scheduling_or_schedule_mutation"
+      const: "independent_routes_no_schedule_mutation"
     )
 
-    field(:crosslink_visibility_model, :string, required: true, const: "not_evaluated")
+    field(:crosslink_visibility_model, :string,
+      required: true,
+      const: "assigned_directed_service"
+    )
+
     field(:custody_acknowledgement_delivery, :string, required: true, const: "not_performed")
     field(:provider_reservation, :string, required: true, const: "not_performed")
     field(:operator_authority, :string, required: true, const: "not_granted_by_summary")
@@ -69,6 +73,11 @@ defmodule Orbital.Contacts.ContactPlanning.RelayDataPath.SummarySpec do
     field(:risk_reasons, list_of(:string), required: true)
     field(:product_ids, list_of(:stable_id), required: true)
     field(:collection_ids, list_of(:stable_id), required: true)
+    field(:release_s, :number)
+    field(:bits, :integer, min: 1)
+    field(:delivery_status, enum(~w(delivered missing_service unassigned insufficient_capacity)))
+    field(:delivered_bits, :integer, min: 0)
+    field(:hop_contact_ids, list_of(:stable_id))
     field(:latency_limit_s, :number)
     field(:latency_s, :number)
   end
@@ -142,6 +151,8 @@ defmodule Orbital.Contacts.ContactPlanning.RelayDataPath.SummarySpec do
     rows
     |> Enum.with_index()
     |> Enum.reduce(issues, fn {row, index}, acc ->
+      acc = check_service(acc, "#{path}.rows[#{index}]", row)
+
       expect_field_equals(
         acc,
         "#{path}.rows[#{index}]",
@@ -151,6 +162,43 @@ defmodule Orbital.Contacts.ContactPlanning.RelayDataPath.SummarySpec do
         "must equal relay_chain_spacecraft_ids count"
       )
     end)
+  end
+
+  defp check_service(issues, path, row) do
+    count = row["relay_hop_count"]
+    status = row["delivery_status"]
+    ids = row["hop_contact_ids"]
+
+    valid =
+      cond do
+        count == 0 and
+            not Enum.any?(
+              ~w(delivery_status bits release_s delivered_bits hop_contact_ids),
+              &Map.has_key?(row, &1)
+            ) ->
+          true
+
+        not is_integer(count) or not is_list(ids) or not is_integer(row["bits"]) or
+            not is_number(row["release_s"]) ->
+          false
+
+        status == "delivered" ->
+          length(ids) == count + 1 and List.last(ids) == row["ground_downlink_contact_id"] and
+            row["bits"] == row["delivered_bits"] and is_number(row["latency_s"]) and
+            row["latency_s"] >= 0
+
+        true ->
+          status in ~w(missing_service unassigned insufficient_capacity) and length(ids) <= count and
+            row["delivered_bits"] == 0 and is_nil(row["latency_s"]) and
+            row["risk_status"] == "high"
+      end
+
+    if valid,
+      do: issues,
+      else: [
+        Orbital.Artifact.PrimitiveValidation.error(path, "inconsistent directed service evidence")
+        | issues
+      ]
   end
 
   defp derived(issues, path, summary, pairs, compute) do

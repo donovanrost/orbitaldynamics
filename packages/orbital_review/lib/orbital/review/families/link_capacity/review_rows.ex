@@ -606,7 +606,7 @@ defmodule Orbital.Review.Families.LinkCapacity.ReviewRows do
     summary = stringify_keys(summary)
 
     is_number(summary["route_count"]) and
-      (summary["model"] == "artifact_only_relay_data_path_summary" or
+      (summary["model"] == "assigned_relay_data_path_summary" or
          summary["schema_contract"] == "relay_data_path_summary.v1")
   end
 

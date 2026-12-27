@@ -296,7 +296,7 @@ defmodule Orbital.Replanning.Strategy.PressureHandoff.ContactFilterRelayTest do
     {"safety assumptions", "relay_data_path_assumption_maps", "assumptions",
      [
        %{
-         "execution_boundary" => "artifact_only_no_relay_scheduling_or_schedule_mutation",
+         "execution_boundary" => "independent_routes_no_schedule_mutation",
          "operator_authority" => "not_granted_by_summary",
          "provider_reservation" => "not_performed"
        }

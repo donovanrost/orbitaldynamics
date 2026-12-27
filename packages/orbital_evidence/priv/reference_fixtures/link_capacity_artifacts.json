@@ -182,7 +182,7 @@
         "missing_ack": 1
       },
       "direct_downlink_route_count": 1,
-      "execution_boundary": "artifact_only_no_relay_scheduling_or_schedule_mutation",
+      "execution_boundary": "independent_routes_no_schedule_mutation",
       "ground_downlink_contact_ids": "downlink_1|downlink_2",
       "ground_station_ids": "dss_14|dss_35",
       "latency_status_counts": {
@@ -191,8 +191,10 @@
       },
       "maximum_latency_limit_s": 300.0,
       "maximum_latency_s": 500.0,
-      "model": "artifact_only_relay_data_path_summary",
-      "model_limit_count": 6,
+      "model": "assigned_relay_data_path_summary",
+      "model_limit_count": 4,
+      "crosslink_visibility_model": "assigned_directed_service",
+      "hop_contact_ids": "downlink_1|isl_a|isl_b",
       "relay_route_count": 1,
       "relay_spacecraft_ids": "relay_1|relay_2",
       "risk_status_counts": {
@@ -200,22 +202,22 @@
         "nominal": 1
       },
       "route_count": 2,
-      "route_ids": "relay_data_path:sat_a:downlink_1:ab8c12a72216|route_direct",
+      "route_ids": "relay_data_path:sat_a:downlink_1:35927a1e442a|route_direct",
       "route_ids_by_custody_status": {
-        "confirmed": ["relay_data_path:sat_a:downlink_1:ab8c12a72216"],
+        "confirmed": ["relay_data_path:sat_a:downlink_1:35927a1e442a"],
         "missing_ack": ["route_direct"]
       },
       "route_ids_by_ground_station_id": {
-        "dss_14": ["relay_data_path:sat_a:downlink_1:ab8c12a72216"],
+        "dss_14": ["relay_data_path:sat_a:downlink_1:35927a1e442a"],
         "dss_35": ["route_direct"]
       },
       "route_ids_by_latency_status": {
         "exceeds_limit": ["route_direct"],
-        "within_limit": ["relay_data_path:sat_a:downlink_1:ab8c12a72216"]
+        "within_limit": ["relay_data_path:sat_a:downlink_1:35927a1e442a"]
       },
       "route_ids_by_risk_status": {
         "high": ["route_direct"],
-        "nominal": ["relay_data_path:sat_a:downlink_1:ab8c12a72216"]
+        "nominal": ["relay_data_path:sat_a:downlink_1:35927a1e442a"]
       },
       "row_derived_custody_status_counts": {
         "confirmed": 1,
@@ -237,22 +239,22 @@
         "nominal": 1
       },
       "row_derived_route_count": 2,
-      "row_derived_route_ids": "relay_data_path:sat_a:downlink_1:ab8c12a72216|route_direct",
+      "row_derived_route_ids": "relay_data_path:sat_a:downlink_1:35927a1e442a|route_direct",
       "row_derived_route_ids_by_custody_status": {
-        "confirmed": ["relay_data_path:sat_a:downlink_1:ab8c12a72216"],
+        "confirmed": ["relay_data_path:sat_a:downlink_1:35927a1e442a"],
         "missing_ack": ["route_direct"]
       },
       "row_derived_route_ids_by_ground_station_id": {
-        "dss_14": ["relay_data_path:sat_a:downlink_1:ab8c12a72216"],
+        "dss_14": ["relay_data_path:sat_a:downlink_1:35927a1e442a"],
         "dss_35": ["route_direct"]
       },
       "row_derived_route_ids_by_latency_status": {
         "exceeds_limit": ["route_direct"],
-        "within_limit": ["relay_data_path:sat_a:downlink_1:ab8c12a72216"]
+        "within_limit": ["relay_data_path:sat_a:downlink_1:35927a1e442a"]
       },
       "row_derived_route_ids_by_risk_status": {
         "high": ["route_direct"],
-        "nominal": ["relay_data_path:sat_a:downlink_1:ab8c12a72216"]
+        "nominal": ["relay_data_path:sat_a:downlink_1:35927a1e442a"]
       },
       "row_derived_source_spacecraft_ids": "sat_a|sat_b",
       "schema_contract": "relay_data_path_summary.v1",

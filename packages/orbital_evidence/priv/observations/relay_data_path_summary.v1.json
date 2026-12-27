@@ -1,6 +1,10 @@
 {
   "contract": "relay_data_path_summary.v1",
   "observations": {
+    "crosslink_visibility_model": "assumptions.crosslink_visibility_model",
+    "hop_contact_ids": {
+      "stable_row_list_id_keys": ["$rows","hop_contact_ids"]
+    },
     "custody_acknowledgement_delivery": "assumptions.custody_acknowledgement_delivery",
     "custody_status_counts": "custody_status_counts",
     "direct_downlink_route_count": "direct_downlink_route_count",

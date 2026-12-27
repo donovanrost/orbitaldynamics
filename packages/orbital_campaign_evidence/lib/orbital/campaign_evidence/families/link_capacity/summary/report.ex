@@ -113,7 +113,7 @@ defmodule Orbital.CampaignEvidence.Families.LinkCapacity.Summary.Report do
 
       contract?(summary, @relay_data_path_summary) and rows != [] ->
         rows
-        |> CommunicationsLinkCapacity.relay_data_path_summary(source: summary["source"])
+        |> Orbital.Contacts.ContactPlanning.RelayDataPath.replay(source: summary["source"])
         |> Map.merge(summary_metadata(summary))
 
       true ->
