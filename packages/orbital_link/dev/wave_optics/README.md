@@ -178,3 +178,41 @@ coincident-beacon mean by about 0.78 dB. Keeping independent point scintillation
 would then move the predicted 1% level from −10.18 to −10.96 dB relative
 to vacuum, farther from the simulated −1.40 dB. A mean correction alone
 does not resolve this failure.
+
+### Independent checks
+
+Repeat the held-out calculations with the following arguments after
+`target/release/wave_optics`. Use each of `screen`, `hv`, `nm=850`,
+`nm=1064` and `geo` in place of PROFILE. Also run the single screen at
+43.5° and 90°.
+
+```text
+30 256 0.008 768 6 911 12 taper,PROFILE,raw 0.025 0.12 0.245
+```
+
+A weak-fluctuation calculation splits each phase spectrum at frequency f
+into log-amplitude and phase via sin(πλzf²) and cos(πλzf²). For offset AO
+at unity gain the real structure in the overlap is
+D(ρ) + Dφ(ρ) − Dφ(ρ+s) − Dφ(ρ−s) + 2Dφ(s), where Dφ uses the cos² filter.
+The imaginary term is the difference of the two log-amplitude/phase cross
+covariances at ρ±s. Across the 42 AO and perfect means, the mean absolute
+error of this approximation was 0.10 dB versus 0.24 dB for collapse. It
+did worse on the 9 km screen at 30° and W = 12 cm. The estimate changed
+from −6.95 to −6.46 dB relative to vacuum against −7.02 ± 0.14 dB in
+the simulation. This exceeds the 0.3 dB regression allowance on the point
+estimates. The separate fade problem also remains.
+
+At W = 24.5 cm the 850 and 1064 nm simulations give −40.68 and −39.87 dB
+absolute, versus approximately −35.6 and −35.7 dB in Fig. 9. At GEO the
+simulated −60.89 dB is below the partly obscured Fig. 7 marker near −59 dB.
+These comparisons use the same slant convention as the LEO calculation.
+
+The two extended checks use the same screen generator. At separations
+0.245 to 6.575 m in a 2.048 m window, the average conditional spectral
+structure was 98.4–99.5% of the Kolmogorov value with randomized cells.
+The fixed lattice at 6.33 m gave 82.1% with full subharmonics, 15.9%
+with the historical pattern and 0.14% without subharmonics. For a separate
+downlink diagnostic, integrating intensity over clear disks lowered SI
+from 0.218 at a point to 0.124 at 5 cm and 0.042 at 20 cm in weak 30°
+turbulence (512 guarded draws, 8 mm pitch). This coarse check does not
+cover obstructed apertures.
