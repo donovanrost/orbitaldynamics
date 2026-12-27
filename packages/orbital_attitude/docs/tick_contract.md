@@ -148,10 +148,13 @@ overflowing request through clipping when history is disabled. An adapter
 must account for this difference when mapping errors.
 
 The memoryless sign choice can switch under noise near a half turn. See
-[Mayhew, Sanfelice and Teel](https://hybrid.soe.ucsc.edu/sites/default/files/preprints/50.pdf)
-for a hybrid approach. Independent clipping can change the body torque
-direction. See [Markley et al.](https://ntrs.nasa.gov/citations/20110015369)
-for the geometry of wheel array limits.
+Mayhew, Sanfelice and Teel, [Quaternion-Based Hybrid Control for Robust
+Global Attitude Tracking](https://hybrid.soe.ucsc.edu/sites/default/files/preprints/50.pdf),
+IEEE Transactions on Automatic Control (2011), for a hybrid approach.
+Independent clipping can change the body torque direction. For array geometry
+see Markley, Reynolds, Liu and Lebsock, [Maximum Torque and Momentum Envelopes
+for Reaction Wheel Arrays](https://ntrs.nasa.gov/citations/20110015369),
+NASA Technical Reports Server, preprint 20110015369.
 
 ## Standalone evidence
 
@@ -196,8 +199,9 @@ The standalone rlib uses `no_std`, forbids unsafe code and has no features,
 registry dependencies or dev dependencies. The dependency tree contains just
 the library. It has no build script, alloc or std imports, or mutable statics.
 The host-only [allocation test](../native/control/tests/allocation.rs) counts
-allocator calls across 5,120 attempts including success, terminal, rejection
-and arithmetic failure. It runs without the parallel test harness. The final
+allocator calls across 5,024 attempts. It loads the half turn, acquisition
+and reversal before counting, then exercises commands, terminal observations,
+input rejection and arithmetic failure for 16 repetitions. It runs without the parallel test harness. The final
 timing command additionally requires the cached ground dependencies.
 See [timing results](dynamics_baseline.md#isolated-controller-cost).
 

@@ -131,10 +131,21 @@ thin LTO and one codegen unit follow. Trace applies only to the portable step.
 | One-wheel reversal | off | 16.25 (16.14–16.39) | 32.35 (32.18–32.71) |
 | One-wheel reversal | on | 16.26 (16.14–16.55) | 32.84 (32.77–33.43) |
 
-The portable path validates each sample and stages results before publication.
-Without trace, median overhead was 16.1–17.3 ns. Copying the optional
-envelope trace brings the largest median difference to 20.76 ns. This
-comparison cannot establish the full ground verdict below.
+Median overhead without trace was 16.1–17.3 ns, about 1.8–1.9% of a
+900 ns ground kernel sample if the difference carries over. With trace the
+largest difference was 20.76 ns (2.3%). The ground verdict requires the
+end-to-end measurements below.
+
+Two temporary builds isolated costs on the same host. Relative to a fresh
+portable control run, bypassing preparation checks reduced untraced medians
+by 4.78, 3.98 and 1.96 ns for the half turn, acquisition and reversal.
+Writing directly into held buffers instead reduced those medians by 2.40,
+7.35 and 1.32 ns. With trace the direct-write reductions were 4.47, 8.78
+and 1.68 ns. These effects include compiler changes and need not add.
+Neither variant meets the input rejection and atomicity contract. Inlining
+preparation alone reduced all three untraced medians compared to the
+original portable build. Also inlining evaluation raised the acquisition
+median from 103.98 to 120.14 ns, so only preparation has the hint.
 
 ## Ground performance reference
 
