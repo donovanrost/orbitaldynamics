@@ -1,0 +1,256 @@
+{
+  "input": {
+    "initial": {
+      "angular_velocity_deg_s": [0,0,0],
+      "epoch": {
+        "femtoseconds": 0,
+        "scale": "utc",
+        "seconds": 0
+      },
+      "frame": {
+        "center": "earth",
+        "name": "eci_j2000",
+        "orientation": "j2000"
+      },
+      "quaternion": [1,0,0,0]
+    },
+    "model": {
+      "bias_nm": [0.0,0.0,0.0],
+      "drag": false,
+      "gravity_gradient": false,
+      "inverse": [
+        [0.5,0.0,0.0],
+        [0.0,0.3333333333333333,0.0],
+        [0.0,0.0,0.25]
+      ],
+      "j": [
+        [2.0,0.0,0.0],
+        [0.0,3.0,0.0],
+        [0.0,0.0,4.0]
+      ],
+      "mu_km3_s2": 398600.4418,
+      "plates": [],
+      "radius_km": 6378.1363,
+      "srp": false,
+      "wheels": [
+        {
+          "allocation": [1.0,0.0,0.0],
+          "axis": [1.0,0.0,0.0],
+          "cap": 0.2,
+          "curve": [],
+          "rated": 0.04,
+          "rotor": 0.0
+        },
+        {
+          "allocation": [0.0,1.0,0.0],
+          "axis": [0.0,1.0,0.0],
+          "cap": 0.2,
+          "curve": [],
+          "rated": 0.04,
+          "rotor": 0.0
+        },
+        {
+          "allocation": [0.0,0.0,1.0],
+          "axis": [0.0,0.0,1.0],
+          "cap": 0.2,
+          "curve": [],
+          "rated": 0.04,
+          "rotor": 0.0
+        }
+      ]
+    },
+    "options": {
+      "duration_s": 2.25,
+      "settle_s": 1,
+      "tracking": {
+        "omega_n": 0.2,
+        "profile": {
+          "frame": {
+            "center": "earth",
+            "name": "eci_j2000",
+            "orientation": "j2000"
+          },
+          "segments": [
+            {
+              "kind": "hold",
+              "quaternion": [0.0,0.0,0.0,-1.0],
+              "start": 0,
+              "stop": 2.25
+            }
+          ],
+          "time_scale": "utc"
+        },
+        "zeta": 1.0
+      }
+    }
+  },
+  "output": {
+    "count": 4,
+    "final_state": {
+      "angular_velocity_deg_s": [0.0,0.0,1.289155039044352],
+      "epoch": {
+        "femtoseconds": 250000000000000,
+        "scale": "utc",
+        "seconds": 2
+      },
+      "frame": {
+        "center": "earth",
+        "name": "eci_j2000",
+        "orientation": "j2000"
+      },
+      "quaternion": [0.99991991073704,0.0,0.0,0.012655912121618214],
+      "wheel_momentum_nms": [0.0,0.0,-0.09]
+    },
+    "guidance": [
+      {
+        "quaternion": [0.0,0.0,0.0,-1.0],
+        "spatial_rad_s": [0.0,0.0,0.0],
+        "spatial_rad_s2": [0.0,0.0,0.0]
+      },
+      {
+        "quaternion": [0.0,0.0,0.0,-1.0],
+        "spatial_rad_s": [0.0,0.0,0.0],
+        "spatial_rad_s2": [0.0,0.0,0.0]
+      },
+      {
+        "quaternion": [0.0,0.0,0.0,-1.0],
+        "spatial_rad_s": [0.0,0.0,0.0],
+        "spatial_rad_s2": [0.0,0.0,0.0]
+      },
+      {
+        "quaternion": [0.0,0.0,0.0,-1.0],
+        "spatial_rad_s": [0.0,0.0,0.0],
+        "spatial_rad_s2": [0.0,0.0,0.0]
+      }
+    ],
+    "rows": [
+      {
+        "angular_velocity_deg_s": [0.0,0.0,0.0],
+        "applied_wheel_nm": [-0.0,-0.0,-0.04],
+        "bias_nm": [0.0,0.0,0.0],
+        "body_rate_rad_s": [0.0,0.0,0.0],
+        "command_nm": [0.0,0.0,0.32000000000000006],
+        "drag_nm": [0.0,0.0,0.0],
+        "epoch_s": 0.0,
+        "gravity_gradient_nm": [0.0,0.0,0.0],
+        "impulse_inertial_nms": [0.0,0.0,0.0],
+        "locked_energy_j": 0.0,
+        "momentum_inertial_nms": [0.0,0.0,0.0],
+        "norm_defect": 0.0,
+        "quaternion": [1.0,0.0,0.0,0.0],
+        "rate_error_deg_s": 0.0,
+        "reaction_nm": [0.0,0.0,0.04],
+        "requested_wheel_nm": [-0.0,-0.0,-0.32000000000000006],
+        "srp_nm": [0.0,0.0,0.0],
+        "tracking_error_deg": 180.0,
+        "wheel_momentum_nms": [0.0,0.0,0.0],
+        "wheel_speed_rad_s": [null,null,null]
+      },
+      {
+        "angular_velocity_deg_s": [0.0,0.0,0.5729577951308231],
+        "applied_wheel_nm": [-0.0,-0.0,-0.04],
+        "bias_nm": [0.0,0.0,0.0],
+        "body_rate_rad_s": [0.0,0.0,0.009999999999999998],
+        "command_nm": [0.0,0.0,0.3039990000005209],
+        "drag_nm": [0.0,0.0,0.0],
+        "epoch_s": 1.0,
+        "gravity_gradient_nm": [0.0,0.0,0.0],
+        "impulse_inertial_nms": [0.0,0.0,0.0],
+        "locked_energy_j": 1.9999999999999993e-4,
+        "momentum_inertial_nms": [0.0,0.0,-6.938893903907228e-18],
+        "norm_defect": 5.551115123125783e-16,
+        "quaternion": [0.9999968750016276,0.0,0.0,0.002499997395834156],
+        "rate_error_deg_s": 0.5729577951308231,
+        "reaction_nm": [0.0,0.0,0.04],
+        "requested_wheel_nm": [-0.0,-0.0,-0.3039990000005209],
+        "srp_nm": [0.0,0.0,0.0],
+        "tracking_error_deg": 179.71352110243458,
+        "wheel_momentum_nms": [0.0,0.0,-0.04],
+        "wheel_speed_rad_s": [null,null,null]
+      },
+      {
+        "angular_velocity_deg_s": [0.0,0.0,1.1459155902616462],
+        "applied_wheel_nm": [-0.0,-0.0,-0.04],
+        "bias_nm": [0.0,0.0,0.0],
+        "body_rate_rad_s": [0.0,0.0,0.019999999999999997],
+        "command_nm": [0.0,0.0,0.287984000133333],
+        "drag_nm": [0.0,0.0,0.0],
+        "epoch_s": 2.0,
+        "gravity_gradient_nm": [0.0,0.0,0.0],
+        "impulse_inertial_nms": [0.0,0.0,0.0],
+        "locked_energy_j": 7.999999999999997e-4,
+        "momentum_inertial_nms": [0.0,0.0,-1.3877787807814457e-17],
+        "norm_defect": 2.220446049250313e-15,
+        "quaternion": [0.9999500004166653,0.0,0.0,0.009999833334167041],
+        "rate_error_deg_s": 1.1459155902616462,
+        "reaction_nm": [0.0,0.0,0.04],
+        "requested_wheel_nm": [-0.0,-0.0,-0.287984000133333],
+        "srp_nm": [0.0,0.0,0.0],
+        "tracking_error_deg": 178.85408440973833,
+        "wheel_momentum_nms": [0.0,0.0,-0.08],
+        "wheel_speed_rad_s": [null,null,null]
+      },
+      {
+        "angular_velocity_deg_s": [0.0,0.0,1.289155039044352],
+        "applied_wheel_nm": [-0.0,-0.0,-0.04],
+        "bias_nm": [0.0,0.0,0.0],
+        "body_rate_rad_s": [0.0,0.0,0.022499999999999996],
+        "command_nm": [0.0,0.0,0.287984000133333],
+        "drag_nm": [0.0,0.0,0.0],
+        "epoch_s": 2.25,
+        "gravity_gradient_nm": [0.0,0.0,0.0],
+        "impulse_inertial_nms": [0.0,0.0,0.0],
+        "locked_energy_j": 0.0010124999999999995,
+        "momentum_inertial_nms": [0.0,0.0,-1.3877787807814457e-17],
+        "norm_defect": 2.220446049250313e-16,
+        "quaternion": [0.99991991073704,0.0,0.0,0.012655912121618214],
+        "rate_error_deg_s": 1.289155039044352,
+        "reaction_nm": [0.0,0.0,0.04],
+        "requested_wheel_nm": [-0.0,-0.0,-0.287984000133333],
+        "srp_nm": [0.0,0.0,0.0],
+        "tracking_error_deg": 178.5497005810751,
+        "wheel_momentum_nms": [0.0,0.0,-0.09],
+        "wheel_speed_rad_s": [null,null,null]
+      }
+    ],
+    "sha256": "343ebc2a372ed28d91c149fc3f142e6bf9d60939539fb054f8775f4d4d937d82",
+    "summary": {
+      "error_samples": 3,
+      "integrator": {
+        "accepted": 5,
+        "max_norm_defect": 9.992007221626409e-15,
+        "rejected": 3,
+        "rhs": 51
+      },
+      "max_error_deg": 179.71352110243458,
+      "max_momentum_residual_nms": 1.3877787807814457e-17,
+      "rms_error_deg": 179.0397802674707,
+      "wheels": [
+        {
+          "envelope": [0,0.0],
+          "margin_nms": 0.2,
+          "momentum": [0,0.0],
+          "peak_momentum_nms": 0.0,
+          "peak_torque_nm": 0.0,
+          "torque": [0,0.0]
+        },
+        {
+          "envelope": [0,0.0],
+          "margin_nms": 0.2,
+          "momentum": [0,0.0],
+          "peak_momentum_nms": 0.0,
+          "peak_torque_nm": 0.0,
+          "torque": [0,0.0]
+        },
+        {
+          "envelope": [0,0.0],
+          "margin_nms": 0.11000000000000001,
+          "momentum": [0,0.0],
+          "peak_momentum_nms": 0.09,
+          "peak_torque_nm": 0.04,
+          "torque": [3,2.25]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "input": {
+    "initial": {
+      "angular_velocity_deg_s": [240,0,0],
+      "epoch": {
+        "femtoseconds": 0,
+        "scale": "utc",
+        "seconds": 0
+      },
+      "frame": {
+        "center": "earth",
+        "name": "eci_j2000",
+        "orientation": "j2000"
+      },
+      "quaternion": [1,0,0,0]
+    },
+    "model": {
+      "bias_nm": [0.0,0.0,0.0],
+      "drag": false,
+      "gravity_gradient": false,
+      "inverse": [
+        [0.5,0.0,0.0],
+        [0.0,0.3333333333333333,0.0],
+        [0.0,0.0,0.25]
+      ],
+      "j": [
+        [2.0,0.0,0.0],
+        [0.0,3.0,0.0],
+        [0.0,0.0,4.0]
+      ],
+      "mu_km3_s2": 398600.4418,
+      "plates": [],
+      "radius_km": 6378.1363,
+      "srp": false,
+      "wheels": []
+    },
+    "options": {
+      "duration_s": 1,
+      "max_step_s": 1,
+      "min_step_s": 1
+    }
+  },
+  "output": {
+    "error": [
+      "error",
+      "step_underflow"
+    ]
+  }
+}

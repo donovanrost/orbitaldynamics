@@ -1,0 +1,94 @@
+{
+  "input": {
+    "initial": {
+      "angular_velocity_deg_s": [0,0,0],
+      "epoch": {
+        "femtoseconds": 0,
+        "scale": "utc",
+        "seconds": 0
+      },
+      "frame": {
+        "center": "earth",
+        "name": "eci_j2000",
+        "orientation": "j2000"
+      },
+      "quaternion": [1,0,0,0]
+    },
+    "model": {
+      "bias_nm": [0.0,0.0,0.0],
+      "drag": false,
+      "gravity_gradient": false,
+      "inverse": [
+        [0.5,0.0,0.0],
+        [0.0,0.3333333333333333,0.0],
+        [0.0,0.0,0.25]
+      ],
+      "j": [
+        [2.0,0.0,0.0],
+        [0.0,3.0,0.0],
+        [0.0,0.0,4.0]
+      ],
+      "mu_km3_s2": 398600.4418,
+      "plates": [],
+      "radius_km": 6378.1363,
+      "srp": false,
+      "wheels": [
+        {
+          "allocation": [1.0,0.0,0.0],
+          "axis": [1.0,0.0,0.0],
+          "cap": 0.2,
+          "curve": [],
+          "rated": 0.04,
+          "rotor": 0.0
+        },
+        {
+          "allocation": [0.0,1.0,0.0],
+          "axis": [0.0,1.0,0.0],
+          "cap": 0.2,
+          "curve": [],
+          "rated": 0.04,
+          "rotor": 0.0
+        },
+        {
+          "allocation": [0.0,0.0,1.0],
+          "axis": [0.0,0.0,1.0],
+          "cap": 0.2,
+          "curve": [],
+          "rated": 0.04,
+          "rotor": 0.0
+        }
+      ]
+    },
+    "options": {
+      "duration_s": 2.25,
+      "settle_s": 1,
+      "tracking": {
+        "omega_n": 1.0,
+        "profile": {
+          "frame": {
+            "center": "earth",
+            "name": "eci_j2000",
+            "orientation": "j2000"
+          },
+          "segments": [
+            {
+              "kind": "hold",
+              "quaternion": [1.0,0.0,0.0,0.0],
+              "start": 0,
+              "stop": 2.25
+            }
+          ],
+          "time_scale": "utc"
+        },
+        "zeta": 1.0
+      }
+    }
+  },
+  "output": {
+    "error": [
+      "raise",
+      "Elixir.ArgumentError",
+      "unstable linearized ZOH gains"
+    ]
+  }
+}
