@@ -131,6 +131,130 @@ physical timing accuracy. The peak is a local refinement of the largest
 observed sample including clipped ends. Cadence can hide short excursions
 and higher peaks. Test sensitivity to cadence before interpreting a window.
 
+## Total ionizing dose
+
+`Orbital.Radiation.Dose` implements Seltzer's [SHIELDOSE-2 v2.10,
+NISTIR 5477](https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir5477.pdf)
+(Appendices A and B, centre conversion in Appendix C). It estimates absorbed
+dose in small detectors behind homogeneous aluminum. Use it for screening.
+The idealized geometries omit actual structures, directional flux and
+material stacks. It does not model displacement damage or single-event effects.
+
+### Dose databases
+
+Supply the original bytes of [protbas2.dat](https://raw.githubusercontent.com/zht13003/SHIELDOSE-2/24bca48a11cca9d0765de91e3bd2a214d5c72032/TotalDose/ConsoleApplication1/protbas2.dat)
+and [elbrbas2.dat](https://raw.githubusercontent.com/zht13003/SHIELDOSE-2/24bca48a11cca9d0765de91e3bd2a214d5c72032/TotalDose/ConsoleApplication1/elbrbas2.dat)
+from this third-party mirror. Keep the line endings. [NIST's licensing
+statement](https://www.nist.gov/open/license) says employee works are
+generally outside US copyright protection and foreign rights may apply.
+Redistribution rights for these mirrored tables are uncertain. The package
+ships neither database. `Dose.tables!/2` checks these SHA-256 digests.
+
+| File | SHA-256 |
+| --- | --- |
+| protbas2.dat | `22b2f20bc73c8cdde083c351ea7f93ad9e52042546c4c5dda5c348411ca3cf8c` |
+| elbrbas2.dat | `ff618dfadd5a6a368e289d3be4b0f21c3e4cf2e32b27baf7f5769036819320bd` |
+
+The numeric cross-check against IRBEM b334492 matched 32,811 of 32,909
+proton words. The 98 zero endpoints are placeholders. Following Appendix B
+p. B-2, continue the last log slope without rounding. The reference stores
+four significant digits there. All 31,617 electron and photon words match
+after accounting for the extra synthetic endpoints in the reference and
+its June 2013 correction. We reverse the bremsstrahlung detector-ratio
+geometry slots for detectors 2 through 11. This corrects the published
+read order. Aluminum already has the unity semi-infinite ratio in the
+first slot. The other detectors have the reduced finite-slab photon
+response in that slot. Electron slots are unchanged.
+
+### Prepare and fold
+
+```elixir
+alias Orbital.Radiation.{Dose, Mission, Spectrum}
+
+tables = Dose.tables!(proton_bytes, electron_bytes)
+depths = for i <- 0..70, do: 0.05 * 400 ** (i / 70)
+response = Dose.prepare!(tables, detector: :silicon, nuclear: :none,
+  depths: depths, depth_unit: :mm_al)
+
+solar = %{label: :solar, species: :proton, energies_mev: [1, 10, 100, 400],
+          differential_fluence: [1.0e8, 2.0e7, 1.0e5, 1.0e2]}
+curve = Dose.fold(response, [%{label: :trapped, fluence: Spectrum.fluence(s)}, solar])
+Enum.zip(curve.depths_mm_al, curve.dose_rad.solid_sphere.total)
+```
+
+Share tables and prepared responses across processes. Select one detector
+from `:aluminum`, `:graphite`, `:silicon`, `:air`, `:bone`, `:caf2`, `:gaas`,
+`:lif`, `:sio2`, `:tissue`, `:water`. Nuclear interactions default to
+`:none`. The approximate `:attenuation` and `:attenuation_neutron` options
+add local secondary deposition and, for the latter, distributed neutron
+dose. Seltzer discusses the limitations for hard spectra on p. 7.
+
+Use 3–1000 strictly increasing positive depths in `:mm_al` or `:g_cm2`
+(0.27 g/cm² per mm), at most 50 g/cm². Results return both depth grids.
+Each geometry has `:electron`, `:bremsstrahlung`, `:proton` and `:total`
+arrays in **rad of the detector material** (100 rad = 1 Gy). Inspect
+`curve.sources` for each contribution and its provenance.
+
+- `:semi_infinite` gives the dose at depth in aluminum, `:finite_slab`
+  the dose at the exit face. Both use the one-sided current of an isotropic
+  field, one quarter of the omnidirectional fluence. Proton values coincide.
+- `:solid_sphere` is the centre dose for full 4π irradiation, **twice**
+  SHIELDOSE-2's third column. Each component uses twice the semi-infinite
+  dose times (1 − its log slope against depth). The natural spline uses
+  only the positive prefix on your grid. Two positive points use their
+  secant, one uses a flat slope, none gives zero. Check `sphere_flags` for
+  fallbacks and negative spline artifacts. Refine the grid when the
+  slope is sensitive to spacing. The reference accepts at most 71 depths.
+
+External sources use `:electron` or `:proton`, increasing positive energies
+in MeV and time-integrated omnidirectional differential fluence in
+cm⁻² MeV⁻¹. Supply at least two adjacent positive values or an all-zero
+spectrum. Leading and trailing zeros trim support. External interior zeros
+raise. For map fluences, negative integrated bins are clipped to zero
+and listed in `clipped_mev`. Interior gaps split the log splines. Intervals
+touching those zeros are omitted. `dropped_gap_fraction` estimates their
+share by linear trapezoids within the trimmed support. The original
+per-energy differential coverage in seconds stays in `provenance.map`.
+
+The optional `electron_grid` and `proton_grid` each take
+`{minimum_mev, maximum_mev, count}`. Defaults are `{0.04, 6.99984375, 1001}`
+and `{0.1, 400.0, 1001}`. Use 3–4097 points, within 0.005–50 MeV for
+electrons and 0.01–10,000 MeV for protons. Nonzero support outside the
+chosen grid raises unless you pass `truncate: true` to the fold. The
+log-log spectrum spline is integrated by Simpson quadrature in log energy.
+Each support window snaps to the nearest grid points, potentially half a
+step beyond a supplied endpoint. Check `windows_mev` and refine the grid if
+a positive interval collapses to one point.
+
+### Multiple phases
+
+```elixir
+transfer = %{label: :transfer, source: transfer_source, step_s: 30,
+             electron: ae8, proton: ap8, earth_orientation: timeline}
+operations = %{transfer | label: :operations, source: operational_day}
+mission = Mission.dose(response, [transfer, Map.put(operations, :duration_s, 365 * 86400)],
+  external: [solar])
+mission.dose_rad.solid_sphere.total
+```
+
+Use a bounded Source with `step_s` or a trajectory with optional resampling.
+Choose prepared AE8 and AP8 models per phase. `Mission.fluence/1` returns
+the pair of unscaled fluences. Sampling shares transforms and identical
+fields and integrates in bounded chunks without retaining packed spectra.
+The one-million-sample Source limit still applies. Split longer runs at a
+shared endpoint. Phase coverage refers to sampled seconds. `duration_s`
+scales the sampled mean to a representative duration. Check that the
+sample captures the orbit's variability. Phases add independently, without
+bridging gaps or checking overlaps. External sources contribute once.
+Each source gets its own spline and sphere conversion before addition,
+since these operations depend on spectral shape.
+
+Override `electron_mev` or `proton_mev` to assess energy sensitivity. The
+defaults divide every map interval into four equal parts (69 and 77
+points). Using only map nodes changed silicon total dose by up to 13%
+in a comparison on LEO, transfer and geostationary examples. Check both
+energy spacing and time cadence for your application.
+
 ## Verification
 
 From the repository root run `tools/test --jobs 1 --only-changed orbital_radiation`.
@@ -145,3 +269,13 @@ radii, field xyz in nT, signed L and minimum B from get_intfield and
 calcul_Lstar_opt. Orbit rows use fly_in_nasa_aeap1 with GEO Cartesian input,
 two energies per model in table order, every 600 s in LEO and 360 s in GTO.
 The orbit generator and grids are in the tests. No external library runs in CI.
+
+Set `SHIELDOSE_DATA` to the directory containing both dose databases for
+the tagged dose tests. Set both data variables for mission comparisons
+and `mix run dev/dose_benchmark.exs`. The sparse `dose.ref` rows give
+detector, nuclear option, zero-based depth index and three geometries
+(semi-infinite, finite, full sphere) for each of electron, bremsstrahlung
+and proton. These are IRBEM b334492 outputs on the test's 12 mm-grid
+depths, with 60 log-spaced input points per spectrum, unit duration and
+1001 integration points. The mission checks use the same oracle on
+integrated map spectra.
