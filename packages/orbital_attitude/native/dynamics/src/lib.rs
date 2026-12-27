@@ -7,7 +7,9 @@ mod step;
 use control::{Control, Limits, Wheel};
 use forces::{total, Orbit, Plate};
 use math::*;
-use orbital_attitude_control::{ReferenceRow, REFERENCE_WIDTH};
+use orbital_attitude_control::{
+    Demand, Estimate, Interval, Reference, ReferenceRow, REFERENCE_WIDTH,
+};
 use rustler::{Binary, Env, OwnedBinary};
 use step::{State, Stats};
 
@@ -193,7 +195,7 @@ fn integrate<'a>(
     if initial.len() != 7
         || momentum.len() != n
         || s.command.len() != n
-        || n > 64
+        || n > control::MAX_WHEELS
         || s.outputs < 2
         || s.outputs > 1_000_001
         || s.ticks > 1_000_000
@@ -202,9 +204,7 @@ fn integrate<'a>(
         || (!passive && s.outputs != s.ticks.div_ceil(s.stride) + 1)
         || (environmental && (tape.len() < 176 || !tape.len().is_multiple_of(88)))
         || (!environmental && !tape.is_empty())
-        || m.wheels
-            .iter()
-            .any(|w| w.cap <= 0. || w.rated <= 0. || w.curve.len() == 1)
+        || (passive && m.wheels.iter().any(|w| !w.cap.is_finite() || w.cap <= 0.))
         || s.duration_s <= 0.
         || s.step_s <= 0.
         || s.max_step_s <= 0.
@@ -224,6 +224,15 @@ fn integrate<'a>(
     if bytes > 512_000_000 {
         return Err(Failure::HistoryLimit);
     }
+    let mut control = Control::new(momentum);
+    let wheels;
+    let config = if passive {
+        control.passive(&m);
+        None
+    } else {
+        wheels = m.wheels.iter().map(Wheel::view).collect::<Vec<_>>();
+        Some(control::configure(&m, &s, tracking, &wheels)?)
+    };
     let mut output = Output {
         profile: OwnedBinary::new(s.outputs * 64).ok_or(Failure::Allocation)?,
         history: OwnedBinary::new(bytes).ok_or(Failure::Allocation)?,
@@ -235,7 +244,6 @@ fn integrate<'a>(
     };
     let mut y = [0.; 10];
     y[..7].copy_from_slice(&initial);
-    let mut control = Control::new(momentum);
     let mut stats = Stats::default();
     let mut defect = 0.;
     let mut last = 0.;
@@ -252,15 +260,25 @@ fn integrate<'a>(
         } else {
             (i + 1) as f64 * s.tick_s
         };
-        control.update(&m, t - last);
-        if !passive {
-            control.tick(
-                &m,
-                &s,
-                y,
-                tracking.then(|| read::<REFERENCE_WIDTH>(&guidance, i)),
-                end - t,
-            );
+        if let Some(cfg) = &config {
+            let reference =
+                tracking.then(|| Reference::from(read::<REFERENCE_WIDTH>(&guidance, i)));
+            let demand = match &reference {
+                Some(r) => Demand::Track(r),
+                None => Demand::OpenLoop(&s.command),
+            };
+            control.sample(
+                cfg,
+                Estimate {
+                    attitude: q4(&y),
+                    body_rate: vec3(&y[4..]),
+                },
+                demand,
+                Interval {
+                    elapsed_s: t - last,
+                    hold_s: end - t,
+                },
+            )?;
             if tracking && t >= s.settle_s {
                 let sum = &mut output.summary;
                 sum.max_error_deg = sum.max_error_deg.max(control.angle);
