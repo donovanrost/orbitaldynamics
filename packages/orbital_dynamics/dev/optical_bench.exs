@@ -5,8 +5,9 @@ defmodule OpticalBench do
   alias Orbital.Events.Crosslink, as: C
   alias Orbital.Link.Optical, as: O
 
-  def model(sigma \\ 2.0e-6) do
-    tx = %{power_w: 0.3, beam: {:gaussian, 15.0e-6}, efficiencies: %{optics: 0.7}}
+  def model(general, sigma \\ 2.0e-6) do
+    beam = if general, do: {:aperture, 0.08, 0.2, 1.1}, else: {:gaussian, 15.0e-6}
+    tx = %{power_w: 0.3, beam: beam, efficiencies: %{optics: 0.7}}
 
     rx = %{
       diameter_m: 0.08,
@@ -22,7 +23,7 @@ defmodule OpticalBench do
       wavelength_m: 1.55e-6,
       bias_rad: 2.0e-6,
       sigma_rad: sigma,
-      compensation: {:tracking, 0.0001, 0}
+      compensation: if(general, do: {:fixed, 4.0e-5}, else: {:tracking, 0.0001, 0})
     }
 
     modes =
@@ -37,7 +38,10 @@ defmodule OpticalBench do
             implementation_db: 4
           }
 
-    O.prepare(tx, rx, link, modes, %{jitter: :mean, margin_db: 1})
+    O.prepare(tx, rx, link, modes, %{
+      jitter: if(general, do: {:fade, 1.0e-3}, else: :mean),
+      margin_db: 1
+    })
   end
 
   def timed(label, f) do
@@ -84,7 +88,7 @@ defmodule OpticalBench do
     end
   end
 
-  def year(m) do
+  def year(m, general) do
     {sky, a, b} =
       timed("year inputs", fn ->
         {E.sky(365), E.track(E.orbit(0, 0), 365), E.track(E.orbit(1.2, 0.2), 365)}
@@ -105,7 +109,7 @@ defmodule OpticalBench do
 
       if k == 1 and "profile" in System.argv() do
         for {label, model, pass, out} <- [
-              {"no jitter", model(0), scan, :all},
+              {"no jitter", model(general, 0), scan, :all},
               {"no windows", m, %{scan | windows: []}, :all},
               {"one column", m, scan, [:margin_db]}
             ] do
@@ -115,14 +119,15 @@ defmodule OpticalBench do
     end
   end
 
-  def fleet(m) do
+  def fleet(m, general) do
     {sky, fleet} = timed("day inputs", fn -> {E.sky(1), E.fleet()} end)
     pairs = for a <- Map.keys(fleet), b <- Map.keys(fleet), a < b, do: {a, b}
     term = [kind: :fixed, attitude: :rtn, mount: {1, 0, 0, 0}, cone: :math.pi()]
     wide = C.new!(height: 80, maximum: 6500, left: term, right: term)
 
     for {links, model, out} <- [{E.neighbors(), E.model(), :all}, {pairs, wide, []}],
-        k <- [1, 8] do
+        k <- [1, 8],
+        not general or out == :all do
       totals =
         Enum.reduce(Enum.chunk_every(links, 100), {0, 0, 0, 0.0}, fn batch, {g, b, n, bits} ->
           {dt, scans} =
@@ -144,6 +149,7 @@ defmodule OpticalBench do
 end
 
 IO.inspect(System.schedulers_online(), label: "schedulers")
-m = OpticalBench.timed("prepare", &OpticalBench.model/0)
-unless "day" in System.argv(), do: OpticalBench.year(m)
-unless "year" in System.argv(), do: OpticalBench.fleet(m)
+general = "general" in System.argv()
+m = OpticalBench.timed("prepare", fn -> OpticalBench.model(general) end)
+unless "day" in System.argv(), do: OpticalBench.year(m, general)
+unless "year" in System.argv(), do: OpticalBench.fleet(m, general)

@@ -56,18 +56,32 @@ pub fn fade(b: f64, r: f64) -> f64 {
     });
     (tail + p / (2. * PI).sqrt()).clamp(0., 1.)
 }
-fn quantile(b: f64, p: f64) -> f64 {
+pub fn quantile(b: f64, p: f64) -> f64 {
     if b == 0. {
         return (-2. * p.ln()).sqrt();
     }
     let (mut l, mut h) = ((b - 10.).max(0.), b + 10.);
+    let mut x = b + (-2. * p.ln()).sqrt();
     for _ in 0..45 {
-        let x = (l + h) / 2.;
-        if fade(b, x) > p {
+        let delta = fade(b, x) - p;
+        if delta.abs() < 1e-12 * p || h - l < 1e-12 {
+            return x;
+        }
+        if delta > 0. {
             l = x
         } else {
             h = x
         }
+        let density = x * (-0.5 * (x - b).powi(2)).exp() * scaled_i0(b * x);
+        let next = x + delta / density;
+        if next == x {
+            return x;
+        }
+        x = if next > l && next < h {
+            next
+        } else {
+            (l + h) / 2.
+        };
     }
     (l + h) / 2.
 }
@@ -77,6 +91,8 @@ pub struct Pattern {
     pub gain: f64,
     scale: f64,
     samples: Vec<f64>,
+    pub null: f64,
+    inverse: Vec<f64>,
 }
 impl Pattern {
     pub fn new((angle, diameter_lambda, alpha, gamma): (f64, f64, f64, f64)) -> Option<Self> {
@@ -86,6 +102,8 @@ impl Pattern {
                 gain: 8. / angle.powi(2),
                 scale: 0.,
                 samples: vec![],
+                null: f64::INFINITY,
+                inverse: vec![],
             });
         }
         let a = alpha * alpha;
@@ -103,14 +121,22 @@ impl Pattern {
         let step = 0.004;
         for i in 1..=10000 {
             let amp = amplitude(i as f64 * step);
-            samples.push(amp.max(0.).powi(2));
+            samples.push(amp);
             if amp <= 0. {
                 let mut beam = Self {
                     gain,
                     divergence: 0.,
                     scale: PI * diameter_lambda / step,
                     samples,
+                    null: 0.,
+                    inverse: vec![],
                 };
+                beam.null = beam.solve_radius(0.);
+                // Invert in sqrt(1 - amplitude) to remove the singular
+                // derivative of radius as intensity approaches unity.
+                beam.inverse = (0..=4096)
+                    .map(|k| beam.solve_radius(1. - (k as f64 / 4096.).powi(2)))
+                    .collect();
                 beam.divergence = beam.radius((-2f64).exp());
                 return Some(beam);
             }
@@ -121,33 +147,65 @@ impl Pattern {
         if self.samples.is_empty() {
             return (-2. * (theta / self.divergence).powi(2)).exp();
         }
-        let x = self.scale * theta.sin();
-        let i = x as usize;
-        if i >= self.samples.len() - 1 {
+        if theta >= self.null {
             return 0.;
         }
-        self.samples[i] + (x - i as f64) * (self.samples[i + 1] - self.samples[i])
+        let x = self.scale * theta.sin();
+        let i = (x as usize).min(self.samples.len() - 2);
+        self.amplitude(i, x - i as f64).max(0.).powi(2)
+    }
+    // Use the same smooth pupil interpolant for convolution and inversion.
+    fn amplitude(&self, i: usize, t: f64) -> f64 {
+        let y = &self.samples;
+        if i + 2 >= y.len() {
+            return crate::prepared::cubic(&y[i - 2..], 1. + t);
+        }
+        let a = if i == 0 { y[1] } else { y[i - 1] };
+        crate::prepared::cubic(&[a, y[i], y[i + 1], y[i + 2]], t)
     }
     pub fn radius(&self, p: f64) -> f64 {
         if self.samples.is_empty() {
             return self.divergence * (-0.5 * p.ln()).sqrt();
         }
-        let i = self
-            .samples
-            .partition_point(|&v| v > p)
-            .max(1)
-            .min(self.samples.len() - 1);
-        let f = (self.samples[i - 1] - p) / (self.samples[i - 1] - self.samples[i]);
-        ((i as f64 - 1. + f) / self.scale).asin()
+        let target = p.sqrt();
+        let x = (1. - target).sqrt() * 4096.;
+        let i = (x as usize).clamp(1, 4094);
+        crate::prepared::cubic(&self.inverse[i - 1..], x - i as f64)
     }
-    fn mean(&self, b: f64, s: f64) -> f64 {
+    fn solve_radius(&self, target: f64) -> f64 {
+        let y = &self.samples;
+        let i = y.partition_point(|&v| v > target).max(1) - 1;
+        let slope = y[i] - y[i + 1];
+        let mut t = (y[i] - target) / slope;
+        // A chord is an excellent first inverse except near the flat peak.
+        if i < 32 {
+            let (mut a, mut b) = (0., 1.);
+            for _ in 0..32 {
+                t = (a + b) * 0.5;
+                if self.amplitude(i, t) > target {
+                    a = t
+                } else {
+                    b = t
+                }
+            }
+        } else {
+            for _ in 0..3 {
+                t += (self.amplitude(i, t) - target) / slope;
+            }
+        }
+        ((i as f64 + t) / self.scale).asin()
+    }
+    pub fn aperture(&self) -> bool {
+        !self.samples.is_empty()
+    }
+    pub fn mean(&self, b: f64, s: f64) -> f64 {
         if self.samples.is_empty() {
             let d = self.divergence.powi(2);
             return d / (d + 4. * s * s) * (-2. * b * b / (d + 4. * s * s)).exp();
         }
         // Radial Rice density in jitter units, scaled to avoid exp(b²).
-        let low = (b / s - 10.).max(0.);
-        let high = (b / s + 10.).min(self.radius(0.) / s);
+        let low = (b / s - 14.).max(0.);
+        let high = (b / s + 14.).min(self.null / s);
         if high <= low {
             return 0.;
         }
@@ -155,7 +213,12 @@ impl Pattern {
             let r = low + (high - low) * u;
             r * (-0.5 * (r - b / s).powi(2)).exp() * scaled_i0(r * b / s) * self.intensity(r * s)
         };
-        ((high - low) * integral(density)).min(1.)
+        let value = if high - low > 16. {
+            0.5 * (integral(|u| density(0.5 * u)) + integral(|u| density(0.5 * (1. + u))))
+        } else {
+            integral(density)
+        };
+        ((high - low) * value).min(1.)
     }
 }
 
@@ -221,6 +284,7 @@ impl Survival {
     }
 }
 pub struct Pointing {
+    pub tables: crate::prepared::Tables,
     pub survival: Survival,
     pub beam: Pattern,
     pub sigma: f64,
@@ -237,7 +301,7 @@ pub struct Loss {
     pub allocated: f64,
 }
 impl Pointing {
-    pub fn loss(&self, paa: f64) -> Loss {
+    pub fn loss(&self, paa: f64, (static_output, mean_output): (bool, bool)) -> Loss {
         let (limit, scale) = self.compensation;
         let residual = if limit < 0. {
             (paa - scale).abs()
@@ -245,17 +309,21 @@ impl Pointing {
             (paa - paa.min(limit) * scale).abs()
         };
         let b = self.bias + residual;
-        let fixed = self.beam.intensity(b);
-        let mean = if self.sigma == 0. {
+        let fixed = if static_output || self.sigma == 0. {
+            self.beam.intensity(b)
+        } else {
+            0.
+        };
+        let mean = if self.sigma == 0. || (!mean_output && self.policy != 0.) {
             fixed
         } else {
-            self.beam.mean(b, self.sigma)
+            self.tables.mean(&self.beam, b, self.sigma)
         };
         let allocated = if self.sigma == 0. || self.policy == 0. {
             mean
         } else {
-            self.beam
-                .intensity(self.sigma * quantile(b / self.sigma, self.policy))
+            self.tables
+                .allocated(&self.beam, b, self.sigma, self.policy)
         };
         Loss {
             residual,
@@ -277,7 +345,7 @@ impl Pointing {
         if loss.residual == 0. {
             self.survival.at(b, r)
         } else {
-            fade(b, r)
+            crate::prepared::survival(b, r)
         }
     }
 }

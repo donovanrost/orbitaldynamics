@@ -11,10 +11,10 @@ defmodule Orbital.Link.Optical.Sensitivity do
     gain = number(mode.coding_db, :coding_db, 0, 100)
     factor = :math.pow(10, (loss - gain) / 10)
 
-    table =
+    {table, cap} =
       case mode.detector do
         {:curve, points} ->
-          curve(points, maximum)
+          {curve(points, maximum), nil}
 
         detector ->
           ber = number(mode.ber, :ber, 1.0e-12, 0.1)
@@ -22,7 +22,7 @@ defmodule Orbital.Link.Optical.Sensitivity do
           solve(detector, rate, ber, energy, maximum)
       end
 
-    %{rate: rate * net, table: Enum.map(table, fn {x, y} -> {x, y * factor} end)}
+    %{rate: rate * net, cap: cap, table: Enum.map(table, fn {x, y} -> {x, y * factor} end)}
   end
 
   defp curve(value, _) when is_number(value),
@@ -51,7 +51,7 @@ defmodule Orbital.Link.Optical.Sensitivity do
         :dpsk -> -:math.log(2 * ber)
       end
 
-    [{0.0, photons * rate * energy}]
+    {[{0.0, photons * rate * energy}], nil}
   end
 
   defp solve({:counting, m, dark}, rate, ber, energy, maximum) do
@@ -63,13 +63,16 @@ defmodule Orbital.Link.Optical.Sensitivity do
     dark = number(dark, :dark_hz, 0, 1.0e15) * slot
     bg = maximum * slot / energy
 
-    if dark + bg > 32,
-      do: raise(ArgumentError, "photon-counting background exceeds 32 counts per slot")
+    if dark > 32, do: raise(ArgumentError, "dark counts exceed 32 counts per slot")
+    cap = (32 - dark) * energy / slot
 
     scale = if m == 1, do: 0.5, else: 1 / m
 
-    for {x, y} <- Native.counting(m, ber, dark, bg),
-        do: {x * energy / slot, y * scale * energy / slot}
+    table =
+      for {x, y} <- Native.counting(m, ber, dark, min(bg, 32 - dark)),
+          do: {x * energy / slot, y * scale * energy / slot}
+
+    {table, cap}
   end
 
   defp solve({:apd_ook, p}, rate, ber, energy, maximum) do
@@ -92,7 +95,7 @@ defmodule Orbital.Link.Optical.Sensitivity do
     end
 
     points = if maximum == 0, do: [], else: for(i <- -640..0, do: maximum * :math.pow(2, i / 8))
-    for b <- [0.0 | points], do: {b, solve.(b)}
+    {for(b <- [0.0 | points], do: {b, solve.(b)}), nil}
   end
 
   defp q(ber) do

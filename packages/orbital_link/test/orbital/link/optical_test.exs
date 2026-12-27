@@ -339,9 +339,8 @@ defmodule Orbital.Link.OpticalTest do
         assert ber(m, b, signal * lin(0.02)) < mode.ber
       end
 
-      assert_raise ArgumentError, fn ->
-        prepare(rx: %{background_w: 7 * max_bg}, modes: [mode])
-      end
+      saturated = at(rx: %{background_w: 7 * max_bg}, modes: [mode])
+      assert saturated.required_w == :infinity and saturated.information_rate_bps == 0
     end
   end
 
@@ -418,5 +417,61 @@ defmodule Orbital.Link.OpticalTest do
     p1 = :math.pow(0.5, 1.0e-10 / (4 * 9.0e-12))
     assert_in_delta a.expected_s, 7 * (1 - 0.55 * p0 - 0.45 * p1), 1.0e-12
     assert_in_delta a.expected_bits, a.expected_s * 1.0e9, 0.0001
+  end
+
+  test "solar saturation is local to one detector and reported in windows-only scans" do
+    mode = %{@mode | detector: {:counting, 1, 100}}
+    m = prepare(rx: %{bodies: %{sun: {0.004, 3000}}}, modes: [mode])
+    dark = at(modes: [mode])
+    clear = Optical.budget(m, Map.put(@row, :b_sun_rad, 1))
+    assert clear == dark
+    bright = Optical.budget(m, Map.put(@row, :b_sun_rad, 0))
+    assert bright.saturated_mask == 1 and bright.required_w == :infinity
+    assert bright.information_rate_bps == 0 and bright.margin_db == -300
+    assert hd(bright.modes).saturated
+    scan = put_in(scan(), [:columns, :b_sun_rad], pack([1, 0, 1]))
+    scan = %{scan | windows: [%{start_s: 0, usable_start_s: 0, end_s: 20, status: :acquired}]}
+    [window] = Optical.evaluate(m, scan).windows
+    assert window.saturated_samples == 1
+    assert Optical.evaluate(m, scan, columns: :all).columns.saturated_mask == pack([0, 1, 0])
+
+    mixed =
+      prepare(rx: %{bodies: %{sun: {0.004, 3000}}}, modes: [%{@mode | channel_bps: 1.0e8}, mode])
+
+    result = Optical.budget(mixed, Map.put(@row, :b_sun_rad, 0))
+    assert result.saturated_mask == 2 and result.information_rate_bps == 1.0e8
+
+    assert_raise ArgumentError, fn ->
+      prepare(modes: [%{@mode | detector: {:counting, 1, 4.0e10}}])
+    end
+  end
+
+  test "moving residual against independent annular quadrature and noncentral chi-square inversion" do
+    opts = [
+      tx: %{beam: {:aperture, 0.08, 0.2, 1.1}},
+      link: %{sigma_rad: 2.0e-6, compensation: {:fixed, 4.0e-5}},
+      policy: %{jitter: {:fade, 0.001}}
+    ]
+
+    peak = at(opts).on_axis_w
+    m = prepare(Keyword.put(opts, :modes, [%{@mode | detector: {:curve, peak * 0.2}}]))
+    # Integrate the squared Hankel amplitude against the radial density
+    # up to its first zero. The 20% intensity radius is 7.90620719178 sigma.
+    for {b, mean, loss, p} <- [
+          {0.03125, 0.956524108766282, 1.3883528306071815, 2.7110458235402633e-14},
+          {1.756, 0.8938704272840098, 2.5765960601355364, 8.365831143030781e-10},
+          {5.486, 0.47837620713581364, 8.655650381061994, 0.009528129068170204},
+          {8.146, 0.18419123943410376, 18.378663623238204, 0.618772062512387},
+          {9.74, 0.07569434483511618, 41.65638018193541, 0.9706741130778844},
+          {12.51, 0.004907546360443361, 300, 0.9999983699921909},
+          {15.31, 8.56034170333586e-6, 300, 0.999999999999953},
+          {19.95, 2.2575661048120265e-16, 300, 1.0},
+          {22.9, 1.265731762365374e-27, 300, 1.0}
+        ] do
+      row = Optical.budget(m, %{@row | paa_rad: 4.0e-5 + b * 2.0e-6})
+      assert_in_delta lin(-row.mean_loss_db) / mean, 1, 1.0e-6
+      assert_in_delta row.allocated_loss_db, loss, 0.001
+      assert_in_delta row.fade_probability, p, min(1.0e-9, 1.0e-6 * max(p, 1.0e-9))
+    end
   end
 end

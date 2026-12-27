@@ -408,9 +408,16 @@ quantum efficiency. The supported `detector` values are
   for M-PPM with random ties. One PPM symbol carries log₂ M channel bits
   over M equal slots. BER is SER · M/(2(M−1)). See Vilnrotter et al.,
   [Two-Element Optical Array Receiver Field Demonstration, p. 13](https://ipnpr.jpl.nasa.gov/progress_report/42-165/165G.pdf#page=13).
-  The maximum background including dark counts must fit 32 counts/slot,
-  assuming all enabled bodies fill the field together. Preparation bounds
-  the Poisson sums and tabulates thresholds against background.
+  See also Moision and Hamkins, [Deep-Space Optical Communications Downlink
+  Budget, p. 15](https://ipnpr.jpl.nasa.gov/progress_report/42-154/154K.pdf#page=15)
+  and the [corrected symbol-error expression](https://tda.jpl.nasa.gov/progress_report/42-159/159L.pdf).
+  The bounded sum covers up to 32 background counts per slot including
+  dark counts. Dark counts alone above that limit are invalid. If an
+  individual sample exceeds the limit, only that mode becomes unavailable.
+  This flags a model limit, not a prediction of hardware saturation.
+  The scalar mode reports `saturated: true` and `:infinity` for required
+  power. A saturated fallback mode has zero rate, unit outage, the margin
+  floor less reserve and packed `required_w` of −1.
 * `{:curve, watts}` or `{:curve, [{background_w, required_w}, ...]}`
   uses measured sensitivity. Supply increasing background values from
   zero through the maximum, with positive nondecreasing required watts.
@@ -422,8 +429,10 @@ By default only windows are returned as populated results. Request
 `columns: :all` or a subset of `received_w`, `on_axis_w`, `background_w`,
 `required_w`, `margin_db`, `mode_index` (zero-based), `information_rate_bps`,
 `static_loss_db`, `mean_loss_db`, `allocated_loss_db`, `residual_rad` and
-`fade_probability`. Samples describe the entire grid, including blocked
-times. Only the windows authorize potential delivery.
+`fade_probability`, plus `saturated_mask` (bit i set for each saturated
+mode i, encoded as an exact f64 integer). Each window counts usable grid
+epochs with any saturated mode in `saturated_samples`, excluding its end.
+Samples describe the entire grid, including blocked times. Only the windows authorize potential delivery.
 
 The fastest mode with received power after allocated pointing loss at least
 its threshold plus planning reserve wins. Failure reports the slowest mode
@@ -443,7 +452,12 @@ After allocation, `Orbital.Link.Capacity.recorder_rows(window.segments, contact_
 projects the same net-rate segments used by RF. The caller owns allocation,
 non-overlap and recorder limits. Routing and ground channels are separate.
 Run [the benchmark](../orbital_dynamics/dev/optical_bench.exs) with
-`mix run dev/optical_bench.exs profile` from `orbital_dynamics`.
+`mix run dev/optical_bench.exs profile` from `orbital_dynamics`. Add
+`general` to measure a fixed forward offset, annular aperture and 0.1%
+fade allocation over varying residuals. The default measures a tracked
+Gaussian beam with mean jitter loss. Preparation is reusable across
+pairs. Narrow jitter kernels and large normalized biases can fall back
+to direct quadrature and cost more per row.
 
 The [numerical tests](test/orbital/link/optical_test.exs) check Bélisle and
 Delisle, [Optical Intersatellite Link, A-15–16](https://publications.gc.ca/collections/collection_2020/isde-ised/Co24/Co24-3-8-1998-4-eng.pdf),

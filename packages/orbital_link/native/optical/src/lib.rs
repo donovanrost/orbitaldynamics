@@ -1,5 +1,6 @@
 mod detector;
 mod pointing;
+mod prepared;
 mod windows;
 use detector::{interpolate, Table};
 use pointing::{db, Pattern, Pointing};
@@ -10,6 +11,7 @@ use windows::{Level, Row, Window};
 #[derive(NifMap)]
 struct Mode {
     rate: f64,
+    cap: Option<f64>,
     table: Table,
 }
 #[derive(NifMap)]
@@ -50,6 +52,7 @@ fn prepare(config: Config) -> NifResult<(ResourceArc<Model>, f64, f64)> {
     let gain = beam.gain;
     let divergence = beam.divergence;
     let point = Pointing {
+        tables: prepared::Tables::new(&beam, config.sigma, config.policy),
         survival: pointing::Survival::new(config.bias, config.sigma, config.compensation.1 == 1.),
         beam,
         sigma: config.sigma,
@@ -97,7 +100,7 @@ fn evaluate<'a>(
     ids: Vec<usize>,
 ) -> NifResult<Results<'a>> {
     let c = &model.config;
-    if cols.len() != 3 + c.bodies.len() || ids.len() > 12 || ids.iter().any(|&i| i >= 12) {
+    if cols.len() != 3 + c.bodies.len() || ids.len() > 13 || ids.iter().any(|&i| i >= 13) {
         return Err(Error::BadArg);
     }
     let len = cols[0].len();
@@ -122,6 +125,7 @@ fn evaluate<'a>(
     };
     let mut previous = f64::NEG_INFINITY;
     let mut cached = None;
+    let diagnostics = (ids.contains(&6), ids.contains(&7));
     for i in 0..n {
         let t = read(&cols[0], i);
         let km = read(&cols[1], i);
@@ -160,7 +164,7 @@ fn evaluate<'a>(
         let loss = match cached {
             Some((k, v)) if k == key => v,
             _ => {
-                let v = model.point.loss(paa);
+                let v = model.point.loss(paa, diagnostics);
                 cached = Some((key, v));
                 v
             }
@@ -170,11 +174,20 @@ fn evaluate<'a>(
         let received = on_axis * loss.allocated;
         let mut selected = 0;
         let mut required = 0.;
+        let mut saturated = 0u32;
         row.time = t;
         for (j, mode) in c.modes.iter().enumerate() {
-            let threshold = interpolate(&mode.table, background);
-            let margin = db(received / threshold) - c.reserve;
-            let outage = model.point.outage(loss, threshold / on_axis);
+            let (threshold, margin, outage) = if mode.cap.is_some_and(|cap| background > cap) {
+                saturated |= 1 << j;
+                (-1., -300. - c.reserve, 1.)
+            } else {
+                let threshold = interpolate(&mode.table, background);
+                (
+                    threshold,
+                    db(received / threshold) - c.reserve,
+                    model.point.outage(loss, threshold / on_axis),
+                )
+            };
             row.levels[j] = Level { margin, outage };
             if j == 0 || margin >= 0. {
                 selected = j;
@@ -204,6 +217,7 @@ fn evaluate<'a>(
                 level.outage,
                 on_axis,
                 -db(loss.allocated),
+                saturated as f64,
             ];
             for (buf, &j) in outputs.iter_mut().zip(&ids) {
                 buf[8 * i..8 * i + 8].copy_from_slice(&data[j].to_ne_bytes());
@@ -222,6 +236,9 @@ fn evaluate<'a>(
                 }
                 w += 1;
             }
+        }
+        if saturated != 0 && w < windows.len() && windows[w].0 <= t && t < windows[w].1 {
+            summaries[w].saturated_samples += 1;
         }
         std::mem::swap(&mut last, &mut row);
     }

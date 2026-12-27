@@ -4,6 +4,7 @@ use rustler::NifMap;
 #[derive(Default, NifMap)]
 pub struct Window {
     pub segments: Vec<(f64, f64, f64)>,
+    pub saturated_samples: usize,
     pub expected_s: f64,
     pub expected_bits: f64,
     pub minimum: Option<(f64, f64)>,

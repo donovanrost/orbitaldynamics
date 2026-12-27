@@ -7,7 +7,7 @@ defmodule Orbital.Link.Optical do
   alias Orbital.Link.Capacity
   alias Orbital.Link.Optical.{Native, Sensitivity}
   @pi :math.pi()
-  @outputs ~w(received_w background_w required_w margin_db mode_index information_rate_bps static_loss_db mean_loss_db residual_rad fade_probability on_axis_w allocated_loss_db)a
+  @outputs ~w(received_w background_w required_w margin_db mode_index information_rate_bps static_loss_db mean_loss_db residual_rad fade_probability on_axis_w allocated_loss_db saturated_mask)a
   @angles %{
     ab: %{sun: :b_sun_rad, moon: :b_moon_rad, earth: :b_sunlit_earth_rad},
     ba: %{sun: :a_sun_rad, moon: :a_moon_rad, earth: :a_sunlit_earth_rad}
@@ -164,18 +164,20 @@ defmodule Orbital.Link.Optical do
     modes =
       Enum.zip_with(model.modes, levels, fn m, {p, margin, outage} ->
         %{
-          required_w: p,
-          required_dbw: db(p),
+          saturated: p < 0,
+          required_w: if(p < 0, do: :infinity, else: p),
+          required_dbw: if(p < 0, do: :infinity, else: db(p)),
           information_rate_bps: m.channel_bps * m.net_fraction,
           coding_db: m.coding_db,
           implementation_db: m.implementation_db,
-          photons_per_bit: p / (model.photon_j * m.channel_bps),
+          photons_per_bit: if(p < 0, do: :infinity, else: p / (model.photon_j * m.channel_bps)),
           margin_db: margin,
           fade_probability: outage
         }
       end)
 
     Map.merge(row, %{
+      required_w: if(row.required_w < 0, do: :infinity, else: row.required_w),
       terms: terms,
       terms_db: Map.new(terms, fn {k, v} -> {k, db(v)} end),
       received_dbw: db(row.received_w),
