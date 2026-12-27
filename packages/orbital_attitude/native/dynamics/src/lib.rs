@@ -249,6 +249,7 @@ fn integrate<'a>(
     let mut last = 0.;
     let j = m.inertia();
     let inv = matrix(m.inverse);
+    let no_external_torque = !environmental && v(m.bias_nm) == ZERO;
     for i in 0..=s.ticks {
         let t = if !passive && i == s.ticks {
             s.duration_s
@@ -294,9 +295,16 @@ fn integrate<'a>(
         }
         let rhs = |time: f64, state: State| {
             let q = q4(&state);
-            let rotation = unit(q).0;
             let w = vec3(&state[4..]);
-            let torque = total(orbit.torques(&m, time, rotation)?);
+            // Only external torque and its inertial impulse need a stage rotation.
+            // Wheel reaction still acts on the body throughout the hold.
+            let (torque, impulse_rate) = if no_external_torque {
+                (ZERO, ZERO)
+            } else {
+                let rotation = unit(q).0;
+                let torque = total(orbit.torques(&m, time, rotation)?);
+                (torque, rotate(rotation, torque))
+            };
             let stored = sub(control.stored, mul(control.reaction, time - t));
             let dw = mv(
                 inv,
@@ -306,7 +314,6 @@ fn integrate<'a>(
                 ),
             );
             let dq = product(q, [0., w[0], w[1], w[2]]);
-            let l = rotate(rotation, torque);
             Ok([
                 dq[0] * 0.5,
                 dq[1] * 0.5,
@@ -315,9 +322,9 @@ fn integrate<'a>(
                 dw[0],
                 dw[1],
                 dw[2],
-                l[0],
-                l[1],
-                l[2],
+                impulse_rate[0],
+                impulse_rate[1],
+                impulse_rate[2],
             ])
         };
         (y, defect) = step::advance(&s, &mut stats, t, end, y, rhs, |step| {
