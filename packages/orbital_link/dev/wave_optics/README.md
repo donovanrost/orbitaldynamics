@@ -293,3 +293,52 @@ has a cosine guard. Check pitch and window separately by doubling the
 grid side with half and unchanged pitch, respectively, keeping the seed.
 Take variance divided by squared mean across draws. Preserve paired rows
 when estimating uncertainty in annular to clear ratios.
+
+### Downlink validation results
+
+The development panel used weak, strong and ground at 30° with seed
+31415. The separate checks below used seed 99873, HV at 10°, 30° and
+90°, the 9 km layer at 30°, the high site at 37°, strong at 10°, and
+850 nm and linear at 30°. Each used 1,024 draws on 256² at 8 mm pitch
+and 128 paired draws on 512² at 8 and 4 mm. The high site used 256
+draws on 256² at 16 mm, 256 paired draws on 512² at 16 mm and 32 at
+8 mm. The first 32 window pairs had insufficient precision for the
+largest aperture. With 256 pairs the change in log SI on the obstructed
+1.016 m pupil was +0.206 ± 0.260 (two standard errors). Its measured
+annular/clear SI ratio was 1.159 against a prediction of 1.179.
+
+A result was inconclusive if either log shift exceeded both ln(1.10)
+and two paired standard errors. Of the remaining results, those with
+two standard errors above ln(1.5) had low statistical power. We used
+the delta method across independent draws, retaining paired covariance.
+
+| Quantity | Passed / qualified | Low power | Inconclusive |
+|---|---:|---:|---:|
+| Pupil SI | 51/63 | 10 | 1 |
+| Annular/clear SI ratio | 48/49 | 0 | 0 |
+| Point SI | 3/4 | 3 | 1 |
+
+The extended SI target was a factor of 1.5. Ratios and the linear
+panel used 10% or two standard errors on the log scale. At R = 0.0213
+the weak law passed 9/9 pupils and 6/6 ratios. Point SI was 0.02148
+versus 0.01953, just over 10% high. The first-order value was 0.02126.
+
+All qualified pupil misses were at 10°. Entries below give simulated /
+extended SI, in order of increasing obstruction. Both point estimates
+and the strong 5 and 20 cm rows had low statistical power.
+
+| Profile | Diameter | Clear | ε = 0.3 | ε = 0.5 |
+|---|---:|---:|---:|---:|
+| HV | Point | 1.738 / 0.887 | — | — |
+| HV | 5 cm | 1.290 / 0.647 | 1.268 / 0.638 | 1.219 / 0.625 |
+| HV | 20 cm | 0.527 / 0.297 | 0.506 / 0.285 | 0.482 / 0.268 |
+| HV | 40 cm | 0.219 / 0.131 | 0.211 / 0.124 | 0.202 / 0.117 |
+| Strong | Point | 3.078 / 1.205 | — | — |
+| Strong | 5 cm | 1.114 / 0.333 | 1.084 / 0.332 | 1.054 / 0.330 |
+| Strong | 20 cm | 0.504 / 0.096 | 0.497 / 0.091 | 0.474 / 0.085 |
+| Strong | 40 cm | 0.209 / 0.044 | 0.199 / 0.045 | 0.186 / 0.047 |
+
+For the clear 40 cm pupil, dividing by point SI gives 0.126 / 0.147
+for HV and 0.068 / 0.037 for strong. The point deficit dominates
+the HV discrepancy. The strong case also has about 1.8 times too much
+averaging. These decompositions inherit the uncertainty of the points.

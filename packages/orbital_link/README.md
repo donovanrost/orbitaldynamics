@@ -645,11 +645,37 @@ were 0.012–0.017 weak and 0.011–0.015 extended. At a lower site,
 [simultaneous 40 cm measurements](https://www.nict.go.jp/publication/shuppan/kihou-journal/journalvol59-1_2/journal-vol59no1_2-0503.pdf)
 gave pupil-to-point SI ratios near 0.2 and 0.1 at 5° and 30°. Using a
 [modified HV scenario](https://elib.dlr.de/115715/1/Scintillation_Loss_in_Optical_LEO_Downlinks-Giggenbach-DLR-IEEE-ICSOS2017_IEEE-copyright-note.pdf)
-and ε = 0.30 gives only 0.10 and 0.03 with the extended model. In
-[plane-wave checks](dev/wave_optics/README.md), the extended model also
-underestimated absolute pupil SI at 10°, by more than fourfold in a
-strong case. Validate low-elevation margins with site data. A shortfall
-alone cannot establish how much of a fade came from pointing.
+and ε = 0.30 gives only 0.10 and 0.03 with the extended model.
+
+For weak fluctuations, the first-order pupil-to-point ratio is a
+weighted average of layer factors. With turbulence confined to 20 km
+above this site, the largest factors occur at the top. At 847 nm and
+30° the limit is 0.102, barely above the reported 0.10. At 1550 nm
+and 26° it is 0.202. The [pupil-camera traces, figs. 3–4](https://elib.dlr.de/110518/1/Final_SPIE_Publication_copyright_note.pdf)
+near 26° suggest roughly 0.04 / 0.12 ≈ 0.33. This exceeds the limit
+at face value, although the traces change steeply and give no precise
+paired ratio there. A confirmed excess would require revisiting the
+profile extent, weak approximation, other fluctuations or measurement
+errors. It would not establish pointing as the cause.
+
+The default filter lowers predicted 40 cm SI in these scenarios.
+Mean absolute natural-log error rose from 1.80 to 2.13 for the two
+847 nm ratios. For the earlier approximate 1550 nm comparison using
+pupil SI 0.08 and 0.006 at 26° and 66°, it rose from 1.73 to 1.97.
+Those last two values are sensitivity inputs, since the plotted traces
+do not reliably support those readings. The old closure's closer
+estimates do not demonstrate better agreement with weak theory. The
+new default gives 1% fade depths of 3.43 and 1.33 dB at 10° and 20°,
+within the [reported ranges](https://elib.dlr.de/191905/1/Analysis_PSI_Fading_Margin_20220825_preprint.pdf)
+of 2.4–6.0 and 1.0–2.8 dB.
+
+In [plane-wave checks](dev/wave_optics/README.md#downlink-validation-results)
+at 10°, the extended point prediction was low. For a clear 40 cm
+pupil, simulated and predicted pupil-to-point ratios were 0.126 and
+0.147 for HV. In the strong case they were 0.068 and 0.037, compounding
+the point deficit into a more than fourfold underestimate of pupil SI.
+Both simulated point estimates had low statistical power. Validate
+low-elevation margins with site data.
 
 **Uplink model and diagnostics.** The phase-only, far-field approximation
 uses Kolmogorov screens with infinite outer scale and a beacon at infinity.
