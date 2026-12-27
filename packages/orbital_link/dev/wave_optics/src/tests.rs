@@ -291,3 +291,19 @@ fn crop_preserves_both_physical_footprints() {
         }
     }
 }
+
+#[test]
+fn receiver_normalization_counts_guard_losses() {
+    let mut g = Grid::new(16, 0.01);
+    let mut c = Case::leo(30., false);
+    c.layers.clear();
+    let mut p = c.paths(&mut g, 1);
+    let input = vec![C::ONE; 256];
+    let (field, raw) = p.receive(&mut g, input.clone(), 1., 256.);
+    p.screens.push((0., vec![C::new(0.5, 0.); 256]));
+    let (dimmed, attenuated) = p.receive(&mut g, input, 1., 256.);
+    assert!((dimmed / field - C::new(0.5, 0.)).norm() < 1e-12);
+    for (a, b) in raw.into_iter().zip(attenuated) {
+        assert!((b / a - 0.25).abs() < 1e-12);
+    }
+}

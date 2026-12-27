@@ -159,7 +159,7 @@ impl Case {
                         let point = overlap(&launch, &paths.target);
                         row[4] = near * point.norm_sqr();
                         if self.forward && mode < 4 {
-                            let (f, crops) = paths.receive(g, launch, self.last());
+                            let (f, crops) = paths.receive(g, launch, self.last(), pupil.energy);
                             assert!((f - point).norm() < 1e-8 * pupil.energy.max(1.));
                             for (r, c) in row[5..].iter_mut().zip(crops) {
                                 *r = near * point.norm_sqr() / c;
@@ -195,7 +195,7 @@ struct Paths {
     screens: Vec<(f64, Vec<C>)>,
 }
 impl Paths {
-    fn receive(&self, g: &mut Grid, mut a: Vec<C>, last: f64) -> (C, [f64; 3]) {
+    fn receive(&self, g: &mut Grid, mut a: Vec<C>, last: f64, launch_energy: f64) -> (C, [f64; 3]) {
         for (lz, screen) in self.screens.iter().rev() {
             g.propagate(&mut a, *lz);
             apply(&mut a, screen);
@@ -215,7 +215,10 @@ impl Paths {
             }
         }
         assert!((sums[0] / power - 1.).abs() < 1e-9);
-        (a[0], std::array::from_fn(|i| sums[i + 1] / power))
+        // The guard may have removed light before the last FFT. Express
+        // retained energy relative to the same launch as the point fraction.
+        let launched = launch_energy * a.len() as f64;
+        (a[0], std::array::from_fn(|i| sums[i + 1] / launched))
     }
 }
 
