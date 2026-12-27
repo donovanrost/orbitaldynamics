@@ -99,6 +99,20 @@ impl Spectrum {
     // Draw both footprints from one spectrum. Translate *all* frequencies,
     // including the nonperiodic ones. Piston is immaterial to power.
     pub fn pair(&self, g: &mut Grid, seed: u64, shift: f64, strength: f64) -> [Vec<f64>; 2] {
+        self.fields(g, seed, shift, strength)
+    }
+    /// Draw one footprint without constructing the displaced field.
+    pub fn single(&self, g: &mut Grid, seed: u64, strength: f64) -> Vec<f64> {
+        let [field] = self.fields(g, seed, 0., strength);
+        field
+    }
+    fn fields<const N: usize>(
+        &self,
+        g: &mut Grid,
+        seed: u64,
+        shift: f64,
+        strength: f64,
+    ) -> [Vec<f64>; N] {
         let mut low_rng = Random(stream(seed, 1));
         let high_seed = stream(seed, 2);
         let n = g.n;
@@ -118,12 +132,15 @@ impl Spectrum {
             }
         });
         let ramp: Vec<_> = g.f.iter().map(|f| cis(TAU * (f + u) * shift)).collect();
-        let moved = hi
-            .iter()
-            .enumerate()
-            .map(|(i, c)| c * ramp[i % n])
-            .collect();
-        let mut fields = [hi, moved];
+        let mut fields: [Vec<C>; N] = std::array::from_fn(|_| Vec::new());
+        if N == 2 {
+            fields[1] = hi
+                .iter()
+                .enumerate()
+                .map(|(i, c)| c * ramp[i % n])
+                .collect();
+        }
+        fields[0] = hi;
         let rx: Vec<_> = g.x.iter().map(|x| cis(TAU * u * x)).collect();
         let ry: Vec<_> = g.x.iter().map(|y| cis(TAU * v * y)).collect();
         std::array::from_fn(|k| {

@@ -273,3 +273,23 @@ downlink diagnostic, integrating intensity over clear disks lowered SI
 from 0.209 at a point to 0.132 at 5 cm and 0.044 at 20 cm in weak 30°
 turbulence (512 guarded draws, 8 mm pitch). This coarse check does not
 cover obstructed apertures.
+
+## Downlink pupil check
+
+Run `cargo run --release --example downlink -- weak 30 256 0.008 1024 7 31415`.
+Arguments are profile, elevation in degrees, grid side, pitch in metres, draws,
+workers and seed. Profiles are weak and strong layered paths (`weak`, `strong`),
+the first strong layer alone (`ground`), tenth-strength weak layers (`linear`),
+weak at 850 nm (`850`), a 9 km layer (`screen`), integrated `hv`, or `high`
+(HV at 2400 m with site-relative surface term and 819 nm wavelength).
+
+The incident field is a plane wave. Each CSV row gives one independent draw
+of point intensity followed by mean intensity on concentric pupils, diameter
+5, 20, 40 cm in turn, each with central diameter fraction 0, 0.3, 0.5.
+The high site adds a 1.016 m pupil clear and with a 0.33 m secondary.
+Standard error output records wavelength, slant layers and pupil order.
+Boundary pixels use 32 × 32 subpixels. The outer eighth of each side
+has a cosine guard. Check pitch and window separately by doubling the
+grid side with half and unchanged pitch, respectively, keeping the seed.
+Take variance divided by squared mean across draws. Preserve paired rows
+when estimating uncertainty in annular to clear ratios.
