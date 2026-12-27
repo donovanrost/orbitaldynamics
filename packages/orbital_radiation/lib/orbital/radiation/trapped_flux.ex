@@ -176,7 +176,10 @@ defmodule Orbital.Radiation.TrappedFlux do
             rescue
               e in [ArgumentError, ArithmeticError] -> {:invalid, e}
             end
-          end, max_concurrency: min(6, System.schedulers_online()), timeout: :infinity)
+          end,
+          max_concurrency: min(6, System.schedulers_online()),
+          timeout: :infinity
+        )
         |> Enum.map(fn
           {:ok, {:invalid, e}} -> raise e
           {:ok, s} -> s
