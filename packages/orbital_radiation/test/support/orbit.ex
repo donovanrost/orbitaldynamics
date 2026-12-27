@@ -40,6 +40,18 @@ defmodule Orbital.Radiation.Orbit do
     })
   end
 
+  def starting_at(source, offset) do
+    %{
+      source
+      | start: Epoch.add(source.start, offset),
+        stop: Epoch.add(source.stop, offset),
+        sampler: fn t ->
+          {:ok, state} = source.sampler.(t - offset)
+          {:ok, %{state | epoch: Epoch.new!(t, source.start.scale)}}
+        end
+    }
+  end
+
   defp rotate(x, y, a),
     do:
       {x * :math.cos(a) - y * :math.cos(@incl) * :math.sin(a),

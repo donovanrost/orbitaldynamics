@@ -10,6 +10,23 @@ defmodule Orbital.Radiation.OracleTest do
     @moduletag skip: "Set RADIATION_DATA to the directory with the six ModelWeb files"
   end
 
+  test "inertial proton search matches all six shared-timeline windows and peaks" do
+    alias Orbital.Astro.EarthOrientation.{Parameters, Timeline}
+    source = Orbit.source(:leo, 1, Orbital.Foundation.Frame.gcrf())
+    {:ok, fixed} = Parameters.new(Map.new(Parameters.fields(), &{&1, 0.0}))
+    {:ok, timeline} = Timeline.prepare(fixed, source.start, source.stop)
+    model = Orbit.model(:ap8min)
+
+    search = fn policy ->
+      q = Regions.quantity(model, :integral, energy_mev: 10, earth_orientation: policy)
+      Regions.crossings(source, q, 130, Orbit.controls(source))
+    end
+
+    assert {:ok, result} = search.(fixed)
+    assert length(result.windows) == 6
+    assert search.(timeline) === {:ok, result}
+  end
+
   defp rows(file) do
     Path.join([__DIR__, "fixtures", file])
     |> File.stream!()

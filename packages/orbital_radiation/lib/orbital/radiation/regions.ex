@@ -7,7 +7,8 @@ defmodule Orbital.Radiation.Regions do
   alias Orbital.Events.EventSearch
   alias Orbital.Events.EventSearch.{Function, Source}
   alias Orbital.Events.EventDetectors.Thresholds
-  alias Orbital.Foundation.Epoch
+  alias Orbital.Astro.EarthOrientation.{Parameters, Series, Timeline}
+  alias Orbital.Foundation.{Epoch, Frame}
   alias Orbital.Radiation.{Spectrum, TrappedFlux}
 
   def quantity(model, kind, opts \\ []) do
@@ -50,7 +51,35 @@ defmodule Orbital.Radiation.Regions do
         assumptions: assumptions
       )
 
-    %{f | scan_batch: batch}
+    f = %{f | scan_batch: batch}
+
+    if policy == :nominal or is_struct(policy, Parameters) or is_struct(policy, Series) do
+      prepare = fn window ->
+        if window.frame in [Frame.gcrf(), Frame.earth_inertial_j2000()] and
+             estimated_knots(policy, window) <= window.samples do
+          with {:ok, timeline} <- Timeline.prepare(policy, window.starts_at, window.ends_at),
+               do: {:ok, quantity(model, kind, Keyword.put(opts, :earth_orientation, timeline))}
+        else
+          {:ok, f}
+        end
+      end
+
+      %{f | prepare: prepare}
+    else
+      f
+    end
+  end
+
+  # Sparse searches can span years between adjacent samples. Bound the
+  # four-hour CIP and half-hour correction tables by the actual grid size.
+  defp estimated_knots(policy, window) do
+    span = Epoch.diff(window.ends_at, window.starts_at)
+    cip = ceil(span / 14_400) + 6
+
+    case policy do
+      %Series{subdaily: [_ | _]} -> cip + ceil(span / 1800) + 7
+      _ -> cip
+    end
   end
 
   defp reading(s, i, kind) do
@@ -83,6 +112,15 @@ defmodule Orbital.Radiation.Regions do
 
   @doc "Search an EventSearch.Source with explicit search controls. Returns windows, boundaries, peaks and uncovered intervals."
   def crossings(%Source{} = source, %Function{} = quantity, threshold, opts) do
+    # Observation and prerequisite IDs belong to the threshold built below.
+    preparation_opts = Keyword.drop(opts, [:record_function_observations, :sample_check])
+
+    with {:ok, [quantity], _} <- EventSearch.prepare(source, [quantity], preparation_opts) do
+      search(source, quantity, threshold, opts)
+    end
+  end
+
+  defp search(source, quantity, threshold, opts) do
     f =
       Thresholds.environment("radiation.high", quantity, threshold,
         labels: %{increasing: "entry", decreasing: "exit"}

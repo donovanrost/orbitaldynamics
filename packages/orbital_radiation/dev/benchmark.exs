@@ -1,7 +1,7 @@
 # RADIATION_DATA=/path/to/files mix run dev/benchmark.exs
 Code.require_file("../test/support/orbit.ex", __DIR__)
 alias Orbital.Radiation.{Orbit, TrappedFlux, Regions, Spectrum}
-alias Orbital.Astro.EarthOrientation.Parameters
+alias Orbital.Astro.EarthOrientation.{Parameters, Series, Timeline}
 alias Orbital.Foundation.Frame
 
 measure = fn label, n, fun ->
@@ -80,15 +80,41 @@ for {label, f} <- [scalar: %{q | scan_batch: nil}, batch: q] do
   IO.inspect(Enum.map(r.windows, &{&1.starts_at_s, &1.ends_at_s}))
 end
 
-{:ok, timeline} = Orbital.Astro.EarthOrientation.Timeline.prepare(p, source.start, source.stop)
+{:ok, timeline} = Timeline.prepare(p, source.start, source.stop)
 
-for {label, policy} <- [exact: {:iers, p, :exact}, bare: p, prepared: timeline] do
+{:ok, series} =
+  Series.parse(
+    File.read!(Application.app_dir(:orbital_astro, "priv/reference_data/finals2000A.daily"))
+  )
+
+daily = Orbit.starting_at(source, (series.first_mjd + 2 - 51544.5) * 86400)
+
+for {label, orbit, policy} <- [
+      {:exact, source, {:iers, p, :exact}},
+      {:bare, source, p},
+      {:prepared, source, timeline},
+      {:nominal, source, :nominal},
+      {:daily, daily, series},
+      {:itrf, s, nil}
+    ] do
   q = Regions.quantity(m, :integral, energy_mev: 10, earth_orientation: policy)
+  opts = Orbit.controls(orbit)
+  f = Orbital.Events.EventDetectors.Thresholds.environment("high", q, 130, [])
+  {:ok, report} = Orbital.Events.EventSearch.run(orbit, [f], opts)
+  run = fn -> Regions.crossings(orbit, q, 130, opts) end
+  {:ok, result} = run.()
 
-  {:ok, _} =
-    measure.("GCRF events #{label}", 1, fn ->
-      Regions.crossings(source, q, 130, Orbit.controls(source))
-    end)
+  times =
+    for _ <- 1..3 do
+      {us, {:ok, ^result}} = :timer.tc(run)
+      us
+    end
+
+  IO.inspect(
+    {label, length(result.windows), Enum.at(Enum.sort(times), 1), report["source_query_count"],
+     report["function_evaluation_count"]},
+    label: "events (policy, windows, median µs, source queries, evaluations)"
+  )
 end
 
 year = Orbit.source(:leo, 365)

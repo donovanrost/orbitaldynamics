@@ -119,18 +119,14 @@ divide by the entire interval. Check coverage before using an integral for dose.
 
 ## High-flux windows
 
-For an inertial search, prepare one timeline over the search interval.
-A bare source builds a fresh table on each scalar refinement, even when
-the scan runs in batches. Reusing the timeline keeps the same knots and
-avoids repeating the series evaluations. For the one-day GCRF LEO search
-in `dev/benchmark.exs` (10 s scan, AP8MIN above 10 MeV, threshold 130),
-three warmed runs gave median times of 0.582 s with a shared timeline,
-1.60 s with bare zero parameters and 1.06 s for the previous exact path.
-All three found six windows.
+For GCRF and EME2000 searches, pass `:nominal`, fixed parameters or a daily
+series directly. The search shares one Earth-orientation timeline across the
+scan, boundary refinement and peak estimates. When the estimated table has
+more knots than grid samples, the search uses bounded batches instead.
+You can also supply a prepared timeline to share across searches.
 
 ```elixir
-{:ok, timeline} = Orbital.Astro.EarthOrientation.Timeline.prepare(eop, source.start, source.stop)
-q = Regions.quantity(model, :integral, energy_mev: 10, earth_orientation: timeline)
+q = Regions.quantity(model, :integral, energy_mev: 10, earth_orientation: eop)
 {:ok, result} = Regions.crossings(source, q, 130,
   starts_at: source.start, ends_at: source.stop, max_check_step_s: 10,
   time_tolerance_s: 0.05, max_iterations: 48, max_evaluations: 100_000)
