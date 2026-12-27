@@ -32,15 +32,23 @@ fn prepare(map: Binary, field: Binary, id: u32, epoch: u32) -> NifResult<Resourc
     Ok(ResourceArc::new(Model { field, map }))
 }
 
-fn trace(field: &Field, [x, y, z]: field::Point) -> (field::Point, f64, f64, f64, f64) {
+type Coordinates = (field::Point, f64, f64, f64, f64);
+fn trace(field: &Field, [x, y, z]: field::Point) -> NifResult<Coordinates> {
     let p = [x, y, z].map(|v| v / 6371.2);
     let vector = field.at(p);
     let b = norm(vector);
     if b.is_finite() && b > 0. {
         let (min, l) = field.trace(p, vector).unwrap_or_default();
-        (vector, b, min, l, b * l.powi(3) / 31165.3)
+        let ratio = b * l.powi(3) / 31165.3;
+        if ![vector[0], vector[1], vector[2], b, min, l, ratio]
+            .iter()
+            .all(|x| x.is_finite())
+        {
+            return Err(Error::BadArg);
+        }
+        Ok((vector, b, min, l, ratio))
     } else {
-        ([0.; 3], 0., 0., 0., 0.)
+        Ok(([0.; 3], 0., 0., 0., 0.))
     }
 }
 
@@ -73,7 +81,7 @@ fn evaluate<'a>(
         let (vector, b, min, l, ratio) = if lookup {
             ([0.; 3], 0., 0., x, y)
         } else {
-            trace(&model.field, [x, y, z])
+            trace(&model.field, [x, y, z])?
         };
         for (k, value) in [vector[0], vector[1], vector[2], b, min, l, ratio]
             .into_iter()
@@ -195,8 +203,8 @@ fn paired_fluence(
     for ((x, y, z), t) in positions.into_iter().zip(times.windows(3)) {
         let point = [x, y, z];
         let weight = (t[2] - t[0]) * 0.5;
-        let ca = trace(&a.field, point);
-        let cb = if shared { ca } else { trace(&b.field, point) };
+        let ca = trace(&a.field, point)?;
+        let cb = if shared { ca } else { trace(&b.field, point)? };
         for (model, grid, bins, c) in [(&a, &ga, &mut sa, ca), (&b, &gb, &mut sb, cb)] {
             let mut j = 0;
             model.map.sample(grid, c.3, c.4, |v, d, f, status| {

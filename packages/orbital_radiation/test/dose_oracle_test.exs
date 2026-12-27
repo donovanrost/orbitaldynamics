@@ -67,6 +67,60 @@ defmodule Orbital.Radiation.DoseOracleTest do
     end
   end
 
+  test "finite slabs lose photon backscatter across all detectors", %{tables: tables} do
+    depths =
+      [
+        1.0e-6,
+        2.0e-6,
+        5.0e-6,
+        1.0e-5,
+        2.0e-5,
+        5.0e-5,
+        1.0e-4,
+        2.0e-4,
+        5.0e-4,
+        0.001,
+        0.1,
+        0.2,
+        0.5,
+        0.7,
+        1,
+        1.25,
+        1.5,
+        1.75,
+        2,
+        2.5,
+        3,
+        3.5,
+        4,
+        4.5,
+        5
+      ] ++ Enum.to_list(6..50)
+
+    electron = source(:electron, 0.04, 6.99984375, 1.0e10, 0.6)
+
+    for detector <- [
+          :aluminum,
+          :graphite,
+          :silicon,
+          :air,
+          :bone,
+          :caf2,
+          :gaas,
+          :lif,
+          :sio2,
+          :tissue,
+          :water
+        ] do
+      m = Dose.prepare!(tables, depths: depths, depth_unit: :g_cm2, detector: detector)
+      d = Dose.fold(m, [electron]).dose_rad
+
+      for {finite, semi} <- Enum.zip(d.finite_slab.bremsstrahlung, d.semi_infinite.bremsstrahlung) do
+        assert finite > 0 and finite <= semi * 1.0001
+      end
+    end
+  end
+
   unless System.get_env("RADIATION_DATA") &&
            Enum.all?(
              ~w(ae8max.asc ap8min.asc jensen_cain_62.dat),
@@ -90,10 +144,12 @@ defmodule Orbital.Radiation.DoseOracleTest do
 
     result = Mission.dose(m, phases)
 
+    # IRBEM b334492 shieldose2 with the same mission-integrated spectra,
+    # unit duration, 1001 points and twice column three at 3 mm Al.
     for {phase, expected} <-
           Enum.zip(result.phases, [
-            [0.15868592, 0.15737258, 0.42872803],
-            [29.2786836, 19.75229973, 264.38426467]
+            [0.15863660201312, 0.15732325768467, 0.42863288626829],
+            [29.27873803732338, 19.75235416825434, 264.38436730057765]
           ]) do
       for {g, v} <- Enum.zip([:semi_infinite, :finite_slab, :solid_sphere], expected),
           do: assert_in_delta(Enum.at(phase.dose_rad[g].total, 6), v, abs(v) * 1.0e-6)

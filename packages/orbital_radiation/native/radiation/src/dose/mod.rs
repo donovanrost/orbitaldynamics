@@ -11,7 +11,14 @@ type Grid = (f64, f64, usize);
 struct Mesh {
     x: Vec<f64>,
     step: f64,
-    matrices: Vec<Vec<f64>>,
+    matrices: Vec<Matrix>,
+}
+
+struct Matrix {
+    data: Vec<f64>,
+    // Energies below the particle range have zero response. Keep the
+    // dense row stride and skip full SIMD groups in that prefix.
+    starts: Vec<usize>,
 }
 struct Response {
     depth_log: Vec<f64>,
@@ -50,6 +57,16 @@ impl Mesh {
                 }
             }
         }
+        let matrices = matrices
+            .into_iter()
+            .map(|data| {
+                let starts = data
+                    .chunks_exact(n)
+                    .map(|row| row.iter().position(|&v| v != 0.).unwrap_or(n) / 8 * 8)
+                    .collect();
+                Matrix { data, starts }
+            })
+            .collect();
         Ok(Self { x, step, matrices })
     }
 
@@ -150,6 +167,7 @@ fn dose_fold(
     };
     let mut weights = vec![0.; mesh.x.len()];
     let mut windows = vec![];
+    let mut stop = 0;
     // Zero gaps separate independent log splines. Edge intervals touching
     // a zero have no contribution. The caller reports their trapezoid area.
     let mut start = 0;
@@ -175,9 +193,10 @@ fn dose_fold(
             return Err(Error::BadArg);
         }
         let curve = Curve::new(&logs(&energy[start..end]), logs(&fluence[start..end]));
-        for i in first..=last {
-            weights[i] += weight(i - first, last - first + 1) * curve.at(mesh.x[i]).exp();
+        for (i, value) in curve.on_grid(&mesh.x[first..=last]).enumerate() {
+            weights[first + i] += weight(i, last - first + 1) * value.exp();
         }
+        stop = last + 1;
         windows.push((mesh.x[first].exp(), mesh.x[last].exp()));
         start = end;
     }
@@ -185,8 +204,16 @@ fn dose_fold(
     let mut counts = vec![];
     for (i, matrix) in mesh.matrices.iter().enumerate() {
         let d: Vec<_> = matrix
+            .data
             .chunks_exact(weights.len())
-            .map(|r| dot(r, &weights))
+            .zip(&matrix.starts)
+            .map(|(r, &start)| {
+                if start < stop {
+                    dot(&r[start..stop], &weights[start..stop])
+                } else {
+                    0.
+                }
+            })
             .collect();
         if i % 2 == 0 {
             let (s, n) = sphere(&response.depth_log, &d);

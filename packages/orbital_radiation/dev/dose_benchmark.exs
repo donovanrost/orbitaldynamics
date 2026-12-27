@@ -66,12 +66,12 @@ baseline =
       es = Mission.energies(species)
 
       totals =
-        for start <- 0..364//73, reduce: List.duplicate(0.0, length(es)) do
+        for start <- 0..364//61, reduce: List.duplicate(0.0, length(es)) do
           acc ->
             segment = %{
               year
               | start: Epoch.new!(start * 86400, :tai),
-                stop: Epoch.new!((start + 73) * 86400, :tai)
+                stop: Epoch.new!(min(start + 61, 365) * 86400, :tai)
             }
 
             f = TrappedFlux.sample(phase[species], segment, es, step_s: 60) |> Spectrum.fluence()

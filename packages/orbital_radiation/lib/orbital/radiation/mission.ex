@@ -50,7 +50,13 @@ defmodule Orbital.Radiation.Mission do
     400.0
   ]
   defp refine(nodes) do
-    for([a, b] <- Enum.chunk_every(nodes, 2, 1, :discard), i <- 0..3, do: a + (b - a) * i / 4) ++
+    # The two widest AP8 intervals control the deep proton tail.
+    for(
+      [a, b] <- Enum.chunk_every(nodes, 2, 1, :discard),
+      n = if(a >= 100, do: 16, else: 4),
+      i <- 0..(n - 1),
+      do: a + (b - a) * i / n
+    ) ++
       [List.last(nodes)]
   end
 
@@ -90,7 +96,15 @@ defmodule Orbital.Radiation.Mission do
       dose_rad: Dose.sum(results ++ external),
       depths_mm_al: prepared.depths_mm_al,
       depths_g_cm2: prepared.depths_g_cm2,
-      provenance: prepared.provenance
+      provenance:
+        Dose.identify("mission", %{
+          "response" => prepared.provenance,
+          "phases" =>
+            Enum.map(results, fn phase ->
+              %{"label" => to_string(phase.label), "ref" => phase.provenance["ref"]}
+            end),
+          "external" => Enum.map(external, & &1.provenance["ref"])
+        })
     }
   end
 

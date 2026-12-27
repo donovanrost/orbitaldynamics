@@ -36,7 +36,22 @@ impl Curve {
         self.slope
     }
     pub fn at(&self, x: f64) -> f64 {
-        let i = interval(&self.x, x);
+        self.evaluate(interval(&self.x, x), x)
+    }
+
+    // Both meshes are increasing, so locate every spectral interval in
+    // one sweep rather than performing a binary search at each energy.
+    pub fn on_grid<'a>(&'a self, xs: &'a [f64]) -> impl Iterator<Item = f64> + 'a {
+        let mut i = 0;
+        xs.iter().map(move |&x| {
+            while i + 2 < self.x.len() && self.x[i + 1] < x {
+                i += 1;
+            }
+            self.evaluate(i, x)
+        })
+    }
+
+    fn evaluate(&self, i: usize, x: f64) -> f64 {
         let h = x - self.x[i];
         let cubic = (self.quad[i + 1] - self.quad[i]) / (3. * (self.x[i + 1] - self.x[i]));
         self.y[i] + h * (self.slope[i] + h * (self.quad[i] + h * cubic))

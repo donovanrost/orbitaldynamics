@@ -6,6 +6,7 @@ defmodule Orbital.Radiation.Dose do
 
   See the package README for the database sources, grids and limitations.
   """
+  alias Orbital.Artifact.CanonicalTerm
   alias Orbital.Radiation.Native
   @proton "22b2f20bc73c8cdde083c351ea7f93ad9e52042546c4c5dda5c348411ca3cf8c"
   @electron "ff618dfadd5a6a368e289d3be4b0f21c3e4cf2e32b27baf7f5769036819320bd"
@@ -37,7 +38,7 @@ defmodule Orbital.Radiation.Dose do
 
     %{
       resource: Native.dose_tables(proton, electron),
-      pins: %{proton: @proton, electron: @electron}
+      pins: %{"proton" => @proton, "electron" => @electron}
     }
   end
 
@@ -83,19 +84,25 @@ defmodule Orbital.Radiation.Dose do
       resource: resource,
       depths_g_cm2: z,
       depths_mm_al: if(unit == :mm_al, do: depths, else: Enum.map(z, &(&1 / 0.27))),
-      provenance: %{
-        model: :shieldose2_v2_10,
-        sha256: tables.pins,
-        detector: det,
-        nuclear: mode,
-        electron: eg,
-        proton: pg,
-        sphere: :full_4pi,
-        brems_ratio_order: :corrected,
-        proton_endpoint: :log_continuation
-      }
+      provenance:
+        identify("shieldose2", %{
+          "model" => "shieldose2_v2_10",
+          "sha256" => tables.pins,
+          "detector" => Atom.to_string(det),
+          "nuclear" => Atom.to_string(mode),
+          "depths_g_cm2" => z,
+          "electron" => Tuple.to_list(eg),
+          "proton" => Tuple.to_list(pg),
+          "sphere" => "full_4pi",
+          "brems_ratio_order" => "corrected",
+          "proton_endpoint" => "log_continuation"
+        })
     }
   end
+
+  @doc false
+  def identify(prefix, fields),
+    do: Map.put(fields, "ref", prefix <> "@sha256:" <> CanonicalTerm.digest!(fields))
 
   defp grid!({a, b, n}, lo, hi)
        when is_number(a) and is_number(b) and a >= lo and a < b and b <= hi and is_integer(n) and
@@ -134,7 +141,11 @@ defmodule Orbital.Radiation.Dose do
       depths_g_cm2: prepared.depths_g_cm2,
       dose_rad: sum(results),
       sources: results,
-      provenance: prepared.provenance
+      provenance:
+        identify("dose", %{
+          "response" => prepared.provenance,
+          "sources" => Enum.map(results, & &1.provenance["ref"])
+        })
     }
   end
 
@@ -165,9 +176,20 @@ defmodule Orbital.Radiation.Dose do
     scale = duration / f.duration_s
 
     meta = %{
-      sample: Map.delete(f, :bins),
-      duration_s: duration,
-      coverage_s: Enum.map(bins, & &1.differential_seconds)
+      "model" => f.provenance,
+      "duration_s" => duration,
+      "sampled_s" => f.duration_s,
+      "starts_at" => epoch(f[:starts_at]),
+      "ends_at" => epoch(f[:ends_at]),
+      "quadrature" => to_string(f[:quadrature]),
+      "coverage_s" =>
+        Map.new(
+          [:valid, :below_map, :outside_l_range, :trace_failed, :missing_endpoint],
+          fn status ->
+            {Atom.to_string(status),
+             Enum.map(bins, &Map.get(&1.differential_seconds, status, 0.0))}
+          end
+        )
     }
 
     {kind, Enum.map(bins, & &1.energy_mev), Enum.map(bins, &(&1.differential_fluence * scale)),
@@ -178,6 +200,15 @@ defmodule Orbital.Radiation.Dose do
        when k in [:electron, :proton], do: {k, e, d, nil}
 
   defp input(_), do: raise(ArgumentError, "expected a differential fluence source")
+
+  defp epoch(nil), do: nil
+
+  defp epoch(t),
+    do: %{
+      "scale" => Atom.to_string(t.scale),
+      "seconds" => t.seconds,
+      "femtoseconds" => t.femtoseconds
+    }
 
   defp source(m, %{label: label} = source, truncate) do
     {kind, energies, values, meta} = input(source)
@@ -195,14 +226,18 @@ defmodule Orbital.Radiation.Dose do
       if left == length(fs), do: 0, else: length(Enum.take_while(Enum.reverse(fs), &(&1 == 0)))
 
     support = Enum.slice(fs, left, length(fs) - left - right)
-    {lo, hi, _} = m.provenance[kind]
+    [lo, hi, _] = m.provenance[Atom.to_string(kind)]
     outside = support != [] and (Enum.at(es, left) < lo or Enum.at(es, -1 - right) > hi)
     if outside and not truncate, do: raise(ArgumentError, "nonzero fluence outside prepared grid")
     gaps = Enum.count(support, &(&1 == 0))
     if gaps > 0 and is_nil(meta), do: raise(ArgumentError, "interior zero in external spectrum")
 
-    if Enum.any?(Enum.chunk_by(support, &(&1 > 0)), fn run -> length(run) == 1 and hd(run) > 0 end),
-       do: raise(ArgumentError, "isolated positive fluence")
+    {fs, isolated} =
+      cond do
+        length(support) == 1 and is_nil(meta) -> raise ArgumentError, "isolated positive fluence"
+        length(support) == 1 or gaps > 0 -> drop_isolated(es, fs)
+        true -> {fs, []}
+      end
 
     {curves, counts, windows} = Native.dose_fold(m.resource, kind == :electron, es, fs)
     {dose, flags} = components(curves, counts)
@@ -211,23 +246,46 @@ defmodule Orbital.Radiation.Dose do
       label: label,
       species: kind,
       dose_rad: dose,
-      provenance: %{
-        map: meta,
-        energies_mev: es,
-        clipped_mev: clipped,
-        clipped_count: length(clipped),
-        trimmed: {left, right},
-        gap_bins: gaps,
-        dropped_gap_fraction:
-          if(gaps > 0,
-            do: gap_fraction(Enum.slice(es, left, length(support)), support),
-            else: 0.0
-          ),
-        truncated: outside,
-        windows_mev: windows,
-        sphere_flags: flags
-      }
+      provenance:
+        identify("dose_source", %{
+          "label" => to_string(label),
+          "species" => Atom.to_string(kind),
+          "response_ref" => m.provenance["ref"],
+          "map" => meta,
+          "energies_mev" => es,
+          "fluence_sha256" => CanonicalTerm.digest!(values),
+          "clipped_mev" => clipped,
+          "clipped_count" => length(clipped),
+          "isolated_mev" => isolated,
+          "isolated_count" => length(isolated),
+          "trimmed" => [left, right],
+          "gap_bins" => gaps,
+          "dropped_gap_fraction" =>
+            cond do
+              length(support) == 1 -> 1.0
+              gaps > 0 -> gap_fraction(Enum.slice(es, left, length(support)), support)
+              true -> 0.0
+            end,
+          "truncated" => outside,
+          "windows_mev" => Enum.map(windows, &Tuple.to_list/1),
+          "sphere_flags" =>
+            Enum.map(flags, fn {component, status} ->
+              %{"component" => Atom.to_string(component), "status" => Atom.to_string(status)}
+            end)
+        })
     }
+  end
+
+  defp drop_isolated(es, fs) do
+    neighbors = Enum.chunk_every([0.0 | fs] ++ [0.0], 3, 1, :discard)
+
+    {values, removed} =
+      Enum.map_reduce(Enum.zip(es, neighbors), [], fn
+        {e, [a, v, b]}, acc when v > 0 and a == 0 and b == 0 -> {0.0, [e | acc]}
+        {_, [_, v, _]}, acc -> {v, acc}
+      end)
+
+    {values, Enum.reverse(removed)}
   end
 
   defp gap_fraction(es, fs) do

@@ -193,7 +193,11 @@ Use 3–1000 strictly increasing positive depths in `:mm_al` or `:g_cm2`
 (0.27 g/cm² per mm), at most 50 g/cm². Results return both depth grids.
 Each geometry has `:electron`, `:bremsstrahlung`, `:proton` and `:total`
 arrays in **rad of the detector material** (100 rad = 1 Gy). Inspect
-`curve.sources` for each contribution and its provenance.
+`curve.sources` for each contribution and its provenance. Prepared responses, sources,
+folds and missions have a string-keyed `provenance` map with a canonical
+SHA-256 `"ref"`. The response includes its depth and energy grids and table
+pins. Each source binds its fluence digest to the response and label. The
+fold and mission cite their inputs in order.
 
 - `:semi_infinite` gives the dose at depth in aluminum, `:finite_slab`
   the dose at the exit face. Both use the one-sided current of an isotropic
@@ -211,10 +215,14 @@ in MeV and time-integrated omnidirectional differential fluence in
 cm⁻² MeV⁻¹. Supply at least two adjacent positive values or an all-zero
 spectrum. Leading and trailing zeros trim support. External interior zeros
 raise. For map fluences, negative integrated bins are clipped to zero
-and listed in `clipped_mev`. Interior gaps split the log splines. Intervals
+and listed in `clipped_mev`. Interior gaps split the log splines. A lone
+positive map sample cannot define a spline. It contributes zero and is
+reported in `isolated_mev` and `isolated_count`. Intervals
 touching those zeros are omitted. `dropped_gap_fraction` estimates their
-share by linear trapezoids within the trimmed support. The original
-per-energy differential coverage in seconds stays in `provenance.map`.
+share, including isolated samples, by linear trapezoids within the trimmed
+support. A lone positive bin with no other support counts as fully dropped.
+Read `source.provenance["map"]["coverage_s"]` for the sampled differential
+coverage in seconds by status, in energy order.
 
 The optional `electron_grid` and `proton_grid` each take
 `{minimum_mev, maximum_mev, count}`. Defaults are `{0.04, 6.99984375, 1001}`
@@ -250,10 +258,16 @@ Each source gets its own spline and sphere conversion before addition,
 since these operations depend on spectral shape.
 
 Override `electron_mev` or `proton_mev` to assess energy sensitivity. The
-defaults divide every map interval into four equal parts (69 and 77
-points). Using only map nodes changed silicon total dose by up to 13%
-in a comparison on LEO, transfer and geostationary examples. Check both
-energy spacing and time cadence for your application.
+defaults divide each map interval into four equal parts, with 16 parts
+per proton interval above 100 MeV (69 electron and 101 proton points).
+On the [70 reference depths](https://antoinebrunet.github.io/IRBEM/api/radiation_models.html#shieldose2),
+using only map nodes changed silicon total dose by up to 13%. Four equal
+parts throughout still changed deep LEO sphere dose by 1.53% relative to
+fourfold refinement. With the denser proton tail, maximum differences
+against fourfold refinement were 0.751% in LEO, 0.285% in transfer and
+0.368% in GEO across all geometries and both model pairings (AE8MAX with
+AP8MIN and AE8MIN with AP8MAX). These are sensitivity checks at 60 s
+cadence. Check energy spacing and cadence for your application.
 
 ## Verification
 

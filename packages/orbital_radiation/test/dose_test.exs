@@ -95,11 +95,11 @@ defmodule Orbital.Radiation.DoseTest do
 
     outside = %{source() | energies_mev: [0.5, 2, 4]}
     assert_raise ArgumentError, fn -> Dose.fold(m, [outside]) end
-    assert hd(Dose.fold(m, [outside], truncate: true).sources).provenance.truncated
+    assert hd(Dose.fold(m, [outside], truncate: true).sources).provenance["truncated"]
     r = Dose.fold(m, [source([0, 1, 1]), source([0, 0, 0])])
     assert [a, b] = r.sources
-    assert a.provenance.trimmed == {1, 0}
-    assert [{first, last}] = a.provenance.windows_mev
+    assert a.provenance["trimmed"] == [1, 0]
+    assert [[first, last]] = a.provenance["windows_mev"]
     assert_in_delta first, 2, 1.0e-12
     assert_in_delta last, 4, 1.0e-12
     assert b.dose_rad.solid_sphere.total == [0.0, 0.0, 0.0]
@@ -115,9 +115,9 @@ defmodule Orbital.Radiation.DoseTest do
 
     f = %{bins: bins, provenance: %{"species" => "proton"}, duration_s: 1}
     [s] = Dose.fold(m, [%{label: :map, fluence: f}]).sources
-    assert s.provenance.clipped_mev == [2.0]
-    assert length(s.provenance.windows_mev) == 2
-    assert_in_delta s.provenance.dropped_gap_fraction, 1 / 3, 1.0e-12
+    assert s.provenance["clipped_mev"] == [2.0]
+    assert length(s.provenance["windows_mev"]) == 2
+    assert_in_delta s.provenance["dropped_gap_fraction"], 1 / 3, 1.0e-12
   end
 
   test "paired streaming matches packed integration across a chunk and short final step" do
@@ -185,7 +185,11 @@ defmodule Orbital.Radiation.DoseTest do
 
     for {depths, expected} <- [{[1, 21, 30], :flat}, {[1, 2, 30], :two_point}] do
       s = hd(Dose.fold(prepare(t, depths: depths), [e]).sources)
-      assert {:electron, expected} in s.provenance.sphere_flags
+
+      assert %{"component" => "electron", "status" => Atom.to_string(expected)} in s.provenance[
+               "sphere_flags"
+             ]
+
       assert List.last(s.dose_rad.solid_sphere.electron) == 0
     end
 
@@ -193,5 +197,45 @@ defmodule Orbital.Radiation.DoseTest do
     m = prepare(t, depths: depths, depth_unit: :mm_al)
     assert length(Dose.fold(m, [source()]).dose_rad.solid_sphere.total) == 1000
     assert List.last(m.depths_g_cm2) == 2.7
+  end
+
+  test "isolated map samples contribute no interpolated dose and remain visible" do
+    m = prepare(tables())
+
+    for {flux, isolated, lost} <- [
+          {[1, 1, -1, 1, -1, 1, 1], [2.5], 0.5},
+          {[0, 0, 0, 1, 0, 0, 0], [2.5], 1.0},
+          {[1, 0, 1, 1, 1, 0, 1], [1.0, 4.0], 0.5}
+        ] do
+      bins =
+        for {v, i} <- Enum.with_index(flux),
+            do: %{
+              energy_mev: 1 + i / 2,
+              differential_fluence: v,
+              differential_seconds: %{valid: 1}
+            }
+
+      f = %{bins: bins, provenance: %{"species" => "proton"}, duration_s: 1}
+      [s] = Dose.fold(m, [%{label: :map, fluence: f}]).sources
+      assert s.provenance["isolated_mev"] == isolated
+      assert s.provenance["isolated_count"] == length(isolated)
+      assert_in_delta s.provenance["dropped_gap_fraction"], lost, 1.0e-12
+      if lost == 1.0, do: assert(s.dose_rad.semi_infinite.total == [0.0, 0.0, 0.0])
+    end
+  end
+
+  test "response and curve identities distinguish grids and spectra" do
+    t = tables()
+    m = prepare(t)
+
+    assert m.provenance["ref"] ==
+             "shieldose2@sha256:" <>
+               Orbital.Artifact.CanonicalTerm.digest!(Map.delete(m.provenance, "ref"))
+
+    refute m.provenance["ref"] == prepare(t, depths: [1, 2, 3]).provenance["ref"]
+    a = Dose.fold(m, [source()])
+    assert a.provenance["ref"] == Dose.fold(m, [source()]).provenance["ref"]
+    refute a.provenance["ref"] == Dose.fold(m, [source([1, 2, 3])]).provenance["ref"]
+    assert a.provenance["response"] == m.provenance
   end
 end
