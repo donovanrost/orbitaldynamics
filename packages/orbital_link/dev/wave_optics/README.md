@@ -15,7 +15,7 @@ to the crate registry. The simulator never fetches data.
 cargo fetch --locked
 cargo test --offline --locked
 cargo test --release --offline --locked --lib -- --ignored --nocapture --test-threads=1
-cargo run --release --offline -- 30 256 0.008 1536 6 818 12 base 0.025 0.12 0.245
+cargo run --release --offline -- 30 256 0.008 1536 6 818 12 taper 0.025 0.12 0.245
 ./sweep.sh /tmp/uplink-runs
 ```
 
@@ -38,12 +38,17 @@ and a wider window. A larger window at fixed grid size also coarsens the pitch.
 | `outer=25` | Example finite von Kármán outer scale in metres (default infinity) |
 | `round` | Round each slant displacement to the closest grid point |
 | `taper` | Raised-cosine amplitude guard over the outer eighth of each edge at every screen |
+| `crop` | Propagate the central half-width of double-width screens, applying the guard after cropping |
 | `finite`, `forward` | Add spherical target, or also propagate the four primary launches to the receiver |
 | `nm=850`, `geo` | Change wavelength, or use the 36,000 km altitude, 3.7 arcsec, 25 cm receiver case |
 | `hv`, `screen` | HV 5/7 integrated into 14 slabs or one 9 km layer of vertical strength 10⁻¹² m¹ᐟ³, both at 50 µrad |
 | `pilot`, `raw` | Time transforms, or output individual draws for paired comparisons |
 
-Each draw has its own SplitMix64 stream and independent layer seeds. Reduction
+Each draw has its own SplitMix64 stream and separate layer seeds. A hash of
+the seed and index prevents a seed increment from merely skipping a draw.
+The same draw and layer at fixed window width share the randomized offsets,
+subharmonics and every common signed Fourier index when pitch changes.
+Reduction
 is in draw order, with double precision throughout. Worker count does not affect
 the result on a given build and machine. FFT SIMD and math libraries may differ
 across targets. The CSV comment records the arguments and actual shift / FFT-band
@@ -107,7 +112,7 @@ thin-screen check compares plane-wave SI with 2.25 k⁷ᐟ⁶ J z⁵ᐟ⁶ and u
 with the phase spectrum integrated against 4 sin²(πλzf²) exp(−2π²W²f²).
 The latter follows by linearizing the field and taking the Gaussian overlap.
 The edge guard matters in this small window. At 700 m the guarded estimates
-are 2.72 and 1.18 × 10⁻⁶ against 2.71 and 1.19 × 10⁻⁶ respectively.
+are 2.98 and 1.32 × 10⁻⁶ against 2.71 and 1.19 × 10⁻⁶ respectively.
 
 [Reference values](reference.csv) are absolute dB and dimensionless SI from
 Figs. 8 and 10, plus the mapped library mean. Blank means hidden. The marker
@@ -115,19 +120,26 @@ reading bands are ±0.3 dB and approximately ±10% for SI (±25% with a question
 mark). The zenith AO curve overlaps perfect AO, so its hidden means are excluded.
 The comparison uses ratios of arithmetic means, with paired delta-method
 standard errors. Target and beacon columns change one path from gg. Interaction
-is ww − wg − gw + gg in dB. Other changes are relative to ww on the same draw
-indices, except crops relative to the finite target. Different grid sizes
-change the frequency samples. The expanded half-width adds the largest grid,
-depth or guard shift exceeding both 0.05 dB and two paired standard errors to
-twice the baseline standard error. It is a sensitivity allowance, not a confidence
+is ww − wg − gw + gg in dB. Pitch, depth, rounding, seam and small
+fixed-screen tests compare the same
+draw indices at fixed width. Crops compare with the finite target. Changed
+widths use independent seeds, complete samples and standard errors added in
+quadrature. The 8 mm width checks use the matching 8 mm reference.
+The separate crop and crop8 columns compare the wide propagation with a
+central crop of exactly the same screens, each with its own guard. These
+are paired propagation tests, distinct from cropping the receiver plane. Larger
+fixed lattices and the 22.1 m window are coarse diagnostics only. The
+expanded half-width starts at twice the baseline standard error. We add
+the largest pitch, width, depth, split-half or matched boundary change
+exceeding both 0.05 dB and two standard errors. It is a sensitivity allowance, not a confidence
 interval for all modeling error.
 
 ### What reproduced
 
 The simulation **does not reproduce the published curves as a set**. Of
-145 readable means, 34 are within 0.3 dB and 47 overlap that band with
+145 readable means, 46 are within 0.3 dB and 55 overlap that band with
 two Monte Carlo standard errors. Counts for weak 10°, 30°, 90° and strong
-30° are 4/39, 11/38, 13/29 and 6/39 inside the band. No variant was selected
+30° are 6/39, 11/38, 14/29 and 15/39 inside the band. All panels share baseline seeds, so these counts are correlated. No variant was selected
 by closeness to a marker. The paper reports 5,000 realizations but does
 not specify the exact screen generator or receiver window. Its perfect-AO
 means at 4.5 cm exceed focused vacuum by 0.53 and 0.69 dB at 30° and 90°.
@@ -141,32 +153,47 @@ from collapse and their interaction. The last two are absolute fractions.
 
 |Profile|Library|Collapse|Target|Beacon|Interaction|Both ± SE|Paper|
 |---|---:|---:|---:|---:|---:|---:|---:|
-|Weak 10°|−60.65|−60.54|+0.07|−0.16|−0.08|−60.71 ± 0.12|−55.15|
-|Weak 30°|−39.87|−39.86|+0.02|+0.15|−0.01|−39.70 ± 0.06|−37.08|
-|Weak 90°|−30.86|−30.85|0.00|+0.03|+0.02|−30.79 ± 0.02|hidden|
-|Strong 30°|−45.46|−45.38|+0.60|+0.63|−0.76|−44.91 ± 0.07|−46.49|
+|Weak 10°|−60.65|−60.58|+0.08|+0.34|−0.18|−60.33 ± 0.12|−55.15|
+|Weak 30°|−39.87|−39.97|+0.02|+0.20|−0.02|−39.77 ± 0.06|−37.08|
+|Weak 90°|−30.86|−30.88|0.00|+0.06|−0.01|−30.83 ± 0.02|hidden|
+|Strong 30°|−45.46|−45.52|+0.54|+0.76|−0.75|−44.97 ± 0.07|−46.49|
 
-At weak 30° the finite-range term is +0.01 dB, rounding adds 0.16 dB,
-the fixed grid without subharmonics adds 0.50 dB and the historical
-partial pattern adds 0.32 dB. Normalizing by the innermost crop adds
-0.43 dB relative to the finite result. At 10° the same changes are
-+0.05, −0.09, +1.25, +0.77 and +2.68 dB. At strong 30° rounding alone
-adds 1.34 dB and the smallest crop adds 2.87 dB, both away from the
-paper. These are separate perturbations, not additive corrections.
+At weak 30° the finite-range term is +0.005 dB, rounding adds 0.17 dB,
+the fixed grid without subharmonics adds 0.73 dB and the historical
+partial pattern adds 0.63 dB. Normalizing by the innermost crop adds
+0.37 dB relative to the finite result. At 10° the same changes are
++0.04, −0.08, +1.33, +1.09 and +4.39 dB. The half-width crop already
+adds 4.22 dB at 10°. Much of this shift comes from renormalizing power
+lost to the numerical guard. It cannot be attributed to the paper's crop. At strong 30° rounding alone
+subtracts 0.38 dB at 4 mm pitch. The 19.2 mm ground-layer shift rounds
+up to 20 mm here but down to 16 mm at 8 mm pitch. The innermost crop
+adds 1.88 dB, away from the paper. These are separate perturbations, not additive corrections.
 
-The baseline uses a 2.048 m window and 8 mm pitch. Halving pitch moved the
-four AO means by −0.33, −0.02, −0.03 and −0.31 dB on 384 paired draws,
-all within two standard errors. Doubling the window at fixed pitch moved
-them by +0.02, −0.12, −0.03 and −0.19 dB. Raising subharmonic depth from
-12 to 16 moved them by less than 0.01 dB. **Window convergence is incomplete**
-for some modes. Perfect correction at 10° lost 0.81 dB relative to vacuum
-on the baseline, about 1.16 dB with double width or an edge guard, versus
-1.75 dB published. The guard moved offset AO there by +0.47 dB. Allow for
-edge effects even where the paired statistical error is small.
+The baseline applies the edge guard to a 2.048 m window with 12 subharmonic
+levels. At 24.5 cm, halving pitch from 8 to 4 mm changed weak 10°, 30°,
+90° and strong 30° AO by −0.057, −0.011, −0.005 and −0.114 dB.
+The two changes over 0.05 dB prompted use of 4 mm for weak 10° and strong
+30°. Refinement to 2 mm moved these two AO results by −0.015 ± 0.002 and
+−0.036 ± 0.001 dB respectively. At 10° the 12 and 14.5 cm TT shifts still
+exceeded the 0.05 dB or two-standard-error tolerance. Perfect correction
+at 10° lost 1.29 dB at 24.5 cm against 1.75 dB published. Collapse at 4 mm was −0.056 ± 0.068 dB from the
+analytic strong AO mean. The +0.546 ± 0.016 dB net wave change and
+−0.694 ± 0.008 dB coincident loss both exceed 0.5 dB.
 
-At strong 30° the untracked, TT and perfect SI values are 1.55, 1.17 and
-0.0052 versus 1.51, 1.16 and 0.0053 read from the figure. Weak 30° offset
-AO gives 0.279 versus 0.0184 and weak zenith 0.0447 versus 0.00146.
+Changing the window also changes the sampled spectrum. At strong 30°
+and 4 mm pitch an independent 4.096 m window moved AO by +0.412 ± 0.255 dB,
+of which +0.407 dB was already present in collapse. Holding the actual
+screens fixed, moving only the guarded boundaries from 2.048 to 4.096 m
+changed AO by −0.002 ± 0.001 dB and perfect correction by +0.001 dB.
+At weak 10° and 8 mm pitch the same paired changes were +0.007 ± 0.039
+and −0.017 ± 0.003 dB. These tests separate edge bias from screen
+sampling. Six untracked means still moved beyond the tolerance under
+deeper subharmonics. The 8.192 m diagnostic at 10° also showed six
+unresolved changes in untracked means. They do not bound every numerical error in the plotted curves.
+
+At strong 30° the untracked, TT and perfect SI values are 1.66, 1.22 and
+0.0055 versus 1.51, 1.16 and 0.0053 read from the figure. Weak 30° offset
+AO gives 0.278 versus 0.0184 and weak zenith 0.0484 versus 0.00146.
 The mismatch is especially pronounced where high layers drive angular
 decorrelation. Neither the individual cause nor the authors' exact
 sampling choices can be inferred from this comparison.
@@ -176,7 +203,7 @@ quantiles. Its rank bounds use order statistics 8 and 24 from the binomial
 count at 1%. A first-order log-amplitude correction would lower the strong
 coincident-beacon mean by about 0.78 dB. Keeping independent point scintillation
 would then move the predicted 1% level from −10.18 to −10.96 dB relative
-to vacuum, farther from the simulated −1.40 dB. A mean correction alone
+to vacuum, farther from the simulated −1.43 dB. A mean correction alone
 does not resolve this failure.
 
 ### Independent checks
@@ -196,23 +223,24 @@ at unity gain the real structure in the overlap is
 D(ρ) + Dφ(ρ) − Dφ(ρ+s) − Dφ(ρ−s) + 2Dφ(s), where Dφ uses the cos² filter.
 The imaginary term is the difference of the two log-amplitude/phase cross
 covariances at ρ±s. Across the 42 AO and perfect means, the mean absolute
-error of this approximation was 0.10 dB versus 0.24 dB for collapse. It
-did worse on the 9 km screen at 30° and W = 12 cm. The estimate changed
-from −6.95 to −6.46 dB relative to vacuum against −7.02 ± 0.14 dB in
-the simulation. This exceeds the 0.3 dB regression allowance on the point
-estimates. The separate fade problem also remains.
+error of this approximation was 0.067 dB versus 0.272 dB for collapse.
+The largest increase in absolute error was 0.16 dB. A separate
+8,192-draw single-screen repeat at 30° and W = 12 cm (seed 1809) gave
+−6.751 ± 0.042 dB relative to vacuum. The calculation moved from
+−6.954 to −6.463 dB, worsening absolute error by about 0.09 dB. The improvement in
+mean power does not address the separate fade discrepancy above.
 
-At W = 24.5 cm the 850 and 1064 nm simulations give −40.68 and −39.87 dB
+At W = 24.5 cm the 850 and 1064 nm simulations give −40.84 and −40.01 dB
 absolute, versus approximately −35.6 and −35.7 dB in Fig. 9. At GEO the
-simulated −60.89 dB is below the partly obscured Fig. 7 marker near −59 dB.
+simulated −60.94 dB is below the partly obscured Fig. 7 marker near −59 dB.
 These comparisons use the same slant convention as the LEO calculation.
 
 The two extended checks use the same screen generator. At separations
 0.245 to 6.575 m in a 2.048 m window, the average conditional spectral
-structure was 98.4–99.5% of the Kolmogorov value with randomized cells.
+structure was 98.7–99.8% of the Kolmogorov value with randomized cells.
 The fixed lattice at 6.33 m gave 82.1% with full subharmonics, 15.9%
 with the historical pattern and 0.14% without subharmonics. For a separate
 downlink diagnostic, integrating intensity over clear disks lowered SI
-from 0.218 at a point to 0.124 at 5 cm and 0.042 at 20 cm in weak 30°
+from 0.209 at a point to 0.132 at 5 cm and 0.044 at 20 cm in weak 30°
 turbulence (512 guarded draws, 8 mm pitch). This coarse check does not
 cover obstructed apertures.

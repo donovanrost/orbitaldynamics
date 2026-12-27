@@ -680,10 +680,10 @@ The [offline wave-optics reference](dev/wave_optics/README.md) compares
 a 1550 nm Gaussian launch at 30° elevation and W = 24.5 cm with the
 [seven-layer profiles of Osborn et al.](https://doi.org/10.1364/OE.413013).
 With full correction at 48.5 µrad the weak-profile mean losses relative
-to focused vacuum are 4.75 dB here, about 4.6 dB in the reference and
+to focused vacuum are 4.75 dB here, about 4.7 dB in the reference and
 about 2 dB in the published figure. In the strong profile the reference
 gives about 0.5 dB more power than the phase-only calculation at this
-offset, but about 0.6–0.7 dB less with a coincident beacon. A single
+offset, but about 0.7 dB less with a coincident beacon. A single
 margin adjustment cannot represent both effects.
 
 **Uplink fades can err in either direction even below the weak limit.**
@@ -693,14 +693,15 @@ percentile. They assume zero mechanical jitter and unity correction gain.
 
 |Profile and control|Library outage|Wave estimate|Approximate 95% rank interval|
 |---|---:|---:|---:|
-|Weak, untracked|−14.54|−26.75|−30.15 to −22.69|
-|Weak, tip/tilt|−5.87|−18.86|−22.25 to −14.94|
-|Weak, full|−10.83|−14.45|−17.51 to −12.55|
-|Strong, untracked|−12.59|−22.04|−24.47 to −20.42|
-|Strong, full|−13.25|−15.65|−19.55 to −14.59|
-|Strong, coincident full|−10.18|−0.79|−0.85 to −0.73|
+|Weak, untracked|−14.54|−23.58|−27.07 to −22.25|
+|Weak, tip/tilt|−5.87|−17.02|−20.82 to −15.21|
+|Weak, full|−10.83|−16.38|−20.47 to −15.07|
+|Strong, untracked|−12.59|−22.57|−27.32 to −20.36|
+|Strong, full|−13.25|−14.70|−17.90 to −13.28|
+|Strong, coincident full|−10.18|−0.74|−0.84 to −0.68|
 
-The 1,536 independent draws give only about 15 observations in the
+The strong full-correction estimate is close to the upper end of the
+sampling interval. The 1,536 independent draws give only about 15 observations in the
 lower tail. The intervals cover sampling of the quantile, with the
 sample mean held fixed. The separate `{:fade, p}` budget allocation
 splits risk between pointing and scintillation when both vary. For
