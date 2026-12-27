@@ -2,8 +2,11 @@ defmodule Orbital.Contacts.Network do
   @moduledoc """
   Terminal assignment, snapshot paths and bundle delivery over directed rate
   segments. Times are seconds on a common axis. Intervals are half-open.
-  Plans are immutable, process-shareable native resources. See the package
-  README for assignment, light-time and booking conventions.
+  At each change time, apply all changes and repeatedly make the highest
+  scoring feasible link, preferring smaller ids on ties. Optical candidates
+  defer geometry columns and budgets until their rate ceilings can compete.
+  Plans are immutable and shareable. Deferred plans retain the source tracks.
+  See the package README for assignment, light-time and booking conventions.
   """
   alias Orbital.Contacts.Network.Native
   alias Orbital.Link.{Optical, ContactCapacity}
@@ -19,30 +22,44 @@ defmodule Orbital.Contacts.Network do
   defp directions(m), do: {m, m}
 
   @doc """
-  Convert a fleet stream to a stream of duplex links. Supply one prepared
+  Turn deferred fleet scans into optical candidates. Supply one prepared
   model, an {ab, ba} tuple or a function of the ordered pair returning either.
+  The optional observer receives {gather ticks, budget ticks, rows, windows}.
   """
   def optical(scans, models, opts \\ []) do
-    opts = Keyword.validate!(opts, [:observe, concurrency: 1])
+    observe = Keyword.validate!(opts, [:observe])[:observe]
 
-    run = fn {{a, b} = pair, scan} ->
-      t = System.monotonic_time()
+    Stream.map(scans, fn {{a, b} = pair, %{intervals: intervals, gather: gather}} ->
       {ab, ba} = directions(if is_function(models, 1), do: models.(pair), else: models)
-      x = budget(ab, scan, :ab, :light_ab_s)
-      y = budget(ba, scan, :ba, :light_ba_s)
-      if observe = opts[:observe], do: observe.(System.monotonic_time() - t)
-      {"optical:#{byte_size(a)}:#{a}:#{b}", a, b, :optical, x, y}
-    end
 
-    case opts[:concurrency] do
-      1 ->
-        Stream.map(scans, run)
+      resolve = fn spans ->
+        t = System.monotonic_time()
+        scan = gather.(spans)
+        u = System.monotonic_time()
 
-      k when is_integer(k) and k > 1 ->
-        Task.async_stream(scans, run, max_concurrency: k, timeout: :infinity)
-        |> Stream.map(fn {:ok, row} -> row end)
-    end
+        windows =
+          for {s, e} <- spans, do: %{start_s: s, end_s: e, usable_start_s: s, status: :acquired}
+
+        scan = Map.put(scan, :windows, windows)
+        x = budget(ab, scan, :ab, :light_ab_s)
+        y = budget(ba, scan, :ba, :light_ba_s)
+        if observe, do: observe.({u - t, System.monotonic_time() - u, scan.count, length(spans)})
+        {x, y}
+      end
+
+      {"optical:#{byte_size(a)}:#{a}:#{b}", a, b, :optical,
+       {intervals, ab.max_rate_bps, ba.max_rate_bps}, resolve}
+    end)
   end
+
+  @doc "Materialize all optical windows, e.g. before discarding a chunk of tracks."
+  def resolve({id, a, b, :optical, {buf, _, _}, resolve}) when is_function(resolve, 1) do
+    spans = for <<s::float-native, e::float-native <- buf>>, s < e, do: {s, e}
+    {x, y} = if spans == [], do: {@empty, @empty}, else: resolve.(spans)
+    {id, a, b, :optical, x, y}
+  end
+
+  def resolve(link), do: link
 
   defp budget(model, scan, dir, light) do
     pass = Optical.evaluate(model, scan, direction: dir)
@@ -95,12 +112,16 @@ defmodule Orbital.Contacts.Network do
   @doc """
   Assign links given a map of node ids to %{optical: count, rf: count}.
   Missing pools have zero capacity. The optional :fixed list contains allowed
-  optical pairs. Weights are keyed by link id.
+  optical pairs. Weights are keyed by link id. Set `:concurrency` to evaluate
+  contenders in parallel. The optional `:observe` callback receives
+  {group count, elapsed native ticks} for each resolution batch.
   """
   def assign(links, terminals, opts \\ []) do
     opts =
       Keyword.validate!(opts, [
         :fixed,
+        :observe,
+        concurrency: 1,
         weights: %{},
         acquisition_s: 0,
         rf_acquisition_s: 0,
@@ -129,18 +150,28 @@ defmodule Orbital.Contacts.Network do
             MapSet.member?(allow, {b, a})
 
         weight = if allowed, do: Map.get(opts[:weights], id, 1), else: 0
-        {Map.fetch!(index, a), Map.fetch!(index, b), kind == :rf, x, y, weight * 1.0}
+
+        {ab, ba, bounds} =
+          if is_function(y, 1), do: {@empty, @empty, x}, else: {x, y, {<<>>, 0.0, 0.0}}
+
+        {Map.fetch!(index, a), Map.fetch!(index, b), kind == :rf, ab, ba, weight * 1.0, bounds}
       end
 
     policy =
       for k <- [:acquisition_s, :rf_acquisition_s, :bonus_ratio, :bonus_bps, :switch_penalty_bps],
           do: 1.0 * opts[k]
 
-    {ref, events, segments} = Native.assign(input, limits, List.to_tuple(policy))
+    k = opts[:concurrency]
+    unless is_integer(k) and k > 0, do: raise(ArgumentError, "positive concurrency required")
+    resolvers = for {_, _, _, _, _, f} <- links, do: if(is_function(f, 1), do: f)
+    resolvers = List.to_tuple(resolvers)
+    session = Native.assign(input, limits, List.to_tuple(policy))
+    {ref, events, segments} = advance(session, [], resolvers, k, opts[:observe])
     meta = for {id, a, b, kind, _, _} <- links, do: {id, a, b, kind}
 
     %{
       ref: ref,
+      resolvers: resolvers,
       nodes: List.to_tuple(nodes),
       index: index,
       links: List.to_tuple(meta),
@@ -148,6 +179,29 @@ defmodule Orbital.Contacts.Network do
       event_count: events,
       segment_count: segments
     }
+  end
+
+  defp advance(session, rows, resolvers, k, observe) do
+    case Native.advance(session, rows, if(k == 1, do: 1, else: k * 4)) do
+      {[], result} ->
+        result
+
+      {requests, nil} ->
+        t = System.monotonic_time()
+        jobs = for {i, spans} <- requests, do: {elem(resolvers, i), spans}
+        run = fn {f, spans} -> f.(spans) end
+
+        supplied =
+          if k == 1 or length(jobs) == 1 do
+            Enum.map(jobs, run)
+          else
+            Task.async_stream(jobs, run, max_concurrency: k, timeout: :infinity)
+            |> Enum.map(fn {:ok, row} -> row end)
+          end
+
+        if observe, do: observe.({length(jobs), System.monotonic_time() - t})
+        advance(session, supplied, resolvers, k, observe)
+    end
   end
 
   defp indices(ids) do
@@ -304,8 +358,10 @@ defmodule Orbital.Contacts.Network do
   @doc "Evaluate one declared spacecraft chain ending at a specific RF downlink, without booking."
   def chain(plan, ids, ground, release, bits, processing \\ 0)
       when is_integer(bits) and bits > 0 and is_number(release) do
+    known = Enum.all?(ids, &Map.has_key?(plan.index, &1))
+
     {code, hops} =
-      if Enum.all?(ids, &Map.has_key?(plan.index, &1)) do
+      if known do
         Native.chain(
           plan.ref,
           nodes(plan, ids),
@@ -316,6 +372,29 @@ defmodule Orbital.Contacts.Network do
         )
       else
         {1, []}
+      end
+
+    # A failed optical hop may still have unassigned service. Its latest
+    # directional end is the only evidence the native chain could lack.
+    code =
+      if code == 1 and length(hops) + 2 < length(ids) and known do
+        [a, b | _] = Enum.drop(ids, length(hops))
+        t = if hops == [], do: release * 1.0, else: elem(List.last(hops), 4)
+        missing = Native.unresolved(plan.ref, plan.index[a], plan.index[b], t)
+
+        available =
+          Enum.any?(missing, fn {i, d, s, e} ->
+            {_, ends, _, _} = elem(elem(plan.resolvers, i).([{s, e}]), d)
+
+            if ends != <<>> do
+              <<last::float-native>> = binary_part(ends, byte_size(ends) - 8, 8)
+              last > t
+            end
+          end)
+
+        if available, do: 2, else: 1
+      else
+        code
       end
 
     %{

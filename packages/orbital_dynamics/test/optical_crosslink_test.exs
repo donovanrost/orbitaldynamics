@@ -132,6 +132,93 @@ defmodule OrbitalDynamics.OpticalCrosslinkTest do
     end
   end
 
+  defp candidates(model, tracks, sky, m) do
+    C.fleet(model, tracks, sky, columns: Network.columns(m), concurrency: 2, defer: true)
+    |> Network.optical(m)
+    |> Enum.to_list()
+  end
+
+  defp compare(links, caps, opts, sink) do
+    plan = Network.assign(links, caps, opts)
+    exact = Network.assign(Enum.map(links, &Network.resolve/1), caps, opts)
+    assert plan.links == exact.links
+    assert Enum.to_list(Network.timeline(plan)) == Enum.to_list(Network.timeline(exact))
+
+    for id <- Map.keys(plan.ids), d <- [:ab, :ba] do
+      assert Network.segments(plan, id, d) == Network.segments(exact, id, d)
+    end
+
+    for metric <- [:latency, :widest] do
+      a = Network.snapshots(plan, 0..12000//53, [sink], metric: metric)
+      b = Network.snapshots(exact, 0..12000//53, [sink], metric: metric)
+      assert a.data == b.data
+
+      for source <- Map.keys(caps),
+          i <- [0, 1, 10],
+          do: assert(Network.at(a, i, source) == Network.at(b, i, source))
+    end
+
+    for {id, a, _, :rf} <- Tuple.to_list(plan.links) do
+      flows =
+        for source <- Map.keys(caps), source not in [a, sink] do
+          for t <- [0, 600, 8000, 12000] do
+            assert Network.chain(plan, [source, a, sink], id, t, 100) ==
+                     Network.chain(exact, [source, a, sink], id, t, 100)
+          end
+
+          %{
+            id: source,
+            source: source,
+            destinations: [sink],
+            release_s: 0,
+            deadline_s: 12000,
+            bits: 1000,
+            bundle_bits: 500
+          }
+        end
+
+      assert Network.deliver(plan, flows) == Network.deliver(exact, flows)
+    end
+
+    plan
+  end
+
+  test "lazy duplex decisions match complete budgets across random physical tracks and policies" do
+    :rand.seed(:exsss, {42, 17, 8})
+    sky = C.environment(0, 1, [{{0, 0, 1}, {1.5e8, 0, 0}, {0, 380_000, 0}}])
+    geometry = C.new!(height: 80, maximum: 8500)
+    m = budget()
+
+    for trial <- 1..16 do
+      tracks =
+        for i <- 1..7,
+            into: %{},
+            do: {"s#{i}", track(7000 + 100 * i, :rand.uniform() * 1.5, :rand.uniform() * 2, 60)}
+
+      links = candidates(geometry, tracks, sky, m)
+      caps = Map.new(tracks, fn {id, _} -> {id, %{optical: :rand.uniform(5) - 1, rf: 1}} end)
+
+      weights =
+        for {id, _, _, _, _, _} <- links, into: %{}, do: {id, Enum.random([0, 1, 1, 1.25, 2])}
+
+      pairs = for {_, a, b, _, _, _} <- links, :rand.uniform() < 0.7, do: {b, a}
+
+      opts = [
+        weights: weights,
+        fixed: if(rem(trial, 3) == 0, do: pairs),
+        acquisition_s: Enum.at([0, 5, 75, 12000], rem(trial, 4)),
+        rf_acquisition_s: trial,
+        bonus_ratio: rem(trial, 3) * 0.05,
+        bonus_bps: rem(trial, 2) * 1.0e7,
+        switch_penalty_bps: trial * 1000,
+        concurrency: 1 + rem(trial, 3)
+      ]
+
+      rf = Network.link("down", "s1", "g", :rf, [{0, 12000, 1.0e6, 0.02}])
+      compare([rf | links], Map.put(caps, "g", %{rf: 1}), opts, "g")
+    end
+  end
+
   defp constellation(planes) do
     tracks = walker(planes)
     sky = C.environment(0, 1, [{{0, 0, 1}, {1.5e8, 0, 0}, {0, 380_000, 0}}])
@@ -148,7 +235,8 @@ defmodule OrbitalDynamics.OpticalCrosslinkTest do
       end
     end
 
-    links = Network.optical(scans, m) |> Enum.to_list()
+    links = candidates(model, tracks, sky, m)
+    assert Enum.count(links) == map_size(scans)
     caps = Map.new(Map.keys(tracks), &{&1, %{optical: 2, rf: 1}})
     {scans, links, caps}
   end
@@ -161,7 +249,7 @@ defmodule OrbitalDynamics.OpticalCrosslinkTest do
       assert_in_delta C.at(scan, i).range_km, 8000, 1.0e-9
     end
 
-    plan = Network.assign(links, caps)
+    plan = compare(links, caps, [], "sc_1")
 
     for i <- 1..5 do
       path = Network.path(plan, 20, "sc_#{i + 1}", ["sc_1"], processing_s: 0.001)
@@ -220,9 +308,11 @@ defmodule OrbitalDynamics.OpticalCrosslinkTest do
     rf = Network.rf(bound, range_km: 500)
 
     plan =
-      Network.assign([rf | links], Map.put(caps, "gs_1", %{rf: 1}),
-        fixed: allowed,
-        acquisition_s: 2
+      compare(
+        [rf | links],
+        Map.put(caps, "gs_1", %{rf: 1}),
+        [fixed: allowed, acquisition_s: 2],
+        "gs_1"
       )
 
     actual =

@@ -100,7 +100,14 @@ fn segments((a, b, c, d): Columns) -> NifResult<Vec<Segment>> {
         .collect()
 }
 
+struct Support {
+    start: f64,
+    end: f64,
+    resolved: bool,
+}
+
 struct Link {
+    support: Vec<Support>,
     nodes: [usize; 2],
     rf: bool,
     available: [Vec<Segment>; 2],

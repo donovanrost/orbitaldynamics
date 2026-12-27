@@ -6,6 +6,15 @@ defmodule NetworkBench do
   alias CrosslinkExample, as: E
   import OpticalBench, only: [timed: 2]
 
+  defp digest(value) do
+    ctx = Process.get(:digest) || :crypto.hash_init(:sha256)
+
+    Process.put(
+      :digest,
+      :crypto.hash_update(ctx, :erlang.term_to_binary(value, [:deterministic]))
+    )
+  end
+
   def run(size, k, fixed) do
     {planes, slots, days, range} =
       case size do
@@ -15,11 +24,22 @@ defmodule NetworkBench do
       end
 
     span = days * 86400
-    stats = :counters.new(7, [:write_concurrency])
+    stats = :counters.new(10, [:write_concurrency])
 
     collect = fn {screen, refine, columns, rows, windows} ->
       for {i, v} <- [{1, screen}, {2, refine}, {3, columns}, {4, rows}, {5, windows}, {6, 1}],
           do: :counters.add(stats, i, v)
+    end
+
+    resolved = fn {gather, budget, rows, windows} ->
+      for {i, v} <- [{7, budget}, {8, gather}, {9, rows}, {10, windows}],
+          do: :counters.add(stats, i, v)
+    end
+
+    batch = fn {n, ticks} ->
+      Process.put(:batches, Map.update(Process.get(:batches, %{}), n, 1, &(&1 + 1)))
+      Process.put(:resolution, Process.get(:resolution, 0) + ticks)
+      if n == 1 or k == 1, do: Process.put(:serial, Process.get(:serial, 0) + ticks)
     end
 
     model = OpticalBench.model(false)
@@ -61,14 +81,21 @@ defmodule NetworkBench do
           end)
 
         timed("scan+budget", fn ->
-          C.fleet(geometry, tracks, sky,
-            pairs: pairs,
-            concurrency: k,
-            columns: N.columns(model),
-            observe: collect
-          )
-          |> N.optical(model, concurrency: k, observe: &:counters.add(stats, 7, &1))
-          |> Enum.to_list()
+          candidates =
+            C.fleet(geometry, tracks, sky,
+              defer: true,
+              pairs: pairs,
+              concurrency: k,
+              columns: N.columns(model),
+              observe: collect
+            )
+            |> N.optical(model, observe: resolved)
+
+          if days > 1 do
+            OpticalBench.run(candidates, k, &N.resolve/1)
+          else
+            Enum.to_list(candidates)
+          end
         end)
       end
 
@@ -95,17 +122,6 @@ defmodule NetworkBench do
           end)
       end
 
-    IO.inspect(
-      for i <- 1..7 do
-        x = :counters.get(stats, i)
-
-        if i in [1, 2, 3, 7],
-          do: System.convert_time_unit(x, :native, :microsecond) / 1.0e6,
-          else: x
-      end,
-      label: "worker seconds screen refine columns / rows windows pairs / budget"
-    )
-
     gateways = for i <- 0..min(div(size, 3) - 1, 9), do: "g#{i}"
 
     rf =
@@ -118,9 +134,44 @@ defmodule NetworkBench do
     IO.inspect(length(links), label: "optical pairs")
 
     plan =
-      timed("assignment", fn -> N.assign(links ++ rf, limits, fixed: pairs, acquisition_s: 5) end)
+      timed("assignment", fn ->
+        N.assign(links ++ rf, limits,
+          concurrency: k,
+          observe: batch,
+          fixed: pairs,
+          acquisition_s: 5
+        )
+      end)
 
     IO.inspect({plan.segment_count, plan.event_count}, label: "assigned segments / events")
+
+    seconds = fn ticks -> System.convert_time_unit(ticks, :native, :microsecond) / 1.0e6 end
+
+    IO.inspect(
+      for(
+        i <- 1..10,
+        do:
+          if(i in [1, 2, 3, 7, 8],
+            do: seconds.(:counters.get(stats, i)),
+            else: :counters.get(stats, i)
+          )
+      ),
+      label: "screen refine pack rows windows pairs budget gather resolved_rows resolved_windows"
+    )
+
+    IO.inspect(Process.get(:batches, %{}), label: "batches")
+
+    IO.inspect({seconds.(Process.get(:resolution, 0)), seconds.(Process.get(:serial, 0))},
+      label: "resolution wall / serial"
+    )
+
+    makes = Enum.count(N.timeline(plan), &(&1.event == :make and &1.kind == :optical))
+
+    IO.inspect(
+      {makes, :counters.get(stats, 10) / max(1, makes),
+       :counters.get(stats, 10) / max(1, :counters.get(stats, 5))},
+      label: "optical makes / windows per make / fraction"
+    )
 
     for metric <- [:latency, :widest] do
       timed(metric, fn ->
@@ -136,12 +187,27 @@ defmodule NetworkBench do
                   processing_s: 0.001
                 )
 
+              {us, _} =
+                :timer.tc(fn ->
+                  digest(:crypto.hash(:sha256, result.data))
+
+                  for offset <- 0..(result.count - 1)//128 do
+                    digest(
+                      for i <- offset..min(offset + 127, result.count - 1),
+                          source <- Map.keys(funcs),
+                          do: N.at(result, i, source)
+                    )
+                  end
+                end)
+
+              Process.put(:hash_time, Process.get(:hash_time, 0) + us)
               total + byte_size(result.data)
           end
 
         IO.inspect(bytes, label: "bytes")
       end)
 
+      IO.inspect(Process.delete(:hash_time) / 1.0e6, label: "subtract digest")
       :erlang.garbage_collect()
     end
 
@@ -161,6 +227,20 @@ defmodule NetworkBench do
       end
 
     rows = timed("delivery", fn -> N.deliver(plan, flows, processing_s: 0.001) end)
+    digest(rows)
+    digest(plan.links)
+    N.timeline(plan) |> Stream.chunk_every(1024) |> Enum.each(&digest/1)
+
+    for {id, _, _, _} <- Tuple.to_list(plan.links),
+        dir <- [:ab, :ba],
+        do: digest(N.segments(plan, id, dir))
+
+    for i <- 1..min(size - 1, 64), t <- [0, span] do
+      digest(N.chain(plan, ["s#{i}", "s0", "g0"], "down0", t, 1))
+    end
+
+    digest(N.chain(plan, ["s0", "g0"], "down0", 0, 1))
+    IO.puts(Base.encode16(:crypto.hash_final(Process.get(:digest))))
     IO.inspect({length(rows), Enum.sum_by(rows, & &1.delivered_bits)}, label: "flows / bits")
   end
 end

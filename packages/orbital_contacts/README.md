@@ -18,14 +18,14 @@ alias Orbital.Events.Crosslink
 # tracks maps spacecraft ids to packed tracks on a shared grid.
 # budget is a prepared Orbital.Link.Optical model.
 optical =
-  Crosslink.fleet(geometry, tracks, sky, columns: Network.columns(budget), concurrency: 4)
-  |> Network.optical(budget, concurrency: 4)
+  Crosslink.fleet(geometry, tracks, sky, columns: Network.columns(budget), defer: true, concurrency: 4)
+  |> Network.optical(budget)
 
 downlink = Network.rf(contact, range_km: 1200)
 pools = Map.new(tracks, fn {id, _} -> {id, %{optical: 2, rf: 1}} end)
 pools = Map.put(pools, "gateway", %{rf: 1})
 plan = Network.assign(Stream.concat(optical, [downlink]), pools,
-  acquisition_s: 5, bonus_ratio: 0.1)
+  acquisition_s: 5, bonus_ratio: 0.1, concurrency: 4)
 
 Network.timeline(plan) |> Enum.take(10)
 Network.path(plan, 60, "a", ["gateway"], metric: :widest, processing_s: 0.002)
@@ -48,14 +48,31 @@ an optional reverse segment list. The tuple contains start, exclusive end,
 rate and light time. Use one id per physical link, with sorted disjoint
 segments in each direction. Gaps in both directions release the pair.
 
+Fleet screening and refinement establish the complete set of geometric pairs
+and their stable ids. With `defer: true`, assignment requests geometry columns
+and duplex budgets for connected groups of windows as needed. The maximum
+prepared net rate in each direction bounds every scheduled mode, including
+interpolated transitions. A rejected bound stays infeasible until an endpoint
+releases a terminal or an incumbent's score falls. Both trigger reconsideration.
+A candidate must have exact service before it can hold terminals. The
+`concurrency` option on assignment controls parallel evaluation of contenders
+at the same time. A batch can evaluate some extra contenders.
+
+A lazy plan retains the input tracks, sky and models. A declared chain may
+need to evaluate skipped windows to distinguish missing service from service
+denied by terminal contention. To release the inputs before assignment, use
+`Enum.map(optical, &Network.resolve/1)` on each chunk and join the resulting
+directional columns by link id in time order. Assign once across chunk seams
+so that uninterrupted service pays acquisition only once.
+
 ### Assignment and routing conventions
 
 * Separate optical and RF pools default to zero units. A duplex pair holds
   one unit at each end, including during acquisition. `fixed: [{"a", "b"}]`
   restricts optical pairs in either orientation. Pass the same list to
   `Crosslink.fleet/4` as `pairs:` to avoid screening or budgeting other pairs.
-  Greedy assignment processes
-  simultaneous changes together. The score is the sum of current directed
+  After applying all simultaneous changes, greedy assignment repeatedly
+  makes the highest-scoring feasible active link. The score is the sum of current directed
   rates times the link's `weights` entry (default one). A challenger must
   strictly exceed the weakest incumbent at each saturated endpoint after
   multiplying the incumbent by `1 + bonus_ratio` and adding `bonus_bps` and

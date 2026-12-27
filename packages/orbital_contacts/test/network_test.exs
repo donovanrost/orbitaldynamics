@@ -20,6 +20,72 @@ defmodule Orbital.Contacts.NetworkTest do
 
   defp edge(a, b, rate, delay), do: N.link(a <> b, a, b, :optical, [{0, 100, rate, delay}])
 
+  # Exercise the sweep independently of geometry and detector arithmetic.
+  defp candidate(id, a, b, ceiling, spans, rows) do
+    buf = for {s, e} <- spans, into: <<>>, do: <<s::float-native, e::float-native>>
+
+    resolve = fn requested ->
+      send(self(), {:resolved, id, requested})
+
+      selected =
+        for {s, e, _, _} = row <- rows,
+            Enum.any?(requested, fn {x, y} -> x <= s and e <= y end),
+            do: row
+
+      {_, _, _, _, x, y} = N.link(id, a, b, :optical, selected)
+      {x, y}
+    end
+
+    {id, a, b, :optical, {buf, ceiling * 1.0, 0.0}, resolve}
+  end
+
+  test "equal keys, touching support, held score drops and a skipped tail" do
+    a =
+      candidate("a", "u", "v", 10, [{0, 1}, {1, 20}], [
+        {0, 1, 10, 2},
+        {1, 10, 10, 3},
+        {10, 20, 2, 4}
+      ])
+
+    b = N.link("b", "u", "w", :optical, [{0, 20, 10, 1}])
+    c = candidate("c", "v", "w", 8, [{2, 9}, {12, 20}, {21, 22}], [{2, 9, 8, 2}, {12, 20, 8, 3}])
+    rf = N.link("rf", "w", "g", :rf, [{0, 40, 100, 1}])
+    links = [c, b, a, rf]
+    caps = limits(~w(u v w g), 1)
+    plan = N.assign(links, caps, acquisition_s: 2)
+    assert_received {:resolved, "a", [{+0.0, 1.0}, {1.0, 20.0}]}
+    refute_received {:resolved, "c", _}
+    assert N.segments(plan, "a") == [{2.0, 10.0, 10.0, 3.0}]
+    assert N.segments(plan, "b") == [{12.0, 20.0, 10.0, 1.0}]
+    assert N.chain(plan, ~w(v w g), "rf", 12, 1).status == :unassigned
+    assert_received {:resolved, "c", [{21.0, 22.0}]}
+    assert_received {:resolved, "c", [{12.0, 20.0}]}
+    assert N.chain(plan, ~w(v w g), "rf", 20, 1).status == :missing_service
+    eager = N.assign(Enum.map(links, &N.resolve/1), caps, acquisition_s: 2)
+    assert Enum.to_list(N.timeline(plan)) == Enum.to_list(N.timeline(eager))
+  end
+
+  test "late demand installs the current rate, future gap, and later service" do
+    incumbent = N.link("a", "u", "v", :optical, [{0, 5, 12, 1}])
+
+    other =
+      candidate("b", "u", "w", 10, [{1, 30}], [
+        {1, 4, 10, 2},
+        {4, 9, 5, 3},
+        {11, 20, 2, 4},
+        {20, 30, 10, 5}
+      ])
+
+    caps = limits(~w(u v w), 1)
+    plan = N.assign([incumbent, other], caps, acquisition_s: 1)
+
+    assert N.segments(plan, "b") == [
+             {6.0, 9.0, 5.0, 3.0},
+             {12.0, 20.0, 2.0, 4.0},
+             {20.0, 30.0, 10.0, 5.0}
+           ]
+  end
+
   test "duplex pool, independent radio, strict bonus, late acquisition and preemption" do
     links = [
       N.link("x", "a", "b", :optical, [{0, 40, 6, 1}], [{0, 40, 4, 1}]),

@@ -6,6 +6,8 @@ defmodule Orbital.Contacts.Network.Native do
 
   def pack(_, _, _), do: :erlang.nif_error(:not_loaded)
   def assign(_, _, _), do: :erlang.nif_error(:not_loaded)
+  def advance(_, _, _), do: :erlang.nif_error(:not_loaded)
+  def unresolved(_, _, _, _), do: :erlang.nif_error(:not_loaded)
   def assigned(_, _, _), do: :erlang.nif_error(:not_loaded)
   def timeline(_, _, _), do: :erlang.nif_error(:not_loaded)
   def snapshots(_, _, _, _, _), do: :erlang.nif_error(:not_loaded)
