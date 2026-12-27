@@ -6,7 +6,7 @@ defmodule NetworkBench do
   alias CrosslinkExample, as: E
   import OpticalBench, only: [timed: 2]
 
-  def run(size, k) do
+  def run(size, k, fixed) do
     {planes, slots, days, range} =
       case size do
         100 -> {10, 10, 1, 6500}
@@ -36,6 +36,13 @@ defmodule NetworkBench do
          )}
       end
 
+    pairs =
+      if fixed do
+        for p <- 0..(planes - 1), j <- 0..(slots - 1), {dp, dj} <- [{1, 0}, {0, 1}] do
+          {"s#{p * slots + j}", "s#{rem(p + dp, planes) * slots + rem(j + dj, slots)}"}
+        end
+      end
+
     chunks =
       for day <- 0..(days - 1)//5 do
         tracks =
@@ -55,6 +62,7 @@ defmodule NetworkBench do
 
         timed("scan+budget", fn ->
           C.fleet(geometry, tracks, sky,
+            pairs: pairs,
             concurrency: k,
             columns: N.columns(model),
             observe: collect
@@ -108,19 +116,30 @@ defmodule NetworkBench do
 
     limits = Map.new(Map.keys(funcs) ++ gateways, &{&1, %{optical: 4, rf: 1}})
     IO.inspect(length(links), label: "optical pairs")
-    plan = timed("assignment", fn -> N.assign(links ++ rf, limits, acquisition_s: 5) end)
+
+    plan =
+      timed("assignment", fn -> N.assign(links ++ rf, limits, fixed: pairs, acquisition_s: 5) end)
+
     IO.inspect({plan.segment_count, plan.event_count}, label: "assigned segments / events")
 
     for metric <- [:latency, :widest] do
       timed(metric, fn ->
-        result =
-          N.snapshots(plan, 0..(span - 1)//10, gateways,
-            metric: metric,
-            sources: Map.keys(funcs),
-            processing_s: 0.001
-          )
+        bytes =
+          for day <- 0..(days - 1), reduce: 0 do
+            total ->
+              start = day * 86400
 
-        IO.inspect(byte_size(result.data), label: "bytes")
+              result =
+                N.snapshots(plan, start..(start + 86399)//10, gateways,
+                  metric: metric,
+                  sources: Map.keys(funcs),
+                  processing_s: 0.001
+                )
+
+              total + byte_size(result.data)
+          end
+
+        IO.inspect(bytes, label: "bytes")
       end)
 
       :erlang.garbage_collect()
@@ -146,5 +165,5 @@ defmodule NetworkBench do
   end
 end
 
-[size, k] = Enum.map(System.argv(), &String.to_integer/1)
-NetworkBench.run(size, k)
+[size, k | opts] = System.argv()
+NetworkBench.run(String.to_integer(size), String.to_integer(k), opts == ["fixed"])

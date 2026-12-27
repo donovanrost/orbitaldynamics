@@ -52,7 +52,9 @@ segments in each direction. Gaps in both directions release the pair.
 
 * Separate optical and RF pools default to zero units. A duplex pair holds
   one unit at each end, including during acquisition. `fixed: [{"a", "b"}]`
-  restricts optical pairs in either orientation. Greedy assignment processes
+  restricts optical pairs in either orientation. Pass the same list to
+  `Crosslink.fleet/4` as `pairs:` to avoid screening or budgeting other pairs.
+  Greedy assignment processes
   simultaneous changes together. The score is the sum of current directed
   rates times the link's `weights` entry (default one). A challenger must
   strictly exceed the weakest incumbent at each saturated endpoint after
@@ -86,7 +88,8 @@ segments in each direction. Gaps in both directions release the pair.
   The test uses 1000 bytes at 1000 bytes/s. This is a routing example with
   explicit reservations, without full SABR procedures.
 * `LinkCapacity.relay_data_path_summary(routes, network: plan)` evaluates each
-  declared chain independently with its exact ground contact. Supply
+  declared chain independently. Intermediate hops must be optical, and
+  the last hop must use the exact named RF ground contact. Supply
   `release_s` and positive integer `bits`. A whole row travels as one bundle.
   Rows report delivered bits, latency and ordered contact ids for successful
   hops. Missing directed service, unassigned service and insufficient capacity
@@ -97,8 +100,10 @@ segments in each direction. Gaps in both directions release the pair.
 The native kernels require Rust 1.91 or later and build through Mix. From
 `packages/orbital_dynamics`, run `mix run dev/network_bench.exs 100 8`.
 The arguments select fleet size (100 or 1000 for a day, 6 for a year) and
-worker count. Times inside workers overlap. The year joins five-day track
-chunks before one assignment and delivery sweep.
+worker count. Append `fixed` for the in-plane and adjacent-plane grid.
+Times inside workers include queueing and overlap. The year joins five-day
+track chunks before one assignment and delivery sweep, and batches snapshot
+queries one day at a time.
 
 ## Station height and visibility
 

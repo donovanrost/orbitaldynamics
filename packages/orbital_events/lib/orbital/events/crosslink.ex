@@ -156,12 +156,14 @@ defmodule Orbital.Events.Crosslink do
   Stream nonempty {pair, scan} results in sorted pair order. Inputs are a map
   of identifiers to tracks sharing one epoch grid. A scan contains only the
   rows needed to bracket and integrate its windows. Acquisition is deferred
-  to assignment. Optional :observe receives per-pair work counters.
+  to assignment. Use `:pairs` to restrict work to an undirected list of
+  pairs before preparing bounds. Optional :observe receives per-pair work counters.
   """
   def fleet(model, tracks, sky, opts \\ []) when is_map(tracks) and map_size(tracks) >= 2 do
     opts =
       Keyword.validate!(opts, [
         :observe,
+        :pairs,
         block: 10,
         concurrency: 1,
         columns: [],
@@ -181,19 +183,8 @@ defmodule Orbital.Events.Crosslink do
 
     ids = column_ids(keys)
     tol = Arguments.positive!(opts[:time_tolerance_s], "tolerance")
-    nodes = Enum.sort(tracks)
-    {_, {ref, _, _}} = hd(nodes)
-    n = div(byte_size(ref), 56)
-
-    prepared =
-      Enum.map(nodes, fn {id, track} -> {id, track, Native.bounds(track, ref, block)} end)
-
-    pairs =
-      Stream.unfold(prepared, fn
-        [] -> nil
-        [x | xs] -> {Stream.map(xs, &{x, &1}), xs}
-      end)
-      |> Stream.concat()
+    {nodes, selected} = selection(tracks, opts[:pairs])
+    {pairs, n} = prepare_pairs(nodes, selected, block)
 
     run = fn {{x, a, left}, {y, b, right}} ->
       t = System.monotonic_time()
@@ -240,7 +231,7 @@ defmodule Orbital.Events.Crosslink do
       Stream.map(pairs, run)
     else
       pairs
-      |> Stream.chunk_every(min(32, max(1, div(100_000, n))))
+      |> Stream.chunk_every(min(32, max(1, div(100_000, max(1, n)))))
       |> Task.async_stream(fn batch -> Enum.map(batch, run) end,
         max_concurrency: k,
         timeout: :infinity
@@ -248,6 +239,46 @@ defmodule Orbital.Events.Crosslink do
       |> Stream.flat_map(fn {:ok, rows} -> rows end)
     end
     |> Stream.reject(&is_nil/1)
+  end
+
+  defp selection(tracks, nil), do: {Enum.sort(tracks), nil}
+
+  defp selection(tracks, pairs) when is_list(pairs) do
+    selected =
+      pairs
+      |> Enum.map(fn
+        {a, b} when a != b and is_map_key(tracks, a) and is_map_key(tracks, b) ->
+          {min(a, b), max(a, b)}
+
+        _ ->
+          raise ArgumentError, "pairs must name distinct tracks"
+      end)
+      |> Enum.uniq()
+      |> Enum.sort()
+
+    ids = Enum.flat_map(selected, fn {a, b} -> [a, b] end)
+    {Map.take(tracks, ids) |> Enum.sort(), selected}
+  end
+
+  defp prepare_pairs([], [], _), do: {[], 0}
+
+  defp prepare_pairs([{_, {ref, _, _}} | _] = nodes, selected, block) do
+    prepared =
+      Enum.map(nodes, fn {id, track} -> {id, track, Native.bounds(track, ref, block)} end)
+
+    pairs =
+      if selected do
+        by_id = Map.new(prepared, &{elem(&1, 0), &1})
+        Stream.map(selected, fn {a, b} -> {Map.fetch!(by_id, a), Map.fetch!(by_id, b)} end)
+      else
+        Stream.unfold(prepared, fn
+          [] -> nil
+          [x | xs] -> {Stream.map(xs, &{x, &1}), xs}
+        end)
+        |> Stream.concat()
+      end
+
+    {pairs, div(byte_size(ref), 56)}
   end
 
   defp column_ids(keys) do

@@ -343,6 +343,19 @@ defmodule Orbital.Events.CrosslinkTest do
           C.fleet(model, fleet, @sky, columns: [:a_sun_rad, :range_km], block: 6, concurrency: 2)
         )
 
+      selected = [{0, 2}, {0, 3}, {1, 4}]
+      subset = Map.take(fleet, [0, 1, 2, 3, 4]) |> Map.put(:unused, :invalid_track)
+
+      assert Map.new(
+               C.fleet(model, subset, @sky,
+                 columns: [:a_sun_rad, :range_km],
+                 block: 6,
+                 pairs: [{2, 0}, {3, 0}, {0, 2}, {1, 4}]
+               )
+             ) == Map.take(sparse, selected)
+
+      assert Enum.to_list(C.fleet(model, subset, @sky, pairs: [], concurrency: 2)) == []
+      assert_raise ArgumentError, fn -> C.fleet(model, subset, @sky, pairs: [{0, 99}]) end
       assert Enum.any?(sparse, fn {_, s} -> length(s.windows) > 1 and s.count < 200 end)
 
       for {a, x} <- fleet, {b, y} <- fleet, a < b do

@@ -309,7 +309,10 @@ pass = C.scan(model, a, b, sky, acquisition_s: 5, merge_gap_s: 2,
   Requesting one does not enable other exclusions or body calculations.
 * `C.fleet(model, tracks_by_id, sky, columns: keys, concurrency: 8)` streams
   nonempty `{{a, b}, scan}` pairs in sorted order. Each track has the same
-  strictly increasing grid. Time and both directed light times are included.
+  strictly increasing grid. Pass `pairs: [{a, b}, ...]` to restrict scanning
+  before bounds preparation. Reversed and repeated entries select one pair
+  with the lower id first. Other tracks are ignored. Time and both directed
+  light times are included.
   Only window samples and their interpolation brackets are retained. Apply
   acquisition when assigning terminals, since the fleet scan charges none.
   Each block (default 10 rows) bounds displacement from its middle sample.

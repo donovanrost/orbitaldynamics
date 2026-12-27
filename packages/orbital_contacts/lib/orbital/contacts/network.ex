@@ -277,7 +277,6 @@ defmodule Orbital.Contacts.Network do
       %{
         id: f.id,
         delivered_bits: bits,
-        bits_by_deadline: bits,
         first_arrival_s: first,
         last_arrival_s: last,
         completion_latency_s: if(bits == f.bits, do: last - f.release_s),
