@@ -839,23 +839,20 @@ resolve the latter tail. Adaptive correction used unity gain.
 |Adaptive, offset beacon|21/24|7/8|
 |Adaptive, coincident beacon|24/24|8/8|
 
-**All misses were optimistic.** At strong 45° both tilt gains and offset
-adaptive correction passed only two of four widths at 1%, below the
-three-of-four target. With R ≈ 0.38 and `core_fraction` around 0.2–0.47,
-predicted lower power exceeded the simulated estimate by up to 1.85 dB
-at 1% and 4.01 dB at 0.1%, even with similar SI. Allow extra margin and
-check wave propagation when coherent and diffuse power compete. The
-range illustrates the risk and does not establish a cutoff. Offset adaptive correction
+**All misses in those checks were optimistic.** At strong 45° both tilt
+gains and offset adaptive correction passed only two of four widths at
+1%, below the three-of-four target. Offset adaptive correction
 at GEO and 24.5 cm also overestimated 1% power by 2.00 dB, and the
 untracked 17 cm case at HV 30° by 1.48 dB. In a separate weak zenith
 replication, 17/20 passed at 1%, including only 2/4 with minimum-variance
 tilt. Outside the weak domain the weak-profile 10° comparison passed
-37/40, with errors as large as 4.52 dB among the three misses.
+37/40, with errors as large as 4.52 dB among the three misses. The two
+partial-correction misses there had `core_fraction` of 0.69 and 0.84.
 
 **How much extra margin?** A separate 16,384-draw strong 45° run at
-1550 nm, 48.5 µrad point ahead and zero mechanical jitter passed 15/20
-checks at 1% and 14/20 at 0.1%. All 20 scintillation indices agreed
-within a factor of 1.5. The table shows how far the library **overestimated**
+1550 nm, Rytov variance 0.38, 48.5 µrad point ahead and zero mechanical
+jitter passed 15/20 checks at 1% and 14/20 at 0.1%. All 20 scintillation
+indices agreed within a factor of 1.5. The table shows how far the library **overestimated**
 power in the sensitive cases, in dB relative to each distribution’s own
 mean. Parentheses give 95% binomial rank intervals for the error with the
 sample mean fixed. The 0.1% estimate uses only the 17th lowest draw.
@@ -869,18 +866,28 @@ sample mean fixed. The 0.1% estimate uses only the 17th lowest draw.
 |Adaptive, offset beacon|17|0.47|1.15 (0.91–1.44)|3.85 (2.57–6.44)|
 |Adaptive, offset beacon|24.5|0.40|2.00 (1.43–2.66)|5.58 (3.65–8.01)|
 
-For similar launches with Rytov variance near 0.38, test the link budget
-with about **2 dB less power at 1% and 6 dB less at 0.1%**. Account for
-mean bias separately. These are sensitivity checks based on observed
-errors. The intervals show why even those margins cannot guarantee a
-target outage probability. Verify critical designs with propagation
-simulations for the actual pupil, atmosphere and controller.
+For tilt control at either gain or adaptive correction with an offset
+beacon, check the budget when coherent and diffuse power compete.
+Across the development, independent and replication runs within the weak
+propagation domain, partial-correction misses spanned `core_fraction`
+values of about **0.20 to 0.67**, even at low Rytov variance. These
+observations do not establish a safe cutoff. The largest overestimates
+were 2.54 dB at 1% and 5.58 dB at 0.1%. Only the two 16,384-draw strong
+45° runs measured the latter tail in this profile.
+
+For similar cases, test the link budget with **3 dB less power at 1%
+and 6 dB less at 0.1%**. Account for mean bias separately. These rounded
+margins are sensitivity checks. The rank intervals show why they cannot
+guarantee a target outage probability. Verify critical designs with
+propagation simulations for the actual pupil, atmosphere and controller.
 
 [Paired phase experiments](dev/wave_optics/README.md#what-changes-the-lower-tail)
 found deep fades even without amplitude scintillation. At both tilt gains,
 removing defocus and astigmatism substantially reduced fading. For offset
 adaptive correction, exchanging residual tilt between independent draws
-preserved its distribution but weakened the fades. The model treats tilt
+preserved its distribution but weakened the fades. The same dependence
+appeared with direct Gaussian sampling of the Kolmogorov phase covariance,
+without randomized screen frequencies. The model treats tilt
 as independent of the remaining field. A trial that retained tilt and
 quadratic phase exactly but modeled the remaining field as independent
 circular Gaussian speckle underestimated fading even more in these cases.

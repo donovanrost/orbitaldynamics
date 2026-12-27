@@ -143,7 +143,8 @@ Three more pairs replace the linear term while keeping higher orders fixed.
 * `rotate` keeps the magnitude and draws a uniform direction.
 * `iso` draws independent Gaussian components with the specified standard
   deviation in radians. To match the trace, supply √(E[x²+y²]/2) from the
-  residual coefficients for each radius. The same inputs apply to all modes.
+  residual coefficients for each radius. For a given draw and width, all
+  modes share the same normal pair and `rotate` uses its direction.
 
 ### What changes the lower tail?
 
@@ -155,7 +156,7 @@ the remaining phase.
 
 ```sh
 cargo run --release --offline -- 45 512 0.004 4096 6 24401 12 \
-  taper,strong,tilt=0.9870166392061221:0.9919834355444997:0.9961739951616408:0.9972269280466194,modal=0.2469303:0.2804017:0.4057762:0.4684454 \
+  taper,strong,tilt=0.9870166392061221:0.9919834355444997:0.9961739951616408:0.9972269280466194,modal=0.24693030707854016:0.2804017320956655:0.405776232636144:0.4684453799540665 \
   0.045 0.07 0.17 0.245
 ```
 
