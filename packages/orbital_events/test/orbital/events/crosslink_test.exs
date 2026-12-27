@@ -313,4 +313,72 @@ defmodule Orbital.Events.CrosslinkTest do
 
     assert w.start_binding == [:line_of_sight, :minimum]
   end
+
+  test "block screen preserves disjoint windows and dense bracket columns on irregular grids" do
+    :rand.seed(:exsss, {3, 14, 15})
+
+    fleet =
+      for i <- 0..6, into: %{} do
+        phase = :rand.uniform() * 6
+
+        rows =
+          for j <- 0..360 do
+            t = j * 2 + j * j / 1000
+            a = phase + t * (i + 1) * 0.005
+            {t, 7000 * :math.cos(a), 7000 * :math.sin(a), 0, 0, 0, 0}
+          end
+
+        {i, C.track(C.pack(rows))}
+      end
+
+    for model <- [
+          C.new!(height: 80, maximum: 3200),
+          C.new!(
+            height: 80,
+            left: [kind: :fixed, attitude: {:inertial, @q}, mount: @q, cone: 2.5, sun: 0.5]
+          )
+        ] do
+      sparse =
+        Map.new(
+          C.fleet(model, fleet, @sky, columns: [:a_sun_rad, :range_km], block: 6, concurrency: 2)
+        )
+
+      assert Enum.any?(sparse, fn {_, s} -> length(s.windows) > 1 and s.count < 200 end)
+
+      for {a, x} <- fleet, {b, y} <- fleet, a < b do
+        dense =
+          C.scan(model, x, y, @sky,
+            columns: [:time_s, :light_ab_s, :light_ba_s, :a_sun_rad, :range_km]
+          )
+
+        case sparse[{a, b}] do
+          nil ->
+            assert dense.windows == []
+
+          s ->
+            assert s.windows == dense.windows
+
+            by_time =
+              Map.new(0..360, fn i ->
+                row = C.at(dense, i)
+                {row.time_s, row}
+              end)
+
+            for i <- 0..(s.count - 1) do
+              row = C.at(s, i)
+              assert row == by_time[row.time_s]
+            end
+        end
+      end
+    end
+  end
+
+  test "a requested Sun angle needs neither a mount nor a valid Moon direction" do
+    a = C.track(C.pack([{0, 7000, 0, 0, 0, 0, 0}, {1, 7000, 0, 0, 0, 0, 0}]))
+    b = C.track(C.pack([{0, 7000, 1, 0, 0, 0, 0}, {1, 7000, 1, 0, 0, 0, 0}]))
+    sky = C.environment(0, 1, [{{0, 0, 1}, {1.5e8, 0, 0}, {7000, 0, 0}}])
+
+    assert C.at(C.scan(C.new!([]), a, b, sky, columns: [:a_sun_rad]), 0).a_sun_rad ==
+             :math.pi() / 2
+  end
 end

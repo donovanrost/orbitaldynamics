@@ -53,8 +53,7 @@ defmodule OrbitalDynamics.OpticalCrosslinkTest do
 
   defp volumes(m, radius, step) do
     sky = C.environment(0, 1, [{{0, 0, 1}, {1.5e8, 0, 0}, {0, 380_000, 0}}])
-    term = [kind: :fixed, mount: {1, 0, 0, 0}, attitude: :rtn, cone: :math.pi()]
-    model = C.new!(left: term, right: term, height: 80)
+    model = C.new!(height: 80)
     keys = Enum.uniq(Optical.columns(m, :ab) ++ Optical.columns(m, :ba))
 
     scan =

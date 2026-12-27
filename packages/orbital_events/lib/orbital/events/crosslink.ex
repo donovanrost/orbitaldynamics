@@ -117,10 +117,7 @@ defmodule Orbital.Events.Crosslink do
     tol = Arguments.positive!(opts[:time_tolerance_s], "tolerance")
     keys = if opts[:columns] == :all, do: @columns, else: Enum.uniq(opts[:columns])
 
-    ids =
-      Enum.map(keys, fn k ->
-        Enum.find_index(@columns, &(&1 == k)) || raise ArgumentError, "invalid column"
-      end)
+    ids = column_ids(keys)
 
     run = fn i ->
       size = min(step + 1, n - i)
@@ -148,13 +145,123 @@ defmodule Orbital.Events.Crosslink do
       end
 
     buffers = parts |> Enum.map(&elem(&1, 2)) |> Enum.zip_with(&:erlang.iolist_to_binary/1)
-    <<start::float-native, _::binary>> = rows
-    <<last::float-native>> = binary_part(rows, (n - 1) * 56, 8)
-    edges = Enum.flat_map(parts, &elem(&1, 1))
-    edges = if elem(hd(parts), 0), do: [{start, true, []} | edges], else: edges
-    edges = if rem(length(edges), 2) == 1, do: edges ++ [{last, false, []}], else: edges
-    windows = acquire(Enum.chunk_every(edges, 2), opts)
+
+    windows =
+      windows(elem(hd(parts), 0), Enum.flat_map(parts, &elem(&1, 1)), rows, 0, n - 1, opts)
+
     %{windows: windows, columns: Map.new(Enum.zip(keys, buffers)), manifest: keys, count: n}
+  end
+
+  @doc """
+  Stream nonempty {pair, scan} results in sorted pair order. Inputs are a map
+  of identifiers to tracks sharing one epoch grid. A scan contains only the
+  rows needed to bracket and integrate its windows. Acquisition is deferred
+  to assignment. Optional :observe receives per-pair work counters.
+  """
+  def fleet(model, tracks, sky, opts \\ []) when is_map(tracks) and map_size(tracks) >= 2 do
+    opts =
+      Keyword.validate!(opts, [
+        :observe,
+        block: 10,
+        concurrency: 1,
+        columns: [],
+        time_tolerance_s: 1.0e-6
+      ])
+
+    block = opts[:block]
+    k = opts[:concurrency]
+
+    unless is_integer(block) and block > 0 and is_integer(k) and k > 0,
+      do: raise(ArgumentError, "positive block and concurrency required")
+
+    keys =
+      if opts[:columns] == :all,
+        do: @columns,
+        else: Enum.uniq([:time_s, :light_ab_s, :light_ba_s | opts[:columns]])
+
+    ids = column_ids(keys)
+    tol = Arguments.positive!(opts[:time_tolerance_s], "tolerance")
+    nodes = Enum.sort(tracks)
+    {_, {ref, _, _}} = hd(nodes)
+    n = div(byte_size(ref), 56)
+
+    prepared =
+      Enum.map(nodes, fn {id, track} -> {id, track, Native.bounds(track, ref, block)} end)
+
+    pairs =
+      Stream.unfold(prepared, fn
+        [] -> nil
+        [x | xs] -> {Stream.map(xs, &{x, &1}), xs}
+      end)
+      |> Stream.concat()
+
+    run = fn {{x, a, left}, {y, b, right}} ->
+      t = System.monotonic_time()
+      runs = Native.candidates(model, left, right, n, block)
+      u = System.monotonic_time()
+
+      windows =
+        Enum.flat_map(runs, fn {i, stop} ->
+          size = stop - i
+
+          {initial, edges, _} =
+            Native.scan(model, slice(a, n, i, size), slice(b, n, i, size), sky, [], tol)
+
+          windows(initial, edges, elem(a, 0), i, stop - 1, acquisition_s: 0, merge_gap_s: 0)
+        end)
+
+      v = System.monotonic_time()
+
+      result =
+        if windows != [] do
+          {count, bufs} =
+            Native.gather(model, a, b, sky, ids, Enum.map(windows, &{&1.start_s, &1.end_s}))
+
+          {{x, y},
+           %{
+             count: count,
+             columns: Map.new(Enum.zip(keys, bufs)),
+             manifest: keys,
+             windows: windows
+           }}
+        end
+
+      if observe = opts[:observe],
+        do:
+          observe.(
+            {u - t, v - u, System.monotonic_time() - v, Enum.sum_by(runs, fn {i, j} -> j - i end),
+             length(windows)}
+          )
+
+      result
+    end
+
+    if k == 1 do
+      Stream.map(pairs, run)
+    else
+      pairs
+      |> Stream.chunk_every(min(32, max(1, div(100_000, n))))
+      |> Task.async_stream(fn batch -> Enum.map(batch, run) end,
+        max_concurrency: k,
+        timeout: :infinity
+      )
+      |> Stream.flat_map(fn {:ok, rows} -> rows end)
+    end
+    |> Stream.reject(&is_nil/1)
+  end
+
+  defp column_ids(keys) do
+    Enum.map(keys, fn k ->
+      Enum.find_index(@columns, &(&1 == k)) || raise ArgumentError, "invalid column"
+    end)
+  end
+
+  defp windows(initial, edges, rows, i, j, opts) do
+    <<start::float-native>> = binary_part(rows, i * 56, 8)
+    <<last::float-native>> = binary_part(rows, j * 56, 8)
+    edges = if initial, do: [{start, true, []} | edges], else: edges
+    edges = if rem(length(edges), 2) == 1, do: edges ++ [{last, false, []}], else: edges
+    acquire(Enum.chunk_every(edges, 2), opts)
   end
 
   defp slice({rows, acc, pose}, n, i, size) do

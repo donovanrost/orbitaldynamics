@@ -1,3 +1,4 @@
+mod fleet;
 mod geometry;
 mod grid;
 mod model;
@@ -23,7 +24,7 @@ fn sample(
     if t != u {
         return Err(Error::BadArg);
     }
-    let s = model.evaluate(t, x, y, sky(table, t)?, true, false)?;
+    let s = model.evaluate(t, x, y, sky(table, t)?, u64::MAX, false)?;
     Ok((
         s.data.to_vec(),
         s.margins.map(|v| v.is_finite().then_some(v)).to_vec(),
@@ -55,6 +56,7 @@ fn scan<'a>(
         .iter()
         .map(|_| OwnedBinary::new(n * 8).ok_or(Error::BadArg))
         .collect::<NifResult<Vec<_>>>()?;
+    let mask = columns.iter().fold(0u64, |m, i| m | (1 << i));
     let mut edges = Vec::new();
     let mut previous = None;
     let mut initial = false;
@@ -72,7 +74,7 @@ fn scan<'a>(
         let pass = if let Some(pass) = known {
             pass
         } else {
-            let sample = model.evaluate(t, x, y, sky(table, t)?, !columns.is_empty(), true)?;
+            let sample = model.evaluate(t, x, y, sky(table, t)?, mask, true)?;
             for (buffer, j) in output.iter_mut().zip(&columns) {
                 buffer[8 * i..8 * i + 8].copy_from_slice(&sample.data[*j].to_ne_bytes());
             }
@@ -103,7 +105,7 @@ fn scan<'a>(
                             interpolate(q, y, h, f)
                         },
                         sky(table, at)?,
-                        false,
+                        0,
                         false,
                     )
                 };

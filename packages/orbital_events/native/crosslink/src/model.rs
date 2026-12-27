@@ -59,17 +59,7 @@ struct Ray {
     paa: V,
 }
 impl Terminal {
-    fn evaluate(
-        &self,
-        s: State,
-        ray: &Ray,
-        sky: Sky,
-        bright: f64,
-        data: &mut [f64],
-        m: &mut [f64],
-        products: bool,
-        screening: bool,
-    ) -> NifResult<()> {
+    fn evaluate(&self, s: State, ray: &Ray, data: &mut [f64], m: &mut [f64]) -> NifResult<()> {
         let Ray { u, du, ddu, paa } = *ray;
         let (mut w, mut alpha) = ([0.; 3], [0.; 3]);
         let mut basis = None;
@@ -188,42 +178,63 @@ impl Terminal {
                 }
             }
         }
-        for (j, (body, limit)) in [(sky.sun, self.sun), (sky.moon, self.moon)]
-            .into_iter()
-            .enumerate()
-        {
-            if products || limit.is_some() {
-                let d = sub(body, s.r);
-                if norm(d) == 0. {
-                    return Err(Error::BadArg);
-                }
-                data[13 + j] = angle(u, d);
-                if let Some(limit) = limit {
-                    m[8 + j] = data[13 + j] - limit
-                }
-            }
-        }
-        if products || self.limb.is_some() {
-            if norm(s.r) <= bright || norm(sky.sun) <= bright {
-                return Err(Error::BadArg);
-            }
-            let (arc, surface, lit) = sunlight(
-                s.r,
-                u,
-                sky.sun,
-                bright,
-                if screening { self.limb } else { None },
-            );
-            if lit >= 0. {
-                data[15] = arc;
-                data[16] = surface
-            }
-            if let Some(limit) = self.limb {
-                m[10] = (surface - limit).max(-lit)
-            }
-        }
         Ok(())
     }
+}
+#[allow(clippy::too_many_arguments)]
+fn bodies(
+    term: Option<&Terminal>,
+    s: State,
+    u: V,
+    sky: Sky,
+    bright: f64,
+    data: &mut [f64],
+    m: &mut [f64],
+    products: u64,
+    screening: bool,
+) -> NifResult<()> {
+    for (j, (body, limit)) in [
+        (sky.sun, term.and_then(|t| t.sun)),
+        (sky.moon, term.and_then(|t| t.moon)),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if products & (1 << (13 + j)) != 0 || limit.is_some() {
+            let d = sub(body, s.r);
+            if norm(d) == 0. {
+                return Err(Error::BadArg);
+            }
+            data[13 + j] = angle(u, d);
+            if let Some(limit) = limit {
+                m[8 + j] = data[13 + j] - limit
+            }
+        }
+    }
+    if products & (3 << 15) != 0 || term.and_then(|t| t.limb).is_some() {
+        if norm(s.r) <= bright || norm(sky.sun) <= bright {
+            return Err(Error::BadArg);
+        }
+        let (arc, surface, lit) = sunlight(
+            s.r,
+            u,
+            sky.sun,
+            bright,
+            if screening {
+                term.and_then(|t| t.limb)
+            } else {
+                None
+            },
+        );
+        if lit >= 0. {
+            data[15] = arc;
+            data[16] = surface
+        }
+        if let Some(limit) = term.and_then(|t| t.limb) {
+            m[10] = (surface - limit).max(-lit)
+        }
+    }
+    Ok(())
 }
 impl Model {
     // The height-offset surface lies between spheres b+h and a+h.
@@ -259,7 +270,7 @@ impl Model {
         a: State,
         b: State,
         sky: Sky,
-        products: bool,
+        products: u64,
         screen: bool,
     ) -> NifResult<Sample> {
         let mut s = Sample {
@@ -272,7 +283,7 @@ impl Model {
             return Err(Error::BadArg);
         }
         let u = mul(d, 1. / r);
-        if self.height.is_some() || products {
+        if self.height.is_some() || products >> 42 != 0 {
             let height =
                 clearance(a.r, b.r, u, r, sky.pole, self.a, self.b).ok_or(Error::BadArg)?;
             s.data[42] = height;
@@ -287,7 +298,7 @@ impl Model {
         if let Some(v) = self.maximum {
             s.margins[2] = v - r
         }
-        if !products
+        if products == 0
             && ((screen && s.margins[..3].iter().any(|v| *v < 0.))
                 || (self.left.is_none() && self.right.is_none()))
         {
@@ -329,14 +340,21 @@ impl Model {
                 term.evaluate(
                     state,
                     &ray,
-                    sky,
-                    self.a + self.bright,
                     &mut s.data[8 + 17 * i..][..17],
                     &mut s.margins[3 + 11 * i..][..11],
-                    products,
-                    screen && !products,
                 )?;
             }
+            bodies(
+                terminal.as_ref(),
+                state,
+                mul(u, k),
+                sky,
+                self.a + self.bright,
+                &mut s.data[8 + 17 * i..][..17],
+                &mut s.margins[3 + 11 * i..][..11],
+                products >> (8 + 17 * i),
+                screen && products == 0,
+            )?;
         }
         if s.data.iter().any(|x| !x.is_finite())
             || s.margins

@@ -305,6 +305,18 @@ pass = C.scan(model, a, b, sky, acquisition_s: 5, merge_gap_s: 2,
   decodes by zero-based index and maps the missing sentinel −1e300 to nil.
   A and B correspond to left and right. The optional `blocked` flag is 1
   inside Earth, where negative `clearance_km` is a sign proxy only.
+* Sun, Moon and illuminated Earth columns work without a terminal declaration.
+  Requesting one does not enable other exclusions or body calculations.
+* `C.fleet(model, tracks_by_id, sky, columns: keys, concurrency: 8)` streams
+  nonempty `{{a, b}, scan}` pairs in sorted order. Each track has the same
+  strictly increasing grid. Time and both directed light times are included.
+  Only window samples and their interpolation brackets are retained. Apply
+  acquisition when assigning terminals, since the fleet scan charges none.
+  Each block (default 10 rows) bounds displacement from its middle sample.
+  Range can change by at most the sum of the radii, and the nearest segment
+  point by at most the larger radius at fixed segment fraction. Rejected
+  blocks therefore contain no passing grid row. Padding the rest by one
+  sample preserves the dense scan's transition brackets and cadence limits.
 * Windows contain geometric start/end seconds, binding lists (`[:span]` at
   clipped span edges), status and usable start. A gap strictly shorter than
   `merge_gap_s` after acquisition retains lock. Outages remain between

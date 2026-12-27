@@ -122,8 +122,7 @@ defmodule OpticalBench do
   def fleet(m, general) do
     {sky, fleet} = timed("day inputs", fn -> {E.sky(1), E.fleet()} end)
     pairs = for a <- Map.keys(fleet), b <- Map.keys(fleet), a < b, do: {a, b}
-    term = [kind: :fixed, attitude: :rtn, mount: {1, 0, 0, 0}, cone: :math.pi()]
-    wide = C.new!(height: 80, maximum: 6500, left: term, right: term)
+    wide = C.new!(height: 80, maximum: 6500)
 
     for {links, model, out} <- [{E.neighbors(), E.model(), :all}, {pairs, wide, []}],
         k <- [1, 8],
