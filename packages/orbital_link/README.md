@@ -537,13 +537,13 @@ for eight workers, 365 days and a ten-second step.
   example 2,000 m for a water-vapour layer. All depths are natural
   log intensity losses. No absorption lines are inferred.
 * `fried_m` and `isoplanatic_rad` describe ground coherence. A zero profile
-  gives `:infinity` (packed −1). Uplinks use weak point scintillation.
+  gives `:infinity` (packed −1). Uplinks use the weak Gaussian launch-pupil law below.
   Downlinks accept `scintillation: :weak` (default),
   `scintillation: {:extended_rytov, :lognormal}` or
   `scintillation: {:extended_rytov, :gamma_gamma}`. At low elevations
   use extended lognormal for a first estimate and compare gamma-gamma
   when sizing a fade reserve. Both extended choices require a downlink.
-* `rytov_variance` is the point Rytov variance R. The default applies
+* `rytov_variance` is the point Rytov variance R. The default downlink applies
   P.1622 eqs. 4–8 with slant moments for aperture averaging and a lognormal
   intensity law. It has no saturation mechanism. Only this weak law sets
   `weak_limit` and increments `weak_limit_samples` when R exceeds one.
@@ -573,7 +573,7 @@ for eight workers, 365 days and a ten-second step.
   decorrelation this doubles the corrected modes' variance and can
   give less power than an uncorrected launch. Ground layers can remain
   correlated even many isoplanatic angles off axis.
-* Scintillation has unit mean and is independent of pointing. `:mean` uses
+* Downlink scintillation has unit mean and is independent of pointing. `:mean` uses
   mean power. `{:fade, p}` splits p equally between two random factors
   by the union bound, or assigns all p to the sole random factor. Physical
   outage at detector threshold uses their product regardless of allocation.
@@ -648,13 +648,22 @@ x = |s|²/(2W²), the trace correlation is the profile average of the
 confluent hypergeometric function M(1/6,1,−x). The piston-free correlation
 uses M(−5/6,1,−x) − x^(5/6)/Γ(11/6). These follow from the Gaussian
 average of |ρ+s|^(5/3) and its Laplacian. The pointing azimuth is unknown,
-so both axes use half the trace. Tilt-only control keeps the untracked
-higher-order beam and changes its independent tilt jitter.
+so both axes use half the trace. Tilt-only control removes the Gaussian least-squares plane before
+forming the short-exposure beam. For the residual phase ψ, its projected
+coherent fraction is (∫w exp(−Var(ψ)/2))² with normalized launch amplitude w.
+The peak is the average of exp(−Var(ψ(x)−ψ(y))/2) over independent pupil
+points x and y. The halo carries the difference between peak and coherent
+fraction at boresight. Independent Gaussian jitter on this beam does not
+exactly recover the untracked peak. For continuity at zero gain, the model
+interpolates the core fraction and halo inverse squared width toward their
+untracked values by the fraction of tilt variance remaining, capped at one.
+This interpolation is an approximation.
 
 * `core_fraction` is the short-exposure energy in the vacuum-width core,
-  estimated by exp(−higher-order residual variance). The remaining energy
-  forms a Gaussian of half-angle `halo_rad`. Its width matches the
-  integrated peak after tilt averaging. The partition bounds tilt and core
+  estimated for untracked and adaptive beams by exp(−higher-order
+  residual variance). The remaining energy
+  forms a Gaussian of half-angle `halo_rad`. For untracked and adaptive
+  beams its width matches the integrated peak after tilt averaging. The partition bounds tilt and core
   energy if needed to keep the halo nonnegative. Both components see the
   same Rice pointing offset. `residual_tilt_rad` is per-axis RMS before
   mechanical jitter. `correction_gain` and `correlation` describe the
@@ -671,8 +680,44 @@ higher-order beam and changes its independent tilt jitter.
   of the link range. `weak_limit` also warns of unreliable beacon
   performance when point Rytov variance exceeds one. Neither warning
   bounds the error in a fade estimate. The model omits inter-layer
-  diffraction, servo and fitting errors, and the effect of correction
-  on scintillation.
+  diffraction, servo and fitting errors, and saturation of log amplitude.
+
+**Uplink fade distribution.** A point receiver samples a coherent field
+plus diffuse speckle. At squared offset t = 2(β/α)², the coherent intensity
+is A = c exp(−t) and the mean diffuse intensity is B = (1−c)h exp(−ht),
+with c = `core_fraction` and h = (α/`halo_rad`)². The two Gaussian profiles
+integrate to c and 1−c in these units. Both see the same offset β, which
+combines residual tilt and mechanical jitter in quadrature and includes
+the fixed pointing bias. Residual tilt is counted once.
+
+Following the [lognormal-Rician model of Churnside and Clifford](https://doi.org/10.1364/JOSAA.4.001923),
+intensity relative to vacuum is Y times |√A + n|². The circular complex
+Gaussian n has mean zero and E|n|² = B. The conditional mean is A+B.
+The phase factor becomes exponential for a pure halo and deterministic
+for a pure core. At high correction the central speckle need not be
+circular Gaussian, as discussed by [Soummer and Ferrari](https://arxiv.org/abs/0706.1718).
+This matters most for the partially corrected tip/tilt beam.
+
+The independent unit-mean lognormal Y represents fluctuations of the
+Gaussian-weighted reciprocal amplitude. See [Canuet, §3.3](https://www.tesa.prd.fr/documents/26/lcanuet_phd_dissertationv0.pdf)
+for the related separation of aperture scintillation and residual phase
+in single-mode coupling. Each layer contributes its point Rytov variance
+times [Re((u+i)⁵ᐟ⁶) − u⁵ᐟ⁶] / cos(5π/12), where u = kW²/(2z), k = 2π/λ
+and z is slant distance. This integrates the weak Fresnel spectrum with
+the Gaussian pupil filter exp(−κ²W²/2). The sum v is `aperture_log_variance`,
+the variance of ln Y. This column is appended to ground outputs and is
+zero for downlinks. Uplink `scintillation_index` includes pointing and
+speckle. Its second moment before normalization is exp(v) times the
+pointing average of A² + 4AB + 2B². The `:vacuum` phase regime can still
+have amplitude fluctuations.
+
+For uplinks, `:mean` uses the pointing average of A+B. With `{:fade, p}`
+the pointing term stays at its mean and `scintillation_allocation` is the
+joint lower p quantile divided by that mean. Detector outage evaluates
+the same distribution at the threshold. Centered tracking caches CDFs
+and quantiles as needed on the elevation and point-ahead grid. The
+kernel integrates directly for biased offsets, very narrow transitions
+and extreme tails. The first scan includes the cost of filling the cache.
 
 **Uplink use limits.** Use the mean for initial comparisons. Check
 availability separately when the launch radius exceeds the Fried length.
@@ -686,28 +731,58 @@ gives about 0.5 dB more power than the phase-only calculation at this
 offset, but about 0.7 dB less with a coincident beacon. A single
 margin adjustment cannot represent both effects.
 
-**Uplink fades can err in either direction even below the weak limit.**
-These 1% power levels in dB relative to each model's own mean compare
-the threshold where `fade_probability` is 0.01 with the simulated lower
-percentile. They assume zero mechanical jitter and unity correction gain.
+**Uplink outage reliability.** These lower 1% power levels are in dB
+relative to each model's own mean for W = 24.5 cm, zero mechanical
+jitter and unity gain. Rank intervals use order statistics 8 and 24
+from 1,536 draws, holding the sample mean fixed. With a coincident
+beacon the phase-only mean is optimistic by 0.21 dB in the weak profile
+and 0.69 dB in the strong profile. Add that bias when comparing absolute
+power levels.
 
-|Profile and control|Library outage|Wave estimate|Approximate 95% rank interval|
+|Profile and control|Library|Wave estimate|Approximate 95% rank interval|
 |---|---:|---:|---:|
-|Weak, untracked|−14.54|−23.58|−27.07 to −22.25|
-|Weak, tip/tilt|−5.87|−17.02|−20.82 to −15.21|
-|Weak, full|−10.83|−16.38|−20.47 to −15.07|
-|Strong, untracked|−12.59|−22.57|−27.32 to −20.36|
-|Strong, full|−13.25|−14.70|−17.90 to −13.28|
-|Strong, coincident full|−10.18|−0.74|−0.84 to −0.68|
+|Weak, untracked|−23.57|−23.58|−27.07 to −22.25|
+|Weak, tip/tilt|−18.66|−17.02|−20.82 to −15.21|
+|Weak, full|−14.33|−16.38|−20.47 to −15.07|
+|Strong, untracked|−21.05|−22.57|−27.32 to −20.36|
+|Strong, tip/tilt|−20.00|−21.40|−25.39 to −19.46|
+|Strong, full|−16.48|−14.70|−17.90 to −13.28|
+|Strong, coincident full|−0.75|−0.73|−0.84 to −0.68|
 
-At strong 30° the library’s full-correction value (−13.25 dB) lies just
-above the interval’s upper end (−13.28 dB). The 1,536 independent draws give only about 15 observations in the
-lower tail. The intervals cover sampling of the quantile, with the
-sample mean held fixed. The separate `{:fade, p}` budget allocation
-splits risk between pointing and scintillation when both vary. For
-example, weak tip/tilt allocates −8.50 dB at 1%. A smooth halo can miss
-deep speckle fades, while point scintillation can overstate fluctuations
-when phase correction lets the launch aperture average the beacon field.
+Across ten launch radii from 2.5 to 24.5 cm in both 30° profiles, 78
+of 80 development cases fell within the 1% rank interval plus a 1 dB
+engineering allowance. The two misses overestimated the lower percentile
+by 2.54 dB for weak full correction at 22 cm and 2.50 dB for strong
+tip/tilt at 2.5 cm. The allowance is a comparison criterion. It provides
+no guarantee of availability on a particular path.
+
+The independent checks used 4.5, 7, 17 and 24.5 cm launches. The strong
+45° and HV 5/7 30° profiles used 16,384 draws each. HV 5/7 at 20°, a
+single 9 km layer at 43.5°, the weak profile at 850 nm and a GEO geometry
+used 4,096 each. The table counts results inside the 95% binomial rank
+interval plus 1 dB at 1% or 2 dB at 0.1%. Only the two large ensembles
+resolve the latter tail. Adaptive correction used unity gain.
+
+|Control|1%|0.1%|
+|---|---:|---:|
+|Untracked|23/24|8/8|
+|Tip/tilt, unity|22/24|7/8|
+|Tip/tilt, minimum variance|22/24|7/8|
+|Adaptive, offset beacon|21/24|7/8|
+|Adaptive, coincident beacon|24/24|8/8|
+
+**All misses were optimistic.** At strong 45° both tilt gains and offset
+adaptive correction passed only two of four widths at 1%, below the
+three-of-four target. With R ≈ 0.38 and `core_fraction` around 0.2–0.47,
+predicted lower power exceeded the simulated estimate by up to 1.85 dB
+at 1% and 4.01 dB at 0.1%, even with similar SI. Allow extra margin and
+check wave propagation when coherent and diffuse power compete. The
+range illustrates the risk and does not establish a cutoff. Offset adaptive correction
+at GEO and 24.5 cm also overestimated 1% power by 2.00 dB, and the
+untracked 17 cm case at HV 30° by 1.48 dB. In a separate weak zenith
+replication, 17/20 passed at 1%, including only 2/4 with minimum-variance
+tilt. Outside the weak domain the weak-profile 10° comparison passed
+37/40, with errors as large as 4.52 dB among the three misses.
 
 For a varying detector-plane sky contribution declare `background_max_w`
 in the channel and supply `:background_w` separately from the geometry.
