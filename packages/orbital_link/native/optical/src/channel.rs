@@ -2,7 +2,7 @@
 // rays through spherical shells. All lengths in this module are metres.
 use crate::{
     pointing::{Loss, Pointing},
-    prepared,
+    prepared, uplink,
 };
 use rustler::{Error, NifMap, NifResult};
 use std::f64::consts::{PI, SQRT_2};
@@ -10,6 +10,7 @@ use std::f64::consts::{PI, SQRT_2};
 #[derive(NifMap)]
 pub struct Input {
     pub mode: u8,
+    pub unity: bool,
     pub diameter: f64,
     pub phase: f64,
     pub wavelength: f64,
@@ -20,12 +21,13 @@ pub struct Input {
 }
 const N: usize = 1024;
 pub const MIN: f64 = 5. * PI / 180.;
-const BRACKET: f64 = PI / 180.;
-type Values = [f64; 9];
+pub const BRACKET: f64 = PI / 180.;
+type Values = [f64; 7];
 pub struct Channel {
     grid: Vec<Values>,
     scale: f64,
-    mode: u8,
+    grid_up: Option<uplink::Grid>,
+    single_z: f64,
     z: f64,
     pub background: Option<f64>,
     pub random: bool,
@@ -34,13 +36,14 @@ fn cdf(x: f64) -> f64 {
     0.5 * libm::erfc(-x / SQRT_2)
 }
 impl Input {
-    fn integrate(&self, sin: f64, theta: f64) -> Values {
+    pub fn ray(&self, sin: f64, h: f64) -> (f64, f64) {
         let r = self.radius;
-        let ray = |h: f64| {
-            let b = h * (2. * r + h);
-            let root = ((r * sin).powi(2) + b).sqrt();
-            (b / (root + r * sin), (r + h) / root)
-        };
+        let b = h * (2. * r + h);
+        let root = ((r * sin).powi(2) + b).sqrt();
+        (b / (root + r * sin), (r + h) / root)
+    }
+    fn integrate(&self, sin: f64) -> Values {
+        let ray = |h| self.ray(sin, h);
         let (mut m0, mut m56, mut m53, mut m2) = (0., 0., 0., 0.);
         for &(h, w) in &self.turbulence {
             let (s, d) = ray(h);
@@ -70,65 +73,62 @@ impl Input {
         };
         let strength = d.powf(5. / 3.) * fried;
         let phase = self.phase * strength;
-        let (extra, raw) = if self.mode == 1 {
-            // Barrios et al. eq. 5, and ITU-R P.1622-1 eq. 11b (radial RMS).
-            (
-                theta * theta * (1.2 * strength.ln_1p()).exp_m1(),
-                2.08_f64.powi(2) * m0 / d.cbrt(),
-            )
-        } else {
-            (0., 0.)
-        };
-        [mol, aerosol, fried, iso, rytov, variance, phase, extra, raw]
+        [mol, aerosol, fried, iso, rytov, variance, phase]
     }
     pub fn prepare(&self, divergence: f64, sigma: f64, policy: f64) -> NifResult<Channel> {
         let scale = -(N as f64) / MIN.sin().ln();
         let grid: Vec<_> = (0..=(-BRACKET.sin().ln() * scale).ceil() as usize)
-            .map(|i| self.integrate((-(i as f64) / scale).exp(), divergence))
+            .map(|i| self.integrate((-(i as f64) / scale).exp()))
             .collect();
-        if grid.iter().flatten().any(|x| !x.is_finite() || *x < 0.) || self.mode > 2 {
+        if grid.iter().flatten().any(|x| !x.is_finite() || *x < 0.) || self.mode > 3 {
             return Err(Error::BadArg);
         }
         let random = grid[0][5] > 0.;
-        let split = random && (sigma > 0. || self.mode == 1);
+        let split = random && (sigma > 0. || self.mode != 0);
         let prob = if split { policy / 2. } else { policy };
-        let mut z = 0.;
-        if prob > 0. {
-            let (mut lo, mut hi) = (-10., 0.);
-            for _ in 0..55 {
-                z = (lo + hi) / 2.;
-                if cdf(z) < prob {
-                    lo = z
-                } else {
-                    hi = z
+        let quantile = |prob: f64| {
+            let mut z = 0.;
+            if prob > 0. {
+                let (mut lo, mut hi) = (-10., 0.);
+                for _ in 0..55 {
+                    z = (lo + hi) / 2.;
+                    if cdf(z) < prob {
+                        lo = z
+                    } else {
+                        hi = z
+                    }
                 }
             }
-        }
+            z
+        };
         Ok(Channel {
             grid,
             scale,
-            mode: self.mode,
-            z,
+            grid_up: (self.mode != 0).then(|| uplink::Grid::new(self, divergence)),
+            z: quantile(prob),
+            single_z: quantile(policy),
             background: self.background,
             random,
         })
     }
 }
+pub const COLUMNS: usize = 23;
 pub struct Sample {
     pub values: Values,
     pub sigma: f64,
-    pub width: f64,
     pub loss: Loss,
     pub factors: [f64; 5],
-    pub raw: f64,
-    pub effective: f64,
-    pub long: f64,
-    pub limited: bool,
-    pub anisoplanatic_limit: bool,
+    pub beam: uplink::Beam,
+    pub uplink: bool,
+    rayleigh: f64,
+    shifts: Option<[f64; 24]>,
 }
 impl Channel {
+    pub fn corrected(&self) -> bool {
+        self.grid_up.as_ref().is_some_and(|g| g.corrected())
+    }
     pub fn wander(&self) -> bool {
-        self.mode == 1
+        self.grid_up.is_some()
     }
     pub fn sample(
         &self,
@@ -150,42 +150,60 @@ impl Channel {
             let a = self.grid[i][j];
             a + (x - i as f64) * (self.grid[i + 1][j] - a)
         });
-        let [m, a, _, iso, _, v, phase, extra, raw] = values;
-        let aniso = if self.mode == 2 && paa > 0. {
-            iso * paa.powf(5. / 3.)
+        let [m, a, _, _, _, v, phase] = values;
+        let (beam, rayleigh) = if let Some(grid) = &self.grid_up {
+            let Some(beam) = grid.sample(x / self.scale, paa) else {
+                return Ok(None);
+            };
+            (beam, grid.rayleigh)
         } else {
-            0.
+            (uplink::Beam::VACUUM, 0.)
         };
         let d = p.beam.divergence;
-        let wander = (raw / 2.).min(extra / 4.);
-        let width = (1. + (extra - 4. * wander) / (d * d)).sqrt();
-        let sigma = (p.sigma * p.sigma + wander).sqrt() / width;
+        let sigma = (p.sigma * p.sigma + beam.jitter * d * d / 4.).sqrt();
         let residual = p.residual(paa);
-        let bias = (p.bias + residual) / width;
-        let fixed = if bias == 0. {
-            1.
-        } else {
-            p.beam.intensity(bias)
+        let bias = p.bias + residual;
+        let spread = beam.mean(0.);
+        let intensity = |r: f64| {
+            if r == 0. {
+                1.
+            } else if rayleigh == 0. {
+                p.beam.intensity(r)
+            } else {
+                beam.intensity(2. * (r / d).powi(2)) / spread
+            }
         };
+        let fixed = intensity(bias);
         let mean = if sigma == 0. {
             fixed
-        } else {
+        } else if rayleigh == 0. {
             p.tables.mean(&p.beam, bias, sigma)
+        } else {
+            let j = 4. * (sigma / d).powi(2);
+            let t = 2. * (bias / d).powi(2);
+            let avg = |u: f64| {
+                let u = u / (1. + j * u);
+                u * (-t * u).exp()
+            };
+            (beam.core * avg(1.) + (1. - beam.core) * avg(beam.halo)) / spread
         };
         let allocated = if sigma == 0. || p.policy == 0. {
             mean
-        } else {
+        } else if rayleigh == 0. {
             p.tables.allocated(&p.beam, bias, sigma, p.policy)
+        } else {
+            intensity(p.tables.radius(bias, sigma, p.policy))
         };
+        let z = if sigma == 0. { self.single_z } else { self.z };
         let fade = if p.policy == 0. {
             1.
         } else {
-            (self.z * v.sqrt() - v / 2.).exp()
+            (z * v.sqrt() - v / 2.).exp()
         };
+        let corrected = self.corrected();
         Ok(Some(Sample {
             values,
             sigma,
-            width,
             loss: Loss {
                 residual,
                 bias,
@@ -196,25 +214,28 @@ impl Channel {
             factors: [
                 (-m - a).exp(),
                 (-phase).exp(),
-                (-aniso).exp(),
-                1. / (width * width),
+                if corrected { spread } else { 1. },
+                if corrected { 1. } else { spread },
                 fade,
             ],
-            raw: raw.sqrt(),
-            effective: (2. * wander).sqrt(),
-            long: (d * d + extra).sqrt(),
-            limited: raw > extra / 2.,
-            anisoplanatic_limit: aniso > 1.,
+            beam,
+            uplink: rayleigh > 0.,
+            rayleigh,
+            shifts: None,
         }))
     }
 }
 
 impl Sample {
-    pub fn diagnostics(&self, theta: f64, km: f64) -> [f64; 21] {
-        let [m, a, fried, iso, r, v, _, _, _] = self.values;
-        let length = km * 1000.;
+    pub fn near_field(&self, km: f64) -> bool {
+        self.rayleigh > 100. * km
+    }
+    pub fn diagnostics(&self, theta: f64, km: f64) -> [f64; COLUMNS] {
+        let [m, a, fried, iso, r, v, _] = self.values;
         let coherence = |x: f64| if x == 0. { -1. } else { x.powf(-0.6) };
         let [ext, phase, aniso, spread, fade] = self.factors;
+        let b = self.beam;
+        let long = theta / b.mean(b.jitter).sqrt();
         [
             m,
             a,
@@ -224,22 +245,24 @@ impl Sample {
             v,
             v.min(709.).exp_m1(),
             (r > 1.) as u8 as f64,
-            self.raw,
-            self.effective,
-            self.limited as u8 as f64,
-            self.width * theta,
-            self.long,
-            self.effective * length,
-            self.long * length,
+            b.core,
+            theta / b.halo.sqrt(),
+            theta * b.jitter.sqrt() / 2.,
+            b.gain,
+            b.correlation,
+            b.regime() as f64,
+            theta / b.mean(0.).sqrt(),
+            long,
+            long * km * 1000.,
             ext,
             phase,
             aniso,
             spread,
             fade,
-            self.anisoplanatic_limit as u8 as f64,
+            self.near_field(km) as u8 as f64,
         ]
     }
-    pub fn outage(&self, p: &Pointing, ratio: f64) -> f64 {
+    pub fn outage(&mut self, p: &Pointing, ratio: f64) -> f64 {
         let sigma = self.sigma;
         let v = self.values[5];
         let loss = self.loss;
@@ -260,13 +283,40 @@ impl Sample {
             };
         }
         let b = loss.bias / sigma;
+        let beam = self.beam;
+        let scale = beam.mean(0.);
+        let mixture = self.uplink && beam.core > 0. && beam.core < 1. && beam.halo < 1.;
+        let inverse = if beam.core == 0. { beam.halo } else { 1. };
+        let j = 4. * (sigma / p.beam.divergence).powi(2);
         let rice = |t: f64| {
             if t >= 1. {
                 1.
             } else if t == 0. {
                 0.
             } else {
-                prepared::survival(b, p.beam.radius(t) / sigma)
+                let radius = if mixture {
+                    // Both components decrease with radius. Invert in
+                    // squared offset, bracketed by the two pure beams.
+                    let mut lo = -t.ln();
+                    let mut hi = (lo / beam.halo).min(0.5 * j * (b + 12.).powi(2));
+                    if hi <= lo {
+                        return 0.;
+                    }
+                    // A negligible halo may be extremely wide. Limit
+                    // the search to the support of the Rice offset.
+                    for _ in 0..48 {
+                        let x = (lo + hi) / 2.;
+                        if beam.intensity(x) > t * scale {
+                            lo = x
+                        } else {
+                            hi = x
+                        }
+                    }
+                    ((lo + hi) / j).sqrt()
+                } else {
+                    p.beam.radius(t) / sigma / inverse.sqrt()
+                };
+                prepared::survival(b, radius)
             }
         };
         if v == 0. {
@@ -274,11 +324,69 @@ impl Sample {
         }
         let log_t = ratio.ln() + v / 2.;
         let std = v.sqrt();
-        if b == 0. && !p.beam.aperture() {
+        if mixture && b == 0. && j < 100. * std {
+            let z = log_t / std;
+            if z > 8. {
+                return 1.;
+            }
+            let shift = |x: f64| (log_t - (beam.intensity(j * x) / scale).ln()) / std;
+            // Squared Rayleigh offset is exponential. Laguerre is
+            // efficient when the fastest component changes slowly
+            // over one exponential scale relative to log scintillation.
+            if j <= 1.30 * std && j <= 1.8 {
+                let rule = if j <= 0.21 * std && j <= 0.25 {
+                    LAGUERRE_4
+                } else if j <= 0.43 * std && j <= 0.65 {
+                    LAGUERRE_8
+                } else {
+                    LAGUERRE_48
+                };
+                // The log pointing shifts are identical for every
+                // detector threshold evaluated on this row.
+                let shifts = self.shifts.get_or_insert_with(|| {
+                    let mut a = [0.; 24];
+                    let c = beam.core / scale;
+                    let halo = (1. - beam.core) * beam.halo / scale;
+                    for (dst, &(x, _)) in a.iter_mut().zip(rule) {
+                        // Factor out the wider Gaussian.
+                        *dst = (j * x * beam.halo
+                            - (halo + c * (-j * x * (1. - beam.halo)).exp()).ln())
+                            / std;
+                    }
+                    a
+                });
+                return rule
+                    .iter()
+                    .zip(shifts)
+                    .map(|(&(_, w), t)| w * normal_cdf(z + *t))
+                    .sum::<f64>()
+                    .clamp(0., 1.);
+            }
+            // For steep transitions integrate directly. Each interval
+            // spans at most three units in x and in normal z, using
+            // the decreasing slope of minus log mixture intensity.
+            let mut x = 0.;
+            let mut sum = 0.;
+            while x < 25. {
+                let u = beam.core * (-j * x).exp();
+                let v = (1. - beam.core) * beam.halo * (-j * x * beam.halo).exp();
+                let z = (log_t - ((u + v) / scale).ln()) / std;
+                if z > 8. {
+                    sum += (-x).exp();
+                    break;
+                }
+                let slope = j / std * (u + v * beam.halo) / (u + v);
+                let dx = (3. / slope).max((-8. - z) / slope).min(3.);
+                sum += integral(x, x + dx, |y| (-y).exp() * normal_cdf(shift(y)));
+                x += dx;
+            }
+            return sum.clamp(0., 1.);
+        }
+        if b == 0. && !p.beam.aperture() && !mixture {
             // With Rayleigh offset, minus log pointing efficiency is
             // exponential. Convolve with normal log irradiance analytically.
             let z = log_t / std;
-            let a = std * (p.beam.divergence / sigma).powi(2) / 4.;
+            let a = std * (p.beam.divergence / sigma).powi(2) / 4. / inverse;
             let x = z + a;
             let tail = if x > 10. {
                 // Scaled normal tail via the Mills ratio asymptotic expansion.
@@ -293,7 +401,14 @@ impl Sample {
         // The conditional outage goes from one to zero as the allowable
         // pointing radius passes through the Rice distribution. Isolate that
         // transition even when platform jitter is tiny.
-        let z = |r: f64| ((log_t - p.beam.intensity(r * sigma).ln()) / std).clamp(-9., 9.);
+        let z = |r: f64| {
+            let intensity = if self.uplink {
+                beam.intensity(j * r * r / 2.) / scale
+            } else {
+                p.beam.intensity(r * sigma)
+            };
+            ((log_t - intensity.ln()) / std).clamp(-9., 9.)
+        };
         let lo = z((b - 9.).max(0.));
         let hi = z(b + 9.);
         let mid = z(b);
@@ -309,22 +424,86 @@ impl Sample {
 
 // Composite Gauss-Legendre integration in standard normal coordinates.
 fn normal_integral(l: f64, h: f64, f: impl Fn(f64) -> f64) -> f64 {
+    let n = ((h - l) / 1.5).ceil() as usize;
+    let step = (h - l) / n as f64;
+    (0..n)
+        .map(|i| {
+            let x = l + i as f64 * step;
+            integral(x, x + step, |z| (-0.5 * z * z).exp() * f(z))
+        })
+        .sum::<f64>()
+        / (2. * PI).sqrt()
+}
+
+fn integral(l: f64, h: f64, f: impl Fn(f64) -> f64) -> f64 {
     const RULE: [(f64, f64); 4] = [
         (0.1834346424956498, 0.362683783378362),
         (0.525532409916329, 0.3137066458778873),
         (0.7966664774136267, 0.2223810344533745),
         (0.9602898564975363, 0.1012285362903763),
     ];
-    let n = ((h - l) / 1.5).ceil() as usize;
-    let half = (h - l) / (2. * n as f64);
-    let mut sum = 0.;
-    for i in 0..n {
-        let mid = l + (2 * i + 1) as f64 * half;
-        for (t, w) in RULE {
-            for z in [mid - t * half, mid + t * half] {
-                sum += w * (-0.5 * z * z).exp() * f(z)
-            }
-        }
-    }
-    sum * half / (2. * PI).sqrt()
+    let half = (h - l) / 2.;
+    let mid = l + half;
+    RULE.iter()
+        .map(|&(t, w)| w * (f(mid - t * half) + f(mid + t * half)))
+        .sum::<f64>()
+        * half
 }
+
+// Cubic interpolation at spacing 1/128 keeps the absolute CDF error
+// below 1e-10 while evaluating many quadrature nodes per threshold.
+fn normal_cdf(z: f64) -> f64 {
+    static VALUES: std::sync::LazyLock<Vec<f64>> =
+        std::sync::LazyLock::new(|| (-1025..=1026).map(|i| cdf(i as f64 / 128.)).collect());
+    if z.abs() >= 8. {
+        return cdf(z);
+    }
+    let x = z * 128. + 1024.;
+    let i = x as usize;
+    prepared::cubic(&VALUES[i..], x - i as f64)
+}
+
+// Gauss–Laguerre rules for unit-mean exponential offsets. Nodes
+// with weight below 1e-13 are omitted from the 48-point rule.
+const LAGUERRE_4: &[(f64, f64)] = &[
+    (0.3225476896193923, 0.6031541043416336),
+    (1.7457611011583467, 0.35741869243779995),
+    (4.536620296921128, 0.038887908515005384),
+    (9.395070912301133, 0.0005392947055613296),
+];
+const LAGUERRE_8: &[(f64, f64)] = &[
+    (0.170279632305101, 0.3691885893416374),
+    (0.9037017767993799, 0.4187867808143431),
+    (2.2510866298661307, 0.17579498663717177),
+    (4.266700170287659, 0.0333434922612156),
+    (7.0459054023934655, 0.0027945362352256686),
+    (10.758516010180996, 9.076508773358204e-05),
+    (15.740678641278004, 8.485746716272556e-07),
+    (22.863131736889265, 1.0480011748715083e-09),
+];
+const LAGUERRE_48: &[(f64, f64)] = &[
+    (0.02981123582996012, 0.07426200582802704),
+    (0.15710799061787628, 0.152271949809353),
+    (0.3862650375764556, 0.1904090882639108),
+    (0.7175746941169723, 0.1866330594848057),
+    (1.1513938340264347, 0.15342420015757835),
+    (1.6881858234190472, 0.10877969280748974),
+    (2.328527006653229, 0.06746073860921963),
+    (3.073110861652639, 0.03688119411582135),
+    (3.9227524130464806, 0.01785684426915672),
+    (4.878393355921346, 0.00767761651449759),
+    (5.941108054624559, 0.0029357859037394706),
+    (7.112110535890744, 0.000999065537815886),
+    (8.392762599091224, 0.0003025980169922576),
+    (9.784583184687323, 8.153871180355385e-05),
+    (11.289259168009528, 1.9531587157280905e-05),
+    (12.90865777828553, 4.154182945052148e-06),
+    (14.644840883209705, 7.833700380277549e-07),
+    (16.500081428964585, 1.307394774920594e-07),
+    (18.476882386874113, 1.9270714080170228e-08),
+    (20.577998634022208, 2.502638937126299e-09),
+    (22.80646229052137, 2.8557855087716276e-10),
+    (25.165612156439106, 2.8546224120591035e-11),
+    (27.65912804448053, 2.4910106849371965e-12),
+    (30.291071001008568, 1.8903366069715402e-13),
+];

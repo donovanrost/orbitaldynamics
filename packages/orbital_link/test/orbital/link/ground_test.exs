@@ -74,30 +74,127 @@ defmodule Orbital.Link.GroundTest do
     end
   end
 
-  test "untracked short beam and effective wander recover the long exposure mean even at the floor" do
-    for angle <- [1.0e-6, 3.0e-5] do
-      m = model([direction: :untracked, launch_diameter_m: 0.15], angle: angle)
+  test "Gaussian pupil OTF and trace tilt agree with independent quadrature" do
+    # HV 5/7 at 1550 nm. Direct integration in pupil separation and
+    # azimuth, without the log-separation convolution used by the kernel.
+    angle = 1.55e-6 / (:math.pi() * 0.12)
 
-      for el <- [10, 35, 90] do
-        r = row(m, el)
-        assert r.wander_limited == (angle == 1.0e-6)
-        assert_in_delta r.spreading * r.terms.pointing, :math.pow(angle / r.long_rad, 2), 1.0e-13
+    for {dir, gain, h, tilt} <- [
+          {:untracked, [], 0.16549480, 0.88930672},
+          {{:precompensated, :adaptive}, [gain: :unity], 0.64478416, 0.25152306},
+          {{:precompensated, :adaptive}, [], 0.65348115, 0.24979405},
+          {{:precompensated, :tilt}, [], 0.47522859, 0.24899535}
+        ] do
+      r = row(model([direction: dir] ++ gain, angle: angle), 43.5, 50.0e-6)
+      assert_in_delta (angle / r.long_rad) ** 2, h, 0.0002
+      assert_in_delta r.residual_tilt_rad / angle, tilt, 0.0001
 
-        assert_in_delta r.long_rad * r.long_rad,
-                        r.short_rad * r.short_rad +
-                          2 * r.effective_wander_rad * r.effective_wander_rad,
-                        1.0e-21
-      end
+      assert_in_delta r.terms.pointing * r.spreading * r.anisoplanatic,
+                      (angle / r.long_rad) ** 2,
+                      1.0e-12
+
+      assert r.core_fraction >= 0 and r.core_fraction <= 1
+      assert r.halo_rad >= angle
+      assert r.core_fraction / (1 + 4 * (r.residual_tilt_rad / angle) ** 2) <= h + 0.0002
     end
   end
 
-  test "anisoplanatism uses full point-ahead even with perfect tracking" do
-    m = model(direction: {:precompensated, :ideal}, launch_diameter_m: 0.1)
+  test "full beacon correction approaches Fried at small separation and has a finite domain" do
+    m = model(direction: {:precompensated, :adaptive})
     r = row(m, 60)
-    assert_in_delta row(m, 60, r.isoplanatic_rad).anisoplanatic, :math.exp(-1), 1.0e-14
-    assert row(m, 60, 0.01).fade_probability == 1
-    refute r.anisoplanatic_limit
-    assert row(m, 60, 50.0e-6).anisoplanatic_limit
+    assert r.regime == :vacuum and r.correction_gain == 1 and r.residual_tilt_rad == 0
+    assert r.anisoplanatic == 1
+    t = 1.0e-8
+    small = row(m, 60, t)
+
+    assert_in_delta (r.long_rad / small.long_rad) ** 2,
+                    :math.exp(-:math.pow(t / r.isoplanatic_rad, 5 / 3)),
+                    1.0e-6
+
+    far = row(m, 60, 50.0e-6)
+    assert far.residual_rad == 0 and far.correlation < 1
+    assert far.long_rad > r.long_rad and far.long_rad < 2 * r.long_rad
+    refute row(m, 60, 0.0005).domain_limit
+    outside = row(m, 60, 0.00051)
+    assert outside.domain_limit and outside.received_w == 0 and outside.fade_probability == 1
+    assert row(model([direction: :untracked], angle: 1.0e-6), 60).near_field
+  end
+
+  test "tilt correction preserves the short beam and follows the quadratic small-separation law" do
+    opts = [profile: [{8999, 0}, {9000, 1.0e-12}, {9001, 0}]]
+    free = row(model([direction: :untracked] ++ opts), 90)
+    m = model([direction: {:precompensated, :tilt}, gain: :unity] ++ opts)
+    t = row(m, 90)
+    assert_in_delta t.short_rad, free.short_rad, 1.0e-15
+    assert t.residual_tilt_rad == 0 and t.long_rad == t.short_rad
+
+    assert_in_delta row(m, 90, 2.0e-8).residual_tilt_rad / row(m, 90, 1.0e-8).residual_tilt_rad,
+                    2,
+                    0.001
+
+    for mode <- [:tilt, :adaptive] do
+      dir = {:precompensated, mode}
+      auto = row(model([direction: dir] ++ opts), 90, 0.0005)
+      unity = row(model([direction: dir, gain: :unity] ++ opts), 90, 0.0005)
+      assert auto.correction_gain < 0.3
+      assert_in_delta auto.long_rad / free.long_rad, 1, 0.04
+
+      assert_in_delta (unity.residual_tilt_rad / free.residual_tilt_rad) ** 2,
+                      2 * (1 - row(m, 90, 0.0005).correlation),
+                      0.001
+
+      assert unity.long_rad > free.long_rad
+    end
+  end
+
+  test "uplink options are explicit and a zero profile leaves the vacuum beam" do
+    for opts <- [
+          [direction: :downlink, gain: :unity],
+          [direction: :untracked, gain: :unity],
+          [direction: :untracked, phase: :none],
+          [direction: {:precompensated, :tilt}, gain: :bad]
+        ] do
+      assert_raise ArgumentError, fn -> model(opts) end
+    end
+
+    for dir <- [:untracked, {:precompensated, :tilt}, {:precompensated, :adaptive}] do
+      r = row(model(direction: dir, profile: [{0, 0}, {100, 0}]), 42, 50.0e-6)
+      assert r.regime == :vacuum and r.long_rad == 1.0e-5 and r.residual_tilt_rad == 0
+    end
+  end
+
+  test "core and halo share one random pointing offset in centered and biased outage" do
+    for {bias, sigma} <- [{0, 0}, {0, 2.0e-6}, {3.0e-6, 1.0e-6}] do
+      opts = [direction: {:precompensated, :adaptive}]
+      extra = [bias: bias, sigma: sigma, jitter: {:fade, 0.01}]
+      base = row(model(opts, extra), 30, 50.0e-6)
+      ratio = 0.55
+
+      r =
+        row(
+          model(opts, [power: base.required_w / (ratio * base.on_axis_w)] ++ extra),
+          30,
+          50.0e-6
+        )
+
+      sd = :math.sqrt(sigma * sigma + r.residual_tilt_rad ** 2)
+      v = r.log_variance
+      b = (1.0e-5 / r.halo_rad) ** 2
+      c = r.core_fraction
+
+      sum =
+        for i <- -120..120, j <- -120..120, reduce: 0.0 do
+          acc ->
+            x = i / 16
+            y = j / 16
+            a = 2 * ((bias + x * sd) ** 2 + (y * sd) ** 2) / 1.0e-10
+            intensity = (c * :math.exp(-a) + (1 - c) * b * :math.exp(-a * b)) / (c + (1 - c) * b)
+            z = (:math.log(ratio / intensity) + v / 2) / :math.sqrt(2 * v)
+            acc + 0.5 * :math.erfc(-z) * :math.exp(-(x * x + y * y) / 2)
+        end
+
+      assert_in_delta r.fade_probability, sum / (2 * :math.pi() * 16 * 16), 1.0e-5
+    end
   end
 
   test "phase, altitude, caller profile, background, explicit domain" do
@@ -204,7 +301,7 @@ defmodule Orbital.Link.GroundTest do
 
   test "lognormal allocation at a single random factor and weak-theory sample counts" do
     m =
-      model([direction: {:precompensated, :ideal}, launch_diameter_m: 0.1],
+      model([direction: {:precompensated, :adaptive}],
         jitter: {:fade, 0.001}
       )
 
@@ -234,7 +331,9 @@ defmodule Orbital.Link.GroundTest do
 
     [w] = Optical.evaluate(m, scan).windows
     assert w.weak_limit_samples == 2
-    assert w.anisoplanatic_limit_samples == 1
+    assert w.vacuum_samples == 1
+    assert w.core_samples + w.mixed_samples + w.halo_samples == 1
+    assert w.near_field_samples == 0
   end
 
   test "slant interpolation agrees with direct midpoint quadrature away from table nodes" do
@@ -290,7 +389,7 @@ defmodule Orbital.Link.GroundTest do
       angle = :math.sqrt(8) * 1.55e-6 / (:math.pi() * d)
 
       m =
-        model([profile: profile, altitude_m: h, direction: :untracked, launch_diameter_m: d],
+        model([profile: profile, altitude_m: h, direction: :untracked],
           diameter: 0.25,
           angle: angle
         )

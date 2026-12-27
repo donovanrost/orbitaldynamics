@@ -64,19 +64,25 @@ impl Tables {
         if b >= beam.null {
             return 0.;
         }
+        let r = self.radius(b, s, p);
+        if beam.aperture() && (r - beam.null).abs() < 0.001 * s {
+            return beam.intensity(s * quantile(b / s, p));
+        }
+        beam.intensity(r)
+    }
+    pub fn radius(&self, b: f64, s: f64, p: f64) -> f64 {
+        if b == 0. {
+            return s * (-2. * p.ln()).sqrt();
+        }
         let u = b / s;
         let x = u.ln_1p() * 64.;
         let i = x as usize;
-        let q = if i >= 766 {
+        let q = if i >= 766 || self.offsets.is_empty() {
             quantile(u, p)
         } else {
             u + cubic(&self.offsets[i..], x - i as f64)
         };
-        let r = q * s;
-        if beam.aperture() && (r - beam.null).abs() < 0.001 * s {
-            return beam.intensity(s * quantile(u, p));
-        }
-        beam.intensity(r)
+        q * s
     }
 }
 

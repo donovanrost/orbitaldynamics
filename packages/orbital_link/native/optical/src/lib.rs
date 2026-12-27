@@ -2,6 +2,7 @@ mod channel;
 mod detector;
 mod pointing;
 mod prepared;
+mod uplink;
 mod windows;
 use detector::{interpolate, Table};
 use pointing::{db, Pattern, Pointing};
@@ -66,11 +67,17 @@ fn prepare(config: Config) -> NifResult<(ResourceArc<Model>, f64, f64)> {
     } else {
         config.policy
     };
+    // With centered tracking throughout the correction table the
+    // Rayleigh quantile is analytic. Skip the biased Rice table.
+    let centered = config.bias == 0.
+        && config.compensation.1 == 1.
+        && config.compensation.0 >= uplink::MAX_PAA
+        && channel.as_ref().is_some_and(|ch| ch.corrected());
     let point = Pointing {
         tables: prepared::Tables::new(
             &beam,
             config.sigma,
-            policy,
+            if centered { 0. } else { policy },
             channel.as_ref().is_some_and(|ch| ch.wander()),
         ),
         survival: pointing::Survival::new(config.bias, config.sigma, config.compensation.1 == 1.),
@@ -142,7 +149,7 @@ fn run<'a, const GROUND: bool>(
         .channel
         .as_ref()
         .map_or(0, |ch| 1 + usize::from(ch.background.is_some()));
-    let limit = if GROUND { 34 } else { 13 };
+    let limit = if GROUND { 13 + channel::COLUMNS } else { 13 };
     if cols.len() != 3 + c.bodies.len() + extra
         || ids.len() > limit
         || ids.iter().any(|&i| i >= limit)
@@ -210,7 +217,7 @@ fn run<'a, const GROUND: bool>(
         {
             continue;
         }
-        let ground = if GROUND {
+        let mut ground = if GROUND {
             let ch = model.channel.as_ref().unwrap();
             let j = 3 + c.bodies.len();
             if let Some(max) = ch.background {
@@ -279,7 +286,7 @@ fn run<'a, const GROUND: bool>(
                 (
                     threshold,
                     db(received / threshold) - c.reserve,
-                    if let Some(g) = &ground {
+                    if let Some(g) = &mut ground {
                         g.outage(&model.point, threshold / on_axis)
                     } else {
                         model.point.outage(loss, threshold / on_axis)
@@ -326,7 +333,7 @@ fn run<'a, const GROUND: bool>(
                     buf[i] = x.to_ne_bytes()
                 }
             } else {
-                let extra = ground.as_ref().map_or([-1e300; 21], |g| {
+                let extra = ground.as_ref().map_or([-1e300; channel::COLUMNS], |g| {
                     g.diagnostics(model.point.beam.divergence, km)
                 });
                 for (buf, &j) in buffers.iter_mut().zip(&ids) {
@@ -384,7 +391,15 @@ fn run<'a, const GROUND: bool>(
             summaries[w].saturated_samples += usize::from(saturated != 0);
             if let Some(g) = ground {
                 summaries[w].weak_limit_samples += usize::from(g.values[4] > 1.);
-                summaries[w].anisoplanatic_limit_samples += usize::from(g.anisoplanatic_limit);
+                if g.uplink {
+                    summaries[w].near_field_samples += usize::from(g.near_field(km));
+                    match g.beam.regime() {
+                        0 => summaries[w].vacuum_samples += 1,
+                        1 => summaries[w].core_samples += 1,
+                        2 => summaries[w].mixed_samples += 1,
+                        _ => summaries[w].halo_samples += 1,
+                    }
+                }
             } else if GROUND {
                 summaries[w].domain_limit_samples += 1;
             }

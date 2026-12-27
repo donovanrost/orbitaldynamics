@@ -34,14 +34,14 @@ defmodule Orbital.Link.Optical.Channel do
     opts =
       Keyword.validate!(opts, [
         :direction,
-        :launch_diameter_m,
+        :gain,
         :background_max_w,
         altitude_m: 0,
         telescope_m: 0,
         profile: :hv57,
         extinction: :standard,
         absorption: 0,
-        phase: :none
+        phase: nil
       ])
 
     site = num(opts[:altitude_m], 0, 10000)
@@ -50,20 +50,34 @@ defmodule Orbital.Link.Optical.Channel do
     {mode, diameter, phase} =
       case Keyword.fetch!(opts, :direction) do
         :downlink ->
+          if Keyword.has_key?(opts, :gain),
+            do: raise(ArgumentError, "gain requires precompensation")
+
           c =
             case opts[:phase] do
+              nil -> 0.0
               :none -> 0.0
               {:residual, c} -> num(c, 0, 10)
             end
 
           {0, d, c}
 
-        dir when dir in [:untracked, {:precompensated, :ideal}] ->
-          unless match?({:gaussian, _}, beam) and opts[:phase] == :none,
+        dir when dir in [:untracked, {:precompensated, :adaptive}, {:precompensated, :tilt}] ->
+          unless match?({:gaussian, _}, beam) and is_nil(opts[:phase]),
             do:
               raise(ArgumentError, "uplink requires a Gaussian beam and no receiver phase option")
 
-          {if(dir == :untracked, do: 1, else: 2), num(opts[:launch_diameter_m], 0.001, 100), 0.0}
+          if dir == :untracked and Keyword.has_key?(opts, :gain),
+            do: raise(ArgumentError, "gain requires precompensation")
+
+          mode =
+            case dir do
+              :untracked -> 1
+              {:precompensated, :adaptive} -> 2
+              {:precompensated, :tilt} -> 3
+            end
+
+          {mode, d, 0.0}
 
         _ ->
           raise ArgumentError, "invalid channel direction"
@@ -77,6 +91,12 @@ defmodule Orbital.Link.Optical.Channel do
 
     %{
       mode: mode,
+      unity:
+        case Keyword.get(opts, :gain, :minimum_variance) do
+          :unity -> true
+          :minimum_variance -> false
+          _ -> raise ArgumentError, "invalid precompensation gain"
+        end,
       diameter: diameter,
       phase: phase,
       wavelength: w,

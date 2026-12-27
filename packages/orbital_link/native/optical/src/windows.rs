@@ -5,7 +5,11 @@ use rustler::NifMap;
 pub struct Window {
     pub segments: Vec<(f64, f64, f64)>,
     pub domain_limit_samples: usize,
-    pub anisoplanatic_limit_samples: usize,
+    pub near_field_samples: usize,
+    pub vacuum_samples: usize,
+    pub core_samples: usize,
+    pub mixed_samples: usize,
+    pub halo_samples: usize,
     pub weak_limit_samples: usize,
     pub saturated_samples: usize,
     pub expected_s: f64,
