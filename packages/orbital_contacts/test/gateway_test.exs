@@ -50,7 +50,7 @@ defmodule Orbital.Contacts.GatewayTest do
         fn {key, xs} -> {key, for(x <- xs, into: <<>>, do: <<x::float-native>>)} end
       )
 
-    gather = fn [{0.0, 20.0}] -> %{count: 2, columns: cols} end
+    gather = fn spans when spans == [{0.0, 20.0}] -> %{count: 2, columns: cols} end
     source = %{intervals: <<0::float-native, 20::float-native>>, gather: gather}
     schedule = %{"g" => [{0, 5, 0.7}, {5, 10, 0.3}, {10, 15, 0}, {15, 20, 0.5}]}
     models = {model(), nil}
