@@ -89,7 +89,13 @@ defmodule Orbital.Events.Events.Reference do
         Extrema.function("elevation_extrema", observer, access, 0.001, value_tolerance: 1.0e-5),
         Geometry.relative_distance("relative_range", other, 2, value_tolerance: 1.0e-10),
         Geometry.closest_approach("closest_approach", other, value_tolerance: 1.0e-10),
-        Geometry.intersatellite_visibility("link", other, 1, value_tolerance: 1.0e-10),
+        Orbital.Events.EventDetectors.Crosslink.line_of_sight(
+          "link",
+          other,
+          Orbital.Events.Crosslink.new!(a: 1, b: 1),
+          Orbital.Events.Crosslink.environment(0, 1, [{{0, 0, 1}, {100, 0, 0}, {0, 50, 0}}]),
+          value_tolerance: 1.0e-10
+        ),
         Geometry.field_of_view(
           "camera",
           body,

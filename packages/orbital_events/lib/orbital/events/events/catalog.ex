@@ -1,6 +1,7 @@
 defmodule Orbital.Events.Events.Catalog do
   @moduledoc "Versioned, bounded event-family inventory; implementation is distinct from physical validation."
   alias Orbital.Events.EventDetectors.{
+    Crosslink,
     Nodes,
     Apsides,
     Thresholds,
@@ -11,6 +12,7 @@ defmodule Orbital.Events.Events.Catalog do
 
   # Declared identifiers of the builder modules; artifacts carry these, never module names.
   @module_ids %{
+    Crosslink => "crosslink",
     Nodes => "nodes",
     Apsides => "apsides",
     Thresholds => "thresholds",
@@ -58,8 +60,12 @@ defmodule Orbital.Events.Events.Catalog do
      "simultaneous relative range"},
     {"closest_approach", "relative_geometry", Geometry, :closest_approach, 3,
      "geometric miss distance, no collision probability"},
-    {"intersatellite_visibility", "relative_geometry", Geometry, :intersatellite_visibility, 4,
-     "sphere at common origin, finite line segment"},
+    {"crosslink_line_of_sight", "relative_geometry", Crosslink, :line_of_sight, 5,
+     "finite segment above an oblate ellipsoid with minimum geodetic height"},
+    {"crosslink_constraint", "relative_geometry", Crosslink, :constraint, 6,
+     "selected terminal, exclusion or range margin"},
+    {"crosslink_usable", "relative_geometry", Crosslink, :usable, 5,
+     "simultaneous normalized margins before acquisition"},
     {"finite_source_occultations", "occultations", Occultations, :functions, 6,
      "partial, umbra, antumbra; spherical contacts and uniform angular-disk fraction"},
     {"condition_composition", "composition", Orbital.Events.EventSearch.Function, :combine, 4,

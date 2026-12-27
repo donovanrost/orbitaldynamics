@@ -245,7 +245,16 @@ defmodule Orbital.Events.Events.CatalogTest do
       )
 
     closest = Geometry.closest_approach("closest", other, value_tolerance: 1.0e-10)
-    los = Geometry.intersatellite_visibility("link", other, 1, value_tolerance: 1.0e-10)
+
+    los =
+      Orbital.Events.EventDetectors.Crosslink.line_of_sight(
+        "link",
+        other,
+        Orbital.Events.Crosslink.new!(a: 1, b: 1),
+        Orbital.Events.Crosslink.environment(0, 1, [{{0, 0, 1}, {100, 0, 0}, {0, 50, 0}}]),
+        value_tolerance: 1.0e-10
+      )
+
     assert {:ok, r} = run([distance, closest, los], observer)
     expected = [[2, 8], [5], [5 - 4 / :math.sqrt(3), 5 + 4 / :math.sqrt(3)]]
 

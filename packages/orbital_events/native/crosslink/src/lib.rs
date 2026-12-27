@@ -1,0 +1,111 @@
+mod geometry;
+mod grid;
+mod model;
+use grid::*;
+use model::*;
+use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
+
+type Edge = (f64, bool, Vec<usize>);
+type Output<'a> = (bool, Vec<Edge>, Vec<Binary<'a>>);
+
+#[rustler::nif]
+fn sample(
+    model: Model,
+    a: Track,
+    b: Track,
+    table: Table,
+) -> NifResult<(Vec<f64>, Vec<Option<f64>>, Vec<usize>)> {
+    let (t, x) = state(a, 0)?;
+    let (u, y) = state(b, 0)?;
+    if t != u {
+        return Err(Error::BadArg);
+    }
+    let s = model.evaluate(t, x, y, sky(table, t)?, true, false)?;
+    Ok((
+        s.data.to_vec(),
+        s.margins.map(|v| v.is_finite().then_some(v)).to_vec(),
+        s.bindings(),
+    ))
+}
+
+#[rustler::nif(schedule = "DirtyCpu")]
+fn scan<'a>(
+    env: Env<'a>,
+    model: Model,
+    a: Track,
+    b: Track,
+    table: Table,
+    columns: Vec<usize>,
+    tol: f64,
+) -> NifResult<Output<'a>> {
+    let n = a.0.len() / 56;
+    if n < 2
+        || b.0.len() != a.0.len()
+        || columns.len() > 42
+        || columns.iter().any(|i| *i >= 42)
+        || tol <= 0.
+    {
+        return Err(Error::BadArg);
+    }
+    let mut output = columns
+        .iter()
+        .map(|_| OwnedBinary::new(n * 8).ok_or(Error::BadArg))
+        .collect::<NifResult<Vec<_>>>()?;
+    let mut edges = Vec::new();
+    let mut previous = None;
+    let mut initial = false;
+    for i in 0..n {
+        let (t, x) = state(a, i)?;
+        let (u, y) = state(b, i)?;
+        if t != u {
+            return Err(Error::BadArg);
+        }
+        let sample = model.evaluate(t, x, y, sky(table, t)?, !columns.is_empty(), true)?;
+        for (buffer, j) in output.iter_mut().zip(&columns) {
+            buffer[8 * i..8 * i + 8].copy_from_slice(&sample.data[*j].to_ne_bytes());
+        }
+        let pass = sample.minimum() >= 0.;
+        if let Some((start, p, q, was)) = previous {
+            if t <= start {
+                return Err(Error::BadArg);
+            }
+            if pass != was {
+                let h = t - start;
+                let evaluate = |at: f64| {
+                    let f = (at - start) / h;
+                    model.evaluate(
+                        at,
+                        interpolate(p, x, h, f),
+                        interpolate(q, y, h, f),
+                        sky(table, at)?,
+                        false,
+                        false,
+                    )
+                };
+                let (mut lo, mut hi) = (start, t);
+                for _ in 0..64 {
+                    let mid = lo + (hi - lo) * 0.5;
+                    if hi - lo <= tol || mid == lo || mid == hi {
+                        break;
+                    }
+                    if (evaluate(mid)?.minimum() >= 0.) == was {
+                        lo = mid
+                    } else {
+                        hi = mid
+                    }
+                }
+                let at = lo + (hi - lo) * 0.5;
+                edges.push((at, pass, evaluate(at)?.bindings()));
+            }
+        } else {
+            initial = pass
+        }
+        previous = Some((t, x, y, pass));
+    }
+    Ok((
+        initial,
+        edges,
+        output.into_iter().map(|x| x.release(env)).collect(),
+    ))
+}
+rustler::init!("Elixir.Orbital.Events.Crosslink.Native");

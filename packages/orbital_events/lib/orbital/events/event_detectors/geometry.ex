@@ -223,42 +223,6 @@ defmodule Orbital.Events.EventDetectors.Geometry do
     )
   end
 
-  def intersatellite_visibility(id, %Source{} = other, body_radius_km, opts) do
-    Arguments.positive!(body_radius_km, "occulting radius")
-
-    Function.new!(
-      id,
-      fn state ->
-        with {:ok, b} <- secondary(other, state) do
-          a = state.position_km
-          d = V.subtract(b.position_km, a)
-          length2 = V.dot(d, d)
-
-          cond do
-            V.norm(a) <= body_radius_km or V.norm(b.position_km) <= body_radius_km ->
-              {:error, :link_endpoint_inside_occulting_body}
-
-            length2 == 0 ->
-              {:unknown, :coincident_link_endpoints}
-
-            true ->
-              u = max(0.0, min(1.0, -V.dot(a, d) / length2))
-              clearance = V.norm(V.add(a, V.scale(d, u))) - body_radius_km
-              {:ok, clearance, nil, %{"body_limb_clearance_km" => clearance}}
-          end
-        end
-      end,
-      [
-        units: "km",
-        assumptions: %{
-          "secondary" => Source.describe(other),
-          "body_radius_km" => body_radius_km,
-          "geometry" => "segment_occultation_by_sphere_at_common_frame_origin"
-        }
-      ] ++ Keyword.put_new(opts, :condition, :nonnegative)
-    )
-  end
-
   def field_of_view(id, %Source{} = target, pose_at, boresight_body, half_angle_deg, opts)
       when is_function(pose_at, 1) do
     axis = Arguments.unit!(boresight_body, "FOV body boresight")

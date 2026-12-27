@@ -30,6 +30,11 @@ defmodule Mix.Tasks.Orbital.Events.DemoTest do
     assert File.read!(Path.join(directory, "README.md")) =~ "Synthetic geometry"
     catalog = directory |> Path.join("catalog.json") |> File.read!() |> :json.decode()
     assert catalog["format"] == "orbital_event_catalog.v1"
-    assert length(catalog["families"]) == 23
+    assert length(catalog["families"]) == 25
+
+    assert Enum.filter(
+             Enum.map(catalog["families"], & &1["id"]),
+             &String.starts_with?(&1, "crosslink_")
+           ) == ~w(crosslink_line_of_sight crosslink_constraint crosslink_usable)
   end
 end
