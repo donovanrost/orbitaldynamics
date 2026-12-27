@@ -199,6 +199,64 @@ adaptive levels to −5.63 and −7.43 dB. At 0.17 W pitch the corresponding
 changes were 1.9 and 3.1 dB. The dependence therefore also appears in
 a Gaussian phase model without the screen generator’s frequency mixture.
 
+### Conditioning on low-order phase
+
+An offline experiment tested whether the phase covariance could predict
+deep fades while retaining the dependence seen in the swap. For the same
+strong 45° geometry, let K be the covariance of the piston-removed residual
+phase φ on the pupil. Each column of B contains a Hermite polynomial
+multiplied by the normalized pupil weights. Use all nonconstant products
+through total degree three for tilt control and degree two for adaptive
+correction. For a = Bᵀφ, Gaussian conditioning gives
+
+```text
+R = K B (Bᵀ K B)⁻¹
+C = K − R Bᵀ K
+uⱼ = wⱼ exp(i (R a)ⱼ − Cⱼⱼ / 2)
+```
+
+Here w is normalized launch amplitude. The conditional field has mean
+Σ uⱼ. Its centered fluctuation δ has moments
+E[|δ|² | a] = uᴴ (exp(C) − 1) u and
+E[δ² | a] = uᵀ (exp(−C) − 1) u, with entrywise exponentials and
+subtraction. The approximation replaces δ by a complex Gaussian with
+these two moments. The second allows unequal variances and correlation
+between real and imaginary parts.
+
+The table compares direct Gaussian phase draws with this approximation
+using the same low-order coefficients. Each pair gives 1% and 0.1% power
+in dB relative to its own mean, without amplitude scintillation. Each
+case used 262,144 draws inside radius 2.9 W, at pitch 0.17 W for tilt
+and 0.115 W for adaptive correction. The 0.1% estimates use rank 263.
+
+|Control|W (cm)|Direct|Conditional|
+|---|---:|---:|---:|
+|Tilt, unity|4.5|−6.07 / −10.43|−6.08 / −10.17|
+|Tilt, minimum variance|4.5|−6.12 / −10.52|−6.09 / −10.21|
+|Tilt, unity|7|−12.05 / −20.94|−11.74 / −20.84|
+|Tilt, minimum variance|7|−12.14 / −20.91|−12.03 / −20.93|
+|Adaptive, offset beacon|17|−7.28 / −13.70|−7.24 / −13.71|
+|Adaptive, offset beacon|24.5|−10.45 / −19.63|−10.49 / −19.57|
+
+Both field moments matter. In a separate 65,536-draw check at pitch
+0.25 W with unity tilt control and W = 7 cm, the direct 1% level was
+−11.98 dB. Conditioning through degree three gave −12.02 dB. Forcing
+E[δ² | a] to zero for circular speckle gave −10.94 dB.
+
+These comparisons test the approximation on a common discrete pupil.
+Pupil resolution matters separately. At 0.17 W pitch the direct adaptive
+24.5 cm estimates were −10.62 and −19.41 dB. The trial stopped before
+wave validation because preparing the distribution was too expensive.
+
+A shortcut for tilt control would reuse the distribution of the target
+field with its own tilt removed, indexed by turbulence strength and
+radial offset. That assumes independent residual tilt. At 200 µrad point
+ahead, unity gain and W = 4.5 cm, swapping tilt in 1,048,576 Gaussian
+draws at 0.115 W pitch reduced the scintillation index from 0.433 to
+0.381 including the same independent lognormal modulation. The 1% level
+changed by only 0.25 dB. Agreement at one percentile can therefore hide
+an appreciable change in variance.
+
 ## Validation and limits
 
 The default tests cover Gaussian vacuum propagation, forward/reverse equality,

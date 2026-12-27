@@ -797,6 +797,10 @@ The phase factor becomes exponential for a pure halo and deterministic
 for a pure core. At high correction the central speckle need not be
 circular Gaussian, as discussed by [Soummer and Ferrari](https://arxiv.org/abs/0706.1718).
 This matters most for the partially corrected tip/tilt beam.
+For partial correction, the assumption that tilt is independent of the
+remaining phase can also make deep fades look less severe. See the
+[outage checks](#uplink-outage-reliability) below before using a lower
+percentile as a design limit.
 
 The independent unit-mean lognormal Y represents fluctuations of the
 Gaussian-weighted reciprocal amplitude. See [Canuet, §3.3](https://www.tesa.prd.fr/documents/26/lcanuet_phd_dissertationv0.pdf)
@@ -849,7 +853,9 @@ gives about 0.5 dB more power than the phase-only calculation at this
 offset, but about 0.7 dB less with a coincident beacon. A single
 margin adjustment cannot represent both effects.
 
-**Uplink outage reliability.** These lower 1% power levels are in dB
+#### Uplink outage reliability
+
+These lower 1% power levels are in dB
 relative to each model's own mean for W = 24.5 cm, zero mechanical
 jitter and unity gain. Rank intervals use order statistics 8 and 24
 from 1,536 draws, holding the sample mean fixed. With a coincident
@@ -899,22 +905,23 @@ tilt. Outside the weak domain the weak-profile 10° comparison passed
 37/40, with errors as large as 4.52 dB among the three misses. The two
 partial-correction misses there had `core_fraction` of 0.69 and 0.84.
 
-**How much extra margin?** A separate 16,384-draw strong 45° run at
-1550 nm, Rytov variance 0.38, 48.5 µrad point ahead and zero mechanical
-jitter passed 15/20 checks at 1% and 14/20 at 0.1%. All 20 scintillation
-indices agreed within a factor of 1.5. The table shows how far the library **overestimated**
-power in the sensitive cases, in dB relative to each distribution’s own
-mean. Parentheses give 95% binomial rank intervals for the error with the
-sample mean fixed. The 0.1% estimate uses only the 17th lowest draw.
+**How much extra margin?** Two further strong 45° runs used 16,384
+draws each at 1550 nm, Rytov variance 0.38, 48.5 µrad point ahead and
+zero mechanical jitter. Each passed 15/20 checks at 1% and 14/20 at
+0.1%. All 20 scintillation indices agreed within a factor of 1.5 in both
+runs. The table shows how far the library **overestimated** power in the
+second run, in dB relative to each distribution’s own mean. Parentheses
+give 95% binomial rank intervals for the error with the sample mean fixed.
+The 0.1% estimate uses only the 17th lowest draw.
 
 |Control|W (cm)|`core_fraction`|1% error (dB)|0.1% error (dB)|
 |---|---:|---:|---:|---:|
-|Tilt, unity|4.5|0.44|1.81 (1.55–2.11)|4.22 (3.20–5.55)|
-|Tilt, minimum variance|4.5|0.44|1.84 (1.58–2.15)|4.33 (3.33–5.65)|
-|Tilt, unity|7|0.20|1.79 (1.14–2.59)|3.44 (2.21–5.17)|
-|Tilt, minimum variance|7|0.20|1.85 (1.16–2.64)|3.45 (2.23–5.00)|
-|Adaptive, offset beacon|17|0.47|1.15 (0.91–1.44)|3.85 (2.57–6.44)|
-|Adaptive, offset beacon|24.5|0.40|2.00 (1.43–2.66)|5.58 (3.65–8.01)|
+|Tilt, unity|4.5|0.44|1.88 (1.63–2.22)|4.02 (3.35–4.55)|
+|Tilt, minimum variance|4.5|0.44|2.03 (1.68–2.26)|4.03 (3.48–4.61)|
+|Tilt, unity|7|0.20|2.28 (1.81–2.98)|3.71 (2.03–5.84)|
+|Tilt, minimum variance|7|0.20|2.32 (1.79–3.09)|3.39 (2.33–5.87)|
+|Adaptive, offset beacon|17|0.47|1.11 (0.73–1.61)|4.28 (2.67–6.14)|
+|Adaptive, offset beacon|24.5|0.40|2.12 (1.56–2.59)|6.26 (3.93–9.83)|
 
 For tilt control at either gain or adaptive correction with an offset
 beacon, check the budget when coherent and diffuse power compete.
@@ -922,11 +929,11 @@ Across the development, independent and replication runs within the weak
 propagation domain, partial-correction misses spanned `core_fraction`
 values of about **0.20 to 0.67**, even at low Rytov variance. These
 observations do not establish a safe cutoff. The largest overestimates
-were 2.54 dB at 1% and 5.58 dB at 0.1%. Only the two 16,384-draw strong
-45° runs measured the latter tail in this profile.
+were 2.54 dB at 1% and 6.26 dB at 0.1%. For the 24.5 cm offset adaptive
+case the first replication gave 5.58 dB at 0.1% (3.65–8.01 dB).
 
 For similar cases, test the link budget with **3 dB less power at 1%
-and 6 dB less at 0.1%**. Account for mean bias separately. These rounded
+and 7 dB less at 0.1%**. Account for mean bias separately. These rounded
 margins are sensitivity checks. The rank intervals show why they cannot
 guarantee a target outage probability. Verify critical designs with
 propagation simulations for the actual pupil, atmosphere and controller.
@@ -941,7 +948,22 @@ without randomized screen frequencies. The model treats tilt
 as independent of the remaining field. A trial that retained tilt and
 quadratic phase exactly but modeled the remaining field as independent
 circular Gaussian speckle underestimated fading even more in these cases.
-The library retains the existing joint law.
+
+A [Gaussian conditioning experiment](dev/wave_optics/README.md#conditioning-on-low-order-phase)
+retained that dependence through cubic modes for tilt control and
+quadratic modes for adaptive correction. Allowing the real and imaginary
+field fluctuations to have different variances and to be correlated
+reproduced the direct Gaussian phase estimates to about 0.3 dB at 1% and
+0.1% in six sensitive cases. Preparing a single
+elevation and point-ahead cell took 29–35 ms in a prototype with 64 pupil
+interpolation nodes and 4,096 low-order samples. Even with the projected
+covariance matrices supplied, the remaining work took 6–8 ms per cell.
+For comparison, the library filled 217 cached curves in about 4 ms on
+the same machine. Coarser rules lost accuracy at 0.1%. A shortcut that
+assumed independent residual tilt underestimated the scintillation index
+by 12% at 200 µrad point ahead. Neither trial advanced to wave validation.
+The library retains the joint lognormal–Rician law and its margin
+limitations.
 
 For a varying detector-plane sky contribution declare `background_max_w`
 in the channel and supply `:background_w` separately from the geometry.
