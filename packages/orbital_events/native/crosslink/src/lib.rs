@@ -41,12 +41,14 @@ fn scan<'a>(
     let n = a.0.len() / 56;
     if n < 2
         || b.0.len() != a.0.len()
-        || columns.len() > 42
-        || columns.iter().any(|i| *i >= 42)
+        || columns.len() > 44
+        || columns.iter().any(|i| *i >= 44)
         || tol <= 0.
     {
         return Err(Error::BadArg);
     }
+    sky(table, read(&a.0, 0))?;
+    sky(table, read(&a.0, 7 * (n - 1)))?;
     let mut output = columns
         .iter()
         .map(|_| OwnedBinary::new(n * 8).ok_or(Error::BadArg))
@@ -60,11 +62,20 @@ fn scan<'a>(
         if t != u {
             return Err(Error::BadArg);
         }
-        let sample = model.evaluate(t, x, y, sky(table, t)?, !columns.is_empty(), true)?;
-        for (buffer, j) in output.iter_mut().zip(&columns) {
-            buffer[8 * i..8 * i + 8].copy_from_slice(&sample.data[*j].to_ne_bytes());
-        }
-        let pass = sample.minimum() >= 0.;
+        let known = if columns.is_empty() {
+            model.screen(x, y)?
+        } else {
+            None
+        };
+        let pass = if let Some(pass) = known {
+            pass
+        } else {
+            let sample = model.evaluate(t, x, y, sky(table, t)?, !columns.is_empty(), true)?;
+            for (buffer, j) in output.iter_mut().zip(&columns) {
+                buffer[8 * i..8 * i + 8].copy_from_slice(&sample.data[*j].to_ne_bytes());
+            }
+            sample.minimum() >= 0.
+        };
         if let Some((start, p, q, was)) = previous {
             if t <= start {
                 return Err(Error::BadArg);

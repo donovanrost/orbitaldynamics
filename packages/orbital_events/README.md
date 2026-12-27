@@ -246,3 +246,134 @@ functions.
 the scalar and batch paths and records provider assumptions. A bracket may
 contain a discontinuous threshold transition. See the
 [radiation example](../orbital_radiation/README.md#high-flux-windows).
+
+## Optical crosslinks
+
+`Orbital.Events.Crosslink` computes simultaneous inertial geometry, constraint
+windows and acquisition for one pair. The catalog exposes
+`EventDetectors.Crosslink.line_of_sight/5`, `constraint/6` and `usable/5`
+for scalar EventSearch runs. Each takes an id, secondary Source, model,
+environment and search options including `value_tolerance:`. Insert the
+constraint atom before options for `constraint/6`. Scalar events describe
+geometric edges before acquisition. Both paths use the same Rust kernel
+(Rust 1.91 or later).
+
+From the package directory, the following example uses two analytic orbits.
+[CrosslinkExample.sky/2](dev/crosslink_support.exs) prepares a nominal
+EarthOrientation.Timeline, takes row three of each EME2000 to ITRF rotation
+and pairs it with AnalyticSun and AnalyticMoon positions at TDB seconds
+from J2000. Supply your own orientation, states and ephemerides on matching
+axes, origin, time scale and time origin. Scalar searches use absolute epoch
+seconds. Packed scans can also use elapsed seconds.
+
+```elixir
+Code.require_file("dev/crosslink_support.exs")
+alias Orbital.Events.Crosslink, as: C
+alias CrosslinkExample, as: E
+
+sky = E.sky(1, 600)
+a = E.track(E.orbit(0, 0))
+b = E.track(E.orbit(1.2, 0.2))
+terminal = [kind: :az_el, mount: {1, 0, 0, 0}, attitude: :rtn,
+            keyhole: 0.02, rates: {0.02, 0.02}, sun: 0.25, limb: 0.04]
+model = C.new!(height: 80, left: terminal, right: terminal)
+pass = C.scan(model, a, b, sky, acquisition_s: 5, merge_gap_s: 2,
+              columns: [:time_s, :range_km, :a_sun_rad, :paa_rad])
+{pass.windows, C.at(pass, 0)}
+```
+
+### Data and timing
+
+* All packed numbers are native-endian f64. `C.track(rows, accelerations, poses)`
+  takes Trajectory.Rows (time, x, y, z, vx, vy, vz), optional triples of
+  inertial acceleration and optional ten-component pose rows (Hamilton
+  body-to-inertial quaternion wxyz, angular velocity and angular acceleration
+  in body axes). Units are km, s and radians throughout. Use `C.pack/1` on a
+  list of tuples. The two tracks share strictly increasing times. Use
+  `C.sample/4` on single-row tracks for margins and geometry.
+* `C.environment(start, step, [{pole, sun, moon}, ...])` takes a unit pole
+  and geocentric positions in km. One row is constant. Otherwise cover the
+  span with uniform knots. The kernel normalizes a linear pole interpolant
+  and uses four-point cubic interpolation of positions (lower degree with
+  fewer knots). At 144 midpoints of a 600 s table in the example day,
+  Sun and Moon separation differences from direct evaluation were below
+  3e-14 rad and clearance differences below 1e-10 km. These are interpolation
+  checks, independent of provider accuracy.
+* `columns:` defaults to an empty list. Select atoms from `C.columns/0` or
+  use `:all`. The result has a column-name manifest, row count and map of
+  binaries. Each row represents the input grid, including outages. `C.at/2`
+  decodes by zero-based index and maps the missing sentinel −1e300 to nil.
+  A and B correspond to left and right. The optional `blocked` flag is 1
+  inside Earth, where negative `clearance_km` is a sign proxy only.
+* Windows contain geometric start/end seconds, binding lists (empty at
+  clipped span edges), status and usable start. A gap strictly shorter than
+  `merge_gap_s` after acquisition retains lock. Outages remain between
+  separate intervals. Otherwise the next interval pays `reacquisition_s`
+  (defaults to `acquisition_s`). Initial acquisition must complete within
+  one interval. `:too_short` has no usable start. Policy times default to zero.
+* Scans bisect sign changes with cubic Hermite position/velocity, linear
+  acceleration and rate interpolation and sign-aligned normalized quaternion
+  interpolation. The default time tolerance is 1 µs. A grid can miss multiple
+  crossings, tangencies and short violations between samples. Choose cadence
+  for the fastest motion and check convergence. Chunks overlap by one row
+  (`chunk_steps: 8640`), with optional ordered parallelism (`concurrency: 1`
+  by default). For many pairs share packed tracks across tasks.
+
+### Geometry and limits
+
+The default surface uses WGS84 radii. Set `a` and `b` for another oblate
+surface (0.9a ≤ b ≤ a). The line projects onto a silhouette ellipse normal
+to the link. Its nearest normal lifts to the supporting point on the body.
+Clamp to the segment and subtract `height` (default 0 km, nil disables).
+Inside Earth a scaled-radius proxy joins continuously at zero. Endpoints
+must be outside the body and distinct. Optional `minimum` and `maximum`
+bound range. Each signed margin is normalized by one of its native units
+(km, rad, rad/s or rad/s²). The smallest governs, with ties within 1e-12.
+See `C.constraints/0` for names.
+
+For A to B, let u point to B, ρ be range and c be 299792.458 km/s.
+Range rate is u·(vB−vA). At transmit epoch, one-way light time is
+ρ/(c−u·vB) and the classical frequency ratio is (c−u·vB)/(c−u·vA).
+Reverse the ray and exchange ends for B to A. These are first-order models.
+Relativistic clock and gravitational corrections are of order 1e-9 or
+less for ordinary bound Earth orbits. Multiply the ratio minus one by
+the optical carrier frequency for a shift in Hz.
+
+Transmit minus apparent beacon direction in the moving terminal is twice
+the transverse relative velocity divided by c. Both endpoint velocities
+enter through flight time and aberration. The mount-frame vector reverses
+before rotation at B. Terms quadratic in v/c and acceleration during
+flight are omitted. Counter-moving circular GEO and LEO speeds of 3.075
+and 7.45 km/s give 70.2 µrad at radial alignment, consistent with the
+[reported GEO–LEO envelope, p. 3](https://www.esa.int/esapub/bulletin/bullet96/NIELSEN.pdf#page=3).
+The simultaneous tracking ray omits light-time displacement and refraction.
+
+Each terminal supplies `mount` (body to mount), `attitude` (either
+`{:inertial, q}`, `:sampled`, `:rtn` or CCSDS `:lvlh`) and `kind`.
+A `:fixed` terminal requires a +X cone half-angle. An `:az_el` terminal
+requires a positive keyhole half-angle about ±Z. Azimuth runs from +X
+toward +Y, elevation toward +Z. Choose `cone` or `field` and optionally
+`travel`. Both boxes use {wrapped azimuth centre, half-width, minimum
+elevation, maximum elevation}. No cable history or flip branches.
+`rates` and `accelerations` are absolute {azimuth, elevation} limits.
+At a pole azimuth and derivatives are unavailable. Derivatives include
+frame rotation and angular acceleration. Orbital frames assume two-body
+motion. Cartesian acceleration defaults to central gravity with
+`mu: 398600.4418` km³/s². Neglected oblateness can contribute roughly
+3e-5 km/s² per LEO endpoint, with larger angular sensitivity near keyholes
+and at small range. Supply accelerations and poses for perturbed trajectories.
+
+`paa` caps point-ahead separately. `sun` and `moon` exclude body centres
+from each receiver, including parallax and regardless of phase or occultation.
+`limb` excludes the nearest visible sunlit surface on a sphere of radius
+a + `bright` (default extra height 0 km). Receivers must be outside this
+sphere. The kernel checks the lit limb and visible terminator, with zero
+distance inside the bright region. No twilight is modeled. In darkness the
+constraint passes and the angles are absent. A continuous illumination
+margin handles first light. Use `a_sunlit_earth_rad` for the surface and
+`a_limb_rad` for the illuminated arc alone (likewise B). The latter can
+overstate clearance by over 40° in the example constellation.
+
+Run `mix run dev/crosslink_bench.exs` for the year and fleet timings,
+`mix run dev/crosslink_accuracy.exs` for table errors and
+`mix run dev/crosslink_limb.exs` for the independent surface sweep.

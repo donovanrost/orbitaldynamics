@@ -36,17 +36,22 @@ pub fn sky((start, step, data): Table, t: f64) -> NifResult<Sky> {
         // Four consecutive Lagrange nodes, one-sided at table ends.
         let count = n.min(4);
         let first = i.saturating_sub(1).min(n - count);
-        let mut result = [0.; 3];
-        for j in first..first + count {
-            let mut w = 1.;
-            for l in first..first + count {
-                if l != j {
-                    w *= (x - l as f64) / (j as f64 - l as f64)
-                }
-            }
-            result = add(result, mul(row(j, k), w));
+        let f = x - first as f64;
+        let a = row(first, k);
+        let b = row(first + 1, k);
+        if count == 2 {
+            return blend(a, b, f);
         }
-        result
+        let c = row(first + 2, k);
+        let (u, v, w) = (f - 1., f - 2., f - 3.);
+        if count == 3 {
+            return add(add(mul(a, u * v / 2.), mul(b, -f * v)), mul(c, f * u / 2.));
+        }
+        let d = row(first + 3, k);
+        add(
+            add(mul(a, -u * v * w / 6.), mul(b, f * v * w / 2.)),
+            add(mul(c, -f * u * w / 2.), mul(d, f * u * v / 6.)),
+        )
     };
     let pole = unit(if n == 1 {
         row(0, 0)

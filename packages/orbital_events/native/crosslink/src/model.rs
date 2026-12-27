@@ -33,7 +33,7 @@ pub struct Model {
     pub right: Option<Terminal>,
 }
 pub struct Sample {
-    pub data: [f64; 42],
+    pub data: [f64; 44],
     pub margins: [f64; 25],
 }
 impl Sample {
@@ -76,6 +76,7 @@ impl Terminal {
         data: &mut [f64],
         m: &mut [f64],
         products: bool,
+        screening: bool,
     ) -> NifResult<()> {
         let Ray { u, du, ddu, paa } = *ray;
         let (mut w, mut alpha) = ([0.; 3], [0.; 3]);
@@ -214,18 +215,52 @@ impl Terminal {
             if norm(s.r) <= bright || norm(sky.sun) <= bright {
                 return Err(Error::BadArg);
             }
-            let (arc, lit) = limb(s.r, u, sky.sun, bright);
+            let (arc, surface, lit) = sunlight(
+                s.r,
+                u,
+                sky.sun,
+                bright,
+                if screening { self.limb } else { None },
+            );
             if lit >= 0. {
-                data[15] = arc
+                data[15] = arc;
+                data[16] = surface
             }
             if let Some(limit) = self.limb {
-                m[10] = (arc - limit).max(-lit)
+                m[10] = (surface - limit).max(-lit)
             }
         }
         Ok(())
     }
 }
 impl Model {
+    // The height-offset surface lies between spheres b+h and a+h.
+    // Outside this narrow annulus the grid needs only a sign, never a
+    // geodetic solve or ephemeris interpolation. Refine with full margins.
+    pub fn screen(&self, a: State, b: State) -> NifResult<Option<bool>> {
+        if dot(a.r, a.r) <= self.a * self.a || dot(b.r, b.r) <= self.a * self.a {
+            return Ok(None);
+        }
+        let d = sub(b.r, a.r);
+        let d2 = dot(d, d);
+        if d2 == 0. || !d2.is_finite() {
+            return Err(Error::BadArg);
+        }
+        if self.maximum.is_some_and(|x| d2 > x * x) || self.minimum.is_some_and(|x| d2 < x * x) {
+            return Ok(Some(false));
+        }
+        if let Some(h) = self.height {
+            let q = add(a.r, mul(d, (-dot(d, a.r) / d2).clamp(0., 1.)));
+            let r2 = dot(q, q);
+            if r2 < (self.b + h).powi(2) {
+                return Ok(Some(false));
+            }
+            if r2 <= (self.a + h).powi(2) {
+                return Ok(None);
+            }
+        }
+        Ok((self.left.is_none() && self.right.is_none()).then_some(true))
+    }
     pub fn evaluate(
         &self,
         t: f64,
@@ -236,7 +271,7 @@ impl Model {
         screen: bool,
     ) -> NifResult<Sample> {
         let mut s = Sample {
-            data: [MISSING; 42],
+            data: [MISSING; 44],
             margins: [f64::INFINITY; 25],
         };
         let d = sub(b.r, a.r);
@@ -248,8 +283,8 @@ impl Model {
         if self.height.is_some() || products {
             let height =
                 clearance(a.r, b.r, u, r, sky.pole, self.a, self.b).ok_or(Error::BadArg)?;
-            s.data[40] = height;
-            s.data[41] = if height < 0. { 1. } else { 0. };
+            s.data[42] = height;
+            s.data[43] = if height < 0. { 1. } else { 0. };
             if let Some(h) = self.height {
                 s.margins[0] = height - h
             }
@@ -304,9 +339,10 @@ impl Model {
                     &ray,
                     sky,
                     self.a + self.bright,
-                    &mut s.data[8 + 16 * i..][..16],
+                    &mut s.data[8 + 17 * i..][..17],
                     &mut s.margins[3 + 11 * i..][..11],
                     products,
+                    screen && !products,
                 )?;
             }
         }

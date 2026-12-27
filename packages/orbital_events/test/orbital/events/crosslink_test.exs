@@ -161,4 +161,127 @@ defmodule Orbital.Events.CrosslinkTest do
     assert [%{status: :too_short}, %{status: :too_short}] =
              C.scan(model, rows.(a), rows.(b), @sky, acquisition_s: 4, merge_gap_s: 6).windows
   end
+
+  test "sunlit disk against a visible-surface sweep near quadrature and crescents" do
+    radius = 6378.137
+    horizon = :math.asin(radius / 7000)
+    model = C.new!(left: @g ++ [limb: 0.5])
+
+    for phase <- [1.0, 1.57, 1.9], az <- [1.5, 2.1, 2.8] do
+      sun = {1.5e8 * :math.cos(phase), 1.5e8 * :math.sin(phase), 0}
+      sky = C.environment(0, 1, [{{0, 0, 1}, sun, {0, 380_000, 0}}])
+      u = {-:math.cos(1.22), :math.sin(1.22) * :math.cos(az), :math.sin(1.22) * :math.sin(az)}
+      r = {7000, 0, 0}
+      s = C.sample(model, track(r), track(Vector3.add(r, Vector3.scale(u, 500))), sky)
+      # Independent ray/sphere intersection over the visible disk.
+      best =
+        Enum.reduce(0..256, -1.0, fn i, best ->
+          angle = horizon * i / 256
+          dx = -:math.cos(angle)
+          h = :math.sin(angle)
+          dist = -7000 * dx - :math.sqrt(max(0, radius * radius - (7000 * h) ** 2))
+
+          Enum.reduce(0..512, best, fn j, acc ->
+            psi = :math.pi() * j / 512
+            ray = {dx, h * :math.cos(psi), h * :math.sin(psi)}
+            hit = Vector3.add(r, Vector3.scale(ray, dist))
+
+            if Vector3.dot(hit, sun) >= radius * radius,
+              do: max(acc, Vector3.dot(ray, u)),
+              else: acc
+          end)
+        end)
+
+      assert_in_delta s.a_sunlit_earth_rad, :math.acos(best), 0.009
+      assert s.a_sunlit_earth_rad <= s.a_limb_rad + 1.0e-12
+    end
+  end
+
+  test "continuous illumination at first light, and the inside of a lit disk" do
+    s = sample(track({7000, 0, 0}), track({-7000, 0, 0}), left: @g ++ [limb: 0.1])
+    assert s.a_sunlit_earth_rad == 0.0
+    assert s.margins.a_limb < 0
+    phase = :math.acos(6378.137 / 7000) + :math.acos(6378.137 / 1.5e8)
+
+    for p <- [phase - 1.0e-8, phase + 1.0e-8] do
+      sky =
+        C.environment(0, 1, [
+          {{0, 0, 1}, {1.5e8 * :math.cos(p), 1.5e8 * :math.sin(p), 0}, {0, 380_000, 0}}
+        ])
+
+      s =
+        C.sample(C.new!(left: @g ++ [limb: 0.6]), track({7000, 0, 0}), track({7000, 100, 0}), sky)
+
+      assert_in_delta s.margins.a_limb, 0, 1.0e-7
+    end
+  end
+
+  test "column selection, parallel chunk seams, ties and explicit acceleration" do
+    a = C.track(C.pack(for t <- 0..10, do: {t, 7000, 0, 0, 0, 0, 0}))
+    b = C.track(C.pack(for t <- 0..10, do: {t, 7100, 10 * (t - 5), 0, 0, 10, 0}))
+
+    m =
+      C.new!(
+        left: @g ++ [sun: 0.2],
+        right: Keyword.put(@g, :mount, {0, 0, 0, 1}) ++ [field: {0, 0.3, -1, 1}]
+      )
+
+    result =
+      C.scan(m, a, b, @sky, columns: [:range_km, :a_sun_rad], concurrency: 2, chunk_steps: 3)
+
+    assert result.windows == C.scan(m, a, b, @sky).windows
+    assert C.at(result, 5) == %{range_km: 100.0, a_sun_rad: 0.0}
+
+    assert [
+             %{start_binding: [:b_field], end_binding: [:a_sun]},
+             %{start_binding: [:a_sun], end_binding: [:b_field]}
+           ] = result.windows
+
+    m = C.new!(left: @g ++ [paa: 0.0005], right: @g ++ [paa: 0.0005])
+
+    s =
+      C.sample(
+        m,
+        track({7000, 0, 0}),
+        put_elem(track({7100, 0, 0}), 1, C.pack([{0, 1, 0}])),
+        @sky
+      )
+
+    assert s.binding == [:a_paa, :b_paa]
+    assert_in_delta s.a_az_rad_s2, 0.01, 1.0e-12
+    assert_raise ArgumentError, fn -> C.new!(left: Keyword.delete(@g, :keyhole)) end
+    assert_raise ArgumentError, fn -> C.scan(m, a, track({7100, 0, 0}), @sky) end
+  end
+
+  test "coarse environment from orientation timeline and geometric providers" do
+    alias Orbital.Astro.{
+      EarthOrientation.Timeline,
+      FrameTransform,
+      Environment.AnalyticSun,
+      Environment.AnalyticMoon
+    }
+
+    {:ok, tl} = Timeline.prepare(:nominal, Epoch.new!(0, :tdb), Epoch.new!(1800, :tdb))
+
+    row = fn t ->
+      {:ok, r} =
+        FrameTransform.prepare(
+          Frame.earth_inertial_j2000(),
+          Frame.itrf(),
+          Epoch.new!(t, :tdb),
+          tl
+        )
+
+      {elem(r.matrix, 2), AnalyticSun.position(%AnalyticSun{}, t), AnalyticMoon.position(t)}
+    end
+
+    model = C.new!(left: @g)
+    a = C.track(C.pack([{900, 7000, 0, 0, 0, 0, 0}]))
+    b = C.track(C.pack([{900, 7100, 50, 30, 0, 0, 0}]))
+    coarse = C.sample(model, a, b, C.environment(0, 600, Enum.map(0..1800//600, row)))
+    direct = C.sample(model, a, b, C.environment(0, 1, [row.(900)]))
+    assert_in_delta coarse.a_sun_rad, direct.a_sun_rad, 1.0e-10
+    assert_in_delta coarse.a_moon_rad, direct.a_moon_rad, 1.0e-10
+    assert_in_delta coarse.clearance_km, direct.clearance_km, 1.0e-7
+  end
 end

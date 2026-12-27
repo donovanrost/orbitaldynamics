@@ -6,7 +6,7 @@ defmodule Orbital.Events.Crosslink do
   alias Orbital.Events.Crosslink.{Model, Native}
   alias Orbital.Foundation.Arguments
 
-  @axes ~w(los_x los_y los_z off_axis_rad paa_x_rad paa_y_rad paa_z_rad az_rad el_rad az_rad_s el_rad_s az_rad_s2 el_rad_s2 sun_rad moon_rad limb_rad)
+  @axes ~w(los_x los_y los_z off_axis_rad paa_x_rad paa_y_rad paa_z_rad az_rad el_rad az_rad_s el_rad_s az_rad_s2 el_rad_s2 sun_rad moon_rad limb_rad sunlit_earth_rad)
   @limits ~w(field travel keyhole az_rate el_rate az_acceleration el_acceleration paa sun moon limb)
   @columns ~w(time_s range_km range_rate_km_s light_ab_s light_ba_s doppler_ab doppler_ba paa_rad)a ++
              for(end_id <- [:a, :b], name <- @axes, do: String.to_atom("#{end_id}_#{name}")) ++
@@ -74,6 +74,7 @@ defmodule Orbital.Events.Crosslink do
         merge_gap_s: 0,
         columns: [],
         chunk_steps: 8640,
+        concurrency: 1,
         time_tolerance_s: 1.0e-6
       ])
 
@@ -92,15 +93,29 @@ defmodule Orbital.Events.Crosslink do
         Enum.find_index(@columns, &(&1 == k)) || raise ArgumentError, "invalid column"
       end)
 
+    run = fn i ->
+      size = min(step + 1, n - i)
+
+      {pass, edges, buffers} =
+        Native.scan(model, slice(a, n, i, size), slice(b, n, i, size), sky, ids, tol)
+
+      {pass, edges,
+       if(i == 0, do: buffers, else: Enum.map(buffers, &binary_part(&1, 8, byte_size(&1) - 8)))}
+    end
+
+    indices = 0..(n - 2)//step
+
     parts =
-      for i <- 0..(n - 2)//step do
-        size = min(step + 1, n - i)
+      case opts[:concurrency] do
+        1 ->
+          Enum.map(indices, run)
 
-        {pass, edges, buffers} =
-          Native.scan(model, slice(a, n, i, size), slice(b, n, i, size), sky, ids, tol)
+        k when is_integer(k) and k > 1 ->
+          Task.async_stream(indices, run, max_concurrency: k, timeout: :infinity)
+          |> Enum.map(fn {:ok, part} -> part end)
 
-        {pass, edges,
-         if(i == 0, do: buffers, else: Enum.map(buffers, &binary_part(&1, 8, byte_size(&1) - 8)))}
+        _ ->
+          raise ArgumentError, "positive concurrency required"
       end
 
     buffers = parts |> Enum.map(&elem(&1, 2)) |> Enum.zip_with(&:erlang.iolist_to_binary/1)
