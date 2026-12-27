@@ -24,6 +24,7 @@ defmodule Orbital.Events.Crosslink.Model do
       do: raise(ArgumentError, "reversed range limits")
 
     model = %{
+      ground: false,
       a: a,
       b: b,
       mu: nonnegative(opts[:mu]),

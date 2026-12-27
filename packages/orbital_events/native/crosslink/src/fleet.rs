@@ -117,7 +117,7 @@ fn gather<'a>(
     windows: Vec<(f64, f64)>,
 ) -> NifResult<(usize, Vec<Binary<'a>>)> {
     let n = a.0.len() / 56;
-    if n < 2 || columns.len() > 44 || columns.iter().any(|&i| i >= 44) {
+    if n < 2 || columns.len() > 47 || columns.iter().any(|&i| i >= 47) {
         return Err(Error::BadArg);
     }
     let mask = columns.iter().fold(0u64, |m, i| m | (1 << i));

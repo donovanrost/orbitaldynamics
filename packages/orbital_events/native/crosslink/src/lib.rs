@@ -2,6 +2,7 @@ mod fleet;
 mod geometry;
 mod grid;
 mod model;
+mod station;
 use grid::*;
 use model::*;
 use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
@@ -44,8 +45,8 @@ fn scan<'a>(
     let n = a.0.len() / 56;
     if n < 2
         || b.0.len() != a.0.len()
-        || columns.len() > 44
-        || columns.iter().any(|i| *i >= 44)
+        || columns.len() > 47
+        || columns.iter().any(|i| *i >= 47)
         || tol <= 0.
     {
         return Err(Error::BadArg);

@@ -402,3 +402,23 @@ Run `mix run dev/crosslink_bench.exs` for the year and fleet timings,
 
 The [independent timing check](dev/orekit/README.md) includes the reference
 crossing times, regeneration harness and comparison command.
+
+### Optical station geometry
+
+Use `Crosslink.ground(mask_rad, maximum: max_range_km)` for a geodetic up
+cone. The optional maximum should bound all desired passes and enables
+block screening. Prepare each `Crosslink.station(topocentric, times, rotations)`
+with `Orbital.Astro.Topocentric.prepare(site, body)`, native f64 analysis
+seconds and matching packed `FrameTransform.rotations` from ITRF to the
+satellite frame. Share rotations across sites. Velocity and acceleration
+use nominal Earth spin and omit LOD changes and rates of polar motion,
+precession and nutation.
+
+`Crosslink.gateways(model, satellite_tracks, station_tracks, sky, opts)`
+uses the fleet options and all satellite × station pairs. The station is
+always B. Request `:elevation_rad`, `:azimuth_rad` (clockwise from north,
+missing on the vertical), and `:sun_elevation_rad` as needed. The station
+mount axes are up, east and north. Ellipsoid clearance and the station's
+Earth limb products are unavailable. Use a positive elevation mask and a
+fine enough grid to bracket each pass. See the
+[ground budget](../orbital_link/README.md) for the atmospheric domain.

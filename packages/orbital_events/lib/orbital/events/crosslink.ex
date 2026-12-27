@@ -10,7 +10,7 @@ defmodule Orbital.Events.Crosslink do
   @limits ~w(field travel keyhole az_rate el_rate az_acceleration el_acceleration paa sun moon limb)
   @columns ~w(time_s range_km range_rate_km_s light_ab_s light_ba_s doppler_ab doppler_ba paa_rad)a ++
              for(end_id <- [:a, :b], name <- @axes, do: String.to_atom("#{end_id}_#{name}")) ++
-             [:clearance_km, :blocked]
+             [:clearance_km, :blocked, :elevation_rad, :azimuth_rad, :sun_elevation_rad]
   @ids [:line_of_sight, :minimum, :maximum] ++
          for(end_id <- [:a, :b], name <- @limits, do: String.to_atom("#{end_id}_#{name}"))
   @doc "Build a checked declaration with optional per-constraint normalization scales."
@@ -36,6 +36,34 @@ defmodule Orbital.Events.Crosslink do
        do: 0.001
 
   defp default_scale(_), do: 1.0
+
+  @doc "Prepare a satellite-to-station scan with a minimum geometric elevation in radians."
+  def ground(mask, opts \\ []) do
+    mask = Arguments.number!(mask, :mask, 0, :math.pi() / 2)
+    opts = Keyword.validate!(opts, [:left, :maximum, :minimum, :sun, :moon])
+
+    right =
+      [kind: :fixed, attitude: :sampled, mount: {0.5, 0.5, 0.5, 0.5}, cone: :math.pi() / 2 - mask] ++
+        Keyword.take(opts, [:sun, :moon])
+
+    %{new!([height: nil, right: right] ++ Keyword.drop(opts, [:sun, :moon])) | ground: true}
+  end
+
+  @doc "Build a station track from packed f64 times and row-major ITRF-to-inertial rotations."
+  def station(%Orbital.Astro.Topocentric{origin: origin, basis: {e, n, u}}, times, rotations) do
+    vector = fn {x, y, z} -> {1.0 * x, 1.0 * y, 1.0 * z} end
+    Native.station(times, rotations, vector.(origin), {vector.(e), vector.(n), vector.(u)})
+  end
+
+  @doc "Scan satellite × station pairs, always with the station second. Supports deferred gathering."
+  def gateways(%{ground: true} = model, satellites, stations, sky, opts \\ []) do
+    a = Map.new(satellites, fn {k, v} -> {{0, k}, v} end)
+    b = Map.new(stations, fn {k, v} -> {{1, k}, v} end)
+    pairs = for x <- Map.keys(a), y <- Map.keys(b), do: {x, y}
+
+    fleet(model, Map.merge(a, b), sky, Keyword.put(opts, :pairs, pairs))
+    |> Stream.map(fn {{{0, x}, {1, y}}, scan} -> {{x, y}, scan} end)
+  end
 
   def columns, do: @columns
   def constraints, do: @ids

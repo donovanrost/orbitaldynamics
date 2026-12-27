@@ -22,6 +22,7 @@ pub struct Terminal {
 }
 #[derive(NifMap)]
 pub struct Model {
+    pub ground: bool,
     pub a: f64,
     pub b: f64,
     pub mu: f64,
@@ -33,7 +34,7 @@ pub struct Model {
     pub right: Option<Terminal>,
 }
 pub struct Sample {
-    pub data: [f64; 44],
+    pub data: [f64; 47],
     pub margins: [f64; 25],
 }
 impl Sample {
@@ -274,7 +275,7 @@ impl Model {
         screen: bool,
     ) -> NifResult<Sample> {
         let mut s = Sample {
-            data: [MISSING; 44],
+            data: [MISSING; 47],
             margins: [f64::INFINITY; 25],
         };
         let d = sub(b.r, a.r);
@@ -283,7 +284,7 @@ impl Model {
             return Err(Error::BadArg);
         }
         let u = mul(d, 1. / r);
-        if self.height.is_some() || products >> 42 != 0 {
+        if self.height.is_some() || (!self.ground && products & (3 << 42) != 0) {
             let height =
                 clearance(a.r, b.r, u, r, sky.pole, self.a, self.b).ok_or(Error::BadArg)?;
             s.data[42] = height;
@@ -352,9 +353,25 @@ impl Model {
                 self.a + self.bright,
                 &mut s.data[8 + 17 * i..][..17],
                 &mut s.margins[3 + 11 * i..][..11],
-                products >> (8 + 17 * i),
+                if self.ground && i == 1 {
+                    (products >> 25) & 0x7fff
+                } else {
+                    products >> (8 + 17 * i)
+                },
                 screen && products == 0,
             )?;
+        }
+        if self.ground && products >> 44 != 0 {
+            // The station mount maps ENU to up, east, north.
+            let [east, north] = [s.data[26], s.data[27]];
+            s.data[44] = FRAC_PI_2 - s.data[28];
+            if east.hypot(north) > 1e-14 {
+                s.data[45] = east.atan2(north).rem_euclid(2. * PI)
+            }
+            if products & (1 << 46) != 0 {
+                let q = b.pose.ok_or(Error::BadArg)?.0;
+                s.data[46] = FRAC_PI_2 - angle(rotate(q, [0., 0., 1.]), sub(sky.sun, b.r));
+            }
         }
         if s.data.iter().any(|x| !x.is_finite())
             || s.margins
