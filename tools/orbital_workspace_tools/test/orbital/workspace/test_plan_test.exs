@@ -113,10 +113,24 @@ defmodule Orbital.Workspace.TestPlanTest do
     assert :orbital_dynamics in names(pick(root, found, [file]))
   end
 
-  test "the shared Cargo helper selects each native package" do
-    packages = [:orbital_astro, :orbital_reflector, :orbital_sgp4]
-    units = Map.from_keys(packages ++ [:orbital_foundation], %{})
-    assert {:units, ^packages, _} = TestPlan.classify("tools/build_rust_nif", units, %{})
+  test "the shared Cargo helper selects its consumers from mix.exs", %{tmp_dir: root} do
+    {root, found} = workspace(root)
+    file = "tools/build_rust_nif"
+
+    for package <- [:orbital_bench, :orbital_planning] do
+      File.write!(
+        Path.join(found[package].dir, "mix.exs"),
+        ~s|Path.expand("../../#{file}", __DIR__)|,
+        [:append]
+      )
+    end
+
+    assert Enum.sort(names(pick(root, found, [file], dependents: false))) == [
+             :orbital_bench,
+             :orbital_planning
+           ]
+
+    assert :orbital_studies in names(pick(root, found, [file]))
   end
 
   test "tools files select only the tools project", %{tmp_dir: root} do

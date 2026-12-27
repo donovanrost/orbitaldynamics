@@ -23,7 +23,7 @@ defmodule Orbital.Workspace.TestPlan do
        `fixture_links/1`).
     4. `packages/<pkg>/**` selects `<pkg>`; `apps/<app>/**` selects `<app>`;
        `tools/orbital_workspace_tools/**` selects the tools project.
-    5. `tools/build_rust_nif` selects the three native library packages.
+    5. `tools/build_rust_nif` selects each project referencing it in `mix.exs`.
     6. Shared files in `tools/test_support/` select units that load them in `test/test_helper.exs`.
     7. Anything else (the root README, `.github/`, ...) selects
        nothing.
@@ -106,20 +106,14 @@ defmodule Orbital.Workspace.TestPlan do
 
     cond do
       file == "tools/build_rust_nif" ->
-        units_for(
-          units,
-          [:orbital_astro, :orbital_reflector, :orbital_sgp4],
-          "shared Rust NIF build"
-        )
+        units_for(units, readers(units, "mix.exs", file), "shared Rust NIF build")
 
       match?(["tools", "test_support", _ | _], segments) ->
-        readers =
-          for {name, unit} <- units,
-              {:ok, helper} <- [File.read(Path.join(unit.dir, "test/test_helper.exs"))],
-              String.contains?(helper, file),
-              do: name
-
-        units_for(units, Enum.sort(readers), "test helper loads #{file}")
+        units_for(
+          units,
+          readers(units, "test/test_helper.exs", file),
+          "test helper loads #{file}"
+        )
 
       file in @workspace_files ->
         {:all, "workspace-wide file #{file}"}
@@ -151,6 +145,13 @@ defmodule Orbital.Workspace.TestPlan do
     end
   end
 
+  defp readers(units, path, file) do
+    for {name, unit} <- units,
+        {:ok, source} <- [File.read(Path.join(unit.dir, path))],
+        String.contains?(source, file),
+        do: name
+  end
+
   defp doc_reader(file) do
     Enum.find_value(@doc_readers, fn {path, name} ->
       if file == path or (String.ends_with?(path, "/") and String.starts_with?(file, path)),
@@ -161,7 +162,7 @@ defmodule Orbital.Workspace.TestPlan do
   defp units_for(units, names, reason) do
     case Enum.filter(names, &Map.has_key?(units, &1)) do
       [] -> {:ignored, "not an existing project (#{reason})"}
-      existing -> {:units, existing, reason}
+      existing -> {:units, Enum.sort(existing), reason}
     end
   end
 
