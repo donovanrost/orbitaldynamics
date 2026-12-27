@@ -10,14 +10,17 @@ defmodule Orbital.Contacts.Network do
   """
   alias Orbital.Contacts.Network.Native
   alias Orbital.Link.{Optical, ContactCapacity}
+  alias Orbital.Link.Optical.Cloud
 
   @empty {<<>>, <<>>, <<>>, <<>>}
   @doc "Geometry columns needed by one optical model or a directional model tuple."
   def columns(models) do
     {ab, ba} = directions(models)
-    Enum.uniq(Optical.columns(ab, :ab) ++ Optical.columns(ba, :ba))
+    Enum.uniq(columns(ab, :ab) ++ columns(ba, :ba))
   end
 
+  defp columns(nil, _), do: []
+  defp columns(m, d), do: Optical.columns(m, d)
   defp directions({a, b}), do: {a, b}
   defp directions(m), do: {m, m}
 
@@ -29,26 +32,67 @@ defmodule Orbital.Contacts.Network do
   def optical(scans, models, opts \\ []) do
     observe = Keyword.validate!(opts, [:observe])[:observe]
 
-    Stream.map(scans, fn {{a, b} = pair, %{intervals: intervals, gather: gather}} ->
+    candidates(scans, models, nil, observe)
+  end
+
+  @doc """
+  Build directed optical service at nominal rate times site clear probability.
+  Pass {downlink, uplink} models (nil disables a direction) or a pair function,
+  and a map from station id to ordered {start_s, end_s, probability} intervals.
+  Accepts gathered scans or deferred gateway scans.
+  """
+  def gateways(scans, models, schedules, opts \\ []) do
+    observe = Keyword.validate!(opts, [:observe])[:observe]
+
+    schedules =
+      Map.new(schedules, fn {key, rows} ->
+        rows = Cloud.intervals(rows)
+        {key, {rows, Enum.reduce(rows, 0.0, fn {_, _, p}, acc -> max(p, acc) end)}}
+      end)
+
+    candidates(scans, models, schedules, observe)
+  end
+
+  defp ceiling(nil, _), do: 0.0
+  defp ceiling(m, p), do: m.max_rate_bps * p
+
+  defp candidates(scans, models, schedules, observe) do
+    Stream.map(scans, fn {{a, b} = pair, source} ->
       {ab, ba} = directions(if is_function(models, 1), do: models.(pair), else: models)
+      {schedule, p} = if schedules, do: Map.fetch!(schedules, b), else: {nil, 1.0}
+      id = "optical:#{byte_size(a)}:#{a}:#{b}"
 
-      resolve = fn spans ->
-        t = System.monotonic_time()
-        scan = gather.(spans)
-        u = System.monotonic_time()
-
-        windows =
-          for {s, e} <- spans, do: %{start_s: s, end_s: e, usable_start_s: s, status: :acquired}
-
-        scan = Map.put(scan, :windows, windows)
-        x = budget(ab, scan, :ab, :light_ab_s)
-        y = budget(ba, scan, :ba, :light_ba_s)
-        if observe, do: observe.({u - t, System.monotonic_time() - u, scan.count, length(spans)})
-        {x, y}
+      service = fn scan ->
+        {budget(ab, scan, :ab, :light_ab_s, schedule),
+         budget(ba, scan, :ba, :light_ba_s, schedule)}
       end
 
-      {"optical:#{byte_size(a)}:#{a}:#{b}", a, b, :optical,
-       {intervals, ab.max_rate_bps, ba.max_rate_bps}, resolve}
+      case source do
+        %{intervals: intervals, gather: gather} ->
+          resolve = fn spans ->
+            t = System.monotonic_time()
+            scan = gather.(spans)
+            u = System.monotonic_time()
+
+            windows =
+              for {s, e} <- spans,
+                  do: %{start_s: s, end_s: e, usable_start_s: s, status: :acquired}
+
+            scan = Map.put(scan, :windows, windows)
+            {x, y} = service.(scan)
+
+            if observe,
+              do: observe.({u - t, System.monotonic_time() - u, scan.count, length(spans)})
+
+            {x, y}
+          end
+
+          {id, a, b, :optical, {intervals, ceiling(ab, p), ceiling(ba, p)}, resolve}
+
+        %{windows: _} ->
+          {x, y} = service.(source)
+          {id, a, b, :optical, x, y}
+      end
     end)
   end
 
@@ -61,9 +105,12 @@ defmodule Orbital.Contacts.Network do
 
   def resolve(link), do: link
 
-  defp budget(model, scan, dir, light) do
+  defp budget(nil, _, _, _, _), do: @empty
+
+  defp budget(model, scan, dir, light, schedule) do
     pass = Optical.evaluate(model, scan, direction: dir)
     rows = for w <- pass.windows, s <- w.segments, do: segment(s)
+    rows = if schedule, do: Cloud.weight(rows, schedule), else: rows
     Native.pack(rows, scan.columns.time_s, Map.fetch!(scan.columns, light))
   end
 
@@ -123,6 +170,7 @@ defmodule Orbital.Contacts.Network do
         :observe,
         concurrency: 1,
         weights: %{},
+        classes: %{},
         acquisition_s: 0,
         rf_acquisition_s: 0,
         bonus_ratio: 0,
@@ -134,11 +182,23 @@ defmodule Orbital.Contacts.Network do
     nodes = Map.keys(terminals) |> Enum.sort()
     index = indices(nodes)
 
-    limits =
-      for id <- nodes do
-        p = terminals[id]
-        {Map.get(p, :optical, 0), Map.get(p, :rf, 0)}
-      end
+    # Pool identity is local to a node and independent of the routing graph.
+    names =
+      [
+        :optical,
+        :rf
+        | Enum.flat_map(opts[:classes], fn {_, {a, b}} when is_atom(a) and is_atom(b) ->
+            [a, b]
+          end)
+      ]
+      |> Enum.uniq()
+
+    classes = Map.new(Enum.with_index(names))
+    limits = for id <- nodes, name <- names, do: Map.get(terminals[id], name, 0)
+
+    pool = fn node, name ->
+      Map.fetch!(index, node) * length(names) + Map.fetch!(classes, name)
+    end
 
     links = Enum.sort_by(links, &elem(&1, 0))
     ids = indices(Enum.map(links, &elem(&1, 0)))
@@ -154,7 +214,10 @@ defmodule Orbital.Contacts.Network do
         {ab, ba, bounds} =
           if is_function(y, 1), do: {@empty, @empty, x}, else: {x, y, {<<>>, 0.0, 0.0}}
 
-        {Map.fetch!(index, a), Map.fetch!(index, b), kind == :rf, ab, ba, weight * 1.0, bounds}
+        {left, right} = Map.get(opts[:classes], id, {kind, kind})
+
+        {{Map.fetch!(index, a), Map.fetch!(index, b)}, {pool.(a, left), pool.(b, right)},
+         kind == :rf, ab, ba, weight * 1.0, bounds}
       end
 
     policy =
@@ -165,7 +228,7 @@ defmodule Orbital.Contacts.Network do
     unless is_integer(k) and k > 0, do: raise(ArgumentError, "positive concurrency required")
     resolvers = for {_, _, _, _, _, f} <- links, do: if(is_function(f, 1), do: f)
     resolvers = List.to_tuple(resolvers)
-    session = Native.assign(input, limits, List.to_tuple(policy))
+    session = Native.assign(input, {length(nodes), limits}, List.to_tuple(policy))
     {ref, events, segments} = advance(session, [], resolvers, k, opts[:observe])
     meta = for {id, a, b, kind, _, _} <- links, do: {id, a, b, kind}
 

@@ -9,8 +9,8 @@ type Request = (usize, Vec<(f64, f64)>);
 type Change = (Key, usize);
 type ResultPlan = (ResourceArc<Plan>, usize, usize);
 type Input<'a> = (
-    usize,
-    usize,
+    (usize, usize),
+    (usize, usize),
     bool,
     Columns<'a>,
     Columns<'a>,
@@ -304,7 +304,7 @@ impl rustler::Resource for Session {}
 #[rustler::nif(schedule = "DirtyCpu")]
 fn assign(
     inputs: Vec<Input>,
-    limits: Vec<(usize, usize)>,
+    capacities: (usize, Vec<usize>),
     policy: (f64, f64, f64, f64, f64),
 ) -> NifResult<ResourceArc<Session>> {
     let (delay, rf_delay, ratio, bonus, penalty) = policy;
@@ -314,7 +314,10 @@ fn assign(
     {
         return Err(Error::BadArg);
     }
-    let n = limits.len();
+    let (n, limits) = capacities;
+    if n > limits.len() {
+        return Err(Error::BadArg);
+    }
     let mut sweep = Sweep {
         time: 0.,
         changes: Vec::new(),
@@ -322,7 +325,6 @@ fn assign(
         pending: Vec::new(),
         pools: limits
             .into_iter()
-            .flat_map(|(a, b)| [a, b])
             .map(|limit| Pool {
                 limit,
                 ..Default::default()
@@ -340,8 +342,18 @@ fn assign(
         penalty,
     };
     let mut changes = Vec::new();
-    for (i, (a, b, rf, ab, ba, weight, (buf, x, y))) in inputs.into_iter().enumerate() {
-        if a >= n || b >= n || a == b || weight < 0. || !weight.is_finite() {
+    for (i, ((a, b), (left, right), rf, ab, ba, weight, (buf, x, y))) in
+        inputs.into_iter().enumerate()
+    {
+        if left >= sweep.pools.len()
+            || right >= sweep.pools.len()
+            || left == right
+            || a >= n
+            || b >= n
+            || a == b
+            || weight < 0.
+            || !weight.is_finite()
+        {
             return Err(Error::BadArg);
         }
         let available = [segments(ab)?, segments(ba)?];
@@ -398,7 +410,7 @@ fn assign(
             assigned: Default::default(),
         });
         sweep.states.push(Candidate {
-            ends: nodes.map(|node| 2 * node + usize::from(rf)),
+            ends: [left, right],
             score: 0.,
             weight,
             ceiling: x * weight + y * weight,
