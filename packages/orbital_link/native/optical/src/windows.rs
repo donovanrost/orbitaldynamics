@@ -4,6 +4,7 @@ use rustler::NifMap;
 #[derive(Default, NifMap)]
 pub struct Window {
     pub segments: Vec<(f64, f64, f64)>,
+    pub weak_limit_samples: usize,
     pub saturated_samples: usize,
     pub expected_s: f64,
     pub expected_bits: f64,
@@ -25,10 +26,10 @@ impl Window {
         &mut self,
         left: &Row,
         right: &Row,
-        start: f64,
-        end: f64,
+        (start, end): (f64, f64),
         modes: &[Mode],
         deterministic: bool,
+        probability: f64,
     ) {
         let dt = right.time - left.time;
         let lo = (start - left.time) / dt;
@@ -97,11 +98,12 @@ impl Window {
                 continue;
             };
             let rate = modes[i].rate;
-            let success = if deterministic {
-                1.
-            } else {
-                1. - interpolate(left.levels[i].outage, right.levels[i].outage, mid)
-            };
+            let success = probability
+                * if deterministic {
+                    1.
+                } else {
+                    1. - interpolate(left.levels[i].outage, right.levels[i].outage, mid)
+                };
             self.expected_s += success * (e - s);
             self.expected_bits += success * (e - s) * rate;
             if let Some(last) = self.segments.last_mut() {

@@ -1,3 +1,4 @@
+mod channel;
 mod detector;
 mod pointing;
 mod prepared;
@@ -16,6 +17,7 @@ struct Mode {
 }
 #[derive(NifMap)]
 struct Config {
+    channel: Option<channel::Input>,
     beam: (f64, f64, f64, f64),
     sigma: f64,
     bias: f64,
@@ -29,6 +31,7 @@ struct Config {
     link: f64,
 }
 struct Model {
+    channel: Option<channel::Channel>,
     point: Pointing,
     config: Config,
     peak: f64,
@@ -38,6 +41,7 @@ impl rustler::Resource for Model {}
 
 #[rustler::nif(schedule = "DirtyCpu")]
 fn prepare(config: Config) -> NifResult<(ResourceArc<Model>, f64, f64)> {
+    let mut config = config;
     if !(1..=16).contains(&config.modes.len())
         || config.bodies.len() > 3
         || config.modes.iter().any(|m| {
@@ -51,18 +55,35 @@ fn prepare(config: Config) -> NifResult<(ResourceArc<Model>, f64, f64)> {
     let beam = Pattern::new(config.beam).ok_or(Error::BadArg)?;
     let gain = beam.gain;
     let divergence = beam.divergence;
+    let channel = config
+        .channel
+        .take()
+        .map(|input| input.prepare(divergence, config.sigma, config.policy))
+        .transpose()?;
+    let split = channel.as_ref().is_some_and(|ch| ch.random);
+    let policy = if split {
+        config.policy / 2.
+    } else {
+        config.policy
+    };
     let point = Pointing {
-        tables: prepared::Tables::new(&beam, config.sigma, config.policy),
+        tables: prepared::Tables::new(
+            &beam,
+            config.sigma,
+            policy,
+            channel.as_ref().is_some_and(|ch| ch.wander()),
+        ),
         survival: pointing::Survival::new(config.bias, config.sigma, config.compensation.1 == 1.),
         beam,
         sigma: config.sigma,
         bias: config.bias,
-        policy: config.policy,
+        policy,
         compensation: config.compensation,
     };
     let peak = config.link * gain;
     Ok((
         ResourceArc::new(Model {
+            channel,
             point,
             config,
             peak,
@@ -98,9 +119,18 @@ fn evaluate<'a>(
     cols: Vec<Binary<'a>>,
     windows: Vec<(f64, f64)>,
     ids: Vec<usize>,
+    schedule: Option<Vec<(f64, f64, f64)>>,
 ) -> NifResult<Results<'a>> {
     let c = &model.config;
-    if cols.len() != 3 + c.bodies.len() || ids.len() > 13 || ids.iter().any(|&i| i >= 13) {
+    let extra = model
+        .channel
+        .as_ref()
+        .map_or(0, |ch| 1 + usize::from(ch.background.is_some()));
+    let limit = if extra == 0 { 13 } else { 33 };
+    if cols.len() != 3 + c.bodies.len() + extra
+        || ids.len() > limit
+        || ids.iter().any(|&i| i >= limit)
+    {
         return Err(Error::BadArg);
     }
     let len = cols[0].len();
@@ -156,22 +186,41 @@ fn evaluate<'a>(
         {
             continue;
         }
+        let ground = if let Some(ch) = &model.channel {
+            let j = 3 + c.bodies.len();
+            if let Some(max) = ch.background {
+                let power = read(&cols[j + 1], i);
+                if !(0.0..=max).contains(&power) {
+                    return Err(Error::BadArg);
+                }
+                background += power;
+            }
+            Some(ch.sample(&model.point, read(&cols[j], i), paa)?)
+        } else {
+            None
+        };
         let key = if c.compensation.1 == 1. && paa <= c.compensation.0 {
             0.
         } else {
             paa
         };
-        let loss = match cached {
-            Some((k, v)) if k == key => v,
-            _ => {
-                let v = model.point.loss(paa, diagnostics);
-                cached = Some((key, v));
-                v
+        let loss = if let Some(g) = &ground {
+            g.loss
+        } else {
+            match cached {
+                Some((k, v)) if k == key => v,
+                _ => {
+                    let v = model.point.loss(paa, diagnostics);
+                    cached = Some((key, v));
+                    v
+                }
             }
         };
-        let channel = 1.;
+        let channel = ground
+            .as_ref()
+            .map_or(1., |g| g.factors[..4].iter().product());
         let on_axis = model.peak * channel / (km * km);
-        let received = on_axis * loss.allocated;
+        let received = on_axis * loss.allocated * ground.as_ref().map_or(1., |g| g.factors[4]);
         let mut selected = 0;
         let mut required = 0.;
         let mut saturated = 0u32;
@@ -185,7 +234,11 @@ fn evaluate<'a>(
                 (
                     threshold,
                     db(received / threshold) - c.reserve,
-                    model.point.outage(loss, threshold / on_axis),
+                    if let Some(g) = &ground {
+                        g.outage(&model.point, threshold / on_axis)
+                    } else {
+                        model.point.outage(loss, threshold / on_axis)
+                    },
                 )
             };
             row.levels[j] = Level { margin, outage };
@@ -219,8 +272,18 @@ fn evaluate<'a>(
                 -db(loss.allocated),
                 saturated as f64,
             ];
+            let extra = ground
+                .as_ref()
+                .map(|g| g.diagnostics(model.point.beam.divergence, km));
             for (buf, &j) in outputs.iter_mut().zip(&ids) {
-                buf[8 * i..8 * i + 8].copy_from_slice(&data[j].to_ne_bytes());
+                buf[8 * i..8 * i + 8].copy_from_slice(
+                    &if j < 13 {
+                        data[j]
+                    } else {
+                        extra.unwrap()[j - 13]
+                    }
+                    .to_ne_bytes(),
+                );
             }
         }
         if i > 0 {
@@ -229,7 +292,33 @@ fn evaluate<'a>(
                 let a = s.max(before);
                 let b = e.min(t);
                 if a < b {
-                    summaries[w].integrate(&last, &row, a, b, &c.modes, c.sigma == 0.)
+                    let window = &mut summaries[w];
+                    let deterministic =
+                        c.sigma == 0. && model.channel.as_ref().is_none_or(|ch| !ch.random);
+                    let mut integrate = |l, r, prob| {
+                        window.integrate(&last, &row, (l, r), &c.modes, deterministic, prob)
+                    };
+                    if let Some(rows) = &schedule {
+                        let mut start = a;
+                        for &(l, r, p) in &rows[rows.partition_point(|x| x.1 <= a)..] {
+                            if l >= b {
+                                break;
+                            }
+                            if l > start {
+                                integrate(start, l, 0.)
+                            }
+                            integrate(l.max(a), r.min(b), p);
+                            start = r;
+                            if r >= b {
+                                break;
+                            }
+                        }
+                        if start < b {
+                            integrate(start, b, 0.)
+                        }
+                    } else {
+                        integrate(a, b, 1.)
+                    }
                 }
                 if e > t {
                     break;
@@ -237,8 +326,14 @@ fn evaluate<'a>(
                 w += 1;
             }
         }
-        if saturated != 0 && w < windows.len() && windows[w].0 <= t && t < windows[w].1 {
-            summaries[w].saturated_samples += 1;
+        if (saturated != 0 || ground.is_some())
+            && w < windows.len()
+            && windows[w].0 <= t
+            && t < windows[w].1
+        {
+            summaries[w].saturated_samples += usize::from(saturated != 0);
+            summaries[w].weak_limit_samples +=
+                usize::from(ground.is_some_and(|g| g.values[4] > 1.));
         }
         std::mem::swap(&mut last, &mut row);
     }

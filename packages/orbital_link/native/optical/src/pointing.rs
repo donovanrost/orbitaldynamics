@@ -301,13 +301,16 @@ pub struct Loss {
     pub allocated: f64,
 }
 impl Pointing {
-    pub fn loss(&self, paa: f64, (static_output, mean_output): (bool, bool)) -> Loss {
+    pub fn residual(&self, paa: f64) -> f64 {
         let (limit, scale) = self.compensation;
-        let residual = if limit < 0. {
+        if limit < 0. {
             (paa - scale).abs()
         } else {
             (paa - paa.min(limit) * scale).abs()
-        };
+        }
+    }
+    pub fn loss(&self, paa: f64, (static_output, mean_output): (bool, bool)) -> Loss {
+        let residual = self.residual(paa);
         let b = self.bias + residual;
         let fixed = if static_output || self.sigma == 0. {
             self.beam.intensity(b)

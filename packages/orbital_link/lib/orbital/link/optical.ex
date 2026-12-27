@@ -1,13 +1,14 @@
 defmodule Orbital.Link.Optical do
   @moduledoc """
-  Directed free-space optical budgets over packed crosslink geometry.
+  Directed free-space optical budgets over packed crosslink or ground geometry.
   See the package README for detector conventions, units and sampling limits.
   """
   alias Orbital.Foundation.Arguments
   alias Orbital.Link.Capacity
-  alias Orbital.Link.Optical.{Native, Sensitivity}
+  alias Orbital.Link.Optical.{Channel, Cloud, Native, Sensitivity}
   @pi :math.pi()
   @outputs ~w(received_w background_w required_w margin_db mode_index information_rate_bps static_loss_db mean_loss_db residual_rad fade_probability on_axis_w allocated_loss_db saturated_mask)a
+  @ground ~w(molecular_depth aerosol_depth fried_m isoplanatic_rad rytov_variance log_variance scintillation_index weak_limit wander_rad effective_wander_rad wander_limited short_rad long_rad wander_m long_m extinction phase anisoplanatic spreading scintillation_allocation)a
   @angles %{
     ab: %{sun: :b_sun_rad, moon: :b_moon_rad, earth: :b_sunlit_earth_rad},
     ba: %{sun: :a_sun_rad, moon: :a_moon_rad, earth: :a_sunlit_earth_rad}
@@ -47,7 +48,11 @@ defmodule Orbital.Link.Optical do
         {body, {r, number(l, :radiance, 0, 1.0e15) * area * solid * width * common}}
       end
 
-    maximum = Enum.reduce(bodies, constant, fn {_, {_, p}}, acc -> acc + p end)
+    channel = if opts = link[:channel], do: Channel.prepare(opts, wavelength, diameter, tx.beam)
+    background = channel && channel.background
+
+    maximum =
+      Enum.reduce(bodies, constant + (background || 0), fn {_, {_, p}}, acc -> acc + p end)
 
     unless is_list(modes) and length(modes) in 1..16,
       do: raise(ArgumentError, "supply 1 to 16 modes")
@@ -68,6 +73,7 @@ defmodule Orbital.Link.Optical do
     if sigma > 0 and sigma < 1.0e-15, do: raise(ArgumentError, "jitter below numeric range")
 
     config = %{
+      channel: channel,
       beam: beam(tx.beam, wavelength),
       sigma: sigma,
       bias: number(link.bias_rad, :bias_rad, 0, 0.1),
@@ -95,6 +101,13 @@ defmodule Orbital.Link.Optical do
 
     %{
       native: native,
+      atmospheric: channel != nil,
+      inputs:
+        cond do
+          background -> [:elevation_rad, :background_w]
+          channel -> [:elevation_rad]
+          true -> []
+        end,
       max_rate_bps: List.last(prepared).rate,
       bodies: Enum.map(bodies, &elem(&1, 0)),
       terms: terms,
@@ -131,7 +144,9 @@ defmodule Orbital.Link.Optical do
   @doc "Input manifest for a directed scan. The second endpoint receives for :ab."
   def columns(model, direction) do
     angles = Map.fetch!(@angles, direction)
-    [:time_s, :range_km, :paa_rad | Enum.map(model.bodies, &Map.fetch!(angles, &1))]
+
+    [:time_s, :range_km, :paa_rad | Enum.map(model.bodies, &Map.fetch!(angles, &1))] ++
+      model.inputs
   end
 
   @doc "Evaluate one geometry row. Supply a receiver-specific row for :ab or :ba."
@@ -148,10 +163,12 @@ defmodule Orbital.Link.Optical do
         <<x::float-native>>
       end
 
-    {data, [], levels} =
-      Native.evaluate(model.native, buffers, [], Enum.to_list(0..(length(@outputs) - 1)))
+    outputs = outputs(model)
 
-    row = Map.new(Enum.zip(@outputs, data), fn {k, <<x::float-native>>} -> {k, x} end)
+    {data, [], levels} =
+      Native.evaluate(model.native, buffers, [], Enum.to_list(0..(length(outputs) - 1)), nil)
+
+    row = Map.new(Enum.zip(outputs, data), fn {k, <<x::float-native>>} -> {k, x} end)
 
     terms =
       Map.put(
@@ -160,7 +177,46 @@ defmodule Orbital.Link.Optical do
         :math.pow(model.wavelength_m / (4000 * @pi * sample.range_km), 2)
       )
 
-    terms = Map.put(terms, :pointing, row.received_w / row.on_axis_w)
+    terms =
+      if model.atmospheric do
+        terms
+        |> Map.delete(:channel)
+        |> Map.merge(
+          Map.take(row, [
+            :extinction,
+            :phase,
+            :anisoplanatic,
+            :spreading,
+            :scintillation_allocation
+          ])
+        )
+      else
+        terms
+      end
+
+    terms =
+      Map.put(
+        terms,
+        :pointing,
+        if(row.on_axis_w == 0,
+          do: :math.pow(10, -row.allocated_loss_db / 10),
+          else:
+            row.received_w / row.on_axis_w /
+              max(Map.get(row, :scintillation_allocation, 1.0), 1.0e-300)
+        )
+      )
+
+    row =
+      if model.atmospheric do
+        row =
+          if row.fried_m < 0,
+            do: %{row | fried_m: :infinity, isoplanatic_rad: :infinity},
+            else: row
+
+        %{row | weak_limit: row.weak_limit == 1, wander_limited: row.wander_limited == 1}
+      else
+        row
+      end
 
     modes =
       Enum.zip_with(model.modes, levels, fn m, {p, margin, outage} ->
@@ -193,18 +249,21 @@ defmodule Orbital.Link.Optical do
     })
   end
 
+  defp outputs(%{atmospheric: true}), do: @outputs ++ @ground
+  defp outputs(_), do: @outputs
   defp db(value) when value == 0, do: :negative_infinity
   defp db(value), do: 10 * :math.log10(value)
 
   @doc "Integrate usable windows and optionally return native f64 diagnostic columns."
   def evaluate(model, %{columns: data, count: n, windows: windows}, opts \\ []) do
-    opts = Keyword.validate!(opts, direction: :ab, columns: [])
-    keys = if opts[:columns] == :all, do: @outputs, else: opts[:columns]
+    opts = Keyword.validate!(opts, direction: :ab, columns: [], schedule: nil)
+    outputs = outputs(model)
+    keys = if opts[:columns] == :all, do: outputs, else: opts[:columns]
 
-    unless is_list(keys) and Enum.uniq(keys) == keys and Enum.all?(keys, &(&1 in @outputs)),
+    unless is_list(keys) and Enum.uniq(keys) == keys and Enum.all?(keys, &(&1 in outputs)),
       do: raise(ArgumentError, "invalid output columns")
 
-    ids = Enum.map(keys, fn k -> Enum.find_index(@outputs, &(&1 == k)) end)
+    ids = Enum.map(keys, fn k -> Enum.find_index(outputs, &(&1 == k)) end)
 
     buffers =
       for key <- columns(model, opts[:direction]) do
@@ -236,7 +295,14 @@ defmodule Orbital.Link.Optical do
         end
       end)
 
-    {out, results, _} = Native.evaluate(model.native, buffers, intervals, ids)
+    {out, results, _} =
+      Native.evaluate(
+        model.native,
+        buffers,
+        intervals,
+        ids,
+        if(opts[:schedule], do: Cloud.intervals(opts[:schedule]))
+      )
 
     %{
       count: n,
