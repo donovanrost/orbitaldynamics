@@ -3,8 +3,9 @@
 #[path = "projection.rs"]
 mod projection;
 use crate::channel::{Input, BRACKET};
+use crate::fades::{Curve, Law, Lookup};
 use std::f64::consts::PI;
-use std::sync::LazyLock;
+use std::sync::{LazyLock, OnceLock};
 
 pub const MAX_PAA: f64 = 0.0005;
 const STEP: f64 = 0.125;
@@ -95,7 +96,7 @@ const OFFSET: i32 = BIN_CENTER + SHIFT;
 static KERNEL: LazyLock<Vec<Kernel>> =
     LazyLock::new(|| (-OFFSET..=OFFSET).map(Kernel::new).collect());
 
-fn weights(t: f64) -> [f64; 4] {
+pub(super) fn weights(t: f64) -> [f64; 4] {
     [
         -t * (t - 1.) * (t - 2.) / 6.,
         (t + 1.) * (t - 1.) * (t - 2.) / 2.,
@@ -246,6 +247,8 @@ impl Beam {
 
 pub struct Grid {
     cells: Vec<Beam>,
+    cache: Vec<OnceLock<Option<Curve>>>,
+    variances: Vec<f64>,
     stride: usize,
     pub rayleigh: f64,
     adaptive: bool,
@@ -258,9 +261,14 @@ impl Grid {
     pub fn new(input: &Input, theta: f64) -> Self {
         let w = input.wavelength / (PI * theta);
         let stride = if input.mode == 1 { 1 } else { POINTS + 1 };
+        let mut variances = Vec::with_capacity(ELEVATIONS + 1);
         let mut cells = Vec::with_capacity((ELEVATIONS + 1) * stride);
         for e in 0..=ELEVATIONS {
             let sin = (BRACKET.sin().ln() * e as f64 / ELEVATIONS as f64).exp();
+            let k = 2. * PI / input.wavelength;
+            variances.push(
+                input.filtered_variance(sin, |z| crate::fades::gaussian(k * w * w / (2. * z))),
+            );
             let (strength, kernels) = profile(input, sin, w);
             let variance = strength * MOMENT;
             // The Gaussian Z projection accounts for p/2 of the
@@ -320,24 +328,41 @@ impl Grid {
             }
         }
         Self {
+            cache: (0..cells.len()).map(|_| OnceLock::new()).collect(),
             cells,
+            variances,
             stride,
             rayleigh: w / theta,
             adaptive: input.mode == 2,
             empty: input.turbulence.iter().all(|&(_, v)| v == 0.),
         }
     }
-    pub fn sample(&self, log_cosecant: f64, paa: f64) -> Option<Beam> {
+    pub fn variance(&self, log_cosecant: f64) -> f64 {
+        let y = log_cosecant * ELEVATIONS as f64 / (-BRACKET.sin().ln());
+        let i = (y as usize).clamp(1, ELEVATIONS - 2) - 1;
+        crate::prepared::cubic(&self.variances[i..], y - i as f64 - 1.).max(0.)
+    }
+    pub fn sample(
+        &self,
+        log_cosecant: f64,
+        paa: f64,
+        mechanical: f64,
+        policy: f64,
+        centered: bool,
+    ) -> Option<(Beam, Option<Lookup<'_>>)> {
         if self.stride > 1 && paa > MAX_PAA {
             return None;
         }
         if self.empty || (self.adaptive && paa == 0.) {
             let value = if self.corrected() { 1. } else { 0. };
-            return Some(Beam {
-                gain: value,
-                correlation: value,
-                ..Beam::VACUUM
-            });
+            return Some((
+                Beam {
+                    gain: value,
+                    correlation: value,
+                    ..Beam::VACUUM
+                },
+                None,
+            ));
         }
         let y = log_cosecant * ELEVATIONS as f64 / (-BRACKET.sin().ln());
         let x = if self.stride == 1 {
@@ -358,6 +383,7 @@ impl Grid {
         } else {
             weights(x - j as f64 - 1.)
         };
+        let mut lookup = centered.then(Lookup::new);
         let mut out = Beam {
             core: 0.,
             halo: 0.,
@@ -365,8 +391,26 @@ impl Grid {
         };
         for (r, wy) in weights(y - i as f64 - 1.).into_iter().enumerate() {
             let start = (i + r) * self.stride + j;
-            for (&v, b) in self.cells[start..].iter().zip(wx).take(self.stride) {
+            for (k, (&v, b)) in self.cells[start..]
+                .iter()
+                .zip(wx)
+                .take(self.stride)
+                .enumerate()
+            {
                 let a = wy * b;
+                if let Some(ref mut table) = lookup {
+                    let slot = &self.cache[start + k];
+                    if let Some(c) = slot.get_or_init(|| {
+                        Curve::new(
+                            Law::new(v, v.jitter + mechanical, 0., self.variances[i + r]),
+                            policy,
+                        )
+                    }) {
+                        table.push(c, a);
+                    } else {
+                        lookup = None;
+                    }
+                }
                 out.core += a * v.core;
                 out.halo += a * v.halo;
                 out.jitter += a * v.jitter;
@@ -379,7 +423,7 @@ impl Grid {
         out.jitter = out.jitter.max(0.);
         out.gain = out.gain.clamp(0., 1.);
         out.correlation = out.correlation.clamp(0., 1.);
-        Some(out)
+        Some((out, lookup))
     }
 }
 

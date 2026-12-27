@@ -166,7 +166,7 @@ defmodule Orbital.Link.GroundTest do
           {:untracked, [], 0.16549480, 0.88930672},
           {{:precompensated, :adaptive}, [gain: :unity], 0.64478416, 0.25152306},
           {{:precompensated, :adaptive}, [], 0.65348115, 0.24979405},
-          {{:precompensated, :tilt}, [], 0.47522859, 0.24899535}
+          {{:precompensated, :tilt}, [], 0.46269456, 0.24899535}
         ] do
       r = row(model([direction: dir] ++ gain, angle: angle), 43.5, 50.0e-6)
       assert_in_delta (angle / r.long_rad) ** 2, h, 0.0002
@@ -203,12 +203,12 @@ defmodule Orbital.Link.GroundTest do
     assert row(model([direction: :untracked], angle: 1.0e-6), 60).near_field
   end
 
-  test "tilt correction preserves the short beam and follows the quadratic small-separation law" do
+  test "tilt correction projects out the fitted slope and follows the quadratic small-separation law" do
     opts = [profile: [{8999, 0}, {9000, 1.0e-12}, {9001, 0}]]
     free = row(model([direction: :untracked] ++ opts), 90)
     m = model([direction: {:precompensated, :tilt}, gain: :unity] ++ opts)
     t = row(m, 90)
-    assert_in_delta t.short_rad, free.short_rad, 1.0e-15
+    assert_in_delta (1.0e-5 / t.short_rad) ** 2, 0.95712347, 1.0e-6
     assert t.residual_tilt_rad == 0 and t.long_rad == t.short_rad
 
     assert_in_delta row(m, 90, 2.0e-8).residual_tilt_rad / row(m, 90, 1.0e-8).residual_tilt_rad,
@@ -246,48 +246,72 @@ defmodule Orbital.Link.GroundTest do
     end
   end
 
-  test "core and halo share one random pointing offset in centered and biased outage" do
-    for {bias, sigma} <- [{0, 0}, {0, 2.0e-6}, {3.0e-6, 1.0e-6}] do
-      opts = [direction: {:precompensated, :adaptive}]
-      extra = [bias: bias, sigma: sigma, jitter: {:fade, 0.01}]
-      base = row(model(opts, extra), 30, 50.0e-6)
-      ratio = 0.55
-
-      r =
-        row(
-          model(opts, [power: base.required_w / (ratio * base.on_axis_w)] ++ extra),
-          30,
-          50.0e-6
+  test "joint uplink allocation and moments include mechanical jitter and fixed bias" do
+    # Independent adaptive quadrature over the Rice pointing density
+    # and lognormal modulation of a two-dof noncentral chi-square CDF.
+    for {bias, sigma, expected, si} <- [
+          {0, 0, 0.12235709, 0.11598125},
+          {0, 2.0e-6, 0.25808134, 0.16323953},
+          {3.0e-6, 1.0e-6, 0.31177549, 0.17558149}
+        ] do
+      m =
+        model([direction: {:precompensated, :adaptive}],
+          bias: bias,
+          sigma: sigma,
+          jitter: {:fade, 0.01}
         )
 
-      sd = :math.sqrt(sigma * sigma + r.residual_tilt_rad ** 2)
-      v = r.log_variance
-      b = (1.0e-5 / r.halo_rad) ** 2
-      c = r.core_fraction
+      a = row(m, 30, 50.0e-6)
 
-      sum =
-        for i <- -120..120, j <- -120..120, reduce: 0.0 do
-          acc ->
-            x = i / 16
-            y = j / 16
-            a = 2 * ((bias + x * sd) ** 2 + (y * sd) ** 2) / 1.0e-10
-            intensity = (c * :math.exp(-a) + (1 - c) * b * :math.exp(-a * b)) / (c + (1 - c) * b)
-            z = (:math.log(ratio / intensity) + v / 2) / :math.sqrt(2 * v)
-            acc + 0.5 * :math.erfc(-z) * :math.exp(-(x * x + y * y) / 2)
-        end
+      at = fn power ->
+        Optical.budget(m, %{
+          time_s: 0,
+          range_km: 2000 * :math.sqrt(power / a.required_w),
+          paa_rad: 50.0e-6,
+          elevation_rad: 30 * @rad
+        })
+      end
 
-      assert_in_delta r.fade_probability, sum / (2 * :math.pi() * 16 * 16), 1.0e-5
+      assert_in_delta at.(0.55 * a.on_axis_w).fade_probability, expected, 1.0e-5
+      assert_in_delta at.(a.received_w).fade_probability, 0.01, 1.0e-5
+      assert_in_delta a.scintillation_index, si, 1.0e-7
+      assert_in_delta :math.exp(a.log_variance) - 1, si, 1.0e-7
+      assert_in_delta a.aperture_log_variance, 0.08710871, 1.0e-7
+      assert_in_delta a.allocated_loss_db, a.mean_loss_db, 1.0e-12
+      assert_in_delta Enum.product(Map.values(a.terms)) / a.received_w, 1, 1.0e-12
     end
+  end
+
+  test "perfect phase correction preserves aperture-averaged fluctuations" do
+    opts = [direction: {:precompensated, :adaptive}, gain: :unity]
+
+    samples =
+      for w <- [0.025, 0.12, 0.245] do
+        m = model(opts, angle: 1.55e-6 / (:math.pi() * w), jitter: {:fade, 0.01})
+        a = row(m, 30)
+        assert a.core_fraction == 1 and a.residual_tilt_rad == 0
+        assert a.log_variance == a.aperture_log_variance
+        assert a.log_variance > 0 and a.log_variance < a.rytov_variance
+
+        assert_in_delta :math.log(a.scintillation_allocation),
+                        -2.32634787404084 * :math.sqrt(a.log_variance) - a.log_variance / 2,
+                        1.0e-12
+
+        a.log_variance
+      end
+
+    assert [small, medium, large] = samples
+    assert small > medium and medium > large
   end
 
   test "outage resolves a steep core-to-halo crossover with and without bias" do
     # Direct adaptive quadrature of the Rice density times the
-    # conditional lognormal CDF, at a fixed threshold / peak ratio.
+    # conditional lognormal-Rician CDF at a fixed threshold / peak ratio.
     angle = 1.55e-6 / (:math.pi() * 0.245)
 
     for {dir, bias, ratio, probability} <- [
-          {:untracked, 0, 0.6, 0.7362055473},
-          {{:precompensated, :adaptive}, 0.4 * angle, 0.1, 0.2363623572}
+          {:untracked, 0, 0.6, 0.6710585531},
+          {{:precompensated, :adaptive}, 0.4 * angle, 0.1, 0.1971377341}
         ] do
       m = model([direction: dir], angle: angle, bias: bias)
       r = row(m, 10, 50.0e-6)

@@ -1,5 +1,6 @@
 mod channel;
 mod detector;
+mod fades;
 mod gamma;
 mod pointing;
 mod prepared;
@@ -62,25 +63,19 @@ fn prepare(config: Config) -> NifResult<(ResourceArc<Model>, f64, f64)> {
         .take()
         .map(|input| input.prepare(&beam, config.sigma, config.policy))
         .transpose()?;
-    let split = channel.as_ref().is_some_and(|ch| ch.random);
+    let split = channel
+        .as_ref()
+        .is_some_and(|ch| ch.random && !ch.is_uplink());
     let policy = if split {
         config.policy / 2.
     } else {
         config.policy
     };
-    // With centered tracking throughout the correction table the
-    // Rayleigh quantile is analytic. Skip the biased Rice table.
-    let centered = config.bias == 0.
-        && config.compensation.1 == 1.
-        && config.compensation.0 >= uplink::MAX_PAA
-        && channel.as_ref().is_some_and(|ch| ch.corrected());
+    // The joint uplink quantile already includes pointing. Only vacuum
+    // and downlink models need a separate Rice allocation table.
+    let uplink = channel.as_ref().is_some_and(|ch| ch.is_uplink());
     let point = Pointing {
-        tables: prepared::Tables::new(
-            &beam,
-            config.sigma,
-            if centered { 0. } else { policy },
-            channel.as_ref().is_some_and(|ch| ch.wander()),
-        ),
+        tables: prepared::Tables::new(&beam, config.sigma, if uplink { 0. } else { policy }),
         survival: pointing::Survival::new(config.bias, config.sigma, config.compensation.1 == 1.),
         beam,
         sigma: config.sigma,

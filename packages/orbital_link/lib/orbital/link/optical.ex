@@ -8,7 +8,7 @@ defmodule Orbital.Link.Optical do
   alias Orbital.Link.Optical.{Channel, Cloud, Native, Sensitivity}
   @pi :math.pi()
   @outputs ~w(received_w background_w required_w margin_db mode_index information_rate_bps static_loss_db mean_loss_db residual_rad fade_probability on_axis_w allocated_loss_db saturated_mask)a
-  @ground ~w(molecular_depth aerosol_depth fried_m isoplanatic_rad rytov_variance log_variance scintillation_index weak_limit core_fraction halo_rad residual_tilt_rad correction_gain correlation regime short_rad long_rad long_m extinction phase anisoplanatic spreading scintillation_allocation near_field large_scale_log_strength small_scale_log_strength)a
+  @ground ~w(molecular_depth aerosol_depth fried_m isoplanatic_rad rytov_variance log_variance scintillation_index weak_limit core_fraction halo_rad residual_tilt_rad correction_gain correlation regime short_rad long_rad long_m extinction phase anisoplanatic spreading scintillation_allocation near_field large_scale_log_strength small_scale_log_strength aperture_log_variance)a
   @angles %{
     ab: %{sun: :b_sun_rad, moon: :b_moon_rad, earth: :b_sunlit_earth_rad},
     ba: %{sun: :a_sun_rad, moon: :a_moon_rad, earth: :a_sunlit_earth_rad}

@@ -15,13 +15,13 @@ pub struct Tables {
     offsets: Vec<f64>,
 }
 impl Tables {
-    pub fn new(beam: &Pattern, s: f64, p: f64, wander: bool) -> Self {
+    pub fn new(beam: &Pattern, s: f64, p: f64) -> Self {
         let mut tables = Self {
             means: vec![],
             scale: 0.,
             offsets: vec![],
         };
-        if s == 0. && !wander {
+        if s == 0. {
             return tables;
         }
         if beam.aperture() {
