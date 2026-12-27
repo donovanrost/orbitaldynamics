@@ -160,9 +160,11 @@ impl<'a> Prepared<'a> {
         self.interval
     }
     pub fn status(&self) -> Status {
-        match self.interval.hold_s {
-            0.0 => Status::Terminal,
-            hold_s => Status::Commanded { hold_s },
+        let hold_s = self.interval.hold_s;
+        if hold_s == 0.0 {
+            Status::Terminal
+        } else {
+            Status::Commanded { hold_s }
         }
     }
     /// Consume this preparation after all fallible evaluation. Terminal

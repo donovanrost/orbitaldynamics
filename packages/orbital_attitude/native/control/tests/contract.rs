@@ -288,3 +288,15 @@ fn invalid_samples_leave_every_bit_untouched() {
         );
     }
 }
+
+#[test]
+fn a_wheelless_model_is_passive_only() {
+    let cfg = Config::new(spec(&[]), LIMIT).unwrap();
+    let mut out = Storage::<0>::seeded();
+    let before = out.bits();
+    assert_eq!(
+        prepare(&cfg, &REST, Demand::OpenLoop(&[]), &[], FULL, out.held()).unwrap_err(),
+        TickError::DemandLength
+    );
+    assert_eq!(out.bits(), before);
+}

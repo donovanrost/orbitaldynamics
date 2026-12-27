@@ -169,14 +169,25 @@ fn allocation_requires_the_prepared_rows_in_order() {
     w[1].allocation = Z;
     w[2].allocation = Y;
     assert_eq!(check(spec(&w)), Err(E::Allocation(1)));
-    let mut tetra = [[1., 1., 1.], [1., -1., -1.], [-1., 1., -1.], [-1., -1., 1.]].map(|v| {
-        let axis = v.map(|x| x / 3_f64.sqrt());
-        Wheel {
-            allocation: axis.map(|x| 0.75 * x),
-            ..wheel(axis)
-        }
+    // acquisition_0.json uses the Gram inverse. Scaling the axes by 3/4
+    // instead would change the last bits of every allocation component.
+    let mut tetra = [[1., 1., 1.], [1., -1., -1.], [-1., 1., -1.], [-1., -1., 1.]].map(|v| Wheel {
+        allocation: v.map(|sign| sign * 0.43301270189221924),
+        rotor_kg_m2: 0.0005,
+        curve: &[(0., 0.04), (400., 0.02)],
+        ..wheel(v.map(|sign| sign * 0.5773502691896258))
     });
-    check(spec(&tetra)).unwrap();
+    let prepared = Spec {
+        inertia_kg_m2: [[12., 0., 0.], [0., 14., 0.], [0., 0., 10.]],
+        ..spec(&tetra)
+    };
+    let cfg = Config::new(prepared, LIMIT).unwrap();
+    for (stored, supplied) in cfg.spec().wheels.iter().zip(&tetra) {
+        assert_eq!(
+            stored.allocation.map(f64::to_bits),
+            supplied.allocation.map(f64::to_bits)
+        );
+    }
     tetra[3].allocation[0] += 1e-6;
     assert_eq!(check(spec(&tetra)), Err(E::Allocation(3)));
 
