@@ -4,6 +4,8 @@ Mix builds the Rust kernel with Rust 1.91 or newer. A run covers a positive dura
 
 See the [tracking baseline](docs/dynamics_baseline.md) for replay fixtures, independent checks and performance budgets.
 
+The [portable sample contract](docs/tick_contract.md) defines validated inputs, held outputs and independent build checks.
+
 ## A spinning bus and a controlled hold
 
 ```elixir

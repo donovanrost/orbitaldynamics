@@ -40,7 +40,8 @@ or change to the supported planner entry points follows from this decision.
   restrict resume to local supported modes. The attitude pilot needs its own
   distributed exercise. Existing study support alone cannot demonstrate it.
 
-Start with a sibling pure crate under the attitude package so Mix ownership,
+The [portable sample contract](../../packages/orbital_attitude/docs/tick_contract.md)
+lives in a sibling pure crate under the attitude package so Mix ownership,
 affected tests and locked Cargo builds stay visible. Compare a shared Cargo workspace
 when a second consumer needs it. Check lockfile ownership, release profiles, CI path
 selection and clean builds before moving code. Respect [package layers](../../packages.exs).

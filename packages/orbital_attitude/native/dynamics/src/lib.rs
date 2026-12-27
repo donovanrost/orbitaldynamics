@@ -7,6 +7,7 @@ mod step;
 use control::{Control, Limits, Wheel};
 use forces::{total, Orbit, Plate};
 use math::*;
+use orbital_attitude_control::{ReferenceRow, REFERENCE_WIDTH};
 use rustler::{Binary, Env, OwnedBinary};
 use step::{State, Stats};
 
@@ -197,7 +198,7 @@ fn integrate<'a>(
         || s.outputs > 1_000_001
         || s.ticks > 1_000_000
         || s.stride == 0
-        || (tracking && (passive || guidance.len() != 80 * (s.ticks + 1)))
+        || (tracking && (passive || guidance.len() != size_of::<ReferenceRow>() * (s.ticks + 1)))
         || (!passive && s.outputs != s.ticks.div_ceil(s.stride) + 1)
         || (environmental && (tape.len() < 176 || !tape.len().is_multiple_of(88)))
         || (!environmental && !tape.is_empty())
@@ -257,7 +258,7 @@ fn integrate<'a>(
                 &m,
                 &s,
                 y,
-                tracking.then(|| read::<10>(&guidance, i)),
+                tracking.then(|| read::<REFERENCE_WIDTH>(&guidance, i)),
                 end - t,
             );
             if tracking && t >= s.settle_s {

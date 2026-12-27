@@ -34,9 +34,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_attitude_control"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_attitude_dynamics"
 version = "0.1.0"
 dependencies = [
+ "orbital_attitude_control",
  "orbital_trajectory",
  "rustler",
 ]

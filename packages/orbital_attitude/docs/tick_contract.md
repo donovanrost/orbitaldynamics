@@ -1,0 +1,153 @@
+# Portable attitude sample contract
+
+The [control crate](../native/control/src/lib.rs) validates a configuration and
+prepares one sample. The [ground controller](../native/dynamics/src/control.rs)
+still evaluates the law in a single dirty-CPU propagation call. The NIF uses the
+contract's reference width and byte count. The [baseline](dynamics_baseline.md)
+remains the comparison standard. No standalone controller, target timing or flight
+suitability has been demonstrated.
+
+## Conventions
+
+Use binary64 SI quantities, radians and a single inertial frame throughout a run.
+Ground uses Earth J2000 or GCRF. An active Hamilton quaternion in scalar-first
+order [w, x, y, z] maps body to inertial by q ⊗ (0, v) ⊗ q*. Both attitudes and
+prepared body wheel axes must have squared norm within 2 × 10⁻¹² of one.
+Validation preserves the supplied signs and components.
+
+| Value | Meaning |
+| --- | --- |
+| Estimate | Body attitude and angular velocity relative to inertial in body axes, rad/s |
+| ReferenceRow | Four attitude components followed by three spatial rate and three spatial acceleration components in inertial axes, rad/s and rad/s² |
+| Feedback | Relative axial momentum h in N m s, in configuration order |
+| Open-loop demand | Requested rotor torque u = dh/dt in N m, in that same order |
+| Interval | Seconds since the previous sample and seconds to hold the new command |
+| Held | Requested body torque, predicted body reaction, requested and limited rotor torques in N m, clip flags and optional trace |
+
+The ground adapter converts profile degrees to radians before packing guidance
+and converts diagnostic errors back to degrees. It supplies body rates to the
+controller. The caller aligns samples, frame and epoch scale before preparation.
+Ground epochs use seconds from J2000 in one scale, with UTC runs split at leap
+seconds. Durations and reference derivatives share that continuous time basis.
+The interface reads no clock and applies no timestamp freshness policy.
+
+## Setup
+
+`Config::new` borrows the wheel array and each curve. Prepare these views once
+when decoding a model. All numbers must be finite. The locked body inertia in
+kg m² is already symmetrized, exactly symmetric and positive definite. As in
+[Motion.Inertia](../lib/orbital/attitude/motion/inertia.ex), divide by the largest
+diagonal and require every principal minor of the second moment matrix
+½ tr(J) I − J to be at least −10⁻¹². This permits planar bodies.
+
+The nominal period T must be positive and normal. Optional tracking gains are
+positive natural frequency ωn in rad/s and positive damping ratio ζ. Require
+ωn T < min(4ζ, 1/ζ) at setup. Tracking needs gains and at least three wheels.
+Open loop needs at least one wheel. Passive simulations skip controller samples.
+
+Each wheel has positive rating and momentum capacity, and nonnegative rotor
+inertia in kg m². Zero inertia denotes missing speed information. A nonempty
+curve requires positive inertia and at least two points from zero speed through
+capacity (last speed times inertia ≥ capacity × (1 − 10⁻¹⁴)). Speeds increase
+strictly and motoring torques are nonnegative and nonincreasing. A curve may
+exceed the separate rating.
+
+Let A have the ordered body axes as columns. For fewer than three wheels require
+zero allocation rows. Otherwise validate rank and the Frobenius condition of
+A Aᵀ (limit 10¹⁰, tested squared with four epsilons of rounding slack). Compare
+each supplied component against the [ground construction](../lib/orbital/attitude/motion/allocation.ex)
+within 2 × 10⁻¹² max(1, |expected|). This uses the orthogonal shortcut or direct
+inverse for three axes and Aᵀ(A Aᵀ)⁻¹ for redundant arrays. Recomputing once
+avoids a fixed identity residual threshold near the conditioning limit. Keep the
+original rows for reproducibility.
+
+`Capacity` bounds wheel count and points **per wheel** independently. Setup scans
+the wheels and curve points. Preparation is linear in wheel count with constant
+auxiliary storage. A target caller chooses limits to fit its own storage and
+timing budget. Ground permits 64 wheels with no fixed curve length limit, one
+million intervals per grid and 512,000,000 history bytes. Grid and history limits
+belong to the adapter. The crate has no allocator, threads, hardware access,
+global mutable state or dependency on execution topology. OTP owns distribution.
+
+## Preparing and consuming a sample
+
+1. Advance simulated momentum in the plant using the preceding limited torque
+   and elapsed time, clamping h + u Δt to ±capacity. Supply this explicitly for
+   truth-fed simulation or pass independent measurements. The controller never
+   advances feedback. Stored momentum is A h. Predicted body reaction is −A u
+   for limited rotor torques, distinct from measured response.
+2. Call `prepare` with the estimate, demand, feedback, interval and caller-owned
+   storage. All wheel slices including any trace must exactly match the wheel
+   count. Initial storage contents are opaque. Reject non-finite inputs, invalid
+   attitudes, unsupported demands and |h| above capacity. Forcing excess momentum
+   back inside capacity in a short hold could exceed the rating. Recovery from
+   sensor errors is a separate policy.
+3. A successful `Prepared` holds exclusive storage borrows. Inspect its inputs
+   and status before consuming it with `into_command_storage`. Only a positive
+   hold grants write access. Errors identify a field or zero-based wheel index
+   and leave every held bit intact. Future evaluation must also check arithmetic
+   failures, including overflow in sums, before publishing any part of a command.
+   Preparation alone cannot guarantee valid computed outputs.
+4. Return a separate `Observation`. For tracking, choose the sign of q* ⊗ qref
+   that makes the first nonzero component positive. Record negation, exact
+   scalar-zero tie, signed vector e, absolute scalar and body rate error Δω
+   (estimate minus reference rotated into current body axes). The caller computes
+   angle 2 atan2(‖e‖, |scalar|) and rate error ‖Δω‖. At a terminal sample refresh
+   these diagnostics and stored momentum while retaining the previous hold.
+5. For each commanded hold, increment each set rating, envelope and momentum
+   flag's count by one and duration by the actual hold, in sample order.
+   Causes may overlap. Accumulate peak absolute limited torque and feedback
+   magnitude separately. An enabled trace records reach speed and envelope bound
+   when the motoring curve was evaluated. Terminal observations contribute no
+   clip increments even if the retained flags are set.
+
+Elapsed time is finite and nonnegative, normally zero at startup. It need not
+equal T or the previous hold and is unused by the present law. Hold time is
+finite from zero through T + 4 × 10⁶ ε T, with ε = 2⁻⁵². On the ground grid,
+each rounded endpoint i T loses at most 10⁶ ε T for i ≤ 10⁶. Rounding duration/T
+to an integer can cost another 10⁶ ε T at the last endpoint. The fourth term
+covers subtraction and rounding slack. Both signed zeros mean observe only.
+Every positive hold, including a subnormal final interval, commands. With
+|h| ≤ cap, the two numerators −cap − h and cap − h straddle zero. Division by a
+positive finite hold cannot produce NaN. Overflow only widens the limiting
+interval to infinity.
+
+## Independent builds
+
+From the repository root with Rust 1.91 or later, run
+
+```sh
+cd packages/orbital_attitude/native/control
+export CARGO_TARGET_DIR="$PWD/../../_build/cargo/control"
+cargo tree --locked --offline
+cargo build --release --locked --offline
+cargo test --locked --offline
+cargo test --release --locked --offline
+```
+
+The standalone rlib uses `no_std`, forbids unsafe code and has no features,
+registry dependencies or dev dependencies. Tests use the host test harness.
+Four [transcribed cases](../native/control/tests/contract/fixtures.rs) exercise
+storage and bookkeeping with recorded outputs. They do not establish controller
+parity. Basic operations use [Rust floating-point semantics](https://rust-lang.github.io/rfcs/3514-float-semantics.html).
+Bit comparisons require round-to-nearest ties-to-even, gradual underflow,
+unchanged operation order and separate rounding of products and sums. Avoid
+fast math and fused substitutions. The ground command and limiting formulas
+need basic arithmetic, comparisons and sign operations. Square roots and atan2
+for diagnostics stay with the caller. No target libm is selected.
+
+The standalone and dynamics crates each commit their own lockfile. Dynamics
+resolves the path dependency under its own lock and retains its thin-LTO,
+single-codegen-unit release profile. From the attitude package, `mix clean` and
+`mix compile` invoke the package compiler and [build helper](../../../tools/build_rust_nif).
+Cargo checks path dependencies and the helper installs only changed bytes.
+The [ExUnit check](../test/control_contract_test.exs) runs the locked offline
+Rust tests when CI selects attitude. Other crates' Rust unit suites have no
+general CI runner. From the root, `tools/test --dry-run` shows the affected
+projects for crate changes and for changes to the shared build helper.
+
+Revisit a [Cargo workspace](https://doc.rust-lang.org/cargo/reference/workspaces.html)
+when another consumer needs a common profile, repeated path-dependency builds
+cost measurable time or independent locks drift. Shared output and a root lock
+would require revisiting Mix clean ownership, cache keys, release profiles and
+affected selection across packages.
