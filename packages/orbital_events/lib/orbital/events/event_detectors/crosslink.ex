@@ -69,7 +69,8 @@ defmodule Orbital.Events.EventDetectors.Crosslink do
               :b_az_acceleration,
               :a_el_acceleration,
               :b_el_acceleration
-            ], do: "rad/s2"
+            ],
+       do: "rad/s2"
 
   defp units(_), do: "rad"
 
