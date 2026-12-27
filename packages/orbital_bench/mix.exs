@@ -54,6 +54,8 @@ defmodule OrbitalBench.MixProject do
     do: [
       "lib",
       "test/support",
+      "dev/support",
+      Path.expand("../orbital_attitude/test/support/baseline", __DIR__),
       Path.expand("../orbital_campaign/test/support", __DIR__),
       Path.expand("../orbital_contacts/test/support", __DIR__),
       Path.expand("../orbital_governance/test/support", __DIR__),
