@@ -541,8 +541,9 @@ for eight workers, 365 days and a ten-second step.
   Downlinks accept `scintillation: :weak` (default),
   `scintillation: {:extended_rytov, :lognormal}` or
   `scintillation: {:extended_rytov, :gamma_gamma}`. At low elevations
-  use extended lognormal for a first estimate and compare gamma-gamma
-  when sizing a fade reserve. Both extended choices require a downlink.
+  use extended lognormal for a first estimate. Both extended choices
+  require a downlink and share the same SI. Comparing the two shapes
+  alone misses the [low-elevation SI error](#low-elevation-downlink-margins).
 * `rytov_variance` is the point Rytov variance R. The default downlink applies
   a profile-weighted annular pupil filter and a lognormal
   intensity law. It has no saturation mechanism. Only this weak law sets
@@ -583,7 +584,11 @@ for eight workers, 365 days and a ten-second step.
   elevation, and integrates exponential log pointing loss for centered
   Gaussian jitter. Other beams or offsets use Rice survival quadrature. Scalar
   `terms` and `terms_db` separate extinction, phase, anisoplanatism,
-  short-term spreading, pointing and scintillation allocation.
+  short-term spreading, pointing and scintillation allocation. For
+  low-elevation outage studies, also vary the scintillation strength
+  as in the [10° sensitivity check](#low-elevation-downlink-margins).
+  The union bound assumes valid marginal probabilities and cannot
+  compensate for a biased atmospheric model.
 
 **Downlink pupil averaging.** The receiver's `obscuration` ε is the ratio
 of secondary to primary diameter. It changes collecting area and the spatial
@@ -669,15 +674,51 @@ new default gives 1% fade depths of 3.43 and 1.33 dB at 10° and 20°,
 within the [reported ranges](https://elib.dlr.de/191905/1/Analysis_PSI_Fading_Margin_20220825_preprint.pdf)
 of 2.4–6.0 and 1.0–2.8 dB.
 
-In [plane-wave checks](dev/wave_optics/README.md#downlink-validation-results)
-at 10°, the extended point prediction was low. For a clear 40 cm
-pupil, simulated and predicted pupil-to-point ratios were 0.126 and
-0.147 for HV. In the strong case they were 0.068 and 0.037, compounding
-the point deficit into a more than fourfold underestimate of pupil SI.
-Both simulated point estimates had low statistical power. Validate
-low-elevation margins with site data.
+#### Low-elevation downlink margins
 
-**Uplink model and diagnostics.** The phase-only, far-field approximation
+At 10° and 1550 nm, both extended
+laws underestimated fluctuations in [plane-wave simulations](dev/wave_optics/README.md#saturation-at-low-elevation).
+The development cases below give simulated / modeled SI for a point
+and a clear 40 cm receiver. A is pupil SI divided by point SI. The last
+columns give lognormal fade depths below mean power for the **pupil**.
+
+| Profile | Point SI | Pupil SI | A | 1% depth from model | 1% depth from wave SI | Extra reserve |
+|---|---:|---:|---:|---:|---:|---:|
+| Sea-level HV 5/7 (R = 1.54) | 1.77 / 0.887 | 0.220 / 0.131 | 0.124 / 0.147 | 3.81 dB | 4.93 dB | 1.12 dB |
+| Strong ground layer (R = 5.04) | 3.13 / 1.205 | 0.206 / 0.0444 | 0.066 / 0.037 | 2.20 dB | 4.78 dB | 2.58 dB |
+
+For HV the high modeled A partly offsets the point error. For the
+seven-layer strong profile the model also averages away too much
+power variation. Its lowest layer has vertical integrated Cn² of
+1.73 × 10⁻¹¹ m^(1/3) at 198 m. These comparisons use the same discrete
+slant paths for the wave and analytical calculations. Fluctuations
+from separated layers compound. The uniform-path point formula and
+a tested single-screen alternative both underestimate that effect.
+
+Separate checks at 8–12° used new seeds and profiles or elevations.
+The 10° cases use seven layers with half the strong ground strength
+at 1550 nm, or the weaker ground profile at 850 nm. The last column
+again applies to the clear 40 cm pupil.
+
+| Profile | R | Point SI, wave / model | Pupil SI, wave / model | Extra 1% reserve |
+|---|---:|---:|---:|---:|
+| HV 8°, 1550 nm | 2.31 | 2.632 / 1.034 | 0.326 / 0.161 | 1.74 dB |
+| HV 12°, 1550 nm | 1.11 | 1.236 / 0.750 | 0.150 / 0.102 | 0.72 dB |
+| Half strength 10°, 1550 nm | 3.02 | 3.100 / 1.110 | 0.211 / 0.0698 | 2.07 dB |
+| Weaker ground 10°, 850 nm | 2.98 | 3.135 / 1.107 | 0.199 / 0.102 | 1.34 dB |
+
+To stress-test a similar link, increase the required margin by the
+last column for the stated case and recompute service. The calculation
+uses v = ln(1 + SI) and depth 10[v/2 − Φ⁻¹(p)√v]/ln(10) dB with
+p = 0.01 allocated entirely to atmospheric fading. For split allocations
+use the atmospheric share of p. These are sensitivity examples under a
+common lognormal assumption. They establish neither a measured outage
+tail nor a general reserve for other sites, pupils or fade laws.
+Validate critical margins with site data.
+
+#### Uplink model and diagnostics
+
+The phase-only, far-field approximation
 uses Kolmogorov screens with infinite outer scale and a beacon at infinity.
 For pupil baseline ρ and layer displacement s = slant distance × point-ahead
 angle, each layer contributes D(r) = 2.91 k² Cn² ds |r|^(5/3), k = 2π/λ.

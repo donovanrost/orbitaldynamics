@@ -436,3 +436,177 @@ For the clear 40 cm pupil, dividing by point SI gives 0.126 / 0.147
 for HV and 0.068 / 0.037 for strong. The point deficit dominates
 the HV discrepancy. The strong case also has about 1.8 times too much
 averaging. These decompositions inherit the uncertainty of the points.
+
+### Saturation at low elevation
+
+To repeat the 1550 nm plane-wave check, build the example in release mode.
+For each of `hv` and `strong`, run the following with the same seed.
+
+```sh
+cargo build --release --example downlink
+target/release/examples/downlink hv 10 512 0.004 1152 7 622731 moments > fine.csv 2> fine.info
+target/release/examples/downlink hv 10 256 0.008 768 7 622731 moments > coarse.csv
+target/release/examples/downlink hv 10 512 0.008 768 7 622731 moments > wide.csv
+python3 downlink_stats.py fine.csv
+python3 downlink_stats.py fine.csv --inner
+python3 downlink_stats.py coarse.csv --paired fine.csv
+python3 downlink_stats.py coarse.csv --paired wide.csv
+```
+
+In `moments` mode each row holds the first and second raw moments for
+each receiver in the order above, then the same pairs for a smaller
+interior. Use every pixel in the central ±384 mm square for the point
+and a 7 × 7 lattice of pupil centres 128 mm apart. The inner check uses
+±128 mm and 3 × 3 centres. The NumPy script pools moments before taking
+ratios, uses the common prefix of paired draws and estimates uncertainty
+across draws. Overlapping pupils and neighbouring pixels within a draw
+are correlated. A is pupil SI divided by point SI.
+
+| Profile | Point SI | 5 cm SI | 20 cm SI | 40 cm SI | A at 40 cm |
+|---|---:|---:|---:|---:|---:|
+| HV | 1.770 | 1.235 | 0.527 | 0.220 | 0.124 |
+| HV, two log SE | 0.023 | 0.035 | 0.024 | 0.029 | 0.021 |
+| Strong | 3.133 | 1.154 | 0.473 | 0.206 | 0.066 |
+| Strong, two log SE | 0.017 | 0.034 | 0.024 | 0.029 | 0.020 |
+
+The table uses clear pupils. The 2.048 m window leaves 0.768 m from the
+centre to the start of the guard. Mean point intensity was 0.999 and
+1.022 respectively, and 1.008 and 0.998 on the wider grid. The largest
+absolute log shifts across point, pupils and ratios were 0.059 for
+doubling the window, 0.031 for halving pitch and 0.056 for the inner
+check. The strong 4 to 2 mm comparison (128 draws, 1024²) shifted point
+SI by −0.015 in log units. Increasing subharmonic depth from 10 to 14
+(`moments,depth=14`, 128 coarse draws) moved all log estimates by less
+than 0.008. Small resolved changes remain within the 10% comparison
+tolerance. Sampling errors alone do not bound grid bias.
+
+Use `paired` and `refined` on the coarse grid for 384 draws to compare
+14 and 28 HV slabs. The coarse phase sums each pair of child fields
+at the original centroid. The refined path propagates between their
+separately integrated centroids. Point and clear 40 cm log SI changed
+by +0.003 and −0.006. For discrete strong layers, `moments,half` splits
+each vacuum step in two without adding guards or turbulence. Eight
+draws agreed to roundoff.
+
+#### Single-screen cross-check
+
+[Goodman and Narayan, equations 7–10 and Appendix B](https://arxiv.org/pdf/astro-ph/0509192)
+give the Gaussian phase-screen fourth moment and its weak and strong
+limits. Set the frequency separation to zero. In units of the Fresnel
+radius √(z/k), let D(s) = U |s|^(5/3) and B = [D(s+q) + D(s−q)]/2 − D(s).
+The spectrum is the two-dimensional Fourier transform in s of
+exp(−D(q) + B). Remove the mean spike and integrate the term linear
+in B analytically. Its spectrum is the weak spectrum times exp(−D(q)).
+The remaining terms retain the nonlinear scattering on this screen.
+
+`screen_integral.py` integrates the residual in polar coordinates using
+Gauss–Legendre panels in q|s|, angular cosine quadrature and a smooth
+radial cutoff. It restores the leading oscillatory contribution at
+|s| = q lost to the cutoff. The analytic weak integral fixes
+R = 0.7729362 U. This avoids rounding the two related constants
+independently. No empirical fit enters the calculation.
+
+Use Python with NumPy 2 and SciPy. The first two commands print R,
+point SI, the leading strong limit 1 + 0.476 U^(−2/5), then clear and
+30% obscured SI for each of 5, 20 and 40 cm. The asymptote applies
+only at large U. The optional archive stores first and higher orders
+per unit log spatial frequency for 81 log-spaced R values in [0.01, 20].
+The comparison interpolates those spectra with a cubic spline in ln R.
+It evaluates the extended formula directly at the same discrete nodes,
+without the library’s elevation interpolation.
+
+```sh
+python3 screen_integral.py
+python3 screen_integral.py --refine
+python3 screen_integral.py --table /tmp/screen.npz
+python3 screen_integral.py --compare /tmp/screen.npz fine.info
+python3 -m unittest test_downlink
+target/release/examples/downlink thin:4 10 512 0.004 256 7 182149 moments > single.csv
+python3 downlink_stats.py single.csv
+```
+
+The normalized weak integral was 0.999960. Weak pupil factors agreed
+with direct integration to 0.002% on the test pupils. Increasing the
+radial order from 6 to 8, angular samples from 64 to 88, cutoff from
+80 to 96 and doubling the q grid changed integrated SI by less than
+0.002%. At R = 1,000 the point integral was 1.0291 against 1.0271
+asymptotically. At R = 1.5, 4 and 10 the point integrals were 1.137,
+1.497 and 1.325. Use `thin:1.5`, `thin:4` and `thin:10` to place one
+screen at the same 1,140 m slant distance. At R = 10 the 4 mm clear
+40 cm error of 0.099 in ln SI exceeded ln(1.10). At 2 mm (1024²,
+512 draws) it fell to 0.007. All three point and 18 pupil comparisons
+then passed within 10% or two standard errors.
+
+#### Separated layers
+
+For an offline comparison, select one screen location with probability
+rᵢ/R, where rᵢ is the layer's contribution to R. Give that screen the
+entire R. Since each realization group has unit ensemble mean, average
+the single-screen spectra with these probabilities. For each screen
+integrate against the squared annular filter at its own Fresnel scale.
+This recovers the layered weak limit and is invariant to splitting a
+coincident layer. It cannot describe propagation between layers.
+
+At 10° the mixture predicted point SI of 1.156 for HV and 1.473 for
+strong, and clear 40 cm SI of 0.167 and 0.063. The following independent
+profile runs use 256 draws at 4 mm with seed 182149. The HV split is
+at 800 m above ground. `double` keeps only the strong ground layer and
+the 9,050 m layer. `uniform:R` places 16 equal-strength screens at the
+midpoints of equal intervals over 30 km, normalized to the specified R.
+The smaller window lost substantial mean irradiance for the strongest
+uniform cases, so they are useful for checking boundary sensitivity.
+
+| Screen group | Point SI | Clear 40 cm SI |
+|---|---:|---:|
+| `hvlow` | 0.280 | 0.00146 |
+| `hvupper` | 1.241 | 0.218 |
+| `ground` | 1.510 | 0.0122 |
+| `upper` | 0.917 | 0.206 |
+| `double` | 2.035 | 0.0757 |
+
+The strong ground screen dominates R but the upper group alone
+accounts for nearly as much 40 cm SI as the entire path. Point
+fluctuations compound across separated layers. Multiplying independent
+group intensities would give point SI of 3.81, above the simulated
+3.13. The simple product also depends on the chosen grouping.
+
+#### Independent profile and elevation checks
+
+We fixed the single-screen mixture before these runs. Each used 384
+draws at 4 mm on 512², with the first 192 seeds repeated on 256² and
+512² at 8 mm. `day` halves the integrated strength of the lowest
+strong layer. `850` keeps the weak layered profile. All four used the
+same nine pupils as the 10° development runs. Mean I is the point
+mean relative to unit incident intensity. SI pairs give wave / mixture.
+
+| Profile | Elevation | Seed | Mean I | Point SI | Clear 40 cm SI |
+|---|---:|---:|---:|---:|---:|
+| hv | 8° | 510843 | 0.986 | 2.632 / 1.388 | 0.326 / 0.222 |
+| hv | 12° | 510844 | 0.996 | 1.236 / 0.929 | 0.150 / 0.122 |
+| day | 10° | 510845 | 1.023 | 3.100 / 1.475 | 0.211 / 0.101 |
+| 850 | 10° | 510846 | 0.978 | 3.135 / 1.472 | 0.199 / 0.132 |
+
+Across the four profiles, mean absolute ln error fell from 0.875 to
+0.606 for point SI and from 0.785 to 0.472 for pupils. Only 1/4 points
+and 13/36 pupils met the factor-of-1.5 target, below the required two
+thirds in each group. The current extended model passed 0/4 and 2/36.
+On the earlier high-site simulation the qualified pupil error increased
+from 0.039 to 0.055, exceeding the allowed increase of 0.01.
+
+Published comparisons are diagnostic only. For the two low-site 847 nm
+pupil-to-point ratios, mean absolute ln error improved from 0.945 to
+0.915. The mixture gave 0.104 and 0.031 against approximately 0.20 and
+0.10. For the high-site 1.016 m and 26 cm pupil sessions, errors fell
+from 0.523 to 0.461 and 0.181 to 0.153 respectively. These gains did
+not meet the separate simulation requirements. The library retains
+the extended model. See the [fade reserve examples](../../README.md#low-elevation-downlink-margins).
+
+A supplementary check repeated the first 256 draws at 4 mm on 1024²
+for cases whose mean point intensity differed from unity by more
+than 2%. The wider window gave mean intensities of 1.014 and 1.001
+for `day` and `850`, with maximum absolute log shifts of 0.040 and
+0.076 respectively. On the original strong case a 0.135 shift for
+a small pupil prompted extending the comparison to 768 pairs. Mean
+intensity was then 0.998, point SI 2.998 and clear 40 cm SI 0.202.
+The largest absolute log shift was 0.061. The tables retain the
+original estimates so the scoring sample stays fixed.
