@@ -1,5 +1,5 @@
 defmodule Orbital.Events.Crosslink.Model do
-  @moduledoc "Checked crosslink declarations. Distances in km, time in seconds and angles in radians."
+  @moduledoc false
   alias Orbital.Foundation.{Arguments, Quaternion}
   @pi :math.pi()
   @doc "Declare the reference ellipsoid, optional margins and endpoint terminals."

@@ -237,7 +237,7 @@ defmodule Orbital.Events.CrosslinkTest do
              %{start_binding: [:a_sun], end_binding: [:b_field]}
            ] = result.windows
 
-    m = C.new!(left: @g ++ [paa: 0.0005], right: @g ++ [paa: 0.0005])
+    m = C.new!(left: @g ++ [paa: 0.00001], right: @g ++ [paa: 0.00001])
 
     s =
       C.sample(
@@ -283,5 +283,34 @@ defmodule Orbital.Events.CrosslinkTest do
     assert_in_delta coarse.a_sun_rad, direct.a_sun_rad, 1.0e-10
     assert_in_delta coarse.a_moon_rad, direct.a_moon_rad, 1.0e-10
     assert_in_delta coarse.clearance_km, direct.clearance_km, 1.0e-7
+  end
+
+  test "edge bindings follow bracket sign changes even with a smaller positive acceleration residual" do
+    a = C.track(C.pack([{0, 7000, 0, 0, 0, 0, 0}, {1, 7000, 0, 0, 0, 0, 0}]))
+    b = C.track(C.pack([{0, 7100, 0, 0, 1, 0, 0}, {1, 7101, 0, 0, 1, 0, 0}]))
+    opts = [minimum: 100.25, left: @g ++ [accelerations: {1.0e-9, 1}]]
+    model = C.new!(opts)
+    [w] = C.scan(model, a, b, @sky, time_tolerance_s: 1.0).windows
+    assert w.start_binding == [:minimum]
+    assert w.end_binding == [:span]
+    s = sample(track({7000, 0, 0}), track({7100.5, 0, 0}), opts)
+    assert s.binding == [:a_az_acceleration]
+    assert_in_delta s.margin, 1.0e-6, 1.0e-15
+    s = sample(track({7000, 0, 0}), track({7100.5, 0, 0}), [scales: [minimum: 1.0e6]] ++ opts)
+    assert s.binding == [:minimum]
+    assert s.margin == 2.5e-7
+    assert_raise ArgumentError, fn -> C.new!(scales: [minimum: 0]) end
+    # The near endpoint is on the radial ray at a height of 721.863 km.
+    m = C.new!(height: 722.113, minimum: 100.75)
+
+    [w] =
+      C.scan(
+        m,
+        b,
+        C.track(C.pack([{0, 7200.5, 0, 0, 2, 0, 0}, {1, 7202.5, 0, 0, 2, 0, 0}])),
+        @sky
+      ).windows
+
+    assert w.start_binding == [:line_of_sight, :minimum]
   end
 end

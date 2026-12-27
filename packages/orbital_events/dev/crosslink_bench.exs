@@ -84,7 +84,7 @@ defmodule CrosslinkBench do
           max_evaluations: 100_000
         )
 
-      length(hd(r["results"])["events"])
+      {r["scan_epoch_count"], r["function_evaluation_count"], length(hd(r["results"])["events"])}
     end)
     |> IO.inspect()
   end

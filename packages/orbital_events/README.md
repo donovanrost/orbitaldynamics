@@ -305,7 +305,7 @@ pass = C.scan(model, a, b, sky, acquisition_s: 5, merge_gap_s: 2,
   decodes by zero-based index and maps the missing sentinel −1e300 to nil.
   A and B correspond to left and right. The optional `blocked` flag is 1
   inside Earth, where negative `clearance_km` is a sign proxy only.
-* Windows contain geometric start/end seconds, binding lists (empty at
+* Windows contain geometric start/end seconds, binding lists (`[:span]` at
   clipped span edges), status and usable start. A gap strictly shorter than
   `merge_gap_s` after acquisition retains lock. Outages remain between
   separate intervals. Otherwise the next interval pays `reacquisition_s`
@@ -327,8 +327,13 @@ to the link. Its nearest normal lifts to the supporting point on the body.
 Clamp to the segment and subtract `height` (default 0 km, nil disables).
 Inside Earth a scaled-radius proxy joins continuously at zero. Endpoints
 must be outside the body and distinct. Optional `minimum` and `maximum`
-bound range. Each signed margin is normalized by one of its native units
-(km, rad, rad/s or rad/s²). The smallest governs, with ties within 1e-12.
+bound range. Scalar `margins` retain native units. The composite divides by 1000 km for
+lengths, 0.0001 rad for point-ahead, 1 rad for other angles, 0.01 rad/s
+for rates and 0.001 rad/s² for accelerations. Override these positive
+scales with e.g. `scales: [line_of_sight: 80]`. The smallest dimensionless
+margin governs, with ties within 1e-12. Scalar root bindings approximate
+the limiting constraint at the returned time. Packed edge lists instead
+record every margin changing sign across the final time bracket.
 See `C.constraints/0` for names.
 
 For A to B, let u point to B, ρ be range and c be 299792.458 km/s.
@@ -358,7 +363,7 @@ elevation, maximum elevation}. No cable history or flip branches.
 `rates` and `accelerations` are absolute {azimuth, elevation} limits.
 At a pole azimuth and derivatives are unavailable. Derivatives include
 frame rotation and angular acceleration. Orbital frames assume two-body
-motion. Cartesian acceleration defaults to central gravity with
+motion. Compose fixed orbital-frame offsets into the mount rotation. Cartesian acceleration defaults to central gravity with
 `mu: 398600.4418` km³/s². Neglected oblateness can contribute roughly
 3e-5 km/s² per LEO endpoint, with larger angular sensitivity near keyholes
 and at small range. Supply accelerations and poses for perturbed trajectories.
@@ -377,3 +382,6 @@ overstate clearance by over 40° in the example constellation.
 Run `mix run dev/crosslink_bench.exs` for the year and fleet timings,
 `mix run dev/crosslink_accuracy.exs` for table errors and
 `mix run dev/crosslink_limb.exs` for the independent surface sweep.
+
+The [independent timing check](dev/orekit/README.md) includes the reference
+crossing times, regeneration harness and comparison command.

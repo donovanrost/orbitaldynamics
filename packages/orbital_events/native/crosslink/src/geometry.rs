@@ -77,6 +77,14 @@ pub fn clearance(r: V, b: V, u: V, length: f64, p: V, a: f64, polar: f64) -> Opt
     let q = sub(r, mul(u, along));
     let y = if l > 1e-13 { dot(q, perp) / l } else { 0. };
     let (h, ns) = ellipse((dot(q, q) - y * y).max(0.).sqrt(), y, a, e2 * l * l);
+    if h <= 0. {
+        // The infinite line penetrates, but the finite segment missed.
+        return Some(
+            ellipse(norm(cross(r, p)), z, a, e2)
+                .0
+                .min(ellipse(norm(cross(b, p)), w, a, e2).0),
+        );
+    }
     // Lift the silhouette normal to the supporting point on the ellipsoid.
     let foot = -e2 * ns * l * v - along;
     if (0. ..=length).contains(&foot) {

@@ -40,14 +40,6 @@ impl Sample {
     pub fn minimum(&self) -> f64 {
         self.margins.iter().copied().fold(f64::INFINITY, f64::min)
     }
-    pub fn bindings(&self) -> Vec<usize> {
-        let m = self.minimum();
-        self.margins
-            .iter()
-            .enumerate()
-            .filter_map(|(i, v)| ((v - m).abs() <= 1e-12).then_some(i))
-            .collect()
-    }
 }
 fn gravity(s: State, mu: f64) -> V {
     s.acc.unwrap_or_else(|| mul(s.r, -mu / norm(s.r).powi(3)))

@@ -14,7 +14,10 @@ fn sample(
     a: Track,
     b: Track,
     table: Table,
-) -> NifResult<(Vec<f64>, Vec<Option<f64>>, Vec<usize>)> {
+) -> NifResult<(Vec<f64>, Vec<Option<f64>>)> {
+    if a.0.len() != 56 || b.0.len() != 56 {
+        return Err(Error::BadArg);
+    }
     let (t, x) = state(a, 0)?;
     let (u, y) = state(b, 0)?;
     if t != u {
@@ -24,7 +27,6 @@ fn sample(
     Ok((
         s.data.to_vec(),
         s.margins.map(|v| v.is_finite().then_some(v)).to_vec(),
-        s.bindings(),
     ))
 }
 
@@ -86,8 +88,20 @@ fn scan<'a>(
                     let f = (at - start) / h;
                     model.evaluate(
                         at,
-                        interpolate(p, x, h, f),
-                        interpolate(q, y, h, f),
+                        if at == start {
+                            p
+                        } else if at == t {
+                            x
+                        } else {
+                            interpolate(p, x, h, f)
+                        },
+                        if at == start {
+                            q
+                        } else if at == t {
+                            y
+                        } else {
+                            interpolate(q, y, h, f)
+                        },
                         sky(table, at)?,
                         false,
                         false,
@@ -106,7 +120,17 @@ fn scan<'a>(
                     }
                 }
                 let at = lo + (hi - lo) * 0.5;
-                edges.push((at, pass, evaluate(at)?.bindings()));
+                // Compare the two bracket ends, never the smallest numeric
+                // residual at the midpoint. Several margins may switch together.
+                let left = evaluate(lo)?.margins;
+                let right = evaluate(hi)?.margins;
+                let ids = left
+                    .iter()
+                    .zip(right)
+                    .enumerate()
+                    .filter_map(|(i, (a, b))| ((*a >= 0.) != (b >= 0.)).then_some(i))
+                    .collect();
+                edges.push((at, pass, ids));
             }
         } else {
             initial = pass

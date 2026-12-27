@@ -35,23 +35,43 @@ defmodule Orbital.Events.EventDetectors.Crosslink do
         with {:ok, b} <- Geometry.secondary(other, state) do
           t = Epoch.to_seconds(state.epoch)
           {{aa, pa}, {ab, pb}} = aux.(state, b)
+
+          unless byte_size(aa) in [0, 24] and byte_size(ab) in [0, 24] and
+                   byte_size(pa) in [0, 80] and byte_size(pb) in [0, 80],
+                 do: raise(ArgumentError, "expected one auxiliary row per endpoint")
+
           a = Crosslink.track(Rows.pack(state, t), aa, pa)
           b = Crosslink.track(Rows.pack(b, t), ab, pb)
           evaluate(model, a, b, sky, key)
         end
       end,
       [
-        units: if(key in [:line_of_sight, :minimum, :maximum], do: "km", else: "normalized"),
+        units: units(key),
         assumptions: %{
           "secondary" => Source.describe(other),
           "constraint" => Atom.to_string(key),
           "geometry" => "simultaneous_inertial_segment",
           "radii_km" => [model.a, model.b],
-          "minimum_height_km" => model.height
+          "minimum_height_km" => model.height,
+          "margin_scales" => Map.new(model.scales, fn {id, v} -> {Atom.to_string(id), v} end)
         }
       ] ++ Keyword.put_new(opts, :condition, :nonnegative)
     )
   end
+
+  defp units(:usable), do: "normalized"
+  defp units(key) when key in [:line_of_sight, :minimum, :maximum], do: "km"
+  defp units(key) when key in [:a_az_rate, :b_az_rate, :a_el_rate, :b_el_rate], do: "rad/s"
+
+  defp units(key)
+       when key in [
+              :a_az_acceleration,
+              :b_az_acceleration,
+              :a_el_acceleration,
+              :b_el_acceleration
+            ], do: "rad/s2"
+
+  defp units(_), do: "rad"
 
   defp evaluate(model, a, b, sky, key) do
     s = Crosslink.sample(model, a, b, sky)

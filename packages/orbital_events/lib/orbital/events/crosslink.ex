@@ -13,7 +13,30 @@ defmodule Orbital.Events.Crosslink do
              [:clearance_km, :blocked]
   @ids [:line_of_sight, :minimum, :maximum] ++
          for(end_id <- [:a, :b], name <- @limits, do: String.to_atom("#{end_id}_#{name}"))
-  defdelegate new!(opts), to: Model
+  @doc "Build a checked declaration with optional per-constraint normalization scales."
+  def new!(opts) do
+    {overrides, opts} = Keyword.pop(opts, :scales, [])
+    scales = Map.new(@ids, fn key -> {key, default_scale(key)} end)
+
+    scales =
+      Enum.reduce(overrides, scales, fn {id, x}, acc ->
+        unless id in @ids, do: raise(ArgumentError, "unknown scale")
+        Map.put(acc, id, Arguments.positive!(x, "margin scale"))
+      end)
+
+    Map.put(Model.new!(opts), :scales, scales)
+  end
+
+  defp default_scale(id) when id in [:line_of_sight, :minimum, :maximum], do: 1000.0
+  defp default_scale(id) when id in [:a_paa, :b_paa], do: 1.0e-4
+  defp default_scale(id) when id in [:a_az_rate, :a_el_rate, :b_az_rate, :b_el_rate], do: 0.01
+
+  defp default_scale(id)
+       when id in [:a_az_acceleration, :a_el_acceleration, :b_az_acceleration, :b_el_acceleration],
+       do: 0.001
+
+  defp default_scale(_), do: 1.0
+
   def columns, do: @columns
   def constraints, do: @ids
 
@@ -43,16 +66,22 @@ defmodule Orbital.Events.Crosslink do
 
   @doc "Evaluate one pair of single-row tracks. Missing angles are nil."
   def sample(model, a, b, sky) do
-    {data, values, indices} = Native.sample(model, a, b, sky)
+    {data, values} = Native.sample(model, a, b, sky)
     margins = Enum.zip(@ids, values) |> Map.new() |> Map.reject(fn {_, v} -> is_nil(v) end)
+
+    normalized =
+      for id <- @ids, v = Map.get(margins, id), do: {id, v / Map.fetch!(model.scales, id)}
+
+    minimum = normalized |> Enum.map(&elem(&1, 1)) |> Enum.min()
 
     Map.merge(Map.new(Enum.zip(@columns, data), fn {k, v} -> {k, decode(v)} end), %{
       margins: margins,
-      binding: names(indices),
-      margin: Enum.min(Map.values(margins))
+      binding: for({id, v} <- normalized, abs(v - minimum) <= 1.0e-12, do: id),
+      margin: minimum
     })
   end
 
+  defp names([]), do: [:span]
   defp names(indices), do: Enum.map(indices, &Enum.at(@ids, &1))
   defp decode(-1.0e300), do: nil
   defp decode(v), do: v
