@@ -139,7 +139,10 @@ defmodule OrbitalDynamics.OpticalCrosslinkTest do
   end
 
   defp compare(links, caps, opts, sink) do
-    plan = Network.assign(links, caps, opts)
+    compare(Network.assign(links, caps, opts), links, caps, opts, sink)
+  end
+
+  defp compare(plan, links, caps, opts, sink) do
     exact = Network.assign(Enum.map(links, &Network.resolve/1), caps, opts)
     assert plan.links == exact.links
     assert Enum.to_list(Network.timeline(plan)) == Enum.to_list(Network.timeline(exact))
@@ -189,34 +192,55 @@ defmodule OrbitalDynamics.OpticalCrosslinkTest do
     geometry = C.new!(height: 80, maximum: 8500)
     m = budget()
 
-    for trial <- 1..16 do
-      tracks =
-        for i <- 1..7,
-            into: %{},
-            do: {"s#{i}", track(7000 + 100 * i, :rand.uniform() * 1.5, :rand.uniform() * 2, 60)}
+    coverage =
+      for trial <- 1..16 do
+        tracks =
+          for i <- 1..7,
+              into: %{},
+              do: {"s#{i}", track(7000 + 100 * i, :rand.uniform() * 1.5, :rand.uniform() * 2, 60)}
 
-      links = candidates(geometry, tracks, sky, m)
-      caps = Map.new(tracks, fn {id, _} -> {id, %{optical: :rand.uniform(5) - 1, rf: 1}} end)
+        links = candidates(geometry, tracks, sky, m)
+        caps = Map.new(tracks, fn {id, _} -> {id, %{optical: :rand.uniform(5) - 1, rf: 1}} end)
 
-      weights =
-        for {id, _, _, _, _, _} <- links, into: %{}, do: {id, Enum.random([0, 1, 1, 1.25, 2])}
+        weights =
+          for {id, _, _, _, _, _} <- links, into: %{}, do: {id, Enum.random([0, 1, 1, 1.25, 2])}
 
-      pairs = for {_, a, b, _, _, _} <- links, :rand.uniform() < 0.7, do: {b, a}
+        pairs = for {_, a, b, _, _, _} <- links, :rand.uniform() < 0.7, do: {b, a}
 
-      opts = [
-        weights: weights,
-        fixed: if(rem(trial, 3) == 0, do: pairs),
-        acquisition_s: Enum.at([0, 5, 75, 12000], rem(trial, 4)),
-        rf_acquisition_s: trial,
-        bonus_ratio: rem(trial, 3) * 0.05,
-        bonus_bps: rem(trial, 2) * 1.0e7,
-        switch_penalty_bps: trial * 1000,
-        concurrency: 1 + rem(trial, 3)
-      ]
+        opts = [
+          weights: weights,
+          fixed: if(rem(trial, 3) == 0, do: pairs),
+          acquisition_s: Enum.at([0, 5, 75, 12000], rem(trial, 4)),
+          rf_acquisition_s: trial,
+          bonus_ratio: rem(trial, 3) * 0.05,
+          bonus_bps: rem(trial, 2) * 1.0e7,
+          switch_penalty_bps: trial * 1000,
+          concurrency: 1 + rem(trial, 3)
+        ]
 
-      rf = Network.link("down", "s1", "g", :rf, [{0, 12000, 1.0e6, 0.02}])
-      compare([rf | links], Map.put(caps, "g", %{rf: 1}), opts, "g")
-    end
+        rf = Network.link("down", "s1", "g", :rf, [{0, 12000, 1.0e6, 0.02}])
+        calls = :counters.new(length(links), [])
+
+        tracked =
+          Enum.with_index(links, 1)
+          |> Enum.map(fn {link, i} ->
+            f = elem(link, 5)
+
+            put_elem(link, 5, fn spans ->
+              :counters.add(calls, i, 1)
+              f.(spans)
+            end)
+          end)
+
+        limits = Map.put(caps, "g", %{rf: 1})
+        plan = Network.assign([rf | tracked], limits, opts)
+        # Capture assignment alone, before chain diagnostics can request more windows.
+        counts = for i <- 1..length(links), do: :counters.get(calls, i)
+        compare(plan, [rf | links], limits, opts, "g")
+        counts
+      end
+
+    assert Enum.any?(coverage, fn calls -> 0 in calls and Enum.max(calls) > 1 end)
   end
 
   defp constellation(planes) do

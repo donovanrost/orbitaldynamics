@@ -21,11 +21,11 @@ defmodule Orbital.Contacts.NetworkTest do
   defp edge(a, b, rate, delay), do: N.link(a <> b, a, b, :optical, [{0, 100, rate, delay}])
 
   # Exercise the sweep independently of geometry and detector arithmetic.
-  defp candidate(id, a, b, ceiling, spans, rows) do
+  defp candidate(id, a, b, ceiling, spans, rows, notify \\ false) do
     buf = for {s, e} <- spans, into: <<>>, do: <<s::float-native, e::float-native>>
 
     resolve = fn requested ->
-      send(self(), {:resolved, id, requested})
+      if notify, do: send(self(), {:resolved, id, requested})
 
       selected =
         for {s, e, _, _} = row <- rows,
@@ -39,16 +39,145 @@ defmodule Orbital.Contacts.NetworkTest do
     {id, a, b, :optical, {buf, ceiling * 1.0, 0.0}, resolve}
   end
 
+  defp random_candidate(id, a, b) do
+    {spans, _} =
+      Enum.map_reduce(1..4, 0, fn _, prev ->
+        start = prev + Enum.random([0, 0, 1, 3])
+        stop = start + Enum.random([0, 4, 8, 12])
+        {{start, stop}, stop}
+      end)
+
+    rows =
+      for {s, e} <- spans, t <- s..(e - 1)//2, :rand.uniform() < 0.8 do
+        {t, t + 2, Enum.random([2, 5, 10, 10]), :rand.uniform(4) * 0.001}
+      end
+
+    candidate(id, a, b, 10, spans, rows)
+  end
+
+  test "random support, ties, gaps and preemption match the fully resolved sweep" do
+    :rand.seed(:exsss, {14, 72, 19})
+
+    counts =
+      for trial <- 1..300 do
+        nodes = Enum.take(~w(a b c d e f g h), 3 + :rand.uniform(5))
+        caps = Map.new(["ground" | nodes], &{&1, %{optical: :rand.uniform(4) - 1, rf: 1}})
+        candidates = for a <- nodes, b <- nodes, a < b, do: random_candidate(a <> b, b, a)
+        calls = :counters.new(length(candidates), [])
+
+        tracked =
+          Enum.with_index(candidates, 1)
+          |> Enum.map(fn {link, i} ->
+            f = elem(link, 5)
+
+            put_elem(link, 5, fn spans ->
+              :counters.add(calls, i, 1)
+              f.(spans)
+            end)
+          end)
+
+        rf = N.link("rf", "a", "ground", :rf, [{0, 60, 100, 0.1}])
+        # Exact and bounded keys can tie in either id order.
+        exact =
+          N.link(if(rem(trial, 2) == 0, do: "0", else: "z"), "b", "c", :optical, [
+            {0, 8, 10, 0.2},
+            {8, 25, 2, 0.1}
+          ])
+
+        weights =
+          for {id, _, _, _, _, _} <- candidates,
+              into: %{},
+              do: {id, Enum.random([0, 0.7, 1, 1, 1, 2])}
+
+        fixed = for {_, a, b, _, _, _} <- candidates, :rand.uniform() < 0.75, do: {b, a}
+
+        opts = [
+          weights: weights,
+          fixed: if(rem(trial, 3) == 1, do: fixed),
+          acquisition_s: Enum.random([0, 0, 1, 2, 4, 12, 60]),
+          rf_acquisition_s: :rand.uniform(3) - 1,
+          bonus_ratio: Enum.random([0, 0.1, 0.5]),
+          bonus_bps: Enum.random([0, 1, 2]),
+          switch_penalty_bps: Enum.random([0, 1]),
+          concurrency: Enum.at([1, 2, 4], rem(trial, 3))
+        ]
+
+        plan = N.assign([rf, exact | tracked], caps, opts)
+        skipped = Enum.count(1..length(candidates), &(:counters.get(calls, &1) == 0))
+        eager = N.assign([rf, exact | Enum.map(candidates, &N.resolve/1)], caps, opts)
+        assert Enum.to_list(N.timeline(plan)) == Enum.to_list(N.timeline(eager))
+
+        for id <- Map.keys(plan.ids), d <- [:ab, :ba] do
+          assert N.segments(plan, id, d) == N.segments(eager, id, d)
+        end
+
+        for _ <- 1..4 do
+          route = [Enum.random(tl(nodes)), "a", "ground"]
+          t = :rand.uniform(50) - 1
+          assert N.chain(plan, route, "rf", t, 3) == N.chain(eager, route, "rf", t, 3)
+        end
+
+        {skipped, length(candidates)}
+      end
+
+    skipped = Enum.sum_by(counts, &elem(&1, 0))
+    total = Enum.sum_by(counts, &elem(&1, 1))
+    assert skipped > total / 4 and skipped < total * 0.95
+  end
+
+  test "a long run of contenders for the last terminal survives the batch postponement limit" do
+    links =
+      for i <- 1..80 do
+        candidate(
+          Integer.to_string(i),
+          "a",
+          "b",
+          10,
+          [{0, 10}],
+          if(i == 80, do: [{0, 10, 10, 1}], else: [])
+        )
+      end
+
+    for k <- [2, 4] do
+      plan = N.assign(links, limits(~w(a b), 1), concurrency: k)
+      assert N.segments(plan, "80") == [{0.0, 10.0, 10.0, 1.0}]
+
+      assert Enum.to_list(N.timeline(plan)) ==
+               Enum.to_list(
+                 N.timeline(N.assign(Enum.map(links, &N.resolve/1), limits(~w(a b), 1)))
+               )
+    end
+  end
+
   test "equal keys, touching support, held score drops and a skipped tail" do
     a =
-      candidate("a", "u", "v", 10, [{0, 1}, {1, 20}], [
-        {0, 1, 10, 2},
-        {1, 10, 10, 3},
-        {10, 20, 2, 4}
-      ])
+      candidate(
+        "a",
+        "u",
+        "v",
+        10,
+        [{0, 1}, {1, 20}],
+        [
+          {0, 1, 10, 2},
+          {1, 10, 10, 3},
+          {10, 20, 2, 4}
+        ],
+        true
+      )
 
     b = N.link("b", "u", "w", :optical, [{0, 20, 10, 1}])
-    c = candidate("c", "v", "w", 8, [{2, 9}, {12, 20}, {21, 22}], [{2, 9, 8, 2}, {12, 20, 8, 3}])
+
+    c =
+      candidate(
+        "c",
+        "v",
+        "w",
+        8,
+        [{2, 9}, {12, 20}, {21, 22}],
+        [{2, 9, 8, 2}, {12, 20, 8, 3}],
+        true
+      )
+
     rf = N.link("rf", "w", "g", :rf, [{0, 40, 100, 1}])
     links = [c, b, a, rf]
     caps = limits(~w(u v w g), 1)
