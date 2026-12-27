@@ -15,7 +15,8 @@ defmodule AttitudeSummary do
           vms =
             for batch <- group do
               [cold, a, b, c] = Enum.map(batch["runs"], &measure/1)
-              %{cold: cold, warm: reduce([a, b, c], &median/1)}
+              peaks = reduce(Enum.map(batch["runs"], & &1["rss_bytes"]), &Enum.max/1)
+              %{cold: cold, warm: reduce([a, b, c], &median/1), vm_peak: peaks}
             end
 
           {mode, reduce(vms, fn runs -> reduce(runs, &stats/1) end)}

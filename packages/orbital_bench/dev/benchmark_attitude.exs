@@ -2,6 +2,12 @@ defmodule AttitudeMemory do
   def measure(pools, fun) do
     targets = Enum.uniq([node() | Enum.map(pools, &node/1)])
     pids = Enum.map(targets, &:erpc.call(&1, System, :pid, []))
+    # Drop unreachable reference-counted results from previous batches outside the timer.
+    for target <- targets do
+      processes = :erpc.call(target, Process, :list, [])
+      :ok = :erpc.call(target, Enum, :each, [processes, &:erlang.garbage_collect/1])
+    end
+
     first = sample(pids)
     sampler = Task.async(fn -> collect(pids, first, 1) end)
     result = fun.()

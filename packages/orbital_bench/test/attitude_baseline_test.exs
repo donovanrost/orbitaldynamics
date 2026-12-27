@@ -15,7 +15,15 @@ defmodule Orbital.Bench.AttitudeBaselineTest do
   end
 
   test "local supervised acquisitions repeat in index order" do
-    assert batch(:local) == batch(:local)
+    digests = batch(:local)
+    assert digests == batch(:local)
+
+    if System.get_env("ATTITUDE_EXACT") == "1" do
+      for {digest, index} <- Enum.with_index(digests) do
+        file = "../orbital_attitude/test/fixtures/dynamics_baseline/acquisition_#{index}.json"
+        assert digest == :json.decode(File.read!(file))["output"]["sha256"]
+      end
+    end
   end
 
   @tag :integration
