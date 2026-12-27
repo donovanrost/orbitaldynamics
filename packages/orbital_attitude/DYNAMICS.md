@@ -2,6 +2,8 @@
 
 Mix builds the Rust kernel with Rust 1.91 or newer. A run covers a positive duration in seconds. Use an Earth J2000 or GCRF frame and a continuous interval in one epoch scale. Split UTC runs at leap seconds. The orbit and guidance sources must match the initial frame, centre and time scale. All data comes from the caller or local providers.
 
+See the [tracking baseline](docs/dynamics_baseline.md) for replay fixtures, independent checks and performance budgets.
+
 ## A spinning bus and a controlled hold
 
 ```elixir
@@ -87,7 +89,7 @@ At each tick the controller transforms reference rate and acceleration to curren
 
 The first nonzero quaternion component is made positive, including a deterministic half-turn tie. Perfect state knowledge is assumed. Disturbances are left uncompensated. Reference acceleration switches take effect on the next tick. The command is held for one tick, shortened at the final epoch. Defaults are 1 s, ωn = 0.2 rad/s and ζ = 1. For resolution aim for ωn T ≤ 0.2. The linearized sampled double-integrator stability check requires 0 < ωn T < min(4ζ,1/ζ). Nonlinear convergence under saturation is not guaranteed.
 
-Tracking needs three independent axes. Allocation uses the unique inverse or a minimum-norm pseudoinverse for redundant wheels. Requested rotor torque is −A⁺τ. The rated cap applies in either direction. An optional non-increasing motoring curve covers zero through capacity. Supply axial `rotor_kg_m2` or derive it from capacity divided by `max_speed_rad_s`. Evaluate the curve at the greatest speed reachable in the commanded direction under rated demand and capacity during the hold. This includes a reversal through zero. Pure braking retains rated torque. Finally limit the rate to keep h within capacity for the entire hold. Wheel momentum advances exactly under that constant rate. Clipping counts and durations describe prevented demand, including overlapping causes. They do not measure residence at a hard stop. These are ideal net torques. The model omits drive losses, friction, electrical power, unloading, jerk, flex, sensors and measured settling.
+Tracking needs three independent axes. Allocation uses the unique inverse or a minimum-norm pseudoinverse for redundant wheels. Requested rotor torque is −A⁺τ. The rated cap applies in either direction. An optional non-increasing motoring curve covers zero through capacity. Supply axial `rotor_kg_m2` or derive it from capacity divided by `max_speed_rad_s`. Evaluate the curve at the greatest speed reachable in the commanded direction under the requested torque after clamping it to the rating, subject to capacity during the hold. This includes a reversal through zero. Pure braking retains rated torque. Finally limit the rate to keep h within capacity for the entire hold. When capacity binds, the reduced torque applies for the entire hold. Wheel momentum advances exactly under that constant rate. Clipping counts and durations describe prevented demand, including overlapping causes. They do not measure residence at a hard stop. These are ideal net torques. The model omits drive losses, friction, electrical power, unloading, jerk, flex, sensors and measured settling.
 
 ## Accuracy, limits and results
 

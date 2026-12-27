@@ -1,0 +1,221 @@
+# Attitude tracking baseline
+
+Use this reference before changing the controller or its adapter. It covers the public
+[ground propagation path](../DYNAMICS.md) through the dirty-CPU NIF. No target timing,
+fault recovery or flight suitability follows from a loopback run.
+
+## Reproduce the traces
+
+The [corpus](../test/fixtures/dynamics_baseline/) contains 51 JSON files (245,103 bytes).
+[Case definitions](../test/support/dynamics_corpus.ex) prepare the model, including wheel
+axes and allocation rows. The [shared generator](../test/support/baseline/scenarios.ex)
+defines the 7,000 km circular source and 16 independent 300 s acquisitions with diagnostics
+off. For index i, start at 7301927 + i, iterate x = 48271 x mod 2147483647 ten times
+and map to (−1,1). The first three values set the target rotation vector (120° scale),
+the next three set spatial rate (1°/s), and four set wheel momentum (0.1 N m s).
+The generated parameters, final states, summaries and fingerprints are committed.
+
+From the repository root, after fetching package dependencies, run
+
+```sh
+tools/test --jobs 1 --only-changed orbital_attitude -- test/dynamics_baseline_test.exs test/dynamics_oracle_test.exs test/dynamics_test.exs test/disturbances_test.exs
+tools/test --jobs 1 --only-changed orbital_bench -- --include integration test/attitude_baseline_test.exs
+```
+
+Use `ATTITUDE_EXACT=1` for comparison to the recorded binary fingerprints on the pinned
+build. Set `ATTITUDE_RESIDUALS=1` to print analytic maxima in the attitude test log.
+To regenerate intentionally at the reference revision, run
+`(cd packages/orbital_attitude && MIX_ENV=test mix run -e 'Orbital.Attitude.Baseline.Corpus.write()')`.
+Review the diff before replacing a reference. Preserve the seed, index and first differing row.
+
+### Replay contract
+
+Epochs are UTC seconds from J2000 in Earth inertial J2000 axes. Short successes use
+1 s output and control grids, default solver settings and diagnostics on. The scalar-first
+active Hamilton quaternion rotates body to inertial. Profile rates are spatial degrees/s.
+Guidance records the actual packed reference in spatial rad/s and rad/s². Tracking defaults
+to 0.2 rad/s natural frequency and unit damping. Unspecified initial wheel momenta are zero.
+
+Use the row's body rate, quaternion and wheel momenta in declared order. Momentum has
+already advanced and been clamped for the previous hold. Compute stored momentum as
+A h. Compute elapsed time and hold length from consecutive relative grid offsets,
+including the exact duration at the end. Elapsed starts at zero. The terminal row has
+zero hold, recomputes tracking errors and retains the preceding command, request,
+applied torque and reaction without incrementing clip counters. Passive rows have no
+controller calls. The half-turn tie selects the first nonzero component positive.
+Both reference signs and an initial sign flip are recorded. Near ties use π ± 10⁻⁶ rad.
+Rating, envelope, momentum and sampled gain cases straddle their limits. Gain equality
+raises. The tiny final hold clips momentum over approximately one microsecond.
+
+Failures distinguish exceptions (module and message), returned error atoms and provider
+unknowns. Examples include invalid wheel inputs, orbit rows, solar geometry, a leap
+second, ambiguous attitude spacing, exhausted steps, underflow and the history byte guard
+before allocation. Allocation failure and numerical overflow are unsafe or nonportable
+to provoke. Internal invalid-grid and raw NIF input guards are outside the public contract.
+BEAM floats cannot directly supply NaN or infinity. Standalone validation needs separate tests.
+
+### Comparisons
+
+Require exact indexes, shapes, order, epochs, error outcomes, sample counts, half-turn
+branch, clip decisions, counts and clipped durations. Same-build repetitions and placements
+must match bitwise, including integrator counts. SHA-256 covers deterministic external term
+encoding of the result with timings removed. Scientific output excludes placement and
+attempt metadata. Across math profiles, treat adaptive step counts and hashes as information.
+
+For controller-only replay require bitwise command, requested and applied wheel torque
+and reaction given identical inputs (including prepared allocation), operation order,
+binary64 round-to-nearest-even, gradual underflow and no fast math or contraction.
+The torque computation uses basic arithmetic. See [Rust floating point](https://doc.rust-lang.org/std/primitive.f64.html)
+and [LLVM contraction flags](https://llvm.org/docs/LangRef.html#fast-math-flags).
+Establish these conditions on each new target or document differences and use the
+continuous bounds below with all discrete decisions exact. Angle and rate diagnostics
+use atan2 and square root. No cross-host bitwise plant agreement is assumed.
+
+For each continuous component require |actual − reference| ≤ floor + 10⁻⁹ |reference|.
+For rotations check both squared norms within 2 × 10⁻¹² of unity and require
+2 atan2(‖vector(d)‖, |scalar(d)|) ≤ 10⁻¹⁰ rad for relative quaternion d. This handles
+opposite output signs and small angles. Preserve input signs in the tie tests.
+
+| Observable | Absolute floor |
+| --- | ---: |
+| Body and reference rates, reference acceleration | 10⁻¹⁰ rad/s or rad/s² |
+| Spatial profile rate, tracking angle and rate error, including summary | 10⁻⁸ deg/s or deg |
+| Body and wheel torques, including disturbance and peak | 10⁻¹¹ N m |
+| Momentum, margins, residual and impulse | 10⁻¹⁰ N m s |
+| Locked energy | 10⁻¹⁰ J |
+| Wheel speed | 10⁻⁷ rad/s |
+| Norm defect | 10⁻¹² |
+| Other continuous durations | 10⁻¹² s |
+
+### Independent checks
+
+The [analytic tests](../test/dynamics_oracle_test.exs) recompute reaction as −A u and
+allocation as −A⁺τ, with identity for orthogonal axes and A⁺ = ¾ Aᵀ for the unit
+tetrahedron. The limiter checks rated magnitude, speed envelope at demand-limited reach
+and remaining capacity over the entire hold. For example, starting at 0.14 N m s,
+0.03 N m for one second reaches 170 rad/s before curve limiting, giving 0.026 N m.
+Reconstruct inertial momentum R(q)(Jω + A h), the axial bias impulse and constant-h
+torque-free energy ½ωᵀJω. Existing coning, triaxial and libration tests remain independent anchors.
+
+For principal-axis spin-up and tracking, use the known open-loop request or
+τ = J[2ωn² sin((target − θ)/2) − 2ζωn ω] with the positive half-turn tie.
+Apply the wheel limits to −τ. With applied rotor torque u, advance
+θ by ω dt − u dt²/(2J), ω by −u dt/J and h by u dt. This checks both saturated and
+unsaturated tracking without a numerical integrator. Measured maximum absolute residuals
+were 5.56 × 10⁻¹⁷ N m, 1.26 × 10⁻¹² N m s, 9.36 × 10⁻¹⁵ J,
+2.48 × 10⁻¹⁵ rad and 3.47 × 10⁻¹⁸ rad/s (rounded up).
+
+Clip causes per tick are inferred and checked against aggregate counts and durations.
+A test-only step trace should expose the actual flags, sign choice, error vector,
+reach speed, envelope bound and diagnostic increments. A solver trace would be needed
+for in-hold stored momentum, step sizes, accept/reject sequence and per-step defect.
+Measure isolated controller cost in a standalone replay once the step is available.
+
+## Ground performance reference
+
+The numerical source revision was 3e68c29b26d80658c85986c51905c548d6323214,
+the measured harness c6d68a54ecf279a062adc2c6804a7f3d0581fac4 and the corpus
+01592cb6804ea31faf299c42e839e4afd6bb34f0. The controller and plant are identical
+in these revisions. The host was an M1 Pro, eight physical and logical cores,
+16 GiB RAM, macOS 26.6.2 arm64. OTP 29.0.5, Elixir 1.20.4, rustc 1.100.0
+(0ef1bc386) and cargo 1.100.0 (3acc79c0c) were used. Rust versions are observations,
+not target pins. Release NIF builds used thin LTO and one codegen unit.
+
+| SHA-256 | Value |
+| --- | --- |
+| Dynamics Cargo.lock | `755211134dcb3cbd8ca54729edd66c8fa88f7117ef33d1b9125aa00ddb06b0f7` |
+| Attitude test dynamics.so | `2cb88b0cb0deb6f02b99fdd35da8eeadb56729f0b2f06c27ecbb6735165d66fe` |
+| Benchmark dynamics.so | `7f1baf19d6e2f0a0dc3770f94de54fcf43bedf266ce53eecc71cfa04c057b666` |
+
+Run each measurement serially from the benchmark package. Use a fresh output directory.
+
+```sh
+cd packages/orbital_bench
+export MIX_ENV=test ERL_FLAGS='+S 8:8 +SDcpu 8'
+mix compile
+out=$(mktemp -d)
+for r in 1 2 3; do
+  for w in W1 W2 W3 W4; do
+    for mode in local peers; do
+      if [ "$mode" = peers ] && [ "$w" = W1 ]; then continue; fi
+      mix run --no-compile dev/benchmark_attitude.exs "$mode" "$w" "$out/$w-$mode-$r.json" || exit 1
+    done
+  done
+done
+elixir dev/summarize_attitude.exs "$out"/*.json
+```
+
+W1 is one disturbed nadir day with diagnostics off. W2 uses 64 such days at uniformly
+spaced orbital phases. W3 uses 1,024 seeded 300 s acquisitions. W4 returns full
+diagnostics for eight disturbed days. All day runs use the [moving reference model](../bench/dynamics.exs)
+and 86,400 one-second holds. Each worker builds its inputs from the work item.
+The [harness](../../orbital_bench/dev/support/attitude_baseline.ex) checks revision,
+generator and NIF identity up front and uses supervised tasks, eight fixed lanes locally
+or four per loopback peer. The coordinator has eight normal and eight dirty CPU
+schedulers, each peer four of each. Each active job makes one coarse dirty call.
+One job per lane can be in flight. Full results are retained until ordered verification.
+There are no retries. A failed task, mismatched index, missing result or bad digest
+invalidates the batch. Worker loss and incompatible-build injection remain separate trials.
+
+Each fresh VM runs the first batch cold after application and pool startup, followed by
+three warm batches. Report the median of three VM warm medians and their range.
+Cold wall is the median of the three first batches. Latency spans dispatch through receipt,
+excluding time waiting for a lane. p99 is nearest rank (maximum for fewer than 100 jobs).
+Every ordered scientific digest matched across all 84 batches within its workload.
+Both peers returned equal shares of each distributed batch.
+
+| Workload | Cold wall ms (range) | Warm wall ms (range) | Scenarios/s | p99 ms | Peak RSS MiB, coordinator / peers | Simultaneous MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| W1 local | 213 (212–213) | 203 (200–204) | 4.94 | 199 | 209 | 209 |
+| W2 local | 2668 (2632–2694) | 2655 (2650–2673) | 24.1 | 330 | 657 | 657 |
+| W2 peers | 2817 (2807–2868) | 2790 (2779–2818) | 22.9 | 346 | 559 / 224 / 223 | 961 |
+| W3 local | 101 (100–104) | 87 (87–92) | 11764 | 0.930 | 247 | 247 |
+| W3 peers | 174 (171–175) | 141 (140–142) | 7241 | 1.425 | 216 / 94 / 94 | 403 |
+| W4 local | 692 (654–699) | 679 (671–685) | 11.8 | 366 | 926 | 926 |
+| W4 peers | 814 (785–844) | 745 (740–750) | 10.7 | 443 | 727 / 559 / 591 | 1819 |
+
+Warm stage totals below are milliseconds summed across jobs, except aggregation, which is
+coordinator wall time for ordering and digest verification. Concurrent times overlap.
+Tape and guidance include source evaluation and packing. Kernel includes scheduling,
+Rustler conversion and integration. Assembly constructs the public result. Residual is
+dispatch round trip less worker elapsed time (including scenario construction and hashing).
+It includes scheduling and transfer and cannot isolate pure network time. External term
+format (ETF) sizes cover work items and indexed scientific results with digests, excluding
+timing, placement and distribution framing. Local sizes describe equivalent payloads.
+
+| Workload | Tape | Guidance | Kernel | Assembly | Residual | Aggregation | Input / result bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| W1 local | 2.93 | 113 | 79.0 | 0.058 | 0.050 | 3.91 | 17 / 5531323 |
+| W2 local | 299 | 11561 | 5889 | 4.28 | 8.73 | 241 | 1088 / 354004672 |
+| W2 peers | 246 | 12301 | 5936 | 5.72 | 306 | 262 | 1088 / 354004672 |
+| W3 local | 0 | 131 | 279 | 0.79 | 73.3 | 19.9 | 24832 / 21429532 |
+| W3 peers | 0.004 | 184 | 274 | 1.24 | 389 | 24.8 | 24832 / 21429532 |
+| W4 local | 36.0 | 1375 | 996 | 2.02 | 1.46 | 303 | 168 / 282026136 |
+| W4 peers | 32.5 | 1438 | 992 | 3.28 | 400 | 305 | 168 / 282026136 |
+
+Guidance took about twice the summed NIF time on W2. W3 paid a larger fraction of wall
+time for distribution. W4 spent about 305 ms verifying the returned data on the coordinator.
+These loopback results do not predict a cross-host speedup. RSS comes from one ps call
+over all BEAM PIDs before each batch and then after each 20 ms wait plus sampling overhead.
+Shared pages count repeatedly and short spikes can be missed, especially on W3.
+
+## Candidate verdict
+
+Remeasure the reference and candidate on the same host with matching workload, build
+profile and concurrency. Alternate their order in fresh VM pairs. Compare warm medians
+within each pair and first calls separately. Apply each gate by workload and placement.
+
+* Kernel µs/scenario and wall time/scenario must each be ≤ 1.10 times baseline.
+* p99 and cold batch wall must each be ≤ 1.25 times baseline.
+* Per-process and simultaneous peak RSS must each be ≤ 1.10 times baseline plus 32 MiB.
+* Require identical ETF sizes or an explanation of each change.
+
+At five pairs pass a metric if every pair is within budget. Fail if the median ratio
+exceeds budget. Otherwise extend to ten pairs and require both a passing median and at
+least eight passing pairs. For RSS subtract the allowance from candidate bytes before
+forming the ratio. A noisy reference overrides the verdict. Leave the gate open if the
+sample standard deviation of repeat VM medians divided by their mean exceeds half the
+fractional margin (5% for kernel, wall and RSS, 12.5% for latency and cold wall).
+In this sample W3 local kernel (6.2%), W1 and W2 local RSS (6.0%, 24.7%) and W4 peer
+topology coordinator and second worker RSS (7.8%, 15.6%) exceeded that rule. Recheck
+these on the paired host. These measurements establish a baseline only.

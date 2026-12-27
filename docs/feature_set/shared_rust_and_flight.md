@@ -93,7 +93,7 @@ compile alone establishes neither timing nor suitability for flight.
 
 | Stage | Required evidence before proceeding |
 | --- | --- |
-| Baseline | Freeze deterministic inputs, current outputs and independent analytic cases. Declare numerical tolerances per observable and benchmark budgets before comparing candidates. Record hardware, toolchain, workload, repetitions, variance and memory measurement method. |
+| [Baseline](../../packages/orbital_attitude/docs/dynamics_baseline.md) | Freeze deterministic inputs, current outputs and independent analytic cases. Declare numerical tolerances per observable and benchmark budgets before comparing candidates. Record hardware, toolchain, workload, repetitions, variance and memory measurement method. |
 | Extraction | Build the library without Erlang. Run existing [dynamics tests](../../packages/orbital_attitude/test/dynamics_test.exs) and compare per-tick replay across the old path, new adapter and standalone caller. Preserve errors, output shapes and supported configuration range. |
 | Distributed trial | Compare identical cases locally and on at least two distinct BEAM worker nodes. Vary chunk size, concurrency and completion order. Inject worker loss and build mismatch. Report throughput, peak per-node and aggregate memory, transfer volume and tail latency against baseline. |
 | Closed loop | Replace direct truth with timestamped simulated measurements. Inject delayed, missing, stale and invalid samples and actuator clipping. Verify deterministic status, command suppression under the declared invalid-input policy and replay from the recorded inputs. |
