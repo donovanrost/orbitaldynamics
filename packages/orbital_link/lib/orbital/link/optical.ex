@@ -190,7 +190,7 @@ defmodule Orbital.Link.Optical do
     })
   end
 
-  defp db(0.0), do: :negative_infinity
+  defp db(value) when value == 0, do: :negative_infinity
   defp db(value), do: 10 * :math.log10(value)
 
   @doc "Integrate usable windows and optionally return native f64 diagnostic columns."

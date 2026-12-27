@@ -1,5 +1,7 @@
 # orbital_link
 
+See [optical crosslinks](#optical-crosslinks) for directed space-to-space laser budgets.
+
 Compute reciprocal antenna gain, polarization coupling and point-geometry budgets for a fixed one-way downlink mode. Gain is absolute in dBi. A pointing or polarization loss is a positive quantity in dB.
 
 For scheduled uplink reception and downlink transmission see the [transceiver guide](../orbital_mission_analysis/docs/mission_planning/transceiver.md).
@@ -288,3 +290,166 @@ allocated contacts for one spacecraft on a common clock and emits their usable
 half-open intervals. Supply seconds since J2000 on the recorder horizon's time
 scale when constructing the contact. Each rate includes framing through the
 declared net bits per symbol, so playback efficiency is 1.0.
+
+## Optical crosslinks
+
+`Orbital.Link.Optical` evaluates one directed, far-field vacuum link. Prepare
+once per terminal pair and operating policy. The packed kernel requires
+Rust 1.91 or later. This example runs in `orbital_dynamics`, where both
+the link and [geometry](../orbital_events/README.md#optical-crosslinks)
+packages are available.
+
+```elixir
+Code.require_file("../orbital_events/dev/crosslink_support.exs")
+alias Orbital.Events.Crosslink, as: C
+alias Orbital.Link.Optical, as: O
+
+tx = %{power_w: 0.3, beam: {:aperture, 0.08, 0.2, 1.1}, efficiencies: %{optics: 0.7}}
+rx = %{diameter_m: 0.08, obscuration: 0.2, efficiencies: %{optics: 0.7},
+       signal_efficiencies: %{coupling: 0.8}, fov_rad: 0.0005, filter_nm: 1,
+       bodies: %{sun: {0.00465, 300}, moon: {0.0045, 0.01}, earth: 0.1}}
+link = %{wavelength_m: 1.55e-6, bias_rad: 2.0e-6, sigma_rad: 2.0e-6,
+         compensation: {:tracking, 0.0001, 0}}
+modes = for rate <- [1.0e9, 10.0e9] do
+  %{channel_bps: rate, net_fraction: 0.8, detector: :homodyne_bpsk,
+    quantum_efficiency: 0.8, ber: 1.0e-9, coding_db: 0, implementation_db: 4}
+end
+m = O.prepare(tx, rx, link, modes, %{jitter: :mean, margin_db: 1})
+a = CrosslinkExample.track(CrosslinkExample.orbit(0, 0))
+b = CrosslinkExample.track(CrosslinkExample.orbit(1.2, 0.2))
+keys = Enum.uniq(O.columns(m, :ab) ++ O.columns(m, :ba))
+scan = C.scan(CrosslinkExample.model(), a, b, CrosslinkExample.sky(1),
+              columns: keys, acquisition_s: 5)
+outbound = O.evaluate(m, scan, direction: :ab, columns: [:margin_db, :information_rate_bps])
+inbound = O.evaluate(m, scan, direction: :ba)
+{O.budget(m, C.at(scan, 0)), C.at(outbound, 0), inbound.windows}
+```
+
+All numbers above are illustrative. Prepare the reverse direction separately
+when its hardware differs. A plain map also works. Supply `count` and a
+`columns` map of native-endian f64 binaries with that many entries. Times
+(`time_s`) increase strictly, `range_km` is positive and `paa_rad` is the
+transmit-to-apparent-beacon separation. Include the receiving endpoint's
+angles for enabled bodies. Configure a geometry terminal there so the scan
+computes those angles. A missing sunlit Earth angle (−1e300 packed, nil
+scalar) means darkness. Supply sorted, nonoverlapping `windows` with
+`start_s`, `end_s`, `usable_start_s` and `status` as in the geometry scan.
+Use an empty list for samples alone. Scalar `budget/3` takes one decoded
+geometry row and an optional direction, defaulting to `:ab`.
+
+### Power and pointing
+
+The on-axis power is transmit watts times both gains, the named efficiencies
+and (λ/4πR)² with R in metres. The channel factor is unity. Each efficiency
+map contains linear factors in (0,1]. Receiver `efficiencies` include the
+filter and common optics. `signal_efficiencies` cover tracking, polarization
+and coupling that affect only the signal. Receive gain is (πD/λ)²(1−γ²).
+The scalar result includes `terms` and `terms_db` (watts become dBW),
+the named factors, beam divergence and per-mode thresholds and margins.
+Zero power in dBW is `:negative_infinity`.
+
+* `{:aperture, diameter_m, obscuration, truncation}` uses diameter ratio
+  γ for the central stop and α = aperture radius / Gaussian waist radius
+  (0.05–2.5, γ ≤ 0.9). Power is specified before truncation. On-axis gain
+  is (πD/λ)² · 2(exp(−γα·γα)−exp(−α²))²/α². The normalized annular
+  diffraction integral uses πD sin θ/λ and a sampled main lobe with zero
+  power past its first null. No sidelobe credit is taken. See Klein and
+  Degnan, [Optical antenna gain I](https://ntrs.nasa.gov/citations/19740057847).
+* `{:gaussian, divergence_rad}` uses a 1/e² intensity **half-angle** θ,
+  gain 8/θ² and relative intensity exp(−2β²/θ²). The aperture model also
+  reports its numerical 1/e² half-angle.
+* `:none` leaves the whole point-ahead angle uncompensated.
+  `{:fixed, offset_rad}` applies a preset along the instantaneous direction.
+  `{:tracking, limit_rad, scale_error}` clips the angle at the limit and
+  multiplies by 1−scale_error. The absolute residual adds to `bias_rad`
+  in worst-case alignment to form β.
+* Combine independent jitter sources in quadrature for `sigma_rad` per
+  axis. Isotropic Gaussian jitter gives a Rician radial error, Rayleigh
+  for zero bias. `:mean` uses mean intensity, including bias. For a
+  Gaussian beam this is θ²/(θ²+4σ²) · exp(−2β²/(θ²+4σ²)).
+  `{:fade, p}` uses intensity at the radial quantile exceeded with
+  probability p (1e-9 through 0.5). Zero jitter is deterministic.
+  Static, mean and allocated losses are alternative totals. Never add
+  them together. Loss diagnostics and negative margins saturate at
+  300 dB of attenuation before planning reserve.
+
+### Background and sensitivity
+
+`bodies` can be empty. Sun and Moon values are {angular radius in radians,
+spectral radiance in W m⁻² sr⁻¹ nm⁻¹}. Earth takes radiance alone.
+Multiply by clear area, filter width in nm, common throughput and occupied
+solid angle. `fov_rad` is the cone half-angle. Sun and Moon use two-circle
+overlap in the small-angle plane. The unsigned nearest sunlit Earth angle
+cannot resolve partial coverage, so any intersection fills the field.
+This conservative step can be missed on a coarse grid. Radiance is uniform.
+Phase, occultation and off-axis scatter are omitted. Optional `background_w`
+adds a constant detector-plane optical background.
+
+Supply 1–16 modes in strictly increasing order of delivered rate
+(`channel_bps * net_fraction`). Thresholds are average incident signal
+watts at the detector. Apply `implementation_db` minus empirical
+`coding_db` once, both nonnegative. A measured coded threshold normally
+sets both to zero. Analytic models take `ber` from 1e-12 to 0.1 and a
+quantum efficiency. The supported `detector` values are
+
+* `:homodyne_bpsk`, `:heterodyne_bpsk` and `:dpsk`. For n detected
+  photons per channel bit the respective error rates are erfc(√(2n))/2,
+  erfc(√n)/2 and exp(−n)/2. These assume local oscillator shot noise
+  dominates and neglect background.
+* `{:apd_ook, params}` uses equiprobable bits and Gaussian noise.
+  Supply fixed `gain` M, `ionization_ratio` k, primary `dark_a`,
+  output current noise density `thermal_a_sqrt_hz`, linear on/off
+  `extinction_ratio` > 1 and `bandwidth_ratio` (electrical bandwidth
+  divided by channel bit rate). The excess factor is kM+(1−k)(2−1/M).
+  The Q equation includes signal, background and dark shot noise in both
+  states and independent thermal noise.
+* `{:counting, m, dark_hz}` uses Poisson counts. Choose 1 for equiprobable
+  OOK with the optimal integer threshold or a power of two from 2 to 1024
+  for M-PPM with random ties. One PPM symbol carries log₂ M channel bits
+  over M equal slots. BER is SER · M/(2(M−1)). See Vilnrotter et al.,
+  [Two-Element Optical Array Receiver Field Demonstration, p. 13](https://ipnpr.jpl.nasa.gov/progress_report/42-165/165G.pdf#page=13).
+  The maximum background including dark counts must fit 32 counts/slot,
+  assuming all enabled bodies fill the field together. Preparation bounds
+  the Poisson sums and tabulates thresholds against background.
+* `{:curve, watts}` or `{:curve, [{background_w, required_w}, ...]}`
+  uses measured sensitivity. Supply increasing background values from
+  zero through the maximum, with positive nondecreasing required watts.
+  Interpolation is linear in watts. No BER or quantum efficiency is needed.
+
+### Capacity and diagnostics
+
+By default only windows are returned as populated results. Request
+`columns: :all` or a subset of `received_w`, `on_axis_w`, `background_w`,
+`required_w`, `margin_db`, `mode_index` (zero-based), `information_rate_bps`,
+`static_loss_db`, `mean_loss_db`, `allocated_loss_db`, `residual_rad` and
+`fade_probability`. Samples describe the entire grid, including blocked
+times. Only the windows authorize potential delivery.
+
+The fastest mode with received power after allocated pointing loss at least
+its threshold plus planning reserve wins. Failure reports the slowest mode
+and zero rate. Each mode's margin is linear in dB between samples. Crossings
+split the usable interval exactly under that interpolation. There is no
+switching delay or hysteresis. Reduce the step to resolve rapid changes.
+`minimum` and `maximum` are {best policy margin across modes, time in s}.
+`:too_short` has nil extrema and zero capacity. Acquisition and gaps never
+contribute. `closed_s` and `supported_bits` integrate scheduled segments.
+`expected_s` and `expected_bits` weight them by physical success at the
+scheduled mode's threshold, without charging reserve or pointing twice.
+Success is interpolated per mode for nonzero jitter. Both availability
+fractions use usable duration as denominator. These expectations do not
+predict correlated outages or a pass-level confidence bound.
+
+After allocation, `Orbital.Link.Capacity.recorder_rows(window.segments, contact_id, source)`
+projects the same net-rate segments used by RF. The caller owns allocation,
+non-overlap and recorder limits. Routing and ground channels are separate.
+Run [the benchmark](../orbital_dynamics/dev/optical_bench.exs) with
+`mix run dev/optical_bench.exs profile` from `orbital_dynamics`.
+
+The [numerical tests](test/orbital/link/optical_test.exs) check Bélisle and
+Delisle, [Optical Intersatellite Link, A-15–16](https://publications.gc.ca/collections/collection_2020/isde-ised/Co24/Co24-3-8-1998-4-eng.pdf),
+and Ando et al., [Evaluation of Radiation Resistance of Onboard Components
+for Future Coherent Optical Satellite Communications, Tables 1–3](https://www.jstage.jst.go.jp/article/lsj/48/1/48_21/_pdf).
+The former switches from πD to 2πD in the pointing argument. Tests show
+both conventions. The latter supplies an aggregate far-distance antenna
+factor in dB. Its linear entry disagrees, so the dB entry sets the reference
+for range scaling.
