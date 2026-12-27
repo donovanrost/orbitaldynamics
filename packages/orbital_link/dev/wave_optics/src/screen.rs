@@ -3,7 +3,7 @@ use std::f64::consts::TAU;
 
 // SplitMix64. Hash the seed before combining it with a draw or layer
 // index so increments to the seed do not just skip the first draw.
-struct Random(u64);
+pub(crate) struct Random(pub(crate) u64);
 impl Random {
     fn next(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9E3779B97F4A7C15);
@@ -15,7 +15,7 @@ impl Random {
     fn uniform(&mut self) -> f64 {
         ((self.next() >> 12) as f64 + 0.5) / (1u64 << 52) as f64
     }
-    fn normal(&mut self) -> C {
+    pub(crate) fn normal(&mut self) -> C {
         C::from_polar((-2. * self.uniform().ln()).sqrt(), TAU * self.uniform())
     }
 }

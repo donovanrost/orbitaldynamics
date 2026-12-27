@@ -44,6 +44,7 @@ and a wider window. A larger window at fixed grid size also coarsens the pitch.
 | `finite`, `forward` | Add spherical target, or also propagate the four primary launches to the receiver |
 | `nm=850`, `geo` | Change wavelength, or use the 36,000 km altitude, 3.7 arcsec, 25 cm receiver case |
 | `hv`, `screen` | HV 5/7 integrated into 14 slabs or one 9 km layer of vertical strength 10⁻¹² m¹ᐟ³, both at 50 µrad |
+| `modal=s1:s2:…` | Paired phase diagnostics with one isotropic tilt standard deviation per radius. Requires `tilt=` and an even draw count. |
 | `pilot`, `raw` | Time transforms, or output individual draws for paired comparisons |
 
 Each draw has its own SplitMix64 stream and separate layer seeds. A hash of
@@ -104,6 +105,45 @@ layers with a slant Jacobian. The resulting Fried lengths are 6.76, 12.75,
   square crops retain |index| below N/4, N/8 and N/16 in both axes. Only these
   columns renormalize each draw by the retained receiver-plane energy. The
   paper gives no unique receiver window or padding convention.
+
+## Paired phase diagnostics
+
+Use the same screens for both tilt gains, the auxiliary wave plane fit and
+unity adaptive correction. For example, this smoke test uses a 4.5 cm radius
+and an isotropic replacement tilt with about the same total variance as the
+geometric unity-gain residual.
+
+```sh
+cargo run --release --offline -- 45 512 0.004 32 4 818 12 taper,strong,tilt=0.987,modal=0.247 0.045
+```
+
+This switch replaces summary output and excludes `raw`, `finite` and `forward`.
+The `gg` and `ww` columns retain the usual received fractions. For the tilt
+rows, `z` uses the same gain with the approximate wave plane fit described
+above. The `centroid_dx` and `centroid_dy` columns give the applied beacon
+slope difference (centroid minus geometric fit) times W/√2.
+
+The remaining columns describe the geometric residual phase ψ. Weight by
+G/∫G and use coordinates √2 x/W along the beacon shift and √2 y/W across it.
+The columns from `x` to `yyy` are projections in radians on products of
+orthonormal Hermite polynomials for independent standard normal coordinates.
+For example, `xx` uses (X²−1)/√2 and `xy` uses XY. The column `v` is the
+weighted variance in rad². Orthogonality holds on an infinite pupil. Check
+window and pitch convergence before interpreting small coefficients.
+
+Each real and imaginary pair gives the weighted average of exp(iψ) after
+piston removal. Square its modulus for power relative to focused vacuum.
+The unprefixed pair retains all modes. The prefixes `no_l`, `no_q` and
+`rest` remove linear, quadratic or both sets of terms. For tilt control,
+removing the residual linear term leaves the target with its own tilt removed.
+Three more pairs replace the linear term while keeping higher orders fixed.
+
+* `swap` exchanges both components between adjacent draws (0 with 1, 2 with
+  3 and so on). Treat each pair as a block when estimating uncertainty.
+* `rotate` keeps the magnitude and draws a uniform direction.
+* `iso` draws independent Gaussian components with the specified standard
+  deviation in radians. To match the trace, supply √(E[x²+y²]/2) from the
+  residual coefficients for each radius. The same inputs apply to all modes.
 
 ## Validation and limits
 

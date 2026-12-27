@@ -1,4 +1,5 @@
 //! Offline, scalar paraxial reference. All lengths in metres, angles in radians.
+pub mod diagnostics;
 pub mod grid;
 mod profiles;
 pub mod screen;
@@ -335,18 +336,28 @@ pub fn ensemble(
     count: usize,
     workers: usize,
 ) -> Vec<Vec<Row>> {
-    assert!(workers > 0 && count >= 2);
-    let mut draws = vec![vec![]; count];
+    assert!(count >= 2);
+    parallel(n, dx, count, workers, |g, i| {
+        case.draw(g, stream(seed, i), widths)
+    })
+}
+
+fn parallel<T: Send + Default>(
+    n: usize,
+    dx: f64,
+    count: usize,
+    workers: usize,
+    draw: impl Fn(&mut Grid, usize) -> T + Sync,
+) -> Vec<T> {
+    assert!(workers > 0);
+    let draw = &draw;
+    let mut draws: Vec<T> = (0..count).map(|_| T::default()).collect();
     std::thread::scope(|scope| {
         for (k, chunk) in draws.chunks_mut(count.div_ceil(workers)).enumerate() {
             scope.spawn(move || {
                 let mut g = Grid::new(n, dx);
                 for (i, out) in chunk.iter_mut().enumerate() {
-                    *out = case.draw(
-                        &mut g,
-                        stream(seed, k * count.div_ceil(workers) + i),
-                        widths,
-                    );
+                    *out = draw(&mut g, k * count.div_ceil(workers) + i);
                 }
             });
         }

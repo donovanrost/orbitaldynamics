@@ -27,6 +27,7 @@ fn main() {
     let seed = args[5].parse().unwrap();
     case.spectrum.depth = args[6].parse().unwrap();
     let mut raw = false;
+    let mut modal = None;
     for flag in args[7].split(',') {
         match flag {
             "base" | "strong" => (),
@@ -62,6 +63,14 @@ fn main() {
             "round" => case.rounded = true,
             "finite" => case.finite = true,
             "forward" => case.forward = true,
+            _ if flag.starts_with("modal=") => {
+                modal = Some(
+                    flag[6..]
+                        .split(':')
+                        .map(|s| s.parse::<f64>().unwrap())
+                        .collect::<Vec<_>>(),
+                );
+            }
             "raw" => raw = true,
             "pilot" => {
                 let mut g = Grid::new(n, dx);
@@ -98,6 +107,12 @@ fn main() {
     if !case.tilt_gains.is_empty() {
         assert_eq!(case.tilt_gains.len(), widths.len());
         modes[5] = "tt_gain";
+    }
+    if let Some(rms) = modal {
+        assert!(!case.forward && !case.finite && !raw);
+        println!("# {}", args.join(" "));
+        wave_optics::diagnostics::report(&case, (n, dx), &widths, &rms, seed, count, workers);
+        return;
     }
     let draws = ensemble(&case, n, dx, &widths, seed, count, workers);
     eprintln!(
