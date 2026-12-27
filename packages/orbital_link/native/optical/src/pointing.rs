@@ -203,6 +203,26 @@ impl Pattern {
             let d = self.divergence.powi(2);
             return d / (d + 4. * s * s) * (-2. * b * b / (d + 4. * s * s)).exp();
         }
+        self.moment(b, s, 1)
+    }
+    pub fn scintillation(&self, b: f64, s: f64) -> Option<f64> {
+        if s == 0. {
+            return (self.intensity(b) > 0.).then_some(0.);
+        }
+        let si = if self.aperture() {
+            let mean = self.moment(b, s, 1);
+            if mean == 0. {
+                return None;
+            }
+            self.moment(b, s, 2) / mean / mean - 1.
+        } else {
+            let j = 4. * (s / self.divergence).powi(2);
+            let bias = 4. * (b / self.divergence).powi(2);
+            ((j * j / (1. + 2. * j)).ln_1p() + bias * j / ((1. + j) * (1. + 2. * j))).exp_m1()
+        };
+        si.is_finite().then_some(si.max(0.))
+    }
+    fn moment(&self, b: f64, s: f64, order: i32) -> f64 {
         // Radial Rice density in jitter units, scaled to avoid exp(b²).
         let low = (b / s - 14.).max(0.);
         let high = (b / s + 14.).min(self.null / s);
@@ -211,7 +231,9 @@ impl Pattern {
         }
         let density = |u: f64| {
             let r = low + (high - low) * u;
-            r * (-0.5 * (r - b / s).powi(2)).exp() * scaled_i0(r * b / s) * self.intensity(r * s)
+            r * (-0.5 * (r - b / s).powi(2)).exp()
+                * scaled_i0(r * b / s)
+                * self.intensity(r * s).powi(order)
         };
         let value = if high - low > 16. {
             0.5 * (integral(|u| density(0.5 * u)) + integral(|u| density(0.5 * (1. + u))))

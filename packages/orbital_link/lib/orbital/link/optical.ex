@@ -8,7 +8,7 @@ defmodule Orbital.Link.Optical do
   alias Orbital.Link.Optical.{Channel, Cloud, Native, Sensitivity}
   @pi :math.pi()
   @outputs ~w(received_w background_w required_w margin_db mode_index information_rate_bps static_loss_db mean_loss_db residual_rad fade_probability on_axis_w allocated_loss_db saturated_mask)a
-  @ground ~w(molecular_depth aerosol_depth fried_m isoplanatic_rad rytov_variance log_variance scintillation_index weak_limit core_fraction halo_rad residual_tilt_rad correction_gain correlation regime short_rad long_rad long_m extinction phase anisoplanatic spreading scintillation_allocation near_field large_scale_log_strength small_scale_log_strength aperture_log_variance)a
+  @ground ~w(molecular_depth aerosol_depth fried_m isoplanatic_rad rytov_variance log_variance scintillation_index weak_limit core_fraction halo_rad residual_tilt_rad correction_gain correlation regime short_rad long_rad long_m extinction phase anisoplanatic spreading scintillation_allocation near_field large_scale_log_strength small_scale_log_strength aperture_log_variance pointing_scintillation_index received_scintillation_index)a
   @angles %{
     ab: %{sun: :b_sun_rad, moon: :b_moon_rad, earth: :b_sunlit_earth_rad},
     ba: %{sun: :a_sun_rad, moon: :a_moon_rad, earth: :a_sunlit_earth_rad}
@@ -48,7 +48,9 @@ defmodule Orbital.Link.Optical do
         {body, {r, number(l, :radiance, 0, 1.0e15) * area * solid * width * common}}
       end
 
-    channel = if opts = link[:channel], do: Channel.prepare(opts, wavelength, diameter, tx.beam)
+    channel =
+      if opts = link[:channel], do: Channel.prepare(opts, wavelength, diameter, gamma, tx.beam)
+
     background = channel && channel.background
 
     maximum =
@@ -194,6 +196,8 @@ defmodule Orbital.Link.Optical do
 
           row =
             Map.merge(row, %{
+              pointing_scintillation_index: available(row.pointing_scintillation_index),
+              received_scintillation_index: available(row.received_scintillation_index),
               domain_limit: false,
               weak_limit: row.weak_limit == 1,
               near_field: row.near_field == 1,
@@ -251,6 +255,9 @@ defmodule Orbital.Link.Optical do
       modes: modes
     })
   end
+
+  defp available(-1.0e300), do: nil
+  defp available(x), do: x
 
   defp outputs(%{atmospheric: true}), do: @outputs ++ @ground
   defp outputs(_), do: @outputs

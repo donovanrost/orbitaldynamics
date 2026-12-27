@@ -30,7 +30,7 @@ defmodule Orbital.Link.Optical.Channel do
         2.530e24, 2.163e24, 1.849e24, 1.574e24, 1.341e24, 1.144e24, 9.760e23, 8.335e23, 7.123e23,
         6.092e23, 5.214e23, 4.466e23, 3.848e23}
   @doc false
-  def prepare(opts, w, d, beam) do
+  def prepare(opts, w, d, obscuration, beam) do
     opts =
       Keyword.validate!(opts, [
         :direction,
@@ -106,6 +106,7 @@ defmodule Orbital.Link.Optical.Channel do
           _ -> raise ArgumentError, "invalid precompensation gain"
         end,
       diameter: diameter,
+      obscuration: obscuration,
       phase: phase,
       wavelength: w,
       radius: 6_371_000.0 + site + h,

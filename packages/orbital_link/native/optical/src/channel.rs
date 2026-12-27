@@ -14,6 +14,7 @@ pub struct Input {
     pub scintillation: u8,
     pub unity: bool,
     pub diameter: f64,
+    pub obscuration: f64,
     pub phase: f64,
     pub wavelength: f64,
     pub radius: f64,
@@ -24,7 +25,7 @@ pub struct Input {
 const N: usize = 1024;
 pub const MIN: f64 = 5. * PI / 180.;
 pub const BRACKET: f64 = PI / 180.;
-type Values = [f64; 9];
+type Values = [f64; 10];
 pub struct Channel {
     grid: Vec<Values>,
     gamma: Option<gamma::Grid>,
@@ -46,25 +47,30 @@ impl Input {
         let root = ((r * sin).powi(2) + b).sqrt();
         (b / (root + r * sin), (r + h) / root)
     }
-    pub(super) fn filtered_variance(&self, sin: f64, filter: impl Fn(f64) -> f64) -> f64 {
+    // Evaluate all filters on the same ray before advancing to the next
+    // layer. The extended law uses three scales, the weak laws only one.
+    pub(super) fn filtered_variance<const M: usize>(
+        &self,
+        sin: f64,
+        filter: impl Fn(f64) -> [f64; M],
+    ) -> [f64; M] {
         let k = 2. * PI / self.wavelength;
-        2.25 * k.powf(7. / 6.)
-            * self
-                .turbulence
-                .iter()
-                .map(|&(h, w)| {
-                    let (s, d) = self.ray(sin, h);
-                    if s == 0. {
-                        0.
-                    } else {
-                        w * d * s.powf(5. / 6.) * filter(s)
-                    }
-                })
-                .sum::<f64>()
+        let mut sums = [0.; M];
+        for &(h, w) in &self.turbulence {
+            let (s, d) = self.ray(sin, h);
+            if s > 0. {
+                let weight = w * d * s.powf(5. / 6.);
+                for (sum, factor) in sums.iter_mut().zip(filter(s)) {
+                    *sum += weight * factor;
+                }
+            }
+        }
+        let scale = 2.25 * k.powf(7. / 6.);
+        sums.map(|x| scale * x)
     }
     fn integrate(&self, sin: f64) -> Values {
         let ray = |h| self.ray(sin, h);
-        let (mut m0, mut m56, mut m53, mut m2) = (0., 0., 0., 0.);
+        let (mut m0, mut m56, mut m53) = (0., 0., 0.);
         for &(h, w) in &self.turbulence {
             let (s, d) = ray(h);
             let a = s.powf(5. / 6.);
@@ -72,7 +78,6 @@ impl Input {
             m0 += c;
             m56 += c * a;
             m53 += c * a * a;
-            m2 += c * s * s;
         }
         let (mut mol, mut aerosol) = (0., 0.);
         for &(l, h, m, a) in &self.extinction {
@@ -84,31 +89,48 @@ impl Input {
         let fried = 0.423 * k * k * m0;
         let iso = 2.91 * k * k * m53;
         let rytov = 2.25 * k.powf(7. / 6.) * m56;
-        // Eq. 6–7 expressed in slant moments: (1/z_slant)^(7/6)=M_5/6/M_2.
-        let d = self.diameter;
-        // Plane-wave aperture closure (Cohen et al., Eq. 8). Use a fixed
-        // turbulent slab so a profile's sampling extent cannot set the pupil scale.
-        let (variance, large, small) = if self.scintillation != 0 {
-            let d2 = k * d * d / (4. * ray(20000.).0);
-            let t = rytov.powf(1.2);
-            let large = 0.49 * rytov / (1. + 0.65 * d2 + 1.11 * t).powf(7. / 6.);
-            let small =
-                0.51 * rytov / ((1. + 0.69 * t).powf(5. / 6.) * (1. + d2 * (0.90 + 0.62 * t)));
-            (large + small, large, small)
-        } else if self.mode == 0 && m2 > 0. {
-            (
-                rytov / (1. + 1.1 * (d * d / self.wavelength).powf(7. / 6.) * m56 / m2),
-                0.,
-                0.,
-            )
-        } else {
-            (rytov, 0., 0.)
+        let phase = self.phase * self.diameter.powf(5. / 3.) * fried;
+        [mol, aerosol, fried, iso, rytov, rytov, phase, 0., 0., 0.]
+    }
+
+    // Keep the fine grid for the point moments and gamma distributions.
+    // Only smooth aperture ratios are sampled more sparsely in log(sin el).
+    fn downlink(&self, grid: &mut [Values], scale: f64) {
+        const STRIDE: usize = 8;
+        let pupil = crate::pupil::Annulus::new(self.obscuration);
+        let size = PI * self.diameter.powi(2) / (2. * self.wavelength);
+        let extended = self.scintillation != 0;
+        let factors = |i: usize, r: f64| {
+            let sin = (-(i as f64) / scale).exp();
+            if !extended {
+                let [weak] = self.filtered_variance(sin, |z| [pupil.at(size / z)]);
+                return [weak / r, 0., 0.];
+            }
+            let t = r.powf(1.2);
+            let scales = [size, size / (1. + 1.11 * t), size * (1. + 0.69 * t)];
+            self.filtered_variance(sin, |z| scales.map(|a| pupil.at(a / z)))
+                .map(|v| v / r)
         };
-        let strength = d.powf(5. / 3.) * fried;
-        let phase = self.phase * strength;
-        [
-            mol, aerosol, fried, iso, rytov, variance, phase, large, small,
-        ]
+        let mut left = factors(0, grid[0][4]);
+        for start in (0..grid.len() - 1).step_by(STRIDE) {
+            let end = (start + STRIDE).min(grid.len() - 1);
+            let right = factors(end, grid[end][4]);
+            for (j, row) in grid[start..=end].iter_mut().enumerate() {
+                let f = j as f64 / (end - start) as f64;
+                let r = row[4];
+                let variance = |k: usize| r * (left[k] + f * (right[k] - left[k]));
+                row[9] = variance(0);
+                row[5] = if extended {
+                    let t = r.powf(1.2);
+                    row[7] = 0.49 * variance(1) / (1. + 1.11 * t).powf(7. / 6.);
+                    row[8] = 0.51 * variance(2) / (1. + 0.69 * t).powf(5. / 6.);
+                    row[7] + row[8]
+                } else {
+                    row[9]
+                };
+            }
+            left = right;
+        }
     }
     pub fn prepare(
         &self,
@@ -118,9 +140,12 @@ impl Input {
     ) -> NifResult<Channel> {
         let divergence = beam.divergence;
         let scale = -(N as f64) / MIN.sin().ln();
-        let grid: Vec<_> = (0..=(-BRACKET.sin().ln() * scale).ceil() as usize)
+        let mut grid: Vec<_> = (0..=(-BRACKET.sin().ln() * scale).ceil() as usize)
             .map(|i| self.integrate((-(i as f64) / scale).exp()))
             .collect();
+        if self.mode == 0 && grid[0][4] > 0. {
+            self.downlink(&mut grid, scale);
+        }
         if grid.iter().flatten().any(|x| !x.is_finite() || *x < 0.)
             || self.mode > 3
             || self.scintillation > 2
@@ -166,7 +191,8 @@ impl Input {
         })
     }
 }
-pub const COLUMNS: usize = 26;
+pub const POINTING_SI: usize = 26;
+pub const COLUMNS: usize = POINTING_SI + 2;
 pub struct Sample<'a> {
     pub weak_limit: bool,
     gamma: Option<gamma::Law<'a>>,
@@ -207,7 +233,7 @@ impl Channel {
             let a = self.grid[i][j];
             a + (x - i as f64) * (self.grid[i + 1][j] - a)
         });
-        let [m, a, _, _, r, v, phase, _, _] = values;
+        let [m, a, _, _, r, v, phase, _, _, _] = values;
         let d = p.beam.divergence;
         let residual = p.residual(paa);
         let bias = p.bias + residual;
@@ -312,11 +338,23 @@ impl Sample<'_> {
     pub fn near_field(&self, km: f64) -> bool {
         self.rayleigh > 100. * km
     }
-    pub fn diagnostics(&self, theta: f64, km: f64) -> [f64; COLUMNS] {
-        let [m, a, fried, iso, r, v, _, large, small] = self.values;
+    pub fn diagnostics(&self, p: &Pointing, km: f64, moments: bool) -> [f64; COLUMNS] {
+        let theta = p.beam.divergence;
+        let [m, a, fried, iso, r, v, _, large, small, aperture] = self.values;
         let coherence = |x: f64| if x == 0. { -1. } else { x.powf(-0.6) };
         let [ext, phase, aniso, spread, fade] = self.factors;
         let v = self.law.map_or(v, |l| l.log_variance);
+        let si = v.min(709.).exp_m1();
+        let pointing = if moments && !self.uplink {
+            p.beam.scintillation(self.loss.bias, self.sigma)
+        } else {
+            None
+        };
+        let received = if self.uplink {
+            Some(si)
+        } else {
+            pointing.map(|x| si + x + si * x).filter(|x| x.is_finite())
+        };
         let b = self.beam;
         let long = theta / b.mean(b.jitter).sqrt();
         [
@@ -326,7 +364,7 @@ impl Sample<'_> {
             coherence(iso),
             r,
             v,
-            v.min(709.).exp_m1(),
+            si,
             self.weak_limit as u8 as f64,
             b.core,
             theta / b.halo.sqrt(),
@@ -345,7 +383,9 @@ impl Sample<'_> {
             self.near_field(km) as u8 as f64,
             large,
             small,
-            self.law.map_or(0., |l| l.aperture()),
+            self.law.map_or(aperture, |l| l.aperture()),
+            pointing.unwrap_or(-1e300),
+            received.unwrap_or(-1e300),
         ]
     }
     pub fn outage(&mut self, p: &Pointing, ratio: f64) -> f64 {
@@ -479,4 +519,52 @@ pub(super) fn normal_cdf(z: f64) -> f64 {
     let x = z * 128. + 1024.;
     let i = x as usize;
     prepared::cubic(&VALUES[i..], x - i as f64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn point_limit_and_interpolated_pupil_scales() {
+        let scale = -(N as f64) / MIN.sin().ln();
+        let pupil = crate::pupil::Annulus::new(0.3);
+        for diameter in [0., 0.05, 0.4, 1.016] {
+            let input = Input {
+                mode: 0,
+                unity: false,
+                scintillation: 1,
+                diameter,
+                obscuration: 0.3,
+                phase: 0.,
+                wavelength: 819e-9,
+                radius: 6371000.,
+                turbulence: vec![(0., 1e-10), (198., 2.06e-12), (9050., 5.49e-14)],
+                extinction: vec![],
+                background: None,
+            };
+            let sine = |i: usize| (-(i as f64) / scale).exp();
+            let mut grid: Vec<_> = (0..1700).map(|i| input.integrate(sine(i))).collect();
+            input.downlink(&mut grid, scale);
+            for (i, row) in grid.iter().enumerate() {
+                let r = row[4];
+                let t = r.powf(1.2);
+                let l = 1. + 1.11 * t;
+                let h = 1. + 0.69 * t;
+                let size = PI * diameter.powi(2) / (2. * input.wavelength);
+                let direct = |a| input.filtered_variance(sine(i), |z| [pupil.at(size * a / z)])[0];
+                let reference = [
+                    direct(1.),
+                    0.49 * direct(1. / l) / l.powf(7. / 6.),
+                    0.51 * direct(h) / h.powf(5. / 6.),
+                ];
+                for (value, expected) in [row[9], row[7], row[8]].into_iter().zip(reference) {
+                    if diameter == 0. {
+                        assert_eq!(value, expected)
+                    } else {
+                        assert!((value / expected - 1.).abs() < 0.001);
+                    }
+                }
+            }
+        }
+    }
 }

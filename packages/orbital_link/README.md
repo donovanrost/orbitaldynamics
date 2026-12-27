@@ -544,7 +544,7 @@ for eight workers, 365 days and a ten-second step.
   use extended lognormal for a first estimate and compare gamma-gamma
   when sizing a fade reserve. Both extended choices require a downlink.
 * `rytov_variance` is the point Rytov variance R. The default downlink applies
-  P.1622 eqs. 4–8 with slant moments for aperture averaging and a lognormal
+  a profile-weighted annular pupil filter and a lognormal
   intensity law. It has no saturation mechanism. Only this weak law sets
   `weak_limit` and increments `weak_limit_samples` when R exceeds one.
   For all laws `log_variance` is ln(1 + SI) and `scintillation_index` is
@@ -585,47 +585,71 @@ for eight workers, 365 days and a ten-second step.
   `terms` and `terms_db` separate extinction, phase, anisoplanatism,
   short-term spreading, pointing and scintillation allocation.
 
-**Extended downlink model.** The plane-wave aperture formula in
-[Cohen et al., eq. 8](https://arxiv.org/pdf/2607.12837) describes a uniform
-path. Here the profile supplies R and the aperture parameter is
-d² = (2π/λ)D²/(4L), using the slant distance L through a fixed 20 km
-vertical slab above the telescope. This approximates distributed turbulence.
-It can misrepresent an isolated low layer. Changing the profile endpoint
-alone does not set L. Averaging uses the full outer diameter D and ignores
-central obscuration.
+**Downlink pupil averaging.** The receiver's `obscuration` ε is the ratio
+of secondary to primary diameter. It changes collecting area and the spatial
+average of intensity. For a layer at slant distance z, let d² = kD²/(4z),
+k = 2π/λ and D be the outer diameter. Define F(u) = 2[J₁(u) − εJ₁(εu)] /
+[u(1 − ε²)]. Following [Kornilov et al., eqs. 1–3](https://arxiv.org/pdf/2108.07319),
+A(d) is the average of F(qd)² with weight q^(−8/3) sin²(q²/2) dq over
+positive q. This spectral integral averages the thin-screen irradiance
+covariance over pairs of points in the annulus. The normalized point
+limit is one. For a wide annulus at fixed ε the factor eventually falls
+as D^(−7/3), as in [Kornilov, eqs. 6 and 17](https://arxiv.org/pdf/1207.1569).
+A secondary can raise or lower SI depending on pupil size relative to the
+Fresnel scale. Its effect on mean power is accounted for separately.
 
-The columns `large_scale_log_strength` and `small_scale_log_strength`
-give X and Y (both zero under `:weak`). Their sum is ln(1 + SI).
-The gamma-gamma law multiplies independent unit-mean gamma variables
-with shapes 1/expm1(X) and 1/expm1(Y). Its standardized log intensity
-approaches normal as fluctuations vanish. Both extended laws recover
-the weak point variance to first order. At finite D they deliberately
-use different weak aperture averaging. The table gives extended SI
-divided by ITU SI in the weak limit, for a sea-level HV 5/7 profile
-scaled uniformly by 10⁻⁷.
+Preparation tabulates A once per downlink. The contribution r of each
+profile node to R includes the spherical-shell slant Jacobian and z^(5/6).
+The sum of r A(d) gives `aperture_log_variance` for every downlink law
+and `log_variance` under `:weak`. Plane-wave illumination assumes the
+turbulent layers lie close to the receiver relative to the link range.
+For example, at zenith a 10 km layer is 2% of a 500 km path and 0.028%
+of a 36,000 km path. Finite range, inner scale and outer scale are omitted.
 
-| Wavelength | Diameter | 20° | 30° | 45° | 60° | 90° |
-|---|---:|---:|---:|---:|---:|---:|
-| 847 nm | 10 cm | 1.20 | 1.31 | 1.43 | 1.51 | 1.58 |
-| 847 nm | 40 cm | 2.58 | 2.79 | 2.97 | 3.07 | 3.14 |
-| 1550 nm | 10 cm | 1.10 | 1.16 | 1.23 | 1.29 | 1.33 |
-| 1550 nm | 40 cm | 2.22 | 2.44 | 2.64 | 2.76 | 2.83 |
+**Extended downlink model.** We retain the point strengths and scale
+dependence of [Cohen et al., eq. 8](https://arxiv.org/pdf/2607.12837).
+Applying those scales to the layer filters is an engineering approximation.
+With L = 1 + 1.11 R^(6/5) and H = 1 + 0.69 R^(6/5), the outputs are
 
-With modified HV profiles the weak prediction can fall roughly 2–4×
-below representative 40 cm observations at 20–45° in Oberpfaffenhofen
-([Giggenbach and Moll, figs. 5–6](https://elib.dlr.de/115715/1/Scintillation_Loss_in_Optical_LEO_Downlinks-Giggenbach-DLR-IEEE-ICSOS2017_IEEE-copyright-note.pdf)).
-The profile matters, passes vary widely and measurements can include
-terminal jitter already represented separately by the pointing model.
-At the same site, [Moll et al. (2022)](https://elib.dlr.de/191905/1/Analysis_PSI_Fading_Margin_20220825_preprint.pdf)
-derived a 1% fade loss of 1.0–2.8 dB at 20° from 15 passes at 1550 nm
-assuming lognormal fading. With the earlier modified HV profile, the
-weak prediction was 1.59 dB and the extended predictions were 3.03 dB
-(lognormal) and 3.23 dB (gamma-gamma).
-At Tenerife, [Yura and Kozlowski](https://pubmed.ncbi.nlm.nih.gov/21725460/)
-reported agreement with weak theory. In [three GEO sessions, table 3](https://www.mdpi.com/1999-5903/11/6/131),
-the 26 cm measured SI was 0.014–0.018. Using the published wind inputs
-gives 0.015–0.021 with the weak law and 0.030–0.040 with the slab.
-Validate absolute margins against site data.
+* `large_scale_log_strength` X = 0.49 L^(−7/6) Σ r A(d/√L)
+* `small_scale_log_strength` Y = 0.51 H^(−5/6) Σ r A(d√H)
+
+Their sum is ln(1 + SI) under either extended law. Both strengths are
+zero in the weak output. As R tends to zero, X + Y approaches the weak
+filtered variance to first order at any diameter. Gamma-gamma multiplies
+independent unit-mean gamma variables with shapes 1/expm1(X) and 1/expm1(Y).
+
+**Comparing measurements.** Downlink `scintillation_index` describes
+atmospheric fluctuations. `pointing_scintillation_index` is the variance
+of beam intensity divided by squared mean under the specified bias and
+jitter. For independent factors, `received_scintillation_index` is
+(1 + SI_atm)(1 + SI_pointing) − 1. This excludes detector noise. Zero
+jitter gives zero pointing SI for a lit receiver. Unavailable moments
+return `nil` (packed −1.0e300). Uplink received SI already includes
+pointing and speckle, so its separate pointing index is unavailable.
+
+Pointing can modulate the entire pupil together. Compare simultaneous
+small and large apertures, and check whether separated receivers show
+common fades when their atmospheric speckle has decorrelated. Check
+tracking telemetry and image motion alongside power, as in
+[Giggenbach et al. (2022)](https://elib.dlr.de/185635/1/Giggenbach-2022-Downlink%20communication%20experiments%20with%20OSIRISv1-DLR_IRS_OCA_CNES-AppliedOptics.pdf).
+Match exposure, detector bandwidth and detrending across channels.
+Atmospheric fluctuations can move down to frequencies near wind speed
+divided by D and overlap tracking motion. A frequency cutoff alone can
+remove real scintillation. Distinguish a measured point signal from a
+point estimate reconstructed from wind or a turbulence profile.
+
+In [three 26 cm sessions, table 3](https://www.mdpi.com/1999-5903/11/6/131),
+measured SI was 0.014–0.018. With the published wind inputs, predictions
+were 0.012–0.017 weak and 0.011–0.015 extended. At a lower site,
+[simultaneous 40 cm measurements](https://www.nict.go.jp/publication/shuppan/kihou-journal/journalvol59-1_2/journal-vol59no1_2-0503.pdf)
+gave pupil-to-point SI ratios near 0.2 and 0.1 at 5° and 30°. Using a
+[modified HV scenario](https://elib.dlr.de/115715/1/Scintillation_Loss_in_Optical_LEO_Downlinks-Giggenbach-DLR-IEEE-ICSOS2017_IEEE-copyright-note.pdf)
+and ε = 0.30 gives only 0.10 and 0.03 with the extended model. In
+[plane-wave checks](dev/wave_optics/README.md), the extended model also
+underestimated absolute pupil SI at 10°, by more than fourfold in a
+strong case. Validate low-elevation margins with site data. A shortfall
+alone cannot establish how much of a fade came from pointing.
 
 **Uplink model and diagnostics.** The phase-only, far-field approximation
 uses Kolmogorov screens with infinite outer scale and a beacon at infinity.
@@ -705,8 +729,7 @@ in single-mode coupling. Each layer contributes its point Rytov variance
 times [Re((u+i)⁵ᐟ⁶) − u⁵ᐟ⁶] / cos(5π/12), where u = kW²/(2z), k = 2π/λ
 and z is slant distance. This integrates the weak Fresnel spectrum with
 the Gaussian pupil filter exp(−κ²W²/2). The sum v is `aperture_log_variance`,
-the variance of ln Y. This column is appended to ground outputs and is
-zero for downlinks. Uplink `scintillation_index` includes pointing and
+the variance of ln Y. Uplink `scintillation_index` includes pointing and
 speckle. Its second moment before normalization is exp(v) times the
 pointing average of A² + 4AB + 2B². The `:vacuum` phase regime can still
 have amplitude fluctuations.

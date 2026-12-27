@@ -4,6 +4,7 @@ mod fades;
 mod gamma;
 mod pointing;
 mod prepared;
+mod pupil;
 mod uplink;
 mod windows;
 use detector::{interpolate, Table};
@@ -182,6 +183,7 @@ fn run<'a, const GROUND: bool>(
     let mut previous = f64::NEG_INFINITY;
     let mut cached = None;
     let mut loss_db = [0.; 3];
+    let moments = GROUND && ids.iter().any(|&id| id >= 13 + channel::POINTING_SI);
     let diagnostics = (ids.contains(&6), ids.contains(&7));
     for i in 0..n {
         let t = read(&cols[0], i);
@@ -330,7 +332,7 @@ fn run<'a, const GROUND: bool>(
                 }
             } else {
                 let extra = ground.as_ref().map_or([-1e300; channel::COLUMNS], |g| {
-                    g.diagnostics(model.point.beam.divergence, km)
+                    g.diagnostics(&model.point, km, moments)
                 });
                 for (buf, &j) in buffers.iter_mut().zip(&ids) {
                     buf[i] = if !GROUND || j < 13 {

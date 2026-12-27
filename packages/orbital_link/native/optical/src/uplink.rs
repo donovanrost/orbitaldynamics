@@ -270,7 +270,7 @@ impl Grid {
             let sin = (BRACKET.sin().ln() * e as f64 / ELEVATIONS as f64).exp();
             let k = 2. * PI / input.wavelength;
             variances.push(
-                input.filtered_variance(sin, |z| crate::fades::gaussian(k * w * w / (2. * z))),
+                input.filtered_variance(sin, |z| [crate::pupil::gaussian(k * w * w / (2. * z))])[0],
             );
             let (strength, kernels) = profile(input, sin, w);
             let variance = strength * MOMENT;

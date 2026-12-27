@@ -9,22 +9,6 @@ use crate::{
     uplink::Beam,
 };
 pub use curves::{Curve, Lookup};
-use std::f64::consts::PI;
-
-// Integrate the layer Fresnel filter sin²(κ²z/2k) against the squared
-// Gaussian pupil transform. The point limit is one. Use the binomial
-// expansion at large u to avoid subtracting nearly equal powers.
-pub fn gaussian(u: f64) -> f64 {
-    let a = 5. / 6.;
-    let c = (a * PI / 2.).cos();
-    if u > 32. {
-        let t = u.recip().powi(2);
-        return a * (1. - a) / 2. / c
-            * u.powf(a - 2.)
-            * (1. - (2. - a) * (3. - a) / 12. * t * (1. - (4. - a) * (5. - a) / 30. * t));
-    }
-    (u.hypot(1.).powf(a) * (a * 1_f64.atan2(u)).cos() - u.powf(a)) / c
-}
 
 #[derive(Clone, Copy)]
 pub struct Law {
@@ -239,22 +223,6 @@ fn refine(lo: f64, hi: f64, whole: f64, f: &impl Fn(f64) -> f64, depth: usize) -
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn point_and_wide_pupil_limits() {
-        assert_eq!(gaussian(0.), 1.);
-        // Direct integration of t^(-11/6) exp(-ut) (1-cos t).
-        for (u, f) in [
-            (0.001, 0.9908920090358708),
-            (1., 0.22795716998450277),
-            (32.01, 0.004703112888965638),
-            (1e9, 8.484793505148914e-12),
-        ] {
-            assert!((gaussian(u) / f - 1.).abs() < 1e-9);
-        }
-        assert!((gaussian(32.) / gaussian(32.0000001) - 1.).abs() < 1e-7);
-        assert!(gaussian(1e12) > 0.);
-    }
-
     #[test]
     fn exponential_speckle_and_pure_pointing() {
         let halo = Law::new(

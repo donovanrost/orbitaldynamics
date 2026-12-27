@@ -21,7 +21,7 @@ defmodule Orbital.Link.GroundTest do
 
     rx = %{
       diameter_m: extra[:diameter] || 0.1,
-      obscuration: 0,
+      obscuration: extra[:obscuration] || 0,
       efficiencies: %{},
       signal_efficiencies: %{},
       fov_rad: 0.001,
@@ -50,6 +50,51 @@ defmodule Orbital.Link.GroundTest do
         background_w: 1.0e-12
       })
 
+  test "annular averaging preserves the finite-pupil weak limit for both fade shapes" do
+    profile = [{0, 0}, {8999, 0}, {9000, 1.0e-21}, {9001, 0}]
+    clear = row(model([profile: profile], diameter: 0.4), 90)
+
+    for e <- [0.3, 0.999] do
+      rx = [diameter: 0.4, obscuration: e]
+      weak = row(model([profile: profile], rx), 90)
+      assert weak.rytov_variance == clear.rytov_variance
+      assert weak.aperture_log_variance == weak.log_variance
+      assert weak.log_variance > clear.log_variance
+
+      for shape <- [:lognormal, :gamma_gamma] do
+        extended = row(model([profile: profile, scintillation: {:extended_rytov, shape}], rx), 90)
+        assert extended.aperture_log_variance == weak.log_variance
+        assert_in_delta extended.log_variance / weak.log_variance, 1, 1.0e-9
+      end
+    end
+  end
+
+  test "pointing and atmospheric fluctuations combine as independent intensities" do
+    for beam <- [nil, {:aperture, 0.15, 0.2, 1.0}] do
+      fixed = row(model([], beam: beam), 30)
+      assert fixed.pointing_scintillation_index == 0
+      assert fixed.received_scintillation_index == fixed.scintillation_index
+      r = row(model([], beam: beam, sigma: 3.0e-6, bias: 4.0e-6), 30)
+      assert r.pointing_scintillation_index > 0
+
+      assert_in_delta 1 + r.received_scintillation_index,
+                      (1 + r.scintillation_index) * (1 + r.pointing_scintillation_index),
+                      1.0e-12
+
+      if is_nil(beam) do
+        moment = fn n -> :math.exp(-0.32 * n / (1 + 0.36 * n)) / (1 + 0.36 * n) end
+        assert_in_delta r.pointing_scintillation_index, moment.(2) / moment.(1) ** 2 - 1, 1.0e-12
+      end
+    end
+
+    dark = row(model([], beam: {:aperture, 0.15, 0.2, 1.0}, bias: 0.01, sigma: 1.0e-6), 30)
+    assert is_nil(dark.pointing_scintillation_index)
+    assert is_nil(dark.received_scintillation_index)
+    up = row(model(direction: :untracked), 30)
+    assert is_nil(up.pointing_scintillation_index)
+    assert up.received_scintillation_index == up.scintillation_index
+  end
+
   test "extended downlinks saturate and leave the weak law selectable" do
     assert row(model([]), 5) == row(model(scintillation: :weak), 5)
     assert row(model([]), 5).weak_limit
@@ -61,8 +106,8 @@ defmodule Orbital.Link.GroundTest do
       r = row(model([scintillation: law], diameter: 0.001), 5)
       assert r.rytov_variance > 1
       refute r.weak_limit
-      assert_in_delta r.large_scale_log_strength, 0.20129388, 1.0e-7
-      assert_in_delta r.small_scale_log_strength, 0.58391511, 1.0e-7
+      assert_in_delta r.large_scale_log_strength, 0.20126998, 1.0e-7
+      assert_in_delta r.small_scale_log_strength, 0.58257303, 1.0e-7
 
       assert_in_delta r.log_variance,
                       r.large_scale_log_strength + r.small_scale_log_strength,
@@ -101,10 +146,10 @@ defmodule Orbital.Link.GroundTest do
     # Integrate the regularized incomplete gamma over the second log-gamma
     # density and the Rice offset, using the pupil integral for the last case.
     for {sigma, bias, beam, ratio, probability} <- [
-          {0, 0, nil, 0.6420686199758431, 0.4930440279540368},
-          {2, 0, nil, 0.5471347866025214, 0.49364706619303905},
-          {3, 4, nil, 0.5066169923655894, 0.6324775925681502},
-          {3, 4, {:aperture, 0.15, 0.2, 1.0}, 0.5066169923655894, 0.6507910278605846}
+          {0, 0, nil, 0.6420686199758431, 0.4926838182},
+          {2, 0, nil, 0.5471347866025214, 0.4932897061},
+          {3, 4, nil, 0.5066169923655894, 0.6322843603},
+          {3, 4, {:aperture, 0.15, 0.2, 1.0}, 0.5066169923655894, 0.6506102472}
         ] do
       m =
         model([scintillation: {:extended_rytov, :gamma_gamma}],
@@ -116,7 +161,7 @@ defmodule Orbital.Link.GroundTest do
         )
 
       r = row(m, 5)
-      expected = if sigma == 0, do: 0.00275167, else: 0.00158598
+      expected = if sigma == 0, do: 0.00279188, else: 0.00161181
       assert_in_delta r.scintillation_allocation, expected, 1.0e-6
       range = 2000 * :math.sqrt(ratio * r.on_axis_w / r.required_w)
 
@@ -476,13 +521,15 @@ defmodule Orbital.Link.GroundTest do
     m = model([])
     k = 2 * :math.pi() / 1.55e-6
 
-    for e <- [7.23, 24.7, 71.2] do
+    # One-metre height quadrature with direct integration of the disk
+    # transform against the Fresnel spectrum at each slant distance.
+    for {e, filtered} <- [{7.23, 1.73083657}, {24.7, 0.16139529}, {71.2, 0.02660403}] do
       r = row(m, e)
       u = :math.sin(e * @rad)
 
-      {j, a, b, c} =
-        for i <- 0..19999, reduce: {0.0, 0.0, 0.0, 0.0} do
-          {j, a, b, c} ->
+      {j, a, b} =
+        for i <- 0..19999, reduce: {0.0, 0.0, 0.0} do
+          {j, a, b} ->
             z = i + 0.5
             x = 6_371_000 * u
             root = :math.sqrt(x * x + z * (12_742_000 + z))
@@ -493,7 +540,7 @@ defmodule Orbital.Link.GroundTest do
                 2.7e-16 * :math.exp(-z / 1500) + 1.7e-14 * :math.exp(-z / 100)
 
             w = cn * (6_371_000 + z) / root
-            {j + w, a + w * :math.pow(s, 5 / 6), b + w * :math.pow(s, 5 / 3), c + w * s * s}
+            {j + w, a + w * :math.pow(s, 5 / 6), b + w * :math.pow(s, 5 / 3)}
         end
 
       ref = 2.25 * :math.pow(k, 7 / 6) * a
@@ -501,9 +548,7 @@ defmodule Orbital.Link.GroundTest do
       assert_in_delta r.fried_m * :math.pow(0.423 * k * k * j, 0.6), 1, 1.0e-4
       assert_in_delta r.isoplanatic_rad * :math.pow(2.91 * k * k * b, 0.6), 1, 1.0e-4
 
-      assert_in_delta r.log_variance / ref * (1 + 1.1 * :math.pow(0.01 / 1.55e-6, 7 / 6) * a / c),
-                      1,
-                      1.0e-4
+      assert_in_delta r.log_variance / filtered, 1, 0.0005
     end
   end
 

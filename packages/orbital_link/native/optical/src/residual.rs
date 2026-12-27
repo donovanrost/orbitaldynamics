@@ -165,6 +165,7 @@ mod tests {
                 unity: false,
                 scintillation: 0,
                 diameter: 0.1,
+                obscuration: 0.,
                 phase: 0.,
                 wavelength: 1.55e-6,
                 radius: 6371000.,
