@@ -1,0 +1,290 @@
+#[path = "contract/config.rs"]
+mod config;
+#[path = "contract/fixtures.rs"]
+mod fixtures;
+use orbital_attitude_control::*;
+
+pub const LIMIT: Capacity = Capacity {
+    wheels: 4,
+    curve_points: 3,
+};
+pub const X: Vector = [1., 0., 0.];
+pub const Y: Vector = [0., 1., 0.];
+pub const Z: Vector = [0., 0., 1.];
+pub const BAD: [f64; 3] = [f64::NAN, f64::INFINITY, f64::NEG_INFINITY];
+
+pub fn wheel(axis: Vector) -> Wheel<'static> {
+    Wheel {
+        axis,
+        allocation: axis,
+        capacity_nms: 0.2,
+        rated_nm: 0.04,
+        rotor_kg_m2: 0.,
+        curve: &[],
+    }
+}
+pub fn spec<'a>(wheels: &'a [Wheel<'a>]) -> Spec<'a> {
+    Spec {
+        inertia_kg_m2: [[2., 0., 0.], [0., 3., 0.], [0., 0., 4.]],
+        period_s: 1.,
+        gains: (wheels.len() >= 3).then_some(Gains {
+            omega_n: 0.2,
+            zeta: 1.,
+        }),
+        wheels,
+    }
+}
+
+const REST: Estimate = Estimate {
+    attitude: [1., 0., 0., 0.],
+    body_rate: [0.; 3],
+};
+const REFERENCE: Reference = Reference {
+    attitude: REST.attitude,
+    rate: [0.; 3],
+    acceleration: [0.; 3],
+};
+const FULL: Interval = Interval {
+    elapsed_s: 0.,
+    hold_s: 1.,
+};
+
+#[derive(Clone, Copy)]
+struct Input<'a> {
+    estimate: Estimate,
+    demand: Demand<'a>,
+    feedback: &'a [f64],
+    interval: Interval,
+    lengths: [usize; 4],
+    tracking: bool,
+}
+
+const VALID: Input = Input {
+    estimate: REST,
+    demand: Demand::Track(&REFERENCE),
+    feedback: &[-0.2, 0., 0.2],
+    interval: FULL,
+    lengths: [3; 4],
+    tracking: true,
+};
+
+#[derive(Clone, Copy)]
+struct Storage<const N: usize> {
+    command: Vector,
+    reaction: Vector,
+    requested: [f64; N],
+    limited: [f64; N],
+    clips: [Clips; N],
+    trace: [Option<Envelope>; N],
+}
+impl<const N: usize> Storage<N> {
+    fn seeded() -> Self {
+        Self {
+            command: [-0., 2., 3.],
+            reaction: [4., -0., 6.],
+            requested: [-0.; N],
+            limited: [0.04; N],
+            clips: [Clips {
+                envelope: true,
+                ..Clips::default()
+            }; N],
+            trace: [Some(Envelope {
+                reach_rad_s: 100.,
+                bound_nm: -0.,
+            }); N],
+        }
+    }
+    fn held(&mut self) -> Held<'_> {
+        Held {
+            command_nm: &mut self.command,
+            predicted_reaction_nm: &mut self.reaction,
+            requested_nm: &mut self.requested,
+            limited_nm: &mut self.limited,
+            clips: &mut self.clips,
+            trace: Some(&mut self.trace),
+        }
+    }
+    fn bits(self) -> impl std::fmt::Debug + PartialEq {
+        (
+            self.command.map(f64::to_bits),
+            self.reaction.map(f64::to_bits),
+            self.requested.map(f64::to_bits),
+            self.limited.map(f64::to_bits),
+            self.clips,
+            self.trace
+                .map(|e| e.map(|v| (v.reach_rad_s.to_bits(), v.bound_nm.to_bits()))),
+        )
+    }
+}
+
+fn sample(input: Input<'_>) -> Result<Status, TickError> {
+    let wheels = [X, Y, Z].map(wheel);
+    let mut s = spec(&wheels);
+    if !input.tracking {
+        s.gains = None;
+    }
+    let config = Config::new(s, LIMIT).unwrap();
+    let mut out = Storage::<4>::seeded();
+    let before = out.bits();
+    let [r, l, c, t] = input.lengths;
+    let mut held = out.held();
+    held.requested_nm = &mut held.requested_nm[..r];
+    held.limited_nm = &mut held.limited_nm[..l];
+    held.clips = &mut held.clips[..c];
+    held.trace = held.trace.map(|trace| &mut trace[..t]);
+    let result = prepare(
+        &config,
+        &input.estimate,
+        input.demand,
+        input.feedback,
+        input.interval,
+        held,
+    )
+    .map(|p| {
+        let status = p.status();
+        assert_eq!(
+            p.into_command_storage().is_none(),
+            status == Status::Terminal
+        );
+        status
+    });
+    assert_eq!(out.bits(), before);
+    result
+}
+
+#[test]
+fn lengths_and_mode_are_checked_before_writes() {
+    use TickError as E;
+    for n in [2, 4] {
+        for (i, error) in [
+            E::RequestedLength,
+            E::LimitedLength,
+            E::ClipsLength,
+            E::TraceLength,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut input = VALID;
+            input.lengths[i] = n;
+            assert_eq!(sample(input), Err(error));
+        }
+        let v = &[0.; 4][..n];
+        assert_eq!(
+            sample(Input {
+                feedback: v,
+                ..VALID
+            }),
+            Err(E::FeedbackLength)
+        );
+        assert_eq!(
+            sample(Input {
+                demand: Demand::OpenLoop(v),
+                ..VALID
+            }),
+            Err(E::DemandLength)
+        );
+    }
+    assert_eq!(
+        sample(Input {
+            tracking: false,
+            ..VALID
+        }),
+        Err(E::TrackingUnsupported)
+    );
+}
+
+#[test]
+fn timing_boundaries_and_observe_only() {
+    let at = |elapsed_s, hold_s| {
+        sample(Input {
+            interval: Interval { elapsed_s, hold_s },
+            ..VALID
+        })
+    };
+    for x in BAD.into_iter().chain([-f64::from_bits(1)]) {
+        assert_eq!(at(x, 1.), Err(TickError::Elapsed));
+        assert_eq!(at(0., x), Err(TickError::Hold));
+    }
+    for h in [-0., 0.] {
+        assert_eq!(at(1., h), Ok(Status::Terminal));
+    }
+    let max = 1. + 4e6 * f64::EPSILON;
+    for hold_s in [f64::from_bits(1), 1., max] {
+        assert_eq!(at(2., hold_s), Ok(Status::Commanded { hold_s }));
+    }
+    assert_eq!(at(0., max.next_up()), Err(TickError::Hold));
+}
+
+#[test]
+fn invalid_samples_leave_every_bit_untouched() {
+    use TickError as E;
+    for x in BAD {
+        let mut estimate = REST;
+        estimate.body_rate[2] = x;
+        assert_eq!(sample(Input { estimate, ..VALID }), Err(E::BodyRate));
+        let mut r = REFERENCE;
+        r.rate[2] = x;
+        let track = |r: &Reference| {
+            sample(Input {
+                demand: Demand::Track(r),
+                ..VALID
+            })
+        };
+        assert_eq!(track(&r), Err(E::ReferenceRate));
+        r = REFERENCE;
+        r.acceleration[2] = x;
+        assert_eq!(track(&r), Err(E::ReferenceAcceleration));
+        assert_eq!(
+            sample(Input {
+                feedback: &[0., 0., x],
+                ..VALID
+            }),
+            Err(E::Feedback(2))
+        );
+        assert_eq!(
+            sample(Input {
+                demand: Demand::OpenLoop(&[0., 0., x]),
+                ..VALID
+            }),
+            Err(E::Demand(2))
+        );
+    }
+    for x in BAD.into_iter().chain([0., 1. + 1.1e-12, 1. - 1.1e-12]) {
+        let attitude = [x, 0., 0., 0.];
+        assert_eq!(
+            sample(Input {
+                estimate: Estimate { attitude, ..REST },
+                ..VALID
+            }),
+            Err(E::EstimateAttitude)
+        );
+        assert_eq!(
+            sample(Input {
+                demand: Demand::Track(&Reference {
+                    attitude,
+                    ..REFERENCE
+                }),
+                ..VALID
+            }),
+            Err(E::ReferenceAttitude)
+        );
+    }
+    for sign in [-1., 1.] {
+        sample(Input {
+            estimate: Estimate {
+                attitude: [sign * (1. + 0.9e-12), 0., 0., 0.],
+                ..REST
+            },
+            ..VALID
+        })
+        .unwrap();
+        assert_eq!(
+            sample(Input {
+                feedback: &[0., 0., sign * 0.2_f64.next_up()],
+                ..VALID
+            }),
+            Err(E::OverCapacity(2))
+        );
+    }
+}
