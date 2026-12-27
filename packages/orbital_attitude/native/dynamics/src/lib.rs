@@ -225,14 +225,6 @@ fn integrate<'a>(
         return Err(Failure::HistoryLimit);
     }
     let mut control = Control::new(momentum);
-    let wheels;
-    let config = if passive {
-        control.passive(&m);
-        None
-    } else {
-        wheels = m.wheels.iter().map(Wheel::view).collect::<Vec<_>>();
-        Some(control::configure(&m, &s, tracking, &wheels)?)
-    };
     let mut output = Output {
         profile: OwnedBinary::new(s.outputs * 64).ok_or(Failure::Allocation)?,
         history: OwnedBinary::new(bytes).ok_or(Failure::Allocation)?,
@@ -244,12 +236,54 @@ fn integrate<'a>(
     };
     let mut y = [0.; 10];
     y[..7].copy_from_slice(&initial);
+    let run = if !environmental && v(m.bias_nm) == ZERO {
+        propagate::<false>
+    } else {
+        propagate::<true>
+    };
+    let stats = run(&m, &s, &orbit, &guidance, y, &mut control, &mut output)?;
+    if output.count != s.outputs || output.offset != bytes {
+        return Err(Failure::InvalidGrid);
+    }
+    let mut summary = output.summary;
+    summary.integrator = stats;
+    summary.wheels = control.limits;
+    if summary.error_samples > 0 {
+        summary.rms_error_deg = (summary.rms_error_deg / summary.error_samples as f64).sqrt()
+    }
+    Ok((
+        output.profile.release(env),
+        output.history.release(env),
+        control.h,
+        summary,
+    ))
+}
+
+// Select the external torque model once for all stages of a propagation.
+fn propagate<const EXTERNAL: bool>(
+    m: &Model,
+    s: &Settings,
+    orbit: &Orbit,
+    guidance: &[u8],
+    mut y: State,
+    control: &mut Control,
+    output: &mut Output,
+) -> Result<Stats, Failure> {
+    let passive = s.ticks == 0;
+    let tracking = !guidance.is_empty();
+    let wheels;
+    let config = if passive {
+        control.passive(m);
+        None
+    } else {
+        wheels = m.wheels.iter().map(Wheel::view).collect::<Vec<_>>();
+        Some(control::configure(m, s, tracking, &wheels)?)
+    };
     let mut stats = Stats::default();
     let mut defect = 0.;
     let mut last = 0.;
     let j = m.inertia();
     let inv = matrix(m.inverse);
-    let no_external_torque = !environmental && v(m.bias_nm) == ZERO;
     for i in 0..=s.ticks {
         let t = if !passive && i == s.ticks {
             s.duration_s
@@ -262,8 +296,7 @@ fn integrate<'a>(
             (i + 1) as f64 * s.tick_s
         };
         if let Some(cfg) = &config {
-            let reference =
-                tracking.then(|| Reference::from(read::<REFERENCE_WIDTH>(&guidance, i)));
+            let reference = tracking.then(|| Reference::from(read::<REFERENCE_WIDTH>(guidance, i)));
             let demand = match &reference {
                 Some(r) => Demand::Track(r),
                 None => Demand::OpenLoop(&s.command),
@@ -288,7 +321,7 @@ fn integrate<'a>(
             }
         }
         if i % s.stride == 0 || i == s.ticks {
-            output.sample(&m, &s, &orbit, &control, t, (y, defect))?
+            output.sample(m, s, orbit, control, t, (y, defect))?
         }
         if !passive && i == s.ticks {
             break;
@@ -298,11 +331,11 @@ fn integrate<'a>(
             let w = vec3(&state[4..]);
             // Only external torque and its inertial impulse need a stage rotation.
             // Wheel reaction still acts on the body throughout the hold.
-            let (torque, impulse_rate) = if no_external_torque {
+            let (torque, impulse_rate) = if !EXTERNAL {
                 (ZERO, ZERO)
             } else {
                 let rotation = unit(q).0;
-                let torque = total(orbit.torques(&m, time, rotation)?);
+                let torque = total(orbit.torques(m, time, rotation)?);
                 (torque, rotate(rotation, torque))
             };
             let stored = sub(control.stored, mul(control.reaction, time - t));
@@ -327,7 +360,7 @@ fn integrate<'a>(
                 impulse_rate[2],
             ])
         };
-        (y, defect) = step::advance(&s, &mut stats, t, end, y, rhs, |step| {
+        (y, defect) = step::advance(s, &mut stats, t, end, y, rhs, |step| {
             while passive && output.count < s.outputs {
                 let at = if output.count + 1 == s.outputs {
                     s.duration_s
@@ -338,26 +371,13 @@ fn integrate<'a>(
                     break;
                 }
 
-                output.sample(&m, &s, &orbit, &control, at, step.sample(at))?;
+                output.sample(m, s, orbit, control, at, step.sample(at))?;
             }
             Ok(())
         })?;
         last = t;
     }
-    if output.count != s.outputs || output.offset != bytes {
-        return Err(Failure::InvalidGrid);
-    }
-    let mut summary = output.summary;
-    summary.integrator = stats;
-    summary.wheels = control.limits;
-    if summary.error_samples > 0 {
-        summary.rms_error_deg = (summary.rms_error_deg / summary.error_samples as f64).sqrt()
-    }
-    Ok((
-        output.profile.release(env),
-        output.history.release(env),
-        control.h,
-        summary,
-    ))
+    Ok(stats)
 }
+
 rustler::init!("Elixir.Orbital.Attitude.Native");
