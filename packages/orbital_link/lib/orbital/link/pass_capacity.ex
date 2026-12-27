@@ -167,7 +167,7 @@ defmodule Orbital.Link.PassCapacity do
       s["ends_at_s"]
     end)
 
-    bits = Solver.supported_bits(a["segments"])
+    bits = Orbital.Link.Capacity.supported_bits(a["segments"])
 
     ensure!(
       a["supported_bits"] == bits and
@@ -282,18 +282,11 @@ defmodule Orbital.Link.PassCapacity do
 
         a = evidence_for_contact(c) || raise ArgumentError, "missing pass capacity"
 
-        for s <- a["segments"] do
-          ensure!(s["information_rate_bps"] <= 1.0e15, "recorder rate out of range")
-
-          %{
-            "contact_id" => a["contact_binding"]["contact_id"],
-            "starts_at_s" => s["starts_at_s"],
-            "ends_at_s" => s["ends_at_s"],
-            "rate_bit_s" => s["information_rate_bps"],
-            "efficiency" => 1.0,
-            "source" => a["id"]
-          }
-        end
+        Orbital.Link.Capacity.recorder_rows(
+          a["segments"],
+          a["contact_binding"]["contact_id"],
+          a["id"]
+        )
       end)
       |> Enum.sort_by(& &1["starts_at_s"])
 

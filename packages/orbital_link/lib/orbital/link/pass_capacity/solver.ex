@@ -38,7 +38,7 @@ defmodule Orbital.Link.PassCapacity.Solver do
 
         {intervals, cache} = closed_intervals(pairs, cache, closes, tolerance, sample)
         segments = usable_segments(intervals, row, policy["acquisition_s"])
-        bits = supported_bits(segments)
+        bits = Orbital.Link.Capacity.supported_bits(segments)
         candidate = {bits, row, segments}
         {if(best == nil or bits > elem(best, 0), do: candidate, else: best), cache}
       end)
@@ -93,12 +93,6 @@ defmodule Orbital.Link.PassCapacity.Solver do
       }
     end
   end
-
-  def supported_bits(segments),
-    do:
-      Enum.reduce(segments, 0.0, fn s, acc ->
-        acc + (s["ends_at_s"] - s["starts_at_s"]) * s["information_rate_bps"]
-      end)
 
   defp append(intervals, a, b) when a >= b, do: intervals
   defp append([{first, a} | rest], a, b), do: [{first, b} | rest]

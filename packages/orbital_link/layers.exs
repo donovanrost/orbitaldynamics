@@ -7,6 +7,7 @@
   {:atmosphere, paths: ["orbital/link/atmosphere"]},
   {:radio_path, paths: ["orbital/link/radio_path"]},
   {:transmission, paths: ["orbital/link/transmission"]},
+  {:capacity, paths: ["orbital/link/capacity"]},
   # Activities, timelines, communications, policy and resource planning artifacts.
   {:ops_planning,
    [
