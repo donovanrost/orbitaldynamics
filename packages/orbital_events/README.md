@@ -312,7 +312,9 @@ pass = C.scan(model, a, b, sky, acquisition_s: 5, merge_gap_s: 2,
   strictly increasing grid. Pass `pairs: [{a, b}, ...]` to restrict scanning
   before bounds preparation. Reversed and repeated entries select one pair
   with the lower id first. Other tracks are ignored. Time and both directed
-  light times are included.
+  light times are included. With `defer: true`, the scan instead supplies
+  packed start/end pairs and a gather function for a chronological subset.
+  See the [network example](../orbital_contacts/README.md#network).
   Only window samples and their interpolation brackets are retained. Apply
   acquisition when assigning terminals, since the fleet scan charges none.
   Each block (default 10 rows) bounds displacement from its middle sample.

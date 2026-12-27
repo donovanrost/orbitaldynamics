@@ -343,6 +343,19 @@ defmodule Orbital.Events.CrosslinkTest do
           C.fleet(model, fleet, @sky, columns: [:a_sun_rad, :range_km], block: 6, concurrency: 2)
         )
 
+      deferred =
+        Map.new(
+          C.fleet(model, fleet, @sky, columns: [:a_sun_rad, :range_km], block: 6, defer: true)
+        )
+
+      assert Map.keys(deferred) |> Enum.sort() == Enum.sort(Map.keys(sparse))
+
+      for {pair, scan} <- sparse do
+        spans = for <<s::float-native, e::float-native <- deferred[pair].intervals>>, do: {s, e}
+        assert spans === Enum.map(scan.windows, &{&1.start_s, &1.end_s})
+        assert deferred[pair].gather.(spans).columns === scan.columns
+      end
+
       selected = [{0, 2}, {0, 3}, {1, 4}]
       subset = Map.take(fleet, [0, 1, 2, 3, 4]) |> Map.put(:unused, :invalid_track)
 

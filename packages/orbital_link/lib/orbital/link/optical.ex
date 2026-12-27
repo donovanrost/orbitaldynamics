@@ -95,6 +95,7 @@ defmodule Orbital.Link.Optical do
 
     %{
       native: native,
+      max_rate_bps: List.last(prepared).rate,
       bodies: Enum.map(bodies, &elem(&1, 0)),
       terms: terms,
       divergence_rad: divergence,

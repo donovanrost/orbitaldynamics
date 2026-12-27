@@ -157,13 +157,19 @@ defmodule Orbital.Events.Crosslink do
   of identifiers to tracks sharing one epoch grid. A scan contains only the
   rows needed to bracket and integrate its windows. Acquisition is deferred
   to assignment. Use `:pairs` to restrict work to an undirected list of
-  pairs before preparing bounds. Optional :observe receives per-pair work counters.
+  pairs before preparing bounds. With `:defer`, each scan instead contains
+  packed native f64 start/end pairs in `:intervals` and a `:gather` function
+  accepting a chronological subset of those pairs as tuples. This keeps the
+  input tracks alive until the deferred scans are discarded. Optional
+  `:observe` receives per-pair work counters with batch screening time
+  apportioned equally among pairs.
   """
   def fleet(model, tracks, sky, opts \\ []) when is_map(tracks) and map_size(tracks) >= 2 do
     opts =
       Keyword.validate!(opts, [
         :observe,
         :pairs,
+        defer: false,
         block: 10,
         concurrency: 1,
         columns: [],
@@ -186,53 +192,86 @@ defmodule Orbital.Events.Crosslink do
     {nodes, selected} = selection(tracks, opts[:pairs])
     {pairs, n} = prepare_pairs(nodes, selected, block)
 
-    run = fn {{x, a, left}, {y, b, right}} ->
-      t = System.monotonic_time()
-      runs = Native.candidates(model, left, right, n, block)
+    run = fn {{x, a, _}, {y, b, _}}, runs, screen ->
       u = System.monotonic_time()
 
-      windows =
-        Enum.flat_map(runs, fn {i, stop} ->
-          size = stop - i
+      {windows, count} =
+        cond do
+          runs == [] ->
+            {[], 0}
 
-          {initial, edges, _} =
-            Native.scan(model, slice(a, n, i, size), slice(b, n, i, size), sky, [], tol)
+          opts[:defer] ->
+            buf = Native.intervals(model, a, b, sky, runs, tol)
+            {buf, div(byte_size(buf), 16)}
 
-          windows(initial, edges, elem(a, 0), i, stop - 1, acquisition_s: 0, merge_gap_s: 0)
-        end)
+          true ->
+            windows =
+              Enum.flat_map(runs, fn {i, stop} ->
+                size = stop - i
+
+                {initial, edges, _} =
+                  Native.scan(model, slice(a, n, i, size), slice(b, n, i, size), sky, [], tol)
+
+                windows(initial, edges, elem(a, 0), i, stop - 1, acquisition_s: 0, merge_gap_s: 0)
+              end)
+
+            {windows, length(windows)}
+        end
 
       v = System.monotonic_time()
 
       result =
-        if windows != [] do
-          {count, bufs} =
-            Native.gather(model, a, b, sky, ids, Enum.map(windows, &{&1.start_s, &1.end_s}))
+        if count > 0 do
+          gather = fn intervals ->
+            {count, bufs} = Native.gather(model, a, b, sky, ids, intervals)
+            %{count: count, columns: Map.new(Enum.zip(keys, bufs)), manifest: keys}
+          end
 
-          {{x, y},
-           %{
-             count: count,
-             columns: Map.new(Enum.zip(keys, bufs)),
-             manifest: keys,
-             windows: windows
-           }}
+          scan =
+            if opts[:defer] do
+              %{intervals: windows, gather: gather}
+            else
+              gather.(Enum.map(windows, &{&1.start_s, &1.end_s})) |> Map.put(:windows, windows)
+            end
+
+          {{x, y}, scan}
         end
 
       if observe = opts[:observe],
         do:
           observe.(
-            {u - t, v - u, System.monotonic_time() - v, Enum.sum_by(runs, fn {i, j} -> j - i end),
-             length(windows)}
+            {screen, v - u, System.monotonic_time() - v,
+             Enum.sum_by(runs, fn {i, j} -> j - i end), count}
           )
 
       result
     end
 
+    # Amortize dirty scheduler transitions across short pair screens.
+    # Divide the shared wall time among the per-pair observations.
+    batch = fn group ->
+      t = System.monotonic_time()
+      inputs = for {{_, _, left}, {_, _, right}} <- group, do: {left, right}
+      spans = Native.candidates(model, inputs, n, block)
+      elapsed = System.monotonic_time() - t
+      ticks = div(elapsed, length(group))
+      extra = rem(elapsed, length(group))
+
+      Enum.zip(group, spans)
+      |> Enum.with_index(fn {pair, runs}, i ->
+        run.(pair, runs, ticks + if(i < extra, do: 1, else: 0))
+      end)
+    end
+
+    count = if selected, do: length(selected), else: div(length(nodes) * (length(nodes) - 1), 2)
+    size = min(64, min(div(count, k), div(500_000, max(1, n))))
+    groups = Stream.chunk_every(pairs, max(1, size))
+
     if k == 1 do
-      Stream.map(pairs, run)
+      Stream.flat_map(groups, batch)
     else
-      pairs
-      |> Stream.chunk_every(min(32, max(1, div(100_000, max(1, n)))))
-      |> Task.async_stream(fn batch -> Enum.map(batch, run) end,
+      groups
+      |> Task.async_stream(batch,
         max_concurrency: k,
         timeout: :infinity
       )

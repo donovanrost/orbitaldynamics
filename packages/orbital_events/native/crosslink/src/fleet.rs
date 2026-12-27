@@ -43,6 +43,18 @@ fn bounds<'a>(
 #[rustler::nif(schedule = "DirtyCpu")]
 fn candidates(
     model: Model,
+    pairs: Vec<(Binary, Binary)>,
+    n: usize,
+    block: usize,
+) -> NifResult<Vec<Vec<(usize, usize)>>> {
+    pairs
+        .into_iter()
+        .map(|(a, b)| runs(&model, a, b, n, block))
+        .collect()
+}
+
+fn runs(
+    model: &Model,
     left: Binary,
     right: Binary,
     n: usize,

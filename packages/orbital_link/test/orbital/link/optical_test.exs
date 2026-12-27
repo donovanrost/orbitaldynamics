@@ -362,6 +362,45 @@ defmodule Orbital.Link.OpticalTest do
     }
   end
 
+  test "prepared net ceiling bounds every scheduled segment across detector and pointing models" do
+    apd = %{
+      gain: 1,
+      ionization_ratio: 0,
+      thermal_a_sqrt_hz: 0,
+      dark_a: 0,
+      extinction_ratio: 100,
+      bandwidth_ratio: 0.7
+    }
+
+    for detector <- [
+          :homodyne_bpsk,
+          :heterodyne_bpsk,
+          :dpsk,
+          {:curve, 1.0e-9},
+          {:counting, 1, 0},
+          {:counting, 4, 0},
+          {:apd_ook, apd}
+        ],
+        compensation <- [:none, {:fixed, 1.0e-6}, {:tracking, 1.0e-4, 0}],
+        jitter <- [:mean, {:fade, 0.001}] do
+      modes =
+        for r <- [1.0e8, 1.0e9, 2.0e9],
+            do: %{@mode | channel_bps: r, net_fraction: 0.75, detector: detector}
+
+      m =
+        prepare(
+          modes: modes,
+          link: %{compensation: compensation, sigma_rad: 1.0e-6},
+          policy: %{jitter: jitter}
+        )
+
+      assert m.max_rate_bps == 1.5e9
+      segments = Enum.flat_map(Optical.evaluate(m, scan()).windows, & &1.segments)
+      assert segments != []
+      for s <- segments, do: assert(s["information_rate_bps"] <= m.max_rate_bps)
+    end
+  end
+
   test "adaptive crossings, acquisition, gaps, extrema, packed parity and recorder projection" do
     peak = at([]).on_axis_w * 4
 
