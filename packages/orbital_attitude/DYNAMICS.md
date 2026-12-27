@@ -4,9 +4,16 @@ Mix builds the Rust kernel with Rust 1.91 or newer. A run covers a positive dura
 
 See the [tracking baseline](docs/dynamics_baseline.md) for replay fixtures, independent checks and performance budgets.
 
-The [portable Rust step](docs/tick_contract.md) evaluates the same law in standalone
-replay. Ground propagation still calls the original controller inside the dirty-CPU
-NIF. The simulator owns wheel momentum, integration, history and cumulative diagnostics.
+Ground propagation and standalone replay use the same [portable Rust step](docs/tick_contract.md).
+A single dirty-CPU NIF call covers the whole run. The simulator advances wheel momentum,
+integrates the plant, samples history and accumulates diagnostics. Passive runs skip
+control and retain the initial wheel momentum.
+
+Active runs require a positive, normal binary64 tick period. A subnormal period or a
+malformed reference quaternion returns `{:error, :invalid_input}`. Construct segments
+with the profile helpers to normalize orientations. Overflow in a wheel request now
+returns `{:error, :numerical_range}` even when diagnostics are disabled. Previously
+clipping could hide this failure when no history was requested.
 
 ## A spinning bus and a controlled hold
 

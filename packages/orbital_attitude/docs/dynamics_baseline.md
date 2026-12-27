@@ -112,13 +112,14 @@ for in-hold stored momentum, step sizes, accept/reject sequence and per-step def
 
 ### Isolated controller cost
 
-The [release comparison](../native/dynamics/src/timing.rs) alternates the
+The historical release comparison at `26772b2d4` alternated the
 original ground update and tick with portable preparation and evaluation.
 Both advance momentum and accumulate diagnostics against recorded states.
 After one warm pair, each of seven pairs processes about 500,000 samples per
 implementation including terminal observations. Setup, parsing, plant
-integration, packing and the NIF boundary are excluded. See the
-[commands](tick_contract.md#independent-builds). Median ns/sample with
+integration, packing and the NIF boundary are excluded. At that revision run
+`cargo test --release --locked --offline controller_cost -- --ignored --nocapture`
+from `native/dynamics`. Median ns/sample with
 minimum and maximum on an Apple M1 Pro, Rust 1.93.1, aarch64-apple-darwin,
 thin LTO and one codegen unit follow. Trace applies only to the portable step.
 
@@ -268,3 +269,130 @@ In this sample the W3 local kernel (7.8%) exceeded that rule. So did local RSS f
 W1 and W3 (both 5.2%), the W3 peer topology coordinator (5.3%) and all three
 individual processes on W4 with peers (8.4%, 7.1%, 8.5%). Recheck these on the
 paired host. These measurements establish a baseline only.
+
+## Ground adapter
+
+The [adapter](../native/dynamics/src/control.rs) and standalone replay now call
+the same checked controller. The simulator keeps the time grid, wheel momentum,
+plant integration and summary. A terminal observation refreshes the errors
+without publishing another command. Passive runs retain the initial stored
+momentum without evaluating a command.
+
+All 51 fixtures matched on the reference host, including 34 scientific
+fingerprints and 17 failure outcomes. Standalone replay checked the 352
+recorded active samples described in the [sample contract](tick_contract.md#standalone-evidence).
+During the switch an independent copy of the previous controller advanced
+its own wheel state on the same plant samples. The fixture replay and one
+local batch of each workload agreed bitwise on momentum, requests, applied
+torques, command, reaction, errors, clip counts and durations, peaks and
+margins. The four batches covered 6,615,497 samples including terminal rows.
+The comparison code was removed after replay.
+
+To roll back, build the pre-switch revision `26772b2d4` in a separate worktree
+and run the fixture command above with `ATTITUDE_EXACT=1`. This passed with
+the same fixtures on both builds. No result schema, history stride, artifact
+encoding or fixture migration was needed. The [new error handling](../DYNAMICS.md)
+does change outcomes for overflowing requests, malformed references and
+subnormal active periods. Matching fixture digests only cover the recorded cases.
+
+The benchmark checks revision, dynamics library digest and scenario module
+identity before dispatch. Deploy matching builds to all peers. The study
+[implementation fingerprint](../../orbital_studies/lib/orbital/studies/checkpoint/implementation.ex)
+includes native library hashes in the application dependency closure rooted
+at the propagator owner and orbital_astro. A changed dynamics library invalidates
+that pin when orbital_attitude is in the closure. Retain the usual resume
+checks and rerun affected work on a mismatch.
+
+### Cost of the checked step
+
+On the same M1 Pro with Rust 1.100.0, a temporary release harness timed the
+adapter including momentum advance and diagnostics against the original
+controller using the alternating protocol above, with trace disabled.
+Median ns/sample and range across seven pairs were as follows.
+
+| Input | Original | Adapter | Median difference |
+| --- | --- | --- | ---: |
+| Half turn | 41.15 (40.84–41.33) | 55.96 (55.74–56.21) | 14.81 |
+| Acquisition | 76.54 (76.37–76.65) | 100.03 (99.63–100.13) | 23.49 |
+| Reversal | 14.50 (14.30–14.63) | 31.73 (31.63–31.99) | 17.23 |
+
+Zipping feedback and publication slices reduced bounds-check failure sites
+in the compiled evaluator from seven to three. Summing stored momentum while
+validating feedback removed a wheel traversal. Forcing evaluation inline
+raised acquisition time to 126.83 ns. A temporary untraced compact buffer
+swap reduced acquisition time from 101.39 to 94.78 ns before the traversal
+change. Only acquisition had disjoint ranges over five alternating pairs.
+That evidence did not justify changing caller storage or the publication
+contract. These experiments overlap and do not isolate individual costs.
+The differences above include input checks, finite arithmetic checks,
+staging and diagnostic accounting. Their precise breakdown remains unresolved.
+
+### Paired local verdict
+
+The first adapter build (`b56ec2c10`) retained the original plant. Its W3
+kernel median ratio was 1.0744, but only seven of ten pairs met 1.10.
+In the three misses, reference and candidate warm kernel times were
+263/297, 259/291 and 247/284 µs per scenario. The shift affected the
+middle of the latency distribution as well as the tail. W1 had one cold
+outlier (498 vs 205 ms). Worker time outside the timed propagation stages
+accounted for 268 vs 19 ms, and nine of ten cold pairs passed. W1 and W4
+reference RSS variation fell below 5% after extending to ten pairs.
+
+W3 has no external torque. The simulator now selects the torque model once
+per run. With no environment or bias, a stage needs neither a normalized
+rotation for external torques nor a rotation of zero impulse rate. Wheel
+reaction, quaternion derivatives, accepted-step projection and history
+sampling are unchanged. Runs with bias or environmental forces keep their
+stage rotations.
+
+The revised build (`eaccecc38`) passed **all five fresh pairs per workload**
+against `26772b2d4` on the reference host and toolchain above. Ratios below
+are medians of paired ratios. RSS shows the warm sampled peak in MiB before
+the allowance. Local coordinator and aggregate RSS coincide.
+
+| Workload | Kernel µs/scenario, old → new | Kernel ratio | Wall ratio | p99 ratio | Cold ratio | RSS, old → new |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| W1 | 79,860 → 82,673 | 1.035 | 1.024 | 1.028 | 1.016 | 199 → 200 |
+| W2 | 93,946 → 96,446 | 1.032 | 1.013 | 1.019 | 1.012 | 655 → 655 |
+| W3 | 268.04 → 266.92 | 0.983 | 0.994 | 1.094 | 1.001 | 227 → 222 |
+| W4 | 122,441 → 126,559 | 1.038 | 1.011 | 0.999 | 1.005 | 918 → 926 |
+
+The largest individual ratios were 1.0714 for kernel, 1.0701 for wall,
+1.1515 for p99, 1.0548 for cold wall and 1.0535 for adjusted RSS. Maximum
+reference variation was 4.38% for kernel, wall and RSS combined and 6.43%
+for p99 and cold wall combined. Ordered scientific digests and input and
+result ETF sizes matched in all 160 batches. Both loopback workers reproduced
+the local acquisition fingerprints. The unchanged payloads did not require
+a repeat of paired peer timing.
+
+### Separating controller and plant cost
+
+A single-lane cross-check combined each controller with each plant in
+temporary release builds. Five fresh VMs per combination ran in alternating
+order. Each VM warmed up on a disturbed day and the 16 recorded acquisitions,
+then timed five rounds of that day and 15 repetitions of the acquisition set.
+The table gives medians of VM medians for the kernel stage per scenario.
+All 17 warmup fingerprints matched in each VM.
+
+| Controller | Plant | Acquisition µs | Disturbed day ms |
+| --- | --- | ---: | ---: |
+| Original | Original | 141.93 | 79.692 |
+| Shared | Original | 147.03 | 82.114 |
+| Original | Revised | 114.94 | 80.063 |
+| Shared | Revised | 126.23 | 82.391 |
+
+With the revised plant the shared controller cost 11.29 µs more per
+acquisition (37.5 ns/sample). The plant change saved 20.80 µs with that
+controller. On a disturbed day the controller difference was 2.33 ms
+(26.9 ns/sample), consistent with a per-tick cost even without concurrent
+workers. The W2 median paired increase corresponds to about 35 ns/sample
+including scheduling. Configuration and curve views are built only once
+per 86,401 samples. The release binary retains calls to the adapter and
+evaluator. Timing alone cannot separate call overhead, memory traffic,
+scheduling and compiler effects.
+
+Repeating the historical acquisition harness on Rust 1.100.0 gave
+88.02 vs 105.87 ns/sample untraced. The larger gap in the adapter harness
+came from a faster original side (76.54 ns) despite a lower checked cost
+(100.03 ns). The two harnesses differ in state layout and generated code.
+Use the paired ground results for the deployment decision.

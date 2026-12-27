@@ -1,6 +1,7 @@
 defmodule Orbital.Attitude.DynamicsBaselineTest do
   use ExUnit.Case, async: true
   alias Orbital.Attitude.Baseline.Corpus
+  alias Orbital.Attitude.Dynamics
   alias Orbital.Foundation.Quaternion
 
   test "frozen scenarios reproduce the scientific fields and discrete outcomes" do
@@ -13,6 +14,20 @@ defmodule Orbital.Attitude.DynamicsBaselineTest do
       actual = Corpus.record(entry)
       assert actual == Corpus.record(entry), "non-repeatable #{name}"
       compare(actual, expected, [name])
+    end
+  end
+
+  test "profile and history strides include the exact endpoint for passive and partial holds" do
+    for {name, {model, initial, opts}} <- Corpus.cases(),
+        name in [:free, :gyrostat, :bias, :tiny, :reversal, :capacity, :tie] do
+      assert {:ok, r} = Dynamics.propagate(model, initial, opts)
+      [%{spans: spans}] = r.profile.segments
+      assert byte_size(spans) == 64 * r.count
+      assert byte_size(r.history) == 8 * (31 + 3 * length(model.wheels)) * r.count
+      epochs = for <<t::float-native, _::binary-size(56) <- spans>>, do: t
+      assert epochs == Enum.to_list(0..(r.count - 2)) ++ [opts[:duration_s]]
+      last = Dynamics.Result.at(r, r.count - 1)
+      assert last.wheel_momentum_nms == r.final_state.wheel_momentum_nms
     end
   end
 

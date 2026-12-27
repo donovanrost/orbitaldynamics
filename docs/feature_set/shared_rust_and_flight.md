@@ -31,10 +31,11 @@ or change to the supported planner entry points follows from this decision.
 - [Trajectory](../../packages/orbital_astro/native/trajectory/Cargo.toml) and its
   [Rustler adapter](../../packages/orbital_astro/native/trajectory_nif/Cargo.toml)
   illustrate separation. A standalone library still needs a target dependency audit.
-- [Attitude dynamics](../../packages/orbital_attitude/DYNAMICS.md) currently runs
-  a whole propagation through a dirty-CPU NIF. [Control](../../packages/orbital_attitude/native/dynamics/src/control.rs)
-  mixes Rustler data, variable-length buffers, modeled wheel momentum, tracking,
-  allocation, saturation and accumulated diagnostics. Preserve the public adapter.
+- [Attitude dynamics](../../packages/orbital_attitude/DYNAMICS.md) runs a
+  whole propagation through a dirty-CPU NIF. The [ground adapter](../../packages/orbital_attitude/native/dynamics/src/control.rs)
+  owns modeled wheel momentum and cumulative diagnostics. It shares tracking,
+  allocation and limiting with standalone replay through the portable step.
+  See the [compatibility and rollback evidence](../../packages/orbital_attitude/docs/dynamics_baseline.md#ground-adapter).
 - [Studies](../../packages/orbital_studies/README.md) distributes propagation via
   task supervisors. [Checkpoint checks](../../packages/orbital_studies/lib/orbital/studies/runner.ex)
   restrict resume to local supported modes. The attitude pilot needs its own

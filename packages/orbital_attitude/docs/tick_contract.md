@@ -1,9 +1,12 @@
 # Portable attitude sample contract
 
 The [control crate](../native/control/src/lib.rs) validates a configuration and
-evaluates one sample without a simulator. The [ground controller](../native/dynamics/src/control.rs)
-still evaluates the law in a single dirty-CPU propagation call. The NIF uses the
-contract's reference width and byte count. The [baseline](dynamics_baseline.md)
+evaluates one sample without a simulator. The [ground adapter](../native/dynamics/src/control.rs)
+validates the model once per active run and borrows each decoded torque curve.
+It reads each packed reference row by value, advances simulated feedback and
+calls the same step within a single dirty-CPU propagation call. The adapter
+reuses its buffers without requesting envelope traces. Passive runs initialize
+stored momentum and extrema once and skip the step. The [baseline](dynamics_baseline.md)
 remains the comparison standard. Replay exercises the portable controller on a host. Target
 timing and flight suitability remain unproven.
 
@@ -126,7 +129,8 @@ at reach divided by rotor inertia, even when the hold starts by braking.
 Finally constrain torque to [(−cap − h)/hold, (cap − h)/hold].
 
 Work is linear in wheel count plus a binary search for each active curve.
-The evaluator stages each request, limit, clip set and optional envelope once.
+Preparation sums stored momentum in the feedback validation pass.
+Evaluation checks the sum before using it and stages each request, limit, clip set and optional envelope once.
 After checking the reaction it commits to equal-length buffers without
 further fallible arithmetic. All errors preserve the previous command, flags
 and trace bit for bit. A terminal call skips command arithmetic entirely.
@@ -143,9 +147,14 @@ and trace bit for bit. A terminal call skips command arithmetic entirely.
 A reach overflow saturates safely because the numerator check excludes
 overflow of cap + |h|. Even an overflowing product followed by braking
 reaches capacity. A momentum quotient may overflow outwards as described
-above. Neither infinity is published. The ground controller can mask an
-overflowing request through clipping when history is disabled. An adapter
-must account for this difference when mapping errors.
+above. Neither infinity is published. The ground adapter returns
+`:numerical_range` for arithmetic failures, invalid plant attitude or body
+rate, and nonfinite feedback. This includes overflowing allocation requests
+that clipping could previously hide with diagnostics off. Invalid elapsed or
+hold intervals return `:invalid_grid`. Configuration, lengths, malformed
+references, unsupported or invalid demands and over-capacity feedback return
+`:invalid_input`. The nominal active period must be normal even though a final
+hold may be subnormal. Existing Elixir validation still runs first.
 
 The memoryless sign choice can switch under noise near a half turn. See
 Mayhew, Sanfelice and Teel, [Quaternion-Based Hybrid Control for Robust
@@ -192,7 +201,6 @@ cargo test --locked --offline
 cargo test --release --locked --offline
 cargo test --locked --offline --test replay
 cargo test --locked --offline --test allocation
-cargo test --release --locked --offline --manifest-path ../dynamics/Cargo.toml controller_cost -- --ignored --nocapture
 ```
 
 The standalone rlib uses `no_std`, forbids unsafe code and has no features,
@@ -201,8 +209,7 @@ the library. It has no build script, alloc or std imports, or mutable statics.
 The host-only [allocation test](../native/control/tests/allocation.rs) counts
 allocator calls across 5,024 attempts. It loads the half turn, acquisition
 and reversal before counting, then exercises commands, terminal observations,
-input rejection and arithmetic failure for 16 repetitions. It runs without the parallel test harness. The final
-timing command additionally requires the cached ground dependencies.
+input rejection and arithmetic failure for 16 repetitions. It runs without the parallel test harness.
 See [timing results](dynamics_baseline.md#isolated-controller-cost).
 
 Basic operations use [Rust floating-point semantics](https://rust-lang.github.io/rfcs/3514-float-semantics.html).
