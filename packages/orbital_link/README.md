@@ -537,15 +537,19 @@ for eight workers, 365 days and a ten-second step.
   example 2,000 m for a water-vapour layer. All depths are natural
   log intensity losses. No absorption lines are inferred.
 * `fried_m` and `isoplanatic_rad` describe ground coherence. A zero profile
-  gives `:infinity` (packed −1). The downlink uses P.1622 eqs. 4–8 with
-  slant moments for aperture averaging. Uplink uses point scintillation.
-  `rytov_variance` is the point log variance, `log_variance` the variance
-  after averaging, and `scintillation_index` its exponential minus one
-  (exponent limited to 709). Treat `weak_limit` and each window's
-  `weak_limit_samples` as warnings when point variance exceeds one.
-  The weak model has no saturation law. In particular its aperture
-  averaging can predict smaller fluctuations than measured. Validate
-  against site data before sizing a fade reserve.
+  gives `:infinity` (packed −1). Uplinks use weak point scintillation.
+  Downlinks accept `scintillation: :weak` (default),
+  `scintillation: {:extended_rytov, :lognormal}` or
+  `scintillation: {:extended_rytov, :gamma_gamma}`. At low elevations
+  use extended lognormal for a first estimate and compare gamma-gamma
+  when sizing a fade reserve. Both extended choices require a downlink.
+* `rytov_variance` is the point Rytov variance R. The default applies
+  P.1622 eqs. 4–8 with slant moments for aperture averaging and a lognormal
+  intensity law. It has no saturation mechanism. Only this weak law sets
+  `weak_limit` and increments `weak_limit_samples` when R exceeds one.
+  For all laws `log_variance` is ln(1 + SI) and `scintillation_index` is
+  SI (exponent capped at 709). For gamma-gamma this equivalent log
+  variance differs from the variance of log intensity.
 * Use ground receiver half-field of view well above wavelength / Fried
   length. For coherent or fibre reception include residual phase loss.
   `phase: {:residual, c}` applies exp(−c(D/r₀)^(5/3)). Typical c values
@@ -569,15 +573,54 @@ for eight workers, 365 days and a ten-second step.
   decorrelation this doubles the corrected modes' variance and can
   give less power than an uncorrected launch. Ground layers can remain
   correlated even many isoplanatic angles off axis.
-* Scintillation is independent unit-mean lognormal fading. `:mean` uses
+* Scintillation has unit mean and is independent of pointing. `:mean` uses
   mean power. `{:fade, p}` splits p equally between two random factors
   by the union bound, or assigns all p to the sole random factor. Physical
   outage at detector threshold uses their product regardless of allocation.
-  The kernel integrates Rice survival over normal log irradiance or
-  averages the lognormal CDF over squared centered pointing offsets.
-  Zero jitter and centered single Gaussian beams have analytic limits. Scalar
+  The lognormal calculation has analytic limits for zero jitter and
+  centered Gaussian beams. Gamma-gamma preparation convolves the two
+  log-gamma densities, tabulates the CDF and allocation quantile versus
+  elevation, and integrates exponential log pointing loss for centered
+  Gaussian jitter. Other beams or offsets use Rice survival quadrature. Scalar
   `terms` and `terms_db` separate extinction, phase, anisoplanatism,
   short-term spreading, pointing and scintillation allocation.
+
+**Extended downlink model.** The plane-wave aperture formula in
+[Cohen et al., eq. 8](https://arxiv.org/pdf/2607.12837) describes a uniform
+path. Here the profile supplies R and the aperture parameter is
+d² = (2π/λ)D²/(4L), using the slant distance L through a fixed 20 km
+vertical slab above the telescope. This approximates distributed turbulence.
+It can misrepresent an isolated low layer. Changing the profile endpoint
+alone does not set L. Averaging uses the full outer diameter D and ignores
+central obscuration.
+
+The columns `large_scale_log_strength` and `small_scale_log_strength`
+give X and Y (both zero under `:weak`). Their sum is ln(1 + SI).
+The gamma-gamma law multiplies independent unit-mean gamma variables
+with shapes 1/expm1(X) and 1/expm1(Y). Its standardized log intensity
+approaches normal as fluctuations vanish. Both extended laws recover
+the weak point variance to first order. At finite D they deliberately
+use different weak aperture averaging. The table gives extended SI
+divided by ITU SI in the weak limit, for a sea-level HV 5/7 profile
+scaled uniformly by 10⁻⁷.
+
+| Wavelength | Diameter | 20° | 30° | 45° | 60° | 90° |
+|---|---:|---:|---:|---:|---:|---:|
+| 847 nm | 10 cm | 1.20 | 1.31 | 1.43 | 1.51 | 1.58 |
+| 847 nm | 40 cm | 2.58 | 2.79 | 2.97 | 3.07 | 3.14 |
+| 1550 nm | 10 cm | 1.10 | 1.16 | 1.23 | 1.29 | 1.33 |
+| 1550 nm | 40 cm | 2.22 | 2.44 | 2.64 | 2.76 | 2.83 |
+
+With modified HV profiles the weak prediction can fall roughly 2–4×
+below representative 40 cm observations at 20–45° in Oberpfaffenhofen
+([Giggenbach and Moll, figs. 5–6](https://elib.dlr.de/115715/1/Scintillation_Loss_in_Optical_LEO_Downlinks-Giggenbach-DLR-IEEE-ICSOS2017_IEEE-copyright-note.pdf)).
+The profile matters, passes vary widely and measurements can include
+terminal jitter already represented separately by the pointing model.
+At Tenerife, [Yura and Kozlowski](https://pubmed.ncbi.nlm.nih.gov/21725460/)
+reported agreement with weak theory. In [three GEO sessions, table 3](https://www.mdpi.com/1999-5903/11/6/131),
+the 26 cm measured SI was 0.014–0.018. Using the published wind inputs
+gives 0.015–0.021 with the weak law and 0.030–0.040 with the slab.
+Validate absolute margins against site data.
 
 **Uplink model and diagnostics.** The phase-only, far-field approximation
 uses Kolmogorov screens with infinite outer scale and a beacon at infinity.

@@ -7,7 +7,7 @@ defmodule GroundBench do
   alias Orbital.Link.Optical, as: O
   alias Orbital.Contacts.Network, as: N
   @day 86400
-  def model(direction, altitude, sigma \\ 0) do
+  def model(direction, altitude, sigma \\ 0, law \\ :weak) do
     tx = %{power_w: 0.1, beam: {:gaussian, 15.0e-6}, efficiencies: %{optics: 0.7}}
 
     rx = %{
@@ -32,6 +32,7 @@ defmodule GroundBench do
         do:
           Map.put(link, :channel,
             direction: direction,
+            scintillation: law,
             altitude_m: altitude
           ),
         else: link
@@ -117,18 +118,32 @@ defmodule GroundBench do
       uplink: [{:precompensated, :adaptive}],
       tilt: [{:precompensated, :tilt}],
       wander: [:untracked],
-      jitter: [:downlink]
+      downlink: [:downlink],
+      jitter: [:downlink],
+      lognormal: [:downlink],
+      lognormal_jitter: [:downlink],
+      gamma_gamma: [:downlink],
+      gamma_gamma_jitter: [:downlink]
     ]
 
     models =
       for {name, dirs} <- cases, into: %{} do
+        sigma = if name in [:jitter, :lognormal_jitter, :gamma_gamma_jitter], do: 2.0e-6, else: 0
+
+        law =
+          case name do
+            n when n in [:lognormal, :lognormal_jitter] -> {:extended_rytov, :lognormal}
+            n when n in [:gamma_gamma, :gamma_gamma_jitter] -> {:extended_rytov, :gamma_gamma}
+            _ -> :weak
+          end
+
         {us, models} =
           :timer.tc(fn ->
             Map.new(sites(), fn {id, s} ->
               {id,
                for(
                  dir <- dirs,
-                 do: model(dir, 1000 * s.altitude_km, if(name == :jitter, do: 2.0e-6, else: 0))
+                 do: model(dir, 1000 * s.altitude_km, sigma, law)
                )}
             end)
           end)
