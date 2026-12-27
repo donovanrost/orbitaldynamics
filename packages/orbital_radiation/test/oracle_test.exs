@@ -3,9 +3,10 @@ defmodule Orbital.Radiation.OracleTest do
   alias Orbital.Radiation.{Orbit, TrappedFlux, Regions, Spectrum}
   @moduletag :integration
   @models [:ae8min, :ae8max, :ap8min, :ap8max]
-  @files ~w(ae8min.asc ae8max.asc ap8min.asc ap8max.asc gsfc66.dat jensen_cain_62.dat)
+  files = ~w(ae8min.asc ae8max.asc ap8min.asc ap8max.asc gsfc66.dat jensen_cain_62.dat)
+
   unless System.get_env("RADIATION_DATA") &&
-           Enum.all?(@files, &File.regular?(Path.join(System.fetch_env!("RADIATION_DATA"), &1))) do
+           Enum.all?(files, &File.regular?(Path.join(System.fetch_env!("RADIATION_DATA"), &1))) do
     @moduletag skip: "Set RADIATION_DATA to the directory with the six ModelWeb files"
   end
 
