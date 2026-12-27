@@ -86,28 +86,18 @@ fn scan<'a>(
             }
             if pass != was {
                 let h = t - start;
-                let evaluate = |at: f64| {
-                    let f = (at - start) / h;
-                    model.evaluate(
-                        at,
-                        if at == start {
-                            p
-                        } else if at == t {
-                            x
-                        } else {
-                            interpolate(p, x, h, f)
-                        },
-                        if at == start {
-                            q
-                        } else if at == t {
-                            y
-                        } else {
-                            interpolate(q, y, h, f)
-                        },
-                        sky(table, at)?,
-                        0,
-                        false,
-                    )
+                let states = |at: f64| {
+                    if at == start {
+                        (p, q)
+                    } else if at == t {
+                        (x, y)
+                    } else {
+                        let f = (at - start) / h;
+                        (interpolate(p, x, h, f), interpolate(q, y, h, f))
+                    }
+                };
+                let evaluate = |at: f64, (left, right)| {
+                    model.evaluate(at, left, right, sky(table, at)?, 0, false)
                 };
                 let (mut lo, mut hi) = (start, t);
                 for _ in 0..64 {
@@ -115,7 +105,14 @@ fn scan<'a>(
                     if hi - lo <= tol || mid == lo || mid == hi {
                         break;
                     }
-                    if (evaluate(mid)?.minimum() >= 0.) == was {
+                    // Midpoints need only a sign. The final bracket below still
+                    // evaluates all margins to identify simultaneous bindings.
+                    let pair = states(mid);
+                    let pass = match model.screen(pair.0, pair.1)? {
+                        Some(value) => value,
+                        None => evaluate(mid, pair)?.minimum() >= 0.,
+                    };
+                    if pass == was {
                         lo = mid
                     } else {
                         hi = mid
@@ -124,8 +121,8 @@ fn scan<'a>(
                 let at = lo + (hi - lo) * 0.5;
                 // Compare the two bracket ends, never the smallest numeric
                 // residual at the midpoint. Several margins may switch together.
-                let left = evaluate(lo)?.margins;
-                let right = evaluate(hi)?.margins;
+                let left = evaluate(lo, states(lo))?.margins;
+                let right = evaluate(hi, states(hi))?.margins;
                 let ids = left
                     .iter()
                     .zip(right)

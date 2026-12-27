@@ -109,6 +109,12 @@ fn gather<'a>(
         return Err(Error::BadArg);
     }
     let mask = columns.iter().fold(0u64, |m, i| m | (1 << i));
+    // The sign pass already applied the height constraint. Only an
+    // explicit clearance or blockage column needs the geodetic solve here.
+    let model = Model {
+        height: None,
+        ..model
+    };
     let mut ranges = Vec::new();
     let mut cursor = 0;
     let mut count = 0;
