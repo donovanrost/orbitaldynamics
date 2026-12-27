@@ -329,7 +329,7 @@ staging and diagnostic accounting. Their precise breakdown remains unresolved.
 
 ### Paired local verdict
 
-The first adapter build (`b56ec2c10`) retained the original plant. Its W3
+The first adapter build retained the original plant. Its W3
 kernel median ratio was 1.0744, but only seven of ten pairs met 1.10.
 In the three misses, reference and candidate warm kernel times were
 263/297, 259/291 and 247/284 µs per scenario. The shift affected the
@@ -345,7 +345,7 @@ reaction, quaternion derivatives, accepted-step projection and history
 sampling are unchanged. Runs with bias or environmental forces keep their
 stage rotations.
 
-The revised build (`eaccecc38`) passed **all five fresh pairs per workload**
+The revised build passed **all five fresh pairs per workload**
 against `26772b2d4` on the reference host and toolchain above. Ratios below
 are medians of paired ratios. RSS shows the warm sampled peak in MiB before
 the allowance. Local coordinator and aggregate RSS coincide.
@@ -381,9 +381,23 @@ All 17 warmup fingerprints matched in each VM.
 | Original | Revised | 114.94 | 80.063 |
 | Shared | Revised | 126.23 | 82.391 |
 
-With the revised plant the shared controller cost 11.29 µs more per
-acquisition (37.5 ns/sample). The plant change saved 20.80 µs with that
-controller. On a disturbed day the controller difference was 2.33 ms
+The measured controller difference depends on the plant build. It was
+5.10 µs per acquisition with the original plant (16.9 ns/sample) and
+11.29 µs with the revised plant (37.5 ns/sample). The plant change saved
+26.99 µs with the original controller and 20.80 µs with the shared one.
+The 6.19 µs interaction remains unexplained. These are whole-kernel
+differences, including generated code around the controller.
+
+Both revised propagation variants call one compiled `Control::sample` with
+preparation inlined and evaluation out of line. The original-plant adapter
+had the same instruction sequence in that method apart from relocation
+offsets. Five alternating single-lane trials gave acquisition medians
+of 126.76 µs (125.71–133.80) by default, 126.05 µs (125.20–130.93) with
+inlining of the adapter forbidden and 127.69 µs (126.67–132.88) with it
+forced. Forcing it moved preparation out of line. The ranges overlapped,
+so the adapter keeps the compiler default.
+
+On a disturbed day the controller difference was 2.33 ms
 (26.9 ns/sample), consistent with a per-tick cost even without concurrent
 workers. The W2 median paired increase corresponds to about 35 ns/sample
 including scheduling. Configuration and curve views are built only once
