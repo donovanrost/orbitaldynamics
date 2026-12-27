@@ -757,7 +757,11 @@ defmodule Orbital.Events.EventSearch do
       "timing_target" =>
         if(kind == "stationary_contact_within_value_tolerance",
           do: "stationary_point_not_proven_function_zero",
-          else: "event_function_zero"
+          else:
+            if(f.assumptions["boundary"] == "threshold_transition",
+              do: "threshold_transition",
+              else: "event_function_zero"
+            )
         ),
       "solver" =>
         if(kind == "exact_sample_zero", do: "sampled_exact_zero", else: "bracketed_bisection"),

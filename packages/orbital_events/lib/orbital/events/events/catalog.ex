@@ -29,6 +29,8 @@ defmodule Orbital.Events.Events.Catalog do
      "explicit coordinate plane and offset"},
     {"radius", "thresholds", Thresholds, :radius, 3, "reference-center distance"},
     {"altitude", "thresholds", Thresholds, :altitude, 4, "explicit spherical radius"},
+    {"environment_thresholds", "environment_regions", Thresholds, :environment, 4,
+     "explicit provider and units; brackets may contain a discontinuous threshold transition"},
     {"scalar_thresholds", "thresholds", Thresholds, :scalar, 4,
      "caller-defined continuous quantity and explicit units"},
     {"true_anomaly", "coordinates", Thresholds, :true_anomaly, 5,
@@ -87,7 +89,6 @@ defmodule Orbital.Events.Events.Catalog do
         "arbitrary terrain/polygon or extended-target footprint events",
         "light-time/aberration corrected apparent events",
         "ellipsoidal/atmospheric eclipse boundaries",
-        "magnetic/radiation regions without providers",
         "collision probability and covariance propagation",
         "continuous event-discovery completeness for arbitrary callbacks"
       ],

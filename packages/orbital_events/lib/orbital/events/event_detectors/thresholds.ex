@@ -4,18 +4,55 @@ defmodule Orbital.Events.EventDetectors.Thresholds do
   alias Orbital.Foundation.Arguments
   alias Orbital.Events.EventSearch.Function
 
+  @doc """
+  Shift an environment quantity by a threshold in its own units. A positive
+  margin is above threshold. A sign bracket may bound a jump between samples.
+  """
+  def environment(id, %Function{condition: :none, root_filter: nil} = quantity, threshold, opts) do
+    assumptions =
+      Map.merge(quantity.assumptions, %{
+        "quantity_id" => quantity.id,
+        "threshold" => threshold,
+        "boundary" => "threshold_transition"
+      })
+
+    controls = Keyword.validate!(opts, [:labels, :direction, condition: :nonnegative])
+
+    f =
+      scalar(
+        id,
+        quantity.evaluate,
+        threshold,
+        [
+          units: quantity.units,
+          value_tolerance: quantity.value_tolerance,
+          assumptions: assumptions
+        ] ++ controls
+      )
+
+    if quantity.scan_batch do
+      batch = fn states ->
+        case quantity.scan_batch.(states) do
+          {:ok, results} -> {:ok, Enum.map(results, &shift(&1, threshold))}
+          :scalar -> :scalar
+        end
+      end
+
+      %{f | scan_batch: batch}
+    else
+      f
+    end
+  end
+
+  defp shift({:ok, value, rate, metadata}, threshold),
+    do: {:ok, value - threshold, rate, Map.put(metadata, "threshold", threshold)}
+
+  defp shift(other, _), do: other
+
   def scalar(id, quantity, threshold, opts) when is_function(quantity, 1) do
     Arguments.number!(threshold, "event threshold", -1.0e30, 1.0e30)
 
-    callback = fn state ->
-      case quantity.(state) do
-        {:ok, value, rate, metadata} ->
-          {:ok, value - threshold, rate, Map.put(metadata, "threshold", threshold)}
-
-        other ->
-          other
-      end
-    end
+    callback = fn state -> shift(quantity.(state), threshold) end
 
     Function.new!(id, callback, opts)
   end
