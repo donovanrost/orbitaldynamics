@@ -68,10 +68,7 @@ impl Prepared<'_> {
         if stage.len() != spec.wheels.len() {
             return Err(E::StageLength);
         }
-        let mut stored = [0.; 3];
-        for (wheel, &h) in spec.wheels.iter().zip(self.feedback) {
-            stored = add(stored, mul(wheel.axis, h));
-        }
+        let stored = self.stored;
         // Sums and products here and in the law have no saturating operations.
         // Any nonfinite component propagates to the corresponding result.
         if !finite(stored) {
@@ -110,7 +107,13 @@ impl Prepared<'_> {
 
         let mut reaction = [0.; 3];
         // prepare checked all demand, feedback and output lengths against wheels.
-        for (i, (wheel, slot)) in spec.wheels.iter().zip(stage.iter_mut()).enumerate() {
+        for (i, ((wheel, slot), &h)) in spec
+            .wheels
+            .iter()
+            .zip(stage.iter_mut())
+            .zip(self.feedback)
+            .enumerate()
+        {
             let requested = match self.demand {
                 Demand::Track(_) => -dot(wheel.allocation, command),
                 Demand::OpenLoop(u) => {
@@ -121,7 +124,7 @@ impl Prepared<'_> {
             if !requested.is_finite() {
                 return Err(E::Request(i));
             }
-            *slot = wheel.limit(self.feedback[i], requested, dt, i)?;
+            *slot = wheel.limit(h, requested, dt, i)?;
             reaction = sub(reaction, mul(wheel.axis, slot.limited));
         }
         if !finite(command) {
@@ -133,10 +136,16 @@ impl Prepared<'_> {
         if let Some(held) = self.into_command_storage() {
             *held.command_nm = command;
             *held.predicted_reaction_nm = reaction;
-            for (i, s) in stage.iter().enumerate() {
-                held.requested_nm[i] = s.requested;
-                held.limited_nm[i] = s.limited;
-                held.clips[i] = s.clips;
+            for (((request, limited), clips), s) in held
+                .requested_nm
+                .iter_mut()
+                .zip(held.limited_nm)
+                .zip(held.clips)
+                .zip(stage.iter())
+            {
+                *request = s.requested;
+                *limited = s.limited;
+                *clips = s.clips;
             }
             if let Some(trace) = held.trace {
                 for (entry, s) in trace.iter_mut().zip(stage) {

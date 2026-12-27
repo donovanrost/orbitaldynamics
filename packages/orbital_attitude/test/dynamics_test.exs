@@ -273,4 +273,82 @@ defmodule Orbital.Attitude.DynamicsTest do
       )
     end
   end
+
+  defp near_singular_model do
+    # The Frobenius condition of A Aᵀ is about 9.24e9 (limit 1e10).
+    wheels =
+      for axis <- [{1, 0, 0}, {0, 1, 0}, {1, 0, 2.2e-5}],
+          do: [axis: axis, capacity_nms: 1, max_torque_nm: 1]
+
+    model([2, 3, 4], wheels: wheels)
+  end
+
+  test "tracking accepts prepared rows near the condition limit and checks reference norms" do
+    m = near_singular_model()
+    hold = Profile.hold(0, 1, {1, 0, 0, 1.0e-6})
+
+    run = fn segment ->
+      profile = Profile.new!(@frame, :utc, [segment])
+      Dynamics.propagate(m, initial(@zero), duration_s: 1, tracking: [profile: profile])
+    end
+
+    assert {:ok, r} = run.(hold)
+    assert r.count == 2
+    assert Enum.any?(Result.at(r, 0).applied_wheel_nm, &(&1 != 0))
+    assert {:error, :invalid_input} = run.(%{hold | quaternion: {2, 0, 0, 0}})
+  end
+
+  test "active control rejects a subnormal nominal period" do
+    t = 1.0e-310
+
+    assert {:error, :invalid_input} =
+             Dynamics.propagate(near_singular_model(), initial(@zero),
+               duration_s: t,
+               step_s: t,
+               tick_s: t,
+               wheel_command: [0, 0, 0]
+             )
+  end
+
+  test "finite body command whose allocation overflows fails even without history" do
+    # Inject a large finite spatial acceleration into the packed guidance.
+    # Jzz times acceleration is representable, its near-singular allocation is not.
+    row = <<1.0::float-native, 0::size(512), 1.0e305::float-native>>
+    zeros = [0.0, 0.0, 0.0]
+
+    for diagnostics <- [false, true] do
+      settings = %{
+        epoch: 0.0,
+        duration_s: 1.0,
+        step_s: 1.0,
+        tick_s: 1.0,
+        tape_step_s: 30.0,
+        ticks: 1,
+        outputs: 2,
+        stride: 1,
+        diagnostics: diagnostics,
+        settle_s: 0.0,
+        max_steps: 100,
+        max_step_s: 1.0,
+        min_step_s: 1.0e-9,
+        rtol: 1.0e-10,
+        atol_q: 1.0e-12,
+        atol_rate: 1.0e-13,
+        atol_impulse: 1.0e-12,
+        wn: 0.2,
+        zeta: 1.0,
+        command: zeros
+      }
+
+      assert {:error, :numerical_range} =
+               Orbital.Attitude.Native.integrate(
+                 near_singular_model(),
+                 settings,
+                 [1.0 | zeros ++ zeros],
+                 zeros,
+                 <<>>,
+                 row <> row
+               )
+    end
+  end
 end

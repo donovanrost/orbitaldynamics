@@ -146,6 +146,7 @@ fn unit(v: &[f64]) -> bool {
 /// Validated inputs and exclusive storage for a single evaluation.
 #[derive(Debug)]
 pub struct Prepared<'a> {
+    stored: Vector,
     config: &'a Config<'a>,
     estimate: &'a Estimate,
     demand: Demand<'a>,
@@ -256,6 +257,7 @@ pub fn prepare<'a>(
             }
         }
     }
+    let mut stored = [0.; 3];
     for (i, (h, w)) in feedback.iter().zip(spec.wheels).enumerate() {
         if !h.is_finite() {
             return Err(E::Feedback(i));
@@ -263,8 +265,12 @@ pub fn prepare<'a>(
         if h.abs() > w.capacity_nms {
             return Err(E::OverCapacity(i));
         }
+        for (sum, axis) in stored.iter_mut().zip(w.axis) {
+            *sum += axis * h;
+        }
     }
     Ok(Prepared {
+        stored,
         config,
         estimate,
         demand,
