@@ -1,0 +1,329 @@
+defmodule Orbital.Contacts.Network do
+  @moduledoc """
+  Terminal assignment, snapshot paths and bundle delivery over directed rate
+  segments. Times are seconds on a common axis. Intervals are half-open.
+  Plans are immutable, process-shareable native resources. See the package
+  README for assignment, light-time and booking conventions.
+  """
+  alias Orbital.Contacts.Network.Native
+  alias Orbital.Link.{Optical, ContactCapacity}
+
+  @empty {<<>>, <<>>, <<>>, <<>>}
+  @doc "Geometry columns needed by one optical model or a directional model tuple."
+  def columns(models) do
+    {ab, ba} = directions(models)
+    Enum.uniq(Optical.columns(ab, :ab) ++ Optical.columns(ba, :ba))
+  end
+
+  defp directions({a, b}), do: {a, b}
+  defp directions(m), do: {m, m}
+
+  @doc """
+  Convert a fleet stream to a stream of duplex links. Supply one prepared
+  model, an {ab, ba} tuple or a function of the ordered pair returning either.
+  """
+  def optical(scans, models, opts \\ []) do
+    opts = Keyword.validate!(opts, [:observe, concurrency: 1])
+
+    run = fn {{a, b} = pair, scan} ->
+      t = System.monotonic_time()
+      {ab, ba} = directions(if is_function(models, 1), do: models.(pair), else: models)
+      x = budget(ab, scan, :ab, :light_ab_s)
+      y = budget(ba, scan, :ba, :light_ba_s)
+      if observe = opts[:observe], do: observe.(System.monotonic_time() - t)
+      {"optical:#{byte_size(a)}:#{a}:#{b}", a, b, :optical, x, y}
+    end
+
+    case opts[:concurrency] do
+      1 ->
+        Stream.map(scans, run)
+
+      k when is_integer(k) and k > 1 ->
+        Task.async_stream(scans, run, max_concurrency: k, timeout: :infinity)
+        |> Stream.map(fn {:ok, row} -> row end)
+    end
+  end
+
+  defp budget(model, scan, dir, light) do
+    pass = Optical.evaluate(model, scan, direction: dir)
+    rows = for w <- pass.windows, s <- w.segments, do: segment(s)
+    Native.pack(rows, scan.columns.time_s, Map.fetch!(scan.columns, light))
+  end
+
+  defp segment(s), do: {s["starts_at_s"], s["ends_at_s"], s["information_rate_bps"]}
+
+  @doc "Build a directed RF link from a bound pass or point budget and caller light time or range."
+  def rf(contact, opts \\ []) do
+    opts = Keyword.validate!(opts, [:light_s, :range_km])
+    ev = ContactCapacity.evidence(contact) || raise ArgumentError, "RF capacity evidence required"
+    b = ev["contact_binding"]
+    range = opts[:range_km] || get_in(ev, ["geometry", "slant_range", "value"])
+
+    light =
+      opts[:light_s] || (range && range / 299_792.458) ||
+        raise ArgumentError, "RF light time or range required"
+
+    rows =
+      case ev do
+        %{"segments" => segments} -> Enum.map(segments, &segment/1)
+        _ -> [{b["starts_at_s"], b["ends_at_s"], ContactCapacity.rate_bps(ev)}]
+      end
+
+    link(
+      b["contact_id"],
+      b["spacecraft_id"],
+      b["ground_station_id"],
+      :rf,
+      for({s, e, r} <- rows, r > 0, do: {s, e, r, light})
+    )
+  end
+
+  @doc "Make a link from ordered {start_s, end_s, bps, light_s} segments in each direction."
+  def link(id, a, b, kind, forward, reverse \\ []) when kind in [:rf, :optical] do
+    {id, a, b, kind, pack(forward), pack(reverse)}
+  end
+
+  defp pack([]), do: @empty
+
+  defp pack(rows) do
+    for i <- 0..3 do
+      for row <- rows, into: <<>>, do: <<elem(row, i)::float-native>>
+    end
+    |> List.to_tuple()
+  end
+
+  @doc """
+  Assign links given a map of node ids to %{optical: count, rf: count}.
+  Missing pools have zero capacity. The optional :fixed list contains allowed
+  optical pairs. Weights are keyed by link id.
+  """
+  def assign(links, terminals, opts \\ []) do
+    opts =
+      Keyword.validate!(opts, [
+        :fixed,
+        weights: %{},
+        acquisition_s: 0,
+        rf_acquisition_s: 0,
+        bonus_ratio: 0,
+        bonus_bps: 0,
+        switch_penalty_bps: 0
+      ])
+
+    allow = if pairs = opts[:fixed], do: MapSet.new(pairs)
+    nodes = Map.keys(terminals) |> Enum.sort()
+    index = indices(nodes)
+
+    limits =
+      for id <- nodes do
+        p = terminals[id]
+        {Map.get(p, :optical, 0), Map.get(p, :rf, 0)}
+      end
+
+    links = Enum.sort_by(links, &elem(&1, 0))
+    ids = indices(Enum.map(links, &elem(&1, 0)))
+
+    input =
+      for {id, a, b, kind, x, y} <- links do
+        allowed =
+          is_nil(allow) or kind == :rf or MapSet.member?(allow, {a, b}) or
+            MapSet.member?(allow, {b, a})
+
+        weight = if allowed, do: Map.get(opts[:weights], id, 1), else: 0
+        {Map.fetch!(index, a), Map.fetch!(index, b), kind == :rf, x, y, weight * 1.0}
+      end
+
+    policy =
+      for k <- [:acquisition_s, :rf_acquisition_s, :bonus_ratio, :bonus_bps, :switch_penalty_bps],
+          do: 1.0 * opts[k]
+
+    {ref, events, segments} = Native.assign(input, limits, List.to_tuple(policy))
+    meta = for {id, a, b, kind, _, _} <- links, do: {id, a, b, kind}
+
+    %{
+      ref: ref,
+      nodes: List.to_tuple(nodes),
+      index: index,
+      links: List.to_tuple(meta),
+      ids: ids,
+      event_count: events,
+      segment_count: segments
+    }
+  end
+
+  defp indices(ids) do
+    map = ids |> Enum.with_index() |> Map.new()
+
+    unless map_size(map) == length(ids) and Enum.all?(ids, &(is_binary(&1) and &1 != "")),
+      do: raise(ArgumentError, "distinct nonempty string ids required")
+
+    map
+  end
+
+  @doc "Assigned rate intervals for a named link."
+  def segments(plan, id, direction \\ :ab) when direction in [:ab, :ba],
+    do: Native.assigned(plan.ref, Map.fetch!(plan.ids, id), if(direction == :ab, do: 0, else: 1))
+
+  @doc "Stream terminal events, releasing terminals before simultaneous makes."
+  def timeline(plan) do
+    0..(plan.event_count - 1)//1024
+    |> Stream.flat_map(fn offset ->
+      for {t, e, i} <- Native.timeline(plan.ref, offset, 1024) do
+        {id, a, b, kind} = elem(plan.links, i)
+
+        {event, cause} =
+          elem(
+            {{:break, :service_end}, {:break, :preempted}, {:make, :selected},
+             {:acquired, :ready}},
+            e
+          )
+
+        %{time_s: t, event: event, cause: cause, id: id, a: a, b: b, kind: kind}
+      end
+    end)
+  end
+
+  @doc """
+  Batch reverse searches over increasing epochs. :metric is :latency or
+  :widest (then minimum latency). Read the 32-byte results with at/3.
+  """
+  def snapshots(plan, epochs, sinks, opts \\ []) do
+    opts = Keyword.validate!(opts, [:sources, metric: :latency, processing_s: 0])
+    sources = opts[:sources] || Tuple.to_list(plan.nodes)
+    times = for t <- epochs, into: <<>>, do: <<t::float-native>>
+    {data, _} = search(plan, times, sinks, sources, opts, false)
+
+    %{
+      data: data,
+      sources: indices(sources),
+      plan: plan,
+      count: div(byte_size(times), 8),
+      metric: opts[:metric]
+    }
+  end
+
+  defp search(plan, times, sinks, sources, opts, path) do
+    widest =
+      case Keyword.get(opts, :metric, :latency) do
+        :latency -> false
+        :widest -> true
+      end
+
+    Native.snapshots(
+      plan.ref,
+      times,
+      nodes(plan, sinks),
+      nodes(plan, sources),
+      {widest, 1.0 * Keyword.get(opts, :processing_s, 0), path}
+    )
+  end
+
+  defp nodes(plan, ids), do: Enum.map(ids, &Map.fetch!(plan.index, &1))
+
+  @doc "Decode one zero-based epoch and source, returning nil for an unreachable sink set."
+  def at(result, i, source) when is_integer(i) and i >= 0 and i < result.count do
+    offset = 32 * (i * map_size(result.sources) + Map.fetch!(result.sources, source))
+    decode(result.plan, binary_part(result.data, offset, 32), result.metric)
+  end
+
+  defp decode(
+         plan,
+         <<latency::float-native, width::float-native, via::32-native, hops::32-native,
+           sink::32-native, link::32-native>>,
+         metric
+       ) do
+    if latency >= 0 do
+      %{
+        latency_s: latency,
+        bottleneck_bps: if(metric == :widest and hops > 0, do: width),
+        next_hop: if(hops > 0, do: elem(plan.nodes, via)),
+        link_id: if(hops > 0, do: elem(elem(plan.links, link), 0)),
+        hops: hops,
+        destination: elem(plan.nodes, sink)
+      }
+    end
+  end
+
+  @doc "Reconstruct one complete path at the source's own bottleneck threshold."
+  def path(plan, t, source, sinks, opts \\ []) do
+    opts = Keyword.validate!(opts, metric: :latency, processing_s: 0)
+    {data, route} = search(plan, <<t::float-native>>, sinks, [source], opts, true)
+
+    if row = decode(plan, data, opts[:metric]),
+      do: Map.put(row, :link_ids, Enum.map(route, &elem(elem(plan.links, &1), 0)))
+  end
+
+  @doc "Book whole bundles sequentially by release time, decreasing priority, then id."
+  def deliver(plan, flows, opts \\ []) do
+    opts = Keyword.validate!(opts, processing_s: 0)
+    ordered = Enum.sort_by(flows, &{&1.release_s, -Map.get(&1, :priority, 0), &1.id})
+    indices(Enum.map(ordered, & &1.id))
+
+    inputs =
+      for f <- ordered,
+          do:
+            {Map.fetch!(plan.index, f.source), nodes(plan, f.destinations), f.release_s * 1.0,
+             f.bits, Map.get(f, :bundle_bits, f.bits), f.deadline_s * 1.0}
+
+    results = Native.deliver(plan.ref, inputs, opts[:processing_s] * 1.0)
+
+    Enum.zip_with(ordered, results, fn f, rows ->
+      bits = Enum.sum_by(rows, &elem(&1, 0))
+      arrivals = Enum.map(rows, &elem(&1, 1))
+      first = Enum.min(arrivals, fn -> nil end)
+      last = Enum.max(arrivals, fn -> nil end)
+      mean = if bits > 0, do: Enum.sum_by(rows, fn {b, t, _} -> b * (t - f.release_s) end) / bits
+      bundles = for {b, t, hops} <- rows, do: %{bits: b, arrival_s: t, hops: evidence(plan, hops)}
+
+      %{
+        id: f.id,
+        delivered_bits: bits,
+        bits_by_deadline: bits,
+        first_arrival_s: first,
+        last_arrival_s: last,
+        completion_latency_s: if(bits == f.bits, do: last - f.release_s),
+        mean_latency_s: mean,
+        bundles: bundles
+      }
+    end)
+  end
+
+  defp evidence(plan, hops) do
+    for {i, d, s, e, t} <- hops do
+      {id, a, b, _} = elem(plan.links, i)
+
+      %{
+        contact_id: id,
+        from: if(d == 0, do: a, else: b),
+        to: if(d == 0, do: b, else: a),
+        start_s: s,
+        end_s: e,
+        arrival_s: t
+      }
+    end
+  end
+
+  @doc "Evaluate one declared spacecraft chain ending at a specific RF downlink, without booking."
+  def chain(plan, ids, ground, release, bits, processing \\ 0)
+      when is_integer(bits) and bits > 0 and is_number(release) do
+    {code, hops} =
+      if Enum.all?(ids, &Map.has_key?(plan.index, &1)) do
+        Native.chain(
+          plan.ref,
+          nodes(plan, ids),
+          Map.get(plan.ids, ground, map_size(plan.ids)),
+          1.0 * release,
+          bits,
+          1.0 * processing
+        )
+      else
+        {1, []}
+      end
+
+    %{
+      status: elem({:delivered, :missing_service, :unassigned, :insufficient_capacity}, code),
+      hops: evidence(plan, hops),
+      delivered_bits: if(code == 0, do: bits, else: 0),
+      latency_s: if(code == 0, do: elem(List.last(hops), 4) - release)
+    }
+  end
+end

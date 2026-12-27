@@ -3,6 +3,7 @@
 # path prefix under lib/. Within a layer, top-level namespaces must not depend
 # on each other in a cycle. Checked by `mix orbital.layers` (part of tools/gate).
 [
+  {:network, [paths: ["orbital/contacts/network"]]},
   # Activities, timelines, communications, policy and resource planning artifacts.
   {:ops_planning,
    [
