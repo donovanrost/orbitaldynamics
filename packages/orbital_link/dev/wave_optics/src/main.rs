@@ -54,6 +54,7 @@ fn main() {
                 case.spectrum.depth = 3;
             }
             "taper" => case.taper = true,
+            "crop" => case.crop_screens = true,
             "round" => case.rounded = true,
             "finite" => case.finite = true,
             "forward" => case.forward = true,
@@ -95,7 +96,7 @@ fn main() {
         t.elapsed().as_secs_f64(),
         t.elapsed().as_secs_f64() * 1000. / count as f64
     );
-    let extent = dx * n as f64;
+    let extent = dx * n as f64 * if case.crop_screens { 2. } else { 1. };
     let shifts = case
         .layers
         .iter()

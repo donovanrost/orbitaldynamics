@@ -273,3 +273,21 @@ fn refining_pitch_preserves_shared_fourier_coefficients() {
         }
     }
 }
+
+#[test]
+fn crop_preserves_both_physical_footprints() {
+    let mut c = Case::leo(10., false);
+    c.taper = true;
+    let full = c.paths(&mut Grid::new(64, 0.008), 42);
+    c.crop_screens = true;
+    let cropped = c.paths(&mut Grid::new(32, 0.008), 42);
+    for k in 0..2 {
+        for i in 0..32 {
+            let start = (16 + i) * 64 + 16;
+            assert_eq!(
+                cropped.phase[k][i * 32..i * 32 + 32],
+                full.phase[k][start..start + 32]
+            );
+        }
+    }
+}

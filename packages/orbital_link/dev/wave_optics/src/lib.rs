@@ -18,6 +18,8 @@ pub struct Case {
     pub finite: bool,
     pub forward: bool,
     pub taper: bool,
+    /// Propagate the central half-width of a double-width screen realization.
+    pub crop_screens: bool,
 }
 impl Case {
     pub fn leo(elevation: f64, strong: bool) -> Self {
@@ -45,6 +47,7 @@ impl Case {
             finite: false,
             forward: false,
             taper: false,
+            crop_screens: false,
         }
     }
     pub fn strength(&self, j: f64) -> f64 {
@@ -66,6 +69,7 @@ impl Case {
             vec![]
         };
         let mut screens = Vec::new();
+        let mut parent = self.crop_screens.then(|| Grid::new(2 * g.n, g.dx));
         // Raised-cosine guard over the outer eighth on each side.
         let edge: Vec<_> =
             g.x.iter()
@@ -81,9 +85,24 @@ impl Case {
             } else {
                 s
             };
-            let pair = self
-                .spectrum
-                .pair(g, stream(seed, i), shift, self.strength(j));
+            let sample = |grid: &mut Grid| {
+                self.spectrum
+                    .pair(grid, stream(seed, i), shift, self.strength(j))
+            };
+            // Crop before applying any guard. This preserves the realization
+            // while moving the propagation boundary, including on the beacon.
+            let pair = match &mut parent {
+                None => sample(g),
+                Some(grid) => sample(grid).map(|field| {
+                    let start = g.n / 2;
+                    field
+                        .chunks_exact(grid.n)
+                        .skip(start)
+                        .take(g.n)
+                        .flat_map(|row| row[start..start + g.n].iter().copied())
+                        .collect()
+                }),
+            };
             let dz = z - if i == 0 { 0. } else { self.layers[i - 1].0 };
             assert!(dz >= 0. && z < self.range);
             for (k, p) in pair.into_iter().enumerate() {

@@ -99,6 +99,11 @@ def compare(ref, runs):
             for crop in ("half", "quarter", "eighth"):
                 add(crop, (1, other[crop]), (-1, other["finite"]))
                 values[crop + "_si"] = si(other[crop])
+        elif name in {"crop", "crop8"}:
+            # Same parent screens, two independently guarded propagation widths.
+            wide = runs["wide8" if name == "crop8" else "wide"][key]
+            add(name, (1, wide["ww"]), (-1, other["ww"]))
+            add(name + "_collapse", (1, wide["gg"]), (-1, other["gg"]))
         elif name in {"wide", "wide8", "large", "lattice", "pixel"}:
             # Independent seeds and unequal counts. Use both complete samples.
             reference = runs["coarse"][key]["ww"] if name == "wide8" else ww
@@ -107,13 +112,17 @@ def compare(ref, runs):
             values[name + "_db"] = left - right
             values[name + "_se_db"] = math.hypot(left_se, right_se)
             values[name + "_si"] = si(other["ww"])
+            if name in {"wide", "wide8", "large"}:
+                anchor, anchor_se = contrast((1, other["gg"]))
+                values[name + "_collapse_minus_library_db"] = anchor - float(ref["library_db"])
+                values[name + "_collapse_se_db"] = anchor_se
         else:
             add(name, (1, other["ww"]), (-1, ww))
             values[name + "_si"] = si(other["ww"])
             if name in {"fine", "coarse"}:
                 add(name + "_collapse", (1, other["gg"]), (-1, gg))
     # Carry unresolved sampling shifts separately from stochastic error.
-    shifts = [abs(values[name + "_db"]) for name in ("fine", "wide", "deep", "large", "halves")
+    shifts = [abs(values[name + "_db"]) for name in ("fine", "wide", "deep", "large", "halves", "crop", "crop8")
               if name + "_db" in values and
               abs(values[name + "_db"]) > max(.05, 2 * values[name + "_se_db"])]
     values["sensitivity_allowance_db"] = max(shifts, default=0.)

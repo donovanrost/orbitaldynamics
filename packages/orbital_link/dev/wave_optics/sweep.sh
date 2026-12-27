@@ -11,20 +11,23 @@ run() {
   target/release/wave_optics "$panel" "$@" >"$out/$panel-$name.csv"
 }
 
-for panel in 30 90 10; do
+for panel in 30 90; do
   run "$panel" base 256 0.008 1536 6 818 12 taper,raw
-done
-run strong base 512 0.004 1536 6 818 12 taper,raw
-run strong coarse 256 0.008 384 6 818 12 taper,raw
-run strong fine 1024 0.002 64 5 818 12 taper,raw
-run strong wide 1024 0.004 96 5 921 12 taper,raw
-run strong wide8 512 0.008 128 6 921 12 taper,raw
-for panel in 10 30 90; do
   run "$panel" fine 512 0.004 192 6 818 12 taper,raw
   run "$panel" wide 512 0.008 192 6 921 12 taper,raw
 done
+for panel in 10 strong; do
+  run "$panel" base 512 0.004 1536 6 818 12 taper,raw
+  run "$panel" coarse 256 0.008 384 6 818 12 taper,raw
+  run "$panel" fine 1024 0.002 64 5 818 12 taper,raw
+  run "$panel" wide 1024 0.004 96 5 921 12 taper,raw
+done
+run strong wide8 512 0.008 128 6 921 12 taper,raw
+run strong crop 512 0.004 96 5 921 12 taper,crop,raw
+run 10 wide8 512 0.008 192 6 921 12 taper,raw
+run 10 crop8 256 0.008 192 6 921 12 taper,crop,raw
 for panel in 10 30 90 strong; do
-  if [ "$panel" = strong ]; then
+  if [ "$panel" = strong ] || [ "$panel" = 10 ]; then
     n=512; dx=0.004; draws=128; forward=64
   else
     n=256; dx=0.008; draws=384; forward=128
