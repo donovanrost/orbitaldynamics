@@ -188,7 +188,7 @@ fn chain(
         let last = j + 2 == nodes.len();
         for &(i, d) in &plan.outgoing[pair[0]] {
             let l = &plan.links[i];
-            if l.nodes[1 - d] != pair[1] || last != l.rf || (last && i != ground) {
+            if l.nodes[1 - d] != pair[1] || (!last && l.rf) || (last && i != ground) {
                 continue;
             }
             if l.available[d].last().is_none_or(|s| s.end <= t) {

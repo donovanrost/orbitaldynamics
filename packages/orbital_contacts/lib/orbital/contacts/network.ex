@@ -418,7 +418,7 @@ defmodule Orbital.Contacts.Network do
     end
   end
 
-  @doc "Evaluate one declared spacecraft chain ending at a specific RF downlink, without booking."
+  @doc "Evaluate one declared spacecraft chain ending at a specific RF or optical downlink, without booking."
   def chain(plan, ids, ground, release, bits, processing \\ 0)
       when is_integer(bits) and bits > 0 and is_number(release) do
     known = Enum.all?(ids, &Map.has_key?(plan.index, &1))
@@ -440,10 +440,17 @@ defmodule Orbital.Contacts.Network do
     # A failed optical hop may still have unassigned service. Its latest
     # directional end is the only evidence the native chain could lack.
     code =
-      if code == 1 and length(hops) + 2 < length(ids) and known do
+      if code == 1 and known do
         [a, b | _] = Enum.drop(ids, length(hops))
         t = if hops == [], do: release * 1.0, else: elem(List.last(hops), 4)
         missing = Native.unresolved(plan.ref, plan.index[a], plan.index[b], t)
+
+        missing =
+          if length(hops) + 2 == length(ids) do
+            Enum.filter(missing, fn {i, _, _, _} -> i == plan.ids[ground] end)
+          else
+            missing
+          end
 
         available =
           Enum.any?(missing, fn {i, d, s, e} ->

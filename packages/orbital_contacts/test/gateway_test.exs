@@ -78,6 +78,9 @@ defmodule Orbital.Contacts.GatewayTest do
              {16.0, 20.0, 5.0e8, 0.004}
            ]
 
+    assert N.chain(lazy, ["s", "g"], id, 0, 1000).status == :delivered
+    assert N.chain(lazy, ["s", "g"], "unknown", 0, 1000).status == :missing_service
+    assert N.chain(N.assign(links, caps), ["s", "g"], id, 0, 1000).status == :unassigned
     assert N.segments(lazy, id, :ba) == []
     assert N.segments(lazy, "c") == []
     assert N.segments(N.assign(links, caps), id) == []
