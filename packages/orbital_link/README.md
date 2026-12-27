@@ -669,12 +669,44 @@ higher-order beam and changes its independent tilt jitter.
   3 halo. Windows count each in the corresponding `*_samples` field.
 * `near_field` and `near_field_samples` warn when πW²/λ exceeds a tenth
   of the link range. `weak_limit` also warns of unreliable beacon
-  reciprocity. The model omits diffraction between layers, servo and
-  fitting errors, and changes in scintillation due to correction. Treat
-  the mixture fades as estimates. In [published wave-optics simulations](https://doi.org/10.1364/OE.413013)
-  at 1550 nm and 48.5 µrad, the weak-profile 30° case with W = 0.245 m
-  shows about 2 dB of full-correction loss relative to vacuum versus
-  4.75 dB here. Differences can be larger at low elevation.
+  performance when point Rytov variance exceeds one. Neither warning
+  bounds the error in a fade estimate. The model omits inter-layer
+  diffraction, servo and fitting errors, and the effect of correction
+  on scintillation.
+
+**Uplink use limits.** Use the mean for initial comparisons. Check
+availability separately when the launch radius exceeds the Fried length.
+The [offline wave-optics reference](dev/wave_optics/README.md) compares
+a 1550 nm Gaussian launch at 30° elevation and W = 24.5 cm with the
+[seven-layer profiles of Osborn et al.](https://doi.org/10.1364/OE.413013).
+With full correction at 48.5 µrad the weak-profile mean losses relative
+to focused vacuum are 4.75 dB here, about 4.6 dB in the reference and
+about 2 dB in the published figure. In the strong profile the reference
+gives about 0.5 dB more power than the phase-only calculation at this
+offset, but about 0.6–0.7 dB less with a coincident beacon. A single
+margin adjustment cannot represent both effects.
+
+**Uplink fades can err in either direction even below the weak limit.**
+These 1% power levels in dB relative to each model's own mean compare
+the threshold where `fade_probability` is 0.01 with the simulated lower
+percentile. They assume zero mechanical jitter and unity correction gain.
+
+|Profile and control|Library outage|Wave estimate|Approximate 95% rank interval|
+|---|---:|---:|---:|
+|Weak, untracked|−14.54|−26.75|−30.15 to −22.69|
+|Weak, tip/tilt|−5.87|−18.86|−22.25 to −14.94|
+|Weak, full|−10.83|−14.45|−17.51 to −12.55|
+|Strong, untracked|−12.59|−22.04|−24.47 to −20.42|
+|Strong, full|−13.25|−15.65|−19.55 to −14.59|
+|Strong, coincident full|−10.18|−0.79|−0.85 to −0.73|
+
+The 1,536 independent draws give only about 15 observations in the
+lower tail. The intervals cover sampling of the quantile, with the
+sample mean held fixed. The separate `{:fade, p}` budget allocation
+splits risk between pointing and scintillation when both vary. For
+example, weak tip/tilt allocates −8.50 dB at 1%. A smooth halo can miss
+deep speckle fades, while point scintillation can overstate fluctuations
+when phase correction lets the launch aperture average the beacon field.
 
 For a varying detector-plane sky contribution declare `background_max_w`
 in the channel and supply `:background_w` separately from the geometry.

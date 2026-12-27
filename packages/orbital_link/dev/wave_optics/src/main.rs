@@ -19,6 +19,7 @@ fn main() {
         },
         strong,
     );
+    let sine = 500e3 / case.range;
     let n = args[1].parse().unwrap();
     let dx = args[2].parse().unwrap();
     let count = args[3].parse().unwrap();
@@ -29,6 +30,23 @@ fn main() {
     for flag in args[7].split(',') {
         match flag {
             "base" => (),
+            "geo" => {
+                case.angle = (3.7_f64 / 3600.).to_radians();
+                case.range = 36e6 / sine;
+                case.diameter = 0.25;
+            }
+            "screen" => {
+                case.layers = vec![(9000. / sine, 1e-12 / sine)];
+                case.angle = 50e-6;
+            }
+            "hv" => {
+                case.hv57(sine.asin().to_degrees());
+                case.angle = 50e-6;
+            }
+            _ if flag.starts_with("nm=") => {
+                case.wavelength = flag[3..].parse::<f64>().unwrap() * 1e-9;
+                assert!(case.wavelength > 0.);
+            }
             "fixed" => case.spectrum.randomized = false,
             "legacy" => {
                 case.spectrum.randomized = false;

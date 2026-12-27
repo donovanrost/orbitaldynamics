@@ -1,5 +1,6 @@
 //! Offline, scalar paraxial reference. All lengths in metres, angles in radians.
 pub mod grid;
+mod profiles;
 pub mod screen;
 use grid::{cis, Grid, C};
 use screen::{stream, Spectrum};
