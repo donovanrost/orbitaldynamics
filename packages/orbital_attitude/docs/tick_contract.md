@@ -1,11 +1,11 @@
 # Portable attitude sample contract
 
 The [control crate](../native/control/src/lib.rs) validates a configuration and
-prepares one sample. The [ground controller](../native/dynamics/src/control.rs)
+evaluates one sample without a simulator. The [ground controller](../native/dynamics/src/control.rs)
 still evaluates the law in a single dirty-CPU propagation call. The NIF uses the
 contract's reference width and byte count. The [baseline](dynamics_baseline.md)
-remains the comparison standard. No standalone controller, target timing or flight
-suitability has been demonstrated.
+remains the comparison standard. Replay exercises the portable controller on a host. Target
+timing and flight suitability remain unproven.
 
 ## Conventions
 
@@ -82,13 +82,11 @@ global mutable state or dependency on execution topology. OTP owns distribution.
    attitudes, unsupported demands and |h| above capacity. Forcing excess momentum
    back inside capacity in a short hold could exceed the rating. Recovery from
    sensor errors is a separate policy.
-3. A successful `Prepared` holds exclusive storage borrows. Inspect its inputs
-   and status before consuming it with `into_command_storage`. Only a positive
-   hold grants write access. Errors identify a field or zero-based wheel index
-   and leave every held bit intact. Future evaluation must also check arithmetic
-   failures, including overflow in sums, before publishing any part of a command.
-   Preparation alone cannot guarantee valid computed outputs.
-4. Return a separate `Observation`. For tracking, choose the sign of q* ⊗ qref
+3. Call `Prepared::evaluate(&mut stage)` with exactly one reusable
+   `Staged::default()` slot per wheel, including for a terminal sample.
+   A successful positive hold replaces all of `Held`. Scratch is unspecified
+   on failure. The observation and held data contain no references to scratch.
+4. Read the returned `Observation`. For tracking, choose the sign of q* ⊗ qref
    that makes the first nonzero component positive. Record negation, exact
    scalar-zero tie, signed vector e, absolute scalar and body rate error Δω
    (estimate minus reference rotated into current body axes). The caller computes
@@ -112,6 +110,72 @@ Every positive hold, including a subnormal final interval, commands. With
 positive finite hold cannot produce NaN. Overflow only widens the limiting
 interval to infinity.
 
+## Evaluation and failure behavior
+
+For measured body rate ω, transform the reference spatial derivatives into
+current body axes as w and α. With the signed vector e above, request
+
+    τ = J (α − ω × w + 2 ωn² e − 2 ωn ζ Δω) + ω × (Jω + A h)
+
+Compute each rotor request as the negative dot product of its allocation
+row with τ. Open loop supplies rotor requests directly and reports their
+negative axis-weighted sum as the body command. Apply the rating first.
+For rated torque u, compute motoring reach as min(cap, h sign(u) + |u| hold).
+Preserve the sign of zero. Positive reach with a curve uses linear interpolation
+at reach divided by rotor inertia, even when the hold starts by braking.
+Finally constrain torque to [(−cap − h)/hold, (cap − h)/hold].
+
+Work is linear in wheel count plus a binary search for each active curve.
+The evaluator stages each request, limit, clip set and optional envelope once.
+After checking the reaction it commits to equal-length buffers without
+further fallible arithmetic. All errors preserve the previous command, flags
+and trace bit for bit. A terminal call skips command arithmetic entirely.
+
+| Evaluation error | Cause |
+| --- | --- |
+| StageLength | Scratch length differs from wheel count |
+| StoredMomentum, TrackingRate | Nonfinite stored sum or rate error, including on a terminal call |
+| Command, OpenLoopCommand, Reaction | Nonfinite requested or predicted body vector |
+| Request(i) | Nonfinite allocation result before limiting |
+| MomentumRange(i) | Overflow in a momentum numerator before division |
+| EnvelopeSpeed(i) | Nonfinite reach speed, even if tracing is disabled |
+
+A reach overflow saturates safely because the numerator check excludes
+overflow of cap + |h|. Even an overflowing product followed by braking
+reaches capacity. A momentum quotient may overflow outwards as described
+above. Neither infinity is published. The ground controller can mask an
+overflowing request through clipping when history is disabled. An adapter
+must account for this difference when mapping errors.
+
+The memoryless sign choice can switch under noise near a half turn. See
+[Mayhew, Sanfelice and Teel](https://hybrid.soe.ucsc.edu/sites/default/files/preprints/50.pdf)
+for a hybrid approach. Independent clipping can change the body torque
+direction. See [Markley et al.](https://ntrs.nasa.gov/citations/20110015369)
+for the geometry of wheel array limits.
+
+## Standalone evidence
+
+[Replay](../native/control/tests/replay.rs) reads the original short JSON
+fixtures directly. It compares 51 samples in 15 active cases, skips three
+passive cases and checks both unstable gain configurations. A separate
+[301-row tape](../native/control/tests/data/acquisition_6.txt) adds the seeded
+case with the most wheel-holds having multiple clip causes. Its original
+fixture has no history. The tape stores time, attitude, body rate, momentum,
+command, reaction, requests, applied torques, angle and rate errors, then
+the reference row. Model and summary still come from the frozen JSON.
+To regenerate on the pinned build, run from the attitude package
+
+```sh
+ATTITUDE_EXACT=1 MIX_ENV=test mix run dev/control_tape.exs
+```
+
+The generator checks count, final state and summary for all 16 acquisitions
+before writing. Replay checks torque bits, terminal retention, independent
+per-hold clip decisions, exact totals and the baseline diagnostic tolerances.
+Other acquisitions and ground-only errors remain covered by ExUnit.
+[Analytic tests](../native/control/tests/contract/evaluation.rs) also exercise
+moving references, axial motion, allocation, clipping and arithmetic failures.
+
 ## Independent builds
 
 From the repository root with Rust 1.91 or later, run
@@ -123,13 +187,21 @@ cargo tree --locked --offline
 cargo build --release --locked --offline
 cargo test --locked --offline
 cargo test --release --locked --offline
+cargo test --locked --offline --test replay
+cargo test --locked --offline --test allocation
+cargo test --release --locked --offline --manifest-path ../dynamics/Cargo.toml controller_cost -- --ignored --nocapture
 ```
 
 The standalone rlib uses `no_std`, forbids unsafe code and has no features,
-registry dependencies or dev dependencies. Tests use the host test harness.
-Four [transcribed cases](../native/control/tests/contract/fixtures.rs) exercise
-storage and bookkeeping with recorded outputs. They do not establish controller
-parity. Basic operations use [Rust floating-point semantics](https://rust-lang.github.io/rfcs/3514-float-semantics.html).
+registry dependencies or dev dependencies. The dependency tree contains just
+the library. It has no build script, alloc or std imports, or mutable statics.
+The host-only [allocation test](../native/control/tests/allocation.rs) counts
+allocator calls across 5,120 attempts including success, terminal, rejection
+and arithmetic failure. It runs without the parallel test harness. The final
+timing command additionally requires the cached ground dependencies.
+See [timing results](dynamics_baseline.md#isolated-controller-cost).
+
+Basic operations use [Rust floating-point semantics](https://rust-lang.github.io/rfcs/3514-float-semantics.html).
 Bit comparisons require round-to-nearest ties-to-even, gradual underflow,
 unchanged operation order and separate rounding of products and sums. Avoid
 fast math and fused substitutions. The ground command and limiting formulas

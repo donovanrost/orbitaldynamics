@@ -83,6 +83,13 @@ fn replay(name: &str) -> usize {
         )
         .and_then(|p| p.evaluate(&mut stage))
         .unwrap_or_else(|e| panic!("{at}: {e:?}"));
+        let stored: Vector = std::array::from_fn(|k| {
+            wheels
+                .iter()
+                .zip(&row.feedback)
+                .fold(0., |sum, (w, h)| sum + w.axis[k] * h)
+        });
+        exact(&at, "stored", &obs.stored_nms, &stored);
         exact(&at, "command", &out.command, &row.command);
         exact(&at, "reaction", &out.reaction, &row.reaction);
         exact(&at, "requested", &out.requested, &row.requested);

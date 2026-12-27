@@ -106,10 +106,35 @@ were 5.56 × 10⁻¹⁷ N m, 1.26 × 10⁻¹² N m s, 9.36 × 10⁻¹⁵ J,
 2.48 × 10⁻¹⁵ rad and 3.47 × 10⁻¹⁸ rad/s (rounded up).
 
 Clip causes per tick are inferred and checked against aggregate counts and durations.
-A test-only step trace should expose the actual flags, sign choice, error vector,
+The portable step exposes flags, sign choice, error vector,
 reach speed, envelope bound and diagnostic increments. A solver trace would be needed
 for in-hold stored momentum, step sizes, accept/reject sequence and per-step defect.
-Measure isolated controller cost in a standalone replay once the step is available.
+
+### Isolated controller cost
+
+The [release comparison](../native/dynamics/src/timing.rs) alternates the
+original ground update and tick with portable preparation and evaluation.
+Both advance momentum and accumulate diagnostics against recorded states.
+After one warm pair, each of seven pairs processes about 500,000 samples per
+implementation including terminal observations. Setup, parsing, plant
+integration, packing and the NIF boundary are excluded. See the
+[commands](tick_contract.md#independent-builds). Median ns/sample with
+minimum and maximum on an Apple M1 Pro, Rust 1.93.1, aarch64-apple-darwin,
+thin LTO and one codegen unit follow. Trace applies only to the portable step.
+
+| Input | Trace | Original | Portable |
+| --- | --- | --- | --- |
+| Three-wheel half turn | off | 41.35 (41.12–41.53) | 58.58 (58.50–59.02) |
+| Three-wheel half turn | on | 41.37 (41.22–41.84) | 60.10 (59.81–60.41) |
+| Four-wheel acquisition | off | 87.13 (85.37–90.31) | 103.98 (103.71–104.50) |
+| Four-wheel acquisition | on | 86.76 (86.41–87.44) | 107.52 (107.35–108.31) |
+| One-wheel reversal | off | 16.25 (16.14–16.39) | 32.35 (32.18–32.71) |
+| One-wheel reversal | on | 16.26 (16.14–16.55) | 32.84 (32.77–33.43) |
+
+The portable path validates each sample and stages results before publication.
+Without trace, median overhead was 16.1–17.3 ns. Copying the optional
+envelope trace brings the largest median difference to 20.76 ns. This
+comparison cannot establish the full ground verdict below.
 
 ## Ground performance reference
 
