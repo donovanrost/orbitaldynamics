@@ -64,7 +64,6 @@ defmodule Orbital.Radiation.Spectrum do
   @doc "Integrate the entire sampled interval, including both endpoints, by nonuniform trapezoids."
   def fluence(%{epochs: [_, _ | _] = epochs} = s) do
     times = Enum.map(epochs, &Orbital.Foundation.Epoch.to_seconds/1)
-    duration = List.last(times) - hd(times)
 
     sums =
       Orbital.Radiation.Native.integrate(
@@ -75,6 +74,14 @@ defmodule Orbital.Radiation.Spectrum do
         s.spatial,
         length(s.energies_mev)
       )
+
+    from_sums(s, hd(epochs), List.last(epochs), sums)
+  end
+
+  @doc false
+  def from_sums(s, first, last, sums) do
+    duration =
+      Orbital.Foundation.Epoch.to_seconds(last) - Orbital.Foundation.Epoch.to_seconds(first)
 
     bins =
       Enum.zip_with(s.energies_mev, sums, fn e, {a, d, ca, cd} ->
@@ -90,8 +97,8 @@ defmodule Orbital.Radiation.Spectrum do
       end)
 
     %{
-      starts_at: hd(epochs),
-      ends_at: List.last(epochs),
+      starts_at: first,
+      ends_at: last,
       duration_s: duration,
       quadrature: :trapezoidal,
       bins: bins,

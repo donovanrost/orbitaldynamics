@@ -106,22 +106,85 @@ defmodule Orbital.Radiation.TrappedFlux do
   @doc "Use trajectory states as given, or sample a bounded Source at step_s including its end."
   def sample(model, source, energies, opts \\ [])
 
-  def sample(model, %Trajectory{states: states} = traj, energies, opts) do
-    opts = Keyword.validate!(opts, [:step_s, :earth_orientation])
+  def sample(model, source, energies, opts) do
+    {states, count} = samples(source, opts)
+    es = grid(energies)
 
-    if Keyword.has_key?(opts, :step_s) do
-      sample(
-        model,
-        Source.from_trajectory!(traj, interpolation: Source.interpolation(traj)),
-        energies,
-        opts
-      )
-    else
-      states(model, states, length(states), energies, opts[:earth_orientation])
+    if count > 1_000_000 or count * length(es) > 10_000_000,
+      do: raise(ArgumentError, "spectrum exceeds batch limits")
+
+    template = evaluate(model, [], false, es)
+
+    chunks =
+      chunks(states, count, opts[:earth_orientation], fn pts, epochs, _, _ ->
+        %{evaluate(model, pts, false, es) | epochs: epochs}
+      end)
+      |> Enum.to_list()
+
+    case chunks do
+      [only] ->
+        only
+
+      _ ->
+        epochs = Enum.flat_map(chunks, & &1.epochs)
+
+        Enum.reduce(
+          [:integral, :differential, :spatial, :coordinates, :flags],
+          %{template | epochs: epochs},
+          fn key, s ->
+            Map.replace!(s, key, IO.iodata_to_binary(Enum.map(chunks, &Map.fetch!(&1, key))))
+          end
+        )
     end
   end
 
-  def sample(model, %Source{} = source, energies, opts) do
+  @doc "Integrate two maps over one ordered state stream without materializing spectra."
+  def paired_fluence({a, ea}, {b, eb}, source, opts \\ []) do
+    {states, count} = samples(source, opts)
+    ea = grid(ea)
+    eb = grid(eb)
+
+    if count < 2 or length(ea) + length(eb) > 4096,
+      do: raise(ArgumentError, "invalid paired sampling dimensions")
+
+    ta = evaluate(a, [], false, ea)
+    tb = evaluate(b, [], false, eb)
+
+    {first, last, sa, sb} =
+      chunks(states, count, opts[:earth_orientation], fn pts, epochs, prev, next ->
+        first = hd(epochs)
+        last = List.last(epochs)
+        times = Enum.map([prev || first | epochs] ++ [next || last], &Epoch.to_seconds/1)
+        {sa, sb} = Native.paired_fluence(a.resource, b.resource, pts, times, ea, eb)
+        {first, last, sa, sb}
+      end)
+      |> Enum.reduce(fn {_, last, sa, sb}, {first, _, xa, xb} ->
+        {first, last, add_bins(xa, sa), add_bins(xb, sb)}
+      end)
+
+    {Spectrum.from_sums(ta, first, last, sa), Spectrum.from_sums(tb, first, last, sb)}
+  end
+
+  defp add_bins(a, b),
+    do:
+      Enum.zip_with(a, b, fn {v, d, x, y}, {w, e, p, q} ->
+        {v + w, d + e, Enum.zip_with(x, p, &+/2), Enum.zip_with(y, q, &+/2)}
+      end)
+
+  defp samples(%Trajectory{states: states} = traj, opts) do
+    opts = Keyword.validate!(opts, [:step_s, :earth_orientation])
+
+    if Keyword.has_key?(opts, :step_s) do
+      samples(
+        Source.from_trajectory!(traj, interpolation: Source.interpolation(traj)),
+        opts
+      )
+    else
+      {states, length(states)}
+    end
+  end
+
+  defp samples(%Source{} = source, opts) do
     opts = Keyword.validate!(opts, [:step_s, :earth_orientation])
     step = Keyword.fetch!(opts, :step_s)
     a = Epoch.to_seconds(source.start)
@@ -137,64 +200,60 @@ defmodule Orbital.Radiation.TrappedFlux do
         [b]
       )
 
-    states(
-      model,
+    {
       Stream.map(times, fn t ->
         case Source.at(source, t) do
           {:ok, state} -> state
           other -> raise ArgumentError, "unavailable trajectory sample: #{inspect(other)}"
         end
       end),
-      ceil((b - a) / step) + 1,
-      energies,
-      opts[:earth_orientation]
-    )
+      ceil((b - a) / step) + 1
+    }
   end
 
   @chunk_size 4096
-  defp states(model, states, count, energies, policy) do
-    energies = grid(energies)
-
-    if count > 1_000_000 or count * length(energies) > 10_000_000,
-      do: raise(ArgumentError, "spectrum exceeds batch limits")
-
-    # Validate the grid before launching workers or invoking a source callback.
-    template = evaluate(model, [], false, energies)
-
-    if count <= @chunk_size do
-      chunk(model, states, energies, policy)
-    else
-      # Source callbacks remain ordered in the caller. Each worker owns only
-      # one chunk of states and shares the immutable field and map resource.
-      chunks =
-        states
-        |> Stream.chunk_every(@chunk_size)
-        |> Task.async_stream(
-          fn batch ->
-            try do
-              chunk(model, batch, energies, policy)
-            rescue
-              e in [ArgumentError, ArithmeticError] -> {:invalid, e}
-            end
-          end,
-          max_concurrency: min(6, System.schedulers_online()),
-          timeout: :infinity
-        )
-        |> Enum.map(fn
-          {:ok, {:invalid, e}} -> raise e
-          {:ok, s} -> s
+  # Keep Source callbacks ordered in the caller. Look ahead one batch to
+  # give each sink the adjacent epochs without repeating boundary states.
+  defp chunks(states, count, policy, sink) do
+    worker = fn {batch, prev, next} ->
+      {pts, epochs} =
+        Enum.reduce(batch, {[], []}, fn state, {pts, epochs} ->
+          epoch = ordered!(state.epoch, List.first(epochs, prev))
+          {[position(itrf!(state, policy)) | pts], [epoch | epochs]}
         end)
 
-      epochs = Enum.flat_map(chunks, & &1.epochs)
-      Enum.reduce(epochs, nil, &ordered!/2)
+      sink.(Enum.reverse(pts), Enum.reverse(epochs), prev, next)
+    end
 
-      Enum.reduce(
-        [:integral, :differential, :spatial, :coordinates, :flags],
-        %{template | epochs: epochs},
-        fn key, s ->
-          Map.replace!(s, key, IO.iodata_to_binary(Enum.map(chunks, &Map.fetch!(&1, key))))
-        end
+    if count <= @chunk_size do
+      [worker.({states, nil, nil})]
+    else
+      states
+      |> Stream.chunk_every(@chunk_size)
+      |> Stream.concat([[]])
+      |> Stream.transform({nil, nil}, fn
+        batch, {nil, nil} ->
+          {[], {batch, nil}}
+
+        batch, {pending, prev} ->
+          next = if batch != [], do: hd(batch).epoch
+          {[{pending, prev, next}], {batch, List.last(pending).epoch}}
+      end)
+      |> Task.async_stream(
+        fn job ->
+          try do
+            worker.(job)
+          rescue
+            e in [ArgumentError, ArithmeticError] -> {:invalid, e}
+          end
+        end,
+        max_concurrency: min(6, System.schedulers_online()),
+        timeout: :infinity
       )
+      |> Stream.map(fn
+        {:ok, {:invalid, e}} -> raise e
+        {:ok, s} -> s
+      end)
     end
   end
 
@@ -204,16 +263,6 @@ defmodule Orbital.Radiation.TrappedFlux do
        do: raise(ArgumentError, "ordered epochs on one time scale required")
 
     epoch
-  end
-
-  defp chunk(model, states, energies, policy) do
-    {pts, epochs} =
-      Enum.reduce(states, {[], []}, fn state, {pts, epochs} ->
-        epoch = ordered!(state.epoch, List.first(epochs))
-        {[position(itrf!(state, policy)) | pts], [epoch | epochs]}
-      end)
-
-    %{evaluate(model, Enum.reverse(pts), false, energies) | epochs: Enum.reverse(epochs)}
   end
 
   @doc false

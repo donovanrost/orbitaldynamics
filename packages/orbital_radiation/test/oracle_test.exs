@@ -132,4 +132,13 @@ defmodule Orbital.Radiation.OracleTest do
       assert w.peak.value >= 130
     end
   end
+
+  test "coincident first map knots preserve the common ordinate" do
+    # Both rows straddling scaled L=9742 have first increment 2662.
+    # At 0.25 MeV both peaks are 7601 and the first step is 256.
+    m = Orbit.model(:ae8max)
+    s = TrappedFlux.lookup(m, [{4.639272112937031, 3.600199576745653}], [0.1, 0.25])
+    assert_in_delta Spectrum.cell(s, 0, 1).integral, 10 ** ((7601 - 256) / 1024), 1.0e-6
+    assert_in_delta Spectrum.cell(s, 0, 0).differential, 180_598_986.6714, 0.01
+  end
 end

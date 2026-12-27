@@ -222,7 +222,7 @@ impl Map {
         grid: &Grid,
         l: f64,
         ratio: f64,
-        mut emit: impl FnMut(f64, f64, u8),
+        mut emit: impl FnMut(f64, f64, u8, u8),
     ) -> u8 {
         let x = (l.min(15.6) * self.ls).floor();
         let b = ((ratio - 1.).max(0.) * self.bs).floor();
@@ -279,7 +279,7 @@ impl Map {
             if differential < 0. {
                 flags |= 8;
             }
-            emit(integral, differential, flags);
+            emit(integral, differential, flags, status);
         }
         status
     }

@@ -1,3 +1,4 @@
+mod dose;
 mod field;
 mod map;
 
@@ -31,6 +32,18 @@ fn prepare(map: Binary, field: Binary, id: u32, epoch: u32) -> NifResult<Resourc
     Ok(ResourceArc::new(Model { field, map }))
 }
 
+fn trace(field: &Field, [x, y, z]: field::Point) -> (field::Point, f64, f64, f64, f64) {
+    let p = [x, y, z].map(|v| v / 6371.2);
+    let vector = field.at(p);
+    let b = norm(vector);
+    if b.is_finite() && b > 0. {
+        let (min, l) = field.trace(p, vector).unwrap_or_default();
+        (vector, b, min, l, b * l.powi(3) / 31165.3)
+    } else {
+        ([0.; 3], 0., 0., 0., 0.)
+    }
+}
+
 type Output<'a> = (Binary<'a>, Binary<'a>, Binary<'a>, Binary<'a>, Binary<'a>);
 fn put(data: &mut [u8], index: usize, value: f64) {
     data[8 * index..8 * index + 8].copy_from_slice(&value.to_le_bytes());
@@ -60,15 +73,7 @@ fn evaluate<'a>(
         let (vector, b, min, l, ratio) = if lookup {
             ([0.; 3], 0., 0., x, y)
         } else {
-            let p = [x, y, z].map(|v| v / 6371.2);
-            let vector = model.field.at(p);
-            let b = norm(vector);
-            if b.is_finite() && b > 0. {
-                let (min, l) = model.field.trace(p, vector).unwrap_or_default();
-                (vector, b, min, l, b * l.powi(3) / 31165.3)
-            } else {
-                ([0.; 3], 0., 0., 0., 0.)
-            }
+            trace(&model.field, [x, y, z])
         };
         for (k, value) in [vector[0], vector[1], vector[2], b, min, l, ratio]
             .into_iter()
@@ -79,7 +84,7 @@ fn evaluate<'a>(
             }
             put(&mut coordinates, 7 * row + k, value);
         }
-        spatial[row] = model.map.sample(&grid, l, ratio, |a, d, f| {
+        spatial[row] = model.map.sample(&grid, l, ratio, |a, d, f, _| {
             put(&mut integral, index, a);
             put(&mut differential, index, d);
             flags[index] = f;
@@ -119,7 +124,7 @@ fn integrate(
     {
         return Err(Error::BadArg);
     }
-    let mut bins = vec![(0., 0., [0.; 4], [0.; 5]); columns];
+    let mut bins = vec![Accumulator::default(); columns];
     let read =
         |data: &[u8], k: usize| f64::from_le_bytes(data[k * 8..k * 8 + 8].try_into().unwrap());
     for i in 0..n {
@@ -130,23 +135,79 @@ fn integrate(
         }
         for (j, bin) in bins.iter_mut().enumerate() {
             let k = i * columns + j;
-            // 0 valid, 1 outside L range, 2 failed trace, 3 below map,
-            // 4 missing secant endpoint with a valid integral at E.
-            let a = if status == 0 && flags[k] & 1 != 0 {
-                3
-            } else {
-                status
-            };
-            let d = if a == 0 && flags[k] & 2 != 0 { 4 } else { a };
-            bin.0 += weight * read(&integral, k);
-            bin.1 += weight * read(&differential, k);
-            bin.2[a] += weight;
-            bin.3[d] += weight;
+            bin.add(
+                weight,
+                read(&integral, k),
+                read(&differential, k),
+                flags[k],
+                status,
+            );
         }
     }
-    Ok(bins
-        .into_iter()
-        .map(|(a, d, ca, cd)| (a, d, ca.to_vec(), cd.to_vec()))
-        .collect())
+    Ok(bins.into_iter().map(Accumulator::finish).collect())
+}
+
+#[derive(Default, Clone)]
+struct Accumulator(f64, f64, [f64; 4], [f64; 5]);
+impl Accumulator {
+    fn add(&mut self, w: f64, a: f64, d: f64, flags: u8, status: usize) {
+        // 0 valid, 1 outside L range, 2 failed trace, 3 below map,
+        // 4 missing secant endpoint with a valid integral at E.
+        let ia = if status == 0 && flags & 1 != 0 {
+            3
+        } else {
+            status
+        };
+        let id = if ia == 0 && flags & 2 != 0 { 4 } else { ia };
+        self.0 += w * a;
+        self.1 += w * d;
+        self.2[ia] += w;
+        self.3[id] += w;
+    }
+    fn finish(self) -> Bin {
+        (self.0, self.1, self.2.to_vec(), self.3.to_vec())
+    }
+}
+
+#[rustler::nif(schedule = "DirtyCpu")]
+fn paired_fluence(
+    a: ResourceArc<Model>,
+    b: ResourceArc<Model>,
+    positions: Vec<(f64, f64, f64)>,
+    times: Vec<f64>,
+    ea: Vec<f64>,
+    eb: Vec<f64>,
+) -> NifResult<(Vec<Bin>, Vec<Bin>)> {
+    // The caller includes one neighboring time on either side. Endpoints
+    // repeat only at mission boundaries. Each state is traced exactly once.
+    if positions.len() > 4096
+        || times.len() != positions.len() + 2
+        || ea.len() + eb.len() > 4096
+        || times.windows(2).any(|p| p[0] > p[1])
+    {
+        return Err(Error::BadArg);
+    }
+    let ga = a.map.grid(&ea).ok_or(Error::BadArg)?;
+    let gb = b.map.grid(&eb).ok_or(Error::BadArg)?;
+    let mut sa = vec![Accumulator::default(); ea.len()];
+    let mut sb = vec![Accumulator::default(); eb.len()];
+    let shared = a.field == b.field;
+    for ((x, y, z), t) in positions.into_iter().zip(times.windows(3)) {
+        let point = [x, y, z];
+        let weight = (t[2] - t[0]) * 0.5;
+        let ca = trace(&a.field, point);
+        let cb = if shared { ca } else { trace(&b.field, point) };
+        for (model, grid, bins, c) in [(&a, &ga, &mut sa, ca), (&b, &gb, &mut sb, cb)] {
+            let mut j = 0;
+            model.map.sample(grid, c.3, c.4, |v, d, f, status| {
+                bins[j].add(weight, v, d, f, status as usize);
+                j += 1;
+            });
+        }
+    }
+    Ok((
+        sa.into_iter().map(Accumulator::finish).collect(),
+        sb.into_iter().map(Accumulator::finish).collect(),
+    ))
 }
 rustler::init!("Elixir.Orbital.Radiation.Native");

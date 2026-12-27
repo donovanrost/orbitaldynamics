@@ -7,6 +7,7 @@ pub fn dot(a: Point, b: Point) -> f64 {
 pub fn norm(a: Point) -> f64 {
     dot(a, a).sqrt()
 }
+#[derive(PartialEq)]
 pub struct Field {
     coeff: [[(f64, f64, f64); 11]; 11],
     degree: usize,
@@ -23,7 +24,7 @@ impl Field {
             let k = n as f64;
             zonal *= (2. * k - 1.) / k;
             let mut scale = zonal;
-            for m in 0..=n {
+            for (m, row_coeff) in coeff.iter_mut().enumerate().take(n + 1) {
                 let line = lines.next()?;
                 let mut row = if gsfc { line.get(..72)? } else { line }.split_whitespace();
                 if row.next()?.parse::<usize>().ok()? != n + 1
@@ -56,7 +57,7 @@ impl Field {
                 } else {
                     0.
                 };
-                coeff[m][n] = (g, h, recur);
+                row_coeff[n] = (g, h, recur);
             }
         }
         let dip = [coeff[1][1].0, coeff[1][1].1, coeff[0][1].0];
@@ -97,8 +98,12 @@ impl Field {
             let mut q = diagonal;
             let mut dq = m as f64 * u * q / v;
             let (mut prev, mut dprev) = (0., 0.);
-            for n in m..=self.degree {
-                let (g, h, a) = self.coeff[m][n];
+            for (n, &(g, h, a)) in self.coeff[m]
+                .iter()
+                .enumerate()
+                .take(self.degree + 1)
+                .skip(m)
+            {
                 if n > m {
                     (prev, q, dprev, dq) = (
                         q,
