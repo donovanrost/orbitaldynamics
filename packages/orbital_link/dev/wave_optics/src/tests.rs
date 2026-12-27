@@ -244,3 +244,32 @@ fn aperture_averaging() {
         );
     }
 }
+
+#[test]
+fn refining_pitch_preserves_shared_fourier_coefficients() {
+    assert_ne!(stream(818, 93), stream(911, 0));
+    let spectrum = Spectrum {
+        depth: 0,
+        randomized: false,
+        ..Spectrum::default()
+    };
+    let coefficients = |n| {
+        let mut grid = Grid::new(n, 1. / n as f64);
+        let [_, shifted] = spectrum.pair(&mut grid, 212, 0.043, 1.);
+        let mut field: Vec<_> = shifted
+            .into_iter()
+            .map(|p| C::new(p, 0.) / (n * n) as f64)
+            .collect();
+        grid.transform(&mut field, false);
+        field
+    };
+    let coarse = coefficients(32);
+    let fine = coefficients(64);
+    // Exclude the one-sided Nyquist lines when checking the real projection.
+    for i in -15_i32..=15 {
+        for j in -15_i32..=15 {
+            let bin = |n| (i.rem_euclid(n) * n + j.rem_euclid(n)) as usize;
+            assert!((coarse[bin(32)] - fine[bin(64)]).norm() < 1e-12);
+        }
+    }
+}

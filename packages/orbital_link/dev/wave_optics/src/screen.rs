@@ -1,8 +1,8 @@
 use crate::grid::{cis, Grid, C};
 use std::f64::consts::TAU;
 
-// SplitMix64. Separate streams by draw and layer; consume low bands first
-// in their own stream so a depth change preserves the shared frequencies.
+// SplitMix64. Hash the seed before combining it with a draw or layer
+// index so increments to the seed do not just skip the first draw.
 struct Random(u64);
 impl Random {
     fn next(&mut self) -> u64 {
@@ -20,7 +20,7 @@ impl Random {
     }
 }
 pub fn stream(seed: u64, index: usize) -> u64 {
-    Random(seed.wrapping_add(index as u64)).next()
+    Random(Random(seed).next() ^ (index as u64).wrapping_mul(0xD1342543DE82EF95)).next()
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -99,18 +99,24 @@ impl Spectrum {
     // Draw both footprints from one spectrum. Translate *all* frequencies,
     // including the nonperiodic ones. Piston is immaterial to power.
     pub fn pair(&self, g: &mut Grid, seed: u64, shift: f64, strength: f64) -> [Vec<f64>; 2] {
-        let mut rng = Random(stream(seed, 1));
+        let mut low_rng = Random(stream(seed, 1));
+        let high_seed = stream(seed, 2);
+        let n = g.n;
+        // Signed FFT indices keep every coefficient at its physical frequency
+        // when refining the pitch at fixed extent, including the old Nyquist bin.
+        let signed = |i: usize| ((i + n / 2) % n).wrapping_sub(n / 2) as u32 as u64;
         let mut hi = Vec::with_capacity(g.n * g.n);
         let mut lo = Vec::new();
         let (u, v) = self.modes(g, seed, |low, x, y, a| {
-            let c = rng.normal() * (a * strength.sqrt());
+            let scale = a * strength.sqrt();
             if low {
-                lo.push((x, y, c));
+                lo.push((x, y, low_rng.normal() * scale));
             } else {
-                hi.push(c);
+                let index = signed(hi.len() / n) << 32 | signed(hi.len() % n);
+                let mut rng = Random(Random(high_seed ^ index).next());
+                hi.push(rng.normal() * scale);
             }
         });
-        let n = g.n;
         let ramp: Vec<_> = g.f.iter().map(|f| cis(TAU * (f + u) * shift)).collect();
         let moved = hi
             .iter()
