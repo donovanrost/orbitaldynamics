@@ -49,7 +49,7 @@ impl Forecast {
     }
 }
 
-pub struct Candidate<S> {
+pub struct Candidate<S: nav::Sqrt> {
     filter: mekf::Filter<S>,
     pair: Option<PairMonitor>,
     sim: Observation<S>,

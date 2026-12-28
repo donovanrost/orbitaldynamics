@@ -173,6 +173,11 @@ impl<S: Sqrt, P: Perturbation> Navigator<S, P> {
         }
     }
 
+    /// Read the committed force correction for interval checks and independent replay.
+    pub fn perturbation(&self) -> &P {
+        &self.perturbation
+    }
+
     pub fn estimate(&self) -> Option<&Estimate> {
         self.estimate.as_ref()
     }

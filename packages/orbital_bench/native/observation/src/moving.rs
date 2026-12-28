@@ -4,6 +4,11 @@ use super::{END, IntegrationError, Observation, Output, SECOND, Tick, Tracking, 
 use control::{Quaternion as Q, Reference, Vector as V};
 use tag::{Scenario, ScenarioEpoch};
 
+use super::source::Source;
+use nav::{
+    correlated::{Augmented, Receiver},
+    gravity::{Cache, Field},
+};
 const DEG: f64 = core::f64::consts::PI / 180.;
 const MICRO: f64 = DEG / 1e6;
 const LAST: u64 = END as u64 * SECOND;
@@ -95,6 +100,7 @@ pub enum Refusal {
 pub struct Plan<S> {
     acquisition: u64,
     gated: bool,
+    field: bool,
     table: Table<S>,
     cleared: [(V, V); 5],
     epoch: ScenarioEpoch,
@@ -124,7 +130,7 @@ fn distance<S: nav::Sqrt>(a: Q, b: Q) -> f64 {
 }
 
 fn orbit<S: nav::Sqrt>(
-    n: &nav::Navigator<S>,
+    n: &nav::Navigator<S, impl nav::Perturbation>,
     epoch: ScenarioEpoch,
     t: u64,
 ) -> Result<Orbit, Refusal> {
@@ -147,22 +153,36 @@ fn orbit<S: nav::Sqrt>(
 
 // Inside this smaller box a second of travel (<8.3 km), acceleration
 // (<.01 km/s²) and basis rotation (<.0014 rad) stay in the registered box.
-fn domain<S: nav::Sqrt>(o: &Orbit) -> bool {
+fn domain<S: nav::Sqrt>(o: &Orbit, field: bool) -> bool {
     let r = norm::<S>(o.r);
     let u = dot(o.r, o.v) / r;
     let v = norm::<S>(o.v);
     let b = S::sqrt(v * v - u * u);
-    (6610. ..=6990.).contains(&r) && (7.03..=8.17).contains(&b) && u.abs() <= 0.17 && v < 8.28
+    (6610. ..=if field { 7290. } else { 6990. }).contains(&r)
+        && (7.03..=8.17).contains(&b)
+        && u.abs() <= 0.17
+        && v < 8.28
 }
 
 impl<S: nav::Sqrt> Plan<S> {
     pub fn new(prior: &nav::Prior, case: Case) -> Result<Self, Refusal> {
+        Self::build(prior, case, nav::Navigator::<S>::gnss_minute(), false)
+    }
+    fn build(
+        prior: &nav::Prior,
+        case: Case,
+        mut predictor: nav::Navigator<S, impl nav::Perturbation>,
+        field: bool,
+    ) -> Result<Self, Refusal> {
         let epoch = ScenarioEpoch(tag::Gps(prior.tag));
-        let mut predictor = nav::Navigator::<S>::gnss_minute();
         let mut start = *prior;
         let mut cleared = [([0.; 3], [0.; 3]); 5];
         let mut endpoint = None;
-        let acquisition = case.acquisition() as u64 * SECOND;
+        let acquisition = if field && case != Case::EarlyGate {
+            3 * MINUTE
+        } else {
+            case.acquisition() as u64 * SECOND
+        };
         // Restart each independent planning segment from the previous prediction.
         // These geometric predictions never refresh the live navigation tag.
         for minute in 1..=6 {
@@ -184,7 +204,7 @@ impl<S: nav::Sqrt> Plan<S> {
         let mut end = endpoint.ok_or(Refusal::Orbit)?;
         let axis = [1. / 3., 2. / 3., -2. / 3.];
         match case {
-            Case::Acquisition => cleared[0].0[0] += 1.,
+            Case::Acquisition => cleared[(acquisition / MINUTE - 2) as usize].0[0] += 1.,
             Case::Correction => cleared[4].0[0] += 1.,
             Case::Pose => end.attitude = product(rotation(axis, 0.02 * DEG), end.attitude),
             Case::Rate => end.rate[0] += 20. * MICRO,
@@ -244,7 +264,8 @@ impl<S: nav::Sqrt> Plan<S> {
         };
         Ok(Self {
             acquisition,
-            gated: case.gated(),
+            gated: field || case.gated(),
+            field,
             table,
             cleared,
             epoch,
@@ -264,11 +285,20 @@ impl<S: nav::Sqrt> Plan<S> {
         )
     }
 
-    pub fn reference(&self, n: &nav::Navigator<S>, t: u64) -> Result<Reference, Refusal> {
+    pub fn reference(
+        &self,
+        n: &nav::Navigator<S, impl nav::Perturbation>,
+        t: u64,
+    ) -> Result<Reference, Refusal> {
         self.checked(n, t, 0.)
     }
 
-    fn checked(&self, n: &nav::Navigator<S>, t: u64, margin: f64) -> Result<Reference, Refusal> {
+    fn checked(
+        &self,
+        n: &nav::Navigator<S, impl nav::Perturbation>,
+        t: u64,
+        margin: f64,
+    ) -> Result<Reference, Refusal> {
         if let Some(reason) = self.refused {
             return Err(reason);
         }
@@ -277,7 +307,7 @@ impl<S: nav::Sqrt> Plan<S> {
         }
         let o = if t >= self.acquisition {
             let o = orbit(n, self.epoch, t)?;
-            if !domain::<S>(&o) {
+            if !domain::<S>(&o, self.field) {
                 return Err(Refusal::Domain);
             }
             if t.is_multiple_of(MINUTE) {
@@ -331,8 +361,8 @@ pub struct Sample {
     pub evidence: Option<[u64; 3]>,
 }
 
-pub struct Walk<S> {
-    sim: Observation<S>,
+pub struct Walk<S: nav::Sqrt, N: Source<S> = nav::Navigator<S>> {
+    sim: Observation<S, N>,
     plan: Plan<S>,
 }
 
@@ -342,15 +372,69 @@ impl<S: nav::Sqrt> Walk<S> {
         let sim = Observation::new(plan.epoch, prior, super::monitor::Precision::Like)?;
         Ok(Self { plan, sim })
     }
+}
+pub type FieldWalk<'a, S> = Walk<S, Augmented<S, Cache<'a>>>;
+impl<'a, S: nav::Sqrt> FieldWalk<'a, S> {
+    pub fn field(
+        tag: i64,
+        state: nav::State,
+        receiver: Receiver,
+        field: &'a Field<'a>,
+        case: Case,
+    ) -> Result<Self, IntegrationError> {
+        use nav::Perturbation;
+        let cache = Cache::new(field);
+        if cache.elapsed(tag) != Some(0) || tag.checked_add(31 * nav::MINUTE).is_none() {
+            return Err(IntegrationError::Prior);
+        }
+
+        let orbit = Augmented::configured(tag, state, receiver, true, cache)
+            .map_err(|_| IntegrationError::Prior)?;
+        let prior = &orbit.navigator().estimate().unwrap().orbit;
+        let plan = Plan::build(prior, case, nav::Navigator::candidate(cache, true), true)
+            .map_err(|_| IntegrationError::Prior)?;
+        let sim = Observation::from_source(plan.epoch, orbit, super::monitor::Precision::Like)?;
+        Ok(Self { plan, sim })
+    }
+
+    /// Acquisition-only trial. Skip the plant and all non-correction ticks.
+    pub fn acquisition_prediction(
+        mut self,
+        fixes: [Option<&nav::State>; 2],
+    ) -> Result<Reference, Refusal> {
+        if self.sim.next != 0 || self.plan.acquisition != 3 * MINUTE || !self.sim.orbit.bounded() {
+            return Err(Refusal::Domain);
+        }
+
+        for (i, fix) in fixes.into_iter().enumerate() {
+            let gps = self.plan.epoch.0.0 + (i as i64 + 1) * nav::MINUTE;
+            self.sim.orbit.update(gps, fix, &mut self.sim.scratch);
+            if !self.sim.orbit.bounded() {
+                return Err(Refusal::Domain);
+            }
+        }
+        self.left_acquisition()
+    }
+}
+impl<S: nav::Sqrt, N: Source<S>> Walk<S, N> {
+    fn short(&self) -> bool {
+        self.plan.gated && self.navigator().estimate().unwrap().accepted < 2
+    }
+    pub fn left_acquisition(&self) -> Result<Reference, Refusal> {
+        if self.short() {
+            return Err(Refusal::Unconverged);
+        }
+        self.plan.reference(self.navigator(), self.plan.acquisition)
+    }
     pub fn plan(&self) -> &Plan<S> {
         &self.plan
     }
-    pub fn navigator(&self) -> &nav::Navigator<S> {
-        &self.sim.orbit
+    pub fn navigator(&self) -> &nav::Navigator<S, N::Model> {
+        self.sim.orbit.nav()
     }
 
     #[inline(never)]
-    fn evidence(&self, t: &Tick, f: &shadow::Frame) -> Option<[u64; 3]> {
+    pub fn evidence(&self, t: &Tick, f: &shadow::Frame) -> Option<[u64; 3]> {
         use shadow::layout::*;
         let word = |i: usize| u64::from_le_bytes(f[i..i + 8].try_into().unwrap());
         if word(HI) != t.now
@@ -366,7 +450,7 @@ impl<S: nav::Sqrt> Walk<S> {
         }
         for now in (t.now..=end).step_by(SECOND as usize) {
             self.plan
-                .checked(&self.sim.orbit, now, TRACKING_LIMIT as f64 * MICRO)
+                .checked(self.navigator(), now, TRACKING_LIMIT as f64 * MICRO)
                 .ok()?;
         }
         envelope::<S>(t)
@@ -375,19 +459,20 @@ impl<S: nav::Sqrt> Walk<S> {
     pub fn step(
         &mut self,
         input: &Tick,
-        fix: Option<&nav::Fix>,
+        fix: Option<&N::Fix>,
         frame: Option<&mut shadow::Frame>,
     ) -> Result<Sample, IntegrationError> {
         // The same-tick correction must not qualify its own acquisition.
-        let short = input.now == self.plan.acquisition
-            && self.plan.gated
-            && self.navigator().estimate().unwrap().accepted < 2;
+        let short = input.now == self.plan.acquisition && self.short();
         let navigation = self.sim.navigate(input, fix, false)?;
+        if navigation.is_some() && !self.sim.orbit.bounded() {
+            self.plan.refused.get_or_insert(Refusal::Domain);
+        }
         if short {
             self.plan.refused.get_or_insert(Refusal::Unconverged);
         }
         let mut t = *input;
-        let reference = self.plan.reference(&self.sim.orbit, t.now);
+        let reference = self.plan.reference(self.navigator(), t.now);
         match reference {
             Ok(row) => t.reference = row,
             Err(reason) => self.plan.refused = Some(reason),
@@ -564,10 +649,10 @@ mod tests {
             a: None,
             j: None,
         };
-        assert!(domain::<Host>(&o));
+        assert!(domain::<Host>(&o, false));
         o.v[0] = 0.18;
-        assert!(!domain::<Host>(&o));
+        assert!(!domain::<Host>(&o, false));
         o.v[0] = f64::NAN;
-        assert!(!domain::<Host>(&o));
+        assert!(!domain::<Host>(&o, false));
     }
 }

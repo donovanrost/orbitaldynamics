@@ -6,6 +6,7 @@ pub mod candidate;
 pub mod guidance;
 pub mod monitor;
 pub mod moving;
+pub mod source;
 pub mod tracking;
 use control::{Config, Wheel};
 use monitor::{Drive, Indications, Monitor, Precision};
@@ -129,7 +130,7 @@ pub struct Output {
     pub assessment: Option<(Coverage, shadow::Decision)>,
 }
 
-pub struct Observation<S> {
+pub struct Observation<S: nav::Sqrt, N: source::Source<S> = nav::Navigator<S>> {
     monitor: Monitor,
     epoch: ScenarioEpoch,
     next: usize,
@@ -137,8 +138,9 @@ pub struct Observation<S> {
     started: bool,
     remaining: u8,
     config: Config<'static>,
-    orbit: nav::Navigator<S>,
-    scratch: nav::Scratch,
+    orbit: N,
+    scratch: N::Work,
+    math: core::marker::PhantomData<S>,
     stage: [control::Staged; 4],
 }
 
@@ -152,7 +154,39 @@ impl<S: nav::Sqrt> Observation<S> {
         orbit
             .initialize(prior)
             .map_err(|_| IntegrationError::Prior)?;
-        let tag = epoch.map(orbit.tag()).ok_or(IntegrationError::EpochRange)?;
+        Self::from_source(epoch, orbit, precision)
+    }
+    /// Consume one ordered sample. An error ends the replay; discard this caller.
+    pub fn step(
+        &mut self,
+        t: &Tick,
+        fix: Option<&nav::Fix>,
+        request: Option<&mut shadow::Frame>,
+    ) -> Result<Output, IntegrationError> {
+        self.advance(t, fix, request, None)
+    }
+    #[inline]
+    fn advance(
+        &mut self,
+        t: &Tick,
+        fix: Option<&nav::Fix>,
+        request: Option<&mut shadow::Frame>,
+        forecast: Option<&candidate::Forecast>,
+    ) -> Result<Output, IntegrationError> {
+        let navigation = self.navigate(t, fix, forecast.is_some())?;
+        self.finish(t, navigation, request, Tracking::Fixed(forecast), true)
+    }
+}
+
+impl<S: nav::Sqrt, N: source::Source<S>> Observation<S, N> {
+    fn from_source(
+        epoch: ScenarioEpoch,
+        orbit: N,
+        precision: Precision,
+    ) -> Result<Self, IntegrationError> {
+        let tag = epoch
+            .map(orbit.nav().tag())
+            .ok_or(IntegrationError::EpochRange)?;
         if tag.sample != Scenario(0) {
             return Err(IntegrationError::Time);
         }
@@ -181,37 +215,17 @@ impl<S: nav::Sqrt> Observation<S> {
             remaining: 0,
             config,
             orbit,
-            scratch: nav::Scratch::default(),
+            scratch: Default::default(),
+            math: core::marker::PhantomData,
             stage: Default::default(),
         })
-    }
-
-    /// Consume one ordered sample. An error ends the replay; discard this caller.
-    pub fn step(
-        &mut self,
-        t: &Tick,
-        fix: Option<&nav::Fix>,
-        request: Option<&mut shadow::Frame>,
-    ) -> Result<Output, IntegrationError> {
-        self.advance(t, fix, request, None)
-    }
-    #[inline]
-    fn advance(
-        &mut self,
-        t: &Tick,
-        fix: Option<&nav::Fix>,
-        request: Option<&mut shadow::Frame>,
-        forecast: Option<&candidate::Forecast>,
-    ) -> Result<Output, IntegrationError> {
-        let navigation = self.navigate(t, fix, forecast.is_some())?;
-        self.finish(t, navigation, request, Tracking::Fixed(forecast), true)
     }
 
     #[inline(always)]
     fn navigate(
         &mut self,
         t: &Tick,
-        fix: Option<&nav::Fix>,
+        fix: Option<&N::Fix>,
         estimated: bool,
     ) -> Result<Navigation, IntegrationError> {
         use IntegrationError::*;
@@ -240,12 +254,12 @@ impl<S: nav::Sqrt> Observation<S> {
         let navigation = if k.is_multiple_of(60) {
             // Successful initialization installs an estimate. No step removes it.
             let report = if k == 0 {
-                self.orbit.estimate().unwrap().outcome
+                self.orbit.nav().estimate().unwrap().outcome
             } else {
-                self.orbit.step(gps, fix, &mut self.scratch)
+                self.orbit.update(gps, fix, &mut self.scratch)
             };
-            let mapped = self.epoch.map(self.orbit.tag()).ok_or(EpochRange)?;
-            Some((report, *self.orbit.estimate().unwrap(), mapped))
+            let mapped = self.epoch.map(self.orbit.nav().tag()).ok_or(EpochRange)?;
+            Some((report, *self.orbit.nav().estimate().unwrap(), mapped))
         } else {
             None
         };
@@ -350,7 +364,7 @@ impl<S: nav::Sqrt> Observation<S> {
         }
         delivery.remaining = self.remaining;
         let assessment = if let Some(frame) = request {
-            let orbit = self.epoch.map(self.orbit.tag()).ok_or(EpochRange)?;
+            let orbit = self.epoch.map(self.orbit.nav().tag()).ok_or(EpochRange)?;
             let coverage = compose::<S>(frame, t, mode, orbit, tracking)?;
             Some((coverage, shadow::decide(&shadow::prepare(frame))))
         } else {
