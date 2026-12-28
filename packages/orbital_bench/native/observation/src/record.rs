@@ -1,8 +1,14 @@
 //! Private closed-loop recorder. No simulator code or truth in the replay executable.
-use super::tape::*;
+#![forbid(unsafe_code)]
+mod study;
+#[allow(dead_code)]
+mod tape;
 use orbital_bench_observation::*;
+use std::array::from_fn;
 use std::fs;
 use tag::{Gps, Quality, Scenario, ScenarioEpoch, Source, TagV1};
+use tape::*;
+use wheel_plant::{Plant, product, unit};
 
 struct Noise(u64);
 impl Noise {
@@ -23,7 +29,7 @@ fn doubles(b: &mut Vec<u8>, xs: impl IntoIterator<Item = f64>) {
     }
 }
 
-fn generate() -> (Vec<u8>, Vec<u8>) {
+fn orbit() -> (Vec<u8>, Vec<u8>, Noise, nav::Prior, Vec<nav::Fix>) {
     let plan = include_bytes!("../fixtures/plan.bin");
     let gps = i64::from_le_bytes(plan[..8].try_into().unwrap());
     let mut b = HEADER.to_vec();
@@ -72,59 +78,145 @@ fn generate() -> (Vec<u8>, Vec<u8>) {
         }
     }
     b.extend(&plan[8..]);
-    let mut sim = Observation::<Host>::new(ScenarioEpoch(Gps(gps)), &prior).unwrap();
-    let (mut angle, mut rate, mut h) = (0.04_f64, 0., [0.; 4]);
-    for k in 0..=END {
-        doubles(&mut truth, [angle, rate].into_iter().chain(h));
-        let now = k as u64 * SECOND;
-        // 10 microdegree bias plus +/- 30 microdegrees. Bound allows 10 more.
-        let half = (angle + ((rng.uniform() - 0.5) * 60e-6 + 10e-6).to_radians()) * 0.5;
-        assert!(half.abs() < 0.03);
-        // Fixed-order Taylor series on this small interval, remainder < 2e-17.
-        let x = half * half;
-        let c = 1. + x * (-0.5 + x * (1. / 24. + x * (-1. / 720. + x / 40320.)));
-        let s = half * (1. + x * (-1. / 6. + x * (1. / 120. + x * (-1. / 5040. + x / 362880.))));
-        let estimate = control::Estimate {
-            attitude: [c, 0., 0., s],
-            body_rate: [0., 0., rate + (rng.uniform() - 0.5) * 2e-7],
-        };
-        let feedback = [0., 0., h[2] + 1e-7, h[3] - 1e-7];
-        let reference = [1., 0., 0., 0., 0., 0., 0., 0., 0., 0.];
-        let t = Tick {
-            now,
-            attitude: TagV1 {
-                sample: Scenario(now),
-                valid_through: Scenario(now + 1000),
-                quality: Quality::Valid,
-                source: Source::ReferenceStandIn,
-            },
+    (b, truth, rng, prior, fixes)
+}
+
+const FIXED: [f64; 10] = [1., 0., 0., 0., 0., 0., 0., 0., 0., 0.];
+
+fn store(b: &mut Vec<u8>, t: &Tick) {
+    for n in [t.now, t.attitude.sample.0, t.attitude.valid_through.0] {
+        b.extend(n.to_le_bytes())
+    }
+    b.push(t.attitude.quality as u8);
+    b.extend(t.arrival.to_le_bytes());
+    b.extend(t.bound_udeg.to_le_bytes());
+    doubles(
+        b,
+        t.estimate.attitude.into_iter().chain(t.estimate.body_rate),
+    );
+    if let Some(f) = t.feedback {
+        doubles(b, f.value);
+        b.extend(f.sample.to_le_bytes());
+        b.extend(f.arrival.to_le_bytes());
+        b.push(if f.valid { 1 } else { 2 });
+    } else {
+        b.extend([0; 49]);
+    }
+    b.push(t.missed as u8);
+    doubles(b, FIXED);
+}
+
+fn tick(k: usize, estimate: control::Estimate, value: [f64; 4]) -> Tick {
+    let now = k as u64 * SECOND;
+    Tick {
+        now,
+        attitude: TagV1 {
+            sample: Scenario(now),
+            valid_through: Scenario(now + 1000),
+            quality: Quality::Valid,
+            source: Source::ReferenceStandIn,
+        },
+        arrival: now,
+        bound_udeg: 50,
+        estimate,
+        feedback: Some(Feedback {
+            sample: now,
             arrival: now,
-            bound_udeg: 50,
-            estimate,
-            feedback,
-            reference: reference.into(),
-        };
-        for n in [t.now, t.attitude.sample.0, t.attitude.valid_through.0] {
-            b.extend(n.to_le_bytes())
-        }
-        b.push(t.attitude.quality as u8);
-        b.extend(t.arrival.to_le_bytes());
-        b.extend(t.bound_udeg.to_le_bytes());
-        doubles(
-            &mut b,
-            estimate
-                .attitude
-                .into_iter()
-                .chain(estimate.body_rate)
-                .chain(feedback)
-                .chain(reference),
-        );
-        let fix = if k > 0 && k % 60 == 0 {
-            Some(&fixes[k / 60 - 1])
+            valid: true,
+            value,
+        }),
+        missed: false,
+        reference: FIXED.into(),
+    }
+}
+
+struct Recorder {
+    sim: Observation<Host>,
+    fixes: Vec<nav::Fix>,
+    input: Vec<u8>,
+    output: Vec<u8>,
+}
+
+impl Recorder {
+    fn new() -> (Self, Vec<u8>, Noise) {
+        let (mut input, truth, rng, prior, fixes) = orbit();
+        input.reserve(227 * (END + 1));
+        let mut output = Vec::with_capacity(55000);
+        output.extend(b"OUT\x02");
+        let sim = Observation::<Host>::new(ScenarioEpoch(Gps(prior.tag)), &prior).unwrap();
+        (
+            Self {
+                sim,
+                fixes,
+                input,
+                output,
+            },
+            truth,
+            rng,
+        )
+    }
+    fn step(&mut self, k: usize, t: &Tick) -> Output {
+        store(&mut self.input, t);
+        let fix = if k > 0 && k.is_multiple_of(60) {
+            Some(&self.fixes[k / 60 - 1])
         } else {
             None
         };
-        let out = sim.step(&t, fix, None).unwrap();
+        let plan = include_bytes!("../fixtures/plan.bin");
+        let mut frame: Option<shadow::Frame> = match k {
+            300 => Some(plan[8..8 + shadow::SIZE].try_into().unwrap()),
+            360 => Some(plan[8 + shadow::SIZE..].try_into().unwrap()),
+            _ => None,
+        };
+        let o = self.sim.step(t, fix, frame.as_mut()).unwrap();
+        encode(&mut self.output, &o);
+        o
+    }
+    fn verify(&self) {
+        assert_eq!(
+            difference(
+                &self.output,
+                &replay(&Tape::decode(&self.input, Case::Nominal).unwrap())
+            ),
+            None
+        );
+    }
+}
+
+struct Array;
+impl wheel_plant::Geometry for Array {
+    fn inertia(&self) -> [f64; 3] {
+        [5.; 3]
+    }
+    fn axis(&self, i: usize) -> [f64; 3] {
+        from_fn(|j| f64::from(j == i.min(2)))
+    }
+    fn capacity(&self, _: usize) -> f64 {
+        0.2
+    }
+}
+
+fn axial(analytic: bool) -> (Recorder, Vec<u8>) {
+    let (mut rec, mut truth, mut rng) = Recorder::new();
+    let mut p = Plant {
+        q: small(0.04),
+        rate: [0.; 3],
+        h: [0.; 4],
+    };
+    let (mut angle, mut rate, mut h) = (0.04_f64, 0., [0.; 4]);
+    for k in 0..=END {
+        doubles(&mut truth, [angle, rate].into_iter().chain(h));
+        let noise = ((rng.uniform() - 0.5) * 60e-6 + 10e-6).to_radians();
+        let estimate = control::Estimate {
+            attitude: if analytic {
+                small(angle + noise)
+            } else {
+                product(p.q, small(noise))
+            },
+            body_rate: [0., 0., rate + (rng.uniform() - 0.5) * 2e-7],
+        };
+        let t = tick(k, estimate, [0., 0., h[2] + 1e-7, h[3] - 1e-7]);
+        let out = rec.step(k, &t);
         if k == END {
             assert_eq!(out.mode, Mode::Terminal);
             break;
@@ -138,6 +230,18 @@ fn generate() -> (Vec<u8>, Vec<u8>) {
         for (actual, expected) in cmd.reaction.into_iter().zip([-a, -b, -(c + d)]) {
             assert!((actual - expected).abs() < 1e-15);
         }
+        if !analytic {
+            let before = p.h;
+            p.advance(&Array, cmd.limited, 1., 8, f64::sqrt, |_, _, _| {});
+            study::physics(p, [0.; 3]);
+            for ((now, old), u) in p.h.into_iter().zip(before).zip(cmd.limited) {
+                assert!((now - old - u).abs() <= 1e-15);
+            }
+            angle = 2. * p.q[3].atan2(p.q[0]);
+            rate = p.rate[2];
+            h = p.h;
+            continue;
+        }
         let accel = -(c + d) / 5.;
         angle += rate + 0.5 * accel;
         rate += accel;
@@ -147,9 +251,19 @@ fn generate() -> (Vec<u8>, Vec<u8>) {
         }
         assert!((5. * rate + h[2] + h[3]).abs() < 1e-12);
     }
-    (b, truth)
+    rec.verify();
+    (rec, truth)
 }
 
+fn small(angle: f64) -> [f64; 4] {
+    let half = angle * 0.5;
+    let x = half * half;
+    let c = 1. + x * (-0.5 + x * (1. / 24. + x * (-1. / 720. + x / 40320.)));
+    let s = half * (1. + x * (-1. / 6. + x * (1. / 120. + x * (-1. / 5040. + x / 362880.))));
+    [c, 0., 0., s]
+}
+
+#[cfg(test)]
 fn compare(path: &str, bytes: &[u8]) {
     if std::env::var("UPDATE_OBSERVATION").as_deref() == Ok("1") {
         fs::write(path, bytes).unwrap()
@@ -163,13 +277,43 @@ fn compare(path: &str, bytes: &[u8]) {
 
 #[test]
 fn regenerate() {
-    let (b, truth) = generate();
-    compare("fixtures/input.bin", &b);
+    let (rec, truth) = axial(false);
+    let (oracle, analytic) = axial(true);
+    for (i, (a, b)) in truth[336..]
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .zip(analytic[336..].as_chunks::<8>().0.iter())
+        .enumerate()
+    {
+        assert!(
+            (f64::from_le_bytes(*a) - f64::from_le_bytes(*b)).abs()
+                <= if i % 6 < 2 { 1e-12 } else { 1e-15 }
+        );
+    }
+    let mut offset = 4;
+    for k in 0..=END {
+        let end = offset
+            + 137
+            + if k % 60 == 0 { 284 } else { 0 }
+            + if matches!(k, 300 | 360) { 394 } else { 0 };
+        let a = &rec.output[offset..end];
+        let b = &oracle.output[offset..end];
+        assert_eq!(a[0], b[0]);
+        assert_eq!(a[113..], b[113..]);
+        for (x, y) in a[1..113]
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .zip(b[1..113].as_chunks::<8>().0.iter())
+        {
+            assert!((f64::from_le_bytes(*x) - f64::from_le_bytes(*y)).abs() <= 1e-12);
+        }
+        offset = end;
+    }
+    compare("fixtures/input.bin", &rec.input);
     compare("fixtures/truth.bin", &truth);
-    compare(
-        "fixtures/output.bin",
-        &replay(&Tape::decode(&b, Case::Nominal).unwrap()),
-    );
+    compare("fixtures/output.bin", &rec.output);
 }
 
 fn difference(expected: &[u8], actual: &[u8]) -> Option<(usize, &'static str, usize)> {
@@ -185,6 +329,7 @@ fn difference(expected: &[u8], actual: &[u8]) -> Option<(usize, &'static str, us
             ("requested", 32),
             ("limited", 32),
             ("clips", 4),
+            ("delivery", 20),
             ("navigation", if k % 60 == 0 { 284 } else { 0 }),
             ("assessment", if matches!(k, 300 | 360) { 394 } else { 0 }),
         ] {
@@ -215,9 +360,9 @@ fn replay_and_faults() {
             assert_eq!(
                 bytes,
                 if case == Before {
-                    b"ERR\x01\x01"
+                    b"ERR\x02\x01"
                 } else {
-                    b"ERR\x01\x02"
+                    b"ERR\x02\x02"
                 }
             );
             continue;
@@ -300,4 +445,73 @@ fn invalid_inputs_fail_closed() {
         }
     })
     .unwrap();
+}
+
+fn main() {
+    let arg = std::env::args().nth(1).expect("pilot or output directory");
+    if arg == "pilot" {
+        study::pilot();
+    } else {
+        study::grid(&arg);
+    }
+}
+
+#[test]
+fn raw_feedback_gate() {
+    use Mode::*;
+    let input = fs::read("fixtures/input.bin").unwrap();
+    let mut tape = Tape::decode(&input, Case::Nominal).unwrap();
+    for k in [0, 10, 11, 15, 16, 17, 18, 42] {
+        tape.ticks[k].feedback = None;
+    }
+    for (k, x) in [
+        (26, 0.2000001),
+        (27, -0.2000001),
+        (28, f64::NAN),
+        (29, f64::INFINITY),
+    ] {
+        tape.ticks[k].feedback.as_mut().unwrap().value[0] = x;
+    }
+    for k in [38, 40] {
+        tape.ticks[k].feedback.as_mut().unwrap().valid = false;
+    }
+    for k in [45, 46] {
+        tape.ticks[k].feedback.as_mut().unwrap().sample = 44 * SECOND;
+    }
+    tape.ticks[47].feedback.as_mut().unwrap().sample = 43 * SECOND;
+    tape.ticks[51].feedback.as_mut().unwrap().sample = 51 * SECOND - 1;
+    tape.ticks[52].feedback = None;
+    tape.ticks[53].feedback = None;
+    tape.ticks[54].feedback = None;
+    tape.walk(|k, o| {
+        let mode = match k {
+            0 | 17 | 18 | 26..=29 | 38 | 40 | 47 | 53 | 54 => Suppressed,
+            19 | 30 | 39 | 41 | 48 | 55 => Recovering,
+            END => Terminal,
+            _ => Active,
+        };
+        assert_eq!(o.mode, mode, "tick {k}");
+        assert_eq!(o.delivery.discarded, (45..=47).contains(&k));
+        assert_eq!(
+            o.delivery.cause,
+            match k {
+                0 => MISSING,
+                17 | 18 | 47 | 53 | 54 => OLD,
+                26..=29 | 38 | 40 => BAD,
+                _ => 0,
+            }
+        );
+        if matches!(mode, Suppressed | Recovering) {
+            assert_eq!(o.command.limited, [0.; 4]);
+        }
+    })
+    .unwrap();
+    let f = tape.ticks[1].feedback.as_mut().unwrap();
+    f.arrival = SECOND - 1;
+    assert_eq!(tape.walk(|_, _| {}), Err(IntegrationError::Time));
+    tape.ticks[1].feedback.as_mut().unwrap().arrival = SECOND + 1;
+    assert_eq!(tape.walk(|_, _| {}), Err(IntegrationError::Time));
+    let mut wrong = input;
+    wrong[8] = Source::RecordedEstimate as u8;
+    assert!(Tape::decode(&wrong, Case::Nominal).is_err());
 }

@@ -10,7 +10,14 @@ defmodule Orbital.Bench.ObservationReplayTest do
 
   setup_all do
     Replay.build!()
-    :ok
+
+    dir =
+      Path.join(System.tmp_dir!(), "wheel-#{System.unique_integer([:positive])}-#{System.pid()}")
+
+    File.mkdir!(dir)
+    on_exit(fn -> File.rm_rf!(dir) end)
+    Replay.record!(dir)
+    {:ok, dir: dir}
   end
 
   test "the offline GPS plan and recorded inputs agree" do
@@ -89,14 +96,15 @@ defmodule Orbital.Bench.ObservationReplayTest do
     {1000 * distance(p, r), 1000 * distance(v, u)}
   end
 
-  defp check(name, <<"OUT", 1, rows::binary>>, <<orbit::binary-size(336), plant::binary>>) do
+  defp check(name, <<"OUT", 2, rows::binary>>, <<orbit::binary-size(336), plant::binary>>) do
     <<_::binary-size(2609), inputs::binary>> = Replay.read("input")
     initial = {rows, 0.04, 0.0, 0.0, 0.0, [], 0.0, 0.0}
 
     {<<>>, _, _, _, _, errors, peak, knowledge} =
       Enum.reduce(0..370, initial, fn k, {bytes, angle, rate, h1, h2, errors, peak, knowledge} ->
         <<mode, _requested_body::binary-size(24), reaction::binary-size(24),
-          _requests::binary-size(32), limited::binary-size(32), 0::32, rest::binary>> = bytes
+          _requests::binary-size(32), limited::binary-size(32), 0::32, 0::32, stamp::little-64,
+          0::64, rest::binary>> = bytes
 
         expected_mode =
           cond do
@@ -105,6 +113,7 @@ defmodule Orbital.Bench.ObservationReplayTest do
             true -> 0
           end
 
+        assert stamp == k * @second
         assert mode == expected_mode
 
         {rest, errors} =
@@ -124,7 +133,7 @@ defmodule Orbital.Bench.ObservationReplayTest do
           end
 
         [theta, w, +0.0, +0.0, a, b] = floats(binary_part(plant, 48 * k, 48))
-        <<bound::little-64, q::binary-size(32)>> = binary_part(inputs, 209 * k + 33, 40)
+        <<bound::little-64, q::binary-size(32)>> = binary_part(inputs, 227 * k + 33, 40)
         [scalar, +0.0, +0.0, z] = floats(q)
         error = abs(2 * :math.atan2(z, scalar) - theta) * @degrees * 1.0e6
         assert bound == 50
@@ -178,23 +187,57 @@ defmodule Orbital.Bench.ObservationReplayTest do
     for name <- ~w(exact lapse expired stale rate fix),
         do: check(name, Replay.standalone(name), truth)
 
-    assert Replay.standalone("before") == <<"ERR", 1, 1>>
-    assert Replay.standalone("overflow") == <<"ERR", 1, 2>>
+    assert Replay.standalone("before") == <<"ERR", 2, 1>>
+    assert Replay.standalone("overflow") == <<"ERR", 2, 2>>
   end
 
   defp corrupt_execute(<<prefix::binary-size(288), _::binary-size(8), rest::binary>>),
     do: <<prefix::binary, 0.0::little-float-64, rest::binary>>
 
-  test "local supervised replays agree with standalone", do: placement(:local)
+  test("local supervised replays agree with standalone", %{dir: dir}, do: placement(:local, dir))
 
   @tag :integration
-  test "both loopback workers replay the complete nominal observation", do: placement(:peers)
+  test("both loopback workers replay every recording", %{dir: dir}, do: placement(:peers, dir))
 
-  defp placement(kind) do
+  defp recordings(pools, dir, kind) do
+    rows = File.read!(Path.join(@fixture, "wheels.sha256")) |> String.split("\n", trim: true)
+    assert length(rows) == 32
+
+    for line <- rows do
+      [id, input_hash, output_hash] = String.split(line)
+      path = Path.join(dir, id)
+      input = File.read!(path <> ".in")
+      expected = File.read!(path <> ".out")
+      assert Base.encode16(:crypto.hash(:sha256, input), case: :lower) == input_hash
+      assert Base.encode16(:crypto.hash(:sha256, expected), case: :lower) == output_hash
+      assert Replay.standalone("nominal", path <> ".in") == expected
+
+      for opts <- [[lanes: 1, chunk: 1], [lanes: 2, chunk: 2, order: {:shuffle, 42}]] do
+        report = Replay.recorded(pools, input, expected, opts)
+        assert report.status == :complete
+        assert length(report.rows) == 4
+        assert MapSet.new(report.rows, & &1.worker) == MapSet.new(pools, &node/1)
+        digest = Replay.digest(expected)
+        assert Enum.all?(report.rows, &(&1.digest == digest))
+
+        if System.get_env("OBSERVATION_TIME") == "1" do
+          assert report.per_second >= 10
+
+          IO.inspect(
+            {kind, id, opts[:chunk], report.wall_us, Enum.sum_by(report.rows, & &1.input_bytes),
+             Enum.sum_by(report.rows, & &1.result_bytes)}, label: "wheels")
+        end
+      end
+    end
+  end
+
+  defp placement(kind, dir) do
     selectors = Replay.cases()
     expected = Map.new(Enum.uniq(selectors), fn s -> {s, Replay.digest(Replay.standalone(s))} end)
 
     AttitudeBaseline.with_workers(kind, fn pools ->
+      recordings(pools, dir, kind)
+
       for opts <- [[lanes: 1, chunk: 1], [lanes: 2, chunk: 2, order: {:shuffle, 42}]] do
         report = Replay.run(pools, selectors, opts)
         assert report.status == :complete

@@ -34,13 +34,13 @@ const WHEELS: [Wheel; 4] = [
 
 #[derive(Clone, Copy)]
 pub struct Tick {
-    // Feedback and reference are synchronous, stamped by now.
     pub now: u64,
     pub attitude: TagV1<Scenario>,
     pub arrival: u64,
     pub bound_udeg: u64,
     pub estimate: control::Estimate,
-    pub feedback: [f64; 4],
+    pub feedback: Option<Feedback>,
+    pub missed: bool,
     pub reference: control::Reference,
 }
 
@@ -60,6 +60,8 @@ pub enum Mode {
     Terminal,
     Stale,
     Invalid,
+    Suppressed,
+    Recovering,
 }
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
@@ -80,7 +82,30 @@ pub enum IntegrationError {
     Control,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct Feedback {
+    pub sample: u64,
+    pub arrival: u64,
+    pub valid: bool,
+    pub value: [f64; 4],
+}
+
+pub const MISSING: u8 = 1;
+pub const OLD: u8 = 2;
+pub const BAD: u8 = 4;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Delivery {
+    pub cause: u8,
+    pub discarded: bool,
+    /// Selected sample time and age in scenario nanoseconds.
+    pub selected: Option<(u64, u64)>,
+    pub remaining: u8,
+    pub missed: bool,
+}
+
 pub struct Output {
+    pub delivery: Delivery,
     pub mode: Mode,
     pub command: Command,
     pub navigation: Option<(nav::Report, nav::Estimate, TagV1<Scenario>)>,
@@ -90,6 +115,9 @@ pub struct Output {
 pub struct Observation<S> {
     epoch: ScenarioEpoch,
     next: usize,
+    feedback: Option<Feedback>,
+    started: bool,
+    remaining: u8,
     config: Config<'static>,
     orbit: nav::Navigator<S>,
     scratch: nav::Scratch,
@@ -125,6 +153,9 @@ impl<S: nav::Sqrt> Observation<S> {
         Ok(Self {
             epoch,
             next: 0,
+            feedback: None,
+            started: false,
+            remaining: 0,
             config,
             orbit,
             scratch: nav::Scratch::default(),
@@ -170,6 +201,36 @@ impl<S: nav::Sqrt> Observation<S> {
             None
         };
 
+        let mut delivery = Delivery {
+            missed: t.missed,
+            ..Delivery::default()
+        };
+        if let Some(f) = t.feedback {
+            if f.sample > f.arrival || f.arrival > t.now {
+                return Err(Time);
+            }
+            if self.feedback.is_some_and(|old| old.sample >= f.sample) {
+                delivery.discarded = true;
+            } else {
+                self.feedback = Some(f);
+            }
+        }
+        let feedback = match &self.feedback {
+            Some(f) => {
+                let age = t.now - f.sample;
+                delivery.selected = Some((f.sample, age));
+                if !f.valid {
+                    delivery.cause = BAD;
+                } else if age > 2 * SECOND {
+                    delivery.cause = OLD;
+                }
+                &f.value
+            }
+            None => {
+                delivery.cause = MISSING;
+                &[0.; 4]
+            }
+        };
         let mut c = Command::default();
         let mode = if t.attitude.quality != Quality::Valid {
             Mode::Invalid
@@ -192,22 +253,37 @@ impl<S: nav::Sqrt> Observation<S> {
                 &self.config,
                 &t.estimate,
                 control::Demand::Track(&t.reference),
-                &t.feedback,
+                feedback,
                 interval,
                 held,
-            )
-            .and_then(|p| p.evaluate(&mut self.stage))
-            {
-                Ok(o) => match o.status {
-                    control::Status::Terminal => Mode::Terminal,
-                    _ => Mode::Active,
-                },
+            ) {
+                Ok(_) if delivery.cause != 0 => Mode::Suppressed,
+                Ok(_) if self.remaining > 1 => {
+                    self.remaining -= 1;
+                    Mode::Recovering
+                }
+                Ok(p) => {
+                    self.started = true;
+                    self.remaining = 0;
+                    match p.evaluate(&mut self.stage).map_err(|_| Control)?.status {
+                        control::Status::Terminal => Mode::Terminal,
+                        _ => Mode::Active,
+                    }
+                }
+                Err(control::TickError::Feedback(_) | control::TickError::OverCapacity(_)) => {
+                    delivery.cause |= BAD;
+                    Mode::Suppressed
+                }
                 Err(control::TickError::EstimateAttitude | control::TickError::BodyRate) => {
                     Mode::Invalid
                 }
                 Err(_) => return Err(Control),
             }
         };
+        if self.started && mode == Mode::Suppressed {
+            self.remaining = 2;
+        }
+        delivery.remaining = self.remaining;
         let assessment = if let Some(frame) = request {
             let orbit = self.epoch.map(self.orbit.tag()).ok_or(EpochRange)?;
             let coverage = compose(frame, t, mode, orbit)?;
@@ -217,6 +293,7 @@ impl<S: nav::Sqrt> Observation<S> {
         };
         self.next += 1;
         Ok(Output {
+            delivery,
             mode,
             command: c,
             navigation,
@@ -295,7 +372,8 @@ mod tests {
                 attitude: [1., 0., 0., 0.],
                 body_rate: [0.; 3],
             },
-            feedback: [0.; 4],
+            feedback: None,
+            missed: false,
             reference: [1., 0., 0., 0., 0., 0., 0., 0., 0., 0.].into(),
         };
         let plan = include_bytes!("../fixtures/plan.bin");

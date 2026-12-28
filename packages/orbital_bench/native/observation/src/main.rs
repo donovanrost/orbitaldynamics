@@ -1,7 +1,5 @@
 //! Host-only recording format and whole-observation Port.
 #![forbid(unsafe_code)]
-#[cfg(test)]
-mod record;
 mod tape;
 use std::io::{self, Read, Write};
 use tape::{Case, Tape, replay};

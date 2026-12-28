@@ -6,11 +6,11 @@ pub const HEADER: &[u8] = &[
     b'O',
     b'B',
     b'S',
-    1,
+    2,
     tag::VERSION,
     nav::VERSION,
     1,
-    1,
+    2,
     Source::ReferenceStandIn as u8,
 ];
 pub const SIGMA: [f64; 6] = [0.005, 0.005, 0.005, 0.00005, 0.00005, 0.00005];
@@ -119,7 +119,26 @@ impl Tape {
                     attitude: floats(&mut r)?,
                     body_rate: floats(&mut r)?,
                 },
-                feedback: floats(&mut r)?,
+                feedback: {
+                    let value = floats(&mut r)?;
+                    let sample = word(&mut r)?;
+                    let arrival = word(&mut r)?;
+                    match take::<1>(&mut r)?[0] {
+                        0 if sample == 0 && arrival == 0 && value == [0.; 4] => None,
+                        flag @ (1 | 2) => Some(Feedback {
+                            value,
+                            sample,
+                            arrival,
+                            valid: flag == 1,
+                        }),
+                        _ => return Err(InvalidData.into()),
+                    }
+                },
+                missed: match take::<1>(&mut r)?[0] {
+                    0 => false,
+                    1 => true,
+                    _ => return Err(InvalidData.into()),
+                },
                 reference: control::Reference::from(floats::<10>(&mut r)?),
             });
         }
@@ -181,15 +200,15 @@ impl Tape {
 }
 
 pub fn replay(t: &Tape) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(48000);
-    bytes.extend(b"OUT\x01");
+    let mut bytes = Vec::with_capacity(55000);
+    bytes.extend(b"OUT\x02");
     if let Err(error) = t.walk(|_, o| encode(&mut bytes, &o)) {
-        return vec![b'E', b'R', b'R', 1, error as u8];
+        return vec![b'E', b'R', b'R', 2, error as u8];
     }
     bytes
 }
 
-fn encode(b: &mut Vec<u8>, o: &Output) {
+pub fn encode(b: &mut Vec<u8>, o: &Output) {
     b.push(o.mode as u8);
     let c = o.command;
     for x in c
@@ -204,6 +223,11 @@ fn encode(b: &mut Vec<u8>, o: &Output) {
     for clip in c.clips {
         b.push(clip.rating as u8 | (clip.envelope as u8) << 1 | (clip.momentum as u8) << 2)
     }
+    let d = o.delivery;
+    b.extend([d.cause, d.discarded as u8, d.remaining, d.missed as u8]);
+    let (sample, age) = d.selected.unwrap_or((u64::MAX, u64::MAX));
+    b.extend(sample.to_le_bytes());
+    b.extend(age.to_le_bytes());
     if let Some((report, e, tag)) = o.navigation {
         for r in [report, e.outcome] {
             b.extend([r.status as u8, r.nis.is_some() as u8]);

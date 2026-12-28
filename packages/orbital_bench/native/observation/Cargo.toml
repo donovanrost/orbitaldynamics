@@ -19,3 +19,7 @@ harness = false
 [[test]]
 name = "guidance_cost"
 harness = false
+
+[[bin]]
+name = "observation_record"
+path = "src/record.rs"

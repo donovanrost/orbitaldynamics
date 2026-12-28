@@ -32,8 +32,14 @@ defmodule Orbital.Bench.ObservationReplay do
   defp hash(bytes), do: Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
   def digest(output), do: hash(:erlang.term_to_binary(output, [:deterministic]))
 
-  def standalone(name) do
-    {bytes, 0} = System.cmd(binary(), [name, fixture("input")])
+  def record!(dir) do
+    {_, 0} = System.cmd(Path.join(Path.dirname(binary()), "observation_record"), [dir])
+  end
+
+  def standalone(name), do: standalone(name, fixture("input"))
+
+  def standalone(name, path) do
+    {bytes, 0} = System.cmd(binary(), [name, path])
     bytes
   end
 
@@ -63,6 +69,11 @@ defmodule Orbital.Bench.ObservationReplay do
     end
   end
 
+  def execute({:recorded, input, expected}, _index) do
+    {:ok, ^expected, _} = result = execute({{"nominal"}, input}, 0)
+    result
+  end
+
   def execute({selectors, input}, index) do
     request = [elem(selectors, index), 0, input]
     {startup, port} = :timer.tc(&open/0)
@@ -78,6 +89,10 @@ defmodule Orbital.Bench.ObservationReplay do
   def run(pools, selectors, opts) do
     recipe = {List.to_tuple(selectors), read("input")}
     AttitudeTrial.run(pools, __MODULE__, recipe, Enum.to_list(0..(length(selectors) - 1)), opts)
+  end
+
+  def recorded(pools, input, expected, opts) do
+    AttitudeTrial.run(pools, __MODULE__, {:recorded, input, expected}, [0, 1, 2, 3], opts)
   end
 
   def rss(pid) do
