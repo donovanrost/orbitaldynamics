@@ -323,3 +323,27 @@ gyro propagation and bias, and direction or star-tracker observations change
 the state geometry, observability and update rates. The [attitude outage study](../../orbital_attitude/docs/outage_prediction.md)
 saw its original two-second-window baseline fail all 256 ten-second outages.
 A five-minute orbit result cannot establish attitude freshness or stability.
+
+## Host experiment
+
+Freeze the [v1 contract](navigation_contract.md) and all six acceptance tests
+above before comparison. Require every numerical and resource gate to proceed.
+Use 90-digit or better arithmetic for independent Taylor and information
+references. Halve the Taylor tail tolerance from 1e−22 to 5e−23 in state units
+and halve centred perturbations from 0.001 km and 1e−6 km/s, refining again
+if needed. Apply the three conditioning stresses in drift so the batch
+reference is linear. Score dense alternatives separately.
+
+Include pre-return predictions and posteriors. Limit normalized state and
+factor differences to 1e−6 against matched RK4 and 0.05 against DOP853.
+Log the first bit difference, decision split, error above 1e−9 and limit
+violation. After a split use the intersection of accepted fixes with both
+gates off for continuous comparisons. Keep unforced scores separate.
+Pair the correlated trials with a gated white baseline and report expiries.
+
+Count profile and navigator together as persistent storage. Measure warm
+single-thread release medians and ranges over at least nine batches with a
+copy baseline. Require zero allocator calls. Audit an aborting host release
+link with LTO, opaque inputs and an undefined panic sentinel for linked
+size, stack including any red zone, square root and unfused arithmetic.
+A pass permits proposing further research only.
