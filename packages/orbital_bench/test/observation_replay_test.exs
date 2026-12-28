@@ -1,0 +1,244 @@
+defmodule Orbital.Bench.ObservationReplayTest do
+  use ExUnit.Case, async: false
+  alias Orbital.Bench.{AttitudeBaseline, ObservationPlan, ObservationReplay}
+  alias Orbital.Resources.{ShadowFrame, ShadowStudy}
+  alias ObservationReplay, as: Replay
+
+  @second 1_000_000_000
+  @degrees 180 / :math.pi()
+  @fixture "native/observation/fixtures"
+
+  setup_all do
+    Replay.build!()
+    :ok
+  end
+
+  test "the offline GPS plan and recorded inputs agree" do
+    plan = ObservationPlan.bytes()
+
+    if System.get_env("UPDATE_OBSERVATION_PLAN") == "1",
+      do: File.write!(Path.join(@fixture, "plan.bin"), plan)
+
+    assert plan == Replay.read("plan")
+    <<gps::binary-size(8), frames::binary>> = plan
+
+    <<_::binary-size(17), ^gps::binary-size(8), _::binary-size(568), ^frames::binary-size(2016),
+      _::binary>> = Replay.read("input")
+  end
+
+  defp floats(bytes), do: for(<<x::little-float-64 <- bytes>>, do: x)
+
+  defp distance(a, b),
+    do: :math.sqrt(Enum.zip_reduce(a, b, 0.0, fn x, y, sum -> sum + (x - y) * (x - y) end))
+
+  defp check_shadow(second, name, bytes) do
+    row = ObservationPlan.row(second)
+
+    {coverage, outcome, reason, unknown} =
+      cond do
+        second == 300 -> {0, "defer", "window_not_open", 0}
+        name == "lapse" -> {1, "inhibit", "discrete_unknown", 256}
+        name == "expired" -> {2, "inhibit", "discrete_unknown", 256}
+        name == "stale" -> {0, "defer", "pointing_unknown", 4}
+        true -> {0, "execute", "ready", 0}
+      end
+
+    expected = ShadowFrame.expected(%{row | "shadow" => outcome, "reasons" => [reason]})
+
+    <<^coverage, ^expected::binary-size(82), 1, 1, 511::little-16, ^unknown::little-16,
+      labels::binary-size(9), latest::little-64, lo::little-64, hi::little-64,
+      _ages::binary-size(72), limits::binary-size(120), 0::256, battery::little-signed-128,
+      free::little-signed-128, pointing::little-signed-128>> = bytes
+
+    assert labels == :binary.copy(<<2>>, 9)
+    assert latest == 380 * @second
+    assert lo == second * @second
+    assert hi == lo + if(coverage == 1, do: 1, else: 0)
+
+    assert for(<<x::little-64 <- limits>>, do: x) ==
+             [20000, 20_000_000, 1000, 100, 0, 0] ++ List.duplicate(2 * @second, 9)
+
+    assert {battery, free, pointing} == {19000, 19_000_000, if(unknown == 4, do: 0, else: 50)}
+    ground = ShadowStudy.ground(row)
+    assert ground == if(second == 300, do: "defer", else: "execute")
+    assert ShadowStudy.rank(outcome) <= ShadowStudy.rank(ground)
+    outcome
+  end
+
+  defp check_orbit(
+         <<_reports::binary-size(20), 1, valid, quality, 1, _counts::binary-size(12),
+           sample::little-64, through::little-64, _gps::binary-size(16), pv::binary-size(48),
+           _factor::binary-size(168)>>,
+         truth,
+         k,
+         name
+       ) do
+    assert sample == k * @second
+    assert {valid, quality} == if(k == 360 and name == "expired", do: {0, 1}, else: {1, 2})
+
+    last =
+      cond do
+        name == "expired" -> 0
+        name in ["exact", "lapse"] -> min(60, k)
+        true -> k
+      end
+
+    assert through == (last + 300) * @second
+    {p, v} = Enum.split(floats(pv), 3)
+    {r, u} = Enum.split(floats(binary_part(truth, div(k, 60) * 48, 48)), 3)
+    {1000 * distance(p, r), 1000 * distance(v, u)}
+  end
+
+  defp check(name, <<"OUT", 1, rows::binary>>, <<orbit::binary-size(336), plant::binary>>) do
+    <<_::binary-size(2609), inputs::binary>> = Replay.read("input")
+    initial = {rows, 0.04, 0.0, 0.0, 0.0, [], 0.0, 0.0}
+
+    {<<>>, _, _, _, _, errors, peak, knowledge} =
+      Enum.reduce(0..370, initial, fn k, {bytes, angle, rate, h1, h2, errors, peak, knowledge} ->
+        <<mode, _requested_body::binary-size(24), reaction::binary-size(24),
+          _requests::binary-size(32), limited::binary-size(32), 0::32, rest::binary>> = bytes
+
+        expected_mode =
+          cond do
+            k == 370 -> 1
+            k == 360 and name == "stale" -> 2
+            true -> 0
+          end
+
+        assert mode == expected_mode
+
+        {rest, errors} =
+          if rem(k, 60) == 0 do
+            <<nav::binary-size(284), rest::binary>> = rest
+            {rest, [check_orbit(nav, orbit, k, name) | errors]}
+          else
+            {rest, errors}
+          end
+
+        {rest, outcome} =
+          if k in [300, 360] do
+            <<decision::binary-size(394), rest::binary>> = rest
+            {rest, check_shadow(k, name, decision)}
+          else
+            {rest, nil}
+          end
+
+        [theta, w, +0.0, +0.0, a, b] = floats(binary_part(plant, 48 * k, 48))
+        <<bound::little-64, q::binary-size(32)>> = binary_part(inputs, 209 * k + 33, 40)
+        [scalar, +0.0, +0.0, z] = floats(q)
+        error = abs(2 * :math.atan2(z, scalar) - theta) * @degrees * 1.0e6
+        assert bound == 50
+
+        if outcome == "execute" do
+          assert error <= bound
+          if name == "nominal", do: assert(elem(hd(errors), 0) <= 50.0)
+        end
+
+        # Fault edits replay fixed sensor messages. Only the original is a closed loop.
+        if name == "nominal" do
+          assert_in_delta theta, angle, 1.0e-12
+          assert_in_delta w, rate, 1.0e-12
+          assert_in_delta a, h1, 1.0e-12
+          assert_in_delta b, h2, 1.0e-12
+          assert abs(5 * w + a + b) < 1.0e-12 and max(abs(a), abs(b)) < 0.2
+          assert error <= bound
+        end
+
+        [ux, uy, u, v] = floats(limited)
+        [tx, ty, torque] = floats(reaction)
+        assert Enum.all?([ux, uy, tx, ty], &(&1 == 0.0))
+        assert_in_delta torque, -u - v, 1.0e-15
+        dt = if k == 370, do: 0, else: 1
+        next = rate + dt * torque / 5
+        peak = if k >= 360, do: max(peak, abs(theta) * @degrees), else: peak
+
+        {rest, angle + dt * (rate + next) / 2, next, h1 + dt * u, h2 + dt * v, errors, peak,
+         max(error, knowledge)}
+      end)
+
+    if name == "nominal" and System.get_env("OBSERVATION_TIME") == "1" do
+      IO.inspect({Enum.reverse(errors), peak, knowledge},
+        label: "orbit m and m/s, collection peak deg, knowledge microdeg"
+      )
+    end
+  end
+
+  test "ground facts, containment and truth isolation" do
+    truth = Replay.read("truth")
+    output = Replay.standalone("nominal")
+    assert output == Replay.read("output")
+    check("nominal", output, truth)
+
+    assert_raise ExUnit.AssertionError, fn ->
+      check("nominal", output, corrupt_execute(truth))
+    end
+
+    assert Replay.standalone("nominal") == output
+
+    for name <- ~w(exact lapse expired stale rate fix),
+        do: check(name, Replay.standalone(name), truth)
+
+    assert Replay.standalone("before") == <<"ERR", 1, 1>>
+    assert Replay.standalone("overflow") == <<"ERR", 1, 2>>
+  end
+
+  defp corrupt_execute(<<prefix::binary-size(288), _::binary-size(8), rest::binary>>),
+    do: <<prefix::binary, 0.0::little-float-64, rest::binary>>
+
+  test "local supervised replays agree with standalone", do: placement(:local)
+
+  @tag :integration
+  test "both loopback workers replay the complete nominal observation", do: placement(:peers)
+
+  defp placement(kind) do
+    selectors = Replay.cases()
+    expected = Map.new(Enum.uniq(selectors), fn s -> {s, Replay.digest(Replay.standalone(s))} end)
+
+    AttitudeBaseline.with_workers(kind, fn pools ->
+      for opts <- [[lanes: 1, chunk: 1], [lanes: 2, chunk: 2, order: {:shuffle, 42}]] do
+        report = Replay.run(pools, selectors, opts)
+        assert report.status == :complete
+        assert length(report.rows) == length(selectors)
+
+        for row <- report.rows do
+          assert row.status == :ok
+          assert row.digest == expected[Enum.at(selectors, row.index)]
+        end
+
+        if opts[:chunk] == 1 do
+          assert Enum.map(Enum.take(report.rows, 2), & &1.worker) |> Enum.uniq() ==
+                   Enum.map(pools, &node/1)
+        end
+
+        if System.get_env("OBSERVATION_TIME") == "1" do
+          assert report.per_second >= 10
+
+          IO.inspect(
+            {kind, opts, Map.take(report, [:wall_us, :per_second, :p50_us, :p99_us]),
+             Enum.map(report.rows, & &1.timings_us.startup),
+             Enum.sum_by(report.rows, & &1.input_bytes),
+             Enum.sum_by(report.rows, & &1.result_bytes)},
+            label: "placement"
+          )
+        end
+      end
+
+      if System.get_env("OBSERVATION_TIME") == "1" do
+        steady =
+          Task.async_stream(
+            pools,
+            fn pool -> :erpc.call(node(pool), Replay, :steady, [1000], 30000) end,
+            timeout: 35000
+          )
+
+        for result <- steady do
+          {:ok, metrics} = result
+          assert metrics.digest == expected["nominal"]
+          IO.inspect(metrics, label: "persistent")
+        end
+
+        IO.inspect(Replay.rss(System.pid()), label: "coordinator KiB")
+      end
+    end)
+  end
+end
