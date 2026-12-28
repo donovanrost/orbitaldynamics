@@ -1,5 +1,9 @@
 # Estimator in a recorded identity hold
 
+The [matched follow-up](matched_estimators.md#results-and-decision)
+recovered nominal availability but exposed permissive recommendations
+under fixed tracker error. Keep the supplied estimate.
+
 ## Registration before scoring
 
 Host experiment only. Preserve the [baseline](observation.md), including its

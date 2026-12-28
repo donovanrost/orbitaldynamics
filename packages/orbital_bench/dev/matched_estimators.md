@@ -143,3 +143,206 @@ budgets including filter 250/500/1000 ns, pairing +50 ns, walk baseline
 individual frames and 512/2048 B rows. T1 evidence ≤ 2 µs, ≤ 1 KiB frame,
 no tables. Report assessment peaks and linked stack beside the moving
 consumer's 6384 B and 8 KiB whole-step screen for information only.
+
+## Results and decision
+
+**No-go for combined replay.** Only L with T1 recovered useful nominal
+availability. At the high alignment and spatial mismatches it recommended
+execution in all 512 runs despite knowledge outside the grant. Keep the
+supplied estimate and the unchanged shadow evaluator.
+
+### Availability and limiting terms
+
+The 69,632 histories give 139,264 comparisons across 136 design/cell
+pairs, 256 seeds and two monitor settings. Both monitor settings agreed
+on nominal availability. The table gives paired medians at 360 s in µdeg.
+Each column is summarized separately. The execute column uses independent
+eligibility (true knowledge and continuous pointing plus the fixed plan
+and resource facts), regardless of filter health.
+
+| Design | k | e+k | 10W | 50A | E | Eligible executes |
+|---|---:|---:|---:|---:|---:|---:|
+| R T0 | 23540 | 27652 | 48065 | 1407375 | 1483642 | 0/244 |
+| R T1 | 23540 | 27652 | 48065 | 114275 | 190227.5 | 0/244 |
+| S T0 | 4946 | 8401.5 | 49615 | 1301175 | 1360349 | 0/256 |
+| S T1 | 4946 | 8401.5 | 49615 | 92300 | 151012.5 | 0/256 |
+| L T0 | 2579 | 3067 | 6450 | 247600 | 257249 | 0/256 |
+| L T1 | 2579 | 3067 | 6450 | 23500 | 33041.5 | 256/256 |
+
+All designs met true nominal pointing in 256/256. Wilson intervals for
+the three execute fractions are 0–1.55%, 0–1.48% and 98.52–100%.
+R failed knowledge alone. S met knowledge but its white rate term alone
+adds about 2494 µdeg/s to Rv = 3889, charged in W and at .16 in each T1
+growth step. S always fell back to acquisition U. L used settled Rv = 503
+in all nominal assessments at 360 s. The analytic k and Rv predictions
+matched. The actual initial separation and rate varied by draw.
+
+At 360 s the medians of sampled maximum speed/W, speed/(W+At) and angle/E
+were .0975/.0645/.0261 for S T1 and .1013/.0647/.0204 for L T1.
+The respective maxima were .1859/.1588/.0592 and .1961/.1476/.0520.
+These ratios show room to study white-noise propagation. They do not
+establish a smaller allowance. T0 always deferred in the matched arms
+at nominal and at both fixed-error mismatches.
+
+Paired S/L nominal AKE exceeded neither k nor grant in 94,186/94,190
+valid samples respectively. No angle or speed miss in 5,120 holds each.
+All 5,116/5,119 valid controlled holds met Rv and K, including after
+fixes. Invalid holds applied zero torque. There were no nominal alarms.
+L also executed 256/256 with partial and complete drive loss separately
+and had zero containment misses in both cells. S deferred throughout
+both. No unresolved intervals, hard validity failures, momentum,
+feedback or wheel-gain violations occurred in the study.
+
+### Fixed tracker errors
+
+Each row varies one cross/roll pair in arcseconds. The values are paired
+360 s counts and medians. Margins are k minus the outward-rounded true
+AKE. Neither tracking calculation changes the estimate. Each S and L
+row has 256 valid estimates and 256 physical pointing passes.
+
+| Error | S median AKE / margin | S above k | L median AKE / margin | L above k | L T1 permissive / executes |
+|---|---:|---:|---:|---:|---:|
+| Matched | 1143.5 / 3802.5 | 0 | 452 / 2127 | 0 | 0/256 |
+| Alignment 3.48/23.04 | 6606 / −1660 | 255 | 6538.5 / −3959.5 | 256 | 0/256 |
+| Alignment 34.56/103.68 | 31866.5 / −26920.5 | 256 | 31833.5 / −29254.5 | 256 | 256/256 |
+| Spatial 2.61/17.28 | 4986 / −40 | 136 | 4939 / −2360 | 256 | 0/256 |
+| Spatial 25.92/77.76 | 23888 / −18942 | 256 | 23897 / −21318 | 256 | 256/256 |
+
+Containment already broke between matched and the old nominal fixed
+errors. Paired L T1 missed the angle envelope on 1,565 and 1,093 of
+5,120 holds at the intermediate alignment and spatial points. At high
+errors the counts were 5,120 and 4,485. The permissive crossing lies
+between the intermediate and high points for each. Seed zero at the
+high points had AKE 31,985 and 24,041 against k = 2,579. Both monitor
+settings gave the same permissive counts. All other pairs deferred
+at the high points. T1 exposes the consequence of relying on k.
+
+On this hold a constant tracker rotation looks like a true attitude
+offset. Rate differencing cannot observe it. Repeated updates shrink
+covariance around a biased solution. The fixed part of B covers only
+about 547 µdeg. Both high errors are outside the declared allowance
+basis and still fail the registered gate. Require independently verified
+alignment and field residuals and test their boundaries before another
+review. A second independent attitude reference could also test for bias.
+
+As a diagnostic, retain only cells with fixed error amplitudes within
+the matched allocation, including other mismatches and gyro faults.
+Paired L T1 had zero permissive differences in 7,469 executes among
+10,240 runs, but 2,562 angle and 2,560 speed misses in 164,860 assessed
+holds. S T1 had no executes in 9,984 runs and 2,564 angle and 2,560 speed
+misses in 167,370 holds. Common faults account for all but two and four
+angle misses respectively. The rest were at the old nominal temporal
+noise. In L, high instability, walk and quantization produced 196, 11
+and 226 Rv misses in 3,454, 4,962 and 4,000 valid holds. Treat this
+statistical input as conditional even when the physical screen passes.
+The adverse corner and high-noise corner provided no valid L paired
+samples. At the old nominal ARW, L paired had 46,969 alarms and only
+two valid 360 s assessments. Empty exposure gives no evidence.
+
+### Acquisition, drift and fault exposure
+
+Nominal first validity and active control were both at 3 s for every
+paired S and L run. Reset discarded the pending pre-reset fix, suppressed
+the 300 s assessment and restored both at 302 s in every run. L T1
+executed 256/256 after reset. No conditional drift misses for S or L
+paired in 512 nominal, 2,560 fresh dropout or 2,560 delayed dropout
+comparisons each. Median D at 0/5/10 s was 4946/17480/26774 for S
+and 2579/4221/5453 for L. This projection grants no validity.
+
+At both onsets the 1,000 µrad/s primary and secondary steps alarmed
+immediately in every paired run, including delayed primary return.
+They exposed no valid gap seconds. Secondary faults suppressed 5,120
+healthy primary seconds per onset, 3,072 more than without M3.
+Unmonitored primary steps exposed 3,072 valid seconds, all outside k
+and grant. The small step alarmed in all paired runs with p95 delay
+2 ticks for S and zero for L. S exposed 90/119 valid seconds at
+226/350 s, including 74/94 above k and 5/15 above grant. L exposed none.
+
+Common steps never alarmed. Each design exposed twelve valid seconds
+per run, all above grant. At late onset both S and L missed D on all
+2,304 comparable coasts, and missed angle and speed on every one of
+the 2,560 collection holds. Median true AKE was 630,337.5 against
+3,211 reported in L. Both deferred. At early onset paired S and L
+p95 return to validity and control took two ticks for primary,
+secondary and small steps, four for delayed and common steps, counting
+the first post-gap epoch as one. Unmonitored primary and delayed
+returns took four and six ticks. Late returns were censored. Require an
+independently trusted rate or motion check before testing isolation.
+
+### Reproduction and replay
+
+Run from the repository root. The recorder takes no network or truth
+input for replay. Its matched mode writes a whitespace table to stdout
+or, with a directory argument, only twelve temporary recording pairs.
+The [summary](estimator_summary.py) reports each cell and all adjacent
+changes. The minus suffix denotes the alternate lower grid point, which
+is the *old nominal* when the matched design already uses the low point.
+The summary orders these by physical value. A missing denominator
+prints as unavailable. Return 999 means censored. Sampled ratios are
+encoded in millionths. Keep the table for individual seeds and first
+miss times. MATCHED_SLICE from 0 to 7 selects a block of 32 seeds for
+emulation. Reassemble by design, cell, seed, monitor and tracking.
+
+```sh
+cargo build --release --locked --offline -p orbital_bench_observation
+dir=$(mktemp -d)
+bin=target/release/observation_record
+"$bin" estimate > "$dir/reference"
+"$bin" matched > "$dir/grid"
+python3 packages/orbital_bench/dev/estimator_summary.py < "$dir/grid"
+"$bin" matched "$dir"
+tools/test --jobs 1 --only-changed orbital_bench -- --include integration test/observation_replay_test.exs
+cargo test --release --locked --offline -p orbital_attitude_control --test closed_loop filter_cost -- --ignored --nocapture
+for arm in S L; do
+  SENSOR_INPUT="$dir/matched-$arm-nominal-1.in" OBSERVATION_TIME=1 cargo test --release --locked --offline -p orbital_bench_observation --test observation_cost
+done
+python3 packages/orbital_bench/dev/field_stack.py target/release/orbital_bench_observation matched
+```
+
+In the sensor header the byte after the pairing flag selects original,
+isotropic, S or L in bits 0–1. Bit 2 requests T1 and bit 3 resets at
+300 s. Reject higher bits and extensions of the isotropic reference.
+Each history is replayed with both comparisons. T0 is independently
+reconstructed by changing only the speed fields and reevaluating the
+same shadow frame. Keep the [digest manifest](../native/observation/fixtures/matched.sha256)
+for the twelve T1 cases. The old report reproduced byte for byte,
+including all 22,016 runs. No prior fixtures changed.
+
+**Post-registration correction.** The general caller can use cached
+wheel momentum. T1 needs current feedback to cancel the gyroscopic
+term. Suppress control and mark pointing unknown on missing or stale
+wheel feedback in T1 and both matched sensor profiles. The targeted
+test covers both cases. All scored recordings already supplied current
+feedback. The correction does not modify any allowance or gate.
+
+### Host cost and limits
+
+On arm64 with Rust 1.101 release, seven warmed medians before changes
+gave 139.26 ns/tick supplied and 593.22 original paired. The same original
+sensor tape after changes took 683.74 ns/tick, about 15% more. Matched
+S/L took 691.94/692.16 against 141.40 supplied in both runs. The supplied
+comparison in the separate original-tape run was 161.73. The harness
+now also measures individual assessments. These build and workload
+comparisons establish budget compliance only.
+
+T0/T1 evidence alone took 104.19/119.78 ns in batches of 32. Across
+1,400 complete assessment steps per design (including minute correction,
+excluding frame setup), S median/max was 2,542/6,042 ns and L
+2,625/11,334 ns. The unchanged filter probe gave propagation, update
+and delayed replay medians 155.32/425.30/597.78 ns unmonitored and
+182.37/445.18/616.68 ns with M3. Earlier unmonitored results were
+152.72/417.92/587.21 ns. No hardware deadline inference.
+
+No walk or evidence allocations. Filter and pair occupy 1,272 B,
+inclusive working storage 7,960 B. Row formats remain 262/1,014 B
+maximum. Linked arm64 inspection counts complete application frames
+excluding panic paths and system memory primitives. The largest
+individual sensor replay frame is 7,440 B. T1 evidence uses a 128 B
+frame and 240 B linked. Moving reset and assessment preparation out
+of the ordinary step reduced the longest linked candidate path from
+7,648 to 6,032 B, including 3,584 B for monitored filter update.
+Evidence and filter calls are sequential. Adding the host playback
+loop's 4,960 B gives 10,992 B, above the moving consumer's 8 KiB
+whole-step screen (6,384 B measured there). Separate playback buffers
+from the stack and measure the actual combined path before reconsidering
+integration. No moving reference or combined stack was tested here.

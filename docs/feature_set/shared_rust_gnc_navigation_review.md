@@ -16,9 +16,9 @@ the [activation gate](v4_activation_gate_decision.md) remain unchanged.
 | --- | --- | --- |
 | [Orbit navigation](#orbit-navigation) | Permit G in the host experiment only. | Reproduce the acquisition result on independent arcs in the moving recorder. |
 | [Moving nadir](#moving-nadir) | Keep two preceding corrections. | Check delivered references, clearance and physical tracking through real corrections. |
-| [Attitude knowledge](#attitude-knowledge) | Keep the supplied estimate. | Demonstrate useful availability and containment with matched sensor and filter assumptions. |
-| [Paired gyros](#paired-gyros) | Diagnostic only. | Measure exposure and false suppression in the attitude study. Isolation needs independent evidence. |
-| [Shadow decisions](#shadow-decisions) | Hold. | Verify knowledge and drift through collection on runs that can actually pass. |
+| [Attitude knowledge](#attitude-knowledge) | Keep the supplied estimate. | Verify fixed tracker errors independently and repeat containment at the calibration limits. |
+| [Paired gyros](#paired-gyros) | Diagnostic only. | Check common faults against independent rate evidence before considering isolation. |
+| [Shadow decisions](#shadow-decisions) | Hold. | Require zero permissive differences under fixed-error and fault stresses. |
 | [Recovery and timing](#recovery-and-timing) | Hold recovery policy and retain host timing screens. | Verify rotor and drive delivery before review. Instrument the next timing miss. |
 | [Combined replay](#combined-replay) | Defer. | Require both study decisions, versioned field inputs and whole-path budgets. |
 
@@ -101,7 +101,15 @@ diagnostic left limit at acquisition with the [receiver study rule](../../packag
 
 ## Attitude knowledge
 
-**Second priority, independent of navigation.** [Compare matched designs][attitude]
+**Subsequent decision — no-go.** The [matched study](../../packages/orbital_bench/dev/matched_estimators.md#results-and-decision)
+recovered 256/256 nominal eligible executions with lower noise and a
+damping-aware speed bound. At each high alignment and spatial mismatch
+it recommended execution 256 times outside the knowledge grant. A
+constant measurement rotation is indistinguishable from attitude offset
+on this hold. Require independent calibration evidence, tests at the
+claimed limits and continuous containment before review.
+
+**Original scope, independent of navigation.** [Compare matched designs][attitude]
 on the recorded identity hold. In the [estimator trial](../../packages/orbital_bench/dev/estimator_observation.md#results-and-decision)
 all 256 nominal runs per arm met true pointing. Neither arm recommended
 execution in any of 244 eligible runs. Nominal valid samples stayed within
@@ -122,7 +130,10 @@ always-defer fail.
 
 ### Paired gyros
 
-Keep M3 as a paired diagnostic in that comparison. The [fault recordings](../../packages/orbital_bench/dev/estimator_observation.md#acquisition-and-paired-faults)
+The [matched fault tests](../../packages/orbital_bench/dev/matched_estimators.md#acquisition-drift-and-fault-exposure)
+retained twelve seconds of valid exposure to common steps and lost
+5,120 seconds of healthy primary output per secondary onset in each
+paired design. Keep M3 diagnostic only. The [fault recordings](../../packages/orbital_bench/dev/estimator_observation.md#acquisition-and-paired-faults)
 show first-packet detection of large primary steps. Without monitoring,
 one escaped step gave 633,224 µdeg actual error against 26,569 reported.
 M3 missed every common step and suppressed a healthy primary for 5,120 s
@@ -135,7 +146,10 @@ integration follows from disagreement.
 ## Shadow decisions
 
 Keep the [shadow evaluator](../../packages/orbital_resources/docs/shadow_decision_contract.md)
-unchanged. Universal deferral gave no permissive opportunity. The
+unchanged. The [matched tracking comparison](../../packages/orbital_bench/dev/matched_estimators.md#fixed-tracker-errors)
+exposed permissive decisions despite passing both nominal dropout tests.
+Hold combined replay. In the earlier trial universal deferral gave no
+permissive opportunity. The
 [conditional drift projection](../../packages/orbital_bench/dev/estimator_observation.md#conditional-collection-hand-off)
 ends at the next fix or discontinuity. The nominal loss comparison had
 no comparable samples. Common steps defeated all 2,304 coasting samples
