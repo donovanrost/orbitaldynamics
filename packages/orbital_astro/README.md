@@ -51,7 +51,9 @@ states or packed anchor rows, maximum spacing in seconds and a reconstruction
 environment and the last validated binary grid. The handle shares immutable
 binaries across calls and is local to the VM.
 
-The Rust library in `native/trajectory` implements the zonal and cubic timelines, terrestrial
+The [host Rust libraries](../../docs/rust.md#use-from-another-cargo-project)
+share Earth orientation and J2 propagation with standalone programs.
+[Trajectory](../../crates/orbital_trajectory/src/lib.rs) implements the zonal and cubic timelines, terrestrial
 transform, Sun interpolation, finite-disk geometry and contact search.
 `native/trajectory_nif` decodes the [borrowed trajectory format](../orbital_mission_analysis/docs/mission_planning/numerical_batch_interface.md#trajectory-handle).
 The platform and payload libraries link the same reader. Neither needs a

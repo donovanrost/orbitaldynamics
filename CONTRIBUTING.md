@@ -2,11 +2,15 @@
 
 Read the root [README](README.md) first for the package map and conventions.
 
-## Portable Rust
+## Reusable Rust
 
 Put reusable Rust in [crates/](crates/README.md), one directory per Cargo package.
 Keep Rustler adapters in `packages/<owner>/native/` for Mix to build on demand.
-Register each member, Mix owner, dependency kind and external input in TestPlan.
+Record class, Mix owner, Rust minimum and directory in [crates/members](crates/members).
+Portable libraries and the dev harness library require unconditional `no_std`
+and Thumb checks. Host libraries may use std. Only host libraries can take
+host dependencies within the workspace. Keep harnesses out of library APIs.
+Register dependency kinds and external inputs in TestPlan.
 Use reviewed acyclic member paths within the package layers. External dependencies
 are excluded. Rust 1.91 or later and a host linker suffice for the root workspace.
 See the [inventory, admission rules and external example](docs/rust.md).
@@ -14,7 +18,7 @@ See the [inventory, admission rules and external example](docs/rust.md).
 ```sh
 cargo build --locked --offline
 cargo test --locked --offline
-tools/check_control_consumer
+tools/check_rust_consumers
 cargo fmt --check
 cargo clippy --all-targets --locked --offline -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --offline
@@ -32,7 +36,7 @@ Use the toolchain in `.tool-versions` (`mise install`). For Earth orientation, S
    tests and checks the layering for the same packages (`tools/gate PKG` for one package).
 4. Commit. Keep generated output, scratch notes and local databases out of the commit.
 
-CI checks portable Rust independently and runs the same two commands against the base branch, and nightly runs everything with
+CI checks the Rust workspace independently and runs the same two commands against the base branch, and nightly runs everything with
 `:integration` tests. Details: `mix help orbital.test` and `mix help orbital.gate` in
 `tools/orbital_workspace_tools`.
 

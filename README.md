@@ -14,11 +14,15 @@ algorithms between ground simulation and a standalone flight software research t
 starting with attitude tracking. See the [architecture and verification plan](docs/feature_set/shared_rust_and_flight.md)
 for the current boundary, rollout and evidence required before expanding scope.
 
-## Portable Rust
+## Reusable Rust
 
 Put reusable Rust in [crates/](crates/README.md), one directory per Cargo package.
 Keep Rustler adapters in `packages/<owner>/native/` for Mix to build on demand.
-Register each member, Mix owner, dependency kind and external input in TestPlan.
+Record class, Mix owner, Rust minimum and directory in [crates/members](crates/members).
+Portable libraries and the dev harness library require unconditional `no_std`
+and Thumb checks. Host libraries may use std. Only host libraries can take
+host dependencies within the workspace. Keep harnesses out of library APIs.
+Register dependency kinds and external inputs in TestPlan.
 Use reviewed acyclic member paths within the package layers. External dependencies
 are excluded. Rust 1.91 or later and a host linker suffice for the root workspace.
 See the [inventory, admission rules and external example](docs/rust.md).
@@ -26,7 +30,7 @@ See the [inventory, admission rules and external example](docs/rust.md).
 ```sh
 cargo build --locked --offline
 cargo test --locked --offline
-tools/check_control_consumer
+tools/check_rust_consumers
 cargo fmt --check
 cargo clippy --all-targets --locked --offline -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --offline
@@ -50,7 +54,7 @@ tools/gate --affected         # compile (warnings are errors), format, test-comp
 tools/gate orbital_studies    # the same for one package and its dependents
 ```
 
-`tools/test` runs `mix test` in each selected package, two at a time by default. It also runs locked Cargo tests for portable changes. Do not run the whole
+`tools/test` runs `mix test` in each selected package, two at a time by default. It also runs locked Cargo tests for workspace Rust changes. Do not run the whole
 workspace by hand; let the tools pick. Details: `mix help orbital.test` and `mix help orbital.gate`
 (in `tools/orbital_workspace_tools`).
 
