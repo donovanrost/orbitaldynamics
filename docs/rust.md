@@ -42,10 +42,11 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 
 | Owner | Directory | Build | Rust | Profile | Local dependencies |
 | --- | --- | --- | --- | --- | --- |
-| bench | observation | Member | 1.91 | default | attitude/control, estimation/navigation, foundation/estimate_tag, resources/shadow_observation |
+| bench | observation | Member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation |
 | foundation | estimate_tag | Member | 1.91 | default | — |
 | resources | shadow_observation | Member | 1.91 | default (test opt-level 2) | foundation/estimate_tag |
 | estimation | navigation | Member | 1.91 | default | foundation/estimate_tag |
+| attitude | wheel_plant | Member | 1.91 | default | — |
 | attitude | control | Member | 1.91 | default | — |
 | attitude | control_target | Harness | — | target | control (build and runtime) |
 | attitude | dynamics | Mix | 1.91 | thin | control, astro/trajectory |
@@ -114,7 +115,11 @@ and local fixtures and require a correctly rounded host square root.
 The [observation experiment](../packages/orbital_bench/dev/observation.md) belongs
 in dev-only bench. Its existing Mix closure reaches attitude, estimation and
 foundation directly and resources through studies. Estimation study cannot
-reach attitude. All four portable paths end in lower packages. The no_std
+reach attitude. All five portable paths end in lower packages.
+Only the host recorder uses the four-wheel plant. Its fixed arrays and
+caller-supplied square root require no allocator. Attitude control tests
+include the same source within the package. Plant edits select the full
+portable tests and both attitude and bench through the entry points. The no_std
 caller takes explicit messages and a host-supplied square root. Recording,
 file access and the packet port stay in host code. No Mix compiler is added.
 

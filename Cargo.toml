@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "packages/orbital_attitude/native/wheel_plant",
     "packages/orbital_bench/native/observation",
     "packages/orbital_foundation/native/estimate_tag",
     "packages/orbital_attitude/native/control",

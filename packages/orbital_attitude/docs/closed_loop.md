@@ -79,7 +79,7 @@ for feedback. Right multiply truth by normalized [1, δθ/2] with a 20 arcsec
 half-width on each δθ component. Add up to 2 × 10⁻⁵ rad/s per body axis
 and 10⁻⁴ N m s per wheel. There is no drift or bias model.
 
-The independent [plant](../native/control/tests/closed_loop/sim/plant.rs)
+The independent [plant](../native/wheel_plant/src/plant.rs)
 scales limited torque by actuator gain and applies the plant rating.
 Split each hold at every true capacity stop and coast that wheel thereafter.
 For each constant achieved torque vector u, advance h linearly. Integrate

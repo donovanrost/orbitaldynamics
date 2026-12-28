@@ -6,6 +6,7 @@ rust-version = "1.91"
 publish = false
 
 [dependencies]
+wheel_plant = { package = "orbital_attitude_wheel_plant", path = "../../../orbital_attitude/native/wheel_plant" }
 control = { package = "orbital_attitude_control", path = "../../../orbital_attitude/native/control" }
 nav = { package = "orbital_estimation_navigation", path = "../../../orbital_estimation/native/navigation" }
 tag = { package = "orbital_foundation_estimate_tag", path = "../../../orbital_foundation/native/estimate_tag" }

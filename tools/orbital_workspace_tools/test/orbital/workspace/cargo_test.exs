@@ -304,6 +304,7 @@ defmodule Orbital.Workspace.CargoTest do
     for source <- [
           :all,
           {:names, ["attitude"]},
+          {:files, ["packages/orbital_attitude/native/wheel_plant/src/plant.rs"]},
           {:files, ["packages/orbital_attitude/native/control/src/lib.rs"]},
           {:files, ["packages/orbital_attitude/test/fixtures/dynamics_baseline/tie.json"]}
         ] do
