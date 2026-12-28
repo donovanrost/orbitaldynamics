@@ -1,6 +1,7 @@
 mod bench;
 mod plant;
 mod score;
+mod study;
 use super::{direct, policy::*, Row};
 use orbital_attitude_control::*;
 use plant::*;
@@ -8,6 +9,13 @@ pub use score::Score;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Scenario {
+    pub policy: Policy,
+    pub window: u64,
+    pub outage: (usize, usize),
+    pub estimate_delay: u64,
+    pub rate_noise: f64,
+    pub offset: Vector,
+    pub motion: Motion,
     pub seed: u64,
     pub noisy: bool,
     pub latency: u64,
@@ -21,6 +29,13 @@ pub struct Scenario {
 impl Default for Scenario {
     fn default() -> Self {
         Self {
+            policy: Policy::Reuse,
+            window: 2 * T,
+            outage: (0, 0),
+            estimate_delay: 0,
+            rate_noise: 2e-5,
+            offset: [0.; 3],
+            motion: Motion::Constant(1e-3),
             seed: 0x510e527fade682d1,
             noisy: false,
             latency: 0,
@@ -37,12 +52,15 @@ impl Default for Scenario {
 // SplitMix64, https://prng.di.unimi.it/splitmix64.c
 struct Noise(u64);
 impl Noise {
-    fn draw(&mut self, bound: f64) -> f64 {
+    fn next(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9e3779b97f4a7c15);
         let mut x = self.0;
         x = (x ^ (x >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
         x = (x ^ (x >> 27)).wrapping_mul(0x94d049bb133111eb);
-        x ^= x >> 31;
+        x ^ (x >> 31)
+    }
+    fn draw(&mut self, bound: f64) -> f64 {
+        let x = self.next();
         ((x >> 11) as f64 / (1u64 << 52) as f64 - 1.) * bound
     }
 }
@@ -71,14 +89,17 @@ impl Sensors {
         if s.noisy {
             let mut half = || self.attitude.draw((10_f64 / 3600.).to_radians());
             value.attitude = product(p.q, unit([1., half(), half(), half()]));
-            value.body_rate = p.rate.map(|w| w + self.attitude.draw(2e-5));
+            value.body_rate = p.rate.map(|w| w + self.attitude.draw(s.rate_noise));
             h = h.map(|v| v + self.feedback.draw(1e-4));
+        }
+        for (rate, bias) in value.body_rate.iter_mut().zip(s.offset) {
+            *rate += bias;
         }
         let arrival = now + s.latency;
         let sample = (
             Message {
                 sample: now,
-                arrival,
+                arrival: arrival + s.estimate_delay,
                 valid: true,
                 value,
             },
@@ -89,24 +110,56 @@ impl Sensors {
                 value: h,
             },
         );
-        let delay = s.latency.div_ceil(T) as usize;
+        let delay = (s.latency + s.estimate_delay).div_ceil(T) as usize;
         assert!(delay < 3);
         self.queue[(k + delay) % 3] = Some(sample);
         if let Some((e, f)) = self.queue[k % 3].take() {
             input.estimate = Some(e);
             input.feedback = Some(f);
         }
+        if s.estimate_delay != 0 {
+            assert_eq!(s.latency, 0);
+            input.feedback = Some(sample.1);
+        }
+        let (start, gap) = s.outage;
+        if (start..start + gap).contains(&k) {
+            input.estimate = None;
+        }
         (s.inject)(k, &mut input);
         input
     }
 }
 
-fn reference(now: u64) -> Reference {
-    let axis = [2. / 3., -1. / 3., 2. / 3.];
-    Reference {
-        attitude: rotation(axis, seconds(now) * 1e-3),
-        rate: axis.map(|x| x * 1e-3),
-        acceleration: [0.; 3],
+const AXIS: Vector = [2. / 3., -1. / 3., 2. / 3.];
+#[derive(Clone, Copy, Debug)]
+pub enum Motion {
+    Constant(f64),
+    Harmonic,
+}
+impl Motion {
+    fn at(self, now: u64) -> Reference {
+        let t = seconds(now);
+        let (angle, rate, acceleration) = match self {
+            Self::Constant(w) => (t * w, w, 0.),
+            Self::Harmonic => {
+                let f = std::f64::consts::TAU / 100.;
+                let (sin, cos) = (f * t).sin_cos();
+                (
+                    1e-3 * t + 2e-4 * (1. - cos) / f,
+                    1e-3 + 2e-4 * sin,
+                    2e-4 * f * cos,
+                )
+            }
+        };
+        Reference {
+            attitude: rotation(AXIS, angle),
+            rate: AXIS.map(|v| v * rate),
+            acceleration: if acceleration == 0. {
+                [0.; 3]
+            } else {
+                AXIS.map(|v| v * acceleration)
+            },
+        }
     }
 }
 fn start(s: Scenario) -> Plant {
@@ -125,7 +178,7 @@ pub fn run<const DIRECT: bool, const CHECK: bool>(
     let mut p = start(s);
     let mut score = Score::new(cfg, p);
     let mut sensors = Sensors::new(s.seed);
-    let mut caller = Caller::default();
+    let mut caller = Caller::new(s.policy, s.window);
     let mut cmd = Command::default();
     let mut stage = [Staged::default(); N];
     let mut tape = Vec::new();
@@ -139,7 +192,7 @@ pub fn run<const DIRECT: bool, const CHECK: bool>(
         } else {
             T
         };
-        let r = reference(now);
+        let r = s.motion.at(now);
         let mut input = Input {
             now,
             hold,

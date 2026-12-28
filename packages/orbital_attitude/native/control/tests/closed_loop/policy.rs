@@ -53,6 +53,48 @@ pub const STALE_FEEDBACK: u16 = 16;
 pub const BAD_FEEDBACK: u16 = 32;
 pub const NO_REFERENCE: u16 = 64;
 pub const CLOCK: u16 = 128;
+pub const PREDICTION: u16 = 256;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Policy {
+    #[default]
+    Reuse,
+    Body,
+    Spatial,
+}
+
+impl Policy {
+    // Precondition: both messages passed prepare. No changes to the cached sample.
+    pub fn predict(self, e: &Estimate, r: &Reference, age: f64) -> Option<Estimate> {
+        let rate = match self {
+            Self::Reuse => return Some(*e),
+            Self::Body => e.body_rate,
+            Self::Spatial => r.rate,
+        };
+        let [x, y, z] = rate.map(|v| v * (age * 0.5));
+        let u = x * x + y * y + z * z;
+        if !(0.0..=0.05 * 0.05).contains(&u) {
+            return None;
+        }
+        let c = 1. + u * (-0.5 + u * (1. / 24. - u / 720.));
+        let sinc = 1. + u * (-1. / 6. + u * (1. / 120. - u / 5040.));
+        let delta = [c, x * sinc, y * sinc, z * sinc];
+        let (left, right) = if self == Self::Body {
+            (e.attitude, delta)
+        } else {
+            (delta, e.attitude)
+        };
+        let [a, b, c, d] = left;
+        let [w, x, y, z] = right;
+        let attitude = [
+            a * w - b * x - c * y - d * z,
+            a * x + b * w + c * z - d * y,
+            a * y - b * z + c * w + d * x,
+            a * z + b * y - c * x + d * w,
+        ];
+        Some(Estimate { attitude, ..*e })
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -68,8 +110,10 @@ pub struct Decision {
     pub observation: Option<Observation>,
 }
 
-#[derive(Default, Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug)]
 pub struct Caller {
+    policy: Policy,
+    window: u64,
     last: Option<u64>,
     estimate: Option<Message<Estimate>>,
     feedback: Option<Message<Wheels>>,
@@ -96,16 +140,33 @@ fn select<V: Copy>(
     }
 }
 
-fn faults<V>(message: &Option<Message<V>>, now: u64, missing: u16) -> u16 {
+fn faults<V>(message: &Option<Message<V>>, now: u64, missing: u16, window: u64) -> u16 {
     match message {
         None => missing,
         Some(m) if !m.valid => missing << 2,
-        Some(m) if now - m.sample > 2 * T => missing << 1,
+        Some(m) if now - m.sample > window => missing << 1,
         Some(_) => 0,
     }
 }
 
+impl Default for Caller {
+    fn default() -> Self {
+        Self::new(Policy::Reuse, 2 * T)
+    }
+}
+
 impl Caller {
+    pub fn new(policy: Policy, window: u64) -> Self {
+        Self {
+            policy,
+            window,
+            last: None,
+            estimate: None,
+            feedback: None,
+            started: false,
+            remaining: 0,
+        }
+    }
     #[inline]
     pub fn tick(
         &mut self,
@@ -130,8 +191,8 @@ impl Caller {
         select(&mut next.feedback, input.feedback, now, 2, &mut d);
         let mut reference = None;
         select(&mut reference, input.reference, now, 4, &mut d);
-        d.causes |=
-            faults(&next.estimate, now, NO_ESTIMATE) | faults(&next.feedback, now, NO_FEEDBACK);
+        d.causes |= faults(&next.estimate, now, NO_ESTIMATE, self.window)
+            | faults(&next.feedback, now, NO_FEEDBACK, 2 * T);
         if !reference.is_some_and(|r| r.sample == now && r.valid) {
             d.causes |= NO_REFERENCE;
         }
@@ -165,18 +226,43 @@ impl Caller {
                 interval,
                 command.storage(),
             ) {
+                Ok(_) if d.causes != 0 => break,
+                Ok(_) if next.remaining > 1 => {
+                    next.remaining -= 1;
+                    d.mode = Mode::Recovering;
+                    break;
+                }
                 Ok(p) => {
-                    if d.causes == 0 {
-                        if next.remaining > 1 {
-                            next.remaining -= 1;
-                            d.mode = Mode::Recovering;
-                        } else {
-                            d.observation = Some(p.evaluate(stage)?);
-                            d.mode = Mode::Active;
-                            next.started = true;
-                            next.remaining = 0;
+                    let age = now
+                        .checked_sub(next.estimate.unwrap().sample)
+                        .ok_or(TickError::Elapsed)?;
+                    let observation = if age == 0 || self.policy == Policy::Reuse {
+                        p.evaluate(stage)?
+                    } else {
+                        let Some(copy) = self.policy.predict(estimate, target, seconds(age)) else {
+                            d.causes |= PREDICTION;
+                            break;
+                        };
+                        match prepare(
+                            cfg,
+                            &copy,
+                            Demand::Track(target),
+                            feedback,
+                            interval,
+                            command.storage(),
+                        ) {
+                            Ok(predicted) => predicted.evaluate(stage)?,
+                            Err(TickError::EstimateAttitude) => {
+                                d.causes |= PREDICTION;
+                                break;
+                            }
+                            Err(error) => return Err(error),
                         }
-                    }
+                    };
+                    d.observation = Some(observation);
+                    d.mode = Mode::Active;
+                    next.started = true;
+                    next.remaining = 0;
                     break;
                 }
                 Err(TickError::EstimateAttitude | TickError::BodyRate) => {

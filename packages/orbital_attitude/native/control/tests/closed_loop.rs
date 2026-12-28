@@ -427,13 +427,14 @@ fn isolated_invalid_deliveries() {
     }
 }
 
+fn gap<const END: usize>(k: usize, input: &mut Input) {
+    if (180..END).contains(&k) {
+        input.estimate = None;
+    }
+}
+
 #[test]
 fn settled_outage() {
-    fn gap<const END: usize>(k: usize, input: &mut Input) {
-        if (180..END).contains(&k) {
-            input.estimate = None;
-        }
-    }
     for (end, noisy) in [(186, true), (190, true), (190, false)] {
         let (score, tape) = trial(Scenario {
             noisy,
