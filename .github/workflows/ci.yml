@@ -20,6 +20,7 @@ env:
 jobs:
   rust:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       matrix:
         rust: ["1.91.0", "1.100.0"]
@@ -60,7 +61,9 @@ jobs:
           version-type: strict
 
       - name: Install Rust toolchain
-        run: rustup default "$RUST_VERSION"
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component clippy,rustfmt
+          rustup default "$RUST_VERSION"
 
       - uses: actions/cache@v4
         with:
@@ -70,7 +73,8 @@ jobs:
             apps/*/deps
             apps/*/_build
             tools/orbital_workspace_tools/_build
-          key: mix-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', '.tool-versions', 'packages/*/mix.lock', 'apps/*/mix.lock', 'packages/*/native/*/Cargo.*', 'packages/*/dev/*/Cargo.*') }}
+          key: mix-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_VERSION }}-${{ hashFiles('.tool-versions') }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'packages/*/mix.lock', 'apps/*/mix.lock', 'packages/*/native/*/Cargo.*', 'packages/*/dev/*/Cargo.*') }}
+          restore-keys: mix-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_VERSION }}-${{ hashFiles('.tool-versions') }}-
 
       - name: Fetch dependencies
         run: |

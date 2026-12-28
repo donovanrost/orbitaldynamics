@@ -13,7 +13,7 @@ defmodule Orbital.Workspace.TestPlan do
   The first matching rule wins:
 
     0. Portable sources and replay inputs select Cargo and their owner. Cargo manifests
-       and locks also select the tools audit. Root Cargo files select all portable owners.
+       and locks, along with `mix.exs`, also select the tools audit. Root Cargo files select all portable owners.
     1. Workspace-wide files (`packages.exs`, `.tool-versions`, `.formatter.exs`, `mix.lock`
        at the root, `tools/gate`, `tools/test`) select every unit.
     2. Markdown files (`*.md`) select nothing, except the ones a test reads. That list is

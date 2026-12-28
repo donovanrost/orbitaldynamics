@@ -35,11 +35,10 @@ Python 3.15 and QEMU 11.2.0, install the development tools once and run offline.
 rustup target add thumbv7em-none-eabihf
 rustup component add llvm-tools
 brew install qemu
+cargo tree --locked --offline -e features
+cargo test --release --locked --offline
 cd packages/orbital_attitude/native/control_target
-export CARGO_TARGET_DIR="$PWD/../../_build/cargo/control"
-cargo tree --locked --offline -e features --manifest-path ../control/Cargo.toml
 cargo tree --locked --offline -e features --target thumbv7em-none-eabihf
-cargo test --release --locked --offline --manifest-path ../control/Cargo.toml
 python3 trial.py
 ```
 
@@ -64,7 +63,8 @@ qemu-system-arm -M mps2-an500 -nographic -monitor none -serial none \
 Run only trusted images with native semihosting. This optional experiment
 does not enter the Mix compiler or require QEMU in ordinary tests. The
 ground build still names the dynamics manifest explicitly and the portable
-host tests run through the attitude package.
+host tests run in the [root workspace](../../../docs/rust.md). The Cargo unit
+in `tools/test --jobs 1 attitude` runs those tests alongside the Mix suite.
 
 ## Host evidence
 

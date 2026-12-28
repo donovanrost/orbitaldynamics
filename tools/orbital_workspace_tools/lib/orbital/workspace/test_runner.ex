@@ -64,9 +64,11 @@ defmodule Orbital.Workspace.TestRunner do
     Path.join(System.tmp_dir!(), "orbital_test_#{System.pid()}")
   end
 
+  @doc "Selects the test command, forwarding extra arguments only to Mix."
   def command(%{kind: :cargo}, _args), do: {"cargo", ~w(test --locked --offline)}
   def command(_, args), do: {"mix", ["test" | args]}
 
+  @doc "Runs a selected unit in its own directory and writes combined output to the log."
   def run_test(%{dir: dir} = entry, args, log) do
     {cmd, argv} = command(entry, args)
 

@@ -169,8 +169,6 @@ or a different feedback policy would require separate evaluation.
 From the repository root with Rust 1.91 or later, run
 
 ```sh
-cd packages/orbital_attitude/native/control
-export CARGO_TARGET_DIR="$PWD/../../_build/cargo/control"
 cargo test --locked --offline --test closed_loop -- --nocapture --test-threads 1
 cargo test --locked --offline --release --test closed_loop timing -- --ignored --nocapture
 # Intentional regeneration only
