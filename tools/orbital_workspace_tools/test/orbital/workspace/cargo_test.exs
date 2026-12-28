@@ -27,9 +27,61 @@ defmodule Orbital.Workspace.CargoTest do
     assert to in Packages.allowed(registry, from), "packages.exs forbids #{from} -> #{to}"
   end
 
-  defp check_portable!(package) do
-    assert package["dependencies"] == [],
-           "Unapproved portable dependencies: #{inspect(package["dependencies"])}"
+  defp check_members!(members) do
+    assert members == TestPlan.cargo_members(),
+           "Unreviewed or missing Cargo member: #{inspect(members)}"
+  end
+
+  defp check_library!(dir, package) do
+    refute package["name"] == "rustler", "Rustler is not portable"
+    targets = package["targets"]
+
+    for target <- targets do
+      refute Enum.any?(target["kind"], &(&1 in ["custom-build", "proc-macro"])),
+             "Unsupported target in #{dir}: #{inspect(target["kind"])}"
+    end
+
+    assert [lib] = Enum.filter(targets, &(&1["kind"] == ["lib"]))
+    assert lib["src_path"] == Path.join(dir, "src/lib.rs")
+
+    assert File.read!(lib["src_path"]) =~ ~r/^#!\[no_std\]$/m,
+           "Expected unconditional no_std in #{dir}"
+  end
+
+  defp check_edges!(members, dependencies, reviewed) do
+    edges =
+      for {from, to, _} <- dependencies,
+          Map.has_key?(members, from) or Map.has_key?(members, to),
+          uniq: true,
+          do: {from, to}
+
+    graph = :digraph.new([:acyclic])
+
+    try do
+      for {from, to} <- edges do
+        :digraph.add_vertex(graph, from)
+        :digraph.add_vertex(graph, to)
+
+        refute match?({:error, _}, :digraph.add_edge(graph, from, to)),
+               "Cargo cycle through #{from} -> #{to}"
+      end
+    after
+      :digraph.delete(graph)
+    end
+
+    for {from, to, dep} <- dependencies, Map.has_key?(members, from) do
+      refute dep["name"] == "rustler", "Rustler is not portable"
+
+      assert is_nil(dep["source"]) and Map.has_key?(members, to),
+             "Expected portable member path: #{inspect(dep)}"
+
+      assert is_nil(dep["kind"]) and is_nil(dep["target"]) and dep["optional"] == false and
+               dep["features"] == [],
+             "Expected unconditional normal dependency without features: #{inspect(dep)}"
+    end
+
+    assert edges -- reviewed == [], "Unreviewed edges: #{inspect(edges -- reviewed)}"
+    assert reviewed -- edges == [], "Stale edges: #{inspect(reviewed -- edges)}"
   end
 
   defp check_targets!(targets) do
@@ -52,25 +104,35 @@ defmodule Orbital.Workspace.CargoTest do
     members =
       Map.new(workspace["packages"], fn package ->
         dir = package["manifest_path"] |> Path.dirname() |> Path.relative_to(root)
-        check_portable!(package)
         {dir, owner(dir)}
       end)
 
-    assert members == TestPlan.cargo_members()
+    check_members!(members)
 
-    for manifest <- manifests do
-      dir = Path.dirname(manifest)
-      info = metadata(root, manifest)
-      expected = if Map.has_key?(members, dir), do: root, else: Path.join(root, dir)
-      assert info["workspace_root"] == expected
-      assert File.regular?(Path.join(expected, "Cargo.lock"))
-      package = Enum.find(info["packages"], &(&1["manifest_path"] == Path.join(root, manifest)))
+    for package <- workspace["packages"] do
+      check_library!(Path.dirname(package["manifest_path"]), package)
+    end
 
-      for %{"path" => path} <- package["dependencies"] do
-        dep = Path.relative_to(path, root)
-        assert Path.join(dep, "Cargo.toml") in manifests
-        if owner(dir) != owner(dep), do: check_edge!(projects, registry, owner(dir), owner(dep))
-      end
+    dependencies =
+      Enum.flat_map(manifests, fn manifest ->
+        dir = Path.dirname(manifest)
+        info = if Map.has_key?(members, dir), do: workspace, else: metadata(root, manifest)
+        expected = if Map.has_key?(members, dir), do: root, else: Path.join(root, dir)
+        assert info["workspace_root"] == expected
+        assert File.regular?(Path.join(expected, "Cargo.lock"))
+        package = Enum.find(info["packages"], &(&1["manifest_path"] == Path.join(root, manifest)))
+
+        for dep <- package["dependencies"] do
+          to = if path = dep["path"], do: Path.relative_to(path, root)
+          {dir, to, dep}
+        end
+      end)
+
+    check_edges!(members, dependencies, TestPlan.cargo_edges())
+
+    for {dir, dep, _} <- dependencies, dep != nil do
+      assert Path.join(dep, "Cargo.toml") in manifests
+      if owner(dir) != owner(dep), do: check_edge!(projects, registry, owner(dir), owner(dep))
     end
 
     targets =
@@ -117,12 +179,90 @@ defmodule Orbital.Workspace.CargoTest do
     end
   end
 
-  test "shared target names and Rustler in portable dependencies fail the audit" do
+  test "shared target names and unreviewed members fail the audit" do
     assert_raise ExUnit.AssertionError, ~r/Duplicate Mix/, fn -> check_targets!(~w(nif nif)) end
 
-    assert_raise ExUnit.AssertionError, ~r/rustler/, fn ->
-      check_portable!(%{"dependencies" => [%{"name" => "rustler"}]})
+    assert_raise ExUnit.AssertionError, ~r/Unreviewed or missing/, fn ->
+      check_members!(Map.put(TestPlan.cargo_members(), "extra", :extra))
     end
+  end
+
+  @tag :tmp_dir
+  test "portable libraries require unconditional no_std and no build or proc macro target", %{
+    tmp_dir: dir
+  } do
+    path = Path.join(dir, "src/lib.rs")
+    File.mkdir_p!(Path.dirname(path))
+    lib = %{"kind" => ["lib"], "src_path" => path}
+
+    for source <- ["", "#![cfg_attr(not(test), no_std)]"] do
+      File.write!(path, source)
+
+      assert_raise ExUnit.AssertionError, ~r/unconditional no_std/, fn ->
+        check_library!(dir, %{"targets" => [lib]})
+      end
+    end
+
+    File.write!(path, "#![no_std]")
+
+    for kind <- ["proc-macro", "custom-build"] do
+      assert_raise ExUnit.AssertionError, ~r/Unsupported target/, fn ->
+        check_library!(dir, %{"targets" => [lib, %{"kind" => [kind]}]})
+      end
+    end
+  end
+
+  @members %{"a" => :a, "b" => :b}
+  @normal %{"name" => "b", "optional" => false, "features" => []}
+  @edges [{"a", "b"}]
+
+  test "portable dependencies reject external sources, nonmembers and Rustler" do
+    for source <- ["registry+example", "git+example", nil] do
+      assert_raise ExUnit.AssertionError, ~r/portable member path/, fn ->
+        check_edges!(@members, [{"a", "outside", Map.put(@normal, "source", source)}], @edges)
+      end
+    end
+
+    assert_raise ExUnit.AssertionError, ~r/Rustler/, fn ->
+      check_edges!(@members, [{"a", "b", %{@normal | "name" => "rustler"}}], @edges)
+    end
+  end
+
+  test "approval covers only unconditional normal path edges" do
+    for {key, value} <- [
+          {"kind", "dev"},
+          {"kind", "build"},
+          {"optional", true},
+          {"target", "cfg(unix)"},
+          {"features", ["std"]}
+        ] do
+      assert_raise ExUnit.AssertionError, ~r/unconditional normal/, fn ->
+        check_edges!(@members, [{"a", "b", Map.put(@normal, key, value)}], @edges)
+      end
+    end
+  end
+
+  test "review must match exactly and even development cycles fail" do
+    edge = {"a", "b", @normal}
+
+    assert_raise ExUnit.AssertionError, ~r/Cargo cycle/, fn ->
+      check_edges!(@members, [edge, {"b", "a", Map.put(@normal, "kind", "dev")}], @edges)
+    end
+
+    assert_raise ExUnit.AssertionError, ~r/Unreviewed edges/, fn ->
+      check_edges!(@members, [edge], [])
+    end
+
+    assert_raise ExUnit.AssertionError, ~r/Stale edges/, fn ->
+      check_edges!(@members, [], @edges)
+    end
+  end
+
+  test "selection follows a dependent member into an excluded adapter" do
+    control = "packages/orbital_attitude/native/control"
+    tag = "packages/orbital_foundation/native/estimate_tag"
+    edges = [{control, tag}, {"packages/orbital_bench/native/example", control}]
+    assert :orbital_bench in TestPlan.cargo_owners([tag], edges)
   end
 
   test "portable sources, external inputs, manifests and shared dependencies select their consumers" do

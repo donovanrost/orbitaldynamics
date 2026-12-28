@@ -12,8 +12,9 @@ defmodule Orbital.Workspace.TestPlan do
 
   The first matching rule wins:
 
-    0. Portable sources and replay inputs select Cargo and their owner. Cargo manifests
-       and locks, along with `mix.exs`, also select the tools audit. Root Cargo files select all portable owners.
+    0. Portable sources and replay inputs select Cargo and downstream Mix entry points.
+       Member library roots, Cargo manifests and locks, and `mix.exs` select the tools audit.
+       Root Cargo files select all entry points.
     1. Workspace-wide files (`packages.exs`, `.tool-versions`, `.formatter.exs`, `mix.lock`
        at the root, `tools/gate`, `tools/test`) select every unit.
     2. Markdown files (`*.md`) select nothing, except the ones a test reads. That list is
@@ -47,22 +48,47 @@ defmodule Orbital.Workspace.TestPlan do
     {"docs/", :orbital_dynamics}
   ]
 
+  @control "packages/orbital_attitude/native/control"
+  @navigation "packages/orbital_estimation/native/navigation"
+  @shadow "packages/orbital_resources/native/shadow_observation"
+  @tag_crate "packages/orbital_foundation/native/estimate_tag"
   @cargo_members %{
-    "packages/orbital_resources/native/shadow_observation" => :orbital_resources,
-    "packages/orbital_attitude/native/control" => :orbital_attitude,
-    "packages/orbital_estimation/native/navigation" => :orbital_estimation
+    @control => :orbital_attitude,
+    @navigation => :orbital_estimation,
+    @shadow => :orbital_resources,
+    @tag_crate => :orbital_foundation
   }
-  @cargo_inputs Map.merge(@cargo_members, %{
-                  "packages/orbital_resources/test/fixtures/shadow_observation" =>
-                    :orbital_resources,
-                  "packages/orbital_attitude/test/fixtures/dynamics_baseline" =>
-                    :orbital_attitude,
-                  "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/reference.csv" =>
-                    :orbital_estimation,
-                  "packages/orbital_estimation/test/fixtures/full_force_pv.csv" =>
-                    :orbital_estimation
-                })
+  @cargo_edges [
+    {"packages/orbital_attitude/native/dynamics", @control},
+    {"packages/orbital_attitude/native/control_target", @control}
+  ]
+  @entry_points [@control, @navigation, @shadow]
+  @cargo_inputs %{
+    "packages/orbital_resources/test/fixtures/shadow_observation" => @shadow,
+    "packages/orbital_attitude/test/fixtures/dynamics_baseline" => @control,
+    "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/reference.csv" =>
+      @navigation,
+    "packages/orbital_estimation/test/fixtures/full_force_pv.csv" => @navigation
+  }
   def cargo_members, do: @cargo_members
+  def cargo_edges, do: @cargo_edges
+
+  # Follow consumers through shared crates without expanding their entire Mix layer.
+  @doc false
+  def cargo_owners(changed, edges \\ @cargo_edges) do
+    consumers = for {from, to} <- edges, to in changed, from not in changed, do: from
+
+    if consumers == [] do
+      for dir <- changed,
+          dir in @entry_points or not is_map_key(@cargo_members, dir),
+          uniq: true do
+        ["packages", owner | _] = Path.split(dir)
+        String.to_existing_atom(owner)
+      end
+    else
+      cargo_owners(Enum.uniq(consumers ++ changed), edges)
+    end
+  end
 
   @tools_name :orbital_workspace_tools
 
@@ -133,22 +159,28 @@ defmodule Orbital.Workspace.TestPlan do
         do: [@tools_name],
         else: []
 
-    owner =
-      Enum.find_value(@cargo_inputs, fn {path, name} ->
-        if file == path or String.starts_with?(file, path <> "/"), do: name
-      end)
+    matches = fn path -> file == path or String.starts_with?(file, path <> "/") end
+    member = Enum.find(Map.keys(@cargo_members), matches)
+    input = Enum.find_value(@cargo_inputs, fn {path, dir} -> if matches.(path), do: dir end)
 
     cond do
       file in ["Cargo.toml", "Cargo.lock"] ->
-        units_for(units, [:cargo, @tools_name | Map.values(@cargo_members)], "workspace #{file}")
+        units_for(
+          units,
+          [:cargo, @tools_name | cargo_owners(Map.keys(@cargo_members))],
+          "workspace #{file}"
+        )
 
-      owner ->
-        # An external reference still belongs to the package that supplies it.
+      member ->
+        audit = if file == member <> "/src/lib.rs", do: [@tools_name], else: audit
+        units_for(units, [:cargo | cargo_owners([member]) ++ audit], "portable input #{file}")
+
+      input ->
         ["packages", package | _] = segments
 
         units_for(
           units,
-          [:cargo, owner, String.to_atom(package) | audit],
+          [:cargo, String.to_atom(package) | cargo_owners([input]) ++ audit],
           "portable input #{file}"
         )
 

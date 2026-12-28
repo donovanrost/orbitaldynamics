@@ -11,5 +11,9 @@ name = "orbital_estimation_navigation"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_foundation_estimate_tag"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_resources_shadow_observation"
 version = "0.1.0"

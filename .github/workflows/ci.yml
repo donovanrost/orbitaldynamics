@@ -41,6 +41,7 @@ jobs:
           cargo build --locked --offline
           cargo test --locked --offline
           if [ "$RUSTUP_TOOLCHAIN" = "$RUST_VERSION" ]; then
+            cargo check --workspace --lib --locked --offline --target thumbv7em-none-eabihf
             cargo fmt --check
             cargo clippy --all-targets --locked --offline -- -D warnings
             RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --offline
