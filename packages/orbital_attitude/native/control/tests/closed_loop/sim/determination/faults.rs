@@ -25,6 +25,7 @@ pub(super) struct Record {
     onset: usize,
     alarms: usize,
     first_alarm: Option<usize>,
+    resumed: bool,
     delay: Option<usize>,
     gate: Option<usize>,
     gross: Option<usize>,
@@ -46,6 +47,7 @@ impl Record {
         self.count += e.count;
         if e.alarm {
             self.alarms += 1;
+            self.resumed = false;
             self.first_alarm.get_or_insert(k);
             if k >= begin {
                 self.delay.get_or_insert(k - begin);
@@ -86,7 +88,9 @@ impl Record {
             .extend(p.q.into_iter().chain(p.rate).chain(p.h).map(f64::to_bits));
         self.trace.extend(crate::replay::words(&row));
         if row.input.hold > 0 {
-            self.active.push(row.decision.mode == Mode::Active);
+            let active = row.decision.mode == Mode::Active;
+            self.resumed |= active;
+            self.active.push(active);
         }
     }
 }
@@ -148,6 +152,8 @@ fn study() {
         Loss,
         Step,
         Persistent(0.001),
+        DelayedStep,
+        DelayedPersistent,
         Persistent(3e-5),
         Persistent(1e-4),
         Persistent(3e-4),
@@ -157,6 +163,7 @@ fn study() {
     ]) {
         let checks: &[Check] = match cell {
             Loss => &[Baseline],
+            DelayedStep | DelayedPersistent => &[Momentum, Dual],
             Secondary | Common => &[Dual],
             Persistent(x) if x != 0.001 => &[Baseline, Momentum, Dual],
             NoGap => &[Baseline, Momentum, Dual],
@@ -210,6 +217,14 @@ fn study() {
             );
             if !nominal && check != Baseline {
                 println!("onset {immediate} first late/missed {late:?}");
+            }
+            if nominal && check == Stress {
+                let affected = r.iter().filter(|m| m.record.alarms > 0);
+                println!(
+                    "active after last alarm {}/{}",
+                    affected.clone().filter(|m| m.record.resumed).count(),
+                    affected.count()
+                );
             }
             if nominal && check != Stress {
                 continue;

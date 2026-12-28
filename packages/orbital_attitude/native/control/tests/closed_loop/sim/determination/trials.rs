@@ -25,6 +25,8 @@ enum Cell {
     Reset,
     Step,
     Persistent(f64),
+    DelayedStep,
+    DelayedPersistent,
     NoGap,
     Secondary,
     Common,
@@ -92,6 +94,10 @@ fn simulate<const SCORE: bool, const TRACE: bool>(
     let length = match cell {
         Ten | Gyro | Both => 10,
         Twenty | Step | Persistent(_) | Secondary | Common | Loss => 20,
+        DelayedStep | DelayedPersistent => {
+            latency = 1_500_000_000;
+            20
+        }
         Early => {
             begin = 20;
             10
@@ -139,9 +145,9 @@ fn simulate<const SCORE: bool, const TRACE: bool>(
         let gap = (begin..begin + length).contains(&k);
         let gyro_lost = gap && matches!(cell, Gyro | Both | Loss);
         let step = match cell {
-            Step | Common if gap => 0.001,
+            Step | Common | DelayedStep if gap => 0.001,
             Persistent(x) if k >= begin => x,
-            NoGap if k >= begin => 0.001,
+            NoGap | DelayedPersistent if k >= begin => 0.001,
             _ => 0.,
         };
         let bias = src.bias;

@@ -104,6 +104,13 @@ it, and a secondary-only fault suppressed a healthy primary. Neither monitor
 kept pointing within 0.05° through the twenty-second outage. Keep the
 supplied estimate and the [observation limits](attitude_estimation.md#results-and-decision).
 
+Detection reduced the reverting p95 peak from 1.493° to 0.0846° and
+the persistent peak from 11.60° without recovery to 0.0845° with recovery.
+The matched loss shows why the remaining error matters. The spacecraft
+coasts for twenty seconds before fixes resume. To maintain pointing, test
+whether an independently trusted rate source can support valid propagation
+during the outage.
+
 ### Detection, exposure and recovery
 
 Across 3,584 nominal trajectories per monitor there were zero alarms,
@@ -160,12 +167,33 @@ matched loss at 243 s. Coasting alone sufficed to miss the limit.
 - M3 missed every common transient, reproducing M0. It detected all 256
   secondary transients at onset with the same pointing cost as primary
   transients. Independent fault isolation would need more evidence.
-- The perturbed inertia produced 138 nominal alarms and 23,164 additional
+- The perturbed inertia produced 138 nominal alarms and 582 additional
   inactive holds across the repeated cells. The first Fresh alarm came
-  at 2 s on seed 1985636546581397400. With one- or two-tick delays the
-  required current rebuild fix never arrived after a false alarm. Across
-  the four delayed cells 58 runs stayed invalid. Both principal steps
-  were still detected at onset, with eight extra alarms in each cell.
+  at 2 s on seed 1985636546581397400. Both principal steps were still
+  detected at onset, with eight extra alarms in each cell.
+
+### Deviation and delayed recovery
+
+The registered current-fix rule originally required sample time equal
+to delivery tick. In the inertia stress that stranded all 58 alarmed runs
+with delayed trackers and raised total extra inactive holds to 23,164.
+The revised rule admits samples taken at or after the alarm, subject to
+the existing latency checks. Clearing the snapshot ring excludes earlier
+samples. The filter rebuilds at sample time and replays newer increments.
+All affected delayed runs resumed control, 16/16 with one tick of delay
+and 13/13 with two, both with and without the ten-second gap. Before and
+after the change, all nominal and principal traces matched bit for bit
+for M0, M2 and M3. Stress runs are outside that comparison.
+
+Two additional diagnostics delay tracker packets by 1.5 s (two delivery
+ticks) while retaining the twenty lost deliveries. Both monitors detected
+all jumps immediately. With reversion, valid return delivery was 6 / 6 / 7
+and control 7 / 7 / 8 (median / p95 / maximum). With persistence every
+run returned on deliveries six and seven respectively. No returns were
+censored. Peak p95 was 0.11397° and 0.11387° respectively. Delayed samples
+can span the reversion, so a single constant bias no longer describes
+the replay interval. These post-registration diagnostics do not extend
+the six-delivery acceptance result to delayed faults.
 
 ### Cost and reproduction
 
@@ -175,22 +203,22 @@ and range in ns per packet over seven alternating warmed runs of 200,000.
 | Path | Propagation | Current fix | Two-tick replay |
 | --- | --- | --- | --- |
 | Original M0 | 163.37 (162.58–163.91) | 424.50 (422.86–425.29) | 587.02 (586.53–589.99) |
-| M0 | 151.43 (151.14–152.48) | 405.27 (404.28–405.73) | 587.93 (586.82–588.77) |
-| M2 | 184.40 (184.07–184.87) | 444.08 (443.46–446.55) | 627.07 (626.16–628.20) |
-| M3 | 183.04 (181.65–186.14) | 436.82 (435.97–448.51) | 619.42 (618.83–643.22) |
+| M0 | 152.34 (151.47–154.61) | 404.82 (403.41–407.53) | 584.82 (583.75–586.43) |
+| M2 | 181.76 (181.58–182.07) | 439.99 (438.84–440.44) | 618.65 (617.60–619.74) |
+| M3 | 180.80 (180.30–181.07) | 432.13 (431.53–433.50) | 612.46 (612.00–615.72) |
 
 An intermediate unmonitored replay took 604–608 ns. Writing predictions
 directly into disjoint adjacent slots removed that regression and reduced
 the filter tick frame from 1,280 to 896 B. The equations and registered
-outputs were unchanged. Maximum added median cost was 39.15 ns for M2
-and 31.62 ns for M3. The allocation probe counted zero calls. Either
+outputs were unchanged. Maximum added median cost was 35.17 ns for M2
+and 28.46 ns for M3. The allocation probe counted zero calls. Either
 monitor adds 256 B to 1,168 B. Release arm64 prologues inspected with
-`otool -tvV` reserved 288 B for the wrapper, 464 for observation, 144
+`otool -tvV` reserved 256 B for the wrapper, 448 for observation, 144
 for fault reset, 784 for prediction and 1,504 for update. These individual
 frames do not establish target stack usage.
 
-Full Fresh simulation without scoring took 688.74 ns/tick for reuse,
-1,105.44 for M0, 1,137.63 for M2 and 1,266.05 for M3 including synthesis
+Full Fresh simulation without scoring took 688.81 ns/tick for reuse,
+1,102.75 for M0, 1,127.52 for M2 and 1,255.13 for M3 including synthesis
 of the extra unit. Original reuse and M0 took 685.18 and 1,112.55.
 Mixed direct, active and suppressed caller medians were 119.32, 141.86
 and 30.99 ns after the study.

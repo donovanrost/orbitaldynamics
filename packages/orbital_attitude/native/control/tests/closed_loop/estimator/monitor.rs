@@ -81,8 +81,11 @@ impl Monitor {
     ) -> Option<Evidence> {
         let now = p.now;
         let h = &mut self.history;
-        if !now.is_multiple_of(T) || h.last.is_some_and(|t| now.checked_sub(t) != Some(T)) {
+        if !now.is_multiple_of(T) {
             return None;
+        }
+        if h.last.is_some_and(|t| now.checked_sub(t) != Some(T)) {
+            *h = History::default();
         }
         let end = reading(p.end, now, 0)?;
         let mid = if now > 0 {
@@ -124,9 +127,14 @@ impl Monitor {
         } else {
             let other = reading(second.end, now, 0)?;
             if let Some(mid) = mid {
-                h.compare(mid, reading(second.mid, now, T / 2)?, &mut result);
+                h.compare(
+                    mid,
+                    reading(second.mid, now, T / 2)?,
+                    &mut result,
+                    !self.waiting,
+                );
             }
-            h.compare(end, other, &mut result);
+            h.compare(end, other, &mut result, !self.waiting);
         }
         h.last = Some(now);
         Some(result)
@@ -135,7 +143,7 @@ impl Monitor {
     pub fn tick(
         &mut self,
         f: &mut Filter,
-        mut p: Packet,
+        p: Packet,
         second: Pair,
         feedback: Option<Message<Wheels>>,
     ) -> (Output, Evidence) {
@@ -155,12 +163,12 @@ impl Monitor {
         if !self.waiting {
             return (f.tick(p), evidence);
         }
-        // Delayed attitude samples may predate the jump.
-        p.tracker = p.tracker.filter(|m| m.sample == p.now);
+        // The alarm cleared the snapshot ring. Its depth now excludes
+        // pre-alarm fixes while allowing replay from the alarm tick.
         let mut out = f.tick(p);
         if out.event == Event::Accepted {
-            self.waiting = false;
             self.observe(&p, &second, &feedback);
+            self.waiting = false;
         }
         if evidence.alarm {
             out.event = Event::GyroFault;
@@ -172,11 +180,11 @@ impl Monitor {
 
 impl History {
     #[inline]
-    fn compare(&mut self, primary: Vector, other: Vector, result: &mut Evidence) {
+    fn compare(&mut self, primary: Vector, other: Vector, result: &mut Evidence, test: bool) {
         let innovation: Vector = from_fn(|i| primary[i] - other[i] - self.mean[i]);
         self.pairs += 1;
         let gain = 1. / self.pairs as f64;
-        if self.pairs > 1 {
+        if test && self.pairs > 1 {
             let squared = innovation.iter().map(|x| x * x).sum::<f64>();
             result.test(squared * (1. - gain) / (2. * RATE * RATE));
         }

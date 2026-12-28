@@ -330,7 +330,7 @@ fn monitor_breaks_and_reseeds() {
 }
 
 #[test]
-fn alarm_waits_for_current_fix_and_rearms() {
+fn alarm_rejects_pre_fault_fixes_and_rearms() {
     for immediate in [false, true] {
         let mut f = Filter::default();
         let mut monitor = Monitor::default();
@@ -349,7 +349,7 @@ fn alarm_waits_for_current_fix_and_rearms() {
                 p.tracker = match k {
                     2 => None,
                     3 => Some(Message {
-                        sample: p.now - T,
+                        sample: p.now - 2 * T,
                         ..p.tracker.unwrap()
                     }),
                     _ => Some(Message {
@@ -367,6 +367,9 @@ fn alarm_waits_for_current_fix_and_rearms() {
                 },
                 None,
             );
+            if !immediate && k == 3 {
+                assert_eq!(out.event, Event::Old);
+            }
             assert_eq!(e.alarm, k == 2 || k == rebuild + 2);
             assert_eq!(out.event == Event::GyroFault, e.alarm);
             if (2..=rebuild).contains(&k) || e.alarm {
@@ -382,6 +385,38 @@ fn alarm_waits_for_current_fix_and_rearms() {
             if k == rebuild + 1 {
                 assert!(out.message.valid);
             }
+        }
+    }
+}
+
+#[test]
+fn delayed_fix_at_alarm_epoch_rebuilds_and_replays() {
+    let mut f = Filter::default();
+    let mut monitor = Monitor::default();
+    for k in 0..=3 {
+        let mut p = samples(k, if k >= 2 { 0.001 } else { 0. });
+        let reference = samples(k, 0.);
+        if k == 2 {
+            p.tracker = None;
+        }
+        if k == 3 {
+            p.tracker.as_mut().unwrap().sample = 2 * T;
+        }
+        let (out, e) = monitor.tick(
+            &mut f,
+            p,
+            Pair {
+                mid: reference.mid,
+                end: reference.end,
+            },
+            None,
+        );
+        assert_eq!(e.alarm, k == 2);
+        if k == 3 {
+            assert_eq!(out.event, Event::Accepted);
+            assert_eq!(f.fused, Some(2 * T));
+            assert!(!out.message.valid);
+            assert!((f.current().q[1] - 0.0005_f64.sin()).abs() < 1e-15);
         }
     }
 }
