@@ -1,5 +1,9 @@
 # Matched estimation and tracking on the identity hold
 
+The [independent verification study](tracker_verification.md#results-and-decision)
+bounded a stable hold but found silent failures after calibration. Keep
+the supplied estimate.
+
 ## Registration before scoring
 
 Use the [recorded sensor experiment](estimator_observation.md) and its

@@ -113,3 +113,168 @@ screens, seven alternating warmed medians, original paired regression
 ≤ max(1%, 5 ns/tick), guarded ≤ L + 50 ns/tick, zero walk allocations,
 linked hot driver plus step ≤ 8192 B. Report setup, state and one-off
 measurement cost separately.
+
+## Results and decision
+
+**Overall no-go. Keep the supplied estimate and shadow-only decisions.**
+The conditional scientific screens passed for a stable device with the
+declared body datum. A change after verification escaped on the very
+first beyond-limit point. The in-use tracker and rate measurements
+cannot distinguish a constant offset at initialization from a different
+initial attitude. A common reference error also survives verification.
+Require independent in-use attitude evidence tied to the body or
+payload before reconsidering this limitation.
+
+### What the bench observed
+
+Across 17 cells of 16,384 seeds each, all nominal, local-defect, old
+and high pre-fit alignment and field, and inner shifts were admitted.
+Each had zero cap misses (upper Wilson endpoint .000234). Maximum
+corrected norm was 4.245″ nominal and 5.064″ for the incremental shift.
+Across these cells the panel mean and worst site deviation differed
+from noiseless values by at most 3.797″ and .869″ respectively. The
+panel mean absorbs any common field offset. Neither metric verifies
+unsampled scenes. The calibration tests assume the same body axes
+and field during use, including the initial acquisition transient.
+
+The two tracker temporal stresses and doubled reference noise were
+refused throughout. Each absolute pre-verification shift from 6.06″
+through 384″ was refused in all 16,384 cases. No coverage inference
+from these empty sets. At ±5″ common systematic all 16,384 were
+admitted and **all exceeded C**, reaching 9.429″. The common reference
+error is present on both sides of the verification comparison.
+
+### Closed loop
+
+The 44 cells gave 22,528 histories. Counts below are per monitor setting.
+Both settings agreed on the outcomes. At nominal and each boundary
+orientation all 256 eligible runs executed (Wilson lower .985216).
+The nominal median E was 35,755 µdeg, with k = 3,699. Median true AKE
+at 360 s in µdeg was 995 nominal and 1,667, 1,699.5, 1,699 and 1,693
+for X, Y, Z and diagonal at C. Each had 5,120 continuously screened
+holds across the two windows. The inner shift and each pre-fit error,
+including the local defect, also executed in 256/256.
+
+In the conditional subset, 4,608 of 9,472 histories had valid exposure.
+All 4,608 were eligible and executed. The rest were suppressed. There
+were zero k or grant misses in 1,695,349 valid samples, zero drift
+misses in 9,984 comparable samples, zero angle or speed misses or
+unresolved intervals in 92,150 screened holds, zero Rv or K misses
+in 92,124 valid controlled holds and no hard validity or permissive
+failures. Pairing did not alarm in this subset.
+
+| Hidden shift | Median AKE at 360 s (µdeg) | Above k at 360 s | Angle misses / 5,120 | Above grant at 360 s | Permissive / 256 executes |
+|---|---:|---:|---:|---:|---:|
+| 1.01 C | 1704 | 0 | 0 | 0 | 0 |
+| 2 C | 3344.5 | 4 | 0 | 0 | 0 |
+| 4 C | 6671.5 | 256 | 1375 | 0 | 0 |
+| 8 C | 13333 | 256 | 2671 | 0 | 0 |
+| 32 C | 53328 | 256 | 5120 | 256 | 256 |
+| 64 C | 106665 | 256 | 5120 | 256 | 256 |
+
+All these changes were silently admitted. The first k crossing lay
+between 1.01 and 2 C (1,690 misses in 94,182 valid samples at 2 C,
+seed 43 first at the 360 s assessment with 3,754 vs 3,699). Angle
+containment and drift first failed at 4 C, including seed zero at
+300 s for angle. No speed crossing. Grant and permissive crossings
+lay between 8 and 32 C. At 32 C seed zero had 53,504 µdeg against
+15,000. At ±5″ common datum all 256 executed with median AKE 2,415
+and zero grant breaches. The silent cap violation still fails.
+
+### Noise and timing
+
+At nominal the medians of the largest of six axis deviations at
+1/128/1024 s were .30838/.03553/.02229 °/h. Both elevated ARW,
+all elevated instability, both elevated walk and both coarse quantizer
+points were refused on all seeds. At instability 3 the median maximum
+128 s deviation was 1.958 °/h. At walk 3 the 1024 s value was 1.130.
+The 10 µrad/s lattice exceeded the 1 µrad/s screen. The corresponding
+[prior paired escapes](matched_estimators.md#fixed-tracker-errors)
+were 196/3,454, 11/4,962 and 226/4,000 valid holds. Here there was
+no admitted exposure at these levels. Refusal establishes no rate
+accuracy, isolation, or coverage of intermediate values. Recheck after
+noise, timing or thermal changes. This stationary test cannot detect
+changes after characterization or recover a unique noise spectrum.
+
+Zero walk and unquantized readings passed. At 10 ms the timestamp
+check suppressed every hold despite passing the stationary check.
+Zero and 1 ms passed. Tracker delays 0/.3/1.5 s all gave 256 eligible
+executes. At 1.5 s one earlier assessment lacked coverage. Losing
+samples 361–370 left a pending fix, hence no comparable drift samples.
+Moving loss to 360–369 gave 2,560 comparisons with zero misses. An
+initial grid accidentally repeated this latter loss twice. Restoring
+the registered 361 start and rerunning changed only the corresponding
+loss rows and their order.
+
+### Reproduction and replay
+
+Run from the repository root. The two text reports preserve the seed,
+first misses and denominators. Optical angles and the closed-loop
+residual and verification norms use millionths of an arcsecond. The
+three deviation columns and minimum-increment diagnostic are maxima
+across axes and units in millionths of °/h and µrad/s respectively.
+A missing time is 999. As in the matched study, arw- is the old nominal
+.0397. VERIFIED_SLICE = 0…7 selects contiguous eighths of both grids
+for emulation. Compare sorted data rows with one copy of each header.
+
+```sh
+cargo build --release --locked --offline -p orbital_bench_observation
+bin=target/release/observation_record
+dir=$(mktemp -d)
+"$bin" optical > "$dir/optical"
+"$bin" verified > "$dir/verified"
+python3 packages/orbital_bench/dev/verification_summary.py "$dir/optical" "$dir/verified"
+"$bin" verified "$dir"
+"$bin" matched "$dir"
+tools/test --jobs 1 --only-changed orbital_bench -- --include integration test/observation_replay_test.exs
+cargo test --release --locked --offline -p orbital_bench_observation --bin observation_record bench_cost -- --ignored --nocapture
+for tape in matched-L-nominal-1 verified-nominal-1; do
+  SENSOR_INPUT="$dir/$tape.in" OBSERVATION_TIME=1 cargo test --release --locked --offline -p orbital_bench_observation --test observation_cost
+done
+python3 packages/orbital_bench/dev/field_stack.py target/release/orbital_bench_observation matched
+python3 packages/orbital_bench/dev/field_stack.py "$bin" verified
+```
+
+Sensor selector 23 adds 284 bytes before the plan. The optical section
+contains a little-endian u32 verification count, fitted quaternion,
+verification vector and three standard deviations. Each of two gyro
+sections contains a u32 count and three-axis minimum positive increments
+followed by deviations in ascending block order. All measurements are
+little-endian binary64. Replay validates the summary and recomputes
+admission. It trusts the supplied measurement provenance and batch
+timing. It cannot authenticate or establish freshness of a stored bench
+record. Refused evidence breaks gyro history and invalidates pointing.
+The tape contains neither truth nor a scenario-specific refusal flag.
+
+Every run replayed exactly. The original 22,016 and matched 139,264
+rows reproduced byte for byte. Seed zero nominal, diagonal C and
+pre-verification 2 C in both monitor settings agreed standalone,
+locally and on two loopback workers. Only the [six digest pairs](../native/observation/fixtures/verified.sha256)
+are retained. Linux x86-64 Rust 1.100 reproduced the twelve files.
+
+### Host measurements
+
+On arm64 Rust 1.101 release, borrowing the result directly and reusing
+caller frame storage reduced the playback driver from 4,960 to 2,224 B.
+The linked step remained 5,888 B, giving **8,112 B** with the driver,
+down from 10,848 B. This excludes outer setup, panic and system memory
+primitives. Replay setup, decode and construction frames were 7,520,
+6,176 and 3,776 B respectively. The step has just 80 B of headroom
+in this build. No combined replay or target stack claim follows.
+
+The seven-run median optical pass including synthesis took 105.14 µs,
+and both stationary records took 11.21 ms. Individual recorder frames
+were 1,120 and 1,088 B. Filter plus pair stayed at 1,272 B. Inclusive
+walk storage grew by 40 B to 8,000 B, excluding offline records.
+No walk allocations. Filter propagation, update and two-tick replay
+medians were 128.17/297.56/454.80 ns and paired 163.19/333.07/493.32 ns.
+
+Seven alternating warmed runs per binary, each summarized by the median
+of seven medians, measured original paired playback at 591.64 ns/tick
+before (591.53–591.87) and 546.38 after (545.94–551.44). This includes
+the change from consuming to borrowing samples. Alternating L and guarded
+recordings on the new binary gave 551.10 (550.88–551.33) and 548.74
+(548.18–549.08) ns/tick, a difference of −2.36 ns/tick. These are
+whole walks on different recordings. They do not isolate multiplication
+cost. In a separate 1,400-assessment guarded run the median and peak
+were 2,500 and 25,250 ns. No deadline inference.

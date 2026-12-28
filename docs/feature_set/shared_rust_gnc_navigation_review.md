@@ -101,7 +101,14 @@ diagnostic left limit at acquisition with the [receiver study rule](../../packag
 
 ## Attitude knowledge
 
-**Subsequent decision — no-go.** The [matched study](../../packages/orbital_bench/dev/matched_estimators.md#results-and-decision)
+**Independent verification — no-go.** The [site metrology study](../../packages/orbital_bench/dev/tracker_verification.md#results-and-decision)
+contained all four 6 arcsecond boundary orientations and recovered
+256/256 eligible executions in each. All post-verification shifts
+escaped detection. At 192 arcseconds every execution breached the
+knowledge grant. Require an independent in-use reference and retain
+the supplied estimate.
+
+**Matched decision — no-go.** The [matched study](../../packages/orbital_bench/dev/matched_estimators.md#results-and-decision)
 recovered 256/256 nominal eligible executions with lower noise and a
 damping-aware speed bound. At each high alignment and spatial mismatch
 it recommended execution 256 times outside the knowledge grant. A
