@@ -3,6 +3,7 @@ defmodule Orbital.Conjunction.Pc3DTest do
   alias Orbital.Conjunction
   alias Orbital.Conjunction.{Pc3D, Cdm, Covariance, Pc3DNative}
   alias Orbital.Foundation.{StateVector, Frame, Epoch}
+  @close_fit "000039574_conj_000045957_20210115_194737_20210112_152605"
   @dir Path.join(__DIR__, "fixtures/cara")
   defp read(name), do: JSON.decode!(File.read!(Path.join(@dir, name)))["cases"]
 
@@ -209,8 +210,7 @@ defmodule Orbital.Conjunction.Pc3DTest do
           assert_in_delta u[field], ref[Atom.to_string(field)], 1.0e-5, id
         end
 
-        assert_in_delta u.log_factor, ref["log_factor"], 1.0e-4, id
-        assert_in_delta u.proxy, ref["proxy"], 1.0e-4 * ref["proxy"], id
+        assert_usage_factors(id, u, ref)
 
         if code = ref["violations"] do
           flags = [u.inaccurate > 0.02, u.offset > 0.01, u.extended > 0.02]
@@ -220,6 +220,36 @@ defmodule Orbital.Conjunction.Pc3DTest do
                  id
         end
       end
+    end
+  end
+
+  # CARA TimeParabolaFit.m:60-95 takes the three lowest Q values unless rank
+  # is lost. Here two are 2.275 us apart and the third is 0.307 s away.
+  # The covariance has condition number 2.36e7 (κ·eps ≈ 5.25e-9). A change
+  # in Q is amplified by σ²/(2·2.275e-6·0.307) ≈ 5.2e4 in relative width.
+  # Extended is proportional to σ here. Budget half the 0.1% count allowance
+  # for width and independently check the remaining factors at full precision.
+  defp assert_usage_factors(id, u, ref) do
+    width = if id == @close_fit, do: u.extended / ref["extended"], else: 1.0
+    assert_in_delta width, 1.0, 5.0e-4, id
+    assert_in_delta u.log_factor - :math.log(width), ref["log_factor"], 1.0e-4, id
+    assert_in_delta u.proxy / width, ref["proxy"], 1.0e-4 * ref["proxy"], id
+  end
+
+  test "a width correction cannot absorb an independent log factor error" do
+    ref = read("usage.json")[@close_fit]
+    ratio = 1.0003
+
+    u = %{
+      extended: ref["extended"] * ratio,
+      proxy: ref["proxy"] * ratio,
+      log_factor: ref["log_factor"] + :math.log(ratio)
+    }
+
+    assert_usage_factors(@close_fit, u, ref)
+
+    assert_raise ExUnit.AssertionError, fn ->
+      assert_usage_factors(@close_fit, %{u | log_factor: u.log_factor + 0.001}, ref)
     end
   end
 

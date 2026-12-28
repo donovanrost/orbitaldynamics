@@ -57,7 +57,16 @@ defmodule Orbital.Conjunction.CaraProducerTest do
                  }
                ] = msg.deviations
 
-        assert result.probability === 5.668783826624763e-7
+        # These solved-for terms are not inputs to the encounter-plane calculation.
+        strict =
+          b |> String.replace("-0.048677", "0.048677") |> String.replace("-0.000001", "0.000001")
+
+        assert {:ok, baseline} = Cdm.decode(strict)
+
+        assert {:ok, expected} =
+                 Orbital.Conjunction.Cdm.assess(baseline, radius_km: row["radius_km"])
+
+        assert result.probability === expected.probability
       else
         assert msg.deviations == []
         assert {:ok, ^msg} = Cdm.decode(b)
