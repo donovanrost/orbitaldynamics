@@ -124,3 +124,180 @@ and 32 KiB code and constants. Require no allocation or reachable panic.
 Keep the later 1 ms hardware goal separate from the [target trial](../../orbital_attitude/docs/target_trial.md)
 budget of 300,000 virtual instruction equivalents. At shift five, 1 ms of
 virtual time represents just 31,250 instruction equivalents.
+
+## Ground results
+
+**Go for a bounded host experiment only**, with h = 30 s and q = 1e−11
+km²/s³. The two tests isolate integration error and model mismatch. The gap
+study used ground DOP853 throughout. The combined RK4 filter remains untested.
+
+From `packages/orbital_estimation` run the [study](../../orbital_bench/dev/navigation_step.exs)
+with the repository toolchain. No full-force provider build is needed.
+The ground scenario accepts TAI, so the study converts GPS to TAI through
+`Epoch` and checks exact 60 s offsets. No elapsed-time rescaling is needed.
+
+```sh
+ERL_FLAGS='+S 1:1' mix run ../orbital_bench/dev/navigation_step.exs
+```
+
+| RK4 step (s) | Max position (m) | Max velocity (mm/s) | Max STM entry error |
+| ---: | ---: | ---: | ---: |
+| 5 | 0.0000197 | 0.0000221 | 9.61e−9 |
+| 10 | 0.000315 | 0.000354 | 1.54e−7 |
+| 30 | 0.02574 | 0.02871 | 1.26e−5 |
+| 60 | 0.41714 | 0.45984 | 2.05e−4 |
+
+At 3000 s the lowest q established 31 branches, covered only 30 and
+accepted and recovered 31 each. Every other calibration cell scored 32
+on all four counts. The table gives the worst RMS across the three phases.
+
+| q (km²/s³) | Position (m) | Velocity (m/s) | All phases pass |
+| ---: | ---: | ---: | --- |
+| 1e−12 | 15.74 | 0.06110 | No |
+| 1e−11 | 18.10 | 0.06640 | Yes |
+| 1e−10 | 25.14 | 0.08797 | Yes |
+| 1e−9 | 30.17 | 0.10558 | Yes |
+| 1e−8 | 31.15 | 0.10942 | Yes |
+
+Each row below scored 64/64 for establishment, coverage, acceptance and
+recovery. Both longer outages still exceeded the position budget. Good
+coverage can coexist with excessive absolute error.
+
+| Sample | Start (s) | Age (s) | Position RMS (m) | Velocity RMS (m/s) |
+| --- | ---: | ---: | ---: | ---: |
+| Holdout | 1200 | 60 | 6.32 | 0.03564 |
+| Holdout | 1200 | 300 | 14.64 | 0.04268 |
+| Holdout | 2400 | 60 | 6.99 | 0.03769 |
+| Holdout | 2400 | 300 | 15.98 | 0.04664 |
+| Diagnostic | 600 | 900 | 50.84 | 0.08745 |
+| Diagnostic | 600 | 1800 | 144.30 | 0.17277 |
+
+The 64 seeds vary only receiver noise. Held-out phases sample different
+model errors on the same one-hour orbit arc, with one epoch and one force
+realization. The counts give no population guarantee. Real receiver bias,
+timing errors, maneuvers and other orbits require fresh evidence.
+
+All inspected pivots were finite and positive. At 600 s the factor had
+σmin ≥ 1.372e−5 and κ₂ ≤ 388. After another 1800 s without fixes the
+bounds were ≥3.952e−5 and ≤8106. These mixed-unit bounds depend on scaling.
+Retain the factor as authoritative. In the [ground conditioning tests](../test/filter_consistency_test.exs)
+a dense Joseph path lost a constrained direction under repeated precise
+range observations while orthogonal updates continued. See the
+[measured errors](../README.md#sequential-estimation) and
+[Navigation Filter Best Practices](https://ntrs.nasa.gov/citations/20250002787).
+
+### Work and storage
+
+Ground measurements on M1 Pro, OTP 29 / Elixir 1.20.4, include preparation
+and result construction for 60 observations after initialization. Sizes use
+`:erts_debug.size/1` with eight-byte words, excluding process peak and inputs.
+
+| Ground path | Median (ms) | Retained words | Bytes |
+| --- | ---: | ---: | ---: |
+| Classical EKF with history | 20.961 | 26904 | 215232 |
+| Classical EKF final only | 20.843 | 1435 | 11480 |
+| Classical EKF with RTS | 22.386 | 36088 | 288704 |
+| Batch with same prior | 11.347 | 9094 | 72752 |
+
+Final-only drops most retained data but still prepares the full observation
+list and schedule. History adds nodes and records per epoch. RTS also keeps
+backward conditionals and traverses the arc again. Batch uses deterministic
+dynamics, repeats the arc and fits the initial state. It converged after
+three updates with 57 accepted and three edited. Its time does not price
+online corrections. No portable runtime or speedup was measured.
+
+A proposed tick has constant work independent of arc length. Two RK4 steps
+take eight acceleration and gradient evaluations and eight 3×3 by 3×6
+products (432 multiplies and 288 adds total for those products). Dense ΦL
+adds 216 multiplies and 180 adds before one 6×12 prediction reduction.
+A fix adds one six-dimensional Cholesky (six roots, 15 divisions, 35
+inner-product terms), one 12×12 reduction, one six-row triangular solve
+and, on acceptance, a 6×6 matrix-vector product. With unpivoted Givens QR
+the dense upper counts are 51 and 66 plane rotations respectively, counting
+entries below the diagonal after transposition. Zero entries can save work.
+
+State plus L occupies 216 B before tags, counters and health. A fix with
+full R takes 336 B plus tag. Reuse scratch between propagation and QR.
+Four 42-value arrays for initial, stage, derivative and weighted sum take
+1344 B. A 12×12 reduction takes 1152 B in place, versus 576 B for prediction.
+These payloads leave room for temporary values within the proposed partitions.
+Verify alignment, actual live buffers, stack and linked size independently.
+Operation counts cannot predict division, square root, spill or validation costs.
+
+## Host implementation proposal and acceptance
+
+Prototype only this profile under orbital_estimation ownership. Validate
+configuration and prior once, then share the fixed-size gravity and gradient,
+variational RK4, discrete noise factor, orthogonal predict and update,
+Cholesky, gate, health and estimate contract in portable Rust. Follow
+[workspace admission](../../../docs/rust.md) before adding a member. Use
+caller-owned memory and explicit time. Require locked offline tests, the
+declared resource ceilings and the following comparisons before expansion.
+
+1. For empty forces compare exact rectilinear Φ (position advances by Tv)
+   and Q with an independent high-precision square-root information batch
+   solve over all states, prior, process increments and fixes. Check each
+   prefix. Replay the [independent sequential PV reference](../../orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/README.md)
+   in test-only central gravity mode with its prior, noise, units and 30 s
+   cadence, using 5 s substeps. Compare filtered rows only. Neither test
+   validates J₂.
+2. Independently differentiate the positive potential
+   μ/r [1 − J₂ (R/r)² (3z²/r² − 1)/2] for acceleration. Use ≥80 decimal
+   digits, Taylor integration and centred perturbations of all six initial
+   components for the STM. Halve perturbations and integration tolerance
+   until changes are below 1% of comparison limits. Check all five starts
+   against the integration limits above and ≤2e−5 absolute STM entry error.
+   Use these transitions and a high-precision dense Joseph update for a
+   separate one-tick posterior reference.
+3. For drift require ≤1e−8, for the external central case ≤1e−4 and for
+   J₂ ≤0.05 in maximum absolute state error divided by reference marginal
+   σ and factor entry error divided by reference row σ. Compare J₂ also
+   against ground DOP853 on the held-out traces through expiry, matching
+   accepted inputs and stopping ground comparison before expiry. Require
+   identical decisions on fixtures constructed outside a 1e−9 relative
+   NIS margin around 20.06 and publish the minimum margin. Report any
+   near-ties separately. Repeat the holdout gates with the combined kernel.
+   Log the first divergent tick, errors, uncertainty growth, NIS, edits and
+   recovery. Identical prepared inputs across shared callers require bitwise
+   agreement, including threshold cases.
+4. Exercise age zero through 300 s, expiry at 360 s even with a good fix,
+   persistent restart refusal and explicit restart. Cover every reason above,
+   overflow, repeated tags and missing ticks. Check unchanged state on tick
+   rejection and bitwise equality of predicted state and factor with an
+   empty tick on fix rejection. Inject innovations along a whitened axis
+   with squared length 20.06 × (1 ± 1e−6), test equality at the comparator,
+   and inject 5σ and 100σ bursts through expiry.
+5. Compare subtractive, Joseph and orthogonal updates with the information
+   reference after a 300 s gap, with a 10 km prior and 1 cm position noise,
+   and with same-axis PV correlation 0.999999. Require positive finite
+   factor pivots, independent SVD directional variance checks within 1e−5
+   relative to reference along each reference principal axis, and symmetry
+   error and negative eigenvalue magnitude ≤1e−12 times the spectral norm
+   on dense expansion. Record failures of the dense alternatives separately.
+6. Draw 1000 independent matched J₂ trials with prior errors of covariance
+   R, independent discrete Q kicks after each tick and independent R fixes.
+   Pair the same draws across methods. Disable editing. Over ten ticks use
+   one terminal posterior NEES (squared state error whitened by L) and one
+   fifth-tick pre-update NIS per trial. Require each mean in
+   [5.787197, 6.216592], the marginal 95% χ²(6000) interval divided by 1000.
+   These are approximate EKF checks with multiple comparisons, without a
+   joint 95% claim. Separately drive stationary Gauss–Markov receiver errors
+   with coefficient exp(−T/τ), innovation covariance (1 − exp(−2T/τ))R
+   and τ = 60, 300 s. Report changes in NEES and edits on gated replays.
+   Temporal correlation remains unsupported even at spacing τ.
+
+Keep batch fitting, RTS, histories, windowed propagation, DOP853, UKF,
+higher-fidelity forces, parameter estimation, multi-epoch clones, station
+models, Earth-orientation transforms, Monte Carlo and evidence on the ground.
+Receiver-to-inertial conversion on a disconnected target remains unverified.
+Elixir/OTP retains supervision and local and distributed scheduling. Later
+compare standalone, local and two-worker replay of whole independent arcs
+before a separate target trial. Preserve ground entry points and allow
+discarding the prototype without migration.
+
+Attitude estimation needs its own evidence. A unit quaternion with a
+[three-component multiplicative error](https://ntrs.nasa.gov/citations/20020060647),
+gyro propagation and bias, and direction or star-tracker observations change
+the state geometry, observability and update rates. The [attitude outage study](../../orbital_attitude/docs/outage_prediction.md)
+saw its original two-second-window baseline fail all 256 ten-second outages.
+A five-minute orbit result cannot establish attitude freshness or stability.
