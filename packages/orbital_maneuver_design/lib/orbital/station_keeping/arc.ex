@@ -78,9 +78,11 @@ defmodule Orbital.ManeuverDesign.StationKeeping.Arc do
     end
   end
 
+  def root_tolerance_s, do: 1.0e-4
+
   def root(fun, a, b) do
     case BracketedRoot.solve(&{:ok, fun.(&1)}, a, b, %{
-           root_tolerance_s: 1.0e-4,
+           root_tolerance_s: root_tolerance_s(),
            root_max_iterations: 64
          }) do
       {:ok, _, _, t, _, _, _} -> t

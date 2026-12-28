@@ -198,13 +198,31 @@ defmodule Orbital.ManeuverDesign.StationKeepingTest do
       assert length(rows) == length(r.burns) + 1
       times = Enum.map(rows, fn [t | _] -> t - origin end)
 
-      for {burn, [t | _]} <- Enum.zip(r.burns, rows) do
-        # The north-south optimizer varies the epoch to meet inclination goals.
-        # Limit its drift from the original plan to one microradian of GEO phase.
+      # Drag makeup re-solves the crossing on each coast. Bound the change in
+      # epoch error by two root brackets per cycle, and accumulated drift by
+      # one microradian of orbital phase (about 0.88 ms or 6.78 m at 400 km).
+      n = :math.sqrt(b.mu / :math.pow(Vector3.norm(b.scenario.initial_state.position_km), 3))
+      two_brackets = 2 * StationKeeping.Arc.root_tolerance_s()
+
+      Enum.zip(r.burns, rows)
+      |> Enum.reduce(0.0, fn {burn, [t | _]}, previous ->
+        error = Orbital.Foundation.Epoch.to_seconds(burn.epoch) - t
         {_, _, normal} = burn.delta_v_km_s
-        dt = if kind == "geo" and normal != 0, do: 1.0e-6 / 7.292115e-5, else: 2.0e-4
-        assert_in_delta Orbital.Foundation.Epoch.to_seconds(burn.epoch), t, dt
-      end
+
+        cond do
+          kind == "leo" ->
+            assert_in_delta error, previous, two_brackets
+            assert abs(error) * n <= 1.0e-6
+
+          normal != 0 ->
+            assert abs(error) * 7.292115e-5 <= 1.0e-6
+
+          true ->
+            assert abs(error) <= two_brackets
+        end
+
+        error
+      end)
 
       {:ok, replay} =
         Numerical.propagate_at(%{b.scenario | maneuvers: r.burns}, b.forces, b.integrator, times)
