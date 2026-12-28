@@ -70,6 +70,9 @@ fn inputs(seed: u64, case: Case) -> (Vec<u8>, nav::Prior, Vec<nav::Fix>) {
 #[derive(Debug, Default)]
 struct Score {
     errors: V,
+    supplied_accel: f64,
+    true_accel: f64,
+    gyro: f64,
     reset: [f64; 2],
     peak: [f64; 2],
     jump: f64,
@@ -190,7 +193,9 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
         let ake = angle(p.q, estimate.attitude) * MICRO;
         assert!(ake <= 50. && difference(p.rate, estimate.body_rate) * MICRO <= 10.);
         score.knowledge = score.knowledge.max(ake);
-        assert!(norm(add(scale(p.rate, 5.), [x, y, z + u])) <= 1e-6);
+        let h = norm(add(scale(p.rate, 5.), [x, y, z + u]));
+        assert!(h <= 1e-6);
+        score.gyro = score.gyro.max(norm(p.rate) * h * MICRO / 5.);
         for (i, v) in wheels.iter().enumerate() {
             score.torque = score.torque.max(v.abs());
             score.momentum = score.momentum.max(p.h[i].abs());
@@ -249,6 +254,9 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
                 }
                 if k >= 120 && nominal {
                     let ideal = Truth::new(truth(k));
+                    score.supplied_accel = score.supplied_accel.max(norm(r.acceleration) * MICRO);
+                    score.true_accel = score.true_accel.max(norm(ideal.accel) * MICRO);
+                    assert!(score.supplied_accel.max(score.true_accel) < 10. && score.gyro < 1.);
                     for (side, row) in [Some(r), left].into_iter().enumerate() {
                         let Some(row) = row else { continue };
                         let accepted = if side == 1 {

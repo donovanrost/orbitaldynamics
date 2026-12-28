@@ -21,7 +21,7 @@ Host experiment only. No adoption, command authority, operational, hardware or t
 ## 2. Structure
 
 - **Evaluator location.** Move the guidance evaluator from `tests/guidance/evaluator.rs` into the no_std
-  observation lib. Math comes in through `nav::Sqrt` plus a fixed polynomial sin/cos. Apart from square root, no host libm in any value
+  observation lib. Math comes in through `nav::Sqrt` plus a fixed polynomial sin/cos. Apart from quantized receiver draws and square root, no host libm in any value
   that reaches control, clearance or replay bytes.
   - Reduce by the nearest π/2 to |x| ≤ π/4. Bound the admitted phase excursion before reduction.
   - Use series through degree 17 (sin) and 16 (cos); the worst first omitted term is < 3e−18.
@@ -213,7 +213,7 @@ baseline. For timing, exclude decoding, recording, scoring and serialization.
 
 ## Results and decision
 
-**No-go for adoption.** Two diagnostic rates just before the acquisition
+**No-go.** Two diagnostic rates just before the acquisition
 correction failed the registered screen. Every supplied reference passed,
 and all 256 nominal recordings cleared the collection checks. Keep the
 baseline. The next experiment should register an acquisition criterion
@@ -221,6 +221,11 @@ based on accepted fixes or uncertainty, test early and late starts on
 matched draws, and specify separate limits for diagnostic and supplied
 samples before scoring. A result on these synthetic arcs gives no
 operational authority.
+
+The registration permitted host math for quantized receiver draws.
+The implementation uses a fixed-series polar sampler, so only square
+root reaches recorded bytes from the host math library. An editorial
+change removed a tracker number from the earlier comparison description.
 
 ### Which reference failed?
 
@@ -304,6 +309,10 @@ The [scorer](../native/observation/src/nadir/score.rs) bounds each eighth
 second from true relative speed and achieved acceleration, allowing
 11 µdeg/s² for the reference and gyro terms. It checks the increasing
 envelopes against their left values and includes the final endpoint.
+Peak sampled nadir accelerations were 0.101035 µdeg/s² supplied and
+0.100858 µdeg/s² from independent truth axes, rounded up. The simulator's
+peak |ω||H|/5 was below 1.09e−10 µdeg/s². The scorer checks both
+accelerations against 10 and the gyro term against 1.
 All 41,472 checks passed without subdivision. No unresolved intervals.
 Over both windows relative separation was bounded by 432.735 µdeg,
 relative speed by 21.563 µdeg/s and true-nadir APE by 483.095 µdeg.

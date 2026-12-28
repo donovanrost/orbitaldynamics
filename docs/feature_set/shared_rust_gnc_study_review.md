@@ -133,7 +133,7 @@ Gauss–Markov model with covariance overbounding.
 
 ## Moving nadir
 
-**Study outcome.** The [separate recording](../../packages/orbital_bench/dev/moving_nadir.md#results-and-decision)
+**Study outcome — no-go.** The [separate recording](../../packages/orbital_bench/dev/moving_nadir.md#results-and-decision)
 passed physical tracking, availability and replay. Two pre-correction
 rates missed the acquisition screen. Keep the baseline and test a
 navigation convergence criterion before adoption.

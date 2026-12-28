@@ -9,6 +9,8 @@ const MICRO: f64 = DEG / 1e6;
 const ACQUIRE: u64 = 120 * SECOND;
 const LAST: u64 = END as u64 * SECOND;
 const MINUTE: u64 = 60 * SECOND;
+const TRACKING_LIMIT: u64 = 45_000;
+const KNOWLEDGE_LIMIT: u64 = 100;
 const ID: Q = [1., 0., 0., 0.];
 
 #[repr(u8)]
@@ -302,8 +304,8 @@ impl<S: nav::Sqrt> Walk<S> {
         let word = |i: usize| u64::from_le_bytes(f[i..i + 8].try_into().unwrap());
         if word(HI) != t.now
             || word(DURATION) != 10 * SECOND
-            || word(TRACKING) != 45000
-            || word(POINTING) != 100
+            || word(TRACKING) != TRACKING_LIMIT
+            || word(POINTING) != KNOWLEDGE_LIMIT
         {
             return None;
         }
@@ -313,7 +315,7 @@ impl<S: nav::Sqrt> Walk<S> {
         }
         for now in (t.now..=end).step_by(SECOND as usize) {
             self.plan
-                .checked(&self.sim.orbit, now, 45000. * MICRO)
+                .checked(&self.sim.orbit, now, TRACKING_LIMIT as f64 * MICRO)
                 .ok()?;
         }
         envelope::<S>(t)
@@ -464,6 +466,25 @@ mod tests {
         );
         t.estimate.attitude = ID.map(|x| -x);
         assert_eq!(envelope::<Host>(&t), Some(good));
+        // Keep measured momentum zero while crossing the body-rate limit.
+        let mut fast = t;
+        fast.estimate.body_rate[0] = 0.002_f64.next_up();
+        fast.feedback.as_mut().unwrap().value[0] = -5. * fast.estimate.body_rate[0];
+        fast.reference.rate = fast.estimate.body_rate;
+        assert!(envelope::<Host>(&fast).is_none());
+
+        // Adjacent initial W values straddle the continuation guard on
+        // the tenth hold (114587 and 114595 including the reference).
+        let mut edge = t;
+        edge.reference.rate[0] = 0.001 - 5916. * MICRO;
+        assert_eq!(envelope::<Host>(&edge).unwrap()[1], 5930);
+        edge.reference.rate[0] -= MICRO;
+        assert!(envelope::<Host>(&edge).is_none());
+        // Finite near-half-turn ratio overflows the integer conversion.
+        edge = t;
+        edge.estimate.attitude = [1e-20, 1., 0., 0.];
+        assert!(envelope::<Host>(&edge).is_none());
+
         let saved = t;
         for change in [
             |t: &mut Tick| t.feedback.as_mut().unwrap().value[1] = 3e-6,
