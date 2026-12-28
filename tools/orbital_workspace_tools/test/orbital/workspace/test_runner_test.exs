@@ -67,6 +67,49 @@ defmodule Orbital.Workspace.TestRunnerTest do
     refute tail =~ "line 100\n"
   end
 
+  test "shows earlier failures once and retains the final failure and summary", %{tmp_dir: dir} do
+    log = Path.join(dir, "failures.log")
+
+    File.write!(log, [
+      "  1) test first (Example)\n     test/a.exs:1\n     stacktrace:\n       first_frame\n",
+      "  2) test second (Example)\n     test/b.exs:2\n     second_error\n",
+      String.duplicate("       deep_frame\n", 120),
+      "  3) test third (Example)\n     test/c.exs:3\n     third_error\n",
+      "Result: 7/10 passed\nFailed: 3 tests\n"
+    ])
+
+    output = TestRunner.failure_tail(%{name: :example, log: log})
+
+    for name <- ~w(first second third) do
+      assert length(String.split(output, "test #{name} (Example)")) == 2
+    end
+
+    assert output =~ "first_frame"
+    assert output =~ "second_error"
+    assert output =~ "third_error"
+    assert output =~ "excerpt truncated"
+    assert output =~ "Result: 7/10 passed\nFailed: 3 tests"
+  end
+
+  test "bounds the number of excerpts and oversized lines", %{tmp_dir: dir} do
+    log = Path.join(dir, "many.log")
+    failures = for i <- 1..20, do: "  #{i}) test case #{i} (Example)\n"
+
+    File.write!(log, [
+      failures,
+      String.duplicate("line\n", 70),
+      String.duplicate("x", 20_000),
+      "\nResult: 0/20 passed"
+    ])
+
+    output = TestRunner.failure_tail(%{name: :example, log: log})
+    assert output =~ "16) test case 16"
+    refute output =~ "17) test case 17"
+    assert output =~ "4 more failure(s)"
+    refute output =~ String.duplicate("x", 1025)
+    assert output =~ "Result: 0/20 passed"
+  end
+
   test "runs a real mix test in a project directory", %{tmp_dir: dir} do
     project = Path.join(dir, "proj")
     File.mkdir_p!(Path.join(project, "test"))

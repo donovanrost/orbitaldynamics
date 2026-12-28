@@ -51,7 +51,7 @@ defmodule Mix.Tasks.Orbital.Test do
 
   Cargo runs locked and offline, ignoring Mix arguments. Mix runs `mix test`, `--jobs` at a time (default 2; some suites need
   more than 1 GB). Each project's output is written to a log file (the directory is printed).
-  A line is printed per finished project, a failing project's log tail is shown, and a summary
+  A line is printed per finished project, failures show ExUnit excerpts and the log tail, and a summary
   table closes the run. The exit status is non-zero if any project failed.
 
   Options:

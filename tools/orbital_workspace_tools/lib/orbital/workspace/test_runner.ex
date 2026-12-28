@@ -3,10 +3,14 @@ defmodule Orbital.Workspace.TestRunner do
   Runs Mix and Cargo tests with bounded concurrency (`mix orbital.test`).
 
   Each project's output goes to its own log file. The caller sees one line per finished
-  project, then a summary table; a failing project's log tail is printed when it finishes.
+  project, then a summary table; a failed project shows earlier ExUnit failures and its log tail.
   """
 
   @tail_lines 60
+  @max_failures 16
+  @failure_lines 40
+  @line_limit 1024
+  @failure_header ~r/^(?= *[0-9]+\) (?:test|doctest|property) )/m
 
   @type result :: %{
           name: atom(),
@@ -35,6 +39,10 @@ defmodule Orbital.Workspace.TestRunner do
     log_dir = Keyword.get_lazy(opts, :log_dir, &default_log_dir/0)
     File.mkdir_p!(log_dir)
     total = length(entries)
+
+    emit.(
+      "Test jobs: #{jobs}, schedulers online: #{System.schedulers_online()}, logical CPUs: #{:erlang.system_info(:logical_processors_available)}"
+    )
 
     emit.("Logs: #{log_dir}")
 
@@ -102,16 +110,44 @@ defmodule Orbital.Workspace.TestRunner do
     "[#{counter}/#{total}] #{mark(result)}  #{result.name}  #{format_seconds(result.seconds)}"
   end
 
-  @doc "The last lines of a failed project's log."
+  @doc "Bounded excerpts of earlier ExUnit failures and the final lines of any failed log."
   @spec failure_tail(result()) :: String.t()
   def failure_tail(%{name: name, log: log}) do
-    tail =
+    output =
       case File.read(log) do
-        {:ok, text} -> text |> String.split("\n") |> Enum.take(-@tail_lines) |> Enum.join("\n")
-        {:error, reason} -> "(log unreadable: #{inspect(reason)})"
+        {:ok, text} ->
+          {earlier, tail} = text |> String.split("\n") |> Enum.split(-@tail_lines)
+          earlier_failures(earlier) <> excerpt(tail)
+
+        {:error, reason} ->
+          "(log unreadable: #{inspect(reason)})"
       end
 
-    "----- #{name}: last #{@tail_lines} log lines (#{log}) -----\n#{String.trim_trailing(tail)}\n-----"
+    "----- #{name}: failure log (#{log}) -----\n#{String.trim_trailing(output)}\n-----"
+  end
+
+  # A long stacktrace can push even the failing test's name out of the tail.
+  defp earlier_failures(lines) do
+    [_preamble | failures] = Regex.split(@failure_header, Enum.join(lines, "\n"))
+    {shown, omitted} = Enum.split(failures, @max_failures)
+
+    excerpts =
+      Enum.map_join(shown, fn failure ->
+        {block, rest} = failure |> String.split("\n") |> Enum.split(@failure_lines)
+        excerpt(block) <> if(rest == [], do: "\n", else: "\n... (excerpt truncated)\n")
+      end)
+
+    if omitted == [],
+      do: excerpts,
+      else: excerpts <> "... #{length(omitted)} more failure(s) in log\n"
+  end
+
+  defp excerpt(lines) do
+    Enum.map_join(lines, "\n", fn line ->
+      if byte_size(line) > @line_limit,
+        do: String.byte_slice(line, 0, @line_limit) <> "...",
+        else: line
+    end)
   end
 
   @doc "The summary table, in the order of `entries`, and the verdict line."
