@@ -38,6 +38,11 @@ across math profiles. A missed gate leaves the existing path in place.
 
 ## Guidance
 
+The [bounded host study](../../packages/orbital_bench/dev/guidance.md#results-and-decision)
+passed the geometry and cost screens. Keep the observation unchanged
+until navigation can supply synchronous derivatives and the integration
+gaps are reviewed.
+
 **Study 1.** The following checks make a bounded experiment possible.
 Evaluate one ground-approved table containing an inertial hold, a preplanned
 slew and radial nadir. Return time-tagged attitude, spatial angular velocity,

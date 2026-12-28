@@ -177,7 +177,7 @@ The [observation review](../../../docs/feature_set/shared_rust_gnc_review.md) di
 | --- | --- | --- |
 | GNSS filter and tag expiry | One simulated orbit and independent noise | Repeat with correlated receiver errors and independent arcs. |
 | Shared controller | Bounded noisy attitude and feedback | Validate a timestamped estimator under outages and recovery. |
-| Reference tracking | Fixed inertial rows without guidance | Compare generated references with independent geometry and clearance checks. |
+| Reference tracking | Fixed inertial rows without guidance | The [guidance study](guidance.md#results-and-decision) needs synchronous orbit derivatives and clearance bound to the supplied inputs. |
 | Torque and impulse | One analytic axis and ideal actuators | Compare three-axis wheel dynamics with saturation and feedback errors. |
 | Shadow and resource checks | Synthetic grant, sampled conditions, declared loads and integer bound | Verify independent reserve veto and drift. Test exact outward rounding before accepting floats. |
 | Local and distributed host replay | No executive, persistent lease protection or hardware | Review clock, restart and authenticated delivery faults separately. Measure stack and latency on a representative target before expansion. |

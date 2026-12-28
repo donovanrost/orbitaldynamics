@@ -93,3 +93,94 @@ calls for valid and invalid evaluations. Limit table to 4 KiB, tagged
 result to 128 B and non-inlined step including material nested frames to
 512 B by arm64 prologue inspection. Exclude fixture decoding, caller,
 test apparatus and system math internals. No ground savings claim.
+
+## Results and decision
+
+**No-go for the recorded observation.** The host evaluator passed the
+registered screens. The [navigator](../../orbital_estimation/docs/navigation_step.md)
+currently supplies minute-grid position and velocity. It cannot provide
+the derivative stream exercised here. Review a synchronous navigation
+output at every required nadir epoch (1 s ticks, including the first and
+last, and exact requested diagnostic times). Require J2000 r, v, a and
+jerk from one consistent model, sample = now, valid quality, recorded
+estimate provenance and inclusive expiry covering now. Receiving a
+still-valid old state is insufficient.
+
+Before integration, bind ground clearance to the actual supplied inputs,
+test a changed orbit at acquisition and reject infeasible joins. Exercise
+the moving reference with regenerated estimates and three-axis wheel
+feedback in closed loop. The current observation's single-axis plant
+cannot demonstrate tracking or braking margins for this maneuver.
+
+### Geometry and status
+
+The [host checks](../native/observation/tests/guidance.rs) compared 316
+requests on the moving plan and 767 on the half turn, plus exact phase
+limits and one separate Law perturbation at 60 s (+0.0002 km/s² and
+−0.000003 km/s³ along the orbit normal). Maximum absolute errors in release
+were as follows, rounded up.
+
+| Reference | Rotation rad | Rate rad/s | Acceleration rad/s² |
+| --- | ---: | ---: | ---: |
+| Ground including the perturbation | 5.56e−16 | 5.21e−18 | 3.26e−19 |
+| Independent slews | 5.56e−16 | 8.85e−18 | 6.14e−19 |
+| Independent Kepler nadir | 7.26e−16 | 8.90e−19 | 6.87e−22 |
+
+Hold was exact. Signs, repeated and shuffled walks passed. Orientation
+and rate met the continuity limits. Acceleration jumps were zero at 5 s,
+0.00174533 rad/s² at each internal motion boundary and 0.00174538 rad/s²
+at 55 s. The first half-turn comparison failed at 190 s by 0.00174533
+rad/s². Ground selects its empty terminal ramp there. We now distinguish
+the stopped endpoint (zero) from the closed braking limit (−0.1°/s²
+about Z). Both pass with the original tolerances.
+
+All injected faults returned the expected statuses. An invalid row
+skipped control even with excess wheel feedback. A valid row preserved
+the controller's over-capacity error on wheel index 2. In the separate
+negative grant, the dot product with the forbidden direction is
+cos((t − 30.5) × π/180) in cruise. Both integer endpoints are 0.5°
+away but the ray enters the cone from 30.3 to 30.7 s. The grant ends
+one ns before 30 s. The entire 30–31 s interval is uncovered.
+
+Absolute component peaks over sampled rows, with ideal allocation from
+zero wheel momentum, are below the individual limits.
+
+| Plan and quantity | Body X, Y, Z | Wheels X, Y, Z₁, Z₂ |
+| --- | --- | --- |
+| Moving Jα (N m) | .004800, .007557, .004709 | .004800, .007557, .002354, .002354 |
+| Moving Jω (N m s) | .047996, .055628, .047089 | .047996, .055628, .023545, .023545 |
+| Half turn Jα (N m) | 0, 0, .008727 | 0, 0, .004363, .004363 |
+| Half turn Jω (N m s) | 0, 0, .087266 | 0, 0, .043633, .043633 |
+
+### Cost and reproduction
+
+Apple M1 Pro arm64, macOS 26.6.2, Rust 1.100.0 default release. After
+100 warm-up walks per kind, median ns/sample across each set of 1,000
+walks were as follows. Timer overhead is included.
+
+| Kind | Rows per walk | Five medians (ns/sample) |
+| --- | ---: | --- |
+| Hold | 17 | 26.94, 24.53, 24.53, 24.53, 24.53 |
+| Motion | 217 | 62.02, 50.31, 42.82, 37.25, 33.02 |
+| Nadir | 82 | 67.57, 60.98, 55.39, 55.39, 51.32 |
+
+Zero allocator calls. Table 760 B, result 104 B. The cost executable's
+Table::sample reserved 400 B (0x190). On the exercised paths the axis,
+quaternion and finiteness helpers reserved no further stack. This excludes
+system math and says nothing about a target deadline or total stack.
+
+Run from the root. To inspect frames, use the executable path printed
+for guidance_cost with otool -tvV.
+
+```sh
+tools/test --jobs 1 --only-changed orbital_bench -- test/guidance_test.exs
+GUIDANCE_TIME=1 cargo test --release --locked --offline -p orbital_bench_observation --test guidance --test guidance_cost -- --nocapture
+```
+
+The [ground generator](support/guidance.ex) writes shortest round-trip
+decimals. Only for intentional regeneration, prefix the focused tools/test
+command with UPDATE_GUIDANCE=1, inspect the changes to
+[ground.txt](../native/observation/tests/guidance/ground.txt) and repeat
+both commands without the update flag. The private tests use bench's
+existing attitude and estimate tag dependencies. No observation data
+or code is needed by the evaluator or independent oracle.
