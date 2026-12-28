@@ -270,16 +270,23 @@ defmodule Orbital.MissionReference.PipelinedPublicationTest do
       :trace.process(session, task.pid, true, [:call, :arity])
       send(task.pid, :start)
 
+      # ExUnit bounds the complete test. The rejection itself runs a second fleet replay.
       assert {:error,
               {:admission_rejected,
                %Admission.Rejection{
                  budget: :retained_bytes,
                  stage: :output,
                  required: ^peak
-               }}} = Task.await(task, 10_000)
+               }}} = Task.await(task, :infinity)
 
       pid = task.pid
-      assert_receive {:trace, ^pid, :call, {File, :open!, 3}, path}
+      delivered = :trace.delivered(session, pid)
+
+      receive do
+        {:trace_delivered, ^pid, ^delivered} -> :ok
+      end
+
+      assert_received {:trace, ^pid, :call, {File, :open!, 3}, path}
       assert Path.basename(path) == "partitions"
       refute File.exists?(Path.dirname(path))
     after
