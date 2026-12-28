@@ -2,19 +2,35 @@
 
 Read the root [README](README.md) first for the package map and conventions.
 
+## Portable Rust
+
+The attitude package owns the portable controller. Rust 1.91 or later and a
+host linker suffice for the root workspace. Mix owns its native adapters.
+Admit only portable algorithms with an owning package, reviewed dependencies,
+compatible profiles and locked offline tests. See the [crate inventory and
+admission checks](docs/rust.md) for toolchains, exclusions and target links.
+
+```sh
+cargo build --locked --offline
+cargo test --locked --offline
+cargo fmt --check
+cargo clippy --all-targets --locked --offline -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --offline
+```
+
 ## Dev loop
 
 Use the toolchain in `.tool-versions` (`mise install`). For Earth orientation, SGP4 and the conjunction kernel install Rust 1.86 or later with its platform linker. The optional gravity and illumination kernels require Rust 1.91 or later. From the repository root:
 
 1. Edit.
-2. `tools/test` runs the tests of the packages your changes affect versus `main`, plus their
+2. `tools/test --jobs 1` runs the tests of the packages your changes affect versus `main`, plus their
    dependents (`--dry-run` shows the selection; `tools/test PKG` names packages; extra arguments
    after `--` go to `mix test`). Do not run every suite by hand.
 3. `tools/gate --affected` compiles with warnings as errors, checks formatting, compiles the
    tests and checks the layering for the same packages (`tools/gate PKG` for one package).
 4. Commit. Keep generated output, scratch notes and local databases out of the commit.
 
-CI runs the same two commands against the base branch, and nightly runs everything with
+CI checks portable Rust independently and runs the same two commands against the base branch, and nightly runs everything with
 `:integration` tests. Details: `mix help orbital.test` and `mix help orbital.gate` in
 `tools/orbital_workspace_tools`.
 

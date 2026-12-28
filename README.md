@@ -14,6 +14,22 @@ algorithms between ground simulation and a standalone flight software research t
 starting with attitude tracking. See the [architecture and verification plan](docs/feature_set/shared_rust_and_flight.md)
 for the current boundary, rollout and evidence required before expanding scope.
 
+## Portable Rust
+
+The attitude package owns the portable controller. Rust 1.91 or later and a
+host linker suffice for the root workspace. Mix owns its native adapters.
+Admit only portable algorithms with an owning package, reviewed dependencies,
+compatible profiles and locked offline tests. See the [crate inventory and
+admission checks](docs/rust.md) for toolchains, exclusions and target links.
+
+```sh
+cargo build --locked --offline
+cargo test --locked --offline
+cargo fmt --check
+cargo clippy --all-targets --locked --offline -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --offline
+```
+
 ## Quick start
 
 Toolchain: the versions pinned in [`.tool-versions`](.tool-versions) (Erlang and Elixir), plus Rust 1.86 or later for Earth orientation, SGP4 and the conjunction kernel. Attitude propagation and the optional gravity, coverage and illumination kernels require Rust 1.91 or later. With
@@ -32,7 +48,7 @@ tools/gate --affected         # compile (warnings are errors), format, test-comp
 tools/gate orbital_studies    # the same for one package and its dependents
 ```
 
-`tools/test` runs `mix test` in each selected package, two at a time. Do not run the whole
+`tools/test` runs `mix test` in each selected package, two at a time by default. It also runs locked Cargo tests for portable changes. Do not run the whole
 workspace by hand; let the tools pick. Details: `mix help orbital.test` and `mix help orbital.gate`
 (in `tools/orbital_workspace_tools`).
 

@@ -195,8 +195,6 @@ moving references, axial motion, allocation, clipping and arithmetic failures.
 From the repository root with Rust 1.91 or later, run
 
 ```sh
-cd packages/orbital_attitude/native/control
-export CARGO_TARGET_DIR="$PWD/../../_build/cargo/control"
 cargo tree --locked --offline
 cargo build --release --locked --offline
 cargo test --locked --offline
@@ -225,18 +223,15 @@ Dynamic torque bounds use ordered comparisons after validation, preserving
 the input on ties. See the [image audit](target_trial.md#static-target-evidence)
 for compiler helpers and the limits of this evidence.
 
-The standalone and dynamics crates each commit their own lockfile. Dynamics
-resolves the path dependency under its own lock and retains its thin-LTO,
-single-codegen-unit release profile. From the attitude package, `mix clean` and
-`mix compile` invoke the package compiler and [build helper](../../../tools/build_rust_nif).
-Cargo checks path dependencies and the helper installs only changed bytes.
-The [ExUnit check](../test/control_contract_test.exs) runs the locked offline
-Rust tests when CI selects attitude. Other crates' Rust unit suites have no
-general CI runner. From the root, `tools/test --dry-run` shows the affected
-projects for crate changes and for changes to the shared build helper.
+The [root workspace](../../../docs/rust.md) now owns standalone control builds,
+tests and the lockfile. Two independent callers exercise the same crate.
+Dynamics keeps its own lock, thin LTO and single codegen unit. The Thumb
+harness retains its target-only release profile and lock. In the attitude
+package, `mix clean` removes the dynamics Cargo output and `mix compile`
+uses the [build helper](../../../tools/build_rust_nif) to install changed bytes.
+Separate targets preserve clean ownership with comparable warm build costs.
 
-Revisit a [Cargo workspace](https://doc.rust-lang.org/cargo/reference/workspaces.html)
-when another consumer needs a common profile, repeated path-dependency builds
-cost measurable time or independent locks drift. Shared output and a root lock
-would require revisiting Mix clean ownership, cache keys, release profiles and
-affected selection across packages.
+From the root, `tools/test --jobs 1 attitude` includes the portable tests.
+Use `tools/test --dry-run` to inspect affected consumers. Rust CI also runs
+independently of Mix. See [migration evidence and rollback](../../../docs/rust.md#migration-evidence-and-rollback)
+for the exact checks and how to restore the package lock and ExUnit wrapper.

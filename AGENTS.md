@@ -13,11 +13,27 @@ Use the linked GitHub tracker for sequencing and acceptance criteria. Treat prop
 flight capabilities as research until the documented evidence supports stronger claims.
 Update the decision and relevant package docs if an implementation changes the boundary.
 
+## Portable Rust
+
+The attitude package owns the portable controller. Rust 1.91 or later and a
+host linker suffice for the root workspace. Mix owns its native adapters.
+Admit only portable algorithms with an owning package, reviewed dependencies,
+compatible profiles and locked offline tests. See the [crate inventory and
+admission checks](docs/rust.md) for toolchains, exclusions and target links.
+
+```sh
+cargo build --locked --offline
+cargo test --locked --offline
+cargo fmt --check
+cargo clippy --all-targets --locked --offline -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --offline
+```
+
 ## Commands (from the repository root)
 
 ```sh
-tools/test                 # tests of the packages affected versus main (+ dependents); --dry-run to preview
-tools/test PKG             # a named package; `-- <args>` passes arguments to mix test
+tools/test --jobs 1        # tests of the packages affected versus main (+ dependents); --dry-run to preview
+tools/test --jobs 1 PKG    # a named package; `-- <args>` passes arguments to mix test
 tools/gate --affected      # warnings-as-errors compile, format, test-compile, layer checks
 ```
 
