@@ -754,8 +754,8 @@ mod tests {
 #[test]
 fn disturbed_partial_holds() {
     // Independent midpoint integration of body rate and total momentum.
-    // Fixed inertial reference. The load follows the instantaneous spin,
-    // with maximum power and the minimum principal moment on X.
+    // The external torque follows the relative rate, maximizing its
+    // instantaneous contribution to speed growth. No monitor suppression.
     struct Math;
     impl nav::Sqrt for Math {
         fn sqrt(x: f64) -> f64 {
@@ -768,39 +768,80 @@ fn disturbed_partial_holds() {
         (seed >> 11) as f64 / 9007199254740992.
     };
     let j = [4., 5., 6.];
-    for _ in 0..128 {
-        let mut h = core::array::from_fn(|_| (draw() - 0.5) * 0.1);
-        let mut w = [0.0001, 0.00001, -0.00002];
-        let speed = upper(norm::<Math>(w)).unwrap() + 12;
-        let [_, _, a] = disturbed::<Math>(0, speed, h, [0.; 3], 37).unwrap();
-        let mut q = ID;
-        let dt = 1. / 128.;
+    let dt = 1. / 128.;
+    // Large transverse momentum can exhaust the continuation screen before
+    // ten seconds. There is no evidence to propagate in that case.
+    assert!(disturbed::<Math>(1000, 40, [0.08, 0., 0.], [0., 0.00139, 0.], 37).is_none());
+    for trial in 0..128 {
+        let spin = 0.0011 + 0.00029 * draw();
+        let alpha = if trial % 2 == 0 {
+            10. * MICRO
+        } else {
+            -10. * MICRO
+        };
+        let rate = |t: f64| [0., spin + alpha * t, 0.];
+        let pose = |t: f64| rotation([0., 1., 0.], t * (spin + 0.5 * alpha * t));
+        let mut q = rotation([1., 0., 0.], 1000. * MICRO);
+        let mut w = add(rotate(inverse(q), rate(0.)), scale([20., -15., 10.], MICRO));
+        let mut h = [0.001 + 0.039 * draw(), 0., 0.01 * draw()];
+        let mut bounds = None;
         for k in 0..10 {
-            let gyro = cross(w, h);
-            let command: V =
-                core::array::from_fn(|i| gyro[i] - j[i] * (0.16 * w[i] + 0.02 * q[i + 1]));
+            let t = k as f64;
+            let sign = if (trial + k) % 2 == 0 { 1. } else { -1. };
+            let estimate = product(q, rotation([1., 0., 0.], sign * 50. * MICRO));
+            let measured = add(w, scale([1., -1., 1.], sign * 1e-7));
+            let stored = add(h, scale([1., -1., 2.], sign * 1e-4));
+            let inv = inverse(estimate);
+            let target = rotate(inv, rate(t));
+            let relative = sub(measured, target);
+            let error = product(inv, pose(t));
+            let gyro = cross(measured, stored);
+            let transport = sub(rotate(inv, [0., alpha, 0.]), cross(measured, target));
+            let command: V = core::array::from_fn(|i| {
+                gyro[i] + j[i] * (transport[i] + 0.02 * error[i + 1] - 0.16 * relative[i])
+            });
+            let [e, speed, a] = *bounds.get_or_insert_with(|| {
+                let e = upper(distance::<Math>(estimate, pose(t))).unwrap();
+                let v = upper(norm::<Math>(relative)).unwrap() + 12;
+                disturbed::<Math>(e, v, rotate(estimate, stored), rate(t), 37).unwrap()
+            });
             let stop: [usize; 4] = core::array::from_fn(|_| (draw() * 180.) as usize);
             for n in 0..128 {
-                let [x, y, z, u] = stop.map(|end| if n >= end { 0. } else { draw() });
+                let time = t + n as f64 * dt;
+                let [x, y, z, u] = stop.map(|end| match trial % 4 {
+                    0 => 0.5,
+                    1 => 0.,
+                    _ if n >= end => 0.,
+                    _ => draw(),
+                });
                 let gain = [x, y, (z + u) * 0.5];
-                let slope = |w: V, h: V| {
-                    let d = scale(w, 37e-6 / norm::<Math>(w));
-                    let g = cross(w, h);
-                    let dh = sub(d, g);
+                let slope = |w: V, h: V, q: Q, time: f64| {
+                    let relative = sub(w, rotate(inverse(q), rate(time)));
+                    let d = scale(relative, 37e-6 / norm::<Math>(relative));
+                    let dh = sub(d, cross(w, h));
                     let dw: V = core::array::from_fn(|i| (gain[i] * command[i] + dh[i]) / j[i]);
                     (dw, dh)
                 };
-                let (dw, dh) = slope(w, h);
+                let turn = |v: V, s: f64| {
+                    let r = norm::<Math>(v);
+                    product(q, rotation(scale(v, 1. / r), r * s))
+                };
+                let (dw, dh) = slope(w, h, q, time);
                 let mid = add(w, scale(dw, dt / 2.));
-                let (dw, dh) = slope(mid, add(h, scale(dh, dt / 2.)));
+                let (dw, dh) = slope(
+                    mid,
+                    add(h, scale(dh, dt / 2.)),
+                    turn(w, dt / 2.),
+                    time + dt / 2.,
+                );
                 w = add(w, scale(dw, dt));
                 h = add(h, scale(dh, dt));
-                let r = norm::<Math>(mid);
-                q = product(q, rotation(scale(mid, 1. / r), r * dt));
-                assert!(
-                    norm::<Math>(w) / MICRO
-                        <= speed as f64 + a as f64 * (k as f64 + (n + 1) as f64 * dt)
-                );
+                q = turn(mid, dt);
+                let end = time + dt;
+                let v = norm::<Math>(sub(rotate(q, w), rate(end))) / MICRO;
+                let theta = distance::<Math>(q, pose(end)) / MICRO;
+                assert!(v <= speed as f64 + a as f64 * end);
+                assert!(theta <= (e + 50) as f64 + end * (speed as f64 + 0.5 * a as f64 * end));
             }
         }
     }

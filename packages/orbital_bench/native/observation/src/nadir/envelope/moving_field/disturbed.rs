@@ -382,6 +382,10 @@ impl Study<'_> {
                 ..moderate
             },
         );
+        // Post-registration diagnostic. Excluded from the registered verdict.
+        for bias in [0.02, 0.08] {
+            self.block("normal", Trial { bias, ..moderate });
+        }
         let control = self.block("P2", moderate);
         self.block("P3", upper);
         let mut high = Trial {

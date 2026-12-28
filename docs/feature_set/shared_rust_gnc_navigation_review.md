@@ -59,7 +59,11 @@ The [subsequent moving field experiment](../../packages/orbital_bench/dev/field_
 passed all 64 cells within this host scope. The separate
 [stored momentum experiment](../../packages/orbital_bench/dev/disturbed_nadir.md)
 passed moderate loads through 0.005 N m s radial bias on all four arcs.
-All upper-load blocks deferred. Keep combined replay and broader
+Moderate caps of 10–12 µN m passed at those biases. All tested profiles
+at 30 µN m or more deferred, with no tests between 12 and 30. The
+0.5 A m² residual dipole assumption dominates the upper budget,
+contributing 25.5 µN m of the declared 30–37 µN m on every arc.
+Keep combined replay and broader
 tracking claims deferred.
 
 **First priority.** [Regenerate the moving observation][moving] with G,

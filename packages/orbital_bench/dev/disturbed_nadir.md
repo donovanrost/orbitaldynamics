@@ -154,8 +154,25 @@ The minimum passing intersection refers only to tested grid points.
 | P5 .02, .04 or .08 radial, each | 0 | 0 | 0 | 0 |
 | P6 moderate times 3, 10 or 30, each | 0 | 0 | 0 | 0 |
 
-One times moderate is the largest tested passing multiplier. The
-declared load matters even when the realized load is smaller. For
+The unscaled moderate profiles passed at declared caps of 10–12 µN m.
+All tested upper and multiplied profiles at 30 µN m or more failed
+availability. The interval (12,30) was untested. These are paired
+vehicle and environment choices, not a universal torque threshold.
+The 0.5 A m² residual dipole assumption dominates the upper budget,
+contributing 25.5 µN m of the declared 30–37 µN m on every arc.
+Characterize this dipole before extrapolating to another vehicle.
+
+Component ceilings in µN m follow, with moderate / upper pairs.
+Drag is rounded up to .001 µN m and the total to whole µN m.
+
+| Arc | Gravity gradient | Drag | Magnetic | Radiation | Declared |
+|---|---:|---:|---:|---:|---:|
+| A | 4 | 2.819 / 6.821 | 5.1 / 25.5 | .060 | 12 / 37 |
+| B | 4 | .226 / .905 | 5.1 / 25.5 | .060 | 10 / 31 |
+| C | 4 | .011 / .076 | 5.1 / 25.5 | .060 | 10 / 30 |
+| D | 4 | 1.033 / 3.032 | 5.1 / 25.5 | .060 | 11 / 33 |
+
+The declared load matters even when the realized load is smaller. For
 example on A the upper cap alone costs 530 µdeg/s² rounded up before
 transport, feedback, initial errors and growth over ten seconds.
 The largest sampled upper load was 18.113 µN m rounded up. A refusal
@@ -183,14 +200,37 @@ Across all cells the largest momentum balance residual was below
 4.08e−9 N m s. All eight representatives preserved the assessed
 outcome and first alarm at double resolution.
 
+### Post-registration diagnostic on normal bias
+
+Repeat the moderate cases with .02 and .08 N m s along the prior orbit
+normal, keeping the same 256 seeds per arc. All eight blocks executed
+256/256, each with 95% Wilson lower endpoint .985216. No clips, stops,
+permissive differences or unresolved intervals. Absolute pointing
+stayed below 6,149 µdeg. Torque and momentum margins exceeded .011775
+N m and .037831 N m s. At the same .08 magnitude every radial case
+deferred. Momentum nearly parallel to the reference spin contributes
+little to the cross product, although it still consumes wheel capacity.
+These additional 2,048 histories leave the registered verdict unchanged.
+
 ### Fault limits
 
 All six covered gain histories passed on the largest admitted radial
 level and the moderate .08 normal bias, 3,072 executes with zero
 unresolved intervals or permissive differences. Peak absolute bound
 was below 9,211 µdeg. The corresponding 1,536 upper .08 normal
-challenges all deferred. These short coverage runs do not establish
-nominal availability for normal bias.
+challenges all deferred. The first residual alarm suppresses subsequent
+commands, so those histories test loss followed by suppression. Among
+the 3,072 executes only ten alarmed, five with X loss and five with
+all wheels lost. None of the 512 half-gain executes alarmed. A small
+command can lose half its impulse inside the residual tolerance.
+
+The portable test also runs without a monitor. It applies sustained
+half gain, zero gain and random gains with individual stops, a moving
+reference at .0011–.00139 rad/s and ±10 µdeg/s², initial pose error,
+transverse momentum and perturbed pose, rate and wheel knowledge.
+It checks angle and speed at every 1/128 s against the ten-second
+evidence with the full 37 µN m load directed along relative rate.
+A separate .08 transverse case exceeds the continuation screen.
 
 * All 3,072 pre-decision rated runaways exceeded the guaranteed
   threshold. The next packet latched refusal at 331 or 360 s, before
@@ -234,11 +274,12 @@ x86-64 Rust 1.100 reproduced the representative bytes and summaries
 from the identical force inputs.
 
 On an arm64 M1 Pro with Rust 1.101, the first shared layout added
-18.08 ns/tick to G in paired medians. Passing the generated reference
-directly, keeping indications local and assembling the full tick only
-at assessment changed that to −5.84 ns/tick across seven alternating
-binary pairs. This comparison preceded the final fixed playback
-borrowing change. In the final common executable the paired G and
+18.08 ns/tick to G in paired medians. Pass the generated reference
+directly, keep indications local, assemble the full tick only at
+assessment and borrow playback outputs. Across seven alternating
+pre-change and final binary pairs the median difference was
+−7.19 ns/tick (range −17.18 to −6.07). The median unchanged G walk
+was 374.89 ns/tick before and 367.70 after. In the final common executable the paired G and
 disturbed medians were 374.77 and 375.22 ns/tick respectively
 (median paired difference +.45). Fixed playback measured 118–121 ns
 against about 126 initially. The new preflight took 2.667–2.709 µs,
@@ -256,7 +297,8 @@ Cold field construction and host replay frames were 8,256 and
 24,256 B. Keep decoding and initialization off constrained stacks.
 Plant-only medians for eight steps were 437 ns/s unloaded and
 1,393 ns/s with the moderate A environment. The grid and representative
-checks took 27.509 s. Median block cost was .964 ms per scored history.
+checks took 27.509 s. Median block cost was .964 ms per scored history. Including the later
+normal-bias diagnostic took 29.462 s.
 
 ### Reproduction
 
