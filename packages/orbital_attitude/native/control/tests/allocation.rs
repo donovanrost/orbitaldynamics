@@ -112,7 +112,13 @@ mod estimator;
 mod policy;
 
 fn check_filter() {
+    use estimator::monitor::{Monitor, Pair};
     use policy::{Message, T};
+    let model = Case::load("acquisition_6");
+    let wheels = model.wheels();
+    let cfg = model.config(&wheels).unwrap();
+    let mut monitors = [Monitor::wheels(&cfg, [1.; 3]), Monitor::default()];
+    let mut filters: [estimator::Filter; 2] = Default::default();
     let mut f = estimator::Filter::default();
     let before = CALLS.load(Relaxed);
     for k in 0..100 {
@@ -139,6 +145,24 @@ fn check_filter() {
             tracker,
         };
         black_box(f.tick(black_box(p)));
+        let pair = Pair {
+            mid: p.mid,
+            end: p.end,
+        };
+        let feedback = Some(Message {
+            sample: now,
+            arrival: now,
+            valid: true,
+            value: [0.; 4],
+        });
+        let mut primary = p;
+        if k == 10 {
+            primary.end.as_mut().unwrap().value[0] = 0.001;
+        }
+        for (m, filter) in monitors.iter_mut().zip(&mut filters) {
+            let (_, e) = black_box(m.tick(filter, black_box(primary), pair, feedback));
+            assert_eq!(e.alarm, k == 10);
+        }
     }
     assert_eq!(before, CALLS.load(Relaxed));
 }

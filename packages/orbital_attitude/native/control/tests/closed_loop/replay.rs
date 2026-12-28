@@ -75,14 +75,13 @@ pub fn fields(row: &Row) -> Fields {
     }
     fields
 }
+pub fn words(row: &Row) -> Vec<u64> {
+    let mut words = encode(row.input);
+    words.extend(fields(row).into_iter().map(|(_, value)| value));
+    words
+}
 pub fn capture(rows: &[Row]) -> Vec<Vec<u64>> {
-    rows.iter()
-        .map(|row| {
-            let mut words = encode(row.input);
-            words.extend(fields(row).into_iter().map(|(_, value)| value));
-            words
-        })
-        .collect()
+    rows.iter().map(words).collect()
 }
 pub fn replay(cfg: &Config, tape: &[Vec<u64>]) -> Result<(), String> {
     let mut caller = Caller::default();

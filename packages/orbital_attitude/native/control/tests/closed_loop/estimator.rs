@@ -1,6 +1,8 @@
 //! Host study only. Inputs have no simulator or guidance access.
 #[path = "estimator/math.rs"]
 mod math;
+#[path = "estimator/monitor.rs"]
+pub mod monitor;
 use super::policy::{Message, T};
 use math::{factor, Cov};
 use orbital_attitude_control::{Estimate, Quaternion, Vector};
@@ -68,6 +70,7 @@ pub enum Event {
     Late,
     Malformed,
     Numerical,
+    GyroFault,
 }
 #[derive(Clone, Copy, Debug)]
 pub struct Output {
@@ -126,6 +129,14 @@ impl Filter {
             event,
             nis: None,
             bound_udeg: 0,
+        }
+    }
+    #[cold]
+    fn gyro_fault(&mut self, now: u64) {
+        self.broken(now, Event::GyroBreak);
+        // One design envelope for either unit and any axis.
+        for (i, row) in self.slots[0].state.p.iter_mut().enumerate().skip(3) {
+            row[i] += 1e-6;
         }
     }
     #[inline(never)]

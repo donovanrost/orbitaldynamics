@@ -5,6 +5,7 @@ mod timing;
 mod trials;
 use super::*;
 use crate::estimator::*;
+use monitor::{Monitor, Pair};
 use stats::{seeds, COUNT};
 use std::array::from_fn;
 
@@ -36,6 +37,7 @@ struct Source {
     sign: Noise,
     feedback: Noise,
     start: usize,
+    extra: Noise,
 }
 impl Source {
     fn new(seed: u64) -> Self {
@@ -49,6 +51,7 @@ impl Source {
             sign: next(),
             feedback: next(),
             start: 150 + (next().next() % 81) as usize,
+            extra: stream,
         }
     }
     fn packet(&mut self, k: usize, q: Quaternion, mid: Vector, end: Vector, scale: f64) -> Packet {
@@ -80,4 +83,34 @@ impl Source {
 fn ranks(values: &mut [f64]) -> [f64; 3] {
     values.sort_by(f64::total_cmp);
     [50, 95, 100].map(|p| values[(values.len() * p).div_ceil(100) - 1])
+}
+
+struct Second {
+    bias: Vector,
+    mid: Noise,
+    end: Noise,
+}
+impl Second {
+    fn new(src: &mut Source) -> Self {
+        let mut next = || Noise(src.extra.next());
+        Self {
+            bias: normal(&mut next()).map(|x| x * BIAS),
+            mid: next(),
+            end: next(),
+        }
+    }
+    fn pair(&mut self, p: &Packet, mid: Vector, end: Vector, step: f64) -> Pair {
+        let mut bias = self.bias;
+        bias[0] += step;
+        let sample = |m: Message<Vector>, rate: Vector, noise: Vector| Message {
+            value: from_fn(|i| rate[i] + bias[i] + RATE * noise[i]),
+            ..m
+        };
+        let a = normal(&mut self.mid);
+        let b = normal(&mut self.end);
+        Pair {
+            mid: p.mid.map(|m| sample(m, mid, a)),
+            end: p.end.map(|m| sample(m, end, b)),
+        }
+    }
 }

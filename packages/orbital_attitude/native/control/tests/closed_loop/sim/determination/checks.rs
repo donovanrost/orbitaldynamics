@@ -261,3 +261,127 @@ fn single_rejection_needs_two_new_fixes() {
     assert!(!f.tick(clean(3)).message.valid);
     assert!(f.tick(clean(4)).message.valid);
 }
+
+fn samples(k: u64, x: f64) -> Packet {
+    let now = k * T;
+    let end = message(now, [x, 0., 0.]);
+    Packet {
+        now,
+        mid: (k > 0).then(|| Message {
+            sample: now - T / 2,
+            ..end
+        }),
+        end: Some(end),
+        tracker: Some(message(now, [1., 0., 0., 0.])),
+    }
+}
+
+#[test]
+fn monitor_breaks_and_reseeds() {
+    let model = crate::support::Case::load("acquisition_6");
+    let wheels = model.wheels();
+    let cfg = model.config(&wheels).unwrap();
+    for mut monitor in [Monitor::default(), Monitor::wheels(&cfg, [1.; 3])] {
+        for fault in 0..7 {
+            let mut f = Filter::default();
+            monitor.reset();
+            for k in 0..=4 {
+                let mut p = samples(k, if k >= 3 { 0.001 } else { 0. });
+                let other = samples(k, 0.);
+                let mut unit = Pair {
+                    mid: other.mid,
+                    end: other.end,
+                };
+                let mut feedback = Some(message(p.now, [0.; N]));
+                if k == 2 {
+                    match fault {
+                        0 => {
+                            unit.end = None;
+                            feedback = None;
+                        }
+                        1 => {
+                            unit.mid.as_mut().unwrap().valid = false;
+                            feedback.as_mut().unwrap().valid = false;
+                        }
+                        2 => {
+                            unit.end.as_mut().unwrap().arrival -= 1;
+                            feedback.as_mut().unwrap().sample -= 1;
+                        }
+                        3 => {
+                            unit.mid.as_mut().unwrap().value[0] = f64::NAN;
+                            feedback.as_mut().unwrap().value[2] = f64::INFINITY;
+                        }
+                        4 => p.mid = None,
+                        5 => p.end.as_mut().unwrap().value[0] = 0.051,
+                        _ => p.end = None,
+                    }
+                }
+                let (_, e) = monitor.tick(&mut f, p, unit, feedback);
+                assert!(!e.alarm);
+                if k == 2 {
+                    assert_eq!(e.count, 0);
+                }
+                if k == 4 {
+                    assert!(e.count > 0);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn alarm_waits_for_current_fix_and_rearms() {
+    for immediate in [false, true] {
+        let mut f = Filter::default();
+        let mut monitor = Monitor::default();
+        let rebuild = if immediate { 2 } else { 5 };
+        for k in 0..=rebuild + 2 {
+            let mut p = samples(
+                k,
+                if (2..rebuild + 2).contains(&k) {
+                    0.001
+                } else {
+                    0.
+                },
+            );
+            let other = samples(k, 0.);
+            if (2..rebuild).contains(&k) {
+                p.tracker = match k {
+                    2 => None,
+                    3 => Some(Message {
+                        sample: p.now - T,
+                        ..p.tracker.unwrap()
+                    }),
+                    _ => Some(Message {
+                        valid: false,
+                        ..p.tracker.unwrap()
+                    }),
+                };
+            }
+            let (out, e) = monitor.tick(
+                &mut f,
+                p,
+                Pair {
+                    mid: other.mid,
+                    end: other.end,
+                },
+                None,
+            );
+            assert_eq!(e.alarm, k == 2 || k == rebuild + 2);
+            assert_eq!(out.event == Event::GyroFault, e.alarm);
+            if (2..=rebuild).contains(&k) || e.alarm {
+                assert!(!out.message.valid);
+            }
+            if (2..rebuild).contains(&k) {
+                assert!(f.fused.is_none());
+            }
+            if k == rebuild {
+                assert_eq!(f.fused, Some(p.now));
+                assert!(f.current().p[3][3] >= 1e-6);
+            }
+            if k == rebuild + 1 {
+                assert!(out.message.valid);
+            }
+        }
+    }
+}

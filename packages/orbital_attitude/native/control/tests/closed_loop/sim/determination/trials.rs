@@ -1,4 +1,7 @@
 use super::*;
+#[path = "faults.rs"]
+mod faults;
+use faults::{Check, Record};
 use std::{hint::black_box, time::Instant};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -21,12 +24,34 @@ enum Cell {
     Both,
     Reset,
     Step,
+    Persistent(f64),
+    NoGap,
+    Secondary,
+    Common,
+    Loss,
 }
 use Cell::*;
 use Driver::*;
+const NOMINAL: [Cell; 14] = [
+    Fresh,
+    Ten,
+    Twenty,
+    Early,
+    Delay(300_000_000, 0),
+    Delay(1_500_000_000, 0),
+    Delay(300_000_000, 10),
+    Delay(1_500_000_000, 10),
+    Offset(0.),
+    Offset(1e-5),
+    Offset(3e-5),
+    Gyro,
+    Both,
+    Reset,
+];
 
 #[derive(Default, Debug)]
 struct Metrics {
+    record: Record,
     drift: f64,
     gap_bound: u64,
     gap_invalid: usize,
@@ -47,14 +72,26 @@ struct Metrics {
     first: Option<usize>,
 }
 fn run_cell<const SCORE: bool>(cfg: &Config, seed: u64, driver: Driver, cell: Cell) -> Metrics {
+    simulate::<SCORE, false>(cfg, seed, driver, cell, Check::Baseline)
+}
+
+fn simulate<const SCORE: bool, const TRACE: bool>(
+    cfg: &Config,
+    seed: u64,
+    driver: Driver,
+    cell: Cell,
+    check: Check,
+) -> Metrics {
     let mut src = Source::new(seed);
+    let mut second = (check == Check::Dual).then(|| Second::new(&mut src));
+    let mut monitor = check.monitor(cfg);
     let scale = if driver == Floor { 0.001 } else { 1. };
     let cell = if driver == Floor { Fresh } else { cell };
     let mut begin = src.start;
     let mut latency = 0;
     let length = match cell {
         Ten | Gyro | Both => 10,
-        Twenty | Step => 20,
+        Twenty | Step | Persistent(_) | Secondary | Common | Loss => 20,
         Early => {
             begin = 20;
             10
@@ -72,7 +109,7 @@ fn run_cell<const SCORE: bool>(cfg: &Config, seed: u64, driver: Driver, cell: Ce
             begin = 200;
             0
         }
-        Fresh => 0,
+        Fresh | NoGap => 0,
     };
     if driver == Floor {
         src.bias = [0.; 3];
@@ -100,11 +137,16 @@ fn run_cell<const SCORE: bool>(cfg: &Config, seed: u64, driver: Driver, cell: Ce
     };
     for k in 0..=400 {
         let gap = (begin..begin + length).contains(&k);
-        let gyro_lost = gap && matches!(cell, Gyro | Both);
-        let stepped = gap && cell == Step;
+        let gyro_lost = gap && matches!(cell, Gyro | Both | Loss);
+        let step = match cell {
+            Step | Common if gap => 0.001,
+            Persistent(x) if k >= begin => x,
+            NoGap if k >= begin => 0.001,
+            _ => 0.,
+        };
         let bias = src.bias;
-        if stepped {
-            src.bias[0] += 0.001;
+        if step != 0. {
+            src.bias[0] += step;
         }
         let mut packet = src.packet(k, p.q, mid, p.rate, scale);
         src.bias = bias;
@@ -118,12 +160,38 @@ fn run_cell<const SCORE: bool>(cfg: &Config, seed: u64, driver: Driver, cell: Ce
             packet.mid = None;
             packet.end = None;
         }
+        let feedback = p.h.map(|x| x + scale * src.feedback.draw(1e-4));
         let estimate = if driver == Mekf {
             if cell == Reset && k == begin {
                 filter = Filter::default();
+                if let Some(c) = &mut monitor {
+                    c.reset();
+                }
             }
-            let o = filter.tick(packet);
+            let o = if let Some(c) = &mut monitor {
+                let pair = second.as_mut().map_or_else(Pair::default, |unit| {
+                    let jump = if gap && matches!(cell, Secondary | Common) {
+                        0.001
+                    } else {
+                        0.
+                    };
+                    unit.pair(&packet, mid, p.rate, jump)
+                });
+                let (out, e) = c.tick(&mut filter, packet, pair, Some(message(now, feedback)));
+                if SCORE {
+                    m.record.observe(k, begin, e);
+                }
+                out
+            } else {
+                filter.tick(packet)
+            };
+            if TRACE {
+                m.record.output(&o, filter.current());
+            }
             if SCORE {
+                if k >= begin {
+                    m.record.innovation(k - begin, &o);
+                }
                 if gyro_lost {
                     assert!(!o.message.valid);
                 }
@@ -134,6 +202,9 @@ fn run_cell<const SCORE: bool>(cfg: &Config, seed: u64, driver: Driver, cell: Ce
                 if o.message.valid {
                     assert!(now - filter.fused.unwrap() <= 12 * T && o.bound_udeg <= 15000);
                     let err = score::pointing(o.message.value.attitude, p.q).1;
+                    if k >= begin {
+                        m.record.knowledge(k, gap, err, o.bound_udeg);
+                    }
                     m.knowledge = m.knowledge.max(err);
                     if gap {
                         m.gap_error = m.gap_error.max(err);
@@ -166,7 +237,6 @@ fn run_cell<const SCORE: bool>(cfg: &Config, seed: u64, driver: Driver, cell: Ce
                 })
         };
         let r = Motion::Constant(0.001).at(now);
-        let feedback = p.h.map(|x| x + scale * src.feedback.draw(1e-4));
         let input = Input {
             now,
             hold: if k == 400 { 0 } else { T },
@@ -190,6 +260,16 @@ fn run_cell<const SCORE: bool>(cfg: &Config, seed: u64, driver: Driver, cell: Ce
             )
             .unwrap();
         if SCORE {
+            if TRACE {
+                m.record.tick(
+                    p,
+                    Row {
+                        input,
+                        decision: d,
+                        command,
+                    },
+                );
+            }
             physics.tick(
                 cfg,
                 p,
@@ -236,6 +316,9 @@ fn run_cell<const SCORE: bool>(cfg: &Config, seed: u64, driver: Driver, cell: Ce
         p.hold(cfg, command.limited, 0.5, 2, observe);
         if SCORE {
             for i in 0..N {
+                if impulse[i] != 0. && p.h[i].abs() == cfg.spec().wheels[i].capacity_nms {
+                    m.record.stops += 1;
+                }
                 assert!((p.h[i] - before[i] - impulse[i]).abs() <= 1e-15);
             }
         }
@@ -274,23 +357,7 @@ fn comparisons() {
     let model = crate::support::Case::load("acquisition_6");
     let wheels = model.wheels();
     let cfg = model.config(&wheels).unwrap();
-    for cell in [
-        Fresh,
-        Ten,
-        Twenty,
-        Early,
-        Delay(300_000_000, 0),
-        Delay(1_500_000_000, 0),
-        Delay(300_000_000, 10),
-        Delay(1_500_000_000, 10),
-        Offset(0.),
-        Offset(1e-5),
-        Offset(3e-5),
-        Gyro,
-        Both,
-        Reset,
-        Step,
-    ] {
+    for cell in NOMINAL.into_iter().chain([Step]) {
         let mut paired = Vec::new();
         for driver in [Floor, Reuse, Spatial, Wide, Mekf] {
             if driver == Wide && cell != Ten || driver == Floor && cell != Fresh {
@@ -352,13 +419,25 @@ fn loop_cost() {
     let model = crate::support::Case::load("acquisition_6");
     let wheels = model.wheels();
     let cfg = model.config(&wheels).unwrap();
-    let mut values: [Vec<f64>; 2] = Default::default();
+    let mut values: [Vec<f64>; 4] = Default::default();
     for round in 0..8 {
-        for j in 0..2 {
-            let i = (j + round) % 2;
+        for j in 0..4 {
+            let i = if round % 2 == 0 { j } else { 3 - j };
             let start = Instant::now();
             for seed in seeds() {
-                black_box(run_cell::<false>(&cfg, seed, [Reuse, Mekf][i], Fresh));
+                let check = [
+                    Check::Baseline,
+                    Check::Baseline,
+                    Check::Momentum,
+                    Check::Dual,
+                ][i];
+                black_box(simulate::<false, false>(
+                    &cfg,
+                    seed,
+                    if i == 0 { Reuse } else { Mekf },
+                    Fresh,
+                    check,
+                ));
             }
             let time = start.elapsed().as_secs_f64() * 1e9 / (401 * COUNT) as f64;
             if round > 0 {
