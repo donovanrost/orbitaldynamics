@@ -60,6 +60,7 @@ There is no prediction, jitter model or queue contention.
 The [frozen acquisition model](../test/fixtures/dynamics_baseline/acquisition_6.json)
 has diagonal locked inertia (12, 14, 10) kg m², four tetrahedral axes,
 0.2 N m s capacity, 0.04 N m rating and a speed-dependent torque curve.
+The test plant rejects any nonzero off-diagonal inertia entry.
 Natural frequency is 0.2 rad/s and damping ratio is one. Start at rest
 2° about (1, 2, −2)/3 with momenta (0.01, −0.02, 0.03, −0.04) N m s.
 Track a rotation from identity about (2, −1, 2)/3 at 0.001 rad/s for 300 s.
@@ -88,7 +89,8 @@ commands and trajectory match a direct truth driver bitwise at every tick.
 The [evaluator](../native/control/tests/closed_loop/sim/score.rs) requires
 inertial R(q)(Jω + Ah) drift ≤ 10⁻¹⁰ N m s, squared norm defect ≤ 10⁻¹²,
 no capacity excess, and per-hold Δh matching achieved impulse to 10⁻¹⁵ N m s.
-It checks applied reaction plus Au and the reaction change plus A times
+Inertial momentum provides an independent physics check. For consistency
+it also checks applied reaction plus Au and the reaction change plus A times
 the achieved-minus-limited torque within 10⁻¹⁵ N m per segment. Unchanged
 torques require identical reaction bits. Worst observed momentum drift
 was 4.90 × 10⁻¹² N m s including the stress case.
@@ -111,8 +113,32 @@ tick. The controller drives a past attitude toward today's reference.
 
 Noisy zero-delay RMS was 0.002987° against 0.02°. All ten cases retained
 at least 0.11187 N m s margin against 0.1 required, without momentum clips.
-The scripted faults and moderate slews returned within the same noisy
-limits within 120 s of resumption. These tests give no general delay margin.
+The startup fault script ends before scoring begins. It and the two moderate
+slews met the noisy limits from 120 s onward.
+
+### Outages during settled tracking
+
+Drop estimates starting at 180 s. The caller uses the 179 s estimate twice,
+suppresses from 182 s, then coasts through the first good tick. Coast peak
+includes the state at command resumption. Return time measures the first
+sample back at or below the 120–179 s peak (0.004484° for this seed).
+
+| Noisy gap | Resume | Coast peak | Settled peak / RMS | Return after resume |
+| --- | ---: | ---: | ---: | ---: |
+| 6 s | 187 s | 0.041980° | 0.048823° / 0.011286° | 19 s |
+| 10 s | 191 s | 0.071347° | 0.075897° / 0.018087° | 21 s |
+
+Both recovered within 120 s. The 10 s negative control **exceeded the
+0.05° continuous pointing limit**. Without noise its coast peak was still
+0.067218°. The reference advances while the estimate is frozen. The two
+commands before suppression accelerate the body along the slew axis.
+At 182 s the clean error was 0.005728° and the excess axial rate was about
+0.00012 rad/s. Maintaining that excess for nine seconds alone adds about
+0.062°, accounting for most of the drift. These observations apply to one
+seed and outage placement. Feedforward hold, rate damping and retaining the
+last command remain unevaluated policy alternatives for integration review.
+
+### Saturation
 
 | Initial offset | Plant rating (N m) | Rating / curve / momentum clips | Stops by wheel | Excess feedback ticks |
 | --- | --- | --- | --- | ---: |

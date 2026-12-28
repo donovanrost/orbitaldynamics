@@ -44,7 +44,7 @@ fn trial(s: Scenario) -> (Score, Vec<Row>) {
     let wheels = model.wheels();
     let cfg = model.config(&wheels).unwrap();
     let (score, tape) = run::<false, true>(&cfg, s, 4);
-    if score.settled > 0 {
+    if !score.errors.is_empty() {
         println!(
             concat!(
                 "angle {} noise {} delay {} gain {} peak {:.8} rms {:.8} ",
@@ -422,5 +422,58 @@ fn isolated_invalid_deliveries() {
             .collect();
         assert_eq!(suppressed.len(), 1);
         assert_eq!(suppressed[0].decision.causes, cause);
+    }
+}
+
+#[test]
+fn settled_outage() {
+    fn gap<const END: usize>(k: usize, input: &mut Input) {
+        if (180..END).contains(&k) {
+            input.estimate = None;
+        }
+    }
+    for (end, noisy) in [(186, true), (190, true), (190, false)] {
+        let (score, tape) = trial(Scenario {
+            noisy,
+            inject: if end == 186 { gap::<186> } else { gap::<190> },
+            ..Scenario::default()
+        });
+        for (k, row) in tape.iter().enumerate() {
+            let expected = if (182..end).contains(&k) {
+                (Mode::Suppressed, STALE_ESTIMATE)
+            } else if k == end {
+                (Mode::Recovering, 0)
+            } else {
+                (Mode::Active, 0)
+            };
+            assert_eq!(
+                (row.decision.mode, row.decision.causes),
+                expected,
+                "tick {k}"
+            );
+        }
+        // Include the state at resumption before the new torque takes effect.
+        let resume = end + 1 - 120;
+        let peak = |values: &[f64]| values.iter().copied().fold(0., f64::max);
+        let before = peak(&score.errors[..180 - 120]);
+        let coast = peak(&score.errors[182 - 120..=resume]);
+        let recovery = score.errors[resume..].iter().position(|&x| x <= before);
+        println!("pre-gap peak {before:.8} coast peak {coast:.8} return after {recovery:?} s");
+        if !noisy {
+            // Compare coast drift with a constant excess rate along the slew axis.
+            let [x, y, z] = score.trajectory[182].1;
+            let excess = (2. * x - y + 2. * z) / 3. - 1e-3;
+            println!(
+                "clean coast entry {:.8} deg, excess {excess:.8} rad/s, linear drift {:.8} deg",
+                score.errors[182 - 120],
+                (9. * excess).to_degrees()
+            );
+        }
+        if noisy {
+            // The ten-second negative control loses continuous pointing.
+            assert_eq!(score.peak <= 0.05, end == 186);
+            assert!(score.rms() <= 0.02);
+            assert!(recovery.is_some_and(|seconds| seconds <= 120));
+        }
     }
 }

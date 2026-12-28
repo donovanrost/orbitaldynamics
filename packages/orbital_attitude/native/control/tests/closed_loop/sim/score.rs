@@ -29,7 +29,7 @@ pub struct Score {
     pub residual: f64,
     pub peak: f64,
     pub squared: f64,
-    pub settled: usize,
+    pub errors: Vec<f64>,
     pub delay_error: f64,
     pub clips: [usize; 3],
     pub mismatch: usize,
@@ -37,6 +37,14 @@ pub struct Score {
 }
 impl Score {
     pub(super) fn new(cfg: &Config, p: Plant) -> Self {
+        for (i, row) in cfg.spec().inertia_kg_m2.iter().enumerate() {
+            for (j, value) in row.iter().enumerate() {
+                assert!(
+                    i == j || *value == 0.,
+                    "test plant requires principal body axes"
+                );
+            }
+        }
         Self {
             initial: momentum(cfg, p),
             margin: f64::INFINITY,
@@ -73,7 +81,7 @@ impl Score {
             assert!(angle.is_finite());
             self.peak = self.peak.max(angle);
             self.squared += angle * angle;
-            self.settled += 1;
+            self.errors.push(angle);
             if s.latency > 0 {
                 // The true attitude must lead, not trail, the current reference.
                 assert!(w * (x * r.rate[0] + y * r.rate[1] + z * r.rate[2]) > 0.);
@@ -122,6 +130,6 @@ impl Score {
         }
     }
     pub fn rms(&self) -> f64 {
-        (self.squared / self.settled as f64).sqrt()
+        (self.squared / self.errors.len() as f64).sqrt()
     }
 }

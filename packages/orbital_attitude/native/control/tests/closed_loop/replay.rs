@@ -1,7 +1,6 @@
 //! One hex word per scalar. No model time, plant state, or PRNG in replay.
 use super::{policy::*, Row};
 use orbital_attitude_control::*;
-use std::array::from_fn;
 
 fn floats(values: &[f64], out: &mut Vec<u64>) {
     out.extend(values.iter().map(|v| v.to_bits()));
@@ -30,37 +29,49 @@ fn encode(input: Input) -> Vec<u64> {
 
 struct Reader<'a>(&'a [u64]);
 impl Reader<'_> {
-    fn take(&mut self) -> u64 {
-        let (word, rest) = self.0.split_first().unwrap();
+    fn take(&mut self) -> Option<u64> {
+        let (word, rest) = self.0.split_first()?;
         self.0 = rest;
-        *word
+        Some(*word)
     }
-    fn vector<const M: usize>(&mut self) -> [f64; M] {
-        from_fn(|_| f64::from_bits(self.take()))
+    fn vector<const M: usize>(&mut self) -> Option<[f64; M]> {
+        let (words, rest) = self.0.split_first_chunk::<M>()?;
+        self.0 = rest;
+        Some(words.map(f64::from_bits))
     }
-    fn read<V>(&mut self, value: impl FnOnce(&mut Self) -> V) -> Option<Message<V>> {
-        (self.take() != 0).then(|| Message {
-            sample: self.take(),
-            arrival: self.take(),
-            valid: self.take() != 0,
-            value: value(self),
-        })
-    }
-    fn input(&mut self) -> Input {
-        Input {
-            now: self.take(),
-            hold: self.take(),
-            estimate: self.read(|r| Estimate {
-                attitude: r.vector(),
-                body_rate: r.vector(),
-            }),
-            feedback: self.read(|r| r.vector()),
-            reference: self.read(|r| Reference {
-                attitude: r.vector(),
-                rate: r.vector(),
-                acceleration: r.vector(),
-            }),
+    fn read<V>(
+        &mut self,
+        value: impl FnOnce(&mut Self) -> Option<V>,
+    ) -> Option<Option<Message<V>>> {
+        if self.take()? == 0 {
+            return Some(None);
         }
+        Some(Some(Message {
+            sample: self.take()?,
+            arrival: self.take()?,
+            valid: self.take()? != 0,
+            value: value(self)?,
+        }))
+    }
+    fn input(&mut self) -> Option<Input> {
+        Some(Input {
+            now: self.take()?,
+            hold: self.take()?,
+            estimate: self.read(|r| {
+                Some(Estimate {
+                    attitude: r.vector()?,
+                    body_rate: r.vector()?,
+                })
+            })?,
+            feedback: self.read(|r| r.vector())?,
+            reference: self.read(|r| {
+                Some(Reference {
+                    attitude: r.vector()?,
+                    rate: r.vector()?,
+                    acceleration: r.vector()?,
+                })
+            })?,
+        })
     }
 }
 
@@ -125,7 +136,9 @@ pub fn replay(cfg: &Config, tape: &[Vec<u64>]) -> Result<(), String> {
     let mut stage = [Staged::default(); N];
     for (k, words) in tape.iter().enumerate() {
         let mut reader = Reader(words);
-        let input = reader.input();
+        let input = reader
+            .input()
+            .ok_or_else(|| format!("tick {k}: missing input words"))?;
         let decision = caller
             .tick(cfg, &input, &mut command, &mut stage)
             .map_err(|e| format!("tick {k}: {e:?}"))?;
@@ -137,14 +150,18 @@ pub fn replay(cfg: &Config, tape: &[Vec<u64>]) -> Result<(), String> {
         .into_iter()
         .enumerate()
         {
-            let expected = reader.take();
+            let expected = reader.take().ok_or_else(|| {
+                format!("tick {k}: missing output words at {name} (word {index})")
+            })?;
             if actual != expected {
                 return Err(format!(
                     "tick {k} {name} (word {index}) expected {expected:016x} actual {actual:016x}"
                 ));
             }
         }
-        assert!(reader.0.is_empty());
+        if !reader.0.is_empty() {
+            return Err(format!("tick {k}: {} trailing words", reader.0.len()));
+        }
     }
     Ok(())
 }
@@ -164,15 +181,24 @@ fn frozen_inbox() {
         .collect();
     assert_eq!(tape.len(), 81);
     replay(&cfg, &tape).unwrap();
+    for size in [1, tape[7].len() - 1, tape[7].len() + 1] {
+        let mut corrupt = tape.clone();
+        corrupt[7].resize(size, 0);
+        let error = replay(&cfg, &corrupt).unwrap_err();
+        assert!(
+            error.starts_with("tick 7:") && error.contains("words"),
+            "{error}"
+        );
+    }
     // Change a rate in the first delivered estimate, leaving its timing intact.
-    let mut input = Reader(&tape[1]).input();
+    let mut input = Reader(&tape[1]).input().unwrap();
     input.estimate.as_mut().unwrap().value.body_rate[0] += 0.01;
     let changed = encode(input);
     tape[1][..changed.len()].copy_from_slice(&changed);
     assert!(replay(&cfg, &tape)
         .unwrap_err()
         .starts_with("tick 1 command"));
-    let index = encode(Reader(&tape[0]).input()).len();
+    let index = encode(Reader(&tape[0]).input().unwrap()).len();
     tape[0][index] ^= 1;
     assert!(replay(&cfg, &tape).unwrap_err().starts_with("tick 0 mode"));
 }
