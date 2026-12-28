@@ -274,13 +274,15 @@ x86-64 Rust 1.100 reproduced the representative bytes and summaries
 from the identical force inputs.
 
 On an arm64 M1 Pro with Rust 1.101, the first shared layout added
-18.08 ns/tick to G in paired medians. Pass the generated reference
-directly, keep indications local, assemble the full tick only at
-assessment and borrow playback outputs. Across seven alternating
-pre-change and final binary pairs the median difference was
+18.08 ns/tick to G in paired medians. The revised walk passes the
+generated reference directly, keeps indications local, assembles the
+full tick only at assessment and borrows playback outputs. Across
+seven alternating pre-change and final binary pairs the median
+difference was
 −7.19 ns/tick (range −17.18 to −6.07). The median unchanged G walk
-was 374.89 ns/tick before and 367.70 after. In the final common executable the paired G and
-disturbed medians were 374.77 and 375.22 ns/tick respectively
+was 374.89 ns/tick before and 367.70 after. In the final common
+executable the paired G and disturbed medians were 374.77 and
+375.22 ns/tick respectively
 (median paired difference +.45). Fixed playback measured 118–121 ns
 against about 126 initially. The new preflight took 2.667–2.709 µs,
 assessment medians 7.875–8 µs. One of 896 exceeded 20 µs at 24.042 µs
@@ -297,8 +299,8 @@ Cold field construction and host replay frames were 8,256 and
 24,256 B. Keep decoding and initialization off constrained stacks.
 Plant-only medians for eight steps were 437 ns/s unloaded and
 1,393 ns/s with the moderate A environment. The grid and representative
-checks took 27.509 s. Median block cost was .964 ms per scored history. Including the later
-normal-bias diagnostic took 29.462 s.
+checks took 27.509 s. Median block cost was .964 ms per scored history.
+Including the later normal-bias diagnostic took 29.462 s.
 
 ### Reproduction
 
