@@ -59,9 +59,26 @@ defmodule Orbital.Conjunction.CaraProducerTest do
 
         # These solved-for terms are not inputs to the encounter-plane calculation.
         strict =
-          b |> String.replace("-0.048677", "0.048677") |> String.replace("-0.000001", "0.000001")
+          Enum.reduce(msg.deviations, String.split(b, "\n"), fn %{line: n, supplied: "-" <> v},
+                                                                lines ->
+            List.update_at(lines, n - 1, &String.replace(&1, "-" <> v, v, global: false))
+          end)
+          |> Enum.join("\n")
 
         assert {:ok, baseline} = Cdm.decode(strict)
+        {first, second} = msg.objects
+
+        positive =
+          Map.new(first.additional, fn
+            {key, value} when key in ["CD_AREA_OVER_MASS", "SEDR"] -> {key, -value}
+            pair -> pair
+          end)
+
+        assert baseline === %{
+                 msg
+                 | objects: {%{first | additional: positive}, second},
+                   deviations: []
+               }
 
         assert {:ok, expected} =
                  Orbital.Conjunction.Cdm.assess(baseline, radius_km: row["radius_km"])
