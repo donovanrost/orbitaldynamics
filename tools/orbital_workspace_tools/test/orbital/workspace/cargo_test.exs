@@ -273,6 +273,18 @@ defmodule Orbital.Workspace.CargoTest do
       TestPlan.select(root, projects, source).entries |> Enum.map(& &1.name)
     end
 
+    replay = "packages/orbital_bench/native/observation"
+
+    for path <- ["src/main.rs", "fixtures/input.bin"] do
+      names = select.({:files, [Path.join(replay, path)]})
+      assert [:cargo, :orbital_bench, :orbital_dynamics] -- names == []
+      refute :orbital_attitude in names
+    end
+
+    for {from, to} <- TestPlan.cargo_edges(), from == replay do
+      assert :orbital_bench in TestPlan.cargo_owners([to])
+    end
+
     tag = "packages/orbital_foundation/native/estimate_tag/src/lib.rs"
     names = select.({:files, [tag]})
 

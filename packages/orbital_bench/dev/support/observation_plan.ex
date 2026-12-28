@@ -1,0 +1,55 @@
+defmodule Orbital.Bench.ObservationPlan do
+  @moduledoc false
+  alias Orbital.Foundation.Epoch
+  alias Orbital.Resources.{ShadowFrame, ShadowStudy}
+
+  @second 1_000_000_000
+  @start 820_929_600
+
+  defp gps(seconds) do
+    %{seconds: s, femtoseconds: 0} = Epoch.new!(@start + seconds, :utc) |> Epoch.convert!(:gps)
+    s * @second
+  end
+
+  def row(second) do
+    {rows, _} = ShadowStudy.load()
+    base = Enum.find(rows, &(&1["id"] == "nominal"))
+    origin = gps(0)
+    now = gps(second) - origin
+
+    windows =
+      for {key, t} <- [{"not_before", 290}, {"start", 360}, {"end", 390}, {"expiry", 400}],
+          into: %{},
+          do: {key, gps(t) - origin}
+
+    # Explicit simulated measurements, independent of the evaluator's true resources.
+    view =
+      %{
+        "mode" => "nominal",
+        "payload" => true,
+        "approval" => ["approved", "approved"],
+        "floor" => 7,
+        "suppressed" => false,
+        "conditions" => "clear",
+        "now" => [now, now],
+        "horizon" => 420 * @second,
+        "battery" => [49000, 51000],
+        "recorder" => [49_000_000, 51_000_000],
+        "pointing" => nil
+      }
+
+    %{
+      base
+      | "grant" => Map.merge(base["grant"], windows),
+        "view" => view,
+        "samples" => Map.new(ShadowStudy.channels(), &{&1, now - @second}),
+        "truth" => Map.put(base["truth"], "now", now),
+        "gate" => if(second < 360, do: "defer", else: "execute")
+    }
+  end
+
+  def bytes do
+    <<gps(0)::little-signed-64, ShadowFrame.encode(row(300))::binary,
+      ShadowFrame.encode(row(360))::binary>>
+  end
+end

@@ -7,6 +7,16 @@ name = "orbital_attitude_control"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_bench_observation"
+version = "0.1.0"
+dependencies = [
+ "orbital_attitude_control",
+ "orbital_estimation_navigation",
+ "orbital_foundation_estimate_tag",
+ "orbital_resources_shadow_observation",
+]
+
+[[package]]
 name = "orbital_estimation_navigation"
 version = "0.1.0"
 dependencies = [

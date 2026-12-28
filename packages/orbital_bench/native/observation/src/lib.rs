@@ -1,0 +1,338 @@
+//! Fixed synchronous observation experiment. The caller owns delivery and the plant.
+#![no_std]
+#![forbid(unsafe_code)]
+
+use control::{Config, Wheel};
+use tag::{Quality, Scenario, ScenarioEpoch, Source, TagV1};
+
+pub const SECOND: u64 = 1_000_000_000;
+pub const END: usize = 370;
+
+const fn wheel(axis: [f64; 3], allocation: [f64; 3]) -> Wheel<'static> {
+    Wheel {
+        axis,
+        allocation,
+        capacity_nms: 0.2,
+        rated_nm: 0.02,
+        rotor_kg_m2: 0.,
+        curve: &[],
+    }
+}
+const X: [f64; 3] = [1., 0., 0.];
+const Y: [f64; 3] = [0., 1., 0.];
+const Z: [f64; 3] = [0., 0., 1.];
+const WHEELS: [Wheel; 4] = [
+    wheel(X, X),
+    wheel(Y, Y),
+    wheel(Z, [0., 0., 0.5]),
+    wheel(Z, [0., 0., 0.5]),
+];
+
+#[derive(Clone, Copy)]
+pub struct Tick {
+    // Feedback and reference are synchronous, stamped by now.
+    pub now: u64,
+    pub attitude: TagV1<Scenario>,
+    pub arrival: u64,
+    pub bound_udeg: u64,
+    pub estimate: control::Estimate,
+    pub feedback: [f64; 4],
+    pub reference: control::Reference,
+}
+
+#[derive(Default, Clone, Copy, Debug)]
+pub struct Command {
+    pub body: [f64; 3],
+    pub reaction: [f64; 3],
+    pub requested: [f64; 4],
+    pub limited: [f64; 4],
+    pub clips: [control::Clips; 4],
+}
+
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[repr(u8)]
+pub enum Mode {
+    Active,
+    Terminal,
+    Stale,
+    Invalid,
+}
+
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[repr(u8)]
+pub enum Coverage {
+    Covered,
+    Uncovered,
+    Invalid,
+}
+
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[repr(u8)]
+pub enum IntegrationError {
+    EpochRange = 1,
+    GpsOverflow,
+    Time,
+    Prior,
+    Control,
+}
+
+pub struct Output {
+    pub mode: Mode,
+    pub command: Command,
+    pub navigation: Option<(nav::Report, nav::Estimate, TagV1<Scenario>)>,
+    pub assessment: Option<(Coverage, shadow::Decision)>,
+}
+
+pub struct Observation<S> {
+    epoch: ScenarioEpoch,
+    next: usize,
+    config: Config<'static>,
+    orbit: nav::Navigator<S>,
+    scratch: nav::Scratch,
+    stage: [control::Staged; 4],
+}
+
+impl<S: nav::Sqrt> Observation<S> {
+    pub fn new(epoch: ScenarioEpoch, prior: &nav::Prior) -> Result<Self, IntegrationError> {
+        let mut orbit = nav::Navigator::gnss_minute();
+        orbit
+            .initialize(prior)
+            .map_err(|_| IntegrationError::Prior)?;
+        let tag = epoch.map(orbit.tag()).ok_or(IntegrationError::EpochRange)?;
+        if tag.sample != Scenario(0) {
+            return Err(IntegrationError::Time);
+        }
+        let config = Config::new(
+            control::Spec {
+                inertia_kg_m2: [[5., 0., 0.], [0., 5., 0.], [0., 0., 5.]],
+                period_s: 1.,
+                gains: Some(control::Gains {
+                    omega_n: 0.1,
+                    zeta: 0.8,
+                }),
+                wheels: &WHEELS,
+            },
+            control::Capacity {
+                wheels: 4,
+                curve_points: 0,
+            },
+        )
+        .expect("fixed wheel model");
+        Ok(Self {
+            epoch,
+            next: 0,
+            config,
+            orbit,
+            scratch: nav::Scratch::default(),
+            stage: Default::default(),
+        })
+    }
+
+    /// Consume one ordered sample. An error ends the replay; discard this caller.
+    pub fn step(
+        &mut self,
+        t: &Tick,
+        fix: Option<&nav::Fix>,
+        request: Option<&shadow::Frame>,
+    ) -> Result<Output, IntegrationError> {
+        use IntegrationError::*;
+        let k = self.next;
+        if k > END
+            || t.now != k as u64 * SECOND
+            || t.attitude.sample.0 > t.arrival
+            || t.arrival > t.now
+            || t.attitude.source != Source::ReferenceStandIn
+            || (!k.is_multiple_of(60) || k == 0) && fix.is_some()
+        {
+            return Err(Time);
+        }
+        // Never turn a failed time conversion into absence.
+        let gps = self
+            .epoch
+            .0
+            .0
+            .checked_add_unsigned(t.now)
+            .ok_or(GpsOverflow)?;
+        let navigation = if k.is_multiple_of(60) {
+            let report = if k == 0 {
+                self.orbit.estimate().unwrap().outcome
+            } else {
+                self.orbit.step(gps, fix, &mut self.scratch)
+            };
+            let mapped = self.epoch.map(self.orbit.tag()).ok_or(EpochRange)?;
+            Some((report, *self.orbit.estimate().unwrap(), mapped))
+        } else {
+            None
+        };
+
+        let mut c = Command::default();
+        let mode = if t.attitude.quality != Quality::Valid {
+            Mode::Invalid
+        } else if t.attitude.sample.0 != t.now || !t.attitude.covers(Scenario(t.now)) {
+            Mode::Stale
+        } else {
+            let held = control::Held {
+                command_nm: &mut c.body,
+                predicted_reaction_nm: &mut c.reaction,
+                requested_nm: &mut c.requested,
+                limited_nm: &mut c.limited,
+                clips: &mut c.clips,
+                trace: None,
+            };
+            let interval = control::Interval {
+                elapsed_s: if k == 0 { 0. } else { 1. },
+                hold_s: if k == END { 0. } else { 1. },
+            };
+            match control::prepare(
+                &self.config,
+                &t.estimate,
+                control::Demand::Track(&t.reference),
+                &t.feedback,
+                interval,
+                held,
+            )
+            .and_then(|p| p.evaluate(&mut self.stage))
+            {
+                Ok(o) => match o.status {
+                    control::Status::Terminal => Mode::Terminal,
+                    _ => Mode::Active,
+                },
+                Err(control::TickError::EstimateAttitude | control::TickError::BodyRate) => {
+                    Mode::Invalid
+                }
+                Err(_) => return Err(Control),
+            }
+        };
+        let assessment = if let Some(frame) = request {
+            let orbit = self.epoch.map(self.orbit.tag()).ok_or(EpochRange)?;
+            let (coverage, frame) = compose(*frame, t, mode, orbit)?;
+            Some((coverage, shadow::decide(&shadow::prepare(&frame))))
+        } else {
+            None
+        };
+        self.next += 1;
+        Ok(Output {
+            mode,
+            command: c,
+            navigation,
+            assessment,
+        })
+    }
+}
+
+// Offsets in the resources SHDW v1 contract. Only pointing and conditions are composed.
+fn compose(
+    mut f: shadow::Frame,
+    t: &Tick,
+    mode: Mode,
+    orbit: TagV1<Scenario>,
+) -> Result<(Coverage, shadow::Frame), IntegrationError> {
+    const POINT: usize = 672 + 2 * 32;
+    const CONDITIONS: usize = 672 + 8 * 32;
+    const QUALITY: usize = 984;
+    const SOURCE: usize = 993;
+    let word = |at: usize| u64::from_le_bytes(f[at..at + 8].try_into().unwrap());
+    let (lo, hi, through) = (
+        Scenario(word(504)),
+        Scenario(word(512)),
+        word(CONDITIONS + 16),
+    );
+    if lo.0 != t.now || hi < lo {
+        return Err(IntegrationError::Time);
+    }
+    let coverage = if orbit.quality != Quality::Valid {
+        Coverage::Invalid
+    } else if orbit.covers(lo) && orbit.covers(hi) {
+        Coverage::Covered
+    } else {
+        Coverage::Uncovered
+    };
+    if coverage == Coverage::Covered {
+        f[CONDITIONS + 16..CONDITIONS + 24]
+            .copy_from_slice(&through.min(orbit.valid_through.0).to_le_bytes());
+    } else if f[QUALITY + 8] == Quality::Valid as u8 {
+        f[QUALITY + 8] = Quality::Invalid as u8;
+    }
+    f[SOURCE + 8] = Source::ReferenceStandIn as u8;
+    for (dest, x) in f[POINT..POINT + 32].as_chunks_mut::<8>().0.iter_mut().zip([
+        t.attitude.sample.0,
+        t.arrival,
+        t.attitude.valid_through.0,
+        0,
+    ]) {
+        dest.copy_from_slice(&x.to_le_bytes());
+    }
+    f[976..984].copy_from_slice(&t.bound_udeg.to_le_bytes());
+    f[SOURCE + 2] = t.attitude.source as u8;
+    f[QUALITY + 2] = if matches!(mode, Mode::Active | Mode::Terminal) && t.attitude.covers(hi) {
+        Quality::Valid
+    } else {
+        Quality::Invalid
+    } as u8;
+    Ok((coverage, f))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn composition_only_restricts_conditions() {
+        let now = 360 * SECOND;
+        let tag = TagV1 {
+            sample: Scenario(now),
+            valid_through: Scenario(now),
+            quality: Quality::Valid,
+            source: Source::ReferenceStandIn,
+        };
+        let t = Tick {
+            now,
+            attitude: tag,
+            arrival: now,
+            bound_udeg: 50,
+            estimate: control::Estimate {
+                attitude: [1., 0., 0., 0.],
+                body_rate: [0.; 3],
+            },
+            feedback: [0.; 4],
+            reference: [1., 0., 0., 0., 0., 0., 0., 0., 0., 0.].into(),
+        };
+        let plan = include_bytes!("../fixtures/plan.bin");
+        let mut frame: shadow::Frame = plan[8 + shadow::SIZE..].try_into().unwrap();
+        for quality in 0..=2 {
+            for value in 0..=2 {
+                frame[992] = quality;
+                frame[952] = value;
+                for end in [now - 1, now, now + 1] {
+                    let orbit = TagV1 {
+                        source: Source::RecordedEstimate,
+                        valid_through: Scenario(end),
+                        ..tag
+                    };
+                    let (_, out) = compose(frame, &t, Mode::Active, orbit).unwrap();
+                    assert_eq!(
+                        out[992],
+                        if end < now && quality == 2 {
+                            1
+                        } else {
+                            quality
+                        }
+                    );
+                    assert_eq!(out[928..944], frame[928..944]);
+                    assert_eq!(out[952..960], frame[952..960]);
+                    assert_eq!(
+                        out[944..952],
+                        if end < now { u64::MAX } else { end }.to_le_bytes()
+                    );
+                    let d = shadow::decide(&shadow::prepare(&out));
+                    let bit = if quality != 2 || end < now {
+                        13
+                    } else {
+                        [27, 18, 19][value as usize]
+                    };
+                    assert_eq!(d.reasons, 1 << bit);
+                }
+            }
+        }
+    }
+}

@@ -48,23 +48,30 @@ defmodule Orbital.Workspace.TestPlan do
     {"docs/", :orbital_dynamics}
   ]
 
+  @observation "packages/orbital_bench/native/observation"
   @control "packages/orbital_attitude/native/control"
   @navigation "packages/orbital_estimation/native/navigation"
   @shadow "packages/orbital_resources/native/shadow_observation"
   @tag_crate "packages/orbital_foundation/native/estimate_tag"
   @cargo_members %{
+    @observation => :orbital_bench,
     @control => :orbital_attitude,
     @navigation => :orbital_estimation,
     @shadow => :orbital_resources,
     @tag_crate => :orbital_foundation
   }
   @cargo_edges [
+    {@observation, @control},
+    {@observation, @navigation},
+    {@observation, @tag_crate},
+    {@observation, @shadow},
+
     {@navigation, @tag_crate},
     {@shadow, @tag_crate},
     {"packages/orbital_attitude/native/dynamics", @control},
     {"packages/orbital_attitude/native/control_target", @control}
   ]
-  @entry_points [@control, @navigation, @shadow]
+  @entry_points [@observation, @control, @navigation, @shadow]
   @cargo_inputs %{
     "packages/orbital_resources/test/fixtures/shadow_observation" => @shadow,
     "packages/orbital_attitude/test/fixtures/dynamics_baseline" => @control,
