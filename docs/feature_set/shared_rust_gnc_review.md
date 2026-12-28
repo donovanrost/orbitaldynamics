@@ -39,7 +39,9 @@ across math profiles. A missed gate leaves the existing path in place.
 ## Guidance
 
 The [bounded host study](../../packages/orbital_bench/dev/guidance.md#results-and-decision)
-passed the geometry and cost screens. Keep the observation unchanged
+passed the geometry and cost screens and establishes a concrete per-tick
+derivative requirement for [navigation review](#orbit-navigation).
+Navigation remains on hold pending a separate decision. Keep the observation unchanged
 until navigation can supply synchronous derivatives and the integration
 gaps are reviewed.
 

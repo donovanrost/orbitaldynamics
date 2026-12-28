@@ -31,6 +31,9 @@ reference or a failure without a row.
   speed ≤ 1°/s and acceleration ≤ 0.1°/s² with 1e−14 SI roundoff.
   Precompute axis and signed scalars. Left multiply the phase pose by
   the rotation through ω₀τ + ατ²/2. No interpolation or extrapolation.
+- **Clarification after the first comparison.** A table ending at rest
+  reports the stationary pose with zero rate and acceleration at its
+  included endpoint. Phase evaluation supplies the left braking limit.
 - Use synthetic recorded estimate stand-ins, never truth. Kepler elements
   a = 7200 km, e = 0.03, inclination 0.7, node 0.4, periapsis argument
   0.3 and initial mean anomaly 0.8 rad, μ = 398600.4418 km³/s².
@@ -99,7 +102,9 @@ test apparatus and system math internals. No ground savings claim.
 **No-go for the recorded observation.** The host evaluator passed the
 registered screens. The [navigator](../../orbital_estimation/docs/navigation_step.md)
 currently supplies minute-grid position and velocity. It cannot provide
-the derivative stream exercised here. Review a synchronous navigation
+the derivative stream exercised here. This concrete per-tick derivative
+requirement meets a [criterion for navigation review](../../../docs/feature_set/shared_rust_gnc_review.md#orbit-navigation).
+Navigation remains on hold pending a separate decision. Review a synchronous navigation
 output at every required nadir epoch (1 s ticks, including the first and
 last, and exact requested diagnostic times). Require J2000 r, v, a and
 jerk from one consistent model, sample = now, valid quality, recorded
@@ -163,6 +168,9 @@ walks were as follows. Timer overhead is included.
 | Hold | 17 | 26.94, 24.53, 24.53, 24.53, 24.53 |
 | Motion | 217 | 62.02, 50.31, 42.82, 37.25, 33.02 |
 | Nadir | 82 | 67.57, 60.98, 55.39, 55.39, 51.32 |
+
+Motion medians fell from 62 to 33 ns/sample across runs. Use the full
+range when comparing host measurements.
 
 Zero allocator calls. Table 760 B, result 104 B. The cost executable's
 Table::sample reserved 400 B (0x190). On the exercised paths the axis,
