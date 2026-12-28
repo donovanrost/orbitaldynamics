@@ -552,6 +552,15 @@ fn cells(nom: Cell) -> Vec<(&'static str, Cell)> {
 }
 
 pub(super) fn matched(dir: Option<String>) {
+    // Independent, contiguous seed blocks for cross-profile emulation.
+    let seeds = match std::env::var("MATCHED_SLICE") {
+        Ok(value) => {
+            let i = value.parse::<u64>().unwrap();
+            assert!(i < 8 && dir.is_none());
+            i * 32..(i + 1) * 32
+        }
+        Err(_) => 0..256,
+    };
     if dir.is_none() {
         println!(
             "{HEADER} design damping permissive acquired enabled reset_valid reset_active gap_k gap_grant gap_rate valid_holds rate_miss pose_miss settled rate ratio_w300 ratio_v300 ratio_e300 ratio_w360 ratio_v360 ratio_e360 first_window first_drift lag_miss"
@@ -591,7 +600,7 @@ pub(super) fn matched(dir: Option<String>) {
                     fs::write(format!("{stem}.out"), r.output).unwrap();
                 }
             } else {
-                for seed in 0..256 {
+                for seed in seeds.clone() {
                     for paired in [false, true] {
                         let r = run(c, seed, paired);
                         r.recurrence.report(name, seed, paired, Some((arm, false)));
@@ -746,4 +755,21 @@ fn fault_changes_delivery_and_step_only() {
             );
         }
     }
+}
+
+#[test]
+fn damping_never_uses_cached_momentum() {
+    let mut tape = Sensors::decode(include_bytes!("../fixtures/nominal-input.bin")).unwrap();
+    tape.trial.damping = true;
+    tape.rows[300].wheel = None;
+    tape.rows[360].wheel = tape.rows[359].wheel;
+    tape.walk(|s| {
+        if let Some((_, decision)) = s.output.assessment {
+            assert!(s.estimate.message.valid);
+            assert_eq!(s.output.mode, Mode::Suppressed);
+            assert_eq!(s.output.command.limited, [0.; 4]);
+            assert_eq!(decision.unknown & 4, 4);
+        }
+    })
+    .unwrap();
 }

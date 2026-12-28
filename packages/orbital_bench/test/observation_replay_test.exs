@@ -321,6 +321,33 @@ defmodule Orbital.Bench.ObservationReplayTest do
     assert File.read!(path) == IO.iodata_to_binary(rows)
   end
 
+  defp matched(pools, dir) do
+    rows = File.read!(Path.join(@fixture, "matched.sha256")) |> String.split("\n", trim: true)
+
+    ids =
+      for design <- ~w(L S),
+          scenario <- ~w(nominal primary350 reset),
+          arm <- 0..1,
+          do: "matched-#{design}-#{scenario}-#{arm}"
+
+    assert Enum.map(rows, &hd(String.split(&1))) == ids
+
+    for row <- rows do
+      [id, input_hash, output_hash] = String.split(row)
+      path = Path.join(dir, id)
+      input = File.read!(path <> ".in")
+      expected = File.read!(path <> ".out")
+      assert Base.encode16(:crypto.hash(:sha256, input), case: :lower) == input_hash
+      assert Base.encode16(:crypto.hash(:sha256, expected), case: :lower) == output_hash
+      assert Replay.standalone("nominal", path <> ".in") == expected
+      report = Replay.recorded(pools, input, expected, lanes: 1, chunk: 1)
+      assert report.status == :complete
+      assert MapSet.new(report.rows, & &1.worker) == MapSet.new(pools, &node/1)
+      digest = Replay.digest(expected)
+      assert Enum.all?(report.rows, &(&1.digest == digest))
+    end
+  end
+
   defp candidates(pools) do
     for scenario <- ~w(nominal step), arm <- ~w(single pair) do
       id = "#{scenario}-#{arm}"
@@ -382,6 +409,7 @@ defmodule Orbital.Bench.ObservationReplayTest do
     AttitudeBaseline.with_workers(kind, fn pools ->
       moving(pools, dir)
       candidates(pools)
+      matched(pools, dir)
       recordings(pools, dir, kind)
 
       for opts <- [[lanes: 1, chunk: 1], [lanes: 2, chunk: 2, order: {:shuffle, 42}]] do

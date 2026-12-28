@@ -36,6 +36,7 @@ defmodule Orbital.Bench.ObservationReplay do
     recorder = Path.join(Path.dirname(binary()), "observation_record")
     {_, 0} = System.cmd(recorder, [dir])
     {_, 0} = System.cmd(recorder, ["nadir", dir])
+    {_, 0} = System.cmd(recorder, ["matched", dir])
   end
 
   def standalone(name), do: standalone(name, fixture("input"))

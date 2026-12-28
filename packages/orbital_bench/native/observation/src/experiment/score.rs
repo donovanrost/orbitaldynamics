@@ -349,3 +349,49 @@ impl Score {
         self.alarms == 0
     }
 }
+
+#[test]
+fn nominal_availability_does_not_establish_bias_coverage() {
+    let nominal = Cell {
+        trial: Trial {
+            design: Design::LowNoise,
+            damping: true,
+            reset: false,
+        },
+        tracker: LOW.tracker,
+        arw: LOW.arw,
+        gm: LOW.gm,
+        walk: 0.03,
+        onset: 360,
+        ..NOM
+    };
+    for (name, cell) in cells(nominal) {
+        if !matches!(
+            name,
+            "nominal" | "alignment+" | "reset" | "common350" | "primary350"
+        ) {
+            continue;
+        }
+        let r = run(cell, 0, true);
+        let s = r.score;
+        assert_ne!(r.recurrence.decision[1], shadow::Outcome::Execute as usize);
+        assert_eq!(s.k, r.recurrence.k);
+        assert_eq!(s.drift, r.recurrence.drift);
+        assert_eq!(s.ake, r.recurrence.ake);
+        assert_eq!(
+            s.decision[1] == shadow::Outcome::Execute as usize,
+            matches!(name, "nominal" | "alignment+" | "reset")
+        );
+        match name {
+            "nominal" => {
+                assert_eq!(s.windows, [0; 3]);
+                assert_eq!((s.drift_checks, s.drift_miss), (2, 0));
+                assert!(s.forecast.settled && s.ake[1] <= s.k[1] as f64);
+            }
+            "alignment+" => assert!(!s.ape && s.ake[1] > 15000. && s.windows[0] > 0),
+            "reset" => assert_eq!(s.acquired[2..], [Some(2); 2]),
+            "common350" => assert_eq!((s.exposure, s.alarms, s.drift_miss), (12, 0, 9)),
+            _ => assert_eq!((s.exposure, s.delay), (0, Some(0))),
+        }
+    }
+}

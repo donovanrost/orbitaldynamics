@@ -170,6 +170,31 @@ impl<S: nav::Sqrt + mekf::Sqrt> Candidate<S> {
             sim: Observation::new(epoch, prior, Precision::Like)?,
         })
     }
+    #[cold]
+    #[inline(never)]
+    fn reset_sensors(&mut self) {
+        self.filter = mekf::Filter::new(self.trial.design.config::<S>());
+        if let Some(pair) = &mut self.pair {
+            pair.reset();
+        }
+    }
+
+    #[inline(never)]
+    fn forecast(&self, tick: &Tick) -> Forecast {
+        let project = |settled| {
+            Forecast::new::<S>(self.filter.current(), tick.bound_udeg, self.trial, settled)
+        };
+        if matches!(self.trial.design, Design::Tracker | Design::LowNoise)
+            && tracking::small_command(self.previous)
+        {
+            let local = project(true);
+            if tracking::settled::<S>(tick, &local) {
+                return local;
+            }
+        }
+        project(false)
+    }
+
     pub fn fused(&self) -> Option<u64> {
         self.filter.fused()
     }
@@ -181,10 +206,7 @@ impl<S: nav::Sqrt + mekf::Sqrt> Candidate<S> {
     ) -> Result<Sample, IntegrationError> {
         let p = input.packet;
         if self.trial.reset && p.now == 300 * SECOND {
-            self.filter = mekf::Filter::new(self.trial.design.config::<S>());
-            if let Some(pair) = &mut self.pair {
-                pair.reset();
-            }
+            self.reset_sensors();
         }
         let (mut estimate, paired) = if let Some(pair) = &mut self.pair {
             pair.tick(&mut self.filter, p, input.second)
@@ -219,25 +241,26 @@ impl<S: nav::Sqrt + mekf::Sqrt> Candidate<S> {
             reference: [1., 0., 0., 0., 0., 0., 0., 0., 0., 0.].into(),
         };
         let forecast = if frame.is_some() {
-            let forecast = |settled| {
-                Forecast::new::<S>(self.filter.current(), tick.bound_udeg, self.trial, settled)
-            };
-            if matches!(self.trial.design, Design::Tracker | Design::LowNoise)
-                && tracking::small_command(self.previous)
-            {
-                let local = forecast(true);
-                if tracking::settled::<S>(&tick, &local) {
-                    local
-                } else {
-                    forecast(false)
-                }
-            } else {
-                forecast(false)
-            }
+            self.forecast(&tick)
         } else {
             Forecast::default()
         };
-        let output = self.sim.advance(&tick, fix, frame, Some(&forecast))?;
+        // The damping comparison uses the wheel sum at the start of
+        // every hold. A cached sample cannot establish this premise.
+        let require_current =
+            self.trial.damping || matches!(self.trial.design, Design::Tracker | Design::LowNoise);
+        let guided = !require_current
+            || input
+                .wheel
+                .is_some_and(|w| w.sample == now && w.arrival == now);
+        let navigation = self.sim.navigate(&tick, fix, true)?;
+        let output = self.sim.finish(
+            &tick,
+            navigation,
+            frame,
+            Tracking::Fixed(Some(&forecast)),
+            guided,
+        )?;
         self.previous = output.command.limited;
         Ok(Sample {
             estimate,

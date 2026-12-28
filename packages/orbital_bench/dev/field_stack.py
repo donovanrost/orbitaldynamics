@@ -53,6 +53,7 @@ def depth(name):
         else:
             assert any(s in target for s in (
                 "panicking", "unwrap_failed", "slice_index_fail",
+                "stub for: _memmove", "stub for: _memset_pattern16",
                 "stub for: _memcpy", "stub for: _bzero", "stub for: _memcmp"
             )), target
     total, path = max(children, default=(0, []))
@@ -62,6 +63,21 @@ def depth(name):
 def one(pattern):
     (name,) = [s for s in functions if re.search(pattern, s)]
     return name
+
+
+if sys.argv[2:] == ["matched"]:
+    for symbol in ["Candidate.*4stepB", "tracking8evidence", "Filter.*4tickB", "PairMonitor4tick"]:
+        total, path = depth(one(symbol))
+        print(symbol, "linked", total)
+        for size, name in path:
+            print(size, name)
+            assert size <= 8192
+    assert frame(one("tracking8evidence")) <= 1024
+    for symbol in ["Sensors5drive", "Sensors6replay", "Sensors6decode", "Candidate.*3newB"]:
+        size = frame(one(symbol))
+        print("host", symbol, size)
+        assert size <= 8192
+    sys.exit(0)
 
 
 total, path = depth(one("6moving.*9Augmented.*4step"))

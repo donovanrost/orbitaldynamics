@@ -34,7 +34,16 @@ def summarize(name, rows):
     print(name, end="")
     gates = {key: interval(key) for key in
              ("covered360", "knowledge360", "tracking360", "ape")}
-    gates["availability"] = interval("execute", total("eligible"))
+    if "permissive" in rows[0]:
+        good = total("execute") - total("permissive")
+        size = total("eligible")
+        lo, hi = wilson(good, size)
+        print(f" eligible executes={good}/{size} [{lo:.4f},{hi:.4f}]", end="")
+        gates["availability"] = lo >= .95
+        gates["safe"] = not total("permissive")
+        gates["resolved"] = not (total("unresolved") or total("ambiguous"))
+    else:
+        gates["availability"] = interval("execute", total("eligible"))
     if not total("execute"):
         print(" no permissive opportunity", end="")
     print()
@@ -67,6 +76,24 @@ def summarize(name, rows):
     if valid:
         keys = ["x", "wt", "growth"] + [f"d{i}" for i in range(11)]
         print(" median terms and drift", [median(r[k] for r in valid) for k in keys])
+    if "permissive" in rows[0]:
+        print(" exposure and assumptions", {k: total(k) for k in (
+            "gap_k", "gap_grant", "valid_holds", "rate_miss", "pose_miss",
+            "settled", "lag_miss", "permissive")})
+        print(" peak gap rate error", max(r["gap_rate"] for r in rows))
+        print(" first failures", {key: next(((r["seed"], r[key]) for r in rows
+              if r[key] != skip), None) for key, skip in (
+              ("first_window", 999), ("first_drift", 999), ("permissive", 0))})
+        print(" median/p95/max", {k: (median(r[k] for r in rows), p95(k),
+              max(r[k] for r in rows)) for k in
+              ("acquired", "enabled", "reset_valid", "reset_active", "recovered", "active")})
+        for epoch in ("300", "360"):
+            sample = [r for r in rows if r["covered"+epoch]]
+            if sample:
+                print(" sampled ratios median/max", epoch, {
+                    key: (median(r[key+epoch] for r in sample)/1e6,
+                          max(r[key+epoch] for r in sample)/1e6)
+                    for key in ("ratio_w", "ratio_v", "ratio_e")})
     return gates
 
 
@@ -74,15 +101,30 @@ def main():
     cells = defaultdict(list)
     for row in csv.DictReader(sys.stdin, delimiter=" "):
         cell = row.pop("cell")
-        cells[row.pop("paired"), cell].append({k: int(v) for k, v in row.items()})
-    for arm in ("0", "1"):
-        print("Paired", arm)
+        group = row.pop("design", ""), row.pop("damping", ""), row.pop("paired")
+        cells[group, cell].append({k: int(v) for k, v in row.items()})
+    for arm in sorted({a for a, _ in cells}):
+        design, damping, paired = arm
+        print("Design", design, "damping", damping, "paired", paired)
         results = {c: summarize(c, rows) for (a, c), rows in cells.items() if a == arm}
+        if design:
+            assert len(results) == (46 if design == "L" else 45)
+            failures = {k: [name for name, gates in results.items() if gates[k] is False]
+                        for k in ("angle", "speed", "safe", "resolved")}
+            print("failed stress gates", failures)
+            nominal = all(results["nominal"].values())
+            drift = all(results[c]["drift_miss"] for c in ("dropout", "delayed_dropout"))
+            print("nominal", nominal, "dropout", drift, "stress", not any(failures.values()))
         for key in results["nominal"]:
             changes = []
             for low in [c for c in results if c.endswith("-")] + ["period"]:
                 levels = (["nominal", "period2", "period4"] if low == "period"
                           else [low, "nominal", low[:-1]+"+"])
+                if ((design in ("S", "L") and low in ("white-", "alignment-", "spatial-"))
+                        or (design == "L" and low in ("gm-", "arw-"))):
+                    levels[:2] = reversed(levels[:2])
+                if design == "L" and low == "walk-":
+                    levels.insert(2, "walk-mid")
                 for a, b in zip(levels, levels[1:]):
                     x, y = results[a][key], results[b][key]
                     if x != y:

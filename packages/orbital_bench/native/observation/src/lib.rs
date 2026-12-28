@@ -163,18 +163,8 @@ impl<S: nav::Sqrt> Observation<S> {
         fix: Option<&nav::Fix>,
         request: Option<&mut shadow::Frame>,
     ) -> Result<Output, IntegrationError> {
-        self.advance(t, fix, request, None)
-    }
-    #[inline]
-    fn advance(
-        &mut self,
-        t: &Tick,
-        fix: Option<&nav::Fix>,
-        request: Option<&mut shadow::Frame>,
-        forecast: Option<&candidate::Forecast>,
-    ) -> Result<Output, IntegrationError> {
-        let navigation = self.navigate(t, fix, forecast.is_some())?;
-        self.finish(t, navigation, request, Tracking::Fixed(forecast), true)
+        let navigation = self.navigate(t, fix, false)?;
+        self.finish(t, navigation, request, Tracking::Fixed(None), true)
     }
 }
 
