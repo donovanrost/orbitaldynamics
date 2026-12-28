@@ -82,7 +82,7 @@ fn fault(nom: Cell, onset: usize, step: [f64; 2], late: bool) -> Cell {
         late,
         loss: 20,
         delay: 0,
-        ..NOM
+        ..nom
     }
 }
 
@@ -723,4 +723,27 @@ fn acquisition() {
         "first valid and active in s: {} {} {}",
         times[127], times[243], times[255]
     );
+}
+
+#[test]
+fn fault_changes_delivery_and_step_only() {
+    let nom = Cell {
+        arw: LOW.arw,
+        tracker: LOW.tracker,
+        trial: Trial {
+            design: Design::LowNoise,
+            damping: true,
+            reset: false,
+        },
+        ..NOM
+    };
+    for (name, c) in cells(nom) {
+        if c.step != [0.; 2] {
+            assert_eq!(c.trial.selector(), nom.trial.selector(), "{name}");
+            assert_eq!(
+                (c.arw, c.tracker, c.delay, c.loss),
+                (nom.arw, nom.tracker, 0, 20)
+            );
+        }
+    }
 }
