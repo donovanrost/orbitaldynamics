@@ -35,8 +35,8 @@ each numerical threshold. Report separate coverage and alarm masks.
 
 | Test | Alarm | Assigned roles |
 | --- | --- | --- |
-| R0 | Absolute change in A minus u, taken in magnitude, exceeds 2δ | Stop, loss |
-| R1b | Magnitude of B change minus u exceeds 2δB | Stop, loss |
+| R0 | Magnitude of (A change − u), exceeds 2δ | Stop, loss |
+| R1b | Magnitude of (B change − u) exceeds 2δB | Stop, loss |
 | R1x | Simultaneous absolute A−B difference exceeds δ+δB | Bias only |
 | D1 | Absolute difference of current-derived impulse and u exceeds ε × 1 s | Stop, loss |
 | D2 | Drive reports outward inhibition during the hold | Stop only |
@@ -124,3 +124,157 @@ Every undisturbed seed avoided stops and gave the same anchor at 4 s.
 At m = 0.5, 1.5 and 3, respectively 0, 57 and 62 of 64 runs cut.
 The registered extension to **m = 6** gave 64/64. Keep all four levels
 and use 6 for the paired high-kick cells.
+
+## Results and decision
+
+**Go to a host recovery-policy review for the precise combination only.
+No-go for adoption.** The assumed exact drive flag carried the stop
+decision. The precise rotor residual caught both loss paths and the
+cross-check met the bias deadline. The like combination missed four
+bias deadlines. No single channel passed. Keep the baseline policy.
+
+**Complete X torque loss broke pointing.** On both paths all 64 seeds
+still recommended execution at 360 s with true error 72.045–72.069°.
+None settled. The supplied estimate tracked the actual orientation
+accurately. The shadow check evaluates knowledge and never compares that
+orientation to the requested reference. An independent angle check on the
+recorded estimate reproduced this failure. Test a reference-relative
+tracking veto, including uncertainty through collection, before using
+these recommendations. Every other run stayed within 0.05° at decision
+and through collection.
+
+### Stops and coverage
+
+Stress control, the three larger kicks and both biased high kicks gave
+370 physical entries, 752 cut episodes and 1,729 cut holds per precision.
+All were covered. Counts below give same-wheel indications. The interval
+is Wilson 95% for episode detection. The delay ranks include misses (∞).
+
+| Test | Tick 1 | Tick 2 | Missed | Detection interval (%) | Median / p95 / max | Cuts hit | Entries hit |
+| --- | ---: | ---: | ---: | --- | --- | ---: | ---: |
+| R0 both | 0 | 0 | 752 | 0–0.51 | ∞ / ∞ / ∞ | 0 | 0 |
+| R1b like | 39 | 29 | 684 | 7.20–11.31 | ∞ / ∞ / ∞ | 113 | 17 |
+| R1b precise | 573 | 77 | 102 | 83.80–88.70 | 1 / ∞ / ∞ | 1,383 | 279 |
+| D1 like | 114 | 56 | 582 | 19.76–25.73 | ∞ / ∞ / ∞ | 260 | 51 |
+| D1 precise | 586 | 59 | 107 | 83.09–88.09 | 1 / ∞ / ∞ | 1,384 | 286 |
+| D2 both | 752 | 0 | 0 | 99.49–100 | 1 / 1 / 1 | 1,729 | 370 |
+
+A repeated cut while parked can start another episode after an intact
+hold. In all sixteen stress cells together, R0 missed 4,498 covered
+cuts and lacked 48. R1b saw all 4,546 opportunities and detected 249
+like or 3,519 precise. D1 detected 554 or 3,578 of 4,502 covered.
+D2 caught all 4,502 but missed 44 cuts during packet loss or delay.
+Of 2,382 episodes it caught 2,366 on tick one. All 16 misses lacked
+coverage. R0 lacked 18 episodes. R1b detected 224 or 2,108 episodes
+and D1 detected 490 or 2,027.
+
+The stuck-off flag missed all 166 high-kick episodes despite apparent
+coverage. Stuck on, it raised 23,488 non-cut alarms. Losing B hid 63
+episodes from R1b. Clock rejection suppressed control, changing the
+trajectory. All 150 remaining episodes were covered after clock return.
+Require independent status health and timing evidence before relying on D2.
+
+### Loss, bias and false alarms
+
+Both residuals caught every gain loss on the first nonzero hold (delay
+1/1/1). Current caught every drive loss then and missed every rotor
+loss (∞/∞/∞). No gain-only trial reached capacity. For like and precise
+respectively, R1b and D1 fired together on 29,809 and 35,030 drive-loss
+holds and zero rotor-loss holds. With rotor loss alone R1b fired 30,635
+and 35,668 times. These would all be false stop indications. R0 fired
+30,647 times on each loss path. D1 alone cannot identify blocked torque.
+
+R1x delay in ticks and successes in the first 30 samples follow.
+For ±5δ all 64 seeds at each sign alarmed at onset at both precisions.
+
+| A bias | Like median / p95 / max | Like by deadline | Precise median / p95 / max | Precise by deadline |
+| --- | --- | ---: | --- | ---: |
+| −δ | 4 / 25 / 39 | 62 | 1 / 4 / 5 | 64 |
+| +δ | 4 / 26 / 67 | 62 | 1 / 5 / 8 | 64 |
+| −0.5δ | 23 / 85 / 256 | 36 | 2 / 9 / 11 | 64 |
+| +0.5δ | 22 / 96 / 126 | 40 | 2 / 13 / 23 | 64 |
+
+Wilson 95% intervals for 36, 40, 62 and 64 of 64 are 44.09–67.71%,
+50.25–73.33%, 89.30–99.14% and 94.34–100%. Bias alone produced no
+excess in the masked band. With the high kick, negative and positive
+half-band biases gave 314 and 1,145 such readings. Precise R1x flagged
+0 and 35 on those exact samples. Like flagged none. Timely detection
+somewhere in a run cannot certify a particular reading. A B-only step
+also triggered both R1x and R1b immediately in every seed. Two sensors
+cannot isolate the faulty unit.
+
+Each test had zero clean alarms in 3,569,694 eligible in-spec intervals
+(Wilson upper 0.000108%). During the six bias-only cells R0 raised 151
+non-cut alarms and R1x raised 54,311 like or 77,498 precise. No other
+test fired. With bounds widened by 25% and no kick there were 94,720
+eligible intervals per test. The table gives alarms and Wilson 95% limits.
+Common prefixes, reused seeds and overlapping intervals make these
+descriptive comparisons only.
+
+| Test | Alarms | Rate (%) | Interval (%) |
+| --- | ---: | ---: | --- |
+| R0 | 3,772 | 3.98 | 3.86–4.11 |
+| R1b | 3,801 | 4.01 | 3.89–4.14 |
+| R1x like | 3,736 | 3.94 | 3.82–4.07 |
+| R1x precise | 11,315 | 11.95 | 11.74–12.15 |
+| D1 | 19,009 | 20.07 | 19.81–20.32 |
+| D2 | 0 | 0 | 0–0.0041 |
+
+### Verification and cost
+
+All 7,296 regenerated runs replayed exactly in process. Peak inertial
+momentum drift stayed below 3.81e−12 N m s. Doubling substeps preserved
+the discrete checks, detection counts and settling on all representatives.
+Removing the added fields and restoring the original version bytes
+reproduced all 32 prior input and output digest pairs at each precision.
+All 114 seed-zero pairs matched standalone and on both placement schedules
+locally and on two loopback workers. Rust 1.91 and 1.100 debug and release
+agreed. An emulated x86-64 Linux release regenerated the same pairs and
+axial fixtures. The executable had no plant symbols. File and Port modes
+matched with network and truth-file access denied.
+
+Apple M1 Pro, arm64, Rust 1.101 release. Seven ABBA repetitions with five
+warmed batch medians per invocation. Values are median and range of
+invocation medians in ns/tick. The loaded pair uses stress control seed
+zero. Baselines use the preceding tape format on the same trajectory.
+
+| Walk | Before | After | Added | Decode through encode after |
+| --- | --- | --- | ---: | ---: |
+| Axial | 131.85 (131.85–132.08) | 136.23 (136.23–136.23) | 4.38 | 103.48 µs |
+| Loaded | 129.83 (129.83–129.94) | 137.91 (137.91–142.18) | 8.08 | 70.17 µs |
+
+Zero portable allocations. State rose from 2,240 to 2,360 B. With messages
+and scratch the caller used 7,016 B. Rust 1.100 release prologues reserved
+2,368 B for step and 7,056 B for replay, excluding nested frames. Recording
+with verification took 451 µs median, 594 µs maximum. Grid time was 3.70 s.
+Each placement ran four replicas per representative, 456 jobs. Rates use
+summed dispatch time including handshake. ETF counts cover four replicas
+excluding distribution framing.
+
+| Placement, lanes × chunk | Cases/s | Job / result bytes |
+| --- | ---: | ---: |
+| Local 1 × 1 | 267 | 698792 / 229292 |
+| Local 2 × 2 shuffled | 510 | 349398 / 229292 |
+| Two peers 1 × 1 | 370 | 698868 / 229292 |
+| Two peers 2 × 2 shuffled | 421 | 349436 / 229292 |
+
+### Reproduction
+
+From the root, use the [observation commands](observation.md#reproduce-from-the-repository-root)
+for placement and the axial probe. For the full grid and loaded probe run
+
+```sh
+cargo run --release --locked --offline --bin observation_record -- approach
+dir=$(mktemp -d)
+WHEEL_GRID=1 cargo run --release --locked --offline --bin observation_record -- "$dir" > "$dir/grid"
+OBSERVATION_INPUT="$dir/Like-stop-control.in" OBSERVATION_TIME=1 cargo test --release --locked --offline --test observation_cost
+```
+
+The [recorder](../native/observation/src/study.rs) prints the original
+row and first divergences plus one sense row per test in registration
+order from zero. Sum counts per cell. Subtract one- and two-tick hits
+from episodes for misses. R1x coincidences never receive stop credit.
+Other counts all non-cut alarms. Latency and opportunity 371 denote
+censoring. Joint rows give the X alarm mask (R0 low bit) and frequency
+during active faults, restricted to nonzero holds for gain loss. The
+[digests](../native/observation/fixtures/wheels.sha256) cover both files.

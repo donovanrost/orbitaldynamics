@@ -12,7 +12,7 @@ Dev/test-only package: constellation assessment, maintenance-work and service-wo
 
 See the [distributed attitude trial](dev/attitude_trial.md) for local, loopback and Linux bridge reproduction.
 
-See the [recorded observation](dev/observation.md) for offline replay, ground checks and worker comparisons.
+See the [recorded observation](dev/observation.md) for offline replay, ground checks and worker comparisons. The [wheel sensing study](dev/wheel_sensing.md) compares passive fault indications on the same replay path.
 
 ## Workspace dependencies
 

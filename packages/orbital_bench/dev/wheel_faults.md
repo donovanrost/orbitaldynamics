@@ -153,7 +153,7 @@ low by ε and commands ε outward, a subsequent exact reading gives zero
 residual despite rejection of the entire impulse by the plant. Constant
 bias can also cancel. The gross jump control did raise an alarm.
 
-Compare two candidates with independent timestamps and fault injection.
+The [follow-up comparison](wheel_sensing.md#results-and-decision) tests independent sensing.
 A second rotor speed sensor could tighten the headroom estimate.
 Drive current or an at-limit indication could reveal loss of delivered torque. Compare missed stops, false alarms and detection
 delay under bias, dropout, common clock faults and torque loss, including
@@ -235,7 +235,8 @@ and both first differences separately for every seed. Replay versus
 each recording has no difference.
 
 From the root, use a fresh temporary directory. Without WHEEL_GRID the
-recorder emits only the 32 representatives. The row header gives field
+recorder now emits the 32 original representatives and additional
+[wheel sensing cells](wheel_sensing.md), each at two precisions. The row header gives field
 order. The final three values are maximum absolute wheel error, minimum
 headroom (infinite without exposure) and count of same-wheel errors
 above headroom, all restricted to exposed holds. Settle values greater than 310 indicate right censoring. Times
