@@ -1,0 +1,187 @@
+# Closed-loop attitude trial
+
+The [integration test](../native/control/tests/closed_loop.rs) drives the
+[portable step](tick_contract.md) from simulated estimates and wheel feedback.
+With ideal measurements it reproduces direct tracking bit for bit on the same
+test plant. **Coasting on bad feedback can prevent reacquisition at wheel
+capacity.** The last case below preserves a failure at 65°.
+
+This host experiment supplies estimates. It does not estimate attitude from
+raw observations, qualify a flight policy or change ground propagation.
+
+## Measurement boundary
+
+The [simulator](../native/control/tests/closed_loop/sim/mod.rs) owns truth,
+sensors, delivery and actuators. Only that module and its children can inspect
+plant fields. The [caller](../native/control/tests/closed_loop/policy.rs)
+borrows immutable configuration and receives a copyable inbox, caller time
+and hold, fixed state, command storage and four staging slots. It uses only
+core operations and the dependency-free controller. The controller receives
+the selected attitude, body rate, axial momenta, current reference, elapsed
+and hold seconds through the existing preparation API. Neither the caller
+nor the controller receives a plant, a clock or a sensor callback.
+
+A tick starts at k seconds on a continuous relative clock. Tags are unsigned
+nanoseconds. Differences are checked before conversion to seconds. Each
+channel delivers at most one message with a sample time (validity epoch),
+arrival time, validity flag and value. The caller applies these rules.
+
+1. Require sample ≤ arrival ≤ now. A violation suppresses this tick and
+   discards the offending delivery. A regressing caller clock returns an error.
+2. Cache the newest estimate and wheel sample separately. Discard and report
+   earlier or duplicate samples. Age is now minus sample time, inclusive
+   through 2 s. A dropped packet can leave a usable measurement, and the
+   controller recomputes a command from it. Guidance must arrive for exactly
+   this tick.
+3. A newer invalid delivery replaces its predecessor. Require a true sender
+   flag and all [sample checks](tick_contract.md#preparing-and-consuming-a-sample),
+   including finite components, squared quaternion norm within 2 × 10⁻¹²
+   of one and feedback within capacity. No repairs. To identify simultaneous
+   faults the caller can repeat preparation with neutral values for rejected
+   channels. A nonempty cause mask prevents evaluation with these values.
+4. Command immediately on the first usable tick. After a fault during
+   tracking, suppress until the second consecutive usable tick. A fault
+   during recovery restarts the count. Suppression publishes zero torque
+   for the hold, so wheels coast. Normal commands last one second except for
+   the final partial hold. A terminal zero hold leaves command storage intact.
+   Structural and arithmetic errors return before committing caller state
+   or command.
+
+The script checks exact transitions. For example, missing estimates at
+10–11 s are bridged. A gap at 15–18 s suppresses at 17–18 s, recovers at
+19 s and resumes at 20 s. Invalid data at 38 and 40 s interrupt recovery.
+Separate tests cover simultaneous faults and ages of 2 s and 2 s + 1 ns
+using an off-grid sample. A fixed sensor latency of 0.3 or 1.5 s delivers at
+the next eligible tick, one or two ticks late. The reference stays current.
+There is no prediction, jitter model or queue contention.
+
+## Model and checks
+
+The [frozen acquisition model](../test/fixtures/dynamics_baseline/acquisition_6.json)
+has diagonal locked inertia (12, 14, 10) kg m², four tetrahedral axes,
+0.2 N m s capacity, 0.04 N m rating and a speed-dependent torque curve.
+Natural frequency is 0.2 rad/s and damping ratio is one. Start at rest
+2° about (1, 2, −2)/3 with momenta (0.01, −0.02, 0.03, −0.04) N m s.
+Track a rotation from identity about (2, −1, 2)/3 at 0.001 rad/s for 300 s.
+
+As in [simpleNav](https://hanspeterschaub.info/basilisk/Documentation/simulation/navigation/simpleNav/simpleNav.html),
+the simulator perturbs navigation outputs. Here the errors are bounded
+uniform draws from [SplitMix64](https://prng.di.unimi.it/splitmix64.c),
+seed 0x510e527fade682d1 for attitude and rate and its bitwise complement
+for feedback. Right multiply truth by normalized [1, δθ/2] with a 20 arcsec
+half-width on each δθ component. Add up to 2 × 10⁻⁵ rad/s per body axis
+and 10⁻⁴ N m s per wheel. There is no drift or bias model.
+
+The independent [plant](../native/control/tests/closed_loop/sim/plant.rs)
+scales limited torque by actuator gain and applies the plant rating.
+Split each hold at every true capacity stop and coast that wheel thereafter.
+For each constant achieved torque vector u, advance h linearly. Integrate
+Jω̇ = −Au − ω × (Jω + Ah) and q̇ = q ⊗ [0, ω]/2 with four classical RK4
+substeps per segment, projecting q after each. No external torque.
+Ground uses a separate adaptive integrator.
+
+The axial stop, coast and braking case agrees with quadratic angle and
+linear rate within 10⁻¹² rad and rad/s. Doubling substeps changes each
+ideal endpoint component by less than 10⁻¹². Ideal decisions, diagnostics,
+commands and trajectory match a direct truth driver bitwise at every tick.
+
+The [evaluator](../native/control/tests/closed_loop/sim/score.rs) requires
+inertial R(q)(Jω + Ah) drift ≤ 10⁻¹⁰ N m s, squared norm defect ≤ 10⁻¹²,
+no capacity excess, and per-hold Δh matching achieved impulse to 10⁻¹⁵ N m s.
+It checks applied reaction plus Au and the reaction change plus A times
+the achieved-minus-limited torque within 10⁻¹⁵ N m per segment. Unchanged
+torques require identical reaction bits. Worst observed momentum drift
+was 4.90 × 10⁻¹² N m s including the stress case.
+
+## Tracking evidence
+
+From 120 s through the terminal observation, score the sign-independent
+angle of reference conjugate times truth using twice atan2 of vector norm
+and absolute scalar. The table gives maxima in degrees. Delayed rows show
+the maximum absolute **deviation from the expected lead**, 0.057296° per
+tick. The controller drives a past attitude toward today's reference.
+
+| Case | Clean | Noisy | Clean limit | Noisy limit |
+| --- | ---: | ---: | ---: | ---: |
+| Ideal delivery | 0.00000270 | 0.006435 | 0.001 | 0.05 |
+| One tick late | 0.00000035 | 0.004607 | 0.001 | 0.05 |
+| Two ticks late | 0.00002799 | 0.006689 | 0.001 | 0.05 |
+| Gain 0.8 | 0.001707 | 0.005306 | 0.02 | 0.05 |
+| Gain 1.2 | 0.001139 | 0.007327 | 0.02 | 0.05 |
+
+Noisy zero-delay RMS was 0.002987° against 0.02°. All ten cases retained
+at least 0.11187 N m s margin against 0.1 required, without momentum clips.
+The scripted faults and moderate slews returned within the same noisy
+limits within 120 s of resumption. These tests give no general delay margin.
+
+| Initial offset | Plant rating (N m) | Rating / curve / momentum clips | Stops by wheel | Excess feedback ticks |
+| --- | --- | --- | --- | ---: |
+| 20° | No extra cap | 11 / 13 / 2 | 0, 0, 1, 1 | 5 |
+| 20° | 0.025 | 11 / 15 / 1 | 0, 0, 0, 1 | 1 |
+| 65° | No extra cap | 69 / 57 / 14 | 3, 0, 4, 4 | 240 |
+
+Stops count nonzero achieved demands ending at capacity. Both 20° cases
+settled below 0.00644° peak. The 65° negative stress control reached
+177.92° peak after 120 s. Physics, exact suppression causes and replay
+remain checked throughout. It is excluded from pointing and recovery claims.
+An exploratory scan with this one seed at 15° through 65° in 5° increments,
+with both ratings, missed the settled peak limit at 35° through 65°
+(14 of 22 runs). This is a sample of initial conditions, not a stability
+boundary. At a stop any outward noise invalidates feedback. Several stops
+can prevent two consecutive good samples. Avoiding noise-driven rejection
+requires true margin at least the feedback half-width. Momentum management
+or a different feedback policy would require separate evaluation.
+
+## Replay and reproduction
+
+From the repository root with Rust 1.91 or later, run
+
+```sh
+cd packages/orbital_attitude/native/control
+export CARGO_TARGET_DIR="$PWD/../../_build/cargo/control"
+cargo test --locked --offline --test closed_loop -- --nocapture --test-threads 1
+cargo test --locked --offline --release --test closed_loop timing -- --ignored --nocapture
+# Intentional regeneration only
+WRITE_CLOSED_LOOP=1 cargo test --locked --offline --test closed_loop mixed_capture
+```
+
+[Replay](../native/control/tests/closed_loop/replay.rs) starts with the same
+immutable model and fresh caller state after the simulator returns. Each
+[capture](../native/control/tests/data/closed_loop.txt) line holds hexadecimal
+words for now, hold, estimate, feedback and reference, followed by expected
+outputs. Messages have a presence word and, when present, sample, arrival,
+validity and binary64 payload bits. Output words cover mode, cause and discard
+masks, body command and prediction, wheel requests, limits, clips and optional
+observation including tracking diagnostics. The frozen 81 observations include
+startup, faults, clips, a half-second hold and terminal observation. Replay
+requires no plant or noise generation. Mutating a rate or mode verifies the
+first divergent tick, field and words. Exact comparison assumes the same
+floating-point profile. Regenerating simulated truth across math libraries
+may change bits.
+
+## Host cost
+
+Apple M1 Pro, Rust 1.100.0, release profile. One warm-up then seven alternating
+runs, median ns/sample (range). The [benchmark](../native/control/tests/closed_loop/sim/bench.rs)
+excludes scoring and capture. Isolated loops use 500,000 samples each.
+
+| Work | Direct | Ideal messages | Noisy messages |
+| --- | ---: | ---: | ---: |
+| Day, 86,400 holds | 391.01 (390–391) | 433.04 (432–435) | 448.55 (448–451) |
+| 1,024 seeded 300 s slews | 386.05 (386–396) | 427.47 (426–433) | 442.50 (442–443) |
+| Sensors and delivery | — | 19.40 (19.29–19.53) | 28.09 (27.99–28.29) |
+
+Active policy cost 136.18 (135.75–136.46) versus 121.28 (121.02–121.60)
+direct, a 14.90 ns difference. Suppression took 23.81 (23.75–23.94).
+An earlier 20.91 ns difference exceeded the 15 ns investigation threshold.
+An inline hint reduced it to 13.94 ns in that comparison, partly because
+direct timing also shifted. The difference depends on the build.
+
+Full ideal/direct ratios were 1.107 and 1.107 on this test plant, noisy/direct
+1.147 and 1.146. Ideal overheads of 42.03 and 41.42 ns were below the
+predeclared 86 ns comparison allowance (about 10% of a ground kernel sample).
+These are host measurements with different physics and workload from the
+[ground baseline](dynamics_baseline.md#candidate-verdict). The release NIF
+hash, scientific digests and input and output sizes matched before and after
+across four local batches each of W1–W4. No target timing or flight
+suitability follows.

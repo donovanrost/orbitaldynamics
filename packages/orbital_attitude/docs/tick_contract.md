@@ -33,6 +33,8 @@ controller. The caller aligns samples, frame and epoch scale before preparation.
 Ground epochs use seconds from J2000 in one scale, with UTC runs split at leap
 seconds. Durations and reference derivatives share that continuous time basis.
 The interface reads no clock and applies no timestamp freshness policy.
+The [closed-loop trial](closed_loop.md) shows a caller that checks delivery
+times, coasts on bad inputs and replays captured messages without a plant.
 
 ## Setup
 
