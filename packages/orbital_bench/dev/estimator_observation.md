@@ -30,7 +30,7 @@ interpretation. No device or population inference. Use
 | Temporal σ, cross / roll arcsec | 1.2 / .8 | 5.8 / 38.4 | 57.6 / 172.8 | Stress, 80% of totals |
 | Alignment bias, cross / roll arcsec | .72 / .48 | 3.48 / 23.04 | 34.56 / 103.68 | Stress, 48% |
 | Low frequency spatial, cross / roll arcsec | .54 / .36 | 2.61 / 17.28 | 25.92 / 77.76 | Stress, 36% |
-| Tracker period s | 1 | 2 | 4 | Stress, grid decimation from several Hz |
+| Tracker period s | 1 | 1 | 4 | Stress, grid decimation from several Hz |
 | Tracker latency s | 0 | .3 | 1.5 | Stress, current and prior delayed trials |
 | Lost tracker seconds from 361 | 0 | 2 | 10 | Stress, short and full collection gaps |
 | Gyro angle random walk °/√h | .005 | .0397 | .17 | Survey span, prior study 21% along interval |
@@ -106,7 +106,7 @@ allocations even in mismatched cells. These are statistical screens.
 ### Scoring and decision
 
 Use seeds 0–255, each sensor row varied separately (vary the three tracker
-components as cross and roll pairs, totals are context), all low, all high,
+components as cross and roll pairs, totals are context), all benign, all adverse,
 and high gyro and tracker noise together at nominal timing. Include the
 original isotropic filter and matched white simulation as a separate
 reference. Report adjacent pass/fail pairs in table order for every gate,
@@ -145,3 +145,30 @@ alternating warmed release medians, propagation/update/two-tick replay
 ns/tick (prior 137.36), zero walk allocations, estimator and monitor
 ≤ 1,536 B, inclusive storage ≤ 16 KiB, each release frame ≤ 8 KiB,
 wire input/output rows ≤ 512/2,048 B. Host screens only.
+
+### Registered clarifications
+
+No faster benign cadence is representable. Sweep periods 1 (nominal), 2
+and 4 s. In table order starting at temporal noise, the coupled points
+are as follows. Tracker entries are cross/roll pairs as above.
+
+| Corner | Temporal, alignment, spatial | Period, delay, loss | ARW, instability, walk | Scale, step, saturation, delay |
+|---|---|---|---|---|
+| Benign | low, low, low | 1, 0, 0 | .005, .03, 0 | 0, 0, .1, 0 |
+| Adverse | high, high, high | 4, 1.5, 10 | .17, 3, 3 | 1000, 10, .05, 10 |
+| Noise adverse | high, high, high | 1, .3, 2 | .17, 3, 3 | 100, 1, .05, 1 |
+
+The isolated .001 rad/s threshold forces saturation below the expected
+acquisition peak (linear second-order response around .0017 rad/s).
+It represents no device range. Faults use nominal settings except zero
+tracker latency, the replacement 20 s outage, steps and stated return delay.
+Count paired alarms and valid samples above .01 rad/s or .011 rad/s²
+per cell. Separate coincident knowledge, drift and containment misses
+from within-basis misses. Elevated scale, quantization and delay challenge
+the allocation. Report nominal and full dropout drift separately.
+
+Malformed or nonfinite observations, old or duplicate fixes, tracker delay
+over 2 s, gyro extra age over 10 ms, saturation, wrong clock, pre-epoch
+samples, series domain failure or missing paired coverage must invalidate
+the candidate, suppress command and mark pointing unknown (at most defer).
+A legal coast remains eligible.
