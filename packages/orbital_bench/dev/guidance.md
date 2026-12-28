@@ -104,7 +104,7 @@ registered screens. The [navigator](../../orbital_estimation/docs/navigation_ste
 currently supplies minute-grid position and velocity. It cannot provide
 the derivative stream exercised here. This concrete per-tick derivative
 requirement meets a [criterion for navigation review](../../../docs/feature_set/shared_rust_gnc_review.md#orbit-navigation).
-Navigation remains on hold pending a separate decision. Review a synchronous navigation
+The [study review](../../../docs/feature_set/shared_rust_gnc_study_review.md#orbit-navigation) now permits testing a synchronous navigation
 output at every required nadir epoch (1 s ticks, including the first and
 last, and exact requested diagnostic times). Require J2000 r, v, a and
 jerk from one consistent model, sample = now, valid quality, recorded
@@ -114,8 +114,8 @@ still-valid old state is insufficient.
 Before integration, bind ground clearance to the actual supplied inputs,
 test a changed orbit at acquisition and reject infeasible joins. Exercise
 the moving reference with regenerated estimates and three-axis wheel
-feedback in closed loop. The current observation's single-axis plant
-cannot demonstrate tracking or braking margins for this maneuver.
+feedback in closed loop. The [three-axis recorder](wheel_faults.md) has yet to demonstrate
+tracking or braking margins for this maneuver.
 
 ### Geometry and status
 

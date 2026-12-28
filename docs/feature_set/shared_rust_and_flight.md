@@ -8,8 +8,9 @@ cases and tested ground rollback.
 
 The [integrated host replay review](shared_rust_gnc_review.md) found agreement
 on one recorded observation across standalone, local and two loopback workers.
-It permits three host studies. Navigation and shadow evaluation stay within
-their tested scope.
+The [subsequent review](shared_rust_gnc_study_review.md) permits a separate
+estimator recording and synchronous orbit queries on the host. Keep the
+recorded baseline and shadow-only decisions.
 
 The local adapter met its paired budgets. Matching builds agreed across BEAM
 placements on one host. Individual full-history memory budgets remain open for
@@ -152,20 +153,20 @@ review validation, artifact compatibility and checkpoint reuse before rollout.
 
 ## Expansion after review
 
-The [observation review](shared_rust_gnc_review.md) permits only the three
-host studies linked below. Each ends with a separate go/no-go decision before
-adoption, integration of a candidate or further expansion. Closing a tracker
-dependency grants no approval. The
+The [dated study review](shared_rust_gnc_study_review.md) defines the evidence
+required for each decision. The two host studies can run independently.
+Each ends with a go/no-go review. Neither a passing study nor closure of a
+tracker dependency authorizes adoption. The
 [follow-on epics](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+label%3Aepic+%22for+shared+Rust+GNC%22+in%3Atitle)
 remain outside pilot completion.
 
-| Area and decision | Evidence and remaining gap | Next permitted work |
+| Area | Decision | Next permitted work |
 | --- | --- | --- |
-| Orbit navigation — **Hold** | [Five-minute holdouts](../../packages/orbital_estimation/docs/navigation_step.md#held-out-replay) and observation replay passed. Correlated fixes produced overconfident estimates. [Ground estimation](../../packages/orbital_estimation/README.md), batch fitting and smoothing stay available. | None. [Reopen](shared_rust_gnc_review.md#orbit-navigation) for sourced receiver trials or a concrete derivative or horizon requirement. |
-| Attitude determination — **Host study** | [Both predictors](../../packages/orbital_attitude/docs/outage_prediction.md#results-and-decision) missed rate and delay limits. The replay still uses supplied estimates. | [Estimate attitude and gyro bias through outages][estimator]. Check validity, uncertainty and reacquisition in a [matched closed loop](shared_rust_gnc_review.md#attitude-determination). |
-| Guidance — **Host study** | Supplied references bypass generation. [Independent checks and a cost plan](shared_rust_gnc_review.md#guidance) now define a bounded experiment. | [Generate hold, slew and nadir references][guidance]. Ground retains route search, optimization, clearance and approval. |
-| Onboard autonomy — **Hold** | [Shadow decisions](../../packages/orbital_resources/docs/shadow_observation.md#host-replay-decision) agreed across observation placements. Physical containment remains unverified. | None. [Reopen](shared_rust_gnc_review.md#onboard-autonomy) with sourced uncertainty and drift bounds. |
-| Integration and fault recovery — **Host study complete** | [Regenerated observation faults](../../packages/orbital_bench/dev/wheel_faults.md#results-and-decision) exposed stale wheel knowledge during active control. The shared-sensor residual missed truncated impulses. | The [independent sensing study](../../packages/orbital_bench/dev/wheel_sensing.md#results-and-decision) supports a conditional host review of the precise rotor and drive flag combination only. Verify tracking and drive indications before any recovery change. Keep the [adapter](../../packages/orbital_attitude/docs/capacity_recovery.md) test-only. Defer unloading and the executive. |
+| Attitude determination | Keep supplied estimates. A one-tick uncertainty radius cannot cover collection. | [Test the estimator in a separate observation][estimator] with a [paired-gyro diagnostic](shared_rust_gnc_study_review.md#attitude-estimation). No standalone monitor integration. |
+| Orbit navigation | Reopen only for the [guidance cadence](shared_rust_gnc_study_review.md#orbit-navigation). Keep the minute filter and its expiry. | [Evaluate synchronous orbit derivatives][derivatives] under independent and correlated errors. |
+| Guidance | Keep supplied references. Ground retains planning, clearance and approval. | [Moving nadir tracking](shared_rust_gnc_study_review.md#moving-nadir) requires a positive derivative review first. |
+| Integration and fault recovery | Retain the three-axis recorder and host latency screen. Hold recovery changes. | [Reopen recovery review](shared_rust_gnc_study_review.md#recovery-and-timing) only with rotor accuracy, independent drive health and tracking evidence. |
+| Onboard autonomy | Hold at shadow replay. The tracking veto covers a fixed hold. | [Reconsider](shared_rust_gnc_study_review.md#shadow-decisions) after knowledge and drift through collection are established. |
 
 Recorded inputs let each approved investigation progress independently. An
 integrated result can claim only the components actually exercised. Compare each
@@ -182,5 +183,5 @@ scheduling, independent fault protection, restart behavior, command authority,
 verification and qualification. No mission target, deadline, readiness level or
 certification is implied by the pilot or follow-on research.
 
-[guidance]: https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Generate+hold%2C+slew+and+nadir+attitude+references+in+a+bounded+host+study%22
-[estimator]: https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Estimate+attitude+and+gyro+bias+through+outages+in+a+bounded+host+study%22
+[estimator]: https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue%20in%3Atitle%20%22Test%20the%20bounded%20attitude%20estimator%20in%20a%20regenerated%20observation%20under%20a%20declared%20sensor%20envelope%22
+[derivatives]: https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue%20in%3Atitle%20%22Supply%20synchronous%20orbit%20derivatives%20at%20control%20ticks%20from%20the%20navigation%20estimate%22

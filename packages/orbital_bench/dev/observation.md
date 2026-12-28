@@ -223,14 +223,14 @@ The first divergent events for exact and lapse are navigation at 120 s,
 expired at 60 s, stale mode at 360 s and header errors for before and
 overflow. Nominal matches all bytes.
 
-The [observation review](../../../docs/feature_set/shared_rust_gnc_review.md) distinguishes permitted studies from longer-term gaps.
+The [study review](../../../docs/feature_set/shared_rust_gnc_study_review.md) distinguishes permitted studies from longer-term gaps.
 
 | Exercised | Stand-in or gap | Next evidence |
 | --- | --- | --- |
 | GNSS filter and tag expiry | One simulated orbit and independent noise | Repeat with correlated receiver errors and independent arcs. |
 | Shared controller | Bounded noisy attitude and feedback | Validate a timestamped estimator under outages and recovery. |
 | Reference tracking | Fixed inertial rows without guidance | The [guidance study](guidance.md#results-and-decision) needs synchronous orbit derivatives and clearance bound to the supplied inputs. |
-| Torque and impulse | [Three-axis stops and feedback faults](wheel_faults.md) | Test independently sensed wheel speed and torque loss. |
+| Torque and impulse | [Three-axis stops and feedback faults](wheel_faults.md) | Verify [rotor accuracy and independent drive health](wheel_sensing.md#results-and-decision) before changing recovery. |
 | Shadow and resource checks | Synthetic grant, sampled conditions, declared loads and tracking envelope | Verify independent reserve veto and drift. Test exact outward rounding before accepting floats. |
 | Local and distributed host replay | No executive, persistent lease protection or hardware | Review clock, restart and authenticated delivery faults separately. Measure stack and latency on a representative target before expansion. |
 
