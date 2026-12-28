@@ -1,5 +1,8 @@
 # Predicting through attitude estimate outages
 
+The [attitude and gyro bias study](attitude_estimation.md#results-and-decision)
+compares these supplied estimates with a filter driven by simulated sensors.
+
 ## Study design
 
 Compare three callers of the [portable step](tick_contract.md) on the

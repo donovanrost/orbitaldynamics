@@ -1,5 +1,8 @@
 # Closed-loop attitude trial
 
+The [attitude and gyro bias study](attitude_estimation.md#results-and-decision)
+compares these supplied estimates with a filter driven by simulated sensors.
+
 The [pilot review](../../../docs/feature_set/shared_rust_pilot_review.md) limits follow-up to separate simulations of estimate prediction and stopped-wheel recovery.
 
 The [integration test](../native/control/tests/closed_loop.rs) drives the

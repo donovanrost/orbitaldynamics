@@ -2,36 +2,27 @@
 
 ## Registered host experiment
 
+Test one multiplicative extended Kalman filter (MEKF) upstream of the
+[closed-loop caller](closed_loop.md#measurement-boundary). A rate gyro and
+an absolute quaternion sensor supply messages. The filter estimates a
+three-component local rotation error and three constant gyro biases.
+Compare against [reuse and spatial prediction](outage_prediction.md).
+The [recorded observation](../../orbital_bench/dev/observation.md) stays unchanged.
 
-This is one host study, test-only, of a single multiplicative EKF (MEKF). It has a 6-state error
-[δθ body rad, δβ rad/s] and is fed by a constant-bias rate gyro and an absolute quaternion sensor
-(tracker solution). The filter is an upstream stage that turns raw sensor packets into the existing
-`Message<Estimate>`. The unchanged `Caller` and controller consume it. The study has four parts: open-loop
-estimator trials, matched closed loops against the reuse (P0) and spatial reference-rate (P2) baselines,
-pointing uncertainty in shadow units (integer microdegrees), and a recorded go/no-go for replacing the
-supplied estimate in the bench observation. There is no promotion, no math-profile promise and no change
-to production code or the observation.
-
-## Placement
-
-`packages/orbital_attitude/native/control/tests/closed_loop/`:
-- the filter is a sibling module of `sim/` (`estimator.rs`). It sees only messages and has no plant
-  access.
-- the sensor model, the split-hold truth and the study live in `sim/`. The scorer alone sees truth.
-
-Attitude owns attitude determination, the controller, the plant, the baselines and the scorer.
-The existing test tree keeps simulator internals private. The change makes no `src/` change, adds no
-Cargo member, edge or dependency, and leaves packages.exs / layers.exs untouched. Existing TestPlan
-selection covers it. The filter module is allocation-free, uses no collections and no I/O, and has
-fixed-size state. It may use host f64 `sqrt` and `sin_cos` (no target abstraction). Any future promotion
-reviews its math under docs/rust.md.
+The [filter](../native/control/tests/closed_loop/estimator.rs) lives alongside
+the [simulation](../native/control/tests/closed_loop/sim/determination/mod.rs)
+in the attitude integration test. Only the simulator and scorer see truth.
+This keeps the plant private and adds no Cargo dependency or public interface.
+The caller owns fixed storage. Host square root and trigonometry imply no
+[target math profile](../../../docs/rust.md).
 
 ## Frozen conventions
 
-- Active Hamilton [w,x,y,z] body→inertial. Body rate in body axes, rad/s. q̇ = ½ q ⊗ [0, ω].
-- Right local error q = q̂ ⊗ δq(δθ) (Solà 2017 table 4, https://arxiv.org/pdf/1711.02508; Markley,
-  "Attitude Error Representations for Kalman Filtering", https://ntrs.nasa.gov/citations/20020060647;
-  Lefferts, Markley & Shuster 1982, JGCD 5(5):417–429, https://ntrs.nasa.gov/citations/19820002204).
+- Active Hamilton [w,x,y,z] body to inertial, body rate in body axes in rad/s.
+  Use q̇ = ½ q ⊗ [0, ω] and right local error q = q̂ ⊗ δq(δθ) in radians.
+  See [Solà, table 4](https://arxiv.org/pdf/1711.02508),
+  [Markley and Bauer](https://ntrs.nasa.gov/citations/20020060647)
+  and [Lefferts, Markley and Shuster](https://ntrs.nasa.gov/citations/19820034231).
 - Unsigned scenario ns. Sample ≤ arrival ≤ now with checked differences, as in the existing caller rules.
   The control grid is 1 s.
 - Gyro: independent readings at t_k − 0.5 s (midpoint) and t_k (endpoint), delivered as one packet at
@@ -49,8 +40,7 @@ reviews its math under docs/rust.md.
 Variances match the prior bounded-uniform study: σ_a = 20″/√3 = 56.0 µrad per axis, σ_r = 2×10⁻⁵/√3 rad/s
 per reading and axis, prior σ_β0 = 1×10⁻⁵ rad/s per axis. Bias cells: zero, drawn from the prior (the
 consistency cell), and fixed magnitudes 1×10⁻⁵ and 3×10⁻⁵ rad/s in random directions. Gyro range check
-±0.05 rad/s per axis (saturation). The NASA small-spacecraft GNC survey
-(https://www.nasa.gov/wp-content/uploads/2025/02/5-soa-gnc-2024.pdf) gives context only. The numbers
+±0.05 rad/s per axis (saturation). The [small-spacecraft survey](https://www.nasa.gov/wp-content/uploads/2025/02/5-soa-gnc-2024.pdf) gives context only. The numbers
 are stand-ins justified by the prior study, and no device class is claimed.
 
 ## Filter
@@ -94,12 +84,12 @@ autonomy reopening still lacks a drift envelope. No shadow guarantee is claimed.
 ## Verification and pass criteria (256 seeds per cell)
 
 Open loop: 256 × 3600 s in the prior-matched cell, with tracker gaps at 200 / 600 / 1500 s of 10 / 60 /
-300 s. Invalid finite states keep propagating and are scored. Prescribed truth motion; constant 0.001 rad/s about (2, −1, 2)/3 from identity.
+300 s. Invalid finite states keep propagating and are scored. Use constant 0.001 rad/s about (2, −1, 2)/3 from identity.
 
 - **E1 Kinematics and conventions.** Noise-free, zero bias. The midpoint rule is exact for linear
   single-axis rates to ≤ 10⁻¹² rad over the run. Harmonic motion stays within the analytic midpoint bound.
   Known piecewise-constant non-commuting rotations agree to ≤ 10⁻¹² rad. Sign-flipped tracker streams give
-  bitwise-identical outputs. Plus convention tests.
+  bitwise-identical outputs.
 - **E2 Consistency.** At predeclared epochs (150, 199, the last bridged tick of the 10 s gap, the tick
   before each longer gap, the last valid tick of each longer gap, the tick before return, 3600), ANEES
   must lie inside the 99% band: use exact equal-tailed χ² quantiles for 1536 and 768 degrees of freedom divided by 256. Pre-gate NIS is judged at the same tracker-update epochs. The pointwise fraction
@@ -156,7 +146,6 @@ Otherwise the decision is no-go, naming the failing criteria. Either way the obs
 Replacing its supplied estimate needs the observation's sensor model and its knowledge bound re-derived
 together.
 
-
 ## Trial details
 
 Use [the outage seed sequence](outage_prediction.md#paired-experiments).
@@ -181,3 +170,126 @@ health, malformed tags and range edges in ordinary tests. Use nearest ranks,
 the outage study's 95% intervals and Wilson limits. Preserve the first failing
 seed and tick. Only this host build is under study. No off-grid fusion,
 target, distributed execution or prospective safety claim follows.
+
+## Results and decision
+
+**Go for an integration review within the constant-bias model. No-go for
+replacing the supplied estimate.** E1–E6, L1–L5 and the host budgets passed.
+The median reported uncertainty was 5,223 microdegrees, over 100 times
+the [observation allowance](../../orbital_bench/dev/observation.md) of 50.
+A bias change during an outage defeated the validity checks for 12 s.
+Revisit the sensor model and allowance together, test independent fault
+detection and establish drift and containment through the observation
+window before reconsidering the [shadow input](../../orbital_resources/docs/shadow_decision_contract.md).
+The statistical radius applies at one tick only.
+
+### Accuracy and consistency
+
+The split hold, analytic rotations, sign inversion, reset and delayed replay
+checks passed. For harmonic rate the composite midpoint angle error bound
+after t unit intervals is t × 0.0002 × (2π/100)² / 24 radians, plus 1e−12
+for arithmetic. The [independent scorer](../native/control/tests/closed_loop/sim/determination/consistency.rs)
+uses the shortest rotation vector and LDLᵀ elimination. Every covariance
+passed factorization, including after 300 s without a tracker. The maximum
+ratio of diagonal entries was 546,239 in the stated units.
+
+| Metric | Registered 99% interval | Range of epoch means | Epochs inside pointwise 95% interval |
+| --- | --- | --- | --- |
+| Six-state NEES | 5.4570–6.5723 | 5.5842–6.1440 | 3415/3601 |
+| Attitude NEES | 2.6203–3.4090 | 2.7662–3.1310 | 3415/3601 |
+| Innovation squared, normalized | 2.6203–3.4090 | 2.7700–3.1078 | 3065/3230 |
+
+| Error or reported radius | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: |
+| Settled knowledge (°) | .002136 | .003883 | .008655 |
+| At 209 s (°) | .003953 | .006751 | .009110 |
+| Rate norm (µrad/s) | 17.77 | 32.33 | 63.51 |
+| Bias norm at 300 s (µrad/s) | 1.007 | 1.893 | 2.444 |
+| Valid radius (µdeg) | 5223 | 5334 | 10248 |
+
+There were no hard-check violations. Actual angle exceeded the reported
+radius on 2,143 of 834,902 valid ticks (0.257%). The first was at 383 s
+on the first seed, 0x510e527fade682d1. At 209 s all 256 were valid and
+none exceeded it (Wilson 0–1.48%). Both long outages recovered on the
+second healthy delivery in every run.
+
+### Matched control
+
+True pointing peak in degrees from 120 through 400 s follows. Entries
+are median / p95 / maximum. The simulator regenerated each trajectory.
+The high-precision sensor floor used small independent perturbations.
+
+| Case | Peak | Within 0.05° |
+| --- | --- | ---: |
+| Fresh reference sensor | .0000071 / .0000085 / .0000101 | 256 |
+| Fresh P0 and P2 | .01284 / .02000 / .02556 | 256 |
+| Fresh MEKF | .00605 / .00768 / .00929 | 256 |
+| Ten lost, P0 | .07135 / .08930 / .11241 | 6 |
+| Ten lost, P0 with W = 12 | .56401 / .60427 / .64602 | 0 |
+| Ten lost, P2 | .02170 / .03793 / .04486 | 256 |
+| Ten lost, MEKF | .00610 / .00773 / .00929 | 256 |
+| Twenty lost, MEKF | .01720 / .02485 / .02860 | 256 |
+| Gyro or both lost, MEKF | .02364 / .03115 / .03415 | 256 |
+| Reset, MEKF | .00739 / .01075 / .01362 | 256 |
+| Bias step, MEKF | 1.48399 / 1.49337 / 1.50429 | 0 |
+
+The nominal ten-second MEKF success interval was 98.52–100%.
+Paired median peak changes were −0.06509° against reuse (95% interval
+−0.06689 to −0.06363) and −0.01522° against spatial prediction
+(−0.01707 to −0.01389). Longer reuse kept correcting stale errors.
+The first seed crossed 0.05° at 235 s with P0. Fresh p95 RMS was
+0.003693° versus 0.016095° for P0. One and two ticks of delay gave
+p95 peaks 0.007851° and 0.008092°, both below 0.008444°. With ten
+lost deliveries these became 0.007972° and 0.008092°. Across the three
+fixed bias magnitudes the MEKF ten-second p95 stayed below 0.00778°.
+The early gap p95 was 0.007674° after settling, which excludes the gap.
+
+Gyro absence suppressed control throughout all 2,560 missing holds in
+each loss case. In both, the p95 suppressed pointing peak was 0.02498°.
+The filter recovered on delivery two and the caller resumed on three,
+also after reset and the twenty-second tracker gap. Minimum wheel margin
+across all policies was 0.11176052 N m s. No wheel stopped or clipped.
+
+The unmodelled step produced twelve consecutive valid estimates outside
+the reported radius in every run. On the first seed the first miss was
+at 226 s and pointing exceeded 0.05° at 229 s. Valid knowledge error
+reached 0.695° as the gyro integrated the step. The age cutoff then
+suppressed torque but could not undo the accumulated motion. The p95
+coast peak was 1.406°. Three rejected innovations forced a restart,
+validity returned on delivery four and control on five in all 256.
+The same gap without the step passed every run. The failure started
+with inaccurate knowledge and continued through coast without evidence
+of a wheel limit.
+
+### Host cost and reproduction
+
+On an M1 Pro with Rust 1.101.0, seven warmed alternating repetitions of
+200,000 packets gave the following nanoseconds per call.
+
+| Path | Initial median | Final median (range) |
+| --- | ---: | ---: |
+| Propagation after initialization | 269.74 | 162.47 (162.04–163.26) |
+| Current update | 666.52 | 423.82 (422.81–425.68) |
+| Two-tick replay | 1052.37 | 588.63 (588.21–590.85) |
+
+Skip identity rows during propagation, share triangular reciprocals and
+fold the reset into both Joseph factors. These changes preserve the
+registered method. The full fresh simulation without scoring cost 1125.38
+ns/tick versus 697.43 for P0. Original mixed direct, active and suppressed
+medians were 119.46, 141.11 and 31.03 ns after the study. Fresh P0 was
+121.56 and aged P0/P2 were 122.06/151.19 ns.
+
+The allocation probe counted zero calls. State occupied 1168 bytes.
+Release arm64 prologues inspected with `otool -tvV` reserved 1280 bytes
+for tick, 784 for prediction and 1504 for update including saved registers.
+These are individual frames, without a target stack or timing guarantee.
+
+Run from the repository root. The release comparison prints each cell,
+first failing seed and tick where present, and return counts starting
+with one on the first delivery. Missing returns print infinity.
+
+```sh
+cargo test --locked --offline --test closed_loop --test allocation
+cargo test --locked --offline --release --test closed_loop determination -- --ignored --nocapture --test-threads 1
+cargo test --locked --offline --release --test closed_loop sim::bench::timing -- --ignored --nocapture
+```
