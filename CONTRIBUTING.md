@@ -4,16 +4,17 @@ Read the root [README](README.md) first for the package map and conventions.
 
 ## Portable Rust
 
-The attitude package owns the portable controller. Rust 1.91 or later and a
-host linker suffice for the root workspace. Mix owns its native adapters.
-Require an owning package, compatible profiles and locked offline tests.
-Portable dependencies must be reviewed, acyclic paths to other members
-within the package layers. External dependencies are excluded. See the [crate inventory and
-admission checks](docs/rust.md) for toolchains, exclusions and target links.
+Put reusable Rust in [crates/](crates/README.md), one directory per Cargo package.
+Keep Rustler adapters in `packages/<owner>/native/` for Mix to build on demand.
+Register each member, Mix owner, dependency kind and external input in TestPlan.
+Use reviewed acyclic member paths within the package layers. External dependencies
+are excluded. Rust 1.91 or later and a host linker suffice for the root workspace.
+See the [inventory, admission rules and external example](docs/rust.md).
 
 ```sh
 cargo build --locked --offline
 cargo test --locked --offline
+tools/check_control_consumer
 cargo fmt --check
 cargo clippy --all-targets --locked --offline -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --offline

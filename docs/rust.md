@@ -32,22 +32,50 @@ is no allocator. The [target trial](../packages/orbital_attitude/docs/target_tri
 also audits the images and runs the replays in an emulator. Host and link checks
 alone establish neither timing nor flight suitability.
 
+## Use from another Cargo project
+
+Add a dependency to your own manifest. Substitute the repository URL and
+a full commit ID available from that repository.
+
+```toml
+[dependencies]
+orbital_attitude_control = { git = "<repository URL>", rev = "<commit>" }
+```
+
+[Cargo finds the package by name](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-dependencies-from-git-repositories)
+in the checkout. The controller has no runtime dependencies. Its
+[development dependency](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#development-dependencies)
+on the wheel simulator stays with its tests. Try the [one-wheel example](../examples/attitude_control_consumer/src/main.rs)
+as your `src/main.rs`. It checks the first sample of the [rating fixture](../packages/orbital_attitude/test/fixtures/dynamics_baseline/rated.json)
+including the 0.05 N m request, 0.04 N m limit and opposite body reaction.
+Run `cargo run` to provision the checkout and commit your application's
+`Cargo.lock`. To upgrade, change `rev`, run `cargo update -p orbital_attitude_control`
+and review the lock and replay results.
+
+From this repository run `tools/check_control_consumer` to test current sources
+by path offline. Run `tools/check_control_consumer --git` to test committed HEAD.
+Both create an independent temporary project from the [manifest template](../examples/attitude_control_consumer/Cargo.toml.in)
+and example. Git mode first fetches from the local checkout by file URL.
+Both check the locked offline tree contains only the application and controller,
+then run the sample. No remote push, registry cache or Mix installation is needed.
+
 ## Crate inventory
 
-Paths below are relative to `packages/orbital_<owner>/native/` except for the
-two marked `dev/` paths, relative to the package. Dependencies list direct local
-edges by directory. Rust versions are declared minima. A dash means none declared.
+The first five rows link to reusable library entry points under `crates/`.
+All other directories are relative to `packages/orbital_<owner>/native/` except
+`dev/` paths, relative to the package. Local dependencies use short names.
+Rust versions are declared minima. A dash means none declared.
 The release profile is Cargo's default unless marked **thin** (thin LTO, one
 codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 
 | Owner | Directory | Build | Rust | Profile | Local dependencies |
 | --- | --- | --- | --- | --- | --- |
-| bench | observation | Member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation |
-| foundation | estimate_tag | Member | 1.91 | default | — |
-| resources | shadow_observation | Member | 1.91 | default (test opt-level 2) | foundation/estimate_tag |
-| estimation | navigation | Member | 1.91 | default | foundation/estimate_tag |
-| attitude | wheel_plant | Member | 1.91 | default | — |
-| attitude | control | Member | 1.91 | default | — |
+| foundation | [orbital_foundation_estimate_tag](../crates/orbital_foundation_estimate_tag/src/lib.rs) | Member | 1.91 | default | — |
+| resources | [orbital_resources_shadow_observation](../crates/orbital_resources_shadow_observation/src/lib.rs) | Member | 1.91 | default (test opt-level 2) | foundation/estimate_tag |
+| estimation | [orbital_estimation_navigation](../crates/orbital_estimation_navigation/src/lib.rs) | Member | 1.91 | default | foundation/estimate_tag |
+| attitude | [orbital_attitude_wheel_plant](../crates/orbital_attitude_wheel_plant/src/lib.rs) | Member | 1.91 | default | — |
+| attitude | [orbital_attitude_control](../crates/orbital_attitude_control/src/lib.rs) | Member | 1.91 | default | wheel_plant (dev) |
+| bench | observation | Dev member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation |
 | attitude | control_target | Harness | — | target | control (build and runtime) |
 | attitude | dynamics | Mix | 1.91 | thin | control, astro/trajectory |
 | astro | earth_orientation | Mix | 1.86 | thin | orientation |
@@ -103,6 +131,17 @@ estimation and resources without expanding all of foundation. Root Cargo
 files select all entry points. External replay inputs retain their supplying
 package. Naming any member owner, including foundation, selects Cargo and
 the usual Mix closure. Arguments after `--` go only to Mix.
+The Cargo unit runs [workspace tests and the path consumer](../tools/test_rust).
+Edits to the external example also select that unit.
+
+Keep shared inputs with their suppliers. Control tests and the Thumb build read
+attitude's `test/fixtures/dynamics_baseline`. The Thumb build also reads control's
+test support and closed-loop tape, and the replay uses its policy and reader.
+Navigation tests include the sequential PV reference under evidence. Navigation's
+Taylor generator and the bench recorder read estimation's `test/fixtures/full_force_pv.csv`.
+Shadow tests include the resources replay under `test/fixtures/shadow_observation`.
+Register each external fixture and its readers in TestPlan. The target's build
+and runtime edges already cover its control sources.
 
 Both [navigation](../packages/orbital_estimation/docs/navigation_contract.md)
 and [shadow observation](../packages/orbital_resources/docs/shadow_decision_contract.md)
@@ -116,9 +155,8 @@ The [observation experiment](../packages/orbital_bench/dev/observation.md) belon
 in dev-only bench. Its existing Mix closure reaches attitude, estimation and
 foundation directly and resources through studies. Estimation study cannot
 reach attitude. All five portable paths end in lower packages.
-Only the host recorder uses the four-wheel plant. Its fixed arrays and
-caller-supplied square root require no allocator. Attitude control tests
-include the same source within the package. Plant edits select the full
+The host recorder and controller tests use the four-wheel plant. Its fixed arrays and
+caller-supplied square root require no allocator. Plant edits select the full
 portable tests and both attitude and bench through the entry points. The no_std
 caller takes explicit messages and a host-supplied square root. Recording,
 file access and the packet port stay in host code. No Mix compiler is added.
@@ -128,11 +166,12 @@ Manifest, lock and member library root changes select it automatically.
 The audit compares Cargo metadata for every dependency kind and target
 against the reviewed members and directed path pairs, including paths
 from excluded callers into members. Each cross-package path must satisfy
-both the registry and Mix reachability. Declare each pair once, even for a
-caller with both build and runtime dependencies. Reject cycles and stale
-entries. Members may depend only on other members via unconditional normal
-paths without features. Registry, git, Rustler, optional, target-specific,
-build and development dependencies are excluded from members.
+both the registry and Mix reachability. Declare each dependency kind separately, including
+both target edges to control. Reject cycles and stale entries. Members may
+depend only on other members via reviewed unconditional paths without features.
+The controller uses the wheel plant only as a development dependency. A change
+to a normal dependency requires separate review. Registry, Git, Rustler,
+optional, target-specific and build dependencies are excluded from members.
 
 Keep an unconditional `#![no_std]` in each member's `src/lib.rs`. Host tests
 and binaries may use std. Build scripts and procedural macros are excluded.
@@ -141,7 +180,9 @@ The source check alone cannot detect all linkage to std. Pinned CI also runs
 This checks compilation only. No target installation is required for the
 ordinary host gate.
 
-To admit a member, identify its owning package and document the path edges and
+To admit a reusable member, create `crates/<Cargo package name>/Cargo.toml`
+and `src/lib.rs`. Prefix the name with its registered Mix owner and an underscore.
+List the member explicitly in the root manifest and document its path edges and
 layer review. Keep Rustler, hardware, clocks, mutable global state, scheduling and
 worker pools outside. Require locked offline host builds and tests at its declared
 minimum, the pinned lint and documentation checks, and compatible root profiles.
@@ -152,38 +193,42 @@ reviewed paths, entry points and external inputs, and selection
 tests together. Remove the member's obsolete lock. Recheck all independent
 consumer locks, exact fixtures, build costs and clean isolation.
 
-Consider orientation and j2 next after auditing their target assumptions. Preserve
-orientation's 1.86 floor for its existing callers. Then assess trajectory. Defer
-wave_optics until rustfft is available offline and its test optimization can be
-scoped to the package. Keep adapters, optional kernels and target runtimes separate.
-Reconsider sharing their outputs only with measured savings and independent clean
-ownership.
+### Exclusions
+
+Orientation uses host sine and cosine, j2 uses `powf`, and trajectory uses
+`asin` and both libraries. Review host math agreement with the BEAM and target
+math profiles before admission. Preserve orientation's 1.86 floor. The wave
+optics experiment needs rustfft and separate test optimization. Keep Rustler
+adapters, optional kernels, the variational experiment and the target runtime
+in their own build roots. The bench harness remains a workspace member for
+offline replay. Its recorder, port and fixtures stay with the experiment.
 
 ## Migration evidence and rollback
 
-Median seconds across three runs on Apple M1 Pro, macOS 26.6.2, Rust 1.100.0.
-Clean Cargo runs used fresh output directories. Attitude used `mix clean` with
-dependencies present, then `mix compile --warnings-as-errors` twice.
+Median wall time in seconds across three runs before and after moving five
+libraries to `crates/` on an Apple M1 Pro, macOS 26.6.2, Rust 1.100.0.
+Each clean Cargo run used a fresh output directory. For attitude, dependencies
+were present. Each `mix clean` was followed by two `mix compile --warnings-as-errors`
+runs.
 
-| Operation | Clean | Warm |
-| --- | ---: | ---: |
-| Workspace tests | 2.293 | 0.253 |
-| Clippy | 0.372 | 0.061 |
-| Documentation | 0.155 | 0.028 |
-| Four target links | 4.634 | 0.105 |
-| Attitude Mix compile | 7.11 | 0.62 |
-| Dynamics then coverage, separate release directories | 9.746 | 0.065 |
-| Same pair, shared directory | 9.675 | 0.066 |
+| Operation | Before clean | After clean | Before warm | After warm |
+| --- | ---: | ---: | ---: | ---: |
+| Workspace tests | 12.085 | 13.219 | 2.498 | 2.571 |
+| Clippy | 1.386 | 1.387 | 0.069 | 0.081 |
+| Documentation | 0.678 | 0.683 | 0.059 | 0.063 |
+| Four target links | 5.033 | 6.015 | 0.123 | 0.109 |
+| Attitude Mix compile | 7.420 | 7.373 | 0.671 | 0.619 |
 
-The small clean difference and equal warm cost do not justify shared cleanup.
-Changing shared build flags to `-Cdebuginfo=1` took 10.673 seconds for the pair.
-Cleaning attitude preserved the standalone, Earth orientation and network outputs.
-Rebuilding reproduced the original dynamics library and all four target images
-at matching paths. Exact ground fixtures and host and emulated replays passed.
-These observations are specific to this build.
+Clean target links varied from 5.027 to 7.721 seconds after the move.
+Warm link and Clippy differences were at most 14 ms. These samples establish
+local costs only. The four raw target images matched byte for byte after
+removing ELF metadata. Both emulated profiles replayed 433 rows exactly.
+The dynamics library changed link order and branch offsets, with unchanged
+text size. Editing the core changed the installed library on the next Mix
+compile. Restoring the source reproduced the post-move bytes. Cleaning
+attitude preserved the standalone and Earth orientation outputs.
 
-To roll back, revert workspace membership, move the lock back to control, remove
-the root target ignore and restore the ExUnit Cargo wrapper. Revert Cargo selection,
-the audit, the Rust CI job and the Mix toolchain and cache changes together.
-Rerun exact attitude tests and the target trial. No adapter or fixture migration
-is required.
+To roll back, revert the layout, consumer checks, selection and documentation
+together. This restores the package-local member paths and previous root lock.
+Rebuild the adapters and rerun the affected tests and target trial. Keep
+workers on matching builds. No fixture or API migration is required.

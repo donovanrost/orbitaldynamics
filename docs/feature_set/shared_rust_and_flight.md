@@ -70,16 +70,16 @@ or change to the supported planner entry points follows from this decision.
   restrict resume to local supported modes. The [attitude trial](../../packages/orbital_bench/dev/attitude_trial.md)
   exercises independent scenarios separately.
 
-The [portable sample contract](../../packages/orbital_attitude/docs/tick_contract.md)
-stays under the attitude package as the first [root Cargo workspace member](../rust.md).
-Ground and target callers now share it. Independent Rust CI tests it without
-Erlang. The workspace owns its standalone lock and build directory. Keep the
-Thumb harness separate for its linker and release profile, and keep Mix adapter
-locks and outputs isolated. Measured warm builds showed no advantage to sharing
-adapter directories. Ground fixtures and target replay were unchanged. Follow
-the [migration evidence and rollback](../rust.md#migration-evidence-and-rollback)
-to restore the package lock and ExUnit check if needed. Respect [package layers](../../packages.exs).
-Use a development harness in orbital_bench for cross-package experiments.
+The attitude package owns the [sample contract](../../packages/orbital_attitude/docs/tick_contract.md).
+Its [controller](../../crates/orbital_attitude_control/src/lib.rs) and other
+reusable libraries live in `crates/<Cargo package name>/`. The root workspace
+owns the standalone lock and build directory. Independent Rust CI tests a
+[downstream consumer](../rust.md#use-from-another-cargo-project) without Erlang.
+Keep the Thumb linker and release profile separate. Mix builds each local
+adapter on demand with its own lock and isolated outputs. The
+[observation replay](../../packages/orbital_bench/dev/observation.md) remains
+a development harness under bench. Follow the [migration evidence and rollback](../rust.md#migration-evidence-and-rollback)
+and respect [package layers](../../packages.exs).
 Do not introduce a studies-to-attitude dependency for the demonstration.
 
 ## One tick, three callers
