@@ -319,3 +319,5 @@ cargo test --locked --offline --test closed_loop --test allocation
 cargo test --locked --offline --release --test closed_loop determination -- --ignored --nocapture --test-threads 1
 cargo test --locked --offline --release --test closed_loop sim::bench::timing -- --ignored --nocapture
 ```
+
+The [gyro fault study](gyro_faults.md) follows up on the outage step.
