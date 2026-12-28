@@ -1,5 +1,6 @@
 //! Device synthesis and independent truth checks for stationary site metrology.
 use super::*;
+pub(crate) mod camera;
 use verification::{Batch, Evidence, Noise, Optical, Stationary, inverse};
 type Q = [f64; 4];
 const ID: Q = [1., 0., 0., 0.];
@@ -369,7 +370,7 @@ pub(crate) fn study(mode: &str, dir: Option<String>) {
                 assert!((residual - 6. * x).abs() < 1e-9)
             }
             for paired in [false, true] {
-                let r = simulate(c, seed, paired, Some(&d));
+                let r = simulate(c, seed, paired, Some(&d), None);
                 if let Some(dir) = &dir {
                     let stem = format!("{dir}/verified-{}-{}", case.name, paired as u8);
                     fs::write(format!("{stem}.in"), r.input).unwrap();
@@ -420,7 +421,7 @@ fn replay_recomputes_admission_and_checks_each_timestamp() {
             gyros: characterize(L, 0),
         },
     };
-    let run = simulate(L, 0, true, Some(&d));
+    let run = simulate(L, 0, true, Some(&d), None);
     let start = MAGIC.len() + 2;
     for offset in [0, 4, 36, 60, 84, 88, 184, 188] {
         let mut bad = run.input.clone();

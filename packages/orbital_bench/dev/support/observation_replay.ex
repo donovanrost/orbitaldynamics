@@ -38,6 +38,7 @@ defmodule Orbital.Bench.ObservationReplay do
     {_, 0} = System.cmd(recorder, ["nadir", dir])
     {_, 0} = System.cmd(recorder, ["matched", dir])
     {_, 0} = System.cmd(recorder, ["verified", dir])
+    {_, 0} = System.cmd(recorder, ["crosscheck", dir])
   end
 
   def standalone(name), do: standalone(name, fixture("input"))

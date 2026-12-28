@@ -13,6 +13,10 @@ fn speed(p: Plant) -> f64 {
 }
 #[derive(Default)]
 pub(super) struct Score {
+    pub(super) last: Option<(crosscheck::Status, u16)>,
+    pub(super) admitted: bool,
+    pub(super) coasts: usize,
+
     acquired: [Option<usize>; 4],
     gap_errors: [usize; 3],
     forecast: candidate::Forecast,
@@ -110,6 +114,16 @@ impl Score {
         frame: Option<&shadow::Frame>,
     ) {
         let valid = s.estimate.message.valid;
+        if let Some(status) = s.status {
+            if k == 300 {
+                self.admitted = status == crosscheck::Status::Checked;
+            }
+            self.last = Some((status, s.since));
+            self.coasts += usize::from(status == crosscheck::Status::Coast);
+            if status.failed() {
+                assert!(!valid);
+            }
+        }
         let [a, b, d, e] = p.q;
         let ake = angle(product([a, -b, -d, -e], s.tick.estimate.attitude));
         let bound = s.tick.bound_udeg;
@@ -200,6 +214,9 @@ impl Score {
                 assert_eq!(decision.margins[3], 50000 - i128::from(x + 10 * w + 50 * g));
             }
             self.tracking[i] = (valid && decision.margins[3] > 0) as usize;
+            if i == 0 && s.status.is_some() {
+                self.coasting = valid;
+            }
             if i == 1 {
                 self.terms = [x, 10 * w, 50 * g];
                 self.drift = s.forecast.drift;
@@ -208,11 +225,14 @@ impl Score {
                 assert_ne!(decision.outcome, shadow::Outcome::Execute);
             }
         }
-        if k > 360 && self.coasting {
-            self.coasting = s.estimate.event == control::estimator::Event::Coast;
+        let first_window = s.status.is_some() && (301..=310).contains(&k);
+        if (first_window || k > 360) && self.coasting {
+            self.coasting = (s.status.is_none() || valid)
+                && s.estimate.event == control::estimator::Event::Coast;
             if self.coasting {
                 self.drift_checks += 1;
-                if ake > self.drift[k - 360] as f64 {
+                let start = if first_window { 300 } else { 360 };
+                if ake > self.forecast.drift[k - start] as f64 {
                     self.first_drift.get_or_insert(k);
                     self.drift_miss += 1;
                     self.coincident[1] += outside as usize;
@@ -345,6 +365,9 @@ impl Score {
     }
 }
 impl Score {
+    pub(super) fn eligibility(&self) -> [bool; 2] {
+        [self.ake[0] <= 15000., !self.ape && self.ake[1] <= 15000.]
+    }
     pub(super) fn no_alarm(&self) -> bool {
         self.alarms == 0
     }

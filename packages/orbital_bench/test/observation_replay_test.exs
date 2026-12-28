@@ -340,6 +340,11 @@ defmodule Orbital.Bench.ObservationReplayTest do
       for scenario <- ~w(diagonal nominal pre2), arm <- 0..1, do: "verified-#{scenario}-#{arm}"
 
     sensor_recordings(pools, dir, "verified", verified)
+
+    cross =
+      for scenario <- ~w(nominal d2 step32-365), arm <- 0..1, do: "cross-#{scenario}-#{arm}"
+
+    sensor_recordings(pools, dir, "cross", cross)
   end
 
   defp sensor_recordings(pools, dir, name, ids) do

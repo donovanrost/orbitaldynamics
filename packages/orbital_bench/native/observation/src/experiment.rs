@@ -160,9 +160,15 @@ struct Run {
     recurrence: Score,
 }
 fn run(c: Cell, seed: u64, paired: bool) -> Run {
-    simulate(c, seed, paired, None)
+    simulate(c, seed, paired, None, None)
 }
-fn simulate(c: Cell, seed: u64, paired: bool, bench: Option<&verified::Device>) -> Run {
+fn simulate(
+    c: Cell,
+    seed: u64,
+    paired: bool,
+    bench: Option<&verified::Device>,
+    mut scene: Option<verified::camera::Scene>,
+) -> Run {
     let mut buffers = Buffers::default();
     let (_, prior) = orbit(&mut buffers);
     let plan = include_bytes!("../fixtures/candidate_plan.bin");
@@ -199,6 +205,7 @@ fn simulate(c: Cell, seed: u64, paired: bool, bench: Option<&verified::Device>) 
             .map(|a| a[i / 2] * rng.draw().signum())
             .sum()
     });
+    let mut camera = None;
     let mut pending = [None; 3];
     let mut score = Score::default();
     let mut recurrence = Score::default();
@@ -227,7 +234,7 @@ fn simulate(c: Cell, seed: u64, paired: bool, bench: Option<&verified::Device>) 
                 valid: true,
                 value: match bench {
                     Some(d) => product(
-                        product(p.q, d.rotation),
+                        product(p.q, scene.as_ref().map_or(d.rotation, |s| s.tracker(k))),
                         verified::rotation([x, y, z].map(|v| 2. * v.to_degrees() * 3600.)),
                     ),
                     None => product(p.q, unit([1., x, y, z], f64::sqrt)),
@@ -254,6 +261,9 @@ fn simulate(c: Cell, seed: u64, paired: bool, bench: Option<&verified::Device>) 
             store_sensor(&mut input, m)
         }
         store_packet(&mut input, wheel);
+        if scene.is_some() {
+            store_sensor(&mut input, camera);
+        }
         let fix = if k > 0 && k % 60 == 0 {
             Some(&buffers.fixes[k / 60 - 1])
         } else {
@@ -267,7 +277,7 @@ fn simulate(c: Cell, seed: u64, paired: bool, bench: Option<&verified::Device>) 
         let mut s = sim
             .step(
                 &Inbox {
-                    camera: None,
+                    camera,
                     packet,
                     second,
                     wheel,
@@ -276,6 +286,9 @@ fn simulate(c: Cell, seed: u64, paired: bool, bench: Option<&verified::Device>) 
                 frame.as_mut(),
             )
             .unwrap();
+        if let Some(scene) = &mut scene {
+            camera = scene.read(p.q, k);
+        }
         use control::estimator::Event;
         if c.trial.reset && k == 300 {
             assert_eq!(s.estimate.event, Event::Old);
@@ -302,7 +315,9 @@ fn simulate(c: Cell, seed: u64, paired: bool, bench: Option<&verified::Device>) 
         encode_sample(&mut output, &s);
         doubles(&mut truth, p.q.into_iter().chain(p.rate).chain(p.h));
         study::physics(p, [0.; 3]);
-        score.observe(c, k, p, &s, sim.fused(), frame.as_ref());
+        if scene.is_none() || k >= 300 {
+            score.observe(c, k, p, &s, sim.fused(), frame.as_ref());
+        }
         if c.trial.damping && bench.is_none() {
             // The grant has no effects. Score both comparisons on exactly
             // the same history and verify the second selector independently.

@@ -564,6 +564,12 @@ fn main() {
     if arg == "nadir" {
         return nadir::grid(std::env::args().nth(2).as_deref());
     }
+    if matches!(
+        arg.as_str(),
+        "crosscheck" | "cross-optical" | "cross-representatives"
+    ) {
+        return experiment::verified::camera::study(&arg, std::env::args().nth(2));
+    }
     if matches!(arg.as_str(), "verified" | "optical" | "grey") {
         return experiment::verified::study(&arg, std::env::args().nth(2));
     }
