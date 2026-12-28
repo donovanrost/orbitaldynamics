@@ -79,6 +79,8 @@ pub enum Status {
     NumericalError,
     Expired,
     RestartRequired,
+    /// Outside the supplied field's tested interval. No commit was made.
+    FieldHorizon,
 }
 #[derive(Clone, Copy, Debug)]
 pub struct Report {
@@ -193,9 +195,11 @@ impl<S: Sqrt, P: Perturbation> Navigator<S, P> {
                 | InnovationGate,
             ) => Quality::Valid,
             (false, _)
-            | (true, Expired | NumericalError | NotInitialized | Duplicate | RestartRequired) => {
-                Quality::Invalid
-            }
+            | (
+                true,
+                Expired | NumericalError | NotInitialized | Duplicate | RestartRequired
+                | FieldHorizon,
+            ) => Quality::Invalid,
         };
         TagV1 {
             sample: Gps(e.orbit.tag),
@@ -243,6 +247,7 @@ impl<S: Sqrt, P: Perturbation> Navigator<S, P> {
         {
             return Err(InvalidInput);
         }
+        self.perturbation.elapsed(prior.tag).ok_or(FieldHorizon)?;
         let mut cache = self.perturbation;
         if !cache.refresh::<S>(prior) {
             return Err(NumericalError);
@@ -274,6 +279,9 @@ impl<S: Sqrt, P: Perturbation> Navigator<S, P> {
             Some(..0) => return Late.into(),
             Some(d) if d != self.profile.period => return OffGrid.into(),
             _ => (),
+        }
+        if self.perturbation.elapsed(tag).is_none() {
+            return FieldHorizon.into();
         }
         let Some(age) = tag.checked_sub(e.orbit.last_accepted) else {
             return InvalidInput.into();

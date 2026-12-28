@@ -107,6 +107,9 @@ impl<S: Sqrt, P: Perturbation> Augmented<S, P> {
             Some(MINUTE) => (),
             _ => return OffGrid.into(),
         }
+        if self.orbit.perturbation.elapsed(tag).is_none() {
+            return FieldHorizon.into();
+        }
         let Some(age) = tag.checked_sub(e.orbit.last_accepted) else {
             return InvalidInput.into();
         };

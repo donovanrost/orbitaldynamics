@@ -65,8 +65,11 @@ relative. No ground rollout or closed-loop admission.
 the correlated filter G.** This was the cheapest tested field passing
 both accuracy and resource screens. G passed all 64 mandatory arc and
 receiver combinations. Its closest acquisition pass had 30 failures
-with 32 allowed. Keep the original recorded observation, estimator
-defaults and authority unchanged. Do not infer a measured receiver
+with 32 allowed. Against 20×20 the remaining .051 µdeg/s on D is
+comparable to the illustrative .023–.106 µdeg/s RMS tail above degree 20.
+Confirm the choice against independent higher-degree data before treating
+16×16 as sufficient beyond this comparison. Keep the original
+recorded observation, estimator defaults and authority unchanged. Do not infer a measured receiver
 envelope, continuous clearance, covariance calibration or hardware timing.
 
 ### What caused the rate miss
@@ -116,8 +119,9 @@ truncations at common axes, acceleration agreed with the native ground
 kernel within 4.03e−17 km/s². Advancing the initial rotation with
 7.29211514670698e−5 rad/s differed from the nominal timeline by at most
 9.63e−9 rad. The horizon starts at padded row four. The last commit
-can sample the model through 1860 s to form its polynomial, but queries
-after 1800 s are refused.
+can sample the model through 1860 s to form its polynomial. Queries
+after 1800 s return `Horizon`. Initialization and consecutive steps outside
+the field interval return `FieldHorizon` without changing the estimate.
 
 The caller supplies a field with storage for (order+1)(2 degree+2−order)/2
 terms, then uses `Cache::new` with `Navigator::candidate` or
@@ -138,19 +142,19 @@ the white filter W, also used by O. Rank includes one correction per
 
 | Degree/order | Truncation | Fixed | Direct | Fitted | Predict | Correct | Mixed | At 0 / 60 | Rank | Pass |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| K0 | — | 1.48552 | 1.48603 | 1.48603 | 605 | 1397 | 130.54 | 16.89 / 132.59 | 153.83 | No |
-| 2/0 | 1.11483 | 1.12014 | 1.12051 | 1.12051 | 991 | 1785 | 151.81 | 23.97 / 155.20 | 181.57 | No |
-| 3/0 | 1.08355 | 1.07626 | 1.07711 | 1.07711 | 999 | 1794 | 151.64 | 22.52 / 154.51 | 181.55 | No |
-| 4/0 | 1.16808 | 1.16076 | 1.16076 | 1.16076 | 1009 | 1802 | 151.39 | 23.90 / 154.59 | 181.43 | No |
-| 6/0 | 1.19765 | 1.19030 | 1.19031 | 1.19031 | 1030 | 1826 | 153.49 | 22.51 / 154.56 | 183.92 | No |
-| 2/2 | 1.56148 | 1.55465 | 1.55488 | 1.55488 | 1015 | 1810 | 152.62 | 22.52 / 156.34 | 182.78 | No |
-| 3/3 | 1.01803 | 1.01097 | 1.01324 | 1.01325 | 1040 | 1833 | 152.14 | 22.63 / 155.50 | 182.69 | No |
-| 4/4 | 1.04777 | 1.04073 | 1.04105 | 1.04105 | 1109 | 1908 | 153.41 | 23.31 / 155.16 | 185.20 | No |
-| 6/6 | .70254 | .69380 | .69381 | .69385 | 1157 | 2046 | 156.89 | 23.23 / 159.64 | 190.98 | No |
-| 8/8 | .49504 | .48626 | .48632 | .48619 | 1310 | 2130 | 156.99 | 22.63 / 159.87 | 192.49 | No |
-| 12/12 | .22062 | .21185 | .21216 | .21205 | 1663 | 2419 | 152.01 | 22.57 / 154.89 | 192.32 | No |
-| 16/16 | .15765 | .14887 | .14888 | .14884 | 2114 | 2916 | 153.11 | 23.28 / 155.25 | 201.71 | Yes |
-| 20/20 | 0 | .00890 | .00890 | .00939 | 2775 | 3568 | 156.46 | 23.16 / 159.17 | 215.92 | Yes |
+| K0 | — | 1.48552 | 1.48603 | 1.48603 | 616 | 1422 | 132.83 | 22.49 / 135.09 | 156.53 | No |
+| 2/0 | 1.11483 | 1.12014 | 1.12051 | 1.12051 | 1001 | 1810 | 154.39 | 22.97 / 157.58 | 184.55 | No |
+| 3/0 | 1.08355 | 1.07626 | 1.07711 | 1.07711 | 1009 | 1820 | 154.55 | 24.43 / 157.78 | 184.88 | No |
+| 4/0 | 1.16808 | 1.16076 | 1.16076 | 1.16076 | 1019 | 1828 | 155.03 | 22.97 / 157.41 | 185.50 | No |
+| 6/0 | 1.19765 | 1.19030 | 1.19031 | 1.19031 | 1042 | 1848 | 154.66 | 22.92 / 157.50 | 185.46 | No |
+| 2/2 | 1.56148 | 1.55465 | 1.55488 | 1.55488 | 1026 | 1835 | 154.55 | 22.97 / 157.69 | 185.13 | No |
+| 3/3 | 1.01803 | 1.01097 | 1.01324 | 1.01325 | 1053 | 1861 | 154.28 | 22.92 / 157.90 | 185.29 | No |
+| 4/4 | 1.04777 | 1.04073 | 1.04105 | 1.04105 | 1086 | 1893 | 154.56 | 24.38 / 157.40 | 186.11 | No |
+| 6/6 | .70254 | .69380 | .69381 | .69385 | 1171 | 1978 | 154.38 | 22.97 / 157.64 | 187.35 | No |
+| 8/8 | .49504 | .48626 | .48632 | .48619 | 1289 | 2096 | 154.52 | 23.20 / 157.47 | 189.45 | No |
+| 12/12 | .22062 | .21185 | .21216 | .21205 | 1631 | 2441 | 154.28 | 22.97 / 157.31 | 194.96 | No |
+| 16/16 | .15765 | .14887 | .14888 | .14884 | 2143 | 2952 | 154.59 | 22.97 / 157.38 | 203.78 | Yes |
+| 20/20 | 0 | .00890 | .00890 | .00939 | 2815 | 3624 | 154.85 | 22.97 / 157.50 | 215.25 | Yes |
 
 Only D failed 12/12 at fixed PV, first at 674 s. The 16/16 peaks
 on A–D were .13515, .10413, .06148 and .14887 µdeg/s. Its transported
@@ -165,24 +169,26 @@ M1 Pro arm64, Rust 1.101 release. Alternate old/new, new/old, old/new.
 Use medians of three medians, eleven retained batches of 30,000 calls
 after one warm-up. Each candidate uses the same 30 prepared commits
 twice. Copy is included in minute costs. K0 copy/predict/correct/mixed
-went from 6.95/596.57/1374.24/131.39 to 6.65/604.85/1397.15/130.54 ns.
-The 16/16 mixed run medians were 151.65, 153.11 and 157.29 ns.
-Its copy cost was 7.80 ns.
+went from 7.16/606.93/1399.82/133.60 to 6.80/616.17/1422.02/132.83 ns.
+No paired predict, correct or mixed regression exceeded 2.41%.
+The separately reported K0 zero endpoint rose from 17.20 to 22.49 ns,
+with new run medians 22.49, 23.01 and 17.21. The 16/16 mixed run
+medians were 155.21, 154.30 and 154.59 ns. Its copy cost was 8.33 ns.
 
-With G, 16/16 cost 3019/4485 ns predict/correct including Earth rotation,
+With G, 16/16 cost 3066/4545 ns predict/correct including Earth rotation,
 field evaluation and refresh. Mixed queries including PV, acceleration
-and jerk took **151.99 ns** (151.18–161.11 across runs), 22.52 at zero
-and 154.77 at 60. The 20/20 equivalent was 3774/5171 ns, 151.94 mixed,
-22.52 at zero and 156.72 at 60. **Including the separate correction**
-gives 226.75 versus 238.12 ns per second of trajectory. A combined
+and jerk took **154.94 ns** (154.54–154.97 across runs), 22.90 at zero
+and 157.46 at 60. The 20/20 equivalent was 3736/5220 ns, 154.38 mixed,
+23.24 at zero and 157.42 at 60. **Including the separate correction**
+gives 230.69 versus 241.38 ns per second of trajectory. A combined
 200 ns ceiling would reject both. The registered 200 ns ceiling applies
 to the query, with separate minute limits.
 
 No allocator calls. Persistent/scratch bytes were 440/1488 for W and
 984/4080 for G. The 16/16 table including configuration occupies 5016 B,
-20/20 takes 7512 B. Closed W/G images used 15560/20672 B before tables
-and 944/1824 B stack, with 304 B query stack. The injected panic failed
-both links. G still exceeds the original minute filter partitions.
+20/20 takes 7512 B. Closed W/G images used 15688/20984 B before tables
+and 944/1824 B stack, with 304 B query stack. G left only 224 B of
+stack margin. The injected panic failed both links. G still exceeds the original minute filter partitions.
 
 ### Paired receiver results
 

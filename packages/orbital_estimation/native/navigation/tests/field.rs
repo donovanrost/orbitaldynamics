@@ -91,13 +91,69 @@ fn causal_cache_refresh_replay_and_expiry() {
     invalid.state = [0.; 6];
     assert_eq!(n.initialize(&invalid), Err(Status::NumericalError));
     assert_eq!(n.kinematics(0).unwrap().j, first.j);
-    let t = origin + 30 * MINUTE;
-    n.initialize(&Prior {
-        tag: t,
-        last_accepted: t,
+}
+
+#[test]
+fn field_horizon_refuses_before_commit() {
+    use correlated::{Augmented, Receiver, Workspace};
+    let mut table = [Term::default(); 6];
+    let origin = -MINUTE;
+    let field =
+        Field::prepare::<Host>(2, 2, 398600.4418, 6378.1363, origin, ID, &PAIRS, &mut table)
+            .unwrap();
+    let cache = Cache::new(&field);
+    let end = origin + 30 * MINUTE;
+    let start = end - MINUTE;
+    let p = Prior {
+        tag: start,
+        last_accepted: start,
         ..prior()
-    })
+    };
+    let mut white = Nav::candidate(cache, true);
+    white.initialize(&p).unwrap();
+    let mut bias = Augmented::<Host, _>::configured(
+        start,
+        p.state,
+        Receiver {
+            white: [0.005, 0.00005],
+            stationary: [0.00915, 0.0000915],
+            rho: 0.77922,
+        },
+        true,
+        cache,
+    )
     .unwrap();
-    assert!(n.kinematics(t).is_ok());
-    assert_eq!(n.kinematics(t + 1).unwrap_err(), Unusable::Horizon);
+    let (mut w, mut g) = (Scratch::default(), Workspace::default());
+    assert_eq!(white.step(end, None, &mut w).status, Status::Missing);
+    assert_eq!(bias.step(end, None, &mut g).status, Status::Missing);
+    let snapshot = |n: &Navigator<Host, Cache<'_>>| {
+        assert_eq!(n.kinematics(end + 1).unwrap_err(), Unusable::Horizon);
+        let k = n.kinematics(end).unwrap();
+        (
+            format!("{:?}", n.estimate()),
+            [k.r, k.v, k.a, k.j].map(|v| v.map(f64::to_bits)),
+        )
+    };
+    let before = [snapshot(&white), snapshot(bias.navigator())];
+    let late = Fix {
+        tag: end + MINUTE,
+        ..fix(p.state)
+    };
+    assert_eq!(
+        white.step(late.tag, Some(&late), &mut w).status,
+        Status::FieldHorizon
+    );
+    assert_eq!(
+        bias.step(late.tag, Some(&late.value), &mut g).status,
+        Status::FieldHorizon
+    );
+    assert_eq!(
+        white.initialize(&Prior {
+            tag: late.tag,
+            last_accepted: late.tag,
+            ..p
+        }),
+        Err(Status::FieldHorizon)
+    );
+    assert_eq!(before, [snapshot(&white), snapshot(bias.navigator())]);
 }
