@@ -5,14 +5,14 @@ defmodule Orbital.Workspace.TestPlan do
 
   ## Units
 
-  A unit is the portable Cargo workspace or one Mix project with its own `mix test`: a library below `packages/` (`:package`),
+  A unit is the Cargo workspace or one Mix project with its own `mix test`: a library below `packages/` (`:package`),
   an application below `apps/` (`:app`) or the workspace tools project itself (`:tools`).
 
   ## Mapping changed files to units
 
   The first matching rule wins:
 
-    0. Portable sources and replay inputs select Cargo and downstream Mix entry points.
+    0. Workspace Rust sources and replay inputs select Cargo and downstream Mix entry points.
        Member library roots, Cargo manifests and locks, and `mix.exs` select the tools audit.
        Root Cargo files select all entry points.
     1. Workspace-wide files (`packages.exs`, `.tool-versions`, `.formatter.exs`, `mix.lock`
@@ -54,16 +54,30 @@ defmodule Orbital.Workspace.TestPlan do
   @navigation "crates/orbital_estimation_navigation"
   @shadow "crates/orbital_resources_shadow_observation"
   @tag_crate "crates/orbital_foundation_estimate_tag"
-  @cargo_members %{
-    @observation => :orbital_bench,
-    @plant => :orbital_attitude,
-    @control => :orbital_attitude,
-    @navigation => :orbital_estimation,
-    @shadow => :orbital_resources,
-    @tag_crate => :orbital_foundation
-  }
+  @orientation "crates/orbital_orientation"
+  @j2 "crates/orbital_j2"
+  @trajectory "crates/orbital_trajectory"
+  @trajectory_nif "packages/orbital_astro/native/trajectory_nif"
+  @platform "packages/orbital_mission_analysis/native/platform"
+  @illumination "packages/orbital_reflector/native/illumination"
+
+  @inventory_path Path.expand("../../../../../crates/members", __DIR__)
+  @external_resource @inventory_path
+  @inventory Orbital.Workspace.CargoInventory.parse!(File.read!(@inventory_path))
+  @cargo_members Map.new(@inventory, fn {dir, member} -> {dir, member.owner} end)
   # The third field is the dependency kind reported by Cargo (nil means normal).
   @cargo_edges [
+    {@trajectory, @orientation, nil},
+    {@trajectory, @j2, nil},
+    {"packages/orbital_astro/native/earth_orientation", @orientation, nil},
+    {"packages/orbital_astro/native/j2_batch", @j2, nil},
+    {@trajectory_nif, @trajectory, nil},
+    {"packages/orbital_attitude/native/dynamics", @trajectory, nil},
+    {"packages/orbital_coverage/native/coverage", @trajectory, nil},
+    {@platform, @trajectory, nil},
+    {@illumination, @trajectory, nil},
+    {@platform, @trajectory_nif, nil},
+    {@illumination, @trajectory_nif, nil},
     {@observation, @plant, nil},
     {@observation, @control, nil},
     {@observation, @navigation, nil},
@@ -76,6 +90,10 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_attitude/native/control_target", @control, nil},
     {"packages/orbital_attitude/native/control_target", @control, "build"}
   ]
+  @shared_adapters for {_, to, _} <- @cargo_edges,
+                       not is_map_key(@cargo_members, to),
+                       uniq: true,
+                       do: to
   @entry_points [@plant, @observation, @control, @navigation, @shadow]
   @cargo_inputs %{
     "packages/orbital_resources/test/fixtures/shadow_observation" => [@shadow],
@@ -84,6 +102,7 @@ defmodule Orbital.Workspace.TestPlan do
       [@navigation],
     "packages/orbital_estimation/test/fixtures/full_force_pv.csv" => [@navigation, @observation]
   }
+  def cargo_inventory, do: @inventory
   def cargo_members, do: @cargo_members
   def cargo_edges, do: @cargo_edges
   def cargo_inputs, do: @cargo_inputs
@@ -130,7 +149,7 @@ defmodule Orbital.Workspace.TestPlan do
   @doc "Markdown files (or directory prefixes) that tests read, with the unit they select."
   def doc_readers, do: @doc_readers
 
-  @doc "The units of the workspace: the discovered projects, portable Cargo workspace and tools."
+  @doc "The units of the workspace: the discovered projects, Cargo workspace and tools."
   @spec units(Path.t(), map()) :: %{atom() => unit()}
   def units(root, discovered) do
     tools_dir = Path.join(root, "tools/orbital_workspace_tools")
@@ -184,6 +203,7 @@ defmodule Orbital.Workspace.TestPlan do
 
     matches = fn path -> file == path or String.starts_with?(file, path <> "/") end
     member = Enum.find(Map.keys(@cargo_members), matches)
+    adapter = Enum.find(@shared_adapters, matches)
     input = Enum.find_value(@cargo_inputs, fn {path, dirs} -> if matches.(path), do: dirs end)
 
     cond do
@@ -194,8 +214,11 @@ defmodule Orbital.Workspace.TestPlan do
           "workspace #{file}"
         )
 
-      matches.("examples/attitude_control_consumer") or
-          file in ["tools/test_rust", "tools/check_control_consumer"] ->
+      file in ["crates/members", "tools/check_portable_targets"] ->
+        units_for(units, [:cargo, @tools_name], "Cargo target inventory #{file}")
+
+      matches.("examples/attitude_control_consumer") or matches.("examples/astro_consumer") or
+          file in ["tools/test_rust", "tools/check_rust_consumers"] ->
         units_for(units, [:cargo | audit], "external Cargo consumer #{file}")
 
       matches.("crates") and Path.basename(file) == "Cargo.toml" and is_nil(member) ->
@@ -203,7 +226,10 @@ defmodule Orbital.Workspace.TestPlan do
 
       member ->
         audit = if file == member <> "/src/lib.rs", do: [@tools_name], else: audit
-        units_for(units, [:cargo | cargo_owners([member]) ++ audit], "portable input #{file}")
+        units_for(units, [:cargo | cargo_owners([member]) ++ audit], "Cargo input #{file}")
+
+      adapter ->
+        units_for(units, cargo_owners([adapter]) ++ audit, "shared Rust adapter #{file}")
 
       input ->
         ["packages", package | _] = segments
@@ -211,7 +237,7 @@ defmodule Orbital.Workspace.TestPlan do
         units_for(
           units,
           [:cargo, String.to_atom(package) | cargo_owners(input) ++ audit],
-          "portable input #{file}"
+          "Cargo input #{file}"
         )
 
       file == "tools/build_rust_nif" ->
@@ -326,7 +352,7 @@ defmodule Orbital.Workspace.TestPlan do
     roots =
       if Map.has_key?(units, :cargo) and
            Enum.any?(Map.values(@cargo_members), &Map.has_key?(roots, &1)),
-         do: Map.put(roots, :cargo, ["portable owner named on the command line"]),
+         do: Map.put(roots, :cargo, ["Cargo owner named on the command line"]),
          else: roots
 
     {roots, []}

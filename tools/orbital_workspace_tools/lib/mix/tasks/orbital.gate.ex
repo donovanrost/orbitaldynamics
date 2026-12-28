@@ -16,7 +16,7 @@ defmodule Mix.Tasks.Orbital.Gate do
       tools/gate --affected                      # packages changed since the merge-base with main
       tools/gate --affected --base origin/main   # ... with another ref
 
-  The portable workspace runs rustfmt, Clippy and rustdoc when selected.
+  The Cargo workspace runs rustfmt, Clippy and rustdoc when selected.
   For each selected package, in dependency order, it runs
 
     1. `mix compile --force --warnings-as-errors`

@@ -2,4 +2,4 @@
 set -eu
 cd "$(dirname "$0")/.."
 cargo test --locked --offline
-tools/check_control_consumer
+tools/check_rust_consumers

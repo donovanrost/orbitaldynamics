@@ -27,7 +27,7 @@ defmodule Mix.Tasks.Orbital.Test do
 
   Files map to projects as follows (the first rule that matches wins):
 
-    * portable changes select Cargo and downstream Mix entry points and adapters.
+    * Cargo member changes select Cargo and downstream Mix entry points and adapters.
       Manifests, locks and member library roots also select the tools audit.
       Naming a member owner includes Cargo. The shared NIF helper selects Mix and optional build script callers;
     * workspace-wide files (`packages.exs`, `.tool-versions`, `.formatter.exs` and `mix.lock`

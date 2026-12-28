@@ -1,6 +1,9 @@
 [workspace]
 resolver = "3"
 members = [
+    "crates/orbital_trajectory",
+    "crates/orbital_j2",
+    "crates/orbital_orientation",
     "crates/orbital_attitude_wheel_plant",
     "packages/orbital_bench/native/observation",
     "crates/orbital_foundation_estimate_tag",
@@ -13,12 +16,9 @@ members = [
 exclude = [
     "packages/orbital_astro/native/earth_orientation",
     "packages/orbital_astro/native/gravity_field",
-    "packages/orbital_astro/native/j2",
     "packages/orbital_astro/native/j2_batch",
     "packages/orbital_astro/native/msis",
     "packages/orbital_astro/native/ocean_loading",
-    "packages/orbital_astro/native/orientation",
-    "packages/orbital_astro/native/trajectory",
     "packages/orbital_astro/native/trajectory_nif",
     "packages/orbital_attitude/native/control_target",
     "packages/orbital_attitude/native/dynamics",

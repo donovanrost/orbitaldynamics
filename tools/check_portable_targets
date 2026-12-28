@@ -1,0 +1,23 @@
+#!/bin/sh
+# CargoTest checks this selection against every workspace library.
+set -eu
+cd "$(dirname "$0")/.."
+mode=${1:-check}
+set --
+while read -r class owner minimum dir extra || [ -n "$class" ]; do
+  [ -n "$dir" ] && [ -z "$extra" ] || exit 1
+  case "$class" in
+    portable) name=${dir##*/} ;;
+    harness) name=${owner}_${dir##*/} ;;
+    host) continue ;;
+    *) echo "Invalid Cargo class: $class" >&2; exit 1 ;;
+  esac
+  if [ "$mode" = --list ]; then printf '%s\n' "$name"; fi
+  set -- "$@" -p "$name"
+done < crates/members
+[ "$#" -gt 0 ] || exit 1
+case "$mode" in
+  --list) exit 0 ;;
+  check) exec cargo check --lib --locked --offline --target thumbv7em-none-eabihf "$@" ;;
+  *) echo "usage: $0 [--list]" >&2; exit 2 ;;
+esac

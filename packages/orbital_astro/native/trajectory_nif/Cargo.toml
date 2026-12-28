@@ -7,4 +7,4 @@ publish = false
 
 [dependencies]
 rustler = "0.37"
-orbital_trajectory = { path = "../trajectory" }
+orbital_trajectory = { path = "../../../../crates/orbital_trajectory" }

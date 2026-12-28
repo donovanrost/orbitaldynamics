@@ -1,7 +1,7 @@
 defmodule Orbital.Workspace.CargoTest do
   use ExUnit.Case, async: true
 
-  alias Orbital.Workspace.{Gate, Packages, Repo, TestPlan}
+  alias Orbital.Workspace.{CargoInventory, Gate, Packages, Repo, TestPlan}
 
   # Keep metadata subprocesses off the test selection path. --no-deps reports even
   # inactive, build and development path edges without fetching registry packages.
@@ -17,23 +17,42 @@ defmodule Orbital.Workspace.CargoTest do
     JSON.decode!(output)
   end
 
-  defp member_owner!(dir, name, projects) do
-    owner = Map.fetch!(TestPlan.cargo_members(), dir)
-    assert Map.has_key?(projects, owner)
-    assert String.starts_with?(name, "#{owner}_"), "Incorrect owner for #{name}"
+  @astro_names ~w(orbital_orientation orbital_j2 orbital_trajectory)
 
-    case Path.split(dir) do
-      ["crates", ^name] ->
-        :ok
+  defp member_owner!(dir, package, member, owners) do
+    %{class: class, owner: owner, floor: floor} = member
+    name = package["name"]
+    assert owner in owners, "Unknown Cargo owner #{owner}"
+    assert package["rust_version"] == floor, "Rust floor mismatch for #{name}"
 
-      ["packages", package, "native", harness] ->
+    case {class, Path.split(dir)} do
+      {kind, ["crates", ^name]} when kind in ["portable", "host"] ->
+        if name in @astro_names do
+          assert owner == :orbital_astro and kind == "host",
+                 "Incorrect owner or class for #{name}"
+        else
+          assert String.starts_with?(name, "#{owner}_"), "Incorrect owner for #{name}"
+        end
+
+      {"harness", ["packages", package, "native", harness]} ->
         assert package == Atom.to_string(owner) and name == "#{package}_#{harness}"
 
       _ ->
-        flunk("Unexpected portable crate directory: #{dir}")
+        flunk("Unexpected Cargo layout for #{name}: #{dir}")
     end
 
     owner
+  end
+
+  defp check_input!(root, input, consumers, members) do
+    assert File.exists?(Path.join(root, input)), "Missing Cargo input #{input}"
+
+    assert consumers != [] and Enum.all?(consumers, &Map.has_key?(members, &1)),
+           "Stale readers for #{input}"
+  end
+
+  defp check_thumb!(actual, expected) do
+    assert Enum.sort(actual) == Enum.sort(expected), "Thumb library selection mismatch"
   end
 
   defp check_edge!(projects, registry, from, to) do
@@ -46,8 +65,8 @@ defmodule Orbital.Workspace.CargoTest do
            "Unreviewed or missing Cargo member: #{inspect(members)}"
   end
 
-  defp check_library!(dir, package) do
-    refute package["name"] == "rustler", "Rustler is not portable"
+  defp check_library!(dir, package, class \\ "portable") do
+    refute package["name"] == "rustler", "Rustler is excluded from the workspace"
     targets = package["targets"]
 
     for target <- targets do
@@ -58,16 +77,28 @@ defmodule Orbital.Workspace.CargoTest do
     assert [lib] = Enum.filter(targets, &(&1["kind"] == ["lib"]))
     assert lib["src_path"] == Path.join(dir, "src/lib.rs")
 
-    assert File.read!(lib["src_path"]) =~ ~r|\A(?://![^\n]*\n)*#!\[no_std\]$|m,
-           "Expected unconditional no_std in #{dir}"
+    if class != "host" do
+      assert File.read!(lib["src_path"]) =~ ~r|\A(?://![^\n]*\n)*#!\[no_std\]$|m,
+             "Expected unconditional no_std in #{dir}"
+    end
+
+    :ok
   end
 
   defp check_edges!(members, dependencies, reviewed) do
     edges =
       for {from, to, dep} <- dependencies,
-          Map.has_key?(members, from) or Map.has_key?(members, to),
+          to != nil,
           uniq: true,
           do: {from, to, dep["kind"]}
+
+    for {from, to, _} <- edges do
+      refute members[to] == "harness", "Dependency on harness from #{from}"
+
+      if members[from] in ["portable", "harness"] do
+        refute members[to] == "host", "Host dependency from #{from} to #{to}"
+      end
+    end
 
     graph = :digraph.new([:acyclic])
 
@@ -84,10 +115,10 @@ defmodule Orbital.Workspace.CargoTest do
     end
 
     for {from, to, dep} <- dependencies, Map.has_key?(members, from) do
-      refute dep["name"] == "rustler", "Rustler is not portable"
+      refute dep["name"] == "rustler", "Rustler is excluded from the workspace"
 
       assert is_nil(dep["source"]) and Map.has_key?(members, to),
-             "Expected portable member path: #{inspect(dep)}"
+             "Expected workspace member path: #{inspect(dep)}"
 
       assert dep["kind"] in [nil, "dev"] and is_nil(dep["target"]) and dep["optional"] == false and
                dep["features"] == [],
@@ -115,26 +146,38 @@ defmodule Orbital.Workspace.CargoTest do
     manifests = String.split(files, <<0>>, trim: true)
     workspace = metadata(root, "Cargo.toml")
 
+    inventory = TestPlan.cargo_inventory()
+    owners = Map.keys(Map.take(projects, Map.keys(registry)))
+
     members =
       Map.new(workspace["packages"], fn package ->
         dir = package["manifest_path"] |> Path.dirname() |> Path.relative_to(root)
-        {dir, member_owner!(dir, package["name"], projects)}
+        member = Map.fetch!(inventory, dir)
+        check_library!(Path.dirname(package["manifest_path"]), package, member.class)
+        {dir, member_owner!(dir, package, member, owners)}
       end)
 
     check_members!(members)
 
     for {input, consumers} <- TestPlan.cargo_inputs() do
-      assert File.exists?(Path.join(root, input)), "Missing portable input #{input}"
-      assert consumers != [] and Enum.all?(consumers, &Map.has_key?(members, &1))
+      check_input!(root, input, consumers, members)
     end
 
     for "crates/" <> _ = manifest <- manifests do
       assert Map.has_key?(members, Path.dirname(manifest)), "Unregistered crate #{manifest}"
     end
 
-    for package <- workspace["packages"] do
-      check_library!(Path.dirname(package["manifest_path"]), package)
-    end
+    classes = Map.new(inventory, fn {dir, member} -> {dir, member.class} end)
+
+    expected =
+      for package <- workspace["packages"],
+          path = Path.dirname(package["manifest_path"]),
+          class = Map.fetch!(classes, Path.relative_to(path, root)),
+          class in ["portable", "harness"],
+          do: package["name"]
+
+    {listed, 0} = System.cmd(Path.join(root, "tools/check_portable_targets"), ["--list"])
+    check_thumb!(String.split(listed), expected)
 
     dependencies =
       Enum.flat_map(manifests, fn manifest ->
@@ -151,7 +194,7 @@ defmodule Orbital.Workspace.CargoTest do
         end
       end)
 
-    check_edges!(members, dependencies, TestPlan.cargo_edges())
+    check_edges!(classes, dependencies, TestPlan.cargo_edges())
 
     for {dir, dep, _} <- dependencies, dep != nil do
       assert Path.join(dep, "Cargo.toml") in manifests
@@ -237,13 +280,94 @@ defmodule Orbital.Workspace.CargoTest do
     end
   end
 
-  @members %{"a" => :a, "b" => :b}
+  @members %{"a" => "portable", "b" => "portable"}
   @normal %{"name" => "b", "optional" => false, "features" => []}
   @edges [{"a", "b", nil}]
 
+  test "inventory rejects malformed, duplicate and stale rows and missing target checks" do
+    row = "portable orbital_a 1.91 crates/orbital_a_core"
+
+    for bad <- [
+          "orbital_a 1.91 crates/x",
+          "  orbital_a 1.91 crates/x",
+          "other orbital_a 1.91 crates/x",
+          row <> "\n" <> row
+        ] do
+      assert_raise ArgumentError, fn -> CargoInventory.parse!(bad) end
+    end
+
+    assert_raise ExUnit.AssertionError, ~r/missing Cargo member/, fn ->
+      check_members!(Map.delete(TestPlan.cargo_members(), "crates/orbital_orientation"))
+    end
+
+    assert_raise ExUnit.AssertionError, ~r/Thumb library selection/, fn ->
+      check_thumb!(["core"], ["core", "harness"])
+    end
+
+    assert_raise ExUnit.AssertionError, ~r/Missing Cargo input/, fn ->
+      check_input!(Repo.root!(), "missing-input", ["a"], @members)
+    end
+
+    assert_raise ExUnit.AssertionError, ~r/Stale readers/, fn ->
+      check_input!(Repo.root!(), "Cargo.toml", ["absent"], @members)
+    end
+  end
+
+  test "classification binds the package name, layout, floor and registered owner" do
+    owners = [:orbital_a, :orbital_astro]
+    package = %{"name" => "orbital_a_core", "rust_version" => "1.91"}
+    member = %{class: "portable", owner: :orbital_a, floor: "1.91"}
+    dir = "crates/orbital_a_core"
+
+    for {path, spec, entry, reason} <- [
+          {dir, package, %{member | class: "harness"}, ~r/layout/},
+          {"packages/orbital_a/native/core", package, member, ~r/layout/},
+          {"packages/orbital_a/native/core", package, %{member | class: "host"}, ~r/layout/},
+          {"crates/other", package, member, ~r/layout/},
+          {dir, package, %{member | owner: :orbital_astro}, ~r/Incorrect owner/},
+          {dir, package, %{member | owner: :missing}, ~r/Unknown Cargo owner/},
+          {dir, package, %{member | floor: "1.86"}, ~r/floor mismatch/},
+          {"crates/orbital_j2", %{package | "name" => "orbital_j2"}, %{member | class: "host"},
+           ~r/Incorrect owner/}
+        ] do
+      assert_raise ExUnit.AssertionError, reason, fn ->
+        member_owner!(path, spec, entry, owners)
+      end
+    end
+  end
+
+  test "target restrictions apply even to reviewed paths and development dependencies" do
+    classes = Map.merge(@members, %{"host" => "host", "bench" => "harness"})
+    check_edges!(classes, [{"host", "a", @normal}], [{"host", "a", nil}])
+
+    for kind <- [nil, "dev"], from <- ["a", "bench"] do
+      assert_raise ExUnit.AssertionError, ~r/Host dependency/, fn ->
+        check_edges!(classes, [{from, "host", Map.put(@normal, "kind", kind)}], [
+          {from, "host", kind}
+        ])
+      end
+    end
+
+    assert_raise ExUnit.AssertionError, ~r/Host dependency/, fn ->
+      check_edges!(
+        classes,
+        [{"a", "b", @normal}, {"b", "host", @normal}],
+        @edges ++ [{"b", "host", nil}]
+      )
+    end
+
+    assert_raise ExUnit.AssertionError, ~r/Dependency on harness/, fn ->
+      check_edges!(classes, [{"host", "bench", @normal}], [{"host", "bench", nil}])
+    end
+
+    assert_raise ExUnit.AssertionError, ~r/Unreviewed edges/, fn ->
+      check_edges!(classes, [{"adapter", "shared_adapter", @normal}], [])
+    end
+  end
+
   test "portable dependencies reject external sources, nonmembers and Rustler" do
     for source <- ["registry+example", "git+example", nil] do
-      assert_raise ExUnit.AssertionError, ~r/portable member path/, fn ->
+      assert_raise ExUnit.AssertionError, ~r/workspace member path/, fn ->
         check_edges!(@members, [{"a", "outside", Map.put(@normal, "source", source)}], @edges)
       end
     end
@@ -317,14 +441,42 @@ defmodule Orbital.Workspace.CargoTest do
       assert direct.("packages/orbital_attitude/native/#{dir}/src/lib.rs") == [:orbital_attitude]
     end
 
-    assert direct.("packages/orbital_astro/native/j2/src/lib.rs") == [:orbital_astro]
+    assert direct.("packages/orbital_astro/native/earth_orientation/src/lib.rs") == [
+             :orbital_astro
+           ]
+
+    assert direct.("packages/orbital_astro/native/trajectory_nif/src/lib.rs") ==
+             [:orbital_astro, :orbital_mission_analysis, :orbital_reflector]
+
+    for file <- ["crates/members", "tools/check_portable_targets"] do
+      assert direct.(file) == [:cargo, :orbital_workspace_tools]
+    end
+
+    for name <- @astro_names do
+      expected = [
+        :cargo,
+        :orbital_astro,
+        :orbital_attitude,
+        :orbital_coverage,
+        :orbital_mission_analysis,
+        :orbital_reflector
+      ]
+
+      assert direct.("crates/#{name}/src/module.rs") == expected
+
+      for path <- ["src/lib.rs", "Cargo.toml"] do
+        assert direct.("crates/#{name}/#{path}") == expected ++ [:orbital_workspace_tools]
+      end
+    end
+
     assert direct.("crates/README.md") == []
     assert direct.("crates/unlisted/Cargo.toml") == [:cargo, :orbital_workspace_tools]
 
     for file <- [
           "examples/attitude_control_consumer/src/main.rs",
           "tools/test_rust",
-          "tools/check_control_consumer"
+          "tools/check_rust_consumers",
+          "examples/astro_consumer/src/main.rs"
         ] do
       assert direct.(file) == [:cargo]
     end
@@ -427,7 +579,7 @@ defmodule Orbital.Workspace.CargoTest do
              ] -- names ==
                []
 
-      refute :orbital_astro in names
+      assert :orbital_astro in names
     end
 
     consumers = [
@@ -437,8 +589,12 @@ defmodule Orbital.Workspace.CargoTest do
       :orbital_reflector
     ]
 
-    assert consumers -- select.({:files, ["packages/orbital_astro/native/trajectory/src/lib.rs"]}) ==
-             []
+    for name <- @astro_names do
+      names = select.({:files, ["crates/#{name}/src/lib.rs"]})
+      assert [:orbital_mission_reference | consumers] -- names == []
+    end
+
+    assert :cargo in select.({:names, ["astro"]})
 
     direct =
       TestPlan.select(root, projects, {:files, ["tools/build_rust_nif"]}, dependents: false)
