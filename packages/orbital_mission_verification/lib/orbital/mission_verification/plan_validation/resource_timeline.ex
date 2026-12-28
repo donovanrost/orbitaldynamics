@@ -1,5 +1,9 @@
 defmodule Orbital.MissionVerification.PlanValidation.ResourceTimeline do
-  @moduledoc "Independent saved-phase/activity partition for resource accounting. No producer motion, pointing or resource helpers."
+  @moduledoc """
+  Independent saved-phase/activity partition for resource accounting.
+  A command whose endpoints coincide on the mission clock occupies no interval.
+  The adjacent poses still have to join across that instant.
+  """
   alias Orbital.MissionVerification.PlanValidation.MotionHistory
 
   def segments(i, r, asset) do
@@ -17,14 +21,19 @@ defmodule Orbital.MissionVerification.PlanValidation.ResourceTimeline do
         terminal? = plan == terminal
         default = if terminal?, do: h["terminals"][asset]["mode"], else: path["transition_mode"]
 
-        for p <- plan["phases"], p["ends_after_s"] > p["starts_after_s"] do
+        origin = plan["source_epoch_s"]
+
+        for p <- plan["phases"],
+            a = origin + p["starts_after_s"],
+            b = origin + p["ends_after_s"],
+            b != a do
           %{
-            a: plan["source_epoch_s"] + p["starts_after_s"],
-            b: plan["source_epoch_s"] + p["ends_after_s"],
+            a: a,
+            b: b,
             phase: p["kind"],
             mode: Map.get(p, "mode_name", default),
             scope: if(terminal?, do: "terminal", else: "transition"),
-            source: {:phase, p, plan["source_epoch_s"]},
+            source: {:phase, p, origin},
             activity_type: nil
           }
         end

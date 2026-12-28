@@ -71,7 +71,7 @@ defmodule Orbital.MissionVerification.PlanValidation.JointAttitude do
       try do
         ResourceTimeline.segments(inputs, r, id)
       rescue
-        _ -> throw({:contact_check, "attitude_partition"})
+        ArgumentError -> throw({:contact_check, "attitude_partition"})
       end
 
     final =
