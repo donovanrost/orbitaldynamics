@@ -10,6 +10,8 @@ Dev/test-only package: constellation assessment, maintenance-work and service-wo
 - `Orbital.Bench.ConstellationAssessment`, `MaintenanceWorkBenchmark`, `ServiceWorkload`
 - `mix orbital.bench.propagation`, `mix orbital.bench.study` (and their `.report` tasks)
 
+See the [distributed attitude trial](dev/attitude_trial.md) for local, loopback and Linux bridge reproduction.
+
 ## Workspace dependencies
 
 may depend on any package (`dev_only: true, deps: :any` in `packages.exs`); today it uses `orbital_artifact`, `orbital_astro`, `orbital_campaign`, `orbital_contacts`, `orbital_foundation`, `orbital_mission_analysis`, `orbital_mission_reference`, `orbital_mission_verification`, `orbital_propagators_nx`, `orbital_reflector`, `orbital_replanning`, `orbital_studies`, `orbital_timeline`

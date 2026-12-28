@@ -148,6 +148,13 @@ preparation alone reduced all three untraced medians compared to the
 original portable build. Also inlining evaluation raised the acquisition
 median from 103.98 to 120.14 ns, so only preparation has the hint.
 
+## Distributed trial
+
+The [distributed harness and evidence](../../orbital_bench/dev/attitude_trial.md)
+cover ordered results, injected failures, explicit reruns, resource limits and
+same-host bridge measurements. The following ground reference describes the
+original harness before parallel verification.
+
 ## Ground performance reference
 
 The numerical source revision was 3e68c29b26d80658c85986c51905c548d6323214,
@@ -193,13 +200,14 @@ W1 is one disturbed nadir day with diagnostics off. W2 uses 64 such days at unif
 spaced orbital phases. W3 uses 1,024 seeded 300 s acquisitions. W4 returns full
 diagnostics for eight disturbed days. All day runs use the [moving reference model](../bench/dynamics.exs)
 and 86,400 one-second holds. Each worker builds its inputs from the work item.
-The [harness](../../orbital_bench/dev/support/attitude_baseline.ex) checks revision,
-generator and NIF identity up front and uses supervised tasks, eight fixed lanes locally
+The original harness checked revision,
+generator and NIF identity up front and used supervised tasks, eight fixed lanes locally
 or four per loopback peer. The coordinator has eight normal and eight dirty CPU
-schedulers, each peer four of each. Each active job makes one coarse dirty call.
+schedulers. The peer arguments request four of each. The distributed trial
+records the actual counts with inherited runtime flags. Each active job makes one coarse dirty call.
 One job per lane can be in flight. Full results are retained until ordered verification.
 There are no retries. A failed task, mismatched index, missing result or bad digest
-invalidates the batch. Worker loss and incompatible-build injection remain separate trials.
+invalidates the batch. The distributed trial adds worker loss and incompatible-build injection.
 
 Before every batch, collect garbage in every process on the coordinator and workers
 outside the timer, then sample RSS. This releases unreachable binaries from earlier
