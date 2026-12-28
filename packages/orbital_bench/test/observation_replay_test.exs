@@ -266,14 +266,44 @@ defmodule Orbital.Bench.ObservationReplayTest do
   defp candidates(pools) do
     for scenario <- ~w(nominal step), arm <- ~w(single pair) do
       id = "#{scenario}-#{arm}"
-      input = Replay.read(id <> "-input")
+      tape = if scenario == "nominal", do: "nominal-input", else: id <> "-input"
+      selector = if id == "nominal-single", do: "single", else: "nominal"
+      input = Replay.read(tape)
       expected = Replay.read(id <> "-output")
-      assert Replay.standalone("nominal", Replay.fixture(id <> "-input")) == expected
-      report = Replay.recorded(pools, input, expected, lanes: 1, chunk: 1)
+      assert Replay.standalone(selector, Replay.fixture(tape)) == expected
+      report = Replay.recorded(pools, input, expected, selector: selector, lanes: 1, chunk: 1)
       assert report.status == :complete
       assert MapSet.new(report.rows, & &1.worker) == MapSet.new(pools, &node/1)
       digest = Replay.digest(expected)
       assert Enum.all?(report.rows, &(&1.digest == digest))
+    end
+  end
+
+  test "both candidate assessments defer for the expected reasons" do
+    for id <- ~w(nominal-single nominal-pair step-single step-pair) do
+      bytes = Replay.read(id <> "-output")
+
+      for k <- [300, 360] do
+        # Include the current row, minute records, forecast, coverage and any prior assessment.
+        offset = (k + 1) * 215 + (div(k, 60) + 1) * 284 + 97 + if(k == 360, do: 515, else: 0)
+
+        <<1, reasons::little-32, _::binary-size(81), unknown::little-16, _::binary>> =
+          binary_part(bytes, offset, 418)
+
+        {expected, mask} =
+          cond do
+            k == 300 -> {~w(window_not_open pointing_insufficient tracking_insufficient), 0}
+            id == "step-pair" -> {~w(pointing_unknown), 4}
+            true -> {~w(pointing_insufficient tracking_insufficient), 0}
+          end
+
+        row = ObservationPlan.candidate(k)
+
+        <<1, expected_reasons::little-32, _::binary>> =
+          ShadowFrame.expected(%{row | "shadow" => "defer", "reasons" => expected})
+
+        assert {reasons, unknown} == {expected_reasons, mask}
+      end
     end
   end
 

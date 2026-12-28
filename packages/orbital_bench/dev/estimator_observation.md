@@ -187,10 +187,24 @@ baseline and shadow-only boundary.
 At 360 s both arms had 256 valid nominal estimates. Median e+k was
 27,652 µdeg, 10W was 48,065 and 50A was 1,407,375. These are separate
 medians. Even removing the last term would leave little room for speed.
-The independent knowledge check also failed. Median k was 23,540,
-including 13,077 for fixed and residual terms. Neither gate ever passed
-at either assessment, including in the benign corner. Testing a tighter
-tracking calculation alone cannot solve the knowledge shortfall.
+The fixed design already exhausted the knowledge budget. Median k was
+23,540 nominal and 23,202 even in the benign corner. The latter had
+zero true grant misses. Both use B = 13,077 (about 11,453 for bias and
+spatial error) and a settled radius around 10,100–10,500. Varying truth
+can affect acceptance history, measured motion and covariance transport,
+but leaves the nominal noise model and B unchanged. The failed admissions
+therefore describe this design, not a sensor-class limit.
+
+An unscored design calculation illustrates the constraint. At zero
+rotation, use the roll angle and bias covariance block, transition rows
+(1, −1) and (0, 1), the registered process covariance and a scalar
+angle update each second. Start with the tracker variance and bias
+prior, apply 357 predict/update pairs and predict once for delivery lag.
+The 3.77 radius is 10,463 µdeg at 38.4 arcsec temporal σ, leaving
+at most 4,537 for B before outward rounding. Halving that σ gives
+7,410 and leaves about 7,590. Even perfect fixes leave one prediction
+with at least 3.77 × .0397 × 10⁶ / 60 ≈ 2,495 µdeg of white noise,
+above the 1,923 left by B. Revisit both tuning and allowances.
 
 True AKE exceeded 15,000 on 4,770 of 86,504 nominal valid samples
 (5.51%). At 300 and 360 s the counts were 17 and 12 of 256 respectively
@@ -208,8 +222,10 @@ with a valid estimate, until the next fix or discontinuity. It carries
 no authority to extend validity. The full-window fresh-start dropout
 had 0/2,560 misses per arm. In the nominal two-second loss the pending
 360 s fix arrived at 361, ending the no-fix comparison immediately.
-An additional diagnostic moved the lost samples back one tick to drop
-the first two deliveries instead. Both arms had 0/512 misses. A common
+The registered nominal comparison was unavailable (zero comparable
+samples). A diagnostic added after registration moved the lost samples
+back one tick to drop the first two deliveries instead. Both arms had
+0/512 misses. This diagnostic has no effect on the registered gates. A common
 step defeated the projection on all 2,304 coasting samples after the
 late assessment in each arm.
 
@@ -231,7 +247,8 @@ invariant facts independently. The 300 s window is still closed.
 | Pooled AKE vs 15,000, ≤ .3% misses | Pass to fail at alignment .72/.48 → 3.48/23.04 and spatial .54/.36 → 2.61/17.28 arcsec. |
 | Continuous angle, zero misses | Same alignment, spatial and instability brackets as AKE vs k. |
 | Continuous speed, zero misses | Unmonitored ARW .0397 → .17 only. |
-| Knowledge admission, tracking admission and availability | Always failed. |
+| Knowledge and tracking admission | Always failed with frozen tuning and nominal allowances, even at benign truth. No sensor-class threshold follows. |
+| Availability | Always failed. |
 | No-fix drift, hard validity, replay and permissive differences | No crossing on comparable one-factor samples. The drift comparison needs uninterrupted coasting. |
 
 At high alignment and spatial error the paired angle screen missed 379
@@ -246,7 +263,17 @@ alarmed 41,414 times at high ARW, 26 at high instability, 22,315 in
 the adverse corner and 41,433 in the noise corner. Other nonfault cells
 had zero alarms. No candidate was retuned at a crossing.
 
-### Paired faults
+### Acquisition and paired faults
+
+Across 256 nominal paired runs, first validity and active control
+coincided at 33 / 33 / 35 seconds from start (median / p95 / maximum).
+A single fix gives a roll radius of 3.77 × 38.4 arcsec ≈ 40,213 µdeg.
+The two-fix minimum alone cannot bring this below 15,000. Repeated
+updates must reduce the covariance. An alarm also inflates bias variance
+by (0.001 rad/s)². This explains why return takes tens of ticks here
+despite the earlier isotropic study's two-delivery validity. The
+observation caller resumes immediately on valid attitude with healthy
+wheel feedback.
 
 For onset at 226 s, counts below cover 256 paired runs. Delay is in
 ticks from onset. Exposure counts valid seconds in the 20 s outage.
@@ -285,6 +312,7 @@ None in a transition denotes unavailable evidence.
 ```sh
 cargo run --release --locked --offline --bin observation_record -- estimate | python3 packages/orbital_bench/dev/estimator_summary.py
 cargo test --locked --offline --bin observation_record experiment
+cargo test --release --locked --offline --bin observation_record acquisition -- --ignored --nocapture
 OBSERVATION_TIME=1 cargo test --release --locked --offline -p orbital_bench_observation --test observation_cost
 tools/test --jobs 1 --only-changed orbital_bench -- --include integration test/observation_replay_test.exs
 ```
@@ -295,8 +323,10 @@ the baseline rounded orbit draws. Common draws and commands give
 identical nominal science bytes apart from paired diagnostics. Fault
 tapes diverge after different commands, so each arm regenerates its
 own closed loop. Replay also tests both arms on the same faulty input.
-The four recordings matched standalone, locally and on both loopback
-workers. Linux x86-64 release reproduced all input, output and truth
+The four outputs matched standalone, locally and on both loopback
+workers. Both nominal arms use nominal-input.bin and nominal-truth.bin.
+The single selector disables pairing on that shared input. The nominal
+selector follows the recorded arm on all tapes. Linux x86-64 release reproduced all input, output and truth
 bytes. Regenerate only intentionally with UPDATE_CANDIDATE=1 on the
 plan test first and then the recorder test. Review all changed bytes.
 
@@ -315,6 +345,8 @@ bounded series and diagonal arithmetic changed last bits. All discrete
 counts and seven-decimal scientific report comparisons reproduced.
 
 Keep the experimental filter in attitude for both host consumers.
-Next test lower fixed alignment error and improve conditional rate and
-tracking estimates before another availability review. Independently
+Next compare design points with filter tuning and justified allowances
+matched to lower roll noise and smaller bias and spatial errors. Pair
+that study with a direction-aware or statistical tracking calculation
+before another availability review. Independently
 trusted measurements would be needed to test isolation or common faults.

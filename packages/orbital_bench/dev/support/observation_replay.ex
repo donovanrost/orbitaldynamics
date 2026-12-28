@@ -69,8 +69,8 @@ defmodule Orbital.Bench.ObservationReplay do
     end
   end
 
-  def execute({:recorded, input, expected}, _index) do
-    {:ok, ^expected, _} = result = execute({{"nominal"}, input}, 0)
+  def execute({:recorded, selector, input, expected}, _index) do
+    {:ok, ^expected, _} = result = execute({{selector}, input}, 0)
     result
   end
 
@@ -92,7 +92,15 @@ defmodule Orbital.Bench.ObservationReplay do
   end
 
   def recorded(pools, input, expected, opts) do
-    AttitudeTrial.run(pools, __MODULE__, {:recorded, input, expected}, [0, 1, 2, 3], opts)
+    {selector, opts} = Keyword.pop(opts, :selector, "nominal")
+
+    AttitudeTrial.run(
+      pools,
+      __MODULE__,
+      {:recorded, selector, input, expected},
+      [0, 1, 2, 3],
+      opts
+    )
   end
 
   def rss(pid) do

@@ -323,12 +323,18 @@ fn run(c: Cell, seed: u64, paired: bool) -> Run {
 fn regenerate_estimator() {
     for (name, c) in [("nominal", NOM), ("step", fault(350, [0.001, 0.], false))] {
         for paired in [false, true] {
-            let r = run(c, 0, paired);
+            let mut r = run(c, 0, paired);
+            if name == "nominal" {
+                // Keep one paired tape and select the unmonitored replay at the caller.
+                r.input[MAGIC.len()] = 1;
+            }
             for (kind, data) in [("input", r.input), ("output", r.output), ("truth", r.truth)] {
-                let path = format!(
-                    "fixtures/{name}-{}-{kind}.bin",
-                    if paired { "pair" } else { "single" }
-                );
+                let arm = if paired { "pair" } else { "single" };
+                let path = if name == "nominal" && kind != "output" {
+                    format!("fixtures/nominal-{kind}.bin")
+                } else {
+                    format!("fixtures/{name}-{arm}-{kind}.bin")
+                };
                 if std::env::var_os("UPDATE_CANDIDATE").is_some() {
                     fs::write(&path, &data).unwrap()
                 }
@@ -472,7 +478,7 @@ fn ensemble(name: &str, c: Cell) {
 
 #[test]
 fn unknowns_suppress_control_and_shadow() {
-    let bytes = include_bytes!("../fixtures/nominal-pair-input.bin");
+    let bytes = include_bytes!("../fixtures/nominal-input.bin");
     assert!(Sensors::decode(&bytes[..bytes.len() - 1]).is_err());
     for i in 0..13 {
         let mut tape = Sensors::decode(bytes).unwrap();
@@ -535,4 +541,33 @@ fn paired_escape_and_same_input_replay() {
         .unwrap();
         assert_eq!(exposed, if paired { 0 } else { 12 });
     }
+}
+
+#[test]
+#[ignore = "nominal acquisition diagnostic across all seeds"]
+fn acquisition() {
+    let mut times = Vec::new();
+    for seed in 0..256 {
+        let r = run(NOM, seed, true);
+        let mut valid = None;
+        let mut active = None;
+        Sensors::decode(&r.input)
+            .unwrap()
+            .walk(|s| {
+                if s.estimate.message.valid {
+                    valid.get_or_insert(s.tick.now / SECOND);
+                }
+                if s.output.mode == Mode::Active {
+                    active.get_or_insert(s.tick.now / SECOND);
+                }
+            })
+            .unwrap();
+        assert_eq!(valid, active);
+        times.push(valid.unwrap());
+    }
+    times.sort_unstable();
+    println!(
+        "first valid and active in s: {} {} {}",
+        times[127], times[243], times[255]
+    );
 }

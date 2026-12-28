@@ -63,7 +63,7 @@ fn main() {
             &Tape::decode(black_box(input), Case::Nominal).unwrap(),
         ));
     };
-    let sensors = Sensors::decode(include_bytes!("../fixtures/nominal-pair-input.bin")).unwrap();
+    let sensors = Sensors::decode(include_bytes!("../fixtures/nominal-input.bin")).unwrap();
     let candidate = || {
         black_box(&sensors)
             .walk(|s| {

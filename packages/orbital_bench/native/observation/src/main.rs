@@ -5,8 +5,14 @@ use std::io::{self, Read, Write};
 use tape::{Case, Tape, replay};
 
 fn run(case: &str, input: &[u8]) -> io::Result<Vec<u8>> {
-    if case == "nominal" && input.starts_with(tape::MAGIC) {
-        return tape::Sensors::decode(input)?.replay();
+    if input.starts_with(tape::MAGIC) {
+        let mut sensors = tape::Sensors::decode(input)?;
+        match case {
+            "nominal" => {}
+            "single" => sensors.paired = false,
+            _ => return Err(io::ErrorKind::InvalidInput.into()),
+        }
+        return sensors.replay();
     }
     let case = Case::parse(case).ok_or(io::ErrorKind::InvalidInput)?;
     Ok(replay(&Tape::decode(input, case)?))
