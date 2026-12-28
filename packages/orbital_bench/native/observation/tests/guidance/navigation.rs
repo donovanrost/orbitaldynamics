@@ -50,7 +50,7 @@ fn orbit(n: &Nav, now: i64) -> Result<Orbit, Unusable> {
 
 fn guidance(now: i64, o: Option<&Orbit>) -> Result<Reference, Invalid> {
     let time = ScenarioEpoch(Gps(ORIGIN)).to_scenario(Gps(now)).unwrap();
-    nadir(time, o, [1., 0., 0., 0.])
+    nadir::<Host>(time, o, [1., 0., 0., 0.])
 }
 
 #[test]

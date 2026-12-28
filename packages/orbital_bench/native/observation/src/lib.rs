@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod candidate;
+pub mod guidance;
 pub mod monitor;
 pub mod tracking;
 use control::{Config, Wheel};
