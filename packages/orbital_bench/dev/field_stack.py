@@ -74,7 +74,7 @@ if sys.argv[2:] == ["verified"]:
 if sys.argv[2:] == ["matched"]:
     linked = depth(one("Candidate.*4stepB"))[0] + frame(one("Sensors5drive"))
     print("step with sensor playback", linked)
-    assert linked <= 8192
+    assert linked <= 7680
     for symbol in ["Candidate.*4stepB", "tracking8evidence", "Filter.*4tickB", "PairMonitor4tick"]:
         total, path = depth(one(symbol))
         print(symbol, "linked", total)
@@ -94,6 +94,12 @@ for row in path:
     print(*row)
 driver = frame(one("FieldTape5drive"))
 print("step", total, "with playback loop", total + driver)
-assert total <= 8192 and driver <= 8192
-for symbol in ["13moving_replay$", "9Augmented.*5field", "10moving_row$"]:
+assert total + driver <= 7680
+for symbol, playback in [("11Observation.*4HostE4step", "4Tape5drive"),
+                         ("6moving.*4HostE4step", "12drive_moving")]:
+    total, path = depth(one(symbol))
+    linked = total + frame(one(playback))
+    print(symbol, "step", total, "with playback loop", linked)
+    assert linked <= 7680
+for symbol in ["13moving_replay$", "6moving.*9Augmented.*10configured", "10moving_row$"]:
     print("host", symbol, frame(one(symbol)))

@@ -306,7 +306,7 @@ pub(crate) fn dot(a: V, b: V) -> f64 {
 pub(crate) fn norm<S: nav::Sqrt>(a: V) -> f64 {
     S::sqrt(dot(a, a))
 }
-fn cross([x, y, z]: V, [a, b, c]: V) -> V {
+pub(crate) fn cross([x, y, z]: V, [a, b, c]: V) -> V {
     [y * c - z * b, z * a - x * c, x * b - y * a]
 }
 pub(crate) fn product([a, b, c, d]: Q, [w, x, y, z]: Q) -> Q {

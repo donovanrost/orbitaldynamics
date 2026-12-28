@@ -42,7 +42,8 @@ type Values = [f64; 4];
 pub(crate) struct Monitor {
     primary: Option<Values>,
     rotor: Option<Values>,
-    published: Values,
+    pub(crate) indications: Indications,
+    pub(crate) published: Values,
     precision: Precision,
 }
 
@@ -68,7 +69,7 @@ impl Monitor {
         }
     }
 
-    pub(crate) fn step(&mut self, t: &crate::Tick, published: Values) -> Indications {
+    pub(crate) fn sample(&mut self, t: &crate::Tick) {
         let mut out = Indications::default();
         let a = current(t.feedback.as_ref(), t.now);
         let b = current(t.rotor.as_ref(), t.now);
@@ -99,7 +100,6 @@ impl Monitor {
         }
         self.primary = a;
         self.rotor = b;
-        self.published = published;
-        out
+        self.indications = out;
     }
 }

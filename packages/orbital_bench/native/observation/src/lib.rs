@@ -175,6 +175,14 @@ impl<S: nav::Sqrt, N: source::Source<S>> Observation<S, N> {
         orbit: N,
         precision: Precision,
     ) -> Result<Self, IntegrationError> {
+        Self::configured(epoch, orbit, precision, [5.; 3])
+    }
+    fn configured(
+        epoch: ScenarioEpoch,
+        orbit: N,
+        precision: Precision,
+        [x, y, z]: [f64; 3],
+    ) -> Result<Self, IntegrationError> {
         let tag = epoch
             .map(orbit.nav().tag())
             .ok_or(IntegrationError::EpochRange)?;
@@ -183,7 +191,7 @@ impl<S: nav::Sqrt, N: source::Source<S>> Observation<S, N> {
         }
         let config = Config::new(
             control::Spec {
-                inertia_kg_m2: [[5., 0., 0.], [0., 5., 0.], [0., 0., 5.]],
+                inertia_kg_m2: [[x, 0., 0.], [0., y, 0.], [0., 0., z]],
                 period_s: 1.,
                 gains: Some(control::Gains {
                     omega_n: 0.1,
@@ -255,6 +263,7 @@ impl<S: nav::Sqrt, N: source::Source<S>> Observation<S, N> {
             None
         };
 
+        self.monitor.sample(t);
         Ok(navigation)
     }
 
@@ -362,10 +371,9 @@ impl<S: nav::Sqrt, N: source::Source<S>> Observation<S, N> {
             None
         };
         self.next += 1;
+        self.monitor.published = if t.missed { [0.; 4] } else { c.limited };
         Ok(Output {
-            indications: self
-                .monitor
-                .step(t, if t.missed { [0.; 4] } else { c.limited }),
+            indications: self.monitor.indications,
             delivery,
             mode,
             command: c,

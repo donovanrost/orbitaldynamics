@@ -270,7 +270,20 @@ impl<S: nav::Sqrt + mekf::Sqrt> Candidate<S> {
         if estimate.event == mekf::Event::Old || self.pair.is_some() && paired.count == 0 {
             estimate.message.valid = false
         }
-        let now = p.now;
+        self.control(input, fix, frame, estimate, paired)
+    }
+
+    // Keep the observation and forecast temporaries off the filter update stack.
+    #[inline(never)]
+    fn control(
+        &mut self,
+        input: &Inbox,
+        fix: Option<&nav::Fix>,
+        frame: Option<&mut shadow::Frame>,
+        estimate: mekf::Output,
+        paired: mekf::monitor::Evidence,
+    ) -> Result<Sample, IntegrationError> {
+        let now = input.packet.now;
         let tick = Tick {
             now,
             arrival: now,

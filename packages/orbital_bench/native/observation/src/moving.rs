@@ -95,6 +95,7 @@ pub enum Refusal {
     Limit,
     Reference,
     Unconverged,
+    Actuator,
 }
 
 pub struct Plan<S> {
@@ -365,13 +366,18 @@ pub struct Sample {
 pub struct Walk<S: nav::Sqrt, N: Source<S> = nav::Navigator<S>> {
     sim: Observation<S, N>,
     plan: Plan<S>,
+    load: Option<u16>,
 }
 
 impl<S: nav::Sqrt> Walk<S> {
     pub fn new(prior: &nav::Prior, case: Case) -> Result<Self, IntegrationError> {
         let plan = Plan::new(prior, case).map_err(|_| IntegrationError::Prior)?;
         let sim = Observation::new(plan.epoch, prior, super::monitor::Precision::Like)?;
-        Ok(Self { plan, sim })
+        Ok(Self {
+            plan,
+            sim,
+            load: None,
+        })
     }
 }
 pub type FieldWalk<'a, S> = Walk<S, Augmented<S, Cache<'a>>>;
@@ -383,6 +389,21 @@ impl<'a, S: nav::Sqrt> FieldWalk<'a, S> {
         field: &'a Field<'a>,
         case: Case,
     ) -> Result<Self, IntegrationError> {
+        Self::configured(tag, state, receiver, field, case, None)
+    }
+    /// A declared ceiling in micro-newton metres selects the known
+    /// diagonal vehicle, bounded wheel feedback and latched monitor.
+    pub fn configured(
+        tag: i64,
+        state: nav::State,
+        receiver: Receiver,
+        field: &'a Field<'a>,
+        case: Case,
+        load: Option<u16>,
+    ) -> Result<Self, IntegrationError> {
+        if load.is_some_and(|x| x > 360) {
+            return Err(IntegrationError::Prior);
+        }
         use nav::Perturbation;
         let cache = Cache::new(field);
         if cache.elapsed(tag) != Some(0) || tag.checked_add(31 * nav::MINUTE).is_none() {
@@ -394,8 +415,17 @@ impl<'a, S: nav::Sqrt> FieldWalk<'a, S> {
         let prior = &orbit.navigator().estimate().unwrap().orbit;
         let plan = Plan::build(prior, case, nav::Navigator::candidate(cache, true), true)
             .map_err(|_| IntegrationError::Prior)?;
-        let sim = Observation::from_source(plan.epoch, orbit, super::monitor::Precision::Like)?;
-        Ok(Self { plan, sim })
+        let sim = Observation::configured(
+            plan.epoch,
+            orbit,
+            super::monitor::Precision::Like,
+            if load.is_some() {
+                [4., 5., 6.]
+            } else {
+                [5.; 3]
+            },
+        )?;
+        Ok(Self { plan, sim, load })
     }
 
     /// Acquisition-only trial. Skip the plant and all non-correction ticks.
@@ -454,7 +484,7 @@ impl<S: nav::Sqrt, N: Source<S>> Walk<S, N> {
                 .checked(self.navigator(), now, TRACKING_LIMIT as f64 * MICRO)
                 .ok()?;
         }
-        envelope::<S>(t)
+        envelope::<S>(t, self.load)
     }
 
     pub fn step(
@@ -477,6 +507,9 @@ impl<S: nav::Sqrt, N: Source<S>> Walk<S, N> {
             None
         };
         let navigation = self.sim.navigate(input, fix, false)?;
+        if self.load.is_some() && self.sim.monitor.indications.alarm[0] != 0 {
+            self.plan.refused.get_or_insert(Refusal::Actuator);
+        }
         if let Some(reason) = left_failure {
             self.plan.refused.get_or_insert(reason);
         }
@@ -492,7 +525,10 @@ impl<S: nav::Sqrt, N: Source<S>> Walk<S, N> {
             Ok(row) => t.reference = row,
             Err(reason) => self.plan.refused = Some(reason),
         }
-        let evidence = frame.as_deref().and_then(|f| self.evidence(&t, f));
+        let evidence = reference
+            .ok()
+            .and_then(|_| frame.as_deref())
+            .and_then(|f| self.evidence(&t, f));
         let output = self.sim.finish(
             &t,
             navigation,
@@ -517,7 +553,7 @@ fn upper(x: f64) -> Option<u64> {
     ((x * 57_295_780.).next_up() as u64).checked_add(2)
 }
 
-fn envelope<S: nav::Sqrt>(t: &Tick) -> Option<[u64; 3]> {
+fn envelope<S: nav::Sqrt>(t: &Tick, load: Option<u16>) -> Option<[u64; 3]> {
     let f = t.feedback?;
     let q = t.estimate.attitude;
     let w = t.estimate.body_rate;
@@ -536,13 +572,18 @@ fn envelope<S: nav::Sqrt>(t: &Tick) -> Option<[u64; 3]> {
         return None;
     }
     let [x, y, z, u] = f.value;
-    if norm::<S>(add(scale(w, 5.), [x, y, z + u])) > 1.99999e-6 {
-        return None;
-    }
+
     let e = upper(distance::<S>(q, r.attitude))?;
     let relative = sub(w, rotate(inverse(q), r.rate));
     // W includes one µdeg per second for the numerical attitude reset.
     let speed = upper(norm::<S>(relative))?.checked_add(12)?;
+    if let Some(cap) = load {
+        let h = rotate(q, [4. * w[0] + x, 5. * w[1] + y, 6. * w[2] + z + u]);
+        return disturbed::<S>(e, speed, h, r.rate, cap);
+    }
+    if norm::<S>(add(scale(w, 5.), [x, y, z + u])) > 1.99999e-6 {
+        return None;
+    }
     let mut x = e.checked_add(50)?;
     let mut v = speed;
     let mut a = 0;
@@ -558,6 +599,36 @@ fn envelope<S: nav::Sqrt>(t: &Tick) -> Option<[u64; 3]> {
         if v.checked_add(11 + 80215)? >= 114590 {
             return None;
         }
+    }
+    Some([e, speed, a])
+}
+
+// See disturbed_nadir.md. Integrating diagonal attenuation makes
+// the true damping contribution non-expansive at every partial hold.
+fn disturbed<S: nav::Sqrt>(e: u64, speed: u64, h: V, r: V, cap: u16) -> Option<[u64; 3]> {
+    let m = norm::<S>(h);
+    if !(0.0..=0.25).contains(&m) || e > TRACKING_LIMIT || speed >= 114590 {
+        return None;
+    }
+    let torque = f64::from(cap) * 1e-6;
+    let uncertainty = 0.0005 + 10. * torque;
+    let half = (m + uncertainty) / 2.;
+    let b = 0.0014 + half;
+    let gyro = (norm::<S>(cross(r, h)) / MICRO + 110. * m + 0.0014 * uncertainty / MICRO) / 2.;
+    let fixed = 0.16 * 11. + 24. + torque / (4. * MICRO) + gyro + 11. * half;
+    let mut x = e + 50;
+    let mut v = speed;
+    let mut a = 0;
+    for _ in 0..10 {
+        let growth =
+            (0.01 * (x + 50) as f64 + 0.002 * (v + 11) as f64 + fixed + b * v as f64) / (1. - b);
+        // Outward padding exceeds binary64 error in this bounded domain.
+        a = (growth + 1e-8) as u64 + 1;
+        if v + a + 80215 + 11 >= 114590 {
+            return None;
+        }
+        x += v + a.div_ceil(2);
+        v += a;
     }
     Some([e, speed, a])
 }
@@ -617,31 +688,31 @@ mod tests {
                 acceleration: [0., 1e-8, 0.],
             },
         };
-        let good = envelope::<Host>(&t).unwrap();
+        let good = envelope::<Host>(&t, None).unwrap();
         assert_eq!(
             tracking::evidence::<Host>(&t, SECOND, 10 * SECOND, None),
             None
         );
         t.estimate.attitude = ID.map(|x| -x);
-        assert_eq!(envelope::<Host>(&t), Some(good));
+        assert_eq!(envelope::<Host>(&t, None), Some(good));
         // Keep measured momentum zero while crossing the body-rate limit.
         let mut fast = t;
         fast.estimate.body_rate[0] = 0.002_f64.next_up();
         fast.feedback.as_mut().unwrap().value[0] = -5. * fast.estimate.body_rate[0];
         fast.reference.rate = fast.estimate.body_rate;
-        assert!(envelope::<Host>(&fast).is_none());
+        assert!(envelope::<Host>(&fast, None).is_none());
 
         // Adjacent initial W values straddle the continuation guard on
         // the tenth hold (114587 and 114595 including the reference).
         let mut edge = t;
         edge.reference.rate[0] = 0.001 - 5916. * MICRO;
-        assert_eq!(envelope::<Host>(&edge).unwrap()[1], 5930);
+        assert_eq!(envelope::<Host>(&edge, None).unwrap()[1], 5930);
         edge.reference.rate[0] -= MICRO;
-        assert!(envelope::<Host>(&edge).is_none());
+        assert!(envelope::<Host>(&edge, None).is_none());
         // Finite near-half-turn ratio overflows the integer conversion.
         edge = t;
         edge.estimate.attitude = [1e-20, 1., 0., 0.];
-        assert!(envelope::<Host>(&edge).is_none());
+        assert!(envelope::<Host>(&edge, None).is_none());
 
         let saved = t;
         for change in [
@@ -655,7 +726,7 @@ mod tests {
         ] {
             t = saved;
             change(&mut t);
-            assert!(envelope::<Host>(&t).is_none());
+            assert!(envelope::<Host>(&t, None).is_none());
         }
         let mut o = Orbit {
             tag: t.attitude,
@@ -669,5 +740,61 @@ mod tests {
         assert!(!domain::<Host>(&o, false));
         o.v[0] = f64::NAN;
         assert!(!domain::<Host>(&o, false));
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn disturbed_partial_holds() {
+    // Independent midpoint integration of body rate and total momentum.
+    // Fixed inertial reference. The load follows the instantaneous spin,
+    // with maximum power and the minimum principal moment on X.
+    struct Math;
+    impl nav::Sqrt for Math {
+        fn sqrt(x: f64) -> f64 {
+            x.sqrt()
+        }
+    }
+    let mut seed = 42u64;
+    let mut draw = || {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        (seed >> 11) as f64 / 9007199254740992.
+    };
+    let j = [4., 5., 6.];
+    for _ in 0..128 {
+        let mut h = core::array::from_fn(|_| (draw() - 0.5) * 0.1);
+        let mut w = [0.0001, 0.00001, -0.00002];
+        let speed = upper(norm::<Math>(w)).unwrap() + 12;
+        let [_, _, a] = disturbed::<Math>(0, speed, h, [0.; 3], 37).unwrap();
+        let mut q = ID;
+        let dt = 1. / 128.;
+        for k in 0..10 {
+            let gyro = cross(w, h);
+            let command: V =
+                core::array::from_fn(|i| gyro[i] - j[i] * (0.16 * w[i] + 0.02 * q[i + 1]));
+            let stop: [usize; 4] = core::array::from_fn(|_| (draw() * 180.) as usize);
+            for n in 0..128 {
+                let [x, y, z, u] = stop.map(|end| if n >= end { 0. } else { draw() });
+                let gain = [x, y, (z + u) * 0.5];
+                let slope = |w: V, h: V| {
+                    let d = scale(w, 37e-6 / norm::<Math>(w));
+                    let g = cross(w, h);
+                    let dh = sub(d, g);
+                    let dw: V = core::array::from_fn(|i| (gain[i] * command[i] + dh[i]) / j[i]);
+                    (dw, dh)
+                };
+                let (dw, dh) = slope(w, h);
+                let mid = add(w, scale(dw, dt / 2.));
+                let (dw, dh) = slope(mid, add(h, scale(dh, dt / 2.)));
+                w = add(w, scale(dw, dt));
+                h = add(h, scale(dh, dt));
+                let r = norm::<Math>(mid);
+                q = product(q, rotation(scale(mid, 1. / r), r * dt));
+                assert!(
+                    norm::<Math>(w) / MICRO
+                        <= speed as f64 + a as f64 * (k as f64 + (n + 1) as f64 * dt)
+                );
+            }
+        }
     }
 }

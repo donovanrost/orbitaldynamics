@@ -483,7 +483,7 @@ pub const MOVING: &[u8] = b"NDR\x01";
 pub fn moving_walk(
     t: &Tape,
     case: moving::Case,
-    emit: impl FnMut(moving::Sample),
+    emit: impl FnMut(&moving::Sample),
 ) -> Result<(), IntegrationError> {
     let mut walk = moving::Walk::<Host>::new(&t.prior, case)?;
     drive_moving(&mut walk, t, case, emit)
@@ -495,7 +495,7 @@ fn drive_moving(
     walk: &mut moving::Walk<Host>,
     t: &Tape,
     case: moving::Case,
-    mut emit: impl FnMut(moving::Sample),
+    mut emit: impl FnMut(&moving::Sample),
 ) -> Result<(), IntegrationError> {
     for (k, tick) in t.ticks.iter().enumerate() {
         let mut request = match k {
@@ -504,7 +504,10 @@ fn drive_moving(
             _ => None,
         };
         let fix = t.fix(k).filter(|_| case.receives(k));
-        emit(walk.step(tick, fix.as_ref(), request.as_mut())?);
+        match &walk.step(tick, fix.as_ref(), request.as_mut()) {
+            Ok(s) => emit(s),
+            Err(e) => return Err(*e),
+        }
     }
     Ok(())
 }
@@ -528,7 +531,7 @@ pub fn moving_row(bytes: &mut Vec<u8>, s: &moving::Sample) {
 }
 
 pub fn moving_replay(input: &[u8]) -> io::Result<Vec<u8>> {
-    if input.starts_with(FIELD) {
+    if input.starts_with(FIELD) || input.starts_with(DISTURBED) {
         let mut terms = [nav::gravity::Term::default(); TERMS];
         let recording = FieldTape::decode(input, &mut terms)?;
         let mut walk = recording.start().map_err(|_| InvalidData)?;
@@ -548,15 +551,17 @@ pub fn moving_replay(input: &[u8]) -> io::Result<Vec<u8>> {
         return Err(InvalidData.into());
     }
     let mut out = Vec::with_capacity(90000);
-    moving_walk(&tape, case, |s| moving_row(&mut out, &s)).map_err(|_| InvalidData)?;
+    moving_walk(&tape, case, |s| moving_row(&mut out, s)).map_err(|_| InvalidData)?;
     Ok(out)
 }
 
 // Field record, followed by the standard scenario-relative observation body.
 // The first measurement replaces the prior. Its factor words are reserved zero.
+pub const DISTURBED: &[u8] = b"NDR\x03\x01\x10\x10";
 pub const FIELD: &[u8] = b"NDR\x02\x01\x10\x10";
 pub const TERMS: usize = 153;
 pub struct FieldTape<'a> {
+    load: Option<u16>,
     pub field: nav::gravity::Field<'a>,
     pub model: nav::correlated::Receiver,
     pub case: moving::Case,
@@ -565,7 +570,15 @@ pub struct FieldTape<'a> {
 
 impl<'a> FieldTape<'a> {
     pub fn decode(input: &[u8], storage: &'a mut [nav::gravity::Term]) -> io::Result<Self> {
-        let mut r = input.strip_prefix(FIELD).ok_or(InvalidData)?;
+        let (mut r, load) = if let Some(mut body) = input.strip_prefix(DISTURBED) {
+            let cap = u16::from_le_bytes(take(&mut body)?);
+            if cap > 360 {
+                return Err(InvalidData.into());
+            }
+            (body, Some(cap))
+        } else {
+            (input.strip_prefix(FIELD).ok_or(InvalidData)?, None)
+        };
         let case = *moving::CASES
             .get(take::<1>(&mut r)?[0] as usize)
             .ok_or(InvalidData)?;
@@ -623,6 +636,7 @@ impl<'a> FieldTape<'a> {
             }
         }
         Ok(Self {
+            load,
             field,
             model,
             case,
@@ -630,12 +644,13 @@ impl<'a> FieldTape<'a> {
         })
     }
     pub fn start(&self) -> Result<moving::FieldWalk<'_, Host>, IntegrationError> {
-        moving::FieldWalk::field(
+        moving::FieldWalk::configured(
             self.tape.prior.tag,
             self.tape.prior.state,
             self.model,
             &self.field,
             self.case,
+            self.load,
         )
     }
     pub fn measurement(&self, k: usize) -> Option<&nav::State> {
