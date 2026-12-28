@@ -234,3 +234,101 @@ fn counts_saturate_and_terminal_failures_do_not_advance_again() {
     assert_eq!(e.orbit.tag, 0);
     assert_eq!(e.orbit.factor, p.factor);
 }
+
+#[test]
+fn committed_health_and_status_define_quality() {
+    use orbital_foundation_estimate_tag::{Scenario, ScenarioEpoch};
+    let mut nav = Nav::gnss_minute();
+    let epoch = ScenarioEpoch(Gps(-1));
+    let missing = ScenarioEpoch(Gps(i64::MAX)).map(nav.tag()).unwrap();
+    assert_eq!(missing.quality, Quality::Missing);
+    assert_eq!(missing.age_at(Scenario(0)), None);
+    let prior = Prior {
+        tag: -1,
+        last_accepted: -1,
+        state: [6778., 0., 0., 0., 4., 6.],
+        factor: diagonal(0.005, 0.00005),
+    };
+    nav.initialize(&prior).unwrap();
+    let initial = nav.tag();
+    assert_eq!(initial.source, Source::RecordedEstimate);
+    assert_eq!(ScenarioEpoch(Gps(0)).map(initial), None);
+    let mapped = epoch.map(initial).unwrap();
+    assert_eq!(mapped.sample, Scenario(0));
+    assert!(mapped.covers(Scenario(300_000_000_000)));
+    assert!(!mapped.covers(Scenario(300_000_000_001)));
+    let mut scratch = Scratch::default();
+    assert_eq!(nav.step(-1, None, &mut scratch).status, Duplicate);
+    assert_eq!(nav.tag(), initial);
+    for tick in 1..=6 {
+        nav.step(tick * MINUTE - 1, None, &mut scratch);
+        let tag = nav.tag();
+        assert_eq!(tag.sample, Gps(tick * MINUTE - 1));
+        assert_eq!(tag.valid_through, initial.valid_through);
+        assert_eq!(
+            tag.quality,
+            if tick <= 5 {
+                Quality::Valid
+            } else {
+                Quality::Invalid
+            }
+        );
+    }
+    assert_eq!(nav.tag().age_at(Gps(6 * MINUTE)), Some(1));
+
+    for valid in [true, false] {
+        for (statuses, healthy) in [
+            (
+                &[
+                    Initialized,
+                    Accepted,
+                    Missing,
+                    InvalidInput,
+                    Late,
+                    OffGrid,
+                    NonSpdCovariance,
+                    InnovationGate,
+                ][..],
+                true,
+            ),
+            (
+                &[
+                    NotInitialized,
+                    Duplicate,
+                    NumericalError,
+                    Expired,
+                    RestartRequired,
+                ][..],
+                false,
+            ),
+        ] {
+            for &status in statuses {
+                let e = nav.estimate.as_mut().unwrap();
+                e.valid = valid;
+                e.outcome = status.into();
+                assert_eq!(
+                    nav.tag().quality,
+                    if valid && healthy {
+                        Quality::Valid
+                    } else {
+                        Quality::Invalid
+                    },
+                    "{status:?} {valid}"
+                );
+            }
+        }
+    }
+    for t in [i64::MIN, i64::MAX] {
+        nav.initialize(&Prior {
+            tag: t,
+            last_accepted: t,
+            ..prior
+        })
+        .unwrap();
+        let mapped = ScenarioEpoch(Gps(t)).map(nav.tag()).unwrap();
+        assert_eq!(
+            mapped.valid_through,
+            Scenario(if t == i64::MAX { 0 } else { 300_000_000_000 })
+        );
+    }
+}

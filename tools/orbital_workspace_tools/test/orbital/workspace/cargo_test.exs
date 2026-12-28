@@ -273,6 +273,22 @@ defmodule Orbital.Workspace.CargoTest do
       TestPlan.select(root, projects, source).entries |> Enum.map(& &1.name)
     end
 
+    tag = "packages/orbital_foundation/native/estimate_tag/src/lib.rs"
+    names = select.({:files, [tag]})
+
+    assert [
+             :cargo,
+             :orbital_workspace_tools,
+             :orbital_resources,
+             :orbital_contacts,
+             :orbital_estimation,
+             :orbital_estimation_study
+           ] -- names == []
+
+    refute :orbital_foundation in names
+    refute :orbital_astro in names
+    assert :cargo in select.({:names, ["foundation"]})
+
     for source <- [
           :all,
           {:names, ["attitude"]},

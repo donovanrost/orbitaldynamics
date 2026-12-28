@@ -411,3 +411,38 @@ fn histories() {
         }
     }
 }
+
+#[test]
+fn discrete_expiry_and_quality_match_the_shared_tag() {
+    use orbital_foundation_estimate_tag::{Gps, Quality, Scenario, ScenarioEpoch, Source, TagV1};
+    let mut f = frame("nominal");
+    let tag = ScenarioEpoch(Gps(-1))
+        .map(TagV1 {
+            sample: Gps(-1),
+            valid_through: Gps(299_999_999_999),
+            quality: Quality::Valid,
+            source: Source::RecordedEstimate,
+        })
+        .unwrap();
+    // Exercise the mode channel with a synthetic timestamp, independent of orbit data.
+    let offset = 672 + 3 * 32;
+    put(&mut f, offset, tag.sample.0);
+    put(&mut f, offset + 16, tag.valid_through.0);
+    f[993 + 3] = tag.source as u8;
+    for now in [300_000_000_000, 300_000_000_001] {
+        put(&mut f, 512, now);
+        for limit in [528, 600] {
+            put(&mut f, limit + 3 * 8, now);
+        }
+        for quality in [Quality::Valid, Quality::Invalid, Quality::Missing] {
+            f[984 + 3] = quality as u8;
+            let expected = TagV1 { quality, ..tag };
+            let d = run(&f);
+            assert_eq!(d.unknown & 8 == 0, expected.covers(Scenario(now)));
+            assert_eq!(
+                (d.age_mask & 8 != 0).then_some(d.ages[3]),
+                expected.age_at(Scenario(now))
+            );
+        }
+    }
+}

@@ -7,6 +7,27 @@ mod admission;
 mod layout;
 pub use admission::prepare;
 use layout::*;
+use orbital_foundation_estimate_tag::{Quality, Scenario, Source, TagV1};
+const _: () = assert!(orbital_foundation_estimate_tag::VERSION == 1);
+
+fn channel(f: &Frame, i: usize) -> Option<TagV1<Scenario>> {
+    let quality = Quality::from_code(f[QUALITY + i])?;
+    let source = Source::from_code(f[LABELS + i])?;
+    let offset = SAMPLES + i * 32;
+    let time = |at| {
+        Scenario(if quality == Quality::Missing {
+            0
+        } else {
+            word(f, at)
+        })
+    };
+    Some(TagV1 {
+        sample: time(offset),
+        valid_through: time(offset + 16),
+        quality,
+        source,
+    })
+}
 
 pub const SIZE: usize = 1008;
 pub type Frame = [u8; SIZE];
@@ -102,12 +123,16 @@ pub fn decide(p: &Prepared) -> Decision {
         | flag(lo < w(START), 20);
     for i in 0..9 {
         let offset = SAMPLES + i * 32;
+        // Admission already checked the codes and sample <= arrival <= lo <= hi.
         let quality = f[QUALITY + i];
-        if quality != 0 {
+        if quality != Quality::Missing as u8 {
             d.age_mask |= 1 << i;
             d.ages[i] = hi - w(offset);
         }
-        if quality != 2 || d.ages[i] > d.limits[6 + i] || (i >= 3 && w(offset + 16) < hi) {
+        if quality != Quality::Valid as u8
+            || d.ages[i] > d.limits[6 + i]
+            || (i >= 3 && w(offset + 16) < hi)
+        {
             d.unknown |= 1 << i;
             d.reasons |= 1 << if i < 3 { 21 + i } else { 13 };
             continue;

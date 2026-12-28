@@ -59,6 +59,8 @@ defmodule Orbital.Workspace.TestPlan do
     @tag_crate => :orbital_foundation
   }
   @cargo_edges [
+    {@navigation, @tag_crate},
+    {@shadow, @tag_crate},
     {"packages/orbital_attitude/native/dynamics", @control},
     {"packages/orbital_attitude/native/control_target", @control}
   ]

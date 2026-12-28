@@ -8,3 +8,6 @@ publish = false
 [[test]]
 name = "resources"
 harness = false
+
+[dependencies]
+orbital_foundation_estimate_tag = { path = "../../../orbital_foundation/native/estimate_tag" }

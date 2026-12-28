@@ -12,6 +12,9 @@ pub trait Sqrt {
 }
 
 pub const MINUTE: i64 = 60_000_000_000;
+const VALIDITY: i64 = 5 * MINUTE;
+use orbital_foundation_estimate_tag::{Gps, Quality, Source, TagV1};
+const _: () = assert!(orbital_foundation_estimate_tag::VERSION == 1);
 pub const VERSION: u8 = 1;
 pub type State = [f64; 6];
 /// Row-packed lower Cholesky factor in state coordinates.
@@ -99,13 +102,43 @@ impl<S: Sqrt> Navigator<S> {
         self.estimate.as_ref()
     }
 
+    /// Metadata of the committed orbit. A rejected fix may leave a healthy prediction.
+    pub fn tag(&self) -> TagV1<Gps> {
+        let source = Source::RecordedEstimate;
+        let Some(e) = self.estimate() else {
+            return TagV1 {
+                sample: Gps(0),
+                valid_through: Gps(0),
+                quality: Quality::Missing,
+                source,
+            };
+        };
+        let quality = match (e.valid, e.outcome.status) {
+            (
+                true,
+                Initialized | Accepted | Missing | InvalidInput | Late | OffGrid | NonSpdCovariance
+                | InnovationGate,
+            ) => Quality::Valid,
+            (false, _)
+            | (true, Expired | NumericalError | NotInitialized | Duplicate | RestartRequired) => {
+                Quality::Invalid
+            }
+        };
+        TagV1 {
+            sample: Gps(e.orbit.tag),
+            valid_through: Gps(e.orbit.last_accepted.saturating_add(VALIDITY)),
+            quality,
+            source,
+        }
+    }
+
     /// Replace the entire estimate and reset counts on successful validation.
     pub fn initialize(&mut self, prior: &Prior) -> Result<(), Status> {
         let age = prior
             .tag
             .checked_sub(prior.last_accepted)
             .ok_or(InvalidInput)?;
-        if !(0..=5 * MINUTE).contains(&age)
+        if !(0..=VALIDITY).contains(&age)
             || age % MINUTE != 0
             || !prior.state.iter().all(|x| x.is_finite())
             || !valid(&prior.factor)
@@ -148,7 +181,7 @@ impl<S: Sqrt> Navigator<S> {
             return e.outcome;
         }
         e.orbit.tag = tag;
-        let report = if age > 5 * MINUTE {
+        let report = if age > VALIDITY {
             Expired.into()
         } else if let Some(f) = fix {
             if !f

@@ -1,5 +1,5 @@
 use super::layout::*;
-use super::{Frame, Prepared, SIZE, flag, word};
+use super::{Frame, Prepared, Quality, SIZE, channel, flag, word};
 
 const MALFORMED: u32 = 2;
 const VERSION: u32 = 4;
@@ -137,14 +137,14 @@ fn valid_view(f: &Frame) -> bool {
         return false;
     }
     for i in 0..9 {
-        if !matches!(f[LABELS + i], 1 | 2) || f[QUALITY + i] > 2 {
+        let Some(tag) = channel(f, i) else {
             return false;
-        }
-        if f[QUALITY + i] == 0 {
+        };
+        if tag.quality == Quality::Missing {
             continue;
         }
         let offset = SAMPLES + 32 * i;
-        if w(offset) > w(offset + 8) || (f[HAS_CLOCK] == 1 && w(offset + 8) > w(LO)) {
+        if tag.sample.0 > w(offset + 8) || (f[HAS_CLOCK] == 1 && w(offset + 8) > w(LO)) {
             return false;
         }
         let value = w(offset + 24);
