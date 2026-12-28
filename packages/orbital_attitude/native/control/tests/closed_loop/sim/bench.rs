@@ -59,7 +59,7 @@ fn timing() {
         (2 * T, "aged reuse / body / spatial"),
     ] {
         compare::<3>(label, COUNT, |variant| {
-            let mut caller = Caller::new(policies[variant], 2 * T);
+            let mut caller = Caller::default();
             let mut cmd = Command::default();
             let mut stage = [Staged::default(); N];
             let mut input = delivered;
@@ -76,7 +76,14 @@ fn timing() {
                 reference.sample = now;
                 reference.arrival = now;
                 let d = caller
-                    .tick(&cfg, black_box(&input), &mut cmd, &mut stage)
+                    .tick_with(
+                        &cfg,
+                        black_box(&input),
+                        &mut cmd,
+                        &mut stage,
+                        policies[variant],
+                        2 * T,
+                    )
                     .unwrap();
                 black_box((&cmd, &d));
             }

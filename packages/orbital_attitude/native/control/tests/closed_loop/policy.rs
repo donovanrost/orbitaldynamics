@@ -110,10 +110,8 @@ pub struct Decision {
     pub observation: Option<Observation>,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Default, Clone, Copy, Debug)]
 pub struct Caller {
-    policy: Policy,
-    window: u64,
     last: Option<u64>,
     estimate: Option<Message<Estimate>>,
     feedback: Option<Message<Wheels>>,
@@ -149,24 +147,7 @@ fn faults<V>(message: &Option<Message<V>>, now: u64, missing: u16, window: u64) 
     }
 }
 
-impl Default for Caller {
-    fn default() -> Self {
-        Self::new(Policy::Reuse, 2 * T)
-    }
-}
-
 impl Caller {
-    pub fn new(policy: Policy, window: u64) -> Self {
-        Self {
-            policy,
-            window,
-            last: None,
-            estimate: None,
-            feedback: None,
-            started: false,
-            remaining: 0,
-        }
-    }
     #[inline]
     pub fn tick(
         &mut self,
@@ -174,6 +155,19 @@ impl Caller {
         input: &Input,
         command: &mut Command,
         stage: &mut [Staged],
+    ) -> Result<Decision, TickError> {
+        self.tick_with(cfg, input, command, stage, Policy::Reuse, 2 * T)
+    }
+
+    #[inline]
+    pub fn tick_with(
+        &mut self,
+        cfg: &Config,
+        input: &Input,
+        command: &mut Command,
+        stage: &mut [Staged],
+        policy: Policy,
+        window: u64,
     ) -> Result<Decision, TickError> {
         let now = input.now;
         let elapsed = now
@@ -191,7 +185,7 @@ impl Caller {
         select(&mut next.feedback, input.feedback, now, 2, &mut d);
         let mut reference = None;
         select(&mut reference, input.reference, now, 4, &mut d);
-        d.causes |= faults(&next.estimate, now, NO_ESTIMATE, self.window)
+        d.causes |= faults(&next.estimate, now, NO_ESTIMATE, window)
             | faults(&next.feedback, now, NO_FEEDBACK, 2 * T);
         if !reference.is_some_and(|r| r.sample == now && r.valid) {
             d.causes |= NO_REFERENCE;
@@ -233,32 +227,33 @@ impl Caller {
                     break;
                 }
                 Ok(p) => {
-                    let age = now
-                        .checked_sub(next.estimate.unwrap().sample)
-                        .ok_or(TickError::Elapsed)?;
-                    let observation = if age == 0 || self.policy == Policy::Reuse {
-                        p.evaluate(stage)?
-                    } else {
-                        let Some(copy) = self.policy.predict(estimate, target, seconds(age)) else {
-                            d.causes |= PREDICTION;
-                            break;
-                        };
-                        match prepare(
-                            cfg,
-                            &copy,
-                            Demand::Track(target),
-                            feedback,
-                            interval,
-                            command.storage(),
-                        ) {
-                            Ok(predicted) => predicted.evaluate(stage)?,
-                            Err(TickError::EstimateAttitude) => {
+                    let observation =
+                        if policy == Policy::Reuse || next.estimate.unwrap().sample == now {
+                            p.evaluate(stage)?
+                        } else {
+                            let age = now
+                                .checked_sub(next.estimate.unwrap().sample)
+                                .ok_or(TickError::Elapsed)?;
+                            let Some(copy) = policy.predict(estimate, target, seconds(age)) else {
                                 d.causes |= PREDICTION;
                                 break;
+                            };
+                            match prepare(
+                                cfg,
+                                &copy,
+                                Demand::Track(target),
+                                feedback,
+                                interval,
+                                command.storage(),
+                            ) {
+                                Ok(predicted) => predicted.evaluate(stage)?,
+                                Err(TickError::EstimateAttitude) => {
+                                    d.causes |= PREDICTION;
+                                    break;
+                                }
+                                Err(error) => return Err(error),
                             }
-                            Err(error) => return Err(error),
-                        }
-                    };
+                        };
                     d.observation = Some(observation);
                     d.mode = Mode::Active;
                     next.started = true;

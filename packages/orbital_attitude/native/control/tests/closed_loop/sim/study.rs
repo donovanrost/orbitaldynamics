@@ -61,8 +61,15 @@ fn prediction_bounds() {
         e.attitude = attitude;
         e.body_rate = [0., 0.201, 0.];
         let mut cmd = rows[0].command;
-        let d = Caller::new(Body, 2 * T)
-            .tick(&cfg, &input, &mut cmd, &mut [Staged::default(); N])
+        let d = Caller::default()
+            .tick_with(
+                &cfg,
+                &input,
+                &mut cmd,
+                &mut [Staged::default(); N],
+                Body,
+                2 * T,
+            )
             .unwrap();
         assert_eq!(
             (d.mode, d.causes, cmd.limited),
@@ -73,7 +80,6 @@ fn prediction_bounds() {
 
 #[derive(Clone, Copy)]
 struct Coast {
-    excess: f64,
     axial: f64,
     peak: f64,
     previous: f64,
@@ -81,6 +87,7 @@ struct Coast {
 }
 
 struct Metrics {
+    rate_error: f64,
     peak: f64,
     rms: f64,
     margin: f64,
@@ -125,15 +132,16 @@ fn measure(s: Scenario, score: &Score, rows: &[Row]) -> Metrics {
         }
     }
     assert_eq!(age / T, (delay + gap).min((s.window / T) as usize) as u64);
+    // Also sample the matched tick in uninterrupted tracking.
+    let (q, w, _) = score.trajectory[first];
+    let [a, b, c, d] = q;
+    let body = |[x, y, z]: Vector| {
+        let [_, i, j, k] = product(product([a, -b, -c, -d], [0., x, y, z]), q);
+        [i, j, k]
+    };
+    let [i, j, k] = body(s.motion.at(first as u64 * T).rate);
+    let delta = [w[0] - i, w[1] - j, w[2] - k];
     let coast = (first < end).then(|| {
-        let (q, w, _) = score.trajectory[first];
-        let [a, b, c, d] = q;
-        let body = |[x, y, z]: Vector| {
-            let [_, i, j, k] = product(product([a, -b, -c, -d], [0., x, y, z]), q);
-            [i, j, k]
-        };
-        let [i, j, k] = body(s.motion.at(first as u64 * T).rate);
-        let delta = [w[0] - i, w[1] - j, w[2] - k];
         let resume = end + 1 - SETTLED;
         let peak = |slice: &[f64]| slice.iter().copied().fold(0., f64::max);
         let return_time = |limit: f64| {
@@ -144,7 +152,6 @@ fn measure(s: Scenario, score: &Score, rows: &[Row]) -> Metrics {
                 .map_or(f64::INFINITY, |t| t as f64)
         };
         Coast {
-            excess: delta.iter().map(|v| v * v).sum::<f64>().sqrt(),
             axial: delta.iter().zip(body(AXIS)).map(|(v, x)| v * x).sum(),
             peak: peak(&score.errors[first - SETTLED..=resume]),
             previous: return_time(peak(&score.errors[..start - SETTLED])),
@@ -152,6 +159,7 @@ fn measure(s: Scenario, score: &Score, rows: &[Row]) -> Metrics {
         }
     });
     Metrics {
+        rate_error: delta.iter().map(|v| v * v).sum::<f64>().sqrt(),
         peak: score.peak,
         rms: score.rms(),
         margin: score.margin,
@@ -275,11 +283,13 @@ fn report(label: &str, w: u64, gap: usize, policy: Policy, data: &[Metrics], bas
     );
     if first.coast.is_some() {
         let coast = data.iter().map(|m| m.coast.unwrap());
-        distribution("excess", coast.clone().map(|c| c.excess));
+        distribution("excess", data.iter().map(|m| m.rate_error));
         distribution("axial", coast.clone().map(|c| c.axial));
         distribution("coast", coast.clone().map(|c| c.peak));
         distribution("previous", coast.clone().map(|c| c.previous));
         distribution("fixed", coast.map(|c| c.fixed));
+    } else if gap == 0 {
+        distribution("uninterrupted", data.iter().map(|m| m.rate_error));
     }
     println!();
 }

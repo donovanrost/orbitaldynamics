@@ -150,7 +150,7 @@ Score from 120 s. The scorer sees truth, the controller sees selected messages.
 | Faults | Invalid, stale, missing and out-of-order deliveries | Loop | Simulated pass | Suppression, discard and recovery match the recorded inbox | Exact causes and modes | 0 mismatches | Scripted history, no queue contention | Yes |
 | Delivery | Noisy, zero delay | Loop | Simulated pass | Peak / RMS 0.006435° / 0.002987° | 0.05° / 0.02° | Peak margin 0.043565° | Supplied estimates | Yes |
 | Delay | One / two ticks late | Loop | Simulated pass | Noisy deviations 0.004607° / 0.006689° | 0.05° from expected lead | Lead 0.057296° per tick | No absolute pointing pass implied | Yes |
-| Outage | 6 s from 180 s | Loop | Simulated pass | Peak 0.048823° | 0.05° | −0.001177° | Return 19 s after resume | Yes |
+| Outage | 6 s from 180 s | Loop | Simulated pass | Peak 0.048822° | 0.05° | −0.001178° | Return 19 s after resume | Yes |
 | Outage | 10 s from 180 s | Loop | Simulated fail, expected | Peak 0.075897° | 0.05° | +0.025897° | Excess rate about 0.00012 rad/s at coast entry, return in 21 s | Yes |
 | Stops | Noisy 20°, two ratings | Loop | Simulated pass | Both peaks below 0.00644° | 0.05° | Over 0.043° margin | True stops and excess feedback | Yes |
 | Stops | Noisy 65° | Loop | Simulated negative control | 240/301 excess readings, peak 177.92° | Compare with 0.05° | +177.87° | Test checks suppression and physics, no pointing assertion | Yes |

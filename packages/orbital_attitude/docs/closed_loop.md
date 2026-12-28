@@ -127,7 +127,7 @@ sample back at or below the 120–179 s peak (0.004484° for this seed).
 
 | Noisy gap | Resume | Coast peak | Settled peak / RMS | Return after resume |
 | --- | ---: | ---: | ---: | ---: |
-| 6 s | 187 s | 0.041980° | 0.048823° / 0.011286° | 19 s |
+| 6 s | 187 s | 0.041980° | 0.048822° / 0.011286° | 19 s |
 | 10 s | 191 s | 0.071347° | 0.075897° / 0.018087° | 21 s |
 
 Both recovered within 120 s. The 10 s negative control **exceeded the
@@ -194,7 +194,7 @@ may change bits.
 
 ## Host cost
 
-Apple M1 Pro, Rust 1.100.0, release profile. One warm-up then seven alternating
+Original trial before the prediction study. Apple M1 Pro, Rust 1.100.0, release profile. One warm-up then seven alternating
 runs, median ns/sample (range). The [benchmark](../native/control/tests/closed_loop/sim/bench.rs)
 excludes scoring and capture. Isolated loops use 500,000 samples each.
 
@@ -218,3 +218,26 @@ These are host measurements with different physics and workload from the
 hash, scientific digests and input and output sizes matched before and after
 across four local batches each of W1–W4. No target timing or flight
 suitability follows.
+
+
+### Caller cost after adding the outage study
+
+On the same host and toolchain, repeat the timing command in original,
+expanded, expanded, original order. Each entry below gives two seven-run
+medians in ns/sample for the existing mixed benchmark.
+
+| Build | Direct | Active reuse | Suppressed |
+| --- | ---: | ---: | ---: |
+| Original | 120.20 / 120.35 | 135.42 / 135.73 | 23.64 / 23.65 |
+| Expanded | 119.19 / 119.46 | 141.99 / 142.03 | 31.01 / 31.11 |
+
+Active reuse rose about 6.5 ns. Its direct comparison exceeded the 15 ns
+investigation threshold. Keeping policy and window outside mutable state,
+skipping age calculation on reuse and trying forced inlining did not
+restore the original timing. Suppression slowed too, even though it never
+predicts. The extra paths changed the compiled caller. We have not isolated
+a single instruction responsible. Retain ordinary inline hints. Expanded
+ideal day and acquisition overheads stayed below 49 ns per sample, within
+86 ns. The [prediction benchmark](outage_prediction.md#cost-and-contract)
+uses a separate loop with a moving estimate and compares policies within
+that loop. These changes affect only the host harness.

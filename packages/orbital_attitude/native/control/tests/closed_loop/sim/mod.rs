@@ -92,8 +92,10 @@ impl Sensors {
             value.body_rate = p.rate.map(|w| w + self.attitude.draw(s.rate_noise));
             h = h.map(|v| v + self.feedback.draw(1e-4));
         }
-        for (rate, bias) in value.body_rate.iter_mut().zip(s.offset) {
-            *rate += bias;
+        if s.offset != [0.; 3] {
+            for (rate, bias) in value.body_rate.iter_mut().zip(s.offset) {
+                *rate += bias;
+            }
         }
         let arrival = now + s.latency;
         let sample = (
@@ -178,7 +180,7 @@ pub fn run<const DIRECT: bool, const CHECK: bool>(
     let mut p = start(s);
     let mut score = Score::new(cfg, p);
     let mut sensors = Sensors::new(s.seed);
-    let mut caller = Caller::new(s.policy, s.window);
+    let mut caller = Caller::default();
     let mut cmd = Command::default();
     let mut stage = [Staged::default(); N];
     let mut tape = Vec::new();
@@ -224,7 +226,9 @@ pub fn run<const DIRECT: bool, const CHECK: bool>(
             )
         } else {
             input = sensors.deliver(s, &p, k, input);
-            caller.tick(cfg, &input, &mut cmd, &mut stage).unwrap()
+            caller
+                .tick_with(cfg, &input, &mut cmd, &mut stage, s.policy, s.window)
+                .unwrap()
         };
         if CHECK {
             let row = Row {
