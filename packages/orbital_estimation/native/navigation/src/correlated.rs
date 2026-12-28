@@ -18,8 +18,8 @@ pub struct Workspace {
 
 /// Orbit first so its marginal Cholesky factor is already in estimate order.
 #[derive(Clone, Copy)]
-pub struct Augmented<S> {
-    orbit: Navigator<S>,
+pub struct Augmented<S, P = ()> {
+    orbit: Navigator<S, P>,
     bias: State,
     // Remaining six rows of the joint lower triangle.
     rows: [f64; 57],
@@ -32,6 +32,17 @@ impl<S: Sqrt> Augmented<S> {
     /// The prior is the first measured PV, never assimilated twice.
     /// Disable editing only for unconditioned consistency experiments.
     pub fn new(tag: i64, value: State, model: Receiver, edit: bool) -> Result<Self, Status> {
+        Self::configured(tag, value, model, edit, ())
+    }
+}
+impl<S: Sqrt, P: Perturbation> Augmented<S, P> {
+    pub fn configured(
+        tag: i64,
+        value: State,
+        model: Receiver,
+        edit: bool,
+        perturbation: P,
+    ) -> Result<Self, Status> {
         let Receiver {
             white,
             stationary,
@@ -45,8 +56,7 @@ impl<S: Sqrt> Augmented<S> {
         {
             return Err(InvalidInput);
         }
-        let mut orbit = Navigator::gnss_minute();
-        orbit.profile.edit = edit;
+        let mut orbit = Navigator::<S, P>::configured(perturbation, edit);
         let mut factor = [0.; 21];
         let mut rows = [0.; 57];
         let drive = stationary.map(|x| x * S::sqrt((1. - rho) * (1. + rho)));
@@ -78,7 +88,7 @@ impl<S: Sqrt> Augmented<S> {
         })
     }
 
-    pub fn navigator(&self) -> &Navigator<S> {
+    pub fn navigator(&self) -> &Navigator<S, P> {
         &self.orbit
     }
 
@@ -102,7 +112,7 @@ impl<S: Sqrt> Augmented<S> {
         };
         let p = &mut e.orbit;
         let profile = &self.orbit.profile;
-        profile.integrate::<S>(&p.state, &mut s.rk);
+        profile.integrate::<S>(&p.state, &mut s.rk, &self.orbit.perturbation);
         let (blocks, _) = s.array.as_flattened_mut().as_chunks_mut::<24>();
         let Some(a) = blocks.first_chunk_mut::<12>() else {
             return NumericalError.into();
@@ -165,6 +175,11 @@ impl<S: Sqrt> Augmented<S> {
                 &mut e.missing
             };
             *count = count.saturating_add(1);
+        }
+        if e.valid && !self.orbit.perturbation.refresh::<S>(p) {
+            e.valid = false;
+            e.outcome = NumericalError.into();
+            return e.outcome;
         }
         e.outcome = report;
         report

@@ -1,4 +1,4 @@
-use super::{Fix, Matrix, Prior, Report, Sqrt, State, Status::*, valid};
+use super::{Fix, Matrix, Perturbation, Prior, Report, Sqrt, State, Status::*, valid};
 
 // Six rows, each containing a state component and the corresponding row of Φ.
 type Flow = [[f64; 7]; 6];
@@ -101,8 +101,13 @@ impl Profile {
         }
     }
 
-    fn derivative<S: Sqrt>(&self, [x, y, z, vx, vy, vz]: State) -> State {
-        let [ax, ay, az] = self.field::<S>([x, y, z]).acceleration();
+    fn derivative<S: Sqrt>(
+        &self,
+        [x, y, z, vx, vy, vz]: State,
+        t: f64,
+        force: &impl Perturbation,
+    ) -> State {
+        let [ax, ay, az] = force.add(t, self.field::<S>([x, y, z]).acceleration());
         [vx, vy, vz, ax, ay, az]
     }
 
@@ -111,14 +116,19 @@ impl Profile {
         mut state: State,
         ns: u64,
         tag: super::TagV1<super::Gps>,
+        force: &impl Perturbation,
     ) -> Result<super::Kinematics, super::Unusable> {
         if ns != 0 {
             let h = (ns as f64 / 1e9) / 2.;
-            for _ in 0..2 {
-                let mut d = self.derivative::<S>(state);
+            for t in [0., h] {
+                let mut d = self.derivative::<S>(state, t, force);
                 let mut sum = d;
                 for (dt, weight) in [(h / 2., 2.), (h / 2., 2.), (h, 1.)] {
-                    d = self.derivative::<S>(core::array::from_fn(|i| state[i] + dt * d[i]));
+                    d = self.derivative::<S>(
+                        core::array::from_fn(|i| state[i] + dt * d[i]),
+                        t + dt,
+                        force,
+                    );
                     for i in 0..6 {
                         sum[i] += weight * d[i];
                     }
@@ -132,22 +142,27 @@ impl Profile {
         let r = [x, y, z];
         let v = [vx, vy, vz];
         let field = self.field::<S>(r);
-        let a = field.acceleration();
+        let t = ns as f64 / 1e9;
+        let a = force.add(t, field.acceleration());
         let j = core::array::from_fn(|i| {
             let g = field.gradient(i);
             g[0] * vx + g[1] * vy + g[2] * vz
         });
+        let j = force.jerk(t, j);
         if !state.iter().chain(&a).chain(&j).all(|x| x.is_finite()) {
             return Err(super::Unusable::NumericalError);
         }
         Ok(super::Kinematics { tag, r, v, a, j })
     }
 
-    fn rhs<S: Sqrt>(&self, y: &Flow, d: &mut Flow) {
+    fn rhs<S: Sqrt>(&self, y: &Flow, d: &mut Flow, t: f64, force: &impl Perturbation) {
         let field = self.field::<S>([y[0][0], y[1][0], y[2][0]]);
+        let a = force.add(t, field.acceleration());
         for i in 0..3 {
             d[i] = y[i + 3];
-            d[i + 3][0] = field.component(i);
+            d[i + 3][0] = a[i];
+            // Treat the fitted perturbation as a time input. The STM
+            // uses the J₂ gradient along the corrected trajectory.
             let g = field.gradient(i);
             for col in 1..7 {
                 d[i + 3][col] = g[0] * y[0][col] + g[1] * y[1][col] + g[2] * y[2][col];
@@ -155,7 +170,7 @@ impl Profile {
         }
     }
 
-    pub(super) fn integrate<S: Sqrt>(&self, x: &State, s: &mut Scratch) {
+    pub(super) fn integrate<S: Sqrt>(&self, x: &State, s: &mut Scratch, force: &impl Perturbation) {
         let y = &mut s.flow;
         for i in 0..6 {
             y[i] = [0.; 7];
@@ -168,8 +183,9 @@ impl Profile {
         let [stage, d, sum, ..] = stages else {
             unreachable!()
         };
-        for _ in 0..self.steps {
-            self.rhs::<S>(y, d);
+        for k in 0..self.steps {
+            let t = k as f64 * self.h;
+            self.rhs::<S>(y, d, t, force);
             *sum = *d;
             for (dt, weight) in [(self.half, 2.), (self.half, 2.), (self.h, 1.)] {
                 for i in 0..6 {
@@ -177,7 +193,7 @@ impl Profile {
                         stage[i][m] = y[i][m] + dt * d[i][m];
                     }
                 }
-                self.rhs::<S>(stage, d);
+                self.rhs::<S>(stage, d, t + dt, force);
                 for i in 0..6 {
                     for m in 0..7 {
                         sum[i][m] += weight * d[i][m];
@@ -192,8 +208,13 @@ impl Profile {
         }
     }
 
-    pub fn predict<S: Sqrt>(&self, p: &mut Prior, s: &mut Scratch) -> bool {
-        self.integrate::<S>(&p.state, s);
+    pub fn predict<S: Sqrt>(
+        &self,
+        p: &mut Prior,
+        s: &mut Scratch,
+        force: &impl Perturbation,
+    ) -> bool {
+        self.integrate::<S>(&p.state, s, force);
         let a = &mut s.work;
         let [rr, vr, vv] = self.noise;
         for (i, row) in a.iter_mut().take(6).enumerate() {

@@ -69,7 +69,7 @@ fn dense_scalar_joseph_through_gap() {
         filter
             .orbit
             .profile
-            .integrate::<Host>(&from_fn(|i| x[i]), &mut scratch);
+            .integrate::<Host>(&from_fn(|i| x[i]), &mut scratch, &());
         let mut a = [[0.; 12]; 12];
         for i in 0..6 {
             x[i] = scratch.flow[i][0];

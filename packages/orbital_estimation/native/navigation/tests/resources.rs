@@ -111,6 +111,10 @@ fn main() {
         black_box(g.step(i * MINUTE, Some(&outlier.value), &mut gwork));
     }
     assert_eq!(before, CALLS.load(Relaxed));
+    if let Some(dir) = std::env::var_os("NAV_FIELDS") {
+        fields(std::path::Path::new(&dir), &arc);
+        return;
+    }
     if std::env::var_os("NAV_TIME").is_none() {
         return;
     }
@@ -183,5 +187,104 @@ fn time<N: Copy, W>(
             "{mode} ns min/median/max {:.2} {:.2} {:.2}",
             batches[0], batches[5], batches[10]
         );
+    }
+}
+
+// Price every field on the same 30 commits twice. Load the supplied
+// constants outside timing and include cache refresh in both tick paths.
+fn fields(dir: &std::path::Path, arc: &[(Nav, Fix)]) {
+    use gravity::{Cache, Field, Term};
+    let read = |name| {
+        std::fs::read(dir.join(name))
+            .unwrap()
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|b| f64::from_le_bytes(*b))
+            .collect::<Vec<_>>()
+    };
+    let data = read("coefficients");
+    let rotation = read("axes0");
+    let axes = std::array::from_fn(|i| std::array::from_fn(|j| rotation[i * 3 + j]));
+    let mut s = Scratch::default();
+    let mut gwork = Workspace::default();
+    for (n, m) in [
+        (2, 0),
+        (3, 0),
+        (4, 0),
+        (6, 0),
+        (2, 2),
+        (3, 3),
+        (4, 4),
+        (6, 6),
+        (8, 8),
+        (12, 12),
+        (16, 16),
+        (20, 20),
+    ] {
+        let mut terms = [Term::default(); 231];
+        let field = Field::prepare::<Host>(
+            n,
+            m,
+            data[0],
+            data[1],
+            0,
+            axes,
+            data[2..].as_chunks::<2>().0,
+            &mut terms,
+        )
+        .unwrap();
+        let cache = Cache::new(&field);
+        let mut prepared = Vec::with_capacity(60);
+        let mut bias = Vec::with_capacity(60);
+        let before = CALLS.load(Relaxed);
+        for (base, f) in arc[..30].iter().cycle().take(60) {
+            let p = base.estimate().unwrap().orbit;
+            let mut nav = Navigator::<Host>::candidate(cache, true);
+            nav.initialize(&p).unwrap();
+            let mut g = Augmented::<Host, _>::configured(
+                p.tag,
+                p.state,
+                Receiver {
+                    white: [0.005, 0.00005],
+                    stationary: [0.00915, 0.0000915],
+                    rho: 0.77922,
+                },
+                true,
+                cache,
+            )
+            .unwrap();
+            prepared.push((nav, *f));
+            bias.push((g, *f));
+            black_box(nav.kinematics(f.tag)).unwrap();
+            black_box(g.navigator().kinematics(f.tag)).unwrap();
+            assert_eq!(nav.step(f.tag, Some(f), &mut s).status, Status::Accepted);
+            assert_eq!(
+                g.step(f.tag, Some(&f.value), &mut gwork).status,
+                Status::Accepted
+            );
+        }
+        assert_eq!(before, CALLS.load(Relaxed));
+        println!(
+            "field {n} {m} bytes {} {} {}",
+            field.bytes(),
+            size_of_val(&prepared[0].0),
+            size_of_val(&bias[0].0)
+        );
+        time(
+            &prepared,
+            &mut s,
+            |n, f, present, s| n.step(f.tag, present.then_some(f), s),
+            |n, t| n.kinematics(t),
+        );
+        if n >= 16 {
+            println!("bias {n} {m}");
+            time(
+                &bias,
+                &mut gwork,
+                |n, f, present, s| n.step(f.tag, present.then_some(&f.value), s),
+                |n, t| n.navigator().kinematics(t),
+            );
+        }
     }
 }

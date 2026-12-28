@@ -64,7 +64,7 @@ fn drift_reference() {
             factor: d[6..27].try_into().unwrap(),
         };
         nav.initialize(&prior).unwrap();
-        nav.profile.integrate::<Host>(&prior.state, &mut s);
+        nav.profile.integrate::<Host>(&prior.state, &mut s, &());
         for (i, row) in s.flow.iter().enumerate() {
             for j in 0..6 {
                 assert_eq!(
@@ -172,7 +172,7 @@ fn j2() {
         .unwrap();
         let mut long = n.profile;
         long.steps = 10;
-        long.integrate::<Host>(&state, &mut s);
+        long.integrate::<Host>(&state, &mut s, &());
         for (k, err) in errors.iter_mut().take(2).enumerate() {
             let delta = (k * 3..k * 3 + 3)
                 .map(|i| (s.flow[i][0] - d[i + 6]).powi(2))

@@ -9,12 +9,12 @@ def run(*args):
     return sp.check_output(args, text=True)
 
 
-def audit(image):
+def audit(image, table):
     assert not run("nm", "-u", image).strip()
     sizes = run("size", "-m", image)
     print(sizes)
     size = sum(map(int, re.findall(r"Section \S+: (\d+)", sizes)))
-    assert 0 < size <= 32768
+    assert 0 < size + table <= 32768
     symbols, code, owners, fp = {}, {}, {}, set()
     for line in run("otool", "-tvV", image).splitlines()[2:]:
         if line.endswith(":"):
@@ -101,12 +101,10 @@ with TemporaryDirectory() as tmp:
         "src/lib.rs", "-o", lib)
     link = flags + ["-Clto=fat", "-lSystem", "--crate-type=cdylib", "--extern",
                     f"orbital_estimation_navigation={lib}", "dev/probe.rs", "-o", image]
-    negative = sp.run(link + ["--cfg", "trap"], capture_output=True)
-    assert negative.returncode and b"panic_in_navigation" in negative.stderr
-    run(*link)
-    audit(image)
-    link.extend(["--cfg", "augmented"])
-    negative = sp.run(link + ["--cfg", "trap"], capture_output=True)
-    assert negative.returncode and b"panic_in_navigation" in negative.stderr
-    run(*link)
-    audit(image)
+    for extra in ([], ["--cfg", "candidate"]):
+        for model in ([], ["--cfg", "augmented"]):
+            command = link + extra + model
+            negative = sp.run(command + ["--cfg", "trap"], capture_output=True)
+            assert negative.returncode and b"panic_in_navigation" in negative.stderr
+            run(*command)
+            audit(image, 7512 if extra else 0)

@@ -1,8 +1,36 @@
-//! Bounded Earth J₂ orbit estimation. See the package's navigation contract.
+//! Bounded Earth orbit estimation with a J₂ baseline. See the package's navigation contract.
 #![no_std]
 #![forbid(unsafe_code)]
 
 pub mod correlated;
+pub mod gravity;
+
+/// Sealed to the baseline and the experimental gravity cache.
+pub trait Perturbation: sealed::Sealed + Copy {
+    #[doc(hidden)]
+    fn refresh<S: Sqrt>(&mut self, _: &Prior) -> bool {
+        true
+    }
+    #[doc(hidden)]
+    fn elapsed(&self, _: i64) -> Option<i64> {
+        Some(0)
+    }
+    #[doc(hidden)]
+    fn add(&self, _: f64, a: [f64; 3]) -> [f64; 3] {
+        a
+    }
+    #[doc(hidden)]
+    fn jerk(&self, _: f64, j: [f64; 3]) -> [f64; 3] {
+        j
+    }
+}
+mod sealed {
+    pub trait Sealed {}
+    impl Sealed for () {}
+    impl Sealed for super::gravity::Cache<'_> {}
+}
+impl Perturbation for () {}
+
 mod kernel;
 use kernel::Profile;
 pub use kernel::Scratch;
@@ -97,7 +125,8 @@ pub enum Unusable {
 }
 
 #[derive(Clone, Copy)]
-pub struct Navigator<S> {
+pub struct Navigator<S, P = ()> {
+    perturbation: P,
     profile: Profile,
     estimate: Option<Estimate>,
     math: core::marker::PhantomData<S>,
@@ -108,6 +137,7 @@ impl<S: Sqrt> Navigator<S> {
     /// Frozen 60 s navigation experiment.
     pub fn gnss_minute() -> Self {
         Self {
+            perturbation: (),
             profile: Profile::new::<S>(60., 2, 1e-11, 398600.4418, 0.00108262668),
             estimate: None,
             math: core::marker::PhantomData,
@@ -119,6 +149,26 @@ impl<S: Sqrt> Navigator<S> {
         let mut nav = Self::gnss_minute();
         nav.profile.edit = false;
         nav
+    }
+
+    /// Configure a fresh experimental minute filter before initialization.
+    pub fn candidate<'a>(
+        cache: gravity::Cache<'a>,
+        edit: bool,
+    ) -> Navigator<S, gravity::Cache<'a>> {
+        Navigator::configured(cache, edit)
+    }
+}
+impl<S: Sqrt, P: Perturbation> Navigator<S, P> {
+    fn configured(perturbation: P, edit: bool) -> Self {
+        let mut profile = Navigator::<S>::gnss_minute().profile;
+        profile.edit = edit;
+        Navigator {
+            profile,
+            perturbation,
+            estimate: None,
+            math: core::marker::PhantomData,
+        }
     }
 
     pub fn estimate(&self) -> Option<&Estimate> {
@@ -175,7 +225,9 @@ impl<S: Sqrt> Navigator<S> {
             return Err(Unusable::Horizon);
         }
         tag.sample = Gps(now);
-        self.profile.query::<S>(estimate.orbit.state, elapsed, tag)
+        self.perturbation.elapsed(now).ok_or(Unusable::Horizon)?;
+        self.profile
+            .query::<S>(estimate.orbit.state, elapsed, tag, &self.perturbation)
     }
 
     /// Replace the entire estimate and reset counts on successful validation.
@@ -191,6 +243,11 @@ impl<S: Sqrt> Navigator<S> {
         {
             return Err(InvalidInput);
         }
+        let mut cache = self.perturbation;
+        if !cache.refresh::<S>(prior) {
+            return Err(NumericalError);
+        }
+        self.perturbation = cache;
         self.estimate = Some(Estimate {
             version: VERSION,
             orbit: *prior,
@@ -221,7 +278,10 @@ impl<S: Sqrt> Navigator<S> {
         let Some(age) = tag.checked_sub(e.orbit.last_accepted) else {
             return InvalidInput.into();
         };
-        if !self.profile.predict::<S>(&mut e.orbit, scratch) {
+        if !self
+            .profile
+            .predict::<S>(&mut e.orbit, scratch, &self.perturbation)
+        {
             e.valid = false;
             e.outcome = NumericalError.into();
             return e.outcome;
@@ -257,6 +317,11 @@ impl<S: Sqrt> Navigator<S> {
             &mut e.missing
         };
         *count = count.saturating_add(1);
+        if e.valid && !self.perturbation.refresh::<S>(&e.orbit) {
+            e.valid = false;
+            e.outcome = NumericalError.into();
+            return e.outcome;
+        }
         e.outcome = report;
         report
     }
