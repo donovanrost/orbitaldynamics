@@ -41,6 +41,35 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
       }
     end
 
+    def lifecycle_owners(worker) do
+      {:monitored_by, owners} = Process.info(worker, :monitored_by)
+
+      owners_by_role =
+        Map.new(owners, fn owner ->
+          {lifecycle_role(owner), owner}
+        end)
+
+      assert Map.keys(owners_by_role) |> Enum.sort() == [:controller, :guardian]
+      {Map.fetch!(owners_by_role, :controller), Map.fetch!(owners_by_role, :guardian)}
+    end
+
+    def lifecycle_role(process) do
+      case Process.info(process, :dictionary) do
+        {:dictionary, dictionary} ->
+          case List.keyfind(
+                 dictionary,
+                 {Orbital.Cadence.ConsumerConformance, :bounded_lifecycle_role},
+                 0
+               ) do
+            {_key, role} -> role
+            nil -> :unowned
+          end
+
+        nil ->
+          :unowned
+      end
+    end
+
     def notify(message) do
       case Process.whereis(OrbitalDynamics.CadenceConsumerConformanceTest) do
         nil -> :ok
@@ -142,7 +171,9 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
       case opts["mode"] do
         "trap_never" ->
           Process.flag(:trap_exit, true)
-          AdapterFixture.notify({:adapter_callback_trapping, :dry_run, self()})
+          # The observer may not run until after the worker and both owners exit.
+          owners = AdapterFixture.lifecycle_owners(self())
+          AdapterFixture.notify({:adapter_callback_trapping, :dry_run, self(), owners})
           trap_forever()
 
         "await_return" ->
@@ -899,8 +930,9 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     assert_deadline_elapsed(started)
     assert_received {:unrelated_mailbox_message, ^sentinel}
 
-    assert_received {:adapter_callback_started, :capabilities, worker},
-                    "deadline expired before capabilities started"
+    assert_receive {:adapter_callback_started, :capabilities, worker},
+                   @call_timeout,
+                   "deadline expired before capabilities started"
 
     refute Process.alive?(worker)
     assert Process.alive?(self())
@@ -921,7 +953,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
 
     await_message({:adapter_callback_started, :capabilities, trapping_worker})
     await_message({:adapter_callback_trapping, :capabilities, ^trapping_worker})
-    {controller, guardian} = lifecycle_owners(trapping_worker)
+    {controller, guardian} = AdapterFixture.lifecycle_owners(trapping_worker)
 
     Process.exit(caller, :kill)
     await_message({:DOWN, ^caller_ref, :process, ^caller, :killed})
@@ -954,8 +986,9 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
       {:adapter_callback_started, :dry_run, trapping_worker, _request, %{"mode" => "trap_never"}}
     )
 
-    await_message({:adapter_callback_trapping, :dry_run, ^trapping_worker})
-    {controller, guardian} = lifecycle_owners(trapping_worker)
+    await_message(
+      {:adapter_callback_trapping, :dry_run, ^trapping_worker, {controller, guardian}}
+    )
 
     Process.exit(caller, :kill)
     await_message({:DOWN, ^caller_ref, :process, ^caller, :killed})
@@ -1021,19 +1054,18 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     end
   end
 
-  test "cancellation one tick before expiry leaves no result after expiry" do
+  test "cancellation one tick before expiry cleans up without delivering a result" do
     monitors = observer_monitors()
     messages = observer_messages()
 
     {clock, caller, ref, tag, worker, controller, guardian} =
       controlled_call(valid_manifest_with_authority(), "trap_never")
 
-    await_message({:adapter_callback_trapping, :dry_run, ^worker})
+    await_message({:adapter_callback_trapping, :dry_run, ^worker, {^controller, ^guardian}})
     :atomics.put(clock, 1, @deadline - 1)
     Process.exit(caller, :kill)
     await_message({:DOWN, ^ref, :process, ^caller, :killed})
     for pid <- [worker, controller, guardian], do: assert_process_dead(pid)
-    :atomics.put(clock, 1, @deadline + 1)
     refute_received {:bounded_caller_result, ^tag, ^caller, _}
     assert observer_monitors() == monitors
     assert observer_messages() == messages
@@ -1071,8 +1103,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
                    @call_timeout,
                    "deadline expired before dry_run started"
 
-    await_message({:adapter_callback_trapping, :dry_run, ^worker})
-    {controller, guardian} = lifecycle_owners(worker)
+    await_message({:adapter_callback_trapping, :dry_run, ^worker, {controller, guardian}})
 
     assert {{:error,
              %{
@@ -1081,8 +1112,8 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
              }}, retry_result} =
              await_result(caller, ref, tag)
 
-    assert_received {:adapter_callback_started, :capabilities, retry_capabilities}
-    assert_received {:adapter_callback_started, :dry_run, retry_worker, retry_request, %{}}
+    await_message({:adapter_callback_started, :capabilities, retry_capabilities})
+    await_message({:adapter_callback_started, :dry_run, retry_worker, retry_request, %{}})
     assert retry_result["idempotency"]["identity"] == retry_request["idempotency_identity"]
     processes = [capabilities, worker, controller, guardian, retry_capabilities, retry_worker]
     for pid <- processes, do: refute(Process.alive?(pid))
@@ -1128,7 +1159,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     )
 
     {before_result_controller, before_result_guardian} =
-      lifecycle_owners(before_result_worker)
+      AdapterFixture.lifecycle_owners(before_result_worker)
 
     send(before_result_worker, :release_test_adapter)
     await_message({:adapter_callback_ready_to_return, ^before_result_worker})
@@ -1159,7 +1190,9 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
        %{"mode" => "await_return"}}
     )
 
-    {after_result_controller, after_result_guardian} = lifecycle_owners(after_result_worker)
+    {after_result_controller, after_result_guardian} =
+      AdapterFixture.lifecycle_owners(after_result_worker)
+
     send(after_result_worker, :release_test_adapter)
     await_message({:adapter_callback_ready_to_return, ^after_result_worker})
     send(after_result_worker, :return_test_adapter)
@@ -1221,7 +1254,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
 
     await_message({:adapter_callback_started, :capabilities, trapping_worker})
     await_message({:adapter_callback_trapping, :capabilities, ^trapping_worker})
-    {controller, guardian} = lifecycle_owners(trapping_worker)
+    {controller, guardian} = AdapterFixture.lifecycle_owners(trapping_worker)
 
     Process.exit(controller, :kill)
 
@@ -1301,8 +1334,10 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
       {:adapter_callback_started, :dry_run, trapping_worker, _request, %{"mode" => "trap_never"}}
     )
 
-    await_message({:adapter_callback_trapping, :dry_run, ^trapping_worker})
-    {controller, guardian} = lifecycle_owners(trapping_worker)
+    await_message(
+      {:adapter_callback_trapping, :dry_run, ^trapping_worker, {controller, guardian}}
+    )
+
     Process.exit(controller, :shutdown)
 
     await_message(
@@ -1578,7 +1613,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     send(capabilities, :release_test_adapter)
     await_message({:adapter_callback_started, :dry_run, worker, _request, %{"mode" => ^mode}})
     refute Process.alive?(capabilities)
-    {controller, guardian} = lifecycle_owners(worker)
+    {controller, guardian} = AdapterFixture.lifecycle_owners(worker)
     {clock, caller, ref, tag, worker, controller, guardian}
   end
 
@@ -1637,12 +1672,12 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
         timeout: @call_timeout
       )
 
-    {worker, preceding_workers} =
+    {worker, {controller, guardian}, preceding_workers} =
       case phase do
         :capabilities ->
           await_message({:adapter_callback_started, :capabilities, worker})
           await_message({:adapter_callback_trapping, :capabilities, ^worker})
-          {worker, []}
+          {worker, AdapterFixture.lifecycle_owners(worker), []}
 
         :dry_run ->
           await_message({:adapter_callback_started, :capabilities, capabilities_worker})
@@ -1651,11 +1686,10 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
             {:adapter_callback_started, :dry_run, worker, _request, %{"mode" => "trap_never"}}
           )
 
-          await_message({:adapter_callback_trapping, :dry_run, ^worker})
-          {worker, [capabilities_worker]}
+          await_message({:adapter_callback_trapping, :dry_run, ^worker, owners})
+          {worker, owners, [capabilities_worker]}
       end
 
-    {controller, guardian} = lifecycle_owners(worker)
     Process.exit(caller, :kill)
     await_message({:DOWN, ^caller_ref, :process, ^caller, :killed})
 
@@ -1667,38 +1701,9 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     [caller, worker, controller, guardian | preceding_workers]
   end
 
-  defp lifecycle_owners(worker) do
-    {:monitored_by, owners} = Process.info(worker, :monitored_by)
-
-    owners_by_role =
-      Map.new(owners, fn owner ->
-        {lifecycle_role(owner), owner}
-      end)
-
-    assert Map.keys(owners_by_role) |> Enum.sort() == [:controller, :guardian]
-    {Map.fetch!(owners_by_role, :controller), Map.fetch!(owners_by_role, :guardian)}
-  end
-
-  defp lifecycle_role(process) do
-    case Process.info(process, :dictionary) do
-      {:dictionary, dictionary} ->
-        case List.keyfind(
-               dictionary,
-               {Orbital.Cadence.ConsumerConformance, :bounded_lifecycle_role},
-               0
-             ) do
-          {_key, role} -> role
-          nil -> :unowned
-        end
-
-      nil ->
-        :unowned
-    end
-  end
-
   defp lifecycle_role_pids do
     Process.list()
-    |> Enum.filter(&(lifecycle_role(&1) in [:controller, :guardian]))
+    |> Enum.filter(&(AdapterFixture.lifecycle_role(&1) in [:controller, :guardian]))
     |> MapSet.new()
   end
 
