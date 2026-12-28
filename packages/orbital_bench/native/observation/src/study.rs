@@ -81,6 +81,16 @@ pub(super) fn physics(p: Plant, h0: [f64; 3]) -> f64 {
     drift
 }
 
+#[cfg(feature = "recording-latency")]
+pub(super) mod latency;
+
+#[derive(Default)]
+struct Scratch {
+    buffers: Buffers,
+    history: Vec<(Feedback, Option<Drive>)>,
+    discrete: Vec<(Mode, Delivery, [u8; 4], Option<Outcome>)>,
+}
+
 fn run(
     load: Load,
     seed: u64,
@@ -88,16 +98,30 @@ fn run(
     trial: Trial,
     precision: Precision,
 ) -> (Recorder, Score) {
-    let (mut rec, _, _) = Recorder::new(precision);
+    simulate(load, seed, steps, trial, precision, &mut Scratch::default())
+}
+
+fn simulate(
+    load: Load,
+    seed: u64,
+    steps: usize,
+    trial: Trial,
+    precision: Precision,
+    scratch: &mut Scratch,
+) -> (Recorder, Score) {
+    let (mut rec, _) = Recorder::start(precision, &mut scratch.buffers);
     let mut p = load.start();
     let mut h0 = momentum(p);
     let mut score = Score {
+        discrete: std::mem::take(&mut scratch.discrete),
         nominal: true,
         min_headroom: f64::INFINITY,
         ..Score::default()
     };
     let mut ended = false;
-    let mut history = Vec::with_capacity(END + 1);
+    let history = &mut scratch.history;
+    history.clear();
+    history.reserve(END + 1);
     let mut audit = Audit::default();
     let mut cuts = 0;
     let mut pose = Stream(seed);
@@ -141,7 +165,7 @@ fn run(
             t.drive = Some(drive);
         }
         history.push((t.feedback.unwrap(), t.drive));
-        trial.deliver(k, &mut t, &history);
+        trial.deliver(k, &mut t, history);
         let o = rec.step(k, &t);
         let gain = trial.gain(k);
         let published = audit.check(&mut score, k, p, &t, &o, gain);
@@ -259,7 +283,7 @@ fn run(
     }
     assert_eq!(score.detection.tests[0].hits, score.detected);
     assert_eq!(score.detection.tests[0].other, score.alarms);
-    rec.verify();
+    rec.verify(&mut scratch.buffers);
     (rec, score)
 }
 
@@ -310,6 +334,9 @@ pub fn grid(dir: &str) {
     let start = Instant::now();
     let full = std::env::var_os("WHEEL_GRID").is_some();
     axial(false);
+    #[cfg(feature = "recording-latency")]
+    let mut probe =
+        latency::Probe::new(&std::env::var("RECORD_ARM").unwrap_or_else(|_| "current".into()));
     println!(
         "row id seed stops excess suppressed recovering longest bad stale parked exposed false_resume settle decision_deg peak_deg rms_deg execute eligible_cuts detected intact alarms missing missing_cuts drift us input_diff output_diff first_stop max_error min_headroom exceeds_headroom"
     );
@@ -331,9 +358,19 @@ pub fn grid(dir: &str) {
                 };
                 for (label, trial) in cells(b, p, approach) {
                     let id = format!("{precision:?}-{name}-{label}");
-                    let clock = Instant::now();
-                    let (r, x) = run(load, seed, 8, trial, precision);
-                    let us = clock.elapsed().as_micros();
+                    #[cfg(feature = "recording-latency")]
+                    let ((r, x), sample) = probe.time(load, seed, trial, precision);
+                    #[cfg(feature = "recording-latency")]
+                    let us = {
+                        sample.report(probe.arm(), &id, seed);
+                        sample.wall.as_micros()
+                    };
+                    #[cfg(not(feature = "recording-latency"))]
+                    let ((r, x), us) = {
+                        let clock = Instant::now();
+                        let (r, x) = run(load, seed, 8, trial, precision);
+                        ((r, x), clock.elapsed().as_micros())
+                    };
                     let input = input_difference(&base.input, &r.input);
                     let output = difference(&base.output, &r.output);
                     if !matches!(trial.fault, Fault::Wide) {
@@ -360,8 +397,8 @@ pub fn grid(dir: &str) {
                             x.settle,
                             fine.settle
                         );
-                        fs::write(format!("{dir}/{id}.in"), r.input).unwrap();
-                        fs::write(format!("{dir}/{id}.out"), r.output).unwrap();
+                        fs::write(format!("{dir}/{id}.in"), &r.input).unwrap();
+                        fs::write(format!("{dir}/{id}.out"), &r.output).unwrap();
                     }
                     println!(
                         "row {id} {seed} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {us} {input:?} {output:?} {:?} {} {} {}",
@@ -392,6 +429,8 @@ pub fn grid(dir: &str) {
                         x.min_headroom,
                         x.exceeds_headroom
                     );
+                    #[cfg(feature = "recording-latency")]
+                    probe.recycle(r, x);
                 }
             }
         }

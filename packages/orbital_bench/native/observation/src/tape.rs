@@ -96,7 +96,10 @@ fn packet(r: &mut &[u8]) -> io::Result<Option<Feedback>> {
 }
 
 impl Tape {
-    pub fn decode(mut r: &[u8], case: Case) -> io::Result<Self> {
+    pub fn decode(r: &[u8], case: Case) -> io::Result<Self> {
+        Self::decode_into(r, case, Vec::new())
+    }
+    pub fn decode_into(mut r: &[u8], case: Case, mut ticks: Vec<Tick>) -> io::Result<Self> {
         r = r.strip_prefix(HEADER).ok_or(InvalidData)?;
         if word(&mut r)? != SECOND {
             return Err(InvalidData.into());
@@ -126,7 +129,8 @@ impl Tape {
             1 => Precision::Precise,
             _ => return Err(InvalidData.into()),
         };
-        let mut ticks = Vec::with_capacity(END + 1);
+        ticks.clear();
+        ticks.reserve(END + 1);
         for _ in 0..=END {
             let now = word(&mut r)?;
             let attitude = TagV1 {
@@ -221,12 +225,19 @@ impl Tape {
 }
 
 pub fn replay(t: &Tape) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(58000);
-    bytes.extend(b"OUT\x04");
-    if let Err(error) = t.walk(|_, o| encode(&mut bytes, &o)) {
-        return vec![b'E', b'R', b'R', 4, error as u8];
-    }
+    let mut bytes = Vec::new();
+    replay_into(t, &mut bytes);
     bytes
+}
+
+pub fn replay_into(t: &Tape, bytes: &mut Vec<u8>) {
+    bytes.clear();
+    bytes.reserve(58000);
+    bytes.extend(b"OUT\x04");
+    if let Err(error) = t.walk(|_, o| encode(bytes, &o)) {
+        bytes.clear();
+        bytes.extend([b'E', b'R', b'R', 4, error as u8]);
+    }
 }
 
 pub fn encode(b: &mut Vec<u8>, o: &Output) {

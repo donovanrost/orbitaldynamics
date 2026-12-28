@@ -1,5 +1,9 @@
 //! Private closed-loop recorder. No simulator code or truth in the replay executable.
-#![forbid(unsafe_code)]
+#![cfg_attr(not(feature = "recording-latency"), forbid(unsafe_code))]
+#![deny(unsafe_code)]
+#[cfg(feature = "recording-latency")]
+#[allow(unsafe_code)]
+mod measurement;
 mod study;
 #[allow(dead_code)]
 mod tape;
@@ -30,13 +34,26 @@ fn doubles(b: &mut Vec<u8>, xs: impl IntoIterator<Item = f64>) {
     }
 }
 
-fn orbit() -> (Vec<u8>, Vec<u8>, Noise, nav::Prior, Vec<nav::Fix>) {
+#[derive(Default)]
+struct Buffers {
+    input: Vec<u8>,
+    output: Vec<u8>,
+    truth: Vec<u8>,
+    fixes: Vec<nav::Fix>,
+    ticks: Vec<Tick>,
+    replay: Vec<u8>,
+}
+
+fn orbit(buffers: &mut Buffers) -> (Noise, nav::Prior) {
     let plan = include_bytes!("../fixtures/plan.bin");
     let gps = i64::from_le_bytes(plan[..8].try_into().unwrap());
-    let mut b = HEADER.to_vec();
+    let b = &mut buffers.input;
+    b.clear();
+    b.extend(HEADER);
     b.extend(SECOND.to_le_bytes());
     b.extend(gps.to_le_bytes());
-    let mut truth = Vec::new();
+    let truth = &mut buffers.truth;
+    truth.clear();
     let mut rng = Noise(73);
     let mut factor = [0.; 21];
     for (i, s) in SIGMA.iter().enumerate() {
@@ -48,7 +65,8 @@ fn orbit() -> (Vec<u8>, Vec<u8>, Noise, nav::Prior, Vec<nav::Fix>) {
         state: [0.; 6],
         factor,
     };
-    let mut fixes = Vec::new();
+    let fixes = &mut buffers.fixes;
+    fixes.clear();
     let csv = include_str!("../../../../orbital_estimation/test/fixtures/full_force_pv.csv");
     for (i, line) in csv.lines().take(7).enumerate() {
         let mut row = line.split(',');
@@ -57,16 +75,16 @@ fn orbit() -> (Vec<u8>, Vec<u8>, Noise, nav::Prior, Vec<nav::Fix>) {
             820929600 + 60 * i
         );
         let pv: [f64; 6] = std::array::from_fn(|_| row.next().unwrap().parse().unwrap());
-        doubles(&mut truth, pv);
+        doubles(truth, pv);
         let value = std::array::from_fn(|j| pv[j] + rng.normal() * SIGMA[j]);
         let tag = gps + i as i64 * nav::MINUTE;
         b.extend(tag.to_le_bytes());
         if i == 0 {
             prior.state = value;
             b.extend(tag.to_le_bytes());
-            doubles(&mut b, value.into_iter().chain(factor));
+            doubles(b, value.into_iter().chain(factor));
         } else {
-            doubles(&mut b, value);
+            doubles(b, value);
             let mut covariance = [[0.; 6]; 6];
             for (j, s) in SIGMA.iter().enumerate() {
                 covariance[j][j] = s * s;
@@ -79,7 +97,7 @@ fn orbit() -> (Vec<u8>, Vec<u8>, Noise, nav::Prior, Vec<nav::Fix>) {
         }
     }
     b.extend(&plan[8..]);
-    (b, truth, rng, prior, fixes)
+    (rng, prior)
 }
 
 const FIXED: [f64; 10] = [1., 0., 0., 0., 0., 0., 0., 0., 0., 0.];
@@ -149,21 +167,28 @@ struct Recorder {
 
 impl Recorder {
     fn new(precision: Precision) -> (Self, Vec<u8>, Noise) {
-        let (mut input, truth, rng, prior, fixes) = orbit();
+        let mut buffers = Buffers::default();
+        let (rec, rng) = Self::start(precision, &mut buffers);
+        (rec, buffers.truth, rng)
+    }
+    fn start(precision: Precision, buffers: &mut Buffers) -> (Self, Noise) {
+        let (rng, prior) = orbit(buffers);
+        let mut input = std::mem::take(&mut buffers.input);
         input.push(precision as u8);
         input.reserve(309 * (END + 1));
-        let mut output = Vec::with_capacity(58000);
+        let mut output = std::mem::take(&mut buffers.output);
+        output.clear();
+        output.reserve(58000);
         output.extend(b"OUT\x04");
         let sim =
             Observation::<Host>::new(ScenarioEpoch(Gps(prior.tag)), &prior, precision).unwrap();
         (
             Self {
                 sim,
-                fixes,
+                fixes: std::mem::take(&mut buffers.fixes),
                 input,
                 output,
             },
-            truth,
             rng,
         )
     }
@@ -184,14 +209,16 @@ impl Recorder {
         encode(&mut self.output, &o);
         o
     }
-    fn verify(&self) {
-        assert_eq!(
-            difference(
-                &self.output,
-                &replay(&Tape::decode(&self.input, Case::Nominal).unwrap())
-            ),
-            None
-        );
+    fn verify(&self, buffers: &mut Buffers) {
+        let tape = Tape::decode_into(
+            &self.input,
+            Case::Nominal,
+            std::mem::take(&mut buffers.ticks),
+        )
+        .unwrap();
+        replay_into(&tape, &mut buffers.replay);
+        assert_eq!(difference(&self.output, &buffers.replay), None);
+        buffers.ticks = tape.ticks;
     }
 }
 
@@ -263,7 +290,7 @@ fn axial(analytic: bool) -> (Recorder, Vec<u8>) {
         }
         assert!((5. * rate + h[2] + h[3]).abs() < 1e-12);
     }
-    rec.verify();
+    rec.verify(&mut Buffers::default());
     (rec, truth)
 }
 
@@ -482,6 +509,14 @@ fn invalid_inputs_fail_closed() {
 
 fn main() {
     let arg = std::env::args().nth(1).expect("pilot or output directory");
+    #[cfg(feature = "recording-latency")]
+    if arg == "latency" {
+        return study::latency::isolate();
+    }
+    #[cfg(feature = "recording-latency")]
+    if arg == "counters" {
+        return measurement::check();
+    }
     if arg == "approach" {
         study::approach();
     } else if arg == "pilot" {

@@ -23,3 +23,6 @@ harness = false
 [[bin]]
 name = "observation_record"
 path = "src/record.rs"
+
+[features]
+recording-latency = []
