@@ -134,7 +134,13 @@ Both recovered within 120 s. The 10 s negative control **exceeded the
 commands before suppression accelerate the body along the slew axis.
 At 182 s the clean error was 0.005728° and the excess axial rate was about
 0.00012 rad/s. Maintaining that excess for nine seconds alone adds about
-0.062°, accounting for most of the drift. These observations apply to one
+0.062°, accounting for most of the drift. This shares the delayed tracking
+lead's cause. The caller never propagates the estimate to the current tick.
+Reusing it keeps commands available but introduces an apparent lag of about
+reference speed times sample age, leaving excess rate when commands stop.
+Estimate prediction and the choice of freshness window need separate study.
+
+These observations apply to one
 seed and outage placement. Feedforward hold, rate damping and retaining the
 last command remain unevaluated policy alternatives for integration review.
 
