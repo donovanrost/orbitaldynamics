@@ -1,5 +1,5 @@
 defmodule Orbital.MissionReference.AdmissionTest do
-  use ExUnit.Case, async: true
+  use ExUnit.Case, async: true, group: Orbital.MissionReference.FleetReplay.discovery_group()
 
   alias Orbital.MissionAnalysis.Admission
   alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling, ReferenceMission}

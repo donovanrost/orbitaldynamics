@@ -1,5 +1,5 @@
 defmodule Orbital.MissionReference.PipelinedPublicationTest do
-  use ExUnit.Case, async: true
+  use ExUnit.Case, async: true, group: Orbital.MissionReference.FleetReplay.discovery_group()
   alias Orbital.MissionAnalysis.{Admission, ReportStream}
   alias Orbital.MissionAnalysis.SparseDiscovery.Worker
   alias Orbital.MissionReference.{Attitude.Reference, ConstellationScaling, TrajectoryBlocks}

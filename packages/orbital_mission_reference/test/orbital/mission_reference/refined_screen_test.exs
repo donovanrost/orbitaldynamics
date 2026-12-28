@@ -1,5 +1,5 @@
 defmodule Orbital.MissionReference.RefinedScreenTest do
-  use ExUnit.Case, async: true
+  use ExUnit.Case, async: true, group: Orbital.MissionReference.FleetReplay.discovery_group()
   alias Orbital.Foundation.Vector3
 
   alias Orbital.MissionReference.{
