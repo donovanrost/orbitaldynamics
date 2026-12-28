@@ -70,7 +70,8 @@ orbital_trajectory = { git = "<repository URL>", rev = "<commit>" }
   With UT1 supplied directly, use zero correction. The example checks the
   rotation angle in radians and the celestial and polar matrices against
   [ERFA test values](https://github.com/liberfa/erfa/blob/master/src/t_erfa_c.c)
-  within 1e-12. Supply finite angles in radians and valid pole coordinates.
+  within ERFA's published tolerances (1e-16 for off-diagonal polar terms,
+  1e-12 elsewhere). Supply finite angles in radians and valid pole coordinates.
 - `State::advance` updates inertial position (km), velocity (km/s) and time
   (s). Supply a positive maximum step, forward duration, μ in km³/s² and
   1.5 J₂ μ R² in km⁵/s². Discard the state on false (no progress or

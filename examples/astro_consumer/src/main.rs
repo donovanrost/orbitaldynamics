@@ -20,7 +20,7 @@ fn orientation() {
         -0.1220040848472272e-7,
     ));
     let w = polar((2.55060238e-7, 1.860359247e-6, -0.13671745807288915e-10));
-    for (row, [x, y, z]) in [
+    for (row, [x, y, z], [tx, ty, tz]) in [
         (
             q.0,
             [
@@ -28,6 +28,7 @@ fn orientation() {
                 0.55819848691685e-9,
                 -0.5791308491611282e-3,
             ],
+            [1e-12; 3],
         ),
         (
             q.1,
@@ -36,6 +37,7 @@ fn orientation() {
                 0.9999999991917469,
                 -0.402057911016967e-4,
             ],
+            [1e-12; 3],
         ),
         (
             q.2,
@@ -44,6 +46,7 @@ fn orientation() {
                 0.4020579816732961e-4,
                 0.9999998314954628,
             ],
+            [1e-12; 3],
         ),
         (
             w.0,
@@ -52,6 +55,7 @@ fn orientation() {
                 -0.1367174580728847e-10,
                 0.2550602379999972e-6,
             ],
+            [1e-12, 1e-16, 1e-16],
         ),
         (
             w.1,
@@ -60,6 +64,7 @@ fn orientation() {
                 0.9999999999982695,
                 -0.1860359246998866e-5,
             ],
+            [1e-16, 1e-12, 1e-16],
         ),
         (
             w.2,
@@ -68,17 +73,19 @@ fn orientation() {
                 0.1860359247002414e-5,
                 0.999999999998237,
             ],
+            [1e-16, 1e-16, 1e-12],
         ),
     ] {
-        close(row.0, x, 1e-12);
-        close(row.1, y, 1e-12);
-        close(row.2, z, 1e-12);
+        close(row.0, x, tx);
+        close(row.1, y, ty);
+        close(row.2, z, tz);
     }
 }
 
 fn eclipse() {
     // Body-centred inertial coordinates in km. At x=-10 the Sun is 100 km
-    // away. Concentric angular disks of radii pi/6 and pi/12 mask 1/4.
+    // away. In the planar angular-disk model the visible area fraction
+    // is 1 - (pi/12)^2 / (pi/6)^2 = 3/4.
     let disk = |x, radius| geometry([x, 0., 0.], [90., 0., 0.], (50., radius));
     let small = 10. * (6_f64.sqrt() - 2_f64.sqrt()) / 4.;
     close(disk(-10., small).unwrap().visible(), 0.75, 1e-12);
@@ -98,8 +105,9 @@ fn coast() {
         r: [r, 0., 0.],
         v: [0., v, 0.],
     };
-    // 256 steps of <0.00614 rad. RK4 global error scales as phase step
-    // to the fourth (~1.42e-9). Allow 1e-8 of each characteristic scale.
+    // With 256 steps, the phase step is <0.00614 rad. Its fourth power
+    // (~1.42e-9) sets the RK4 global error scale, not the error coefficient.
+    // Allow margin for truncation and rounding at 1e-8 of each scale.
     assert!(state.advance(quarter, quarter / 256., mu, 0.));
     close(state.t, quarter, 1e-9);
     for i in 0..3 {

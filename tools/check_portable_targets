@@ -5,7 +5,10 @@ cd "$(dirname "$0")/.."
 mode=${1:-check}
 set --
 while read -r class owner minimum dir extra || [ -n "$class" ]; do
-  [ -n "$dir" ] && [ -z "$extra" ] || exit 1
+  if [ -z "$dir" ] || [ -n "$extra" ]; then
+    echo "Invalid Cargo member row: $class $owner $minimum $dir $extra" >&2
+    exit 1
+  fi
   case "$class" in
     portable) name=${dir##*/} ;;
     harness) name=${owner}_${dir##*/} ;;

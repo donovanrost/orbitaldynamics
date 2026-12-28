@@ -288,6 +288,7 @@ defmodule Orbital.Workspace.CargoTest do
     row = "portable orbital_a 1.91 crates/orbital_a_core"
 
     for bad <- [
+          row <> "\n\n",
           "orbital_a 1.91 crates/x",
           "  orbital_a 1.91 crates/x",
           "other orbital_a 1.91 crates/x",
