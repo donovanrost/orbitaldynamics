@@ -8,3 +8,6 @@ publish = false
 [[test]]
 name = "allocation"
 harness = false
+
+[dev-dependencies]
+orbital_attitude_wheel_plant = { path = "../orbital_attitude_wheel_plant" }

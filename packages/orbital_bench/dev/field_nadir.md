@@ -286,7 +286,7 @@ bin=target/release/observation_record
 "$bin" nadir "$dir"
 "$bin" field "$dir" >"$dir/results"
 python3 "$bench/field_stack.py" target/release/orbital_bench_observation
-(cd packages/orbital_estimation/native/navigation && python3 dev/audit.py)
+(cd crates/orbital_estimation_navigation && python3 dev/audit.py)
 NADIR_INPUT="$dir/nadir-0.in" cargo test --release --locked --offline -p orbital_bench_observation --features recording-latency --test nadir_cost
 "$bin" field-latency "$dir/nadir-17.in"
 tools/test --jobs 1 --only-changed orbital_bench -- --include integration test/observation_replay_test.exs

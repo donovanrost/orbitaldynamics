@@ -5,10 +5,10 @@ edition = "2021"
 publish = false
 
 [dependencies]
-orbital_attitude_control = { path = "../control" }
+orbital_attitude_control = { path = "../../../../crates/orbital_attitude_control" }
 
 [build-dependencies]
-orbital_attitude_control = { path = "../control" }
+orbital_attitude_control = { path = "../../../../crates/orbital_attitude_control" }
 
 [profile.release]
 panic = "abort"

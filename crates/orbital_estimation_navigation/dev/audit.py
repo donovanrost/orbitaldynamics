@@ -95,7 +95,7 @@ with TemporaryDirectory() as tmp:
     flags = ["rustc", "--edition=2024", "-Copt-level=3", "-Cpanic=abort"]
     tag = Path(tmp) / "liborbital_foundation_estimate_tag.rlib"
     run(*flags, "--crate-type=rlib", "--crate-name=orbital_foundation_estimate_tag",
-        "../../../orbital_foundation/native/estimate_tag/src/lib.rs", "-o", tag)
+        "../orbital_foundation_estimate_tag/src/lib.rs", "-o", tag)
     flags.extend(["-L", tmp, "--extern", f"orbital_foundation_estimate_tag={tag}"])
     run(*flags, "--crate-type=rlib", "--crate-name=orbital_estimation_navigation",
         "src/lib.rs", "-o", lib)

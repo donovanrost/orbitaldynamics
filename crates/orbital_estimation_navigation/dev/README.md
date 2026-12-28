@@ -21,10 +21,10 @@ are row-major. CSV numbers round to binary64 at export. The independent
 uses normalized time and a three-term tail check. Decimal working precision
 does not imply that many correct digits at the truncation point.
 
-See the [host comparisons](../../../docs/navigation_step.md#host-experiment)
+See the [host comparisons](../../../packages/orbital_estimation/docs/navigation_step.md#host-experiment)
 for thresholds, numerical results, ground replay and limitations.
 
-Regenerate the [synchronous query references](../../../docs/navigation_derivatives.md)
+Regenerate the [synchronous query references](../../../packages/orbital_estimation/docs/navigation_derivatives.md)
 with the following command. Each group starts at zero and contains the
 model, elapsed nanoseconds and four triples (r, v, a and jerk).
 

@@ -329,7 +329,7 @@ e, W and A with probability one half per pair. Bases varied
 interval widths, sample freshness, lease coverage and discrete facts.
 The changes included shortening discrete validity and losing quality.
 
-The [history tests](../native/shadow_observation/tests/replay.rs) replayed
+The [history tests](../../../crates/orbital_resources_shadow_observation/tests/replay.rs) replayed
 the four sequences and 10,000 seeded twelve-attempt histories. No duplicate
 consume or exposure occurred. A crash before commit allowed the same
 assessment. After commit a retry saw consumption even without exposure.

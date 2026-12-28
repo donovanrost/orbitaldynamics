@@ -237,12 +237,12 @@ scratch stayed at 360 and 1488 B. The closed fat-LTO abort probe used
 undefined symbol, red-zone access or fused multiply-add remained. The
 injected panic failed the link. These observations apply to this build.
 
-From the navigation crate, use the [fixture instructions](../native/navigation/dev/README.md)
+From the navigation crate, use the [fixture instructions](../../../crates/orbital_estimation_navigation/dev/README.md)
 and run the following with the pinned workspace toolchains.
 
 ```sh
 cargo test --release --locked --offline --lib synchronous_references -- --nocapture
 NAV_TIME=1 cargo test --release --locked --offline --test resources
 python3 dev/audit.py
-uv run --offline --no-project --python 3.12.16 python -B ../../../orbital_bench/dev/navigation_queries.py
+uv run --offline --no-project --python 3.12.16 python -B ../../packages/orbital_bench/dev/navigation_queries.py
 ```

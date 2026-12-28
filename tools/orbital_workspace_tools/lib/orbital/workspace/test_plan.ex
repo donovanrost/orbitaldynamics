@@ -49,11 +49,11 @@ defmodule Orbital.Workspace.TestPlan do
   ]
 
   @observation "packages/orbital_bench/native/observation"
-  @plant "packages/orbital_attitude/native/wheel_plant"
-  @control "packages/orbital_attitude/native/control"
-  @navigation "packages/orbital_estimation/native/navigation"
-  @shadow "packages/orbital_resources/native/shadow_observation"
-  @tag_crate "packages/orbital_foundation/native/estimate_tag"
+  @plant "crates/orbital_attitude_wheel_plant"
+  @control "crates/orbital_attitude_control"
+  @navigation "crates/orbital_estimation_navigation"
+  @shadow "crates/orbital_resources_shadow_observation"
+  @tag_crate "crates/orbital_foundation_estimate_tag"
   @cargo_members %{
     @observation => :orbital_bench,
     @plant => :orbital_attitude,
@@ -62,40 +62,49 @@ defmodule Orbital.Workspace.TestPlan do
     @shadow => :orbital_resources,
     @tag_crate => :orbital_foundation
   }
+  # The third field is the dependency kind reported by Cargo (nil means normal).
   @cargo_edges [
-    {@observation, @plant},
-    {@observation, @control},
-    {@observation, @navigation},
-    {@observation, @tag_crate},
-    {@observation, @shadow},
-
-    {@navigation, @tag_crate},
-    {@shadow, @tag_crate},
-    {"packages/orbital_attitude/native/dynamics", @control},
-    {"packages/orbital_attitude/native/control_target", @control}
+    {@observation, @plant, nil},
+    {@observation, @control, nil},
+    {@observation, @navigation, nil},
+    {@observation, @tag_crate, nil},
+    {@observation, @shadow, nil},
+    {@control, @plant, "dev"},
+    {@navigation, @tag_crate, nil},
+    {@shadow, @tag_crate, nil},
+    {"packages/orbital_attitude/native/dynamics", @control, nil},
+    {"packages/orbital_attitude/native/control_target", @control, nil},
+    {"packages/orbital_attitude/native/control_target", @control, "build"}
   ]
   @entry_points [@plant, @observation, @control, @navigation, @shadow]
   @cargo_inputs %{
-    "packages/orbital_resources/test/fixtures/shadow_observation" => @shadow,
-    "packages/orbital_attitude/test/fixtures/dynamics_baseline" => @control,
+    "packages/orbital_resources/test/fixtures/shadow_observation" => [@shadow],
+    "packages/orbital_attitude/test/fixtures/dynamics_baseline" => [@control],
     "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/reference.csv" =>
-      @navigation,
-    "packages/orbital_estimation/test/fixtures/full_force_pv.csv" => @navigation
+      [@navigation],
+    "packages/orbital_estimation/test/fixtures/full_force_pv.csv" => [@navigation, @observation]
   }
   def cargo_members, do: @cargo_members
   def cargo_edges, do: @cargo_edges
+  def cargo_inputs, do: @cargo_inputs
+
+  def cargo_owner(dir) do
+    Map.get_lazy(@cargo_members, dir, fn ->
+      ["packages", owner | _] = Path.split(dir)
+      String.to_existing_atom(owner)
+    end)
+  end
 
   # Follow consumers through shared crates without expanding their entire Mix layer.
   @doc false
   def cargo_owners(changed, edges \\ @cargo_edges) do
-    consumers = for {from, to} <- edges, to in changed, from not in changed, do: from
+    consumers = for {from, to, _kind} <- edges, to in changed, from not in changed, do: from
 
     if consumers == [] do
       for dir <- changed,
           dir in @entry_points or not is_map_key(@cargo_members, dir),
           uniq: true do
-        ["packages", owner | _] = Path.split(dir)
-        String.to_existing_atom(owner)
+        cargo_owner(dir)
       end
     else
       cargo_owners(Enum.uniq(consumers ++ changed), edges)
@@ -173,7 +182,7 @@ defmodule Orbital.Workspace.TestPlan do
 
     matches = fn path -> file == path or String.starts_with?(file, path <> "/") end
     member = Enum.find(Map.keys(@cargo_members), matches)
-    input = Enum.find_value(@cargo_inputs, fn {path, dir} -> if matches.(path), do: dir end)
+    input = Enum.find_value(@cargo_inputs, fn {path, dirs} -> if matches.(path), do: dirs end)
 
     cond do
       file in ["Cargo.toml", "Cargo.lock"] ->
@@ -182,6 +191,13 @@ defmodule Orbital.Workspace.TestPlan do
           [:cargo, @tools_name | cargo_owners(Map.keys(@cargo_members))],
           "workspace #{file}"
         )
+
+      matches.("examples/attitude_control_consumer") or
+          file in ["tools/test_rust", "tools/check_control_consumer"] ->
+        units_for(units, [:cargo | audit], "external Cargo consumer #{file}")
+
+      matches.("crates") and Path.basename(file) == "Cargo.toml" and is_nil(member) ->
+        units_for(units, [:cargo, @tools_name], "unregistered crate #{file}")
 
       member ->
         audit = if file == member <> "/src/lib.rs", do: [@tools_name], else: audit
@@ -192,7 +208,7 @@ defmodule Orbital.Workspace.TestPlan do
 
         units_for(
           units,
-          [:cargo, String.to_atom(package) | cargo_owners([input]) ++ audit],
+          [:cargo, String.to_atom(package) | cargo_owners(input) ++ audit],
           "portable input #{file}"
         )
 

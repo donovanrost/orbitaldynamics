@@ -1,5 +1,7 @@
 use orbital_resources_shadow_observation::*;
-pub const GOLDEN: &[u8] = include_bytes!("../../../../test/fixtures/shadow_observation/replay.bin");
+pub const GOLDEN: &[u8] = include_bytes!(
+    "../../../../packages/orbital_resources/test/fixtures/shadow_observation/replay.bin"
+);
 pub fn records() -> impl Iterator<Item = (&'static str, &'static Frame, &'static [u8])> {
     GOLDEN.as_chunks::<{ 32 + SIZE + 82 }>().0.iter().map(|r| {
         (

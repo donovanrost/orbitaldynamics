@@ -3,9 +3,9 @@
 #![deny(unsafe_code)]
 
 #[allow(dead_code)]
-#[path = "../../control/tests/closed_loop/policy.rs"]
+#[path = "../../../../../crates/orbital_attitude_control/tests/closed_loop/policy.rs"]
 mod policy;
-#[path = "../../control/tests/closed_loop/reader.rs"]
+#[path = "../../../../../crates/orbital_attitude_control/tests/closed_loop/reader.rs"]
 mod reader;
 #[allow(unsafe_code)]
 mod runtime;

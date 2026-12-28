@@ -6,7 +6,7 @@ from sys import path
 path.insert(0, str(Path("dev").resolve()))
 from taylor import advance, arc, derivatives
 
-target = Path("../../../orbital_bench/native/observation/fixtures/nadir_truth.bin")
+target = Path("../../packages/orbital_bench/native/observation/fixtures/nadir_truth.bin")
 with target.open("wb") as out:
     state = arc[0]
     for _ in range(371):

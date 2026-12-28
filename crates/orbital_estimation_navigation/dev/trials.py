@@ -1,4 +1,6 @@
 """Paired Monte Carlo. Run from the crate directory with Python 3.12."""
+import os
+from pathlib import Path
 from decimal import Decimal as D
 from struct import pack, iter_unpack
 from subprocess import check_output, run
@@ -57,7 +59,8 @@ for trial in range(1000):
     batch.extend(b"".join(arcs))
 
 assert next(draws, None) is None
-output = check_output(["../../../../target/release/orbital_estimation_navigation"], input=batch)
+target = Path(os.environ.get("CARGO_TARGET_DIR", "../../target"))
+output = check_output([target / "release/orbital_estimation_navigation"], input=batch)
 rows = iter_unpack("<BdBqqIII27d", output)
 stats = [([], [], 0, 0) for _ in profiles]
 for truth in terminals:

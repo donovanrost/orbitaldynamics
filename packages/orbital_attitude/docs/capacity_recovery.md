@@ -219,7 +219,7 @@ on individual holds, but the comparison does not quantify that benefit.
 
 ## Reproduction and limits
 
-From the repository root run the [study](../native/control/tests/closed_loop/sim/capacity/mod.rs)
+From the repository root run the [study](../../../crates/orbital_attitude_control/tests/closed_loop/sim/capacity/mod.rs)
 and its ordinary controls with
 
 ```sh

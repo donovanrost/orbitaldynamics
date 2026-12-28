@@ -122,7 +122,7 @@ scales. Solution correlation times remain stress assumptions.
 
 [Test synchronous derivatives][derivatives].
 Navigation owns read-only queries from the latest causal commit using its
-[J₂ dynamics](../../packages/orbital_estimation/native/navigation/src/kernel.rs).
+[J₂ dynamics](../../crates/orbital_estimation_navigation/src/kernel.rs).
 Compute acceleration from position and jerk from the gravity gradient times
 velocity. Never interpolate toward a future fix. Preserve minute outputs
 bit for bit and expiry at 300 s from last acceptance.
@@ -134,7 +134,7 @@ expiry covering now. Test correction jumps at joins, rejection, missing data,
 nonfinite inputs and expiry. Return explicit invalid status without usable
 derivatives when the contract fails.
 
-Compare with [high-precision integration](../../packages/orbital_estimation/native/navigation/dev/oracle.py)
+Compare with [high-precision integration](../../crates/orbital_estimation_navigation/dev/oracle.py)
 and a Kepler limit. Score full nadir attitude, rate and angular acceleration
 under white and correlated errors, including position effects on h/r² and
 roll tilt from normal velocity error. Report ns per query, allocations and

@@ -17,9 +17,23 @@ defmodule Orbital.Workspace.CargoTest do
     JSON.decode!(output)
   end
 
-  defp owner(dir) do
-    ["packages", package | _] = Path.split(dir)
-    String.to_existing_atom(package)
+  defp member_owner!(dir, name, projects) do
+    owner = Map.fetch!(TestPlan.cargo_members(), dir)
+    assert Map.has_key?(projects, owner)
+    assert String.starts_with?(name, "#{owner}_"), "Incorrect owner for #{name}"
+
+    case Path.split(dir) do
+      ["crates", ^name] ->
+        :ok
+
+      ["packages", package, "native", harness] ->
+        assert package == Atom.to_string(owner) and name == "#{package}_#{harness}"
+
+      _ ->
+        flunk("Unexpected portable crate directory: #{dir}")
+    end
+
+    owner
   end
 
   defp check_edge!(projects, registry, from, to) do
@@ -50,15 +64,15 @@ defmodule Orbital.Workspace.CargoTest do
 
   defp check_edges!(members, dependencies, reviewed) do
     edges =
-      for {from, to, _} <- dependencies,
+      for {from, to, dep} <- dependencies,
           Map.has_key?(members, from) or Map.has_key?(members, to),
           uniq: true,
-          do: {from, to}
+          do: {from, to, dep["kind"]}
 
     graph = :digraph.new([:acyclic])
 
     try do
-      for {from, to} <- edges do
+      for {from, to, _} <- edges do
         :digraph.add_vertex(graph, from)
         :digraph.add_vertex(graph, to)
 
@@ -75,9 +89,9 @@ defmodule Orbital.Workspace.CargoTest do
       assert is_nil(dep["source"]) and Map.has_key?(members, to),
              "Expected portable member path: #{inspect(dep)}"
 
-      assert is_nil(dep["kind"]) and is_nil(dep["target"]) and dep["optional"] == false and
+      assert dep["kind"] in [nil, "dev"] and is_nil(dep["target"]) and dep["optional"] == false and
                dep["features"] == [],
-             "Expected unconditional normal dependency without features: #{inspect(dep)}"
+             "Expected unconditional dependency without features: #{inspect(dep)}"
     end
 
     assert edges -- reviewed == [], "Unreviewed edges: #{inspect(edges -- reviewed)}"
@@ -104,10 +118,19 @@ defmodule Orbital.Workspace.CargoTest do
     members =
       Map.new(workspace["packages"], fn package ->
         dir = package["manifest_path"] |> Path.dirname() |> Path.relative_to(root)
-        {dir, owner(dir)}
+        {dir, member_owner!(dir, package["name"], projects)}
       end)
 
     check_members!(members)
+
+    for {input, consumers} <- TestPlan.cargo_inputs() do
+      assert File.exists?(Path.join(root, input)), "Missing portable input #{input}"
+      assert consumers != [] and Enum.all?(consumers, &Map.has_key?(members, &1))
+    end
+
+    for "crates/" <> _ = manifest <- manifests do
+      assert Map.has_key?(members, Path.dirname(manifest)), "Unregistered crate #{manifest}"
+    end
 
     for package <- workspace["packages"] do
       check_library!(Path.dirname(package["manifest_path"]), package)
@@ -132,7 +155,9 @@ defmodule Orbital.Workspace.CargoTest do
 
     for {dir, dep, _} <- dependencies, dep != nil do
       assert Path.join(dep, "Cargo.toml") in manifests
-      if owner(dir) != owner(dep), do: check_edge!(projects, registry, owner(dir), owner(dep))
+      from = TestPlan.cargo_owner(dir)
+      to = TestPlan.cargo_owner(dep)
+      if from != to, do: check_edge!(projects, registry, from, to)
     end
 
     targets =
@@ -214,7 +239,7 @@ defmodule Orbital.Workspace.CargoTest do
 
   @members %{"a" => :a, "b" => :b}
   @normal %{"name" => "b", "optional" => false, "features" => []}
-  @edges [{"a", "b"}]
+  @edges [{"a", "b", nil}]
 
   test "portable dependencies reject external sources, nonmembers and Rustler" do
     for source <- ["registry+example", "git+example", nil] do
@@ -228,15 +253,28 @@ defmodule Orbital.Workspace.CargoTest do
     end
   end
 
-  test "approval covers only unconditional normal path edges" do
+  test "review distinguishes development and runtime edges" do
+    dev = [{"a", "b", Map.put(@normal, "kind", "dev")}]
+    approved = [{"a", "b", "dev"}]
+    check_edges!(@members, dev, approved)
+
+    assert_raise ExUnit.AssertionError, ~r/Unreviewed edges/, fn ->
+      check_edges!(@members, dev, @edges)
+    end
+
+    assert_raise ExUnit.AssertionError, ~r/Unreviewed edges/, fn ->
+      check_edges!(@members, [{"a", "b", @normal}], approved)
+    end
+  end
+
+  test "approval covers only unconditional path edges" do
     for {key, value} <- [
-          {"kind", "dev"},
           {"kind", "build"},
           {"optional", true},
           {"target", "cfg(unix)"},
           {"features", ["std"]}
         ] do
-      assert_raise ExUnit.AssertionError, ~r/unconditional normal/, fn ->
+      assert_raise ExUnit.AssertionError, ~r/unconditional/, fn ->
         check_edges!(@members, [{"a", "b", Map.put(@normal, key, value)}], @edges)
       end
     end
@@ -259,10 +297,43 @@ defmodule Orbital.Workspace.CargoTest do
   end
 
   test "selection follows a dependent member into an excluded adapter" do
-    control = "packages/orbital_attitude/native/control"
-    tag = "packages/orbital_foundation/native/estimate_tag"
-    edges = [{control, tag}, {"packages/orbital_bench/native/example", control}]
+    control = "crates/orbital_attitude_control"
+    tag = "crates/orbital_foundation_estimate_tag"
+    edges = [{control, tag, nil}, {"packages/orbital_bench/native/example", control, nil}]
     assert :orbital_bench in TestPlan.cargo_owners([tag], edges)
+  end
+
+  test "direct selection keeps adapters, harnesses and downstream examples scoped" do
+    root = Repo.root!()
+    projects = Packages.discover(root)
+
+    direct = fn file ->
+      TestPlan.select(root, projects, {:files, [file]}, dependents: false).entries
+      |> Enum.map(& &1.name)
+      |> Enum.sort()
+    end
+
+    for dir <- ["dynamics", "control_target"] do
+      assert direct.("packages/orbital_attitude/native/#{dir}/src/lib.rs") == [:orbital_attitude]
+    end
+
+    assert direct.("packages/orbital_astro/native/j2/src/lib.rs") == [:orbital_astro]
+    assert direct.("crates/README.md") == []
+    assert direct.("crates/unlisted/Cargo.toml") == [:cargo, :orbital_workspace_tools]
+
+    for file <- [
+          "examples/attitude_control_consumer/src/main.rs",
+          "tools/test_rust",
+          "tools/check_control_consumer"
+        ] do
+      assert direct.(file) == [:cargo]
+    end
+
+    assert direct.("packages/orbital_estimation/test/fixtures/full_force_pv.csv") ==
+             [:cargo, :orbital_bench, :orbital_estimation]
+
+    assert direct.("crates/orbital_attitude_control/src/config.rs") ==
+             [:cargo, :orbital_attitude, :orbital_bench]
   end
 
   test "portable sources, external inputs, manifests and shared dependencies select their consumers" do
@@ -281,11 +352,11 @@ defmodule Orbital.Workspace.CargoTest do
       refute :orbital_attitude in names
     end
 
-    for {from, to} <- TestPlan.cargo_edges(), from == replay do
+    for {from, to, _} <- TestPlan.cargo_edges(), from == replay do
       assert :orbital_bench in TestPlan.cargo_owners([to])
     end
 
-    tag = "packages/orbital_foundation/native/estimate_tag/src/lib.rs"
+    tag = "crates/orbital_foundation_estimate_tag/src/lib.rs"
     names = select.({:files, [tag]})
 
     assert [
@@ -304,8 +375,8 @@ defmodule Orbital.Workspace.CargoTest do
     for source <- [
           :all,
           {:names, ["attitude"]},
-          {:files, ["packages/orbital_attitude/native/wheel_plant/src/plant.rs"]},
-          {:files, ["packages/orbital_attitude/native/control/src/lib.rs"]},
+          {:files, ["crates/orbital_attitude_wheel_plant/src/plant.rs"]},
+          {:files, ["crates/orbital_attitude_control/src/lib.rs"]},
           {:files, ["packages/orbital_attitude/test/fixtures/dynamics_baseline/tie.json"]}
         ] do
       names = select.(source)
@@ -315,8 +386,8 @@ defmodule Orbital.Workspace.CargoTest do
 
     for source <- [
           {:names, ["estimation"]},
-          {:files, ["packages/orbital_estimation/native/navigation/src/lib.rs"]},
-          {:files, ["packages/orbital_estimation/native/navigation/dev/j2.csv"]},
+          {:files, ["crates/orbital_estimation_navigation/src/lib.rs"]},
+          {:files, ["crates/orbital_estimation_navigation/dev/j2.csv"]},
           {:files, ["packages/orbital_estimation/test/fixtures/full_force_pv.csv"]},
           {:files,
            [
@@ -330,7 +401,7 @@ defmodule Orbital.Workspace.CargoTest do
 
     for source <- [
           {:names, ["resources"]},
-          {:files, ["packages/orbital_resources/native/shadow_observation/src/lib.rs"]},
+          {:files, ["crates/orbital_resources_shadow_observation/src/lib.rs"]},
           {:files, ["packages/orbital_resources/test/fixtures/shadow_observation/replay.bin"]}
         ] do
       names = select.(source)

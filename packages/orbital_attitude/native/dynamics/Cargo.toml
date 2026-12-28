@@ -9,7 +9,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-orbital_attitude_control = { path = "../control" }
+orbital_attitude_control = { path = "../../../../crates/orbital_attitude_control" }
 rustler = { version = "=0.37.0", features = ["nif_version_2_17"] }
 orbital_trajectory = { path = "../../../orbital_astro/native/trajectory" }
 

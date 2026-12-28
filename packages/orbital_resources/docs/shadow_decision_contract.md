@@ -96,8 +96,8 @@ encoding, one host round trip, ground recomputation and comparison.
 
 ## Replay and audit
 
-The [library](../native/shadow_observation/src/lib.rs) has 28 failure groups
-plus ready. The [host port](../native/shadow_observation/src/main.rs) prefixes
+The [library](../../../crates/orbital_resources_shadow_observation/src/lib.rs) has 28 failure groups
+plus ready. The [host port](../../../crates/orbital_resources_shadow_observation/src/main.rs) prefixes
 each frame and reply with a big-endian u32 size. The 418-byte reply starts
 with outcome (inhibit 0, defer 1, execute 2), u32 mask, deadline presence and
 word, proposal presence and 67 bytes (id and digest lengths then the slot
@@ -149,7 +149,7 @@ Release disassembly showed fixed frames of 32, 64 and 16 B on the nested
 prepare, validate and mismatch path and 432 B for the separate decision
 leaf. No caller scratch. This excludes transport and unreachable panic paths.
 
-The [scalar harness](../native/shadow_observation/tests/resources.rs) mixes
+The [scalar harness](../../../crates/orbital_resources_shadow_observation/tests/resources.rs) mixes
 100 fixtures with 100 synthetic calls, warms 10,000 calls then records
 100,000 raw times per path. Empty timer median/p99 42/84 ns. The preceding
 86 + 86 build on the same host gave combined median/p99 208/250 ns in

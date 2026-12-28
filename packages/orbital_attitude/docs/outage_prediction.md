@@ -266,7 +266,7 @@ cargo test --locked --offline --release --test closed_loop timing -- --ignored -
 ```
 
 The debug tests took 0.53 s and the release grid 12.43 s excluding
-builds. The [study](../native/control/tests/closed_loop/sim/study.rs)
+builds. The [study](../../../crates/orbital_attitude_control/tests/closed_loop/sim/study.rs)
 resets placement and direction streams to 0xbb67ae8584caa73b and
 0x3c6ef372fe94f82b per cell. Output labels Reuse, Body and Spatial mean
 P0, P1 and P2. Each metric prints median with lower and upper limits,

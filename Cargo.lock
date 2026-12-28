@@ -5,6 +5,9 @@ version = 4
 [[package]]
 name = "orbital_attitude_control"
 version = "0.1.0"
+dependencies = [
+ "orbital_attitude_wheel_plant",
+]
 
 [[package]]
 name = "orbital_attitude_wheel_plant"

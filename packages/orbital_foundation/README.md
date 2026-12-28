@@ -13,7 +13,7 @@ Domain-neutral astrodynamics primitives: vectors, quaternions, epochs, frames, s
 
 ## Portable estimate tag
 
-The [Rust library](native/estimate_tag/src/lib.rs) defines `TagV1<Gps>` and
+The [Rust library](../../crates/orbital_foundation_estimate_tag/src/lib.rs) defines `TagV1<Gps>` and
 `TagV1<Scenario>` for a sample, inclusive expiry, quality and source. Supply
 `ScenarioEpoch(Gps(...))` explicitly in signed nanoseconds since noon on
 2000-01-01 GPS. Mapping subtracts that origin exactly into unsigned scenario

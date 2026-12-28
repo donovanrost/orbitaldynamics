@@ -158,7 +158,7 @@ in µdeg and V = speed bound in µdeg/s. For each one-second hold use
     X′ = X + V + ceil(a/2)
     V′ = V + a
 
-The [controller](../../orbital_attitude/native/control/src/evaluate.rs)
+The [controller](../../../crates/orbital_attitude_control/src/evaluate.rs)
 uses 2 sin(θ/2) ≤ θ, proportional gain 0.01 and damping 0.16.
 Measured stored momentum contributes at most √(0.2² + 0.2² + 0.4²)/5
 times measured speed, below 0.10. Allow the same future sensor errors and

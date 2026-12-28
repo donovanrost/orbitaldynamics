@@ -6,7 +6,7 @@ getcontext().prec = 96
 MU, R, J = map(D, ("398600.4418", "6378.1363", "0.00108262668"))
 K = MU * R * R * J / 2
 arc = [[D(x) for x in line.split(",")[1:]] for line in
-       Path("../../test/fixtures/full_force_pv.csv").read_text().splitlines()]
+       Path("../../packages/orbital_estimation/test/fixtures/full_force_pv.csv").read_text().splitlines()]
 
 
 def product(a, b, n):

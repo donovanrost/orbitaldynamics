@@ -5,7 +5,7 @@ compares these supplied estimates with a filter driven by simulated sensors.
 
 The [pilot review](../../../docs/feature_set/shared_rust_pilot_review.md) limits follow-up to separate simulations of estimate prediction and stopped-wheel recovery.
 
-The [integration test](../native/control/tests/closed_loop.rs) drives the
+The [integration test](../../../crates/orbital_attitude_control/tests/closed_loop.rs) drives the
 [portable step](tick_contract.md) from simulated estimates and wheel feedback.
 With ideal measurements it reproduces direct tracking bit for bit on the same
 test plant. **Coasting on bad feedback can delay reacquisition at wheel
@@ -17,9 +17,9 @@ raw observations, qualify a flight policy or change ground propagation.
 
 ## Measurement boundary
 
-The [simulator](../native/control/tests/closed_loop/sim/mod.rs) owns truth,
+The [simulator](../../../crates/orbital_attitude_control/tests/closed_loop/sim/mod.rs) owns truth,
 sensors, delivery and actuators. Only that module and its children can inspect
-plant fields. The [caller](../native/control/tests/closed_loop/policy.rs)
+plant fields. The [caller](../../../crates/orbital_attitude_control/tests/closed_loop/policy.rs)
 borrows immutable configuration and receives a copyable inbox, caller time
 and hold, fixed state, command storage and four staging slots. It uses only
 core operations and the dependency-free controller. The controller receives
@@ -79,7 +79,7 @@ for feedback. Right multiply truth by normalized [1, δθ/2] with a 20 arcsec
 half-width on each δθ component. Add up to 2 × 10⁻⁵ rad/s per body axis
 and 10⁻⁴ N m s per wheel. There is no drift or bias model.
 
-The independent [plant](../native/wheel_plant/src/plant.rs)
+The independent [plant](../../../crates/orbital_attitude_wheel_plant/src/plant.rs)
 scales limited torque by actuator gain and applies the plant rating.
 Split each hold at every true capacity stop and coast that wheel thereafter.
 For each constant achieved torque vector u, advance h linearly. Integrate
@@ -92,7 +92,7 @@ linear rate within 10⁻¹² rad and rad/s. Doubling substeps changes each
 ideal endpoint component by less than 10⁻¹². Ideal decisions, diagnostics,
 commands and trajectory match a direct truth driver bitwise at every tick.
 
-The [evaluator](../native/control/tests/closed_loop/sim/score.rs) requires
+The [evaluator](../../../crates/orbital_attitude_control/tests/closed_loop/sim/score.rs) requires
 inertial R(q)(Jω + Ah) drift ≤ 10⁻¹⁰ N m s, squared norm defect ≤ 10⁻¹²,
 no capacity excess, and per-hold Δh matching achieved impulse to 10⁻¹⁵ N m s.
 Inertial momentum provides an independent physics check. For consistency
@@ -178,9 +178,9 @@ cargo test --locked --offline --release --test closed_loop timing -- --ignored -
 WRITE_CLOSED_LOOP=1 cargo test --locked --offline --test closed_loop mixed_capture
 ```
 
-[Replay](../native/control/tests/closed_loop/replay.rs) starts with the same
+[Replay](../../../crates/orbital_attitude_control/tests/closed_loop/replay.rs) starts with the same
 immutable model and fresh caller state after the simulator returns. Each
-[capture](../native/control/tests/data/closed_loop.txt) line holds hexadecimal
+[capture](../../../crates/orbital_attitude_control/tests/data/closed_loop.txt) line holds hexadecimal
 words for now, hold, estimate, feedback and reference, followed by expected
 outputs. Messages have a presence word and, when present, sample, arrival,
 validity and binary64 payload bits. Output words cover mode, cause and discard
@@ -197,7 +197,7 @@ may change bits.
 Original trial before the prediction study. Apple M1 Pro, Rust 1.100.0,
 release profile. One warm-up then seven alternating runs, median
 ns/sample (range). The
-[benchmark](../native/control/tests/closed_loop/sim/bench.rs) excludes
+[benchmark](../../../crates/orbital_attitude_control/tests/closed_loop/sim/bench.rs) excludes
 scoring and capture. Isolated loops use 500,000 samples each.
 
 | Work | Direct | Ideal messages | Noisy messages |

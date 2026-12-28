@@ -51,4 +51,4 @@ data =
     [Enum.join(List.flatten(values), " "), "\n"]
   end
 
-File.write!("native/control/tests/data/#{name}.txt", data)
+File.write!("../../crates/orbital_attitude_control/tests/data/#{name}.txt", data)

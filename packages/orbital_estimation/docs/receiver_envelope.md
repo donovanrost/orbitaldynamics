@@ -203,7 +203,7 @@ matched controls passed both sides. O and G passed the upper screens.
 G* is diagnostic only. Use the same polar normal sampler as the
 observation recorder, one GM and one white draw per component per epoch,
 including outages. Draw independent drop indicators at seed + 10,000,000.
-The [Taylor generator](../native/navigation/dev/receiver.py) supplies
+The [Taylor generator](../../../crates/orbital_estimation_navigation/dev/receiver.py) supplies
 separate Gaussian process increments for the positive control.
 
 | τ s, f = .9 except white | W | O | G | G* |
@@ -346,7 +346,7 @@ used 11548/16148 B of sections and 704/992 B stack respectively, 144 B
 for query. The panic sentinel trapped the negative probes. Neither link
 had undefined symbols, fused operations or below-stack accesses.
 
-The [joint filter](../native/navigation/src/correlated.rs) keeps the
+The [joint filter](../../../crates/orbital_estimation_navigation/src/correlated.rs) keeps the
 orbit marginal first, with 57 additional packed entries. It uses a
 12×24 prediction array and reuses the storage for the 18×18 correction.
 The independent scalar Joseph test shares the verified transition only.
@@ -371,7 +371,7 @@ temporary directory.
 ```sh
 dir=$(mktemp -d)
 (cd packages/orbital_estimation && ERL_FLAGS='+S 2:2' mix run ../orbital_bench/dev/estimation.exs receiver "$dir")
-(cd packages/orbital_estimation/native/navigation && python3 -B dev/receiver.py "$dir")
+(cd crates/orbital_estimation_navigation && python3 -B dev/receiver.py "$dir")
 cargo build --release --locked --offline --bin observation_record
 bench=packages/orbital_bench/dev
 for extension in '' 80 100; do
@@ -379,7 +379,7 @@ for extension in '' 80 100; do
 done >"$dir/jobs"
 target/release/observation_record receiver "$dir" "$dir/jobs" >"$dir/raw"
 python3 -B "$bench/receiver_report.py" "$dir/raw" "$dir/report"
-(cd packages/orbital_estimation/native/navigation && NAV_TIME=1 cargo test --release --locked --offline --test resources && python3 dev/audit.py)
+(cd crates/orbital_estimation_navigation && NAV_TIME=1 cargo test --release --locked --offline --test resources && python3 dev/audit.py)
 ```
 
 The extensions reproduce the completed sweep. For a new experiment,

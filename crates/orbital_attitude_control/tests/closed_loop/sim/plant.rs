@@ -1,8 +1,7 @@
 use super::*;
-use std::array::from_fn;
-#[path = "../../../../wheel_plant/src/plant.rs"]
-mod shared;
+use orbital_attitude_wheel_plant as shared;
 pub(super) use shared::{product, Plant};
+use std::array::from_fn;
 
 pub(super) fn unit(q: Quaternion) -> Quaternion {
     shared::unit(q, f64::sqrt)
@@ -13,20 +12,33 @@ pub(super) fn rotation(axis: Vector, angle: f64) -> Quaternion {
     [c, x, y, z]
 }
 
-impl shared::Geometry for Config<'_> {
+struct Model<'a>(&'a Config<'a>);
+
+impl shared::Geometry for Model<'_> {
     fn inertia(&self) -> Vector {
-        from_fn(|i| self.spec().inertia_kg_m2[i][i])
+        from_fn(|i| self.0.spec().inertia_kg_m2[i][i])
     }
     fn axis(&self, i: usize) -> Vector {
-        self.spec().wheels[i].axis
+        self.0.spec().wheels[i].axis
     }
     fn capacity(&self, i: usize) -> f64 {
-        self.spec().wheels[i].capacity_nms
+        self.0.spec().wheels[i].capacity_nms
     }
 }
 
-impl Plant {
-    pub fn hold(
+pub(super) trait Hold {
+    fn hold(
+        &mut self,
+        cfg: &Config,
+        u: Wheels,
+        dt: f64,
+        steps: usize,
+        observe: impl FnMut(Wheels, Vector, f64),
+    );
+}
+
+impl Hold for Plant {
+    fn hold(
         &mut self,
         cfg: &Config,
         u: Wheels,
@@ -34,7 +46,7 @@ impl Plant {
         steps: usize,
         observe: impl FnMut(Wheels, Vector, f64),
     ) {
-        self.advance(cfg, u, dt, steps, f64::sqrt, observe);
+        self.advance(&Model(cfg), u, dt, steps, f64::sqrt, observe);
     }
 }
 

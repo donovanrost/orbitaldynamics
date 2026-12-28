@@ -39,10 +39,12 @@ jobs:
         run: |
           export CARGO_HOME="$(mktemp -d)"
           cargo build --locked --offline
-          cargo test --locked --offline
+          tools/test_rust
+          tools/check_control_consumer --git
           if [ "$RUSTUP_TOOLCHAIN" = "$RUST_VERSION" ]; then
             cargo check --workspace --lib --locked --offline --target thumbv7em-none-eabihf
             cargo fmt --check
+            rustfmt --edition 2024 --check examples/attitude_control_consumer/src/main.rs
             cargo clippy --all-targets --locked --offline -- -D warnings
             cargo clippy -p orbital_bench_observation --all-targets --features recording-latency --locked --offline -- -D warnings
             cargo test -p orbital_bench_observation --features recording-latency --locked --offline --bin observation_record reused_storage
@@ -76,7 +78,7 @@ jobs:
             apps/*/deps
             apps/*/_build
             tools/orbital_workspace_tools/_build
-          key: mix-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_VERSION }}-${{ hashFiles('.tool-versions') }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'packages/*/mix.lock', 'apps/*/mix.lock', 'packages/*/native/*/Cargo.*', 'packages/*/dev/*/Cargo.*') }}
+          key: mix-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_VERSION }}-${{ hashFiles('.tool-versions') }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'packages/*/mix.lock', 'apps/*/mix.lock', 'crates/*/Cargo.toml', 'packages/*/native/*/Cargo.*', 'packages/*/dev/*/Cargo.*') }}
           restore-keys: mix-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_VERSION }}-${{ hashFiles('.tool-versions') }}-
 
       - name: Fetch dependencies

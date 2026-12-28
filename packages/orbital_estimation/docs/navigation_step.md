@@ -358,19 +358,19 @@ filter passed the frozen host gates. Keep expiry after 300 s and the white
 receiver assumption. Correlated fixes produced overconfident estimates even
 at one correlation time between fixes. No operational, target or receiver
 conversion claim follows. Ground estimation, scheduling and builds are
-unchanged. Removing the [experimental crate](../native/navigation) and its
+unchanged. Removing the [experimental crate](../../../crates/orbital_estimation_navigation) and its
 workspace registration needs no ground data migration.
 
 Run the following from orbital_estimation with the repository toolchain.
 The first command runs the [ground comparisons](../../orbital_bench/dev/navigation_host.exs)
-and unforced scoring together (about 8.4 s). See the [reference notes](../native/navigation/dev/README.md)
+and unforced scoring together (about 8.4 s). See the [reference notes](../../../crates/orbital_estimation_navigation/dev/README.md)
 for offline prerequisites. The oracle regenerates the committed rows (2.1 s).
 The paired trials took 7.4 s. The last two checks took under two seconds
 each with a warm build. All times are observations on one host.
 
 ```sh
 ERL_FLAGS='+S 1:1' mix run ../orbital_bench/dev/navigation_step.exs host
-cd native/navigation
+cd ../../crates/orbital_estimation_navigation
 uv run --offline --no-project --python 3.12.16 --with mpmath==1.4.1 python -B dev/oracle.py
 cargo test --release --locked --offline --lib -- --nocapture
 uv run --offline --no-project --python 3.12.16 python -B dev/trials.py
@@ -445,7 +445,7 @@ errors 0.0005114 and 5.66e−9.
 | RK4 | 0.0252713 | 5.92e−10 | 2.05e−15 |
 | DOP853 | 0.0257721 | 0.002204 | 3.49e−8 |
 
-The [binary replay test](../native/navigation/tests/replay_navigation.rs)
+The [binary replay test](../../../crates/orbital_estimation_navigation/tests/replay_navigation.rs)
 matched direct calls bit for bit, including refusals, malformed covariance,
 gate edges, both outlier bursts, expiry and restart refusal. The comparator
 accepts equality. An overflowing finite outlier was gated with infinite
@@ -486,7 +486,7 @@ Counting allocator calls across the prepared replay and rejection paths
 gave zero. The navigator including profile used 360 B, scratch 1488 B,
 total 2456 B including prior, fix, tag and report.
 
-The [static audit](../native/navigation/dev/audit.py) used a separate
+The [static audit](../../../crates/orbital_estimation_navigation/dev/audit.py) used a separate
 optimized fat-LTO abort link with opaque inputs, hardware fsqrt and local
 byte-copy and zero helpers. No undefined symbols remained. Injecting a
 panic failed the link on the sentinel. Code and constants occupied 9640 B,

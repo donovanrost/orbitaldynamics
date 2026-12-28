@@ -92,7 +92,7 @@ last three lines ten times, updating X before V.
     X ← X + V + ceil(A/2)
     V ← V + A
 
-The [shadow calculation](../../packages/orbital_resources/native/shadow_observation/src/lib.rs)
+The [shadow calculation](../../crates/orbital_resources_shadow_observation/src/lib.rs)
 uses the final growth for the whole window. At zero age the tracking
 charge is E = k + 10V₀ + 50A₁₀ in µdeg. Continuation requires
 V₁₀ + 80,215 + R below 114,590 µdeg/s.

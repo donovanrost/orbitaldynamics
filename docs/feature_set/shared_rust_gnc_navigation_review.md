@@ -205,8 +205,8 @@ attitude run answers only the moving study question.
 
 Ground must version coefficients, gravitational parameter, radius, epoch
 and initial rotation with the plan and verify window coverage. Reuse
-[Field and Cache](../../packages/orbital_estimation/native/navigation/src/gravity.rs)
-and the [tagged kinematics and refusal interface](../../packages/orbital_estimation/native/navigation/src/lib.rs)
+[Field and Cache](../../crates/orbital_estimation_navigation/src/gravity.rs)
+and the [tagged kinematics and refusal interface](../../crates/orbital_estimation_navigation/src/lib.rs)
 (`TagV1`, `Kinematics`, `Unusable`). Rebuild the cache from configuration
 and each committed estimate. The [field model](../../packages/orbital_estimation/docs/force_fidelity.md#field-and-query-costs)
 needs support through 1860 s to fit the last polynomial. Queries past

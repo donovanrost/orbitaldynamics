@@ -110,7 +110,7 @@ field jerk H(v + Br) − Ba agreed with differentiated gravity to
 
 ### Field and query costs
 
-The [portable recurrence](../native/navigation/src/gravity.rs) factors
+The [portable recurrence](../../../crates/orbital_estimation_navigation/src/gravity.rs) factors
 out the complex longitude power of the Cartesian direction cosines.
 It differentiates the remaining normalized recurrence in the vertical
 direction cosine, projects the gradient onto the tangent plane and
@@ -271,7 +271,7 @@ The force controls and dense rows stay in the temporary directory.
 ```sh
 dir=$(mktemp -d)
 bench=packages/orbital_bench/dev
-nav=packages/orbital_estimation/native/navigation
+nav=crates/orbital_estimation_navigation
 for mode in receiver terms; do
   (cd packages/orbital_estimation && ERL_FLAGS='+S 2:2' mix run ../orbital_bench/dev/estimation.exs "$mode" "$dir")
 done
@@ -289,7 +289,7 @@ for degree in '' 16; do
   "$bin" receiver "$dir" "$dir/jobs" $degree >"$dir/raw$degree"
   python3 -B "$bench/receiver_report.py" "$dir/raw$degree" "$dir/report$degree" --mandatory
 done
-(cd "$nav" && uv run --offline --no-project --python 3.12.16 python -B ../../../orbital_bench/dev/navigation_queries.py)
+(cd "$nav" && uv run --offline --no-project --python 3.12.16 python -B ../../packages/orbital_bench/dev/navigation_queries.py)
 ```
 
 For paired regression, preserve the release resources executable from

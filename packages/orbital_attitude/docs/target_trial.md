@@ -73,14 +73,14 @@ in `tools/test --jobs 1 attitude` runs those tests alongside the Mix suite.
 The [generator](../native/control_target/build.rs) uses the existing fixture
 reader and the host controller. It emits immutable models and little-endian
 input and expected output words in Cargo's build directory. The
-[host replay](../native/control/tests/replay.rs) independently checks
+[host replay](../../../crates/orbital_attitude_control/tests/replay.rs) independently checks
 the same 51 samples in 15 active short histories and 301 acquisition
 samples against ground torque bits, clip decisions and totals. Angle and
 rate errors use the existing absolute 1e-8 plus relative 1e-9 tolerance in
 degrees and degrees/s. Three passive histories have no ticks. Other
 acquisitions lack per-tick history. The host also checks rejected gains
 and the allocator counter (zero calls over 5,024 attempts). The separate
-81-row [inbox](../native/control/tests/data/closed_loop.txt) already contains
+81-row [inbox](../../../crates/orbital_attitude_control/tests/data/closed_loop.txt) already contains
 raw expectations. Its decoder and caller policy are shared by path.
 No dynamics integrator, simulated truth, JSON parser or host allocator
 enters the target.

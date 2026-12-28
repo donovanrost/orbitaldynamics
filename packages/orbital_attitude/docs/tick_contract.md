@@ -2,7 +2,7 @@
 
 See the [pilot review](../../../docs/feature_set/shared_rust_pilot_review.md) for the limits of bitwise agreement across callers.
 
-The [control crate](../native/control/src/lib.rs) validates a configuration and
+The [control crate](../../../crates/orbital_attitude_control/src/lib.rs) validates a configuration and
 evaluates one sample without a simulator. The [ground adapter](../native/dynamics/src/control.rs)
 validates the model once per active run and borrows each decoded torque curve.
 It reads each packed reference row by value, advances simulated feedback and
@@ -171,10 +171,10 @@ NASA Technical Reports Server, preprint 20110015369.
 
 ## Standalone evidence
 
-[Replay](../native/control/tests/replay.rs) reads the original short JSON
+[Replay](../../../crates/orbital_attitude_control/tests/replay.rs) reads the original short JSON
 fixtures directly. It compares 51 samples in 15 active cases, skips three
 passive cases and checks both unstable gain configurations. A separate
-[301-row tape](../native/control/tests/data/acquisition_6.txt) adds the seeded
+[301-row tape](../../../crates/orbital_attitude_control/tests/data/acquisition_6.txt) adds the seeded
 case with the most wheel-holds having multiple clip causes. Its original
 fixture has no history. The tape stores time, attitude, body rate, momentum,
 command, reaction, requests, applied torques, angle and rate errors, then
@@ -189,7 +189,7 @@ The generator checks count, final state and summary for all 16 acquisitions
 before writing. Replay checks torque bits, terminal retention, independent
 per-hold clip decisions, exact totals and the baseline diagnostic tolerances.
 Other acquisitions and ground-only errors remain covered by ExUnit.
-[Analytic tests](../native/control/tests/contract/evaluation.rs) also exercise
+[Analytic tests](../../../crates/orbital_attitude_control/tests/contract/evaluation.rs) also exercise
 moving references, axial motion, allocation, clipping and arithmetic failures.
 
 ## Independent builds
@@ -206,9 +206,9 @@ cargo test --locked --offline --test allocation
 ```
 
 The standalone rlib uses `no_std`, forbids unsafe code and has no features,
-registry dependencies or dev dependencies. The dependency tree contains just
-the library. It has no build script, alloc or std imports, or mutable statics.
-The host-only [allocation test](../native/control/tests/allocation.rs) counts
+registry dependencies or runtime dependencies. Only controller tests depend
+on the wheel plant. It has no build script, alloc or std imports, or mutable statics.
+The host-only [allocation test](../../../crates/orbital_attitude_control/tests/allocation.rs) counts
 allocator calls across 5,024 attempts. It loads the half turn, acquisition
 and reversal before counting, then exercises commands, terminal observations,
 input rejection and arithmetic failure for 16 repetitions. It runs without the parallel test harness.
@@ -236,4 +236,4 @@ Separate targets preserve clean ownership with comparable warm build costs.
 From the root, `tools/test --jobs 1 attitude` includes the portable tests.
 Use `tools/test --dry-run` to inspect affected consumers. Rust CI also runs
 independently of Mix. See [migration evidence and rollback](../../../docs/rust.md#migration-evidence-and-rollback)
-for the exact checks and how to restore the package lock and ExUnit wrapper.
+for the exact checks and how to restore the previous workspace layout.

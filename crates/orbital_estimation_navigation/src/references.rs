@@ -124,7 +124,7 @@ fn central() {
     let mut max = [0.; 2];
     let mut count = 0;
     let mut s = Scratch::default();
-    for line in include_str!("../../../../orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/reference.csv").lines(){
+    for line in include_str!("../../../packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/reference.csv").lines(){
         let (kind,values)=line.split_once(',').unwrap();
         if !matches!(kind,"pv-prior"|"pv"){continue}
         let d=parse(values);

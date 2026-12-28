@@ -73,7 +73,14 @@ pub struct Case {
 }
 impl Case {
     pub fn load(name: &str) -> Self {
-        let package = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        Self::load_from(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packages/orbital_attitude"),
+            name,
+        )
+    }
+
+    pub fn load_from(package: impl AsRef<Path>, name: &str) -> Self {
+        let package = package.as_ref();
         let path = package.join(format!("test/fixtures/dynamics_baseline/{name}.json"));
         let data = Json::parse(&fs::read_to_string(path).unwrap());
         let model = &data["input"]["model"];

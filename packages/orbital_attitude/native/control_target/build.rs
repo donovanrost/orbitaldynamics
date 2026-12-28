@@ -1,5 +1,5 @@
 #[allow(dead_code)]
-#[path = "../control/tests/support/mod.rs"]
+#[path = "../../../../crates/orbital_attitude_control/tests/support/mod.rs"]
 mod support;
 #[path = "src/words.rs"]
 mod words;
@@ -9,7 +9,7 @@ use std::{env, fmt::Write, fs, path::PathBuf};
 fn main() {
     println!("cargo:rerun-if-changed=link.x");
     println!("cargo:rerun-if-changed=../../test/fixtures/dynamics_baseline");
-    println!("cargo:rerun-if-changed=../control/tests");
+    println!("cargo:rerun-if-changed=../../../../crates/orbital_attitude_control/tests");
     println!("cargo:rerun-if-changed=src/words.rs");
 
     let dir = PathBuf::from(env::var_os("OUT_DIR").unwrap());
@@ -42,7 +42,7 @@ fn main() {
         "reversal",
         "acquisition_6",
     ] {
-        let case = support::Case::load(name);
+        let case = support::Case::load_from("../..", name);
         let wheels = case.wheels();
         let cfg = case.config(&wheels).unwrap();
         let n = wheels.len();
@@ -97,14 +97,14 @@ fn main() {
         }
     }
     source.push_str("];\n");
-    let history = support::Case::load("history_limit");
+    let history = support::Case::load_from("../..", "history_limit");
     writeln!(source, "static OVER: [Wheel;64] = [").unwrap();
     for w in history.wheels() {
         assert!(w.curve.is_empty());
         writeln!(source,"Wheel {{axis:{:?},allocation:{:?},capacity_nms:{:?},rated_nm:{:?},rotor_kg_m2:{:?},curve:&[]}},",w.axis,w.allocation,w.capacity_nms,w.rated_nm,w.rotor_kg_m2).unwrap();
     }
     source.push_str("];\n");
-    for line in include_str!("../control/tests/data/closed_loop.txt").lines() {
+    for line in include_str!("../../../../crates/orbital_attitude_control/tests/data/closed_loop.txt").lines() {
         let row: Vec<_> = line
             .split_whitespace()
             .map(|s| u64::from_str_radix(s, 16).unwrap())

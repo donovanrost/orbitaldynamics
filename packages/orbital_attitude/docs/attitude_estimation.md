@@ -9,8 +9,8 @@ three-component local rotation error and three constant gyro biases.
 Compare against [reuse and spatial prediction](outage_prediction.md).
 The [recorded observation](../../orbital_bench/dev/observation.md) stays unchanged.
 
-The [filter](../native/control/src/estimator.rs) now serves both the
-[original simulation](../native/control/tests/closed_loop/sim/determination/mod.rs)
+The [filter](../../../crates/orbital_attitude_control/src/estimator.rs) now serves both the
+[original simulation](../../../crates/orbital_attitude_control/tests/closed_loop/sim/determination/mod.rs)
 and a [separate recording](../../orbital_bench/dev/estimator_observation.md).
 The default configuration reproduces the isotropic design below. The
 candidate uses diagonal measurement noise, gyro age and bias walk.
@@ -197,7 +197,7 @@ in the simulated loop. They leave the estimator equations unchanged.
 The split hold, analytic rotations, sign inversion, reset and delayed replay
 checks passed. For harmonic rate the composite midpoint angle error bound
 after t unit intervals is t × 0.0002 × (2π/100)² / 24 radians, plus 1e−12
-for arithmetic. The [independent scorer](../native/control/tests/closed_loop/sim/determination/consistency.rs)
+for arithmetic. The [independent scorer](../../../crates/orbital_attitude_control/tests/closed_loop/sim/determination/consistency.rs)
 uses the shortest rotation vector and LDLᵀ elimination. Every covariance
 passed factorization, including after 300 s without a tracker. The maximum
 ratio of diagonal entries was 546,239 in the stated units.
