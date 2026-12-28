@@ -76,7 +76,8 @@ reusable libraries live in `crates/<Cargo package name>/`. The root workspace
 owns the standalone lock and build directory. Independent Rust CI tests a
 [downstream consumer](../rust.md#use-from-another-cargo-project) without Erlang.
 Keep the Thumb linker and release profile separate. Mix builds each local
-adapter on demand with its own lock and isolated outputs. The
+adapter on demand with its own lock and isolated outputs. Sharing adapter
+directories gave no measured warm build benefit. The
 [observation replay](../../packages/orbital_bench/dev/observation.md) remains
 a development harness under bench. Follow the [migration evidence and rollback](../rust.md#migration-evidence-and-rollback)
 and respect [package layers](../../packages.exs).

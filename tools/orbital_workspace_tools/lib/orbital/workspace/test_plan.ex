@@ -90,8 +90,10 @@ defmodule Orbital.Workspace.TestPlan do
 
   def cargo_owner(dir) do
     Map.get_lazy(@cargo_members, dir, fn ->
-      ["packages", owner | _] = Path.split(dir)
-      String.to_existing_atom(owner)
+      case Path.split(dir) do
+        ["packages", owner | _] -> String.to_existing_atom(owner)
+        _ -> raise ArgumentError, "Unregistered crate directory: #{dir}"
+      end
     end)
   end
 

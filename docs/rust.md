@@ -110,7 +110,9 @@ updating several locks. Check each consumer with `cargo build --locked --release
   `_build/cargo/<directory>` per build root, or `$MIX_BUILD_PATH/cargo/<directory>`
   under an explicit override. They install changed bytes under the app's
   `priv/`. Each compiler cleans only its own Cargo directory. Each BEAM worker
-  still loads its local adapter.
+  still loads its local adapter. In an earlier dynamics and coverage trial,
+  separate directories took 9.746 s clean versus 9.675 s shared. Both took
+  0.065 s warm, so sharing offered no warm benefit.
 - Optional Rustler kernels use their own `build` script and local `target/release`.
   Pure libraries and the Rustler library build in the caller's tree or local
   `target/` when invoked directly. Dev experiments use local `target/`.
@@ -225,8 +227,9 @@ A second series of three clean links had a median of 5.080 seconds.
 Warm link and Clippy differences were at most 14 ms. These samples establish
 local costs only. The four raw target images matched byte for byte after
 removing ELF metadata. Both emulated profiles replayed 433 rows exactly.
-The dynamics library changed link order and branch offsets, with unchanged
-text size. Editing the core changed the installed library on the next Mix
+Moving the controller changed its crate hash in mangled symbols. The
+dynamics library retained all 729 demangled text symbols and the same text
+size, with different link order and branch offsets. Editing the core changed the installed library on the next Mix
 compile. Restoring the source reproduced the post-move bytes. Cleaning
 attitude preserved the standalone and Earth orientation outputs.
 

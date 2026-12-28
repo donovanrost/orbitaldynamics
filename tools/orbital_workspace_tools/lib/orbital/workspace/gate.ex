@@ -122,13 +122,15 @@ defmodule Orbital.Workspace.Gate do
 
     cargo_steps =
       if opts[:cargo] do
-        for {label, args} <- [
-              {"format", ~w(fmt --check)},
-              {"clippy", ~w(clippy --all-targets --locked --offline -- -D warnings)},
-              {"doc", ~w(doc --no-deps --locked --offline)}
+        for {label, cmd, args} <- [
+              {"format", "cargo", ~w(fmt --check)},
+              {"consumer format", "rustfmt",
+               ~w(--edition 2024 --check examples/attitude_control_consumer/src/main.rs)},
+              {"clippy", "cargo", ~w(clippy --all-targets --locked --offline -- -D warnings)},
+              {"doc", "cargo", ~w(doc --no-deps --locked --offline)}
             ] do
           env = if label == "doc", do: [{"RUSTDOCFLAGS", "-D warnings"}], else: []
-          %{label: "cargo: #{label}", dir: root, cmd: "cargo", args: args, env: env}
+          %{label: "cargo: #{label}", dir: root, cmd: cmd, args: args, env: env}
         end
       else
         []
