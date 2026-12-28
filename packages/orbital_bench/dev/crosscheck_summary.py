@@ -46,6 +46,7 @@ def closed(path):
               "lag_miss permissive coasts").split()
     print("class cell paired", *fields, "decision300 decision360 eligible300 admit_CI",
           "eligible360 execute_CI beyond_admitted interrupted status_counts")
+    totals = defaultdict(Counter)
     for key, rows in groups.items():
         assert len(rows) == 256
         eligible = []
@@ -60,6 +61,12 @@ def closed(path):
               *(dict(Counter(r[k] for r in rows)) for k in ("decision300", "decision360")),
               *eligible, beyond, interrupted, dict(Counter(r["status"] for r in rows)))
         name = key[1]
+        if name not in ("mask", "blind", "datum", "noise") and not name.startswith("step1.01"):
+            total = totals[key[0], key[2]]
+            for field in fields:
+                total[field] += sum(int(r[field]) for r in rows)
+            total["beyond_admitted"] += beyond
+            total["interrupted"] += interrupted
         if name.startswith("step"):
             onset = int(name.split("-")[1])
             end = 310 if onset == 305 else 370 if onset == 365 else 360
@@ -69,6 +76,8 @@ def closed(path):
             print("detection", *key, min(jumps), max(jumps), "first/four/end/ever",
                   *(sum(t <= bound for t in latency) for bound in (1, 4, end-onset, 370-onset)),
                   "latency", dict(sorted(Counter(latency).items())))
+    for key, sums in totals.items():
+        print("verdict exposures", *key, dict(sums))
 
 
 if __name__ == "__main__":

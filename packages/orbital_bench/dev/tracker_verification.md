@@ -1,5 +1,8 @@
 # Independent tracker verification on the identity hold
 
+The [in-use camera trial](attitude_crosscheck.md#results-and-decision)
+checks for hidden residuals and later changes on this hold.
+
 ## Registration before scoring
 
 Keep the [matched L/T1](matched_estimators.md) filter, rate and drift

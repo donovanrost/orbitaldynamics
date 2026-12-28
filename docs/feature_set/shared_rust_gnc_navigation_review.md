@@ -16,7 +16,7 @@ the [activation gate](v4_activation_gate_decision.md) remain unchanged.
 | --- | --- | --- |
 | [Orbit navigation](#orbit-navigation) | Permit G in the host experiment only. | Reproduce the acquisition result on independent arcs in the moving recorder. |
 | [Moving nadir](#moving-nadir) | Keep two preceding corrections. | Check delivered references, clearance and physical tracking through real corrections. |
-| [Attitude knowledge](#attitude-knowledge) | Keep the supplied estimate. | Verify fixed tracker errors independently and repeat containment at the calibration limits. |
+| [Attitude knowledge](#attitude-knowledge) | Keep the supplied estimate. | Validate the independent camera datum and coverage before extending the hold. |
 | [Paired gyros](#paired-gyros) | Diagnostic only. | Check common faults against independent rate evidence before considering isolation. |
 | [Shadow decisions](#shadow-decisions) | Hold. | Require zero permissive differences under fixed-error and fault stresses. |
 | [Recovery and timing](#recovery-and-timing) | Hold recovery policy and retain host timing screens. | Verify rotor and drive delivery before review. Instrument the next timing miss. |
@@ -108,6 +108,13 @@ diagnostic left limit at acquisition with the [receiver study rule](../../packag
   0.95 among independently eligible runs in each nominal block.
 
 ## Attitude knowledge
+
+**In-use reference — conditional only.** The [independent camera study](../../packages/orbital_bench/dev/attitude_crosscheck.md#results-and-decision)
+admitted and executed 256/256 nominal holds per arm with a synthetic
+precision reference. It refused all tested persistent offsets from
+6 arcseconds and detected all 12 arcsecond targets within four pairs.
+Some 6.06 arcsecond changes escaped. The narrow camera failed nominal
+availability. Retain the supplied estimate and defer combined replay.
 
 **Independent verification — no-go.** The [site metrology study](../../packages/orbital_bench/dev/tracker_verification.md#results-and-decision)
 contained all four 6 arcsecond boundary orientations and recovered

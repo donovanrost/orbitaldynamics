@@ -98,3 +98,138 @@ and linked driver plus step ≤ 8192 B. Require prior identity and
 Linux x86-64 representative rows and bytes. Compare standalone, local
 and two-worker seed zero P nominal, persistent refusal and mid-window
 latch.
+
+## Results and decision
+
+**Conditional go for P on this fixed hold. No-go for N.** Keep the
+supplied estimate, shadow decisions and existing authority. The camera
+transfers a conditional bound at admission. A later small shift can
+escape. Neither absolute calibration nor coverage on a vehicle is
+established.
+
+The open loop used a static common pose and reused each seed's temporal
+draws across target rotations. The closed loop used the moving plant
+on the same identity demand, with independent camera noise, one-second
+ticks and measured evidence only. The baseline for nominal eligibility
+was a separate verified replay without the camera on each seed and arm.
+At 300 check true attitude knowledge and at 360 also check continuous
+pointing. The first plan always deferred. Count all valid estimates
+from 300, including coasts, and check continuous envelopes from both
+valid assessments even when a later interruption suppresses control.
+
+### Admission
+
+P admitted 16384/16384 nominal optical trials, N 11220/16384. In each
+gyro arm all 256 nominal histories were independently eligible. P
+admitted 256 and executed 256 (Wilson lower .985216 for both). N
+admitted and executed 178 (.636386–.748464). The 78 N refusals failed
+the norm screen. Its weak roll and larger datum cost too much availability.
+Only nominal, shared datum and persistent 12″ diagonal were run closed
+loop for N. No N change-detection verdict follows.
+
+For both classes, **6″** was the first all-refused level on every axis
+and the diagonal, sustained through 384″. There were zero silent
+admissions per beyond-cap or ±5″ shared bench cell (Wilson upper
+.000234 per 16384) and zero in their closed-loop trials. No cap misses
+among admissions. This conservative screen loses some in-cap devices.
+Counts admitted out of 16384 follow. Complete refusal intervals are
+in the summary script output.
+
+| Class | Offset | X | Y | Z | Diagonal |
+|---|---:|---:|---:|---:|---:|
+| P | 3″ | 16384 | 16384 | 16384 | 16384 |
+| P | 4.5″ | 16384 | 16384 | 16384 | 15531 |
+| P | 5.4″ | 6982 | 6920 | 7914 | 850 |
+| N | 3″ | 14244 | 16382 | 16384 | 14938 |
+| N | 4.5″ | 2084 | 7990 | 8028 | 1906 |
+| N | 5.4″ | 12 | 4 | 7 | 4 |
+
+### Changes and coverage
+
+P detections per 256 in each arm. Columns give onsets 305 / 340 / 365
+s. The first changed pair arrives one tick later. The deadlines are
+310, 360 (next decision) and 370 s respectively. Targets are absolute
+residuals, with independently scored jump ranges below.
+
+| Target | Jump range | First pair | By fourth | By deadline | By end |
+|---|---:|---:|---:|---:|---:|
+| 6.06″ | 2.325–9.800″ | 42/43/47 | 217/218/218 | 218/222/219 | 229/222/219 |
+| 12″ | 8.259–15.740″ | 214/220/213 | 256/256/256 | 256/256/256 | 256/256/256 |
+| 48″ | 44.257–51.739″ | 256/256/256 | 256/256/256 | 256/256/256 | 256/256/256 |
+| 192″ | 188.257–195.739″ | 256/256/256 | 256/256/256 | 256/256/256 | 256/256/256 |
+
+**12″** was the smallest target always detected by four pairs.
+At 6.06″, 27 and 34 runs executed despite the earlier change. For
+onset 365 all 256 had already executed, 219 were interrupted and
+37 escaped. At 12–192″ no run executed after an earlier shift and
+all 256 were interrupted after a late shift. A shift at sample 370
+never reached replay. No interpolation between these levels is implied.
+
+No camera and the 200–300 gap refused every run. The gap starting
+at 305 latched at 307 after two coasts in all 256 closed runs.
+At 10% random loss, 239 executed, 17 latched before or at decision
+and 48 more after execution. Nominal availability does not extend
+to sparse coverage. In the optical gap trials 16383 latched on loss
+and one false alarm fired at 303. Sparse optical trials had 3794
+loss latches and three false change alarms.
+
+Doubling P datum admitted all 256 nominal histories. Doubling noise
+refused all on scatter. With a matching out-of-bounds 2″ camera bias
+on each axis, all 256 masked 6.06″ residuals were admitted and executed.
+Independent evidence for the camera datum remains necessary.
+
+Across verdict cells per P arm there were 293461 valid ticks, 91130
+continuous one-second checks, 83831 valid holds and 7313 conditional
+drift checks. Zero k, grant, hard validity, rate, pose, lag, drift,
+angle, speed, unresolved or permissive failures. Interruptions retain
+the prior decision in the score.
+
+### Cost and replay
+
+On an arm64 host with release Rust 1.101, seven alternating pairs
+of warmed medians gave 547.51 and 551.89 ns/tick on original paired
+playback before and after (median paired difference +3.03). On the
+new build, verified and P paired nominal took 560.31 and 581.98 ns/tick
+(+23.70 paired). These include setup and the full walk. P assessment
+medians were 2417–2500 ns, peak 43708 ns. The one-time optical and
+stationary gyro synthesis medians were 103631 ns and 11025244 ns.
+The camera batch runs online. No deadline claim.
+
+Zero walk allocations. Inclusive storage grew from 8000 to 8224 B.
+Linked application stack including playback grew from 6304 to 6336 B
+(4096 step plus 2240 driver). Host construction, decode and replay
+frames were 3760, 6224 and 7824 B respectively. These are host figures.
+
+Selectors 24 and 25 extend verified playback for P and N. Each input
+row appends an optional stamped camera measurement. Each output row
+prefixes a status byte and little-endian u16 tick of the last transition.
+After failure that tick stays fixed. The only new fixture is six digest
+pairs. Linux x86-64 Rust 1.100 matched all six representative rows
+and twelve files. Previous original, matched, verified, optical and
+intermediate-noise reports were byte-identical to their archives.
+
+### Reproduction
+
+Run from the repository root. The representative mode emits the
+corresponding closed-loop rows for cross-build comparison. In the
+summary, residual and jump columns in the raw grids use microarcseconds.
+The detection summary converts jumps to arcseconds.
+
+```sh
+dir=$(mktemp -d)
+bench=packages/orbital_bench/dev
+cargo build --release --locked --offline -p orbital_bench_observation
+bin=target/release/observation_record
+"$bin" cross-optical > "$dir/open"
+"$bin" crosscheck > "$dir/closed"
+"$bin" crosscheck "$dir"
+"$bin" cross-representatives > "$dir/representatives"
+python3 -B "$bench/crosscheck_summary.py" "$dir/open" "$dir/closed"
+python3 "$bench/field_stack.py" target/release/orbital_bench_observation matched
+"$bin" verified "$dir"
+for tape in verified-nominal-1 cross-nominal-1; do
+  SENSOR_INPUT="$dir/$tape.in" OBSERVATION_TIME=1 cargo test --release --locked --offline -p orbital_bench_observation --test observation_cost
+done
+cargo test --release --locked --offline -p orbital_bench_observation --bin observation_record bench_cost -- --ignored --nocapture
+tools/test --jobs 1 --only-changed orbital_bench -- --include integration test/observation_replay_test.exs
+```
