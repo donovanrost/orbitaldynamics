@@ -428,3 +428,5 @@ The only other such case was G on B at (5,.02,.9,900), E seed 3004693.
 Both values exceeded the limit (1.000000008490451 and 1.000000008938586).
 Repeating all jobs with identical prepared inputs on the same host
 reproduced the complete score stream byte for byte.
+
+See the [force fidelity study](force_fidelity.md) for attribution and query costs.

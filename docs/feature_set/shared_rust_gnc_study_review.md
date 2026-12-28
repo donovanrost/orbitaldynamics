@@ -94,6 +94,8 @@ warrants approval within the measured envelope.
 
 ## Orbit navigation
 
+The [force fidelity study](../../packages/orbital_estimation/docs/force_fidelity.md) tests the omitted terms separately.
+
 **Hold the receiver envelope.** The [independent full-force study](../../packages/orbital_estimation/docs/receiver_envelope.md#results-and-decision)
 found no passing region. At 550 km the combined normal acceleration
 from omitted forces produced 1.398 µdeg/s of rate error at identical
