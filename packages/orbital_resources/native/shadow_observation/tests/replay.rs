@@ -197,7 +197,7 @@ fn widening() {
         }
         put(&mut a, 424, rng.next() % 1000);
         put(&mut a, 496, rng.next() % 100_000);
-        if rng.next() % 5 == 0 {
+        if rng.next().is_multiple_of(5) {
             put(&mut a, 792, 0);
         }
         let mut b = a;

@@ -1,6 +1,6 @@
 # Should a disconnected observation start now?
 
-**Specification only.** One spacecraft, one authorized `observe`, one payload
+**Host-only shadow research.** One spacecraft, one authorized `observe`, one payload
 and target, one decision at a time. A shadow execute means the hypothetical
 collection fits now. A defer permits a fresh assessment up to a deadline.
 An inhibit rejects this attempt. None grants authority, queues work or
@@ -271,7 +271,7 @@ Other labels, including ledger and discrete reasons, remain hand-derived.
 The suite cannot establish a future implementation's correctness,
 physical containment, real lease delivery or atomic restart.
 
-## Decision
+## Original specification decision
 
 **Go for a separately reviewed host-only prototype.** The catalogue covers
 the specified boundaries and every reason, including competing inhibits
@@ -281,3 +281,25 @@ fixtures as acceptance inputs and add generated widening and restart
 fault tests against the first implementation. Stop on any mismatch or
 budget failure. Ownership and approval remain open. No evaluator, target
 trial, operational change or increase in autonomy is authorized here.
+
+## Host replay decision
+
+**Proceed with simulated shadow replay only.** The resources-owned
+[host contract and measurements](shadow_decision_contract.md) passed the
+screen. All 86 ordered masks, outcomes, applicable deadlines and proposed
+slot changes matched. Two processes returned identical bytes. Recomputing
+the independent ground checks gave 57 agreements, 29 conservative differences
+and zero permissive differences. All 39 fixture pairs and one million
+generated admitted pairs preserved the order (199395 inhibit, 399601 defer
+and 401004 execute bases). No generated pair was discarded.
+
+The [history tests](../native/shadow_observation/tests/replay.rs) replayed
+the four sequences and 10,000 seeded twelve-attempt histories. No duplicate
+consume or exposure occurred. A crash before commit allowed the same
+assessment. After commit a retry saw consumption even without exposure.
+Failed readback, ambiguity and rollback quarantined the slot. Missing time
+or lease inhibited reassessment. This verifies a serialized model only.
+
+Keep the independent safeguards above. Next compare recorded simulation
+inputs across standalone, local and two worker placements and test physical
+containment separately. No authority change, execution or target claim.

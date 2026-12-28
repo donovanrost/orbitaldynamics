@@ -13,7 +13,7 @@ Planning-grade spacecraft resources: summaries, projections over selected activi
 
 [Shadow observation specification](docs/shadow_observation.md)
 
-The study compares battery and recorder reserves with unconstrained trace evidence before saturation.
+The [host-only replay](docs/shadow_decision_contract.md) compares battery and recorder reserves with unconstrained trace evidence before saturation.
 
 ## Workspace dependencies
 

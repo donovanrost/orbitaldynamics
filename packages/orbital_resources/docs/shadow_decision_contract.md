@@ -83,3 +83,77 @@ at most 10 µs in each of five warmed 100,000-call mixed release runs including
 preparation. Also measure decision alone and empty timer overhead. Require
 at least 100 serial comparisons/s in each of five 1,000-case runs including
 encoding, one host round trip, ground recomputation and comparison.
+
+## Replay and audit
+
+The [library](../native/shadow_observation/src/lib.rs) has 27 failure groups
+plus ready. The [host port](../native/shadow_observation/src/main.rs) prefixes
+each frame and reply with a big-endian u32 size. The 393-byte reply starts
+with outcome (inhibit 0, defer 1, execute 2), u32 mask, deadline presence and
+word, proposal presence and 67 bytes (id and digest lengths then the slot
+at input offset 240). Presence bytes are boolean. The remaining fields are
+latest and clock presence bytes, u16 age and unknown masks in channel order,
+nine labels, latest word, two clock words, nine ages, fifteen limits (battery
+and free reserves, width, pointing, drain, fill and nine ages), two u128 drift
+amounts and three i128 margins (battery, free space, pointing headroom).
+Zero placeholders are unavailable when the corresponding presence bit is
+clear. Latest presence covers limits and labels. Clock presence covers unknown
+mask and channel evaluation. Only known numeric channels have margins and
+resource drift. A missing proposal never authorizes a slot write.
+
+The [offline fixture](../test/fixtures/shadow_observation/replay.bin) concatenates
+a zero-padded 32-byte case id, input and first 82 expected reply bytes per
+case. The [encoder](../test/support/shadow_frame.ex) gets the recorded view
+after scenario expansion. It marks all channels as reference stand-ins.
+The negative malformed witness retains failed integrity and the original
+signed value in JSON. The unsigned wire value is ignored on failed integrity.
+Case id and channel name identify delivery and samples within this catalogue.
+Review changes to the hand labels before regenerating with UPDATE_SHADOW=1
+on the first command. Run from the root.
+
+```sh
+tools/test --jobs 1 --only-changed orbital_resources -- test/orbital/resources/shadow_replay_test.exs
+SHADOW_TIMING=1 cargo test --release --locked --offline -p orbital_resources_shadow_observation --test resources
+SHADOW_GROUND_TIMING=1 tools/test --jobs 1 --only-changed orbital_resources -- --include integration test/orbital/resources/shadow_host_test.exs
+otool -tvV target/release/orbital_resources_shadow_observation
+```
+
+Read the resources log in the runner's log directory for ground timing.
+The [integration test](../test/orbital/resources/shadow_host_test.exs) keeps
+the ordered full replies under package tmp/shadow/results.bin. On divergence
+it saves the expanded case, frame, reply and failed comparison there in
+first-divergence.txt. The [ground checks](../test/support/shadow_study.ex)
+retain the original 0.001 mWh and 0.001 B trace bounds. Shadow comparisons
+use no tolerance.
+
+## Host screen
+
+Apple M1 Pro, arm64 macOS 26.6.2, Rust 1.101.0 default release, Elixir
+1.20.4 on OTP 29.0.5. The isolated allocator counted zero allocations during
+preparation and decision. The host transport is outside the library.
+Prepared, Decision and Slot measured 1016, 416 and 67 B. No caller scratch.
+Release disassembly showed fixed frames, no recursion or dynamic adjustment.
+The deepest preparation path was prepare (32 B), validate (64 B), mismatch
+(16 B), totaling 112 B. The separate decision leaf used 416 B, the larger
+library stack footprint. This excludes host memory primitives, unreachable
+bounds panic paths and transport. Repeat the audit on a changed build.
+
+The [scalar harness](../native/shadow_observation/tests/resources.rs) shuffles
+86 fixture and 86 synthetic calls, cycles them after 10,000 warmups per
+measurement, and times 100,000 black-boxed calls per row per path. Raw ns,
+no subtraction. Empty timer median 42 ns, p99 84 ns. Decision alone is near
+timer resolution. Individual maxima exceed the percentile budget in some
+runs. These results establish no worst-case time bound.
+
+| Run | Prepare + decide median / p99 / max (ns) | Decide median / p99 / max (ns) | Ground comparisons/s | Ground median / max (ns) |
+| --- | --- | --- | ---: | --- |
+| 1 | 375 / 542 / 17542 | 42 / 42 / 2584 | 5022 | 197083 / 350750 |
+| 2 | 209 / 292 / 14167 | 41 / 42 / 250 | 4958 | 199083 / 367458 |
+| 3 | 208 / 250 / 21125 | 41 / 42 / 2083 | 5020 | 197667 / 344166 |
+| 4 | 208 / 250 / 16834 | 41 / 42 / 167 | 4993 | 197958 / 370250 |
+| 5 | 208 / 250 / 25666 | 41 / 42 / 14875 | 5036 | 197791 / 322750 |
+
+Ground timing used a warmed persistent process, one frame at a time, cycling
+the catalogue over 1,000 comparisons per run. Median empty timer 42 ns.
+Every run passed, with combined p99 spanning 250–542 ns and throughput
+4958–5036/s. No existing ground hot path changed.
