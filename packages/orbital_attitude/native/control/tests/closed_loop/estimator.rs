@@ -159,12 +159,12 @@ impl Filter {
         }
         let i = index(now);
         let mid = mid.unwrap_or_default();
-        let state = if self.last.is_some() && self.fused.is_some() {
-            self.current().predict(mid)
+        self.slots[i].mid = mid;
+        if self.fused.is_some() {
+            self.propagate((i + 2) % 3);
         } else {
-            *self.current()
-        };
-        self.slots[i] = Slot { state, mid };
+            self.slots[i].state = *self.current();
+        }
         if self.last.is_some() {
             self.depth = (self.depth + 1).min(2);
         }
@@ -181,7 +181,7 @@ impl Filter {
         if self.fused.is_none_or(|t| now - t > 12 * T) {
             self.good = 0;
         }
-        let s = self.current();
+        let s = &self.slots[i].state;
         let bound = s.bound();
         if factor(s.p).is_none()
             || !bound.is_finite()
@@ -206,6 +206,13 @@ impl Filter {
             nis,
             bound_udeg: (bound * 1e6).ceil() as u64,
         }
+    }
+    // Adjacent snapshots never alias. Write the prediction directly into
+    // the next slot on both the forward path and delayed replay.
+    fn propagate(&mut self, i: usize) {
+        let j = (i + 1) % 3;
+        let [prev, next] = self.slots.get_disjoint_mut([i, j]).unwrap();
+        next.state = prev.state.predict(next.mid);
     }
     fn fuse(&mut self, now: u64, m: Message<Quaternion>, nis: &mut Option<f64>) -> Option<Event> {
         let t = m.sample;
@@ -256,9 +263,8 @@ impl Filter {
         self.good = (self.good + 1).min(2);
         self.rejects = 0;
         for _ in 0..age {
-            let j = (i + 1) % 3;
-            self.slots[j].state = self.slots[i].state.predict(self.slots[j].mid);
-            i = j;
+            self.propagate(i);
+            i = (i + 1) % 3;
         }
         Some(event)
     }
