@@ -237,6 +237,7 @@ fn cell(model: &Case, angle: usize, factor: Factor, strata: &mut Strata) {
     // Long oblique coasts require finer integration for the momentum check.
     let steps = if factor == Axis { 8 } else { 4 };
     let paired = !matches!(factor, Clean | WheelsOnly | Large);
+    let in_spec = !matches!(factor, Gaussian) && !matches!(factor, Uniform(b) if b > BAND);
     let mut baseline = Vec::new();
     let mut candidate = Vec::new();
     let mut gains = 0;
@@ -283,7 +284,7 @@ fn cell(model: &Case, angle: usize, factor: Factor, strata: &mut Strata) {
                 }
                 assert_eq!(score.trajectory, other.trajectory);
             }
-            if !matches!(factor, Gaussian) && !matches!(factor, Uniform(b) if b > BAND) {
+            if in_spec {
                 assert!(tape.iter().all(|r| r.decision.mode == Mode::Active));
             }
             gains += usize::from(b.settle.is_infinite() && v.settle.is_finite());
@@ -292,13 +293,23 @@ fn cell(model: &Case, angle: usize, factor: Factor, strata: &mut Strata) {
         }
         baseline.push(b);
     }
-    report("baseline", &baseline);
+    let base_pass = report("baseline", &baseline);
     if paired {
-        report("V1", &candidate);
+        let v1_pass = report("V1", &candidate);
         println!(
             "pairs {gains} {losses} {:.6e} {unchanged}",
             mcnemar(gains, losses)
         );
+        assert!(losses <= 2, "{angle} {factor:?} regressions");
+        if in_spec && base_pass * 100 < 95 * COUNT {
+            assert!(
+                gains > losses && mcnemar(gains, losses) < 0.01,
+                "{angle} {factor:?} gain"
+            );
+        }
+        if in_spec && matches!(factor, Uniform(_)) {
+            assert!(v1_pass * 100 >= 95 * COUNT, "{angle} {factor:?} recovery");
+        }
     }
 }
 

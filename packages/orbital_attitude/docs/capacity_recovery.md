@@ -190,10 +190,32 @@ V1 never crossed. A crossing alone cannot diagnose an unstable control law.
 Deficit divides the sum of vector error norms by the sum of requested
 norms on active holds. Angles exclude zero vectors. V1 acts through
 severe clipping on holds the baseline skips. These aggregates compare
-different trajectories. With enlarged capacity the median settle time
-fell to 62 s and delivered deficit to 75.94%. Limited torque and storage
-can delay acquisition even when feedback stays usable. The data do not
-isolate a separate failure of the allocator or tracking law.
+different trajectories.
+
+### Where torque is lost
+
+Replay the wheel requests through the limiter with curve tracing enabled
+on clipped or parked active holds. Check limited torques bitwise. At each
+stage project the change in wheel torque through W, sum the vector norms
+over holds and divide by total requested body torque norm. Directions can
+differ, so stage percentages need not add to the total deficit. The last
+columns count active holds with at least one outward request after curve
+limiting on a truly parked wheel, and the subset where the controller
+zeroed at least one such request.
+
+| Nominal 65° | Rating | Curve | Momentum | Outward | Zeroed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Baseline | 78.94% | 4.81% | 1.43% | 0.84% | 0% |
+| V1 | 69.51% | 12.61% | 11.94% | 5.78% | 4.60% |
+| Enlarged capacity | 67.17% | 9.12% | 0% | 0% | 0% |
+
+The rating dominates all three comparisons. With inward measurement
+error the controller can still request a small outward torque that the
+plant blocks. V1 can also see exact capacity and zero that request itself.
+The enlarged reference settled in a median 62 s with no momentum clips,
+versus 79 s with V1. Prioritize guidance that budgets both torque and
+storage for braking. A different allocation could recover some torque
+on individual holds, but the comparison does not quantify that benefit.
 
 ## Reproduction and limits
 
@@ -221,8 +243,11 @@ and from 1.58 × 10⁻¹² to 9.93 × 10⁻¹⁴ for V1.
 
 On an M1 Pro with Rust 1.100.0 release, seven ABBA repetitions after
 warm-up (500,000 active ticks per batch) gave a median paired increment
-of 4.03 ns (3.86–4.69) against 5 ns. Baseline was about 132 ns.
-Clamping one wheel took 142.90 ns total (median). The adapter checks
+of 4.00 ns (3.65–4.67) against 5 ns. Median baseline and V1 times were
+132.07 and 136.08 ns. Clamping one wheel took 142.92 ns total, a median
+6.71 ns extra relative to the in-range V1 batch means in the same rounds.
+The baseline would reject that reading and skip control evaluation.
+The adapter checks
 for a band hit before copying the input. An earlier unconditional copy
 cost 4.80 ns extra on the in-range path. Host timing cannot establish a
 target budget.

@@ -5,8 +5,9 @@ The [pilot review](../../../docs/feature_set/shared_rust_pilot_review.md) limits
 The [integration test](../native/control/tests/closed_loop.rs) drives the
 [portable step](tick_contract.md) from simulated estimates and wheel feedback.
 With ideal measurements it reproduces direct tracking bit for bit on the same
-test plant. **Coasting on bad feedback can prevent reacquisition at wheel
-capacity.** The 65° case misses the 120–300 s pointing limit.
+test plant. **Coasting on bad feedback can delay reacquisition at wheel
+capacity.** In the [paired recovery study](capacity_recovery.md), 27 of
+256 nominal 65° runs failed to settle by 540 s.
 
 This host experiment supplies estimates. It does not estimate attitude from
 raw observations, qualify a flight policy or change ground propagation.

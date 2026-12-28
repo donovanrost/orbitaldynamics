@@ -66,12 +66,86 @@ pub(super) struct Metrics {
     rate: f64,
     clips: [usize; 3],
     active: usize,
+    stages: [f64; 3],
+    blocked: usize,
+    zeroed: usize,
     requested: f64,
     predicted_error: f64,
     delivered_error: f64,
     angle_sum: f64,
     angles: usize,
     pub intervention: bool,
+}
+
+// Replay clipped requests and holds at true stops through the existing limiter with its trace
+// enabled. Active readings outside capacity can only have come through V1.
+fn losses(cfg: &Config, row: &Row, h: Wheels, m: &mut Metrics) {
+    let cmd = row.command;
+    let cap = cfg.spec().wheels[0].capacity_nms;
+    if !h.iter().any(|v| v.abs() == cap)
+        && !cmd
+            .clips
+            .iter()
+            .any(|c| c.rating || c.envelope || c.momentum)
+    {
+        return;
+    }
+    let feedback = row
+        .input
+        .feedback
+        .unwrap()
+        .value
+        .map(|v| v.clamp(-cap, cap));
+    let mut trace = [None; N];
+    let mut replayed = Command::default();
+    let mut storage = replayed.storage();
+    storage.trace = Some(&mut trace);
+    prepare(
+        cfg,
+        &row.input.estimate.unwrap().value,
+        Demand::OpenLoop(&cmd.requested),
+        &feedback,
+        Interval {
+            elapsed_s: if row.input.now == 0 { 0. } else { 1. },
+            hold_s: 1.,
+        },
+        storage,
+    )
+    .unwrap()
+    .evaluate(&mut [Staged::default(); N])
+    .unwrap();
+    assert_eq!(
+        replayed.limited.map(f64::to_bits),
+        cmd.limited.map(f64::to_bits)
+    );
+
+    let mut vectors = [[0.; 3]; 3];
+    let mut blocked = false;
+    let mut zeroed = false;
+    for (i, w) in cfg.spec().wheels.iter().enumerate() {
+        let request = cmd.requested[i];
+        let rated = request.clamp(-w.rated_nm, w.rated_nm);
+        let curve = trace[i].map_or(rated, |e| rated.clamp(-e.bound_nm, e.bound_nm));
+        let limited = cmd.limited[i];
+        if h[i].abs() == cap && h[i] * curve > 0. {
+            blocked = true;
+            zeroed |= limited == 0.;
+        }
+        for (vector, loss) in
+            vectors
+                .iter_mut()
+                .zip([request - rated, rated - curve, curve - limited])
+        {
+            for (v, axis) in vector.iter_mut().zip(w.axis) {
+                *v += axis * loss;
+            }
+        }
+    }
+    m.blocked += usize::from(blocked);
+    m.zeroed += usize::from(zeroed);
+    for (total, v) in m.stages.iter_mut().zip(vectors) {
+        *total += norm(v);
+    }
 }
 
 pub(super) fn measure(
@@ -153,6 +227,7 @@ pub(super) fn measure(
         }
         streak = 0;
         m.active += 1;
+        losses(cfg, row, h, &mut m);
         let demand = norm(cmd.body);
         m.requested += demand;
         let deficit = |v: Vector| norm(from_fn(|i| cmd.body[i] - v[i]));
@@ -176,7 +251,7 @@ pub(super) fn measure(
     m
 }
 
-pub(super) fn report(label: &str, data: &[Metrics]) {
+pub(super) fn report(label: &str, data: &[Metrics]) -> usize {
     let pass = data.iter().filter(|m| m.settle.is_finite()).count();
     let (lo, hi) = wilson(pass);
     let sum = |f: fn(&Metrics) -> f64| data.iter().map(f).sum::<f64>();
@@ -200,6 +275,12 @@ pub(super) fn report(label: &str, data: &[Metrics]) {
         restarts.len(),
         data.iter().filter(|m| m.crossings > 0).count()
     );
+    let stages: [f64; 3] = from_fn(|i| data.iter().map(|m| m.stages[i]).sum::<f64>() / demand);
+    print!(
+        " stages={stages:.7?} blocked={} zeroed={}",
+        sum(|m| m.blocked as f64),
+        sum(|m| m.zeroed as f64)
+    );
     distribution("settle", data.iter().map(|m| m.settle));
     distribution("peak", data.iter().map(|m| m.peak));
     distribution("rms", data.iter().map(|m| m.rms));
@@ -209,4 +290,5 @@ pub(super) fn report(label: &str, data: &[Metrics]) {
     distribution("rate", data.iter().map(|m| m.rate));
     distribution("crossings", data.iter().map(|m| m.crossings as f64));
     println!();
+    pass
 }
