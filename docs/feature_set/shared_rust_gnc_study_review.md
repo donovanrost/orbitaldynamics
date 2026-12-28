@@ -94,7 +94,14 @@ warrants approval within the measured envelope.
 
 ## Orbit navigation
 
-**Study outcome.** The [synchronous queries](../../packages/orbital_estimation/docs/navigation_derivatives.md#results-and-decision)
+**Hold the receiver envelope.** The [independent full-force study](../../packages/orbital_estimation/docs/receiver_envelope.md#results-and-decision)
+found no passing region. At 550 km the normal acceleration discrepancy
+alone produced 1.398 µdeg/s of rate error at identical position and velocity.
+Test the field used for synchronous derivatives before reconsidering
+receiver changes. Keep the recorded baseline and the original host evidence
+limited to its synthetic dynamics.
+
+**Earlier study outcome.** The [synchronous queries](../../packages/orbital_estimation/docs/navigation_derivatives.md#results-and-decision)
 passed both white receiver cases. Proceed to a separate moving-nadir host
 experiment. Carry forward the loss of coverage after gated fixes and
 the rate and availability failures under correlated errors. Keep the
@@ -102,8 +109,8 @@ baseline observation unchanged.
 
 **Second priority, independent of estimation.** The guidance study meets
 the [earlier reopening criterion](shared_rust_gnc_review.md#orbit-navigation)
-for per-tick derivatives. The separate requirement for a sourced receiver
-envelope remains unmet.
+for per-tick derivatives. The independent study above tests literature-based
+scales. Solution correlation times remain stress assumptions.
 
 [Test synchronous derivatives][derivatives].
 Navigation owns read-only queries from the latest causal commit using its
@@ -127,13 +134,12 @@ frame size. Decide whether the stream can support moving nadir.
 
 [Mean terminal NEES](../../packages/orbital_estimation/docs/navigation_step.md#paired-receiver-trials)
 rose from 6.01 to 8.53 and 14.01 with correlated fixes. This diagnoses
-overconfidence and supplies no error multiplier. Require sourced receiver
-noise and correlation ranges and independent arcs before comparing a
-Gauss–Markov model with covariance overbounding.
+overconfidence and supplies no error multiplier. The new comparison uses independent
+arcs. A measured temporal error envelope is still needed for adoption.
 
 ## Moving nadir
 
-**Go for acquisition in the tested host envelope.** The
+**Go for acquisition only under the original matched J₂ assumptions.** The
 [matched study](../../packages/orbital_bench/dev/nadir_convergence.md#results-and-decision)
 required two accepted corrections before the 180 s join. Both closed-loop
 blocks passed with 254 and 255 executions out of 256. Keep the baseline

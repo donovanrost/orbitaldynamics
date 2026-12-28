@@ -21,13 +21,21 @@ def screen(name):
     return " ".join(f"{name}_{item}" for item in SCREEN.split())
 
 
+FIELDS = {
+    "control": CHECK.split(),
+    "cal": CAL.split()[1:],
+    "cell": " ".join([CHECK, screen("L"), MATCH, PAIR, screen("N"), screen("O"), TAIL]).split(),
+}
+KEYS = {"control": "model tau", "cell": KEY, "cal": KEY + " bin"}
+
+
 def read(path):
     result = {}
     for line in Path(path).read_text().splitlines():
         kind, model, *data = line.split()
-        length = {"control": 1, "cell": 6, "cal": 7}[kind]
+        length = len(KEYS[kind].split()) - 1
         key = (kind, model, *map(int, data[:length]))
-        row = list(map(float, data[length:]))
+        row = dict(zip(FIELDS[kind], map(float, data[length:]), strict=True))
         if key in result:
             assert kind == "control" and result[key] == row
         result[key] = row
@@ -35,10 +43,8 @@ def read(path):
 
 
 def export(data, out):
-    columns = {"control": f"model tau {CHECK}", "cal": f"{KEY} {CAL}",
-               "cell": " ".join([KEY, CHECK, screen("L"), MATCH, PAIR,
-                                 screen("N"), screen("O"), TAIL])}
-    for kind, names in columns.items():
+    for kind, fields in FIELDS.items():
+        names = KEYS[kind] + " " + " ".join(fields)
         with (out / (kind + ".csv")).open("w", newline="") as stream:
             writer = csv.writer(stream)
             assert len(set(names.split())) == len(names.split())
@@ -46,7 +52,7 @@ def export(data, out):
             for (tag, *key), row in sorted(data.items()):
                 if tag == kind:
                     assert len(key)+len(row) == len(names.split())
-                    writer.writerow([*key, *row])
+                    writer.writerow([*key, *row.values()])
 
 
 def check(data, other):
@@ -54,48 +60,50 @@ def check(data, other):
     differences = 0
     for key, row in data.items():
         if key[0] == "cal":
-            indices = [0, *range(3, 15)]
+            counts = [k for k in row if k == "n" or k.startswith("within_")]
         elif key[0] == "cell":
-            indices = [21, 22, 26, 30, 34, 35, 37, 38, 40, 41, 69, 70, 71]
-            for start in (8, 43, 56):
-                indices.extend(range(start, start+5))
-                indices.extend(range(start+8, start+11))
-            indices.extend(range(74, min(len(row), len(other[key]))))
+            counts = ["matched", "coasted", "expired", "edits"]
+            counts.extend(k for k in row if k.endswith(("_failed", "_left", "_right", "_first", "_age")))
+            for window in "LNO":
+                counts.extend(f"{window}_{k}" for k in SCREEN.split()
+                              if k in ("available", "frame", "rate", "accel") or k.startswith("seed_"))
             for r in (row, other[key]):
-                for metric, limit in zip(r[:1]+r[2:8], [6.216592]+[1.09]*6):
-                    if abs(metric/limit-1) < 1e-8:
-                        print("near consistency limit", key, metric)
+                for field in ["nees", *CHECK.split()[2:]]:
+                    limit = 6.216592 if field == "nees" else 1.09
+                    if abs(r[field]/limit-1) < 1e-8:
+                        print("near consistency limit", key, field, r[field])
             if passed(row) != passed(other[key]):
                 differences += 1
                 print("pass changed", key)
         else:
             continue
-        for i in indices:
-            if row[i] != other[key][i]:
+        for field in counts:
+            if row[field] != other[key][field]:
                 differences += 1
-                print("difference", key, i, row[i], other[key][i])
+                print("difference", key, field, row[field], other[key][field])
     print("discrete differences", differences)
     assert not differences
 
 
 def passed(r):
-    return (r[0] <= 6.216592 and max(r[2:8]) <= 1.09 and r[9]*500 <= r[8]
-            and r[44] <= 2 and r[57] <= 2 and min(r[i] for i in (19, 54, 67)) >= .95
-            and r[72] <= 50 and r[73] <= .3)
+    return (r["nees"] <= 6.216592 and max(r[k] for k in CHECK.split()[2:]) <= 1.09
+            and r["L_failed"]*500 <= r["L_available"]
+            and r["N_failed"] <= 2 and r["O_failed"] <= 2
+            and min(r[f"{w}_lower"] for w in "LNO") >= .95
+            and r["m_rms"] <= 50 and r["m_s_rms"] <= .3)
 
 
 def brackets(rows, out):
     with (out / "brackets.csv").open("w", newline="") as stream:
         writer = csv.writer(stream)
         writer.writerow("model arc sweep window component start transitions".split())
-        for name, arc, (window, offset), (j, component) in product(
-                "WOGM", [0, 1, 2, 3, "all"], zip("LNO", (8, 43, 56)),
-                enumerate(("frame", "rate", "accel"))):
+        for name, arc, window, component in product(
+                "WOGM", [0, 1, 2, 3, "all"], "LNO", ("frame", "rate", "accel")):
             def ok(cell):
                 for i in range(4) if arc == "all" else [arc]:
                     r = rows[name, i, *cell]
-                    denominator = r[8] if window == "L" else 1000
-                    if not denominator or r[offset+2+j]*500 > denominator:
+                    denominator = r["L_available"] if window == "L" else 1000
+                    if not denominator or r[f"{window}_{component}"]*500 > denominator:
                         return False
                 return True
 
@@ -124,12 +132,12 @@ def main():
         source = "W" if name == "M" and cell[2] == 0 else name
         key = (source, i, *cell)
         r = data["cell", *key]
-        assert all(map(isfinite, r[8:] if cell[4] else r))
+        assert all(isfinite(v) for k, v in r.items() if not cell[4] or k not in CHECK.split())
         rows[name, i, *cell] = r
         for age in range(7):
-            assert all(map(isfinite, data["cal", *key, age]))
+            assert all(map(isfinite, data["cal", *key, age].values()))
     for name, t in product("WOGM", (0, 60, 300, 900)):
-        means = data["control", name, t][:2]
+        means = [data["control", name, t][k] for k in ("nees", "nis")]
         if name == "M" or (name == "W" and not t):
             assert min(means) >= 5.787197
         if name != "W" or not t:

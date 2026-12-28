@@ -316,6 +316,7 @@ pub fn run() {
         } else {
             String::from("NaN NaN NaN NaN NaN NaN NaN NaN")
         };
+        eprintln!("job {line}");
         let acq = acquisition(model, c, truth, &mut s, &mut cal[0]);
         let histories = long(model, c, truth, &mut s, &mut cal[1..]);
         println!("cell {line} {check} {acq} {histories}");
@@ -458,6 +459,11 @@ fn acquisition(
             continue;
         }
         let rows = [early, late, errors(restart.reference(180), &truth[180])];
+        for (arm, row) in rows.iter().enumerate() {
+            if (row[1] / LIMITS[1] - 1.).abs() < 1e-8 {
+                eprintln!("near rate seed={seed} arm={arm} value={}", row[1]);
+            }
+        }
         matched += 1;
         let failed = rows.map(convergence::failed);
         for i in 0..3 {
