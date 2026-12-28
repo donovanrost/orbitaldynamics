@@ -55,7 +55,8 @@ and review the lock and replay results.
 From this repository run `tools/check_control_consumer` to test current sources
 by path offline. Run `tools/check_control_consumer --git` to test committed HEAD.
 Both create an independent temporary project from the [manifest template](../examples/attitude_control_consumer/Cargo.toml.in)
-and example. Git mode first fetches from the local checkout by file URL.
+and example. Git mode first fetches from the local checkout by file URL using the Git CLI.
+Use a full checkout to avoid shallow ref rejections.
 Both check the locked offline tree contains only the application and controller,
 then run the sample. No remote push, registry cache or Mix installation is needed.
 
@@ -220,6 +221,7 @@ runs.
 | Attitude Mix compile | 7.420 | 7.373 | 0.671 | 0.619 |
 
 Clean target links varied from 5.027 to 7.721 seconds after the move.
+A second series of three clean links had a median of 5.080 seconds.
 Warm link and Clippy differences were at most 14 ms. These samples establish
 local costs only. The four raw target images matched byte for byte after
 removing ELF metadata. Both emulated profiles replayed 433 rows exactly.
