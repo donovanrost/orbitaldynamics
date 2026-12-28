@@ -15,6 +15,9 @@ fn norm<S: nav::Sqrt>(v: [f64; 3]) -> f64 {
 }
 
 fn microdegrees(x: f64) -> Option<u64> {
+    if !x.is_finite() || x < 0. {
+        return None;
+    }
     // 57,295,780 > 180e6/pi. Truncate then add one unless already integral.
     let upper = (x * 57_295_780.).next_up();
     let n = upper as u64;
@@ -29,7 +32,12 @@ pub struct Envelope {
 
 impl Envelope {
     pub fn initial<S: nav::Sqrt>(t: &Tick) -> Option<Self> {
-        if !fixed(&t.reference) || t.bound_udeg < 50 || t.attitude.sample.0 != t.now {
+        if !fixed(&t.reference)
+            || t.bound_udeg < 50
+            || t.attitude.sample.0 != t.now
+            || !t.estimate.attitude.into_iter().all(f64::is_finite)
+            || !t.estimate.body_rate.into_iter().all(f64::is_finite)
+        {
             return None;
         }
         let [w, x, y, z] = t.estimate.attitude;
@@ -77,6 +85,13 @@ pub(super) fn evidence<S: nav::Sqrt>(t: &Tick, hi: u64, duration: u64) -> Option
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn reject_invalid_magnitudes() {
+        for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -1.] {
+            assert_eq!(microdegrees(value), None);
+        }
+    }
+
     #[test]
     fn constant_maximum_axial_torque() {
         // 0.02 Nm / 5 kg m² about a principal axis, initially at rest.

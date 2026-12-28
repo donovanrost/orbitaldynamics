@@ -664,3 +664,30 @@ fn tracking_evidence_is_causal_and_bounded() {
     moving[rate..rate + 8].copy_from_slice(&1e-8f64.to_le_bytes());
     assert!(Tape::decode(&moving, Case::Nominal).is_err());
 }
+
+#[test]
+fn tracking_rejects_nonfinite_estimates_without_control() {
+    let clean = tick(
+        360,
+        control::Estimate {
+            attitude: [1., 0., 0., 0.],
+            body_rate: [0.; 3],
+        },
+        [0.; 4],
+    );
+    assert!(tracking::Envelope::initial::<Host>(&clean).is_some());
+    for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        for i in 0..7 {
+            let mut t = clean;
+            if i < 4 {
+                t.estimate.attitude[i] = value;
+            } else {
+                t.estimate.body_rate[i - 4] = value;
+            }
+            assert!(
+                tracking::Envelope::initial::<Host>(&t).is_none(),
+                "component {i}, {value}"
+            );
+        }
+    }
+}
