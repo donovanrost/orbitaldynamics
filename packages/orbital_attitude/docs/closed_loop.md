@@ -6,7 +6,7 @@ The [integration test](../native/control/tests/closed_loop.rs) drives the
 [portable step](tick_contract.md) from simulated estimates and wheel feedback.
 With ideal measurements it reproduces direct tracking bit for bit on the same
 test plant. **Coasting on bad feedback can prevent reacquisition at wheel
-capacity.** The last case below preserves a failure at 65°.
+capacity.** The 65° case misses the 120–300 s pointing limit.
 
 This host experiment supplies estimates. It does not estimate attitude from
 raw observations, qualify a flight policy or change ground propagation.
@@ -157,15 +157,11 @@ last command remain unevaluated policy alternatives for integration review.
 
 Stops count nonzero achieved demands ending at capacity. Both 20° cases
 settled below 0.00644° peak. The 65° negative stress control reached
-177.92° peak after 120 s. Physics, exact suppression causes and replay
-remain checked throughout. It is excluded from pointing and recovery claims.
-An exploratory scan with this one seed at 15° through 65° in 5° increments,
-with both ratings, missed the settled peak limit at 35° through 65°
-(14 of 22 runs). This is a sample of initial conditions, not a stability
-boundary. At a stop any outward noise invalidates feedback. Several stops
-can prevent two consecutive good samples. Avoiding noise-driven rejection
-requires true margin at least the feedback half-width. Momentum management
-or a different feedback policy would require separate evaluation.
+177.92° peak over 120–300 s. Physics, suppression causes and replay
+remain checked throughout. In the [paired recovery study](capacity_recovery.md)
+this seed settled at 529 s. At nominal noise 255/256 runs recovered at
+20° and 229/256 at 65° under the extended criterion. Several parked
+wheels can repeatedly interrupt the two good samples needed to resume.
 
 ## Replay and reproduction
 

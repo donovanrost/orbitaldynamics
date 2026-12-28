@@ -154,7 +154,7 @@ Score from 120 s. The scorer sees truth, the controller sees selected messages.
 | Outage | 10 s from 180 s | Loop | Simulated fail, expected | Peak 0.075897° | 0.05° | +0.025897° | Excess rate about 0.00012 rad/s at coast entry, return in 21 s | Yes |
 | Stops | Noisy 20°, two ratings | Loop | Simulated pass | Both peaks below 0.00644° | 0.05° | Over 0.043° margin | True stops and excess feedback | Yes |
 | Stops | Noisy 65° | Loop | Simulated negative control | 240/301 excess readings, peak 177.92° | Compare with 0.05° | +177.87° | Test checks suppression and physics, no pointing assertion | Yes |
-| Sweep | 15°–65°, two ratings | [Archived](../../packages/orbital_attitude/docs/closed_loop.md#saturation) | Simulated exploratory | 14/22 missed | 0.05° comparison | Misses from 35° | No stability boundary | No |
+| Recovery follow-up | Nominal 65°, 256 seeds | [Paired study](../../packages/orbital_attitude/docs/capacity_recovery.md) | Simulation only | Baseline 229/256, test adapter 256/256 | ≤0.05° through 600 s from at latest 540 s | 27 gains | Adapter masks a 0.0001 N m s band | Yes |
 | Policy cost | Day / 1,024 slews, seven warm pairs | [Host timing](../../packages/orbital_attitude/docs/closed_loop.md#replay-and-reproduction) | Measured pass | Ideal 433.04 / 427.47 ns per sample | +86 ns | +42.03 / +41.42 ns | Test plant only | No |
 
 ### Bounded target
