@@ -81,8 +81,9 @@ diagnostic left limit at acquisition with the [receiver study rule](../../packag
   availability. Report the one-sided 95% [Wilson upper limit](https://itl.nist.gov/div898/handbook/prc/section2/prc241.htm)
   separately. The closest G pass, 30/16,384, gives about 2.47 per thousand
   at that limit. The empirical screen gives no population guarantee.
-- Score both sides separately. Require every delivered closed-loop sample,
-  including a prediction delivered on a missing fix, to stay within
+- Score both sides of each join separately. Require every delivered
+  closed-loop sample, including a prediction delivered on a missing fix,
+  to stay within
   5,000 µdeg rotation, 1 µdeg/s rate and 0.1 µdeg/s² angular acceleration.
   Keep the other diagnostic checks. Include the worst histories alongside
   preregistered blocks. Never select usable samples by truth. Even zero
@@ -207,9 +208,9 @@ dir=packages/orbital_bench/native/observation/fixtures
 target/release/orbital_bench_observation nominal "$dir/input.bin" | cmp - "$dir/output.bin"
 ```
 
-Replaying the archived minute input also reproduced the [10,423-byte K0
-exchange](../../packages/orbital_estimation/docs/receiver_envelope.md#host-cost-and-replay)
-and its SHA-256 digest. The archive is separate from the repository.
+Replaying the [archived minute input](../../packages/orbital_estimation/docs/navigation_derivatives.md#results-and-decision)
+also reproduced the 10,423-byte K0 exchange and its
+[SHA-256 digest](../../packages/orbital_estimation/docs/receiver_envelope.md#host-cost-and-replay). The archive is separate from the repository.
 Grid, placement and cost results above come from the linked studies.
 
 [moving]: https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue%20in%3Atitle%20%22Track%20moving%20nadir%20with%20the%2016%C3%9716%20correlated%20navigator%20on%20independent%20full-force%20arcs%22
