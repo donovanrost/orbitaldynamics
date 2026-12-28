@@ -38,6 +38,7 @@ defmodule NavigationStudy do
       label: "h, q, go"
     )
 
+    if steps != [], do: check_ground_replay(inputs[33], q, List.last(steps))
     benchmark(inputs[33], q)
   end
 
@@ -186,6 +187,19 @@ defmodule NavigationStudy do
 
     {low, high} = Enum.unzip(bounds)
     {Enum.min(low), Enum.max(high)}
+  end
+
+  # Exercise the proposed ground comparator across the first held-out gap.
+  defp check_ground_replay({initial, obs}, q, h) do
+    fixes = Enum.take(obs, 20) ++ Enum.slice(obs, 24, 4)
+    result = filter(initial, fixes, q, 28, integrator: {Numerical.RK4, max_step_s: h})
+    29 = length(result.nodes)
+    24 = length(result.residuals)
+    margin = Enum.min_by(result.residuals, &abs(&1.mahalanobis_squared - 20.06))
+
+    IO.inspect({result.counts, abs(margin.mahalanobis_squared / 20.06 - 1)},
+      label: "ground RK4 counts and minimum relative gate margin"
+    )
   end
 
   defp benchmark({initial, obs}, q) do

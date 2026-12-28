@@ -68,7 +68,9 @@ return `not_initialized` without an estimate. Process in this order.
   asymmetric or failed positive-definite R gives `non_spd_covariance`,
   excessive NIS gives `innovation_gate`. Coast on prediction alone for
   each. A numerical failure during correction gives `numerical_error`
-  and invalidates the prediction for use. Only `accepted` resets age
+  and returns the finite prediction and current tag with invalid health.
+  Both numerical failures are terminal. Subsequent calls return
+  `restart_required` until restart. Only `accepted` resets age
   and returns valid health. At exactly 300 s correction is still allowed.
 
 ## Selection rules fixed before measurement
@@ -159,6 +161,9 @@ on all four counts. The table gives the worst RMS across the three phases.
 | 1e−9 | 30.17 | 0.10558 | Yes |
 | 1e−8 | 31.15 | 0.10942 | Yes |
 
+Larger q gives noisy recent fixes more weight. The rising worst-case
+RMS is consistent with propagating noisier velocity estimates into the gap.
+
 Each row below scored 64/64 for establishment, coverage, acceptance and
 recovery. Both longer outages still exceeded the position budget. Good
 coverage can coexist with excessive absolute error.
@@ -171,6 +176,12 @@ coverage can coexist with excessive absolute error.
 | Holdout | 2400 | 300 | 15.98 | 0.04664 |
 | Diagnostic | 600 | 900 | 50.84 | 0.08745 |
 | Diagnostic | 600 | 1800 | 144.30 | 0.17277 |
+
+A separate comparator check ran `Filter.run/4` with
+`integrator: {Numerical.RK4, max_step_s: 30}` for seed 33, start 1200 s,
+age 300 s through recovery. It accepted all 24 supplied observations
+with minimum relative gate margin 0.40866 (rounded down). This checks
+ground support for matched discretization only.
 
 The 64 seeds vary only receiver noise. Held-out phases sample different
 model errors on the same one-hour orbit arc, with one epoch and one force
@@ -251,12 +262,17 @@ declared resource ceilings and the following comparisons before expansion.
    separate one-tick posterior reference.
 3. For drift require ≤1e−8, for the external central case ≤1e−4 and for
    J₂ ≤0.05 in maximum absolute state error divided by reference marginal
-   σ and factor entry error divided by reference row σ. Compare J₂ also
-   against ground DOP853 on the held-out traces through expiry, matching
-   accepted inputs and stopping ground comparison before expiry. Require
-   identical decisions on fixtures constructed outside a 1e−9 relative
-   NIS margin around 20.06 and publish the minimum margin. Report any
-   near-ties separately. Repeat the holdout gates with the combined kernel.
+   σ and factor entry error divided by reference row σ. Replay held-out
+   ticks before expiry against ground RK4 at 30 s and separately DOP853.
+   Require identical decisions when |NISground / 20.06 − 1| exceeds 1e−9
+   for matched RK4 or 0.01 for DOP853. The latter allows for integration
+   error. A 0.026 m offset at 5 m innovation σ can shift NIS near the
+   threshold by roughly 2 × √20.06 × 0.026/5 ≈ 0.047 (0.23%).
+   The 1% allowance is a test choice, not a bound on accumulated error.
+   Publish each minimum margin and every near-tie. Score continuous
+   differences on matching decision histories, replaying with a common
+   acceptance mask after any split. Repeat the holdout gates unforced
+   with the combined kernel.
    Log the first divergent tick, errors, uncertainty growth, NIS, edits and
    recovery. Identical prepared inputs across shared callers require bitwise
    agreement, including threshold cases.
@@ -274,9 +290,15 @@ declared resource ceilings and the following comparisons before expansion.
    relative to reference along each reference principal axis, and symmetry
    error and negative eigenvalue magnitude ≤1e−12 times the spectral norm
    on dense expansion. Record failures of the dense alternatives separately.
-6. Draw 1000 independent matched J₂ trials with prior errors of covariance
-   R, independent discrete Q kicks after each tick and independent R fixes.
-   Pair the same draws across methods. Disable editing. Over ten ticks use
+6. Start truth at fixture row zero for 1000 independent matched J₂ trials.
+   Use T = 60 s, q = 1e−11 km²/s³ and filter h = 30 s. Use the independent
+   high-precision Taylor propagator from step 2 for truth. Seed `:exsss`
+   with `{617, 719, i}` for i = 1…1000. Draw six independent standard
+   normals in state order per vector, multiplying by the positive-diagonal
+   lower Cholesky factor of the indicated covariance. First add an R draw
+   to truth for the prior mean with covariance R. At each tick propagate
+   truth, add a discrete Q draw, then add a fresh R draw to that truth
+   for the fix. Pair draws across methods. Disable editing. Over ten ticks use
    one terminal posterior NEES (squared state error whitened by L) and one
    fifth-tick pre-update NIS per trial. Require each mean in
    [5.787197, 6.216592], the marginal 95% χ²(6000) interval divided by 1000.
