@@ -83,7 +83,10 @@ restart corrections. Prediction age counts at 60 / 120 / 180 s were
 L refused 55 histories. Three of those hypothetical predictions exceeded
 the rate screen (seeds 1000319, 1002455 and 1009963, worst 1.695766 µdeg/s).
 Of 16,329 reached L predictions, none failed (95% Wilson upper 0.02352%).
-This is a sample result, not a deterministic error bound.
+The worst reached rate was 0.986937 µdeg/s, just 1.3% below the screen.
+A modest increase in velocity noise or correlation could reverse the result.
+Repeat the paired test with those errors and independent dynamics before
+drawing a broader conclusion.
 
 Among 16,309 fully matched histories, only rate failed. RMS and nearest-rank
 quantiles use µdeg and successive time derivatives. The last column gives
@@ -144,7 +147,9 @@ and inhibited at 360 s. Missing acquisition supplied the bit-identical
 prediction and executed. All walks replayed exactly. Standalone, local
 and two loopback workers agreed on all 13 selectors. File and Port matched
 with network and fixture reads denied. Linux x86-64 Rust 1.100 reproduced
-all representative bytes. Six new digest pairs occupy 795 B.
+all representative bytes. One offline D rotation diagnostic at seed
+1009438 differed by less than 2e−13 µdeg. All discrete results agreed.
+Six new digest pairs occupy 795 B.
 
 M1 Pro arm64 Rust 1.101 release, seven alternating warmed medians over
 1,000 walks each. Fixed 126.01–128.37, E 345.57–355.23 and L

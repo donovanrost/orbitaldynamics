@@ -57,6 +57,18 @@ impl Case {
         }
     }
 
+    fn gated(self) -> bool {
+        matches!(
+            self,
+            Self::Late
+                | Self::EarlyGate
+                | Self::MissingFirst
+                | Self::RejectedSecond
+                | Self::MissingAtJoin
+                | Self::LateOutage
+        )
+    }
+
     pub fn receives(self, second: usize) -> bool {
         match self {
             Self::Outage | Self::LateOutage => false,
@@ -232,7 +244,7 @@ impl<S: nav::Sqrt> Plan<S> {
         };
         Ok(Self {
             acquisition,
-            gated: acquisition == 3 * MINUTE || case == Case::EarlyGate,
+            gated: case.gated(),
             table,
             cleared,
             epoch,
