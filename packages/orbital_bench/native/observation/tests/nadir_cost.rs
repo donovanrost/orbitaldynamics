@@ -146,7 +146,20 @@ fn field_cost(t: &Tape, fixed: impl Fn() + Copy) {
     let path = std::path::PathBuf::from(std::env::var_os("NADIR_INPUT").unwrap());
     let input = std::fs::read(path.with_file_name("nadir-17.in")).unwrap();
     let mut terms = [Term::default(); TERMS];
-    let g = FieldTape::decode(&input, &mut terms).unwrap();
+    let baseline = FieldTape::decode(&input, &mut terms).unwrap();
+    let mut other = [Term::default(); TERMS];
+    let profile = std::env::var_os("DISTURBED_RECORDINGS");
+    let candidate_input =
+        profile.map(|p| std::fs::read(std::path::PathBuf::from(p).join("nadir-30.in")).unwrap());
+    let g = FieldTape::decode(candidate_input.as_deref().unwrap_or(&input), &mut other).unwrap();
+    let original = || {
+        let mut w = black_box(&baseline).start().unwrap();
+        baseline
+            .drive(&mut w, |s| {
+                black_box(s);
+            })
+            .unwrap()
+    };
     let k0 = || {
         moving_walk(black_box(t), moving::Case::Late, |s| {
             black_box(s);
@@ -182,6 +195,29 @@ fn field_cost(t: &Tape, fixed: impl Fn() + Copy) {
         size_of::<Filter>(),
         size_of::<Workspace>()
     );
+    if candidate_input.is_some() {
+        for _ in 0..100 {
+            original();
+            walk();
+        }
+        let mut differences = [0i128; 7];
+        for (i, d) in differences.iter_mut().enumerate() {
+            let (old, new) = if i % 2 == 0 {
+                (median(original), median(walk))
+            } else {
+                let n = median(walk);
+                (median(original), n)
+            };
+            *d = new as i128 - old as i128;
+            println!(
+                "paired G/disturbed {:.2} {:.2} ns/tick",
+                old as f64 / 371.,
+                new as f64 / 371.
+            );
+        }
+        differences.sort_unstable();
+        assert!(differences[3] <= 25 * 371);
+    }
     let mut sim = g.start().unwrap();
     let mut filter = Filter::configured(
         g.tape.prior.tag,

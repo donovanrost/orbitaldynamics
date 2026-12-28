@@ -507,7 +507,8 @@ impl<S: nav::Sqrt, N: Source<S>> Walk<S, N> {
             None
         };
         let navigation = self.sim.navigate(input, fix, false)?;
-        if self.load.is_some() && self.sim.monitor.indications.alarm[0] != 0 {
+        let indications = self.sim.monitor.sample(input);
+        if self.load.is_some() && indications.alarm[0] != 0 {
             self.plan.refused.get_or_insert(Refusal::Actuator);
         }
         if let Some(reason) = left_failure {
@@ -519,22 +520,28 @@ impl<S: nav::Sqrt, N: Source<S>> Walk<S, N> {
         if short {
             self.plan.refused.get_or_insert(Refusal::Unconverged);
         }
-        let mut t = *input;
-        let reference = self.plan.reference(self.navigator(), t.now);
-        match reference {
-            Ok(row) => t.reference = row,
-            Err(reason) => self.plan.refused = Some(reason),
+        let reference = self.plan.reference(self.navigator(), input.now);
+        if let Err(reason) = reference {
+            self.plan.refused = Some(reason)
         }
-        let evidence = reference
-            .ok()
-            .and_then(|_| frame.as_deref())
-            .and_then(|f| self.evidence(&t, f));
+        // Only assessments need a complete tick with the generated row.
+        let evidence = match (&reference, frame.as_deref()) {
+            (Ok(row), Some(f)) => self.evidence(
+                &Tick {
+                    reference: *row,
+                    ..*input
+                },
+                f,
+            ),
+            _ => None,
+        };
         let output = self.sim.finish(
-            &t,
+            input,
             navigation,
             frame,
             Tracking::Moving(evidence),
-            reference.is_ok(),
+            reference.as_ref().ok(),
+            indications,
         )?;
         Ok(Sample {
             reference,

@@ -221,7 +221,7 @@ impl Tape {
         }
     }
 
-    pub fn walk(&self, emit: impl FnMut(usize, Output)) -> Result<(), IntegrationError> {
+    pub fn walk(&self, emit: impl FnMut(usize, &Output)) -> Result<(), IntegrationError> {
         let mut sim = Observation::<Host>::new(self.epoch, &self.prior, self.precision)?;
         self.drive(&mut sim, emit)
     }
@@ -229,7 +229,7 @@ impl Tape {
     fn drive(
         &self,
         sim: &mut Observation<Host>,
-        mut emit: impl FnMut(usize, Output),
+        mut emit: impl FnMut(usize, &Output),
     ) -> Result<(), IntegrationError> {
         for (k, t) in self.ticks.iter().enumerate() {
             let fix = self.fix(k);
@@ -239,7 +239,10 @@ impl Tape {
                 360 => Some(self.frames[1]),
                 _ => None,
             };
-            emit(k, sim.step(t, fix.as_ref(), request.as_mut())?);
+            match &sim.step(t, fix.as_ref(), request.as_mut()) {
+                Ok(o) => emit(k, o),
+                Err(e) => return Err(*e),
+            }
         }
         Ok(())
     }
@@ -255,7 +258,7 @@ pub fn replay_into(t: &Tape, bytes: &mut Vec<u8>) {
     bytes.clear();
     bytes.reserve(58000);
     bytes.extend(b"OUT\x04");
-    if let Err(error) = t.walk(|_, o| encode(bytes, &o)) {
+    if let Err(error) = t.walk(|_, o| encode(bytes, o)) {
         bytes.clear();
         bytes.extend([b'E', b'R', b'R', 4, error as u8]);
     }

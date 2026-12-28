@@ -324,12 +324,14 @@ impl<S: nav::Sqrt + mekf::Sqrt> Candidate<S> {
                 .wheel
                 .is_some_and(|w| w.sample == now && w.arrival == now);
         let navigation = self.sim.navigate(&tick, fix, true)?;
+        let indications = self.sim.monitor.sample(&tick);
         let output = self.sim.finish(
             &tick,
             navigation,
             frame,
             Tracking::Fixed(Some(&forecast)),
-            guided,
+            guided.then_some(&tick.reference),
+            indications,
         )?;
         self.previous = output.command.limited;
         Ok(Sample {

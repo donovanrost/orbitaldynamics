@@ -165,7 +165,15 @@ impl<S: nav::Sqrt> Observation<S> {
         request: Option<&mut shadow::Frame>,
     ) -> Result<Output, IntegrationError> {
         let navigation = self.navigate(t, fix, false)?;
-        self.finish(t, navigation, request, Tracking::Fixed(None), true)
+        let indications = self.monitor.sample(t);
+        self.finish(
+            t,
+            navigation,
+            request,
+            Tracking::Fixed(None),
+            Some(&t.reference),
+            indications,
+        )
     }
 }
 
@@ -263,7 +271,6 @@ impl<S: nav::Sqrt, N: source::Source<S>> Observation<S, N> {
             None
         };
 
-        self.monitor.sample(t);
         Ok(navigation)
     }
 
@@ -274,7 +281,8 @@ impl<S: nav::Sqrt, N: source::Source<S>> Observation<S, N> {
         navigation: Navigation,
         request: Option<&mut shadow::Frame>,
         tracking: Tracking<'_>,
-        guided: bool,
+        reference: Option<&control::Reference>,
+        indications: Indications,
     ) -> Result<Output, IntegrationError> {
         use IntegrationError::*;
         let k = self.next;
@@ -309,7 +317,7 @@ impl<S: nav::Sqrt, N: source::Source<S>> Observation<S, N> {
             }
         };
         let mut c = Command::default();
-        let mode = if !guided {
+        let mode = if reference.is_none() {
             Mode::Suppressed
         } else if t.attitude.quality != Quality::Valid {
             Mode::Invalid
@@ -331,7 +339,7 @@ impl<S: nav::Sqrt, N: source::Source<S>> Observation<S, N> {
             match control::prepare(
                 &self.config,
                 &t.estimate,
-                control::Demand::Track(&t.reference),
+                control::Demand::Track(reference.unwrap_or(&t.reference)),
                 feedback,
                 interval,
                 held,
@@ -373,7 +381,7 @@ impl<S: nav::Sqrt, N: source::Source<S>> Observation<S, N> {
         self.next += 1;
         self.monitor.published = if t.missed { [0.; 4] } else { c.limited };
         Ok(Output {
-            indications: self.monitor.indications,
+            indications,
             delivery,
             mode,
             command: c,
