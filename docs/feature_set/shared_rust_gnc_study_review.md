@@ -49,7 +49,7 @@ cross-axis accuracy with 40, 150 and 200 arcsec twist under mixed sigma
 conventions. Angle random walk examples include 0.01, 0.07 and 0.15 °/√h.
 The [test inputs](../../packages/orbital_attitude/docs/attitude_estimation.md#sensor-stand-ins)
 assume isotropic 11.5 arcsec noise. Propagating one independent midpoint
-reading per second gives about 0.0397 °/√h (rate sigma × 1 s × √3600,
+reading per second gives about 0.0397 °/√h (rate sigma × √(1 s) × √(3600 s/h),
 converted to degrees). The 2.06 °/h prior standard deviation describes
 initial bias uncertainty. It gives no measure of bias stability.
 
@@ -94,7 +94,12 @@ warrants approval within the measured envelope.
 
 ## Orbit navigation
 
-**Second priority, independent of estimation.** [Test synchronous derivatives][derivatives].
+**Second priority, independent of estimation.** The guidance study meets
+the [earlier reopening criterion](shared_rust_gnc_review.md#orbit-navigation)
+for per-tick derivatives. The separate requirement for a sourced receiver
+envelope remains unmet.
+
+[Test synchronous derivatives][derivatives].
 Navigation owns read-only queries from the latest causal commit using its
 [J₂ dynamics](../../packages/orbital_estimation/native/navigation/src/kernel.rs).
 Compute acceleration from position and jerk from the gravity gradient times

@@ -227,8 +227,8 @@ The [study review](../../../docs/feature_set/shared_rust_gnc_study_review.md) di
 
 | Exercised | Stand-in or gap | Next evidence |
 | --- | --- | --- |
-| GNSS filter and tag expiry | One simulated orbit and independent noise | Repeat with correlated receiver errors and independent arcs. |
-| Shared controller | Bounded noisy attitude and feedback | Validate a timestamped estimator under outages and recovery. |
+| GNSS filter and tag expiry | One simulated orbit and independent noise | Test [synchronous derivatives](../../../docs/feature_set/shared_rust_gnc_study_review.md#orbit-navigation) under independent and correlated receiver errors. |
+| Shared controller | Bounded noisy attitude and feedback | Test the [bounded estimator](../../../docs/feature_set/shared_rust_gnc_study_review.md#attitude-estimation) in a separate regenerated recording. |
 | Reference tracking | Fixed inertial rows without guidance | The [guidance study](guidance.md#results-and-decision) needs synchronous orbit derivatives and clearance bound to the supplied inputs. |
 | Torque and impulse | [Three-axis stops and feedback faults](wheel_faults.md) | Verify [rotor accuracy and independent drive health](wheel_sensing.md#results-and-decision) before changing recovery. |
 | Shadow and resource checks | Synthetic grant, sampled conditions, declared loads and tracking envelope | Verify independent reserve veto and drift. Test exact outward rounding before accepting floats. |
