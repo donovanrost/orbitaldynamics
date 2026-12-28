@@ -70,7 +70,14 @@ on current estimates and references. Cache only the newest delivered wheel
 sample for at most two seconds inclusive. Missing, invalid, stale or
 out-of-range feedback suppresses control, with two consecutive usable
 ticks needed to resume after acquisition. Never clamp excess readings. Invalid or stale attitude suppresses the command
-and zeros wheel torque. Future delivery or malformed ordering ends replay.
+and zeros wheel torque. Bad tick or estimate ordering ends replay.
+A wheel sample after arrival or arrival after now sets the clock cause,
+discards the delivery, preserves the cache and suppresses that tick.
+Once tracking has begun, any feedback cause restarts recovery even
+with stale or invalid attitude. Estimate faults alone pause the count
+without starting or resetting it. This differs from the full closed-loop
+caller. When estimate validation blocks preparation, wheel values receive
+no range check that tick. Delivery flags and freshness still apply.
 The final diagnostic sample at 370 s issues no hold. At 300 and 360 s assess
 the [shadow frame](../../orbital_resources/docs/shadow_decision_contract.md)
 using that tick's committed knowledge. No guidance or prediction bridges a gap.
@@ -120,7 +127,7 @@ The tested range errors occur at initialization or tick 1.
 | plan.bin | GPS origin then two 1008-byte SHDW requests at 300 and 360 s. |
 | input.bin | OBS, five bytes for format, tag, navigation, shadow and model versions (2, 1, 1, 1, 2), source byte 2 for attitude, reference and feedback stand-ins. Period and GPS origin, prior GPS tag and last acceptance, six J2000 PV components (km, km/s) and 21 packed lower factor entries. Six GPS-tagged fixes of six doubles each, both plan frames, then 371 records of 227 bytes. |
 | Tick | Now, attitude sample and inclusive expiry, quality byte, arrival, u64 bound in microdegrees, Hamilton body-to-inertial quaternion (scalar first), three body rates, four wheel momenta, feedback sample and arrival, feedback byte (absent, valid, invalid from zero, absent uses zero payload), missed publication byte, ten reference doubles (quaternion, inertial rate and acceleration). |
-| output.bin | OUT and version byte 2, then 371 rows. Each starts with mode byte (active, terminal, stale, invalid, suppressed, recovering from zero), body and predicted reaction vectors, four requested and four limited torques in N m, four clip bytes (rating, envelope, momentum from low bit). Append four bytes for feedback causes (missing, stale, bad from low bit), discard, remaining recovery ticks and miss, then selected sample and age (both u64 maximum if absent). Append navigation on minutes and assessment on request ticks. Errors replace the entire result with ERR, version 2 and IntegrationError code. |
+| output.bin | OUT and version byte 2, then 371 rows. Each starts with mode byte (active, terminal, stale, invalid, suppressed, recovering from zero), body and predicted reaction vectors, four requested and four limited torques in N m, four clip bytes (rating, envelope, momentum from low bit). Append four bytes for feedback causes (missing, stale, bad, clock from low bit), discard, remaining recovery ticks and miss, then selected sample and age (both u64 maximum if absent). Append navigation on minutes and assessment on request ticks. Errors replace the entire result with ERR, version 2 and IntegrationError code. |
 | Navigation | 284 bytes. Attempt and committed report each have status, NIS presence and NIS. Version, health, mapped quality and source bytes, three u32 counts (accepted, rejected, missing), scenario sample and expiry, GPS sample and last acceptance, PV and packed factor. |
 | Assessment | Coverage byte (covered, uncovered, invalid from zero), then the complete 393-byte shadow reply. |
 | truth.bin | Seven true PV rows, then 371 sets of angle, rate and four wheel momenta in rad, rad/s and N m s. Only recorder tests and the ground evaluator use this file. |

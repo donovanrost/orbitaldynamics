@@ -102,6 +102,7 @@ fn run(load: Load, seed: u64, steps: usize, fault: Fault) -> (Recorder, Score) {
     let h0 = momentum(p);
     let mut score = Score {
         nominal: true,
+        min_headroom: f64::INFINITY,
         ..Score::default()
     };
     let mut ended = false;
@@ -253,7 +254,7 @@ pub fn grid(dir: &str) {
     let full = std::env::var_os("WHEEL_GRID").is_some();
     axial(false);
     println!(
-        "row id seed stops excess suppressed recovering longest bad stale parked exposed false_resume settle decision_deg peak_deg rms_deg execute eligible_cuts detected intact alarms missing missing_cuts drift us input_diff output_diff first_stop"
+        "row id seed stops excess suppressed recovering longest bad stale parked exposed false_resume settle decision_deg peak_deg rms_deg execute eligible_cuts detected intact alarms missing missing_cuts drift us input_diff output_diff first_stop max_error min_headroom exceeds_headroom"
     );
     for (name, load) in [("margin", Load(45, 70)), ("stop", Load(60, 80))] {
         for seed in 0..if full { SEEDS } else { 1 } {
@@ -287,7 +288,7 @@ pub fn grid(dir: &str) {
                     fs::write(format!("{dir}/{id}.out"), r.output).unwrap();
                 }
                 println!(
-                    "row {id} {seed} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {us} {input:?} {output:?} {:?}",
+                    "row {id} {seed} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {us} {input:?} {output:?} {:?} {} {} {}",
                     x.stops,
                     x.excess,
                     x.suppressed,
@@ -310,7 +311,10 @@ pub fn grid(dir: &str) {
                     x.missing,
                     x.missed_truncations,
                     x.drift,
-                    x.first
+                    x.first,
+                    x.max_error,
+                    x.min_headroom,
+                    x.exceeds_headroom
                 );
             }
         }

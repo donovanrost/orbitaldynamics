@@ -506,11 +506,34 @@ fn raw_feedback_gate() {
         }
     })
     .unwrap();
-    let f = tape.ticks[1].feedback.as_mut().unwrap();
-    f.arrival = SECOND - 1;
-    assert_eq!(tape.walk(|_, _| {}), Err(IntegrationError::Time));
-    tape.ticks[1].feedback.as_mut().unwrap().arrival = SECOND + 1;
-    assert_eq!(tape.walk(|_, _| {}), Err(IntegrationError::Time));
+    for arrival in [3 * SECOND - 1, 3 * SECOND + 1] {
+        tape.ticks[3].feedback.as_mut().unwrap().arrival = arrival;
+        tape.ticks[6].attitude.quality = Quality::Invalid;
+        tape.ticks[6].feedback.as_mut().unwrap().valid = false;
+        tape.ticks[8].attitude.sample = Scenario(7 * SECOND);
+        tape.walk(|k, o| match k {
+            3 => {
+                assert_eq!(o.mode, Suppressed);
+                assert_eq!(o.delivery.cause, CLOCK);
+                assert!(o.delivery.discarded);
+                assert_eq!(o.delivery.selected, Some((2 * SECOND, SECOND)));
+                assert_eq!(o.command.limited, [0.; 4]);
+            }
+            4 | 7 => assert_eq!(o.mode, Recovering),
+            5 | 9 => assert_eq!(o.mode, Active),
+            6 => {
+                assert_eq!(o.mode, Invalid);
+                assert_eq!(o.delivery.cause, BAD);
+                assert_eq!(o.delivery.remaining, 2);
+            }
+            8 => {
+                assert_eq!(o.mode, Stale);
+                assert_eq!(o.delivery.remaining, 1);
+            }
+            _ => {}
+        })
+        .unwrap();
+    }
     let mut wrong = input;
     wrong[8] = Source::RecordedEstimate as u8;
     assert!(Tape::decode(&wrong, Case::Nominal).is_err());

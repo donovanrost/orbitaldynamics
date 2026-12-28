@@ -124,8 +124,13 @@ fallback when the within-episode maximum is too early.
 **Go to research independent wheel observation. Keep baseline rejection
 and recovery. Do not rely on the tape residual alone.** Every margin run
 with delayed or lost feedback used a cached reading outside the error
-band at least once. None hit capacity or resumed falsely. A bridge can
-still be wrong even when the loop stays active. The stress control reached
+band at least once. These cached or delayed readings were the only margin trigger.
+Across exposed holds the maximum absolute error was 0.013046 N m s
+(rounded up) and minimum true headroom was 0.007149 N m s. Those extrema
+occurred on different wheel observations. No error exceeded the headroom
+of that wheel at that instant. There were no margin cuts, stops or false
+resumes. Settle time ranged from 79 to 82 s versus 82 s undisturbed,
+with no collection limit violation. The stress control reached
 the X stop before injection in every run (2.990–10.267 s). It demonstrates
 exposure during recovery, without establishing that the injected faults
 caused the initial stops.
@@ -133,14 +138,24 @@ caused the initial stops.
 The residual detected **0 of 4,498** truncated wheel impulses with current
 samples on both sides. Another 48 truncations lacked coverage. There were
 no alarms on 2,994,798 intact eligible wheel intervals. In total 31,744
-wheel intervals lacked coverage. The measured headroom can limit the
+wheel intervals lacked coverage. This confirms a structural limit. Orient the wheel coordinate outward
+toward the stop. With consecutive current measurements, let n and n′
+be the two signed errors. The limiter bounds published impulse by
+capacity minus measured momentum. Under ideal actuation, any truncated
+amount c therefore satisfies 0 ≤ c ≤ −n ≤ δ. The residual n′ − n − c
+lies between n′ and n′ − n, so its magnitude cannot exceed 2δ. Without
+truncation the same bound follows by subtraction. Other torque losses
+could breach the bound and were not simulated.
+
+The measured headroom can limit the
 command even when true headroom is zero. If a wheel at capacity reads
 low by ε and commands ε outward, a subsequent exact reading gives zero
 residual despite rejection of the entire impulse by the plant. Constant
 bias can also cancel. The gross jump control did raise an alarm.
 
-Evaluate a separately sensed rotor speed with independent timestamps
-and fault injection. Compare missed stops, false alarms and detection
+Compare two candidates with independent timestamps and fault injection.
+A second rotor speed sensor could tighten the headroom estimate.
+Drive current or an at-limit indication could reveal loss of delivered torque. Compare missed stops, false alarms and detection
 delay under bias, dropout, common clock faults and torque loss, including
 the previously masked band. Require sourced sensor error and timing
 limits before considering a policy change. Body response alone cannot
@@ -221,7 +236,9 @@ each recording has no difference.
 
 From the root, use a fresh temporary directory. Without WHEEL_GRID the
 recorder emits only the 32 representatives. The row header gives field
-order. Settle values greater than 310 indicate right censoring. Times
+order. The final three values are maximum absolute wheel error, minimum
+headroom (infinite without exposure) and count of same-wheel errors
+above headroom, all restricted to exposed holds. Settle values greater than 310 indicate right censoring. Times
 for execution are host measurements, excluded from replay bytes.
 
 ```sh
@@ -245,17 +262,17 @@ in both file and Port modes with network and truth-file reads denied.
 ### Cost on one arm64 host
 
 Default optimized build, Rust 1.101.0, Apple M1 Pro. The complete grid
-including in-process replay and representative refinement took 0.97 s.
-Median recording with verification was 403 µs, maximum 1.049 ms.
+including in-process replay and representative refinement took 1.00 s.
+Median recording with verification was 417 µs, maximum 1.43 ms.
 In ABBA comparisons the existing noisy acquisition benchmark measured
 450.84–451.12 ns/sample before extraction and 443.12–443.91 after.
 The noisy day measured 457.21–457.38 before and 448.51–450.18 after.
 Reading geometry directly avoided copying arrays into each hold.
 
-Axial median of five batch medians rose from 127.13 to 131.63 ns/tick.
+Axial median of five batch medians rose from 127.13 to 132.19 ns/tick.
 An intermediate version took 147.68 ns. Pairing selected time and age
 and borrowing cached feedback together removed redundant selection work.
-Decode through encode took 61.46 µs. The portable walk allocated nothing.
+Decode through encode took 61.50 µs. The portable walk allocated nothing.
 State was 2,240 B and total caller storage with messages and scratch
 6,792 B. Rust 1.100 arm64 prologues reserved 2,336 B in step and 6,784 B
 in host replay, excluding nested frames. No target inference follows.

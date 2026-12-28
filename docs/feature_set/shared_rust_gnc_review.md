@@ -120,10 +120,12 @@ review. Replacing the supplied estimate requires another decision.
 ## Integration and fault recovery
 
 **Study 3 complete.** The [braking study](../../packages/orbital_bench/dev/wheel_faults.md#results-and-decision)
-found exposed active holds on every margin trial with lost or delayed
-feedback. A shared-sensor check missed all 4,498 observable truncated
-wheel impulses. Research independently sensed rotor speed before any
-recovery change. No detector, unloading or executive is approved.
+met the research trigger only through cached or delayed readings outside
+the noise band. No margin error exceeded same-wheel headroom, and no
+margin trial hit a stop or resumed falsely. The measured-headroom limiter
+keeps ideal stop residuals within twice the noise bound, explaining all
+4,498 missed observable cuts in stress trials. Compare independent rotor
+speed with drive current or limit indications before any recovery change. No detector, unloading or executive is approved.
 
 The [stopped-wheel study](../../packages/orbital_attitude/docs/capacity_recovery.md)
 is complete. At nominal 65° the baseline recovered in 229/256 runs under

@@ -17,6 +17,9 @@ pub(super) struct Score {
     pub stale: usize,
     pub parked: usize,
     pub exposed: usize,
+    pub max_error: f64,
+    pub min_headroom: f64,
+    pub exceeds_headroom: usize,
     pub false_resume: usize,
     pub decision: f64,
     pub collection: f64,
@@ -137,6 +140,13 @@ impl Audit {
                 || (0..4).any(|i| (f.value[i] - p.h[i]).abs() > DELTA + 1e-15);
             if exposed {
                 score.exposed += 1;
+                for (measured, actual) in f.value.into_iter().zip(p.h) {
+                    let error = (measured - actual).abs();
+                    let headroom = CAP - actual.abs();
+                    score.max_error = score.max_error.max(error);
+                    score.min_headroom = score.min_headroom.min(headroom);
+                    score.exceeds_headroom += usize::from(error > headroom);
+                }
                 score.false_resume += usize::from(self.interruption != 0);
             }
             self.interruption = 0;

@@ -93,6 +93,7 @@ pub struct Feedback {
 pub const MISSING: u8 = 1;
 pub const OLD: u8 = 2;
 pub const BAD: u8 = 4;
+pub const CLOCK: u8 = 8;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Delivery {
@@ -207,9 +208,9 @@ impl<S: nav::Sqrt> Observation<S> {
         };
         if let Some(f) = t.feedback {
             if f.sample > f.arrival || f.arrival > t.now {
-                return Err(Time);
-            }
-            if self.feedback.is_some_and(|old| old.sample >= f.sample) {
+                delivery.cause = CLOCK;
+                delivery.discarded = true;
+            } else if self.feedback.is_some_and(|old| old.sample >= f.sample) {
                 delivery.discarded = true;
             } else {
                 self.feedback = Some(f);
@@ -220,14 +221,14 @@ impl<S: nav::Sqrt> Observation<S> {
                 let age = t.now - f.sample;
                 delivery.selected = Some((f.sample, age));
                 if !f.valid {
-                    delivery.cause = BAD;
+                    delivery.cause |= BAD;
                 } else if age > 2 * SECOND {
-                    delivery.cause = OLD;
+                    delivery.cause |= OLD;
                 }
                 &f.value
             }
             None => {
-                delivery.cause = MISSING;
+                delivery.cause |= MISSING;
                 &[0.; 4]
             }
         };
@@ -280,7 +281,7 @@ impl<S: nav::Sqrt> Observation<S> {
                 Err(_) => return Err(Control),
             }
         };
-        if self.started && mode == Mode::Suppressed {
+        if self.started && delivery.cause != 0 {
             self.remaining = 2;
         }
         delivery.remaining = self.remaining;
