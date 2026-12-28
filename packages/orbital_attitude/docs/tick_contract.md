@@ -7,8 +7,8 @@ It reads each packed reference row by value, advances simulated feedback and
 calls the same step within a single dirty-CPU propagation call. The adapter
 reuses its buffers without requesting envelope traces. Passive runs initialize
 stored momentum and extrema once and skip the step. The [baseline](dynamics_baseline.md)
-remains the comparison standard. Replay exercises the portable controller on a host. Target
-timing and flight suitability remain unproven.
+remains the comparison standard. The [target trial](target_trial.md) exercises two emulated profiles.
+Hardware timing and flight suitability remain unproven.
 
 ## Conventions
 
@@ -219,7 +219,11 @@ Bit comparisons require round-to-nearest ties-to-even, gradual underflow,
 unchanged operation order and separate rounding of products and sums. Avoid
 fast math and fused substitutions. The ground command and limiting formulas
 need basic arithmetic, comparisons and sign operations. Square roots and atan2
-for diagnostics stay with the caller. No target libm is selected.
+for diagnostics stay with the caller. No target libm is selected. The target release probes reject linked panic
+paths. Open-loop requests and adjacent curve points use checked access.
+Dynamic torque bounds use ordered comparisons after validation, preserving
+the input on ties. See the [image audit](target_trial.md#static-target-evidence)
+for compiler helpers and the limits of this evidence.
 
 The standalone and dynamics crates each commit their own lockfile. Dynamics
 resolves the path dependency under its own lock and retains its thin-LTO,
