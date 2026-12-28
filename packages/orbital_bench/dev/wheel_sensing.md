@@ -117,3 +117,10 @@ against all prior representative digests after removing extensions, and
 seed zero per cell and precision standalone, local and on two workers.
 Keep both placement schedules, Rust 1.91 and 1.100 debug and release,
 x86-64 Linux fixture regeneration and the prior cross-profile tolerances.
+
+### Frozen approach pilot
+
+Every undisturbed seed avoided stops and gave the same anchor at 4 s.
+At m = 0.5, 1.5 and 3, respectively 0, 57 and 62 of 64 runs cut.
+The registered extension to **m = 6** gave 64/64. Keep all four levels
+and use 6 for the paired high-kick cells.
