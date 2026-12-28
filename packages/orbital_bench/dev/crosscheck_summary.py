@@ -1,10 +1,14 @@
-"""Summarize cross-optical and crosscheck rows in recorder order."""
+"""Summarize cross-optical, crosscheck and cross-alarms rows in recorder order."""
 
 import csv
 import sys
 from collections import Counter, defaultdict
 
 from verification_summary import wilson
+
+
+def near_outage(row):
+    return row["status"] == "Missing" and 361 <= int(row["since"]) <= 363
 
 
 def optical(path):
@@ -17,13 +21,14 @@ def optical(path):
             for key in ("admitted", "miss", "bench"):
                 counts[key] += int(row[key])
             counts[row["status"]] += 1
+            counts["near_outage"] += near_outage(row)
     assert len(groups) == 88
-    print("class cell bench admitted refused_CI misses per_trial_CI per_admission_CI missing")
+    print("class cell bench admitted refused_CI misses per_trial_CI per_admission_CI missing near_outage")
     for key, counts in groups.items():
         n, a, m = (counts[k] for k in ("n", "admitted", "miss"))
         assert n == 16384
         print(*key, counts["bench"], a, wilson(n-a, n), m, wilson(m, n),
-              wilson(m, a), counts["Missing"])
+              wilson(m, a), counts["Missing"], counts["near_outage"])
     for profile in ("Precision", "Narrow"):
         for axis in "xyzd":
             levels = [0.5, 0.75, 0.9, 1, 1.01, 2, 4, 8, 32, 64]
@@ -45,7 +50,7 @@ def closed(path):
               "unresolved ambiguous drift_checks drift_miss valid_holds rate_miss pose_miss "
               "lag_miss permissive coasts").split()
     print("class cell paired", *fields, "decision300 decision360 eligible300 admit_CI",
-          "eligible360 execute_CI beyond_admitted interrupted status_counts")
+          "eligible360 execute_CI beyond_admitted interrupted near_outage status_counts")
     totals = defaultdict(Counter)
     for key, rows in groups.items():
         assert len(rows) == 256
@@ -59,7 +64,8 @@ def closed(path):
                           for r in rows)
         print(*key, *(sum(int(r[k]) for r in rows) for k in fields),
               *(dict(Counter(r[k] for r in rows)) for k in ("decision300", "decision360")),
-              *eligible, beyond, interrupted, dict(Counter(r["status"] for r in rows)))
+              *eligible, beyond, interrupted, sum(map(near_outage, rows)),
+              dict(Counter(r["status"] for r in rows)))
         name = key[1]
         if name not in ("mask", "blind", "datum", "noise") and not name.startswith("step1.01"):
             total = totals[key[0], key[2]]
@@ -80,6 +86,25 @@ def closed(path):
         print("verdict exposures", *key, dict(sums))
 
 
+def alarms(path):
+    groups = defaultdict(Counter)
+    with open(path, encoding="ascii") as stream:
+        for row in csv.DictReader(stream, delimiter=" "):
+            counts = groups[row["class"]]
+            assert row["cell"] == "monitor" and counts["n"] == int(row["seed"])
+            counts["n"] += 1
+            if int(row["admitted"]):
+                counts["admitted"] += 1
+                counts[row["status"]] += 1
+    assert set(groups) == {"Precision", "Narrow"}
+    for profile, counts in groups.items():
+        assert counts["n"] == 16384
+        n = counts["admitted"]
+        for status in ("Jump", "Rolling", "Missing", "Malformed"):
+            print("nominal alarms", profile, status, counts[status], n, wilson(counts[status], n))
+
+
 if __name__ == "__main__":
     optical(sys.argv[1])
     closed(sys.argv[2])
+    alarms(sys.argv[3])

@@ -127,8 +127,9 @@ the norm screen. Its weak roll and larger datum cost too much availability.
 Only nominal, shared datum and persistent 12″ diagonal were run closed
 loop for N. No N change-detection verdict follows.
 
-For both classes, **6″** was the first all-refused level on every axis
-and the diagonal, sustained through 384″. There were zero silent
+For both classes on X, Y, Z and the diagonal, **6″ = C** was the first
+sustained all-refused absolute residual, through 384″. P already lost
+some in-cap devices at 4.5″ diagonal and N lost some at 3″. There were zero silent
 admissions per beyond-cap or ±5″ shared bench cell (Wilson upper
 .000234 per 16384) and zero in their closed-loop trials. No cap misses
 among admissions. This conservative screen loses some in-cap devices.
@@ -158,20 +159,49 @@ residuals, with independently scored jump ranges below.
 | 48″ | 44.257–51.739″ | 256/256/256 | 256/256/256 | 256/256/256 | 256/256/256 |
 | 192″ | 188.257–195.739″ | 256/256/256 | 256/256/256 | 256/256/256 | 256/256/256 |
 
-**12″** was the smallest target always detected by four pairs.
+For P, **12″** was the smallest absolute target always detected by
+the fourth pair, with actual jumps of 8.26–15.74″. Single/four-pair
+thresholds are 7.83/3.94″ on X and Y and 6.42/3.23″ on Z. Smaller
+changes can escape.
 At 6.06″, 27 and 34 runs executed despite the earlier change. For
 onset 365 all 256 had already executed, 219 were interrupted and
-37 escaped. At 12–192″ no run executed after an earlier shift and
+37 escaped. The 6.06″ diagnostic cells were outside the verdict.
+All three had zero AKE misses against k, zero grant breaches and
+zero permissive outcomes, including the undetected histories.
+At 12–192″ no run executed after an earlier shift and
 all 256 were interrupted after a late shift. A shift at sample 370
 never reached replay. No interpolation between these levels is implied.
 
 No camera and the 200–300 gap refused every run. The gap starting
 at 305 latched at 307 after two coasts in all 256 closed runs.
 At 10% random loss, 239 executed, 17 latched before or at decision
-and 48 more after execution. Nominal availability does not extend
+and 48 more after execution. A sensor flag marking a structurally
+sound reading invalid counts as absence. Wrong timestamps, nonfinite
+values and non-unit quaternions still fail structural validation.
+Nominal availability does not extend
 to sparse coverage. In the optical gap trials 16383 latched on loss
 and one false alarm fired at 303. Sparse optical trials had 3794
 loss latches and three false change alarms.
+
+The tracker gap at ticks 361–362 turns camera loss at 360 or 363
+into a third missing pair. Two preceding missing pairs can also
+latch at 361. Ticks 361–363 accounted for 46 of 65 closed-loop
+loss latches and 2939 of 3794 optical ones. Test staggered coverage
+around known tracker outages before relying on sparse camera service.
+
+### Post-registration nominal alarm measurement
+
+Extend the nominal optical trials through tick 370 with the same
+tracker losses, thresholds and admission rules. This is a diagnostic
+outside the verdict. Of 16384 admitted P runs, four latched on a
+single-pair change (.000244, two-sided 95% Wilson .000095–.000628).
+Of 11220 admitted N runs, one did (.000089, .000016–.000505).
+Both intervals include the .000241 Gaussian union estimate. Neither
+class had a rolling, missing or malformed latch after admission
+(respective per-cause upper limits .000234 for P and .000342 for N).
+The finite samples do not establish a guaranteed rate.
+
+### Datum and safety diagnostics
 
 Doubling P datum admitted all 256 nominal histories. Doubling noise
 refused all on scatter. With a matching out-of-bounds 2″ camera bias
@@ -187,11 +217,11 @@ the prior decision in the score.
 ### Cost and replay
 
 On an arm64 host with release Rust 1.101, seven alternating pairs
-of warmed medians gave 547.51 and 551.89 ns/tick on original paired
-playback before and after (median paired difference +3.03). On the
-new build, verified and P paired nominal took 560.31 and 581.98 ns/tick
-(+23.70 paired). These include setup and the full walk. P assessment
-medians were 2417–2500 ns, peak 43708 ns. The one-time optical and
+of warmed medians gave 554.69 and 558.40 ns/tick on original paired
+playback before and after (median paired difference +3.60). On the
+new build, verified and P paired nominal took 570.42 and 591.87 ns/tick
+(+20.55 paired). These include setup and the full walk. P assessment
+medians were 2458–2583 ns, peak 20417 ns. The one-time optical and
 stationary gyro synthesis medians were 103631 ns and 11025244 ns.
 The camera batch runs online. No deadline claim.
 
@@ -222,9 +252,10 @@ cargo build --release --locked --offline -p orbital_bench_observation
 bin=target/release/observation_record
 "$bin" cross-optical > "$dir/open"
 "$bin" crosscheck > "$dir/closed"
+"$bin" cross-alarms > "$dir/alarms"
 "$bin" crosscheck "$dir"
 "$bin" cross-representatives > "$dir/representatives"
-python3 -B "$bench/crosscheck_summary.py" "$dir/open" "$dir/closed"
+python3 -B "$bench/crosscheck_summary.py" "$dir/open" "$dir/closed" "$dir/alarms"
 python3 "$bench/field_stack.py" target/release/orbital_bench_observation matched
 "$bin" verified "$dir"
 for tape in verified-nominal-1 cross-nominal-1; do
