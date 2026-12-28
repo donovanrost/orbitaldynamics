@@ -1,0 +1,209 @@
+mod bench;
+mod plant;
+mod score;
+use super::{direct, policy::*, Row};
+use orbital_attitude_control::*;
+use plant::*;
+pub use score::Score;
+
+#[derive(Clone, Copy, Debug)]
+pub struct Scenario {
+    pub seed: u64,
+    pub noisy: bool,
+    pub latency: u64,
+    pub gain: f64,
+    pub rating: f64,
+    pub angle: f64,
+    pub ticks: usize,
+    pub partial: bool,
+    pub inject: fn(usize, &mut Input),
+}
+impl Default for Scenario {
+    fn default() -> Self {
+        Self {
+            seed: 0x510e527fade682d1,
+            noisy: false,
+            latency: 0,
+            gain: 1.,
+            rating: f64::INFINITY,
+            angle: 2.,
+            ticks: 300,
+            partial: false,
+            inject: |_, _| {},
+        }
+    }
+}
+
+// SplitMix64, https://prng.di.unimi.it/splitmix64.c
+struct Noise(u64);
+impl Noise {
+    fn draw(&mut self, bound: f64) -> f64 {
+        self.0 = self.0.wrapping_add(0x9e3779b97f4a7c15);
+        let mut x = self.0;
+        x = (x ^ (x >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+        x = (x ^ (x >> 27)).wrapping_mul(0x94d049bb133111eb);
+        x ^= x >> 31;
+        ((x >> 11) as f64 / (1u64 << 52) as f64 - 1.) * bound
+    }
+}
+
+type Sample = (Message<Estimate>, Message<Wheels>);
+struct Sensors {
+    attitude: Noise,
+    feedback: Noise,
+    queue: [Option<Sample>; 3],
+}
+impl Sensors {
+    fn new(seed: u64) -> Self {
+        Self {
+            attitude: Noise(seed),
+            feedback: Noise(!seed),
+            queue: [None; 3],
+        }
+    }
+    fn deliver(&mut self, s: Scenario, p: &Plant, k: usize, mut input: Input) -> Input {
+        let now = input.now;
+        let mut value = Estimate {
+            attitude: p.q,
+            body_rate: p.rate,
+        };
+        let mut h = p.h;
+        if s.noisy {
+            let mut half = || self.attitude.draw((10_f64 / 3600.).to_radians());
+            value.attitude = product(p.q, unit([1., half(), half(), half()]));
+            value.body_rate = p.rate.map(|w| w + self.attitude.draw(2e-5));
+            h = h.map(|v| v + self.feedback.draw(1e-4));
+        }
+        let arrival = now + s.latency;
+        let sample = (
+            Message {
+                sample: now,
+                arrival,
+                valid: true,
+                value,
+            },
+            Message {
+                sample: now,
+                arrival,
+                valid: true,
+                value: h,
+            },
+        );
+        let delay = s.latency.div_ceil(T) as usize;
+        assert!(delay < 3);
+        self.queue[(k + delay) % 3] = Some(sample);
+        if let Some((e, f)) = self.queue[k % 3].take() {
+            input.estimate = Some(e);
+            input.feedback = Some(f);
+        }
+        (s.inject)(k, &mut input);
+        input
+    }
+}
+
+fn reference(now: u64) -> Reference {
+    let axis = [2. / 3., -1. / 3., 2. / 3.];
+    Reference {
+        attitude: rotation(axis, seconds(now) * 1e-3),
+        rate: axis.map(|x| x * 1e-3),
+        acceleration: [0.; 3],
+    }
+}
+fn start(s: Scenario) -> Plant {
+    Plant {
+        q: rotation([1. / 3., 2. / 3., -2. / 3.], s.angle.to_radians()),
+        rate: [0.; 3],
+        h: [0.01, -0.02, 0.03, -0.04],
+    }
+}
+
+pub fn run<const DIRECT: bool, const CHECK: bool>(
+    cfg: &Config,
+    s: Scenario,
+    steps: usize,
+) -> (Score, Vec<Row>) {
+    let mut p = start(s);
+    let mut score = Score::new(cfg, p);
+    let mut sensors = Sensors::new(s.seed);
+    let mut caller = Caller::default();
+    let mut cmd = Command::default();
+    let mut stage = [Staged::default(); N];
+    let mut tape = Vec::new();
+    let mut now = 0;
+    let mut elapsed = 0;
+    for k in 0..=s.ticks {
+        let hold = if k == s.ticks {
+            0
+        } else if k + 1 == s.ticks && s.partial {
+            T / 2
+        } else {
+            T
+        };
+        let r = reference(now);
+        let mut input = Input {
+            now,
+            hold,
+            estimate: None,
+            feedback: None,
+            reference: Some(Message {
+                sample: now,
+                arrival: now,
+                valid: true,
+                value: r,
+            }),
+        };
+        let decision = if DIRECT {
+            let e = Estimate {
+                attitude: p.q,
+                body_rate: p.rate,
+            };
+            direct(
+                cfg,
+                &e,
+                &p.h,
+                &r,
+                Interval {
+                    elapsed_s: seconds(elapsed),
+                    hold_s: seconds(hold),
+                },
+                &mut cmd,
+                &mut stage,
+            )
+        } else {
+            input = sensors.deliver(s, &p, k, input);
+            caller.tick(cfg, &input, &mut cmd, &mut stage).unwrap()
+        };
+        if CHECK {
+            let row = Row {
+                input,
+                decision,
+                command: cmd,
+            };
+            score.tick(cfg, p, r, k, s, row);
+            tape.push(row);
+        }
+        if hold == 0 {
+            break;
+        }
+        let achieved = cmd.limited.map(|u| (u * s.gain).clamp(-s.rating, s.rating));
+        let mut impulse = [0.; N];
+        let before = p.h;
+        p.hold(cfg, achieved, seconds(hold), steps, |u, reaction, dt| {
+            if CHECK {
+                score.segment(cfg, u, reaction, cmd, dt, &mut impulse);
+            }
+        });
+        if CHECK {
+            for i in 0..N {
+                if achieved[i] != 0. && p.h[i].abs() == cfg.spec().wheels[i].capacity_nms {
+                    score.stops[i] += 1;
+                }
+                assert!((p.h[i] - before[i] - impulse[i]).abs() <= 1e-15);
+            }
+        }
+        elapsed = hold;
+        now += hold;
+    }
+    score.endpoint = (p.q, p.rate, p.h);
+    (score, tape)
+}
