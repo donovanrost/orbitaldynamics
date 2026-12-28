@@ -60,7 +60,14 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
                  Enum.sum(for a <- r["activities"], do: a["ends_at_s"] - a["starts_at_s"])
 
         assert t["peak_retained_bytes"] <= t["cumulative_retained_bytes"]
-        if n > 1, do: assert(t["stale_retries"] > 0)
+        assert t["committed_proposals"] == length(m["assets"])
+        assert Enum.map(r["assets"], & &1["asset_id"]) == Enum.map(m["assets"], & &1["id"])
+
+        assert t["discarded_proposals"] ==
+                 t["stale_retries"] +
+                   Map.get(t["committed_attempt_timings_ms"], "stale_early_replans", 0)
+
+        if n == 1, do: assert(t["discarded_proposals"] == 0)
         r
       end
 
@@ -80,6 +87,8 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
     {m, s} = ConstellationScaling.clustered_inputs!(6)
 
     if !Node.alive?() do
+      # Starting distribution inside an existing VM does not launch the port mapper.
+      {_, 0} = System.cmd("epmd", ["-address", "127.0.0.1", "-daemon"])
       {:ok, _} = Node.start(:"verified_fleet_test@127.0.0.1", :longnames)
     end
 

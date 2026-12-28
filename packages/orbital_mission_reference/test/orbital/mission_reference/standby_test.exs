@@ -306,7 +306,10 @@ defmodule Orbital.MissionReference.StandbyTest do
              "sampled_full_timeline"
   end
 
-  test "bounded stale reruns and forced recomputation publish the independently replayed winner" do
+  # VerifiedRouteTest forces stale snapshots with barriers in "an early retry
+  # is checked against the ledger even when it fails". Here discovery may deliver
+  # the next asset after its predecessor has already committed.
+  test "bounded and forced recomputation publish the independently replayed winner" do
     {m, s, opts} = inputs()
     {m, s} = Orbital.MissionReference.ClusteredImagingFixture.transform(m, s)
     opts = Keyword.delete(opts, :interval_checks)
@@ -337,7 +340,13 @@ defmodule Orbital.MissionReference.StandbyTest do
     assert Enum.all?(plain["assets"], &(&1["screen_refusals"] == []))
 
     assert fast["activities"] != []
-    assert times["stale_retries"] > 0
+    assert times["committed_proposals"] == length(m["assets"])
+    assert Enum.map(fast["assets"], & &1["asset_id"]) == Enum.map(m["assets"], & &1["id"])
+
+    assert times["discarded_proposals"] ==
+             times["stale_retries"] +
+               Map.get(times["committed_attempt_timings_ms"], "stale_early_replans", 0)
+
     assert times["audit_count"] == length(Enum.uniq_by(fast["activities"], & &1["asset_id"]))
     assert times["audit_worker_ms"] > 0
     assert {^fast, forced} = run.(true, true)
