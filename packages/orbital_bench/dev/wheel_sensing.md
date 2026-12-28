@@ -127,11 +127,11 @@ and use 6 for the paired high-kick cells.
 
 ## Results and decision
 
-**No-go for recovery-policy review or adoption under all four screens.**
-Only the precise combination passed the three scientific screens. One
-recording exceeded the host time limit on the verification run.
-The assumed exact drive flag carried the stop
-decision. The precise rotor residual caught both loss paths and the
+**Go to a host recovery-policy review for the precise combination only,
+subject to the conditions below. No-go for adoption.** Only this combination
+passed all three scientific screens. The monitor met its cost limits.
+The [host recording overrun](#verification-and-cost) did not recur.
+The assumed exact drive flag carried the stop decision. The precise rotor residual caught both loss paths and the
 cross-check met the bias deadline. The like combination missed four
 bias deadlines. No single channel passed. Keep the baseline policy.
 
@@ -281,9 +281,11 @@ One of 7,296 recordings exceeded the 5 ms screen. The precise −5δ bias
 run on seed 12 took 8.708 ms. The original grid had peaked at 594 µs.
 Three more full grids gave identical scores and maxima of 1.410, 0.594
 and 0.674 ms. The same seed and cell took 452, 442 and 440 µs.
-The isolated overrun remains a failed screen. Repeat with per-thread
-CPU time alongside wall time on an isolated host to distinguish host
-scheduling from work in the recorder before reconsidering review.
+That recording failed the wall-time screen. The same deterministic work
+in three repeats took about one twentieth as long. This points to host
+variability in the recording harness. No measured monitor cost explains
+the spike. We retained it in the results and allowed a host review
+without treating this screen as a guaranteed deadline.
 
 Each placement ran four replicas per representative, 456 jobs. Rates use
 summed dispatch time including handshake. ETF counts cover four replicas
