@@ -49,3 +49,9 @@ for w in W3 W4; do
   done
 done
 elixir packages/orbital_bench/dev/summarize_attitude.exs "$out"/W{3,4}-{local,bridge}.json
+if [[ -n ${2:-} ]]; then
+  host=$2
+  [[ $host = /* ]] || host="$PWD/$host"
+  (cd packages/orbital_bench && MIX_ENV=test mix run --no-compile \
+    dev/compare_attitude_builds.exs "$host" "$out/W3-local.json")
+fi

@@ -25,7 +25,7 @@ out=$(mktemp -d)
   done
   elixir dev/summarize_attitude.exs "$out"/*.json
 )
-packages/orbital_bench/dev/attitude_bridge "$out/linux"
+packages/orbital_bench/dev/attitude_bridge "$out/linux" "$out/W3-local.json"
 ```
 
 For the acquisition sweep prefix the benchmark command with
@@ -36,7 +36,17 @@ The bridge script archives HEAD, builds once for native Linux arm64 with the
 [pinned toolchain](../../../tools/cross_platform/Dockerfile), then mounts the build
 read-only in three containers. It uses an internal network and shares their PID
 namespace to sample RSS. Set `ATTITUDE_IMAGE` to select a prepared toolchain image.
-No host distribution ports are required.
+No host distribution ports are required. The optional second argument runs
+[the manifest comparison](compare_attitude_builds.exs) on the two real local
+reports from the same revision. To repeat just this comparison from the
+benchmark package, run
+
+```sh
+MIX_ENV=test mix run --no-compile dev/compare_attitude_builds.exs "$out/W3-local.json" "$out/linux/W3-local.json"
+```
+
+The live integration refusal uses a probe with an injected identity. The script
+uses the same implementation difference function on the actual manifests.
 
 ## Accounting and compatibility
 
@@ -60,6 +70,9 @@ fail the run. The task monitor closes the reply stream using
 [signal ordering](https://www.erlang.org/doc/system/ref_man_processes.html#signals).
 No shutdown reply reverses a timeout. The deadline covers dispatch through
 receipt and sealing. It cannot preempt a blocked distribution call or native code.
+After timeout the lane can start another chunk while the abandoned dirty call
+still runs. The lane and payload caps then bound tracked work only. Native work
+and memory on that node can exceed those budgets.
 
 The [tests](../test/attitude_baseline_test.exs) compare 64 acquisitions locally
 and on one, two and three peers with one to four lanes, chunks of 1, 8 and 32,
@@ -107,7 +120,12 @@ Receiving lanes now verify in parallel. No profiles or histories were truncated.
 
 The host was an eight-core M1 Pro with 16 GiB, macOS arm64, OTP 29.0.5,
 Elixir 1.20.4 and Rust 1.100.0. The measured harness was `2a738a52b`.
-Both sides used the same release NIF. The reference module was compiled
+Both sides used the same release NIF. The reference held all full results
+until ordered verification. The trial releases each verified chunk. W4 local
+peak RSS fell from 913 to 545 MiB. The memory, cold and warm wall measurements
+include both that retention change and the encoding and verification changes.
+A consumer retaining all W4 histories and profiles still needs roughly 282 MB
+of payload storage on the coordinator. The reference module was compiled
 under a distinct name on the same code path to share that artifact.
 The benchmark workers did 32 days, 512 acquisitions or four histories
 apiece. All ordered same-build fingerprints matched across placements,
@@ -217,7 +235,9 @@ unassessed. Differing zero-based indexes follow.
 Keep the coarse dirty-CPU call for this trusted trial. Loss of a VM can remove
 all its lanes × chunk cases plus its assigned queue. As documented for
 [dirty NIFs](https://www.erlang.org/doc/apps/erts/erl_nif.html#dirty-nifs),
-monitors can fire while native execution continues. Choose a supervised executable
+monitors can fire while native execution continues. Reusing a timed-out lane
+can therefore exceed the native resource budget. If that budget must hold
+during cancellation, isolate the call in a supervised executable. Use one
 with a framed port protocol when cancellation must beat the longest native call,
 an abort or out-of-memory failure must spare other cases, per-case CPU or memory
 limits are required, inputs are untrusted or different native builds must coexist

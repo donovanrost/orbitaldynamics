@@ -88,6 +88,7 @@ defmodule Orbital.Bench.AttitudeBaseline do
         longnames: true,
         connection: :standard_io,
         peer_down: :continue,
+        # Inherited ERL_FLAGS affect actual scheduler counts. See dev/attitude_trial.md.
         args: [
           ~c"+S",
           ~c"4:4",
