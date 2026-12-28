@@ -6,6 +6,7 @@ mod trials;
 use super::*;
 use crate::estimator::*;
 use monitor::{Monitor, Pair};
+use orbital_attitude_control::estimator::{State, ANGLE, BIAS};
 use stats::{seeds, COUNT};
 use std::array::from_fn;
 

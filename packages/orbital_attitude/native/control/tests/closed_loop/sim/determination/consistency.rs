@@ -104,7 +104,7 @@ fn ensemble() {
                 restart = Some(k);
             }
             if o.message.valid {
-                assert!(p.now - f.fused.unwrap() <= 12 * T && o.bound_udeg <= 15000);
+                assert!(p.now - f.fused().unwrap() <= 12 * T && o.bound_udeg <= 15000);
                 if let Some(j) = restart.take() {
                     recovery.push((k - j + 1) as f64);
                 }

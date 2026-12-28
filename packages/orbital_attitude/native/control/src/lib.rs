@@ -17,6 +17,7 @@
 //! Call [Prepared::evaluate] with one reusable [Staged] slot per wheel.
 
 mod config;
+pub mod estimator;
 mod evaluate;
 pub use config::*;
 pub use evaluate::Staged;

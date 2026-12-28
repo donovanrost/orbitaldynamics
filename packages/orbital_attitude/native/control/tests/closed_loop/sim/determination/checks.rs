@@ -10,7 +10,7 @@ fn compare(a: Output, b: Output, fa: &Filter, fb: &Filter) {
     assert_eq!(a.message.valid, b.message.valid);
     assert_eq!(a.nis.map(f64::to_bits), b.nis.map(f64::to_bits));
     assert_eq!(a.bound_udeg, b.bound_udeg);
-    assert_eq!(fa.fused, fb.fused);
+    assert_eq!(fa.fused(), fb.fused());
     let bits = |s: &State, o: Output| {
         s.q.into_iter()
             .chain(s.bias)
@@ -90,7 +90,7 @@ fn timestamps_health_and_recovery() {
         let mut copy = f.clone();
         let o = copy.tick(p);
         assert_eq!(o.event, event);
-        assert_eq!(copy.fused, Some(T));
+        assert_eq!(copy.fused(), Some(T));
         assert_eq!(o.message.valid, event == Event::Old);
     }
     for q in [[0.; 4], [f64::NAN; 4], [2., 0., 0., 0.]] {
@@ -177,7 +177,9 @@ fn midpoint_kinematics() {
                     axis.map(|x| x * 0.01)
                 }
             };
-            state = state.predict(w);
+            state = state
+                .predict::<crate::estimator::Host>(w, Default::default())
+                .unwrap();
             let trunc = if mode == 1 {
                 t * 0.0002 * (std::f64::consts::TAU / 100.).powi(2) / 24.
             } else {
@@ -376,10 +378,10 @@ fn alarm_rejects_pre_fault_fixes_and_rearms() {
                 assert!(!out.message.valid);
             }
             if (2..rebuild).contains(&k) {
-                assert!(f.fused.is_none());
+                assert!(f.fused().is_none());
             }
             if k == rebuild {
-                assert_eq!(f.fused, Some(p.now));
+                assert_eq!(f.fused(), Some(p.now));
                 assert!(f.current().p[3][3] >= 1e-6);
             }
             if k == rebuild + 1 {
@@ -414,7 +416,7 @@ fn delayed_fix_at_alarm_epoch_rebuilds_and_replays() {
         assert_eq!(e.alarm, k == 2);
         if k == 3 {
             assert_eq!(out.event, Event::Accepted);
-            assert_eq!(f.fused, Some(2 * T));
+            assert_eq!(f.fused(), Some(2 * T));
             assert!(!out.message.valid);
             assert!((f.current().q[1] - 0.0005_f64.sin()).abs() < 1e-15);
         }

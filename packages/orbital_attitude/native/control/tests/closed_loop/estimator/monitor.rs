@@ -3,35 +3,20 @@ use super::*;
 use crate::policy::Wheels;
 use orbital_attitude_control::Config;
 
-pub const LIMIT: f64 = 40.13;
-
-#[derive(Clone, Copy, Default)]
-pub struct Pair {
-    pub mid: Option<Message<Vector>>,
-    pub end: Option<Message<Vector>>,
+pub use orbital_attitude_control::estimator::monitor::{Evidence, Pair, PairMonitor, LIMIT};
+fn reading(m: Option<Message<Vector>>, now: u64, age: u64) -> Option<Vector> {
+    let m = m?;
+    (m.valid
+        && now.checked_sub(m.sample) == Some(age)
+        && m.arrival == now
+        && m.value.iter().all(|v| v.abs() <= 0.05))
+    .then_some(m.value)
 }
-
-#[derive(Default)]
-pub struct Evidence {
-    pub sum: f64,
-    pub count: usize,
-    pub alarm: bool,
-}
-impl Evidence {
-    fn test(&mut self, squared: f64) {
-        self.sum += squared;
-        self.count += 1;
-        self.alarm |= squared > LIMIT;
-    }
-}
-
 #[derive(Default)]
 struct History {
     last: Option<u64>,
     rate: Vector,
     momentum: Vector,
-    pairs: usize,
-    mean: Vector,
 }
 struct Model {
     axes: [Vector; 4],
@@ -42,6 +27,7 @@ struct Model {
 #[derive(Default)]
 pub struct Monitor {
     model: Option<Model>,
+    pair: PairMonitor,
     history: History,
     waiting: bool,
 }
@@ -69,16 +55,12 @@ impl Monitor {
     }
 
     pub fn reset(&mut self) {
+        self.pair.reset();
         self.waiting = false;
         self.history = History::default();
     }
 
-    fn observe(
-        &mut self,
-        p: &Packet,
-        second: &Pair,
-        feedback: &Option<Message<Wheels>>,
-    ) -> Option<Evidence> {
+    fn observe(&mut self, p: &Packet, feedback: &Option<Message<Wheels>>) -> Option<Evidence> {
         let now = p.now;
         let h = &mut self.history;
         if !now.is_multiple_of(T) {
@@ -88,11 +70,9 @@ impl Monitor {
             *h = History::default();
         }
         let end = reading(p.end, now, 0)?;
-        let mid = if now > 0 {
-            Some(reading(p.mid, now, T / 2)?)
-        } else {
-            None
-        };
+        if now > 0 {
+            reading(p.mid, now, T / 2)?;
+        }
         let mut result = Evidence::default();
         if let Some(model) = &self.model {
             let m = feedback.as_ref()?;
@@ -120,21 +100,12 @@ impl Monitor {
                     let r = end[i] - h.rate[i] + (a[i] - h.momentum[i] + g) / model.inertia[i];
                     squared += r * r * model.weight[i];
                 }
-                result.test(squared);
+                result.sum = squared;
+                result.count = 1;
+                result.alarm = squared > LIMIT;
             }
             h.rate = end;
             h.momentum = a;
-        } else {
-            let other = reading(second.end, now, 0)?;
-            if let Some(mid) = mid {
-                h.compare(
-                    mid,
-                    reading(second.mid, now, T / 2)?,
-                    &mut result,
-                    !self.waiting,
-                );
-            }
-            h.compare(end, other, &mut result, !self.waiting);
         }
         h.last = Some(now);
         Some(result)
@@ -147,9 +118,12 @@ impl Monitor {
         second: Pair,
         feedback: Option<Message<Wheels>>,
     ) -> (Output, Evidence) {
+        if self.model.is_none() {
+            return self.pair.tick(f, p, second);
+        }
         let mut evidence = Evidence::default();
         if !self.waiting {
-            if let Some(e) = self.observe(&p, &second, &feedback) {
+            if let Some(e) = self.observe(&p, &feedback) {
                 evidence = e;
             } else {
                 self.history = History::default();
@@ -167,7 +141,7 @@ impl Monitor {
         // pre-alarm fixes while allowing replay from the alarm tick.
         let mut out = f.tick(p);
         if out.event == Event::Accepted {
-            self.observe(&p, &second, &feedback);
+            self.observe(&p, &feedback);
             self.waiting = false;
         }
         if evidence.alarm {
@@ -175,19 +149,5 @@ impl Monitor {
             debug_assert!(!out.message.valid);
         }
         (out, evidence)
-    }
-}
-
-impl History {
-    #[inline]
-    fn compare(&mut self, primary: Vector, other: Vector, result: &mut Evidence, test: bool) {
-        let innovation: Vector = from_fn(|i| primary[i] - other[i] - self.mean[i]);
-        self.pairs += 1;
-        let gain = 1. / self.pairs as f64;
-        if test && self.pairs > 1 {
-            let squared = innovation.iter().map(|x| x * x).sum::<f64>();
-            result.test(squared * (1. - gain) / (2. * RATE * RATE));
-        }
-        self.mean = from_fn(|i| self.mean[i] + gain * innovation[i]);
     }
 }

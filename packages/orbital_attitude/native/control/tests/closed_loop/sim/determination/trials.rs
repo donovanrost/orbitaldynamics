@@ -206,7 +206,7 @@ fn simulate<const SCORE: bool, const TRACE: bool>(
                     m.gap_invalid += usize::from(!o.message.valid);
                 }
                 if o.message.valid {
-                    assert!(now - filter.fused.unwrap() <= 12 * T && o.bound_udeg <= 15000);
+                    assert!(now - filter.fused().unwrap() <= 12 * T && o.bound_udeg <= 15000);
                     let err = score::pointing(o.message.value.attitude, p.q).1;
                     if k >= begin {
                         m.record.knowledge(k, gap, err, o.bound_udeg);

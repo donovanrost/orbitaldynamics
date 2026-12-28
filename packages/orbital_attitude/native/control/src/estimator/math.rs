@@ -25,7 +25,7 @@ fn symmetric(mut p: Cov) -> Cov {
     }
     p
 }
-pub fn factor<const N: usize>(mut a: Matrix<N, N>) -> Option<Matrix<N, N>> {
+pub fn factor<S: Sqrt, const N: usize>(mut a: Matrix<N, N>) -> Option<Matrix<N, N>> {
     for i in 0..N {
         for j in 0..=i {
             let mut v = a[i][j];
@@ -36,7 +36,7 @@ pub fn factor<const N: usize>(mut a: Matrix<N, N>) -> Option<Matrix<N, N>> {
                 if !(v > 0. && v.is_finite()) {
                     return None;
                 }
-                v.sqrt()
+                S::sqrt(v)
             } else {
                 v / a[j][j]
             };
@@ -67,13 +67,29 @@ pub fn product([w, x, y, z]: Quaternion, [a, b, c, d]: Quaternion) -> Quaternion
         w * d + x * c - y * b + z * a,
     ]
 }
-fn inject(q: Quaternion, v: Vector) -> Quaternion {
-    let t = dot(v, v).sqrt();
-    let (s, c) = (0.5 * t).sin_cos();
-    let [x, y, z] = v.map(|x| x * if t == 0. { 0.5 } else { s / t });
+// Alternating series through squared-angle power six, |angle| <= 1/4.
+// The first omitted term is at most (1/4)^14 / 14! before rounding.
+fn inject<S: Sqrt>(q: Quaternion, v: Vector) -> Option<Quaternion> {
+    let u = dot(v, v);
+    if !(0. ..=0.0625).contains(&u) {
+        return None;
+    }
+    let c = 1.0
+        + u * (-0.125
+            + u * (0.0026041666666666665
+                + u * (-2.170138888888889e-05
+                    + u * (9.68812003968254e-08
+                        + u * (-2.691144455467372e-10 + u * (5.096864498991235e-13))))));
+    let scale = 0.5
+        + u * (-0.020833333333333332
+            + u * (0.00026041666666666666
+                + u * (-1.5500992063492063e-06
+                    + u * (5.382288910934745e-09
+                        + u * (-1.2232474797578965e-11 + u * (1.9603324996120133e-14))))));
+    let [x, y, z] = v.map(|x| x * scale);
     let a = product(q, [c, x, y, z]);
-    let n = dot(a, a).sqrt();
-    a.map(|x| x / n)
+    let n = S::sqrt(dot(a, a));
+    Some(a.map(|x| x / n))
 }
 fn skew([x, y, z]: Vector) -> Matrix<3, 3> {
     [[0., -z, y], [z, 0., -x], [-y, x, 0.]]
@@ -83,22 +99,31 @@ fn id(i: usize, j: usize) -> f64 {
 }
 
 impl State {
-    pub fn predict(&self, mid: Vector) -> Self {
+    pub fn predict<S: Sqrt>(&self, mid: Vector, cfg: Config) -> Option<Self> {
         // Tick enforces a one-second step, so rate and rotation vector coincide numerically.
         let v = from_fn(|i| mid[i] - self.bias[i]);
         let u = dot(v, v);
         // Rodrigues and the right Jacobian. Series avoid cancellation at rest.
-        let (a, b, c) = if u < 1e-6 {
-            (
-                1. - u / 6. + u * u / 120.,
-                0.5 - u / 24. + u * u / 720.,
-                1. / 6. - u / 120. + u * u / 5040.,
-            )
-        } else {
-            let t = u.sqrt();
-            let (s, h) = t.sin_cos();
-            (s / t, (1. - h) / u, (1. - s / t) / u)
-        };
+        let q = inject::<S>(self.q, v)?;
+        let a = 1.0
+            + u * (-0.16666666666666666
+                + u * (0.008333333333333333
+                    + u * (-0.0001984126984126984
+                        + u * (2.7557319223985893e-06
+                            + u * (-2.505210838544172e-08 + u * (1.6059043836821613e-10))))));
+        let b = 0.5
+            + u * (-0.041666666666666664
+                + u * (0.001388888888888889
+                    + u * (-2.48015873015873e-05
+                        + u * (2.755731922398589e-07
+                            + u * (-2.08767569878681e-09 + u * (1.1470745597729725e-11))))));
+        let c = 0.16666666666666666
+            + u * (-0.008333333333333333
+                + u * (0.0001984126984126984
+                    + u * (-2.7557319223985893e-06
+                        + u * (2.505210838544172e-08
+                            + u * (-1.6059043836821613e-10 + u * (7.647163731819816e-13))))));
+        let walk = cfg.walk * cfg.walk;
         let k = skew(v);
         let mut f = [[0.; 6]; 3];
         let mut jr = [[0.; 3]; 3];
@@ -115,27 +140,32 @@ impl State {
         let mut p = self.p;
         for i in 0..3 {
             for j in 3..6 {
-                p[i][j] = fp[i][j];
-                p[j][i] = fp[i][j];
+                p[i][j] = fp[i][j] - id(i, j - 3) * walk * 0.5;
+                p[j][i] = p[i][j];
             }
         }
         for i in 0..3 {
             for j in 0..3 {
-                p[i][j] = dot(fp[i], f[j]) + RATE * RATE * dot(jr[i], jr[j]);
+                p[i][j] = dot(fp[i], f[j])
+                    + cfg.rate * cfg.rate * dot(jr[i], jr[j])
+                    + id(i, j) * walk / 3.;
             }
         }
-        Self {
-            q: inject(self.q, v),
+        for (i, row) in p.iter_mut().enumerate().skip(3) {
+            row[i] += walk;
+        }
+        Some(Self {
+            q,
             bias: self.bias,
             p: symmetric(p),
-        }
+        })
     }
-    pub fn update(&mut self, q: Quaternion) -> Option<f64> {
+    pub(super) fn update<S: Sqrt>(&mut self, q: Quaternion, cfg: Config) -> Option<f64> {
         let [w, x, y, z] = self.q;
         let [d, x, y, z] = product([w, -x, -y, -z], q);
         let r = [x, y, z].map(|v| if d < 0. { -2. * v } else { 2. * v });
-        let mut l = factor::<3>(from_fn(|i| {
-            from_fn(|j| self.p[i][j] + id(i, j) * ANGLE * ANGLE)
+        let mut l = factor::<S, 3>(from_fn(|i| {
+            from_fn(|j| self.p[i][j] + id(i, j) * cfg.angle[i] * cfg.angle[i])
         }))?;
         // Reuse the same three reciprocals for all seven right-hand sides.
         for (i, row) in l.iter_mut().enumerate() {
@@ -148,7 +178,7 @@ impl State {
         let gain = self.p.map(|row| solve(&l, [row[0], row[1], row[2]]));
         let dx = gain.map(|row| dot(row, r));
         let delta = [dx[0], dx[1], dx[2]];
-        self.q = inject(self.q, delta);
+        self.q = inject::<S>(self.q, delta)?;
         self.bias = from_fn(|i| self.bias[i] + dx[i + 3]);
         // Fold reset G into both Joseph factors: G - (GK)H and GK.
         let k = skew(delta);
@@ -163,10 +193,36 @@ impl State {
         let mut p = transform(&a, &self.p);
         for i in 0..6 {
             for j in 0..6 {
-                p[i][j] += ANGLE * ANGLE * dot(gk[i], gk[j]);
+                p[i][j] += (0..3)
+                    .map(|k| cfg.angle[k] * cfg.angle[k] * gk[i][k] * gk[j][k])
+                    .sum::<f64>();
             }
         }
         self.p = symmetric(p);
         Some(nis)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    struct Host;
+    impl Sqrt for Host {
+        fn sqrt(x: f64) -> f64 {
+            x.sqrt()
+        }
+    }
+    #[test]
+    fn rotation_domain() {
+        for i in 0..=4096 {
+            let t = i as f64 / 16384.;
+            let q = inject::<Host>([1., 0., 0., 0.], [t, 0., 0.]).unwrap();
+            assert!((q[0] - (t / 2.).cos()).abs() < 4e-16 && (q[1] - (t / 2.).sin()).abs() < 2e-16);
+        }
+        for x in [0.25_f64.next_up(), f64::NAN, f64::INFINITY] {
+            assert!(State::default()
+                .predict::<Host>([x, 0., 0.], Config::default())
+                .is_none());
+        }
     }
 }

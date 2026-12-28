@@ -8,13 +8,7 @@ pub fn seconds(ns: u64) -> f64 {
     ns as f64 / T as f64
 }
 
-#[derive(Clone, Copy, Debug)]
-pub struct Message<V> {
-    pub sample: u64,
-    pub arrival: u64,
-    pub valid: bool,
-    pub value: V,
-}
+pub use orbital_attitude_control::estimator::Message;
 #[derive(Clone, Copy, Debug)]
 pub struct Input {
     pub now: u64,
