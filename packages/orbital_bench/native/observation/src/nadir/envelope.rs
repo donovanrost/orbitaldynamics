@@ -610,3 +610,4 @@ fn stencil(pv: &[State], i: usize, h: usize) -> [V; 4] {
         scale(stencil(second(h), second(2 * h), 16.), 1. / h as f64),
     ]
 }
+pub(crate) mod moving_field;

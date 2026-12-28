@@ -1,5 +1,11 @@
 //! Independent flow, frame derivatives and continuous containment checks.
 use super::*;
+use nav::{Perturbation, gravity::Cache};
+#[derive(Clone, Copy, Default)]
+pub(super) struct Flow<'a> {
+    pub cache: Cache<'a>,
+    pub elapsed: f64,
+}
 type Pv = [V; 2];
 
 fn field(r: V) -> V {
@@ -12,25 +18,34 @@ fn field(r: V) -> V {
 
 // Classical RK4 at 1/8 s, restarting from the supplied state. No
 // navigation predictor or gravity gradient in this calculation.
-fn flow(y: Pv, h: f64) -> Pv {
-    let slope = |[r, v]: Pv| [v, field(r)];
-    let advance = |k: Pv, dt: f64| from_fn(|i| add(y[i], scale(k[i], dt)));
-    let a = slope(y);
-    let b = slope(advance(a, h / 2.));
-    let c = slope(advance(b, h / 2.));
-    let d = slope(advance(c, h));
-    advance(
-        from_fn(|i| add(add(a[i], d[i]), scale(add(b[i], c[i]), 2.))),
-        h / 6.,
-    )
-}
-fn frame([r, v]: Pv) -> Truth {
-    // Jerk affects angular acceleration only. This oracle uses the rate.
-    Truth::new([r, v, field(r), [0.; 3]])
+impl Flow<'_> {
+    fn step(self, y: Pv, h: f64) -> Pv {
+        let slope = |[r, v]: Pv, t| [v, self.cache.add(self.elapsed + t, field(r))];
+        let advance = |k: Pv, dt: f64| from_fn(|i| add(y[i], scale(k[i], dt)));
+        let a = slope(y, 0.);
+        let b = slope(advance(a, h / 2.), h / 2.);
+        let c = slope(advance(b, h / 2.), h / 2.);
+        let d = slope(advance(c, h), h);
+        advance(
+            from_fn(|i| add(add(a[i], d[i]), scale(add(b[i], c[i]), 2.))),
+            h / 6.,
+        )
+    }
+    fn frame(self, [r, v]: Pv) -> Truth {
+        // Jerk affects angular acceleration only. This oracle uses the rate.
+        Truth::new([r, v, self.cache.add(self.elapsed, field(r)), [0.; 3]])
+    }
 }
 impl Score {
     pub(super) fn reset(&mut self, start: Pv, end: Reference) {
-        let fine = frame((0..8).fold(start, |x, _| flow(x, 0.125)));
+        self.reset_flow(start, end, Flow::default())
+    }
+    pub(super) fn reset_flow(&mut self, mut start: Pv, end: Reference, mut flow: Flow) {
+        for _ in 0..8 {
+            start = flow.step(start, 0.125);
+            flow.elapsed += 0.125
+        }
+        let fine = flow.frame(start);
         let error = [
             norm(rotation(axes(end), fine.rtn)),
             difference(end.rate, fine.rate),
@@ -48,17 +63,22 @@ pub(super) struct Window {
     pub terms: V,
 }
 #[derive(Clone, Copy)]
-struct Point {
+struct Point<'a> {
+    flow: Flow<'a>,
+    physical: Option<f64>,
     p: Plant,
     reference: Pv,
     ideal: Pv,
     time: f64,
 }
-impl Point {
+impl Point<'_> {
     fn advance(mut self, u: [f64; 4], dt: f64) -> Self {
         self.p.advance(&Array, u, dt, 1, f64::sqrt, |_, _, _| {});
-        self.reference = flow(self.reference, dt);
-        self.ideal = flow(self.ideal, dt);
+        self.reference = self.flow.step(self.reference, dt);
+        self.flow.elapsed += dt;
+        if self.physical.is_none() {
+            self.ideal = Flow::default().step(self.ideal, dt);
+        }
         self.time += dt;
         self
     }
@@ -73,7 +93,33 @@ impl Window {
         reference: Pv,
         ideal: &Truth,
     ) -> bool {
+        self.enclose(score, k, p, u, (reference, Flow::default()), ideal)
+    }
+    pub(super) fn enclose(
+        self,
+        score: &mut Score,
+        k: usize,
+        p: Plant,
+        u: [f64; 4],
+        (reference, flow): (Pv, Flow),
+        ideal: &Truth,
+    ) -> bool {
+        // Full-force truth is never advanced with the navigation force model.
+        // Enclose the entire second from the independent initial axes and rate.
+        let physical = (!flow.cache.is_baseline()).then(|| {
+            let actual = axes(Reference {
+                attitude: p.q,
+                rate: p.rate,
+                acceleration: [0.; 3],
+            });
+            let theta = norm(rotation(actual, ideal.rtn)) * MICRO;
+            let rate = difference(rotate(p.q, p.rate), ideal.rate) * MICRO;
+            let dt = if k == self.start + 10 { 0. } else { 1. };
+            theta + dt * (rate + dt * (norm([u[0], u[1], u[2] + u[3]]) * MICRO / 5. + 11.) / 2.)
+        });
         let mut x = Point {
+            physical,
+            flow,
             p,
             reference,
             ideal: [
@@ -104,19 +150,22 @@ impl Window {
         });
         let rate = rotate(p.q, p.rate);
         let relative = |pv| {
-            let target = frame(pv);
+            let target = x.flow.frame(pv);
             [
                 norm(rotation(actual, target.rtn)) * MICRO,
                 difference(rate, target.rate) * MICRO,
             ]
         };
         let [theta, v] = relative(x.reference);
-        let [ape, speed] = relative(x.ideal);
+
         // Achieved torque and the independently checked total momentum,
         // plus reference acceleration. No control law or proposed growth here.
         let acc = norm([u[0], u[1], u[2] + u[3]]) * MICRO / 5. + 11.;
         let upper = theta + dt * (v + dt * acc / 2.);
-        let physical = ape + dt * (speed + dt * acc / 2.);
+        let physical = x.physical.unwrap_or_else(|| {
+            let [ape, speed] = relative(x.ideal);
+            ape + dt * (speed + dt * acc / 2.)
+        });
         if upper > e + t * (w + t * a / 2.) || v + dt * acc > w + t * a || physical >= 50000. {
             if depth == 0 {
                 return false;

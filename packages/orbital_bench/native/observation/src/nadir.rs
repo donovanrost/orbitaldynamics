@@ -152,6 +152,49 @@ pub(super) mod envelope;
 mod score;
 use score::Window;
 
+fn stand_in(k: usize, p: &Plant, rng: &mut Random) -> Tick {
+    let estimate = control::Estimate {
+        attitude: product(p.q, small((rng.draw() * 30. + 10.) / MICRO)),
+        body_rate: p.rate.map(|v| v + rng.draw() * 1e-7),
+    };
+    let [x, y, z, u] = p.h;
+    tick(k, estimate, [x, y, z + 1e-7, u - 1e-7])
+}
+fn assessment(k: usize) -> Option<shadow::Frame> {
+    match k {
+        300 => Some(PLAN[8..8 + shadow::SIZE].try_into().unwrap()),
+        360 => Some(PLAN[8 + shadow::SIZE..].try_into().unwrap()),
+        _ => None,
+    }
+}
+impl Score {
+    fn physical(
+        &mut self,
+        p: &Plant,
+        estimate: control::Estimate,
+        cmd: Command,
+        (cone, radius): (V, f64),
+    ) -> f64 {
+        let [x, y, z, u] = p.h;
+        let wheels = cmd.limited;
+        let a = norm([wheels[0], wheels[1], wheels[2] + wheels[3]]) / 5.;
+        let ake = angle(p.q, estimate.attitude) * MICRO;
+        assert!(ake <= 50. && difference(p.rate, estimate.body_rate) * MICRO <= 10.);
+        self.knowledge = self.knowledge.max(ake);
+        let h = norm(add(scale(p.rate, 5.), [x, y, z + u]));
+        assert!(h <= 1e-6);
+        self.gyro = self.gyro.max(norm(p.rate) * h * MICRO / 5.);
+        for (i, v) in wheels.iter().enumerate() {
+            self.torque = self.torque.max(v.abs());
+            self.momentum = self.momentum.max(p.h[i].abs());
+            let c = cmd.clips[i];
+            self.clips += usize::from(c.rating || c.envelope || c.momentum);
+            self.stops += usize::from(p.h[i].abs() >= 0.2);
+        }
+        difference(rotate(p.q, [0., 0., 1.]), cone) - radius - norm(p.rate) - a / 2.
+    }
+}
+
 fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
     let (mut input, prior, fixes) = inputs(seed, case);
     let mut output = Vec::with_capacity(90000);
@@ -174,22 +217,13 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
     let mut previous = None;
     for k in 0..=END {
         let now = k as u64 * SECOND;
-        let estimate = control::Estimate {
-            attitude: product(p.q, small((rng.draw() * 30. + 10.) / MICRO)),
-            body_rate: p.rate.map(|v| v + rng.draw() * 1e-7),
-        };
-        let [x, y, z, u] = p.h;
-        let t = tick(k, estimate, [x, y, z + 1e-7, u - 1e-7]);
+        let t = stand_in(k, &p, &mut rng);
         let before = input.len();
         store(&mut input, &t);
         assert!(input.len() - before <= 512);
         let join = k > 0 && k.is_multiple_of(60);
         let fix = (join && case.receives(k)).then(|| &fixes[k / 60 - 1]);
-        let mut frame: Option<shadow::Frame> = match k {
-            300 => Some(PLAN[8..8 + shadow::SIZE].try_into().unwrap()),
-            360 => Some(PLAN[8 + shadow::SIZE..].try_into().unwrap()),
-            _ => None,
-        };
+        let mut frame = assessment(k);
         let last = sim.navigator().estimate().unwrap().orbit.last_accepted;
         let left = if k >= acquire && join && nominal && refused.is_none() {
             Some(sim.plan().reference(sim.navigator(), now).unwrap())
@@ -243,24 +277,9 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
                 }
             );
         }
-        let cmd = s.output.command;
-        let wheels = cmd.limited;
-        let a = norm([wheels[0], wheels[1], wheels[2] + wheels[3]]) / 5.;
-        let ake = angle(p.q, estimate.attitude) * MICRO;
-        assert!(ake <= 50. && difference(p.rate, estimate.body_rate) * MICRO <= 10.);
-        score.knowledge = score.knowledge.max(ake);
-        let h = norm(add(scale(p.rate, 5.), [x, y, z + u]));
-        assert!(h <= 1e-6);
-        score.gyro = score.gyro.max(norm(p.rate) * h * MICRO / 5.);
-        for (i, v) in wheels.iter().enumerate() {
-            score.torque = score.torque.max(v.abs());
-            score.momentum = score.momentum.max(p.h[i].abs());
-            let c = cmd.clips[i];
-            score.clips += usize::from(c.rating || c.envelope || c.momentum);
-            score.stops += usize::from(p.h[i].abs() >= 0.2);
-        }
+        let wheels = s.output.command.limited;
         let (cone, radius) = sim.plan().cone();
-        let clear = difference(rotate(p.q, [0., 0., 1.]), cone) - radius - norm(p.rate) - a / 2.;
+        let clear = score.physical(&p, t.estimate, s.output.command, (cone, radius));
         minimum = minimum.min(clear);
         if k >= 360 {
             eligible &= clear > 0.
@@ -420,6 +439,7 @@ pub fn grid(dir: Option<&str>) {
         convergence::study();
     }
     representatives(dir);
+    envelope::moving_field::representatives(dir, &[]);
 }
 
 fn representatives(dir: Option<&str>) {

@@ -548,6 +548,13 @@ fn main() {
     if arg == "counters" {
         return measurement::check();
     }
+    #[cfg(feature = "recording-latency")]
+    if arg == "field-latency" {
+        return nadir::envelope::moving_field::latency();
+    }
+    if arg == "field" {
+        return nadir::envelope::moving_field::run();
+    }
     if arg == "receiver" {
         return nadir::envelope::run();
     }

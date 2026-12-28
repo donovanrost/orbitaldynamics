@@ -168,6 +168,7 @@ impl<S: nav::Sqrt> Plan<S> {
     pub fn new(prior: &nav::Prior, case: Case) -> Result<Self, Refusal> {
         Self::build(prior, case, nav::Navigator::<S>::gnss_minute(), false)
     }
+    #[inline(never)]
     fn build(
         prior: &nav::Prior,
         case: Case,
@@ -464,7 +465,21 @@ impl<S: nav::Sqrt, N: Source<S>> Walk<S, N> {
     ) -> Result<Sample, IntegrationError> {
         // The same-tick correction must not qualify its own acquisition.
         let short = input.now == self.plan.acquisition && self.short();
+        // Recheck the prediction against the cleared plan before replacing
+        // its cache. Only the post-update reference reaches control.
+        let left_failure = if self.plan.field
+            && !short
+            && input.now >= self.plan.acquisition
+            && input.now.is_multiple_of(MINUTE)
+        {
+            self.plan.reference(self.navigator(), input.now).err()
+        } else {
+            None
+        };
         let navigation = self.sim.navigate(input, fix, false)?;
+        if let Some(reason) = left_failure {
+            self.plan.refused.get_or_insert(reason);
+        }
         if navigation.is_some() && !self.sim.orbit.bounded() {
             self.plan.refused.get_or_insert(Refusal::Domain);
         }

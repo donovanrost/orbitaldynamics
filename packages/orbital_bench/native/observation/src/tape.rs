@@ -62,7 +62,7 @@ pub struct Tape {
     pub ticks: Vec<Tick>,
 }
 
-fn take<const N: usize>(r: &mut &[u8]) -> io::Result<[u8; N]> {
+pub(crate) fn take<const N: usize>(r: &mut &[u8]) -> io::Result<[u8; N]> {
     let mut x = [0; N];
     r.read_exact(&mut x)?;
     Ok(x)
@@ -70,7 +70,7 @@ fn take<const N: usize>(r: &mut &[u8]) -> io::Result<[u8; N]> {
 fn word(r: &mut &[u8]) -> io::Result<u64> {
     Ok(u64::from_le_bytes(take(r)?))
 }
-fn floats<const N: usize>(r: &mut &[u8]) -> io::Result<[f64; N]> {
+pub(crate) fn floats<const N: usize>(r: &mut &[u8]) -> io::Result<[f64; N]> {
     let mut xs = [0.; N];
     for x in &mut xs {
         *x = f64::from_bits(word(r)?)
@@ -490,6 +490,16 @@ pub fn moving_row(bytes: &mut Vec<u8>, s: &moving::Sample) {
 }
 
 pub fn moving_replay(input: &[u8]) -> io::Result<Vec<u8>> {
+    if input.starts_with(FIELD) {
+        let mut terms = [nav::gravity::Term::default(); TERMS];
+        let recording = FieldTape::decode(input, &mut terms)?;
+        let mut walk = recording.start().map_err(|_| InvalidData)?;
+        let mut out = Vec::with_capacity(90000);
+        recording
+            .drive(&mut walk, |s| moving_row(&mut out, s))
+            .map_err(|_| InvalidData)?;
+        return Ok(out);
+    }
     let (&id, b) = input
         .strip_prefix(MOVING)
         .and_then(|b| b.split_first())
@@ -502,4 +512,119 @@ pub fn moving_replay(input: &[u8]) -> io::Result<Vec<u8>> {
     let mut out = Vec::with_capacity(90000);
     moving_walk(&tape, case, |s| moving_row(&mut out, &s)).map_err(|_| InvalidData)?;
     Ok(out)
+}
+
+// Field record, followed by the standard scenario-relative observation body.
+// The first measurement replaces the prior. Its factor words are reserved zero.
+pub const FIELD: &[u8] = b"NDR\x02\x01\x10\x10";
+pub const TERMS: usize = 153;
+pub struct FieldTape<'a> {
+    pub field: nav::gravity::Field<'a>,
+    pub model: nav::correlated::Receiver,
+    pub case: moving::Case,
+    pub tape: Tape,
+}
+
+impl<'a> FieldTape<'a> {
+    pub fn decode(input: &[u8], storage: &'a mut [nav::gravity::Term]) -> io::Result<Self> {
+        let mut r = input.strip_prefix(FIELD).ok_or(InvalidData)?;
+        let case = *moving::CASES
+            .get(take::<1>(&mut r)?[0] as usize)
+            .ok_or(InvalidData)?;
+        let omitted = take::<1>(&mut r)?[0];
+        if omitted & !63 != 0 {
+            return Err(InvalidData.into());
+        }
+        let origin = word(&mut r)? as i64;
+        let axes = [floats(&mut r)?, floats(&mut r)?, floats(&mut r)?];
+        let [gm, radius] = floats(&mut r)?;
+        let mut pairs = [[0.; 2]; TERMS];
+        for pair in &mut pairs {
+            *pair = floats(&mut r)?;
+        }
+        let field =
+            nav::gravity::Field::prepare::<Host>(16, 16, gm, radius, origin, axes, &pairs, storage)
+                .ok_or(InvalidData)?;
+        let model = nav::correlated::Receiver {
+            white: floats(&mut r)?,
+            stationary: floats(&mut r)?,
+            rho: f64::from_bits(word(&mut r)?),
+        };
+        let mut tape = Tape::decode(r, Case::Nominal)?;
+        if origin.checked_add(31 * nav::MINUTE).is_none()
+            || tape.epoch.0.0 != origin
+            || tape.precision != Precision::Like
+            || tape.prior.tag != origin
+            || tape.prior.last_accepted != origin
+            || tape.prior.factor != [0.; 21]
+        {
+            return Err(InvalidData.into());
+        }
+        // Each assessment must fit the fixed plan, itself shorter than
+        // field support. Check the inclusive endpoint without wrapping.
+        for (frame, second) in tape.frames.iter().zip([300, 360]) {
+            use shadow::layout::{DURATION, HI};
+            let at = |i: usize| u64::from_le_bytes(frame[i..i + 8].try_into().unwrap());
+            if at(HI) != second * SECOND
+                || at(DURATION) != 10 * SECOND
+                || at(HI)
+                    .checked_add(at(DURATION))
+                    .is_none_or(|end| end > END as u64 * SECOND)
+            {
+                return Err(InvalidData.into());
+            }
+        }
+        for (i, fix) in tape.fixes.iter_mut().enumerate() {
+            let (tag, value) = fix.ok_or(InvalidData)?;
+            if tag != origin + (i as i64 + 1) * nav::MINUTE || !value.iter().all(|x| x.is_finite())
+            {
+                return Err(InvalidData.into());
+            }
+            if omitted & (1 << i) != 0 {
+                *fix = None
+            }
+        }
+        Ok(Self {
+            field,
+            model,
+            case,
+            tape,
+        })
+    }
+    pub fn start(&self) -> Result<moving::FieldWalk<'_, Host>, IntegrationError> {
+        moving::FieldWalk::field(
+            self.tape.prior.tag,
+            self.tape.prior.state,
+            self.model,
+            &self.field,
+            self.case,
+        )
+    }
+    pub fn measurement(&self, k: usize) -> Option<&nav::State> {
+        if k == 0 || !k.is_multiple_of(60) {
+            return None;
+        }
+        self.tape.fixes[k / 60 - 1].as_ref().map(|x| &x.1)
+    }
+    #[inline(never)]
+    pub fn drive(
+        &self,
+        walk: &mut moving::FieldWalk<'_, Host>,
+        mut emit: impl FnMut(&moving::Sample),
+    ) -> Result<(), IntegrationError> {
+        for (k, tick) in self.tape.ticks.iter().enumerate() {
+            let mut request = match k {
+                300 => Some(self.tape.frames[0]),
+                360 => Some(self.tape.frames[1]),
+                _ => None,
+            };
+            // Borrow the payload in place. Moving it through ? copies a full
+            // observation row twice on the measured host.
+            match &walk.step(tick, self.measurement(k), request.as_mut()) {
+                Ok(sample) => emit(sample),
+                Err(error) => return Err(*error),
+            }
+        }
+        Ok(())
+    }
 }
