@@ -19,12 +19,17 @@ fn main() {
         plan[8..8 + shadow::SIZE].try_into().unwrap(),
         plan[8 + shadow::SIZE..].try_into().unwrap(),
     ];
+    let mut late = None;
     if let Some(path) = std::env::var_os("NADIR_INPUT") {
+        let path = std::path::PathBuf::from(path);
+        let bytes = std::fs::read(path.with_file_name("nadir-7.in")).unwrap();
+        assert!(bytes.starts_with(MOVING) && bytes[MOVING.len()] == moving::Case::Late as u8);
+        late = Some(Tape::decode(&bytes[MOVING.len() + 1..], Case::Nominal).unwrap());
         let bytes = std::fs::read(path).unwrap();
         assert!(bytes.starts_with(MOVING) && bytes[MOVING.len()] == 0);
         t = Tape::decode(&bytes[MOVING.len() + 1..], Case::Nominal).unwrap();
     }
-    nadir(&t, || {
+    nadir(&t, late.as_ref().unwrap_or(&t), || {
         black_box(&base)
             .walk(|_, o| {
                 black_box(o);
@@ -33,9 +38,15 @@ fn main() {
     });
 }
 
-fn nadir(t: &Tape, baseline: impl Fn() + Copy) {
+fn nadir(early: &Tape, t: &Tape, baseline: impl Fn() + Copy) {
+    let control = || {
+        moving_walk(black_box(early), moving::Case::Nominal, |s| {
+            black_box(s);
+        })
+        .unwrap()
+    };
     let walk = || {
-        moving_walk(black_box(t), moving::Case::Nominal, |s| {
+        moving_walk(black_box(t), moving::Case::Late, |s| {
             black_box(s);
         })
         .unwrap()
@@ -54,7 +65,7 @@ fn nadir(t: &Tape, baseline: impl Fn() + Copy) {
         "moving state {}, inclusive {storage}, zero allocations",
         size_of::<moving::Walk<Host>>()
     );
-    let mut sim = moving::Walk::<Host>::new(&t.prior, moving::Case::Nominal).unwrap();
+    let mut sim = moving::Walk::<Host>::new(&t.prior, moving::Case::Late).unwrap();
     for k in 0..=360 {
         sim.step(&t.ticks[k], t.fix(k).as_ref(), None).unwrap();
     }
@@ -81,20 +92,22 @@ fn nadir(t: &Tape, baseline: impl Fn() + Copy) {
     }
     for _ in 0..100 {
         walk();
+        control();
         baseline();
         query();
         reference();
     }
     for round in 0..7 {
-        let (fixed, moving) = if round % 2 == 0 {
-            (median(baseline), median(walk))
+        let (fixed, early_ns, moving) = if round % 2 == 0 {
+            (median(baseline), median(control), median(walk))
         } else {
             let m = median(walk);
-            (median(baseline), m)
+            let e = median(control);
+            (median(baseline), e, m)
         };
         let mut times = [0; 128];
         for ns in &mut times {
-            let mut w = moving::Walk::<Host>::new(&t.prior, moving::Case::Nominal).unwrap();
+            let mut w = moving::Walk::<Host>::new(&t.prior, moving::Case::Late).unwrap();
             for k in 0..360 {
                 w.step(&t.ticks[k], t.fix(k).as_ref(), None).unwrap();
             }
@@ -107,8 +120,9 @@ fn nadir(t: &Tape, baseline: impl Fn() + Copy) {
         }
         times.sort_unstable();
         println!(
-            "moving fixed/walk {:.2}/{:.2} ns/tick, query/query+guidance {:.2}/{:.2} ns, assessment tick {} ns",
+            "moving fixed/early/late {:.2}/{:.2}/{:.2} ns/tick, query/query+guidance {:.2}/{:.2} ns, assessment tick {} ns",
             fixed as f64 / 371.,
+            early_ns as f64 / 371.,
             moving as f64 / 371.,
             median(query) as f64 / 10.,
             median(reference) as f64 / 10.,

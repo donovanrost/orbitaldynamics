@@ -270,8 +270,13 @@ defmodule Orbital.Bench.ObservationReplayTest do
   end
 
   defp moving(pools, dir) do
+    moving(pools, dir, 0..6, "nadir")
+    moving(pools, dir, 7..12, "convergence")
+  end
+
+  defp moving(pools, dir, ids, name) do
     rows =
-      for id <- 0..6 do
+      for id <- ids do
         path = Path.join(dir, "nadir-#{id}")
         input = File.read!(path <> ".in")
         expected = File.read!(path <> ".out")
@@ -295,9 +300,9 @@ defmodule Orbital.Bench.ObservationReplayTest do
           assert ShadowStudy.ground(row) == if(second == 300, do: "defer", else: "execute")
 
           assert outcome ==
-                   if(second == 360 and id == 0,
+                   if(second == 360 and id in [0, 7, 11],
                      do: 2,
-                     else: if(id == 6 and second == 360, do: 0, else: 1)
+                     else: if(id in [6, 12] and second == 360, do: 0, else: 1)
                    )
 
           if outcome == 2, do: assert(margin > 0)
@@ -310,7 +315,7 @@ defmodule Orbital.Bench.ObservationReplayTest do
         Enum.join([id | hashes], " ") <> "\n"
       end
 
-    path = Path.join(@fixture, "nadir.sha256")
+    path = Path.join(@fixture, name <> ".sha256")
     if System.get_env("UPDATE_NADIR") == "1", do: File.write!(path, rows)
     assert File.read!(path) == IO.iodata_to_binary(rows)
   end

@@ -6,7 +6,6 @@ use tag::{Scenario, ScenarioEpoch};
 
 const DEG: f64 = core::f64::consts::PI / 180.;
 const MICRO: f64 = DEG / 1e6;
-const ACQUIRE: u64 = 120 * SECOND;
 const LAST: u64 = END as u64 * SECOND;
 const MINUTE: u64 = 60 * SECOND;
 const TRACKING_LIMIT: u64 = 45_000;
@@ -23,8 +22,14 @@ pub enum Case {
     Rate,
     Cone,
     Outage,
+    Late,
+    EarlyGate,
+    MissingFirst,
+    RejectedSecond,
+    MissingAtJoin,
+    LateOutage,
 }
-pub const CASES: [Case; 7] = [
+pub const CASES: [Case; 13] = [
     Case::Nominal,
     Case::Acquisition,
     Case::Correction,
@@ -32,7 +37,35 @@ pub const CASES: [Case; 7] = [
     Case::Rate,
     Case::Cone,
     Case::Outage,
+    Case::Late,
+    Case::EarlyGate,
+    Case::MissingFirst,
+    Case::RejectedSecond,
+    Case::MissingAtJoin,
+    Case::LateOutage,
 ];
+
+impl Case {
+    pub fn acquisition(self) -> usize {
+        match self {
+            Self::Late
+            | Self::MissingFirst
+            | Self::RejectedSecond
+            | Self::MissingAtJoin
+            | Self::LateOutage => 180,
+            _ => 120,
+        }
+    }
+
+    pub fn receives(self, second: usize) -> bool {
+        match self {
+            Self::Outage | Self::LateOutage => false,
+            Self::MissingFirst => second != 60,
+            Self::MissingAtJoin => second != 180,
+            _ => true,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
@@ -44,9 +77,12 @@ pub enum Refusal {
     Join,
     Limit,
     Reference,
+    Unconverged,
 }
 
 pub struct Plan<S> {
+    acquisition: u64,
+    gated: bool,
     table: Table<S>,
     cleared: [(V, V); 5],
     epoch: ScenarioEpoch,
@@ -114,6 +150,7 @@ impl<S: nav::Sqrt> Plan<S> {
         let mut start = *prior;
         let mut cleared = [([0.; 3], [0.; 3]); 5];
         let mut endpoint = None;
+        let acquisition = case.acquisition() as u64 * SECOND;
         // Restart each independent planning segment from the previous prediction.
         // These geometric predictions never refresh the live navigation tag.
         for minute in 1..=6 {
@@ -123,7 +160,7 @@ impl<S: nav::Sqrt> Plan<S> {
             if minute >= 2 {
                 cleared[minute as usize - 2] = (o.r, o.v);
             }
-            if minute == 2 {
+            if t == acquisition {
                 endpoint =
                     Some(nadir::<S>(Scenario(t), Some(&o), ID).map_err(|_| Refusal::Reference)?);
             }
@@ -176,7 +213,7 @@ impl<S: nav::Sqrt> Plan<S> {
             Header {
                 version: 1,
                 frame: 1,
-                times: [0, MINUTE, ACQUIRE, LAST],
+                times: [0, acquisition - MINUTE, acquisition, LAST],
                 clearance: [0, LAST],
                 mount: ID,
                 hold,
@@ -194,6 +231,8 @@ impl<S: nav::Sqrt> Plan<S> {
             ([1., 0., 0.], 10. * DEG)
         };
         Ok(Self {
+            acquisition,
+            gated: acquisition == 3 * MINUTE || case == Case::EarlyGate,
             table,
             cleared,
             epoch,
@@ -224,7 +263,7 @@ impl<S: nav::Sqrt> Plan<S> {
         if t > LAST {
             return Err(Refusal::Reference);
         }
-        let o = if t >= ACQUIRE {
+        let o = if t >= self.acquisition {
             let o = orbit(n, self.epoch, t)?;
             if !domain::<S>(&o) {
                 return Err(Refusal::Domain);
@@ -244,7 +283,7 @@ impl<S: nav::Sqrt> Plan<S> {
             .sample(Scenario(t), o.as_ref())
             .row
             .map_err(|_| Refusal::Reference)?;
-        if t == ACQUIRE {
+        if t == self.acquisition {
             let left = self.table.phase(4, 60.).ok_or(Refusal::Join)?;
             if distance::<S>(left.attitude, row.attitude) > 0.01 * DEG
                 || norm::<S>(sub(left.rate, row.rate)) > 5. * MICRO
@@ -252,14 +291,14 @@ impl<S: nav::Sqrt> Plan<S> {
                 return Err(Refusal::Join);
             }
         }
-        if t >= ACQUIRE
+        if t >= self.acquisition
             && (norm::<S>(row.rate) > 0.0014 || norm::<S>(row.acceleration) > 10. * MICRO)
         {
             return Err(Refusal::Limit);
         }
-        let travel = if t == LAST || t < MINUTE {
+        let travel = if t == LAST || t < self.acquisition - MINUTE {
             0.
-        } else if t < ACQUIRE {
+        } else if t < self.acquisition {
             DEG
         } else {
             0.0014
@@ -310,7 +349,7 @@ impl<S: nav::Sqrt> Walk<S> {
             return None;
         }
         let end = t.now.checked_add(word(DURATION))?;
-        if !collection(t.now, end) {
+        if !collection(self.plan.acquisition, t.now, end) {
             return None;
         }
         for now in (t.now..=end).step_by(SECOND as usize) {
@@ -327,7 +366,14 @@ impl<S: nav::Sqrt> Walk<S> {
         fix: Option<&nav::Fix>,
         frame: Option<&mut shadow::Frame>,
     ) -> Result<Sample, IntegrationError> {
+        // The same-tick correction must not qualify its own acquisition.
+        let short = input.now == self.plan.acquisition
+            && self.plan.gated
+            && self.navigator().estimate().unwrap().accepted < 2;
         let navigation = self.sim.navigate(input, fix, false)?;
+        if short {
+            self.plan.refused.get_or_insert(Refusal::Unconverged);
+        }
         let mut t = *input;
         let reference = self.plan.reference(&self.sim.orbit, t.now);
         match reference {
@@ -404,8 +450,8 @@ fn envelope<S: nav::Sqrt>(t: &Tick) -> Option<[u64; 3]> {
     Some([e, speed, a])
 }
 
-fn collection(start: u64, end: u64) -> bool {
-    start >= ACQUIRE && end <= LAST && start / MINUTE == end / MINUTE
+fn collection(acquisition: u64, start: u64, end: u64) -> bool {
+    start >= acquisition && end <= LAST && start / MINUTE == end / MINUTE
 }
 
 #[cfg(test)]
@@ -421,11 +467,11 @@ mod tests {
     }
     #[test]
     fn no_future_join_or_uncovered_endpoint() {
-        assert!(collection(300 * SECOND, 310 * SECOND));
-        assert!(collection(360 * SECOND, LAST));
-        assert!(!collection(350 * SECOND, 360 * SECOND));
-        assert!(!collection(351 * SECOND, 361 * SECOND));
-        assert!(!collection(361 * SECOND, LAST + 1));
+        assert!(collection(3 * MINUTE, 300 * SECOND, 310 * SECOND));
+        assert!(collection(3 * MINUTE, 360 * SECOND, LAST));
+        assert!(!collection(3 * MINUTE, 350 * SECOND, 360 * SECOND));
+        assert!(!collection(3 * MINUTE, 351 * SECOND, 361 * SECOND));
+        assert!(!collection(3 * MINUTE, 361 * SECOND, LAST + 1));
     }
 
     #[test]

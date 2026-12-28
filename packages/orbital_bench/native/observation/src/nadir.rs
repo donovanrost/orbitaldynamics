@@ -20,7 +20,36 @@ fn truth(k: usize) -> [V; 4] {
     from_fn(|_| from_fn(|_| f64::from_le_bytes(*row.next().unwrap())))
 }
 
-fn inputs(seed: u64, case: Case) -> (Vec<u8>, nav::Prior, Vec<nav::Fix>) {
+fn receiver<const N: usize>(seed: u64) -> (nav::Prior, [nav::Fix; N]) {
+    let gps = i64::from_le_bytes(PLAN[..8].try_into().unwrap());
+    let mut rng = Random(seed);
+    let mut sample = |k| {
+        let pv = truth(k);
+        from_fn(|j| pv[j / 3][j % 3] + rng.normal() * SIGMA[j])
+    };
+    let mut factor = [0.; 21];
+    let mut covariance = [[0.; 6]; 6];
+    for (i, s) in SIGMA.iter().enumerate() {
+        factor[i * (i + 3) / 2] = *s;
+        covariance[i][i] = s * s;
+    }
+    let prior = nav::Prior {
+        tag: gps,
+        last_accepted: gps,
+        state: sample(0),
+        factor,
+    };
+    (
+        prior,
+        from_fn(|i| nav::Fix {
+            tag: gps + (i as i64 + 1) * nav::MINUTE,
+            value: sample((i + 1) * 60),
+            covariance,
+        }),
+    )
+}
+
+fn inputs(seed: u64, case: Case) -> (Vec<u8>, nav::Prior, [nav::Fix; 6]) {
     let gps = i64::from_le_bytes(PLAN[..8].try_into().unwrap());
     let mut b = Vec::with_capacity(120000);
     b.extend(MOVING);
@@ -28,39 +57,16 @@ fn inputs(seed: u64, case: Case) -> (Vec<u8>, nav::Prior, Vec<nav::Fix>) {
     b.extend(HEADER);
     b.extend(SECOND.to_le_bytes());
     b.extend(gps.to_le_bytes());
-    let mut rng = Random(seed);
-    let mut factor = [0.; 21];
-    for (i, s) in SIGMA.iter().enumerate() {
-        factor[i * (i + 3) / 2] = *s;
+    let (prior, mut fixes) = receiver::<6>(seed);
+    if case == Case::RejectedSecond {
+        fixes[1].value[0] += 1.;
     }
-    let mut prior = nav::Prior {
-        tag: gps,
-        last_accepted: gps,
-        state: [0.; 6],
-        factor,
-    };
-    let mut fixes = Vec::new();
-    for i in 0..=6 {
-        let pv = truth(i * 60);
-        let value = from_fn(|j| pv[j / 3][j % 3] + rng.normal() * SIGMA[j]);
-        let tag = gps + i as i64 * nav::MINUTE;
-        b.extend(tag.to_le_bytes());
-        if i == 0 {
-            prior.state = value;
-            b.extend(tag.to_le_bytes());
-            doubles(&mut b, value.into_iter().chain(factor));
-        } else {
-            doubles(&mut b, value);
-            let mut covariance = [[0.; 6]; 6];
-            for (j, s) in SIGMA.iter().enumerate() {
-                covariance[j][j] = s * s
-            }
-            fixes.push(nav::Fix {
-                tag,
-                value,
-                covariance,
-            });
-        }
+    b.extend(prior.tag.to_le_bytes());
+    b.extend(prior.last_accepted.to_le_bytes());
+    doubles(&mut b, prior.state.into_iter().chain(prior.factor));
+    for fix in &fixes {
+        b.extend(fix.tag.to_le_bytes());
+        doubles(&mut b, fix.value);
     }
     b.extend(&PLAN[8..]);
     b.push(Precision::Like as u8);
@@ -69,6 +75,9 @@ fn inputs(seed: u64, case: Case) -> (Vec<u8>, nav::Prior, Vec<nav::Fix>) {
 
 #[derive(Debug, Default)]
 struct Score {
+    rows: [usize; 2],
+    refused: usize,
+    gated_fixes: usize,
     errors: V,
     supplied_accel: f64,
     true_accel: f64,
@@ -105,23 +114,21 @@ impl Score {
         row: Reference,
         ideal: &Truth,
     ) {
-        let errors = [
-            norm(rotation(axes(row), ideal.rtn)),
-            difference(row.rate, ideal.rate),
-            difference(row.acceleration, ideal.accel),
-        ];
+        self.rows[side] += 1;
+        let errors = errors(row, ideal);
         for (i, x) in errors.into_iter().enumerate() {
-            self.errors[i] = self.errors[i].max(x * MICRO);
+            assert!(x.is_finite());
+            self.errors[i] = self.errors[i].max(x);
             let group = if side == 0 {
                 &mut self.supplied
             } else {
                 &mut self.left
             };
-            group[i] = group[i].max(x * MICRO);
-            if x * MICRO > [5000., 1., 0.1][i] {
+            group[i] = group[i].max(x);
+            if x > LIMITS[i] {
                 println!(
                     "exceed seed={seed} k={k} age={age} side={side} component={i} value={}",
-                    x * MICRO
+                    x
                 );
                 self.misses[i] += 1;
                 self.first.get_or_insert((seed, k));
@@ -130,6 +137,17 @@ impl Score {
     }
 }
 
+const LIMITS: V = [5000., 1., 0.1];
+fn errors(row: Reference, ideal: &Truth) -> V {
+    [
+        norm(rotation(axes(row), ideal.rtn)),
+        difference(row.rate, ideal.rate),
+        difference(row.acceleration, ideal.accel),
+    ]
+    .map(|x| x * MICRO)
+}
+
+mod convergence;
 mod score;
 use score::Window;
 
@@ -145,8 +163,10 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
     let mut rng = Random(seed + 10000);
     let mut window = None;
     let mut refused = None;
-    let nominal = case == Case::Nominal;
-    let mut settled = 120;
+    let mut accepted_before = 0;
+    let nominal = matches!(case, Case::Nominal | Case::Late | Case::MissingAtJoin);
+    let acquire = case.acquisition();
+    let mut settled = acquire;
     let mut eligible = true;
     let mut execute = false;
     let mut minimum = f64::INFINITY;
@@ -163,21 +183,56 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
         store(&mut input, &t);
         assert!(input.len() - before <= 512);
         let join = k > 0 && k.is_multiple_of(60);
-        let fix = (join && case != Case::Outage).then(|| &fixes[k / 60 - 1]);
+        let fix = (join && case.receives(k)).then(|| &fixes[k / 60 - 1]);
         let mut frame: Option<shadow::Frame> = match k {
             300 => Some(PLAN[8..8 + shadow::SIZE].try_into().unwrap()),
             360 => Some(PLAN[8 + shadow::SIZE..].try_into().unwrap()),
             _ => None,
         };
         let last = sim.navigator().estimate().unwrap().orbit.last_accepted;
-        let left = if k >= 120 && join && nominal {
+        let left = if k >= acquire && join && nominal && refused.is_none() {
             Some(sim.plan().reference(sim.navigator(), now).unwrap())
         } else {
             None
         };
         let s = sim.step(&t, fix, frame.as_mut()).unwrap();
         moving_row(&mut output, &s);
-        if nominal {
+        if join {
+            let status = s.output.navigation.unwrap().0.status;
+            if k < acquire && status == nav::Status::Accepted {
+                accepted_before += 1;
+            }
+            if status == nav::Status::InnovationGate {
+                score.gated_fixes += 1;
+                if nominal {
+                    println!("innovation gate {case:?} seed={seed} k={k}");
+                }
+            }
+            match (case, k) {
+                (Case::RejectedSecond, 120) => assert_eq!(status, nav::Status::InnovationGate),
+                (Case::LateOutage, 360) => assert_eq!(status, nav::Status::Expired),
+                (Case::MissingAtJoin, 180) => {
+                    assert_eq!(status, nav::Status::Missing);
+                    let actual = s.reference.unwrap();
+                    let expected = left.unwrap();
+                    assert_eq!(
+                        actual.attitude.map(f64::to_bits),
+                        expected.attitude.map(f64::to_bits)
+                    );
+                    assert_eq!(
+                        actual.rate.map(f64::to_bits),
+                        expected.rate.map(f64::to_bits)
+                    );
+                    assert_eq!(
+                        actual.acceleration.map(f64::to_bits),
+                        expected.acceleration.map(f64::to_bits)
+                    );
+                }
+                _ => (),
+            }
+        }
+        let active = nominal && s.reference.is_ok();
+        if active {
             assert_eq!(
                 s.output.mode,
                 if k == END {
@@ -216,14 +271,18 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
                     assert_eq!(d.outcome, shadow::Outcome::Defer);
                 }
             }
+            if refused.is_some() {
+                assert_ne!(d.unknown & 4, 0);
+                assert!(s.evidence.is_none());
+            }
             if k == 360 {
                 execute = d.outcome == shadow::Outcome::Execute;
-                if !nominal {
+                if !active {
                     assert_ne!(d.unknown & 4, 0);
                     assert!(!execute)
                 }
             }
-            if nominal {
+            if active {
                 // The same two resource traces apply to every seed. The
                 // independent ground replay checks their complete inputs.
                 assert_eq!(d.unknown, 0);
@@ -238,21 +297,20 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
         }
         match s.reference {
             Err(reason) => {
-                assert!(!nominal, "{seed} {k} {reason:?}");
                 assert_eq!(wheels, [0.; 4]);
                 assert_eq!(s.output.mode, Mode::Suppressed);
                 assert_eq!(refused.get_or_insert((k, reason)).1, reason);
             }
             Ok(r) => {
-                if k >= 60 {
+                if k >= acquire - 60 {
                     let err = angle(p.q, r.attitude) * MICRO;
-                    let i = usize::from(k >= 120);
+                    let i = usize::from(k >= acquire);
                     score.peak[i] = score.peak[i].max(err);
-                    if k >= 120 && err >= 45000. {
+                    if k >= acquire && err >= 45000. {
                         settled = k + 1
                     }
                 }
-                if k >= 120 && nominal {
+                if k >= acquire && nominal {
                     let ideal = Truth::new(truth(k));
                     score.supplied_accel = score.supplied_accel.max(norm(r.acceleration) * MICRO);
                     score.true_accel = score.true_accel.max(norm(ideal.accel) * MICRO);
@@ -314,7 +372,10 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
     assert_eq!(
         refused,
         match case {
-            Case::Nominal => None,
+            Case::Nominal | Case::MissingAtJoin => None,
+            Case::Late => (accepted_before < 2).then_some((acquire, Refusal::Unconverged)),
+            Case::EarlyGate | Case::MissingFirst | Case::RejectedSecond | Case::LateOutage =>
+                Some((acquire, Refusal::Unconverged)),
             Case::Acquisition => Some((120, Refusal::Clearance)),
             Case::Correction => Some((360, Refusal::Clearance)),
             Case::Pose | Case::Rate => Some((120, Refusal::Join)),
@@ -330,7 +391,12 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
                 .min(minimum),
         );
         assert!(minimum > 0.);
-        score.settled = score.settled.max(settled);
+        if refused.is_some() {
+            score.refused += 1;
+            println!("refused seed={seed} {refused:?}");
+        } else {
+            score.settled = score.settled.max(settled);
+        }
         score.eligible += eligible as usize;
         score.execute += execute as usize;
         assert!(!execute || eligible, "permissive seed {seed}");
@@ -349,35 +415,25 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
 }
 
 pub fn grid(dir: Option<&str>) {
-    let mut score = Score::default();
-    for seed in 0..if dir.is_some() { 1 } else { 256 } {
-        run(seed, Case::Nominal, &mut score, dir);
-    }
-    println!("{score:?}");
-    assert_eq!(score.unresolved, 0);
-    assert!(score.eligible > 0);
     if dir.is_none() {
-        let n = score.eligible as f64;
-        let p = score.execute as f64 / n;
-        let z = 1.959963984540054;
-        let lower = (p + z * z / (2. * n) - z * ((p * (1. - p) + z * z / (4. * n)) / n).sqrt())
-            / (1. + z * z / n);
-        println!(
-            "Wilson lower {lower:.6}, numerical screens pass={}",
-            lower >= 0.95 && score.first.is_none()
-        );
-        assert!(lower >= 0.95);
+        convergence::study();
     }
-    for case in moving::CASES.into_iter().skip(1) {
-        run(0, case, &mut Score::default(), dir)
+    representatives(dir);
+}
+
+fn representatives(dir: Option<&str>) {
+    for case in moving::CASES {
+        let mut score = Score::default();
+        run(0, case, &mut score, dir);
+        if matches!(case, Case::MissingAtJoin | Case::Late) {
+            assert_eq!((score.execute, score.unresolved, score.first), (1, 0, None));
+        }
     }
 }
 
 #[test]
 fn regenerated_moving_cases() {
-    for case in moving::CASES {
-        run(0, case, &mut Score::default(), None)
-    }
+    representatives(None);
 }
 
 #[test]

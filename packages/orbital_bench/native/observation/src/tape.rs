@@ -464,7 +464,7 @@ fn drive_moving(
             360 => Some(t.frames[1]),
             _ => None,
         };
-        let fix = t.fix(k).filter(|_| case != moving::Case::Outage);
+        let fix = t.fix(k).filter(|_| case.receives(k));
         emit(walk.step(tick, fix.as_ref(), request.as_mut())?);
     }
     Ok(())
