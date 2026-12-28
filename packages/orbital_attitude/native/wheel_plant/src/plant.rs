@@ -50,6 +50,7 @@ impl Plant {
         dt: f64,
         steps: usize,
         sqrt: impl Fn(f64) -> f64 + Copy,
+        load: impl Fn(f64, Quaternion, Vector) -> Vector,
     ) {
         let stored = project(cfg, self.h);
         let j = cfg.inertia();
@@ -62,7 +63,8 @@ impl Plant {
                 x * h[1] - y * h[0],
             ];
             let dq = product(q, [0., x, y, z]).map(|v| v * 0.5);
-            let dw: Vector = from_fn(|i| (reaction[i] - gyro[i]) / j[i]);
+            let external = load(t, q, w);
+            let dw: Vector = from_fn(|i| (reaction[i] - gyro[i] + external[i]) / j[i]);
             (dq, dw)
         };
         let step = dt / steps as f64;
@@ -93,12 +95,30 @@ impl Plant {
     pub fn advance(
         &mut self,
         cfg: &impl Geometry,
+        u: Wheels,
+        duration: f64,
+        steps: usize,
+        sqrt: impl Fn(f64) -> f64 + Copy,
+        observe: impl FnMut(Wheels, Vector, f64),
+    ) {
+        self.loaded(cfg, u, duration, steps, sqrt, observe, |_, _, _| [0.; 3])
+    }
+
+    /// As in advance, with external body torque in N m at each RK stage.
+    /// Elapsed seconds start at zero and continue across wheel stops.
+    /// Intermediate quaternions are RK states, not normalized samples.
+    #[allow(clippy::too_many_arguments)]
+    pub fn loaded(
+        &mut self,
+        cfg: &impl Geometry,
         mut u: Wheels,
         mut remaining: f64,
         steps: usize,
         sqrt: impl Fn(f64) -> f64 + Copy,
         mut observe: impl FnMut(Wheels, Vector, f64),
+        load: impl Fn(f64, Quaternion, Vector) -> Vector,
     ) {
+        let mut elapsed = 0.;
         assert!(steps > 0);
         // Each interior breakpoint retires at least one wheel, even when
         // multiple stops coincide or a wheel starts exactly at capacity.
@@ -113,7 +133,10 @@ impl Plant {
             if dt > 0. {
                 let reaction = project(cfg, u.map(|x| -x)).map(|x| x + 0.);
                 observe(u, reaction, dt);
-                self.segment(cfg, reaction, dt, steps, sqrt);
+                self.segment(cfg, reaction, dt, steps, sqrt, |t, q, w| {
+                    load(elapsed + t, q, w)
+                });
+                elapsed += dt;
             }
             for i in 0..4 {
                 let cap = cfg.capacity(i);
@@ -126,5 +149,42 @@ impl Plant {
             }
             remaining -= dt;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    struct Axial;
+    impl Geometry for Axial {
+        fn inertia(&self) -> Vector {
+            [4., 5., 6.]
+        }
+        fn axis(&self, _: usize) -> Vector {
+            [1., 0., 0.]
+        }
+        fn capacity(&self, _: usize) -> f64 {
+            0.2
+        }
+    }
+    #[test]
+    fn ramp_continues_across_stops() {
+        let mut p = Plant {
+            q: [1., 0., 0., 0.],
+            rate: [0.; 3],
+            h: [0.195, 0.19, 0., 0.],
+        };
+        let mut segments = 0;
+        p.loaded(
+            &Axial,
+            [0.02, 0.02, 0., 0.],
+            1.,
+            4,
+            f64::sqrt,
+            |_, _, _| segments += 1,
+            |t, _, _| [0.04 * t, 0., 0.],
+        );
+        assert_eq!(segments, 3);
+        assert!((4. * p.rate[0] - (0.02 - 0.015)).abs() < 1e-15);
     }
 }
