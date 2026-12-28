@@ -55,10 +55,14 @@ def export(data, out):
                     writer.writerow([*key, *row.values()])
 
 
-def check(data, other):
+def check(data, other, continuous=False):
     assert data.keys() == other.keys()
     differences = 0
     for key, row in data.items():
+        if continuous:
+            for field, v in row.items():
+                w = other[key][field]
+                assert abs(v-w) <= 1e-9 + 1e-10*abs(v), (key, field, v, w)
         if key[0] == "cal":
             counts = [k for k in row if k == "n" or k.startswith("within_")]
         elif key[0] == "cell":
@@ -122,11 +126,16 @@ def brackets(rows, out):
 
 def main():
     data = read(argv[1])
-    if len(argv) == 4:
-        check(data, read(argv[3]))
+    reduced = "--mandatory" in argv
+    comparison = [arg for arg in argv[3:] if arg != "--mandatory"]
+    if comparison:
+        [path] = comparison
+        check(data, read(path), continuous=reduced)
     out = Path(argv[2])
     out.mkdir(exist_ok=True)
     grid = set(cells) | {(5, v, f, t, 0) for v in (80, 100) for f, t in profiles}
+    if reduced:
+        grid = set(mandatory)
     rows = {}
     for name, i, cell in product("WOGM", range(4), sorted(grid)):
         source = "W" if name == "M" and cell[2] == 0 else name
@@ -143,7 +152,14 @@ def main():
         if name != "W" or not t:
             assert max(means) <= 6.216592
     export(data, out)
-    brackets(rows, out)
+    if reduced:
+        with (out / "decisions.csv").open("w", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow([*KEY.split(), "passed"])
+            for (name, i, *cell), r in sorted(rows.items()):
+                writer.writerow([name, i, *cell, passed(r)])
+    else:
+        brackets(rows, out)
     for name in "WOGM":
         accepted = [c for c in mandatory if all(passed(rows[name, i, *c]) for i in range(4))]
         print(name, "all-arc mandatory passes", accepted)

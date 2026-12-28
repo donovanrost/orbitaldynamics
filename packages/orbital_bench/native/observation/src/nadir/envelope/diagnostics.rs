@@ -47,7 +47,8 @@ pub(super) fn challenges(model: Model, truth: &[Truth], c: Cell) {
             if k == acquisition {
                 refused = n.nav().estimate().unwrap().accepted < 2;
             }
-            let left = (case == 3 && k == 3).then(|| n.reference(180));
+            let left =
+                ((case == 3 && k == 3) || (case == 2 && k == 2)).then(|| n.reference(60 * k));
             let report = n.step(k, fix, &mut s);
             if case == 2 && k == 2 {
                 assert_eq!(report.status, Status::InnovationGate);
@@ -56,16 +57,20 @@ pub(super) fn challenges(model: Model, truth: &[Truth], c: Cell) {
                 assert_eq!(report.status, Status::Expired);
             }
             if let Some(before) = left {
-                let after = n.reference(180);
+                let after = n.reference(k * 60);
                 assert_eq!(
                     before.attitude.map(f64::to_bits),
                     after.attitude.map(f64::to_bits)
                 );
-                assert_eq!(before.rate.map(f64::to_bits), after.rate.map(f64::to_bits));
-                assert_eq!(
-                    before.acceleration.map(f64::to_bits),
-                    after.acceleration.map(f64::to_bits)
-                );
+                if model.cache.is_baseline() {
+                    assert_eq!(before.rate.map(f64::to_bits), after.rate.map(f64::to_bits));
+                    assert_eq!(
+                        before.acceleration.map(f64::to_bits),
+                        after.acceleration.map(f64::to_bits)
+                    );
+                }
+                assert!(difference(before.rate, after.rate) * MICRO <= 0.01);
+                assert!(difference(before.acceleration, after.acceleration) * MICRO <= 0.001);
             }
         }
         assert_eq!(refused, case != 3);

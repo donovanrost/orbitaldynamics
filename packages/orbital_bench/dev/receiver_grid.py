@@ -14,7 +14,9 @@ for f, t in profiles:
     cells.extend((5, 5, f, t, d) for d in (2, 10))
 
 if __name__ == "__main__":
-    if len(argv) > 1:
+    if argv[1:] == ["mandatory"]:
+        cells = mandatory
+    elif len(argv) > 1:
         cells = [(5, int(argv[1]), f, t, 0) for f, t in profiles]
     for cell, i, model in product(dict.fromkeys(cells), range(4), "WOGM"):
         if model != "M" or cell[2]:  # Matched white is W by construction.

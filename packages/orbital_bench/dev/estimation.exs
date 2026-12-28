@@ -319,6 +319,10 @@ case System.argv() do
   ["fleet"] ->
     EstimationBench.fleet()
 
+  ["terms", dir] ->
+    Code.require_file("receiver_truth.exs", __DIR__)
+    apply(ReceiverTruth, :terms, [dir])
+
   ["receiver", dir] ->
     Code.require_file("receiver_truth.exs", __DIR__)
     apply(ReceiverTruth, :generate, [dir])

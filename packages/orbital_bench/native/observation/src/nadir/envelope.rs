@@ -1,6 +1,8 @@
 //! Paired offline receiver trials. Ground PV enters only synthesis and scoring.
 use super::*;
 mod diagnostics;
+mod forces;
+use nav::gravity::{Cache, Term};
 use nav::{
     MINUTE, State, Status,
     correlated::{Augmented, Receiver, Workspace},
@@ -25,19 +27,7 @@ fn arc(dir: &Path, index: usize) -> Vec<Truth> {
     let mut floor = Vec::new();
     let rows = (4..=1804)
         .map(|i| {
-            let row = |h: usize| {
-                let v = |j: usize| from_fn(|k| pv[j][3 + k]);
-                let diff = |d| geometry::sub(v(i + d), v(i - d));
-                let second =
-                    |d| geometry::sub(geometry::sub(v(i + d), v(i)), geometry::sub(v(i), v(i - d)));
-                let stencil = |x, y, c| scale(geometry::sub(scale(x, c), y), 1. / (12. * h as f64));
-                [
-                    from_fn(|k| pv[i][k]),
-                    v(i),
-                    stencil(diff(h), diff(2 * h), 8.),
-                    scale(stencil(second(h), second(2 * h), 16.), 1. / h as f64),
-                ]
-            };
+            let row = |h| stencil(&pv, i, h);
             let raw = row(1);
             floor.push(diagnostics::field_error(raw));
             let (x, y) = (Truth::new(raw), Truth::new(row(2)));
@@ -111,11 +101,12 @@ impl Cell {
     }
 }
 #[derive(Clone, Copy)]
-struct Model {
+struct Model<'a> {
+    cache: Cache<'a>,
     sigma: [f64; 2],
     gm: Option<Receiver>,
 }
-impl Model {
+impl<'a> Model<'a> {
     fn new(c: Cell, name: &str) -> Self {
         let d = |r: f64| (1. + r) / (1. - r);
         let (lo, hi) = (d((-1_f64).exp()), d((-1_f64 / 15.).exp()));
@@ -139,18 +130,18 @@ impl Model {
             "W" | "M" => None,
             _ => unreachable!(),
         };
-        Self { sigma, gm }
+        Self {
+            sigma,
+            gm,
+            cache: Cache::default(),
+        }
     }
-    fn start(self, k: usize, z: State, edit: bool) -> Filter {
+    fn start(self, k: usize, z: State, edit: bool) -> Filter<'a> {
         let tag = k as i64 * MINUTE;
         if let Some(g) = self.gm {
-            return Filter::Bias(Augmented::new(tag, z, g, edit).unwrap());
+            return Filter::Bias(Augmented::configured(tag, z, g, edit, self.cache).unwrap());
         }
-        let mut n = if edit {
-            nav::Navigator::gnss_minute()
-        } else {
-            nav::Navigator::gnss_minute_unedited()
-        };
+        let mut n = nav::Navigator::candidate(self.cache, edit);
         let mut factor = [0.; 21];
         let mut covariance = [[0.; 6]; 6];
         for i in 0..6 {
@@ -176,12 +167,12 @@ struct Work {
 }
 #[derive(Clone, Copy)]
 #[allow(clippy::large_enum_variant)] // Copy the causal state at a branch without heap allocation.
-enum Filter {
-    White(nav::Navigator<Host>, nav::Matrix),
-    Bias(Augmented<Host>),
+enum Filter<'a> {
+    White(nav::Navigator<Host, Cache<'a>>, nav::Matrix),
+    Bias(Augmented<Host, Cache<'a>>),
 }
-impl Filter {
-    fn nav(&self) -> &nav::Navigator<Host> {
+impl<'a> Filter<'a> {
+    fn nav(&self) -> &nav::Navigator<Host, Cache<'a>> {
         match self {
             Self::White(n, _) => n,
             Self::Bias(n) => n.navigator(),
@@ -267,8 +258,24 @@ fn values(v: &[f64]) -> String {
 pub fn run() {
     let args: Vec<_> = std::env::args().collect();
     let dir = Path::new(&args[2]);
+    if args.get(3).map(String::as_str) == Some("forces") {
+        return forces::score(dir);
+    }
     let arcs: Vec<_> = (0..4).map(|i| arc(dir, i)).collect();
-    for truth in &arcs {
+    let mut storage = [[Term::default(); 231]; 4];
+    let fields: Vec<_> = storage
+        .iter_mut()
+        .enumerate()
+        .filter_map(|(i, terms)| {
+            let degree = args.get(4)?.parse::<usize>().unwrap();
+            Some(forces::square(dir, i, degree, terms))
+        })
+        .collect();
+    let configured = |i: usize, c, name: &str| Model {
+        cache: fields.get(i).map(Cache::new).unwrap_or_default(),
+        ..Model::new(c, name)
+    };
+    for (i, truth) in arcs.iter().enumerate() {
         for name in ["W", "O", "G", "M"] {
             let c = Cell {
                 p: 5,
@@ -277,7 +284,7 @@ pub fn run() {
                 t: 900,
                 drop: 0,
             };
-            diagnostics::challenges(Model::new(c, name), truth, c);
+            diagnostics::challenges(configured(i, c, name), truth, c);
         }
     }
     let control = read(&dir.join("control"));
@@ -307,7 +314,7 @@ pub fn run() {
         let name = words.next().unwrap();
         let [i, p, v, f, t, drop]: [u32; 6] = from_fn(|_| words.next().unwrap().parse().unwrap());
         let c = Cell { p, v, f, t, drop };
-        let model = Model::new(c, name);
+        let model = configured(i as usize, c, name);
         let truth = &arcs[i as usize];
         let mut s = Work::default();
         let mut cal: [Calibration; 7] = from_fn(|_| Calibration::default());
@@ -371,9 +378,9 @@ struct Calibration {
     inside: [[usize; 6]; 2],
 }
 impl Calibration {
-    fn add(&mut self, p: nav::Prior, ideal: &Truth) {
+    fn add(&mut self, p: nav::Prior, ideal: &Truth, cache: Cache<'_>) {
         let residual = |state| {
-            let mut n = nav::Navigator::<Host>::gnss_minute();
+            let mut n = nav::Navigator::<Host>::candidate(cache, true);
             n.initialize(&nav::Prior { state, ..p }).unwrap();
             let q = n.kinematics(p.tag).unwrap();
             let t = Scenario(p.tag as u64);
@@ -453,7 +460,7 @@ fn acquisition(
         let late = errors(n.reference(180), &truth[180]);
         l.add(seed, late);
         assert_eq!(n.step(3, None, s).status, Status::Missing);
-        cal.add(n.prior(), &truth[180]);
+        cal.add(n.prior(), &truth[180], model.cache);
         let mut restart = model.start(1, z[1].unwrap(), true);
         if restart.step(2, z[2], s).status != Status::Accepted {
             continue;
@@ -559,7 +566,7 @@ fn long(model: Model, c: Cell, truth: &[Truth], s: &mut Work, cal: &mut [Calibra
             if age > 0 {
                 assert_eq!(last.step(k, None, s).status, Status::Missing);
             }
-            bin.add(last.prior(), &truth[k * 60]);
+            bin.add(last.prior(), &truth[k * 60], model.cache);
             for t in 60 * k..=60 * k + if age == 5 { 0 } else { 59 } {
                 observe(&last, t, truth, &mut peak, &mut first[1]);
             }
@@ -589,4 +596,17 @@ fn long(model: Model, c: Cell, truth: &[Truth], s: &mut Work, cal: &mut [Calibra
         outage.report(1000),
         values(&rms.map(|x| (x / coasted as f64).sqrt()))
     )
+}
+
+fn stencil(pv: &[State], i: usize, h: usize) -> [V; 4] {
+    let v = |j: usize| from_fn(|k| pv[j][3 + k]);
+    let diff = |d| geometry::sub(v(i + d), v(i - d));
+    let second = |d| geometry::sub(geometry::sub(v(i + d), v(i)), geometry::sub(v(i), v(i - d)));
+    let stencil = |x, y, c| scale(geometry::sub(scale(x, c), y), 1. / (12. * h as f64));
+    [
+        from_fn(|k| pv[i][k]),
+        v(i),
+        stencil(diff(h), diff(2 * h), 8.),
+        scale(stencil(second(h), second(2 * h), 16.), 1. / h as f64),
+    ]
 }

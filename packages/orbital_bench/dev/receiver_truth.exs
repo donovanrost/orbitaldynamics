@@ -5,6 +5,11 @@ defmodule ReceiverTruth do
 
   @field "../orbital_evidence/priv/validation/external_truth/orekit_13_1_7_gravity_field/goce20.gfc"
 
+  def terms(dir) do
+    Code.require_file("force_terms.exs", __DIR__)
+    apply(ForceTerms, :generate, [dir, @field])
+  end
+
   def generate(dir) do
     scenarios = [
       {400, 53.13010235415598, 0, 0},
