@@ -106,3 +106,15 @@ Release screens are 1 µs/tick, 2 ms per replay, zero portable allocations,
 the grid and 10 cases/s per placement. Report frames and ETF bytes.
 Investigate axial increases over 15 ns/tick. Compare the existing closed
 loop before and after in ABBA order, requiring no slowdown beyond spread.
+
+## Frozen pilot selection
+
+The undisturbed grid selected **45° with 70% positive X preload** for
+margin. Peak fractions ranged from 0.955508 to 0.955615 (median 0.955565).
+Every seed avoided stops, settled by 82 s and preserved both recommendations.
+The next qualifying median was 0.942893 at 60° and 60%. At 30° and 80%
+even the minimum exceeded 0.97. Only **60° with 80% positive X preload**
+hit capacity in 64/64 trials. At 45° and 80% it was 63/64 and at 60°
+and 70% it was 58/64. All other cells avoided stops. No extension.
+For this geometry the X load can peak before braking. Use the registered
+fallback when the within-episode maximum is too early.
