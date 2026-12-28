@@ -102,6 +102,8 @@ To admit a member, identify its owning package and document the path edges and
 layer review. Keep Rustler, hardware, clocks, mutable global state, scheduling and
 worker pools outside. Require locked offline host builds and tests at its declared
 minimum, the pinned lint and documentation checks, and compatible root profiles.
+State the numerical profile, review implementations of non-basic math functions
+and demonstrate the promised [reproducibility](feature_set/shared_rust_and_flight.md#numerical-identity).
 Review the empty dependency allowlist before adding any dependency. Registry
 dependencies need a reproducible offline source plan. Update members, exclusions,
 the root lock, this table, TestPlan's owners and external inputs, and selection

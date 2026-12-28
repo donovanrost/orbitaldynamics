@@ -1,5 +1,7 @@
 # Propagating a spacecraft attitude
 
+See the [pilot review](../../docs/feature_set/shared_rust_pilot_review.md) for build compatibility and the tested ground rollback.
+
 Mix builds the Rust kernel with Rust 1.91 or newer. A run covers a positive duration in seconds. Use an Earth J2000 or GCRF frame and a continuous interval in one epoch scale. Split UTC runs at leap seconds. The orbit and guidance sources must match the initial frame, centre and time scale. All data comes from the caller or local providers.
 
 See the [tracking baseline](docs/dynamics_baseline.md) for replay fixtures, independent checks and performance budgets.

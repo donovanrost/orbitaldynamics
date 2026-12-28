@@ -1,5 +1,7 @@
 # Attitude tracking baseline
 
+The [pilot review](../../../docs/feature_set/shared_rust_pilot_review.md) applies these budgets and repeats the ground rollback.
+
 Use this reference before changing the controller or its adapter. It covers the public
 [ground propagation path](../DYNAMICS.md) through the dirty-CPU NIF. No target timing,
 fault recovery or flight suitability follows from a loopback run.

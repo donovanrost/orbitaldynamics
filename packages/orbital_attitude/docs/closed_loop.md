@@ -1,5 +1,7 @@
 # Closed-loop attitude trial
 
+The [pilot review](../../../docs/feature_set/shared_rust_pilot_review.md) limits follow-up to separate simulations of estimate prediction and stopped-wheel recovery.
+
 The [integration test](../native/control/tests/closed_loop.rs) drives the
 [portable step](tick_contract.md) from simulated estimates and wheel feedback.
 With ideal measurements it reproduces direct tracking bit for bit on the same

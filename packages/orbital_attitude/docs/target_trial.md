@@ -1,5 +1,7 @@
 # Bounded attitude target trial
 
+The [pilot review](../../../docs/feature_set/shared_rust_pilot_review.md) leaves hardware timing and physical deadline recovery open.
+
 ## Choices before measurement
 
 Use one release Rust build per [QEMU board](https://www.qemu.org/docs/master/system/arm/mps2.html).

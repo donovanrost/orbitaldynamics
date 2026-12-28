@@ -1,5 +1,7 @@
 # Orbital.Attitude
 
+The [pilot review](../../docs/feature_set/shared_rust_pilot_review.md) records where shared tracking has been verified.
+
 Use one profile to answer where a spacecraft points, how fast it turns and
 what a body-mounted instrument sees. Quaternions are active Hamilton
 `{w,x,y,z}` rotations from **body to inertial**. Angular velocity and angular

@@ -1,5 +1,7 @@
 # Portable attitude sample contract
 
+See the [pilot review](../../../docs/feature_set/shared_rust_pilot_review.md) for the limits of bitwise agreement across callers.
+
 The [control crate](../native/control/src/lib.rs) validates a configuration and
 evaluates one sample without a simulator. The [ground adapter](../native/dynamics/src/control.rs)
 validates the model once per active run and borrows each decoded torque curve.

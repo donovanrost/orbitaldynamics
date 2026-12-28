@@ -1,15 +1,36 @@
 # Shared Rust algorithms for distributed ground planning and flight research
 
-**Accepted product direction. Pilot proposed.** Ground planning must continue to run
-locally and across BEAM workers. A standalone research target should execute the same
-selected guidance, navigation and control (GNC) algorithms without a BEAM, network
-connection or ground service. The first decision to test is whether sharing one
-attitude controller meets both needs at an acceptable cost.
+**Pilot decision — proceed within the tested envelope.** Keep the shared attitude
+controller in ground propagation, standalone replay and isolated target research.
+Elixir/OTP continues to own local and distributed execution. The
+[pilot review](shared_rust_pilot_review.md) records the measurements, failed
+cases and tested ground rollback.
+
+The local adapter met its paired budgets. Matching builds agreed across BEAM
+placements on one host. Individual full-history memory budgets remain open for
+the coordinator and both workers. Two emulated builds reproduced the recorded
+outputs. Hardware timing remains unknown. Simulation exposed pointing loss
+with aging estimates and unreliable recovery at wheel capacity. Keep the
+measurement policy experimental. No operational use follows from this decision.
 
 Use the [GitHub tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+label%3Aepic+%22Share+portable+Rust+GNC%22+in%3Atitle)
 for dependencies, progress and review evidence. Keep durable decisions here.
-Start with the baseline issue. A change to a boundary below needs a documented
-rationale, compatibility impact, verification plan and rollback path.
+A boundary change needs a documented rationale, compatibility impact, verification
+plan and rollback path.
+
+## Numerical identity
+
+Require exact scientific results within a build. Reject mismatched workers and
+retain checkpoint compatibility checks. End-to-end bitwise identity between
+ground builds is unnecessary for this use. Compare different math profiles
+under the [frozen tolerances](../../packages/orbital_attitude/docs/dynamics_baseline.md#comparisons)
+with exact discrete outcomes. A tolerance comparison never authorizes mixing builds.
+
+For identical prepared inputs and operation order, require bitwise control
+outputs under binary64, round to nearest with ties to even, gradual underflow
+and separate multiplies and adds. Review other profiles explicitly before use
+and declare continuous bounds in advance. Neither `no_std` nor a dependency-free
+build establishes equivalence. See the [cross-build evidence](shared_rust_pilot_review.md#numerical-identity).
 
 ## Scope and ownership
 
@@ -26,7 +47,7 @@ only affect a simulation. Preserve the [V4 activation gate](v4_activation_gate_d
 No product rename, universal rewrite, mandatory embedded profile for ground code,
 or change to the supported planner entry points follows from this decision.
 
-## Current seams and proposed extraction
+## Current implementation
 
 - [Trajectory](../../packages/orbital_astro/native/trajectory/Cargo.toml) and its
   [Rustler adapter](../../packages/orbital_astro/native/trajectory_nif/Cargo.toml)
@@ -38,8 +59,8 @@ or change to the supported planner entry points follows from this decision.
   See the [compatibility and rollback evidence](../../packages/orbital_attitude/docs/dynamics_baseline.md#ground-adapter).
 - [Studies](../../packages/orbital_studies/README.md) distributes propagation via
   task supervisors. [Checkpoint checks](../../packages/orbital_studies/lib/orbital/studies/runner.ex)
-  restrict resume to local supported modes. The attitude pilot needs its own
-  distributed exercise. Existing study support alone cannot demonstrate it.
+  restrict resume to local supported modes. The [attitude trial](../../packages/orbital_bench/dev/attitude_trial.md)
+  exercises independent scenarios separately.
 
 The [portable sample contract](../../packages/orbital_attitude/docs/tick_contract.md)
 stays under the attitude package as the first [root Cargo workspace member](../rust.md).
@@ -107,7 +128,7 @@ records placement, failure accounting, resource budgets and isolation criteria.
 | [Distributed trial](../../packages/orbital_bench/dev/attitude_trial.md) | Compare identical cases locally and on at least two distinct BEAM worker nodes. Vary chunk size, concurrency and completion order. Inject worker loss and build mismatch. Report throughput, peak per-node and aggregate memory, transfer volume and tail latency against baseline. |
 | [Closed loop](../../packages/orbital_attitude/docs/closed_loop.md) | Replace direct truth with timestamped simulated measurements. Inject delayed, missing, stale and invalid samples and actuator clipping. Verify deterministic status, command suppression under the declared invalid-input policy and replay from the recorded inputs. |
 | [Target trial](../../packages/orbital_attitude/docs/target_trial.md) | Select a representative processor, math profile, tick period and resource budgets with rationale. Cross-build and exercise the bounded path. Separate host, emulator and measured hardware results. Report timing distribution, worst observed latency, stack, static memory and missed deadlines. |
-| Exit review | Require all preceding evidence. Publish the tested envelope, unresolved risks and a proceed, revise or stop decision. Keep the ground path available if the target trial fails. |
+| [Exit review](shared_rust_pilot_review.md) | Require all preceding evidence. Publish the tested envelope, unresolved risks and a proceed, revise or stop decision. Keep the ground path available if the target trial fails. |
 
 After extraction, the distributed, closed-loop and target trials can proceed in
 parallel. Require exact scenario accounting, discrete decisions and error classes.
@@ -126,24 +147,22 @@ review validation, artifact compatibility and checkpoint reuse before rollout.
 
 ## Expansion after review
 
-The [follow-on epics](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+label%3Aepic+%22for+shared+Rust+GNC%22+in%3Atitle)
-are blocked by the attitude pilot. They sit outside its completion criteria.
-Record a separate proceed, revise or stop decision for each area at the pilot
-review. Start only the approved scope after the pilot closes. GitHub can clear a
-dependency when an issue closes even if the review deferred that work.
+After pilot closure, only the investigations below may start. Each requires
+a separate go/no-go review before implementation or further expansion.
+Closing a tracker dependency does not grant approval. The
+[follow-on epics](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+label%3Aepic+%22for+shared+Rust+GNC%22+in%3Atitle)
+remain outside pilot completion.
 
-The long-term demonstration is one observation planned on the ground, evaluated
-while disconnected and reconstructed from recorded inputs. A distributed ground
-study should reproduce the decision and explain which measurements, constraints
-and permissions shaped it. These are research goals.
-
-| Area | First demonstration | Evidence needed to expand |
+| Area and decision | Evidence and gap | Next permitted work |
 | --- | --- | --- |
-| Orbit navigation | Replay one incremental GNSS predict/update against [ground estimation](../../packages/orbital_estimation/README.md). Keep smoothing and full histories on the ground. | State error, covariance consistency, rejection reasons and recovery after gaps. |
-| Attitude determination | Replace the pilot's supplied estimate with simulated gyro and absolute attitude observations. Keep truth in the scorer and plant. | Bias and attitude error, dropout drift, reacquisition, validity and effects on pointing. |
-| Guidance | Reproduce a ground-planned hold, slew and nadir segment from [attitude profiles](../../packages/orbital_attitude/README.md). | Agreement at boundaries and between samples, explicit handling of stale geometry or invalid clearance, and achieved tracking under wheel limits. |
-| Onboard autonomy | Evaluate one authorized activity in shadow mode against time, data freshness and [resource margins](../../packages/orbital_resources/README.md). | Reproducible execute, defer and inhibit recommendations. Expiry, uncertainty and restart must never widen authority. |
-| Integration and fault recovery | Run a disconnected observation scenario with explicit timing, modes, simulated outputs and ground replay. | Traceable decisions through lost feedback, missed deadlines and restart. Separate measured target behavior from simulation and identify every stand-in. |
+| Orbit navigation — **Proceed with scoping only** | Prepared inputs and bounded replay worked for control. They establish neither state accuracy nor covariance consistency. | Specify one GNSS predict/update against the [ground filter](../../packages/orbital_estimation/README.md). Define frames, time, noise, math profile, rejection, independent reference, gap and conditioning tests and storage/runtime budgets. Leave batch fitting and smoothing on the ground. |
+| Attitude determination — **Proceed with simulation study only** | A frozen estimate and advancing reference left excess rate at coast entry. A ten-second gap broke the pointing limit. One seed cannot establish drift or reacquisition bounds. | Compare prediction to tick time against the [current policy](../../packages/orbital_attitude/docs/closed_loop.md#outages-during-settled-tracking). Vary freshness and gap length, score pointing, suppression and recovery. Defer sensor models and estimator implementation. |
+| Guidance — **Revise, deferred** | Replaying supplied rows does not validate reference generation. Guidance preparation dominated the long ground workload. Stale geometry and clearance handling remain untested. | None. Reconsider with an independent geometry reference, boundary and between-sample checks for hold, slew and nadir, invalid-input policy and cost plan. |
+| Onboard autonomy — **Proceed with specification only** | Bounded replay and suppression support testing decisions. They provide no evidence of authority or [resource](../../packages/orbital_resources/README.md) semantics. | Define one shadow activity and ground comparison cases for execute, defer or inhibit. Specify expiry, freshness, versions, conflicting limits, margins, reason codes and restart. Require uncertainty never to widen authority. No evaluator, scheduling, repair or execution. |
+| Integration and fault recovery — **Proceed with simulation study only** | Outward noise on stopped wheels repeatedly blocked recovery. Deadline injection used fixed feedback. Neither establishes physical recovery. | Study [stopped-wheel rejection](../../packages/orbital_attitude/docs/closed_loop.md#saturation) across noise levels and seeds. Compare suppression, true capacity, recovery and pointing with validity checks intact. Defer unloading, executive and integration work pending component and representative-target evidence. |
+
+A future demonstration could replay one disconnected observation in a distributed
+ground study, tracing measurements, constraints and permissions.
 
 Recorded inputs let each approved investigation progress independently. An
 integrated result can claim only the components actually exercised. Compare each

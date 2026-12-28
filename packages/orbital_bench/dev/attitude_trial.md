@@ -1,5 +1,7 @@
 # Distributed attitude trial
 
+The [pilot review](../../../docs/feature_set/shared_rust_pilot_review.md) retains build segregation and leaves individual W4 loopback RSS inconclusive.
+
 This development harness runs independent, complete propagations. The ground API,
 controller, study scheduler and checkpoint rules are unchanged. Use one immutable
 installation per run. Keep the same-build [scientific comparison and paired budgets](../../orbital_attitude/docs/dynamics_baseline.md#comparisons).
