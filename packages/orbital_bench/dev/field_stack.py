@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 functions = {}
+body = []  # Some images start with padding before the first symbol.
 for line in subprocess.check_output(["otool", "-tvV", sys.argv[1]], text=True).splitlines()[2:]:
     if line.endswith(":"):
         body = functions[line[:-1]] = []
@@ -65,7 +66,15 @@ def one(pattern):
     return name
 
 
+if sys.argv[2:] == ["verified"]:
+    for symbol in ["verified.*9calibrate", "verified12characterize$"]:
+        print(symbol, "frame", frame(one(symbol)))
+    sys.exit(0)
+
 if sys.argv[2:] == ["matched"]:
+    linked = depth(one("Candidate.*4stepB"))[0] + frame(one("Sensors5drive"))
+    print("step with sensor playback", linked)
+    assert linked <= 8192
     for symbol in ["Candidate.*4stepB", "tracking8evidence", "Filter.*4tickB", "PairMonitor4tick"]:
         total, path = depth(one(symbol))
         print(symbol, "linked", total)

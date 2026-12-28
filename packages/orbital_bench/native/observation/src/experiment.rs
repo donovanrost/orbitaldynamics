@@ -3,6 +3,7 @@ use super::*;
 use candidate::{Candidate, Design, Inbox, Trial};
 use control::estimator::{Message, Packet, monitor::Pair};
 mod score;
+pub(super) mod verified;
 use score::Score;
 
 #[derive(Clone, Copy)]
@@ -158,19 +159,31 @@ struct Run {
     recurrence: Score,
 }
 fn run(c: Cell, seed: u64, paired: bool) -> Run {
+    simulate(c, seed, paired, None)
+}
+fn simulate(c: Cell, seed: u64, paired: bool, bench: Option<&verified::Device>) -> Run {
     let mut buffers = Buffers::default();
     let (_, prior) = orbit(&mut buffers);
     let plan = include_bytes!("../fixtures/candidate_plan.bin");
     let mut input = Vec::with_capacity(110000);
     input.extend(MAGIC);
     input.extend([paired as u8, c.trial.selector()]);
+    if let Some(d) = bench {
+        d.encode(&mut input)
+    }
     input.extend(&buffers.input[..buffers.input.len() - 2 * shadow::SIZE]);
     input.extend(&plan[8..]);
     input.push(Precision::Like as u8);
     let mut output = Vec::with_capacity(100000);
     let mut truth = buffers.truth;
-    let mut sim =
-        Candidate::<Host>::new(ScenarioEpoch(Gps(prior.tag)), &prior, paired, c.trial).unwrap();
+    let mut sim = Candidate::<Host>::new(
+        ScenarioEpoch(Gps(prior.tag)),
+        &prior,
+        paired,
+        c.trial,
+        bench.map(|d| &d.evidence),
+    )
+    .unwrap();
     let mut p = Plant {
         q: small(0.04),
         rate: [0.; 3],
@@ -196,7 +209,10 @@ fn run(c: Cell, seed: u64, paired: bool) -> Run {
         let [primary, second] =
             from_fn(|i| gyros[i].read(c, &mut rng, now, rates, if gap { c.step[i] } else { 0. }));
         let [x, y, z]: V = from_fn(|i| {
-            ((fixed[i] + c.tracker[0][i / 2] * rng.normal()) / 3600.).to_radians() / 2.
+            ((if bench.is_some() { 0. } else { fixed[i] } + c.tracker[0][i / 2] * rng.normal())
+                / 3600.)
+                .to_radians()
+                / 2.
         });
         let delay = if c.late && k >= c.onset + c.loss {
             1_500_000_000
@@ -208,7 +224,13 @@ fn run(c: Cell, seed: u64, paired: bool) -> Run {
                 sample: now,
                 arrival: now + delay,
                 valid: true,
-                value: product(p.q, unit([1., x, y, z], f64::sqrt)),
+                value: match bench {
+                    Some(d) => product(
+                        product(p.q, d.rotation),
+                        verified::rotation([x, y, z].map(|v| 2. * v.to_degrees() * 3600.)),
+                    ),
+                    None => product(p.q, unit([1., x, y, z], f64::sqrt)),
+                },
             });
         }
         let packet = Packet {
@@ -243,7 +265,7 @@ fn run(c: Cell, seed: u64, paired: bool) -> Run {
         };
         let mut s = sim
             .step(
-                Inbox {
+                &Inbox {
                     packet,
                     second,
                     wheel,
@@ -279,7 +301,7 @@ fn run(c: Cell, seed: u64, paired: bool) -> Run {
         doubles(&mut truth, p.q.into_iter().chain(p.rate).chain(p.h));
         study::physics(p, [0.; 3]);
         score.observe(c, k, p, &s, sim.fused(), frame.as_ref());
-        if c.trial.damping {
+        if c.trial.damping && bench.is_none() {
             // The grant has no effects. Score both comparisons on exactly
             // the same history and verify the second selector independently.
             if let Some(f) = frame.as_mut() {
@@ -324,7 +346,7 @@ fn run(c: Cell, seed: u64, paired: bool) -> Run {
     let tape = Sensors::decode(&input).unwrap();
     let replay = tape.replay().unwrap();
     compare(&output, &replay);
-    if c.trial.damping {
+    if c.trial.damping && bench.is_none() {
         let mut baseline = tape;
         baseline.trial.damping = false;
         compare(&alternate, &baseline.replay().unwrap());
@@ -551,6 +573,7 @@ fn cells(nom: Cell) -> Vec<(&'static str, Cell)> {
     cells
 }
 
+const MATCHED_COLUMNS: &str = "design damping permissive acquired enabled reset_valid reset_active gap_k gap_grant gap_rate valid_holds rate_miss pose_miss settled rate ratio_w300 ratio_v300 ratio_e300 ratio_w360 ratio_v360 ratio_e360 first_window first_drift lag_miss";
 pub(super) fn matched(dir: Option<String>) {
     // Independent, contiguous seed blocks for cross-profile emulation.
     let seeds = match std::env::var("MATCHED_SLICE") {
@@ -562,9 +585,7 @@ pub(super) fn matched(dir: Option<String>) {
         Err(_) => 0..256,
     };
     if dir.is_none() {
-        println!(
-            "{HEADER} design damping permissive acquired enabled reset_valid reset_active gap_k gap_grant gap_rate valid_holds rate_miss pose_miss settled rate ratio_w300 ratio_v300 ratio_e300 ratio_w360 ratio_v360 ratio_e360 first_window first_drift lag_miss"
-        );
+        println!("{HEADER} {MATCHED_COLUMNS}");
     }
     for (arm, design) in [
         ("R", Design::Original),

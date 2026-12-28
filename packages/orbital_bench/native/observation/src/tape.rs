@@ -332,6 +332,7 @@ pub struct Sensors {
     pub plan: Tape,
     pub paired: bool,
     pub trial: candidate::Trial,
+    pub evidence: Option<verification::Evidence>,
     pub rows: Vec<Inbox>,
 }
 
@@ -350,6 +351,25 @@ fn sensor<const N: usize>(r: &mut &[u8]) -> io::Result<Option<Message<[f64; N]>>
         value: floats(r)?,
     }))
 }
+fn evidence(r: &mut &[u8]) -> io::Result<verification::Evidence> {
+    use verification::{Evidence, Noise, Optical};
+    let optical = Optical {
+        count: u32::from_le_bytes(take(r)?),
+        fit: floats(r)?,
+        residual: floats(r)?,
+        scatter: floats(r)?,
+    };
+    let mut gyros = [Noise::default(); 2];
+    for g in &mut gyros {
+        g.count = u32::from_le_bytes(take(r)?);
+        g.increment = floats(r)?;
+        for v in &mut g.deviation {
+            *v = floats(r)?
+        }
+    }
+    let e = Evidence { optical, gyros };
+    e.valid().then_some(e).ok_or(InvalidData.into())
+}
 impl Sensors {
     pub fn decode(bytes: &[u8]) -> io::Result<Self> {
         let mut r = bytes.strip_prefix(MAGIC).ok_or(InvalidData)?;
@@ -357,6 +377,12 @@ impl Sensors {
         if arm > 1 {
             return Err(InvalidData.into());
         }
+        let trial = candidate::Trial::decode(design).ok_or(InvalidData)?;
+        let evidence = if trial.design == candidate::Design::Verified {
+            Some(evidence(&mut r)?)
+        } else {
+            None
+        };
         let plan = Tape::header(&mut r, Vec::new())?;
         let mut rows = Vec::with_capacity(END + 1);
         for k in 0..=END {
@@ -380,36 +406,48 @@ impl Sensors {
         Ok(Self {
             plan,
             paired: arm == 1,
-            trial: candidate::Trial::decode(design).ok_or(InvalidData)?,
+            trial,
+            evidence,
             rows,
         })
     }
-    pub fn walk(&self, emit: impl FnMut(Sample)) -> Result<(), IntegrationError> {
+    pub fn walk(&self, emit: impl FnMut(&Sample)) -> Result<(), IntegrationError> {
         let t = &self.plan;
-        let mut sim = Candidate::<Host>::new(t.epoch, &t.prior, self.paired, self.trial)?;
-        self.drive(&mut sim, emit)
+        let mut sim = Candidate::<Host>::new(
+            t.epoch,
+            &t.prior,
+            self.paired,
+            self.trial,
+            self.evidence.as_ref(),
+        )?;
+        self.drive(&mut sim, &mut [0; shadow::SIZE], emit)
     }
     #[inline(never)]
     fn drive(
         &self,
         sim: &mut Candidate<Host>,
-        mut emit: impl FnMut(Sample),
+        scratch: &mut shadow::Frame,
+        mut emit: impl FnMut(&Sample),
     ) -> Result<(), IntegrationError> {
         let t = &self.plan;
         for (k, row) in self.rows.iter().enumerate() {
             let fix = t.fix(k);
-            let mut request = match k {
-                300 => Some(t.frames[0]),
-                360 => Some(t.frames[1]),
-                _ => None,
+            let request = if matches!(k, 300 | 360) {
+                *scratch = t.frames[usize::from(k == 360)];
+                Some(&mut *scratch)
+            } else {
+                None
             };
-            emit(sim.step(*row, fix.as_ref(), request.as_mut())?);
+            match &sim.step(row, fix.as_ref(), request) {
+                Ok(s) => emit(s),
+                Err(e) => return Err(*e),
+            }
         }
         Ok(())
     }
     pub fn replay(&self) -> io::Result<Vec<u8>> {
         let mut b = Vec::with_capacity(100000);
-        self.walk(|s| encode_sample(&mut b, &s))
+        self.walk(|s| encode_sample(&mut b, s))
             .map_err(|_| InvalidData)?;
         Ok(b)
     }

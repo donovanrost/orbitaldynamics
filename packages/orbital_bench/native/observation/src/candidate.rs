@@ -19,6 +19,7 @@ pub enum Design {
     Isotropic,
     Tracker,
     LowNoise,
+    Verified,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -30,9 +31,19 @@ pub struct Trial {
 
 impl Trial {
     pub fn selector(self) -> u8 {
+        if self.design == Design::Verified {
+            return 23;
+        }
         self.design as u8 | (self.damping as u8) << 2 | (self.reset as u8) << 3
     }
     pub fn decode(byte: u8) -> Option<Self> {
+        if byte == 23 {
+            return Some(Self {
+                design: Design::Verified,
+                damping: true,
+                reset: false,
+            });
+        }
         let design = match byte & 3 {
             0 => Design::Original,
             1 if byte == 1 => Design::Isotropic,
@@ -53,19 +64,20 @@ impl Design {
         match self {
             Self::Tracker => 2172,
             Self::LowNoise => 1889,
+            Self::Verified => 3009,
             _ => ALLOWANCE,
         }
     }
     fn residual(self, settled: bool) -> f64 {
         match (self, settled) {
             (Self::Tracker, true) => 432.,
-            (Self::LowNoise, true) => 149.,
-            (Self::LowNoise, false) => 769.,
+            (Self::LowNoise | Self::Verified, true) => 149.,
+            (Self::LowNoise | Self::Verified, false) => 769.,
             _ => RESIDUAL,
         }
     }
     fn white(self) -> f64 {
-        if self == Self::LowNoise {
+        if matches!(self, Self::LowNoise | Self::Verified) {
             0.005 / 60.
         } else {
             WHITE
@@ -74,7 +86,7 @@ impl Design {
     fn walk<S: nav::Sqrt>(self) -> f64 {
         let gm = match self {
             Self::Tracker => 0.3,
-            Self::LowNoise => 0.03,
+            Self::LowNoise | Self::Verified => 0.03,
             _ => return WALK,
         };
         gm * S::sqrt(1. / 3600. + 2. / 100.) / 3600.
@@ -144,6 +156,7 @@ pub struct Candidate<S: nav::Sqrt> {
     filter: mekf::Filter<S>,
     pair: Option<PairMonitor>,
     trial: Trial,
+    correction: Option<[f64; 4]>,
     previous: [f64; 4],
     sim: Observation<S>,
 }
@@ -160,10 +173,19 @@ impl<S: nav::Sqrt + mekf::Sqrt> Candidate<S> {
         prior: &nav::Prior,
         paired: bool,
         trial: Trial,
+        evidence: Option<&verification::Evidence>,
     ) -> Result<Self, IntegrationError> {
+        let correction = match (trial.design, evidence) {
+            (Design::Verified, Some(e)) if trial.damping && !trial.reset && e.valid() => {
+                e.admits().then(|| verification::inverse(e.optical.fit))
+            }
+            (Design::Verified, _) | (_, Some(_)) => return Err(IntegrationError::Control),
+            (_, None) => None,
+        };
         let cfg = trial.design.config::<S>();
         Ok(Self {
             trial,
+            correction,
             previous: [0.; 4],
             filter: mekf::Filter::new(cfg),
             pair: paired.then(PairMonitor::default),
@@ -184,8 +206,10 @@ impl<S: nav::Sqrt + mekf::Sqrt> Candidate<S> {
         let project = |settled| {
             Forecast::new::<S>(self.filter.current(), tick.bound_udeg, self.trial, settled)
         };
-        if matches!(self.trial.design, Design::Tracker | Design::LowNoise)
-            && tracking::small_command(self.previous)
+        if matches!(
+            self.trial.design,
+            Design::Tracker | Design::LowNoise | Design::Verified
+        ) && tracking::small_command(self.previous)
         {
             let local = project(true);
             if tracking::settled::<S>(tick, &local) {
@@ -200,11 +224,41 @@ impl<S: nav::Sqrt + mekf::Sqrt> Candidate<S> {
     }
     pub fn step(
         &mut self,
-        input: Inbox,
+        input: &Inbox,
         fix: Option<&nav::Fix>,
         frame: Option<&mut shadow::Frame>,
     ) -> Result<Sample, IntegrationError> {
-        let p = input.packet;
+        let mut p = input.packet;
+        if self.trial.design == Design::Verified {
+            let timely = |pair: Pair| {
+                [pair.mid, pair.end]
+                    .iter()
+                    .zip([SECOND / 2, 0])
+                    .all(|(m, offset)| {
+                        m.is_some_and(|m| {
+                            p.now
+                                .checked_sub(m.sample)
+                                .and_then(|age| age.checked_sub(offset))
+                                .is_some_and(|lag| lag <= 1_000_000)
+                        })
+                    })
+            };
+            if let Some(q) = self.correction.filter(|_| {
+                timely(Pair {
+                    mid: p.mid,
+                    end: p.end,
+                }) && (self.pair.is_none() || timely(input.second))
+            }) {
+                if let Some(m) = &mut p.tracker {
+                    m.value = wheel_plant::product(m.value, q)
+                }
+            } else {
+                // Break the gyro history so no stale propagation can be reused.
+                p.mid = None;
+                p.end = None;
+                p.tracker = None;
+            }
+        }
         if self.trial.reset && p.now == 300 * SECOND {
             self.reset_sensors();
         }
@@ -247,8 +301,11 @@ impl<S: nav::Sqrt + mekf::Sqrt> Candidate<S> {
         };
         // The damping comparison uses the wheel sum at the start of
         // every hold. A cached sample cannot establish this premise.
-        let require_current =
-            self.trial.damping || matches!(self.trial.design, Design::Tracker | Design::LowNoise);
+        let require_current = self.trial.damping
+            || matches!(
+                self.trial.design,
+                Design::Tracker | Design::LowNoise | Design::Verified
+            );
         let guided = !require_current
             || input
                 .wheel
@@ -279,7 +336,7 @@ mod tests {
     fn validated_selectors() {
         for n in 0..=255 {
             let trial = Trial::decode(n);
-            assert_eq!(trial.is_some(), n < 16 && (n == 1 || n % 4 != 1));
+            assert_eq!(trial.is_some(), n == 23 || n < 16 && (n == 1 || n % 4 != 1));
             if let Some(t) = trial {
                 assert_eq!(t.selector(), n);
             }

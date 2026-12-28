@@ -102,9 +102,14 @@ fn matched(sensors: &Sensors) {
     let mut tick = None;
     let mut forecast = candidate::Forecast::default();
     for round in 0..701 {
-        let mut walk =
-            candidate::Candidate::<Host>::new(t.epoch, &t.prior, sensors.paired, sensors.trial)
-                .unwrap();
+        let mut walk = candidate::Candidate::<Host>::new(
+            t.epoch,
+            &t.prior,
+            sensors.paired,
+            sensors.trial,
+            sensors.evidence.as_ref(),
+        )
+        .unwrap();
         for (k, row) in sensors.rows.iter().enumerate() {
             let fix = t.fix(k);
             let mut frame = match k {
@@ -113,7 +118,7 @@ fn matched(sensors: &Sensors) {
                 _ => None,
             };
             let start = frame.as_ref().map(|_| Instant::now());
-            let s = black_box(walk.step(*row, fix.as_ref(), frame.as_mut()).unwrap());
+            let s = black_box(walk.step(row, fix.as_ref(), frame.as_mut()).unwrap());
             if let Some(start) = start {
                 if round != 0 {
                     samples.push(start.elapsed().as_nanos());
