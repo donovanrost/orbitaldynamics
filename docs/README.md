@@ -11,6 +11,7 @@ reference that spans packages. Package-specific documentation stays in the packa
 - [Shared Rust and flight research](feature_set/shared_rust_and_flight.md) covers distributed ground execution, onboard reuse and the attitude pilot.
 
 - [Cross-platform validation residuals](cross_platform_residuals.md) compares the pinned model and fixture runs.
+- [Cross-platform checks](cross_platform_checks.md) covers time partitions, replay identity, encounter fits and loopback workers.
 
 - [Published schemas and compatibility](schema_compatibility.md) covers offline validation and contract revisions.
 
