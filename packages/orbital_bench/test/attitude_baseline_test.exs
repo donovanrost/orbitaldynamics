@@ -34,6 +34,21 @@ defmodule Orbital.Bench.AttitudeBaselineTest do
     end)
   end
 
+  test "a sparse rerun retains the original nadir phase and scientific digest" do
+    AttitudeBaseline.with_workers(:local, fn pools ->
+      expired = AttitudeBaseline.run(pools, :day, 3, timeout: 0)
+      assert expired.failed == [0, 1, 2]
+      replay = AttitudeTrial.rerun(expired, [1], pools)
+      assert [%{index: 1, status: :ok, digest: digest}] = replay.rows
+      assert replay.recipe == expired.recipe
+
+      alias Orbital.Attitude.Baseline.Scenarios
+      {model, initial, opts} = Scenarios.nadir(1, 3, 86_400, false)
+      {:ok, expected} = Orbital.Attitude.Dynamics.propagate(model, initial, opts)
+      assert digest == Scenarios.fingerprint(expected)
+    end)
+  end
+
   defp probe(pools, opts \\ []) do
     AttitudeTrial.run(pools, AttitudeProbe, {self(), 4}, [0, 1, 2, 3], opts)
   end
