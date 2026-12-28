@@ -183,6 +183,14 @@ truncation hides up to 999 ns. Keep the original row and label repeat
 counters separately. Neither a single observed maximum nor this
 regression rule establishes a worst-case bound.
 
+The earlier studies reported two misses across at least eight grids
+(58,368 calls including selected retries). Here we saw 0/291,840 grid
+calls over 5 ms without deliberate contention (pooled descriptive 95%
+upper limit 0.00132%) and 499/60,000 in loaded isolation (0.832%).
+The isolation comparison with and without load shows how strongly host
+state affects the rate. The two historical grids with one miss each
+would both have passed p99.9. Their individual causes remain unknown.
+
 After removing contention, 100 measured repeats of each affected case
 gave current/warm median µs of 448/446 for B, 445/442 for L and 446/443
 for C. The maximum over these 600 calls was 569.250 µs. Thus both
@@ -194,8 +202,8 @@ CPU work and loss of CPU service.
 ## Reproduce
 
 From the repository root, use a quiet host with LP64 macOS or x86-64
-or arm64 Linux. Check available CPU and memory first. Use a POSIX shell for the loops. Keep timings
-outside scientific results. The instrumented build writes one stderr
+or arm64 Linux. Check available CPU and memory first. Use a POSIX shell
+for the loops. Keep timings outside scientific results. The instrumented build writes one stderr
 line per call. The fields in order are arm, cell, seed, wall ns, user µs, system µs,
 minor faults, major faults, voluntary switches, involuntary switches,
 allocation requests and requested bytes. The snapshots cover the whole
@@ -244,8 +252,8 @@ python3 "$study" "$d/busy-latency"
 ```
 
 Run fresh grids, checking both files per representative after each
-launch. In the second loop compare the 3,648th sorted row timing between
-plain and instrumented runs. The first row contains the column names.
+launch. The second loop removes the header and sorts the 7,296 timings.
+Compare line 3,648, the lower median, across plain and instrumented runs.
 
 ```sh
 awk '{print $2 "  " $1 ".in"; print $3 "  " $1 ".out"}' "$fixtures/wheels.sha256" >"$d/checks"
@@ -277,3 +285,6 @@ counts. Re-run each offending arm, cell and seed with the named latency
 command above. Use the same release profile for comparisons. Run
 `cargo test --locked --offline -p orbital_bench_observation --features recording-latency`
 to compare fresh and reused buffers across precision and fault changes.
+The pinned Linux CI job runs Clippy on all observation targets with
+this feature and runs the `reused_storage` equivalence test. Timing
+remains a manual experiment.

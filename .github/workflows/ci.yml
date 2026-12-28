@@ -44,6 +44,8 @@ jobs:
             cargo check --workspace --lib --locked --offline --target thumbv7em-none-eabihf
             cargo fmt --check
             cargo clippy --all-targets --locked --offline -- -D warnings
+            cargo clippy -p orbital_bench_observation --all-targets --features recording-latency --locked --offline -- -D warnings
+            cargo test -p orbital_bench_observation --features recording-latency --locked --offline --bin observation_record reused_storage
             RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --offline
             tools/check_control_target
           fi
