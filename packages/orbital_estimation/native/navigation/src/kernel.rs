@@ -6,7 +6,7 @@ type Array = [[f64; 12]; 12];
 
 /// The first RK stage remains live while the other storage becomes the QR array.
 pub struct Scratch {
-    flow: Flow,
+    pub(super) flow: Flow,
     work: Array,
 }
 impl Default for Scratch {
@@ -22,13 +22,13 @@ impl Default for Scratch {
 pub(super) struct Profile {
     pub period: i64,
     pub edit: bool,
-    steps: usize,
+    pub(super) steps: usize,
     h: f64,
     half: f64,
     sixth: f64,
     mu: f64,
     zonal: f64,
-    noise: [f64; 3],
+    pub(super) noise: [f64; 3],
 }
 fn index(i: usize, j: usize) -> usize {
     i * (i + 1) / 2 + j

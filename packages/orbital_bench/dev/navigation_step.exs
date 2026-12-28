@@ -42,7 +42,7 @@ defmodule NavigationStudy do
     benchmark(inputs[33], q)
   end
 
-  defp parse(line) do
+  def parse(line) do
     [seconds | values] = String.split(String.trim(line), ",")
     {utc, ""} = Float.parse(seconds)
     epoch = Epoch.new!(utc, :utc) |> Epoch.convert!(:gps)
@@ -100,7 +100,7 @@ defmodule NavigationStudy do
     r <= 0.05 and v <= 0.5
   end
 
-  defp fixes(truth, i) do
+  def fixes(truth, i) do
     :rand.seed(:exsss, {317, 419, i})
 
     [prior | obs] =
@@ -113,7 +113,7 @@ defmodule NavigationStudy do
     {state(prior.epoch, prior.value), obs}
   end
 
-  defp filter(initial, obs, q, n, extra) do
+  def filter(initial, obs, q, n, extra) do
     options = [
       covariance: @noise,
       relinearize: :every_update,
@@ -234,4 +234,6 @@ defmodule NavigationStudy do
   end
 end
 
-NavigationStudy.run()
+if System.argv() == ["host"],
+  do: Code.require_file("navigation_host.exs", __DIR__),
+  else: NavigationStudy.run()

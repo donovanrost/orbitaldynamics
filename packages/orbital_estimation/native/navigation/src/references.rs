@@ -1,0 +1,236 @@
+use super::*;
+use std::{print, println, vec::Vec};
+struct Host;
+impl Sqrt for Host {
+    fn sqrt(x: f64) -> f64 {
+        x.sqrt()
+    }
+}
+type Nav = Navigator<Host>;
+
+fn parse(line: &str) -> Vec<f64> {
+    line.split(',').map(|v| v.parse().unwrap()).collect()
+}
+fn diagonal(pos: f64, vel: f64) -> Factor {
+    let mut l = [0.; 21];
+    for i in [0, 2, 5, 9, 14, 20] {
+        l[i] = if i < 6 { pos } else { vel };
+    }
+    l
+}
+fn expand(l: &Factor) -> Matrix {
+    core::array::from_fn(|i| {
+        core::array::from_fn(|j| {
+            (0..=i.min(j))
+                .map(|k| l[i * (i + 1) / 2 + k] * l[j * (j + 1) / 2 + k])
+                .sum()
+        })
+    })
+}
+fn compare(p: &Prior, x: &[f64], l: &[f64], max: &mut [f64; 2]) {
+    assert!(valid(&p.factor));
+    for i in 0..6 {
+        let start = i * (i + 1) / 2;
+        let sigma = l[start..=start + i]
+            .iter()
+            .map(|x| x * x)
+            .sum::<f64>()
+            .sqrt();
+        max[0] = max[0].max((p.state[i] - x[i]).abs() / sigma);
+        for k in start..=start + i {
+            max[1] = max[1].max((p.factor[k] - l[k]).abs() / sigma);
+        }
+    }
+}
+#[test]
+fn drift_reference() {
+    let mut lines = include_str!("../dev/drift.csv").lines();
+    let mut max = [0.; 2];
+    let mut s = Scratch::default();
+    let mut nav = Nav::gnss_minute_unedited();
+    nav.profile = Profile::new::<Host>(60., 2, 1e-11, 0., 0.);
+    nav.profile.edit = false;
+    let [a, b, c] = nav.profile.noise;
+    for (v, w) in [(a * a, 7.2e-7), (a * b, 1.8e-8), (b * b + c * c, 6e-10)] {
+        assert!((v / w - 1.).abs() < 5e-16);
+    }
+    for (name, count) in [("prefix", 4), ("gap", 5), ("precise", 1), ("correlated", 1)] {
+        assert_eq!(lines.next(), Some(name));
+        let d = parse(lines.next().unwrap());
+        let prior = Prior {
+            tag: 0,
+            last_accepted: 0,
+            state: d[..6].try_into().unwrap(),
+            factor: d[6..27].try_into().unwrap(),
+        };
+        nav.initialize(&prior).unwrap();
+        nav.profile.integrate::<Host>(&prior.state, &mut s);
+        for (i, row) in s.flow.iter().enumerate() {
+            for j in 0..6 {
+                assert_eq!(
+                    row[j + 1],
+                    if j == i {
+                        1.
+                    } else if j == i + 3 {
+                        60.
+                    } else {
+                        0.
+                    }
+                );
+            }
+        }
+        for t in 1..=count {
+            let r = parse(lines.next().unwrap());
+            let f = Fix {
+                tag: t * MINUTE,
+                value: r[1..7].try_into().unwrap(),
+                covariance: core::array::from_fn(|i| d[27 + 6 * i..33 + 6 * i].try_into().unwrap()),
+            };
+            let obs = (r[0] == 1.).then_some(&f);
+            assert_eq!(
+                nav.step(f.tag, obs, &mut s).status,
+                if obs.is_some() { Accepted } else { Missing }
+            );
+            let p = &nav.estimate().unwrap().orbit;
+            compare(p, &r[7..13], &r[13..34], &mut max);
+            let dense = expand(&p.factor);
+            for k in 0..6 {
+                let mut var = 0.;
+                for i in 0..6 {
+                    for j in 0..6 {
+                        var += r[40 + i * 6 + k] * dense[i][j] * r[40 + j * 6 + k];
+                    }
+                }
+                assert!((var / r[34 + k] - 1.).abs() <= 1e-5);
+            }
+            if t == count {
+                print!("dense {name}");
+                for x in dense.iter().flatten() {
+                    print!(" {x}");
+                }
+                println!();
+            }
+        }
+    }
+    println!("drift {max:?}");
+    assert!(max.into_iter().all(|v| v <= 1e-8));
+}
+
+#[test]
+fn central() {
+    let mut n = Nav::gnss_minute();
+    n.profile = Profile::new::<Host>(30., 6, 1e-12, 398600.4418, 0.);
+    n.profile.edit = false;
+    let mut max = [0.; 2];
+    let mut count = 0;
+    let mut s = Scratch::default();
+    for line in include_str!("../../../../orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/reference.csv").lines(){
+        let (kind,values)=line.split_once(',').unwrap();
+        if !matches!(kind,"pv-prior"|"pv"){continue}
+        let d=parse(values);
+        let pv=|start:usize|core::array::from_fn(|i|d[start+i]/1000.);
+        let offset=2+d[1] as usize;
+        let mut l=[0.;21];
+        for i in 0..6 {for j in 0..=i {
+            let mut v=d[offset+6+i*6+j]/1e6;
+            for k in 0..j {v-=l[i*(i+1)/2+k]*l[j*(j+1)/2+k];}
+            l[i*(i+1)/2+j]=if i==j {v.sqrt()}else{v/l[j*(j+1)/2+j]};
+        }}
+        let state:State=pv(offset);
+        if kind=="pv-prior" {
+            n.initialize(&Prior{tag:0,last_accepted:0,state,factor:l}).unwrap();
+        }else{
+            let f=Fix{tag:(d[0]*1e9) as i64,value:pv(2),covariance:expand(&diagonal(0.003,0.000015))};
+            assert_eq!(n.step(f.tag,Some(&f),&mut s).status,Accepted);
+            compare(&n.estimate().unwrap().orbit,&state,&l,&mut max);
+            count+=1;
+        }
+    }
+    println!("central {max:?}");
+    assert_eq!(count, 8);
+    assert!(max.into_iter().all(|v| v <= 1e-4));
+}
+
+#[test]
+fn j2() {
+    let mut max = [0.; 2];
+    let mut errors = [0_f64; 3];
+    let mut s = Scratch::default();
+    let mut n = Nav::gnss_minute();
+    let lines = include_str!("../dev/j2.csv").lines();
+    assert_eq!(lines.clone().count(), 5);
+    for line in lines {
+        let d = parse(line);
+        let state = d[..6].try_into().unwrap();
+        let factor = diagonal(0.005, 0.00005);
+        n.initialize(&Prior {
+            tag: 0,
+            last_accepted: 0,
+            state,
+            factor,
+        })
+        .unwrap();
+        let mut long = n.profile;
+        long.steps = 10;
+        long.integrate::<Host>(&state, &mut s);
+        for (k, err) in errors.iter_mut().take(2).enumerate() {
+            let delta = (k * 3..k * 3 + 3)
+                .map(|i| (s.flow[i][0] - d[i + 6]).powi(2))
+                .sum::<f64>()
+                .sqrt();
+            *err = err.max(delta);
+        }
+        for i in 0..6 {
+            for j in 0..6 {
+                errors[2] = errors[2].max((s.flow[i][1 + j] - d[12 + 6 * i + j]).abs());
+            }
+        }
+        let f = Fix {
+            tag: MINUTE,
+            value: d[48..54].try_into().unwrap(),
+            covariance: expand(&factor),
+        };
+        assert_eq!(n.step(MINUTE, Some(&f), &mut s).status, Accepted);
+        compare(&n.estimate().unwrap().orbit, &d[54..60], &d[60..], &mut max);
+    }
+    println!("J2 km, km/s, STM {errors:?}, posterior {max:?}");
+    assert!(errors[0] <= 5e-5 && errors[1] <= 5e-7 && errors[2] <= 2e-5);
+    assert!(max.into_iter().all(|v| v <= 0.05));
+}
+
+#[test]
+fn counts_saturate_and_terminal_failures_do_not_advance_again() {
+    let mut n = Nav::gnss_minute();
+    let mut s = Scratch::default();
+    let p = Prior {
+        state: [6778., 0., 0., 0., 4., 6.],
+        factor: diagonal(0.005, 0.00005),
+        tag: 0,
+        last_accepted: 0,
+    };
+    n.initialize(&p).unwrap();
+    let e = n.estimate.as_mut().unwrap();
+    e.missing = u32::MAX;
+    e.rejected = u32::MAX;
+    assert_eq!(n.step(MINUTE, None, &mut s).status, Missing);
+    let f = Fix {
+        tag: 2 * MINUTE,
+        value: [f64::MAX; 6],
+        covariance: expand(&p.factor),
+    };
+    assert_eq!(n.step(f.tag, Some(&f), &mut s).status, NumericalError);
+    assert_eq!(n.step(3 * MINUTE, None, &mut s).status, RestartRequired);
+    let e = n.estimate().unwrap();
+    assert_eq!((e.rejected, e.missing, e.accepted), (u32::MAX, u32::MAX, 0));
+    assert_eq!(e.orbit.tag, 2 * MINUTE);
+    n.initialize(&Prior {
+        state: [0.; 6],
+        ..p
+    })
+    .unwrap();
+    assert_eq!(n.step(MINUTE, None, &mut s).status, NumericalError);
+    let e = n.estimate().unwrap();
+    assert_eq!((e.rejected, e.missing, e.accepted), (0, 0, 0));
+    assert_eq!(e.orbit.tag, 0);
+    assert_eq!(e.orbit.factor, p.factor);
+}

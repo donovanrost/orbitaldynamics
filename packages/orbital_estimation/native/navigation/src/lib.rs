@@ -185,3 +185,8 @@ impl<S: Sqrt> Navigator<S> {
 fn valid(l: &Factor) -> bool {
     l.iter().all(|x| x.is_finite()) && [0, 2, 5, 9, 14, 20].iter().all(|&i| l[i] > 0.)
 }
+
+#[cfg(test)]
+extern crate std;
+#[cfg(test)]
+mod references;

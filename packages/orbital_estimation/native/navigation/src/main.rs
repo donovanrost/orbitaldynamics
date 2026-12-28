@@ -4,7 +4,7 @@
 //! Result: status byte, NIS (NaN if absent), validity byte, two tags, three
 //! u32 counts and 27 doubles. Before initialization only status and NIS.
 use orbital_estimation_navigation::*;
-use std::io::{self, Read, Write};
+use std::io::{self, BufRead, Read, Write};
 struct Host;
 impl Sqrt for Host {
     fn sqrt(x: f64) -> f64 {
@@ -23,8 +23,8 @@ fn main() {
     let mut input = io::stdin().lock();
     let mut out = io::BufWriter::new(io::stdout().lock());
     let mut scratch = Scratch::default();
-    let mut count = [0; 4];
-    while input.read_exact(&mut count).is_ok() {
+    while !input.fill_buf().unwrap().is_empty() {
+        let count = read(&mut input);
         let [mode] = read(&mut input);
         let mut n = if mode == 1 {
             Navigator::<Host>::gnss_minute_unedited()
