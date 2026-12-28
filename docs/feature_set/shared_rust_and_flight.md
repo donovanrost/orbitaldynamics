@@ -8,11 +8,11 @@ cases and tested ground rollback.
 
 The [integrated host replay review](shared_rust_gnc_review.md) found agreement
 on one recorded observation across standalone, local and two loopback workers.
-The [navigation review](shared_rust_gnc_navigation_review.md) permits one
-separate moving observation with 16×16 gravity and the correlated filter.
-The [estimator recording](../../packages/orbital_bench/dev/estimator_observation.md)
-failed nominal availability. Keep the supplied attitude estimate and
-recorded baseline. No ground or target caller changes.
+The [integration review](shared_rust_gnc_integration_review.md) keeps the recorded
+baseline and supplied estimates and references. Moving tracking passed
+with supplied attitude under moderate loads. The independent camera check
+passed only on a fixed hold under an assumed datum. Hold combined replay
+pending a usable tracking bound and attitude evidence on the move.
 
 The local adapter met its paired budgets. Matching builds agreed across BEAM
 placements on one host. Individual full-history memory budgets remain open for
@@ -155,20 +155,20 @@ review validation, artifact compatibility and checkpoint reuse before rollout.
 
 ## Expansion after review
 
-The [dated navigation review](shared_rust_gnc_navigation_review.md) defines
-exit evidence for two independent host studies. Each needs a go/no-go
-decision before combined replay can be reconsidered. Passing a study
-does not authorize adoption. The
+The [dated integration review](shared_rust_gnc_integration_review.md)
+sets the order and exit criteria for host studies. Passing a study does
+not authorize adoption. The
 [follow-on epics](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+label%3Aepic+%22for+shared+Rust+GNC%22+in%3Atitle)
 remain outside pilot completion.
 
 | Area | Decision | Next permitted work |
 | --- | --- | --- |
-| Orbit navigation | Retain the minute filter and 300 s expiry in the baseline. | [Test 16×16 gravity with filter G](shared_rust_gnc_navigation_review.md#orbit-navigation) in one separate moving observation. |
-| Guidance | Keep supplied references and ground clearance authority. | [Check acquisition and tracking](shared_rust_gnc_navigation_review.md#moving-nadir) through corrections in that observation. |
-| Attitude determination | Keep supplied estimates. Paired gyros remain diagnostic. | [Test estimator design and tracking together](shared_rust_gnc_navigation_review.md#attitude-knowledge). |
-| Integration and fault recovery | [Hold combined replay](shared_rust_gnc_navigation_review.md#combined-replay) and policy changes. | Verify [rotor accuracy and independent drive health](shared_rust_gnc_navigation_review.md#recovery-and-timing) before recovery review. |
-| Onboard autonomy | Hold at shadow replay. | [Reconsider](shared_rust_gnc_navigation_review.md#shadow-decisions) after useful availability and drift coverage through collection. |
+| Orbit navigation | Keep the minute filter and 300 s expiry. | [Check field fidelity](shared_rust_gnc_integration_review.md#orbit-navigation) once independent data are approved. |
+| Guidance | Keep supplied references and ground clearance authority. | [Derive a moving tracking bound](shared_rust_gnc_integration_review.md#moving-reference) for estimated attitude. |
+| Attitude determination | Keep supplied estimates and diagnostic gyro pairing. | [Test camera coverage on the move](shared_rust_gnc_integration_review.md#attitude-knowledge) alongside the tracking study. |
+| Plant | Limit simulation to tested moderate cases. | [Test directional loads](shared_rust_gnc_integration_review.md#plant-and-loads) before expanding the envelope. |
+| Integration and fault recovery | [Hold combined replay](shared_rust_gnc_integration_review.md#combined-replay) until both tracking and camera studies pass. | [Bound wheel fault response](shared_rust_gnc_integration_review.md#wheel-faults-and-timing) independently. |
+| Onboard autonomy | Shadow only. | [Check containment through collection](shared_rust_gnc_integration_review.md#shadow-decisions) in any combined trial. |
 
 Recorded inputs let each approved investigation progress independently. An
 integrated result can claim only the components actually exercised. Compare each

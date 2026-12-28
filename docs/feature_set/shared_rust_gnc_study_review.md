@@ -1,6 +1,6 @@
 # Scope after the guidance, estimation and wheel fault studies
 
-For current decisions see the [navigation review](shared_rust_gnc_navigation_review.md).
+For current decisions see the [integration review](shared_rust_gnc_integration_review.md).
 
 **28 December 2026.** Permit two independent host studies, in priority
 order. Test the attitude estimator in a separate recording and evaluate

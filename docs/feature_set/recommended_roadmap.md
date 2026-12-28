@@ -25,11 +25,12 @@ for ground simulation and isolated replay. Individual distributed memory, hardwa
 timing and recovery at capacity remain open. Preserve the ground queue, fleet
 benchmarks and current planner version.
 
-The [navigation review](shared_rust_gnc_navigation_review.md) permits a
-separate moving observation with 16×16 gravity and a correlated receiver
-filter. Independently test attitude knowledge and tracking together.
-Keep combined replay, recovery changes and increased autonomy on hold.
-Require a [separate decision](shared_rust_and_flight.md#expansion-after-review)
+The [integration review](shared_rust_gnc_integration_review.md) permits two parallel tests
+before combined host replay. Check whether moving tracking can accommodate
+estimated attitude uncertainty and whether the independent camera check
+works through the slew and collection. Retain supplied inputs, shadow-only
+decisions and existing recovery policy. Require a
+[separate decision](shared_rust_and_flight.md#expansion-after-review)
 before adoption.
 
 ## Fleet planning performance

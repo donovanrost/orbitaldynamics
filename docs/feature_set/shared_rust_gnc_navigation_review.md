@@ -1,5 +1,7 @@
 # Scope after the navigation, receiver and force fidelity studies
 
+For current decisions see the [integration review](shared_rust_gnc_integration_review.md).
+
 **28 December 2026.** Permit one separate simulated moving observation
 with 16×16 gravity and the correlated orbit filter G. In parallel, test
 attitude estimation and tracking together on the fixed hold. **Hold

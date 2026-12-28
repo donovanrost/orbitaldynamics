@@ -1,6 +1,6 @@
 # Scope after the integrated observation replay
 
-For current decisions see the [navigation review](shared_rust_gnc_navigation_review.md).
+For current decisions see the [integration review](shared_rust_gnc_integration_review.md).
 
 **28 December 2026.** The [decision and study tracker](shared_rust_and_flight.md#expansion-after-review)
 permits three host simulations in priority order. Each must end with a
