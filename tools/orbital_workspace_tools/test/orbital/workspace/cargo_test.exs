@@ -438,6 +438,22 @@ defmodule Orbital.Workspace.CargoTest do
       |> Enum.sort()
     end
 
+    assert direct.("packages/orbital_astro/native/gravity_field/src/lib.rs") == [:orbital_astro]
+    assert direct.("crates/orbital_astro_gravity/src/packed.rs") == [:cargo, :orbital_astro]
+
+    assert direct.("packages/orbital_astro/test/fixtures/gravity/static.txt") == [
+             :cargo,
+             :orbital_astro
+           ]
+
+    for file <- ["spot.csv", "oracle.csv"] do
+      path =
+        "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_gravity_field/" <>
+          file
+
+      assert direct.(path) == [:cargo, :orbital_astro, :orbital_evidence]
+    end
+
     for dir <- ["dynamics", "control_target"] do
       assert direct.("packages/orbital_attitude/native/#{dir}/src/lib.rs") == [:orbital_attitude]
     end
@@ -477,6 +493,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/attitude_control_consumer/src/main.rs",
           "tools/test_rust",
           "tools/check_rust_consumers",
+          "examples/gravity_consumer/src/main.rs",
           "examples/astro_consumer/src/main.rs"
         ] do
       assert direct.(file) == [:cargo]
@@ -590,7 +607,7 @@ defmodule Orbital.Workspace.CargoTest do
       :orbital_reflector
     ]
 
-    for name <- @astro_names do
+    for name <- ["orbital_astro_gravity" | @astro_names] do
       names = select.({:files, ["crates/#{name}/src/lib.rs"]})
       assert [:orbital_mission_reference | consumers] -- names == []
     end

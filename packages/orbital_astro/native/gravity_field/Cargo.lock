@@ -34,6 +34,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_astro_gravity"
+version = "0.1.0"
+
+[[package]]
+name = "orbital_gravity_field"
+version = "0.1.0"
+dependencies = [
+ "orbital_astro_gravity",
+ "rustler",
+]
+
+[[package]]
 name = "proc-macro2"
 version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -104,13 +116,6 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
-
-[[package]]
-name = "orbital_gravity_field"
-version = "0.1.0"
-dependencies = [
- "rustler",
-]
 
 [[package]]
 name = "windows-link"

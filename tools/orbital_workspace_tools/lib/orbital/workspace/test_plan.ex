@@ -55,6 +55,7 @@ defmodule Orbital.Workspace.TestPlan do
   @shadow "crates/orbital_resources_shadow_observation"
   @tag_crate "crates/orbital_foundation_estimate_tag"
   @orientation "crates/orbital_orientation"
+  @gravity "crates/orbital_astro_gravity"
   @j2 "crates/orbital_j2"
   @trajectory "crates/orbital_trajectory"
   @trajectory_nif "packages/orbital_astro/native/trajectory_nif"
@@ -67,6 +68,7 @@ defmodule Orbital.Workspace.TestPlan do
   @cargo_members Map.new(@inventory, fn {dir, member} -> {dir, member.owner} end)
   # The third field is the dependency kind reported by Cargo (nil means normal).
   @cargo_edges [
+    {"packages/orbital_astro/native/gravity_field", @gravity, nil},
     {@trajectory, @orientation, nil},
     {@trajectory, @j2, nil},
     {"packages/orbital_astro/native/earth_orientation", @orientation, nil},
@@ -95,7 +97,11 @@ defmodule Orbital.Workspace.TestPlan do
                        uniq: true,
                        do: to
   @entry_points [@plant, @observation, @control, @navigation, @shadow]
+  @gravity_truth "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_gravity_field"
   @cargo_inputs %{
+    "packages/orbital_astro/test/fixtures/gravity/static.txt" => [@gravity],
+    (@gravity_truth <> "/spot.csv") => [@gravity],
+    (@gravity_truth <> "/oracle.csv") => [@gravity],
     "packages/orbital_resources/test/fixtures/shadow_observation" => [@shadow],
     "packages/orbital_attitude/test/fixtures/dynamics_baseline" => [@control],
     "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/reference.csv" =>
@@ -218,6 +224,7 @@ defmodule Orbital.Workspace.TestPlan do
         units_for(units, [:cargo, @tools_name], "Cargo target inventory #{file}")
 
       matches.("examples/attitude_control_consumer") or matches.("examples/astro_consumer") or
+        matches.("examples/gravity_consumer") or
           file in ["tools/test_rust", "tools/check_rust_consumers"] ->
         units_for(units, [:cargo | audit], "external Cargo consumer #{file}")
 

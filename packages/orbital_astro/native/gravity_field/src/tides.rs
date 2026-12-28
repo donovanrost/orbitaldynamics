@@ -2,6 +2,7 @@
 // of both geopotential coefficients. Stencil nodes hold raw pairs for
 // acceleration or the eight derivative channels for partials.
 
+use orbital_astro_gravity::packed::Layout;
 use rustler::{Binary, Env, Error, NewBinary, NifResult};
 
 type Pair = [f64; 2];
@@ -165,7 +166,12 @@ fn interpolate<const N: usize>(
     pos: (f64, f64, f64),
 ) -> NifResult<[f64; N]> {
     let (base, degree, order, radius) = layout;
-    if degree > 122 || order > degree || base.len() != super::packed_size::<N>(degree, order) {
+    let table = if N == 3 {
+        Layout::Acceleration
+    } else {
+        Layout::Partials
+    };
+    if degree > 122 || table.packed_len(degree, order) != Ok(base.len()) {
         return Err(Error::BadArg);
     }
     let size = (order + 1) * (2 * (degree + 1) - order) * N * 8;

@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "crates/orbital_astro_gravity",
     "crates/orbital_trajectory",
     "crates/orbital_j2",
     "crates/orbital_orientation",

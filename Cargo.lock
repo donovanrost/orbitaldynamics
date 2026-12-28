@@ -3,6 +3,10 @@
 version = 4
 
 [[package]]
+name = "orbital_astro_gravity"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_attitude_control"
 version = "0.1.0"
 dependencies = [
