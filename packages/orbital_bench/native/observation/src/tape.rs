@@ -331,7 +331,7 @@ pub const MAGIC: &[u8] = b"MEKF\x01";
 pub struct Sensors {
     pub plan: Tape,
     pub paired: bool,
-    pub reference: bool,
+    pub trial: candidate::Trial,
     pub rows: Vec<Inbox>,
 }
 
@@ -354,7 +354,7 @@ impl Sensors {
     pub fn decode(bytes: &[u8]) -> io::Result<Self> {
         let mut r = bytes.strip_prefix(MAGIC).ok_or(InvalidData)?;
         let [arm, design] = take(&mut r)?;
-        if arm > 1 || design > 1 {
+        if arm > 1 {
             return Err(InvalidData.into());
         }
         let plan = Tape::header(&mut r, Vec::new())?;
@@ -380,13 +380,13 @@ impl Sensors {
         Ok(Self {
             plan,
             paired: arm == 1,
-            reference: design == 1,
+            trial: candidate::Trial::decode(design).ok_or(InvalidData)?,
             rows,
         })
     }
     pub fn walk(&self, emit: impl FnMut(Sample)) -> Result<(), IntegrationError> {
         let t = &self.plan;
-        let mut sim = Candidate::<Host>::new(t.epoch, &t.prior, self.paired, self.reference)?;
+        let mut sim = Candidate::<Host>::new(t.epoch, &t.prior, self.paired, self.trial)?;
         self.drive(&mut sim, emit)
     }
     #[inline(never)]

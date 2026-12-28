@@ -1,6 +1,6 @@
 //! Closed-loop synthesis. Only stamped inboxes enter the replay.
 use super::*;
-use candidate::{Candidate, Inbox};
+use candidate::{Candidate, Design, Inbox, Trial};
 use control::estimator::{Message, Packet, monitor::Pair};
 mod score;
 use score::Score;
@@ -22,7 +22,8 @@ struct Cell {
     onset: usize,
     step: [f64; 2],
     late: bool,
-    reference: bool,
+    gains: [f64; 4],
+    trial: Trial,
 }
 const NOM: Cell = Cell {
     tracker: [[5.8, 38.4], [3.48, 23.04], [2.61, 17.28]],
@@ -39,7 +40,12 @@ const NOM: Cell = Cell {
     onset: 361,
     step: [0.; 2],
     late: false,
-    reference: false,
+    gains: [1.; 4],
+    trial: Trial {
+        design: Design::Original,
+        damping: false,
+        reset: false,
+    },
 };
 const LOW: Cell = Cell {
     tracker: [[1.2, 0.8], [0.72, 0.48], [0.54, 0.36]],
@@ -69,7 +75,7 @@ const HIGH: Cell = Cell {
     lag: 10_000_000,
     ..NOM
 };
-fn fault(onset: usize, step: [f64; 2], late: bool) -> Cell {
+fn fault(nom: Cell, onset: usize, step: [f64; 2], late: bool) -> Cell {
     Cell {
         onset,
         step,
@@ -133,11 +139,23 @@ fn store_sensor<const N: usize>(b: &mut Vec<u8>, m: Option<Message<[f64; N]>>) {
         b.push(0)
     }
 }
+impl Cell {
+    fn applied(self, k: usize, mut u: [f64; 4]) -> [f64; 4] {
+        if (360..370).contains(&k) {
+            for (x, g) in u.iter_mut().zip(self.gains) {
+                assert!((0.0..=1.).contains(&g));
+                *x *= g;
+            }
+        }
+        u
+    }
+}
 struct Run {
     input: Vec<u8>,
     output: Vec<u8>,
     truth: Vec<u8>,
     score: Score,
+    recurrence: Score,
 }
 fn run(c: Cell, seed: u64, paired: bool) -> Run {
     let mut buffers = Buffers::default();
@@ -145,14 +163,14 @@ fn run(c: Cell, seed: u64, paired: bool) -> Run {
     let plan = include_bytes!("../fixtures/candidate_plan.bin");
     let mut input = Vec::with_capacity(110000);
     input.extend(MAGIC);
-    input.extend([paired as u8, c.reference as u8]);
+    input.extend([paired as u8, c.trial.selector()]);
     input.extend(&buffers.input[..buffers.input.len() - 2 * shadow::SIZE]);
     input.extend(&plan[8..]);
     input.push(Precision::Like as u8);
     let mut output = Vec::with_capacity(100000);
     let mut truth = buffers.truth;
     let mut sim =
-        Candidate::<Host>::new(ScenarioEpoch(Gps(prior.tag)), &prior, paired, c.reference).unwrap();
+        Candidate::<Host>::new(ScenarioEpoch(Gps(prior.tag)), &prior, paired, c.trial).unwrap();
     let mut p = Plant {
         q: small(0.04),
         rate: [0.; 3],
@@ -169,6 +187,8 @@ fn run(c: Cell, seed: u64, paired: bool) -> Run {
     });
     let mut pending = [None; 3];
     let mut score = Score::default();
+    let mut recurrence = Score::default();
+    let mut alternate = Vec::new();
     let mut accepted = 0;
     for k in 0..=END {
         let now = k as u64 * SECOND;
@@ -221,7 +241,7 @@ fn run(c: Cell, seed: u64, paired: bool) -> Run {
             360 => Some(plan[8 + shadow::SIZE..].try_into().unwrap()),
             _ => None,
         };
-        let s = sim
+        let mut s = sim
             .step(
                 Inbox {
                     packet,
@@ -233,6 +253,11 @@ fn run(c: Cell, seed: u64, paired: bool) -> Run {
             )
             .unwrap();
         use control::estimator::Event;
+        if c.trial.reset && k == 300 {
+            assert_eq!(s.estimate.event, Event::Old);
+            assert!(sim.fused().is_none());
+            accepted = 0;
+        }
         match s.estimate.event {
             Event::Accepted => accepted += 1,
             Event::Restart => accepted = 1,
@@ -254,12 +279,29 @@ fn run(c: Cell, seed: u64, paired: bool) -> Run {
         doubles(&mut truth, p.q.into_iter().chain(p.rate).chain(p.h));
         study::physics(p, [0.; 3]);
         score.observe(c, k, p, &s, sim.fused(), frame.as_ref());
+        if c.trial.damping {
+            // The grant has no effects. Score both comparisons on exactly
+            // the same history and verify the second selector independently.
+            if let Some(f) = frame.as_mut() {
+                s.forecast.trial.damping = false;
+                let [_, w, a] =
+                    tracking::evidence::<Host>(&s.tick, now, 10 * SECOND, Some(&s.forecast))
+                        .unwrap();
+                for (at, x) in [(shadow::layout::SPEED, w), (shadow::layout::GROWTH, a)] {
+                    f[at..at + 8].copy_from_slice(&x.to_le_bytes());
+                }
+                s.output.assessment =
+                    Some((Coverage::Covered, shadow::decide(&shadow::prepare(f))));
+            }
+            recurrence.observe(c, k, p, &s, sim.fused(), frame.as_ref());
+            encode_sample(&mut alternate, &s);
+        }
         if k < END {
             let lag = c.lag as f64 / 1e9;
             for rate in &mut rates {
                 p.advance(
                     &Array,
-                    s.output.command.limited,
+                    c.applied(k, s.output.command.limited),
                     0.5 - lag,
                     4,
                     f64::sqrt,
@@ -269,7 +311,7 @@ fn run(c: Cell, seed: u64, paired: bool) -> Run {
                 if lag > 0. {
                     p.advance(
                         &Array,
-                        s.output.command.limited,
+                        c.applied(k, s.output.command.limited),
                         lag,
                         1,
                         f64::sqrt,
@@ -282,7 +324,13 @@ fn run(c: Cell, seed: u64, paired: bool) -> Run {
     let tape = Sensors::decode(&input).unwrap();
     let replay = tape.replay().unwrap();
     compare(&output, &replay);
+    if c.trial.damping {
+        let mut baseline = tape;
+        baseline.trial.damping = false;
+        compare(&alternate, &baseline.replay().unwrap());
+    }
     Run {
+        recurrence,
         input,
         output,
         truth,
@@ -292,7 +340,10 @@ fn run(c: Cell, seed: u64, paired: bool) -> Run {
 
 #[test]
 fn regenerate_estimator() {
-    for (name, c) in [("nominal", NOM), ("step", fault(350, [0.001, 0.], false))] {
+    for (name, c) in [
+        ("nominal", NOM),
+        ("step", fault(NOM, 350, [0.001, 0.], false)),
+    ] {
         for paired in [false, true] {
             let mut r = run(c, 0, paired);
             if name == "nominal" {
@@ -327,13 +378,17 @@ fn compare(a: &[u8], b: &[u8]) {
     }
 }
 pub(super) fn grid() {
-    println!(
-        "cell seed paired valid miss over basis alarms delay exposure suppressed recovered active peak checks unresolved drift_checks drift_miss ape eligible execute first coincident_k coincident_d coincident_c angle speed ambiguous decision300 decision360 covered300 covered360 knowledge300 knowledge360 tracking300 tracking360 ake300 ake360 k300 k360 x wt growth d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10"
-    );
+    println!("{HEADER}");
+    for (name, c) in cells(NOM) {
+        ensemble(name, c);
+    }
+}
+const HEADER: &str = "cell seed paired valid miss over basis alarms delay exposure suppressed recovered active peak checks unresolved drift_checks drift_miss ape eligible execute first coincident_k coincident_d coincident_c angle speed ambiguous decision300 decision360 covered300 covered360 knowledge300 knowledge360 tracking300 tracking360 ake300 ake360 k300 k360 x wt growth d0 d1 d2 d3 d4 d5 d6 d7 d8 d9 d10";
+fn cells(nom: Cell) -> Vec<(&'static str, Cell)> {
     let mut cells = vec![
-        ("nominal", NOM),
+        ("nominal", nom),
         // Diagnostic: drop the first two deliveries after the assessment.
-        ("delivery", Cell { onset: 360, ..NOM }),
+        ("delivery", Cell { onset: 360, ..nom }),
         ("benign", LOW),
         ("adverse", HIGH),
         (
@@ -343,7 +398,7 @@ pub(super) fn grid() {
                 arw: HIGH.arw,
                 gm: HIGH.gm,
                 walk: HIGH.walk,
-                ..NOM
+                ..nom
             },
         ),
         (
@@ -357,7 +412,10 @@ pub(super) fn grid() {
                 arw: control::estimator::RATE.to_degrees() * 60.,
                 gm: 0.,
                 limit: 0.05,
-                reference: true,
+                trial: Trial {
+                    design: Design::Isotropic,
+                    ..nom.trial
+                },
                 ..LOW
             },
         ),
@@ -366,7 +424,8 @@ pub(super) fn grid() {
             Cell {
                 delay: 0,
                 loss: 10,
-                ..NOM
+                onset: 361,
+                ..nom
             },
         ),
     ];
@@ -376,47 +435,170 @@ pub(super) fn grid() {
         (2, "spatial-", "spatial+"),
     ] {
         for (name, level) in [(lo, LOW), (hi, HIGH)] {
-            let mut c = NOM;
-            c.tracker[i] = level.tracker[i];
+            let mut c = nom;
+            c.tracker[i] = if level.tracker[i] == nom.tracker[i] {
+                NOM.tracker[i]
+            } else {
+                level.tracker[i]
+            };
             cells.push((name, c));
         }
     }
     macro_rules! sweep {
         ($($field:ident),*) => {
             $(
-                cells.push((concat!(stringify!($field), "-"), Cell { $field: LOW.$field, ..NOM }));
-                cells.push((concat!(stringify!($field), "+"), Cell { $field: HIGH.$field, ..NOM }));
+                cells.push((concat!(stringify!($field), "-"), Cell { $field: if nom.$field == LOW.$field { NOM.$field } else { LOW.$field }, ..nom }));
+                cells.push((concat!(stringify!($field), "+"), Cell { $field: HIGH.$field, ..nom }));
             )*
         }
     }
     sweep!(delay, loss, arw, gm, walk, scale, quant, lag);
     cells.extend([
-        ("period2", Cell { period: 2, ..NOM }),
-        ("period4", Cell { period: 4, ..NOM }),
+        ("period2", Cell { period: 2, ..nom }),
+        ("period4", Cell { period: 4, ..nom }),
         (
             "limit-",
             Cell {
                 limit: 0.001,
-                ..NOM
+                ..nom
             },
         ),
-        ("limit+", Cell { limit: 0.1, ..NOM }),
+        ("limit+", Cell { limit: 0.1, ..nom }),
     ]);
-    for (name, c) in cells {
-        ensemble(name, c);
+    if nom.trial.damping {
+        cells.retain(|(name, _)| !matches!(*name, "delivery" | "reference"));
+        cells.extend([
+            (
+                "reset",
+                Cell {
+                    trial: Trial {
+                        reset: true,
+                        ..nom.trial
+                    },
+                    ..nom
+                },
+            ),
+            (
+                "partial",
+                Cell {
+                    gains: [0., 0.5, 1., 0.25],
+                    ..nom
+                },
+            ),
+            (
+                "complete",
+                Cell {
+                    gains: [0.; 4],
+                    ..nom
+                },
+            ),
+            (
+                "delayed_dropout",
+                Cell {
+                    onset: 360,
+                    loss: 10,
+                    ..nom
+                },
+            ),
+        ]);
+        if nom.trial.design == Design::LowNoise {
+            cells.push((
+                "walk-mid",
+                Cell {
+                    walk: NOM.walk,
+                    ..nom
+                },
+            ));
+        }
+        for (name, c) in &mut cells {
+            if *name != "reset" {
+                c.trial = nom.trial;
+            }
+        }
     }
-    for onset in [226, 350] {
-        for (name, step) in [
-            ("primary", [0.001, 0.]),
-            ("secondary", [0., 0.001]),
-            ("common", [0.001; 2]),
-            ("small", [0.0001, 0.]),
-            ("late", [0.001, 0.]),
-        ] {
-            ensemble(
-                &format!("{name}{onset}"),
-                fault(onset, step, name == "late"),
-            );
+    for (onset, names) in [
+        (
+            226,
+            [
+                "primary226",
+                "secondary226",
+                "common226",
+                "small226",
+                "late226",
+            ],
+        ),
+        (
+            350,
+            [
+                "primary350",
+                "secondary350",
+                "common350",
+                "small350",
+                "late350",
+            ],
+        ),
+    ] {
+        for (name, step) in names.into_iter().zip([
+            [0.001, 0.],
+            [0., 0.001],
+            [0.001; 2],
+            [0.0001, 0.],
+            [0.001, 0.],
+        ]) {
+            cells.push((name, fault(nom, onset, step, name.starts_with("late"))));
+        }
+    }
+    cells
+}
+
+pub(super) fn matched(dir: Option<String>) {
+    if dir.is_none() {
+        println!(
+            "{HEADER} design damping permissive acquired enabled reset_valid reset_active gap_k gap_grant gap_rate valid_holds rate_miss pose_miss settled rate ratio_w300 ratio_v300 ratio_e300 ratio_w360 ratio_v360 ratio_e360 first_window first_drift lag_miss"
+        );
+    }
+    for (arm, design) in [
+        ("R", Design::Original),
+        ("S", Design::Tracker),
+        ("L", Design::LowNoise),
+    ] {
+        let mut nom = Cell {
+            onset: 360,
+            trial: Trial {
+                design,
+                damping: true,
+                reset: false,
+            },
+            ..NOM
+        };
+        if design != Design::Original {
+            nom.tracker = LOW.tracker;
+        }
+        if design == Design::LowNoise {
+            nom.arw = LOW.arw;
+            nom.gm = LOW.gm;
+            nom.walk = 0.03;
+        }
+        for (name, c) in cells(nom) {
+            if let Some(dir) = &dir {
+                if arm == "R" || !matches!(name, "nominal" | "primary350" | "reset") {
+                    continue;
+                }
+                for paired in [false, true] {
+                    let r = run(c, 0, paired);
+                    let stem = format!("{dir}/matched-{arm}-{name}-{}", paired as u8);
+                    fs::write(format!("{stem}.in"), r.input).unwrap();
+                    fs::write(format!("{stem}.out"), r.output).unwrap();
+                }
+            } else {
+                for seed in 0..256 {
+                    for paired in [false, true] {
+                        let r = run(c, seed, paired);
+                        r.recurrence.report(name, seed, paired, Some((arm, false)));
+                        r.score.report(name, seed, paired, Some((arm, true)));
+                    }
+                }
+            }
         }
     }
 }
@@ -424,8 +606,8 @@ fn ensemble(name: &str, c: Cell) {
     for seed in 0..256 {
         let single = run(c, seed, false);
         let pair = run(c, seed, true);
-        single.score.report(name, seed, false);
-        pair.score.report(name, seed, true);
+        single.score.report(name, seed, false, None);
+        pair.score.report(name, seed, true, None);
         if name == "nominal" && pair.score.no_alarm() {
             compare(&single.truth, &pair.truth);
             compare(

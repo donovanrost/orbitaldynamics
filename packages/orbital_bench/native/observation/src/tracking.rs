@@ -61,6 +61,29 @@ impl Envelope {
         let pose = self.angle.checked_add(k)?.div_ceil(100);
         let rate = self.speed.checked_add(r)?.checked_mul(26)?.div_ceil(100);
         let growth = pose + rate + 1;
+        self.integrate(growth)
+    }
+
+    // Integrated diagonal gains are in [0,h]. The true-rate part of
+    // damping contracts each component, even with independent wheel loss.
+    fn damped(&mut self, k: u64, r: u64) -> Option<u64> {
+        let pose = self.angle.checked_add(k)?.div_ceil(100);
+        let rate = r.checked_mul(16)?.div_ceil(100);
+        let cross = r.checked_mul(self.speed)?.div_ceil(57_295_779);
+        let feedback = self
+            .speed
+            .checked_add(r)?
+            .checked_mul(3)?
+            .div_ceil(57_295_779);
+        self.integrate(
+            pose.checked_add(rate)?
+                .checked_add(cross)?
+                .checked_add(feedback)?
+                .checked_add(1)?,
+        )
+    }
+
+    fn integrate(&mut self, growth: u64) -> Option<u64> {
         self.angle = self
             .angle
             .checked_add(self.speed)?
@@ -70,7 +93,41 @@ impl Envelope {
     }
 }
 
-pub(super) fn evidence<S: nav::Sqrt>(
+use super::candidate::Forecast;
+
+pub(super) fn small_command(u: [f64; 4]) -> bool {
+    let sum = u.into_iter().fold(0., |s, x| (s + x.abs()).next_up());
+    microdegrees((sum / 5.).next_up()).is_some_and(|a| a <= 10_000)
+}
+
+impl Forecast {
+    pub fn knowledge(&self, j: usize) -> u64 {
+        self.drift[j].max(15000 + self.trial.design.allowance())
+    }
+}
+
+// Verify the lag assumption by induction using the tighter comparison
+// for both selectors. This bounds speed growth, not torque. The separate
+// absolute command bound follows from the pose and rate limits below.
+pub(super) fn settled<S: nav::Sqrt>(t: &Tick, f: &Forecast) -> bool {
+    let Some(mut b) = Envelope::start::<S>(t, f.rate) else {
+        return false;
+    };
+    let w = b.speed;
+    if w > 5000 || f.rate > w {
+        return false;
+    }
+    for j in 0..10 {
+        let k = f.knowledge(j);
+        if k > 50_000 || b.damped(k, f.rate).is_none_or(|a| a > (10_000 - w) / 10) {
+            return false;
+        }
+    }
+    b.angle <= 50_000
+}
+
+#[inline(never)]
+pub fn evidence<S: nav::Sqrt>(
     t: &Tick,
     hi: u64,
     duration: u64,
@@ -92,10 +149,12 @@ pub(super) fn evidence<S: nav::Sqrt>(
     let speed = bound.speed;
     let mut growth = 0;
     for j in 0..holds {
-        let k = forecast.map_or(50, |f| {
-            f.drift[j as usize].max(15000 + super::candidate::ALLOWANCE)
-        });
-        growth = bound.hold(k, r)?;
+        let k = forecast.map_or(50, |f| f.knowledge(j as usize));
+        growth = if forecast.is_some_and(|f| f.trial.damping) {
+            bound.damped(k, r)?
+        } else {
+            bound.hold(k, r)?
+        };
     }
     Some([error, speed, growth])
 }
@@ -103,6 +162,36 @@ pub(super) fn evidence<S: nav::Sqrt>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn independent_attenuation_and_overflow() {
+        for gains in [[0.; 3], [1.; 3], [0., 0.5, 1.], [1., 0., 0.]] {
+            let mut b = Envelope {
+                angle: 2000,
+                speed: 500,
+            };
+            let a = b.damped(16000, 400).unwrap();
+            for h in [0.25, 0.5, 1.] {
+                let v = [300., -400., 0.];
+                let forcing = [180., 64., 0.];
+                let norm = (0..3)
+                    .map(|i| {
+                        let x: f64 = (1. - 0.16 * h * gains[i]) * v[i] + h * gains[i] * forcing[i];
+                        x * x
+                    })
+                    .sum::<f64>()
+                    .sqrt();
+                assert!(norm <= 500. + h * a as f64);
+            }
+        }
+        let mut b = Envelope {
+            angle: 0,
+            speed: u64::MAX,
+        };
+        assert_eq!(b.damped(1, 2), None);
+        assert!(!small_command([0.001; 4]));
+        assert!(small_command([0.0001; 4]));
+    }
+
     #[test]
     fn reject_invalid_magnitudes() {
         for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -1.] {

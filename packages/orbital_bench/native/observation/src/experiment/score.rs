@@ -13,6 +13,16 @@ fn speed(p: Plant) -> f64 {
 }
 #[derive(Default)]
 pub(super) struct Score {
+    acquired: [Option<usize>; 4],
+    gap_errors: [usize; 3],
+    forecast: candidate::Forecast,
+    valid_holds: usize,
+    rate_miss: usize,
+    pose_miss: usize,
+    ratios: [[f64; 3]; 2],
+    first_window: Option<usize>,
+    first_drift: Option<usize>,
+    lag_miss: usize,
     valid: usize,
     miss: usize,
     over: usize,
@@ -103,7 +113,23 @@ impl Score {
         let [a, b, d, e] = p.q;
         let ake = angle(product([a, -b, -d, -e], s.tick.estimate.attitude));
         let bound = s.tick.bound_udeg;
-        let u = s.output.command.limited;
+        let u = c.applied(k, s.output.command.limited);
+        let wheel = s.tick.feedback.unwrap().value;
+        assert_eq!(wheel[..2], p.h[..2]);
+        assert!((wheel[2] + wheel[3] - p.h[2] - p.h[3]).abs() < 1e-15);
+        let rate_error =
+            norm(from_fn(|i| s.tick.estimate.body_rate[i] - p.rate[i])).to_degrees() * 1e6;
+        for (i, ok) in [valid, s.output.mode == Mode::Active]
+            .into_iter()
+            .enumerate()
+        {
+            if ok {
+                self.acquired[i].get_or_insert(k);
+                if c.trial.reset && k >= 300 {
+                    self.acquired[i + 2].get_or_insert(k - 300);
+                }
+            }
+        }
         // The initial total momentum is zero and checked at each sample,
         // so the Euler cross term vanishes. No stops in this experiment.
         assert!(p.h.into_iter().zip(u).all(|(h, cmd)| (h + cmd).abs() < 0.2));
@@ -130,6 +156,11 @@ impl Score {
             }
         }
         if gap {
+            if valid {
+                self.gap_errors[0] += usize::from(ake > bound as f64);
+                self.gap_errors[1] += usize::from(ake > 15000.);
+                self.gap_errors[2] = self.gap_errors[2].max(rate_error.ceil() as usize);
+            }
             self.exposure += valid as usize;
             self.suppressed += (!valid) as usize;
         }
@@ -151,6 +182,7 @@ impl Score {
             assert_eq!(coverage, Coverage::Covered);
             assert_eq!(decision.unknown & 4 != 0, !valid);
             assert_eq!(decision.limits[3], 15000);
+            self.forecast = s.forecast;
             self.decision[i] = decision.outcome as usize;
             self.covered[i] = valid as usize;
             self.knowledge[i] = (valid && bound <= 15000) as usize;
@@ -181,6 +213,7 @@ impl Score {
             if self.coasting {
                 self.drift_checks += 1;
                 if ake > self.drift[k - 360] as f64 {
+                    self.first_drift.get_or_insert(k);
                     self.drift_miss += 1;
                     self.coincident[1] += outside as usize;
                 }
@@ -191,7 +224,26 @@ impl Score {
             let t = (k - 300 - i * 60) as f64;
             let mut state = p;
             let mut worst = [0; 3];
-            for j in 0..8 {
+            if self.covered[i] == 1 && valid {
+                self.valid_holds += 1;
+                self.rate_miss += usize::from(rate_error > self.forecast.rate as f64);
+                self.pose_miss += usize::from(ake > self.forecast.knowledge(t as usize) as f64);
+                let acceleration = norm([u[0], u[1], u[2] + u[3]]).to_degrees() * 1e6 / 5.;
+                self.lag_miss += usize::from(self.forecast.settled && acceleration > 10000.);
+            }
+            for j in 0..=8 {
+                if self.covered[i] == 1 {
+                    let [x, w, a] = self.bound;
+                    let v = speed(state);
+                    let elapsed = t + j as f64 / 8.;
+                    let ratios = &mut self.ratios[i];
+                    ratios[0] = ratios[0].max(v / w);
+                    ratios[1] = ratios[1].max(v / (w + a * elapsed));
+                    ratios[2] = ratios[2].max(angle(state.q) / (x + 10. * w + 50. * a));
+                }
+                if j == 8 {
+                    break;
+                }
                 let check = screen(state, u, t + j as f64 / 8., 0.125, self.bound, 12);
                 for h in 0..3 {
                     worst[h] = worst[h].max(check[h]);
@@ -201,6 +253,9 @@ impl Score {
             if self.covered[i] == 1 {
                 self.checks += 1;
                 for (h, &v) in worst[..2].iter().enumerate() {
+                    if v > 0 {
+                        self.first_window.get_or_insert(k);
+                    }
                     self.windows[h] += (v == 2) as usize;
                     self.coincident[2] += (v > 0 && outside) as usize;
                     self.unresolved += (v == 1) as usize;
@@ -212,12 +267,12 @@ impl Score {
             }
         }
     }
-    pub(super) fn report(&self, name: &str, seed: u64, pair: bool) {
+    pub(super) fn report(&self, name: &str, seed: u64, pair: bool, trial: Option<(&str, bool)>) {
         // Complete facts: clear, approved, nominal, 50,000 mWh and 50 MB
         // free before 10,000 mWh and 10 MB demand, floors 20,000 and 20 MB.
         let eligible = !self.ape && self.ake[1] <= 15000.;
         let execute = self.decision[1] == 2;
-        assert!(!execute || eligible, "permissive {name} {seed}");
+        let permissive = execute && !eligible;
         let mut line = format!("{name} {seed} {}", pair as u8);
         use std::fmt::Write;
         for v in [
@@ -254,6 +309,37 @@ impl Score {
         .chain(self.drift.map(|x| x as usize))
         {
             write!(line, " {v}").unwrap();
+        }
+        if let Some((arm, damping)) = trial {
+            write!(line, " {arm} {} {}", damping as u8, permissive as u8).unwrap();
+            for n in self
+                .acquired
+                .map(|x| x.unwrap_or(999))
+                .into_iter()
+                .chain(self.gap_errors)
+                .chain([
+                    self.valid_holds,
+                    self.rate_miss,
+                    self.pose_miss,
+                    self.forecast.settled as usize,
+                    self.forecast.rate as usize,
+                ])
+                .chain(
+                    self.ratios
+                        .into_iter()
+                        .flatten()
+                        .map(|x| (x * 1e6).round() as usize),
+                )
+                .chain([
+                    self.first_window.unwrap_or(999),
+                    self.first_drift.unwrap_or(999),
+                    self.lag_miss,
+                ])
+            {
+                write!(line, " {n}").unwrap();
+            }
+        } else {
+            assert!(!permissive);
         }
         println!("{line}");
     }

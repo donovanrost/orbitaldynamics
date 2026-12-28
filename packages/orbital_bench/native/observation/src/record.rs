@@ -561,6 +561,9 @@ fn main() {
     if arg == "nadir" {
         return nadir::grid(std::env::args().nth(2).as_deref());
     }
+    if arg == "matched" {
+        return experiment::matched(std::env::args().nth(2));
+    }
     if arg == "estimate" {
         return experiment::grid();
     }
