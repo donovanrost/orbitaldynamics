@@ -2,6 +2,7 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+pub mod correlated;
 mod kernel;
 use kernel::Profile;
 pub use kernel::Scratch;

@@ -23,6 +23,7 @@ unsafe impl GlobalAlloc for Counting {
     }
 }
 mod support;
+use correlated::{Augmented, Receiver, Workspace};
 use support::*;
 
 fn main() {
@@ -74,23 +75,75 @@ fn main() {
         black_box(nav.step(outlier.tag, Some(&outlier), &mut s));
     }
     assert_eq!(before, CALLS.load(Relaxed));
+    let persistent = size_of::<Augmented<Host>>();
+    let scratch = size_of::<Workspace>();
+    let total = persistent
+        + scratch
+        + size_of::<State>() * 2
+        + size_of::<Report>()
+        + size_of::<Receiver>()
+        + size_of::<i64>();
+    println!("G persistent {persistent} scratch {scratch} total {total}");
+    assert!(persistent <= 1024 && scratch <= 4096 && total <= 8192);
+    let mut gwork = Workspace::default();
+    let mut prepared = Vec::with_capacity(60);
+    let mut g = Augmented::<Host>::new(
+        0,
+        prior().state,
+        Receiver {
+            white: [0.005, 0.00005],
+            stationary: [0.00915, 0.0000915],
+            rho: 0.77922,
+        },
+        true,
+    )
+    .unwrap();
+    let before = CALLS.load(Relaxed);
+    for (_, f) in &arc {
+        prepared.push((g, *f));
+        assert_eq!(
+            g.step(f.tag, Some(&f.value), &mut gwork).status,
+            Status::Accepted
+        );
+        let _ = black_box(g.navigator().kinematics(f.tag + MINUTE));
+    }
+    for i in 61..=67 {
+        black_box(g.step(i * MINUTE, Some(&outlier.value), &mut gwork));
+    }
+    assert_eq!(before, CALLS.load(Relaxed));
     if std::env::var_os("NAV_TIME").is_none() {
         return;
     }
+    time(
+        &arc,
+        &mut s,
+        |n, f, present, s| n.step(f.tag, present.then_some(f), s),
+        |n, t| n.kinematics(t),
+    );
+    println!("G");
+    time(
+        &prepared,
+        &mut gwork,
+        |n, f, present, s| n.step(f.tag, present.then_some(&f.value), s),
+        |n, t| n.navigator().kinematics(t),
+    );
+}
+fn time<N: Copy, W>(
+    arc: &[(N, Fix)],
+    s: &mut W,
+    step: impl Fn(&mut N, &Fix, bool, &mut W) -> Report,
+    query: impl Fn(&N, i64) -> Result<Kinematics, Unusable>,
+) {
     for mode in ["copy", "predict", "correct"] {
         let mut batches = vec![];
         for run in 0..12 {
             let start = std::time::Instant::now();
             for _ in 0..500 {
-                for (prepared, f) in &arc {
+                for (prepared, f) in arc {
                     let mut nav = *black_box(prepared);
                     let f = black_box(f);
                     if mode != "copy" {
-                        black_box(nav.step(
-                            f.tag,
-                            (mode == "correct").then_some(f),
-                            black_box(&mut s),
-                        ));
+                        black_box(step(&mut nav, f, mode == "correct", black_box(s)));
                     }
                     black_box(&nav);
                 }
@@ -117,8 +170,7 @@ fn main() {
                         "end" => MINUTE,
                         _ => index as i64 * 1_000_000_000,
                     };
-                    let _ =
-                        black_box(black_box(prepared).kinematics(black_box(f.tag - MINUTE + dt)));
+                    let _ = black_box(query(black_box(prepared), black_box(f.tag - MINUTE + dt)));
                 }
             }
             let ns = start.elapsed().as_nanos() as f64 / 30000.;

@@ -30,7 +30,7 @@ pub(super) struct Profile {
     zonal: f64,
     pub(super) noise: [f64; 3],
 }
-fn index(i: usize, j: usize) -> usize {
+pub(super) fn index(i: usize, j: usize) -> usize {
     i * (i + 1) / 2 + j
 }
 
@@ -208,7 +208,7 @@ impl Profile {
                 row[3 + i] = vr;
             }
         }
-        if !lower::<S, 6>(a) {
+        if !lower::<S, 6, 12, 12>(a) {
             return false;
         }
         commit(p, a, 0, core::array::from_fn(|i| s.flow[i][0]))
@@ -227,7 +227,7 @@ impl Profile {
                 a[6 + i][6 + j] = l;
             }
         }
-        if !lower::<S, 12>(a) {
+        if !lower::<S, 12, 12, 12>(a) {
             return NumericalError.into();
         }
         let mut w = [0.; 6];
@@ -280,7 +280,7 @@ impl Profile {
         }
     }
 }
-fn gated(nis: f64) -> bool {
+pub(super) fn gated(nis: f64) -> bool {
     nis > 20.06
 }
 
@@ -327,7 +327,10 @@ fn cholesky<S: Sqrt>(r: &Matrix, a: &mut Array) -> bool {
 
 // Right reflectors leave LLᵀ invariant. Scale each active row before taking
 // its norm, choose the non-cancelling sign, then flip the resulting column.
-fn lower<S: Sqrt, const N: usize>(a: &mut Array) -> bool {
+pub(super) fn lower<S: Sqrt, const N: usize, const R: usize, const C: usize>(
+    a: &mut [[f64; C]; R],
+) -> bool {
+    const { assert!(N <= R && N <= C) };
     for i in 0..N {
         let (head, tail) = a.split_at_mut(i + 1);
         let v = &mut head[i];
@@ -349,11 +352,11 @@ fn lower<S: Sqrt, const N: usize>(a: &mut Array) -> bool {
         let beta = 1. / (norm * v[i].abs());
         for row in tail.iter_mut().take(N - i - 1) {
             let mut dot = 0.;
-            for j in i..12 {
+            for j in i..C {
                 dot += v[j] * row[j];
             }
             let t = dot * beta;
-            for j in i..12 {
+            for j in i..C {
                 row[j] -= t * v[j];
             }
             row[i] *= -sign;

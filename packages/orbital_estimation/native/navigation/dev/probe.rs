@@ -18,6 +18,7 @@ fn panic(_: &core::panic::PanicInfo) -> ! {
     }
     unsafe { panic_in_navigation() }
 }
+#[cfg(not(augmented))]
 #[unsafe(no_mangle)]
 pub fn start(nav: &mut Navigator<Host>, p: &Prior, edit: bool) -> bool {
     #[cfg(trap)]
@@ -29,6 +30,7 @@ pub fn start(nav: &mut Navigator<Host>, p: &Prior, edit: bool) -> bool {
     };
     nav.initialize(p).is_ok()
 }
+#[cfg(not(augmented))]
 #[unsafe(no_mangle)]
 pub fn tick(nav: &mut Navigator<Host>, tag: i64, f: Option<&Fix>, s: &mut Scratch) -> Report {
     nav.step(tag, f, s)
@@ -56,7 +58,28 @@ unsafe extern "C" fn bzero(dst: *mut u8, n: usize) {
     }
 }
 
+#[cfg(not(augmented))]
 #[unsafe(no_mangle)]
 pub fn query(nav: &Navigator<Host>, now: i64) -> Result<Kinematics, Unusable> {
     nav.kinematics(now)
+}
+
+#[cfg(augmented)]
+use correlated::{Augmented, Receiver, Workspace};
+#[cfg(augmented)]
+#[unsafe(no_mangle)]
+pub fn start(p: &Prior, model: Receiver, edit: bool) -> Result<Augmented<Host>, Status> {
+    #[cfg(trap)]
+    panic!();
+    Augmented::new(p.tag, p.state, model, edit)
+}
+#[cfg(augmented)]
+#[unsafe(no_mangle)]
+pub fn tick(nav: &mut Augmented<Host>, tag: i64, fix: Option<&State>, s: &mut Workspace) -> Report {
+    nav.step(tag, fix, s)
+}
+#[cfg(augmented)]
+#[unsafe(no_mangle)]
+pub fn query(nav: &Augmented<Host>, now: i64) -> Result<Kinematics, Unusable> {
+    nav.navigator().kinematics(now)
 }

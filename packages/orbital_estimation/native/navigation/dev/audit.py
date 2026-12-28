@@ -32,7 +32,7 @@ def audit(image):
             fp.add(op.split(".")[0])
         assert not op.startswith(("br", "blr", "retaa", "retab")), line
     print("FP", sorted(fp))
-    assert "fsqrt" in fp and fp <= set("fabs fadd fccmp fcmp fcsel fdiv fmaxnm fmaxnmp fminnm fmov fmul fneg fsqrt fsub".split())
+    assert "fsqrt" in fp and fp <= set("fabs fadd fccmp fcmgt fnmul fcmp fcsel fdiv fmaxnm fmaxnmp fminnm fmov fmul fneg fsqrt fsub".split())
     frames = {}
     calls = {}
 
@@ -101,6 +101,11 @@ with TemporaryDirectory() as tmp:
         "src/lib.rs", "-o", lib)
     link = flags + ["-Clto=fat", "-lSystem", "--crate-type=cdylib", "--extern",
                     f"orbital_estimation_navigation={lib}", "dev/probe.rs", "-o", image]
+    negative = sp.run(link + ["--cfg", "trap"], capture_output=True)
+    assert negative.returncode and b"panic_in_navigation" in negative.stderr
+    run(*link)
+    audit(image)
+    link.extend(["--cfg", "augmented"])
     negative = sp.run(link + ["--cfg", "trap"], capture_output=True)
     assert negative.returncode and b"panic_in_navigation" in negative.stderr
     run(*link)
