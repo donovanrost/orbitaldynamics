@@ -7,6 +7,18 @@ and covariance axes are x, y, z (km), then vx, vy, vz (km/s). Tags are signed
 64-bit GPS nanoseconds since noon 2000-01-01 GPS. Use checked differences.
 Ground replay converts UTC through GPS and uses TAI for the same elapsed intervals.
 
+`Navigator::tag()` projects the committed v1 estimate into foundation's
+[version 1 tag](../../orbital_foundation/README.md#portable-estimate-tag)
+on demand. The type version is independent of the estimate version.
+The source is a recorded estimate. Before initialization quality is missing.
+A healthy initialized, corrected or coasting state is valid, including after
+a missing, malformed, mistimed, non-positive-definite or gated fix. A refused
+tick leaves the tag unchanged. Numerical failure and expiry give invalid
+quality until restart. The sample is the state epoch. Inclusive expiry is
+last acceptance plus 300 seconds, clipped at the largest signed GPS tag
+before mapping to scenario time. The caller must enforce this expiry even
+when the most recent prediction is younger. Orbit supplies no pointing data.
+
 Use gnss_minute with a correctly rounded binary64 square root provider. The host
 uses f64::sqrt. Require nearest-even, gradual underflow and separate products
 and sums. No powers or transcendental functions enter the step. The immutable

@@ -49,6 +49,9 @@ operations and square root on each build under the [admission rules](../../../do
 
 ### Arrival and validity
 
+The [orbit estimate contract](navigation_contract.md) maps committed outcomes
+to the shared estimate tag and distinguishes sample time from expiry.
+
 Return a versioned estimate with committed tag, state, factor, health, last
 accepted tag, status, optional NIS when evaluated and saturating counts of
 accepted, rejected and missing fixes. Never expose truth. Before initialization

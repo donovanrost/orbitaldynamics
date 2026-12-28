@@ -1,7 +1,8 @@
 # Rust builds and ownership
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains the portable attitude controller, experimental orbit navigator and host shadow decision. It requires a host linker and Rust
+contains the portable attitude controller, experimental orbit navigator, host
+shadow decision and shared estimate tag. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
 
@@ -41,8 +42,9 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 
 | Owner | Directory | Build | Rust | Profile | Local dependencies |
 | --- | --- | --- | --- | --- | --- |
-| resources | shadow_observation | Member | 1.91 | default (test opt-level 2) | — |
-| estimation | navigation | Member | 1.91 | default | — |
+| foundation | estimate_tag | Member | 1.91 | default | — |
+| resources | shadow_observation | Member | 1.91 | default (test opt-level 2) | foundation/estimate_tag |
+| estimation | navigation | Member | 1.91 | default | foundation/estimate_tag |
 | attitude | control | Member | 1.91 | default | — |
 | attitude | control_target | Harness | — | target | control (build and runtime) |
 | attitude | dynamics | Mix | 1.91 | thin | control, astro/trajectory |
@@ -90,23 +92,41 @@ updating several locks. Check each consumer with `cargo build --locked --release
 
 ## Selection and expansion
 
-`tools/test --jobs 1` and `tools/gate --affected` select the portable workspace
-for member edits, external replay fixtures and root Cargo files. They also select
-the owning package and its dependents. Naming attitude, resources or estimation includes Cargo.
-The [shadow decision](../packages/orbital_resources/docs/shadow_decision_contract.md)
-has no dependencies or Mix compiler. Its host tests use the resources replay
-fixture. Removing the member, lock and selection entries and replay tests
-leaves the ground APIs intact. Navigation has no path edges
-or Mix compiler. Its offline tests read the sequential PV reference and local
-fixtures. Its [math profile](../packages/orbital_estimation/docs/navigation_contract.md)
-requires a correctly rounded host square root. Removing the member, selection
-entries and lock entry leaves ground estimation unchanged. Arguments
-after `--` go only to Mix. Use `tools/test --jobs 1 tools` to check the inventory.
-The [audit](../tools/orbital_workspace_tools/test/orbital/workspace/cargo_test.exs)
-uses Cargo metadata on manifest changes to check that every cross-package path
-edge is covered by both Mix dependency discovery and the package registry.
-This keeps subprocesses out of ordinary selection. CI checks Rust independently
-on every run. Mix caches include architecture, toolchain and Cargo inputs.
+`tools/test --jobs 1` and `tools/gate --affected` follow reviewed paths in
+[TestPlan](../tools/orbital_workspace_tools/lib/orbital/workspace/test_plan.ex)
+from a changed member to its consumers. They select Cargo, Mix entry points
+(control, navigation and shadow observation), downstream adapters and the
+Mix dependents of selected packages. For example, an estimate tag edit reaches
+estimation and resources without expanding all of foundation. Root Cargo
+files select all entry points. External replay inputs retain their supplying
+package. Naming any member owner, including foundation, selects Cargo and
+the usual Mix closure. Arguments after `--` go only to Mix.
+
+Both [navigation](../packages/orbital_estimation/docs/navigation_contract.md)
+and [shadow observation](../packages/orbital_resources/docs/shadow_decision_contract.md)
+use the integer-only [estimate tag](../packages/orbital_foundation/README.md#portable-estimate-tag).
+Foundation owns time and state and is below both packages. Neither consumer
+may depend on the other. Neither has a Mix compiler. Resources tests invoke
+the host replay binary. Navigation tests read the sequential PV reference
+and local fixtures and require a correctly rounded host square root.
+
+Run `tools/test --jobs 1 tools` for the [audit](../tools/orbital_workspace_tools/test/orbital/workspace/cargo_test.exs).
+Manifest, lock and member library root changes select it automatically.
+The audit compares Cargo metadata for every dependency kind and target
+against the reviewed members and directed path pairs, including paths
+from excluded callers into members. Each cross-package path must satisfy
+both the registry and Mix reachability. Declare each pair once, even for a
+caller with both build and runtime dependencies. Reject cycles and stale
+entries. Members may depend only on other members via unconditional normal
+paths without features. Registry, git, Rustler, optional, target-specific,
+build and development dependencies are excluded from members.
+
+Keep an unconditional `#![no_std]` in each member's `src/lib.rs`. Host tests
+and binaries may use std. Build scripts and procedural macros are excluded.
+The source check alone cannot detect all linkage to std. Pinned CI also runs
+`cargo check --workspace --lib --locked --offline --target thumbv7em-none-eabihf`.
+This checks compilation only. No target installation is required for the
+ordinary host gate.
 
 To admit a member, identify its owning package and document the path edges and
 layer review. Keep Rustler, hardware, clocks, mutable global state, scheduling and
@@ -114,9 +134,8 @@ worker pools outside. Require locked offline host builds and tests at its declar
 minimum, the pinned lint and documentation checks, and compatible root profiles.
 State the numerical profile, review implementations of non-basic math functions
 and demonstrate the promised [reproducibility](feature_set/shared_rust_and_flight.md#numerical-identity).
-Review the empty dependency allowlist before adding any dependency. Registry
-dependencies need a reproducible offline source plan. Update members, exclusions,
-the root lock, this table, TestPlan's owners and external inputs, and selection
+Update members, exclusions, the root lock, this table, TestPlan's owners,
+reviewed paths, entry points and external inputs, and selection
 tests together. Remove the member's obsolete lock. Recheck all independent
 consumer locks, exact fixtures, build costs and clean isolation.
 

@@ -27,9 +27,9 @@ defmodule Mix.Tasks.Orbital.Test do
 
   Files map to projects as follows (the first rule that matches wins):
 
-    * portable members, their replay inputs and root Cargo files select Cargo and the
-      owning package. Manifests and locks also select the tools audit. Naming attitude
-      includes Cargo. The shared NIF helper selects Mix and optional build script callers;
+    * portable changes select Cargo and downstream Mix entry points and adapters.
+      Manifests, locks and member library roots also select the tools audit.
+      Naming a member owner includes Cargo. The shared NIF helper selects Mix and optional build script callers;
     * workspace-wide files (`packages.exs`, `.tool-versions`, `.formatter.exs` and `mix.lock`
       at the root, `tools/gate`, `tools/test`) select everything;
     * `*.md` files select nothing, except the ones a test reads: the `orbital_dynamics`

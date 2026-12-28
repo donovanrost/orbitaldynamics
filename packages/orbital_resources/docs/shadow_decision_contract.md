@@ -2,8 +2,9 @@
 
 The [frozen profile](shadow_observation.md) defines units, predicates and reason
 order. This experimental replay format adds no ground API or command path.
-Resources owns the decision because it owns the reserve model. No path edges,
-Mix compiler, target, allocation, I/O or clock in the library. The caller keeps
+Resources owns the decision because it owns the reserve model. The only path
+dependency is foundation's [estimate tag](../../orbital_foundation/README.md#portable-estimate-tag).
+The library has no Mix compiler, allocation, I/O or clock. The caller keeps
 the original frame with scenario, build, delivery and sample identities and
 provenance, separately from complete ground facts. The simulator must supply
 a recorded estimate or labelled reference stand-in covering the decision
@@ -11,6 +12,14 @@ instant for pointing. No orbit predicate or truth input exists. Future adapters
 own exact outward conversion from floating measurements.
 
 ## Representation
+
+SHDW v1 pins tag semantics v1 at compile time without an extra version byte.
+Admission decodes quality, source, sample and valid-through into
+`TagV1<Scenario>`. The caller supplies a common scenario epoch and keeps
+arrival separate. Decisions read the already validated words directly.
+Missing channels ignore both times and report no age. Invalid channels
+report age but remain unknown. Numeric age limits still govern independently
+of the discrete valid-through field.
 
 All integers are little endian. Frame version 1 is 1008 bytes. Offsets below
 are decimal. Words are unsigned 64-bit. Channels in order are battery, recorder,

@@ -11,6 +11,17 @@ Domain-neutral astrodynamics primitives: vectors, quaternions, epochs, frames, s
 - `Orbital.Foundation.Spacecraft`, `SurfaceSite`, `CentralBody`, `Pointing`
 - `Orbital.Foundation.Units`, `Arguments`, `RuntimeTelemetry`
 
+## Portable estimate tag
+
+The [Rust library](native/estimate_tag/src/lib.rs) defines `TagV1<Gps>` and
+`TagV1<Scenario>` for a sample, inclusive expiry, quality and source. Supply
+`ScenarioEpoch(Gps(...))` explicitly in signed nanoseconds since noon on
+2000-01-01 GPS. Mapping subtracts that origin exactly into unsigned scenario
+nanoseconds. Either present time before zero returns `None`. Missing samples
+map to zero times and have no age. Invalid samples keep their age but never
+cover an instant. Both callers pin tag version 1 at compile time. Callers own
+arrival, identity and any conversion from UTC.
+
 ## Time scales
 
 An `Epoch` stores the whole seconds since 2000-01-01 noon in its declared scale

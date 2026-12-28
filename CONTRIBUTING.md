@@ -6,8 +6,9 @@ Read the root [README](README.md) first for the package map and conventions.
 
 The attitude package owns the portable controller. Rust 1.91 or later and a
 host linker suffice for the root workspace. Mix owns its native adapters.
-Admit only portable algorithms with an owning package, reviewed dependencies,
-compatible profiles and locked offline tests. See the [crate inventory and
+Require an owning package, compatible profiles and locked offline tests.
+Portable dependencies must be reviewed, acyclic paths to other members
+within the package layers. External dependencies are excluded. See the [crate inventory and
 admission checks](docs/rust.md) for toolchains, exclusions and target links.
 
 ```sh
