@@ -15,13 +15,19 @@ defmodule Orbital.Resources.ShadowStudy do
     authority_revoked authority_expired lease_lapsed too_late discrete_unknown not_approved
     mode_not_nominal payload_unavailable activity_suppressed precondition_blocked review_required)
   @defers ~w(window_not_open battery_unknown recorder_unknown pointing_unknown
-    battery_shortfall recorder_shortfall pointing_insufficient)
+    battery_shortfall recorder_shortfall pointing_insufficient tracking_insufficient)
   @codes @inhibits ++ @defers ++ ["ready"]
 
   def codes, do: @codes
   def channels, do: @channels
   def rank(value), do: Enum.find_index(@order, &(&1 == value))
-  def ground(c), do: Enum.min_by([c["gate"], preconditions(c), resources(c)], &rank/1)
+
+  def ground(c),
+    do: Enum.min_by([c["gate"], tracking(c), preconditions(c), resources(c)], &rank/1)
+
+  defp tracking(c) do
+    if c["truth"]["tracking"] < c["grant"]["tracking"], do: "execute", else: "defer"
+  end
 
   def load do
     data =
@@ -42,9 +48,18 @@ defmodule Orbital.Resources.ShadowStudy do
     truth = inputs["truth"]
 
     view =
-      Enum.reduce(["now" | @numeric], Map.put(truth, "horizon", 150_000_000_000), fn k, acc ->
-        Map.put(acc, k, [truth[k], truth[k]])
-      end)
+      Enum.reduce(
+        ["now" | @numeric],
+        Map.merge(Map.delete(truth, "tracking"), %{
+          "horizon" => 150_000_000_000,
+          "error" => 0,
+          "speed" => 0,
+          "growth" => 0
+        }),
+        fn k, acc ->
+          Map.put(acc, k, [truth[k], truth[k]])
+        end
+      )
 
     samples = Map.new(@channels, &{&1, truth["now"] - 1_000_000_000})
 

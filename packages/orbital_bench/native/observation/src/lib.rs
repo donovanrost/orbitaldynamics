@@ -3,10 +3,11 @@
 #![forbid(unsafe_code)]
 
 pub mod monitor;
+pub mod tracking;
 use control::{Config, Wheel};
 use monitor::{Drive, Indications, Monitor, Precision};
 use shadow::layout::{ANGLE_HIGH, HI, LABELS, LO, QUALITY, SAMPLES};
-const _: () = assert!(shadow::SIZE == 1008 && tag::VERSION == 1 && nav::VERSION == 1);
+const _: () = assert!(shadow::SIZE == 1032 && tag::VERSION == 1 && nav::VERSION == 1);
 const POINT: usize = SAMPLES + 2 * 32;
 const CONDITIONS: usize = SAMPLES + 8 * 32;
 use tag::{Quality, Scenario, ScenarioEpoch, Source, TagV1};
@@ -298,7 +299,7 @@ impl<S: nav::Sqrt> Observation<S> {
         delivery.remaining = self.remaining;
         let assessment = if let Some(frame) = request {
             let orbit = self.epoch.map(self.orbit.tag()).ok_or(EpochRange)?;
-            let coverage = compose(frame, t, mode, orbit)?;
+            let coverage = compose::<S>(frame, t, mode, orbit)?;
             Some((coverage, shadow::decide(&shadow::prepare(frame))))
         } else {
             None
@@ -317,8 +318,9 @@ impl<S: nav::Sqrt> Observation<S> {
     }
 }
 
-// Offsets in the resources SHDW v1 contract. Only pointing and conditions are composed.
-fn compose(
+// Offsets in the resources SHDW v2 contract. Only pointing and conditions are composed.
+#[inline(never)]
+fn compose<S: nav::Sqrt>(
     f: &mut shadow::Frame,
     t: &Tick,
     mode: Mode,
@@ -332,6 +334,14 @@ fn compose(
     );
     if lo.0 != t.now || hi < lo {
         return Err(IntegrationError::Time);
+    }
+    let evidence = tracking::evidence::<S>(t, hi.0, word(shadow::layout::DURATION));
+    let [error, speed, growth] = evidence.unwrap_or_default();
+    for (at, x) in [
+        (shadow::layout::SPEED, speed),
+        (shadow::layout::GROWTH, growth),
+    ] {
+        f[at..at + 8].copy_from_slice(&x.to_le_bytes());
     }
     let coverage = if orbit.quality != Quality::Valid {
         Coverage::Invalid
@@ -351,13 +361,16 @@ fn compose(
         t.attitude.sample.0,
         t.arrival,
         t.attitude.valid_through.0,
-        0,
+        error,
     ]) {
         dest.copy_from_slice(&x.to_le_bytes());
     }
     f[ANGLE_HIGH..ANGLE_HIGH + 8].copy_from_slice(&t.bound_udeg.to_le_bytes());
     f[LABELS + 2] = t.attitude.source as u8;
-    f[QUALITY + 2] = if matches!(mode, Mode::Active | Mode::Terminal) && t.attitude.covers(hi) {
+    f[QUALITY + 2] = if evidence.is_some()
+        && matches!(mode, Mode::Active | Mode::Terminal)
+        && t.attitude.covers(hi)
+    {
         Quality::Valid
     } else {
         Quality::Invalid
@@ -368,6 +381,12 @@ fn compose(
 #[cfg(test)]
 mod tests {
     use super::*;
+    struct Host;
+    impl nav::Sqrt for Host {
+        fn sqrt(x: f64) -> f64 {
+            x.sqrt()
+        }
+    }
 
     #[test]
     fn composition_only_restricts_conditions() {
@@ -406,7 +425,7 @@ mod tests {
                         ..tag
                     };
                     let mut out = frame;
-                    compose(&mut out, &t, Mode::Active, orbit).unwrap();
+                    compose::<Host>(&mut out, &t, Mode::Active, orbit).unwrap();
                     assert_eq!(
                         out[QUALITY + 8],
                         if end < now && quality == 2 {
@@ -431,7 +450,7 @@ mod tests {
                     let bit = if quality != 2 || end < now {
                         13
                     } else {
-                        [27, 18, 19][value as usize]
+                        [28, 18, 19][value as usize]
                     };
                     assert_eq!(d.reasons, 1 << bit);
                 }

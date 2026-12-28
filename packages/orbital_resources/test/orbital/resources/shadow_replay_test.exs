@@ -5,7 +5,7 @@ defmodule Orbital.Resources.ShadowReplayTest do
 
   test "offline records match the view and independent hand labels" do
     {rows, _} = ShadowStudy.load()
-    assert length(rows) == 86
+    assert length(rows) == 100
     data = Enum.map_join(rows, &ShadowFrame.record/1)
     if System.get_env("UPDATE_SHADOW") == "1", do: File.write!(@path, data)
 

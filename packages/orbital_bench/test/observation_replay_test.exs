@@ -29,7 +29,7 @@ defmodule Orbital.Bench.ObservationReplayTest do
     assert plan == Replay.read("plan")
     <<gps::binary-size(8), frames::binary>> = plan
 
-    <<_::binary-size(17), ^gps::binary-size(8), _::binary-size(568), ^frames::binary-size(2016),
+    <<_::binary-size(17), ^gps::binary-size(8), _::binary-size(568), ^frames::binary-size(2064),
       _::binary>> = Replay.read("input")
   end
 
@@ -38,7 +38,7 @@ defmodule Orbital.Bench.ObservationReplayTest do
   defp distance(a, b),
     do: :math.sqrt(Enum.zip_reduce(a, b, 0.0, fn x, y, sum -> sum + (x - y) * (x - y) end))
 
-  defp check_shadow(second, name, bytes) do
+  defp check_shadow(second, name, bytes, plant) do
     row = ObservationPlan.row(second)
 
     {coverage, outcome, reason, unknown} =
@@ -54,9 +54,11 @@ defmodule Orbital.Bench.ObservationReplayTest do
 
     <<^coverage, ^expected::binary-size(82), 1, 1, 511::little-16, ^unknown::little-16,
       labels::binary-size(9), latest::little-64, lo::little-64, hi::little-64,
-      _ages::binary-size(72), limits::binary-size(120), 0::256, battery::little-signed-128,
-      free::little-signed-128, pointing::little-signed-128>> = bytes
+      _ages::binary-size(72), limits::binary-size(120), 50000::little-64, 0::256,
+      battery::little-signed-128, free::little-signed-128, pointing::little-signed-128,
+      tracking::little-signed-128, 2>> = bytes
 
+    assert if(unknown == 4, do: tracking == 0, else: tracking > 0)
     assert labels == :binary.copy(<<2>>, 9)
     assert latest == 380 * @second
     assert lo == second * @second
@@ -66,7 +68,19 @@ defmodule Orbital.Bench.ObservationReplayTest do
              [20000, 20_000_000, 1000, 100, 0, 0] ++ List.duplicate(2 * @second, 9)
 
     assert {battery, free, pointing} == {19000, 19_000_000, if(unknown == 4, do: 0, else: 50)}
-    ground = ShadowStudy.ground(row)
+    # Score the recorded plant independently. Constant axial acceleration
+    # makes the velocity zero and the two endpoints the only extrema.
+    peak =
+      for k <- second..(second + 9) do
+        [theta, w, _, _, _, _, _, next] = floats(binary_part(plant, 48 * k, 64))
+        a = next - w
+        times = if a != 0 and -w / a > 0 and -w / a < 1, do: [0, -w / a, 1], else: [0, 1]
+        Enum.max(for t <- times, do: abs(theta + t * (w + a * t / 2)))
+      end
+
+    actual = Enum.max(peak) * @degrees * 1.0e6
+    if outcome == "execute", do: assert(actual <= 50_000 - tracking)
+    ground = ShadowStudy.ground(put_in(row, ["truth", "tracking"], actual))
     assert ground == if(second == 300, do: "defer", else: "execute")
     assert ShadowStudy.rank(outcome) <= ShadowStudy.rank(ground)
     outcome
@@ -96,8 +110,8 @@ defmodule Orbital.Bench.ObservationReplayTest do
     {1000 * distance(p, r), 1000 * distance(v, u)}
   end
 
-  defp check(name, <<"OUT", 3, rows::binary>>, <<orbit::binary-size(336), plant::binary>>) do
-    <<_::binary-size(2610), inputs::binary>> = Replay.read("input")
+  defp check(name, <<"OUT", 4, rows::binary>>, <<orbit::binary-size(336), plant::binary>>) do
+    <<_::binary-size(2658), inputs::binary>> = Replay.read("input")
     initial = {rows, 0.04, 0.0, 0.0, 0.0, [], 0.0, 0.0}
 
     {<<>>, _, _, _, _, errors, peak, knowledge} =
@@ -126,8 +140,8 @@ defmodule Orbital.Bench.ObservationReplayTest do
 
         {rest, outcome} =
           if k in [300, 360] do
-            <<decision::binary-size(394), rest::binary>> = rest
-            {rest, check_shadow(k, name, decision)}
+            <<decision::binary-size(419), rest::binary>> = rest
+            {rest, check_shadow(k, name, decision, plant)}
           else
             {rest, nil}
           end
@@ -182,13 +196,23 @@ defmodule Orbital.Bench.ObservationReplayTest do
       check("nominal", output, corrupt_execute(truth))
     end
 
+    <<prefix::binary-size(17856), _::binary-size(8), rest::binary>> = truth
+
+    assert_raise ExUnit.AssertionError, fn ->
+      check(
+        "exact",
+        Replay.standalone("exact"),
+        <<prefix::binary, 0.01::little-float-64, rest::binary>>
+      )
+    end
+
     assert Replay.standalone("nominal") == output
 
     for name <- ~w(exact lapse expired stale rate fix),
         do: check(name, Replay.standalone(name), truth)
 
-    assert Replay.standalone("before") == <<"ERR", 3, 1>>
-    assert Replay.standalone("overflow") == <<"ERR", 3, 2>>
+    assert Replay.standalone("before") == <<"ERR", 4, 1>>
+    assert Replay.standalone("overflow") == <<"ERR", 4, 2>>
   end
 
   defp corrupt_execute(<<prefix::binary-size(288), _::binary-size(8), rest::binary>>),

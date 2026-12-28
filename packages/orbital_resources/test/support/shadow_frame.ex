@@ -58,7 +58,7 @@ defmodule Orbital.Resources.ShadowFrame do
     model = bool(g["model"] == "tier_1_declared_activity_resource_state_trace")
 
     data = [
-      <<"SHDW", 1, e["count"], 1008::little-16>>,
+      <<"SHDW", 2, e["count"], 1032::little-16>>,
       lengths,
       <<0::96>>,
       Enum.map(Enum.take(ids, 7), &pad(&1, 16)),
@@ -84,14 +84,24 @@ defmodule Orbital.Resources.ShadowFrame do
       fields(p, ~w(battery_capacity capacity battery_floor free_floor width pointing drain fill)),
       words((v["now"] || [0, 0]) ++ [v["horizon"]]),
       for(m <- [g, p], do: words(List.duplicate(m["age"], 9))),
-      for(k <- channels(), do: words([s[k], s[k], 0xFFFFFFFFFFFFFFFF, value(k, v[k])])),
+      for(
+        k <- channels(),
+        do:
+          words([
+            s[k],
+            s[k],
+            0xFFFFFFFFFFFFFFFF,
+            if(k == "pointing", do: v["error"], else: value(k, v[k]))
+          ])
+      ),
       words(for k <- ~w(battery recorder pointing), do: List.last(v[k] || [0])),
       for(k <- channels(), do: 2 * bool(v[k] != nil)),
       List.duplicate(2, 9),
-      [g["profile"], g["schema"], 1, p["revision"], 0, 0]
+      [g["profile"], g["schema"], 1, p["revision"], 0, 0],
+      words([v["speed"], v["growth"], g["tracking"]])
     ]
 
-    <<_::binary-size(1008)>> = IO.iodata_to_binary(data)
+    <<_::binary-size(1032)>> = IO.iodata_to_binary(data)
   end
 
   def expected(c) do

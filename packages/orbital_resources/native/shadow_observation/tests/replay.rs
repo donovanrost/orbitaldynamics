@@ -9,7 +9,7 @@ const NOW: u64 = 100_000_000_000;
 
 #[test]
 fn catalogue() {
-    assert_eq!(GOLDEN.len(), 86 * (32 + SIZE + 82));
+    assert_eq!(GOLDEN.len(), 100 * (32 + SIZE + 82));
     for (id, f, expected) in records() {
         let d = run(f);
         assert_eq!(d.outcome as u8, expected[0], "{id}");
@@ -37,9 +37,9 @@ fn framing_and_independent_admission() {
     assert_eq!(run(&[base.as_slice(), &[0]].concat()).reasons, 1);
     for (i, x, mask) in [
         (0, 0, 2),
-        (4, 2, 2),
+        (4, 1, 2),
         (6, 0, 2),
-        (7, 4, 1),
+        (7, 5, 1),
         (8, 17, 1),
         (19, 33, 1),
         (8, 0, 2),
@@ -136,7 +136,7 @@ fn validity_and_arithmetic() {
         (384, u64::MAX, 64),
         (520, 0, 1 << 11),
         (520, NOW, 1 << 11),
-        (520, NOW + 1, 1 << 27),
+        (520, NOW + 1, 1 << 28),
     ] {
         let mut f = base;
         put(&mut f, offset, val);
@@ -176,7 +176,7 @@ fn validity_and_arithmetic() {
         d.drift,
         [(u128::from(u64::MAX) * u128::from(u64::MAX)).div_ceil(1_000_000_000); 2]
     );
-    assert_eq!(d.margins, [-30_000, -30_000_000, 0]);
+    assert_eq!(d.margins, [-30_000, -30_000_000, 0, 0]);
     assert_eq!(run(&frame("drain")).drift, [1, 0]);
 }
 
@@ -224,7 +224,20 @@ fn widening() {
                 put(&mut a, 792 + 32 * i, rng.next() % alternatives);
             }
         }
+        let evidence = [
+            (760, rng.next() % 25000),
+            (layout::SPEED, rng.next() % 1500),
+            (layout::GROWTH, rng.next() % 400),
+        ];
+        for (offset, value) in evidence {
+            put(&mut a, offset, value);
+        }
         let mut b = a;
+        for (offset, value) in evidence {
+            if rng.next().is_multiple_of(2) {
+                put(&mut b, offset, value + 1 + rng.next() % 5000);
+            }
+        }
         let mask = if index % 10 == 9 {
             1 + rng.next() % 511
         } else {
@@ -445,4 +458,32 @@ fn discrete_expiry_and_quality_match_the_shared_tag() {
             );
         }
     }
+}
+
+#[test]
+fn strict_tracking_boundaries_and_overflow() {
+    for (id, margin) in [
+        ("tracking-below", 1),
+        ("tracking-equal", 0),
+        ("tracking-above", -1),
+        ("growth-below", 1),
+        ("growth-equal", 0),
+        ("growth-above", -1),
+        ("age-pass", 1),
+        ("age-fail", 0),
+        ("width-pass", 1),
+        ("width-fail", 0),
+        ("growth-overflow", i128::MIN),
+    ] {
+        assert_eq!(run(&frame(id)).margins[3], margin, "{id}");
+    }
+    let mut f = frame("nominal");
+    put(&mut f, layout::HI, u64::MAX);
+    for offset in [layout::AGE + 16, layout::AGE_LIMIT + 16] {
+        put(&mut f, offset, u64::MAX);
+    }
+    let d = run(&f);
+    assert_eq!(d.margins[3], i128::MIN);
+    assert_ne!(d.reasons & (1 << 27), 0);
+    assert_eq!(d.outcome, Outcome::Inhibit);
 }

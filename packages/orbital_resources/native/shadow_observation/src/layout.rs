@@ -1,4 +1,4 @@
-//! Fixed byte offsets in the experimental v1 frame. Paired resource words
+//! Fixed byte offsets in the experimental v2 frame. Paired resource words
 //! always put battery before recorder. See shadow_decision_contract.md.
 pub const SLOT: usize = 240;
 pub const SLOT_SEQUENCE: usize = 288;
@@ -47,3 +47,6 @@ pub const QUALITY: usize = 984;
 pub const LABELS: usize = 993;
 pub const PROFILE: usize = 1002;
 pub const REVISION: usize = 1005;
+pub const SPEED: usize = 1008;
+pub const GROWTH: usize = 1016;
+pub const TRACKING: usize = 1024;

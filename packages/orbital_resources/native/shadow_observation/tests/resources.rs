@@ -52,7 +52,7 @@ fn main() {
     let mut mixed: Vec<_> = records().map(|(_, f, _)| *f).collect();
     let mut rng = SplitMix(998);
     let base = frame("nominal");
-    for i in 0..86 {
+    for i in 0..mixed.len() {
         let mut f = base;
         put(&mut f, 424, rng.next() % 40_000);
         if i % 4 == 0 {

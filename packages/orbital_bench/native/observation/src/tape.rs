@@ -7,10 +7,10 @@ pub const HEADER: &[u8] = &[
     b'O',
     b'B',
     b'S',
-    3,
+    4,
     tag::VERSION,
     nav::VERSION,
-    1,
+    2,
     2,
     Source::ReferenceStandIn as u8,
 ];
@@ -162,7 +162,7 @@ impl Tape {
                 },
             });
         }
-        if !r.is_empty() {
+        if !r.is_empty() || ticks.iter().any(|t| !tracking::fixed(&t.reference)) {
             return Err(InvalidData.into());
         }
         let mut tape = Self {
@@ -222,9 +222,9 @@ impl Tape {
 
 pub fn replay(t: &Tape) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(58000);
-    bytes.extend(b"OUT\x03");
+    bytes.extend(b"OUT\x04");
     if let Err(error) = t.walk(|_, o| encode(&mut bytes, &o)) {
-        return vec![b'E', b'R', b'R', 3, error as u8];
+        return vec![b'E', b'R', b'R', 4, error as u8];
     }
     bytes
 }
@@ -282,31 +282,7 @@ pub fn encode(b: &mut Vec<u8>, o: &Output) {
         }
     }
     if let Some((coverage, d)) = o.assessment {
-        b.extend([coverage as u8, d.outcome as u8]);
-        b.extend(d.reasons.to_le_bytes());
-        b.push(d.deadline.is_some() as u8);
-        b.extend(d.deadline.unwrap_or_default().to_le_bytes());
-        b.push(d.proposal.is_some() as u8);
-        b.extend(d.proposal.unwrap_or([0; 67]));
-        b.extend([d.latest.is_some() as u8, d.clock.is_some() as u8]);
-        b.extend(d.age_mask.to_le_bytes());
-        b.extend(d.unknown.to_le_bytes());
-        b.extend(d.labels);
-        b.extend(d.latest.unwrap_or_default().to_le_bytes());
-        for x in d
-            .clock
-            .unwrap_or_default()
-            .into_iter()
-            .chain(d.ages)
-            .chain(d.limits)
-        {
-            b.extend(x.to_le_bytes())
-        }
-        for x in d.drift {
-            b.extend(x.to_le_bytes())
-        }
-        for x in d.margins {
-            b.extend(x.to_le_bytes())
-        }
+        b.push(coverage as u8);
+        shadow::encode(&d, |bytes| b.extend_from_slice(bytes));
     }
 }

@@ -35,6 +35,9 @@ defmodule Orbital.Bench.ObservationPlan do
         "horizon" => 420 * @second,
         "battery" => [49000, 51000],
         "recorder" => [49_000_000, 51_000_000],
+        "error" => 0,
+        "speed" => 0,
+        "growth" => 0,
         "pointing" => nil
       }
 

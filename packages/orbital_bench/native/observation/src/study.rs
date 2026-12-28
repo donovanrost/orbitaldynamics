@@ -16,6 +16,9 @@ impl Stream {
     }
 }
 
+fn norm(v: [f64; 3]) -> f64 {
+    v.into_iter().map(|x| x * x).sum::<f64>().sqrt()
+}
 fn angle(q: [f64; 4]) -> f64 {
     (2. * q[1..]
         .iter()
@@ -103,6 +106,7 @@ fn run(
     let mut current = Stream(seed ^ 0x3c6ef372fe94f82b);
     let mut drive = Drive::default();
     let mut wheels = Stream(!seed);
+    let mut envelope = None;
     for k in 0..=END {
         score.drift = score.drift.max(physics(p, h0));
         if score.approach.is_none() && p.h.iter().any(|x| x.abs() >= 0.9 * CAP) {
@@ -142,6 +146,9 @@ fn run(
         let gain = trial.gain(k);
         let published = audit.check(&mut score, k, p, &t, &o, gain);
         score.detection.sample(trial, k, &t, o.indications);
+        if k == 300 || k == 360 {
+            envelope = Some(tracking::Envelope::initial::<Host>(&t).unwrap());
+        }
         if k >= 360 {
             score.collection = score.collection.max(error);
             score.squares += error * error;
@@ -151,6 +158,15 @@ fn run(
             }
         }
         if let Some((_, d)) = o.assessment {
+            if k == 360 {
+                if matches!(trial.fault, Fault::Drive(0.) | Fault::Rotor(0.)) {
+                    assert_eq!((d.outcome, d.reasons), (Outcome::Defer, 1 << 27));
+                } else {
+                    assert_eq!(d.outcome, Outcome::Execute);
+                }
+            } else {
+                assert_eq!(d.outcome, Outcome::Defer);
+            }
             score.nominal &= d.outcome
                 == if k == 300 {
                     Outcome::Defer
@@ -172,6 +188,7 @@ fn run(
             demand
         };
         drive = Drive::default();
+        let mut peak_torque = 0_f64;
         p.advance(&Array, demand, 1., steps, f64::sqrt, |u, r, dt| {
             for i in 0..4 {
                 impulse[i] += u[i] * dt;
@@ -181,8 +198,24 @@ fn run(
                     drive.impulse[i] += motor[i] * dt;
                 }
             }
+            peak_torque = peak_torque.max(norm(r));
             work += dt * r.into_iter().zip(old.rate).map(|(x, y)| x * y).sum::<f64>();
         });
+        if let Some(bound) = &mut envelope {
+            // Independent continuous truth bound from the actual stop-split segments.
+            let v = norm(old.rate).to_degrees() * 1e6;
+            let a = (peak_torque / 5.).to_degrees() * 1e6;
+            let peak = error * 1e6 + v + a / 2.;
+            assert!(error * 1e6 <= bound.angle as f64 && v <= bound.speed as f64);
+            assert!(a <= bound.advance().unwrap() as f64);
+            assert!(peak <= bound.angle as f64 && v + a <= bound.speed as f64);
+            if score.execute {
+                assert!(peak < 50_000.);
+            }
+            if k == 309 {
+                envelope = None;
+            }
+        }
         for (i, x) in impulse.into_iter().enumerate() {
             assert!((p.h[i] - old.h[i] - x).abs() <= 1e-15);
             if p.h[i].abs() == CAP && old.h[i].abs() != CAP {
@@ -254,8 +287,8 @@ pub fn pilot() {
 
 fn input_difference(a: &[u8], b: &[u8]) -> Option<(usize, &'static str, usize)> {
     assert_eq!(a.len(), b.len());
-    assert_eq!(a[..2610], b[..2610]);
-    let i = a[2610..].iter().zip(&b[2610..]).position(|(x, y)| x != y)?;
+    assert_eq!(a[..2658], b[..2658]);
+    let i = a[2658..].iter().zip(&b[2658..]).position(|(x, y)| x != y)?;
     let j = i % 309;
     let (field, start) = match j {
         0..=40 => ("tag", 0),
@@ -418,7 +451,7 @@ fn loss_is_not_a_limit_and_knowledge_is_not_tracking() {
             Precision::Precise,
         );
         assert_eq!((s.stops, s.truncated, s.missed_truncations), (0, 0, 0));
-        assert!(s.execute && s.decision > 70.);
+        assert!(!s.execute && s.decision > 70.);
         let tape = Tape::decode(&r.input, Case::Nominal).unwrap();
         // Independent angle from the recorded estimate and the identity reference.
         let angle = 2.

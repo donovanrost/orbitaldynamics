@@ -153,7 +153,7 @@ impl Recorder {
         input.push(precision as u8);
         input.reserve(309 * (END + 1));
         let mut output = Vec::with_capacity(58000);
-        output.extend(b"OUT\x03");
+        output.extend(b"OUT\x04");
         let sim =
             Observation::<Host>::new(ScenarioEpoch(Gps(prior.tag)), &prior, precision).unwrap();
         (
@@ -328,7 +328,7 @@ fn regenerate() {
         let end = offset
             + 147
             + if k % 60 == 0 { 284 } else { 0 }
-            + if matches!(k, 300 | 360) { 394 } else { 0 };
+            + if matches!(k, 300 | 360) { 419 } else { 0 };
         let a = &rec.output[offset..end];
         let b = &oracle.output[offset..end];
         assert_eq!(a[0], b[0]);
@@ -364,7 +364,7 @@ fn difference(expected: &[u8], actual: &[u8]) -> Option<(usize, &'static str, us
             ("delivery", 20),
             ("indications", 10),
             ("navigation", if k % 60 == 0 { 284 } else { 0 }),
-            ("assessment", if matches!(k, 300 | 360) { 394 } else { 0 }),
+            ("assessment", if matches!(k, 300 | 360) { 419 } else { 0 }),
         ] {
             for j in 0..n {
                 if expected.get(offset + j) != actual.get(offset + j) {
@@ -393,9 +393,9 @@ fn replay_and_faults() {
             assert_eq!(
                 bytes,
                 if case == Before {
-                    b"ERR\x03\x01"
+                    b"ERR\x04\x01"
                 } else {
-                    b"ERR\x03\x02"
+                    b"ERR\x04\x02"
                 }
             );
             continue;
@@ -425,7 +425,7 @@ fn replay_and_faults() {
                     (360, Lapse) => (Coverage::Uncovered, Inhibit, 13, 256),
                     (360, Expired) => (Coverage::Invalid, Inhibit, 13, 256),
                     (360, Stale) => (Coverage::Covered, Defer, 23, 4),
-                    _ => (Coverage::Covered, Execute, 27, 0),
+                    _ => (Coverage::Covered, Execute, 28, 0),
                 };
                 assert_eq!(
                     (coverage, d.outcome, d.reasons, d.unknown),
@@ -623,4 +623,44 @@ fn independent_channels_and_publication() {
             }
         );
     }
+}
+
+#[test]
+fn tracking_evidence_is_causal_and_bounded() {
+    let input = fs::read("fixtures/input.bin").unwrap();
+    let mut tape = Tape::decode(&input, Case::Nominal).unwrap();
+    let decision = |t: &Tape| {
+        let mut d = None;
+        t.walk(|k, o| {
+            if k == 360 {
+                d = o.assessment.map(|x| x.1);
+            }
+        })
+        .unwrap();
+        d.unwrap()
+    };
+    let original = decision(&tape);
+    tape.ticks[361].estimate.body_rate = [0.1; 3];
+    tape.ticks[360].estimate.attitude = tape.ticks[360].estimate.attitude.map(|x| -x);
+    tape.ticks[360].reference.attitude[0] = -1.;
+    assert_eq!(decision(&tape), original);
+    let start = tape.ticks[360];
+    tape.ticks[360].estimate.attitude = [0., 1., 0., 0.];
+    assert_eq!(decision(&tape).reasons, 1 << 27);
+    for i in 0..4 {
+        tape.ticks[360] = start;
+        let t = &mut tape.ticks[360];
+        match i {
+            0 => t.bound_udeg = 49,
+            1 => t.bound_udeg = u64::MAX,
+            2 => t.reference.rate[0] = 1e-8,
+            _ => tape.frames[1][shadow::layout::DURATION..][..8]
+                .copy_from_slice(&(11 * SECOND + 1).to_le_bytes()),
+        }
+        assert_eq!(decision(&tape).reasons, 1 << 23);
+    }
+    let mut moving = input;
+    let rate = moving.len() - 309 + 147 + 32;
+    moving[rate..rate + 8].copy_from_slice(&1e-8f64.to_le_bytes());
+    assert!(Tape::decode(&moving, Case::Nominal).is_err());
 }

@@ -43,7 +43,8 @@ defmodule Orbital.Resources.ShadowHostTest do
                "#{c["id"]} #{key} expected #{inspect(expected[key], limit: :infinity)} got #{inspect(actual[key], limit: :infinity)}"
       end
 
-      assert byte_size(actual.diagnostics) == 311
+      assert byte_size(actual.diagnostics) == 336
+      assert :binary.last(actual.diagnostics) == 2
       ground = ShadowStudy.ground(c)
       assert ground == c["ground"]
       assert actual.outcome <= ShadowStudy.rank(ground)
@@ -116,7 +117,7 @@ defmodule Orbital.Resources.ShadowHostTest do
       end)
 
     Port.close(replay)
-    assert {length(results), agreements, length(results) - agreements} == {86, 57, 29}
+    assert {length(results), agreements, length(results) - agreements} == {100, 66, 34}
     indexed = Map.new(results)
 
     pairs =

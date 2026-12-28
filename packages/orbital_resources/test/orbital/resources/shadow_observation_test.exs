@@ -9,7 +9,7 @@ defmodule Orbital.Resources.ShadowObservationTest do
     authorization_conflict ledger_unknown constraint_conflict)
   @codes Orbital.Resources.ShadowStudy.codes()
   @inhibits Enum.take(@codes, 20)
-  @defers Enum.slice(@codes, 20, 7)
+  @defers Enum.slice(@codes, 20, 8)
   setup_all do
     {rows, sequences} = load()
     cases = Map.new(rows, &{&1["id"], &1})
@@ -46,7 +46,9 @@ defmodule Orbital.Resources.ShadowObservationTest do
       assert c["gate"] in ~w(inhibit defer execute)
       assert c["ground"] in ~w(inhibit defer execute)
       assert Map.keys(c["samples"]) |> Enum.sort() == Enum.sort(@channels)
-      assert Map.keys(c["view"]) |> Enum.sort() == Enum.sort(["now", "horizon" | @channels])
+
+      assert Map.keys(c["view"]) |> Enum.sort() ==
+               Enum.sort(~w(now horizon error speed growth) ++ @channels)
 
       if c["envelope"]["integrity"] do
         for k <- ["now" | @numeric], c["view"][k] != nil do
@@ -86,6 +88,22 @@ defmodule Orbital.Resources.ShadowObservationTest do
         end
       end
     end
+  end
+
+  test "alternating parabolas join with continuous velocity and miss every sampled peak", %{
+    cases: cases
+  } do
+    row = cases["between-ticks"]
+    # On even holds θ = 49900 + 800t(1-t), reverse the sign on odd holds.
+    # End slopes are opposite, so alternating the sign makes each join C1.
+    for k <- 0..9 do
+      sign = if rem(k, 2) == 0, do: 1, else: -1
+      angle = fn t -> 49900 + sign * 800 * t * (1 - t) end
+      assert angle.(0) == angle.(1) and angle.(1) < row["grant"]["tracking"]
+      if sign == 1, do: assert(angle.(0.5) == row["truth"]["tracking"])
+    end
+
+    assert row["truth"]["tracking"] > row["grant"]["tracking"]
   end
 
   test "adjacent integer boundary witnesses", %{cases: c} do
@@ -156,6 +174,7 @@ defmodule Orbital.Resources.ShadowObservationTest do
 
     a["envelope"]["integrity"] and Map.take(a, fixed) == Map.take(b, fixed) and
       (a["view"] != b["view"] or a["samples"] != b["samples"]) and
+      Enum.all?(~w(error speed growth), &(b["view"][&1] >= a["view"][&1])) and
       b["view"]["horizon"] <= a["view"]["horizon"] and
       Enum.all?(@channels, &(b["samples"][&1] <= a["samples"][&1])) and
       Enum.all?(@discrete, &(b["view"][&1] in [nil, a["view"][&1]])) and
@@ -193,7 +212,7 @@ defmodule Orbital.Resources.ShadowObservationTest do
 
   test "complete ground facts and independent gates bound every hand label", %{cases: cases} do
     assert Enum.frequencies_by(Map.values(cases), &(&1["shadow"] == &1["ground"])) ==
-             %{true => 57, false => 29}
+             %{true => 66, false => 34}
 
     for {id, c} <- cases do
       ground = ground(c)
@@ -219,6 +238,7 @@ defmodule Orbital.Resources.ShadowObservationTest do
       "pointing_unknown" -> unknown?(c, "pointing")
       "battery_shortfall" -> hd(v["battery"]) < t["battery"] or c["grant"]["drain"] > 0
       "recorder_shortfall" -> List.last(v["recorder"]) > t["recorder"] or c["params"]["fill"] > 0
+      "tracking_insufficient" -> v["speed"] > 0 or v["growth"] > 0
       "pointing_insufficient" -> List.last(v["pointing"]) > t["pointing"]
       _ -> false
     end)

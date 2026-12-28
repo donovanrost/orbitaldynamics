@@ -29,16 +29,15 @@ fn channel(f: &Frame, i: usize) -> Option<TagV1<Scenario>> {
     })
 }
 
-pub const SIZE: usize = 1008;
+pub const SIZE: usize = 1032;
 pub type Frame = [u8; SIZE];
 /// Lengths, padded grant id and digest, sequence, generation and consumed.
 pub type Slot = [u8; 67];
 
 #[derive(Clone, Copy)]
-pub struct Prepared {
-    frame: Frame,
+pub struct Prepared<'a> {
+    frame: Option<&'a Frame>,
     admission: u32,
-    readable: bool,
 }
 
 fn word(f: &Frame, offset: usize) -> u64 {
@@ -66,11 +65,12 @@ pub struct Decision {
     pub age_mask: u16,
     pub unknown: u16,
     pub labels: [u8; 9],
-    /// Battery and free reserves, width, pointing, drain, fill, nine age limits.
-    pub limits: [u64; 15],
+    /// Battery and free reserves, width, pointing, drain, fill, nine age limits, tracking ceiling.
+    pub limits: [u64; 16],
     pub drift: [u128; 2],
-    /// Battery and recorder after demand less reserve, pointing headroom.
-    pub margins: [i128; 3],
+    /// Battery and recorder after demand less reserve, knowledge and tracking headroom.
+    /// Tracking overflow is i128::MIN.
+    pub margins: [i128; 4],
 }
 
 fn flag(condition: bool, bit: u32) -> u32 {
@@ -79,15 +79,12 @@ fn flag(condition: bool, bit: u32) -> u32 {
 
 /// Return a proposal only. A caller must separately serialize and verify any simulated commit.
 pub fn decide(p: &Prepared) -> Decision {
-    let f = &p.frame;
-    let w = |i| word(f, i);
     let mut d = Decision {
         reasons: p.admission,
         ..Decision::default()
     };
-    if !p.readable {
-        return d;
-    }
+    let Some(f) = p.frame else { return d };
+    let w = |i| word(f, i);
     let mut slot = [0; 67];
     slot[..2].copy_from_slice(&[f[15], f[19]]);
     slot[2..].copy_from_slice(&f[SLOT..READ_STATUS]);
@@ -109,6 +106,7 @@ pub fn decide(p: &Prepared) -> Decision {
     for i in 0..9 {
         d.limits[6 + i] = w(AGE + i * 8).min(w(AGE_LIMIT + i * 8));
     }
+    d.limits[15] = w(TRACKING);
     d.reasons = flag(f[CONSUMED] != 0, 7);
     if f[HAS_CLOCK] == 0 {
         d.reasons |= 1 << 8;
@@ -171,7 +169,8 @@ pub fn decide(p: &Prepared) -> Decision {
             }
             2 => {
                 d.margins[2] = i128::from(d.limits[3]) - i128::from(w(ANGLE_HIGH));
-                flag(d.margins[2] < 0, 26)
+                d.margins[3] = tracking_margin(f, value, hi, d.ages[i]).unwrap_or(i128::MIN);
+                flag(d.margins[2] < 0, 26) | flag(d.margins[3] <= 0, 27)
             }
             3 => flag(value == 0, 15),
             4 => flag(value == 0, 16),
@@ -183,7 +182,7 @@ pub fn decide(p: &Prepared) -> Decision {
     }
     if d.reasons == 0 {
         d.outcome = Outcome::Execute;
-        d.reasons = 1 << 27;
+        d.reasons = 1 << 28;
         slot[58..66].copy_from_slice(&(w(GENERATION) + 1).to_le_bytes());
         slot[66] = 1;
         d.proposal = Some(slot);
@@ -192,4 +191,50 @@ pub fn decide(p: &Prepared) -> Decision {
         d.deadline = Some(latest);
     }
     d
+}
+
+// Integrate a nonnegative speed envelope to the latest possible end.
+// Round each contribution up independently, including fractional nanoseconds of drift.
+fn tracking_margin(f: &Frame, error: u64, hi: u64, age: u64) -> Option<i128> {
+    let duration = word(f, DURATION);
+    hi.checked_add(duration)?;
+    let t = u128::from(age) + u128::from(duration);
+    let speed = (u128::from(word(f, SPEED)) * t).div_ceil(1_000_000_000);
+    let growth = (t * t)
+        .checked_mul(u128::from(word(f, GROWTH)))?
+        .div_ceil(2_000_000_000_000_000_000);
+    let bound = u128::from(error) + u128::from(word(f, ANGLE_HIGH)) + speed + growth;
+    Some(i128::from(word(f, TRACKING)) - i128::try_from(bound).ok()?)
+}
+
+/// Append one v2 host reply, shared by the port and recorded observation.
+pub fn encode(d: &Decision, mut append: impl FnMut(&[u8])) {
+    append(&[d.outcome as u8]);
+    append(&d.reasons.to_le_bytes());
+    append(&[d.deadline.is_some() as u8]);
+    append(&d.deadline.unwrap_or_default().to_le_bytes());
+    append(&[d.proposal.is_some() as u8]);
+    append(&d.proposal.unwrap_or([0; 67]));
+    append(&[d.latest.is_some() as u8]);
+    append(&[d.clock.is_some() as u8]);
+    append(&d.age_mask.to_le_bytes());
+    append(&d.unknown.to_le_bytes());
+    append(&d.labels);
+    append(&d.latest.unwrap_or_default().to_le_bytes());
+    for x in d
+        .clock
+        .unwrap_or_default()
+        .into_iter()
+        .chain(d.ages)
+        .chain(d.limits)
+    {
+        append(&x.to_le_bytes());
+    }
+    for x in d.drift {
+        append(&x.to_le_bytes());
+    }
+    for x in d.margins {
+        append(&x.to_le_bytes());
+    }
+    append(&[2]);
 }

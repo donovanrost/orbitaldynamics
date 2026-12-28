@@ -22,12 +22,11 @@ fn mismatch(f: &Frame, a: usize, b: usize) -> bool {
     matches!((field(f,a),field(f,b)),(Some(x),Some(y)) if x!=y)
 }
 
-/// Check framing before copying the body. Rejected inputs cannot be edited into admitted ones.
-pub fn prepare(bytes: &[u8]) -> Prepared {
+/// Check framing before borrowing the body. Rejected inputs cannot be edited into admitted ones.
+pub fn prepare(bytes: &[u8]) -> Prepared<'_> {
     let reject = |admission| Prepared {
-        frame: [0; SIZE],
+        frame: None,
         admission,
-        readable: false,
     };
     let multiple = bytes.get(5).is_some_and(|&n| n > 1);
     if multiple
@@ -47,17 +46,16 @@ pub fn prepare(bytes: &[u8]) -> Prepared {
     let Ok(f): Result<&Frame, _> = bytes.try_into() else {
         return reject(MALFORMED);
     };
-    if &f[..5] != b"SHDW\x01"
+    if &f[..5] != b"SHDW\x02"
         || f[6..8] != (SIZE as u16).to_le_bytes()
         || f[20..32] != [0; 12]
-        || f[1006..] != [0; 2]
+        || f[1006..SPEED] != [0; 2]
     {
         return reject(MALFORMED);
     }
     Prepared {
-        frame: *f,
+        frame: Some(f),
         admission: validate(f),
-        readable: true,
     }
 }
 
@@ -149,15 +147,13 @@ fn valid_view(f: &Frame) -> bool {
         }
         let value = w(offset + 24);
         let valid = match i {
-            0..=2 => {
+            0..=1 => {
                 let high = w(UPPER + 8 * i);
                 value <= high
-                    && (i == 2
-                        || w(BATTERY_CAPACITY + 8 * i) == 0
-                        || high <= w(BATTERY_CAPACITY + 8 * i))
+                    && (w(BATTERY_CAPACITY + 8 * i) == 0 || high <= w(BATTERY_CAPACITY + 8 * i))
             }
             5 => value <= 3,
-            6 => true,
+            2 | 6 => true,
             8 => value <= 2,
             _ => value <= 1,
         };
