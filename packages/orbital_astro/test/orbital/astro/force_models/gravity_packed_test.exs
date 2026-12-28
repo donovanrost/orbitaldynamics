@@ -4,7 +4,7 @@ defmodule Orbital.Astro.ForceModels.GravityPackedTest do
   alias Orbital.Astro.ForceModels.GravityField.Native
 
   @dir Path.expand("../../../fixtures/gravity", __DIR__)
-  Code.require_file("static.exs", @dir)
+  Code.require_file("../../../dev/static_gravity_fixture.exs", @dir)
   @library "native/gravity_field/target/release/liborbital_gravity_field"
 
   test "complete Elixir triangles match the shared binary64 results" do

@@ -1,5 +1,5 @@
 # From orbital_astro, regenerate with the reference Elixir evaluator:
-# mix run test/fixtures/gravity/static.exs --write
+# mix run dev/static_gravity_fixture.exs --write
 defmodule StaticGravityFixture do
   alias Orbital.Astro.ForceModels.GravityField.Kernel, as: FieldKernel
   alias Orbital.Astro.ForceModels.GravityField.Native
@@ -40,7 +40,7 @@ end
 
 if System.argv() == ["--write"] do
   File.write!(
-    Path.join(__DIR__, "static.txt"),
+    Path.expand("../test/fixtures/gravity/static.txt", __DIR__),
     StaticGravityFixture.rows(Orbital.Astro.ForceModels.GravityField.Kernel)
   )
 end
