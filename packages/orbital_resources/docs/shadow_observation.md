@@ -221,3 +221,50 @@ motivates parameter visibility and distinguishes execution levels. None
 applies here. [Safe restart and prerequisites](https://swehb.nasa.gov/spaces/SWEHBVC/pages/50888966/SWE-134%2B-%2BSafety%2BCritical%2BSoftware%2BDesign%2BRequirements)
 and [run-time assurance](https://ntrs.nasa.gov/citations/20200001756)
 inform these safeguards without establishing compliance.
+
+## Replay evidence
+
+Run from the repository root.
+
+```sh
+tools/test --jobs 1 --only-changed orbital_resources -- test/orbital/resources/shadow_observation_test.exs
+```
+
+To read [the cases](../test/fixtures/shadow_observation/cases.json), shallow
+merge each named input object over its defaults. Each case is independent
+except for the listed sequences. Grant expiry denotes not_after. A single
+age limit applies to every channel in these examples. A and P are symbolic
+digest references local to the expanded scenario, with table revision 1
+expected. A verified slot matches the grant and trusted generation.
+The count describes a delivery of the template grant, with count two
+representing competing bindings. Other slot labels inject precisely the
+indicated verification failure. Integrity false stays latched on deletion.
+
+Start the view from complete truth with singleton clock and numeric
+intervals, H = 150 s, valid samples taken and delivered one second before
+truth time. Apply view and sample-tag overrides independently. Arrival
+equals sample even after an override. Null denotes unknown. Approval is
+[status, approval_status]. Remaining conditions encode spacecraft unavailable
+for blocked, degraded for review and otherwise complete clear flags.
+An unconfirmed removal is scenario context only. In the missed contact
+case 95 MB remain used. Adding 10 MB overflows by 5 MB even though assuming
+the planned 30 MB removal would leave 25 MB free.
+
+The first reason is primary. The hand-labelled gate is the complete
+ground permission ceiling for facts outside the two package checks.
+For instance an expired grant inhibits even with clear preconditions,
+while a lapsed local lease alone leaves the fully informed ground case
+clear. The trace uses a relative zero start to isolate resource arithmetic
+from the separate absolute time gate. Offline restores the original slot,
+live redelivers against the committed slot, and the two restart sequences
+restore an unconsumed prior after defer.
+
+[Fixture checks](../test/orbital/resources/shadow_observation_test.exs)
+covered 85 cases. Ground and shadow labels agreed in 56 (18 execute,
+9 defer, 29 inhibit). Against ground execute, 13 labels deferred and
+16 inhibited. All 29 differences had information gaps. None widened
+permission. All 39 declared widening pairs preserved the order. The
+malformed and deleted deliveries both inhibited and failed admission to
+the widening relation. The suite verifies ground facts, reason ordering
+and hand labels. It cannot establish a future implementation's correctness,
+physical containment, real lease delivery or atomic restart.
