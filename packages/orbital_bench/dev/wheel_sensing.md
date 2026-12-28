@@ -171,7 +171,7 @@ plan frames and assessment bytes changed. The revised digest list covers
 the same 114 representatives.
 
 The first grid took 3.74 s, median recording 448 µs. The precise stress
-six-packet loss at braking on seed 57 took 17.804 ms, failing the 5 ms
+six-packet loss at braking on seed 57 took [17.804 ms](recording_latency.md), failing the 5 ms
 wall-time screen. Three complete repeats reproduced the outcomes with
 maxima 612, 773 and 579 µs. That same case took 444, 451 and 443 µs.
 The isolated overrun remains unexplained. No guaranteed deadline follows.
@@ -318,7 +318,7 @@ and scratch the caller used 7,016 B. Rust 1.100 release prologues reserved
 2,368 B for step and 7,008 B for replay, excluding nested frames. Recording
 with verification took 449 µs median. Grid time was 3.74 s.
 One of 7,296 recordings exceeded the 5 ms screen. The precise −5δ bias
-run on seed 12 took 8.708 ms. The original grid had peaked at 594 µs.
+run on seed 12 took [8.708 ms](recording_latency.md). The original grid had peaked at 594 µs.
 Three more full grids gave identical scores and maxima of 1.410, 0.594
 and 0.674 ms. The same seed and cell took 452, 442 and 440 µs.
 That recording failed the wall-time screen. The same deterministic work
