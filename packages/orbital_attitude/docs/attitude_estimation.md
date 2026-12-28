@@ -183,6 +183,14 @@ detection and establish drift and containment through the observation
 window before reconsidering the [shadow input](../../orbital_resources/docs/shadow_decision_contract.md).
 The statistical radius applies at one tick only.
 
+### Deviations from registration
+
+A single gated rejection requires two accepted fixes to restore validity.
+The registered rule allowed one after an isolated rejection. A malformed
+or late tracker packet also invalidates its delivery tick. These stricter
+checks affect validity, recovery counts and consequently the commands
+in the simulated loop. They leave the estimator equations unchanged.
+
 ### Accuracy and consistency
 
 The split hold, analytic rotations, sign inversion, reset and delayed replay
@@ -244,11 +252,26 @@ lost deliveries these became 0.007972° and 0.008092°. Across the three
 fixed bias magnitudes the MEKF ten-second p95 stayed below 0.00778°.
 The early gap p95 was 0.007674° after settling, which excludes the gap.
 
+During the early gap at 20–29 s, peak valid knowledge error was
+0.00582° / 0.01041° / 0.01245°. The p95 exceeded the 0.010° figure for
+the later single-epoch test. This diagnostic uses a maximum over ten
+ticks. All 256 runs remained valid throughout the gap. The largest
+radius was 13,970 µdeg, below the 15,000 µdeg cutoff. Across the entire
+early-gap runs the peak knowledge figures were 0.00626° / 0.01049° /
+0.01245°, with 241 exceedances in 102,374 valid ticks. The p95 count
+of three suppressed holds from 20 s onward reflects later suppressions.
+A separate check with only two initial fixes exceeded the covariance
+limit within ten lost deliveries, while still inside the age window.
+
 Gyro absence suppressed control throughout all 2,560 missing holds in
 each loss case. In both, the p95 suppressed pointing peak was 0.02498°.
 The filter recovered on delivery two and the caller resumed on three,
 also after reset and the twenty-second tracker gap. Minimum wheel margin
 across all policies was 0.11176052 N m s. No wheel stopped or clipped.
+The original scorer checked every split trajectory for unit quaternion
+norm, wheel capacity and inertial momentum. Maximum momentum drift was
+1.173 × 10⁻¹³ N m s rounded up. Both half holds passed torque balance
+and the summed impulse matched the momentum change within 10⁻¹⁵ N m s.
 
 The unmodelled step produced twelve consecutive valid estimates outside
 the reported radius in every run. On the first seed the first miss was
@@ -263,7 +286,8 @@ of a wheel limit.
 
 ### Host cost and reproduction
 
-On an M1 Pro with Rust 1.101.0, seven warmed alternating repetitions of
+The baseline, initial implementation and optimized measurements all used
+an M1 Pro with Rust 1.101.0. Seven warmed alternating repetitions of
 200,000 packets gave the following nanoseconds per call.
 
 | Path | Initial median | Final median (range) |
@@ -275,7 +299,9 @@ On an M1 Pro with Rust 1.101.0, seven warmed alternating repetitions of
 Skip identity rows during propagation, share triangular reciprocals and
 fold the reset into both Joseph factors. These changes preserve the
 registered method. The full fresh simulation without scoring cost 1125.38
-ns/tick versus 697.43 for P0. Original mixed direct, active and suppressed
+ns/tick versus 697.43 for P0. A repeat after extending the scorer gave
+1125.54 and 693.05 ns/tick. The three filter medians repeated at 163.42,
+424.92 and 587.28 ns. Original mixed direct, active and suppressed
 medians were 119.46, 141.11 and 31.03 ns after the study. Fresh P0 was
 121.56 and aged P0/P2 were 122.06/151.19 ns.
 

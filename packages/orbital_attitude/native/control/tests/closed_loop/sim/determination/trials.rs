@@ -27,6 +27,10 @@ use Driver::*;
 
 #[derive(Default, Debug)]
 struct Metrics {
+    drift: f64,
+    gap_bound: u64,
+    gap_invalid: usize,
+    gap_error: f64,
     peak: f64,
     rms: f64,
     margin: f64,
@@ -76,6 +80,15 @@ fn run_cell<const SCORE: bool>(cfg: &Config, seed: u64, driver: Driver, cell: Ce
     let delay = latency.div_ceil(T) as usize;
     let mut queue = [None; 3];
     let mut p = start(Scenario::default());
+    let scenario = Scenario {
+        ticks: 400,
+        ..Scenario::default()
+    };
+    let mut physics = if SCORE {
+        Score::new(cfg, p)
+    } else {
+        Score::default()
+    };
     let mut mid = p.rate;
     let mut caller = Caller::default();
     let mut command = Command::default();
@@ -114,10 +127,17 @@ fn run_cell<const SCORE: bool>(cfg: &Config, seed: u64, driver: Driver, cell: Ce
                 if gyro_lost {
                     assert!(!o.message.valid);
                 }
+                if gap {
+                    m.gap_bound = m.gap_bound.max(o.bound_udeg);
+                    m.gap_invalid += usize::from(!o.message.valid);
+                }
                 if o.message.valid {
                     assert!(now - filter.fused.unwrap() <= 12 * T && o.bound_udeg <= 15000);
                     let err = score::pointing(o.message.value.attitude, p.q).1;
                     m.knowledge = m.knowledge.max(err);
+                    if gap {
+                        m.gap_error = m.gap_error.max(err);
+                    }
                     if err * 1e6 > o.bound_udeg as f64 {
                         m.misses += 1;
                         if gap {
@@ -170,16 +190,21 @@ fn run_cell<const SCORE: bool>(cfg: &Config, seed: u64, driver: Driver, cell: Ce
             )
             .unwrap();
         if SCORE {
-            for (wheel, h) in cfg.spec().wheels.iter().zip(p.h) {
-                m.margin = m.margin.min(wheel.capacity_nms - h.abs());
-            }
+            physics.tick(
+                cfg,
+                p,
+                r,
+                k,
+                scenario,
+                Row {
+                    input,
+                    decision: d,
+                    command,
+                },
+            );
             let angle = score::pointing(r.attitude, p.q).1;
-            if k >= 120 {
-                m.peak = m.peak.max(angle);
-                m.rms += angle * angle;
-                if angle > 0.05 {
-                    m.first.get_or_insert(k);
-                }
+            if k >= 120 && angle > 0.05 {
+                m.first.get_or_insert(k);
             }
             if k < 400 {
                 if driver == Mekf && !estimate.unwrap().valid {
@@ -194,22 +219,35 @@ fn run_cell<const SCORE: bool>(cfg: &Config, seed: u64, driver: Driver, cell: Ce
                 } else if k >= begin + length {
                     m.resume.get_or_insert(k - begin - length + 1);
                 }
-                for c in command.clips {
-                    m.clips[0] += usize::from(c.rating);
-                    m.clips[1] += usize::from(c.envelope);
-                    m.clips[2] += usize::from(c.momentum);
-                }
             }
         }
         if k == 400 {
             break;
         }
-        p.hold(cfg, command.limited, 0.5, 2, |_, _, _| {});
+        let before = p.h;
+        let mut impulse = [0.; N];
+        let mut observe = |u, reaction, dt| {
+            if SCORE {
+                physics.segment(cfg, u, reaction, command, dt, &mut impulse);
+            }
+        };
+        p.hold(cfg, command.limited, 0.5, 2, &mut observe);
         mid = p.rate;
-        p.hold(cfg, command.limited, 0.5, 2, |_, _, _| {});
+        p.hold(cfg, command.limited, 0.5, 2, observe);
+        if SCORE {
+            for i in 0..N {
+                assert!((p.h[i] - before[i] - impulse[i]).abs() <= 1e-15);
+            }
+        }
     }
     black_box(p);
-    m.rms = (m.rms / 281.).sqrt();
+    if SCORE {
+        m.peak = physics.peak;
+        m.rms = physics.rms();
+        m.margin = physics.margin;
+        m.clips = physics.clips;
+        m.drift = physics.residual;
+    }
     m
 }
 
@@ -283,6 +321,13 @@ fn comparisons() {
                 dist(|m|m.gap_misses as f64),first_miss,
                 dist(|m|m.reacquire.map_or(f64::INFINITY,|t|t as f64)),
                 dist(|m|m.resume.map_or(f64::INFINITY,|t|t as f64)));
+            println!(
+                "drift {:.5e} gap radius {:?} invalid {:?} valid knowledge {:?}",
+                rows.iter().map(|m| m.drift).fold(0., f64::max),
+                dist(|m| m.gap_bound as f64),
+                dist(|m| m.gap_invalid as f64),
+                dist(|m| m.gap_error)
+            );
             if cell == Ten {
                 match driver {
                     Reuse | Spatial => paired.push(rows),

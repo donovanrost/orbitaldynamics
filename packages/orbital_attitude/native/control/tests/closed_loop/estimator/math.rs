@@ -84,6 +84,7 @@ fn id(i: usize, j: usize) -> f64 {
 
 impl State {
     pub fn predict(&self, mid: Vector) -> Self {
+        // Tick enforces a one-second step, so rate and rotation vector coincide numerically.
         let v = from_fn(|i| mid[i] - self.bias[i]);
         let u = dot(v, v);
         // Rodrigues and the right Jacobian. Series avoid cancellation at rest.

@@ -102,6 +102,10 @@ fn timestamps_health_and_recovery() {
         p.tracker = None;
         let out = f.tick(p);
         assert_eq!(out.message.valid, k <= 13 && out.bound_udeg <= 15000);
+        if k == 11 {
+            // The same ten lost deliveries can fail with only two fixes.
+            assert!(out.bound_udeg > 15000 && !out.message.valid);
+        }
     }
     let mut late = clean(15);
     late.tracker = Some(Message {
@@ -244,4 +248,16 @@ fn inclusive_horizon_and_failure_classes() {
         }
     }
     assert_eq!(counts, [1, 1, 1]);
+}
+
+#[test]
+fn single_rejection_needs_two_new_fixes() {
+    let mut f = Filter::default();
+    f.tick(clean(0));
+    assert!(f.tick(clean(1)).message.valid);
+    let mut jump = clean(2);
+    jump.tracker = Some(message(jump.now, [0., 0., 1., 0.]));
+    assert_eq!(f.tick(jump).event, Event::Gated);
+    assert!(!f.tick(clean(3)).message.valid);
+    assert!(f.tick(clean(4)).message.valid);
 }
