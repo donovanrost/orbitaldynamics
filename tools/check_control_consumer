@@ -24,7 +24,7 @@ case "${1:-}" in
     printf 'orbital_attitude_control = { git = "file://%s", rev = "%s" }\n' "$root" "$rev" >> "$tmp/Cargo.toml"
     cd "$tmp"
     # Cargo requires an initial fetch even for a file URL.
-    cargo fetch ;;
+    GIT_ALLOW_PROTOCOL=file CARGO_NET_GIT_FETCH_WITH_CLI=true cargo fetch ;;
   *) echo "usage: $0 [--git]" >&2; exit 2 ;;
 esac
 tree=$(cargo tree --locked --offline --edges normal,build,dev --target all --prefix none)
