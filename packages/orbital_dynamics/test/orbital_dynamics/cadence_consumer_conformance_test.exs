@@ -5,7 +5,22 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   alias Orbital.Review.HandoffManifest
   alias Orbital.Cadence
   alias Orbital.Cadence.Adapter
+  alias Orbital.Cadence.ConsumerConformance
+  alias Orbital.Cadence.ConsumerConformance.Lifecycle
   alias Orbital.Cadence.OuterAdmission
+
+  @call_timeout 5_000
+  # Allow several 100 ms CPU quota periods for both workers to start.
+  @timer_timeout 500
+  @clock_timeout 120_000
+  @deadline System.convert_time_unit(@clock_timeout, :millisecond, :native)
+
+  # Callback notifications and process exits synchronize the test, not the adapter deadline.
+  defmacrop await_message(pattern) do
+    quote do
+      assert_receive unquote(pattern), @call_timeout
+    end
+  end
 
   defmodule AdapterFixture do
     def capabilities do
@@ -125,11 +140,6 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
       AdapterFixture.notify({:adapter_callback_started, :dry_run, self(), request, opts})
 
       case opts["mode"] do
-        "never" ->
-          receive do
-            :release_test_adapter -> {:ok, AdapterFixture.acknowledgement(request)}
-          end
-
         "trap_never" ->
           Process.flag(:trap_exit, true)
           AdapterFixture.notify({:adapter_callback_trapping, :dry_run, self()})
@@ -144,10 +154,6 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
                 :return_test_adapter -> {:ok, AdapterFixture.acknowledgement(request)}
               end
           end
-
-        "sleep" ->
-          Process.sleep(opts["sleep_ms"])
-          {:ok, AdapterFixture.acknowledgement(request)}
 
         "exception" ->
           raise "bounded dry-run exception"
@@ -239,25 +245,6 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
         _message -> trap_forever()
       end
     end
-  end
-
-  defmodule SlowCapabilitiesAdapter do
-    @behaviour Orbital.Cadence.Adapter
-
-    alias OrbitalDynamics.CadenceConsumerConformanceTest.{
-      AdapterFixture,
-      LifecycleAdapter
-    }
-
-    @impl true
-    def capabilities do
-      AdapterFixture.notify({:adapter_callback_started, :capabilities, self()})
-      Process.sleep(200)
-      AdapterFixture.capabilities()
-    end
-
-    @impl true
-    defdelegate dry_run(request, opts), to: LifecycleAdapter
   end
 
   defmodule ExceptionCapabilitiesAdapter do
@@ -817,7 +804,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
                manifest,
                LifecycleAdapter,
                adapter_opts,
-               timeout: 500
+               timeout: @call_timeout
              )
 
     assert_receive {:adapter_callback_started, :capabilities, bounded_capabilities_pid}
@@ -893,28 +880,32 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   test "times out and cancellation kill trapping capabilities lifecycle processes cleanly" do
     sentinel = make_ref()
     send(self(), {:unrelated_mailbox_message, sentinel})
+    manifest = valid_manifest_with_authority()
+    started = System.monotonic_time()
 
     assert {:error,
             %{
               "type" => "cadence_consumer_conformance_error.v1",
               "code" => "adapter_capabilities_timeout",
-              "details" => %{"phase" => "capabilities", "timeout_ms" => 30}
+              "details" => %{"phase" => "capabilities", "timeout_ms" => @timer_timeout}
             }} =
              Cadence.bounded_dry_run(
-               valid_manifest_with_authority(),
+               manifest,
                NeverReturningCapabilitiesAdapter,
                [],
-               timeout: 30
+               timeout: @timer_timeout
              )
 
-    assert_receive {:unrelated_mailbox_message, ^sentinel}
-    assert_receive {:adapter_callback_started, :capabilities, worker}
+    assert_deadline_elapsed(started)
+    assert_received {:unrelated_mailbox_message, ^sentinel}
+
+    assert_received {:adapter_callback_started, :capabilities, worker},
+                    "deadline expired before capabilities started"
+
     refute Process.alive?(worker)
     assert Process.alive?(self())
 
-    refute_receive {{Orbital.Cadence.ConsumerConformance, :bounded_callback, _ref}, _outcome},
-                   20
-
+    assert_no_lifecycle_messages([])
     refute_receive {:DOWN, _ref, :process, ^worker, _reason}, 20
 
     baseline_monitors = observer_monitors()
@@ -925,15 +916,15 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
         valid_manifest_with_authority(),
         TrappingCapabilitiesAdapter,
         [],
-        timeout: 5_000
+        timeout: @call_timeout
       )
 
-    assert_receive {:adapter_callback_started, :capabilities, trapping_worker}
-    assert_receive {:adapter_callback_trapping, :capabilities, ^trapping_worker}
+    await_message({:adapter_callback_started, :capabilities, trapping_worker})
+    await_message({:adapter_callback_trapping, :capabilities, ^trapping_worker})
     {controller, guardian} = lifecycle_owners(trapping_worker)
 
     Process.exit(caller, :kill)
-    assert_receive {:DOWN, ^caller_ref, :process, ^caller, :killed}
+    await_message({:DOWN, ^caller_ref, :process, ^caller, :killed})
 
     assert_process_dead(trapping_worker)
     assert_process_dead(controller)
@@ -944,33 +935,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     assert_no_lifecycle_messages([caller, trapping_worker, controller, guardian])
   end
 
-  test "uses one deadline and cancellation contains trapping dry_run without accumulation" do
-    started = System.monotonic_time(:millisecond)
-
-    assert {:error,
-            %{
-              "code" => "adapter_dry_run_timeout",
-              "details" => %{"phase" => "dry_run", "timeout_ms" => 400}
-            }} =
-             Cadence.bounded_dry_run(
-               valid_manifest_with_authority(),
-               SlowCapabilitiesAdapter,
-               [mode: "never"],
-               timeout: 400
-             )
-
-    elapsed = System.monotonic_time(:millisecond) - started
-
-    assert_receive {:adapter_callback_started, :capabilities, capabilities_worker}
-
-    assert_receive {:adapter_callback_started, :dry_run, dry_run_worker, _request,
-                    %{"mode" => "never"}}
-
-    assert_process_dead(capabilities_worker)
-    refute Process.alive?(dry_run_worker)
-    assert elapsed < 550
-    assert Process.alive?(self())
-
+  test "cancellation contains trapping dry_run without accumulation" do
     baseline_monitors = observer_monitors()
     baseline_messages = observer_messages()
     baseline_roles = lifecycle_role_pids()
@@ -980,19 +945,20 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
         valid_manifest_with_authority(),
         LifecycleAdapter,
         [mode: "trap_never"],
-        timeout: 5_000
+        timeout: @call_timeout
       )
 
-    assert_receive {:adapter_callback_started, :capabilities, cancellation_capabilities_worker}
+    await_message({:adapter_callback_started, :capabilities, cancellation_capabilities_worker})
 
-    assert_receive {:adapter_callback_started, :dry_run, trapping_worker, _request,
-                    %{"mode" => "trap_never"}}
+    await_message(
+      {:adapter_callback_started, :dry_run, trapping_worker, _request, %{"mode" => "trap_never"}}
+    )
 
-    assert_receive {:adapter_callback_trapping, :dry_run, ^trapping_worker}
+    await_message({:adapter_callback_trapping, :dry_run, ^trapping_worker})
     {controller, guardian} = lifecycle_owners(trapping_worker)
 
     Process.exit(caller, :kill)
-    assert_receive {:DOWN, ^caller_ref, :process, ^caller, :killed}
+    await_message({:DOWN, ^caller_ref, :process, ^caller, :killed})
 
     assert_process_dead(cancellation_capabilities_worker)
     assert_process_dead(trapping_worker)
@@ -1020,39 +986,115 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     assert_no_lifecycle_messages(cancelled_processes)
   end
 
-  test "rejects an acknowledgement racing at the deadline and cannot reuse it later" do
+  test "one deadline accepts only acknowledgements strictly before expiry" do
     manifest = valid_manifest_with_authority()
 
-    assert {:error, %{"code" => "adapter_dry_run_timeout"}} =
-             Cadence.bounded_dry_run(
-               manifest,
-               LifecycleAdapter,
-               [mode: "sleep", sleep_ms: 30],
-               timeout: 30
-             )
+    for offset <- [-1, 0, 1] do
+      {clock, caller, ref, tag, worker, controller, guardian} =
+        controlled_call(manifest, "await_return")
 
-    assert_receive {:adapter_callback_started, :capabilities, first_capabilities_worker}
+      send(worker, :release_test_adapter)
+      await_message({:adapter_callback_ready_to_return, ^worker})
 
-    assert_receive {:adapter_callback_started, :dry_run, first_dry_run_worker, _request,
-                    %{"mode" => "sleep", "sleep_ms" => 30}}
+      # Half the 120 s budget remains. Both real receive timers have a full
+      # 60 s (the test watchdog) so the result wakes the waiting controller.
+      await_waiting(controller)
+      :atomics.put(clock, 1, @deadline + offset)
+      send(worker, :return_test_adapter)
 
-    assert_process_dead(first_capabilities_worker)
-    refute Process.alive?(first_dry_run_worker)
+      result = await_result(caller, ref, tag)
 
-    assert {:ok, retry_result} =
-             Cadence.bounded_dry_run(manifest, LifecycleAdapter, [], timeout: 500)
+      if offset < 0 do
+        assert {:ok, _} = result
+      else
+        assert {:error,
+                %{
+                  "code" => "adapter_dry_run_timeout",
+                  "details" => %{"phase" => "dry_run", "timeout_ms" => @clock_timeout}
+                }} = result
+      end
 
-    assert_receive {:adapter_callback_started, :capabilities, retry_capabilities_worker}
+      for pid <- [worker, controller, guardian], do: refute(Process.alive?(pid))
+      assert {:messages, []} = Process.info(caller, :messages)
+      send(caller, {:finish_bounded_caller, tag})
+      await_message({:DOWN, ^ref, :process, ^caller, :normal})
+    end
+  end
 
-    assert_receive {:adapter_callback_started, :dry_run, retry_dry_run_worker, retry_request, %{}}
+  test "cancellation one tick before expiry leaves no result after expiry" do
+    monitors = observer_monitors()
+    messages = observer_messages()
 
+    {clock, caller, ref, tag, worker, controller, guardian} =
+      controlled_call(valid_manifest_with_authority(), "trap_never")
+
+    await_message({:adapter_callback_trapping, :dry_run, ^worker})
+    :atomics.put(clock, 1, @deadline - 1)
+    Process.exit(caller, :kill)
+    await_message({:DOWN, ^ref, :process, ^caller, :killed})
+    for pid <- [worker, controller, guardian], do: assert_process_dead(pid)
+    :atomics.put(clock, 1, @deadline + 1)
+    refute_received {:bounded_caller_result, ^tag, ^caller, _}
+    assert observer_monitors() == monitors
+    assert observer_messages() == messages
+    assert_no_lifecycle_messages([caller, worker, controller, guardian])
+  end
+
+  test "a real deadline kills a trapping worker and the caller can retry cleanly" do
+    manifest = valid_manifest_with_authority()
+    monitors = observer_monitors()
+    messages = observer_messages()
+
+    {caller, ref, tag} =
+      spawn_call(fn ->
+        started = System.monotonic_time()
+
+        result =
+          Cadence.bounded_dry_run(manifest, LifecycleAdapter, [mode: "trap_never"],
+            timeout: @timer_timeout
+          )
+
+        assert_deadline_elapsed(started)
+        assert_no_lifecycle_messages([])
+
+        {:ok, retry_result} =
+          Cadence.bounded_dry_run(manifest, LifecycleAdapter, [], timeout: @call_timeout)
+
+        assert_no_lifecycle_messages([])
+        {result, retry_result}
+      end)
+
+    await_message({:adapter_callback_started, :capabilities, capabilities})
+
+    assert_receive {:adapter_callback_started, :dry_run, worker, _request,
+                    %{"mode" => "trap_never"}},
+                   @call_timeout,
+                   "deadline expired before dry_run started"
+
+    await_message({:adapter_callback_trapping, :dry_run, ^worker})
+    {controller, guardian} = lifecycle_owners(worker)
+
+    assert {{:error,
+             %{
+               "code" => "adapter_dry_run_timeout",
+               "details" => %{"phase" => "dry_run", "timeout_ms" => @timer_timeout}
+             }}, retry_result} =
+             await_result(caller, ref, tag)
+
+    assert_received {:adapter_callback_started, :capabilities, retry_capabilities}
+    assert_received {:adapter_callback_started, :dry_run, retry_worker, retry_request, %{}}
     assert retry_result["idempotency"]["identity"] == retry_request["idempotency_identity"]
-    assert_process_dead(retry_capabilities_worker)
-    assert_process_dead(retry_dry_run_worker)
+    processes = [capabilities, worker, controller, guardian, retry_capabilities, retry_worker]
+    for pid <- processes, do: refute(Process.alive?(pid))
+    Process.exit(caller, :kill)
+    await_message({:DOWN, ^ref, :process, ^caller, :killed})
+    assert observer_monitors() == monitors
+    assert observer_messages() == messages
+    assert_no_lifecycle_messages([caller | processes])
+  end
 
-    refute_receive {{Orbital.Cadence.ConsumerConformance, :bounded_callback, _ref}, _outcome},
-                   50
-
+  test "startup timeouts and cancellation on either side of a result leave no leaks" do
+    manifest = valid_manifest_with_authority()
     startup_role_baseline = lifecycle_role_pids()
 
     for _iteration <- 1..20 do
@@ -1075,23 +1117,25 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
         manifest,
         LifecycleAdapter,
         [mode: "await_return"],
-        timeout: 5_000
+        timeout: @call_timeout
       )
 
-    assert_receive {:adapter_callback_started, :capabilities, before_result_capabilities}
+    await_message({:adapter_callback_started, :capabilities, before_result_capabilities})
 
-    assert_receive {:adapter_callback_started, :dry_run, before_result_worker, _request,
-                    %{"mode" => "await_return"}}
+    await_message(
+      {:adapter_callback_started, :dry_run, before_result_worker, _request,
+       %{"mode" => "await_return"}}
+    )
 
     {before_result_controller, before_result_guardian} =
       lifecycle_owners(before_result_worker)
 
     send(before_result_worker, :release_test_adapter)
-    assert_receive {:adapter_callback_ready_to_return, ^before_result_worker}
+    await_message({:adapter_callback_ready_to_return, ^before_result_worker})
     Process.exit(before_result_caller, :kill)
     send(before_result_worker, :return_test_adapter)
 
-    assert_receive {:DOWN, ^before_result_ref, :process, ^before_result_caller, :killed}
+    await_message({:DOWN, ^before_result_ref, :process, ^before_result_caller, :killed})
     assert_process_dead(before_result_capabilities)
     assert_process_dead(before_result_worker)
     assert_process_dead(before_result_controller)
@@ -1105,85 +1149,31 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
         manifest,
         LifecycleAdapter,
         [mode: "await_return"],
-        timeout: 500
+        timeout: @call_timeout
       )
 
-    assert_receive {:adapter_callback_started, :capabilities, after_result_capabilities}
+    await_message({:adapter_callback_started, :capabilities, after_result_capabilities})
 
-    assert_receive {:adapter_callback_started, :dry_run, after_result_worker, _request,
-                    %{"mode" => "await_return"}}
+    await_message(
+      {:adapter_callback_started, :dry_run, after_result_worker, _request,
+       %{"mode" => "await_return"}}
+    )
 
     {after_result_controller, after_result_guardian} = lifecycle_owners(after_result_worker)
     send(after_result_worker, :release_test_adapter)
-    assert_receive {:adapter_callback_ready_to_return, ^after_result_worker}
+    await_message({:adapter_callback_ready_to_return, ^after_result_worker})
     send(after_result_worker, :return_test_adapter)
 
-    assert_receive {:bounded_caller_result, ^after_result_tag, ^after_result_caller,
-                    {:ok, _result}}
+    await_message(
+      {:bounded_caller_result, ^after_result_tag, ^after_result_caller, {:ok, _result}}
+    )
 
     assert_process_dead(after_result_capabilities)
     assert_process_dead(after_result_worker)
     assert_process_dead(after_result_controller)
     assert_process_dead(after_result_guardian)
     Process.exit(after_result_caller, :kill)
-    assert_receive {:DOWN, ^after_result_ref, :process, ^after_result_caller, :killed}
-
-    {before_deadline_caller, before_deadline_ref, before_deadline_tag} =
-      spawn_bounded_call(
-        manifest,
-        LifecycleAdapter,
-        [mode: "trap_never"],
-        timeout: 200
-      )
-
-    assert_receive {:adapter_callback_started, :capabilities, before_deadline_capabilities}
-
-    assert_receive {:adapter_callback_started, :dry_run, before_deadline_worker, _request,
-                    %{"mode" => "trap_never"}}
-
-    assert_receive {:adapter_callback_trapping, :dry_run, ^before_deadline_worker}
-
-    {before_deadline_controller, before_deadline_guardian} =
-      lifecycle_owners(before_deadline_worker)
-
-    Process.sleep(150)
-    Process.exit(before_deadline_caller, :kill)
-
-    assert_receive {:DOWN, ^before_deadline_ref, :process, ^before_deadline_caller, :killed}
-    assert_process_dead(before_deadline_capabilities)
-    assert_process_dead(before_deadline_worker)
-    assert_process_dead(before_deadline_controller)
-    assert_process_dead(before_deadline_guardian)
-
-    refute_receive {:bounded_caller_result, ^before_deadline_tag, ^before_deadline_caller,
-                    _result},
-                   30
-
-    {after_deadline_caller, after_deadline_ref, after_deadline_tag} =
-      spawn_bounded_call(
-        manifest,
-        LifecycleAdapter,
-        [mode: "trap_never"],
-        timeout: 30
-      )
-
-    assert_receive {:adapter_callback_started, :capabilities, after_deadline_capabilities}
-
-    assert_receive {:adapter_callback_started, :dry_run, after_deadline_worker, _request,
-                    %{"mode" => "trap_never"}}
-
-    assert_receive {:adapter_callback_trapping, :dry_run, ^after_deadline_worker}
-    {after_deadline_controller, after_deadline_guardian} = lifecycle_owners(after_deadline_worker)
-
-    assert_receive {:bounded_caller_result, ^after_deadline_tag, ^after_deadline_caller,
-                    {:error, %{"code" => "adapter_dry_run_timeout"}}}
-
-    assert_process_dead(after_deadline_capabilities)
-    assert_process_dead(after_deadline_worker)
-    assert_process_dead(after_deadline_controller)
-    assert_process_dead(after_deadline_guardian)
-    Process.exit(after_deadline_caller, :kill)
-    assert_receive {:DOWN, ^after_deadline_ref, :process, ^after_deadline_caller, :killed}
+    await_message({:DOWN, ^after_result_ref, :process, ^after_result_caller, :killed})
 
     assert observer_monitors() == baseline_monitors
     assert observer_messages() == baseline_messages
@@ -1196,15 +1186,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
       after_result_caller,
       after_result_worker,
       after_result_controller,
-      after_result_guardian,
-      before_deadline_caller,
-      before_deadline_worker,
-      before_deadline_controller,
-      before_deadline_guardian,
-      after_deadline_caller,
-      after_deadline_worker,
-      after_deadline_controller,
-      after_deadline_guardian
+      after_result_guardian
     ])
   end
 
@@ -1223,9 +1205,9 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
                 "type" => "cadence_consumer_conformance_error.v1",
                 "code" => ^expected_code
               }} =
-               Cadence.bounded_dry_run(manifest, adapter, [], timeout: 500)
+               Cadence.bounded_dry_run(manifest, adapter, [], timeout: @call_timeout)
 
-      assert_receive {:adapter_callback_started, :capabilities, worker}
+      await_message({:adapter_callback_started, :capabilities, worker})
       assert_process_dead(worker)
       assert self() == caller
       assert Process.alive?(caller)
@@ -1235,24 +1217,26 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     baseline_messages = observer_messages()
 
     {controlled_caller, controlled_caller_ref, call_tag} =
-      spawn_bounded_call(manifest, TrappingCapabilitiesAdapter, [], timeout: 5_000)
+      spawn_bounded_call(manifest, TrappingCapabilitiesAdapter, [], timeout: @call_timeout)
 
-    assert_receive {:adapter_callback_started, :capabilities, trapping_worker}
-    assert_receive {:adapter_callback_trapping, :capabilities, ^trapping_worker}
+    await_message({:adapter_callback_started, :capabilities, trapping_worker})
+    await_message({:adapter_callback_trapping, :capabilities, ^trapping_worker})
     {controller, guardian} = lifecycle_owners(trapping_worker)
 
     Process.exit(controller, :kill)
 
-    assert_receive {:bounded_caller_result, ^call_tag, ^controlled_caller,
-                    {:error,
-                     %{
-                       "type" => "cadence_consumer_conformance_error.v1",
-                       "code" => "adapter_capabilities_controller_death",
-                       "details" => %{
-                         "phase" => "capabilities",
-                         "reason" => "killed"
-                       }
-                     }}}
+    await_message(
+      {:bounded_caller_result, ^call_tag, ^controlled_caller,
+       {:error,
+        %{
+          "type" => "cadence_consumer_conformance_error.v1",
+          "code" => "adapter_capabilities_controller_death",
+          "details" => %{
+            "phase" => "capabilities",
+            "reason" => "killed"
+          }
+        }}}
+    )
 
     assert_process_dead(controller)
     assert_process_dead(trapping_worker)
@@ -1260,7 +1244,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     assert Process.alive?(controlled_caller)
     Process.exit(controlled_caller, :kill)
 
-    assert_receive {:DOWN, ^controlled_caller_ref, :process, ^controlled_caller, :killed}
+    await_message({:DOWN, ^controlled_caller_ref, :process, ^controlled_caller, :killed})
     assert observer_monitors() == baseline_monitors
     assert observer_messages() == baseline_messages
     assert_no_lifecycle_messages([controlled_caller, controller, trapping_worker, guardian])
@@ -1285,13 +1269,14 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
                  manifest,
                  LifecycleAdapter,
                  [mode: mode],
-                 timeout: 500
+                 timeout: @call_timeout
                )
 
-      assert_receive {:adapter_callback_started, :capabilities, capabilities_worker}
+      await_message({:adapter_callback_started, :capabilities, capabilities_worker})
 
-      assert_receive {:adapter_callback_started, :dry_run, dry_run_worker, _request,
-                      %{"mode" => ^mode}}
+      await_message(
+        {:adapter_callback_started, :dry_run, dry_run_worker, _request, %{"mode" => ^mode}}
+      )
 
       assert_process_dead(capabilities_worker)
       assert_process_dead(dry_run_worker)
@@ -1307,28 +1292,31 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
         manifest,
         LifecycleAdapter,
         [mode: "trap_never"],
-        timeout: 5_000
+        timeout: @call_timeout
       )
 
-    assert_receive {:adapter_callback_started, :capabilities, capabilities_worker}
+    await_message({:adapter_callback_started, :capabilities, capabilities_worker})
 
-    assert_receive {:adapter_callback_started, :dry_run, trapping_worker, _request,
-                    %{"mode" => "trap_never"}}
+    await_message(
+      {:adapter_callback_started, :dry_run, trapping_worker, _request, %{"mode" => "trap_never"}}
+    )
 
-    assert_receive {:adapter_callback_trapping, :dry_run, ^trapping_worker}
+    await_message({:adapter_callback_trapping, :dry_run, ^trapping_worker})
     {controller, guardian} = lifecycle_owners(trapping_worker)
     Process.exit(controller, :shutdown)
 
-    assert_receive {:bounded_caller_result, ^call_tag, ^controlled_caller,
-                    {:error,
-                     %{
-                       "type" => "cadence_consumer_conformance_error.v1",
-                       "code" => "adapter_dry_run_controller_death",
-                       "details" => %{
-                         "phase" => "dry_run",
-                         "reason" => "shutdown"
-                       }
-                     }}}
+    await_message(
+      {:bounded_caller_result, ^call_tag, ^controlled_caller,
+       {:error,
+        %{
+          "type" => "cadence_consumer_conformance_error.v1",
+          "code" => "adapter_dry_run_controller_death",
+          "details" => %{
+            "phase" => "dry_run",
+            "reason" => "shutdown"
+          }
+        }}}
+    )
 
     assert_process_dead(capabilities_worker)
     assert_process_dead(controller)
@@ -1337,7 +1325,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     assert Process.alive?(controlled_caller)
     Process.exit(controlled_caller, :kill)
 
-    assert_receive {:DOWN, ^controlled_caller_ref, :process, ^controlled_caller, :killed}
+    await_message({:DOWN, ^controlled_caller_ref, :process, ^controlled_caller, :killed})
     assert observer_monitors() == baseline_monitors
     assert observer_messages() == baseline_messages
     assert_no_lifecycle_messages([controlled_caller, controller, trapping_worker, guardian])
@@ -1375,10 +1363,10 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
       assert {:error, ^expected_error} =
                Cadence.dry_run(manifest, LifecycleAdapter, mode: mode)
 
-      assert_receive {:adapter_callback_started, :capabilities, caller}
+      await_message({:adapter_callback_started, :capabilities, caller})
       assert caller == self()
 
-      assert_receive {:adapter_callback_started, :dry_run, ^caller, _request, %{"mode" => ^mode}}
+      await_message({:adapter_callback_started, :dry_run, ^caller, _request, %{"mode" => ^mode}})
     end
 
     for {adapter, expected_error} <- [
@@ -1408,7 +1396,7 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
            }}
         ] do
       assert {:error, ^expected_error} = Cadence.dry_run(manifest, adapter)
-      assert_receive {:adapter_callback_started, :capabilities, caller}
+      await_message({:adapter_callback_started, :capabilities, caller})
       assert caller == self()
     end
   end
@@ -1429,11 +1417,11 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
                manifest,
                LifecycleAdapter,
                [],
-               timeout: 500
+               timeout: @call_timeout
              )
 
-    assert_receive {:adapter_callback_started, :capabilities, capabilities_worker}
-    assert_receive {:adapter_callback_started, :dry_run, dry_run_worker, request, %{}}
+    await_message({:adapter_callback_started, :capabilities, capabilities_worker})
+    await_message({:adapter_callback_started, :dry_run, dry_run_worker, request, %{}})
     assert request["manifest"] == manifest
     assert_process_dead(capabilities_worker)
     assert_process_dead(dry_run_worker)
@@ -1565,19 +1553,71 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
   end
 
   defp spawn_bounded_call(manifest, adapter, adapter_options, lifecycle_options) do
+    spawn_call(fn ->
+      Cadence.bounded_dry_run(manifest, adapter, adapter_options, lifecycle_options)
+    end)
+  end
+
+  defp controlled_call(manifest, mode) do
+    clock = :atomics.new(1, [])
+    now = fn -> :atomics.get(clock, 1) end
+
+    {caller, ref, tag} =
+      spawn_call(fn ->
+        ConsumerConformance.run(
+          manifest,
+          NeverReturningCapabilitiesAdapter,
+          [mode: mode],
+          [timeout: @clock_timeout],
+          now
+        )
+      end)
+
+    await_message({:adapter_callback_started, :capabilities, capabilities})
+    :atomics.put(clock, 1, div(@deadline, 2))
+    send(capabilities, :release_test_adapter)
+    await_message({:adapter_callback_started, :dry_run, worker, _request, %{"mode" => ^mode}})
+    refute Process.alive?(capabilities)
+    {controller, guardian} = lifecycle_owners(worker)
+    {clock, caller, ref, tag, worker, controller, guardian}
+  end
+
+  defp await_waiting(controller) do
+    case Process.info(controller, :status) do
+      {:status, :waiting} ->
+        :ok
+
+      {:status, _} ->
+        Process.sleep(1)
+        await_waiting(controller)
+
+      nil ->
+        flunk("controller exited before the acknowledgement")
+    end
+  end
+
+  defp assert_deadline_elapsed(started) do
+    assert System.monotonic_time() - started >=
+             System.convert_time_unit(@timer_timeout, :millisecond, :native)
+  end
+
+  defp await_result(caller, ref, tag) do
+    receive do
+      {:bounded_caller_result, ^tag, ^caller, result} ->
+        result
+
+      {:DOWN, ^ref, :process, ^caller, reason} ->
+        flunk("caller exited before result: #{inspect(reason)}")
+    end
+  end
+
+  defp spawn_call(call) do
     observer = self()
     call_tag = make_ref()
 
     {caller, caller_ref} =
       spawn_monitor(fn ->
-        result =
-          Cadence.bounded_dry_run(
-            manifest,
-            adapter,
-            adapter_options,
-            lifecycle_options
-          )
-
+        result = call.()
         send(observer, {:bounded_caller_result, call_tag, self(), result})
 
         receive do
@@ -1594,29 +1634,30 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
         valid_manifest_with_authority(),
         adapter,
         adapter_options,
-        timeout: 5_000
+        timeout: @call_timeout
       )
 
     {worker, preceding_workers} =
       case phase do
         :capabilities ->
-          assert_receive {:adapter_callback_started, :capabilities, worker}
-          assert_receive {:adapter_callback_trapping, :capabilities, ^worker}
+          await_message({:adapter_callback_started, :capabilities, worker})
+          await_message({:adapter_callback_trapping, :capabilities, ^worker})
           {worker, []}
 
         :dry_run ->
-          assert_receive {:adapter_callback_started, :capabilities, capabilities_worker}
+          await_message({:adapter_callback_started, :capabilities, capabilities_worker})
 
-          assert_receive {:adapter_callback_started, :dry_run, worker, _request,
-                          %{"mode" => "trap_never"}}
+          await_message(
+            {:adapter_callback_started, :dry_run, worker, _request, %{"mode" => "trap_never"}}
+          )
 
-          assert_receive {:adapter_callback_trapping, :dry_run, ^worker}
+          await_message({:adapter_callback_trapping, :dry_run, ^worker})
           {worker, [capabilities_worker]}
       end
 
     {controller, guardian} = lifecycle_owners(worker)
     Process.exit(caller, :kill)
-    assert_receive {:DOWN, ^caller_ref, :process, ^caller, :killed}
+    await_message({:DOWN, ^caller_ref, :process, ^caller, :killed})
 
     for process <- [caller, worker, controller, guardian | preceding_workers] do
       assert_process_dead(process)
@@ -1686,11 +1727,18 @@ defmodule OrbitalDynamics.CadenceConsumerConformanceTest do
     messages
   end
 
-  defp assert_no_lifecycle_messages(processes) do
-    conformance = Orbital.Cadence.ConsumerConformance
+  test "mailbox checks detect both lifecycle message shapes" do
+    tag = {Lifecycle, :bounded_callback, make_ref()}
 
-    refute_receive {{^conformance, :bounded_callback, _ref}, _kind, _one}, 20
-    refute_receive {{^conformance, :bounded_callback, _ref}, _kind, _one, _two}, 20
+    for message <- [{tag, :guardian_cleaned, self()}, {tag, :controller_result, self(), :timeout}] do
+      send(self(), message)
+      assert_raise ExUnit.AssertionError, fn -> assert_no_lifecycle_messages([]) end
+    end
+  end
+
+  defp assert_no_lifecycle_messages(processes) do
+    refute_receive {{Lifecycle, :bounded_callback, _ref}, _kind, _one}, 20
+    refute_receive {{Lifecycle, :bounded_callback, _ref}, _kind, _one, _two}, 20
 
     for process <- Enum.uniq(processes) do
       refute_receive {:DOWN, _ref, :process, ^process, _reason}, 0

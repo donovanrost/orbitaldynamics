@@ -57,11 +57,16 @@ defmodule Orbital.Cadence.ConsumerConformance do
 
   @spec run(term(), term(), term(), term()) :: {:ok, map()} | {:error, map()}
   def run(artifact_or_manifest, adapter, adapter_opts, lifecycle_opts) do
+    run(artifact_or_manifest, adapter, adapter_opts, lifecycle_opts, &System.monotonic_time/0)
+  end
+
+  @doc false
+  def run(artifact_or_manifest, adapter, adapter_opts, lifecycle_opts, now) do
     with {:ok, timeout} <- normalize_lifecycle_options(lifecycle_opts),
          :ok <- preflight_input(artifact_or_manifest),
          {:ok, adapter_options} <- normalize_options(adapter_opts),
          {:ok, manifest} <- validate_input(artifact_or_manifest),
-         deadline <- Lifecycle.monotonic_deadline(timeout),
+         deadline <- Lifecycle.monotonic_deadline(timeout, now),
          {:ok, adapter_name, capabilities} <-
            validate_bounded_adapter(adapter, deadline, timeout),
          request <- build_request(manifest, adapter_name, capabilities, adapter_options),

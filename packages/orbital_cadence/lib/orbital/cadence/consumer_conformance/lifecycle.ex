@@ -8,8 +8,8 @@ defmodule Orbital.Cadence.ConsumerConformance.Lifecycle do
   @role_key_owner Orbital.Cadence.ConsumerConformance
   @max_receive_interval_ms 60_000
 
-  def monotonic_deadline(timeout) do
-    System.monotonic_time() + System.convert_time_unit(timeout, :millisecond, :native)
+  def monotonic_deadline(timeout, now) do
+    {now.() + System.convert_time_unit(timeout, :millisecond, :native), now}
   end
 
   def bounded_callback(deadline, callback) do
@@ -522,12 +522,11 @@ defmodule Orbital.Cadence.ConsumerConformance.Lifecycle do
     end
   end
 
-  defp deadline_expired?(deadline), do: System.monotonic_time() >= deadline
+  defp remaining_native({expires, now}), do: expires - now.()
+  defp deadline_expired?(deadline), do: remaining_native(deadline) <= 0
 
   defp receive_interval(deadline) do
-    remaining = deadline - System.monotonic_time()
-
-    remaining
+    remaining_native(deadline)
     |> System.convert_time_unit(:native, :millisecond)
     |> max(1)
     |> min(@max_receive_interval_ms)
