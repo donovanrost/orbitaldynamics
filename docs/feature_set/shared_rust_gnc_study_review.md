@@ -94,9 +94,13 @@ warrants approval within the measured envelope.
 
 ## Orbit navigation
 
-The [force fidelity study](../../packages/orbital_estimation/docs/force_fidelity.md) tests the omitted terms separately.
+**Proceed to a separate host experiment only.** The
+[force fidelity study](../../packages/orbital_estimation/docs/force_fidelity.md#results-and-decision)
+found that 16×16 gravity and the correlated filter passed the four synthetic
+arcs against a 20×20 field. Keep the recorded observation unchanged.
+Check clearance and tracking through corrections before wider use.
 
-**Hold the receiver envelope.** The [independent full-force study](../../packages/orbital_estimation/docs/receiver_envelope.md#results-and-decision)
+**Earlier J₂ result.** The [independent full-force study](../../packages/orbital_estimation/docs/receiver_envelope.md#results-and-decision)
 found no passing region. At 550 km the combined normal acceleration
 from omitted forces produced 1.398 µdeg/s of rate error at identical
 position and velocity. Separate gravity truncation from drag, radiation
