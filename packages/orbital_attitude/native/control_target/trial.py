@@ -26,29 +26,103 @@ HOST = output("rustc", "-vV").split("host: ")[1].splitlines()[0]
 BIN = Path(output("rustc", "--print", "sysroot")) / "lib/rustlib" / HOST / "bin"
 
 
+def stack_delta(op, args):
+    """Recognize only the stack operations seen on the audited Thumb builds."""
+    if op in ("push", "vpush", "pop", "vpop"):
+        regs = args.strip("{}").split(", ")
+        require(all(re.fullmatch(r"r\d+|d\d+|lr|pc", r) for r in regs), args)
+        size = sum(8 if r.startswith("d") else 4 for r in regs)
+        return size if op.endswith("push") else -size
+    if op in ("add", "sub") and args.startswith("sp, #"):
+        return int(args[5:], 0) * (1 if op == "sub" else -1)
+    if (op, args) == ("str", "r11, [sp, #-4]!"):
+        return 4
+    if (op, args) == ("ldr", "r11, [sp], #4"):
+        return -4
+    if re.search(r"\bsp\b", args):
+        address = op in ("mov", "add") and re.fullmatch(r"r\d+, sp(?:, #\w+)?", args)
+        slot = re.fullmatch(r"[^\[]+\[sp(?:, #\w+)?\]", args)
+        require(address or (slot and not re.search(r"\bsp\b", args.split("[")[0])),
+                f"unknown stack operation: {op} {args}")
+    return 0
+
+
 def calls(assembly):
-    # Include direct tail transfers between functions. Intra-function labels
-    # and returns are not calls. Keep the disassembly for manual inspection.
-    edges = defaultdict(set)
+    # Follow both successors of conditional branches. Require identical SP
+    # depths at joins, including back edges. Only external entry points may
+    # be called, and a tail transfer must have restored the incoming SP.
+    # The shared crate forbids unsafe code. Keep the exported tick wrapper
+    # free of inline assembly too. Runtime assembly is outside this graph.
+    wrapper = (ROOT / "src/runtime.rs").read_text().split("pub fn tick", 1)[1]
+    require("asm!" not in wrapper and "unsafe" not in wrapper, "inspect tick wrapper")
+    code, roots, following = {}, {}, {}
+    previous = None
     for line in assembly.splitlines():
-        head = re.match(r"^[0-9a-f]+ <(.+)>:", line)
+        head = re.match(r"^([0-9a-f]+) <(.+)>:", line)
         if head:
-            owner = head[1]
-        branch = re.search(r"\s(?:bl|b(?:\.w)?)\s+0x[\da-f]+ <([^+>]+)", line)
-        if branch and (branch[1] != owner or "\tbl\t" in line):
-            edges[owner].add(branch[1])
-    seen = set()
+            owner = head[2]
+            roots[owner] = int(head[1], 16)
+            previous = None
+        ins = re.match(r"^\s*([0-9a-f]+):\s+(\S+)\s*(.*)", line)
+        if ins:
+            addr = int(ins[1], 16)
+            code[addr] = owner, ins[2].removesuffix(".w"), ins[3].split("@")[0].strip()
+            following[previous] = addr
+            previous = addr
+    bound = {}
 
-    def visit(node, path):
-        require(node not in path, f"recursive call {path} -> {node}")
-        if node not in seen:
-            seen.add(node)
-            for child in edges[node]:
-                visit(child, path + [node])
+    def visit(name, path):
+        require(name not in path, f"recursive call {path} -> {name}")
+        if name in bound:
+            return bound[name]
+        peak = 0
+        depths = {}
+        work = [(roots[name], 0)]
+        while work:
+            addr, depth = work.pop()
+            if addr in depths:
+                require(depths[addr] == depth, f"inconsistent depth at {addr:x}")
+                continue
+            depths[addr] = depth
+            owner, op, args = code[addr]
+            require(owner == name and op not in ("<unknown>", "blx", "tbh", "tbb", "bkpt")
+                    and not op.startswith("."), f"inspect {addr:x} {op} {args}")
+            if op == "poplo":
+                work.append((following[addr], depth))
+                op = "pop"
+            require(not op.startswith(("push", "vpush", "pop", "vpop")) or
+                    op in ("push", "vpush", "pop", "vpop"), f"inspect {op}")
+            depth += stack_delta(op, args)
+            require(depth >= 0, f"negative depth at {addr:x}")
+            peak = max(peak, depth)
+            if op == "pop" and "pc" in args:
+                # The saved link register is the highest word in the frame.
+                first = code[roots[name]]
+                require(depth == 0 and first[1] == "push" and
+                        first[2].endswith("lr}") and first[2].replace("lr}", "pc}") == args, f"unexpected return at {addr:x}")
+                continue
+            if op == "bx":
+                require(args == "lr" and depth == 0, f"indirect branch at {addr:x}")
+                continue
+            require(not re.search(r"\bpc\b", args.replace("[pc,", "[")), f"PC write at {addr:x}")
+            if re.fullmatch(r"bl|cbn?z|b(?:eq|ne|cs|hs|cc|lo|mi|pl|vs|vc|hi|ls|ge|lt|gt|le|al)?", op):
+                target = int(re.search(r"0x[0-9a-f]+", args)[0], 16)
+                child = code[target][0]
+                if child != name or op == "bl":
+                    require(target == roots[child] and (op == "bl" or depth == 0),
+                            f"nonstandard transfer at {addr:x}")
+                    peak = max(peak, depth + visit(child, path + [name]))
+                else:
+                    work.append((target, depth))
+                if op in ("b", "bal"):
+                    continue
+            work.append((following[addr], depth))
+        bound[name] = peak
+        return peak
 
-    visit("tick", [])
-    require(edges["tick"], "tick calls not found")
-    print("tick direct graph:", len(seen), "functions")
+    size = visit("tick", [])
+    require(len(bound) > 1 and size <= 2048, "check tick graph and stack")
+    print("tick direct graph:", len(bound), "functions, stack bytes", size)
 
 
 def audit(elf, dp, probe):
@@ -111,7 +185,7 @@ for cpu, board in [("m7", "mps2-an500"), ("m4", "mps2-an386")]:
         env.pop("TICK_PROBE", None)
         if probe:
             env["TICK_PROBE"] = "1"
-        env["RUSTFLAGS"] = "-Cllvm-args=-stack-size-section" + (" -Ctarget-cpu=cortex-m7" if cpu == "m7" else "")
+        env["RUSTFLAGS"] = "-Ctarget-cpu=cortex-m7" if cpu == "m7" else ""
         subprocess.run(["cargo", "build", "--release", "--locked", "--offline", "--target", TARGET,
                         "--target-dir", dest], env=env, check=True)
         image = dest / TARGET / "release/control_target"

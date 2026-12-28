@@ -54,7 +54,7 @@ for the contrast. The probe is a link test only and cannot boot.
 ```sh
 target=thumbv7em-none-eabihf
 dest=../../_build/cargo/target-trial/m7/replay
-RUSTFLAGS="-Cllvm-args=-stack-size-section -Ctarget-cpu=cortex-m7" \
+RUSTFLAGS="-Ctarget-cpu=cortex-m7" \
   cargo build --release --locked --offline --target "$target" --target-dir "$dest"
 qemu-system-arm -M mps2-an500 -nographic -monitor none -serial none \
   -semihosting-config enable=on,target=native -icount shift=5 \
@@ -172,9 +172,21 @@ abort and a panic handler referring to an undefined symbol. All four
 linked. Adding a reachable assertion to the probe in a scratch copy failed
 the link at panic_in_target. This covers these optimized images only.
 Direct tick graphs contained 6 and 21 functions respectively with no
-observed recursion or indirect calls. LLVM's stack-size request returned
-empty frame lists on this stable toolchain. Assembly and missing frames
-preclude a static stack bound.
+observed recursion or indirect calls. Stable rustc produced no
+.stack_sizes section. The driver instead follows the linked Thumb
+instructions from tick in each probe and replay, taking both paths at
+conditional branches and checking consistent stack depth at joins.
+It counts register saves, immediate stack adjustments and pre-indexed
+stores, checks restores and returns, and follows direct calls at the
+current depth. Tail transfers require a restored stack. Unrecognized
+stack writes or indirect transfers fail the audit. The controller forbids
+unsafe code and the tick wrapper contains no assembly.
+
+For these images the maximum call-path depths from tick are 616 bytes
+on M7 and 1,000 on M4, matching the painted peaks below. This calculation
+assumes normal ABI returns, valid memory and no interrupts. It excludes
+the caller, setup and runtime. The checker recognizes the instruction
+patterns of these builds and is not a general Thumb verifier.
 
 | Bytes | M7 | M4 |
 | --- | ---: | ---: |
@@ -235,7 +247,11 @@ segment and clips for all three reasons. One wheel uses open loop and
 the other arrays track. Each size runs 64 times, including one injected
 one-count deadline. The caller stages a candidate, publishes zero on
 the miss and checks the next timely output against the uninterrupted
-baseline bit for bit. All four injections were detected per profile.
+baseline bit for bit. The deliberately shortened threshold triggers
+the miss without a processor overrun. Fixed estimates and feedback test
+state retention only. The [closed loop](closed_loop.md) separately models
+the physical effect of suppression with a plant.
+All four injections were detected per profile.
 Zero of the other 685 samples per profile missed the synthetic threshold.
 
 ### Emulated virtual time in instruction equivalents
@@ -260,9 +276,10 @@ cycles or measured processor latency.
 | Eight | 63 | 3051.25 / 3052.5 / 3052.5 / 3052.5 | 42000 / 42000 / 42000 / 42000 |
 | Injected | 4 | 952.5 / 1783.75 / 3052.5 / 3052.5 | 5257.5 / 23792.5 / 42000 / 42000 |
 
-Worst observed virtual intervals were 97.68 and 1,344 microseconds.
+Worst observed counts were 3,052.5 and 42,000 instruction equivalents.
 Software binary64 consumed about 13.8 times the instruction equivalents
-for the largest array. The virtual clock scale is arbitrary.
+for the largest array. The virtual clock scale is arbitrary and cannot
+be compared with the 1 ms hardware goal.
 
 Paint unused stack below the current SP with a repeating word before
 each region and scan from the low address afterward. Preserve the total
