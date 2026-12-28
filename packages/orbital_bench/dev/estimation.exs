@@ -48,18 +48,26 @@ defmodule EstimationBench do
     Scenario.new!(:leo, craft, st, duration_s: duration, output_step_s: cadence)
   end
 
-  def full(s) do
+  def full(s, field \\ :synthetic) do
     epoch = s.initial_state.epoch
     {:ok, timeline} = Timeline.prepare(:nominal, epoch, Epoch.add(epoch, 86400))
     frame = {:iers, timeline}
 
-    :ok =
-      GravityField.Native.load(
-        "../orbital_astro/native/gravity_field/target/release/liborbital_gravity_field"
-      )
+    library = fn name ->
+      dir = System.get_env("FORCE_LIBS", "../orbital_astro/native/#{name}/target/release")
+      Path.join(dir, "liborbital_#{name}")
+    end
 
-    :ok = NRLMSISE00.Native.load("../orbital_astro/native/msis/target/release/liborbital_msis")
-    {:ok, c} = GravityField.Coefficients.parse(SyntheticGravity.gfc(70), degree: 70)
+    :ok = GravityField.Native.load(library.("gravity_field"))
+
+    :ok = NRLMSISE00.Native.load(library.("msis"))
+
+    {:ok, c} =
+      case field do
+        :synthetic -> GravityField.Coefficients.parse(SyntheticGravity.gfc(70), degree: 70)
+        path -> GravityField.Coefficients.load(path, degree: 20)
+      end
+
     {:ok, g} = GravityField.prepare_field(c, backend: :native, outputs: :both)
 
     [header, row | _] =
@@ -310,6 +318,10 @@ case System.argv() do
 
   ["fleet"] ->
     EstimationBench.fleet()
+
+  ["receiver", dir] ->
+    Code.require_file("receiver_truth.exs", __DIR__)
+    apply(ReceiverTruth, :generate, [dir])
 
   ["fixture"] ->
     s = EstimationBench.scenario(3600, 60)

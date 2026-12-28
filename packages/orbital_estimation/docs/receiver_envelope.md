@@ -125,3 +125,11 @@ persistent and 4096 B scratch, reporting failures against the old 512 B
 and 2048 B partitions. Require unchanged minute and observation replay,
 exact direct and tape replay, ≤64 KiB new anchors reproduced on Linux
 x86-64 and comparison of discrete outcomes. Dense truth remains temporary.
+
+### Clarification on 2026-12-28
+
+After seeing white rate misses, isolate the field error at identical PV
+on the evaluator side. Report the normal acceleration difference, radial
+and in-plane angular-rate contributions, and first crossing age. Check the
+elapsed GPS grid at every ground row. This attribution adds no selection
+rule and changes no inputs, scores or limits.

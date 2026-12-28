@@ -16,6 +16,7 @@ pub const HEADER: &[u8] = &[
 ];
 pub const SIGMA: [f64; 6] = [0.005, 0.005, 0.005, 0.00005, 0.00005, 0.00005];
 
+#[derive(Clone, Copy)]
 pub struct Host;
 impl nav::Sqrt for Host {
     fn sqrt(x: f64) -> f64 {

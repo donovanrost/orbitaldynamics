@@ -148,6 +148,7 @@ fn errors(row: Reference, ideal: &Truth) -> V {
 }
 
 mod convergence;
+pub(super) mod envelope;
 mod score;
 use score::Window;
 

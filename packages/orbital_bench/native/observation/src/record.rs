@@ -548,6 +548,9 @@ fn main() {
     if arg == "counters" {
         return measurement::check();
     }
+    if arg == "receiver" {
+        return nadir::envelope::run();
+    }
     if arg == "nadir" {
         return nadir::grid(std::env::args().nth(2).as_deref());
     }

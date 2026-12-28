@@ -2,7 +2,7 @@
 use super::*;
 use std::time::Instant;
 
-fn wilson(count: usize, total: usize) -> [f64; 2] {
+pub(super) fn wilson(count: usize, total: usize) -> [f64; 2] {
     assert!(total > 0);
     let n = total as f64;
     let p = count as f64 / n;
@@ -12,7 +12,7 @@ fn wilson(count: usize, total: usize) -> [f64; 2] {
 }
 
 // Conditional on discordance, either direction has probability one half.
-fn exact(a: usize, b: usize) -> f64 {
+pub(super) fn exact(a: usize, b: usize) -> f64 {
     let n = a + b;
     // Scale by the central mass so large matched samples cannot
     // underflow the starting term. Count the even middle only once.
@@ -46,7 +46,7 @@ fn prediction(n: &nav::Navigator<Host>, epoch: i64, k: usize, ideal: &Truth) -> 
     (age as usize, errors(row, ideal))
 }
 
-fn failed(v: V) -> bool {
+pub(super) fn failed(v: V) -> bool {
     v.into_iter().zip(LIMITS).any(|(x, limit)| x > limit)
 }
 
