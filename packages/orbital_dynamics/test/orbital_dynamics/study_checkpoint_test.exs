@@ -236,8 +236,6 @@ defmodule OrbitalDynamics.StudyCheckpointTest do
 
             receive do
               {:publish_initial_checkpoint, ^label} -> :ok
-            after
-              5_000 -> {:error, :initial_publish_barrier_timeout}
             end
           end)
         )
@@ -247,19 +245,30 @@ defmodule OrbitalDynamics.StudyCheckpointTest do
     winner = start_creator.(:winner, "checkpoint-winner-#{unique}")
     loser = start_creator.(:loser, "checkpoint-loser-#{unique}")
 
-    assert_receive {:initial_checkpoint_ready, :winner, winner_pid,
-                    %{publication_mode: :create, temporary_file_synced: true}},
-                   5_000
+    # Both linked tasks must reach fsync before either publishes. Let the
+    # ExUnit deadline bound this barrier, and surface an early return directly.
+    ready = fn %Task{pid: pid, ref: ref}, label ->
+      receive do
+        {:initial_checkpoint_ready, ^label, ^pid, event} ->
+          assert %{
+                   publication_mode: :create,
+                   temporary_file_synced: true,
+                   checkpoint_path: ^checkpoint_path
+                 } = event
 
-    assert_receive {:initial_checkpoint_ready, :loser, loser_pid,
-                    %{publication_mode: :create, temporary_file_synced: true}},
-                   5_000
+        {^ref, result} ->
+          flunk("#{label} returned before publication: #{inspect(result)}")
+      end
+    end
 
-    send(winner_pid, {:publish_initial_checkpoint, :winner})
+    ready.(winner, :winner)
+    ready.(loser, :loser)
+
+    send(winner.pid, {:publish_initial_checkpoint, :winner})
     assert {:ok, _result_set} = Task.await(winner, 5_000)
     winner_checkpoint = File.read!(checkpoint_path)
 
-    send(loser_pid, {:publish_initial_checkpoint, :loser})
+    send(loser.pid, {:publish_initial_checkpoint, :loser})
 
     assert {:error, {:checkpoint_already_exists, ^checkpoint_path}} =
              Task.await(loser, 5_000)
