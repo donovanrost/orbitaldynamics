@@ -171,6 +171,8 @@ excluding dispatch. Post-loop RSS snapshots in KiB were 212448 local,
 208304 coordinator, 89216 and 88736 peers and 1936 per child. These are
 single-host observations without a speedup or peak memory claim.
 
+The [observation review](../../../docs/feature_set/shared_rust_gnc_review.md) distinguishes permitted studies from longer-term gaps.
+
 | Exercised | Stand-in or gap | Next evidence |
 | --- | --- | --- |
 | GNSS filter and tag expiry | One simulated orbit and independent noise | Repeat with correlated receiver errors and independent arcs. |

@@ -6,6 +6,11 @@ Elixir/OTP continues to own local and distributed execution. The
 [pilot review](shared_rust_pilot_review.md) records the measurements, failed
 cases and tested ground rollback.
 
+The [integrated host replay review](shared_rust_gnc_review.md) found agreement
+on one recorded observation across standalone, local and two loopback workers.
+It permits three host studies. Navigation and shadow evaluation stay within
+their tested scope.
+
 The local adapter met its paired budgets. Matching builds agreed across BEAM
 placements on one host. Individual full-history memory budgets remain open for
 the coordinator and both workers. Two emulated builds reproduced the recorded
@@ -147,22 +152,20 @@ review validation, artifact compatibility and checkpoint reuse before rollout.
 
 ## Expansion after review
 
-After pilot closure, only the investigations below may start. Each requires
-a separate go/no-go review before implementation or further expansion.
-Closing a tracker dependency does not grant approval. The
+The [observation review](shared_rust_gnc_review.md) permits only the three
+host studies linked below. Each ends with a separate go/no-go decision before
+adoption, integration of a candidate or further expansion. Closing a tracker
+dependency grants no approval. The
 [follow-on epics](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+label%3Aepic+%22for+shared+Rust+GNC%22+in%3Atitle)
 remain outside pilot completion.
 
-| Area and decision | Rationale and evidence gaps | Next permitted work |
+| Area and decision | Evidence and remaining gap | Next permitted work |
 | --- | --- | --- |
-| Orbit navigation — **Host checks passed** | The [bounded GNSS replay](../../packages/orbital_estimation/docs/navigation_step.md#host-experiment) passed five-minute holdouts and host budgets. Correlated receiver errors degraded consistency. | Review standalone, local and two-worker replay before expansion. Keep [ground estimation](../../packages/orbital_estimation/README.md), batch fitting and smoothing available. Target work requires separate approval. |
-| Attitude determination — **Proceed with simulation study only** | A frozen estimate and advancing reference left excess rate at coast entry. A ten-second gap broke the pointing limit. One seed cannot establish drift or reacquisition bounds. | The [paired outage study](../../packages/orbital_attitude/docs/outage_prediction.md) ruled out adopting either predictor under its rate and delay criteria. With two-second freshness the baseline failed all 256 nominal ten-second gaps. Review freshness against delivery latency and desired bridging together. Defer sensor models and estimator implementation. |
-| Guidance — **Revise, deferred** | Replaying supplied rows does not validate reference generation. Guidance preparation dominated the long ground workload. Stale geometry and clearance handling remain untested. | None. Reconsider with an independent geometry reference, boundary and between-sample checks for hold, slew and nadir, invalid-input policy and cost plan. |
-| Onboard autonomy — **Proceed with host shadow replay only** | The [resources decision](../../packages/orbital_resources/docs/shadow_decision_contract.md) reproduced all 86 [study cases](../../packages/orbital_resources/docs/shadow_observation.md) within the host budgets. | Compare recorded simulation inputs across placements. Require independent reserve veto, fault protection, verified time and lease integrity and separate review before any increase in authority. No scheduling, repair or execution. |
-| Integration and fault recovery — **Recorded host replay only** | The [simulated observation](../../packages/orbital_bench/dev/observation.md) agreed standalone, locally and on two loopback workers. Orbit expiry inhibited the shadow assessment. Attitude knowledge and reference rows are stand-ins. Outward noise on stopped wheels repeatedly blocked recovery. Deadline injection used fixed feedback. Neither establishes physical recovery. | Study [stopped-wheel rejection](../../packages/orbital_attitude/docs/closed_loop.md#saturation) across noise levels and seeds. Compare suppression, true capacity, recovery and pointing with validity checks intact. Defer unloading, executive and mission integration pending component and representative-target evidence. |
-
-A future demonstration could replay one disconnected observation in a distributed
-ground study, tracing measurements, constraints and permissions.
+| Orbit navigation — **Hold** | [Five-minute holdouts](../../packages/orbital_estimation/docs/navigation_step.md#held-out-replay) and observation replay passed. Correlated fixes produced overconfident estimates. | None. [Reopen](shared_rust_gnc_review.md#orbit-navigation) for sourced receiver trials or a concrete derivative or horizon requirement. |
+| Attitude determination — **Host study** | [Both predictors](../../packages/orbital_attitude/docs/outage_prediction.md#results-and-decision) missed rate and delay limits. The replay still uses supplied estimates. | [Estimate attitude and gyro bias through outages][estimator]. Check validity, uncertainty and reacquisition in a [matched closed loop](shared_rust_gnc_review.md#attitude-determination). |
+| Guidance — **Host study** | Supplied references bypass generation. [Independent checks and a cost plan](shared_rust_gnc_review.md#guidance) now define a bounded experiment. | [Generate hold, slew and nadir references][guidance]. Ground retains route search, optimization, clearance and approval. |
+| Onboard autonomy — **Hold** | [Shadow decisions](../../packages/orbital_resources/docs/shadow_observation.md#host-replay-decision) agreed across observation placements. Physical containment remains unverified. | None. [Reopen](shared_rust_gnc_review.md#onboard-autonomy) with sourced uncertainty and drift bounds. |
+| Integration and fault recovery — **Host study** | [Stopped-wheel trials](../../packages/orbital_attitude/docs/capacity_recovery.md) improved simulated recovery but masked small faults. [Observation fault edits](../../packages/orbital_bench/dev/observation.md#order-and-failure-cases) kept later measurements fixed. | [Replay faults through a three-axis wheel plant][plant] with [regenerated feedback](shared_rust_gnc_review.md#integration-and-fault-recovery). Keep the adapter test-only. Defer unloading and the executive. |
 
 Recorded inputs let each approved investigation progress independently. An
 integrated result can claim only the components actually exercised. Compare each
@@ -178,3 +181,7 @@ Mission integration needs a separate review of hardware interfaces, real-time
 scheduling, independent fault protection, restart behavior, command authority,
 verification and qualification. No mission target, deadline, readiness level or
 certification is implied by the pilot or follow-on research.
+
+[guidance]: https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Generate+hold%2C+slew+and+nadir+attitude+references+in+a+bounded+host+study%22
+[estimator]: https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Estimate+attitude+and+gyro+bias+through+outages+in+a+bounded+host+study%22
+[plant]: https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Replay+observation+faults+through+a+three-axis+wheel+plant+in+a+bounded+host+study%22

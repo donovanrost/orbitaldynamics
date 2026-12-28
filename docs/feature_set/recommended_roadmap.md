@@ -25,10 +25,12 @@ for ground simulation and isolated replay. Individual distributed memory, hardwa
 timing and recovery at capacity remain open. Preserve the ground queue, fleet
 benchmarks and current planner version.
 
-After pilot closure, [limit research](shared_rust_and_flight.md#expansion-after-review)
-to scoping one navigation update, specifying one shadow activity and simulating
-estimate prediction and stopped-wheel recovery separately. Guidance is deferred.
-Require a new decision before implementation or integration.
+The [observation review](shared_rust_gnc_review.md) permits three host studies.
+Generate hold, slew and nadir references, estimate attitude and gyro bias
+through outages, and replay faults with a three-axis wheel plant. Hold orbit
+navigation and shadow evaluation at their tested scope. Require a
+[separate decision](shared_rust_and_flight.md#expansion-after-review) before
+adopting any result.
 
 ## Fleet planning performance
 
