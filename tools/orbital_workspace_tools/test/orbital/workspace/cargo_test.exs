@@ -308,6 +308,7 @@ defmodule Orbital.Workspace.CargoTest do
           {:files, ["packages/orbital_attitude/test/fixtures/dynamics_baseline/tie.json"]}
         ] do
       names = select.(source)
+      assert :orbital_bench in names
       assert :cargo in names and :orbital_attitude in names
     end
 
@@ -322,6 +323,7 @@ defmodule Orbital.Workspace.CargoTest do
            ]}
         ] do
       names = select.(source)
+      assert :orbital_bench in names
       assert :cargo in names and :orbital_estimation in names
     end
 
@@ -331,6 +333,7 @@ defmodule Orbital.Workspace.CargoTest do
           {:files, ["packages/orbital_resources/test/fixtures/shadow_observation/replay.bin"]}
         ] do
       names = select.(source)
+      assert :orbital_bench in names
       assert :cargo in names and :orbital_resources in names
     end
 

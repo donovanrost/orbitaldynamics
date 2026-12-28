@@ -4,7 +4,7 @@
 #![deny(clippy::float_arithmetic)]
 
 mod admission;
-mod layout;
+pub mod layout;
 pub use admission::prepare;
 use layout::*;
 use orbital_foundation_estimate_tag::{Quality, Scenario, Source, TagV1};

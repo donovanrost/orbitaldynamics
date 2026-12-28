@@ -291,7 +291,8 @@ fn invalid_inputs_fail_closed() {
     .unwrap();
     t.ticks[360].attitude.quality = Quality::Valid;
     t.ticks[360].attitude.valid_through = Scenario(360 * SECOND);
-    t.frames[1][512..520].copy_from_slice(&(360 * SECOND + 1).to_le_bytes());
+    t.frames[1][shadow::layout::HI..shadow::layout::HI + 8]
+        .copy_from_slice(&(360 * SECOND + 1).to_le_bytes());
     t.walk(|k, o| {
         if k == 360 {
             assert_eq!(o.mode, Mode::Active);

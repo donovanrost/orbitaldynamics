@@ -33,7 +33,9 @@ packet modes reproduced the golden output under
 `sandbox-exec -p '(version 1) (allow default) (deny network*)'`.
 
 The [plan](support/observation_plan.ex) uses the resources catalogue's nominal
-grant and explicit synthetic channel values. Convert UTC seconds 820929600
+grant and explicit synthetic channel values. The CSV uses UTC seconds since noon 2000-01-01 UTC. The inertial J₂ step
+uses elapsed intervals, so the absolute scale only fixes the origin here.
+Convert UTC seconds 820929600
 and the window endpoints with Epoch.convert! to GPS before subtracting.
 Scenario zero is 820929618000000000 ns since noon 2000-01-01 GPS. The grant
 opens at 360 s, closes at 390 s and requires 10 s. Expiry is 400 s.
@@ -104,8 +106,11 @@ position at 360 s fails the 50 m nominal study screen without changing replay.
 
 All multibyte fields are little endian. Times are unsigned scenario ns except
 signed GPS ns. Physical scalars use binary64. Model revision 1 fixes ordering,
-units, wheel allocation, gains (0.1 rad/s, damping 0.8), noise covariance,
+units, wheel allocation, gains (0.1 rad/s, damping 0.8),
 synchronous reference and feedback stamps, and the final zero hold.
+Revision 1 fixes diagonal covariance from `SIGMA` for all fixes. Only PV and
+time are recorded per fix. An integration error discards the entire prefix.
+The tested range errors occur at initialization or tick 1.
 
 | File | Fields in order |
 | --- | --- |
@@ -135,15 +140,17 @@ Peak collection tracking error was 0.00001975 degrees. Maximum knowledge
 error was 39.92 microdegrees. One pass establishes no covariance coverage.
 
 Five release runs of 1,000 observations after 100 warmups gave median
-127.13–127.25 ns/tick including navigation and assessment, and 57.83–57.92 µs
+127.58–128.03 ns/tick including navigation and assessment, and 58.21–58.42 µs
 per observation including decoding and encoding. Screens were 1 µs/tick
 and 2 ms respectively. The portable walk counted zero allocator calls.
 State with scratch occupied 2,176 B, or 6,664 B counting tick, fix, two frames,
 prepared frame and output against 16 KiB. Separate arm64 release prologues
-(`otool -tvV target/release/orbital_bench_observation`) reserved 3,216 B
+(`otool -tvV target/release/orbital_bench_observation`) reserved 2,288 B
 for step, 272 B for navigator step, 400 B for control evaluation and 416 B
 for decision. These are individual frames, excluding host buffers and nested
-calls. No target stack or deadline inference follows.
+calls. In-place composition reduced the step frame from 3,216 B. The host
+replay frame grew from 5,664 to 6,576 B because the caller supplies a writable
+copy of each request. No target stack or deadline inference follows.
 
 Ten indexes per batch including two nominal replicas and two range errors.
 Rates include executable startup, handshake and verification on running VMs.
@@ -152,16 +159,16 @@ ETF counts are job and scientific output bytes, excluding distribution framing.
 
 | Placement, lanes per node × chunk | Wall ms | Cases/s | p50 / p99 ms | Job / output B |
 | --- | ---: | ---: | ---: | ---: |
-| Local 1 × 1 | 33.88 | 295 | 3.23 / 3.46 | 803740 / 369566 |
-| Local 2 × 2 shuffled | 20.08 | 498 | 6.56 / 6.78 | 401875 / 369566 |
-| Two peers 1 × 1 | 27.54 | 363 | 4.02 / 6.93 | 803940 / 369566 |
-| Two peers 2 × 2 shuffled | 17.14 | 583 | 8.23 / 8.44 | 401975 / 369566 |
+| Local 1 × 1 | 32.76 | 305 | 3.09 / 3.45 | 803740 / 369566 |
+| Local 2 × 2 shuffled | 19.25 | 520 | 6.34 / 6.48 | 401875 / 369566 |
+| Two peers 1 × 1 | 26.48 | 378 | 4.14 / 6.61 | 803940 / 369566 |
+| Two peers 2 × 2 shuffled | 17.39 | 575 | 7.98 / 8.29 | 401975 / 369566 |
 
-Port startup through readiness took 2.28–2.96 ms locally and 2.28–3.31 ms
+Port startup through readiness took 2.13–2.84 ms locally and 2.35–3.28 ms
 on peers. With one warm Port per node, 1,000 serial nominal exchanges per
-node yielded 10,128/s locally and 8,091 and 8,054/s on concurrent peers,
-excluding dispatch. Post-loop RSS snapshots in KiB were 217648 local,
-212672 coordinator, 88160 and 88432 peers and 1936 per child. These are
+node yielded 10,134/s locally and 7,898 and 7,440/s on concurrent peers,
+excluding dispatch. Post-loop RSS snapshots in KiB were 212448 local,
+208304 coordinator, 89216 and 88736 peers and 1936 per child. These are
 single-host observations without a speedup or peak memory claim.
 
 | Exercised | Stand-in or gap | Next evidence |

@@ -143,7 +143,8 @@ impl Tape {
             Case::Exact | Case::Lapse => {
                 self.fixes[1..].fill(None);
                 if case == Case::Lapse {
-                    self.frames[1][512..520].copy_from_slice(&(360 * SECOND + 1).to_le_bytes());
+                    self.frames[1][shadow::layout::HI..shadow::layout::HI + 8]
+                        .copy_from_slice(&(360 * SECOND + 1).to_le_bytes());
                 }
             }
             Case::Expired => self.fixes.fill(None),
@@ -167,12 +168,13 @@ impl Tape {
             } else {
                 None
             };
-            let request = match k {
-                300 => Some(&self.frames[0]),
-                360 => Some(&self.frames[1]),
+            // Copy each original request once. The caller supplies writable storage.
+            let mut request = match k {
+                300 => Some(self.frames[0]),
+                360 => Some(self.frames[1]),
                 _ => None,
             };
-            emit(k, sim.step(t, fix, request)?);
+            emit(k, sim.step(t, fix, request.as_mut())?);
         }
         Ok(())
     }

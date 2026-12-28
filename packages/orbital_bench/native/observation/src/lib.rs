@@ -3,6 +3,10 @@
 #![forbid(unsafe_code)]
 
 use control::{Config, Wheel};
+use shadow::layout::{ANGLE_HIGH, HI, LABELS, LO, QUALITY, SAMPLES};
+const _: () = assert!(shadow::SIZE == 1008 && tag::VERSION == 1 && nav::VERSION == 1);
+const POINT: usize = SAMPLES + 2 * 32;
+const CONDITIONS: usize = SAMPLES + 8 * 32;
 use tag::{Quality, Scenario, ScenarioEpoch, Source, TagV1};
 
 pub const SECOND: u64 = 1_000_000_000;
@@ -117,7 +121,7 @@ impl<S: nav::Sqrt> Observation<S> {
                 curve_points: 0,
             },
         )
-        .expect("fixed wheel model");
+        .map_err(|_| IntegrationError::Control)?;
         Ok(Self {
             epoch,
             next: 0,
@@ -133,7 +137,7 @@ impl<S: nav::Sqrt> Observation<S> {
         &mut self,
         t: &Tick,
         fix: Option<&nav::Fix>,
-        request: Option<&shadow::Frame>,
+        request: Option<&mut shadow::Frame>,
     ) -> Result<Output, IntegrationError> {
         use IntegrationError::*;
         let k = self.next;
@@ -154,6 +158,7 @@ impl<S: nav::Sqrt> Observation<S> {
             .checked_add_unsigned(t.now)
             .ok_or(GpsOverflow)?;
         let navigation = if k.is_multiple_of(60) {
+            // Successful initialization installs an estimate. No step removes it.
             let report = if k == 0 {
                 self.orbit.estimate().unwrap().outcome
             } else {
@@ -205,8 +210,8 @@ impl<S: nav::Sqrt> Observation<S> {
         };
         let assessment = if let Some(frame) = request {
             let orbit = self.epoch.map(self.orbit.tag()).ok_or(EpochRange)?;
-            let (coverage, frame) = compose(*frame, t, mode, orbit)?;
-            Some((coverage, shadow::decide(&shadow::prepare(&frame))))
+            let coverage = compose(frame, t, mode, orbit)?;
+            Some((coverage, shadow::decide(&shadow::prepare(frame))))
         } else {
             None
         };
@@ -222,19 +227,15 @@ impl<S: nav::Sqrt> Observation<S> {
 
 // Offsets in the resources SHDW v1 contract. Only pointing and conditions are composed.
 fn compose(
-    mut f: shadow::Frame,
+    f: &mut shadow::Frame,
     t: &Tick,
     mode: Mode,
     orbit: TagV1<Scenario>,
-) -> Result<(Coverage, shadow::Frame), IntegrationError> {
-    const POINT: usize = 672 + 2 * 32;
-    const CONDITIONS: usize = 672 + 8 * 32;
-    const QUALITY: usize = 984;
-    const SOURCE: usize = 993;
+) -> Result<Coverage, IntegrationError> {
     let word = |at: usize| u64::from_le_bytes(f[at..at + 8].try_into().unwrap());
     let (lo, hi, through) = (
-        Scenario(word(504)),
-        Scenario(word(512)),
+        Scenario(word(LO)),
+        Scenario(word(HI)),
         word(CONDITIONS + 16),
     );
     if lo.0 != t.now || hi < lo {
@@ -253,7 +254,7 @@ fn compose(
     } else if f[QUALITY + 8] == Quality::Valid as u8 {
         f[QUALITY + 8] = Quality::Invalid as u8;
     }
-    f[SOURCE + 8] = Source::ReferenceStandIn as u8;
+    f[LABELS + 8] = Source::ReferenceStandIn as u8;
     for (dest, x) in f[POINT..POINT + 32].as_chunks_mut::<8>().0.iter_mut().zip([
         t.attitude.sample.0,
         t.arrival,
@@ -262,14 +263,14 @@ fn compose(
     ]) {
         dest.copy_from_slice(&x.to_le_bytes());
     }
-    f[976..984].copy_from_slice(&t.bound_udeg.to_le_bytes());
-    f[SOURCE + 2] = t.attitude.source as u8;
+    f[ANGLE_HIGH..ANGLE_HIGH + 8].copy_from_slice(&t.bound_udeg.to_le_bytes());
+    f[LABELS + 2] = t.attitude.source as u8;
     f[QUALITY + 2] = if matches!(mode, Mode::Active | Mode::Terminal) && t.attitude.covers(hi) {
         Quality::Valid
     } else {
         Quality::Invalid
     } as u8;
-    Ok((coverage, f))
+    Ok(coverage)
 }
 
 #[cfg(test)]
@@ -301,27 +302,34 @@ mod tests {
         let mut frame: shadow::Frame = plan[8 + shadow::SIZE..].try_into().unwrap();
         for quality in 0..=2 {
             for value in 0..=2 {
-                frame[992] = quality;
-                frame[952] = value;
+                frame[QUALITY + 8] = quality;
+                frame[CONDITIONS + 24] = value;
                 for end in [now - 1, now, now + 1] {
                     let orbit = TagV1 {
                         source: Source::RecordedEstimate,
                         valid_through: Scenario(end),
                         ..tag
                     };
-                    let (_, out) = compose(frame, &t, Mode::Active, orbit).unwrap();
+                    let mut out = frame;
+                    compose(&mut out, &t, Mode::Active, orbit).unwrap();
                     assert_eq!(
-                        out[992],
+                        out[QUALITY + 8],
                         if end < now && quality == 2 {
                             1
                         } else {
                             quality
                         }
                     );
-                    assert_eq!(out[928..944], frame[928..944]);
-                    assert_eq!(out[952..960], frame[952..960]);
                     assert_eq!(
-                        out[944..952],
+                        out[CONDITIONS..CONDITIONS + 16],
+                        frame[CONDITIONS..CONDITIONS + 16]
+                    );
+                    assert_eq!(
+                        out[CONDITIONS + 24..CONDITIONS + 32],
+                        frame[CONDITIONS + 24..CONDITIONS + 32]
+                    );
+                    assert_eq!(
+                        out[CONDITIONS + 16..CONDITIONS + 24],
                         if end < now { u64::MAX } else { end }.to_le_bytes()
                     );
                     let d = shadow::decide(&shadow::prepare(&out));
