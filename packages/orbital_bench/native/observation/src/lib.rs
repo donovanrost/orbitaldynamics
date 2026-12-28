@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod candidate;
+pub mod crosscheck;
 pub mod guidance;
 pub mod monitor;
 pub mod moving;

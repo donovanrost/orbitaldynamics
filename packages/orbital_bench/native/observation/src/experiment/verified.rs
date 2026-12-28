@@ -13,6 +13,7 @@ const L: Cell = Cell {
         design: Design::Verified,
         damping: true,
         reset: false,
+        camera: None,
     },
     ..NOM
 };

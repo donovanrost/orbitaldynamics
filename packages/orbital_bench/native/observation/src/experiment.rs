@@ -46,6 +46,7 @@ const NOM: Cell = Cell {
         design: Design::Original,
         damping: false,
         reset: false,
+        camera: None,
     },
 };
 const LOW: Cell = Cell {
@@ -266,6 +267,7 @@ fn simulate(c: Cell, seed: u64, paired: bool, bench: Option<&verified::Device>) 
         let mut s = sim
             .step(
                 &Inbox {
+                    camera: None,
                     packet,
                     second,
                     wheel,
@@ -598,6 +600,7 @@ pub(super) fn matched(dir: Option<String>) {
                 design,
                 damping: true,
                 reset: false,
+                camera: None,
             },
             ..NOM
         };
@@ -764,6 +767,7 @@ fn fault_changes_delivery_and_step_only() {
             design: Design::LowNoise,
             damping: true,
             reset: false,
+            camera: None,
         },
         ..NOM
     };

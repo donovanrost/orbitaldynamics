@@ -357,6 +357,7 @@ fn nominal_availability_does_not_establish_bias_coverage() {
             design: Design::LowNoise,
             damping: true,
             reset: false,
+            camera: None,
         },
         tracker: LOW.tracker,
         arw: LOW.arw,

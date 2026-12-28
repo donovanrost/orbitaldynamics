@@ -4,6 +4,7 @@ use control::estimator::{
     self as mekf,
     monitor::{Pair, PairMonitor},
 };
+use crosscheck::{Check, Class, Status};
 
 /// Nominal allocation in estimator_observation.md, rounded up to µdeg.
 pub const ALLOWANCE: u64 = 13077;
@@ -27,19 +28,29 @@ pub struct Trial {
     pub design: Design,
     pub damping: bool,
     pub reset: bool,
+    pub camera: Option<Class>,
 }
 
 impl Trial {
     pub fn selector(self) -> u8 {
         if self.design == Design::Verified {
-            return 23;
+            return match self.camera {
+                None => 23,
+                Some(Class::Precision) => 24,
+                Some(Class::Narrow) => 25,
+            };
         }
         self.design as u8 | (self.damping as u8) << 2 | (self.reset as u8) << 3
     }
     pub fn decode(byte: u8) -> Option<Self> {
-        if byte == 23 {
+        if (23..=25).contains(&byte) {
             return Some(Self {
                 design: Design::Verified,
+                camera: match byte {
+                    24 => Some(Class::Precision),
+                    25 => Some(Class::Narrow),
+                    _ => None,
+                },
                 damping: true,
                 reset: false,
             });
@@ -54,6 +65,7 @@ impl Trial {
         (byte < 16).then_some(Self {
             design,
             damping: byte & 4 != 0,
+            camera: None,
             reset: byte & 8 != 0,
         })
     }
@@ -110,6 +122,7 @@ impl Design {
 #[derive(Clone, Copy)]
 pub struct Inbox {
     pub packet: mekf::Packet,
+    pub camera: Option<crosscheck::Reading>,
     pub second: Pair,
     pub wheel: Option<Feedback>,
 }
@@ -156,11 +169,14 @@ pub struct Candidate<S: nav::Sqrt> {
     filter: mekf::Filter<S>,
     pair: Option<PairMonitor>,
     trial: Trial,
+    check: Check,
     correction: Option<[f64; 4]>,
     previous: [f64; 4],
     sim: Observation<S>,
 }
 pub struct Sample {
+    pub status: Option<Status>,
+    pub since: u16,
     pub estimate: mekf::Output,
     pub paired: mekf::monitor::Evidence,
     pub tick: Tick,
@@ -180,11 +196,13 @@ impl<S: nav::Sqrt + mekf::Sqrt> Candidate<S> {
                 e.admits().then(|| verification::inverse(e.optical.fit))
             }
             (Design::Verified, _) | (_, Some(_)) => return Err(IntegrationError::Control),
-            (_, None) => None,
+            (_, None) if trial.camera.is_none() => None,
+            _ => return Err(IntegrationError::Control),
         };
         let cfg = trial.design.config::<S>();
         Ok(Self {
             trial,
+            check: Check::default(),
             correction,
             previous: [0.; 4],
             filter: mekf::Filter::new(cfg),
@@ -262,12 +280,26 @@ impl<S: nav::Sqrt + mekf::Sqrt> Candidate<S> {
         if self.trial.reset && p.now == 300 * SECOND {
             self.reset_sensors();
         }
+        if let Some(class) = self.trial.camera.filter(|_| p.now >= 45 * SECOND) {
+            if self.correction.is_none() {
+                self.check.refuse_bench();
+            }
+            let state =
+                self.check
+                    .observe::<S>(class, p.now, p.tracker.as_ref(), input.camera.as_ref());
+            if p.now >= 300 * SECOND && state != Status::Checked {
+                p.tracker = None;
+            }
+        }
         let (mut estimate, paired) = if let Some(pair) = &mut self.pair {
             pair.tick(&mut self.filter, p, input.second)
         } else {
             (self.filter.tick(p), Default::default())
         };
-        if estimate.event == mekf::Event::Old || self.pair.is_some() && paired.count == 0 {
+        if (p.now >= 300 * SECOND && self.check.status.failed())
+            || estimate.event == mekf::Event::Old
+            || self.pair.is_some() && paired.count == 0
+        {
             estimate.message.valid = false
         }
         self.control(input, fix, frame, estimate, paired)
@@ -335,6 +367,8 @@ impl<S: nav::Sqrt + mekf::Sqrt> Candidate<S> {
         )?;
         self.previous = output.command.limited;
         Ok(Sample {
+            status: self.trial.camera.map(|_| self.check.status),
+            since: self.check.since(),
             estimate,
             paired,
             tick,
@@ -347,11 +381,15 @@ impl<S: nav::Sqrt + mekf::Sqrt> Candidate<S> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
     fn validated_selectors() {
         for n in 0..=255 {
             let trial = Trial::decode(n);
-            assert_eq!(trial.is_some(), n == 23 || n < 16 && (n == 1 || n % 4 != 1));
+            assert_eq!(
+                trial.is_some(),
+                (23..=25).contains(&n) || n < 16 && (n == 1 || n % 4 != 1)
+            );
             if let Some(t) = trial {
                 assert_eq!(t.selector(), n);
             }

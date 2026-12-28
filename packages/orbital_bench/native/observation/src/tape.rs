@@ -401,6 +401,17 @@ impl Sensors {
                     end: sensor(&mut r)?,
                 },
                 wheel: packet(&mut r)?,
+                camera: if trial.camera.is_some() {
+                    let m = sensor(&mut r)?;
+                    if m.as_ref()
+                        .is_some_and(|v| !crosscheck::valid(v, k as u64 * SECOND))
+                    {
+                        return Err(InvalidData.into());
+                    }
+                    m
+                } else {
+                    None
+                },
             });
         }
         if !r.is_empty() {
@@ -456,6 +467,10 @@ impl Sensors {
     }
 }
 pub fn encode_sample(b: &mut Vec<u8>, s: &Sample) {
+    if let Some(status) = s.status {
+        b.push(status as u8);
+        b.extend(s.since.to_le_bytes());
+    }
     let e = &s.estimate;
     b.extend([
         e.event as u8,

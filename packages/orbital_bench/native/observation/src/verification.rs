@@ -17,13 +17,13 @@ const STEP_URAD_S: f64 = 1.000001;
 pub fn inverse([w, x, y, z]: Q) -> Q {
     [w, -x, -y, -z]
 }
-fn rotation(q: Q) -> bool {
+pub(crate) fn rotation(q: Q) -> bool {
     (q.iter().map(|x| x * x).sum::<f64>() - 1.).abs() < 1e-10
 }
-fn principal(q: Q) -> Q {
+pub(crate) fn principal(q: Q) -> Q {
     if q[0] < 0. { q.map(|x| -x) } else { q }
 }
-fn vector(q: Q) -> V {
+pub(crate) fn vector(q: Q) -> V {
     from_fn(|i| 2. * ARCSEC * q[i + 1])
 }
 
