@@ -11,6 +11,9 @@ See [Composable numerical propagation](docs/numerical_propagation.md) for ordere
 
 See [Analytic Moon](docs/analytic_moon.md) for opt-in lunar gravity, shadows, tides and pointing without a kernel.
 
+For body-fixed acceleration and position gradients, see the
+[standalone Rust example](../../examples/gravity_consumer/src/main.rs)
+and the [optional ground backend](docs/numerical_propagation.md).
 See [Tidal gravity](docs/tidal_gravity.md) for the optional solid Earth, ocean and pole corrections, input conventions and validation.
 
 ## Main modules

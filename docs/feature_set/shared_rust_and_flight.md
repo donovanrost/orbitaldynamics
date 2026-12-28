@@ -46,7 +46,7 @@ build establishes equivalence. See the [cross-build evidence](shared_rust_pilot_
 | --- | --- | --- |
 | Ground applications and Elixir/OTP | Planning, scenario partitioning, supervision, concurrency limits, retry policy, artifacts, lineage and operator evidence | Users can run on one host. A cluster can distribute independent work without a central native service. |
 | Portable Rust | Explicit state transitions, validated parameters, fixed conventions, numerical errors and diagnostics | No Rustler types, process identity, implicit clock, global mutable state, hardware I/O or internal worker pool in the shared controller. |
-| Host Rust | Earth orientation, J2 propagation and trajectory geometry for standalone and ground callers | Host math and allocation are allowed. No embedded or flight claim follows. |
+| Host Rust | Earth orientation, J2 propagation, static harmonic gravity and trajectory geometry for standalone and ground callers | Host math and allocation are allowed. No embedded or flight claim follows. |
 | Ground adapters and simulator | Decode inputs, convert units, batch calls, integrate the plant, model sensors and actuators, retain history | Allow high fidelity, allocation and alternate backends. Simulation truth stays on the plant side of the measurement interface. |
 | Standalone research target | Supply timestamped estimates, references and feedback, drive ticks, handle invalid inputs and log bounded outputs | Isolated test harness only. Flight scheduling, device drivers, independent fault protection and command authority need separate mission decisions. |
 
@@ -58,6 +58,11 @@ or change to the supported planner entry points follows from this decision.
 
 ## Current implementation
 
+- [Static gravity](../../crates/orbital_astro_gravity/src/lib.rs) shares the
+  body-fixed evaluation loop with the [optional adapter](../../packages/orbital_astro/native/gravity_field/src/lib.rs).
+  Rust callers can prepare coefficients independently. Ground preparation,
+  orientation, tides and propagation keep their existing owners. This
+  extraction supplies no new evidence for field selection or navigation.
 - [Trajectory](../../crates/orbital_trajectory/Cargo.toml) and its
   [Rustler adapter](../../packages/orbital_astro/native/trajectory_nif/Cargo.toml)
   share the same host calculation across callers. The adapter owns BEAM binary
@@ -76,7 +81,7 @@ or change to the supported planner entry points follows from this decision.
 The attitude package owns the [sample contract](../../packages/orbital_attitude/docs/tick_contract.md).
 Its [controller](../../crates/orbital_attitude_control/src/lib.rs) and other
 reusable libraries live in `crates/<Cargo package name>/`. The root workspace
-owns the standalone lock and build directory. Independent Rust CI tests both
+owns the standalone lock and build directory. Independent Rust CI tests all three
 [downstream examples](../rust.md#use-from-another-cargo-project) without Erlang.
 Keep the Thumb linker and release profile separate. Mix builds each local
 adapter on demand with its own lock and isolated outputs. Sharing adapter

@@ -435,8 +435,15 @@ prescribed rotation about the integration-frame z axis, use
 scale. The angle is the passive celestial-to-body rotation at that epoch.
 The closed-form J2 preset uses an integration-frame pole.
 
+The [host Rust evaluator](../../../docs/rust.md#use-from-another-cargo-project)
+can prepare static fields from normalized pairs. The optional native backend
+borrows the Elixir-prepared table for each body-fixed evaluation. Packed
+degrees through 122 use the normal scheduler. Larger tables use a dirty
+CPU scheduler. Differentiation raises degree and order by one for
+acceleration and two for partials.
+
 Elixir is the default. To select the optional native CPU backend, run
-`native/gravity_field/build` from this package with Rust 1.93 or later.
+`native/gravity_field/build` from this package with Rust 1.91 or later.
 Load the resulting library once per VM, then set `backend: :native` in the
 force options. Normal builds and default tests use Elixir.
 

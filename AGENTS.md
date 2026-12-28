@@ -21,7 +21,9 @@ Record class, Mix owner, Rust minimum and directory in [crates/members](crates/m
 Portable libraries and the dev harness library require unconditional `no_std`
 and Thumb checks. Host libraries may use std. Only host libraries can take
 host dependencies within the workspace. Keep harnesses out of library APIs.
-Register dependency kinds and external inputs in TestPlan.
+Register dependency kinds and external inputs in TestPlan. When changing static gravity,
+build the optional adapter and exercise the native and Elixir references as described in
+[the gravity checks](docs/rust.md#static-gravity).
 Use reviewed acyclic member paths within the package layers. External dependencies
 are excluded. Rust 1.91 or later and a host linker suffice for the root workspace.
 See the [inventory, admission rules and external example](docs/rust.md).

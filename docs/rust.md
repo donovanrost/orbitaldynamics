@@ -1,7 +1,7 @@
 # Rust builds and ownership
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains five portable libraries, three host astronomy libraries and a bench
+contains five portable libraries, four host astronomy libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -82,18 +82,49 @@ orbital_trajectory = { git = "<repository URL>", rev = "<commit>" }
   `None`. The example checks full sunlight, total eclipse and an annular
   eclipse with three quarters of the angular disk visible.
 
+For [static gravity](../examples/gravity_consumer/src/main.rs), add
+`orbital_astro_gravity = { git = "<repository URL>", rev = "<commit>" }`
+under `[dependencies]`. Run the example with `cargo run --locked --offline`
+after provisioning. It checks a synthetic monopole, oblateness and both
+order-two terms against derivatives of a Cartesian potential.
+
+- Pass `Field::prepare` a dense triangle of fully normalized geodetic
+  [cosine, sine] pairs with positive sectoral phase. Index degree n and
+  order m at n(n+1)/2+m. Include every pair through degree D ≤ 360,
+  zero both values above the selected order M ≤ D and zero all zonal
+  sines. C₀₀ = 1 includes central attraction. Set it to zero for
+  perturbations alone. Supply finite coefficients, positive finite μ in
+  km³/s² and reference radius in km. The caller supplies all model data.
+- Choose `Outputs::Acceleration`, `Partials` or `Both`. The first two
+  prepare one table each. A missing table gives `Error::MissingLayout`.
+  Share the field across threads and pass body-fixed positions in km.
+  Partials include acceleration in km/s² and the symmetric position
+  gradient in s⁻². The caller owns orientation and the model's exterior
+  validity range. Invalid dimensions, lengths, scales, coefficients,
+  singular positions and nonfinite results return typed errors.
+- The [packed evaluator](../crates/orbital_astro_gravity/src/packed.rs)
+  borrows unaligned native-endian binary64 tables without copying. For
+  acceleration use (D+1, M+1), for partials (D+2, M+2). Each order starts
+  with the next sectoral multiplier. For each degree from that order up
+  to the packed maximum, store two recurrence factors then cosine/sine
+  pairs for ax, ay, az and optionally xx, xy, xz, yy, yz. Recover zz
+  as −xx−yy. Scale once by μ/R² and μ/R³ respectively after differentiation.
+  Dimensions and byte length are checked on every call. The caller must
+  ensure the words represent the intended field.
+
 Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run both
+using the Git CLI. Both modes check each locked offline tree and run all three
 examples. The controller example resolves only the controller. The host
-example resolves only the three astronomy libraries. Neither needs Mix,
+example resolves only its three astronomy libraries. The gravity example
+resolves only the gravity library. None needs Mix,
 Erlang, Rustler, a registry cache or a remote push.
 
 ## Crate inventory
 
-The first eight rows link to reusable library entry points under `crates/`.
+The first nine rows link to reusable library entry points under `crates/`.
 All other directories are relative to `packages/orbital_<owner>/native/` except
 `dev/` paths, relative to the package. Local dependencies use short names.
 Rust versions are declared minima. A dash means none declared.
@@ -110,12 +141,13 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_orientation](../crates/orbital_orientation/src/lib.rs) | Host | 1.86 | default | — |
 | astro | [orbital_j2](../crates/orbital_j2/src/lib.rs) | Host | 1.91 | default | — |
 | astro | [orbital_trajectory](../crates/orbital_trajectory/src/lib.rs) | Host | 1.91 | default | orientation, j2 |
+| astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation |
 | attitude | control_target | Harness | — | target | control (build and runtime) |
 | attitude | dynamics | Mix | 1.91 | thin | control, astro/trajectory |
 | astro | earth_orientation | Mix | 1.86 | thin | orientation |
 | astro | trajectory_nif | Rustler library | 1.91 | default | trajectory |
-| astro | gravity_field | Optional | 1.91 | default | — |
+| astro | gravity_field | Optional | 1.91 | default | astro_gravity |
 | astro | j2_batch | Optional | 1.91 | default | j2 |
 | astro | msis | Optional | 1.91 | default | — |
 | astro | ocean_loading | Optional | 1.91 | default | — |
@@ -169,9 +201,14 @@ An orientation or J2 edit follows trajectory to dynamics, coverage, platform
 and illumination, as well as the direct Astro callers. A trajectory_nif
 edit reaches platform and illumination without selecting Cargo. Both root
 Cargo files conservatively select the full consumer set.
-The Cargo unit runs [workspace tests and both path consumers](../tools/test_rust).
+The Cargo unit runs [workspace tests and all path consumers](../tools/test_rust).
 This includes the orientation, J2 and disk tests previously outside the
-workspace. Edits to either external example also select that unit.
+workspace. Edits to any external example also select that unit.
+
+A static gravity edit selects Cargo and Astro through the optional adapter.
+The [shared binary64 results](../packages/orbital_astro/test/fixtures/gravity/static.txt)
+also select both. The [spot and scalar potential references](../packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_gravity_field/README.md)
+add evidence as their supplier. Adapter-only edits stay on the Mix side.
 
 Keep shared inputs with their suppliers. Control tests and the Thumb build read
 attitude's `test/fixtures/dynamics_baseline`. The Thumb build also reads control's
@@ -239,8 +276,8 @@ discrete outcomes. Host tests provide no embedded evidence.
 
 To admit a reusable member, create `crates/<Cargo package name>/Cargo.toml`
 and `src/lib.rs`. Prefix new names with the registered Mix owner and an underscore.
-Only the three exact host names above predate this convention and belong
-to `orbital_astro`.
+The existing exceptions `orbital_orientation`, `orbital_j2` and
+`orbital_trajectory` belong to `orbital_astro`.
 List the member explicitly in the root manifest and document its path edges and
 layer review. Keep Rustler, hardware, clocks, mutable global state, scheduling and
 worker pools outside. Require locked offline host builds and tests at its declared
@@ -261,8 +298,8 @@ on a third-party crate needs separate approval for workspace admission.
 
 | Owner and root | Candidate consumer and benefit | Decision and condition for revisiting |
 | --- | --- | --- |
-| astro / earth_orientation, j2_batch, trajectory_nif | Ground callers reuse rotations, coasts and timelines | Retain binary decoding, batching and resource lifetimes locally. Revisit only for shared computations beyond the three libraries. |
-| astro / gravity_field | Orbit integrator evaluating harmonic acceleration | Separate extraction after coefficient input and numerical parity checks. |
+| astro / earth_orientation, j2_batch, trajectory_nif | Ground callers reuse rotations, coasts and timelines | Retain binary decoding, batching and resource lifetimes locally. Revisit only for shared computations beyond those libraries. |
+| astro / gravity_field | Static evaluation shared with host integrators | Keep tide nodes, wave sums and interpolation local. Their inputs come from Elixir tide tables and solid tides. Sharing the derivative code would change rounding. Revisit with a host time-variable field consumer, caller-supplied tables and tide baselines. |
 | attitude / dynamics | Standalone simulator integrating the plant | Separate extraction with fixed state and diagnostics plus replay budgets. |
 | sgp4 / sgp4 | Catalog propagator sharing element and epoch handling | Separate extraction preserving compiler identity checks and the existing floor. |
 | astro / msis | Drag model reusing density profiles | Defer until the [coefficient table](../packages/orbital_astro/priv/nrlmsise00/README.md) generated into Rust at build time has a reviewed, build-script-free representation. |
@@ -278,6 +315,109 @@ on a third-party crate needs separate approval for workspace admission.
 | bench / observation and variational_rhs, link / wave_optics, attitude / control_target | Research replay, derivatives, FFT trials and target links | Keep private. Preserve rustfft, experiment optimization and linker constraints separately. Revisit only a demonstrated reusable subroutine. |
 
 ## Migration evidence and rollback
+
+### Static gravity
+
+Run these from the root after provisioning the optional adapter dependencies.
+The default ground path works without building or loading the NIF.
+
+```sh
+cargo test -p orbital_astro_gravity --locked --offline
+tools/check_rust_consumers
+packages/orbital_astro/native/gravity_field/build
+tools/test --jobs 1 --only-changed astro -- --include integration test/orbital/astro/force_models/gravity_packed_test.exs test/orbital/astro/force_models/tidal_gravity_test.exs
+ORBITAL_GRAVITY_NIF="$PWD/packages/orbital_astro/native/gravity_field/target/release/liborbital_gravity_field" tools/test --jobs 1 --only-changed evidence -- test/orbital/gravity_field_test.exs
+(cd packages/orbital_astro && ERL_FLAGS="+S 1:1" mix run ../orbital_bench/dev/gravity_field.exs)
+```
+
+The host library allocates during preparation. Defer a portable version
+until a target caller has a storage budget and a verified square root.
+Ground keeps Elixir preparation, the optional load step and scheduler split
+at packed degree 122. Invalid radius and overflow of the squared distance
+now give the same argument error as a singular position. Elixir maps that
+error to `{:error, {:invalid_state, :position_km}}`.
+
+On an Apple M1 Pro, macOS 26.6.2, Rust 1.100.0, Erlang 29.0.5 and Elixir
+1.20.4, all 24 complete synthetic tables matched byte for byte, including
+30×12 and 360×360. Exact sampled outputs agreed locally and on two
+loopback workers. Signed zeros in sparse inputs and different subnormal
+profiles can invalidate byte comparisons. The independent synthetic Orekit
+checks use noncentral relative errors below 1e-12 for acceleration and
+1e-10 for the gradient. The degree-360 scalar potential oracle requires
+both below 2e-11. Retain the [reference conventions](../packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_gravity_field/README.md).
+
+For the scalar comparison, use the synthetic field generator from the
+ground benchmark. Evaluate both layouts at (6800 + i mod 128, 1050, −720)
+km and repeat on the positive z axis at 6800 + i mod 128 km. The host
+baseline compiled the original loop in a separate optimized Rust library
+with borrowed bytes and a plain error type. The new caller uses `packed`.
+Both borrow the same tables. Each series used one warmup and seven passes.
+The table gives median ns per call over four alternating before/after
+series, ordinary positions. Host passes used max(40, 1200000/max(16,D²))
+calls, ground passes max(100, 3000000/max(16,D²)). Ground includes the
+Elixir wrapper, tuple conversions and scheduling with one normal scheduler.
+Host and ground harnesses differ, so subtracting them only estimates
+boundary cost.
+
+| Degree | Host acceleration old / new | Host partials old / new | NIF acceleration old / new | NIF partials old / new |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 29 / 30 | 79 / 80 | 138 / 147 | 228 / 245 |
+| 8 | 136 / 138 | 323 / 322 | 244 / 258 | 470 / 489 |
+| 20 | 600 / 599 | 1311 / 1329 | 719 / 727 | 1470 / 1499 |
+| 70 | 6384 / 6368 | 12920 / 13001 | 6555 / 6627 | 13287 / 13309 |
+| 120 | 18563 / 18425 | 36195 / 36545 | 18918 / 19075 | 36889 / 37062 |
+| 121 | 18983 / 18738 | 36922 / 37074 | 19382 / 19071 | 47529 / 48395 |
+| 122 | 19046 / 19088 | 37867 / 37656 | 28443 / 27122 | 49724 / 49353 |
+| 123 | 19422 / 19443 | 38402 / 37916 | 26505 / 30293 | 48866 / 48609 |
+| 180 | 41445 / 41706 | 80331 / 79851 | 50865 / 54665 | 93305 / 93515 |
+| 360 | 168571 / 167466 | 317727 / 323772 | 182030 / 183005 | 334985 / 354950 |
+
+The investigation limits were 3% at degree 70 and above and 10% below.
+Dirty-scheduler variance exceeded those limits. Degree-123 acceleration
+ranged from 25.8–36.0 µs before and 25.8–111.7 µs after. In a further
+ten alternating passes on two local workers it took 26.35 / 26.47 µs
+at the median. Degree-180 acceleration took 49.74 / 49.81 µs and
+degree-360 partials 336.56 / 335.94 µs. Polar degree-360 partials took
+336.08 / 337.40 µs in that trial. Some scheduler differences persisted
+at other degrees. The repeated host medians at degrees 2–360 stayed
+within the limits. At degree zero, outside the performance grid, host
+acceleration rose from 11.5 to 12.9 ns with the additional validation.
+
+At degree 360 the two layouts stream 4,207,888 and 9,516,408 bytes per
+call, about 25 and 29 GB/s of table reads at the host medians. These
+rates include cache hits. A future position batch could reuse rows.
+There is no native batch here. A degree-70 four-item, two-hour
+`propagate_many` with STMs took 86.24 / 75.91 ms. Day-long DOP853 runs
+without / with STM took 10.85 / 41.79 ms before and 10.37 / 41.70 ms
+after at degree 20, 71.72 / 223.56 and 73.55 / 220.75 ms at degree 70.
+Recorded states and matrices were identical. These local samples do
+not establish a speedup.
+
+Median preparation times for both layouts in ms follow. Ground preparation
+includes the retained coefficient digest. Packing alone measures an
+additional call on prepared columns. The host starts with normalized
+pairs and builds the byte vectors directly. There was no standalone
+preparation before extraction.
+
+| Degree | Elixir old / new | Native old / new | Packing old / new | Host |
+| ---: | ---: | ---: | ---: | ---: |
+| 20 | 1.75 / 1.86 | 1.81 / 2.24 | 0.18 / 0.19 | 0.038 |
+| 70 | 24.06 / 23.78 | 25.65 / 25.86 | 2.16 / 3.33 | 0.378 |
+| 120 | 93.23 / 92.35 | 95.70 / 88.89 | 5.11 / 7.14 | 1.09 |
+| 360 | 1133 / 1262 | 1191 / 1294 | 84.4 / 93.4 | 3.88 |
+
+Peak RSS from `/usr/bin/time -l` was 1,076 / 1,096 MB for the ground
+series and 70 MB for the standalone preparation and byte comparison.
+Ground preparation code was unchanged. At 360 the seven new native
+preparations ranged from 1.24 to 2.74 s. Three serial clean/warm builds
+gave median seconds of 2.131/0.033 before and 2.209/0.033 after for
+the offline workspace, 4.172/0.051 and 4.146/0.058 for the optional
+release adapter. Its text segment stayed at 344,064 bytes.
+
+For rollback revert the static library, adapter, both lock changes,
+inventory, selection, tests and guidance together. Rebuild the optional
+library where used, restart all workers with matching builds and rerun
+the references. No checkpoint or field migration is required.
 
 ### Host astronomy libraries
 
