@@ -125,8 +125,9 @@ the noise band. No margin error exceeded same-wheel headroom, and no
 margin trial hit a stop or resumed falsely. The measured-headroom limiter
 keeps ideal stop residuals within twice the noise bound, explaining all
 4,498 missed observable cuts in stress trials. The [independent indication comparison](../../packages/orbital_bench/dev/wheel_sensing.md#results-and-decision)
-supports a host review only for a precise rotor unit paired with an assumed
-exact drive flag. Shared delivery faults hid stops. Complete torque loss
+found only a precise rotor unit paired with an assumed exact drive flag
+met the scientific criteria. A recording time overrun prevents review.
+Shared delivery faults hid stops. Complete torque loss
 left a large tracking error despite a permissive shadow reply. Require
 independent tracking evidence and drive fault containment before a policy
 change. No detector, unloading or executive is approved.

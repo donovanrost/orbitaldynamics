@@ -230,27 +230,31 @@ pub fn replay(t: &Tape) -> Vec<u8> {
 }
 
 pub fn encode(b: &mut Vec<u8>, o: &Output) {
-    b.push(o.mode as u8);
-    let c = o.command;
-    for x in c
-        .body
-        .into_iter()
-        .chain(c.reaction)
-        .chain(c.requested)
-        .chain(c.limited)
-    {
-        b.extend(x.to_le_bytes())
+    // One capacity check for the fixed row, then append the sparse records.
+    let start = b.len();
+    b.resize(start + 147, 0);
+    let row = &mut b[start..];
+    row[0] = o.mode as u8;
+    let c = &o.command;
+    for (dst, x) in row[1..113].as_chunks_mut::<8>().0.iter_mut().zip(
+        c.body
+            .iter()
+            .chain(&c.reaction)
+            .chain(&c.requested)
+            .chain(&c.limited),
+    ) {
+        dst.copy_from_slice(&x.to_le_bytes());
     }
-    for clip in c.clips {
-        b.push(clip.rating as u8 | (clip.envelope as u8) << 1 | (clip.momentum as u8) << 2)
+    for (dst, clip) in row[113..117].iter_mut().zip(c.clips) {
+        *dst = clip.rating as u8 | (clip.envelope as u8) << 1 | (clip.momentum as u8) << 2;
     }
     let d = o.delivery;
-    b.extend([d.cause, d.discarded as u8, d.remaining, d.missed as u8]);
+    row[117..121].copy_from_slice(&[d.cause, d.discarded as u8, d.remaining, d.missed as u8]);
     let (sample, age) = d.selected.unwrap_or((u64::MAX, u64::MAX));
-    b.extend(sample.to_le_bytes());
-    b.extend(age.to_le_bytes());
-    b.extend(o.indications.alarm);
-    b.extend(o.indications.covered);
+    row[121..129].copy_from_slice(&sample.to_le_bytes());
+    row[129..137].copy_from_slice(&age.to_le_bytes());
+    row[137..142].copy_from_slice(&o.indications.alarm);
+    row[142..147].copy_from_slice(&o.indications.covered);
     if let Some((report, e, tag)) = o.navigation {
         for r in [report, e.outcome] {
             b.extend([r.status as u8, r.nis.is_some() as u8]);

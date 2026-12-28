@@ -127,11 +127,22 @@ and use 6 for the paired high-kick cells.
 
 ## Results and decision
 
-**Go to a host recovery-policy review for the precise combination only.
-No-go for adoption.** The assumed exact drive flag carried the stop
+**No-go for recovery-policy review or adoption under all four screens.**
+Only the precise combination passed the three scientific screens. One
+recording exceeded the host time limit on the verification run.
+The assumed exact drive flag carried the stop
 decision. The precise rotor residual caught both loss paths and the
 cross-check met the bias deadline. The like combination missed four
 bias deadlines. No single channel passed. Keep the baseline policy.
+
+Before changing recovery, obtain sourced accuracy and timing bounds
+for B at ≤0.00001 N m s. The precise current comparison likewise needs
+evidence at ≤0.1% of rated torque. Current was diagnostic only and did
+not contribute to the passing combination. Establish D2 health and
+timely delivery independently of A, then verify a tracking veto through
+collection. A rotor unit ten times more precise than A would also warrant
+reviewing which unit drives the limiter. Neither precision nor an
+independent delivery path has been established on hardware.
 
 **Complete X torque loss broke pointing.** On both paths all 64 seeds
 still recommended execution at 360 s with true error 72.045–72.069°.
@@ -203,7 +214,10 @@ somewhere in a run cannot certify a particular reading. A B-only step
 also triggered both R1x and R1b immediately in every seed. Two sensors
 cannot isolate the faulty unit.
 
-Each test had zero clean alarms in 3,569,694 eligible in-spec intervals
+The sum-of-bounds thresholds and ideal drive bit guarantee zero clean
+alarms under the assumed error model. The widened-error trials below
+show how sensitive this result is to those assumptions. Each test had
+zero clean alarms in 3,569,694 eligible in-spec intervals
 (Wilson upper 0.000108%). During the six bias-only cells R0 raised 151
 non-cut alarms and R1x raised 54,311 like or 77,498 precise. No other
 test fired. With bounds widened by 25% and no kick there were 94,720
@@ -219,6 +233,10 @@ descriptive comparisons only.
 | R1x precise | 11,315 | 11.95 | 11.74–12.15 |
 | D1 | 19,009 | 20.07 | 19.81–20.32 |
 | D2 | 0 | 0 | 0–0.0041 |
+
+Widening the current error bound by 25% puts one fifth of the
+widened uniform distribution beyond the threshold. D1 alarmed on 20.07%
+of healthy intervals, close to that prediction.
 
 ### Verification and cost
 
@@ -238,25 +256,45 @@ warmed batch medians per invocation. Values are median and range of
 invocation medians in ns/tick. The loaded pair uses stress control seed
 zero. Baselines use the preceding tape format on the same trajectory.
 
-| Walk | Before | After | Added | Decode through encode after |
+| Walk | Before | After | Added | Decode through encode before → after |
 | --- | --- | --- | ---: | ---: |
-| Axial | 131.85 (131.85–132.08) | 136.23 (136.23–136.23) | 4.38 | 103.48 µs |
-| Loaded | 129.83 (129.83–129.94) | 137.91 (137.91–142.18) | 8.08 | 70.17 µs |
+| Axial | 131.85 (131.85–131.96) | 136.23 (136.23–136.57) | 4.38 | 61.08 → 71.71 µs |
+| Loaded | 129.83 (129.61–129.94) | 137.91 (137.80–138.03) | 8.08 | 60.13 → 64.75 µs |
+
+The first implementation took 103.48 µs axial and 70.17 µs loaded.
+A split probe on the same axial bytes showed 12.00 µs decoding and
+91.88 µs replay including encoding. Adding 16 bytes to an unused
+environment value gave 11.92 and 58.67 µs respectively. The portable
+walk stayed within 1 ns/tick. The encoder now reserves the 147-byte
+fixed row once instead of extending the buffer for each field. This
+reduced both ABBA medians. Launch sensitivity remains. Across eight
+environment lengths spaced 16 bytes apart, final full replay ranged
+from 64.67 to 101.46 µs axial and 64.71 to 101.75 µs loaded in the
+last batch of each launch. Both tapes can exhibit the slower path.
+The underlying machine-level cause is unresolved.
 
 Zero portable allocations. State rose from 2,240 to 2,360 B. With messages
 and scratch the caller used 7,016 B. Rust 1.100 release prologues reserved
-2,368 B for step and 7,056 B for replay, excluding nested frames. Recording
-with verification took 451 µs median, 594 µs maximum. Grid time was 3.70 s.
+2,368 B for step and 7,008 B for replay, excluding nested frames. Recording
+with verification took 449 µs median. Grid time was 3.74 s.
+One of 7,296 recordings exceeded the 5 ms screen. The precise −5δ bias
+run on seed 12 took 8.708 ms. The original grid had peaked at 594 µs.
+Three more full grids gave identical scores and maxima of 1.410, 0.594
+and 0.674 ms. The same seed and cell took 452, 442 and 440 µs.
+The isolated overrun remains a failed screen. Repeat with per-thread
+CPU time alongside wall time on an isolated host to distinguish host
+scheduling from work in the recorder before reconsidering review.
+
 Each placement ran four replicas per representative, 456 jobs. Rates use
 summed dispatch time including handshake. ETF counts cover four replicas
 excluding distribution framing.
 
 | Placement, lanes × chunk | Cases/s | Job / result bytes |
 | --- | ---: | ---: |
-| Local 1 × 1 | 267 | 698792 / 229292 |
-| Local 2 × 2 shuffled | 510 | 349398 / 229292 |
-| Two peers 1 × 1 | 370 | 698868 / 229292 |
-| Two peers 2 × 2 shuffled | 421 | 349436 / 229292 |
+| Local 1 × 1 | 262 | 698792 / 229292 |
+| Local 2 × 2 shuffled | 508 | 349398 / 229292 |
+| Two peers 1 × 1 | 369 | 698872 / 229292 |
+| Two peers 2 × 2 shuffled | 421 | 349438 / 229292 |
 
 ### Reproduction
 
