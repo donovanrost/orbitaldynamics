@@ -11,6 +11,12 @@ The operational timeline: reports, diffs, transitions, preservation checks, publ
 - `Orbital.Timeline.Feedback`, `FeedbackVocabulary`
 - `Orbital.Timeline.Publication`
 
+## Shadow observation research
+
+[Shadow observation specification](../orbital_resources/docs/shadow_observation.md)
+
+The study treats blocked and review-required preconditions as inhibits. Timeline publication and execution feedback are unchanged.
+
 ## Workspace dependencies
 
 `orbital_activity`, `orbital_governance`

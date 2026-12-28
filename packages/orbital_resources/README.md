@@ -9,6 +9,12 @@ Planning-grade spacecraft resources: summaries, projections over selected activi
 - `Orbital.Resources.ResourceSummary`, `ResourceProjection`, `ResourceStateTrace`, `ResourceFilter`
 - `Orbital.Resources.SubsystemModel`
 
+## Shadow observation research
+
+[Shadow observation specification](docs/shadow_observation.md)
+
+The study compares battery and recorder reserves with unconstrained trace evidence before saturation.
+
 ## Workspace dependencies
 
 `orbital_activity`, `orbital_governance`, `orbital_link`

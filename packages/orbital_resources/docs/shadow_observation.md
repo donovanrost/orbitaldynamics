@@ -268,3 +268,14 @@ malformed and deleted deliveries both inhibited and failed admission to
 the widening relation. The suite verifies ground facts, reason ordering
 and hand labels. It cannot establish a future implementation's correctness,
 physical containment, real lease delivery or atomic restart.
+
+## Decision
+
+**Go for a separately reviewed host-only prototype.** The catalogue covers
+the specified boundaries and every reason, including competing inhibits
+and defers. All projections and information-order checks passed. No case
+required an unresolved tie and no production code changed. Use these
+fixtures as acceptance inputs and add generated widening and restart
+fault tests against the first implementation. Stop on any mismatch or
+budget failure. Ownership and approval remain open. No evaluator, target
+trial, operational change or increase in autonomy is authorized here.

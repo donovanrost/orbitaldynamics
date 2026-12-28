@@ -11,6 +11,12 @@ The planned-activity model and the vocabulary every operations package shares: t
 - `Orbital.Activity.Lifecycle`, `Orbital.Activity.Timeline.Normalize`, `Orbital.Activity.TemplateCatalog`
 - `Orbital.Activity.ContactDirection`
 
+## Shadow observation research
+
+[Shadow observation specification](../orbital_resources/docs/shadow_observation.md)
+
+The study uses observation lifecycle and payload preconditions. A clear summary alone grants no authority.
+
 ## Workspace dependencies
 
 `orbital_artifact`, `orbital_foundation`
