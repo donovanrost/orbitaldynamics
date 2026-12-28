@@ -8,9 +8,10 @@ levels before one combined simulation may proceed.
 
 Keep every supplied estimate and reference in the recorded baseline.
 Orbit state provides no attitude knowledge. The moving study used a
-supplied attitude estimate. The camera study used a fixed demand. Even
-with perfect measured tracking, substituting the camera study's forecast
-into the moving calculation would always defer.
+supplied attitude estimate. The camera study used a fixed demand. At the tested
+moderate caps of 10–12 µN m, substituting the camera study's forecast
+into the moving calculation forces deferral even at zero measured
+separation and relative speed. The unloaded case remains open.
 
 This updates the [navigation review](shared_rust_gnc_navigation_review.md)
 under the [shared Rust decision](shared_rust_and_flight.md). Priority
@@ -19,9 +20,9 @@ work may proceed while the combined study waits.
 
 | Priority and area | Decision | Next investigation |
 | --- | --- | --- |
-| 1. [Moving reference](#moving-reference) | Generated references for host studies only | Prove a usable tracking bound on recordings |
+| 1. [Moving reference](#moving-reference) | Generated references for host studies only | [Prove a usable tracking bound on recordings][bound] |
 | 2. [Attitude knowledge](#attitude-knowledge) | Precision camera conditional on a fixed hold | [Test a changing field][camera] alongside the bound |
-| 3. [Combined replay](#combined-replay) | Blocked by both studies | Compare estimate and plant changes in one paired experiment |
+| 3. [Combined replay](#combined-replay) | Blocked by both studies | [Compare estimate and plant changes in one paired experiment][combined] |
 | 4. [Rate evidence](#rate-evidence) | Diagnostic only | [Test independent rate evidence][rate] in parallel |
 | 5. [Wheel faults and timing](#wheel-faults-and-timing) | Hold recovery changes | [Measure independent detection and response][wheel] in parallel |
 | 6. [Plant and loads](#plant-and-loads) | Moderate cases only | [Test directional loads][loads] in parallel |
@@ -39,7 +40,7 @@ was 2.399 per thousand, above the two-per-thousand screen. There is no
 population guarantee. All 16,384 nominal and 173 selected histories
 recommended execution at 360 s. No delivered reference missed a limit.
 
-**Next, test tracking feasibility on recorded moving inputs.** Use the
+**Next, [test tracking feasibility][bound] on recorded moving inputs.** Use the
 [disturbed recurrence](../../packages/orbital_bench/dev/disturbed_nadir.md#evidence-available-at-assessment)
 as a control. Rework time lag, rate transport, future corrections,
 inertia and momentum uncertainty, and speed growth over ten holds.
@@ -49,7 +50,8 @@ independent continuous scoring, including suppression, clipping and
 wheel stops. Keep the 5,000 µdeg reference allocation.
 
 Start with fixed-hold knowledge levels. Repeat at the measured moving
-levels before proceeding. Require useful nominal availability under
+levels before proceeding. Report the largest tested torque cap with
+positive margin at each set of levels. Require useful nominal availability under
 the [combined screens](#combined-replay), positive margin, continuous
 containment and zero permissive differences. If this fails, report the
 limiting term and the angle and rate uncertainty the estimator would
@@ -68,7 +70,8 @@ The [verified estimator](../../packages/orbital_bench/native/observation/src/can
 adds B = 3,009 µdeg to the filter radius alone. Its
 [settled-rate test and tracking calculation](../../packages/orbital_bench/native/observation/src/tracking.rs)
 require the identity hold. Even if a separate experimental grant allowed
-15,000 µdeg of current knowledge error, future fixes cost at least
+15,000 µdeg of current knowledge error, future fixes under that
+hypothetical allocation would cost at least
 K = max(D(j), 15,000 + B) ≥ 18,009 µdeg from the first hold.
 D is conditional drift and expires at a fix or discontinuity.
 
@@ -96,17 +99,25 @@ V₁₀ + 80,215 + R below 114,590 µdeg/s.
 
 | T (µN m) | k | R | A₁₀ | V₁₀ | Continuation | E (must be below 45,000) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 3,699 | 503 | 559 | 4,781 | 85,499 | 36,689 |
 | 10 | 3,699 | 503 | 776 | 6,501 | 87,219 | 47,539 |
 | 12 | 3,699 | 503 | 820 | 6,848 | 87,566 | 49,739 |
+| 0 | 3,009 | 463 | 535 | 4,563 | 85,241 | 34,399 |
 | 10 | 3,009 | 463 | 752 | 6,283 | 86,961 | 45,249 |
 | 12 | 3,009 | 463 | 796 | 6,628 | 87,306 | 47,449 |
 
-The last two rows drop covariance and random walk, rounding even
+The last three rows drop covariance and random walk, rounding even
 149 + 3.77 × 10⁶ × .005/60 down to 463. All terms increase or stay
-constant with the inputs in this domain. Even these floors fail the
-tracking limit. Holding K at today's k would omit future fixes.
-This calculation rules out direct substitution. Physical tracking
-feasibility and the validity of a new moving bound remain open.
+constant with the inputs in this domain. In 1 µN m steps from zero,
+the first failing cap is 8 µN m at the illustrative hold values
+(E rises from 44,289 to 45,389) and 10 µN m at the floors (44,199
+to 45,249). Holding K at today's k would omit future fixes.
+
+This rules out direct substitution at the tested moderate caps of
+10–12 µN m. The zero-load calculation leaves 8,311 µdeg at the hold
+values before charging measured errors and momentum. It establishes
+neither unloaded availability nor a physical tracking limit. The
+existing 100 µdeg grant still excludes the estimator at any load.
 
 ## Attitude knowledge
 
@@ -152,7 +163,7 @@ coverage must yield unknown.
 ## Rate evidence
 
 Keep paired gyros diagnostic. [Common steps](../../packages/orbital_bench/dev/matched_estimators.md#acquisition-drift-and-fault-exposure)
-escaped for twelve valid seconds per run. Secondary steps suppressed
+left twelve valid seconds per run above the grant. Secondary steps suppressed
 5,120 healthy primary seconds per onset across the paired runs.
 [Compare an independent rate source][rate] against common and secondary
 steps, including missing fixes and delayed returns. Register noise,
@@ -237,15 +248,19 @@ and separate approval for any increase in authority.
 
 ## Combined replay
 
-After both positive reviews, permit one host experiment. Reuse G,
-generated references and the verified L estimator with P on the moderate
-diagonal plant. Use the existing Tick with a current RecordedEstimate
+After both positive reviews, permit [one combined host experiment][combined].
+Reuse G, generated references and the verified L estimator with P.
+Use the existing Tick with a current RecordedEstimate
 tag, quality, validity, estimate and augmented radius. Pass the internal
 forecast alongside it for tracking. Version the experimental grant
 separately. Add no shared interface without a demonstrated need.
 
-Pair supplied and estimated attitude on both P0 and P2 by seed. Retain
-the original control recordings. Regenerate measurements after every
+Pair supplied and estimated attitude by seed on unloaded P0 and the
+moderate diagonal plant P2. Retain both comparisons for attribution.
+The P2 estimate arm requires the new bound to clear the moderate caps.
+If only P0 passes, limit the combined claim to the unloaded plant and
+report P2 as a failed challenge. Retain the original control recordings.
+Regenerate measurements after every
 change in motion, then replay each recording. Require the 60 and 120 s
 corrections before 180 s acquisition. Repeat the [field screens](../../packages/orbital_bench/dev/field_nadir.md#screens-and-decision)
 including refusals, gaps and expiry. Collect from 360 to 370 s within
@@ -307,3 +322,5 @@ done
 [wheel]: https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue%20in%3Atitle%20%22Bound%20wheel%20fault%20detection%20and%20response%20with%20independent%20rotor%20and%20drive%20indications%22
 [loads]: https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue%20in%3Atitle%20%22Register%20directional%20disturbance%20bounds%20and%20sweep%20the%20untested%20torque%20cap%20interval%22
 [field]: https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue%20in%3Atitle%20%22Confirm%20the%2016%C3%9716%20nadir%20field%20choice%20against%20independent%20higher-degree%20gravity%20and%20measured%20Earth%20orientation%22
+[bound]: https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue%20in%3Atitle%20%22Derive%20a%20moving%20tracking%20bound%20that%20admits%20estimated%20attitude%20knowledge%22
+[combined]: https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue%20in%3Atitle%20%22Replay%20one%20simulated%20observation%20with%20moving%20guidance%2C%20estimated%20attitude%20and%20a%20disturbed%20plant%22

@@ -166,7 +166,7 @@ remain outside pilot completion.
 | Orbit navigation | Keep the minute filter and 300 s expiry. | [Check field fidelity](shared_rust_gnc_integration_review.md#orbit-navigation) once independent data are approved. |
 | Guidance | Keep supplied references and ground clearance authority. | [Derive a moving tracking bound](shared_rust_gnc_integration_review.md#moving-reference) for estimated attitude. |
 | Attitude determination | Keep supplied estimates and diagnostic gyro pairing. | [Test camera coverage on the move](shared_rust_gnc_integration_review.md#attitude-knowledge) alongside the tracking study. |
-| Plant | Limit simulation to tested moderate cases. | [Test directional loads](shared_rust_gnc_integration_review.md#plant-and-loads) before expanding the envelope. |
+| Plant | Keep unloaded controls and tested moderate cases. | [Test directional loads](shared_rust_gnc_integration_review.md#plant-and-loads) before expanding the envelope. |
 | Integration and fault recovery | [Hold combined replay](shared_rust_gnc_integration_review.md#combined-replay) until both tracking and camera studies pass. | [Bound wheel fault response](shared_rust_gnc_integration_review.md#wheel-faults-and-timing) independently. |
 | Onboard autonomy | Shadow only. | [Check containment through collection](shared_rust_gnc_integration_review.md#shadow-decisions) in any combined trial. |
 
