@@ -194,9 +194,11 @@ may change bits.
 
 ## Host cost
 
-Original trial before the prediction study. Apple M1 Pro, Rust 1.100.0, release profile. One warm-up then seven alternating
-runs, median ns/sample (range). The [benchmark](../native/control/tests/closed_loop/sim/bench.rs)
-excludes scoring and capture. Isolated loops use 500,000 samples each.
+Original trial before the prediction study. Apple M1 Pro, Rust 1.100.0,
+release profile. One warm-up then seven alternating runs, median
+ns/sample (range). The
+[benchmark](../native/control/tests/closed_loop/sim/bench.rs) excludes
+scoring and capture. Isolated loops use 500,000 samples each.
 
 | Work | Direct | Ideal messages | Noisy messages |
 | --- | ---: | ---: | ---: |
@@ -218,7 +220,6 @@ These are host measurements with different physics and workload from the
 hash, scientific digests and input and output sizes matched before and after
 across four local batches each of W1–W4. No target timing or flight
 suitability follows.
-
 
 ### Caller cost after adding the outage study
 

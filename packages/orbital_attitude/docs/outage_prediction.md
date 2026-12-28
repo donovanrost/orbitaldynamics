@@ -146,13 +146,14 @@ intervals were 0.03231–0.03622° and 0.03050–0.03409°.
 
 Median signed axial excess fell from 119.15 to −1.13 and −0.79 µrad/s.
 C2 uses the **norm**. Both medians exceeded 24.30 µrad/s, even though
-P2's interval (23.98–27.20) overlaps the cutoff. A post-study check at the same start + 2 s ticks with
-uninterrupted fresh delivery gave a median norm of 10.75 µrad/s,
-well below the cutoff and both outage medians. Both policies still
-feed the same noisy rate to the damping term on successive ticks. In
-clean runs their median excess norms fell below 0.001 µrad/s. Even then
-both reached 0.01327° median peak. During coast, zero wheel torque
-leaves the gyroscopic term −ω × (Jω + Ah) in the plant.
+P2's interval (23.98–27.20) overlaps the cutoff. A post-study check at
+the same start + 2 s ticks with uninterrupted fresh delivery gave a
+median norm of 10.75 µrad/s, well below the cutoff and both outage
+medians. Both policies still feed the same noisy rate to the damping
+term on successive ticks. In clean runs their median excess norms fell
+below 0.001 µrad/s. Even then both reached 0.01327° median peak. During
+coast, zero wheel torque leaves the gyroscopic term −ω × (Jω + Ah) in
+the plant.
 
 ### Freshness and delay
 
@@ -234,13 +235,14 @@ seven alternating runs of 500,000 samples after warm-up follow.
 | Fresh active tick | 121.76 | 121.67 | 121.89 |
 | Two-second-old active tick | 121.38 | 152.71 | 150.94 |
 
-These are the first of two runs with the expanded harness. The second
-gave increments of 30.73 and 29.32 ns. First-run aged increments were 31.33 and 29.56 ns. The polynomial test through
-x = 0.05 had worst squared-norm defect 2.00 × 10⁻¹⁵. A future
-allocation-free, core-only helper could return a checked estimate to
-the caller. Keep time, freshness, validity, the half-angle bound and
-revalidation outside the clock-free controller. P2 also needs current
-guidance. Neither method establishes a target timing bound.
+In the run shown above, aged ticks cost an additional 31.33 ns for P1
+and 29.56 ns for P2. A second run gave increments of 30.73 and 29.32 ns.
+The polynomial test through x = 0.05 had worst squared-norm defect 2.00
+× 10⁻¹⁵. A future allocation-free, core-only helper could return a
+checked estimate to the caller. Keep time, freshness, validity, the
+half-angle bound and revalidation outside the clock-free controller. P2
+also needs current guidance. Neither method establishes a target timing
+bound.
 
 Before reconsidering adoption, demonstrate tick-aligned estimates with
 rate and bias uncertainty by age, including motion under achieved torque.
@@ -260,10 +262,11 @@ cargo test --locked --offline --release --test closed_loop study -- --ignored --
 cargo test --locked --offline --release --test closed_loop timing -- --ignored --nocapture
 ```
 
-The debug tests took 0.53 s and the release grid 12.43 s excluding builds.
-The [study](../native/control/tests/closed_loop/sim/study.rs) resets
-placement and direction streams to 0xbb67ae8584caa73b and
-0x3c6ef372fe94f82b per cell. Output labels Reuse, Body and Spatial
-mean P0, P1 and P2. Each metric prints median with lower and upper
-limits, p95 with its limits, maximum and censor count. The uninterrupted field gives rate error at start + W − D
-for zero-gap runs. An infinite return time means beyond 120 s. Omitted coast fields are inapplicable.
+The debug tests took 0.53 s and the release grid 12.43 s excluding
+builds. The [study](../native/control/tests/closed_loop/sim/study.rs)
+resets placement and direction streams to 0xbb67ae8584caa73b and
+0x3c6ef372fe94f82b per cell. Output labels Reuse, Body and Spatial mean
+P0, P1 and P2. Each metric prints median with lower and upper limits,
+p95 with its limits, maximum and censor count. The uninterrupted field
+gives rate error at start + W − D for zero-gap runs. An infinite return
+time means beyond 120 s. Omitted coast fields are inapplicable.
