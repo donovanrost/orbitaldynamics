@@ -146,10 +146,13 @@ consumer's 6384 B and 8 KiB whole-step screen for information only.
 
 ## Results and decision
 
-**No-go for combined replay.** Only L with T1 recovered useful nominal
-availability. At the high alignment and spatial mismatches it recommended
-execution in all 512 runs despite knowledge outside the grant. Keep the
-supplied estimate and the unchanged shadow evaluator.
+**No-go for replacing the supplied estimate. Keep combined replay on hold.**
+The limiting term is an unobservable fixed tracker alignment or spatial
+error beyond the declared allowance. Only L with T1 recovered useful
+nominal availability. It recommended execution in all 512 paired runs
+at the two high fixed-error points despite knowledge outside the grant.
+T0 always deferred at nominal. S was limited by the white rate term
+even with T1. Keep the shadow evaluator unchanged.
 
 ### Availability and limiting terms
 
@@ -313,25 +316,42 @@ wheel momentum. T1 needs current feedback to cancel the gyroscopic
 term. Suppress control and mark pointing unknown on missing or stale
 wheel feedback in T1 and both matched sensor profiles. The targeted
 test covers both cases. All scored recordings already supplied current
-feedback. The correction does not modify any allowance or gate.
+feedback. The correction does not modify any allowance or gate. All 139,264
+comparison rows and 24 representative files matched exactly before
+and after the guard. The original Linux x86-64 Rust 1.100 sweep on
+identical inputs also matched every row and representative byte.
+Standalone, local and both loopback workers matched all twelve cases.
 
 ### Host cost and limits
 
-On arm64 with Rust 1.101 release, seven warmed medians before changes
-gave 139.26 ns/tick supplied and 593.22 original paired. The same original
-sensor tape after changes took 683.74 ns/tick, about 15% more. Matched
-S/L took 691.94/692.16 against 141.40 supplied in both runs. The supplied
-comparison in the separate original-tape run was 161.73. The harness
-now also measures individual assessments. These build and workload
-comparisons establish budget compliance only.
+On arm64 with Rust 1.101 release the first comparison gave 593.22
+versus 683.74 ns/tick on the original paired tape. Seven alternating
+runs per binary, each taking the median of seven warmed medians,
+confirmed 598.72 versus 686.54 with supplied 142.41 versus 142.30.
+Using the old timing harness still gave 682.67. Removing the previous
+command copy or the current feedback check in isolated probes left
+678.80 or 684.64. Neither explains the regression.
 
-T0/T1 evidence alone took 104.19/119.78 ns in batches of 32. Across
-1,400 complete assessment steps per design (including minute correction,
-excluding frame setup), S median/max was 2,542/6,042 ns and L
-2,625/11,334 ns. The unchanged filter probe gave propagation, update
-and delayed replay medians 155.32/425.30/597.78 ns unmonitored and
-182.37/445.18/616.68 ns with M3. Earlier unmonitored results were
-152.72/417.92/587.21 ns. No hardware deadline inference.
+Release disassembly showed six calls to an array drain helper in the
+previously unrolled covariance product. Indexing both input matrices
+with array construction removed the nested consuming maps. The same
+scalar dot products retain their multiply and addition order. Changing
+only the inner map gave 683.74 ns/tick. With both indexed, repeating
+the alternating comparison on the original tape gave **596.02 before
+and 592.32 after**, within 1%. S/L took 592.65/593.22 against 142.30
+supplied. These figures apply to this host and build only.
+
+| Seven warmed medians (ns) | Propagate | Update | Two-tick replay |
+|---|---:|---:|---:|
+| Before indexing | 155.32 | 425.30 | 597.78 |
+| Before, with M3 | 182.37 | 445.18 | 616.68 |
+| Indexed | 127.83 | 297.63 | 455.47 |
+| Indexed, with M3 | 163.31 | 333.37 | 494.54 |
+
+T0/T1 evidence alone took 127.62/134.12 ns for S and 130.22/134.12 ns
+for L in batches of 32. Across 1,400 complete assessment steps per
+design (including minute correction, excluding frame setup), S median/max
+was 2,375/19,916 ns and L 2,458/8,792 ns. No deadline inference.
 
 No walk or evidence allocations. Filter and pair occupy 1,272 B,
 inclusive working storage 7,960 B. Row formats remain 262/1,014 B
@@ -340,9 +360,15 @@ excluding panic paths and system memory primitives. The largest
 individual sensor replay frame is 7,440 B. T1 evidence uses a 128 B
 frame and 240 B linked. Moving reset and assessment preparation out
 of the ordinary step reduced the longest linked candidate path from
-7,648 to 6,032 B, including 3,584 B for monitored filter update.
+7,648 to 6,032 B. Indexing reduced this to 5,888 B, including 3,440 B for monitored filter update.
 Evidence and filter calls are sequential. Adding the host playback
-loop's 4,960 B gives 10,992 B, above the moving consumer's 8 KiB
+loop's 4,960 B gives 10,848 B, above the moving consumer's 8 KiB
 whole-step screen (6,384 B measured there). Separate playback buffers
 from the stack and measure the actual combined path before reconsidering
 integration. No moving reference or combined stack was tested here.
+
+After indexing, all 308 non-timing scientific rows from the six
+[determination trials](../../orbital_attitude/docs/attitude_estimation.md#host-cost-and-reproduction),
+the original sensor report and the 139,264 matched rows reproduced
+exactly on the host. The scalar-order unit test compares individual
+matrix entries by their binary64 bits.

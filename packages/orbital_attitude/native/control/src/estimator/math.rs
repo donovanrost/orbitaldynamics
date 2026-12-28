@@ -11,7 +11,8 @@ fn abt<const R: usize, const C: usize, const N: usize>(
     a: &Matrix<R, N>,
     b: &Matrix<C, N>,
 ) -> Matrix<R, C> {
-    a.map(|row| b.map(|col| dot(row, col)))
+    // Index both inputs to avoid consuming nested arrays in the update.
+    from_fn(|i| from_fn(|j| dot(a[i], b[j])))
 }
 fn transform<const N: usize>(a: &Matrix<N, N>, p: &Matrix<N, N>) -> Matrix<N, N> {
     abt(&abt(a, p), a)
@@ -212,6 +213,19 @@ mod tests {
             x.sqrt()
         }
     }
+    #[test]
+    fn covariance_products_preserve_scalar_order() {
+        let a: Cov = from_fn(|i| from_fn(|j| 1. / (i + j + 1) as f64));
+        let b: Cov = from_fn(|i| from_fn(|j| (i as f64 - j as f64) / 7.));
+        let result = abt(&a, &b);
+        for (row, actual) in a.iter().zip(result) {
+            for (col, x) in b.iter().zip(actual) {
+                let expected = row.iter().zip(col).fold(0., |s, (u, v)| s + u * v);
+                assert_eq!(x.to_bits(), expected.to_bits());
+            }
+        }
+    }
+
     #[test]
     fn rotation_domain() {
         for i in 0..=4096 {
