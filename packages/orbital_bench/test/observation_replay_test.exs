@@ -225,7 +225,9 @@ defmodule Orbital.Bench.ObservationReplayTest do
 
           IO.inspect(
             {kind, id, opts[:chunk], report.wall_us, Enum.sum_by(report.rows, & &1.input_bytes),
-             Enum.sum_by(report.rows, & &1.result_bytes)}, label: "wheels")
+             Enum.sum_by(report.rows, & &1.result_bytes)},
+            label: "wheels"
+          )
         end
       end
     end
