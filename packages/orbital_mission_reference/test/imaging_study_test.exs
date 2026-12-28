@@ -1,5 +1,5 @@
 defmodule Orbital.MissionReference.ImagingStudyTest do
-  # Avoid overlapping two full-day resource replays on the same schedulers.
+  # Avoid overlapping the two fleet resource replays on the same schedulers.
   use ExUnit.Case, async: true, group: :fleet_day_replay
   alias Orbital.MissionReference.{Attitude.Reference, ImagingStudy}
   alias Orbital.Attitude.Motion.Wait
@@ -60,25 +60,31 @@ defmodule Orbital.MissionReference.ImagingStudyTest do
   end
 
   test "direct fleet replay generates exactly one frame per booking and accepts the same collect on a 1 s path mesh" do
-    {m, s} = ImagingStudy.inputs!(1, 12)
+    # The first half-day has two distinct collects and RF playback. Keep the
+    # real discovery and resource meshes, but skip unrelated later passes.
+    {mission, study} = ImagingStudy.inputs!(1, 6)
+    {m, s} = through(mission, study, mission["epoch_s"] + 12 * 3600)
     r = Reference.run!(m, s, ImagingStudy.options(m))
     PortableArtifact.assert_portable({m, s, r})
-    assert length(r["activities"]) > 0
     resources = r["attitude_planning"]["resource_feasibility"]
     assert resources["status"] == "supported"
     recorder = Enum.find(resources["assets"]["demo-1"]["models"], &(&1["id"] == "recorder"))
     state = List.last(recorder["levels"])["final_state"]
     captures = Enum.filter(r["activities"], &(&1["type"] == "image"))
+    assert length(captures) >= 2
     assert_in_delta state["generated_bit"], 125_829_120 * length(captures), 0.1
     assert state["delivered_bit"] > 0
     assert_in_delta state["stored_bit"] + state["delivered_bit"], state["generated_bit"], 0.1
-    id = hd(captures)["request_id"]
+    %{"request_id" => id, "starts_at_s" => start} = hd(captures)
     one = %{m | "requests" => Enum.filter(m["requests"], &(&1["id"] == id))}
 
     study =
       s
       |> Map.delete("contact_plan")
       |> put_in(["path_constraints", "assets", "demo-1", "activity_modes"], %{id => "collect"})
+
+    # Only the first booking and its return to standby matter to these probes.
+    {one, study} = through(one, study, ceil(start) + 600)
 
     outcomes =
       for step <- [5, 1] do
@@ -130,6 +136,18 @@ defmodule Orbital.MissionReference.ImagingStudyTest do
 
     assert [%{"request_id" => ^id}] =
              Reference.run!(one, released, ImagingStudy.options(one))["activities"]
+  end
+
+  defp through(mission, study, stop) do
+    requests = Enum.map(mission["requests"], &%{&1 | "ends_at_s" => stop})
+    mission = %{mission | "duration_s" => stop - mission["epoch_s"], "requests" => requests}
+    study = put_in(study, ["horizon", "ends_at_s"], stop)
+
+    if Map.has_key?(study, "contact_plan") do
+      {mission, put_in(study, ["contact_plan", "demands", "demo-1", "ends_at_s"], stop)}
+    else
+      {mission, study}
+    end
   end
 
   defp contains?(map, value) when is_map(map), do: contains?(Map.values(map), value)
