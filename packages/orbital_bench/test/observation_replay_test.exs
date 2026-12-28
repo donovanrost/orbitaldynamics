@@ -322,14 +322,22 @@ defmodule Orbital.Bench.ObservationReplayTest do
   end
 
   defp matched(pools, dir) do
-    rows = File.read!(Path.join(@fixture, "matched.sha256")) |> String.split("\n", trim: true)
-
     ids =
       for design <- ~w(L S),
           scenario <- ~w(nominal primary350 reset),
           arm <- 0..1,
           do: "matched-#{design}-#{scenario}-#{arm}"
 
+    sensor_recordings(pools, dir, "matched", ids)
+
+    verified =
+      for scenario <- ~w(diagonal nominal pre2), arm <- 0..1, do: "verified-#{scenario}-#{arm}"
+
+    sensor_recordings(pools, dir, "verified", verified)
+  end
+
+  defp sensor_recordings(pools, dir, name, ids) do
+    rows = File.read!(Path.join(@fixture, name <> ".sha256")) |> String.split("\n", trim: true)
     assert Enum.map(rows, &hd(String.split(&1))) == ids
 
     for row <- rows do
