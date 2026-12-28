@@ -132,7 +132,7 @@ defmodule Orbital.Workspace.TestPlan do
 
     owner =
       Enum.find_value(@cargo_inputs, fn {path, name} ->
-        if String.starts_with?(file, path <> "/"), do: name
+        if file == path or String.starts_with?(file, path <> "/"), do: name
       end)
 
     cond do
@@ -140,7 +140,14 @@ defmodule Orbital.Workspace.TestPlan do
         units_for(units, [:cargo, @tools_name | Map.values(@cargo_members)], "workspace #{file}")
 
       owner ->
-        units_for(units, [:cargo, owner | audit], "portable input #{file}")
+        # An external reference still belongs to the package that supplies it.
+        ["packages", package | _] = segments
+
+        units_for(
+          units,
+          [:cargo, owner, String.to_atom(package) | audit],
+          "portable input #{file}"
+        )
 
       file == "tools/build_rust_nif" ->
         callers = readers(units, "mix.exs", file) ++ readers(units, "native/*/build", file)

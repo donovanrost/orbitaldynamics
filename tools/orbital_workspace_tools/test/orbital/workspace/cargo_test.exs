@@ -157,6 +157,11 @@ defmodule Orbital.Workspace.CargoTest do
       assert :cargo in names and :orbital_estimation in names
     end
 
+    reference =
+      "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/reference.csv"
+
+    assert :orbital_evidence in select.({:files, [reference]})
+
     for file <- ["Cargo.toml", "Cargo.lock"] do
       names = select.({:files, [file]})
 
