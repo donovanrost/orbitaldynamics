@@ -23,7 +23,12 @@ defmodule StaticGravityFixture do
       kernel = FieldKernel.prepare(pairs, degree, order, 6378.1363, 398_600.4415)
       table = if backend == Native, do: Native.pack(kernel), else: kernel
 
-      for {x, y, z} = r <- [{6800.0, 1050.0, -720.0}, {0.0, 0.0, 6800.0}], into: "" do
+      for {x, y, z} = r <- [
+            {6800.0, 1050.0, -720.0},
+            {0.0, 0.0, 6800.0},
+            {5100.0, -3000.0, -2450.0}
+          ],
+          into: "" do
         a = backend.acceleration(table, r)
         p = backend.partials(table, r)
         bytes = for v <- Tuple.to_list(a) ++ Tuple.to_list(p), into: "", do: <<v::float>>

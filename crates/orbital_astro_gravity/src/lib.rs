@@ -46,7 +46,7 @@ pub enum Outputs {
 }
 
 /// Validation failures from preparation and evaluation.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Error {
     /// The input or packed degree exceeds its respective limit.
@@ -54,10 +54,7 @@ pub enum Error {
     /// Order exceeds degree.
     Order,
     /// Counts pairs for source coefficients and bytes for packed tables.
-    Length {
-        expected: usize,
-        actual: usize,
-    },
+    Length { expected: usize, actual: usize },
     /// Invalid radius, gravitational parameter or derived scale.
     Constant,
     /// Nonfinite pair, nonzero zonal sine or nonzero padding.
@@ -69,6 +66,25 @@ pub enum Error {
     /// The requested table was omitted at preparation.
     MissingLayout,
 }
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::Degree => "gravity degree exceeds the supported limit",
+            Self::Order => "gravity order exceeds degree",
+            Self::Length { expected, actual } => {
+                return write!(f, "expected length {expected}, got {actual}");
+            }
+            Self::Constant => "invalid gravity constant or scale",
+            Self::Coefficient => "invalid gravity coefficient",
+            Self::Position => "invalid squared distance",
+            Self::NonFinite => "nonfinite gravity result",
+            Self::MissingLayout => "requested gravity table was not prepared",
+        })
+    }
+}
+
+impl std::error::Error for Error {}
 
 /// Body-fixed acceleration and its symmetric position derivative.
 #[derive(Debug, PartialEq)]

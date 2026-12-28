@@ -1,6 +1,6 @@
 use orbital_astro_gravity::{Coefficients, Field, Outputs};
 
-fn main() {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Synthetic monopole, oblateness and tesseral terms. No model files.
     let (mu, radius, x) = (400_000.0, 6400.0, 8000.0_f64);
     let (j2, c22, s22) = (0.001, 0.0002, -0.0003);
@@ -17,11 +17,10 @@ fn main() {
             pairs: &pairs,
         },
         Outputs::Both,
-    )
-    .unwrap();
+    )?;
     let position = [x, 0.0, 0.0];
-    let result = field.partials(position).unwrap();
-    assert_eq!(result.acceleration, field.acceleration(position).unwrap());
+    let result = field.partials(position)?;
+    assert_eq!(result.acceleration, field.acceleration(position)?);
 
     // Differentiate μ/r + μR²/r⁵ [j(r²-3z²) + c(x²-y²) + 2sxy]
     // on the positive x axis, independently of the harmonic recurrence.
@@ -48,4 +47,5 @@ fn main() {
         assert!((actual - reference / x).abs() < 1e-14 * a / x);
     }
     println!("{result:?}");
+    Ok(())
 }

@@ -373,15 +373,25 @@ boundary cost.
 | 360 | 168571 / 167466 | 317727 / 323772 | 182030 / 183005 | 334985 / 354950 |
 
 The investigation limits were 3% at degree 70 and above and 10% below.
-Dirty-scheduler variance exceeded those limits. Degree-123 acceleration
-ranged from 25.8–36.0 µs before and 25.8–111.7 µs after. In a further
-ten alternating passes on two local workers it took 26.35 / 26.47 µs
-at the median. Degree-180 acceleration took 49.74 / 49.81 µs and
-degree-360 partials 336.56 / 335.94 µs. Polar degree-360 partials took
-336.08 / 337.40 µs in that trial. Some scheduler differences persisted
-at other degrees. The repeated host medians at degrees 2–360 stayed
-within the limits. At degree zero, outside the performance grid, host
+The NIF medians above rose 14.3% and 7.5% for acceleration at 123 and
+180, and 6.0% for partials at 360. Degree-123 acceleration ranged from
+25.8–36.0 µs before and 25.8–111.7 µs after. In 20 further alternating
+passes per build across two worker placements, acceleration at 122 rose
+8.0% at ordinary positions and 0.3% at the pole. At 123 it rose 3.7%
+at ordinary positions. Polar partials at 121 rose 4.1%, while ordinary
+partials at 122 fell 4.4%. Polar partials at 123 fell 0.8% and
+ordinary partials at 360 fell 0.4%.
+Polar acceleration at degree 2 rose 4.0%. The unchanged loop, overlapping
+ranges and mixed directions near the scheduler cutoff suggest scheduling
+variance. The repeated host medians at degrees 2–360 stayed within the
+limits. At degree zero, outside the performance grid, host
 acceleration rose from 11.5 to 12.9 ns with the additional validation.
+
+Crossing from packed degree 122 to 123 added about 8 µs for acceleration
+and 11 µs for partials, including the extra harmonic work. Degree-360
+partials took about 0.34 ms here. The [Erlang guidance](https://www.erlang.org/doc/apps/erts/erl_nif.html#long-running-nifs)
+of about 1 ms requires checking slower workers and tail times before
+changing the scheduler split.
 
 At degree 360 the two layouts stream 4,207,888 and 9,516,408 bytes per
 call, about 25 and 29 GB/s of table reads at the host medians. These
@@ -399,7 +409,7 @@ additional call on prepared columns. The host starts with normalized
 pairs and builds the byte vectors directly. There was no standalone
 preparation before extraction.
 
-| Degree | Elixir old / new | Native old / new | Packing old / new | Host |
+| Degree | Elixir unchanged | Native unchanged | Packing unchanged | New host |
 | ---: | ---: | ---: | ---: | ---: |
 | 20 | 1.75 / 1.86 | 1.81 / 2.24 | 0.18 / 0.19 | 0.038 |
 | 70 | 24.06 / 23.78 | 25.65 / 25.86 | 2.16 / 3.33 | 0.378 |
@@ -408,8 +418,11 @@ preparation before extraction.
 
 Peak RSS from `/usr/bin/time -l` was 1,076 / 1,096 MB for the ground
 series and 70 MB for the standalone preparation and byte comparison.
-Ground preparation code was unchanged. At 360 the seven new native
-preparations ranged from 1.24 to 2.74 s. Three serial clean/warm builds
+The first three columns compare two runs of unchanged Elixir code.
+Allocation and garbage collection can affect these samples. Packing at
+70 ranged from 1.95 to 3.46 ms across runs and at 120 from 4.83 to
+8.80 ms. At 360 the second native series ranged from 1.24 to 2.74 s.
+Three serial clean/warm builds
 gave median seconds of 2.131/0.033 before and 2.209/0.033 after for
 the offline workspace, 4.172/0.051 and 4.146/0.058 for the optional
 release adapter. Its text segment stayed at 344,064 bytes.

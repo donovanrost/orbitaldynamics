@@ -121,7 +121,7 @@ fn gradient_by_richardson_differences() {
 
 #[test]
 fn matching_ground_bits() {
-    assert_eq!(BITS.lines().count(), 16);
+    assert_eq!(BITS.lines().count(), 24);
     for line in BITS.lines() {
         let mut tokens = line.split_whitespace();
         let d = tokens.next().unwrap().parse().unwrap();
