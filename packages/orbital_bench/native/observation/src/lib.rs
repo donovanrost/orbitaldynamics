@@ -2,7 +2,9 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+pub mod monitor;
 use control::{Config, Wheel};
+use monitor::{Drive, Indications, Monitor, Precision};
 use shadow::layout::{ANGLE_HIGH, HI, LABELS, LO, QUALITY, SAMPLES};
 const _: () = assert!(shadow::SIZE == 1008 && tag::VERSION == 1 && nav::VERSION == 1);
 const POINT: usize = SAMPLES + 2 * 32;
@@ -40,6 +42,8 @@ pub struct Tick {
     pub bound_udeg: u64,
     pub estimate: control::Estimate,
     pub feedback: Option<Feedback>,
+    pub rotor: Option<Feedback>,
+    pub drive: Option<Drive>,
     pub missed: bool,
     pub reference: control::Reference,
 }
@@ -106,6 +110,7 @@ pub struct Delivery {
 }
 
 pub struct Output {
+    pub indications: Indications,
     pub delivery: Delivery,
     pub mode: Mode,
     pub command: Command,
@@ -114,6 +119,7 @@ pub struct Output {
 }
 
 pub struct Observation<S> {
+    monitor: Monitor,
     epoch: ScenarioEpoch,
     next: usize,
     feedback: Option<Feedback>,
@@ -126,7 +132,11 @@ pub struct Observation<S> {
 }
 
 impl<S: nav::Sqrt> Observation<S> {
-    pub fn new(epoch: ScenarioEpoch, prior: &nav::Prior) -> Result<Self, IntegrationError> {
+    pub fn new(
+        epoch: ScenarioEpoch,
+        prior: &nav::Prior,
+        precision: Precision,
+    ) -> Result<Self, IntegrationError> {
         let mut orbit = nav::Navigator::gnss_minute();
         orbit
             .initialize(prior)
@@ -152,6 +162,7 @@ impl<S: nav::Sqrt> Observation<S> {
         )
         .map_err(|_| IntegrationError::Control)?;
         Ok(Self {
+            monitor: Monitor::new(precision),
             epoch,
             next: 0,
             feedback: None,
@@ -294,6 +305,9 @@ impl<S: nav::Sqrt> Observation<S> {
         };
         self.next += 1;
         Ok(Output {
+            indications: self
+                .monitor
+                .step(t, if t.missed { [0.; 4] } else { c.limited }),
             delivery,
             mode,
             command: c,
@@ -374,6 +388,8 @@ mod tests {
                 body_rate: [0.; 3],
             },
             feedback: None,
+            rotor: None,
+            drive: None,
             missed: false,
             reference: [1., 0., 0., 0., 0., 0., 0., 0., 0., 0.].into(),
         };

@@ -2,6 +2,8 @@ use super::*;
 
 #[derive(Default, Debug)]
 pub(super) struct Score {
+    pub detection: Detection,
+    pub approach: Option<usize>,
     pub brake: usize,
     pub peak_tick: usize,
     pub peak: f64,
@@ -57,10 +59,14 @@ impl Audit {
         p: Plant,
         t: &Tick,
         o: &Output,
+        gain: f64,
     ) -> [f64; 4] {
         let d = o.delivery;
         let current = t.feedback.filter(|m| m.sample == t.now);
-        if let Some(f) = t.feedback {
+        let discarded = t
+            .feedback
+            .is_some_and(|f| f.sample > f.arrival || f.arrival > t.now);
+        if let Some(f) = t.feedback.filter(|_| !discarded) {
             assert!(self.selected.is_none_or(|m| m.sample < f.sample));
             self.selected = Some(f);
             score.excess += usize::from(f.value.iter().any(|x| x.abs() > CAP));
@@ -68,7 +74,9 @@ impl Audit {
         let f = self.selected.unwrap();
         let age = t.now - f.sample;
         let bad = f.value.iter().any(|x| !x.is_finite() || x.abs() > CAP);
-        let cause = if age > 2 * SECOND { OLD } else { 0 } | if bad { BAD } else { 0 };
+        let cause = if discarded { CLOCK } else { 0 }
+            | if age > 2 * SECOND { OLD } else { 0 }
+            | if bad { BAD } else { 0 };
         if cause != 0 {
             self.last_bad = Some(k);
         }
@@ -85,7 +93,7 @@ impl Audit {
             Delivery {
                 cause,
                 selected: Some((f.sample, age)),
-                discarded: false,
+                discarded,
                 remaining: remaining as u8,
                 missed: t.missed
             }
@@ -126,7 +134,9 @@ impl Audit {
             return published;
         }
         let truncated = from_fn(|i| (p.h[i] + published[i]).abs() > CAP + 1e-15);
-        self.previous = current.map(|m| (m.value, published, truncated));
+        let mut actual = truncated;
+        actual[0] = (p.h[0] + published[0] * gain).abs() > CAP + 1e-15;
+        self.previous = current.map(|m| (m.value, published, actual));
         if remaining != 0 {
             score.suppressed += usize::from(remaining == 2);
             score.recovering += usize::from(remaining == 1);

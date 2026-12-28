@@ -1,3 +1,4 @@
+use monitor::{Drive, Precision};
 use orbital_bench_observation::*;
 use std::io::{self, ErrorKind::InvalidData, Read};
 use tag::{Gps, Quality, Scenario, ScenarioEpoch, Source, TagV1};
@@ -6,7 +7,7 @@ pub const HEADER: &[u8] = &[
     b'O',
     b'B',
     b'S',
-    2,
+    3,
     tag::VERSION,
     nav::VERSION,
     1,
@@ -52,6 +53,7 @@ impl Case {
 }
 
 pub struct Tape {
+    pub precision: Precision,
     pub epoch: ScenarioEpoch,
     pub prior: nav::Prior,
     pub fixes: [Option<nav::Fix>; 6],
@@ -73,6 +75,24 @@ fn floats<const N: usize>(r: &mut &[u8]) -> io::Result<[f64; N]> {
         *x = f64::from_bits(word(r)?)
     }
     Ok(xs)
+}
+
+fn packet(r: &mut &[u8]) -> io::Result<Option<Feedback>> {
+    Ok({
+        let value = floats(r)?;
+        let sample = word(r)?;
+        let arrival = word(r)?;
+        match take::<1>(r)?[0] {
+            0 if sample == 0 && arrival == 0 && value == [0.; 4] => None,
+            flag @ (1 | 2) => Some(Feedback {
+                value,
+                sample,
+                arrival,
+                valid: flag == 1,
+            }),
+            _ => return Err(InvalidData.into()),
+        }
+    })
 }
 
 impl Tape {
@@ -101,6 +121,11 @@ impl Tape {
             });
         }
         let frames = [take(&mut r)?, take(&mut r)?];
+        let precision = match take::<1>(&mut r)?[0] {
+            0 => Precision::Like,
+            1 => Precision::Precise,
+            _ => return Err(InvalidData.into()),
+        };
         let mut ticks = Vec::with_capacity(END + 1);
         for _ in 0..=END {
             let now = word(&mut r)?;
@@ -119,33 +144,29 @@ impl Tape {
                     attitude: floats(&mut r)?,
                     body_rate: floats(&mut r)?,
                 },
-                feedback: {
-                    let value = floats(&mut r)?;
-                    let sample = word(&mut r)?;
-                    let arrival = word(&mut r)?;
-                    match take::<1>(&mut r)?[0] {
-                        0 if sample == 0 && arrival == 0 && value == [0.; 4] => None,
-                        flag @ (1 | 2) => Some(Feedback {
-                            value,
-                            sample,
-                            arrival,
-                            valid: flag == 1,
-                        }),
-                        _ => return Err(InvalidData.into()),
-                    }
-                },
+                feedback: packet(&mut r)?,
                 missed: match take::<1>(&mut r)?[0] {
                     0 => false,
                     1 => true,
                     _ => return Err(InvalidData.into()),
                 },
                 reference: control::Reference::from(floats::<10>(&mut r)?),
+                rotor: packet(&mut r)?,
+                drive: {
+                    let impulse = floats(&mut r)?;
+                    match take::<1>(&mut r)?[0] {
+                        16 if impulse == [0.; 4] => None,
+                        inhibited @ 0..=15 => Some(Drive { impulse, inhibited }),
+                        _ => return Err(InvalidData.into()),
+                    }
+                },
             });
         }
         if !r.is_empty() {
             return Err(InvalidData.into());
         }
         let mut tape = Self {
+            precision,
             epoch,
             prior,
             fixes,
@@ -180,7 +201,7 @@ impl Tape {
     }
 
     pub fn walk(&self, mut emit: impl FnMut(usize, Output)) -> Result<(), IntegrationError> {
-        let mut sim = Observation::<Host>::new(self.epoch, &self.prior)?;
+        let mut sim = Observation::<Host>::new(self.epoch, &self.prior, self.precision)?;
         for (k, t) in self.ticks.iter().enumerate() {
             let fix = if k > 0 && k.is_multiple_of(60) {
                 self.fixes[k / 60 - 1].as_ref()
@@ -200,10 +221,10 @@ impl Tape {
 }
 
 pub fn replay(t: &Tape) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(55000);
-    bytes.extend(b"OUT\x02");
+    let mut bytes = Vec::with_capacity(58000);
+    bytes.extend(b"OUT\x03");
     if let Err(error) = t.walk(|_, o| encode(&mut bytes, &o)) {
-        return vec![b'E', b'R', b'R', 2, error as u8];
+        return vec![b'E', b'R', b'R', 3, error as u8];
     }
     bytes
 }
@@ -228,6 +249,8 @@ pub fn encode(b: &mut Vec<u8>, o: &Output) {
     let (sample, age) = d.selected.unwrap_or((u64::MAX, u64::MAX));
     b.extend(sample.to_le_bytes());
     b.extend(age.to_le_bytes());
+    b.extend(o.indications.alarm);
+    b.extend(o.indications.covered);
     if let Some((report, e, tag)) = o.navigation {
         for r in [report, e.outcome] {
             b.extend([r.status as u8, r.nis.is_some() as u8]);

@@ -39,7 +39,10 @@ fn median(mut f: impl FnMut()) -> u128 {
 }
 
 fn main() {
-    let input = include_bytes!("../fixtures/input.bin");
+    let loaded = std::env::var_os("OBSERVATION_INPUT").map(|p| std::fs::read(p).unwrap());
+    let input = loaded
+        .as_deref()
+        .unwrap_or(include_bytes!("../fixtures/input.bin"));
     let storage = size_of::<Observation<Host>>()
         + size_of::<Tick>()
         + size_of::<nav::Fix>()

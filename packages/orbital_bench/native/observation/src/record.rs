@@ -3,6 +3,7 @@
 mod study;
 #[allow(dead_code)]
 mod tape;
+use monitor::{Drive, Precision};
 use orbital_bench_observation::*;
 use std::array::from_fn;
 use std::fs;
@@ -83,6 +84,17 @@ fn orbit() -> (Vec<u8>, Vec<u8>, Noise, nav::Prior, Vec<nav::Fix>) {
 
 const FIXED: [f64; 10] = [1., 0., 0., 0., 0., 0., 0., 0., 0., 0.];
 
+fn store_packet(b: &mut Vec<u8>, packet: Option<Feedback>) {
+    if let Some(f) = packet {
+        doubles(b, f.value);
+        b.extend(f.sample.to_le_bytes());
+        b.extend(f.arrival.to_le_bytes());
+        b.push(if f.valid { 1 } else { 2 });
+    } else {
+        b.extend([0; 49]);
+    }
+}
+
 fn store(b: &mut Vec<u8>, t: &Tick) {
     for n in [t.now, t.attitude.sample.0, t.attitude.valid_through.0] {
         b.extend(n.to_le_bytes())
@@ -94,16 +106,12 @@ fn store(b: &mut Vec<u8>, t: &Tick) {
         b,
         t.estimate.attitude.into_iter().chain(t.estimate.body_rate),
     );
-    if let Some(f) = t.feedback {
-        doubles(b, f.value);
-        b.extend(f.sample.to_le_bytes());
-        b.extend(f.arrival.to_le_bytes());
-        b.push(if f.valid { 1 } else { 2 });
-    } else {
-        b.extend([0; 49]);
-    }
+    store_packet(b, t.feedback);
     b.push(t.missed as u8);
     doubles(b, FIXED);
+    store_packet(b, t.rotor);
+    doubles(b, t.drive.unwrap_or_default().impulse);
+    b.push(t.drive.map_or(16, |d| d.inhibited));
 }
 
 fn tick(k: usize, estimate: control::Estimate, value: [f64; 4]) -> Tick {
@@ -126,6 +134,8 @@ fn tick(k: usize, estimate: control::Estimate, value: [f64; 4]) -> Tick {
             value,
         }),
         missed: false,
+        rotor: None,
+        drive: None,
         reference: FIXED.into(),
     }
 }
@@ -138,12 +148,14 @@ struct Recorder {
 }
 
 impl Recorder {
-    fn new() -> (Self, Vec<u8>, Noise) {
+    fn new(precision: Precision) -> (Self, Vec<u8>, Noise) {
         let (mut input, truth, rng, prior, fixes) = orbit();
-        input.reserve(227 * (END + 1));
-        let mut output = Vec::with_capacity(55000);
-        output.extend(b"OUT\x02");
-        let sim = Observation::<Host>::new(ScenarioEpoch(Gps(prior.tag)), &prior).unwrap();
+        input.push(precision as u8);
+        input.reserve(309 * (END + 1));
+        let mut output = Vec::with_capacity(58000);
+        output.extend(b"OUT\x03");
+        let sim =
+            Observation::<Host>::new(ScenarioEpoch(Gps(prior.tag)), &prior, precision).unwrap();
         (
             Self {
                 sim,
@@ -197,7 +209,7 @@ impl wheel_plant::Geometry for Array {
 }
 
 fn axial(analytic: bool) -> (Recorder, Vec<u8>) {
-    let (mut rec, mut truth, mut rng) = Recorder::new();
+    let (mut rec, mut truth, mut rng) = Recorder::new(Precision::Like);
     let mut p = Plant {
         q: small(0.04),
         rate: [0.; 3],
@@ -314,7 +326,7 @@ fn regenerate() {
     let mut offset = 4;
     for k in 0..=END {
         let end = offset
-            + 137
+            + 147
             + if k % 60 == 0 { 284 } else { 0 }
             + if matches!(k, 300 | 360) { 394 } else { 0 };
         let a = &rec.output[offset..end];
@@ -350,6 +362,7 @@ fn difference(expected: &[u8], actual: &[u8]) -> Option<(usize, &'static str, us
             ("limited", 32),
             ("clips", 4),
             ("delivery", 20),
+            ("indications", 10),
             ("navigation", if k % 60 == 0 { 284 } else { 0 }),
             ("assessment", if matches!(k, 300 | 360) { 394 } else { 0 }),
         ] {
@@ -380,9 +393,9 @@ fn replay_and_faults() {
             assert_eq!(
                 bytes,
                 if case == Before {
-                    b"ERR\x02\x01"
+                    b"ERR\x03\x01"
                 } else {
-                    b"ERR\x02\x02"
+                    b"ERR\x03\x02"
                 }
             );
             continue;
@@ -469,7 +482,9 @@ fn invalid_inputs_fail_closed() {
 
 fn main() {
     let arg = std::env::args().nth(1).expect("pilot or output directory");
-    if arg == "pilot" {
+    if arg == "approach" {
+        study::approach();
+    } else if arg == "pilot" {
         study::pilot();
     } else {
         study::grid(&arg);
@@ -557,4 +572,55 @@ fn raw_feedback_gate() {
     let mut wrong = input;
     wrong[8] = Source::RecordedEstimate as u8;
     assert!(Tape::decode(&wrong, Case::Nominal).is_err());
+}
+
+#[test]
+fn independent_channels_and_publication() {
+    let mut t = tick(
+        0,
+        control::Estimate {
+            attitude: [1., 0., 0., 0.],
+            body_rate: [0.; 3],
+        },
+        [0.; 4],
+    );
+    let (mut rec, _, _) = Recorder::new(Precision::Precise);
+    t.rotor = t.feedback;
+    t.missed = true;
+    t.estimate.body_rate[0] = 0.01;
+    let first = rec.step(0, &t);
+    assert_ne!(first.command.limited[0], 0.);
+    assert_eq!(first.indications.covered, [0, 0, 15, 0, 0]);
+    let mut next = tick(1, t.estimate, [0.; 4]);
+    next.rotor = next.feedback;
+    next.drive = Some(Drive {
+        impulse: [0., 2e-5, 2.1e-5, 0.],
+        inhibited: 8,
+    });
+    next.rotor.as_mut().unwrap().value = [0., 2e-5, 2.1e-5, 0.00012];
+    let out = rec.step(1, &next).indications;
+    assert_eq!(out.covered, [15; 5]);
+    assert_eq!(out.alarm, [0, 12, 8, 4, 8]);
+    for k in 2..=7 {
+        let mut t = tick(k, t.estimate, [0.; 4]);
+        t.rotor = t.feedback;
+        t.drive = Some(Drive::default());
+        match k {
+            2 => t.rotor.as_mut().unwrap().valid = false,
+            3 => t.rotor.as_mut().unwrap().sample -= SECOND,
+            4 => t.rotor.as_mut().unwrap().value[1] = f64::NAN,
+            5 => t.rotor.as_mut().unwrap().arrival += 1,
+            6 => t.feedback.as_mut().unwrap().sample += SECOND,
+            _ => t.drive.as_mut().unwrap().impulse[2] = f64::INFINITY,
+        }
+        let out = rec.step(k, &t).indications;
+        assert_eq!(
+            out.covered,
+            match k {
+                2..=5 => [15, 0, 0, 15, 15],
+                6 => [0; 5],
+                _ => [0, 15, 15, 0, 15],
+            }
+        );
+    }
 }

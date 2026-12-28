@@ -96,15 +96,15 @@ defmodule Orbital.Bench.ObservationReplayTest do
     {1000 * distance(p, r), 1000 * distance(v, u)}
   end
 
-  defp check(name, <<"OUT", 2, rows::binary>>, <<orbit::binary-size(336), plant::binary>>) do
-    <<_::binary-size(2609), inputs::binary>> = Replay.read("input")
+  defp check(name, <<"OUT", 3, rows::binary>>, <<orbit::binary-size(336), plant::binary>>) do
+    <<_::binary-size(2610), inputs::binary>> = Replay.read("input")
     initial = {rows, 0.04, 0.0, 0.0, 0.0, [], 0.0, 0.0}
 
     {<<>>, _, _, _, _, errors, peak, knowledge} =
       Enum.reduce(0..370, initial, fn k, {bytes, angle, rate, h1, h2, errors, peak, knowledge} ->
         <<mode, _requested_body::binary-size(24), reaction::binary-size(24),
           _requests::binary-size(32), limited::binary-size(32), 0::32, 0::32, stamp::little-64,
-          0::64, rest::binary>> = bytes
+          0::64, _indications::binary-size(10), rest::binary>> = bytes
 
         expected_mode =
           cond do
@@ -133,7 +133,7 @@ defmodule Orbital.Bench.ObservationReplayTest do
           end
 
         [theta, w, +0.0, +0.0, a, b] = floats(binary_part(plant, 48 * k, 48))
-        <<bound::little-64, q::binary-size(32)>> = binary_part(inputs, 227 * k + 33, 40)
+        <<bound::little-64, q::binary-size(32)>> = binary_part(inputs, 309 * k + 33, 40)
         [scalar, +0.0, +0.0, z] = floats(q)
         error = abs(2 * :math.atan2(z, scalar) - theta) * @degrees * 1.0e6
         assert bound == 50
@@ -187,8 +187,8 @@ defmodule Orbital.Bench.ObservationReplayTest do
     for name <- ~w(exact lapse expired stale rate fix),
         do: check(name, Replay.standalone(name), truth)
 
-    assert Replay.standalone("before") == <<"ERR", 2, 1>>
-    assert Replay.standalone("overflow") == <<"ERR", 2, 2>>
+    assert Replay.standalone("before") == <<"ERR", 3, 1>>
+    assert Replay.standalone("overflow") == <<"ERR", 3, 2>>
   end
 
   defp corrupt_execute(<<prefix::binary-size(288), _::binary-size(8), rest::binary>>),
@@ -201,7 +201,7 @@ defmodule Orbital.Bench.ObservationReplayTest do
 
   defp recordings(pools, dir, kind) do
     rows = File.read!(Path.join(@fixture, "wheels.sha256")) |> String.split("\n", trim: true)
-    assert length(rows) == 32
+    assert length(rows) == 114
 
     for line <- rows do
       [id, input_hash, output_hash] = String.split(line)
