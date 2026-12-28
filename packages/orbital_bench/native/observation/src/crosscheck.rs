@@ -67,10 +67,12 @@ pub struct Check {
     since: u16,
 }
 
-pub fn valid(m: &Reading, now: u64) -> bool {
-    m.valid
-        && now.checked_sub(SECOND) == Some(m.sample)
-        && m.arrival == m.sample + 300_000_000
+pub const DELIVERY_NS: u64 = 300_000_000;
+
+/// Structural validation is independent of the sensor's quality flag.
+pub fn well_formed(m: &Reading, now: u64) -> bool {
+    now.checked_sub(SECOND) == Some(m.sample)
+        && m.arrival == m.sample + DELIVERY_NS
         && rotation(m.value)
 }
 
@@ -103,11 +105,12 @@ impl Check {
         let expected = 45 + self.next as u64;
         let result = if now != expected * SECOND
             || expected > 370
-            || tracker.is_some_and(|m| !valid(m, now))
-            || camera.is_some_and(|m| !valid(m, now))
+            || tracker.is_some_and(|m| !well_formed(m, now))
+            || camera.is_some_and(|m| !well_formed(m, now))
         {
             Status::Malformed
-        } else if let (Some(a), Some(b)) = (tracker, camera) {
+        } else if let (Some(a), Some(b)) = (tracker.filter(|m| m.valid), camera.filter(|m| m.valid))
+        {
             self.gaps = 0;
             match difference(a, b) {
                 None => Status::Malformed,
@@ -240,6 +243,35 @@ mod tests {
         assert_eq!(tick(&mut c, 303, None), Status::Missing);
     }
     #[test]
+    fn invalid_quality_counts_as_absence() {
+        let flagged = |k| Reading {
+            valid: false,
+            ..reading(k, 0.)
+        };
+        let observe = |c: &mut Check, k: u64, tracker: &Reading, camera: &Reading| {
+            c.observe::<Root>(Class::Precision, k * SECOND, Some(tracker), Some(camera))
+        };
+        assert_eq!(
+            observe(&mut Check::default(), 45, &reading(45, 0.), &flagged(45)),
+            Status::Missing
+        );
+        let mut c = admitted();
+        assert_eq!(
+            observe(&mut c, 301, &flagged(301), &reading(301, 0.)),
+            Status::Coast
+        );
+        assert_eq!(
+            observe(&mut c, 302, &reading(302, 0.), &flagged(302)),
+            Status::Coast
+        );
+        assert_eq!(tick(&mut c, 303, None), Status::Missing);
+        assert_eq!(
+            observe(&mut admitted(), 301, &reading(301, 0.), &flagged(300)),
+            Status::Malformed
+        );
+    }
+
+    #[test]
     fn bad_evidence() {
         assert_eq!(tick(&mut Check::default(), 45, None), Status::Missing);
         for x in [f64::NAN, 1100.] {
@@ -248,7 +280,6 @@ mod tests {
         let a = reading(301, 0.);
         for b in [
             reading(300, 0.),
-            Reading { valid: false, ..a },
             Reading {
                 arrival: a.arrival + 1,
                 ..a

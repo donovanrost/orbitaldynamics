@@ -404,7 +404,7 @@ impl Sensors {
                 camera: if trial.camera.is_some() {
                     let m = sensor(&mut r)?;
                     if m.as_ref()
-                        .is_some_and(|v| !crosscheck::valid(v, k as u64 * SECOND))
+                        .is_some_and(|v| !crosscheck::well_formed(v, k as u64 * SECOND))
                     {
                         return Err(InvalidData.into());
                     }

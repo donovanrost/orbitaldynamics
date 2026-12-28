@@ -29,7 +29,7 @@ struct Cell {
 const NOM: Cell = Cell {
     tracker: [[5.8, 38.4], [3.48, 23.04], [2.61, 17.28]],
     period: 1,
-    delay: 300_000_000,
+    delay: crosscheck::DELIVERY_NS,
     loss: 2,
     arw: 0.0397,
     gm: 0.3,

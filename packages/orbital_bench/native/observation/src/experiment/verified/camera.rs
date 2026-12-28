@@ -5,6 +5,7 @@ use crosscheck::{Check, Class, Reading, Status};
 #[derive(Clone, Copy, PartialEq)]
 enum Fault {
     Nominal,
+    Monitor,
     Shared,
     Offset(f64, usize),
     Step(f64, usize),
@@ -159,7 +160,7 @@ fn open_loop(
             if k == 299 {
                 admitted = status == Status::Checked && m.optical.admits();
             }
-            if status.failed() || k == 299 && !matches!(f, Gap | Sparse) {
+            if status.failed() || k == 299 && !matches!(f, Gap | Sparse | Monitor) {
                 break;
             }
         }
@@ -184,9 +185,18 @@ fn baseline(m: &Calibration, gyros: [Noise; 2]) -> Device {
     }
 }
 pub(crate) fn study(mode: &str, dir: Option<String>) {
-    let open = mode == "cross-optical";
+    let open = matches!(mode, "cross-optical" | "cross-alarms");
     let reps = dir.is_some() || mode == "cross-representatives";
-    let grids = [Class::Precision, Class::Narrow].map(|class| (class, cases(class, open)));
+    let grids = [Class::Precision, Class::Narrow].map(|class| {
+        (
+            class,
+            if mode == "cross-alarms" {
+                vec![("monitor".into(), Monitor)]
+            } else {
+                cases(class, open)
+            },
+        )
+    });
     if open {
         println!("class cell seed bench admitted residual miss status since");
     } else if dir.is_none() {
@@ -281,6 +291,21 @@ fn measured_pairs_control_fusion_and_latch() {
         }
     })
     .unwrap();
+    // The last camera record has a flag, two tags and a quaternion.
+    let last = run.input.len() - 49;
+    run.input[last] = 2;
+    let flagged = Sensors::decode(&run.input).unwrap();
+    flagged
+        .walk(|s| {
+            if s.tick.now == 370 * SECOND {
+                assert_eq!(s.status, Some(Status::Coast));
+                assert_eq!(s.estimate.event, control::estimator::Event::Coast);
+            }
+        })
+        .unwrap();
+    run.input[last + 1] ^= 1;
+    assert!(Sensors::decode(&run.input).is_err());
+    run.input[last + 1] ^= 1;
     // Corrupt only the last camera quaternion.
     let n = run.input.len();
     run.input[n - 8..].copy_from_slice(&f64::NAN.to_le_bytes());

@@ -566,7 +566,7 @@ fn main() {
     }
     if matches!(
         arg.as_str(),
-        "crosscheck" | "cross-optical" | "cross-representatives"
+        "crosscheck" | "cross-alarms" | "cross-optical" | "cross-representatives"
     ) {
         return experiment::verified::camera::study(&arg, std::env::args().nth(2));
     }
