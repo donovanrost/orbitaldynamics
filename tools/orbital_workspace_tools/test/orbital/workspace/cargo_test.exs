@@ -143,10 +143,30 @@ defmodule Orbital.Workspace.CargoTest do
       assert :cargo in names and :orbital_attitude in names
     end
 
+    for source <- [
+          {:names, ["estimation"]},
+          {:files, ["packages/orbital_estimation/native/navigation/src/lib.rs"]},
+          {:files, ["packages/orbital_estimation/native/navigation/dev/j2.csv"]},
+          {:files, ["packages/orbital_estimation/test/fixtures/full_force_pv.csv"]},
+          {:files,
+           [
+             "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/reference.csv"
+           ]}
+        ] do
+      names = select.(source)
+      assert :cargo in names and :orbital_estimation in names
+    end
+
     for file <- ["Cargo.toml", "Cargo.lock"] do
       names = select.({:files, [file]})
 
-      assert [:cargo, :orbital_attitude, :orbital_workspace_tools, :orbital_contacts] -- names ==
+      assert [
+               :cargo,
+               :orbital_estimation,
+               :orbital_attitude,
+               :orbital_workspace_tools,
+               :orbital_contacts
+             ] -- names ==
                []
 
       refute :orbital_astro in names

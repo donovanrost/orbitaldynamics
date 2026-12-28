@@ -47,9 +47,17 @@ defmodule Orbital.Workspace.TestPlan do
     {"docs/", :orbital_dynamics}
   ]
 
-  @cargo_members %{"packages/orbital_attitude/native/control" => :orbital_attitude}
+  @cargo_members %{
+    "packages/orbital_attitude/native/control" => :orbital_attitude,
+    "packages/orbital_estimation/native/navigation" => :orbital_estimation
+  }
   @cargo_inputs Map.merge(@cargo_members, %{
-                  "packages/orbital_attitude/test/fixtures/dynamics_baseline" => :orbital_attitude
+                  "packages/orbital_attitude/test/fixtures/dynamics_baseline" =>
+                    :orbital_attitude,
+                  "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/reference.csv" =>
+                    :orbital_estimation,
+                  "packages/orbital_estimation/test/fixtures/full_force_pv.csv" =>
+                    :orbital_estimation
                 })
   def cargo_members, do: @cargo_members
 

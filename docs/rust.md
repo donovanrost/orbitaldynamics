@@ -1,7 +1,7 @@
 # Rust builds and ownership
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains the portable attitude controller. It requires a host linker and Rust
+contains the portable attitude controller and experimental orbit navigator. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
 
@@ -41,6 +41,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 
 | Owner | Directory | Build | Rust | Profile | Local dependencies |
 | --- | --- | --- | --- | --- | --- |
+| estimation | navigation | Member | 1.91 | default | — |
 | attitude | control | Member | 1.91 | default | — |
 | attitude | control_target | Harness | — | target | control (build and runtime) |
 | attitude | dynamics | Mix | 1.91 | thin | control, astro/trajectory |
@@ -65,7 +66,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | reflector | illumination | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif |
 | sgp4 | sgp4 | Mix | 1.86 | thin | — |
 
-Only the member uses the root lock and root `target/`. Every excluded crate
+Only members use the root lock and root `target/`. Every excluded crate
 commits a sibling lock for direct builds. A path dependency uses the invoking
 root's lock, profile and output directory. Changing a dependency can require
 updating several locks. Check each consumer with `cargo build --locked --release
@@ -90,7 +91,11 @@ updating several locks. Check each consumer with `cargo build --locked --release
 
 `tools/test --jobs 1` and `tools/gate --affected` select the portable workspace
 for member edits, external replay fixtures and root Cargo files. They also select
-the owning package and its dependents. Naming attitude includes Cargo. Arguments
+the owning package and its dependents. Naming attitude or estimation includes Cargo. Navigation has no path edges
+or Mix compiler. Its offline tests read the sequential PV reference and local
+fixtures. Its [math profile](../packages/orbital_estimation/docs/navigation_contract.md)
+requires a correctly rounded host square root. Removing the member, selection
+entries and lock entry leaves ground estimation unchanged. Arguments
 after `--` go only to Mix. Use `tools/test --jobs 1 tools` to check the inventory.
 The [audit](../tools/orbital_workspace_tools/test/orbital/workspace/cargo_test.exs)
 uses Cargo metadata on manifest changes to check that every cross-package path

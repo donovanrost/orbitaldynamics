@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["packages/orbital_attitude/native/control"]
+members = ["packages/orbital_attitude/native/control", "packages/orbital_estimation/native/navigation"]
 
 # Independent locks, profiles and build directories. See docs/rust.md.
 exclude = [
