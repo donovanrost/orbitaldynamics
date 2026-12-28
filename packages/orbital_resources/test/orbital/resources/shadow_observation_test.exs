@@ -9,8 +9,9 @@ defmodule Orbital.Resources.ShadowObservationTest do
   @discrete ~w(mode payload approval floor suppressed conditions)
   @channels @numeric ++ @discrete
   @order ~w(inhibit defer execute)
-  @inhibits ~w(capacity_exceeded input_malformed version_mismatch authority_missing
-    authorization_conflict ledger_unknown constraint_conflict already_recommended clock_unknown
+  @admission ~w(capacity_exceeded input_malformed version_mismatch authority_missing
+    authorization_conflict ledger_unknown constraint_conflict)
+  @inhibits @admission ++ ~w(already_recommended clock_unknown
     authority_revoked authority_expired lease_lapsed too_late discrete_unknown not_approved
     mode_not_nominal payload_unavailable activity_suppressed precondition_blocked review_required)
   @defers ~w(window_not_open battery_unknown recorder_unknown pointing_unknown
@@ -92,6 +93,35 @@ defmodule Orbital.Resources.ShadowObservationTest do
     end
   end
 
+  test "constraint and clock labels have arithmetic witnesses", %{cases: cases} do
+    for {id, c} <- cases do
+      %{"grant" => g, "params" => p, "view" => v, "reasons" => reasons} = c
+      latest = min(g["end"], g["expiry"]) - g["duration"]
+
+      infeasible =
+        latest < g["start"] or
+          max(g["battery_reserve"], p["battery_floor"]) + g["energy"] > p["battery_capacity"] or
+          max(g["free_reserve"], p["free_floor"]) + g["data"] > p["capacity"]
+
+      assert "constraint_conflict" in reasons == infeasible, id
+
+      if hd(reasons) not in @admission do
+        case v["now"] do
+          nil ->
+            assert "clock_unknown" in reasons, id
+            assert reasons -- ~w(already_recommended clock_unknown) == [], id
+
+          [lo, hi] ->
+            assert "clock_unknown" in reasons == hi - lo > min(g["width"], p["width"]), id
+            assert "authority_expired" in reasons == hi >= g["expiry"], id
+            assert "too_late" in reasons == hi > latest, id
+            assert "window_not_open" in reasons == lo < g["start"], id
+            assert "lease_lapsed" in reasons == hi >= v["horizon"], id
+        end
+      end
+    end
+  end
+
   test "adjacent integer boundary witnesses", %{cases: c} do
     for {a, b, margin} <- [
           {"energy", "energy-fail",
@@ -139,6 +169,8 @@ defmodule Orbital.Resources.ShadowObservationTest do
   end
 
   test "information loss cannot raise a hand label or erase failed integrity", %{cases: cases} do
+    assert Enum.count(cases, fn {_, row} -> Map.has_key?(row, "base") end) == 39
+
     for {id, c} <- cases do
       assert "widening" in c["tags"] == Map.has_key?(c, "base")
 
@@ -195,7 +227,7 @@ defmodule Orbital.Resources.ShadowObservationTest do
 
   test "complete ground facts and independent gates bound every hand label", %{cases: cases} do
     assert Enum.frequencies_by(Map.values(cases), &(&1["shadow"] == &1["ground"])) ==
-             %{true => 56, false => 29}
+             %{true => 57, false => 29}
 
     for {id, c} <- cases do
       ground = Enum.min_by([c["gate"], preconditions(c), resources(c)], &rank/1)

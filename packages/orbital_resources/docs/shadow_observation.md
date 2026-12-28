@@ -260,13 +260,15 @@ live redelivers against the committed slot, and the two restart sequences
 restore an unconsumed prior after defer.
 
 [Fixture checks](../test/orbital/resources/shadow_observation_test.exs)
-covered 85 cases. Ground and shadow labels agreed in 56 (18 execute,
-9 defer, 29 inhibit). Against ground execute, 13 labels deferred and
+covered 86 cases. Ground and shadow labels agreed in 57 (18 execute,
+9 defer, 30 inhibit). Against ground execute, 13 labels deferred and
 16 inhibited. All 29 differences had information gaps. None widened
 permission. All 39 declared widening pairs preserved the order. The
 malformed and deleted deliveries both inhibited and failed admission to
-the widening relation. The suite verifies ground facts, reason ordering
-and hand labels. It cannot establish a future implementation's correctness,
+the widening relation. The suite checks ground facts, reason order and precedence, adjacent
+boundaries, feasibility and timing inequalities, and widening structure.
+Other labels, including ledger and discrete reasons, remain hand-derived.
+The suite cannot establish a future implementation's correctness,
 physical containment, real lease delivery or atomic restart.
 
 ## Decision
