@@ -50,7 +50,7 @@ the observation unchanged.
    during hold. Derive the slew angle and derivatives separately for
    acceleration, cruise, braking and the terminal rate ramp. A rest-to-rest
    slew alone cannot join moving nadir. Use the ramp in the
-   [ground transition](../../packages/orbital_attitude/README.md) to match
+   [ground transition](../../packages/orbital_attitude/README.md#transitions) to match
    the endpoint rate. For Keplerian radial nadir with velocity-referenced
    roll, use the [Hill frame equations](https://hanspeterschaub.info/basilisk/_downloads/87af13293f726db92be69efb4350e9b8/hillPoint.pdf).
    With radius r, radial speed ṙ and specific angular momentum magnitude h,
