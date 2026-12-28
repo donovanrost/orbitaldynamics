@@ -552,6 +552,9 @@ fn main() {
     if arg == "field-latency" {
         return nadir::envelope::moving_field::latency();
     }
+    if arg == "disturbed" {
+        return nadir::envelope::moving_field::disturbed::run();
+    }
     if arg == "field" {
         return nadir::envelope::moving_field::run();
     }

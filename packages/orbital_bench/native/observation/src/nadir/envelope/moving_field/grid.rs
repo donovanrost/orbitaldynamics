@@ -47,7 +47,7 @@ fn dense(pv: &[State], i: usize, h: usize, x: f64) -> Truth {
     ])
 }
 
-fn check_arc(dir: &Path, i: usize) -> Vec<Truth> {
+pub(super) fn check_arc(dir: &Path, i: usize) -> Vec<Truth> {
     let truth = arc(dir, i);
     let pv = read(&dir.join(format!("full{i}")));
     let mut peak = 0_f64;

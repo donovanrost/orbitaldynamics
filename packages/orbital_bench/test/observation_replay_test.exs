@@ -273,6 +273,10 @@ defmodule Orbital.Bench.ObservationReplayTest do
     moving(pools, dir, 0..6, "nadir")
     moving(pools, dir, 7..12, "convergence")
     moving(pools, dir, 13..29, "field")
+
+    if prepared = System.get_env("DISTURBED_RECORDINGS") do
+      moving(pools, prepared, 30..37, "disturbed")
+    end
   end
 
   defp moving(pools, dir, ids, name) do
@@ -301,7 +305,9 @@ defmodule Orbital.Bench.ObservationReplayTest do
           assert ShadowStudy.ground(row) == if(second == 300, do: "defer", else: "execute")
 
           assert outcome ==
-                   if(second == 360 and (id in [0, 7, 11] or id in 13..19),
+                   if(
+                     second == 360 and
+                       (id in [0, 7, 11] or id in 13..19 or id == 30 or id in 34..37),
                      do: 2,
                      else: if(id in [6, 12, 23, 29] and second == 360, do: 0, else: 1)
                    )

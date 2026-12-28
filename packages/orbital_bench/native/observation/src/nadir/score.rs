@@ -19,7 +19,7 @@ fn field(r: V) -> V {
 // Classical RK4 at 1/8 s, restarting from the supplied state. No
 // navigation predictor or gravity gradient in this calculation.
 impl Flow<'_> {
-    fn step(self, y: Pv, h: f64) -> Pv {
+    pub(super) fn step(self, y: Pv, h: f64) -> Pv {
         let slope = |[r, v]: Pv, t| [v, self.cache.add(self.elapsed + t, field(r))];
         let advance = |k: Pv, dt: f64| from_fn(|i| add(y[i], scale(k[i], dt)));
         let a = slope(y, 0.);
@@ -31,7 +31,7 @@ impl Flow<'_> {
             h / 6.,
         )
     }
-    fn frame(self, [r, v]: Pv) -> Truth {
+    pub(super) fn frame(self, [r, v]: Pv) -> Truth {
         // Jerk affects angular acceleration only. This oracle uses the rate.
         Truth::new([r, v, self.cache.add(self.elapsed, field(r)), [0.; 3]])
     }

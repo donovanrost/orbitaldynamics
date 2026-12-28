@@ -35,7 +35,7 @@ fn numbers(path: &Path) -> Vec<f64> {
 // Rows contain rotation, inertial Hessian, total, Sun, Moon, drag,
 // radiation pressure and the 13 ground field accelerations in LEVELS order.
 type Row = [V; 24];
-fn rows(dir: &Path, i: usize) -> Vec<Row> {
+pub(super) fn rows(dir: &Path, i: usize) -> Vec<Row> {
     let data = numbers(&dir.join(format!("terms{i}")));
     assert_eq!(data.len(), 1809 * 72);
     data.as_chunks::<72>()
