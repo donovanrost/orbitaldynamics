@@ -11,6 +11,7 @@ limit each investigation separately.
 
 1. **Ground compatibility and physics passed.** Existing consumers passed the
    [workspace migration](../rust.md#migration-evidence-and-rollback) checks.
+   Review also passed the affected consumer suite and focused ground tests.
    The 51 fixtures, supported Elixir shapes, history strides and scientific
    encoding needed no migration. The switch [tightened errors](../../packages/orbital_attitude/DYNAMICS.md)
    for malformed references and subnormal active periods (`invalid_input`)
@@ -70,7 +71,8 @@ for timing, chunk and bridge runs. Review reruns check correctness only.
 ## Evidence matrix
 
 **Measured** means execution or resources on the host, **simulated** refers
-to model behavior and **emulated** to QEMU. Pass, fail and inconclusive refer
+to model behavior and **emulated** to QEMU. **Static** covers linked sections,
+symbols and call graphs. Pass, fail and inconclusive refer
 to declared checks. A warning flags reference variation. Diagnostic targets
 and descriptive observations do not veto a gate. Superseded builds are
 historical. Skipped means no evidence for that claim. “Archived” identifies
@@ -87,6 +89,7 @@ of quaternion sign, with both squared norms within 2 × 10⁻¹² of unity.
 
 | Stage | Configuration | Reproduce | Class | Result | Tolerance or budget | Delta | Limit | Rerun |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Toolchains | Rust 1.91.0 and 1.100.0, empty Cargo homes | [Workspace commands](../rust.md), archived migration runs | Measured pass | Both built and tested locked offline, 1.100.0 passed fmt, Clippy, rustdoc and four Thumb links | Both host versions required | No replay changes | An ignored timing benchmark triggered a 1.91.0 compiler error until its test code copied the input before updating it | 1.100.0 only |
 | Ground | Reference host, both builds | Ground | Measured pass | 34 fingerprints and 17 errors | Exact | 0 differences | Recorded inputs only | Both |
 | Physics | Axial motion, tetrahedron, gyrostat | [Ground](../../packages/orbital_attitude/docs/dynamics_baseline.md#independent-checks) | Simulated pass | Max residuals 5.56e−17 N m, 1.26e−12 N m s, 9.36e−15 J | Floors 1e−11, 1e−10, 1e−10 respectively | All below floors | Selected motions | Tests |
 | Shadow | Original and shared state, W1–W4 | [Archived](../../packages/orbital_attitude/docs/dynamics_baseline.md#ground-adapter) | Simulated pass | 6,615,497 samples | Exact per sample | 0 divergences | Temporary shadow removed | Final digests only |
@@ -167,8 +170,8 @@ advances a virtual clock and cannot establish processor cycles.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Host cost | Target hardening, seven alternating pairs | [Archived](../../packages/orbital_attitude/docs/target_trial.md#host-evidence) | Measured below investigation threshold | Untraced acquisition 102.39 → 102.66 ns | Investigate at 2% | Largest increase 0.27 ns | Isolated step only | No |
 | Replay | Both profiles | Target | Emulated pass | 352 ground-derived rows + 81 simulated inbox rows | Exact host expected words | 0 differences | Inbox never passed through ground NIF | Yes |
-| Link | Both probes and replays | Target | Measured static pass | Control text 10,954 / 23,114 B, caller model 4,352 B, writable statics 0 | 32 KiB code, 8 KiB data | Code headroom 21,814 / 9,654 B | No allocator or reachable panic in these linked images only | Yes |
-| Stack | Direct graph and painting | Target | Emulated pass | Tick 616 / 1,000 B | 2 KiB | 1,432 / 1,048 B spare | Whole harness 4,760 / 5,204 B, interrupts excluded | Yes |
+| Link | Both probes and replays | Target | Static pass | Control text 10,954 / 23,114 B, caller model 4,352 B, writable statics 0 | 32 KiB code, 8 KiB data | Code headroom 21,814 / 9,654 B | No allocator or reachable panic in these linked images only | Yes |
+| Stack | Direct graph and painting | Target | Static + emulated pass | Tick 616 / 1,000 B | 2 KiB | 1,432 / 1,048 B spare | Whole harness 4,760 / 5,204 B, interrupts excluded | Yes |
 | Stress | 100 ms holds, up to eight wheels | Target | Emulated pass | Worst 3,052.5 / 42,000 instruction equivalents | 300,000 | 0/685 nominal misses each | [Distributions](../../packages/orbital_attitude/docs/target_trial.md#emulated-virtual-time-in-instruction-equivalents) exclude decoding | Yes |
 | Miss | One-count threshold | Target | Emulated pass | Four forced misses each, zero published | Next timely tick exact | 0 deviations | Fixed feedback, no physical overrun | Yes |
 | Hardware | Physical processor | Skipped | Not run | Latency and misses unknown | 1 ms | Unknown | No real-time claim | No |
@@ -210,6 +213,13 @@ and saved reference reports. Stop dispatch, drain or stop the old workers and
 cold-deploy one matching fallback build to every node. Recheck worker and
 study fingerprints. Never mix peers or resume across the switch. Rerun affected
 work from inputs. Account for the old error behavior described above.
+
+This fallback predates 23 commits at the review base. It removes the trial
+harness’s failure accounting, root workspace layout, CI changes and target
+hardening. Production study distribution was unchanged. Use this fallback only
+while the deployment requires no later changes. Any subsequent change to the
+attitude NIF or its consumers requires fresh replay before treating the
+fallback as tested.
 
 Review repeated the checkout and replay, without a live deployment. Ground
 passed 17 tests there and 20 on the review base. All 51 files were unchanged

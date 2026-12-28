@@ -153,7 +153,7 @@ Closing a tracker dependency does not grant approval. The
 [follow-on epics](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+label%3Aepic+%22for+shared+Rust+GNC%22+in%3Atitle)
 remain outside pilot completion.
 
-| Area and decision | Evidence and gap | Next permitted work |
+| Area and decision | Rationale and evidence gaps | Next permitted work |
 | --- | --- | --- |
 | Orbit navigation — **Proceed with scoping only** | Prepared inputs and bounded replay worked for control. They establish neither state accuracy nor covariance consistency. | Specify one GNSS predict/update against the [ground filter](../../packages/orbital_estimation/README.md). Define frames, time, noise, math profile, rejection, independent reference, gap and conditioning tests and storage/runtime budgets. Leave batch fitting and smoothing on the ground. |
 | Attitude determination — **Proceed with simulation study only** | A frozen estimate and advancing reference left excess rate at coast entry. A ten-second gap broke the pointing limit. One seed cannot establish drift or reacquisition bounds. | Compare prediction to tick time against the [current policy](../../packages/orbital_attitude/docs/closed_loop.md#outages-during-settled-tracking). Vary freshness and gap length, score pointing, suppression and recovery. Defer sensor models and estimator implementation. |
