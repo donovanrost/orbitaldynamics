@@ -100,13 +100,12 @@ test apparatus and system math internals. No ground savings claim.
 ## Results and decision
 
 **No-go for the recorded observation.** The host evaluator passed the
-registered screens. The [navigator](../../orbital_estimation/docs/navigation_step.md)
-currently supplies minute-grid position and velocity. It cannot provide
-the derivative stream exercised here. This concrete per-tick derivative
-requirement meets a [criterion for navigation review](../../../docs/feature_set/shared_rust_gnc_review.md#orbit-navigation).
-The [study review](../../../docs/feature_set/shared_rust_gnc_study_review.md#orbit-navigation) now permits testing a synchronous navigation
-output at every required nadir epoch (1 s ticks, including the first and
-last, and exact requested diagnostic times). Require J2000 r, v, a and
+registered screens. The minute-grid stream prompted a
+[navigation review](../../../docs/feature_set/shared_rust_gnc_study_review.md#orbit-navigation).
+The subsequent [synchronous query study](../../orbital_estimation/docs/navigation_derivatives.md#results-and-decision)
+passed the independent receiver screens for a separate moving-nadir
+experiment. Preserve the original expiry, including after rejected fixes.
+Correlated errors cost availability and rate accuracy. Require J2000 r, v, a and
 jerk from one consistent model, sample = now, valid quality, recorded
 estimate provenance and inclusive expiry covering now. Receiving a
 still-valid old state is insufficient.

@@ -94,6 +94,12 @@ warrants approval within the measured envelope.
 
 ## Orbit navigation
 
+**Study outcome.** The [synchronous queries](../../packages/orbital_estimation/docs/navigation_derivatives.md#results-and-decision)
+passed both white receiver cases. Proceed to a separate moving-nadir host
+experiment. Carry forward the loss of coverage after gated fixes and
+the rate and availability failures under correlated errors. Keep the
+baseline observation unchanged.
+
 **Second priority, independent of estimation.** The guidance study meets
 the [earlier reopening criterion](shared_rust_gnc_review.md#orbit-navigation)
 for per-tick derivatives. The separate requirement for a sourced receiver
@@ -127,7 +133,7 @@ Gauss–Markov model with covariance overbounding.
 
 ## Moving nadir
 
-**Conditional on a positive derivative review.** Regenerate a candidate
+**Permitted for independent synthetic receiver errors.** Regenerate a candidate
 hold, slew and nadir sequence with three-axis feedback and a labelled
 supplied estimate unless the estimator has independently cleared review.
 Bind ground clearance to the actual inputs across intervals. Reject

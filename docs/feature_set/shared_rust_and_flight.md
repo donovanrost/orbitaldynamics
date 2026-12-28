@@ -166,8 +166,8 @@ remain outside pilot completion.
 | Area | Decision | Next permitted work |
 | --- | --- | --- |
 | Attitude determination | Keep supplied estimates. A one-tick uncertainty radius cannot cover collection. | [Test the estimator in a separate observation][estimator] with a [paired-gyro diagnostic](shared_rust_gnc_study_review.md#attitude-estimation). No standalone monitor integration. |
-| Orbit navigation | Reopen only for the [guidance cadence](shared_rust_gnc_study_review.md#orbit-navigation). Keep the minute filter and its expiry. | [Evaluate synchronous orbit derivatives][derivatives] under independent and correlated errors. |
-| Guidance | Keep supplied references. Ground retains planning, clearance and approval. | [Moving nadir tracking](shared_rust_gnc_study_review.md#moving-nadir) requires a positive derivative review first. |
+| Orbit navigation | Reopen only for the [guidance cadence](shared_rust_gnc_study_review.md#orbit-navigation). Keep the minute filter and its expiry. | Use [synchronous queries](../../packages/orbital_estimation/docs/navigation_derivatives.md#results-and-decision) in a separate host experiment with independent receiver errors. |
+| Guidance | Keep supplied references. Ground retains planning, clearance and approval. | [Moving nadir tracking](shared_rust_gnc_study_review.md#moving-nadir) may proceed separately with clearance and tracking checks. |
 | Integration and fault recovery | Retain the three-axis recorder and host latency screen. Hold recovery changes. | [Reopen recovery review](shared_rust_gnc_study_review.md#recovery-and-timing) only with rotor accuracy, independent drive health and tracking evidence. |
 | Onboard autonomy | Hold at shadow replay. The tracking veto covers a fixed hold. | [Reconsider](shared_rust_gnc_study_review.md#shadow-decisions) after knowledge and drift through collection are established. |
 
@@ -187,4 +187,3 @@ verification and qualification. No mission target, deadline, readiness level or
 certification is implied by the pilot or follow-on research.
 
 [estimator]: https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue%20in%3Atitle%20%22Test%20the%20bounded%20attitude%20estimator%20in%20a%20regenerated%20observation%20under%20a%20declared%20sensor%20envelope%22
-[derivatives]: https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue%20in%3Atitle%20%22Supply%20synchronous%20orbit%20derivatives%20at%20control%20ticks%20from%20the%20navigation%20estimate%22
