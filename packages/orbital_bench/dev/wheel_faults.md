@@ -75,7 +75,9 @@ at least 60 s remaining. Keep censored runs in order statistics. Report
 Wilson 95% intervals for run fractions. Measure sign-independent true
 attitude error at 360 s and peak and RMS over 360–370 s inclusive.
 Count execute outside tolerance at the decision and anywhere in collection
-separately. Shadow assesses knowledge, with no access to tracking truth.
+separately. The [tracking replay](wheel_sensing.md#tracking-replay) now checks
+knowledge and projected tracking separately. Only the scorer sees truth.
+All braking cases retained their recommendations.
 
 For consecutive current samples subtract published limited impulse from
 the measured wheel momentum change. Flag magnitudes above 2δ + 1e−15 N m s.

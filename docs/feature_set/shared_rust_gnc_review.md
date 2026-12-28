@@ -127,9 +127,12 @@ keeps ideal stop residuals within twice the noise bound, explaining all
 4,498 missed observable cuts in stress trials. The [independent indication comparison](../../packages/orbital_bench/dev/wheel_sensing.md#results-and-decision)
 supports a conditional host review only for a precise rotor unit paired
 with an assumed exact drive flag. Shared delivery faults hid stops.
-Complete torque loss
-left a large tracking error despite a permissive shadow reply. Require
-independent tracking evidence and drive fault containment before a policy
+The [tracking replay](../../packages/orbital_bench/dev/wheel_sensing.md#tracking-replay)
+changed all 256 complete torque-loss replies from execute to defer.
+The other 7,040 recommendations stood. Independent ground scoring found
+no continuous containment failure under the synthetic hold assumptions.
+A single recording exceeded its host time screen. Repeats passed.
+Require measured sensor bounds and drive fault containment before a policy
 change. No detector, unloading or executive is approved.
 
 The [stopped-wheel study](../../packages/orbital_attitude/docs/capacity_recovery.md)
@@ -168,9 +171,14 @@ seeded NEES and normalized innovation squared consistency tests.
 ## Onboard autonomy
 
 **No further investigation now.** The [host evaluator](../../packages/orbital_resources/docs/shadow_decision_contract.md)
-matched all 86 cases with zero permissive differences against ground facts.
+matched all 100 hand labels with zero permissive differences against ground facts.
 One million widening pairs preserved permission order. The replay used a
-synthetic grant, declared loads and an integer pointing bound.
+synthetic grant, declared loads and separate knowledge and tracking limits.
+The stricter check only vetoes shadow recommendations for a recorded
+inertial hold. Keep autonomy at host replay. The estimate, speed growth
+and fault bounds remain model assumptions. No command or recovery change
+is authorized. To reproduce the earlier comparison use the prior matched
+recorder, evaluator and fixtures together.
 
 Reopen review when the estimator or a resource simulation supplies sourced
 uncertainty and drift envelopes in declared units. Require exact outward

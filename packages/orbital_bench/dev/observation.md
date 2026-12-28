@@ -95,7 +95,7 @@ Require valid quality, sample ≤ clock low and expiry ≥ clock high. When cove
 cap conditions validity by orbit expiry. Otherwise downgrade valid conditions
 to invalid. Preserve missing or invalid quality, original sample, arrival and
 value, including blocked and review. Label the composite as a reference
-stand-in. Orbit lapse yields discrete_unknown and an unchanged slot. SHDW v1
+stand-in. Orbit lapse yields discrete_unknown and an unchanged slot. SHDW v2
 does not evaluate orbit accuracy. Pointing separately requires an attitude
 estimate sampled now and covering clock high.
 
@@ -113,12 +113,69 @@ estimate sampled now and covering clock high.
 These selectors edit only the axial tape. The [braking study](wheel_faults.md#results-and-decision) regenerates later measurements separately. Selector edits keep later measurements
 fixed. The [ground check](../test/observation_replay_test.exs) reconstructs
 angular impulse, trapezoidal angle and wheel momentum from the command stream.
+It scores axial truth at both hold endpoints and any interior zero of
+angular velocity, independently of the projected envelope.
 It checks Activity preconditions, resource traces and manual gates, plus hand
 expectations for reasons, limits, deadlines and slot proposals. All execute
 recommendations fit true resources and the attitude bound. No permissive
 difference occurred. The two orbit failures inhibit and stale attitude defers
 where the complete facts permit execution. Mutating the evaluator's orbit
 position at 360 s fails the 50 m nominal study screen without changing replay.
+
+## Tracking evidence
+
+The [shadow gate](../../orbital_resources/docs/shadow_observation.md#tracking-through-collection)
+keeps the 100 µdeg knowledge requirement and adds the braking study's
+50,000 µdeg tracking ceiling. Equality with the tracking ceiling defers.
+At 300 and 360 s assess a hypothetical immediate ten-second collection.
+Only the latter is inside the grant. The fixed plan holds identity throughout.
+Reject tapes with other poses (either quaternion sign is valid), nonzero
+reference derivatives or invalid reference values. A direct assessment with
+unsupported reference evidence marks pointing unknown. No later measurement
+or future command contributes to the decision.
+
+The [adapter](../native/observation/src/tracking.rs) uses the principal
+rotation angle 2 atan2(‖qᵥ‖, |q₀|) against identity. Bound it by the smaller
+of π and 2‖qᵥ‖/|q₀|, using π at a half turn. Apply next_up after each
+rounded positive product, sum, square root and division, then multiply by
+57,295,780 > 180,000,000/π, round upward again and take the integer ceiling.
+Cap at 180,000,000 µdeg. This may charge a microdegree even at zero.
+The same norm and scale bound measured body speed. Add 10 µdeg/s for
+√3 × 10⁻⁷ rad/s component noise in aggregate. Require at least 50 µdeg
+for the attitude sample. These are synthetic error limits.
+
+For the [5I plant](../../orbital_attitude/docs/closed_loop.md#model-and-checks),
+the gyroscopic term is orthogonal to angular velocity in
+[Euler's equation](https://ocw.mit.edu/courses/16-07-dynamics-fall-2009/5e1d8699338146e5127080b880b906d6_MIT16_07F09_Lec28.pdf).
+Speed increases by at most applied torque magnitude divided by five,
+including from rest. Begin with X = estimated separation + knowledge bound
+in µdeg and V = speed bound in µdeg/s. For each one-second hold use
+
+    a = ceil((X + 50)/100) + ceil(26(V + 10)/100) + 1
+    X′ = X + V + ceil(a/2)
+    V′ = V + a
+
+The [controller](../../orbital_attitude/native/control/src/evaluate.rs)
+uses 2 sin(θ/2) ≤ θ, proportional gain 0.01 and damping 0.16.
+Measured stored momentum contributes at most √(0.2² + 0.2² + 0.4²)/5
+times measured speed, below 0.10. Allow the same future sensor errors and
+one extra µdeg/s² for roundoff. The axial allocation splits Z equally.
+Limits, stops, suppression, missed publications and any independent wheel
+gain from zero to one can only reduce each applied component magnitude.
+This covers partial or complete loss during a hold. It excludes runaway
+or reversed torque, external impulses during collection, changes to gains,
+sensor errors beyond the model and moving references. No monitor or abort
+path follows from the projection.
+
+Advance through the last possible end, rounding the number of holds up.
+Use the largest (last) a as the speed growth bound for the entire interval.
+Arithmetic overflow or more than eleven holds makes pointing unknown.
+The scorer separately takes the maximum actual body torque magnitude over
+each hold's stop-split segments. From true initial speed v and true angle
+θ by atan2, speed throughout is bounded by v + torque/5 and angle by
+θ + v + torque/10 in one-second units. Require containment by the recurrence
+for every hold of both windows and strict tracking clearance on every
+execute. See [grid results](wheel_sensing.md#tracking-replay).
 
 ## Private binary layout
 
@@ -132,12 +189,12 @@ The tested range errors occur at initialization or tick 1.
 
 | File | Fields in order |
 | --- | --- |
-| plan.bin | GPS origin then two 1008-byte SHDW requests at 300 and 360 s. |
-| input.bin | OBS, five bytes for format, tag, navigation, shadow and model versions (3, 1, 1, 1, 2), source byte 2 for attitude, reference and feedback stand-ins. Period and GPS origin, prior GPS tag and last acceptance, six J2000 PV components (km, km/s) and 21 packed lower factor entries. Six GPS-tagged fixes of six doubles each, both plan frames, a precision byte (like 0, precise 1), then 371 records of 309 bytes. |
+| plan.bin | GPS origin then two 1032-byte SHDW requests at 300 and 360 s. |
+| input.bin | OBS, five bytes for format, tag, navigation, shadow and model versions (4, 1, 1, 2, 2), source byte 2 for attitude, reference and feedback stand-ins. Period and GPS origin, prior GPS tag and last acceptance, six J2000 PV components (km, km/s) and 21 packed lower factor entries. Six GPS-tagged fixes of six doubles each, both plan frames, a precision byte (like 0, precise 1), then 371 records of 309 bytes. |
 | Tick | Now, attitude sample and inclusive expiry, quality byte, arrival, u64 bound in microdegrees, Hamilton body-to-inertial quaternion (scalar first), three body rates, four wheel momenta, feedback sample and arrival, feedback byte (absent, valid, invalid from zero, absent uses zero payload), missed publication byte, ten reference doubles (quaternion, inertial rate and acceleration). Repeat the feedback layout for the independent rotor. Append four motor impulses and the drive limit mask (16 with zero payload for absent). |
-| output.bin | OUT and version byte 3, then 371 rows. Each starts with mode byte (active, terminal, stale, invalid, suppressed, recovering from zero), body and predicted reaction vectors, four requested and four limited torques in N m, four clip bytes (rating, envelope, momentum from low bit). Append four bytes for feedback causes (missing, stale, bad, clock from low bit), discard, remaining recovery ticks and miss, then selected sample and age (both u64 maximum if absent). Append five [alarm masks](wheel_sensing.md#measurements-and-alarms) in table order and five coverage masks, low bit first by wheel. Append navigation on minutes and assessment on request ticks. Errors replace the entire result with ERR, version 3 and IntegrationError code. |
+| output.bin | OUT and version byte 4, then 371 rows. Each starts with mode byte (active, terminal, stale, invalid, suppressed, recovering from zero), body and predicted reaction vectors, four requested and four limited torques in N m, four clip bytes (rating, envelope, momentum from low bit). Append four bytes for feedback causes (missing, stale, bad, clock from low bit), discard, remaining recovery ticks and miss, then selected sample and age (both u64 maximum if absent). Append five [alarm masks](wheel_sensing.md#measurements-and-alarms) in table order and five coverage masks, low bit first by wheel. Append navigation on minutes and assessment on request ticks. Errors replace the entire result with ERR, version 4 and IntegrationError code. |
 | Navigation | 284 bytes. Attempt and committed report each have status, NIS presence and NIS. Version, health, mapped quality and source bytes, three u32 counts (accepted, rejected, missing), scenario sample and expiry, GPS sample and last acceptance, PV and packed factor. |
-| Assessment | Coverage byte (covered, uncovered, invalid from zero), then the complete 393-byte shadow reply. |
+| Assessment | Coverage byte (covered, uncovered, invalid from zero), then the complete 418-byte shadow reply. |
 | truth.bin | Seven true PV rows, then 371 sets of angle, rate and four wheel momenta in rad, rad/s and N m s. Only recorder tests and the ground evaluator use this file. |
 
 ## Evidence and limits
@@ -157,9 +214,10 @@ Nominal position errors at whole minutes were 7.54, 8.08, 7.44, 10.49,
 Peak collection tracking error was 0.00001975 degrees. Maximum knowledge
 error was 39.92 microdegrees. One pass establishes no covariance coverage.
 
-The [current host timings and placement evidence](wheel_faults.md#cost-on-one-arm64-host)
-include the feedback gate. The revision replaces all three axial recordings
-because of the new row fields and RK4 roundoff. The plan is unchanged.
+The [current host timings and placement evidence](wheel_sensing.md#tracking-replay)
+include both the feedback and tracking gates. The plan, input and output
+use the revised shadow layout. Truth, window and declared resource loads
+are unchanged.
 The original analytic trajectory remains an independent test oracle.
 The first divergent events for exact and lapse are navigation at 120 s,
 expired at 60 s, stale mode at 360 s and header errors for before and
@@ -173,7 +231,7 @@ The [observation review](../../../docs/feature_set/shared_rust_gnc_review.md) di
 | Shared controller | Bounded noisy attitude and feedback | Validate a timestamped estimator under outages and recovery. |
 | Reference tracking | Fixed inertial rows without guidance | The [guidance study](guidance.md#results-and-decision) needs synchronous orbit derivatives and clearance bound to the supplied inputs. |
 | Torque and impulse | [Three-axis stops and feedback faults](wheel_faults.md) | Test independently sensed wheel speed and torque loss. |
-| Shadow and resource checks | Synthetic grant, sampled conditions, declared loads and integer bound | Verify independent reserve veto and drift. Test exact outward rounding before accepting floats. |
+| Shadow and resource checks | Synthetic grant, sampled conditions, declared loads and tracking envelope | Verify independent reserve veto and drift. Test exact outward rounding before accepting floats. |
 | Local and distributed host replay | No executive, persistent lease protection or hardware | Review clock, restart and authenticated delivery faults separately. Measure stack and latency on a representative target before expansion. |
 
 To remove the experiment, revert the bench caller, fixtures, workspace entry

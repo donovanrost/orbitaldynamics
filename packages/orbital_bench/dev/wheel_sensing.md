@@ -139,20 +139,60 @@ Before changing recovery, obtain sourced accuracy and timing bounds
 for B at ≤0.00001 N m s. The precise current comparison likewise needs
 evidence at ≤0.1% of rated torque. Current was diagnostic only and did
 not contribute to the passing combination. Establish D2 health and
-timely delivery independently of A, then verify a tracking veto through
-collection. A rotor unit ten times more precise than A would also warrant
+timely delivery independently of A, then recheck tracking with the measured sensor limits. A rotor unit ten times more precise than A would also warrant
 reviewing which unit drives the limiter. Neither precision nor an
 independent delivery path has been established on hardware.
 
-**Complete X torque loss broke pointing.** On both paths all 64 seeds
-still recommended execution at 360 s with true error 72.045–72.069°.
-None settled. The supplied estimate tracked the actual orientation
-accurately. The shadow check evaluates knowledge and never compares that
-orientation to the requested reference. An independent angle check on the
-recorded estimate reproduced this failure. Test a reference-relative
-tracking veto, including uncertainty through collection, before using
-these recommendations. Every other run stayed within 0.05° at decision
-and through collection.
+**Complete X torque loss broke pointing.** Despite accurate estimates,
+true error reached 72.045–72.069° at 360 s. None settled. The original
+knowledge-only test recommended execution in every such case. The
+[tracking replay](#tracking-replay) deferred them all.
+
+### Tracking replay
+
+The [continuous envelope](observation.md#tracking-evidence) was registered
+before rerunning the grid. Require defer for both complete loss paths and
+unchanged recommendations otherwise. Require zero violations of the
+per-hold angle and speed bounds, even on deferred cases. Keep the original
+0.05° tolerance as a strict upper limit and all host budgets.
+
+| Cases at 360 s | Runs | Original execute | With tracking execute |
+| --- | ---: | ---: | ---: |
+| Drive gain zero | 128 | 128 | 0 |
+| Rotor gain zero | 128 | 128 | 0 |
+| All others, including both braking controls | 7,040 | 7,040 | 7,040 |
+
+All 256 changes were tracking deferrals. All 300 s outcomes remained
+defer. Both ten-second windows passed continuous containment on all 7,296
+runs, with zero executes outside the tolerance. The nine fixed selectors
+retained their outcomes. Every representative's tick inputs, control,
+monitor and navigation bytes matched the prior recording. Only the headers,
+plan frames and assessment bytes changed. The revised digest list covers
+the same 114 representatives.
+
+The first grid took 3.74 s, median recording 448 µs. The precise stress
+six-packet loss at braking on seed 57 took 17.804 ms, failing the 5 ms
+wall-time screen. Three complete repeats reproduced the outcomes with
+maxima 612, 773 and 579 µs. That same case took 444, 451 and 443 µs.
+The isolated overrun remains unexplained. No guaranteed deadline follows.
+
+On the same M1 Pro, Rust 1.101 release, three warmed ABBA repetitions
+compared the preceding and current formats. Each invocation contributed
+the median of five batches. Axial median walk time rose from 135.44
+(135.44–135.89) to 137.81 (137.47–138.14) ns/tick. Loaded stress control
+rose from 136.91 (136.90–137.02) to 137.98 (137.92–138.03).
+Full replay medians were 64.75 → 64.08 µs and 64.71 → 64.29 µs.
+An initial inlined composition measured 149.71 ns/tick on the axial walk.
+Keeping the two assessment calls out of the common path reduced this cost.
+Zero portable allocations. State stayed at 2,360 B and total caller
+storage fell from 7,016 to 6,096 B with borrowed admission.
+
+Each schedule replayed 456 jobs. One lane and shuffled pairs gave 263
+and 509 jobs/s locally, 365 and 415 on two peers. Job ETF bytes per four
+replicas were 699,184 and 349,594 locally, 699,264 and 349,634 on peers.
+Results used 229,492 bytes. Rust 1.91 and 1.100 debug and release matched
+all representative files. Emulated x86-64 Linux regenerated the same
+228 files and axial fixtures.
 
 ### Stops and coverage
 

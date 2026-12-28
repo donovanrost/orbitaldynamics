@@ -43,7 +43,8 @@ integer units and never round-trip through the ground trace.
   not_after), collection window [start, end), positive duration d,
   post-collection battery and free-space reserves, upper energy and data
   demands covering the entire collection, age limits by channel, maximum
-  clock width, pointing error bound and maximum drain and fill per second.
+  clock width, inclusive pointing knowledge ceiling, strict tracking ceiling
+  and maximum drain and fill per second.
   Pin profile and grant revision 1, the parameter revision and digest,
   and `tier_1_declared_activity_resource_state_trace` from
   `resource_state_trace.v1`. Require issuance ≤ not_before ≤ start.
@@ -56,7 +57,11 @@ integer units and never round-trip through the ground trace.
   per channel. Each has validity, sample and arrival tags with
   sample ≤ arrival ≤ lo. Numeric samples enclose battery remaining,
   recorder used and pointing knowledge error. The pointing upper bound
-  must cover the decision instant including drift. Discrete samples carry
+  must cover the decision instant including drift. The same sample carries
+  estimate-to-reference separation e, knowledge uncertainty k at least as
+  large as the sample error, true relative speed bound W (µdeg/s) and
+  speed growth bound A (µdeg/s²). Require reference coverage and valid
+  bounds from sample s through hi + d. Mark pointing unknown otherwise. Discrete samples carry
   mode, payload availability, lifecycle status and approval together,
   revocation floor, observe suppression and remaining timeline preconditions.
   Require discrete facts valid through hi or mark unknown. Ground
@@ -121,7 +126,10 @@ a malformed value. Preserve the failure on the delivery.
    `battery_shortfall` if max(0, battery low − drain) − energy < battery
    reserve. `recorder_shortfall` if capacity − min(capacity, used high +
    fill) − data < free reserve. `pointing_insufficient` if pointing high
-   exceeds the ceiling. Equality passes. Return reevaluate_not_after =
+   exceeds the knowledge ceiling. Equality passes there.
+   Finally defer with `tracking_insufficient` if the continuous tracking
+   envelope reaches or exceeds the grant ceiling. **Equality fails** for
+   this predicate. Return reevaluate_not_after =
    latest_start only for defer. At that instant a new assessment must still
    pass every check. One ns later it inhibits even if telemetry recovers.
 4. **Execute** with `ready` alone if all checks pass. The half-open
@@ -144,6 +152,27 @@ truth, ground rows, violations, manual gates and first mismatch separately
 on the ground. Retain full inputs there even when a bounded result carries
 only references.
 
+## Tracking through collection
+
+Separate knowledge from performance as in the [control performance
+guidance](https://ecss.nl/wp-content/uploads/2017/11/ECSS-Training-L2-E60-Control-engineering-Control-Performance-%282017-11%29.pdf).
+An accurate estimate can describe a spacecraft pointing far off target.
+At s the true rotation distance to the reference is at most e + k by the
+triangle inequality. Subsequent distance increases by at most the integrated
+relative speed. Bound that speed at elapsed time u by W + Au in SI time.
+For T = hi − s + d in ns, the latest possible end gives the largest bound
+over every possible start and every instant of collection, including gaps
+between samples. In microdegrees use
+
+    E = e + k + ceil(W T / 10⁹) + ceil(A T² / (2 × 10¹⁸))
+
+Require E below the ceiling. Overflow fails this check. The [recorded
+hold](../../orbital_bench/dev/observation.md#tracking-evidence) derives
+the evidence before collection. The ground gate instead compares the true
+supremum directly. In the excursion witness, alternate 49,900 ± 800t(1−t)
+on successive seconds with local t in [0,1]. Velocity is continuous.
+Every integer sample passes 50,000 while the first midpoint reaches 50,100.
+
 ## Why losing information cannot help
 
 Order inhibit < defer < execute. Fix an admitted envelope including grant,
@@ -156,7 +185,9 @@ failures remain latched outside the order.
 Each check caps permission. Increasing hi or decreasing lo can only worsen
 age, clock width and window containment. A smaller H can only lose lease
 coverage. Larger age increases or preserves rounded drift, reducing the
-battery lower bound and free-space lower bound. A larger pointing high
+battery lower bound and free-space lower bound. Larger e, k, W, A or T cannot decrease E.
+Every term is nonnegative and ceiling division is monotone. Increasing
+these inputs cannot recover from overflow. A larger knowledge bound
 cannot restore a pass. Unknown numerics cap at defer, the worst numeric
 outcome. Unknown discrete facts or clock cap at inhibit. Thus even if
 a specific reason disappears, its replacement cannot raise permission.
@@ -240,7 +271,8 @@ The count describes a delivery of the template grant, with count two
 representing competing bindings. Other slot labels inject precisely the
 indicated verification failure. Integrity false stays latched on deletion.
 
-Start the view from complete truth with singleton clock and numeric
+Exclude the true tracking supremum from the view. Default e, W and A
+to zero for an aligned stationary estimate. Start the remaining view from truth with singleton clock and numeric
 intervals, H = 150 s, valid samples taken and delivered one second before
 truth time. Apply view and sample-tag overrides independently. Arrival
 equals sample even after an override. Null denotes unknown. Approval is
@@ -260,7 +292,7 @@ live redelivers against the committed slot, and the two restart sequences
 restore an unconsumed prior after defer.
 
 [Fixture checks](../test/orbital/resources/shadow_observation_test.exs)
-covered 86 cases. Ground and shadow labels agreed in 57 (18 execute,
+originally covered 86 cases. Ground and shadow labels agreed in 57 (18 execute,
 9 defer, 30 inhibit). Against ground execute, 13 labels deferred and
 16 inhibited. All 29 differences had information gaps. None widened
 permission. All 39 declared widening pairs preserved the order. The
@@ -286,13 +318,14 @@ trial, operational change or increase in autonomy is authorized here.
 
 **Proceed with simulated shadow replay only.** The resources-owned
 [host contract and measurements](shadow_decision_contract.md) passed the
-screen. All 86 ordered masks, outcomes, applicable deadlines and proposed
+screen. All 100 ordered masks, outcomes, applicable deadlines and proposed
 slot changes matched. Two processes returned identical bytes. Recomputing
-the independent ground checks gave 57 agreements, 29 conservative differences
+the independent ground checks gave 66 agreements, 34 conservative differences
 and zero permissive differences. All 39 fixture pairs and one million
-generated admitted pairs preserved the order (793854 inhibit, 127245 defer
-and 78901 execute bases). No generated pair was discarded. Each of nine changes ran
-alone 100,000 times, with another 100,000 random masks. Bases varied
+generated admitted pairs preserved the order (794054 inhibit, 134929 defer
+and 71017 execute bases). No generated pair was discarded. Each of nine operators ran
+100,000 times plus 100,000 mixed masks. Independently widen each of
+e, W and A with probability one half per pair. Bases varied
 interval widths, sample freshness, lease coverage and discrete facts.
 The changes included shortening discrete validity and losing quality.
 
@@ -303,6 +336,5 @@ assessment. After commit a retry saw consumption even without exposure.
 Failed readback, ambiguity and rollback quarantined the slot. Missing time
 or lease inhibited reassessment. This verifies a serialized model only.
 
-Keep the independent safeguards above. Next compare recorded simulation
-inputs across standalone, local and two worker placements and test physical
-containment separately. No authority change, execution or target claim.
+Keep the independent safeguards above. The [wheel study](../../orbital_bench/dev/wheel_sensing.md#results-and-decision)
+checks containment and placement for one synthetic hold. No authority change, execution or target claim.
