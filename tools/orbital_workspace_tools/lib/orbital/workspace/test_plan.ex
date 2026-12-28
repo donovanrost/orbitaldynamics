@@ -5,13 +5,15 @@ defmodule Orbital.Workspace.TestPlan do
 
   ## Units
 
-  A unit is one Mix project with its own `mix test`: a library below `packages/` (`:package`),
+  A unit is the portable Cargo workspace or one Mix project with its own `mix test`: a library below `packages/` (`:package`),
   an application below `apps/` (`:app`) or the workspace tools project itself (`:tools`).
 
   ## Mapping changed files to units
 
   The first matching rule wins:
 
+    0. Portable sources and replay inputs select Cargo and their owner. Cargo manifests
+       and locks also select the tools audit. Root Cargo files select all portable owners.
     1. Workspace-wide files (`packages.exs`, `.tool-versions`, `.formatter.exs`, `mix.lock`
        at the root, `tools/gate`, `tools/test`) select every unit.
     2. Markdown files (`*.md`) select nothing, except the ones a test reads. That list is
@@ -23,7 +25,7 @@ defmodule Orbital.Workspace.TestPlan do
        `fixture_links/1`).
     4. `packages/<pkg>/**` selects `<pkg>`; `apps/<app>/**` selects `<app>`;
        `tools/orbital_workspace_tools/**` selects the tools project.
-    5. `tools/build_rust_nif` selects each project referencing it in `mix.exs`.
+    5. `tools/build_rust_nif` selects each project referencing it in `mix.exs` or `native/*/build`.
     6. Shared files in `tools/test_support/` select units that load them in `test/test_helper.exs`.
     7. Anything else (the root README, `.github/`, ...) selects
        nothing.
@@ -45,12 +47,18 @@ defmodule Orbital.Workspace.TestPlan do
     {"docs/", :orbital_dynamics}
   ]
 
+  @cargo_members %{"packages/orbital_attitude/native/control" => :orbital_attitude}
+  @cargo_inputs Map.merge(@cargo_members, %{
+                  "packages/orbital_attitude/test/fixtures/dynamics_baseline" => :orbital_attitude
+                })
+  def cargo_members, do: @cargo_members
+
   @tools_name :orbital_workspace_tools
 
-  @type unit :: %{dir: Path.t(), kind: :package | :app | :tools, edges: [map()]}
+  @type unit :: %{dir: Path.t(), kind: :package | :app | :tools | :cargo, edges: [map()]}
   @type entry :: %{
           name: atom(),
-          kind: :package | :app | :tools,
+          kind: :package | :app | :tools | :cargo,
           dir: Path.t(),
           reasons: [String.t()]
         }
@@ -62,13 +70,18 @@ defmodule Orbital.Workspace.TestPlan do
   @doc "Markdown files (or directory prefixes) that tests read, with the unit they select."
   def doc_readers, do: @doc_readers
 
-  @doc "The units of the workspace: the discovered projects plus the tools project."
+  @doc "The units of the workspace: the discovered projects, portable Cargo workspace and tools."
   @spec units(Path.t(), map()) :: %{atom() => unit()}
   def units(root, discovered) do
     tools_dir = Path.join(root, "tools/orbital_workspace_tools")
 
     units =
       Map.new(discovered, fn {name, info} -> {name, Map.take(info, [:dir, :kind, :edges])} end)
+
+    units =
+      if File.regular?(Path.join(root, "Cargo.toml")),
+        do: Map.put(units, :cargo, %{dir: root, kind: :cargo, edges: []}),
+        else: units
 
     if File.regular?(Path.join(tools_dir, "mix.exs")),
       do: Map.put(units, @tools_name, %{dir: tools_dir, kind: :tools, edges: []}),
@@ -104,9 +117,26 @@ defmodule Orbital.Workspace.TestPlan do
   def classify(file, units, links) do
     segments = Path.split(file)
 
+    audit =
+      if Path.basename(file) in ["Cargo.toml", "Cargo.lock", "mix.exs"],
+        do: [@tools_name],
+        else: []
+
+    owner =
+      Enum.find_value(@cargo_inputs, fn {path, name} ->
+        if String.starts_with?(file, path <> "/"), do: name
+      end)
+
     cond do
+      file in ["Cargo.toml", "Cargo.lock"] ->
+        units_for(units, [:cargo, @tools_name | Map.values(@cargo_members)], "workspace #{file}")
+
+      owner ->
+        units_for(units, [:cargo, owner | audit], "portable input #{file}")
+
       file == "tools/build_rust_nif" ->
-        units_for(units, readers(units, "mix.exs", file), "shared Rust NIF build")
+        callers = readers(units, "mix.exs", file) ++ readers(units, "native/*/build", file)
+        units_for(units, callers, "shared Rust NIF build")
 
       match?(["tools", "test_support", _ | _], segments) ->
         units_for(
@@ -131,14 +161,17 @@ defmodule Orbital.Workspace.TestPlan do
 
       match?(["packages", _pkg, _ | _], segments) ->
         ["packages", pkg | _] = segments
-        units_for(units, [String.to_atom(pkg)], "changed #{file}")
+        units_for(units, [String.to_atom(pkg) | audit], "changed #{file}")
 
       match?(["apps", _app, _ | _], segments) ->
         ["apps", app | _] = segments
-        units_for(units, [String.to_atom(app)], "changed #{file}")
+        units_for(units, [String.to_atom(app) | audit], "changed #{file}")
 
       match?(["tools", "orbital_workspace_tools", _ | _], segments) ->
         units_for(units, [@tools_name], "changed #{file}")
+
+      audit != [] ->
+        units_for(units, audit, "audit #{file}")
 
       true ->
         {:ignored, "no tests depend on it"}
@@ -147,7 +180,8 @@ defmodule Orbital.Workspace.TestPlan do
 
   defp readers(units, path, file) do
     for {name, unit} <- units,
-        {:ok, source} <- [File.read(Path.join(unit.dir, path))],
+        source_path <- Path.wildcard(Path.join(unit.dir, path)),
+        {:ok, source} <- [File.read(source_path)],
         String.contains?(source, file),
         do: name
   end
@@ -162,7 +196,7 @@ defmodule Orbital.Workspace.TestPlan do
   defp units_for(units, names, reason) do
     case Enum.filter(names, &Map.has_key?(units, &1)) do
       [] -> {:ignored, "not an existing project (#{reason})"}
-      existing -> {:units, Enum.sort(existing), reason}
+      existing -> {:units, existing |> Enum.uniq() |> Enum.sort(), reason}
     end
   end
 
@@ -171,7 +205,7 @@ defmodule Orbital.Workspace.TestPlan do
 
   Options: `dependents: false` skips the expansion to dependents. `links:` overrides the
   detected fixture links. Returns `%{entries: [entry], ignored: [{file, why}]}`; entries are
-  libraries in dependency order, then applications, then the tools project.
+  Cargo first, libraries in dependency order, then applications and tools.
   """
   @spec select(Path.t(), map(), source(), keyword()) :: %{entries: [entry()], ignored: [tuple()]}
   def select(root, discovered, source, opts \\ []) do
@@ -190,7 +224,8 @@ defmodule Orbital.Workspace.TestPlan do
       for {name, %{kind: kind}} <- Enum.sort(units), kind in [:app, :tools], do: name
 
     entries =
-      for name <- libraries ++ others,
+      for name <- [:cargo] ++ libraries ++ others,
+          Map.has_key?(units, name),
           reasons = reasons(name, units, roots, dependents),
           reasons != [] do
         %{name: name, kind: units[name].kind, dir: units[name].dir, reasons: reasons}
@@ -207,6 +242,12 @@ defmodule Orbital.Workspace.TestPlan do
       for name <- names, resolved <- [resolve_name!(name, units)], into: %{} do
         {resolved, ["named on the command line"]}
       end
+
+    roots =
+      if Map.has_key?(units, :cargo) and
+           Enum.any?(Map.values(@cargo_members), &Map.has_key?(roots, &1)),
+         do: Map.put(roots, :cargo, ["portable owner named on the command line"]),
+         else: roots
 
     {roots, []}
   end

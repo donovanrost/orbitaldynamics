@@ -3,7 +3,7 @@ defmodule Mix.Tasks.Orbital.Test do
 
   alias Orbital.Workspace.{Gate, Repo, TestPlan, TestRunner}
 
-  @shortdoc "Runs `mix test` only in the projects a change affects"
+  @shortdoc "Runs Mix and Cargo tests only in the projects a change affects"
 
   @moduledoc """
   Runs the tests relevant to a change, with one command. Normally run through `tools/test`,
@@ -27,6 +27,9 @@ defmodule Mix.Tasks.Orbital.Test do
 
   Files map to projects as follows (the first rule that matches wins):
 
+    * portable members, their replay inputs and root Cargo files select Cargo and the
+      owning package. Manifests and locks also select the tools audit. Naming attitude
+      includes Cargo. The shared NIF helper selects Mix and optional build script callers;
     * workspace-wide files (`packages.exs`, `.tool-versions`, `.formatter.exs` and `mix.lock`
       at the root, `tools/gate`, `tools/test`) select everything;
     * `*.md` files select nothing, except the ones a test reads: the `orbital_dynamics`
@@ -46,7 +49,7 @@ defmodule Mix.Tasks.Orbital.Test do
 
   ## Running
 
-  `mix test` runs in each selected project, `--jobs` at a time (default 2; some suites need
+  Cargo runs locked and offline, ignoring Mix arguments. Mix runs `mix test`, `--jobs` at a time (default 2; some suites need
   more than 1 GB). Each project's output is written to a log file (the directory is printed).
   A line is printed per finished project, a failing project's log tail is shown, and a summary
   table closes the run. The exit status is non-zero if any project failed.
@@ -97,10 +100,12 @@ defmodule Mix.Tasks.Orbital.Test do
         Mix.shell().info("No tests selected.")
 
       opts[:dry_run] ->
-        Mix.shell().info(
-          "Would run: mix test#{pass_suffix(pass_through)} in #{length(selection.entries)} project(s), " <>
-            "#{jobs} at a time."
-        )
+        for {{cmd, args}, entries} <-
+              Enum.group_by(selection.entries, &TestRunner.command(&1, pass_through)) do
+          Mix.shell().info(
+            "Would run: #{cmd} #{Enum.join(args, " ")} in #{length(entries)} project(s), #{jobs} at a time."
+          )
+        end
 
       true ->
         results = TestRunner.run(selection.entries, jobs: jobs, args: pass_through)
@@ -116,9 +121,6 @@ defmodule Mix.Tasks.Orbital.Test do
       {own, ["--" | rest]} -> {own, rest}
     end
   end
-
-  defp pass_suffix([]), do: ""
-  defp pass_suffix(args), do: " " <> Enum.join(args, " ")
 
   defp source(root, names, opts) do
     cond do

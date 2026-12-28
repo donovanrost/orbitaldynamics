@@ -1,6 +1,6 @@
 defmodule Orbital.Workspace.TestRunner do
   @moduledoc """
-  Runs `mix test` in the selected projects with bounded concurrency (`mix orbital.test`).
+  Runs Mix and Cargo tests with bounded concurrency (`mix orbital.test`).
 
   Each project's output goes to its own log file. The caller sees one line per finished
   project, then a summary table; a failing project's log tail is printed when it finishes.
@@ -30,7 +30,7 @@ defmodule Orbital.Workspace.TestRunner do
   def run(entries, opts \\ []) do
     jobs = max(Keyword.get(opts, :jobs, 2), 1)
     args = Keyword.get(opts, :args, [])
-    runner = Keyword.get(opts, :runner, &run_mix_test/3)
+    runner = Keyword.get(opts, :runner, &run_test/3)
     emit = Keyword.get(opts, :emit, &default_emit/1)
     log_dir = Keyword.get_lazy(opts, :log_dir, &default_log_dir/0)
     File.mkdir_p!(log_dir)
@@ -64,17 +64,20 @@ defmodule Orbital.Workspace.TestRunner do
     Path.join(System.tmp_dir!(), "orbital_test_#{System.pid()}")
   end
 
-  @doc "Runs `mix test ARGS` in the entry's directory, writing all output to `log`."
-  @spec run_mix_test(map(), [String.t()], Path.t()) :: non_neg_integer()
-  def run_mix_test(%{dir: dir}, args, log) do
-    case System.find_executable("mix") do
+  def command(%{kind: :cargo}, _args), do: {"cargo", ~w(test --locked --offline)}
+  def command(_, args), do: {"mix", ["test" | args]}
+
+  def run_test(%{dir: dir} = entry, args, log) do
+    {cmd, argv} = command(entry, args)
+
+    case System.find_executable(cmd) do
       nil ->
-        File.write!(log, "mix not found on PATH\n")
+        File.write!(log, "#{cmd} not found on PATH\n")
         127
 
-      mix ->
+      executable ->
         {_out, status} =
-          System.cmd(mix, ["test" | args],
+          System.cmd(executable, argv,
             cd: dir,
             into: File.stream!(log),
             stderr_to_stdout: true,

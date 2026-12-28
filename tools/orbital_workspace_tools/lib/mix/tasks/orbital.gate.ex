@@ -16,6 +16,7 @@ defmodule Mix.Tasks.Orbital.Gate do
       tools/gate --affected                      # packages changed since the merge-base with main
       tools/gate --affected --base origin/main   # ... with another ref
 
+  The portable workspace runs rustfmt, Clippy and rustdoc when selected.
   For each selected package, in dependency order, it runs
 
     1. `mix compile --force --warnings-as-errors`
@@ -66,7 +67,7 @@ defmodule Mix.Tasks.Orbital.Gate do
     discovered = Gate.discover(root)
     dependents = Keyword.get(opts, :dependents, true)
 
-    selected =
+    {selected, cargo?} =
       if opts[:affected] do
         changes = TestPlan.changed_files(root, Keyword.get(opts, :base, "main"))
         Orbital.Workspace.SchemaGate.run!(root, changes, opts[:dry_run])
@@ -79,18 +80,22 @@ defmodule Mix.Tasks.Orbital.Gate do
         selection =
           TestPlan.select(root, discovered, {:files, changes.files}, dependents: dependents)
 
-        for %{kind: :package, name: name} <- selection.entries, do: name
+        {for(%{kind: :package, name: name} <- selection.entries, do: name),
+         Enum.any?(selection.entries, &(&1.kind == :cargo))}
       else
-        Gate.select(discovered, names, dependents: dependents)
+        named = Gate.select(discovered, names, dependents: false)
+
+        {Gate.select(discovered, named, dependents: dependents),
+         Enum.any?(named, &(&1 in Map.values(TestPlan.cargo_members())))}
       end
 
-    steps = Gate.plan(root, discovered, selected)
+    steps = Gate.plan(root, discovered, selected, cargo: cargo?)
 
     Mix.shell().info("Gate packages (dependency order): #{Enum.join(selected, ", ")}")
 
     if opts[:dry_run] do
       Enum.each(steps, fn step ->
-        Mix.shell().info("  #{step.label}: mix #{Enum.join(step.args, " ")}")
+        Mix.shell().info("  #{step.label}: #{step.cmd} #{Enum.join(step.args, " ")}")
       end)
     else
       Orbital.Workspace.IdentityAudit.check!(root)

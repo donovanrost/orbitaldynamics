@@ -89,8 +89,8 @@ defmodule Orbital.Workspace.TestRunnerTest do
     """)
 
     log = Path.join(dir, "proj.log")
-    assert TestRunner.run_mix_test(%{dir: project}, ["--exclude", "test"], log) == 0
-    assert TestRunner.run_mix_test(%{dir: project}, [], log) == 2
+    assert TestRunner.run_test(%{dir: project}, ["--exclude", "test"], log) == 0
+    assert TestRunner.run_test(%{dir: project}, [], log) == 2
     assert File.read!(log) =~ "Failed: 1 test"
   end
 

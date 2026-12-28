@@ -120,7 +120,21 @@ defmodule Orbital.Workspace.Gate do
         []
       end
 
-    package_steps ++ workspace_step
+    cargo_steps =
+      if opts[:cargo] do
+        for {label, args} <- [
+              {"format", ~w(fmt --check)},
+              {"clippy", ~w(clippy --all-targets --locked --offline -- -D warnings)},
+              {"doc", ~w(doc --no-deps --locked --offline)}
+            ] do
+          env = if label == "doc", do: [{"RUSTDOCFLAGS", "-D warnings"}], else: []
+          %{label: "cargo: #{label}", dir: root, cmd: "cargo", args: args, env: env}
+        end
+      else
+        []
+      end
+
+    cargo_steps ++ package_steps ++ workspace_step
   end
 
   @doc """
@@ -143,7 +157,7 @@ defmodule Orbital.Workspace.Gate do
 
   @doc "Runs one step as an OS process in its directory, streaming its output."
   @spec run_step(step()) :: non_neg_integer()
-  def run_step(%{label: label, dir: dir, cmd: cmd, args: args}) do
+  def run_step(%{label: label, dir: dir, cmd: cmd, args: args} = step) do
     IO.puts("\n==> #{label}  (#{cmd} #{Enum.join(args, " ")} in #{dir})")
 
     case System.find_executable(cmd) do
@@ -157,12 +171,14 @@ defmodule Orbital.Workspace.Gate do
             cd: dir,
             into: IO.stream(:stdio, :line),
             stderr_to_stdout: true,
-            env: [
-              {"MIX_ENV", nil},
-              {"MIX_EXS", nil},
-              {"MIX_BUILD_PATH", nil},
-              {"MIX_DEPS_PATH", nil}
-            ]
+            env:
+              Map.get(step, :env, []) ++
+                [
+                  {"MIX_ENV", nil},
+                  {"MIX_EXS", nil},
+                  {"MIX_BUILD_PATH", nil},
+                  {"MIX_DEPS_PATH", nil}
+                ]
           )
 
         status
