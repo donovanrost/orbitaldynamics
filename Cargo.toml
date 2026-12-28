@@ -27,3 +27,7 @@ exclude = [
     "packages/orbital_reflector/native/illumination",
     "packages/orbital_sgp4/native/sgp4",
 ]
+
+# Keep the million-pair widening check in ordinary offline tests.
+[profile.test.package.orbital_resources_shadow_observation]
+opt-level = 2

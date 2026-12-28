@@ -131,6 +131,8 @@ defmodule Orbital.Resources.ShadowHostTest do
     Port.close(port)
   end
 
+  defp ns(ticks), do: System.convert_time_unit(ticks, :native, :nanosecond)
+
   defp time(port, rows) do
     cases = rows |> Stream.cycle() |> Enum.take(1000)
     for c <- rows, do: compare(port, c)
@@ -141,7 +143,7 @@ defmodule Orbital.Resources.ShadowHostTest do
         System.monotonic_time() - t
       end
 
-    IO.inspect(Enum.at(Enum.sort(overhead), 499), label: "timer median native")
+    IO.inspect(ns(Enum.at(Enum.sort(overhead), 499)), label: "timer median ns")
 
     for _ <- 1..5 do
       t = System.monotonic_time()
@@ -156,8 +158,8 @@ defmodule Orbital.Resources.ShadowHostTest do
       dt = System.convert_time_unit(System.monotonic_time() - t, :native, :nanosecond)
       sorted = Enum.sort(samples)
 
-      IO.inspect({1.0e12 / dt, Enum.at(sorted, 499), List.last(sorted)},
-        label: "comparisons/s, median and max native"
+      IO.inspect({1.0e12 / dt, ns(Enum.at(sorted, 499)), ns(List.last(sorted))},
+        label: "comparisons/s, median and max ns"
       )
 
       assert dt <= 10_000_000_000

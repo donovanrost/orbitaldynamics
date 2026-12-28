@@ -41,7 +41,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 
 | Owner | Directory | Build | Rust | Profile | Local dependencies |
 | --- | --- | --- | --- | --- | --- |
-| resources | shadow_observation | Member | 1.91 | default | — |
+| resources | shadow_observation | Member | 1.91 | default (test opt-level 2) | — |
 | estimation | navigation | Member | 1.91 | default | — |
 | attitude | control | Member | 1.91 | default | — |
 | attitude | control_target | Harness | — | target | control (build and runtime) |

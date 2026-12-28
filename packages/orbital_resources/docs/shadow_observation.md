@@ -290,8 +290,11 @@ screen. All 86 ordered masks, outcomes, applicable deadlines and proposed
 slot changes matched. Two processes returned identical bytes. Recomputing
 the independent ground checks gave 57 agreements, 29 conservative differences
 and zero permissive differences. All 39 fixture pairs and one million
-generated admitted pairs preserved the order (199395 inhibit, 399601 defer
-and 401004 execute bases). No generated pair was discarded.
+generated admitted pairs preserved the order (793854 inhibit, 127245 defer
+and 78901 execute bases). No generated pair was discarded. Each of nine changes ran
+alone 100,000 times, with another 100,000 random masks. Bases varied
+interval widths, sample freshness, lease coverage and discrete facts.
+The changes included shortening discrete validity and losing quality.
 
 The [history tests](../native/shadow_observation/tests/replay.rs) replayed
 the four sequences and 10,000 seeded twelve-attempt histories. No duplicate

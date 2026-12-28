@@ -186,25 +186,50 @@ fn widening() {
     let mut rng = SplitMix(SEED);
     let nominal = frame("nominal");
     let mut counts = [0; 3];
+    let mut operators = [0; 9];
     for index in 0..1_000_000 {
         let mut a = nominal;
         let battery = 25_000 + rng.next() % 40_000;
         let used = 40_000_000 + rng.next() % 40_000_000;
         let angle = rng.next() % 130;
-        for (i, x) in [battery, used, angle].into_iter().enumerate() {
-            put(&mut a, 696 + 32 * i, x);
-            put(&mut a, 960 + 8 * i, x);
+        let hi = NOW + 1 + rng.next() % 1000;
+        let horizon = hi + 3 - rng.next() % 5;
+        put(&mut a, 512, hi);
+        put(&mut a, 520, horizon);
+        for (i, (lo, high)) in [
+            (battery, battery + 1 + rng.next() % 5000),
+            (used - 1 - rng.next() % 100_000, used),
+            (angle / 2, angle),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            put(&mut a, 696 + 32 * i, lo);
+            put(&mut a, 960 + 8 * i, high);
         }
         put(&mut a, 424, rng.next() % 1000);
         put(&mut a, 496, rng.next() % 100_000);
-        if rng.next().is_multiple_of(5) {
-            put(&mut a, 792, 0);
+        // Sample both sides of freshness while retaining many fully fresh bases.
+        for i in 0..9 {
+            let age = match rng.next() % 12 {
+                0 => 2_000_000_001,
+                1 => 2_000_000_000,
+                _ => 1_000_000_000 + rng.next() % 1_000_000_000,
+            };
+            put(&mut a, 672 + 32 * i, hi - age);
+            put(&mut a, 680 + 32 * i, hi - age);
+        }
+        for (i, alternatives) in [2, 2, 4, 10, 2, 3].into_iter().enumerate() {
+            if rng.next().is_multiple_of(6) {
+                put(&mut a, 792 + 32 * i, rng.next() % alternatives);
+            }
         }
         let mut b = a;
-        let mask = if index % 8 == 7 {
-            1 + rng.next() % 127
+        let mask = if index % 10 == 9 {
+            1 + rng.next() % 511
         } else {
-            1 << (index % 8)
+            operators[index % 10] += 1;
+            1 << (index % 10)
         };
         if mask & 1 != 0 {
             put(&mut b, 696, rng.next() % battery);
@@ -214,24 +239,33 @@ fn widening() {
             put(&mut b, 976, angle + 1 + rng.next() % 100);
         }
         if mask & 4 != 0 {
+            let offset = 672 + 32 * (rng.next() % 9) as usize;
             put(
                 &mut b,
-                672 + 32 * (rng.next() % 9) as usize,
-                NOW - 1_000_000_001 - rng.next() % 2_000_000_000,
+                offset,
+                hi - 2_000_000_002 - rng.next() % 1_000_000_000,
             );
         }
         if mask & 8 != 0 {
             put(&mut b, 504, NOW - 1 - rng.next() % 600);
-            put(&mut b, 512, NOW + 1 + rng.next() % 600);
+            put(&mut b, 512, hi + 1 + rng.next() % 600);
         }
         if mask & 16 != 0 {
-            put(&mut b, 520, NOW - 500 + rng.next() % 1000);
+            put(&mut b, 520, horizon - 1 - rng.next() % 5);
         }
         if mask & 32 != 0 {
             b[984 + (rng.next() % 9) as usize] = 0;
         }
         if mask & 64 != 0 {
             b[307] = 0;
+        }
+        if mask & 128 != 0 {
+            let discrete = 3 + (rng.next() % 6) as usize;
+            put(&mut b, 688 + 32 * discrete, hi - 1);
+        }
+        if mask & 256 != 0 {
+            let quality = &mut b[984 + (rng.next() % 9) as usize];
+            *quality = (*quality).min(1);
         }
         let (x, y) = (run(&a), run(&b));
         counts[x.outcome as usize] += 1;
@@ -240,6 +274,7 @@ fn widening() {
             "seed {SEED} pair {index}: {a:?} -> {b:?}, {x:?} -> {y:?}"
         );
     }
+    assert_eq!(operators, [100_000; 9]);
     assert!(counts.iter().all(|&n| n > 0));
     println!("admitted pairs by base rank {counts:?}");
 }
