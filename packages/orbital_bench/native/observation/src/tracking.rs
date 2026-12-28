@@ -32,6 +32,9 @@ pub struct Envelope {
 
 impl Envelope {
     pub fn initial<S: nav::Sqrt>(t: &Tick) -> Option<Self> {
+        Self::start::<S>(t, 10)
+    }
+    fn start<S: nav::Sqrt>(t: &Tick, r: u64) -> Option<Self> {
         if !fixed(&t.reference)
             || t.bound_udeg < 50
             || t.attitude.sample.0 != t.now
@@ -46,14 +49,17 @@ impl Envelope {
         let error = microdegrees(ratio.min(4.))?.min(180_000_000);
         Some(Self {
             angle: error.checked_add(t.bound_udeg)?,
-            speed: microdegrees(norm::<S>(t.estimate.body_rate))?.checked_add(10)?,
+            speed: microdegrees(norm::<S>(t.estimate.body_rate))?.checked_add(r)?,
         })
     }
 
     /// Enclose one held command. The gyroscopic plant term does no work.
     pub fn advance(&mut self) -> Option<u64> {
-        let pose = self.angle.checked_add(50)?.div_ceil(100);
-        let rate = self.speed.checked_add(10)?.checked_mul(26)?.div_ceil(100);
+        self.hold(50, 10)
+    }
+    fn hold(&mut self, k: u64, r: u64) -> Option<u64> {
+        let pose = self.angle.checked_add(k)?.div_ceil(100);
+        let rate = self.speed.checked_add(r)?.checked_mul(26)?.div_ceil(100);
         let growth = pose + rate + 1;
         self.angle = self
             .angle
@@ -64,7 +70,12 @@ impl Envelope {
     }
 }
 
-pub(super) fn evidence<S: nav::Sqrt>(t: &Tick, hi: u64, duration: u64) -> Option<[u64; 3]> {
+pub(super) fn evidence<S: nav::Sqrt>(
+    t: &Tick,
+    hi: u64,
+    duration: u64,
+    forecast: Option<&super::candidate::Forecast>,
+) -> Option<[u64; 3]> {
     let holds = hi
         .checked_add(duration)?
         .checked_sub(t.now)?
@@ -72,12 +83,19 @@ pub(super) fn evidence<S: nav::Sqrt>(t: &Tick, hi: u64, duration: u64) -> Option
     if !(1..=11).contains(&holds) {
         return None;
     }
-    let mut bound = Envelope::initial::<S>(t)?;
+    if forecast.is_some() && (hi != t.now || duration != 10 * SECOND) {
+        return None;
+    }
+    let r = forecast.map_or(10, |f| f.rate);
+    let mut bound = Envelope::start::<S>(t, r)?;
     let error = bound.angle - t.bound_udeg;
     let speed = bound.speed;
     let mut growth = 0;
-    for _ in 0..holds {
-        growth = bound.advance()?;
+    for j in 0..holds {
+        let k = forecast.map_or(50, |f| {
+            f.drift[j as usize].max(15000 + super::candidate::ALLOWANCE)
+        });
+        growth = bound.hold(k, r)?;
     }
     Some([error, speed, growth])
 }

@@ -50,6 +50,9 @@ impl PairMonitor {
         if h.last.is_some_and(|t| now.checked_sub(t) != Some(T)) {
             *h = History::default();
         }
+        if p.end?.sample != second.end?.sample || (now > 0 && p.mid?.sample != second.mid?.sample) {
+            return None;
+        }
         let end = reading(p.end, now, 0, cfg.latency)?;
         let mid = if now > 0 {
             Some(reading(p.mid, now, T / 2, cfg.latency)?)

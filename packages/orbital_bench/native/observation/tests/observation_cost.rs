@@ -63,7 +63,26 @@ fn main() {
             &Tape::decode(black_box(input), Case::Nominal).unwrap(),
         ));
     };
+    let sensors = Sensors::decode(include_bytes!("../fixtures/nominal-pair-input.bin")).unwrap();
+    let candidate = || {
+        black_box(&sensors)
+            .walk(|s| {
+                black_box(s);
+            })
+            .unwrap()
+    };
+    let state = size_of::<control::estimator::Filter<Host>>()
+        + size_of::<control::estimator::monitor::PairMonitor>();
+    let total = size_of::<candidate::Candidate<Host>>()
+        + size_of::<candidate::Inbox>()
+        + size_of::<candidate::Sample>()
+        + size_of::<nav::Fix>()
+        + 2 * size_of::<shadow::Frame>()
+        + size_of::<shadow::Prepared>();
+    println!("estimator and pair {state} B, inclusive {total} B");
+    assert!(state <= 1536 && total <= 16384);
     let before = CALLS.load(Relaxed);
+    candidate();
     steps();
     assert_eq!(CALLS.load(Relaxed), before);
     println!(
@@ -73,10 +92,17 @@ fn main() {
     if !cfg!(debug_assertions) && std::env::var_os("OBSERVATION_TIME").is_some() {
         for _ in 0..100 {
             steps();
+            candidate();
             full()
         }
-        for _ in 0..5 {
-            let ns = median(steps);
+        for round in 0..7 {
+            let (ns, measured) = if round % 2 == 0 {
+                (median(steps), median(candidate))
+            } else {
+                let c = median(candidate);
+                (median(steps), c)
+            };
+            println!("paired {:.2} ns/tick", measured as f64 / 371.);
             let complete = median(full);
             println!(
                 "steps {ns} ns, {:.2} ns/tick, decode through encode {complete} ns",

@@ -2,6 +2,7 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+pub mod candidate;
 pub mod monitor;
 pub mod tracking;
 use control::{Config, Wheel};
@@ -183,13 +184,28 @@ impl<S: nav::Sqrt> Observation<S> {
         fix: Option<&nav::Fix>,
         request: Option<&mut shadow::Frame>,
     ) -> Result<Output, IntegrationError> {
+        self.advance(t, fix, request, None)
+    }
+    #[inline]
+    fn advance(
+        &mut self,
+        t: &Tick,
+        fix: Option<&nav::Fix>,
+        request: Option<&mut shadow::Frame>,
+        forecast: Option<&candidate::Forecast>,
+    ) -> Result<Output, IntegrationError> {
         use IntegrationError::*;
         let k = self.next;
         if k > END
             || t.now != k as u64 * SECOND
             || t.attitude.sample.0 > t.arrival
             || t.arrival > t.now
-            || t.attitude.source != Source::ReferenceStandIn
+            || t.attitude.source
+                != if forecast.is_some() {
+                    Source::RecordedEstimate
+                } else {
+                    Source::ReferenceStandIn
+                }
             || (!k.is_multiple_of(60) || k == 0) && fix.is_some()
         {
             return Err(Time);
@@ -299,7 +315,7 @@ impl<S: nav::Sqrt> Observation<S> {
         delivery.remaining = self.remaining;
         let assessment = if let Some(frame) = request {
             let orbit = self.epoch.map(self.orbit.tag()).ok_or(EpochRange)?;
-            let coverage = compose::<S>(frame, t, mode, orbit)?;
+            let coverage = compose::<S>(frame, t, mode, orbit, forecast)?;
             Some((coverage, shadow::decide(&shadow::prepare(frame))))
         } else {
             None
@@ -325,6 +341,7 @@ fn compose<S: nav::Sqrt>(
     t: &Tick,
     mode: Mode,
     orbit: TagV1<Scenario>,
+    forecast: Option<&candidate::Forecast>,
 ) -> Result<Coverage, IntegrationError> {
     let word = |at: usize| u64::from_le_bytes(f[at..at + 8].try_into().unwrap());
     let (lo, hi, through) = (
@@ -335,7 +352,7 @@ fn compose<S: nav::Sqrt>(
     if lo.0 != t.now || hi < lo {
         return Err(IntegrationError::Time);
     }
-    let evidence = tracking::evidence::<S>(t, hi.0, word(shadow::layout::DURATION));
+    let evidence = tracking::evidence::<S>(t, hi.0, word(shadow::layout::DURATION), forecast);
     let [error, speed, growth] = evidence.unwrap_or_default();
     for (at, x) in [
         (shadow::layout::SPEED, speed),
@@ -425,7 +442,7 @@ mod tests {
                         ..tag
                     };
                     let mut out = frame;
-                    compose::<Host>(&mut out, &t, Mode::Active, orbit).unwrap();
+                    compose::<Host>(&mut out, &t, Mode::Active, orbit, None).unwrap();
                     assert_eq!(
                         out[QUALITY + 8],
                         if end < now && quality == 2 {

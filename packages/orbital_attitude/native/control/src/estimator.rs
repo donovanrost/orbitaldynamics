@@ -375,3 +375,43 @@ fn numerical_fault_invalidates_and_discards_the_prior() {
     assert!(!out.message.valid);
     assert_eq!(f.current().p, State::default().p);
 }
+
+#[test]
+fn design_and_rotation_guards() {
+    for bad in [0., -1., f64::NAN, f64::INFINITY] {
+        assert!(Config::new([bad; 3], RATE, 0., 0).is_none());
+        assert!(Config::new([ANGLE; 3], bad, 0., 0).is_none());
+    }
+    assert!(Config::new([ANGLE; 3], RATE, -1., 0).is_none());
+    assert!(Config::new([ANGLE; 3], RATE, 0., T / 2).is_none());
+    struct Host;
+    impl Sqrt for Host {
+        fn sqrt(x: f64) -> f64 {
+            x.sqrt()
+        }
+    }
+    let mut f = Filter::<Host> {
+        fused: Some(0),
+        last: Some(0),
+        ..Default::default()
+    };
+    f.slots[0].state.bias = [0.26, 0., 0.];
+    let end = Message {
+        sample: T,
+        arrival: T,
+        valid: true,
+        value: [0.; 3],
+    };
+    let out = f.tick(Packet {
+        now: T,
+        mid: Some(Message {
+            sample: T / 2,
+            ..end
+        }),
+        end: Some(end),
+        tracker: None,
+    });
+    assert_eq!(out.event, Event::Numerical);
+    assert!(!out.message.valid);
+    assert_eq!(f.fused(), None);
+}

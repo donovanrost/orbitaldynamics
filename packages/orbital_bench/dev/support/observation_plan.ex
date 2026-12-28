@@ -51,6 +51,26 @@ defmodule Orbital.Bench.ObservationPlan do
     }
   end
 
+  def candidate(second) do
+    base = row(second)
+    table = Map.merge(base["params"], %{"pointing" => 15_000, "digest" => "estimate-table"})
+
+    grant =
+      Map.merge(base["grant"], %{
+        "pointing" => 15_000,
+        "id" => "estimate",
+        "digest" => "estimate-grant",
+        "table" => table["digest"]
+      })
+
+    %{base | "grant" => grant, "params" => table}
+  end
+
+  def candidate_bytes do
+    <<gps(0)::little-signed-64, ShadowFrame.encode(candidate(300))::binary,
+      ShadowFrame.encode(candidate(360))::binary>>
+  end
+
   def bytes do
     <<gps(0)::little-signed-64, ShadowFrame.encode(row(300))::binary,
       ShadowFrame.encode(row(360))::binary>>

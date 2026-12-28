@@ -1,6 +1,7 @@
 //! Private closed-loop recorder. No simulator code or truth in the replay executable.
 #![cfg_attr(not(feature = "recording-latency"), forbid(unsafe_code))]
 #![deny(unsafe_code)]
+mod experiment;
 #[cfg(feature = "recording-latency")]
 #[allow(unsafe_code)]
 mod measurement;
@@ -516,6 +517,9 @@ fn main() {
     #[cfg(feature = "recording-latency")]
     if arg == "counters" {
         return measurement::check();
+    }
+    if arg == "estimate" {
+        return experiment::grid();
     }
     if arg == "approach" {
         study::approach();

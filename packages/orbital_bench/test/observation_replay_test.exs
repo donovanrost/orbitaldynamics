@@ -21,6 +21,12 @@ defmodule Orbital.Bench.ObservationReplayTest do
   end
 
   test "the offline GPS plan and recorded inputs agree" do
+    candidate = ObservationPlan.candidate_bytes()
+
+    if System.get_env("UPDATE_CANDIDATE") == "1",
+      do: File.write!(Replay.fixture("candidate_plan"), candidate)
+
+    assert candidate == Replay.read("candidate_plan")
     plan = ObservationPlan.bytes()
 
     if System.get_env("UPDATE_OBSERVATION_PLAN") == "1",
@@ -257,11 +263,36 @@ defmodule Orbital.Bench.ObservationReplayTest do
     end
   end
 
+  defp candidates(pools) do
+    for scenario <- ~w(nominal step), arm <- ~w(single pair) do
+      id = "#{scenario}-#{arm}"
+      input = Replay.read(id <> "-input")
+      expected = Replay.read(id <> "-output")
+      assert Replay.standalone("nominal", Replay.fixture(id <> "-input")) == expected
+      report = Replay.recorded(pools, input, expected, lanes: 1, chunk: 1)
+      assert report.status == :complete
+      assert MapSet.new(report.rows, & &1.worker) == MapSet.new(pools, &node/1)
+      digest = Replay.digest(expected)
+      assert Enum.all?(report.rows, &(&1.digest == digest))
+    end
+  end
+
+  test "complete candidate facts isolate the two attitude checks" do
+    for {second, expected} <- [{300, "defer"}, {360, "execute"}] do
+      row = ObservationPlan.candidate(second)
+      assert ShadowStudy.ground(row) == expected
+      assert ShadowStudy.ground(put_in(row, ["truth", "tracking"], 50_000)) == "defer"
+      assert row["grant"]["pointing"] == 15_000
+      assert row["params"]["pointing"] == 15_000
+    end
+  end
+
   defp placement(kind, dir) do
     selectors = Replay.cases()
     expected = Map.new(Enum.uniq(selectors), fn s -> {s, Replay.digest(Replay.standalone(s))} end)
 
     AttitudeBaseline.with_workers(kind, fn pools ->
+      candidates(pools)
       recordings(pools, dir, kind)
 
       for opts <- [[lanes: 1, chunk: 1], [lanes: 2, chunk: 2, order: {:shuffle, 42}]] do

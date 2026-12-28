@@ -56,7 +56,7 @@ pub struct Tape {
     pub precision: Precision,
     pub epoch: ScenarioEpoch,
     pub prior: nav::Prior,
-    pub fixes: [Option<nav::Fix>; 6],
+    fixes: [Option<(i64, [f64; 6])>; 6],
     pub frames: [shadow::Frame; 2],
     pub ticks: Vec<Tick>,
 }
@@ -99,36 +99,9 @@ impl Tape {
     pub fn decode(r: &[u8], case: Case) -> io::Result<Self> {
         Self::decode_into(r, case, Vec::new())
     }
-    pub fn decode_into(mut r: &[u8], case: Case, mut ticks: Vec<Tick>) -> io::Result<Self> {
-        r = r.strip_prefix(HEADER).ok_or(InvalidData)?;
-        if word(&mut r)? != SECOND {
-            return Err(InvalidData.into());
-        }
-        let epoch = ScenarioEpoch(Gps(word(&mut r)? as i64));
-        let prior = nav::Prior {
-            tag: word(&mut r)? as i64,
-            last_accepted: word(&mut r)? as i64,
-            state: floats(&mut r)?,
-            factor: floats(&mut r)?,
-        };
-        let mut covariance = [[0.; 6]; 6];
-        for (i, s) in SIGMA.into_iter().enumerate() {
-            covariance[i][i] = s * s;
-        }
-        let mut fixes = [None; 6];
-        for fix in &mut fixes {
-            *fix = Some(nav::Fix {
-                tag: word(&mut r)? as i64,
-                value: floats(&mut r)?,
-                covariance,
-            });
-        }
-        let frames = [take(&mut r)?, take(&mut r)?];
-        let precision = match take::<1>(&mut r)?[0] {
-            0 => Precision::Like,
-            1 => Precision::Precise,
-            _ => return Err(InvalidData.into()),
-        };
+    pub fn decode_into(mut r: &[u8], case: Case, ticks: Vec<Tick>) -> io::Result<Self> {
+        let mut tape = Self::header(&mut r, ticks)?;
+        let ticks = &mut tape.ticks;
         ticks.clear();
         ticks.reserve(END + 1);
         for _ in 0..=END {
@@ -169,16 +142,59 @@ impl Tape {
         if !r.is_empty() || ticks.iter().any(|t| !tracking::fixed(&t.reference)) {
             return Err(InvalidData.into());
         }
-        let mut tape = Self {
+        tape.edit(case);
+        Ok(tape)
+    }
+
+    fn header(data: &mut &[u8], ticks: Vec<Tick>) -> io::Result<Self> {
+        let mut r = *data;
+        r = r.strip_prefix(HEADER).ok_or(InvalidData)?;
+        if word(&mut r)? != SECOND {
+            return Err(InvalidData.into());
+        }
+        let epoch = ScenarioEpoch(Gps(word(&mut r)? as i64));
+        let prior = nav::Prior {
+            tag: word(&mut r)? as i64,
+            last_accepted: word(&mut r)? as i64,
+            state: floats(&mut r)?,
+            factor: floats(&mut r)?,
+        };
+        let mut fixes = [None; 6];
+        for fix in &mut fixes {
+            *fix = Some((word(&mut r)? as i64, floats(&mut r)?));
+        }
+        let frames = [take(&mut r)?, take(&mut r)?];
+        let precision = match take::<1>(&mut r)?[0] {
+            0 => Precision::Like,
+            1 => Precision::Precise,
+            _ => return Err(InvalidData.into()),
+        };
+        *data = r;
+        Ok(Self {
             precision,
             epoch,
             prior,
             fixes,
             frames,
             ticks,
-        };
-        tape.edit(case);
-        Ok(tape)
+        })
+    }
+    // Every fix has the same diagonal covariance. Materialize it only
+    // on the minute grid instead of retaining six dense copies.
+    fn fix(&self, k: usize) -> Option<nav::Fix> {
+        if k == 0 || !k.is_multiple_of(60) {
+            return None;
+        }
+        let (tag, value) = self.fixes[k / 60 - 1]?;
+        let mut covariance = [[0.; 6]; 6];
+        for (i, s) in SIGMA.iter().enumerate() {
+            covariance[i][i] = s * s;
+        }
+        Some(nav::Fix {
+            tag,
+            value,
+            covariance,
+        })
     }
 
     fn edit(&mut self, case: Case) {
@@ -199,26 +215,30 @@ impl Tape {
                 self.prior.last_accepted = i64::MAX;
             }
             Case::Stale => self.ticks[360].attitude.sample = Scenario(359 * SECOND),
-            Case::Fix => self.fixes[0].as_mut().unwrap().value[0] += 0.001,
+            Case::Fix => self.fixes[0].as_mut().unwrap().1[0] += 0.001,
             Case::Rate => self.ticks[17].estimate.body_rate[2] += 0.0001,
         }
     }
 
-    pub fn walk(&self, mut emit: impl FnMut(usize, Output)) -> Result<(), IntegrationError> {
+    pub fn walk(&self, emit: impl FnMut(usize, Output)) -> Result<(), IntegrationError> {
         let mut sim = Observation::<Host>::new(self.epoch, &self.prior, self.precision)?;
+        self.drive(&mut sim, emit)
+    }
+    #[inline(never)]
+    fn drive(
+        &self,
+        sim: &mut Observation<Host>,
+        mut emit: impl FnMut(usize, Output),
+    ) -> Result<(), IntegrationError> {
         for (k, t) in self.ticks.iter().enumerate() {
-            let fix = if k > 0 && k.is_multiple_of(60) {
-                self.fixes[k / 60 - 1].as_ref()
-            } else {
-                None
-            };
+            let fix = self.fix(k);
             // Copy each original request once. The caller supplies writable storage.
             let mut request = match k {
                 300 => Some(self.frames[0]),
                 360 => Some(self.frames[1]),
                 _ => None,
             };
-            emit(k, sim.step(t, fix, request.as_mut())?);
+            emit(k, sim.step(t, fix.as_ref(), request.as_mut())?);
         }
         Ok(())
     }
@@ -296,4 +316,125 @@ pub fn encode(b: &mut Vec<u8>, o: &Output) {
         b.push(coverage as u8);
         shadow::encode(&d, |bytes| b.extend_from_slice(bytes));
     }
+}
+
+use candidate::{Candidate, Inbox, Sample};
+use control::estimator::{Message, Packet, monitor::Pair};
+impl control::estimator::Sqrt for Host {
+    fn sqrt(x: f64) -> f64 {
+        x.sqrt()
+    }
+}
+
+pub const MAGIC: &[u8] = b"MEKF\x01";
+pub struct Sensors {
+    pub plan: Tape,
+    pub paired: bool,
+    pub reference: bool,
+    pub rows: Vec<Inbox>,
+}
+
+fn sensor<const N: usize>(r: &mut &[u8]) -> io::Result<Option<Message<[f64; N]>>> {
+    let flag = take::<1>(r)?[0];
+    if flag == 0 {
+        return Ok(None);
+    }
+    if flag > 2 {
+        return Err(InvalidData.into());
+    }
+    Ok(Some(Message {
+        valid: flag == 1,
+        sample: word(r)?,
+        arrival: word(r)?,
+        value: floats(r)?,
+    }))
+}
+impl Sensors {
+    pub fn decode(bytes: &[u8]) -> io::Result<Self> {
+        let mut r = bytes.strip_prefix(MAGIC).ok_or(InvalidData)?;
+        let [arm, design] = take(&mut r)?;
+        if arm > 1 || design > 1 {
+            return Err(InvalidData.into());
+        }
+        let plan = Tape::header(&mut r, Vec::new())?;
+        let mut rows = Vec::with_capacity(END + 1);
+        for k in 0..=END {
+            rows.push(Inbox {
+                packet: Packet {
+                    now: k as u64 * SECOND,
+                    mid: sensor(&mut r)?,
+                    end: sensor(&mut r)?,
+                    tracker: sensor(&mut r)?,
+                },
+                second: Pair {
+                    mid: sensor(&mut r)?,
+                    end: sensor(&mut r)?,
+                },
+                wheel: packet(&mut r)?,
+            });
+        }
+        if !r.is_empty() {
+            return Err(InvalidData.into());
+        }
+        Ok(Self {
+            plan,
+            paired: arm == 1,
+            reference: design == 1,
+            rows,
+        })
+    }
+    pub fn walk(&self, emit: impl FnMut(Sample)) -> Result<(), IntegrationError> {
+        let t = &self.plan;
+        let mut sim = Candidate::<Host>::new(t.epoch, &t.prior, self.paired, self.reference)?;
+        self.drive(&mut sim, emit)
+    }
+    #[inline(never)]
+    fn drive(
+        &self,
+        sim: &mut Candidate<Host>,
+        mut emit: impl FnMut(Sample),
+    ) -> Result<(), IntegrationError> {
+        let t = &self.plan;
+        for (k, row) in self.rows.iter().enumerate() {
+            let fix = t.fix(k);
+            let mut request = match k {
+                300 => Some(t.frames[0]),
+                360 => Some(t.frames[1]),
+                _ => None,
+            };
+            emit(sim.step(*row, fix.as_ref(), request.as_mut())?);
+        }
+        Ok(())
+    }
+    pub fn replay(&self) -> io::Result<Vec<u8>> {
+        let mut b = Vec::with_capacity(100000);
+        self.walk(|s| encode_sample(&mut b, &s))
+            .map_err(|_| InvalidData)?;
+        Ok(b)
+    }
+}
+pub fn encode_sample(b: &mut Vec<u8>, s: &Sample) {
+    let e = &s.estimate;
+    b.extend([
+        e.event as u8,
+        e.message.valid as u8,
+        s.paired.alarm as u8,
+        s.paired.count as u8,
+    ]);
+    b.extend(s.tick.bound_udeg.to_le_bytes());
+    for x in s
+        .tick
+        .estimate
+        .attitude
+        .into_iter()
+        .chain(s.tick.estimate.body_rate)
+    {
+        b.extend(x.to_le_bytes())
+    }
+    if s.output.assessment.is_some() {
+        for n in s.forecast.drift.into_iter().chain([s.forecast.rate]) {
+            b.extend(n.to_le_bytes())
+        }
+    }
+    encode(b, &s.output);
 }
