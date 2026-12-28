@@ -1,54 +1,20 @@
 defmodule Orbital.Resources.ShadowObservationTest do
   use ExUnit.Case, async: true
 
-  alias Orbital.Activity
-  alias Orbital.Activity.Lifecycle
-  alias Orbital.Resources.ResourceStateTrace
-
+  import Orbital.Resources.ShadowStudy
   @numeric ~w(battery recorder pointing)
   @discrete ~w(mode payload approval floor suppressed conditions)
   @channels @numeric ++ @discrete
-  @order ~w(inhibit defer execute)
   @admission ~w(capacity_exceeded input_malformed version_mismatch authority_missing
     authorization_conflict ledger_unknown constraint_conflict)
-  @inhibits @admission ++ ~w(already_recommended clock_unknown
-    authority_revoked authority_expired lease_lapsed too_late discrete_unknown not_approved
-    mode_not_nominal payload_unavailable activity_suppressed precondition_blocked review_required)
-  @defers ~w(window_not_open battery_unknown recorder_unknown pointing_unknown
-    battery_shortfall recorder_shortfall pointing_insufficient)
-  @codes @inhibits ++ @defers ++ ["ready"]
-
+  @codes Orbital.Resources.ShadowStudy.codes()
+  @inhibits Enum.take(@codes, 20)
+  @defers Enum.slice(@codes, 20, 7)
   setup_all do
-    data =
-      File.read!(Path.expand("../../fixtures/shadow_observation/cases.json", __DIR__))
-      |> JSON.decode!()
-
-    cases = Map.new(data["cases"], &{&1["id"], expand(&1, data["defaults"])})
-    assert map_size(cases) == length(data["cases"])
-    %{cases: cases, sequences: data["sequences"]}
-  end
-
-  defp expand(row, defaults) do
-    inputs =
-      Map.new(defaults, fn {key, initial} ->
-        patch = Map.get(row, key, %{})
-        assert Map.drop(patch, Map.keys(initial)) == %{}
-        {key, Map.merge(initial, patch)}
-      end)
-
-    truth = inputs["truth"]
-
-    view =
-      Enum.reduce(["now" | @numeric], Map.put(truth, "horizon", 150_000_000_000), fn k, acc ->
-        Map.put(acc, k, [truth[k], truth[k]])
-      end)
-
-    samples = Map.new(@channels, &{&1, truth["now"] - 1_000_000_000})
-
-    row
-    |> Map.merge(inputs)
-    |> Map.put("view", Map.merge(view, Map.get(row, "view", %{})))
-    |> Map.put("samples", Map.merge(samples, Map.get(row, "samples", %{})))
+    {rows, sequences} = load()
+    cases = Map.new(rows, &{&1["id"], &1})
+    assert map_size(cases) == length(rows)
+    %{cases: cases, sequences: sequences}
   end
 
   test "catalogue exercises each reason in precedence order and covers the study", %{cases: cases} do
@@ -77,8 +43,8 @@ defmodule Orbital.Resources.ShadowObservationTest do
                0 <= sample and sample <= hd(c["view"]["now"] || [c["truth"]["now"]])
              end)
 
-      assert c["gate"] in @order
-      assert c["ground"] in @order
+      assert c["gate"] in ~w(inhibit defer execute)
+      assert c["ground"] in ~w(inhibit defer execute)
       assert Map.keys(c["samples"]) |> Enum.sort() == Enum.sort(@channels)
       assert Map.keys(c["view"]) |> Enum.sort() == Enum.sort(["now", "horizon" | @channels])
 
@@ -230,7 +196,7 @@ defmodule Orbital.Resources.ShadowObservationTest do
              %{true => 57, false => 29}
 
     for {id, c} <- cases do
-      ground = Enum.min_by([c["gate"], preconditions(c), resources(c)], &rank/1)
+      ground = ground(c)
       assert ground == c["ground"], id
       assert rank(c["shadow"]) <= rank(ground), id
 
@@ -239,8 +205,6 @@ defmodule Orbital.Resources.ShadowObservationTest do
       end
     end
   end
-
-  defp rank(value), do: Enum.find_index(@order, &(&1 == value))
 
   defp information_gap?(c) do
     t = c["truth"]
@@ -263,66 +227,5 @@ defmodule Orbital.Resources.ShadowObservationTest do
   defp unknown?(c, k) do
     is_nil(c["view"][k]) or
       c["truth"]["now"] - c["samples"][k] > min(c["params"]["age"], c["grant"]["age"])
-  end
-
-  defp preconditions(c) do
-    t = c["truth"]
-    g = c["grant"]
-    [status, approval] = t["approval"]
-    assert status in Lifecycle.activity_statuses(:string)
-    assert approval in Lifecycle.approval_statuses(:string)
-
-    activity =
-      Activity.observe!(g["activity"], 0, g["duration"] / 1.0e9, g["target"],
-        status: status,
-        approval_status: approval,
-        payload_available: t["payload"],
-        spacecraft_available: t["conditions"] != "blocked",
-        degraded: t["conditions"] == "review_required",
-        suppressed_activity_types: if(t["suppressed"], do: [:observe], else: [])
-      )
-
-    summary = Activity.precondition_summary(activity)
-
-    if summary["precondition_status"] == "clear" and t["approval"] == ["approved", "approved"],
-      do: "execute",
-      else: "inhibit"
-  end
-
-  defp resources(c) do
-    %{"grant" => g, "params" => p, "truth" => t} = c
-
-    initial = %{
-      spacecraft_id: g["spacecraft"],
-      battery_capacity_wh: p["battery_capacity"] / 1000,
-      battery_energy_used_wh: (p["battery_capacity"] - t["battery"]) / 1000,
-      storage_capacity_mb: p["capacity"] / 1.0e6,
-      storage_used_mb: t["recorder"] / 1.0e6
-    }
-
-    row = %{
-      id: g["activity"],
-      type: g["type"],
-      start_s: 0,
-      end_s: g["duration"] / 1.0e9,
-      resource_effects: %{
-        energy_consumed_wh: g["energy"] / 1000,
-        energy_generated_wh: 0,
-        data_stored_mb: g["data"] / 1.0e6,
-        data_removed_mb: 0
-      }
-    }
-
-    trace = ResourceStateTrace.trace([row], initial)
-    assert trace["model"] == g["model"]
-    assert [%{"effect_status" => "applied", "limit_evidence" => e}] = trace["trace_rows"]
-    battery = e["unconstrained_battery_energy_remaining_wh"] * 1000
-    free = p["capacity"] - e["unconstrained_recorder_used_mb"] * 1.0e6
-    assert_in_delta battery, t["battery"] - g["energy"], 0.001
-    assert_in_delta free, p["capacity"] - t["recorder"] - g["data"], 0.001
-
-    if trace["violation_types"] != [] or
-         round(battery) < max(g["battery_reserve"], p["battery_floor"]) or
-         round(free) < max(g["free_reserve"], p["free_floor"]), do: "defer", else: "execute"
   end
 end

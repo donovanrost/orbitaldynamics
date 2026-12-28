@@ -1,7 +1,7 @@
 # Rust builds and ownership
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains the portable attitude controller and experimental orbit navigator. It requires a host linker and Rust
+contains the portable attitude controller, experimental orbit navigator and host shadow decision. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
 
@@ -41,6 +41,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 
 | Owner | Directory | Build | Rust | Profile | Local dependencies |
 | --- | --- | --- | --- | --- | --- |
+| resources | shadow_observation | Member | 1.91 | default | — |
 | estimation | navigation | Member | 1.91 | default | — |
 | attitude | control | Member | 1.91 | default | — |
 | attitude | control_target | Harness | — | target | control (build and runtime) |
@@ -91,7 +92,11 @@ updating several locks. Check each consumer with `cargo build --locked --release
 
 `tools/test --jobs 1` and `tools/gate --affected` select the portable workspace
 for member edits, external replay fixtures and root Cargo files. They also select
-the owning package and its dependents. Naming attitude or estimation includes Cargo. Navigation has no path edges
+the owning package and its dependents. Naming attitude, resources or estimation includes Cargo.
+The [shadow decision](../packages/orbital_resources/docs/shadow_decision_contract.md)
+has no dependencies or Mix compiler. Its host tests use the resources replay
+fixture. Removing the member, lock and selection entries and replay tests
+leaves the ground APIs intact. Navigation has no path edges
 or Mix compiler. Its offline tests read the sequential PV reference and local
 fixtures. Its [math profile](../packages/orbital_estimation/docs/navigation_contract.md)
 requires a correctly rounded host square root. Removing the member, selection

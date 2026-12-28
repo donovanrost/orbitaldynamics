@@ -157,6 +157,15 @@ defmodule Orbital.Workspace.CargoTest do
       assert :cargo in names and :orbital_estimation in names
     end
 
+    for source <- [
+          {:names, ["resources"]},
+          {:files, ["packages/orbital_resources/native/shadow_observation/src/lib.rs"]},
+          {:files, ["packages/orbital_resources/test/fixtures/shadow_observation/replay.bin"]}
+        ] do
+      names = select.(source)
+      assert :cargo in names and :orbital_resources in names
+    end
+
     reference =
       "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/reference.csv"
 
@@ -167,6 +176,7 @@ defmodule Orbital.Workspace.CargoTest do
 
       assert [
                :cargo,
+               :orbital_resources,
                :orbital_estimation,
                :orbital_attitude,
                :orbital_workspace_tools,

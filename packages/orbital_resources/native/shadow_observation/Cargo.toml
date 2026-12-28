@@ -1,0 +1,10 @@
+[package]
+name = "orbital_resources_shadow_observation"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+publish = false
+
+[[test]]
+name = "resources"
+harness = false

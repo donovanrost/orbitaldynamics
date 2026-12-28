@@ -48,10 +48,13 @@ defmodule Orbital.Workspace.TestPlan do
   ]
 
   @cargo_members %{
+    "packages/orbital_resources/native/shadow_observation" => :orbital_resources,
     "packages/orbital_attitude/native/control" => :orbital_attitude,
     "packages/orbital_estimation/native/navigation" => :orbital_estimation
   }
   @cargo_inputs Map.merge(@cargo_members, %{
+                  "packages/orbital_resources/test/fixtures/shadow_observation" =>
+                    :orbital_resources,
                   "packages/orbital_attitude/test/fixtures/dynamics_baseline" =>
                     :orbital_attitude,
                   "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/reference.csv" =>
