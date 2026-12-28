@@ -56,3 +56,15 @@ losing validity. The unedited comparison treats that overflow as a numerical
 failure. Rejection preserves prediction bits. Correction arithmetic failure invalidates that
 prediction. Invalid health is terminal until explicit restart. Never use an
 invalid estimate for guidance.
+
+## Synchronous queries
+
+Call `Navigator::kinematics(now)` after processing any minute step due
+at now. A successful query supplies position, velocity, acceleration
+and jerk in J2000 km and seconds, with sample equal to now. It preserves
+the original inclusive expiry and never advances the estimate. A request
+beyond the next minute boundary requires a step even if expiry is later.
+Before a correction the boundary query gives the prediction. After an
+accepted correction it gives the posterior. Keep both sides distinct
+when assessing clearance. See the [query contract and host study](navigation_derivatives.md)
+for error precedence, replay, accuracy and limits.

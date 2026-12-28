@@ -23,3 +23,11 @@ does not imply that many correct digits at the truncation point.
 
 See the [host comparisons](../../../docs/navigation_step.md#host-experiment)
 for thresholds, numerical results, ground replay and limitations.
+
+Regenerate the [synchronous query references](../../../docs/navigation_derivatives.md)
+with the following command. Each group starts at zero and contains the
+model, elapsed nanoseconds and four triples (r, v, a and jerk).
+
+```sh
+uv run --offline --no-project --python 3.12.16 --with mpmath==1.4.1 python -B dev/kinematics.py
+```

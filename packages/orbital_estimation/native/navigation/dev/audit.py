@@ -82,7 +82,9 @@ def audit(image):
         depth, path = max((bound(child) for child in calls[name]), default=(0, []))
         return frames[name] + depth, [name] + path
 
-    worst = max(bound("_start"), bound("_tick"))
+    print("query stack", bound("_query"))
+    assert bound("_query")[0] <= 512
+    worst = max(bound("_start"), bound("_tick"), bound("_query"))
     print("sections", size, "red zone unused, stack", worst)
     assert worst[0] <= 2048
 
@@ -91,6 +93,10 @@ with TemporaryDirectory() as tmp:
     lib = Path(tmp) / "libnavigation.rlib"
     image = Path(tmp) / "nav.dylib"
     flags = ["rustc", "--edition=2024", "-Copt-level=3", "-Cpanic=abort"]
+    tag = Path(tmp) / "liborbital_foundation_estimate_tag.rlib"
+    run(*flags, "--crate-type=rlib", "--crate-name=orbital_foundation_estimate_tag",
+        "../../../orbital_foundation/native/estimate_tag/src/lib.rs", "-o", tag)
+    flags.extend(["-L", tmp, "--extern", f"orbital_foundation_estimate_tag={tag}"])
     run(*flags, "--crate-type=rlib", "--crate-name=orbital_estimation_navigation",
         "src/lib.rs", "-o", lib)
     link = flags + ["-Clto=fat", "-lSystem", "--crate-type=cdylib", "--extern",

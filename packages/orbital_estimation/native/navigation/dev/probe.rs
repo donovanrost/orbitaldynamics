@@ -55,3 +55,8 @@ unsafe extern "C" fn bzero(dst: *mut u8, n: usize) {
         unsafe { dst.add(i).write_volatile(0) }
     }
 }
+
+#[unsafe(no_mangle)]
+pub fn query(nav: &Navigator<Host>, now: i64) -> Result<Kinematics, Unusable> {
+    nav.kinematics(now)
+}

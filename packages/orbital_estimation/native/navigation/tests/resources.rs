@@ -36,6 +36,12 @@ fn main() {
         + size_of::<i64>();
     println!("persistent {persistent} scratch {scratch} total {total}");
     assert!(persistent <= 512 && scratch <= 2048 && total <= 8192);
+    println!(
+        "kinematics {} result {}",
+        size_of::<Kinematics>(),
+        size_of::<Result<Kinematics, Unusable>>()
+    );
+    assert!(size_of::<Kinematics>() <= 128);
     let mut s = Scratch::default();
     let mut n = ready();
     let mut arc = vec![];
@@ -55,6 +61,9 @@ fn main() {
     outlier.value[0] += 10.;
     let before = CALLS.load(Relaxed);
     for &(mut nav, f) in &arc {
+        for dt in [-1, 0, 1, MINUTE / 2, MINUTE, MINUTE + 1] {
+            let _ = black_box(nav.kinematics(black_box(f.tag - MINUTE + dt)));
+        }
         black_box(nav.step(f.tag, Some(&f), &mut s));
         black_box(nav.step(f.tag, None, &mut s));
         black_box(nav.step(f.tag + MINUTE, None, &mut s));
@@ -84,6 +93,32 @@ fn main() {
                         ));
                     }
                     black_box(&nav);
+                }
+            }
+            let ns = start.elapsed().as_nanos() as f64 / 30000.;
+            if run > 0 {
+                batches.push(ns);
+            }
+        }
+        batches.sort_by(f64::total_cmp);
+        println!(
+            "{mode} ns min/median/max {:.2} {:.2} {:.2}",
+            batches[0], batches[5], batches[10]
+        );
+    }
+    for mode in ["mixed", "start", "end"] {
+        let mut batches = vec![];
+        for run in 0..12 {
+            let start = std::time::Instant::now();
+            for _ in 0..500 {
+                for (index, (prepared, f)) in arc.iter().enumerate() {
+                    let dt = match mode {
+                        "start" => 0,
+                        "end" => MINUTE,
+                        _ => index as i64 * 1_000_000_000,
+                    };
+                    let _ =
+                        black_box(black_box(prepared).kinematics(black_box(f.tag - MINUTE + dt)));
                 }
             }
             let ns = start.elapsed().as_nanos() as f64 / 30000.;

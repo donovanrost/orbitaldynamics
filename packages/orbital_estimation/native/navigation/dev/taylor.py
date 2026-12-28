@@ -21,7 +21,7 @@ def power(s, out, twice_power, n):
                for i in range(1, n+1)) / (2*n*s[0])
 
 
-def advance(state, tol=D("5e-23"), check=None):
+def series(state, check=None):
     # t = 60 u. Coefficients of u^n are already scaled to the end of the tick.
     r = [[x, 60*v] for x, v in zip(state[:3], state[3:])]
     s, zz, radial, polar = [], [], [], []
@@ -40,8 +40,25 @@ def advance(state, tol=D("5e-23"), check=None):
             check(a)
         for x, acc in zip(r, a):
             x.append(3600*acc / ((n+1)*(n+2)))
+        yield n, r
+    raise ArithmeticError("Taylor tail failed to converge")
+
+
+def derivatives(state):
+    terms = series(state)
+    next(terms)
+    _, r = next(terms)
+    return [2*x[2]/60**2 for x in r] + [6*x[3]/60**3 for x in r]
+
+
+def advance(state, tol=D("5e-23"), check=None, seconds=60):
+    for n, r in series(state, check):
         # Require three successive small coefficients in both state blocks.
         if n >= 6 and all(abs(x[k]) * max(1, D(k)/60) < tol
                           for x in r for k in range(n, n+3)):
+            if seconds != 60:
+                u = D(seconds)/60
+                powers = [D(1)] + [u**k for k in range(1, n+3)]
+                return ([sum(a*b for a, b in zip(x, powers)) for x in r] +
+                        [sum(k*x[k]*powers[k-1] for k in range(1, n+3))/60 for x in r])
             return [sum(x) for x in r] + [sum(k*v for k, v in enumerate(x))/60 for x in r]
-    raise ArithmeticError("Taylor tail failed to converge")

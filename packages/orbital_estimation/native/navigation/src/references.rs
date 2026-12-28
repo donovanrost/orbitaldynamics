@@ -332,3 +332,79 @@ fn committed_health_and_status_define_quality() {
         );
     }
 }
+
+#[test]
+fn synchronous_references() {
+    type V = [f64; 3];
+    fn norm(v: V) -> f64 {
+        v.iter().map(|x| x * x).sum::<f64>().sqrt()
+    }
+    fn axes(r: V, v: V) -> [V; 3] {
+        let unit = |x: V| x.map(|a| a / norm(x));
+        let cross = |[x, y, z]: V, [a, b, c]: V| [y * c - z * b, z * a - x * c, x * b - y * a];
+        let radial = unit(r);
+        let normal = unit(cross(r, v));
+        [
+            cross(normal, radial),
+            normal.map(|x| -x),
+            radial.map(|x| -x),
+        ]
+    }
+    let mut nav = Nav::gnss_minute();
+    let mut worst = [[0f64; 5]; 2];
+    let mut counts = [0; 2];
+    for line in include_str!("../dev/kinematics.csv").lines() {
+        let (model, row) = line.split_once(',').unwrap();
+        let index = match model {
+            "j2" => 0,
+            "kepler" => 1,
+            _ => panic!(),
+        };
+        counts[index] += 1;
+        let (ns, values) = row.split_once(',').unwrap();
+        let t = ns.parse().unwrap();
+        let expected = parse(values);
+        if t == 0 {
+            nav = Nav::gnss_minute();
+            if index == 1 {
+                nav.profile = Profile::new::<Host>(60., 2, 1e-11, 398600.4418, 0.);
+            }
+            nav.initialize(&Prior {
+                tag: 0,
+                last_accepted: 0,
+                state: expected[..6].try_into().unwrap(),
+                factor: diagonal(0.005, 0.00005),
+            })
+            .unwrap();
+        }
+        let k = nav.kinematics(t).unwrap();
+        let mut errors = [0.; 5];
+        for (i, values) in [k.r, k.v, k.a, k.j].into_iter().enumerate() {
+            errors[i] = norm(core::array::from_fn(|j| values[j] - expected[3 * i + j]));
+        }
+        let reference = axes(
+            expected[..3].try_into().unwrap(),
+            expected[3..6].try_into().unwrap(),
+        );
+        let chord = axes(k.r, k.v)
+            .iter()
+            .flatten()
+            .zip(reference.iter().flatten())
+            .map(|(a, b)| (a - b).powi(2))
+            .sum::<f64>()
+            .sqrt();
+        errors[4] = 2. * (chord / 8f64.sqrt()).asin();
+        for (i, limit) in [1e-5, 1e-8, 1e-10, 1e-12, 1e-8].into_iter().enumerate() {
+            assert!(errors[i] <= limit, "{model} {t}: {errors:?}");
+            worst[index][i] = worst[index][i].max(errors[i]);
+        }
+        if t == MINUTE {
+            nav.step(t, None, &mut Scratch::default());
+            let joined = nav.kinematics(t).unwrap();
+            assert_eq!(k.r.map(f64::to_bits), joined.r.map(f64::to_bits));
+            assert_eq!(k.v.map(f64::to_bits), joined.v.map(f64::to_bits));
+        }
+    }
+    assert_eq!(counts, [45, 18]);
+    println!("J2 and Kepler maxima {worst:?}");
+}

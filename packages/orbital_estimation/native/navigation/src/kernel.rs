@@ -34,6 +34,42 @@ fn index(i: usize, j: usize) -> usize {
     i * (i + 1) / 2 + j
 }
 
+type Vector = [f64; 3];
+
+// Common factors for acceleration and its position derivatives. RK stages
+// of the state-only query do not need the gradient.
+struct Field {
+    r: Vector,
+    inv: f64,
+    k: f64,
+    j: f64,
+    u: f64,
+}
+
+impl Field {
+    fn component(&self, i: usize) -> f64 {
+        let c = if i == 2 { 3. } else { 1. };
+        self.k * self.r[i] * (self.j * (self.u - c) - 1.)
+    }
+
+    fn acceleration(&self) -> Vector {
+        core::array::from_fn(|i| self.component(i))
+    }
+
+    // Hessian of the positive potential.
+    fn gradient(&self, i: usize) -> Vector {
+        let Self { r, inv, k, j, u } = *self;
+        let c = if i == 2 { 3. } else { 1. };
+        let mut g = [0.; 3];
+        for m in 0..3 {
+            let cm = if m == 2 { 3. } else { 1. };
+            let diagonal = if i == m { j * (u - c) - 1. } else { 0. };
+            g[m] = k * (diagonal + r[i] * r[m] * inv * (3. + j * (5. * (c + cm - 1.) - 7. * u)));
+        }
+        g
+    }
+}
+
 impl Profile {
     pub fn new<S: Sqrt>(t: f64, steps: usize, q: f64, mu: f64, j2: f64) -> Self {
         let h = t / steps as f64;
@@ -52,26 +88,67 @@ impl Profile {
         }
     }
 
-    fn rhs<S: Sqrt>(&self, y: &Flow, d: &mut Flow) {
-        let r = [y[0][0], y[1][0], y[2][0]];
-        let [x, y0, z] = r;
-        let s = x * x + y0 * y0 + z * z;
+    fn field<S: Sqrt>(&self, r: Vector) -> Field {
+        let [x, y, z] = r;
+        let s = x * x + y * y + z * z;
         let inv = 1. / s;
-        let k = self.mu * inv / S::sqrt(s);
-        let j = self.zonal * inv;
-        let u = 5. * z * z * inv;
+        Field {
+            r,
+            inv,
+            k: self.mu * inv / S::sqrt(s),
+            j: self.zonal * inv,
+            u: 5. * z * z * inv,
+        }
+    }
+
+    fn derivative<S: Sqrt>(&self, [x, y, z, vx, vy, vz]: State) -> State {
+        let [ax, ay, az] = self.field::<S>([x, y, z]).acceleration();
+        [vx, vy, vz, ax, ay, az]
+    }
+
+    pub(super) fn query<S: Sqrt>(
+        &self,
+        mut state: State,
+        ns: u64,
+        tag: super::TagV1<super::Gps>,
+    ) -> Result<super::Kinematics, super::Unusable> {
+        if ns != 0 {
+            let h = (ns as f64 / 1e9) / 2.;
+            for _ in 0..2 {
+                let mut d = self.derivative::<S>(state);
+                let mut sum = d;
+                for (dt, weight) in [(h / 2., 2.), (h / 2., 2.), (h, 1.)] {
+                    d = self.derivative::<S>(core::array::from_fn(|i| state[i] + dt * d[i]));
+                    for i in 0..6 {
+                        sum[i] += weight * d[i];
+                    }
+                }
+                for i in 0..6 {
+                    state[i] += (h / 6.) * sum[i];
+                }
+            }
+        }
+        let [x, y, z, vx, vy, vz] = state;
+        let r = [x, y, z];
+        let v = [vx, vy, vz];
+        let field = self.field::<S>(r);
+        let a = field.acceleration();
+        let j = core::array::from_fn(|i| {
+            let g = field.gradient(i);
+            g[0] * vx + g[1] * vy + g[2] * vz
+        });
+        if !state.iter().chain(&a).chain(&j).all(|x| x.is_finite()) {
+            return Err(super::Unusable::NumericalError);
+        }
+        Ok(super::Kinematics { tag, r, v, a, j })
+    }
+
+    fn rhs<S: Sqrt>(&self, y: &Flow, d: &mut Flow) {
+        let field = self.field::<S>([y[0][0], y[1][0], y[2][0]]);
         for i in 0..3 {
             d[i] = y[i + 3];
-            let c = if i == 2 { 3. } else { 1. };
-            d[i + 3][0] = k * r[i] * (j * (u - c) - 1.);
-            // Hessian of the positive potential. The two z cross terms are symmetric.
-            let mut g = [0.; 3];
-            for m in 0..3 {
-                let cm = if m == 2 { 3. } else { 1. };
-                let diagonal = if i == m { j * (u - c) - 1. } else { 0. };
-                g[m] =
-                    k * (diagonal + r[i] * r[m] * inv * (3. + j * (5. * (c + cm - 1.) - 7. * u)));
-            }
+            d[i + 3][0] = field.component(i);
+            let g = field.gradient(i);
             for col in 1..7 {
                 d[i + 3][col] = g[0] * y[0][col] + g[1] * y[1][col] + g[2] * y[2][col];
             }
@@ -94,14 +171,13 @@ impl Profile {
         for _ in 0..self.steps {
             self.rhs::<S>(y, d);
             *sum = *d;
-            for dt in [self.half, self.half, self.h] {
+            for (dt, weight) in [(self.half, 2.), (self.half, 2.), (self.h, 1.)] {
                 for i in 0..6 {
                     for m in 0..7 {
                         stage[i][m] = y[i][m] + dt * d[i][m];
                     }
                 }
                 self.rhs::<S>(stage, d);
-                let weight = if dt == self.h { 1. } else { 2. };
                 for i in 0..6 {
                     for m in 0..7 {
                         sum[i][m] += weight * d[i][m];

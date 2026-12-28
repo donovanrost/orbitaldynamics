@@ -73,6 +73,28 @@ pub struct Estimate {
     pub missing: u32,
 }
 
+/// Synchronous J2000 estimate in km and seconds. Validity does not extend
+/// the one-minute query horizon or permit reuse at a different sample time.
+#[derive(Clone, Copy, Debug)]
+pub struct Kinematics {
+    pub tag: TagV1<Gps>,
+    pub r: [f64; 3],
+    pub v: [f64; 3],
+    pub a: [f64; 3],
+    pub j: [f64; 3],
+}
+
+/// A failed query never supplies partial derivatives.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unusable {
+    NotInitialized,
+    Invalid,
+    Early,
+    Expired,
+    Horizon,
+    NumericalError,
+}
+
 #[derive(Clone, Copy)]
 pub struct Navigator<S> {
     profile: Profile,
@@ -130,6 +152,29 @@ impl<S: Sqrt> Navigator<S> {
             quality,
             source,
         }
+    }
+
+    /// Evaluate from the latest commit through the next minute boundary,
+    /// inclusive, subject to the original expiry. Step first at joins to see
+    /// the correction. Times are nanoseconds since 2000-01-01 noon GPS.
+    pub fn kinematics(&self, now: i64) -> Result<Kinematics, Unusable> {
+        let estimate = self.estimate().ok_or(Unusable::NotInitialized)?;
+        let mut tag = self.tag();
+        if tag.quality != Quality::Valid {
+            return Err(Unusable::Invalid);
+        }
+        if now < tag.sample.0 {
+            return Err(Unusable::Early);
+        }
+        if now > tag.valid_through.0 {
+            return Err(Unusable::Expired);
+        }
+        let elapsed = now.abs_diff(tag.sample.0);
+        if elapsed > MINUTE as u64 {
+            return Err(Unusable::Horizon);
+        }
+        tag.sample = Gps(now);
+        self.profile.query::<S>(estimate.orbit.state, elapsed, tag)
     }
 
     /// Replace the entire estimate and reset counts on successful validation.
