@@ -128,7 +128,7 @@ x86-64 and comparison of discrete outcomes. Dense truth remains temporary.
 
 ### Clarification on 2026-12-28
 
-After seeing white rate misses, isolate the field error at identical PV
+After seeing white rate misses, isolate the force-model error at identical PV
 on the evaluator side. Report the normal acceleration difference, radial
 and in-plane angular-rate contributions, and first crossing age. Check the
 elapsed GPS grid at every ground row. This attribution adds no selection
@@ -143,13 +143,15 @@ The earlier [two-fix result](../../orbital_bench/dev/nadir_convergence.md)
 still reproduces on its shared J₂ field. Its 1.3% acquisition margin
 does not transfer even to white errors on independent dynamics.
 
-The decisive failure is present at **identical PV**. At the start of
+At acquisition, the discrepancy at **identical PV** alone used 86–90%
+of the 1 µdeg/s screen on arcs A, B and D (.8910, .9004 and .8612
+µdeg/s respectively). At the start of
 the 550 km nominal window, a normal acceleration discrepancy of
 0.185 mm/s² produces 1.398 µdeg/s about the radial axis. All 1000 nominal
 white W histories missed rate in both long windows. The first seed missed
 at 1200 s, age zero, in both. No frame or acceleration screen failed
 anywhere in the grid. Changing receiver covariance alone cannot remove
-the field discrepancy. Next compare field truncations at fixed PV and
+the omitted-force discrepancy. Next compare field truncations at fixed PV and
 price the necessary orientation, acceleration and jerk against 200 ns
 before repeating receiver or closed-loop trials.
 
@@ -180,8 +182,11 @@ axes at identical full-force PV, applying the analytic J₂ field and its
 directional derivative only in the [evaluator](../../orbital_bench/native/observation/src/nadir/envelope/diagnostics.rs).
 The frame difference is zero. The rate difference equals δa_N divided
 by transverse speed along R. The remaining vector was below 3e−11 µdeg/s
-over these windows. This separates the field contribution, without
-asserting a lower bound on individual noisy errors.
+over these windows. This measures the combined effect of omitted gravity
+terms, drag, radiation pressure and third-body forces. Nonzonal and
+higher-degree gravity are plausible contributors. Attribution requires
+switching terms separately at fixed PV. The discrepancy does not set a
+lower bound on individual noisy errors.
 
 Halving all tolerances at maximum step 5 s changed PV by at most
 4.32e−11 km and 5.26e−14 km/s. Linux x86-64 regeneration differed by
@@ -228,7 +233,7 @@ G* from 5.33 to 5.73. Worst component ratios were 3.75, 1.48, 1.31
 and 1.08 respectively. Worst 300 s RMS in m and m/s was 27.7/.105,
 46.2/.156, 31.5/.124 and 21.6/.093. The extra dispersion charged by
 O weakens editing and can cost accuracy. The bound applies to receiver
-inputs. It does not bound deterministic field errors.
+inputs. It does not bound deterministic force-model errors.
 
 ### Acquisition, convergence and loss of coverage
 
@@ -270,7 +275,7 @@ Differentiate the rotation vector relative to the true axes and the inertial
 rate using ±1 m and ±1 mm/s coordinate perturbations. Multiply the Jacobian
 by the orbit factor. For each vector report √(sum squared error / sum
 projected variance) and count per-axis errors inside one and three
-projected standard deviations. Include the unremoved field error. The
+projected standard deviations. Include the unremoved force-model error. The
 following ranges span the four arcs at white (5,.05).
 
 | Model | L rotation ratio | L rate ratio | Age zero rate ratio | Age 300 rate ratio |
@@ -417,3 +422,9 @@ count differences. No L, N or outage classification, consistency decision,
 coverage count, bracket or go/no-go changed. Keep identical prepared
 inputs for replay. Ground trajectory tolerances alone cannot guarantee
 identical threshold decisions.
+
+The matched acquisition log flags rates within 1e−8 µdeg/s of the limit.
+The only other such case was G on B at (5,.02,.9,900), E seed 3004693.
+Both values exceeded the limit (1.000000008490451 and 1.000000008938586).
+Repeating all jobs with identical prepared inputs on the same host
+reproduced the complete score stream byte for byte.

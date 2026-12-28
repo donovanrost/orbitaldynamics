@@ -95,10 +95,10 @@ warrants approval within the measured envelope.
 ## Orbit navigation
 
 **Hold the receiver envelope.** The [independent full-force study](../../packages/orbital_estimation/docs/receiver_envelope.md#results-and-decision)
-found no passing region. At 550 km the normal acceleration discrepancy
-alone produced 1.398 µdeg/s of rate error at identical position and velocity.
-Test the field used for synchronous derivatives before reconsidering
-receiver changes. Keep the recorded baseline and the original host evidence
+found no passing region. At 550 km the combined normal acceleration
+from omitted forces produced 1.398 µdeg/s of rate error at identical
+position and velocity. Separate gravity truncation from drag, radiation
+pressure and third-body effects before reconsidering receiver changes. Keep the recorded baseline and the original host evidence
 limited to its synthetic dynamics.
 
 **Earlier study outcome.** The [synchronous queries](../../packages/orbital_estimation/docs/navigation_derivatives.md#results-and-decision)
