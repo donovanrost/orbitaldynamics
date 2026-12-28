@@ -68,3 +68,5 @@ Before a correction the boundary query gives the prediction. After an
 accepted correction it gives the posterior. Keep both sides distinct
 when assessing clearance. See the [query contract and host study](navigation_derivatives.md)
 for error precedence, replay, accuracy and limits.
+
+See the [receiver envelope study](receiver_envelope.md) for the independent host experiment.
