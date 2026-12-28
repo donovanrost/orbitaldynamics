@@ -347,3 +347,144 @@ copy baseline. Require zero allocator calls. Audit an aborting host release
 link with LTO, opaque inputs and an undefined panic sentinel for linked
 size, stack including any red zone, square root and unfused arithmetic.
 A pass permits proposing further research only.
+
+### Host decision and reproduction
+
+**Proceed to review of distributed replay only.** The combined 30 s RK4
+filter passed the frozen host gates. Keep expiry after 300 s and the white
+receiver assumption. Correlated fixes produced overconfident estimates even
+at one correlation time between fixes. No operational, target or receiver
+conversion claim follows. Ground estimation, scheduling and builds are
+unchanged. Removing the [experimental crate](../native/navigation) and its
+workspace registration needs no ground data migration.
+
+Run the following from orbital_estimation with the repository toolchain.
+The first command runs the [ground comparisons](../../orbital_bench/dev/navigation_host.exs)
+and unforced scoring together (about 9 s). See the [reference notes](../native/navigation/dev/README.md)
+for offline prerequisites. The oracle regenerates the committed rows (2.1 s).
+The paired trials took 7.4 s. The last two checks took under two seconds
+each with a warm build. All times are observations on one host.
+
+```sh
+ERL_FLAGS='+S 1:1' mix run ../orbital_bench/dev/navigation_step.exs host
+cd native/navigation
+uv run --offline --no-project --python 3.12.16 --with mpmath==1.4.1 python -B dev/oracle.py
+cargo test --release --locked --offline --lib -- --nocapture
+uv run --offline --no-project --python 3.12.16 python -B dev/trials.py
+NAV_TIME=1 cargo test --release --locked --offline --test resources
+python3 dev/audit.py
+```
+
+### Independent checks
+
+The 96-digit information solve whitens the prior, each process increment
+and available fixes before QR over all epoch states. Marginalize with the
+last six rows of the inverse upper factor. Drift checked every prefix and
+the exact rectilinear transition. The central case used eight filtered PV
+rows in km with the fixture's prior, 3 m and 0.015 m/s observation σ and
+q = 1e−12 km²/s³. These profiles exist only in unit tests.
+
+| Comparison | Max state / σ | Max factor / row σ | Limit |
+| --- | ---: | ---: | ---: |
+| Drift including conditioning | 7.32e−11 | 3.74e−11 | 1e−8 |
+| Central | 6.09e−9 | 1.01e−15 | 1e−4 |
+| One-minute J₂ Joseph posterior | 0.000617 | 7.23e−9 | 0.05 |
+
+For all five starts numerical differentiation of the potential agreed with
+the Taylor acceleration within 1e−90 km/s². The series uses 96 decimal
+digits. Halving the perturbations and tail threshold left the states
+unchanged and shifted the STM by at most 9.05e−15. Against this reference
+the largest 300 s RK4 errors were 0.02574 m, 0.02871 mm/s and 1.265e−5
+in any STM entry. The one-tick Joseph test uses nominal prior and fix
+covariances and a fixed nonzero innovation.
+
+The table gives maximum relative directional variance error over the six
+reference SVD axes. The dense comparisons use 53-bit matrix operations
+with a common gain. All orthogonal pivots were finite and positive. Dense
+expansion of the Rust factors was symmetric with no negative eigenvalues.
+The alternative forms had relative asymmetry at most 1.92e−14 and no
+negative eigenvalues in the symmetric part. Subtraction failed the 1e−5
+directional limit on the precise fix.
+
+| Drift stress | Orthogonal | Subtractive | Joseph |
+| --- | ---: | ---: | ---: |
+| 300 s gap | 1.46e−15 | 7.09e−16 | 3.17e−16 |
+| 10 km prior, 1 cm fix | 7.48e−11 | 1.79e−5 | 5.26e−17 |
+| PV correlation 0.999999 | 2.54e−10 | 1.88e−10 | 1.60e−11 |
+
+### Held-out replay
+
+Each cell scored 64/64 for establishment, coverage, returning acceptance
+and recovery. Uncertainty columns give maximum √trace(Prr) in metres at
+branch, before return and three fixes after return. RMS includes every seed.
+
+| Start / age (s) | RMS m | RMS m/s | Branch | Coast | Recovery | Max return NIS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1200 / 60 | 6.323 | 0.03563 | 5.73 | 7.70 | 5.32 | 14.41 |
+| 1200 / 300 | 14.649 | 0.04266 | 5.73 | 24.35 | 5.41 | 9.93 |
+| 2400 / 60 | 6.994 | 0.03769 | 5.31 | 7.36 | 5.31 | 13.95 |
+| 2400 / 300 | 15.980 | 0.04665 | 5.31 | 24.14 | 5.41 | 11.03 |
+
+Both ground methods agreed on every decision. Each comparison counted
+eight edits including repeated prefixes of coast and recovery runs. No
+near-ties, mask replay or limit violations occurred. In traversal order
+the first bit difference for both was seed 33, start 1200 s, age 60 s,
+coast trace, tick 1. Matched RK4 state agreed there and the normalized
+factor difference was 3.79e−16. It never exceeded 1e−9 in either measure.
+DOP853 crossed 1e−9 at that first tick with normalized state and factor
+errors 0.0005114 and 5.66e−9.
+
+| Ground method | Minimum relative gate margin | Max state / σ | Max factor / row σ |
+| --- | ---: | ---: | ---: |
+| RK4 | 0.0252713 | 5.92e−10 | 2.05e−15 |
+| DOP853 | 0.0257721 | 0.002204 | 3.49e−8 |
+
+The [binary replay test](../native/navigation/tests/replay_navigation.rs)
+matched direct calls bit for bit, including refusals, malformed covariance,
+gate edges, both outlier bursts, expiry and restart refusal. The comparator
+accepts equality. Numerical failure before prediction commit preserved
+the old tag and counts. Correction failure retained the advanced prediction.
+
+### Paired receiver trials
+
+All 1000 trials per row reached the terminal sample without expiry.
+Only the unedited white row is scored against the marginal intervals.
+Stationary receiver errors share the prior draw and all subsequent
+innovations across methods. Stronger correlation lowered NIS while raising
+NEES. Counting fewer edits would miss the loss of consistency.
+
+| Receiver | Terminal mean NEES | Fifth mean NIS | Edits over 10000 ticks |
+| --- | ---: | ---: | ---: |
+| White, unedited | 6.00577 | 6.10399 | 0 |
+| White, gated | 6.00803 | 6.12021 | 23 |
+| τ = 60 s, gated | 8.53278 | 5.63976 | 9 |
+| τ = 300 s, gated | 14.01020 | 4.29635 | 2 |
+
+### Host cost
+
+M1 Pro, arm64 Darwin, rustc 1.100.0, default Cargo release. Each warm
+batch repeats 60 prepared J₂ states 500 times on one thread with opaque
+inputs and observable results. Discard one batch, retain eleven. The
+copy baseline stays in both timings. Ground history above averaged about
+349 µs per observation including preparation and history on a different
+integration path. No end-to-end speedup is inferred.
+
+| Path | Median µs | Range µs |
+| --- | ---: | ---: |
+| Copy | 0.024 | 0.019–0.111 |
+| Prediction | 0.609 | 0.607–0.873 |
+| With accepted fix | 1.401 | 1.398–1.413 |
+
+Counting allocator calls across the prepared replay and rejection paths
+gave zero. The navigator including profile used 360 B, scratch 1488 B,
+total 2456 B including prior, fix, tag and report.
+
+The [static audit](../native/navigation/dev/audit.py) used a separate
+optimized fat-LTO abort link with opaque inputs, hardware fsqrt and local
+byte-copy and zero helpers. No undefined symbols remained. Injecting a
+panic failed the link on the sentinel. Code and constants occupied 8912 B,
+9040 B including unwind information. No fused operations or red-zone
+accesses appeared. The largest conservative stack sum was 688 B along
+tick (272), correction (208), commit (208) and factor validation (0).
+These bounds cover that linked image only. Retest compiler, math and
+resource assumptions on any other build.

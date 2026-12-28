@@ -192,7 +192,7 @@ Run `tools/test --jobs 1 orbital_estimation` at the repository root. The offline
 
 ## Sequential estimation
 
-The [one-minute GNSS study](docs/navigation_step.md) measures a five-minute outage case and proposes a bounded host experiment. The ground filter remains the supported implementation.
+The [one-minute GNSS study](docs/navigation_step.md) now includes a [bounded host replay](docs/navigation_step.md#host-experiment) and [experimental estimate contract](docs/navigation_contract.md). The ground filter remains the supported implementation.
 
 `Orbital.Estimation.Filter.run/4` estimates the current Cartesian state and parameters from the same GNSS, station, and custom observations as the batch fit. Supply a positive-definite joint covariance about the scenario’s initial state, spacecraft fields and initial measurement parameters. Its axis order is position in km, velocity in km/s, selected force parameters in caller order, then shared measurement parameters in term order.
 
