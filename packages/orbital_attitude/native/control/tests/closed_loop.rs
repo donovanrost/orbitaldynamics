@@ -1,5 +1,7 @@
 #[path = "closed_loop/policy.rs"]
 mod policy;
+#[path = "closed_loop/reader.rs"]
+mod reader;
 #[path = "closed_loop/replay.rs"]
 mod replay;
 #[path = "closed_loop/sim/mod.rs"]

@@ -1,0 +1,388 @@
+//! Fixed-storage stress and rejection checks. All models enter Config::new.
+use super::*;
+use core::{hint::black_box, mem::size_of};
+
+const X: Vector = [1., 0., 0.];
+const Y: Vector = [0., 1., 0.];
+const Z: Vector = [0., 0., 1.];
+const REST: Estimate = Estimate {
+    attitude: [1., 0., 0., 0.],
+    body_rate: [0.; 3],
+};
+const TARGET: Reference = Reference {
+    attitude: REST.attitude,
+    rate: [0.; 3],
+    acceleration: [-20.; 3],
+};
+const DT: Interval = Interval {
+    elapsed_s: 0.1,
+    hold_s: 0.1,
+};
+
+fn wheel(axis: Vector) -> Wheel<'static> {
+    Wheel {
+        axis,
+        allocation: axis,
+        capacity_nms: 15.,
+        rated_nm: 2.,
+        rotor_kg_m2: 1.,
+        curve: &[],
+    }
+}
+fn spec<'a>(wheels: &'a [Wheel<'a>]) -> Spec<'a> {
+    Spec {
+        wheels,
+        inertia_kg_m2: [[2., 0., 0.], [0., 3., 0.], [0., 0., 4.]],
+        period_s: 0.1,
+        gains: (wheels.len() >= 3).then_some(Gains {
+            omega_n: 0.2,
+            zeta: 1.,
+        }),
+    }
+}
+
+fn equal(a: &mut Output, b: &mut Output) -> bool {
+    let mut words = [0u64; 64];
+    let mut dst = words.iter_mut();
+    words::outputs(a.held(8), None, |v| *require(dst.next()) = v);
+    let count = 64 - dst.len();
+    let mut src = words.iter();
+    let mut same = true;
+    words::outputs(b.held(8), None, |v| same &= src.next() == Some(&v));
+    same && src.len() == 64 - count
+}
+
+#[inline(never)]
+fn exercise(m: &mut Meter, wheels: &[Wheel], tag: u8) {
+    let cfg = require(Config::new(spec(black_box(wheels)), LIMIT).ok());
+    let n = wheels.len();
+    let mut stage = [Staged::default(); 8];
+    let mut h = [14.99; 8];
+    let feedback = prefix(&mut h, n);
+    let demand = if n == 1 {
+        super::Demand::OpenLoop(&[10.])
+    } else {
+        super::Demand::Track(&TARGET)
+    };
+    let mut published = Output::default();
+    let mut baseline = Output::default();
+    for i in 0..64 {
+        let mut candidate = published;
+        let held = candidate.held(n);
+        let slots = prefix(&mut stage, n);
+        let inject = i == 1;
+        let (r, late) = m.measure(
+            if inject { b'D' } else { tag },
+            if inject { 1 } else { BUDGET },
+            || tick(&cfg, &REST, demand, feedback, DT, held, slots),
+        );
+        check(r.is_ok() && late == inject, line!());
+        check(
+            prefix(&mut candidate.clips, n)
+                .iter()
+                .all(|c| c.rating && c.envelope && c.momentum),
+            line!(),
+        );
+        if i == 0 {
+            baseline = candidate;
+        }
+        check(equal(&mut candidate, &mut baseline), line!());
+        published = if late { Output::default() } else { candidate };
+        if inject {
+            check(equal(&mut published, &mut Output::default()), line!());
+        }
+        if i == 2 {
+            check(equal(&mut published, &mut baseline), line!());
+        }
+        black_box(&published);
+    }
+}
+
+#[inline(never)]
+fn reject(
+    wheels: &[Wheel],
+    estimate: Estimate,
+    demand: Demand,
+    h: &[f64],
+    dt: Interval,
+    error: TickError,
+) {
+    let cfg = require(Config::new(spec(black_box(wheels)), LIMIT).ok());
+    let mut out = Output {
+        body: [-0.; 3],
+        reaction: [2.; 3],
+        requested: [f64::NAN; 8],
+        limited: [-1.; 8],
+        clips: [Clips {
+            rating: true,
+            momentum: true,
+            envelope: true,
+        }; 8],
+        trace: [Some(Envelope {
+            bound_nm: 1.,
+            reach_rad_s: 2.,
+        }); 8],
+    };
+    let mut before = out;
+    let mut held = out.held(wheels.len());
+    let mut scratch = [Staged::default(); 8];
+    let stage = prefix(&mut scratch, wheels.len());
+    use TickError::*;
+    match error {
+        RequestedLength => held.requested_nm = &mut [],
+        LimitedLength => held.limited_nm = &mut [],
+        ClipsLength => held.clips = &mut [],
+        TraceLength => held.trace = Some(&mut []),
+        _ => {}
+    }
+    let r = tick(
+        &cfg,
+        &estimate,
+        demand,
+        h,
+        dt,
+        held,
+        if error == StageLength { &mut [] } else { stage },
+    );
+    check(
+        r.err() == Some(error) && equal(&mut out, &mut before),
+        line!(),
+    );
+}
+
+#[inline(never)]
+fn faults() {
+    use TickError::*;
+    let xyz = [X, Y, Z].map(wheel);
+    let track = super::Demand::Track(&TARGET);
+    let zero = &[0.; 3];
+    let bad = |e, d, h, dt, err| reject(&xyz, e, d, h, dt, err);
+    for err in [
+        RequestedLength,
+        LimitedLength,
+        ClipsLength,
+        TraceLength,
+        StageLength,
+    ] {
+        bad(REST, track, zero, DT, err);
+    }
+    bad(REST, track, &[], DT, FeedbackLength);
+    bad(REST, super::Demand::OpenLoop(&[]), zero, DT, DemandLength);
+    bad(REST, track, &[16.; 3], DT, OverCapacity(0));
+    bad(
+        REST,
+        track,
+        zero,
+        Interval {
+            elapsed_s: -1.,
+            ..DT
+        },
+        Elapsed,
+    );
+    bad(REST, track, zero, Interval { hold_s: 1., ..DT }, Hold);
+    bad(
+        Estimate {
+            attitude: [0.; 4],
+            ..REST
+        },
+        track,
+        zero,
+        DT,
+        EstimateAttitude,
+    );
+    bad(
+        REST,
+        super::Demand::Track(&Reference {
+            attitude: [0.; 4],
+            ..TARGET
+        }),
+        zero,
+        DT,
+        ReferenceAttitude,
+    );
+    for v in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let a = [v; 3];
+        let open = super::Demand::OpenLoop(&a);
+        reject(&xyz, REST, open, zero, DT, Demand(0));
+        reject(&xyz, REST, track, &a, DT, Feedback(0));
+        bad(
+            Estimate {
+                body_rate: a,
+                ..REST
+            },
+            track,
+            zero,
+            DT,
+            BodyRate,
+        );
+        bad(
+            Estimate {
+                attitude: [v; 4],
+                ..REST
+            },
+            track,
+            zero,
+            DT,
+            EstimateAttitude,
+        );
+        for (r, err) in [
+            (
+                Reference {
+                    attitude: [v; 4],
+                    ..TARGET
+                },
+                ReferenceAttitude,
+            ),
+            (Reference { rate: a, ..TARGET }, ReferenceRate),
+            (
+                Reference {
+                    acceleration: a,
+                    ..TARGET
+                },
+                ReferenceAcceleration,
+            ),
+        ] {
+            reject(&xyz, REST, super::Demand::Track(&r), zero, DT, err);
+        }
+        bad(REST, track, zero, Interval { elapsed_s: v, ..DT }, Elapsed);
+        bad(REST, track, zero, Interval { hold_s: v, ..DT }, Hold);
+    }
+    let max = f64::MAX;
+    bad(
+        Estimate {
+            body_rate: [1e200, 1e200, 0.],
+            ..REST
+        },
+        track,
+        zero,
+        DT,
+        Command,
+    );
+    reject(
+        &xyz,
+        Estimate {
+            body_rate: [max, 0., 0.],
+            ..REST
+        },
+        super::Demand::Track(&Reference {
+            rate: [-max, 0., 0.],
+            ..TARGET
+        }),
+        zero,
+        DT,
+        TrackingRate,
+    );
+    let mut pair = [Wheel {
+        allocation: [0.; 3],
+        capacity_nms: max,
+        ..wheel(X)
+    }; 2];
+    reject(&pair, REST, track, &[0.; 2], DT, TrackingUnsupported);
+    reject(
+        &pair,
+        REST,
+        super::Demand::OpenLoop(&[max, max]),
+        &[0.; 2],
+        DT,
+        OpenLoopCommand,
+    );
+    let open = super::Demand::OpenLoop(&[0., 1.]);
+    reject(&pair, REST, open, &[max, max], DT, StoredMomentum);
+    reject(&pair, REST, open, &[0., max], DT, MomentumRange(1));
+    pair[1].capacity_nms = 1.;
+    pair[1].rotor_kg_m2 = 1. / max;
+    pair[1].curve = &[(0., 1.), (f64::MAX, 0.)];
+    reject(&pair, REST, open, &[0., 1.], DT, EnvelopeSpeed(1));
+    let mut skew = xyz;
+    skew[1].axis = [0.8, 0.6, 0.];
+    skew[0].allocation = [1., -4. / 3., 0.];
+    skew[1].allocation = [0., 5. / 3., 0.];
+    reject(
+        &skew,
+        REST,
+        super::Demand::Track(&Reference {
+            acceleration: [0., max * 0.3, 0.],
+            ..TARGET
+        }),
+        zero,
+        DT,
+        Request(0),
+    );
+    let mut five = [X, X, X, Y, Z].map(wheel);
+    for w in &mut five[..3] {
+        w.allocation = [1. / 3., 0., 0.];
+        w.capacity_nms = max;
+        w.rated_nm = max;
+    }
+    five[1].rated_nm = 1.;
+    reject(
+        &five,
+        REST,
+        super::Demand::OpenLoop(&[max, -max, max, 0., 0.]),
+        &[0.; 5],
+        DT,
+        Reaction,
+    );
+}
+
+#[inline(never)]
+pub(super) fn run(m: &mut Meter) {
+    type Data = (
+        [Wheel<'static>; 8],
+        [[(f64, f64); 16]; 8],
+        Config<'static>,
+        [Staged; 8],
+        Estimate,
+        Reference,
+        Interval,
+        [f64; 8],
+        [f64; 8],
+        Output,
+        Output,
+        Observation,
+    );
+    report(
+        b'S',
+        size_of::<Data>() as u32,
+        size_of::<Output>() as u32,
+        size_of::<[Staged; 8]>() as u32,
+    );
+    check(
+        matches!(
+            Config::new(spec(black_box(&OVER)), LIMIT),
+            Err(ConfigError::WheelCount)
+        ),
+        line!(),
+    );
+    let points: [_; 17] = core::array::from_fn(|i| (i as f64, 1.));
+    let mut wheels = [X, Y, Z, X, Y, Z, X, Y].map(wheel);
+    wheels[0].curve = &points;
+    check(
+        matches!(
+            Config::new(spec(black_box(&wheels)), LIMIT),
+            Err(ConfigError::CurveLength(0))
+        ),
+        line!(),
+    );
+    for n in [1, 3, 4, 8] {
+        let slice = prefix(&mut wheels, n);
+        for w in slice.iter_mut() {
+            w.curve = &points[..16];
+            let count = match (n, w.axis) {
+                (1, _) => 0,
+                (4, X) => 2,
+                (8, Z) => 2,
+                (8, _) => 3,
+                _ => 1,
+            };
+            w.allocation = if count == 0 {
+                [0.; 3]
+            } else {
+                w.axis.map(|v| v / count as f64)
+            };
+        }
+        exercise(m, slice, b'0' + n as u8);
+    }
+    faults();
+    check(m.misses == 4, line!());
+}

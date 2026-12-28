@@ -1,0 +1,16 @@
+[package]
+name = "control_target"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+orbital_attitude_control = { path = "../control" }
+
+[build-dependencies]
+orbital_attitude_control = { path = "../control" }
+
+[profile.release]
+panic = "abort"
+lto = "fat"
+codegen-units = 1
