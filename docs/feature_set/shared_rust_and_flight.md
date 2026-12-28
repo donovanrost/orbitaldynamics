@@ -10,7 +10,10 @@ The [integrated host replay review](shared_rust_gnc_review.md) found agreement
 on one recorded observation across standalone, local and two loopback workers.
 The [subsequent review](shared_rust_gnc_study_review.md) permits a separate
 estimator recording and synchronous orbit queries on the host. Keep the
-recorded baseline and shadow-only decisions.
+recorded baseline and shadow-only decisions. The
+[estimator recording](../../packages/orbital_bench/dev/estimator_observation.md)
+shared a fixed-storage filter with the attitude trials but failed nominal
+availability. Keep the supplied estimate. No ground or target caller changes.
 
 The local adapter met its paired budgets. Matching builds agreed across BEAM
 placements on one host. Individual full-history memory budgets remain open for

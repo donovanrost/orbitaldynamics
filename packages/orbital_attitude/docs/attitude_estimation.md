@@ -9,12 +9,13 @@ three-component local rotation error and three constant gyro biases.
 Compare against [reuse and spatial prediction](outage_prediction.md).
 The [recorded observation](../../orbital_bench/dev/observation.md) stays unchanged.
 
-The [filter](../native/control/tests/closed_loop/estimator.rs) lives alongside
-the [simulation](../native/control/tests/closed_loop/sim/determination/mod.rs)
-in the attitude integration test. Only the simulator and scorer see truth.
-This keeps the plant private and adds no Cargo dependency or public interface.
-The caller owns fixed storage. Host square root and trigonometry imply no
-[target math profile](../../../docs/rust.md).
+The [filter](../native/control/src/estimator.rs) now serves both the
+[original simulation](../native/control/tests/closed_loop/sim/determination/mod.rs)
+and a [separate recording](../../orbital_bench/dev/estimator_observation.md).
+The default configuration reproduces the isotropic design below. The
+candidate uses diagonal measurement noise, gyro age and bias walk.
+The caller supplies square root and fixed storage. No target math or
+hardware claim follows. Only the simulator and scorer see truth.
 
 ## Frozen conventions
 

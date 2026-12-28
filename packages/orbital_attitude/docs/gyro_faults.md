@@ -226,8 +226,8 @@ and 30.99 ns after the study.
 Run from the repository root. The [scorer](../native/control/tests/closed_loop/sim/determination/faults.rs)
 prints each cell, first failures, and timing ranks with infinity for
 censored observations followed by their count. Loop times are in reuse,
-M0, M2, M3 order. The [monitors](../native/control/tests/closed_loop/estimator/monitor.rs)
-consume timestamped measurements only.
+M0, M2, M3 order. The [wheel check](../native/control/tests/closed_loop/estimator/monitor.rs)
+and [paired check](../native/control/src/estimator/monitor.rs) consume timestamped measurements only.
 
 ```sh
 cargo test --locked --offline --test closed_loop --test allocation

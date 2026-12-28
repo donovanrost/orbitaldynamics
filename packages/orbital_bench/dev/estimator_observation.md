@@ -172,3 +172,149 @@ over 2 s, gyro extra age over 10 ms, saturation, wrong clock, pre-epoch
 samples, series domain failure or missing paired coverage must invalidate
 the candidate, suppress command and mark pointing unknown (at most defer).
 A legal coast remains eligible.
+
+## Results and decision
+
+**No-go for replacing the supplied estimate.** All 256 nominal runs in
+each arm met the true pointing requirement, yet neither arm recommended
+execution in any of 244 eligible runs (95% Wilson 0–1.55%). All 22,016
+recordings deferred twice. Zero permissive differences is vacuous in
+every cell. There was no permissive opportunity. Keep the supplied
+baseline and shadow-only boundary.
+
+### What blocked execution
+
+At 360 s both arms had 256 valid nominal estimates. Median e+k was
+27,652 µdeg, 10W was 48,065 and 50A was 1,407,375. These are separate
+medians. Even removing the last term would leave little room for speed.
+The independent knowledge check also failed. Median k was 23,540,
+including 13,077 for fixed and residual terms. Neither gate ever passed
+at either assessment, including in the benign corner. Testing a tighter
+tracking calculation alone cannot solve the knowledge shortfall.
+
+True AKE exceeded 15,000 on 4,770 of 86,504 nominal valid samples
+(5.51%). At 300 and 360 s the counts were 17 and 12 of 256 respectively
+(95% Wilson 4.19–10.38% and 2.70–8.01%). None exceeded k at either
+epoch (0–1.48%) or across pooled valid samples. No nominal projected
+angle or speed misses in 5,120 assessed holds per arm. Samples within
+a run are correlated. Zero observed misses cannot establish a guarantee.
+
+### Conditional collection hand-off
+
+Median nominal D at elapsed seconds 0 through 10, in µdeg, was
+23,540, 27,236, 29,471, 31,465, 33,335, 35,125, 36,859, 38,550,
+40,207, 41,837 and 43,443. Use the actual per-assessment vector only
+with a valid estimate, until the next fix or discontinuity. It carries
+no authority to extend validity. The full-window fresh-start dropout
+had 0/2,560 misses per arm. In the nominal two-second loss the pending
+360 s fix arrived at 361, ending the no-fix comparison immediately.
+An additional diagnostic moved the lost samples back one tick to drop
+the first two deliveries instead. Both arms had 0/512 misses. A common
+step defeated the projection on all 2,304 coasting samples after the
+late assessment in each arm.
+
+### Adjacent crossing brackets
+
+The same brackets apply to both arms except where indicated. All other
+one-factor intervals showed no pass/fail crossing within range. Missing
+denominators supply no containment evidence. In particular high temporal
+noise removed all valid samples, as did high ARW with the paired monitor.
+A four-second tracker period removed assessment coverage. Reported
+eligibility combines actual AKE and continuous APE with the fixed clear
+activity and sufficient resources. The ground test reconstructs those
+invariant facts independently. The 300 s window is still closed.
+
+| Gate | Adjacent points |
+|---|---|
+| APE and 360 s coverage, 95% Wilson lower ≥ .95 | Pass to fail at temporal 5.8/38.4 → 57.6/172.8 arcsec, ARW .0397 → .17, instability .3 → 3 and period 2 → 4 s. Fail to pass at saturation .001 → .05 rad/s. |
+| Pooled AKE vs k, ≤ .3% misses | Pass to fail at alignment 3.48/23.04 → 34.56/103.68, spatial 2.61/17.28 → 25.92/77.76 arcsec and instability .3 → 3. Also ARW .0397 → .17 unmonitored. |
+| Pooled AKE vs 15,000, ≤ .3% misses | Pass to fail at alignment .72/.48 → 3.48/23.04 and spatial .54/.36 → 2.61/17.28 arcsec. |
+| Continuous angle, zero misses | Same alignment, spatial and instability brackets as AKE vs k. |
+| Continuous speed, zero misses | Unmonitored ARW .0397 → .17 only. |
+| Knowledge admission, tracking admission and availability | Always failed. |
+| No-fix drift, hard validity, replay and permissive differences | No crossing on comparable one-factor samples. The drift comparison needs uninterrupted coasting. |
+
+At high alignment and spatial error the paired angle screen missed 379
+and 193 of 5,120 holds. High instability gave 13/4,680 paired and
+14/4,710 unmonitored. High ARW gave 6/1,670 unmonitored speed misses.
+The 68 valid motion-basis excursions occurred only in unmonitored high
+ARW. None coincided with a projected, drift or k miss. No unresolved
+intervals or hard validity violations. Elevated quantization gave two
+k misses in 86,500 valid paired samples. High scale and latency gave
+none. These challenge the nominal allowances. The paired monitor
+alarmed 41,414 times at high ARW, 26 at high instability, 22,315 in
+the adverse corner and 41,433 in the noise corner. Other nonfault cells
+had zero alarms. No candidate was retuned at a crossing.
+
+### Paired faults
+
+For onset at 226 s, counts below cover 256 paired runs. Delay is in
+ticks from onset. Exposure counts valid seconds in the 20 s outage.
+Peak is p95 true pointing from onset through 370 s in µdeg. Return
+counts ticks starting at one on the first post-gap sample epoch,
+including delivery delay. Valid and active returns coincided.
+
+| Step | Paired detections / p95 delay | Exposure single / paired | Peak single / paired | Return p95 single / paired |
+|---|---|---|---|---|
+| Primary | 256 / 0 | 3,072 / 0 | 2,716,753 / 34,920 | 27 / 31 |
+| Secondary | 256 / 0 | 3,072 / 0 | 21,242 / 34,920 | 2 / 31 |
+| Common | 0 / censored | 3,072 / 3,072 | 2,716,753 / 2,716,753 | 27 / 27 |
+| Small | 256 / 2 | 3,072 / 89 | 286,295 / 81,419 | 27 / 31 |
+| Delayed return | 256 / 0 | 3,072 / 0 | 3,597,498 / 41,627 | 41 / 42 |
+
+At 350 s the same detection counts and p95 delays held. Small-step
+exposure rose to 114 paired seconds. All late returns were censored by
+the terminal tick. The secondary step suppressed a healthy primary for
+5,120 gap seconds per onset, 3,072 more than without the monitor.
+Disagreement cannot isolate a unit. For common steps both arms exposed
+twelve valid seconds per run, as did the unmonitored primary case.
+For each of those late cases the angle and speed screens missed 770
+and 328 of 5,120 holds. On the recorded primary fault, seed zero at
+360 s, the unmonitored k was 26,569 (margin −11,569) against true AKE
+633,224 rounded up. The paired arm marked pointing unknown. It held
+true collection pointing within limit on 256/256 primary cases but
+only 250/256 small cases (Wilson lower .9498) and 0/256 common cases.
+
+### Reproduction and cost
+
+Run from the root. The [summary](estimator_summary.py) prints each
+cell's denominators, Wilson intervals, censored values (999), first
+knowledge miss, alarm and exposure counts and bracket transitions.
+None in a transition denotes unavailable evidence.
+
+```sh
+cargo run --release --locked --offline --bin observation_record -- estimate | python3 packages/orbital_bench/dev/estimator_summary.py
+cargo test --locked --offline --bin observation_record experiment
+OBSERVATION_TIME=1 cargo test --release --locked --offline -p orbital_bench_observation --test observation_cost
+tools/test --jobs 1 --only-changed orbital_bench -- --include integration test/observation_replay_test.exs
+```
+
+The [recorder](../native/observation/src/experiment.rs) uses a polar
+normal sampler with a fixed log series for attitude sensors. It reuses
+the baseline rounded orbit draws. Common draws and commands give
+identical nominal science bytes apart from paired diagnostics. Fault
+tapes diverge after different commands, so each arm regenerates its
+own closed loop. Replay also tests both arms on the same faulty input.
+The four recordings matched standalone, locally and on both loopback
+workers. Linux x86-64 release reproduced all input, output and truth
+bytes. Regenerate only intentionally with UPDATE_CANDIDATE=1 on the
+plan test first and then the recorder test. Review all changed bytes.
+
+On arm64, Rust 1.101 release, seven warmed medians gave 138.37 ns/tick
+baseline and 585.58 paired, zero walk allocations. Filter plus monitor
+occupied 1,272 B, inclusive working storage 7,920 B. Maximum input and
+output rows were 262 and 1,014 B. The first host replay frame measured
+10,352 B. Separating initialization and materializing the shared fix
+covariance only on minute ticks reduced the largest individual replay
+frame to 7,360 B by release disassembly. This excludes cumulative stack
+depth. Filter propagation, update and replay took 152.72, 417.92 and
+587.21 ns, with paired totals 178.30, 437.43 and 604.39. Update cost
+rose about 13 ns against the isotropic predecessor. All budgets passed.
+All six prior release trials passed with the reference design. The
+bounded series and diagonal arithmetic changed last bits. All discrete
+counts and seven-decimal scientific report comparisons reproduced.
+
+Keep the experimental filter in attitude for both host consumers.
+Next test lower fixed alignment error and improve conditional rate and
+tracking estimates before another availability review. Independently
+trusted measurements would be needed to test isolation or common faults.

@@ -7,6 +7,9 @@ inhibited the observation. A shadow reply never drives the plant or changes
 a reservation, activity or ledger. Keep this experiment in bench until the
 [component reviews](../../../docs/feature_set/shared_rust_and_flight.md) support expansion.
 
+The [estimator candidate](estimator_observation.md) has its own grant and
+sensor tapes. It leaves this replay and its supplied estimate unchanged.
+
 ## Reproduce from the repository root
 
 ```sh
