@@ -117,8 +117,9 @@ impl Prepared<'_> {
             let requested = match self.demand {
                 Demand::Track(_) => -dot(wheel.allocation, command),
                 Demand::OpenLoop(u) => {
-                    command = sub(command, mul(wheel.axis, u[i]));
-                    u[i]
+                    let &torque = u.get(i).ok_or(E::DemandLength)?;
+                    command = sub(command, mul(wheel.axis, torque));
+                    torque
                 }
             };
             if !requested.is_finite() {
@@ -157,6 +158,19 @@ impl Prepared<'_> {
     }
 }
 
+// Setup orders the rating bounds. The momentum numerators straddle
+// zero and the divisor is strictly positive. Preserve the input on ties,
+// including signed zero, without a dynamic clamp assertion.
+fn constrain(x: f64, low: f64, high: f64) -> f64 {
+    if x < low {
+        low
+    } else if x > high {
+        high
+    } else {
+        x
+    }
+}
+
 impl Wheel<'_> {
     fn limit(&self, h: f64, requested: f64, dt: f64, index: usize) -> Result<Staged, E> {
         let cap = self.capacity_nms;
@@ -166,11 +180,11 @@ impl Wheel<'_> {
         if !lo.is_finite() || !hi.is_finite() {
             return Err(E::MomentumRange(index));
         }
-        let mut u = requested.clamp(-self.rated_nm, self.rated_nm);
+        let mut u = constrain(requested, -self.rated_nm, self.rated_nm);
         let rating = u != requested;
         let mut trace = None;
         let mut envelope = false;
-        if !self.curve.is_empty() {
+        if let [_, _, ..] = self.curve {
             // Even a product overflowing before braking exceeds cap + |h|
             // (checked above), so positive infinity saturates correctly.
             let reach = (h * u.signum() + u.abs() * dt).min(cap);
@@ -183,12 +197,13 @@ impl Wheel<'_> {
                 // Within a segment the ratio is <= 1. Beyond the last point,
                 // coverage bounds speed by ~3 times last even with subnormal
                 // rounding, and the gap is at least one representable step.
-                let i = self
+                let i = self.curve.partition_point(|&(x, _)| x < speed);
+                let start = i.saturating_sub(1).min(self.curve.len() - 2);
+                let &[(x, a), (y, b)] = self
                     .curve
-                    .partition_point(|&(x, _)| x < speed)
-                    .clamp(1, self.curve.len() - 1);
-                let (x, a) = self.curve[i - 1];
-                let (y, b) = self.curve[i];
+                    .get(start..)
+                    .and_then(|tail| tail.first_chunk::<2>())
+                    .ok_or(E::EnvelopeSpeed(index))?;
                 let bound = a + (b - a) * ((speed - x) / (y - x)).clamp(0., 1.);
                 trace = Some(Envelope {
                     reach_rad_s: speed,
@@ -202,7 +217,7 @@ impl Wheel<'_> {
         }
         // |h| <= cap and dt > 0 guarantee ordered bounds straddling zero.
         // Infinite quotients cannot constrain a finite rated torque.
-        let limited = u.clamp(lo / dt, hi / dt);
+        let limited = constrain(u, lo / dt, hi / dt);
         Ok(Staged {
             requested,
             limited,

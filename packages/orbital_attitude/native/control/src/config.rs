@@ -215,7 +215,7 @@ fn allocation(wheels: &[Wheel<'_>]) -> Result<(), ConfigError> {
     };
     for (i, w) in wheels.iter().enumerate() {
         let expected = match &basis {
-            Some(rows) => rows[i],
+            Some(rows) => *rows.get(i).ok_or(Allocation(i))?,
             None => inv.map(|r| dot(r, w.axis)),
         };
         for (x, y) in w.allocation.into_iter().zip(expected) {
