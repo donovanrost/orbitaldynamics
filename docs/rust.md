@@ -1,7 +1,7 @@
 # Rust builds and ownership
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains the portable attitude controller, experimental orbit navigator, host
+contains the portable attitude controller and wheel simulator, experimental orbit navigator, host
 shadow decision, shared estimate tag and bench observation replay. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -97,7 +97,7 @@ updating several locks. Check each consumer with `cargo build --locked --release
 `tools/test --jobs 1` and `tools/gate --affected` follow reviewed paths in
 [TestPlan](../tools/orbital_workspace_tools/lib/orbital/workspace/test_plan.ex)
 from a changed member to its consumers. They select Cargo, Mix entry points
-(control, navigation, shadow observation and bench replay), downstream adapters and the
+(control, wheel plant, navigation, shadow observation and bench replay), downstream adapters and the
 Mix dependents of selected packages. For example, an estimate tag edit reaches
 estimation and resources without expanding all of foundation. Root Cargo
 files select all entry points. External replay inputs retain their supplying

@@ -45,7 +45,7 @@ The [recorder](../native/observation/src/record.rs) perturbs the first seven
 [full-force PV rows](../../orbital_estimation/test/fixtures/full_force_pv.csv)
 with seeded normal draws, rounded to a billionth of a standard deviation.
 The prior and six fixes use independent 5 m and 0.05 m/s axis errors.
-In parallel, integrate a 5 kg m² principal axis starting at 0.04 rad at rest.
+In the axial control, run the [three-axis plant](wheel_faults.md) with 5 kg m² on each axis starting at 0.04 rad at rest.
 Two axial wheels split demand equally. The other two axes must stay below
 1e−15 N m. Reject projection errors at that tolerance, momentum residuals
 at 1e−12 N m s and wheel magnitudes at 0.2 N m s. Hold the achieved torque
@@ -56,7 +56,7 @@ knowledge bound is 50 microdegrees. Simulator state never enters the replay.
 
 Regeneration is intentional only. To refresh the ground plan, set
 `UPDATE_OBSERVATION_PLAN=1` on the focused bench test, review plan.bin,
-then run `UPDATE_OBSERVATION=1 cargo test --locked --offline -p orbital_bench_observation --bin orbital_bench_observation regenerate`.
+then run `UPDATE_OBSERVATION=1 cargo test --locked --offline -p orbital_bench_observation --bin observation_record regenerate`.
 A changed plan will fail the old tape comparison until regeneration. Review
 all four files and rerun without update flags. Ordinary tests reconstruct
 and compare the recorded bytes.
@@ -66,7 +66,10 @@ and compare the recorded bytes.
 At each second update [navigation](../../orbital_estimation/docs/navigation_step.md)
 on the minute grid, starting with initialization. Map the committed tag through
 ScenarioEpoch. Next run [control](../../orbital_attitude/docs/tick_contract.md)
-on synchronous messages. Invalid or stale attitude suppresses the command
+on current estimates and references. Cache only the newest delivered wheel
+sample for at most two seconds inclusive. Missing, invalid, stale or
+out-of-range feedback suppresses control, with two consecutive usable
+ticks needed to resume after acquisition. Never clamp excess readings. Invalid or stale attitude suppresses the command
 and zeros wheel torque. Future delivery or malformed ordering ends replay.
 The final diagnostic sample at 370 s issues no hold. At 300 and 360 s assess
 the [shadow frame](../../orbital_resources/docs/shadow_decision_contract.md)
@@ -92,7 +95,7 @@ estimate sampled now and covering clock high.
 | fix | Increase the first measured x by 1 m. First navigation difference at 60 s. |
 | rate | Increase measured z rate by 1e−4 rad/s at 17 s. First difference in body torque z. |
 
-Only the original record is a closed loop. Fault edits keep later measurements
+These selectors edit only the axial tape. The [braking study](wheel_faults.md#results-and-decision) regenerates later measurements separately. Selector edits keep later measurements
 fixed. The [ground check](../test/observation_replay_test.exs) reconstructs
 angular impulse, trapezoidal angle and wheel momentum from the command stream.
 It checks Activity preconditions, resource traces and manual gates, plus hand
@@ -105,19 +108,19 @@ position at 360 s fails the 50 m nominal study screen without changing replay.
 ## Private binary layout
 
 All multibyte fields are little endian. Times are unsigned scenario ns except
-signed GPS ns. Physical scalars use binary64. Model revision 1 fixes ordering,
+signed GPS ns. Physical scalars use binary64. Model revision 2 fixes ordering,
 units, wheel allocation, gains (0.1 rad/s, damping 0.8),
-synchronous reference and feedback stamps, and the final zero hold.
-Revision 1 fixes diagonal covariance from `SIGMA` for all fixes. Only PV and
+synchronous reference and explicit feedback stamps, and the final zero hold.
+Revision 2 fixes diagonal covariance from `SIGMA` for all fixes. Only PV and
 time are recorded per fix. An integration error discards the entire prefix.
 The tested range errors occur at initialization or tick 1.
 
 | File | Fields in order |
 | --- | --- |
 | plan.bin | GPS origin then two 1008-byte SHDW requests at 300 and 360 s. |
-| input.bin | OBS, five bytes for format, tag, navigation, shadow and model versions (all 1), source byte 2 for attitude, reference and feedback stand-ins. Period and GPS origin, prior GPS tag and last acceptance, six J2000 PV components (km, km/s) and 21 packed lower factor entries. Six GPS-tagged fixes of six doubles each, both plan frames, then 371 records of 209 bytes. |
-| Tick | Now, attitude sample and inclusive expiry, quality byte, arrival, u64 bound in microdegrees, Hamilton body-to-inertial quaternion (scalar first), three body rates, four wheel momenta, ten reference doubles (quaternion, inertial rate and acceleration). |
-| output.bin | OUT and version byte 1, then 371 rows. Each starts with mode byte (active, terminal, stale, invalid from zero), body and predicted reaction vectors, four requested and four limited torques in N m, four clip bytes (rating, envelope, momentum from low bit). Append navigation on minutes and assessment on request ticks. Errors replace the entire result with ERR, version 1 and IntegrationError code. |
+| input.bin | OBS, five bytes for format, tag, navigation, shadow and model versions (2, 1, 1, 1, 2), source byte 2 for attitude, reference and feedback stand-ins. Period and GPS origin, prior GPS tag and last acceptance, six J2000 PV components (km, km/s) and 21 packed lower factor entries. Six GPS-tagged fixes of six doubles each, both plan frames, then 371 records of 227 bytes. |
+| Tick | Now, attitude sample and inclusive expiry, quality byte, arrival, u64 bound in microdegrees, Hamilton body-to-inertial quaternion (scalar first), three body rates, four wheel momenta, feedback sample and arrival, feedback byte (absent, valid, invalid from zero, absent uses zero payload), missed publication byte, ten reference doubles (quaternion, inertial rate and acceleration). |
+| output.bin | OUT and version byte 2, then 371 rows. Each starts with mode byte (active, terminal, stale, invalid, suppressed, recovering from zero), body and predicted reaction vectors, four requested and four limited torques in N m, four clip bytes (rating, envelope, momentum from low bit). Append four bytes for feedback causes (missing, stale, bad from low bit), discard, remaining recovery ticks and miss, then selected sample and age (both u64 maximum if absent). Append navigation on minutes and assessment on request ticks. Errors replace the entire result with ERR, version 2 and IntegrationError code. |
 | Navigation | 284 bytes. Attempt and committed report each have status, NIS presence and NIS. Version, health, mapped quality and source bytes, three u32 counts (accepted, rejected, missing), scenario sample and expiry, GPS sample and last acceptance, PV and packed factor. |
 | Assessment | Coverage byte (covered, uncovered, invalid from zero), then the complete 393-byte shadow reply. |
 | truth.bin | Seven true PV rows, then 371 sets of angle, rate and four wheel momenta in rad, rad/s and N m s. Only recorder tests and the ground evaluator use this file. |
@@ -139,37 +142,13 @@ Nominal position errors at whole minutes were 7.54, 8.08, 7.44, 10.49,
 Peak collection tracking error was 0.00001975 degrees. Maximum knowledge
 error was 39.92 microdegrees. One pass establishes no covariance coverage.
 
-Five release runs of 1,000 observations after 100 warmups gave median
-127.58–128.03 ns/tick including navigation and assessment, and 58.21–58.42 µs
-per observation including decoding and encoding. Screens were 1 µs/tick
-and 2 ms respectively. The portable walk counted zero allocator calls.
-State with scratch occupied 2,176 B, or 6,664 B counting tick, fix, two frames,
-prepared frame and output against 16 KiB. Separate arm64 release prologues
-(`otool -tvV target/release/orbital_bench_observation`) reserved 2,288 B
-for step, 272 B for navigator step, 400 B for control evaluation and 416 B
-for decision. These are individual frames, excluding host buffers and nested
-calls. In-place composition reduced the step frame from 3,216 B. The host
-replay frame grew from 5,664 to 6,576 B because the caller supplies a writable
-copy of each request. No target stack or deadline inference follows.
-
-Ten indexes per batch including two nominal replicas and two range errors.
-Rates include executable startup, handshake and verification on running VMs.
-All exceeded 10 cases/s. Latencies are for the dispatch containing each index.
-ETF counts are job and scientific output bytes, excluding distribution framing.
-
-| Placement, lanes per node × chunk | Wall ms | Cases/s | p50 / p99 ms | Job / output B |
-| --- | ---: | ---: | ---: | ---: |
-| Local 1 × 1 | 32.76 | 305 | 3.09 / 3.45 | 803740 / 369566 |
-| Local 2 × 2 shuffled | 19.25 | 520 | 6.34 / 6.48 | 401875 / 369566 |
-| Two peers 1 × 1 | 26.48 | 378 | 4.14 / 6.61 | 803940 / 369566 |
-| Two peers 2 × 2 shuffled | 17.39 | 575 | 7.98 / 8.29 | 401975 / 369566 |
-
-Port startup through readiness took 2.13–2.84 ms locally and 2.35–3.28 ms
-on peers. With one warm Port per node, 1,000 serial nominal exchanges per
-node yielded 10,134/s locally and 7,898 and 7,440/s on concurrent peers,
-excluding dispatch. Post-loop RSS snapshots in KiB were 212448 local,
-208304 coordinator, 89216 and 88736 peers and 1936 per child. These are
-single-host observations without a speedup or peak memory claim.
+The [current host timings and placement evidence](wheel_faults.md#cost-on-one-arm64-host)
+include the feedback gate. The revision replaces all three axial recordings
+because of the new row fields and RK4 roundoff. The plan is unchanged.
+The original analytic trajectory remains an independent test oracle.
+The first divergent events for exact and lapse are navigation at 120 s,
+expired at 60 s, stale mode at 360 s and header errors for before and
+overflow. Nominal matches all bytes.
 
 The [observation review](../../../docs/feature_set/shared_rust_gnc_review.md) distinguishes permitted studies from longer-term gaps.
 
@@ -178,7 +157,7 @@ The [observation review](../../../docs/feature_set/shared_rust_gnc_review.md) di
 | GNSS filter and tag expiry | One simulated orbit and independent noise | Repeat with correlated receiver errors and independent arcs. |
 | Shared controller | Bounded noisy attitude and feedback | Validate a timestamped estimator under outages and recovery. |
 | Reference tracking | Fixed inertial rows without guidance | The [guidance study](guidance.md#results-and-decision) needs synchronous orbit derivatives and clearance bound to the supplied inputs. |
-| Torque and impulse | One analytic axis and ideal actuators | Compare three-axis wheel dynamics with saturation and feedback errors. |
+| Torque and impulse | [Three-axis stops and feedback faults](wheel_faults.md) | Test independently sensed wheel speed and torque loss. |
 | Shadow and resource checks | Synthetic grant, sampled conditions, declared loads and integer bound | Verify independent reserve veto and drift. Test exact outward rounding before accepting floats. |
 | Local and distributed host replay | No executive, persistent lease protection or hardware | Review clock, restart and authenticated delivery faults separately. Measure stack and latency on a representative target before expansion. |
 

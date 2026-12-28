@@ -26,7 +26,7 @@ or deriving attitude from orbit. One host and one simulated pass limit the claim
 | --- | --- | --- | --- |
 | Guidance | Proceed on host | [Fixed inertial rows](../../packages/orbital_bench/dev/observation.md) bypassed reference generation and clearance. | [Study 1](#guidance) tests a preplanned transition to moving nadir. |
 | Attitude determination | Proceed on host | [Prediction](../../packages/orbital_attitude/docs/outage_prediction.md#results-and-decision) missed rate and delay criteria. Supplied measurements give no bias estimate. | [Study 2](../../packages/orbital_attitude/docs/attitude_estimation.md#results-and-decision) tested one filter. Review bias faults and the observation bound before integration. |
-| Integration and fault recovery | Proceed on host | [Wheel recovery](../../packages/orbital_attitude/docs/capacity_recovery.md#decision-and-failure-map) improved with a test adapter that can hide faults. | [Study 3](#integration-and-fault-recovery) regenerates feedback after faults. |
+| Integration and fault recovery | Proceed on host | [Wheel recovery](../../packages/orbital_attitude/docs/capacity_recovery.md#decision-and-failure-map) improved with a test adapter that can hide faults. | [Study 3](#integration-and-fault-recovery) regenerated feedback after faults. |
 | Orbit navigation | Hold | [Host checks](../../packages/orbital_estimation/docs/navigation_step.md#host-experiment) and placement passed. Correlation degraded consistency. | [Reopening criteria](#orbit-navigation) |
 | Onboard autonomy | Hold | [Shadow checks](../../packages/orbital_resources/docs/shadow_observation.md#host-replay-decision) and placement passed. Input bounds remain synthetic. | [Reopening criteria](#onboard-autonomy) |
 
@@ -119,7 +119,13 @@ review. Replacing the supplied estimate requires another decision.
 
 ## Integration and fault recovery
 
-**Study 3.** The [stopped-wheel study](../../packages/orbital_attitude/docs/capacity_recovery.md)
+**Study 3 complete.** The [braking study](../../packages/orbital_bench/dev/wheel_faults.md#results-and-decision)
+found exposed active holds on every margin trial with lost or delayed
+feedback. A shared-sensor check missed all 4,498 observable truncated
+wheel impulses. Research independently sensed rotor speed before any
+recovery change. No detector, unloading or executive is approved.
+
+The [stopped-wheel study](../../packages/orbital_attitude/docs/capacity_recovery.md)
 is complete. At nominal 65° the baseline recovered in 229/256 runs under
 the extended criterion. The test adapter recovered in 256/256 in every
 in-spec cell but can mask excess readings up to 0.0001 N m s. Keep it
@@ -127,7 +133,7 @@ test-only pending sensor evidence and independent fault detection.
 [Emulated deadline misses](shared_rust_pilot_review.md#bounded-target)
 used fixed feedback.
 
-Run the observation with the [three-axis wheel plant](../../packages/orbital_attitude/docs/closed_loop.md#model-and-checks),
+The registered experiment required the observation with the [three-axis wheel plant](../../packages/orbital_attitude/docs/closed_loop.md#model-and-checks),
 true stops and baseline feedback checks. Inject a missed hold and delayed
 or lost feedback around braking. Regenerate subsequent measurements from
 the resulting motion, then replay each recording separately. Require an
