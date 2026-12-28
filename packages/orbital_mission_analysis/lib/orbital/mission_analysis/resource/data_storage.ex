@@ -148,6 +148,60 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
 
   def boundaries(s), do: s.edges
 
+  @doc """
+  Prove a constant activity mode impossible before sampling candidate starts.
+
+  Write limits apply after compression and include the activity phase rate.
+  An initially full recorder stays full if neither allocated contacts nor
+  required playback in any mode can drain it. Conversely, an empty recorder
+  cannot deliver if no mode or phase generates data. Decline inventory proofs
+  when any possible flow invalidates the bound, even outside the proposed slot.
+  """
+  def refusal(s, modes, name) do
+    params = modes[name]
+
+    with %{"data_rate_bit_s" => base} when is_number(base) <- params,
+         tx when is_number(tx) <- Map.get(params, "downlink_rate_cap_bit_s", 0),
+         required when is_number(required) <- Map.get(params, "delivery_rate_bit_s", 0) do
+      rate = generation(s, "activity", base)
+
+      cond do
+        rate > s.write ->
+          %{
+            "rule_id" => "data_storage_write_rate",
+            "generation_bit_s" => rate,
+            "max_write_bit_s" => s.write
+          }
+
+        rate > 0 and s.initial == s.capacity and s.reserve == 0 and s.contacts == {} and
+            Enum.all?(modes, fn {_, m} -> Map.get(m, "delivery_rate_bit_s", 0) == 0 end) ->
+          %{
+            "rule_id" => "data_storage_capacity",
+            "generation_bit_s" => rate,
+            "initial_bit" => s.initial,
+            "capacity_bit" => s.capacity,
+            "no_drain" => true
+          }
+
+        required > 0 and s.initial == 0 and Enum.all?(s.phase, fn {_, r} -> r == 0 end) and
+            Enum.all?(modes, fn {_, m} -> m["data_rate_bit_s"] == 0 end) ->
+          %{
+            "rule_id" => "data_storage_delivery",
+            "delivery_rate_bit_s" => required,
+            "initial_bit" => s.initial,
+            "no_generation" => true
+          }
+
+        true ->
+          nil
+      end
+    else
+      _ -> nil
+    end
+  end
+
+  defp generation(session, phase, rate), do: rate!(rate) + Map.get(session.phase, phase, 0)
+
   def step(state, input, dt, session) do
     params = input.mode["parameters"]
     generation = params["data_rate_bit_s"]
@@ -168,7 +222,7 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
          %{}
        )}
     else
-      g = rate!(generation) + Map.get(session.phase, input.phase, 0)
+      g = generation(session, input.phase, generation)
       contact = lookup(session.contacts, input.epoch_s, 0, tuple_size(session.contacts))
       balance(state, dt, session, g, rate!(tx), contact, rate!(required))
     end

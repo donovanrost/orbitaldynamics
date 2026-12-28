@@ -1,5 +1,6 @@
 defmodule Orbital.MissionReference.ImagingStudyTest do
-  use ExUnit.Case, async: true
+  # Avoid overlapping two full-day resource replays on the same schedulers.
+  use ExUnit.Case, async: true, group: :fleet_day_replay
   alias Orbital.MissionReference.{Attitude.Reference, ImagingStudy}
   alias Orbital.Attitude.Motion.Wait
   alias Orbital.MissionAnalysis.Models.Registry

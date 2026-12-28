@@ -5,6 +5,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   alias Orbital.MissionAnalysis.Resource.{
     Battery,
     BatteryCache,
+    DataStorage,
     Model,
     NativeGrid,
     Policy,
@@ -139,6 +140,43 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
         end
       end
     end
+  end
+
+  # The activity mode is constant across the entire start grid. Only compact
+  # trials may substitute a refusal proof for sampled model reports.
+  def recorder_refusal(
+        id,
+        request,
+        %{resources: %{compact_replay: true}, path_constraints: %{assets: paths}},
+        cache
+      ) do
+    with %{modes: modes, activity_modes: bindings} <- paths[id],
+         name when is_binary(name) <- bindings[request] do
+      Enum.find_value(cache.resource.prepared[id] || [], fn
+        %{module: DataStorage, session: s, id: model} ->
+          if proof = DataStorage.refusal(s, modes, name) do
+            Map.merge(proof, %{
+              "scope" => "resources",
+              "model_id" => model,
+              "phase" => "activity",
+              "mode" => name
+            })
+          end
+
+        _ ->
+          nil
+      end)
+    else
+      _ -> nil
+    end
+  end
+
+  def recorder_refusal(_, _, _, _), do: nil
+
+  def refuse_start(proof, epoch, cache) do
+    {:screened, Map.put(proof, "epoch_s", epoch), charge(cache)}
+  catch
+    {:resource_evaluation_failed, reason, failed_cache} -> {:error, reason, failed_cache}
   end
 
   def assess(_asset, _timeline, %{resources: nil}, _state_at, cache),

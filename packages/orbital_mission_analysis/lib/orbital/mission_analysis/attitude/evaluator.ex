@@ -1411,28 +1411,34 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
           |> Enum.sort_by(& &1["starts_at_s"])
 
         times = if stop < start, do: [], else: times
+        refusal = ResourceRunner.recorder_refusal(asset.id, request.id, policy, cache)
 
         Enum.reduce_while(times, {:search, [], cache}, fn t, {:search, attempts, cache} ->
           order = Checks.order(timeline, t, asset.id, cache)
 
           result =
-            if cache[:singleton_service] && not cache.singleton_service.(request, asset.id, t) do
-              {:infeasible, :site_target_shortfall, %{}, cache}
-            else
-              try_start(
-                asset,
-                request,
-                session,
-                t,
-                timeline,
-                config,
-                policy,
-                refinement,
-                separation,
-                state_at,
-                cache,
-                order
-              )
+            cond do
+              cache[:singleton_service] && not cache.singleton_service.(request, asset.id, t) ->
+                {:infeasible, :site_target_shortfall, %{}, cache}
+
+              refusal ->
+                ResourceRunner.refuse_start(refusal, t, cache) |> Checks.finish(nil, %{})
+
+              true ->
+                try_start(
+                  asset,
+                  request,
+                  session,
+                  t,
+                  timeline,
+                  config,
+                  policy,
+                  refinement,
+                  separation,
+                  state_at,
+                  cache,
+                  order
+                )
             end
 
           result =

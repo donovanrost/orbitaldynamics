@@ -48,6 +48,36 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorageTest do
     {state, result}
   end
 
+  test "compact refusals match simultaneous recorder checks for the whole activity mode" do
+    for {overrides, rate, delivery, rule} <- [
+          {%{"phase_data_rate_bit_s" => %{"activity" => 1}}, 6, 0, "data_storage_write_rate"},
+          {%{"initial_bit" => 20}, 1, 0, "data_storage_capacity"},
+          {%{"initial_bit" => 0}, 0, 1, "data_storage_delivery"}
+        ] do
+      s = session(Map.put(overrides, "downlink_contacts", []))
+      params = %{"data_rate_bit_s" => rate, "delivery_rate_bit_s" => delivery}
+      assert %{"rule_id" => ^rule} = Recorder.refusal(s, %{"service" => params}, "service")
+      input = %{mode: %{"parameters" => params}, phase: "activity", epoch_s: 1}
+      {:ok, _, result} = Recorder.step(Recorder.initial(s), input, 2, s)
+      assert Enum.any?(result.checks, &(&1.id == rule and &1.status == :violated))
+    end
+  end
+
+  test "an available drain, prior generation or an exact write limit needs replay" do
+    s = session(%{"initial_bit" => 20})
+    mode = %{"data_rate_bit_s" => 4, "downlink_rate_cap_bit_s" => 4}
+    refute Recorder.refusal(s, %{"image" => mode}, "image")
+    {state, result} = step(s, Recorder.initial(s), 2.5, 1, 4, 4)
+    assert state["stored_bit"] == 20
+    assert Enum.all?(result.checks, &(&1.status == :supported))
+
+    modes = %{"image" => mode, "send" => %{"data_rate_bit_s" => 0, "delivery_rate_bit_s" => 4}}
+    refute Recorder.refusal(%{s | contacts: {}}, modes, "image")
+    refute Recorder.refusal(%{s | initial: 0}, modes, "send")
+    refute Recorder.refusal(s, %{"image" => %{"data_rate_bit_s" => 6}}, "image")
+    refute Recorder.refusal(s, %{"image" => %{"data_rate_bit_s" => :null}}, "image")
+  end
+
   test "required playback owns the read port, including simultaneous writes" do
     s = session(%{})
 

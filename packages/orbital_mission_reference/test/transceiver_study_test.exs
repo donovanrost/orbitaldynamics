@@ -1,5 +1,6 @@
 defmodule Orbital.MissionReference.TransceiverStudyTest do
-  use ExUnit.Case, async: true
+  # Avoid overlapping two full-day resource replays on the same schedulers.
+  use ExUnit.Case, async: true, group: :fleet_day_replay
   alias Orbital.MissionReference.{Attitude.Reference, TransceiverStudy}
 
   test "both directions survive planning, verification and recorder replay" do
