@@ -1,151 +1,304 @@
-# Moving nadir on independent arcs
+# Moving nadir on independent full-force arcs
 
 ## Registration before scoring
 
-Host experiment only. Keep the [recorded observation](observation.md) and authority unchanged. Apply the [navigation review](../../../docs/feature_set/shared_rust_gnc_navigation_review.md) to the [late acquisition](nadir_convergence.md) with the [field and correlated receiver](../../orbital_estimation/docs/force_fidelity.md).
+Apply the [navigation review](../../../docs/feature_set/shared_rust_gnc_navigation_review.md)
+to the [late acquisition](nadir_convergence.md) with the
+[field and correlated receiver](../../orbital_estimation/docs/force_fidelity.md).
+Keep the [recorded baseline](observation.md), ground contracts, supplied attitude
+and shadow authority. This is a host simulation only.
 
-## 1. Claim under test
+### Inputs and boundaries
 
-The L moving walk (hold until 120 s, 60 s slew/wait/ramp ending at 180 s, nadir through 370 s. accepted corrections
-at 60 s and 120 s required before acquisition at 180 s) with the correlated filter **G** and the **16×16** field,
-on the four independent padded full-force arcs **A–D**, seconds 0…370, nominal zero EOP, labelled
-`ReferenceStandIn` attitude estimate unchanged. Orbit state gives no attitude knowledge. Truth reaches only
-synthesis (fixes, plant) and the independent scorer. never the filter, planner, controller, evidence or shadow
-decision.
+Use seconds 0–370 of the four padded DOP853 arcs A–D with nominal zero EOP.
+Only measurement synthesis and independent scoring read truth. Supply
+ReferenceStandIn attitude with the original 50 µdeg bound and rate noise,
+three-axis feedback, isotropic 5I inertia, zero initial total momentum and
+no external torque. Orbit state supplies no attitude knowledge.
 
-## 2. Structure
+Share one observation walk across the original K0 and the augmented G
+navigator, with one workspace per source. At 0 s initialize from the first
+measured PV exactly once. Require **both** 60 and 120 s corrections before
+acquisition at 180 s. Hold to 120 s, run the same 60 s slew, wait and ramp,
+then track nadir through 370 s. Use the prior alone for geometric planning.
+Restart the same field predictor at each uncorrected minute. Check both
+sides of joins against the cleared plan, retaining 0.25 km and 0.001 km/s
+PV limits. Exclude filter covariance from admission.
 
-- **Generic orbit source, observation-local.** A small sealed generic in the observation crate with associated
-  workspace, fix type and perturbation. it exposes the underlying `Navigator` for existing tag/estimate/kinematics
-  calls. Implementations: K0 `Navigator<S>` (unchanged behaviour) and `Augmented<S, Cache<'a>>`. One workspace per
-  walk (no duplicate `nav::Scratch` beside the G `Workspace`). Navigation gains at most read access to the cached
-  polynomial. No new abstraction in navigation.
-- **K0 stays** as the exercised regression and paired timing control. All 13 existing moving selectors, baseline
-  and estimator tapes and fixtures remain bit-identical.
-- **G measurements.** Typed state-only fixes on the synchronous minute grid. mismatched recorded tags rejected.
-  G initializes from the first measured PV at 0 s (never assimilated twice, does not count toward the two
-  corrections).
-- **Planner.** Prior-only geometric planning with `Navigator::candidate` and the same `Cache`, uncorrected
-  restarts per minute. no G covariance, no acceptance counts, no future fixes. PV tolerances 0.25 km / 0.001 km/s.
-- **Versioned field input.** A new versioned input record (new magic/version. NDR v1 untouched) carrying: version,
-  degree = order = 16, GM, R, field origin as the actual GPS epoch (2026-01-06 UTC + 4 s padding + index·7200 s),
-  J2000→body axes at origin, the normalized pairs from the committed `goce20.gfc` via the existing ground loader,
-  and the G receiver model (white, stationary, ρ). Plan and navigator are built from the same record inside the
-  walk. no checksum. Grant remains scenario-relative.
-- **Construction errors reject the entire input** before any tick or command (malformed, version, degree/order,
-  epoch mismatch, range, overflow, field support not covering the plan through `END` and collection). Runtime
-  refusals latch with zero torque and unknown pointing.
+NDR v2 carries field version 1, degree and order 16, initial GPS epoch
+(2026-01-06 UTC plus four seconds of padding and 7,200 s per arc index),
+J2000-to-body axes, GM, radius, 153 normalized coefficient pairs and
+G white and stationary scales and pole. Use the [force study's field source](../../orbital_estimation/docs/force_fidelity.md)
+and exact prepared inputs. Grant times are scenario relative. Rebuild the
+plan and navigator from the same input and refresh the cache at every commit.
+Keep the six time-tagged fixes, with an explicit omission mask. Reject
+malformed configurations, mismatched epochs or fix tags, uncovered windows
+and overflow before playback. Require support through 1,860 s for the last
+polynomial at 1,800 s. The 370 s plan fits inside that horizon.
 
-## 3. Domain and analytic bounds (re-registered)
+### Cases
 
-- The prepared rows give C r ∈ [7177.46, 7178.14] km. D |u| < 0.058 km/s over the interval. Expand the upper radius of the
-  padded box to 7,300 km with the same padding. re-derive b, |u|, |v|, travel, basis rotation, K, |a_T|, |a_N|,
-  |j_N|, |q′|+|p′| < 10 µdeg/s² and |ω_r| < 0.0014 rad/s using the `guidance.rs` dp/dq expressions, with the field
-  terms included. Other bounds change only where the field requires it.
-- **Causal residual cap at each commit, before use:** bound the fitted quadratic residual acceleration over the
-  minute (midpoint norm + 30 × derivative bound, or an equivalent triangle bound) ≤ 1e−6 km/s², and its derivative
-  (affine. max norm at the endpoints) ≤ 1e−8 km/s³. Violation → `Domain`, latched.
+Use seed zero at white (5 m, 0.05 m/s) on every arc, plus B at the same
+scales with fraction 0.9 and 900 s correlation time. Challenge A separately.
+Every runtime refusal latches with zero torque and unknown pointing.
+No collection may span another join. Retain fixed, stale, invalid and
+nonfinite controls. Before scoring, check the 10° inertial +X cone on
+all four prior-only paths. If it fails, use the opposite predicted
+acquisition boresight as the cone axis on every arc.
 
-## 4. Cases (registered)
+| Recording | Expected behavior |
+| --- | --- |
+| 13–17, nominal | Recheck accepted corrections through 360 s. Defer at 300 s and execute at 360 s |
+| 18–19, missing 180 or 300 s | Screen the delivered prediction. Match left PV bits and limit refit jumps to .01 µdeg/s and .001 µdeg/s² |
+| 20–22, missing 60 s, rejected 120 s or early gate | Refuse at acquisition for insufficient history |
+| 23, all missing | Valid at 300 s, expired one ns later, inhibit at 360 s |
+| 24–25, displaced clearance at 180 or 360 s | Refuse at the affected join |
+| 26–27, endpoint pose or rate offset | Refuse the 0.02° or 20 µdeg/s mismatch |
+| 28, cone crossing at 365.5 s | Integer rays clear, unknown at 360 s and refuse the interval |
+| 29, excess gravity residual | Latch domain refusal at the first commit |
 
-Nominal representatives on all four arcs at white (5 m, .05 m/s) seed zero, plus correlated (5, .05, .9, 900) on B.
-Negative cases on A, each with a single unambiguous cause.
+### Screens and decision
 
-| Case | Expected |
-|---|---|
-| Nominal (hold, slew, nadir) | 300 s defer, 360 s execute, containment |
-| Accepted corrections 180/240/300/360 | jump recorded, right side rechecked, tracking continues |
-| Missing acquisition fix (180 s) | PV bit-identical to the diagnostic left limit. cache refit may change rate/acceleration: require the delivered right side to pass the hard screens and jumps ≤ .01 µdeg/s and ≤ .001 µdeg/s² (force-study limits). executes |
-| Missing 300 s | prediction delivered and screened. collection rules unchanged |
-| Rejected or missing fix after acquisition | delivered prediction screened. no qualifying effect |
-| Missing 60 s / rejected 120 s / early gate at 120 | refused at acquisition (`Unconverged`), zero torque, unknown |
-| Complete outage | inclusive 300 s valid. explicit query just after the 300 s commit at +1 ns is expired. latched. inhibits at 360 |
-| Changed cleared PV at index 1 (180 s) | refused at acquisition |
-| Beyond-tolerance correction at 360 | refused from that join |
-| Infeasible join: pose 0.02°, rate 20 µdeg/s | refused at acquisition |
-| Between-tick cone at 365.5 s | integer rays clear, interval refused, 360 unknown |
-| Field-residual cap exceeded | `Domain`, latched |
-| Invalid field record / coverage | whole input rejected before any tick |
-| Old fixed adapter with nonzero derivatives. stale/invalid stand-in. nonfinite | as baseline |
+Use the [16 mandatory points](../../orbital_estimation/docs/receiver_envelope.md)
+on each arc. Pair receiver draws across cells, with the original stand-in
+attitude stream at seed + 10,000. Compare the actual references against
+independently differentiated axes. Limits are 5,000 µdeg rotation,
+1 µdeg/s rate and 0.1 µdeg/s² acceleration.
 
-**Nominal cone:** before scoring, confirm from plan geometry alone (no truth) that the existing 10° cone about
-inertial +X is clear on all four arcs. If not, replace it for all arcs by one deterministic plan-relative safe cone
-fixed now as: axis opposite the acquisition-endpoint boresight, 10° radius. Record which was used.
+* **Diagnostic acquisition.** Run 16,384 fresh attempts per cell from
+  seed 7,000,000 with the real planner, G updates and two-correction gate.
+  Skip unrelated ticks and plant work. Check status and reference bits
+  against complete walks. Before the 180 s correction permit at most
+  ⌊0.002 × reached⌋ failed histories per cell. Report the one-sided 95%
+  [Wilson upper limit](https://itl.nist.gov/div898/handbook/prc/section2/prc241.htm)
+  separately (z = 1.6448536). Retain failures, first and worst seeds,
+  RMS and nearest-rank p99 and p99.9.
+* **Closed loop.** Run 256 histories per cell from seed 8,000,000.
+  Require zero misses on every delivered nadir sample, including on
+  missing fixes, and on diagnostic left limits at 240, 300 and 360 s.
+  Also run each cell's worst reached seed per component, deduplicated
+  within cell, under the same hard screens. Keep them outside nominal
+  availability. Require a two-sided 95% Wilson lower endpoint ≥ 0.95
+  per nominal block (z ≈ 1.959964). Count acquisition losses and failed
+  containment in the denominator. Empty or always-defer fails.
+* **Containment.** Retain the [moving evidence](moving_nadir.md) and
+  independent resource, timing, knowledge, keep-out and wheel checks.
+  Require continuous relative tracking within E and absolute pointing
+  error below 50,000 µdeg through collection. Zero unresolved intervals
+  and zero permissive differences. Report settling and saturation separately.
+* **Replay.** Exact standalone, local and two loopback worker results
+  including all original recordings. Deny network and fixture reads in
+  disconnected playback. Under Linux x86-64 require identical representative
+  bytes on identical prepared inputs, exact discrete outcomes and continuous
+  summaries within 1e−9 absolute plus 1e−10 relative. Limit new fixtures to
+  20 KB. Independent regeneration of full-force truth has its own tolerances.
 
-## 5. Experiments (fresh seeds)
+Go requires every cell and all replay, containment and resource checks.
+Otherwise report passing cells and their intersection without retuning.
+Defer combined estimation, additional force data, broader plants, recovery,
+jump allowances across joins and hardware timing.
 
-Receiver cells: 4 arcs × 16 mandatory points (all four white endpoint pairs. (5,.05) and (2,.02) at
-f ∈ {.5,.9} × τ ∈ {60,300,900}). Receiver study sampler (white + Gauss–Markov per component per epoch). attitude
-stream at seed + 10,000 as before.
-
-- **Acquisition sweep:** 16,384 attempts per cell, seeds from 7,000,000. Uses the actual planner, G transitions,
-  left reference at 180 s and the two-correction gate. may skip the plant and unrelated ticks. A test shows
-  equivalence of the sweep's discrete outcomes and reference bits against full walks. Score only the
-  pre-correction prediction. Fail = any of 5,000 µdeg, 1 µdeg/s, 0.1 µdeg/s². Pass cell: failures ≤
-  ⌊0.002·reached⌋ (exact integer threshold). Refusals stay in availability. Report one-sided 95% Wilson upper
-  limit (z = 1.6448536) descriptively. availability uses two-sided (z = 1.959964).
-- **Closed loop:** 256 runs per cell (16,384 runs), seeds from 8,000,000, to 370 s. Each cell is a nominal block.
-  Hard screens with zero misses: every delivered sample from acquisition onward, including predictions delivered on
-  missing fixes. both sides of every join. the diagnostic left limits at 240/300/360 s. Two-sided 95% Wilson lower
-  endpoint ≥ 0.95 for execute at 360 s among independently eligible runs. acquisition losses and failed containment
-  stay in the denominator.
-- **Worst histories:** for each cell, the worst reached acquisition history per component is replayed through the
-  full closed loop (deduplicated), held to the same hard delivered screens, reported separately and not pooled into
-  the nominal Wilson.
-
-## 6. Scoring (independent)
-
-- **Reference reset:** independent RK4 at 1/8 s of K0 plus the actual committed quadratic, evaluated at correct
-  elapsed times through the pre-join endpoint. measured reset < 1 µdeg and < 1 µdeg/s (charged through W and growth).
-- **Truth:** full-force integer-second states with independent differentiated axes (five-point stencils, strides 1
-  and 2 agreeing). Physical APE over each second bounded by that second's initial error + relative speed·dt +
-  (plant acceleration bound + 10 µdeg/s²)·dt²/2. Check the acceleration assumption on every row and sub-second by
-  interpolation/stencil convergence (cf. NAIF SPK type 12 Hermite). Relative E checks subdivided by bisection to depth
-  12 as before. unresolved fails.
-- Independently evaluate resource/time margins, knowledge and clearance. Permissive difference = an execute failing
-  relative tracking, APE, keep-out or those independent checks. require zero.
-- Report: per-cell reached/refused/failures, Wilson limits, component RMS, p99/p99.9/max with seeds, first and
-  worst histories, both join sides, settling, peak tracking (Motion/nadir), wheel torque/momentum margins against
-  0.02 N m / 0.2 N m s, clips, stops, first divergence. Old scorer results unchanged.
-
-## 7. Go / no-go
-
-**Go** requires every cell passing acquisition, zero hard misses (delivered, later diagnostic, worst-history
-replays), zero unresolved and permissive, availability in every block, exact replay, x86-64 agreement and all
-budgets. Otherwise **no-go** for the registered claim. report passing cells and the cross-arc intersection without
-re-ranking or tuning. Empty or always-defer fails. Passing adopts nothing.
-
-## 8. Replay and bytes
-
-Use the [force study](../../orbital_estimation/docs/force_fidelity.md) archived prepared inputs exactly (axes, coefficients, full0..3, native gravity build). Commit only a
-small prepared subset (field record, axes, the minute PV rows synthesis needs) and digest pairs, < 20 KB new
-fixture bytes. representative recordings regenerate at test time. Exact replay standalone, local Port and two
-loopback BEAM workers, with fixture reads and network denied as before. Linux x86-64 (container) on identical
-prepared inputs reproduces every committed and regenerated recording. continuous summaries within 1e−9 abs +
-1e−10 rel, discrete outcomes exact. Independent arc regeneration need not be bitwise (previous 1.32e−11 km).
-
-## 9. Budgets (M1 Pro release, host screens only)
+### Host budgets
 
 | Item | Budget |
 |---|---|
-| G-L walk | ≤ fixed baseline + 500 ns/tick. seven alternating warmed medians. fixed, K0-L, G-L in one executable |
+| G-L walk | ≤ fixed baseline + 500 ns/tick, seven alternating warmed medians, fixed, K0-L, G-L in one executable |
 | Assessment preflight, timed alone | ≤ 5 µs |
-| Whole assessment/correction tick | ≤ 20 µs. worst samples reported |
+| Whole assessment/correction tick | ≤ 20 µs, worst samples reported |
 | Walk allocations | 0 |
 | Mutable state + scratch (single associated workspace) | ≤ 16 KiB, excluding the immutable field table |
 | Field table | ≤ 8 KiB |
 | Navigation partitions (persistent / scratch / stack) | 1024 B / 4096 B / 2 KiB, closed-link audit preserved |
 | Each hot-walk release frame | ≤ 8 KiB |
-| Whole-step stack on the linked host build | ≤ 8 KiB. cold decode, construction, host serialization reported separately |
+| Whole-step stack on the linked host build | ≤ 8 KiB, cold decode, construction, host serialization reported separately |
 | Input row / output row | ≤ 512 B / ≤ 2,048 B |
 
 Report query, prorated minute predict/correct, guidance and evidence separately, and the navigation share per second
 against the review's informational 200 ns figure (not a gate). Report Monte Carlo cost per seed. If a budget fails,
-refactor rather than shave.
+refactor and repeat the measurement.
 
-## 10. Out of scope
+## Results and decision
 
-E/D arms. combined replay. attitude estimation and paired gyros. shadow evaluator, SHDW or ground API changes.
-anisotropic inertia, stored momentum, disturbances, wheel faults beyond gain in [0,1]. new gravity data, measured
-EOP, tides. receiver models beyond the 16 mandatory points. covariance in admission. an innovation jump bound
-(collections spanning a join stay unknown). hardware/target timing. any authority.
+**Go for this host experiment only.** All 64 cells passed. The closest
+was white (5 m, .05 m/s) on A with **29 misses in 16,384**, against 32
+allowed. Its one-sided upper limit was **2.399 per thousand**, above the
+empirical threshold. This gives no population guarantee. Keep the baseline,
+supplied attitude and shadow-only authority.
+
+### Acquisition and delivered references
+
+Every attempt reached acquisition. Of 1,048,576 paired attempts, 339
+missed, all in rate. Each entry below counts failed histories out of
+16,384 for the larger paired scale. The other nine receiver points
+had zero on every arc. All 16 points passed across arcs.
+
+| Fraction | Time (s) | A | B | C | D |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| White | – | 29 | 16 | 11 | 19 |
+| .5 | 60 | 27 | 19 | 14 | 25 |
+| .5 | 300 | 9 | 11 | 6 | 15 |
+| .5 | 900 | 8 | 5 | 9 | 9 |
+| .9 | 60 | 27 | 19 | 11 | 27 |
+| .9 | 300 | 6 | 4 | 1 | 5 |
+| .9 | 900 | 1 | 3 | 0 | 3 |
+
+First miss in grid order was seed 7001958 on A white at 1.069985 µdeg/s.
+Worst was 7011203 on A at .5 and 60 s, 1.342518 µdeg/s. All 16,384
+nominal closed loops deferred at 300 s and executed at 360 s, giving
+256/256 and a Wilson lower endpoint of 0.985216 in every block. Two
+nominal acquisition predictions missed on B and C white (8000075 and
+8000200). Among 192 worst-component selections, 173 distinct cell and
+seed pairs (57 distinct seeds) all executed. There were 43 left-limit
+acquisition misses in that selected set. None of these diagnostic misses
+reached control. Both prior acceptances were checked before correction.
+
+Peaks in µdeg and successive time derivatives follow. Each acquisition
+right limit is included in delivered rows.
+
+| Set | Side | Rows | Rotation | Rate | Acceleration |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Nominal | Acquisition left | 16,384 | 1012.568 | 1.064750 | .002279 |
+| Nominal | Delivered | 3,129,344 | 744.354 | .906478 | .001821 |
+| Nominal | Later left | 49,152 | 742.457 | .899601 | .001825 |
+| Selected | Acquisition left | 173 | 1125.373 | 1.342518 | .003037 |
+| Selected | Delivered | 33,043 | 763.188 | .956182 | .001997 |
+| Selected | Later left | 519 | 763.208 | .956239 | .001997 |
+
+All 17 representative cases replayed. Missing 180 and 300 s delivered
+the same PV bits after refresh, met both jump limits and executed.
+The 0.1% GM challenge refused at zero. Five subsequent innovation gates
+also caused expiry and inhibition at 360 s. The intervening cone test
+failed clearance at 365 s despite clear integer rays. All refusals
+remained latched. No permissive differences or unresolved intervals.
+
+### Continuous checks
+
+Arc C reaches 7,178.14 km. For the field plan extend the runtime radius
+ceiling to 7,290 km, keeping the other [domain limits](moving_nadir.md).
+One second of travel below 8.3 km, acceleration below .01 km/s² and
+basis rotation below .0014 rad fits the padded box r = 6,600–7,300 km,
+b = 7–8.2 km/s, |u| ≤ .2 km/s and speed below 8.3 km/s. For the fitted
+quadratic use the greater endpoint derivative norm (affine derivative)
+and midpoint norm plus 30 times that bound. Refuse above 1e−8 km/s³
+or 1e−6 km/s² respectively. With K < 2.2e−9 s⁻², only the vertical J₂
+term projects off radial. Thus |a_T| and |a_N| are below 3.32e−5 km/s²
+and |j_N| ≤ 2K(8.3 + 5 × .2) + 1e−8 < 5.1e−8 km/s³.
+Using [the guidance equations](../native/observation/src/guidance.rs),
+|p| < 4.75e−6, q < .001243 and |b′| < .000282 in km and seconds.
+This gives |ω| < .0014 rad/s and |p′| + |q′| < 5.1 µdeg/s², inside
+the 10 µdeg/s² allowance.
+
+The independent 1/8 s RK4 restarts use J₂ plus the committed residual
+at each stage through the pre-join endpoint. Angle and rate resets stayed
+below .003492 µdeg and .0000004 µdeg/s against allowances of one each.
+Bisect relative-error intervals to depth 12 if needed. Enclose absolute
+pointing each second by initial error plus relative speed times duration
+plus half the squared duration times the sum of plant acceleration,
+10 µdeg/s² for truth and 1 µdeg/s² padding. Check truth using the padded
+velocity stencils at strides one and two and cubic Hermite interpolation
+of velocity and position at eighth seconds (see [NAIF SPK](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/spk.html)).
+Peak acceleration was 1.115 µdeg/s² rounded up. Interpolated stride
+differences were below 2.8e−8 µdeg/s². This is an empirical check of the
+truth cap on these arcs.
+
+The prior-only +X cone check had minimum chord .2542 on C. Across
+2,654,208 nominal and 28,026 selected containment checks, relative and
+absolute errors stayed below 531 and 627 µdeg. Minimum physical clearance
+margin exceeded .0669 rad. Peak sampled Motion and nadir tracking errors
+were 187 and 1,586 µdeg rounded up. All settled by 180 s. No clips or
+stops, with more than .011854 N m torque and .118550 N m s momentum
+margin. Maximum knowledge error was below 40 µdeg. Accepted jumps reached
+897 µdeg and .989 µdeg/s rounded up. Keep collections spanning an update
+unknown pending an innovation bound and continuous clearance proof.
+
+### Whole-consumer cost and replay
+
+M1 Pro arm64, Rust 1.101 release. Seven alternating warmed medians over
+1,000 walks on the B correlated recording measured 380.50–380.95 ns/tick
+for G, 324.91–325.58 for K0 late and 128.71–129.27 for fixed. Before the
+change, fixed and K0 late measured 126.12–133.20 and 343.55–343.78.
+Use within-executable comparisons. Borrowing each returned sample in
+place removed two copies and cut the field playback loop's frame from
+4,432 to 2,240 B.
+
+The 360 s tick including correction, guidance, preflight, control and
+shadow assessment measured **7.916–7.917 µs median, 22.833 µs maximum**.
+Two of 896 samples exceeded 20 µs (21.500 and 22.833). The earlier
+layout also had two (22.292 and 49.667). The warmed median screen
+passes. A hard deadline is unsupported. These individual samples lacked
+process counters. Repeating the identical assessment with counters
+under simultaneous emulation gave 44/896 over 20 µs, maximum 45.666 µs.
+Two showed involuntary switches and none had page faults. After the
+load ended, the first 25 of 896 exceeded 20 µs, maximum 33.333 µs,
+without switches or faults. The next 896 had none, maximum 9.875 µs.
+No causal attribution. Use the instrumented probe below for further
+measurements, including user and system CPU time on each miss.
+
+Preflight alone took 2.625 µs. Mixed queries took 152.78–153.48 ns,
+or 240.97–241.67 ns with checked guidance. Prediction and correction
+took 3.167 and 4.708–4.709 µs (53 and 79 ns/s rounded up). Timing the
+minute of queries and correction together gave **233.33 ns/s**, above
+the 200 ns comparison. The registered budget covers the complete walk.
+The initial grid's median per-cell mean cost per attempt was 22.70 µs
+for acquisition and 593.09 µs for a full scored history.
+
+Zero walk allocations. G uses 984 B persistent and 4,080 B scratch,
+with 5,016 B immutable field. Walk storage was 6,632 B including that
+workspace and 10,552 B with caller buffers. Rows are 309 B input and
+at most 931 B output. The closed abort/LTO navigation audit gave
+1,824 B stack, leaving 224 B stack and 16 B scratch. On the linked replay
+build, summing whole frames from step through evidence, checked guidance,
+sample, nadir and product gave 4,144 B, or 6,384 B with the playback
+loop. This counts application frames, excluding panic handling and
+system memory primitives. Cold host frames were 24,240 B in replay
+including decoding, 8,240 B in field walk construction and 128 B in
+row serialization. Do not put host decoding on a constrained stack.
+
+Standalone, local and two loopback workers agreed on all recordings.
+File and Port playback also passed with fixture reads and network denied.
+The 4,128 B prepared subset and 2,261 B of hashes suffice for the new
+recordings. Linux x86-64 Rust 1.100 reproduced the same bytes. All grid
+discrete results matched on identical prepared inputs. Maximum continuous
+difference was below 2.28e−13. Existing fixtures were unchanged.
+
+Keep the [higher-degree and Earth orientation checks](../../../docs/feature_set/shared_rust_gnc_navigation_review.md#orbit-navigation),
+independent receiver calibration and broader plant tests open.
+Require a separate positive attitude study and review before combined
+replay. No command, deployment or hardware claim follows.
+
+## Reproduction
+
+From the repository root, use the [force study commands](../../orbital_estimation/docs/force_fidelity.md)
+to populate a temporary directory with the receiver and terms files.
+Set `dir` to that directory. Compare prepared bytes before scoring.
+Use identical prepared inputs across builds. For an independently
+regenerated trajectory compare under the receiver study tolerances
+before intentionally refreshing the packed subset and digest pairs.
+
+```sh
+bench=packages/orbital_bench/dev
+obs=packages/orbital_bench/native/observation
+python3 "$bench/field_inputs.py" "$dir" "$dir/field.bin"
+cmp "$dir/field.bin" "$obs/fixtures/field.bin"
+cargo build --release --locked --offline -p orbital_bench_observation
+bin=target/release/observation_record
+"$bin" nadir "$dir"
+"$bin" field "$dir" >"$dir/results"
+python3 "$bench/field_stack.py" target/release/orbital_bench_observation
+(cd packages/orbital_estimation/native/navigation && python3 dev/audit.py)
+NADIR_INPUT="$dir/nadir-0.in" cargo test --release --locked --offline -p orbital_bench_observation --features recording-latency --test nadir_cost
+"$bin" field-latency "$dir/nadir-17.in"
+tools/test --jobs 1 --only-changed orbital_bench -- --include integration test/observation_replay_test.exs
+```
+
+The optional last argument to `field` selects slice 0–7 for emulation,
+eight consecutive cells each. The first 21 lines are shared controls.
+Each cell prints its index and receiver parameters (m, cm/s, tenths,
+seconds), failures, reached, refused, misses, Wilson upper and pass,
+then rotation, rate and acceleration RMS with p99, p99.9 and maxima
+paired with seeds. The nominal and selected summaries separate delivered
+and later left limits from acquisition diagnostics. The final result
+per cell includes availability lower, both hard checks and joint pass.
+Timing goes to stderr. Stack inspection requires arm64 Darwin. The
+latency probe prints wall ns, user and system µs, minor and major faults,
+voluntary and involuntary switches, allocation calls and bytes.

@@ -55,6 +55,9 @@ caller-supplied inputs. Libraries never fetch them.
 
 ## Moving nadir
 
+The [subsequent moving field experiment](../../packages/orbital_bench/dev/field_nadir.md)
+passed all 64 cells within this host scope. Keep combined replay deferred.
+
 **First priority.** [Regenerate the moving observation][moving] with G,
 a labelled supplied attitude estimate, three-axis feedback and the same
 hold, slew and nadir sequence. The [first attempt](../../packages/orbital_bench/dev/moving_nadir.md#results-and-decision)
