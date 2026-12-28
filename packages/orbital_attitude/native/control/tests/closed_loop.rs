@@ -1,3 +1,5 @@
+#[path = "closed_loop/estimator.rs"]
+mod estimator;
 #[path = "closed_loop/policy.rs"]
 mod policy;
 #[path = "closed_loop/reader.rs"]

@@ -1,5 +1,6 @@
 mod bench;
 mod capacity;
+mod determination;
 mod plant;
 mod score;
 mod stats;

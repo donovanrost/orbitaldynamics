@@ -1,0 +1,247 @@
+use super::*;
+const ID: Quaternion = [1., 0., 0., 0.];
+fn clean(k: usize) -> Packet {
+    let mut s = Source::new(0);
+    s.bias = [0.; 3];
+    s.packet(k, ID, [0.; 3], [0.; 3], 0.)
+}
+fn compare(a: Output, b: Output, fa: &Filter, fb: &Filter) {
+    assert_eq!(a.event, b.event);
+    assert_eq!(a.message.valid, b.message.valid);
+    assert_eq!(a.nis.map(f64::to_bits), b.nis.map(f64::to_bits));
+    assert_eq!(a.bound_udeg, b.bound_udeg);
+    assert_eq!(fa.fused, fb.fused);
+    let bits = |s: &State, o: Output| {
+        s.q.into_iter()
+            .chain(s.bias)
+            .chain(s.p.into_iter().flatten())
+            .chain(o.message.value.body_rate)
+            .chain(o.message.value.attitude)
+            .map(f64::to_bits)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(bits(fa.current(), a), bits(fb.current(), b));
+}
+#[test]
+fn replay_sign_reset_and_delayed_fusion() {
+    let mut s = Source::new(23);
+    let mut a = Filter::default();
+    let mut b = Filter::default();
+    let mut c = Filter::default();
+    let mut delayed = Filter::default();
+    let mut tape = Vec::new();
+    for k in 0..100 {
+        let mut raw = s.packet(
+            k,
+            rotation(AXIS, k as f64 * 0.001),
+            AXIS.map(|x| x * 0.001),
+            [0.; 3],
+            1.,
+        );
+        tape.push(raw);
+        if k == 50 {
+            a = Filter::default();
+            b = Filter::default();
+        }
+        let x = a.tick(raw);
+        if k >= 50 {
+            compare(x, c.tick(raw), &a, &c);
+        }
+        raw.tracker.as_mut().unwrap().value = raw.tracker.unwrap().value.map(|x| -x);
+        compare(x, b.tick(raw), &a, &b);
+        raw.tracker = k.checked_sub(2).map(|j| Message {
+            arrival: raw.now,
+            ..tape[j].tracker.unwrap()
+        });
+        let y = delayed.tick(raw);
+        if (3..50).contains(&k) {
+            let mut expected = Filter::default();
+            for (j, &p) in tape.iter().enumerate() {
+                expected.tick(Packet {
+                    tracker: p.tracker.filter(|_| j <= k - 2),
+                    ..p
+                });
+            }
+            assert_eq!(expected.current().p, delayed.current().p);
+            assert_eq!(expected.current().q, delayed.current().q);
+            assert!(y.message.valid);
+        }
+    }
+}
+#[test]
+fn timestamps_health_and_recovery() {
+    let mut f = Filter::default();
+    assert!(!f.tick(clean(0)).message.valid);
+    assert!(f.tick(clean(1)).message.valid);
+    let mut p = clean(2);
+    for (sample, arrival, event) in [
+        (0, T, Event::Old),
+        (T, T, Event::Old),
+        (T / 2, T, Event::Malformed),
+        (2 * T, 2 * T + 1, Event::Malformed),
+        (2 * T, T, Event::Malformed),
+        (3 * T, 3 * T, Event::Malformed),
+    ] {
+        p.tracker = Some(Message {
+            sample,
+            arrival,
+            ..message(0, ID)
+        });
+        let mut copy = f.clone();
+        let o = copy.tick(p);
+        assert_eq!(o.event, event);
+        assert_eq!(copy.fused, Some(T));
+        assert_eq!(o.message.valid, event == Event::Old);
+    }
+    for q in [[0.; 4], [f64::NAN; 4], [2., 0., 0., 0.]] {
+        p.tracker = Some(message(2 * T, q));
+        assert!(!f.clone().tick(p).message.valid);
+    }
+    for k in 2..=14 {
+        let mut p = clean(k);
+        p.tracker = None;
+        let out = f.tick(p);
+        assert_eq!(out.message.valid, k <= 13 && out.bound_udeg <= 15000);
+    }
+    let mut late = clean(15);
+    late.tracker = Some(Message {
+        arrival: 13 * T + 1,
+        ..message(11 * T, ID)
+    });
+    assert_eq!(f.clone().tick(late).event, Event::Late);
+    assert!(!f.tick(clean(15)).message.valid);
+    assert!(f.tick(clean(16)).message.valid);
+    let mut p = clean(17);
+    p.end.as_mut().unwrap().value[0] = 0.05;
+    assert!(f.clone().tick(p).message.valid);
+    for bad in [0.050001, -0.051, f64::INFINITY, f64::NAN] {
+        p.end.as_mut().unwrap().value[0] = bad;
+        assert_eq!(f.clone().tick(p).event, Event::GyroBreak);
+    }
+    for field in 0..5 {
+        let mut p = clean(17);
+        match field {
+            0 => p.mid = None,
+            1 => p.end.as_mut().unwrap().valid = false,
+            2 => p.mid.as_mut().unwrap().sample -= 1,
+            3 => p.mid.as_mut().unwrap().arrival += 1,
+            _ => p.end.as_mut().unwrap().sample -= 1,
+        }
+        let mut g = f.clone();
+        assert!(!g.tick(p).message.valid);
+        assert!(!g.tick(clean(18)).message.valid);
+        assert!(g.tick(clean(19)).message.valid);
+        assert!(g.current().p[3][3] <= f.current().p[3][3]);
+    }
+    for k in 17..=20 {
+        let mut p = clean(k);
+        p.tracker = Some(message(p.now, [0., 1., 0., 0.]));
+        let o = f.tick(p);
+        assert_eq!(
+            o.event,
+            match k {
+                17 | 18 => Event::Gated,
+                19 => Event::Restart,
+                _ => Event::Accepted,
+            }
+        );
+        assert_eq!(o.message.valid, k == 20);
+    }
+}
+#[test]
+fn midpoint_kinematics() {
+    for mode in 0..3 {
+        let mut state = State::default();
+        let mut truth;
+        for k in 1..=300 {
+            let t = k as f64;
+            let w = match mode {
+                0 => {
+                    truth = rotation(AXIS, 0.00001 * t * t);
+                    AXIS.map(|x| x * 0.00002 * (t - 0.5))
+                }
+                1 => {
+                    truth = Motion::Harmonic.at(k * T).attitude;
+                    Motion::Harmonic.at(k * T - T / 2).rate
+                }
+                _ => {
+                    let axis = if k <= 150 { [1., 0., 0.] } else { [0., 1., 0.] };
+                    truth = product(
+                        rotation([1., 0., 0.], 0.01 * t.min(150.)),
+                        rotation([0., 1., 0.], 0.01 * (t - 150.).max(0.)),
+                    );
+                    axis.map(|x| x * 0.01)
+                }
+            };
+            state = state.predict(w);
+            let trunc = if mode == 1 {
+                t * 0.0002 * (std::f64::consts::TAU / 100.).powi(2) / 24.
+            } else {
+                0.
+            };
+            assert!(score::pointing(truth, state.q).1.to_radians() <= 1e-12 + trunc);
+        }
+    }
+}
+#[test]
+fn split_hold() {
+    let model = crate::support::Case::load("acquisition_6");
+    let wheels = model.wheels();
+    let cfg = model.config(&wheels).unwrap();
+    let mut a = start(Scenario::default());
+    let mut b = a;
+    let u = [0.01, -0.02, 0.003, 0.005];
+    a.hold(&cfg, u, 1., 4, |_, _, _| {});
+    for _ in 0..2 {
+        b.hold(&cfg, u, 0.5, 2, |_, _, _| {});
+    }
+    let fields = |p: Plant| p.q.into_iter().chain(p.rate).chain(p.h);
+    for (x, y) in fields(a).zip(fields(b)) {
+        assert!((x - y).abs() <= 1e-12);
+    }
+}
+
+#[test]
+fn inclusive_horizon_and_failure_classes() {
+    let mut f = Filter::default();
+    for k in 0..=150 {
+        f.tick(clean(k));
+    }
+    for k in 151..=163 {
+        let mut p = clean(k);
+        p.tracker = None;
+        let out = f.tick(p);
+        assert!(out.bound_udeg < 15000);
+        assert_eq!(out.message.valid, k <= 162);
+    }
+    let mut p = clean(164);
+    p.tracker.as_mut().unwrap().valid = false;
+    assert_eq!(f.tick(p).event, Event::Malformed);
+    assert!(!f.tick(clean(165)).message.valid);
+    assert!(f.tick(clean(166)).message.valid);
+    assert_eq!(f.tick(clean(165)).event, Event::GyroBreak);
+    let mut g = Filter::default();
+    let mut counts = [0; 3];
+    for k in 0..=6 {
+        let mut p = clean(k);
+        if k == 2 {
+            p.tracker = Some(message(0, ID));
+        }
+        if k == 3 {
+            p.tracker = Some(Message {
+                arrival: p.now,
+                ..message(0, ID)
+            });
+        }
+        if k == 4 {
+            p.tracker.as_mut().unwrap().sample -= 1;
+        }
+        match g.tick(p).event {
+            Event::Old => counts[0] += 1,
+            Event::Late => counts[1] += 1,
+            Event::Malformed => counts[2] += 1,
+            _ => {}
+        }
+    }
+    assert_eq!(counts, [1, 1, 1]);
+}

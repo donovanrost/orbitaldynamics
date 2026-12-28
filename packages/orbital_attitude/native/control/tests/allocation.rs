@@ -27,6 +27,7 @@ mod support;
 use support::{Case, Output};
 
 fn main() {
+    check_filter();
     for name in ["tie", "acquisition_6", "reversal"] {
         let case = Case::load(name);
         let wheels = case.wheels();
@@ -101,4 +102,43 @@ fn main() {
         }
         assert_eq!(CALLS.load(Relaxed) - before, 0, "{name}");
     }
+}
+
+#[allow(dead_code)]
+#[path = "closed_loop/estimator.rs"]
+mod estimator;
+#[allow(dead_code)]
+#[path = "closed_loop/policy.rs"]
+mod policy;
+
+fn check_filter() {
+    use policy::{Message, T};
+    let mut f = estimator::Filter::default();
+    let before = CALLS.load(Relaxed);
+    for k in 0..100 {
+        let now = k * T;
+        let end = Message {
+            sample: now,
+            arrival: now,
+            valid: true,
+            value: [0.; 3],
+        };
+        let tracker = (k >= 2 && k % 7 != 0).then(|| Message {
+            sample: now - 2 * T,
+            arrival: now,
+            valid: true,
+            value: [1., 0., 0., 0.],
+        });
+        let p = estimator::Packet {
+            now,
+            mid: Some(Message {
+                sample: now.saturating_sub(T / 2),
+                ..end
+            }),
+            end: Some(end),
+            tracker,
+        };
+        black_box(f.tick(black_box(p)));
+    }
+    assert_eq!(before, CALLS.load(Relaxed));
 }
