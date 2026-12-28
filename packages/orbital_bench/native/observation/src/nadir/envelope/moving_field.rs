@@ -95,7 +95,10 @@ fn fixed_cone() {
                 sim.plan().cone().0,
             ));
         }
-        println!("arc {i} min chord {min}");
+        assert!(
+            min > 2. * 5_f64.to_radians().sin(),
+            "arc {i} min chord {min}"
+        );
     }
 }
 

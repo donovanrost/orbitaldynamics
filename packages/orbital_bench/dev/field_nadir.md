@@ -127,8 +127,9 @@ supplied attitude and shadow-only authority.
 
 ### Acquisition and delivered references
 
-Every attempt reached acquisition. Of 1,048,576 paired attempts, 339
-missed, all in rate. Each entry below counts failed histories out of
+G accepted both the 60 and 120 s fixes in all 1,048,576 paired attempts,
+matching the [force study’s full acquisition availability](../../orbital_estimation/docs/force_fidelity.md#paired-receiver-results).
+All attempts reached acquisition and 339 missed the rate screen alone. Each entry below counts failed histories out of
 16,384 for the larger paired scale. The other nine receiver points
 had zero on every arc. All 16 points passed across arcs.
 
