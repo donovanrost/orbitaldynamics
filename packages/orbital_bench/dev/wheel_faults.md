@@ -104,8 +104,12 @@ Other math profiles retain the [observation tolerances](observation.md#evidence-
 and exact discrete results. Deny truth reads and check plant isolation.
 
 Release screens are 1 µs/tick, 2 ms per replay, zero portable allocations,
-16 KiB caller with scratch and messages, 5 ms per [recording](recording_latency.md), 60 s for
-the grid and 10 cases/s per placement. Report frames and ETF bytes.
+16 KiB caller with scratch and messages, 60 s for the grid and 10 cases/s
+per placement. For [host simulation, recording and verification](recording_latency.md),
+require nearest-rank p99.9 ≤5 ms in each full grid. Disclose every call
+over 5 ms with available counters and require its isolated 100-call
+median ≤5 ms. This regression screen gives no deadline guarantee.
+Report frames and ETF bytes.
 Investigate axial increases over 15 ns/tick. Compare the existing closed
 loop before and after in ABBA order, requiring no slowdown beyond spread.
 

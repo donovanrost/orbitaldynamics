@@ -174,7 +174,8 @@ The first grid took 3.74 s, median recording 448 µs. The precise stress
 six-packet loss at braking on seed 57 took [17.804 ms](recording_latency.md), failing the 5 ms
 wall-time screen. Three complete repeats reproduced the outcomes with
 maxima 612, 773 and 579 µs. That same case took 444, 451 and 443 µs.
-The isolated overrun remains unexplained. No guaranteed deadline follows.
+A later [contention experiment](recording_latency.md#results) reproduced
+delays of this size. The original call lacked scheduler counters.
 
 On the same M1 Pro, Rust 1.101 release, three warmed ABBA repetitions
 compared the preceding and current formats. Each invocation contributed
@@ -325,7 +326,8 @@ That recording failed the wall-time screen. The same deterministic work
 in three repeats took about one twentieth as long. This points to host
 variability in the recording harness. No measured monitor cost explains
 the spike. We retained it in the results and allowed a host review
-without treating this screen as a guaranteed deadline.
+without treating this screen as a guaranteed deadline. The subsequent
+[latency study](recording_latency.md#results) reports the revised screen.
 
 Each placement ran four replicas per representative, 456 jobs. Rates use
 summed dispatch time including handshake. ETF counts cover four replicas
