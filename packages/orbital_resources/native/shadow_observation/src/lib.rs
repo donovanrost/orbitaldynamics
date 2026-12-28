@@ -129,10 +129,26 @@ pub fn decide(p: &Prepared) -> Decision {
             d.age_mask |= 1 << i;
             d.ages[i] = hi - w(offset);
         }
-        if quality != Quality::Valid as u8
+        let unknown = quality != Quality::Valid as u8
             || d.ages[i] > d.limits[6 + i]
-            || (i >= 3 && w(offset + 16) < hi)
+            || (i >= 3 && w(offset + 16) < hi);
+        #[cfg(debug_assertions)]
         {
+            let tag = channel(f, i).expect("admitted channel");
+            let age = (d.age_mask & (1 << i) != 0).then_some(d.ages[i]);
+            debug_assert_eq!(age, tag.age_at(Scenario(hi)));
+            let expected = if i < 3 {
+                tag.quality == Quality::Valid
+            } else {
+                tag.covers(Scenario(hi))
+            };
+            debug_assert_eq!(
+                quality == Quality::Valid as u8 && (i < 3 || w(offset + 16) >= hi),
+                expected
+            );
+            debug_assert_eq!(unknown, !expected || d.ages[i] > d.limits[6 + i]);
+        }
+        if unknown {
             d.unknown |= 1 << i;
             d.reasons |= 1 << if i < 3 { 21 + i } else { 13 };
             continue;

@@ -4,7 +4,7 @@ The [frozen profile](shadow_observation.md) defines units, predicates and reason
 order. This experimental replay format adds no ground API or command path.
 Resources owns the decision because it owns the reserve model. The only path
 dependency is foundation's [estimate tag](../../orbital_foundation/README.md#portable-estimate-tag).
-The library has no Mix compiler, allocation, I/O or clock. The caller keeps
+The library has no Mix compiler, target harness, allocation, I/O or clock. The caller keeps
 the original frame with scenario, build, delivery and sample identities and
 provenance, separately from complete ground facts. The simulator must supply
 a recorded estimate or labelled reference stand-in covering the decision
@@ -146,6 +146,11 @@ The deepest preparation path was prepare (32 B), validate (64 B), mismatch
 (16 B), totaling 112 B. The separate decision leaf used 416 B, the larger
 library stack footprint. This excludes host memory primitives, unreachable
 bounds panic paths and transport. Repeat the audit on a changed build.
+
+Repeating the release screen with the shared tag on Rust 1.100.0 gave
+the same frames (32/64/16/416 B), record sizes (1016/416/67 B) and zero
+allocations. Over five runs, combined p99 ranged from 250 to 542 ns and
+decision median from 41 to 42 ns.
 
 The [scalar harness](../native/shadow_observation/tests/resources.rs) shuffles
 86 fixture and 86 synthetic calls, cycles them after 10,000 warmups per

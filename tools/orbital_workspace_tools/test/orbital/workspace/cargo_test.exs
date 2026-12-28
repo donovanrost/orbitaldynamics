@@ -44,7 +44,7 @@ defmodule Orbital.Workspace.CargoTest do
     assert [lib] = Enum.filter(targets, &(&1["kind"] == ["lib"]))
     assert lib["src_path"] == Path.join(dir, "src/lib.rs")
 
-    assert File.read!(lib["src_path"]) =~ ~r/^#!\[no_std\]$/m,
+    assert File.read!(lib["src_path"]) =~ ~r|\A(?://![^\n]*\n)*#!\[no_std\]$|m,
            "Expected unconditional no_std in #{dir}"
   end
 
@@ -195,7 +195,7 @@ defmodule Orbital.Workspace.CargoTest do
     File.mkdir_p!(Path.dirname(path))
     lib = %{"kind" => ["lib"], "src_path" => path}
 
-    for source <- ["", "#![cfg_attr(not(test), no_std)]"] do
+    for source <- ["", "#![cfg_attr(not(test), no_std)]", "/*\n#![no_std]\n*/"] do
       File.write!(path, source)
 
       assert_raise ExUnit.AssertionError, ~r/unconditional no_std/, fn ->
