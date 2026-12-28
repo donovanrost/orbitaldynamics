@@ -91,6 +91,25 @@ defmodule Orbital.Workspace.TestRunnerTest do
     assert output =~ "Result: 7/10 passed\nFailed: 3 tests"
   end
 
+  test "keeps a module setup failure before the log tail", %{tmp_dir: dir} do
+    log = Path.join(dir, "setup.log")
+
+    header =
+      "  1) Example.FleetTest: failure on setup_all callback, all tests have been invalidated"
+
+    File.write!(log, [
+      header,
+      "\n     ** (RuntimeError) fixture failed\n",
+      String.duplicate("       stack frame\n", 80),
+      "Result: 5 invalid\n"
+    ])
+
+    output = TestRunner.failure_tail(%{name: :example, log: log})
+    assert output =~ header
+    assert output =~ "fixture failed"
+    assert output =~ "Result: 5 invalid"
+  end
+
   test "bounds the number of excerpts and oversized lines", %{tmp_dir: dir} do
     log = Path.join(dir, "many.log")
     failures = for i <- 1..20, do: "  #{i}) test case #{i} (Example)\n"

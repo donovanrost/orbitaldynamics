@@ -10,7 +10,7 @@ defmodule Orbital.Workspace.TestRunner do
   @max_failures 16
   @failure_lines 40
   @line_limit 1024
-  @failure_header ~r/^(?= *[0-9]+\) (?:test|doctest|property) )/m
+  @failure_header ~r/^(?= *[0-9]+\) (?:test|doctest|property|\S+: failure on setup_all) )/m
 
   @type result :: %{
           name: atom(),
