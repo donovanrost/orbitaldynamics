@@ -5,6 +5,7 @@
 pub mod candidate;
 pub mod guidance;
 pub mod monitor;
+pub mod moving;
 pub mod tracking;
 use control::{Config, Wheel};
 use monitor::{Drive, Indications, Monitor, Precision};
@@ -112,12 +113,19 @@ pub struct Delivery {
     pub missed: bool,
 }
 
+type Navigation = Option<(nav::Report, nav::Estimate, TagV1<Scenario>)>;
+
+enum Tracking<'a> {
+    Fixed(Option<&'a candidate::Forecast>),
+    Moving(Option<[u64; 3]>),
+}
+
 pub struct Output {
     pub indications: Indications,
     pub delivery: Delivery,
     pub mode: Mode,
     pub command: Command,
-    pub navigation: Option<(nav::Report, nav::Estimate, TagV1<Scenario>)>,
+    pub navigation: Navigation,
     pub assessment: Option<(Coverage, shadow::Decision)>,
 }
 
@@ -195,6 +203,17 @@ impl<S: nav::Sqrt> Observation<S> {
         request: Option<&mut shadow::Frame>,
         forecast: Option<&candidate::Forecast>,
     ) -> Result<Output, IntegrationError> {
+        let navigation = self.navigate(t, fix, forecast.is_some())?;
+        self.finish(t, navigation, request, Tracking::Fixed(forecast), true)
+    }
+
+    #[inline(always)]
+    fn navigate(
+        &mut self,
+        t: &Tick,
+        fix: Option<&nav::Fix>,
+        estimated: bool,
+    ) -> Result<Navigation, IntegrationError> {
         use IntegrationError::*;
         let k = self.next;
         if k > END
@@ -202,7 +221,7 @@ impl<S: nav::Sqrt> Observation<S> {
             || t.attitude.sample.0 > t.arrival
             || t.arrival > t.now
             || t.attitude.source
-                != if forecast.is_some() {
+                != if estimated {
                     Source::RecordedEstimate
                 } else {
                     Source::ReferenceStandIn
@@ -231,6 +250,20 @@ impl<S: nav::Sqrt> Observation<S> {
             None
         };
 
+        Ok(navigation)
+    }
+
+    #[inline(always)]
+    fn finish(
+        &mut self,
+        t: &Tick,
+        navigation: Navigation,
+        request: Option<&mut shadow::Frame>,
+        tracking: Tracking<'_>,
+        guided: bool,
+    ) -> Result<Output, IntegrationError> {
+        use IntegrationError::*;
+        let k = self.next;
         let mut delivery = Delivery {
             missed: t.missed,
             ..Delivery::default()
@@ -262,7 +295,9 @@ impl<S: nav::Sqrt> Observation<S> {
             }
         };
         let mut c = Command::default();
-        let mode = if t.attitude.quality != Quality::Valid {
+        let mode = if !guided {
+            Mode::Suppressed
+        } else if t.attitude.quality != Quality::Valid {
             Mode::Invalid
         } else if t.attitude.sample.0 != t.now || !t.attitude.covers(Scenario(t.now)) {
             Mode::Stale
@@ -316,7 +351,7 @@ impl<S: nav::Sqrt> Observation<S> {
         delivery.remaining = self.remaining;
         let assessment = if let Some(frame) = request {
             let orbit = self.epoch.map(self.orbit.tag()).ok_or(EpochRange)?;
-            let coverage = compose::<S>(frame, t, mode, orbit, forecast)?;
+            let coverage = compose::<S>(frame, t, mode, orbit, tracking)?;
             Some((coverage, shadow::decide(&shadow::prepare(frame))))
         } else {
             None
@@ -342,7 +377,7 @@ fn compose<S: nav::Sqrt>(
     t: &Tick,
     mode: Mode,
     orbit: TagV1<Scenario>,
-    forecast: Option<&candidate::Forecast>,
+    tracking: Tracking<'_>,
 ) -> Result<Coverage, IntegrationError> {
     let word = |at: usize| u64::from_le_bytes(f[at..at + 8].try_into().unwrap());
     let (lo, hi, through) = (
@@ -353,7 +388,12 @@ fn compose<S: nav::Sqrt>(
     if lo.0 != t.now || hi < lo {
         return Err(IntegrationError::Time);
     }
-    let evidence = tracking::evidence::<S>(t, hi.0, word(shadow::layout::DURATION), forecast);
+    let evidence = match tracking {
+        Tracking::Fixed(forecast) => {
+            tracking::evidence::<S>(t, hi.0, word(shadow::layout::DURATION), forecast)
+        }
+        Tracking::Moving(evidence) => evidence,
+    };
     let [error, speed, growth] = evidence.unwrap_or_default();
     for (at, x) in [
         (shadow::layout::SPEED, speed),
@@ -443,7 +483,8 @@ mod tests {
                         ..tag
                     };
                     let mut out = frame;
-                    compose::<Host>(&mut out, &t, Mode::Active, orbit, None).unwrap();
+                    compose::<Host>(&mut out, &t, Mode::Active, orbit, Tracking::Fixed(None))
+                        .unwrap();
                     assert_eq!(
                         out[QUALITY + 8],
                         if end < now && quality == 2 {

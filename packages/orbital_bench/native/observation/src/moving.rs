@@ -1,0 +1,494 @@
+//! A separate recorded experiment. Only the plan constructor selects a scenario.
+//! No simulator state, future receiver measurements or tracking overrides.
+use super::{END, IntegrationError, Observation, Output, SECOND, Tick, Tracking, guidance::*};
+use control::{Quaternion as Q, Reference, Vector as V};
+use tag::{Scenario, ScenarioEpoch};
+
+const DEG: f64 = core::f64::consts::PI / 180.;
+const MICRO: f64 = DEG / 1e6;
+const ACQUIRE: u64 = 120 * SECOND;
+const LAST: u64 = END as u64 * SECOND;
+const MINUTE: u64 = 60 * SECOND;
+const ID: Q = [1., 0., 0., 0.];
+
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Case {
+    Nominal,
+    Acquisition,
+    Correction,
+    Pose,
+    Rate,
+    Cone,
+    Outage,
+}
+pub const CASES: [Case; 7] = [
+    Case::Nominal,
+    Case::Acquisition,
+    Case::Correction,
+    Case::Pose,
+    Case::Rate,
+    Case::Cone,
+    Case::Outage,
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Refusal {
+    Orbit = 1,
+    Expired,
+    Domain,
+    Clearance,
+    Join,
+    Limit,
+    Reference,
+}
+
+pub struct Plan<S> {
+    table: Table<S>,
+    cleared: [(V, V); 5],
+    epoch: ScenarioEpoch,
+    cone: V,
+    radius: f64,
+    refused: Option<Refusal>,
+}
+
+fn sub(a: V, b: V) -> V {
+    add(a, scale(b, -1.))
+}
+fn rotation(axis: V, angle: f64) -> Q {
+    let (s, c) = sin_cos(angle / 2.);
+    let [x, y, z] = scale(axis, s);
+    [c, x, y, z]
+}
+fn inverse([w, x, y, z]: Q) -> Q {
+    [w, -x, -y, -z]
+}
+fn rotate(q: Q, [x, y, z]: V) -> V {
+    let [_, a, b, c] = product(product(q, [0., x, y, z]), inverse(q));
+    [a, b, c]
+}
+fn distance<S: nav::Sqrt>(a: Q, b: Q) -> f64 {
+    let [w, x, y, z] = product(a, inverse(b));
+    2. * norm::<S>([x, y, z]) / w.abs()
+}
+
+fn orbit<S: nav::Sqrt>(
+    n: &nav::Navigator<S>,
+    epoch: ScenarioEpoch,
+    t: u64,
+) -> Result<Orbit, Refusal> {
+    let gps = epoch.0.0.checked_add_unsigned(t).ok_or(Refusal::Orbit)?;
+    let k = n.kinematics(gps).map_err(|e| {
+        if e == nav::Unusable::Expired {
+            Refusal::Expired
+        } else {
+            Refusal::Orbit
+        }
+    })?;
+    Ok(Orbit {
+        tag: epoch.map(k.tag).ok_or(Refusal::Orbit)?,
+        r: k.r,
+        v: k.v,
+        a: Some(k.a),
+        j: Some(k.j),
+    })
+}
+
+// Inside this smaller box a second of travel (<8.3 km), acceleration
+// (<.01 km/s²) and basis rotation (<.0014 rad) stay in the registered box.
+fn domain<S: nav::Sqrt>(o: &Orbit) -> bool {
+    let r = norm::<S>(o.r);
+    let u = dot(o.r, o.v) / r;
+    let v = norm::<S>(o.v);
+    let b = S::sqrt(v * v - u * u);
+    (6610. ..=6990.).contains(&r) && (7.03..=8.17).contains(&b) && u.abs() <= 0.17 && v < 8.28
+}
+
+impl<S: nav::Sqrt> Plan<S> {
+    pub fn new(prior: &nav::Prior, case: Case) -> Result<Self, Refusal> {
+        let epoch = ScenarioEpoch(tag::Gps(prior.tag));
+        let mut predictor = nav::Navigator::<S>::gnss_minute();
+        let mut start = *prior;
+        let mut cleared = [([0.; 3], [0.; 3]); 5];
+        let mut endpoint = None;
+        // Restart each independent planning segment from the previous prediction.
+        // These geometric predictions never refresh the live navigation tag.
+        for minute in 1..=6 {
+            predictor.initialize(&start).map_err(|_| Refusal::Orbit)?;
+            let t = minute * MINUTE;
+            let o = orbit(&predictor, epoch, t)?;
+            if minute >= 2 {
+                cleared[minute as usize - 2] = (o.r, o.v);
+            }
+            if minute == 2 {
+                endpoint =
+                    Some(nadir::<S>(Scenario(t), Some(&o), ID).map_err(|_| Refusal::Reference)?);
+            }
+            start.tag = epoch.0.0.checked_add_unsigned(t).ok_or(Refusal::Orbit)?;
+            start.last_accepted = start.tag;
+            start.state[..3].copy_from_slice(&o.r);
+            start.state[3..].copy_from_slice(&o.v);
+        }
+        let mut end = endpoint.ok_or(Refusal::Orbit)?;
+        let axis = [1. / 3., 2. / 3., -2. / 3.];
+        match case {
+            Case::Acquisition => cleared[0].0[0] += 1.,
+            Case::Correction => cleared[4].0[0] += 1.,
+            Case::Pose => end.attitude = product(rotation(axis, 0.02 * DEG), end.attitude),
+            Case::Rate => end.rate[0] += 20. * MICRO,
+            _ => {}
+        }
+        let speed = norm::<S>(end.rate);
+        let ramp = product(
+            rotation(scale(end.rate, 1. / speed), -speed / 2.),
+            end.attitude,
+        );
+        let pose = |deg: f64| product(rotation(axis, (deg - 30.) * DEG), ramp);
+        let hold = pose(0.);
+        let phase = |start, end, attitude, rate, acceleration| Command {
+            start,
+            end,
+            initial: Reference {
+                attitude,
+                rate,
+                acceleration,
+            },
+        };
+        let zero = [0.; 3];
+        let w = scale(axis, DEG);
+        let commands = [
+            phase(0., 10., hold, zero, scale(w, 0.1)),
+            phase(10., 30., pose(5.), w, zero),
+            phase(30., 40., pose(25.), w, scale(w, -0.1)),
+            phase(40., 59., ramp, zero, zero),
+            phase(59., 60., ramp, zero, end.rate),
+        ];
+        if commands
+            .iter()
+            .any(|c| c.start % 1. != 0. || c.end % 1. != 0.)
+        {
+            return Err(Refusal::Join);
+        }
+        let table = Table::load(
+            Header {
+                version: 1,
+                frame: 1,
+                times: [0, MINUTE, ACQUIRE, LAST],
+                clearance: [0, LAST],
+                mount: ID,
+                hold,
+                speed: DEG,
+                accel: DEG / 10.,
+            },
+            &commands,
+        )
+        .map_err(|_| Refusal::Join)?;
+        let (cone, radius) = if case == Case::Cone {
+            predictor.initialize(&start).map_err(|_| Refusal::Orbit)?;
+            let r = orbit(&predictor, epoch, 365 * SECOND + SECOND / 2)?.r;
+            (scale(r, -1. / norm::<S>(r)), 0.005 * DEG)
+        } else {
+            ([1., 0., 0.], 10. * DEG)
+        };
+        Ok(Self {
+            table,
+            cleared,
+            epoch,
+            cone,
+            radius,
+            refused: None,
+        })
+    }
+
+    pub fn cone(&self) -> (V, f64) {
+        (self.cone, self.radius)
+    }
+    pub fn initial_pose(&self) -> Q {
+        product(
+            self.table.sample(Scenario(0), None).row.unwrap().attitude,
+            rotation([0., 0., 1.], 0.04),
+        )
+    }
+
+    pub fn reference(&self, n: &nav::Navigator<S>, t: u64) -> Result<Reference, Refusal> {
+        self.checked(n, t, 0.)
+    }
+
+    fn checked(&self, n: &nav::Navigator<S>, t: u64, margin: f64) -> Result<Reference, Refusal> {
+        if let Some(reason) = self.refused {
+            return Err(reason);
+        }
+        if t > LAST {
+            return Err(Refusal::Reference);
+        }
+        let o = if t >= ACQUIRE {
+            let o = orbit(n, self.epoch, t)?;
+            if !domain::<S>(&o) {
+                return Err(Refusal::Domain);
+            }
+            if t.is_multiple_of(MINUTE) {
+                let (r, v) = self.cleared[(t / MINUTE - 2) as usize];
+                if norm::<S>(sub(o.r, r)) > 0.25 || norm::<S>(sub(o.v, v)) > 0.001 {
+                    return Err(Refusal::Clearance);
+                }
+            }
+            Some(o)
+        } else {
+            None
+        };
+        let row = self
+            .table
+            .sample(Scenario(t), o.as_ref())
+            .row
+            .map_err(|_| Refusal::Reference)?;
+        if t == ACQUIRE {
+            let left = self.table.phase(4, 60.).ok_or(Refusal::Join)?;
+            if distance::<S>(left.attitude, row.attitude) > 0.01 * DEG
+                || norm::<S>(sub(left.rate, row.rate)) > 5. * MICRO
+            {
+                return Err(Refusal::Join);
+            }
+        }
+        if t >= ACQUIRE
+            && (norm::<S>(row.rate) > 0.0014 || norm::<S>(row.acceleration) > 10. * MICRO)
+        {
+            return Err(Refusal::Limit);
+        }
+        let travel = if t == LAST || t < MINUTE {
+            0.
+        } else if t < ACQUIRE {
+            DEG
+        } else {
+            0.0014
+        };
+        // Chord length is a lower bound on angular distance.
+        if norm::<S>(sub(rotate(row.attitude, [0., 0., 1.]), self.cone))
+            <= self.radius + travel + MICRO + margin
+        {
+            return Err(Refusal::Clearance);
+        }
+        Ok(row)
+    }
+}
+
+pub struct Sample {
+    pub reference: Result<Reference, Refusal>,
+    pub output: Output,
+    pub evidence: Option<[u64; 3]>,
+}
+
+pub struct Walk<S> {
+    sim: Observation<S>,
+    plan: Plan<S>,
+}
+
+impl<S: nav::Sqrt> Walk<S> {
+    pub fn new(prior: &nav::Prior, case: Case) -> Result<Self, IntegrationError> {
+        let plan = Plan::new(prior, case).map_err(|_| IntegrationError::Prior)?;
+        let sim = Observation::new(plan.epoch, prior, super::monitor::Precision::Like)?;
+        Ok(Self { plan, sim })
+    }
+    pub fn plan(&self) -> &Plan<S> {
+        &self.plan
+    }
+    pub fn navigator(&self) -> &nav::Navigator<S> {
+        &self.sim.orbit
+    }
+
+    #[inline(never)]
+    fn evidence(&self, t: &Tick, f: &shadow::Frame) -> Option<[u64; 3]> {
+        use shadow::layout::*;
+        let word = |i: usize| u64::from_le_bytes(f[i..i + 8].try_into().unwrap());
+        if word(HI) != t.now
+            || word(DURATION) != 10 * SECOND
+            || word(TRACKING) != 45000
+            || word(POINTING) != 100
+        {
+            return None;
+        }
+        let end = t.now.checked_add(word(DURATION))?;
+        if !collection(t.now, end) {
+            return None;
+        }
+        for now in (t.now..=end).step_by(SECOND as usize) {
+            self.plan
+                .checked(&self.sim.orbit, now, 45000. * MICRO)
+                .ok()?;
+        }
+        envelope::<S>(t)
+    }
+
+    pub fn step(
+        &mut self,
+        input: &Tick,
+        fix: Option<&nav::Fix>,
+        frame: Option<&mut shadow::Frame>,
+    ) -> Result<Sample, IntegrationError> {
+        let navigation = self.sim.navigate(input, fix, false)?;
+        let mut t = *input;
+        let reference = self.plan.reference(&self.sim.orbit, t.now);
+        match reference {
+            Ok(row) => t.reference = row,
+            Err(reason) => self.plan.refused = Some(reason),
+        }
+        let evidence = frame.as_deref().and_then(|f| self.evidence(&t, f));
+        let output = self.sim.finish(
+            &t,
+            navigation,
+            frame,
+            Tracking::Moving(evidence),
+            reference.is_ok(),
+        )?;
+        Ok(Sample {
+            reference,
+            output,
+            evidence,
+        })
+    }
+}
+
+// One microdegree of padding dominates the binary64 error of the two
+// unit quaternion products and rate subtraction in the admitted domain.
+fn upper(x: f64) -> Option<u64> {
+    if !x.is_finite() || x < 0. {
+        return None;
+    }
+    ((x * 57_295_780.).next_up() as u64).checked_add(2)
+}
+
+fn envelope<S: nav::Sqrt>(t: &Tick) -> Option<[u64; 3]> {
+    let f = t.feedback?;
+    let q = t.estimate.attitude;
+    let w = t.estimate.body_rate;
+    let r = t.reference;
+    if !f.valid
+        || f.sample != t.now
+        || f.arrival != t.now
+        || t.bound_udeg != 50
+        || t.attitude.sample.0 != t.now
+        || !t.attitude.covers(Scenario(t.now))
+        || !unit(q)
+        || !unit(r.attitude)
+        || !w.iter().chain(&f.value).all(|x| x.is_finite())
+        || norm::<S>(w) > 0.002
+    {
+        return None;
+    }
+    let [x, y, z, u] = f.value;
+    if norm::<S>(add(scale(w, 5.), [x, y, z + u])) > 1.99999e-6 {
+        return None;
+    }
+    let e = upper(distance::<S>(q, r.attitude))?;
+    let relative = sub(w, rotate(inverse(q), r.rate));
+    // W includes one µdeg per second for the numerical attitude reset.
+    let speed = upper(norm::<S>(relative))?.checked_add(12)?;
+    let mut x = e.checked_add(50)?;
+    let mut v = speed;
+    let mut a = 0;
+    for _ in 0..10 {
+        // Two reference acceleration caps, gyro and roundoff, then rate reset.
+        a = x
+            .checked_add(50)?
+            .div_ceil(100)
+            .checked_add(v.checked_add(11)?.checked_mul(162)?.div_ceil(1000))?
+            .checked_add(23)?;
+        x = x.checked_add(v)?.checked_add(a.div_ceil(2))?;
+        v = v.checked_add(a)?;
+        if v.checked_add(11 + 80215)? >= 114590 {
+            return None;
+        }
+    }
+    Some([e, speed, a])
+}
+
+fn collection(start: u64, end: u64) -> bool {
+    start >= ACQUIRE && end <= LAST && start / MINUTE == end / MINUTE
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Feedback, tracking};
+    use tag::{Quality, Source, TagV1};
+    struct Host;
+    impl nav::Sqrt for Host {
+        fn sqrt(x: f64) -> f64 {
+            x.sqrt()
+        }
+    }
+    #[test]
+    fn no_future_join_or_uncovered_endpoint() {
+        assert!(collection(300 * SECOND, 310 * SECOND));
+        assert!(collection(360 * SECOND, LAST));
+        assert!(!collection(350 * SECOND, 360 * SECOND));
+        assert!(!collection(351 * SECOND, 361 * SECOND));
+        assert!(!collection(361 * SECOND, LAST + 1));
+    }
+
+    #[test]
+    fn unsupported_evidence() {
+        let mut t = Tick {
+            now: SECOND,
+            attitude: TagV1 {
+                source: Source::ReferenceStandIn,
+                quality: Quality::Valid,
+                sample: Scenario(SECOND),
+                valid_through: Scenario(SECOND),
+            },
+            arrival: SECOND,
+            bound_udeg: 50,
+            estimate: control::Estimate {
+                attitude: ID,
+                body_rate: [0.001, 0., 0.],
+            },
+            feedback: Some(Feedback {
+                sample: SECOND,
+                arrival: SECOND,
+                valid: true,
+                value: [-0.005, 0., 0., 0.],
+            }),
+            rotor: None,
+            drive: None,
+            missed: false,
+            reference: Reference {
+                attitude: ID,
+                rate: [0.001, 0., 0.],
+                acceleration: [0., 1e-8, 0.],
+            },
+        };
+        let good = envelope::<Host>(&t).unwrap();
+        assert_eq!(
+            tracking::evidence::<Host>(&t, SECOND, 10 * SECOND, None),
+            None
+        );
+        t.estimate.attitude = ID.map(|x| -x);
+        assert_eq!(envelope::<Host>(&t), Some(good));
+        let saved = t;
+        for change in [
+            |t: &mut Tick| t.feedback.as_mut().unwrap().value[1] = 3e-6,
+            |t: &mut Tick| t.feedback.as_mut().unwrap().sample = 0,
+            |t: &mut Tick| t.estimate.body_rate[1] = f64::INFINITY,
+            |t: &mut Tick| t.estimate.attitude[0] = f64::NAN,
+            |t: &mut Tick| t.attitude.sample = Scenario(0),
+            |t: &mut Tick| t.attitude.quality = Quality::Invalid,
+            |t: &mut Tick| t.reference.rate[0] *= -1.,
+        ] {
+            t = saved;
+            change(&mut t);
+            assert!(envelope::<Host>(&t).is_none());
+        }
+        let mut o = Orbit {
+            tag: t.attitude,
+            r: [6778., 0., 0.],
+            v: [0., 7.6, 0.],
+            a: None,
+            j: None,
+        };
+        assert!(domain::<Host>(&o));
+        o.v[0] = 0.18;
+        assert!(!domain::<Host>(&o));
+        o.v[0] = f64::NAN;
+        assert!(!domain::<Host>(&o));
+    }
+}

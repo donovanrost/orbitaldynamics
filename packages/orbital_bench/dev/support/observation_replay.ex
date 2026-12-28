@@ -33,7 +33,9 @@ defmodule Orbital.Bench.ObservationReplay do
   def digest(output), do: hash(:erlang.term_to_binary(output, [:deterministic]))
 
   def record!(dir) do
-    {_, 0} = System.cmd(Path.join(Path.dirname(binary()), "observation_record"), [dir])
+    recorder = Path.join(Path.dirname(binary()), "observation_record")
+    {_, 0} = System.cmd(recorder, [dir])
+    {_, 0} = System.cmd(recorder, ["nadir", dir])
   end
 
   def standalone(name), do: standalone(name, fixture("input"))

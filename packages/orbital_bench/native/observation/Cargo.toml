@@ -26,3 +26,7 @@ path = "src/record.rs"
 
 [features]
 recording-latency = []
+
+[[test]]
+name = "nadir_cost"
+harness = false

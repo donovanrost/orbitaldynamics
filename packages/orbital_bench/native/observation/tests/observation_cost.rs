@@ -3,40 +3,11 @@
 #[path = "../src/tape.rs"]
 mod tape;
 use orbital_bench_observation::*;
-use std::{
-    alloc::{GlobalAlloc, Layout, System},
-    hint::black_box,
-    sync::atomic::{AtomicUsize, Ordering::Relaxed},
-    time::Instant,
-};
+#[path = "support/cost.rs"]
+mod cost;
+use cost::{CALLS, median};
+use std::{hint::black_box, sync::atomic::Ordering::Relaxed};
 use tape::*;
-
-struct Count;
-#[global_allocator]
-static ALLOCATOR: Count = Count;
-static CALLS: AtomicUsize = AtomicUsize::new(0);
-// SAFETY: Forward all pointers and layouts unchanged to the system allocator.
-unsafe impl GlobalAlloc for Count {
-    unsafe fn alloc(&self, l: Layout) -> *mut u8 {
-        CALLS.fetch_add(1, Relaxed);
-        unsafe { System.alloc(l) }
-    }
-    unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
-        CALLS.fetch_add(1, Relaxed);
-        unsafe { System.dealloc(p, l) }
-    }
-}
-
-fn median(mut f: impl FnMut()) -> u128 {
-    let mut times = [0; 1000];
-    for t in &mut times {
-        let start = Instant::now();
-        f();
-        *t = start.elapsed().as_nanos();
-    }
-    times.sort_unstable();
-    times[500]
-}
 
 fn main() {
     let loaded = std::env::var_os("OBSERVATION_INPUT").map(|p| std::fs::read(p).unwrap());

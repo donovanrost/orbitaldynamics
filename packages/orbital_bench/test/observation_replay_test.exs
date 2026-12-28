@@ -21,6 +21,12 @@ defmodule Orbital.Bench.ObservationReplayTest do
   end
 
   test "the offline GPS plan and recorded inputs agree" do
+    moving = ObservationPlan.moving_bytes()
+
+    if System.get_env("UPDATE_NADIR") == "1",
+      do: File.write!(Replay.fixture("nadir_plan"), moving)
+
+    assert moving == Replay.read("nadir_plan")
     candidate = ObservationPlan.candidate_bytes()
 
     if System.get_env("UPDATE_CANDIDATE") == "1",
@@ -263,6 +269,52 @@ defmodule Orbital.Bench.ObservationReplayTest do
     end
   end
 
+  defp moving(pools, dir) do
+    rows =
+      for id <- 0..6 do
+        path = Path.join(dir, "nadir-#{id}")
+        input = File.read!(path <> ".in")
+        expected = File.read!(path <> ".out")
+        assert Replay.standalone("nadir", path <> ".in") == expected
+        report = Replay.recorded(pools, input, expected, selector: "nadir", lanes: 1, chunk: 1)
+        assert report.status == :complete
+        assert MapSet.new(report.rows, & &1.worker) == MapSet.new(pools, &node/1)
+        digest = Replay.digest(expected)
+        assert Enum.all?(report.rows, &(&1.digest == digest))
+
+        for second <- [300, 360] do
+          # One status and ten reference words precede each observation row.
+          offset =
+            (second + 1) * 228 + (div(second, 60) + 1) * 284 + 1 +
+              if(second == 360, do: 419, else: 0)
+
+          <<outcome, _::binary-size(400), margin::little-signed-128, 2>> =
+            binary_part(expected, offset, 418)
+
+          row = ObservationPlan.moving(second)
+          assert ShadowStudy.ground(row) == if(second == 300, do: "defer", else: "execute")
+
+          assert outcome ==
+                   if(second == 360 and id == 0,
+                     do: 2,
+                     else: if(id == 6 and second == 360, do: 0, else: 1)
+                   )
+
+          if outcome == 2, do: assert(margin > 0)
+        end
+
+        hashes =
+          for bytes <- [input, expected],
+              do: Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)
+
+        Enum.join([id | hashes], " ") <> "\n"
+      end
+
+    path = Path.join(@fixture, "nadir.sha256")
+    if System.get_env("UPDATE_NADIR") == "1", do: File.write!(path, rows)
+    assert File.read!(path) == IO.iodata_to_binary(rows)
+  end
+
   defp candidates(pools) do
     for scenario <- ~w(nominal step), arm <- ~w(single pair) do
       id = "#{scenario}-#{arm}"
@@ -322,6 +374,7 @@ defmodule Orbital.Bench.ObservationReplayTest do
     expected = Map.new(Enum.uniq(selectors), fn s -> {s, Replay.digest(Replay.standalone(s))} end)
 
     AttitudeBaseline.with_workers(kind, fn pools ->
+      moving(pools, dir)
       candidates(pools)
       recordings(pools, dir, kind)
 

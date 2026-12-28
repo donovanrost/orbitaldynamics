@@ -51,6 +51,26 @@ defmodule Orbital.Bench.ObservationPlan do
     }
   end
 
+  def moving(second) do
+    base = row(second)
+    table = Map.put(base["params"], "digest", "nadir-table")
+
+    grant =
+      Map.merge(base["grant"], %{
+        "tracking" => 45_000,
+        "id" => "nadir",
+        "digest" => "nadir-grant",
+        "table" => table["digest"]
+      })
+
+    %{base | "grant" => grant, "params" => table}
+  end
+
+  def moving_bytes do
+    <<gps(0)::little-signed-64, ShadowFrame.encode(moving(300))::binary,
+      ShadowFrame.encode(moving(360))::binary>>
+  end
+
   def candidate(second) do
     base = row(second)
     table = Map.merge(base["params"], %{"pointing" => 15_000, "digest" => "estimate-table"})

@@ -5,6 +5,9 @@ use std::io::{self, Read, Write};
 use tape::{Case, Tape, replay};
 
 fn run(case: &str, input: &[u8]) -> io::Result<Vec<u8>> {
+    if case == "nadir" {
+        return tape::moving_replay(input);
+    }
     if input.starts_with(tape::MAGIC) {
         let mut sensors = tape::Sensors::decode(input)?;
         match case {

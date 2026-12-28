@@ -1,7 +1,8 @@
 //! Host-only consumer and evaluator. No truth enters the guidance path.
+use super::oracle;
 use super::{
     evaluator::{Invalid, Orbit, nadir},
-    oracle::{angle, difference, norm, rotate},
+    oracle::{angle, difference, norm},
 };
 use control::{Reference, Vector as V};
 use nav::{Navigator, Scratch, State, Status, Unusable};
@@ -77,90 +78,9 @@ fn synchronous_consumer() {
     }
 }
 
-fn add(a: V, b: V) -> V {
-    std::array::from_fn(|i| a[i] + b[i])
-}
-fn sub(a: V, b: V) -> V {
-    std::array::from_fn(|i| a[i] - b[i])
-}
-fn scale(a: V, k: f64) -> V {
-    a.map(|x| x * k)
-}
-fn dot(a: V, b: V) -> f64 {
-    a.into_iter().zip(b).map(|(x, y)| x * y).sum()
-}
-fn cross([x, y, z]: V, [a, b, c]: V) -> V {
-    [y * c - z * b, z * a - x * c, x * b - y * a]
-}
-
-// Value and first two time derivatives. Differentiate x = |x| e twice.
-type Jet = [V; 3];
-fn unit([x, v, a]: Jet) -> Jet {
-    let d = norm(x);
-    let e = scale(x, 1. / d);
-    let speed = dot(e, v);
-    let de = scale(sub(v, scale(e, speed)), 1. / d);
-    let dd = dot(de, v) + dot(e, a);
-    [
-        e,
-        de,
-        scale(sub(sub(a, scale(e, dd)), scale(de, 2. * speed)), 1. / d),
-    ]
-}
-fn product([x, v, a]: Jet, [y, w, b]: Jet) -> Jet {
-    [
-        cross(x, y),
-        add(cross(v, y), cross(x, w)),
-        add(add(cross(a, y), scale(cross(v, w), 2.)), cross(x, b)),
-    ]
-}
-
-struct Truth {
-    state: State,
-    rtn: [V; 3],
-    rate: V,
-    accel: V,
-}
-impl Truth {
-    fn new([r, v, a, j]: [V; 4]) -> Self {
-        let radial = unit([r, v, a]);
-        let normal = unit(product([r, v, a], [v, a, j]));
-        let axes = [radial, product(normal, radial), normal];
-        let angular = |k: usize| {
-            scale(
-                axes.iter().map(|e| cross(e[0], e[k])).fold([0.; 3], add),
-                0.5,
-            )
-        };
-        Self {
-            state: [r[0], r[1], r[2], v[0], v[1], v[2]],
-            rtn: axes.map(|e| e[0]),
-            rate: angular(1),
-            accel: angular(2),
-        }
-    }
-}
-
-fn rotation(actual: [V; 3], expected: [V; 3]) -> V {
-    let mut skew = [0.; 3];
-    let mut trace = 0.;
-    for (x, y) in actual.into_iter().zip(expected) {
-        skew = add(skew, cross(y, x));
-        trace += dot(x, y);
-    }
-    let s = norm(skew);
-    assert!(trace > 1.); // Small-error study only.
-    if s == 0. {
-        skew
-    } else {
-        scale(skew, s.atan2(trace - 1.) / s)
-    }
-}
-
-fn axes(reference: Reference) -> [V; 3] {
-    // Undo the payload convention [T,-N,-R].
-    [[0., 0., -1.], [1., 0., 0.], [0., -1., 0.]].map(|e| rotate(reference.attitude, e))
-}
+#[path = "../../src/axes_oracle.rs"]
+mod geometry;
+use geometry::*;
 fn split(x: State) -> (V, V) {
     (x[..3].try_into().unwrap(), x[3..].try_into().unwrap())
 }

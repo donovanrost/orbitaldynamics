@@ -181,7 +181,7 @@ impl Tape {
     }
     // Every fix has the same diagonal covariance. Materialize it only
     // on the minute grid instead of retaining six dense copies.
-    fn fix(&self, k: usize) -> Option<nav::Fix> {
+    pub fn fix(&self, k: usize) -> Option<nav::Fix> {
         if k == 0 || !k.is_multiple_of(60) {
             return None;
         }
@@ -437,4 +437,68 @@ pub fn encode_sample(b: &mut Vec<u8>, s: &Sample) {
         }
     }
     encode(b, &s.output);
+}
+
+pub const MOVING: &[u8] = b"NDR\x01";
+
+pub fn moving_walk(
+    t: &Tape,
+    case: moving::Case,
+    emit: impl FnMut(moving::Sample),
+) -> Result<(), IntegrationError> {
+    let mut walk = moving::Walk::<Host>::new(&t.prior, case)?;
+    drive_moving(&mut walk, t, case, emit)
+}
+
+// Keep initialization temporaries off the playback frame.
+#[inline(never)]
+fn drive_moving(
+    walk: &mut moving::Walk<Host>,
+    t: &Tape,
+    case: moving::Case,
+    mut emit: impl FnMut(moving::Sample),
+) -> Result<(), IntegrationError> {
+    for (k, tick) in t.ticks.iter().enumerate() {
+        let mut request = match k {
+            300 => Some(t.frames[0]),
+            360 => Some(t.frames[1]),
+            _ => None,
+        };
+        let fix = t.fix(k).filter(|_| case != moving::Case::Outage);
+        emit(walk.step(tick, fix.as_ref(), request.as_mut())?);
+    }
+    Ok(())
+}
+
+pub fn moving_row(bytes: &mut Vec<u8>, s: &moving::Sample) {
+    let start = bytes.len();
+    match s.reference {
+        Ok(r) => {
+            bytes.push(0);
+            for x in r.attitude.into_iter().chain(r.rate).chain(r.acceleration) {
+                bytes.extend(x.to_le_bytes())
+            }
+        }
+        Err(reason) => {
+            bytes.push(reason as u8);
+            bytes.extend([0; 80]);
+        }
+    }
+    encode(bytes, &s.output);
+    assert!(bytes.len() - start <= 2048);
+}
+
+pub fn moving_replay(input: &[u8]) -> io::Result<Vec<u8>> {
+    let (&id, b) = input
+        .strip_prefix(MOVING)
+        .and_then(|b| b.split_first())
+        .ok_or(InvalidData)?;
+    let case = *moving::CASES.get(id as usize).ok_or(InvalidData)?;
+    let tape = Tape::decode(b, Case::Nominal)?;
+    if tape.epoch.0.0 != tape.prior.tag || tape.precision != Precision::Like {
+        return Err(InvalidData.into());
+    }
+    let mut out = Vec::with_capacity(90000);
+    moving_walk(&tape, case, |s| moving_row(&mut out, &s)).map_err(|_| InvalidData)?;
+    Ok(out)
 }

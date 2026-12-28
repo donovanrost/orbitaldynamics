@@ -5,6 +5,7 @@ mod experiment;
 #[cfg(feature = "recording-latency")]
 #[allow(unsafe_code)]
 mod measurement;
+mod nadir;
 mod study;
 #[allow(dead_code)]
 mod tape;
@@ -16,6 +17,35 @@ use tag::{Gps, Quality, Scenario, ScenarioEpoch, Source, TagV1};
 use tape::*;
 use wheel_plant::{Plant, product, unit};
 
+struct Random(u64);
+impl Random {
+    fn draw(&mut self) -> f64 {
+        self.0 = self.0.wrapping_add(0x9e3779b97f4a7c15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
+        ((z ^ (z >> 31)) >> 11) as f64 / 4503599627370496. - 1.
+    }
+    fn normal(&mut self) -> f64 {
+        loop {
+            let (x, y) = (self.draw(), self.draw());
+            let r = x * x + y * y;
+            if r > 0. && r < 1. {
+                return x * (-2. * log(r) / r).sqrt();
+            }
+        }
+    }
+}
+// Polar sampler. Reduce to [1,2), so the atanh argument is below 1/3.
+fn log(r: f64) -> f64 {
+    let e = (r.to_bits() >> 52) as i32 - 1023;
+    let m = f64::from_bits((r.to_bits() & ((1 << 52) - 1)) | (1023 << 52));
+    let x = (m - 1.) / (m + 1.);
+    let sum = (0..18)
+        .rev()
+        .fold(0., |a, i| 1. / (2 * i + 1) as f64 + x * x * a);
+    e as f64 * std::f64::consts::LN_2 + 2. * x * sum
+}
 struct Noise(u64);
 impl Noise {
     fn uniform(&mut self) -> f64 {
@@ -517,6 +547,9 @@ fn main() {
     #[cfg(feature = "recording-latency")]
     if arg == "counters" {
         return measurement::check();
+    }
+    if arg == "nadir" {
+        return nadir::grid(std::env::args().nth(2).as_deref());
     }
     if arg == "estimate" {
         return experiment::grid();

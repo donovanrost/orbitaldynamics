@@ -21,13 +21,13 @@ Host experiment only. No adoption, command authority, operational, hardware or t
 ## 2. Structure
 
 - **Evaluator location.** Move the guidance evaluator from `tests/guidance/evaluator.rs` into the no_std
-  observation lib. Math comes in through `nav::Sqrt` plus a fixed polynomial sin/cos. Apart from quantized receiver draws and square root, no host libm in any value
+  observation lib. Math comes in through `nav::Sqrt` plus a fixed polynomial sin/cos. Apart from square root, no host libm in any value
   that reaches control, clearance or replay bytes.
   - Reduce by the nearest π/2 to |x| ≤ π/4. Bound the admitted phase excursion before reduction.
   - Use series through degree 17 (sin) and 16 (cos); the worst first omitted term is < 3e−18.
   - Test absolute binary64 error ≤ 2e−15 against libm over the exercised range.
   - Generate the initial offset and plan quaternions the same way.
-  - The [guidance tests](../native/observation/tests/guidance.rs) import the moved evaluator. All 274 ground, oracle and policy comparisons pass with their
+  - The [guidance tests](../native/observation/tests/guidance.rs) import the moved evaluator. All previous ground, oracle and policy comparisons pass with their
     original tolerances.
 - **Observation walk.** Split the portable `Observation` step into navigation → guidance → shared
   delivery/control/compose. Add an explicit invalid-reference gate: never synthesize an attitude, record the reason,
