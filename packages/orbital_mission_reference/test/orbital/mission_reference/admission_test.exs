@@ -242,7 +242,7 @@ defmodule Orbital.MissionReference.AdmissionTest do
 
   test "reversed discovery preserves the serial compact report and exact replay charges" do
     {mission, study} = ConstellationScaling.clustered_inputs!(6)
-    mission = Map.update!(mission, "assets", &Enum.reverse/1)
+    reversed = Map.update!(mission, "assets", &Enum.reverse/1)
 
     sites =
       Map.new(
@@ -251,40 +251,66 @@ defmodule Orbital.MissionReference.AdmissionTest do
          %{"service" => %{"kind" => "time_at_target", "seconds" => 40}, "priority" => 1}}
       )
 
-    # Serial site-service report, including the untouched spacecraft balances.
-    digest = "77280f8edae000e675188ee58e39eb1e88b6e103196557c307f75ab37396dfd4"
-
-    for workers <- [1, 4] do
-      options = [
+    options = fn workers ->
+      [
         include_samples: false,
         refined_screen: true,
         discovery_sink: :summary,
         verification_sink: :compact_replay,
         shared_demand: %{sites: sites, site_change_s: 2, workers: workers}
       ]
-
-      budget = %{envelope() | workers: workers, result_bytes: 1_000_000}
-      run = fn b -> Reference.run_profiled(mission, study, [admission: b] ++ options) end
-      assert {:ok, report, times} = run.(budget)
-      assert times["discovery_overlap"] == "site_service_barrier"
-      assert times["replay_evaluations"] == 24_512
-      assert times["retained_bytes"] == 123_950
-      assert Orbital.Artifact.Encoding.content_digest(report) == digest
-
-      assert {:error,
-              {:admission_rejected,
-               %{budget: :retained_bytes, stage: :output, required: 123_950, limit: 123_949}}} =
-               run.(%{budget | retained_bytes: 123_949})
-
-      assert {:error,
-              {:admission_rejected, %{budget: :replay_evaluations, required: 2, limit: 1}}} =
-               run.(%{budget | replay_evaluations: 1})
-
-      assert {:error,
-              {:admission_rejected,
-               %{budget: :replay_evaluations, required: 24_512, limit: 24_511}}} =
-               run.(%{budget | replay_evaluations: 24_511})
     end
+
+    # Compare all balances and geometry against serial discovery on this math build.
+    serial =
+      Reference.run!(mission, study, [admission: %{envelope() | workers: 1}] ++ options.(1))
+
+    reports =
+      for workers <- [1, 4] do
+        budget = %{envelope() | workers: workers, result_bytes: 1_000_000}
+
+        run = fn b ->
+          Reference.run_profiled(reversed, study, [admission: b] ++ options.(workers))
+        end
+
+        assert {:ok, report, times} = run.(budget)
+        assert times["discovery_overlap"] == "site_service_barrier"
+        assert times["replay_evaluations"] == 24_512
+        assert times["retained_bytes"] == 123_950
+
+        assert {:error,
+                {:admission_rejected,
+                 %{budget: :retained_bytes, stage: :output, required: 123_950, limit: 123_949}}} =
+                 run.(%{budget | retained_bytes: 123_949})
+
+        assert {:error,
+                {:admission_rejected, %{budget: :replay_evaluations, required: 2, limit: 1}}} =
+                 run.(%{budget | replay_evaluations: 1})
+
+        assert {:error,
+                {:admission_rejected,
+                 %{budget: :replay_evaluations, required: 24_512, limit: 24_511}}} =
+                 run.(%{budget | replay_evaluations: 24_511})
+
+        report
+      end
+
+    assert [first, second] = reports
+    assert first === second
+    assert comparable(first, reversed) === comparable(serial, mission)
+  end
+
+  # Provenance binds the input order. Discovery and tied decisions retain that
+  # order too, so compare their complete rows as multisets across permutations.
+  defp comparable(report, mission) do
+    assert report["evidence_replay"]["mission_sha256"] ==
+             Orbital.Artifact.Encoding.content_digest(mission)
+
+    report
+    |> update_in(["evidence_replay"], &Map.delete(&1, "mission_sha256"))
+    |> update_in(["baseline_configuration", "assets"], &Enum.sort/1)
+    |> update_in(["opportunities"], &Enum.sort/1)
+    |> update_in(["selection_decisions"], &Enum.sort/1)
   end
 
   test "compact replay preserves cadences and first witnesses under one typed budget" do
