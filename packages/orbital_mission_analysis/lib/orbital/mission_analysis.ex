@@ -1357,7 +1357,9 @@ defmodule Orbital.MissionAnalysis do
         Map.get(shared, :battery_checkpoints, true)
       )
     else
-      runtime
+      if runtime && shared && shared[:route_screens] == false,
+        do: put_in(runtime, [:initial_cache, :route_screens], false),
+        else: runtime
     end
   end
 

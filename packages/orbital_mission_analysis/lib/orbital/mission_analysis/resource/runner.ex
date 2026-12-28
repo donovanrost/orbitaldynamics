@@ -142,8 +142,14 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     end
   end
 
-  # The activity mode is constant across the entire start grid. Only compact
-  # trials may substitute a refusal proof for sampled model reports.
+  @doc """
+  Proves a constant activity mode impossible across the start grid in compact trials.
+  After horizon readiness and site eligibility, this proof takes precedence over
+  path failures and unknown paths. No path can repair the recorder violation.
+  Direct trials default to screening. Disabling route screens forces replay.
+  """
+  def recorder_refusal(_, _, _, %{route_screens: false}), do: nil
+
   def recorder_refusal(
         id,
         request,

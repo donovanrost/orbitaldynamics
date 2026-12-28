@@ -372,6 +372,74 @@ defmodule Orbital.MissionAnalysis.VerifiedResourceRepairTest do
     assert full["resource_checks"]["status"] == "violated"
   end
 
+  defmodule UnknownActivity do
+    def id, do: "mission_analysis.path_check.unknown_activity"
+    def prepare(_, _, _), do: {:ok, nil, %{}}
+
+    def evaluate(_, _, mode, _) do
+      status = if mode["name"] == "recovery", do: :supported, else: :unknown
+      {:ok, Path.Result.build([%Path.CheckResult{id: "visibility", status: status}], %{})}
+    end
+  end
+
+  defp recorder_trial(initial, limit, screens, guard \\ Guard) do
+    config = %{
+      "capacity_bit" => 100,
+      "initial_bit" => initial,
+      "max_write_bit_s" => limit,
+      "max_read_bit_s" => 1
+    }
+
+    modes =
+      Map.new(@modes, fn {name, mode} ->
+        {name, Map.put(mode, "data_rate_bit_s", if(name == "recovery", do: 0, else: 2))}
+      end)
+
+    options = %{global: true, checkpoints: false, screens: screens, guard: guard}
+
+    assert {:ok, [], [_, _] = decisions, _, report} =
+             run("recorder", Resource.DataStorage, config, modes, options)
+
+    {decisions, report["resource_feasibility"]["model_evaluation_count"]}
+  end
+
+  test "recorder proofs reject the same starts as replay with fewer model evaluations" do
+    for {initial, limit, rule} <- [
+          {0, 1, "data_storage_write_rate"},
+          {100, 2, "data_storage_capacity"}
+        ] do
+      {screened, charged} = recorder_trial(initial, limit, true)
+      {replayed, full} = recorder_trial(initial, limit, false)
+      assert is_integer(charged) and is_integer(full) and charged < full
+
+      for {decision, control} <- Enum.zip(screened, replayed) do
+        assert decision["reason"] == "planning_start_grid_infeasible"
+        assert decision["reason"] == control["reason"]
+
+        assert decision["attitude_assessment"]["status"] ==
+                 control["attitude_assessment"]["status"]
+
+        [attempt] = decision["attitude_assessment"]["attempts"]
+        [other] = control["attitude_assessment"]["attempts"]
+        assert attempt["route_screen"]["rule_id"] == rule
+        assert other["resource_checks"]["status"] == "violated"
+        assert attempt["reason_code"] == other["reason_code"]
+      end
+    end
+  end
+
+  test "an impossible recorder mode settles an otherwise unknown path" do
+    {screened, _} = recorder_trial(0, 1, true, UnknownActivity)
+    {replayed, _} = recorder_trial(0, 1, false, UnknownActivity)
+
+    for {decision, control} <- Enum.zip(screened, replayed) do
+      assert control["reason"] == "planning_feasibility_unknown"
+      assert decision["reason"] == "planning_start_grid_infeasible"
+      [attempt] = decision["attitude_assessment"]["attempts"]
+      assert attempt["route_screen"]["rule_id"] == "data_storage_write_rate"
+    end
+  end
+
   defmodule ReturnGuard do
     def id, do: "mission_analysis.path_check.return_guard"
     def prepare(_, _, _), do: {:ok, nil, %{}}

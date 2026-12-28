@@ -1421,7 +1421,7 @@ defmodule Orbital.MissionAnalysis.Attitude.Evaluator do
               cache[:singleton_service] && not cache.singleton_service.(request, asset.id, t) ->
                 {:infeasible, :site_target_shortfall, %{}, cache}
 
-              refusal ->
+              refusal && t + request.duration_s > t ->
                 ResourceRunner.refuse_start(refusal, t, cache) |> Checks.finish(nil, %{})
 
               true ->
