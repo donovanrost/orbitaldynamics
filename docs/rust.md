@@ -2,7 +2,7 @@
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
 contains the portable attitude controller, experimental orbit navigator, host
-shadow decision and shared estimate tag. It requires a host linker and Rust
+shadow decision, shared estimate tag and bench observation replay. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
 
@@ -42,6 +42,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 
 | Owner | Directory | Build | Rust | Profile | Local dependencies |
 | --- | --- | --- | --- | --- | --- |
+| bench | observation | Member | 1.91 | default | attitude/control, estimation/navigation, foundation/estimate_tag, resources/shadow_observation |
 | foundation | estimate_tag | Member | 1.91 | default | — |
 | resources | shadow_observation | Member | 1.91 | default (test opt-level 2) | foundation/estimate_tag |
 | estimation | navigation | Member | 1.91 | default | foundation/estimate_tag |
@@ -95,7 +96,7 @@ updating several locks. Check each consumer with `cargo build --locked --release
 `tools/test --jobs 1` and `tools/gate --affected` follow reviewed paths in
 [TestPlan](../tools/orbital_workspace_tools/lib/orbital/workspace/test_plan.ex)
 from a changed member to its consumers. They select Cargo, Mix entry points
-(control, navigation and shadow observation), downstream adapters and the
+(control, navigation, shadow observation and bench replay), downstream adapters and the
 Mix dependents of selected packages. For example, an estimate tag edit reaches
 estimation and resources without expanding all of foundation. Root Cargo
 files select all entry points. External replay inputs retain their supplying
@@ -109,6 +110,13 @@ Foundation owns time and state and is below both packages. Neither consumer
 may depend on the other. Neither has a Mix compiler. Resources tests invoke
 the host replay binary. Navigation tests read the sequential PV reference
 and local fixtures and require a correctly rounded host square root.
+
+The [observation experiment](../packages/orbital_bench/dev/observation.md) belongs
+in dev-only bench. Its existing Mix closure reaches attitude, estimation and
+foundation directly and resources through studies. Estimation study cannot
+reach attitude. All four portable paths end in lower packages. The no_std
+caller takes explicit messages and a host-supplied square root. Recording,
+file access and the packet port stay in host code. No Mix compiler is added.
 
 Run `tools/test --jobs 1 tools` for the [audit](../tools/orbital_workspace_tools/test/orbital/workspace/cargo_test.exs).
 Manifest, lock and member library root changes select it automatically.
