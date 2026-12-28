@@ -21,3 +21,6 @@ erl_crash.dump
 
 # Local research / scratch notes
 /.claude/research/
+
+# Portable Cargo workspace
+/target/

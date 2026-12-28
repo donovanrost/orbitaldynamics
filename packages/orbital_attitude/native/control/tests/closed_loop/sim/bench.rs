@@ -90,10 +90,8 @@ fn timing() {
             ..s
         };
         for k in 0..COUNT {
-            let input = Input {
-                now: k as u64 * T,
-                ..base
-            };
+            let mut input = base;
+            input.now = k as u64 * T;
             black_box(sensors.deliver(case, black_box(&p), k, input));
         }
     });

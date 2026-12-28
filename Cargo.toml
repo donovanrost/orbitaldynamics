@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = ["packages/orbital_attitude/native/control"]
+
+# Independent locks, profiles and build directories. See docs/rust.md.
+exclude = [
+    "packages/orbital_astro/native/earth_orientation",
+    "packages/orbital_astro/native/gravity_field",
+    "packages/orbital_astro/native/j2",
+    "packages/orbital_astro/native/j2_batch",
+    "packages/orbital_astro/native/msis",
+    "packages/orbital_astro/native/ocean_loading",
+    "packages/orbital_astro/native/orientation",
+    "packages/orbital_astro/native/trajectory",
+    "packages/orbital_astro/native/trajectory_nif",
+    "packages/orbital_attitude/native/control_target",
+    "packages/orbital_attitude/native/dynamics",
+    "packages/orbital_bench/dev/variational_rhs",
+    "packages/orbital_conjunction/native/pc3d",
+    "packages/orbital_contacts/native/network",
+    "packages/orbital_coverage/native/coverage",
+    "packages/orbital_events/native/crosslink",
+    "packages/orbital_link/dev/wave_optics",
+    "packages/orbital_link/native/optical",
+    "packages/orbital_mission_analysis/native/platform",
+    "packages/orbital_radiation/native/radiation",
+    "packages/orbital_reflector/native/illumination",
+    "packages/orbital_sgp4/native/sgp4",
+]

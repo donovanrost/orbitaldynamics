@@ -1,0 +1,15 @@
+#!/bin/sh
+# Link the same release images as trial.py without requiring an emulator.
+set -eu
+cd "$(dirname "$0")/.."
+for cpu in m4 m7; do
+  export RUSTFLAGS=""
+  if [ "$cpu" = m7 ]; then export RUSTFLAGS="-Ctarget-cpu=cortex-m7"; fi
+  for image in probe replay; do
+    unset TICK_PROBE
+    if [ "$image" = probe ]; then export TICK_PROBE=1; fi
+    cargo build --release --locked --offline --target thumbv7em-none-eabihf \
+      --manifest-path packages/orbital_attitude/native/control_target/Cargo.toml \
+      --target-dir "${CARGO_TARGET_DIR:-target}/control_target/$cpu/$image"
+  done
+done

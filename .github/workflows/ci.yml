@@ -14,7 +14,38 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  RUST_VERSION: "1.100.0"
+
 jobs:
+  rust:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        rust: ["1.91.0", "1.100.0"]
+    env:
+      RUSTUP_TOOLCHAIN: ${{ matrix.rust }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Provision Rust
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          if [ "$RUSTUP_TOOLCHAIN" = "$RUST_VERSION" ]; then
+            rustup component add clippy rustfmt
+            rustup target add thumbv7em-none-eabihf
+          fi
+      - name: Portable workspace and target links
+        run: |
+          export CARGO_HOME="$(mktemp -d)"
+          cargo build --locked --offline
+          cargo test --locked --offline
+          if [ "$RUSTUP_TOOLCHAIN" = "$RUST_VERSION" ]; then
+            cargo fmt --check
+            cargo clippy --all-targets --locked --offline -- -D warnings
+            RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --offline
+            tools/check_control_target
+          fi
+
   ci:
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -29,7 +60,7 @@ jobs:
           version-type: strict
 
       - name: Install Rust toolchain
-        run: rustup default 1.93.1
+        run: rustup default "$RUST_VERSION"
 
       - uses: actions/cache@v4
         with:
@@ -39,8 +70,7 @@ jobs:
             apps/*/deps
             apps/*/_build
             tools/orbital_workspace_tools/_build
-          key: mix-${{ runner.os }}-${{ hashFiles('.tool-versions', 'packages/*/mix.lock', 'apps/*/mix.lock', 'packages/*/native/*/Cargo.lock') }}
-          restore-keys: mix-${{ runner.os }}-
+          key: mix-${{ runner.os }}-${{ runner.arch }}-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', '.tool-versions', 'packages/*/mix.lock', 'apps/*/mix.lock', 'packages/*/native/*/Cargo.*', 'packages/*/dev/*/Cargo.*') }}
 
       - name: Fetch dependencies
         run: |
