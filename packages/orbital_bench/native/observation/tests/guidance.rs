@@ -323,3 +323,6 @@ fn clear_endpoints_do_not_cover_the_interval() {
         half_angle / c.header.speed
     );
 }
+
+#[path = "guidance/navigation.rs"]
+mod navigation;

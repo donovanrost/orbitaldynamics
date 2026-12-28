@@ -231,7 +231,7 @@ impl Table {
     }
 }
 
-fn nadir(time: Scenario, orbit: Option<&Orbit>, mount: Q) -> Result<Reference, Invalid> {
+pub(super) fn nadir(time: Scenario, orbit: Option<&Orbit>, mount: Q) -> Result<Reference, Invalid> {
     let o = orbit.ok_or(Invalid::Quality)?;
     if o.tag.quality != Quality::Valid {
         return Err(Invalid::Quality);
