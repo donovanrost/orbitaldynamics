@@ -8,6 +8,11 @@ fn conjugate([w, x, y, z]: Quaternion) -> Quaternion {
     [w, -x, -y, -z]
 }
 
+pub(super) fn pointing(reference: Quaternion, q: Quaternion) -> (f64, f64) {
+    let [w, x, y, z] = product(conjugate(reference), q);
+    (w, 2. * norm([x, y, z]).atan2(w.abs()).to_degrees())
+}
+
 fn momentum(cfg: &Config, p: Plant) -> Vector {
     let [x, y, z]: Vector = from_fn(|i| {
         let mut total = cfg.spec().inertia_kg_m2[i][i] * p.rate[i];
@@ -76,13 +81,13 @@ impl Score {
             self.margin = self.margin.min(wheel.capacity_nms - h.abs());
         }
         if k >= 120 {
-            let [w, x, y, z] = product(conjugate(r.attitude), p.q);
-            let angle = 2. * norm([x, y, z]).atan2(w.abs()).to_degrees();
+            let (_, angle) = pointing(r.attitude, p.q);
             assert!(angle.is_finite());
             self.peak = self.peak.max(angle);
             self.squared += angle * angle;
             self.errors.push(angle);
             if s.latency > 0 {
+                let [w, x, y, z] = product(conjugate(r.attitude), p.q);
                 // The true attitude must lead, not trail, the current reference.
                 assert!(w * (x * r.rate[0] + y * r.rate[1] + z * r.rate[2]) > 0.);
             }

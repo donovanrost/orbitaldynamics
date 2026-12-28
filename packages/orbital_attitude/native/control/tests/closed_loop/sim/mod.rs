@@ -1,6 +1,8 @@
 mod bench;
+mod capacity;
 mod plant;
 mod score;
+mod stats;
 mod study;
 use super::{direct, policy::*, Row};
 use orbital_attitude_control::*;
@@ -177,7 +179,17 @@ pub fn run<const DIRECT: bool, const CHECK: bool>(
     s: Scenario,
     steps: usize,
 ) -> (Score, Vec<Row>) {
-    let mut p = start(s);
+    simulate::<DIRECT, CHECK>(cfg, s, steps, start(s), |_, _| {}, |_| None)
+}
+
+fn simulate<const DIRECT: bool, const CHECK: bool>(
+    cfg: &Config,
+    s: Scenario,
+    steps: usize,
+    mut p: Plant,
+    mut sense: impl FnMut(&Plant, &mut Input),
+    adapt: impl Fn(&Input) -> Option<Input>,
+) -> (Score, Vec<Row>) {
     let mut score = Score::new(cfg, p);
     let mut sensors = Sensors::new(s.seed);
     let mut caller = Caller::default();
@@ -226,8 +238,16 @@ pub fn run<const DIRECT: bool, const CHECK: bool>(
             )
         } else {
             input = sensors.deliver(s, &p, k, input);
+            sense(&p, &mut input);
             caller
-                .tick_with(cfg, &input, &mut cmd, &mut stage, s.policy, s.window)
+                .tick_with(
+                    cfg,
+                    adapt(&input).as_ref().unwrap_or(&input),
+                    &mut cmd,
+                    &mut stage,
+                    s.policy,
+                    s.window,
+                )
                 .unwrap()
         };
         if CHECK {

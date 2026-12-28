@@ -1,5 +1,5 @@
 //! Paired outage study. Only the scorer sees the trajectory.
-use super::*;
+use super::{stats::*, *};
 use crate::replay;
 use Policy::{Body, Reuse, Spatial};
 
@@ -241,30 +241,9 @@ fn controls() {
     }
 }
 
-const COUNT: usize = 256;
-
-fn distribution(label: &str, values: impl Iterator<Item = f64>) {
-    let mut v: Vec<_> = values.collect();
-    assert_eq!(v.len(), COUNT);
-    v.sort_by(f64::total_cmp);
-    // Invert equal-tailed Binomial(256, p) tests. Infinity denotes >120 s.
-    print!(" {label}");
-    for i in [128, 112, 145, 244, 236, 251, 256] {
-        print!(" {:.8e}", v[i - 1]);
-    }
-    print!(" {}", v.iter().filter(|x| x.is_infinite()).count());
-}
-
 fn report(label: &str, w: u64, gap: usize, policy: Policy, data: &[Metrics], baseline: &[Metrics]) {
-    let n = COUNT as f64;
     let passed = data.iter().filter(|m| m.peak <= 0.05).count();
-    let p = passed as f64 / n;
-    let z = 1.959963984540054;
-    let correction = z * z / n;
-    let center = p + correction / 2.;
-    let half = z * ((p * (1. - p) + correction / 4.) / n).sqrt();
-    let lower = (center - half) / (1. + correction);
-    let upper = (center + half) / (1. + correction);
+    let (lower, upper) = wilson(passed);
     let min_margin = data.iter().map(|m| m.margin).fold(f64::INFINITY, f64::min);
     let first = &data[0];
     assert!(data
@@ -295,12 +274,10 @@ fn report(label: &str, w: u64, gap: usize, policy: Policy, data: &[Metrics], bas
 }
 
 fn cell(cfg: &Config, label: &str, w: u64, gap: usize) {
-    let mut seeds = Noise(Scenario::default().seed);
     let mut placements = Noise(0xbb67ae8584caa73b);
     let mut directions = Noise(0x3c6ef372fe94f82b);
     let mut data = POLICIES.map(|_| Vec::with_capacity(COUNT));
-    for index in 0..COUNT {
-        let seed = if index == 0 { seeds.0 } else { seeds.next() };
+    for seed in seeds() {
         let start = 150 + ((placements.next() as u128 * 81) >> 64) as usize;
         let mut s = Scenario {
             ticks: 400,
