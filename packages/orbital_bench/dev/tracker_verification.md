@@ -278,3 +278,16 @@ recordings on the new binary gave 551.10 (550.88–551.33) and 548.74
 whole walks on different recordings. They do not isolate multiplication
 cost. In a separate 1,400-assessment guarded run the median and peak
 were 2,500 and 25,250 ns. No deadline inference.
+
+### Post-registration noise diagnostic
+
+All elevated registered gyro points were refused. To probe the gap
+between nominal and refusal, keep every threshold and gate unchanged.
+Vary one term at a time. For target deviation d, nominal variance v
+and coefficient b of the squared parameter p in the registered formula,
+use √(p² + (d²−v)/b). At 128 and 1024 s target 90% of the screens,
+.045 and .036 °/h. At 1 s nominal already exceeds 90% of .33, so
+target .315 °/h between nominal and the cutoff. Rounding gives ARW
+.005155 °/√h, instability .05946 °/h and walk .10546 (°/h)/√h.
+Repeat both arms over seeds 0–255. Report admission and misses among
+valid exposures separately from the original verdict. No level search.
