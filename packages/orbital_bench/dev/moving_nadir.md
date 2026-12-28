@@ -187,6 +187,10 @@ Report query, guidance and evidence costs separately.
 
 ## 10. Out of scope and declared limits
 
+The later [disturbance study](disturbed_nadir.md) tests a separate
+diagonal plant with measured momentum, external loads and actuator
+challenges. Its conditional results leave this original envelope unchanged.
+
 - adopting the evaluator into `orbital_attitude`;
 - replacing the supplied estimate;
 - correlated receiver errors;

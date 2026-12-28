@@ -56,7 +56,11 @@ caller-supplied inputs. Libraries never fetch them.
 ## Moving nadir
 
 The [subsequent moving field experiment](../../packages/orbital_bench/dev/field_nadir.md)
-passed all 64 cells within this host scope. Keep combined replay deferred.
+passed all 64 cells within this host scope. The separate
+[stored momentum experiment](../../packages/orbital_bench/dev/disturbed_nadir.md)
+passed moderate loads through 0.005 N m s radial bias on all four arcs.
+All upper-load blocks deferred. Keep combined replay and broader
+tracking claims deferred.
 
 **First priority.** [Regenerate the moving observation][moving] with G,
 a labelled supplied attitude estimate, three-axis feedback and the same

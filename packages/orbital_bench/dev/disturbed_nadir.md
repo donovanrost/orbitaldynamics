@@ -130,3 +130,159 @@ unavailable), +25 ns/tick for new G against current G. Preflight ≤5 µs,
 assessment median ≤20 µs, report tails and counters. Zero walk allocations,
 512/2048 B input/output rows, linked application stack ≤7680 B including
 playback. Report plant costs with and without loads and grid timing.
+
+## Results and decision
+
+**No-go for the full envelope.** Under moderate loads the diagonal
+plant passed on all four arcs through 0.005 N m s initial transverse
+momentum. All upper-load blocks deferred, even with no initial bias.
+Retain the earlier recordings and supplied attitude. No operational,
+hardware, estimator or fault protection claim follows.
+
+### Availability and physical checks
+
+Entries are executes out of 256 attempts per arc. Each 256/256 block
+has Wilson lower endpoint .985216. The 184/256 block gives .660753.
+The minimum passing intersection refers only to tested grid points.
+
+| Vehicle and load | A | B | C | D |
+|---|---:|---:|---:|---:|
+| P0 control, P1 diagonal, P2 moderate, each | 256 | 256 | 256 | 256 |
+| P3 upper, P4 upper with either normal bias, each | 0 | 0 | 0 | 0 |
+| P5 moderate with .001 or .005 radial, each | 256 | 256 | 256 | 256 |
+| P5 .01 radial | 0 | 184 | 256 | 0 |
+| P5 .02, .04 or .08 radial, each | 0 | 0 | 0 | 0 |
+| P6 moderate times 3, 10 or 30, each | 0 | 0 | 0 | 0 |
+
+One times moderate is the largest tested passing multiplier. The
+declared load matters even when the realized load is smaller. For
+example on A the upper cap alone costs 530 µdeg/s² rounded up before
+transport, feedback, initial errors and growth over ten seconds.
+The largest sampled upper load was 18.113 µN m rounded up. A refusal
+does not establish that physical tracking was impossible.
+
+Across the 4,352 histories in the fully passing new blocks the smallest
+torque and momentum margins exceeded .011847 N m and .117713 N m s.
+No clipping or stops. Sampled relative error stayed below 5,347 µdeg
+and the continuous absolute bound below 5,552 µdeg. The independent
+calculation used inertial rates, principal angles and 24 iterations
+of the implicit growth inequality. It agreed on the evidence and
+refusals. All nominal executes, including those in the partially
+available block, passed continuous angle, speed, clearance and absolute
+checks. At each subinterval solve for a speed ceiling with
+
+    |ω̇| ≤ (|τ| + T + |H|max |ω₀|) / (4 − Δt |H|max)
+
+using the triangle bound on achieved wheel torque through stops.
+Compare the two linear speed bounds at both ends, then integrate
+from the left angle. For absolute pointing restart each second with
+the independent truth frame and carry speed and angle through every
+substep, including impulses. The 10 µdeg/s² truth allowance retains
+the [field study's empirical qualification](field_nadir.md).
+Across all cells the largest momentum balance residual was below
+4.08e−9 N m s. All eight representatives preserved the assessed
+outcome and first alarm at double resolution.
+
+### Fault limits
+
+All six covered gain histories passed on the largest admitted radial
+level and the moderate .08 normal bias, 3,072 executes with zero
+unresolved intervals or permissive differences. Peak absolute bound
+was below 9,211 µdeg. The corresponding 1,536 upper .08 normal
+challenges all deferred. These short coverage runs do not establish
+nominal availability for normal bias.
+
+* All 3,072 pre-decision rated runaways exceeded the guaranteed
+  threshold. The next packet latched refusal at 331 or 360 s, before
+  control and assessment. None executed. After a 362 s onset all
+  1,536 latched at 363 s. Continued motor torque defeated suppression.
+  Every run exceeded both E and absolute pointing, reaching 9.168°
+  sampled relative error rounded up. Each first crossing left a
+  depth-limited interval, followed by a witnessed violation.
+* For polarity reversal from 330, 359 and 362 s respectively, 188,
+  768 and 768 of 768 executed. Only 536, 29 and 6 alarmed by 370 s.
+  All executes stayed inside E in this sample. A quiet command can
+  reverse below the threshold. Even 30 s lead did not guarantee refusal.
+* Body impulses never alarmed. At 355.5 s the two smaller sizes
+  executed in every run and .001 N m s always deferred. At 365.5 s
+  the two smaller sizes remained contained. All 256 largest impulses
+  violated E despite absolute bounds below 49,397 µdeg. The tested
+  common contained limit was .0001 N m s. Every Y seizure latched
+  at 366 s and violated both limits, with sampled relative error up
+  to .829° rounded up. These fault classes remain outside coverage.
+
+Require independent drive indications and a measured response-time
+bound before relying on protection. Check zero-speed friction, inertia
+uncertainty, unloading and real load histories before extending the
+vehicle model. A fresh study could test a directional load bound and
+separate momentum alignment from environmental forcing.
+
+### Replay and performance
+
+Eight input/output digest pairs take 1,064 B. NDR v3 replaces the v2
+version byte with 3, then inserts a little-endian u16 load ceiling
+(0–360 inclusive) immediately after the seven-byte field prefix.
+The version fixes J, wheel precision and the actuator latch.
+Recordings 30–32 use correlated B with moderate .02 normal bias,
+upper .08 normal bias and moderate .02 with a positive X runaway
+at 359 s respectively. Recording 33 uses A at 30 times moderate.
+Recordings 34–37 use the largest passing white radial level on A–D.
+All use seed 8000000. Earlier recordings retain their original format.
+Standalone, local and both loopback workers agreed. File and Port
+playback also agreed with network and fixture reads denied. Linux
+x86-64 Rust 1.100 reproduced the representative bytes and summaries
+from the identical force inputs.
+
+On an arm64 M1 Pro with Rust 1.101, the first shared layout added
+18.08 ns/tick to G in paired medians. Passing the generated reference
+directly, keeping indications local and assembling the full tick only
+at assessment changed that to −5.84 ns/tick across seven alternating
+binary pairs. This comparison preceded the final fixed playback
+borrowing change. In the final common executable the paired G and
+disturbed medians were 374.77 and 375.22 ns/tick respectively
+(median paired difference +.45). Fixed playback measured 118–121 ns
+against about 126 initially. The new preflight took 2.667–2.709 µs,
+assessment medians 7.875–8 µs. One of 896 exceeded 20 µs at 24.042 µs
+with 9/19 µs user/system including counters, no faults or switches.
+No deadline claim.
+
+No walk allocations. State 6,640 B, inclusive 10,560 B with the
+unchanged 5,016 B immutable field counted separately. Input/output
+rows 309/931 B at most. Borrowing results and separating the filter
+update from forecast and control reduced the initial verified path
+from 8,288 to 6,304 B. Linked application stack including playback
+was 4,768 B fixed, 6,672 B J₂ and 6,352 B for both G profiles.
+Cold field construction and host replay frames were 8,256 and
+24,256 B. Keep decoding and initialization off constrained stacks.
+Plant-only medians for eight steps were 437 ns/s unloaded and
+1,393 ns/s with the moderate A environment. The grid and representative
+checks took 27.509 s. Median block cost was .964 ms per scored history.
+
+### Reproduction
+
+Prepare the [force study](../../orbital_estimation/docs/force_fidelity.md)
+directory including full and terms rows. Set F to that directory.
+Use the same prepared bytes for cross-build comparison. The optional
+fourth argument `records` regenerates the representatives alone.
+
+```sh
+export DISTURBED_RECORDINGS="$(mktemp -d)"
+bench=packages/orbital_bench/dev
+cargo build --release --locked --offline -p orbital_bench_observation
+bin=target/release/observation_record
+"$bin" nadir "$DISTURBED_RECORDINGS"
+time "$bin" disturbed "$F" "$DISTURBED_RECORDINGS"
+python3 "$bench/field_stack.py" target/release/orbital_bench_observation
+python3 "$bench/field_stack.py" target/release/orbital_bench_observation matched
+NADIR_INPUT="$DISTURBED_RECORDINGS/nadir-0.in" cargo test --release --locked --offline -p orbital_bench_observation --features recording-latency --test nadir_cost
+tools/test --jobs 1 --only-changed orbital_bench -- --include integration test/observation_replay_test.exs
+```
+
+Rows give arc index, block, bias, fault, Wilson lower endpoint and
+statistics. Loss indices 0–3 remove a single wheel, 4 removes all,
+5 halves all. For the same .08 bias the upper case precedes moderate.
+Drive signs −1 and +1 select runaway and 0 selects reversal. Alarm
+times are first indications per history, summarized by earliest and
+latest. Stops count constrained substeps. Observed counts sampled
+absolute misses and witnessed counts sampled angle or speed misses.
+The corresponding upper-bound failures are unsafe_runs and outside.
