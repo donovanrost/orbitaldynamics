@@ -8,6 +8,7 @@ pub mod monitor;
 pub mod moving;
 pub mod source;
 pub mod tracking;
+pub mod verification;
 use control::{Config, Wheel};
 use monitor::{Drive, Indications, Monitor, Precision};
 use shadow::layout::{ANGLE_HIGH, HI, LABELS, LO, QUALITY, SAMPLES};
