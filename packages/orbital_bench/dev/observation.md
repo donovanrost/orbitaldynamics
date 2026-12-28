@@ -54,6 +54,14 @@ constant each second. Supply measured angle with 10 microdegrees bias and
 feedback biases of 1e−7 N m s and an identity inertial reference. The integer
 knowledge bound is 50 microdegrees. Simulator state never enters the replay.
 
+The recorder encodes the signed axial truth angle as twice the degree-11
+alternating arctangent series at qz/qw. This avoids platform-dependent
+last bits from atan2. The maximum absolute ratio is 0.020002668 rounded
+up at the initial 0.04 rad attitude. The truncation error there is below
+1.27 × 10⁻²³ rad. The recorder enforces |qz/qw| ≤ 0.021 and tests against
+atan2 to 2 × 10⁻¹⁷ rad across that range including roundoff. The encoded
+angle never feeds the three-axis plant or its measurements.
+
 Regeneration is intentional only. To refresh the ground plan, set
 `UPDATE_OBSERVATION_PLAN=1` on the focused bench test, review plan.bin,
 then run `UPDATE_OBSERVATION=1 cargo test --locked --offline -p orbital_bench_observation --bin observation_record regenerate`.

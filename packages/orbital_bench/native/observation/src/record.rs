@@ -237,7 +237,7 @@ fn axial(analytic: bool) -> (Recorder, Vec<u8>) {
             for ((now, old), u) in p.h.into_iter().zip(before).zip(cmd.limited) {
                 assert!((now - old - u).abs() <= 1e-15);
             }
-            angle = 2. * p.q[3].atan2(p.q[0]);
+            angle = axial_angle(p.q);
             rate = p.rate[2];
             h = p.h;
             continue;
@@ -253,6 +253,26 @@ fn axial(analytic: bool) -> (Recorder, Vec<u8>) {
     }
     rec.verify();
     (rec, truth)
+}
+
+// Only the small axial truth tape needs a signed angle. Avoid platform
+// atan2 rounding in its bytes. The alternating series remainder for
+// 2 atan(x) is at most 2 |x|^13 / 13 before floating-point roundoff.
+fn axial_angle([w, _, _, z]: [f64; 4]) -> f64 {
+    let x = z / w;
+    assert!(w > 0. && x.abs() <= 0.021);
+    let u = x * x;
+    let tail = -1. / 7. + u * (1. / 9. - u / 11.);
+    2. * x * (1. + u * (-1. / 3. + u * (1. / 5. + u * tail)))
+}
+
+#[test]
+fn signed_axial_angle() {
+    for i in -1024..=1024 {
+        let x = i as f64 * 0.021 / 1024.;
+        let q = unit([1., 0., 0., x], f64::sqrt);
+        assert!((axial_angle(q) - 2. * q[3].atan2(q[0])).abs() <= 2e-17);
+    }
 }
 
 fn small(angle: f64) -> [f64; 4] {
