@@ -14,3 +14,7 @@ shadow = { package = "orbital_resources_shadow_observation", path = "../../../or
 [[test]]
 name = "observation_cost"
 harness = false
+
+[[test]]
+name = "guidance_cost"
+harness = false

@@ -1,0 +1,93 @@
+//! Ideal tracking stand-ins for a single call. No plant or truth inputs.
+use super::{
+    evaluator::{Invalid, Sample},
+    oracle::{inverse, rotate},
+};
+use control::*;
+
+const fn wheel(axis: Vector, allocation: Vector) -> Wheel<'static> {
+    Wheel {
+        axis,
+        allocation,
+        capacity_nms: 0.2,
+        rated_nm: 0.02,
+        rotor_kg_m2: 0.,
+        curve: &[],
+    }
+}
+const X: Vector = [1., 0., 0.];
+const Y: Vector = [0., 1., 0.];
+const Z: Vector = [0., 0., 1.];
+const WHEELS: [Wheel; 4] = [
+    wheel(X, X),
+    wheel(Y, Y),
+    wheel(Z, [0., 0., 0.5]),
+    wheel(Z, [0., 0., 0.5]),
+];
+
+pub fn apply(sample: Sample, feedback: [f64; 4]) -> Result<(Option<Invalid>, [f64; 4]), TickError> {
+    let mut torque = [0.; 4];
+    let reference = match sample.row {
+        Ok(r) => r,
+        Err(reason) => return Ok((Some(reason), torque)),
+    };
+    let config = Config::new(
+        Spec {
+            inertia_kg_m2: [[5., 0., 0.], [0., 5., 0.], [0., 0., 5.]],
+            period_s: 1.,
+            gains: Some(Gains {
+                omega_n: 0.1,
+                zeta: 0.8,
+            }),
+            wheels: &WHEELS,
+        },
+        Capacity {
+            wheels: 4,
+            curve_points: 0,
+        },
+    )
+    .unwrap();
+    let stand_in = Estimate {
+        attitude: reference.attitude,
+        body_rate: rotate(inverse(reference.attitude), reference.rate),
+    };
+    let held = Held {
+        command_nm: &mut [0.; 3],
+        predicted_reaction_nm: &mut [0.; 3],
+        requested_nm: &mut [0.; 4],
+        limited_nm: &mut torque,
+        clips: &mut [Clips::default(); 4],
+        trace: None,
+    };
+    prepare(
+        &config,
+        &stand_in,
+        Demand::Track(&reference),
+        &feedback,
+        Interval {
+            elapsed_s: 1.,
+            hold_s: 1.,
+        },
+        held,
+    )?
+    .evaluate(&mut [Staged::default(); 4])?;
+    Ok((None, torque))
+}
+
+#[derive(Default, Debug)]
+pub struct Peaks {
+    body: [f64; 3],
+    wheels: [f64; 4],
+}
+impl Peaks {
+    pub fn observe(&mut self, q: Quaternion, spatial: Vector) {
+        let body = rotate(inverse(q), spatial).map(|x| 5. * x);
+        for (peak, value) in self.body.iter_mut().zip(body) {
+            *peak = peak.max(value.abs());
+        }
+        for (peak, wheel) in self.wheels.iter_mut().zip(WHEELS) {
+            let value: f64 = wheel.allocation.iter().zip(body).map(|(a, b)| a * b).sum();
+            *peak = peak.max(value.abs());
+        }
+    }
+}
