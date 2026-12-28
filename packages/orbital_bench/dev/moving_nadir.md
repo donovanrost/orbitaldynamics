@@ -1,5 +1,7 @@
 # Moving nadir in a recorded observation
 
+The [matched acquisition study](nadir_convergence.md) keeps this recording as its early control.
+
 ## Registration before scoring
 
 Host experiment only. No adoption, command authority, operational, hardware or target claim.

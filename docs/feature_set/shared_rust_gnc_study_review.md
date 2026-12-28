@@ -133,10 +133,15 @@ Gauss–Markov model with covariance overbounding.
 
 ## Moving nadir
 
-**Study outcome — no-go.** The [separate recording](../../packages/orbital_bench/dev/moving_nadir.md#results-and-decision)
+**Go for acquisition in the tested host envelope.** The
+[matched study](../../packages/orbital_bench/dev/nadir_convergence.md#results-and-decision)
+required two accepted corrections before the 180 s join. Both closed-loop
+blocks passed with 254 and 255 executions out of 256. Keep the baseline
+and reject collections spanning another join pending a continuous bound.
+
+**Earlier no-go.** The [separate recording](../../packages/orbital_bench/dev/moving_nadir.md#results-and-decision)
 passed physical tracking, availability and replay. Two pre-correction
-rates missed the acquisition screen. Keep the baseline and test a
-navigation convergence criterion before adoption.
+rates missed the acquisition screen at 120 s.
 
 **Permitted for independent synthetic receiver errors.** Regenerate a candidate
 hold, slew and nadir sequence with three-axis feedback and a labelled
