@@ -88,7 +88,8 @@ defmodule Orbital.MissionReference.VerifiedFleetTest do
 
     if !Node.alive?() do
       # Starting distribution inside an existing VM does not launch the port mapper.
-      {_, 0} = System.cmd("epmd", ["-address", "127.0.0.1", "-daemon"])
+      epmd = System.find_executable("epmd") || Path.join([:code.root_dir(), "bin", "epmd"])
+      {_, 0} = System.cmd(epmd, ["-address", "127.0.0.1", "-daemon"])
       {:ok, _} = Node.start(:"verified_fleet_test@127.0.0.1", :longnames)
     end
 
