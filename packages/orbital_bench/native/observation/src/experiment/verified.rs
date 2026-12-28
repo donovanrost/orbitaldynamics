@@ -327,8 +327,18 @@ fn optical_grid() {
         }
     }
 }
-pub(crate) fn study(optical: bool, dir: Option<String>) {
-    if optical {
+fn grey() -> Vec<Case> {
+    // Single-parameter diagnostic points from the registered block variances.
+    [
+        ("grey-arw", Cell { arw: 0.005155, ..L }),
+        ("grey-instability", Cell { gm: 0.05946, ..L }),
+        ("grey-walk", Cell { walk: 0.10546, ..L }),
+    ]
+    .map(|(name, c)| Case { name, c, ..BASE })
+    .into()
+}
+pub(crate) fn study(mode: &str, dir: Option<String>) {
+    if mode == "optical" {
         return optical_grid();
     }
     if dir.is_none() {
@@ -337,7 +347,7 @@ pub(crate) fn study(optical: bool, dir: Option<String>) {
         )
     }
     let mut cache = std::collections::HashMap::new();
-    for case in cases() {
+    for case in if mode == "grey" { grey() } else { cases() } {
         let c = case.c;
         if dir.is_some() && !matches!(case.name, "nominal" | "diagonal" | "pre2") {
             continue;

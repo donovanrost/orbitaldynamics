@@ -561,8 +561,8 @@ fn main() {
     if arg == "nadir" {
         return nadir::grid(std::env::args().nth(2).as_deref());
     }
-    if arg == "verified" || arg == "optical" {
-        return experiment::verified::study(arg == "optical", std::env::args().nth(2));
+    if matches!(arg.as_str(), "verified" | "optical" | "grey") {
+        return experiment::verified::study(&arg, std::env::args().nth(2));
     }
     if arg == "matched" {
         return experiment::matched(std::env::args().nth(2));

@@ -291,3 +291,20 @@ target .315 °/h between nominal and the cutoff. Rounding gives ARW
 .005155 °/√h, instability .05946 °/h and walk .10546 (°/h)/√h.
 Repeat both arms over seeds 0–255. Report admission and misses among
 valid exposures separately from the original verdict. No level search.
+
+Run `"$bin" grey > "$dir/grey"` and pass that file as the second
+argument to the summary instead of the registered closed-loop grid.
+
+| Changed term | Admitted / 256 | Valid AKE samples | Valid Rv and K holds | Continuous holds |
+|---|---:|---:|---:|---:|
+| ARW | 256 | 94,180 | 5,117 | 5,120 |
+| Instability | 162 | 59,594 | 3,239 | 3,240 |
+| Walk | 44 | 16,190 | 879 | 880 |
+
+Both arms gave these counts separately. Every admission executed.
+Among admissions there were zero AKE misses against k or grant,
+zero Rv, K, drift, angle or speed misses, zero unresolved intervals
+and zero permissive outcomes. The walk sample is small (44/44 eligible
+executes, Wilson lower .9197). These results apply only to the three
+points. The screen admits some devices outside the assumed noise
+basis and cannot establish coverage for all admitted devices.

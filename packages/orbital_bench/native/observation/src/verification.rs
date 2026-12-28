@@ -7,6 +7,13 @@ type V = [f64; 3];
 const ARCSEC: f64 = 648000. / core::f64::consts::PI;
 pub const SAMPLES: usize = 16384;
 
+// Optical measurements and stationary gyro check in tracker_verification.md.
+const RESIDUAL_ARCSEC: f64 = 1.9;
+const SCATTER_FACTOR: f64 = 1.25;
+const VARIANCE_ARCSEC2: V = [2.44, 2.44, 1.64];
+const DEVIATION_DEG_H: V = [0.33, 0.050, 0.040];
+const STEP_URAD_S: f64 = 1.000001;
+
 pub fn inverse([w, x, y, z]: Q) -> Q {
     [w, -x, -y, -z]
 }
@@ -82,12 +89,12 @@ impl Optical {
     }
     pub fn admits(&self) -> bool {
         self.valid()
-            && self.residual.iter().map(|x| x * x).sum::<f64>() <= 1.9 * 1.9
+            && self.residual.iter().map(|x| x * x).sum::<f64>() <= RESIDUAL_ARCSEC * RESIDUAL_ARCSEC
             && self
                 .scatter
                 .iter()
-                .zip([2.44, 2.44, 1.64])
-                .all(|(x, v)| x * x <= 1.25 * 1.25 * v)
+                .zip(VARIANCE_ARCSEC2)
+                .all(|(x, v)| x * x <= SCATTER_FACTOR * SCATTER_FACTOR * v)
     }
 }
 
@@ -168,11 +175,11 @@ impl Noise {
     }
     pub fn admits(&self) -> bool {
         self.valid()
-            && self.increment.iter().all(|x| *x > 0. && *x <= 1.000001)
+            && self.increment.iter().all(|x| *x > 0. && *x <= STEP_URAD_S)
             && self
                 .deviation
                 .iter()
-                .zip([0.33, 0.050, 0.040])
+                .zip(DEVIATION_DEG_H)
                 .all(|(v, max)| v.iter().all(|x| *x > 0. && *x <= max))
     }
 }
