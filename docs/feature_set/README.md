@@ -12,7 +12,8 @@ Use this directory as the reference map; the prioritization layer is
 - [product_thesis.md](product_thesis.md)
 - [Shared Rust and flight research](shared_rust_and_flight.md) — product decision and pilot acceptance criteria.
 - [Integrated observation review](shared_rust_gnc_review.md) — original host study criteria.
-- [Guidance, estimation and wheel fault review](shared_rust_gnc_study_review.md) — current decisions and exit criteria.
+- [Guidance, estimation and wheel fault review](shared_rust_gnc_study_review.md) — earlier study criteria.
+- [Navigation, receiver and force fidelity review](shared_rust_gnc_navigation_review.md) — current decisions and exit criteria.
 
 - [current_capability_snapshot.md](current_capability_snapshot.md)
 

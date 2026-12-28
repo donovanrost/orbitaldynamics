@@ -8,12 +8,11 @@ cases and tested ground rollback.
 
 The [integrated host replay review](shared_rust_gnc_review.md) found agreement
 on one recorded observation across standalone, local and two loopback workers.
-The [subsequent review](shared_rust_gnc_study_review.md) permits a separate
-estimator recording and synchronous orbit queries on the host. Keep the
-recorded baseline and shadow-only decisions. The
-[estimator recording](../../packages/orbital_bench/dev/estimator_observation.md)
-shared a fixed-storage filter with the attitude trials but failed nominal
-availability. Keep the supplied estimate. No ground or target caller changes.
+The [navigation review](shared_rust_gnc_navigation_review.md) permits one
+separate moving observation with 16×16 gravity and the correlated filter.
+The [estimator recording](../../packages/orbital_bench/dev/estimator_observation.md)
+failed nominal availability. Keep the supplied attitude estimate and
+recorded baseline. No ground or target caller changes.
 
 The local adapter met its paired budgets. Matching builds agreed across BEAM
 placements on one host. Individual full-history memory budgets remain open for
@@ -156,20 +155,20 @@ review validation, artifact compatibility and checkpoint reuse before rollout.
 
 ## Expansion after review
 
-The [dated study review](shared_rust_gnc_study_review.md) defines the evidence
-required for each decision. The two host studies can run independently.
-Each ends with a go/no-go review. Neither a passing study nor closure of a
-tracker dependency authorizes adoption. The
+The [dated navigation review](shared_rust_gnc_navigation_review.md) defines
+exit evidence for two independent host studies. Each needs a go/no-go
+decision before combined replay can be reconsidered. Passing a study
+does not authorize adoption. The
 [follow-on epics](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+label%3Aepic+%22for+shared+Rust+GNC%22+in%3Atitle)
 remain outside pilot completion.
 
 | Area | Decision | Next permitted work |
 | --- | --- | --- |
-| Attitude determination | Keep supplied estimates. A one-tick uncertainty radius cannot cover collection. | [Test the estimator in a separate observation][estimator] with a [paired-gyro diagnostic](shared_rust_gnc_study_review.md#attitude-estimation). No standalone monitor integration. |
-| Orbit navigation | Reopen only for the [guidance cadence](shared_rust_gnc_study_review.md#orbit-navigation). Keep the minute filter and its expiry. | Use [synchronous queries](../../packages/orbital_estimation/docs/navigation_derivatives.md#results-and-decision) in a separate host experiment with independent receiver errors. |
-| Guidance | Keep supplied references. Ground retains planning, clearance and approval. | [Moving nadir tracking](shared_rust_gnc_study_review.md#moving-nadir) may proceed separately with clearance and tracking checks. |
-| Integration and fault recovery | Retain the three-axis recorder and host latency screen. Hold recovery changes. | [Reopen recovery review](shared_rust_gnc_study_review.md#recovery-and-timing) only with rotor accuracy, independent drive health and tracking evidence. |
-| Onboard autonomy | Hold at shadow replay. The tracking veto covers a fixed hold. | [Reconsider](shared_rust_gnc_study_review.md#shadow-decisions) after knowledge and drift through collection are established. |
+| Orbit navigation | Retain the minute filter and 300 s expiry in the baseline. | [Test 16×16 gravity with filter G](shared_rust_gnc_navigation_review.md#orbit-navigation) in one separate moving observation. |
+| Guidance | Keep supplied references and ground clearance authority. | [Check acquisition and tracking](shared_rust_gnc_navigation_review.md#moving-nadir) through corrections in that observation. |
+| Attitude determination | Keep supplied estimates. Paired gyros remain diagnostic. | [Test estimator design and tracking together](shared_rust_gnc_navigation_review.md#attitude-knowledge). |
+| Integration and fault recovery | [Hold combined replay](shared_rust_gnc_navigation_review.md#combined-replay) and policy changes. | Verify [rotor accuracy and independent drive health](shared_rust_gnc_navigation_review.md#recovery-and-timing) before recovery review. |
+| Onboard autonomy | Hold at shadow replay. | [Reconsider](shared_rust_gnc_navigation_review.md#shadow-decisions) after useful availability and drift coverage through collection. |
 
 Recorded inputs let each approved investigation progress independently. An
 integrated result can claim only the components actually exercised. Compare each
@@ -185,5 +184,3 @@ Mission integration needs a separate review of hardware interfaces, real-time
 scheduling, independent fault protection, restart behavior, command authority,
 verification and qualification. No mission target, deadline, readiness level or
 certification is implied by the pilot or follow-on research.
-
-[estimator]: https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue%20in%3Atitle%20%22Test%20the%20bounded%20attitude%20estimator%20in%20a%20regenerated%20observation%20under%20a%20declared%20sensor%20envelope%22

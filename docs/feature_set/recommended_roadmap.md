@@ -25,11 +25,11 @@ for ground simulation and isolated replay. Individual distributed memory, hardwa
 timing and recovery at capacity remain open. Preserve the ground queue, fleet
 benchmarks and current planner version.
 
-The [study review](shared_rust_gnc_study_review.md) permits two independent
-host studies. First test the attitude estimator in a separate recording.
-Also evaluate orbit derivatives at control ticks. Moving nadir tracking
-requires a positive navigation review. Keep recovery and shadow authority
-unchanged. Require a [separate decision](shared_rust_and_flight.md#expansion-after-review)
+The [navigation review](shared_rust_gnc_navigation_review.md) permits a
+separate moving observation with 16×16 gravity and a correlated receiver
+filter. Independently test attitude knowledge and tracking together.
+Keep combined replay, recovery changes and increased autonomy on hold.
+Require a [separate decision](shared_rust_and_flight.md#expansion-after-review)
 before adoption.
 
 ## Fleet planning performance
