@@ -110,11 +110,10 @@ jerk from one consistent model, sample = now, valid quality, recorded
 estimate provenance and inclusive expiry covering now. Receiving a
 still-valid old state is insufficient.
 
-Before integration, bind ground clearance to the actual supplied inputs,
-test a changed orbit at acquisition and reject infeasible joins. Exercise
-the moving reference with regenerated estimates and three-axis wheel
-feedback in closed loop. The [three-axis recorder](wheel_faults.md) has yet to demonstrate
-tracking or braking margins for this maneuver.
+The [separate moving observation](moving_nadir.md#results-and-decision)
+subsequently tested clearance against the supplied inputs, infeasible
+joins and three-axis tracking. It retained the baseline after two
+diagnostic rate misses at acquisition.
 
 ### Geometry and status
 
@@ -188,6 +187,6 @@ The [ground generator](support/guidance.ex) writes shortest round-trip
 decimals. Only for intentional regeneration, prefix the focused tools/test
 command with UPDATE_GUIDANCE=1, inspect the changes to
 [ground.txt](../native/observation/tests/guidance/ground.txt) and repeat
-both commands without the update flag. The private tests use bench's
+both commands without the update flag. The shared [evaluator](../native/observation/src/guidance.rs) uses bench's
 existing attitude and estimate tag dependencies. No observation data
 or code is needed by the evaluator or independent oracle.

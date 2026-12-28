@@ -133,6 +133,11 @@ Gauss–Markov model with covariance overbounding.
 
 ## Moving nadir
 
+**Study outcome.** The [separate recording](../../packages/orbital_bench/dev/moving_nadir.md#results-and-decision)
+passed physical tracking, availability and replay. Two pre-correction
+rates missed the acquisition screen. Keep the baseline and test a
+navigation convergence criterion before adoption.
+
 **Permitted for independent synthetic receiver errors.** Regenerate a candidate
 hold, slew and nadir sequence with three-axis feedback and a labelled
 supplied estimate unless the estimator has independently cleared review.
@@ -140,7 +145,7 @@ Bind ground clearance to the actual inputs across intervals. Reject
 uncovered between-tick crossings, changed acquisition states, correction
 jumps that invalidate clearance and infeasible joins.
 
-The current adapter accepts only the identity hold with zero derivatives.
+The baseline adapter accepts only the identity hold with zero derivatives.
 Keep unsupported pointing unknown. Re-derive relative speed and growth
 using reference rate and acceleration. Score reference accuracy separately
 from physical tracking, settling, saturation and wheel margins. Require

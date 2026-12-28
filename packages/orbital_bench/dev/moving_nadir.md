@@ -210,3 +210,168 @@ results. Check all three reference screens at every nominal nadir sample.
 Score immediate ten-second windows at 300 and 360 s. Only the latter is
 inside the grant. Keep the [fixed recording](observation.md) as the cost
 baseline. For timing, exclude decoding, recording, scoring and serialization.
+
+## Results and decision
+
+**No-go for adoption.** Two diagnostic rates just before the acquisition
+correction failed the registered screen. Every supplied reference passed,
+and all 256 nominal recordings cleared the collection checks. Keep the
+baseline. The next experiment should register an acquisition criterion
+based on accepted fixes or uncertainty, test early and late starts on
+matched draws, and specify separate limits for diagnostic and supplied
+samples before scoring. A result on these synthetic arcs gives no
+operational authority.
+
+### Which reference failed?
+
+The [recorder](../native/observation/src/nadir.rs) used the existing polar
+normal sampler with seeds 0–255 for receiver noise and independent streams
+offset by 10,000 for attitude and rate. A Z perturbation uniform over
+−20 to +40 µdeg and three independent uniform rate perturbations model the
+supplied estimate. The independent [frame oracle](../native/observation/src/axes_oracle.rs)
+differentiates two normalized vectors. Columns give peak Euclidean errors
+in µdeg and successive second derivatives. Rotation uses principal distance.
+
+| Rows | Count | Rotation | Rate | Acceleration | Failed rows by component |
+|---|---:|---:|---:|---:|---|
+| Supplied, 120–370 s inclusive | 64,256 | 562.048 | 0.777963 | 0.001620 | 0 / 0 / 0 |
+| Diagnostic left limits at five joins | 1,280 | 769.738 | 1.061926 | 0.002360 | 0 / 2 / 0 |
+
+The first miss was seed 48 at 120 s (1.061926 µdeg/s), followed by seed
+144 at the same time (1.012334). Both estimates were 60 s from acceptance.
+All other ages and all rows at 180, 240, 300 and 360 s passed. The largest
+correction was 635.494 µdeg. There were zero rotation or acceleration
+failures in any seed. The two rate misses in 256 seeds (0.78%) occurred
+before applying the second minute's fix. The earlier [white nominal
+study](../../orbital_estimation/docs/navigation_derivatives.md#results-and-decision)
+started scoring at minute 20 and peaked at 0.7190 µdeg/s. The different
+draws and start times do not isolate the cause.
+
+Counting only delivered rows would yield zero failures. The earlier
+study allowed two failed trials in 1,000. Neither interpretation changes
+this study's requirement to pass every screen on both sides. The rate
+threshold is a synthetic accuracy allocation, not a physical failure
+threshold. The J₂ arc shares the navigation force model. The earlier
+17.5 µdeg discrepancy over a minute against full-force samples supplies
+no bound for this experiment.
+
+### Tracking and clearance
+
+The [plan](../native/observation/src/moving.rs) uses J2000, identity mount,
+payload axes T, −N, −R and active scalar-first body-to-inertial rotations.
+The slew axis is (1,2,−2)/3. The nominal forbidden cone is 10° around
+inertial +X for body +Z. Compare chord length with angular radius plus
+travel in radians. This conservative test follows from chord ≤ arc.
+Geometric predictions use successive 60 s queries from the uncorrected
+prior. Only live minute updates can affect navigation validity.
+
+For each one-second interval require starting radius 6,610–6,990 km,
+transverse speed 7.03–8.17 km/s, |u| ≤ 0.17 km/s and speed < 8.28 km/s.
+Within the larger registered domain the maximum travel is 8.3 km,
+acceleration below 0.01 km/s² and basis rotation below 0.0014 rad.
+Each projected speed changes by less than 0.022 km/s. These margins
+exclude a first exit. With the [guidance equations](guidance.md),
+|p| < 4.5e−6, |q| ≤ 8.2/6600, |q′| ≤ (3.1e−5 + 2 × .0014 × .2)/6600
+and |p′| ≤ (4.2e−8 + 4.5e−6 × (6.2e−5 + .0014 × .2))/7.
+Thus the sum is below 6 µdeg/s². Between queries the reference follows
+the J₂ flow. At each reset the [independent eight-step integration](../native/observation/src/nadir/score.rs)
+measured at most 0.003494 µdeg and 0.000000390 µdeg/s residual over
+64,000 holds, comparing against the left limit before corrections.
+These are measured checks of the numerical allowances.
+
+For unit poses use 2‖vector‖/|scalar| on the relative quaternion. Charge
+one extra µdeg and µdeg/s before rounding up (scale 57,295,780, next
+representable value, truncate and add two). Quaternion products and
+rate subtraction at these magnitudes have fewer than 100 operations
+on bounded terms near unity or smaller. Even 1e−12 rad is below
+0.00006 µdeg. Reject nonfinite, nonunit or unrepresentable inputs.
+W adds 11 for rate knowledge and one for attitude reset. The controller's
+proportional term is bounded by .01 times measured angle, damping by
+.16 times measured relative speed, and transport by .002 times that
+speed. The measured momentum can differ from true momentum by at most
+5√3 × 1e−7 N m s. The two gyro terms together contribute at most
+.002 × (1e−6 + 2e−6)/5 rad/s². Use 23 in the growth constant, including
+one for rate reset. Monotone growth makes the final acceleration bound
+valid for the entire window. The reset allowances cover each completed
+second, with no discrete jump assumed inside a hold.
+
+All 256 nominal runs deferred at 300 s and recommended execute at 360 s.
+The two-sided Wilson lower endpoint was 0.985216 among 256 independently
+eligible runs. No permissive differences. The common ground resource
+trace and time gate were checked with ShadowStudy, separately from the
+seed-dependent knowledge, physical clearance and tracking checks.
+The [scorer](../native/observation/src/nadir/score.rs) bounds each eighth
+second from true relative speed and achieved acceleration, allowing
+11 µdeg/s² for the reference and gyro terms. It checks the increasing
+envelopes against their left values and includes the final endpoint.
+All 41,472 checks passed without subdivision. No unresolved intervals.
+Over both windows relative separation was bounded by 432.735 µdeg,
+relative speed by 21.563 µdeg/s and true-nadir APE by 483.095 µdeg.
+Peak knowledge error was below 40 µdeg. The minimum whole-run nominal
+chord margin after charging a full second of plant motion exceeded 1.72.
+
+Sampled peak tracking errors were 23,031.027 µdeg during Motion and
+1,177.246 µdeg during nadir. All runs settled by acquisition at 120 s.
+No clips or stops. Individual peak torque and momentum were below
+0.008146 N m and 0.081450 N m s, leaving at least 0.011854 N m and
+0.118550 N m s. Disturbances, initial momentum, other inertias and
+reversal require a new envelope before broadening coverage.
+
+The seven seed-zero selectors are nominal, 1 km clearance change at
+acquisition, 1 km clearance change at the accepted 360 s correction,
+0.02° endpoint offset, 20 µdeg/s endpoint rate offset, midpoint cone and
+missing fixes. Refusals latched at 120, 360, 120, 120, 365 and 301 s
+respectively. The cone case failed collection preflight at 360 s despite
+clear integer rays. The bare cone test first rejected the 365–366 s
+hold. An initial test expected 364 s in error. The outage still supplied
+300 s and rejected +1 ns. At 360 s it inhibited on unknown conditions.
+All other negative cases deferred with unknown pointing. The old adapter
+still rejects moving evidence.
+
+### Replay and cost
+
+NDR version 1 prefixes the existing recorded inbox with four magic bytes
+and one selector. The reserved identity row must validate and is replaced
+by generated guidance before control. Each output prepends a refusal
+code (zero for success) and ten little-endian binary64 words, zeroed on
+refusal. Only the simulator reads Taylor truth. All walks replayed exactly.
+All seven representatives agreed via standalone file, local Port and
+two loopback workers. File and Port also passed with fixture reads and
+network denied. Linux x86-64 Rust 1.100 regenerated identical representative
+inputs and outputs, plan and truth. Only the grant, Taylor arc and seven
+digest pairs are committed (38,612 B). No existing tape changed.
+
+Apple M1 Pro, arm64 Rust 1.101 release. Seven alternating warmed medians
+over 1,000 walks were 126.01–140.05 ns/tick fixed and 344.11–357.03
+moving. Query alone measured 220.8–220.9 ns and query plus checked
+guidance 250.0–254.2 ns on the ten future rows. The **entire** 360 s
+assessment tick including correction, control, preflight and shadow
+decision measured 4,416–4,417 ns (128 walks per median). This bounds
+preflight cost on this host. No deadline claim.
+
+Zero walk allocations. State 3,408 B, inclusive storage 7,624 B,
+input row 309 B excluding sparse records, largest output row 931 B.
+An initial 9,424 B playback frame exceeded budget. Separating construction
+from playback reduced the driver to 3,696 B. Release prologues showed
+5,472 B for construction, 1,984 B for step, 864 B for checked guidance
+and 384 B for evidence. These are individual frames. Adding timing code
+to the existing cost executable changed estimator medians from 585 to
+674 ns/tick. Isolating the probe restored 583–584 ns/tick. In the original
+probe fixed walks measured 138–154 before and 139–143 ns/tick after.
+Use within-executable comparisons only.
+
+### Reproduction
+
+Run from the repository root. For intentional regeneration use Python
+with -B from the navigation crate on the [truth generator](nadir_truth.py).
+Use UPDATE_NADIR=1 on the placement test to refresh the grant and hashes.
+Rebuild after changing an embedded grant and repeat without the flag.
+
+```sh
+cargo build --release --locked --offline -p orbital_bench_observation
+target/release/observation_record nadir
+dir=$(mktemp -d)
+target/release/observation_record nadir "$dir"
+NADIR_INPUT="$dir/nadir-0.in" cargo test --release --locked --offline -p orbital_bench_observation --test nadir_cost
+tools/test --jobs 1 --only-changed orbital_bench -- --include integration test/observation_replay_test.exs
+```
