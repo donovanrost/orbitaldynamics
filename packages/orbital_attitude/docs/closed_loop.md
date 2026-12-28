@@ -140,7 +140,8 @@ At 182 s the clean error was 0.005728° and the excess axial rate was about
 lead's cause. The caller never propagates the estimate to the current tick.
 Reusing it keeps commands available but introduces an apparent lag of about
 reference speed times sample age, leaving excess rate when commands stop.
-Estimate prediction and the choice of freshness window need separate study.
+The [paired outage study](outage_prediction.md) compares prediction and
+freshness windows across seeds and placements.
 
 These observations apply to one
 seed and outage placement. Feedforward hold, rate damping and retaining the

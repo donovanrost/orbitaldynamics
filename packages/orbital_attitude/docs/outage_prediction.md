@@ -95,3 +95,167 @@ conditional recommendation if only C4 fails with bounded, explained
 estimator requirements. Otherwise recommend against adoption. Separately
 identify the largest primary window meeting 0.05° p95 for tested gaps
 through W.
+
+## Results and decision
+
+**No-go for adopting either predictor.** Both kept all 256 nominal
+ten-second outages within 0.05° at W = 2. Both missed the residual rate
+part of C2 and the delay limit in C3. P2 met C4 and merits further
+comparison as a simulation baseline. Keep the portable step unchanged.
+
+### Controls and mechanism
+
+C0 passed. The six-second control peak was 0.048822496° (printed
+0.04882250° and then rounded to 0.048823° in the original report).
+Both original command histories matched bitwise. The single six-second
+pass did not generalize. P0 passed 185/256 (Wilson 66.5–77.4%) at six
+seconds and 0/256 (0–1.48%) at ten.
+
+C1 passed. At age a the frozen estimate makes the small-angle
+proportional term request about ωn² ω_ref a along the slew axis. The
+same old rate cannot show the resulting acceleration. Summing through
+W gives the triangular factor. Clean measured axial excesses at 0.001
+rad/s were 39.99, 119.95, 239.85 and 599.40 µrad/s for W = 1, 2, 3
+and 5. All eight comparisons including 0.003 rad/s were within 0.11%.
+
+### Nominal ten-second outage at W = 2
+
+Each policy issued two aged commands, then suppressed eight holds and
+coasted for one more hold during recovery. The oldest commanded sample
+was two seconds old. Entries below give median / p95 / maximum across
+seeds. Angles are in degrees.
+
+| Metric | P0 | P1 | P2 |
+| --- | ---: | ---: | ---: |
+| Excess norm (µrad/s) | 121.50 / 149.20 / 158.26 | 27.59 / 44.01 / 51.94 | 25.64 / 40.36 / 48.13 |
+| Coast peak | .06776 / .08456 / .09052 | .01849 / .03151 / .03879 | .01730 / .02993 / .03718 |
+| Settled peak | .07182 / .08974 / .09627 | .02062 / .03421 / .04213 | .01912 / .03252 / .04044 |
+| Settled RMS | .01402 / .01719 / .01841 | .00478 / .00695 / .00869 | .00465 / .00664 / .00839 |
+| Return to pre-gap peak (s) | 24 / 33 / 38 | 16 / 24 / 36 | 16 / 24 / 36 |
+| Return to 0.01° (s) | 19 / 21 / 22 | 10 / 15 / 17 | 10 / 14 / 17 |
+
+Both candidates passed 256/256 (Wilson 98.52–100%). Paired median peak
+changes were −0.05379° (95% interval −0.05605 to −0.05083) for P1 and
+−0.05459° (−0.05706 to −0.05249) for P2. The respective p95 peak
+intervals were 0.03231–0.03622° and 0.03050–0.03409°.
+
+Median signed axial excess fell from 119.15 to −1.13 and −0.79 µrad/s.
+C2 uses the **norm**. Both medians exceeded 24.30 µrad/s, even though
+P2's interval (23.98–27.20) overlaps the cutoff. Both policies still
+feed the same noisy rate to the damping term on successive ticks. In
+clean runs their median excess norms fell below 0.001 µrad/s. Even then
+both reached 0.01327° median peak. During coast, zero wheel torque
+leaves the gyroscopic term −ω × (Jω + Ah) in the plant.
+
+### Freshness and delay
+
+Nominal p95 settled peaks in degrees. The last row is exploratory.
+
+| W (s) | G = W, P0 / P1 / P2 | G = 10, P0 / P1 / P2 | Non-active holds at G = 10 |
+| ---: | ---: | ---: | ---: |
+| 1 | .00855 / .00699 / .00699 | .04069 / .02903 / .02867 | 10 |
+| 2 | .02015 / .00760 / .00752 | .08974 / .03421 / .03252 | 9 |
+| 3 | .04136 / .01064 / .00987 | .15725 / .03978 / .03683 | 8 |
+| 5 | .11891 / .02140 / .01834 | .32431 / .05569 / .04643 | 6 |
+| 10 | .60651 / .07252 / .05650 | .60651 / .07252 / .05650 | 0 |
+
+**Five seconds** was the largest primary window with p95 ≤ 0.05° for
+both candidates at every tested G ≤ W. This only describes bridging.
+For ten-second losses W = 1 had the smallest p95 for all three policies.
+Neither predictor accounts for its own intervening torques. Longer reuse
+repeats erroneous corrections, particularly when P1 extrapolates noisy
+rates. At W = 2 and G = 15, P1/P2 passed 215/222 runs respectively out
+of 256 each. At G = 20 only 84 and 86 passed. Rate error and free
+rotation accumulate during longer coasts.
+
+C3 passed fresh equality (p95 peak/RMS 0.006913°/0.003350°) and exact
+suppression checks. The delayed no-gap peak limit was 0.007604°.
+At one tick of delay P0/P1/P2 reached p95 0.063307°/0.007958°/0.007665°,
+and at two ticks 0.122491°/0.011835°/0.009888°. Prediction removes most
+of the reference lead but still acts on delayed rate and tracking errors.
+Two ticks of delay consume the entire freshness window. At G = 10 that
+left eleven non-active holds and 248/255 passes for P1/P2 out of 256 each.
+
+### Stress cases
+
+At W = 2 and G = 10 each cell gives p95 peak in degrees and passes out
+of 256.
+
+| Change | P0 | P1 | P2 |
+| --- | ---: | ---: | ---: |
+| Triple rate noise | .11951 (36) | .07322 (128) | .06817 (144) |
+| Offset 10 µrad/s | .09072 (3) | .03549 (256) | .03299 (256) |
+| Offset 30 µrad/s | .09821 (7) | .04411 (254) | .04069 (255) |
+| Hold | .02431 (256) | .02602 (256) | .02431 (256) |
+| Fast | .23129 (0) | .05552 (214) | .05373 (219) |
+| Harmonic | .09815 (82) | .04343 (253) | .04318 (256) |
+
+P2 passed C4. P1 failed only on hold at G = 6, 10 and 20 with upper
+limits +0.000915°, +0.001472° and +0.002880°. Hold has no reference
+lag to remove. P2 reduces to P0 while P1 propagates rate noise.
+At higher spin the gyroscopic coast acceleration grows. Harmonic
+motion also requires acceleration during coast, and the current rate
+alone misses a term of order |ω̇|a²/2 in angle. At G = 20 both
+harmonic candidates passed only 28/256.
+
+For W = 1, 2, 3, 5 and 10 the incremental angle |b|W at 10 µrad/s
+is 10, 20, 30, 50 and 100 µrad, respectively. Triple these at 30 µrad/s.
+These are P1 extrapolation budgets. Both controllers also damp the
+offset, producing a steady small-angle error of roughly 2ζ|b|/ωn
+(0.0172° at 30 µrad/s). No safe bias follows.
+
+All censoring occurred in these cells, in G = 6, 10, 20 order.
+
+- Clean P0 missed the very small pre-gap peak within 120 s in all
+  256 runs at each gap. Clean P1 and P2 each missed it 90 times at G = 20.
+- Delayed P0 never returned to 0.01° in any of the 256 runs at either
+  delay and each gap. Its steady lead already exceeds that threshold.
+- At 30 µrad/s the 0.01° counts were 240/238/233 for P0, 239/236/231
+  for P1 and 232/228/230 for P2.
+
+Across 56,064 runs the minimum wheel margin was 0.111848 N m s.
+There were no stops, momentum clips or prediction suppressions.
+
+### Cost and contract
+
+C5 passed on an M1 Pro with Rust 1.100.0. Median ns per call over
+seven alternating runs of 500,000 samples after warm-up follow.
+
+| Work | P0 | P1 | P2 |
+| --- | ---: | ---: | ---: |
+| Prediction alone | — | 8.19 | 8.18 |
+| Fresh active tick | 122.19 | 122.01 | 122.11 |
+| Two-second-old active tick | 122.22 | 152.60 | 152.21 |
+
+Aged increments were 30.38 and 29.99 ns. The polynomial test through
+x = 0.05 had worst squared-norm defect 2.00 × 10⁻¹⁵. A future
+allocation-free, core-only helper could return a checked estimate to
+the caller. Keep time, freshness, validity, the half-angle bound and
+revalidation outside the clock-free controller. P2 also needs current
+guidance. Neither method establishes a target timing bound.
+
+Before reconsidering adoption, demonstrate tick-aligned estimates with
+rate and bias uncertainty by age, including motion under achieved torque.
+Require explicit validity horizons, rejection of late or inconsistent
+data, false-valid counts and repeatable reacquisition after gaps and
+reset. Compare against truth, including wheel margins and signed and
+transverse rate errors, across more motions and correlated errors.
+The supplied independent perturbations establish no sensor performance.
+
+## Reproduction
+
+Run from the repository root.
+
+```sh
+cargo test --locked --offline --test closed_loop -- --nocapture --test-threads 1
+cargo test --locked --offline --release --test closed_loop study -- --ignored --nocapture
+cargo test --locked --offline --release --test closed_loop timing -- --ignored --nocapture
+```
+
+The debug tests took 0.53 s and the release grid 12.51 s excluding builds.
+The [study](../native/control/tests/closed_loop/sim/study.rs) resets
+placement and direction streams to 0xbb67ae8584caa73b and
+0x3c6ef372fe94f82b per cell. Output labels Reuse, Body and Spatial
+mean P0, P1 and P2. Each metric prints median with lower and upper
+limits, p95 with its limits, maximum and censor count. An infinite
+return time means beyond 120 s. Omitted coast fields are inapplicable.
