@@ -200,7 +200,7 @@ fn j2() {
 
 #[test]
 fn counts_saturate_and_terminal_failures_do_not_advance_again() {
-    let mut n = Nav::gnss_minute();
+    let mut n = Nav::gnss_minute_unedited();
     let mut s = Scratch::default();
     let p = Prior {
         state: [6778., 0., 0., 0., 4., 6.],

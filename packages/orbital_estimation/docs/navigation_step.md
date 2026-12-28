@@ -360,7 +360,7 @@ workspace registration needs no ground data migration.
 
 Run the following from orbital_estimation with the repository toolchain.
 The first command runs the [ground comparisons](../../orbital_bench/dev/navigation_host.exs)
-and unforced scoring together (about 9 s). See the [reference notes](../native/navigation/dev/README.md)
+and unforced scoring together (about 8.4 s). See the [reference notes](../native/navigation/dev/README.md)
 for offline prerequisites. The oracle regenerates the committed rows (2.1 s).
 The paired trials took 7.4 s. The last two checks took under two seconds
 each with a warm build. All times are observations on one host.
@@ -427,7 +427,10 @@ branch, before return and three fixes after return. RMS includes every seed.
 
 Both ground methods agreed on every decision. Each comparison counted
 eight edits including repeated prefixes of coast and recovery runs. No
-near-ties, mask replay or limit violations occurred. In traversal order
+near-ties or limit violations occurred. A separate check simulated a split
+on the first accepted fix of the first recovery trace. Dropping it on both
+sides with gates off gave matched maxima of 3.22e−11 and 1.11e−15 for
+state and factor. In traversal order
 the first bit difference for both was seed 33, start 1200 s, age 60 s,
 coast trace, tick 1. Matched RK4 state agreed there and the normalized
 factor difference was 3.79e−16. It never exceeded 1e−9 in either measure.
@@ -442,7 +445,8 @@ errors 0.0005114 and 5.66e−9.
 The [binary replay test](../native/navigation/tests/replay_navigation.rs)
 matched direct calls bit for bit, including refusals, malformed covariance,
 gate edges, both outlier bursts, expiry and restart refusal. The comparator
-accepts equality. Numerical failure before prediction commit preserved
+accepts equality. An overflowing finite outlier was gated with infinite
+NIS and a good fix succeeded one minute later. Numerical failure before prediction commit preserved
 the old tag and counts. Correction failure retained the advanced prediction.
 
 ### Paired receiver trials
@@ -471,9 +475,9 @@ integration path. No end-to-end speedup is inferred.
 
 | Path | Median µs | Range µs |
 | --- | ---: | ---: |
-| Copy | 0.024 | 0.019–0.111 |
-| Prediction | 0.609 | 0.607–0.873 |
-| With accepted fix | 1.401 | 1.398–1.413 |
+| Copy | 0.00715 | 0.00714–0.00716 |
+| Prediction | 0.608 | 0.606–0.611 |
+| With accepted fix | 1.405 | 1.393–1.444 |
 
 Counting allocator calls across the prepared replay and rejection paths
 gave zero. The navigator including profile used 360 B, scratch 1488 B,
@@ -482,8 +486,8 @@ total 2456 B including prior, fix, tag and report.
 The [static audit](../native/navigation/dev/audit.py) used a separate
 optimized fat-LTO abort link with opaque inputs, hardware fsqrt and local
 byte-copy and zero helpers. No undefined symbols remained. Injecting a
-panic failed the link on the sentinel. Code and constants occupied 8912 B,
-9040 B including unwind information. No fused operations or red-zone
+panic failed the link on the sentinel. Code and constants occupied 9640 B,
+9768 B including unwind information. No fused operations or red-zone
 accesses appeared. The largest conservative stack sum was 688 B along
 tick (272), correction (208), commit (208) and factor validation (0).
 These bounds cover that linked image only. Retest compiler, math and

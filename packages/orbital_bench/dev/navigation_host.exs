@@ -158,7 +158,7 @@ defmodule NavigationHost do
     end
   end
 
-  defp compare({initial, obs, n} = job, trace, m, opts, id) do
+  defp compare(job, trace, m, opts, id) do
     ref = ground(job, opts)
     {margin, limit} = if m == :rk4, do: {1.0e-9, 1.0e-6}, else: {0.01, 0.05}
 
@@ -194,47 +194,61 @@ defmodule NavigationHost do
         }
       end)
 
+    if m == :rk4 and id == {20, 1, 33, :full} do
+      [{%{status: :accepted} = a, %{status: :accepted} = b} | rest] = pairs
+      {left, right} = intersection(job, [{%{a | status: :edited}, b} | rest], opts)
+      :missing = hd(left).status
+      :missing = hd(right).status
+      %{pass: true, max: errors} = continuous(left, right, summary, limit, id)
+      IO.inspect(errors, label: "forced RK4 check after dropping first fix")
+    end
+
     {trace, ref} =
       if Enum.any?(pairs, fn {a, b} -> a.status != b.status end) do
-        kept =
-          Enum.filter(obs, fn f ->
-            {a, b} = Enum.at(pairs, div(tag(f.epoch) - tag(initial.epoch), @minute) - 1)
-            a.status == :accepted and b.status == :accepted
-          end)
-
-        forced = {initial, kept, n}
-        {hd(replay([forced], 1)), ground(forced, [editing: false] ++ opts)}
+        intersection(job, pairs, opts)
       else
         {trace, ref}
       end
 
-    result =
-      Enum.zip(trace, ref)
-      |> Enum.with_index(1)
-      |> Enum.reduce(decisions, fn {{a, b}, k}, s ->
-        sig = Enum.map(b.l, &norm/1)
-        x = Enum.zip_with([a.x, b.x, sig], fn [u, v, w] -> abs(u - v) / w end) |> Enum.max()
+    Process.put(m, continuous(trace, ref, decisions, limit, id))
+  end
 
-        l =
-          Enum.zip_with([a.l, b.l, sig], fn [u, v, w] ->
-            Matrix.sub(u, v) |> Enum.map(&abs/1) |> Enum.max() |> Kernel./(w)
-          end)
-          |> Enum.max()
-
-        err = max(x, l)
-        where = {id, k, x, l}
-
-        %{
-          s
-          | max: Enum.zip_with(s.max, [x, l], &max/2),
-            bit: s.bit || if(floats([a.x, a.l]) != floats([b.x, b.l]), do: where),
-            info: s.info || if(err > 1.0e-9, do: where),
-            violation: s.violation || if(err > limit, do: where),
-            pass: s.pass and err <= limit
-        }
+  defp intersection({initial, obs, n}, pairs, opts) do
+    kept =
+      Enum.filter(obs, fn f ->
+        {a, b} = Enum.at(pairs, div(tag(f.epoch) - tag(initial.epoch), @minute) - 1)
+        a.status == :accepted and b.status == :accepted
       end)
 
-    Process.put(m, result)
+    forced = {initial, kept, n}
+    {hd(replay([forced], 1)), ground(forced, [editing: false] ++ opts)}
+  end
+
+  defp continuous(trace, ref, decisions, limit, id) do
+    Enum.zip(trace, ref)
+    |> Enum.with_index(1)
+    |> Enum.reduce(decisions, fn {{a, b}, k}, s ->
+      sig = Enum.map(b.l, &norm/1)
+      x = Enum.zip_with([a.x, b.x, sig], fn [u, v, w] -> abs(u - v) / w end) |> Enum.max()
+
+      l =
+        Enum.zip_with([a.l, b.l, sig], fn [u, v, w] ->
+          Matrix.sub(u, v) |> Enum.map(&abs/1) |> Enum.max() |> Kernel./(w)
+        end)
+        |> Enum.max()
+
+      err = max(x, l)
+      where = {id, k, x, l}
+
+      %{
+        s
+        | max: Enum.zip_with(s.max, [x, l], &max/2),
+          bit: s.bit || if(floats([a.x, a.l]) != floats([b.x, b.l]), do: where),
+          info: s.info || if(err > 1.0e-9, do: where),
+          violation: s.violation || if(err > limit, do: where),
+          pass: s.pass and err <= limit
+      }
+    end)
   end
 
   defp norm(x), do: :math.sqrt(Matrix.dot(x, x))

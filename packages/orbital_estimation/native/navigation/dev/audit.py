@@ -32,7 +32,7 @@ def audit(image):
             fp.add(op.split(".")[0])
         assert not op.startswith(("br", "blr", "retaa", "retab")), line
     print("FP", sorted(fp))
-    assert "fsqrt" in fp and fp <= set("fabs fadd fcmp fcsel fdiv fmaxnm fmaxnmp fminnm fmov fmul fneg fsqrt fsub".split())
+    assert "fsqrt" in fp and fp <= set("fabs fadd fccmp fcmp fcsel fdiv fmaxnm fmaxnmp fminnm fmov fmul fneg fsqrt fsub".split())
     frames = {}
     calls = {}
 

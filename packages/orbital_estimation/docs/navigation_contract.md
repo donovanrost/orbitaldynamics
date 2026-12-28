@@ -38,7 +38,9 @@ the fix. At 300 s correction remains possible. At 360 s ignore even a good fix
 and expire. Count every advanced tick once as missing without a fix, accepted
 on correction or rejected otherwise, including expiry and correction failure.
 Reject nonfinite fields before checking fix time, then check exact symmetry
-and positive finite Cholesky pivots. Gate only for NIS > 20.06. Rejection
-preserves prediction bits. Correction arithmetic failure invalidates that
+and positive finite Cholesky pivots. Gate only for NIS > 20.06. If a finite fix overflows
+the whitened squared norm, report positive infinity and reject it without
+losing validity. The unedited comparison treats that overflow as a numerical
+failure. Rejection preserves prediction bits. Correction arithmetic failure invalidates that
 prediction. Invalid health is terminal until explicit restart. Never use an
 invalid estimate for guidance.

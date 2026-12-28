@@ -87,7 +87,10 @@ impl Profile {
         }
         let (buffers, _) = s.work.as_flattened_mut().as_chunks_mut::<7>();
         let (stages, _) = buffers.as_chunks_mut::<6>();
-        let [stage, d, sum, ..] = stages else { return };
+        const { assert!(size_of::<Array>() >= 3 * size_of::<Flow>()) };
+        let [stage, d, sum, ..] = stages else {
+            unreachable!()
+        };
         for _ in 0..self.steps {
             self.rhs::<S>(y, d);
             *sum = *d;
@@ -158,11 +161,25 @@ impl Profile {
             for (j, &v) in w.iter().take(i).enumerate() {
                 b -= a[i][j] * v;
             }
-            w[i] = b / a[i][i];
+            // An overflowing subtraction alone does not prove a gate miss:
+            // a large pivot can still yield a small whitened residual. Retry
+            // that row with headroom for both inputs and five products.
+            w[i] = if !b.is_finite() && !gated(nis) {
+                let mut scaled = f.value[i] / 64. - p.state[i] / 64.;
+                for (j, &v) in w.iter().take(i).enumerate() {
+                    scaled -= (a[i][j] / 64.) * v;
+                }
+                (scaled / a[i][i]) * 64.
+            } else {
+                b / a[i][i]
+            };
             nis += w[i] * w[i];
         }
         if !nis.is_finite() {
-            return NumericalError.into();
+            if !self.edit {
+                return NumericalError.into();
+            }
+            nis = f64::INFINITY;
         }
         let status = if self.edit && gated(nis) {
             InnovationGate

@@ -149,7 +149,7 @@ fn exact_arc_exchange_and_arrival_policy() {
                 value: [f64::MAX; 6],
                 ..good
             },
-            NumericalError,
+            InnovationGate,
         ),
     ] {
         let n = arc(true, prior(), vec![(MINUTE, Some(f), status)]);
@@ -251,4 +251,25 @@ fn invalid_restart_is_transactional() {
         assert_eq!(n.initialize(&p), Err(InvalidInput));
         assert_eq!(bits(&n.estimate().unwrap().orbit), bits(&prior()));
     }
+}
+
+#[test]
+fn overflow_outlier_allows_recovery() {
+    let mut n = ready();
+    let mut s = Scratch::default();
+    let report = n.step(MINUTE, Some(&fix([f64::MAX; 6])), &mut s);
+    assert_eq!(report.status, InnovationGate);
+    assert_eq!(report.nis, Some(f64::INFINITY));
+    let mut empty = n;
+    empty.step(2 * MINUTE, None, &mut s);
+    let good = Fix {
+        tag: 2 * MINUTE,
+        ..fix(empty.estimate().unwrap().orbit.state)
+    };
+    assert_eq!(n.step(good.tag, Some(&good), &mut s).status, Accepted);
+    let e = n.estimate().unwrap();
+    assert_eq!(
+        (e.rejected, e.accepted, e.orbit.last_accepted),
+        (1, 1, good.tag)
+    );
 }
