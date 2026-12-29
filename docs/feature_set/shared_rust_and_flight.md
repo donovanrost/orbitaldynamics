@@ -125,6 +125,12 @@ Its [controller](../../crates/orbital_attitude_control/src/lib.rs) and other
 reusable libraries live in `crates/<Cargo package name>/`. The root workspace
 owns the standalone lock and build directory. Independent Rust CI tests all
 [downstream examples](../rust.md#use-from-another-cargo-project) without Erlang.
+The [host FIFO](../../crates/orbital_data_storage_ledger/src/lib.rs) owns dynamic
+lots, delivery attribution and latency across a fleet. It shares the bounded
+recorder formulas. OTP retains source validation, ordering conventions, policy
+and identity. [Compatibility and rollback](../rust.md#fifo-budgets) cover
+the signed 128-bit integer limit and runtime-dependent conversion.
+
 The [energy step](../../crates/orbital_resources_energy/src/lib.rs) applies signed Wh
 changes once per activity with caller storage. The ground trace batches these
 after policy checks and retains discarded energy as evidence. This adds no

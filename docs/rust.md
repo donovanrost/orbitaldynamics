@@ -171,6 +171,13 @@ For an activity trace, start `RecorderMb` in decimal MB and pass production and
 offered service in bits to `advance`. The caller selects required playback in
 place of contact service whenever it owns the read port.
 
+For FIFO playback in the same example, add
+`orbital_data_storage_ledger = { git = "<repository URL>", rev = "<commit>" }`.
+Supply lots and rows to `replay` for one asset or `budget` for a fleet.
+Source and contact indices specify the order of sums. Use `order: None`
+for input order throughout. The host ledger depends only on the portable
+recorder in the same package.
+
 For [SGP4](../examples/sgp4_consumer/src/main.rs), add
 `orbital_sgp4_model = { git = "<repository URL>", rev = "<commit>" }`
 under `[dependencies]`. After provisioning, run `cargo run --locked --offline`.
@@ -203,7 +210,7 @@ examples. The [contention example](../examples/contact_contention_consumer/src/m
 uses both contention and capacity. The [candidate ranking example](../examples/candidate_ranking_consumer/src/main.rs)
 needs only `orbital_optimization_ranking`. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
 uses only the contact capacity library. The [agility example](../examples/attitude_agility_consumer/src/main.rs)
-resolves agility and rotation. The [wheel envelope example](../examples/attitude_envelope_consumer/src/main.rs) adds the host envelope library. The recorder example resolves only the recorder.
+resolves agility and rotation. The [wheel envelope example](../examples/attitude_envelope_consumer/src/main.rs) adds the host envelope library. The FIFO example resolves the ledger and its portable recorder.
 The SGP4 example resolves only the model. The controller
 example resolves only the controller. The host
 example resolves only its three astronomy libraries. The gravity example
@@ -226,6 +233,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | foundation | [orbital_foundation_estimate_tag](../crates/orbital_foundation_estimate_tag/src/lib.rs) | Portable | 1.91 | default | — |
 | resources | [orbital_resources_shadow_observation](../crates/orbital_resources_shadow_observation/src/lib.rs) | Portable | 1.91 | default (test opt-level 2) | foundation/estimate_tag |
 | resources | [orbital_resources_energy](../crates/orbital_resources_energy/src/lib.rs) | Portable | 1.91 | default | — |
+| data_storage | [orbital_data_storage_ledger](../crates/orbital_data_storage_ledger/src/lib.rs) | Host | 1.91 | default | data_storage_recorder |
 | data_storage | [orbital_data_storage_recorder](../crates/orbital_data_storage_recorder/src/lib.rs) | Portable | 1.91 | default | — |
 | estimation | [orbital_estimation_navigation](../crates/orbital_estimation_navigation/src/lib.rs) | Portable | 1.91 | default | foundation/estimate_tag |
 | attitude | [orbital_attitude_agility](../crates/orbital_attitude_agility/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
@@ -258,7 +266,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | contacts | network | Mix | 1.91 | default | — |
 | coverage | coverage | Optional | 1.91 | default | astro/trajectory |
 | resources | energy | Mix | 1.91 | thin | resources_energy |
-| data_storage | recorder | Mix | 1.91 | thin | data_storage_recorder |
+| data_storage | recorder | Mix | 1.91 | thin | data_storage_recorder, data_storage_ledger |
 | events | crosslink | Mix | 1.91 | default | — |
 | link | dev/wave_optics | Dev experiment | 1.91 | default (test opt-level 2) | — |
 | link | optical | Mix | 1.91 | default | — |
@@ -434,7 +442,7 @@ on a third-party crate needs separate approval for workspace admission.
 | conjunction / pc3d | Risk evaluator sharing probability integration | Defer pending review of nalgebra and libm and independent tail cases. |
 | contacts / network | Scheduler reusing rate interval merges | Retain until a standalone grid caller demonstrates batch savings. |
 | resources / energy | Lumped activity changes | Keep packing and scheduling local. |
-| data_storage / recorder | Ordered resource histories | Keep packing and scheduler selection local. The portable library owns all flow calculations. |
+| data_storage / recorder | Ordered resource histories | Keep packing and scheduler selection local. The portable library owns flow calculations and the host library owns FIFO attribution. |
 | events / crosslink | Pair search reusing sign changes | Retain until a caller verifies boundary attribution and event counts. |
 | coverage / coverage | Survey planner reusing dense access scans | Retain until a second caller validates gap statistics and memory costs. |
 | reflector / illumination | Power study sharing finite-disk replay | Retain until a caller needs the batch beyond trajectory geometry. |
@@ -781,9 +789,92 @@ peak was 689,408 → 689,400 bytes and referenced off-heap binaries were
 is already present before adding energy. The extra 7,680 bytes of energy
 input and output are short-lived and sampling can miss them. Process size
 includes heap capacity and excludes native memory. No speedup is established.
+A separate GC trace saw both allocation sizes with the same data model.
+A 35,462-word heap explains the 0.271 MiB observation and 86,071 words
+explain 0.657 MiB. Tracing changed collection timing and even reversed
+which row count took the larger heap. These are heap growth steps, not
+an estimate of retained bytes per row.
 To roll back, revert the energy caller, compiler, adapter, member, locks,
 example and registrations together and restart workers on a matching build.
 No trace conversion is required.
+
+Clean/warm Mix builds changed from 14.43/0.60 to 19.35/0.66 seconds for
+Resources. A clean Campaign build changed from 49.39 to 54.90 seconds,
+with a 1.27 second warm rebuild after the switch. The original warm run
+overlapped the source change and recompiled Resources, so it is excluded.
+
+### FIFO budgets
+
+The [ledger adapter](../packages/orbital_data_storage/native/recorder/src/ledger.rs)
+accepts a whole sorted fleet on a dirty CPU scheduler. No native threads are
+started. OTP validates assets, interns identifiers, supplies the active order
+and restores contact evidence. A later validation failure first checks earlier
+assets for a reduction error. OTP retains coverage, closure and canonical
+identity. The host reducer shares the portable recorder's checked balance
+and split operations and keeps dynamic lots and delay ranges off the BEAM.
+It integrates the piecewise linear delay CDF in reverse delivery order,
+with point masses at exact knots and reverse asset order across a fleet.
+
+Integer inputs and integral intermediate results in the reducer must fit
+signed 128 bits. Wider counts formerly accepted as arbitrary precision
+raise `ArgumentError`. Division and mixed operations use binary64.
+`Number::Integer` rounds directly. `Number::Limb64` rounds the magnitude
+one 64-bit limb at a time, as observed on OTP 29.0.5. The adapter probes
+the worker at a halfway case plus one and rejects unknown results. Mixed
+comparisons preserve integer precision. Min and max keep the first tie.
+Instant volumes use an integral unit duration, independent of bandwidth.
+Time edges use floating seconds while the horizon and raw source end
+retain their input types.
+
+Ground source and contact indices follow the runtime's map traversal.
+Active rows use increasing indices through 32 keys. Above that threshold
+the caller passes ranks from a full index map. On the pinned runtime
+50,000 grow/shrink steps matched the induced subset order. This is a
+runtime assumption, not a portable ordering guarantee. Recheck it before
+changing runtime and use matching worker builds.
+
+Run `tools/test --jobs 1 --only-changed orbital_data_storage -- --include integration`.
+The frozen scalar reference checks canonical bytes for 240 seeded mixed
+assets, wide counts and a large active set. The packet oracle and hand
+queue check conservation and delay independently. Two local loopback
+peers replay the complete campaign and illumination fixtures in reverse
+submission order, restore input ordering and retry a corrected overlap.
+A peer without the binding cannot produce a report. This exercises local
+placement only. No scheduling, persistence or retry policy changes.
+
+On the same arm64 host with OTP 29.0.5, Elixir 1.20.4 and Rust 1.100.0,
+11 alternating warm pairs in fresh processes compared the frozen reducer
+and the native caller including conversion. Whole budgets include identity.
+Synthetic inputs alternate one second producing 12.5 bits and one offering
+15 bits at a 14 bit/s cap, with 10 bits of storage and 50 rotating sources.
+All outputs matched. Peak BEAM process bytes are medians sampled at 1 ms
+during whole calls, excluding native and off-heap memory.
+
+| Workload | Reduce µs before / after | Budget µs before / after | Paired budget ratio p10 / median / p90 | Process bytes before / after |
+| --- | --- | --- | --- | --- |
+| Campaign, no events | 2.40 / 7.54 | 11.06 / 14.11 | 1.164 / 1.299 / 1.342 | 42,224 / 34,560 |
+| Illumination, 30 rows | 94.05 / 49.83 | 170.38 / 121.68 | 0.704 / 0.723 / 0.732 | 150,744 / 372,456 |
+| 100 rows | 391 / 227 | 720 / 561 | 0.771 / 0.781 / 0.791 | 1,130,912 / 973,376 |
+| 1,000 rows | 3361 / 1872 | 5311 / 4319 | 0.780 / 0.815 / 0.833 | 1,175,064 / 3,147,352 |
+| 10,000 rows | 34733 / 18345 | 60318 / 39787 | 0.644 / 0.660 / 0.692 | 23,247,720 / 23,247,832 |
+| 8 × 1,000 rows | 27289 / 15003 | 48508 / 33376 | 0.658 / 0.680 / 0.730 | 17,938,440 / 20,484,056 |
+
+The empty campaign budget cost 3.05 µs more, within the 5 µs allowance.
+The dirty scheduler keeps unbounded input decoding and dynamic replay off
+normal schedulers. Other batches were faster, sometimes at higher process
+memory. Sampling can miss short peaks. The 10,000-row budget also referenced
+1,597,111 bytes of off-heap binaries at the median sampled peak in both runs.
+
+In 13 release trials of 1,000 × 4,096 recorder steps, the shared formulas
+measured 6.58 ns per interval and 9.96 ns per atomic change after inlining
+`balance`. A first run measured 12.47 and 14.96 ns, above the earlier
+interval target. Separate matched compiler controls gave 12.63 / 14.99 ns
+for the original and 12.40 / 14.97 ns for generic arithmetic before inlining.
+
+To roll back, restore the Elixir reducer and latency module with their
+callers, recorder formulas, binding and lock. Revert the host member,
+registrations, examples, checks and documentation together. Rebuild
+and restart matching workers. The checked artifacts need no migration.
 
 ### Portable recorder
 

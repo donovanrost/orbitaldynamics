@@ -111,15 +111,16 @@ tests one boundary. The tracker records the selected work.
 The [portable recorder](../../crates/orbital_data_storage_recorder/src/lib.rs)
 applies bounded, simultaneous flows and atomic changes. Its
 [standalone consumer](../../examples/data_storage_consumer/src/main.rs)
-checks an interval sequence and the same decimal MB sequence as the ground trace.
+checks an interval sequence, the same decimal MB sequence as the ground trace
+and a hand-traced FIFO with proportional loss and censored initial inventory.
 The [scalar implementation](../../packages/orbital_data_storage/lib/orbital/data_storage/recorder.ex)
-remains in use for FIFO budgets, mission callbacks and projection. Shared cases cover
+remains in use for mission callbacks and projection. Shared cases cover
 sub-ULP overflow and [required delivery during a contact](../../packages/orbital_mission_analysis/test/orbital/mission_analysis/resource/data_storage_test.exs).
 
 | Current computation | Rust destination | Elixir/OTP boundary and checks |
 | --- | --- | --- |
 | [Mass](../../packages/orbital_components/lib/orbital/components/mass.ex) and [electrical load](../../packages/orbital_components/lib/orbital/components/electrical_load.ex) | Host computes equipment growth, dry mass margin and mode power. Portable models consume compiled values. | Resolve catalog revisions, evidence, fidelity and operating conditions. Preserve allowance order. |
-| [Recorder and ledger](../../packages/orbital_data_storage/lib/orbital/data_storage) | Portable handles balance, instantaneous changes and saturation splits. Host FIFO, attribution and latency remain future work. The Elixir ledger retains integer arithmetic and map iteration order for replay identity. | Validate asset inputs and render budgets. Distinguish write rejection from overflow and empty playback. |
+| [Recorder and ledger](../../packages/orbital_data_storage/lib/orbital/data_storage) | Portable handles balance, instantaneous changes and saturation splits. [Host Rust](../../crates/orbital_data_storage_ledger/src/lib.rs) replays whole fleets with checked signed 128-bit counts, FIFO attribution and bit-weighted latency. OTP supplies map order for replay identity. See [tests, costs and limits](../rust.md#fifo-budgets). | Validate asset inputs and render budgets. Distinguish write rejection from overflow and empty playback. |
 | [Timeline storage](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/data_storage.ex) | Still an Elixir callback per step. A future host batch can split half-open contacts and phases. Required delivery reserves the read port. | Prepare modes and contact declarations. Missing rates yield unknown with unchanged state. |
 | [State trace](../../packages/orbital_resources/lib/orbital/resources/resource_state_trace.ex) and [projection](../../packages/orbital_resources/lib/orbital/resources/resource_projection.ex) | Portable Rust applies recorder and [battery](../../crates/orbital_resources_energy/src/lib.rs) deltas in separate whole-trace batches. Projection roll-forward remains in Elixir, including projection without a capacity. | Keep activity admission, ignored reasons, filter policy, approvals and lineage. Compare decimal MB to bits and preserve unclamped violations. |
 | [Battery](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/battery.ex) | The lumped trace uses declared Wh. Mission analysis separately models power, efficiencies and bus-side residuals. Host evaluates [ageing, circuit and bus](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/battery) models. | Bind generation providers and caches. Compare against [native battery replay](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/native_battery.ex) on supported paths. Preserve unknown bounds. |
@@ -220,7 +221,7 @@ feeds ordered station choices to that packer. Network solver extraction remains 
 | [Shared demand](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/shared_demand.ex) | Host Rust optimizes capped site service with slew and settling costs. Test the twelve-window joint search boundary and asset-ordered merge. | Dispatch independent proposals and publish deterministic results. |
 | [Verified route](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/verified_route.ex) and [fleet](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/verified_fleet.ex) | Host Rust scores prefix extensions, tracks debits and prunes the bounded frontier. | Own worker admission, retries, obsolete jobs, audit and publication order. |
 | [Relay](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/relay.ex) and [intervals](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/intervals.ex) | Host Rust evaluates chronological windows, occupancy, gaps and minimum-duration retries. | Resolve caller evaluation functions and task budgets outside native loops. |
-| [Inventory](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/inventory.ex) and [contact ledger](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/contact_ledger.ex) | Host Rust tracks FIFO frame lots, deadlines and playback. Portable recorder balance governs physical admission. | Bind request IDs and retain independently replayable evidence. |
+| [Inventory](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/inventory.ex) and [contact ledger](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/contact_ledger.ex) | Separate future host work tracks FIFO frame lots, deadlines and playback. Portable recorder balance governs physical admission. | Bind request IDs and retain independently replayable evidence. |
 
 ### Campaign optimization and replanning
 
@@ -249,7 +250,7 @@ under the bench and link dev directories.
 
 | Present build path | What to do |
 | --- | --- |
-| Mix compilers for recorder, earth orientation, dynamics, SGP4, crosslink, capacity, contention, network, optical, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
+| Mix compilers for energy, recorder, earth orientation, dynamics, SGP4, crosslink, capacity, contention, network, optical, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
 | Optional builds for gravity, J2 batch, MSIS, ocean loading, coverage, platform and illumination | Preserve explicit opt-in and current fallback behavior while extracting reusable kernels. Document whether the caller needs a build step. Do not turn optional backends into mandatory dependencies. |
 | [Trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/src/lib.rs) | Keep the lifetime-bound Rustler view out of the shared trajectory crate. Platform and illumination should pass a borrowed Rust source to host algorithms. |
 | Bench observation, variational right-hand side, wave optics and control target | Retain study drivers, test-specific assumptions, FFT dependencies and linker profiles in their own roots. Promote only a separately verified calculation with a real caller. |
@@ -283,7 +284,7 @@ implementations even where they perform significant calculations.
 | [orbital_conjunction](../../packages/orbital_conjunction/lib/) | 36 | H/E | Encounter search, probability and avoidance. Retain ingestion and policy. |
 | [orbital_contacts](../../packages/orbital_contacts/lib/) | 147 | H/E | Allocation and capacity calculations. Keep booking workflow, calendars and provider handoff. |
 | [orbital_coverage](../../packages/orbital_coverage/lib/) | 5 | H/E | Grid weights, access and gaps. Keep study inputs and reports. |
-| [orbital_data_storage](../../packages/orbital_data_storage/lib/) | 9 | P/H/E | Portable recorder, Elixir lot history and latency. Keep asset validation and exports. |
+| [orbital_data_storage](../../packages/orbital_data_storage/lib/) | 8 | P/H/E | Portable recorder, host lot history and latency. Keep asset validation and exports. |
 | [orbital_deployment](../../packages/orbital_deployment/lib/) | 8 | H/E | Drift, slot assignment and windows. Keep orchestration and replay inputs. |
 | [orbital_dynamics](../../packages/orbital_dynamics/lib/) | 12 | E | Public facade, manifests, schema tooling and validation entry points. |
 | [orbital_estimation](../../packages/orbital_estimation/lib/) | 28 | P/H/E | Bounded navigation and host estimation arcs. Keep measurement ingestion and result products. |
@@ -309,7 +310,7 @@ implementations even where they perform significant calculations.
 | [orbital_reflector](../../packages/orbital_reflector/lib/) | 14 | H/E | Irradiance, beam paths and intervals. Preserve policy and artifacts. |
 | [orbital_replanning](../../packages/orbital_replanning/lib/) | 261 | H/E | Repair ranking and branch comparison. Keep orchestration, protected activity and handoffs. |
 | [orbital_replanning_evidence](../../packages/orbital_replanning_evidence/lib/) | 233 | H/E | Numeric feedback weighting. Keep source admission, defaults and branch evidence. |
-| [orbital_resources](../../packages/orbital_resources/lib/) | 65 | P/H/E | State deltas and host projections. Retain policy, approvals and trace contracts. |
+| [orbital_resources](../../packages/orbital_resources/lib/) | 66 | P/H/E | Portable trace deltas and planned host projections. Retain policy, approvals and trace contracts. |
 | [orbital_review](../../packages/orbital_review/lib/) | 225 | E | Independent consistency checks, quality gates and operator handoffs. |
 | [orbital_sgp4](../../packages/orbital_sgp4/lib/) | 8 | H/E | Propagation, grid and ephemeris arithmetic. Preserve catalog API and time policy. |
 | [orbital_studies](../../packages/orbital_studies/lib/) | 43 | E | Partitioning, supervised execution, data locks, checkpointing, retries and reports. |
