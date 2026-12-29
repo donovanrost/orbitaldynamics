@@ -57,12 +57,16 @@ defmodule Orbital.Attitude.Motion.Envelope do
   def request(kind, h, e, size, v, a), do: {kind, h, e, size * 1.0, v * 1.0, a * 1.0}
 
   @doc false
-  def evaluate(m, items) do
+  def hardware(m) do
     h = m.hardware
 
-    hardware =
-      {h.inertia, h.allocator, Tuple.to_list(h.capacity), Tuple.to_list(m.null),
-       1 - m.momentum_headroom_fraction, m.radius}
+    {h.inertia, h.allocator, Tuple.to_list(h.capacity), Tuple.to_list(m.null),
+     1 - m.momentum_headroom_fraction, m.radius}
+  end
+
+  def evaluate(m, items) do
+    h = m.hardware
+    hardware = hardware(m)
 
     if match?([_], items) and elem(h.allocator, 0) != :minimax and tuple_size(h.capacity) <= 8 do
       Orbital.Attitude.Native.envelope_single(hardware, m.motors, m.by_wheel, items)

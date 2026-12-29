@@ -10,6 +10,98 @@ defmodule Orbital.Attitude.Motion.KeepOut.Search do
   @pair_cap 24
 
   def run(arc, obstruction, target, slack, front, limits) do
+    if !Map.has_key?(limits, :rigid_body) and
+         Enum.all?(limits.keep_out.cones, &is_tuple(&1.reference)) do
+      static(arc, obstruction, target, slack, front, limits)
+    else
+      visit_routes(arc, obstruction, target, slack, front, limits)
+    end
+  end
+
+  defp static(arc, {c, u, _, travel, _}, target, slack, front, limits) do
+    cones = [c | List.delete(limits.keep_out.cones, c)]
+    caps = {limits.max_rate_deg_s * 1.0, limits.max_accel_deg_s2 * 1.0}
+    m = limits[:agility]
+
+    model =
+      cond do
+        is_nil(m) -> nil
+        Envelope.directional?(m) -> {m.regions, m.caps}
+        true -> {Envelope.hardware(m), m.motors, m.by_wheel, m.l}
+      end
+
+    result =
+      Orbital.Attitude.Native.slew_search(
+        Arc.path(arc),
+        target,
+        {u != c.reference, travel},
+        arc.dt + slack,
+        Arc.rules(cones),
+        caps,
+        model
+      )
+
+    if result == :arithmetic_error, do: raise(ArithmeticError)
+    {tried, fastest, margin, blocker, fits, best} = result
+
+    winner =
+      if best do
+        {rows, dt, clearance, ms} = best
+        start = if front, do: arc.t, else: arc.stop - dt
+
+        {legs, _} =
+          Enum.map_reduce(rows, start, fn {q, k, n, {ta, tc, peak, acc}, e}, t ->
+            stop = t + ta + tc + ta
+            {rate, acc, evidence} = binding(e, limits, acc)
+
+            leg = %{
+              q: q,
+              k: k,
+              angle: n,
+              ta: ta,
+              tc: tc,
+              peak: if(peak == rate, do: rate, else: peak),
+              acc: acc,
+              evidence: evidence,
+              t: t,
+              stop: stop,
+              origin: arc.origin,
+              dt: 2 * ta + tc
+            }
+
+            {leg, stop}
+          end)
+
+        %{legs: legs, dt: dt, margin: clearance, ms: Arc.margins(cones, ms)}
+      end
+
+    state = %{
+      tried: tried,
+      fastest: fastest,
+      margin: margin,
+      blocker: if(blocker, do: Enum.at(cones, blocker).id),
+      fits: fits,
+      best: winner
+    }
+
+    evidence(state, m)
+  end
+
+  defp binding(nil, limits, _), do: {limits.max_rate_deg_s, limits.max_accel_deg_s2, :null}
+
+  defp binding({axis, {rate, _, _, _, _} = result}, _, acc),
+    do: {rate, acc, {:stored, axis, result}}
+
+  defp binding({axis, v, a, i, j}, limits, _) do
+    caps = limits.agility.caps
+    rate = if i == 0, do: limits.max_rate_deg_s, else: v
+    accel = if j == 0, do: limits.max_accel_deg_s2, else: a
+    vb = if i == 0, do: "declared_rate_cap", else: elem(Enum.at(caps, i - 1), 3)
+    ab = if j == 0, do: "declared_accel_cap", else: elem(Enum.at(caps, j - 1), 4)
+    {rate, accel, {axis, {rate, accel, vb, ab}}}
+  end
+
+  defp visit_routes(arc, obstruction, target, slack, front, limits) do
     {singles, pairs} = candidates(arc, obstruction)
     # Reject candidates against the obstructing rule first. In particular,
     # avoid repeated ephemeris queries on routes that still cut the limb.

@@ -433,6 +433,7 @@ defmodule Orbital.Workspace.CargoTest do
              {"crates/orbital_attitude_control", nil},
              {"crates/orbital_attitude_envelope", nil},
              {"crates/orbital_attitude_simulation", nil},
+             {"crates/orbital_attitude_slew", nil},
              {"crates/orbital_attitude_wheel_plant", nil},
              {"crates/orbital_link_pass", nil},
              {"packages/orbital_attitude/native/control_target", nil},
@@ -518,6 +519,9 @@ defmodule Orbital.Workspace.CargoTest do
       assert direct.(path) == [:cargo, :orbital_astro, :orbital_evidence]
     end
 
+    assert direct.("crates/orbital_attitude_slew/src/lib.rs") ==
+             direct.("crates/orbital_attitude_agility/src/lib.rs")
+
     assert direct.("crates/orbital_attitude_envelope/src/lib.rs") ==
              direct.("crates/orbital_attitude_agility/src/lib.rs")
 
@@ -575,6 +579,7 @@ defmodule Orbital.Workspace.CargoTest do
 
     for file <- [
           "examples/attitude_simulation_consumer/src/main.rs",
+          "examples/attitude_slew_consumer/src/main.rs",
           "examples/attitude_envelope_consumer/src/main.rs",
           "examples/attitude_agility_consumer/src/main.rs",
           "examples/attitude_control_consumer/src/main.rs",

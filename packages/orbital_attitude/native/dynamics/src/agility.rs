@@ -42,6 +42,38 @@ fn agility_limits<'a>(
     if (vmax.abs() >= EXACT && rate.is_integer()) || (amax.abs() >= EXACT && accel.is_integer()) {
         return Ok(scalar().encode(env));
     }
+    with_model(regions, caps, |model| {
+        let mut out = Vec::with_capacity(axes.list_length()?);
+        for item in list(axes)? {
+            let Ok(triple) = item.decode::<Triple>() else {
+                return Ok(scalar().encode(env));
+            };
+            let axis = v(triple);
+            if axis.0.iter().any(|x| x.abs() >= EXACT) {
+                let (x, y, z): (Term, Term, Term) = item.decode()?;
+                if [x, y, z]
+                    .into_iter()
+                    .zip(axis.0)
+                    .any(|(t, n)| n.abs() >= EXACT && t.is_integer())
+                {
+                    return Ok(scalar().encode(env));
+                }
+            }
+            match model.limits(axis, vmax, amax) {
+                Ok(x) => out.push((x.rate, x.accel, x.rate_binding, x.accel_binding, x.leaf)),
+                Err(Error::Arithmetic) => return Ok(arithmetic_error().encode(env)),
+                Err(_) => return Err(rustler::Error::BadArg),
+            }
+        }
+        Ok(out.encode(env))
+    })
+}
+
+pub(crate) fn with_model<T>(
+    regions: Term,
+    caps: Term,
+    run: impl FnOnce(Prepared) -> NifResult<T>,
+) -> NifResult<T> {
     let caps = list(caps)?
         .map(|item| {
             let (plus, minus, motor, _, _): (f64, f64, f64, Term, Term) = item.decode()?;
@@ -84,27 +116,5 @@ fn agility_limits<'a>(
         leaf(regions, width, &mut data)?;
     }
     let model = Prepared::new(&caps, &data, &fan, &planar).map_err(|_| rustler::Error::BadArg)?;
-    let mut out = Vec::with_capacity(axes.list_length()?);
-    for item in list(axes)? {
-        let Ok(triple) = item.decode::<Triple>() else {
-            return Ok(scalar().encode(env));
-        };
-        let axis = v(triple);
-        if axis.0.iter().any(|x| x.abs() >= EXACT) {
-            let (x, y, z): (Term, Term, Term) = item.decode()?;
-            if [x, y, z]
-                .into_iter()
-                .zip(axis.0)
-                .any(|(t, n)| n.abs() >= EXACT && t.is_integer())
-            {
-                return Ok(scalar().encode(env));
-            }
-        }
-        match model.limits(axis, vmax, amax) {
-            Ok(x) => out.push((x.rate, x.accel, x.rate_binding, x.accel_binding, x.leaf)),
-            Err(Error::Arithmetic) => return Ok(arithmetic_error().encode(env)),
-            Err(_) => return Err(rustler::Error::BadArg),
-        }
-    }
-    Ok(out.encode(env))
+    run(model)
 }

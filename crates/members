@@ -13,6 +13,7 @@ host orbital_astro 1.91 crates/orbital_j2
 host orbital_astro 1.91 crates/orbital_trajectory
 host orbital_astro 1.91 crates/orbital_astro_gravity
 host orbital_attitude 1.91 crates/orbital_attitude_envelope
+host orbital_attitude 1.91 crates/orbital_attitude_slew
 host orbital_attitude 1.91 crates/orbital_attitude_simulation
 host orbital_campaign 1.91 crates/orbital_campaign_feasibility
 host orbital_data_storage 1.91 crates/orbital_data_storage_ledger

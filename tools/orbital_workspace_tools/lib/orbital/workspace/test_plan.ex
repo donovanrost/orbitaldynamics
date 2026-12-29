@@ -49,6 +49,7 @@ defmodule Orbital.Workspace.TestPlan do
   ]
 
   @observation "packages/orbital_bench/native/observation"
+  @slew "crates/orbital_attitude_slew"
   @envelope "crates/orbital_attitude_envelope"
   @agility "crates/orbital_attitude_agility"
   @plant "crates/orbital_attitude_wheel_plant"
@@ -113,6 +114,10 @@ defmodule Orbital.Workspace.TestPlan do
     {@control, @plant, "dev"},
     {@control, @rotation, nil},
     {@agility, @rotation, nil},
+    {@slew, @agility, nil},
+    {@slew, @rotation, nil},
+    {@slew, @envelope, nil},
+    {"packages/orbital_attitude/native/dynamics", @slew, nil},
     {@envelope, @agility, nil},
     {@envelope, @rotation, nil},
     {"packages/orbital_attitude/native/dynamics", @envelope, nil},
@@ -274,6 +279,7 @@ defmodule Orbital.Workspace.TestPlan do
         matches.("examples/campaign_feasibility_consumer") or
         matches.("examples/candidate_ranking_consumer") or
         matches.("examples/contact_capacity_consumer") or
+        matches.("examples/attitude_slew_consumer") or
         matches.("examples/attitude_envelope_consumer") or
         matches.("examples/attitude_agility_consumer") or matches.("examples/sgp4_consumer") or
           file in ["tools/test_rust", "tools/check_rust_consumers"] ->

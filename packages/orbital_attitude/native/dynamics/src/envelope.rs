@@ -6,7 +6,7 @@ use rustler::{Atom, Encoder, Env, Error, NifResult, Term};
 rustler::atoms! { minimax, slew, brake, ramp, fixed, arithmetic_error,
 endpoint_momentum_exceeds_capacity, endpoint_rate_exceeds_limit, wheel_envelope_exceeded }
 
-type Hardware<'a> = (
+pub(crate) type Hardware<'a> = (
     (Triple, Triple, Triple),
     (Atom, Term<'a>),
     Term<'a>,
@@ -107,6 +107,47 @@ fn evaluate<'a>(
     by_wheel: Vec<Vec<(usize, f64)>>,
     items: Term<'a>,
 ) -> NifResult<Term<'a>> {
+    with_model(hardware, motors, by_wheel, |model, labels| {
+        let fan = model.minimax.is_some();
+        let width = model.by_wheel.len();
+        let mut phases = Vec::with_capacity(items.list_length()?);
+        for t in items.decode::<rustler::types::list::ListIterator>()? {
+            phases.push(phase(t.decode()?)?);
+        }
+        let mut results = vec![Err(Failure::Arithmetic); phases.len()];
+        let mut margins = vec![(0., 0.); phases.len().checked_mul(width).ok_or(Error::BadArg)?];
+        model
+            .evaluate_into(&phases, &mut results, &mut margins)
+            .map_err(|_| Error::BadArg)?;
+        let label = |binding| binding_label(env, labels, fan, binding);
+        let mut output = Vec::with_capacity(results.len());
+        for (result, ms) in results.into_iter().zip(margins.chunks_exact(width)) {
+            output.push(match result {
+                Ok(r) => (
+                    r.rate,
+                    r.accel,
+                    label(r.rate_binding),
+                    label(r.accel_binding),
+                    ms,
+                )
+                    .encode(env),
+                Err(Failure::Capacity) => endpoint_momentum_exceeds_capacity().encode(env),
+                Err(Failure::Rate) => endpoint_rate_exceeds_limit().encode(env),
+                Err(Failure::Envelope) => wheel_envelope_exceeded().encode(env),
+                Err(Failure::Arithmetic) => arithmetic_error().encode(env),
+                Err(Failure::InvalidModel) => return Err(Error::BadArg),
+            });
+        }
+        Ok(output.encode(env))
+    })
+}
+
+pub(crate) fn with_model<'a, T>(
+    hardware: Hardware<'a>,
+    motors: Term<'a>,
+    by_wheel: Vec<Vec<(usize, f64)>>,
+    run: impl FnOnce(&Model, &[Term<'a>]) -> NifResult<T>,
+) -> NifResult<T> {
     let ((a, b, c), (law, rows), capacity, null, fraction, radius) = hardware;
     let caps: Vec<f64> = capacity.decode()?;
     let bias: Vec<f64> = null.decode()?;
@@ -155,44 +196,20 @@ fn evaluate<'a>(
         by_wheel: &by_wheel,
         radius,
     };
-    let mut phases = Vec::with_capacity(items.list_length()?);
-    for t in items.decode::<rustler::types::list::ListIterator>()? {
-        phases.push(phase(t.decode()?)?);
-    }
-    let mut results = vec![Err(Failure::Arithmetic); phases.len()];
-    let mut margins = vec![(0., 0.); phases.len().checked_mul(caps.len()).ok_or(Error::BadArg)?];
-    model
-        .evaluate_into(&phases, &mut results, &mut margins)
-        .map_err(|_| Error::BadArg)?;
-    let label = |binding| match binding {
+    run(&model, &labels)
+}
+
+pub(crate) fn binding_label<'a>(
+    env: Env<'a>,
+    labels: &[Term<'a>],
+    fan: bool,
+    binding: Binding,
+) -> Term<'a> {
+    match binding {
         Binding::DeclaredRate => 0usize.encode(env),
         Binding::DeclaredAccel => "declared_accel_cap".encode(env),
-        Binding::Projection(i) => {
-            if fan {
-                minimax().encode(env)
-            } else {
-                (i + 1).encode(env)
-            }
-        }
+        Binding::Projection(_) if fan => minimax().encode(env),
+        Binding::Projection(i) => (i + 1).encode(env),
         Binding::Motor(i) => labels[i],
-    };
-    let mut output = Vec::with_capacity(results.len());
-    for (result, ms) in results.into_iter().zip(margins.chunks_exact(caps.len())) {
-        output.push(match result {
-            Ok(r) => (
-                r.rate,
-                r.accel,
-                label(r.rate_binding),
-                label(r.accel_binding),
-                ms,
-            )
-                .encode(env),
-            Err(Failure::Capacity) => endpoint_momentum_exceeds_capacity().encode(env),
-            Err(Failure::Rate) => endpoint_rate_exceeds_limit().encode(env),
-            Err(Failure::Envelope) => wheel_envelope_exceeded().encode(env),
-            Err(Failure::Arithmetic) => arithmetic_error().encode(env),
-            Err(Failure::InvalidModel) => return Err(Error::BadArg),
-        });
     }
-    Ok(output.encode(env))
 }

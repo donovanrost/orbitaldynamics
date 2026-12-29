@@ -1,0 +1,205 @@
+#![forbid(unsafe_code)]
+//! Host fixed-axis motion with closed inertial angular constraints.
+//! Epochs use seconds from one caller-specified origin. Quaternions are
+//! active scalar-first Hamilton body-to-inertial rotations. Angular units
+//! throughout are degrees, degrees/s and degrees/s². Indices start at zero.
+mod clearance;
+mod motion;
+mod rotation;
+mod search;
+mod vehicle;
+pub use clearance::*;
+pub use motion::*;
+pub use orbital_foundation_rotation::{Quaternion, UnitQuaternion as Q, Vector3 as V};
+pub use rotation::attitude_for;
+use rotation::*;
+pub use search::*;
+use std::f64::consts::PI;
+pub use vehicle::*;
+const RAD: f64 = PI / 180.;
+const X: V = V([1., 0., 0.]);
+const Y: V = V([0., 1., 0.]);
+const Z: V = V([0., 0., 1.]);
+
+#[derive(Clone, Copy, Debug)]
+pub struct Caps {
+    pub rate: f64,
+    pub accel: f64,
+}
+impl Caps {
+    fn valid(self) -> bool {
+        self.rate.is_finite() && self.rate > 0. && self.accel.is_finite() && self.accel > 0.
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Error {
+    InvalidLimits,
+    InvalidDirection,
+    InvalidCone,
+    Inertia,
+    RollReferenceSingular,
+    Arithmetic,
+    TerminalRate,
+    EndpointRateWithWheels,
+    EndpointRate,
+    Capacity,
+    Envelope,
+    InsufficientTime { required_s: f64 },
+    EndpointInCone(Block),
+    BrakeOrRamp(Block),
+    Unavailable { cone: usize },
+    Unresolved { cone: usize, arc: usize },
+    SearchExhausted { block: Block, tried: usize },
+    NoDetourWithinWindow { block: Block, fastest_s: f64 },
+}
+#[derive(Debug)]
+pub struct Plan {
+    pub transition: Transition,
+    pub clearance: Clearance,
+    pub fixed_required_s: f64,
+    pub obstruction: Option<Block>,
+    pub search: Option<Search>,
+}
+fn margins(c: Clearance, endpoint: bool) -> Result<Vec<f64>, Error> {
+    match c {
+        Clearance::Clear { margins_deg, .. } => Ok(margins_deg),
+        Clearance::Unavailable { cone } => Err(Error::Unavailable { cone }),
+        Clearance::Unresolved { cone, arc } => Err(Error::Unresolved { cone, arc }),
+        Clearance::Unsafe(b) => Err(if endpoint {
+            Error::EndpointInCone(b)
+        } else {
+            Error::BrakeOrRamp(b)
+        }),
+    }
+}
+
+/// Check immutable endpoints and rate changes before attempting a detour.
+/// The search budget covers 16 one-via and 24 two-via routes, not every
+/// possible path. The limiting index addresses the caller's cone slice.
+pub fn plan(
+    vehicle: &Vehicle,
+    a: Endpoint,
+    b: Endpoint,
+    hold: Hold,
+    cones: &[Cone],
+) -> Result<Plan, Error> {
+    if cones
+        .iter()
+        .enumerate()
+        .any(|(i, c)| cones[..i].iter().any(|x| x.id == c.id))
+    {
+        return Err(Error::InvalidCone);
+    }
+    let mut t = direct(vehicle, a, b, hold)?;
+    let fixed_required_s = t.required_s;
+    let mut ms = margins(
+        clearance(
+            &[Arc::new(a.attitude, V::ZERO), Arc::new(b.attitude, V::ZERO)],
+            cones,
+            false,
+        ),
+        true,
+    )?;
+    let ends: Vec<_> = t
+        .phases
+        .iter()
+        .filter(|p| matches!(p.kind, Kind::Brake | Kind::Ramp) && p.end_s > p.start_s)
+        .map(|p| {
+            let dt = p.end_s - p.start_s;
+            Arc::new(
+                normalized(p.q.quaternion()),
+                (p.rate + p.acceleration.scale(dt / 2.)).scale(dt),
+            )
+        })
+        .collect();
+    let merge = |ms: &mut [f64], other: Vec<f64>| {
+        for (x, y) in ms.iter_mut().zip(other) {
+            *x = x.min(y)
+        }
+    };
+    merge(&mut ms, margins(clearance(&ends, cones, false), false)?);
+    let front = hold == Hold::Terminal;
+    let i = if front { 1 } else { 2 };
+    let acc = t.phases[i];
+    let stop = t.phases[i + 2].end_s;
+    let dt = stop - acc.start_s;
+    let ta = acc.end_s - acc.start_s;
+    let arc = Arc::new(
+        normalized(acc.q.quaternion()),
+        acc.acceleration.scale(ta * (dt - ta)),
+    );
+    let result = clearance(&[arc], cones, false);
+    let mut obstruction = None;
+    let mut stats = None;
+    if let Clearance::Unsafe(block) = result {
+        let mut order: Vec<_> = (0..cones.len()).collect();
+        order[..=block.cone].rotate_right(1);
+        let ordered: Vec<_> = order.iter().map(|&i| cones[i].clone()).collect();
+        let target = normalized(t.phases[i + 3].q.quaternion());
+        let mut s = vehicle.with_wheels(|w| {
+            search(
+                arc,
+                target,
+                Block { cone: 0, ..block },
+                dt + (t.available_s - t.required_s).max(0.),
+                &ordered,
+                vehicle.caps,
+                w,
+            )
+        })?;
+        let Some(best) = &mut s.best else {
+            return Err(match s.fastest {
+                Some(fastest_s) if !s.fits => Error::NoDetourWithinWindow { block, fastest_s },
+                _ => Error::SearchExhausted {
+                    block,
+                    tried: s.tried,
+                },
+            });
+        };
+        best.margins_deg[..=block.cone].rotate_left(1);
+        s.blocker = s.blocker.map(|i| order[i]);
+        merge(&mut ms, best.margins_deg.clone());
+        let extra = best.duration_s - dt;
+        let mut start = if front {
+            acc.start_s
+        } else {
+            stop - best.duration_s
+        };
+        let mut commands = Vec::with_capacity(3 * best.legs.len());
+        for (index, leg) in best.legs.iter().enumerate() {
+            commands.extend(leg.commands(&mut start, index))
+        }
+        if front {
+            for p in &mut t.phases[i + 3..] {
+                p.start_s += extra;
+                if p.kind != Kind::Hold {
+                    p.end_s += extra
+                }
+            }
+        } else {
+            t.phases[1].end_s -= extra
+        }
+        t.phases.splice(i..i + 3, commands);
+        t.required_s += extra;
+        t.slew_s += extra;
+        t.angle_deg =
+            t.angle_deg - arc.degrees + best.legs.iter().map(|l| l.arc.degrees).sum::<f64>();
+        t.peak_deg_s = t
+            .phases
+            .iter()
+            .map(|p| norm(p.rate))
+            .fold(norm(b.rate_inertial_deg_s), f64::max);
+        obstruction = Some(block);
+        stats = Some(s);
+    } else {
+        merge(&mut ms, margins(result, false)?)
+    }
+    Ok(Plan {
+        transition: t,
+        clearance: clear(ms),
+        fixed_required_s,
+        obstruction,
+        search: stats,
+    })
+}

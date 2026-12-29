@@ -61,9 +61,48 @@ defmodule Orbital.Attitude.AgilityWorker do
 
     {:erlang.system_info(:system_architecture), :erlang.system_info(:version),
      Enum.map(
-       [Native, Motion, Agility, Motion.Envelope, Motion.KeepOut.Search, __MODULE__],
+       [
+         Native,
+         Motion,
+         Agility,
+         Motion.Envelope,
+         Motion.KeepOut.Arc,
+         Motion.KeepOut.Planner,
+         Motion.KeepOut.Search,
+         Orbital.Attitude.Alignment,
+         AgilityCases,
+         __MODULE__
+       ],
        & &1.module_info(:md5)
      ), :crypto.hash(:sha256, File.read!(nif))}
+  end
+
+  # Same mount, look vectors and inertial momentum as the Cargo consumer.
+  def opportunities(build) do
+    if identity() != build, do: raise(ArgumentError, "incompatible worker")
+    h = :math.sqrt(0.5)
+    mount = {h, 0.0, -h, 0.0}
+
+    pose = fn look, epoch ->
+      {:ok, q} = Orbital.Attitude.Alignment.from_direction(look, {0, 0, -1})
+
+      %{
+        "epoch_s" => epoch,
+        "quaternion_wxyz" => Tuple.to_list(Orbital.Foundation.Quaternion.multiply(q, mount)),
+        "angular_velocity_inertial_deg_s" => [0, 0, 0]
+      }
+    end
+
+    {_, _, limits} = AgilityCases.scenario(AgilityCases.model(:triad), 150)
+    from = pose.({1, -1, 0}, 0)
+    crossing = pose.({1, 1, 0}, 150)
+
+    [
+      Motion.transition(from, pose.({0, -1, 0}, 60), limits),
+      Motion.transition(from, crossing, limits),
+      Motion.transition(from, %{crossing | "epoch_s" => 30}, limits),
+      Motion.transition(Map.put(from, :momentum, {0, 0, 0.19}), crossing, limits)
+    ]
   end
 
   def run({index, model, gap}, build) do

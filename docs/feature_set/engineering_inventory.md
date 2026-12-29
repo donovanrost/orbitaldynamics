@@ -37,7 +37,7 @@ A proposed mission analysis case combines these capabilities in one program.
    outside scientific results. Record any loopback-only limitation.
 
 The [existing external checks](../../tools/check_rust_consumers) exercise
-astronomy, gravity, SGP4, control, agility, stored wheel envelopes, battery changes, recorder histories, downlink service, contention, station packing and attitude simulation. The bench
+astronomy, gravity, SGP4, control, agility, stored wheel envelopes, slew planning, battery changes, recorder histories, downlink service, contention, station packing and attitude simulation. The bench
 [recorded observation](../../packages/orbital_bench/dev/observation.md)
 also exercises navigation and a shadow recommendation. Neither demonstrates
 this standalone application yet. A disconnected autonomy application would
@@ -132,15 +132,19 @@ sub-ULP overflow and [required delivery during a contact](../../packages/orbital
 ### Attitude and pointing
 
 The existing portable controller and host simulator cover tracking and
-propagation. A distinct migration would let a Cargo caller plan a slew,
-certify its whole arc and replay its effect on spacecraft resources.
+propagation. The [host slew planner](../../crates/orbital_attitude_slew/src/lib.rs)
+constructs timed transitions and checks fixed cones. The [external example](../../examples/attitude_slew_consumer/README.md)
+starts with a mounted look direction and an orthogonal wheel triad.
+General wheel preparation, including skewed arrays and pseudoinverse and
+minimax allocation, remains in the attitude package alongside disturbance
+integration and path-dependent momentum.
 
 | Current computation | Rust destination | Elixir/OTP boundary and checks |
 | --- | --- | --- |
-| [Motion](../../packages/orbital_attitude/lib/orbital/attitude/motion.ex) | Host plans transitions and waits. Portable evaluates prepared phases. | Keep saved plans and requests. Compare nonzero endpoint rates, joins and [platform phase replay](../../packages/orbital_mission_analysis/native/platform/src/motion.rs) including normalization order. |
+| [Motion](../../packages/orbital_attitude/lib/orbital/attitude/motion.ex) | Host emits the direct phase clock after limit binding. Elixir retains wait layouts and ground queries. | Keep saved plans and requests. Compare nonzero endpoint rates, joins and [platform phase replay](../../packages/orbital_mission_analysis/native/platform/src/motion.rs) including normalization order. |
 | [Wheel allocation and agility](../../packages/orbital_attitude/lib/orbital/attitude/motion) | [Portable agility](../../crates/orbital_attitude_agility/src/lib.rs) selects prepared regions and limits zero-momentum candidate axes in [detour searches](../../packages/orbital_attitude/lib/orbital/attitude/motion/keep_out/search.ex). | Elixir keeps preparation, scalar directional timing and route policy. See the [downstream batch](../../examples/attitude_agility_consumer/src/main.rs). |
 | [Stored momentum and disturbance](../../packages/orbital_attitude/lib/orbital/attitude/motion/envelope.ex) | [Host envelopes](../../crates/orbital_attitude_envelope/src/lib.rs) size fixed-axis phases, batch candidate legs and diagnose saved commands. [Portable reductions](../../crates/orbital_attitude_agility/src/envelope.rs) enforce simultaneous wheel constraints. | Elixir binds endpoints, rotates body inputs, advances momentum and assembles evidence. Compare the [standalone batch](../../examples/attitude_envelope_consumer/src/main.rs) and [ground plans](../../packages/orbital_attitude/test/envelope_test.exs). |
-| [Keep-out](../../packages/orbital_attitude/lib/orbital/attitude/motion/keep_out) | Host checks continuous arcs and searches detours. Portable can check an individual prepared direction. | Bind constraints and report rejected routes. Exercise grazing, interior crossings and unresolved intervals. |
+| [Keep-out](../../packages/orbital_attitude/lib/orbital/attitude/motion/keep_out) | Host checks continuous fixed arcs and selects among 40 timed detours using prepared wheel batches. | OTP binds constraints, handles moving providers and torque vetoes, splices layouts and reports refusals. Verify [frozen plans and callbacks](../../packages/orbital_attitude/test/slew_test.exs). |
 | [Pointing laws](../../packages/orbital_attitude/lib/orbital/attitude/law.ex) and [profiles](../../packages/orbital_attitude/lib/orbital/attitude/profile.ex) | Host resolves mounted directions, Hermite interpolation and derivatives. Extract typed math from [native pointing](../../packages/orbital_attitude/native/dynamics/src/pointing.rs). | Keep AEM/ACM conversion, provider dispatch and dynamics result decoding. Preserve degree units, singular roll and missing derivatives. |
 | [Articulation](../../packages/orbital_attitude/lib/orbital/attitude/articulation.ex) | Portable advances rate-limited joints. Host selects poses, rewind and idle alternatives. | Bind commands and sampled sources. Compare joint order and continuity across holds. |
 | [Path](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/path) and [attitude evaluator](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/attitude/evaluator.ex) | Host computes limb clearance, angular proofs and placement feasibility for ordered proposals. | Keep custom checks, policy, caching and evidence. Compare [native holds](../../packages/orbital_mission_analysis/native/platform/src/hold.rs) separately from moving paths. |
@@ -244,7 +248,7 @@ and the campaign planner now share the host ordering algorithm. See
 ## Native bindings and experiments
 
 The [workspace](../../Cargo.toml) has nine portable libraries,
-thirteen host libraries and one bench harness. Of the 25 package-local native
+fourteen host libraries and one bench harness. Of the 25 package-local native
 roots, 23 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.

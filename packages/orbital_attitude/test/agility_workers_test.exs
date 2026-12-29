@@ -34,6 +34,32 @@ defmodule Orbital.Attitude.AgilityWorkersTest do
         ]
 
         build = AgilityWorker.identity()
+        opportunities = AgilityWorker.opportunities(build)
+
+        assert [
+                 {:ok, direct},
+                 {:ok, %{"keep_out" => %{"status" => "detoured"}}},
+                 {:infeasible, %{"reason" => "insufficient_transition_time"}},
+                 {:infeasible, %{"reason" => "endpoint_momentum_exceeds_capacity"}}
+               ] = opportunities
+
+        refute direct["keep_out"]
+
+        refs =
+          for worker <- [first, second],
+              do: :erpc.send_request(worker, AgilityWorker, :opportunities, [build])
+
+        for ref <- Enum.reverse(refs),
+            do: assert(:erpc.receive_response(ref, 10_000) === opportunities)
+
+        assert catch_error(
+                 :erpc.call(first, AgilityWorker, :opportunities, [:wrong_build], 10_000)
+               )
+               |> match_failure()
+
+        assert :erpc.call(second, AgilityWorker, :opportunities, [build], 10_000) ===
+                 opportunities
+
         local = Enum.map(jobs, &AgilityWorker.run(&1, build))
         declared = {4, 2, "declared_rate_cap", "declared_accel_cap"}
 

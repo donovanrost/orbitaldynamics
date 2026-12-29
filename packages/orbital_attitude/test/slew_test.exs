@@ -3,6 +3,24 @@ defmodule Orbital.Attitude.SlewTest do
   alias Orbital.Attitude.{AgilityCases, EnvelopeCases, Motion}
   alias Orbital.Foundation.Quaternion, as: Q
 
+  test "fixed holds use the closed direct boundary and a stricter candidate guard" do
+    alias Motion.KeepOut
+    alias KeepOut.Arc
+    point = Arc.point(Q.new!({1, 0, 0, 0}), 5.0)
+    rule = %{id: "normal", axis: {1, 0, 0}, reference: {0, 1, 0}, low: 90, high: 180}
+
+    for r <- [rule, %{rule | low: 0, high: 90}] do
+      cones = KeepOut.new!([r]).cones
+      assert Arc.check([point], cones) == {:ok, %{"normal" => 0.0}}
+      assert :inconclusive = Arc.check([point], cones, true)
+    end
+
+    edge = KeepOut.new!([%{rule | low: 90 + 5.0e-11}])
+    assert :inconclusive = Arc.check([point], edge.cones)
+    blocked = KeepOut.new!([%{rule | low: 90 + 1.0e-6}])
+    assert {:blocked, _} = Arc.check([point], blocked.cones)
+  end
+
   test "ordered direct, repair, refusal and provider traces before the native switch" do
     {p, q, limits} = AgilityCases.scenario(nil, 150)
     base = Map.delete(limits, :agility)

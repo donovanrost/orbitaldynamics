@@ -43,6 +43,34 @@ defmodule Orbital.Attitude.Motion.KeepOut.Arc do
   end
 
   def check(arcs, cones, candidate \\ false) do
+    if Enum.all?(cones, &is_tuple(&1.reference)) do
+      paths = Enum.map(arcs, &path/1)
+
+      case Orbital.Attitude.Native.slew_check(paths, rules(cones), candidate) do
+        {:ok, ms} ->
+          {:ok, margins(cones, ms)}
+
+        {:blocked, i, high, travel, m} ->
+          c = Enum.at(cones, i)
+
+          {ref, radius} =
+            if high, do: {V.scale(c.reference, -1), 180 - c.high}, else: {c.reference, c.low}
+
+          {:blocked, {c, ref, radius, travel, m}}
+
+        :inconclusive ->
+          :inconclusive
+      end
+    else
+      providers(arcs, cones, candidate)
+    end
+  end
+
+  def path(a), do: {a.q, a.k, a.angle}
+  def rules(cones), do: Enum.map(cones, &{&1.axis, &1.reference, &1.low, &1.high})
+  def margins(cones, ms), do: Map.new(Enum.zip_with(cones, ms, &{&1.id, &2}))
+
+  defp providers(arcs, cones, candidate) do
     Enum.reduce_while(arcs, {:ok, %{}}, fn arc, acc ->
       result =
         Enum.reduce_while(cones, acc, fn c, state ->

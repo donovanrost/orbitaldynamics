@@ -39,6 +39,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_attitude_slew"
+version = "0.1.0"
+dependencies = [
+ "orbital_attitude_agility",
+ "orbital_attitude_envelope",
+ "orbital_foundation_rotation",
+]
+
+[[package]]
 name = "orbital_attitude_wheel_plant"
 version = "0.1.0"
 dependencies = [

@@ -232,8 +232,23 @@ tested envelope and makes no global maneuver optimality claim.
 
 Elixir validates the array, constructs the fan, checks endpoint wheel
 allocations, rotates inputs and integrates disturbance on the executed
-clock. It owns pure holds, callbacks, route selection and report assembly.
+clock. It owns pure holds, callbacks, layout policy and report assembly.
 See [measurements and rollback](../../docs/rust.md#stored-wheel-envelopes).
+
+### Fixed-axis planning from Rust
+
+The [host planner](../../crates/orbital_attitude_slew/src/lib.rs) emits the
+direct phase clock for Motion after wheel binding. It checks closed angular
+intervals using both endpoints and every interior sinusoidal extremum.
+For static references without a rigid-body veto, a single dirty CPU call
+constructs, sizes and compares the 40 candidate routes. The shortest wins,
+then greatest minimum clearance, then first in generation order. Mixed
+provider and rigid-body searches retain ordered callback and torque checks
+in Elixir. The planner splices the selected legs into its wait layout.
+
+The [standalone example](../../examples/attitude_slew_consumer/README.md)
+shows the supported vehicle, mount and epoch conventions. See the
+[verification and rollback notes](../../docs/rust.md#fixed-axis-slews).
 
 ### Detours around angular exclusions
 

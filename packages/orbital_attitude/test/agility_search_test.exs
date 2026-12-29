@@ -11,11 +11,13 @@ defmodule Orbital.Attitude.AgilitySearchTest do
     on_exit(fn -> :trace.session_destroy(session) end)
 
     for law <- [:triad, :pinv, :minimax], front <- [true, false], stored <- [true, false] do
-      {mfa, model} =
+      mfa = {Native, :slew_search, 7}
+
+      model =
         if stored do
-          {{Native, :envelope_limits, 4}, EnvelopeCases.model(law, {0, 0, 1.0e-5})}
+          EnvelopeCases.model(law, {0, 0, 1.0e-5})
         else
-          {{Native, :agility_limits, 5}, AgilityCases.model(law)}
+          AgilityCases.model(law)
         end
 
       {p, q, limits} = AgilityCases.scenario(model, 150)

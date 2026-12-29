@@ -54,6 +54,7 @@ dependencies = [
  "orbital_attitude_agility",
  "orbital_attitude_envelope",
  "orbital_attitude_simulation",
+ "orbital_attitude_slew",
  "orbital_foundation_rotation",
  "rustler",
 ]
@@ -73,6 +74,15 @@ dependencies = [
  "orbital_attitude_control",
  "orbital_foundation_rotation",
  "orbital_trajectory",
+]
+
+[[package]]
+name = "orbital_attitude_slew"
+version = "0.1.0"
+dependencies = [
+ "orbital_attitude_agility",
+ "orbital_attitude_envelope",
+ "orbital_foundation_rotation",
 ]
 
 [[package]]

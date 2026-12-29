@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains nine portable libraries, thirteen host libraries and a bench
+contains nine portable libraries, fourteen host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -217,7 +217,7 @@ examples. The [contention example](../examples/contact_contention_consumer/src/m
 uses both contention and capacity. The [candidate ranking example](../examples/candidate_ranking_consumer/src/main.rs)
 needs only `orbital_optimization_ranking`. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
 uses only the contact capacity library. The [agility example](../examples/attitude_agility_consumer/src/main.rs)
-resolves agility and rotation. The [wheel envelope example](../examples/attitude_envelope_consumer/src/main.rs) adds the host envelope library. The FIFO example resolves the ledger and its portable recorder.
+resolves agility and rotation. The [wheel envelope example](../examples/attitude_envelope_consumer/src/main.rs) adds the host envelope library. The [slew example](../examples/attitude_slew_consumer/README.md) adds the fixed-axis planner. The FIFO example resolves the ledger and its portable recorder.
 The SGP4 example resolves only the model. The controller
 example resolves only the controller. The host
 example resolves only its three astronomy libraries. The gravity example
@@ -251,6 +251,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_trajectory](../crates/orbital_trajectory/src/lib.rs) | Host | 1.91 | default | orientation, j2 |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_envelope](../crates/orbital_attitude_envelope/src/lib.rs) | Host | 1.91 | default | agility, foundation/rotation |
+| attitude | [orbital_attitude_slew](../crates/orbital_attitude_slew/src/lib.rs) | Host | 1.91 | default | agility, envelope, foundation/rotation |
 | attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | control, astro/trajectory, foundation/rotation |
 | link | [orbital_link_pass](../crates/orbital_link_pass/src/lib.rs) | Host | 1.91 | default | foundation/rotation |
 | contacts | [orbital_contacts_contention](../crates/orbital_contacts_contention/src/lib.rs) | Host | 1.91 | default | — |
@@ -260,7 +261,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | campaign | [orbital_campaign_feasibility](../crates/orbital_campaign_feasibility/src/lib.rs) | Host | 1.91 | default | — |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
 | attitude | control_target | Harness | — | target | control, foundation/rotation (build and runtime) |
-| attitude | dynamics | Mix | 1.91 | thin | agility, envelope, simulation, foundation/rotation |
+| attitude | dynamics | Mix | 1.91 | thin | agility, envelope, simulation, slew, foundation/rotation |
 | astro | earth_orientation | Mix | 1.86 | thin | orientation |
 | astro | trajectory_nif | Rustler library | 1.91 | default | trajectory |
 | astro | gravity_field | Optional | 1.91 | default | astro_gravity |
@@ -919,6 +920,86 @@ disturbance, rejected plans and a retry on a second loopback peer.
 To roll back, restore the Elixir phase solver and per-route leg construction
 together, rebuild the adapter and restart workers on matching versions.
 Replay the frozen plans. Prepared models and artifacts need no migration.
+
+### Fixed-axis slews
+
+The [host library](../crates/orbital_attitude_slew/src/lib.rs) builds bounded
+transitions and checks fixed angular constraints. The [consumer](../examples/attitude_slew_consumer/README.md)
+specifies units, mount, roll and unsupported inputs. The primary direction
+and projected secondary follow the [two-vector frame convention](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/IDL/req/frames.html#Two-Vector%20Frames).
+The phase emitter retains separate scalar sine and cosine, repeated
+normalization, exact half-turn sign and the ground clock's operation order.
+Static checks evaluate the endpoints and both stationary angles of
+A + B cos θ + C sin θ. Direct arcs admit zero margin. Candidates require
+at least 1e-8 degrees. A violation within 1e-10 degrees is unresolved.
+
+The [ground adapter](../packages/orbital_attitude/native/dynamics/src/slew.rs)
+uses one fixed-size call per direct build, one batch per static arc check
+and one dirty CPU search for 104 candidate legs. Wheel refusal skips
+later errors on that route. Mixed providers and rigid-body vetoes retain
+ordered Elixir search and batched wheel sizing. Elixir owns validation,
+park and wait policy, callback ordering, report assembly and retry.
+The [frozen outputs](../packages/orbital_attitude/test/slew_test.exs)
+and [independent integration](../crates/orbital_attitude_slew/tests/motion.rs)
+check the switch. Require exact terms on matched arm64 Darwin builds.
+Across math profiles use 1e-12 absolute plus 1e-12 relative for continuous
+values and exact discrete outcomes on separated cases. Recheck boundary
+cases on matching builds. Run the loopback worker command in
+[directional wheel limits](#directional-wheel-limits) for build mismatch,
+explicit retry and reversed reply order.
+
+On arm64 Darwin with OTP 29, Elixir 1.20 and Rust 1.100.0, alternate the
+original and current Motion, Arc and Search modules on the same runtime.
+Use [the 90° cases](../packages/orbital_attitude/test/support/agility_cases.ex)
+with 150 s available, 4°/s and 1°/s² caps, 1 s settling and a 10° cone.
+Stored arrays start at 0.04 N m s on wheel one with 1e-5 N m body-Z
+disturbance. Direct omits the cone. Search captures the instrumented
+closure including packing, decoding and result conversion. Full includes
+the complete obstructed transition. Each cell gives median µs and the
+second through twelfth sorted observations of 13 warm rounds, 300 direct
+or 50 search or full calls per round.
+
+| Vehicle | Call | Original µs | Native µs | Process growth in bytes, original / native |
+| --- | --- | ---: | ---: | ---: |
+| Declared | direct | 12.5 (12.3–12.8) | 4.1 (3.9–4.4) | 18320 / 400 |
+| Declared | search | 223.1 (221.0–227.4) | 21.1 (19.3–22.2) | 334440 / 304 |
+| Declared | full | 253.7 (247.2–261.0) | 48.8 (42.0–58.6) | 349464 / 9296 |
+| Triad | direct | 17.1 (16.6–18.9) | 10.2 (9.9–10.7) | 22592 / 7104 |
+| Triad | search | 307.7 (297.8–321.4) | 30.4 (29.9–33.7) | 334808 / 1488 |
+| Triad | full | 365.0 (351.2–397.4) | 79.7 (75.8–86.1) | 540784 / 23904 |
+| Pseudoinverse | direct | 18.5 (18.2–19.3) | 11.8 (11.2–12.3) | 24000 / 8528 |
+| Pseudoinverse | search | 311.4 (301.9–323.8) | 29.5 (27.2–34.6) | 330344 / 2640 |
+| Pseudoinverse | full | 364.4 (359.6–376.1) | 81.4 (79.8–87.6) | 338440 / 27200 |
+| Minimax | direct | 20.1 (19.9–20.7) | 12.9 (12.5–14.2) | 27072 / 11600 |
+| Minimax | search | 317.8 (306.5–341.0) | 39.6 (38.2–45.5) | 333320 / 5616 |
+| Minimax | full | 372.2 (357.8–386.3) | 94.1 (85.4–105.2) | 513248 / 36208 |
+| Stored triad | direct | 63.9 (62.1–69.6) | 57.3 (56.5–61.0) | 87920 / 72416 |
+| Stored triad | search | 434.4 (419.3–448.7) | 52.2 (50.5–60.6) | 321992 / 320 |
+| Stored triad | full | 576.5 (553.7–597.1) | 196.8 (189.6–206.3) | 362216 / 137840 |
+| Stored pseudoinverse | direct | 64.9 (64.0–69.6) | 58.7 (56.6–60.2) | 89392 / 196032 |
+| Stored pseudoinverse | search | 465.4 (438.1–484.0) | 65.6 (64.3–68.8) | 326600 / 320 |
+| Stored pseudoinverse | full | 604.5 (579.1–638.0) | 214.5 (207.9–228.7) | 327512 / 339016 |
+| Stored minimax | direct | 89.9 (88.1–92.2) | 85.3 (79.7–90.0) | 93584 / 78080 |
+| Stored minimax | search | 580.6 (560.8–615.8) | 188.7 (186.0–197.5) | 622040 / 320 |
+| Stored minimax | full | 754.1 (741.2–770.1) | 355.2 (345.1–384.4) | 331560 / 147152 |
+
+Process growth is the median change in process memory across a call
+following garbage collection. Heap growth varies with live terms and
+excludes temporary native storage. Stored search holds 104 sets of wheel
+margins plus envelope scratch and copies the margins for viable legs.
+
+The [scheduler repair case](../packages/orbital_mission_analysis/test/orbital/mission_analysis/attitude/scheduler_test.exs)
+with detours enabled took 2605 (2535–2732) µs before and 1878 (1789–1995)
+µs after, ten calls per round with identical reports. A separate release
+Cargo caller used the same declared limits and arc. Direct emission took
+477 (474–556) ns, one obstructed clearance 131 (129–131) ns and a full
+40-route search 19.74 (19.53–19.83) µs. Each round ran 30,000 direct,
+100,000 clearance or 1,000 search calls. A phase occupied 128 bytes,
+a leg 200 and the transition header 296, excluding owned buffers.
+
+To roll back, restore the Elixir phase emitter, arc checks and search
+together, rebuild the dynamics adapter, restart matching workers and
+replay the frozen cases. Distributed model and artifact formats are unchanged.
 
 ### Lumped battery energy
 

@@ -139,19 +139,33 @@ defmodule Orbital.Attitude.Motion do
     agility = limits[:agility]
     {v0, a0, brake_limits} = phase_limits(agility, q0, w0, speed0, vmax, accel, :brake)
     {v1, a1, ramp_limits} = phase_limits(agility, q1, w1, speed1, vmax, accel, :ramp)
-    brake = speed0 / a0
-    ramp = speed1 / a1
-    stopped = Q.multiply(Q.increment(V.scale(w0, brake / 2)), q0)
-    preramp = Q.multiply(Q.increment(V.scale(w1, -ramp / 2)), q1)
-    rotation = Q.delta(stopped, preramp)
-    angle = V.norm(rotation)
 
-    {vmax, accel, slew_limits} =
-      phase_limits(agility, stopped, rotation, angle, vmax, accel, :slew)
+    {vmax, accel, slew_limits, stopped} =
+      if agility do
+        stopped = Q.multiply(Q.increment(V.scale(w0, speed0 / a0 / 2)), q0)
+        preramp = Q.multiply(Q.increment(V.scale(w1, -(speed1 / a1) / 2)), q1)
+        rotation = Q.delta(stopped, preramp)
+        {v, a, e} = phase_limits(agility, stopped, rotation, V.norm(rotation), vmax, accel, :slew)
+        {v, a, e, stopped}
+      else
+        {vmax, accel, nil, nil}
+      end
 
-    {peak, accelerate, cruise} = slew_times(angle, vmax, accel)
-    duration = brake + 2 * accelerate + cruise + limits.settling_s + ramp
     gap = destination["epoch_s"] - source["epoch_s"]
+    bound = {a0 * 1.0, a1 * 1.0, vmax * 1.0, accel * 1.0, limits.settling_s * 1.0}
+
+    result =
+      Orbital.Attitude.Native.slew_direct(
+        {q0, w0},
+        {q1, w1},
+        gap * 1.0,
+        hold_position == :terminal,
+        bound
+      )
+
+    if result == :arithmetic_error, do: raise(ArithmeticError)
+    {{duration, brake, angle, slew}, ramp, peak, residual, rate_error, commands} = result
+    peak = if peak == vmax, do: vmax, else: peak
 
     evidence = %{
       "source_epoch_s" => source["epoch_s"],
@@ -161,7 +175,7 @@ defmodule Orbital.Attitude.Motion do
       "time_margin_s" => gap - duration,
       "brake_s" => brake,
       "slew_angle_deg" => angle,
-      "slew_s" => 2 * accelerate + cruise,
+      "slew_s" => slew,
       "settling_s" => limits.settling_s,
       "ramp_s" => ramp,
       "peak_rate_deg_s" => max(peak, max(speed0, speed1)),
@@ -201,66 +215,28 @@ defmodule Orbital.Attitude.Motion do
         {:infeasible, Map.merge(evidence, %{"reason" => "insufficient_transition_time"})}
 
       true ->
-        axis = if angle > 0, do: V.scale(rotation, 1 / angle), else: {0.0, 0.0, 0.0}
-
-        commands = [
-          {brake, if(speed0 > 0, do: V.scale(w0, -a0 / speed0), else: {0.0, 0.0, 0.0}), "brake"},
-          {gap - duration, {0.0, 0.0, 0.0}, "hold"},
-          {accelerate, V.scale(axis, accel), "slew_accelerate"},
-          {cruise, {0.0, 0.0, 0.0}, "slew_cruise"},
-          {accelerate, V.scale(axis, -accel), "slew_decelerate"},
-          {limits.settling_s, {0.0, 0.0, 0.0}, "settle"},
-          {ramp, if(speed1 > 0, do: V.scale(w1, a1 / speed1), else: {0.0, 0.0, 0.0}),
-           "ramp_to_tracking"}
-        ]
-
-        commands =
-          if hold_position == :terminal do
-            [brake, hold | rest] = commands
-            [brake | rest] ++ [hold]
-          else
-            commands
-          end
-
-        {phases, {_, q, w}} =
-          Enum.map_reduce(commands, {0.0, q0, w0}, fn {d, a, kind}, {t, q, w} ->
-            residual = Q.distance_deg(q, q1)
-
-            correction =
-              if hold_position == :terminal and kind == "hold" and V.norm(w) == 0 and
-                   residual <= 1.0e-12, do: residual, else: 0.0
-
-            # Canonicalize an already reached terminal hold to its declared
-            # target, not to identity. This preserves genuine tiny targets while
-            # preventing floating roundoff from creating a later fictitious slew.
-            q = if correction > 0, do: q1, else: q
-
+        phases =
+          for {kind, {t, stop}, q, w, a, correction} <- commands do
             phase = %{
               "kind" => kind,
               "starts_after_s" => t,
-              "ends_after_s" => t + d,
-              "quaternion_wxyz" => Tuple.to_list(q),
-              "angular_velocity_inertial_deg_s" => Tuple.to_list(w),
-              "angular_acceleration_inertial_deg_s2" => Tuple.to_list(a)
+              "ends_after_s" => stop,
+              "quaternion_wxyz" => q,
+              "angular_velocity_inertial_deg_s" => w,
+              "angular_acceleration_inertial_deg_s2" => a
             }
 
-            phase =
-              if correction > 0,
-                do: Map.put(phase, "orientation_roundoff_correction_deg", correction),
-                else: phase
-
-            {nextq, nextw} = advance(q, w, a, d)
-            # Roundoff after a braking phase must not accumulate a fictitious drift during a hold.
-            nextw = if kind in ["brake", "slew_decelerate"], do: {0.0, 0.0, 0.0}, else: nextw
-            {phase, {t + d, nextq, nextw}}
-          end)
+            if correction > 0,
+              do: Map.put(phase, "orientation_roundoff_correction_deg", correction),
+              else: phase
+          end
 
         plan =
           Map.merge(evidence, %{
             "status" => "supported_by_kinematic_model",
             "phases" => phases,
-            "terminal_orientation_residual_deg" => Q.distance_deg(q, q1),
-            "terminal_rate_residual_deg_s" => V.norm(V.subtract(w, w1))
+            "terminal_orientation_residual_deg" => residual,
+            "terminal_rate_residual_deg_s" => rate_error
           })
 
         check_torque(plan, limits)

@@ -361,3 +361,4 @@ fn integrate<'a>(
     ))
 }
 rustler::init!("Elixir.Orbital.Attitude.Native");
+mod slew;
