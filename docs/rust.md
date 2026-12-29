@@ -564,26 +564,26 @@ original Elixir implementation. The synthetic cases stepped 8 or 32 zero
 parameters by one. Every row returned the same 1, 8 or 64 named terms,
 either all floats or alternating integers and floats. Feasibility rejected
 generation indices congruent to 2 modulo 5. Across 24 cases the median
-paired time ratio ranged from 0.767 to 0.971. This includes normalization
+paired time ratio ranged from 0.716 to 0.972. This includes normalization
 and report changes. The three-plan campaign fixture showed no measurable
 end-to-end gain. Times are microseconds per call. Brackets show the 10th
 and 90th percentiles of paired ratios.
 
 | Case | Original median | New median | New / original | BEAM reductions | Process KiB |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 17 × 1 float, feasible | 75.7 | 67.2 | 0.889 [0.877, 0.895] | 5480 → 3824 | 67 → 87 |
-| 17 × 8 float, plain | 188.6 | 170.5 | 0.903 [0.892, 0.912] | 10154 → 5917 | 120 → 87 |
-| 65 × 64 mixed, feasible | 5542.8 | 4246.8 | 0.767 [0.762, 0.776] | 256659 → 121761 | 727 → 449 |
-| Campaign selection | 24861 | 24922 | 1.002 [0.990, 1.010] | 3933188 → 3933149 | 2850 → 2850 |
+| 17 × 1 float, feasible | 75.1 | 67.9 | 0.898 [0.887, 0.916] | 5480 → 3840 | 67 → 139 |
+| 17 × 8 float, plain | 183.2 | 157.2 | 0.857 [0.843, 0.867] | 10154 → 5911 | 120 → 107 |
+| 65 × 64 mixed, feasible | 5504.5 | 4067.3 | 0.737 [0.726, 0.752] | 256624 → 121769 | 727 → 311 |
+| Campaign selection | 24931 | 24955 | 1.000 [0.987, 1.007] | 3930151 → 3930191 | 2850 → 2850 |
 
 Memory samples are task process sizes after each timed loop. Heap sizing
 and collection affect them and they exclude native allocations. At 17 × 1
 float and 65 × 64 mixed, standalone scoring and ranking took 0.57 and
 112.44 µs. Calling both bindings on prepared maps with all rows eligible
-took 3.40 and 255.27 µs. The differences include tuple construction, map
+took 3.47 and 257.87 µs. The differences include tuple construction, map
 traversal, scheduling, conversion and input layout. At the normal scheduler
 limits, 256 terms with 32-byte names and 65 tied rows with 126-byte IDs
-took 181 and 88 µs respectively at the 90th percentile of loop averages,
+took 169 and 83 µs respectively at the 90th percentile of loop averages,
 including input construction. These observations are local to this host.
 
 Revert the LocalSearch switch before removing the adapter and workspace
