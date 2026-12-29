@@ -1,3 +1,4 @@
+portable orbital_attitude 1.91 crates/orbital_attitude_agility
 portable orbital_attitude 1.91 crates/orbital_attitude_control
 portable orbital_attitude 1.91 crates/orbital_attitude_wheel_plant
 portable orbital_estimation 1.91 crates/orbital_estimation_navigation

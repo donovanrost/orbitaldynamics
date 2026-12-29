@@ -49,6 +49,7 @@ defmodule Orbital.Workspace.TestPlan do
   ]
 
   @observation "packages/orbital_bench/native/observation"
+  @agility "crates/orbital_attitude_agility"
   @plant "crates/orbital_attitude_wheel_plant"
   @simulation "crates/orbital_attitude_simulation"
   @control "crates/orbital_attitude_control"
@@ -94,6 +95,8 @@ defmodule Orbital.Workspace.TestPlan do
     {@observation, @shadow, nil},
     {@control, @plant, "dev"},
     {@control, @rotation, nil},
+    {@agility, @rotation, nil},
+    {"packages/orbital_attitude/native/dynamics", @agility, nil},
     {@plant, @rotation, nil},
     {@simulation, @rotation, nil},
     {@observation, @rotation, nil},
@@ -243,7 +246,7 @@ defmodule Orbital.Workspace.TestPlan do
       matches.("examples/attitude_control_consumer") or matches.("examples/astro_consumer") or
         matches.("examples/attitude_simulation_consumer") or matches.("examples/gravity_consumer") or
         matches.("examples/contact_capacity_consumer") or
-        matches.("examples/sgp4_consumer") or
+        matches.("examples/attitude_agility_consumer") or matches.("examples/sgp4_consumer") or
           file in ["tools/test_rust", "tools/check_rust_consumers"] ->
         units_for(units, [:cargo | audit], "external Cargo consumer #{file}")
 

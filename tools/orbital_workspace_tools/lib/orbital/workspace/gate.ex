@@ -125,7 +125,7 @@ defmodule Orbital.Workspace.Gate do
         for {label, cmd, args} <- [
               {"format", "cargo", ~w(fmt --check)},
               {"consumer format", "rustfmt",
-               ~w(--edition 2024 --check examples/attitude_control_consumer/src/main.rs examples/astro_consumer/src/main.rs)},
+               ~w(--edition 2024 --check examples/attitude_agility_consumer/src/main.rs examples/attitude_control_consumer/src/main.rs examples/astro_consumer/src/main.rs)},
               {"clippy", "cargo", ~w(clippy --all-targets --locked --offline -- -D warnings)},
               {"doc", "cargo", ~w(doc --no-deps --locked --offline)}
             ] do

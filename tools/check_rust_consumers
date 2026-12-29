@@ -63,6 +63,12 @@ check_example() (
   actual=$(echo "$tree" | sed 's/ (\*)$//' | sort -u | cut -d' ' -f1 | sort)
   test "$actual" = "$expected"
   "$cargo" run --locked --offline
+  if [ "$name" = attitude_agility_consumer ] && [ "${CHECK_AGILITY_THUMB:-0}" = 1 ]; then
+    for cpu in cortex-m4 cortex-m7; do
+      RUSTFLAGS="-Ctarget-cpu=$cpu -Clink-arg=--entry=_start" "$cargo" build \
+        --release --locked --offline --target thumbv7em-none-eabihf --target-dir "$tmp/$cpu"
+    done
+  fi
 )
 
 for notice in LICENSE.python-sgp4 LICENSE.sidereon; do
@@ -71,6 +77,7 @@ done
 check_example sgp4_consumer orbital_sgp4_model
 if "$sgp4_only"; then exit 0; fi
 
+check_example attitude_agility_consumer orbital_attitude_agility orbital_foundation_rotation
 check_example attitude_control_consumer orbital_attitude_control orbital_foundation_rotation
 check_example astro_consumer orbital_orientation orbital_j2 orbital_trajectory
 check_example gravity_consumer orbital_astro_gravity
