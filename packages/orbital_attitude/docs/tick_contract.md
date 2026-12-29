@@ -16,6 +16,11 @@ Hardware timing and flight suitability remain unproven.
 
 See the [shared arithmetic decision](../../../docs/rust_math_conventions.md) for the raw and validated rotation boundaries.
 
+Rust callers import `Quaternion` and `Vector3` from `orbital_foundation_rotation`.
+Construct estimates and references with raw quaternions. Preparation checks
+both before evaluation. Keep wheel momentum and torque in configuration order
+and packed reference rows as ten scalar words.
+
 Use binary64 SI quantities, radians and a single inertial frame throughout a run.
 Ground uses Earth J2000 or GCRF. An active Hamilton quaternion in scalar-first
 order [w, x, y, z] maps body to inertial by q ⊗ (0, v) ⊗ q*. Both attitudes and

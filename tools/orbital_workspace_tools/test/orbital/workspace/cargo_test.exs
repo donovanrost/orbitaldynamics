@@ -455,6 +455,7 @@ defmodule Orbital.Workspace.CargoTest do
     end
 
     assert direct.("packages/orbital_sgp4/native/sgp4/src/lib.rs") == [:orbital_sgp4]
+
     for notice <- ["LICENSE.python-sgp4", "LICENSE.sidereon"] do
       assert direct.("packages/orbital_sgp4/native/sgp4/#{notice}") == [:cargo, :orbital_sgp4]
     end

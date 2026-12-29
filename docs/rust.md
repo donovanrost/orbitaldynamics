@@ -3,7 +3,7 @@
 See the [portable vector and rotation decision](rust_math_conventions.md) before sharing attitude arithmetic.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains five portable libraries, six host libraries and a bench
+contains six portable libraries, six host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -46,11 +46,12 @@ a full commit ID available from that repository.
 
 ```toml
 [dependencies]
+orbital_foundation_rotation = { git = "<repository URL>", rev = "<commit>" }
 orbital_attitude_control = { git = "<repository URL>", rev = "<commit>" }
 ```
 
 [Cargo finds the package by name](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-dependencies-from-git-repositories)
-in the checkout. The controller has no runtime dependencies. Its
+in the checkout. The controller depends only on the portable rotation library. Its
 [development dependency](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#development-dependencies)
 on the wheel simulator stays with its tests. Try the [one-wheel example](../examples/attitude_control_consumer/src/main.rs)
 as your `src/main.rs`. It checks the first sample of the [rating fixture](../packages/orbital_attitude/test/fixtures/dynamics_baseline/rated.json)
@@ -116,15 +117,19 @@ order-two terms against derivatives of a Cartesian potential.
   ensure the words represent the intended field.
 
 For [host attitude simulation](../examples/attitude_simulation_consumer/src/main.rs),
-add one dependency to a separate Cargo project using Rust 1.91 or later.
+use these dependencies in a separate Cargo project with Rust 1.91 or later.
 
 ```toml
 [dependencies]
+orbital_foundation_rotation = { git = "<repository URL>", rev = "<commit>" }
+orbital_attitude_control = { git = "<repository URL>", rev = "<commit>" }
+orbital_attitude_wheel_plant = { git = "<repository URL>", rev = "<commit>" }
 orbital_attitude_simulation = { git = "<repository URL>", rev = "<commit>" }
 ```
 
 Copy the example into `src/main.rs` and run `cargo run --locked --offline`
-after provisioning the checkout and lock. It checks a biased passive arc,
+after provisioning the checkout and lock. It exchanges the same `Quaternion` and `Vector3` values across the controller,
+wheel plant and simulator for a stationary hold. It also checks a biased passive arc,
 a clipped wheel command with a short final hold and ideal tracking.
 The host simulator requires no Erlang installation.
 
@@ -187,7 +192,7 @@ Erlang, Rustler, a registry cache or a remote push.
 
 ## Crate inventory
 
-The first eleven rows link to reusable library entry points under `crates/`.
+The first twelve rows link to reusable library entry points under `crates/`.
 All other directories are relative to `packages/orbital_<owner>/native/` except
 `dev/` paths, relative to the package. Local dependencies use short names.
 Rust versions are declared minima. A dash means none declared.
@@ -196,20 +201,21 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 
 | Owner | Directory | Class or build | Rust | Profile | Local dependencies |
 | --- | --- | --- | --- | --- | --- |
+| foundation | [orbital_foundation_rotation](../crates/orbital_foundation_rotation/src/lib.rs) | Portable | 1.91 | default | — |
 | foundation | [orbital_foundation_estimate_tag](../crates/orbital_foundation_estimate_tag/src/lib.rs) | Portable | 1.91 | default | — |
 | resources | [orbital_resources_shadow_observation](../crates/orbital_resources_shadow_observation/src/lib.rs) | Portable | 1.91 | default (test opt-level 2) | foundation/estimate_tag |
 | estimation | [orbital_estimation_navigation](../crates/orbital_estimation_navigation/src/lib.rs) | Portable | 1.91 | default | foundation/estimate_tag |
-| attitude | [orbital_attitude_wheel_plant](../crates/orbital_attitude_wheel_plant/src/lib.rs) | Portable | 1.91 | default | — |
-| attitude | [orbital_attitude_control](../crates/orbital_attitude_control/src/lib.rs) | Portable | 1.91 | default | wheel_plant (dev) |
+| attitude | [orbital_attitude_wheel_plant](../crates/orbital_attitude_wheel_plant/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
+| attitude | [orbital_attitude_control](../crates/orbital_attitude_control/src/lib.rs) | Portable | 1.91 | default | wheel_plant (dev), foundation/rotation |
 | astro | [orbital_orientation](../crates/orbital_orientation/src/lib.rs) | Host | 1.86 | default | — |
 | astro | [orbital_j2](../crates/orbital_j2/src/lib.rs) | Host | 1.91 | default | — |
 | astro | [orbital_trajectory](../crates/orbital_trajectory/src/lib.rs) | Host | 1.91 | default | orientation, j2 |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
-| attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | control, astro/trajectory |
+| attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | control, astro/trajectory, foundation/rotation |
 | sgp4 | [orbital_sgp4_model](../crates/orbital_sgp4_model/src/lib.rs) | Host | 1.86 | default | — |
-| bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation |
-| attitude | control_target | Harness | — | target | control (build and runtime) |
-| attitude | dynamics | Mix | 1.91 | thin | simulation |
+| bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
+| attitude | control_target | Harness | — | target | control, foundation/rotation (build and runtime) |
+| attitude | dynamics | Mix | 1.91 | thin | simulation, foundation/rotation |
 | astro | earth_orientation | Mix | 1.86 | thin | orientation |
 | astro | trajectory_nif | Rustler library | 1.91 | default | trajectory |
 | astro | gravity_field | Optional | 1.91 | default | astro_gravity |
@@ -262,6 +268,9 @@ estimation and resources without expanding all of foundation. Root Cargo
 files select all entry points. External replay inputs retain their supplying
 package. Naming any member owner, including foundation, selects Cargo and
 the usual Mix closure. Arguments after `--` go only to Mix.
+A rotation edit reaches control, the wheel plant, simulation, the observation
+harness and both attitude adapters. It selects attitude and bench without
+expanding unrelated foundation consumers.
 An orientation or J2 edit follows trajectory to dynamics, coverage, platform
 and illumination, as well as the direct Astro callers. A trajectory_nif
 edit reaches platform and illumination without selecting Cargo. Both root
@@ -301,7 +310,7 @@ and local fixtures and require a correctly rounded host square root.
 The [observation experiment](../packages/orbital_bench/dev/observation.md) belongs
 in dev-only bench. Its existing Mix closure reaches attitude, estimation and
 foundation directly and resources through studies. Estimation study cannot
-reach attitude. All five portable paths end in lower packages.
+reach attitude. All six portable paths end in lower packages.
 The host recorder and controller tests use the four-wheel plant. Its fixed arrays and
 caller-supplied square root require no allocator. Plant edits select the full
 portable tests and both attitude and bench through the entry points. The no_std
@@ -314,7 +323,7 @@ The audit compares Cargo metadata for every dependency kind and target
 against the reviewed members and directed path pairs, including paths
 between excluded callers and into members. Each cross-package path must satisfy
 both the registry and Mix reachability. Declare each dependency kind separately, including
-both target edges to control. Reject cycles and stale entries. Members may
+the build and runtime edges to control and rotation. Reject cycles and stale entries. Members may
 depend only on other members via reviewed unconditional paths without features.
 The controller uses the wheel plant only as a development dependency. A change
 to a normal dependency requires separate review. Registry, Git, Rustler,

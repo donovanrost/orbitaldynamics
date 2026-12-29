@@ -1,10 +1,11 @@
 # Portable vectors and attitude rotations
 
-**Decision before extraction.** Use three distinct, fixed-size types in a small
+**Arithmetic contract.** Use three distinct, fixed-size types in a small
 portable foundation library. Share the arithmetic below where the operation order
 matches. Callers retain their frame, validation, sign and failure policies.
-The proposed API is unimplemented. The tests and measurements here exercise the
-existing arrays on the production sources at `a505d453a`.
+The [portable library](../crates/orbital_foundation_rotation/src/lib.rs) implements
+this contract. The historical cost tables below describe array-based sources
+at `a505d453a`.
 
 ## Reading a rotation
 
@@ -41,19 +42,27 @@ of an all-negative-zero sum like the explicit three-term expression on this
 profile. Retain existing reductions, including the estimator's generic dot
 and accumulator seeds. This observation gives no license to reorder sums.
 
-## Proposed interface and ownership
+## Shared interface and ownership
 
-Array aliases cost nothing and fit packed data, but today the compiler accepts
-swapping `Plant.q` and `Plant.h`. Transparent wrappers keep array storage and
-make that mistake visible. Use copyable values and explicit array conversion
+The compiler rejects swapping `Plant.q` and `Plant.h`. Transparent wrappers
+keep array storage. Use copyable values and explicit array conversion
 at boundaries. Transparency of a field gives no wire guarantee for its parent.
 
-| Proposed type | Operations |
+| Type | Operations |
 | --- | --- |
-| `#[repr(transparent)] pub struct Vector3(pub [f64; 3])` | Add, Sub, scale(f64), dot, cross |
+| `#[repr(transparent)] pub struct Vector3(pub [f64; 3])` | ZERO, Add, Sub, scale(f64), dot, cross, rotation_term(w, v) |
 | `#[repr(transparent)] pub struct Quaternion(pub [f64; 4])` | Component access, product(rhs) → Quaternion, conjugate, leading_negative() → bool, normalize_with(sqrt) → (Quaternion, f64) |
 | `#[repr(transparent)] pub struct UnitQuaternion(Quaternion)` | Private field, checked(Quaternion) → Option<Self>, conjugate → Self, rotate(Vector3) → Vector3, quaternion() → Quaternion by value |
 
+- `u.rotation_term(w, v)` computes the polynomial `(c*w + u×c)*2` above.
+  It has no unit assumption. Only the checked type has a public rotation
+  method. Control adds the term to v using the immutable estimate already
+  checked by prepare. This avoids storing a second quaternion or repeating
+  validation in evaluate. Simulation uses the same arithmetic after stage
+  projection. A second check could change the first error, for example by
+  rejecting a stage before orbit or solar geometry is examined. Even finite
+  components can overflow the squared norm and divide down to zeros.
+  Preserve raw stage exceptions and the existing solver and output checks.
 - Check finite components and **|Σq² − 1| ≤ 2 × 10⁻¹²**, preserving every bit.
   No tolerance argument, unchecked constructor or mutable component view.
   Keep stricter domain checks. Two admitted operands with defects near the
@@ -71,7 +80,7 @@ at boundaries. Transparency of a field gives no wire guarantee for its parent.
   exponential maps and interpolation local. Try inline hints for tiny hot
   operations and measure them in the consuming profiles.
 
-Propose `crates/orbital_foundation_rotation`, edition 2024, Rust 1.91, unconditional
+Use `crates/orbital_foundation_rotation`, edition 2024, Rust 1.91, unconditional
 `no_std`, no allocation, build script, features or dependencies. The
 [foundation layer](../packages/orbital_foundation/layers.exs) already owns math
 and [Quaternion](../packages/orbital_foundation/lib/orbital/foundation/quaternion.ex).
@@ -81,7 +90,7 @@ The [attitude layer](../packages/orbital_attitude/layers.exs) sits below dynamic
 An attitude owner would require an upward dependency for an astro user.
 Add no Mix edge. Keep existing floors, including Rust 1.86 for orientation.
 
-At migration add normal path edges from control, wheel plant, host simulation,
+Use normal path edges from control, wheel plant, host simulation,
 the observation harness and the dynamics adapter for matching pointing math.
 Keep the control → plant edge dev-only. Register the portable member, edge kinds,
 external inputs, affected-selection tests and consumer trees under the
@@ -90,9 +99,9 @@ target and example locks as applicable. Exercise a downstream Cargo caller
 passing the same values through all three attitude libraries. Keep Rustler in
 the on-demand package adapter. No host dependency may reach portable code.
 
-### Compile-time checks at migration
+### Compile-time checks
 
-Add external rustdoc `compile_fail` examples with compiling twins. Bind the
+Run external rustdoc `compile_fail` examples with compiling twins. Bind the
 valid and invalid values in the same prelude and switch one identifier or
 field access. Check failures individually for the intended reason. Keep the
 plant example in the plant crate to avoid a reverse dependency.
@@ -115,11 +124,11 @@ boundaries even when the implementation of a primitive moves.
 
 | Site | Matching arithmetic | Local meaning and policy |
 | --- | --- | --- |
-| [Control](../crates/orbital_attitude_control/src/) `lib.rs`, `config.rs` | Vector and quaternion aliases, axis dot, cross, squared norms | Keep raw Estimate and Reference until prepare. ReferenceRow stays ten doubles, q then inertial spatial rate and acceleration in rad/s and rad/s². Body rates are body-relative-to-inertial in body axes, rad/s. Config checks body axes with the same squared tolerance, retains rows, inertia in kg m², conditioning and allocation checks. Axis(i), EstimateAttitude and ReferenceAttitude remain distinct. |
+| [Control](../crates/orbital_attitude_control/src/) `lib.rs`, `config.rs` | Vector and quaternion values, axis dot, cross, squared norms | Keep raw Estimate and Reference until prepare. ReferenceRow stays ten doubles, q then inertial spatial rate and acceleration in rad/s and rad/s². Body rates are body-relative-to-inertial in body axes, rad/s. Config checks body axes with the same squared tolerance, retains rows, inertia in kg m², conditioning and allocation checks. Axis(i), EstimateAttitude and ReferenceAttitude remain distinct. |
 | Control `evaluate.rs` | Add, subtract, scale, cross, dot, conjugate, Hamilton product, cross-form rotations | Rotate both spatial derivatives into current body axes. Error is estimate* × reference in quaternion order. Choose the first nonzero component positive. Report negated, half_turn for either scalar zero, absolute scalar and signed vector. Keep rate subtraction, finite errors, torque ordering, staged publication and terminal observation. Reuse validation without growing Prepared. |
 | Control `estimator.rs`, `estimator/math.rs` | Checked measurement, leading sign, product and division | Fuse rejects malformed norms before age checks and canonicalizes admitted measurements. Innovation uses conjugate(prior) times measurement and flips twice the vector only for scalar < 0. At zero the vector can stay negative. Right injection uses a one-second step, squared angle ≤ 0.0625, local series and Sqrt. Preserve gating, covariance, replay, restart and numerical failure. |
-| [Wheel plant](../crates/orbital_attitude_wheel_plant/src/plant.rs) | Raw product, gyro cross, normalized components | Vector and Quaternion are arrays. Wheels is four ordered scalars, h in N m s or torques in N m, never spatial. Project axes in wheel order. RK4 uses q × (0,ω) then scales by ½, passes raw stages to load and projects after each substep. Finite in-range initial state is a caller precondition. |
-| [Simulation](../crates/orbital_attitude_simulation/src/) `math.rs`, `plan.rs` | Replace borrowed trajectory V and dot, local Q, vector operations, conjugate, product, cross rotation and division | Keep M as three rows, slice decoding local. Initial attitude uses the inclusive squared check, invalid input on failure. Plate normals use absolute **norm** error ≤ 10⁻¹⁰. Keep trajectory for `forces.rs` solar geometry. Its reexported orientation matrix rotate is separate from simulation's quaternion rotate. |
+| [Wheel plant](../crates/orbital_attitude_wheel_plant/src/plant.rs) | Raw product, gyro cross, normalized components | Vector3 and Quaternion wrap arrays. Wheels is four ordered scalars, h in N m s or torques in N m, never spatial. Project axes in wheel order. RK4 uses q × (0,ω) then scales by ½, passes raw stages to load and projects after each substep. Finite in-range initial state is a caller precondition. |
+| [Simulation](../crates/orbital_attitude_simulation/src/) `math.rs`, `plan.rs` | Shared vector operations, conjugate, product, cross rotation and division | Keep M as three rows, slice decoding local. Initial attitude uses the inclusive squared check, invalid input on failure. Plate normals use absolute **norm** error ≤ 10⁻¹⁰. Keep trajectory for `forces.rs` solar geometry. Its reexported orientation matrix rotate is separate from simulation's quaternion rotate. |
 | Simulation `simulation.rs`, `step.rs`, `forces.rs`, `control.rs` | Same primitives | Dormand–Prince uses raw q for derivatives. Normalize for external stage torque and inertial impulse, skip both rotations on the unforced path. Project accepted steps and dense samples, retain pre-projection defect and derivative rescaling. Keep typed numerical failures, never unwrap invalid rotations. Reject nonincreasing epochs, consecutive signed dot < 10⁻¹² or interval times max endpoint speed ≥ π. Preserve output signs. Spatial rates and tracking diagnostics use degrees/s and degrees. Angle is 2 atan2(norm(vector), absolute scalar). |
 | [Dynamics](../packages/orbital_attitude/native/dynamics/src/) `math.rs`, `pointing.rs`, `lib.rs` | Local V, Q, vector helpers, product and division | resolve projects directions, rejects singular roll below 10⁻⁸, converts axes via trace/diagonal branches with division, normalizes again after right mounting and returns degree derivatives. Keep tuple conversions and native-endian binary rows. Bad setup/reference maps to invalid_input, invalid propagated estimate to numerical_range, grid and ambiguity errors stay separate. |
 
@@ -136,7 +145,7 @@ estimates in observation replay and keep truth confined to plant and scoring.
 ### Other consumers and independent references
 
 - In [observation](../packages/orbital_bench/native/observation/src/),
-  `guidance.rs` duplicates add, scale, dot, cross and Hamilton product. A
+  `guidance.rs` adapts array inputs for shared add, scale, dot, cross and Hamilton product. A
   spatial phase increment multiplies on the left. Nadir axes multiply the
   mount on the right. Keep the ≤ 10⁻¹² squared defect check, phase join
   limits (5 × 10⁻¹¹ relative vector norm and 10⁻¹² rate difference),
@@ -146,7 +155,7 @@ estimates in observation replay and keep truth confined to plant and scoring.
 - `verification.rs` accepts squared defect **< 10⁻¹⁰**, conjugates and
   flips principal signs only for w < 0. Keep these values raw. This file,
   `crosscheck.rs` (Reading is an attitude), `candidate.rs` (correction),
-  `record.rs` (noise), `study.rs` and `experiment/verified.rs` use plant
+  `record.rs` (noise), `study.rs` and `experiment/verified.rs` use shared
   arithmetic directly or through helpers. Their measurement comparisons
   are **not independent quaternion references**. Keep wheel feedback,
   impulse, requests and gains in `lib.rs`, `monitor.rs`, `tracking.rs`,
@@ -156,11 +165,11 @@ estimates in observation replay and keep truth confined to plant and scoring.
   `environment.rs`, distinguish attitude, bias perturbations and stage
   rotations from ordered wheel loads and history. Keep scoring local.
 - In [closed-loop tests](../crates/orbital_attitude_control/tests/closed_loop/sim/),
-  `plant.rs` wraps plant unit and product but constructs analytic axis turns.
+  `plant.rs` wraps raw normalization and product but constructs analytic axis turns.
   `mod.rs` synthesizes sensor noise, `study.rs` tests left/right prediction,
   `determination/{mod,checks,consistency}.rs` synthesize errors or evaluate
   residuals, and `score.rs` uses conjugation, sign-free angle and sandwich
-  momentum. They inherit plant products. Capacity's allocation identity
+  momentum. They use shared products. Capacity's allocation identity
   and scalar iterator products are separate. Retain analytic axial stop
   and coast, conservation and [ground torque checks](../packages/orbital_attitude/test/dynamics_oracle_test.exs).
 - Keep the [guidance oracle](../packages/orbital_bench/native/observation/tests/guidance/oracle.rs)
@@ -170,7 +179,8 @@ estimates in observation replay and keep truth confined to plant and scoring.
   compute expected answers with the new library.
 - [Control example](../examples/attitude_control_consumer/src/main.rs) checks
   a rated sample. [Simulation example](../examples/attitude_simulation_consumer/src/main.rs)
-  checks spin and tracking. The [target](../packages/orbital_attitude/native/control_target/)
+  passes the same attitude and body rate through control, plant and simulation,
+  then checks spin and tracking. The [target](../packages/orbital_attitude/native/control_target/)
   links control at build time for fixture generation and runtime for replay.
   Generated expectations are regression checks. Separate the host generator
   from both Thumb images and retain the independent checks above.
@@ -361,3 +371,27 @@ On a failed gate, retain the first differing input and outputs, fix and
 repeat or revert the migration with its edges, locks, inventory and adapters.
 Rebuild the NIF, restart matching workers and replay the frozen ground and
 target cases. Keep the old verified path until inconclusive gates are resolved.
+
+## Migration measurements
+
+On the same M1 Pro and Rust 1.100.0 release profile, the first migration
+put prepare out of line in both paths of the recorded replay loop. The
+caller copied the prepared value before evaluation. A borrowed predicate
+around the checked constructor restored the original placement, with one
+evaluation call and no prepare call in the loop. The layout remained 168
+bytes. Both builds used the same input tapes.
+
+In ten alternating fresh process pairs with equal-length executable paths
+and a shared working directory, median reference and candidate times in
+ns/sample were 49.53 and 42.80 for the tie, 94.40 and 84.37 for acquisition,
+and 24.61 and 23.66 for reversal. Every ratio was within 1.05. Reference
+CV was 0.41%, 2.68% and 8.93% respectively. Six reversal processes clustered
+near 24.5 ns and four near 29.1 ns. **Acquisition and reversal remain
+inconclusive** under the 2.5% rule. Retain the reference until resolved.
+
+The two probes used 10,978 and 23,170 bytes of text. The generated replay
+tape was byte-identical. Direct and incremental stack peaks were unchanged.
+With only type conversions the fault harness used 24 additional bytes on
+both builds. Checking bad fields individually and reusing the wheel array
+for skew rejection reduced painted totals to 4,624 and 5,108 bytes, including
+the harness. These are emulator observations only.
