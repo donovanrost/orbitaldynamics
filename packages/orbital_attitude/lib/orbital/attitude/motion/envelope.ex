@@ -1,11 +1,10 @@
 defmodule Orbital.Attitude.Motion.Envelope do
   @moduledoc "Wheel speed and torque bounds for fixed-axis phases with stored angular momentum."
-  alias Orbital.Attitude.Motion.{Agility, Inertia, Momentum}
+  alias Orbital.Attitude.Motion.{Agility, Momentum}
   alias Orbital.Foundation.Quaternion, as: Q
   alias Orbital.Foundation.Vector3, as: V
   @rad :math.pi() / 180
   @zero {0, 0, 0}
-  @circle 2 * :math.pi()
 
   def bind(m, p, dest) do
     gap = dest["epoch_s"] - p["epoch_s"]
@@ -46,11 +45,48 @@ defmodule Orbital.Attitude.Motion.Envelope do
     if directional?(m) do
       directional_phase(m, e, size, kind, Agility.limits_for_axis(m, e, v, a))
     else
-      {rate, acc, vb, ab, margins} =
-        solve(m, Q.rotate(Q.inverse(q), m.l), e, size * @rad, v * @rad, a * @rad, kind)
-
-      phase_evidence(e, rate, acc, vb, ab, margins)
+      item = request(kind, Q.rotate(Q.inverse(q), m.l), e, size, v, a)
+      [result] = evaluate(m, [item])
+      stored_phase(m, e, resolve(result))
     end
+  end
+
+  # Convert declared integers where they first enter floating arithmetic.
+  # The native float decoder only accepts integers through signed 64 bits.
+  @doc false
+  def request(kind, h, e, size, v, a), do: {kind, h, e, size * 1.0, v * 1.0, a * 1.0}
+
+  @doc false
+  def evaluate(m, items) do
+    h = m.hardware
+
+    hardware =
+      {h.inertia, h.allocator, Tuple.to_list(h.capacity), Tuple.to_list(m.null),
+       1 - m.momentum_headroom_fraction, m.radius}
+
+    if match?([_], items) and elem(h.allocator, 0) != :minimax and tuple_size(h.capacity) <= 8 do
+      Orbital.Attitude.Native.envelope_single(hardware, m.motors, m.by_wheel, items)
+    else
+      Orbital.Attitude.Native.envelope_limits(hardware, m.motors, m.by_wheel, items)
+    end
+  end
+
+  @doc false
+  def resolve(:arithmetic_error), do: raise(ArithmeticError)
+  def resolve(reason) when is_atom(reason), do: fail(Atom.to_string(reason))
+  def resolve(result), do: result
+
+  @doc false
+  def stored_phase(m, e, {rate, acc, vb, ab, margins}) do
+    rate_binding =
+      case vb do
+        0 -> "declared_rate_cap"
+        :minimax -> "momentum_facet"
+        i when is_integer(i) -> elem(Enum.at(m.caps, i - 1), 3)
+        label -> label
+      end
+
+    phase_evidence(e, rate, acc, rate_binding, ab, margins)
   end
 
   @doc false
@@ -80,202 +116,6 @@ defmodule Orbital.Attitude.Motion.Envelope do
      }}
   end
 
-  defp solve(m, h, e, size, v, a, kind) do
-    j = Inertia.mul(m.hardware.inertia, e)
-    parallel = V.scale(e, V.dot(e, h))
-    arc = {parallel, V.subtract(h, parallel), V.cross(h, e)}
-    angle = if kind == :slew, do: size, else: @circle
-    lines = torques(m, j, arc, angle)
-
-    {rate, acc, vb, ab, boxes} =
-      if kind == :slew do
-        boxes = boxes(m, j, arc, size)
-        {limit, vb} = speed(boxes, v)
-        {rate, acc, vb, ab} = optimum(lines, size, limit, a, vb)
-        {rate, acc, vb, ab, boxes}
-      else
-        if size > v, do: fail("endpoint_rate_exceeds_limit")
-        {acc, ab} = acceleration(lines, size, a)
-        if acc <= 0, do: fail()
-        angle = size * size / (2 * acc)
-        arc = if kind == :ramp, do: put_elem(arc, 2, V.scale(elem(arc, 2), -1)), else: arc
-        boxes = boxes(m, j, arc, angle, false)
-        {limit, vb} = speed(boxes, v)
-        if size > limit + 1.0e-14, do: fail()
-        {limit, acc, vb, ab, boxes}
-      end
-
-    peak = if kind == :slew, do: min(rate, :math.sqrt(size * acc)), else: size
-    margins = margins(m, boxes, lines, peak, acc)
-    {rate / @rad, acc / @rad, vb, ab, margins}
-  end
-
-  # Projection of Rot(e,-theta) H is a + b cos(theta) + c sin(theta).
-  defp extrema(b, c, angle) do
-    radius = :math.sqrt(b * b + c * c)
-
-    if angle >= @circle do
-      {-radius, radius}
-    else
-      last = b * :math.cos(angle) + c * :math.sin(angle)
-      t = :math.atan2(c, b)
-      high = if t < 0, do: t + @circle, else: t
-      low = t + :math.pi()
-
-      {if(low <= angle or t == :math.pi(), do: -radius, else: min(b, last)),
-       if(high <= angle, do: radius, else: max(b, last))}
-    end
-  end
-
-  defp boxes(m, j, {p, b, c}, angle, rest \\ true) do
-    rows =
-      case m.hardware.allocator do
-        {:minimax, fan} ->
-          for {g, _} <- fan, do: {g, 0, 1 - m.momentum_headroom_fraction, "momentum_facet"}
-
-        {_, rows} ->
-          for {r, i} <- Enum.with_index(rows),
-              do: {r, elem(m.null, i), cap(m, i), elem(Enum.at(m.caps, i), 3)}
-      end
-
-    for {r, bias, limit, name} <- rows do
-      x = V.dot(r, b)
-      y = V.dot(r, c)
-      offset = bias + V.dot(r, p)
-      {lo, hi} = extrema(x, y, angle)
-      delta = V.norm(r) * m.radius
-
-      if rest != :fixed and m.radius == 0 and
-           max(
-             if(rest, do: abs(offset + x), else: 0),
-             abs(offset + x * :math.cos(angle) + y * :math.sin(angle))
-           ) > limit + 1.0e-12,
-         do: fail("endpoint_momentum_exceeds_capacity")
-
-      {offset + lo - delta, offset + hi + delta, V.dot(r, j), limit, name}
-    end
-  end
-
-  defp speed(boxes, v) do
-    Enum.reduce(boxes, {v, "declared_rate_cap"}, fn {lo, hi, c, limit, name}, {best, _} = prev ->
-      if lo < -limit - 1.0e-12 or hi > limit + 1.0e-12, do: fail()
-      room = if c > 0, do: limit + lo, else: limit - hi
-      if abs(c) * best > max(room, 0), do: {max(room, 0) / abs(c), name}, else: prev
-    end)
-  end
-
-  defp torques(m, j, {_, b, c}, angle) do
-    sin = :math.sin(angle)
-    cos = :math.cos(angle)
-
-    for {r, norm, u, name} <- m.motors do
-      x = V.dot(r, c)
-      y = -V.dot(r, b)
-      # |cos| has period pi. On a shorter arc, a stationary point
-      # occurs exactly when the endpoint derivative changes sign.
-      gyro =
-        if angle >= :math.pi() or y * (y * cos - x * sin) <= 0,
-          do: :math.sqrt(x * x + y * y),
-          else: max(abs(x), abs(x * cos + y * sin))
-
-      {abs(V.dot(r, j)), gyro + norm * m.radius, u, name}
-    end
-  end
-
-  defp margins(m, boxes, torques, v, a) do
-    momentum =
-      for {lo, hi, c, cap, _} <- boxes do
-        cap - max(hi + max(-c * v, 0), -lo + max(c * v, 0))
-      end
-
-    momentum =
-      case m.hardware.allocator do
-        {:minimax, _} -> Enum.map(Tuple.to_list(m.hardware.capacity), &(&1 * Enum.min(momentum)))
-        _ -> momentum
-      end
-
-    loads = List.to_tuple(for {c, g, _, _} <- torques, do: c * a + g * v)
-
-    Enum.zip_with(momentum, m.by_wheel, fn h, rs ->
-      {h, Enum.min(for {i, u} <- rs, do: u - elem(loads, i))}
-    end)
-  end
-
-  defp acceleration(lines, v, a) do
-    Enum.reduce(lines, {a, "declared_accel_cap"}, fn {c, g, u, name}, {best, _} = prev ->
-      rem = u - g * v
-
-      cond do
-        c == 0 and rem < -1.0e-14 -> {-1.0, name}
-        c > 0 and rem < c * best -> {rem / c, name}
-        true -> prev
-      end
-    end)
-  end
-
-  # The upper boundary is the lower envelope of a = alpha - beta*v.
-  # Each smooth piece has one stationary point. Include all corners and
-  # the triangular boundary v^2 = angle*a, rationalized near zero.
-  defp optimum(lines, angle, v, a, vb) do
-    {limit, vb} =
-      Enum.reduce(lines, {v, vb}, fn {c, g, u, name}, {best, _} = prev ->
-        if c == 0 and g * best > u and g > 0, do: {u / g, name}, else: prev
-      end)
-
-    if limit <= 0, do: fail()
-
-    {a0, _} = acceleration(lines, 0, a)
-    if a0 <= 0, do: fail()
-
-    edges = [
-      {0.0, a, "declared_accel_cap"}
-      | for({c, g, u, name} <- lines, c > 0, c * a0 + g * limit >= u, do: {g / c, u / c, name})
-    ]
-
-    # Sorted by increasing slope magnitude. Each edge joins the hull
-    # once and can be removed once. Only active intersections matter.
-    hull = edges |> Enum.sort() |> Enum.reduce([], &push/2)
-    root = :math.sqrt(angle)
-
-    candidates =
-      for {beta, alpha, name, start} <- hull, alpha > 0, start <= limit, reduce: [{limit, vb}] do
-        acc ->
-          d = beta * root
-          triangle = 2 * root * alpha / (:math.sqrt(d * d + 4 * alpha) + d)
-          stationary = root * alpha / (:math.sqrt(alpha) + d)
-          [{start, name}, {triangle, name}, {stationary, name} | acc]
-      end
-
-    best =
-      Enum.reduce(candidates, nil, fn {speed, why}, best ->
-        if speed > 0 and speed <= limit do
-          {acc, ab} = acceleration(lines, speed, a)
-
-          if acc > 0 do
-            peak = min(speed, :math.sqrt(angle * acc))
-            time = angle / peak + peak / acc
-            if is_nil(best) or time < elem(best, 0), do: {time, speed, acc, why, ab}, else: best
-          else
-            best
-          end
-        else
-          best
-        end
-      end)
-
-    if is_nil(best), do: fail()
-    {_, rate, acc, vb, ab} = best
-    {rate, acc, vb, ab}
-  end
-
-  defp push({b, a, name}, []), do: [{b, a, name, 0.0}]
-  defp push({b, _, _}, [{b, _, _, _} | _] = stack), do: stack
-
-  defp push({b, a, name} = line, [{s, h, _, start} | tail] = stack) do
-    x = (a - h) / (b - s)
-    if x <= start, do: push(line, tail), else: [{b, a, name, x} | stack]
-  end
-
   # Saved phases are commands, not new sizing decisions. Diagnose their
   # envelope without changing or rejecting them. Resource replay checks the
   # actual sampled path even when the conservative box extends past a cap.
@@ -294,17 +134,15 @@ defmodule Orbital.Attitude.Motion.Envelope do
         axis = if V.norm(w) > V.norm(last), do: w, else: last
         e = if v > 0, do: Q.rotate(Q.inverse(q), V.scale(axis, 1 / v)), else: {1, 0, 0}
         h = Q.rotate(Q.inverse(q), l)
-        parallel = V.scale(e, V.dot(h, e))
-        arc = {parallel, V.subtract(h, parallel), V.cross(h, e)}
-        theta = (V.norm(w) + V.norm(last)) * dt * @rad / 2
-        j = Inertia.mul(model.hardware.inertia, e)
-        boxes = boxes(m, j, arc, theta, :fixed)
-        lines = torques(m, j, arc, theta)
-        ms = margins(m, boxes, lines, v * @rad, V.norm(a) * @rad)
-        {%{"kind" => p["kind"], "peak_rate_deg_s" => v, "acceleration_deg_s2" => V.norm(a)}, ms}
+        angle = (V.norm(w) + V.norm(last)) * dt / 2
+        accel = V.norm(a)
+
+        {%{"kind" => p["kind"], "peak_rate_deg_s" => v, "acceleration_deg_s2" => accel},
+         {:fixed, h, e, angle, v, accel}}
       end
 
-    {commands, ms} = Enum.unzip(phases)
+    {commands, items} = Enum.unzip(phases)
+    ms = Enum.map(evaluate(m, items), &elem(resolve(&1), 4))
 
     Map.merge(minimum_margins(ms), %{
       "fixed_commands" => commands,

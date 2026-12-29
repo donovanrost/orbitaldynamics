@@ -1,7 +1,7 @@
 defmodule Orbital.Attitude.AgilityWorkersTest do
   use ExUnit.Case, async: false
   @moduletag :integration
-  alias Orbital.Attitude.{AgilityCases, AgilityWorker}
+  alias Orbital.Attitude.{AgilityCases, AgilityWorker, EnvelopeCases, Motion}
 
   test "ordered local and two-worker batches, incompatible build and explicit retry" do
     started = not Node.alive?()
@@ -14,10 +14,23 @@ defmodule Orbital.Attitude.AgilityWorkersTest do
 
     with_peer(fn first ->
       with_peer(fn second ->
+        stored = EnvelopeCases.model(:triad, {0, 0, 1.0e-5})
+        model = Map.put(stored, :radius, 1.0e-5 * 150)
+        expected = EnvelopeCases.standalone(model)
+
+        for worker <- [first, second] do
+          assert :erpc.call(worker, EnvelopeCases, :standalone, [model], 10_000) === expected
+        end
+
+        over = Motion.Agility.new(%{stored.hardware | initial: {0.19, 0, 0}})
+
         jobs = [
           {0, AgilityCases.model(:triad), 150},
           {1, AgilityCases.model(:minimax), 30},
-          {2, AgilityCases.model(:pinv, 0.01), 150}
+          {2, AgilityCases.model(:pinv, 0.01), 150},
+          {3, stored, 150},
+          {4, EnvelopeCases.model(:minimax, {0, 0, 1.0e-5}), 30},
+          {5, over, 150}
         ]
 
         build = AgilityWorker.identity()
@@ -33,24 +46,34 @@ defmodule Orbital.Attitude.AgilityWorkersTest do
                     ^declared
                   ], {:ok, _}},
                  {1, _, {:infeasible, %{"reason" => "no_detour_within_window"}}},
-                 {2, _, {:ok, _}}
+                 {2, _, {:ok, _}},
+                 {3, _, {:ok, %{"keep_out" => %{"status" => "detoured"}}}},
+                 {4, _, {:infeasible, %{"reason" => "no_detour_within_window"}}},
+                 {5, _, {:infeasible, %{"reason" => "endpoint_momentum_exceeds_capacity"}}}
                ] = local
 
         deg = 180 / :math.pi()
         assert rate == deg * (0.2 * 0.9) / 4
         assert acc == deg * 0.1 * 0.8 / 4
-        [a, b, c] = jobs
+        [a, b, c, d, e, f] = jobs
 
         refs =
-          for {worker, job} <- [{first, c}, {second, b}, {first, a}],
+          for {worker, job} <- [
+                {first, f},
+                {second, e},
+                {first, d},
+                {second, c},
+                {first, b},
+                {second, a}
+              ],
               do: :erpc.send_request(worker, AgilityWorker, :run, [job, build])
 
         assert Enum.sort(Enum.map(refs, &:erpc.receive_response(&1, 10_000))) === local
 
-        assert catch_error(:erpc.call(first, AgilityWorker, :run, [b, :wrong_build], 10_000))
+        assert catch_error(:erpc.call(first, AgilityWorker, :run, [d, :wrong_build], 10_000))
                |> match_failure()
 
-        assert :erpc.call(second, AgilityWorker, :run, [b, build], 10_000) === Enum.at(local, 1)
+        assert :erpc.call(second, AgilityWorker, :run, [d, build], 10_000) === Enum.at(local, 3)
       end)
     end)
   end

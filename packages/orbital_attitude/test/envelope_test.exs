@@ -43,6 +43,60 @@ defmodule Orbital.Attitude.EnvelopeTest do
     [plan, direct, Envelope.fixed(m, plan, {0.2, 0.1, 0.3}), AgilityCases.plan(m, 30)]
   end
 
+  test "matched standalone triad, signed storage, disturbance and refusals" do
+    m = Map.put(EnvelopeCases.model(:triad, @bias), :radius, V.norm(@bias) * 150)
+
+    assert [
+             {v, a, 3, "motor_torque:3", ms},
+             :wheel_envelope_exceeded,
+             {reverse, _, 3, "motor_torque:3", _},
+             :endpoint_rate_exceeds_limit
+           ] =
+             EnvelopeCases.standalone(m)
+
+    rad = :math.pi() / 180
+    assert_in_delta v * rad, (0.18 + 0.04 - m.radius) / 4, 1.0e-15
+    assert_in_delta reverse * rad, (0.18 - 0.04 - m.radius) / 4, 1.0e-15
+    assert_in_delta a * rad, (0.08 - 1.0e-5 - m.radius * v * rad) / 4, 1.0e-15
+    {h, u} = List.last(ms)
+    assert abs(h) < 1.0e-15 and abs(u) < 1.0e-15
+  end
+
+  test "large declared integers enter floating arithmetic before native decoding" do
+    m = Map.merge(EnvelopeCases.model(:triad, @bias), %{l: {0, 0, 0.04}, radius: 0.0015})
+    large = Integer.pow(2, 80)
+    solve = fn cap -> Envelope.phase(m, @q, {0, 0, 90}, 90, cap, 3, :slew) end
+    assert solve.(large) === solve.(large * 1.0)
+    assert_raise ArithmeticError, fn -> solve.(Integer.pow(2, 2000)) end
+  end
+
+  test "a triangular peak can bind the declared acceleration on both limits" do
+    model = Map.put(EnvelopeCases.model(:triad, @bias), :radius, 0.0015)
+    [result] = Envelope.evaluate(model, [{:slew, {0.04, 0, 0}, {1, 0, 0}, 1, 4, 1}])
+    {_, _, evidence} = Envelope.stored_phase(model, {1, 0, 0}, result)
+    assert evidence["rate_binding"] == "declared_accel_cap"
+    assert evidence["acceleration_binding"] == "declared_accel_cap"
+  end
+
+  test "zero storage recovers directional duration or a conservative minimax bound" do
+    for law <- [:triad, :pinv, :four, :minimax],
+        axis <- [{1, 0, 0}, {0, -1, 0}, {0.6, 0, 0.8}],
+        angle <- [1, 90] do
+      m = Map.put(EnvelopeCases.model(law, {0, 0, 0}), :radius, 0.0)
+      {v, a, _, _} = Motion.Agility.limits_for_axis(m, axis, 8, 3)
+      [{rate, accel, _, _, _}] = Envelope.evaluate(m, [{:slew, {0, 0, 0}, axis, angle, 8, 3}])
+      {peak, ta, tc} = Motion.slew_times(angle, v, a)
+      {actual, t, c} = Motion.slew_times(angle, rate, accel)
+
+      if law in [:triad, :pinv] do
+        assert_in_delta peak, actual, 1.0e-14
+        assert_in_delta 2 * ta + tc, 2 * t + c, 1.0e-13
+      else
+        assert 2 * t + c >= 2 * ta + tc - 1.0e-13
+      end
+    end
+  end
+
   @tag :integration
   @tag skip:
          :os.type() != {:unix, :darwin} or
@@ -64,6 +118,14 @@ defmodule Orbital.Attitude.EnvelopeTest do
       assert digest(phases(law)) == phase_hash
       assert digest(plans(law)) == plan_hash
     end
+
+    # Separate scalar sine and cosine differ from a contracted call on this arc.
+    q = {-0.27484959705800993, -0.33906501439274084, 0.5514130205058665, -0.710940430576639}
+    r = {34.70065864303452, -21.211124039563803, 16.30984812484437}
+    l = {0.05998061034912519, -0.004303075097652409, -0.12432870299605811}
+    m = Map.merge(EnvelopeCases.model(:pinv, {0, 0, 0}), %{l: l, radius: 0.0})
+    {_, _, evidence} = Envelope.phase(m, q, r, 43.81847371985539, 6, 3, :slew)
+    assert {_, 0.03965408707799303} = List.last(evidence["margins"])
 
     h = EnvelopeCases.model(:triad, @bias).hardware
     mixed = Motion.Agility.new(%{h | initial: {0.14, -0.06, 0.16}})

@@ -24,13 +24,81 @@ defmodule Orbital.Attitude.Motion.KeepOut.Search do
       try_route(%{state | tried: state.tried + 1}, legs, arc, slack, front, limits, cones)
     end
 
-    if limits[:agility] && Envelope.directional?(limits.agility) do
-      routes |> batch(limits, initial, visit) |> evidence(limits.agility)
-    else
-      Enum.reduce(routes, initial, fn qs, state ->
-        visit.(fn -> legs(qs, limits) end, state)
-      end)
+    cond do
+      !limits[:agility] ->
+        Enum.reduce(routes, initial, fn qs, state ->
+          visit.(fn -> legs(qs, limits) end, state)
+        end)
+
+      Envelope.directional?(limits.agility) ->
+        routes |> batch(limits, initial, visit) |> evidence(limits.agility)
+
+      true ->
+        routes |> stored_batch(limits, initial, visit) |> evidence(limits.agility)
     end
+  end
+
+  # Resolve failures only inside the original route visit. An earlier wheel
+  # refusal skips the rest of that route, even if a later solve overflowed.
+  @doc false
+  def stored_batch(routes, limits, initial, visit) do
+    paths =
+      for route <- routes do
+        for [q, to] <- Enum.chunk_every(route, 2, 1, :discard), do: prepare(q, to, limits)
+      end
+
+    items = for path <- paths, {_, _, _, item} <- path, is_tuple(item), do: item
+    results = Envelope.evaluate(limits.agility, items)
+
+    {state, []} =
+      Enum.reduce(paths, {initial, results}, fn path, {state, remaining} ->
+        {rows, rest} =
+          Enum.map_reduce(path, remaining, fn
+            {q, r, n, {:slew, _, axis, _, _, _}}, [result | rest] ->
+              {{q, r, n, axis, result}, rest}
+
+            other, rest ->
+              {other, rest}
+          end)
+
+        {visit.(fn -> Enum.map(rows, &stored_leg(&1, limits)) end, state), rest}
+      end)
+
+    state
+  end
+
+  defp prepare(q, to, limits) do
+    r = Q.delta(q, to)
+    n = V.norm(r)
+
+    item =
+      if n > 0 do
+        inverse = Q.inverse(q)
+        axis = Q.rotate(inverse, V.scale(r, 1 / n))
+
+        Envelope.request(
+          :slew,
+          Q.rotate(inverse, limits.agility.l),
+          axis,
+          n,
+          limits.max_rate_deg_s,
+          limits.max_accel_deg_s2
+        )
+      end
+
+    {q, r, n, item}
+  rescue
+    ArithmeticError -> :arithmetic_error
+  end
+
+  defp stored_leg(:arithmetic_error, _), do: raise(ArithmeticError)
+
+  defp stored_leg({q, r, n, nil}, limits),
+    do: leg(q, r, n, limits.max_rate_deg_s, limits.max_accel_deg_s2, :null)
+
+  defp stored_leg({q, r, n, axis, result}, _) do
+    {rate, acc, _, _, _} = Envelope.resolve(result)
+    leg(q, r, n, rate, acc, {:stored, axis, result})
   end
 
   # Only the winning route contributes wheel margins to the plan.
@@ -41,6 +109,10 @@ defmodule Orbital.Attitude.Motion.KeepOut.Search do
       Enum.map(legs, fn
         %{evidence: :null} = leg ->
           leg
+
+        %{evidence: {:stored, axis, result}} = leg ->
+          {_, _, e} = Envelope.stored_phase(model, axis, result)
+          %{leg | evidence: e}
 
         %{evidence: {axis, result}} = leg ->
           {_, _, e} =

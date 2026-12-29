@@ -80,6 +80,17 @@ defmodule Orbital.Attitude.EnvelopeCases do
   alias Orbital.Attitude.AgilityCases
   alias Orbital.Attitude.Motion.{Agility, Allocation}
 
+  def standalone(m) do
+    z = {0, 0, 1}
+
+    Orbital.Attitude.Motion.Envelope.evaluate(m, [
+      {:slew, {0, 0, 0.04}, z, 90, 8, 3},
+      {:slew, {0, 0, 0.19}, z, 90, 8, 3},
+      {:slew, {0, 0, 0.04}, {0, 0, -1}, 90, 8, 3},
+      {:brake, {0, 0, 0.04}, z, 9, 8, 3}
+    ])
+  end
+
   def model(:four, disturbance) do
     h = AgilityCases.model(:minimax).hardware
     axes = Enum.take(h.axes, 4)
