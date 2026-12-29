@@ -37,8 +37,16 @@ dependencies = [
 name = "orbital_data_storage"
 version = "0.1.0"
 dependencies = [
+ "orbital_data_storage_ledger",
  "orbital_data_storage_recorder",
  "rustler",
+]
+
+[[package]]
+name = "orbital_data_storage_ledger"
+version = "0.1.0"
+dependencies = [
+ "orbital_data_storage_recorder",
 ]
 
 [[package]]

@@ -1,30 +1,12 @@
 defmodule Orbital.DataStorage do
   @moduledoc "Replayable data budgets for bounded spacecraft recorders."
   alias Orbital.Artifact.Encoding
-  alias Orbital.DataStorage.{Latency, Ledger}
+  alias Orbital.DataStorage.Ledger
 
   @doc "Reduce a map of spacecraft ledgers. All volumes are bits and all epochs are seconds."
   def budget(assets, policy \\ %{})
       when is_map(assets) and map_size(assets) > 0 and is_map(policy) do
-    {results, pieces} =
-      Enum.map_reduce(Enum.sort(assets), [], fn {id, asset}, all ->
-        unless is_binary(id) and id != "", do: raise(ArgumentError, "missing spacecraft identity")
-
-        case asset["coverage"] do
-          "supported" ->
-            {result, pieces} = Ledger.reduce(asset)
-            {{id, result}, [pieces | all]}
-
-          "indeterminate" ->
-            unless is_list(asset["reasons"]) and asset["reasons"] != [],
-              do: raise(ArgumentError, "missing coverage reasons")
-
-            {{id, %{"incomplete_reason" => "unknown_evidence"}}, all}
-
-          _ ->
-            raise ArgumentError, "invalid coverage"
-        end
-      end)
+    {results, latency} = Ledger.reduce(assets)
 
     totals =
       Enum.reduce(results, %{}, fn {_, r}, sum ->
@@ -39,7 +21,7 @@ defmodule Orbital.DataStorage do
     fleet = %{
       "coverage" => coverage,
       "covered_totals" => totals,
-      "latency" => Latency.summary(List.flatten(pieces)),
+      "latency" => latency,
       "censored_delivered_bit" =>
         Enum.sum(for {_, r} <- results, do: Map.get(r, "censored_delivered_bit", 0))
     }

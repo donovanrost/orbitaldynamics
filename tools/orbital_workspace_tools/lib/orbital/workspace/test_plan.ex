@@ -63,6 +63,7 @@ defmodule Orbital.Workspace.TestPlan do
   @contention "crates/orbital_contacts_contention"
   @ranking "crates/orbital_optimization_ranking"
   @capacity "crates/orbital_contacts_capacity"
+  @ledger "crates/orbital_data_storage_ledger"
   @recorder "crates/orbital_data_storage_recorder"
   @sgp4 "crates/orbital_sgp4_model"
   @gravity "crates/orbital_astro_gravity"
@@ -82,6 +83,8 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_optimization/native/ranking", @ranking, nil},
     {"packages/orbital_resources/native/energy", @energy, nil},
     {"packages/orbital_contacts/native/capacity", @capacity, nil},
+    {@ledger, @recorder, nil},
+    {"packages/orbital_data_storage/native/recorder", @ledger, nil},
     {"packages/orbital_data_storage/native/recorder", @recorder, nil},
     {"packages/orbital_sgp4/native/sgp4", @sgp4, nil},
     {"packages/orbital_astro/native/gravity_field", @gravity, nil},

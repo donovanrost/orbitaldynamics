@@ -22,7 +22,9 @@ The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
 packs two groups with caller-supplied priorities and fractional demand.
 
 The [recorder example](../examples/data_storage_consumer/src/main.rs)
-checks constant-rate intervals, saturation and atomic changes in decimal MB.
+checks constant-rate intervals, saturation, atomic changes in decimal MB
+and FIFO attribution. The [energy example](../examples/energy_consumer/src/main.rs)
+checks signed Wh transitions in caller storage.
 
 Portable libraries use `no_std` and compile for Thumb. Host libraries use the
 ground math profile. The observation harness stays with the bench package.

@@ -39,22 +39,22 @@ pub struct Interval {
 /// Volumes in bits. Margin is minimum headroom before clamping and may
 /// be negative. Drain rate (bit/s) is the bandwidth-limited demand.
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
-pub struct Balance {
-    pub fill: f64,
-    pub written: f64,
-    pub delivered: f64,
-    pub overflow: f64,
-    pub write_rejected: f64,
-    pub empty: f64,
-    pub margin: f64,
-    pub drain_rate: f64,
+pub struct Balance<T = f64> {
+    pub fill: T,
+    pub written: T,
+    pub delivered: T,
+    pub overflow: T,
+    pub write_rejected: T,
+    pub empty: T,
+    pub margin: T,
+    pub drain_rate: T,
 }
 
 // Keep the first operand on ties, including opposite signed zeros.
-fn min(a: f64, b: f64) -> f64 {
+fn min<T: PartialOrd>(a: T, b: T) -> T {
     if a <= b { a } else { b }
 }
-fn max(a: f64, b: f64) -> f64 {
+fn max<T: PartialOrd>(a: T, b: T) -> T {
     if a >= b { a } else { b }
 }
 
@@ -79,6 +79,7 @@ fn state(stored: f64, capacity: f64) -> Result<(), Error> {
 }
 
 /// Apply a constant simultaneous flow. A zero duration moves no data.
+#[inline(always)]
 pub fn balance(stored: f64, capacity: f64, interval: Interval) -> Result<Balance, Error> {
     state(stored, capacity)?;
     let Interval {
@@ -95,29 +96,77 @@ pub fn balance(stored: f64, capacity: f64, interval: Interval) -> Result<Balance
     ])?;
     let write = min(f.write_limit, f.generated);
     let drain = min(min(f.offer, f.tx_cap), f.read_limit);
-    let net = (write - drain) * dt;
-    let raw = stored + net;
+    bounded(stored, capacity, f.generated, write, drain, dt)
+}
+
+/// Arithmetic for prevalidated flow inputs. Implementations can retain integral
+/// bit counts and report checked integer overflow. ZERO is a real-valued zero.
+pub trait Quantity: Copy + PartialOrd {
+    type Failure: From<Error>;
+    const ZERO: Self;
+    fn add(self, rhs: Self) -> Result<Self, Self::Failure>;
+    fn sub(self, rhs: Self) -> Result<Self, Self::Failure>;
+    fn mul(self, rhs: Self) -> Result<Self, Self::Failure>;
+    fn div(self, rhs: Self) -> Result<Self, Self::Failure>;
+    fn neg(self) -> Result<Self, Self::Failure>;
+    fn finite(self) -> bool;
+}
+
+impl Quantity for f64 {
+    type Failure = Error;
+    const ZERO: Self = 0.;
+    fn add(self, rhs: Self) -> Result<Self, Error> {
+        Ok(self + rhs)
+    }
+    fn sub(self, rhs: Self) -> Result<Self, Error> {
+        Ok(self - rhs)
+    }
+    fn mul(self, rhs: Self) -> Result<Self, Error> {
+        Ok(self * rhs)
+    }
+    fn div(self, rhs: Self) -> Result<Self, Error> {
+        Ok(self / rhs)
+    }
+    fn neg(self) -> Result<Self, Error> {
+        Ok(-self)
+    }
+    fn finite(self) -> bool {
+        self.is_finite()
+    }
+}
+
+/// Balance after bandwidth limits. Requires valid nonnegative rates and
+/// duration, write <= generated, and fill within capacity. See [balance]
+/// for checked binary64 inputs.
+#[inline]
+pub fn bounded<T: Quantity>(
+    stored: T,
+    capacity: T,
+    generated: T,
+    write: T,
+    drain: T,
+    dt: T,
+) -> Result<Balance<T>, T::Failure> {
+    let net = write.sub(drain)?.mul(dt)?;
+    let raw = stored.add(net)?;
     // Subtract before adding traffic: even a sub-ULP write at full capacity is lost.
-    let headroom = capacity - stored;
-    let margin = headroom - max(0.0, net);
-    let incoming = write * dt;
-    let outgoing = drain * dt;
-    let room = headroom + outgoing;
-    let available = stored + incoming;
-    let rejected = (f.generated - write) * dt;
-    if ![raw, room, available, rejected]
-        .iter()
-        .all(|x| x.is_finite())
-    {
-        return Err(Error::NonFinite);
+    let headroom = capacity.sub(stored)?;
+    let margin = headroom.sub(max(T::ZERO, net))?;
+    let incoming = write.mul(dt)?;
+    let outgoing = drain.mul(dt)?;
+    let room = headroom.add(outgoing)?;
+    let available = stored.add(incoming)?;
+    let rejected = generated.sub(write)?.mul(dt)?;
+    if ![raw, room, available, rejected].into_iter().all(T::finite) {
+        return Err(Error::NonFinite.into());
     }
     Ok(Balance {
-        fill: min(capacity, max(0.0, raw)),
+        fill: min(capacity, max(T::ZERO, raw)),
         written: min(incoming, room),
         delivered: min(outgoing, available),
-        overflow: max(0.0, -margin),
+        overflow: max(T::ZERO, margin.neg()?),
         write_rejected: rejected,
-        empty: max(0.0, -raw),
+        empty: max(T::ZERO, raw.neg()?),
         margin,
         drain_rate: drain,
     })
@@ -143,20 +192,20 @@ pub fn instant(stored: f64, capacity: f64, produced: f64, offered: f64) -> Resul
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
-pub struct Piece {
-    pub duration_s: f64,
-    pub write: f64,
-    pub drain: f64,
+pub struct Piece<T = f64> {
+    pub duration_s: T,
+    pub write: T,
+    pub drain: T,
 }
 
 #[derive(Debug, Default, Clone, Copy)]
-pub struct Pieces {
-    slots: [Piece; 2],
+pub struct Pieces<T = f64> {
+    slots: [Piece<T>; 2],
     len: usize,
 }
 
-impl Pieces {
-    pub fn iter(&self) -> impl Iterator<Item = &Piece> {
+impl<T> Pieces<T> {
+    pub fn iter(&self) -> impl Iterator<Item = &Piece<T>> {
         self.slots.iter().take(self.len)
     }
 }
@@ -172,16 +221,28 @@ pub fn pieces(
 ) -> Result<Pieces, Error> {
     state(stored, capacity)?;
     check(&[write, drain, dt])?;
-    let net = write - drain;
-    let until = if net > 0.0 {
-        (capacity - stored) / net
-    } else if net < 0.0 {
-        stored / -net
+    split(stored, capacity, write, drain, dt)
+}
+
+/// Split prevalidated rates under the same input conditions as [bounded].
+#[inline]
+pub fn split<T: Quantity>(
+    stored: T,
+    capacity: T,
+    write: T,
+    drain: T,
+    dt: T,
+) -> Result<Pieces<T>, T::Failure> {
+    let net = write.sub(drain)?;
+    let until = if net > T::ZERO {
+        capacity.sub(stored)?.div(net)?
+    } else if net < T::ZERO {
+        stored.div(net.neg()?)?
     } else {
         dt
     };
-    if !until.is_finite() {
-        return Err(Error::NonFinite);
+    if !until.finite() {
+        return Err(Error::NonFinite.into());
     }
     let first = min(dt, until);
     let steady = min(write, drain);
@@ -191,19 +252,19 @@ pub fn pieces(
         drain,
     };
     let saturated = Piece {
-        duration_s: dt - first,
+        duration_s: dt.sub(first)?,
         write: steady,
         drain: steady,
     };
-    Ok(if first == 0.0 {
+    Ok(if first == T::ZERO {
         Pieces {
-            slots: [saturated, Piece::default()],
-            len: usize::from(dt > 0.0),
+            slots: [saturated, transient],
+            len: usize::from(dt > T::ZERO),
         }
     } else {
         Pieces {
             slots: [transient, saturated],
-            len: 1 + usize::from(saturated.duration_s > 0.0),
+            len: 1 + usize::from(saturated.duration_s > T::ZERO),
         }
     })
 }

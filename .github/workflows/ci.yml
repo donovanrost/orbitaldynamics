@@ -70,6 +70,7 @@ jobs:
             RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --offline
             tools/check_control_target
             packages/orbital_data_storage/dev/check_recorder_target
+            packages/orbital_resources/dev/check_energy_target
           fi
 
   ci:

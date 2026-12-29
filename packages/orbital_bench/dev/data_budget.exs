@@ -52,7 +52,7 @@ parent = self()
             do: map_size(c["by_source_bit"])
       )
 
-    send(parent, {:result, us, pairs})
+    send(parent, {:result, us, pairs, budget["fleet"]["latency"]["known_bit"]})
 
     receive do
       :done -> :ok
@@ -69,19 +69,17 @@ peak = fn measure, previous ->
   peak = max(previous, current)
 
   receive do
-    {:result, us, pairs} -> {us, pairs, peak}
+    {:result, us, pairs, known} -> {us, pairs, known, peak}
     {:DOWN, ^ref, _, _, reason} -> raise "budget benchmark failed: #{inspect(reason)}"
   after
     2 -> measure.(measure, peak)
   end
 end
 
-{us, pairs, bytes} = peak.(peak, 0)
+{us, pairs, known, bytes} = peak.(peak, 0)
 send(pid, :done)
 rows = craft * length(events)
 edges = events |> Enum.flat_map(&[&1["starts_at_s"], &1["ends_at_s"]]) |> Enum.uniq() |> length()
-
-{_, delay_pieces} = Orbital.DataStorage.Ledger.reduce(assets["sat-1"])
 
 IO.inspect(%{
   spacecraft: craft,
@@ -89,7 +87,7 @@ IO.inspect(%{
   rows: rows,
   unique_events: craft * edges,
   source_contact_pairs: pairs,
-  delay_pieces: craft * length(delay_pieces),
+  known_delay_bit: known,
   total_ms: us / 1000,
   us_per_row: us / rows,
   sampled_peak_worker_mib: bytes / 1_048_576

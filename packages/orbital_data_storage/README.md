@@ -30,9 +30,19 @@ Even ignored activities round-trip the fill through bits and MB. Integer link
 caps multiply by 8,000,000 before packing. Integer bit volumes below 2^53
 are exact in binary64. Larger values can round when entering floating-point arithmetic.
 
-The ledger behind campaign and mission-reference budgets still calls the
-Elixir balance and split functions. FIFO interpolation, proportional attribution,
-latency and the order and numeric types used for artifact identity stay together.
+## Fleet ledger
+
+Campaign and mission-reference budgets call the [host ledger](../../crates/orbital_data_storage_ledger/src/lib.rs)
+once per fleet. OTP validates the source declarations, supplies reduction
+order and reconstructs identifiers and evidence. Host Rust shares the recorder
+balance and saturation formulas, consumes lots and computes latency for each
+asset and the whole fleet. Inputs and intermediate integral operations must fit
+signed 128 bits. Wider values raise `ArgumentError`. Large map order and
+integer conversion depend on the worker runtime. Use matching builds.
+See [verification, costs and rollback](../../docs/rust.md#fifo-budgets).
+
+## Other callers
+
 Mission analysis reserves the read port for required playback and leaves the
 state unchanged on unknown rates in its scalar callback. ResourceProjection
 still interleaves scalar activity changes with roll-forward and handles missing

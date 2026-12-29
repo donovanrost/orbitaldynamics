@@ -17,6 +17,7 @@ members = [
     "crates/orbital_foundation_rotation",
     "crates/orbital_attitude_control",
     "crates/orbital_attitude_simulation",
+    "crates/orbital_data_storage_ledger",
     "crates/orbital_data_storage_recorder",
     "crates/orbital_estimation_navigation",
     "crates/orbital_resources_energy",

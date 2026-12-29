@@ -625,6 +625,7 @@ defmodule Orbital.Workspace.CargoTest do
              agility == []
 
     for file <- [
+          "crates/orbital_data_storage_ledger/src/lib.rs",
           "crates/orbital_data_storage_recorder/src/lib.rs",
           "packages/orbital_data_storage/test/fixtures/recorder.txt"
         ] do

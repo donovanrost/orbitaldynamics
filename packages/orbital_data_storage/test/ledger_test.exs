@@ -150,6 +150,11 @@ defmodule Orbital.DataStorage.LedgerTest do
   end
 
   test "wide integers and mixed ties" do
+    for x <- [Integer.pow(2, 116) + Integer.pow(2, 63) + 1, Integer.pow(2, 65) - 2049] do
+      a = asset([row("x", 0, 1, x)])
+      compare(%{"s" => %{a | "capacity_bit" => Integer.pow(2, 126), "initial_lots" => []}})
+    end
+
     for n <- [53, 63, 90, 126], offset <- [-3, -1, 0, 1, 3] do
       x = Integer.pow(2, n) + offset
       a = asset([row("x", 1, 1, x), row("p", 2, 2, x * 1.0, "offer")])
@@ -169,6 +174,37 @@ defmodule Orbital.DataStorage.LedgerTest do
       assert_raise ArgumentError, msg, fn ->
         DataStorage.budget(%{"a" => asset(rows), "b" => %{}})
       end
+    end
+  end
+
+  test "integer inputs and intermediate totals fail explicitly beyond signed 128 bits" do
+    limit = Integer.pow(2, 127)
+
+    for rows <- [[row("s", 1, 1, limit)], [row("s", 1, 1, limit - 1), row("s", 1, 1, 1)]] do
+      assert_raise ArgumentError, "ledger integer outside signed 128-bit range", fn ->
+        DataStorage.budget(%{"s" => asset(rows)})
+      end
+    end
+  end
+
+  test "large active order is inherited from the full map until it shrinks to a flat map" do
+    :rand.seed(:exsss, {22, 4, 99})
+
+    for _ <- 1..10 do
+      keys = Enum.shuffle(Enum.to_list(0..99))
+      order = Map.values(Map.new(keys, &{&1, &1}))
+
+      Enum.reduce(keys ++ Enum.shuffle(keys), %{}, fn i, m ->
+        m = if Map.has_key?(m, i), do: Map.delete(m, i), else: Map.put(m, i, i)
+
+        expected =
+          if map_size(m) > 32,
+            do: Enum.filter(order, &Map.has_key?(m, &1)),
+            else: Enum.sort(Map.keys(m))
+
+        assert Map.values(m) == expected
+        m
+      end)
     end
   end
 end

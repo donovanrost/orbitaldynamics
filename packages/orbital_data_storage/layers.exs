@@ -1,6 +1,6 @@
 [
   {:native, paths: ["orbital/data_storage/native"]},
-  {:arithmetic, paths: ["orbital/data_storage/recorder", "orbital/data_storage/latency"]},
+  {:arithmetic, paths: ["orbital/data_storage/recorder"]},
   {:ledger, paths: ["orbital/data_storage/ledger"]},
   {:budget, paths: ["orbital/data_storage"]},
   {:contract, paths: ["orbital/data_storage/budget"]},

@@ -1,6 +1,7 @@
 use orbital_data_storage_recorder::*;
 
 fn main() {
+    fifo();
     let interval = |generated, offer, duration_s| Interval {
         duration_s,
         flow: Flow {
@@ -53,4 +54,72 @@ fn main() {
             .unwrap();
         assert_eq!((b.fill, b.overflow, b.empty), (fill, overflow, empty));
     }
+}
+
+fn fifo() {
+    use orbital_data_storage_ledger::{
+        Activity::*,
+        Asset, Kind,
+        Number::{Float as F, Integer as I},
+        Row, replay,
+    };
+    let product = |source| Generate {
+        source,
+        kind: Kind::Product,
+    };
+    let asset = Asset {
+        start: I(0),
+        stop: I(100),
+        capacity: I(6),
+        max_write: None,
+        max_read: None,
+        initial: vec![(I(2), None), (I(2), Some(I(-1)))],
+        contacts: 1,
+        order: None,
+        rows: vec![
+            Row {
+                start: I(1),
+                end: I(1),
+                amount: I(2),
+                activity: product(0),
+            },
+            Row {
+                start: I(1),
+                end: I(1),
+                amount: I(2),
+                activity: product(1),
+            },
+            Row {
+                start: I(2),
+                end: I(5),
+                amount: I(2),
+                activity: Offer {
+                    contact: 0,
+                    playback_cap: I(2),
+                },
+            },
+            Row {
+                start: F(3.5),
+                end: F(3.5),
+                amount: I(0),
+                activity: product(0),
+            },
+        ],
+    };
+    let r = replay(&asset).unwrap();
+    // Only one bit fits from each product. The two unknown bits leave first.
+    assert_eq!(r.censored, I(2));
+    assert_eq!(r.censored_age_bit_s, I(5));
+    assert_eq!(r.totals.delivered, I(6));
+    assert_eq!(r.totals.overflow, I(2));
+    assert_eq!(r.totals.backlog, I(0));
+    for s in r.sources.values() {
+        assert_eq!(
+            (s.delivered, s.overflow, s.last_delivery),
+            (I(1), I(1), Some(I(5)))
+        );
+    }
+    let l = r.latency.unwrap();
+    assert_eq!((l.min_s, l.mean_s, l.max_s), (I(3), I(4), I(5)));
+    assert_eq!((l.p50_s, l.p90_s, l.p99_s), (I(4), F(4.8), F(4.98)));
 }
