@@ -8,6 +8,25 @@ defmodule Orbital.Campaign.Planner.V1LocalSearchSelectionTest do
 
   alias Orbital.Artifact.JsonSafety
 
+  test "complete deterministic output matches the frozen producer" do
+    assert Base.encode16(:crypto.hash(:sha256, :erlang.term_to_binary(build(), [:deterministic]))) ==
+             "450A5892F1420F3B44ECD5FA3B46FB6EE8A00A97DA5D50AF2CB2662F81924B3F"
+
+    assert Base.encode16(
+             :crypto.hash(
+               :sha256,
+               :erlang.term_to_binary(
+                 build(
+                   Support.local_search(%{
+                     "hard_feasibility" => Support.hard_feasibility(all_infeasible?: true)
+                   })
+                 ),
+                 [:deterministic]
+               )
+             )
+           ) == "0AA760A95FEF69CEB63EC75DAC2E0D6D23D6B5A48A23A9D65DC10AAC5A4ADC8D"
+  end
+
   test "selects the exact feasible V1 plan and excludes the higher-scoring infeasible plan" do
     plan = build()
     trace = plan["optimizer_search_trace"]

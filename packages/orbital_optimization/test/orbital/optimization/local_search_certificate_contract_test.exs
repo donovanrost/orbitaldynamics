@@ -51,6 +51,12 @@ defmodule Orbital.Optimization.LocalSearchCertificateContractTest do
     )
   end
 
+  test "complete deterministic output matches the frozen producer" do
+    assert Base.encode16(
+             :crypto.hash(:sha256, :erlang.term_to_binary(certificate(), [:deterministic]))
+           ) == "AE4A649AF826E58B03BB7321389D1386C6622B70761DDAE4B1EE1B61E3D29E89"
+  end
+
   test "a built certificate validates through the catalogue" do
     assert_valid_artifact(certificate(), contract: @name)
   end
