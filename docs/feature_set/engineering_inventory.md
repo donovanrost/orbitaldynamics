@@ -37,7 +37,7 @@ A proposed mission analysis case combines these capabilities in one program.
    outside scientific results. Record any loopback-only limitation.
 
 The [existing external checks](../../tools/check_rust_consumers) exercise
-astronomy, gravity, SGP4, control, agility, recorder histories, contention, station packing and attitude simulation. The bench
+astronomy, gravity, SGP4, control, agility, stored wheel envelopes, recorder histories, contention, station packing and attitude simulation. The bench
 [recorded observation](../../packages/orbital_bench/dev/observation.md)
 also exercises navigation and a shadow recommendation. Neither demonstrates
 this standalone application yet. A disconnected autonomy application would
@@ -137,7 +137,8 @@ certify its whole arc and replay its effect on spacecraft resources.
 | Current computation | Rust destination | Elixir/OTP boundary and checks |
 | --- | --- | --- |
 | [Motion](../../packages/orbital_attitude/lib/orbital/attitude/motion.ex) | Host plans transitions and waits. Portable evaluates prepared phases. | Keep saved plans and requests. Compare nonzero endpoint rates, joins and [platform phase replay](../../packages/orbital_mission_analysis/native/platform/src/motion.rs) including normalization order. |
-| [Wheel allocation and agility](../../packages/orbital_attitude/lib/orbital/attitude/motion) | [Portable agility](../../crates/orbital_attitude_agility/src/lib.rs) selects prepared regions and limits zero-momentum candidate axes in [detour searches](../../packages/orbital_attitude/lib/orbital/attitude/motion/keep_out/search.ex). | Elixir keeps preparation, dependent scalar phases, stored momentum and route policy. See the [downstream batch](../../examples/attitude_agility_consumer/src/main.rs). |
+| [Wheel allocation and agility](../../packages/orbital_attitude/lib/orbital/attitude/motion) | [Portable agility](../../crates/orbital_attitude_agility/src/lib.rs) selects prepared regions and limits zero-momentum candidate axes in [detour searches](../../packages/orbital_attitude/lib/orbital/attitude/motion/keep_out/search.ex). | Elixir keeps preparation, scalar directional timing and route policy. See the [downstream batch](../../examples/attitude_agility_consumer/src/main.rs). |
+| [Stored momentum and disturbance](../../packages/orbital_attitude/lib/orbital/attitude/motion/envelope.ex) | [Host envelopes](../../crates/orbital_attitude_envelope/src/lib.rs) size fixed-axis phases, batch candidate legs and diagnose saved commands. [Portable reductions](../../crates/orbital_attitude_agility/src/envelope.rs) enforce simultaneous wheel constraints. | Elixir binds endpoints, rotates body inputs, advances momentum and assembles evidence. Compare the [standalone batch](../../examples/attitude_envelope_consumer/src/main.rs) and [ground plans](../../packages/orbital_attitude/test/envelope_test.exs). |
 | [Keep-out](../../packages/orbital_attitude/lib/orbital/attitude/motion/keep_out) | Host checks continuous arcs and searches detours. Portable can check an individual prepared direction. | Bind constraints and report rejected routes. Exercise grazing, interior crossings and unresolved intervals. |
 | [Pointing laws](../../packages/orbital_attitude/lib/orbital/attitude/law.ex) and [profiles](../../packages/orbital_attitude/lib/orbital/attitude/profile.ex) | Host resolves mounted directions, Hermite interpolation and derivatives. Extract typed math from [native pointing](../../packages/orbital_attitude/native/dynamics/src/pointing.rs). | Keep AEM/ACM conversion, provider dispatch and dynamics result decoding. Preserve degree units, singular roll and missing derivatives. |
 | [Articulation](../../packages/orbital_attitude/lib/orbital/attitude/articulation.ex) | Portable advances rate-limited joints. Host selects poses, rewind and idle alternatives. | Bind commands and sampled sources. Compare joint order and continuity across holds. |
@@ -239,7 +240,7 @@ Start with ranking a batch of precomputed alternatives. Compare both objective d
 ## Native bindings and experiments
 
 The [workspace](../../Cargo.toml) has eight portable libraries,
-eight host libraries and one bench harness. Of the 21 package-local native
+nine host libraries and one bench harness. Of the 21 package-local native
 roots, 19 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.

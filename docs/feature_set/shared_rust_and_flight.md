@@ -94,8 +94,11 @@ or change to the supported planner entry points follows from this decision.
   keeps host dependencies out of portable libraries and the target replay.
 - [Directional wheel limits](../../crates/orbital_attitude_agility/src/lib.rs)
   evaluate prepared body axes for zero-total-momentum slew candidates.
-  The ground planner batches detour legs, keeping fan preparation, stored
-  momentum, route choices and evidence in Elixir. The tick is unchanged.
+  [Host wheel envelopes](../../crates/orbital_attitude_envelope/src/lib.rs)
+  size phases with stored momentum or disturbance and diagnose fixed commands.
+  Both paths use portable limit reductions. The ground planner batches detour
+  legs, keeping fan preparation, endpoint binding, route choices, momentum
+  integration and evidence assembly in Elixir. The tick is unchanged.
 - [Attitude dynamics](../../packages/orbital_attitude/DYNAMICS.md) runs a
   whole propagation through a [dirty-CPU NIF](../../packages/orbital_attitude/native/dynamics/src/lib.rs).
   The [host simulator](../../crates/orbital_attitude_simulation/src/lib.rs)

@@ -199,7 +199,7 @@ even when unequal motor ratings would favor a different torque allocation.
 For zero total momentum and zero disturbance, the detour planner sends all
 nonzero candidate legs through one dirty CPU call. It computes margins only
 for the winning route. Elixir keeps hardware validation, fan construction,
-dependent scalar phases, nominal timing, the stored-momentum envelope and
+dependent directional phases, nominal timing and
 route policy. This avoids a native call per axis in transition screens.
 The model contains ordinary terms and travels unchanged between workers.
 
@@ -211,6 +211,29 @@ null bias `b`, supply `d*(L+b)`, `d*(L-b)` and
 `abs(b) < L`. Only the pseudoinverse retains null-space momentum.
 At each fan level the first maximum absolute gauge projection wins.
 See the [measurement and rollback notes](../../docs/rust.md#directional-wheel-limits).
+
+### Stored momentum and disturbance
+
+For nonzero inertial momentum or body disturbance, the
+[host solver](../../crates/orbital_attitude_envelope/src/lib.rs) evaluates
+fixed-axis brakes, slews and tracking ramps. The planner submits all nonzero
+detour legs together. It visits results in route order and reports margins
+for the winner. Dependent phases use the same solver individually. Saved
+commands are diagnosed together without resizing or rejecting them.
+
+The caller supplies body-frame momentum and axis, the full inertia tensor,
+allocation rows or normalized minimax facet gauges, and the motor projections
+with their per-wheel limits. The [example](../../examples/attitude_envelope_consumer/src/main.rs)
+prepares an orthogonal triad. A sphere of radius disturbance norm times the
+full gap bounds accumulated impulse. The solver combines separate extrema
+of momentum and gyroscopic demand with peak speed and acceleration. This
+can reject feasible trajectories. Timing minimizes duration within the
+tested envelope and makes no global maneuver optimality claim.
+
+Elixir validates the array, constructs the fan, checks endpoint wheel
+allocations, rotates inputs and integrates disturbance on the executed
+clock. It owns pure holds, callbacks, route selection and report assembly.
+See [measurements and rollback](../../docs/rust.md#stored-wheel-envelopes).
 
 ### Detours around angular exclusions
 
