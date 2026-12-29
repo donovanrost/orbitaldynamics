@@ -475,6 +475,67 @@ on a third-party crate needs separate approval for workspace admission.
 
 ## Migration evidence and rollback
 
+### Fixed-site access
+
+[Products](../packages/orbital_events/lib/orbital/events/events/products.ex)
+and both sampled detectors use
+[orbital_events_access](../crates/orbital_events_access/src/lib.rs) for
+continuous Hermite states. This ports two Elixir calculations. Separately,
+the Earth orientation adapter now shares its packed time resolution through
+[orbital_orientation](../crates/orbital_orientation/src/time.rs).
+The position path applies celestial and polar rotations successively.
+Multiplying the two matrices first changes rounding. The frame batch
+adapter retains its existing combined matrix. The coverage adapter retains
+its different spin, sensor constraints and distance-based margin.
+
+The [frozen pass](../packages/orbital_events/test/access_reference_test.exs)
+distinguishes grid bisection, Chandrupatla, fraction bisection and linear
+crossing. The [differential cases](../packages/orbital_events/test/access_parity_test.exs)
+compare complete terms and binary64 anchor elevations with the scalar
+evaluators. The [worker test](../packages/orbital_events/test/access_workers_test.exs)
+checks ordered completion, deterministic result and module digests, boundary
+failure and lost-result replay on two local peers. The independent ground
+RK4 replay and [Cargo example](../examples/access_windows_consumer/README.md)
+each find 14 target and 14 station windows. These are loopback checks,
+without cross-host transport or persistent recovery.
+
+On arm64 Darwin with OTP 29 and Elixir 1.20, seven alternating warm pairs
+used the previous Elixir modules and current public calls in fresh tasks.
+A day of 1,441 equatorial states at 60 s spacing used a 7000 km radius,
+0.0011 rad/s and 5° mask. Spin and nominal used TDB, supplied daily EOP
+used UTC. All paired results matched exactly. Median elapsed milliseconds
+include conversion, validation and event assembly. The columns give old / new.
+
+| Model | Single product | Ten stations | Station detector |
+| --- | ---: | ---: | ---: |
+| Constant spin | 6.069 / 1.823 | 46.385 / 7.212 | 1.552 / 1.383 |
+| Nominal | 12.302 / 2.387 | 112.146 / 8.766 | 4.392 / 1.545 |
+| Supplied EOP | 15.190 / 2.396 | 137.075 / 8.538 | 5.725 / 1.616 |
+
+Packing took 150–160 µs. The single-site dirty call including Rustler
+conversion took 659, 1269 and 1223 µs respectively. The remaining single
+product cost includes source creation, report decoding and metadata.
+Standalone release Rust took 437 ns per grid anchor including midpoint
+and root work (median of eleven sets of 100 one-day searches).
+A two-anchor empty synthetic product regressed from 15 to 19 µs and its
+detector from 6 to 23 µs. The fixed call cost matters on small inputs.
+
+At return, nominal ten-station caller memory growth fell from 8,703,112 to
+1,238,456 bytes. Referenced binary bytes rose from 1,056 to 208,560.
+The external term stayed 499,518 bytes. These are process snapshots, not
+peak RSS or a native allocator measurement. Site chunks hold at most
+sixteen reports. For three nominal stations, preparing a full position
+cache and then calling individually took 30.799 / 17.061 ms and increased
+caller growth from 3.75 to 6.71 MB. Studies now passes its prepared timeline
+directly for Hermite arcs and batches stations, preserving catalog order.
+Dense sources still share the original position cache.
+
+To roll back the ground switch, route `Access.prepare/2` to its unsupported
+result (`nil`) and restore the prior Studies dispatch for the original cache
+cost. This uses the preserved scalar algorithms. To remove the build
+dependency too, revert the adapter, member and registration changes together.
+Keep the packed time extraction paired with its Earth orientation caller.
+
 ### Contact contention
 
 [Contact planning](../packages/orbital_contacts/README.md#contact-contention)

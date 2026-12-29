@@ -1292,9 +1292,14 @@ defmodule Orbital.Studies.Runner do
     surface_results =
       if :access_windows in outputs or :target_visibility in outputs do
         Enum.map(trajectory_results, fn result ->
-          samples = Orbital.Events.Events.Products.surface_samples(result.trajectory, orientation)
+          # Hermite batches share a native grid. Only dense callbacks need the
+          # precomputed Elixir positions at scan and midpoint epochs.
+          source =
+            if result.trajectory.assumptions[:dense_ephemeris],
+              do: Orbital.Events.Events.Products.surface_samples(result.trajectory, orientation),
+              else: orientation
 
-          Map.put(result, :surface_samples, samples)
+          Map.put(result, :surface_orientation, source)
         end)
       else
         []
@@ -1380,12 +1385,16 @@ defmodule Orbital.Studies.Runner do
   defp access_window_results(trajectory_results, ground_stations, central_body) do
     trajectory_results
     |> Enum.flat_map(fn trajectory_result ->
-      Enum.map(ground_stations, fn station ->
-        case Orbital.Events.Events.Products.access(trajectory_result.trajectory,
-               earth_orientation: trajectory_result.surface_samples,
-               ground_station: station,
-               central_body: central_body
-             ) do
+      rows =
+        Orbital.Events.Events.Products.access_many(
+          trajectory_result.trajectory,
+          ground_stations,
+          earth_orientation: trajectory_result.surface_orientation,
+          central_body: central_body
+        )
+
+      Enum.zip_with(ground_stations, rows, fn station, result ->
+        case result do
           {:ok, events} ->
             {:ok,
              %{
@@ -1458,7 +1467,7 @@ defmodule Orbital.Studies.Runner do
     |> Enum.flat_map(fn trajectory_result ->
       Enum.map(targets, fn target ->
         case Orbital.Events.Events.Products.visibility(trajectory_result.trajectory,
-               earth_orientation: trajectory_result.surface_samples,
+               earth_orientation: trajectory_result.surface_orientation,
                target: target,
                central_body: central_body
              ) do
