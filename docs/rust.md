@@ -817,7 +817,9 @@ with point masses at exact knots and reverse asset order across a fleet.
 
 Integer inputs and integral intermediate results in the reducer must fit
 signed 128 bits. Wider counts formerly accepted as arbitrary precision
-raise `ArgumentError`. Division and mixed operations use binary64.
+raise `ArgumentError`. If a capacity correction exhausts the queue, the
+reducer now raises `ArgumentError` with "FIFO capacity differs from recorder"
+where the previous tail match raised `MatchError`. Division and mixed operations use binary64.
 `Number::Integer` rounds directly. `Number::Limb64` rounds the magnitude
 one 64-bit limb at a time, as observed on OTP 29.0.5. The adapter probes
 the worker at a halfway case plus one and rejects unknown results. Mixed
@@ -862,8 +864,13 @@ during whole calls, excluding native and off-heap memory.
 The empty campaign budget cost 3.05 µs more, within the 5 µs allowance.
 The dirty scheduler keeps unbounded input decoding and dynamic replay off
 normal schedulers. Other batches were faster, sometimes at higher process
-memory. Sampling can miss short peaks. The 10,000-row budget also referenced
+memory. The illumination and 1,000-row increases may reflect the decoded
+fleet result coexisting with prepared inputs and contact maps. The samples
+do not isolate the cause and can miss short peaks. The 10,000-row budget also referenced
 1,597,111 bytes of off-heap binaries at the median sampled peak in both runs.
+A separate standalone counting allocator measured 5,825,728 peak live bytes
+for the 10,000-row Rust replay including 1,440,256 bytes of input. This
+excludes adapter conversion, the optional order table and BEAM memory.
 
 In 13 release trials of 1,000 × 4,096 recorder steps, the shared formulas
 measured 6.58 ns per interval and 9.96 ns per atomic change after inlining
