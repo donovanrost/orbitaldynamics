@@ -1,5 +1,7 @@
 //! Shared kinematic rotations and borrowed Earth orientation tables.
+mod time;
 use std::f64::consts::{PI, TAU};
+pub use time::{Instant, Scale};
 type Four = (f64, f64, f64, f64);
 // LLVM may contract sin and cos to a paired routine with different last
 // bits on Darwin. Use the same separate libm operations as the BEAM.
@@ -295,14 +297,14 @@ impl<'a> Table<'a> {
             ],
         ))
     }
-    pub fn matrix(
+    /// Celestial and polar factors for sequential position rotation.
+    pub fn factors(
         &self,
         tt: f64,
         angle: f64,
         [_, xp, yp, dx, dy]: [f64; 5],
         eme: bool,
-        inverse: bool,
-    ) -> Option<Rotation> {
+    ) -> Option<(Rotation, Rotation)> {
         let [x, y, s] = self.pole(tt)?;
         let (x, y) = (x + dx, y + dy);
         if x * x + y * y >= 1. {
@@ -318,16 +320,25 @@ impl<'a> Table<'a> {
         // The forward tree applies bias before polar motion. In the
         // inverse tree the complete ITRF edge is inverted before bias.
         let (w, q) = (rows(w), rows(q));
-        let m = if eme {
-            let bias = std::array::from_fn(|j| std::array::from_fn(|k| self.header[3 + 3 * j + k]));
-            if inverse {
-                mul(mul(w, q), bias)
-            } else {
-                mul(w, mul(q, bias))
-            }
-        } else {
-            mul(w, q)
-        };
+        let q = if eme { mul(q, self.bias()) } else { q };
+        Some((q, w))
+    }
+    fn bias(&self) -> Rotation {
+        std::array::from_fn(|j| std::array::from_fn(|k| self.header[3 + 3 * j + k]))
+    }
+    pub fn matrix(
+        &self,
+        tt: f64,
+        angle: f64,
+        parameters: [f64; 5],
+        eme: bool,
+        inverse: bool,
+    ) -> Option<Rotation> {
+        let (q, w) = self.factors(tt, angle, parameters, eme && !inverse)?;
+        let mut m = mul(w, q);
+        if eme && inverse {
+            m = mul(m, self.bias());
+        }
         let m = if inverse {
             std::array::from_fn(|j| std::array::from_fn(|k| m[k][j]))
         } else {

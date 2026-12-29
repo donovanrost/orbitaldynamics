@@ -149,57 +149,11 @@ fn compose(
     orbital_orientation::compose(cip, era, pole, rates)
 }
 
-use orbital_orientation::{era, rotate, Table};
+use orbital_orientation::{rotate, Instant, Scale, Table};
 use rustler::{Env, NewBinary};
-
-const UNIT: i64 = 1_000_000_000_000_000;
-#[derive(Clone, Copy)]
-struct Instant {
-    sec: i64,
-    fs: i64,
-}
-impl Instant {
-    fn add(self, seconds: i64, fraction: i64) -> Self {
-        let fs = self.fs + fraction;
-        Self {
-            sec: self.sec + seconds + fs.div_euclid(UNIT),
-            fs: fs.rem_euclid(UNIT),
-        }
-    }
-    fn project(self) -> f64 {
-        if self.sec < 0 && self.fs > 0 {
-            (self.sec + 1) as f64 + (self.fs - UNIT) as f64 / UNIT as f64
-        } else {
-            self.sec as f64 + self.fs as f64 / UNIT as f64
-        }
-    }
-}
 
 fn integer(bytes: &[u8]) -> i64 {
     i64::from_ne_bytes(bytes[..8].try_into().unwrap())
-}
-
-// Rows in reverse date order, supplied by the selected leap publication.
-// Historical UTC and unrepresentable civil instants use the scalar resolver.
-fn offset(entries: &[u8], sec: i64, utc: bool) -> Option<i64> {
-    let mut next = None;
-    for r in entries.chunks_exact(24) {
-        let start = integer(&r[if utc { 0 } else { 8 }..]);
-        let d = integer(&r[16..]);
-        if d.unsigned_abs() > 86400 {
-            return None;
-        }
-        if sec >= start {
-            if let Some((limit, after)) = next {
-                if sec == limit - 1 && (if utc { d > after } else { d < after }) {
-                    return None;
-                }
-            }
-            return Some(d);
-        }
-        next = Some((start, d));
-    }
-    None
 }
 
 type Packed<'a> = (Binary<'a>, Binary<'a>, Binary<'a>, Binary<'a>, Binary<'a>);
@@ -239,46 +193,14 @@ fn run<'a>(
             sec: integer(t),
             fs: integer(&t[8..]),
         };
-        if !(0..UNIT).contains(&epoch.fs) || epoch.sec.unsigned_abs() > 1 << 52 {
+        let Some((tt, angle, p)) = table.resolve(
+            epoch,
+            Scale::try_from(scale).map_err(|_| Error::BadArg)?,
+            fixed,
+            &leaps,
+            reject,
+        ) else {
             return Ok(None);
-        }
-        let utc = scale == 0;
-        let tai = match scale {
-            0 => {
-                let Some(d) = offset(&leaps, epoch.sec, true) else {
-                    return Ok(None);
-                };
-                epoch.add(d, 0)
-            }
-            1 => epoch,
-            2 => epoch.add(-32, -184_000_000_000_000),
-            _ => return Ok(None),
-        };
-        let tt = tai.add(32, 184_000_000_000_000).project();
-        let (d, p) = if let Some(p) = fixed {
-            let d = if utc {
-                0
-            } else {
-                let Some(d) = offset(&leaps, tai.sec, false) else {
-                    return Ok(None);
-                };
-                d
-            };
-            (d, p)
-        } else {
-            let Some(pair) = table.daily(tai.sec, tai.fs, tai.project(), reject) else {
-                return Ok(None);
-            };
-            pair
-        };
-        if d.unsigned_abs() > 86400 || !p[0].is_finite() || p[0].abs() >= 0.9 {
-            return Ok(None);
-        }
-        let angle = if utc {
-            era(epoch.project(), p[0])
-        } else {
-            let ut1 = tai.add(-d, (p[0] * UNIT as f64).round() as i64);
-            era(ut1.project(), 0.)
         };
         let Some(m) = table.matrix(tt, angle, p, eme, inverse) else {
             return Ok(None);
