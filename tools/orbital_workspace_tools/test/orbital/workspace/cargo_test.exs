@@ -207,14 +207,16 @@ defmodule Orbital.Workspace.CargoTest do
       for {name, project} <- projects,
           mix = File.read!(Path.join(project.dir, "mix.exs")),
           String.contains?(mix, "tools/build_rust_nif") do
-        assert [_, target] = Regex.run(~r/Path\.join\(\[root, "cargo", "([^"]+)"\]\)/, mix),
-               "Check Cargo output ownership for #{name}"
+        paths = Regex.scan(~r/Path\.join\(\[root, "cargo", "([^"]+)"\]\)/, mix)
+        assert paths != [], "Check Cargo output ownership for #{name}"
 
-        assert "packages/#{name}/native/#{target}/Cargo.toml" in manifests
-        target
+        for [_, target] <- paths do
+          assert "packages/#{name}/native/#{target}/Cargo.toml" in manifests
+          target
+        end
       end
 
-    check_targets!(targets)
+    check_targets!(List.flatten(targets))
   end
 
   @tag :tmp_dir
@@ -454,6 +456,18 @@ defmodule Orbital.Workspace.CargoTest do
       |> Enum.sort()
     end
 
+    assert direct.("packages/orbital_contacts/native/capacity/src/lib.rs") == [:orbital_contacts]
+
+    assert direct.("crates/orbital_contacts_capacity/tests/packing.rs") == [
+             :cargo,
+             :orbital_contacts
+           ]
+
+    assert direct.("packages/orbital_contacts/test/fixtures/capacity.txt") == [
+             :cargo,
+             :orbital_contacts
+           ]
+
     assert direct.("packages/orbital_sgp4/native/sgp4/src/lib.rs") == [:orbital_sgp4]
 
     for notice <- ["LICENSE.python-sgp4", "LICENSE.sidereon"] do
@@ -529,6 +543,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/attitude_control_consumer/src/main.rs",
           "tools/test_rust",
           "tools/check_rust_consumers",
+          "examples/contact_capacity_consumer/src/main.rs",
           "examples/sgp4_consumer/src/main.rs",
           "examples/gravity_consumer/src/main.rs",
           "examples/astro_consumer/src/main.rs"
@@ -553,6 +568,18 @@ defmodule Orbital.Workspace.CargoTest do
     select = fn source ->
       TestPlan.select(root, projects, source).entries |> Enum.map(& &1.name)
     end
+
+    packing = select.({:files, ["crates/orbital_contacts_capacity/src/lib.rs"]})
+
+    assert [
+             :cargo,
+             :orbital_contacts,
+             :orbital_campaign,
+             :orbital_replanning,
+             :orbital_workspace_tools
+           ] -- packing == []
+
+    refute :orbital_astro in packing
 
     sgp4 = select.({:files, ["crates/orbital_sgp4_model/src/lib.rs"]})
     assert [:cargo, :orbital_sgp4, :orbital_dynamics, :orbital_workspace_tools] -- sgp4 == []
