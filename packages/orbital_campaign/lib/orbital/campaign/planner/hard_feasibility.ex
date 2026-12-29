@@ -15,6 +15,7 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
   alias Orbital.Link.DownlinkLinkBudget
   alias Orbital.CampaignEvidence.SourceEvidenceRegistry
   alias Orbital.Artifact.JsonSafety
+  alias __MODULE__.Native
 
   @max_float 1.7976931348623157e308
   @config_fields ~w(mode evidence_registry candidates)
@@ -141,7 +142,16 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
   end
 
   @impl true
-  def evaluate(alternative, config) do
+  def evaluate(alternative, config), do: hd(evaluate_batch([alternative], config))
+
+  @impl true
+  def evaluate_batch(alternatives, config) do
+    prepared = Enum.map(alternatives, &bind_candidate(&1, config))
+    results = Native.evaluate(Enum.map(prepared, &inputs/1))
+    Enum.zip_with(prepared, results, &finish(&1, &2, config))
+  end
+
+  defp bind_candidate(alternative, config) do
     registry_entry = config.registry["entries"][alternative["id"]]
     candidate = config.candidates[alternative["id"]]
 
@@ -165,32 +175,95 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
              do: [],
              else: [block("parameter_content_identity_registry_mismatch")]
 
-        {resource_binding, resource_rows, resource_blockers, resource_spacecraft_id} =
-          resource(candidate, registry_entry)
-
-        {link_binding, link_rows, link_blockers, link_spacecraft_id} =
-          downlink(candidate, registry_entry)
-
-        spacecraft_blockers =
-          if resource_spacecraft_id && link_spacecraft_id &&
-               resource_spacecraft_id != link_spacecraft_id,
-             do: [block("candidate_evidence_spacecraft_mismatch")],
-             else: []
-
-        spacecraft_id =
-          if spacecraft_blockers == [], do: resource_spacecraft_id || link_spacecraft_id
-
-        evaluation(
-          alternative,
-          config,
-          registry_entry,
-          spacecraft_id,
-          resource_binding,
-          link_binding,
-          resource_rows ++ link_rows,
-          parameter_blockers ++ resource_blockers ++ link_blockers ++ spacecraft_blockers
-        )
+        {alternative, registry_entry, candidate, parameter_blockers,
+         resource(candidate, registry_entry), downlink(candidate, registry_entry)}
     end
+  end
+
+  # Missing entries already have a complete evaluation. Keep their position.
+  defp inputs(result) when is_map(result), do: {nil, nil}
+
+  defp inputs({_, _, _, _, {_, soc, _, _}, {_, link, _, _}}) do
+    {soc, if(match?({:resolved, _}, link), do: nil, else: link)}
+  end
+
+  defp finish(result, _, _) when is_map(result), do: result
+
+  defp finish(
+         {alternative, entry, candidate, parameter_blockers, resource, link},
+         {soc, service},
+         config
+       ) do
+    {resource_binding, _, resource_blockers, resource_id} = resource
+    {link_binding, input, link_blockers, link_id} = link
+    {resource_row, battery_failures} = resource_result(soc, candidate["resource_threshold"])
+
+    service =
+      case input do
+        {:resolved, result} -> result
+        _ -> service
+      end
+
+    {link_binding, link_row, link_blockers, link_id} =
+      case service do
+        error when error in [:overflow, :invalid] ->
+          {nil, nil, [block("malformed_downlink_link_budget")], nil}
+
+        nil ->
+          {link_binding, nil, link_blockers, link_id}
+
+        :domain ->
+          {link_binding, nil, [block("downlink_threshold_out_of_domain")], link_id}
+
+        {supported, actual, passed} ->
+          threshold = candidate["downlink_threshold"]
+
+          contract =
+            if Map.has_key?(candidate, "downlink_pass_capacity"),
+              do: "downlink_pass_capacity.v1",
+              else: "downlink_link_budget.v1"
+
+          {row, failures} =
+            threshold_row("downlink_threshold", contract, threshold, actual, passed, %{
+              "required_volume_mb" => threshold["required_volume_mb"],
+              "supported_volume_mb" => supported
+            })
+
+          {link_binding, row, failures, link_id}
+      end
+
+    spacecraft_blockers =
+      if resource_id && link_id && resource_id != link_id,
+        do: [block("candidate_evidence_spacecraft_mismatch")],
+        else: []
+
+    spacecraft_id = if spacecraft_blockers == [], do: resource_id || link_id
+
+    evaluation(
+      alternative,
+      config,
+      entry,
+      spacecraft_id,
+      resource_binding,
+      link_binding,
+      List.wrap(resource_row) ++ List.wrap(link_row),
+      parameter_blockers ++
+        resource_blockers ++ battery_failures ++ link_blockers ++ spacecraft_blockers
+    )
+  end
+
+  defp resource_result(nil, _), do: {nil, []}
+  defp resource_result(:domain, _), do: {nil, [block("resource_threshold_out_of_domain")]}
+
+  defp resource_result({actual, passed}, threshold) do
+    threshold_row(
+      "resource_state_threshold",
+      "resource_state_trace.v1",
+      threshold,
+      actual,
+      passed,
+      %{}
+    )
   end
 
   def outcome(selected, eligible_count, infeasible_count) do
@@ -220,7 +293,7 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
            schema_contract: "resource_state_trace.v1"
          ) do
       {:error, _report} ->
-        {binding, [], [block("malformed_resource_state_trace")], nil}
+        {binding, nil, [block("malformed_resource_state_trace")], nil}
 
       {:ok, _report} ->
         revision = get_in(trace, ["provenance", "caller", "resource_state_trace_revision"])
@@ -247,13 +320,13 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
 
         if blockers == [] do
           {row, threshold_blockers} = resource_threshold(trace, candidate["resource_threshold"])
-          {binding, List.wrap(row), threshold_blockers, trace["spacecraft_id"]}
+          {binding, row, threshold_blockers, trace["spacecraft_id"]}
         else
-          {binding, [], blockers, trace["spacecraft_id"]}
+          {binding, nil, blockers, trace["spacecraft_id"]}
         end
     end
   rescue
-    _error -> {nil, [], [block("malformed_resource_state_trace")], nil}
+    _error -> {nil, nil, [block("malformed_resource_state_trace")], nil}
   end
 
   defp downlink(candidate, registry_entry) do
@@ -268,7 +341,7 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
 
     case validator.validate_artifact(budget) do
       {:error, _detail} ->
-        {binding, [], [block("malformed_downlink_link_budget")], nil}
+        {binding, nil, [block("malformed_downlink_link_budget")], nil}
 
       :ok ->
         blockers =
@@ -280,13 +353,13 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
 
         if blockers == [] do
           {row, threshold_blockers} = downlink_threshold(budget, candidate["downlink_threshold"])
-          {binding, List.wrap(row), threshold_blockers, spacecraft_id}
+          {binding, row, threshold_blockers, spacecraft_id}
         else
-          {binding, [], blockers, spacecraft_id}
+          {binding, nil, blockers, spacecraft_id}
         end
     end
   rescue
-    _error -> {nil, [], [block("malformed_downlink_link_budget")], nil}
+    _error -> {nil, nil, [block("malformed_downlink_link_budget")], nil}
   end
 
   defp resource_threshold(_trace, nil), do: {nil, [block("missing_resource_threshold")]}
@@ -301,19 +374,14 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
       not finite?(threshold["threshold"]) ->
         {nil, [block("malformed_resource_threshold")]}
 
-      threshold["threshold"] < 0.0 or threshold["threshold"] > 1.0 ->
-        {nil, [block("resource_threshold_out_of_domain")]}
-
       true ->
-        actual = minimum_trace_soc(trace)
+        rows =
+          Enum.map(trace["trace_rows"], fn row ->
+            {soc(row["state_before"]), soc(row["state_after"])}
+          end)
 
-        threshold_row(
-          "resource_state_threshold",
-          "resource_state_trace.v1",
-          threshold,
-          actual,
-          %{}
-        )
+        {{soc(trace["initial_state"]), rows, soc(trace["final_state"]),
+          :erlang.float(threshold["threshold"])}, []}
     end
   end
 
@@ -335,46 +403,55 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
       not finite?(threshold["threshold"]) or not finite?(threshold["required_volume_mb"]) ->
         {nil, [block("malformed_downlink_threshold")]}
 
-      threshold["required_volume_mb"] <= 0.0 or
-        (metric == "completion_fraction" and
-           (threshold["threshold"] < 0.0 or threshold["threshold"] > 1.0)) or
-          (metric == "shortfall_mb" and threshold["threshold"] < 0.0) ->
-        {nil, [block("downlink_threshold_out_of_domain")]}
+      not Map.has_key?(@downlink_metrics, metric) ->
+        # An absent operator and unknown metric used to reach the rescued comparison.
+        if threshold["required_volume_mb"] <= 0,
+          do: {nil, [block("downlink_threshold_out_of_domain")]},
+          else: {{:resolved, :invalid}, []}
 
       true ->
-        downlink_row(budget, threshold)
+        bits? = budget["schema_contract"] == "downlink_pass_capacity.v1"
+
+        value =
+          if bits?, do: budget["supported_bits"], else: budget["derived"]["supported_volume_mb"]
+
+        required = threshold["required_volume_mb"]
+        limit = threshold["threshold"]
+        completion? = metric == "completion_fraction"
+
+        if wide?(value) or wide?(required) or wide?(limit) do
+          {{:resolved, wide_result(budget, required, completion?, limit)}, []}
+        else
+          {{bits?, value, required, completion?, limit}, []}
+        end
     end
   end
 
   defp downlink_threshold(_budget, _threshold),
     do: {nil, [block("malformed_downlink_threshold")]}
 
-  defp minimum_trace_soc(trace) do
-    ([trace["initial_state"]] ++
-       Enum.flat_map(trace["trace_rows"], &[&1["state_before"], &1["state_after"]]) ++
-       [trace["final_state"]])
-    |> Enum.map(&Map.fetch!(&1, "battery_state_of_charge"))
-    |> Enum.min()
-  end
+  defp soc(state), do: Map.fetch!(state, "battery_state_of_charge")
 
-  defp downlink_row(budget, threshold) do
+  # JSON accepts arbitrary integers. Preserve VM mixed comparisons, conversion
+  # and exact integer subtraction outside the consecutive binary64 range.
+  defp wide?(v), do: is_integer(v) and abs(v) > 9_007_199_254_740_992
+
+  defp wide_result(_, q, completion?, limit)
+       when q <= 0 or limit < 0 or (completion? and limit > 1), do: :domain
+
+  defp wide_result(budget, q, completion?, limit) do
     supported = Orbital.Link.ContactCapacity.volume_mb(budget)
-    required = threshold["required_volume_mb"]
 
-    actual =
-      if threshold["metric"] == "completion_fraction",
-        do: min(supported / required, 1.0),
-        else: max(required - supported, 0.0)
-
-    threshold_row("downlink_threshold", budget["schema_contract"], threshold, actual, %{
-      "required_volume_mb" => required,
-      "supported_volume_mb" => supported
-    })
+    if completion? do
+      actual = min(supported / q, 1.0)
+      {supported, actual, actual >= limit}
+    else
+      actual = max(q - supported, 0.0)
+      {supported, actual, actual <= limit}
+    end
   end
 
-  defp threshold_row(type, contract, threshold, actual, extras) do
-    passed = compare(actual, threshold["operator"], threshold["threshold"])
-
+  defp threshold_row(type, contract, threshold, actual, passed, extras) do
     reason =
       if type == "resource_state_threshold",
         do: "resource_threshold_not_met",
@@ -467,9 +544,6 @@ defmodule Orbital.Campaign.Planner.HardFeasibility do
 
   defp valid_revision?(value),
     do: is_binary(value) and Orbital.Artifact.StableIdValidation.valid?(value)
-
-  defp compare(actual, "greater_than_or_equal", threshold), do: actual >= threshold
-  defp compare(actual, "less_than_or_equal", threshold), do: actual <= threshold
 
   defp block(reason, fields \\ []) do
     Map.new([

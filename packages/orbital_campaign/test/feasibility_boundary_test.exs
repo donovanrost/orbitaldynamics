@@ -130,6 +130,53 @@ defmodule Orbital.Campaign.FeasibilityBoundaryTest do
     assert row["supported_volume_mb"] == 598 * 4_000_000 / 8_000_000
   end
 
+  test "integer pass bits on both sides of the binary64 consecutive range", %{c: c} = ctx do
+    # Synthetic long contacts exercise the numeric boundary with just two samples.
+    for seconds <- [2_251_799_813, 2_251_799_814] do
+      pass =
+        PassCapacity.build(
+          Map.put(PassExample.contact(), "ends_at_s", seconds + 2),
+          PassCapacity.prepare(PassExample.declaration(), PassExample.policy()),
+          fn _ -> PassExample.geometry(100, 45) end,
+          PassExample.source(),
+          Map.put(PassExample.controls(), "max_step_s", seconds + 2)
+        )
+
+      bits = seconds * 4_000_000
+      assert pass["supported_bits"] == bits
+      core = pass |> Map.delete("id") |> Map.put("supported_bits", bits)
+
+      pass =
+        Map.put(
+          core,
+          "id",
+          "downlink_pass_capacity:" <> Orbital.Artifact.Encoding.content_digest(core)
+        )
+
+      result = evaluate(ctx, Map.put(c, "downlink_pass_capacity", pass))
+      assert result["eligible"]
+
+      assert List.last(result["threshold_evaluations"])["supported_volume_mb"] ===
+               bits / 8_000_000
+    end
+  end
+
+  test "large mixed thresholds retain exact comparison and tiny ratios remain measurable",
+       %{c: c} = ctx do
+    for q <- [@wide + 10, Integer.pow(2, 65) - 2049, 1.7976931348623157e308],
+        t <- [@wide - 1, @wide + 1] do
+      row = List.last(evaluate(ctx, shortfall(c, q, t))["threshold_evaluations"])
+      expected = q - 7.5
+      assert row["actual"] === expected
+      assert row["status"] == if(expected <= t, do: "pass", else: "fail")
+    end
+
+    config = put_in(c, ["downlink_threshold", "required_volume_mb"], 1.7976931348623157e308)
+
+    assert List.last(evaluate(ctx, config)["threshold_evaluations"])["actual"] ===
+             7.5 / 1.7976931348623157e308
+  end
+
   test "depletion before recovery precedes the spacecraft blocker", %{c: c} = ctx do
     activities =
       for {i, used, generated} <- [{1, 80, 0}, {2, 0, 80}] do

@@ -20,6 +20,13 @@ defmodule Orbital.Optimization.LocalSearch.Feasibility do
   """
   @callback evaluate(alternative :: map(), state()) :: map()
 
+  @doc """
+  Optional ordered equivalent of mapping `evaluate/2` over all scored alternatives.
+  Return exactly one evaluation per input and preserve the first error.
+  """
+  @callback evaluate_batch([map()], state()) :: [map()]
+  @optional_callbacks evaluate_batch: 2
+
   @doc "Short mode name, such as `\"hard\"`, used in result fields and explanations."
   @callback mode() :: String.t()
 

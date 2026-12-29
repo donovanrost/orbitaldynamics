@@ -20,6 +20,11 @@ has score deltas, but no comparable improvement. The independent certificate
 producer sums in map enumeration order, which can differ from name order
 above 32 keys. Its budget and persisted format are unchanged.
 
+Feasibility modules may implement `evaluate_batch/2` to process the scored
+alternatives in generation order. Return one result per alternative and
+preserve the first error of sequential evaluation. Modules with only
+`evaluate/2` still receive one call per alternative after preparation.
+
 Use matching 64-bit runtimes on all workers. See the [conversion profiles,
 exceptional arithmetic and checks](../../docs/rust.md#candidate-ranking).
 

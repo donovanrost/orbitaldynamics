@@ -148,7 +148,16 @@ defmodule Orbital.Optimization.LocalSearch do
     mode = module.mode()
 
     feasibility_evaluated =
-      Enum.map(evaluated, &Map.put(&1, "candidate_feasibility", module.evaluate(&1, state)))
+      if function_exported?(module, :evaluate_batch, 2) do
+        results = module.evaluate_batch(evaluated, state)
+
+        unless is_list(results) and length(results) == length(evaluated),
+          do: raise(ArgumentError, "evaluate_batch must return one evaluation per alternative")
+
+        Enum.zip_with(evaluated, results, &Map.put(&1, "candidate_feasibility", &2))
+      else
+        Enum.map(evaluated, &Map.put(&1, "candidate_feasibility", module.evaluate(&1, state)))
+      end
 
     {alternatives, selected, seed, eligible_count, improvement_from_seed} =
       rank(feasibility_evaluated, neighborhood["seed_id"], objective_direction, {:feasible, mode})

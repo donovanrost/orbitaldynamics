@@ -468,7 +468,8 @@ defmodule Orbital.Workspace.CargoTest do
 
     assert direct.("crates/orbital_campaign_feasibility/src/lib.rs") == [
              :cargo,
-             :orbital_campaign
+             :orbital_campaign,
+             :orbital_workspace_tools
            ]
 
     assert direct.("packages/orbital_optimization/native/ranking/src/lib.rs") == [

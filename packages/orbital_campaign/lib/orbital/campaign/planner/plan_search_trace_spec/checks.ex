@@ -1318,11 +1318,10 @@ defmodule Orbital.Campaign.Planner.PlanSearchTraceSpec.Checks do
               "must exactly summarize the registry rebuilt from the immutable search root"
             )
 
-          Enum.reduce(alternatives, issues, fn alternative, acc ->
-            expected =
-              alternative
-              |> HardFeasibility.evaluate(configuration)
-              |> canonical_term()
+          evaluations = HardFeasibility.evaluate_batch(alternatives, configuration)
+
+          Enum.zip_reduce(alternatives, evaluations, issues, fn alternative, evaluation, acc ->
+            expected = canonical_term(evaluation)
 
             actual = actual_evaluations[alternative["id"]]
 
