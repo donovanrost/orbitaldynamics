@@ -163,7 +163,7 @@ defmodule Orbital.Campaign.Planner.LocalSearchSupport do
     )
   end
 
-  defp initial_resource_summary do
+  def initial_resource_summary do
     %{
       spacecraft_id: "sc_1",
       battery_capacity_wh: 100.0,
@@ -198,7 +198,7 @@ defmodule Orbital.Campaign.Planner.LocalSearchSupport do
     )
   end
 
-  defp downlink_parameters(source_revision) do
+  def downlink_parameters(source_revision) do
     %{
       source: "mission_rf_configuration",
       source_revision: source_revision,
