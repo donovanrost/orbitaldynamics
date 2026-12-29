@@ -10,7 +10,13 @@ defmodule Orbital.Events.AccessReferenceTest do
         a = t * 0.0011
         c = :math.cos(a)
         s = :math.sin(a)
-        StateVector.new!({7000 * c, 7000 * s, 0}, {-7.7 * s, 7.7 * c, 0}, Epoch.new!(t), Frame.earth_inertial_j2000())
+
+        StateVector.new!(
+          {7000 * c, 7000 * s, 0},
+          {-7.7 * s, 7.7 * c, 0},
+          Epoch.new!(t),
+          Frame.earth_inertial_j2000()
+        )
       end
 
     %Trajectory{scenario_id: :pass, states: states, assumptions: %{}}
@@ -22,9 +28,18 @@ defmodule Orbital.Events.AccessReferenceTest do
     station = [ground_station: site, earth_orientation: :synthetic]
     target = [target: site, earth_orientation: :synthetic]
     product = Products.access(tr, station)
-    assert [^product, ^product] = Products.access_many(tr, [site, site], earth_orientation: :synthetic)
 
-    results = [product, Products.visibility(tr, target), AccessWindows.detect(tr, station), TargetVisibility.detect(tr, target), AccessWindows.detect(tr, [{:boundary_refinement, :bracketed_bisection} | station]), TargetVisibility.detect(tr, [{:boundary_refinement, :linear_sample_crossing} | target])]
+    assert [^product, ^product] =
+             Products.access_many(tr, [site, site], earth_orientation: :synthetic)
+
+    results = [
+      product,
+      Products.visibility(tr, target),
+      AccessWindows.detect(tr, station),
+      TargetVisibility.detect(tr, target),
+      AccessWindows.detect(tr, [{:boundary_refinement, :bracketed_bisection} | station]),
+      TargetVisibility.detect(tr, [{:boundary_refinement, :linear_sample_crossing} | target])
+    ]
 
     frozen = [
       {336.6554260253906, "refined_event"},
@@ -44,8 +59,13 @@ defmodule Orbital.Events.AccessReferenceTest do
       assert event.metadata.end_boundary == kind
     end
 
-    assert {:error, {:incomplete_event_search, _}} = Products.access(tr, [{:root_max_iterations, 1} | station])
-    assert {:error, {:boundary_refinement_failed, :start, {:root_refinement_not_converged, _}}} = AccessWindows.detect(tr, [{:root_max_iterations, 1} | station])
-    assert {:error, {:root_refinement_not_converged, _}} = TargetVisibility.detect(tr, [{:root_max_iterations, 1} | target])
+    assert {:error, {:incomplete_event_search, _}} =
+             Products.access(tr, [{:root_max_iterations, 1} | station])
+
+    assert {:error, {:boundary_refinement_failed, :start, {:root_refinement_not_converged, _}}} =
+             AccessWindows.detect(tr, [{:root_max_iterations, 1} | station])
+
+    assert {:error, {:root_refinement_not_converged, _}} =
+             TargetVisibility.detect(tr, [{:root_max_iterations, 1} | target])
   end
 end
