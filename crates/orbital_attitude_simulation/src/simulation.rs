@@ -1,0 +1,312 @@
+use super::*;
+use control::Control;
+use forces::{total, Forcing};
+use orbital_attitude_control::{Demand, Estimate, Interval, Reference};
+use step::State;
+
+/// Momentum residual is the maximum norm of H − H₀ − external impulse at
+/// output nodes. Tracking statistics include every tick from settle time
+/// through the terminal observation, even when diagnostics are disabled.
+#[derive(Debug, Default)]
+pub struct Summary {
+    pub integrator: Stats,
+    pub wheels: Vec<Limits>,
+    pub max_momentum_residual_nms: f64,
+    pub max_error_deg: f64,
+    pub rms_error_deg: f64,
+    pub error_samples: usize,
+}
+
+/// Simulated plant truth at one output epoch. Spatial rate is inertial.
+#[derive(Debug, Clone, Copy)]
+pub struct Node {
+    pub epoch_s: f64,
+    pub attitude: Q,
+    pub spatial_rate_deg_s: V,
+}
+
+/// Plant diagnostics borrowed only for this call. Body torques are right-sided
+/// except at the terminal sample, which retains the last hold. Disturbances
+/// are gravity gradient, drag, solar radiation pressure and bias, in order.
+#[derive(Debug)]
+pub struct Diagnostics<'a> {
+    pub body_rate_rad_s: V,
+    pub wheel_momentum_nms: &'a [f64],
+    pub requested_wheel_nm: &'a [f64],
+    pub applied_wheel_nm: &'a [f64],
+    pub command_nm: V,
+    pub reaction_nm: V,
+    pub disturbances_nm: [V; 4],
+    pub tracking_error_deg: f64,
+    pub rate_error_deg_s: f64,
+    pub momentum_inertial_nms: V,
+    pub impulse_inertial_nms: V,
+    pub locked_energy_j: f64,
+    pub norm_defect: f64,
+}
+
+/// Final plant truth and statistics, including ticks skipped by the output stride.
+#[derive(Debug)]
+pub struct Outcome {
+    pub attitude: Q,
+    pub body_rate_rad_s: V,
+    pub wheel_momentum_nms: Vec<f64>,
+    pub summary: Summary,
+}
+
+type SinkResult = Result<(), Error>;
+struct Output<F> {
+    sink: F,
+    count: usize,
+    previous: Option<(f64, Q, f64)>,
+    initial_h: V,
+    summary: Summary,
+}
+impl<F: FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult> Output<F> {
+    fn sample(
+        &mut self,
+        m: &Model,
+        s: &Run,
+        orbit: &Forcing,
+        c: &Control,
+        t: f64,
+        (y, defect): (State, f64),
+    ) -> Result<(), Error> {
+        let q = q4(&y);
+        let w = vec3(&y[4..]);
+        let impulse = vec3(&y[7..]);
+        let epoch = s.epoch_s + t;
+        let speed = norm(w);
+        if let Some((last, p, rate)) = self.previous {
+            let dot: f64 = (0..4).map(|i| p[i] * q[i]).sum();
+            if epoch <= last
+                || dot < 1e-12
+                || (epoch - last) * rate.max(speed) >= std::f64::consts::PI
+            {
+                return Err(Error::AmbiguousAttitudeInterval);
+            }
+        }
+        self.previous = Some((epoch, q, speed));
+
+        let spatial_rate_deg_s = rotate(q, w).map(f64::to_degrees);
+        if !epoch.is_finite() || !q.iter().chain(&spatial_rate_deg_s).all(|v| v.is_finite()) {
+            return Err(Error::NumericalRange);
+        }
+        let node = Node {
+            epoch_s: epoch,
+            attitude: q,
+            spatial_rate_deg_s,
+        };
+        let jw = mv(m.inertia_kg_m2, w);
+        let momentum = rotate(q, add(jw, c.stored));
+        if self.count == 0 {
+            self.initial_h = momentum
+        }
+        let residual = norm(sub(sub(momentum, self.initial_h), impulse));
+        if !residual.is_finite() {
+            return Err(Error::NumericalRange);
+        }
+        self.summary.max_momentum_residual_nms =
+            self.summary.max_momentum_residual_nms.max(residual);
+        self.count += 1;
+
+        let diagnostics = if s.diagnostics {
+            let disturbances_nm = orbit.torques(m, t, q)?;
+            let locked_energy_j = 0.5 * dot(w, jw);
+            if !locked_energy_j.is_finite()
+                || !defect.is_finite()
+                || !disturbances_nm.iter().flatten().all(|v| v.is_finite())
+            {
+                return Err(Error::NumericalRange);
+            }
+            Some(Diagnostics {
+                body_rate_rad_s: w,
+                wheel_momentum_nms: &c.h,
+                requested_wheel_nm: &c.requested,
+                applied_wheel_nm: &c.applied,
+                command_nm: c.command,
+                reaction_nm: c.reaction,
+                disturbances_nm,
+                tracking_error_deg: c.angle,
+                rate_error_deg_s: c.rate_error,
+                momentum_inertial_nms: momentum,
+                impulse_inertial_nms: impulse,
+                locked_energy_j,
+                norm_defect: defect,
+            })
+        } else {
+            None
+        };
+        (self.sink)(node, diagnostics)
+    }
+}
+
+fn ideal_knowledge(y: &State) -> Estimate {
+    Estimate {
+        attitude: q4(y),
+        body_rate: vec3(&y[4..]),
+    }
+}
+
+impl Plan<'_> {
+    /// Run a whole arc. The sink may return [Error::Output] on exhaustion.
+    /// Discard all provisional writes on any error, including an invalid late
+    /// reference, ambiguous attitude interval, numerical failure or step limit.
+    pub fn simulate(
+        &self,
+        sink: impl FnMut(Node, Option<Diagnostics<'_>>) -> Result<(), Error>,
+    ) -> Result<Outcome, Error> {
+        let initial = self.run.initial;
+        let mut control = Control::new(initial.wheel_momentum_nms.to_vec());
+        let mut output = Output {
+            sink,
+            count: 0,
+            previous: None,
+            initial_h: ZERO,
+            summary: Summary::default(),
+        };
+        let (stats, y) = if self.run.orbit.is_none() && self.model.bias_nm == ZERO {
+            propagate::<false>(self, &mut control, &mut output)?
+        } else {
+            propagate::<true>(self, &mut control, &mut output)?
+        };
+        if output.count != self.outputs {
+            return Err(Error::InvalidGrid);
+        }
+        let mut summary = output.summary;
+        summary.integrator = stats;
+        summary.wheels = control.limits;
+        if summary.error_samples > 0 {
+            summary.rms_error_deg = (summary.rms_error_deg / summary.error_samples as f64).sqrt()
+        }
+        Ok(Outcome {
+            attitude: q4(&y),
+            body_rate_rad_s: vec3(&y[4..]),
+            wheel_momentum_nms: control.h,
+            summary,
+        })
+    }
+}
+
+fn propagate<const EXTERNAL: bool>(
+    plan: &Plan,
+    control: &mut Control,
+    output: &mut Output<impl FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult>,
+) -> Result<(Stats, State), Error> {
+    let m = &plan.model;
+    let s = &plan.run;
+    let orbit = &Forcing(s.orbit);
+    let mut y = [0.; 10];
+    y[..4].copy_from_slice(&s.initial.attitude);
+    y[4..7].copy_from_slice(&s.initial.body_rate_rad_s);
+    let passive = plan.ticks == 0;
+    if passive {
+        control.passive(m)
+    }
+    let tick_s = plan.config.spec().period_s;
+    let mut stats = Stats::default();
+    let mut defect = 0.;
+    let mut last = 0.;
+    let j = m.inertia_kg_m2;
+    let inv = plan.inverse;
+    for i in 0..=plan.ticks {
+        let t = if !passive && i == plan.ticks {
+            s.duration_s
+        } else {
+            i as f64 * tick_s
+        };
+        let end = if passive || i + 1 >= plan.ticks {
+            s.duration_s
+        } else {
+            (i + 1) as f64 * tick_s
+        };
+
+        if !passive {
+            let reference;
+            let (demand, settle_s) = match s.mode {
+                Mode::IdealTracking {
+                    references,
+                    settle_s,
+                    ..
+                } => {
+                    reference = Reference::from(references.row(i));
+                    (Demand::Track(&reference), settle_s)
+                }
+                Mode::OpenLoop { command_nm, .. } => (Demand::OpenLoop(command_nm), f64::INFINITY),
+                Mode::Passive => return Err(Error::InvalidGrid),
+            };
+            control.sample(
+                &plan.config,
+                ideal_knowledge(&y),
+                demand,
+                Interval {
+                    elapsed_s: t - last,
+                    hold_s: end - t,
+                },
+            )?;
+            if t >= settle_s {
+                let sum = &mut output.summary;
+                sum.max_error_deg = sum.max_error_deg.max(control.angle);
+                sum.rms_error_deg += control.angle.powi(2);
+                sum.error_samples += 1;
+            }
+        }
+        if i % plan.stride == 0 || i == plan.ticks {
+            output.sample(m, s, orbit, control, t, (y, defect))?
+        }
+        if !passive && i == plan.ticks {
+            break;
+        }
+        let rhs = |time: f64, state: State| {
+            let q = q4(&state);
+            let w = vec3(&state[4..]);
+            // Only external torque and its inertial impulse need a stage rotation.
+            // Wheel reaction still acts on the body throughout the hold.
+            let (torque, impulse_rate) = if !EXTERNAL {
+                (ZERO, ZERO)
+            } else {
+                let rotation = unit(q).0;
+                let torque = total(orbit.torques(m, time, rotation)?);
+                (torque, rotate(rotation, torque))
+            };
+            let stored = sub(control.stored, mul(control.reaction, time - t));
+            let dw = mv(
+                inv,
+                sub(
+                    add(torque, control.reaction),
+                    cross(w, add(mv(j, w), stored)),
+                ),
+            );
+            let dq = product(q, [0., w[0], w[1], w[2]]);
+            Ok([
+                dq[0] * 0.5,
+                dq[1] * 0.5,
+                dq[2] * 0.5,
+                dq[3] * 0.5,
+                dw[0],
+                dw[1],
+                dw[2],
+                impulse_rate[0],
+                impulse_rate[1],
+                impulse_rate[2],
+            ])
+        };
+        (y, defect) = step::advance(&s.solver, &mut stats, t, end, y, rhs, |step| {
+            while passive && output.count < plan.outputs {
+                let at = if output.count + 1 == plan.outputs {
+                    s.duration_s
+                } else {
+                    output.count as f64 * s.step_s
+                };
+                if at > step.end {
+                    break;
+                }
+
+                output.sample(m, s, orbit, control, at, step.sample(at))?;
+            }
+            Ok(())
+        })?;
+        last = t;
+    }
+    Ok((stats, y))
+}

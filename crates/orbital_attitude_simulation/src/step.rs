@@ -1,7 +1,7 @@
 //! Dormand–Prince 5(4) in the quaternion embedding. Wheel rates are constant
 //! over each hold, so their integral is exact and has zero embedded error.
 use crate::math::*;
-use crate::{Failure, Settings};
+use crate::{Error, Solver};
 
 pub type State = [f64; 10]; // q, body rate, inertial angular impulse
 pub fn project(y: &mut State) -> f64 {
@@ -10,8 +10,9 @@ pub fn project(y: &mut State) -> f64 {
     d
 }
 
-#[derive(Default, rustler::NifMap)]
-#[rustler(encode)]
+/// Accepted and rejected attempts, derivative calls and maximum pre-projection
+/// quaternion norm defect over accepted steps.
+#[derive(Default, Debug)]
 pub struct Stats {
     pub accepted: usize,
     pub rejected: usize,
@@ -57,26 +58,26 @@ fn combine<const N: usize>(y: State, h: f64, terms: [(f64, &State); N]) -> State
 }
 
 pub fn advance(
-    s: &Settings,
+    s: &Solver,
     stats: &mut Stats,
     mut t: f64,
     stop: f64,
     mut y: State,
-    mut rhs: impl FnMut(f64, State) -> Result<State, Failure>,
-    mut emit: impl FnMut(&Step) -> Result<(), Failure>,
-) -> Result<(State, f64), Failure> {
+    mut rhs: impl FnMut(f64, State) -> Result<State, Error>,
+    mut emit: impl FnMut(&Step) -> Result<(), Error>,
+) -> Result<(State, f64), Error> {
     let mut h = s.max_step_s.min(stop - t);
     let mut a = rhs(t, y)?;
     stats.rhs += 1;
     let mut defect = 0.;
     while t < stop {
         if stats.accepted + stats.rejected >= s.max_steps {
-            return Err(Failure::StepLimit);
+            return Err(Error::StepLimit);
         }
         let end = if h >= stop - t { stop } else { t + h };
         h = end - t;
         if h <= 0. || (h < s.min_step_s && end < stop) {
-            return Err(Failure::StepUnderflow);
+            return Err(Error::StepUnderflow);
         }
         let b = rhs(t + h / 5., combine(y, h, [(1. / 5., &a)]))?;
         let c = rhs(t + h * 0.3, combine(y, h, [(3. / 40., &a), (9. / 40., &b)]))?;
@@ -148,7 +149,7 @@ pub fn advance(
         }
         err = (err / 10.).sqrt();
         if !err.is_finite() {
-            return Err(Failure::NumericalRange);
+            return Err(Error::NumericalRange);
         }
         if err <= 1. {
             stats.accepted += 1;

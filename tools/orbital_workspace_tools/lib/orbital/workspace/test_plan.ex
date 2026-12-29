@@ -50,6 +50,7 @@ defmodule Orbital.Workspace.TestPlan do
 
   @observation "packages/orbital_bench/native/observation"
   @plant "crates/orbital_attitude_wheel_plant"
+  @simulation "crates/orbital_attitude_simulation"
   @control "crates/orbital_attitude_control"
   @navigation "crates/orbital_estimation_navigation"
   @shadow "crates/orbital_resources_shadow_observation"
@@ -74,7 +75,8 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_astro/native/earth_orientation", @orientation, nil},
     {"packages/orbital_astro/native/j2_batch", @j2, nil},
     {@trajectory_nif, @trajectory, nil},
-    {"packages/orbital_attitude/native/dynamics", @trajectory, nil},
+    {@simulation, @trajectory, nil},
+    {@simulation, @control, nil},
     {"packages/orbital_coverage/native/coverage", @trajectory, nil},
     {@platform, @trajectory, nil},
     {@illumination, @trajectory, nil},
@@ -88,7 +90,7 @@ defmodule Orbital.Workspace.TestPlan do
     {@control, @plant, "dev"},
     {@navigation, @tag_crate, nil},
     {@shadow, @tag_crate, nil},
-    {"packages/orbital_attitude/native/dynamics", @control, nil},
+    {"packages/orbital_attitude/native/dynamics", @simulation, nil},
     {"packages/orbital_attitude/native/control_target", @control, nil},
     {"packages/orbital_attitude/native/control_target", @control, "build"}
   ]
@@ -103,7 +105,7 @@ defmodule Orbital.Workspace.TestPlan do
     (@gravity_truth <> "/spot.csv") => [@gravity],
     (@gravity_truth <> "/oracle.csv") => [@gravity],
     "packages/orbital_resources/test/fixtures/shadow_observation" => [@shadow],
-    "packages/orbital_attitude/test/fixtures/dynamics_baseline" => [@control],
+    "packages/orbital_attitude/test/fixtures/dynamics_baseline" => [@control, @simulation],
     "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/reference.csv" =>
       [@navigation],
     "packages/orbital_estimation/test/fixtures/full_force_pv.csv" => [@navigation, @observation]
@@ -224,7 +226,7 @@ defmodule Orbital.Workspace.TestPlan do
         units_for(units, [:cargo, @tools_name], "Cargo target inventory #{file}")
 
       matches.("examples/attitude_control_consumer") or matches.("examples/astro_consumer") or
-        matches.("examples/gravity_consumer") or
+        matches.("examples/attitude_simulation_consumer") or matches.("examples/gravity_consumer") or
           file in ["tools/test_rust", "tools/check_rust_consumers"] ->
         units_for(units, [:cargo | audit], "external Cargo consumer #{file}")
 

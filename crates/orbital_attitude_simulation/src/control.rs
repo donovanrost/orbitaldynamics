@@ -1,21 +1,11 @@
-use crate::{math::*, Failure, Model, Settings};
+use crate::{math::*, Error, Model};
 use orbital_attitude_control::{
-    self as portable, Capacity, Clips, Config, Demand, Estimate, Gains, Held, Interval, Spec,
-    Staged, Status, TickError,
+    self as portable, Clips, Config, Demand, Estimate, Held, Interval, Staged, Status,
 };
 
-#[derive(rustler::NifMap)]
-#[rustler(decode)]
-pub struct Wheel {
-    pub axis: Triple,
-    pub cap: f64,
-    pub rated: f64,
-    pub rotor: f64,
-    pub curve: Vec<(f64, f64)>,
-    pub allocation: Triple,
-}
-#[derive(Default, rustler::NifMap)]
-#[rustler(encode)]
+/// Per-wheel extrema and clipping totals. Each pair counts affected holds
+/// and sums their lengths in seconds. Causes can overlap.
+#[derive(Default, Debug)]
 pub struct Limits {
     pub peak_momentum_nms: f64,
     pub margin_nms: f64,
@@ -58,80 +48,14 @@ impl Control {
             rate_error: 0.,
         }
     }
-}
 
-pub const MAX_WHEELS: usize = 64;
-
-impl Wheel {
-    pub fn view(&self) -> portable::Wheel<'_> {
-        portable::Wheel {
-            axis: v(self.axis),
-            allocation: v(self.allocation),
-            capacity_nms: self.cap,
-            rated_nm: self.rated,
-            rotor_kg_m2: self.rotor,
-            curve: &self.curve,
-        }
-    }
-}
-
-pub fn configure<'a>(
-    m: &Model,
-    s: &Settings,
-    tracking: bool,
-    wheels: &'a [portable::Wheel<'a>],
-) -> Result<Config<'a>, Failure> {
-    Config::new(
-        Spec {
-            inertia_kg_m2: m.inertia(),
-            period_s: s.tick_s,
-            gains: tracking.then_some(Gains {
-                omega_n: s.wn,
-                zeta: s.zeta,
-            }),
-            wheels,
-        },
-        Capacity {
-            wheels: MAX_WHEELS,
-            curve_points: usize::MAX,
-        },
-    )
-    .map_err(|_| Failure::InvalidInput)
-}
-
-impl From<TickError> for Failure {
-    fn from(error: TickError) -> Self {
-        use TickError::*;
-        match error {
-            Elapsed | Hold => Self::InvalidGrid,
-            StageLength
-            | FeedbackLength
-            | RequestedLength
-            | LimitedLength
-            | ClipsLength
-            | TraceLength
-            | DemandLength
-            | TrackingUnsupported
-            | ReferenceAttitude
-            | ReferenceRate
-            | ReferenceAcceleration
-            | Demand(_)
-            | OverCapacity(_) => Self::InvalidInput,
-            StoredMomentum | TrackingRate | Command | OpenLoopCommand | Request(_)
-            | MomentumRange(_) | EnvelopeSpeed(_) | Reaction | EstimateAttitude | BodyRate
-            | Feedback(_) => Self::NumericalRange,
-        }
-    }
-}
-
-impl Control {
     pub fn passive(&mut self, model: &Model) {
         for ((wheel, h), stats) in model.wheels.iter().zip(&mut self.h).zip(&mut self.limits) {
             // Match the initial zero-torque advance, including signed zero.
-            *h = (*h + 0.).clamp(-wheel.cap, wheel.cap);
-            self.stored = add(self.stored, mul(v(wheel.axis), *h));
+            *h = (*h + 0.).clamp(-wheel.capacity_nms, wheel.capacity_nms);
+            self.stored = add(self.stored, mul(wheel.axis, *h));
             stats.peak_momentum_nms = h.abs();
-            stats.margin_nms = wheel.cap - h.abs();
+            stats.margin_nms = wheel.capacity_nms - h.abs();
         }
     }
 
@@ -141,7 +65,7 @@ impl Control {
         estimate: Estimate,
         demand: Demand,
         interval: Interval,
-    ) -> Result<(), Failure> {
+    ) -> Result<(), Error> {
         for (((wheel, h), u), stats) in config
             .spec()
             .wheels
@@ -169,6 +93,9 @@ impl Control {
         if let Some(e) = observation.tracking {
             self.angle = 2. * norm(e.vector).atan2(e.abs_scalar).to_degrees();
             self.rate_error = norm(e.delta_rate).to_degrees();
+            if !self.rate_error.is_finite() {
+                return Err(Error::NumericalRange);
+            }
         }
         if let Status::Commanded { hold_s } = observation.status {
             for ((stats, flags), u) in self.limits.iter_mut().zip(&self.clips).zip(&self.applied) {

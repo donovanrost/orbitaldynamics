@@ -454,6 +454,17 @@ defmodule Orbital.Workspace.CargoTest do
       assert direct.(path) == [:cargo, :orbital_astro, :orbital_evidence]
     end
 
+    assert direct.("crates/orbital_attitude_simulation/src/step.rs") == [
+             :cargo,
+             :orbital_attitude
+           ]
+
+    assert direct.("crates/orbital_attitude_simulation/src/lib.rs") == [
+             :cargo,
+             :orbital_attitude,
+             :orbital_workspace_tools
+           ]
+
     for dir <- ["dynamics", "control_target"] do
       assert direct.("packages/orbital_attitude/native/#{dir}/src/lib.rs") == [:orbital_attitude]
     end
@@ -490,6 +501,7 @@ defmodule Orbital.Workspace.CargoTest do
     assert direct.("crates/unlisted/Cargo.toml") == [:cargo, :orbital_workspace_tools]
 
     for file <- [
+          "examples/attitude_simulation_consumer/src/main.rs",
           "examples/attitude_control_consumer/src/main.rs",
           "tools/test_rust",
           "tools/check_rust_consumers",
@@ -545,6 +557,7 @@ defmodule Orbital.Workspace.CargoTest do
     for source <- [
           :all,
           {:names, ["attitude"]},
+          {:files, ["crates/orbital_attitude_simulation/src/step.rs"]},
           {:files, ["crates/orbital_attitude_wheel_plant/src/plant.rs"]},
           {:files, ["crates/orbital_attitude_control/src/lib.rs"]},
           {:files, ["packages/orbital_attitude/test/fixtures/dynamics_baseline/tie.json"]}

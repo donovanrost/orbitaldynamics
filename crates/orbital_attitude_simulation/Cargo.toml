@@ -1,0 +1,14 @@
+[package]
+name = "orbital_attitude_simulation"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91"
+publish = false
+
+[dependencies]
+orbital_attitude_control = { path = "../orbital_attitude_control" }
+orbital_trajectory = { path = "../orbital_trajectory" }
+
+[[test]]
+name = "allocation"
+harness = false
