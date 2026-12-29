@@ -365,26 +365,32 @@ The host simulator shares the ground limits of 64 wheels, one million intervals
 per grid and ten million step attempts. The portable controller and Thumb
 caller have no runtime dependency on the host simulator.
 
-On macOS arm64 with eight cores, OTP 29.0.5, Elixir 1.20.4 and Rust 1.101.0,
-five alternating fresh VM pairs per local workload passed the
-[paired rule](../packages/orbital_attitude/docs/dynamics_baseline.md#candidate-verdict)
-against the integrated NIF at `74fcb79fb`. Both builds used release thin LTO
-and one codegen unit, eight normal and eight dirty CPU schedulers, and chunk
-one. Times and sampled warm RSS are medians. Ratios are medians of paired ratios.
+On macOS arm64 with eight cores, OTP 29.0.5, Elixir 1.20.4 and Rust 1.100.0,
+we compared the integrated NIF at `74fcb79fb` with the extracted simulator
+using the [paired rule](../packages/orbital_attitude/docs/dynamics_baseline.md#candidate-verdict).
+Both builds used release thin LTO and one codegen unit, eight normal and
+eight dirty CPU schedulers, and chunk one. Each workload ran in five fresh
+alternating VM pairs. Times and sampled warm RSS are medians. Ratios are
+medians of paired ratios.
 
 | Workload | Kernel µs/scenario before → after | Kernel ratio | Wall ratio | p99 ratio | Cold ratio | Peak MiB before → after |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| One disturbed day | 81,647 → 85,472 | 1.047 | 1.016 | 1.017 | 1.026 | 198 → 201 |
-| 64 days | 99,066 → 99,499 | 1.001 | 1.001 | 0.987 | 1.013 | 396 → 402 |
-| 1,024 acquisitions | 238.22 → 237.51 | 1.000 | 0.993 | 0.991 | 1.035 | 191 → 193 |
-| Eight full histories | 129,228 → 133,357 | 1.030 | 1.001 | 1.000 | 1.019 | 550 → 548 |
+| One disturbed day | 82,867.00 → 83,312.00 | 1.006 | 1.010 | 1.002 | 0.993 | 203 → 202 |
+| 64 days | 94,899.19 → 95,664.72 | 1.013 | 0.999 | 0.987 | 0.999 | 399 → 400 |
+| 1,024 acquisitions | 239.48 → 241.59 | 0.993 | 1.018 | 0.983 | 1.082 | 190 → 190 |
+| Eight full histories | 128,468.00 → 128,087.62 | 0.993 | 1.004 | 1.003 | 1.006 | 554 → 551 |
 
-The largest kernel and wall ratios were 1.054 and 1.035 rounded up. Reference
-variation stayed below 4.4% for kernel, wall and RSS and 10.5% for cold and
-tail latency. All ordered digests and same-placement ETF sizes matched.
-One additional pair per multi-case workload on two loopback workers gave
-warm batch wall times of 2,602 → 2,658 ms, 119 → 119 ms and 432 → 438 ms
-respectively. These descriptive observations leave the existing
+All pairs were within the numerical budgets. Three verdicts remain open
+under the reference variation rule. For one day the first cold reference
+took 406 ms against 222–224 ms subsequently (31.5% variation, limit 12.5%).
+Acquisition kernel and wall variation reached 7.20% and 5.95% (limit 5%).
+Retain all samples. Repeat those metrics on a quiet dedicated host before
+claiming a pass. The remaining local metrics passed.
+
+All ordered digests and same-placement ETF sizes matched. One additional
+pair per multi-case workload on two loopback workers gave warm batch wall
+times of 2,592 → 2,655 ms, 117 → 120 ms and 436 → 444 ms respectively.
+These descriptive observations leave the existing
 [per-process memory question](../packages/orbital_bench/dev/attitude_trial.md#host-measurements-and-budgets)
 open. Worker loss and incompatible builds remain failures.
 
@@ -405,13 +411,19 @@ The permanent [Rust replay](../crates/orbital_attitude_simulation/tests/replay.r
 uses the frozen short cases and the published cross-profile tolerances.
 Set `ATTITUDE_EXACT=1` on a matched build to check step counts too.
 
-In a separate release measurement on the same prepared inputs, typed f64
-and packed byte sinks took 93.11 and 116.90 µs per acquisition and 92.75 and
-93.21 ms per full day. Each sink reused pre-sized buffers. The integrated
-and extracted NIFs took 125.15 and 132.36 µs per acquisition and 93.15 and
-96.31 ms per day. These medians exclude one warm-up from ten rounds of
-30 × 16 acquisitions or one day. Code generation, allocation and scheduling
-differ between paths, so these differences do not isolate encoding cost.
+The first extraction left separate calls for both packed row readers in the
+release image. Inline hints removed these calls. Two prepared-input sweeps
+in reverse order measured the integrated, initial extracted and revised NIFs
+at 92.80, 96.67 and 93.12 ms per full day and 125.59, 132.78 and 130.94 µs
+per acquisition. Each VM ran ten rounds of one day or 30 × 16 acquisitions.
+Medians exclude the first round in each VM. In the initial extraction the
+acquisition kernel and cold reference variation exceeded the published limits
+even after ten pairs. That trial gave no verdict for those metrics.
+
+An earlier Rust 1.101.0 release comparison using the same inputs and pre-sized
+buffers measured typed f64 and packed byte sinks at 93.11 and 116.90 µs per
+acquisition and 92.75 and 93.21 ms per day. Code generation, allocation and
+scheduling differ between paths, so the differences do not isolate encoding cost.
 
 On Rust 1.100.0 a fresh target and immediate repeat of locked offline workspace
 tests took 14.75 / 3.22 s before and 15.60 / 3.33 s after. With dependencies
