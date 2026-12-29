@@ -150,7 +150,7 @@ defmodule Orbital.Link.PassCapacityTest do
       overhead = 0.25
 
       out =
-        Orbital.Link.PassCapacity.Solver.integrate(
+        Orbital.Link.FrozenPassSolver.integrate(
           sample,
           frontier,
           %{"starts_at_s" => 0, "ends_at_s" => 24},
