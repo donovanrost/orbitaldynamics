@@ -64,5 +64,11 @@ defmodule Orbital.Attitude.EnvelopeTest do
       assert digest(phases(law)) == phase_hash
       assert digest(plans(law)) == plan_hash
     end
+
+    h = EnvelopeCases.model(:triad, @bias).hardware
+    mixed = Motion.Agility.new(%{h | initial: {0.14, -0.06, 0.16}})
+    # Ten wheel-refused routes. The first winning leg binds wheel two.
+    assert digest(AgilityCases.plan(mixed, 150)) ==
+             "CEE5673252236A66B44BB4FDFBB66394F5B4255748B020D657C54C5D3F4742F3"
   end
 end
