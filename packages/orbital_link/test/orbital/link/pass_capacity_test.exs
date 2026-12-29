@@ -149,14 +149,19 @@ defmodule Orbital.Link.PassCapacityTest do
       sample = fn t -> {45, Enum.at(trace, min(trunc(t), 23))} end
       overhead = 0.25
 
-      out =
-        Orbital.Link.FrozenPassSolver.integrate(
-          sample,
-          frontier,
-          %{"starts_at_s" => 0, "ends_at_s" => 24},
-          %{"acquisition_s" => overhead, "minimum_elevation_deg" => 5},
-          %{"max_step_s" => 1, "time_tolerance_s" => 1.0e-7}
-        )
+      binding = %{"starts_at_s" => 0.0, "ends_at_s" => 24.0}
+      policy = %{"acquisition_s" => overhead, "minimum_elevation_deg" => 5}
+      controls = %{"max_step_s" => 1, "time_tolerance_s" => 1.0e-7}
+      out = PassCapacity.Solver.integrate(sample, frontier, binding, policy, controls)
+
+      assert out ===
+               Orbital.Link.FrozenPassSolver.integrate(
+                 sample,
+                 frontier,
+                 binding,
+                 policy,
+                 controls
+               )
 
       all =
         for row <- rows do

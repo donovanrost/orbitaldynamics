@@ -72,7 +72,7 @@ defmodule Orbital.Link.PassParityTest do
     pass = compare(fn _ -> geometry(100, 5) end)
     assert pass["supported_bits"] == 598 * 4.0e6
     assert pass["evaluation_count"] == 61
-    assert %{"minimum_at_s" => 0.0, "maximum_at_s" => 600.0} = pass["observed_margin_db"]
+    assert %{"minimum_at_s" => +0.0, "maximum_at_s" => 600.0} = pass["observed_margin_db"]
     assert Enum.at(pass["elevation_dwell_s"], 1) == 600.0
     assert compare(fn t -> geometry(100, t / 20) end)["evaluation_count"] == 75
     a = compare(fn t -> geometry(100, if(t < 81 or t >= 99, do: 30, else: 0)) end)
@@ -120,15 +120,21 @@ defmodule Orbital.Link.PassParityTest do
     sample = fn t -> {5, Transmission.row(f, if(t <= 2, do: 1, else: 0)).closure_c_n0_db_hz} end
 
     for solver <- [FrozenPassSolver, PassCapacity.Solver] do
-      a =
-        solver.integrate(
-          sample,
-          f,
-          %{"starts_at_s" => 0.0, "ends_at_s" => 4.0},
-          %{policy() | "acquisition_s" => 0},
-          %{"max_step_s" => 1, "time_tolerance_s" => 0.125}
-        )
+      {a, times} =
+        recorded(fn record ->
+          solver.integrate(
+            fn t ->
+              record.(t)
+              sample.(t)
+            end,
+            f,
+            %{"starts_at_s" => 0.0, "ends_at_s" => 4.0},
+            %{policy() | "acquisition_s" => 0},
+            %{"max_step_s" => 1, "time_tolerance_s" => 0.125}
+          )
+        end)
 
+      assert times === [0.0, 1.0, 2.0, 3.0, 4.0, 2.5, 2.25, 2.125]
       assert a["supported_bits"] == 4
       assert a["symbol_rate_sps"] == 1
     end

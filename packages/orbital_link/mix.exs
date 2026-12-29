@@ -1,32 +1,36 @@
-defmodule Mix.Tasks.Compile.OpticalRust do
+defmodule Mix.Tasks.Compile.LinkRust do
   use Mix.Task.Compiler
 
   @impl true
   def run(_) do
-    target = cargo_target()
-    library = Path.join(Mix.Project.app_path(), "priv/optical.so")
+    results = Enum.map(adapters(), &build/1)
+    if :ok in results, do: {:ok, []}, else: {:noop, []}
+  end
+
+  defp build({name, crate, target}) do
+    library = Path.join(Mix.Project.app_path(), "priv/#{name}.so")
     helper = Path.expand("../../tools/build_rust_nif", __DIR__)
-    args = ["native/optical/Cargo.toml", target, "orbital_optical", library]
+    args = ["native/#{name}/Cargo.toml", target, crate, library]
 
     case System.cmd(helper, args, stderr_to_stdout: true) do
-      {out, 0} ->
-        if String.ends_with?(out, "unchanged\n"), do: {:noop, []}, else: {:ok, []}
-
-      {output, _} ->
-        Mix.raise("Optical Rust build failed\n#{output}")
+      {out, 0} -> if String.ends_with?(out, "unchanged\n"), do: :noop, else: :ok
+      {output, _} -> Mix.raise("#{name} Rust build failed\n#{output}")
     end
   end
 
   @impl true
   def clean do
-    File.rm_rf!(cargo_target())
-    :ok
+    Enum.each(adapters(), fn {_, _, target} -> File.rm_rf!(target) end)
   end
 
-  defp cargo_target do
+  defp adapters() do
     build = Mix.Project.build_path()
     root = if System.get_env("MIX_BUILD_PATH"), do: build, else: Path.dirname(build)
-    Path.join([root, "cargo", "optical"])
+
+    [
+      {"optical", "orbital_optical", Path.join([root, "cargo", "optical"])},
+      {"pass_capacity", "orbital_link_pass_nif", Path.join([root, "cargo", "pass_capacity"])}
+    ]
   end
 end
 
@@ -38,7 +42,7 @@ defmodule OrbitalLink.MixProject do
       app: :orbital_link,
       version: "0.1.0",
       elixir: "~> 1.19",
-      compilers: [:optical_rust | Mix.compilers()],
+      compilers: [:link_rust | Mix.compilers()],
       elixirc_paths: elixirc_paths(Mix.env()),
       aliases: [
         precommit: ["cmd ../../tools/gate orbital_link"]
