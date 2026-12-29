@@ -99,30 +99,38 @@ defmodule Orbital.Events.Access do
         end
 
       {elevations, runs} ->
-        samples = records(tr.states, elevations, object)
-        tuple = List.to_tuple(samples)
-        groups = for {i, j, _, _} <- runs, do: for(k <- i..j, do: elem(tuple, k))
+        states = List.to_tuple(tr.states)
 
         roots =
           for {i, j, rise, set} <- runs,
               {k, root} <- [{i - 1, rise}, {j, set}],
               root != nil,
               into: %{},
-              do: {elem(tuple, k).state.epoch, root}
+              do: {elem(states, k).epoch, root}
+
+        linear = controls == :linear or match?(%{mode: :linear_sample_crossing}, controls)
+        samples = records(tr.states, elevations, object, if(linear, do: roots))
+        tuple = List.to_tuple(samples)
+        groups = for {i, j, _, _} <- runs, do: for(k <- i..j, do: elem(tuple, k))
 
         controls = if is_map(controls), do: Map.put(controls, :roots, roots), else: controls
         {:ok, samples, groups, controls}
     end
   end
 
-  defp records(states, elevations, site) do
+  defp records(states, elevations, site, fractions \\ nil) do
     Enum.zip_with(states, elevations, fn state, e ->
-      %{
+      sample = %{
         state: state,
         visible: e >= site.minimum_elevation_deg,
         elevation_deg: e,
         elevation_margin_deg: e - site.minimum_elevation_deg
       }
+
+      case fractions && fractions[state.epoch] do
+        nil -> sample
+        root -> Map.put(sample, :linear_fraction, elem(root, 1))
+      end
     end)
     |> Enum.with_index(&Map.put(&1, :index, &2))
   end

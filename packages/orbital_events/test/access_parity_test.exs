@@ -44,6 +44,61 @@ defmodule Orbital.Events.AccessParityTest do
     end
   end
 
+  test "an unavailable rotation replays the precise public failure" do
+    alias Orbital.Astro.EarthOrientation.Timeline
+    series = AccessCase.series()
+    at = fn day -> Epoch.new!(trunc((day - 51544.5) * 86400), :utc) end
+    {:ok, tl} = Timeline.prepare(series, at.(61367), at.(61379), predicted: :reject)
+    {tr, _} = AccessCase.arc(:utc, :synthetic, 2)
+
+    for {first, last, source} <- [
+          {at.(61367), at.(61370), tl},
+          {at.(61367), Epoch.add(at.(61367), 60),
+           elem(Timeline.prepare(:nominal, at.(61367), at.(61367)), 1)}
+        ] do
+      [a, b] = tr.states
+      path = %{tr | states: [%{a | epoch: first}, %{b | epoch: last}]}
+
+      result = fn input ->
+        Products.access(path, ground_station: AccessCase.site(30), earth_orientation: input)
+      end
+
+      assert {:error, _} = failure = result.(source)
+      assert result.(AccessCase.reference(source)) === failure
+    end
+  end
+
+  test "the packed TT rotation is available independently of public detector scale validation" do
+    {tr, tl} = AccessCase.arc(:tt, :nominal)
+    site = AccessCase.site(30)
+    constants = AccessGeometry.site(site, CentralBody.earth())
+    {data, model} = Access.prepare(tr.states, tl)
+
+    {values, _} =
+      Access.Native.sampled(data, model, Access.location(constants, site), {1, 1.0e-6, 64})
+
+    assert values ===
+             Enum.map(tr.states, fn state ->
+               {:ok, e} = AccessGeometry.elevation(state, constants, tl)
+               e
+             end)
+  end
+
+  test "the product clamps large requested tolerances and shares work across catalog chunks" do
+    {tr, tl} = AccessCase.arc(:tdb, :synthetic)
+    stations = Enum.map(-9..9, &AccessCase.site(&1 * 10))
+    opts = [earth_orientation: tl, root_tolerance_s: 99.0]
+
+    assert Products.access_many(tr, stations, opts) ===
+             Enum.map(stations, fn s ->
+               Products.access(tr,
+                 ground_station: s,
+                 earth_orientation: AccessCase.reference(tl),
+                 root_tolerance_s: 6.0
+               )
+             end)
+  end
+
   test "admission limits, clipped endpoints and a shared source boundary" do
     {tr, tl} = AccessCase.arc(:tdb, :synthetic, 10_000)
     opts = [ground_station: AccessCase.site(0), earth_orientation: tl]

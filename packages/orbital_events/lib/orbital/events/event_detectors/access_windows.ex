@@ -1110,7 +1110,9 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
   defp boundary_detail(before_sample, after_sample, station, edge) do
     before_margin = before_sample.elevation_margin_deg
     after_margin = after_sample.elevation_margin_deg
-    fraction = interpolation_fraction(before_margin, after_margin)
+
+    fraction =
+      before_sample[:linear_fraction] || interpolation_fraction(before_margin, after_margin)
 
     before_sample.state.epoch
     |> EventTiming.boundary_policy(after_sample.state.epoch)
@@ -1145,7 +1147,7 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
     interpolate_epoch(
       before_sample.state.epoch,
       after_sample.state.epoch,
-      interpolation_fraction(before_margin, after_margin)
+      before_sample[:linear_fraction] || interpolation_fraction(before_margin, after_margin)
     )
   end
 
