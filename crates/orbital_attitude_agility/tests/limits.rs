@@ -48,6 +48,21 @@ fn ties_and_asymmetric_null_momentum() {
 }
 
 #[test]
+fn a_rounded_quotient_can_rebind_on_the_next_wheel() {
+    // (7 / 25) * 25 rounds above 7. Comparing precomputed quotients
+    // would incorrectly report wheel one for both constraints.
+    let caps = [Caps {
+        plus: 7.,
+        minus: 7.,
+        motor: 7.,
+    }; 2];
+    let rows = [V([25., 0., 0.]); 2];
+    let m = Prepared::new(&caps, &rows, &[], &[]).unwrap();
+    let x = m.limits(X, 1., 1.).unwrap();
+    assert_eq!((x.rate_binding, x.accel_binding), (2, 2));
+}
+
+#[test]
 fn planar_and_outer_fan_order() {
     let planar = [
         Facet {

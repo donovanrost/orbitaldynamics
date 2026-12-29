@@ -55,6 +55,9 @@ jobs:
         run: |
           export CARGO_HOME="$(mktemp -d)"
           cargo build --locked --offline
+          if [ "$RUSTUP_TOOLCHAIN" = "$RUST_VERSION" ]; then
+            export CHECK_AGILITY_THUMB=1
+          fi
           tools/test_rust
           tools/check_rust_consumers --git
           if [ "$RUSTUP_TOOLCHAIN" = "$RUST_VERSION" ]; then

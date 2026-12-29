@@ -6,8 +6,9 @@
 
 use orbital_foundation_rotation::Vector3;
 
-/// In wheel order, with usable momentum L, null bias b and usable torque U.
-/// Supply (180/pi)*(L+b), (180/pi)*(L-b) and (180/pi)*U respectively.
+/// In wheel order, with usable momentum L, null bias b and d = 180/pi.
+/// Supply `d*(L+b)`, `d*(L-b)` and `(d*motor)*(1-torque_headroom)`.
+/// Keep this grouping for identical binary64 results.
 #[derive(Clone, Copy, Debug)]
 pub struct Caps {
     pub plus: f64,
@@ -47,6 +48,8 @@ pub struct AxisLimits {
     pub leaf: usize,
 }
 
+/// Validated wheel tables. The first largest absolute gauge projection
+/// selects a region at each level. Both limits use its momentum allocation.
 pub struct Prepared<'a> {
     caps: &'a [Caps],
     rows: &'a [Vector3],

@@ -89,10 +89,14 @@ fn agility_limits<'a>(
         };
         let axis = v(triple);
         if axis.0.iter().any(|x| x.abs() >= EXACT) {
-            let (x,y,z): (Term,Term,Term) = item.decode()?;
-            if [x,y,z].into_iter().zip(axis.0).any(|(t,n)| n.abs() >= EXACT && t.is_integer()) {
-            return Ok(scalar().encode(env));
-        }
+            let (x, y, z): (Term, Term, Term) = item.decode()?;
+            if [x, y, z]
+                .into_iter()
+                .zip(axis.0)
+                .any(|(t, n)| n.abs() >= EXACT && t.is_integer())
+            {
+                return Ok(scalar().encode(env));
+            }
         }
         match model.limits(axis, vmax, amax) {
             Ok(x) => out.push((x.rate, x.accel, x.rate_binding, x.accel_binding, x.leaf)),
