@@ -46,7 +46,7 @@ build establishes equivalence. See the [cross-build evidence](shared_rust_pilot_
 | --- | --- | --- |
 | Ground applications and Elixir/OTP | Planning, scenario partitioning, supervision, concurrency limits, retry policy, artifacts, lineage and operator evidence | Users can run on one host. A cluster can distribute independent work without a central native service. |
 | Portable Rust | Explicit state transitions, validated parameters, fixed conventions, numerical errors and diagnostics | No Rustler types, process identity, implicit clock, global mutable state, hardware I/O or internal worker pool in the shared controller. |
-| Host Rust | Earth orientation, J2 propagation, static harmonic gravity, trajectory geometry and attitude simulation for standalone and ground callers | Host math and allocation are allowed. No embedded or flight claim follows. |
+| Host Rust | Earth orientation, J2 and SGP4 propagation, static harmonic gravity, trajectory geometry and attitude simulation for standalone and ground callers | Host math and allocation are allowed. No embedded or flight claim follows. |
 | Ground adapters and experiments | Decode inputs, convert units, batch calls, model sensors and retain history | Allow high fidelity, allocation and alternate backends. Simulation truth stays on the plant side of the measurement interface. |
 | Standalone research target | Supply timestamped estimates, references and feedback, drive ticks, handle invalid inputs and log bounded outputs | Isolated test harness only. Flight scheduling, device drivers, independent fault protection and command authority need separate mission decisions. |
 
@@ -58,6 +58,11 @@ or change to the supported planner entry points follows from this decision.
 
 ## Current implementation
 
+- The [SGP4 host model](../../crates/orbital_sgp4_model/src/lib.rs) shares
+  immutable near-Earth and deep-space coefficients across independent calls.
+  Ground code retains TLE and OMM decoding, split UTC, frame conversion,
+  mixed OEM catalog handling and scheduling. See the [verification and
+  rollback](../rust.md#host-sgp4). This change adds no target capability.
 - [Static gravity](../../crates/orbital_astro_gravity/src/lib.rs) shares the
   body-fixed evaluation loop with the [optional adapter](../../packages/orbital_astro/native/gravity_field/src/lib.rs).
   Rust callers can prepare coefficients independently. Ground preparation,
@@ -85,7 +90,7 @@ or change to the supported planner entry points follows from this decision.
 The attitude package owns the [sample contract](../../packages/orbital_attitude/docs/tick_contract.md).
 Its [controller](../../crates/orbital_attitude_control/src/lib.rs) and other
 reusable libraries live in `crates/<Cargo package name>/`. The root workspace
-owns the standalone lock and build directory. Independent Rust CI tests all four
+owns the standalone lock and build directory. Independent Rust CI tests all five
 [downstream examples](../rust.md#use-from-another-cargo-project) without Erlang.
 Keep the Thumb linker and release profile separate. Mix builds each local
 adapter on demand with its own lock and isolated outputs. Sharing adapter

@@ -1,7 +1,7 @@
 # Rust builds and ownership
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains five portable libraries, five host libraries and a bench
+contains five portable libraries, six host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -18,8 +18,9 @@ RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --offline
 
 CI tests the workspace on 1.91.0 and 1.100.0. It also runs
 `cargo test -p orbital_orientation --locked --offline` on 1.86.0 to preserve
-the independent Earth orientation caller's minimum. Use 1.100.0 with rustfmt and Clippy for
-the same lint results as CI. Newer versions may add warnings. No root toolchain
+the independent Earth orientation caller's minimum. A separate step checks
+the SGP4 library, its standalone example and its release adapter at 1.86.0.
+Use 1.100.0 with rustfmt and Clippy for the same lint results as CI. Newer versions may add warnings. No root toolchain
 or Cargo configuration overrides the compiler selected by Mix developers.
 For the optional release links on the pinned toolchain, run
 
@@ -147,12 +148,36 @@ The host simulator requires no Erlang installation.
   intervals, solver exhaustion, numerical failure or a full sink. The returned
   final body rate is in rad/s. See the [plant equations and limits](../packages/orbital_attitude/DYNAMICS.md).
 
+For [SGP4](../examples/sgp4_consumer/src/main.rs), add
+`orbital_sgp4_model = { git = "<repository URL>", rev = "<commit>" }`
+under `[dependencies]`. After provisioning, run `cargo run --locked --offline`.
+The example converts the TLE values for 00005 and 08195 and checks the
+published TEME vectors at 4320 and 2880 minutes within 1e-8 km and 1e-9 km/s
+per component. See the [ground verification sources](../packages/orbital_sgp4/README.md#reference-and-verification).
+
+- Give `Model::new` Earth-centered mean elements, a gravity model (WGS-72,
+  WGS-72 old or WGS-84) and improved or AFSPC mode. Published checks use
+  WGS-72 improved. Add the UTC Julian day and fraction before subtracting
+  2433281.5. Supply B* in inverse Earth radii, eccentricity in [0, 1),
+  inclination in [0, π], other angles in [0, 2π] radians and positive Kozai
+  mean motion in rad/min. Validate these ranges at input. Preparation rejects
+  nonfinite inputs, recovered mean motion or sidereal angle.
+- `epoch_status()` retains any Vallado error at epoch. Other queries may
+  succeed. Call `propagate` with UTC minutes from epoch (86,400 s/day) for
+  TEME of date position in km followed by velocity in km/s. Errors distinguish
+  the five Vallado conditions, nonfinite output and offsets outside the
+  finite ±2,000,000 minute range. The limit bounds computation. Accuracy depends on the elements and their age.
+- Share a model across threads. A cursor per independent grid reuses complete
+  720-minute resonance steps. Fractional tails never advance the recurrence.
+  A sign change or move inside the cached step restarts it at epoch.
+
 Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all four
-examples. The controller example resolves only the controller. The host
+using the Git CLI. Both modes check each locked offline tree and run all five
+examples. The SGP4 example resolves only the model. The controller
+example resolves only the controller. The host
 example resolves only its three astronomy libraries. The gravity example
 resolves only the gravity library. The simulation example resolves the simulator,
 controller, trajectory, orientation and J2. None needs Mix,
@@ -160,7 +185,7 @@ Erlang, Rustler, a registry cache or a remote push.
 
 ## Crate inventory
 
-The first ten rows link to reusable library entry points under `crates/`.
+The first eleven rows link to reusable library entry points under `crates/`.
 All other directories are relative to `packages/orbital_<owner>/native/` except
 `dev/` paths, relative to the package. Local dependencies use short names.
 Rust versions are declared minima. A dash means none declared.
@@ -179,6 +204,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_trajectory](../crates/orbital_trajectory/src/lib.rs) | Host | 1.91 | default | orientation, j2 |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | control, astro/trajectory |
+| sgp4 | [orbital_sgp4_model](../crates/orbital_sgp4_model/src/lib.rs) | Host | 1.86 | default | — |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation |
 | attitude | control_target | Harness | — | target | control (build and runtime) |
 | attitude | dynamics | Mix | 1.91 | thin | simulation |
@@ -198,7 +224,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif |
 | radiation | radiation | Mix | 1.86 | thin | — |
 | reflector | illumination | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif |
-| sgp4 | sgp4 | Mix | 1.86 | thin | — |
+| sgp4 | sgp4 | Mix | 1.86 | thin | sgp4_model |
 
 Only members use the root lock and root `target/`. Every excluded crate
 commits a sibling lock for direct builds. A path dependency uses the invoking
@@ -241,6 +267,11 @@ Cargo files conservatively select the full consumer set.
 The Cargo unit runs [workspace tests and all path consumers](../tools/test_rust).
 This includes the orientation, J2 and disk tests previously outside the
 workspace. Edits to any external example also select that unit.
+
+An SGP4 model edit selects Cargo and the owning Mix package through its
+adapter. Adapter source edits stay on the Mix side. Changes to either
+adapter notice also select Cargo because the consumer check compares both
+copies against the host crate.
 
 A static gravity edit selects Cargo and Astro through the optional adapter.
 The [shared binary64 results](../packages/orbital_astro/test/fixtures/gravity/static.txt)
@@ -339,7 +370,7 @@ on a third-party crate needs separate approval for workspace admission.
 | astro / earth_orientation, j2_batch, trajectory_nif | Ground callers reuse rotations, coasts and timelines | Retain binary decoding, batching and resource lifetimes locally. Revisit only for shared computations beyond those libraries. |
 | astro / gravity_field | Static evaluation shared with host integrators | Keep tide nodes, wave sums and interpolation local. Their inputs come from Elixir tide tables and solid tides. Sharing the derivative code would change rounding. Revisit with a host time-variable field consumer, caller-supplied tables and tide baselines. |
 | attitude / dynamics | BEAM boundary and pointing operations | Keep the binding. Revisit pointing when a standalone guidance caller needs it. |
-| sgp4 / sgp4 | Catalog propagator sharing element and epoch handling | Separate extraction preserving compiler identity checks and the existing floor. |
+| sgp4 / sgp4 | Shared host propagation with ground catalog batching | Retain the binding and mixed OEM interpolation. Revisit interpolation for an independent OEM consumer with split-time coverage tests. |
 | astro / msis | Drag model reusing density profiles | Defer until the [coefficient table](../packages/orbital_astro/priv/nrlmsise00/README.md) generated into Rust at build time has a reviewed, build-script-free representation. |
 | astro / ocean_loading | Site displacement solver reusing epoch sums | Defer until a caller supplies validated constituent tables and site results. |
 | conjunction / pc3d | Risk evaluator sharing probability integration | Defer pending review of nalgebra and libm and independent tail cases. |
@@ -353,6 +384,88 @@ on a third-party crate needs separate approval for workspace admission.
 | bench / observation and variational_rhs, link / wave_optics, attitude / control_target | Research replay, derivatives, FFT trials and target links | Keep private. Preserve rustfft, experiment optimization and linker constraints separately. Revisit only a demonstrated reusable subroutine. |
 
 ## Migration evidence and rollback
+
+### Host SGP4
+
+The [adapter](../packages/orbital_sgp4/native/sgp4/src/lib.rs) owns resource
+lifetimes, term and binary conversion, split UTC arithmetic, status bytes,
+frame rotations, dirty scheduling and mixed catalogs. OEM interpolation
+uses split TAI and stays outside SGP4. The adapter retains its own release
+profile, compiler identity and lock. The host library has no dependencies.
+Keep both MIT notices with copies of the translated source.
+
+Run these checks from the root after provisioning the adapter's locked dependencies.
+Git mode reads committed HEAD in a full checkout.
+
+```sh
+cargo +1.86.0 test -p orbital_sgp4_model --locked --offline
+cargo +1.86.0 build --release --locked --offline --manifest-path packages/orbital_sgp4/native/sgp4/Cargo.toml
+rustup run 1.86.0 tools/check_rust_consumers --sgp4
+rustup run 1.86.0 tools/check_rust_consumers --sgp4 --git
+tools/test --jobs 1 orbital_sgp4
+```
+
+The release comparison on arm64 macOS used Rust 1.101.0, OTP 29,
+two schedulers and five warm pairs with alternating order. Both builds
+used thin LTO and one codegen unit. The tables give separate medians
+and the median of paired candidate/baseline ratios. The time and RSS
+limits were 1.02, with 1.05 for scalar Elixir calls. Individual runs
+can exceed those limits. These are local comparisons.
+
+The Rust harness passed identical mean elements and offsets through
+`black_box` on both sides. The original port copied one record per
+independent sample and reused one mutable record per grid. The first
+extraction missed the preparation budget by returning a record through
+two large copies. Keeping ASCII flags as bytes, storing the epoch status
+beside the coefficients and zeroing the record once removed the extra
+copy on this build. Initialization still samples epoch zero.
+
+| Host work | Before ns | After ns | Time ratio |
+| --- | ---: | ---: | ---: |
+| Prepare near-Earth | 376.5 | 379.7 | 1.009 |
+| Prepare deep-space, nonresonant | 636.8 | 638.4 | 1.001 |
+| Prepare half-day resonance | 763.6 | 766.9 | 1.006 |
+| Independent near-Earth sample | 270.6 | 263.9 | 0.974 |
+| Independent deep-space sample | 353.6 | 339.2 | 0.960 |
+| Independent half-day sample | 1090.0 | 1073.0 | 0.984 |
+| Half-day cursor sample | 430.7 | 430.6 | 1.000 |
+
+The [catalog and mixed benchmarks](../packages/orbital_sgp4/README.md#propagating-a-packed-catalog)
+used one warm-up and one measured pass per process. The [prepared
+benchmark](../packages/orbital_bench/dev/benchmark_sgp4.exs) used TEME.
+RSS includes ingestion and the VM. Packed output stays at 49 bytes per
+sample. Prepared resources fell from 792 to 784 bytes, including split
+UTC. The adapter borrows prepared coefficients and writes the same
+two BEAM binaries. No grid crosses a second transport boundary.
+
+| Ground work | Before s | After s | Time ratio | Peak RSS MB before / after | RSS ratio |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| GCRF 30,000 × 1,440 | 6.941 | 6.901 | 0.995 | 188 / 187 | 0.999 |
+| GCRF 500,000 × 1 | 0.204 | 0.193 | 0.950 | 591 / 591 | 1.000 |
+| Mixed GCRF 31,000 × 1,440 | 7.092 | 7.062 | 0.996 | 715 / 724 | 1.016 |
+| Prepared TEME 30,000 × 1,440 | 6.809 | 6.693 | 0.984 | 236 / 232 | 0.984 |
+
+One million scalar calls took 0.377 → 0.368 s near Earth and
+1.191 → 1.174 s for half-day resonance (paired ratios 0.967 and
+0.986). A clean and warm Mix build took 5.07 and 0.67 s before,
+5.31 and 0.67 s after. Adapter text stayed at 360,448 bytes.
+Workspace tests in fresh target directories took 13.28 → 14.33 s
+and warm tests 3.57 → 3.56 s. These single build observations
+include local compiler caching.
+
+Scalar, prepared and catalog results matched before and after over all
+33 verification blocks in four gravity and mode configurations.
+The comparison included first failures, malformed rows, shuffled and
+repeated resonant samples, TEME, ITRF and GCRF. Sixteen alternating
+extreme offsets required the same three native splits. A two-day SGP4
+scenario produced identical ordered states locally and on each of two
+loopback workers. This checks matching host builds and placement only.
+The checked-in independent vectors remain the accuracy reference.
+The optional full Python grid was unavailable.
+
+To roll back, revert the model, adapter, both locks, workspace membership,
+selection, example and CI changes together. Rebuild the adapter and restart
+workers with matching builds. No fixture or data migration is required.
 
 ### Host attitude simulation
 

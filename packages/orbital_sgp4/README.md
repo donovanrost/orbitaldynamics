@@ -15,6 +15,12 @@ release mode on Linux and macOS.
 {:ok, tile} = Orbital.Sgp4.Batch.propagate([model], utc_epochs)
 ```
 
+For standalone Rust, use the [host model](../../crates/orbital_sgp4_model/src/lib.rs)
+with parsed mean elements. The [Cargo example](../../examples/sgp4_consumer/src/main.rs)
+converts TLE units and checks two published states. See [build and verification
+instructions](../../docs/rust.md#host-sgp4). Elixir retains UTC handling,
+frame preparation and mixed catalog scheduling.
+
 Raw output is in TEME of date. Supply Earth-orientation parameters or an IERS
 timeline for transformations to GCRF or ITRF. The batch prepares one transform
 per absolute UTC epoch and applies it to every object, including the velocity
@@ -172,7 +178,7 @@ rotations per tile. The packed path shares the grid.
 | 30,000 × 1,440 | 200 | 7.870 s | 6.923 s | 6.24 M | 313 → 206 MB |
 | 500,000 × 1 | 10,000 | 1.895 s | 0.202 s | 2.47 M | 2,861 → 595 MB |
 
-Peak RSS includes the VM, feed generation and ingestion. Prepared native
+Peak RSS includes the VM, feed generation and ingestion. At the time of that measurement, prepared native
 models alone occupied 792 bytes each (23.76 and 396 MB respectively).
 Run `ERL_FLAGS='+S 2' /usr/bin/time -l mix run dev/catalog_bench.exs 30000`
 or substitute `500000` for the sparse case.
@@ -205,7 +211,9 @@ reports the size and dispatch cost of the additional data. Run `mix run dev/oem_
 Vallado, Crawford, Hujsak and Kelso describe the near-Earth and deep-space
 branches, resonances, and published verification cases. The Rust kernel adapts the Vallado translation from sidereon-core 4.3.0
 and preserves the operation order of the reference distribution. Both MIT
-licence notices accompany the port in `native/sgp4`. CelesTrak permits commercial and personal use.
+licence notices accompany the [port](../../crates/orbital_sgp4_model/src/vallado.rs)
+in [the host crate](../../crates/orbital_sgp4_model/) and the
+[Mix adapter](native/sgp4/). Include both notices when redistributing the code. CelesTrak permits commercial and personal use.
 [Paper and verification suite](https://celestrak.org/publications/AIAA/2006-6753/)
 · [Source terms](https://celestrak.org/publications/AIAA/2006-6753/faq.php)
 

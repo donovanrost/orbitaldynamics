@@ -94,7 +94,7 @@ a package depends only on lower layers or on lower packages of its own layer.
 | [`orbital_conjunction`](packages/orbital_conjunction/README.md) | Collision probability, curved-encounter diagnostics, screening and avoidance trades. |
 | [`orbital_events`](packages/orbital_events/README.md) | Event-detector contract, bounded scalar event search, timing tolerance. |
 | [`orbital_ccsds`](packages/orbital_ccsds/README.md) | CCSDS orbit parameter, mean-elements, ephemeris, tracking, conjunction and attitude data messages in KVN and XML. |
-| [`orbital_sgp4`](packages/orbital_sgp4/README.md) | Vallado SGP4/SDP4 for TLE and OMM, including packed catalog propagation. Mix builds its Rust NIF by default. |
+| [`orbital_sgp4`](packages/orbital_sgp4/README.md) | Vallado SGP4/SDP4 for TLE and OMM with a [standalone Rust model](crates/orbital_sgp4_model/src/lib.rs) and a Mix-built adapter for packed catalogs. |
 | [`orbital_orbit_data`](packages/orbital_orbit_data/README.md) | Orbit-data adapter boundary: TLE/OMM/OEM import, covariance rules, planning-state artifacts. |
 | [`orbital_propulsion`](packages/orbital_propulsion/README.md) | Component-backed spacecraft propulsion, tank reserves and fixed thruster operating points. |
 | [`orbital_maneuver_design`](packages/orbital_maneuver_design/README.md) | Differential correction of spacecraft maneuvers for orbit raising, phasing, drag makeup and plane changes. |

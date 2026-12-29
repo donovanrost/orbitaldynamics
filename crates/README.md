@@ -7,7 +7,9 @@ for library entry points and [standalone examples](../docs/rust.md#use-from-anot
 for the portable controller, host astronomy libraries and
 [host attitude simulation](orbital_attitude_simulation/src/lib.rs).
 The [simulation example](../examples/attitude_simulation_consumer/src/main.rs)
-shows passive, commanded and ideal tracking arcs.
+shows passive, commanded and ideal tracking arcs. The
+[SGP4 example](../examples/sgp4_consumer/src/main.rs) prepares near-Earth
+and resonant mean elements and checks TEME states against published values.
 
 Portable libraries use `no_std` and compile for Thumb. Host libraries use the
 ground math profile. The observation harness stays with the bench package.

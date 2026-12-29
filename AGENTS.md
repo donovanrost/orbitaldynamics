@@ -27,6 +27,8 @@ when changing the simulator or its adapter.
 Register dependency kinds and external inputs in TestPlan. When changing static gravity,
 build the optional adapter and exercise the native and Elixir references as described in
 [the gravity checks](docs/rust.md#static-gravity).
+For SGP4, preserve both notices and the Vallado operation order. Check the
+[host example and independent adapter](docs/rust.md#host-sgp4) on Rust 1.86.
 Use reviewed acyclic member paths within the package layers. External dependencies
 are excluded. Rust 1.91 or later and a host linker suffice for the root workspace.
 See the [inventory, admission rules and external example](docs/rust.md).
