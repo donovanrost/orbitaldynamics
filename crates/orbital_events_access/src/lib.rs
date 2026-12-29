@@ -312,7 +312,7 @@ mod tests {
         let metres = [
             -5_599_000.557_704_995,
             233_011.672_234_792_03,
-            -3_040_909.470_698_336_3,
+            -3_040_909.470_698_336,
         ];
         for (km, expected) in site.origin.into_iter().zip(metres) {
             assert!((km * 1000. - expected).abs() < 1e-7);
