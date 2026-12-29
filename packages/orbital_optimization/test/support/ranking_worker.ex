@@ -66,7 +66,10 @@ defmodule Orbital.Optimization.RankingWorker do
               -1 -> terms
               1 -> Map.put(terms, "z", 0.0)
             end
-          end, steps: %{x: 1}, objective_direction: direction)
+          end,
+          steps: %{x: 1},
+          objective_direction: direction
+        )
 
       rows = report["alternatives"]
       {expected, improvement} = Orbital.Optimization.RankingReference.rows(rows, direction)
