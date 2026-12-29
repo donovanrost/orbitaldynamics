@@ -182,6 +182,10 @@ fn run<'a>(
         40 => Some(row::<5>(&fixed)),
         _ => return Err(Error::BadArg),
     };
+    // Other frame scales require the scalar resolver for this chunk.
+    let Ok(scale) = Scale::try_from(scale) else {
+        return Ok(None);
+    };
     let width = if matrices { 72 } else { 24 };
     let mut output = NewBinary::new(env, n * width);
     for (i, (t, out)) in times
@@ -193,13 +197,7 @@ fn run<'a>(
             sec: integer(t),
             fs: integer(&t[8..]),
         };
-        let Some((tt, angle, p)) = table.resolve(
-            epoch,
-            Scale::try_from(scale).map_err(|_| Error::BadArg)?,
-            fixed,
-            &leaps,
-            reject,
-        ) else {
+        let Some((tt, angle, p)) = table.resolve(epoch, scale, fixed, &leaps, reject) else {
             return Ok(None);
         };
         let Some(m) = table.matrix(tt, angle, p, eme, inverse) else {
