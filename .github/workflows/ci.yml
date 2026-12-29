@@ -41,6 +41,15 @@ jobs:
       - name: Orientation minimum
         if: matrix.rust == '1.86.0'
         run: cargo test -p orbital_orientation --locked --offline
+      - name: SGP4 minimum
+        if: matrix.rust == '1.86.0'
+        run: |
+          cargo test -p orbital_sgp4_model --locked --offline
+          tools/check_rust_consumers --sgp4
+          tools/check_rust_consumers --sgp4 --git
+          adapter=packages/orbital_sgp4/native/sgp4/Cargo.toml
+          cargo fetch --locked --manifest-path "$adapter"
+          cargo build --release --locked --offline --manifest-path "$adapter"
       - name: Workspace, standalone consumers and target links
         if: matrix.rust != '1.86.0'
         run: |

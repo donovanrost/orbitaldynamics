@@ -2,22 +2,17 @@
 // Adapted from sidereon-core 4.3.0 vallado.rs (MIT), SHA-256
 // b813338f9edfc24b39927f4ab7ff718b265e5b58155856ec92644d59e1b3438f.
 // Preserve the reference floating-point evaluation order.
-const PI_VAL: f64 = 3.14159265358979323846;
+// Local adaptation separates immutable coefficients from each caller's resonance state.
+// https://celestrak.org/publications/AIAA/2006-6753/
+use super::{restart, Error, Gravity, Resonance};
 
-// Gravity constants from Vallado.
-#[derive(Clone, Copy, PartialEq)]
-#[allow(dead_code)]
-pub enum GravConstType {
-    Wgs72old,
-    Wgs72,
-    Wgs84,
-}
+const PI_VAL: f64 = 3.14159265358979323846;
 
 /// The satellite record -- direct port of the C struct `elsetrec`.
 /// All fields default to 0/0.0.
 #[derive(Clone, Copy, Default)]
 pub struct ElsetRec {
-    pub error: i32,
+    pub epoch_status: Option<Error>,
     pub operationmode: char,
     pub init: char,
     pub method: char,
@@ -37,7 +32,6 @@ pub struct ElsetRec {
     pub argpdot: f64,
     pub omgcof: f64,
     pub sinmao: f64,
-    pub t: f64,
     pub t2cof: f64,
     pub t3cof: f64,
     pub t4cof: f64,
@@ -130,7 +124,7 @@ pub struct ElsetRec {
 // ============================================================================
 //                           procedure getgravconst
 // ============================================================================
-pub fn getgravconst(whichconst: GravConstType) -> (f64, f64, f64, f64, f64, f64, f64, f64) {
+pub fn getgravconst(whichconst: Gravity) -> (f64, f64, f64, f64, f64, f64, f64, f64) {
     // returns (tumin, mus, radiusearthkm, xke, j2, j3, j4, j3oj2)
     let tumin: f64;
     let mus: f64;
@@ -142,7 +136,7 @@ pub fn getgravconst(whichconst: GravConstType) -> (f64, f64, f64, f64, f64, f64,
     let j3oj2: f64;
 
     match whichconst {
-        GravConstType::Wgs72old => {
+        Gravity::Wgs72Old => {
             mus = 398600.79964;
             radiusearthkm = 6378.135;
             xke = 0.0743669161;
@@ -152,7 +146,7 @@ pub fn getgravconst(whichconst: GravConstType) -> (f64, f64, f64, f64, f64, f64,
             j4 = -0.00000165597;
             j3oj2 = j3 / j2;
         }
-        GravConstType::Wgs72 => {
+        Gravity::Wgs72 => {
             mus = 398600.8;
             radiusearthkm = 6378.135;
             xke = 60.0 / (radiusearthkm * radiusearthkm * radiusearthkm / mus).sqrt();
@@ -162,7 +156,7 @@ pub fn getgravconst(whichconst: GravConstType) -> (f64, f64, f64, f64, f64, f64,
             j4 = -0.00000165597;
             j3oj2 = j3 / j2;
         }
-        GravConstType::Wgs84 => {
+        Gravity::Wgs84 => {
             mus = 398600.5;
             radiusearthkm = 6378.137;
             xke = 60.0 / (radiusearthkm * radiusearthkm * radiusearthkm / mus).sqrt();
@@ -1209,7 +1203,7 @@ fn dspace(
     ft = 0.0;
     if irez != 0 {
         // sgp4fix streamline check
-        if (atime == 0.0) || (t * atime <= 0.0) || (t.abs() < atime.abs()) {
+        if restart(t, atime) {
             atime = 0.0;
             xni = no;
             xli = xlamo;
@@ -1384,7 +1378,7 @@ fn initl(
 //                             procedure sgp4init
 // ============================================================================
 pub fn sgp4init(
-    whichconst: GravConstType,
+    whichconst: Gravity,
     opsmode: char,
     epoch: f64,
     xbstar: f64,
@@ -1395,7 +1389,7 @@ pub fn sgp4init(
     xno_kozai: f64,
     xnodeo: f64,
     satrec: &mut ElsetRec,
-) -> bool {
+) {
     /* --------------------- local variables ------------------------ */
     let ao: f64;
     let con42: f64;
@@ -1489,7 +1483,6 @@ pub fn sgp4init(
     satrec.argpdot = 0.0;
     satrec.omgcof = 0.0;
     satrec.sinmao = 0.0;
-    satrec.t = 0.0;
     satrec.t2cof = 0.0;
     satrec.t3cof = 0.0;
     satrec.t4cof = 0.0;
@@ -1569,7 +1562,6 @@ pub fn sgp4init(
     satrec.j4 = j4;
     satrec.j3oj2 = j3oj2;
 
-    satrec.error = 0;
     satrec.operationmode = opsmode;
 
     satrec.bstar = xbstar;
@@ -1588,7 +1580,6 @@ pub fn sgp4init(
     x2o3 = 2.0 / 3.0;
 
     satrec.init = 'y';
-    satrec.t = 0.0;
 
     // sgp4fix remove satn as it is not needed in initl
     let il = initl(
@@ -1614,8 +1605,6 @@ pub fn sgp4init(
     satrec.gsto = il.gsto;
     satrec.no_unkozai = il.no_unkozai;
     ao = il.ao;
-
-    satrec.error = 0;
 
     if (omeosq >= 0.0) || (satrec.no_unkozai >= 0.0) {
         satrec.isimp = 0;
@@ -1805,7 +1794,7 @@ pub fn sgp4init(
                 satrec.sl2,
                 satrec.sl3,
                 satrec.sl4,
-                satrec.t,
+                0.0,
                 satrec.xgh2,
                 satrec.xgh3,
                 satrec.xgh4,
@@ -1856,7 +1845,7 @@ pub fn sgp4init(
                 sz23,
                 sz31,
                 sz33,
-                satrec.t,
+                0.0,
                 tc,
                 satrec.gsto,
                 satrec.mo,
@@ -1928,18 +1917,23 @@ pub fn sgp4init(
         }
     } // if omeosq >= 0 ...
 
-    /* finally propogate to zero epoch to initialize all others. */
-    sgp4(satrec, 0.0, &mut r, &mut v);
+    // Preserve the epoch diagnostic even if later offsets are usable.
+    satrec.epoch_status = sgp4(satrec, &mut Resonance::default(), 0.0, &mut r, &mut v).err();
 
     satrec.init = 'n';
-
-    return true;
 }
 
 // ============================================================================
 //                             procedure sgp4
 // ============================================================================
-pub fn sgp4(satrec: &mut ElsetRec, tsince: f64, r: &mut [f64; 3], v: &mut [f64; 3]) -> bool {
+pub fn sgp4(
+    satrec: &ElsetRec,
+    state: &mut Resonance,
+    tsince: f64,
+    r: &mut [f64; 3],
+    v: &mut [f64; 3],
+) -> Result<(), Error> {
+    let (aycof, xlcof);
     let am: f64;
     let axnl: f64;
     let aynl: f64;
@@ -2025,42 +2019,38 @@ pub fn sgp4(satrec: &mut ElsetRec, tsince: f64, r: &mut [f64; 3], v: &mut [f64; 
     x2o3 = 2.0 / 3.0;
     vkmpersec = satrec.radiusearthkm * satrec.xke / 60.0;
 
-    /* --------------------- clear sgp4 error flag ----------------- */
-    satrec.t = tsince;
-    satrec.error = 0;
-
     /* ------- update for secular gravity and atmospheric drag ----- */
-    xmdf = satrec.mo + satrec.mdot * satrec.t;
-    argpdf = satrec.argpo + satrec.argpdot * satrec.t;
-    nodedf = satrec.nodeo + satrec.nodedot * satrec.t;
+    xmdf = satrec.mo + satrec.mdot * tsince;
+    argpdf = satrec.argpo + satrec.argpdot * tsince;
+    nodedf = satrec.nodeo + satrec.nodedot * tsince;
     argpm = argpdf;
     mm = xmdf;
-    t2 = satrec.t * satrec.t;
+    t2 = tsince * tsince;
     nodem = nodedf + satrec.nodecf * t2;
-    tempa = 1.0 - satrec.cc1 * satrec.t;
-    tempe = satrec.bstar * satrec.cc4 * satrec.t;
+    tempa = 1.0 - satrec.cc1 * tsince;
+    tempe = satrec.bstar * satrec.cc4 * tsince;
     templ = satrec.t2cof * t2;
 
     if satrec.isimp != 1 {
-        delomg = satrec.omgcof * satrec.t;
+        delomg = satrec.omgcof * tsince;
         // sgp4fix use mutliply for speed instead of pow
         delmtemp = 1.0 + satrec.eta * f64::cos(xmdf);
         delm = satrec.xmcof * (delmtemp * delmtemp * delmtemp - satrec.delmo);
         temp = delomg + delm;
         mm = xmdf + temp;
         argpm = argpdf - temp;
-        t3 = t2 * satrec.t;
-        t4 = t3 * satrec.t;
+        t3 = t2 * tsince;
+        t4 = t3 * tsince;
         tempa = tempa - satrec.d2 * t2 - satrec.d3 * t3 - satrec.d4 * t4;
         tempe = tempe + satrec.bstar * satrec.cc5 * (f64::sin(mm) - satrec.sinmao);
-        templ = templ + satrec.t3cof * t3 + t4 * (satrec.t4cof + satrec.t * satrec.t5cof);
+        templ = templ + satrec.t3cof * t3 + t4 * (satrec.t4cof + tsince * satrec.t5cof);
     }
 
     nm = satrec.no_unkozai;
     em = satrec.ecco;
     inclm = satrec.inclo;
     if satrec.method == 'd' {
-        tc = satrec.t;
+        tc = tsince;
         let ds = dspace(
             satrec.irez,
             satrec.d2201,
@@ -2083,36 +2073,35 @@ pub fn sgp4(satrec: &mut ElsetRec, tsince: f64, r: &mut [f64; 3], v: &mut [f64; 
             satrec.domdt,
             satrec.argpo,
             satrec.argpdot,
-            satrec.t,
+            tsince,
             tc,
             satrec.gsto,
             satrec.xfact,
             satrec.xlamo,
             satrec.no_unkozai,
-            satrec.atime,
+            state.atime,
             em,
             argpm,
             inclm,
-            satrec.xli,
+            state.xli,
             mm,
-            satrec.xni,
+            state.xni,
             nodem,
             nm,
         );
-        satrec.atime = ds.atime;
+        state.atime = ds.atime;
         em = ds.em;
         argpm = ds.argpm;
         inclm = ds.inclm;
-        satrec.xli = ds.xli;
+        state.xli = ds.xli;
         mm = ds.mm;
-        satrec.xni = ds.xni;
+        state.xni = ds.xni;
         nodem = ds.nodem;
         nm = ds.nm;
     } // if method = d
 
     if nm <= 0.0 {
-        satrec.error = 2;
-        return false;
+        return Err(Error::MeanMotion);
     }
     am = f64::powf(satrec.xke / nm, x2o3) * tempa * tempa;
     nm = satrec.xke / f64::powf(am, 1.5);
@@ -2120,8 +2109,7 @@ pub fn sgp4(satrec: &mut ElsetRec, tsince: f64, r: &mut [f64; 3], v: &mut [f64; 
 
     // fix tolerance for error recognition
     if (em >= 1.0) || (em < -0.001) {
-        satrec.error = 1;
-        return false;
+        return Err(Error::MeanEccentricity);
     }
     // sgp4fix fix tolerance to avoid a divide by zero
     if em < 1.0e-6 {
@@ -2170,7 +2158,7 @@ pub fn sgp4(satrec: &mut ElsetRec, tsince: f64, r: &mut [f64; 3], v: &mut [f64; 
             satrec.sl2,
             satrec.sl3,
             satrec.sl4,
-            satrec.t,
+            tsince,
             satrec.xgh2,
             satrec.xgh3,
             satrec.xgh4,
@@ -2198,8 +2186,7 @@ pub fn sgp4(satrec: &mut ElsetRec, tsince: f64, r: &mut [f64; 3], v: &mut [f64; 
             argpp = argpp - PI_VAL;
         }
         if (ep < 0.0) || (ep > 1.0) {
-            satrec.error = 3;
-            return false;
+            return Err(Error::PerturbedEccentricity);
         }
     } // if method = d
 
@@ -2207,18 +2194,21 @@ pub fn sgp4(satrec: &mut ElsetRec, tsince: f64, r: &mut [f64; 3], v: &mut [f64; 
     if satrec.method == 'd' {
         sinip = f64::sin(xincp);
         cosip = f64::cos(xincp);
-        satrec.aycof = -0.5 * satrec.j3oj2 * sinip;
+        aycof = -0.5 * satrec.j3oj2 * sinip;
         // sgp4fix for divide by zero for xincp = 180 deg
         if (cosip + 1.0).abs() > 1.5e-12 {
-            satrec.xlcof = -0.25 * satrec.j3oj2 * sinip * (3.0 + 5.0 * cosip) / (1.0 + cosip);
+            xlcof = -0.25 * satrec.j3oj2 * sinip * (3.0 + 5.0 * cosip) / (1.0 + cosip);
         } else {
-            satrec.xlcof = -0.25 * satrec.j3oj2 * sinip * (3.0 + 5.0 * cosip) / temp4;
+            xlcof = -0.25 * satrec.j3oj2 * sinip * (3.0 + 5.0 * cosip) / temp4;
         }
+    } else {
+        aycof = satrec.aycof;
+        xlcof = satrec.xlcof;
     }
     axnl = ep * f64::cos(argpp);
     temp = 1.0 / (am * (1.0 - ep * ep));
-    aynl = ep * f64::sin(argpp) + temp * satrec.aycof;
-    xl = mp + argpp + nodep + temp * satrec.xlcof * axnl;
+    aynl = ep * f64::sin(argpp) + temp * aycof;
+    xl = mp + argpp + nodep + temp * xlcof * axnl;
 
     /* --------------------- solve kepler's equation --------------- */
     u = (xl - nodep) % twopi;
@@ -2245,8 +2235,7 @@ pub fn sgp4(satrec: &mut ElsetRec, tsince: f64, r: &mut [f64; 3], v: &mut [f64; 
     el2 = axnl * axnl + aynl * aynl;
     pl = am * (1.0 - el2);
     if pl < 0.0 {
-        satrec.error = 4;
-        return false;
+        return Err(Error::SemilatusRectum);
     } else {
         rl = am * (1.0 - ecose);
         rdotl = am.sqrt() * esine / rl;
@@ -2263,18 +2252,23 @@ pub fn sgp4(satrec: &mut ElsetRec, tsince: f64, r: &mut [f64; 3], v: &mut [f64; 
         temp2 = temp1 * temp;
 
         /* -------------- update for short period periodics ------------ */
+        let (con41, x1mth2, x7thm1);
         if satrec.method == 'd' {
             cosisq = cosip * cosip;
-            satrec.con41 = 3.0 * cosisq - 1.0;
-            satrec.x1mth2 = 1.0 - cosisq;
-            satrec.x7thm1 = 7.0 * cosisq - 1.0;
+            con41 = 3.0 * cosisq - 1.0;
+            x1mth2 = 1.0 - cosisq;
+            x7thm1 = 7.0 * cosisq - 1.0;
+        } else {
+            con41 = satrec.con41;
+            x1mth2 = satrec.x1mth2;
+            x7thm1 = satrec.x7thm1;
         }
-        mrt = rl * (1.0 - 1.5 * temp2 * betal * satrec.con41) + 0.5 * temp1 * satrec.x1mth2 * cos2u;
-        su = su - 0.25 * temp2 * satrec.x7thm1 * sin2u;
+        mrt = rl * (1.0 - 1.5 * temp2 * betal * con41) + 0.5 * temp1 * x1mth2 * cos2u;
+        su = su - 0.25 * temp2 * x7thm1 * sin2u;
         xnode = nodep + 1.5 * temp2 * cosip * sin2u;
         xinc = xincp + 1.5 * temp2 * cosip * sinip * cos2u;
-        mvt = rdotl - nm * temp1 * satrec.x1mth2 * sin2u / satrec.xke;
-        rvdot = rvdotl + nm * temp1 * (satrec.x1mth2 * cos2u + 1.5 * satrec.con41) / satrec.xke;
+        mvt = rdotl - nm * temp1 * x1mth2 * sin2u / satrec.xke;
+        rvdot = rvdotl + nm * temp1 * (x1mth2 * cos2u + 1.5 * con41) / satrec.xke;
 
         /* --------------------- orientation vectors ------------------- */
         sinsu = f64::sin(su);
@@ -2303,9 +2297,8 @@ pub fn sgp4(satrec: &mut ElsetRec, tsince: f64, r: &mut [f64; 3], v: &mut [f64; 
 
     // sgp4fix for decaying satellites
     if mrt < 1.0 {
-        satrec.error = 6;
-        return false;
+        return Err(Error::Decayed);
     }
 
-    return true;
+    Ok(())
 }

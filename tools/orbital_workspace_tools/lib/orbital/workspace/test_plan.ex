@@ -56,6 +56,7 @@ defmodule Orbital.Workspace.TestPlan do
   @shadow "crates/orbital_resources_shadow_observation"
   @tag_crate "crates/orbital_foundation_estimate_tag"
   @orientation "crates/orbital_orientation"
+  @sgp4 "crates/orbital_sgp4_model"
   @gravity "crates/orbital_astro_gravity"
   @j2 "crates/orbital_j2"
   @trajectory "crates/orbital_trajectory"
@@ -69,6 +70,7 @@ defmodule Orbital.Workspace.TestPlan do
   @cargo_members Map.new(@inventory, fn {dir, member} -> {dir, member.owner} end)
   # The third field is the dependency kind reported by Cargo (nil means normal).
   @cargo_edges [
+    {"packages/orbital_sgp4/native/sgp4", @sgp4, nil},
     {"packages/orbital_astro/native/gravity_field", @gravity, nil},
     {@trajectory, @orientation, nil},
     {@trajectory, @j2, nil},
@@ -101,6 +103,8 @@ defmodule Orbital.Workspace.TestPlan do
   @entry_points [@plant, @observation, @control, @navigation, @shadow]
   @gravity_truth "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_gravity_field"
   @cargo_inputs %{
+    "packages/orbital_sgp4/native/sgp4/LICENSE.python-sgp4" => [@sgp4],
+    "packages/orbital_sgp4/native/sgp4/LICENSE.sidereon" => [@sgp4],
     "packages/orbital_astro/test/fixtures/gravity/static.txt" => [@gravity],
     (@gravity_truth <> "/spot.csv") => [@gravity],
     (@gravity_truth <> "/oracle.csv") => [@gravity],
@@ -227,6 +231,7 @@ defmodule Orbital.Workspace.TestPlan do
 
       matches.("examples/attitude_control_consumer") or matches.("examples/astro_consumer") or
         matches.("examples/attitude_simulation_consumer") or matches.("examples/gravity_consumer") or
+        matches.("examples/sgp4_consumer") or
           file in ["tools/test_rust", "tools/check_rust_consumers"] ->
         units_for(units, [:cargo | audit], "external Cargo consumer #{file}")
 

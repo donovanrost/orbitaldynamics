@@ -37,8 +37,13 @@ dependencies = [
 name = "orbital_sgp4"
 version = "0.1.0"
 dependencies = [
+ "orbital_sgp4_model",
  "rustler",
 ]
+
+[[package]]
+name = "orbital_sgp4_model"
+version = "0.1.0"
 
 [[package]]
 name = "proc-macro2"

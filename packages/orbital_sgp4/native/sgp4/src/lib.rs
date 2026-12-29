@@ -1,21 +1,22 @@
 mod ephemeris;
-mod vallado;
+use orbital_sgp4_model::{
+    Elements, Error as SampleError, Gravity, InitError, Mode, Model as Prepared,
+};
 use rustler::{Binary, Encoder, Env, Error, NifResult, OwnedBinary, ResourceArc, Term};
-use vallado::{ElsetRec, GravConstType};
+use std::borrow::Borrow;
 
 mod atoms {
     rustler::atoms! {ok, error, near_earth, deep_space, split}
 }
 
 struct Model {
-    record: ElsetRec,
+    record: Prepared,
     utc: (i64, i64),
 }
 #[rustler::resource_impl]
 impl rustler::Resource for Model {}
 
 const FS: i64 = 1_000_000_000_000_000;
-const MAX_MINUTES: f64 = 2_000_000.0;
 const MAX_SAMPLES: usize = 32_768;
 const MAX_STEPS: usize = 16_384;
 
@@ -39,17 +40,19 @@ fn build() -> (&'static str, &'static str, &'static str, usize) {
     )
 }
 
-fn options(gravity: u8, mode: u8) -> NifResult<(GravConstType, char)> {
+fn options(gravity: u8, mode: u8) -> NifResult<(Gravity, Mode)> {
     let gravity = match gravity {
-        0 => GravConstType::Wgs72old,
-        1 => GravConstType::Wgs72,
-        2 => GravConstType::Wgs84,
+        0 => Gravity::Wgs72Old,
+        1 => Gravity::Wgs72,
+        2 => Gravity::Wgs84,
         _ => return Err(Error::BadArg),
     };
-    if !matches!(mode, b'i' | b'a') {
-        return Err(Error::BadArg);
-    }
-    Ok((gravity, mode as char))
+    let mode = match mode {
+        b'i' => Mode::Improved,
+        b'a' => Mode::Afspc,
+        _ => return Err(Error::BadArg),
+    };
+    Ok((gravity, mode))
 }
 
 #[rustler::nif]
@@ -64,71 +67,61 @@ fn init<'a>(
     let (gravity, mode) = options(gravity, mode)?;
     let (epoch, bstar, ecc, motion) = shape;
     let (argp, incl, mo, node) = angles;
-    if !(0..FS).contains(&utc.1)
-        || ![epoch, bstar, ecc, argp, incl, mo, motion, node]
-            .iter()
-            .all(|x| x.is_finite())
-    {
+    if !(0..FS).contains(&utc.1) {
         return Err(Error::BadArg);
     }
-    let mut record = ElsetRec::default();
-    vallado::sgp4init(
-        gravity,
-        mode,
-        epoch,
+    let elements = Elements {
+        epoch_days: epoch,
         bstar,
-        ecc,
-        argp,
-        incl,
-        mo,
-        motion,
-        node,
-        &mut record,
-    );
-    if !record.no_unkozai.is_finite() || !record.gsto.is_finite() {
-        return Ok((atoms::error(), 254u8).encode(env));
-    }
-    let method = if record.method == 'd' {
+        eccentricity: ecc,
+        argument_of_perigee_rad: argp,
+        inclination_rad: incl,
+        mean_anomaly_rad: mo,
+        mean_motion_rad_per_min: motion,
+        raan_rad: node,
+    };
+    let record = match Prepared::new(&elements, gravity, mode) {
+        Ok(record) => record,
+        Err(InitError::NonFiniteInput) => return Err(Error::BadArg),
+        Err(InitError::NonFiniteModel) => return Ok((atoms::error(), 254u8).encode(env)),
+    };
+    let d = record.diagnostics();
+    let method = if d.deep_space {
         atoms::deep_space()
     } else {
         atoms::near_earth()
     };
     let diagnostics = (
-        record.no_unkozai,
-        record.gsto,
+        d.no_unkozai,
+        d.gsto,
         method,
-        record.irez,
-        record.isimp,
+        d.resonance,
+        i32::from(d.simplified),
     );
+    let epoch_status = record.epoch_status().map_or(0, code);
     Ok((
         atoms::ok(),
         ResourceArc::new(Model { record, utc }),
         diagnostics,
-        record.error,
+        epoch_status,
     )
         .encode(env))
 }
 
-fn evaluate(record: &mut ElsetRec, minutes: f64) -> Result<[f64; 6], u8> {
-    if !(minutes.abs() <= MAX_MINUTES) {
-        return Err(255);
-    }
-    let (mut r, mut v) = ([0.0; 3], [0.0; 3]);
-    vallado::sgp4(record, minutes, &mut r, &mut v);
-    if record.error != 0 {
-        return Err(record.error as u8);
-    }
-    let state = [r[0], r[1], r[2], v[0], v[1], v[2]];
-    if state.iter().all(|n| n.is_finite()) {
-        Ok(state)
-    } else {
-        Err(254)
+fn code(error: SampleError) -> u8 {
+    match error {
+        SampleError::MeanEccentricity => 1,
+        SampleError::MeanMotion => 2,
+        SampleError::PerturbedEccentricity => 3,
+        SampleError::SemilatusRectum => 4,
+        SampleError::Decayed => 6,
+        SampleError::NonFinite => 254,
+        SampleError::OutOfRange => 255,
     }
 }
 
 fn scalar<'a>(env: Env<'a>, model: &Model, minutes: f64) -> Term<'a> {
-    let mut record = model.record;
-    match evaluate(&mut record, minutes) {
+    match model.record.propagate(minutes).map_err(code) {
         Ok([x, y, z, vx, vy, vz]) => (atoms::ok(), ((x, y, z), (vx, vy, vz))).encode(env),
         Err(code) => (atoms::error(), code).encode(env),
     }
@@ -136,7 +129,7 @@ fn scalar<'a>(env: Env<'a>, model: &Model, minutes: f64) -> Term<'a> {
 
 #[rustler::nif]
 fn propagate<'a>(env: Env<'a>, model: ResourceArc<Model>, minutes: f64) -> NifResult<Term<'a>> {
-    if model.record.irez != 0 && minutes.abs() > 14_400.0 {
+    if model.record.diagnostics().resonance != 0 && minutes.abs() > 14_400.0 {
         return Err(Error::BadArg);
     }
     Ok(scalar(env, &model, minutes))
@@ -190,7 +183,7 @@ fn batch<'a>(
     }
     run_grid(
         env,
-        models.iter().map(|m| Ok((m.record, m.utc))),
+        models.iter().map(|m| Ok((&m.record, m.utc))),
         epochs,
         rotations,
     )
@@ -218,9 +211,9 @@ fn check_grid(epochs: &[u8], rotations: &[u8]) -> NifResult<usize> {
 // Catalog.Elements layout 1. Read unaligned little-endian fields directly
 // from the BEAM binary. No native model survives the current row.
 const ROW_BYTES: usize = 96;
-type Initialized = Result<(ElsetRec, (i64, i64)), u8>;
+type Initialized<T> = Result<(T, (i64, i64)), u8>;
 
-fn initialize_row(row: &[u8], gravity: GravConstType, mode: char) -> Initialized {
+fn initialize_row(row: &[u8], gravity: Gravity, mode: Mode) -> Initialized<Prepared> {
     if row[93] != 1 {
         return Err(252);
     }
@@ -238,7 +231,6 @@ fn initialize_row(row: &[u8], gravity: GravConstType, mode: char) -> Initialized
     );
     // Flag 11 marks an input that cannot be projected to binary64.
     if row[95] & 8 != 0
-        || row[93] != 1
         || !matches!(row[92], 0 | 2)
         || !(0..FS).contains(&fs)
         || !(0.0..1.0).contains(&ecc)
@@ -262,23 +254,17 @@ fn initialize_row(row: &[u8], gravity: GravConstType, mode: char) -> Initialized
     let days = 2451545.0 + whole + fraction - 2433281.5;
     let rad = std::f64::consts::PI / 180.0;
     let xpdotp = 1440.0 / (2.0 * std::f64::consts::PI);
-    let mut rec = ElsetRec::default();
-    vallado::sgp4init(
-        gravity,
-        mode,
-        days,
+    let elements = Elements {
+        epoch_days: days,
         bstar,
-        ecc,
-        argp * rad,
-        incl * rad,
-        mo * rad,
-        motion / xpdotp,
-        node * rad,
-        &mut rec,
-    );
-    if !rec.no_unkozai.is_finite() || !rec.gsto.is_finite() {
-        return Err(254);
-    }
+        eccentricity: ecc,
+        argument_of_perigee_rad: argp * rad,
+        inclination_rad: incl * rad,
+        mean_anomaly_rad: mo * rad,
+        mean_motion_rad_per_min: motion / xpdotp,
+        raan_rad: node * rad,
+    };
+    let rec = Prepared::new(&elements, gravity, mode).map_err(|_| 254u8)?;
     Ok((rec, (s, fs)))
 }
 
@@ -314,9 +300,9 @@ fn catalog<'a>(
     )
 }
 
-fn run_grid<'a>(
+fn run_grid<'a, T: Borrow<Prepared>>(
     env: Env<'a>,
-    models: impl ExactSizeIterator<Item = Initialized>,
+    models: impl ExactSizeIterator<Item = Initialized<T>>,
     epochs: Binary<'a>,
     rotations: Binary<'a>,
 ) -> NifResult<Term<'a>> {
@@ -326,7 +312,7 @@ fn run_grid<'a>(
     let mut status = OwnedBinary::new(samples).ok_or(Error::RaiseAtom("enomem"))?;
     let mut steps = 0;
     for (i, model) in models.enumerate() {
-        let (mut rec, utc) = match model {
+        let (rec, utc) = match model {
             Ok(pair) => pair,
             Err(code) => {
                 status.as_mut_slice()[i * times..(i + 1) * times].fill(code);
@@ -338,6 +324,7 @@ fn run_grid<'a>(
                 continue;
             }
         };
+        let mut cursor = rec.borrow().cursor();
         for (j, time) in epochs.chunks_exact(16).enumerate() {
             // Match Epoch.diff, including a borrow across an integral second.
             let seconds = i64::from_ne_bytes(time[..8].try_into().unwrap());
@@ -356,20 +343,12 @@ fn run_grid<'a>(
                 }
                 (s as f64 + fs as f64 / FS as f64) / 60.0
             };
-            if rec.irez != 0 && t.abs() <= MAX_MINUTES {
-                // dspace restarts at epoch on a reversal or a move closer to epoch.
-                let start = if t * rec.atime > 0.0 && t.abs() >= rec.atime.abs() {
-                    rec.atime
-                } else {
-                    0.0
-                };
-                steps += ((t - start).abs() / 720.0) as usize;
-                if steps > MAX_STEPS {
-                    return Ok(atoms::split().encode(env));
-                }
+            steps += cursor.resonance_steps(t);
+            if steps > MAX_STEPS {
+                return Ok(atoms::split().encode(env));
             }
             let k = i * times + j;
-            let (state, code) = match evaluate(&mut rec, t) {
+            let (state, code) = match cursor.propagate(t).map_err(code) {
                 Ok(s) if rotations.is_empty() => (s, 0),
                 Ok(s) => (rotate(s, &rotations[j * 96..]), 0),
                 Err(code) => ([f64::from_bits(0x7ff8_0000_0000_0000); 6], code),

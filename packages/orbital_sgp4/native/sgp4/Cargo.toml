@@ -9,6 +9,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
+orbital_sgp4_model = { path = "../../../../crates/orbital_sgp4_model" }
 rustler = { version = "=0.37.0", features = ["nif_version_2_17"] }
 
 [profile.release]

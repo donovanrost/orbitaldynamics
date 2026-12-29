@@ -438,6 +438,13 @@ defmodule Orbital.Workspace.CargoTest do
       |> Enum.sort()
     end
 
+    assert direct.("packages/orbital_sgp4/native/sgp4/src/lib.rs") == [:orbital_sgp4]
+    for notice <- ["LICENSE.python-sgp4", "LICENSE.sidereon"] do
+      assert direct.("packages/orbital_sgp4/native/sgp4/#{notice}") == [:cargo, :orbital_sgp4]
+    end
+
+    assert direct.("crates/orbital_sgp4_model/src/vallado.rs") == [:cargo, :orbital_sgp4]
+
     assert direct.("packages/orbital_astro/native/gravity_field/src/lib.rs") == [:orbital_astro]
     assert direct.("crates/orbital_astro_gravity/src/packed.rs") == [:cargo, :orbital_astro]
 
@@ -505,6 +512,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/attitude_control_consumer/src/main.rs",
           "tools/test_rust",
           "tools/check_rust_consumers",
+          "examples/sgp4_consumer/src/main.rs",
           "examples/gravity_consumer/src/main.rs",
           "examples/astro_consumer/src/main.rs"
         ] do
@@ -525,6 +533,10 @@ defmodule Orbital.Workspace.CargoTest do
     select = fn source ->
       TestPlan.select(root, projects, source).entries |> Enum.map(& &1.name)
     end
+
+    sgp4 = select.({:files, ["crates/orbital_sgp4_model/src/lib.rs"]})
+    assert [:cargo, :orbital_sgp4, :orbital_dynamics, :orbital_workspace_tools] -- sgp4 == []
+    refute :orbital_astro in sgp4
 
     replay = "packages/orbital_bench/native/observation"
 
