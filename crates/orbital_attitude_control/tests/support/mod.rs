@@ -1,3 +1,4 @@
+use orbital_foundation_rotation::{Quaternion, Vector3};
 mod json;
 use json::Json;
 use orbital_attitude_control::*;
@@ -7,8 +8,8 @@ pub struct Row {
     pub time: f64,
     pub estimate: Estimate,
     pub feedback: Vec<f64>,
-    pub command: Vector,
-    pub reaction: Vector,
+    pub command: Vector3,
+    pub reaction: Vector3,
     pub requested: Vec<f64>,
     pub limited: Vec<f64>,
     pub angle: f64,
@@ -20,12 +21,12 @@ impl Row {
         Self {
             time: r["epoch_s"].number(),
             estimate: Estimate {
-                attitude: r["quaternion"].vector(),
-                body_rate: r["body_rate_rad_s"].vector(),
+                attitude: Quaternion(r["quaternion"].vector()),
+                body_rate: Vector3(r["body_rate_rad_s"].vector()),
             },
             feedback: r["wheel_momentum_nms"].numbers(),
-            command: r["command_nm"].vector(),
-            reaction: r["reaction_nm"].vector(),
+            command: Vector3(r["command_nm"].vector()),
+            reaction: Vector3(r["reaction_nm"].vector()),
             requested: r["requested_wheel_nm"].numbers(),
             limited: r["applied_wheel_nm"].numbers(),
             angle: r["tracking_error_deg"].number(),
@@ -46,12 +47,12 @@ impl Row {
         let row = Self {
             time: numbers.next().unwrap(),
             estimate: Estimate {
-                attitude: read(&mut numbers),
-                body_rate: read(&mut numbers),
+                attitude: Quaternion(read(&mut numbers)),
+                body_rate: Vector3(read(&mut numbers)),
             },
             feedback: read::<4>(&mut numbers).into(),
-            command: read(&mut numbers),
-            reaction: read(&mut numbers),
+            command: Vector3(read(&mut numbers)),
+            reaction: Vector3(read(&mut numbers)),
             requested: read::<4>(&mut numbers).into(),
             limited: read::<4>(&mut numbers).into(),
             angle: numbers.next().unwrap(),
@@ -69,7 +70,7 @@ pub struct Case {
     pub rows: Vec<Row>,
     pub open: Option<Vec<f64>>,
     pub gains: Option<Gains>,
-    pub inertia: [Vector; 3],
+    pub inertia: [[f64; 3]; 3],
 }
 impl Case {
     pub fn load(name: &str) -> Self {
@@ -142,7 +143,7 @@ impl Case {
             );
             assert_eq!(
                 last.estimate.attitude,
-                output["final_state"]["quaternion"].vector()
+                Quaternion(output["final_state"]["quaternion"].vector())
             );
         }
         Self {
@@ -160,8 +161,8 @@ impl Case {
             .iter()
             .zip(&self.curves)
             .map(|(w, curve)| Wheel {
-                axis: w["axis"].vector(),
-                allocation: w["allocation"].vector(),
+                axis: Vector3(w["axis"].vector()),
+                allocation: Vector3(w["allocation"].vector()),
                 capacity_nms: w["cap"].number(),
                 rated_nm: w["rated"].number(),
                 rotor_kg_m2: w["rotor"].number(),
@@ -201,8 +202,8 @@ impl Case {
 
 #[derive(Clone, Debug)]
 pub struct Output {
-    pub command: Vector,
-    pub reaction: Vector,
+    pub command: Vector3,
+    pub reaction: Vector3,
     pub requested: Vec<f64>,
     pub limited: Vec<f64>,
     pub clips: Vec<Clips>,
@@ -211,8 +212,8 @@ pub struct Output {
 impl Output {
     pub fn new(n: usize) -> Self {
         Self {
-            command: [0.; 3],
-            reaction: [0.; 3],
+            command: Vector3::ZERO,
+            reaction: Vector3::ZERO,
             requested: vec![0.; n],
             limited: vec![0.; n],
             clips: vec![Clips::default(); n],

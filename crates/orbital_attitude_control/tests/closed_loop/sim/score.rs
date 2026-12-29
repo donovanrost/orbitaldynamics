@@ -1,35 +1,36 @@
 use super::*;
+use orbital_foundation_rotation::{Quaternion, Vector3};
 use std::array::from_fn;
 
-fn norm(v: Vector) -> f64 {
-    v.iter().map(|x| x * x).sum::<f64>().sqrt()
+fn norm(v: Vector3) -> f64 {
+    v.0.iter().map(|x| x * x).sum::<f64>().sqrt()
 }
-fn conjugate([w, x, y, z]: Quaternion) -> Quaternion {
-    [w, -x, -y, -z]
+fn conjugate(Quaternion([w, x, y, z]): Quaternion) -> Quaternion {
+    Quaternion([w, -x, -y, -z])
 }
 
 pub(super) fn pointing(reference: Quaternion, q: Quaternion) -> (f64, f64) {
-    let [w, x, y, z] = product(conjugate(reference), q);
-    (w, 2. * norm([x, y, z]).atan2(w.abs()).to_degrees())
+    let [w, x, y, z] = product(conjugate(reference), q).0;
+    (w, 2. * norm(Vector3([x, y, z])).atan2(w.abs()).to_degrees())
 }
 
-fn momentum(cfg: &Config, p: Plant) -> Vector {
-    let [x, y, z]: Vector = from_fn(|i| {
-        let mut total = cfg.spec().inertia_kg_m2[i][i] * p.rate[i];
+fn momentum(cfg: &Config, p: Plant) -> Vector3 {
+    let [x, y, z]: [f64; 3] = from_fn(|i| {
+        let mut total = cfg.spec().inertia_kg_m2[i][i] * p.rate.0[i];
         for (wheel, h) in cfg.spec().wheels.iter().zip(p.h) {
-            total += wheel.axis[i] * h;
+            total += wheel.axis.0[i] * h;
         }
         total
     });
-    let [_, a, b, c] = product(product(p.q, [0., x, y, z]), conjugate(p.q));
-    [a, b, c]
+    let [_, a, b, c] = product(product(p.q, Quaternion([0., x, y, z])), conjugate(p.q)).0;
+    Vector3([a, b, c])
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Score {
-    initial: Vector,
-    pub endpoint: (Quaternion, Vector, Wheels),
-    pub trajectory: Vec<(Quaternion, Vector, Wheels)>,
+    initial: Vector3,
+    pub endpoint: (Quaternion, Vector3, Wheels),
+    pub trajectory: Vec<(Quaternion, Vector3, Wheels)>,
     pub margin: f64,
     pub residual: f64,
     pub peak: f64,
@@ -52,8 +53,23 @@ impl Score {
         }
         Self {
             initial: momentum(cfg, p),
+            ..Self::empty(p)
+        }
+    }
+    pub(super) fn empty(p: Plant) -> Self {
+        Self {
+            initial: Vector3::ZERO,
             margin: f64::INFINITY,
-            ..Self::default()
+            endpoint: (p.q, p.rate, p.h),
+            trajectory: Vec::new(),
+            residual: 0.,
+            peak: 0.,
+            squared: 0.,
+            errors: Vec::new(),
+            delay_error: 0.,
+            clips: [0; 3],
+            mismatch: 0,
+            stops: [0; N],
         }
     }
     pub(super) fn tick(
@@ -72,10 +88,10 @@ impl Score {
         } = row;
         self.trajectory.push((p.q, p.rate, p.h));
         let current = momentum(cfg, p);
-        let residual = norm(from_fn(|i| current[i] - self.initial[i]));
+        let residual = norm(Vector3(from_fn(|i| current.0[i] - self.initial.0[i])));
         assert!(residual <= 1e-10, "tick {k}, H residual {residual}");
         self.residual = self.residual.max(residual);
-        assert!((p.q.iter().map(|x| x * x).sum::<f64>() - 1.).abs() <= 1e-12);
+        assert!((p.q.0.iter().map(|x| x * x).sum::<f64>() - 1.).abs() <= 1e-12);
         for (wheel, h) in cfg.spec().wheels.iter().zip(p.h) {
             assert!(h.abs() <= wheel.capacity_nms);
             self.margin = self.margin.min(wheel.capacity_nms - h.abs());
@@ -87,9 +103,9 @@ impl Score {
             self.squared += angle * angle;
             self.errors.push(angle);
             if s.latency > 0 {
-                let [w, x, y, z] = product(conjugate(r.attitude), p.q);
+                let [w, x, y, z] = product(conjugate(r.attitude), p.q).0;
                 // The true attitude must lead, not trail, the current reference.
-                assert!(w * (x * r.rate[0] + y * r.rate[1] + z * r.rate[2]) > 0.);
+                assert!(w * (x * r.rate.0[0] + y * r.rate.0[1] + z * r.rate.0[2]) > 0.);
             }
             let lead = (1e-3 * s.latency.div_ceil(T) as f64).to_degrees();
             self.delay_error = self.delay_error.max((angle - lead).abs());
@@ -111,7 +127,7 @@ impl Score {
         &mut self,
         cfg: &Config,
         u: Wheels,
-        reaction: Vector,
+        reaction: Vector3,
         cmd: Command,
         dt: f64,
         impulse: &mut Wheels,
@@ -119,17 +135,20 @@ impl Score {
         for i in 0..N {
             impulse[i] += u[i] * dt;
         }
-        for (i, applied) in reaction.into_iter().enumerate() {
+        for (i, applied) in reaction.0.into_iter().enumerate() {
             let mut balance = applied;
-            let mut delta = applied - cmd.reaction[i];
+            let mut delta = applied - cmd.reaction.0[i];
             for (n, w) in cfg.spec().wheels.iter().enumerate() {
-                balance += w.axis[i] * u[n];
-                delta += w.axis[i] * (u[n] - cmd.limited[n]);
+                balance += w.axis.0[i] * u[n];
+                delta += w.axis.0[i] * (u[n] - cmd.limited[n]);
             }
             assert!(balance.abs() <= 1e-15 && delta.abs() <= 1e-15);
         }
         if u == cmd.limited {
-            assert_eq!(reaction.map(f64::to_bits), cmd.reaction.map(f64::to_bits));
+            assert_eq!(
+                reaction.0.map(f64::to_bits),
+                cmd.reaction.0.map(f64::to_bits)
+            );
         } else {
             self.mismatch += 1;
         }

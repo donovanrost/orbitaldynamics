@@ -1,4 +1,5 @@
 // Reuse the recorded controller inputs, including the packed guidance rows.
+use orbital_foundation_rotation::Vector3;
 #[allow(dead_code)]
 #[path = "../../orbital_attitude_control/tests/support/mod.rs"]
 mod support;
@@ -19,7 +20,7 @@ fn recorded_cost() {
         inertia_kg_m2: case.inertia,
         wheels: &wheels,
         plates: &[],
-        bias_nm: [0.; 3],
+        bias_nm: Vector3::ZERO,
         gravity_gradient: false,
         drag: false,
         srp: false,

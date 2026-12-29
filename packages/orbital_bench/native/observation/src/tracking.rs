@@ -1,10 +1,14 @@
 //! Speed envelope for the recorded identity hold, 5I plant and four axial wheels.
 //! See observation.md for the gain, sensor and fault assumptions.
 use super::{SECOND, Tick};
+use orbital_foundation_rotation::Vector3;
 
 pub fn fixed(r: &control::Reference) -> bool {
-    let [w, x, y, z] = r.attitude;
-    w.abs() == 1. && [x, y, z] == [0.; 3] && r.rate == [0.; 3] && r.acceleration == [0.; 3]
+    let [w, x, y, z] = r.attitude.0;
+    w.abs() == 1.
+        && [x, y, z] == [0.; 3]
+        && r.rate == Vector3::ZERO
+        && r.acceleration == Vector3::ZERO
 }
 
 fn norm<S: nav::Sqrt>(v: [f64; 3]) -> f64 {
@@ -38,18 +42,18 @@ impl Envelope {
         if !fixed(&t.reference)
             || t.bound_udeg < 50
             || t.attitude.sample.0 != t.now
-            || !t.estimate.attitude.into_iter().all(f64::is_finite)
-            || !t.estimate.body_rate.into_iter().all(f64::is_finite)
+            || !t.estimate.attitude.0.into_iter().all(f64::is_finite)
+            || !t.estimate.body_rate.0.into_iter().all(f64::is_finite)
         {
             return None;
         }
-        let [w, x, y, z] = t.estimate.attitude;
+        let [w, x, y, z] = t.estimate.attitude.0;
         // The principal angle is at most pi, even at a half turn.
         let ratio = (2. * norm::<S>([x, y, z]) / w.abs()).next_up();
         let error = microdegrees(ratio.min(4.))?.min(180_000_000);
         Some(Self {
             angle: error.checked_add(t.bound_udeg)?,
-            speed: microdegrees(norm::<S>(t.estimate.body_rate))?.checked_add(r)?,
+            speed: microdegrees(norm::<S>(t.estimate.body_rate.0))?.checked_add(r)?,
         })
     }
 

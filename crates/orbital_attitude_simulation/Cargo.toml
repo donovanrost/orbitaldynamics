@@ -6,6 +6,7 @@ rust-version = "1.91"
 publish = false
 
 [dependencies]
+orbital_foundation_rotation = { path = "../orbital_foundation_rotation" }
 orbital_attitude_control = { path = "../orbital_attitude_control" }
 orbital_trajectory = { path = "../orbital_trajectory" }
 

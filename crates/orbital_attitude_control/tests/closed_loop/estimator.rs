@@ -1,6 +1,6 @@
 use crate::policy::{Message, T};
 pub use mekf::{Event, Output, Packet, RATE};
-use orbital_attitude_control::{estimator as mekf, Vector};
+use orbital_attitude_control::estimator as mekf;
 use std::array::from_fn;
 #[derive(Clone)]
 pub struct Host;

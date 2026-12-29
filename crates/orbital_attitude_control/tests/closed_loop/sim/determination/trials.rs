@@ -1,4 +1,5 @@
 use super::*;
+use orbital_foundation_rotation::Vector3;
 #[path = "faults.rs"]
 mod faults;
 use faults::{Check, Record};
@@ -108,7 +109,7 @@ fn simulate<const SCORE: bool, const TRACE: bool>(
         }
         Offset(magnitude) => {
             let n = norm(src.bias);
-            src.bias = src.bias.map(|x| x * magnitude / n);
+            src.bias = Vector3(src.bias.0.map(|x| x * magnitude / n));
             10
         }
         Reset => {
@@ -118,7 +119,7 @@ fn simulate<const SCORE: bool, const TRACE: bool>(
         Fresh | NoGap => 0,
     };
     if driver == Floor {
-        src.bias = [0.; 3];
+        src.bias = Vector3::ZERO;
     }
     let delay = latency.div_ceil(T) as usize;
     let mut queue = [None; 3];
@@ -130,7 +131,7 @@ fn simulate<const SCORE: bool, const TRACE: bool>(
     let mut physics = if SCORE {
         Score::new(cfg, p)
     } else {
-        Score::default()
+        Score::empty(p)
     };
     let mut mid = p.rate;
     let mut caller = Caller::default();
@@ -152,7 +153,7 @@ fn simulate<const SCORE: bool, const TRACE: bool>(
         };
         let bias = src.bias;
         if step != 0. {
-            src.bias[0] += step;
+            src.bias.0[0] += step;
         }
         let mut packet = src.packet(k, p.q, mid, p.rate, scale);
         src.bias = bias;

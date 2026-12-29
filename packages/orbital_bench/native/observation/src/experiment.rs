@@ -2,6 +2,8 @@
 use super::*;
 use candidate::{Candidate, Design, Inbox, Trial};
 use control::estimator::{Message, Packet, monitor::Pair};
+use orbital_foundation_rotation::Quaternion;
+use orbital_foundation_rotation::Vector3;
 mod score;
 pub(super) mod verified;
 use score::Score;
@@ -122,7 +124,7 @@ impl Gyro {
                 sample: now.checked_sub(age + c.lag)?,
                 arrival: now,
                 valid: value.iter().all(|x| x.abs() < c.limit),
-                value,
+                value: Vector3(value),
             })
         };
         Pair {
@@ -131,12 +133,16 @@ impl Gyro {
         }
     }
 }
-fn store_sensor<const N: usize>(b: &mut Vec<u8>, m: Option<Message<[f64; N]>>) {
+fn store_sensor<T, const N: usize>(
+    b: &mut Vec<u8>,
+    m: Option<Message<T>>,
+    unwrap: impl FnOnce(T) -> [f64; N],
+) {
     if let Some(m) = m {
         b.push(if m.valid { 1 } else { 2 });
         b.extend(m.sample.to_le_bytes());
         b.extend(m.arrival.to_le_bytes());
-        doubles(b, m.value)
+        doubles(b, unwrap(m.value))
     } else {
         b.push(0)
     }
@@ -192,8 +198,8 @@ fn simulate(
     )
     .unwrap();
     let mut p = Plant {
-        q: small(0.04),
-        rate: [0.; 3],
+        q: Quaternion(small(0.04)),
+        rate: Vector3::ZERO,
         h: [0.; 4],
     };
     let mut rates = [[0.; 3]; 2];
@@ -232,13 +238,16 @@ fn simulate(
                 sample: now,
                 arrival: now + delay,
                 valid: true,
-                value: match bench {
+                value: Quaternion(match bench {
                     Some(d) => product(
-                        product(p.q, scene.as_ref().map_or(d.rotation, |s| s.tracker(k))),
+                        product(p.q.0, scene.as_ref().map_or(d.rotation, |s| s.tracker(k))),
                         verified::rotation([x, y, z].map(|v| 2. * v.to_degrees() * 3600.)),
                     ),
-                    None => product(p.q, unit([1., x, y, z], f64::sqrt)),
-                },
+                    None => product(
+                        p.q.0,
+                        Quaternion([1., x, y, z]).normalize_with(f64::sqrt).0.0,
+                    ),
+                }),
             });
         }
         let packet = Packet {
@@ -254,15 +263,15 @@ fn simulate(
             value: [p.h[0], p.h[1], p.h[2] + 1e-7, p.h[3] - 1e-7],
         });
         for m in [packet.mid, packet.end] {
-            store_sensor(&mut input, m)
+            store_sensor(&mut input, m, |v| v.0)
         }
-        store_sensor(&mut input, packet.tracker);
+        store_sensor(&mut input, packet.tracker, |v| v.0);
         for m in [second.mid, second.end] {
-            store_sensor(&mut input, m)
+            store_sensor(&mut input, m, |v| v.0)
         }
         store_packet(&mut input, wheel);
         if scene.is_some() {
-            store_sensor(&mut input, camera);
+            store_sensor(&mut input, camera, |v: Quaternion| v.0);
         }
         let fix = if k > 0 && k % 60 == 0 {
             Some(&buffers.fixes[k / 60 - 1])
@@ -287,7 +296,7 @@ fn simulate(
             )
             .unwrap();
         if let Some(scene) = &mut scene {
-            camera = scene.read(p.q, k);
+            camera = scene.read(p.q.0, k);
         }
         use control::estimator::Event;
         if c.trial.reset && k == 300 {
@@ -313,7 +322,7 @@ fn simulate(
             );
         }
         encode_sample(&mut output, &s);
-        doubles(&mut truth, p.q.into_iter().chain(p.rate).chain(p.h));
+        doubles(&mut truth, p.q.0.into_iter().chain(p.rate.0).chain(p.h));
         study::physics(p, [0.; 3]);
         if scene.is_none() || k >= 300 {
             score.observe(c, k, p, &s, sim.fused(), frame.as_ref());
@@ -346,7 +355,7 @@ fn simulate(
                     f64::sqrt,
                     |_, _, _| {},
                 );
-                *rate = p.rate;
+                *rate = p.rate.0;
                 if lag > 0. {
                     p.advance(
                         &Array,
@@ -688,18 +697,18 @@ fn unknowns_suppress_control_and_shadow() {
         let tracker = row.packet.tracker.as_mut().unwrap();
         let end = row.packet.end.as_mut().unwrap();
         match i {
-            0 => tracker.value[0] = f64::NAN,
-            1 => tracker.value = [0.; 4],
+            0 => tracker.value.0[0] = f64::NAN,
+            1 => tracker.value = Quaternion([0.; 4]),
             2 => row.packet.tracker = previous,
             3 => tracker.sample -= 2 * SECOND,
             4 => tracker.arrival = row.packet.now + 1,
             5 => end.sample = row.packet.now - 10_000_001,
-            6 => end.value[0] = 0.051,
+            6 => end.value.0[0] = 0.051,
             7 => end.valid = false,
             8 => row.second.end = None,
             9 => row.second.mid = None,
             10 => end.arrival -= 1,
-            11 => end.value[2] = f64::INFINITY,
+            11 => end.value.0[2] = f64::INFINITY,
             _ => row.packet.mid = None,
         }
         tape.walk(|s| {

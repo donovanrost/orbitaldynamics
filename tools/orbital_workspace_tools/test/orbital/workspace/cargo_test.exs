@@ -421,6 +421,22 @@ defmodule Orbital.Workspace.CargoTest do
     end
   end
 
+  test "rotation arithmetic has no dependencies and stays below attitude callers" do
+    rotation = "crates/orbital_foundation_rotation"
+    edges = TestPlan.cargo_edges()
+    refute Enum.any?(edges, fn {from, _, _} -> from == rotation end)
+
+    assert Enum.sort(for {from, ^rotation, kind} <- edges, do: {from, kind}) == [
+             {"crates/orbital_attitude_control", nil},
+             {"crates/orbital_attitude_simulation", nil},
+             {"crates/orbital_attitude_wheel_plant", nil},
+             {"packages/orbital_attitude/native/control_target", nil},
+             {"packages/orbital_attitude/native/control_target", "build"},
+             {"packages/orbital_attitude/native/dynamics", nil},
+             {"packages/orbital_bench/native/observation", nil}
+           ]
+  end
+
   test "selection follows a dependent member into an excluded adapter" do
     control = "crates/orbital_attitude_control"
     tag = "crates/orbital_foundation_estimate_tag"
@@ -522,6 +538,9 @@ defmodule Orbital.Workspace.CargoTest do
     assert direct.("packages/orbital_estimation/test/fixtures/full_force_pv.csv") ==
              [:cargo, :orbital_bench, :orbital_estimation]
 
+    assert direct.("crates/orbital_foundation_rotation/src/lib.rs") ==
+             [:cargo, :orbital_attitude, :orbital_bench, :orbital_workspace_tools]
+
     assert direct.("crates/orbital_attitude_control/src/config.rs") ==
              [:cargo, :orbital_attitude, :orbital_bench]
   end
@@ -569,6 +588,7 @@ defmodule Orbital.Workspace.CargoTest do
     for source <- [
           :all,
           {:names, ["attitude"]},
+          {:files, ["crates/orbital_foundation_rotation/src/lib.rs"]},
           {:files, ["crates/orbital_attitude_simulation/src/step.rs"]},
           {:files, ["crates/orbital_attitude_wheel_plant/src/plant.rs"]},
           {:files, ["crates/orbital_attitude_control/src/lib.rs"]},

@@ -2,24 +2,24 @@
 use super::*;
 use core::{hint::black_box, mem::size_of};
 
-const X: Vector = [1., 0., 0.];
-const Y: Vector = [0., 1., 0.];
-const Z: Vector = [0., 0., 1.];
+const X: Vector3 = Vector3([1., 0., 0.]);
+const Y: Vector3 = Vector3([0., 1., 0.]);
+const Z: Vector3 = Vector3([0., 0., 1.]);
 const REST: Estimate = Estimate {
-    attitude: [1., 0., 0., 0.],
-    body_rate: [0.; 3],
+    attitude: Quaternion([1., 0., 0., 0.]),
+    body_rate: Vector3::ZERO,
 };
 const TARGET: Reference = Reference {
     attitude: REST.attitude,
-    rate: [0.; 3],
-    acceleration: [-20.; 3],
+    rate: Vector3::ZERO,
+    acceleration: Vector3([-20.; 3]),
 };
 const DT: Interval = Interval {
     elapsed_s: 0.1,
     hold_s: 0.1,
 };
 
-fn wheel(axis: Vector) -> Wheel<'static> {
+fn wheel(axis: Vector3) -> Wheel<'static> {
     Wheel {
         axis,
         allocation: axis,
@@ -109,8 +109,8 @@ fn reject(
 ) {
     let cfg = require(Config::new(spec(black_box(wheels)), LIMIT).ok());
     let mut out = Output {
-        body: [-0.; 3],
-        reaction: [2.; 3],
+        body: Vector3([-0.; 3]),
+        reaction: Vector3([2.; 3]),
         requested: [f64::NAN; 8],
         limited: [-1.; 8],
         clips: [Clips {
@@ -153,7 +153,7 @@ fn reject(
 #[inline(never)]
 fn faults() {
     use TickError::*;
-    let xyz = [X, Y, Z].map(wheel);
+    let mut xyz = [X, Y, Z].map(wheel);
     let track = super::Demand::Track(&TARGET);
     let zero = &[0.; 3];
     let bad = |e, d, h, dt, err| reject(&xyz, e, d, h, dt, err);
@@ -182,7 +182,7 @@ fn faults() {
     bad(REST, track, zero, Interval { hold_s: 1., ..DT }, Hold);
     bad(
         Estimate {
-            attitude: [0.; 4],
+            attitude: Quaternion([0.; 4]),
             ..REST
         },
         track,
@@ -193,7 +193,7 @@ fn faults() {
     bad(
         REST,
         super::Demand::Track(&Reference {
-            attitude: [0.; 4],
+            attitude: Quaternion([0.; 4]),
             ..TARGET
         }),
         zero,
@@ -207,7 +207,7 @@ fn faults() {
         reject(&xyz, REST, track, &a, DT, Feedback(0));
         bad(
             Estimate {
-                body_rate: a,
+                body_rate: Vector3(a),
                 ..REST
             },
             track,
@@ -217,7 +217,7 @@ fn faults() {
         );
         bad(
             Estimate {
-                attitude: [v; 4],
+                attitude: Quaternion([v; 4]),
                 ..REST
             },
             track,
@@ -225,32 +225,37 @@ fn faults() {
             DT,
             EstimateAttitude,
         );
-        for (r, err) in [
-            (
-                Reference {
-                    attitude: [v; 4],
-                    ..TARGET
-                },
-                ReferenceAttitude,
-            ),
-            (Reference { rate: a, ..TARGET }, ReferenceRate),
-            (
-                Reference {
-                    acceleration: a,
-                    ..TARGET
-                },
-                ReferenceAcceleration,
-            ),
-        ] {
-            reject(&xyz, REST, super::Demand::Track(&r), zero, DT, err);
-        }
+        // Exercise each bad field without staging three full references on the stack.
+        let invalid =
+            |r: Reference, err| reject(&xyz, REST, super::Demand::Track(&r), zero, DT, err);
+        invalid(
+            Reference {
+                attitude: Quaternion([v; 4]),
+                ..TARGET
+            },
+            ReferenceAttitude,
+        );
+        invalid(
+            Reference {
+                rate: Vector3(a),
+                ..TARGET
+            },
+            ReferenceRate,
+        );
+        invalid(
+            Reference {
+                acceleration: Vector3(a),
+                ..TARGET
+            },
+            ReferenceAcceleration,
+        );
         bad(REST, track, zero, Interval { elapsed_s: v, ..DT }, Elapsed);
         bad(REST, track, zero, Interval { hold_s: v, ..DT }, Hold);
     }
     let max = f64::MAX;
     bad(
         Estimate {
-            body_rate: [1e200, 1e200, 0.],
+            body_rate: Vector3([1e200, 1e200, 0.]),
             ..REST
         },
         track,
@@ -261,11 +266,11 @@ fn faults() {
     reject(
         &xyz,
         Estimate {
-            body_rate: [max, 0., 0.],
+            body_rate: Vector3([max, 0., 0.]),
             ..REST
         },
         super::Demand::Track(&Reference {
-            rate: [-max, 0., 0.],
+            rate: Vector3([-max, 0., 0.]),
             ..TARGET
         }),
         zero,
@@ -273,7 +278,7 @@ fn faults() {
         TrackingRate,
     );
     let mut pair = [Wheel {
-        allocation: [0.; 3],
+        allocation: Vector3::ZERO,
         capacity_nms: max,
         ..wheel(X)
     }; 2];
@@ -293,15 +298,15 @@ fn faults() {
     pair[1].rotor_kg_m2 = 1. / max;
     pair[1].curve = &[(0., 1.), (f64::MAX, 0.)];
     reject(&pair, REST, open, &[0., 1.], DT, EnvelopeSpeed(1));
-    let mut skew = xyz;
-    skew[1].axis = [0.8, 0.6, 0.];
-    skew[0].allocation = [1., -4. / 3., 0.];
-    skew[1].allocation = [0., 5. / 3., 0.];
+
+    xyz[1].axis = Vector3([0.8, 0.6, 0.]);
+    xyz[0].allocation = Vector3([1., -4. / 3., 0.]);
+    xyz[1].allocation = Vector3([0., 5. / 3., 0.]);
     reject(
-        &skew,
+        &xyz,
         REST,
         super::Demand::Track(&Reference {
-            acceleration: [0., max * 0.3, 0.],
+            acceleration: Vector3([0., max * 0.3, 0.]),
             ..TARGET
         }),
         zero,
@@ -310,7 +315,7 @@ fn faults() {
     );
     let mut five = [X, X, X, Y, Z].map(wheel);
     for w in &mut five[..3] {
-        w.allocation = [1. / 3., 0., 0.];
+        w.allocation = Vector3([1. / 3., 0., 0.]);
         w.capacity_nms = max;
         w.rated_nm = max;
     }
@@ -376,9 +381,9 @@ pub(super) fn run(m: &mut Meter) {
                 _ => 1,
             };
             w.allocation = if count == 0 {
-                [0.; 3]
+                Vector3::ZERO
             } else {
-                w.axis.map(|v| v / count as f64)
+                Vector3(w.axis.0.map(|v| v / count as f64))
             };
         }
         exercise(m, slice, b'0' + n as u8);

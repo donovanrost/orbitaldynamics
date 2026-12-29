@@ -7,8 +7,16 @@ name = "control_target"
 version = "0.1.0"
 dependencies = [
  "orbital_attitude_control",
+ "orbital_foundation_rotation",
 ]
 
 [[package]]
 name = "orbital_attitude_control"
+version = "0.1.0"
+dependencies = [
+ "orbital_foundation_rotation",
+]
+
+[[package]]
+name = "orbital_foundation_rotation"
 version = "0.1.0"

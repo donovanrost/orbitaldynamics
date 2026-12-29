@@ -54,6 +54,7 @@ defmodule Orbital.Workspace.TestPlan do
   @control "crates/orbital_attitude_control"
   @navigation "crates/orbital_estimation_navigation"
   @shadow "crates/orbital_resources_shadow_observation"
+  @rotation "crates/orbital_foundation_rotation"
   @tag_crate "crates/orbital_foundation_estimate_tag"
   @orientation "crates/orbital_orientation"
   @sgp4 "crates/orbital_sgp4_model"
@@ -90,6 +91,13 @@ defmodule Orbital.Workspace.TestPlan do
     {@observation, @tag_crate, nil},
     {@observation, @shadow, nil},
     {@control, @plant, "dev"},
+    {@control, @rotation, nil},
+    {@plant, @rotation, nil},
+    {@simulation, @rotation, nil},
+    {@observation, @rotation, nil},
+    {"packages/orbital_attitude/native/dynamics", @rotation, nil},
+    {"packages/orbital_attitude/native/control_target", @rotation, nil},
+    {"packages/orbital_attitude/native/control_target", @rotation, "build"},
     {@navigation, @tag_crate, nil},
     {@shadow, @tag_crate, nil},
     {"packages/orbital_attitude/native/dynamics", @simulation, nil},

@@ -1,4 +1,5 @@
 use super::*;
+use orbital_foundation_rotation::{Quaternion, Vector3};
 use std::{hint::black_box, time::Instant};
 #[test]
 #[ignore = "release time per packet"]
@@ -42,18 +43,18 @@ fn batch<const CHECK: usize>(cfg: &Config, variant: usize) -> f64 {
 
     let mut monitor = match CHECK {
         0 => None,
-        1 => Some(Monitor::wheels(cfg, [1.; 3])),
+        1 => Some(Monitor::wheels(cfg, Vector3([1.; 3]))),
         _ => Some(Monitor::default()),
     };
     let mut f = Filter::default();
     let start = Instant::now();
     for k in 0..N {
         let now = k * T;
-        let end = message(now, [0.00001, 0., 0.]);
+        let end = message(now, Vector3([0.00001, 0., 0.]));
         let delay = if variant == 2 { 2 * T } else { 0 };
         let tracker = (now >= delay && (variant != 0 || k < 2)).then(|| Message {
             arrival: now,
-            ..message(now - delay, [1., 0., 0., 0.])
+            ..message(now - delay, Quaternion([1., 0., 0., 0.]))
         });
         let packet = black_box(Packet {
             now,

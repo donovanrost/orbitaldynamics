@@ -5,9 +5,11 @@ edition = "2021"
 publish = false
 
 [dependencies]
+orbital_foundation_rotation = { path = "../../../../crates/orbital_foundation_rotation" }
 orbital_attitude_control = { path = "../../../../crates/orbital_attitude_control" }
 
 [build-dependencies]
+orbital_foundation_rotation = { path = "../../../../crates/orbital_foundation_rotation" }
 orbital_attitude_control = { path = "../../../../crates/orbital_attitude_control" }
 
 [profile.release]

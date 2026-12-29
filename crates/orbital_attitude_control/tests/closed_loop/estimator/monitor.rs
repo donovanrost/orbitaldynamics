@@ -2,26 +2,27 @@
 use super::*;
 use crate::policy::Wheels;
 use orbital_attitude_control::Config;
+use orbital_foundation_rotation::Vector3;
 
 pub use orbital_attitude_control::estimator::monitor::{Evidence, Pair, PairMonitor, LIMIT};
-fn reading(m: Option<Message<Vector>>, now: u64, age: u64) -> Option<Vector> {
+fn reading(m: Option<Message<Vector3>>, now: u64, age: u64) -> Option<Vector3> {
     let m = m?;
     (m.valid
         && now.checked_sub(m.sample) == Some(age)
         && m.arrival == now
-        && m.value.iter().all(|v| v.abs() <= 0.05))
+        && m.value.0.iter().all(|v| v.abs() <= 0.05))
     .then_some(m.value)
 }
 #[derive(Default)]
 struct History {
     last: Option<u64>,
-    rate: Vector,
-    momentum: Vector,
+    rate: Vector3,
+    momentum: Vector3,
 }
 struct Model {
-    axes: [Vector; 4],
-    inertia: Vector,
-    weight: Vector,
+    axes: [Vector3; 4],
+    inertia: Vector3,
+    weight: Vector3,
 }
 
 #[derive(Default)]
@@ -33,22 +34,22 @@ pub struct Monitor {
 }
 
 impl Monitor {
-    pub fn wheels(cfg: &Config, scale: Vector) -> Self {
+    pub fn wheels(cfg: &Config, scale: Vector3) -> Self {
         let spec = cfg.spec();
-        let axes: [Vector; 4] = from_fn(|i| spec.wheels[i].axis);
-        let inertia = from_fn(|i| scale[i] * spec.inertia_kg_m2[i][i]);
+        let axes: [Vector3; 4] = from_fn(|i| spec.wheels[i].axis);
+        let inertia = from_fn(|i| scale.0[i] * spec.inertia_kg_m2[i][i]);
         let weight = from_fn(|i| {
             for j in 0..i {
-                assert!(axes.iter().map(|a| a[i] * a[j]).sum::<f64>().abs() < 1e-14);
+                assert!(axes.iter().map(|a| a.0[i] * a.0[j]).sum::<f64>().abs() < 1e-14);
             }
-            let projection = axes.iter().map(|a| a[i] * a[i]).sum::<f64>();
+            let projection = axes.iter().map(|a| a.0[i] * a.0[i]).sum::<f64>();
             (2. * RATE * RATE + (2e-8 / 3.) * projection / inertia[i].powi(2)).recip()
         });
         Self {
             model: Some(Model {
                 axes,
-                inertia,
-                weight,
+                inertia: Vector3(inertia),
+                weight: Vector3(weight),
             }),
             ..Self::default()
         }
@@ -86,26 +87,28 @@ impl Monitor {
             let mut a = [0.; 3];
             for (axis, value) in model.axes.iter().zip(m.value) {
                 for i in 0..3 {
-                    a[i] += axis[i] * value;
+                    a[i] += axis.0[i] * value;
                 }
             }
             if h.last.is_some() {
-                let w: Vector = from_fn(|i| (end[i] + h.rate[i]) * 0.5);
-                let total: Vector =
-                    from_fn(|i| model.inertia[i] * w[i] + (a[i] + h.momentum[i]) * 0.5);
+                let w: Vector3 = Vector3(from_fn(|i| (end.0[i] + h.rate.0[i]) * 0.5));
+                let total: Vector3 = Vector3(from_fn(|i| {
+                    model.inertia.0[i] * w.0[i] + (a[i] + h.momentum.0[i]) * 0.5
+                }));
                 let mut squared = 0.;
                 for i in 0..3 {
                     let (j, k) = ((i + 1) % 3, (i + 2) % 3);
-                    let g = w[j] * total[k] - w[k] * total[j];
-                    let r = end[i] - h.rate[i] + (a[i] - h.momentum[i] + g) / model.inertia[i];
-                    squared += r * r * model.weight[i];
+                    let g = w.0[j] * total.0[k] - w.0[k] * total.0[j];
+                    let r =
+                        end.0[i] - h.rate.0[i] + (a[i] - h.momentum.0[i] + g) / model.inertia.0[i];
+                    squared += r * r * model.weight.0[i];
                 }
                 result.sum = squared;
                 result.count = 1;
                 result.alarm = squared > LIMIT;
             }
             h.rate = end;
-            h.momentum = a;
+            h.momentum = Vector3(a);
         }
         h.last = Some(now);
         Some(result)

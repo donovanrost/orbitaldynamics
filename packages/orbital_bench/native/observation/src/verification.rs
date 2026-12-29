@@ -1,7 +1,8 @@
 //! Independent stationary bench measurements for the fixed identity scene.
 //! Units and statistical screens are registered in tracker_verification.md.
+use crate::guidance::product;
 use core::array::from_fn;
-use wheel_plant::{product, unit};
+use orbital_foundation_rotation::Quaternion;
 type Q = [f64; 4];
 type V = [f64; 3];
 const ARCSEC: f64 = 648000. / core::f64::consts::PI;
@@ -14,8 +15,8 @@ const VARIANCE_ARCSEC2: V = [2.44, 2.44, 1.64];
 const DEVIATION_DEG_H: V = [0.33, 0.050, 0.040];
 const STEP_URAD_S: f64 = 1.000001;
 
-pub fn inverse([w, x, y, z]: Q) -> Q {
-    [w, -x, -y, -z]
+pub fn inverse(q: Q) -> Q {
+    Quaternion(q).conjugate().0
 }
 pub(crate) fn rotation(q: Q) -> bool {
     (q.iter().map(|x| x * x).sum::<f64>() - 1.).abs() < 1e-10
@@ -57,7 +58,7 @@ impl Batch {
         Some(())
     }
     pub fn fit<S: nav::Sqrt>(&self) -> Option<Q> {
-        (self.count == 64).then(|| unit(self.sum, S::sqrt))
+        (self.count == 64).then(|| Quaternion(self.sum).normalize_with(S::sqrt).0.0)
     }
     pub fn verify<S: nav::Sqrt>(&self, fit: Q) -> Option<Optical> {
         if self.count != 256 || !rotation(fit) {
@@ -66,7 +67,10 @@ impl Batch {
         Some(Optical {
             fit,
             count: self.count,
-            residual: vector(principal(product(unit(self.sum, S::sqrt), inverse(fit)))),
+            residual: vector(principal(product(
+                Quaternion(self.sum).normalize_with(S::sqrt).0.0,
+                inverse(fit),
+            ))),
             scatter: self.m2.map(|v| S::sqrt(v / 255.)),
         })
     }
@@ -209,7 +213,10 @@ mod tests {
     #[test]
     fn simultaneous_pairs_correct_on_right() {
         let pose = [0.8, 0.6, 0., 0.];
-        let bias = unit([1., 0., 0.001, 0.], f64::sqrt);
+        let bias = Quaternion([1., 0., 0.001, 0.])
+            .normalize_with(f64::sqrt)
+            .0
+            .0;
         let raw = product(pose, bias);
         let mut b = Batch::default();
         assert!(b.add([0.; 4], raw).is_none());

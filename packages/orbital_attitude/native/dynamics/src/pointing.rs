@@ -17,7 +17,7 @@ enum Reason {
     InvalidGeometry,
 }
 
-fn triple([x, y, z]: V) -> Triple {
+fn triple(V([x, y, z]): V) -> Triple {
     (x, y, z)
 }
 
@@ -33,7 +33,7 @@ fn direction((p, dp, ddp): Raw, order: u8) -> Result<Direction, Reason> {
     if n < 1e-12 {
         return Err(Reason::PointingDirectionUndefined);
     }
-    let u = mul(p, 1. / n);
+    let u = p.scale(1. / n);
     let mut d = Direction {
         u,
         rate: ZERO,
@@ -41,13 +41,13 @@ fn direction((p, dp, ddp): Raw, order: u8) -> Result<Direction, Reason> {
     };
     if order > 0 {
         let dp = v(dp.ok_or(Reason::MissingDirectionRate)?);
-        let speed = dot(dp, u);
-        d.rate = mul(sub(dp, mul(u, speed)), 1. / n);
+        let speed = dp.dot(u);
+        d.rate = (dp - u.scale(speed)).scale(1. / n);
         if order == 2 {
             // Twice differentiate p = n u, with u · ü = -|u'|².
             let ddp = v(ddp.ok_or(Reason::MissingDirectionAcceleration)?);
-            let tangential = sub(sub(ddp, mul(u, dot(u, ddp))), mul(d.rate, 2. * speed));
-            d.accel = sub(mul(tangential, 1. / n), mul(u, dot(d.rate, d.rate)));
+            let tangential = (ddp - u.scale(u.dot(ddp))) - d.rate.scale(2. * speed);
+            d.accel = tangential.scale(1. / n) - u.scale(d.rate.dot(d.rate));
         }
     }
     Ok(d)
@@ -58,14 +58,14 @@ fn bisector(a: Raw, b: Raw, order: u8) -> Result<Raw, Reason> {
     let a = direction(a, order)?;
     let b = direction(b, order)?;
     Ok((
-        triple(add(a.u, b.u)),
-        (order > 0).then(|| triple(add(a.rate, b.rate))),
-        (order == 2).then(|| triple(add(a.accel, b.accel))),
+        triple(a.u + b.u),
+        (order > 0).then(|| triple(a.rate + b.rate)),
+        (order == 2).then(|| triple(a.accel + b.accel)),
     ))
 }
 
 // Same dominant-diagonal branches and normalization as Quaternion.from_axes.
-fn from_axes([a, d, g]: V, [b, e, h]: V, [c, f, i]: V) -> Q {
+fn from_axes(V([a, d, g]): V, V([b, e, h]): V, V([c, f, i]): V) -> Q {
     let trace = a + e + i;
     let q = if trace > 0. {
         let s = 2. * (trace + 1.).sqrt();
@@ -80,7 +80,7 @@ fn from_axes([a, d, g]: V, [b, e, h]: V, [c, f, i]: V) -> Q {
         let s = 2. * (1. + i - a - e).sqrt();
         [(d - b) / s, (c + g) / s, (f + h) / s, s / 4.]
     };
-    unit(q).0
+    Q(q).normalize_with(f64::sqrt).0
 }
 
 fn resolve((primary, secondary): Pair, mount: Rotation, order: u8) -> Result<Pose, Reason> {
@@ -94,40 +94,39 @@ fn resolve((primary, secondary): Pair, mount: Rotation, order: u8) -> Result<Pos
         rate: dr,
         accel: ddr,
     } = direction(secondary, order)?;
-    let c = dot(z, r);
-    let projection = sub(r, mul(z, c));
+    let c = z.dot(r);
+    let projection = r - z.scale(c);
     let s = norm(projection);
     if s < 1e-8 {
         return Err(Reason::RollReferenceSingular);
     }
-    let x = mul(projection, 1. / s);
-    let y = cross(z, x);
-    let [a, b, cq, d] = unit(product(
-        from_axes(x, y, z),
-        [mount.0, mount.1, mount.2, mount.3],
-    ))
-    .0;
+    let x = projection.scale(1. / s);
+    let y = z.cross(x);
+    let Q([a, b, cq, d]) = from_axes(x, y, z)
+        .product(Q([mount.0, mount.1, mount.2, mount.3]))
+        .normalize_with(f64::sqrt)
+        .0;
     let q = (a, b, cq, d);
     let mut rate = ZERO;
     let mut accel = ZERO;
     const DEG: f64 = 180. / std::f64::consts::PI;
     if order > 0 {
-        let roll = (dot(y, dr) - c * dot(y, dz)) / s;
-        let w = add(cross(z, dz), mul(z, roll));
-        rate = mul(w, DEG);
+        let roll = (y.dot(dr) - c * y.dot(dz)) / s;
+        let w = z.cross(dz) + z.scale(roll);
+        rate = w.scale(DEG);
         if order == 2 {
             // Project the second derivative of s x = r - c z onto y.
-            let dc = dot(dz, r) + dot(z, dr);
-            let ds = dot(x, dr) - c * dot(x, dz);
-            let droll = (dot(y, ddr) - c * dot(y, ddz) - 2. * dc * dot(y, dz) - 2. * ds * roll) / s
-                - dot(w, x) * dot(w, y);
-            accel = mul(add(cross(z, ddz), add(mul(z, droll), mul(dz, roll))), DEG);
+            let dc = dz.dot(r) + z.dot(dr);
+            let ds = x.dot(dr) - c * x.dot(dz);
+            let droll = (y.dot(ddr) - c * y.dot(ddz) - 2. * dc * y.dot(dz) - 2. * ds * roll) / s
+                - w.dot(x) * w.dot(y);
+            accel = (z.cross(ddz) + (z.scale(droll) + dz.scale(roll))).scale(DEG);
         }
     }
     if ![a, b, cq, d]
         .iter()
-        .chain(&rate)
-        .chain(&accel)
+        .chain(&rate.0)
+        .chain(&accel.0)
         .all(|v| v.is_finite())
     {
         return Err(Reason::NumericalRange);

@@ -2,6 +2,9 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+#[cfg(test)]
+use orbital_foundation_rotation::Quaternion;
+use orbital_foundation_rotation::Vector3;
 pub mod candidate;
 pub mod crosscheck;
 pub mod guidance;
@@ -23,8 +26,8 @@ pub const END: usize = 370;
 
 const fn wheel(axis: [f64; 3], allocation: [f64; 3]) -> Wheel<'static> {
     Wheel {
-        axis,
-        allocation,
+        axis: Vector3(axis),
+        allocation: Vector3(allocation),
         capacity_nms: 0.2,
         rated_nm: 0.02,
         rotor_kg_m2: 0.,
@@ -57,8 +60,8 @@ pub struct Tick {
 
 #[derive(Default, Clone, Copy, Debug)]
 pub struct Command {
-    pub body: [f64; 3],
-    pub reaction: [f64; 3],
+    pub body: Vector3,
+    pub reaction: Vector3,
     pub requested: [f64; 4],
     pub limited: [f64; 4],
     pub clips: [control::Clips; 4],
@@ -483,8 +486,8 @@ mod tests {
             arrival: now,
             bound_udeg: 50,
             estimate: control::Estimate {
-                attitude: [1., 0., 0., 0.],
-                body_rate: [0.; 3],
+                attitude: Quaternion([1., 0., 0., 0.]),
+                body_rate: Vector3::ZERO,
             },
             feedback: None,
             rotor: None,

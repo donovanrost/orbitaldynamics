@@ -1,6 +1,7 @@
 // A dedicated single-threaded executable keeps the test runner outside
 // the measured region. Only this test binary installs an allocator.
 use orbital_attitude_control::*;
+use orbital_foundation_rotation::{Quaternion, Vector3};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::hint::black_box;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
@@ -60,7 +61,7 @@ fn main() {
                 assert_eq!(out.requested, row.requested);
                 assert_eq!(out.limited, row.limited);
                 if let Some(e) = obs.tracking {
-                    let norm = |v: Vector| v.into_iter().map(|x| x * x).sum::<f64>().sqrt();
+                    let norm = |v: Vector3| v.0.into_iter().map(|x| x * x).sum::<f64>().sqrt();
                     assert!((norm(e.delta_rate).to_degrees() - row.rate).abs() < 1e-8);
                     assert!(
                         (2. * norm(e.vector).atan2(e.abs_scalar).to_degrees() - row.angle).abs()
@@ -81,7 +82,7 @@ fn main() {
             assert_eq!(black_box(invalid).unwrap_err(), TickError::DemandLength);
             if let Some(r) = row.reference {
                 let spin = Estimate {
-                    body_rate: [1e200, 1e200, 0.],
+                    body_rate: Vector3([1e200, 1e200, 0.]),
                     ..row.estimate
                 };
                 let reference = Reference::from(r);
@@ -117,7 +118,7 @@ fn check_filter() {
     let model = Case::load("acquisition_6");
     let wheels = model.wheels();
     let cfg = model.config(&wheels).unwrap();
-    let mut monitors = [Monitor::wheels(&cfg, [1.; 3]), Monitor::default()];
+    let mut monitors = [Monitor::wheels(&cfg, Vector3([1.; 3])), Monitor::default()];
     let mut filters: [estimator::Filter; 2] = Default::default();
     let mut f = estimator::Filter::default();
     let before = CALLS.load(Relaxed);
@@ -127,13 +128,13 @@ fn check_filter() {
             sample: now,
             arrival: now,
             valid: true,
-            value: [0.; 3],
+            value: Vector3::ZERO,
         };
         let tracker = (k >= 2 && k % 7 != 0).then(|| Message {
             sample: now - 2 * T,
             arrival: now,
             valid: true,
-            value: [1., 0., 0., 0.],
+            value: Quaternion([1., 0., 0., 0.]),
         });
         let p = estimator::Packet {
             now,
@@ -157,7 +158,7 @@ fn check_filter() {
         });
         let mut primary = p;
         if k == 10 {
-            primary.end.as_mut().unwrap().value[0] = 0.001;
+            primary.end.as_mut().unwrap().value.0[0] = 0.001;
         }
         for (m, filter) in monitors.iter_mut().zip(&mut filters) {
             let (_, e) = black_box(m.tick(filter, black_box(primary), pair, feedback));

@@ -22,30 +22,29 @@ mod evaluate;
 pub use config::*;
 pub use evaluate::Staged;
 
-pub type Vector = [f64; 3];
-pub type Quaternion = [f64; 4];
+use orbital_foundation_rotation::{Quaternion, UnitQuaternion, Vector3};
 pub const REFERENCE_WIDTH: usize = 10;
 pub type ReferenceRow = [f64; REFERENCE_WIDTH];
 
 #[derive(Clone, Copy, Debug)]
 pub struct Estimate {
     pub attitude: Quaternion,
-    pub body_rate: Vector,
+    pub body_rate: Vector3,
 }
 
 #[derive(Clone, Copy, Debug)]
 pub struct Reference {
     pub attitude: Quaternion,
-    pub rate: Vector,
-    pub acceleration: Vector,
+    pub rate: Vector3,
+    pub acceleration: Vector3,
 }
 
 impl From<ReferenceRow> for Reference {
     fn from([w, x, y, z, u, v, r, a, b, c]: ReferenceRow) -> Self {
         Self {
-            attitude: [w, x, y, z],
-            rate: [u, v, r],
-            acceleration: [a, b, c],
+            attitude: Quaternion([w, x, y, z]),
+            rate: Vector3([u, v, r]),
+            acceleration: Vector3([a, b, c]),
         }
     }
 }
@@ -78,8 +77,8 @@ pub struct Envelope {
 
 #[derive(Debug)]
 pub struct Held<'a> {
-    pub command_nm: &'a mut Vector,
-    pub predicted_reaction_nm: &'a mut Vector,
+    pub command_nm: &'a mut Vector3,
+    pub predicted_reaction_nm: &'a mut Vector3,
     pub requested_nm: &'a mut [f64],
     pub limited_nm: &'a mut [f64],
     pub clips: &'a mut [Clips],
@@ -88,11 +87,11 @@ pub struct Held<'a> {
 
 #[derive(Clone, Copy, Debug)]
 pub struct TrackingError {
-    pub vector: Vector,
+    pub vector: Vector3,
     pub abs_scalar: f64,
     pub negated: bool,
     pub half_turn: bool,
-    pub delta_rate: Vector,
+    pub delta_rate: Vector3,
 }
 
 /// A command contributes one count and its duration to each set clip flag.
@@ -106,7 +105,7 @@ pub enum Status {
 #[derive(Clone, Copy, Debug)]
 pub struct Observation {
     pub tracking: Option<TrackingError>,
-    pub stored_nms: Vector,
+    pub stored_nms: Vector3,
     pub status: Status,
 }
 
@@ -140,6 +139,12 @@ pub enum TickError {
     OverCapacity(usize),
 }
 
+// Borrow the field at the validation boundary. Keeping the predicate small
+// allows callers to construct Prepared directly in the evaluation slot.
+fn valid_attitude(q: &Quaternion) -> bool {
+    UnitQuaternion::checked(*q).is_some()
+}
+
 fn unit(v: &[f64]) -> bool {
     (v.iter().map(|x| x * x).sum::<f64>() - 1.0).abs() <= 2e-12
 }
@@ -147,7 +152,7 @@ fn unit(v: &[f64]) -> bool {
 /// Validated inputs and exclusive storage for a single evaluation.
 #[derive(Debug)]
 pub struct Prepared<'a> {
-    stored: Vector,
+    stored: Vector3,
     config: &'a Config<'a>,
     estimate: &'a Estimate,
     demand: Demand<'a>,
@@ -228,10 +233,10 @@ pub fn prepare<'a>(
     {
         return Err(E::Hold);
     }
-    if !unit(&estimate.attitude) {
+    if !valid_attitude(&estimate.attitude) {
         return Err(E::EstimateAttitude);
     }
-    if !estimate.body_rate.into_iter().all(f64::is_finite) {
+    if !estimate.body_rate.0.into_iter().all(f64::is_finite) {
         return Err(E::BodyRate);
     }
     match demand {
@@ -239,13 +244,13 @@ pub fn prepare<'a>(
             if spec.gains.is_none() {
                 return Err(E::TrackingUnsupported);
             }
-            if !unit(&r.attitude) {
+            if !valid_attitude(&r.attitude) {
                 return Err(E::ReferenceAttitude);
             }
-            if !r.rate.into_iter().all(f64::is_finite) {
+            if !r.rate.0.into_iter().all(f64::is_finite) {
                 return Err(E::ReferenceRate);
             }
-            if !r.acceleration.into_iter().all(f64::is_finite) {
+            if !r.acceleration.0.into_iter().all(f64::is_finite) {
                 return Err(E::ReferenceAcceleration);
             }
         }
@@ -266,12 +271,12 @@ pub fn prepare<'a>(
         if h.abs() > w.capacity_nms {
             return Err(E::OverCapacity(i));
         }
-        for (sum, axis) in stored.iter_mut().zip(w.axis) {
+        for (sum, axis) in stored.iter_mut().zip(w.axis.0) {
             *sum += axis * h;
         }
     }
     Ok(Prepared {
-        stored,
+        stored: Vector3(stored),
         config,
         estimate,
         demand,

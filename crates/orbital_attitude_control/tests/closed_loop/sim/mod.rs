@@ -1,3 +1,4 @@
+use orbital_foundation_rotation::{Quaternion, Vector3};
 mod bench;
 mod capacity;
 mod determination;
@@ -17,7 +18,7 @@ pub struct Scenario {
     pub outage: (usize, usize),
     pub estimate_delay: u64,
     pub rate_noise: f64,
-    pub offset: Vector,
+    pub offset: Vector3,
     pub motion: Motion,
     pub seed: u64,
     pub noisy: bool,
@@ -37,7 +38,7 @@ impl Default for Scenario {
             outage: (0, 0),
             estimate_delay: 0,
             rate_noise: 2e-5,
-            offset: [0.; 3],
+            offset: Vector3::ZERO,
             motion: Motion::Constant(1e-3),
             seed: 0x510e527fade682d1,
             noisy: false,
@@ -91,12 +92,12 @@ impl Sensors {
         let mut h = p.h;
         if s.noisy {
             let mut half = || self.attitude.draw((10_f64 / 3600.).to_radians());
-            value.attitude = product(p.q, unit([1., half(), half(), half()]));
-            value.body_rate = p.rate.map(|w| w + self.attitude.draw(s.rate_noise));
+            value.attitude = product(p.q, unit(Quaternion([1., half(), half(), half()])));
+            value.body_rate = Vector3(p.rate.0.map(|w| w + self.attitude.draw(s.rate_noise)));
             h = h.map(|v| v + self.feedback.draw(1e-4));
         }
-        if s.offset != [0.; 3] {
-            for (rate, bias) in value.body_rate.iter_mut().zip(s.offset) {
+        if s.offset != Vector3::ZERO {
+            for (rate, bias) in value.body_rate.0.iter_mut().zip(s.offset.0) {
                 *rate += bias;
             }
         }
@@ -135,7 +136,7 @@ impl Sensors {
     }
 }
 
-const AXIS: Vector = [2. / 3., -1. / 3., 2. / 3.];
+const AXIS: Vector3 = Vector3([2. / 3., -1. / 3., 2. / 3.]);
 #[derive(Clone, Copy, Debug)]
 pub enum Motion {
     Constant(f64),
@@ -158,19 +159,19 @@ impl Motion {
         };
         Reference {
             attitude: rotation(AXIS, angle),
-            rate: AXIS.map(|v| v * rate),
+            rate: Vector3(AXIS.0.map(|v| v * rate)),
             acceleration: if acceleration == 0. {
-                [0.; 3]
+                Vector3::ZERO
             } else {
-                AXIS.map(|v| v * acceleration)
+                Vector3(AXIS.0.map(|v| v * acceleration))
             },
         }
     }
 }
 fn start(s: Scenario) -> Plant {
     Plant {
-        q: rotation([1. / 3., 2. / 3., -2. / 3.], s.angle.to_radians()),
-        rate: [0.; 3],
+        q: rotation(Vector3([1. / 3., 2. / 3., -2. / 3.]), s.angle.to_radians()),
+        rate: Vector3::ZERO,
         h: [0.01, -0.02, 0.03, -0.04],
     }
 }

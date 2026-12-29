@@ -272,7 +272,7 @@ fn characterize(c: Cell, seed: u64) -> [Noise; 2] {
                 .end
                 .unwrap();
             assert!(m.valid);
-            record.add(m.value).unwrap();
+            record.add(m.value.0).unwrap();
         }
         record.finish::<Host>().unwrap()
     })

@@ -53,7 +53,7 @@ impl Control {
         for ((wheel, h), stats) in model.wheels.iter().zip(&mut self.h).zip(&mut self.limits) {
             // Match the initial zero-torque advance, including signed zero.
             *h = (*h + 0.).clamp(-wheel.capacity_nms, wheel.capacity_nms);
-            self.stored = add(self.stored, mul(wheel.axis, *h));
+            self.stored = self.stored + wheel.axis.scale(*h);
             stats.peak_momentum_nms = h.abs();
             stats.margin_nms = wheel.capacity_nms - h.abs();
         }

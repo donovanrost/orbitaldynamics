@@ -15,14 +15,14 @@ fn message<V>(m: Option<Message<V>>, out: &mut Vec<u64>, write: impl FnOnce(V, &
 fn encode(input: Input) -> Vec<u64> {
     let mut words = vec![input.now, input.hold];
     message(input.estimate, &mut words, |e, w| {
-        floats(&e.attitude, w);
-        floats(&e.body_rate, w);
+        floats(&e.attitude.0, w);
+        floats(&e.body_rate.0, w);
     });
     message(input.feedback, &mut words, |h, w| floats(&h, w));
     message(input.reference, &mut words, |r, w| {
-        floats(&r.attitude, w);
-        floats(&r.rate, w);
-        floats(&r.acceleration, w);
+        floats(&r.attitude.0, w);
+        floats(&r.rate.0, w);
+        floats(&r.acceleration.0, w);
     });
     words
 }
@@ -40,8 +40,8 @@ pub fn fields(row: &Row) -> Fields {
     ];
     let mut vector =
         |name, values: &[f64]| fields.extend(values.iter().map(|v| (name, v.to_bits())));
-    vector("command", &c.body);
-    vector("reaction", &c.reaction);
+    vector("command", &c.body.0);
+    vector("reaction", &c.reaction.0);
     vector("requested", &c.requested);
     vector("limited", &c.limited);
     for clip in c.clips {
@@ -70,7 +70,7 @@ pub fn fields(row: &Row) -> Fields {
             ("error", t.vector),
             ("rate", t.delta_rate),
         ] {
-            fields.extend(v.map(|x| (name, x.to_bits())));
+            fields.extend(v.0.map(|x| (name, x.to_bits())));
         }
     }
     fields
@@ -145,7 +145,7 @@ fn frozen_inbox() {
     }
     // Change a rate in the first delivered estimate, leaving its timing intact.
     let mut input = Reader(&tape[1]).input().unwrap();
-    input.estimate.as_mut().unwrap().value.body_rate[0] += 0.01;
+    input.estimate.as_mut().unwrap().value.body_rate.0[0] += 0.01;
     let changed = encode(input);
     tape[1][..changed.len()].copy_from_slice(&changed);
     assert!(replay(&cfg, &tape)

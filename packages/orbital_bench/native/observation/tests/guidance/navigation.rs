@@ -4,7 +4,8 @@ use super::{
     evaluator::{Invalid, Orbit, nadir},
     oracle::{angle, difference, norm},
 };
-use control::{Reference, Vector as V};
+use control::Reference;
+type V = [f64; 3];
 use nav::{Navigator, Scratch, State, Status, Unusable};
 use tag::{Gps, ScenarioEpoch};
 
@@ -120,8 +121,8 @@ impl Scores {
         let error = scale(
             [
                 norm(delta),
-                difference(row.rate, truth.rate),
-                difference(row.acceleration, truth.accel),
+                difference(row.rate.0, truth.rate),
+                difference(row.acceleration.0, truth.accel),
             ],
             MICRO,
         );
@@ -264,9 +265,9 @@ fn trial(
                 &mut nominal.jumps,
                 scale(
                     [
-                        angle(before.attitude, after.attitude),
-                        difference(before.rate, after.rate),
-                        difference(before.acceleration, after.acceleration),
+                        angle(before.attitude.0, after.attitude.0),
+                        difference(before.rate.0, after.rate.0),
+                        difference(before.acceleration.0, after.acceleration.0),
                     ],
                     MICRO,
                 ),
@@ -327,8 +328,8 @@ fn check_models(truth: &[Truth], full: &[State]) {
             &mut common,
             [
                 norm(rotation(axes(row), x.rtn)),
-                difference(row.rate, x.rate),
-                difference(row.acceleration, x.accel),
+                difference(row.rate.0, x.rate),
+                difference(row.acceleration.0, x.accel),
             ],
         );
     }

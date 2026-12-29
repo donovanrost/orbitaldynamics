@@ -1,6 +1,7 @@
 // Transcribed from test/fixtures/dynamics_baseline. Check representation
 // and caller bookkeeping using recorded torques, without evaluating a law.
 use super::*;
+use orbital_foundation_rotation::{Quaternion, Vector3};
 
 #[test]
 fn tracking_half_turn() {
@@ -40,8 +41,8 @@ fn tracking_half_turn() {
         ),
     ] {
         let estimate = Estimate {
-            attitude: [w, 0., 0., z],
-            body_rate: [0., 0., rate],
+            attitude: Quaternion([w, 0., 0., z]),
+            body_rate: Vector3([0., 0., rate]),
         };
         let feedback = [0., 0., h];
         let p = prepare(
@@ -55,9 +56,9 @@ fn tracking_half_turn() {
         .unwrap();
         let observation = Observation {
             status: p.status(),
-            stored_nms: feedback,
+            stored_nms: Vector3(feedback),
             tracking: Some(TrackingError {
-                vector: [0., 0., w],
+                vector: Vector3([0., 0., w]),
                 abs_scalar: z,
                 negated: false,
                 half_turn: z == 0.,
@@ -65,14 +66,14 @@ fn tracking_half_turn() {
             }),
         };
         if let Some(buf) = p.into_command_storage() {
-            *buf.command_nm = [0., 0., command];
-            *buf.predicted_reaction_nm = [0., 0., 0.04];
+            *buf.command_nm = Vector3([0., 0., command]);
+            *buf.predicted_reaction_nm = Vector3([0., 0., 0.04]);
             buf.requested_nm.copy_from_slice(&[-0., -0., -command]);
             buf.limited_nm.copy_from_slice(&[-0., -0., -0.04]);
             buf.clips.fill(Clips::default());
             buf.clips[2].rating = true;
         }
-        assert_eq!(out.command[2], command);
+        assert_eq!(out.command.0[2], command);
         assert_eq!(observation.tracking.unwrap().half_turn, h == 0.);
         if let Status::Commanded { hold_s } = observation.status {
             if out.clips[2].rating {
@@ -169,7 +170,7 @@ fn open_loop_holds_and_terminal() {
 type Row = (f64, f64, f64, f64, f64, f64, bool);
 fn replay(request: f64, rows: &[Row], expected: [(usize, f64); 2]) {
     let wheels = [Wheel {
-        allocation: [0.; 3],
+        allocation: Vector3::ZERO,
         ..wheel(X)
     }];
     let cfg = Config::new(spec(&wheels), LIMIT).unwrap();
@@ -180,8 +181,8 @@ fn replay(request: f64, rows: &[Row], expected: [(usize, f64); 2]) {
     for (i, &(t, w, x, rate, feedback, limited, momentum)) in rows.iter().enumerate() {
         assert_eq!(h.to_bits(), feedback.to_bits());
         let estimate = Estimate {
-            attitude: [w, x, 0., 0.],
-            body_rate: [rate, 0., 0.],
+            attitude: Quaternion([w, x, 0., 0.]),
+            body_rate: Vector3([rate, 0., 0.]),
         };
         let interval = Interval {
             elapsed_s: t - last,
@@ -200,8 +201,8 @@ fn replay(request: f64, rows: &[Row], expected: [(usize, f64); 2]) {
         .unwrap();
         let status = p.status();
         if let Some(buf) = p.into_command_storage() {
-            *buf.command_nm = [-request, 0., 0.];
-            *buf.predicted_reaction_nm = [-limited, 0., 0.];
+            *buf.command_nm = Vector3([-request, 0., 0.]);
+            *buf.predicted_reaction_nm = Vector3([-limited, 0., 0.]);
             buf.requested_nm[0] = request;
             buf.limited_nm[0] = limited;
             buf.clips[0] = Clips {

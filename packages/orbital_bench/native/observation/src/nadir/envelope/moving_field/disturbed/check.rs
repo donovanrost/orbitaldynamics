@@ -1,9 +1,10 @@
 //! Independent checks on achieved segments. No controller gains or predicted torques.
 use super::*;
+use orbital_foundation_rotation::Vector3;
 
 pub(super) fn momentum(p: Plant) -> V {
     let [x, y, z, u] = p.h;
-    rotate(p.q, add([x, y, z + u], from_fn(|i| J[i] * p.rate[i])))
+    rotate(p.q.0, add([x, y, z + u], from_fn(|i| J[i] * p.rate.0[i])))
 }
 
 #[derive(Clone, Copy)]
@@ -20,7 +21,7 @@ impl Hold<'_> {
         let before = p.h;
         let mut duration = 0.;
         let load = |s, q| self.load.torque(self.sky, s, q);
-        let a = rotate(p.q, load(t, p.q));
+        let a = rotate(p.q.0, load(t, p.q.0));
         p.loaded(
             &Vehicle,
             self.u,
@@ -35,7 +36,7 @@ impl Hold<'_> {
                     impulse[i] += dt * u;
                 }
             },
-            |s, q, _| load(t + s, q),
+            |s, q, _| Vector3(load(t + s, q.0)),
         );
         assert!((duration - self.dt).abs() < 1e-15);
         for i in 0..4 {
@@ -46,12 +47,12 @@ impl Hold<'_> {
             stats.wheel = stats.wheel.max(p.h[i].abs());
         }
         // Endpoint trapezoid, independent of the four internal stages.
-        let b = rotate(p.q, load(t + self.dt, p.q));
+        let b = rotate(p.q.0, load(t + self.dt, p.q.0));
         *expected = add(*expected, scale(add(a, b), self.dt / 2.));
         stats.load = stats.load.max(norm(a)).max(norm(b));
         stats.balance = stats.balance.max(difference(momentum(*p), *expected));
         assert!(stats.balance < 1e-7, "balance {}", stats.balance);
-        assert!((p.q.iter().map(|x| x * x).sum::<f64>() - 1.).abs() < 1e-12);
+        assert!((p.q.0.iter().map(|x| x * x).sum::<f64>() - 1.).abs() < 1e-12);
     }
     // H can change only by external impulse. Solve the scalar inequality
     // for maximum speed over this interval before bounding angular acceleration.
@@ -59,7 +60,7 @@ impl Hold<'_> {
         let h = norm(momentum(p)) + self.dt * self.load.limit();
         let [x, y, z, u] = self.u;
         let torque = norm([x, y, z.abs() + u.abs()]) + self.load.limit();
-        (torque + h * norm(p.rate)) / (4. - self.dt * h)
+        (torque + h * norm(p.rate.0)) / (4. - self.dt * h)
     }
 }
 
@@ -86,10 +87,10 @@ impl Interval<'_> {
         let pose = axes(Reference {
             attitude: p.q,
             rate: p.rate,
-            acceleration: [0.; 3],
+            acceleration: Vector3::ZERO,
         });
         let theta = norm(rotation(pose, reference.rtn)) * MICRO;
-        let v = difference(rotate(p.q, p.rate), reference.rate) * MICRO;
+        let v = difference(rotate(p.q.0, p.rate.0), reference.rate) * MICRO;
         let acc = hold.acceleration(p) * MICRO + 10.;
         let dt = hold.dt;
         let speed = w + t * a;
@@ -124,7 +125,7 @@ impl Interval<'_> {
             1,
             f64::sqrt,
             |_, _, _| {},
-            |s, q, _| hold.load.torque(hold.sky, t.fract() + s, q),
+            |s, q, _| Vector3(hold.load.torque(hold.sky, t.fract() + s, q.0)),
         );
         right.pv = flow.step(pv, half);
         right.flow.elapsed += half;
@@ -137,11 +138,11 @@ pub(super) fn absolute(p: Plant, ideal: &Truth) -> (f64, f64) {
     let pose = axes(Reference {
         attitude: p.q,
         rate: p.rate,
-        acceleration: [0.; 3],
+        acceleration: Vector3::ZERO,
     });
     (
         norm(rotation(pose, ideal.rtn)) * MICRO,
-        difference(rotate(p.q, p.rate), ideal.rate) * MICRO,
+        difference(rotate(p.q.0, p.rate.0), ideal.rate) * MICRO,
     )
 }
 
@@ -164,18 +165,18 @@ pub(super) fn admission(t: &Tick, r: Reference, load: Load, evidence: Option<[u6
     let q = t.estimate.attitude;
     let w = t.estimate.body_rate;
     let [x, y, z, u] = t.feedback.unwrap().value;
-    let h = rotate(q, [x + 4. * w[0], y + 5. * w[1], z + u + 6. * w[2]]);
-    let pose = angle(q, r.attitude);
-    let speed = difference(rotate(q, w), r.rate);
+    let h = rotate(q.0, [x + 4. * w.0[0], y + 5. * w.0[1], z + u + 6. * w.0[2]]);
+    let pose = angle(q.0, r.attitude.0);
+    let speed = difference(rotate(q.0, w.0), r.rate.0);
     let measured = |x: f64| (x * 57_295_780.).floor() + 2.;
     let e = measured(2. * (pose / 2.).tan());
     let initial = measured(speed) + 12.;
-    let mut known = norm(w) <= 0.002 && norm(h) <= 0.25 && e <= 45000. && initial < 114590.;
+    let mut known = norm(w.0) <= 0.002 && norm(h) <= 0.25 && e <= 45000. && initial < 114590.;
     let mut v = initial;
     let mut position = e + 50.;
     let l = 0.0005 + 10. * load.limit();
     let total = norm(h) + l;
-    let base = MICRO * norm(geometry::cross(r.rate, h)) + 110. * norm(h) + 0.0014 * MICRO * l;
+    let base = MICRO * norm(geometry::cross(r.rate.0, h)) + 110. * norm(h) + 0.0014 * MICRO * l;
     let mut a = 0.;
     for _ in 0..10 {
         // Solve the implicit hold inequality by iteration.

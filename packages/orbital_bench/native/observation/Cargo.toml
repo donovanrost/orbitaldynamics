@@ -6,6 +6,7 @@ rust-version = "1.91"
 publish = false
 
 [dependencies]
+orbital_foundation_rotation = { path = "../../../../crates/orbital_foundation_rotation" }
 wheel_plant = { package = "orbital_attitude_wheel_plant", path = "../../../../crates/orbital_attitude_wheel_plant" }
 control = { package = "orbital_attitude_control", path = "../../../../crates/orbital_attitude_control" }
 nav = { package = "orbital_estimation_navigation", path = "../../../../crates/orbital_estimation_navigation" }

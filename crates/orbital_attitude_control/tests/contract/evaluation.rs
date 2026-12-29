@@ -1,4 +1,5 @@
 use super::*;
+use orbital_foundation_rotation::{Quaternion, Vector3};
 
 fn check<const N: usize>(
     wheels: [Wheel<'_>; N],
@@ -54,18 +55,18 @@ fn arithmetic_failures_preserve_the_entire_hold() {
     let track = Demand::Track(&REFERENCE);
     check(xyz, REST, track, [0.; 3], 1., StageLength);
     let spin = Estimate {
-        body_rate: [1e200, 1e200, 0.],
+        body_rate: Vector3([1e200, 1e200, 0.]),
         ..REST
     };
     check(xyz, spin, track, [0.; 3], 1., Command);
     check(
         xyz,
         Estimate {
-            body_rate: [m, 0., 0.],
+            body_rate: Vector3([m, 0., 0.]),
             ..REST
         },
         Demand::Track(&Reference {
-            rate: [-m, 0., 0.],
+            rate: Vector3([-m, 0., 0.]),
             ..REFERENCE
         }),
         [0.; 3],
@@ -73,7 +74,7 @@ fn arithmetic_failures_preserve_the_entire_hold() {
         TrackingRate,
     );
     let mut pair = [Wheel {
-        allocation: [0.; 3],
+        allocation: Vector3::ZERO,
         capacity_nms: m,
         ..wheel(X)
     }; 2];
@@ -115,11 +116,11 @@ fn arithmetic_failures_preserve_the_entire_hold() {
 
     // The skew basis maps a finite Y torque to an overflowing request.
     let mut skew = xyz;
-    skew[1].axis = [0.8, 0.6, 0.];
-    skew[0].allocation = [1., -4. / 3., 0.];
-    skew[1].allocation = [0., 5. / 3., 0.];
+    skew[1].axis = Vector3([0.8, 0.6, 0.]);
+    skew[0].allocation = Vector3([1., -4. / 3., 0.]);
+    skew[1].allocation = Vector3([0., 5. / 3., 0.]);
     let r = Reference {
-        acceleration: [0., m * 0.3, 0.],
+        acceleration: Vector3([0., m * 0.3, 0.]),
         ..REFERENCE
     };
     check(skew, REST, Demand::Track(&r), [0.; 3], 1., Request(0));
@@ -127,7 +128,7 @@ fn arithmetic_failures_preserve_the_entire_hold() {
     // Opposite middle request cancels in command but clips in reaction.
     let mut five = [X, X, X, Y, Z].map(wheel);
     for w in &mut five[..3] {
-        w.allocation = [1. / 3., 0., 0.];
+        w.allocation = Vector3([1. / 3., 0., 0.]);
         w.capacity_nms = m;
         w.rated_nm = m;
     }
@@ -165,7 +166,7 @@ fn arithmetic_failures_preserve_the_entire_hold() {
 
 fn open(w: Wheel<'_>, h: f64, u: f64, dt: f64) -> Storage<1> {
     let wheels = [Wheel {
-        allocation: [0.; 3],
+        allocation: Vector3::ZERO,
         ..w
     }];
     let cfg = Config::new(
@@ -245,9 +246,9 @@ fn half_turn_and_moving_reference() {
     let mut out = Storage::<3>::seeded();
     for axis in [X, Y, Z] {
         for sign in [-1., 1.] {
-            let [x, y, z] = axis.map(|a| sign * a);
+            let [x, y, z] = axis.0.map(|a| sign * a);
             let r = Reference {
-                attitude: [sign * 0., x, y, z],
+                attitude: Quaternion([sign * 0., x, y, z]),
                 ..REFERENCE
             };
             let obs = prepare(&cfg, &REST, Demand::Track(&r), &[0.; 3], FULL, out.held())
@@ -263,13 +264,13 @@ fn half_turn_and_moving_reference() {
     // Half-turn about X maps inertial -Y to body Y. w=X, wr=Y,
     // a=2Z-X×Y=Z, PD=(-.4,.4,0), gyro=X×(2X+.1Y)=.1Z.
     let estimate = Estimate {
-        attitude: [0., 1., 0., 0.],
+        attitude: Quaternion([0., 1., 0., 0.]),
         body_rate: X,
     };
     let r = Reference {
         attitude: estimate.attitude,
-        rate: [0., -1., 0.],
-        acceleration: [0., 0., -2.],
+        rate: Vector3([0., -1., 0.]),
+        acceleration: Vector3([0., 0., -2.]),
     };
     prepare(
         &cfg,
@@ -283,9 +284,9 @@ fn half_turn_and_moving_reference() {
     .evaluate(&mut [Staged::default(); 3])
     .unwrap();
     for (i, v) in [-0.8, 1.2, 4.1].into_iter().enumerate() {
-        assert!((out.command[i] - v).abs() < 1e-14);
-        assert_eq!(out.requested[i], -out.command[i]);
-        assert_eq!(out.reaction[i], -out.limited[i]);
+        assert!((out.command.0[i] - v).abs() < 1e-14);
+        assert_eq!(out.requested[i], -out.command.0[i]);
+        assert_eq!(out.reaction.0[i], -out.limited[i]);
     }
 }
 
@@ -303,17 +304,17 @@ fn axial_closed_form() {
         let (mut theta, mut omega) = (0_f64, 0_f64);
         for dt in [1., 1., 0.25] {
             let mut estimate = REST;
-            estimate.attitude[0] = (theta / 2.).cos();
-            estimate.attitude[axis + 1] = (theta / 2.).sin();
-            estimate.body_rate[axis] = omega;
+            estimate.attitude.0[0] = (theta / 2.).cos();
+            estimate.attitude.0[axis + 1] = (theta / 2.).sin();
+            estimate.body_rate.0[axis] = omega;
             let mut feedback = [0.; 3];
             feedback[axis] = h;
             let mut r = REFERENCE;
             let (demand, tau) = if let Some(t) = target {
                 r.attitude = if t == std::f64::consts::PI {
-                    [0., 0., 0., 1.]
+                    Quaternion([0., 0., 0., 1.])
                 } else {
-                    [(t / 2.).cos(), 0., 0., (t / 2.).sin()]
+                    Quaternion([(t / 2.).cos(), 0., 0., (t / 2.).sin()])
                 };
                 (
                     Demand::Track(&r),
@@ -337,7 +338,7 @@ fn axial_closed_form() {
             .evaluate(&mut [Staged::default(); 3])
             .unwrap();
             let expected = (-tau).signum() * tau.abs().min(0.04).min((0.2 + tau.signum() * h) / dt);
-            assert!((out.command[axis] - tau).abs() < 1e-14);
+            assert!((out.command.0[axis] - tau).abs() < 1e-14);
             assert!((out.limited[axis] - expected).abs() < 1e-14);
             theta += omega * dt - expected * dt * dt / (2. * j);
             omega -= expected * dt / j;
@@ -352,14 +353,14 @@ fn tetrahedral_minimum_norm_and_reaction() {
     let wheels = axes.map(|v| {
         let axis = v.map(|x| x / 3_f64.sqrt());
         Wheel {
-            allocation: axis.map(|x| 0.75 * x),
-            ..wheel(axis)
+            allocation: Vector3(axis.map(|x| 0.75 * x)),
+            ..wheel(Vector3(axis))
         }
     });
     let cfg = Config::new(spec(&wheels), LIMIT).unwrap();
     let mut out = Storage::<4>::seeded();
     let r = Reference {
-        acceleration: [0.01, 0.02, -0.03],
+        acceleration: Vector3([0.01, 0.02, -0.03]),
         ..REFERENCE
     };
     prepare(&cfg, &REST, Demand::Track(&r), &[0.; 4], FULL, out.held())
@@ -372,6 +373,6 @@ fn tetrahedral_minimum_norm_and_reaction() {
     }
     for k in 0..3 {
         let sum: f64 = axes.iter().zip(out.limited).map(|(v, u)| v[k] * u).sum();
-        assert!((out.reaction[k] + sum / 3_f64.sqrt()).abs() < 1e-15);
+        assert!((out.reaction.0[k] + sum / 3_f64.sqrt()).abs() < 1e-15);
     }
 }

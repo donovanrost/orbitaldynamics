@@ -1,16 +1,17 @@
 use super::*;
+use orbital_foundation_rotation::{Quaternion, Vector3};
 
 // Independent LDLᵀ whitening of the scorer's local error.
-fn nees(s: &State, q: Quaternion, bias: Vector) -> [f64; 2] {
-    let [w, x, y, z] = s.q;
-    let [a, x, y, z] = product([w, -x, -y, -z], q);
-    let n = norm([x, y, z]);
+fn nees(s: &State, q: Quaternion, bias: Vector3) -> [f64; 2] {
+    let [w, x, y, z] = s.q.0;
+    let [a, x, y, z] = product(Quaternion([w, -x, -y, -z]), q).0;
+    let n = norm(Vector3([x, y, z]));
     let scale = if n == 0. {
         2.
     } else {
         2. * n.atan2(a.abs()).copysign(a) / n
     };
-    let [i, j, k] = diff(bias, s.bias);
+    let [i, j, k] = diff(bias, s.bias).0;
     let mut error = [scale * x, scale * y, scale * z, i, j, k];
     let mut p = s.p;
     let mut sum = 0.;

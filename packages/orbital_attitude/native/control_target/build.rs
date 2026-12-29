@@ -86,8 +86,8 @@ fn main() {
             .unwrap();
             for v in [interval.elapsed_s, interval.hold_s]
                 .into_iter()
-                .chain(r.estimate.attitude)
-                .chain(r.estimate.body_rate)
+                .chain(r.estimate.attitude.0)
+                .chain(r.estimate.body_rate.0)
                 .chain(r.feedback.iter().copied())
                 .chain(r.reference.into_iter().flatten())
             {
@@ -104,7 +104,10 @@ fn main() {
         writeln!(source,"Wheel {{axis:{:?},allocation:{:?},capacity_nms:{:?},rated_nm:{:?},rotor_kg_m2:{:?},curve:&[]}},",w.axis,w.allocation,w.capacity_nms,w.rated_nm,w.rotor_kg_m2).unwrap();
     }
     source.push_str("];\n");
-    for line in include_str!("../../../../crates/orbital_attitude_control/tests/data/closed_loop.txt").lines() {
+    for line in
+        include_str!("../../../../crates/orbital_attitude_control/tests/data/closed_loop.txt")
+            .lines()
+    {
         let row: Vec<_> = line
             .split_whitespace()
             .map(|s| u64::from_str_radix(s, 16).unwrap())

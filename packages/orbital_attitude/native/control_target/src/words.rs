@@ -5,8 +5,9 @@ use orbital_attitude_control::*;
 pub fn outputs(held: Held, obs: Option<Observation>, mut emit: impl FnMut(u64)) {
     for &v in held
         .command_nm
+        .0
         .iter()
-        .chain(held.predicted_reaction_nm.iter())
+        .chain(held.predicted_reaction_nm.0.iter())
         .chain(held.requested_nm.iter())
         .chain(held.limited_nm.iter())
     {
@@ -25,11 +26,14 @@ pub fn outputs(held: Held, obs: Option<Observation>, mut emit: impl FnMut(u64)) 
             emit(t.negated as u64);
             emit(t.half_turn as u64);
             emit(t.abs_scalar.to_bits());
-            for v in [o.stored_nms, t.vector, t.delta_rate].into_iter().flatten() {
+            for v in [o.stored_nms.0, t.vector.0, t.delta_rate.0]
+                .into_iter()
+                .flatten()
+            {
                 emit(v.to_bits())
             }
         } else {
-            for v in o.stored_nms {
+            for v in o.stored_nms.0 {
                 emit(v.to_bits())
             }
         }

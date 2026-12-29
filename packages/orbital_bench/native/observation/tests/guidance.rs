@@ -1,4 +1,6 @@
 //! Bounded host study only. See dev/guidance.md for the registered comparisons.
+use orbital_foundation_rotation::Quaternion;
+use orbital_foundation_rotation::Vector3;
 #[path = "guidance/evaluator.rs"]
 mod evaluator;
 #[path = "guidance/fixture.rs"]
@@ -19,9 +21,9 @@ impl Errors {
     #[track_caller]
     fn check(&mut self, r: Reference, expected: Reference, limits: [f64; 3], t: f64) {
         let errors = [
-            angle(r.attitude, expected.attitude),
-            difference(r.rate, expected.rate),
-            difference(r.acceleration, expected.acceleration),
+            angle(r.attitude.0, expected.attitude.0),
+            difference(r.rate.0, expected.rate.0),
+            difference(r.acceleration.0, expected.acceleration.0),
         ];
         for i in 0..3 {
             assert!(
@@ -37,8 +39,8 @@ impl Errors {
             g,
             [
                 1e-11,
-                1e-12 * n.max(norm(g.rate)),
-                1e-15f64.max(1e-12 * n * n + 1e-9 * norm(g.acceleration)),
+                1e-12 * n.max(norm(g.rate.0)),
+                1e-15f64.max(1e-12 * n * n + 1e-9 * norm(g.acceleration.0)),
             ],
             t,
         )
@@ -47,7 +49,7 @@ impl Errors {
         self.check(
             r,
             s,
-            [1e-11, 1e-13, 1e-15 + 1e-12 * norm(s.acceleration)],
+            [1e-11, 1e-13, 1e-15 + 1e-12 * norm(s.acceleration.0)],
             t,
         )
     }
@@ -58,9 +60,9 @@ fn bits(sample: Sample) -> (Scenario, Segment, Result<[u64; 10], Invalid>) {
         sample.time,
         sample.segment,
         sample.row.map(|r| {
-            let [a, b, c, d] = r.attitude;
-            let [x, y, z] = r.rate;
-            let [u, v, w] = r.acceleration;
+            let [a, b, c, d] = r.attitude.0;
+            let [x, y, z] = r.rate.0;
+            let [u, v, w] = r.acceleration.0;
             [a, b, c, d, x, y, z, u, v, w].map(f64::to_bits)
         }),
     )
@@ -84,7 +86,7 @@ fn ground_geometry_limits_and_replay() {
         flipped.hold = h.hold.map(|x| -x);
         let mut commands = case.commands.clone();
         for cmd in &mut commands {
-            cmd.initial.attitude = cmd.initial.attitude.map(|x| -x);
+            cmd.initial.attitude = Quaternion(cmd.initial.attitude.0.map(|x| -x));
         }
         let negated = Table::load(flipped, &commands).unwrap();
         let mut ground = Errors::default();
@@ -105,17 +107,17 @@ fn ground_geometry_limits_and_replay() {
             let other = negated.sample(row.time, row.orbit.as_ref());
             assert_eq!(sample.segment, other.segment);
             let s = other.row.unwrap();
-            assert!(angle(s.attitude, r.attitude) <= 1e-12);
-            assert_eq!(r.rate.map(f64::to_bits), s.rate.map(f64::to_bits));
+            assert!(angle(s.attitude.0, r.attitude.0) <= 1e-12);
+            assert_eq!(r.rate.0.map(f64::to_bits), s.rate.0.map(f64::to_bits));
             assert_eq!(
-                r.acceleration.map(f64::to_bits),
-                s.acceleration.map(f64::to_bits)
+                r.acceleration.0.map(f64::to_bits),
+                s.acceleration.0.map(f64::to_bits)
             );
             match sample.segment {
                 Segment::Hold => {
                     assert!(row.time.0 < from);
-                    assert_eq!(r.attitude.map(f64::to_bits), h.hold.map(f64::to_bits));
-                    assert_eq!([r.rate, r.acceleration], [[0.; 3]; 2]);
+                    assert_eq!(r.attitude.0.map(f64::to_bits), h.hold.map(f64::to_bits));
+                    assert_eq!([r.rate.0, r.acceleration.0], [[0.; 3]; 2]);
                 }
                 Segment::Motion(i) => {
                     let dt = (row.time.0 - from) as f64 / 1e9;
@@ -136,7 +138,7 @@ fn ground_geometry_limits_and_replay() {
                         [
                             1e-12,
                             1e-12 * n,
-                            1e-12 * n * n + 1e-9 * norm(k.acceleration),
+                            1e-12 * n * n + 1e-9 * norm(k.acceleration.0),
                         ],
                         t,
                     );
@@ -147,17 +149,17 @@ fn ground_geometry_limits_and_replay() {
                     motion.slew(
                         r,
                         Reference {
-                            attitude: [0., 0., 0., 1.],
-                            rate: [0.; 3],
-                            acceleration: [0.; 3],
+                            attitude: Quaternion([0., 0., 0., 1.]),
+                            rate: Vector3::ZERO,
+                            acceleration: Vector3::ZERO,
                         },
                         t,
                     );
                 }
                 Segment::Outside => panic!("missing sample {t}"),
             }
-            torque.observe(r.attitude, r.acceleration);
-            momentum.observe(r.attitude, r.rate);
+            torque.observe(r.attitude.0, r.acceleration.0);
+            momentum.observe(r.attitude.0, r.rate.0);
             replay.push(bits(sample));
         }
         let mut indices: Vec<_> = (0..case.rows.len()).collect();
@@ -171,9 +173,9 @@ fn ground_geometry_limits_and_replay() {
         }
         let mut jumps = vec![];
         let mut previous = Reference {
-            attitude: h.hold,
-            rate: [0.; 3],
-            acceleration: [0.; 3],
+            attitude: Quaternion(h.hold),
+            rate: Vector3::ZERO,
+            acceleration: Vector3::ZERO,
         };
         for (i, cmd) in case.commands.iter().enumerate() {
             let left = table.phase(i, cmd.start).unwrap();
@@ -197,10 +199,10 @@ fn ground_geometry_limits_and_replay() {
         if let Some(stress) = &case.stress {
             let perturbed = run(stress).row.unwrap();
             ground.ground(perturbed, stress.ground, n, 60.);
-            assert!(difference(perturbed.rate, orbit(60.).rate) > 1e-5);
-            assert!(difference(perturbed.acceleration, orbit(60.).acceleration) > 1e-7);
+            assert!(difference(perturbed.rate.0, orbit(60.).rate.0) > 1e-5);
+            assert!(difference(perturbed.acceleration.0, orbit(60.).acceleration.0) > 1e-7);
         } else {
-            assert!(angle(at_join.attitude, [0., 0., 0., 1.]) < 1e-12);
+            assert!(angle(at_join.attitude.0, [0., 0., 0., 1.]) < 1e-12);
         }
         println!(
             "{} samples {ground:?} motion {motion:?} nadir {nadir:?}\njumps {jumps:?}\ntorque {torque:?}\nmomentum {momentum:?}",
@@ -210,8 +212,8 @@ fn ground_geometry_limits_and_replay() {
 }
 
 fn continuity(a: Reference, b: Reference) -> f64 {
-    assert!(angle(a.attitude, b.attitude) <= 1e-10 && difference(a.rate, b.rate) <= 1e-12);
-    difference(a.acceleration, b.acceleration)
+    assert!(angle(a.attitude.0, b.attitude.0) <= 1e-10 && difference(a.rate.0, b.rate.0) <= 1e-12);
+    difference(a.acceleration.0, b.acceleration.0)
 }
 
 #[test]
@@ -268,10 +270,10 @@ fn reject_bad_tables() {
         match fault {
             0 => v[1].start += 1e-6,
             1 => v.last_mut().unwrap().end += 2e-12,
-            2 => v[1].initial.attitude = [1., 0., 0., 0.],
-            3 => v[2].initial.rate[0] = f64::NAN,
-            4 => v[3].initial.acceleration = [1e-4, 0., 0.],
-            5 => v[1].initial.acceleration = [0.1, 0., 0.],
+            2 => v[1].initial.attitude = Quaternion([1., 0., 0., 0.]),
+            3 => v[2].initial.rate.0[0] = f64::NAN,
+            4 => v[3].initial.acceleration = Vector3([1e-4, 0., 0.]),
+            5 => v[1].initial.acceleration = Vector3([0.1, 0., 0.]),
             _ => v[1].end = f64::INFINITY,
         }
         assert!(Table::load(h, &v).is_err());
@@ -298,12 +300,12 @@ fn clear_endpoints_do_not_cover_the_interval() {
         inverse(c.header.hold),
         [2. / 5f64.sqrt(), -1. / 5f64.sqrt(), 0.],
     );
-    let cone = rotate(sweep.at(2, mid - 5.).attitude, ray);
+    let cone = rotate(sweep.at(2, mid - 5.).attitude.0, ray);
     assert!(grant.clearance[1] < time(start).0 && half_angle < c.header.speed * (end - start) / 2.);
     for t in [start, mid, end] {
         let sample = table.sample(time(t), None);
         assert_eq!(sample.segment, Segment::Motion(2));
-        let v = rotate(sample.row.unwrap().attitude, ray);
+        let v = rotate(sample.row.unwrap().attitude.0, ray);
         let dot: f64 = v.iter().zip(cone).map(|(a, b)| a * b).sum();
         assert!((dot - (c.header.speed * (t - mid)).cos()).abs() < 1e-14);
         assert_eq!(dot > half_angle.cos(), t == mid);

@@ -1,6 +1,9 @@
 //! Offline synthesis. The flight-style walk never sees the Taylor arc or plant.
 use super::*;
-use control::{Reference, Vector as V};
+use control::Reference;
+use orbital_foundation_rotation::Quaternion;
+use orbital_foundation_rotation::Vector3;
+type V = [f64; 3];
 use moving::{Case, Refusal, Walk};
 #[path = "axes_oracle.rs"]
 mod geometry;
@@ -141,8 +144,8 @@ const LIMITS: V = [5000., 1., 0.1];
 fn errors(row: Reference, ideal: &Truth) -> V {
     [
         norm(rotation(axes(row), ideal.rtn)),
-        difference(row.rate, ideal.rate),
-        difference(row.acceleration, ideal.accel),
+        difference(row.rate.0, ideal.rate),
+        difference(row.acceleration.0, ideal.accel),
     ]
     .map(|x| x * MICRO)
 }
@@ -154,8 +157,8 @@ use score::Window;
 
 fn stand_in(k: usize, p: &Plant, rng: &mut Random) -> Tick {
     let estimate = control::Estimate {
-        attitude: product(p.q, small((rng.draw() * 30. + 10.) / MICRO)),
-        body_rate: p.rate.map(|v| v + rng.draw() * 1e-7),
+        attitude: Quaternion(product(p.q.0, small((rng.draw() * 30. + 10.) / MICRO))),
+        body_rate: Vector3(p.rate.0.map(|v| v + rng.draw() * 1e-7)),
     };
     let [x, y, z, u] = p.h;
     tick(k, estimate, [x, y, z + 1e-7, u - 1e-7])
@@ -178,12 +181,12 @@ impl Score {
         let [x, y, z, u] = p.h;
         let wheels = cmd.limited;
         let a = norm([wheels[0], wheels[1], wheels[2] + wheels[3]]) / 5.;
-        let ake = angle(p.q, estimate.attitude) * MICRO;
-        assert!(ake <= 50. && difference(p.rate, estimate.body_rate) * MICRO <= 10.);
+        let ake = angle(p.q.0, estimate.attitude.0) * MICRO;
+        assert!(ake <= 50. && difference(p.rate.0, estimate.body_rate.0) * MICRO <= 10.);
         self.knowledge = self.knowledge.max(ake);
-        let h = norm(add(scale(p.rate, 5.), [x, y, z + u]));
+        let h = norm(add(scale(p.rate.0, 5.), [x, y, z + u]));
         assert!(h <= 1e-6);
-        self.gyro = self.gyro.max(norm(p.rate) * h * MICRO / 5.);
+        self.gyro = self.gyro.max(norm(p.rate.0) * h * MICRO / 5.);
         for (i, v) in wheels.iter().enumerate() {
             self.torque = self.torque.max(v.abs());
             self.momentum = self.momentum.max(p.h[i].abs());
@@ -191,7 +194,7 @@ impl Score {
             self.clips += usize::from(c.rating || c.envelope || c.momentum);
             self.stops += usize::from(p.h[i].abs() >= 0.2);
         }
-        difference(rotate(p.q, [0., 0., 1.]), cone) - radius - norm(p.rate) - a / 2.
+        difference(rotate(p.q.0, [0., 0., 1.]), cone) - radius - norm(p.rate.0) - a / 2.
     }
 }
 
@@ -200,8 +203,8 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
     let mut output = Vec::with_capacity(90000);
     let mut sim = Walk::<Host>::new(&prior, case).unwrap();
     let mut p = Plant {
-        q: sim.plan().initial_pose(),
-        rate: [0.; 3],
+        q: Quaternion(sim.plan().initial_pose()),
+        rate: Vector3::ZERO,
         h: [0.; 4],
     };
     let mut rng = Random(seed + 10000);
@@ -251,16 +254,16 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
                     let actual = s.reference.unwrap();
                     let expected = left.unwrap();
                     assert_eq!(
-                        actual.attitude.map(f64::to_bits),
-                        expected.attitude.map(f64::to_bits)
+                        actual.attitude.0.map(f64::to_bits),
+                        expected.attitude.0.map(f64::to_bits)
                     );
                     assert_eq!(
-                        actual.rate.map(f64::to_bits),
-                        expected.rate.map(f64::to_bits)
+                        actual.rate.0.map(f64::to_bits),
+                        expected.rate.0.map(f64::to_bits)
                     );
                     assert_eq!(
-                        actual.acceleration.map(f64::to_bits),
-                        expected.acceleration.map(f64::to_bits)
+                        actual.acceleration.0.map(f64::to_bits),
+                        expected.acceleration.0.map(f64::to_bits)
                     );
                 }
                 _ => (),
@@ -323,7 +326,7 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
             }
             Ok(r) => {
                 if k >= acquire - 60 {
-                    let err = angle(p.q, r.attitude) * MICRO;
+                    let err = angle(p.q.0, r.attitude.0) * MICRO;
                     let i = usize::from(k >= acquire);
                     score.peak[i] = score.peak[i].max(err);
                     if k >= acquire && err >= 45000. {
@@ -332,7 +335,7 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
                 }
                 if k >= acquire && nominal {
                     let ideal = Truth::new(truth(k));
-                    score.supplied_accel = score.supplied_accel.max(norm(r.acceleration) * MICRO);
+                    score.supplied_accel = score.supplied_accel.max(norm(r.acceleration.0) * MICRO);
                     score.true_accel = score.true_accel.max(norm(ideal.accel) * MICRO);
                     assert!(score.supplied_accel.max(score.true_accel) < 10. && score.gyro < 1.);
                     for (side, row) in [Some(r), left].into_iter().enumerate() {
@@ -346,7 +349,7 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
                         score.reference(seed, k, age, side, row, &ideal);
                     }
                     if let Some(l) = left {
-                        score.jump = score.jump.max(angle(l.attitude, r.attitude) * MICRO)
+                        score.jump = score.jump.max(angle(l.attitude.0, r.attitude.0) * MICRO)
                     }
                     let gps = prior.tag + now as i64;
                     let q = sim.navigator().kinematics(gps).unwrap();
@@ -475,16 +478,16 @@ fn moving_input_faults() {
     for change in [
         |t: &mut Tick| t.attitude.sample = Scenario(t.now - 1),
         |t: &mut Tick| t.attitude.quality = Quality::Invalid,
-        |t: &mut Tick| t.estimate.body_rate[1] = f64::NAN,
-        |t: &mut Tick| t.estimate.attitude[3] = f64::INFINITY,
+        |t: &mut Tick| t.estimate.body_rate.0[1] = f64::NAN,
+        |t: &mut Tick| t.estimate.attitude.0[3] = f64::INFINITY,
     ] {
         let mut walk = Walk::<Host>::new(&prior, Case::Nominal).unwrap();
         for k in 0..=360 {
             let mut t = tick(
                 k,
                 control::Estimate {
-                    attitude: [1., 0., 0., 0.],
-                    body_rate: [0.; 3],
+                    attitude: Quaternion([1., 0., 0., 0.]),
+                    body_rate: Vector3::ZERO,
                 },
                 [0.; 4],
             );
@@ -495,8 +498,8 @@ fn moving_input_faults() {
                     .reference(walk.navigator(), 360 * SECOND)
                     .unwrap();
                 t.estimate.attitude = r.attitude;
-                t.estimate.body_rate = rotate(oracle::inverse(r.attitude), r.rate);
-                let [a, b, c] = scale(t.estimate.body_rate, -5.);
+                t.estimate.body_rate = Vector3(rotate(oracle::inverse(r.attitude.0), r.rate.0));
+                let [a, b, c] = scale(t.estimate.body_rate.0, -5.);
                 t.feedback.as_mut().unwrap().value = [a, b, c / 2., c / 2.];
                 change(&mut t);
                 let mut frame: shadow::Frame = PLAN[8 + shadow::SIZE..].try_into().unwrap();

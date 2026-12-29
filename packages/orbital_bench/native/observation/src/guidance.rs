@@ -1,6 +1,9 @@
 //! Private host study. All times are scenario ns from noon J2000 GPS.
 //! The caller binds clearance to the approved table and recorded stream.
-use control::{Quaternion as Q, Reference, Vector as V};
+use control::Reference;
+use orbital_foundation_rotation::{Quaternion, Vector3};
+type Q = [f64; 4];
+type V = [f64; 3];
 use tag::{Quality, Scenario, Source, TagV1};
 
 #[derive(Clone, Copy)]
@@ -77,9 +80,9 @@ impl Phase {
         let (s, c) = sin_cos((self.speed + 0.5 * self.accel * dt) * dt * 0.5);
         let [x, y, z] = scale(self.axis, s);
         Reference {
-            attitude: product([c, x, y, z], self.pose),
-            rate: scale(self.axis, self.speed + self.accel * dt),
-            acceleration: scale(self.axis, self.accel),
+            attitude: Quaternion(product([c, x, y, z], self.pose)),
+            rate: Vector3(scale(self.axis, self.speed + self.accel * dt)),
+            acceleration: Vector3(scale(self.axis, self.accel)),
         }
     }
 }
@@ -96,9 +99,9 @@ pub(crate) fn unit(q: Q) -> bool {
 }
 fn stationary(attitude: Q) -> Reference {
     Reference {
-        attitude,
-        rate: [0.; 3],
-        acceleration: [0.; 3],
+        attitude: Quaternion(attitude),
+        rate: Vector3::ZERO,
+        acceleration: Vector3::ZERO,
     }
 }
 
@@ -139,35 +142,35 @@ impl<S: nav::Sqrt> Table<S> {
                 rate: w,
                 acceleration: a,
             } = cmd.initial;
-            let (speed, accel) = (norm::<S>(w), norm::<S>(a));
-            if !unit(pose) || !(speed <= h.speed + 1e-14 && accel <= h.accel + 1e-14) {
+            let (speed, accel) = (norm::<S>(w.0), norm::<S>(a.0));
+            if !unit(pose.0) || !(speed <= h.speed + 1e-14 && accel <= h.accel + 1e-14) {
                 return Err("initial");
             }
             let axis = if accel > 0. {
-                scale(a, 1. / accel)
+                scale(a.0, 1. / accel)
             } else if speed > 0. {
-                scale(w, 1. / speed)
+                scale(w.0, 1. / speed)
             } else {
                 [0.; 3]
             };
-            let signed = dot(w, axis);
+            let signed = dot(w.0, axis);
             if (stop - cursor) * h.speed > 2. * core::f64::consts::PI
-                || norm::<S>(add(w, scale(axis, -signed))) > 1e-14
+                || norm::<S>(add(w.0, scale(axis, -signed))) > 1e-14
                 || (signed + accel * (stop - cursor)).abs() > h.speed + 1e-14
             {
                 return Err("phase");
             }
             let prev = previous.attitude;
-            let error = product(pose, [prev[0], -prev[1], -prev[2], -prev[3]]);
+            let error = product(pose.0, prev.conjugate().0);
             if norm::<S>([error[1], error[2], error[3]]) > 5e-11
-                || norm::<S>(add(w, scale(previous.rate, -1.))) > 1e-12
+                || norm::<S>(add(w.0, scale(previous.rate.0, -1.))) > 1e-12
             {
                 return Err("join");
             }
             phases[i] = Phase {
                 start: cursor,
                 end: stop,
-                pose,
+                pose: pose.0,
                 axis,
                 speed: signed,
                 accel,
@@ -175,7 +178,7 @@ impl<S: nav::Sqrt> Table<S> {
             previous = phases[i].at(stop);
             cursor = stop;
         }
-        if to == end && norm::<S>(previous.rate) > 1e-12 {
+        if to == end && norm::<S>(previous.rate.0) > 1e-12 {
             return Err("moving terminal");
         }
         Ok(Self {
@@ -224,7 +227,8 @@ impl<S: nav::Sqrt> Table<S> {
                 Segment::Stopped => Ok(stationary(
                     self.phases[self.count - 1]
                         .at((to - from) as f64 / 1e9)
-                        .attitude,
+                        .attitude
+                        .0,
                 )),
                 Segment::Nadir => nadir::<S>(time, orbit, h.mount),
                 Segment::Outside => Err(Invalid::Window),
@@ -288,34 +292,30 @@ pub fn nadir<S: nav::Sqrt>(
         return Err(Invalid::Range);
     }
     Ok(Reference {
-        attitude,
-        rate,
-        acceleration,
+        attitude: Quaternion(attitude),
+        rate: Vector3(rate),
+        acceleration: Vector3(acceleration),
     })
 }
 
+// Orbit, tape and guidance tables use arrays at their boundaries.
 pub(crate) fn add(a: V, b: V) -> V {
-    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+    (Vector3(a) + Vector3(b)).0
 }
 pub(crate) fn scale(a: V, k: f64) -> V {
-    a.map(|x| x * k)
+    Vector3(a).scale(k).0
 }
 pub(crate) fn dot(a: V, b: V) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    Vector3(a).dot(Vector3(b))
 }
 pub(crate) fn norm<S: nav::Sqrt>(a: V) -> f64 {
     S::sqrt(dot(a, a))
 }
-pub(crate) fn cross([x, y, z]: V, [a, b, c]: V) -> V {
-    [y * c - z * b, z * a - x * c, x * b - y * a]
+pub(crate) fn cross(a: V, b: V) -> V {
+    Vector3(a).cross(Vector3(b)).0
 }
-pub(crate) fn product([a, b, c, d]: Q, [w, x, y, z]: Q) -> Q {
-    [
-        a * w - b * x - c * y - d * z,
-        a * x + b * w + c * z - d * y,
-        a * y - b * z + c * w + d * x,
-        a * z + b * y - c * x + d * w,
-    ]
+pub(crate) fn product(a: Q, b: Q) -> Q {
+    Quaternion(a).product(Quaternion(b)).0
 }
 
 // Select the largest quaternion component before dividing by it.

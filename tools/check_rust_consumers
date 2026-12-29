@@ -41,7 +41,9 @@ check_example() (
   cp "$example/Cargo.toml.in" Cargo.toml
   cp -R "$example/src" .
   expected=$(printf '%s\n' "$name" "$@" | sort)
-  if [ "$name" = attitude_simulation_consumer ]; then set -- orbital_attitude_simulation; fi
+  if [ "$name" = attitude_simulation_consumer ]; then
+    set -- orbital_attitude_simulation orbital_attitude_control orbital_attitude_wheel_plant orbital_foundation_rotation
+  fi
   for package do
     if [ -n "$rev" ]; then
       printf '%s = { git = "file://%s", rev = "%s" }\n' "$package" "$root" "$rev"
@@ -69,7 +71,7 @@ done
 check_example sgp4_consumer orbital_sgp4_model
 if "$sgp4_only"; then exit 0; fi
 
-check_example attitude_control_consumer orbital_attitude_control
+check_example attitude_control_consumer orbital_attitude_control orbital_foundation_rotation
 check_example astro_consumer orbital_orientation orbital_j2 orbital_trajectory
 check_example gravity_consumer orbital_astro_gravity
-check_example attitude_simulation_consumer orbital_attitude_simulation orbital_attitude_control orbital_trajectory orbital_orientation orbital_j2
+check_example attitude_simulation_consumer orbital_attitude_simulation orbital_attitude_control orbital_attitude_wheel_plant orbital_foundation_rotation orbital_trajectory orbital_orientation orbital_j2

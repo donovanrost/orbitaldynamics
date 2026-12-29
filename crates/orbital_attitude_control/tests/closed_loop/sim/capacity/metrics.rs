@@ -1,4 +1,5 @@
 use super::*;
+use orbital_foundation_rotation::Vector3;
 
 fn probability(margin: f64, bound: f64) -> f64 {
     if margin >= bound {
@@ -46,10 +47,10 @@ impl Check {
 
 pub(super) type Strata = [[Check; 2]; N + 1];
 
-fn dot(a: Vector, b: Vector) -> f64 {
-    a.into_iter().zip(b).map(|(x, y)| x * y).sum()
+fn dot(a: Vector3, b: Vector3) -> f64 {
+    a.0.into_iter().zip(b.0).map(|(x, y)| x * y).sum()
 }
-fn norm(v: Vector) -> f64 {
+fn norm(v: Vector3) -> f64 {
     dot(v, v).sqrt()
 }
 
@@ -136,7 +137,7 @@ fn losses(cfg: &Config, row: &Row, h: Wheels, m: &mut Metrics) {
                 .iter_mut()
                 .zip([request - rated, rated - curve, curve - limited])
         {
-            for (v, axis) in vector.iter_mut().zip(w.axis) {
+            for (v, axis) in vector.iter_mut().zip(w.axis.0) {
                 *v += axis * loss;
             }
         }
@@ -144,7 +145,7 @@ fn losses(cfg: &Config, row: &Row, h: Wheels, m: &mut Metrics) {
     m.blocked += usize::from(blocked);
     m.zeroed += usize::from(zeroed);
     for (total, v) in m.stages.iter_mut().zip(vectors) {
-        *total += norm(v);
+        *total += norm(Vector3(v));
     }
 }
 
@@ -192,14 +193,14 @@ pub(super) fn measure(
             check[count][1].add(good.into_iter().all(|v| v), p);
         }
         let next = score.trajectory[k + 1].2;
-        let delivered: Vector = from_fn(|j| {
+        let delivered = Vector3(from_fn(|j| {
             cfg.spec()
                 .wheels
                 .iter()
                 .enumerate()
-                .map(|(i, w)| w.axis[j] * (h[i] - next[i]))
+                .map(|(i, w)| w.axis.0[j] * (h[i] - next[i]))
                 .sum()
-        });
+        }));
         let cmd = row.command;
         let restart = row.decision.mode == Mode::Active && streak > 0 && m.restart.is_none();
         if trace
@@ -219,7 +220,7 @@ pub(super) fn measure(
             } else {
                 m.recovering += 1;
             }
-            assert_eq!(delivered, [0.; 3]);
+            assert_eq!(delivered, Vector3::ZERO);
             continue;
         }
         if restart {
@@ -230,7 +231,7 @@ pub(super) fn measure(
         losses(cfg, row, h, &mut m);
         let demand = norm(cmd.body);
         m.requested += demand;
-        let deficit = |v: Vector| norm(from_fn(|i| cmd.body[i] - v[i]));
+        let deficit = |v: Vector3| norm(Vector3(from_fn(|i| cmd.body.0[i] - v.0[i])));
         m.predicted_error += deficit(cmd.reaction);
         m.delivered_error += deficit(delivered);
         let scale = demand * norm(delivered);

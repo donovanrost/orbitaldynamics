@@ -1,6 +1,8 @@
 // A dedicated single-threaded executable keeps the test runner outside
 // the measured region. Only this test binary installs an allocator.
 use orbital_attitude_simulation::*;
+use orbital_foundation_rotation::Quaternion;
+use orbital_foundation_rotation::Vector3;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::hint::black_box;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
@@ -25,8 +27,8 @@ unsafe impl GlobalAlloc for Counting {
 
 fn calls(ticks: usize) -> usize {
     let wheels = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]].map(|axis| Wheel {
-        axis,
-        allocation: axis,
+        axis: Vector3(axis),
+        allocation: Vector3(axis),
         rated_nm: 0.02,
         capacity_nms: 1.,
         rotor_kg_m2: 0.,
@@ -36,7 +38,7 @@ fn calls(ticks: usize) -> usize {
         inertia_kg_m2: [[2., 0., 0.], [0., 3., 0.], [0., 0., 4.]],
         wheels: &wheels,
         plates: &[],
-        bias_nm: [0.; 3],
+        bias_nm: Vector3::ZERO,
         gravity_gradient: false,
         drag: false,
         srp: false,
@@ -49,8 +51,8 @@ fn calls(ticks: usize) -> usize {
         duration_s: ticks as f64,
         step_s: 1.,
         initial: Initial {
-            attitude: [1., 0., 0., 0.],
-            body_rate_rad_s: [0.; 3],
+            attitude: Quaternion([1., 0., 0., 0.]),
+            body_rate_rad_s: Vector3::ZERO,
             wheel_momentum_nms: &[0.; 3],
         },
         mode: Mode::IdealTracking {

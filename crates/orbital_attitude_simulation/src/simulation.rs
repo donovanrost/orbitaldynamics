@@ -79,7 +79,7 @@ impl<F: FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult> Output<F> {
         let epoch = s.epoch_s + t;
         let speed = norm(w);
         if let Some((last, p, rate)) = self.previous {
-            let dot: f64 = (0..4).map(|i| p[i] * q[i]).sum();
+            let dot: f64 = (0..4).map(|i| p.0[i] * q.0[i]).sum();
             if epoch <= last
                 || dot < 1e-12
                 || (epoch - last) * rate.max(speed) >= std::f64::consts::PI
@@ -89,8 +89,14 @@ impl<F: FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult> Output<F> {
         }
         self.previous = Some((epoch, q, speed));
 
-        let spatial_rate_deg_s = rotate(q, w).map(f64::to_degrees);
-        if !epoch.is_finite() || !q.iter().chain(&spatial_rate_deg_s).all(|v| v.is_finite()) {
+        let spatial_rate_deg_s = V(rotate(q, w).0.map(f64::to_degrees));
+        if !epoch.is_finite()
+            || !q
+                .0
+                .iter()
+                .chain(&spatial_rate_deg_s.0)
+                .all(|v| v.is_finite())
+        {
             return Err(Error::NumericalRange);
         }
         let node = Node {
@@ -99,11 +105,11 @@ impl<F: FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult> Output<F> {
             spatial_rate_deg_s,
         };
         let jw = mv(m.inertia_kg_m2, w);
-        let momentum = rotate(q, add(jw, c.stored));
+        let momentum = rotate(q, jw + c.stored);
         if self.count == 0 {
             self.initial_h = momentum
         }
-        let residual = norm(sub(sub(momentum, self.initial_h), impulse));
+        let residual = norm((momentum - self.initial_h) - impulse);
         if !residual.is_finite() {
             return Err(Error::NumericalRange);
         }
@@ -113,10 +119,13 @@ impl<F: FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult> Output<F> {
 
         let diagnostics = if s.diagnostics {
             let disturbances_nm = orbit.torques(m, t, q)?;
-            let locked_energy_j = 0.5 * dot(w, jw);
+            let locked_energy_j = 0.5 * w.dot(jw);
             if !locked_energy_j.is_finite()
                 || !defect.is_finite()
-                || !disturbances_nm.iter().flatten().all(|v| v.is_finite())
+                || !disturbances_nm
+                    .iter()
+                    .flat_map(|v| &v.0)
+                    .all(|v| v.is_finite())
             {
                 return Err(Error::NumericalRange);
             }
@@ -202,8 +211,8 @@ fn propagate<const EXTERNAL: bool>(
     let s = &plan.run;
     let orbit = &Forcing(s.orbit);
     let mut y = [0.; 10];
-    y[..4].copy_from_slice(&s.initial.attitude);
-    y[4..7].copy_from_slice(&s.initial.body_rate_rad_s);
+    y[..4].copy_from_slice(&s.initial.attitude.0);
+    y[4..7].copy_from_slice(&s.initial.body_rate_rad_s.0);
     let passive = plan.ticks == 0;
     if passive {
         control.passive(m)
@@ -270,30 +279,27 @@ fn propagate<const EXTERNAL: bool>(
             let (torque, impulse_rate) = if !EXTERNAL {
                 (ZERO, ZERO)
             } else {
-                let rotation = unit(q).0;
+                let rotation = q.normalize_with(f64::sqrt).0;
                 let torque = total(orbit.torques(m, time, rotation)?);
                 (torque, rotate(rotation, torque))
             };
-            let stored = sub(control.stored, mul(control.reaction, time - t));
+            let stored = control.stored - control.reaction.scale(time - t);
             let dw = mv(
                 inv,
-                sub(
-                    add(torque, control.reaction),
-                    cross(w, add(mv(j, w), stored)),
-                ),
+                (torque + control.reaction) - w.cross(mv(j, w) + stored),
             );
-            let dq = product(q, [0., w[0], w[1], w[2]]);
+            let dq = q.product(Q([0., w.0[0], w.0[1], w.0[2]])).0;
             Ok([
                 dq[0] * 0.5,
                 dq[1] * 0.5,
                 dq[2] * 0.5,
                 dq[3] * 0.5,
-                dw[0],
-                dw[1],
-                dw[2],
-                impulse_rate[0],
-                impulse_rate[1],
-                impulse_rate[2],
+                dw.0[0],
+                dw.0[1],
+                dw.0[2],
+                impulse_rate.0[0],
+                impulse_rate.0[1],
+                impulse_rate.0[2],
             ])
         };
         (y, defect) = step::advance(&s.solver, &mut stats, t, end, y, rhs, |step| {

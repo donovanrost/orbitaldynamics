@@ -5,8 +5,8 @@ pub const LIMIT: f64 = 40.13;
 
 #[derive(Clone, Copy, Default)]
 pub struct Pair {
-    pub mid: Option<Message<Vector>>,
-    pub end: Option<Message<Vector>>,
+    pub mid: Option<Message<Vector3>>,
+    pub end: Option<Message<Vector3>>,
 }
 
 #[derive(Default)]
@@ -28,7 +28,7 @@ struct History {
     last: Option<u64>,
 
     pairs: usize,
-    mean: Vector,
+    mean: Vector3,
 }
 #[derive(Default)]
 pub struct PairMonitor {
@@ -116,19 +116,19 @@ impl History {
     #[inline]
     fn compare(
         &mut self,
-        primary: Vector,
-        other: Vector,
+        primary: Vector3,
+        other: Vector3,
         result: &mut Evidence,
         test: bool,
         rate: f64,
     ) {
-        let innovation: Vector = from_fn(|i| primary[i] - other[i] - self.mean[i]);
+        let innovation: Vector3 = primary - other - self.mean;
         self.pairs += 1;
         let gain = 1. / self.pairs as f64;
         if test && self.pairs > 1 {
-            let squared = innovation.iter().map(|x| x * x).sum::<f64>();
+            let squared = innovation.0.iter().map(|x| x * x).sum::<f64>();
             result.test(squared * (1. - gain) / (2. * rate * rate));
         }
-        self.mean = from_fn(|i| self.mean[i] + gain * innovation[i]);
+        self.mean = Vector3(from_fn(|i| self.mean.0[i] + gain * innovation.0[i]));
     }
 }

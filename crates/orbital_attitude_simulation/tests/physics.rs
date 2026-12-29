@@ -1,4 +1,6 @@
 use orbital_attitude_simulation::*;
+use orbital_foundation_rotation::Quaternion;
+use orbital_foundation_rotation::Vector3;
 
 const X: [f64; 3] = [1., 0., 0.];
 const Y: [f64; 3] = [0., 1., 0.];
@@ -10,14 +12,14 @@ const MODEL: Model = Model {
     gravity_gradient: false,
     drag: false,
     srp: false,
-    bias_nm: [0.; 3],
+    bias_nm: Vector3::ZERO,
     mu_km3_s2: 398600.4418,
     radius_km: 6378.1363,
 };
 const RUN: Run = Run {
     initial: Initial {
-        attitude: [1., 0., 0., 0.],
-        body_rate_rad_s: [0.; 3],
+        attitude: Quaternion([1., 0., 0., 0.]),
+        body_rate_rad_s: Vector3::ZERO,
         wheel_momentum_nms: &[],
     },
     epoch_s: 0.,
@@ -38,8 +40,8 @@ const RUN: Run = Run {
 };
 fn wheel(axis: [f64; 3]) -> Wheel<'static> {
     Wheel {
-        axis,
-        allocation: axis,
+        axis: Vector3(axis),
+        allocation: Vector3(axis),
         capacity_nms: 0.2,
         rated_nm: 0.04,
         rotor_kg_m2: 0.,
@@ -52,21 +54,21 @@ fn near(a: f64, b: f64) {
 #[test]
 fn torque_free_coning_and_bias_impulse() {
     let mut run = RUN;
-    run.initial.body_rate_rad_s = [0.1, 0., 0.2];
+    run.initial.body_rate_rad_s = Vector3([0.1, 0., 0.2]);
     run.step_s = 0.125;
     run.prepare(&MODEL)
         .unwrap()
         .simulate(|n, d| {
             let w = d.unwrap().body_rate_rad_s;
             let (s, c) = (0.1 * n.epoch_s).sin_cos();
-            near(w[0], 0.1 * c);
-            near(w[1], 0.1 * s);
-            near(w[2], 0.2);
+            near(w.0[0], 0.1 * c);
+            near(w.0[1], 0.1 * s);
+            near(w.0[2], 0.2);
             Ok(())
         })
         .unwrap();
     let model = Model {
-        bias_nm: [0.01, 0., 0.],
+        bias_nm: Vector3([0.01, 0., 0.]),
         ..MODEL
     };
     RUN.prepare(&model)
@@ -74,9 +76,9 @@ fn torque_free_coning_and_bias_impulse() {
         .simulate(|n, d| {
             let d = d.unwrap();
             let l = 0.01 * n.epoch_s;
-            near(d.impulse_inertial_nms[0], l);
-            near(d.momentum_inertial_nms[0], l);
-            near(d.body_rate_rad_s[0], l / 2.);
+            near(d.impulse_inertial_nms.0[0], l);
+            near(d.momentum_inertial_nms.0[0], l);
+            near(d.body_rate_rad_s.0[0], l / 2.);
             Ok(())
         })
         .unwrap();
@@ -126,8 +128,8 @@ fn principal_axis_holds() {
             .unwrap()
             .simulate(|n, d| {
                 let d = d.unwrap();
-                near(2. * n.attitude[1].atan2(n.attitude[0]), theta);
-                near(d.body_rate_rad_s[0], rate);
+                near(2. * n.attitude.0[1].atan2(n.attitude.0[0]), theta);
+                near(d.body_rate_rad_s.0[0], rate);
                 near(d.wheel_momentum_nms[0], h);
                 let dt = (run.duration_s - n.epoch_s).min(1.);
                 if dt > 0. {
@@ -138,7 +140,7 @@ fn principal_axis_holds() {
                     };
                 }
                 near(d.applied_wheel_nm[0], u);
-                near(d.reaction_nm[0], -u);
+                near(d.reaction_nm.0[0], -u);
                 theta += rate * dt - u * dt * dt / 4.;
                 rate -= u * dt / 2.;
                 h += u * dt;
@@ -158,8 +160,8 @@ fn environmental_moments_and_unaligned_tape() {
     // r lies halfway between X and Z. A stationary vehicle sees the
     // co-rotating atmosphere along +Y. Sunlight arrives from +X.
     let plates = [X, [0., -1., 0.]].map(|normal_b| Plate {
-        normal_b,
-        cop_b_m: Z,
+        normal_b: Vector3(normal_b),
+        cop_b_m: Vector3(Z),
         area_m2: 1.,
         cd: 2.,
         rho_spec: 0.,
@@ -204,10 +206,10 @@ fn environmental_moments_and_unaligned_tape() {
         .simulate(|n, d| {
             if n.epoch_s == 0. {
                 let [g, drag, sun, _] = d.unwrap().disturbances_nm;
-                near(g[1], -1.5 * model.mu_km3_s2 / 50e6_f64.powf(1.5));
+                near(g.0[1], -1.5 * model.mu_km3_s2 / 50e6_f64.powf(1.5));
                 // The face normal must point into the wind for drag.
-                near(drag[0], -1e-12 * (7.292115e-5_f64 * 5e6).powi(2));
-                near(sun[1], -1361. / 299792458.);
+                near(drag.0[0], -1e-12 * (7.292115e-5_f64 * 5e6).powi(2));
+                near(sun.0[1], -1361. / 299792458.);
             }
             Ok(())
         })
@@ -268,7 +270,7 @@ fn invalid_models_and_grids() {
         },
         Run {
             initial: Initial {
-                attitude: [0.; 4],
+                attitude: Quaternion([0.; 4]),
                 ..RUN.initial
             },
             ..RUN
@@ -308,7 +310,7 @@ fn invalid_models_and_grids() {
             ..MODEL
         },
         Model {
-            bias_nm: [f64::NAN; 3],
+            bias_nm: Vector3([f64::NAN; 3]),
             ..MODEL
         },
         Model {
@@ -319,15 +321,15 @@ fn invalid_models_and_grids() {
         assert!(RUN.prepare(&bad).is_err());
     }
     let mut plate = Plate {
-        normal_b: X,
-        cop_b_m: Y,
+        normal_b: Vector3(X),
+        cop_b_m: Vector3(Y),
         area_m2: 1.,
         cd: 2.,
         rho_spec: 0.9,
         rho_diff: 0.2,
     };
     for normal in [X, [2., 0., 0.]] {
-        plate.normal_b = normal;
+        plate.normal_b = Vector3(normal);
         assert!(RUN
             .prepare(&Model {
                 plates: &[plate],
@@ -409,7 +411,7 @@ fn invalid_control_and_late_failure() {
 #[test]
 fn exhausted_budgets_and_ambiguous_motion() {
     let mut run = RUN;
-    run.initial.body_rate_rad_s = [4., 0., 0.];
+    run.initial.body_rate_rad_s = Vector3([4., 0., 0.]);
     let fail = |r: Run| {
         r.prepare(&MODEL)
             .unwrap()
@@ -423,7 +425,7 @@ fn exhausted_budgets_and_ambiguous_motion() {
     run.solver.max_step_s = 1.;
     run.solver.max_steps = 100;
     assert_eq!(fail(run), Error::StepUnderflow);
-    run.initial.body_rate_rad_s = [f64::MAX, 0., 0.];
+    run.initial.body_rate_rad_s = Vector3([f64::MAX, 0., 0.]);
     assert_eq!(fail(run), Error::NumericalRange);
     assert_eq!(
         RUN.prepare(&MODEL)

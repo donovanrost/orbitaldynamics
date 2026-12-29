@@ -1,5 +1,7 @@
 //! Offline simulator and scorer. Replay consumes only the recorded inbox.
 use super::*;
+use orbital_foundation_rotation::Quaternion;
+use orbital_foundation_rotation::Vector3;
 use shadow::Outcome;
 const DELTA: f64 = 1e-4;
 const CAP: f64 = 0.2;
@@ -33,9 +35,9 @@ fn inverse([a, b, c, d]: [f64; 4]) -> [f64; 4] {
 }
 fn momentum(p: Plant) -> [f64; 3] {
     let [x, y, z, w] = p.h;
-    let [a, b, c] = p.rate;
+    let [a, b, c] = p.rate.0;
     let h = [0., 5. * a + x, 5. * b + y, 5. * c + z + w];
-    product(product(p.q, h), inverse(p.q))[1..]
+    product(product(p.q.0, h), inverse(p.q.0))[1..]
         .try_into()
         .unwrap()
 }
@@ -53,8 +55,8 @@ impl Load {
             _ => unreachable!(),
         };
         Plant {
-            q: [c, s / 3., 2. * s / 3., -2. * s / 3.],
-            rate: [0.; 3],
+            q: Quaternion([c, s / 3., 2. * s / 3., -2. * s / 3.]),
+            rate: Vector3::ZERO,
             h: [CAP * self.1 as f64 / 100., 0., 0., 0.],
         }
     }
@@ -70,7 +72,7 @@ use detection::Detection;
 
 pub(super) fn physics(p: Plant, h0: [f64; 3]) -> f64 {
     assert!(p.h.iter().all(|x| x.abs() <= CAP));
-    assert!((p.q.iter().map(|x| x * x).sum::<f64>() - 1.).abs() <= 1e-12);
+    assert!((p.q.0.iter().map(|x| x * x).sum::<f64>() - 1.).abs() <= 1e-12);
     let drift = momentum(p)
         .into_iter()
         .zip(h0)
@@ -137,16 +139,22 @@ fn simulate(
             score.approach = k.checked_sub(1);
         }
         trial.perturb(k, &mut p, &mut h0);
-        let error = angle(p.q);
+        let error = angle(p.q.0);
         if error > 0.05 {
             score.settle = k + 1;
         }
         let mut half = || pose.draw(20e-6_f64.to_radians() / 2.);
         let estimate = control::Estimate {
-            attitude: product(p.q, unit([1., half(), half(), half()], f64::sqrt)),
-            body_rate: p.rate.map(|x| x + rate.draw(1e-7)),
+            attitude: Quaternion(product(
+                p.q.0,
+                Quaternion([1., half(), half(), half()])
+                    .normalize_with(f64::sqrt)
+                    .0
+                    .0,
+            )),
+            body_rate: Vector3(p.rate.0.map(|x| x + rate.draw(1e-7))),
         };
-        assert!(angle(product(inverse(p.q), estimate.attitude)) <= 50e-6);
+        assert!(angle(product(inverse(p.q.0), estimate.attitude.0)) <= 50e-6);
         let mut t = tick(
             k,
             estimate,
@@ -222,12 +230,17 @@ fn simulate(
                     drive.impulse[i] += motor[i] * dt;
                 }
             }
-            peak_torque = peak_torque.max(norm(r));
-            work += dt * r.into_iter().zip(old.rate).map(|(x, y)| x * y).sum::<f64>();
+            peak_torque = peak_torque.max(norm(r.0));
+            work += dt
+                * r.0
+                    .into_iter()
+                    .zip(old.rate.0)
+                    .map(|(x, y)| x * y)
+                    .sum::<f64>();
         });
         if let Some(bound) = &mut envelope {
             // Independent continuous truth bound from the actual stop-split segments.
-            let v = norm(old.rate).to_degrees() * 1e6;
+            let v = norm(old.rate.0).to_degrees() * 1e6;
             let a = (peak_torque / 5.).to_degrees() * 1e6;
             let peak = error * 1e6 + v + a / 2.;
             assert!(error * 1e6 <= bound.angle as f64 && v <= bound.speed as f64);
@@ -494,7 +507,7 @@ fn loss_is_not_a_limit_and_knowledge_is_not_tracking() {
         let tape = Tape::decode(&r.input, Case::Nominal).unwrap();
         // Independent angle from the recorded estimate and the identity reference.
         let angle = 2.
-            * tape.ticks[360].estimate.attitude[0]
+            * tape.ticks[360].estimate.attitude.0[0]
                 .abs()
                 .acos()
                 .to_degrees();

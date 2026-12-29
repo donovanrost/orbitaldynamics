@@ -1,5 +1,6 @@
 use super::evaluator::*;
-use control::{Quaternion, Reference, ReferenceRow};
+use control::{Reference, ReferenceRow};
+type Quaternion = [f64; 4];
 use tag::{Quality, Scenario, Source, TagV1};
 
 pub const SECOND: u64 = 1_000_000_000;

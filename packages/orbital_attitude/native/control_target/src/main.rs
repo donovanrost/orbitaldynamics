@@ -2,6 +2,7 @@
 #![no_main]
 #![deny(unsafe_code)]
 
+use orbital_foundation_rotation::{Quaternion, Vector3};
 #[allow(dead_code)]
 #[path = "../../../../../crates/orbital_attitude_control/tests/closed_loop/policy.rs"]
 mod policy;
@@ -43,8 +44,8 @@ use runtime::tick;
 
 #[derive(Default, Clone, Copy)]
 struct Output {
-    body: Vector,
-    reaction: Vector,
+    body: Vector3,
+    reaction: Vector3,
     requested: [f64; 8],
     limited: [f64; 8],
     clips: [Clips; 8],
@@ -124,8 +125,8 @@ fn ground(m: &mut Meter, t: &mut Tape, case: &Case, id: u32) {
     for row in 0..case.rows {
         let [elapsed_s, hold_s] = t.vector();
         let estimate = Estimate {
-            attitude: t.vector(),
-            body_rate: t.vector(),
+            attitude: Quaternion(t.vector()),
+            body_rate: Vector3(t.vector()),
         };
         let mut feedback = [0.; 8];
         let h = prefix(&mut feedback, n);

@@ -1,5 +1,6 @@
 //! Paired scorer. Nothing here is passed back to the estimator.
 use super::*;
+use orbital_foundation_rotation::Vector3;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Check {
@@ -13,8 +14,8 @@ impl Check {
     pub(super) fn monitor(self, cfg: &Config) -> Option<Monitor> {
         match self {
             Baseline => None,
-            Momentum => Some(Monitor::wheels(cfg, [1.; 3])),
-            Stress => Some(Monitor::wheels(cfg, [1.05, 0.95, 1.05])),
+            Momentum => Some(Monitor::wheels(cfg, Vector3([1.; 3]))),
+            Stress => Some(Monitor::wheels(cfg, Vector3([1.05, 0.95, 1.05]))),
             Dual => Some(Monitor::default()),
         }
     }
@@ -77,15 +78,21 @@ impl Record {
             o.nis.map_or(u64::MAX, f64::to_bits),
         ]);
         self.trace.extend(
-            s.q.into_iter()
-                .chain(s.bias)
+            s.q.0
+                .into_iter()
+                .chain(s.bias.0)
                 .chain(s.p.into_iter().flatten())
                 .map(f64::to_bits),
         );
     }
     pub(super) fn tick(&mut self, p: Plant, row: Row) {
-        self.trace
-            .extend(p.q.into_iter().chain(p.rate).chain(p.h).map(f64::to_bits));
+        self.trace.extend(
+            p.q.0
+                .into_iter()
+                .chain(p.rate.0)
+                .chain(p.h)
+                .map(f64::to_bits),
+        );
         self.trace.extend(crate::replay::words(&row));
         if row.input.hold > 0 {
             let active = row.decision.mode == Mode::Active;

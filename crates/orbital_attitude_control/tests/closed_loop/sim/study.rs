@@ -1,6 +1,7 @@
 //! Paired outage study. Only the scorer sees the trajectory.
 use super::{stats::*, *};
 use crate::replay;
+use orbital_foundation_rotation::{Quaternion, Vector3};
 use Policy::{Body, Reuse, Spatial};
 
 const POLICIES: [Policy; 3] = [Reuse, Body, Spatial];
@@ -8,32 +9,32 @@ const SETTLED: usize = 120;
 
 #[test]
 fn prediction_bounds() {
-    let q = rotation([1., 0., 0.], 1.2);
+    let q = rotation(Vector3([1., 0., 0.]), 1.2);
     let mut worst = 0_f64;
     for policy in [Body, Spatial] {
         for sign in [-1., 1.] {
             for i in 0..=1000 {
                 let angle = i as f64 / 10000.;
                 let mut e = Estimate {
-                    attitude: q.map(|v| sign * v),
-                    body_rate: [0., 2. * angle, 0.],
+                    attitude: Quaternion(q.0.map(|v| sign * v)),
+                    body_rate: Vector3([0., 2. * angle, 0.]),
                 };
                 let mut r = Motion::Constant(0.).at(0);
                 r.rate = e.body_rate;
-                let delta = rotation([0., 1., 0.], angle);
+                let delta = rotation(Vector3([0., 1., 0.]), angle);
                 let expected = if policy == Body {
-                    r.rate = [0.; 3];
+                    r.rate = Vector3::ZERO;
                     product(e.attitude, delta)
                 } else {
-                    e.body_rate = [0.; 3];
+                    e.body_rate = Vector3::ZERO;
                     product(delta, e.attitude)
                 };
                 let got = policy.predict(&e, &r, 0.5).unwrap();
                 assert_eq!(got.body_rate, e.body_rate);
-                for (x, y) in got.attitude.into_iter().zip(expected) {
+                for (x, y) in got.attitude.0.into_iter().zip(expected.0) {
                     assert!((x - y).abs() < 2e-15);
                 }
-                worst = worst.max((got.attitude.iter().map(|v| v * v).sum::<f64>() - 1.).abs());
+                worst = worst.max((got.attitude.0.iter().map(|v| v * v).sum::<f64>() - 1.).abs());
             }
         }
     }
@@ -56,10 +57,10 @@ fn prediction_bounds() {
     let target = input.reference.as_mut().unwrap();
     target.sample = T / 2;
     target.arrival = T / 2;
-    for (attitude, cause) in [(q, PREDICTION), ([0.; 4], BAD_ESTIMATE)] {
+    for (attitude, cause) in [(q, PREDICTION), (Quaternion([0.; 4]), BAD_ESTIMATE)] {
         let e = &mut input.estimate.as_mut().unwrap().value;
         e.attitude = attitude;
-        e.body_rate = [0., 0.201, 0.];
+        e.body_rate = Vector3([0., 0.201, 0.]);
         let mut cmd = rows[0].command;
         let d = Caller::default()
             .tick_with(
@@ -134,13 +135,17 @@ fn measure(s: Scenario, score: &Score, rows: &[Row]) -> Metrics {
     assert_eq!(age / T, (delay + gap).min((s.window / T) as usize) as u64);
     // Also sample the matched tick in uninterrupted tracking.
     let (q, w, _) = score.trajectory[first];
-    let [a, b, c, d] = q;
-    let body = |[x, y, z]: Vector| {
-        let [_, i, j, k] = product(product([a, -b, -c, -d], [0., x, y, z]), q);
+    let [a, b, c, d] = q.0;
+    let body = |Vector3([x, y, z]): Vector3| {
+        let [_, i, j, k] = product(
+            product(Quaternion([a, -b, -c, -d]), Quaternion([0., x, y, z])),
+            q,
+        )
+        .0;
         [i, j, k]
     };
     let [i, j, k] = body(s.motion.at(first as u64 * T).rate);
-    let delta = [w[0] - i, w[1] - j, w[2] - k];
+    let delta = [w.0[0] - i, w.0[1] - j, w.0[2] - k];
     let coast = (first < end).then(|| {
         let resume = end + 1 - SETTLED;
         let peak = |slice: &[f64]| slice.iter().copied().fold(0., f64::max);
@@ -296,7 +301,7 @@ fn cell(cfg: &Config, label: &str, w: u64, gap: usize) {
                 let (sin, cos) = directions.draw(std::f64::consts::PI).sin_cos();
                 let radius = (1. - z * z).sqrt();
                 let magnitude = if label == "small" { 1e-5 } else { 3e-5 };
-                s.offset = [radius * cos, radius * sin, z].map(|v| v * magnitude);
+                s.offset = Vector3([radius * cos, radius * sin, z].map(|v| v * magnitude));
             }
             "hold" => s.motion = Motion::Constant(0.),
             "fast" => s.motion = Motion::Constant(3e-3),

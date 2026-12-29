@@ -1,6 +1,10 @@
 //! Score the previous physical hold only after the replay caller has responded.
 use super::*;
 use monitor::Indications;
+#[cfg(test)]
+use orbital_foundation_rotation::Quaternion;
+#[cfg(test)]
+use orbital_foundation_rotation::Vector3;
 
 #[derive(Default, Debug, PartialEq)]
 pub(super) struct Test {
@@ -170,8 +174,8 @@ fn episode_credit_requires_same_wheel_and_timely_cut() {
         let t = tick(
             k + 1,
             control::Estimate {
-                attitude: [1., 0., 0., 0.],
-                body_rate: [0.; 3],
+                attitude: Quaternion([1., 0., 0., 0.]),
+                body_rate: Vector3::ZERO,
             },
             [0.; 4],
         );

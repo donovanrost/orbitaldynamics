@@ -1,4 +1,5 @@
 //! Acquisition at true wheel stops. Keep measurements separate from the adapter.
+use orbital_foundation_rotation::Vector3;
 mod metrics;
 mod timing;
 use super::{stats::*, *};
@@ -53,17 +54,17 @@ fn configure(wheels: &mut [Wheel], factor: Factor) {
         // W = [I v], (W Wᵀ)⁻¹ = I − vvᵀ/2.
         for (i, w) in wheels.iter_mut().enumerate() {
             if i == 3 {
-                w.axis = [1. / 3_f64.sqrt(); 3];
-                w.allocation = w.axis.map(|x| x / 2.);
+                w.axis = Vector3([1. / 3_f64.sqrt(); 3]);
+                w.allocation = Vector3(w.axis.0.map(|x| x / 2.));
             } else {
-                w.axis = [0.; 3];
-                w.axis[i] = 1.;
-                w.allocation = w.axis.map(|x| x - 1. / 6.);
+                w.axis = Vector3::ZERO;
+                w.axis.0[i] = 1.;
+                w.allocation = Vector3(w.axis.0.map(|x| x - 1. / 6.));
             }
         }
         for i in 0..3 {
             for j in 0..3 {
-                let product: f64 = wheels.iter().map(|w| w.axis[i] * w.allocation[j]).sum();
+                let product: f64 = wheels.iter().map(|w| w.axis.0[i] * w.allocation.0[j]).sum();
                 assert!((product - f64::from(i == j)).abs() < 1e-14);
             }
         }
@@ -84,7 +85,7 @@ fn acquisition(
             let z = axis.draw(1.);
             let (sin, cos) = axis.draw(std::f64::consts::PI).sin_cos();
             let r = (1. - z * z).sqrt();
-            plant.q = rotation([r * cos, r * sin, z], s.angle.to_radians());
+            plant.q = rotation(Vector3([r * cos, r * sin, z]), s.angle.to_radians());
         }
         Factor::Zero => plant.h = [0.; N],
         Factor::Biased => plant.h = plant.h.map(|h| 4. * h),

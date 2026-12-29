@@ -1,6 +1,7 @@
 //! Independent differentiated two-vector frame for host scoring only.
 use super::oracle::{norm, rotate};
-use control::{Reference, Vector as V};
+use control::Reference;
+type V = [f64; 3];
 use nav::State;
 pub fn add(a: V, b: V) -> V {
     std::array::from_fn(|i| a[i] + b[i])
@@ -84,5 +85,5 @@ pub fn rotation(actual: [V; 3], expected: [V; 3]) -> V {
 
 pub fn axes(reference: Reference) -> [V; 3] {
     // Undo the payload convention [T,-N,-R].
-    [[0., 0., -1.], [1., 0., 0.], [0., -1., 0.]].map(|e| rotate(reference.attitude, e))
+    [[0., 0., -1.], [1., 0., 0.], [0., -1., 0.]].map(|e| rotate(reference.attitude.0, e))
 }

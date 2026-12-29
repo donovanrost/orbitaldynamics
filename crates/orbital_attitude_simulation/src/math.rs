@@ -1,50 +1,23 @@
-pub use orbital_trajectory::{dot, V};
-pub type Q = [f64; 4];
-pub type M = [V; 3];
-pub const ZERO: V = [0.; 3];
+pub(crate) use orbital_foundation_rotation::{Quaternion as Q, Vector3 as V};
+pub const ZERO: V = V::ZERO;
+pub fn norm(a: V) -> f64 {
+    a.dot(a).sqrt()
+}
+pub type M = [[f64; 3]; 3];
 pub fn vec3(a: &[f64]) -> V {
-    [a[0], a[1], a[2]]
+    V([a[0], a[1], a[2]])
 }
 pub fn q4(a: &[f64]) -> Q {
-    [a[0], a[1], a[2], a[3]]
-}
-pub fn add(a: V, b: V) -> V {
-    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
-}
-pub fn sub(a: V, b: V) -> V {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-pub fn mul(a: V, x: f64) -> V {
-    a.map(|e| e * x)
-}
-pub fn cross([a, b, c]: V, [x, y, z]: V) -> V {
-    [b * z - c * y, c * x - a * z, a * y - b * x]
-}
-pub fn norm(a: V) -> f64 {
-    dot(a, a).sqrt()
+    Q([a[0], a[1], a[2], a[3]])
 }
 pub fn mv(m: M, a: V) -> V {
-    m.map(|r| dot(r, a))
+    V(m.map(|r| V(r).dot(a)))
 }
-pub fn conj([a, b, c, d]: Q) -> Q {
-    [a, -b, -c, -d]
-}
-pub fn product([a, b, c, d]: Q, [w, x, y, z]: Q) -> Q {
-    [
-        a * w - b * x - c * y - d * z,
-        a * x + b * w + c * z - d * y,
-        a * y - b * z + c * w + d * x,
-        a * z + b * y - c * x + d * w,
-    ]
-}
-pub fn unit(q: Q) -> (Q, f64) {
-    let n = q.iter().map(|x| x * x).sum::<f64>().sqrt();
-    (q.map(|x| x / n), (n - 1.).abs())
-}
-pub fn rotate([w, x, y, z]: Q, a: V) -> V {
-    let u = [x, y, z];
-    let c = cross(u, a);
-    add(a, mul(add(mul(c, w), cross(u, c)), 2.))
+
+// Initial samples are checked by the plan. Projected stages retain IEEE
+// exceptions until the existing geometry, solver and output checks.
+pub fn rotate(Q([w, x, y, z]): Q, v: V) -> V {
+    v + V([x, y, z]).rotation_term(w, v)
 }
 
 #[cfg(test)]
@@ -55,13 +28,15 @@ mod rotations;
 #[test]
 fn rotation_contract() {
     use rotations::{algebra, group, image, real};
-    algebra(product, |q| unit(q).0);
+    let product = |a, b| Q(a).product(Q(b)).0;
+    let rotate = |q, v| rotate(Q(q), V(v)).0;
+    algebra(product, |q| Q(q).normalize_with(f64::sqrt).0 .0);
     let v = [1., 2., 3.];
     for a in group() {
         let q = real(a);
         assert_eq!(rotate(q, v), image(a));
         assert_eq!(rotate(q.map(|x| -x), v), image(a));
-        assert_eq!(rotate(conj(q), rotate(q, v)), v);
+        assert_eq!(rotate(Q(q).conjugate().0, rotate(q, v)), v);
         for b in group() {
             assert_eq!(
                 rotate(product(q, real(b)), v),

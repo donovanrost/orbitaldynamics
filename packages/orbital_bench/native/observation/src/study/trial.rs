@@ -42,11 +42,11 @@ impl Trial {
     pub fn perturb(self, k: usize, p: &mut Plant, h0: &mut [f64; 3]) {
         if self.kick != 0. && k == self.at {
             let dh = self.kick * CAP * (1. - 0.955565);
-            let shift = product(product(p.q, [0., dh, 0., 0.]), inverse(p.q));
+            let shift = product(product(p.q.0, [0., dh, 0., 0.]), inverse(p.q.0));
             for i in 0..3 {
                 h0[i] += shift[i + 1];
             }
-            p.rate[0] += dh / 5.;
+            p.rate.0[0] += dh / 5.;
         }
     }
     pub fn deliver(self, k: usize, t: &mut Tick, history: &[(Feedback, Option<Drive>)]) {

@@ -1,5 +1,7 @@
 use monitor::{Drive, Precision};
 use orbital_bench_observation::*;
+use orbital_foundation_rotation::Quaternion;
+use orbital_foundation_rotation::Vector3;
 use std::io::{self, ErrorKind::InvalidData, Read};
 use tag::{Gps, Quality, Scenario, ScenarioEpoch, Source, TagV1};
 
@@ -119,8 +121,8 @@ impl Tape {
                 arrival: word(&mut r)?,
                 bound_udeg: word(&mut r)?,
                 estimate: control::Estimate {
-                    attitude: floats(&mut r)?,
-                    body_rate: floats(&mut r)?,
+                    attitude: Quaternion(floats(&mut r)?),
+                    body_rate: Vector3(floats(&mut r)?),
                 },
                 feedback: packet(&mut r)?,
                 missed: match take::<1>(&mut r)?[0] {
@@ -217,7 +219,7 @@ impl Tape {
             }
             Case::Stale => self.ticks[360].attitude.sample = Scenario(359 * SECOND),
             Case::Fix => self.fixes[0].as_mut().unwrap().1[0] += 0.001,
-            Case::Rate => self.ticks[17].estimate.body_rate[2] += 0.0001,
+            Case::Rate => self.ticks[17].estimate.body_rate.0[2] += 0.0001,
         }
     }
 
@@ -273,8 +275,9 @@ pub fn encode(b: &mut Vec<u8>, o: &Output) {
     let c = &o.command;
     for (dst, x) in row[1..113].as_chunks_mut::<8>().0.iter_mut().zip(
         c.body
+            .0
             .iter()
-            .chain(&c.reaction)
+            .chain(&c.reaction.0)
             .chain(&c.requested)
             .chain(&c.limited),
     ) {
@@ -339,7 +342,10 @@ pub struct Sensors {
     pub rows: Vec<Inbox>,
 }
 
-fn sensor<const N: usize>(r: &mut &[u8]) -> io::Result<Option<Message<[f64; N]>>> {
+fn sensor<const N: usize, T>(
+    r: &mut &[u8],
+    wrap: impl FnOnce([f64; N]) -> T,
+) -> io::Result<Option<Message<T>>> {
     let flag = take::<1>(r)?[0];
     if flag == 0 {
         return Ok(None);
@@ -351,7 +357,7 @@ fn sensor<const N: usize>(r: &mut &[u8]) -> io::Result<Option<Message<[f64; N]>>
         valid: flag == 1,
         sample: word(r)?,
         arrival: word(r)?,
-        value: floats(r)?,
+        value: wrap(floats(r)?),
     }))
 }
 fn evidence(r: &mut &[u8]) -> io::Result<verification::Evidence> {
@@ -392,17 +398,17 @@ impl Sensors {
             rows.push(Inbox {
                 packet: Packet {
                     now: k as u64 * SECOND,
-                    mid: sensor(&mut r)?,
-                    end: sensor(&mut r)?,
-                    tracker: sensor(&mut r)?,
+                    mid: sensor(&mut r, Vector3)?,
+                    end: sensor(&mut r, Vector3)?,
+                    tracker: sensor(&mut r, Quaternion)?,
                 },
                 second: Pair {
-                    mid: sensor(&mut r)?,
-                    end: sensor(&mut r)?,
+                    mid: sensor(&mut r, Vector3)?,
+                    end: sensor(&mut r, Vector3)?,
                 },
                 wheel: packet(&mut r)?,
                 camera: if trial.camera.is_some() {
-                    let m = sensor(&mut r)?;
+                    let m = sensor(&mut r, Quaternion)?;
                     if m.as_ref()
                         .is_some_and(|v| !crosscheck::well_formed(v, k as u64 * SECOND))
                     {
@@ -483,8 +489,9 @@ pub fn encode_sample(b: &mut Vec<u8>, s: &Sample) {
         .tick
         .estimate
         .attitude
+        .0
         .into_iter()
-        .chain(s.tick.estimate.body_rate)
+        .chain(s.tick.estimate.body_rate.0)
     {
         b.extend(x.to_le_bytes())
     }
@@ -535,7 +542,13 @@ pub fn moving_row(bytes: &mut Vec<u8>, s: &moving::Sample) {
     match s.reference {
         Ok(r) => {
             bytes.push(0);
-            for x in r.attitude.into_iter().chain(r.rate).chain(r.acceleration) {
+            for x in r
+                .attitude
+                .0
+                .into_iter()
+                .chain(r.rate.0)
+                .chain(r.acceleration.0)
+            {
                 bytes.extend(x.to_le_bytes())
             }
         }

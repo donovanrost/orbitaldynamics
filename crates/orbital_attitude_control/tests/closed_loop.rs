@@ -1,3 +1,4 @@
+use orbital_foundation_rotation::{Quaternion, Vector3};
 #[path = "closed_loop/estimator.rs"]
 mod estimator;
 #[path = "closed_loop/policy.rs"]
@@ -175,16 +176,16 @@ fn faults(k: usize, i: &mut Input) {
         32..=35 => i.estimate.as_mut().unwrap().sample = 31 * T,
         38 => i.estimate.as_mut().unwrap().valid = false,
         40 => i.feedback.as_mut().unwrap().valid = false,
-        43 => i.estimate.as_mut().unwrap().value.body_rate[0] = f64::NAN,
+        43 => i.estimate.as_mut().unwrap().value.body_rate.0[0] = f64::NAN,
         44 => i.estimate = None,
-        47 => i.estimate.as_mut().unwrap().value.attitude = [1.; 4],
+        47 => i.estimate.as_mut().unwrap().value.attitude = Quaternion([1.; 4]),
         50 => i.estimate.as_mut().unwrap().sample = i.now + 1,
         53 => i.feedback.as_mut().unwrap().arrival = i.now + 1,
         56 => i.feedback.as_mut().unwrap().sample = i.now - 2 * T,
         57 => i.feedback.as_mut().unwrap().sample = i.now - T,
         60..=62 => i.reference = None,
         65 => i.feedback.as_mut().unwrap().value[0] = 0.201,
-        68 => i.reference.as_mut().unwrap().value.rate[0] = f64::INFINITY,
+        68 => i.reference.as_mut().unwrap().value.rate.0[0] = f64::INFINITY,
         71 => i.reference.as_mut().unwrap().sample -= 1,
         74 => i.feedback.as_mut().unwrap().value[1] = f64::NAN,
         _ => (),
@@ -239,16 +240,16 @@ fn ideal_and_refined_plant() {
     let (refined, _) = run::<false, true>(&cfg, s, 8);
     for (k, (a, b)) in rows.iter().zip(direct).enumerate() {
         assert_eq!(replay::fields(a), replay::fields(&b), "tick {k}");
-        let bits = |(q, w, h): (Quaternion, Vector, Wheels)| {
+        let bits = |(q, w, h): (Quaternion, Vector3, Wheels)| {
             (
-                q.map(f64::to_bits),
-                w.map(f64::to_bits),
+                q.0.map(f64::to_bits),
+                w.0.map(f64::to_bits),
                 h.map(f64::to_bits),
             )
         };
         assert_eq!(bits(ideal.trajectory[k]), bits(baseline.trajectory[k]));
     }
-    let flatten = |(q, w, h): (Quaternion, Vector, Wheels)| q.into_iter().chain(w).chain(h);
+    let flatten = |(q, w, h): (Quaternion, Vector3, Wheels)| q.0.into_iter().chain(w.0).chain(h);
     for (x, y) in flatten(ideal.endpoint).zip(flatten(refined.endpoint)) {
         assert!((x - y).abs() < 1e-12);
     }
@@ -276,7 +277,7 @@ fn age_boundary_and_atomic_errors() {
         assert_eq!(d.causes, if age == 2 * T { 0 } else { STALE_ESTIMATE });
     }
     let mut simultaneous = rows[1].input;
-    simultaneous.estimate.as_mut().unwrap().value.attitude = [0.; 4];
+    simultaneous.estimate.as_mut().unwrap().value.attitude = Quaternion([0.; 4]);
     simultaneous.feedback.as_mut().unwrap().value[1] = f64::NAN;
     simultaneous.reference = None;
     let d = caller
@@ -285,7 +286,7 @@ fn age_boundary_and_atomic_errors() {
         .unwrap();
     assert_eq!(d.causes, BAD_ESTIMATE | BAD_FEEDBACK | NO_REFERENCE);
     let mut bad = rows[1].input;
-    bad.estimate.as_mut().unwrap().value.body_rate = [f64::MAX; 3];
+    bad.estimate.as_mut().unwrap().value.body_rate = Vector3([f64::MAX; 3]);
     let before = format!("{caller:?} {cmd:?}");
     assert!(matches!(
         caller.tick(&cfg, &bad, &mut cmd, &mut stage),
@@ -466,7 +467,7 @@ fn settled_outage() {
         println!("pre-gap peak {before:.8} coast peak {coast:.8} return after {recovery:?} s");
         if !noisy {
             // Compare coast drift with a constant excess rate along the slew axis.
-            let [x, y, z] = score.trajectory[182].1;
+            let [x, y, z] = score.trajectory[182].1 .0;
             let excess = (2. * x - y + 2. * z) / 3. - 1e-3;
             println!(
                 "clean coast entry {:.8} deg, excess {excess:.8} rad/s, linear drift {:.8} deg",

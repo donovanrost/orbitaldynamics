@@ -17,8 +17,8 @@ enum Failure {
     StepUnderflow,
 }
 type Matrix = (Triple, Triple, Triple);
-fn matrix(m: Matrix) -> [V; 3] {
-    [v(m.0), v(m.1), v(m.2)]
+fn matrix(m: Matrix) -> [[f64; 3]; 3] {
+    [v(m.0).0, v(m.1).0, v(m.2).0]
 }
 #[derive(rustler::NifMap)]
 #[rustler(decode)]
@@ -292,8 +292,8 @@ fn integrate<'a>(
         diagnostics: s.diagnostics,
         mode,
         initial: sim::Initial {
-            attitude: initial[..4].try_into().unwrap(),
-            body_rate_rad_s: initial[4..].try_into().unwrap(),
+            attitude: Q(initial[..4].try_into().unwrap()),
+            body_rate_rad_s: V(initial[4..].try_into().unwrap()),
             wheel_momentum_nms: &momentum,
         },
         orbit: environmental.then_some(sim::Orbit {
@@ -329,21 +329,21 @@ fn integrate<'a>(
     let mut h = Writer(&mut history);
     let outcome = plan.simulate(|node, diagnostics| {
         p.put(&[node.epoch_s])?;
-        p.put(&node.attitude)?;
-        p.put(&node.spatial_rate_deg_s)?;
+        p.put(&node.attitude.0)?;
+        p.put(&node.spatial_rate_deg_s.0)?;
         if let Some(d) = diagnostics {
-            h.put(&d.body_rate_rad_s)?;
+            h.put(&d.body_rate_rad_s.0)?;
             h.put(d.wheel_momentum_nms)?;
             h.put(d.requested_wheel_nm)?;
             h.put(d.applied_wheel_nm)?;
-            h.put(&d.command_nm)?;
-            h.put(&d.reaction_nm)?;
+            h.put(&d.command_nm.0)?;
+            h.put(&d.reaction_nm.0)?;
             for torque in d.disturbances_nm {
-                h.put(&torque)?
+                h.put(&torque.0)?
             }
             h.put(&[d.tracking_error_deg, d.rate_error_deg_s])?;
-            h.put(&d.momentum_inertial_nms)?;
-            h.put(&d.impulse_inertial_nms)?;
+            h.put(&d.momentum_inertial_nms.0)?;
+            h.put(&d.impulse_inertial_nms.0)?;
             h.put(&[d.locked_energy_j, d.norm_defect])?;
         }
         Ok(())

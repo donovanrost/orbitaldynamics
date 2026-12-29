@@ -9,7 +9,7 @@ fn angle(q: [f64; 4]) -> f64 {
     (2. * norm([q[1], q[2], q[3]]).atan2(q[0].abs())).to_degrees() * 1e6
 }
 fn speed(p: Plant) -> f64 {
-    norm(p.rate).to_degrees() * 1e6
+    norm(p.rate.0).to_degrees() * 1e6
 }
 #[derive(Default)]
 pub(super) struct Score {
@@ -68,12 +68,12 @@ fn screen(p: Plant, u: [f64; 4], t: f64, dt: f64, b: [f64; 3], depth: u8) -> [u8
     let limits = [x + w * t + a * t * t / 2., w + a * t, 50000.];
     let acc = norm([u[0], u[1], u[2] + u[3]]).to_degrees() * 1e6 / 5.;
     let v = speed(p);
-    let q = angle(p.q);
+    let q = angle(p.q.0);
     let mut end = p;
     end.advance(&Array, u, dt, 1, f64::sqrt, |_, _, _| {});
     let next = t + dt;
     let far = [x + w * next + a * next * next / 2., w + a * next, 50000.];
-    let qe = angle(end.q);
+    let qe = angle(end.q.0);
     let upper = q + dt * (v + acc * dt / 2.);
     let mut status = from_fn(|i| {
         let (start, finish, max) = if i == 1 {
@@ -124,15 +124,15 @@ impl Score {
                 assert!(!valid);
             }
         }
-        let [a, b, d, e] = p.q;
-        let ake = angle(product([a, -b, -d, -e], s.tick.estimate.attitude));
+        let [a, b, d, e] = p.q.0;
+        let ake = angle(product([a, -b, -d, -e], s.tick.estimate.attitude.0));
         let bound = s.tick.bound_udeg;
         let u = c.applied(k, s.output.command.limited);
         let wheel = s.tick.feedback.unwrap().value;
         assert_eq!(wheel[..2], p.h[..2]);
         assert!((wheel[2] + wheel[3] - p.h[2] - p.h[3]).abs() < 1e-15);
         let rate_error =
-            norm(from_fn(|i| s.tick.estimate.body_rate[i] - p.rate[i])).to_degrees() * 1e6;
+            norm(from_fn(|i| s.tick.estimate.body_rate.0[i] - p.rate.0[i])).to_degrees() * 1e6;
         for (i, ok) in [valid, s.output.mode == Mode::Active]
             .into_iter()
             .enumerate()
@@ -147,7 +147,7 @@ impl Score {
         // The initial total momentum is zero and checked at each sample,
         // so the Euler cross term vanishes. No stops in this experiment.
         assert!(p.h.into_iter().zip(u).all(|(h, cmd)| (h + cmd).abs() < 0.2));
-        let outside = norm(p.rate) > 0.01 || norm([u[0], u[1], u[2] + u[3]]) / 5. > 0.011;
+        let outside = norm(p.rate.0) > 0.01 || norm([u[0], u[1], u[2] + u[3]]) / 5. > 0.011;
         let gap = (c.onset..c.onset + c.loss).contains(&k);
         if valid {
             assert!(s.estimate.bound_udeg <= 15000 && s.tick.now - fused.unwrap() <= 12 * SECOND);
@@ -179,7 +179,7 @@ impl Score {
             self.suppressed += (!valid) as usize;
         }
         if k >= c.onset {
-            self.peak = self.peak.max(angle(p.q));
+            self.peak = self.peak.max(angle(p.q.0));
         }
         if k >= c.onset + c.loss {
             let n = k - (c.onset + c.loss) + 1;
@@ -259,7 +259,7 @@ impl Score {
                     let ratios = &mut self.ratios[i];
                     ratios[0] = ratios[0].max(v / w);
                     ratios[1] = ratios[1].max(v / (w + a * elapsed));
-                    ratios[2] = ratios[2].max(angle(state.q) / (x + 10. * w + 50. * a));
+                    ratios[2] = ratios[2].max(angle(state.q.0) / (x + 10. * w + 50. * a));
                 }
                 if j == 8 {
                     break;

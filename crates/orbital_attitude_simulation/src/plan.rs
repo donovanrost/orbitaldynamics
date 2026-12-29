@@ -130,10 +130,8 @@ impl<'a> Run<'a> {
             return Err(Error::InvalidGrid);
         }
         let initial = self.initial;
-        let norm2 = initial.attitude.iter().map(|x| x * x).sum::<f64>();
-        if !norm2.is_finite()
-            || (norm2 - 1.).abs() > 2e-12
-            || !initial.body_rate_rad_s.iter().all(|x| x.is_finite())
+        if orbital_foundation_rotation::UnitQuaternion::checked(initial.attitude).is_none()
+            || !initial.body_rate_rad_s.0.iter().all(|x| x.is_finite())
         {
             return Err(InvalidInput("initial attitude or body rate"));
         }
@@ -145,15 +143,15 @@ impl<'a> Run<'a> {
         {
             return Err(InvalidInput("initial momentum"));
         }
-        let [a, b, c] = m.inertia_kg_m2;
-        let det = dot(a, cross(b, c));
-        let inverse = [cross(b, c), cross(c, a), cross(a, b)].map(|x| mul(x, 1. / det));
+        let [a, b, c] = m.inertia_kg_m2.map(V);
+        let det = a.dot(b.cross(c));
+        let inverse = [b.cross(c), c.cross(a), a.cross(b)].map(|x| x.scale(1. / det).0);
         if !positive(det) || !inverse.iter().flatten().all(|v| v.is_finite()) {
             return Err(InvalidInput("inverse inertia"));
         }
         if !positive(m.radius_km)
             || !positive(m.mu_km3_s2)
-            || !m.bias_nm.iter().all(|x| x.is_finite())
+            || !m.bias_nm.0.iter().all(|x| x.is_finite())
         {
             return Err(InvalidInput("body constants or bias"));
         }
@@ -166,7 +164,12 @@ impl<'a> Run<'a> {
                 || !(0.0..=1.).contains(&p.rho_diff)
                 || !(0.0..=1.).contains(&p.rho_spec)
                 || p.rho_spec + p.rho_diff > 1.
-                || !p.cop_b_m.iter().chain(&p.normal_b).all(|x| x.is_finite())
+                || !p
+                    .cop_b_m
+                    .0
+                    .iter()
+                    .chain(&p.normal_b.0)
+                    .all(|x| x.is_finite())
                 || (norm(p.normal_b) - 1.).abs() > 1e-10
             {
                 return Err(InvalidInput("plate"));

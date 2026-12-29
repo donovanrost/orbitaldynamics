@@ -45,7 +45,7 @@ pub fn factor<S: Sqrt, const N: usize>(mut a: Matrix<N, N>) -> Option<Matrix<N, 
     }
     Some(a)
 }
-fn solve(l: &Matrix<3, 3>, mut b: Vector) -> Vector {
+fn solve(l: &Matrix<3, 3>, mut b: [f64; 3]) -> [f64; 3] {
     for i in 0..3 {
         for j in 0..i {
             b[i] -= l[i][j] * b[j];
@@ -60,17 +60,9 @@ fn solve(l: &Matrix<3, 3>, mut b: Vector) -> Vector {
     }
     b
 }
-pub fn product([w, x, y, z]: Quaternion, [a, b, c, d]: Quaternion) -> Quaternion {
-    [
-        w * a - x * b - y * c - z * d,
-        w * b + x * a + y * d - z * c,
-        w * c - x * d + y * a + z * b,
-        w * d + x * c - y * b + z * a,
-    ]
-}
 // Alternating series through squared-angle power six, |angle| <= 1/4.
 // The first omitted term is at most (1/4)^14 / 14! before rounding.
-fn inject<S: Sqrt>(q: Quaternion, v: Vector) -> Option<Quaternion> {
+fn inject<S: Sqrt>(q: Quaternion, v: [f64; 3]) -> Option<Quaternion> {
     let u = dot(v, v);
     if !(0. ..=0.0625).contains(&u) {
         return None;
@@ -88,11 +80,13 @@ fn inject<S: Sqrt>(q: Quaternion, v: Vector) -> Option<Quaternion> {
                     + u * (5.382288910934745e-09
                         + u * (-1.2232474797578965e-11 + u * (1.9603324996120133e-14))))));
     let [x, y, z] = v.map(|x| x * scale);
-    let a = product(q, [c, x, y, z]);
-    let n = S::sqrt(dot(a, a));
-    Some(a.map(|x| x / n))
+    Some(
+        q.product(Quaternion([c, x, y, z]))
+            .normalize_with(S::sqrt)
+            .0,
+    )
 }
-fn skew([x, y, z]: Vector) -> Matrix<3, 3> {
+fn skew([x, y, z]: [f64; 3]) -> Matrix<3, 3> {
     [[0., -z, y], [z, 0., -x], [-y, x, 0.]]
 }
 fn id(i: usize, j: usize) -> f64 {
@@ -100,9 +94,9 @@ fn id(i: usize, j: usize) -> f64 {
 }
 
 impl State {
-    pub fn predict<S: Sqrt>(&self, mid: Vector, cfg: Config) -> Option<Self> {
+    pub fn predict<S: Sqrt>(&self, mid: Vector3, cfg: Config) -> Option<Self> {
         // Tick enforces a one-second step, so rate and rotation vector coincide numerically.
-        let v = from_fn(|i| mid[i] - self.bias[i]);
+        let v = (mid - self.bias).0;
         let u = dot(v, v);
         // Rodrigues and the right Jacobian. Series avoid cancellation at rest.
         let q = inject::<S>(self.q, v)?;
@@ -162,8 +156,7 @@ impl State {
         })
     }
     pub(super) fn update<S: Sqrt>(&mut self, q: Quaternion, cfg: Config) -> Option<f64> {
-        let [w, x, y, z] = self.q;
-        let [d, x, y, z] = product([w, -x, -y, -z], q);
+        let [d, x, y, z] = self.q.conjugate().product(q).0;
         let r = [x, y, z].map(|v| if d < 0. { -2. * v } else { 2. * v });
         let mut l = factor::<S, 3>(from_fn(|i| {
             from_fn(|j| self.p[i][j] + id(i, j) * cfg.angle[i] * cfg.angle[i])
@@ -180,7 +173,7 @@ impl State {
         let dx = gain.map(|row| dot(row, r));
         let delta = [dx[0], dx[1], dx[2]];
         self.q = inject::<S>(self.q, delta)?;
-        self.bias = from_fn(|i| self.bias[i] + dx[i + 3]);
+        self.bias = self.bias + Vector3([dx[3], dx[4], dx[5]]);
         // Fold reset G into both Joseph factors: G - (GK)H and GK.
         let k = skew(delta);
         let reset = |i: usize, j: usize| id(i, j) - if i < 3 && j < 3 { 0.5 * k[i][j] } else { 0. };
@@ -230,12 +223,14 @@ mod tests {
     fn rotation_domain() {
         for i in 0..=4096 {
             let t = i as f64 / 16384.;
-            let q = inject::<Host>([1., 0., 0., 0.], [t, 0., 0.]).unwrap();
-            assert!((q[0] - (t / 2.).cos()).abs() < 4e-16 && (q[1] - (t / 2.).sin()).abs() < 2e-16);
+            let q = inject::<Host>(Quaternion([1., 0., 0., 0.]), [t, 0., 0.]).unwrap();
+            assert!(
+                (q.0[0] - (t / 2.).cos()).abs() < 4e-16 && (q.0[1] - (t / 2.).sin()).abs() < 2e-16
+            );
         }
         for x in [0.25_f64.next_up(), f64::NAN, f64::INFINITY] {
             assert!(State::default()
-                .predict::<Host>([x, 0., 0.], Config::default())
+                .predict::<Host>(Vector3([x, 0., 0.]), Config::default())
                 .is_none());
         }
     }

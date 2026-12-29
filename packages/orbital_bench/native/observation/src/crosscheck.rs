@@ -1,13 +1,14 @@
 //! Equal-time comparison on the fixed hold. See attitude_crosscheck.md.
 //! Only the relative rotation is observable. Never correct from the camera.
+use crate::guidance::product;
 use crate::{
     SECOND,
     verification::{inverse, principal, rotation, vector},
 };
 use control::estimator::Message;
-use wheel_plant::product;
+use orbital_foundation_rotation::Quaternion;
 type V = [f64; 3];
-pub type Reading = Message<[f64; 4]>;
+pub type Reading = Message<Quaternion>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Class {
@@ -73,11 +74,11 @@ pub const DELIVERY_NS: u64 = 300_000_000;
 pub fn well_formed(m: &Reading, now: u64) -> bool {
     now.checked_sub(SECOND) == Some(m.sample)
         && m.arrival == m.sample + DELIVERY_NS
-        && rotation(m.value)
+        && rotation(m.value.0)
 }
 
 fn difference(a: &Reading, b: &Reading) -> Option<V> {
-    let v = vector(principal(product(inverse(a.value), b.value)));
+    let v = vector(principal(product(inverse(a.value.0), b.value.0)));
     v.iter().all(|x| x.abs() <= 1024.).then_some(v)
 }
 
@@ -192,7 +193,7 @@ mod tests {
             sample: (k - 1) * SECOND,
             arrival: k * SECOND - 700_000_000,
             valid: true,
-            value: [(1. - x * x).sqrt(), x, 0., 0.],
+            value: Quaternion([(1. - x * x).sqrt(), x, 0., 0.]),
         }
     }
     fn tick(c: &mut Check, k: u64, x: Option<f64>) -> Status {
@@ -217,8 +218,8 @@ mod tests {
         let mut b = reading(45, -1.);
         let v = difference(&a, &b).unwrap();
         let q = [0., 0., 1., 0.];
-        a.value = product(q, a.value);
-        b.value = product(q, b.value).map(|x| -x);
+        a.value = Quaternion(product(q, a.value.0));
+        b.value = Quaternion(product(q, b.value.0).map(|x| -x));
         assert_eq!(difference(&a, &b), Some(v));
     }
     #[test]
@@ -285,7 +286,7 @@ mod tests {
                 ..a
             },
             Reading {
-                value: [0.; 4],
+                value: Quaternion([0.; 4]),
                 ..a
             },
         ] {

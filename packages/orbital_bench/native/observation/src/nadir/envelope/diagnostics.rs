@@ -59,18 +59,21 @@ pub(super) fn challenges(model: Model, truth: &[Truth], c: Cell) {
             if let Some(before) = left {
                 let after = n.reference(k * 60);
                 assert_eq!(
-                    before.attitude.map(f64::to_bits),
-                    after.attitude.map(f64::to_bits)
+                    before.attitude.0.map(f64::to_bits),
+                    after.attitude.0.map(f64::to_bits)
                 );
                 if model.cache.is_baseline() {
-                    assert_eq!(before.rate.map(f64::to_bits), after.rate.map(f64::to_bits));
                     assert_eq!(
-                        before.acceleration.map(f64::to_bits),
-                        after.acceleration.map(f64::to_bits)
+                        before.rate.0.map(f64::to_bits),
+                        after.rate.0.map(f64::to_bits)
+                    );
+                    assert_eq!(
+                        before.acceleration.0.map(f64::to_bits),
+                        after.acceleration.0.map(f64::to_bits)
                     );
                 }
-                assert!(difference(before.rate, after.rate) * MICRO <= 0.01);
-                assert!(difference(before.acceleration, after.acceleration) * MICRO <= 0.001);
+                assert!(difference(before.rate.0, after.rate.0) * MICRO <= 0.01);
+                assert!(difference(before.acceleration.0, after.acceleration.0) * MICRO <= 0.001);
             }
         }
         assert_eq!(refused, case != 3);

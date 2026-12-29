@@ -1,3 +1,4 @@
+use orbital_foundation_rotation::Vector3;
 mod support;
 use orbital_attitude_control::*;
 use support::*;
@@ -12,7 +13,7 @@ fn exact(at: &str, field: &str, actual: &[f64], expected: &[f64]) {
         );
     }
 }
-fn norm([x, y, z]: Vector) -> f64 {
+fn norm(Vector3([x, y, z]): Vector3) -> f64 {
     (x * x + y * y + z * z).sqrt()
 }
 fn close(at: &str, field: &str, a: f64, b: f64) {
@@ -83,15 +84,15 @@ fn replay(name: &str) -> usize {
         )
         .and_then(|p| p.evaluate(&mut stage))
         .unwrap_or_else(|e| panic!("{at}: {e:?}"));
-        let stored: Vector = std::array::from_fn(|k| {
+        let stored: [f64; 3] = std::array::from_fn(|k| {
             wheels
                 .iter()
                 .zip(&row.feedback)
-                .fold(0., |sum, (w, h)| sum + w.axis[k] * h)
+                .fold(0., |sum, (w, h)| sum + w.axis.0[k] * h)
         });
-        exact(&at, "stored", &obs.stored_nms, &stored);
-        exact(&at, "command", &out.command, &row.command);
-        exact(&at, "reaction", &out.reaction, &row.reaction);
+        exact(&at, "stored", &obs.stored_nms.0, &stored);
+        exact(&at, "command", &out.command.0, &row.command.0);
+        exact(&at, "reaction", &out.reaction.0, &row.reaction.0);
         exact(&at, "requested", &out.requested, &row.requested);
         exact(&at, "limited", &out.limited, &row.limited);
         assert_eq!(obs.tracking.is_some(), reference.is_some(), "{at}");

@@ -4,11 +4,14 @@ use super::{
     oracle::{inverse, rotate},
 };
 use control::*;
+use orbital_foundation_rotation::Vector3;
+type Vector = [f64; 3];
+type Quaternion = [f64; 4];
 
 const fn wheel(axis: Vector, allocation: Vector) -> Wheel<'static> {
     Wheel {
-        axis,
-        allocation,
+        axis: Vector3(axis),
+        allocation: Vector3(allocation),
         capacity_nms: 0.2,
         rated_nm: 0.02,
         rotor_kg_m2: 0.,
@@ -49,11 +52,11 @@ pub fn apply(sample: Sample, feedback: [f64; 4]) -> Result<(Option<Invalid>, [f6
     .unwrap();
     let stand_in = Estimate {
         attitude: reference.attitude,
-        body_rate: rotate(inverse(reference.attitude), reference.rate),
+        body_rate: Vector3(rotate(inverse(reference.attitude.0), reference.rate.0)),
     };
     let held = Held {
-        command_nm: &mut [0.; 3],
-        predicted_reaction_nm: &mut [0.; 3],
+        command_nm: &mut Vector3([0.; 3]),
+        predicted_reaction_nm: &mut Vector3([0.; 3]),
         requested_nm: &mut [0.; 4],
         limited_nm: &mut torque,
         clips: &mut [Clips::default(); 4],
@@ -86,7 +89,13 @@ impl Peaks {
             *peak = peak.max(value.abs());
         }
         for (peak, wheel) in self.wheels.iter_mut().zip(WHEELS) {
-            let value: f64 = wheel.allocation.iter().zip(body).map(|(a, b)| a * b).sum();
+            let value: f64 = wheel
+                .allocation
+                .0
+                .iter()
+                .zip(body)
+                .map(|(a, b)| a * b)
+                .sum();
             *peak = peak.max(value.abs());
         }
     }

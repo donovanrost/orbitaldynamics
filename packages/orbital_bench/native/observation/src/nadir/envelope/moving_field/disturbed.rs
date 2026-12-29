@@ -1,6 +1,8 @@
 //! Offline anisotropic field study. Only measured packets and the declared
 //! vehicle ceiling cross into the replay walk.
 use super::*;
+use orbital_foundation_rotation::Quaternion;
+use orbital_foundation_rotation::Vector3;
 mod check;
 mod environment;
 use check::{Hold, Interval, momentum};
@@ -34,13 +36,13 @@ impl Fault {
     fn jump(self, k: usize, p: &mut Plant, expected: &mut V) -> f64 {
         match self {
             Self::Impulse(start, x) if k == start => {
-                p.rate[0] += x / J[0];
-                *expected = add(*expected, rotate(p.q, [x, 0., 0.]));
+                p.rate.0[0] += x / J[0];
+                *expected = add(*expected, rotate(p.q.0, [x, 0., 0.]));
                 x / J[0]
             }
             Self::Seize if k == 365 => {
                 let w = p.h[1] / J[1];
-                p.rate[1] += w;
+                p.rate.0[1] += w;
                 p.h[1] = 0.;
                 w.abs()
             }
@@ -128,8 +130,8 @@ impl Study<'_> {
         }
         let q = sim.plan().initial_pose();
         let mut p = Plant {
-            q,
-            rate: [0.; 3],
+            q: Quaternion(q),
+            rate: Vector3::ZERO,
             h: check::prior_bias(first, q, bias, radial),
         };
         let mut expected = momentum(p);
@@ -150,8 +152,8 @@ impl Study<'_> {
             let measured = p.h.map(|v| v + errors.draw() * monitor::DELTA);
             t.feedback.as_mut().unwrap().value = measured;
             assert!(
-                angle(p.q, t.estimate.attitude) * MICRO <= 50.
-                    && difference(p.rate, t.estimate.body_rate) * MICRO <= 10.
+                angle(p.q.0, t.estimate.attitude.0) * MICRO <= 50.
+                    && difference(p.rate.0, t.estimate.body_rate.0) * MICRO <= 10.
             );
             let mut mask = 0;
             if let Some((prior, actual, published)) = old {
@@ -279,8 +281,8 @@ impl Study<'_> {
                     contained &= interval.check(stats, 12, &mut witnessed);
                     let acc = hold.acceleration(p);
                     let (cone, radius) = sim.plan().cone();
-                    let clear = difference(rotate(p.q, [0., 0., 1.]), cone) - radius;
-                    safe &= clear > hold.dt * (norm(p.rate) + hold.dt * acc / 2.) + 1. / MICRO;
+                    let clear = difference(rotate(p.q.0, [0., 0., 1.]), cone) - radius;
+                    safe &= clear > hold.dt * (norm(p.rate.0) + hold.dt * acc / 2.) + 1. / MICRO;
                     let growth = acc * MICRO + 10.;
                     ape += hold.dt * (rate + hold.dt * growth / 2.);
                     rate += hold.dt * growth;
@@ -349,7 +351,7 @@ impl Study<'_> {
             (refined.execute, refined.first)
         );
         for (a, b) in base.states.iter().zip(fine.states) {
-            assert!(angle(a.q, b.q) < 1e-7 && difference(a.rate, b.rate) < 1e-8);
+            assert!(angle(a.q.0, b.q.0) < 1e-7 && difference(a.rate.0, b.rate.0) < 1e-8);
             assert!(a.h.iter().zip(b.h).all(|(x, y)| (x - y).abs() < 1e-8));
         }
         assert!(moving_replay(&base.input).unwrap() == base.output);
@@ -558,8 +560,8 @@ fn plant_cost(sky: &[Sky]) {
             let start = Instant::now();
             for _ in 0..100 {
                 let mut p = Plant {
-                    q: [1., 0., 0., 0.],
-                    rate: [0.; 3],
+                    q: Quaternion([1., 0., 0., 0.]),
+                    rate: Vector3::ZERO,
                     h: [0.; 4],
                 };
                 for k in 0..END {
@@ -574,7 +576,7 @@ fn plant_cost(sky: &[Sky]) {
                             8,
                             f64::sqrt,
                             |_, _, _| {},
-                            |t, q, _| load.torque(&sky[k..], t, q),
+                            |t, q, _| Vector3(load.torque(&sky[k..], t, q.0)),
                         )
                     }
                     black_box(&p);

@@ -5,9 +5,9 @@ use crate::{Error, Solver};
 
 pub type State = [f64; 10]; // q, body rate, inertial angular impulse
 pub fn project(y: &mut State) -> f64 {
-    let (q, d) = unit(q4(y));
-    y[..4].copy_from_slice(&q);
-    d
+    let (q, n) = q4(y).normalize_with(f64::sqrt);
+    y[..4].copy_from_slice(&q.0);
+    n
 }
 
 /// Accepted and rejected attempts, derivative calls and maximum pre-projection
@@ -48,7 +48,7 @@ impl Step {
                     + 69997945. / 29380423. * g[i]);
             self.initial[i] + x * (delta + (1. - x) * (left + x * (right + (1. - x) * correction)))
         });
-        let defect = project(&mut y);
+        let defect = (project(&mut y) - 1.).abs();
         (y, defect)
     }
 }
@@ -153,8 +153,8 @@ pub fn advance(
         }
         if err <= 1. {
             stats.accepted += 1;
-            let n = q4(&next).iter().map(|x| x * x).sum::<f64>().sqrt();
-            defect = project(&mut next);
+            let n = project(&mut next);
+            defect = (n - 1.).abs();
             stats.max_norm_defect = stats.max_norm_defect.max(defect);
             // Projection changes only qdot. All physical rotations already used unit q.
             for value in &mut g[..4] {

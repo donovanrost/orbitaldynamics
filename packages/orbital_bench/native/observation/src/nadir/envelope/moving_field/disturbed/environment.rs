@@ -1,14 +1,15 @@
 //! Offline forcing from the same independent arc and force decomposition.
 use super::*;
 use geometry::{cross, dot, sub};
+use orbital_foundation_rotation::Vector3;
 pub(super) const J: V = [4., 5., 6.];
 pub(super) struct Vehicle;
 impl wheel_plant::Geometry for Vehicle {
     fn inertia(&self) -> V {
         J
     }
-    fn axis(&self, i: usize) -> V {
-        from_fn(|k| f64::from(k == i.min(2)))
+    fn axis(&self, i: usize) -> Vector3 {
+        Vector3(from_fn(|k| f64::from(k == i.min(2))))
     }
     fn capacity(&self, _: usize) -> f64 {
         0.2

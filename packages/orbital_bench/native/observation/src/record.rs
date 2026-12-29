@@ -1,6 +1,8 @@
 //! Private closed-loop recorder. No simulator code or truth in the replay executable.
 #![cfg_attr(not(feature = "recording-latency"), forbid(unsafe_code))]
 #![deny(unsafe_code)]
+use orbital_foundation_rotation::Quaternion;
+use orbital_foundation_rotation::Vector3;
 mod experiment;
 #[cfg(feature = "recording-latency")]
 #[allow(unsafe_code)]
@@ -15,7 +17,7 @@ use std::array::from_fn;
 use std::fs;
 use tag::{Gps, Quality, Scenario, ScenarioEpoch, Source, TagV1};
 use tape::*;
-use wheel_plant::{Plant, product, unit};
+use wheel_plant::Plant;
 
 struct Random(u64);
 impl Random {
@@ -153,7 +155,11 @@ fn store(b: &mut Vec<u8>, t: &Tick) {
     b.extend(t.bound_udeg.to_le_bytes());
     doubles(
         b,
-        t.estimate.attitude.into_iter().chain(t.estimate.body_rate),
+        t.estimate
+            .attitude
+            .0
+            .into_iter()
+            .chain(t.estimate.body_rate.0),
     );
     store_packet(b, t.feedback);
     b.push(t.missed as u8);
@@ -258,8 +264,8 @@ impl wheel_plant::Geometry for Array {
     fn inertia(&self) -> [f64; 3] {
         [5.; 3]
     }
-    fn axis(&self, i: usize) -> [f64; 3] {
-        from_fn(|j| f64::from(j == i.min(2)))
+    fn axis(&self, i: usize) -> Vector3 {
+        Vector3(from_fn(|j| f64::from(j == i.min(2))))
     }
     fn capacity(&self, _: usize) -> f64 {
         0.2
@@ -269,8 +275,8 @@ impl wheel_plant::Geometry for Array {
 fn axial(analytic: bool) -> (Recorder, Vec<u8>) {
     let (mut rec, mut truth, mut rng) = Recorder::new(Precision::Like);
     let mut p = Plant {
-        q: small(0.04),
-        rate: [0.; 3],
+        q: Quaternion(small(0.04)),
+        rate: Vector3::ZERO,
         h: [0.; 4],
     };
     let (mut angle, mut rate, mut h) = (0.04_f64, 0., [0.; 4]);
@@ -279,11 +285,11 @@ fn axial(analytic: bool) -> (Recorder, Vec<u8>) {
         let noise = ((rng.uniform() - 0.5) * 60e-6 + 10e-6).to_radians();
         let estimate = control::Estimate {
             attitude: if analytic {
-                small(angle + noise)
+                Quaternion(small(angle + noise))
             } else {
-                product(p.q, small(noise))
+                p.q.product(Quaternion(small(noise)))
             },
-            body_rate: [0., 0., rate + (rng.uniform() - 0.5) * 2e-7],
+            body_rate: Vector3([0., 0., rate + (rng.uniform() - 0.5) * 2e-7]),
         };
         let t = tick(k, estimate, [0., 0., h[2] + 1e-7, h[3] - 1e-7]);
         let out = rec.step(k, &t);
@@ -295,9 +301,9 @@ fn axial(analytic: bool) -> (Recorder, Vec<u8>) {
         let cmd = out.command;
         let [a, b, c, d] = cmd.limited;
         assert!(
-            a.abs() < 1e-15 && b.abs() < 1e-15 && cmd.body[..2].iter().all(|x| x.abs() < 1e-15)
+            a.abs() < 1e-15 && b.abs() < 1e-15 && cmd.body.0[..2].iter().all(|x| x.abs() < 1e-15)
         );
-        for (actual, expected) in cmd.reaction.into_iter().zip([-a, -b, -(c + d)]) {
+        for (actual, expected) in cmd.reaction.0.into_iter().zip([-a, -b, -(c + d)]) {
             assert!((actual - expected).abs() < 1e-15);
         }
         if !analytic {
@@ -307,8 +313,8 @@ fn axial(analytic: bool) -> (Recorder, Vec<u8>) {
             for ((now, old), u) in p.h.into_iter().zip(before).zip(cmd.limited) {
                 assert!((now - old - u).abs() <= 1e-15);
             }
-            angle = axial_angle(p.q);
-            rate = p.rate[2];
+            angle = axial_angle(p.q.0);
+            rate = p.rate.0[2];
             h = p.h;
             continue;
         }
@@ -340,7 +346,7 @@ fn axial_angle([w, _, _, z]: [f64; 4]) -> f64 {
 fn signed_axial_angle() {
     for i in -1024..=1024 {
         let x = i as f64 * 0.021 / 1024.;
-        let q = unit([1., 0., 0., x], f64::sqrt);
+        let q = Quaternion([1., 0., 0., x]).normalize_with(f64::sqrt).0.0;
         assert!((axial_angle(q) - 2. * q[3].atan2(q[0])).abs() <= 2e-17);
     }
 }
@@ -676,15 +682,15 @@ fn independent_channels_and_publication() {
     let mut t = tick(
         0,
         control::Estimate {
-            attitude: [1., 0., 0., 0.],
-            body_rate: [0.; 3],
+            attitude: Quaternion([1., 0., 0., 0.]),
+            body_rate: Vector3::ZERO,
         },
         [0.; 4],
     );
     let (mut rec, _, _) = Recorder::new(Precision::Precise);
     t.rotor = t.feedback;
     t.missed = true;
-    t.estimate.body_rate[0] = 0.01;
+    t.estimate.body_rate.0[0] = 0.01;
     let first = rec.step(0, &t);
     assert_ne!(first.command.limited[0], 0.);
     assert_eq!(first.indications.covered, [0, 0, 15, 0, 0]);
@@ -737,12 +743,12 @@ fn tracking_evidence_is_causal_and_bounded() {
         d.unwrap()
     };
     let original = decision(&tape);
-    tape.ticks[361].estimate.body_rate = [0.1; 3];
-    tape.ticks[360].estimate.attitude = tape.ticks[360].estimate.attitude.map(|x| -x);
-    tape.ticks[360].reference.attitude[0] = -1.;
+    tape.ticks[361].estimate.body_rate = Vector3([0.1; 3]);
+    tape.ticks[360].estimate.attitude = Quaternion(tape.ticks[360].estimate.attitude.0.map(|x| -x));
+    tape.ticks[360].reference.attitude.0[0] = -1.;
     assert_eq!(decision(&tape), original);
     let start = tape.ticks[360];
-    tape.ticks[360].estimate.attitude = [0., 1., 0., 0.];
+    tape.ticks[360].estimate.attitude = Quaternion([0., 1., 0., 0.]);
     assert_eq!(decision(&tape).reasons, 1 << 27);
     for i in 0..4 {
         tape.ticks[360] = start;
@@ -750,7 +756,7 @@ fn tracking_evidence_is_causal_and_bounded() {
         match i {
             0 => t.bound_udeg = 49,
             1 => t.bound_udeg = u64::MAX,
-            2 => t.reference.rate[0] = 1e-8,
+            2 => t.reference.rate.0[0] = 1e-8,
             _ => tape.frames[1][shadow::layout::DURATION..][..8]
                 .copy_from_slice(&(11 * SECOND + 1).to_le_bytes()),
         }
@@ -767,8 +773,8 @@ fn tracking_rejects_nonfinite_estimates_without_control() {
     let clean = tick(
         360,
         control::Estimate {
-            attitude: [1., 0., 0., 0.],
-            body_rate: [0.; 3],
+            attitude: Quaternion([1., 0., 0., 0.]),
+            body_rate: Vector3::ZERO,
         },
         [0.; 4],
     );
@@ -777,9 +783,9 @@ fn tracking_rejects_nonfinite_estimates_without_control() {
         for i in 0..7 {
             let mut t = clean;
             if i < 4 {
-                t.estimate.attitude[i] = value;
+                t.estimate.attitude.0[i] = value;
             } else {
-                t.estimate.body_rate[i - 4] = value;
+                t.estimate.body_rate.0[i - 4] = value;
             }
             assert!(
                 tracking::Envelope::initial::<Host>(&t).is_none(),
@@ -787,4 +793,11 @@ fn tracking_rejects_nonfinite_estimates_without_control() {
             );
         }
     }
+}
+
+fn product(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
+    Quaternion(a).product(Quaternion(b)).0
+}
+fn unit(q: [f64; 4], sqrt: impl FnOnce(f64) -> f64) -> [f64; 4] {
+    Quaternion(q).normalize_with(sqrt).0.0
 }

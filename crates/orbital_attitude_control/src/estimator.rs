@@ -2,7 +2,7 @@
 //! body rates in rad/s and unsigned scenario nanoseconds.
 mod math;
 pub mod monitor;
-use crate::{Estimate, Quaternion, Vector};
+use crate::{Estimate, Quaternion, Vector3};
 use core::array::from_fn;
 use math::{factor, Cov};
 const T: u64 = 1_000_000_000;
@@ -21,13 +21,13 @@ pub struct Message<V> {
 /// and additional allowed gyro sample age in nanoseconds.
 #[derive(Clone, Copy, Debug)]
 pub struct Config {
-    angle: Vector,
+    angle: [f64; 3],
     rate: f64,
     walk: f64,
     latency: u64,
 }
 impl Config {
-    pub fn new(angle: Vector, rate: f64, walk: f64, latency: u64) -> Option<Self> {
+    pub fn new(angle: [f64; 3], rate: f64, walk: f64, latency: u64) -> Option<Self> {
         (angle
             .into_iter()
             .chain([rate])
@@ -61,7 +61,7 @@ const GATE: f64 = 21.107513466160444;
 #[derive(Clone, Copy, Debug)]
 pub struct State {
     pub q: Quaternion,
-    pub bias: Vector,
+    pub bias: Vector3,
     pub p: Cov,
 }
 impl Default for State {
@@ -72,8 +72,8 @@ impl Default for State {
             p[i + 3][i + 3] = BIAS * BIAS;
         }
         Self {
-            q: [1., 0., 0., 0.],
-            bias: [0.; 3],
+            q: Quaternion([1., 0., 0., 0.]),
+            bias: Vector3::ZERO,
             p,
         }
     }
@@ -100,8 +100,8 @@ impl State {
 #[derive(Clone, Copy, Debug)]
 pub struct Packet {
     pub now: u64,
-    pub mid: Option<Message<Vector>>,
-    pub end: Option<Message<Vector>>,
+    pub mid: Option<Message<Vector3>>,
+    pub end: Option<Message<Vector3>>,
     pub tracker: Option<Message<Quaternion>>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -127,7 +127,7 @@ pub struct Output {
 #[derive(Clone, Copy, Default)]
 struct Slot {
     state: State,
-    mid: Vector,
+    mid: Vector3,
 }
 #[derive(Clone)]
 pub struct Filter<S> {
@@ -144,12 +144,12 @@ pub struct Filter<S> {
 fn index(t: u64) -> usize {
     ((t / T) % 3) as usize
 }
-fn reading(m: Option<Message<Vector>>, now: u64, age: u64, latency: u64) -> Option<Vector> {
+fn reading(m: Option<Message<Vector3>>, now: u64, age: u64, latency: u64) -> Option<Vector3> {
     let m = m?;
     (m.valid
         && now.checked_sub(m.sample)?.checked_sub(age)? <= latency
         && m.arrival == now
-        && m.value.iter().all(|v| v.abs() <= 0.05))
+        && m.value.0.iter().all(|v| v.abs() <= 0.05))
     .then_some(m.value)
 }
 impl<S: Sqrt> Default for Filter<S> {
@@ -160,7 +160,7 @@ impl<S: Sqrt> Default for Filter<S> {
 impl<S: Sqrt> Filter<S> {
     pub fn new(cfg: Config) -> Self {
         let mut slots = [Slot::default(); 3];
-        slots[0].state.rebuild([1., 0., 0., 0.], cfg);
+        slots[0].state.rebuild(Quaternion([1., 0., 0., 0.]), cfg);
         Self {
             cfg,
             math: core::marker::PhantomData,
@@ -182,7 +182,7 @@ impl<S: Sqrt> Filter<S> {
     }
     fn broken(&mut self, now: u64, event: Event) -> Output {
         let mut prior = *self.current();
-        prior.rebuild([1., 0., 0., 0.], self.cfg);
+        prior.rebuild(Quaternion([1., 0., 0., 0.]), self.cfg);
         *self = Self::new(self.cfg);
         if event == Event::GyroBreak {
             self.slots[0].state = prior;
@@ -194,7 +194,7 @@ impl<S: Sqrt> Filter<S> {
                 valid: false,
                 value: Estimate {
                     attitude: prior.q,
-                    body_rate: [0.; 3],
+                    body_rate: Vector3::ZERO,
                 },
             },
             event,
@@ -258,7 +258,7 @@ impl<S: Sqrt> Filter<S> {
         let bound = s.bound::<S>();
         if factor::<S, 6>(s.p).is_none()
             || !bound.is_finite()
-            || !s.q.iter().chain(&s.bias).all(|x| x.is_finite())
+            || !s.q.0.iter().chain(&s.bias.0).all(|x| x.is_finite())
         {
             return self.broken(now, Event::Numerical);
         }
@@ -266,7 +266,7 @@ impl<S: Sqrt> Filter<S> {
             self.good >= 2 && bound <= 0.015 && !matches!(event, Event::Malformed | Event::Late);
         let value = Estimate {
             attitude: s.q,
-            body_rate: from_fn(|j| end.unwrap()[j] - s.bias[j]),
+            body_rate: end.unwrap() - s.bias,
         };
         Output {
             message: Message {
@@ -295,13 +295,11 @@ impl<S: Sqrt> Filter<S> {
     fn fuse(&mut self, now: u64, m: Message<Quaternion>, nis: &mut Option<f64>) -> Option<Event> {
         let t = m.sample;
         let mut q = m.value;
-        let defect = (q.iter().map(|x| x * x).sum::<f64>() - 1.).abs();
         if !m.valid
             || !t.is_multiple_of(T)
             || t > m.arrival
             || m.arrival > now
-            || !defect.is_finite()
-            || defect > 2e-12
+            || crate::UnitQuaternion::checked(q).is_none()
         {
             return Some(Event::Malformed);
         }
@@ -313,8 +311,8 @@ impl<S: Sqrt> Filter<S> {
             return Some(Event::Old);
         }
         self.seen = Some(t);
-        if q.iter().find(|&&v| v != 0.).is_some_and(|&v| v < 0.) {
-            q = q.map(|v| -v);
+        if q.leading_negative() {
+            q = Quaternion(q.0.map(|v| -v));
         }
         let mut i = index(t);
         let s = &mut self.slots[i].state;
@@ -367,7 +365,7 @@ fn numerical_fault_invalidates_and_discards_the_prior() {
             sample: 0,
             arrival: 0,
             valid: true,
-            value: [0.; 3],
+            value: Vector3::ZERO,
         }),
         tracker: None,
     });
@@ -395,12 +393,12 @@ fn design_and_rotation_guards() {
         last: Some(0),
         ..Default::default()
     };
-    f.slots[0].state.bias = [0.26, 0., 0.];
+    f.slots[0].state.bias = Vector3([0.26, 0., 0.]);
     let end = Message {
         sample: T,
         arrival: T,
         valid: true,
-        value: [0.; 3],
+        value: Vector3::ZERO,
     };
     let out = f.tick(Packet {
         now: T,
@@ -429,24 +427,24 @@ fn measurement_sign_and_innovation_tie() {
     // injected correction small. With prior i, conj(i) * 1 = -i, even at d=0.
     let cfg = Config::new([1.; 3], RATE, 0., 0).unwrap();
     let prior = State {
-        q: [0., 1., 0., 0.],
+        q: Quaternion([0., 1., 0., 0.]),
         ..State::default()
     };
     for sign in [-1., 1.] {
         let q = [sign, -0., 0., 0.];
         let mut direct = prior;
-        assert!(direct.update::<Host>(q, cfg).unwrap() < GATE);
-        assert!(direct.q[0] * sign > 0.);
+        assert!(direct.update::<Host>(Quaternion(q), cfg).unwrap() < GATE);
+        assert!(direct.q.0[0] * sign > 0.);
         let mut f = Filter::<Host>::new(cfg);
         f.fused = Some(0);
         f.slots[index(T)].state = prior;
         let measurement = Message {
-            value: q,
+            value: Quaternion(q),
             valid: true,
             sample: T,
             arrival: T,
         };
         assert_eq!(f.fuse(T, measurement, &mut None), Some(Event::Accepted));
-        assert!(f.slots[index(T)].state.q[0] > 0.);
+        assert!(f.slots[index(T)].state.q.0[0] > 0.);
     }
 }

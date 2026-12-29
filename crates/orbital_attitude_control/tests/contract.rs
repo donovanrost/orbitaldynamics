@@ -1,3 +1,4 @@
+use orbital_foundation_rotation::{Quaternion, Vector3};
 #[path = "contract/config.rs"]
 mod config;
 #[path = "contract/fixtures.rs"]
@@ -8,12 +9,12 @@ pub const LIMIT: Capacity = Capacity {
     wheels: 4,
     curve_points: 3,
 };
-pub const X: Vector = [1., 0., 0.];
-pub const Y: Vector = [0., 1., 0.];
-pub const Z: Vector = [0., 0., 1.];
+pub const X: Vector3 = Vector3([1., 0., 0.]);
+pub const Y: Vector3 = Vector3([0., 1., 0.]);
+pub const Z: Vector3 = Vector3([0., 0., 1.]);
 pub const BAD: [f64; 3] = [f64::NAN, f64::INFINITY, f64::NEG_INFINITY];
 
-pub fn wheel(axis: Vector) -> Wheel<'static> {
+pub fn wheel(axis: Vector3) -> Wheel<'static> {
     Wheel {
         axis,
         allocation: axis,
@@ -36,13 +37,13 @@ pub fn spec<'a>(wheels: &'a [Wheel<'a>]) -> Spec<'a> {
 }
 
 const REST: Estimate = Estimate {
-    attitude: [1., 0., 0., 0.],
-    body_rate: [0.; 3],
+    attitude: Quaternion([1., 0., 0., 0.]),
+    body_rate: Vector3::ZERO,
 };
 const REFERENCE: Reference = Reference {
     attitude: REST.attitude,
-    rate: [0.; 3],
-    acceleration: [0.; 3],
+    rate: Vector3::ZERO,
+    acceleration: Vector3::ZERO,
 };
 const FULL: Interval = Interval {
     elapsed_s: 0.,
@@ -70,8 +71,8 @@ const VALID: Input = Input {
 
 #[derive(Clone, Copy)]
 struct Storage<const N: usize> {
-    command: Vector,
-    reaction: Vector,
+    command: Vector3,
+    reaction: Vector3,
     requested: [f64; N],
     limited: [f64; N],
     clips: [Clips; N],
@@ -80,8 +81,8 @@ struct Storage<const N: usize> {
 impl<const N: usize> Storage<N> {
     fn seeded() -> Self {
         Self {
-            command: [-0., 2., 3.],
-            reaction: [4., -0., 6.],
+            command: Vector3([-0., 2., 3.]),
+            reaction: Vector3([4., -0., 6.]),
             requested: [-0.; N],
             limited: [0.04; N],
             clips: [Clips {
@@ -106,8 +107,8 @@ impl<const N: usize> Storage<N> {
     }
     fn bits(self) -> impl std::fmt::Debug + PartialEq {
         (
-            self.command.map(f64::to_bits),
-            self.reaction.map(f64::to_bits),
+            self.command.0.map(f64::to_bits),
+            self.reaction.0.map(f64::to_bits),
             self.requested.map(f64::to_bits),
             self.limited.map(f64::to_bits),
             self.clips,
@@ -221,10 +222,10 @@ fn invalid_samples_leave_every_bit_untouched() {
     use TickError as E;
     for x in BAD {
         let mut estimate = REST;
-        estimate.body_rate[2] = x;
+        estimate.body_rate.0[2] = x;
         assert_eq!(sample(Input { estimate, ..VALID }), Err(E::BodyRate));
         let mut r = REFERENCE;
-        r.rate[2] = x;
+        r.rate.0[2] = x;
         let track = |r: &Reference| {
             sample(Input {
                 demand: Demand::Track(r),
@@ -233,7 +234,7 @@ fn invalid_samples_leave_every_bit_untouched() {
         };
         assert_eq!(track(&r), Err(E::ReferenceRate));
         r = REFERENCE;
-        r.acceleration[2] = x;
+        r.acceleration.0[2] = x;
         assert_eq!(track(&r), Err(E::ReferenceAcceleration));
         assert_eq!(
             sample(Input {
@@ -254,7 +255,10 @@ fn invalid_samples_leave_every_bit_untouched() {
         let attitude = [x, 0., 0., 0.];
         assert_eq!(
             sample(Input {
-                estimate: Estimate { attitude, ..REST },
+                estimate: Estimate {
+                    attitude: Quaternion(attitude),
+                    ..REST
+                },
                 ..VALID
             }),
             Err(E::EstimateAttitude)
@@ -262,7 +266,7 @@ fn invalid_samples_leave_every_bit_untouched() {
         assert_eq!(
             sample(Input {
                 demand: Demand::Track(&Reference {
-                    attitude,
+                    attitude: Quaternion(attitude),
                     ..REFERENCE
                 }),
                 ..VALID
@@ -273,7 +277,7 @@ fn invalid_samples_leave_every_bit_untouched() {
     for sign in [-1., 1.] {
         sample(Input {
             estimate: Estimate {
-                attitude: [sign * (1. + 0.9e-12), 0., 0., 0.],
+                attitude: Quaternion([sign * (1. + 0.9e-12), 0., 0., 0.]),
                 ..REST
             },
             ..VALID
@@ -309,20 +313,22 @@ mod rotations;
 
 #[test]
 fn exact_rotations_and_tracking_signs() {
-    use orbital_attitude_wheel_plant as plant;
     use rotations::*;
-    algebra(plant::product, |q| plant::unit(q, f64::sqrt));
+    algebra(
+        |a, b| Quaternion(a).product(Quaternion(b)).0,
+        |q| Quaternion(q).normalize_with(f64::sqrt).0 .0,
+    );
     let wheels = [X, Y, Z].map(wheel);
     let cfg = Config::new(spec(&wheels), LIMIT).unwrap();
     for a in group() {
         for b in group() {
             let estimate = Estimate {
-                attitude: real(a),
+                attitude: Quaternion(real(a)),
                 ..REST
             };
             let reference = Reference {
-                attitude: real(b),
-                rate: [1., 2., 3.],
+                attitude: Quaternion(real(b)),
+                rate: Vector3([1., 2., 3.]),
                 ..REFERENCE
             };
             let mut storage = Storage::<3>::seeded();
@@ -345,12 +351,12 @@ fn exact_rotations_and_tracking_signs() {
             let sign = if negative { -1. } else { 1. };
             assert_eq!((e.negated, e.half_turn), (negative, w == 0.));
             assert_eq!(
-                e.vector.map(f64::to_bits),
+                e.vector.0.map(f64::to_bits),
                 [x, y, z].map(|v| (sign * v).to_bits()),
                 "{a:?} {b:?}"
             );
             assert_eq!(e.abs_scalar.to_bits(), w.abs().to_bits());
-            assert_eq!(e.delta_rate, image(inverse(a)).map(|x| -x));
+            assert_eq!(e.delta_rate, Vector3(image(inverse(a)).map(|x| -x)));
         }
     }
 }
@@ -395,14 +401,14 @@ fn attitude_and_axis_boundaries() {
             x = step(x);
         }
         for (s, valid) in [(x, true), (step(x), false)] {
-            check([s, -0., 0., 0.], valid);
+            check(Quaternion([s, -0., 0., 0.]), valid);
             let wheels = [Wheel {
-                allocation: [0.; 3],
-                ..wheel([s, 0., 0.])
+                allocation: Vector3::ZERO,
+                ..wheel(Vector3([s, 0., 0.]))
             }];
             let cfg = Config::new(spec(&wheels), LIMIT);
             if valid {
-                assert_eq!(cfg.unwrap().spec().wheels[0].axis[0], s);
+                assert_eq!(cfg.unwrap().spec().wheels[0].axis.0[0], s);
             } else {
                 assert!(matches!(cfg, Err(ConfigError::Axis(0))));
             }
@@ -415,7 +421,7 @@ fn attitude_and_axis_boundaries() {
         {
             let mut q = [0.; 4];
             q[i] = x;
-            check(q, false);
+            check(Quaternion(q), false);
         }
     }
 }

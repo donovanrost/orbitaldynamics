@@ -2,6 +2,8 @@
 use super::*;
 use moving::FieldWalk;
 use nav::gravity::Field;
+use orbital_foundation_rotation::Quaternion;
+use orbital_foundation_rotation::Vector3;
 
 const COEFFICIENT_BYTES: usize = 16 * (TERMS + 1);
 const ORIENTATION_BYTES: usize = 8 + 9 * 8;
@@ -91,7 +93,7 @@ fn fixed_cone() {
             }
             let r = sim.plan().reference(&n, k as u64 * SECOND).unwrap();
             min = min.min(difference(
-                rotate(r.attitude, [0., 0., 1.]),
+                rotate(r.attitude.0, [0., 0., 1.]),
                 sim.plan().cone().0,
             ));
         }
@@ -180,9 +182,9 @@ struct Block {
 fn same(a: Result<Reference, Refusal>, b: Result<Reference, Refusal>) {
     let bits = |r: Reference| {
         (
-            r.attitude.map(f64::to_bits),
-            r.rate.map(f64::to_bits),
-            r.acceleration.map(f64::to_bits),
+            r.attitude.0.map(f64::to_bits),
+            r.rate.0.map(f64::to_bits),
+            r.acceleration.0.map(f64::to_bits),
         )
     };
     assert_eq!(a.map(bits), b.map(bits))
@@ -215,8 +217,8 @@ fn closed(
     let first = z[0].unwrap();
     let mut sim = data.walk(c, first, case);
     let mut p = Plant {
-        q: sim.plan().initial_pose(),
-        rate: [0.; 3],
+        q: Quaternion(sim.plan().initial_pose()),
+        rate: Vector3::ZERO,
         h: [0.; 4],
     };
     let mut rng = Random(seed + 10000);
@@ -345,7 +347,7 @@ fn closed(
                     }
                 );
                 if k >= 120 {
-                    let tracking = angle(p.q, r.attitude) * MICRO;
+                    let tracking = angle(p.q.0, r.attitude.0) * MICRO;
                     let i = usize::from(k >= 180);
                     score.peak[i] = score.peak[i].max(tracking);
                     if k >= 180 && tracking >= 45000. {
@@ -357,9 +359,9 @@ fn closed(
                     if let Some((l, row)) = left {
                         let row = row.unwrap();
                         let jumps = [
-                            angle(row.attitude, r.attitude),
-                            difference(row.rate, r.rate),
-                            difference(row.acceleration, r.acceleration),
+                            angle(row.attitude.0, r.attitude.0),
+                            difference(row.rate.0, r.rate.0),
+                            difference(row.acceleration.0, r.acceleration.0),
                         ]
                         .map(|v| v * MICRO);
                         for (m, d) in block.jumps.iter_mut().zip(jumps) {
@@ -392,7 +394,7 @@ fn closed(
                         );
                         score.true_accel = score.true_accel.max(norm(ideal.accel) * MICRO);
                         score.supplied_accel =
-                            score.supplied_accel.max(norm(r.acceleration) * MICRO);
+                            score.supplied_accel.max(norm(r.acceleration.0) * MICRO);
                         assert!(score.true_accel.max(score.supplied_accel) < 10.);
                         let flow = Flow {
                             cache: *n.perturbation(),

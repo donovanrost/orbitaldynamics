@@ -5,6 +5,7 @@ use control::estimator::{
     monitor::{Pair, PairMonitor},
 };
 use crosscheck::{Check, Class, Status};
+use orbital_foundation_rotation::Quaternion;
 
 /// Nominal allocation in estimator_observation.md, rounded up to µdeg.
 pub const ALLOWANCE: u64 = 13077;
@@ -268,7 +269,7 @@ impl<S: nav::Sqrt + mekf::Sqrt> Candidate<S> {
                 }) && (self.pair.is_none() || timely(input.second))
             }) {
                 if let Some(m) = &mut p.tracker {
-                    m.value = wheel_plant::product(m.value, q)
+                    m.value = m.value.product(Quaternion(q))
                 }
             } else {
                 // Break the gyro history so no stale propagation can be reused.

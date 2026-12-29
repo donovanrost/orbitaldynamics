@@ -1,43 +1,30 @@
-pub type Vector = [f64; 3];
-pub type Quaternion = [f64; 4];
+use orbital_foundation_rotation::{Quaternion, Vector3};
 pub type Wheels = [f64; 4];
 
 /// Positive diagonal locked inertia, body axes and positive momentum limits in SI.
 pub trait Geometry {
-    fn inertia(&self) -> Vector;
-    fn axis(&self, i: usize) -> Vector;
+    fn inertia(&self) -> [f64; 3];
+    fn axis(&self, i: usize) -> Vector3;
     fn capacity(&self, i: usize) -> f64;
 }
 
 use core::array::from_fn;
 
-pub fn product([a, b, c, d]: Quaternion, [e, f, g, h]: Quaternion) -> Quaternion {
-    [
-        a * e - b * f - c * g - d * h,
-        a * f + b * e + c * h - d * g,
-        a * g - b * h + c * e + d * f,
-        a * h + b * g - c * f + d * e,
-    ]
-}
-pub fn unit(q: Quaternion, sqrt: impl Fn(f64) -> f64 + Copy) -> Quaternion {
-    let norm = sqrt(q.iter().map(|x| x * x).sum::<f64>());
-    q.map(|x| x / norm)
-}
 #[derive(Clone, Copy, Debug)]
 pub struct Plant {
     pub q: Quaternion,
-    pub rate: Vector,
+    pub rate: Vector3,
     pub h: Wheels,
 }
 
-fn project(cfg: &impl Geometry, values: Wheels) -> Vector {
-    from_fn(|i| {
+fn project(cfg: &impl Geometry, values: Wheels) -> Vector3 {
+    Vector3(from_fn(|i| {
         values
             .into_iter()
             .enumerate()
-            .map(|(k, x)| cfg.axis(k)[i] * x)
+            .map(|(k, x)| cfg.axis(k).0[i] * x)
             .sum()
-    })
+    }))
 }
 
 impl Plant {
@@ -46,34 +33,34 @@ impl Plant {
     fn segment(
         &mut self,
         cfg: &impl Geometry,
-        reaction: Vector,
+        reaction: Vector3,
         dt: f64,
         steps: usize,
         sqrt: impl Fn(f64) -> f64 + Copy,
-        load: impl Fn(f64, Quaternion, Vector) -> Vector,
+        load: impl Fn(f64, Quaternion, Vector3) -> Vector3,
     ) {
         let stored = project(cfg, self.h);
         let j = cfg.inertia();
-        let rhs = |t: f64, (q, w): (Quaternion, Vector)| {
-            let [x, y, z] = w;
-            let h: Vector = from_fn(|i| j[i] * w[i] + (stored[i] - reaction[i] * t));
-            let gyro = [
-                y * h[2] - z * h[1],
-                z * h[0] - x * h[2],
-                x * h[1] - y * h[0],
-            ];
-            let dq = product(q, [0., x, y, z]).map(|v| v * 0.5);
+        let rhs = |t: f64, (q, w): (Quaternion, Vector3)| {
+            let [x, y, z] = w.0;
+            let h: Vector3 = Vector3(from_fn(|i| {
+                j[i] * w.0[i] + (stored.0[i] - reaction.0[i] * t)
+            }));
+            let gyro = w.cross(h);
+            let dq = Quaternion(q.product(Quaternion([0., x, y, z])).0.map(|v| v * 0.5));
             let external = load(t, q, w);
-            let dw: Vector = from_fn(|i| (reaction[i] - gyro[i] + external[i]) / j[i]);
+            let dw: Vector3 = Vector3(from_fn(|i| {
+                (reaction.0[i] - gyro.0[i] + external.0[i]) / j[i]
+            }));
             (dq, dw)
         };
         let step = dt / steps as f64;
         for k in 0..steps {
             let t = k as f64 * step;
-            let advance = |(dq, dw): (Quaternion, Vector), d: f64| {
+            let advance = |(dq, dw): (Quaternion, Vector3), d: f64| {
                 (
-                    from_fn(|i| self.q[i] + d * dq[i]),
-                    from_fn(|i| self.rate[i] + d * dw[i]),
+                    Quaternion(from_fn(|i| self.q.0[i] + d * dq.0[i])),
+                    Vector3(from_fn(|i| self.rate.0[i] + d * dw.0[i])),
                 )
             };
             let a = rhs(t, (self.q, self.rate));
@@ -82,11 +69,15 @@ impl Plant {
             let d = rhs(t + step, advance(c, step));
             let weighted = |a, b, c, d| (a + 2. * (b + c) + d) / 6.;
             let slope = (
-                from_fn(|i| weighted(a.0[i], b.0[i], c.0[i], d.0[i])),
-                from_fn(|i| weighted(a.1[i], b.1[i], c.1[i], d.1[i])),
+                Quaternion(from_fn(|i| {
+                    weighted(a.0.0[i], b.0.0[i], c.0.0[i], d.0.0[i])
+                })),
+                Vector3(from_fn(|i| {
+                    weighted(a.1.0[i], b.1.0[i], c.1.0[i], d.1.0[i])
+                })),
             );
             (self.q, self.rate) = advance(slope, step);
-            self.q = unit(self.q, sqrt);
+            self.q = self.q.normalize_with(sqrt).0;
         }
     }
 
@@ -99,9 +90,11 @@ impl Plant {
         duration: f64,
         steps: usize,
         sqrt: impl Fn(f64) -> f64 + Copy,
-        observe: impl FnMut(Wheels, Vector, f64),
+        observe: impl FnMut(Wheels, Vector3, f64),
     ) {
-        self.loaded(cfg, u, duration, steps, sqrt, observe, |_, _, _| [0.; 3])
+        self.loaded(cfg, u, duration, steps, sqrt, observe, |_, _, _| {
+            Vector3::ZERO
+        })
     }
 
     /// As in advance, with external body torque in N m at each RK stage.
@@ -115,8 +108,8 @@ impl Plant {
         mut remaining: f64,
         steps: usize,
         sqrt: impl Fn(f64) -> f64 + Copy,
-        mut observe: impl FnMut(Wheels, Vector, f64),
-        load: impl Fn(f64, Quaternion, Vector) -> Vector,
+        mut observe: impl FnMut(Wheels, Vector3, f64),
+        load: impl Fn(f64, Quaternion, Vector3) -> Vector3,
     ) {
         let mut elapsed = 0.;
         assert!(steps > 0);
@@ -131,7 +124,7 @@ impl Plant {
             });
             let dt = stops.into_iter().fold(remaining, f64::min);
             if dt > 0. {
-                let reaction = project(cfg, u.map(|x| -x)).map(|x| x + 0.);
+                let reaction = Vector3(project(cfg, u.map(|x| -x)).0.map(|x| x + 0.));
                 observe(u, reaction, dt);
                 self.segment(cfg, reaction, dt, steps, sqrt, |t, q, w| {
                     load(elapsed + t, q, w)
@@ -157,11 +150,11 @@ mod tests {
     use super::*;
     struct Axial;
     impl Geometry for Axial {
-        fn inertia(&self) -> Vector {
+        fn inertia(&self) -> [f64; 3] {
             [4., 5., 6.]
         }
-        fn axis(&self, _: usize) -> Vector {
-            [1., 0., 0.]
+        fn axis(&self, _: usize) -> Vector3 {
+            Vector3([1., 0., 0.])
         }
         fn capacity(&self, _: usize) -> f64 {
             0.2
@@ -170,8 +163,8 @@ mod tests {
     #[test]
     fn ramp_continues_across_stops() {
         let mut p = Plant {
-            q: [1., 0., 0., 0.],
-            rate: [0.; 3],
+            q: Quaternion([1., 0., 0., 0.]),
+            rate: Vector3::ZERO,
             h: [0.195, 0.19, 0., 0.],
         };
         let mut segments = 0;
@@ -182,9 +175,9 @@ mod tests {
             4,
             f64::sqrt,
             |_, _, _| segments += 1,
-            |t, _, _| [0.04 * t, 0., 0.],
+            |t, _, _| Vector3([0.04 * t, 0., 0.]),
         );
         assert_eq!(segments, 3);
-        assert!((4. * p.rate[0] - (0.02 - 0.015)).abs() < 1e-15);
+        assert!((4. * p.rate.0[0] - (0.02 - 0.015)).abs() < 1e-15);
     }
 }

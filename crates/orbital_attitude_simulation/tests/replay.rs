@@ -1,5 +1,7 @@
 // Share only the test parser. Model, grid, samples and summaries come from
 // the frozen ground files, without a dependency on the controller's harness.
+use orbital_foundation_rotation::Quaternion;
+use orbital_foundation_rotation::Vector3;
 #[path = "../../orbital_attitude_control/tests/support/json.rs"]
 mod json;
 use json::Json;
@@ -53,8 +55,8 @@ fn frozen_ground_arcs() {
             .iter()
             .zip(&curves)
             .map(|(w, curve)| Wheel {
-                axis: w["axis"].vector(),
-                allocation: w["allocation"].vector(),
+                axis: Vector3(w["axis"].vector()),
+                allocation: Vector3(w["allocation"].vector()),
                 capacity_nms: w["cap"].number(),
                 rated_nm: w["rated"].number(),
                 rotor_kg_m2: w["rotor"].number(),
@@ -64,7 +66,7 @@ fn frozen_ground_arcs() {
         let model = Model {
             inertia_kg_m2: std::array::from_fn(|i| m["j"].array()[i].vector()),
             wheels: &wheels,
-            bias_nm: m["bias_nm"].vector(),
+            bias_nm: Vector3(m["bias_nm"].vector()),
             plates: &[],
             drag: false,
             srp: false,
@@ -105,8 +107,8 @@ fn frozen_ground_arcs() {
         let h = first["wheel_momentum_nms"].numbers();
         let run = Run {
             initial: Initial {
-                attitude: first["quaternion"].vector(),
-                body_rate_rad_s: first["body_rate_rad_s"].vector(),
+                attitude: Quaternion(first["quaternion"].vector()),
+                body_rate_rad_s: Vector3(first["body_rate_rad_s"].vector()),
                 wheel_momentum_nms: &h,
             },
             epoch_s: 0.,
@@ -128,6 +130,7 @@ fn frozen_ground_arcs() {
                 let q = row["quaternion"].vector::<4>();
                 let sign = node
                     .attitude
+                    .0
                     .iter()
                     .zip(q)
                     .map(|(a, b)| a * b)
@@ -135,6 +138,7 @@ fn frozen_ground_arcs() {
                     .signum();
                 let chord = node
                     .attitude
+                    .0
                     .iter()
                     .zip(q)
                     .map(|(a, b)| (a - sign * b).powi(2))
@@ -142,19 +146,23 @@ fn frozen_ground_arcs() {
                     .sqrt();
                 assert!(4. * (0.5 * chord).asin() <= 1e-10);
                 compare(
-                    &node.spatial_rate_deg_s,
+                    &node.spatial_rate_deg_s.0,
                     &row["angular_velocity_deg_s"],
                     1e-8,
                 );
-                compare(&d.body_rate_rad_s, &row["body_rate_rad_s"], 1e-10);
+                compare(&d.body_rate_rad_s.0, &row["body_rate_rad_s"], 1e-10);
                 compare(d.wheel_momentum_nms, &row["wheel_momentum_nms"], 1e-10);
                 compare(d.requested_wheel_nm, &row["requested_wheel_nm"], 1e-11);
                 compare(d.applied_wheel_nm, &row["applied_wheel_nm"], 1e-11);
-                compare(&d.reaction_nm, &row["reaction_nm"], 1e-11);
-                compare(&d.command_nm, &row["command_nm"], 1e-11);
-                compare(&d.impulse_inertial_nms, &row["impulse_inertial_nms"], 1e-10);
+                compare(&d.reaction_nm.0, &row["reaction_nm"], 1e-11);
+                compare(&d.command_nm.0, &row["command_nm"], 1e-11);
                 compare(
-                    &d.momentum_inertial_nms,
+                    &d.impulse_inertial_nms.0,
+                    &row["impulse_inertial_nms"],
+                    1e-10,
+                );
+                compare(
+                    &d.momentum_inertial_nms.0,
                     &row["momentum_inertial_nms"],
                     1e-10,
                 );

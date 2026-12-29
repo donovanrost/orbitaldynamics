@@ -1,5 +1,6 @@
 use super::policy::*;
 use orbital_attitude_control::*;
+use orbital_foundation_rotation::{Quaternion, Vector3};
 
 pub struct Reader<'a>(pub &'a [u64]);
 impl Reader<'_> {
@@ -33,16 +34,16 @@ impl Reader<'_> {
             hold: self.take()?,
             estimate: self.read(|r| {
                 Some(Estimate {
-                    attitude: r.vector()?,
-                    body_rate: r.vector()?,
+                    attitude: Quaternion(r.vector()?),
+                    body_rate: Vector3(r.vector()?),
                 })
             })?,
             feedback: self.read(|r| r.vector())?,
             reference: self.read(|r| {
                 Some(Reference {
-                    attitude: r.vector()?,
-                    rate: r.vector()?,
-                    acceleration: r.vector()?,
+                    attitude: Quaternion(r.vector()?),
+                    rate: Vector3(r.vector()?),
+                    acceleration: Vector3(r.vector()?),
                 })
             })?,
         })

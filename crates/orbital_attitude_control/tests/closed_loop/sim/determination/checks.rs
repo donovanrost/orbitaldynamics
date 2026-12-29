@@ -1,9 +1,10 @@
 use super::*;
-const ID: Quaternion = [1., 0., 0., 0.];
+use orbital_foundation_rotation::{Quaternion, Vector3};
+const ID: Quaternion = Quaternion([1., 0., 0., 0.]);
 fn clean(k: usize) -> Packet {
     let mut s = Source::new(0);
-    s.bias = [0.; 3];
-    s.packet(k, ID, [0.; 3], [0.; 3], 0.)
+    s.bias = Vector3::ZERO;
+    s.packet(k, ID, Vector3::ZERO, Vector3::ZERO, 0.)
 }
 fn compare(a: Output, b: Output, fa: &Filter, fb: &Filter) {
     assert_eq!(a.event, b.event);
@@ -12,11 +13,12 @@ fn compare(a: Output, b: Output, fa: &Filter, fb: &Filter) {
     assert_eq!(a.bound_udeg, b.bound_udeg);
     assert_eq!(fa.fused(), fb.fused());
     let bits = |s: &State, o: Output| {
-        s.q.into_iter()
-            .chain(s.bias)
+        s.q.0
+            .into_iter()
+            .chain(s.bias.0)
             .chain(s.p.into_iter().flatten())
-            .chain(o.message.value.body_rate)
-            .chain(o.message.value.attitude)
+            .chain(o.message.value.body_rate.0)
+            .chain(o.message.value.attitude.0)
             .map(f64::to_bits)
             .collect::<Vec<_>>()
     };
@@ -34,8 +36,8 @@ fn replay_sign_reset_and_delayed_fusion() {
         let mut raw = s.packet(
             k,
             rotation(AXIS, k as f64 * 0.001),
-            AXIS.map(|x| x * 0.001),
-            [0.; 3],
+            Vector3(AXIS.0.map(|x| x * 0.001)),
+            Vector3::ZERO,
             1.,
         );
         tape.push(raw);
@@ -47,7 +49,7 @@ fn replay_sign_reset_and_delayed_fusion() {
         if k >= 50 {
             compare(x, c.tick(raw), &a, &c);
         }
-        raw.tracker.as_mut().unwrap().value = raw.tracker.unwrap().value.map(|x| -x);
+        raw.tracker.as_mut().unwrap().value = Quaternion(raw.tracker.unwrap().value.0.map(|x| -x));
         compare(x, b.tick(raw), &a, &b);
         raw.tracker = k.checked_sub(2).map(|j| Message {
             arrival: raw.now,
@@ -94,7 +96,7 @@ fn timestamps_health_and_recovery() {
         assert_eq!(o.message.valid, event == Event::Old);
     }
     for q in [[0.; 4], [f64::NAN; 4], [2., 0., 0., 0.]] {
-        p.tracker = Some(message(2 * T, q));
+        p.tracker = Some(message(2 * T, Quaternion(q)));
         assert!(!f.clone().tick(p).message.valid);
     }
     for k in 2..=14 {
@@ -116,10 +118,10 @@ fn timestamps_health_and_recovery() {
     assert!(!f.tick(clean(15)).message.valid);
     assert!(f.tick(clean(16)).message.valid);
     let mut p = clean(17);
-    p.end.as_mut().unwrap().value[0] = 0.05;
+    p.end.as_mut().unwrap().value.0[0] = 0.05;
     assert!(f.clone().tick(p).message.valid);
     for bad in [0.050001, -0.051, f64::INFINITY, f64::NAN] {
-        p.end.as_mut().unwrap().value[0] = bad;
+        p.end.as_mut().unwrap().value.0[0] = bad;
         assert_eq!(f.clone().tick(p).event, Event::GyroBreak);
     }
     for field in 0..5 {
@@ -139,7 +141,7 @@ fn timestamps_health_and_recovery() {
     }
     for k in 17..=20 {
         let mut p = clean(k);
-        p.tracker = Some(message(p.now, [0., 1., 0., 0.]));
+        p.tracker = Some(message(p.now, Quaternion([0., 1., 0., 0.])));
         let o = f.tick(p);
         assert_eq!(
             o.event,
@@ -162,23 +164,23 @@ fn midpoint_kinematics() {
             let w = match mode {
                 0 => {
                     truth = rotation(AXIS, 0.00001 * t * t);
-                    AXIS.map(|x| x * 0.00002 * (t - 0.5))
+                    AXIS.0.map(|x| x * 0.00002 * (t - 0.5))
                 }
                 1 => {
                     truth = Motion::Harmonic.at(k * T).attitude;
-                    Motion::Harmonic.at(k * T - T / 2).rate
+                    Motion::Harmonic.at(k * T - T / 2).rate.0
                 }
                 _ => {
                     let axis = if k <= 150 { [1., 0., 0.] } else { [0., 1., 0.] };
                     truth = product(
-                        rotation([1., 0., 0.], 0.01 * t.min(150.)),
-                        rotation([0., 1., 0.], 0.01 * (t - 150.).max(0.)),
+                        rotation(Vector3([1., 0., 0.]), 0.01 * t.min(150.)),
+                        rotation(Vector3([0., 1., 0.]), 0.01 * (t - 150.).max(0.)),
                     );
                     axis.map(|x| x * 0.01)
                 }
             };
             state = state
-                .predict::<crate::estimator::Host>(w, Default::default())
+                .predict::<crate::estimator::Host>(Vector3(w), Default::default())
                 .unwrap();
             let trunc = if mode == 1 {
                 t * 0.0002 * (std::f64::consts::TAU / 100.).powi(2) / 24.
@@ -201,7 +203,7 @@ fn split_hold() {
     for _ in 0..2 {
         b.hold(&cfg, u, 0.5, 2, |_, _, _| {});
     }
-    let fields = |p: Plant| p.q.into_iter().chain(p.rate).chain(p.h);
+    let fields = |p: Plant| p.q.0.into_iter().chain(p.rate.0).chain(p.h);
     for (x, y) in fields(a).zip(fields(b)) {
         assert!((x - y).abs() <= 1e-12);
     }
@@ -258,7 +260,7 @@ fn single_rejection_needs_two_new_fixes() {
     f.tick(clean(0));
     assert!(f.tick(clean(1)).message.valid);
     let mut jump = clean(2);
-    jump.tracker = Some(message(jump.now, [0., 0., 1., 0.]));
+    jump.tracker = Some(message(jump.now, Quaternion([0., 0., 1., 0.])));
     assert_eq!(f.tick(jump).event, Event::Gated);
     assert!(!f.tick(clean(3)).message.valid);
     assert!(f.tick(clean(4)).message.valid);
@@ -266,7 +268,7 @@ fn single_rejection_needs_two_new_fixes() {
 
 fn samples(k: u64, x: f64) -> Packet {
     let now = k * T;
-    let end = message(now, [x, 0., 0.]);
+    let end = message(now, Vector3([x, 0., 0.]));
     Packet {
         now,
         mid: (k > 0).then(|| Message {
@@ -274,7 +276,7 @@ fn samples(k: u64, x: f64) -> Packet {
             ..end
         }),
         end: Some(end),
-        tracker: Some(message(now, [1., 0., 0., 0.])),
+        tracker: Some(message(now, Quaternion([1., 0., 0., 0.]))),
     }
 }
 
@@ -283,7 +285,7 @@ fn monitor_breaks_and_reseeds() {
     let model = crate::support::Case::load("acquisition_6");
     let wheels = model.wheels();
     let cfg = model.config(&wheels).unwrap();
-    for mut monitor in [Monitor::default(), Monitor::wheels(&cfg, [1.; 3])] {
+    for mut monitor in [Monitor::default(), Monitor::wheels(&cfg, Vector3([1.; 3]))] {
         for fault in 0..7 {
             let mut f = Filter::default();
             monitor.reset();
@@ -310,11 +312,11 @@ fn monitor_breaks_and_reseeds() {
                             feedback.as_mut().unwrap().sample -= 1;
                         }
                         3 => {
-                            unit.mid.as_mut().unwrap().value[0] = f64::NAN;
+                            unit.mid.as_mut().unwrap().value.0[0] = f64::NAN;
                             feedback.as_mut().unwrap().value[2] = f64::INFINITY;
                         }
                         4 => p.mid = None,
-                        5 => p.end.as_mut().unwrap().value[0] = 0.051,
+                        5 => p.end.as_mut().unwrap().value.0[0] = 0.051,
                         _ => p.end = None,
                     }
                 }
@@ -418,7 +420,7 @@ fn delayed_fix_at_alarm_epoch_rebuilds_and_replays() {
             assert_eq!(out.event, Event::Accepted);
             assert_eq!(f.fused(), Some(2 * T));
             assert!(!out.message.valid);
-            assert!((f.current().q[1] - 0.0005_f64.sin()).abs() < 1e-15);
+            assert!((f.current().q.0[1] - 0.0005_f64.sin()).abs() < 1e-15);
         }
     }
 }

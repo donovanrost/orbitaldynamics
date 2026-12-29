@@ -1,7 +1,4 @@
-use super::{
-    config::{cross, dot},
-    *,
-};
+use super::*;
 use TickError as E;
 
 /// Reusable scratch. Contents are unspecified after an error.
@@ -13,46 +10,29 @@ pub struct Staged {
     trace: Option<Envelope>,
 }
 
-fn add(a: Vector, b: Vector) -> Vector {
-    [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+// The estimate was checked in prepare and is still immutably borrowed.
+fn rotate(Quaternion([w, x, y, z]): Quaternion, v: Vector3) -> Vector3 {
+    v + Vector3([x, y, z]).rotation_term(w, v)
 }
-fn sub(a: Vector, b: Vector) -> Vector {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-}
-fn mul(a: Vector, k: f64) -> Vector {
-    a.map(|x| x * k)
-}
-fn rotate([w, x, y, z]: Quaternion, a: Vector) -> Vector {
-    let u = [x, y, z];
-    let c = cross(u, a);
-    add(a, mul(add(mul(c, w), cross(u, c)), 2.))
-}
-fn finite(a: Vector) -> bool {
-    a.into_iter().all(f64::is_finite)
+fn finite(a: Vector3) -> bool {
+    a.0.into_iter().all(f64::is_finite)
 }
 
-fn tracking(inv: Quaternion, w: Vector, r: &Reference) -> Result<(TrackingError, Vector), E> {
-    let [a, b, c, d] = inv;
-    let [s, x, y, z] = r.attitude;
-    // Products of validated unit quaternions are bounded. At exactly pi
-    // the first nonzero vector component breaks the sign tie.
-    let q = [
-        a * s - b * x - c * y - d * z,
-        a * x + b * s + c * z - d * y,
-        a * y - b * z + c * s + d * x,
-        a * z + b * y - c * x + d * s,
-    ];
-    let sign = q.into_iter().find(|&v| v != 0.).unwrap_or(1.).signum();
+fn tracking(inv: Quaternion, w: Vector3, r: &Reference) -> Result<(TrackingError, Vector3), E> {
+    // At exactly pi the first nonzero vector component breaks the sign tie.
+    let q = inv.product(r.attitude);
+    let sign = if q.leading_negative() { -1. } else { 1. };
+    let [scalar, x, y, z] = q.0;
     let wr = rotate(inv, r.rate);
-    let delta_rate = sub(w, wr);
+    let delta_rate = w - wr;
     if !finite(delta_rate) {
         return Err(E::TrackingRate);
     }
     Ok((
         TrackingError {
-            vector: mul([q[1], q[2], q[3]], sign),
-            abs_scalar: q[0].abs(),
-            half_turn: q[0] == 0.,
+            vector: Vector3([x, y, z]).scale(sign),
+            abs_scalar: scalar.abs(),
+            half_turn: scalar == 0.,
             negated: sign < 0.,
             delta_rate,
         },
@@ -80,10 +60,9 @@ impl Prepared<'_> {
             status: self.status(),
         };
         let dt = self.interval.hold_s;
-        let mut command = [0.; 3];
+        let mut command = Vector3::ZERO;
         if let Demand::Track(r) = self.demand {
-            let [s, x, y, z] = self.estimate.attitude;
-            let inv = [s, -x, -y, -z];
+            let inv = self.estimate.attitude.conjugate();
             let w = self.estimate.body_rate;
             let (error, wr) = tracking(inv, w, r)?;
             obs.tracking = Some(error);
@@ -91,13 +70,11 @@ impl Prepared<'_> {
                 return Ok(obs);
             }
             let g = spec.gains.ok_or(E::TrackingUnsupported)?;
-            let accel = sub(rotate(inv, r.acceleration), cross(w, wr));
-            let pd = sub(
-                mul(error.vector, 2. * g.omega_n * g.omega_n),
-                mul(error.delta_rate, 2. * g.omega_n * g.zeta),
-            );
-            let inertia = |v| spec.inertia_kg_m2.map(|row| dot(row, v));
-            command = add(inertia(add(accel, pd)), cross(w, add(inertia(w), stored)));
+            let accel = rotate(inv, r.acceleration) - w.cross(wr);
+            let pd = error.vector.scale(2. * g.omega_n * g.omega_n)
+                - error.delta_rate.scale(2. * g.omega_n * g.zeta);
+            let inertia = |v| Vector3(spec.inertia_kg_m2.map(|row| Vector3(row).dot(v)));
+            command = inertia(accel + pd) + w.cross(inertia(w) + stored);
             if !finite(command) {
                 return Err(E::Command);
             }
@@ -105,7 +82,7 @@ impl Prepared<'_> {
             return Ok(obs);
         }
 
-        let mut reaction = [0.; 3];
+        let mut reaction = Vector3::ZERO;
         // prepare checked all demand, feedback and output lengths against wheels.
         for (i, ((wheel, slot), &h)) in spec
             .wheels
@@ -115,10 +92,10 @@ impl Prepared<'_> {
             .enumerate()
         {
             let requested = match self.demand {
-                Demand::Track(_) => -dot(wheel.allocation, command),
+                Demand::Track(_) => -wheel.allocation.dot(command),
                 Demand::OpenLoop(u) => {
                     let &torque = u.get(i).ok_or(E::DemandLength)?;
-                    command = sub(command, mul(wheel.axis, torque));
+                    command = command - wheel.axis.scale(torque);
                     torque
                 }
             };
@@ -126,7 +103,7 @@ impl Prepared<'_> {
                 return Err(E::Request(i));
             }
             *slot = wheel.limit(h, requested, dt, i)?;
-            reaction = sub(reaction, mul(wheel.axis, slot.limited));
+            reaction = reaction - wheel.axis.scale(slot.limited);
         }
         if !finite(command) {
             return Err(E::OpenLoopCommand);

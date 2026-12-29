@@ -1,6 +1,6 @@
-use crate::{unit, Vector};
+use crate::{unit, Vector3};
 
-type Matrix = [Vector; 3];
+type Matrix = [[f64; 3]; 3];
 
 /// Caller limits. Curve capacity applies independently to each wheel.
 #[derive(Clone, Copy, Debug)]
@@ -19,8 +19,8 @@ pub struct Gains {
 /// (absolute speed in rad/s, motoring torque in N m).
 #[derive(Clone, Copy, Debug)]
 pub struct Wheel<'a> {
-    pub axis: Vector,
-    pub allocation: Vector,
+    pub axis: Vector3,
+    pub allocation: Vector3,
     pub capacity_nms: f64,
     pub rated_nm: f64,
     /// Zero denotes absent inertia and requires an empty curve.
@@ -85,7 +85,7 @@ impl<'a> Config<'a> {
             }
         }
         for (i, w) in wheels.iter().enumerate() {
-            if !unit(&w.axis) {
+            if !unit(&w.axis.0) {
                 return Err(Axis(i));
             }
             if !positive(w.capacity_nms) {
@@ -123,17 +123,11 @@ impl<'a> Config<'a> {
 fn positive(x: f64) -> bool {
     x.is_finite() && x > 0.0
 }
-pub(super) fn dot(a: Vector, b: Vector) -> f64 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-pub(super) fn cross([a, b, c]: Vector, [x, y, z]: Vector) -> Vector {
-    [b * z - c * y, c * x - a * z, a * y - b * x]
-}
 fn det([a, b, c]: Matrix) -> f64 {
-    dot(a, cross(b, c))
+    Vector3(a).dot(Vector3(b).cross(Vector3(c)))
 }
 fn norm2([a, b, c]: Matrix) -> f64 {
-    dot(a, a) + dot(b, b) + dot(c, c)
+    Vector3(a).dot(Vector3(a)) + Vector3(b).dot(Vector3(b)) + Vector3(c).dot(Vector3(c))
 }
 
 // Same scaled principal minors as Motion.Inertia, including planar bodies.
@@ -174,25 +168,25 @@ fn physical(j: Matrix) -> bool {
 fn allocation(wheels: &[Wheel<'_>]) -> Result<(), ConfigError> {
     use ConfigError::*;
     if wheels.len() < 3 {
-        return match wheels.iter().position(|w| w.allocation != [0.0; 3]) {
+        return match wheels.iter().position(|w| w.allocation != Vector3::ZERO) {
             Some(i) => Err(Allocation(i)),
             None => Ok(()),
         };
     }
     let mut gram = [[0.0; 3]; 3];
     for w in wheels {
-        for (row, x) in gram.iter_mut().zip(w.axis) {
-            for (entry, y) in row.iter_mut().zip(w.axis) {
+        for (row, x) in gram.iter_mut().zip(w.axis.0) {
+            for (entry, y) in row.iter_mut().zip(w.axis.0) {
                 *entry += x * y;
             }
         }
     }
-    let [a, b, c] = gram;
+    let [a, b, c] = gram.map(Vector3);
     let determinant = det(gram);
     if !positive(determinant) {
         return Err(TrackingAxes);
     }
-    let inv = [cross(b, c), cross(c, a), cross(a, b)].map(|r| r.map(|x| x * (1.0 / determinant)));
+    let inv = [b.cross(c), c.cross(a), a.cross(b)].map(|r| r.scale(1.0 / determinant).0);
     let condition2 = norm2(gram) * norm2(inv);
     if !condition2.is_finite() || condition2 > 1e20 * (1.0 + 4.0 * f64::EPSILON) {
         return Err(TrackingAxes);
@@ -200,14 +194,14 @@ fn allocation(wheels: &[Wheel<'_>]) -> Result<(), ConfigError> {
     let basis = if let [x, y, z] = wheels {
         let [a, b, c] = [x.axis, y.axis, z.axis];
         Some(
-            if [dot(a, b), dot(a, c), dot(b, c)]
+            if [a.dot(b), a.dot(c), b.dot(c)]
                 .iter()
                 .all(|v| v.abs() < 1e-15)
             {
-                [a, b, c]
+                [a.0, b.0, c.0]
             } else {
-                let k = 1.0 / det([a, b, c]);
-                [cross(b, c), cross(c, a), cross(a, b)].map(|r| r.map(|v| v * k))
+                let k = 1.0 / det([a.0, b.0, c.0]);
+                [b.cross(c), c.cross(a), a.cross(b)].map(|r| r.scale(k).0)
             },
         )
     } else {
@@ -216,9 +210,9 @@ fn allocation(wheels: &[Wheel<'_>]) -> Result<(), ConfigError> {
     for (i, w) in wheels.iter().enumerate() {
         let expected = match &basis {
             Some(rows) => *rows.get(i).ok_or(Allocation(i))?,
-            None => inv.map(|r| dot(r, w.axis)),
+            None => inv.map(|r| Vector3(r).dot(w.axis)),
         };
-        for (x, y) in w.allocation.into_iter().zip(expected) {
+        for (x, y) in w.allocation.0.into_iter().zip(expected) {
             if !x.is_finite() || !y.is_finite() || (x - y).abs() > 2e-12 * y.abs().max(1.0) {
                 return Err(Allocation(i));
             }

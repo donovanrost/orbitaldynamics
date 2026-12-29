@@ -1,6 +1,7 @@
 //! Synthetic payload reference and independent attitude scoring.
 use super::*;
 use crosscheck::{Check, Class, Reading, Status};
+use orbital_foundation_rotation::Quaternion;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Fault {
@@ -121,7 +122,7 @@ fn reading(k: usize, value: Q) -> Reading {
         sample,
         arrival: sample + L.delay,
         valid: true,
-        value,
+        value: Quaternion(value),
     }
 }
 

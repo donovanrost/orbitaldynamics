@@ -1,5 +1,6 @@
 //! Fixed-storage tracking caller. The simulator can only supply messages.
 use orbital_attitude_control::*;
+use orbital_foundation_rotation::{Quaternion, Vector3};
 
 pub const T: u64 = 1_000_000_000;
 pub const N: usize = 4;
@@ -20,8 +21,8 @@ pub struct Input {
 
 #[derive(Clone, Copy, Default, Debug)]
 pub struct Command {
-    pub body: Vector,
-    pub reaction: Vector,
+    pub body: Vector3,
+    pub reaction: Vector3,
     pub requested: Wheels,
     pub limited: Wheels,
     pub clips: [Clips; N],
@@ -65,7 +66,7 @@ impl Policy {
             Self::Body => e.body_rate,
             Self::Spatial => r.rate,
         };
-        let [x, y, z] = rate.map(|v| v * (age * 0.5));
+        let [x, y, z] = rate.0.map(|v| v * (age * 0.5));
         let u = x * x + y * y + z * z;
         if !(0.0..=0.05 * 0.05).contains(&u) {
             return None;
@@ -74,9 +75,9 @@ impl Policy {
         let sinc = 1. + u * (-1. / 6. + u * (1. / 120. - u / 5040.));
         let delta = [c, x * sinc, y * sinc, z * sinc];
         let (left, right) = if self == Self::Body {
-            (e.attitude, delta)
+            (e.attitude.0, delta)
         } else {
-            (delta, e.attitude)
+            (delta, e.attitude.0)
         };
         let [a, b, c, d] = left;
         let [w, x, y, z] = right;
@@ -86,7 +87,10 @@ impl Policy {
             a * y - b * z + c * w + d * x,
             a * z + b * y - c * x + d * w,
         ];
-        Some(Estimate { attitude, ..*e })
+        Some(Estimate {
+            attitude: Quaternion(attitude),
+            ..*e
+        })
     }
 }
 
@@ -192,15 +196,15 @@ impl Caller {
         // neutral values only to continue validation after a fault. A nonzero
         // cause mask prevents evaluating these stand-ins. At most three bad
         // channels can be removed before preparation succeeds.
-        const IDENTITY: Quaternion = [1., 0., 0., 0.];
+        const IDENTITY: Quaternion = Quaternion([1., 0., 0., 0.]);
         const REST: Estimate = Estimate {
             attitude: IDENTITY,
-            body_rate: [0.; 3],
+            body_rate: Vector3([0.; 3]),
         };
         const FIXED: Reference = Reference {
             attitude: IDENTITY,
-            rate: [0.; 3],
-            acceleration: [0.; 3],
+            rate: Vector3([0.; 3]),
+            acceleration: Vector3([0.; 3]),
         };
         let mut estimate = next.estimate.as_ref().map_or(&REST, |m| &m.value);
         let mut feedback = next.feedback.as_ref().map_or(&[0.; N], |m| &m.value);

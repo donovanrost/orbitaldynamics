@@ -1,7 +1,7 @@
 use crate::{math::*, Error, Model, Rows};
 pub type Torques = [V; 4];
 pub fn total([g, d, s, b]: Torques) -> V {
-    add(add(g, d), add(s, b))
+    (g + d) + (s + b)
 }
 
 /// One-sided surface with outward unit normal and centre-of-pressure offset
@@ -39,12 +39,12 @@ impl Orbit<'_> {
         let x = (t - a[0]) / h;
         let r0 = vec3(&a[1..]);
         let v0 = vec3(&a[4..]);
-        let delta = mul(sub(vec3(&b[1..]), r0), 1. / h);
-        let c = sub(delta, v0);
-        let d = sub(sub(vec3(&b[4..]), delta), c);
-        let r = add(r0, mul(add(v0, mul(add(c, mul(d, x - 1.)), x)), x * h));
-        let v = add(v0, mul(add(mul(c, 2.), mul(d, 3. * x - 2.)), x));
-        let sun = add(mul(vec3(&a[7..]), 1. - x), mul(vec3(&b[7..]), x));
+        let delta = (vec3(&b[1..]) - r0).scale(1. / h);
+        let c = delta - v0;
+        let d = (vec3(&b[4..]) - delta) - c;
+        let r = r0 + (v0 + (c + d.scale(x - 1.)).scale(x)).scale(x * h);
+        let v = v0 + (c.scale(2.) + d.scale(3. * x - 2.)).scale(x);
+        let sun = vec3(&a[7..]).scale(1. - x) + vec3(&b[7..]).scale(x);
         (r, v, sun, a[10] + x * (b[10] - a[10]))
     }
 }
@@ -54,30 +54,29 @@ impl Forcing<'_> {
         let mut out = [ZERO, ZERO, ZERO, m.bias_nm];
         let Some(orbit) = self.0 else { return Ok(out) };
         let (r, vel, sun, log_rho) = orbit.sample(t);
-        let inv = conj(q);
+        let inv = q.conjugate();
         let distance = norm(r);
         if !distance.is_finite() || distance <= m.radius_km {
             return Err(Error::InvalidOrbit);
         }
         if m.gravity_gradient {
-            let n = rotate(inv, mul(r, 1. / distance));
-            out[0] = mul(
-                cross(n, mv(m.inertia_kg_m2, n)),
-                3. * m.mu_km3_s2 / distance.powi(3),
-            );
+            let n = rotate(inv, r.scale(1. / distance));
+            out[0] = n
+                .cross(mv(m.inertia_kg_m2, n))
+                .scale(3. * m.mu_km3_s2 / distance.powi(3));
         }
         let wind = if m.drag {
-            let air = cross([0., 0., 7.292115e-5], r);
-            mul(rotate(inv, sub(vel, air)), 1000.)
+            let air = V([0., 0., 7.292115e-5]).cross(r);
+            rotate(inv, vel - air).scale(1000.)
         } else {
             ZERO
         };
         let density = if m.drag { log_rho.exp() } else { 0. };
         let (ray, pressure) = if m.srp {
-            let g = orbital_trajectory::geometry(r, sun, (695700., m.radius_km))
+            let g = orbital_trajectory::geometry(r.0, sun.0, (695700., m.radius_km))
                 .ok_or(Error::InvalidSolarGeometry)?;
             (
-                rotate(inv, g.ray),
+                rotate(inv, V(g.ray)),
                 1361. / 299792458. * (149597870.7 / g.range).powi(2) * g.visible(),
             )
         } else {
@@ -86,23 +85,18 @@ impl Forcing<'_> {
         for p in m.plates {
             let n = p.normal_b;
             let arm = p.cop_b_m;
-            let speed = dot(n, wind);
+            let speed = n.dot(wind);
             if speed > 0. {
-                out[1] = add(
-                    out[1],
-                    mul(cross(arm, wind), -0.5 * density * p.cd * p.area_m2 * speed),
-                );
+                out[1] = out[1]
+                    + arm
+                        .cross(wind)
+                        .scale(-0.5 * density * p.cd * p.area_m2 * speed);
             }
-            let cosine = dot(n, ray);
+            let cosine = n.dot(ray);
             if cosine > 0. {
-                let force = add(
-                    mul(ray, 1. - p.rho_spec),
-                    mul(n, 2. * (p.rho_spec * cosine + p.rho_diff / 3.)),
-                );
-                out[2] = add(
-                    out[2],
-                    mul(cross(arm, force), -pressure * p.area_m2 * cosine),
-                );
+                let force = ray.scale(1. - p.rho_spec)
+                    + n.scale(2. * (p.rho_spec * cosine + p.rho_diff / 3.));
+                out[2] = out[2] + arm.cross(force).scale(-pressure * p.area_m2 * cosine);
             }
         }
         Ok(out)
