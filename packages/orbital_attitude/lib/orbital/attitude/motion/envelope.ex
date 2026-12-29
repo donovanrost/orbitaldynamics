@@ -36,27 +36,39 @@ defmodule Orbital.Attitude.Motion.Envelope do
   defp cap(m, i), do: elem(m.hardware.capacity, i) * (1 - m.momentum_headroom_fraction)
   defp motor(m, i), do: elem(m.hardware.motor, i) * (1 - m.torque_headroom_fraction)
 
+  @doc false
+  def directional?(%{l: l, hardware: hardware}), do: l == @zero and hardware.disturbance == @zero
+  def directional?(_), do: true
+
   def phase(m, q, rotation, size, v, a, kind) do
     e = Q.rotate(Q.inverse(q), V.scale(rotation, 1 / size))
 
-    {rate, acc, vb, ab, margins} =
-      if m.l == @zero and m.hardware.disturbance == @zero do
-        {rate, acc, vb, ab} = Agility.limits_for_axis(m, e, v, a)
-        peak = if kind == :slew, do: min(rate, :math.sqrt(size * acc)), else: size
-        rows = Orbital.Attitude.Motion.Allocation.select(m.regions, e)
-
-        margins =
-          for {r, i} <- Enum.with_index(rows) do
-            c = V.dot(r, e) * @rad
-            b = elem(m.null, i)
-            {cap(m, i) - max(abs(b), abs(b - c * peak)), motor(m, i) - abs(c) * acc}
-          end
-
-        {rate, acc, vb, ab, margins}
-      else
+    if directional?(m) do
+      directional_phase(m, e, size, kind, Agility.limits_for_axis(m, e, v, a))
+    else
+      {rate, acc, vb, ab, margins} =
         solve(m, Q.rotate(Q.inverse(q), m.l), e, size * @rad, v * @rad, a * @rad, kind)
+
+      phase_evidence(e, rate, acc, vb, ab, margins)
+    end
+  end
+
+  @doc false
+  def directional_phase(m, e, size, kind, {rate, acc, vb, ab}) do
+    peak = if kind == :slew, do: min(rate, :math.sqrt(size * acc)), else: size
+    rows = Orbital.Attitude.Motion.Allocation.select(m.regions, e)
+
+    margins =
+      for {r, i} <- Enum.with_index(rows) do
+        c = V.dot(r, e) * @rad
+        b = elem(m.null, i)
+        {cap(m, i) - max(abs(b), abs(b - c * peak)), motor(m, i) - abs(c) * acc}
       end
 
+    phase_evidence(e, rate, acc, vb, ab, margins)
+  end
+
+  defp phase_evidence(e, rate, acc, vb, ab, margins) do
     {rate, acc,
      %{
        "axis_body" => Tuple.to_list(e),

@@ -328,6 +328,11 @@ defmodule Orbital.Attitude.Motion do
     axis = Q.rotate(Q.inverse(q), V.scale(rotation, 1 / speed))
     {v, a, vb, ab} = Orbital.Attitude.Motion.Agility.limits_for_axis(model, axis, v, a)
 
+    directional_evidence(axis, {v, a, vb, ab})
+  end
+
+  @doc false
+  def directional_evidence(axis, {v, a, vb, ab}) do
     {v, a,
      %{
        "axis_body" => Tuple.to_list(axis),

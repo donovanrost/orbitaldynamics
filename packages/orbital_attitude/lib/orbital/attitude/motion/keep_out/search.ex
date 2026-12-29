@@ -2,6 +2,7 @@ defmodule Orbital.Attitude.Motion.KeepOut.Search do
   @moduledoc false
   alias Orbital.Attitude.Motion
   alias Motion.KeepOut.Arc
+  alias Motion.{Agility, Envelope}
   alias Orbital.Foundation.Quaternion, as: Q
   alias Orbital.Foundation.Vector3, as: V
   @rad :math.pi() / 180
@@ -17,17 +18,74 @@ defmodule Orbital.Attitude.Motion.KeepOut.Search do
     cones = instrument(cones, limits.keep_out.instrument)
     initial = %{best: nil, tried: 0, fastest: nil, margin: nil, blocker: nil, fits: false}
 
-    Enum.reduce(singles ++ pairs, initial, fn vias, state ->
-      try_route(
-        %{state | tried: state.tried + 1},
-        [arc.q | vias] ++ [target],
-        arc,
-        slack,
-        front,
-        limits,
-        cones
-      )
+    routes = for vias <- singles ++ pairs, do: [arc.q | vias] ++ [target]
+
+    visit = fn legs, state ->
+      try_route(%{state | tried: state.tried + 1}, legs, arc, slack, front, limits, cones)
+    end
+
+    if limits[:agility] && Envelope.directional?(limits.agility) do
+      routes |> batch(limits, initial, visit) |> evidence(limits.agility)
+    else
+      Enum.reduce(routes, initial, fn qs, state ->
+        visit.(fn -> legs(qs, limits) end, state)
+      end)
+    end
+  end
+
+  # Only the winning route contributes wheel margins to the plan.
+  defp evidence(%{best: nil} = state, _), do: state
+
+  defp evidence(state, model) do
+    update_in(state.best.legs, fn legs ->
+      Enum.map(legs, fn
+        %{evidence: :null} = leg ->
+          leg
+
+        %{evidence: {axis, result}} = leg ->
+          {_, _, e} =
+            if Map.has_key?(model, :l) do
+              Envelope.directional_phase(model, axis, leg.angle, :slew, result)
+            else
+              Motion.directional_evidence(axis, result)
+            end
+
+          %{leg | evidence: e}
+      end)
     end)
+  end
+
+  defp batch(routes, limits, initial, visit) do
+    paths = Enum.map(routes, &directions/1)
+    axes = for path <- paths, {_, _, _, axis} <- path, axis != nil, do: axis
+    v = limits.max_rate_deg_s
+    a = limits.max_accel_deg_s2
+    results = Agility.limits_for_axes(limits.agility, axes, v, a)
+
+    {state, []} =
+      Enum.reduce(paths, {initial, results}, fn path, {state, remaining} ->
+        {legs, rest} =
+          Enum.map_reduce(path, remaining, fn
+            {q, r, n, nil}, rest ->
+              {leg(q, r, n, v, a, :null), rest}
+
+            {q, r, n, axis}, [{rate, acc, _, _} = result | rest] ->
+              {leg(q, r, n, rate, acc, {axis, result}), rest}
+          end)
+
+        {visit.(fn -> legs end, state), rest}
+      end)
+
+    state
+  end
+
+  defp directions([_]), do: []
+
+  defp directions([q, to | rest]) do
+    r = Q.delta(q, to)
+    n = V.norm(r)
+    axis = if n > 0, do: Q.rotate(Q.inverse(q), V.scale(r, 1 / n))
+    [{q, r, n, axis} | directions([to | rest])]
   end
 
   defp instrument(cones, nil), do: cones
@@ -42,8 +100,8 @@ defmodule Orbital.Attitude.Motion.KeepOut.Search do
     end)
   end
 
-  defp try_route(state, qs, arc, slack, front, limits, cones) do
-    legs = legs(qs, limits)
+  defp try_route(state, build_legs, arc, slack, front, limits, cones) do
+    legs = build_legs.()
     dt = Enum.sum_by(legs, & &1.dt)
     state = %{state | fastest: min(state.fastest, dt)}
 
@@ -129,9 +187,13 @@ defmodule Orbital.Attitude.Motion.KeepOut.Search do
     r = Q.delta(q, to)
     n = V.norm(r)
     {v, a, e} = Motion.leg_limits(limits, q, r, n)
+    [leg(q, r, n, v, a, e) | legs([to | rest], limits)]
+  end
+
+  defp leg(q, r, n, v, a, e) do
     {peak, ta, tc} = Motion.slew_times(n, v, a)
     leg = Arc.arc(q, r, 0, 2 * ta + tc, ta)
-    [Map.merge(leg, %{peak: peak, tc: tc, acc: a, evidence: e}) | legs([to | rest], limits)]
+    Map.merge(leg, %{peak: peak, tc: tc, acc: a, evidence: e})
   end
 
   defp candidates(a, {cone, u, radius, p, _}) do

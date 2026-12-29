@@ -50,3 +50,27 @@ defmodule Orbital.Attitude.AgilityCases do
     Motion.transition(p, q, l)
   end
 end
+
+defmodule Orbital.Attitude.AgilityWorker do
+  @moduledoc false
+  alias Orbital.Attitude.{AgilityCases, Motion, Native}
+  alias Motion.Agility
+
+  def identity do
+    nif = Path.join(:code.priv_dir(:orbital_attitude), "dynamics.so")
+
+    {:erlang.system_info(:system_architecture), :erlang.system_info(:version),
+     Enum.map(
+       [Native, Motion, Agility, Motion.Envelope, Motion.KeepOut.Search, __MODULE__],
+       & &1.module_info(:md5)
+     ), :crypto.hash(:sha256, File.read!(nif))}
+  end
+
+  def run({index, model, gap}, build) do
+    if identity() != build, do: raise(ArgumentError, "incompatible worker")
+    axes = [{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, 0}]
+    results = Agility.limits_for_axes(model, axes, 4, 2)
+    plan = AgilityCases.plan(model, gap)
+    {index, results, plan}
+  end
+end

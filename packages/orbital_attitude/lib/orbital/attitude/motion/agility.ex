@@ -86,6 +86,30 @@ defmodule Orbital.Attitude.Motion.Agility do
   defp leaves({:rows, rows}), do: [rows]
   defp leaves(fan), do: Enum.flat_map(fan, fn {_, region} -> leaves(region) end)
 
+  @doc """
+  Evaluate ordered body axes against one prepared zero-total-momentum model.
+  Directions are used verbatim. Declared caps are in degrees/s and degrees/s².
+  Returns the same values and binding labels as `limits_for_axis/4`.
+  """
+  def limits_for_axes(model, axes, rate, accel) do
+    case Orbital.Attitude.Native.agility_limits(model.regions, model.caps, axes, rate, accel) do
+      :arithmetic_error ->
+        raise ArithmeticError
+
+      :scalar ->
+        Enum.map(axes, &limits_for_axis(model, &1, rate, accel))
+
+      results ->
+        caps = List.to_tuple(model.caps)
+
+        Enum.map(results, fn {v, a, i, j, _leaf} ->
+          {if(i == 0, do: rate, else: v), if(j == 0, do: accel, else: a),
+           if(i == 0, do: "declared_rate_cap", else: elem(elem(caps, i - 1), 3)),
+           if(j == 0, do: "declared_accel_cap", else: elem(elem(caps, j - 1), 4))}
+        end)
+    end
+  end
+
   def limits_for_axis(model, axis, rate, accel) do
     limits(
       Allocation.select(model.regions, axis),

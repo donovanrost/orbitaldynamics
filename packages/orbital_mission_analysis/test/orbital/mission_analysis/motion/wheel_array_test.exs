@@ -107,6 +107,56 @@ defmodule Orbital.Attitude.Motion.WheelArrayTest do
     end
   end
 
+  test "directional batches preserve scalar bits, selected leaf and independent wheel bounds" do
+    for axes <- arrays(),
+        j <- [@full, Inertia.diagonal([4, 2, 3])],
+        law <- ~w(pseudoinverse minimax) do
+      n = length(axes)
+      bias = if law == "minimax", do: 0, else: 0.01
+
+      s =
+        hardware(axes, law, %{
+          "inertia_tensor_kg_m2" => j,
+          "initial_momentum_nms" => [bias | List.duplicate(0, n - 1)],
+          "momentum_headroom_fraction" => 0.1,
+          "torque_headroom_fraction" => 0.2
+        })
+
+      m = Agility.new(s)
+      normals = for a <- s.axes, b <- s.axes, u = V.cross(a, b), V.norm(u) > 1.0e-10, do: unit(u)
+
+      directions =
+        for {x, y, z} <- normals ++ s.axes ++ [{1, 1, 1}, {0, 0, 0}],
+            sign <- [-1, 1],
+            d <- [-2.220446049250313e-16, 0.0, 2.220446049250313e-16],
+            do: V.scale({x + d, y, z}, sign)
+
+      expected = Enum.map(directions, &Agility.limits_for_axis(m, &1, 1000, 1000))
+      batch = Agility.limits_for_axes(m, directions, 1000, 1000)
+      assert :erlang.term_to_binary(batch) == :erlang.term_to_binary(expected)
+      raw = Orbital.Attitude.Native.agility_limits(m.regions, m.caps, directions, 1000, 1000)
+      leaves = List.to_tuple(leaves(m.regions))
+
+      for {e, {rate, acc, _, _}, {_, _, _, _, leaf}} <- Enum.zip([directions, batch, raw]) do
+        rows = Allocation.select(m.regions, e)
+        assert elem(leaves, leaf) === rows
+
+        projected =
+          for {row, i} <- Enum.with_index(rows), x = V.dot(row, e), x != 0 do
+            bias = elem(m.null, i)
+            limit = 0.2 * 0.9 + if(x < 0, do: -bias, else: bias)
+            {@deg * limit / abs(x), @deg * 0.1 * 0.8 / abs(x)}
+          end
+
+        assert_in_delta rate, Enum.min([1000 | Enum.map(projected, &elem(&1, 0))]), 1.0e-10
+        assert_in_delta acc, Enum.min([1000 | Enum.map(projected, &elem(&1, 1))]), 1.0e-10
+      end
+    end
+  end
+
+  defp leaves({:rows, rows}), do: [rows]
+  defp leaves(fan), do: Enum.flat_map(fan, fn {_, child} -> leaves(child) end)
+
   test "continuous minimax splits and one-sided torque at a facet, subfacet and origin" do
     for extra <- [[0.6, 0.8, 0], [-1, 0, 0]],
         v <- [@zero, {1.6, 1.8, 1}, {0.6, 0.8, 1}, {1, 1, 1}, {0, 0, 1}],
