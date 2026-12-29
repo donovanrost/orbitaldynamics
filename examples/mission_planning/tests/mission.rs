@@ -46,8 +46,8 @@ fn outcomes() {
             let [_, slew, on, off, next, rise, end, _] = o.times;
             assert!(o.times.windows(2).all(|w| w[0] <= w[1]));
             assert!(
-                on > o.target[0] + 0.001
-                    && off < o.target[1] - 0.001
+                on > o.target[0] + p["guard_s"][0]
+                    && off < o.target[1] - p["guard_s"][0]
                     && rise == o.station[0]
                     && end <= o.station[1]
             );
@@ -101,14 +101,30 @@ fn outcomes() {
                 assert!(s.overflow.real() > 0. && fill > 0.)
             }
             let w = &p["net_w"];
-            let wh = p["initial_wh"][0]
-                + (w[1] * (on - slew + rise - next) + w[2] * p["dwell_s"][i] + w[3] * (end - rise))
-                    / 3600.;
+            let mut wh = p["initial_wh"][0];
+            let mut minimum = wh;
+            let mut epoch = 0.;
+            for (power, dt, stop) in [
+                (w[0], slew, slew),
+                (w[1], on - slew, on),
+                (w[2], p["dwell_s"][i], off),
+                (w[0], next - off, next),
+                (w[1], rise - next, rise),
+                (w[3], end - rise, end),
+                (w[0], p["horizon_s"][0] - end, p["horizon_s"][0]),
+            ] {
+                wh = (wh + power * dt / 3600.).clamp(0., p["battery_wh"][0]);
+                if wh < minimum {
+                    minimum = wh;
+                    epoch = stop;
+                }
+            }
             assert!(
-                (wh / p["battery_wh"][0] - p["floor_soc"][0] - o.charge.minimum_soc.margin).abs()
+                (minimum / p["battery_wh"][0] - p["floor_soc"][0] - o.charge.minimum_soc.margin)
+                    .abs()
                     < 1e-12
             );
-            assert_eq!(o.limiting_s, end);
+            assert_eq!(o.limiting_s, epoch);
             if Some(i) == r.winner {
                 assert!(
                     s.delivered.real() == o.score as f64
@@ -126,17 +142,21 @@ fn outcomes() {
 fn crossings_and_service() {
     let p = input("");
     let rows = anchors(&p);
-    let arc = orbit(&rows);
-    let sites = [site(&p["target_deg"]), site(&p["station_deg"])];
-    for ((s, mask), (coarse, fine)) in sites.into_iter().zip([10., 5.]).zip(
-        windows(&arc, sites, 60.)
-            .into_iter()
-            .zip(windows(&arc, sites, 30.)),
-    ) {
+    let arc = orbit(&p, &rows);
+    let sites = [site(&p, &p["target_deg"]), site(&p, &p["station_deg"])];
+    for ((s, mask), (coarse, fine)) in sites
+        .into_iter()
+        .zip([p["target_deg"][2], p["station_deg"][2]])
+        .zip(
+            windows(&p, &arc, sites, p["scan_s"][0])
+                .into_iter()
+                .zip(windows(&p, &arc, sites, p["scan_s"][0] / 2.)),
+        )
+    {
         assert_eq!(coarse.len(), fine.len());
         for (a, b) in coarse.iter().zip(fine) {
             for (i, &t) in a.iter().enumerate() {
-                assert!((t - b[i]).abs() <= 0.001);
+                assert!((t - b[i]).abs() <= p["guard_s"][0]);
                 for dt in [-0.002, 0.002] {
                     assert_eq!(
                         arc.look(s, t + dt).unwrap().elevation_deg > mask,
@@ -149,18 +169,31 @@ fn crossings_and_service() {
     for o in run(&p).options {
         let [rise, set] = o.station;
         let q = o.second.transition.at_epoch(rise).unwrap().0;
-        let l = radio::Link::new(&p, &arc, sites[1], o.station, q, mount());
+        let l = radio::Link::new(&p, &arc, sites[1], o.station, &o.second.transition);
+        let short = rise + input(CASES[4].1)["grant_s"][0];
         for (end, bits) in [
             (set, o.offer),
             (o.times[6], o.grant.supported_bits),
-            (rise + 32., l.service(rise + 32.).supported_bits),
+            (short, l.service(short).supported_bits),
         ] {
+            let mut epochs = Vec::new();
+            let service = l.observe(end, |t| epochs.push(t));
+            assert_eq!(service.supported_bits, bits);
+            assert!(epochs.contains(&rise) && epochs.contains(&end));
+            for t in epochs {
+                let (held, rate, _) = o.second.transition.at_epoch(t).unwrap();
+                assert_eq!(held, q);
+                assert_eq!(rate, orbital_attitude_slew::V::ZERO);
+            }
             let n = ((end - rise) / 0.05).ceil() as usize;
             let dt = (end - rise) / n as f64;
-            let closed=(0..n).filter(|&i|{
- let g=l.geometry(rise+(i as f64+0.5)*dt);
- matches!(l.radio.sample(g,l.policy.minimum_elevation_deg).unwrap(),Reception::Cn0DbHz(v) if v>=l.clock.closure_c_n0_db_hz)
- }).count();
+            let closed = (0..n)
+                .filter(|&i| {
+                    let g = l.geometry(rise + (i as f64 + 0.5) * dt);
+                    let sample = l.radio.sample(g, l.policy.minimum_elevation_deg).unwrap();
+                    matches!(sample,Reception::Cn0DbHz(v) if v>=l.clock.closure_c_n0_db_hz)
+                })
+                .count();
             // This high-margin link has one continuous closure above the mask.
             assert_eq!(closed, n);
             let estimate =
@@ -176,7 +209,11 @@ fn detours() {
     let direct = run(&input(""));
     for (o, d) in run(&p).options.iter().zip(direct.options) {
         let t = &d.first.transition;
-        let dot = |s| t.pointing_at(s, AXIS).unwrap().dot(BRIGHT);
+        let dot = |s| {
+            t.pointing_at(s, vector(&p["cone_axis"]))
+                .unwrap()
+                .dot(vector(&p["bright"]))
+        };
         assert!(dot(0.) < limit && dot(d.times[2]) < limit);
         assert!((1..1000).any(|k| dot(d.times[1] + t.required_s * k as f64 / 1000.) > limit));
         assert!(o.first.obstruction.unwrap().margin_deg < 0.);
@@ -188,7 +225,12 @@ fn detours() {
                     let s = t.origin_s
                         + phase.start_s
                         + (phase.end_s - phase.start_s) * k as f64 / 100.;
-                    assert!(t.pointing_at(s, AXIS).unwrap().dot(BRIGHT) <= limit + 1e-12);
+                    assert!(
+                        t.pointing_at(s, vector(&p["cone_axis"]))
+                            .unwrap()
+                            .dot(vector(&p["bright"]))
+                            <= limit + 1e-12
+                    );
                 }
             }
         }
@@ -200,11 +242,28 @@ fn impossible_deadlines_do_not_reach_ranking() {
     let r = run(&input("settle_s 20000"));
     assert!(r.winner.is_none() && r.options.is_empty());
     assert_eq!(r.refusals.len(), 3);
-    for (_, leg, reason) in r.refusals {
-        assert_eq!(leg, "collection");
-        assert!(matches!(
-            reason,
-            orbital_attitude_slew::Error::InsufficientTime { .. }
-        ));
-    }
+    assert_eq!(
+        r.summary("deadline"),
+        include_str!("../expected/deadline.txt").trim_end()
+    );
+}
+#[test]
+fn policy_refusals_keep_their_position() {
+    let r = run(&input("dwell_s 700 8 6\nhorizon_s 15000"));
+    let text = r.summary("policy");
+    assert_eq!(
+        text.lines().nth(1),
+        Some("east-1 refused collection window")
+    );
+    assert_eq!(
+        text.lines().nth(3),
+        Some("east-3 refused downlink no_contact")
+    );
+    assert_eq!(r.options[r.winner.unwrap()].id, "east-2");
+}
+
+#[test]
+#[should_panic(expected = "crossing exceeds guard")]
+fn guard_must_cover_the_refined_crossing_brackets() {
+    run(&input("guard_s 0"));
 }

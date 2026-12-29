@@ -4,41 +4,47 @@ defmodule MissionReplay.Service do
   alias Orbital.DataStorage
   alias Orbital.Resources.ResourceStateTrace
 
+  defp pattern({peak, width, floor}), do: Antenna.gaussian(peak, width, floor)
+
   def prepare(p) do
-    terminal = %{source: "synthetic", polarization: 1}
+    terminal = %{source: "synthetic", polarization: p.polarization}
 
     radio = %{
       spacecraft:
         Map.merge(terminal, %{
           id: "tx",
           spacecraft_id: "sc",
-          pattern: Antenna.gaussian(6, 120, -25)
+          pattern: pattern(p.tx_pattern)
         }),
       ground:
         Map.merge(terminal, %{
           id: "rx",
           ground_station_id: "west",
-          pattern: Antenna.gaussian(12, 30, -25)
+          pattern: pattern(p.rx_pattern)
         }),
       frequency_hz: p.frequency_hz,
       transmit_power_w: p.power_w,
-      line_loss_db: 1,
-      noise: {:fixed, 250},
-      allocated_bandwidth_hz: 5.0e6,
+      line_loss_db: p.line_loss_db,
+      noise: {:fixed, p.temperature_k},
+      allocated_bandwidth_hz: p.bandwidth_hz,
       mode: %{
         id: "mode",
         source: "synthetic",
-        net_bits_per_symbol: 1,
-        roll_off: 0.25,
-        threshold: %{basis: "es_n0", value_db: 2, target: %{metric: "per", probability: 0.001}},
-        implementation_loss_db: 0,
-        modulation_loss_db: 0,
+        net_bits_per_symbol: p.bits_per_symbol,
+        roll_off: p.roll_off,
+        threshold: %{
+          basis: "es_n0",
+          value_db: p.es_n0_db,
+          target: %{metric: "per", probability: 0.001}
+        },
+        implementation_loss_db: p.implementation_loss_db,
+        modulation_loss_db: p.modulation_loss_db,
         symbol_rates_sps: [p.clock_sps]
       }
     }
 
     PassCapacity.prepare(%{radio | mode: Orbital.Artifact.Encoding.stringify_keys(radio.mode)}, %{
-      "required_margin_db" => 1,
+      "required_margin_db" => p.margin_db,
       "acquisition_s" => p.acquisition_s,
       "acquisition_source" => "synthetic",
       "minimum_elevation_deg" => elem(p.station_deg, 2)
@@ -46,8 +52,16 @@ defmodule MissionReplay.Service do
   end
 
   def run(p, radio, g, i) do
-    {m, geometry} = MissionReplay.Geometry.pointing(g, p, i)
     id = "east-#{i + 1}"
+    score = trunc(p.sensor_bps * elem(p.dwell_s, i))
+
+    case MissionReplay.Geometry.pointing(g, p, i) do
+      {:refused, leg, why} -> %{id: id, score: score, refusal: {leg, why}}
+      {m, geometry} -> solve(p, radio, m, geometry, i, id, score)
+    end
+  end
+
+  defp solve(p, radio, m, geometry, i, id, score) do
     {rise, set} = m.station
 
     contact = %{
@@ -69,7 +83,7 @@ defmodule MissionReplay.Service do
       "attitude" => Orbital.Artifact.Encoding.content_digest(m.second)
     }
 
-    controls = %{"max_step_s" => 10, "time_tolerance_s" => 0.001}
+    controls = %{"max_step_s" => p.link_step_s, "time_tolerance_s" => p.link_tolerance_s}
     offer = PassCapacity.build(contact, radio, geometry, source, controls)
     :ok = PassCapacity.validate_artifact(offer)
     grant = %{contact | "ends_at_s" => m.stop}
@@ -92,7 +106,7 @@ defmodule MissionReplay.Service do
       allocated: allocated,
       data: data,
       trace: trace,
-      score: trunc(p.sensor_bps * elem(p.dwell_s, i))
+      score: score
     })
   end
 
@@ -122,7 +136,7 @@ defmodule MissionReplay.Service do
 
     asset = %{
       "starts_at_s" => 0.0,
-      "ends_at_s" => 18600.0,
+      "ends_at_s" => p.horizon_s,
       "capacity_bit" => p.capacity_bit,
       "coverage" => "supported",
       "initial_lots" => [%{"volume_bit" => p.backlog_bit, "generated_at_s" => 0.0}],
@@ -148,7 +162,7 @@ defmodule MissionReplay.Service do
       rise - m.second["required_s"],
       rise,
       m.stop,
-      18600.0
+      p.horizon_s
     ]
 
     activities =

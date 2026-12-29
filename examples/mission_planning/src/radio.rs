@@ -1,12 +1,14 @@
 use super::{Input, orbit::los};
-use orbital_attitude_slew::{Q, V};
+use orbital_attitude_slew::{Transition, V};
 use orbital_events_access::{Arc, Site};
 use orbital_link_pass::*;
 pub struct Link<'a> {
     pub arc: &'a Arc<'a>,
     pub station: Site,
     pub hold: [f64; 2],
-    pub axes: Triad,
+    mount: Triad,
+    transition: &'a Transition,
+    controls: Controls,
     pub radio: Radio,
     pub clock: Clock,
     pub policy: Policy,
@@ -17,34 +19,33 @@ impl<'a> Link<'a> {
         arc: &'a Arc<'a>,
         station: Site,
         hold: [f64; 2],
-        attitude: Q,
-        mount: Q,
+        transition: &'a Transition,
     ) -> Self {
-        let axes = Triad(Triad::from_rotation(mount).0.map(|v| attitude.rotate(v)));
-        let terminal = |peak_dbi, width_deg| Terminal {
+        let mount = Triad::from_rotation(super::mount(p));
+        let terminal = |pattern: &[f64]| Terminal {
             pattern: Pattern::Gaussian {
-                peak_dbi,
-                width_deg,
-                floor_dbi: -25.,
+                peak_dbi: pattern[0],
+                width_deg: pattern[1],
+                floor_dbi: pattern[2],
             },
-            polarization: 1.,
+            polarization: p["polarization"][0],
         };
         let radio = Radio {
-            spacecraft: terminal(6., 120.),
-            ground: terminal(12., 30.),
+            spacecraft: terminal(&p["tx_pattern"]),
+            ground: terminal(&p["rx_pattern"]),
             frequency_hz: p["frequency_hz"][0],
             transmit_power_w: p["power_w"][0],
-            line_loss_db: 1.,
-            system_temperature_k: 250.,
+            line_loss_db: p["line_loss_db"][0],
+            system_temperature_k: p["temperature_k"][0],
         };
         let clock = Transmission {
-            threshold: Threshold::EsN0(2.),
-            implementation_loss_db: 0.,
-            modulation_loss_db: 0.,
-            required_margin_db: 1.,
-            net_bits_per_symbol: 1.,
-            roll_off: 0.25,
-            allocated_bandwidth_hz: 5e6,
+            threshold: Threshold::EsN0(p["es_n0_db"][0]),
+            implementation_loss_db: p["implementation_loss_db"][0],
+            modulation_loss_db: p["modulation_loss_db"][0],
+            required_margin_db: p["margin_db"][0],
+            net_bits_per_symbol: p["bits_per_symbol"][0],
+            roll_off: p["roll_off"][0],
+            allocated_bandwidth_hz: p["bandwidth_hz"][0],
         }
         .prepare(&p["clock_sps"])
         .unwrap()[0];
@@ -52,7 +53,12 @@ impl<'a> Link<'a> {
             arc,
             station,
             hold,
-            axes,
+            mount,
+            transition,
+            controls: Controls {
+                max_step_s: p["link_step_s"][0],
+                time_tolerance_s: p["link_tolerance_s"][0],
+            },
             radio,
             clock,
             policy: Policy {
@@ -63,6 +69,8 @@ impl<'a> Link<'a> {
     }
     pub fn geometry(&self, t: f64) -> Geometry {
         assert!((self.hold[0]..=self.hold[1]).contains(&t));
+        let (attitude, rate, _) = self.transition.at_epoch(t).unwrap();
+        assert_eq!(rate, V::ZERO);
         let l = self.arc.look(self.station, t).unwrap();
         let los = los(&l);
         let z = los.scale(-1.);
@@ -72,13 +80,16 @@ impl<'a> Link<'a> {
             elevation_deg: l.elevation_deg,
             pointing: Some(Pointing {
                 los,
-                spacecraft: self.axes,
+                spacecraft: Triad(self.mount.0.map(|v| attitude.rotate(v))),
                 ground: Triad([x, z.cross(x), z]),
                 relative_tilt_deg: None,
             }),
         }
     }
     pub fn service(&self, end: f64) -> PassService {
+        self.observe(end, |_| {})
+    }
+    pub fn observe(&self, end: f64, mut probe: impl FnMut(f64)) -> PassService {
         let c = Contact {
             starts_at_s: self.hold[0],
             ends_at_s: end,
@@ -86,13 +97,13 @@ impl<'a> Link<'a> {
         solve(
             &self.radio,
             c,
-            Controls {
-                max_step_s: 10.,
-                time_tolerance_s: 0.001,
-            },
+            self.controls,
             self.policy,
             &[self.clock],
-            |t| Ok::<_, ()>(self.geometry(t)),
+            |t| {
+                probe(t);
+                Ok::<_, ()>(self.geometry(t))
+            },
         )
         .unwrap()
     }

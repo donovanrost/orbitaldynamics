@@ -2,13 +2,21 @@ use mission_planning::*;
 use std::time::Instant;
 fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args == ["--summary"] {
+        for (name, delta) in CASES {
+            println!("{}", run(&input(delta)).summary(name));
+        }
+        return;
+    }
     if !matches!(args.as_slice(), [] | [_])
         && !matches!(args.as_slice(), [_, flag] if flag=="--measure")
         || args
             .first()
             .is_some_and(|name| !CASES.iter().any(|(n, _)| n == name))
     {
-        eprintln!("usage: mission_planning [nominal|battery|recorder|keepout|contact [--measure]]");
+        eprintln!(
+            "usage: mission_planning --summary | [nominal|battery|recorder|keepout|contact [--measure]]"
+        );
         std::process::exit(2);
     }
     for (name, delta) in CASES {
@@ -41,7 +49,7 @@ fn main() {
             r.winner.map_or("none", |i| r.options[i].id)
         );
         for (id, leg, error) in &r.refusals {
-            println!("  {id} refused {leg} slew: {error:?}");
+            println!("  {id} refused {leg} leg: {}", error.label());
         }
         for o in &r.options {
             let t = &o.data.totals;
@@ -61,10 +69,11 @@ fn main() {
                 o.charge.minimum_soc.margin,
                 o.limiting_s
             );
-            for plan in [&o.first, &o.second] {
+            println!("    minimum observed RF margin {:+.3} dB", o.margin_db);
+            for (leg, plan) in [("collection", &o.first), ("downlink", &o.second)] {
                 if let Some(block) = plan.obstruction {
                     println!(
-                        "    direct path blocked {block:?}, safe detour {:.3} s after {} trials",
+                        "    {leg} direct path blocked {block:?}, safe detour {:.3} s after {} trials",
                         plan.transition.required_s,
                         plan.search.as_ref().unwrap().tried
                     )

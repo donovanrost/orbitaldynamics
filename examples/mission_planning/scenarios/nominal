@@ -21,3 +21,37 @@ battery_wh 100
 initial_wh 80
 floor_soc 0.5
 net_w 0 -18 -1800 -36
+mu_km3_s2 398600.4418
+j2 0.00108262668
+radius_km 6378.137
+inverse_flattening 298.257223563
+spin_rad_s 0.00007292115
+horizon_s 18600
+anchor_s 60
+rk4_s 10
+scan_s 60
+root_s 0.001
+guard_s 0.001
+inertia_kg_m2 2 3 4
+wheel_nms 0.2
+motor_nm 0.1
+momentum_headroom 0.1
+torque_headroom 0.2
+bright -0.5 0.8660254037844386 0
+cone_axis 1 0 0
+mount_wxyz 0.7071067811865476 0 -0.7071067811865476 0
+roll 0 0 -1
+tx_pattern 6 120 -25
+rx_pattern 12 30 -25
+line_loss_db 1
+temperature_k 250
+es_n0_db 2
+margin_db 1
+bandwidth_hz 5000000
+roll_off 0.25
+bits_per_symbol 1
+link_step_s 10
+link_tolerance_s 0.001
+polarization 1
+implementation_loss_db 0
+modulation_loss_db 0

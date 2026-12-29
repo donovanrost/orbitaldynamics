@@ -4,27 +4,45 @@ defmodule MissionReplayTest do
   test "public ground APIs reproduce downstream decisions and scientific quantities" do
     assert length(MissionReplay.expected()) == 5
 
-    Enum.zip_with(MissionReplay.inputs(), MissionReplay.expected(), fn job, [header | lines] ->
-      result = MissionReplay.run(job)
-      assert result === MissionReplay.run(job)
-      assert header == "#{result.name} #{result.winner}"
+    [{_, base} | _] = inputs = MissionReplay.inputs()
+    deadline = {"deadline", %{base | settle_s: 20000.0}}
 
-      assert length(result.summary) == 3 and length(lines) == 3
+    Enum.zip_with(
+      inputs ++ [deadline],
+      MissionReplay.expected() ++ [MissionReplay.deadlines()],
+      fn job, [header | lines] ->
+        result = MissionReplay.run(job)
+        assert result === MissionReplay.run(job)
+        assert header == "#{result.name} #{result.winner}"
 
-      for {row, line} <- Enum.zip(result.summary, lines) do
-        expected = String.split(line)
-        assert length(row) == length(expected)
+        assert length(result.summary) == 3 and length(lines) == 3
 
-        for {actual, want} <- Enum.zip(row, expected) do
-          if is_number(actual) do
-            {value, ""} = Float.parse(want)
-            assert_in_delta actual, value, 1.0e-8 + 1.0e-12 * abs(value)
-          else
-            assert actual == want
+        for {row, line} <- Enum.zip(result.summary, lines) do
+          expected = String.split(line)
+          assert length(row) == length(expected)
+
+          for {actual, want} <- Enum.zip(row, expected) do
+            if is_number(actual) do
+              {value, ""} = Float.parse(want)
+              assert_in_delta actual, value, 1.0e-8 + 1.0e-12 * abs(value)
+            else
+              assert actual == want
+            end
           end
         end
       end
-    end)
+    )
+  end
+
+  test "a long collection and a clipped horizon exclude only the affected slots" do
+    [{_, base} | _] = MissionReplay.inputs()
+
+    result =
+      MissionReplay.run({"policy", %{base | dwell_s: {700.0, 8.0, 6.0}, horizon_s: 15000.0}})
+
+    assert result.winner == "east-2"
+    assert hd(result.summary) == ~w(east-1 refused collection window)
+    assert List.last(result.summary) == ~w(east-3 refused downlink no_contact)
   end
 
   alias MissionReplay.Worker

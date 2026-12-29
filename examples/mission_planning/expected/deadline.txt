@@ -1,0 +1,4 @@
+deadline none
+east-1 refused collection insufficient_transition_time 20049.935887689
+east-2 refused collection insufficient_transition_time 20060.037468413
+east-3 refused collection insufficient_transition_time 20070.147624855

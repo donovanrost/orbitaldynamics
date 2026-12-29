@@ -9,28 +9,28 @@ use orbital_data_storage_ledger as ledger;
 use orbital_data_storage_recorder::megabytes;
 use orbital_optimization_ranking as rank;
 use orbital_resources_energy as energy;
-use std::f64::consts::FRAC_1_SQRT_2 as H;
+
 use std::time::Instant;
 
-pub const AXIS: V = V([1., 0., 0.]);
-pub const BRIGHT: V = V([-0.5, 0.8660254037844386, 0.]);
-pub fn mount() -> Q {
-    Q::checked(Quaternion([H, 0., -H, 0.])).unwrap()
+const IDS: [&str; 3] = ["east-1", "east-2", "east-3"];
+pub fn mount(p: &Input) -> Q {
+    Q::checked(Quaternion(p["mount_wxyz"][..].try_into().unwrap())).unwrap()
 }
-fn pose(v: V, epoch_s: f64) -> Endpoint {
+fn pose(p: &Input, v: V, epoch_s: f64) -> Endpoint {
     Endpoint {
         epoch_s,
-        attitude: attitude_for(v, V([0., 0., -1.]), mount()).unwrap(),
+        attitude: attitude_for(v, vector(&p["roll"]), mount(p)).unwrap(),
         rate_inertial_deg_s: V::ZERO,
     }
 }
 fn vehicle(p: &Input) -> Vehicle {
+    let [x, y, z] = vector(&p["inertia_kg_m2"]).0;
     let wheels = Triad {
-        inertia_kg_m2: [V([2., 0., 0.]), V([0., 3., 0.]), V([0., 0., 4.])],
-        capacity_nms: V([0.2; 3]),
-        motor_nm: V([0.1; 3]),
-        momentum_headroom: 0.1,
-        torque_headroom: 0.2,
+        inertia_kg_m2: [V([x, 0., 0.]), V([0., y, 0.]), V([0., 0., z])],
+        capacity_nms: V([p["wheel_nms"][0]; 3]),
+        motor_nm: V([p["motor_nm"][0]; 3]),
+        momentum_headroom: p["momentum_headroom"][0],
+        torque_headroom: p["torque_headroom"][0],
         total_inertial_nms: V::ZERO,
     };
     Vehicle::new(
@@ -52,6 +52,7 @@ pub struct OptionReport {
     pub second: Plan,
     pub off_axis: f64,
     pub offer: f64,
+    pub margin_db: f64,
     pub grant: orbital_link_pass::PassService,
     pub data: ledger::Report,
     pub charge: hard::ChargeOutcome,
@@ -68,10 +69,12 @@ impl OptionReport {
         } else {
             self.reasons.join("+")
         };
-        let route = if self.first.obstruction.is_some() {
-            "detour"
-        } else {
-            "direct"
+        let route = |plan: &Plan| {
+            if plan.obstruction.is_some() {
+                "detour"
+            } else {
+                "direct"
+            }
         };
         let [a, b] = self.target;
         let [c, d] = self.station;
@@ -88,6 +91,7 @@ impl OptionReport {
             self.off_axis,
             self.charge.minimum_soc.margin,
             self.limiting_s,
+            self.margin_db,
             self.offer,
             self.grant.supported_bits,
             t.delivered.real(),
@@ -103,15 +107,35 @@ impl OptionReport {
             s.generated.real() - s.delivered.real(),
         ];
         format!(
-            "{} {status} {route} {}",
+            "{} {status} {} {} {}",
             self.id,
+            route(&self.first),
+            route(&self.second),
             fields.map(|x| format!("{x:.9}")).join(" ")
         )
     }
 }
+#[derive(Debug)]
+pub enum Refusal {
+    Window,
+    NoContact,
+    Slew(Error),
+}
+impl Refusal {
+    pub fn label(&self) -> String {
+        match self {
+            Self::Window => "window".into(),
+            Self::NoContact => "no_contact".into(),
+            Self::Slew(Error::InsufficientTime { required_s }) => {
+                format!("insufficient_transition_time {required_s:.9}")
+            }
+            Self::Slew(e) => format!("{e:?}"),
+        }
+    }
+}
 pub struct Report {
     pub options: Vec<OptionReport>,
-    pub refusals: Vec<(&'static str, &'static str, Error)>,
+    pub refusals: Vec<(&'static str, &'static str, Refusal)>,
     pub winner: Option<usize>,
     pub micros: [f64; 4],
 }
@@ -120,9 +144,14 @@ impl Report {
         let winner = self.winner.map_or("none", |i| self.options[i].id);
         format!(
             "{name} {winner}\n{}",
-            self.options
-                .iter()
-                .map(OptionReport::summary)
+            IDS.iter()
+                .map(|id| {
+                    if let Some(o) = self.options.iter().find(|o| o.id == *id) {
+                        return o.summary();
+                    }
+                    let (_, leg, why) = self.refusals.iter().find(|(key, _, _)| key == id).unwrap();
+                    format!("{id} refused {leg} {}", why.label())
+                })
                 .collect::<Vec<_>>()
                 .join("\n")
         )
@@ -156,7 +185,7 @@ fn storage(
     }));
     ledger::replay(&ledger::Asset {
         start: F(0.),
-        stop: F(END),
+        stop: F(p["horizon_s"][0]),
         capacity: F(p["capacity_bit"][0]),
         max_write: None,
         max_read: None,
@@ -208,42 +237,60 @@ fn check(p: &Input, t: [f64; 8], bits: f64, offer: f64) -> (hard::Outcome, f64) 
         Initial => 0.,
         Before(i) => t[i],
         After(i) => t[i + 1],
-        Final => END,
+        Final => p["horizon_s"][0],
     };
     (outcome, epoch)
 }
 pub fn run(p: &Input) -> Report {
     let now = Instant::now();
     let anchors = anchors(p);
-    let arc = orbit(&anchors);
-    let target = site(&p["target_deg"]);
-    let station = site(&p["station_deg"]);
-    let [targets, stations] = windows(&arc, [target, station], 60.);
+    let arc = orbit(p, &anchors);
+    let target = site(p, &p["target_deg"]);
+    let station = site(p, &p["station_deg"]);
+    let [targets, stations] = windows(p, &arc, [target, station], p["scan_s"][0]);
     let mut micros = [0.; 4];
     micros[0] = now.elapsed().as_secs_f64() * 1e6;
     let v = vehicle(p);
     let cones = if p["cone_deg"][0] > 0. {
-        vec![Cone::new("bright", AXIS, Some(BRIGHT), p["cone_deg"][0], 180.).unwrap()]
+        vec![
+            Cone::new(
+                "bright",
+                vector(&p["cone_axis"]),
+                Some(vector(&p["bright"])),
+                p["cone_deg"][0],
+                180.,
+            )
+            .unwrap(),
+        ]
     } else {
         vec![]
     };
-    let start = pose(V(p["reference_look"][..].try_into().unwrap()), 0.);
+    let start = pose(p, vector(&p["reference_look"]), 0.);
     let mut options = Vec::new();
     let mut refusals = Vec::new();
-    for (i, id) in ["east-1", "east-2", "east-3"].into_iter().enumerate() {
+    for (i, id) in IDS.into_iter().enumerate() {
         let begin = Instant::now();
-        let [a, b] = targets[i];
+        let Some(&[a, b]) = targets.get(i) else {
+            refusals.push((id, "collection", Refusal::Window));
+            continue;
+        };
         let mid = (a + b) / 2.;
         let dwell = p["dwell_s"][i];
         let (on, off) = (mid - dwell / 2., mid + dwell / 2.);
-        assert!(on >= a + 0.001 && off <= b - 0.001);
-        let [rise, set] = *stations.iter().find(|s| s[0] >= off).unwrap();
-        let collect = pose(los(&arc.look(target, mid).unwrap()), on);
-        let down = pose(los(&arc.look(station, (rise + set) / 2.).unwrap()), rise);
+        if on < a + p["guard_s"][0] || off > b - p["guard_s"][0] {
+            refusals.push((id, "collection", Refusal::Window));
+            continue;
+        }
+        let Some(&[rise, set]) = stations.iter().find(|s| s[0] >= off) else {
+            refusals.push((id, "downlink", Refusal::NoContact));
+            continue;
+        };
+        let collect = pose(p, los(&arc.look(target, mid).unwrap()), on);
+        let down = pose(p, los(&arc.look(station, (rise + set) / 2.).unwrap()), rise);
         let first = match plan(&v, start, collect, Hold::BeforeSlew, &cones) {
             Ok(plan) => plan,
             Err(reason) => {
-                refusals.push((id, "collection", reason));
+                refusals.push((id, "collection", Refusal::Slew(reason)));
                 continue;
             }
         };
@@ -259,7 +306,7 @@ pub fn run(p: &Input) -> Report {
         ) {
             Ok(plan) => plan,
             Err(reason) => {
-                refusals.push((id, "downlink", reason));
+                refusals.push((id, "downlink", Refusal::Slew(reason)));
                 continue;
             }
         };
@@ -267,19 +314,22 @@ pub fn run(p: &Input) -> Report {
             first.transition.momentum.unwrap().final_wheels_nms,
             second.transition.momentum.unwrap().initial_wheels_nms
         );
-        let pointing = first.transition.pointing_at(on, AXIS).unwrap();
+        let axis = mount(p).conjugate().rotate(V([0., 0., 1.]));
         let off_axis = (0..=100)
             .map(|k| {
-                let ray = los(&arc.look(target, on + dwell * k as f64 / 100.).unwrap());
+                let t = on + dwell * k as f64 / 100.;
+                let pointing = first.transition.pointing_at(t, axis).unwrap();
+                let ray = los(&arc.look(target, t).unwrap());
                 pointing.dot(ray).clamp(-1., 1.).acos().to_degrees()
             })
             .fold(0., f64::max);
         micros[1] += begin.elapsed().as_secs_f64() * 1e6;
         let begin = Instant::now();
-        let attitude = second.transition.at_epoch(rise).unwrap().0;
-        let link = radio::Link::new(p, &arc, station, [rise, set], attitude, mount());
+        let link = radio::Link::new(p, &arc, station, [rise, set], &second.transition);
         let end = set.min(rise + p["grant_s"][0]);
-        let offer = link.service(set).supported_bits;
+        let service = link.service(set);
+        let offer = service.supported_bits;
+        let margin_db = service.margin.unwrap().minimum_db;
         let grant = link.service(end);
         micros[2] += begin.elapsed().as_secs_f64() * 1e6;
         let begin = Instant::now();
@@ -292,7 +342,7 @@ pub fn run(p: &Input) -> Report {
             rise - second.transition.required_s,
             rise,
             end,
-            END,
+            p["horizon_s"][0],
         ];
         let bits = dwell * p["sensor_bps"][0];
         assert_eq!(bits, (bits as i64) as f64);
@@ -325,6 +375,7 @@ pub fn run(p: &Input) -> Report {
             second,
             off_axis,
             offer,
+            margin_db,
             grant,
             data,
             charge,

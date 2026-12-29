@@ -6,8 +6,11 @@ defmodule MissionReplay do
   alias Orbital.Optimization.LocalSearch
   alias MissionReplay.{Geometry, Service}
   @root Path.expand("../../../../examples/mission_planning", __DIR__)
-  @keys ~w(position_km velocity_km_s target_deg station_deg reference_look rate_deg_s accel_deg_s2 settle_s cone_deg half_fov_deg dwell_s sensor_bps frequency_hz power_w clock_sps acquisition_s grant_s capacity_bit backlog_bit battery_wh initial_wh floor_soc net_w)a
+  @keys ~w(position_km velocity_km_s target_deg station_deg reference_look dwell_s inertia_kg_m2 bright cone_axis roll tx_pattern rx_pattern rate_deg_s accel_deg_s2 settle_s cone_deg half_fov_deg sensor_bps frequency_hz power_w clock_sps acquisition_s grant_s capacity_bit backlog_bit battery_wh initial_wh floor_soc mu_km3_s2 j2 radius_km inverse_flattening spin_rad_s horizon_s anchor_s rk4_s scan_s root_s guard_s wheel_nms motor_nm momentum_headroom torque_headroom line_loss_db temperature_k es_n0_db margin_db bandwidth_hz roll_off bits_per_symbol link_step_s link_tolerance_s polarization implementation_loss_db modulation_loss_db net_w mount_wxyz)a
   def cases, do: ~w(nominal battery recorder keepout contact)
+
+  def deadlines,
+    do: File.read!(Path.join(@root, "expected/deadline.txt")) |> String.split("\n", trim: true)
 
   def expected,
     do:
@@ -26,10 +29,10 @@ defmodule MissionReplay do
 
         n =
           cond do
-            key == :net_w ->
+            key in [:net_w, :mount_wxyz] ->
               4
 
-            key in ~w(position_km velocity_km_s target_deg station_deg reference_look dwell_s)a ->
+            key in ~w(position_km velocity_km_s target_deg station_deg reference_look dwell_s inertia_kg_m2 bright cone_axis roll tx_pattern rx_pattern)a ->
               3
 
             true ->
@@ -88,7 +91,9 @@ defmodule MissionReplay do
 
   def prepare({p, rows}, alternatives) do
     {candidates, entries} =
-      Enum.zip_with(alternatives, rows, fn a, r ->
+      Enum.zip(alternatives, rows)
+      |> Enum.reject(fn {_, r} -> Map.has_key?(r, :refusal) end)
+      |> Enum.map(fn {a, r} ->
         id = a["id"]
 
         threshold = %{
@@ -117,51 +122,79 @@ defmodule MissionReplay do
       end)
       |> Enum.unzip()
 
-    config = %{
-      "mode" => "hard",
-      "candidates" => candidates,
-      "evidence_registry" => Registry.build(Map.new(entries))
-    }
+    config =
+      if candidates != [] do
+        config = %{
+          "mode" => "hard",
+          "candidates" => candidates,
+          "evidence_registry" => Registry.build(Map.new(entries))
+        }
 
-    {Hard.prepare(config, alternatives), p,
-     Map.new(Enum.zip_with(alternatives, rows, &{&1["id"], &2}))}
+        Hard.prepare(config, alternatives)
+      end
+
+    {config, p, Map.new(Enum.zip_with(alternatives, rows, &{&1["id"], &2}))}
   end
 
   def evaluate(a, state), do: hd(evaluate_batch([a], state))
 
   def evaluate_batch(alternatives, {config, p, rows}) do
-    for h <- Hard.evaluate_batch(alternatives, config) do
-      id = h["alternative_id"]
+    complete =
+      Enum.reject(alternatives, fn a -> Map.has_key?(Map.fetch!(rows, a["id"]), :refusal) end)
+
+    checks =
+      if complete == [],
+        do: %{},
+        else: Map.new(Hard.evaluate_batch(complete, config), &{&1["alternative_id"], &1})
+
+    for a <- alternatives do
+      id = a["id"]
       r = Map.fetch!(rows, id)
-      s = r.data["spacecraft"]["sc"]["sources"][r.id]
 
-      reasons =
-        Enum.map(h["blocker_reasons"], fn
-          "resource_threshold_not_met" -> "battery"
-          "downlink_threshold_not_met" -> "capacity"
-        end)
-
-      gates =
-        for {true, reason} <- [
-              {r.fov > p.half_fov_deg, "fov"},
-              {s["overflow_bit"] > 0, "overflow"},
-              {s["delivered_bit"] < r.score, "shortfall"}
-            ],
-            do: reason
-
-      %{
-        "id" => id,
-        "eligible" => h["eligible"] and gates == [],
-        "hard" => h,
-        "reasons" => reasons ++ gates
-      }
+      if Map.has_key?(r, :refusal) do
+        %{"id" => id, "eligible" => false, "refusal" => r.refusal}
+      else
+        combine(r, id, p, Map.fetch!(checks, id))
+      end
     end
+  end
+
+  defp combine(r, id, p, h) do
+    s = r.data["spacecraft"]["sc"]["sources"][r.id]
+
+    reasons =
+      Enum.map(h["blocker_reasons"], fn
+        "resource_threshold_not_met" -> "battery"
+        "downlink_threshold_not_met" -> "capacity"
+      end)
+
+    gates =
+      for {true, reason} <- [
+            {r.fov > p.half_fov_deg, "fov"},
+            {s["overflow_bit"] > 0, "overflow"},
+            {s["delivered_bit"] < r.score, "shortfall"}
+          ],
+          do: reason
+
+    %{
+      "id" => id,
+      "eligible" => h["eligible"] and gates == [],
+      "hard" => h,
+      "reasons" => reasons ++ gates
+    }
   end
 
   def mode, do: "mission"
   def assumptions(_), do: %{"requires_full_product" => true}
   def result_fields(_, _, _, _), do: %{}
   def model_limits(limits), do: ["sampled_staring_fov" | limits]
+
+  defp route(plan),
+    do: if(get_in(plan, ["keep_out", "status"]) == "detoured", do: "detour", else: "direct")
+
+  defp summary(%{id: id, refusal: {leg, evidence}}, _) do
+    [id, "refused", leg, evidence["reason"]] ++ List.wrap(evidence["required_s"])
+  end
 
   defp summary(r, check) do
     {a, b} = r.target
@@ -172,12 +205,12 @@ defmodule MissionReplay do
     charge = hd(check["hard"]["threshold_evaluations"])
     limit = Enum.min_by(r.trace["trace_rows"], & &1["state_after"]["battery_state_of_charge"])
     status = if check["eligible"], do: "eligible", else: Enum.join(check["reasons"], "+")
-    route = if get_in(r.first, ["keep_out", "status"]) == "detoured", do: "detour", else: "direct"
 
     [
       r.id,
       status,
-      route,
+      route(r.first),
+      route(r.second),
       a,
       b,
       r.on,
@@ -190,6 +223,7 @@ defmodule MissionReplay do
       r.fov,
       charge["actual"] - charge["threshold"],
       limit["effect_at_s"],
+      r.offer["observed_margin_db"]["minimum_db"],
       r.offer["supported_bits"],
       r.allocated["supported_bits"],
       t["delivered_bit"],

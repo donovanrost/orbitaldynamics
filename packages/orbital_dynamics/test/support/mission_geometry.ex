@@ -20,15 +20,29 @@ defmodule MissionReplay.Geometry do
   alias Motion.{Agility, Allocation, Inertia, KeepOut}
 
   def prepare(p) do
-    gravity = Gravity.zonal_j2(398_600.4418, 6378.137, 0.00108262668)
+    gravity = Gravity.zonal_j2(p.mu_km3_s2, p.radius_km, p.j2)
     rhs = fn t, r, v -> Gravity.acceleration(gravity, t, r, v, nil) end
     initial = {0.0, p.position_km, p.velocity_km_s}
 
+    count = trunc(p.horizon_s / p.anchor_s)
+    true = count * p.anchor_s == p.horizon_s
+
+    true =
+      elem(p.target_deg, 0) == 0 and elem(p.station_deg, 0) == 0 and elem(p.position_km, 2) == 0 and
+        elem(p.velocity_km_s, 2) == 0
+
+    # The public synthetic orientation and reference ellipsoid have fixed parameters.
+    shape = CentralBody.surface(CentralBody.earth())
+    true = shape.a_km == p.radius_km and shape.f == 1 / p.inverse_flattening
+    true = AccessGeometry.synthetic_rate_rad_s() == p.spin_rad_s
+
     {states, _} =
-      Enum.map_reduce(0..310, initial, fn i, {t, r, v} = state ->
+      Enum.map_reduce(0..count, initial, fn i, {t, r, v} = state ->
         next =
-          if i < 310 do
-            {:ok, next, _} = RK4.advance(rhs, %{mode: :fixed_step, max_step_s: 10.0}, state, 60.0)
+          if i < count do
+            {:ok, next, _} =
+              RK4.advance(rhs, %{mode: :fixed_step, max_step_s: p.rk4_s}, state, p.anchor_s)
+
             next
           end
 
@@ -39,14 +53,17 @@ defmodule MissionReplay.Geometry do
     source = Source.from_trajectory!(tr, interpolation: :cubic_hermite)
     target = site("east", p.target_deg)
     station = site("west", p.station_deg)
-    {:ok, targets} = Products.visibility(tr, target: target, earth_orientation: :synthetic)
-    {:ok, stations} = Products.access(tr, ground_station: station, earth_orientation: :synthetic)
+    opts = [earth_orientation: :synthetic, root_tolerance_s: p.root_s]
+    controls = Products.controls(source, tr, opts)
+    true = controls[:max_check_step_s] == p.scan_s and controls[:time_tolerance_s] == p.root_s
+    {:ok, targets} = Products.visibility(tr, [target: target] ++ opts)
+    {:ok, stations} = Products.access(tr, [ground_station: station] ++ opts)
 
     %{
       targets: full(targets),
       stations: full(stations),
-      target: look(source, target),
-      station: look(source, station),
+      target: look(p, source, target),
+      station: look(p, source, station),
       limits: limits(p)
     }
   end
@@ -60,13 +77,13 @@ defmodule MissionReplay.Geometry do
 
   defp site(id, {lat, lon, mask}), do: SurfaceSite.new!(id, lat, lon, minimum_elevation_deg: mask)
 
-  defp look(source, site) do
+  defp look(p, source, site) do
     {_, origin} = constants = AccessGeometry.site(site, CentralBody.earth())
 
     fn t ->
       {:ok, state} = Source.at(source, t)
       {:ok, el} = AccessGeometry.elevation(state, constants, :synthetic)
-      spin = Quaternion.increment({0, 0, 7.292115e-5 * t * 180 / :math.pi()})
+      spin = Quaternion.increment({0, 0, p.spin_rad_s * t * 180 / :math.pi()})
       d = Vector3.subtract(Quaternion.rotate(spin, origin), state.position_km)
       r = Vector3.norm(d)
       %{los: Vector3.scale(d, 1 / r), range_km: r, elevation_deg: el}
@@ -75,19 +92,19 @@ defmodule MissionReplay.Geometry do
 
   defp limits(p) do
     axes = [{1, 0, 0}, {0, 1, 0}, {0, 0, 1}]
-    capacity = {0.2, 0.2, 0.2}
+    capacity = Tuple.duplicate(p.wheel_nms, 3)
 
     model =
       Agility.new(%{
         axes: axes,
         capacity: capacity,
-        motor: {0.1, 0.1, 0.1},
+        motor: Tuple.duplicate(p.motor_nm, 3),
         initial: {0, 0, 0},
-        inertia: Inertia.new!(Inertia.diagonal([2, 3, 4])),
+        inertia: Inertia.new!(Inertia.diagonal(Tuple.to_list(p.inertia_kg_m2))),
         disturbance: {0, 0, 0},
         allocator: Allocation.prepare(axes, capacity, "pseudoinverse"),
-        momentum_headroom_fraction: 0.1,
-        torque_headroom_fraction: 0.2
+        momentum_headroom_fraction: p.momentum_headroom,
+        torque_headroom_fraction: p.torque_headroom
       })
 
     caps = %{
@@ -100,8 +117,8 @@ defmodule MissionReplay.Geometry do
     if p.cone_deg > 0 do
       cone = %{
         id: "bright",
-        axis: {1, 0, 0},
-        reference: {-0.5, 0.8660254037844386, 0},
+        axis: p.cone_axis,
+        reference: p.bright,
         low: p.cone_deg,
         high: 180
       }
@@ -112,69 +129,84 @@ defmodule MissionReplay.Geometry do
     end
   end
 
-  defp mount do
-    h = :math.sqrt(0.5)
-    {h, 0.0, -h, 0.0}
-  end
-
-  defp pose(los, t) do
-    {:ok, q} = Alignment.from_direction(los, {0, 0, -1})
+  defp pose(p, los, t) do
+    {:ok, q} = Alignment.from_direction(los, p.roll)
 
     %{
       "epoch_s" => t,
-      "quaternion_wxyz" => Tuple.to_list(Quaternion.multiply(q, mount())),
+      "quaternion_wxyz" => Tuple.to_list(Quaternion.multiply(q, p.mount_wxyz)),
       "angular_velocity_inertial_deg_s" => [0, 0, 0]
     }
   end
 
   def pointing(g, p, i) do
-    {a, b} = Enum.fetch!(g.targets, i)
-    mid = (a + b) / 2
-    dt = elem(p.dwell_s, i)
-    on = mid - dt / 2
-    off = mid + dt / 2
-    true = on >= a + 0.001 and off <= b - 0.001
-    {rise, set} = Enum.find(g.stations, fn {t, _} -> t >= off end)
-    collect = pose(g.target.(mid).los, on)
-    down = pose(g.station.((rise + set) / 2).los, rise)
-    {:ok, first} = Motion.transition(pose(p.reference_look, 0.0), collect, g.limits)
-    momentum = List.to_tuple(first["wheel_timing"]["final_total_inertial_nms"])
-    from = collect |> Map.put("epoch_s", off) |> Map.put(:momentum, momentum)
-    {:ok, second} = Motion.transition(from, down, g.limits)
-    q = Motion.at_epoch(first, on).quaternion
-
-    fov =
-      Enum.max(
-        for k <- 0..100, do: Alignment.error_deg(q, {1, 0, 0}, g.target.(on + dt * k / 100).los)
-      )
-
-    body = Motion.at_epoch(second, rise).quaternion
-
-    tx =
-      for axis <- [{1, 0, 0}, {0, 1, 0}, {0, 0, 1}],
-          do: Quaternion.rotate(body, Quaternion.rotate(Quaternion.inverse(mount()), axis))
-
-    geometry = fn t ->
-      true = t >= rise and t <= set
-      sample = g.station.(t)
-      z = Vector3.scale(sample.los, -1)
-      x = {0, 0, 1}
-
-      Map.merge(sample, %{
-        spacecraft_axes: List.to_tuple(tx),
-        ground_axes: {x, Vector3.cross(z, x), z}
-      })
+    with {a, b} <- Enum.at(g.targets, i),
+         mid = (a + b) / 2,
+         dt = elem(p.dwell_s, i),
+         on = mid - dt / 2,
+         off = mid + dt / 2,
+         true <- on >= a + p.guard_s and off <= b - p.guard_s do
+      case Enum.find(g.stations, fn {t, _} -> t >= off end) do
+        nil -> {:refused, "downlink", %{"reason" => "no_contact"}}
+        station -> transitions(g, p, {a, b}, station, on, off, mid)
+      end
+    else
+      _ -> {:refused, "collection", %{"reason" => "window"}}
     end
+  end
 
-    {%{
-       target: {a, b},
-       station: {rise, set},
-       on: on,
-       off: off,
-       first: first,
-       second: second,
-       fov: fov,
-       stop: min(set, rise + p.grant_s)
-     }, geometry}
+  defp leg(name, from, to, limits) do
+    case Motion.transition(from, to, limits) do
+      {:ok, plan} -> {:ok, plan}
+      {_, evidence} -> {:refused, name, evidence}
+    end
+  end
+
+  defp transitions(g, p, target, {rise, set} = station, on, off, mid) do
+    collect = pose(p, g.target.(mid).los, on)
+    down = pose(p, g.station.((rise + set) / 2).los, rise)
+
+    with {:ok, first} <- leg("collection", pose(p, p.reference_look, 0.0), collect, g.limits),
+         momentum = List.to_tuple(first["wheel_timing"]["final_total_inertial_nms"]),
+         from = collect |> Map.put("epoch_s", off) |> Map.put(:momentum, momentum),
+         {:ok, second} <- leg("downlink", from, down, g.limits) do
+      axis = Alignment.boresight(p.mount_wxyz)
+
+      errors =
+        for k <- 0..100 do
+          t = on + (off - on) * k / 100
+          Alignment.error_deg(Motion.at_epoch(first, t).quaternion, axis, g.target.(t).los)
+        end
+
+      mount = Quaternion.inverse(p.mount_wxyz)
+      axes = for axis <- [{1, 0, 0}, {0, 1, 0}, {0, 0, 1}], do: Quaternion.rotate(mount, axis)
+      terminal = Motion.at_epoch(second, rise).quaternion
+
+      geometry = fn t ->
+        true = t >= rise and t <= set
+        %{quaternion: ^terminal, angular_velocity_deg_s: rate} = Motion.at_epoch(second, t)
+        true = Vector3.norm(rate) == 0
+        tx = Enum.map(axes, &Quaternion.rotate(terminal, &1))
+        sample = g.station.(t)
+        z = Vector3.scale(sample.los, -1)
+        x = {0, 0, 1}
+
+        Map.merge(sample, %{
+          spacecraft_axes: List.to_tuple(tx),
+          ground_axes: {x, Vector3.cross(z, x), z}
+        })
+      end
+
+      {%{
+         target: target,
+         station: station,
+         on: on,
+         off: off,
+         first: first,
+         second: second,
+         fov: Enum.max(errors),
+         stop: min(set, rise + p.grant_s)
+       }, geometry}
+    end
   end
 end

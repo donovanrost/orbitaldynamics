@@ -56,8 +56,14 @@ The total also includes setup and ranking. Stage medians need not add to the tot
 replaces one named row. The two site triples give latitude, east longitude
 and mask at zero height. Dwell times follow chronological target windows.
 The supplied cases assume three complete pairs, equatorial geometry and
-one eligible clock. Invalid model data or failed solvers stop the example.
-A refused slew excludes that option and preserves its diagnostic.
+one eligible clock. Antenna pattern rows give peak dBi, width in degrees and
+floor dBi. The common mount maps body to both payload and antenna. The
+ground checks the supplied ellipsoid, rotation rate and scan against the
+public synthetic model and rejects incompatible values. Invalid model data or failed solvers stop the example.
+A refused slew, a dwell outside the guarded window or a missing subsequent
+contact excludes just that option. The report retains the leg and reason.
+All five cases have positive observed RF margin (at least 5.55 dB).
+The mask and acquisition time limit usable service within each grant.
 
 | Quantity | Convention and scope |
 | --- | --- |
@@ -99,12 +105,16 @@ These tolerances describe reproducibility of the synthetic interpolant.
 
 [Regression rows](expected/results.txt) are test outputs only. Each block
 starts with case and winner. The next three lines contain ID, status,
-collection route, target bounds, collection bounds, station bounds, grant
+collection and downlink routes, target bounds, collection bounds, station bounds, grant
 end, both slew durations, maximum pointing error in degrees, minimum SOC
-margin and its epoch. Remaining fields in bits are potential, allocated,
+margin and its epoch, then minimum observed full-pass RF margin in dB. Remaining fields in bits are potential, allocated,
 delivered, remaining, peak, product generated/rejected/overflow/delivered/
 remaining, initial delivered/remaining and product shortfall. Times are
-seconds. Compare categories exactly and numbers within 1e−8 absolute plus
+seconds. Run `cargo run --locked --offline -- --summary` to inspect these rows.
+A refused row lists ID, refused, leg and diagnostic. Both sides also test
+[insufficient transition time](expected/deadline.txt) with 20000 s settling,
+and mixed window and contact refusals with one surviving opportunity.
+Compare categories exactly and numbers within 1e−8 absolute plus
 1e−12 relative. Repeated runs of the same build must match exactly.
 
 From the repository root run the separate [ground replay](../../packages/orbital_dynamics/test/mission_replay_test.exs)
