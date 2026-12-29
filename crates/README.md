@@ -4,7 +4,10 @@ Each directory matches its Cargo package name. Run `cargo test --locked --offlin
 from the repository root. The [member list](members) records class, Mix owner,
 minimum Rust and directory. See the [inventory](../docs/rust.md#crate-inventory)
 for library entry points and [standalone examples](../docs/rust.md#use-from-another-cargo-project)
-for the portable controller and host astronomy libraries.
+for the portable controller, host astronomy libraries and
+[host attitude simulation](orbital_attitude_simulation/src/lib.rs).
+The [simulation example](../examples/attitude_simulation_consumer/src/main.rs)
+shows passive, commanded and ideal tracking arcs.
 
 Portable libraries use `no_std` and compile for Thumb. Host libraries use the
 ground math profile. The observation harness stays with the bench package.

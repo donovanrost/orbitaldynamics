@@ -3,10 +3,10 @@
 See the [pilot review](../../../docs/feature_set/shared_rust_pilot_review.md) for the limits of bitwise agreement across callers.
 
 The [control crate](../../../crates/orbital_attitude_control/src/lib.rs) validates a configuration and
-evaluates one sample without a simulator. The [ground adapter](../native/dynamics/src/control.rs)
-validates the model once per active run and borrows each decoded torque curve.
+evaluates one sample without a simulator. The [host simulator](../../../crates/orbital_attitude_simulation/src/control.rs)
+validates the model once per plan and borrows each decoded torque curve.
 It reads each packed reference row by value, advances simulated feedback and
-calls the same step within a single dirty-CPU propagation call. The adapter
+calls the same step within a single dirty-CPU propagation call. The simulator
 reuses its buffers without requesting envelope traces. Passive runs initialize
 stored momentum and extrema once and skip the step. The [baseline](dynamics_baseline.md)
 remains the comparison standard. The [target trial](target_trial.md) exercises two emulated profiles.
@@ -29,9 +29,9 @@ Validation preserves the supplied signs and components.
 | Interval | Seconds since the previous sample and seconds to hold the new command |
 | Held | Requested body torque, predicted body reaction, requested and limited rotor torques in N m, clip flags and optional trace |
 
-The ground adapter converts profile degrees to radians before packing guidance
-and converts diagnostic errors back to degrees. It supplies body rates to the
-controller. The caller aligns samples, frame and epoch scale before preparation.
+Elixir converts profile degrees to radians before packing guidance.
+The host simulator converts diagnostic errors back to degrees. It supplies
+plant attitude and body rates as an ideal-knowledge stand-in to the controller. The caller aligns samples, frame and epoch scale before preparation.
 Ground epochs use seconds from J2000 in one scale, with UTC runs split at leap
 seconds. Durations and reference derivatives share that continuous time basis.
 The interface reads no clock and applies no timestamp freshness policy.
@@ -72,8 +72,8 @@ original rows for reproducibility.
 the wheels and curve points. Preparation is linear in wheel count with constant
 auxiliary storage. A target caller chooses limits to fit its own storage and
 timing budget. Ground permits 64 wheels with no fixed curve length limit, one
-million intervals per grid and 512,000,000 history bytes. Grid and history limits
-belong to the adapter. The crate has no allocator, threads, hardware access,
+million intervals per grid and 512,000,000 history bytes. The simulator and Elixir enforce grid bounds.
+The adapter enforces the packed history limit. The portable crate has no allocator, threads, hardware access,
 global mutable state or dependency on execution topology. OTP owns distribution.
 
 ## Preparing and consuming a sample

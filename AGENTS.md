@@ -21,6 +21,9 @@ Record class, Mix owner, Rust minimum and directory in [crates/members](crates/m
 Portable libraries and the dev harness library require unconditional `no_std`
 and Thumb checks. Host libraries may use std. Only host libraries can take
 host dependencies within the workspace. Keep harnesses out of library APIs.
+Keep attitude simulation host-only. Check its external consumer and the
+[matched ground replay](packages/orbital_attitude/docs/dynamics_baseline.md#reproduce-the-traces)
+when changing the simulator or its adapter.
 Register dependency kinds and external inputs in TestPlan. When changing static gravity,
 build the optional adapter and exercise the native and Elixir references as described in
 [the gravity checks](docs/rust.md#static-gravity).

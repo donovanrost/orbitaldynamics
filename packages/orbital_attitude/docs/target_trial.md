@@ -122,8 +122,8 @@ in disposable builds established where the differences entered.
    Substituting just the macOS sine and cosine pairs on Linux reproduced
    all input bytes. The first differing sampled profile row there was 3.
 2. Run Linux on those identical inputs. Differences fell from 125 to 47.
-   In a scratch [ground adapter](../native/dynamics/src/control.rs) and
-   [adaptive stepper](../native/dynamics/src/step.rs), record the two
+   In a scratch [host simulator](../../../crates/orbital_attitude_simulation/src/control.rs) and
+   [adaptive stepper](../../../crates/orbital_attitude_simulation/src/step.rs), record the two
    arguments and result bits of each atan2 and powf. Logging reproduced
    the unchanged Linux results. Evaluate those pairs on macOS and replace
    only differing results on Linux by exact argument-bit lookup. At index

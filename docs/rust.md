@@ -1,7 +1,7 @@
 # Rust builds and ownership
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains five portable libraries, four host astronomy libraries and a bench
+contains five portable libraries, five host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -112,19 +112,55 @@ order-two terms against derivatives of a Cartesian potential.
   Dimensions and byte length are checked on every call. The caller must
   ensure the words represent the intended field.
 
+For [host attitude simulation](../examples/attitude_simulation_consumer/src/main.rs),
+add one dependency to a separate Cargo project using Rust 1.91 or later.
+
+```toml
+[dependencies]
+orbital_attitude_simulation = { git = "<repository URL>", rev = "<commit>" }
+```
+
+Copy the example into `src/main.rs` and run `cargo run --locked --offline`
+after provisioning the checkout and lock. It checks a biased passive arc,
+a clipped wheel command with a short final hold and ideal tracking.
+The host simulator requires no Erlang installation.
+
+- Supply symmetric locked inertia about the mass centre in kg m², wheel
+  axes and allocation rows in body coordinates and a common inertial frame.
+  The [sample contract](../packages/orbital_attitude/docs/tick_contract.md#setup)
+  defines the allocation, gains, torque curves and clipping rules.
+- Supply active scalar-first Hamilton body-to-inertial attitude, body rate
+  in rad/s and wheel momenta in N m s. Use continuous seconds throughout.
+  Ideal tracking uses perfect simulated state knowledge. References are
+  attitude, inertial spatial rate and acceleration in rad/s and rad/s² at
+  each tick including the end. The final observation retains the last
+  command. Passive motion uses dense output between adaptive steps.
+- Provide an [orbit tape](../crates/orbital_attitude_simulation/src/forces.rs)
+  for gravity gradient, drag or solar pressure. Supply elapsed seconds,
+  inertial position in km, velocity in km/s, geocentric Sun position in km
+  and natural log of density in kg/m³. Include both endpoints.
+- `Run::prepare` validates the grid, state, model and orbit before history
+  allocation. Size the sink using `Plan::outputs`. `Plan::simulate` delivers
+  one node per output epoch, with spatial rate in deg/s and optional
+  diagnostics. It checks reference values at consumption. Discard writes
+  on any error, including invalid references or geometry, ambiguous sample
+  intervals, solver exhaustion, numerical failure or a full sink. The returned
+  final body rate is in rad/s. See the [plant equations and limits](../packages/orbital_attitude/DYNAMICS.md).
+
 Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all three
+using the Git CLI. Both modes check each locked offline tree and run all four
 examples. The controller example resolves only the controller. The host
 example resolves only its three astronomy libraries. The gravity example
-resolves only the gravity library. None needs Mix,
+resolves only the gravity library. The simulation example resolves the simulator,
+controller, trajectory, orientation and J2. None needs Mix,
 Erlang, Rustler, a registry cache or a remote push.
 
 ## Crate inventory
 
-The first nine rows link to reusable library entry points under `crates/`.
+The first ten rows link to reusable library entry points under `crates/`.
 All other directories are relative to `packages/orbital_<owner>/native/` except
 `dev/` paths, relative to the package. Local dependencies use short names.
 Rust versions are declared minima. A dash means none declared.
@@ -142,9 +178,10 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_j2](../crates/orbital_j2/src/lib.rs) | Host | 1.91 | default | — |
 | astro | [orbital_trajectory](../crates/orbital_trajectory/src/lib.rs) | Host | 1.91 | default | orientation, j2 |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
+| attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | control, astro/trajectory |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation |
 | attitude | control_target | Harness | — | target | control (build and runtime) |
-| attitude | dynamics | Mix | 1.91 | thin | control, astro/trajectory |
+| attitude | dynamics | Mix | 1.91 | thin | simulation |
 | astro | earth_orientation | Mix | 1.86 | thin | orientation |
 | astro | trajectory_nif | Rustler library | 1.91 | default | trajectory |
 | astro | gravity_field | Optional | 1.91 | default | astro_gravity |
@@ -210,8 +247,9 @@ The [shared binary64 results](../packages/orbital_astro/test/fixtures/gravity/st
 also select both. The [spot and scalar potential references](../packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_gravity_field/README.md)
 add evidence as their supplier. Adapter-only edits stay on the Mix side.
 
-Keep shared inputs with their suppliers. Control tests and the Thumb build read
-attitude's `test/fixtures/dynamics_baseline`. The Thumb build also reads control's
+Keep shared inputs with their suppliers. Simulation and control tests and the Thumb build read
+attitude's `test/fixtures/dynamics_baseline`. The simulation tests share the
+controller test JSON reader, covered by the existing control edge. The Thumb build also reads control's
 test support and closed-loop tape, and the replay uses its policy and reader.
 Navigation tests include the sequential PV reference under evidence. Navigation's
 Taylor generator and the bench recorder read estimation's `test/fixtures/full_force_pv.csv`.
@@ -300,7 +338,7 @@ on a third-party crate needs separate approval for workspace admission.
 | --- | --- | --- |
 | astro / earth_orientation, j2_batch, trajectory_nif | Ground callers reuse rotations, coasts and timelines | Retain binary decoding, batching and resource lifetimes locally. Revisit only for shared computations beyond those libraries. |
 | astro / gravity_field | Static evaluation shared with host integrators | Keep tide nodes, wave sums and interpolation local. Their inputs come from Elixir tide tables and solid tides. Sharing the derivative code would change rounding. Revisit with a host time-variable field consumer, caller-supplied tables and tide baselines. |
-| attitude / dynamics | Standalone simulator integrating the plant | Separate extraction with fixed state and diagnostics plus replay budgets. |
+| attitude / dynamics | BEAM boundary and pointing operations | Keep the binding. Revisit pointing when a standalone guidance caller needs it. |
 | sgp4 / sgp4 | Catalog propagator sharing element and epoch handling | Separate extraction preserving compiler identity checks and the existing floor. |
 | astro / msis | Drag model reusing density profiles | Defer until the [coefficient table](../packages/orbital_astro/priv/nrlmsise00/README.md) generated into Rust at build time has a reviewed, build-script-free representation. |
 | astro / ocean_loading | Site displacement solver reusing epoch sums | Defer until a caller supplies validated constituent tables and site results. |
@@ -315,6 +353,77 @@ on a third-party crate needs separate approval for workspace admission.
 | bench / observation and variational_rhs, link / wave_optics, attitude / control_target | Research replay, derivatives, FFT trials and target links | Keep private. Preserve rustfft, experiment optimization and linker constraints separately. Revisit only a demonstrated reusable subroutine. |
 
 ## Migration evidence and rollback
+
+### Host attitude simulation
+
+The [adapter](../packages/orbital_attitude/native/dynamics/src/lib.rs) borrows
+the native-endian tapes and writes each node directly to two pre-sized BEAM
+binaries. There is no second history. Each profile row costs 64 bytes and each
+optional history row costs 8 × (31 + 3 × wheel count) bytes. The adapter rejects
+histories above 512,000,000 bytes. It releases both binaries only on success.
+The host simulator shares the ground limits of 64 wheels, one million intervals
+per grid and ten million step attempts. The portable controller and Thumb
+caller have no runtime dependency on the host simulator.
+
+On macOS arm64 with eight cores, OTP 29.0.5, Elixir 1.20.4 and Rust 1.101.0,
+five alternating fresh VM pairs per local workload passed the
+[paired rule](../packages/orbital_attitude/docs/dynamics_baseline.md#candidate-verdict)
+against the integrated NIF at `74fcb79fb`. Both builds used release thin LTO
+and one codegen unit, eight normal and eight dirty CPU schedulers, and chunk
+one. Times and sampled warm RSS are medians. Ratios are medians of paired ratios.
+
+| Workload | Kernel µs/scenario before → after | Kernel ratio | Wall ratio | p99 ratio | Cold ratio | Peak MiB before → after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| One disturbed day | 81,647 → 85,472 | 1.047 | 1.016 | 1.017 | 1.026 | 198 → 201 |
+| 64 days | 99,066 → 99,499 | 1.001 | 1.001 | 0.987 | 1.013 | 396 → 402 |
+| 1,024 acquisitions | 238.22 → 237.51 | 1.000 | 0.993 | 0.991 | 1.035 | 191 → 193 |
+| Eight full histories | 129,228 → 133,357 | 1.030 | 1.001 | 1.000 | 1.019 | 550 → 548 |
+
+The largest kernel and wall ratios were 1.054 and 1.035 rounded up. Reference
+variation stayed below 4.4% for kernel, wall and RSS and 10.5% for cold and
+tail latency. All ordered digests and same-placement ETF sizes matched.
+One additional pair per multi-case workload on two loopback workers gave
+warm batch wall times of 2,602 → 2,658 ms, 119 → 119 ms and 432 → 438 ms
+respectively. These descriptive observations leave the existing
+[per-process memory question](../packages/orbital_bench/dev/attitude_trial.md#host-measurements-and-budgets)
+open. Worker loss and incompatible builds remain failures.
+
+A separate counting allocator inside the decoded NIF call, excluding BEAM
+binaries and term conversion, measured six allocations requesting 908 bytes
+before extraction for four wheels. The candidate used seven requesting 940
+bytes for an acquisition and eight requesting 1,420 bytes with six plates.
+The latter figures were identical for 300 and 86,400 holds. The extra storage
+is a mutable momentum copy and prepared plates. The [allocation test](../crates/orbital_attitude_simulation/tests/allocation.rs)
+checks duration independence without a VM.
+
+All 51 [ground cases](../packages/orbital_attitude/docs/dynamics_baseline.md#reproduce-the-traces)
+retained their fingerprints or failure outcomes. A separate release Cargo
+replay of exported native inputs matched profile and history bytes, final
+wheel momentum and summary bits for all 34 successes and two additional
+disturbed arcs of 300 and 86,400 seconds. The export was a one-time check.
+The permanent [Rust replay](../crates/orbital_attitude_simulation/tests/replay.rs)
+uses the frozen short cases and the published cross-profile tolerances.
+Set `ATTITUDE_EXACT=1` on a matched build to check step counts too.
+
+In a separate release measurement on the same prepared inputs, typed f64
+and packed byte sinks took 93.11 and 116.90 µs per acquisition and 92.75 and
+93.21 ms per full day. Each sink reused pre-sized buffers. The integrated
+and extracted NIFs took 125.15 and 132.36 µs per acquisition and 93.15 and
+96.31 ms per day. These medians exclude one warm-up from ten rounds of
+30 × 16 acquisitions or one day. Code generation, allocation and scheduling
+differ between paths, so these differences do not isolate encoding cost.
+
+On Rust 1.100.0 a fresh target and immediate repeat of locked offline workspace
+tests took 14.75 / 3.22 s before and 15.60 / 3.33 s after. With dependencies
+built, attitude package compilation after `mix clean` and on a warm repeat
+took 7.16 / 0.59 s before and 7.50 / 0.61 s after. These single pairs describe
+build cost only.
+
+To roll back independently of the portable controller, revert the host
+simulation extraction, adapter, manifests, locks, inventory, selection,
+consumer and documentation together. Rebuild dynamics, restart workers on
+matching builds and repeat the exact ground cases and distributed checks.
+Retain build and checkpoint segregation. No fixture or result migration is needed.
 
 ### Static gravity
 

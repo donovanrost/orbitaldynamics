@@ -1,5 +1,9 @@
 defmodule Orbital.Attitude.Dynamics.Result do
-  @moduledoc "Propagation products. Diagnostic rows are indexed from zero."
+  @moduledoc """
+  The profile, final state and history are simulated plant truth. Tracking
+  assumes perfect knowledge of the plant. These outputs provide no evidence
+  of attitude estimation accuracy. Diagnostic rows are indexed from zero.
+  """
   @enforce_keys [:profile, :final_state, :summary, :history, :rotors, :count, :timings_us]
   defstruct @enforce_keys
 

@@ -100,9 +100,20 @@ At each tick the controller transforms reference rate and acceleration to curren
 τ = J [2ωn² e − 2ζωn(ω−w) + a − ω × w] + ω × (Jω + Ah)
 ```
 
-The first nonzero quaternion component is made positive, including a deterministic half-turn tie. Perfect state knowledge is assumed. Disturbances are left uncompensated. Reference acceleration switches take effect on the next tick. The command is held for one tick, shortened at the final epoch. Defaults are 1 s, ωn = 0.2 rad/s and ζ = 1. For resolution aim for ωn T ≤ 0.2. The linearized sampled double-integrator stability check requires 0 < ωn T < min(4ζ,1/ζ). Nonlinear convergence under saturation is not guaranteed.
+The first nonzero quaternion component is made positive, including a deterministic half-turn tie. Tracking assumes perfect state knowledge. The profile, history and final state are simulated plant truth. They provide no sensor or estimation evidence. Disturbances are left uncompensated. Reference acceleration switches take effect on the next tick. The command is held for one tick, shortened at the final epoch. Defaults are 1 s, ωn = 0.2 rad/s and ζ = 1. For resolution aim for ωn T ≤ 0.2. The linearized sampled double-integrator stability check requires 0 < ωn T < min(4ζ,1/ζ). Nonlinear convergence under saturation is not guaranteed.
 
 Tracking needs three independent axes. Allocation uses the unique inverse or a minimum-norm pseudoinverse for redundant wheels. Requested rotor torque is −A⁺τ. The rated cap applies in either direction. An optional non-increasing motoring curve covers zero through capacity. Supply axial `rotor_kg_m2` or derive it from capacity divided by `max_speed_rad_s`. Evaluate the curve at the greatest speed reachable in the commanded direction under the requested torque after clamping it to the rating, subject to capacity during the hold. This includes a reversal through zero. Pure braking retains rated torque. Finally limit the rate to keep h within capacity for the entire hold. When capacity binds, the reduced torque applies for the entire hold. Wheel momentum advances exactly under that constant rate. Clipping counts and durations describe prevented demand, including overlapping causes. They do not measure residence at a hard stop. These are ideal net torques. The model omits drive losses, friction, electrical power, unloading, jerk, flex, sensors and measured settling.
+
+## Standalone simulation
+
+The [host Rust library](../../crates/orbital_attitude_simulation/src/lib.rs)
+runs the same plant and controller as the [dirty CPU adapter](native/dynamics/src/lib.rs).
+See the [Cargo example](../../examples/attitude_simulation_consumer/src/main.rs)
+and [build and replay instructions](../../docs/rust.md#host-attitude-simulation).
+The Rust caller supplies body rates in rad/s, prepared wheel allocation rows
+and any sampled reference or orbit. Elixir continues to prepare these inputs
+from spatial rates, profile laws and providers. The adapter borrows the tapes
+and fills the profile and optional history binaries in one propagation call.
 
 ## Accuracy, limits and results
 

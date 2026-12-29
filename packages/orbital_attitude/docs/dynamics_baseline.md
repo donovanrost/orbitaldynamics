@@ -282,7 +282,11 @@ paired host. These measurements establish a baseline only.
 
 ## Ground adapter
 
-The [adapter](../native/dynamics/src/control.rs) and standalone replay now call
+The [host extraction measurements](../../../docs/rust.md#host-attitude-simulation)
+compare the current [binary adapter](../native/dynamics/src/lib.rs) with the
+previous integrated NIF. The controller switch below predates that extraction.
+
+The [host simulator](../../../crates/orbital_attitude_simulation/src/control.rs) and standalone replay now call
 the same checked controller. The simulator keeps the time grid, wheel momentum,
 plant integration and summary. A terminal observation refreshes the errors
 without publishing another command. Passive runs retain the initial stored
