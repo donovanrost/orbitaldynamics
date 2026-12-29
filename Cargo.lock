@@ -100,6 +100,13 @@ name = "orbital_j2"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_link_pass"
+version = "0.1.0"
+dependencies = [
+ "orbital_foundation_rotation",
+]
+
+[[package]]
 name = "orbital_optimization_ranking"
 version = "0.1.0"
 

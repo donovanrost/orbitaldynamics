@@ -64,6 +64,7 @@ defmodule Orbital.Workspace.TestPlan do
   @feasibility "crates/orbital_campaign_feasibility"
   @ranking "crates/orbital_optimization_ranking"
   @capacity "crates/orbital_contacts_capacity"
+  @link_pass "crates/orbital_link_pass"
   @ledger "crates/orbital_data_storage_ledger"
   @recorder "crates/orbital_data_storage_recorder"
   @sgp4 "crates/orbital_sgp4_model"
@@ -85,6 +86,8 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_optimization/native/ranking", @ranking, nil},
     {"packages/orbital_resources/native/energy", @energy, nil},
     {"packages/orbital_contacts/native/capacity", @capacity, nil},
+    {@link_pass, @rotation, nil},
+    {"packages/orbital_link/native/pass_capacity", @link_pass, nil},
     {@ledger, @recorder, nil},
     {"packages/orbital_data_storage/native/recorder", @ledger, nil},
     {"packages/orbital_data_storage/native/recorder", @recorder, nil},
@@ -264,6 +267,7 @@ defmodule Orbital.Workspace.TestPlan do
 
       matches.("examples/attitude_control_consumer") or matches.("examples/astro_consumer") or
         matches.("examples/attitude_simulation_consumer") or matches.("examples/gravity_consumer") or
+        matches.("examples/link_pass_consumer") or
         matches.("examples/energy_consumer") or
         matches.("examples/data_storage_consumer") or
         matches.("examples/contact_contention_consumer") or

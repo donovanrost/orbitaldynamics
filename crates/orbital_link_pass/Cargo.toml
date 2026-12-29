@@ -1,0 +1,9 @@
+[package]
+name = "orbital_link_pass"
+version = "0.1.0"
+rust-version = "1.91"
+edition = "2021"
+publish = false
+
+[dependencies]
+orbital_foundation_rotation = { path = "../orbital_foundation_rotation" }

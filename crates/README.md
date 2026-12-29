@@ -18,6 +18,9 @@ groups overlapping windows, ranks candidates and packs the station recommendatio
 The [candidate ranking example](../examples/candidate_ranking_consumer/src/main.rs)
 orders mixed integer and floating scores on both sides of the binary64 precision limit.
 
+The [downlink example](../examples/link_pass_consumer/README.md) solves
+fixed-clock service from geometry and follows one allocation into the recorder.
+
 The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
 packs two groups with caller-supplied priorities and fractional demand.
 

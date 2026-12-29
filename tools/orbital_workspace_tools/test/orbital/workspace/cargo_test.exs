@@ -434,6 +434,7 @@ defmodule Orbital.Workspace.CargoTest do
              {"crates/orbital_attitude_envelope", nil},
              {"crates/orbital_attitude_simulation", nil},
              {"crates/orbital_attitude_wheel_plant", nil},
+             {"crates/orbital_link_pass", nil},
              {"packages/orbital_attitude/native/control_target", nil},
              {"packages/orbital_attitude/native/control_target", "build"},
              {"packages/orbital_attitude/native/dynamics", nil},
@@ -583,6 +584,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/campaign_feasibility_consumer/src/main.rs",
           "examples/candidate_ranking_consumer/src/main.rs",
           "examples/contact_capacity_consumer/src/main.rs",
+          "examples/link_pass_consumer/src/main.rs",
           "examples/energy_consumer/src/main.rs",
           "examples/data_storage_consumer/src/main.rs",
           "examples/sgp4_consumer/src/main.rs",
@@ -595,8 +597,11 @@ defmodule Orbital.Workspace.CargoTest do
     assert direct.("packages/orbital_estimation/test/fixtures/full_force_pv.csv") ==
              [:cargo, :orbital_bench, :orbital_estimation]
 
+    assert direct.("packages/orbital_link/native/pass_capacity/src/lib.rs") == [:orbital_link]
+    assert direct.("crates/orbital_link_pass/src/radio.rs") == [:cargo, :orbital_link]
+
     assert direct.("crates/orbital_foundation_rotation/src/lib.rs") ==
-             [:cargo, :orbital_attitude, :orbital_bench, :orbital_workspace_tools]
+             [:cargo, :orbital_attitude, :orbital_bench, :orbital_link, :orbital_workspace_tools]
 
     assert direct.("crates/orbital_attitude_control/src/config.rs") ==
              [:cargo, :orbital_attitude, :orbital_bench]
