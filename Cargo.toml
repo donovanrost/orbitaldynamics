@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "crates/orbital_campaign_feasibility",
     "crates/orbital_contacts_contention",
     "crates/orbital_optimization_ranking",
     "crates/orbital_contacts_capacity",
@@ -26,6 +27,7 @@ members = [
 
 # Independent locks, profiles and build directories. See docs/rust.md.
 exclude = [
+    "packages/orbital_campaign/native/feasibility",
     "packages/orbital_astro/native/earth_orientation",
     "packages/orbital_astro/native/gravity_field",
     "packages/orbital_astro/native/j2_batch",

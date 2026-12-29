@@ -462,6 +462,15 @@ defmodule Orbital.Workspace.CargoTest do
              :orbital_contacts
            ]
 
+    assert direct.("packages/orbital_campaign/native/feasibility/src/lib.rs") == [
+             :orbital_campaign
+           ]
+
+    assert direct.("crates/orbital_campaign_feasibility/src/lib.rs") == [
+             :cargo,
+             :orbital_campaign
+           ]
+
     assert direct.("packages/orbital_optimization/native/ranking/src/lib.rs") == [
              :orbital_optimization
            ]
@@ -570,6 +579,7 @@ defmodule Orbital.Workspace.CargoTest do
           "tools/test_rust",
           "tools/check_rust_consumers",
           "examples/contact_contention_consumer/src/main.rs",
+          "examples/campaign_feasibility_consumer/src/main.rs",
           "examples/candidate_ranking_consumer/src/main.rs",
           "examples/contact_capacity_consumer/src/main.rs",
           "examples/energy_consumer/src/main.rs",
@@ -598,6 +608,13 @@ defmodule Orbital.Workspace.CargoTest do
     select = fn source ->
       TestPlan.select(root, projects, source).entries |> Enum.map(& &1.name)
     end
+
+    feasibility = select.({:files, ["crates/orbital_campaign_feasibility/src/lib.rs"]})
+
+    assert [:cargo, :orbital_campaign, :orbital_replanning, :orbital_workspace_tools] --
+             feasibility == []
+
+    refute :orbital_optimization in feasibility
 
     ranking = select.({:files, ["crates/orbital_optimization_ranking/src/lib.rs"]})
 
