@@ -23,29 +23,44 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.CapacityPacking do
     end
   end
 
-  def apply(rows, default_capacity_requirement) do
-    pack_groups =
+  alias __MODULE__.Native
+
+  @retained "selected_by_contention_resolution"
+  @promoted "selected_by_reduced_station_capacity_pack"
+  @limited "deferred_by_reduced_station_capacity_pack"
+
+  def apply(rows, default) do
+    groups =
       rows
       |> Enum.filter(&pack_row?/1)
       |> Enum.group_by(& &1["contention_group_id"])
-      |> Enum.map(fn {_group_id, group_rows} ->
-        pack_group(group_rows, default_capacity_requirement)
-      end)
+      |> Map.to_list()
 
-    decisions =
-      pack_groups
-      |> Enum.flat_map(& &1["row_decisions"])
-      |> Map.new()
+    case groups do
+      [] ->
+        {rows, []}
 
-    packed_rows =
-      Enum.map(rows, fn row ->
-        case Map.get(decisions, row["contact_id"]) do
-          nil -> row
-          decision -> apply_decision(row, decision)
-        end
-      end)
+      _ ->
+        results = Native.pack(Enum.map(groups, &prepare/1), as_float(default))
 
-    {packed_rows, Enum.map(pack_groups, &Map.delete(&1, "row_decisions"))}
+        {reports, decisions} =
+          Enum.zip(groups, results)
+          |> Enum.map_reduce(%{}, fn {{id, members}, result}, acc ->
+            annotate(id, members, result, default, acc)
+          end)
+
+        # Invalid rows can share an ID with a valid candidate. Apply by ID
+        # across the original list, including rows skipped during preparation.
+        packed =
+          Enum.map(rows, fn row ->
+            case Map.get(decisions, row["contact_id"]) do
+              nil -> row
+              decision -> apply_decision(row, decision)
+            end
+          end)
+
+        {packed, reports}
+    end
   end
 
   defp pack_row?(%{
@@ -59,229 +74,141 @@ defmodule Orbital.Contacts.ContactPlanning.ContactAllocation.CapacityPacking do
 
   defp pack_row?(_row), do: false
 
-  defp pack_group(group_rows, default_capacity_requirement) do
-    recommendation =
-      group_rows
-      |> Enum.map(& &1["source_contention_recommendation"])
-      |> Enum.find(&is_map/1)
+  defp prepare({_id, [first | _] = rows}) do
+    recommendation = first["source_contention_recommendation"]
+    selected = recommendation["selected_contact_id"] |> List.wrap() |> Enum.reject(&is_nil/1)
 
-    group_id = group_rows |> Enum.map(& &1["contention_group_id"]) |> Enum.find(&is_binary/1)
-    capacity_fraction = group_rows |> Enum.map(& &1["capacity_fraction"]) |> Enum.min()
-    rows_by_contact_id = Map.new(group_rows, &{&1["contact_id"], &1})
+    members =
+      Enum.map(rows, fn row ->
+        {row["contact_id"], row["capacity_fraction"], as_float(row["required_capacity_fraction"])}
+      end)
 
-    {contention_selected_ids, contention_deferred_ids} = contact_order(recommendation)
+    {members, selected, Map.get(recommendation, "deferred_contact_ids", [])}
+  end
 
-    selected_ids = Enum.filter(contention_selected_ids, &Map.has_key?(rows_by_contact_id, &1))
-    deferred_ids = Enum.filter(contention_deferred_ids, &Map.has_key?(rows_by_contact_id, &1))
+  defp as_float(value) when is_number(value), do: value * 1.0
+  defp as_float(_), do: nil
 
-    {used_fraction, capacity_selected_ids, capacity_packed_ids, capacity_deferred_ids} =
-      (selected_ids ++ deferred_ids)
-      |> Enum.map(&Map.get(rows_by_contact_id, &1))
-      |> Enum.reject(&is_nil/1)
-      |> Enum.reduce({0.0, [], [], []}, fn row,
-                                           {used_fraction, selected_fit_ids, packed_ids,
-                                            deferred_ids} ->
-        demand_fraction = requirement(row, default_capacity_requirement)
-        contact_id = row["contact_id"]
+  defp annotate(
+         id,
+         rows,
+         {capacity, used, unused, requirements, kept, packed, limited},
+         default,
+         decisions
+       ) do
+    ids = Enum.map(rows, & &1["contact_id"])
+    positions = List.to_tuple(ids)
+    resolve = fn indexes -> Enum.map(indexes, &elem(positions, &1)) end
+    selected = resolve.(kept)
+    promoted = resolve.(packed)
+    deferred = resolve.(limited)
+    winner = List.first(selected) || List.first(promoted)
 
-        if used_fraction + demand_fraction <= capacity_fraction + 1.0e-9 do
-          if contact_id in selected_ids do
-            {used_fraction + demand_fraction, selected_fit_ids ++ [contact_id], packed_ids,
-             deferred_ids}
-          else
-            {used_fraction + demand_fraction, selected_fit_ids, packed_ids ++ [contact_id],
-             deferred_ids}
-          end
+    statuses =
+      for {contacts, status} <- [
+            {selected, @retained},
+            {promoted, @promoted},
+            {deferred, @limited}
+          ],
+          contact <- contacts,
+          into: %{},
+          do: {contact, status}
+
+    {evidence, decisions} =
+      Enum.zip(rows, requirements)
+      |> Enum.map_reduce(decisions, fn {row, requirement}, acc ->
+        contact = row["contact_id"]
+        status = statuses[contact]
+        {demand, source} = demand_context(row, requirement, default)
+        {allocation, reason} = outcome(row, status)
+
+        evidence =
+          %{
+            "contact_id" => contact,
+            "allocation_status" => allocation,
+            "allocation_reason" => reason,
+            "capacity_pack_status" => status,
+            "required_capacity_fraction" => demand,
+            "required_capacity_fraction_source" => source
+          }
+          |> Encoding.compact_map()
+
+        if status do
+          decision = %{
+            "capacity_pack_group_id" => id,
+            "capacity_pack_status" => status,
+            "capacity_pack_capacity_fraction" => capacity,
+            "capacity_pack_used_fraction" => used,
+            "required_capacity_fraction" => demand,
+            "required_capacity_fraction_source" => source
+          }
+
+          decision =
+            if status == @limited and winner != nil,
+              do: Map.put(decision, "selected_contact_id", winner),
+              else: decision
+
+          {evidence, Map.put(acc, contact, decision)}
         else
-          {used_fraction, selected_fit_ids, packed_ids, deferred_ids ++ [contact_id]}
+          {evidence, acc}
         end
       end)
 
-    allocated_ids = capacity_selected_ids ++ capacity_packed_ids
-    capacity_selected_contact_id = List.first(allocated_ids)
-
-    row_decisions =
-      Enum.map(capacity_selected_ids, fn contact_id ->
-        {contact_id,
-         decision(
-           "selected_by_contention_resolution",
-           group_id,
-           capacity_fraction,
-           used_fraction,
-           Map.fetch!(rows_by_contact_id, contact_id),
-           default_capacity_requirement,
-           nil
-         )}
-      end) ++
-        Enum.map(capacity_packed_ids, fn contact_id ->
-          {contact_id,
-           decision(
-             "selected_by_reduced_station_capacity_pack",
-             group_id,
-             capacity_fraction,
-             used_fraction,
-             Map.fetch!(rows_by_contact_id, contact_id),
-             default_capacity_requirement,
-             nil
-           )}
-        end) ++
-        Enum.map(capacity_deferred_ids, fn contact_id ->
-          {contact_id,
-           decision(
-             "deferred_by_reduced_station_capacity_pack",
-             group_id,
-             capacity_fraction,
-             used_fraction,
-             Map.fetch!(rows_by_contact_id, contact_id),
-             default_capacity_requirement,
-             capacity_selected_contact_id
-           )}
-        end)
-
-    requirement_rows =
-      requirement_rows(group_rows, row_decisions, default_capacity_requirement)
-
-    %{
-      "contention_group_id" => group_id,
-      "ground_station_id" => first_present(group_rows, "ground_station_id"),
-      "capacity_fraction" => capacity_fraction,
-      "used_capacity_fraction" => used_fraction,
-      "unused_capacity_fraction" => max(capacity_fraction - used_fraction, 0.0),
-      "input_contact_ids" => Enum.map(group_rows, & &1["contact_id"]),
-      "selected_contact_ids" => capacity_selected_ids,
-      "capacity_packed_contact_ids" => capacity_packed_ids,
-      "deferred_contact_ids" => capacity_deferred_ids,
-      "capacity_requirement_rows" => requirement_rows,
-      "default_required_capacity_fraction" => default_capacity_requirement,
-      "pack_status" => if(capacity_deferred_ids == [], do: "all_fit", else: "capacity_limited"),
-      "source_contention_recommendation" => recommendation,
-      "row_decisions" => row_decisions
-    }
-    |> Encoding.compact_map()
-  end
-
-  defp decision(
-         status,
-         group_id,
-         capacity_fraction,
-         used_fraction,
-         row,
-         default_capacity_requirement,
-         selected_contact_id
-       ) do
-    %{
-      "capacity_pack_group_id" => group_id,
-      "capacity_pack_status" => status,
-      "capacity_pack_capacity_fraction" => capacity_fraction,
-      "capacity_pack_used_fraction" => used_fraction,
-      "selected_contact_id" => selected_contact_id
-    }
-    |> Map.merge(requirement_context(row, default_capacity_requirement))
-    |> Encoding.compact_map()
-  end
-
-  defp requirement_rows(group_rows, row_decisions, default_capacity_requirement) do
-    decisions_by_contact_id = Map.new(row_decisions)
-
-    Enum.map(group_rows, fn row ->
-      decision = Map.get(decisions_by_contact_id, row["contact_id"], %{})
-      allocation_row = apply_decision(row, decision)
-
+    report =
       %{
-        "contact_id" => row["contact_id"],
-        "allocation_status" => allocation_row["allocation_status"],
-        "allocation_reason" => allocation_row["allocation_reason"],
-        "capacity_pack_status" => decision["capacity_pack_status"],
-        "required_capacity_fraction" => requirement(row, default_capacity_requirement),
-        "required_capacity_fraction_source" =>
-          requirement_source(row, default_capacity_requirement)
+        "contention_group_id" => id,
+        "ground_station_id" => Enum.find_value(rows, & &1["ground_station_id"]),
+        "capacity_fraction" => capacity,
+        "used_capacity_fraction" => used,
+        "unused_capacity_fraction" => unused,
+        "input_contact_ids" => ids,
+        "selected_contact_ids" => selected,
+        "capacity_packed_contact_ids" => promoted,
+        "deferred_contact_ids" => deferred,
+        "capacity_requirement_rows" => evidence,
+        "default_required_capacity_fraction" => default,
+        "pack_status" => if(deferred == [], do: "all_fit", else: "capacity_limited"),
+        "source_contention_recommendation" => hd(rows)["source_contention_recommendation"]
       }
       |> Encoding.compact_map()
-    end)
+
+    {report, decisions}
   end
 
-  defp contact_order(%{} = recommendation) do
-    selected_ids = List.wrap(recommendation["selected_contact_id"]) |> Enum.reject(&is_nil/1)
-    deferred_ids = Map.get(recommendation, "deferred_contact_ids", [])
-    {selected_ids, deferred_ids}
+  defp demand_context(row, {_, :explicit}, _) do
+    source = row["required_capacity_fraction_source"]
+
+    {row["required_capacity_fraction"],
+     if(is_binary(source), do: source, else: "contact_required_capacity_fraction")}
   end
 
-  defp contact_order(_recommendation), do: {[], []}
+  defp demand_context(_, {_, :policy}, default), do: {default, "default_reduced_capacity_policy"}
+  defp demand_context(_, {value, :station}, _), do: {value, "station_capacity_fraction_fallback"}
 
-  defp requirement(row, default_capacity_requirement) do
-    known_or_full_requirement(row, default_capacity_requirement)
-  end
-
-  defp known_or_full_requirement(%{"required_capacity_fraction" => value}, _default)
-       when is_number(value),
-       do: value
-
-  defp known_or_full_requirement(_row, default) when is_number(default), do: default
-
-  defp known_or_full_requirement(%{"capacity_fraction" => value}, _default)
-       when is_number(value),
-       do: value
-
-  defp known_or_full_requirement(_row, _default), do: 1.0
-
-  defp requirement_source(
-         %{"required_capacity_fraction" => value, "required_capacity_fraction_source" => source},
-         _default
-       )
-       when is_number(value) and is_binary(source),
-       do: source
-
-  defp requirement_source(%{"required_capacity_fraction" => value}, _default)
-       when is_number(value),
-       do: "contact_required_capacity_fraction"
-
-  defp requirement_source(_row, default) when is_number(default),
-    do: "default_reduced_capacity_policy"
-
-  defp requirement_source(%{"capacity_fraction" => value}, _default)
-       when is_number(value),
-       do: "station_capacity_fraction_fallback"
-
-  defp requirement_source(_row, _default), do: "implicit_full_station_capacity"
-
-  defp requirement_context(row, default) do
-    %{
-      "required_capacity_fraction" => requirement(row, default),
-      "required_capacity_fraction_source" => requirement_source(row, default)
-    }
-  end
-
-  defp promote_packed_row(%{"allocation_status" => "deferred"} = row) do
-    row
-    |> Map.put("allocation_status", "allocated")
-    |> Map.put("allocation_reason", "selected_by_reduced_station_capacity_pack")
-    |> Map.put("selected", true)
-    |> Map.put("selected_contact_id", row["contact_id"])
-    |> Map.put("review_status", "operator_review_required")
-  end
-
-  defp promote_packed_row(row), do: row
-
-  defp defer_limited_row(%{"allocation_status" => "allocated"} = row) do
-    row
-    |> Map.put("allocation_status", "deferred")
-    |> Map.put("allocation_reason", "deferred_by_reduced_station_capacity_pack")
-    |> Map.put("selected", false)
-    |> Map.put("review_status", "operator_review_required")
-  end
-
-  defp defer_limited_row(row), do: row
+  defp outcome(%{"allocation_status" => "deferred"}, @promoted), do: {"allocated", @promoted}
+  defp outcome(%{"allocation_status" => "allocated"}, @limited), do: {"deferred", @limited}
+  defp outcome(row, _), do: {row["allocation_status"], row["allocation_reason"]}
 
   defp apply_decision(row, decision) do
+    {status, reason} = outcome(row, decision["capacity_pack_status"])
+
     row =
-      case decision["capacity_pack_status"] do
-        "selected_by_reduced_station_capacity_pack" -> promote_packed_row(row)
-        "deferred_by_reduced_station_capacity_pack" -> defer_limited_row(row)
-        _status -> row
+      if status == row["allocation_status"] do
+        row
+      else
+        row =
+          Map.merge(row, %{
+            "allocation_status" => status,
+            "allocation_reason" => reason,
+            "selected" => status == "allocated",
+            "review_status" => "operator_review_required"
+          })
+
+        if status == "allocated",
+          do: Map.put(row, "selected_contact_id", row["contact_id"]),
+          else: row
       end
 
     Map.merge(row, decision)
   end
-
-  defp first_present(rows, field), do: Enum.find_value(rows, &Map.get(&1, field))
 end

@@ -45,3 +45,38 @@ defmodule Orbital.Contacts.CapacityCase do
     {contacts, network}
   end
 end
+
+defmodule Orbital.Contacts.CapacityWorker do
+  @moduledoc false
+  alias Orbital.Contacts.ContactPlanning.ContactAllocation
+  alias ContactAllocation.CapacityPacking
+
+  def identity do
+    modules =
+      for module <- [ContactAllocation, CapacityPacking, CapacityPacking.Native],
+          do: module.module_info(:md5)
+
+    native = :orbital_contacts |> :code.priv_dir() |> Path.join("capacity.so") |> File.read!()
+    {modules, :erlang.md5(native)}
+  end
+
+  def invalid do
+    CapacityPacking.Native.pack([{[{"x", 0.5, 1.5}], ["x"], []}], nil)
+  rescue
+    e in ArgumentError -> {:error, e.__struct__}
+  end
+
+  # Hold the completed result before publication so worker loss is reproducible.
+  def hold(contacts, network) do
+    report = ContactAllocation.report(contacts, network)
+    Process.register(self(), :packing_result)
+
+    receive do
+      :publish -> report
+    after
+      10_000 -> raise "publication timed out"
+    end
+  end
+
+  def publish, do: send(:packing_result, :publish)
+end

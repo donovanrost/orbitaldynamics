@@ -19,6 +19,15 @@ type Output = (
 );
 
 #[rustler::nif(schedule = "DirtyCpu")]
+fn pack_batch(input: Vec<Input<'_>>, default: Option<f64>) -> NifResult<Vec<Output>> {
+    pack(input, default)
+}
+
+#[rustler::nif]
+fn pack_small(input: Vec<Input<'_>>, default: Option<f64>) -> NifResult<Vec<Output>> {
+    pack(input, default)
+}
+
 fn pack(input: Vec<Input<'_>>, default: Option<f64>) -> NifResult<Vec<Output>> {
     let groups: Vec<_> = input
         .iter()

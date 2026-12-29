@@ -134,4 +134,37 @@ defmodule Orbital.Contacts.CapacityPackingTest do
       ContactAllocation.report(contacts, network, default_required_capacity_fraction: 0)
     end
   end
+
+  test "public validation precedes contention and keeps invalid rows blocked" do
+    {[first | rest], network} = CapacityCase.ground(1)
+    duplicate = ContactAllocation.report([first, first | rest], network)
+
+    assert Enum.count(duplicate["rows"], &(&1["allocation_reason"] == "duplicate_contact_id")) ==
+             2
+
+    invalid = %{first | required_capacity_fraction: -0.25}
+    report = ContactAllocation.report([invalid, first | rest], network)
+    blocked = Enum.find(report["rows"], &(&1["allocation_status"] == "blocked"))
+    assert blocked["allocation_reason"] == "invalid_required_capacity_fraction"
+    assert blocked["capacity_pack_status"] == "selected_by_contention_resolution"
+    assert blocked["required_capacity_fraction"] == 0.25
+  end
+
+  test "rejects malformed batches and repeated attempts on either scheduler" do
+    valid = {[{"a", 0.5, 0.25}], ["a"], []}
+
+    for bad <- [
+          {[], [], []},
+          {[{"a", 0.5, 0.25}], ["a"], ["a"]},
+          {[{"a", 0.5, 0.25}, {"a", 0.5, 0.25}], [], []},
+          {[{"a", 0.0, nil}], [], []},
+          {[{"a", 0.5, :invalid}], [], []}
+        ],
+        batch <- [[bad], [valid, bad]] do
+      assert_raise ArgumentError, fn -> CapacityPacking.Native.pack(batch, nil) end
+    end
+
+    long_id = String.duplicate("x", 129)
+    compare([row("g", long_id, 0.5, nil, long_id, [])], nil)
+  end
 end
