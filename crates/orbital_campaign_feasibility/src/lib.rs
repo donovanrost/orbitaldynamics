@@ -1,6 +1,8 @@
 //! Hard numerical constraints for one spacecraft, in caller order.
 //! Callers bind validated evidence to candidates and enforce any additional policy.
 //! Missing checks, invalid checks and measured threshold failures remain distinct.
+//! Both checks validate thresholds before evidence. A non-finite required
+//! volume is a threshold error and returns [`Error::NonFiniteThreshold`].
 #![forbid(unsafe_code)]
 
 pub const BITS_PER_DECIMAL_MEGABYTE: f64 = 8_000_000.0;
