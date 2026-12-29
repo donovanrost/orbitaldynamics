@@ -231,7 +231,7 @@ Erlang, Rustler, a registry cache or a remote push.
 
 ## Crate inventory
 
-The first twenty-one rows link to reusable library entry points under `crates/`.
+The first twenty-three rows link to reusable library entry points under `crates/`.
 All other directories are relative to `packages/orbital_<owner>/native/` except
 `dev/` paths, relative to the package. Local dependencies use short names.
 Rust versions are declared minima. A dash means none declared.
