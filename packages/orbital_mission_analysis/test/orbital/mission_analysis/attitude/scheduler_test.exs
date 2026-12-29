@@ -320,6 +320,17 @@ defmodule Orbital.MissionAnalysis.Attitude.SchedulerTest do
       assert {:ok, report} = run([r], options)
       assert [_] = report["activities"]
       att = report["attitude_planning"]
+
+      if :os.type() == {:unix, :darwin} and
+           String.starts_with?(to_string(:erlang.system_info(:system_architecture)), "aarch64") do
+        assert Base.encode16(
+                 :crypto.hash(
+                   :sha256,
+                   :erlang.term_to_binary(att["transitions"], [:deterministic])
+                 )
+               ) == "4DEFC268A5D025B7C70E157961CE2573C4D64598E3CE043D373A1980FA66BA59"
+      end
+
       assert att["keep_out_summary"]["detoured"] == 2
       assert att["keep_out_summary"]["minimum_clearance_deg"] > 0
       assert hd(att["transitions"])["keep_out"]["status"] == "detoured"
