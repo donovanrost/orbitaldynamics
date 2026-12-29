@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains nine portable libraries, fourteen host libraries and a bench
+contains nine portable libraries, fifteen host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -216,7 +216,7 @@ Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all fifteen
+using the Git CLI. Both modes check each locked offline tree and run all sixteen
 examples. The [contention example](../examples/contact_contention_consumer/src/main.rs)
 uses both contention and capacity. The [candidate ranking example](../examples/candidate_ranking_consumer/src/main.rs)
 needs only `orbital_optimization_ranking`. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
@@ -231,7 +231,7 @@ Erlang, Rustler, a registry cache or a remote push.
 
 ## Crate inventory
 
-The first twenty-three rows link to reusable library entry points under `crates/`.
+The first twenty-four rows link to reusable library entry points under `crates/`.
 All other directories are relative to `packages/orbital_<owner>/native/` except
 `dev/` paths, relative to the package. Local dependencies use short names.
 Rust versions are declared minima. A dash means none declared.
