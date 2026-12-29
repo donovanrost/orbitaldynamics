@@ -457,6 +457,10 @@ defmodule Orbital.Workspace.CargoTest do
       |> Enum.sort()
     end
 
+    assert direct.("packages/orbital_contacts/native/contention/src/lib.rs") == [
+             :orbital_contacts
+           ]
+
     assert direct.("packages/orbital_contacts/native/capacity/src/lib.rs") == [:orbital_contacts]
 
     assert direct.("crates/orbital_contacts_capacity/tests/packing.rs") == [
@@ -551,6 +555,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/attitude_control_consumer/src/main.rs",
           "tools/test_rust",
           "tools/check_rust_consumers",
+          "examples/contact_contention_consumer/src/main.rs",
           "examples/contact_capacity_consumer/src/main.rs",
           "examples/data_storage_consumer/src/main.rs",
           "examples/sgp4_consumer/src/main.rs",
@@ -588,6 +593,7 @@ defmodule Orbital.Workspace.CargoTest do
              :orbital_workspace_tools
            ] -- packing == []
 
+    assert packing == select.({:files, ["crates/orbital_contacts_contention/src/lib.rs"]})
     refute :orbital_astro in packing
 
     agility = select.({:files, ["crates/orbital_attitude_agility/src/lib.rs"]})

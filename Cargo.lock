@@ -54,6 +54,10 @@ name = "orbital_contacts_capacity"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_contacts_contention"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_data_storage_recorder"
 version = "0.1.0"
 

@@ -58,6 +58,7 @@ defmodule Orbital.Workspace.TestPlan do
   @rotation "crates/orbital_foundation_rotation"
   @tag_crate "crates/orbital_foundation_estimate_tag"
   @orientation "crates/orbital_orientation"
+  @contention "crates/orbital_contacts_contention"
   @capacity "crates/orbital_contacts_capacity"
   @recorder "crates/orbital_data_storage_recorder"
   @sgp4 "crates/orbital_sgp4_model"
@@ -74,6 +75,7 @@ defmodule Orbital.Workspace.TestPlan do
   @cargo_members Map.new(@inventory, fn {dir, member} -> {dir, member.owner} end)
   # The third field is the dependency kind reported by Cargo (nil means normal).
   @cargo_edges [
+    {"packages/orbital_contacts/native/contention", @contention, nil},
     {"packages/orbital_contacts/native/capacity", @capacity, nil},
     {"packages/orbital_data_storage/native/recorder", @recorder, nil},
     {"packages/orbital_sgp4/native/sgp4", @sgp4, nil},
@@ -249,6 +251,7 @@ defmodule Orbital.Workspace.TestPlan do
       matches.("examples/attitude_control_consumer") or matches.("examples/astro_consumer") or
         matches.("examples/attitude_simulation_consumer") or matches.("examples/gravity_consumer") or
         matches.("examples/data_storage_consumer") or
+        matches.("examples/contact_contention_consumer") or
         matches.("examples/contact_capacity_consumer") or
         matches.("examples/attitude_agility_consumer") or matches.("examples/sgp4_consumer") or
           file in ["tools/test_rust", "tools/check_rust_consumers"] ->

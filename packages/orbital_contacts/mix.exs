@@ -29,6 +29,7 @@ defmodule Mix.Tasks.Compile.ContactsRust do
 
     [
       {"network", "orbital_network", Path.join([root, "cargo", "network"])},
+      {"contention", "orbital_contacts_contention_nif", Path.join([root, "cargo", "contention"])},
       {"capacity", "orbital_contacts_capacity_nif", Path.join([root, "cargo", "capacity"])}
     ]
   end

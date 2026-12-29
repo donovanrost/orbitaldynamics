@@ -12,6 +12,9 @@ across control, wheel plant and simulation, then shows passive, commanded and id
 [SGP4 example](../examples/sgp4_consumer/src/main.rs) prepares near-Earth
 and resonant mean elements and checks TEME states against published values.
 
+The [contention example](../examples/contact_contention_consumer/src/main.rs)
+groups overlapping windows, ranks candidates and packs the station recommendation.
+
 The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
 packs two groups with caller-supplied priorities and fractional demand.
 

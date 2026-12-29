@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "crates/orbital_contacts_contention",
     "crates/orbital_contacts_capacity",
     "crates/orbital_attitude_agility",
     "crates/orbital_sgp4_model",
@@ -31,6 +32,7 @@ exclude = [
     "packages/orbital_attitude/native/dynamics",
     "packages/orbital_bench/dev/variational_rhs",
     "packages/orbital_conjunction/native/pc3d",
+    "packages/orbital_contacts/native/contention",
     "packages/orbital_contacts/native/capacity",
     "packages/orbital_contacts/native/network",
     "packages/orbital_coverage/native/coverage",
