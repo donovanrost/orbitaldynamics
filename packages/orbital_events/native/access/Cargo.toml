@@ -1,0 +1,13 @@
+[package]
+name = "orbital_access_nif"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+rustler = "0.37"
+orbital_events_access = { path = "../../../../crates/orbital_events_access" }

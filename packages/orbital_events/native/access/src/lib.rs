@@ -1,0 +1,174 @@
+use orbital_events_access::*;
+use rustler::{Binary, Encoder, Env, NewBinary, Term};
+
+type Packed<'a> = (Binary<'a>, Binary<'a>, Binary<'a>, Binary<'a>, Binary<'a>);
+type ModelInput<'a> = (bool, u8, bool, Option<Packed<'a>>);
+type Vector = (f64, f64, f64);
+type Location = (Vector, Vector, f64);
+fn site((up, origin, mask): Location) -> Option<Site> {
+    Site::fixed(origin.into(), up.into(), mask).ok()
+}
+fn orientation((_, scale, reject, p): ModelInput<'_>) -> Option<Orientation<'_>> {
+    let Some((header, cip, days, fixed, leaps)) = p else {
+        return Some(Orientation::ConstantRotation {
+            rate_rad_s: 7.292115e-5,
+            angle_at_zero_rad: 0.,
+        });
+    };
+    let table = Table::new(header.as_slice(), cip.as_slice(), days.as_slice())?;
+    let fixed = match fixed.len() {
+        0 => None,
+        40 => Some(std::array::from_fn(|i| number(&fixed[i * 8..]))),
+        _ => return None,
+    };
+    let scale = if scale == 3 {
+        Scale::Tdb
+    } else {
+        Scale::try_from(scale).ok()?
+    };
+    Some(Orientation::Eop {
+        table: Box::new(table),
+        scale,
+        fixed,
+        leaps: leaps.as_slice(),
+        reject_predicted: reject,
+    })
+}
+fn number(b: &[u8]) -> f64 {
+    f64::from_ne_bytes(b[..8].try_into().unwrap())
+}
+fn anchors(bytes: Binary) -> Option<Vec<Anchor>> {
+    if bytes.len() % 64 != 0 || bytes.len() > 640000 {
+        return None;
+    }
+    Some(
+        bytes
+            .chunks_exact(64)
+            .map(|b| Anchor {
+                epoch: Instant {
+                    sec: i64::from_ne_bytes(b[..8].try_into().unwrap()),
+                    fs: i64::from_ne_bytes(b[8..16].try_into().unwrap()),
+                },
+                position_km: std::array::from_fn(|i| number(&b[16 + 8 * i..])),
+                velocity_km_s: std::array::from_fn(|i| number(&b[40 + 8 * i..])),
+            })
+            .collect(),
+    )
+}
+fn frame(eme: bool) -> Frame {
+    if eme {
+        Frame::Eme2000
+    } else {
+        Frame::Gcrf
+    }
+}
+fn crossing(e: Crossing) -> (f64, f64, f64, f64, u8, bool) {
+    let direction = match e.direction {
+        Direction::Increasing => 0,
+        Direction::Decreasing => 1,
+        Direction::Touching => 2,
+        Direction::Boundary => 3,
+    };
+    (
+        e.time_s,
+        e.bracket_s[0],
+        e.bracket_s[1],
+        e.elevation_deg,
+        direction,
+        e.exact_sample,
+    )
+}
+#[rustler::nif(schedule = "DirtyCpu")]
+fn ground<'a>(
+    env: Env<'a>,
+    bytes: Binary<'a>,
+    model: ModelInput<'a>,
+    sites: Vec<Location>,
+    (step_s, tolerance_s, max_iterations, max_evaluations): (f64, f64, usize, usize),
+) -> Option<Vec<Term<'a>>> {
+    if sites.len() > 16 {
+        return None;
+    }
+    let rows = anchors(bytes)?;
+    let arc = Arc::new(&rows, frame(model.0), orientation(model)?).ok()?;
+    let mut grid = arc
+        .grid(Controls {
+            step_s,
+            limits: Limits {
+                tolerance_s,
+                max_iterations,
+            },
+            max_evaluations,
+        })
+        .ok()?;
+    sites
+        .into_iter()
+        .map(|s| {
+            let r = grid.ground_search(site(s)?).ok()?;
+            if !r.issues.is_empty() {
+                return None;
+            }
+            let mut values = NewBinary::new(env, r.samples.len() * 8);
+            for (out, (_, e)) in values.as_mut_slice().chunks_exact_mut(8).zip(r.samples) {
+                out.copy_from_slice(&e.to_ne_bytes())
+            }
+            let windows: Vec<_> = r
+                .windows
+                .into_iter()
+                .map(|w| (w.start.time_s, w.end.time_s))
+                .collect();
+            let events: Vec<_> = r.events.into_iter().map(crossing).collect();
+            Some((r.evaluations, windows, events, Binary::from(values)).encode(env))
+        })
+        .collect()
+}
+fn root(
+    r: Root,
+) -> (
+    f64,
+    f64,
+    (f64, f64),
+    (f64, f64),
+    (f64, f64),
+    Option<f64>,
+    (usize, usize),
+) {
+    (
+        r.time_s,
+        r.fraction,
+        r.bracket_s.into(),
+        r.bracket_fractions.into(),
+        r.margins_deg.into(),
+        r.estimate_margin_deg,
+        (r.iterations, r.evaluations),
+    )
+}
+#[rustler::nif(schedule = "DirtyCpu")]
+fn sampled<'a>(
+    env: Env<'a>,
+    bytes: Binary<'a>,
+    model: ModelInput<'a>,
+    location: Location,
+    (mode, tolerance_s, max_iterations): (u8, f64, usize),
+) -> Option<Term<'a>> {
+    let rows = anchors(bytes)?;
+    let arc = Arc::new(&rows, frame(model.0), orientation(model)?).ok()?;
+    let limits = Limits {
+        tolerance_s,
+        max_iterations,
+    };
+    let mode = match mode {
+        0 => Refinement::Linear,
+        1 => Refinement::Chandrupatla(limits),
+        2 => Refinement::Bisection(limits),
+        _ => return None,
+    };
+    let r = arc.sample_windows(site(location)?, mode).ok()?;
+    let runs: Vec<_> = r
+        .runs
+        .into_iter()
+        .map(|w| (w.first, w.last, w.rise.map(root), w.set.map(root)))
+        .collect();
+    Some((r.elevations_deg, runs).encode(env))
+}
+rustler::init!("Elixir.Orbital.Events.Access.Native");

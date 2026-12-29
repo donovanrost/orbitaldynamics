@@ -557,6 +557,9 @@ defmodule Orbital.Workspace.CargoTest do
       assert direct.(file) == [:cargo, :orbital_workspace_tools]
     end
 
+    assert direct.("crates/orbital_events_access/src/ground.rs") == [:cargo, :orbital_events]
+    assert direct.("packages/orbital_events/native/access/src/lib.rs") == [:orbital_events]
+
     for name <- @astro_names do
       expected = [
         :cargo,
@@ -566,6 +569,11 @@ defmodule Orbital.Workspace.CargoTest do
         :orbital_mission_analysis,
         :orbital_reflector
       ]
+
+      expected =
+        if name == "orbital_orientation",
+          do: Enum.sort([:orbital_events | expected]),
+          else: expected
 
       assert direct.("crates/#{name}/src/module.rs") == expected
 
@@ -590,6 +598,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/candidate_ranking_consumer/src/main.rs",
           "examples/contact_capacity_consumer/src/main.rs",
           "examples/link_pass_consumer/src/main.rs",
+          "examples/access_windows_consumer/src/main.rs",
           "examples/energy_consumer/src/main.rs",
           "examples/data_storage_consumer/src/main.rs",
           "examples/sgp4_consumer/src/main.rs",

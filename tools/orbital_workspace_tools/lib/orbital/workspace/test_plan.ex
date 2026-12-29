@@ -64,6 +64,7 @@ defmodule Orbital.Workspace.TestPlan do
   @contention "crates/orbital_contacts_contention"
   @feasibility "crates/orbital_campaign_feasibility"
   @ranking "crates/orbital_optimization_ranking"
+  @access "crates/orbital_events_access"
   @capacity "crates/orbital_contacts_capacity"
   @link_pass "crates/orbital_link_pass"
   @ledger "crates/orbital_data_storage_ledger"
@@ -83,6 +84,8 @@ defmodule Orbital.Workspace.TestPlan do
   # The third field is the dependency kind reported by Cargo (nil means normal).
   @cargo_edges [
     {"packages/orbital_campaign/native/feasibility", @feasibility, nil},
+    {@access, @orientation, nil},
+    {"packages/orbital_events/native/access", @access, nil},
     {"packages/orbital_contacts/native/contention", @contention, nil},
     {"packages/orbital_optimization/native/ranking", @ranking, nil},
     {"packages/orbital_resources/native/energy", @energy, nil},
@@ -273,6 +276,7 @@ defmodule Orbital.Workspace.TestPlan do
       matches.("examples/attitude_control_consumer") or matches.("examples/astro_consumer") or
         matches.("examples/attitude_simulation_consumer") or matches.("examples/gravity_consumer") or
         matches.("examples/link_pass_consumer") or
+        matches.("examples/access_windows_consumer") or
         matches.("examples/energy_consumer") or
         matches.("examples/data_storage_consumer") or
         matches.("examples/contact_contention_consumer") or

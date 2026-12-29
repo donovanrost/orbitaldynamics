@@ -1,0 +1,9 @@
+[package]
+name = "orbital_events_access"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91"
+publish = false
+
+[dependencies]
+orbital_orientation = { path = "../orbital_orientation" }
