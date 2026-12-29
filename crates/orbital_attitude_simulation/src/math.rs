@@ -46,3 +46,39 @@ pub fn rotate([w, x, y, z]: Q, a: V) -> V {
     let c = cross(u, a);
     add(a, mul(add(mul(c, w), cross(u, c)), 2.))
 }
+
+#[cfg(test)]
+#[path = "../../orbital_attitude_control/tests/support/rotations.rs"]
+mod rotations;
+
+#[cfg(test)]
+#[test]
+fn rotation_contract() {
+    use rotations::{algebra, group, image, real};
+    algebra(product, |q| unit(q).0);
+    let v = [1., 2., 3.];
+    for a in group() {
+        let q = real(a);
+        assert_eq!(rotate(q, v), image(a));
+        assert_eq!(rotate(q.map(|x| -x), v), image(a));
+        assert_eq!(rotate(conj(q), rotate(q, v)), v);
+        for b in group() {
+            assert_eq!(
+                rotate(product(q, real(b)), v),
+                rotate(q, rotate(real(b), v))
+            );
+        }
+    }
+    let h = std::f64::consts::FRAC_1_SQRT_2;
+    let z = rotate([h, 0., 0., h], [1., 0., 0.]);
+    assert!(z[0].abs() <= f64::EPSILON && (z[1] - 1.).abs() <= f64::EPSILON && z[2] == 0.);
+    // The yz block is [[-7,-24],[24,-7]] / 25. Bits below pin rounding separately.
+    let r = rotate([0.6, 0.8, 0., 0.], [0.1, -0.3, 0.7]);
+    for (x, y) in r.into_iter().zip([0.1, -0.588, -0.484]) {
+        assert!((x - y).abs() <= 2. * f64::EPSILON);
+    }
+    assert_eq!(
+        r.map(f64::to_bits),
+        [0x3fb999999999999a, 0xbfe2d0e560418936, 0xbfdef9db22d0e560]
+    );
+}

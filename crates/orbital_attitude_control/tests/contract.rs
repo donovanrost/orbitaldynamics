@@ -303,3 +303,114 @@ fn a_wheelless_model_is_passive_only() {
 
 #[path = "contract/evaluation.rs"]
 mod evaluation;
+
+#[path = "support/rotations.rs"]
+mod rotations;
+
+#[test]
+fn exact_rotations_and_tracking_signs() {
+    use orbital_attitude_wheel_plant as plant;
+    use rotations::*;
+    algebra(plant::product, |q| plant::unit(q, f64::sqrt));
+    let wheels = [X, Y, Z].map(wheel);
+    let cfg = Config::new(spec(&wheels), LIMIT).unwrap();
+    for a in group() {
+        for b in group() {
+            let estimate = Estimate {
+                attitude: real(a),
+                ..REST
+            };
+            let reference = Reference {
+                attitude: real(b),
+                rate: [1., 2., 3.],
+                ..REFERENCE
+            };
+            let mut storage = Storage::<3>::seeded();
+            let e = prepare(
+                &cfg,
+                &estimate,
+                Demand::Track(&reference),
+                VALID.feedback,
+                FULL,
+                storage.held(),
+            )
+            .unwrap()
+            .evaluate(&mut [Staged::default(); 3])
+            .unwrap()
+            .tracking
+            .unwrap();
+            let d = product(inverse(a), b);
+            let negative = d.into_iter().find(|x| *x != 0).unwrap() < 0;
+            let [w, x, y, z] = real(if negative { d.map(|x| -x) } else { d });
+            assert_eq!((e.negated, e.half_turn), (negative, w == 0.));
+            assert_eq!(e.vector, [x, y, z]);
+            assert_eq!(e.abs_scalar, w);
+            assert_eq!(e.delta_rate, image(inverse(a)).map(|x| -x));
+        }
+    }
+}
+
+#[test]
+fn attitude_and_axis_boundaries() {
+    let check = |q, valid| {
+        let reference = Reference {
+            attitude: q,
+            ..REFERENCE
+        };
+        for (input, error) in [
+            (
+                Input {
+                    estimate: Estimate {
+                        attitude: q,
+                        ..REST
+                    },
+                    ..VALID
+                },
+                TickError::EstimateAttitude,
+            ),
+            (
+                Input {
+                    demand: Demand::Track(&reference),
+                    ..VALID
+                },
+                TickError::ReferenceAttitude,
+            ),
+        ] {
+            let result = sample(input);
+            if valid {
+                assert!(result.is_ok());
+            } else {
+                assert_eq!(result, Err(error));
+            }
+        }
+    };
+    for step in [f64::next_down, f64::next_up] {
+        let mut x = 1.;
+        while (step(x) * step(x) - 1.).abs() <= 2e-12 {
+            x = step(x);
+        }
+        for (s, valid) in [(x, true), (step(x), false)] {
+            check([s, -0., 0., 0.], valid);
+            let wheels = [Wheel {
+                allocation: [0.; 3],
+                ..wheel([s, 0., 0.])
+            }];
+            let cfg = Config::new(spec(&wheels), LIMIT);
+            if valid {
+                assert_eq!(cfg.unwrap().spec().wheels[0].axis[0], s);
+            } else {
+                assert!(matches!(cfg, Err(ConfigError::Axis(0))));
+            }
+        }
+    }
+    for i in 0..4 {
+        for x in [0., 1e-200, f64::from_bits(1), 2., f64::MAX]
+            .into_iter()
+            .chain(BAD)
+        {
+            let mut q = [0.; 4];
+            q[i] = x;
+            check(q, false);
+        }
+    }
+}

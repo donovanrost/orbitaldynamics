@@ -247,7 +247,7 @@ fn half_turn_and_moving_reference() {
         for sign in [-1., 1.] {
             let [x, y, z] = axis.map(|a| sign * a);
             let r = Reference {
-                attitude: [0., x, y, z],
+                attitude: [sign * 0., x, y, z],
                 ..REFERENCE
             };
             let obs = prepare(&cfg, &REST, Demand::Track(&r), &[0.; 3], FULL, out.held())

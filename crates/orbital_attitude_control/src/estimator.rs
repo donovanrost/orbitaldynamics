@@ -415,3 +415,38 @@ fn design_and_rotation_guards() {
     assert!(!out.message.valid);
     assert_eq!(f.fused(), None);
 }
+
+#[cfg(test)]
+#[test]
+fn measurement_sign_and_innovation_tie() {
+    struct Host;
+    impl Sqrt for Host {
+        fn sqrt(x: f64) -> f64 {
+            x.sqrt()
+        }
+    }
+    // Large measurement variance keeps the half turn below the gate and the
+    // injected correction small. With prior i, conj(i) * 1 = -i, even at d=0.
+    let cfg = Config::new([1.; 3], RATE, 0., 0).unwrap();
+    let prior = State {
+        q: [0., 1., 0., 0.],
+        ..State::default()
+    };
+    for sign in [-1., 1.] {
+        let q = [sign, -0., 0., 0.];
+        let mut direct = prior;
+        assert!(direct.update::<Host>(q, cfg).unwrap() < GATE);
+        assert!(direct.q[0] * sign > 0.);
+        let mut f = Filter::<Host>::new(cfg);
+        f.fused = Some(0);
+        f.slots[index(T)].state = prior;
+        let measurement = Message {
+            value: q,
+            valid: true,
+            sample: T,
+            arrival: T,
+        };
+        assert_eq!(f.fuse(T, measurement, &mut None), Some(Event::Accepted));
+        assert!(f.slots[index(T)].state.q[0] > 0.);
+    }
+}

@@ -80,5 +80,8 @@ fn calls(ticks: usize) -> usize {
     CALLS.load(Relaxed) - before
 }
 fn main() {
-    assert_eq!(calls(300), calls(3000))
+    let short = calls(300);
+    let long = calls(3000);
+    println!("allocator calls for 300 and 3000 holds: {short}, {long}");
+    assert_eq!(short, long)
 }

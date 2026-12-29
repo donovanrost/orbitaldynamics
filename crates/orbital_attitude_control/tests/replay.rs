@@ -219,3 +219,64 @@ fn frozen_controller_samples() {
         );
     }
 }
+
+#[test]
+#[ignore = "release host benchmark"]
+fn recorded_cost() {
+    use orbital_attitude_wheel_plant::Plant;
+    use std::{
+        hint::black_box,
+        mem::{align_of, size_of},
+        time::Instant,
+    };
+    fn layout<T>() {
+        println!(
+            "{} {}/{}",
+            std::any::type_name::<T>(),
+            size_of::<T>(),
+            align_of::<T>()
+        );
+    }
+    layout::<Estimate>();
+    layout::<Reference>();
+    layout::<Prepared>();
+    layout::<Held>();
+    layout::<Staged>();
+    layout::<Observation>();
+    layout::<Plant>();
+    for name in ["tie", "acquisition_6", "reversal"] {
+        let case = Case::load(name);
+        let wheels = case.wheels();
+        let cfg = case.config(&wheels).unwrap();
+        let mut stage = vec![Staged::default(); wheels.len()];
+        let mut out = Output::new(wheels.len());
+        let repeats = 500_000_usize.div_ceil(case.rows.len());
+        let count = repeats * case.rows.len();
+        let mut times = [0.; 8];
+        for time in &mut times {
+            let start = Instant::now();
+            for _ in 0..repeats {
+                for (i, row) in black_box(&case.rows).iter().enumerate() {
+                    let r = row.reference.map(Reference::from);
+                    let demand = match &r {
+                        Some(r) => Demand::Track(r),
+                        None => Demand::OpenLoop(case.open.as_ref().unwrap()),
+                    };
+                    let p = prepare(
+                        &cfg,
+                        &row.estimate,
+                        demand,
+                        &row.feedback,
+                        case.interval(i),
+                        out.held(false),
+                    )
+                    .unwrap();
+                    black_box((p.evaluate(&mut stage).unwrap(), &out));
+                }
+            }
+            *time = start.elapsed().as_secs_f64() * 1e9 / count as f64;
+        }
+        times[1..].sort_by(f64::total_cmp);
+        println!("{name} {count} ns/sample {:?}", &times[1..]);
+    }
+}
