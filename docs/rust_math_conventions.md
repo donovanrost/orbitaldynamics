@@ -364,13 +364,13 @@ tolerances for continuous fields. Use exact mode only on a matched profile.
    The [host extraction](rust.md#host-attitude-simulation) measured a disturbed
    day at 82,867 → 83,312 µs/scenario, with cold variation 31.5% and
    acquisition kernel/wall variation 7.20%/5.95% still open. Full-history
-   worker and coordinator RSS also remains open. No new paired comparison,
-   day run, RSS result or speedup claim accompanies this baseline.
+   worker and coordinator RSS also remains open for that earlier comparison.
 
 On a failed gate, retain the first differing input and outputs, fix and
-repeat or revert the migration with its edges, locks, inventory and adapters.
-Rebuild the NIF, restart matching workers and replay the frozen ground and
-target cases. Keep the old verified path until inconclusive gates are resolved.
+repeat or revert the migration commits with their edges, locks, inventory,
+adapters and examples. Rebuild the NIF, restart all workers on one build
+and replay the frozen ground and target cases against the preserved reference.
+Keep the old verified path until inconclusive gates are resolved.
 
 ## Migration measurements
 
@@ -382,14 +382,9 @@ evaluation call and no prepare call in the loop. The layout remained 168
 bytes. Both builds used the same input tapes.
 
 In ten alternating fresh process pairs with equal-length executable paths
-and a shared working directory, median reference and candidate times in
-ns/sample were 49.53 and 42.80 for the tie, 94.40 and 84.37 for acquisition,
-and 24.61 and 23.66 for reversal. Every ratio was within 1.05. Reference
-CV was 0.41%, 2.68% and 8.93% respectively. Six reversal processes clustered
-near 24.5 ns and four near 29.1 ns. All ten candidate processes were faster
-than both reference groups. The two earlier series are retained separately
-for the version with out-of-line preparation. **Acquisition and reversal remain
-inconclusive** under the 2.5% rule. Retain the reference until resolved.
+and a shared working directory, the tie passed at 49.53 → 42.80 ns/sample
+with reference CV 0.41%. The two earlier series for out-of-line preparation
+are retained separately.
 
 The two probes used 10,978 and 23,170 bytes of text. The generated replay
 tape was byte-identical. Direct and incremental stack peaks were unchanged.
@@ -397,3 +392,40 @@ With only type conversions the fault harness used 24 additional bytes on
 both builds. Checking bad fields individually and reusing the wheel array
 for skew rejection reduced painted totals to 4,624 and 5,108 bytes, including
 the harness. These are emulator observations only.
+
+### Acceptance despite reference variation
+
+The owner accepted this migration despite the three **inconclusive** results
+below. Every final pair met its cost budget, and the independent exactness
+and resource checks passed. Reference CV exceeded the limits even after
+the bounded comparisons. The exception applies only to these measurements.
+All budgets and independent checks remain in force for future changes.
+
+| Final series | Reference median | Candidate median | Median paired ratio | Reference CV | Verdict |
+|---|---:|---:|---:|---:|---|
+| `acquisition_6` | 94.403 ns | 84.367 ns | 0.89312 | 2.676% | Inconclusive |
+| Reversal | 24.606 ns | 23.665 ns | 0.96086 | 8.934% | Inconclusive |
+| W2 peers coordinator RSS | 341.344 MiB | 343.734 MiB | 0.92894 | 6.856% | Inconclusive |
+
+All ten pairs for each isolated probe met 1.05, with a reference CV limit
+of 2.5%. Six reversal reference processes clustered near 24.5 ns and four
+near 29.1 ns. Every candidate median (23.486–23.923 ns) was below every
+reference median (24.416–29.143 ns). The rank comparison (Mann–Whitney
+U = 0) was post hoc and does not change the verdict.
+
+For W2 peers the coordinator RSS budget was 1.10× reference plus 32 MiB,
+with a 5% reference CV limit. Ratios subtract 32 MiB from the candidate
+before division. The first series measured 331.8 → 342.8 MiB with 6.10%
+reference CV and 9/10 pairs within budget. The retry measured 341.3 →
+343.7 MiB with 6.86% CV and 10/10 within budget. Both workers and
+simultaneous aggregate RSS passed in both series. The earlier limits on
+W1 cold time, W3 acquisition kernel and wall time, and W4 full-history
+worker and coordinator RSS are separate. Those metrics passed in this
+comparison, W3 local after a retry.
+
+Revisit the decision if a matched candidate median exceeds the reference
+series maximum, the reference stabilizes enough to apply the CV rule, or
+another host or hardware trial contradicts these results. Recheck changes
+to inlining of `prepare` or the forced inline on `UnitQuaternion::checked`.
+Any exactness, allocation, layout or stack regression triggers the
+[rollback procedure](#migration-gates-and-rollback).
