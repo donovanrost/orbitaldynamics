@@ -2,6 +2,15 @@ use mission_planning::*;
 use std::time::Instant;
 fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if !matches!(args.as_slice(), [] | [_])
+        && !matches!(args.as_slice(), [_, flag] if flag=="--measure")
+        || args
+            .first()
+            .is_some_and(|name| !CASES.iter().any(|(n, _)| n == name))
+    {
+        eprintln!("usage: mission_planning [nominal|battery|recorder|keepout|contact [--measure]]");
+        std::process::exit(2);
+    }
     for (name, delta) in CASES {
         let p = input(delta);
         if args.first().is_some_and(|s| s != name) {
@@ -31,6 +40,9 @@ fn main() {
             "{name} selected {}",
             r.winner.map_or("none", |i| r.options[i].id)
         );
+        for (id, leg, error) in &r.refusals {
+            println!("  {id} refused {leg} slew: {error:?}");
+        }
         for o in &r.options {
             let t = &o.data.totals;
             let s = &o.data.sources[&0];

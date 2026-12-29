@@ -20,6 +20,7 @@ fn outcomes() {
             key.split_whitespace().collect::<Vec<_>>()
         );
         let r = run(&p);
+        assert!(r.refusals.is_empty());
         let text = r.summary(name);
         assert_eq!(text, run(&p).summary(name));
         for line in text.lines() {
@@ -191,5 +192,19 @@ fn detours() {
                 }
             }
         }
+    }
+}
+
+#[test]
+fn impossible_deadlines_do_not_reach_ranking() {
+    let r = run(&input("settle_s 20000"));
+    assert!(r.winner.is_none() && r.options.is_empty());
+    assert_eq!(r.refusals.len(), 3);
+    for (_, leg, reason) in r.refusals {
+        assert_eq!(leg, "collection");
+        assert!(matches!(
+            reason,
+            orbital_attitude_slew::Error::InsufficientTime { .. }
+        ));
     }
 }

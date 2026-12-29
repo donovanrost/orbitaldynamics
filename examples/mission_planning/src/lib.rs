@@ -111,6 +111,7 @@ impl OptionReport {
 }
 pub struct Report {
     pub options: Vec<OptionReport>,
+    pub refusals: Vec<(&'static str, &'static str, Error)>,
     pub winner: Option<usize>,
     pub micros: [f64; 4],
 }
@@ -228,6 +229,7 @@ pub fn run(p: &Input) -> Report {
     };
     let start = pose(V(p["reference_look"][..].try_into().unwrap()), 0.);
     let mut options = Vec::new();
+    let mut refusals = Vec::new();
     for (i, id) in ["east-1", "east-2", "east-3"].into_iter().enumerate() {
         let begin = Instant::now();
         let [a, b] = targets[i];
@@ -238,8 +240,14 @@ pub fn run(p: &Input) -> Report {
         let [rise, set] = *stations.iter().find(|s| s[0] >= off).unwrap();
         let collect = pose(los(&arc.look(target, mid).unwrap()), on);
         let down = pose(los(&arc.look(station, (rise + set) / 2.).unwrap()), rise);
-        let first = plan(&v, start, collect, Hold::BeforeSlew, &cones).expect("collection slew");
-        let second = plan(
+        let first = match plan(&v, start, collect, Hold::BeforeSlew, &cones) {
+            Ok(plan) => plan,
+            Err(reason) => {
+                refusals.push((id, "collection", reason));
+                continue;
+            }
+        };
+        let second = match plan(
             &v,
             Endpoint {
                 epoch_s: off,
@@ -248,8 +256,13 @@ pub fn run(p: &Input) -> Report {
             down,
             Hold::BeforeSlew,
             &cones,
-        )
-        .expect("radio slew");
+        ) {
+            Ok(plan) => plan,
+            Err(reason) => {
+                refusals.push((id, "downlink", reason));
+                continue;
+            }
+        };
         assert_eq!(
             first.transition.momentum.unwrap().final_wheels_nms,
             second.transition.momentum.unwrap().initial_wheels_nms
@@ -331,12 +344,19 @@ pub fn run(p: &Input) -> Report {
             eligible: o.reasons.is_empty(),
         })
         .collect();
-    let winner = rank::rank(&rows, rank::Direction::Maximize, 0)
-        .unwrap()
-        .ranking
-        .selected;
+    // Only completed plans have resource evidence. Removing a refused
+    // plan preserves the relative order of the remaining alternatives.
+    let winner = if rows.is_empty() {
+        None
+    } else {
+        rank::rank(&rows, rank::Direction::Maximize, 0)
+            .unwrap()
+            .ranking
+            .selected
+    };
     Report {
         options,
+        refusals,
         winner,
         micros,
     }
