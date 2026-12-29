@@ -16,7 +16,7 @@ impl<'a> Decoder<'a> for Value {
 impl Encoder for Value {
     fn encode<'a>(&self, env: Env<'a>) -> Term<'a> {
         match self.0 {
-            Number::Integer(x) | Number::Limb64(x) => x.encode(env),
+            Number::Integer(x) | Number::Limbs64(x) => x.encode(env),
             Number::Float(x) => x.encode(env),
         }
     }
@@ -35,7 +35,7 @@ fn asset(
     limb: bool,
 ) -> Asset {
     let convert = |v: Value| match v.0 {
-        Number::Integer(x) if limb => Number::Limb64(x),
+        Number::Integer(x) if limb => Number::Limbs64(x),
         value => value,
     };
     let rows = rows
@@ -200,7 +200,7 @@ fn failure(env: Env<'_>, index: usize, e: fifo::Error) -> NifResult<Term<'_>> {
 #[rustler::nif(schedule = "DirtyCpu")]
 fn ledger(env: Env<'_>, inputs: Vec<Input>, prefix: bool, probe: f64) -> NifResult<Term<'_>> {
     let edge = (1_i128 << 116) + (1_i128 << 63) + 1;
-    let limb = if probe == Number::Limb64(edge).real() {
+    let limb = if probe == Number::Limbs64(edge).real() {
         true
     } else if probe == Number::Integer(edge).real() {
         false

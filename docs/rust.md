@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains nine portable libraries, ten host libraries and a bench
+contains nine portable libraries, eleven host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -205,7 +205,7 @@ Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all eleven
+using the Git CLI. Both modes check each locked offline tree and run all twelve
 examples. The [contention example](../examples/contact_contention_consumer/src/main.rs)
 uses both contention and capacity. The [candidate ranking example](../examples/candidate_ranking_consumer/src/main.rs)
 needs only `orbital_optimization_ranking`. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
@@ -820,7 +820,7 @@ signed 128 bits. Wider counts formerly accepted as arbitrary precision
 raise `ArgumentError`. If a capacity correction exhausts the queue, the
 reducer now raises `ArgumentError` with "FIFO capacity differs from recorder"
 where the previous tail match raised `MatchError`. Division and mixed operations use binary64.
-`Number::Integer` rounds directly. `Number::Limb64` rounds the magnitude
+`Number::Integer` rounds directly. `Number::Limbs64` rounds the magnitude
 one 64-bit limb at a time, as observed on OTP 29.0.5. The adapter probes
 the worker at a halfway case plus one and rejects unknown results. Mixed
 comparisons preserve integer precision. Min and max keep the first tie.

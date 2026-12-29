@@ -242,15 +242,15 @@ and the campaign planner now share the host ordering algorithm. See
 
 ## Native bindings and experiments
 
-The [workspace](../../Cargo.toml) has eight portable libraries,
-nine host libraries and one bench harness. Of the 21 package-local native
-roots, 19 are bindings or binding helpers. The other two are the observation
+The [workspace](../../Cargo.toml) has nine portable libraries,
+eleven host libraries and one bench harness. Of the 23 package-local native
+roots, 21 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.
 
 | Present build path | What to do |
 | --- | --- |
-| Mix compilers for energy, recorder, earth orientation, dynamics, SGP4, crosslink, capacity, contention, network, optical, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
+| Mix compilers for energy, ranking, recorder, earth orientation, dynamics, SGP4, crosslink, capacity, contention, network, optical, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
 | Optional builds for gravity, J2 batch, MSIS, ocean loading, coverage, platform and illumination | Preserve explicit opt-in and current fallback behavior while extracting reusable kernels. Document whether the caller needs a build step. Do not turn optional backends into mandatory dependencies. |
 | [Trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/src/lib.rs) | Keep the lifetime-bound Rustler view out of the shared trajectory crate. Platform and illumination should pass a borrowed Rust source to host algorithms. |
 | Bench observation, variational right-hand side, wave optics and control target | Retain study drivers, test-specific assumptions, FFT dependencies and linker profiles in their own roots. Promote only a separately verified calculation with a real caller. |
