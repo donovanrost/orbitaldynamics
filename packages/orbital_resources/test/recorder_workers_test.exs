@@ -21,7 +21,11 @@ defmodule Orbital.Resources.RecorderWorkersTest do
 
     try do
       refute :peer.call(a, :os, :getpid, []) == :peer.call(b, :os, :getpid, [])
-      cases = :json.decode(File.read!("test/fixtures/recorder_traces.json"))
+
+      cases =
+        :json.decode(File.read!("test/fixtures/recorder_traces.json")) ++
+          :json.decode(File.read!("test/fixtures/energy_traces.json"))
+
       expected = for [_, _, trace] <- cases, do: trace["id"]
 
       for peer <- [a, b] do
@@ -54,6 +58,30 @@ defmodule Orbital.Resources.RecorderWorkersTest do
     after
       :peer.stop(a)
       :peer.stop(b)
+    end
+  end
+
+  @tag :tmp_dir
+  test "a worker without the energy library cannot return a trace", %{tmp_dir: tmp} do
+    peer = worker()
+
+    try do
+      ebin = Path.join(tmp, "orbital_resources/ebin")
+      File.mkdir_p!(Path.dirname(ebin))
+      File.cp_r!(Application.app_dir(:orbital_resources, "ebin"), ebin)
+
+      true =
+        :peer.call(peer, :code, :replace_path, [:orbital_resources, String.to_charlist(ebin)])
+
+      assert {:error, :on_load_failure} =
+               :peer.call(peer, :code, :ensure_loaded, [ResourceStateTrace.Energy.Native])
+
+      [rows, initial, _] =
+        :json.decode(File.read!("test/fixtures/recorder_traces.json")) |> Enum.at(1)
+
+      assert catch_error(run(peer, rows, initial)) == :undef
+    after
+      :peer.stop(peer)
     end
   end
 

@@ -572,6 +572,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/contact_contention_consumer/src/main.rs",
           "examples/candidate_ranking_consumer/src/main.rs",
           "examples/contact_capacity_consumer/src/main.rs",
+          "examples/energy_consumer/src/main.rs",
           "examples/data_storage_consumer/src/main.rs",
           "examples/sgp4_consumer/src/main.rs",
           "examples/gravity_consumer/src/main.rs",
@@ -631,6 +632,15 @@ defmodule Orbital.Workspace.CargoTest do
 
       assert [:cargo, :orbital_data_storage, :orbital_resources, :orbital_mission_analysis] --
                selected == []
+    end
+
+    for file <- [
+          "crates/orbital_resources_energy/src/lib.rs",
+          "packages/orbital_resources/test/fixtures/energy.txt"
+        ] do
+      selected = select.({:files, [file]})
+      assert [:cargo, :orbital_resources, :orbital_dynamics] -- selected == []
+      refute :orbital_data_storage in selected
     end
 
     sgp4 = select.({:files, ["crates/orbital_sgp4_model/src/lib.rs"]})

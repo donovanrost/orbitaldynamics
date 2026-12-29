@@ -125,6 +125,10 @@ Its [controller](../../crates/orbital_attitude_control/src/lib.rs) and other
 reusable libraries live in `crates/<Cargo package name>/`. The root workspace
 owns the standalone lock and build directory. Independent Rust CI tests all
 [downstream examples](../rust.md#use-from-another-cargo-project) without Erlang.
+The [energy step](../../crates/orbital_resources_energy/src/lib.rs) applies signed Wh
+changes once per activity with caller storage. The ground trace batches these
+after policy checks and retains discarded energy as evidence. This adds no
+circuit dynamics. See [checks and rollback](../rust.md#lumped-battery-energy).
 The [portable recorder](../../crates/orbital_data_storage_recorder/src/lib.rs) also runs
 as a complete activity history in the ground resource trace. OTP prepares status and link
 effects, preserves audit evidence and schedules independent traces. Keep the Thumb linker and release profile separate. Mix builds each local

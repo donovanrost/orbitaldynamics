@@ -9,6 +9,14 @@ Planning-grade spacecraft resources: summaries, projections over selected activi
 - `Orbital.Resources.ResourceSummary`, `ResourceProjection`, `ResourceStateTrace`, `ResourceFilter`
 - `Orbital.Resources.SubsystemModel`
 
+## Activity energy
+
+Mix builds the mandatory [energy adapter](native/energy/src/lib.rs) with
+Rust 1.91 or later and a host linker. ResourceStateTrace applies ordered
+generation minus consumption in Wh after status checks. It reports both
+unbounded residuals and the clamped charge state. Ignored activities apply
+zero. See [standalone use and verification](../../docs/rust.md#lumped-battery-energy).
+
 ## Shadow observation research
 
 [Shadow observation specification](docs/shadow_observation.md)
@@ -20,7 +28,7 @@ before saturation.
 
 ## Workspace dependencies
 
-`orbital_activity`, `orbital_governance`, `orbital_link`
+`orbital_activity`, `orbital_governance`, `orbital_link`, `orbital_data_storage`
 
 The allowed set is declared in `packages.exs` and checked by `mix orbital.packages`.
 

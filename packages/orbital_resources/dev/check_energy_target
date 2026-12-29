@@ -1,0 +1,12 @@
+#!/bin/sh
+# Link a freestanding binary without an allocator or a panic implementation.
+set -eu
+cd "$(dirname "$0")/../../.."
+target=thumbv7em-none-eabihf
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+crate=orbital_resources_energy
+cargo build --release --locked --offline --target "$target" --target-dir "$dir" -p "$crate"
+rustc --edition 2024 --target "$target" -Copt-level=3 -Cpanic=abort -Dwarnings \
+  -Clink-arg=--entry=probe --extern "$crate=$dir/$target/release/lib$crate.rlib" \
+  packages/orbital_resources/dev/probe.rs -o "$dir/probe"

@@ -8,8 +8,8 @@ defmodule Orbital.Resources.ResourceStateTrace do
   at their declared bounds while the discarded overflow or unmet depletion is
   retained as evidence on the transition that caused it.
 
-  After status and link limits, data storage applies the ordered recorder changes
-  in one native batch. Battery updates and evidence stay with the trace.
+  After status and link limits, the trace applies one native batch each for
+  battery and recorder changes. Evidence and activity ordering stay here.
 
   This module does not mutate a schedule, infer undeclared effects, model
   thermal or fuel behavior, or claim mission calibration or digital-twin
@@ -17,6 +17,7 @@ defmodule Orbital.Resources.ResourceStateTrace do
   """
 
   alias Orbital.Artifact.Encoding
+  alias Orbital.Resources.ResourceStateTrace.Energy
   alias Orbital.Resources.ResourceSummary
   alias Orbital.Link.ContactCapacity
   alias Orbital.DataStorage.Recorder
@@ -242,6 +243,7 @@ defmodule Orbital.Resources.ResourceStateTrace do
         state(
           battery_capacity_wh,
           battery_energy_remaining_wh,
+          battery_energy_remaining_wh / battery_capacity_wh,
           recorder_capacity_mb,
           recorder_used_mb
         ),
@@ -484,15 +486,28 @@ defmodule Orbital.Resources.ResourceStateTrace do
         changes
       )
 
-    Enum.map_reduce(prepared, {initial_state, outcomes}, fn effect, acc ->
-      {state_before, [outcome | rest]} = acc
+    deltas =
+      for {_, applied, _} <- prepared,
+          into: <<>>,
+          do: <<applied["battery_delta_wh"]::float-native>>
+
+    energy =
+      Energy.trace(
+        initial_state["battery_energy_remaining_wh"],
+        initial_state["battery_capacity_wh"],
+        deltas
+      )
+
+    Enum.map_reduce(prepared, {initial_state, outcomes, energy}, fn effect, acc ->
+      {state_before, [outcome | rest],
+       <<unconstrained_battery_energy_wh::float-native, depletion::float-native,
+         overflow::float-native, remaining::float-native, charge::float-native, tail::binary>>} =
+        acc
+
       {activity, applied, link_budget_limit_evidence} = effect
       {fill_mb, _, overflow_mb, empty_mb} = outcome
       declared = activity["declared_effects"]
       effect_status = declared["status"]
-
-      unconstrained_battery_energy_wh =
-        state_before["battery_energy_remaining_wh"] + applied["battery_delta_wh"]
 
       unconstrained_recorder_used_mb =
         state_before["recorder_used_mb"] + applied["recorder_delta_mb"]
@@ -504,9 +519,8 @@ defmodule Orbital.Resources.ResourceStateTrace do
         %{
           "unconstrained_battery_energy_remaining_wh" => unconstrained_battery_energy_wh,
           "unconstrained_recorder_used_mb" => unconstrained_recorder_used_mb,
-          "battery_depletion_wh" => max(-unconstrained_battery_energy_wh, 0.0),
-          "battery_overflow_wh" =>
-            max(unconstrained_battery_energy_wh - battery_capacity_wh, 0.0),
+          "battery_depletion_wh" => depletion,
+          "battery_overflow_wh" => overflow,
           "recorder_depletion_mb" => empty_mb,
           "recorder_overflow_mb" => overflow_mb
         }
@@ -517,7 +531,8 @@ defmodule Orbital.Resources.ResourceStateTrace do
       state_after =
         state(
           battery_capacity_wh,
-          clamp(unconstrained_battery_energy_wh, 0.0, battery_capacity_wh),
+          remaining,
+          charge,
           recorder_capacity_mb,
           fill_mb
         )
@@ -545,9 +560,9 @@ defmodule Orbital.Resources.ResourceStateTrace do
         }
         |> put_capacity(activity["downlink_link_budget"])
 
-      {row, {state_after, rest}}
+      {row, {state_after, rest, tail}}
     end)
-    |> then(fn {rows, {final_state, []}} -> {rows, final_state} end)
+    |> then(fn {rows, {final_state, [], <<>>}} -> {rows, final_state} end)
   end
 
   defp prepare_effect(activity) do
@@ -612,13 +627,14 @@ defmodule Orbital.Resources.ResourceStateTrace do
   defp state(
          battery_capacity_wh,
          battery_energy_remaining_wh,
+         charge,
          recorder_capacity_mb,
          recorder_used_mb
        ) do
     %{
       "battery_capacity_wh" => battery_capacity_wh,
       "battery_energy_remaining_wh" => battery_energy_remaining_wh,
-      "battery_state_of_charge" => battery_energy_remaining_wh / battery_capacity_wh,
+      "battery_state_of_charge" => charge,
       "recorder_capacity_mb" => recorder_capacity_mb,
       "recorder_used_mb" => recorder_used_mb,
       "recorder_remaining_mb" => recorder_capacity_mb - recorder_used_mb,
@@ -777,8 +793,6 @@ defmodule Orbital.Resources.ResourceStateTrace do
 
   defp map_option!(value, _field) when is_map(value), do: json_safe(value)
   defp map_option!(_value, field), do: raise(ArgumentError, "#{field} must be a map")
-
-  defp clamp(value, minimum, maximum), do: value |> max(minimum) |> min(maximum)
 
   defp maybe_put_link_budget_id(provenance, nil), do: provenance
 

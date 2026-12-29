@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains eight portable libraries, ten host libraries and a bench
+contains nine portable libraries, ten host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -33,6 +33,7 @@ rustup target add thumbv7em-none-eabihf
 tools/check_portable_targets
 tools/check_control_target
 packages/orbital_data_storage/dev/check_recorder_target
+packages/orbital_resources/dev/check_energy_target
 ```
 
 The first helper checks all portable libraries and the harness library.
@@ -158,6 +159,10 @@ The host simulator requires no Erlang installation.
   intervals, solver exhaustion, numerical failure or a full sink. The returned
   final body rate is in rad/s. See the [plant equations and limits](../packages/orbital_attitude/DYNAMICS.md).
 
+For [lumped energy](../examples/energy_consumer/src/main.rs), add
+`orbital_resources_energy = { git = "<repository URL>", rev = "<commit>" }`.
+Supply initial and maximum Wh and ordered signed Wh deltas to `trace`.
+
 For [recorder histories](../examples/data_storage_consumer/src/main.rs), add
 `orbital_data_storage_recorder = { git = "<repository URL>", rev = "<commit>" }`.
 Pass chronological constant-rate intervals and an output slice to `intervals`.
@@ -220,6 +225,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | foundation | [orbital_foundation_rotation](../crates/orbital_foundation_rotation/src/lib.rs) | Portable | 1.91 | default | — |
 | foundation | [orbital_foundation_estimate_tag](../crates/orbital_foundation_estimate_tag/src/lib.rs) | Portable | 1.91 | default | — |
 | resources | [orbital_resources_shadow_observation](../crates/orbital_resources_shadow_observation/src/lib.rs) | Portable | 1.91 | default (test opt-level 2) | foundation/estimate_tag |
+| resources | [orbital_resources_energy](../crates/orbital_resources_energy/src/lib.rs) | Portable | 1.91 | default | — |
 | data_storage | [orbital_data_storage_recorder](../crates/orbital_data_storage_recorder/src/lib.rs) | Portable | 1.91 | default | — |
 | estimation | [orbital_estimation_navigation](../crates/orbital_estimation_navigation/src/lib.rs) | Portable | 1.91 | default | foundation/estimate_tag |
 | attitude | [orbital_attitude_agility](../crates/orbital_attitude_agility/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
@@ -251,6 +257,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | contacts | capacity | Mix | 1.91 | default | contacts_capacity |
 | contacts | network | Mix | 1.91 | default | — |
 | coverage | coverage | Optional | 1.91 | default | astro/trajectory |
+| resources | energy | Mix | 1.91 | thin | resources_energy |
 | data_storage | recorder | Mix | 1.91 | thin | data_storage_recorder |
 | events | crosslink | Mix | 1.91 | default | — |
 | link | dev/wave_optics | Dev experiment | 1.91 | default (test opt-level 2) | — |
@@ -426,6 +433,7 @@ on a third-party crate needs separate approval for workspace admission.
 | astro / ocean_loading | Site displacement solver reusing epoch sums | Defer until a caller supplies validated constituent tables and site results. |
 | conjunction / pc3d | Risk evaluator sharing probability integration | Defer pending review of nalgebra and libm and independent tail cases. |
 | contacts / network | Scheduler reusing rate interval merges | Retain until a standalone grid caller demonstrates batch savings. |
+| resources / energy | Lumped activity changes | Keep packing and scheduling local. |
 | data_storage / recorder | Ordered resource histories | Keep packing and scheduler selection local. The portable library owns all flow calculations. |
 | events / crosslink | Pair search reusing sign changes | Retain until a caller verifies boundary attribution and event counts. |
 | coverage / coverage | Survey planner reusing dense access scans | Retain until a second caller validates gap statistics and memory costs. |
@@ -736,6 +744,46 @@ disturbance, rejected plans and a retry on a second loopback peer.
 To roll back, restore the Elixir phase solver and per-route leg construction
 together, rebuild the adapter and restart workers on matching versions.
 Replay the frozen plans. Prepared models and artifacts need no migration.
+
+### Lumped battery energy
+
+The [energy adapter](../packages/orbital_resources/native/energy/src/lib.rs)
+takes one binary64 Wh delta per admitted activity, including zero for ignored
+rows. It returns unconstrained energy, depletion, overflow, bounded energy
+and charge fraction (40 bytes per row). The normal entry rejects more than
+256 rows. Larger batches use dirty CPU. The public trace limits are unchanged.
+The portable library adds the delta before computing residuals, keeps the
+first operand on signed zero ties and clamps low then high. A sub-ULP change
+can disappear at full charge. This differs from recorder headroom arithmetic.
+The initial charge division, link and status policy and trace evidence stay in OTP.
+
+The [shared cases](../packages/orbital_resources/test/fixtures/energy.txt)
+select Cargo and Resources. The release Thumb probe links without allocation
+or a reachable panic, and the host counter measured no allocations for 16,384
+steps. Run the recorder worker checks below with `test/energy_test.exs` too.
+Complete pre-switch fixtures include charge initialization and combined losses.
+
+On the recorder workload below with the recorder batch already enabled,
+13 alternating warm pairs in fresh processes gave the following whole-trace
+results (same runtime and host profile). Ratios are paired after/before.
+
+| Rows | Median µs before / after | Ratio p10 / median / p90 |
+| --- | --- | --- |
+| 1 | 100.23 / 100.32 | 0.962 / 1.016 / 1.052 |
+| 128 | 4989 / 4932 | 0.969 / 0.993 / 1.007 |
+| 160 | 6109 / 6182 | 0.987 / 1.001 / 1.021 |
+| 2 × 128 | 9755 / 9828 | 0.996 / 1.008 / 1.023 |
+| 32 × 128 | 167945 / 169444 | 0.987 / 1.010 / 1.026 |
+
+Median changes were within 5%. At 160 rows the median sampled process
+peak was 689,408 → 689,400 bytes and referenced off-heap binaries were
+153,107 → 153,107 bytes, sampled at 1 ms. The earlier recorder increase
+is already present before adding energy. The extra 7,680 bytes of energy
+input and output are short-lived and sampling can miss them. Process size
+includes heap capacity and excludes native memory. No speedup is established.
+To roll back, revert the energy caller, compiler, adapter, member, locks,
+example and registrations together and restart workers on a matching build.
+No trace conversion is required.
 
 ### Portable recorder
 
