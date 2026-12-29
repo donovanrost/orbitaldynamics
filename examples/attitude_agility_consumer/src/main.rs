@@ -50,11 +50,32 @@ fn main() {
     println!("{out:?}");
 }
 
+#[cfg(target_os = "none")]
+fn projected(h: f64) -> Result<(f64, f64), orbital_attitude_agility::envelope::Failure> {
+    use orbital_attitude_agility::envelope::*;
+    let rows = [Interval {
+        low: h,
+        high: h,
+        inertia: 4.,
+        capacity: 0.2,
+    }];
+    let lines = [Line {
+        inertia: 4.,
+        gyro: h.abs(),
+        available: 0.1,
+    }];
+    let (v, _) = speed(&rows, 1.)?;
+    let (a, _) = acceleration(&lines, v, 1.)?;
+    let margin = scaled_margin(facet_margin(&rows, v)?, 0.2)?;
+    Ok((margin, torque_margin(&[lines[0].load(v, a)?], &[(0, 0.1)])?))
+}
+
 // Link-only probe. Neither a runtime nor an allocator is provided.
 #[cfg(target_os = "none")]
 #[unsafe(no_mangle)]
 pub extern "C" fn _start() -> ! {
     let mut out = [AxisLimits::default(); 4];
+    let _ = core::hint::black_box(projected(core::hint::black_box(0.04)));
     let result = evaluate(core::hint::black_box(&AXES), &mut out);
     let _ = core::hint::black_box((result, out));
     loop {

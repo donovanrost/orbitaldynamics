@@ -4,6 +4,8 @@
 //! allocation fan and wheel rows already transformed by the body inertia.
 //! Storage is borrowed. Neither validation nor evaluation allocates.
 
+pub mod envelope;
+
 use orbital_foundation_rotation::Vector3;
 
 /// In wheel order, with usable momentum L, null bias b and d = 180/pi.

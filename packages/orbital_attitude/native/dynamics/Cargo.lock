@@ -52,9 +52,18 @@ name = "orbital_attitude_dynamics"
 version = "0.1.0"
 dependencies = [
  "orbital_attitude_agility",
+ "orbital_attitude_envelope",
  "orbital_attitude_simulation",
  "orbital_foundation_rotation",
  "rustler",
+]
+
+[[package]]
+name = "orbital_attitude_envelope"
+version = "0.1.0"
+dependencies = [
+ "orbital_attitude_agility",
+ "orbital_foundation_rotation",
 ]
 
 [[package]]

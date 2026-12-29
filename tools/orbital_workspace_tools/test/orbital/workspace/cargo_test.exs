@@ -431,6 +431,7 @@ defmodule Orbital.Workspace.CargoTest do
     assert Enum.sort(for {from, ^rotation, kind} <- edges, do: {from, kind}) == [
              {"crates/orbital_attitude_agility", nil},
              {"crates/orbital_attitude_control", nil},
+             {"crates/orbital_attitude_envelope", nil},
              {"crates/orbital_attitude_simulation", nil},
              {"crates/orbital_attitude_wheel_plant", nil},
              {"packages/orbital_attitude/native/control_target", nil},
@@ -497,6 +498,9 @@ defmodule Orbital.Workspace.CargoTest do
       assert direct.(path) == [:cargo, :orbital_astro, :orbital_evidence]
     end
 
+    assert direct.("crates/orbital_attitude_envelope/src/lib.rs") ==
+             direct.("crates/orbital_attitude_agility/src/lib.rs")
+
     assert direct.("crates/orbital_attitude_agility/src/lib.rs") == [
              :cargo,
              :orbital_attitude,
@@ -551,6 +555,7 @@ defmodule Orbital.Workspace.CargoTest do
 
     for file <- [
           "examples/attitude_simulation_consumer/src/main.rs",
+          "examples/attitude_envelope_consumer/src/main.rs",
           "examples/attitude_agility_consumer/src/main.rs",
           "examples/attitude_control_consumer/src/main.rs",
           "tools/test_rust",

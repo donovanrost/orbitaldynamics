@@ -1,0 +1,10 @@
+[package]
+name = "orbital_attitude_envelope"
+version = "0.1.0"
+rust-version = "1.91"
+edition = "2021"
+publish = false
+
+[dependencies]
+orbital_foundation_rotation = { path = "../orbital_foundation_rotation" }
+orbital_attitude_agility = { path = "../orbital_attitude_agility" }
