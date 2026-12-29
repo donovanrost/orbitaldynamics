@@ -8,6 +8,9 @@ defmodule Orbital.Resources.ResourceStateTrace do
   at their declared bounds while the discarded overflow or unmet depletion is
   retained as evidence on the transition that caused it.
 
+  After status and link limits, data storage applies the ordered recorder changes
+  in one native batch. Battery updates and evidence stay with the trace.
+
   This module does not mutate a schedule, infer undeclared effects, model
   thermal or fuel behavior, or claim mission calibration or digital-twin
   fidelity.
@@ -469,17 +472,24 @@ defmodule Orbital.Resources.ResourceStateTrace do
   end
 
   defp build_rows(activities, initial_state) do
-    Enum.map_reduce(activities, initial_state, fn activity, state_before ->
+    prepared = Enum.map(activities, &prepare_effect/1)
+
+    changes =
+      for {_, applied, _} <- prepared, do: {applied["data_stored_mb"], applied["data_removed_mb"]}
+
+    outcomes =
+      Recorder.instant_mb_series(
+        initial_state["recorder_used_mb"],
+        initial_state["recorder_capacity_mb"],
+        changes
+      )
+
+    Enum.map_reduce(prepared, {initial_state, outcomes}, fn effect, acc ->
+      {state_before, [outcome | rest]} = acc
+      {activity, applied, link_budget_limit_evidence} = effect
+      {fill_mb, _, overflow_mb, empty_mb} = outcome
       declared = activity["declared_effects"]
       effect_status = declared["status"]
-
-      status_applied =
-        if effect_status == "applied",
-          do: declared,
-          else: zero_effects(declared["ignored_reason"])
-
-      {applied, link_budget_limit_evidence} =
-        apply_link_budget_limit(declared, status_applied, activity["downlink_link_budget"])
 
       unconstrained_battery_energy_wh =
         state_before["battery_energy_remaining_wh"] + applied["battery_delta_wh"]
@@ -489,14 +499,6 @@ defmodule Orbital.Resources.ResourceStateTrace do
 
       battery_capacity_wh = state_before["battery_capacity_wh"]
       recorder_capacity_mb = state_before["recorder_capacity_mb"]
-
-      {fill_mb, _, overflow_mb, empty_mb} =
-        Recorder.instant_mb(
-          state_before["recorder_used_mb"],
-          recorder_capacity_mb,
-          applied["data_stored_mb"],
-          applied["data_removed_mb"]
-        )
 
       limit_evidence =
         %{
@@ -543,8 +545,23 @@ defmodule Orbital.Resources.ResourceStateTrace do
         }
         |> put_capacity(activity["downlink_link_budget"])
 
-      {row, state_after}
+      {row, {state_after, rest}}
     end)
+    |> then(fn {rows, {final_state, []}} -> {rows, final_state} end)
+  end
+
+  defp prepare_effect(activity) do
+    declared = activity["declared_effects"]
+
+    eligible =
+      if declared["status"] == "applied",
+        do: declared,
+        else: zero_effects(declared["ignored_reason"])
+
+    {applied, evidence} =
+      apply_link_budget_limit(declared, eligible, activity["downlink_link_budget"])
+
+    {activity, applied, evidence}
   end
 
   defp put_capacity(row, %{"schema_contract" => "downlink_pass_capacity.v1"} = pass),
