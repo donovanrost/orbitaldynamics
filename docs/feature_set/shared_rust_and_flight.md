@@ -67,6 +67,11 @@ or change to the supported planner entry points follows from this decision.
 
 ## Current implementation
 
+- [Fixed-site searches](../../crates/orbital_events_access/src/lib.rs) share
+  inertial Hermite geometry, elevation and boundary searches between Cargo
+  and the ground products and detectors. OTP owns source and orientation
+  selection, optional diagnostics, catalog order, retries and evidence.
+  See the [search limits](../../packages/orbital_events/README.md#fixed-site-searches).
 - [Contact contention](../../crates/orbital_contacts_contention/src/lib.rs)
   groups prepared windows and ranks candidates on the host. Sharing the sweep
   removes quadratic pair enumeration and lets standalone callers use the same

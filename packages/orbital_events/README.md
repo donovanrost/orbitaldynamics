@@ -11,6 +11,41 @@ Event search and detection over trajectories: the event-detector contract, bound
 - `Orbital.Events.EventTiming`
 - `mix orbital.events.demo`
 
+## Fixed-site searches
+
+[The host library](../../crates/orbital_events_access/src/lib.rs) evaluates
+continuous cubic-Hermite trajectories in coarse dirty CPU calls. Mix builds
+the adapter with Rust 1.91 or later. The [standalone example](../../examples/access_windows_consumer/README.md)
+starts with a J2 state and returns inertial and fixed sightlines.
+
+- `Events.Products.access/2`, `visibility/2` and `access_many/3` scan a
+  cadence grid, bisect sign changes and classify subintervals at midpoints.
+  Each logical observation costs one source query and one function evaluation.
+  Limits are 10,000 grid intervals, 128 iterations and 100,000 combined
+  evaluations. A short pass can escape discovery. A midpoint revealing
+  unbracketed crossings makes the product incomplete.
+- `AccessWindows.detect/2` and `TargetVisibility.detect/2` group consecutive
+  visible anchors, including equality. They refine on the original pair
+  using Chandrupatla by default. Linear interpolation and the station's
+  historical half-width bisection preserve their separate timing policies.
+  A sampled tangency can give a zero-duration run. No anchor search resolves
+  every crossing or detects excursions wholly inside an invisible pair.
+- The scene callbacks in `search/5` use generic `EventSearch.run`. Dense
+  ephemerides, graph transforms, unsupported time models and optional
+  diagnostics retain their Elixir evaluators. Exceptional failures and
+  incomplete searches replay the reference to retain full evidence.
+  The public event scales remain TDB, TAI and UTC. Packed Earth rotation
+  uses separate celestial and polar transforms, including EME2000 bias
+  when applicable. Synthetic rotation uses the epoch's own scale.
+
+Sampling and solver precision are independent, as described in
+[NAIF Geometry Finder](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/gf.html)
+and the maximum check interval and convergence threshold in
+[Orekit ElevationDetector](https://test.orekit.org/site-orekit-development/apidocs/org/orekit/propagation/events/ElevationDetector.html).
+For a circular 7000 km orbit at 0.0011 rad/s, the cubic position bound
+r n⁴ h⁴ / 384 is about 2.67e-7 km at 10 s and 3.46e-4 km at 60 s.
+Root brackets bound the interpolated model only.
+
 ## Workspace dependencies
 
 `orbital_assurance`, `orbital_astro`

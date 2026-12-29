@@ -120,6 +120,10 @@ order-two terms against derivatives of a Cartesian potential.
   Dimensions and byte length are checked on every call. The caller must
   ensure the words represent the intended field.
 
+The [fixed-site access example](../examples/access_windows_consumer/README.md)
+uses `orbital_events_access` with `orbital_j2` and resolves `orbital_orientation`.
+It supplies all state, time, rotation and site inputs directly.
+
 For [host attitude simulation](../examples/attitude_simulation_consumer/src/main.rs),
 use these dependencies in a separate Cargo project with Rust 1.91 or later.
 
@@ -212,7 +216,7 @@ Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all fourteen
+using the Git CLI. Both modes check each locked offline tree and run all fifteen
 examples. The [contention example](../examples/contact_contention_consumer/src/main.rs)
 uses both contention and capacity. The [candidate ranking example](../examples/candidate_ranking_consumer/src/main.rs)
 needs only `orbital_optimization_ranking`. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
@@ -259,6 +263,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | sgp4 | [orbital_sgp4_model](../crates/orbital_sgp4_model/src/lib.rs) | Host | 1.86 | default | — |
 | optimization | [orbital_optimization_ranking](../crates/orbital_optimization_ranking/src/lib.rs) | Host | 1.91 | default | — |
 | campaign | [orbital_campaign_feasibility](../crates/orbital_campaign_feasibility/src/lib.rs) | Host | 1.91 | default | — |
+| events | [orbital_events_access](../crates/orbital_events_access/src/lib.rs) | Host | 1.91 | default | astro/orientation |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
 | attitude | control_target | Harness | — | target | control, foundation/rotation (build and runtime) |
 | attitude | dynamics | Mix | 1.91 | thin | agility, envelope, simulation, slew, foundation/rotation |
@@ -278,6 +283,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | coverage | coverage | Optional | 1.91 | default | astro/trajectory |
 | resources | energy | Mix | 1.91 | thin | resources_energy |
 | data_storage | recorder | Mix | 1.91 | thin | data_storage_recorder, data_storage_ledger |
+| events | access | Mix | 1.91 | default | events/access |
 | events | crosslink | Mix | 1.91 | default | — |
 | link | dev/wave_optics | Dev experiment | 1.91 | default (test opt-level 2) | — |
 | link | pass_capacity | Mix | 1.91 | default | link_pass |
@@ -324,6 +330,7 @@ the usual Mix closure. Arguments after `--` go only to Mix.
 A rotation edit reaches control, the wheel plant, simulation, the observation
 harness, both attitude adapters and downlink service. It selects attitude, bench and link without
 expanding unrelated foundation consumers.
+Orientation changes also select the Events access library and adapter.
 An orientation or J2 edit follows trajectory to dynamics, coverage, platform
 and illumination, as well as the direct Astro callers. A trajectory_nif
 edit reaches platform and illumination without selecting Cargo. Both root
