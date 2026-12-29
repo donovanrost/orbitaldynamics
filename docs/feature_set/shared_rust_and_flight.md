@@ -73,6 +73,10 @@ or change to the supported planner entry points follows from this decision.
   recommendations. OTP supplies policy values, formats identities and keeps
   approvals and publication. See [checks, signed-zero impact and rollback](../rust.md#contact-contention).
 
+- [Campaign feasibility](../rust.md#campaign-feasibility) batches charge
+  and downlink checks before ranking. Ground code binds validated evidence,
+  preserves exceptional integer arithmetic and retains all policy and
+  recovery decisions. The standalone caller supplies its own source data.
 - [Local search ranking](../../crates/orbital_optimization_ranking/src/lib.rs)
   reduces named contributions and ranks evaluated alternatives on the host.
   OTP invokes callbacks, handles exceptional arithmetic and builds reports.

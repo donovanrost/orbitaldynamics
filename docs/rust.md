@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains nine portable libraries, eleven host libraries and a bench
+contains nine portable libraries, twelve host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -205,7 +205,7 @@ Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all twelve
+using the Git CLI. Both modes check each locked offline tree and run all thirteen
 examples. The [contention example](../examples/contact_contention_consumer/src/main.rs)
 uses both contention and capacity. The [candidate ranking example](../examples/candidate_ranking_consumer/src/main.rs)
 needs only `orbital_optimization_ranking`. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
@@ -220,7 +220,7 @@ Erlang, Rustler, a registry cache or a remote push.
 
 ## Crate inventory
 
-The first eighteen rows link to reusable library entry points under `crates/`.
+The first twenty-one rows link to reusable library entry points under `crates/`.
 All other directories are relative to `packages/orbital_<owner>/native/` except
 `dev/` paths, relative to the package. Local dependencies use short names.
 Rust versions are declared minima. A dash means none declared.
@@ -249,6 +249,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | contacts | [orbital_contacts_capacity](../crates/orbital_contacts_capacity/src/lib.rs) | Host | 1.91 | default | — |
 | sgp4 | [orbital_sgp4_model](../crates/orbital_sgp4_model/src/lib.rs) | Host | 1.86 | default | — |
 | optimization | [orbital_optimization_ranking](../crates/orbital_optimization_ranking/src/lib.rs) | Host | 1.91 | default | — |
+| campaign | [orbital_campaign_feasibility](../crates/orbital_campaign_feasibility/src/lib.rs) | Host | 1.91 | default | — |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
 | attitude | control_target | Harness | — | target | control, foundation/rotation (build and runtime) |
 | attitude | dynamics | Mix | 1.91 | thin | agility, envelope, simulation, foundation/rotation |
@@ -261,6 +262,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | bench | dev/variational_rhs | Dev NIF | — | default | — |
 | conjunction | pc3d | Mix | 1.86 | thin | — |
 | contacts | contention | Mix | 1.91 | default | contacts_contention |
+| campaign | feasibility | Mix | 1.91 | default | campaign_feasibility |
 | optimization | ranking | Mix | 1.91 | default | optimization_ranking |
 | contacts | capacity | Mix | 1.91 | default | contacts_capacity |
 | contacts | network | Mix | 1.91 | default | — |
@@ -322,7 +324,10 @@ workspace. Edits to any external example also select that unit.
 
 Ranking library changes select Cargo and Optimization through the ranking
 adapter, reaching Campaign and Review. Adapter changes select the Mix side.
-The external ranking example selects Cargo.
+The external ranking example selects Cargo. The feasibility library selects
+Cargo, Campaign and its dependents. Its adapter selects the Mix side and
+the [feasibility example](../examples/campaign_feasibility_consumer/README.md)
+selects Cargo.
 
 The contention library selects Cargo and Contacts through the contention adapter.
 The station packing library and its [shared cases](../packages/orbital_contacts/test/fixtures/capacity.txt)
@@ -529,6 +534,80 @@ To roll back, revert the ground switch and restore the old metrics, then
 remove the adapter and library registration together. Rebuild Contacts,
 restart matching workers and replay the fixtures. Recheck any reports
 with both signs of zero.
+
+### Campaign feasibility
+
+The [host library](../crates/orbital_campaign_feasibility/src/lib.rs) takes
+ordered `Candidate` values. Pass the iterator returned by `evaluate` to
+your own selection code or use each `Outcome::eligible()` when building
+ranking inputs. The [example](../examples/campaign_feasibility_consumer/README.md)
+uses the energy library, both constraints and generation-order ties.
+A missing check is `None`, invalid input is `Some(Err(...))` and a measured
+failure is a successful check with `passed == false`. Both checks must pass.
+
+`ChargeTrace` visits initial SOC, each before/after pair and final SOC.
+Fractions and the floor lie in [0, 1]. The first minimum wins ties.
+`Position` indexes activity pairs from zero so callers can recover the
+limiting epoch. For `Downlink`, supply nonnegative potential capacity as
+pass bits or budget MB (8,000,000 bits per decimal MB) and a positive
+required volume in MB. Completion divides supported by required before
+capping at one. Overflow invalidates the check before clipping. Shortfall
+is required minus supported, floored at zero. Minimum SOC and completion
+use inclusive lower bounds. Shortfall has a nonnegative inclusive upper
+bound. Signed margins are positive on the satisfying side. Comparisons use
+the measured binary64 value directly. All inputs must be finite.
+
+Campaign validates the registry, parameters and source artifacts in
+alternative order after scoring. Pass key presence takes precedence.
+One batch evaluates the numerical inputs before ranking. Certificate
+replay uses the same batch. Replanning evaluates one branch at a time
+to keep policy and normalization errors in order. The adapter retains
+original SOC terms, integer shortfalls and exact threshold terms. Downlink
+rows with any integer outside ±2⁵³ retain VM arithmetic and comparisons.
+The adapter retries on dirty CPU above 64 candidates or 512 activity pairs.
+No numerical result authenticates an artifact or authorizes a recommendation.
+
+Run `tools/test --jobs 1 --only-changed orbital_campaign -- test/feasibility_workers_test.exs --include integration`
+for two loopback peers, reversed completion and retry after worker loss.
+Use identical builds on all nodes. To roll back, revert the caller switch,
+then remove the adapter and its workspace registration together, rebuild
+Campaign and restart workers. Replay the frozen campaign and replanning tests.
+
+On an eight-core arm64 host with OTP 29.0.5, Elixir 1.20.4 and release
+Rust 1.100.0, 15 warm alternating pairs checked exact output equality.
+The original feasibility, selection and replanning modules were loaded
+under separate names alongside the new implementation. Both used the
+same ranking and certificate machinery. Full evaluation starts with
+prepared registry state and includes artifact validation and assembly.
+The last two full cases reached this fixture's JSON limits for candidate
+count and trace length. Times are median microseconds per call. Ratios
+are paired medians with 10th and 90th percentiles. Process sizes are
+post-loop task samples, sensitive to GC and excluding native allocations.
+
+| Candidates × activity pairs | Original | New | New / original | Reductions | Process KiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 × 0 | 192 | 195 | 1.026 [0.988, 1.064] | 26334 → 26249 | 119 → 74 |
+| 3 × 0 | 582 | 580 | 0.998 [0.966, 1.014] | 78564 → 78558 | 172 → 119 |
+| 17 × 0 | 3091 | 3229 | 1.044 [1.016, 1.108] | 443429 → 444532 | 1089 → 417 |
+| 38 × 0 | 7039 | 6966 | 0.995 [0.970, 1.032] | 989372 → 992741 | 674 → 673 |
+| 1 × 169 | 15365 | 15344 | 0.997 [0.975, 1.028] | 2038516 → 2037961 | 1090 → 673 |
+| Three replanning branches | 908 | 934 | 1.013 [0.997, 1.056] | 158105 → 158319 | 192 → 192 |
+| Three-plan campaign selection | 25947 | 25941 | 0.997 [0.966, 1.071] | 3943469 → 3943464 | 2850 → 2850 |
+
+The [numeric reference](../packages/orbital_campaign/test/support/feasibility_reference.ex)
+and NIF both include the same tuple packing below. The binding column
+uses already packed inputs. Standalone timings collect Rust outcomes from
+borrowed slices. The final stress case bypasses JSON admission and runs on
+dirty CPU. At the normal scheduler limit the packed call took 28.28 µs at
+the 90th percentile of loop averages. Small batches pay conversion overhead.
+There was no measurable end-to-end improvement.
+
+| Candidates × pairs | Reference µs | Packed NIF µs | Paired ratio | Binding µs | Standalone µs | Process KiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 × 0 | 0.27 | 0.52 | 1.898 | 0.41 | 0.05 | 6 → 6 |
+| 17 × 2 | 2.10 | 4.31 | 2.058 | 3.32 | 0.20 | 29 → 21 |
+| 64 × 8 | 34.82 | 27.80 | 0.800 | 18.14 | 1.54 | 311 → 107 |
+| 65 × 2048 | 13562 | 7328 | 0.547 | 3606 | 337 | 15982 → 10909 |
 
 ### Candidate ranking
 

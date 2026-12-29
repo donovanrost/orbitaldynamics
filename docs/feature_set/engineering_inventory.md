@@ -234,7 +234,8 @@ and the campaign planner now share the host ordering algorithm. See
 | [Local search](../../packages/orbital_optimization/lib/orbital/optimization/local_search.ex) and [comparison](../../packages/orbital_optimization/lib/orbital/optimization/comparison.ex) | Host Rust now sums ordinary terms in name order, ranks eligible alternatives, orders rejections and compares scores with the seed. Pareto dominance remains in Elixir. | Invoke caller functions and construct explanations and certificates. |
 | [Search generators](../../packages/orbital_optimization/lib/orbital/optimization/search/) | Host Rust generates grid and bounded axis moves. Preserve seed expansion and Box–Muller draws for Monte Carlo or retain the current generator until parity. | Bind scenario identity and distribute evaluations. |
 | [Candidate refresh](../../packages/orbital_campaign/lib/orbital/campaign/candidate_refresh/) | Host Rust computes quality factors, demand and candidate filters. | Choose trusted inputs, refresh policy and provenance. |
-| [Feasibility](../../packages/orbital_campaign/lib/orbital/campaign/planner/hard_feasibility.ex) and [strategic scores](../../packages/orbital_campaign/lib/orbital/campaign/planner/strategic_score_terms.ex) | Host Rust compares minimum charge and downlink capacity with thresholds and evaluates weighted score terms. | Authenticate evidence bindings, supply policy and enforce approvals. |
+| [Feasibility](../../packages/orbital_campaign/lib/orbital/campaign/planner/hard_feasibility.ex) | [Host Rust](../rust.md#campaign-feasibility) now evaluates charge minima, completion and shortfall before ranking. | Validate evidence bindings, retain wide integer downlink arithmetic and assemble reports. Replanning preserves per-branch policy order. |
+| [Strategic scores](../../packages/orbital_campaign/lib/orbital/campaign/planner/strategic_score_terms.ex) | Weighted score terms remain in Elixir pending a host port. | Supply policy and enforce approvals. |
 | [Collection latency](../../packages/orbital_campaign_evidence/lib/orbital/campaign_evidence/collection_latency_downlinks.ex) | Host Rust finds the earliest eligible downlink after observation, distinguishing zero latency from no match. | Bind activity identity, source windows and evidence contracts. |
 | [Replacement selection](../../packages/orbital_replanning/lib/orbital/replanning/repair_replacement_selection.ex) and [repair scores](../../packages/orbital_replanning/lib/orbital/replanning/repair_score_terms.ex) | Host Rust ranks replacements under capacity, contact and resource penalties. | Coordinate branch refresh, protected activities, repair transitions and recommendations. |
 | [Feedback weights](../../packages/orbital_replanning_evidence/lib/orbital/replanning_evidence/realized_feedback_weights.ex) | Host Rust can reduce validated value and weight pairs alongside scoring. | Preserve aliases, missing-weight defaults, trust checks and source labels. |
@@ -243,14 +244,14 @@ and the campaign planner now share the host ordering algorithm. See
 ## Native bindings and experiments
 
 The [workspace](../../Cargo.toml) has nine portable libraries,
-eleven host libraries and one bench harness. Of the 23 package-local native
-roots, 21 are bindings or binding helpers. The other two are the observation
+twelve host libraries and one bench harness. Of the 24 package-local native
+roots, 22 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.
 
 | Present build path | What to do |
 | --- | --- |
-| Mix compilers for energy, ranking, recorder, earth orientation, dynamics, SGP4, crosslink, capacity, contention, network, optical, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
+| Mix compilers for energy, ranking, campaign feasibility, recorder, earth orientation, dynamics, SGP4, crosslink, capacity, contention, network, optical, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
 | Optional builds for gravity, J2 batch, MSIS, ocean loading, coverage, platform and illumination | Preserve explicit opt-in and current fallback behavior while extracting reusable kernels. Document whether the caller needs a build step. Do not turn optional backends into mandatory dependencies. |
 | [Trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/src/lib.rs) | Keep the lifetime-bound Rustler view out of the shared trajectory crate. Platform and illumination should pass a borrowed Rust source to host algorithms. |
 | Bench observation, variational right-hand side, wave optics and control target | Retain study drivers, test-specific assumptions, FFT dependencies and linker profiles in their own roots. Promote only a separately verified calculation with a real caller. |
@@ -277,7 +278,7 @@ implementations even where they perform significant calculations.
 | [orbital_attitude](../../packages/orbital_attitude/lib/) | 31 | P/H/E | Prepared motion, wheel limits and tracking, host slew search, Elixir plan binding. |
 | [orbital_bench](../../packages/orbital_bench/lib/) | 20 | E | Study drivers, workloads and comparison evidence. Isolate research code from public libraries. |
 | [orbital_cadence](../../packages/orbital_cadence/lib/) | 5 | E | External workflow admission and lifecycle compatibility. |
-| [orbital_campaign](../../packages/orbital_campaign/lib/) | 277 | H/E | Candidate filters, constraints and score terms. Preserve plan assembly and approval context. |
+| [orbital_campaign](../../packages/orbital_campaign/lib/) | 278 | H/E | Candidate filters, constraints and score terms. Preserve plan assembly and approval context. |
 | [orbital_campaign_evidence](../../packages/orbital_campaign_evidence/lib/) | 263 | H/E | Downlink latency attribution. Keep source validation and evidence contracts. |
 | [orbital_ccsds](../../packages/orbital_ccsds/lib/) | 88 | H/E | Extract reusable state and attitude conversions with consumers. Keep syntax, message validation and wire conventions. |
 | [orbital_components](../../packages/orbital_components/lib/) | 20 | H/E | Mass and power arithmetic. Keep catalog resolution, declarations and provenance. |
