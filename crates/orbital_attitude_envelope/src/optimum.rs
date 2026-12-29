@@ -1,4 +1,4 @@
-use super::{finite, Binding, Failure, Limits, Motor};
+use super::{finite, min_first, Binding, Failure, Limits, Motor};
 use orbital_attitude_agility::envelope::{acceleration, Line};
 
 #[derive(Clone, Copy)]
@@ -97,7 +97,7 @@ pub(super) fn optimum(
         if speed > 0. && speed <= limit {
             let (a, ab) = acceleration(lines, speed, accel)?;
             if a > 0. {
-                let peak = speed.min(finite(angle * a)?.sqrt());
+                let peak = min_first(speed, finite(angle * a)?.sqrt());
                 let t = finite(angle / peak + peak / a)?;
                 if t < time {
                     time = t;

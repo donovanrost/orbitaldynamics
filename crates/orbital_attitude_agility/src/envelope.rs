@@ -31,6 +31,26 @@ fn finite(x: f64) -> Result<f64, Failure> {
     x.is_finite().then_some(x).ok_or(Failure::Arithmetic)
 }
 
+/// Maximum of finite values, retaining the first sign on a zero tie.
+#[inline]
+pub fn max_first(a: f64, b: f64) -> f64 {
+    if b > a {
+        b
+    } else {
+        a
+    }
+}
+
+/// Minimum of finite values, retaining the first sign on a zero tie.
+#[inline]
+pub fn min_first(a: f64, b: f64) -> f64 {
+    if b < a {
+        b
+    } else {
+        a
+    }
+}
+
 /// First strict limiter, indexed from zero. None retains the declared limit.
 pub fn speed(rows: &[Interval], mut best: f64) -> Result<(f64, Option<usize>), Failure> {
     finite(best)?;
@@ -45,8 +65,8 @@ pub fn speed(rows: &[Interval], mut best: f64) -> Result<(f64, Option<usize>), F
             r.capacity + r.low
         } else {
             r.capacity - r.high
-        })?
-        .max(0.);
+        })?;
+        let room = max_first(room, 0.);
         let c = r.inertia.abs();
         if finite(c * best)? > room {
             best = finite(room / c)?;
@@ -84,9 +104,9 @@ impl Interval {
     /// Absolute wheel margin or normalized facet margin.
     pub fn margin(self, speed: f64) -> Result<f64, Failure> {
         let d = finite(self.inertia * speed)?;
-        let upper = finite(self.high + (-d).max(0.))?;
-        let lower = finite(-self.low + d.max(0.))?;
-        finite(self.capacity - upper.max(lower))
+        let upper = finite(self.high + max_first(-d, 0.))?;
+        let lower = finite(-self.low + max_first(d, 0.))?;
+        finite(self.capacity - max_first(upper, lower))
     }
 }
 
@@ -94,7 +114,7 @@ impl Interval {
 pub fn facet_margin(rows: &[Interval], speed: f64) -> Result<f64, Failure> {
     let mut best = f64::INFINITY;
     for row in rows {
-        best = best.min(row.margin(speed)?);
+        best = min_first(best, row.margin(speed)?);
     }
     finite(best)
 }

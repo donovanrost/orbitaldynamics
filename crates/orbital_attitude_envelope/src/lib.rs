@@ -8,7 +8,8 @@ mod optimum;
 use core::f64::consts::{PI, TAU};
 pub use orbital_attitude_agility::envelope::Failure;
 use orbital_attitude_agility::envelope::{
-    acceleration, facet_margin, scaled_margin, speed, torque_margin, Interval, Line,
+    acceleration, facet_margin, max_first, min_first, scaled_margin, speed, torque_margin,
+    Interval, Line,
 };
 use orbital_foundation_rotation::Vector3 as V;
 const RAD: f64 = PI / 180.;
@@ -109,9 +110,13 @@ fn extrema(b: f64, c: f64, angle: f64) -> Result<(f64, f64), Failure> {
         if low <= angle || t == PI {
             -radius
         } else {
-            b.min(last)
+            min_first(b, last)
         },
-        if high <= angle { radius } else { b.max(last) },
+        if high <= angle {
+            radius
+        } else {
+            max_first(b, last)
+        },
     ))
 }
 
@@ -123,7 +128,7 @@ fn gyro(x: f64, y: f64, angle: f64) -> Result<f64, Failure> {
     if angle >= PI || finite(y * (y * cos - x * sin))? <= 0. {
         Ok(finite(x * x + y * y)?.sqrt())
     } else {
-        Ok(x.abs().max(finite(x * cos + y * sin)?.abs()))
+        Ok(max_first(x.abs(), finite(x * cos + y * sin)?.abs()))
     }
 }
 
@@ -165,7 +170,7 @@ impl Model<'_> {
                     0.
                 };
                 let last = finite(offset + x * angle.cos() + y * sine(angle))?.abs();
-                if first.max(last) > finite(limit + 1e-12)? {
+                if max_first(first, last) > finite(limit + 1e-12)? {
                     return Err(Failure::Capacity);
                 }
             }
@@ -253,7 +258,7 @@ impl Model<'_> {
             }
         };
         let peak = match p.kind {
-            Kind::Slew => limits.rate.min(finite(size * limits.accel)?.sqrt()),
+            Kind::Slew => min_first(limits.rate, finite(size * limits.accel)?.sqrt()),
             Kind::Fixed => rate,
             _ => size,
         };
@@ -324,6 +329,15 @@ impl Model<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tied_zero_extrema_keep_the_initial_sign() {
+        // The last projection has the opposite sign to the first.
+        let (_, high) = extrema(-0., 0., 0.5).unwrap();
+        let (low, _) = extrema(0., -0., 2.5).unwrap();
+        assert_eq!(high.to_bits(), (-0f64).to_bits());
+        assert_eq!(low.to_bits(), 0f64.to_bits());
+    }
 
     #[test]
     fn interior_extrema_and_gyro_enclose_independent_samples() {

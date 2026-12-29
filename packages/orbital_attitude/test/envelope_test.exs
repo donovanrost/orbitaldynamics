@@ -97,7 +97,34 @@ defmodule Orbital.Attitude.EnvelopeTest do
     end
   end
 
-  @tag :integration
+  test "perpendicular storage projects onto transverse motors during a brake and short slew" do
+    m = Map.put(EnvelopeCases.model(:triad, {0, 0, 0}), :radius, 0.0)
+    h = {0.04, 0, 0}
+    z = {0, 0, 1}
+    rad = :math.pi() / 180
+
+    # Rotating about Z gives H = 0.04 (cos θ, -sin θ, 0).
+    # The slew covers 30 degrees. Brake sizing uses full-circle gyro
+    # bounds, then the actual stopping arc for momentum.
+    for {kind, size, theta, gx} <- [
+          {:brake, 1, rad * rad / (2 * 0.02), 0.04},
+          {:slew, 30, :math.pi() / 6, 0.02}
+        ] do
+      [{rate, accel, 3, "motor_torque:3", [{hx, ux}, {hy, uy}, {hz, uz}]}] =
+        Envelope.evaluate(m, [{kind, h, z, size, 8, 3}])
+
+      speed = if kind == :brake, do: rad, else: 0.18 / 4
+      assert_in_delta rate * rad, 0.18 / 4, 1.0e-15
+      assert_in_delta accel * rad, 0.08 / 4, 1.0e-15
+      assert_in_delta hx, 0.18 - 0.04, 1.0e-15
+      assert_in_delta hy, 0.18 - 0.04 * :math.sin(theta), 1.0e-15
+      assert_in_delta hz, 0.18 - 4 * speed, 1.0e-15
+      assert_in_delta ux, 0.08 - gx * speed, 1.0e-15
+      assert_in_delta uy, 0.08 - 0.04 * speed, 1.0e-15
+      assert_in_delta uz, 0, 1.0e-15
+    end
+  end
+
   @tag skip:
          :os.type() != {:unix, :darwin} or
            not String.starts_with?(

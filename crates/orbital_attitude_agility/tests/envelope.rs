@@ -59,3 +59,26 @@ fn gyro_tolerance_and_shared_motor_loads() {
         Err(Failure::InvalidModel)
     );
 }
+
+#[test]
+fn signed_zero_keeps_the_first_operand() {
+    // A synthetic zero-capacity row isolates the sign of room and load.
+    let row = Interval {
+        low: -0.,
+        high: -0.,
+        inertia: 1.,
+        capacity: -0.,
+    };
+    let (v, binding) = speed(&[row], 1.).unwrap();
+    assert_eq!(binding, Some(0));
+    assert_eq!(v.to_bits(), (-0f64).to_bits());
+    let other = Interval { high: 0., ..row };
+    assert_eq!(row.margin(0.).unwrap().to_bits(), 0f64.to_bits());
+    assert_eq!(other.margin(0.).unwrap().to_bits(), (-0f64).to_bits());
+    for rows in [[row, other], [other, row]] {
+        assert_eq!(
+            facet_margin(&rows, 0.).unwrap().to_bits(),
+            rows[0].margin(0.).unwrap().to_bits()
+        );
+    }
+}
