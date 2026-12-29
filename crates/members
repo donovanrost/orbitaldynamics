@@ -2,6 +2,7 @@ portable orbital_attitude 1.91 crates/orbital_attitude_control
 portable orbital_attitude 1.91 crates/orbital_attitude_wheel_plant
 portable orbital_estimation 1.91 crates/orbital_estimation_navigation
 portable orbital_foundation 1.91 crates/orbital_foundation_estimate_tag
+portable orbital_foundation 1.91 crates/orbital_foundation_rotation
 portable orbital_resources 1.91 crates/orbital_resources_shadow_observation
 harness orbital_bench 1.91 packages/orbital_bench/native/observation
 host orbital_astro 1.86 crates/orbital_orientation

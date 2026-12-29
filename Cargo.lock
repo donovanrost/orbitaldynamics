@@ -48,6 +48,10 @@ name = "orbital_foundation_estimate_tag"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_foundation_rotation"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_j2"
 version = "0.1.0"
 
