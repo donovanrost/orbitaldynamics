@@ -36,6 +36,28 @@ defmodule Orbital.DataStorage.Recorder do
   end
 
   @doc """
+  Apply an ordered list of atomic {produced, offered} pairs in decimal MB.
+  Returns the same tuples as successive instant_mb/4 calls, with one native
+  batch for the entire history. Inputs must be finite and nonnegative.
+  """
+  def instant_mb_series(_start_mb, _capacity_mb, []), do: []
+
+  def instant_mb_series(start_mb, capacity_mb, changes) do
+    # Convert before packing so integral link caps multiply exactly.
+    packed =
+      for change <- changes, into: <<>> do
+        {produced, offered} = change
+        <<bits(produced)::float-native, bits(offered)::float-native>>
+      end
+
+    result = Orbital.DataStorage.Native.apply_series(start_mb * 1.0, capacity_mb * 1.0, packed)
+
+    for <<fill::float-native, delivered::float-native, overflow::float-native,
+          empty::float-native <- result>>,
+        do: {fill, delivered, overflow, empty}
+  end
+
+  @doc """
   Admitted rates as {duration, write rate, delivery rate} in chronological order.
   Takes rates after the independent bandwidth caps and splits at saturation.
   """

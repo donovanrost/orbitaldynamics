@@ -59,6 +59,7 @@ defmodule Orbital.Workspace.TestPlan do
   @tag_crate "crates/orbital_foundation_estimate_tag"
   @orientation "crates/orbital_orientation"
   @capacity "crates/orbital_contacts_capacity"
+  @recorder "crates/orbital_data_storage_recorder"
   @sgp4 "crates/orbital_sgp4_model"
   @gravity "crates/orbital_astro_gravity"
   @j2 "crates/orbital_j2"
@@ -74,6 +75,7 @@ defmodule Orbital.Workspace.TestPlan do
   # The third field is the dependency kind reported by Cargo (nil means normal).
   @cargo_edges [
     {"packages/orbital_contacts/native/capacity", @capacity, nil},
+    {"packages/orbital_data_storage/native/recorder", @recorder, nil},
     {"packages/orbital_sgp4/native/sgp4", @sgp4, nil},
     {"packages/orbital_astro/native/gravity_field", @gravity, nil},
     {@trajectory, @orientation, nil},
@@ -119,6 +121,7 @@ defmodule Orbital.Workspace.TestPlan do
     "packages/orbital_contacts/test/fixtures/capacity.txt" => [@capacity],
     "packages/orbital_sgp4/native/sgp4/LICENSE.python-sgp4" => [@sgp4],
     "packages/orbital_sgp4/native/sgp4/LICENSE.sidereon" => [@sgp4],
+    "packages/orbital_data_storage/test/fixtures/recorder.txt" => [@recorder],
     "packages/orbital_astro/test/fixtures/gravity/static.txt" => [@gravity],
     (@gravity_truth <> "/spot.csv") => [@gravity],
     (@gravity_truth <> "/oracle.csv") => [@gravity],
@@ -245,6 +248,7 @@ defmodule Orbital.Workspace.TestPlan do
 
       matches.("examples/attitude_control_consumer") or matches.("examples/astro_consumer") or
         matches.("examples/attitude_simulation_consumer") or matches.("examples/gravity_consumer") or
+        matches.("examples/data_storage_consumer") or
         matches.("examples/contact_capacity_consumer") or
         matches.("examples/attitude_agility_consumer") or matches.("examples/sgp4_consumer") or
           file in ["tools/test_rust", "tools/check_rust_consumers"] ->

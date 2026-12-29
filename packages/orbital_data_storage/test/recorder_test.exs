@@ -25,4 +25,25 @@ defmodule Orbital.DataStorage.RecorderTest do
     assert Recorder.instant(8, 10, 5, 1) == {10, 3, 1, 2, 0, 0, -2, 1}
     assert Recorder.instant_mb(8, 10, 5, 1) == {10.0, 1.0, 2.0, 0.0}
   end
+
+  test "native series retains every scalar MB round trip and fails the whole batch on error" do
+    changes = for i <- 1..2048, do: {rem(i, 11) / 7, rem(i, 13) / 9}
+
+    {expected, _} =
+      Enum.map_reduce(changes, 0.1, fn {p, d}, stored ->
+        result = Recorder.instant_mb(stored, 10.2, p, d)
+        {result, elem(result, 0)}
+      end)
+
+    for count <- [0, 1, 256, 257, 2048] do
+      assert Recorder.instant_mb_series(0.1, 10.2, Enum.take(changes, count)) ===
+               Enum.take(expected, count)
+    end
+
+    assert_raise ArgumentError, fn -> Recorder.instant_mb_series(0, 1, [{1, 0}, {-1, 0}]) end
+
+    assert_raise ArithmeticError, fn ->
+      Recorder.instant_mb_series(0, 2.0e301, [{2.0e301, 0}, {2.0e301, 2.0e301}])
+    end
+  end
 end

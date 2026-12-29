@@ -69,6 +69,7 @@ jobs:
             cargo test -p orbital_bench_observation --features recording-latency --locked --offline --bin observation_record reused_storage
             RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --offline
             tools/check_control_target
+            packages/orbital_data_storage/dev/check_recorder_target
           fi
 
   ci:
