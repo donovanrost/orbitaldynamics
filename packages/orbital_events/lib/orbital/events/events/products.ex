@@ -12,7 +12,7 @@ defmodule Orbital.Events.Events.Products do
   }
 
   alias Orbital.Events.EventSearch.{Function, Source}
-  alias Orbital.Events.{SampledBoundary, WindowMargins}
+  alias Orbital.Events.{Access, SampledBoundary, WindowMargins}
 
   def capabilities(kind, surface_model \\ :reference_ellipsoid) do
     if kind == :finite_sun_spherical_occultation do
@@ -95,21 +95,8 @@ defmodule Orbital.Events.Events.Products do
              Source.from_trajectory!(trajectory, interpolation: Source.interpolation(trajectory)),
            [] <- Map.get(source.provenance, "discontinuities_s", []),
            controls = controls(source, trajectory, opts),
-           shared = cached_source(source, controls[:max_check_step_s]),
-           batch = %{source: shared, controls: controls, config: config},
-           {:ok, rows} <-
-             SampledBoundary.map(stations, fn station ->
-               ground_product(
-                 trajectory,
-                 opts,
-                 :ground_station_access,
-                 :ground_station,
-                 station,
-                 body,
-                 timeline,
-                 batch
-               )
-             end),
+           batch = %{source: source, controls: controls, config: config},
+           {:ok, rows} <- station_batches(trajectory, stations, opts, body, timeline, batch),
            {:ok, results} <-
              if(config, do: WindowMargins.analyze_many(config, rows), else: {:ok, rows}) do
         Enum.map(results, &{:ok, &1})
@@ -119,6 +106,42 @@ defmodule Orbital.Events.Events.Products do
       end
     rescue
       _ in [ArgumentError, MatchError, FunctionClauseError, KeyError] -> individual.()
+    end
+  end
+
+  defp station_batches(tr, stations, opts, body, timeline, batch) do
+    input = if batch.source.anchors, do: Access.prepare(tr.states, timeline)
+
+    batch =
+      if input,
+        do: batch,
+        else: %{batch | source: cached_source(batch.source, batch.controls[:max_check_step_s])}
+
+    # Bound decoded temporary storage independently of the catalog size.
+    stations
+    |> Enum.chunk_every(16)
+    |> SampledBoundary.map(fn chunk ->
+      locations = Enum.map(chunk, &Access.location(AccessGeometry.site(&1, body), &1))
+
+      reports =
+        Access.ground(input, locations, batch.controls) || List.duplicate(nil, length(chunk))
+
+      SampledBoundary.map(Enum.zip(chunk, reports), fn {station, report} ->
+        ground_product(
+          tr,
+          opts,
+          :ground_station_access,
+          :ground_station,
+          station,
+          body,
+          timeline,
+          Map.put(batch, :native, report)
+        )
+      end)
+    end)
+    |> case do
+      {:ok, chunks} -> {:ok, Enum.concat(chunks)}
+      error -> error
     end
   end
 
@@ -194,7 +217,8 @@ defmodule Orbital.Events.Events.Products do
         )
       end,
       gradient,
-      batch
+      batch,
+      {timeline, Access.location(site, object)}
     )
   end
 
@@ -329,7 +353,7 @@ defmodule Orbital.Events.Events.Products do
       {:error, {:invalid_event_search, Exception.message(e)}}
   end
 
-  defp run(trajectory, f, opts, type, details, gradient \\ nil, batch \\ nil) do
+  defp run(trajectory, f, opts, type, details, gradient \\ nil, batch \\ nil, access \\ nil) do
     {source, controls} =
       if batch do
         {batch.source, batch.controls}
@@ -343,7 +367,32 @@ defmodule Orbital.Events.Events.Products do
     search =
       if type in [:ground_station_access, :target_visibility] and
            Map.get(source.provenance, "discontinuities_s", []) == [] do
-        EventSearch.ground_search(source, f, controls)
+        {timeline, location} = access
+
+        native =
+          cond do
+            batch != nil ->
+              batch.native
+
+            source.anchors == nil ->
+              nil
+
+            true ->
+              case Access.ground(
+                     Access.prepare(trajectory.states, timeline),
+                     [location],
+                     controls
+                   ) do
+                [row] -> row
+                nil -> nil
+              end
+          end
+
+        if native do
+          EventSearch.access_report(source, f, controls, elem(location, 2), native)
+        else
+          EventSearch.ground_search(source, f, controls)
+        end
       else
         EventSearch.run(source, [f], controls)
       end

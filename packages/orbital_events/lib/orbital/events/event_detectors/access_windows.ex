@@ -121,15 +121,12 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
          {:ok, refinement} <- boundary_refinement_options(opts),
          {:ok, timeline} <-
            AccessGeometry.for_site(central_body, trajectory.states, opts),
-         {:ok, samples} <-
-           access_samples(
-             trajectory.states,
-             station,
-             AccessGeometry.site(station, central_body),
-             timeline
-           ),
+         site = AccessGeometry.site(station, central_body),
+         {:ok, samples, groups, refinement} <-
+           Orbital.Events.Access.samples(trajectory, station, site, timeline, refinement),
          {:ok, events} <-
            events_from_groups(
+             groups,
              samples,
              station,
              trajectory,
@@ -452,13 +449,40 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
     duration_s = epoch_delta_s(before_state.epoch, after_state.epoch)
     evaluate = &interpolated_elevation_margin(before_state, after_state, station, geometry, &1)
 
-    Orbital.Events.BoundaryRoot.bisection(
-      evaluate,
-      before_margin,
-      after_margin,
-      duration_s,
-      refinement
-    )
+    case refinement[:roots] do
+      nil ->
+        Orbital.Events.BoundaryRoot.bisection(
+          evaluate,
+          before_margin,
+          after_margin,
+          duration_s,
+          refinement
+        )
+
+      roots ->
+        {_, fraction, _, {lo, hi}, {gl, gh}, value, {iterations, evaluations}} =
+          Map.fetch!(roots, before_state.epoch)
+
+        convergence =
+          cond do
+            evaluations == 2 -> :exact_sample
+            lo == hi -> :exact_interpolated_root
+            true -> :time_bracket
+          end
+
+        {:ok,
+         %{
+           fraction: fraction,
+           before_fraction: lo,
+           after_fraction: hi,
+           before_margin_deg: gl,
+           after_margin_deg: gh,
+           margin_deg: value,
+           iterations: iterations,
+           function_evaluations: evaluations,
+           convergence: convergence
+         }}
+    end
   end
 
   defp interpolated_elevation_margin(
@@ -498,32 +522,6 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
     do: {:error, {:invalid_option, :central_body}}
 
   defp validate_inputs(_station, _central_body), do: {:error, {:invalid_option, :ground_station}}
-
-  defp access_samples(states, station, site, timeline) do
-    states
-    |> Enum.with_index()
-    |> Enum.reduce_while({:ok, []}, fn {state, index}, {:ok, acc} ->
-      case AccessGeometry.elevation(state, site, timeline) do
-        {:ok, elevation_deg} ->
-          sample = %{
-            index: index,
-            state: state,
-            visible: elevation_deg >= station.minimum_elevation_deg,
-            elevation_deg: elevation_deg,
-            elevation_margin_deg: elevation_deg - station.minimum_elevation_deg
-          }
-
-          {:cont, {:ok, [sample | acc]}}
-
-        {:error, _} = error ->
-          {:halt, error}
-      end
-    end)
-    |> case do
-      {:ok, samples} -> {:ok, Enum.reverse(samples)}
-      {:error, reason} -> {:error, reason}
-    end
-  end
 
   defp validate_trajectory(%Trajectory{states: states, assumptions: assumptions}) do
     with {:ok, states} <- bounded_list_items(states, :states, @max_states),
@@ -890,13 +888,8 @@ defmodule Orbital.Events.EventDetectors.AccessWindows do
   defp bounded_list_items(_improper_tail, _acc, _count, field, _limit),
     do: {:error, {:invalid_container, field}}
 
-  defp visible_groups(samples) do
-    samples |> Enum.chunk_by(& &1.visible) |> Enum.filter(fn [first | _] -> first.visible end)
-  end
-
-  defp events_from_groups(samples, station, trajectory, refinement) do
-    samples
-    |> visible_groups()
+  defp events_from_groups(groups, samples, station, trajectory, refinement) do
+    groups
     |> Enum.reduce_while({:ok, []}, fn group, {:ok, events} ->
       case event_from_group(group, samples, station, trajectory, refinement) do
         {:ok, event} -> {:cont, {:ok, [event | events]}}

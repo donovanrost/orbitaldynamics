@@ -262,6 +262,82 @@ defmodule Orbital.Events.EventSearch do
   end
 
   @doc false
+  # Only complete, continuous, built-in elevation reports enter here.
+  # Keep the report schema and control validation shared with ground_search.
+  def access_report(source, f, opts, mask, {n, intervals, roots, elevations}) do
+    {start, stop, controls} = controls!(source, [f], opts)
+
+    if Context.current(),
+      do: raise(ArgumentError, "nested event searches are unsupported inside event callbacks")
+
+    step = controls.max_check_step_s
+    times = scan_epochs(start, stop, step, ceil((stop - start) / step))
+
+    events =
+      for {t, l, r, e, d, exact} <- roots do
+        sample = %{t: t, value: e - mask, metadata: %{"elevation_deg" => e}}
+        direction = elem({:increasing, :decreasing, :touching, :boundary}, d)
+
+        event(
+          f,
+          %{t: l},
+          %{t: r},
+          sample,
+          direction,
+          if(exact, do: "exact_sample_zero", else: "sign_change_root")
+        )
+      end
+
+    windows =
+      for {a, b} <- intervals do
+        left = boundary(a, events)
+        right = boundary(b, events)
+
+        kind = fn edge ->
+          if edge["kind"] == "estimated_event", do: "refined_event", else: "scan_or_search_clip"
+        end
+
+        %{
+          "starts_at_s" => a,
+          "ends_at_s" => b,
+          "evidence" => "condition_at_tested_epochs",
+          "start_kind" => kind.(left),
+          "end_kind" => kind.(right),
+          "start_boundary" => left,
+          "end_boundary" => right
+        }
+      end
+
+    values = for <<e::float-native <- elevations>>, do: e
+
+    samples =
+      Enum.zip_with(times, values, fn t, e ->
+        %{
+          "epoch_s" => t,
+          "value" => e - mask,
+          "rate" => :null,
+          "metadata" => %{"elevation_deg" => e}
+        }
+      end)
+
+    item = Map.put(result(f, events, windows, []), "scan_samples", samples)
+
+    {:ok,
+     report(
+       source,
+       start,
+       stop,
+       [times],
+       controls,
+       %{source_queries: n, function_evaluations: n},
+       [item]
+     )}
+  rescue
+    e in [ArgumentError, KeyError, ArithmeticError] ->
+      {:error, {:invalid_event_search, Exception.message(e)}}
+  end
+
+  @doc false
   # A built-in elevation function on a continuous source never queries another
   # state or function. Its scalar observations are the complete audit trail.
   # Only root refinement can revisit a sample. Keep the audit trail in a list

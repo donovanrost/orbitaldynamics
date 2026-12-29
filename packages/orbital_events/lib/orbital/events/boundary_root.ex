@@ -94,7 +94,7 @@ defmodule Orbital.Events.BoundaryRoot do
     with :ok <- compatible_pair(a, b),
          true <- duration > 0,
          {:ok, {left, gl}, {right, gr}, t, value, iterations, evaluations} <-
-           chandrupatla(at, {start, ga}, {stop, gb}, controls) do
+           refine(at, {start, ga}, {stop, gb}, controls, a.epoch) do
       width = right - left
 
       {:ok,
@@ -136,6 +136,15 @@ defmodule Orbital.Events.BoundaryRoot do
       error -> error
     end
   end
+
+  defp refine(_, _, _, %{roots: roots}, epoch) do
+    {t, _, {left, right}, _, {gl, gr}, value, {iterations, evaluations}} =
+      Map.fetch!(roots, epoch)
+
+    {:ok, {left, gl}, {right, gr}, t, value, iterations, evaluations}
+  end
+
+  defp refine(at, a, b, controls, _), do: chandrupatla(at, a, b, controls)
 
   def state_at(_a, _b, %DenseEphemeris{} = dense, t), do: DenseEphemeris.at(dense, t)
 

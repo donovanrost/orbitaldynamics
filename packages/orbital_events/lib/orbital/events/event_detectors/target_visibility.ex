@@ -105,22 +105,19 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
              Keyword.get(opts, :earth_orientation, :nominal),
              trajectory.states
            ),
-         {:ok, samples} <-
-           visibility_samples(
-             trajectory.states,
-             target,
-             AccessGeometry.site(target, central_body),
-             timeline
-           ),
+         site = AccessGeometry.site(target, central_body),
+         options = BoundaryRoot.options(opts, @linear_model),
+         {:ok, samples, groups, controls} <-
+           Orbital.Events.Access.samples(trajectory, target, site, timeline, elem(options, 1)),
+         {:ok, _} <- options,
          {:ok, events} <-
            events_from_groups(
+             groups,
              samples,
              target,
              trajectory,
              AccessGeometry.assumptions(timeline, central_body)
            ),
-         {:ok, controls} <- BoundaryRoot.options(opts, @linear_model),
-         site = AccessGeometry.site(target, central_body),
          {:ok, events} <-
            SampledBoundary.windows(
              events,
@@ -255,35 +252,8 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
          do: {:ok, elevation - target.minimum_elevation_deg}
   end
 
-  defp visibility_samples(states, target, site, timeline) do
-    states
-    |> Enum.with_index()
-    |> Enum.reduce_while({:ok, []}, fn {state, index}, {:ok, acc} ->
-      case AccessGeometry.elevation(state, site, timeline) do
-        {:ok, elevation_deg} ->
-          sample = %{
-            index: index,
-            state: state,
-            visible: elevation_deg >= target.minimum_elevation_deg,
-            elevation_deg: elevation_deg,
-            elevation_margin_deg: elevation_deg - target.minimum_elevation_deg
-          }
-
-          {:cont, {:ok, [sample | acc]}}
-
-        {:error, _} = error ->
-          {:halt, error}
-      end
-    end)
-    |> case do
-      {:ok, samples} -> {:ok, Enum.reverse(samples)}
-      {:error, reason} -> {:error, reason}
-    end
-  end
-
-  defp events_from_groups(samples, target, trajectory, assumptions) do
-    samples
-    |> visible_groups()
+  defp events_from_groups(groups, samples, target, trajectory, assumptions) do
+    groups
     |> Enum.reduce_while({:ok, []}, fn group, {:ok, events} ->
       {:cont, {:ok, [event_from_group(group, samples, target, trajectory, assumptions) | events]}}
     end)
@@ -653,10 +623,6 @@ defmodule Orbital.Events.EventDetectors.TargetVisibility do
 
   defp bounded_list_items(_improper_tail, _acc, _count, field, _limit),
     do: {:error, {:invalid_container, field}}
-
-  defp visible_groups(samples) do
-    samples |> Enum.chunk_by(& &1.visible) |> Enum.filter(fn [first | _] -> first.visible end)
-  end
 
   defp event_from_group(group, samples, target, trajectory, assumptions) do
     first = List.first(group)
