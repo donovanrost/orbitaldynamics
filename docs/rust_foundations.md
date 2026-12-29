@@ -73,7 +73,8 @@ multi-host performance or hardware timing.
    receives binary64 elapsed and hold durations in seconds. The terminal
    sample at 370 s issues no new hold. Plant truth stays with recording and
    scoring. Orbit estimates supply no attitude knowledge.
-5. At 300 s the window is closed and the shadow reply is defer. At 360 s
+5. At 300 s an immediate ten-second collection would precede the window,
+   so the shadow reply is defer. At 360 s
    the nominal reply recommends execution for a ten-second collection
    within the 360–390 s window. In `exact` only the 60 s fix arrives,
    so coverage ends at 360 s inclusive. In `lapse` the upper clock bound
@@ -155,6 +156,11 @@ independently specified ±1 ns differences and differs from zero offset.
 Conversion to floating minutes can still round. Keep [catalog parity](../packages/orbital_sgp4/test/catalog_test.exs)
 and the Python OMM state comparison as separate checks.
 
+**Remaining time gaps.** Neither whole-second loader exercises fractional
+GPS packing end to end. The test supplies no production converter. Keep
+nanosecond decisions off absolute floating grids. The SGP4 measurements
+cover only the cited inputs.
+
 ## Frames and units
 
 Consider a related ground caller, a TEME state from SGP4 requested in
@@ -196,7 +202,8 @@ is in body axes in rad/s. The fixed recorded demand uses identity and
 zero derivatives. Reference rows carry spatial rate and acceleration
 in inertial axes, rad/s and rad/s². The ground dynamics adapter converts
 initial spatial degrees/s to radians/s and rotates by the inverse attitude.
-Equal components at identity can mask a missing conversion.
+At identity the spatial and body components coincide, which can hide a
+missing inverse rotation. The degrees-to-radians scale still applies.
 
 A typed transform with source and destination parameters could reject a
 GCRF state passed to a TEME input or a reversed composition. Distinct
@@ -207,6 +214,11 @@ Even typed arguments cannot prove correct labels, grid ordering, epoch
 alignment, table currency or consistency of ω with M. Preserve runtime
 [Frame](../packages/orbital_foundation/lib/orbital/foundation/frame.ex)
 checks, unit suffixes and independent state evidence.
+
+**Remaining frame gaps.** The SGP4 grid pairs epochs and rotations by
+index alone. Neither the binary layout nor `Vector3` detects a swapped
+row or wrong units. The TEME spin assertion and state comparisons leave
+the frozen-pole edge without the independent derivative check used for CIO.
 
 ## Matrix work
 
@@ -232,6 +244,11 @@ checks a finite inverse inertia. The [host harness](../packages/orbital_bench/na
 implements both square-root traits with the same host operation. That
 saves only a forwarding method if shared. Reconsider when two portable
 callers need the same backend contract, including exceptional results.
+
+**Remaining matrix gaps.** Array dimensions give no bound on the linked
+stack of a combined walk. The two square-root traits specify no shared
+policy for exceptional results. Measure stack and test failure paths
+with the intended math backend before sharing an implementation.
 
 ## Ground and replay
 
@@ -264,6 +281,11 @@ change results. Add no direct native arithmetic or filter-step API.
   compares executable and tape digests and adapter and runner identities.
   Keep placement, timing and memory outside scientific records. This
   development harness and isolated target probes confer no flight authority.
+
+**Remaining ground gaps.** W2 coordinator RSS remains inconclusive and
+full-history per-process memory remains open. This review isolates no
+scalar orientation dispatch cost. The replay evidence cannot establish
+multi-host scaling or hardware timing.
 
 ## Implementation order
 
