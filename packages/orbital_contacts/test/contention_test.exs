@@ -198,6 +198,44 @@ defmodule Orbital.Contacts.ContentionTest do
     assert Enum.sort(peaks) == [2, 3]
   end
 
+  test "command and reservation evidence follow the declared priority and tie order" do
+    command = Map.put(row("a", "s", 0, 2), "direction", "uplink")
+
+    reserved =
+      Map.merge(row("z", "s", 0, 2), %{"reservation_id" => "hold", "reservation_status" => "held"})
+
+    rows = [reserved, command]
+    report = ContactContention.report(rows)
+
+    for {ties, id, source} <- [
+          {["station_reservation_priority"], "z", "station_reservation_priority"},
+          {["command_contact_priority"], "a", "command_contact_priority"}
+        ] do
+      policy = %{selection_rule: :highest_priority_highest_score, tie_breakers: ties}
+
+      [choice] =
+        ContactContention.resolution_report(rows, report, policy: policy)["recommendations"]
+
+      assert choice["selected_contact_id"] == id
+      assert choice["selected_priority"] === 1.0
+      assert choice["selected_priority_source"] == source
+    end
+  end
+
+  test "binary64 timing retains the original left-to-right accumulation" do
+    rows = [
+      row("a", "s", 0.1, 5.1),
+      row("b", "s", 0.2, 3.3),
+      row("c", "s", 1.3, 3.4),
+      row("d", "s", 2.2, 4.1)
+    ]
+
+    [group] = ContactContention.report(rows)["conflict_groups"]
+
+    assert :erlang.term_to_binary(Map.take(group, @metrics), [:deterministic]) ==
+             :erlang.term_to_binary(Frozen.TimingMetrics.build(rows), [:deterministic])
+  end
+
   test "boundary rejects an incomplete candidate and an unsupported rule" do
     assert_raise ArgumentError, fn -> ContactContention.Native.resolve([], "unknown", []) end
 

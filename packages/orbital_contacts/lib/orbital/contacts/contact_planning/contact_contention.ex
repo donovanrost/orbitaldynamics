@@ -614,7 +614,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
       key = ContactIdentity.sort_key(row)
       if elem(key, 2) == "", do: contact_id(row)
       rank = if ranks, do: Map.fetch!(ranks, row["starts_at_s"])
-      priority = if priority?, do: contact_priority(row, policy)
+      priority = if priority?, do: elem(priority_evidence(row, policy), 0)
 
       {key, rank, numeric_or_zero(row["score"]), priority || 0.0,
        tie_priority(row, policy, ties, "policy_contact_priority"),
@@ -646,6 +646,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
   defp primary_start_ranks(_, _), do: nil
 
   defp deterministic_contact_contention_recommendation(group, selected, deferred, policy) do
+    {priority, source} = priority_evidence(selected, policy)
     contacts = if selected, do: [selected | deferred], else: deferred
 
     %{
@@ -666,8 +667,8 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
       "directions" => group["directions"],
       "selected_contact_id" => contact_id(selected),
       "selected_scenario_id" => Encoding.stable_id_or_nil(selected["scenario_id"]),
-      "selected_priority" => contact_priority(selected, policy),
-      "selected_priority_source" => contact_priority_source(selected, policy),
+      "selected_priority" => priority,
+      "selected_priority_source" => source,
       "deferred_contact_ids" => Enum.map(deferred, &contact_id/1),
       "deferred_contact_priorities" => deferred_contact_priorities(deferred, policy),
       "candidate_count" => length(contacts),
@@ -684,6 +685,9 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
   end
 
   defp ambiguous_contact_contention_recommendation(group, contacts, duplicate_contact_ids, policy) do
+    ids = MapSet.new(duplicate_contact_ids)
+    duplicates = Enum.filter(contacts, &MapSet.member?(ids, contact_id(&1)))
+
     %{
       "group_id" => group["id"],
       "resource_scope" => group["resource_scope"],
@@ -707,11 +711,9 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
       "resolution_issue" => "duplicate_contact_id",
       "duplicate_contact_ids" => duplicate_contact_ids,
       "duplicate_contact_id_count" => length(duplicate_contact_ids),
-      "duplicate_contact_candidate_count" =>
-        duplicate_contact_candidate_count(contacts, duplicate_contact_ids),
+      "duplicate_contact_candidate_count" => length(duplicates),
       "source_contact_candidates" => contacts,
-      "duplicate_contact_candidates" =>
-        Enum.filter(contacts, &(contact_id(&1) in duplicate_contact_ids)),
+      "duplicate_contact_candidates" => duplicates,
       "action" => "review_ambiguous_contact_contention_identity",
       "review_status" => "operator_review_required"
     }
@@ -773,9 +775,10 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
 
   defp priority_field_evidence_context(_contacts, _policy), do: %{}
 
+  # The public entry point already stringified the entire report recursively.
   defp recommendation_contacts(%{"source_contact_candidates" => contacts}, _all_contacts)
        when is_list(contacts),
-       do: Enum.map(contacts, &Encoding.stringify_keys/1)
+       do: contacts
 
   defp recommendation_contacts(group, contacts) do
     Enum.filter(contacts, &(contact_id(&1) in group["contact_ids"]))
@@ -800,8 +803,11 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
     |> Enum.sum()
   end
 
+  defp duplicate_contact_candidate_count(_, []), do: 0
+
   defp duplicate_contact_candidate_count(contacts, duplicate_contact_ids) do
-    Enum.count(contacts, &(contact_id(&1) in duplicate_contact_ids))
+    ids = MapSet.new(duplicate_contact_ids)
+    Enum.count(contacts, &MapSet.member?(ids, contact_id(&1)))
   end
 
   defp contact_feedback_context(contacts) do
@@ -1009,23 +1015,12 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
 
   defp default_priority_fields, do: @default_resolution_priority_fields
 
-  defp contact_priority(contact, policy) do
-    policy
-    |> priority_fields()
-    |> Enum.find_value(fn field ->
-      case priority_field_value(contact, policy, field) do
-        value when is_number(value) -> Encoding.numeric_or_nil(value)
-        value when is_binary(value) -> Encoding.numeric_or_nil(value)
-        _value -> nil
+  defp priority_evidence(contact, policy) do
+    Enum.find_value(policy["priority_fields"], {nil, nil}, fn field ->
+      case Encoding.numeric_or_nil(priority_field_value(contact, policy, field)) do
+        nil -> nil
+        value -> {value, field}
       end
-    end)
-  end
-
-  defp contact_priority_source(contact, policy) do
-    policy
-    |> priority_fields()
-    |> Enum.find(fn field ->
-      not is_nil(Encoding.numeric_or_nil(priority_field_value(contact, policy, field)))
     end)
   end
 
@@ -1071,10 +1066,12 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
   defp deferred_contact_priorities(contacts, policy) do
     contacts
     |> Enum.map(fn contact ->
+      {priority, source} = priority_evidence(contact, policy)
+
       %{
         "contact_id" => contact_id(contact),
-        "priority" => contact_priority(contact, policy),
-        "priority_source" => contact_priority_source(contact, policy)
+        "priority" => priority,
+        "priority_source" => source
       }
       |> Encoding.compact_map()
     end)
