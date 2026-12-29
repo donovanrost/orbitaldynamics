@@ -37,7 +37,7 @@ A proposed mission analysis case combines these capabilities in one program.
    outside scientific results. Record any loopback-only limitation.
 
 The [existing external checks](../../tools/check_rust_consumers) exercise
-astronomy, gravity, SGP4, control, agility, stored wheel envelopes, battery changes, recorder histories, contention, station packing and attitude simulation. The bench
+astronomy, gravity, SGP4, control, agility, stored wheel envelopes, battery changes, recorder histories, downlink service, contention, station packing and attitude simulation. The bench
 [recorded observation](../../packages/orbital_bench/dev/observation.md)
 also exercises navigation and a shadow recommendation. Neither demonstrates
 this standalone application yet. A disconnected autonomy application would
@@ -202,7 +202,7 @@ time clipped at a batch boundary. Feed the same intervals into scheduling.
 | [Imager](../../packages/orbital_imager/lib/orbital/imager/) | Host evaluates discovery, target-centered footprint and worst-axis sampling distance. | Preserve the declared optical assumptions, source binding and rejection reasons. Check horizon and field edges. |
 | [Reflector](../../packages/orbital_reflector/lib/orbital/reflector/models/illumination/) and [beam paths](../../packages/orbital_reflector/lib/orbital/reflector/path/) | Host evaluates disc overlap, beam intervals and reflected flux. Reconcile [indexed search and sizing](../../packages/orbital_reflector/native/illumination/src/) with the standalone trajectory library. | Retain site policies and evidence. Check partial illumination, darkness and grazing intervals. |
 | [Radio and optical links](../../packages/orbital_link/lib/orbital/link/) | Host evaluates antenna tables, polarization, atmosphere, propagation loss, sensitivity and link margin. Review dependencies in [optical scans](../../packages/orbital_link/native/optical/) before extraction. | Load weather and calibration data with quality and coverage metadata. Preserve decibel and linear conversions, interpolation and missing data policy. |
-| [Pass solver](../../packages/orbital_link/lib/orbital/link/pass_capacity/solver.ex) and [transceiver](../../packages/orbital_transceiver/lib/orbital/transceiver/budget.ex) | Host integrates available information rate with visibility cuts and evaluates fixed-clock margins. Supply a typed sampling model for built-in paths. | Resolve modes, directions, bandwidth and caller functions. Verify exact elevation threshold, step boundaries and delivered bits. |
+| [Pass solver](../../packages/orbital_link/lib/orbital/link/pass_capacity/solver.ex) and [transceiver](../../packages/orbital_transceiver/lib/orbital/transceiver/budget.ex) | [Host pass service](../../crates/orbital_link_pass/src/lib.rs) detects brackets, verifies refinements and integrates fixed-clock service. The [consumer](../../examples/link_pass_consumer/README.md) also uses standalone transmission and vacuum RF. | Ground build and replay retain RF, geometry callbacks and midpoint recursion, including tables and atmosphere. A built-in geometry and RF provider could eliminate callback staging. Transceiver and point budgets remain in Elixir. |
 | [Radiation](../../packages/orbital_radiation/lib/orbital/radiation/) | Host integrates spectra and phase fluence, reusing [field, map and dose](../../packages/orbital_radiation/native/radiation/src/) with typed inputs. | Retain map provenance and resource handles. Compare endpoint weights, species, phase scaling and units. |
 
 ### Contact allocation and scheduling
@@ -244,14 +244,14 @@ and the campaign planner now share the host ordering algorithm. See
 ## Native bindings and experiments
 
 The [workspace](../../Cargo.toml) has nine portable libraries,
-twelve host libraries and one bench harness. Of the 24 package-local native
-roots, 22 are bindings or binding helpers. The other two are the observation
+thirteen host libraries and one bench harness. Of the 25 package-local native
+roots, 23 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.
 
 | Present build path | What to do |
 | --- | --- |
-| Mix compilers for energy, ranking, campaign feasibility, recorder, earth orientation, dynamics, SGP4, crosslink, capacity, contention, network, optical, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
+| Mix compilers for energy, ranking, campaign feasibility, recorder, earth orientation, dynamics, SGP4, crosslink, capacity, contention, network, optical, pass capacity, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
 | Optional builds for gravity, J2 batch, MSIS, ocean loading, coverage, platform and illumination | Preserve explicit opt-in and current fallback behavior while extracting reusable kernels. Document whether the caller needs a build step. Do not turn optional backends into mandatory dependencies. |
 | [Trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/src/lib.rs) | Keep the lifetime-bound Rustler view out of the shared trajectory crate. Platform and illumination should pass a borrowed Rust source to host algorithms. |
 | Bench observation, variational right-hand side, wave optics and control target | Retain study drivers, test-specific assumptions, FFT dependencies and linker profiles in their own roots. Promote only a separately verified calculation with a real caller. |

@@ -291,6 +291,25 @@ half-open intervals. Supply seconds since J2000 on the recorder horizon's time
 scale when constructing the contact. Each rate includes framing through the
 declared net bits per symbol, so playback efficiency is 1.0.
 
+### Fixed-clock solver boundary
+
+Build and replay use the same [host solver](../../crates/orbital_link_pass/src/lib.rs).
+Elixir evaluates the original callback in grid order, then refines elevation
+brackets in time order and closure brackets in ascending clock and time order.
+Each bracket is completed before the next. Midpoints are cached across
+clocks. A callback failure stops sampling immediately. Rust checks the grid
+and probe epochs and selects the closing side at equality or termination.
+Dwell includes elevation probes and excludes later closure probes. Observed
+margins use all evaluated RF values with earliest minimum and latest maximum
+on ties. A native continuation stays local to one build. Prepared declarations
+and artifacts contain no native handles.
+
+The [Cargo example](../../examples/link_pass_consumer/README.md) uses fixed
+receiver noise, analytic antenna patterns and no atmosphere. The Rust radio
+accepts isotropic, cosine power and Gaussian gains. Tables and sky noise
+remain available through the original ground provider. See the
+[measurements and rollback](../../docs/rust.md#fixed-clock-downlink-service).
+
 ## Optical crosslinks
 
 `Orbital.Link.Optical` evaluates one directed, far-field vacuum link. Prepare

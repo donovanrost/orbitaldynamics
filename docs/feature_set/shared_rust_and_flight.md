@@ -149,6 +149,11 @@ a development harness under bench. Follow the [migration evidence and rollback](
 and respect [package layers](../../packages.exs).
 Do not introduce a studies-to-attitude dependency for the demonstration.
 
+The [host pass solver](../rust.md#fixed-clock-downlink-service) computes
+potential fixed-clock service. Ground callbacks supply geometry and RF in
+their original order. OTP owns allocation and evidence. Only assigned
+segments can feed recorder playback. This is planning evidence only.
+
 ## One tick, three callers
 
 1. Validate an immutable configuration before execution. Specify inertia, gains,

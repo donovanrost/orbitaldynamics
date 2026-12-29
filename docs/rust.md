@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains nine portable libraries, twelve host libraries and a bench
+contains nine portable libraries, thirteen host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -201,11 +201,18 @@ per component. See the [ground verification sources](../packages/orbital_sgp4/RE
   720-minute resonance steps. Fractional tails never advance the recurrence.
   A sign change or move inside the cached step restarts it at epoch.
 
+The [downlink example](../examples/link_pass_consumer/README.md) calls
+`orbital_link_pass::solve` from a J2 coast and a declared radio. It uses
+`orbital_foundation_rotation` for antenna axes, `orbital_orientation` for
+Earth rotation and `orbital_data_storage_recorder` after assignment.
+`solve_sampled` accepts a custom masked RF provider. See the
+[ground comparison](#fixed-clock-downlink-service).
+
 Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all thirteen
+using the Git CLI. Both modes check each locked offline tree and run all fourteen
 examples. The [contention example](../examples/contact_contention_consumer/src/main.rs)
 uses both contention and capacity. The [candidate ranking example](../examples/candidate_ranking_consumer/src/main.rs)
 needs only `orbital_optimization_ranking`. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
@@ -245,6 +252,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_envelope](../crates/orbital_attitude_envelope/src/lib.rs) | Host | 1.91 | default | agility, foundation/rotation |
 | attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | control, astro/trajectory, foundation/rotation |
+| link | [orbital_link_pass](../crates/orbital_link_pass/src/lib.rs) | Host | 1.91 | default | foundation/rotation |
 | contacts | [orbital_contacts_contention](../crates/orbital_contacts_contention/src/lib.rs) | Host | 1.91 | default | — |
 | contacts | [orbital_contacts_capacity](../crates/orbital_contacts_capacity/src/lib.rs) | Host | 1.91 | default | — |
 | sgp4 | [orbital_sgp4_model](../crates/orbital_sgp4_model/src/lib.rs) | Host | 1.86 | default | — |
@@ -271,6 +279,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | data_storage | recorder | Mix | 1.91 | thin | data_storage_recorder, data_storage_ledger |
 | events | crosslink | Mix | 1.91 | default | — |
 | link | dev/wave_optics | Dev experiment | 1.91 | default (test opt-level 2) | — |
+| link | pass_capacity | Mix | 1.91 | default | link_pass |
 | link | optical | Mix | 1.91 | default | — |
 | mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif |
 | radiation | radiation | Mix | 1.86 | thin | — |
@@ -312,7 +321,7 @@ files select all entry points. External replay inputs retain their supplying
 package. Naming any member owner, including foundation, selects Cargo and
 the usual Mix closure. Arguments after `--` go only to Mix.
 A rotation edit reaches control, the wheel plant, simulation, the observation
-harness and both attitude adapters. It selects attitude and bench without
+harness, both attitude adapters and downlink service. It selects attitude, bench and link without
 expanding unrelated foundation consumers.
 An orientation or J2 edit follows trajectory to dynamics, coverage, platform
 and illumination, as well as the direct Astro callers. A trajectory_nif
@@ -684,6 +693,85 @@ including input construction. These observations are local to this host.
 Revert the LocalSearch switch before removing the adapter and workspace
 registration. Rebuild Optimization, restart workers together and replay the
 frozen cases. No persisted artifact conversion is required.
+
+### Fixed-clock downlink service
+
+[PassCapacity.build/5 and replay/3](../packages/orbital_link/README.md#fixed-clock-solver-boundary)
+now use [orbital_link_pass](../crates/orbital_link_pass/src/lib.rs).
+The first call verifies all grid epochs. A visibility crossing requests
+one bulk response containing the new elevation probes for all brackets.
+Closure crossings request another for all eligible clocks. Empty phases
+need no call. Each immutable continuation belongs to that build only.
+The callback still runs in its caller process with the original error
+precedence. The adapter receives ordered observations, never solved edges.
+Rust checks the complete bisection path and rejects missing or extra probes.
+It retains the closing side, integrates net rates after each acquisition
+and selects the slower clock on ties. The grid, refinements and number of
+brackets determine memory use. Budget the product of samples and clocks
+for rapidly alternating thresholds. No independent native worker pool runs.
+
+Standalone callers own contact provenance, threshold sources and geometry.
+The [vacuum radio](../crates/orbital_link_pass/src/radio.rs) uses the
+free-space equation in [ITU-R P.525-5 §2.3](https://www.itu.int/dms_pubrec/itu-r/rec/p/R-REC-P.525-5-202411-I%21%21PDF-E.pdf).
+The [independent range check](../crates/orbital_link_pass/tests/pass.rs)
+inverts the linear power ratio and circular-pass geometry. For that
+single crossing on each side of culmination, each time is within 1 ms
+and the volume within two milliseconds times the winning bit rate.
+No such bound applies to unresolved excursions. Test exact discrete
+results and callback order. Match artifacts and binary64 results within
+one build. Compare the [frozen Elixir solver](../packages/orbital_link/test/support/frozen_pass_solver.ex)
+with the production path and run
+`tools/test --jobs 1 --only-changed orbital_link -- test/pass_workers_test.exs --include integration`
+to repeat the two-peer check.
+
+The [worker test](../packages/orbital_link/test/pass_workers_test.exs)
+matched local artifacts and IDs on two loopback peers, reversed publication,
+rejected a mismatched build and an invalid adaptive probe, and repeated a
+job after worker loss. This tests explicit retry on one host. It establishes
+neither cross-host portability nor persistent recovery.
+
+On arm64 with OTP 29 and two schedulers, 13 alternating warm pairs measured
+full builds including callbacks, conversion and artifact hashing. Times
+are medians with approximate 10th and 90th percentiles. Short cases used
+100 builds per observation, three clocks, a 600 s contact, 10 s step and
+1 ms tolerance. The [physical workload](../packages/orbital_bench/dev/physical_pass_capacity.exs)
+used exact and interpolated orientation for the same 521 fleet contacts,
+plus two polarized Gaussian radios with atmosphere at three resolutions
+and both orientations. All outputs matched the pre-switch builds exactly.
+
+| Build workload | Frozen Elixir | Ground with Rust |
+| --- | ---: | ---: |
+| Constant, µs | 77.24 (75.85–78.74) | 46.99 (46.52–47.83) |
+| Circular, µs | 99.17 (97.80–100.07) | 70.38 (69.13–74.80) |
+| Single mask crossing, µs | 94.22 (92.17–97.79) | 52.36 (51.15–53.93) |
+| Atmospheric reference, ms | 1295 (1286–1299) | 1178 (1172–1184) |
+| Fleet, ms | 1177 (1175–1192) | 1156 (1152–1227) |
+
+Geometry dominated both physical batches. Replaying just the geometry
+callbacks at the 51,612 reference and 55,544 fleet epochs took 1062 and
+1239 ms. RF alone took 170 and 50 ms. These separate timings have different
+allocation and collection costs and are not additive. The reference fell
+from 52.46 to 48.89 million reductions and from 9.65 to 4.73 MB median
+process memory after the batch. Fleet reductions fell from 54.97 to 52.03 million while
+process memory rose from 7.74 to 7.94 MB. Fleet timing ranges overlap.
+Snapshots include unused heap and omit native memory. Shared peak RSS
+including profiling, stored geometry and both implementations was 908 MB.
+
+Release Rust 1.100.0 took 4.72, 7.56 and 5.80 µs per standalone solve
+respectively on the three short cases (13 batches of 2,000). With
+constant samples already available, grid construction and native reduction
+took 1.17 µs. The prepared 61-row normal NIF took 3.71 µs versus 8.21 µs
+on dirty CPU. Including Elixir sample packing and result conversion with
+a trivial provider took 6.97 µs. These different harnesses only estimate
+boundary costs. Up to 256 cumulative observations and four clocks use
+normal scheduling. At that limit with 1,020 alternating brackets, initial
+and final calls took 21.79 and 4.88 µs median (194 and 94 µs maximum in
+2,000 calls). Larger phases use dirty CPU. A 12,001-point constant grid
+took 412 µs median over 200 calls.
+
+To roll back, revert the ground switch and remove the binding, library,
+registration and consumer together. Rebuild Link and restart matching
+workers. Replay the frozen cases. Stored artifacts need no migration.
 
 ### Station capacity packing
 
