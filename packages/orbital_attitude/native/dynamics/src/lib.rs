@@ -199,8 +199,8 @@ impl Writer<'_> {
             .0
             .split_off_mut(..values.len() * 8)
             .ok_or(Error::Output)?;
-        for (chunk, x) in row.chunks_exact_mut(8).zip(values) {
-            chunk.copy_from_slice(&x.to_ne_bytes())
+        for (chunk, x) in row.as_chunks_mut::<8>().0.iter_mut().zip(values) {
+            *chunk = x.to_ne_bytes()
         }
         Ok(())
     }
