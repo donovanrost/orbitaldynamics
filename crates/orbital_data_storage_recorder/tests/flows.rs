@@ -48,10 +48,12 @@ fn hand_derived_flows() {
             b.margin,
             b.drain_rate,
         ];
-        for p in pieces(stored, cap, write_limit.min(generated), b.drain_rate, dt)
-            .unwrap()
-            .iter()
-        {
+        let write = if write_limit <= generated {
+            write_limit
+        } else {
+            generated
+        };
+        for p in pieces(stored, cap, write, b.drain_rate, dt).unwrap().iter() {
             actual.extend([p.duration_s, p.write, p.drain]);
         }
         assert!(
@@ -130,10 +132,19 @@ fn failures_leave_unwritten_slots_and_state_intact() {
     let mut out = [Balance::default(); 3];
     assert_eq!(
         intervals(0., 2., &steps, &mut out[..2]),
-        Err(Error::OutputTooShort)
+        Err(StepError {
+            index: 0,
+            error: Error::OutputTooShort
+        })
     );
     assert_eq!(out, [Balance::default(); 3]);
-    assert_eq!(intervals(0., 2., &steps, &mut out), Err(Error::Negative));
+    let failure = intervals(0., 2., &steps, &mut out).unwrap_err();
+    assert_eq!(failure.error, Error::Negative);
+    assert_eq!(failure.index, 1);
+    assert_eq!(
+        failure.index,
+        out.iter().take_while(|b| **b != Balance::default()).count()
+    );
     assert_eq!(out[0].fill, 1.);
     assert_eq!(out[1..], [Balance::default(); 2]);
     assert_eq!(instant(3., 2., 0., 0.), Err(Error::AboveCapacity));
@@ -160,4 +171,28 @@ fn failures_leave_unwritten_slots_and_state_intact() {
     );
     assert_eq!(bits(1.), 8_000_000.);
     assert_eq!(megabytes(4_000_000.), 0.5);
+}
+
+#[test]
+fn saturated_fill_survives_decimal_round_trip() {
+    let mut seed = 0x7b73_291a_02ec_a409_u64;
+    for i in 0..1_000_000 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        // Include subnormals and stay below overflow when scaling by 8e6.
+        let capacity = match i % 4 {
+            0 => (seed >> 12) as f64,
+            1 => (seed >> 12) as f64 / 1000.,
+            _ => f64::from_bits(seed % (2023_u64 << 52)),
+        };
+        let mut recorder = RecorderMb::new(0., capacity).unwrap();
+        let mut change = Change {
+            produced_bit: bits(capacity),
+            offered_bit: 0.,
+        };
+        recorder.advance(change).unwrap();
+        change.produced_bit = 0.;
+        recorder
+            .advance(change)
+            .unwrap_or_else(|e| panic!("{capacity:e} MB: {e:?}"));
+    }
 }

@@ -208,21 +208,31 @@ pub fn pieces(
     })
 }
 
-/// Process in slice order. Length errors write nothing. On a numerical
-/// error only preceding successful steps have been written.
+/// Batch failure. Exactly `out[..index]` contains successful steps.
+/// Initial state and output length errors have index zero.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StepError {
+    pub index: usize,
+    pub error: Error,
+}
+
+/// Process in slice order. Return the final fill or the first failed index.
 pub fn intervals(
     stored: f64,
     capacity: f64,
     steps: &[Interval],
     out: &mut [Balance],
-) -> Result<f64, Error> {
-    state(stored, capacity)?;
+) -> Result<f64, StepError> {
+    state(stored, capacity).map_err(|error| StepError { index: 0, error })?;
     if out.len() < steps.len() {
-        return Err(Error::OutputTooShort);
+        return Err(StepError {
+            index: 0,
+            error: Error::OutputTooShort,
+        });
     }
     let mut fill = stored;
-    for (&step, slot) in steps.iter().zip(out) {
-        *slot = balance(fill, capacity, step)?;
+    for (index, (&step, slot)) in steps.iter().zip(out).enumerate() {
+        *slot = balance(fill, capacity, step).map_err(|error| StepError { index, error })?;
         fill = slot.fill;
     }
     Ok(fill)

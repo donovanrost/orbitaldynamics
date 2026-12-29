@@ -161,6 +161,7 @@ The host simulator requires no Erlang installation.
 For [recorder histories](../examples/data_storage_consumer/src/main.rs), add
 `orbital_data_storage_recorder = { git = "<repository URL>", rev = "<commit>" }`.
 Pass chronological constant-rate intervals and an output slice to `intervals`.
+On error, `StepError.index` gives the number of valid output slots.
 For an activity trace, start `RecorderMb` in decimal MB and pass production and
 offered service in bits to `advance`. The caller selects required playback in
 place of contact service whenever it owns the read port.
@@ -527,6 +528,9 @@ converts fill back to bits for each change, even with zero traffic. Bandwidth
 rejection precedes capacity loss. Headroom is computed before addition to
 detect sub-ULP overflow. Basic operations use the scalar Elixir order, with
 first-argument ties for signed zero. The matched build requires exact results.
+A seeded check exercises one million full-capacity MB round trips across
+integer, decimal and widely varying binary exponents. If a round trip ever
+exceeds capacity, the binding raises `ArgumentError` without clamping.
 
 The [shared table](../packages/orbital_data_storage/test/fixtures/recorder.txt)
 checks signed bits and saturation splits. The [trace fixtures](../packages/orbital_resources/test/fixtures/recorder_traces.json)
@@ -547,7 +551,9 @@ packages/orbital_data_storage/dev/check_recorder_target
 The single-test counting allocator recorded zero allocations over 16,384
 intervals and atomic updates with caller storage. The release Thumb probe
 links the stepper, splits and atomic update with runtime arguments, no allocator
-and an unresolved symbol on panic. This establishes linkability only.
+and an unresolved symbol on panic. Replacing the probe's `unwrap_or(-1.)`
+with `unwrap()` in a temporary copy failed the link on `reachable_panic` as
+expected. This establishes linkability only.
 
 On an eight-core arm64 host (OTP 29.0.5, Elixir 1.20.4, Rust 1.100.0),
 13 warm pairs alternated the original scalar trace and the batch in fresh
