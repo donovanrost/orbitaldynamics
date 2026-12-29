@@ -305,7 +305,10 @@ mod tests {
             -((1_u128 << 116) as f64)
         );
         assert_eq!(score(&mut []), Err(Error::EmptyTerms));
-        assert_eq!(score(&mut [(b"x".as_slice(), Int(1)); 2]), Err(Error::DuplicateName));
+        assert_eq!(
+            score(&mut [(b"x".as_slice(), Int(1)); 2]),
+            Err(Error::DuplicateName)
+        );
         assert_eq!(
             score(&mut [(b"x", Float(f64::INFINITY))]),
             Err(Error::NonFinite)
