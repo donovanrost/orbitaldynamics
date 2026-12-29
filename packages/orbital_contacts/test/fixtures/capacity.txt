@@ -1,0 +1,10 @@
+# name default members(id:capacity:demand) selected deferred kept packed limited min used unused
+ground - primary:0.5:0.25,secondary:0.5:0.25,overflow:0.5:0.25 primary secondary,overflow primary secondary overflow 0.5 0.5 0.0
+inside - a:0.5:0.5000000005 a - a - - 0.5 0.5000000005 0.0
+boundary - a:0.5:0.500000001 a - a - - 0.5 0.500000001 0.0
+outside - a:0.5:0.500000002,b:0.75:0.25 a b - b a 0.5 0.25 0.25
+round - a:0.3:0.1,b:0.3:0.2 a b a b - 0.3 0.30000000000000004 0.0
+fallback - a:0.75:-,b:0.5:-,c:0.75:0.0 a b,c - b,c a 0.5 0.5 0.0
+policy 0.125 a:0.75:-,b:0.75:0.25,c:0.25:- absent missing,b,a - b a 0.25 0.25 0.0
+tie - a:0.5:0.5,b:0.5:0.5 - b,a - b a 0.5 0.5 0.0
+none - a:0.5:1.0 a - - - a 0.5 0.0 0.5
