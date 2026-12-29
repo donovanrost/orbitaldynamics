@@ -7,6 +7,8 @@ The [portable library](../crates/orbital_foundation_rotation/src/lib.rs) impleme
 this contract. The historical cost tables below describe array-based sources
 at `a505d453a`.
 
+See the [foundation review](rust_foundations.md) for the limits of reuse beyond rotations.
+
 ## Reading a rotation
 
 Use binary64 Cartesian components and active scalar-first Hamilton quaternions

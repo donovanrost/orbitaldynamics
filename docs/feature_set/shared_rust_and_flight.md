@@ -175,6 +175,8 @@ review validation, artifact compatibility and checkpoint reuse before rollout.
 
 ## Expansion after review
 
+The [foundation review](../rust_foundations.md) traces the recorded observation and keeps further shared interfaces conditional.
+
 The [dated integration review](shared_rust_gnc_integration_review.md)
 sets the order and exit criteria for host studies. Passing a study does
 not authorize adoption. The

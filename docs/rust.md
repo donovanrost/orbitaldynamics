@@ -2,6 +2,8 @@
 
 See the [portable vector and rotation decision](rust_math_conventions.md) before sharing attitude arithmetic.
 
+Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
+
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
 contains six portable libraries, six host libraries and a bench
 observation harness. It requires a host linker and Rust
