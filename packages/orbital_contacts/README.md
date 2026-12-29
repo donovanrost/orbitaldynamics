@@ -4,6 +4,22 @@ Namespace `Orbital.Contacts`.
 
 Ground network and contact planning: station calendar (reservations, holds, counteroffers), contact filtering, contention, allocation, intent, command windows, link capacity and the relay data path, with their artifact specs.
 
+## Contact contention
+
+`ContactContention.annotate_contacts/2` sends valid windows to the
+[host library](../../crates/orbital_contacts_contention/src/lib.rs) together.
+A window joins a component when it starts before the latest end. Spacecraft
+components must span multiple station texts. Only positive windows count
+toward timing metrics. Equal canonical keys appear in reverse input order
+in a component.
+
+`resolution_report/3` sends the prepared groups in one more dirty CPU call.
+The caller chooses a rule, tie breakers and priorities. A repeated contact
+ID blocks selection in its group. Otherwise the first ranked candidate is
+recommended and the rest are deferred in order. The [standalone example](../../examples/contact_contention_consumer/src/main.rs)
+passes that order into station packing. Use distinct string IDs throughout.
+See [compatibility and replay](../../docs/rust.md#contact-contention).
+
 ## Reduced station capacity
 
 `ContactAllocation.allocate_contacts/3` sends all eligible station groups to
@@ -20,7 +36,7 @@ then deferred contacts in the supplied order. Unknown IDs are skipped. A miss
 does not stop later attempts. The sum may exceed the minimum by up to 1e-9
 and reported unused capacity never goes negative.
 
-Elixir keeps calendar filtering, tie breaking, approvals and report assembly.
+Elixir keeps calendar filtering, priority policy, approvals and report assembly.
 The packer makes no reservations. See [verification and rollback](../../docs/rust.md#station-capacity-packing).
 
 ## Network

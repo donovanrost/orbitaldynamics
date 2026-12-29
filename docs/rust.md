@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains eight portable libraries, seven host libraries and a bench
+contains eight portable libraries, eight host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -193,8 +193,9 @@ Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all eight
-examples. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
+using the Git CLI. Both modes check each locked offline tree and run all nine
+examples. The [contention example](../examples/contact_contention_consumer/src/main.rs)
+uses both contention and capacity. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
 uses only the contact capacity library. The [agility example](../examples/attitude_agility_consumer/src/main.rs)
 resolves agility and rotation. The recorder example resolves only the recorder.
 The SGP4 example resolves only the model. The controller
@@ -206,7 +207,7 @@ Erlang, Rustler, a registry cache or a remote push.
 
 ## Crate inventory
 
-The first fifteen rows link to reusable library entry points under `crates/`.
+The first sixteen rows link to reusable library entry points under `crates/`.
 All other directories are relative to `packages/orbital_<owner>/native/` except
 `dev/` paths, relative to the package. Local dependencies use short names.
 Rust versions are declared minima. A dash means none declared.
@@ -228,6 +229,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_trajectory](../crates/orbital_trajectory/src/lib.rs) | Host | 1.91 | default | orientation, j2 |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | control, astro/trajectory, foundation/rotation |
+| contacts | [orbital_contacts_contention](../crates/orbital_contacts_contention/src/lib.rs) | Host | 1.91 | default | — |
 | contacts | [orbital_contacts_capacity](../crates/orbital_contacts_capacity/src/lib.rs) | Host | 1.91 | default | — |
 | sgp4 | [orbital_sgp4_model](../crates/orbital_sgp4_model/src/lib.rs) | Host | 1.86 | default | — |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
@@ -241,6 +243,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | ocean_loading | Optional | 1.91 | default | — |
 | bench | dev/variational_rhs | Dev NIF | — | default | — |
 | conjunction | pc3d | Mix | 1.86 | thin | — |
+| contacts | contention | Mix | 1.91 | default | contacts_contention |
 | contacts | capacity | Mix | 1.91 | default | contacts_capacity |
 | contacts | network | Mix | 1.91 | default | — |
 | coverage | coverage | Optional | 1.91 | default | astro/trajectory |
@@ -298,6 +301,7 @@ The Cargo unit runs [workspace tests and all path consumers](../tools/test_rust)
 This includes the orientation, J2 and disk tests previously outside the
 workspace. Edits to any external example also select that unit.
 
+The contention library selects Cargo and Contacts through the contention adapter.
 The station packing library and its [shared cases](../packages/orbital_contacts/test/fixtures/capacity.txt)
 select Cargo and Contacts through the capacity adapter. Adapter source edits
 select Contacts. Its separate network solver has no dependency on the library.
@@ -424,6 +428,81 @@ on a third-party crate needs separate approval for workspace admission.
 | bench / observation and variational_rhs, link / wave_optics, attitude / control_target | Research replay, derivatives, FFT trials and target links | Keep private. Preserve rustfft, experiment optimization and linker constraints separately. Revisit only a demonstrated reusable subroutine. |
 
 ## Migration evidence and rollback
+
+### Contact contention
+
+[Contact planning](../packages/orbital_contacts/README.md#contact-contention)
+and campaign planning share the same host sweep and advisory ranking.
+Rust returns positions and per-resource ordinals after filtering. Elixir
+supplies the canonical key, resolves policy values, preserves raw start
+ordering on external reports and publishes original rows. Station packing
+continues to receive the chosen and deferred IDs through allocation.
+
+The [frozen sweep and pair enumeration](../packages/orbital_contacts/test/support/frozen_contention.ex)
+check [generated groups and report digests](../packages/orbital_contacts/test/contention_test.exs).
+A sorted event sweep counts intersecting pairs in O(n log n) time, removing
+ends before counting starts. Duration sums retain left-to-right binary64
+operations. Events at −0.0 and +0.0 now share one instant. Previously map
+iteration could create a false peak when one window ended and another
+started across zero within a longer window. This can change the reported
+peak, operator display and digest for such inputs. The selected IDs,
+pair count and durations are unchanged.
+
+Use unique string IDs. Integer `1` and string `"1"` remain separate station
+keys but can produce identical group IDs, which packing would combine.
+Override keys that normalize to the same text still compete in map order.
+Packing retains its existing map-order limitation. The [worker replay](../packages/orbital_contacts/test/capacity_workers_test.exs)
+checks module and adapter identity, boundary errors, reversed completion
+and retry after loss on two local peers. Cross-host transport and persistent
+recovery remain untested.
+
+On arm64 with OTP 29 and two schedulers, 11 alternating warm pairs
+compared original and native paths. Times are median microseconds with
+approximate 10th–90th percentiles. Ratios are paired native / original
+medians. Each station had three overlapping contacts with one spacecraft.
+Grouping used the frozen sweep, ranking used the original default sort and
+duplicate check. Both include preparation, conversion and reconstruction
+of comparable results. Whole callers used the original modules and checked
+exact deterministic term bytes. Allocation included calendar overlay and
+half-capacity packing. Dense annotation used one station and 900 concurrent
+windows. These timings describe the tested inputs only.
+
+| Work | Rows | Elixir | Native path | Ratio |
+| --- | ---: | ---: | ---: | ---: |
+| Group | 3 | 10.9 (10.7–11.0) | 5.19 (4.62–7.75) | 0.476 |
+| Group | 900 | 3593 (3546–3652) | 1181 (1102–1212) | 0.329 |
+| Group | 18000 | 202171 (89576–203720) | 31460 (30067–32753) | 0.156 |
+| Rank | 3 | 3.43 (3.39–3.52) | 4.85 (4.80–6.36) | 1.416 |
+| Rank | 900 | 1115 (1105–1125) | 1101 (1092–1118) | 0.986 |
+| Rank | 18000 | 27951 (25865–33431) | 26829 (21419–33100) | 0.980 |
+| Annotate | 3 | 104 (102–106) | 83.6 (79.7–90.8) | 0.797 |
+| Annotate | 36 | 946 (908–968) | 820 (810–858) | 0.878 |
+| Annotate | 300 | 7940 (7615–7999) | 6648 (6533–6707) | 0.842 |
+| Resolution report | 3 | 106 (103–109) | 103 (102–107) | 0.987 |
+| Resolution report | 36 | 1070 (1058–1093) | 973 (962–1010) | 0.908 |
+| Resolution report | 300 | 8491 (8399–8536) | 7732 (7691–7832) | 0.916 |
+| Allocation report | 3 | 1380 (1355–1660) | 1353 (1340–1523) | 0.979 |
+| Allocation report | 36 | 14909 (14651–15037) | 14420 (14324–14534) | 0.965 |
+| Allocation report | 300 | 123179 (122406–123647) | 119295 (118815–120856) | 0.967 |
+| Dense annotation | 900 | 77897 (76868–79739) | 17281 (16927–17398) | 0.220 |
+
+For 3, 900 and 18,000 rows, prepared grouping calls took 2.50, 361 and
+9157 µs versus 0.80, 242 and 5047 in optimized standalone Rust. Prepared
+ranking took 2.45, 242 and 5122 versus 0.17, 35 and 702. The differences
+include decoding, scheduling, encoding and harness variation. Dispatch
+made the smallest ranking slower and scaled ranking differences were
+within variation. Keeping one dirty CPU path bounds scheduler exposure.
+At 300 rows, re-stringifying the already converted candidate maps alone
+cost 150 µs. The ground caller now skips that pass and derives each
+reported priority and its source together. Full allocation saw modest
+gains. At 300 rows reductions fell from 13.86 to 12.80 million, with
+7.64 MB process snapshots on both paths. Peak RSS was 319 MB for the
+combined trial. These snapshots do not measure total allocations.
+
+To roll back, revert the ground switch and restore the old metrics, then
+remove the adapter and library registration together. Rebuild Contacts,
+restart matching workers and replay the fixtures. Recheck any reports
+with both signs of zero.
 
 ### Station capacity packing
 

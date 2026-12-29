@@ -67,9 +67,14 @@ or change to the supported planner entry points follows from this decision.
 
 ## Current implementation
 
+- [Contact contention](../../crates/orbital_contacts_contention/src/lib.rs)
+  groups prepared windows and ranks candidates on the host. Sharing the sweep
+  removes quadratic pair enumeration and lets standalone callers use the same
+  recommendations. OTP supplies policy values, formats identities and keeps
+  approvals and publication. See [checks, signed-zero impact and rollback](../rust.md#contact-contention).
 - [Station packing](../../crates/orbital_contacts_capacity/src/lib.rs) runs one
   host batch per allocation with eligible groups. OTP retains contention
-  policy, ordering, approvals and reporting. The result grants no reservation
+  policy, report ordering, approvals and reporting. The result grants no reservation
   or command authority. See [ground checks and rollback](../rust.md#station-capacity-packing).
 
 - The [SGP4 host model](../../crates/orbital_sgp4_model/src/lib.rs) shares
