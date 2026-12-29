@@ -195,7 +195,8 @@ The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
 using the Git CLI. Both modes check each locked offline tree and run all ten
 examples. The [contention example](../examples/contact_contention_consumer/src/main.rs)
-uses both contention and capacity. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
+uses both contention and capacity. The [candidate ranking example](../examples/candidate_ranking_consumer/src/main.rs)
+needs only `orbital_optimization_ranking`. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
 uses only the contact capacity library. The [agility example](../examples/attitude_agility_consumer/src/main.rs)
 resolves agility and rotation. The [wheel envelope example](../examples/attitude_envelope_consumer/src/main.rs) adds the host envelope library. The recorder example resolves only the recorder.
 The SGP4 example resolves only the model. The controller
@@ -233,6 +234,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | contacts | [orbital_contacts_contention](../crates/orbital_contacts_contention/src/lib.rs) | Host | 1.91 | default | — |
 | contacts | [orbital_contacts_capacity](../crates/orbital_contacts_capacity/src/lib.rs) | Host | 1.91 | default | — |
 | sgp4 | [orbital_sgp4_model](../crates/orbital_sgp4_model/src/lib.rs) | Host | 1.86 | default | — |
+| optimization | [orbital_optimization_ranking](../crates/orbital_optimization_ranking/src/lib.rs) | Host | 1.91 | default | — |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
 | attitude | control_target | Harness | — | target | control, foundation/rotation (build and runtime) |
 | attitude | dynamics | Mix | 1.91 | thin | agility, envelope, simulation, foundation/rotation |
@@ -245,6 +247,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | bench | dev/variational_rhs | Dev NIF | — | default | — |
 | conjunction | pc3d | Mix | 1.86 | thin | — |
 | contacts | contention | Mix | 1.91 | default | contacts_contention |
+| optimization | ranking | Mix | 1.91 | default | optimization_ranking |
 | contacts | capacity | Mix | 1.91 | default | contacts_capacity |
 | contacts | network | Mix | 1.91 | default | — |
 | coverage | coverage | Optional | 1.91 | default | astro/trajectory |
@@ -301,6 +304,10 @@ Cargo files conservatively select the full consumer set.
 The Cargo unit runs [workspace tests and all path consumers](../tools/test_rust).
 This includes the orientation, J2 and disk tests previously outside the
 workspace. Edits to any external example also select that unit.
+
+Ranking library changes select Cargo and Optimization through the ranking
+adapter, reaching Campaign and Review. Adapter changes select the Mix side.
+The external ranking example selects Cargo.
 
 The contention library selects Cargo and Contacts through the contention adapter.
 The station packing library and its [shared cases](../packages/orbital_contacts/test/fixtures/capacity.txt)
@@ -506,6 +513,80 @@ To roll back, revert the ground switch and restore the old metrics, then
 remove the adapter and library registration together. Rebuild Contacts,
 restart matching workers and replay the fixtures. Recheck any reports
 with both signs of zero.
+
+### Candidate ranking
+
+[Campaign selection](../packages/orbital_campaign/lib/orbital/campaign/planner/local_search_selection.ex)
+builds each alternative plan and supplies its first timeline score. Local search
+normalizes each callback result immediately. One batch sums ordinary rows before
+feasibility preparation. A second ranks after all evaluations. The adapter retries
+on dirty CPU above 65 rows, 256 terms or 8192 total name or ID bytes per call.
+Ranking also uses dirty CPU for integers outside i64. There is no native worker pool.
+
+Standalone callers supply finite binary64 or i64 terms to `score` and use
+`rank` with an input seed index. Integer partials use checked i128. The first
+float converts the accumulated integer once. Comparisons remain exact across
+types, so a winning integer can have a rounded improvement of zero. Equal
+keys retain input order. IDs break generation ties and need not be unique.
+The result gives ordered positions and relations, the eligible prefix length,
+an optional winner, input-order deltas and optional directional improvement.
+
+The standalone default rounds integers to nearest with ties to even.
+`score_with` and `rank_with` also support `Conversion::Limbs64`. The
+[64-bit OTP 29.0.5 conversion](https://github.com/erlang/otp/blob/OTP-29.0.5/erts/emulator/beam/big.c#L1834-L1852)
+rounds each unsigned limb before adding. For example, 2⁶⁵ − 2049 converts to
+2⁶⁵ there and to 2⁶⁵ − 4096 with single rounding. That can change a winner.
+Each node probes both halfway boundaries and a third control at module load.
+Unknown profiles and 32-bit runtimes are unsupported. Keep workers on the
+same build and runtime, including across OTP minor upgrades.
+
+Rows with an integer outside i64, a float of magnitude at least 2¹⁰⁰⁰ or at
+least 2²³ terms use immediate sorted OTP addition to preserve arbitrary
+integers and errors before the next callback. Otherwise partial k has magnitude
+at most k × 2¹⁰⁰⁰ by monotone rounding to an exactly representable bound.
+If any integer score falls outside [−2¹²⁶, 2¹²⁶), the same Rust ordering
+uses the VM numeric comparator and OTP subtracts the results. This leaves
+room for every other integer difference in i128. Overflowing floating
+differences raise during ranking.
+
+The [ground reference](../packages/orbital_optimization/test/support/ranking_reference.ex)
+checks both directions and feasibility. Complete campaign success, no-plan
+and certificate outputs have frozen digests. Run the [two-worker replay](../packages/orbital_optimization/test/ranking_workers_test.exs)
+with `tools/test --jobs 1 --only-changed orbital_optimization -- test/ranking_workers_test.exs --include integration`.
+The test compares module and adapter identity and retries an unpublished result
+after worker loss. Local search owns no checkpoint or persistence policy.
+
+On an eight-core arm64 host with OTP 29.0.5, Elixir 1.20.4 and release Rust
+1.100.0, 15 warm alternating pairs compared complete reports with the
+original Elixir implementation. The synthetic cases stepped 8 or 32 zero
+parameters by one. Every row returned the same 1, 8 or 64 named terms,
+either all floats or alternating integers and floats. Feasibility rejected
+generation indices congruent to 2 modulo 5. Across 24 cases the median
+paired time ratio ranged from 0.767 to 0.971. This includes normalization
+and report changes. The three-plan campaign fixture showed no measurable
+end-to-end gain. Times are microseconds per call. Brackets show the 10th
+and 90th percentiles of paired ratios.
+
+| Case | Original median | New median | New / original | BEAM reductions | Process KiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 17 × 1 float, feasible | 75.7 | 67.2 | 0.889 [0.877, 0.895] | 5480 → 3824 | 67 → 87 |
+| 17 × 8 float, plain | 188.6 | 170.5 | 0.903 [0.892, 0.912] | 10154 → 5917 | 120 → 87 |
+| 65 × 64 mixed, feasible | 5542.8 | 4246.8 | 0.767 [0.762, 0.776] | 256659 → 121761 | 727 → 449 |
+| Campaign selection | 24861 | 24922 | 1.002 [0.990, 1.010] | 3933188 → 3933149 | 2850 → 2850 |
+
+Memory samples are task process sizes after each timed loop. Heap sizing
+and collection affect them and they exclude native allocations. At 17 × 1
+float and 65 × 64 mixed, standalone scoring and ranking took 0.57 and
+112.44 µs. Calling both bindings on prepared maps with all rows eligible
+took 3.40 and 255.27 µs. The differences include tuple construction, map
+traversal, scheduling, conversion and input layout. At the normal scheduler
+limits, 256 terms with 32-byte names and 65 tied rows with 126-byte IDs
+took 181 and 88 µs respectively at the 90th percentile of loop averages,
+including input construction. These observations are local to this host.
+
+Revert the LocalSearch switch before removing the adapter and workspace
+registration. Rebuild Optimization, restart workers together and replay the
+frozen cases. No persisted artifact conversion is required.
 
 ### Station capacity packing
 

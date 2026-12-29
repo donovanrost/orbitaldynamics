@@ -26,7 +26,7 @@ RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --offline
 
 ## Dev loop
 
-Use the toolchain in `.tool-versions` (`mise install`). For Earth orientation, SGP4 and the conjunction kernel install Rust 1.86 or later with its platform linker. The optional gravity and illumination kernels require Rust 1.91 or later. From the repository root:
+Use the toolchain in `.tool-versions` (`mise install`). For Earth orientation, SGP4 and the conjunction kernel install Rust 1.86 or later with its platform linker. Candidate ranking and the optional gravity and illumination kernels require Rust 1.91 or later. From the repository root:
 
 1. Edit.
 2. `tools/test --jobs 1` runs the tests of the packages your changes affect versus `main`, plus their

@@ -15,6 +15,9 @@ and resonant mean elements and checks TEME states against published values.
 The [contention example](../examples/contact_contention_consumer/src/main.rs)
 groups overlapping windows, ranks candidates and packs the station recommendation.
 
+The [candidate ranking example](../examples/candidate_ranking_consumer/src/main.rs)
+orders mixed integer and floating scores on both sides of the binary64 precision limit.
+
 The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
 packs two groups with caller-supplied priorities and fractional demand.
 

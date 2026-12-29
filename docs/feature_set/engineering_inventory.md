@@ -224,11 +224,13 @@ feeds ordered station choices to that packer. Network solver extraction remains 
 
 ### Campaign optimization and replanning
 
-Start with ranking a batch of precomputed alternatives. Compare both objective directions, equal scores, duplicate inputs and no feasible winner. Exercise an external Cargo caller before replacing the built-in path. Preserve the public callback interface by passing resolved values into Rust in batches.
+[Standalone ranking](../../examples/candidate_ranking_consumer/src/main.rs)
+and the campaign planner now share the host ordering algorithm. See
+[ground parity and limits](../rust.md#candidate-ranking).
 
 | Current implementation | Engineering destination | Retain in Elixir/OTP |
 | --- | --- | --- |
-| [Local search](../../packages/orbital_optimization/lib/orbital/optimization/local_search.ex) and [comparison](../../packages/orbital_optimization/lib/orbital/optimization/comparison.ex) | Host Rust sums terms in name order, breaks ties by generation index then ID and evaluates Pareto dominance. | Invoke caller functions and construct explanations and certificates. |
+| [Local search](../../packages/orbital_optimization/lib/orbital/optimization/local_search.ex) and [comparison](../../packages/orbital_optimization/lib/orbital/optimization/comparison.ex) | Host Rust now sums ordinary terms in name order, ranks eligible alternatives, orders rejections and compares scores with the seed. Pareto dominance remains in Elixir. | Invoke caller functions and construct explanations and certificates. |
 | [Search generators](../../packages/orbital_optimization/lib/orbital/optimization/search/) | Host Rust generates grid and bounded axis moves. Preserve seed expansion and Box–Muller draws for Monte Carlo or retain the current generator until parity. | Bind scenario identity and distribute evaluations. |
 | [Candidate refresh](../../packages/orbital_campaign/lib/orbital/campaign/candidate_refresh/) | Host Rust computes quality factors, demand and candidate filters. | Choose trusted inputs, refresh policy and provenance. |
 | [Feasibility](../../packages/orbital_campaign/lib/orbital/campaign/planner/hard_feasibility.ex) and [strategic scores](../../packages/orbital_campaign/lib/orbital/campaign/planner/strategic_score_terms.ex) | Host Rust compares minimum charge and downlink capacity with thresholds and evaluates weighted score terms. | Authenticate evidence bindings, supply policy and enforce approvals. |

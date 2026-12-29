@@ -10,6 +10,19 @@ Optimisation primitives: deterministic comparison and Pareto ranking, bounded lo
 - `Orbital.Optimization.LocalSearch`, `LocalSearchCertificate`
 - `Orbital.Optimization.Search.Grid`, `Search.Local`, `Search.MonteCarlo`
 
+## Local search arithmetic
+
+Mix builds the [ranking adapter](native/ranking) with Rust 1.91 or later.
+The [host library](../../crates/orbital_optimization_ranking/src/lib.rs)
+sums normalized terms in byte order and ranks a neighborhood after feasibility
+evaluation. The seed is first in generation order. An ineligible seed still
+has score deltas, but no comparable improvement. The independent certificate
+producer sums in map enumeration order, which can differ from name order
+above 32 keys. Its budget and persisted format are unchanged.
+
+Use matching 64-bit runtimes on all workers. See the [conversion profiles,
+exceptional arithmetic and checks](../../docs/rust.md#candidate-ranking).
+
 ## Workspace dependencies
 
 `orbital_artifact`, `orbital_astro`, `orbital_foundation`

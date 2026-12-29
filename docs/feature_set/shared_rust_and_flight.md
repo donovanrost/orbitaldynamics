@@ -72,6 +72,13 @@ or change to the supported planner entry points follows from this decision.
   removes quadratic pair enumeration and lets standalone callers use the same
   recommendations. OTP supplies policy values, formats identities and keeps
   approvals and publication. See [checks, signed-zero impact and rollback](../rust.md#contact-contention).
+
+- [Local search ranking](../../crates/orbital_optimization_ranking/src/lib.rs)
+  reduces named contributions and ranks evaluated alternatives on the host.
+  OTP invokes callbacks, handles exceptional arithmetic and builds reports.
+  The ground adapter matches the executing runtime's integer conversion
+  profile. See [verification and rollback](../rust.md#candidate-ranking).
+
 - [Station packing](../../crates/orbital_contacts_capacity/src/lib.rs) runs one
   host batch per allocation with eligible groups. OTP retains contention
   policy, report ordering, approvals and reporting. The result grants no reservation
