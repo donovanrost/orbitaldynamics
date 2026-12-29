@@ -4,6 +4,25 @@ Namespace `Orbital.Contacts`.
 
 Ground network and contact planning: station calendar (reservations, holds, counteroffers), contact filtering, contention, allocation, intent, command windows, link capacity and the relay data path, with their artifact specs.
 
+## Reduced station capacity
+
+`ContactAllocation.allocate_contacts/3` sends all eligible station groups to
+[host Rust](../../crates/orbital_contacts_capacity/src/lib.rs) in one call.
+Mix builds a separate capacity adapter alongside the network solver. No
+network resource or provider connection is required. The [Cargo example](../../examples/contact_capacity_consumer/src/main.rs)
+uses borrowed byte IDs and reads zero-based positions in recommendation order.
+
+Only ground-station recommendations with a group ID and station fraction
+strictly between zero and one participate. All such rows constrain the group
+minimum, including rows absent from the recommendation. A missing requirement
+uses the policy default or the row’s own capacity. Selected contacts go first,
+then deferred contacts in the supplied order. Unknown IDs are skipped. A miss
+does not stop later attempts. The sum may exceed the minimum by up to 1e-9
+and reported unused capacity never goes negative.
+
+Elixir keeps calendar filtering, tie breaking, approvals and report assembly.
+The packer makes no reservations. See [verification and rollback](../../docs/rust.md#station-capacity-packing).
+
 ## Network
 
 `Orbital.Contacts.Network` assigns terminals to candidate links and routes

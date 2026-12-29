@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains six portable libraries, six host libraries and a bench
+contains six portable libraries, seven host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -184,8 +184,9 @@ Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all five
-examples. The SGP4 example resolves only the model. The controller
+using the Git CLI. Both modes check each locked offline tree and run all six
+examples. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
+uses only the contact capacity library. The SGP4 example resolves only the model. The controller
 example resolves only the controller. The host
 example resolves only its three astronomy libraries. The gravity example
 resolves only the gravity library. The simulation example resolves the simulator,
@@ -194,7 +195,7 @@ Erlang, Rustler, a registry cache or a remote push.
 
 ## Crate inventory
 
-The first twelve rows link to reusable library entry points under `crates/`.
+The first thirteen rows link to reusable library entry points under `crates/`.
 All other directories are relative to `packages/orbital_<owner>/native/` except
 `dev/` paths, relative to the package. Local dependencies use short names.
 Rust versions are declared minima. A dash means none declared.
@@ -214,6 +215,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_trajectory](../crates/orbital_trajectory/src/lib.rs) | Host | 1.91 | default | orientation, j2 |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | control, astro/trajectory, foundation/rotation |
+| contacts | [orbital_contacts_capacity](../crates/orbital_contacts_capacity/src/lib.rs) | Host | 1.91 | default | — |
 | sgp4 | [orbital_sgp4_model](../crates/orbital_sgp4_model/src/lib.rs) | Host | 1.86 | default | — |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
 | attitude | control_target | Harness | — | target | control, foundation/rotation (build and runtime) |
@@ -226,6 +228,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | ocean_loading | Optional | 1.91 | default | — |
 | bench | dev/variational_rhs | Dev NIF | — | default | — |
 | conjunction | pc3d | Mix | 1.86 | thin | — |
+| contacts | capacity | Mix | 1.91 | default | contacts_capacity |
 | contacts | network | Mix | 1.91 | default | — |
 | coverage | coverage | Optional | 1.91 | default | astro/trajectory |
 | events | crosslink | Mix | 1.91 | default | — |
@@ -280,6 +283,10 @@ Cargo files conservatively select the full consumer set.
 The Cargo unit runs [workspace tests and all path consumers](../tools/test_rust).
 This includes the orientation, J2 and disk tests previously outside the
 workspace. Edits to any external example also select that unit.
+
+The station packing library and its [shared cases](../packages/orbital_contacts/test/fixtures/capacity.txt)
+select Cargo and Contacts through the capacity adapter. Adapter source edits
+select Contacts. Its separate network solver has no dependency on the library.
 
 An SGP4 model edit selects Cargo and the owning Mix package through its
 adapter. Adapter source edits stay on the Mix side. Changes to either
@@ -400,6 +407,53 @@ on a third-party crate needs separate approval for workspace admission.
 | bench / observation and variational_rhs, link / wave_optics, attitude / control_target | Research replay, derivatives, FFT trials and target links | Keep private. Preserve rustfft, experiment optimization and linker constraints separately. Revisit only a demonstrated reusable subroutine. |
 
 ## Migration evidence and rollback
+
+### Station capacity packing
+
+[Contact allocation](../packages/orbital_contacts/README.md#reduced-station-capacity)
+now calls the host library once for all eligible groups. The
+[frozen Elixir implementation](../packages/orbital_contacts/test/support/frozen_packing.ex)
+is test-only. Compare exact binary64 sums and decisions, including the
+absolute 1e-9 admission allowance. Group reports retain OTP map enumeration,
+which can depend on the runtime above 32 groups. Rows retain input order.
+The [worker test](../packages/orbital_contacts/test/capacity_workers_test.exs)
+checks matching modules and adapter bytes, reversed publication order,
+invalid input and explicit replay after loss on two local BEAM peers.
+It does not exercise cross-host transport or persistent recovery.
+
+On an arm64 host with OTP 29 and two schedulers, 13 alternating warm pairs
+compared the frozen and native paths. Times below are medians in microseconds
+with approximate 10th to 90th percentiles in parentheses. Ratios are medians
+of paired native / reference times. Packing includes grouping, conversion and
+annotation. Scaled cases cycled through groups of one to eight rows, with
+alternating rows at full capacity excluded. Reports used three overlapping
+contacts per station with calendar overlay and contention.
+
+| Work | Elixir | Native path | Ratio |
+| --- | ---: | ---: | ---: |
+| Pack 3 rows | 10.45 (10.28–10.67) | 7.73 (7.69–7.84) | 0.741 |
+| Pack 900 rows | 2447 (2336–2522) | 1916 (1764–2096) | 0.811 |
+| Pack 18,000 rows | 52830 (47946–56565) | 40688 (37396–42178) | 0.770 |
+| Report, 1 station | 1306 (1297–1334) | 1313 (1302–1335) | 1.008 |
+| Report, 12 stations | 14698 (14180–17286) | 14674 (14312–17089) | 1.007 |
+
+Both report differences were smaller than reference variation. At 18,000
+rows, median process reductions fell from 3.93 to 2.61 million. Process
+memory snapshots were 36.7 and 35.3 MB. Peak RSS for the shared trial was
+258 MB. Neither measure gives total allocation. Prepared NIF calls took
+1.10, 181 and 3483 microseconds against 0.30, 48 and 1046 for standalone
+release Rust. Subtraction estimates boundary and scheduling cost at about
+10%, 7% and 6% of native-path packing time, including different harness costs.
+
+Dirty CPU dispatch alone made three-row packing slower (13.15 against
+10.19 microseconds). One group with at most eight members, eight IDs per
+recommendation list and 128 bytes per ID now uses a normal scheduler.
+At these limits 10,000 calls took 2 microseconds median and 33 maximum
+on this host. Larger batches use dirty CPU scheduling.
+
+To roll back, revert the production switch, then the adapter and library
+registration together. Rebuild Contacts, restart workers on the same build
+and replay the frozen cases and report fixtures. Artifacts need no migration.
 
 ### Host SGP4
 

@@ -205,11 +205,14 @@ time clipped at a batch boundary. Feed the same intervals into scheduling.
 
 ### Contact allocation and scheduling
 
-Start with reduced station capacity. Feed a Rust caller complete contention groups and compare selected, promoted and deferred contact IDs, used capacity and reason codes against Elixir. Test exact fit, either side of the tolerance, missing demand and competing priorities. Then replay the same groups in different worker orders.
+Reduced station packing now runs in [host Rust](../../crates/orbital_contacts_capacity/src/lib.rs).
+The [external caller](../../examples/contact_capacity_consumer/src/main.rs) and
+[ground replay](../rust.md#station-capacity-packing) cover prepared groups.
+Contention resolution and extraction of the network solver remain separate work.
 
 | Current implementation | Engineering destination | Retain in Elixir/OTP |
 | --- | --- | --- |
-| [Capacity packing](../../packages/orbital_contacts/lib/orbital/contacts/contact_planning/contact_allocation/capacity_packing.ex) | Host Rust takes the group minimum and packs selected before deferred contacts with the existing 1e-9 allowance. | Resolve policy defaults and annotate original rows. |
+| [Capacity packing](../../packages/orbital_contacts/lib/orbital/contacts/contact_planning/contact_allocation/capacity_packing.ex) | Migrated. Host Rust resolves demand, takes the group minimum and packs selected before deferred contacts with the existing 1e-9 allowance. | Choose eligible rows, defaults and recommendations. Annotate original rows and apply approvals. |
 | [Contention](../../packages/orbital_contacts/lib/orbital/contacts/contact_planning/contact_contention.ex) and [station calendars](../../packages/orbital_contacts/lib/orbital/contacts/ground_network/station_calendar/) | Host Rust groups overlapping station and spacecraft windows and applies declared tie breakers. | Normalize provider statuses and apply reservation policy. Recommendations stay advisory. |
 | [Network](../../packages/orbital_contacts/lib/orbital/contacts/network.ex) and [existing NIF](../../packages/orbital_contacts/native/network/src/) | Extract host Rust assignment sweeps, snapshot routing and earliest delivery with bookings. Preserve half-open segments, simultaneous changes and smaller-ID ties. | Resolve deferred optical inputs. Keep binary conversion and BEAM resource lifetimes in the adapter. |
 | [Shared demand](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/shared_demand.ex) | Host Rust optimizes capped site service with slew and settling costs. Test the twelve-window joint search boundary and asset-ordered merge. | Dispatch independent proposals and publish deterministic results. |
@@ -242,7 +245,7 @@ under the bench and link dev directories.
 
 | Present build path | What to do |
 | --- | --- |
-| Mix compilers for earth orientation, dynamics, SGP4, crosslink, network, optical, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
+| Mix compilers for earth orientation, dynamics, SGP4, crosslink, capacity, network, optical, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
 | Optional builds for gravity, J2 batch, MSIS, ocean loading, coverage, platform and illumination | Preserve explicit opt-in and current fallback behavior while extracting reusable kernels. Document whether the caller needs a build step. Do not turn optional backends into mandatory dependencies. |
 | [Trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/src/lib.rs) | Keep the lifetime-bound Rustler view out of the shared trajectory crate. Platform and illumination should pass a borrowed Rust source to host algorithms. |
 | Bench observation, variational right-hand side, wave optics and control target | Retain study drivers, test-specific assumptions, FFT dependencies and linker profiles in their own roots. Promote only a separately verified calculation with a real caller. |

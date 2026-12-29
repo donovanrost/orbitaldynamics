@@ -12,5 +12,8 @@ across control, wheel plant and simulation, then shows passive, commanded and id
 [SGP4 example](../examples/sgp4_consumer/src/main.rs) prepares near-Earth
 and resonant mean elements and checks TEME states against published values.
 
+The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
+packs two groups with caller-supplied priorities and fractional demand.
+
 Portable libraries use `no_std` and compile for Thumb. Host libraries use the
 ground math profile. The observation harness stays with the bench package.

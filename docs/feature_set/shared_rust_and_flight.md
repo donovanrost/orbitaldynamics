@@ -67,6 +67,11 @@ or change to the supported planner entry points follows from this decision.
 
 ## Current implementation
 
+- [Station packing](../../crates/orbital_contacts_capacity/src/lib.rs) runs one
+  host batch per allocation with eligible groups. OTP retains contention
+  policy, ordering, approvals and reporting. The result grants no reservation
+  or command authority. See [ground checks and rollback](../rust.md#station-capacity-packing).
+
 - The [SGP4 host model](../../crates/orbital_sgp4_model/src/lib.rs) shares
   immutable near-Earth and deep-space coefficients across independent calls.
   Ground code retains TLE and OMM decoding, split UTC, frame conversion,
