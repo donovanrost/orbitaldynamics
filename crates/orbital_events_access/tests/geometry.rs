@@ -165,3 +165,39 @@ fn invalid_and_limited() {
     assert!(invalid(&rows));
     assert!(invalid(&[rows[0]; 2]));
 }
+
+#[test]
+fn endpoint_and_plateau_ownership() {
+    let rows = [circular(0), circular(60)];
+    let arc = orbit(&rows);
+    let mut grid = arc.grid(controls(60.)).unwrap();
+    let report = grid.ground_search(station(90.)).unwrap();
+    assert_eq!(report.events[0].direction, Direction::Boundary);
+    assert_eq!(report.events[0].bracket_s, [0., 0.]);
+    assert_eq!(report.evaluations, 3);
+    assert!(report.windows.is_empty());
+
+    let mut still = [circular(0); 2];
+    still[1].epoch.sec = 60;
+    let arc = Arc::new(
+        &still,
+        Frame::Gcrf,
+        Orientation::ConstantRotation {
+            rate_rad_s: 0.,
+            angle_at_zero_rad: 0.,
+        },
+    )
+    .unwrap();
+    let mut grid = arc.grid(controls(60.)).unwrap();
+    for mask in [90., 90. - 5e-10] {
+        let report = grid.ground_search(station(mask)).unwrap();
+        assert_eq!(report.issues[0].reason, Reason::Nonisolated);
+        assert!(report.events.is_empty());
+        assert_eq!(report.evaluations, 2);
+    }
+    let coincident = Site::fixed([7000., 0., 0.], [1., 0., 0.], 0.).unwrap();
+    let look = arc.look(coincident, 0.).unwrap();
+    assert_eq!(look.range_km, 0.);
+    assert_eq!(look.elevation_deg, 90.);
+    assert!(arc.look(coincident, -1.).is_err());
+}
