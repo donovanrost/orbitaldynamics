@@ -21,13 +21,19 @@ pub fn inverse([w, x, y, z]: D) -> D {
     [w, -x, -y, -z]
 }
 
-fn multiply(a: D, b: D) -> (D, [bool; 4]) {
+fn multiply(a: D, b: D, conjugate_left: bool) -> (D, [bool; 4]) {
     const BASIS: [[i32; 4]; 4] = [[1, 2, 3, 4], [2, -1, 4, -3], [3, -4, -1, 2], [4, 3, -2, -1]];
     let mut out = [0; 4];
     // An exact zero sum is negative only when every term is negative zero.
     let mut negative_zero = [true; 4];
-    for (x, row) in a.into_iter().zip(BASIS) {
+    for (i, (x, row)) in a.into_iter().zip(BASIS).enumerate() {
         for (y, index) in b.into_iter().zip(row) {
+            // Negate the basis term so conjugation also flips a zero input.
+            let index = if conjugate_left && i != 0 {
+                -index
+            } else {
+                index
+            };
             let k = index.unsigned_abs() as usize - 1;
             out[k] += x * y * index.signum();
             negative_zero[k] &= x * y == 0 && ((x < 0) ^ (y < 0) ^ (index < 0));
@@ -37,8 +43,14 @@ fn multiply(a: D, b: D) -> (D, [bool; 4]) {
     (out.map(|x| x / 2), negative_zero)
 }
 
-pub fn product(a: D, b: D) -> D {
-    multiply(a, b).0
+pub fn signed_product(a: D, b: D, conjugate_left: bool) -> [f64; 4] {
+    let (p, minus) = multiply(a, b, conjugate_left);
+    let values = real(p);
+    std::array::from_fn(|i| if minus[i] { -0. } else { values[i] })
+}
+
+fn product(a: D, b: D) -> D {
+    multiply(a, b, false).0
 }
 
 pub fn image(q: D) -> [f64; 3] {
@@ -59,14 +71,8 @@ pub fn algebra(mul: fn([f64; 4], [f64; 4]) -> [f64; 4], unit: fn([f64; 4]) -> [f
     for a in all {
         assert_eq!(unit(real(a)), real(a));
         for b in all {
-            let (p, minus) = multiply(a, b);
-            assert!(all.contains(&p));
-            let mut expected = real(p);
-            for (v, neg) in expected.iter_mut().zip(minus) {
-                if neg {
-                    *v = -0.;
-                }
-            }
+            assert!(all.contains(&product(a, b)));
+            let expected = signed_product(a, b, false);
             let ab = mul(real(a), real(b));
             assert_eq!(
                 ab.map(f64::to_bits),

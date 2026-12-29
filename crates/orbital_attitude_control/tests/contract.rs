@@ -339,12 +339,17 @@ fn exact_rotations_and_tracking_signs() {
             .unwrap()
             .tracking
             .unwrap();
-            let d = product(inverse(a), b);
-            let negative = d.into_iter().find(|x| *x != 0).unwrap() < 0;
-            let [w, x, y, z] = real(if negative { d.map(|x| -x) } else { d });
+            let d = signed_product(a, b, true);
+            let negative = d.into_iter().find(|x| *x != 0.).unwrap() < 0.;
+            let [w, x, y, z] = d;
+            let sign = if negative { -1. } else { 1. };
             assert_eq!((e.negated, e.half_turn), (negative, w == 0.));
-            assert_eq!(e.vector, [x, y, z]);
-            assert_eq!(e.abs_scalar, w);
+            assert_eq!(
+                e.vector.map(f64::to_bits),
+                [x, y, z].map(|v| (sign * v).to_bits()),
+                "{a:?} {b:?}"
+            );
+            assert_eq!(e.abs_scalar.to_bits(), w.abs().to_bits());
             assert_eq!(e.delta_rate, image(inverse(a)).map(|x| -x));
         }
     }
