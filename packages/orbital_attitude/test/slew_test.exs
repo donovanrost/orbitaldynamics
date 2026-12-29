@@ -25,7 +25,14 @@ defmodule Orbital.Attitude.SlewTest do
     {p, q, limits} = AgilityCases.scenario(nil, 150)
     [sensor] = limits.keep_out.cones
     edge = %{sensor | id: "edge", low: 0, high: 45 - 5.0e-11}
-    brake = %{sensor | id: "brake", reference: Q.rotate(Q.increment({0, 0, -41}), {1, 0, 0}), low: 2}
+
+    brake = %{
+      sensor
+      | id: "brake",
+        reference: Q.rotate(Q.increment({0, 0, -41}), {1, 0, 0}),
+        low: 2
+    }
+
     spin = %{p | "angular_velocity_inertial_deg_s" => [0, 0, 4]}
     closer = %{q | "quaternion_wxyz" => Tuple.to_list(Q.increment({0, 0, 40}))}
 

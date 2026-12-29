@@ -987,6 +987,10 @@ Process growth is the median change in process memory across a call
 following garbage collection. Heap growth varies with live terms and
 excludes temporary native storage. Stored search holds 104 sets of wheel
 margins plus envelope scratch and copies the margins for viable legs.
+Rechecking stored pseudoinverse direct calls in 13 fresh processes gave
+52,472 / 32,176 bytes growth and 20,696 / 7,904 after another collection.
+Both outputs occupied 1,083 flat words. The higher native reading in the
+table depends on heap history.
 
 The [scheduler repair case](../packages/orbital_mission_analysis/test/orbital/mission_analysis/attitude/scheduler_test.exs)
 with detours enabled took 2605 (2535–2732) µs before and 1878 (1789–1995)

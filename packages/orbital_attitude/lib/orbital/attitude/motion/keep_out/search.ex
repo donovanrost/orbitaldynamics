@@ -12,6 +12,7 @@ defmodule Orbital.Attitude.Motion.KeepOut.Search do
   def run(arc, obstruction, target, slack, front, limits) do
     # Preserve arbitrary-precision comparisons in the scalar directional path.
     exact = fn n -> not is_integer(n) or abs(n) < 9_007_199_254_740_992 end
+
     if exact.(limits.max_rate_deg_s) and exact.(limits.max_accel_deg_s2) and
          !Map.has_key?(limits, :rigid_body) and
          Enum.all?(limits.keep_out.cones, &is_tuple(&1.reference)) do
