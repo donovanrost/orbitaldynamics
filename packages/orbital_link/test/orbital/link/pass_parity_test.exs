@@ -139,4 +139,63 @@ defmodule Orbital.Link.PassParityTest do
       assert a["symbol_rate_sps"] == 1
     end
   end
+
+  test "polarized Gaussian pass with sky noise preserves probes and identity" do
+    d =
+      declaration()
+      |> put_in([:spacecraft, :polarization], 0.6)
+      |> put_in([:ground, :polarization], 0.4)
+      |> put_in([:spacecraft, :pattern], Antenna.gaussian(20, 12, -25))
+      |> put_in([:ground, :pattern], Antenna.gaussian(12, 30, -20))
+      |> Map.merge(%{
+        frequency_hz: 8.2e9,
+        transmit_power_w: 0.8,
+        atmosphere: atmospheric_profile(),
+        noise: {:sky, 150, 0.8}
+      })
+
+    g = fn t ->
+      x = geometry(500, 45 - abs(t - 300) / 6)
+      %{x | ground_axes: {{0, 1, 0}, {1, 0, 0}, {0, 0, -1}}}
+    end
+
+    a = compare(g, d, %{controls() | "max_step_s" => 60})
+    assert a["observed_margin_db"] != %{}
+    assert a["evaluation_count"] > 11
+  end
+
+  test "standalone transmission and radio vectors match the point provider" do
+    d = declaration()
+    p = PassCapacity.prepare(d, policy())
+    assert {:ok, 74.32353024816979} === PassCapacity.sample(p, geometry(100, 5))
+    assert {:ok, frontier} = Transmission.prepare(d.mode, 5.0e6, 1)
+
+    assert frontier.rows === {
+             {56.01029995663981, 2.0e5, 2.0e5, 2.5e5, 53.01029995663981},
+             {63.0, 1.0e6, 1.0e6, 1.25e6, 60.0},
+             {69.02059991327963, 4.0e6, 4.0e6, 5.0e6, 66.02059991327963}
+           }
+
+    for {pattern, computed, measured} <- [
+          {Antenna.isotropic(0), 60.23259488872276, 60.10081682446895},
+          {Antenna.gaussian(6, 80, -25), 63.6837398529446, 63.55196178869079},
+          {Antenna.cosine(6, 3, -25), 63.32529449848107, 63.19351643422726}
+        ] do
+      d =
+        d
+        |> put_in([:spacecraft, :pattern], pattern)
+        |> put_in([:spacecraft, :polarization], 0.6)
+        |> put_in([:ground, :polarization], 0.4)
+
+      p = PassCapacity.prepare(d, policy())
+      g = %{geometry(500, 45) | los: {0.6, 0, 0.8}}
+      assert {:ok, computed} === PassCapacity.sample(p, g)
+
+      assert {:ok, measured} ===
+               PassCapacity.sample(
+                 p,
+                 Map.merge(g, %{relative_tilt_deg: 17.0, tilt_source: "measurement"})
+               )
+    end
+  end
 end

@@ -295,32 +295,9 @@ defmodule Orbital.Link.DownlinkLinkBudgetTest do
     end
   end
 
-  defp atmospheric_profile do
-    alias Orbital.Link.Atmosphere
-    alias Atmosphere.{Site, Coefficients}
-    grid = Enum.map(2..700, &(&1 / 2))
-    rows = fn fs -> Enum.map_join(fs, "\n", &"#{&1} 0.01 0 0 0") end
-
-    {:ok, tables} =
-      Coefficients.parse(rows.(Enum.sort([118.75 | grid])), rows.(grid), "synthetic")
-
-    site_file = Application.app_dir(:orbital_link, "priv/examples/atmosphere/synthetic_site.json")
-    {:ok, site} = Site.parse(File.read!(site_file))
-
-    link = %{
-      frequency_ghz: 8.2,
-      polarization: :circular,
-      antenna_diameter_m: 1,
-      antenna_efficiency: 0.65
-    }
-
-    {:ok, profile} = Atmosphere.prepare(site, link, 1, tables)
-    profile
-  end
-
   test "fractional GHz carrier binds to an exact Hz carrier through the public workflow" do
     alias Orbital.Link.Atmosphere
-    profile = atmospheric_profile()
+    profile = Orbital.Link.PassExample.atmospheric_profile()
     {:ok, result} = Atmosphere.evaluate(profile, 30)
 
     input =
@@ -357,7 +334,7 @@ defmodule Orbital.Link.DownlinkLinkBudgetTest do
 
   test "sky-coupled pass reproduces the atmospheric point budget and loses low-elevation playback" do
     alias Orbital.Link.{Antenna, Atmosphere, PassCapacity, PassExample}
-    profile = atmospheric_profile()
+    profile = Orbital.Link.PassExample.atmospheric_profile()
     {:ok, sky} = Atmosphere.evaluate(profile, 30)
 
     point =

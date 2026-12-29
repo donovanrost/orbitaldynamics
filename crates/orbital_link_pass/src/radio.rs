@@ -229,8 +229,9 @@ impl Radio {
         let path = 20.
             * ((4. * PI).log10() + (g.range_km * 1000.).log10() + self.frequency_hz.log10()
                 - 299_792_458_f64.log10());
-        let received =
-            eirp + self.ground.pattern.gain(rx) - path - (self.line_loss_db + (-10. * plf.log10()));
+        let received = eirp + self.ground.pattern.gain(rx)
+            - path
+            - (self.line_loss_db + 0. + (-10. * plf.log10()));
         let cn0 = received - 10. * (1.380649e-23_f64.log10() + self.system_temperature_k.log10());
         if !cn0.is_finite() {
             return Err(RadioError::Arithmetic);

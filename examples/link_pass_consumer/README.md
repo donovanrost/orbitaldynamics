@@ -42,3 +42,9 @@ once. The caller assigns only the early offer, passes its ordered
 integral of the early net bit/s over its usable seconds. The smaller
 delivered volume is limited by inventory. A new contact boundary or radio
 policy requires a new solve.
+
+The example checks both grants with an independent 1 ms midpoint integral
+at the selected clock. It applies acquisition separately to each closing
+run and compares the segment count and volume. The bound allows one
+sampling interval plus the search tolerance per edge. The check reuses
+the radio and geometry, and caches complete J2 steps for the dense sweep.

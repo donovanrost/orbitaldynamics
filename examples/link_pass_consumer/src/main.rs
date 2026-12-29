@@ -25,17 +25,27 @@ fn mount(z: Vector3, roll: f64) -> Triad {
     )
 }
 
-fn geometry(t: f64) -> Result<Geometry, &'static str> {
+const ZONAL: f64 = 1.5 * 1.08262668e-3 * MU * R * R;
+
+fn initial() -> State {
     // J2000 UT1, equatorial inertial axes. Initial longitude -0.30 rad.
     let (s, c) = (era(0., 0.) - 0.30).sin_cos();
     let radius = R + 500.;
     let speed = (MU / radius).sqrt();
-    let mut state = State {
+    State {
         t: 0.,
         r: [radius * c, radius * s, 0.],
         v: [-speed * s, speed * c, 0.],
-    };
-    if !state.advance(t, 5., MU, 1.5 * 1.08262668e-3 * MU * R * R) {
+    }
+}
+
+fn geometry(t: f64) -> Result<Geometry, &'static str> {
+    // Adaptive probes can go backwards. Restart at the epoch for each one.
+    geometry_from(initial(), t)
+}
+
+fn geometry_from(mut state: State, t: f64) -> Result<Geometry, &'static str> {
+    if !state.advance(t - state.t, 5., MU, ZONAL) {
         return Err("invalid J2 state");
     }
     let spacecraft = Vector3(state.r);
@@ -56,6 +66,51 @@ fn geometry(t: f64) -> Result<Geometry, &'static str> {
             relative_tilt_deg: None,
         }),
     })
+}
+
+// Independent midpoint rectangles for these whole-second grants. Cache only
+// completed 5 s J2 steps, so each midpoint uses the same trajectory as solve.
+fn verify_offer(
+    radio: &Radio,
+    contact: Contact,
+    policy: Policy,
+    clock: Clock,
+    pass: &PassService,
+    tol: f64,
+) {
+    const DT: f64 = 0.001;
+    let mut anchor = initial();
+    let mut run = 0_u32;
+    let mut count = 0;
+    let mut bits = 0.;
+    let n = ((contact.ends_at_s - contact.starts_at_s) / DT).round() as usize;
+    for i in 0..=n {
+        let t = contact.starts_at_s + (i as f64 + 0.5) * DT;
+        let closed = i < n
+            && {
+                while anchor.t + 5. <= t {
+                    assert!(anchor.advance(5., 5., MU, ZONAL));
+                }
+                let state = State { ..anchor };
+                let g = geometry_from(state, t).unwrap();
+                matches!(radio.sample(g,policy.minimum_elevation_deg).unwrap(),Reception::Cn0DbHz(v) if v>=clock.closure_c_n0_db_hz)
+            };
+        if closed {
+            run += 1;
+        } else if run > 0 {
+            let usable = f64::from(run) * DT - policy.acquisition_s;
+            if usable > 0. {
+                count += 1;
+                bits += usable * clock.information_rate_bps;
+            }
+            run = 0;
+        }
+    }
+    assert_eq!(pass.segments.len(), count);
+    assert!(
+        (pass.supported_bits - bits).abs()
+            <= 2. * count as f64 * (tol + DT) * clock.information_rate_bps
+    );
 }
 
 fn main() {
@@ -102,19 +157,20 @@ fn main() {
     };
     let offers =
         [("early", 50., 280.), ("late", 280., 600.)].map(|(id, starts_at_s, ends_at_s)| {
-            let p = solve(
-                &radio,
-                Contact {
-                    starts_at_s,
-                    ends_at_s,
-                },
-                controls,
-                policy,
-                &clocks,
-                geometry,
-            )
-            .unwrap();
+            let contact = Contact {
+                starts_at_s,
+                ends_at_s,
+            };
+            let p = solve(&radio, contact, controls, policy, &clocks, geometry).unwrap();
             assert_eq!(p.status, Status::Supported);
+            verify_offer(
+                &radio,
+                contact,
+                policy,
+                clocks[p.clock_index],
+                &p,
+                controls.time_tolerance_s,
+            );
             println!(
                 "{id}: {} potential bits, {:?} s at {} bit/s",
                 p.supported_bits, p.segments, p.information_rate_bps
