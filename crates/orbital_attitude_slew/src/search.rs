@@ -318,3 +318,48 @@ pub fn search(
     }
     Ok(s)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mirror_routes_tie_exactly_and_first_wins() {
+        let q = increment(Z.scale(-45.));
+        let target = increment(Z.scale(45.));
+        let arc = Arc::new(q, Z.scale(90.));
+        let cones = [Cone::new("sensor", X, Some(X), 10., 180.).unwrap()];
+        let Clearance::Unsafe(block) = clearance(&[arc], &cones, false) else {
+            panic!()
+        };
+        let caps = Caps {
+            rate: 4.,
+            accel: 1.,
+        };
+        let winner = search(arc, target, block, 149., &cones, caps, Wheels::Declared)
+            .unwrap()
+            .best
+            .unwrap();
+        assert_eq!(winner.index % 2, 0);
+        let arcs = candidates(arc, target, &cones[0], block).unwrap();
+        let offset = if winner.index < 16 {
+            winner.index * 2
+        } else {
+            32 + (winner.index - 16) * 3
+        };
+        let count = winner.legs.len();
+        let mirror = &arcs[offset + count..offset + 2 * count];
+        let duration: f64 = mirror
+            .iter()
+            .map(|a| {
+                let (_, ta, tc) = times(a.degrees, caps).unwrap();
+                2. * ta + tc
+            })
+            .sum();
+        let Clearance::Clear { margins_deg, .. } = clearance(mirror, &cones, true) else {
+            panic!()
+        };
+        assert_eq!(duration.to_bits(), winner.duration_s.to_bits());
+        assert_eq!(margins_deg[0].to_bits(), winner.margin_deg.to_bits());
+    }
+}

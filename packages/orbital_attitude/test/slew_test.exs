@@ -21,6 +21,25 @@ defmodule Orbital.Attitude.SlewTest do
     assert {:blocked, _} = Arc.check([point], blocked.cones)
   end
 
+  test "unresolved endpoints allow later blockers and failed searches to take priority" do
+    {p, q, limits} = AgilityCases.scenario(nil, 150)
+    [sensor] = limits.keep_out.cones
+    edge = %{sensor | id: "edge", low: 0, high: 45 - 5.0e-11}
+    brake = %{sensor | id: "brake", reference: Q.rotate(Q.increment({0, 0, -41}), {1, 0, 0}), low: 2}
+    spin = %{p | "angular_velocity_inertial_deg_s" => [0, 0, 4]}
+    closer = %{q | "quaternion_wxyz" => Tuple.to_list(Q.increment({0, 0, 40}))}
+
+    for {from, to, rule, reason} <- [
+          {p, q, sensor, "search_exhausted"},
+          {spin, q, brake, "brake_or_ramp_violates"},
+          {spin, closer, sensor, "keep_out_inconclusive"}
+        ] do
+      set = Motion.KeepOut.new!([edge, rule], inconclusive: :refuse)
+      config = limits |> Map.delete(:agility) |> Map.put(:keep_out, set)
+      assert {:infeasible, %{"reason" => ^reason}} = Motion.transition(from, to, config)
+    end
+  end
+
   test "ordered direct, repair, refusal and provider traces before the native switch" do
     {p, q, limits} = AgilityCases.scenario(nil, 150)
     base = Map.delete(limits, :agility)

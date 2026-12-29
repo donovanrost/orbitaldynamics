@@ -61,17 +61,22 @@ pub struct Plan {
     pub obstruction: Option<Block>,
     pub search: Option<Search>,
 }
-fn margins(c: Clearance, endpoint: bool) -> Result<Vec<f64>, Error> {
+// An uncertain stage must not mask a later proven violation or failed
+// search. Across stages missing data takes precedence over a narrow margin.
+fn stage(
+    c: Clearance,
+    pending: &mut Option<Error>,
+    blocked: fn(Block) -> Error,
+) -> Result<Vec<f64>, Error> {
     match c {
-        Clearance::Clear { margins_deg, .. } => Ok(margins_deg),
-        Clearance::Unavailable { cone } => Err(Error::Unavailable { cone }),
-        Clearance::Unresolved { cone, arc } => Err(Error::Unresolved { cone, arc }),
-        Clearance::Unsafe(b) => Err(if endpoint {
-            Error::EndpointInCone(b)
-        } else {
-            Error::BrakeOrRamp(b)
-        }),
+        Clearance::Clear { margins_deg, .. } => return Ok(margins_deg),
+        Clearance::Unsafe(b) => return Err(blocked(b)),
+        Clearance::Unavailable { cone } => *pending = Some(Error::Unavailable { cone }),
+        Clearance::Unresolved { cone, arc } => {
+            pending.get_or_insert(Error::Unresolved { cone, arc });
+        }
     }
+    Ok(Vec::new())
 }
 
 /// Check immutable endpoints and rate changes before attempting a detour.
@@ -93,13 +98,15 @@ pub fn plan(
     }
     let mut t = direct(vehicle, a, b, hold)?;
     let fixed_required_s = t.required_s;
-    let mut ms = margins(
+    let mut pending = None;
+    let mut ms = stage(
         clearance(
             &[Arc::new(a.attitude, V::ZERO), Arc::new(b.attitude, V::ZERO)],
             cones,
             false,
         ),
-        true,
+        &mut pending,
+        Error::EndpointInCone,
     )?;
     let ends: Vec<_> = t
         .phases
@@ -118,7 +125,14 @@ pub fn plan(
             *x = x.min(y)
         }
     };
-    merge(&mut ms, margins(clearance(&ends, cones, false), false)?);
+    merge(
+        &mut ms,
+        stage(
+            clearance(&ends, cones, false),
+            &mut pending,
+            Error::BrakeOrRamp,
+        )?,
+    );
     let front = hold == Hold::Terminal;
     let i = if front { 1 } else { 2 };
     let acc = t.phases[i];
@@ -193,7 +207,10 @@ pub fn plan(
         obstruction = Some(block);
         stats = Some(s);
     } else {
-        merge(&mut ms, margins(result, false)?)
+        merge(&mut ms, stage(result, &mut pending, Error::BrakeOrRamp)?)
+    }
+    if let Some(reason) = pending {
+        return Err(reason);
     }
     Ok(Plan {
         transition: t,

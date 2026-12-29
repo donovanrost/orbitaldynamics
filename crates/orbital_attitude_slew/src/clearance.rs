@@ -142,6 +142,7 @@ fn extrema(a: Arc, axis: V, u: V) -> ((f64, f64), (f64, f64)) {
 }
 /// Arc-major order, then declaration order. A proven blocker overrides
 /// earlier uncertainty on direct paths. Candidates stop at any failure.
+/// Nonfinite travel or a non-unit rotation axis yields Unresolved.
 pub fn clearance(arcs: &[Arc], cones: &[Cone], candidate: bool) -> Clearance {
     if arcs.is_empty() {
         return clear(Vec::new());

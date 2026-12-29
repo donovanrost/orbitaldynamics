@@ -170,7 +170,7 @@ fn wheel_checks() {
     ));
     assert!(matches!(
         direct(&with(X.scale(0.21)), a, b, Hold::BeforeSlew),
-        Err(Error::Envelope | Error::Capacity)
+        Err(Error::Envelope)
     ));
     assert!(matches!(
         direct(
@@ -291,4 +291,70 @@ fn ground_layout() {
         plan(&vehicle, a, pose(45., 30.), Hold::BeforeSlew, &[cone()]),
         Err(Error::InsufficientTime { .. })
     ));
+}
+
+#[test]
+fn deferred_uncertainty_never_masks_a_proven_failure() {
+    let a = pose(-45., 0.);
+    let b = pose(45., 150.);
+    let spin = Endpoint {
+        rate_inertial_deg_s: Z.scale(4.),
+        ..a
+    };
+    let edge = || Cone::new("edge", X, Some(X), 0., 45. - 5e-11).unwrap();
+    let brake = Cone::new(
+        "brake",
+        X,
+        Some(pose(-41., 0.).attitude.rotate(X)),
+        2.,
+        180.,
+    )
+    .unwrap();
+    let missing = Cone::new("unknown", X, None, 0., 180.).unwrap();
+    let run = |from, to, cones: &[Cone]| plan(&vehicle(), from, to, Hold::BeforeSlew, cones);
+    assert!(matches!(
+        run(a, b, &[edge(), cone()]),
+        Err(Error::SearchExhausted { .. })
+    ));
+    assert!(matches!(
+        run(spin, b, &[edge(), brake]),
+        Err(Error::BrakeOrRamp(_))
+    ));
+    assert!(matches!(
+        run(a, b, &[missing, cone()]),
+        Err(Error::SearchExhausted { .. })
+    ));
+    // The brake moves away from the uncertain source before the search.
+    // The detour can now clear the edge, but the immutable endpoint cannot.
+    let end = pose(40., 150.);
+    assert!(run(spin, end, &[cone()]).unwrap().search.is_some());
+    assert!(matches!(
+        run(spin, end, &[edge(), cone()]),
+        Err(Error::Unresolved { cone: 0, .. })
+    ));
+}
+
+#[test]
+fn invalid_numbers_fail_closed() {
+    let a = pose(0., 0.);
+    for value in [f64::NAN, f64::INFINITY] {
+        let v = V([value, 0., 0.]);
+        assert!(direct(&vehicle(), a, pose(45., value), Hold::BeforeSlew).is_err());
+        assert!(direct(
+            &vehicle(),
+            Endpoint {
+                rate_inertial_deg_s: v,
+                ..a
+            },
+            pose(45., 150.),
+            Hold::BeforeSlew
+        )
+        .is_err());
+        assert!(Cone::new("bad", v, Some(X), 5., 180.).is_err());
+        assert!(Cone::new("bad", X, Some(Y), value, 180.).is_err());
+        assert!(matches!(
+            clearance(&[Arc::new(a.attitude, v)], &[cone()], false),
+            Clearance::Unresolved { .. }
+        ));
+    }
 }
