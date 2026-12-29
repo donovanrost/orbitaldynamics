@@ -15,6 +15,8 @@ fn leaf(term: Term, width: usize, data: &mut Vec<V>) -> NifResult<Region> {
     if tag != rows() || terms.list_length()? != width {
         return Err(rustler::Error::BadArg);
     }
+    // Inertia.new! converts validated tensor entries to floats before
+    // Allocation.transform multiplies them into every prepared row.
     let index = data.len() / width;
     for row in list(terms)? {
         data.push(v(row.decode()?));

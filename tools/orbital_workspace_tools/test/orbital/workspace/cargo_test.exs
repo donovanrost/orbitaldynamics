@@ -589,6 +589,11 @@ defmodule Orbital.Workspace.CargoTest do
 
     refute :orbital_astro in packing
 
+    agility = select.({:files, ["crates/orbital_attitude_agility/src/lib.rs"]})
+
+    assert [:cargo, :orbital_attitude, :orbital_mission_analysis, :orbital_workspace_tools] --
+             agility == []
+
     sgp4 = select.({:files, ["crates/orbital_sgp4_model/src/lib.rs"]})
     assert [:cargo, :orbital_sgp4, :orbital_dynamics, :orbital_workspace_tools] -- sgp4 == []
     refute :orbital_astro in sgp4
