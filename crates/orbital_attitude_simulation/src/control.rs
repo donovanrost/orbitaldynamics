@@ -59,6 +59,7 @@ impl Control {
         }
     }
 
+    #[inline]
     pub fn sample(
         &mut self,
         config: &Config,

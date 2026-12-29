@@ -30,6 +30,7 @@ pub struct Orbit<'a> {
 }
 pub(crate) struct Forcing<'a>(pub Option<Orbit<'a>>);
 impl Orbit<'_> {
+    #[inline]
     fn sample(&self, t: f64) -> (V, V, V, f64) {
         let i = ((t / self.step_s) as usize).min(self.tape.len() - 2);
         let a = self.tape.row(i);
@@ -48,6 +49,7 @@ impl Orbit<'_> {
     }
 }
 impl Forcing<'_> {
+    #[inline]
     pub fn torques(&self, m: &Model, t: f64, q: Q) -> Result<Torques, Error> {
         let mut out = [ZERO, ZERO, ZERO, m.bias_nm];
         let Some(orbit) = self.0 else { return Ok(out) };

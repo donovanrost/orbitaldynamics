@@ -433,3 +433,39 @@ fn exhausted_budgets_and_ambiguous_motion() {
         Error::Output
     );
 }
+
+#[test]
+fn terminal_rate_error_overflow_without_history() {
+    let wheels = [X, Y, Z].map(wheel);
+    let mut rows = [[1., 0., 0., 0., 0., 0., 0., 0., 0., 0.]; 4];
+    // Finite spatial rate, but its squared magnitude overflows. The terminal
+    // sample refreshes the error without evaluating another command.
+    rows[3][4] = 1e200;
+    let run = Run {
+        initial: Initial {
+            wheel_momentum_nms: &[0.; 3],
+            ..RUN.initial
+        },
+        mode: Mode::IdealTracking {
+            tick_s: 1.,
+            gains: Gains {
+                omega_n: 0.2,
+                zeta: 1.,
+            },
+            references: Rows::Typed(&rows),
+            settle_s: 0.,
+        },
+        diagnostics: false,
+        ..RUN
+    };
+    let plan = run
+        .prepare(&Model {
+            wheels: &wheels,
+            ..MODEL
+        })
+        .unwrap();
+    assert_eq!(
+        plan.simulate(|_, _| Ok(())).unwrap_err(),
+        Error::NumericalRange
+    );
+}

@@ -25,7 +25,8 @@ pub struct Node {
     pub spatial_rate_deg_s: V,
 }
 
-/// Plant diagnostics borrowed only for this call. Body torques are right-sided
+/// All diagnostic values are finite and borrowed wheel slices are valid only
+/// for this call. Body torques are right-sided
 /// except at the terminal sample, which retains the last hold. Disturbances
 /// are gravity gradient, drag, solar radiation pressure and bias, in order.
 #[derive(Debug)]
@@ -119,6 +120,10 @@ impl<F: FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult> Output<F> {
             {
                 return Err(Error::NumericalRange);
             }
+            // Finite spatial rate and residual rule out nonfinite body rate,
+            // momentum and impulse. Wheel momentum is clamped to finite capacity.
+            // Control validates requests, limits and reactions before publishing,
+            // checks rate error and computes the bounded angle with atan2.
             Some(Diagnostics {
                 body_rate_rad_s: w,
                 wheel_momentum_nms: &c.h,

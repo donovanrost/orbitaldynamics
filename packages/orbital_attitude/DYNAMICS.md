@@ -16,6 +16,8 @@ malformed reference quaternion returns `{:error, :invalid_input}`. Construct seg
 with the profile helpers to normalize orientations. Overflow in a wheel request now
 returns `{:error, :numerical_range}` even when diagnostics are disabled. Previously
 clipping could hide this failure when no history was requested.
+Overflow in the tracking rate-error norm now also returns
+`{:error, :numerical_range}` with diagnostics disabled.
 
 ## A spinning bus and a controlled hold
 

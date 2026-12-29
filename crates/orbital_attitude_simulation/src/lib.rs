@@ -50,7 +50,10 @@ impl From<TickError> for Error {
 }
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "attitude simulation failed: {self:?}")
+        match self {
+            Self::InvalidInput(field) => write!(f, "invalid simulation input: {field}"),
+            _ => write!(f, "attitude simulation failed: {self:?}"),
+        }
     }
 }
 impl std::error::Error for Error {}
@@ -76,6 +79,7 @@ impl<const N: usize> Rows<'_, N> {
         }
     }
     // Only used for checked grids of at most 1,000,001 rows of 10 or 11 words.
+    #[inline]
     fn row(self, index: usize) -> [f64; N] {
         match self {
             Self::Typed(x) => x[index],
