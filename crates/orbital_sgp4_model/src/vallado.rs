@@ -8,14 +8,13 @@ use super::{restart, Error, Gravity, Resonance};
 
 const PI_VAL: f64 = 3.14159265358979323846;
 
-/// The satellite record -- direct port of the C struct `elsetrec`.
+/// Coefficients from `elsetrec`. Keep the reference ASCII flags as bytes so
+/// returning the checked model does not require a second record copy.
 /// All fields default to 0/0.0.
 #[derive(Clone, Copy, Default)]
 pub struct ElsetRec {
-    pub epoch_status: Option<Error>,
-    pub operationmode: char,
-    pub init: char,
-    pub method: char,
+    pub operationmode: u8,
+    pub method: u8,
 
     // Near Earth
     pub isimp: i32,
@@ -227,13 +226,13 @@ fn dpper(
     zmol: f64,
     zmos: f64,
     inclo: f64,
-    init: char,
+    init: u8,
     ep: &mut f64,
     inclp: &mut f64,
     nodep: &mut f64,
     argpp: &mut f64,
     mp: &mut f64,
-    opsmode: char,
+    opsmode: u8,
 ) {
     /* --------------------- local variables ------------------------ */
     let twopi = 2.0 * PI_VAL;
@@ -282,7 +281,7 @@ fn dpper(
     /* --------------- calculate time varying periodics ----------- */
     zm = zmos + zns * t;
     // be sure that the initial call has time set to zero
-    if init == 'y' {
+    if init == b'y' {
         zm = zmos;
     }
     zf = zm + 2.0 * zes * f64::sin(zm);
@@ -295,7 +294,7 @@ fn dpper(
     sghs = sgh2 * f2 + sgh3 * f3 + sgh4 * sinzf;
     shs = sh2 * f2 + sh3 * f3;
     zm = zmol + znl * t;
-    if init == 'y' {
+    if init == b'y' {
         zm = zmol;
     }
     zf = zm + 2.0 * zel * f64::sin(zm);
@@ -313,7 +312,7 @@ fn dpper(
     pgh = sghs + sghl;
     ph = shs + shll;
 
-    if init == 'n' {
+    if init == b'n' {
         pe = pe - peo;
         pinc = pinc - pinco;
         pl = pl - plo;
@@ -352,7 +351,7 @@ fn dpper(
             *nodep = (*nodep) % twopi;
             //  sgp4fix for afspc written intrinsic functions
             // nodep used without a trigonometric function ahead
-            if (*nodep < 0.0) && (opsmode == 'a') {
+            if (*nodep < 0.0) && (opsmode == b'a') {
                 *nodep = *nodep + twopi;
             }
             xls = *mp + *argpp + cosip * *nodep;
@@ -362,7 +361,7 @@ fn dpper(
             *nodep = f64::atan2(alfdp, betdp);
             //  sgp4fix for afspc written intrinsic functions
             // nodep used without a trigonometric function ahead
-            if (*nodep < 0.0) && (opsmode == 'a') {
+            if (*nodep < 0.0) && (opsmode == b'a') {
                 *nodep = *nodep + twopi;
             }
             if (xnoh - *nodep).abs() > PI_VAL {
@@ -375,7 +374,7 @@ fn dpper(
             *mp = *mp + pl;
             *argpp = xls - *mp - cosip * *nodep;
         }
-    } // if init == 'n'
+    } // if init == b'n'
 }
 
 // ============================================================================
@@ -1302,7 +1301,7 @@ fn dspace(
 //                           procedure initl
 // ============================================================================
 struct InitlResult {
-    method: char,
+    method: u8,
     ao: f64,
     con41: f64,
     con42: f64,
@@ -1325,7 +1324,7 @@ fn initl(
     epoch: f64,
     inclo: f64,
     no_kozai: f64,
-    _opsmode: char,
+    _opsmode: u8,
 ) -> InitlResult {
     /* --------------------- local variables ------------------------ */
     let x2o3 = 2.0 / 3.0;
@@ -1352,7 +1351,7 @@ fn initl(
     let con41 = -con42 - cosio2 - cosio2;
     let posq = po * po;
     let rp = ao * (1.0 - ecco);
-    let method = 'n';
+    let method = b'n';
 
     let gsto = gstime(epoch + 2433281.5);
 
@@ -1379,7 +1378,7 @@ fn initl(
 // ============================================================================
 pub fn sgp4init(
     whichconst: Gravity,
-    opsmode: char,
+    opsmode: u8,
     epoch: f64,
     xbstar: f64,
     xecco: f64,
@@ -1389,7 +1388,7 @@ pub fn sgp4init(
     xno_kozai: f64,
     xnodeo: f64,
     satrec: &mut ElsetRec,
-) {
+) -> Option<Error> {
     /* --------------------- local variables ------------------------ */
     let ao: f64;
     let con42: f64;
@@ -1467,92 +1466,7 @@ pub fn sgp4init(
     // sgp4fix divisor for divide by zero check on inclination
     let temp4: f64 = 1.5e-12;
 
-    /* ----------- set all near earth variables to zero ------------ */
-    satrec.isimp = 0;
-    satrec.method = 'n';
-    satrec.aycof = 0.0;
-    satrec.con41 = 0.0;
-    satrec.cc1 = 0.0;
-    satrec.cc4 = 0.0;
-    satrec.cc5 = 0.0;
-    satrec.d2 = 0.0;
-    satrec.d3 = 0.0;
-    satrec.d4 = 0.0;
-    satrec.delmo = 0.0;
-    satrec.eta = 0.0;
-    satrec.argpdot = 0.0;
-    satrec.omgcof = 0.0;
-    satrec.sinmao = 0.0;
-    satrec.t2cof = 0.0;
-    satrec.t3cof = 0.0;
-    satrec.t4cof = 0.0;
-    satrec.t5cof = 0.0;
-    satrec.x1mth2 = 0.0;
-    satrec.x7thm1 = 0.0;
-    satrec.mdot = 0.0;
-    satrec.nodedot = 0.0;
-    satrec.xlcof = 0.0;
-    satrec.xmcof = 0.0;
-    satrec.nodecf = 0.0;
-
-    /* ----------- set all deep space variables to zero ------------ */
-    satrec.irez = 0;
-    satrec.d2201 = 0.0;
-    satrec.d2211 = 0.0;
-    satrec.d3210 = 0.0;
-    satrec.d3222 = 0.0;
-    satrec.d4410 = 0.0;
-    satrec.d4422 = 0.0;
-    satrec.d5220 = 0.0;
-    satrec.d5232 = 0.0;
-    satrec.d5421 = 0.0;
-    satrec.d5433 = 0.0;
-    satrec.dedt = 0.0;
-    satrec.del1 = 0.0;
-    satrec.del2 = 0.0;
-    satrec.del3 = 0.0;
-    satrec.didt = 0.0;
-    satrec.dmdt = 0.0;
-    satrec.dnodt = 0.0;
-    satrec.domdt = 0.0;
-    satrec.e3 = 0.0;
-    satrec.ee2 = 0.0;
-    satrec.peo = 0.0;
-    satrec.pgho = 0.0;
-    satrec.pho = 0.0;
-    satrec.pinco = 0.0;
-    satrec.plo = 0.0;
-    satrec.se2 = 0.0;
-    satrec.se3 = 0.0;
-    satrec.sgh2 = 0.0;
-    satrec.sgh3 = 0.0;
-    satrec.sgh4 = 0.0;
-    satrec.sh2 = 0.0;
-    satrec.sh3 = 0.0;
-    satrec.si2 = 0.0;
-    satrec.si3 = 0.0;
-    satrec.sl2 = 0.0;
-    satrec.sl3 = 0.0;
-    satrec.sl4 = 0.0;
-    satrec.gsto = 0.0;
-    satrec.xfact = 0.0;
-    satrec.xgh2 = 0.0;
-    satrec.xgh3 = 0.0;
-    satrec.xgh4 = 0.0;
-    satrec.xh2 = 0.0;
-    satrec.xh3 = 0.0;
-    satrec.xi2 = 0.0;
-    satrec.xi3 = 0.0;
-    satrec.xl2 = 0.0;
-    satrec.xl3 = 0.0;
-    satrec.xl4 = 0.0;
-    satrec.xlamo = 0.0;
-    satrec.zmol = 0.0;
-    satrec.zmos = 0.0;
-    satrec.atime = 0.0;
-    satrec.xli = 0.0;
-    satrec.xni = 0.0;
-
+    // The caller supplies a fresh, zeroed ElsetRec for both branches.
     /* ------------------------ earth constants ----------------------- */
     let (_, _, radiusearthkm, xke, j2, j3, j4, j3oj2) = getgravconst(whichconst);
     satrec.radiusearthkm = radiusearthkm;
@@ -1578,8 +1492,6 @@ pub fn sgp4init(
     qzms2ttemp = (120.0 - 78.0) / satrec.radiusearthkm;
     qzms2t = qzms2ttemp * qzms2ttemp * qzms2ttemp * qzms2ttemp;
     x2o3 = 2.0 / 3.0;
-
-    satrec.init = 'y';
 
     // sgp4fix remove satn as it is not needed in initl
     let il = initl(
@@ -1697,7 +1609,7 @@ pub fn sgp4init(
 
         /* --------------- deep space initialization ------------- */
         if (2.0 * PI_VAL / satrec.no_unkozai) >= 225.0 {
-            satrec.method = 'd';
+            satrec.method = b'd';
             satrec.isimp = 1;
             tc = 0.0;
             inclm = satrec.inclo;
@@ -1808,7 +1720,7 @@ pub fn sgp4init(
                 satrec.zmol,
                 satrec.zmos,
                 inclm,
-                satrec.init,
+                b'y',
                 &mut satrec.ecco,
                 &mut satrec.inclo,
                 &mut satrec.nodeo,
@@ -1918,9 +1830,7 @@ pub fn sgp4init(
     } // if omeosq >= 0 ...
 
     // Preserve the epoch diagnostic even if later offsets are usable.
-    satrec.epoch_status = sgp4(satrec, &mut Resonance::default(), 0.0, &mut r, &mut v).err();
-
-    satrec.init = 'n';
+    sgp4(satrec, &mut Resonance::default(), 0.0, &mut r, &mut v).err()
 }
 
 // ============================================================================
@@ -2049,7 +1959,7 @@ pub fn sgp4(
     nm = satrec.no_unkozai;
     em = satrec.ecco;
     inclm = satrec.inclo;
-    if satrec.method == 'd' {
+    if satrec.method == b'd' {
         tc = tsince;
         let ds = dspace(
             satrec.irez,
@@ -2137,7 +2047,7 @@ pub fn sgp4(
     mp = mm;
     sinip = sinim;
     cosip = cosim;
-    if satrec.method == 'd' {
+    if satrec.method == b'd' {
         dpper(
             satrec.e3,
             satrec.ee2,
@@ -2172,7 +2082,7 @@ pub fn sgp4(
             satrec.zmol,
             satrec.zmos,
             satrec.inclo,
-            'n',
+            b'n',
             &mut ep,
             &mut xincp,
             &mut nodep,
@@ -2191,7 +2101,7 @@ pub fn sgp4(
     } // if method = d
 
     /* -------------------- long period periodics ------------------ */
-    if satrec.method == 'd' {
+    if satrec.method == b'd' {
         sinip = f64::sin(xincp);
         cosip = f64::cos(xincp);
         aycof = -0.5 * satrec.j3oj2 * sinip;
@@ -2253,7 +2163,7 @@ pub fn sgp4(
 
         /* -------------- update for short period periodics ------------ */
         let (con41, x1mth2, x7thm1);
-        if satrec.method == 'd' {
+        if satrec.method == b'd' {
             cosisq = cosip * cosip;
             con41 = 3.0 * cosisq - 1.0;
             x1mth2 = 1.0 - cosisq;

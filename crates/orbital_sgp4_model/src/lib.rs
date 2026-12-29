@@ -95,11 +95,15 @@ pub struct Diagnostics {
 }
 
 /// Immutable coefficients shared by independent callers.
-pub struct Model(ElsetRec);
+pub struct Model {
+    record: ElsetRec,
+    epoch_status: Option<Error>,
+}
 
 impl Model {
     /// Checks input finiteness and the recovered motion and sidereal angle.
     /// A Vallado error at zero minutes remains available via [Self::epoch_status].
+    #[inline]
     pub fn new(e: &Elements, gravity: Gravity, mode: Mode) -> Result<Self, InitError> {
         let Elements {
             epoch_days,
@@ -128,10 +132,10 @@ impl Model {
         }
         let mut record = ElsetRec::default();
         let mode = match mode {
-            Mode::Afspc => 'a',
-            Mode::Improved => 'i',
+            Mode::Afspc => b'a',
+            Mode::Improved => b'i',
         };
-        vallado::sgp4init(
+        let status = vallado::sgp4init(
             gravity,
             mode,
             epoch_days,
@@ -147,21 +151,24 @@ impl Model {
         if !record.no_unkozai.is_finite() || !record.gsto.is_finite() {
             return Err(InitError::NonFiniteModel);
         }
-        Ok(Self(record))
+        Ok(Self {
+            record,
+            epoch_status: status,
+        })
     }
 
     /// Vallado error from the initialization sample. Later samples may succeed.
     pub fn epoch_status(&self) -> Option<Error> {
-        self.0.epoch_status
+        self.epoch_status
     }
 
     #[inline]
     pub fn diagnostics(&self) -> Diagnostics {
-        let r = &self.0;
+        let r = &self.record;
         Diagnostics {
             no_unkozai: r.no_unkozai,
             gsto: r.gsto,
-            deep_space: r.method == 'd',
+            deep_space: r.method == b'd',
             resonance: r.irez,
             simplified: r.isimp != 0,
         }
@@ -177,11 +184,11 @@ impl Model {
     #[inline]
     pub fn cursor(&self) -> Cursor<'_> {
         Cursor {
-            record: &self.0,
+            record: &self.record,
             state: Resonance {
-                atime: self.0.atime,
-                xli: self.0.xli,
-                xni: self.0.xni,
+                atime: self.record.atime,
+                xli: self.record.xli,
+                xni: self.record.xni,
             },
         }
     }
