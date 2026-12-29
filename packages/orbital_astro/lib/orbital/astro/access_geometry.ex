@@ -8,6 +8,9 @@ defmodule Orbital.Astro.AccessGeometry do
   alias EarthOrientation.{Timeline, Matrix}
   alias Orbital.Foundation.{CentralBody, Ellipsoid, SurfaceSite, StateVector}
 
+  @doc false
+  def synthetic_rate_rad_s, do: 7.2921150e-5
+
   defmodule Samples do
     @moduledoc "Terrestrial positions for trajectory anchors, paired with their orientation source."
     @enforce_keys [:orientation, :positions]
@@ -68,7 +71,7 @@ defmodule Orbital.Astro.AccessGeometry do
   defp orientation_assumptions(:synthetic),
     do: %{
       geometry_model: :constant_earth_rotation,
-      earth_rotation_rate_rad_s: 7.2921150e-5
+      earth_rotation_rate_rad_s: synthetic_rate_rad_s()
     }
 
   defp orientation_assumptions(source),
@@ -115,7 +118,7 @@ defmodule Orbital.Astro.AccessGeometry do
   end
 
   defp rotation(state, :synthetic) do
-    r = Matrix.rz(7.2921150e-5 * Orbital.Foundation.Epoch.to_seconds(state.epoch))
+    r = Matrix.rz(synthetic_rate_rad_s() * Orbital.Foundation.Epoch.to_seconds(state.epoch))
     {:ok, Matrix.rotate(r, state.position_km), &Matrix.rotate(Matrix.transpose(r), &1)}
   end
 
@@ -148,7 +151,7 @@ defmodule Orbital.Astro.AccessGeometry do
   defp fixed_position(state, :synthetic) do
     {:ok,
      Matrix.rotate(
-       Matrix.rz(7.2921150e-5 * Orbital.Foundation.Epoch.to_seconds(state.epoch)),
+       Matrix.rz(synthetic_rate_rad_s() * Orbital.Foundation.Epoch.to_seconds(state.epoch)),
        state.position_km
      )}
   end

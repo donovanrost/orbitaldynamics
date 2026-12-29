@@ -29,11 +29,17 @@ defmodule Orbital.Events.Access do
     model =
       case orientation do
         :synthetic ->
-          {true, 0, false, nil}
+          {true, 0, false, nil, AccessGeometry.synthetic_rate_rad_s()}
+
+        # A fixed packed header only carries UT1−UTC. Preserve an explicit
+        # continuous UT1−TAI offset, including across leap transitions.
+        %Timeline{source: %Orbital.Astro.EarthOrientation.Parameters{ut1_tai: offset}}
+        when not is_nil(offset) ->
+          nil
 
         %Timeline{packed: packed, predicted: policy}
         when is_tuple(packed) and frame in [@eme, @gcrf] and is_map_key(@scales, scale) ->
-          {frame == @eme, Map.fetch!(@scales, scale), policy == :reject, packed}
+          {frame == @eme, Map.fetch!(@scales, scale), policy == :reject, packed, nil}
 
         _ ->
           nil
@@ -59,13 +65,20 @@ defmodule Orbital.Events.Access do
 
   def location({up, origin}, site), do: {up, origin, site.minimum_elevation_deg * 1.0}
 
+  def value_tolerance_deg, do: 1.0e-9
+
   def ground({data, model}, sites, opts) do
     step = opts[:max_check_step_s]
     tol = opts[:time_tolerance_s]
     limit = opts[:max_iterations]
 
     if is_number(tol) and tol > 0 and is_integer(limit) and limit in 1..128 do
-      Native.ground(data, model, sites, {step * 1.0, tol * 1.0, limit, opts[:max_evaluations]})
+      Native.ground(
+        data,
+        model,
+        sites,
+        {step * 1.0, tol * 1.0, limit, opts[:max_evaluations], value_tolerance_deg()}
+      )
     end
   end
 

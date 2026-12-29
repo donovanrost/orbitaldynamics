@@ -40,6 +40,7 @@ fn main() {
             max_iterations: 64,
         },
         max_evaluations: 100000,
+        value_tolerance_deg: 1e-9,
     };
     let mut grid = arc.grid(controls).unwrap();
     for (id, longitude, mask) in [("target-east", 30., 10.), ("station-west", -60., 5.)] {

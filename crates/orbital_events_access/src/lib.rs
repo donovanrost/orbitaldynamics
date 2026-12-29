@@ -281,3 +281,41 @@ impl<'a> Arc<'a> {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::Site;
+
+    #[test]
+    fn elevated_site_matches_ground_ellipsoid() {
+        // Orbital.Foundation.Ellipsoid.site(wgs84(), 45.0, 30.0, 0.5)
+        let site = Site::geodetic(45., 30., 0.5, 6378.137, 1. / 298.257223563, 10.).unwrap();
+        let up = [0.6123724356957946, 0.35355339059327373, 0.7071067811865475];
+        let origin = [3912.654651205891, 2258.972216119762, 4487.701962256512];
+        assert_eq!(site.up.map(f64::to_bits), up.map(f64::to_bits));
+        assert_eq!(site.origin.map(f64::to_bits), origin.map(f64::to_bits));
+    }
+
+    #[test]
+    fn erfa_wgs84_geocentric_position() {
+        // ERFA t_gd2gc, WGS84 case (radians and metres).
+        // https://github.com/liberfa/erfa/blob/master/src/t_erfa_c.c#L4138-L4166
+        let site = Site::geodetic(
+            (-0.5_f64).to_degrees(),
+            3.1_f64.to_degrees(),
+            2.5,
+            6378.137,
+            1. / 298.257223563,
+            0.,
+        )
+        .unwrap();
+        let metres = [
+            -5_599_000.557_704_995,
+            233_011.672_234_792_03,
+            -3_040_909.470_698_336_3,
+        ];
+        for (km, expected) in site.origin.into_iter().zip(metres) {
+            assert!((km * 1000. - expected).abs() < 1e-7);
+        }
+    }
+}

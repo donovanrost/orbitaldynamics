@@ -16,8 +16,10 @@ defmodule Orbital.Events.AccessCase do
     s
   end
 
-  def arc(scale, source, count \\ 201) do
+  def arc(scale, source, count \\ 201, inclination_deg \\ 0.0) do
     start = if source == :synthetic, do: 0, else: ((61368 - 51544.5) * 86400) |> trunc()
+
+    inc = inclination_deg * :math.pi() / 180
 
     states =
       for i <- 0..(count - 1) do
@@ -26,8 +28,8 @@ defmodule Orbital.Events.AccessCase do
         s = :math.sin(a)
 
         StateVector.new!(
-          {7000 * c, 7000 * s, 0},
-          {-7.7 * s, 7.7 * c, 0},
+          {7000 * c, 7000 * s * :math.cos(inc), 7000 * s * :math.sin(inc)},
+          {-7.7 * s, 7.7 * c * :math.cos(inc), 7.7 * c * :math.sin(inc)},
           Epoch.new!(start + 60 * i, 123_456_789_123_456, scale),
           Frame.earth_inertial_j2000()
         )
@@ -48,14 +50,14 @@ defmodule Orbital.Events.AccessCase do
 
   def site(lon), do: SurfaceSite.new!("site", 0, lon, minimum_elevation_deg: 5.0)
 
-  def outputs(tr, tl) do
-    station = [ground_station: site(30), earth_orientation: tl]
-    target = [target: site(30), earth_orientation: tl]
+  def outputs(tr, tl, primary \\ site(30)) do
+    station = [ground_station: primary, earth_orientation: tl]
+    target = [target: primary, earth_orientation: tl]
 
     [
       Products.access(tr, station),
       Products.visibility(tr, target),
-      Products.access_many(tr, [site(30), site(-60), site(30)], earth_orientation: tl),
+      Products.access_many(tr, [primary, site(-60), primary], earth_orientation: tl),
       AccessWindows.detect(tr, station),
       TargetVisibility.detect(tr, target),
       AccessWindows.detect(tr, [{:boundary_refinement, :bracketed_bisection} | station]),

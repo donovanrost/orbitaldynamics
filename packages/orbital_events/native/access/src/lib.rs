@@ -2,16 +2,16 @@ use orbital_events_access::*;
 use rustler::{Binary, Encoder, Env, NewBinary, Term};
 
 type Packed<'a> = (Binary<'a>, Binary<'a>, Binary<'a>, Binary<'a>, Binary<'a>);
-type ModelInput<'a> = (bool, u8, bool, Option<Packed<'a>>);
+type ModelInput<'a> = (bool, u8, bool, Option<Packed<'a>>, Option<f64>);
 type Vector = (f64, f64, f64);
 type Location = (Vector, Vector, f64);
 fn site((up, origin, mask): Location) -> Option<Site> {
     Site::fixed(origin.into(), up.into(), mask).ok()
 }
-fn orientation((_, scale, reject, p): ModelInput<'_>) -> Option<Orientation<'_>> {
+fn orientation((_, scale, reject, p, rate): ModelInput<'_>) -> Option<Orientation<'_>> {
     let Some((header, cip, days, fixed, leaps)) = p else {
         return Some(Orientation::ConstantRotation {
-            rate_rad_s: 7.292115e-5,
+            rate_rad_s: rate?,
             angle_at_zero_rad: 0.,
         });
     };
@@ -84,7 +84,13 @@ fn ground<'a>(
     bytes: Binary<'a>,
     model: ModelInput<'a>,
     sites: Vec<Location>,
-    (step_s, tolerance_s, max_iterations, max_evaluations): (f64, f64, usize, usize),
+    (step_s, tolerance_s, max_iterations, max_evaluations, value_tolerance_deg): (
+        f64,
+        f64,
+        usize,
+        usize,
+        f64,
+    ),
 ) -> Option<Vec<Term<'a>>> {
     if sites.len() > 16 {
         return None;
@@ -99,6 +105,7 @@ fn ground<'a>(
                 max_iterations,
             },
             max_evaluations,
+            value_tolerance_deg,
         })
         .ok()?;
     sites

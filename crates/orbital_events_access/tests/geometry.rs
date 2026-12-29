@@ -30,6 +30,7 @@ fn controls(step_s: f64) -> Controls {
         step_s,
         limits: LIMITS,
         max_evaluations: 100000,
+        value_tolerance_deg: 1e-9,
     }
 }
 #[test]

@@ -236,7 +236,7 @@ defmodule Orbital.Events.Events.Products do
         end
       end,
       units: "deg",
-      value_tolerance: 1.0e-9,
+      value_tolerance: Access.value_tolerance_deg(),
       condition: :nonnegative
     )
   end

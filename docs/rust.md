@@ -492,7 +492,10 @@ The [frozen pass](../packages/orbital_events/test/access_reference_test.exs)
 distinguishes grid bisection, Chandrupatla, fraction bisection and linear
 crossing. The [differential cases](../packages/orbital_events/test/access_parity_test.exs)
 compare complete terms and binary64 anchor elevations with the scalar
-evaluators. The [worker test](../packages/orbital_events/test/access_workers_test.exs)
+evaluators for equatorial and 51.6° inclined arcs. Call counts distinguish
+native batches from scalar retries. Fixed parameters carrying a continuous
+UT1−TAI offset use the scalar evaluator because the packed fixed record
+only stores UT1−UTC. The [worker test](../packages/orbital_events/test/access_workers_test.exs)
 checks ordered completion, deterministic result and module digests, boundary
 failure and lost-result replay on two local peers. The independent ground
 RK4 replay and [Cargo example](../examples/access_windows_consumer/README.md)

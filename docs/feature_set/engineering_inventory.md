@@ -254,8 +254,8 @@ and the campaign planner now share the host ordering algorithm. See
 ## Native bindings and experiments
 
 The [workspace](../../Cargo.toml) has nine portable libraries,
-fourteen host libraries and one bench harness. Of the 25 package-local native
-roots, 23 are bindings or binding helpers. The other two are the observation
+fifteen host libraries and one bench harness. Of the 26 package-local native
+roots, 24 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.
 

@@ -1,6 +1,8 @@
 use super::*;
 #[derive(Debug, Clone, Copy)]
 pub struct Controls {
+    /// Near-zero threshold for detecting unresolved adjacent samples.
+    pub value_tolerance_deg: f64,
     pub step_s: f64,
     pub limits: Limits,
     pub max_evaluations: usize,
@@ -76,6 +78,9 @@ impl Arc<'_> {
         let stop = self.rows.last().unwrap().epoch.project();
         let step = controls.step_s;
         controls.limits.validate(128)?;
+        if !controls.value_tolerance_deg.is_finite() || controls.value_tolerance_deg < 0. {
+            return Err(Error::InvalidInput);
+        }
         let n = ((stop - start) / step).ceil() as usize;
         if !(1..=10000).contains(&n) || controls.limits.tolerance_s >= step {
             return Err(Error::InvalidInput);
@@ -134,6 +139,7 @@ impl Grid<'_> {
         let mut events = vec![];
         let mut issues = vec![];
         let limits = self.controls.limits;
+        let near_zero = self.controls.value_tolerance_deg;
         let mut cache = Vec::new();
         for (i, pair) in samples.windows(2).enumerate() {
             let [(a, ea), (b, eb)] = [pair[0], pair[1]];
@@ -144,7 +150,7 @@ impl Grid<'_> {
                     reason,
                 })
             };
-            if ga.abs() <= 1e-9 && gb.abs() <= 1e-9 {
+            if ga.abs() <= near_zero && gb.abs() <= near_zero {
                 issue(a, b, Reason::Nonisolated);
                 continue;
             }
@@ -248,7 +254,11 @@ impl Grid<'_> {
             }
             let prev = i.checked_sub(1).map(|j| samples[j].1 - site.mask);
             let next = samples.get(i + 1).map(|s| s.1 - site.mask);
-            if [prev, next].into_iter().flatten().any(|v| v.abs() <= 1e-9) {
+            if [prev, next]
+                .into_iter()
+                .flatten()
+                .any(|v| v.abs() <= near_zero)
+            {
                 continue;
             }
             events.push(Crossing {
@@ -261,6 +271,9 @@ impl Grid<'_> {
                 exact_sample: true,
             });
         }
+        // A strict crossing cannot share its cell with an exact sample hit.
+        // Sorting therefore preserves the scalar crossings-first tie order
+        // among candidates for an edge (adjacent crossings remain ordered).
         events.sort_by(|a, b| a.time_s.total_cmp(&b.time_s));
         let edge = |t| {
             let i = events.partition_point(|e| e.bracket_s[1] < t);
