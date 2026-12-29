@@ -1,0 +1,23 @@
+position_km 7000 0 0
+velocity_km_s 0 7.55 0
+target_deg 0 30 10
+station_deg 0 -60 5
+reference_look 0 1 0
+rate_deg_s 4
+accel_deg_s2 1
+settle_s 1
+cone_deg 0
+half_fov_deg 5
+dwell_s 10 8 6
+sensor_bps 10000000
+frequency_hz 2200000000
+power_w 100
+clock_sps 1000000
+acquisition_s 2
+grant_s 180
+capacity_bit 200000000
+backlog_bit 10000000
+battery_wh 100
+initial_wh 80
+floor_soc 0.5
+net_w 0 -18 -1800 -36

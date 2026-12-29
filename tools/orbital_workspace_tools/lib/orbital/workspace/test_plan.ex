@@ -273,6 +273,9 @@ defmodule Orbital.Workspace.TestPlan do
       file in ["crates/members", "tools/check_portable_targets"] ->
         units_for(units, [:cargo, @tools_name], "Cargo target inventory #{file}")
 
+      matches.("examples/mission_planning") ->
+        units_for(units, [:cargo, :orbital_dynamics | audit], "mission replay #{file}")
+
       matches.("examples/attitude_control_consumer") or matches.("examples/astro_consumer") or
         matches.("examples/attitude_simulation_consumer") or matches.("examples/gravity_consumer") or
         matches.("examples/link_pass_consumer") or

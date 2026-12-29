@@ -40,6 +40,9 @@ check_example() (
   cd "$tmp/$name"
   cp "$example/Cargo.toml.in" Cargo.toml
   cp -R "$example/src" .
+  if [ "$name" = mission_planning ]; then
+    cp -R "$example/scenarios" "$example/expected" "$example/tests" .
+  fi
   expected=$(printf '%s\n' "$name" "$@" | sort)
   if [ "$name" = attitude_simulation_consumer ]; then
     set -- orbital_attitude_simulation orbital_attitude_control orbital_attitude_wheel_plant orbital_foundation_rotation
@@ -63,6 +66,9 @@ check_example() (
   actual=$(echo "$tree" | sed 's/ (\*)$//' | sort -u | cut -d' ' -f1 | sort)
   test "$actual" = "$expected"
   "$cargo" run --locked --offline
+  if [ "$name" = mission_planning ]; then
+    "$cargo" test --locked --offline
+  fi
   if [ "$name" = attitude_agility_consumer ] && [ "${CHECK_AGILITY_THUMB:-0}" = 1 ]; then
     for cpu in cortex-m4 cortex-m7; do
       RUSTFLAGS="-Ctarget-cpu=$cpu -Clink-arg=--entry=_start" "$cargo" build \
@@ -92,3 +98,7 @@ check_example candidate_ranking_consumer orbital_optimization_ranking
 check_example data_storage_consumer orbital_data_storage_ledger orbital_data_storage_recorder
 check_example energy_consumer orbital_resources_energy
 check_example link_pass_consumer orbital_link_pass orbital_foundation_rotation orbital_j2 orbital_orientation orbital_data_storage_recorder
+check_example mission_planning orbital_events_access orbital_orientation orbital_j2 \
+  orbital_attitude_slew orbital_attitude_agility orbital_attitude_envelope orbital_foundation_rotation \
+  orbital_link_pass orbital_data_storage_recorder orbital_data_storage_ledger \
+  orbital_campaign_feasibility orbital_resources_energy orbital_optimization_ranking
