@@ -30,8 +30,11 @@ existing native kernels and the parts that stay in Elixir.
    Prefer end-to-end tasks over a new crate for each abstraction. Keep planner
    evidence, public behavior and failure handling stable.
 4. Compose the migrated domains into the [standalone acceptance case](engineering_inventory.md#standalone-acceptance).
-   Compare a resource-constrained plan with its distributed replay. Expand or
-   revise the boundaries in light of actual consumer difficulties.
+   The [downstream application](../../examples/mission_planning/README.md)
+   demonstrates a battery-driven winner change, recorder loss, safe detours
+   and partial delivery without a winner. Its [ground replay](../../packages/orbital_dynamics/test/mission_replay_test.exs)
+   matches five cases locally and on two loopback workers including retry.
+   Wider scheduling and physical multi-host measurements remain separate.
 
 Independent domain reviews, fixtures and implementations can run concurrently
 with separate worktrees and clear file ownership. Coordinate shared manifests,

@@ -22,7 +22,7 @@ After provisioning, run offline. Do not import a bench harness or copy its
 algorithm into the caller. Supply model data in documented formats with
 provenance. Do not require a BEAM program to generate private inputs.
 
-A proposed mission analysis case combines these capabilities in one program.
+The [mission planning application](../../examples/mission_planning/README.md) combines these capabilities in one program.
 
 1. Start from explicit orbit, spacecraft, station, target and environment
    inputs. Propagate a trajectory, find visibility and prepare a feasible
@@ -36,13 +36,20 @@ A proposed mission analysis case combines these capabilities in one program.
    Vary placement and retry a failed job. Keep worker identity and timing
    outside scientific results. Record any loopback-only limitation.
 
-The [existing external checks](../../tools/check_rust_consumers) exercise
-astronomy, gravity, SGP4, control, agility, stored wheel envelopes, slew planning, battery changes, recorder histories, downlink service, contention, station packing and attitude simulation. The bench
-[recorded observation](../../packages/orbital_bench/dev/observation.md)
-also exercises navigation and a shadow recommendation. Neither demonstrates
-this standalone application yet. A disconnected autonomy application would
-add timestamped estimates, validity checks and resource-limited decisions
-with separate plant truth. No operational authority is implied.
+The [external checks](../../tools/check_rust_consumers) run all five cases
+with local and pinned Git dependencies. The [ground replay](../../packages/orbital_dynamics/test/mission_replay_test.exs)
+checks the same decisions, then compares complete ground artifacts across two
+loopback workers and an explicit retry. This composes existing libraries.
+No library port, adapter extraction or new public workflow is counted.
+
+Astro retains the independent ground RK4 and synthetic frame evaluation.
+Events supplies the ground Hermite sampler. Attitude retains endpoint preparation,
+momentum and policy. Link still evaluates RF and geometry callbacks in Elixir.
+Resources assembles activity effects and Campaign validates evidence and
+combines checks with caller policy. Contacts owns future contested bookings,
+outside this single station time cap. OTP retains placement, retry and evidence.
+The [observation replay](../../packages/orbital_bench/dev/observation.md)
+separately exercises navigation and shadow decisions. Neither grants operational authority.
 
 ## How to move a calculation
 
