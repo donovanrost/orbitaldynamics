@@ -74,3 +74,30 @@ defmodule Orbital.Attitude.AgilityWorker do
     {index, results, plan}
   end
 end
+
+defmodule Orbital.Attitude.EnvelopeCases do
+  @moduledoc false
+  alias Orbital.Attitude.AgilityCases
+  alias Orbital.Attitude.Motion.{Agility, Allocation}
+
+  def model(:four, disturbance) do
+    h = AgilityCases.model(:minimax).hardware
+    axes = Enum.take(h.axes, 4)
+    caps = Tuple.duplicate(0.2, 4)
+
+    Agility.new(%{
+      h
+      | axes: axes,
+        capacity: caps,
+        motor: Tuple.duplicate(0.1, 4),
+        initial: {0.04, 0, 0, 0},
+        disturbance: disturbance,
+        allocator: Allocation.prepare(axes, caps, "minimax")
+    })
+  end
+
+  def model(law, disturbance) do
+    h = AgilityCases.model(law, 0.04).hardware
+    Agility.new(%{h | disturbance: disturbance})
+  end
+end
