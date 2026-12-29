@@ -79,12 +79,12 @@ fn scores(mut input: Term, small: bool, limbs: bool) -> NifResult<Term> {
 }
 
 #[rustler::nif]
-fn rank_small(input: Term, maximize: bool, limbs: bool) -> NifResult<Term> {
-    ranking(input, maximize, true, limbs)
+fn rank_small(input: Term, maximize: bool, limbs: bool, seed: usize) -> NifResult<Term> {
+    ranking(input, maximize, true, limbs, seed)
 }
 #[rustler::nif(schedule = "DirtyCpu")]
-fn rank_batch(input: Term, maximize: bool, limbs: bool) -> NifResult<Term> {
-    ranking(input, maximize, false, limbs)
+fn rank_batch(input: Term, maximize: bool, limbs: bool, seed: usize) -> NifResult<Term> {
+    ranking(input, maximize, false, limbs, seed)
 }
 
 fn relation(r: Relation) -> Atom {
@@ -96,7 +96,13 @@ fn relation(r: Relation) -> Atom {
     }
 }
 
-fn ranking(mut input: Term, maximize: bool, small: bool, limbs: bool) -> NifResult<Term> {
+fn ranking(
+    mut input: Term,
+    maximize: bool,
+    small: bool,
+    limbs: bool,
+    seed: usize,
+) -> NifResult<Term> {
     let env = input.get_env();
     let direction = if maximize {
         Direction::Maximize
@@ -135,7 +141,7 @@ fn ranking(mut input: Term, maximize: bool, small: bool, limbs: bool) -> NifResu
             eligible,
         });
     }
-    if rows.is_empty() {
+    if seed >= rows.len() {
         return Err(Error::BadArg);
     }
     if wide {
@@ -164,8 +170,7 @@ fn ranking(mut input: Term, maximize: bool, small: bool, limbs: bool) -> NifResu
             })
         })
         .collect::<NifResult<Vec<_>>>()?;
-    // Local.neighborhood always places the seed first.
-    let Ok(result) = rank_with(&numeric, direction, 0, profile(limbs)) else {
+    let Ok(result) = rank_with(&numeric, direction, seed, profile(limbs)) else {
         return Ok(overflow().encode(env));
     };
     let order: Vec<_> = result

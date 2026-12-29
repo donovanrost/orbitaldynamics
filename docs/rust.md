@@ -533,9 +533,11 @@ an optional winner, input-order deltas and optional directional improvement.
 
 The standalone default rounds integers to nearest with ties to even.
 `score_with` and `rank_with` also support `Conversion::Limbs64`. The
-[64-bit OTP 29.0.5 conversion](https://github.com/erlang/otp/blob/OTP-29.0.5/erts/emulator/beam/big.c#L1834-L1852)
+[64-bit OTP 29.0.5 conversion](https://github.com/erlang/otp/blob/OTP-29.0.5/erts/emulator/beam/big.c#L1924-L1944)
 rounds each unsigned limb before adding. For example, 2⁶⁵ − 2049 converts to
 2⁶⁵ there and to 2⁶⁵ − 4096 with single rounding. That can change a winner.
+[OTP 29.1](https://github.com/erlang/otp/blob/OTP-29.1/erts/emulator/beam/big.c#L2411-L2528)
+replaced the limb loop with a correctly rounded conversion.
 Each node probes both halfway boundaries and a third control at module load.
 Unknown profiles and 32-bit runtimes are unsupported. Keep workers on the
 same build and runtime, including across OTP minor upgrades.

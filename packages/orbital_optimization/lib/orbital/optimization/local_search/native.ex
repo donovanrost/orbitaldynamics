@@ -36,27 +36,27 @@ defmodule Orbital.Optimization.LocalSearch.Native do
     end
   end
 
-  def rank(rows, direction) do
+  def rank(rows, direction, seed_index) do
     limbs = profile() == :limbs64
     maximize = direction == :maximize
 
     result =
-      case rank_small(rows, maximize, limbs) do
-        :dirty -> rank_batch(rows, maximize, limbs)
+      case rank_small(rows, maximize, limbs, seed_index) do
+        :dirty -> rank_batch(rows, maximize, limbs, seed_index)
         result -> result
       end
 
     case result do
       :overflow -> raise ArithmeticError
-      {count, order} -> wide_deltas(List.to_tuple(rows), count, order, maximize)
+      {count, order} -> wide_deltas(List.to_tuple(rows), count, order, maximize, seed_index)
       result -> result
     end
   end
 
   # Arbitrary-size integers keep OTP subtraction, including conversion failures.
   # The native order already contains the winner and every tie decision.
-  defp wide_deltas(rows, count, order, maximize) do
-    {_, _, seed, eligible} = elem(rows, 0)
+  defp wide_deltas(rows, count, order, maximize, seed_index) do
+    {_, _, seed, eligible} = elem(rows, seed_index)
 
     improvement =
       if eligible and count > 0 do
@@ -76,6 +76,6 @@ defmodule Orbital.Optimization.LocalSearch.Native do
 
   defp score_small(_rows, _limbs), do: :erlang.nif_error(:not_loaded)
   defp score_batch(_rows, _limbs), do: :erlang.nif_error(:not_loaded)
-  defp rank_small(_rows, _maximize, _limbs), do: :erlang.nif_error(:not_loaded)
-  defp rank_batch(_rows, _maximize, _limbs), do: :erlang.nif_error(:not_loaded)
+  defp rank_small(_rows, _maximize, _limbs, _seed_index), do: :erlang.nif_error(:not_loaded)
+  defp rank_batch(_rows, _maximize, _limbs, _seed_index), do: :erlang.nif_error(:not_loaded)
 end

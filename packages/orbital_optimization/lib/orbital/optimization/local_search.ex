@@ -111,10 +111,8 @@ defmodule Orbital.Optimization.LocalSearch do
   end
 
   defp unconstrained_result(evaluated, neighborhood, objective, objective_direction) do
-    {alternatives, selected, _, improvement_from_seed} =
-      rank(evaluated, objective_direction, :unconstrained)
-
-    seed = hd(evaluated)
+    {alternatives, selected, seed, _, improvement_from_seed} =
+      rank(evaluated, neighborhood["seed_id"], objective_direction, :unconstrained)
 
     %{
       "model" => @model,
@@ -152,10 +150,9 @@ defmodule Orbital.Optimization.LocalSearch do
     feasibility_evaluated =
       Enum.map(evaluated, &Map.put(&1, "candidate_feasibility", module.evaluate(&1, state)))
 
-    {alternatives, selected, eligible_count, improvement_from_seed} =
-      rank(feasibility_evaluated, objective_direction, {:feasible, mode})
+    {alternatives, selected, seed, eligible_count, improvement_from_seed} =
+      rank(feasibility_evaluated, neighborhood["seed_id"], objective_direction, {:feasible, mode})
 
-    seed = hd(feasibility_evaluated)
     infeasible_count = length(alternatives) - eligible_count
 
     %{
@@ -203,14 +200,16 @@ defmodule Orbital.Optimization.LocalSearch do
     }
   end
 
-  defp rank(evaluated, direction, mode) do
+  defp rank(evaluated, seed_id, direction, mode) do
+    seed_index = Enum.find_index(evaluated, &(&1["id"] == seed_id))
+
     candidates =
       Enum.map(evaluated, fn row ->
         {row["id"], row["generation_index"], row["score"],
          mode == :unconstrained or !!eligible?(row)}
       end)
 
-    {count, order, improvement} = Native.rank(candidates, direction)
+    {count, order, improvement} = Native.rank(candidates, direction, seed_index)
     rows = List.to_tuple(evaluated)
     # result_fields receives the original ranked row, before report decoration.
     selected =
@@ -231,7 +230,7 @@ defmodule Orbital.Optimization.LocalSearch do
         |> Map.put("selection_explanation", explanation(relation, direction, mode))
       end)
 
-    {alternatives, selected, count, improvement}
+    {alternatives, selected, elem(rows, seed_index), count, improvement}
   end
 
   defp eligible?(alternative), do: get_in(alternative, ["candidate_feasibility", "eligible"])

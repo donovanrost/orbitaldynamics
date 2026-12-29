@@ -10,6 +10,7 @@ defmodule Orbital.Optimization.RankingWorkersTest do
 
     for peer <- [first, second] do
       assert :peer.call(peer, RankingWorker, :identity, []) == RankingWorker.identity()
+      assert :peer.call(peer, RankingWorker, :halfway, [], 15_000) == :ok
       assert :peer.call(peer, RankingWorker, :rounding, []) == [true, true, true]
       assert :peer.call(peer, RankingWorker, :invalid, []) == {:error, ArithmeticError}
 

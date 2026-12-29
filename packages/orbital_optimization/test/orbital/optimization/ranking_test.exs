@@ -46,16 +46,28 @@ defmodule Orbital.Optimization.RankingTest do
       fn %{"x" => x} ->
         event({:score, x})
         Map.fetch!(Map.new(Enum.zip([0, -1, 1], rows)), x)
-      end, steps: %{x: 1}, objective_direction: direction, feasibility: {__MODULE__, mask})
+      end,
+      steps: %{x: 1},
+      objective_direction: direction,
+      feasibility: {__MODULE__, mask}
+    )
   end
 
   test "two-limb conversion and the standalone example agree with the ground caller" do
     alias Orbital.Optimization.RankingWorker
+    assert RankingWorker.halfway() == :ok
     assert RankingWorker.rounding() == [true, true, true]
     report = RankingWorker.report(:maximize)
     assert Enum.map(report["alternatives"], & &1["generation_index"]) == [1, 0, 2]
     assert report["improvement_from_seed"] === 0.0
     assert report["improved"] == false
+  end
+
+  test "the binding compares with the supplied seed position for either integer domain" do
+    for x <- [1, Integer.pow(2, 140)] do
+      assert {2, [{0, :selected, ^x}, {1, :worse, 0}], ^x} =
+               LocalSearch.Native.rank([{"best", 1, x, true}, {"seed", 0, 0, true}], :maximize, 1)
+    end
   end
 
   test "named reduction starts at integer zero and rounds only on reaching a float" do

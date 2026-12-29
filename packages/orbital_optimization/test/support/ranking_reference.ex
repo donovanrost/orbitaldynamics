@@ -10,10 +10,11 @@ defmodule Orbital.Optimization.RankingReference do
           |> Enum.sort_by(&elem(&1, 0))
           |> Enum.reduce(0, fn {_, v}, acc -> acc + v end)
 
-        eligible = get_in(row, ["candidate_feasibility", "eligible"])
+        eligible = Map.get(row, "candidate_feasibility", %{"eligible" => true})["eligible"]
         {row["generation_index"], row["id"], score, eligible}
       end)
 
+    constrained = Map.has_key?(hd(alternatives), "candidate_feasibility")
     {eligible, rejected} = Enum.split_with(rows, &elem(&1, 3))
 
     ranked =
@@ -39,6 +40,9 @@ defmodule Orbital.Optimization.RankingReference do
           cond do
             !ok ->
               "ineligible_test_feasibility"
+
+            not constrained and id == elem(selected, 1) ->
+              "selected_best_score_then_generation_order_then_id"
 
             id == elem(selected, 1) ->
               "selected_best_feasible_score_then_generation_order_then_id"
