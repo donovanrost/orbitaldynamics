@@ -25,7 +25,7 @@ fn main() -> Result<(), Error> {
         mu_km3_s2: 398600.4418,
         radius_km: 6378.1363,
     };
-    let attitude = Quaternion([1., 0., 0., 0.]);
+    let attitude = Quaternion([0.5; 4]);
     let rate = Vector3::ZERO;
     let mut run = Run {
         epoch_s: 0.,
@@ -49,6 +49,9 @@ fn main() -> Result<(), Error> {
         Ok(())
     })?;
     assert_eq!(hold.body_rate_rad_s, rate);
+
+    // Start the principal-axis maneuvers aligned with the reference frame.
+    run.initial.attitude = Quaternion([1., 0., 0., 0.]);
 
     // Bias about X gives constant angular acceleration 0.01 / 2 rad/s².
     let biased = Model {
@@ -177,6 +180,9 @@ fn check_hold(model: &Model, attitude: Quaternion, rate: Vector3) -> Result<(), 
     plant.advance(&Array, torques, 1., 4, f64::sqrt, |_, actual, _| {
         assert_eq!(actual, reaction)
     });
-    assert_eq!((plant.q, plant.rate), (attitude, rate));
+    assert_eq!(
+        (plant.q, plant.rate),
+        (estimate.attitude, estimate.body_rate)
+    );
     Ok(())
 }

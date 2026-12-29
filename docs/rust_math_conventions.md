@@ -386,7 +386,9 @@ and a shared working directory, median reference and candidate times in
 ns/sample were 49.53 and 42.80 for the tie, 94.40 and 84.37 for acquisition,
 and 24.61 and 23.66 for reversal. Every ratio was within 1.05. Reference
 CV was 0.41%, 2.68% and 8.93% respectively. Six reversal processes clustered
-near 24.5 ns and four near 29.1 ns. **Acquisition and reversal remain
+near 24.5 ns and four near 29.1 ns. All ten candidate processes were faster
+than both reference groups. The two earlier series are retained separately
+for the version with out-of-line preparation. **Acquisition and reversal remain
 inconclusive** under the 2.5% rule. Retain the reference until resolved.
 
 The two probes used 10,978 and 23,170 bytes of text. The generated replay
