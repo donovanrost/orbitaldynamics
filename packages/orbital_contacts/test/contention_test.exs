@@ -177,4 +177,34 @@ defmodule Orbital.Contacts.ContentionTest do
            |> Enum.filter(&String.starts_with?(&1, "station:extra:")) ==
              for(i <- 1..35, do: "station:extra:contention:#{i}")
   end
+
+  test "opposite zero signs represent one instant, independent of map enumeration" do
+    peaks =
+      for {left, right} <- [{-0.0, 0.0}, {0.0, -0.0}] do
+        rows = [
+          row("bridge", "s", -2, 2),
+          row("left", "s", -1, left),
+          row("right", "s", right, 1)
+        ]
+
+        [group] = ContactContention.report(rows)["conflict_groups"]
+        old = Frozen.TimingMetrics.build(rows)
+        assert group["max_concurrent_contacts"] == 2
+        assert group["overlap_contact_pair_count"] == 2
+        assert Map.take(group, @metrics) == Map.put(old, "max_concurrent_contacts", 2)
+        old["max_concurrent_contacts"]
+      end
+
+    assert Enum.sort(peaks) == [2, 3]
+  end
+
+  test "boundary rejects an incomplete candidate and an unsupported rule" do
+    assert_raise ArgumentError, fn -> ContactContention.Native.resolve([], "unknown", []) end
+
+    assert_raise ArgumentError, fn ->
+      ContactContention.Native.group([
+        {:text, {0.0, 1.0, "", "", "", "s", "", "", "", "downlink"}}
+      ])
+    end
+  end
 end

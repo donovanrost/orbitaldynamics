@@ -48,16 +48,33 @@ end
 
 defmodule Orbital.Contacts.CapacityWorker do
   @moduledoc false
-  alias Orbital.Contacts.ContactPlanning.ContactAllocation
+  alias Orbital.Contacts.ContactPlanning.{ContactAllocation, ContactContention}
   alias ContactAllocation.CapacityPacking
 
   def identity do
     modules =
-      for module <- [ContactAllocation, CapacityPacking, CapacityPacking.Native],
+      for module <- [
+            ContactAllocation,
+            CapacityPacking,
+            CapacityPacking.Native,
+            ContactContention,
+            ContactContention.Native
+          ],
           do: module.module_info(:md5)
 
     native = :orbital_contacts |> :code.priv_dir() |> Path.join("capacity.so") |> File.read!()
-    {modules, :erlang.md5(native)}
+
+    contention =
+      :orbital_contacts |> :code.priv_dir() |> Path.join("contention.so") |> File.read!()
+
+    {modules, :erlang.md5(native), :erlang.md5(contention)}
+  end
+
+  def invalid_contention do
+    key = {0.0, 1.0, "", "", "", "s", "", "", "", "downlink"}
+    ContactContention.Native.group([{:text, key}])
+  rescue
+    e in ArgumentError -> {:error, e.__struct__, Exception.message(e)}
   end
 
   def invalid do

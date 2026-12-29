@@ -51,8 +51,6 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
   alias Orbital.Governance.Policy.Approval
   alias Orbital.Contacts.ContactIdentity
   alias Orbital.Contacts.ContactNormalization
-  alias Orbital.Contacts.ContactIdentity
-  alias Orbital.Contacts.ContactNormalization
 
   alias Orbital.Contacts.ContactPlanning.ContactContention.{
     ApprovalRequirements,
@@ -61,7 +59,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
     PriorityOverrides,
     ResolutionSummary,
     StationCalendarContext,
-    TimingMetrics
+    Native
   }
 
   @doc """
@@ -316,7 +314,7 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
 
     recommendations =
       groups
-      |> Enum.map(&contact_contention_recommendation(&1, contacts, policy))
+      |> recommendations(contacts, policy)
       |> Enum.map(
         &Approval.apply(
           &1,
@@ -493,187 +491,162 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
     |> Enum.map(&Atom.to_string/1)
   end
 
+  defp contact_contention_groups([]), do: []
+
   defp contact_contention_groups(contacts) do
-    station_groups =
-      contacts
-      |> Enum.filter(&contact_candidate?/1)
-      |> Enum.group_by(& &1["ground_station_id"])
-      |> Enum.flat_map(fn {ground_station_id, station_contacts} ->
-        station_contacts
-        |> Enum.sort_by(&canonical_contact_sort_key/1)
-        |> station_contention_groups(ground_station_id)
-      end)
+    rows = List.to_tuple(contacts)
 
-    spacecraft_groups =
-      contacts
-      |> Enum.filter(&spacecraft_contact_candidate?/1)
-      |> Enum.group_by(&contact_spacecraft_id/1)
-      |> Enum.flat_map(fn {spacecraft_id, spacecraft_contacts} ->
-        spacecraft_contacts
-        |> Enum.sort_by(&canonical_contact_sort_key/1)
-        |> spacecraft_contention_groups(spacecraft_id)
-      end)
-
-    (station_groups ++ spacecraft_groups)
+    contacts
+    |> Enum.map(fn row ->
+      {station_kind(row["ground_station_id"]), ContactIdentity.sort_key(row)}
+    end)
+    |> Native.group()
+    |> Enum.map(fn {scope, index, members, duplicates, start, stop, metrics} ->
+      group = Enum.map(members, &elem(rows, &1))
+      ids = Enum.map(duplicates, &contact_id(elem(rows, &1)))
+      contention_group(resource(scope, hd(group), group, index), group, ids, start, stop, metrics)
+    end)
     |> Enum.sort_by(
-      &{
-        &1["resource_scope"],
-        &1["ground_station_id"],
-        &1["spacecraft_id"] || "",
-        &1["starts_at_s"],
-        &1["id"]
-      }
+      &{&1["resource_scope"], &1["ground_station_id"], &1["spacecraft_id"] || "",
+       &1["starts_at_s"], &1["id"]}
     )
   end
 
-  defp station_contention_groups(contacts, ground_station_id) do
-    contacts
-    |> interval_contention_groups()
-    |> Enum.with_index(1)
-    |> Enum.map(fn {group, index} ->
-      station_contention_group(ground_station_id, group.contacts, index)
-    end)
-  end
+  defp station_kind(id) when is_integer(id), do: :integer
+  defp station_kind(id) when is_boolean(id), do: :boolean
+  defp station_kind(_), do: :text
 
-  defp spacecraft_contention_groups(contacts, spacecraft_id) do
-    contacts
-    |> interval_contention_groups()
-    |> Enum.reject(&(length(group_ground_station_ids(&1.contacts)) <= 1))
-    |> Enum.with_index(1)
-    |> Enum.map(fn {group, index} ->
-      spacecraft_contention_group(spacecraft_id, group.contacts, index)
-    end)
-  end
-
-  defp interval_contention_groups(contacts) do
-    contacts
-    |> Enum.reduce([], &add_contact_to_contention_groups/2)
-    |> Enum.reverse()
-    |> Enum.filter(&(length(&1.contacts) > 1))
-  end
-
-  defp add_contact_to_contention_groups(contact, []) do
-    [%{latest_end_s: contact["ends_at_s"], contacts: [contact]}]
-  end
-
-  defp add_contact_to_contention_groups(contact, [current | rest]) do
-    if intervals_overlap?(contact["starts_at_s"], contact["ends_at_s"], current.latest_end_s) do
-      [
-        %{
-          current
-          | latest_end_s: max(current.latest_end_s, contact["ends_at_s"]),
-            contacts: [contact | current.contacts]
-        }
-        | rest
-      ]
-    else
-      [%{latest_end_s: contact["ends_at_s"], contacts: [contact]}, current | rest]
-    end
-  end
-
-  defp intervals_overlap?(starts_at_s, ends_at_s, latest_end_s) do
-    is_number(starts_at_s) and is_number(ends_at_s) and is_number(latest_end_s) and
-      starts_at_s < latest_end_s
-  end
-
-  defp station_contention_group(ground_station_id, contacts, index) do
-    contacts = Enum.sort_by(contacts, &canonical_contact_sort_key/1)
-    duplicate_contact_ids = duplicate_contact_ids(contacts)
+  defp resource(:station, first, contacts, index) do
+    station = first["ground_station_id"]
 
     %{
-      "id" =>
-        ["station", ground_station_id, "contention", index]
-        |> Enum.map(&Encoding.identity_text/1)
-        |> Enum.join(":"),
+      "id" => "station:#{station}:contention:#{index}",
       "resource_scope" => "ground_station",
-      "ground_station_id" => ground_station_id,
-      "ground_station_ids" => [ground_station_id],
-      "contact_count" => length(contacts),
-      "starts_at_s" => contacts |> Enum.map(& &1["starts_at_s"]) |> Enum.min(),
-      "ends_at_s" => contacts |> Enum.map(& &1["ends_at_s"]) |> Enum.max(),
-      "direction" => group_direction(contacts),
-      "directions" => group_directions(contacts),
-      "required_operator_action" => "review_contact_contention",
-      "approval_status" => "operator_review_required",
-      "operator_action_reason" => "same_station_overlapping_contact_windows",
-      "contact_ids" => Enum.map(contacts, &contact_id/1),
+      "ground_station_id" => station,
+      "ground_station_ids" => [station],
       "spacecraft_ids" => group_spacecraft_ids(contacts),
-      "duplicate_contact_ids" => duplicate_contact_ids,
-      "duplicate_contact_id_count" => length(duplicate_contact_ids),
-      "duplicate_contact_candidate_count" =>
-        duplicate_contact_candidate_count(contacts, duplicate_contact_ids),
-      "source_contact_candidates" => contacts,
-      "source_window_ids" =>
-        contacts
-        |> group_stable_ids("source_window_id"),
-      "scenario_ids" => group_stable_ids(contacts, "scenario_id")
+      "operator_action_reason" => "same_station_overlapping_contact_windows"
     }
-    |> Map.merge(contention_timing_metrics(contacts))
-    |> Map.merge(contact_feedback_context(contacts))
-    |> Map.merge(StationCalendarContext.build(contacts))
-    |> Encoding.compact_map()
   end
 
-  defp spacecraft_contention_group(spacecraft_id, contacts, index) do
-    contacts = Enum.sort_by(contacts, &canonical_contact_sort_key/1)
-    duplicate_contact_ids = duplicate_contact_ids(contacts)
-    ground_station_ids = group_ground_station_ids(contacts)
+  defp resource(:spacecraft, first, contacts, index) do
+    spacecraft = contact_spacecraft_id(first)
+    stations = group_ground_station_ids(contacts)
 
     %{
-      "id" =>
-        ["spacecraft", spacecraft_id, "contention", index]
-        |> Enum.map(&Encoding.identity_text/1)
-        |> Enum.join(":"),
+      "id" => "spacecraft:#{spacecraft}:contention:#{index}",
       "resource_scope" => "spacecraft",
-      "ground_station_id" => group_ground_station_id(ground_station_ids),
-      "ground_station_ids" => ground_station_ids,
-      "spacecraft_id" => spacecraft_id,
-      "spacecraft_ids" => [spacecraft_id],
+      "ground_station_id" => group_ground_station_id(stations),
+      "ground_station_ids" => stations,
+      "spacecraft_id" => spacecraft,
+      "spacecraft_ids" => [spacecraft],
+      "operator_action_reason" => "same_spacecraft_overlapping_contact_windows"
+    }
+  end
+
+  defp contention_group(
+         resource,
+         contacts,
+         duplicates,
+         start,
+         stop,
+         {window, total, overlap, peak, pairs}
+       ) do
+    %{
       "contact_count" => length(contacts),
-      "starts_at_s" => contacts |> Enum.map(& &1["starts_at_s"]) |> Enum.min(),
-      "ends_at_s" => contacts |> Enum.map(& &1["ends_at_s"]) |> Enum.max(),
+      "starts_at_s" => start,
+      "ends_at_s" => stop,
+      "contention_window_s" => window,
+      "total_contact_duration_s" => total,
+      "overlap_duration_s" => overlap,
+      "max_concurrent_contacts" => peak,
+      "overlap_contact_pair_count" => pairs,
       "direction" => group_direction(contacts),
       "directions" => group_directions(contacts),
       "required_operator_action" => "review_contact_contention",
       "approval_status" => "operator_review_required",
-      "operator_action_reason" => "same_spacecraft_overlapping_contact_windows",
       "contact_ids" => Enum.map(contacts, &contact_id/1),
-      "duplicate_contact_ids" => duplicate_contact_ids,
-      "duplicate_contact_id_count" => length(duplicate_contact_ids),
+      "duplicate_contact_ids" => duplicates,
+      "duplicate_contact_id_count" => length(duplicates),
       "duplicate_contact_candidate_count" =>
-        duplicate_contact_candidate_count(contacts, duplicate_contact_ids),
+        duplicate_contact_candidate_count(contacts, duplicates),
       "source_contact_candidates" => contacts,
-      "source_window_ids" =>
-        contacts
-        |> group_stable_ids("source_window_id"),
+      "source_window_ids" => group_stable_ids(contacts, "source_window_id"),
       "scenario_ids" => group_stable_ids(contacts, "scenario_id")
     }
-    |> Map.merge(contention_timing_metrics(contacts))
+    |> Map.merge(resource)
     |> Map.merge(contact_feedback_context(contacts))
     |> Map.merge(StationCalendarContext.build(contacts))
     |> Encoding.compact_map()
   end
 
-  defp contact_contention_recommendation(group, contacts, policy) do
-    group = Encoding.stringify_keys(group)
+  defp recommendations([], _, _), do: []
 
-    contacts =
-      group
-      |> recommendation_contacts(contacts)
-      |> Enum.sort_by(&contention_resolution_sort_key(&1, policy))
+  defp recommendations(groups, contacts, policy) do
+    rule = policy["selection_rule"]
+    ties = policy["tie_breakers"]
+    candidates = Enum.map(groups, &recommendation_contacts(&1, contacts))
+    prepared = Enum.map(candidates, &prepare_candidates(&1, policy, rule, ties))
+    decisions = Native.resolve(prepared, rule, ties)
 
-    duplicate_contact_ids = duplicate_contact_ids(contacts)
+    Enum.zip_with([groups, candidates, decisions], fn [group, rows, {winner, rest, duplicates}] ->
+      source = List.to_tuple(rows)
+      ordered = Enum.map(rest, &elem(source, &1))
 
-    if duplicate_contact_ids == [] do
-      deterministic_contact_contention_recommendation(group, contacts, policy)
-    else
-      ambiguous_contact_contention_recommendation(group, contacts, duplicate_contact_ids, policy)
+      if duplicates == [] do
+        selected = if winner != nil, do: elem(source, winner)
+        deterministic_contact_contention_recommendation(group, selected, ordered, policy)
+      else
+        ids = Enum.map(duplicates, &contact_id(elem(source, &1)))
+        ambiguous_contact_contention_recommendation(group, ordered, ids, policy)
+      end
+    end)
+  end
+
+  defp prepare_candidates(rows, policy, rule, ties) do
+    ranks = primary_start_ranks(rows, rule)
+
+    priority? =
+      rule in ["highest_priority_highest_score", "highest_priority_earliest_start"] or
+        "priority" in ties
+
+    Enum.map(rows, fn row ->
+      key = ContactIdentity.sort_key(row)
+      if elem(key, 2) == "", do: contact_id(row)
+      rank = if ranks, do: Map.fetch!(ranks, row["starts_at_s"])
+      priority = if priority?, do: contact_priority(row, policy)
+
+      {key, rank, numeric_or_zero(row["score"]), priority || 0.0,
+       tie_priority(row, policy, ties, "policy_contact_priority"),
+       tie_priority(row, policy, ties, "command_contact_priority"),
+       tie_priority(row, policy, ties, "station_reservation_priority")}
+    end)
+  end
+
+  defp tie_priority(row, policy, ties, field) do
+    if field in ties, do: numeric_or_zero(priority_field_value(row, policy, field)), else: 0.0
+  end
+
+  # Supplied reports may compare heterogeneous raw starts in Erlang term
+  # order. Only the primary start uses this order. Numeric ties stay numeric.
+  defp primary_start_ranks(rows, rule)
+       when rule in ["earliest_start_highest_score", "highest_priority_earliest_start"] do
+    unless Enum.all?(rows, &is_float(&1["starts_at_s"])) do
+      rows
+      |> Enum.map(& &1["starts_at_s"])
+      |> Enum.sort()
+      |> Enum.reduce({%{}, nil, -1.0}, fn time, {ranks, previous, rank} ->
+        rank = if rank >= 0 and time == previous, do: rank, else: rank + 1.0
+        {Map.put(ranks, time, rank), time, rank}
+      end)
+      |> elem(0)
     end
   end
 
-  defp deterministic_contact_contention_recommendation(group, contacts, policy) do
-    selected = List.first(contacts)
-    deferred = Enum.drop(contacts, 1)
+  defp primary_start_ranks(_, _), do: nil
+
+  defp deterministic_contact_contention_recommendation(group, selected, deferred, policy) do
+    contacts = if selected, do: [selected | deferred], else: deferred
 
     %{
       "group_id" => group["id"],
@@ -827,61 +800,12 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
     |> Enum.sum()
   end
 
-  defp duplicate_contact_ids(contacts) do
-    contacts
-    |> Enum.group_by(&contact_id/1)
-    |> Enum.filter(fn {_contact_id, grouped_contacts} -> length(grouped_contacts) > 1 end)
-    |> Enum.map(fn {contact_id, _grouped_contacts} -> contact_id end)
-    |> Enum.sort()
-  end
-
   defp duplicate_contact_candidate_count(contacts, duplicate_contact_ids) do
     Enum.count(contacts, &(contact_id(&1) in duplicate_contact_ids))
   end
 
-  defp contention_timing_metrics(contacts), do: TimingMetrics.build(contacts)
-
   defp contact_feedback_context(contacts) do
     FeedbackContext.build(contacts, &contact_id/1)
-  end
-
-  defp contention_resolution_sort_key(
-         contact,
-         %{
-           "selection_rule" => "earliest_start_highest_score"
-         } = policy
-       ) do
-    [contact["starts_at_s"], -numeric_or_zero(contact["score"])] ++
-      tie_breaker_sort_key(contact, policy) ++ [canonical_contact_sort_key(contact)]
-  end
-
-  defp contention_resolution_sort_key(
-         contact,
-         %{
-           "selection_rule" => "highest_priority_highest_score"
-         } = policy
-       ) do
-    [-numeric_or_zero(contact_priority(contact, policy)), -numeric_or_zero(contact["score"])] ++
-      tie_breaker_sort_key(contact, policy) ++ [canonical_contact_sort_key(contact)]
-  end
-
-  defp contention_resolution_sort_key(
-         contact,
-         %{
-           "selection_rule" => "highest_priority_earliest_start"
-         } = policy
-       ) do
-    [
-      -numeric_or_zero(contact_priority(contact, policy)),
-      contact["starts_at_s"],
-      -numeric_or_zero(contact["score"])
-    ] ++
-      tie_breaker_sort_key(contact, policy) ++ [canonical_contact_sort_key(contact)]
-  end
-
-  defp contention_resolution_sort_key(contact, policy) do
-    [-numeric_or_zero(contact["score"])] ++
-      tie_breaker_sort_key(contact, policy) ++ [canonical_contact_sort_key(contact)]
   end
 
   defp resolution_policy(opts) do
@@ -1048,33 +972,6 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
 
   defp default_tie_breakers, do: ["starts_at_s", "id"]
 
-  defp tie_breaker_sort_key(contact, policy) do
-    policy
-    |> Map.get("tie_breakers", default_tie_breakers())
-    |> Enum.map(&tie_breaker_value(contact, policy, &1))
-  end
-
-  defp tie_breaker_value(contact, _policy, "starts_at_s"),
-    do: numeric_or_zero(contact["starts_at_s"])
-
-  defp tie_breaker_value(contact, _policy, "ends_at_s"), do: numeric_or_zero(contact["ends_at_s"])
-  defp tie_breaker_value(contact, _policy, "score"), do: -numeric_or_zero(contact["score"])
-
-  defp tie_breaker_value(contact, policy, "priority"),
-    do: -numeric_or_zero(contact_priority(contact, policy))
-
-  defp tie_breaker_value(contact, policy, "policy_contact_priority"),
-    do: -numeric_or_zero(priority_field_value(contact, policy, "policy_contact_priority"))
-
-  defp tie_breaker_value(contact, _policy, "command_contact_priority"),
-    do: -numeric_or_zero(priority_field_value(contact, "command_contact_priority"))
-
-  defp tie_breaker_value(contact, _policy, "station_reservation_priority"),
-    do: -numeric_or_zero(priority_field_value(contact, "station_reservation_priority"))
-
-  defp tie_breaker_value(contact, _policy, "id"), do: contact_id(contact)
-  defp tie_breaker_value(contact, _policy, "contact_id"), do: contact_id(contact)
-
   defp priority_fields(%{"priority_fields" => fields}) when is_list(fields) do
     fields
     |> Enum.map(&Encoding.identity_text/1)
@@ -1193,10 +1090,6 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
       is_number(Map.get(contact, "ends_at_s"))
   end
 
-  defp spacecraft_contact_candidate?(contact) do
-    contact_candidate?(contact) and not is_nil(contact_spacecraft_id(contact))
-  end
-
   defp contact_like_input?(contact) do
     Map.get(contact, "invalid_contact_shape") == true or
       Map.get(contact, "type") in @contact_types or
@@ -1277,8 +1170,6 @@ defmodule Orbital.Contacts.ContactPlanning.ContactContention do
         contact,
         ContactIdentity.stable_identity_fields(:contention)
       )
-
-  defp canonical_contact_sort_key(contact), do: ContactIdentity.sort_key(contact)
 
   defp numeric_or_zero(value), do: Encoding.numeric_or_nil(value) || 0.0
 
