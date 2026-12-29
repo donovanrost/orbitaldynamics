@@ -15,5 +15,8 @@ and resonant mean elements and checks TEME states against published values.
 The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
 packs two groups with caller-supplied priorities and fractional demand.
 
+The [recorder example](../examples/data_storage_consumer/src/main.rs)
+checks constant-rate intervals, saturation and atomic changes in decimal MB.
+
 Portable libraries use `no_std` and compile for Thumb. Host libraries use the
 ground math profile. The observation harness stays with the bench package.

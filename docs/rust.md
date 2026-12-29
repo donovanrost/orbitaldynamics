@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains seven portable libraries, seven host libraries and a bench
+contains eight portable libraries, seven host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -32,6 +32,7 @@ For the optional release links on the pinned toolchain, run
 rustup target add thumbv7em-none-eabihf
 tools/check_portable_targets
 tools/check_control_target
+packages/orbital_data_storage/dev/check_recorder_target
 ```
 
 The first helper checks all portable libraries and the harness library.
@@ -157,6 +158,13 @@ The host simulator requires no Erlang installation.
   intervals, solver exhaustion, numerical failure or a full sink. The returned
   final body rate is in rad/s. See the [plant equations and limits](../packages/orbital_attitude/DYNAMICS.md).
 
+For [recorder histories](../examples/data_storage_consumer/src/main.rs), add
+`orbital_data_storage_recorder = { git = "<repository URL>", rev = "<commit>" }`.
+Pass chronological constant-rate intervals and an output slice to `intervals`.
+For an activity trace, start `RecorderMb` in decimal MB and pass production and
+offered service in bits to `advance`. The caller selects required playback in
+place of contact service whenever it owns the read port.
+
 For [SGP4](../examples/sgp4_consumer/src/main.rs), add
 `orbital_sgp4_model = { git = "<repository URL>", rev = "<commit>" }`
 under `[dependencies]`. After provisioning, run `cargo run --locked --offline`.
@@ -184,10 +192,11 @@ Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all seven
+using the Git CLI. Both modes check each locked offline tree and run all eight
 examples. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
 uses only the contact capacity library. The [agility example](../examples/attitude_agility_consumer/src/main.rs)
-resolves agility and rotation. The SGP4 example resolves only the model. The controller
+resolves agility and rotation. The recorder example resolves only the recorder.
+The SGP4 example resolves only the model. The controller
 example resolves only the controller. The host
 example resolves only its three astronomy libraries. The gravity example
 resolves only the gravity library. The simulation example resolves the simulator,
@@ -196,7 +205,7 @@ Erlang, Rustler, a registry cache or a remote push.
 
 ## Crate inventory
 
-The first fourteen rows link to reusable library entry points under `crates/`.
+The first fifteen rows link to reusable library entry points under `crates/`.
 All other directories are relative to `packages/orbital_<owner>/native/` except
 `dev/` paths, relative to the package. Local dependencies use short names.
 Rust versions are declared minima. A dash means none declared.
@@ -208,6 +217,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | foundation | [orbital_foundation_rotation](../crates/orbital_foundation_rotation/src/lib.rs) | Portable | 1.91 | default | — |
 | foundation | [orbital_foundation_estimate_tag](../crates/orbital_foundation_estimate_tag/src/lib.rs) | Portable | 1.91 | default | — |
 | resources | [orbital_resources_shadow_observation](../crates/orbital_resources_shadow_observation/src/lib.rs) | Portable | 1.91 | default (test opt-level 2) | foundation/estimate_tag |
+| data_storage | [orbital_data_storage_recorder](../crates/orbital_data_storage_recorder/src/lib.rs) | Portable | 1.91 | default | — |
 | estimation | [orbital_estimation_navigation](../crates/orbital_estimation_navigation/src/lib.rs) | Portable | 1.91 | default | foundation/estimate_tag |
 | attitude | [orbital_attitude_agility](../crates/orbital_attitude_agility/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
 | attitude | [orbital_attitude_wheel_plant](../crates/orbital_attitude_wheel_plant/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
@@ -233,6 +243,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | contacts | capacity | Mix | 1.91 | default | contacts_capacity |
 | contacts | network | Mix | 1.91 | default | — |
 | coverage | coverage | Optional | 1.91 | default | astro/trajectory |
+| data_storage | recorder | Mix | 1.91 | thin | data_storage_recorder |
 | events | crosslink | Mix | 1.91 | default | — |
 | link | dev/wave_optics | Dev experiment | 1.91 | default (test opt-level 2) | — |
 | link | optical | Mix | 1.91 | default | — |
@@ -290,6 +301,8 @@ The station packing library and its [shared cases](../packages/orbital_contacts/
 select Cargo and Contacts through the capacity adapter. Adapter source edits
 select Contacts. Its separate network solver has no dependency on the library.
 
+A recorder edit or its shared flow table selects Cargo, the data storage adapter
+and downstream packages including mission analysis and resources.
 An SGP4 model edit selects Cargo and the owning Mix package through its
 adapter. Adapter source edits stay on the Mix side. Changes to either
 adapter notice also select Cargo because the consumer check compares both
@@ -321,7 +334,7 @@ and local fixtures and require a correctly rounded host square root.
 The [observation experiment](../packages/orbital_bench/dev/observation.md) belongs
 in dev-only bench. Its existing Mix closure reaches attitude, estimation and
 foundation directly and resources through studies. Estimation study cannot
-reach attitude. All six portable paths end in lower packages.
+reach attitude. The recorder has no dependencies. Portable paths stay within the reviewed layers.
 The host recorder and controller tests use the four-wheel plant. Its fixed arrays and
 caller-supplied square root require no allocator. Plant edits select the full
 portable tests and both attitude and bench through the entry points. The no_std
@@ -400,6 +413,7 @@ on a third-party crate needs separate approval for workspace admission.
 | astro / ocean_loading | Site displacement solver reusing epoch sums | Defer until a caller supplies validated constituent tables and site results. |
 | conjunction / pc3d | Risk evaluator sharing probability integration | Defer pending review of nalgebra and libm and independent tail cases. |
 | contacts / network | Scheduler reusing rate interval merges | Retain until a standalone grid caller demonstrates batch savings. |
+| data_storage / recorder | Ordered resource histories | Keep packing and scheduler selection local. The portable library owns all flow calculations. |
 | events / crosslink | Pair search reusing sign changes | Retain until a caller verifies boundary attribution and event counts. |
 | coverage / coverage | Survey planner reusing dense access scans | Retain until a second caller validates gap statistics and memory costs. |
 | reflector / illumination | Power study sharing finite-disk replay | Retain until a caller needs the batch beyond trajectory geometry. |
@@ -501,6 +515,81 @@ still owns preparation, dependent scalar phases, nonzero momentum and
 route selection. To roll back the search, restore scalar `Motion.leg_limits`
 for each candidate on all workers and replay with matching builds. No
 prepared model or artifact format changed.
+
+### Portable recorder
+
+[ResourceStateTrace](../packages/orbital_resources/lib/orbital/resources/resource_state_trace.ex)
+prepares status and link-limited effects and calls
+[the recorder adapter](../packages/orbital_data_storage/native/recorder/src/lib.rs)
+once per nonempty history. It packs pairs of binary64 bit volumes and returns
+fill, delivery, overflow and unmet service in decimal MB. The portable step
+converts fill back to bits for each change, even with zero traffic. Bandwidth
+rejection precedes capacity loss. Headroom is computed before addition to
+detect sub-ULP overflow. Basic operations use the scalar Elixir order, with
+first-argument ties for signed zero. The matched build requires exact results.
+
+The [shared table](../packages/orbital_data_storage/test/fixtures/recorder.txt)
+checks signed bits and saturation splits. The [trace fixtures](../packages/orbital_resources/test/fixtures/recorder_traces.json)
+freeze complete pre-switch artifacts including source evidence, ordering,
+invalid and ignored rows, an integer link cap and the sub-ULP case.
+Two independent local BEAM peers replay each case in reverse submission
+order and assemble by index. A bad initial capacity fails and the corrected
+case runs on the other peer. A peer missing the library fails to load it and
+cannot return a nonempty trace. This exercises local worker compatibility,
+without adding a scheduler or changing checkpoint or retry policy.
+
+```sh
+tools/test --jobs 1 --only-changed orbital_resources -- --include integration test/recorder_trace_test.exs test/recorder_workers_test.exs
+cargo test -p orbital_data_storage_recorder --locked --offline
+packages/orbital_data_storage/dev/check_recorder_target
+```
+
+The single-test counting allocator recorded zero allocations over 16,384
+intervals and atomic updates with caller storage. The release Thumb probe
+links the stepper, splits and atomic update with runtime arguments, no allocator
+and an unresolved symbol on panic. This establishes linkability only.
+
+On an eight-core arm64 host (OTP 29.0.5, Elixir 1.20.4, Rust 1.100.0),
+13 warm pairs alternated the original scalar trace and the batch in fresh
+processes. Each activity i starting at 1 stored (i mod 11)/7 MB and requested
+(i mod 13)/9 MB from a 10 MB recorder starting at 2 MB. Outputs matched
+exactly. The original 256-row trace exceeded the 20,000-node JSON budget at
+row index 172. Larger workloads therefore used independent 128-row traces,
+retaining all results. Times include validation, conversion, evidence and
+identity. Ratios are paired after/before percentiles. Memory is the median
+peak BEAM process size sampled at 1 ms, excluding native and off-heap
+buffers. Sampling can miss short peaks.
+
+| Trace rows | Median µs before / after | Ratio p10 / median / p90 | MiB before / after |
+| --- | --- | --- | --- |
+| 1 | 93.20 / 92.21 | 0.966 / 1.002 / 1.019 | 0.040 / 0.040 |
+| 128 | 4872 / 4862 | 0.979 / 0.997 / 1.005 | 0.271 / 0.271 |
+| 160 | 6137 / 6090 | 0.984 / 0.999 / 1.008 | 0.271 / 0.657 |
+| 2 × 128 | 9741 / 9737 | 0.974 / 1.000 / 1.026 | 0.657 / 0.658 |
+| 32 × 128 | 163927 / 164772 | 0.957 / 1.011 / 1.033 | 9.158 / 9.129 |
+
+The 5% median time budget held. End-to-end changes overlap ordinary variation.
+The one-row medians differed by −0.99 µs. The extra prepared effects and
+outcomes cost memory at 160 rows. Packed buffers add 16 input and 32 output
+bytes per change. The isolated column including packing and unpacking took
+0.163 → 0.253 µs for one change, 56.55 → 29.84 µs for 256 and
+1013.5 → 524.3 µs for 4096. The empty normal NIF measured 0.118 µs.
+A dirty-only trial added 19 µs to the one-row trace. The adapter therefore
+bounds ordinary scheduler work at 256 changes, above the current trace
+artifact limit. Larger standalone batches run the same code on a dirty CPU
+scheduler. Release Rust measured 9.07 ns per interval and 14.94 ns per
+atomic step across 13 runs of 1,000 × 4,096 updates.
+
+Single clean/warm Mix build observations in seconds (default host Rust
+1.101.0) were 1.43/0.41 → 6.94/0.49 for data storage and
+6.02/0.59 → 13.89/0.63 for resources. Each clean build now compiles
+the mandatory binding and its dependencies.
+
+The [caller map](../packages/orbital_data_storage/README.md#portable-recorder-and-activity-traces)
+covers the remaining Elixir computations. To roll back, revert the trace
+switch, adapter and Mix compiler together with the library, registrations,
+locks, consumer, checks and documentation. Rebuild and restart all workers
+with matching binaries. No artifact rewrite is required.
 
 ### Host SGP4
 

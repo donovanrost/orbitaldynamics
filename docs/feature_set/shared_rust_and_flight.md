@@ -110,7 +110,9 @@ Its [controller](../../crates/orbital_attitude_control/src/lib.rs) and other
 reusable libraries live in `crates/<Cargo package name>/`. The root workspace
 owns the standalone lock and build directory. Independent Rust CI tests all
 [downstream examples](../rust.md#use-from-another-cargo-project) without Erlang.
-Keep the Thumb linker and release profile separate. Mix builds each local
+The [portable recorder](../../crates/orbital_data_storage_recorder/src/lib.rs) also runs
+as a complete activity history in the ground resource trace. OTP prepares status and link
+effects, preserves audit evidence and schedules independent traces. Keep the Thumb linker and release profile separate. Mix builds each local
 adapter on demand with its own lock and isolated outputs. Sharing adapter
 directories gave no measured warm build benefit. The
 [observation replay](../../packages/orbital_bench/dev/observation.md) remains
