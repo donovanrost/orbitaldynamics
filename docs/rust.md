@@ -528,7 +528,13 @@ sixteen reports. For three nominal stations, preparing a full position
 cache and then calling individually took 30.799 / 17.061 ms and increased
 caller growth from 3.75 to 6.71 MB. Studies now passes its prepared timeline
 directly for Hermite arcs and batches stations, preserving catalog order.
-Dense sources still share the original position cache.
+Dense sources still share the original position cache. A second seven-pair
+trial compared that original three-station preparation and dispatch with
+the new batch, excluding propagation and publication. Median time fell from
+22.419 to 3.130 ms for spin, 31.148 to 3.987 ms for nominal and 35.061 to
+3.923 ms for supplied EOP. For nominal, caller growth fell from 3,747,336
+to 995,440 bytes and referenced binaries rose from 1,056 to 127,864 bytes.
+The ordered terms matched exactly and occupied 150,180 external bytes.
 
 To roll back the ground switch, route `Access.prepare/2` to its unsupported
 result (`nil`) and restore the prior Studies dispatch for the original cache
