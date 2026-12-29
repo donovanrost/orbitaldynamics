@@ -148,6 +148,26 @@ defmodule Orbital.Optimization.RankingTest do
     assert report["improvement_from_seed"] === improvement
   end
 
+  test "a two-limb rounding tie preserves the winner across the exceptional boundary" do
+    max = Integer.pow(2, 63) - 1
+    huge = Integer.pow(2, 100)
+    terms = %{a: max, b: max, c: max, d: max - 2045, e: 0.0}
+    moves = [%{a: 36_893_488_147_419_103_232.0}, %{a: 0}]
+    ordinary = run([terms | moves])
+    exceptional = run([Map.merge(terms, %{f: huge, g: -huge}) | moves])
+    assert ordinary["selected_id"] == exceptional["selected_id"]
+    compare(ordinary, :maximize)
+    compare(exceptional, :maximize)
+  end
+
+  test "large term batches and long common prefixes preserve sorted reduction" do
+    for {n, length} <- [{300, 1}, {5, 2000}] do
+      prefix = String.duplicate("a", length)
+      terms = Map.new(1..n, fn i -> {prefix <> Integer.to_string(i), i / 7} end)
+      compare(run([terms, terms, terms]), :maximize)
+    end
+  end
+
   test "callback sequence and failures stop at the original boundary" do
     rows = [%{a: 1}, %{a: 2}, %{a: 3}]
     run(rows)

@@ -11,6 +11,7 @@ defmodule Orbital.Optimization.LocalSearch do
   """
 
   alias Orbital.Optimization.Search.Local
+  alias Orbital.Optimization.LocalSearch.Native
 
   @model "deterministic_bounded_axis_step_local_search"
   @model_limits [
@@ -73,14 +74,16 @@ defmodule Orbital.Optimization.LocalSearch do
         Keyword.take(opts, [:steps, :bounds, :id_prefix, :max_alternatives])
       )
 
-    evaluated =
+    prepared =
       Enum.map(neighborhood["alternatives"], fn alternative ->
-        score_terms = evaluate_score_terms!(score_terms_fun, alternative)
-
-        alternative
-        |> Map.put("score_terms", score_terms)
-        |> Map.put("score", sum_score_terms(score_terms))
+        {terms, input} = evaluate_score_terms!(score_terms_fun, alternative)
+        {Map.put(alternative, "score_terms", terms), input}
       end)
+
+    scores = Native.scores(Enum.map(prepared, &elem(&1, 1)))
+
+    evaluated =
+      Enum.zip_with(prepared, scores, fn {row, _}, score -> Map.put(row, "score", score) end)
 
     case Keyword.fetch(opts, :feasibility) do
       :error ->
@@ -108,21 +111,10 @@ defmodule Orbital.Optimization.LocalSearch do
   end
 
   defp unconstrained_result(evaluated, neighborhood, objective, objective_direction) do
-    ranked = rank(evaluated, objective_direction)
-    selected = List.first(ranked)
-    seed = Enum.find(ranked, &(&1["id"] == neighborhood["seed_id"]))
-    improvement_from_seed = improvement_from_seed(selected, seed, objective_direction)
+    {alternatives, selected, _, improvement_from_seed} =
+      rank(evaluated, objective_direction, :unconstrained)
 
-    alternatives =
-      Enum.map(ranked, fn alternative ->
-        alternative
-        |> Map.put("score_delta_from_seed", alternative["score"] - seed["score"])
-        |> Map.put("selected", alternative["id"] == selected["id"])
-        |> Map.put(
-          "selection_explanation",
-          selection_explanation(alternative, selected, objective_direction)
-        )
-      end)
+    seed = hd(evaluated)
 
     %{
       "model" => @model,
@@ -160,38 +152,11 @@ defmodule Orbital.Optimization.LocalSearch do
     feasibility_evaluated =
       Enum.map(evaluated, &Map.put(&1, "candidate_feasibility", module.evaluate(&1, state)))
 
-    {eligible, infeasible} =
-      Enum.split_with(feasibility_evaluated, &eligible?/1)
+    {alternatives, selected, eligible_count, improvement_from_seed} =
+      rank(feasibility_evaluated, objective_direction, {:feasible, mode})
 
-    ranked = rank(eligible, objective_direction)
-
-    infeasible =
-      infeasible
-      |> Enum.sort_by(&{&1["generation_index"], &1["id"]})
-      |> Enum.map(&Map.put(&1, "rank", nil))
-
-    selected = List.first(ranked)
-    alternatives = ranked ++ infeasible
-    seed = Enum.find(alternatives, &(&1["id"] == neighborhood["seed_id"]))
-
-    improvement_from_seed =
-      if selected && eligible?(seed),
-        do: improvement_from_seed(selected, seed, objective_direction),
-        else: nil
-
-    alternatives =
-      Enum.map(alternatives, fn alternative ->
-        alternative
-        |> Map.put("score_delta_from_seed", alternative["score"] - seed["score"])
-        |> Map.put("selected", not is_nil(selected) and alternative["id"] == selected["id"])
-        |> Map.put(
-          "selection_explanation",
-          feasible_selection_explanation(alternative, selected, objective_direction, mode)
-        )
-      end)
-
-    eligible_count = length(ranked)
-    infeasible_count = length(infeasible)
+    seed = hd(feasibility_evaluated)
+    infeasible_count = length(alternatives) - eligible_count
 
     %{
       "model" => @model,
@@ -238,11 +203,35 @@ defmodule Orbital.Optimization.LocalSearch do
     }
   end
 
-  defp rank(alternatives, objective_direction) do
-    alternatives
-    |> Enum.sort_by(&sort_key(&1, objective_direction))
-    |> Enum.with_index(1)
-    |> Enum.map(fn {alternative, rank} -> Map.put(alternative, "rank", rank) end)
+  defp rank(evaluated, direction, mode) do
+    candidates =
+      Enum.map(evaluated, fn row ->
+        {row["id"], row["generation_index"], row["score"],
+         mode == :unconstrained or !!eligible?(row)}
+      end)
+
+    {count, order, improvement} = Native.rank(candidates, direction)
+    rows = List.to_tuple(evaluated)
+    # result_fields receives the original ranked row, before report decoration.
+    selected =
+      if count > 0 do
+        {i, :selected, _} = hd(order)
+        Map.put(elem(rows, i), "rank", 1)
+      end
+
+    alternatives =
+      Enum.with_index(order, 1)
+      |> Enum.map(fn {{i, relation, delta}, position} ->
+        row = elem(rows, i)
+
+        row
+        |> Map.put("rank", if(position <= count, do: position))
+        |> Map.put("score_delta_from_seed", delta)
+        |> Map.put("selected", not is_nil(selected) and row["id"] == selected["id"])
+        |> Map.put("selection_explanation", explanation(relation, direction, mode))
+      end)
+
+    {alternatives, selected, count, improvement}
   end
 
   defp eligible?(alternative), do: get_in(alternative, ["candidate_feasibility", "eligible"])
@@ -270,25 +259,31 @@ defmodule Orbital.Optimization.LocalSearch do
   end
 
   defp normalize_score_terms!(score_terms, alternative_id) do
-    entries =
-      Enum.map(score_terms, fn
-        {key, value} when (is_atom(key) or is_binary(key)) and is_number(value) ->
-          {normalize_score_term_name!(key, alternative_id), value}
+    {entries, exceptional} =
+      Enum.map_reduce(score_terms, map_size(score_terms) >= 8_388_608, fn
+        {key, value}, flag when (is_atom(key) or is_binary(key)) and is_number(value) ->
+          {{normalize_score_term_name!(key, alternative_id), value}, flag or exceptional?(value)}
 
-        _entry ->
+        _entry, _ ->
           raise ArgumentError,
                 "score_terms_fun must return named numeric contributions for #{alternative_id}"
       end)
 
-    names = Enum.map(entries, &elem(&1, 0))
+    terms = Map.new(entries)
 
-    if length(names) != length(Enum.uniq(names)) do
+    if map_size(terms) != map_size(score_terms) do
       raise ArgumentError,
             "score_terms_fun returned duplicate names after key normalization for #{alternative_id}"
     end
 
-    Map.new(entries)
+    {terms, if(exceptional, do: sum_score_terms(terms), else: terms)}
   end
+
+  # At step k the ordinary partial is bounded by k * 2^1000 (exactly
+  # representable here). Only exceptional rows can fail before the next callback.
+  @large_float Integer.pow(2, 1000) * 1.0
+  defp exceptional?(x) when is_float(x), do: abs(x) >= @large_float
+  defp exceptional?(x), do: x < -9_223_372_036_854_775_808 or x > 9_223_372_036_854_775_807
 
   defp normalize_score_term_name!(key, alternative_id) do
     name = to_string(key)
@@ -310,36 +305,16 @@ defmodule Orbital.Optimization.LocalSearch do
   defp objective_score_order(:maximize), do: "objective score descending"
   defp objective_score_order(:minimize), do: "objective score ascending"
 
-  defp sort_key(alternative, :maximize),
-    do: {-alternative["score"], alternative["generation_index"], alternative["id"]}
+  defp explanation(:selected, _, :unconstrained),
+    do: "selected_best_score_then_generation_order_then_id"
 
-  defp sort_key(alternative, :minimize),
-    do: {alternative["score"], alternative["generation_index"], alternative["id"]}
+  defp explanation(:selected, _, {:feasible, _}),
+    do: "selected_best_feasible_score_then_generation_order_then_id"
 
-  defp improvement_from_seed(selected, seed, :maximize), do: selected["score"] - seed["score"]
-  defp improvement_from_seed(selected, seed, :minimize), do: seed["score"] - selected["score"]
-
-  defp selection_explanation(alternative, selected, objective_direction) do
-    cond do
-      alternative["id"] == selected["id"] -> "selected_best_score_then_generation_order_then_id"
-      alternative["score"] == selected["score"] -> "equal_score_later_generation_order_or_id"
-      objective_direction == :maximize -> "lower_score"
-      objective_direction == :minimize -> "higher_score"
-    end
-  end
-
-  defp feasible_selection_explanation(alternative, selected, objective_direction, mode) do
-    cond do
-      not eligible?(alternative) ->
-        "ineligible_#{mode}_feasibility"
-
-      alternative["id"] == selected["id"] ->
-        "selected_best_feasible_score_then_generation_order_then_id"
-
-      true ->
-        selection_explanation(alternative, selected, objective_direction)
-    end
-  end
+  defp explanation(:ineligible, _, {:feasible, mode}), do: "ineligible_#{mode}_feasibility"
+  defp explanation(:equal, _, _), do: "equal_score_later_generation_order_or_id"
+  defp explanation(:worse, :maximize, _), do: "lower_score"
+  defp explanation(:worse, :minimize, _), do: "higher_score"
 
   defp feasibility_transition(_seed, nil), do: nil
 

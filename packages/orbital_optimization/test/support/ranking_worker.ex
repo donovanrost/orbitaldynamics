@@ -8,7 +8,7 @@ defmodule Orbital.Optimization.RankingWorker do
           do: module.module_info(:md5)
 
     native = :orbital_optimization |> :code.priv_dir() |> Path.join("ranking.so") |> File.read!()
-    {modules, :erlang.md5(native), :erlang.system_info(:otp_release)}
+    {modules, :erlang.md5(native), :erlang.system_info(:version), LocalSearch.Native.profile()}
   end
 
   def report(direction) do
@@ -20,7 +20,10 @@ defmodule Orbital.Optimization.RankingWorker do
           -1 -> %{a: 9_007_199_254_740_992, b: 1}
           1 -> %{a: 1.0e16, b: 1, c: -1.0e16}
         end
-      end, steps: %{x: 1}, objective_direction: direction)
+      end,
+      steps: %{x: 1},
+      objective_direction: direction
+    )
   end
 
   def rounding do
@@ -28,10 +31,13 @@ defmodule Orbital.Optimization.RankingWorker do
     m = Integer.pow(2, 116)
     max = Integer.pow(2, 63) - 1
 
+    limbs = LocalSearch.Native.profile() == :limbs64
+
     for {terms, expected} <- [
           {%{a: n + 2049, b: 0.0}, n + 4096},
-          {%{a: m + max + 2, b: 0.0}, m},
-          {%{a: max, b: max, c: max, d: max - 2045, e: 0.0}, 2 * n}
+          {%{a: m + max + 2, b: 0.0}, if(limbs, do: m, else: m + n)},
+          {%{a: max, b: max, c: max, d: max - 2045, e: 0.0},
+           if(limbs, do: 2 * n, else: 2 * n - 4096)}
         ] do
       result = LocalSearch.explainable(%{x: 0}, fn _ -> terms end, steps: %{x: 1})
       result["seed_score"] === expected * 1.0
