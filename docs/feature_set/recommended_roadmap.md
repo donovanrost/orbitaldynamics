@@ -1,37 +1,52 @@
 # Recommended Roadmap
 
-This roadmap is intentionally short. It is the prioritization layer;
-detailed feature inventory lives in the
-capability-map files.
+## Current product direction
 
-## Current Product Direction
+**Prioritize engineering migration.** A Rust developer should be able to build
+a substantial simulation, mission analysis application or disconnected autonomy
+simulation from the Cargo workspace without installing Elixir or Erlang.
+The distributed ground planner remains a supported product throughout.
+The [inventory](engineering_inventory.md) maps actual computational callers,
+existing native kernels and the parts that stay in Elixir.
 
-OrbitalDynamics already has useful V1 campaign planning, V2 repair, V3 strategy
-comparison, candidate refresh, schema exports, validation artifacts, typed
-timeline lifecycle/integrity/publication surfaces, station-calendar overlays,
-contact-allocation and link-capacity artifacts, resource summaries, readiness
-and quality-gate summaries, policy decisions, and operator-review/import
-artifacts.
+| Layer | Responsibility |
+| --- | --- |
+| Portable Rust | Bounded GNC, estimation, spacecraft state transitions, resource accounting and autonomy decisions with explicit inputs and caller storage. |
+| Host Rust | High-fidelity physics, propagation, simulation, optimization, routing and scheduling algorithms. |
+| Elixir/OTP | Public APIs, distributed placement, supervision, concurrency, workflows, persistence, checkpoints, policy and evidence. |
+| Phoenix | User interface, editing and visualization over those APIs. |
 
-The next work should make those artifact surfaces more planner-visible. Prefer
-small vertical slices that convert existing review evidence into candidate
-selection, branch scoring, compatibility checks, and challenge fixtures while
-preserving OrbitalDynamics' no Cadence database/API/execution boundary.
+## Delivery order
+
+1. Use the [engineering inventory](engineering_inventory.md) to scope work by
+   actual callers. The workspace layout and shared rotation library are in place.
+   Most of the remaining opportunity is in algorithms that still execute in Elixir.
+2. Split the [domain epics](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+label%3Aepic+%22Rust+engineering+migration%22+in%3Atitle)
+   into narrow changes with input fixtures, explicit ownership and independent
+   acceptance checks. Record Elixir ports separately from extracting existing
+   package-local Rust. Measure which public callers actually switch.
+3. Prove the API in an external Rust program, integrate the same implementation
+   behind the supported Elixir API and demonstrate local and distributed parity.
+   Prefer end-to-end tasks over a new crate for each abstraction. Keep planner
+   evidence, public behavior and failure handling stable.
+4. Compose the migrated domains into the [standalone acceptance case](engineering_inventory.md#standalone-acceptance).
+   Compare a resource-constrained plan with its distributed replay. Expand or
+   revise the boundaries in light of actual consumer difficulties.
+
+Independent domain reviews, fixtures and implementations can run concurrently
+with separate worktrees and clear file ownership. Coordinate shared manifests,
+locks and adapter changes. Serialize heavy builds, measurement and Mix tests
+on a shared host. Recheck the integrated result before merging.
 
 ## Shared Rust and flight research
 
-The [attitude review](shared_rust_pilot_review.md) supports keeping shared control
-for ground simulation and isolated replay. Individual distributed memory, hardware
-timing and recovery at capacity remain open. Preserve the ground queue, fleet
-benchmarks and current planner version.
-
-The [integration review](shared_rust_gnc_integration_review.md) permits two parallel tests
-before combined host replay. Check whether moving tracking can accommodate
-estimated attitude uncertainty and whether the independent camera check
-works through the slew and collection. Retain supplied inputs, shadow-only
-decisions and existing recovery policy. Require a
-[separate decision](shared_rust_and_flight.md#expansion-after-review)
-before adoption.
+The [integration review](shared_rust_gnc_integration_review.md) records scientific
+prerequisites for the moving tracking and changing-field camera studies.
+Those studies are paused in the implementation queue. Reopen research when it
+exercises a reusable interface or resolves a specific engineering blocker.
+Both studies still need positive results at matching uncertainty levels before
+combined replay. Preserve supplied inputs, shadow-only authority and the
+[separate adoption decision](shared_rust_and_flight.md#expansion-after-review).
 
 ## Fleet planning performance
 
@@ -43,7 +58,11 @@ Settle the packed fleet interface and backend decision before freezing the [comp
 - [Batch surviving evaluations](https://github.com/donovanrost/orbitaldynamics/issues/96) and [admit work against bounded memory and evaluation budgets](https://github.com/donovanrost/orbitaldynamics/issues/98).
 - Benchmark a [shared-demand scheduler](https://github.com/donovanrost/orbitaldynamics/issues/99) with slew-feasible arcs, deterministic reservations, distributed workers and post-schedule resource replay.
 
-## Next Implementation Queue
+## Ground planning backlog
+
+These sections describe existing planner behavior and future ground features.
+Use them as compatibility cases when migrating engineering work. Their numbering
+does not set the order of the migration epics.
 
 ### 1. Typed Operational Activity And Timeline Semantics
 
@@ -436,10 +455,10 @@ Key docs:
 
 ## Long-Term Direction
 
-After the queue above is solid:
+As domain migrations establish the required inputs and constraints, consider the following work.
 
 - add high-fidelity subsystem model contracts
-- add Tier 1 battery/storage/resource projection
+- extend battery and storage fidelity beyond the migrated models
 - add calibrated mission-specific model support
 - add external simulator/reference-tool adapters behind contracts
 - add stronger optimizer/search methods only after constraints are concrete

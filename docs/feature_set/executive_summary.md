@@ -1,9 +1,11 @@
 # Executive Summary
 
-OrbitalDynamics is becoming an auditable mission-planning substrate: Elixir and
-the BEAM own orchestration, reproducibility, distribution, artifacts, and
-operator-shaped workflow products, while numerical kernels remain explicit,
-replaceable, and validation-scoped.
+OrbitalDynamics combines reusable Rust engineering libraries with distributed
+Elixir/OTP mission analysis and planning. Phoenix provides the user interface
+and visualization. The [migration inventory](engineering_inventory.md) identifies
+which calculations still run in Elixir and which Rust kernels still require a
+native binding. The [roadmap](recommended_roadmap.md) prioritizes a standalone
+Rust application and equivalent ground results.
 
 The current project already covers the transparent LEO baseline: Cartesian state
 vectors, epochs, frames, central bodies, scalar two-body/J2 propagation, opt-in

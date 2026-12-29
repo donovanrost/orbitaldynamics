@@ -1,18 +1,22 @@
 # Orbital Dynamics
 
-An Elixir library for mission analysis and campaign planning: orbit propagation and event
-detection, spacecraft resource and contact modelling, deterministic studies, and LEO constellation
-campaign planning with repair and strategy replanning. Every result is a versioned, validated JSON
-artifact with a stable identity, so runs are reproducible and diffable. The library is a Mix
-workspace of about 30 small packages under `packages/`, bundled for consumers by
-[`orbital_dynamics`](packages/orbital_dynamics/README.md); a Phoenix demo app sits in `apps/`.
+OrbitalDynamics combines mission analysis, spacecraft simulation and campaign
+planning. The repository contains a Rust workspace in [crates/](crates/README.md),
+Elixir libraries in [packages/](packages/) and a Phoenix workbench in [apps/](apps/).
+The [ground distribution](packages/orbital_dynamics/README.md) exposes versioned
+planning artifacts and reproducible studies.
 
 ## Product direction
 
-Distributed ground planning remains a core product. We plan to share selected Rust
-algorithms between ground simulation and a standalone flight software research target,
-starting with attitude tracking. See the [architecture and verification plan](docs/feature_set/shared_rust_and_flight.md)
-for the current boundary, rollout and evidence required before expanding scope.
+Rust is the engineering platform. Elixir/OTP is the distributed execution
+platform. Phoenix presents plans and evidence. Much of the engineering code
+still runs in Elixir. The [roadmap](docs/feature_set/recommended_roadmap.md)
+prioritizes moving those calculations behind stable ground APIs. The
+[component inventory](docs/feature_set/engineering_inventory.md) distinguishes
+these ports from extracting Rust code already in native bindings.
+See [standalone use](docs/rust.md#use-from-another-cargo-project) for current
+Cargo examples and the [research decision](docs/feature_set/shared_rust_and_flight.md)
+for the limits on flight claims.
 
 ## Reusable Rust
 

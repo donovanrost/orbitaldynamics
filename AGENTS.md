@@ -5,13 +5,23 @@ Orientation: [README.md](README.md) (package map, conventions). The human workfl
 
 ## Product direction
 
-Read [the shared Rust and flight decision](docs/feature_set/shared_rust_and_flight.md)
-before planning or changing numerical kernels, distributed execution, GNC or autonomy.
-Keep distributed ground execution under Elixir/OTP. Keep reusable Rust independent of
-Rustler, hardware and the execution topology. Existing ground contracts stay supported.
-Use the linked GitHub tracker for sequencing and acceptance criteria. Treat proposed
-flight capabilities as research until the documented evidence supports stronger claims.
-Update the decision and relevant package docs if an implementation changes the boundary.
+Read the [roadmap](docs/feature_set/recommended_roadmap.md) and
+[engineering inventory](docs/feature_set/engineering_inventory.md) before
+selecting work. Prioritize migrating computational Elixir implementations to
+reusable Rust. Track extracting existing Rust from package-local adapters
+separately. Identify the current caller, intended Rust owner, remaining OTP
+responsibilities and standalone acceptance case. Update the inventory as
+boundaries change. Choose GNC research only when it advances or tests this
+architecture. Check the tracker and explicit holds before resuming any study.
+
+Keep distributed execution, supervision, concurrency, workflows, persistence
+and public ground APIs in Elixir/OTP. Keep Phoenix focused on presentation.
+Preserve independent verification, artifact identity and retry/resume behavior.
+Read the [shared Rust and flight decision](docs/feature_set/shared_rust_and_flight.md)
+before changing numerical kernels, distribution, GNC or autonomy. Keep simulation
+truth out of decisions. Keep reusable Rust independent of hardware, workers
+and execution topology. Update the decision and package guidance when changing
+a boundary. Treat proposed flight capabilities as research.
 
 ## Reusable Rust
 

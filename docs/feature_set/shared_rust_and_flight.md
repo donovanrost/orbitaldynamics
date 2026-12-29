@@ -1,5 +1,11 @@
 # Shared Rust algorithms for distributed ground planning and flight research
 
+**Implementation priority.** Follow the [engineering roadmap](recommended_roadmap.md)
+and [component inventory](engineering_inventory.md) for new work. The scope
+reviews below describe research eligibility. The current priority is migrating
+engineering algorithms that still execute in Elixir and making the same
+computations usable directly from Rust.
+
 **Pilot decision — proceed within the tested envelope.** Keep the shared attitude
 controller in ground propagation, standalone replay and isolated target research.
 Elixir/OTP continues to own local and distributed execution. The
@@ -46,9 +52,10 @@ build establishes equivalence. See the [cross-build evidence](shared_rust_pilot_
 
 | Owner | Responsibilities | Boundary |
 | --- | --- | --- |
-| Ground applications and Elixir/OTP | Planning, scenario partitioning, supervision, concurrency limits, retry policy, artifacts, lineage and operator evidence | Users can run on one host. A cluster can distribute independent work without a central native service. |
-| Portable Rust | Explicit state transitions, validated parameters, fixed conventions, numerical errors and diagnostics | No Rustler types, process identity, implicit clock, global mutable state, hardware I/O or internal worker pool in the shared controller. |
-| Host Rust | Earth orientation, J2 and SGP4 propagation, static harmonic gravity, trajectory geometry and attitude simulation for standalone and ground callers | Host math and allocation are allowed. No embedded or flight claim follows. |
+| Ground applications and Elixir/OTP | Planning workflows, public APIs, persistence, scenario partitioning, supervision, concurrency limits, retry policy, artifacts, lineage and operator evidence | Users can run on one host. A cluster can distribute independent work without a central native service. |
+| Portable Rust | Bounded GNC, estimation, spacecraft models, resource accounting, autonomy, validated parameters, fixed conventions, numerical errors and diagnostics | No Rustler types, process identity, implicit clock, global mutable state, hardware I/O or internal worker pool in the shared controller. |
+| Host Rust | High-fidelity physics, propagation, simulation, optimization and scheduling algorithms for standalone and ground callers | Host math and allocation are allowed. No embedded or flight claim follows. |
+| Phoenix | Editing, visualization and presentation | Use supported ground APIs for calculations and workflow state. |
 | Ground adapters and experiments | Decode inputs, convert units, batch calls, model sensors and retain history | Allow high fidelity, allocation and alternate backends. Simulation truth stays on the plant side of the measurement interface. |
 | Standalone research target | Supply timestamped estimates, references and feedback, drive ticks, handle invalid inputs and log bounded outputs | Isolated test harness only. Flight scheduling, device drivers, independent fault protection and command authority need separate mission decisions. |
 
@@ -178,8 +185,8 @@ review validation, artifact compatibility and checkpoint reuse before rollout.
 The [foundation review](../rust_foundations.md) traces the recorded observation and keeps further shared interfaces conditional.
 
 The [dated integration review](shared_rust_gnc_integration_review.md)
-sets the order and exit criteria for host studies. Passing a study does
-not authorize adoption. The
+sets the dependencies and exit criteria for host studies when scheduled.
+Passing a study does not authorize adoption. The
 [follow-on epics](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+label%3Aepic+%22for+shared+Rust+GNC%22+in%3Atitle)
 remain outside pilot completion.
 
@@ -200,7 +207,8 @@ using the same scientific inputs and declared budgets.
 Keep shadow recommendations free of operational effects. Review conditional
 execution in simulation, selection among authorized alternatives, resource-aware
 repair and bounded scheduling separately before each increase in autonomy.
-Ground planning retains shared reservations and campaign optimization.
+Ground workflows retain shared reservations and optimization policy. Host Rust
+is the target for campaign search and scoring.
 
 Mission integration needs a separate review of hardware interfaces, real-time
 scheduling, independent fault protection, restart behavior, command authority,

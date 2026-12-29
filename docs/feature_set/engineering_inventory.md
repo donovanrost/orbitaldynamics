@@ -1,0 +1,322 @@
+# Engineering migration inventory
+
+Use this map to split the [roadmap](recommended_roadmap.md) into reviewable
+changes. It covers all 46 package libraries, the application and workspace
+tools. The domain tables identify computational families and representative
+source paths. They describe intended ownership at the component level. Each
+implementation issue should identify and verify the exact callers, variants
+and error paths it replaces.
+
+**Count two different changes.** A port replaces a calculation that currently
+executes in Elixir. An extraction moves Rust out of a binding so a Cargo
+consumer can use it. A path with both implementations may need both changes.
+Track the old Elixir call, the new Rust entry point, and the ground switch
+separately. Verify the actual ground call path before counting a migration.
+
+## Standalone acceptance
+
+From a fresh downstream Cargo project, pin the source revision and use only
+public library APIs and supplied inputs. Build in an environment without
+Erlang, Elixir, Mix, Rustler, a running service or a package build tree.
+After provisioning, run offline. Do not import a bench harness or copy its
+algorithm into the caller. Supply model data in documented formats with
+provenance. Do not require a BEAM program to generate private inputs.
+
+A proposed mission analysis case combines these capabilities in one program.
+
+1. Start from explicit orbit, spacecraft, station, target and environment
+   inputs. Propagate a trajectory, find visibility and prepare a feasible
+   pointing transition. Report why an alternative fails.
+2. Compute energy and storage during collection, schedule partial downlink
+   service and report the remaining inventory. Change one constraint so a
+   previously feasible choice is rejected. Verify the governing margin
+   independently and preserve the responsible constraint and epoch.
+3. Run the same cases via public Elixir APIs on one host and on two BEAM
+   workers. Compare ordered scientific outputs, reasons and artifacts.
+   Vary placement and retry a failed job. Keep worker identity and timing
+   outside scientific results. Record any loopback-only limitation.
+
+The [existing external checks](../../tools/check_rust_consumers) exercise
+astronomy, gravity, SGP4, control and attitude simulation. The bench
+[recorded observation](../../packages/orbital_bench/dev/observation.md)
+also exercises navigation and a shadow recommendation. Neither demonstrates
+this standalone application yet. A disconnected autonomy application would
+add timestamped estimates, validity checks and resource-limited decisions
+with separate plant truth. No operational authority is implied.
+
+## How to move a calculation
+
+* Choose one real batch and a negative case. Freeze inputs, independent
+  checks, units, frame, time basis, rounding, tie order, invalid input and
+  the public errors before replacing the existing implementation.
+* Put bounded state transitions with caller storage in portable Rust.
+  Keep dynamic searches, detailed physics and full histories in host Rust.
+  Reuse the [reviewed workspace](../rust.md#crate-inventory) and respect
+  [package reachability](../../packages.exs). Do not add a broad common
+  crate or invent a new package dependency to avoid a layering decision.
+* Exercise downstream path and pinned Git builds. Verify allocation, target
+  links and stack for portable code. Keep scientific references independent.
+  A solver may take prepared tables or a typed model. Do not call back into
+  Elixir on each tick or sample. Preserve supported custom providers and
+  identify unsupported variants explicitly.
+* Let Mix build thin package adapters as needed. Validate shape and lifetime
+  at the binding, dispatch a whole batch and translate errors. Leave process
+  supervision, chunking, concurrency and durable state with OTP. Retain public
+  APIs, artifact identity and compatible retry and resume behavior.
+* Apply the [comparison rules](shared_rust_and_flight.md#numerical-identity).
+  Require exact discrete outcomes. Measure end-to-end cost including packing,
+  history size, worker memory and tail latency. Separate inconclusive timings
+  from demonstrated regressions. Keep the reference available for validation.
+  If a switch breaks the contract, restore the previous adapter and matched
+  worker build, invalidate incompatible checkpoints and replay the case.
+* Record the migrated callers, remaining Elixir calculations, validation
+  evidence and known limits here and in the domain guide. Mark an epic done
+  only after the external consumer and the supported ground path both work.
+
+## Parallel work
+
+Three possible starting points have separate input surfaces and can use frozen
+fixtures independently. Each needs a small external program and a real ground
+caller. An isolated arithmetic routine alone cannot retire a ground path.
+
+| Candidate | Input and check | Integration boundary |
+| --- | --- | --- |
+| Recorder balance | Given storage, simultaneous traffic and limits, conserve bits and classify overflow versus rejection. | Start with a prepared interval batch. Feed the results to mission replay and check against frozen ledger outputs. |
+| Directional agility | Given a prepared wheel configuration and candidate axes, reproduce limiting rates and accelerations. | Reuse typed vectors. Keep maneuver search and route policy outside this first comparison. |
+| Contact packing | Given contention groups with fixed priorities, reproduce selected IDs and remaining capacity. | Hand results to scheduling in canonical order without granting reservations. |
+
+Give each team an isolated worktree and its own fixtures. Coordinate root
+Cargo changes, TestPlan edges and shared adapters through one integration
+owner. Run a single Mix test job at a time. Keep the large fleet workload and
+the combined observation outside these initial comparisons.
+
+The recorder has a particularly useful dependency structure.
+[Mission analysis](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/data_storage.ex)
+and [resources](../../packages/orbital_resources/lib/orbital/resources/resource_state_trace.ex)
+already depend on data storage. A portable library owned by data storage
+could supply both without a new Mix edge. The independent [plan checker](../../packages/orbital_mission_verification/lib/orbital/mission_verification/plan_validation/checker.ex)
+should continue checking exported results without calling production models.
+For the other candidates, start from
+[limits_for_axis](../../packages/orbital_attitude/lib/orbital/attitude/motion/agility.ex)
+and [capacity packing](../../packages/orbital_contacts/lib/orbital/contacts/contact_planning/contact_allocation/capacity_packing.ex).
+Decide the smallest reusable interface after testing a downstream call.
+
+## Domain map
+
+These are independent opportunities. Start with existing physics and recorded
+inputs where another domain is still being migrated. Each suggested first batch
+tests one boundary. The tracker records the selected work.
+
+### Spacecraft resources and models
+
+Start with [recorder balance](../../packages/orbital_data_storage/lib/orbital/data_storage/recorder.ex).
+It already serves a ledger, a timeline model and two planning callers.
+Give Rust a bounded step and a batch of prepared intervals. Compare fill,
+delivery, losses, unused service and margins at every boundary. Include
+simultaneous reads and writes, a sub-ULP write to a full recorder and
+[required delivery during a contact](../../packages/orbital_mission_analysis/test/orbital/mission_analysis/resource/data_storage_test.exs).
+
+| Current computation | Rust destination | Elixir/OTP boundary and checks |
+| --- | --- | --- |
+| [Mass](../../packages/orbital_components/lib/orbital/components/mass.ex) and [electrical load](../../packages/orbital_components/lib/orbital/components/electrical_load.ex) | Host computes equipment growth, dry mass margin and mode power. Portable models consume compiled values. | Resolve catalog revisions, evidence, fidelity and operating conditions. Preserve allowance order. |
+| [Recorder and ledger](../../packages/orbital_data_storage/lib/orbital/data_storage) | Portable handles balance, instantaneous changes and saturation splits. Host handles FIFO lots, source attribution and latency. | Validate asset inputs and render budgets. Distinguish write rejection from overflow and empty playback. |
+| [Timeline storage](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/data_storage.ex) | Host splits half-open contacts and phases, then applies portable steps. Required delivery reserves the read port. | Prepare modes and contact declarations. Missing rates yield unknown with unchanged state. |
+| [State trace](../../packages/orbital_resources/lib/orbital/resources/resource_state_trace.ex) and [projection](../../packages/orbital_resources/lib/orbital/resources/resource_projection.ex) | Portable applies declared energy and recorder deltas. Host rolls margins forward and computes pressure indicators. | Keep activity admission, ignored reasons, filter policy, approvals and lineage. Compare decimal MB to bits and preserve unclamped violations. |
+| [Battery](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/battery.ex) | Portable advances energy and reserve margins. Host evaluates [ageing, circuit and bus](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/battery) models. | Bind generation providers and caches. Compare against [native battery replay](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/native_battery.ex) on supported paths. Preserve unknown bounds. |
+| [Generation](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/generation) | Host computes finite-Sun illumination, panel shadows, string curves and maximum power. | Retain provider selection and diagnostics. Reconcile [platform array kernels](../../packages/orbital_mission_analysis/native/platform/src/arrays.rs) with sampled drives and partial shading. |
+| [Thermal network](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/thermal_network) | Host solves coupled temperatures and sampled thermostats alongside [native thermal replay](../../packages/orbital_mission_analysis/native/platform/src/thermal.rs). | Retain topology declarations and validation reports. Preserve unknown on exhausted solver budgets. |
+| [Reaction wheels](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/reaction_wheels.ex) | Portable updates bounded wheel state. Host replays prescribed histories. | Keep mode selection. The [native hold](../../packages/orbital_mission_analysis/native/platform/src/wheels.rs) assumes stationary attitude and repeats both rotations each tick. |
+| [Resource runner](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/runner.ex) | Host evaluates ordered model batches and terminal bounds for supported configurations. | Elixir owns callback dispatch, policy, distributed jobs and reports. Keep arbitrary providers outside native loops. |
+
+### Attitude and pointing
+
+The existing portable controller and host simulator cover tracking and
+propagation. A distinct migration would let a Cargo caller plan a slew,
+certify its whole arc and replay its effect on spacecraft resources.
+
+| Current computation | Rust destination | Elixir/OTP boundary and checks |
+| --- | --- | --- |
+| [Motion](../../packages/orbital_attitude/lib/orbital/attitude/motion.ex) | Host plans transitions and waits. Portable evaluates prepared phases. | Keep saved plans and requests. Compare nonzero endpoint rates, joins and [platform phase replay](../../packages/orbital_mission_analysis/native/platform/src/motion.rs) including normalization order. |
+| [Wheel allocation and agility](../../packages/orbital_attitude/lib/orbital/attitude/motion) | Portable projects prepared allocations and evaluates axis limits. Host prepares minimax regions and bounds rigid-body torque and momentum over phases. | Validate hardware declarations. Test stored momentum separately from zero-momentum agility. |
+| [Keep-out](../../packages/orbital_attitude/lib/orbital/attitude/motion/keep_out) | Host checks continuous arcs and searches detours. Portable can check an individual prepared direction. | Bind constraints and report rejected routes. Exercise grazing, interior crossings and unresolved intervals. |
+| [Pointing laws](../../packages/orbital_attitude/lib/orbital/attitude/law.ex) and [profiles](../../packages/orbital_attitude/lib/orbital/attitude/profile.ex) | Host resolves mounted directions, Hermite interpolation and derivatives. Extract typed math from [native pointing](../../packages/orbital_attitude/native/dynamics/src/pointing.rs). | Keep AEM/ACM conversion, provider dispatch and dynamics result decoding. Preserve degree units, singular roll and missing derivatives. |
+| [Articulation](../../packages/orbital_attitude/lib/orbital/attitude/articulation.ex) | Portable advances rate-limited joints. Host selects poses, rewind and idle alternatives. | Bind commands and sampled sources. Compare joint order and continuity across holds. |
+| [Path](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/path) and [attitude evaluator](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/attitude/evaluator.ex) | Host computes limb clearance, angular proofs and placement feasibility for ordered proposals. | Keep custom checks, policy, caching and evidence. Compare [native holds](../../packages/orbital_mission_analysis/native/platform/src/hold.rs) separately from moving paths. |
+
+### Propagation and environment
+
+A first host slice can compute third-body acceleration and optional position
+partials for a batch of caller-supplied positions. Exercise both branches using the
+[independent 80-digit acceleration fixtures and singular cases](../../packages/orbital_astro/test/orbital/astro/force_models/third_body_kernel_test.exs).
+Check partials by differencing. Exercise a complete propagation before switching the
+ground path. A per-stage call across the BEAM boundary would defeat that goal.
+
+| Current component | Rust destination | Elixir/OTP and checks to retain |
+| --- | --- | --- |
+| [Foundation](../../packages/orbital_foundation/lib/orbital/foundation/) | Portable estimate tags and rotation arithmetic already exist. Host callers need state-to-element conversion, ellipsoid calculations and scale transforms with supplied tables. | Keep public epoch, unit and normalized quaternion APIs. Preserve split precision and leap policy. Avoid a generic matrix rewrite. |
+| [Numerical presets and integrators](../../packages/orbital_astro/lib/orbital/astro/propagators/numerical/) | Host RK4, step doubling, DOP853, dense output and packed sampling. Reuse existing J2 only within its model. | Retain backend selection, custom callback paths and checkpoint handling. Compare accepted steps, restarts and output order. |
+| [Variational equations](../../packages/orbital_astro/lib/orbital/astro/propagators/numerical/variational.ex) and [burn dynamics](../../packages/orbital_astro/lib/orbital/astro/propagators/burn_dynamics.ex) | Host state transition and parameter columns, covariance propagation, mass changes and impulse jumps. | Keep scenario and maneuver specification. Check derivatives on each side of a burn and the declared state ordering. |
+| [Forces](../../packages/orbital_astro/lib/orbital/astro/force_models/) | Host third-body acceleration, drag, solar pressure and time-dependent gravity. Extend static gravity only after comparing the [tide kernel](../../packages/orbital_astro/native/gravity_field/src/tides.rs). | Supply ordered configurations and validated tables. Preserve switch surfaces, units and summation order. |
+| [Atmosphere](../../packages/orbital_astro/lib/orbital/astro/environment/nrlmsise00.ex) | Extract [native MSIS](../../packages/orbital_astro/native/msis/) profiles and harmonics into host Rust after reviewing generated coefficients and provenance. | Retain weather ingestion, quality checks and UTC slot selection. Test storm history and leap boundaries. |
+| [Ephemerides and shadow](../../packages/orbital_astro/lib/orbital/astro/environment/) | Host analytic Sun and Moon, segment evaluation and disc union. Compare existing trajectory geometry before sharing single-disc cases. | Keep file checks, provider choice and input coverage. Check contacts and overlapping occultors. |
+| [Frames](../../packages/orbital_astro/lib/orbital/astro/frame_transform/) and [station motion](../../packages/orbital_astro/lib/orbital/astro/station_motion/) | Host kinematic transform composition above existing orientation math. Extract [ocean phase sums](../../packages/orbital_astro/native/ocean_loading/) with supplied constituents. | Retain provider resolution and table provenance. Verify velocity transport, displacement and rates independently. |
+| [Trajectory](../../packages/orbital_astro/lib/orbital/astro/trajectory/) and [constellation design](../../packages/orbital_astro/lib/orbital/astro/constellation/) | Host Hermite sampling, acceleration bounds, shell construction and phasing. Compare the existing trajectory crate before extending it. | Keep provider resolution, scenario supervision and the borrowed [trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/). Verify exact endpoints and plane order. |
+| [Orbit data](../../packages/orbital_orbit_data/lib/orbital/orbit_data/) and [SGP4 batches](../../packages/orbital_sgp4/lib/orbital/sgp4/batch.ex) | Host OEM Hermite evaluation and covariance sampling. Reconcile [mixed catalog interpolation](../../packages/orbital_sgp4/native/sgp4/src/lib.rs) with the standalone SGP4 caller. | Keep catalog stores, parsing and tile placement. Test split TAI and UTC paths, endpoint inclusion, failure bytes and both source notices. |
+| [Nx propagators](../../packages/orbital_propagators_nx/lib/orbital/propagators_nx/) | Host two-body and J2 batches are comparison targets. Benchmark against the existing J2 crate before changing dispatch. | Retain optional Nx/EXLA backends, shape checks and independent comparison data. |
+| [Lifetime](../../packages/orbital_lifetime/lib/orbital/lifetime/) | Host drag quadrature, orbit averaging, decay crossing, reentry fit and ensemble statistics. | Supply weather and distribute cases. Compare crossing times, fit failures and percentile ranks. |
+
+### Estimation, maneuvers and conjunctions
+
+Start with a host update on recorded residuals and a projected factor.
+Compare innovation, acceptance at equality, posterior state and covariance
+against [filter algebra](../../packages/orbital_estimation/lib/orbital/estimation/filter/algebra.ex).
+Then compare a full measurement arc. Keep bounded onboard navigation and
+general ground fitting as separate callers.
+
+| Current component | Rust destination | Elixir/OTP and checks to retain |
+| --- | --- | --- |
+| [Estimation filters](../../packages/orbital_estimation/lib/orbital/estimation/filter/) | Keep the existing portable navigation update bounded. Host extended and sigma-point arcs need their own process noise, correlated observations and smoothing. | Preserve history options and evidence. Verify packed factor ordering, gates and nonpositive pivots. |
+| [Station measurements](../../packages/orbital_estimation/lib/orbital/estimation/station/) and [GNSS](../../packages/orbital_estimation/lib/orbital/estimation/gnss.ex) | Host light-time solves, media corrections, observation derivatives and state/covariance frame transforms. | Keep TDM decoding and station configuration. Check receive versus transmit epochs and rotated velocity. |
+| [Batch fit](../../packages/orbital_estimation/lib/orbital/estimation/linearization.ex) and [study](../../packages/orbital_estimation_study/lib/orbital/estimation_study.ex) | Host Gauss–Newton iteration, residual whitening, QR accumulation and covariance recovery. | Keep study manifests, pinned measurement loading, scheduling and evidence. Compare rank deficiency and convergence status. |
+| [Propulsion](../../packages/orbital_propulsion/lib/orbital/propulsion.ex) and [budget arithmetic](../../packages/orbital_maneuver_design/lib/orbital/maneuver_design/propellant_math.ex) | Portable thrust, mass flow and reserve accounting. Keep exponential and logarithmic sizing on host pending a portable math contract. | Bind rated components and policy. Test thrust cancellation, small burns and reserve exhaustion. |
+| [Maneuver design](../../packages/orbital_maneuver_design/lib/orbital/maneuver_design.ex) | Host transfer seeds, constrained corrections and trial steps against propagated goals. | Keep plan serialization and burn replay. Distinguish a stalled bound from a converged solution. |
+| [Station keeping](../../packages/orbital_maneuver_design/lib/orbital/station_keeping/) | Host altitude, ground-track and GEO forecasts, peak searches and maneuver selection. | Retain policy inputs and checkpoint identity. Compare event order and rebasing. |
+| [Deployment](../../packages/orbital_deployment/lib/orbital/deployment/) | Host release geometry, drift, window solves and minimum-sum or bottleneck slot assignment. | Keep study inputs and distributed replays. Check forbidden edges, ties and unmet deadlines. |
+| [Conjunction geometry](../../packages/orbital_conjunction/lib/orbital/conjunction/) | Host closest-approach roots, encounter projection, disc quadrature and covariance sensitivity. | Retain message normalization and policy. Check zero relative speed, covariance clipping and narrow tails against independent fixtures. |
+| [Screening](../../packages/orbital_conjunction/lib/orbital/conjunction/screening/) and [avoidance](../../packages/orbital_conjunction/lib/orbital/conjunction/avoidance/) | Host pair scoring, avoidance search and rescreening. Separate [3D probability integration](../../packages/orbital_conjunction/native/pc3d/) only after dependency and tail review. | Keep ingestion, deduplication, spill, worker pools and report assembly. Verify rejected pairs and deterministic ordering. |
+
+### Events, coverage and payload physics
+
+A useful first case takes prepared trajectory samples and fixed sites
+through an access search and a capacity calculation. Compare against an
+exhaustive scan for missed sites, event ordering, grazing contacts and
+time clipped at a batch boundary. Feed the same intervals into scheduling.
+
+| Current computation | Rust destination | Elixir/OTP boundary and checks |
+| --- | --- | --- |
+| [Event search](../../packages/orbital_events/lib/orbital/events/event_search.ex) and [detectors](../../packages/orbital_events/lib/orbital/events/event_detectors/) | Host searches built-in eclipse, access, ground-track and occultation boundaries. Extract [crosslink geometry and scans](../../packages/orbital_events/native/crosslink/src/) with explicit sample support. | Retain custom functions, source resolution and catalogs. Compare event count, root tolerance, crossing direction and endpoint ownership. |
+| [Site index](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/discovery/site_index.ex), [screens](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/pair_screen.ex) and [window refinement](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/window_refinement.ex) | Host builds spatial bounds and refines candidate windows. | Partition sparse work, budget evaluations, dispatch providers and stream results. Test poles, antimeridian and no false exclusions. |
+| [Coverage grid](../../packages/orbital_coverage/lib/orbital/coverage/grid.ex) and [source](../../packages/orbital_coverage/lib/orbital/coverage/source.ex) | Host constructs weighted sites or equal-area rings and combines them with [native access scans](../../packages/orbital_coverage/native/coverage/src/). | Retain region and input selection, batch placement and reporting. Compare point order, gap statistics and area weights. |
+| [Imager](../../packages/orbital_imager/lib/orbital/imager/) | Host evaluates discovery, target-centered footprint and worst-axis sampling distance. | Preserve the declared optical assumptions, source binding and rejection reasons. Check horizon and field edges. |
+| [Reflector](../../packages/orbital_reflector/lib/orbital/reflector/models/illumination/) and [beam paths](../../packages/orbital_reflector/lib/orbital/reflector/path/) | Host evaluates disc overlap, beam intervals and reflected flux. Reconcile [indexed search and sizing](../../packages/orbital_reflector/native/illumination/src/) with the standalone trajectory library. | Retain site policies and evidence. Check partial illumination, darkness and grazing intervals. |
+| [Radio and optical links](../../packages/orbital_link/lib/orbital/link/) | Host evaluates antenna tables, polarization, atmosphere, propagation loss, sensitivity and link margin. Review dependencies in [optical scans](../../packages/orbital_link/native/optical/) before extraction. | Load weather and calibration data with quality and coverage metadata. Preserve decibel and linear conversions, interpolation and missing data policy. |
+| [Pass solver](../../packages/orbital_link/lib/orbital/link/pass_capacity/solver.ex) and [transceiver](../../packages/orbital_transceiver/lib/orbital/transceiver/budget.ex) | Host integrates available information rate with visibility cuts and evaluates fixed-clock margins. Supply a typed sampling model for built-in paths. | Resolve modes, directions, bandwidth and caller functions. Verify exact elevation threshold, step boundaries and delivered bits. |
+| [Radiation](../../packages/orbital_radiation/lib/orbital/radiation/) | Host integrates spectra and phase fluence, reusing [field, map and dose](../../packages/orbital_radiation/native/radiation/src/) with typed inputs. | Retain map provenance and resource handles. Compare endpoint weights, species, phase scaling and units. |
+
+### Contact allocation and scheduling
+
+Start with reduced station capacity. Feed a Rust caller complete contention groups and compare selected, promoted and deferred contact IDs, used capacity and reason codes against Elixir. Test exact fit, either side of the tolerance, missing demand and competing priorities. Then replay the same groups in different worker orders.
+
+| Current implementation | Engineering destination | Retain in Elixir/OTP |
+| --- | --- | --- |
+| [Capacity packing](../../packages/orbital_contacts/lib/orbital/contacts/contact_planning/contact_allocation/capacity_packing.ex) | Host Rust takes the group minimum and packs selected before deferred contacts with the existing 1e-9 allowance. | Resolve policy defaults and annotate original rows. |
+| [Contention](../../packages/orbital_contacts/lib/orbital/contacts/contact_planning/contact_contention.ex) and [station calendars](../../packages/orbital_contacts/lib/orbital/contacts/ground_network/station_calendar/) | Host Rust groups overlapping station and spacecraft windows and applies declared tie breakers. | Normalize provider statuses and apply reservation policy. Recommendations stay advisory. |
+| [Network](../../packages/orbital_contacts/lib/orbital/contacts/network.ex) and [existing NIF](../../packages/orbital_contacts/native/network/src/) | Extract host Rust assignment sweeps, snapshot routing and earliest delivery with bookings. Preserve half-open segments, simultaneous changes and smaller-ID ties. | Resolve deferred optical inputs. Keep binary conversion and BEAM resource lifetimes in the adapter. |
+| [Shared demand](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/shared_demand.ex) | Host Rust optimizes capped site service with slew and settling costs. Test the twelve-window joint search boundary and asset-ordered merge. | Dispatch independent proposals and publish deterministic results. |
+| [Verified route](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/verified_route.ex) and [fleet](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/verified_fleet.ex) | Host Rust scores prefix extensions, tracks debits and prunes the bounded frontier. | Own worker admission, retries, obsolete jobs, audit and publication order. |
+| [Relay](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/relay.ex) and [intervals](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/intervals.ex) | Host Rust evaluates chronological windows, occupancy, gaps and minimum-duration retries. | Resolve caller evaluation functions and task budgets outside native loops. |
+| [Inventory](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/inventory.ex) and [contact ledger](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/contact_ledger.ex) | Host Rust tracks FIFO frame lots, deadlines and playback. Portable recorder balance governs physical admission. | Bind request IDs and retain independently replayable evidence. |
+
+### Campaign optimization and replanning
+
+Start with ranking a batch of precomputed alternatives. Compare both objective directions, equal scores, duplicate inputs and no feasible winner. Exercise an external Cargo caller before replacing the built-in path. Preserve the public callback interface by passing resolved values into Rust in batches.
+
+| Current implementation | Engineering destination | Retain in Elixir/OTP |
+| --- | --- | --- |
+| [Local search](../../packages/orbital_optimization/lib/orbital/optimization/local_search.ex) and [comparison](../../packages/orbital_optimization/lib/orbital/optimization/comparison.ex) | Host Rust sums terms in name order, breaks ties by generation index then ID and evaluates Pareto dominance. | Invoke caller functions and construct explanations and certificates. |
+| [Search generators](../../packages/orbital_optimization/lib/orbital/optimization/search/) | Host Rust generates grid and bounded axis moves. Preserve seed expansion and Box–Muller draws for Monte Carlo or retain the current generator until parity. | Bind scenario identity and distribute evaluations. |
+| [Candidate refresh](../../packages/orbital_campaign/lib/orbital/campaign/candidate_refresh/) | Host Rust computes quality factors, demand and candidate filters. | Choose trusted inputs, refresh policy and provenance. |
+| [Feasibility](../../packages/orbital_campaign/lib/orbital/campaign/planner/hard_feasibility.ex) and [strategic scores](../../packages/orbital_campaign/lib/orbital/campaign/planner/strategic_score_terms.ex) | Host Rust compares minimum charge and downlink capacity with thresholds and evaluates weighted score terms. | Authenticate evidence bindings, supply policy and enforce approvals. |
+| [Collection latency](../../packages/orbital_campaign_evidence/lib/orbital/campaign_evidence/collection_latency_downlinks.ex) | Host Rust finds the earliest eligible downlink after observation, distinguishing zero latency from no match. | Bind activity identity, source windows and evidence contracts. |
+| [Replacement selection](../../packages/orbital_replanning/lib/orbital/replanning/repair_replacement_selection.ex) and [repair scores](../../packages/orbital_replanning/lib/orbital/replanning/repair_score_terms.ex) | Host Rust ranks replacements under capacity, contact and resource penalties. | Coordinate branch refresh, protected activities, repair transitions and recommendations. |
+| [Feedback weights](../../packages/orbital_replanning_evidence/lib/orbital/replanning_evidence/realized_feedback_weights.ex) | Host Rust can reduce validated value and weight pairs alongside scoring. | Preserve aliases, missing-weight defaults, trust checks and source labels. |
+| [Activity lifecycle](../../packages/orbital_activity/lib/orbital/activity/timeline/) and [timeline transitions](../../packages/orbital_timeline/lib/orbital/timeline/transitions/) | Retain lifecycle policy in Elixir. Supply fixed windows and locks as constraints to host Rust. | Validate transitions, preserve approvals and execution state, and publish revisions. |
+
+## Native bindings and experiments
+
+At review time the [workspace](../../Cargo.toml) had six portable libraries,
+six host libraries and one bench harness. Of the 18 package-local native
+roots, 16 are bindings or binding helpers. The other two are the observation
+experiment and the control target. Two more development experiments live
+under the bench and link dev directories.
+
+| Present build path | What to do |
+| --- | --- |
+| Mix compilers for earth orientation, dynamics, SGP4, crosslink, network, optical, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
+| Optional builds for gravity, J2 batch, MSIS, ocean loading, coverage, platform and illumination | Preserve explicit opt-in and current fallback behavior while extracting reusable kernels. Document whether the caller needs a build step. Do not turn optional backends into mandatory dependencies. |
+| [Trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/src/lib.rs) | Keep the lifetime-bound Rustler view out of the shared trajectory crate. Platform and illumination should pass a borrowed Rust source to host algorithms. |
+| Bench observation, variational right-hand side, wave optics and control target | Retain study drivers, test-specific assumptions, FFT dependencies and linker profiles in their own roots. Promote only a separately verified calculation with a real caller. |
+
+See [native root constraints](../rust.md#remaining-native-roots) for coefficient
+provenance, dependencies, minimum toolchains and cases to reproduce. Existing
+binding code needs a consumer and a portability review before extraction.
+
+## Package coverage
+
+This index covers tracked Elixir source files under each Mix project's
+`lib/` at the initial review. Counts indicate the size of the review surface.
+Each row links to its current source. P means portable Rust, H means host
+Rust, E means retained Elixir/OTP and UI means Phoenix. In mixed rows the
+domain tables above split the responsibilities. Keep independent reference
+implementations even where they perform significant calculations.
+
+| Project | .ex files | Destination | Boundary |
+| --- | ---: | --- | --- |
+| [orbital_activity](../../packages/orbital_activity/lib/) | 94 | H/E | Activity windows and constraints feed search. Keep facet validation, approvals and lifecycle in OTP. |
+| [orbital_artifact](../../packages/orbital_artifact/lib/) | 37 | E | Schema contracts, canonical encoding, identity and safe export. |
+| [orbital_assurance](../../packages/orbital_assurance/lib/) | 24 | E | Model acceptance and safety evidence summaries. Keep independent review policy. |
+| [orbital_astro](../../packages/orbital_astro/lib/) | 151 | H/E | Propagation, environment, force partials and geometry. Keep providers and scenario supervision. |
+| [orbital_attitude](../../packages/orbital_attitude/lib/) | 31 | P/H/E | Prepared motion, wheel limits and tracking, host slew search, Elixir plan binding. |
+| [orbital_bench](../../packages/orbital_bench/lib/) | 20 | E | Study drivers, workloads and comparison evidence. Isolate research code from public libraries. |
+| [orbital_cadence](../../packages/orbital_cadence/lib/) | 5 | E | External workflow admission and lifecycle compatibility. |
+| [orbital_campaign](../../packages/orbital_campaign/lib/) | 277 | H/E | Candidate filters, constraints and score terms. Preserve plan assembly and approval context. |
+| [orbital_campaign_evidence](../../packages/orbital_campaign_evidence/lib/) | 263 | H/E | Downlink latency attribution. Keep source validation and evidence contracts. |
+| [orbital_ccsds](../../packages/orbital_ccsds/lib/) | 88 | H/E | Extract reusable state and attitude conversions with consumers. Keep syntax, message validation and wire conventions. |
+| [orbital_components](../../packages/orbital_components/lib/) | 20 | H/E | Mass and power arithmetic. Keep catalog resolution, declarations and provenance. |
+| [orbital_conjunction](../../packages/orbital_conjunction/lib/) | 36 | H/E | Encounter search, probability and avoidance. Retain ingestion and policy. |
+| [orbital_contacts](../../packages/orbital_contacts/lib/) | 147 | H/E | Allocation and capacity calculations. Keep booking workflow, calendars and provider handoff. |
+| [orbital_coverage](../../packages/orbital_coverage/lib/) | 5 | H/E | Grid weights, access and gaps. Keep study inputs and reports. |
+| [orbital_data_storage](../../packages/orbital_data_storage/lib/) | 8 | P/H/E | Bounded recorder, host lot history and latency. Keep asset validation and exports. |
+| [orbital_deployment](../../packages/orbital_deployment/lib/) | 8 | H/E | Drift, slot assignment and windows. Keep orchestration and replay inputs. |
+| [orbital_dynamics](../../packages/orbital_dynamics/lib/) | 12 | E | Public facade, manifests, schema tooling and validation entry points. |
+| [orbital_estimation](../../packages/orbital_estimation/lib/) | 28 | P/H/E | Bounded navigation and host estimation arcs. Keep measurement ingestion and result products. |
+| [orbital_estimation_study](../../packages/orbital_estimation_study/lib/) | 5 | E | Tracking input bindings and study execution. Route fitting through estimation. |
+| [orbital_events](../../packages/orbital_events/lib/) | 35 | H/E | Built-in searches, margins and root evaluation. Preserve callback contracts. |
+| [orbital_evidence](../../packages/orbital_evidence/lib/) | 46 | E | Independent trajectory and event comparisons, tolerances and reference cases. |
+| [orbital_fixtures](../../packages/orbital_fixtures/lib/) | 1 | E | Shared fixture location and test support. |
+| [orbital_foundation](../../packages/orbital_foundation/lib/) | 31 | P/H/E | Typed metadata, rotations and host conversions. Retain public time, unit and validation semantics. |
+| [orbital_governance](../../packages/orbital_governance/lib/) | 38 | E | Review requirements, authority, policy matching and approval decisions. |
+| [orbital_imager](../../packages/orbital_imager/lib/) | 2 | H/E | Footprint and sampling. Retain request and model binding. |
+| [orbital_lifetime](../../packages/orbital_lifetime/lib/) | 13 | H/E | Decay, disposal and reentry models. Keep weather supply and ensemble dispatch. |
+| [orbital_lineage](../../packages/orbital_lineage/lib/) | 13 | E | Source matching, risk annotations and provenance. |
+| [orbital_link](../../packages/orbital_link/lib/) | 38 | H/E | Channel, antenna, atmosphere and capacity. Preserve table ingestion and policy. |
+| [orbital_maneuver_design](../../packages/orbital_maneuver_design/lib/) | 21 | P/H/E | Bounded propellant effects, host design and targeting. Keep maneuver plans and requirements. |
+| [orbital_mission_analysis](../../packages/orbital_mission_analysis/lib/) | 128 | P/H/E | Resource updates, discovery, path checks, replay and scheduling. Retain admission, worker pools and streaming. |
+| [orbital_mission_reference](../../packages/orbital_mission_reference/lib/) | 78 | H/E | Production sizing and screening belong with their host domains. Preserve reference runs, design bindings and independent comparisons. |
+| [orbital_mission_verification](../../packages/orbital_mission_verification/lib/) | 34 | E | Keep independent bus, contact, wheel, thermal and plan checks separate from production kernels. |
+| [orbital_optimization](../../packages/orbital_optimization/lib/) | 18 | H/E | Search, ranking and dominance. Retain caller functions and explainable certificates. |
+| [orbital_orbit_data](../../packages/orbital_orbit_data/lib/) | 40 | H/E | Numerical interpolation and covariance evaluation. Retain ingestion, trust checks and catalogs. |
+| [orbital_propagators_nx](../../packages/orbital_propagators_nx/lib/) | 5 | H/E | Compare host propagation against Nx. Keep optional backend and reference paths until equivalent. |
+| [orbital_propulsion](../../packages/orbital_propulsion/lib/) | 2 | P/H/E | Bounded mass flow and host sizing. Keep fidelity and hardware declarations. |
+| [orbital_radiation](../../packages/orbital_radiation/lib/) | 6 | H/E | Phase dose and flux. Retain source selection and model limits. |
+| [orbital_reflector](../../packages/orbital_reflector/lib/) | 14 | H/E | Irradiance, beam paths and intervals. Preserve policy and artifacts. |
+| [orbital_replanning](../../packages/orbital_replanning/lib/) | 261 | H/E | Repair ranking and branch comparison. Keep orchestration, protected activity and handoffs. |
+| [orbital_replanning_evidence](../../packages/orbital_replanning_evidence/lib/) | 233 | H/E | Numeric feedback weighting. Keep source admission, defaults and branch evidence. |
+| [orbital_resources](../../packages/orbital_resources/lib/) | 65 | P/H/E | State deltas and host projections. Retain policy, approvals and trace contracts. |
+| [orbital_review](../../packages/orbital_review/lib/) | 225 | E | Independent consistency checks, quality gates and operator handoffs. |
+| [orbital_sgp4](../../packages/orbital_sgp4/lib/) | 8 | H/E | Propagation, grid and ephemeris arithmetic. Preserve catalog API and time policy. |
+| [orbital_studies](../../packages/orbital_studies/lib/) | 43 | E | Partitioning, supervised execution, data locks, checkpointing, retries and reports. |
+| [orbital_timeline](../../packages/orbital_timeline/lib/) | 93 | H/E | Supply occupancy and dependency constraints to search. Keep lifecycle, integrity, feedback and publication. |
+| [orbital_transceiver](../../packages/orbital_transceiver/lib/) | 3 | H/E | Link budgets and discovery. Keep hardware and mode selection. |
+| [orbital_workbench](../../apps/orbital_workbench/lib/) | 46 | UI/E | Phoenix edits and visualizes. OTP runs previews, caching, design compilation workflows and persistence. Route engineering math through ground APIs. |
+| [orbital_workspace_tools](../../tools/orbital_workspace_tools/lib/) | 18 | E | Project selection, dependency audits, layer checks and build tooling. |
+
+To reproduce the census, run the following from the repository root. Review
+new projects, functions and bindings when the corresponding domain changes.
+
+```sh
+git ls-files '*/mix.exs'
+git ls-files '*/lib/*.ex' | cut -d/ -f1-2 | sort | uniq -c
+git ls-files 'packages/*/native/*/Cargo.toml' 'packages/*/dev/*/Cargo.toml'
+cargo tree --workspace --edges normal --locked --offline
+```

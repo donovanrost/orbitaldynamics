@@ -373,7 +373,10 @@ consumer locks, exact fixtures, build costs and clean isolation.
 
 ### Remaining native roots
 
-Keep each binding and experiment in its current build root. Before extraction,
+The [engineering inventory](feature_set/engineering_inventory.md) identifies Elixir
+ports and overlapping package-local Rust by domain. The table below records
+existing extraction constraints. Keep bindings and experiments in their current
+build roots while moving reusable calculations into workspace libraries. Before extraction,
 verify data provenance and redistribution rights, the declared toolchain
 floor, independent fixtures, build isolation and measured benefit. Dependence
 on a third-party crate needs separate approval for workspace admission.

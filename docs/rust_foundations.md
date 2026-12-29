@@ -289,7 +289,9 @@ multi-host scaling or hardware timing.
 
 ## Implementation order
 
-First establish a useful moving tracking bound and independently test
+The [engineering roadmap](feature_set/recommended_roadmap.md) sets the project
+queue. Within observation research, establish a useful moving tracking bound
+and independently test
 attitude knowledge through motion. Both must pass at matching levels
 before the [combined host experiment](feature_set/shared_rust_gnc_integration_review.md#combined-replay).
 Keep supplied estimates and references in the baseline. Neither proposal
