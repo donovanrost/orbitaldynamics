@@ -16,3 +16,4 @@ host orbital_attitude 1.91 crates/orbital_attitude_simulation
 host orbital_sgp4 1.86 crates/orbital_sgp4_model
 host orbital_contacts 1.91 crates/orbital_contacts_contention
 host orbital_contacts 1.91 crates/orbital_contacts_capacity
+host orbital_optimization 1.91 crates/orbital_optimization_ranking

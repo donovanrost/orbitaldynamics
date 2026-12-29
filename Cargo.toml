@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/orbital_contacts_contention",
+    "crates/orbital_optimization_ranking",
     "crates/orbital_contacts_capacity",
     "crates/orbital_attitude_agility",
     "crates/orbital_attitude_envelope",
@@ -42,6 +43,7 @@ exclude = [
     "packages/orbital_link/dev/wave_optics",
     "packages/orbital_link/native/optical",
     "packages/orbital_mission_analysis/native/platform",
+    "packages/orbital_optimization/native/ranking",
     "packages/orbital_radiation/native/radiation",
     "packages/orbital_reflector/native/illumination",
     "packages/orbital_sgp4/native/sgp4",
