@@ -446,7 +446,9 @@ operations. Events at −0.0 and +0.0 now share one instant. Previously map
 iteration could create a false peak when one window ended and another
 started across zero within a longer window. This can change the reported
 peak, operator display and digest for such inputs. The selected IDs,
-pair count and durations are unchanged.
+pair count and durations are unchanged. If finite inputs overflow a duration
+sum, the batch now raises `ArgumentError` at the native boundary. The former
+Elixir arithmetic raised `ArithmeticError`.
 
 Use unique string IDs. Integer `1` and string `"1"` remain separate station
 keys but can produce identical group IDs, which packing would combine.
