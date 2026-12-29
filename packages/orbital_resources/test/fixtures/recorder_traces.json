@@ -1,0 +1,1412 @@
+[
+  [
+    [],
+    {
+      "battery_capacity_wh": 5,
+      "battery_energy_used_wh": 0,
+      "spacecraft_id": "sc_1",
+      "storage_capacity_mb": 10,
+      "storage_used_mb": 2
+    },
+    {
+      "activity_ids_by_violation_type": {},
+      "applied_activity_count": 0,
+      "assumptions": {
+        "battery_balance": "before_plus_declared_generation_minus_declared_consumption_saturated_to_zero_and_capacity_with_residual_evidence",
+        "caller": {},
+        "effect_timing": "full_declared_effect_applied_atomically_at_ends_at_s_or_starts_at_s_when_end_is_omitted",
+        "ignored_activity": "explicitly_ignored_effects_are_audited_but_do_not_change_resource_state",
+        "initial_state_source": "resource_summary.v1_battery_and_storage_fields",
+        "model_tier": "tier_1",
+        "ordering": "effect_at_s_then_starts_at_s_then_activity_id",
+        "recorder_balance": "before_plus_declared_data_stored_minus_declared_data_removed_saturated_to_zero_and_capacity_with_residual_evidence",
+        "source_resource_summary_assumptions": {}
+      },
+      "final_state": {
+        "at_s": 0.0,
+        "battery_capacity_wh": 5.0,
+        "battery_energy_remaining_wh": 5.0,
+        "battery_state_of_charge": 1.0,
+        "recorder_capacity_mb": 10.0,
+        "recorder_fill_fraction": 0.2,
+        "recorder_remaining_mb": 8.0,
+        "recorder_used_mb": 2.0
+      },
+      "id": "resource_state_trace:5bea6961cd6a19f873a7edd73195a1ad6478bcbfd44e2612f8fcbd91697536f4",
+      "ignored_activity_count": 0,
+      "initial_state": {
+        "at_s": 0.0,
+        "battery_capacity_wh": 5.0,
+        "battery_energy_remaining_wh": 5.0,
+        "battery_state_of_charge": 1.0,
+        "recorder_capacity_mb": 10.0,
+        "recorder_fill_fraction": 0.2,
+        "recorder_remaining_mb": 8.0,
+        "recorder_used_mb": 2.0
+      },
+      "input_activity_count": 0,
+      "invalid_activities": [],
+      "invalid_activity_count": 0,
+      "invalid_activity_ids": [],
+      "model": "tier_1_declared_activity_resource_state_trace",
+      "model_limits": [
+        "activity_end_lumped_effects_only",
+        "declared_activity_effects_only",
+        "no_battery_degradation_or_charge_dynamics",
+        "no_continuous_resource_dynamics",
+        "no_fuel_model",
+        "no_mission_calibration",
+        "no_overlap_concurrency_model",
+        "no_schedule_mutation",
+        "no_thermal_model",
+        "not_digital_twin_state"
+      ],
+      "provenance": {
+        "caller": {},
+        "source": "resource_summary_and_selected_activities",
+        "source_quality": "unknown",
+        "source_resource_summary_contract": "resource_summary.v1",
+        "source_resource_summary_provenance": {},
+        "source_spacecraft_id": "sc_1",
+        "trace_builder": "resource_state_trace.trace"
+      },
+      "schema_contract": "resource_state_trace.v1",
+      "spacecraft_id": "sc_1",
+      "status": "clear",
+      "trace_rows": [],
+      "violation_count": 0,
+      "violation_types": []
+    }
+  ],
+  [
+    [
+      {
+        "id": "b",
+        "resource_effects": {
+          "data_removed_mb": 1,
+          "data_stored_mb": 3,
+          "energy_consumed_wh": 6
+        },
+        "starts_at_s": 1,
+        "type": "payload"
+      },
+      {
+        "id": "a",
+        "resource_effects": {
+          "data_removed_mb": 1,
+          "data_stored_mb": 9
+        },
+        "starts_at_s": 1,
+        "type": "payload"
+      },
+      {
+        "id": "c",
+        "resource_effects": {
+          "data_removed_mb": 8,
+          "data_stored_mb": 7,
+          "reason": "cancelled",
+          "status": "ignored"
+        },
+        "starts_at_s": 2,
+        "type": "payload"
+      },
+      {
+        "id": "d",
+        "resource_effects": {
+          "data_removed_mb": 13,
+          "data_stored_mb": 1
+        },
+        "starts_at_s": 3,
+        "type": "payload"
+      },
+      {
+        "id": "e",
+        "resource_effects": {
+          "data_removed_mb": 0.0,
+          "data_stored_mb": -0.0
+        },
+        "starts_at_s": 4,
+        "type": "payload"
+      },
+      {
+        "id": "dup",
+        "resource_effects": {
+          "data_removed_mb": 1,
+          "data_stored_mb": 9
+        },
+        "starts_at_s": 1,
+        "type": "payload"
+      },
+      {
+        "id": "dup",
+        "resource_effects": {
+          "data_removed_mb": 1,
+          "data_stored_mb": 9
+        },
+        "starts_at_s": 1,
+        "type": "payload"
+      },
+      { "id": "invalid" }
+    ],
+    {
+      "battery_capacity_wh": 5,
+      "battery_energy_used_wh": 0,
+      "spacecraft_id": "sc_1",
+      "storage_capacity_mb": 10,
+      "storage_used_mb": 2
+    },
+    {
+      "activity_ids_by_violation_type": {
+        "battery_depletion": [
+          "b"
+        ],
+        "recorder_depletion": [
+          "d"
+        ],
+        "recorder_overflow": [
+          "b"
+        ]
+      },
+      "applied_activity_count": 4,
+      "assumptions": {
+        "battery_balance": "before_plus_declared_generation_minus_declared_consumption_saturated_to_zero_and_capacity_with_residual_evidence",
+        "caller": {},
+        "effect_timing": "full_declared_effect_applied_atomically_at_ends_at_s_or_starts_at_s_when_end_is_omitted",
+        "ignored_activity": "explicitly_ignored_effects_are_audited_but_do_not_change_resource_state",
+        "initial_state_source": "resource_summary.v1_battery_and_storage_fields",
+        "model_tier": "tier_1",
+        "ordering": "effect_at_s_then_starts_at_s_then_activity_id",
+        "recorder_balance": "before_plus_declared_data_stored_minus_declared_data_removed_saturated_to_zero_and_capacity_with_residual_evidence",
+        "source_resource_summary_assumptions": {}
+      },
+      "final_state": {
+        "at_s": 4.0,
+        "battery_capacity_wh": 5.0,
+        "battery_energy_remaining_wh": 0.0,
+        "battery_state_of_charge": 0.0,
+        "recorder_capacity_mb": 10.0,
+        "recorder_fill_fraction": 0.0,
+        "recorder_remaining_mb": 10.0,
+        "recorder_used_mb": 0.0
+      },
+      "id": "resource_state_trace:0098e293e563ef7d47f156b2bc93f6bd50ac426c29f32cbef32f549d04062f31",
+      "ignored_activity_count": 1,
+      "initial_state": {
+        "at_s": 0.0,
+        "battery_capacity_wh": 5.0,
+        "battery_energy_remaining_wh": 5.0,
+        "battery_state_of_charge": 1.0,
+        "recorder_capacity_mb": 10.0,
+        "recorder_fill_fraction": 0.2,
+        "recorder_remaining_mb": 8.0,
+        "recorder_used_mb": 2.0
+      },
+      "input_activity_count": 8,
+      "invalid_activities": [
+        {
+          "activity_id": "invalid",
+          "id": "resource_state_invalid_activity:3a8d8b3a99cc2b70b2f940a76779f4b8d717e45d2303f2c01b2341e3913c83bb",
+          "reason_codes": [
+            "missing_activity_type",
+            "missing_or_malformed_ends_at_s",
+            "missing_or_malformed_resource_effects",
+            "missing_or_malformed_starts_at_s"
+          ],
+          "review_status": "operator_review_required",
+          "source_activity": { "id": "invalid" }
+        },
+        {
+          "activity_id": "dup",
+          "id": "resource_state_invalid_activity:a4d6247118e1ce4d79490d806e483033e5a24a40cee9d0ff97f80505f6f39dc3:1",
+          "reason_codes": [
+            "duplicate_activity_id"
+          ],
+          "review_status": "operator_review_required",
+          "source_activity": {
+            "id": "dup",
+            "resource_effects": {
+              "data_removed_mb": 1,
+              "data_stored_mb": 9
+            },
+            "starts_at_s": 1,
+            "type": "payload"
+          }
+        },
+        {
+          "activity_id": "dup",
+          "id": "resource_state_invalid_activity:a4d6247118e1ce4d79490d806e483033e5a24a40cee9d0ff97f80505f6f39dc3:2",
+          "reason_codes": [
+            "duplicate_activity_id"
+          ],
+          "review_status": "operator_review_required",
+          "source_activity": {
+            "id": "dup",
+            "resource_effects": {
+              "data_removed_mb": 1,
+              "data_stored_mb": 9
+            },
+            "starts_at_s": 1,
+            "type": "payload"
+          }
+        }
+      ],
+      "invalid_activity_count": 3,
+      "invalid_activity_ids": [
+        "resource_state_invalid_activity:3a8d8b3a99cc2b70b2f940a76779f4b8d717e45d2303f2c01b2341e3913c83bb",
+        "resource_state_invalid_activity:a4d6247118e1ce4d79490d806e483033e5a24a40cee9d0ff97f80505f6f39dc3:1",
+        "resource_state_invalid_activity:a4d6247118e1ce4d79490d806e483033e5a24a40cee9d0ff97f80505f6f39dc3:2"
+      ],
+      "model": "tier_1_declared_activity_resource_state_trace",
+      "model_limits": [
+        "activity_end_lumped_effects_only",
+        "declared_activity_effects_only",
+        "no_battery_degradation_or_charge_dynamics",
+        "no_continuous_resource_dynamics",
+        "no_fuel_model",
+        "no_mission_calibration",
+        "no_overlap_concurrency_model",
+        "no_schedule_mutation",
+        "no_thermal_model",
+        "not_digital_twin_state"
+      ],
+      "provenance": {
+        "caller": {},
+        "source": "resource_summary_and_selected_activities",
+        "source_quality": "unknown",
+        "source_resource_summary_contract": "resource_summary.v1",
+        "source_resource_summary_provenance": {},
+        "source_spacecraft_id": "sc_1",
+        "trace_builder": "resource_state_trace.trace"
+      },
+      "schema_contract": "resource_state_trace.v1",
+      "spacecraft_id": "sc_1",
+      "status": "review_required",
+      "trace_rows": [
+        {
+          "activity_id": "a",
+          "activity_type": "payload",
+          "applied_effects": {
+            "battery_delta_wh": 0.0,
+            "data_removed_mb": 1.0,
+            "data_stored_mb": 9.0,
+            "energy_consumed_wh": 0.0,
+            "energy_generated_wh": 0.0,
+            "ignored_reason": "not_applicable",
+            "recorder_delta_mb": 8.0,
+            "status": "applied"
+          },
+          "assumptions": {},
+          "declared_effects": {
+            "battery_delta_wh": 0.0,
+            "data_removed_mb": 1.0,
+            "data_stored_mb": 9.0,
+            "energy_consumed_wh": 0.0,
+            "energy_generated_wh": 0.0,
+            "ignored_reason": "not_applicable",
+            "recorder_delta_mb": 8.0,
+            "status": "applied"
+          },
+          "effect_at_s": 1.0,
+          "effect_status": "applied",
+          "ends_at_s": 1.0,
+          "id": "resource_state_event:sc_1:a",
+          "ignored_reason": "not_applicable",
+          "limit_evidence": {
+            "battery_depletion_wh": 0.0,
+            "battery_overflow_wh": 0.0,
+            "recorder_depletion_mb": 0.0,
+            "recorder_overflow_mb": 0.0,
+            "unconstrained_battery_energy_remaining_wh": 5.0,
+            "unconstrained_recorder_used_mb": 10.0
+          },
+          "provenance": {
+            "effect_source": "activity.resource_effects",
+            "source_activity_provenance": {},
+            "source_effect_provenance": {}
+          },
+          "spacecraft_id": "sc_1",
+          "starts_at_s": 1.0,
+          "state_after": {
+            "battery_capacity_wh": 5.0,
+            "battery_energy_remaining_wh": 5.0,
+            "battery_state_of_charge": 1.0,
+            "recorder_capacity_mb": 10.0,
+            "recorder_fill_fraction": 1.0,
+            "recorder_remaining_mb": 0.0,
+            "recorder_used_mb": 10.0
+          },
+          "state_before": {
+            "battery_capacity_wh": 5.0,
+            "battery_energy_remaining_wh": 5.0,
+            "battery_state_of_charge": 1.0,
+            "recorder_capacity_mb": 10.0,
+            "recorder_fill_fraction": 0.2,
+            "recorder_remaining_mb": 8.0,
+            "recorder_used_mb": 2.0
+          },
+          "state_status": "nominal",
+          "violation_types": []
+        },
+        {
+          "activity_id": "b",
+          "activity_type": "payload",
+          "applied_effects": {
+            "battery_delta_wh": -6.0,
+            "data_removed_mb": 1.0,
+            "data_stored_mb": 3.0,
+            "energy_consumed_wh": 6.0,
+            "energy_generated_wh": 0.0,
+            "ignored_reason": "not_applicable",
+            "recorder_delta_mb": 2.0,
+            "status": "applied"
+          },
+          "assumptions": {},
+          "declared_effects": {
+            "battery_delta_wh": -6.0,
+            "data_removed_mb": 1.0,
+            "data_stored_mb": 3.0,
+            "energy_consumed_wh": 6.0,
+            "energy_generated_wh": 0.0,
+            "ignored_reason": "not_applicable",
+            "recorder_delta_mb": 2.0,
+            "status": "applied"
+          },
+          "effect_at_s": 1.0,
+          "effect_status": "applied",
+          "ends_at_s": 1.0,
+          "id": "resource_state_event:sc_1:b",
+          "ignored_reason": "not_applicable",
+          "limit_evidence": {
+            "battery_depletion_wh": 1.0,
+            "battery_overflow_wh": 0.0,
+            "recorder_depletion_mb": 0.0,
+            "recorder_overflow_mb": 2.0,
+            "unconstrained_battery_energy_remaining_wh": -1.0,
+            "unconstrained_recorder_used_mb": 12.0
+          },
+          "provenance": {
+            "effect_source": "activity.resource_effects",
+            "source_activity_provenance": {},
+            "source_effect_provenance": {}
+          },
+          "spacecraft_id": "sc_1",
+          "starts_at_s": 1.0,
+          "state_after": {
+            "battery_capacity_wh": 5.0,
+            "battery_energy_remaining_wh": 0.0,
+            "battery_state_of_charge": 0.0,
+            "recorder_capacity_mb": 10.0,
+            "recorder_fill_fraction": 1.0,
+            "recorder_remaining_mb": 0.0,
+            "recorder_used_mb": 10.0
+          },
+          "state_before": {
+            "battery_capacity_wh": 5.0,
+            "battery_energy_remaining_wh": 5.0,
+            "battery_state_of_charge": 1.0,
+            "recorder_capacity_mb": 10.0,
+            "recorder_fill_fraction": 1.0,
+            "recorder_remaining_mb": 0.0,
+            "recorder_used_mb": 10.0
+          },
+          "state_status": "overflow_and_depletion",
+          "violation_types": [
+            "battery_depletion",
+            "recorder_overflow"
+          ]
+        },
+        {
+          "activity_id": "c",
+          "activity_type": "payload",
+          "applied_effects": {
+            "battery_delta_wh": 0.0,
+            "data_removed_mb": 0.0,
+            "data_stored_mb": 0.0,
+            "energy_consumed_wh": 0.0,
+            "energy_generated_wh": 0.0,
+            "ignored_reason": "cancelled",
+            "recorder_delta_mb": 0.0,
+            "status": "ignored"
+          },
+          "assumptions": {},
+          "declared_effects": {
+            "battery_delta_wh": 0.0,
+            "data_removed_mb": 8.0,
+            "data_stored_mb": 7.0,
+            "energy_consumed_wh": 0.0,
+            "energy_generated_wh": 0.0,
+            "ignored_reason": "cancelled",
+            "recorder_delta_mb": -1.0,
+            "status": "ignored"
+          },
+          "effect_at_s": 2.0,
+          "effect_status": "ignored",
+          "ends_at_s": 2.0,
+          "id": "resource_state_event:sc_1:c",
+          "ignored_reason": "cancelled",
+          "limit_evidence": {
+            "battery_depletion_wh": -0.0,
+            "battery_overflow_wh": 0.0,
+            "recorder_depletion_mb": 0.0,
+            "recorder_overflow_mb": 0.0,
+            "unconstrained_battery_energy_remaining_wh": 0.0,
+            "unconstrained_recorder_used_mb": 10.0
+          },
+          "provenance": {
+            "effect_source": "activity.resource_effects",
+            "source_activity_provenance": {},
+            "source_effect_provenance": {}
+          },
+          "spacecraft_id": "sc_1",
+          "starts_at_s": 2.0,
+          "state_after": {
+            "battery_capacity_wh": 5.0,
+            "battery_energy_remaining_wh": 0.0,
+            "battery_state_of_charge": 0.0,
+            "recorder_capacity_mb": 10.0,
+            "recorder_fill_fraction": 1.0,
+            "recorder_remaining_mb": 0.0,
+            "recorder_used_mb": 10.0
+          },
+          "state_before": {
+            "battery_capacity_wh": 5.0,
+            "battery_energy_remaining_wh": 0.0,
+            "battery_state_of_charge": 0.0,
+            "recorder_capacity_mb": 10.0,
+            "recorder_fill_fraction": 1.0,
+            "recorder_remaining_mb": 0.0,
+            "recorder_used_mb": 10.0
+          },
+          "state_status": "ignored",
+          "violation_types": []
+        },
+        {
+          "activity_id": "d",
+          "activity_type": "payload",
+          "applied_effects": {
+            "battery_delta_wh": 0.0,
+            "data_removed_mb": 13.0,
+            "data_stored_mb": 1.0,
+            "energy_consumed_wh": 0.0,
+            "energy_generated_wh": 0.0,
+            "ignored_reason": "not_applicable",
+            "recorder_delta_mb": -12.0,
+            "status": "applied"
+          },
+          "assumptions": {},
+          "declared_effects": {
+            "battery_delta_wh": 0.0,
+            "data_removed_mb": 13.0,
+            "data_stored_mb": 1.0,
+            "energy_consumed_wh": 0.0,
+            "energy_generated_wh": 0.0,
+            "ignored_reason": "not_applicable",
+            "recorder_delta_mb": -12.0,
+            "status": "applied"
+          },
+          "effect_at_s": 3.0,
+          "effect_status": "applied",
+          "ends_at_s": 3.0,
+          "id": "resource_state_event:sc_1:d",
+          "ignored_reason": "not_applicable",
+          "limit_evidence": {
+            "battery_depletion_wh": -0.0,
+            "battery_overflow_wh": 0.0,
+            "recorder_depletion_mb": 2.0,
+            "recorder_overflow_mb": 0.0,
+            "unconstrained_battery_energy_remaining_wh": 0.0,
+            "unconstrained_recorder_used_mb": -2.0
+          },
+          "provenance": {
+            "effect_source": "activity.resource_effects",
+            "source_activity_provenance": {},
+            "source_effect_provenance": {}
+          },
+          "spacecraft_id": "sc_1",
+          "starts_at_s": 3.0,
+          "state_after": {
+            "battery_capacity_wh": 5.0,
+            "battery_energy_remaining_wh": 0.0,
+            "battery_state_of_charge": 0.0,
+            "recorder_capacity_mb": 10.0,
+            "recorder_fill_fraction": 0.0,
+            "recorder_remaining_mb": 10.0,
+            "recorder_used_mb": 0.0
+          },
+          "state_before": {
+            "battery_capacity_wh": 5.0,
+            "battery_energy_remaining_wh": 0.0,
+            "battery_state_of_charge": 0.0,
+            "recorder_capacity_mb": 10.0,
+            "recorder_fill_fraction": 1.0,
+            "recorder_remaining_mb": 0.0,
+            "recorder_used_mb": 10.0
+          },
+          "state_status": "depletion",
+          "violation_types": [
+            "recorder_depletion"
+          ]
+        },
+        {
+          "activity_id": "e",
+          "activity_type": "payload",
+          "applied_effects": {
+            "battery_delta_wh": 0.0,
+            "data_removed_mb": 0.0,
+            "data_stored_mb": -0.0,
+            "energy_consumed_wh": 0.0,
+            "energy_generated_wh": 0.0,
+            "ignored_reason": "not_applicable",
+            "recorder_delta_mb": -0.0,
+            "status": "applied"
+          },
+          "assumptions": {},
+          "declared_effects": {
+            "battery_delta_wh": 0.0,
+            "data_removed_mb": 0.0,
+            "data_stored_mb": -0.0,
+            "energy_consumed_wh": 0.0,
+            "energy_generated_wh": 0.0,
+            "ignored_reason": "not_applicable",
+            "recorder_delta_mb": -0.0,
+            "status": "applied"
+          },
+          "effect_at_s": 4.0,
+          "effect_status": "applied",
+          "ends_at_s": 4.0,
+          "id": "resource_state_event:sc_1:e",
+          "ignored_reason": "not_applicable",
+          "limit_evidence": {
+            "battery_depletion_wh": -0.0,
+            "battery_overflow_wh": 0.0,
+            "recorder_depletion_mb": 0.0,
+            "recorder_overflow_mb": 0.0,
+            "unconstrained_battery_energy_remaining_wh": 0.0,
+            "unconstrained_recorder_used_mb": 0.0
+          },
+          "provenance": {
+            "effect_source": "activity.resource_effects",
+            "source_activity_provenance": {},
+            "source_effect_provenance": {}
+          },
+          "spacecraft_id": "sc_1",
+          "starts_at_s": 4.0,
+          "state_after": {
+            "battery_capacity_wh": 5.0,
+            "battery_energy_remaining_wh": 0.0,
+            "battery_state_of_charge": 0.0,
+            "recorder_capacity_mb": 10.0,
+            "recorder_fill_fraction": 0.0,
+            "recorder_remaining_mb": 10.0,
+            "recorder_used_mb": 0.0
+          },
+          "state_before": {
+            "battery_capacity_wh": 5.0,
+            "battery_energy_remaining_wh": 0.0,
+            "battery_state_of_charge": 0.0,
+            "recorder_capacity_mb": 10.0,
+            "recorder_fill_fraction": 0.0,
+            "recorder_remaining_mb": 10.0,
+            "recorder_used_mb": 0.0
+          },
+          "state_status": "nominal",
+          "violation_types": []
+        }
+      ],
+      "violation_count": 2,
+      "violation_types": [
+        "battery_depletion",
+        "recorder_depletion",
+        "recorder_overflow"
+      ]
+    }
+  ],
+  [
+    [
+      {
+        "direction": "downlink",
+        "downlink_link_budget": {
+          "access_window": {
+            "ends_at_s": 230.0,
+            "ground_station_id": "gs_1",
+            "id": "access_1",
+            "revision": "window-r7",
+            "source": "access_windows.v1",
+            "source_revision": "trajectory-r12",
+            "spacecraft_id": "sc_1",
+            "starts_at_s": 90.0
+          },
+          "assumptions": {
+            "boltzmann_constant_w_hz_k": 1.380649e-23,
+            "calibration": "none",
+            "configured_data_rate_model": "occupied_bandwidth_hz_times_coding_efficiency_times_modulation_efficiency_bits_per_hz",
+            "free_space_path_loss_model": "20_log10_4_pi_range_m_frequency_hz_over_c",
+            "input_envelope_basis": "bounded_leo_ground_downlink_engineering_screen_not_mission_certification",
+            "input_envelopes": {
+              "antenna_gain_dbi": {
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              "carrier_frequency_hz": {
+                "maximum": 1.0e11,
+                "minimum": 1.0e8
+              },
+              "coding_efficiency_ratio": {
+                "maximum": 1.0,
+                "minimum": 0.01
+              },
+              "elevation_deg": {
+                "maximum": 90.0,
+                "minimum": 0.0
+              },
+              "explicit_losses_db": {
+                "maximum": 300.0,
+                "minimum": 0.0
+              },
+              "modulation_efficiency_bit_s_hz": {
+                "maximum": 16.0,
+                "minimum": 0.01
+              },
+              "occupied_bandwidth_hz": {
+                "maximum": 1.0e9,
+                "minimum": 1.0
+              },
+              "required_eb_n0_db": {
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              "required_margin_db": {
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              "slant_range_km": {
+                "maximum": 6.0e3,
+                "minimum": 100.0
+              },
+              "system_noise_temperature_k": {
+                "maximum": 1.0e4,
+                "minimum": 1.0
+              },
+              "time_s": {
+                "maximum": 1.0e12,
+                "minimum": 0.0
+              },
+              "transmit_power_w": {
+                "maximum": 1.0e4,
+                "minimum": 0.001
+              }
+            },
+            "megabyte_definition_bits": 8.0e6,
+            "noise_density_model": "10_log10_boltzmann_constant_times_system_noise_temperature_k",
+            "pass_threshold": "elevation_at_or_above_minimum_and_eb_n0_minus_required_eb_n0_minus_required_margin_at_or_above_zero",
+            "speed_of_light_m_s": 299792458.0,
+            "supported_rate_model": "configured_fixed_mode_rate_when_geometry_and_margin_pass_else_zero",
+            "supported_volume_model": "supported_data_rate_bps_times_contact_duration_s_over_8000000"
+          },
+          "contact_binding": {
+            "contact_id": "dl_1",
+            "direction": "downlink",
+            "duration_s": 128.0,
+            "ends_at_s": 228.0,
+            "ground_station_id": "gs_1",
+            "mode": "fixed_single_carrier",
+            "source_window_id": "access_1",
+            "source_window_revision": "window-r7",
+            "spacecraft_id": "sc_1",
+            "starts_at_s": 100.0
+          },
+          "derived": {
+            "c_n0_db_hz": 92.32353024816979,
+            "configured_data_rate_bps": 5.0e5,
+            "configured_data_rate_mbps": 0.5,
+            "eb_n0_db": 35.3338302048096,
+            "eb_n0_margin_db": 32.3338302048096,
+            "eirp_dbw": 18.010299956639813,
+            "free_space_path_loss_db": 159.2962368383275,
+            "geometry_margin_deg": 20.0,
+            "noise_spectral_density_dbw_per_hz": -201.60946712985748,
+            "pass_fail_margin_db": 30.3338302048096,
+            "received_power_dbw": -109.28593688168769,
+            "required_margin_db": 2.0,
+            "supported_data_rate_bps": 5.0e5,
+            "supported_data_rate_mbps": 0.5,
+            "supported_volume_mb": 8,
+            "transmit_power_dbw": 13.010299956639813
+          },
+          "geometry": {
+            "elevation": {
+              "unit": "deg",
+              "value": 30.0
+            },
+            "sample_at": {
+              "unit": "s",
+              "value": 160.0
+            },
+            "slant_range": {
+              "unit": "km",
+              "value": 1.0e3
+            }
+          },
+          "ground_terminal": {
+            "carrier_frequency": {
+              "unit": "Hz",
+              "value": 2.2e9
+            },
+            "direction": "downlink",
+            "ground_station_id": "gs_1",
+            "id": "gs_terminal_1",
+            "mode": "fixed_single_carrier",
+            "receive_antenna_gain": {
+              "unit": "dBi",
+              "value": 35.0
+            },
+            "revision": "gs-terminal-r9",
+            "source": "ground_terminal_catalog",
+            "system_noise_temperature": {
+              "unit": "K",
+              "value": 500.0
+            }
+          },
+          "id": "downlink_link_budget:9b7a16ff3fc789a54bf4bd45ca02bf9518899f15c6c5b7b03d50ab1101977d67",
+          "margin_policy": {
+            "minimum_elevation": {
+              "unit": "deg",
+              "value": 10.0
+            },
+            "required_eb_n0": {
+              "unit": "dB",
+              "value": 3.0
+            },
+            "required_margin": {
+              "unit": "dB",
+              "value": 2.0
+            }
+          },
+          "model": "deterministic_point_one_way_downlink_budget",
+          "model_limits": [
+            "explicit_losses_only",
+            "no_adaptive_coding_or_modulation",
+            "no_antenna_pattern_integration",
+            "no_atmospheric_rain_or_polarization_integration",
+            "no_hidden_calibration",
+            "no_provider_reservation_or_network_truth",
+            "no_schedule_mutation",
+            "one_way_downlink_only",
+            "single_fixed_mode_only",
+            "supplied_point_geometry_not_recomputed"
+          ],
+          "pass": true,
+          "provenance": {
+            "access_window_source": "access_windows.v1",
+            "access_window_source_revision": "trajectory-r12",
+            "builder": "downlink_link_budget.build",
+            "ground_terminal_revision": "gs-terminal-r9",
+            "ground_terminal_source": "ground_terminal_catalog",
+            "source": "mission_rf_configuration",
+            "source_revision": "rf-config-r4",
+            "spacecraft_terminal_revision": "sc-terminal-r3",
+            "spacecraft_terminal_source": "spacecraft_terminal_catalog"
+          },
+          "rf_link": {
+            "carrier_frequency": {
+              "unit": "Hz",
+              "value": 2.2e9
+            },
+            "coding_efficiency": {
+              "unit": "ratio",
+              "value": 0.5
+            },
+            "direction": "downlink",
+            "explicit_losses": {
+              "unit": "dB",
+              "value": 3.0
+            },
+            "mode": "fixed_single_carrier",
+            "modulation_efficiency": {
+              "unit": "bit/s/Hz",
+              "value": 1.0
+            },
+            "occupied_bandwidth": {
+              "unit": "Hz",
+              "value": 1.0e6
+            }
+          },
+          "schema_contract": "downlink_link_budget.v1",
+          "spacecraft_terminal": {
+            "carrier_frequency": {
+              "unit": "Hz",
+              "value": 2.2e9
+            },
+            "direction": "downlink",
+            "id": "sc_terminal_1",
+            "mode": "fixed_single_carrier",
+            "revision": "sc-terminal-r3",
+            "source": "spacecraft_terminal_catalog",
+            "spacecraft_id": "sc_1",
+            "transmit_antenna_gain": {
+              "unit": "dBi",
+              "value": 5.0
+            },
+            "transmit_power": {
+              "unit": "W",
+              "value": 20.0
+            }
+          },
+          "status": "supported"
+        },
+        "ends_at_s": 228.0,
+        "ground_station_id": "gs_1",
+        "id": "dl_1",
+        "mode": "fixed_single_carrier",
+        "resource_effects": { "data_removed_mb": 12 },
+        "source_window_id": "access_1",
+        "source_window_revision": "window-r7",
+        "spacecraft_id": "sc_1",
+        "starts_at_s": 100.0,
+        "type": "downlink"
+      }
+    ],
+    {
+      "battery_capacity_wh": 5,
+      "battery_energy_used_wh": 0,
+      "spacecraft_id": "sc_1",
+      "storage_capacity_mb": 10,
+      "storage_used_mb": 10
+    },
+    {
+      "activity_ids_by_violation_type": {},
+      "applied_activity_count": 1,
+      "assumptions": {
+        "battery_balance": "before_plus_declared_generation_minus_declared_consumption_saturated_to_zero_and_capacity_with_residual_evidence",
+        "caller": {},
+        "effect_timing": "full_declared_effect_applied_atomically_at_ends_at_s_or_starts_at_s_when_end_is_omitted",
+        "ignored_activity": "explicitly_ignored_effects_are_audited_but_do_not_change_resource_state",
+        "initial_state_source": "resource_summary.v1_battery_and_storage_fields",
+        "model_tier": "tier_1",
+        "ordering": "effect_at_s_then_starts_at_s_then_activity_id",
+        "recorder_balance": "before_plus_declared_data_stored_minus_declared_data_removed_saturated_to_zero_and_capacity_with_residual_evidence",
+        "source_resource_summary_assumptions": {}
+      },
+      "final_state": {
+        "at_s": 228.0,
+        "battery_capacity_wh": 5.0,
+        "battery_energy_remaining_wh": 5.0,
+        "battery_state_of_charge": 1.0,
+        "recorder_capacity_mb": 10.0,
+        "recorder_fill_fraction": 0.2,
+        "recorder_remaining_mb": 8.0,
+        "recorder_used_mb": 2.0
+      },
+      "id": "resource_state_trace:5ad202c8f4c740f8e48717ea8dc4e01f18305c61d9c0a55facd4fc592a928c85",
+      "ignored_activity_count": 0,
+      "initial_state": {
+        "at_s": 0.0,
+        "battery_capacity_wh": 5.0,
+        "battery_energy_remaining_wh": 5.0,
+        "battery_state_of_charge": 1.0,
+        "recorder_capacity_mb": 10.0,
+        "recorder_fill_fraction": 1.0,
+        "recorder_remaining_mb": 0.0,
+        "recorder_used_mb": 10.0
+      },
+      "input_activity_count": 1,
+      "invalid_activities": [],
+      "invalid_activity_count": 0,
+      "invalid_activity_ids": [],
+      "model": "tier_1_declared_activity_resource_state_trace",
+      "model_limits": [
+        "activity_end_lumped_effects_only",
+        "declared_activity_effects_only",
+        "no_battery_degradation_or_charge_dynamics",
+        "no_continuous_resource_dynamics",
+        "no_fuel_model",
+        "no_mission_calibration",
+        "no_overlap_concurrency_model",
+        "no_schedule_mutation",
+        "no_thermal_model",
+        "not_digital_twin_state"
+      ],
+      "provenance": {
+        "caller": {},
+        "source": "resource_summary_and_selected_activities",
+        "source_quality": "unknown",
+        "source_resource_summary_contract": "resource_summary.v1",
+        "source_resource_summary_provenance": {},
+        "source_spacecraft_id": "sc_1",
+        "trace_builder": "resource_state_trace.trace"
+      },
+      "schema_contract": "resource_state_trace.v1",
+      "spacecraft_id": "sc_1",
+      "status": "clear",
+      "trace_rows": [
+        {
+          "activity_id": "dl_1",
+          "activity_type": "downlink",
+          "applied_effects": {
+            "battery_delta_wh": 0.0,
+            "data_removed_mb": 8,
+            "data_stored_mb": 0.0,
+            "energy_consumed_wh": 0.0,
+            "energy_generated_wh": 0.0,
+            "ignored_reason": "not_applicable",
+            "recorder_delta_mb": -8.0,
+            "status": "applied"
+          },
+          "assumptions": {},
+          "declared_effects": {
+            "battery_delta_wh": 0.0,
+            "data_removed_mb": 12.0,
+            "data_stored_mb": 0.0,
+            "energy_consumed_wh": 0.0,
+            "energy_generated_wh": 0.0,
+            "ignored_reason": "not_applicable",
+            "recorder_delta_mb": -12.0,
+            "status": "applied"
+          },
+          "downlink_link_budget": {
+            "access_window": {
+              "ends_at_s": 230.0,
+              "ground_station_id": "gs_1",
+              "id": "access_1",
+              "revision": "window-r7",
+              "source": "access_windows.v1",
+              "source_revision": "trajectory-r12",
+              "spacecraft_id": "sc_1",
+              "starts_at_s": 90.0
+            },
+            "assumptions": {
+              "boltzmann_constant_w_hz_k": 1.380649e-23,
+              "calibration": "none",
+              "configured_data_rate_model": "occupied_bandwidth_hz_times_coding_efficiency_times_modulation_efficiency_bits_per_hz",
+              "free_space_path_loss_model": "20_log10_4_pi_range_m_frequency_hz_over_c",
+              "input_envelope_basis": "bounded_leo_ground_downlink_engineering_screen_not_mission_certification",
+              "input_envelopes": {
+                "antenna_gain_dbi": {
+                  "maximum": 100.0,
+                  "minimum": 0.0
+                },
+                "carrier_frequency_hz": {
+                  "maximum": 1.0e11,
+                  "minimum": 1.0e8
+                },
+                "coding_efficiency_ratio": {
+                  "maximum": 1.0,
+                  "minimum": 0.01
+                },
+                "elevation_deg": {
+                  "maximum": 90.0,
+                  "minimum": 0.0
+                },
+                "explicit_losses_db": {
+                  "maximum": 300.0,
+                  "minimum": 0.0
+                },
+                "modulation_efficiency_bit_s_hz": {
+                  "maximum": 16.0,
+                  "minimum": 0.01
+                },
+                "occupied_bandwidth_hz": {
+                  "maximum": 1.0e9,
+                  "minimum": 1.0
+                },
+                "required_eb_n0_db": {
+                  "maximum": 100.0,
+                  "minimum": 0.0
+                },
+                "required_margin_db": {
+                  "maximum": 100.0,
+                  "minimum": 0.0
+                },
+                "slant_range_km": {
+                  "maximum": 6.0e3,
+                  "minimum": 100.0
+                },
+                "system_noise_temperature_k": {
+                  "maximum": 1.0e4,
+                  "minimum": 1.0
+                },
+                "time_s": {
+                  "maximum": 1.0e12,
+                  "minimum": 0.0
+                },
+                "transmit_power_w": {
+                  "maximum": 1.0e4,
+                  "minimum": 0.001
+                }
+              },
+              "megabyte_definition_bits": 8.0e6,
+              "noise_density_model": "10_log10_boltzmann_constant_times_system_noise_temperature_k",
+              "pass_threshold": "elevation_at_or_above_minimum_and_eb_n0_minus_required_eb_n0_minus_required_margin_at_or_above_zero",
+              "speed_of_light_m_s": 299792458.0,
+              "supported_rate_model": "configured_fixed_mode_rate_when_geometry_and_margin_pass_else_zero",
+              "supported_volume_model": "supported_data_rate_bps_times_contact_duration_s_over_8000000"
+            },
+            "contact_binding": {
+              "contact_id": "dl_1",
+              "direction": "downlink",
+              "duration_s": 128.0,
+              "ends_at_s": 228.0,
+              "ground_station_id": "gs_1",
+              "mode": "fixed_single_carrier",
+              "source_window_id": "access_1",
+              "source_window_revision": "window-r7",
+              "spacecraft_id": "sc_1",
+              "starts_at_s": 100.0
+            },
+            "derived": {
+              "c_n0_db_hz": 92.32353024816979,
+              "configured_data_rate_bps": 5.0e5,
+              "configured_data_rate_mbps": 0.5,
+              "eb_n0_db": 35.3338302048096,
+              "eb_n0_margin_db": 32.3338302048096,
+              "eirp_dbw": 18.010299956639813,
+              "free_space_path_loss_db": 159.2962368383275,
+              "geometry_margin_deg": 20.0,
+              "noise_spectral_density_dbw_per_hz": -201.60946712985748,
+              "pass_fail_margin_db": 30.3338302048096,
+              "received_power_dbw": -109.28593688168769,
+              "required_margin_db": 2.0,
+              "supported_data_rate_bps": 5.0e5,
+              "supported_data_rate_mbps": 0.5,
+              "supported_volume_mb": 8,
+              "transmit_power_dbw": 13.010299956639813
+            },
+            "geometry": {
+              "elevation": {
+                "unit": "deg",
+                "value": 30.0
+              },
+              "sample_at": {
+                "unit": "s",
+                "value": 160.0
+              },
+              "slant_range": {
+                "unit": "km",
+                "value": 1.0e3
+              }
+            },
+            "ground_terminal": {
+              "carrier_frequency": {
+                "unit": "Hz",
+                "value": 2.2e9
+              },
+              "direction": "downlink",
+              "ground_station_id": "gs_1",
+              "id": "gs_terminal_1",
+              "mode": "fixed_single_carrier",
+              "receive_antenna_gain": {
+                "unit": "dBi",
+                "value": 35.0
+              },
+              "revision": "gs-terminal-r9",
+              "source": "ground_terminal_catalog",
+              "system_noise_temperature": {
+                "unit": "K",
+                "value": 500.0
+              }
+            },
+            "id": "downlink_link_budget:9b7a16ff3fc789a54bf4bd45ca02bf9518899f15c6c5b7b03d50ab1101977d67",
+            "margin_policy": {
+              "minimum_elevation": {
+                "unit": "deg",
+                "value": 10.0
+              },
+              "required_eb_n0": {
+                "unit": "dB",
+                "value": 3.0
+              },
+              "required_margin": {
+                "unit": "dB",
+                "value": 2.0
+              }
+            },
+            "model": "deterministic_point_one_way_downlink_budget",
+            "model_limits": [
+              "explicit_losses_only",
+              "no_adaptive_coding_or_modulation",
+              "no_antenna_pattern_integration",
+              "no_atmospheric_rain_or_polarization_integration",
+              "no_hidden_calibration",
+              "no_provider_reservation_or_network_truth",
+              "no_schedule_mutation",
+              "one_way_downlink_only",
+              "single_fixed_mode_only",
+              "supplied_point_geometry_not_recomputed"
+            ],
+            "pass": true,
+            "provenance": {
+              "access_window_source": "access_windows.v1",
+              "access_window_source_revision": "trajectory-r12",
+              "builder": "downlink_link_budget.build",
+              "ground_terminal_revision": "gs-terminal-r9",
+              "ground_terminal_source": "ground_terminal_catalog",
+              "source": "mission_rf_configuration",
+              "source_revision": "rf-config-r4",
+              "spacecraft_terminal_revision": "sc-terminal-r3",
+              "spacecraft_terminal_source": "spacecraft_terminal_catalog"
+            },
+            "rf_link": {
+              "carrier_frequency": {
+                "unit": "Hz",
+                "value": 2.2e9
+              },
+              "coding_efficiency": {
+                "unit": "ratio",
+                "value": 0.5
+              },
+              "direction": "downlink",
+              "explicit_losses": {
+                "unit": "dB",
+                "value": 3.0
+              },
+              "mode": "fixed_single_carrier",
+              "modulation_efficiency": {
+                "unit": "bit/s/Hz",
+                "value": 1.0
+              },
+              "occupied_bandwidth": {
+                "unit": "Hz",
+                "value": 1.0e6
+              }
+            },
+            "schema_contract": "downlink_link_budget.v1",
+            "spacecraft_terminal": {
+              "carrier_frequency": {
+                "unit": "Hz",
+                "value": 2.2e9
+              },
+              "direction": "downlink",
+              "id": "sc_terminal_1",
+              "mode": "fixed_single_carrier",
+              "revision": "sc-terminal-r3",
+              "source": "spacecraft_terminal_catalog",
+              "spacecraft_id": "sc_1",
+              "transmit_antenna_gain": {
+                "unit": "dBi",
+                "value": 5.0
+              },
+              "transmit_power": {
+                "unit": "W",
+                "value": 20.0
+              }
+            },
+            "status": "supported"
+          },
+          "effect_at_s": 228.0,
+          "effect_status": "applied",
+          "ends_at_s": 228.0,
+          "id": "resource_state_event:sc_1:dl_1",
+          "ignored_reason": "not_applicable",
+          "limit_evidence": {
+            "battery_depletion_wh": 0.0,
+            "battery_overflow_wh": 0.0,
+            "downlink_link_budget_id": "downlink_link_budget:9b7a16ff3fc789a54bf4bd45ca02bf9518899f15c6c5b7b03d50ab1101977d67",
+            "link_budget_applied_data_removed_mb": 8,
+            "link_budget_limited_data_removed_mb": 4.0,
+            "link_budget_supported_volume_mb": 8,
+            "recorder_depletion_mb": 0.0,
+            "recorder_overflow_mb": 0.0,
+            "requested_data_removed_mb": 12.0,
+            "status_eligible_data_removed_mb": 12.0,
+            "unconstrained_battery_energy_remaining_wh": 5.0,
+            "unconstrained_recorder_used_mb": 2.0,
+            "unused_link_budget_volume_mb": 0
+          },
+          "provenance": {
+            "downlink_link_budget_id": "downlink_link_budget:9b7a16ff3fc789a54bf4bd45ca02bf9518899f15c6c5b7b03d50ab1101977d67",
+            "effect_source": "activity.resource_effects",
+            "source_activity_provenance": {},
+            "source_effect_provenance": {}
+          },
+          "spacecraft_id": "sc_1",
+          "starts_at_s": 100.0,
+          "state_after": {
+            "battery_capacity_wh": 5.0,
+            "battery_energy_remaining_wh": 5.0,
+            "battery_state_of_charge": 1.0,
+            "recorder_capacity_mb": 10.0,
+            "recorder_fill_fraction": 0.2,
+            "recorder_remaining_mb": 8.0,
+            "recorder_used_mb": 2.0
+          },
+          "state_before": {
+            "battery_capacity_wh": 5.0,
+            "battery_energy_remaining_wh": 5.0,
+            "battery_state_of_charge": 1.0,
+            "recorder_capacity_mb": 10.0,
+            "recorder_fill_fraction": 1.0,
+            "recorder_remaining_mb": 0.0,
+            "recorder_used_mb": 10.0
+          },
+          "state_status": "nominal",
+          "violation_types": []
+        }
+      ],
+      "violation_count": 0,
+      "violation_types": []
+    }
+  ],
+  [
+    [
+      {
+        "id": "small",
+        "resource_effects": {
+          "data_removed_mb": 0,
+          "data_stored_mb": 6.25e-8
+        },
+        "starts_at_s": 1,
+        "type": "payload"
+      }
+    ],
+    {
+      "battery_capacity_wh": 5,
+      "battery_energy_used_wh": 0,
+      "spacecraft_id": "sc_1",
+      "storage_capacity_mb": 1.25e9,
+      "storage_used_mb": 1.25e9
+    },
+    {
+      "activity_ids_by_violation_type": {
+        "recorder_overflow": [
+          "small"
+        ]
+      },
+      "applied_activity_count": 1,
+      "assumptions": {
+        "battery_balance": "before_plus_declared_generation_minus_declared_consumption_saturated_to_zero_and_capacity_with_residual_evidence",
+        "caller": {},
+        "effect_timing": "full_declared_effect_applied_atomically_at_ends_at_s_or_starts_at_s_when_end_is_omitted",
+        "ignored_activity": "explicitly_ignored_effects_are_audited_but_do_not_change_resource_state",
+        "initial_state_source": "resource_summary.v1_battery_and_storage_fields",
+        "model_tier": "tier_1",
+        "ordering": "effect_at_s_then_starts_at_s_then_activity_id",
+        "recorder_balance": "before_plus_declared_data_stored_minus_declared_data_removed_saturated_to_zero_and_capacity_with_residual_evidence",
+        "source_resource_summary_assumptions": {}
+      },
+      "final_state": {
+        "at_s": 1.0,
+        "battery_capacity_wh": 5.0,
+        "battery_energy_remaining_wh": 5.0,
+        "battery_state_of_charge": 1.0,
+        "recorder_capacity_mb": 1.25e9,
+        "recorder_fill_fraction": 1.0,
+        "recorder_remaining_mb": 0.0,
+        "recorder_used_mb": 1.25e9
+      },
+      "id": "resource_state_trace:35cb10238a47467d27683a348fe43b8cd3c74f9d693b987764079a36145df019",
+      "ignored_activity_count": 0,
+      "initial_state": {
+        "at_s": 0.0,
+        "battery_capacity_wh": 5.0,
+        "battery_energy_remaining_wh": 5.0,
+        "battery_state_of_charge": 1.0,
+        "recorder_capacity_mb": 1.25e9,
+        "recorder_fill_fraction": 1.0,
+        "recorder_remaining_mb": 0.0,
+        "recorder_used_mb": 1.25e9
+      },
+      "input_activity_count": 1,
+      "invalid_activities": [],
+      "invalid_activity_count": 0,
+      "invalid_activity_ids": [],
+      "model": "tier_1_declared_activity_resource_state_trace",
+      "model_limits": [
+        "activity_end_lumped_effects_only",
+        "declared_activity_effects_only",
+        "no_battery_degradation_or_charge_dynamics",
+        "no_continuous_resource_dynamics",
+        "no_fuel_model",
+        "no_mission_calibration",
+        "no_overlap_concurrency_model",
+        "no_schedule_mutation",
+        "no_thermal_model",
+        "not_digital_twin_state"
+      ],
+      "provenance": {
+        "caller": {},
+        "source": "resource_summary_and_selected_activities",
+        "source_quality": "unknown",
+        "source_resource_summary_contract": "resource_summary.v1",
+        "source_resource_summary_provenance": {},
+        "source_spacecraft_id": "sc_1",
+        "trace_builder": "resource_state_trace.trace"
+      },
+      "schema_contract": "resource_state_trace.v1",
+      "spacecraft_id": "sc_1",
+      "status": "limit_exceeded",
+      "trace_rows": [
+        {
+          "activity_id": "small",
+          "activity_type": "payload",
+          "applied_effects": {
+            "battery_delta_wh": 0.0,
+            "data_removed_mb": 0.0,
+            "data_stored_mb": 6.25e-8,
+            "energy_consumed_wh": 0.0,
+            "energy_generated_wh": 0.0,
+            "ignored_reason": "not_applicable",
+            "recorder_delta_mb": 6.25e-8,
+            "status": "applied"
+          },
+          "assumptions": {},
+          "declared_effects": {
+            "battery_delta_wh": 0.0,
+            "data_removed_mb": 0.0,
+            "data_stored_mb": 6.25e-8,
+            "energy_consumed_wh": 0.0,
+            "energy_generated_wh": 0.0,
+            "ignored_reason": "not_applicable",
+            "recorder_delta_mb": 6.25e-8,
+            "status": "applied"
+          },
+          "effect_at_s": 1.0,
+          "effect_status": "applied",
+          "ends_at_s": 1.0,
+          "id": "resource_state_event:sc_1:small",
+          "ignored_reason": "not_applicable",
+          "limit_evidence": {
+            "battery_depletion_wh": 0.0,
+            "battery_overflow_wh": 0.0,
+            "recorder_depletion_mb": 0.0,
+            "recorder_overflow_mb": 6.25e-8,
+            "unconstrained_battery_energy_remaining_wh": 5.0,
+            "unconstrained_recorder_used_mb": 1.25e9
+          },
+          "provenance": {
+            "effect_source": "activity.resource_effects",
+            "source_activity_provenance": {},
+            "source_effect_provenance": {}
+          },
+          "spacecraft_id": "sc_1",
+          "starts_at_s": 1.0,
+          "state_after": {
+            "battery_capacity_wh": 5.0,
+            "battery_energy_remaining_wh": 5.0,
+            "battery_state_of_charge": 1.0,
+            "recorder_capacity_mb": 1.25e9,
+            "recorder_fill_fraction": 1.0,
+            "recorder_remaining_mb": 0.0,
+            "recorder_used_mb": 1.25e9
+          },
+          "state_before": {
+            "battery_capacity_wh": 5.0,
+            "battery_energy_remaining_wh": 5.0,
+            "battery_state_of_charge": 1.0,
+            "recorder_capacity_mb": 1.25e9,
+            "recorder_fill_fraction": 1.0,
+            "recorder_remaining_mb": 0.0,
+            "recorder_used_mb": 1.25e9
+          },
+          "state_status": "overflow",
+          "violation_types": [
+            "recorder_overflow"
+          ]
+        }
+      ],
+      "violation_count": 1,
+      "violation_types": [
+        "recorder_overflow"
+      ]
+    }
+  ]
+]
