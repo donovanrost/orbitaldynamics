@@ -96,9 +96,8 @@ and [resources](../../packages/orbital_resources/lib/orbital/resources/resource_
 already depend on data storage. A portable library owned by data storage
 could supply both without a new Mix edge. The independent [plan checker](../../packages/orbital_mission_verification/lib/orbital/mission_verification/plan_validation/checker.ex)
 should continue checking exported results without calling production models.
-For the other candidates, start from
-[limits_for_axis](../../packages/orbital_attitude/lib/orbital/attitude/motion/agility.ex)
-and [capacity packing](../../packages/orbital_contacts/lib/orbital/contacts/contact_planning/contact_allocation/capacity_packing.ex).
+For directional agility, [the batch API](../../packages/orbital_attitude/lib/orbital/attitude/motion/agility.ex)
+now serves candidate axes. For contacts, start from [capacity packing](../../packages/orbital_contacts/lib/orbital/contacts/contact_planning/contact_allocation/capacity_packing.ex).
 Decide the smallest reusable interface after testing a downstream call.
 
 ## Domain map
@@ -137,7 +136,7 @@ certify its whole arc and replay its effect on spacecraft resources.
 | Current computation | Rust destination | Elixir/OTP boundary and checks |
 | --- | --- | --- |
 | [Motion](../../packages/orbital_attitude/lib/orbital/attitude/motion.ex) | Host plans transitions and waits. Portable evaluates prepared phases. | Keep saved plans and requests. Compare nonzero endpoint rates, joins and [platform phase replay](../../packages/orbital_mission_analysis/native/platform/src/motion.rs) including normalization order. |
-| [Wheel allocation and agility](../../packages/orbital_attitude/lib/orbital/attitude/motion) | Portable projects prepared allocations and evaluates axis limits. Host prepares minimax regions and bounds rigid-body torque and momentum over phases. | Validate hardware declarations. Test stored momentum separately from zero-momentum agility. |
+| [Wheel allocation and agility](../../packages/orbital_attitude/lib/orbital/attitude/motion) | [Portable agility](../../crates/orbital_attitude_agility/src/lib.rs) selects prepared regions and limits zero-momentum candidate axes in [detour searches](../../packages/orbital_attitude/lib/orbital/attitude/motion/keep_out/search.ex). | Elixir keeps preparation, dependent scalar phases, stored momentum and route policy. See the [downstream batch](../../examples/attitude_agility_consumer/src/main.rs). |
 | [Keep-out](../../packages/orbital_attitude/lib/orbital/attitude/motion/keep_out) | Host checks continuous arcs and searches detours. Portable can check an individual prepared direction. | Bind constraints and report rejected routes. Exercise grazing, interior crossings and unresolved intervals. |
 | [Pointing laws](../../packages/orbital_attitude/lib/orbital/attitude/law.ex) and [profiles](../../packages/orbital_attitude/lib/orbital/attitude/profile.ex) | Host resolves mounted directions, Hermite interpolation and derivatives. Extract typed math from [native pointing](../../packages/orbital_attitude/native/dynamics/src/pointing.rs). | Keep AEM/ACM conversion, provider dispatch and dynamics result decoding. Preserve degree units, singular roll and missing derivatives. |
 | [Articulation](../../packages/orbital_attitude/lib/orbital/attitude/articulation.ex) | Portable advances rate-limited joints. Host selects poses, rewind and idle alternatives. | Bind commands and sampled sources. Compare joint order and continuity across holds. |
@@ -237,9 +236,9 @@ Start with ranking a batch of precomputed alternatives. Compare both objective d
 
 ## Native bindings and experiments
 
-At review time the [workspace](../../Cargo.toml) had six portable libraries,
-six host libraries and one bench harness. Of the 18 package-local native
-roots, 16 are bindings or binding helpers. The other two are the observation
+The [workspace](../../Cargo.toml) has seven portable libraries,
+seven host libraries and one bench harness. Of the 19 package-local native
+roots, 17 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.
 

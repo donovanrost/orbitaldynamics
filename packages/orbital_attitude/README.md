@@ -186,6 +186,32 @@ a stationary interval. Segments must be contiguous and ordered. The next
 segment owns a shared boundary and the last endpoint is included. For one-sided
 torque checks use `Motion.kinematics_at_phase/3` with the original phase clock.
 
+### Directional wheel limits
+
+`Motion.Agility.limits_for_axes(model, axes, rate, accel)` accepts an ordered
+list of body-frame unit triples and declared limits in degrees/s and degrees/s².
+It returns one `{rate, accel, rate_binding, accel_binding}` per input.
+The axes are used verbatim. A zero projection imposes no limit. Strict
+comparisons retain the earlier binding on equality, including declared caps.
+Wheel labels start at one. The momentum allocation also sets motor demand,
+even when unequal motor ratings would favor a different torque allocation.
+
+For zero total momentum and zero disturbance, the detour planner sends all
+nonzero candidate legs through one dirty CPU call. It computes margins only
+for the winning route. Elixir keeps hardware validation, fan construction,
+dependent scalar phases, nominal timing, the stored-momentum envelope and
+route policy. This avoids a native call per axis in transition screens.
+The model contains ordinary terms and travels unchanged between workers.
+
+The [portable consumer](../../examples/attitude_agility_consumer/src/main.rs)
+supplies wheel rows and facet gauges transformed by the symmetric inertia.
+With `d = 180/pi`, usable capacity `L = capacity*(1-momentum_headroom)` and
+null bias `b`, supply `d*(L+b)`, `d*(L-b)` and
+`(d*motor)*(1-torque_headroom)` in wheel order. Preparation requires
+`abs(b) < L`. Only the pseudoinverse retains null-space momentum.
+At each fan level the first maximum absolute gauge projection wins.
+See the [measurement and rollback notes](../../docs/rust.md#directional-wheel-limits).
+
 ### Detours around angular exclusions
 
 Pass a prepared set on the limits of `Motion.transition/4` or `Motion.acquire/4`.

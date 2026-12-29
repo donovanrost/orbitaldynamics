@@ -87,6 +87,10 @@ or change to the supported planner entry points follows from this decision.
   share the same host calculation across callers. The adapter owns BEAM binary
   decoding. The [class and path audit](../rust.md#selection-and-expansion)
   keeps host dependencies out of portable libraries and the target replay.
+- [Directional wheel limits](../../crates/orbital_attitude_agility/src/lib.rs)
+  evaluate prepared body axes for zero-total-momentum slew candidates.
+  The ground planner batches detour legs, keeping fan preparation, stored
+  momentum, route choices and evidence in Elixir. The tick is unchanged.
 - [Attitude dynamics](../../packages/orbital_attitude/DYNAMICS.md) runs a
   whole propagation through a [dirty-CPU NIF](../../packages/orbital_attitude/native/dynamics/src/lib.rs).
   The [host simulator](../../crates/orbital_attitude_simulation/src/lib.rs)
@@ -104,7 +108,7 @@ or change to the supported planner entry points follows from this decision.
 The attitude package owns the [sample contract](../../packages/orbital_attitude/docs/tick_contract.md).
 Its [controller](../../crates/orbital_attitude_control/src/lib.rs) and other
 reusable libraries live in `crates/<Cargo package name>/`. The root workspace
-owns the standalone lock and build directory. Independent Rust CI tests all five
+owns the standalone lock and build directory. Independent Rust CI tests all
 [downstream examples](../rust.md#use-from-another-cargo-project) without Erlang.
 Keep the Thumb linker and release profile separate. Mix builds each local
 adapter on demand with its own lock and isolated outputs. Sharing adapter

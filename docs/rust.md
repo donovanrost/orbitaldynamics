@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains six portable libraries, seven host libraries and a bench
+contains seven portable libraries, seven host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -184,9 +184,10 @@ Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all six
+using the Git CLI. Both modes check each locked offline tree and run all seven
 examples. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
-uses only the contact capacity library. The SGP4 example resolves only the model. The controller
+uses only the contact capacity library. The [agility example](../examples/attitude_agility_consumer/src/main.rs)
+resolves agility and rotation. The SGP4 example resolves only the model. The controller
 example resolves only the controller. The host
 example resolves only its three astronomy libraries. The gravity example
 resolves only the gravity library. The simulation example resolves the simulator,
@@ -195,7 +196,7 @@ Erlang, Rustler, a registry cache or a remote push.
 
 ## Crate inventory
 
-The first thirteen rows link to reusable library entry points under `crates/`.
+The first fourteen rows link to reusable library entry points under `crates/`.
 All other directories are relative to `packages/orbital_<owner>/native/` except
 `dev/` paths, relative to the package. Local dependencies use short names.
 Rust versions are declared minima. A dash means none declared.
@@ -208,6 +209,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | foundation | [orbital_foundation_estimate_tag](../crates/orbital_foundation_estimate_tag/src/lib.rs) | Portable | 1.91 | default | — |
 | resources | [orbital_resources_shadow_observation](../crates/orbital_resources_shadow_observation/src/lib.rs) | Portable | 1.91 | default (test opt-level 2) | foundation/estimate_tag |
 | estimation | [orbital_estimation_navigation](../crates/orbital_estimation_navigation/src/lib.rs) | Portable | 1.91 | default | foundation/estimate_tag |
+| attitude | [orbital_attitude_agility](../crates/orbital_attitude_agility/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
 | attitude | [orbital_attitude_wheel_plant](../crates/orbital_attitude_wheel_plant/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
 | attitude | [orbital_attitude_control](../crates/orbital_attitude_control/src/lib.rs) | Portable | 1.91 | default | wheel_plant (dev), foundation/rotation |
 | astro | [orbital_orientation](../crates/orbital_orientation/src/lib.rs) | Host | 1.86 | default | — |
@@ -219,7 +221,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | sgp4 | [orbital_sgp4_model](../crates/orbital_sgp4_model/src/lib.rs) | Host | 1.86 | default | — |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
 | attitude | control_target | Harness | — | target | control, foundation/rotation (build and runtime) |
-| attitude | dynamics | Mix | 1.91 | thin | simulation, foundation/rotation |
+| attitude | dynamics | Mix | 1.91 | thin | agility, simulation, foundation/rotation |
 | astro | earth_orientation | Mix | 1.86 | thin | orientation |
 | astro | trajectory_nif | Rustler library | 1.91 | default | trajectory |
 | astro | gravity_field | Optional | 1.91 | default | astro_gravity |
@@ -454,6 +456,51 @@ on this host. Larger batches use dirty CPU scheduling.
 To roll back, revert the production switch, then the adapter and library
 registration together. Rebuild Contacts, restart workers on the same build
 and replay the frozen cases and report fixtures. Artifacts need no migration.
+
+### Directional wheel limits
+
+The [downstream example](../examples/attitude_agility_consumer/src/main.rs)
+builds a wheel model from physical inputs. It evaluates signed axes, a
+declared limit, wheel bindings and numerical failure. Run
+`CHECK_AGILITY_THUMB=1 tools/check_rust_consumers` and repeat with `--git`
+to link the same batch without an allocator on Cortex-M4 and Cortex-M7.
+The link probe uses no startup runtime. A reachable panic fails the link.
+These are compiler checks only.
+
+On an eight-core arm64 Darwin host with OTP 29 and Elixir 1.20, the
+[detour cases](../packages/orbital_attitude/test/support/agility_cases.ex)
+turn 90 degrees around a 10-degree exclusion in a 150-second window. Capture
+the `:search` closure via `KeepOut.new!` instrumentation and run it with
+the same arguments for each implementation. Tracing found 104 scalar calls
+before and one batch after. The middle column uses the new route grouping
+and deferred margins with scalar limits to separate the two effects.
+Times include candidate construction and result conversion. Each cell gives
+the median microseconds per search and the second through twelfth ordered
+observations from 13 alternating rounds of 100 warm searches.
+
+| Array | Original | Deferred margins, scalar | Batched |
+| --- | ---: | ---: | ---: |
+| Orthogonal triad | 371 (369–374) | 343 (340–345) | 336 (331–340) |
+| Six-wheel pseudoinverse | 444 (442–447) | 360 (359–362) | 335 (332–339) |
+| Six-wheel minimax | 608 (587–614) | 441 (439–451) | 339 (334–353) |
+
+Paired direct transitions took 19–22 µs with overlapping sample ranges.
+These measurements apply to the specified search. They do not estimate
+general planning time. BEAM process memory increases across one search
+after garbage collection were 68/130, 86/130 and 156/131 kB respectively
+(original/batched). Batching holds candidate directions together. These
+snapshots depend on heap growth and exclude temporary native vectors.
+Two local loopback workers reproduced the ordered plans and refusal,
+including an explicit retry after rejecting a mismatched build. Run
+`tools/test --jobs 1 --only-changed orbital_attitude -- test/agility_workers_test.exs --include integration`
+to repeat the worker check.
+
+The [ground adapter](../packages/orbital_attitude/native/dynamics/src/agility.rs)
+decodes prepared terms once per search. [Motion](../packages/orbital_attitude/README.md#directional-wheel-limits)
+still owns preparation, dependent scalar phases, nonzero momentum and
+route selection. To roll back the search, restore scalar `Motion.leg_limits`
+for each candidate on all workers and replay with matching builds. No
+prepared model or artifact format changed.
 
 ### Host SGP4
 
