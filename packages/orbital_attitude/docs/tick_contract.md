@@ -14,6 +14,8 @@ Hardware timing and flight suitability remain unproven.
 
 ## Conventions
 
+See the [shared arithmetic decision](../../../docs/rust_math_conventions.md) for the raw and validated rotation boundaries.
+
 Use binary64 SI quantities, radians and a single inertial frame throughout a run.
 Ground uses Earth J2000 or GCRF. An active Hamilton quaternion in scalar-first
 order [w, x, y, z] maps body to inertial by q ⊗ (0, v) ⊗ q*. Both attitudes and

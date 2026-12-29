@@ -1,5 +1,7 @@
 # Rust builds and ownership
 
+See the [portable vector and rotation decision](rust_math_conventions.md) before sharing attitude arithmetic.
+
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
 contains five portable libraries, six host libraries and a bench
 observation harness. It requires a host linker and Rust

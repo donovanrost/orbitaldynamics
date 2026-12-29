@@ -28,6 +28,8 @@ plan and rollback path.
 
 ## Numerical identity
 
+The [vector and rotation decision](../rust_math_conventions.md) fixes the arithmetic and measurement gates before extraction.
+
 Require exact scientific results within a build. Reject mismatched workers and
 retain checkpoint compatibility checks. End-to-end bitwise identity between
 ground builds is unnecessary for this use. Compare different math profiles
