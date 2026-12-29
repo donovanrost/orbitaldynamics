@@ -3,17 +3,22 @@
 use orbital_sgp4_model::{Elements, Error, Gravity, Mode, Model};
 use std::f64::consts::TAU;
 
-fn check(elements: Elements, minutes: f64, expected: [f64; 6]) {
-    let model = Model::new(&elements, Gravity::Wgs72, Mode::Improved).unwrap();
-    let state = model.propagate(minutes).unwrap();
+fn check(
+    elements: Elements,
+    minutes: f64,
+    expected: [f64; 6],
+) -> Result<(), Box<dyn std::error::Error>> {
+    let model = Model::new(&elements, Gravity::Wgs72, Mode::Improved)?;
+    let state = model.propagate(minutes)?;
     for (i, (value, reference)) in state.into_iter().zip(expected).enumerate() {
         let tolerance = if i < 3 { 1e-8 } else { 1e-9 };
         assert!((value - reference).abs() <= tolerance);
     }
     assert_eq!(model.propagate(2_000_001.0), Err(Error::OutOfRange));
+    Ok(())
 }
 
-fn main() {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Add the UTC day fraction to the midnight Julian date before changing origin.
     // Mean motion is in revolutions/day and B* has an implied decimal point.
     let rev_day_per_rad_min = 1440.0 / TAU;
@@ -38,7 +43,7 @@ fn main() {
             -4.110453490,
             -3.157345433,
         ],
-    );
+    )?;
     check(
         Elements {
             // 08195, year 2006 day 176.33215444, half-day resonance
@@ -60,5 +65,5 @@ fn main() {
             -2.596818146,
             4.456882556,
         ],
-    );
+    )
 }

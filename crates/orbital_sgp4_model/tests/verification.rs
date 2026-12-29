@@ -195,13 +195,14 @@ fn independent_cursors_preserve_bits_and_count_whole_steps() {
 
 #[test]
 fn initialization_and_sample_errors_are_distinct() {
+    assert_eq!(Error::Decayed.to_string(), "orbit has decayed (Vallado 6)");
     let prepare = |e| Model::new(&e, Gravity::Wgs72, Mode::Improved);
     let mut e = elements(0);
     e.bstar = f64::NAN;
-    assert_eq!(prepare(e).err(), Some(InitError::NonFiniteInput));
+    assert_eq!(prepare(e).unwrap_err(), InitError::NonFiniteInput);
     e = elements(0);
     e.eccentricity = 1.5;
-    assert_eq!(prepare(e).err(), Some(InitError::NonFiniteModel));
+    assert_eq!(prepare(e).unwrap_err(), InitError::NonFiniteModel);
     e = elements(0);
     e.mean_motion_rad_per_min = 0.0;
     assert_eq!(prepare(e).unwrap().propagate(0.0), Err(Error::MeanMotion));

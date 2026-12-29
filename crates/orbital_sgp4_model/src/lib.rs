@@ -18,6 +18,7 @@
     clippy::too_many_arguments
 )]
 mod vallado;
+use core::fmt;
 use vallado::ElsetRec;
 
 /// Gravity constants used during preparation and propagation.
@@ -62,6 +63,17 @@ pub enum InitError {
     NonFiniteModel,
 }
 
+impl fmt::Display for InitError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::NonFiniteInput => "non-finite SGP4 input",
+            Self::NonFiniteModel => "non-finite recovered mean motion or sidereal angle",
+        })
+    }
+}
+
+impl std::error::Error for InitError {}
+
 /// Failure at the requested offset. Code 5 is reserved by Vallado.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Error {
@@ -81,6 +93,22 @@ pub enum Error {
     OutOfRange,
 }
 
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::MeanEccentricity => "invalid mean eccentricity (Vallado 1)",
+            Self::MeanMotion => "nonpositive mean motion (Vallado 2)",
+            Self::PerturbedEccentricity => "invalid perturbed eccentricity (Vallado 3)",
+            Self::SemilatusRectum => "negative semilatus rectum (Vallado 4)",
+            Self::Decayed => "orbit has decayed (Vallado 6)",
+            Self::NonFinite => "non-finite TEME state",
+            Self::OutOfRange => "offset must be within ±2,000,000 minutes",
+        })
+    }
+}
+
+impl std::error::Error for Error {}
+
 /// Initialization diagnostics in Vallado conventions.
 #[derive(Debug, Clone, Copy)]
 pub struct Diagnostics {
@@ -98,6 +126,15 @@ pub struct Diagnostics {
 pub struct Model {
     record: ElsetRec,
     epoch_status: Option<Error>,
+}
+
+impl fmt::Debug for Model {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Model")
+            .field("diagnostics", &self.diagnostics())
+            .field("epoch_status", &self.epoch_status)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Model {
