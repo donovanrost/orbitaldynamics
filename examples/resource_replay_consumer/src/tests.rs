@@ -12,9 +12,35 @@ fn histories_and_conservation() {
         if let Some(e) = h.first {
             assert!(e.margin < 0.);
         }
-        if case.required > 0. {
-            let event = h.first.unwrap();
-            assert_eq!((event.epoch, event.margin), (8., -2.));
+        match case.name {
+            "nominal" => assert_eq!(h.first, None),
+            "shortfall" => {
+                let e = h.first.unwrap();
+                assert_eq!(
+                    (e.component, e.epoch, e.margin, e.unit),
+                    ("recorder", 8., -2., "bit")
+                );
+            }
+            "eclipse" => {
+                let e = h.first.unwrap();
+                assert_eq!((e.component, e.epoch, e.unit), ("battery", 70., "SOC"));
+                assert!(h.rows[5].0.storage.state.soc >= case.reserve);
+                assert!((e.margin - (h.rows[6].0.storage.state.soc - case.reserve)).abs() < 1e-12);
+            }
+            "hot" => {
+                let e = h.first.unwrap();
+                assert_eq!((e.component, e.unit), ("wing", "K"));
+                // Insulated wing: all previous joules remain stored. The
+                // heater is off in [50,60), so only base and cell heat remain.
+                let start_k = 298. + (50. + 20. + h.rows[4].0.storage.state.heat_j) / 100.;
+                let input_j = STEP + h.rows[5].0.storage.heat_j;
+                let crossing = 50. + (case.hot - start_k) * 100. * STEP / input_j;
+                let end_k = start_k + input_j / 100.;
+                assert!((crossing - 56.02791719418366).abs() < 1e-9);
+                assert!((e.epoch - crossing).abs() < 1e-9);
+                assert!((e.margin - (case.hot - end_k)).abs() < 1e-12);
+            }
+            _ => panic!("missing scenario witness"),
         }
         let mut start_k = 298.;
         let mut negative = false;
@@ -219,5 +245,82 @@ fn compare_ground_history() {
             );
         }
         assert_eq!(reference.next(), None);
+    }
+}
+
+#[test]
+fn rated_bus_accounts_for_conversion_losses_and_unavailable_power() {
+    let store = energy::Store {
+        capacity_wh: 100.,
+        reserve_wh: 0.,
+        charge_efficiency: 0.8,
+        discharge_efficiency: 0.5,
+        max_charge_bus_w: Some(6.),
+        max_discharge_bus_w: Some(4.),
+    };
+    let mut power = Replay::new(
+        &store,
+        energy::State {
+            energy_wh: 50.,
+            ..Default::default()
+        },
+    );
+    let mut net = model::network(310.);
+    let mut state = net.initial(0., vec![298., 280.], vec![false]).unwrap();
+    let heat = [thermal::Forcing::default(); 2];
+    // First the 0.5 W strip raises the wing exactly to its off threshold.
+    // Then the radio draws 10 W. Both rows request 10 W at the bus.
+    for (start_s, generation, mode, heater, accepted) in
+        [(0., 11.5, 1., 0.5, 6.), (100., 0., 10., 0., -4.)]
+    {
+        let end_s = start_s + 100.;
+        let interval = Interval {
+            start_s,
+            end_s,
+            input: Some(generation),
+            load_w: Some(mode),
+            phase_w: Some(0.),
+            temperature_k: None,
+        };
+        let row = thermal::Row {
+            start_s,
+            end_s,
+            forcing: Some(&heat),
+            enabled: &[true],
+        };
+        let before = power.progress().state;
+        let r = coupled::advance(
+            &mut power,
+            &mut Supplied,
+            &mut net,
+            &mut state,
+            interval,
+            row,
+            None,
+        )
+        .unwrap();
+        assert_eq!(r.thermal.decision.load_w, heater);
+        let after = r.storage.state;
+        let hours = 100. / 3600.;
+        let net_wh = (generation - mode - heater) * hours;
+        let loss_wh = if accepted > 0. {
+            accepted * (1. - store.charge_efficiency)
+        } else {
+            -accepted * (1. / store.discharge_efficiency - 1.)
+        } * hours;
+        let curtailed = after.curtailed_wh - before.curtailed_wh;
+        let unmet = after.unserved_wh - before.unserved_wh;
+        assert_eq!(
+            (curtailed, unmet),
+            if accepted > 0. {
+                (4. * hours, 0.)
+            } else {
+                (0., 6. * hours)
+            }
+        );
+        assert!(
+            (net_wh - ((after.energy_wh - before.energy_wh) + loss_wh + curtailed - unmet)).abs()
+                < 1e-12
+        );
     }
 }
