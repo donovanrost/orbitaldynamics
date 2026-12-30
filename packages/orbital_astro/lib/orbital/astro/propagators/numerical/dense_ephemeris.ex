@@ -14,6 +14,10 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
     switch_limits: %{}
   ]
 
+  @doc "Number of retained integration steps."
+  def step_count(%__MODULE__{segments: rows}) when is_tuple(rows), do: tuple_size(rows)
+  def step_count(%__MODULE__{}), do: 0
+
   @doc false
   def assumptions(%{retained: _, controller: %{settings: %{retain_steps: limit}}} = c)
       when limit > 0 do

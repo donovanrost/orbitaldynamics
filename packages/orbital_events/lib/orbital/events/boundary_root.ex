@@ -31,21 +31,25 @@ defmodule Orbital.Events.BoundaryRoot do
   # Retained step polynomials are runtime state, outside the serialized assumptions.
   def validate_assumptions(
         %{
-          dense_ephemeris: %DenseEphemeris{
-            stepper: Orbital.Astro.Propagators.Numerical.DOP853,
-            segments: segments,
-            jumps: jumps,
-            final: %Orbital.Foundation.StateVector{},
-            origin: origin,
-            duration: duration
-          }
+          dense_ephemeris:
+            %DenseEphemeris{
+              stepper: Orbital.Astro.Propagators.Numerical.DOP853,
+              jumps: jumps,
+              final: %Orbital.Foundation.StateVector{},
+              origin: origin,
+              duration: duration
+            } = dense
         } = assumptions,
         validate
       )
-      when is_tuple(segments) and tuple_size(segments) > 0 and is_map(jumps) and is_number(origin) and
+      when is_map(jumps) and is_number(origin) and
              is_number(duration) and duration > 0 do
-    assumptions = Map.put(assumptions, :dense_ephemeris, :retained_dop853)
-    with {:ok, assumptions} <- numerical_metadata(assumptions), do: validate.(assumptions)
+    if DenseEphemeris.step_count(dense) > 0 do
+      assumptions = Map.put(assumptions, :dense_ephemeris, :retained_dop853)
+      with {:ok, assumptions} <- numerical_metadata(assumptions), do: validate.(assumptions)
+    else
+      {:error, {:invalid_trajectory, :dense_ephemeris}}
+    end
   end
 
   def validate_assumptions(%{dense_ephemeris: _}, _),

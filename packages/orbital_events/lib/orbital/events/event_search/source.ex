@@ -40,7 +40,7 @@ defmodule Orbital.Events.EventSearch.Source do
 
     new!(&DenseEphemeris.at(e, &1), first, e.final.epoch, e.final.frame, %{
       "evaluation" => "dop853_continuous_extension",
-      "step_count" => tuple_size(e.segments),
+      "step_count" => DenseEphemeris.step_count(e),
       "discontinuities_s" => Enum.sort(Map.keys(e.jumps))
     })
   end
