@@ -2211,8 +2211,13 @@ evaluates supplied geometric Sun and Moon coefficients at recorded integration
 stages. The [ground adapter](../packages/orbital_astro/native/ephemeris/src/lib.rs)
 decodes the same immutable records once per eligible list in `Ephemeris.batch/2`.
 It returns ordered positions or states, preserving the original epoch term in
-coverage errors. Lists under 32 rows, streams, integers beyond ±2⁵³ and arithmetic
-exceptions use the scalar evaluator. Ground preparation retains file validation,
+coverage errors. Lists under 32 rows, other enumerables, integers beyond
+±2⁵³ and arithmetic exceptions use the scalar evaluator. The same applies
+to other handle types, unsupported outputs and terms that fail adapter
+decoding or source validation, including malformed edited records.
+[Batch tests](../packages/orbital_astro/test/orbital/astro/environment/ephemeris_batch_test.exs)
+check native results directly for prepared SPK and analytic handles.
+Ground preparation retains file validation,
 source selection, sign, rotation, derivative preparation and identity. No native
 resource is stored in a prepared handle. Remove the batch dispatch to roll back.
 
@@ -2261,7 +2266,7 @@ across the entire benchmark process was 121 MB before and 116 MB after.
 Process startup, loading and the scalar module replacement contribute to
 these peaks. They do not measure allocation by the evaluator alone.
 
-## Static gravity
+### Static gravity
 
 Run these from the root after provisioning the optional adapter dependencies.
 The default ground path works without building or loading the NIF.
