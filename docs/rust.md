@@ -1273,7 +1273,7 @@ The net is (generation − mode) − phase. Positive net charges the pack.
   loses deficit / discharge efficiency. State energy and reserve use battery
   Wh. Unserved demand and curtailed generation accumulate on the bus in Wh.
   Equality satisfies reserve. The first violating index and offset in seconds
-  are recorded for each check. Add the offset to that interval's start once.
+  are in `Progress.violations`. Add the offset to that interval's start once.
   A failed replay carries the completed count and state. Missing power is
   distinct from invalid input. The separate lumped trace accepts signed Wh
   without conversion and its owner is outside mission analysis dependencies.
@@ -1287,7 +1287,7 @@ The net is (generation − mode) − phase. Positive net charges the pack.
   residuals. For explicit thermal coupling include heater W in the load and
   return interval heat J divided by positive duration to the network.
   Reserve uses the lesser endpoint SOC. Discharge capability records the
-  first limited piece and reason. Read `History.reserve`, `supply`,
+  first limited piece and reason. Read `History.violations.reserve`, `supply`,
   `capability` and `temperature` separately for each first failing interval
   and offset. Capability includes the limiting mode. Reserve uses the first
   failing endpoint, temperature the interval start, and supply the first

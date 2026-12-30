@@ -203,10 +203,10 @@ fn distinct_first_limits_and_directional_regimes() {
         ..a
     };
     let h = replay(&p, start(), &[a, b]).unwrap();
-    assert_eq!(h.reserve, Some((0, 30.)));
-    assert_eq!(h.supply, Some((0, 0.)));
-    assert_eq!(h.temperature, Some((1, 0.)));
-    assert_eq!(h.capability, Some((0, 0., Mode::Current)));
+    assert_eq!(h.violations.reserve, Some((0, 30.)));
+    assert_eq!(h.violations.supply, Some((0, 0.)));
+    assert_eq!(h.violations.temperature, Some((1, 0.)));
+    assert_eq!(h.violations.capability, Some((0, 0., Mode::Current)));
     let ch = p.operating_point(298., 10.).unwrap();
     assert_eq!(ch.current(0.95, 0.).unwrap().mode, Mode::Cv);
     assert_eq!(ch.current(1., 0.).unwrap().mode, Mode::Ceiling);

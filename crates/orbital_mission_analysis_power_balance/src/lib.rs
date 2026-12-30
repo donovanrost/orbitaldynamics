@@ -188,14 +188,36 @@ impl Store {
         })
     }
 }
+/// First violation of each constraint across committed intervals.
 #[derive(Default, Debug, PartialEq, Clone, Copy)]
-pub struct Progress {
-    pub state: State,
-    pub completed: usize,
+pub struct Violations {
     /// First failing interval and crossing offset in seconds for each check.
     pub reserve: Option<(usize, f64)>,
     pub supply: Option<(usize, f64)>,
     pub discharge: Option<(usize, f64)>,
+}
+impl Violations {
+    /// Record an accepted step at global index `k` using its starting state.
+    pub fn record(&mut self, k: usize, previous: State, x: &Step) {
+        if x.reserve_margin_wh < 0. {
+            self.reserve
+                .get_or_insert((k, x.reserve_crossing_s.unwrap_or(0.)));
+        }
+        if x.supply_margin_wh < 0. {
+            self.supply
+                .get_or_insert((k, previous.energy_wh * 3600. / -x.battery_w));
+        }
+        if x.discharge_margin_w.is_some_and(|m| m < 0.) {
+            self.discharge.get_or_insert((k, 0.));
+        }
+    }
+}
+
+#[derive(Default, Debug, PartialEq, Clone, Copy)]
+pub struct Progress {
+    pub state: State,
+    pub completed: usize,
+    pub violations: Violations,
 }
 #[derive(Debug)]
 pub struct Failure {
@@ -232,17 +254,7 @@ pub fn replay(
         let x = store
             .step(p.state, i)
             .map_err(|error| Failure { error, progress: p })?;
-        if x.reserve_margin_wh < 0. {
-            p.reserve
-                .get_or_insert((k, x.reserve_crossing_s.unwrap_or(0.)));
-        }
-        if x.supply_margin_wh < 0. {
-            p.supply
-                .get_or_insert((k, p.state.energy_wh * 3600. / -x.battery_w));
-        }
-        if x.discharge_margin_w.is_some_and(|m| m < 0.) {
-            p.discharge.get_or_insert((k, 0.));
-        }
+        p.violations.record(k, p.state, &x);
         out[k] = x;
         p.state = x.state;
         p.completed += 1;

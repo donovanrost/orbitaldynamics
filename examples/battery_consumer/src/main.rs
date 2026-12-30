@@ -30,7 +30,7 @@ fn main() {
     let mut out = [energy::Step::default(); 4];
     let done = energy::replay(&store, initial, &rows, &mut out).unwrap();
     assert_eq!(out.map(|x| x.state.energy_wh), [59., 9., 0., 100.]);
-    let (k, offset) = done.reserve.unwrap();
+    let (k, offset) = done.violations.reserve.unwrap();
     assert_eq!(rows[k].start_s + offset, 4608.);
     assert_eq!(out[1].reserve_margin_wh, -11.);
     assert_eq!(out[2].supply_margin_wh, -41.);
@@ -74,8 +74,11 @@ fn main() {
         temperature_k: Some(298.),
     }];
     let trace = circuit::replay(&pack, cell, &drive).unwrap();
-    assert_eq!(trace.capability, Some((0, 0., circuit::Mode::Current)));
-    assert_eq!(trace.supply, Some((0, 0.)));
+    assert_eq!(
+        trace.violations.capability,
+        Some((0, 0., circuit::Mode::Current))
+    );
+    assert_eq!(trace.violations.supply, Some((0, 0.)));
     assert!((trace.state.polarization_v - 0.05 * (1. - (-1_f64).exp())).abs() < 1e-12);
     assert!((trace.state.soc - (0.6 - 30. / 3600.)).abs() < 1e-12);
     println!("energy {:?}, circuit {:?}", done, trace);

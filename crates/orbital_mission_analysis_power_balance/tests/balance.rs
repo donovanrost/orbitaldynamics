@@ -81,8 +81,8 @@ fn prefix_and_restart() {
     };
     let mut out = [Step::default(); 3];
     let end = replay(&STORE, s, &[ROW, second], &mut out).unwrap();
-    assert_eq!(end.reserve, Some((1, 0.)));
-    assert_eq!(end.discharge, Some((0, 0.)));
+    assert_eq!(end.violations.reserve, Some((1, 0.)));
+    assert_eq!(end.violations.discharge, Some((0, 0.)));
     assert_eq!(
         replay(&STORE, out[0].state, &[second], &mut out)
             .unwrap()

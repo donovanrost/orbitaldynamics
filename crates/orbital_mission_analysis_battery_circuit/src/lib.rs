@@ -584,16 +584,51 @@ impl Pack {
         })
     }
 }
-#[derive(Debug)]
-pub struct History {
-    pub steps: Vec<Step>,
-    pub state: State,
+/// First violation of each constraint across committed intervals.
+#[derive(Default, Debug, PartialEq, Clone, Copy)]
+pub struct Violations {
     /// First violations as (interval index, seconds from interval start).
     /// Reserve is sampled at endpoints, never interpolated.
     pub reserve: Option<(usize, f64)>,
     pub supply: Option<(usize, f64)>,
     pub capability: Option<(usize, f64, Mode)>,
     pub temperature: Option<(usize, f64)>,
+}
+impl Violations {
+    /// Record an accepted step at global index `k` using its starting state.
+    pub fn record(&mut self, pack: &Pack, k: usize, previous: State, x: &Step, dt: f64) {
+        if x.reserve_margin < 0. {
+            self.reserve.get_or_insert((
+                k,
+                if previous.soc < pack.cell().reserve {
+                    0.
+                } else {
+                    dt
+                },
+            ));
+        }
+        if x.supply_margin_wh < 0. {
+            self.supply
+                .get_or_insert((k, x.crossing.map_or(dt, |c| c.0)));
+        }
+        if x.capability_margin_w.is_some_and(|m| m < 0.) {
+            // A predictor may land at the limit on the final sample, before
+            // a limited piece starts. Preserve the scalar crossing in Step.
+            if let Some((offset, mode)) = x.crossing.or_else(|| x.endpoint_limit.map(|m| (dt, m))) {
+                self.capability.get_or_insert((k, offset, mode));
+            }
+        }
+        if x.discharge_temperature_margin_k.is_some_and(|m| m < 0.) {
+            self.temperature.get_or_insert((k, 0.));
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct History {
+    pub steps: Vec<Step>,
+    pub state: State,
+    pub violations: Violations,
 }
 
 #[derive(Debug)]
@@ -609,10 +644,7 @@ pub fn replay(pack: &Pack, initial: State, rows: &[Interval]) -> Result<History,
     let mut h = History {
         steps: Vec::with_capacity(rows.len()),
         state: initial,
-        reserve: None,
-        supply: None,
-        capability: None,
-        temperature: None,
+        violations: Violations::default(),
     };
     if let Err(error) = pack.validate(initial) {
         return Err(Failure {
@@ -636,29 +668,7 @@ pub fn replay(pack: &Pack, initial: State, rows: &[Interval]) -> Result<History,
             }
         };
         let dt = row.end_s - row.start_s;
-        if x.reserve_margin < 0. {
-            h.reserve.get_or_insert((
-                k,
-                if h.state.soc < pack.cell().reserve {
-                    0.
-                } else {
-                    dt
-                },
-            ));
-        }
-        if x.supply_margin_wh < 0. {
-            h.supply.get_or_insert((k, x.crossing.map_or(dt, |c| c.0)));
-        }
-        if x.capability_margin_w.is_some_and(|m| m < 0.) {
-            // A predictor may land at the limit on the final sample, before
-            // a limited piece starts. Preserve the scalar crossing in Step.
-            if let Some((offset, mode)) = x.crossing.or_else(|| x.endpoint_limit.map(|m| (dt, m))) {
-                h.capability.get_or_insert((k, offset, mode));
-            }
-        }
-        if x.discharge_temperature_margin_k.is_some_and(|m| m < 0.) {
-            h.temperature.get_or_insert((k, 0.));
-        }
+        h.violations.record(pack, k, h.state, &x, dt);
         h.state = x.state;
         h.steps.push(x);
     }
