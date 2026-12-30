@@ -36,6 +36,13 @@ Use the toolchain in `.tool-versions` (`mise install`). For Earth orientation, S
    tests and checks the layering for the same packages (`tools/gate PKG` for one package).
 4. Commit. Keep generated output, scratch notes and local databases out of the commit.
 
+The workspace commands refresh compiled Elixir consumers when path dependencies
+change. This works around [stale inferred signatures in incremental builds](https://github.com/elixir-lang/elixir/commit/3e5c396f9f).
+Direct package `mix` commands bypass the check. If you switched dependencies and
+back using plain Mix, remove the affected consumer's `.orbital-deps` file under
+`_build/{dev,test}/lib/<app>/` and rerun the workspace command. Retire the guard
+once the pinned compiler passes the same cross-application checks warm and clean.
+
 CI checks the Rust workspace independently and runs the same two commands against the base branch, and nightly runs everything with
 `:integration` tests. Details: `mix help orbital.test` and `mix help orbital.gate` in
 `tools/orbital_workspace_tools`.
