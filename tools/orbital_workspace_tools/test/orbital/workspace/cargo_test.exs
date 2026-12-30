@@ -528,10 +528,12 @@ defmodule Orbital.Workspace.CargoTest do
       assert direct.(path) == [:cargo, :orbital_astro, :orbital_evidence]
     end
 
-    assert {"crates/orbital_attitude_slew", "crates/orbital_attitude_control", "dev"} in
-             TestPlan.cargo_edges()
+    assert {"crates/orbital_attitude_slew", "crates/orbital_attitude_control", "dev"} in TestPlan.cargo_edges()
 
-    assert direct.("crates/orbital_attitude_slew/tests/reference.rs") == [:cargo, :orbital_attitude]
+    assert direct.("crates/orbital_attitude_slew/tests/reference.rs") == [
+             :cargo,
+             :orbital_attitude
+           ]
 
     assert direct.("crates/orbital_attitude_slew/src/lib.rs") ==
              direct.("crates/orbital_attitude_agility/src/lib.rs")
@@ -604,6 +606,7 @@ defmodule Orbital.Workspace.CargoTest do
 
     assert direct.("crates/README.md") == []
     assert direct.("crates/unlisted/Cargo.toml") == [:cargo, :orbital_workspace_tools]
+
     assert direct.("examples/resource_replay_consumer/src/cases.txt") ==
              [:cargo, :orbital_mission_analysis]
 
@@ -625,6 +628,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/access_windows_consumer/src/main.rs",
           "examples/power_loop_consumer/src/main.rs",
           "examples/ephemeris_consumer/src/main.rs",
+          "examples/numerical_consumer/src/main.rs",
           "examples/solar_array_consumer/src/main.rs",
           "examples/battery_consumer/src/main.rs",
           "examples/energy_consumer/src/main.rs",
