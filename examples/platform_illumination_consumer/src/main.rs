@@ -7,7 +7,7 @@ use orbital_mission_analysis_mesh::{Mesh, Span};
 use orbital_orientation::{DailyRow, Days, Grid, Pole, Policy, Records, Table};
 use orbital_reflector_illumination::{
     Observation, Optics, Site,
-    search::{Batch, Policy as SearchPolicy, Request},
+    search::{Batch, Issue, Policy as SearchPolicy, Request},
 };
 use orbital_trajectory::{OrbitSample, Reconstruction, Samples, Source, SunSample};
 use std::f64::consts::TAU;
@@ -162,6 +162,23 @@ fn reflector(source: &Source, mesh: &Mesh) {
     assert_eq!(windows.len(), 1);
     assert!((windows[0].0 - 1145.0637109375).abs() < 1e-9);
     assert!((windows[0].1 - 1854.9362890625).abs() < 1e-9);
+    // In this synthetic equatorial case the relative angular rate is
+    // constant. At elevation e, the central angle is acos(R/r cos e) - e.
+    let relative_rate = TAU / 6000. - TAU * 1.00273781191135448 / 86400.;
+    let crossing = |degrees: f64| {
+        let e = degrees.to_radians();
+        ((6378. / 7000. * e.cos()).acos() - e) / relative_rate
+    };
+    let gaps = &groups[0].gaps;
+    assert_eq!(gaps.len(), 2);
+    for (gap, sign) in gaps.iter().zip([-1., 1.]) {
+        assert!(matches!(gap.issue, Issue::Strict));
+        let expected = 1500. + sign * crossing(0.25);
+        assert!(((gap.lo + gap.hi) / 2. - expected).abs() < policy.tol);
+    }
+    // Usable edges are inset by one tolerance after refinement.
+    assert!((windows[0].0 - policy.tol - (1500. - crossing(5.))).abs() < policy.tol);
+    assert!((windows[0].1 + policy.tol - (1500. + crossing(5.))).abs() < policy.tol);
     let mut limited = Batch::new(source, 1);
     for _ in 0..2 {
         assert!(matches!(
