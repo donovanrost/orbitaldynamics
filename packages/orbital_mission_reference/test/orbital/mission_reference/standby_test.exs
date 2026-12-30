@@ -285,7 +285,12 @@ defmodule Orbital.MissionReference.StandbyTest do
         (low + minimum) / 2
       )
 
-    fast = Reference.run!(m, tightened, opts)
+    {fast, stages} =
+      Orbital.MissionAnalysis.Budget.with_stage_times(fn ->
+        Reference.run!(m, tightened, opts)
+      end)
+
+    assert Map.get(stages, "solar_transfer_batches", 0) > 0
     assert fast["activities"] == report["activities"]
 
     refined = fast["attitude_planning"]["standby_certificates"][id]["energy"]

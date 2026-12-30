@@ -169,3 +169,25 @@ defmodule Orbital.MissionAnalysis.SolarCases do
     ]
   end
 end
+
+defmodule Orbital.MissionAnalysis.SolarWorker do
+  @moduledoc false
+  alias Orbital.MissionAnalysis.Resource.Generation.SolarArray
+
+  def identity do
+    path = :filename.join(:code.priv_dir(:orbital_mission_analysis), ~c"solar.so")
+
+    {System.otp_release(), System.version(), :erlang.md5(File.read!(path)),
+     for(m <- [SolarArray, SolarArray.Batch, SolarArray.Native], do: m.module_info(:md5))}
+  end
+
+  def run(index, {config, rows}, build) do
+    if identity() == build do
+      session = Orbital.MissionAnalysis.SolarCases.session(config)
+      results = SolarArray.evaluate_many(rows, session)
+      {index, results}
+    else
+      {:error, :incompatible_build}
+    end
+  end
+end

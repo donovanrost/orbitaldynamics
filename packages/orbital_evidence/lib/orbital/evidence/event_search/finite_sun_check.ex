@@ -110,23 +110,34 @@ defmodule Orbital.Evidence.EventSearch.FiniteSunCheck do
     catalog_contacts = contacts(c, absent, catalog_boundaries(search))
     solar_contacts = contacts(c, absent, catalog_boundaries(solar_search))
 
-    rows =
+    inputs =
       for r <- c["samples"] do
-        s = state(p, r["epoch_s"], frame)
-        {:ok, g} = Occultations.geometry(s, sun, p["sun_radius_km"], body, p["body_radius_km"])
+        %{
+          epoch_s: r["epoch_s"],
+          spacecraft_state: state(p, r["epoch_s"], frame),
+          pointing: Pointing.new!(frame, {1, 0, 0, 0}),
+          interval_start_s: r["epoch_s"],
+          interval_end_s: r["epoch_s"]
+        }
+      end
 
-        {:ok, watts, metrics} =
-          SolarArray.evaluate(
-            %{
-              epoch_s: r["epoch_s"],
-              spacecraft_state: s,
-              pointing: Pointing.new!(frame, {1, 0, 0, 0}),
-              interval_start_s: r["epoch_s"],
-              interval_end_s: r["epoch_s"]
-            },
-            solar
+    generated = SolarArray.evaluate_many(inputs, solar)
+
+    unless length(generated) == length(inputs),
+      do: raise(ArgumentError, "incomplete solar sample history")
+
+    rows =
+      for {r, input, result} <- Enum.zip([c["samples"], inputs, generated]) do
+        {:ok, g} =
+          Occultations.geometry(
+            input.spacecraft_state,
+            sun,
+            p["sun_radius_km"],
+            body,
+            p["body_radius_km"]
           )
 
+        {:ok, watts, metrics} = result
         m = g.metadata
 
         angle_error =

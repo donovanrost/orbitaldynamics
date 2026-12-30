@@ -629,7 +629,7 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
   def extend_transfer(_, _, _, _, %Session{storage: :equivalent_circuit}), do: :unknown
 
   def extend_transfer(
-        {delta, least, at, ceiling, low, epoch},
+        transfer,
         input,
         a,
         b,
@@ -637,20 +637,25 @@ defmodule Orbital.MissionAnalysis.Resource.Battery do
       ) do
     case session.generation_module.evaluate(input, session.generation_session) do
       {:ok, watts, _} when is_number(watts) and watts >= 0 and watts <= 1.0e12 ->
-        load = input.mode["parameters"]["power_load_w"]
-        net = watts - load - session.configuration["phase_load_w"][input.phase]
-        {_, rate} = storage_power(net, session)
-        increment = rate * (b - a) / 3600
-        delta = delta + increment
-        ceiling = min(session.configuration["capacity_wh"], ceiling + increment)
-
-        {:ok,
-         {delta, min(least, delta), if(delta < least, do: b, else: at), ceiling,
-          min(low, ceiling), if(ceiling < low, do: b, else: epoch)}}
+        extend_watts(transfer, input, a, b, session, watts)
 
       _ ->
         :unknown
     end
+  end
+
+  @doc false
+  def extend_watts({delta, least, at, ceiling, low, epoch}, input, a, b, session, watts) do
+    load = input.mode["parameters"]["power_load_w"]
+    net = watts - load - session.configuration["phase_load_w"][input.phase]
+    {_, rate} = storage_power(net, session)
+    increment = rate * (b - a) / 3600
+    delta = delta + increment
+    ceiling = min(session.configuration["capacity_wh"], ceiling + increment)
+
+    {:ok,
+     {delta, min(least, delta), if(delta < least, do: b, else: at), ceiling, min(low, ceiling),
+      if(ceiling < low, do: b, else: epoch)}}
   end
 
   defp transfer_bound(transfers, energy) do

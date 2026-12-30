@@ -196,6 +196,13 @@ defmodule Orbital.MissionReference.ReferenceResolution.IdleBattery do
       shadow = SolarArray.shadow_envelope(solar, first, last, far)
 
       %{
+        # The envelope certifies coverage, exterior positions and peak power
+        # for the immutable anchor sampler, including every refinement midpoint.
+        solar_batch:
+          Function.info(refinement.state_at, :module) ==
+            {:module, Orbital.MissionReference.AnchorSampler} and
+            elem(solar.range_bounds, 0) - far - (solar.solar_radius || 0) >
+              far + solar.scene.body.equatorial_radius_km,
         runs: sunlight_runs(boxes, shadow, start, stop, erosion),
         chord: {first, last, far},
         peak: peak,

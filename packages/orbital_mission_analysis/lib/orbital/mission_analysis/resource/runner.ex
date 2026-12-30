@@ -5,6 +5,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
   alias Orbital.MissionAnalysis.Resource.{
     Battery,
     BatteryCache,
+    PhaseTransfer,
     DataStorage,
     Model,
     NativeGrid,
@@ -819,7 +820,9 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     Budget.time_stage("local_battery_replay", fn ->
       steps = policy.resources.sample_steps_s
       known = get_in(cache, [:phase_transfers, asset.id]) || %{}
-      source = {asset, model.session, state_at, boundaries}
+      certified = get_in(cache, [:proposal_bounds, asset.id, :energy, :solar_batch])
+      batch = PhaseTransfer.prepare(model.session, certified)
+      source = {asset, model.session, state_at, boundaries, batch}
 
       {transfers, {next, cache}} =
         BatteryCache.transfers(
@@ -839,24 +842,10 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
   defp refine_route(proof, _, _, _, _, _, _, cache), do: {proof, cache}
 
-  defp sample_transfer(segment, step, {asset, session, state_at, boundaries}, cache) do
-    initial = Battery.transfer(session, segment.start)
-
-    Enum.reduce_while(segment_intervals(segment, boundaries, step), {initial, cache}, fn
-      {s, a, b}, {transfer, ctx} ->
-        case input(asset, s, a + (b - a) / 2, state_at, ctx) do
-          {:ok, sample, ctx} ->
-            ctx = charge(ctx)
-
-            case Battery.extend_transfer(transfer, sample, a, b, session) do
-              {:ok, next} -> {:cont, {next, ctx}}
-              :unknown -> {:halt, {nil, ctx}}
-            end
-
-          {_, _, ctx} ->
-            {:halt, {nil, ctx}}
-        end
-    end)
+  defp sample_transfer(segment, step, {asset, session, state_at, boundaries, batch}, cache) do
+    intervals = segment_intervals(segment, boundaries, step)
+    fetch = &input(asset, segment, &1, state_at, &2)
+    PhaseTransfer.run(intervals, segment, session, batch, cache, fetch, &charge/1)
   end
 
   # Allow an extra uniform tick for floating-point rounding, plus one

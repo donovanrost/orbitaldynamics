@@ -342,23 +342,8 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
             do: {ch.lo, Curve.current(strings, ch.lo)},
             else: Curve.mpp(strings, ch.lo, ch.hi)
 
-        available = v * i
-        tracked = available * ch.tracking
-        accepted = min(tracked, min(ch.input, v * ch.amps))
-        converted = accepted * ch.eff
-        bus = min(converted, ch.output)
-
-        row = %{
-          "id" => ch.id,
-          "voltage_v" => v,
-          "current_a" => i,
-          "available_w" => available,
-          "tracking_loss_w" => available - tracked,
-          "input_clipped_w" => tracked - accepted,
-          "conversion_loss_w" => accepted - converted,
-          "output_clipped_w" => converted - bus,
-          "bus_w" => bus
-        }
+        row = channel_row(ch, v, i)
+        available = row["available_w"]
 
         if full do
           shared = peak(strings)
@@ -381,6 +366,27 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
 
     watts = Enum.reduce(rows, 0.0, &(&1["bus_w"] + &2))
     {watts, %{"model" => "electrical_solar_array_v1", "bus_w" => watts, "channels" => rows}}
+  end
+
+  @doc false
+  def channel_row(ch, v, i) do
+    available = v * i
+    tracked = available * ch.tracking
+    accepted = min(tracked, min(ch.input, v * ch.amps))
+    converted = accepted * ch.eff
+    bus = min(converted, ch.output)
+
+    %{
+      "id" => ch.id,
+      "voltage_v" => v,
+      "current_a" => i,
+      "available_w" => available,
+      "tracking_loss_w" => available - tracked,
+      "input_clipped_w" => tracked - accepted,
+      "conversion_loss_w" => accepted - converted,
+      "output_clipped_w" => converted - bus,
+      "bus_w" => bus
+    }
   end
 
   defp peak(strings) do

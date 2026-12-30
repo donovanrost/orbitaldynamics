@@ -423,6 +423,14 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray do
   def boundaries(%{coverage: {a, b}}), do: [a, b]
   def boundaries(_), do: []
 
+  @doc """
+  Evaluate ordered point inputs, including the first error or unknown result.
+  The same provider and evidence rules as `evaluate/2` apply. Point epochs
+  may coincide. No times are interpolated or implicit intervals constructed.
+  """
+  def evaluate_many(inputs, session) when is_list(inputs),
+    do: __MODULE__.Batch.evaluate(inputs, session, &evaluate(&1, session))
+
   def evaluate(input, session), do: evaluate(input, session, nil)
   @doc false
   def evaluate(_input, %{scene: nil}, _), do: {:unknown, :solar_environment_missing}
