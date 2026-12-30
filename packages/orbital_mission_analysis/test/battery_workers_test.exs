@@ -27,6 +27,34 @@ defmodule Orbital.MissionAnalysis.BatteryWorkersTest do
     assert :peer.call(b, Trial, :run, [:energy, false]) === hd(expected)
   end
 
+  test "the same workers replay each resource in either order" do
+    alias Orbital.MissionAnalysis.{SolarCases, SolarWorker, ThermalFixture, TimelineCase}
+
+    {_, config, _} = hd(ThermalFixture.cases())
+    thermal = [ThermalFixture.models(config), [ThermalFixture.segment(0.0, 100.0, 0)], 1.0, false]
+    recorder = TimelineCase.inputs(TimelineCase.history(:hand), false, 0.5)
+
+    jobs = [
+      {Trial, :run, [:energy, true]},
+      {ThermalFixture, :worker_run, [thermal]},
+      {TimelineCase, :run, [recorder]},
+      {SolarWorker, :run, [0, hd(SolarCases.cases()), SolarWorker.identity()]},
+      {Trial, :run, [:circuit, false]}
+    ]
+
+    expected = Enum.map(jobs, fn {m, f, args} -> apply(m, f, args) end)
+    [_, {_, rows, _}, _, {0, _}, _] = expected
+    assert rows > 0
+
+    checks = Enum.zip(jobs, expected)
+
+    for peer <- [worker(), worker()],
+        order <- [checks, Enum.reverse(checks)],
+        {{m, f, args}, result} <- order do
+      assert :peer.call(peer, m, f, args) === result
+    end
+  end
+
   defp worker do
     {:ok, peer, _} = :peer.start(%{connection: :standard_io, args: [~c"+S", ~c"2:2"]})
     on_exit(fn -> if Process.alive?(peer), do: :peer.stop(peer) end)

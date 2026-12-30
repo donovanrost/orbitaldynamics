@@ -22,62 +22,31 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Batch do
   @chunk 64
   @minimum 16
 
-  # Only the pure battery calculation runs ahead. The runner consumes one
-  # row after the original state and orientation callbacks, with its usual
-  # budget charge. An unresolved chunk returns to the original scalar fold.
-  def reduce(
-        intervals,
-        {%{uncovered: []}, _} = pair,
-        %{
-          module: Battery,
-          session: %Battery.Session{generation_module: Declared, known_parameters: true} = s
-        },
-        advance
-      )
+  # Declared power is independent of state and attitude callbacks. Keep
+  # the descriptors across segment changes so short phases can batch too.
+  def chunks(intervals, %Battery.Session{generation_module: Declared, known_parameters: true} = s)
       when s.storage == :energy or
-             (s.circuit.direct == false and is_number(s.circuit.temperature)) do
-    intervals
-    |> Stream.chunk_every(@chunk)
-    |> Enum.reduce_while(pair, fn rows, {acc, cache} = pair ->
-      remaining = cache.resource.policy.max_evaluations - cache.resource.evaluations
-      n = Budget.lookahead_limit(min(length(rows), remaining))
+             (s.circuit.direct == false and is_number(s.circuit.temperature)),
+      do: Stream.chunk_every(intervals, @chunk)
 
-      next =
-        if n >= @minimum do
-          {prefix, tail} = if n == length(rows), do: {rows, []}, else: Enum.split(rows, n)
+  def chunks(_, _), do: nil
 
-          case prepare(prefix, acc.state, s) do
-            nil ->
-              scalar(rows, pair, advance)
+  def prefix(rows, state, session, remaining) do
+    n = Budget.lookahead_limit(min(length(rows), remaining))
 
-            prepared ->
-              Budget.count_stage("battery_declared_intervals", n)
+    if n >= @minimum do
+      prefix = if n == length(rows), do: rows, else: Enum.take(rows, n)
 
-              case consume(prefix, prepared, pair, advance) do
-                {%{uncovered: []}, _} = next -> scalar(tail, next, advance)
-                halted -> halted
-              end
-          end
-        else
-          scalar(rows, pair, advance)
-        end
+      case prepare(prefix, state, session) do
+        nil ->
+          []
 
-      if elem(next, 0).uncovered == [], do: {:cont, next}, else: {:halt, next}
-    end)
-  end
-
-  def reduce(_, {%{uncovered: [_ | _]}, _} = pair, _, _), do: pair
-  def reduce(intervals, pair, _, advance), do: scalar(intervals, pair, advance)
-
-  defp scalar(rows, pair, advance),
-    do: Enum.reduce_while(rows, pair, fn row, pair -> advance.(row, pair, nil) end)
-
-  defp consume([], [], pair, _), do: pair
-
-  defp consume([interval | rest], [row | tail], pair, advance) do
-    case advance.(interval, pair, row) do
-      {:cont, next} -> consume(rest, tail, next, advance)
-      {:halt, next} -> next
+        prepared ->
+          Budget.count_stage("battery_declared_intervals", n)
+          prepared
+      end
+    else
+      []
     end
   end
 

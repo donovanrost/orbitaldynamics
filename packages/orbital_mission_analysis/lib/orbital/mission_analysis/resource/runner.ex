@@ -1625,11 +1625,9 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
         RecorderTimeline.eligible?(model.session, reuse_recorder, stop - start, step)
 
     reduce = fn rows, pair ->
-      cond do
-        batch_recorder -> RecorderTimeline.reduce(rows, model.session, pair, &advance.(&1, &2, nil))
-        model.module == Battery -> Battery.Batch.reduce(rows, pair, model, advance)
-        true -> Precompute.reduce(rows, pair, model, advance)
-      end
+      if batch_recorder,
+        do: RecorderTimeline.reduce(rows, model.session, pair, &advance.(&1, &2, nil)),
+        else: Precompute.reduce(rows, pair, model, advance)
     end
 
     fold = fn segment, boundaries, first, pair ->

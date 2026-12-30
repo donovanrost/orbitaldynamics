@@ -1272,7 +1272,11 @@ at the same boundary. A different grid may change circuit integration error.
 The [model guide](../packages/orbital_mission_analysis/docs/mission_planning/battery_equivalent_circuit.md)
 gives the heat and taper conventions. The [ground batch](../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/battery/batch.ex)
 uses private ABI `battery_v1` with ordered duration and three power terms per
-row, explicit state and one model per chunk. Scalar callbacks remain available
+row, explicit state and one model per chunk. Battery and thermal share
+`Precompute.reduce` for ordered consumption, scalar suffixes and early stops.
+The battery binding prepares numeric rows across segment boundaries within
+the local budget. Thermal uses `Model.precompute/5` for callback functions
+within one segment under its own eligibility checks. Scalar callbacks remain available
 for mixed or unresolved inputs. The optional platform adapter retains ABI 11,
 including its supported-prefix stop on an infeasible predictor. Direct bus
 regimes still depend on array curves and use the shared RC and taper methods.
@@ -1298,15 +1302,15 @@ Reports and evaluation counts matched the scalar baseline exactly.
 
 | Case | Scalar → batch ms | Reductions, thousands | Process KiB on return | Process KiB after GC |
 | --- | ---: | ---: | ---: | ---: |
-| Compact energy | 6.049 → 5.225 | 965 → 767 | 62 → 160 | 34 → 34 |
-| Compact circuit | 13.384 → 7.272 | 1,303 → 901 | 193 → 258 | 54 → 54 |
-| Full energy | 8.923 → 7.994 | 1,134 → 927 | 1,768 → 1,765 | 1,537 → 1,537 |
-| Full circuit | 16.649 → 10.099 | 1,471 → 1,058 | 2,539 → 4,614 | 2,487 → 2,487 |
+| Compact energy | 6.101 → 5.303 | 967 → 767 | 62 → 160 | 34 → 34 |
+| Compact circuit | 13.239 → 7.603 | 1,304 → 901 | 160 → 258 | 54 → 54 |
+| Full energy | 9.238 → 8.070 | 1,135 → 930 | 1,768 → 1,765 | 1,537 → 1,537 |
+| Full circuit | 16.757 → 10.803 | 1,473 → 1,065 | 2,502 → 4,614 | 2,487 → 2,487 |
 
 These are process snapshots with the result live, excluding native allocations
 and peak RSS. No referenced off-heap binaries were observed. Temporary heap
 growth is largest for full circuit evidence. Chunks hold at most 64 intervals.
-At 16 intervals compact energy took 69 → 59 µs and circuit 146 → 82 µs.
+At 16 intervals compact energy took 71 → 60 µs and circuit 146 → 91 µs.
 Four-interval runs stay scalar. Work and admission allowances cap lookahead
 alongside the remaining resource evaluations. The runner charges each row
 in order, including fleet workers. Short tails and unresolved forcing use
@@ -1324,9 +1328,9 @@ and allocation patterns and do not sum to the whole-caller times.
 
 Repeating the compact day with a 7,000 km radius orbit, 60 s trajectory
 anchors, midpoint state sampling and a sampled rotating attitude profile
-gave 12.759 → 11.588 ms for energy and 18.734 → 12.541 ms for circuit.
+gave 11.521 → 10.451 ms for energy and 18.015 → 12.184 ms for circuit.
 The reports matched exactly. Timing input and budget charging separately
-over 1,440 midpoints gave 5.620 and 5.502 ms, about 49% and 44% of the
+over 1,440 midpoints gave 5.512 and 5.422 ms, about 53% and 45% of the
 respective batch times. These shares warrant investigating reuse of prepared
 inputs. Skipping callbacks needs a separate decision because missing state
 or orientation can change coverage even with declared watts.
