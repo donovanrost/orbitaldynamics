@@ -118,12 +118,42 @@ defmodule Orbital.Astro.EarthOrientation.Series do
         provenance: provenance
       }
 
-      {:ok, %{series | packed_days: pack_days(series)}}
+      days = pack_days(series)
+
+      if ordered_days?(days),
+        do: {:ok, %{series | packed_days: days}},
+        else: {:error, :invalid_day_order}
     else
       false -> {:error, :invalid_series_options}
       error -> error
     end
   end
+
+  # Frame and access batches borrow these exact bytes without rescanning.
+  # Match both binary64 partition keys in orbital_orientation.
+  @doc false
+  def ordered_days?(days) when is_binary(days) and days != <<>> do
+    ordered_days?(days, nil, nil)
+  rescue
+    ArithmeticError -> false
+  end
+
+  def ordered_days?(_), do: false
+
+  defp ordered_days?(<<>>, _, _), do: true
+
+  defp ordered_days?(
+         <<utc::float-native, offset::float-native, _::binary-size(64), rest::binary>>,
+         previous_utc,
+         previous_tai
+       ) do
+    tai = utc + offset
+
+    (is_nil(previous_utc) or (utc > previous_utc and tai > previous_tai)) and
+      ordered_days?(rest, utc, tai)
+  end
+
+  defp ordered_days?(_, _, _), do: false
 
   # One row per UTC midnight. Low bits select the interpolation method.
   # Higher bits of the UT1 flag reject the node (2) or following interval (4).

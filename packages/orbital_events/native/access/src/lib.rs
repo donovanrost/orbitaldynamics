@@ -15,7 +15,7 @@ fn orientation((_, scale, reject, p, rate): ModelInput<'_>) -> Option<Orientatio
             angle_at_zero_rad: 0.,
         });
     };
-    let table = Table::new(header.as_slice(), cip.as_slice(), days.as_slice())?;
+    let table = Table::from_prevalidated_days(header.as_slice(), cip.as_slice(), days.as_slice())?;
     let fixed = match fixed.len() {
         0 => None,
         40 => Some(std::array::from_fn(|i| number(&fixed[i * 8..]))),

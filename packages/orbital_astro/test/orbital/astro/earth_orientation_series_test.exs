@@ -14,6 +14,27 @@ defmodule Orbital.Astro.EarthOrientationSeriesTest do
 
   defp utc(mjd), do: Epoch.new!((mjd - 51544.5) * 86400, :utc)
 
+  test "packed days require both UTC and offset-adjusted order" do
+    day = fn utc, offset -> <<utc::float-native, offset::float-native, 0::512>> end
+    assert Series.ordered_days?(series("leap").packed_days)
+    first = day.(0, 37)
+    assert Series.ordered_days?(first <> day.(86_400, 36))
+
+    for bad <- [
+          day.(-1, 39),
+          day.(0, 38),
+          day.(1, 36),
+          day.(1, 35),
+          day.(1.0e308, 1.0e308),
+          <<0x7FF0000000000000::native-64, 0::576>>,
+          <<0>>
+        ] do
+      refute Series.ordered_days?(first <> bad)
+    end
+
+    refute Series.ordered_days?(<<>>)
+  end
+
   test "leap-day interpolation agrees with an independent rational polynomial and ERFA" do
     s = series("leap")
 

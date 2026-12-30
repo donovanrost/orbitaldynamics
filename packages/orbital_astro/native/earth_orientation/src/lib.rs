@@ -176,7 +176,7 @@ fn run<'a>(
     {
         return Err(Error::BadArg);
     }
-    let table = Table::new(&header, &cip, &days).ok_or(Error::BadArg)?;
+    let table = Table::from_prevalidated_days(&header, &cip, &days).ok_or(Error::BadArg)?;
     let fixed = match fixed.len() {
         0 => None,
         40 => Some(row::<5>(&fixed)),

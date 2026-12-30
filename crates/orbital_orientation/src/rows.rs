@@ -53,6 +53,16 @@ impl<'a, const N: usize> TimeRows<'a, N> {
         Some(Self { rows })
     }
 
+    /// Skip only the ordering scan for immutable Sun or anchor rows from
+    /// Orbital.Astro.Trajectory.prepare. The producer must have verified
+    /// every packed time is finite and strictly increasing. Forged handles
+    /// can give meaningless brackets. Use [Self::new] for independent data.
+    pub fn from_prevalidated_times(bytes: &'a [u8], min: usize) -> Option<Self> {
+        Some(Self {
+            rows: Rows::new(bytes, min)?,
+        })
+    }
+
     pub fn count(&self) -> usize {
         self.rows.records.len()
     }
@@ -105,6 +115,12 @@ impl<'a> Days<'a> {
             atomic = t;
         }
         Some(Self(TimeRows { rows }))
+    }
+
+    pub(super) fn from_prevalidated_days(bytes: &'a [u8]) -> Option<Self> {
+        Some(Self(TimeRows {
+            rows: Rows::new(bytes, 1)?,
+        }))
     }
 
     pub(super) fn utc_preceding(&self, t: f64) -> Option<usize> {

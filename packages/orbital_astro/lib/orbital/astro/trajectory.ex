@@ -5,9 +5,11 @@ defmodule Orbital.Astro.Trajectory do
   J2000 and inertial position and velocity use km and km/s. Keep the handle
   local to the VM. It is neither a portable artifact nor a NIF resource.
 
-  Construction checks the full input. Private kernels check layout and the
-  rows they use, not the global ordering of forged handles.
+  Construction checks UTC and TAI day order, Sun and anchor times and anchor
+  spacing. Private kernels reuse the Sun and anchor checks on these immutable
+  binaries. Never pass a forged or reconstructed handle.
   """
+  alias Orbital.Astro.EarthOrientation.Series
   alias Orbital.Astro.Environment.{CachedEnvironment, PackedTimeline}
   alias Orbital.Astro.Propagators.Numerical.Gravity
   alias Orbital.Foundation.Frame
@@ -74,8 +76,8 @@ defmodule Orbital.Astro.Trajectory do
              h, c, s, d}} <- PackedTimeline.pack(dataset),
          true <- first <= last and step > 0 and finite?(bias) and valid_tides?(tides),
          true <- byte_size(c) in 144..2_400_000 and rem(byte_size(c), 24) == 0 and finite?(c),
-         true <- byte_size(s) in 64..3_200_000 and ordered?(s, 24, nil),
-         true <- byte_size(d) in 80..8_000_000 and ordered?(d, 72, nil) do
+         true <- byte_size(s) in 64..3_200_000 and ordered_sun?(s, nil),
+         true <- byte_size(d) in 80..8_000_000 and Series.ordered_days?(d) and finite?(d) do
       {:ok, {1, h, c, s, d}}
     else
       _ -> :unsupported
@@ -95,13 +97,13 @@ defmodule Orbital.Astro.Trajectory do
   defp finite?(<<_::float-native, rest::binary>>), do: finite?(rest)
   defp finite?(_), do: false
 
-  defp ordered?(<<>>, _, _), do: true
+  defp ordered_sun?(<<>>, _), do: true
 
-  defp ordered?(rows, width, previous) do
+  defp ordered_sun?(rows, previous) do
     case rows do
-      <<t::float-native, fields::binary-size(^width), rest::binary>>
+      <<t::float-native, fields::binary-size(24), rest::binary>>
       when is_nil(previous) or t > previous ->
-        finite?(fields) and ordered?(rest, width, t)
+        finite?(fields) and ordered_sun?(rest, t)
 
       _ ->
         false

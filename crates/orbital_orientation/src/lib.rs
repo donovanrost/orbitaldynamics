@@ -136,6 +136,24 @@ impl<'a> Table<'a> {
     /// strictly increasing in both UTC seconds and UTC plus TAI−UTC.
     /// Pole and correction samples use implicit grids with six-point stencils.
     pub fn new(h: &'a [u8], c: &'a [u8], d: &'a [u8]) -> Option<Self> {
+        Self::decode(h, c, d, Days::new)
+    }
+
+    /// For ground adapters borrowing immutable days from
+    /// Orbital.Astro.EarthOrientation.Series. Its ordered_days? check must
+    /// have verified finite, strictly increasing UTC and UTC + offset keys
+    /// on these exact bytes. Forged tables can give incorrect rotations.
+    /// Use [Self::new] for independent data.
+    pub fn from_prevalidated_days(h: &'a [u8], c: &'a [u8], d: &'a [u8]) -> Option<Self> {
+        Self::decode(h, c, d, Days::from_prevalidated_days)
+    }
+
+    fn decode(
+        h: &'a [u8],
+        c: &'a [u8],
+        d: &'a [u8],
+        days: impl FnOnce(&'a [u8]) -> Option<Days<'a>>,
+    ) -> Option<Self> {
         if h.len() < 96 {
             return None;
         }
@@ -158,11 +176,7 @@ impl<'a> Table<'a> {
             header,
             corrections,
             cip: Rows::new(c, 6)?,
-            days: if d.is_empty() {
-                None
-            } else {
-                Some(Days::new(d)?)
-            },
+            days: if d.is_empty() { None } else { Some(days(d)?) },
         })
     }
     fn pole(&self, tt: f64) -> Option<V> {
@@ -387,6 +401,14 @@ mod tests {
             0., 4., 0., 0.,
         ]);
         let table = super::Table::new(&header, &[0; 144], &days).unwrap();
+        let prepared = super::Table::from_prevalidated_days(&header, &[0; 144], &days).unwrap();
+        assert!(super::Table::from_prevalidated_days(&header, &[0; 144], &days[1..]).is_none());
+        for sec in [800000036, 800042000, 800086437] {
+            assert_eq!(
+                table.daily(sec, 0, sec as f64, false),
+                prepared.daily(sec, 0, sec as f64, false)
+            );
+        }
         assert!(table.daily(800000036, 0, 800000036., true).is_none());
         let before = super::Instant {
             sec: 800086436,

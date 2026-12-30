@@ -60,7 +60,32 @@ pub struct Source<'a> {
     model: Reconstruction,
 }
 impl<'a> Source<'a> {
+    /// Check all packed time keys once before querying the source.
     pub fn new(
+        version: u32,
+        environment: [&'a [u8]; 4],
+        anchors: &'a [u8],
+        step: f64,
+        model: (u8, f64, f64),
+    ) -> Option<Self> {
+        Self::decode::<false>(version, environment, anchors, step, model)
+    }
+
+    /// Borrow only immutable handles produced by Orbital.Astro.Trajectory.prepare.
+    /// Its environment and anchor packers must have verified finite, strictly
+    /// increasing Sun and anchor times. Daily UTC and TAI keys are still checked.
+    /// Use [Self::new] for independent inputs, including reconstructed handles.
+    pub fn from_prevalidated_times(
+        version: u32,
+        environment: [&'a [u8]; 4],
+        anchors: &'a [u8],
+        step: f64,
+        model: (u8, f64, f64),
+    ) -> Option<Self> {
+        Self::decode::<true>(version, environment, anchors, step, model)
+    }
+
+    fn decode<const PREVALIDATED_TIMES: bool>(
         version: u32,
         [h, c, s, d]: [&'a [u8]; 4],
         anchors: &'a [u8],
@@ -81,8 +106,16 @@ impl<'a> Source<'a> {
         }
         Some(Self {
             table: Table::new(h, c, d)?,
-            sun: TimeRows::new(s, 2)?,
-            anchors: TimeRows::new(anchors, 2)?,
+            sun: if PREVALIDATED_TIMES {
+                TimeRows::from_prevalidated_times(s, 2)?
+            } else {
+                TimeRows::new(s, 2)?
+            },
+            anchors: if PREVALIDATED_TIMES {
+                TimeRows::from_prevalidated_times(anchors, 2)?
+            } else {
+                TimeRows::new(anchors, 2)?
+            },
             step,
             model: Reconstruction::new(model)?,
         })
@@ -178,6 +211,35 @@ mod tests {
         assert_eq!(source.position(0.), Some([7000., 0., 0.]));
         assert_eq!(source.position(30.), Some([7000., 210., 0.]));
         assert!(source.position(f64::NAN).is_none());
+    }
+
+    #[test]
+    fn prepared_and_checked_sources_share_interpolation_and_layout_checks() {
+        let h = bytes(&[0., 100., 100., 1., 0., 0., 0., 1., 0., 0., 0., 1.]);
+        let sun = bytes(&[0., 1., 0., 0., 30., 0., 1., 0.]);
+        let anchors = bytes(&[
+            0., 7000., 0., 0., 0., 7., 0., 30., 7000., 210., 0., 0., 7., 0.,
+        ]);
+        let mut days = [0.; 20];
+        days[10] = 30.;
+        let days = bytes(&days);
+        let env = [&h[..], &[0; 144], &sun, &days];
+        let model = (1, 0., 0.);
+        let checked = Source::new(1, env, &anchors, 30., model).unwrap();
+        let prepared = Source::from_prevalidated_times(1, env, &anchors, 30., model).unwrap();
+        for t in [0., 15., 30.] {
+            assert_eq!(checked.state(t).unwrap(), prepared.state(t).unwrap());
+        }
+        assert_eq!(checked.sun_position(15.), Some([0.5, 0.5, 0.]));
+        assert_eq!(checked.position(15.), Some([7000., 105., 0.]));
+        assert!(Source::new(1, env, &[0; 112], 30., model).is_none());
+        assert!(Source::from_prevalidated_times(1, env, &anchors[..111], 30., model).is_none());
+        let mut bad = env;
+        bad[2] = &[0; 64];
+        assert!(Source::new(1, bad, &anchors, 30., model).is_none());
+        bad = env;
+        bad[3] = &[0; 160];
+        assert!(Source::from_prevalidated_times(1, bad, &anchors, 30., model).is_none());
     }
 
     #[test]

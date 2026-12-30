@@ -8,7 +8,7 @@ pub type Handle<'a> = (
     (u8, f64, f64),
 );
 pub fn decode(((version, h, c, s, d), anchors, step, model): Handle<'_>) -> NifResult<Source<'_>> {
-    Source::new(
+    Source::from_prevalidated_times(
         version,
         [h.as_slice(), c.as_slice(), s.as_slice(), d.as_slice()],
         anchors.as_slice(),

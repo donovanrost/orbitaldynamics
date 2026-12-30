@@ -52,7 +52,11 @@ states or packed anchor rows, maximum spacing in seconds and a reconstruction
 (`:zonal` by default or `:cubic`). See [trajectory providers](docs/numerical_propagation.md#trajectory-providers). It returns
 `nil` for unsupported coverage or grids. The worker keeps one validated
 environment and the last validated binary grid. The handle shares immutable
-binaries across calls and is local to the VM.
+binaries across calls and is local to the VM. Preparation verifies the
+strict order of Sun and anchor UTC seconds. Series preparation checks both
+UTC and UTC plus TAI−UTC on the packed daily rows. Frame and access batches
+reuse that proof. The trajectory adapter rechecks the daily rows and borrows
+the validated Sun and anchor grids. Only pass handles from preparation.
 
 The [host Rust libraries](../../docs/rust.md#use-from-another-cargo-project)
 share Earth orientation and J2 propagation with standalone programs.
