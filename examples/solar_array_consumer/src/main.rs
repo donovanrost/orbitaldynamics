@@ -74,6 +74,23 @@ fn electrical(tracking: bool) -> Conversion {
     }
 }
 
+// Angular disk overlap at either symmetric penumbra point. Subtract the
+// triangle pair from the two circular sectors using Heron's formula.
+fn penumbra() -> (f64, f64) {
+    let y = 1.02_f64;
+    let body = 2_f64.hypot(y);
+    let sun = 102_f64.hypot(y);
+    let r = (1. / body).asin();
+    let s = (1. / sun).asin();
+    let d = ((2. * 102. + y * y) / (body * sun)).acos();
+    // Half angles avoid acos close to one for the larger disk.
+    let p = (r + s + d) / 2.;
+    let sector = |a: f64| 2. * a * a * (((p - a) * (p - d) / (a * d)).sqrt()).asin();
+    let lens = sector(r) + sector(s) - 2. * (p * (p - r) * (p - s) * (p - d)).sqrt();
+    let visible = 1. - lens / (std::f64::consts::PI * s * s);
+    (visible, 102. / sun)
+}
+
 fn main() {
     let positions = [
         [2., 0., 0.],
@@ -129,7 +146,9 @@ fn main() {
     ]) {
         assert_eq!(row.light.regime, regime);
         if regime == Regime::Penumbra {
-            assert!((row.watts - 200.24526032672523).abs() < 1e-9)
+            let (visible, cosine) = penumbra();
+            assert!((row.light.visible - visible).abs() < 1e-12);
+            assert!((row.watts - 400. * visible * cosine).abs() < 1e-9);
         }
         println!("{regime:?} {} W", row.watts);
     }

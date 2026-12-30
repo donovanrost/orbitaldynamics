@@ -1098,8 +1098,9 @@ replay the frozen cases. Distributed model and artifact formats are unchanged.
 
 The [solar consumer](../examples/solar_array_consumer/README.md) uses
 `orbital_mission_analysis_solar` with the astronomy layer's public
-`orbital_trajectory` disk geometry. The same dependency is reachable from
-Mission Analysis through Events. Use [the standalone instructions](#use-from-another-cargo-project)
+`orbital_trajectory` disk geometry. The package path in `packages.exs` is
+`orbital_mission_analysis → orbital_events → orbital_astro`, the owner of
+`orbital_trajectory`. Use [the standalone instructions](#use-from-another-cargo-project)
 with the solar crate name. The example uses synthetic positions. A propagated
 trajectory can supply the same vectors within its interpolation span.
 
@@ -1195,7 +1196,12 @@ These snapshots include live inputs and results. Peak RSS for the entire
 benchmark VM was 408 MB. Separate five-run platform trials before and
 after extraction gave median 1.304 and 1.356 s (ranges 1.301–1.306
 and 1.345–1.389 s). The whole imaging workload includes planning and
-reporting. No platform speedup is claimed.
+reporting. To isolate the kernel, eight paired trials alternated the two
+platform libraries in one VM. Complete reports matched exactly. The
+`battery_kernel` stage took 11.88–12.37 ms (median 12.05) before and
+11.73–13.43 ms (median 12.14) after. The whole workload took 1.319–1.412 s
+(median 1.336) before and 1.321–1.393 s (median 1.334) after. No platform
+speedup is claimed.
 
 Eight paired trials alternated the order of the original and batched
 callers in one VM. Complete reports matched exactly. The imaging route

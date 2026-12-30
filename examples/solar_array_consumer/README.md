@@ -15,7 +15,9 @@ and power in isolation. They do not describe a propagated orbit. With
 conversion, normal incidence gives exactly 400 W. The first and last
 positions coincide, but the final half-turn puts the panel on its back.
 The two partial eclipses use circular segment overlap in the angular plane.
-The reference value uses the two arccos sectors minus their common triangle.
+The reference uses two sectors minus the two triangles computed with
+Heron’s formula. The panel cosine is 102 / √(102² + 1.02²) because the
+spacecraft sees the Sun slightly off axis.
 
 The second case uses a point Sun and a 301 K supplied node. Compare a
 16-cell string at 28 V with two series groups of eight, one receiving 18%

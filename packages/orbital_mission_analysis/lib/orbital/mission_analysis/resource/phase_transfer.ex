@@ -18,7 +18,8 @@ defmodule Orbital.MissionAnalysis.Resource.PhaseTransfer do
       ) do
     if Batch.supported?(solar) and
          not (is_integer(solar.input_limit) and is_integer(solar.bus_efficiency)) and
-         not match?(%{electrical: %{bound_peak: :unknown}}, solar),
+         not match?(%{electrical: %{bound_peak: :unknown}}, solar) and
+         not match?(%{electrical: %{nodes: [_ | _]}}, solar),
        do: Batch.model(solar)
   end
 
@@ -51,17 +52,20 @@ defmodule Orbital.MissionAnalysis.Resource.PhaseTransfer do
   # Profile.at leaves the threaded cache unchanged. Reserve enough room
   # for the chunk, then charge only the prefix consumed by the scalar fold.
   defp batch(intervals, {initial, cache}, session, model, fetch, charge) do
-    {rows, stop} =
-      Enum.reduce_while(intervals, {[], nil}, fn {_, a, b}, {rows, nil} ->
+    rows =
+      Enum.reduce_while(intervals, [], fn {_, a, b}, rows ->
         case fetch.(a + (b - a) / 2, cache) do
           {:ok, sample, ^cache} ->
             case Batch.pack(sample, session.generation_session) do
-              nil -> {:halt, {rows, :generation}}
-              packed -> {:cont, {[{sample, a, b, packed} | rows], nil}}
+              nil -> {:halt, rows}
+              packed -> {:cont, [{sample, a, b, packed} | rows]}
             end
 
           {_, _, ^cache} ->
-            {:halt, {rows, :input}}
+            {:halt, rows}
+
+          {_, _, _} ->
+            {:halt, []}
         end
       end)
 
@@ -79,22 +83,28 @@ defmodule Orbital.MissionAnalysis.Resource.PhaseTransfer do
               {:ok, next} = Battery.extend_watts(acc, sample, a, b, session, w)
               {:cont, {next, ctx, tail}}
 
-            {sample, a, b, _}, {acc, ctx, <<>>} ->
-              ctx = charge.(ctx)
-              :unknown = Battery.extend_transfer(acc, sample, a, b, session)
-              {:halt, {nil, ctx, <<>>}}
+            _, state ->
+              {:halt, state}
           end)
 
-        cond do
-          transfer == nil -> {nil, ctx}
-          stop == :input -> {nil, ctx}
-          stop == :generation -> {nil, charge.(ctx)}
-          true -> {transfer, ctx}
+        consumed = div(byte_size(watts), 8)
+
+        if consumed == length(intervals) do
+          {transfer, ctx}
+        else
+          fallback(Enum.drop(intervals, consumed), {transfer, ctx}, session, fetch, charge)
         end
 
       _ ->
-        scalar(intervals, {initial, cache}, session, fetch, charge)
+        fallback(intervals, {initial, cache}, session, fetch, charge)
     end
+  end
+
+  # Only the charged prefix is committed. A native rejection can still
+  # be a valid scalar sample, so let the original fold decide where to stop.
+  defp fallback(intervals, pair, session, fetch, charge) do
+    Budget.count_stage("solar_transfer_fallbacks")
+    scalar(intervals, pair, session, fetch, charge)
   end
 
   defp scalar(intervals, pair, session, fetch, charge) do

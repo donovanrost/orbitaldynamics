@@ -3,7 +3,7 @@ defmodule Orbital.MissionAnalysis.Resource.SolarTransferTest do
   alias Orbital.MissionAnalysis.{SolarCases, Budget}
   alias Orbital.MissionAnalysis.Resource.{Battery, PhaseTransfer}
 
-  defp session do
+  defp session(config \\ SolarCases.finite_config()) do
     {:ok, s, _} =
       Battery.prepare(nil, SolarCases.scene(), %{
         "initial_wh" => 10,
@@ -12,7 +12,7 @@ defmodule Orbital.MissionAnalysis.Resource.SolarTransferTest do
         "charge_efficiency" => 0.9,
         "discharge_efficiency" => 0.8,
         "phase_load_w" => %{"hold" => 0},
-        "generation" => SolarCases.finite_config()
+        "generation" => config
       })
 
     s
@@ -25,6 +25,12 @@ defmodule Orbital.MissionAnalysis.Resource.SolarTransferTest do
 
     fetch = fn t, cache ->
       case {t, stop} do
+        {3.5, :stricter} ->
+          {:ok, SolarCases.input({1.25, 0, 0}, {1, 0, 0, 0}, t), cache}
+
+        {3.5, :changed} ->
+          {:ok, SolarCases.input({2, 0, 0}, {1, 0, 0, 0}, t), Map.put(cache, :fetched_at, t)}
+
         {3.5, :input} ->
           {:unknown, :missing, cache}
 
@@ -65,5 +71,25 @@ defmodule Orbital.MissionAnalysis.Resource.SolarTransferTest do
     {result, stages} = replay(s, model, :input, 3)
     assert result === elem(replay(s, nil, :input, 3), 0)
     refute Map.has_key?(stages, "solar_transfer_batches")
+  end
+
+  test "scalar continuation handles stricter native rejection and changed caches" do
+    s = session(SolarCases.config())
+    model = PhaseTransfer.prepare(s, true)
+
+    for reason <- [:stricter, :changed] do
+      # Inject a stricter native radius only. The real scene rejects interior
+      # samples before illumination, so both paths would normally stop there.
+      model = if reason == :stricter, do: put_elem(model, 0, 1.5), else: model
+      {expected, _} = replay(s, nil, reason, 6)
+      {{transfer, ctx} = actual, stages} = replay(s, model, reason, 6)
+      assert actual === expected
+      assert transfer != nil
+      assert ctx.history == [5, 4, 3, 2, 1, 0]
+      assert stages["solar_transfer_fallbacks"] == 1
+
+      assert Map.get(stages, "solar_transfer_batches", 0) ==
+               if(reason == :stricter, do: 1, else: 0)
+    end
   end
 end
