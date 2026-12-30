@@ -11,6 +11,7 @@ pub(super) const OUTPUT: usize = 5 + (20 + 1 + 9) * 8;
 const NONE: u32 = u32::MAX;
 const LIMIT: usize = 4096;
 
+#[inline(always)]
 fn observation(b: &[u8]) -> Observation {
     let v = |i| std::array::from_fn(|j| read(b, i + j));
     Observation {
@@ -35,6 +36,7 @@ pub(super) fn optics(c: [f64; 15]) -> Optics {
         bias_slope: c[14],
     }
 }
+#[inline(always)]
 pub(super) fn site(b: &[u8]) -> Site {
     Site {
         optics: optics(std::array::from_fn(|i| read(b, i))),
@@ -45,9 +47,10 @@ pub(super) fn site(b: &[u8]) -> Site {
         target_radius_km: read(b, 19),
     }
 }
-pub(super) fn encode(e: &Evaluation) -> [u8; OUTPUT] {
+#[inline(always)]
+pub(super) fn encode(e: &Evaluation, dst: &mut [u8]) {
     let g = e.geometry;
-    let mut dst = [0; OUTPUT];
+    dst[0] = 0;
     dst[1..3].copy_from_slice(&e.known.to_be_bytes());
     dst[3..5].copy_from_slice(&e.passed.to_be_bytes());
     let fields = [
@@ -81,11 +84,11 @@ pub(super) fn encode(e: &Evaluation) -> [u8; OUTPUT] {
     {
         bytes.copy_from_slice(&v.to_be_bytes())
     }
-    dst
 }
+#[inline(never)]
 fn item(current: &[u8], prior: Option<&[u8]>, config: &[u8], dst: &mut [u8]) {
     match site(config).evaluate(&observation(current), prior.map(observation).as_ref()) {
-        Ok(e) => dst.copy_from_slice(&encode(&e)),
+        Ok(e) => encode(&e, dst),
         Err(err) => {
             dst.fill(0);
             dst[0] = match err {

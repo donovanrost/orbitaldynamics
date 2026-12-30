@@ -1,5 +1,9 @@
 //! Full-day horizon index and request-local certificates, at most 128 cells.
-use super::{Block, Site, INTERIOR, INTERIOR_WITH_HISTORY};
+use super::{
+    Block,
+    Class::{Interior, InteriorWithHistory},
+    Run, Site,
+};
 use crate::{dot, norm, scale, sub, V};
 use orbital_trajectory::{rotate, Source};
 pub struct Enclosure {
@@ -225,10 +229,15 @@ impl Screen<'_> {
                 runs.clear();
                 cell.classifier.runs(site, 0, 16, &mut runs);
                 let mut left = cell.t;
-                for &[last, flag, _] in &runs {
+                for &Run {
+                    end_sixteenth: last,
+                    class: flag,
+                    ..
+                } in &runs
+                {
                     let right = cell.t + (cell.end - cell.t) * f64::from(last) / 16.;
-                    if flag == INTERIOR || flag == INTERIOR_WITH_HISTORY {
-                        let start = if flag == INTERIOR {
+                    if flag == Interior || flag == InteriorWithHistory {
+                        let start = if flag == Interior {
                             left.max(cell.t + self.lookback_s)
                         } else {
                             left

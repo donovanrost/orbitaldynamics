@@ -58,12 +58,12 @@ fn classify_interval<'a>(
     }
     // Per site: count, then (end sixteenth, class, reason) for each run.
     let mut packed = Vec::new();
+    let mut runs = Vec::with_capacity(16);
 
     for src in sites.as_chunks::<96>().0 {
-        let offset = packed.len();
-        packed.push(0);
-        Block::classify_site(block.as_ref(), site(fields(src)?), |r| {
-            packed[offset] += 1;
+        Block::classify_site(block.as_ref(), site(fields(src)?), &mut runs);
+        packed.push(runs.len() as u8);
+        for r in &runs {
             packed.extend([
                 r.end_sixteenth,
                 match r.class {
@@ -82,7 +82,7 @@ fn classify_interval<'a>(
                     Reason::Tracking => 8,
                 },
             ]);
-        });
+        }
     }
     let mut out = OwnedBinary::new(packed.len()).ok_or(Error::BadArg)?;
     out.as_mut_slice().copy_from_slice(&packed);

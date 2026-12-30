@@ -10,6 +10,9 @@ type V = [f64; 3];
 fn dot(a: V, b: V) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
+fn finite(v: V) -> bool {
+    v[0].is_finite() & v[1].is_finite() & v[2].is_finite()
+}
 fn norm(a: V) -> f64 {
     dot(a, a).sqrt()
 }
@@ -124,8 +127,10 @@ impl Evaluation {
     }
 }
 impl Optics {
+    #[inline]
     fn finite(&self) -> bool {
-        self.up.iter().chain(&self.ground_km).all(|x| x.is_finite())
+        finite(self.up)
+            && finite(self.ground_km)
             && [
                 self.radius_km,
                 self.diameter_factor,
@@ -230,15 +235,14 @@ impl Optics {
             offset_km: output[19],
         })
     }
+    #[inline(never)]
     fn sample(&self, s: &Observation) -> Option<Geometry> {
         let pos = s.fixed_km;
         let sun = s.fixed_sun_unit;
-        if !pos
-            .iter()
-            .chain(&sun)
-            .chain([&s.time_s])
-            .chain(s.inertial_to_fixed.iter().flatten())
-            .all(|x| x.is_finite())
+        if !(finite(pos)
+            & finite(sun)
+            & s.time_s.is_finite()
+            & s.inertial_to_fixed.into_iter().all(finite))
             || (dot(sun, sun) - 1.).abs() > 1e-10
             || norm(pos) <= self.radius_km
         {
@@ -249,11 +253,7 @@ impl Optics {
         let inertial = |v| std::array::from_fn(|j| dot([m[0][j], m[1][j], m[2][j]], v));
         g.direction = inertial(g.direction);
         g.normal = inertial(g.normal);
-        g.direction
-            .iter()
-            .chain(&g.normal)
-            .all(|n| n.is_finite())
-            .then_some(g)
+        (finite(g.direction) & finite(g.normal)).then_some(g)
     }
 }
 fn tracking(a: &Geometry, b: &Geometry, dt: f64) -> Option<f64> {
@@ -270,6 +270,7 @@ fn tracking(a: &Geometry, b: &Geometry, dt: f64) -> Option<f64> {
 }
 
 impl Site {
+    #[inline(always)]
     pub fn evaluate(
         &self,
         current: &Observation,

@@ -1,5 +1,5 @@
 use super::{
-    indexed::{encode, site},
+    indexed::{encode, site, OUTPUT},
     read,
 };
 use orbital_reflector_illumination::search::*;
@@ -97,8 +97,11 @@ fn write_group(out: &mut Vec<u8>, g: Group) {
                 put(out, w.count);
                 write_edge(out, &w.left);
                 write_edge(out, &w.right);
-                out.extend_from_slice(&encode(&w.entry));
-                out.extend_from_slice(&encode(&w.exit));
+                let start = out.len();
+                out.resize(start + 2 * OUTPUT, 0);
+                let (entry, exit) = out[start..].split_at_mut(OUTPUT);
+                encode(&w.entry, entry);
+                encode(&w.exit, exit);
             }
         }
     }
