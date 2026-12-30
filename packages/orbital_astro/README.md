@@ -195,14 +195,20 @@ epochs = {:tai, <<0::signed-native-64, 0::signed-native-64, 60::signed-native-64
 points = :binary.copy(<<7000.0::float-native, 0.0::float-native, 0.0::float-native>>, 2)
 {:ok, xyz} = FrameTransform.positions(points, epochs, Frame.gcrf(), Frame.itrf(), timeline)
 {:ok, matrices} = FrameTransform.rotations(epochs, Frame.gcrf(), Frame.itrf(), timeline)
+velocity = <<0.0::float-native, 7.55::float-native, 0.0::float-native>>
+states = for <<p::binary-size(24) <- points>>, into: <<>>, do: p <> velocity
+{:ok, fixed} = FrameTransform.states(states, epochs, Frame.gcrf(), Frame.itrf(), timeline)
 ```
 
-The result owns a new binary of 24 or 72 bytes per row (nine row-major
+The result owns a new binary of 24, 48 or 72 bytes per row (nine row-major
 float64 values for a matrix). Inputs may be empty, repeated or unsorted.
 Failure returns `{:error, {reason, zero_based_row}}` without partial output.
-Use scalar preparation for exact series or velocities. The packed API requires
+State rows contain XYZ km then XYZ km/s. They use the same arithmetic as
+`prepare/4` and `apply/3`, including the target-axis velocity correction.
+The evidence-bearing `transform/4` retains its tree composition order.
+Use scalar preparation for exact series. The packed API requires
 a prepared table. It uses the selected leap publication and preserves split
-epochs at daily boundaries. UTC, TAI and TT have a native path. Other scales (including GPS),
+epochs at daily boundaries. UTC, TAI and TT have a native path. States also support geocentric TDB natively. Other scales (including GPS),
 historical UTC, continuous fixed UT1−TAI parameters and exceptional chunks
 use the scalar resolver. Work returns to the calling process between chunks
 of at most 4096 rows. Up to 128 rows run on the normal scheduler, larger

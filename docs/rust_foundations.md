@@ -189,7 +189,10 @@ v' = M v − ω × r'              km/s
 Ṁ Mᵀ = −[ω]×                   ω in rad/s
 ```
 
-A stationary source vector can have nonzero destination velocity.
+The [host kinematic transform](rust.md#earth-state-preparation) carries
+angular velocity in target axes. Daily rate stencils prefer the following
+permitted interval and then the preceding one, preserving the published
+node value. A stationary source vector can have nonzero destination velocity.
 [NAIF's frame treatment](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/frames.html)
 also distinguishes position and state transformations. Keep multiply
 and cross products separate from the host choice of axes, epoch, Earth

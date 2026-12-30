@@ -641,6 +641,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/ephemeris_consumer/src/main.rs",
           "examples/numerical_consumer/src/main.rs",
           "examples/body_gravity_consumer/src/main.rs",
+          "examples/earth_frame_consumer/src/main.rs",
           "examples/solar_array_consumer/src/main.rs",
           "examples/battery_consumer/src/main.rs",
           "examples/energy_consumer/src/main.rs",

@@ -675,6 +675,41 @@ The simulator retains its forcing tape. To roll back, restore the three
 concrete providers with their adapters, examples, dependency audit and
 locks, rebuild native libraries and replay on matched workers.
 
+### Earth state preparation
+
+The [standalone replay](../examples/earth_frame_consumer/README.md) binds
+absolute J2000 TDB seconds to the trajectory clock and evaluates a prepared
+Earth-centred EME2000 ↔ ITRF transform. For a numerical stage pass
+`Stage.model_seconds` directly to `orbital_trajectory::ephemeris::instant`.
+Stages can repeat or go backwards. Bind the scale and origin once. Keep
+the original split label when available and use `Epoch::projected` before
+giving it to a binary64 trajectory interpolator.
+
+[Orientation time](../crates/orbital_orientation/src/time.rs) converts
+modern UTC with an explicit leap publication, TAI, TT and geocentric
+Circular 179 TDB. `elapsed_fs` subtracts TAI coordinates before projection.
+A deleted UTC label or an inserted second without a civil label returns
+`CivilDiscontinuity`. A daily TAI query can still resolve UT1 during the
+insertion. The continuous offset comes from the selected midnight.
+
+Call `Table::resolve_state` with a dated epoch and daily data or fixed
+EOP plus explicit rates. Then call `Table::kinematic` with GCRF or EME2000,
+direction and composition order. The prepared forward path multiplies
+the bias into the celestial factor before polar motion. Tree traversal
+composes the completed terrestrial edge with the bias. Both invert the
+complete GCRF edge before applying inverse bias. Access still rotates
+vectors successively. These orders can differ in the final bits.
+
+The [ground API](../packages/orbital_astro/README.md#earth-orientation)
+retains provider selection, scalar diagnostics, evidence and independent
+round-trip validation. Studies passes scenario endpoints to
+`Timeline.prepare_epochs/3`. Supported batches share the Rust TT conversion.
+Exact CIP, historical civil times, UT1 inversion, alternative scales,
+translated origins, legacy equinox frames and TEME retain scalar handling.
+This path makes no force calls. A shared environmental stage must still
+prepare positions before orientations, even when only orientations repeat.
+Keep custom UTC leap selections on their original force paths.
+
 ### Fixed-site access
 
 [Products](../packages/orbital_events/lib/orbital/events/events/products.ex)

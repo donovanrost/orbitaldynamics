@@ -84,6 +84,10 @@ and keep the packed reader until existing histories expire.
   selected reverse chronological leap publication. To repeat validation
   per batch, pass the same borrowed records to `Days::new`, `Samples::checked`
   and `Leaps::new`. Repeat the wire and scalar parity tests.
+  [Prepared terrestrial states](../rust.md#earth-state-preparation) share
+  split time conversion, interpolation rates and passive kinematics with
+  standalone Rust. OTP selects the source and keeps scalar evidence, error
+  replay and independent round-trip verification.
 
 - [Solar generation](../rust.md#solar-generation) shares fixed-panel physics
   between prepared ground batches, the optional platform replay and standalone
