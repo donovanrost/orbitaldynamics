@@ -46,6 +46,15 @@ name = "orbital_mission_analysis_power_balance"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_mission_analysis_power_loop"
+version = "0.1.0"
+dependencies = [
+ "orbital_mission_analysis_battery_circuit",
+ "orbital_mission_analysis_power_balance",
+ "orbital_mission_analysis_solar",
+]
+
+[[package]]
 name = "orbital_mission_analysis_solar"
 version = "0.1.0"
 dependencies = [
@@ -66,6 +75,7 @@ version = "0.1.0"
 dependencies = [
  "orbital_mission_analysis_battery_circuit",
  "orbital_mission_analysis_power_balance",
+ "orbital_mission_analysis_power_loop",
  "orbital_mission_analysis_solar",
  "orbital_mission_analysis_thermal",
  "orbital_trajectory",

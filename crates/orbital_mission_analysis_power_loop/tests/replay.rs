@@ -230,6 +230,7 @@ fn rollback_then_retry_preserves_signed_heat_and_first_limits() {
     let heat = {
         let c = run.propose(&mut source, &first).unwrap();
         let j = c.heat_j().unwrap();
+        assert!(j < 0., "this cell cools during discharge");
         assert_eq!(j, c.step().heat_j);
         assert_eq!(c.state().heat_j, 42. + j);
         j
@@ -452,4 +453,30 @@ fn replaceable_models_commit_only_successes_and_preserve_load_order() {
         .net_w,
         -tiny
     );
+}
+
+#[test]
+fn previewed_heater_is_charged_once() {
+    let ideal = energy::Store {
+        charge_efficiency: 1.,
+        discharge_efficiency: 1.,
+        ..STORE
+    };
+    let initial = energy::State {
+        energy_wh: 50.,
+        ..Default::default()
+    };
+    let mut run = Replay::new(&ideal, initial);
+    let mut source = Table::default();
+    let row = Interval {
+        start_s: 10.,
+        end_s: 110.,
+        input: Some(12.),
+        load_w: Some(10. + 5.),
+        phase_w: Some(2.),
+        temperature_k: None,
+    };
+    let (_, step) = run.propose(&mut source, &row).unwrap().commit();
+    assert_eq!(step.net_w, -5.);
+    assert_eq!(step.state.energy_wh, 50. - 500. / 3600.);
 }

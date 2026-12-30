@@ -1,4 +1,5 @@
-//! Compact finite-Sun battery replay. Only supported intervals commit.
+//! Compact finite-Sun battery replay over the shared host power loop.
+//! ABI 11 owns source lookups, supported-prefix selection and BEAM reports.
 //! Keep operation order in sync with Battery.balance and SolarArray.panel_power.
 mod arrays;
 mod circuit;
@@ -6,10 +7,13 @@ mod electrical;
 mod grid;
 mod hold;
 mod motion;
+mod power;
 mod thermal;
 mod wheels;
+use orbital_mission_analysis_power_balance as balance;
 use orbital_trajectory::{contacts, dot, geometry, Source};
 use orbital_trajectory_nif::{decode, Handle};
+use power::{Panels, Pose, Regulated, Report};
 use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
 
 #[rustler::nif(schedule = "DirtyCpu")]
@@ -66,28 +70,6 @@ impl Model {
         orbital_mission_analysis_solar::Bus {
             efficiency: self.bus,
             input_limit_w: self.input_limit,
-        }
-    }
-    fn watts<const ELECTRICAL: bool>(
-        &self,
-        source: &Source,
-        t: f64,
-        panels: &[Panel],
-        command: Option<motion::Command>,
-        array: Option<&electrical::Array>,
-    ) -> Option<f64> {
-        let r = source.position(t)?;
-        let sun = source.sun_position(t)?;
-        let g = geometry(r, sun, self.radii)?;
-        let fraction = g.visible();
-        let rotation = match command {
-            Some(cmd) => Some(motion::rotation(cmd, t)?),
-            None => None,
-        };
-        if ELECTRICAL {
-            array?.watts(self.flux(g.range) * fraction, g.ray, panels, rotation)
-        } else {
-            self.panel_watts(&g, fraction, panels, rotation)
         }
     }
     fn panel_watts(
@@ -148,35 +130,51 @@ impl Summary {
         }
     }
     fn advance(&mut self, m: &Model, net: f64, end: f64) -> bool {
-        let dt = end - self.last;
-        use orbital_mission_analysis_power_balance::{Source, State, Store};
-        let store = Store {
-            capacity_wh: m.capacity,
-            reserve_wh: m.reserve,
-            charge_efficiency: m.charge,
-            discharge_efficiency: m.discharge,
-            max_charge_bus_w: m.charge_limit,
-            max_discharge_bus_w: m.discharge_limit,
-        };
-        let state = State {
-            energy_wh: self.energy.0,
-            unserved_wh: self.unserved,
-            curtailed_wh: self.curtailed,
-        };
-        let Ok(x) = store.advance(state, net, dt) else {
+        let Some(x) = m.supported(self.initial(), net, end - self.last) else {
             return false;
         };
+        self.accepted(&x, end);
+        true
+    }
+}
+impl Model {
+    fn supported(&self, state: balance::State, net: f64, dt: f64) -> Option<balance::Step> {
+        let store = balance::Store {
+            capacity_wh: self.capacity,
+            reserve_wh: self.reserve,
+            charge_efficiency: self.charge,
+            discharge_efficiency: self.discharge,
+            max_charge_bus_w: self.charge_limit,
+            max_discharge_bus_w: self.discharge_limit,
+        };
+        let x = store.advance(state, net, dt).ok()?;
         if x.reserve_margin_wh < 0.
             || x.supply_margin_wh < 0.
             || x.discharge_margin_w.is_some_and(|v| v < 0.)
         {
-            return false;
+            return None;
         }
+        Some(x)
+    }
+}
+impl Report for Summary {
+    type Model = Model;
+    fn stop(&mut self, reason: Stop) {
+        self.stop = Some(reason)
+    }
+    fn initial(&self) -> balance::State {
+        balance::State {
+            energy_wh: self.energy.0,
+            unserved_wh: self.unserved,
+            curtailed_wh: self.curtailed,
+        }
+    }
+    fn accepted(&mut self, x: &balance::Step, end: f64) {
         let raw = x.raw_wh;
-        let deficit = (-net).max(0.);
+        let deficit = (-x.net_w).max(0.);
         let energy = (
             x.state.energy_wh,
-            if x.energy_source == Source::Capacity {
+            if x.energy_source == balance::Source::Capacity {
                 2
             } else {
                 0
@@ -196,7 +194,6 @@ impl Summary {
         self.deficit = self.deficit.max(deficit);
         self.count += 1;
         self.last = end;
-        true
     }
 }
 
@@ -206,18 +203,18 @@ fn replay(
     span: grid::Span,
     boundaries: Binary,
     model: Model,
-    pose: (Vec<Panel>, Option<motion::Command>),
+    pose: Pose,
     loads: (f64, f64),
     state: (f64, f64, f64),
 ) -> Option<Summary> {
-    replay_store::<_, false>(
+    rated(
         source,
         span,
         boundaries,
         &model,
-        (pose, None),
+        pose,
         loads,
-        Summary::new(state, span.0),
+        (&model, Summary::new(state, span.0)),
     )
 }
 
@@ -227,20 +224,19 @@ fn circuit(
     span: grid::Span,
     boundaries: Binary,
     model: Model,
-    pose: (Vec<Panel>, Option<motion::Command>),
+    pose: Pose,
     loads: (f64, f64),
     state: (circuit::Cell, circuit::State),
 ) -> Option<circuit::Batch> {
-    replay_store::<_, false>(
+    rated(
         source,
         span,
         boundaries,
         &model,
-        (pose, None),
+        pose,
         loads,
         (&state.0, circuit::Batch::new(state.1, span.0)),
     )
-    .map(|s| s.1)
 }
 
 #[rustler::nif(schedule = "DirtyCpu")]
@@ -249,7 +245,7 @@ fn electrical_replay(
     span: grid::Span,
     boundaries: Binary,
     model: (Model, electrical::Array, Option<electrical::shadow::Scene>),
-    pose: (Vec<Panel>, Option<motion::Command>),
+    pose: Pose,
     loads: (f64, f64),
     state: (f64, f64, f64),
 ) -> Option<(Summary, Vec<f64>, usize)> {
@@ -257,10 +253,10 @@ fn electrical_replay(
         source,
         span,
         boundaries,
-        model,
+        (&model.0, model.1, model.2),
         pose,
         loads,
-        Summary::new(state, span.0),
+        (&model.0, Summary::new(state, span.0)),
     )
 }
 
@@ -270,7 +266,7 @@ fn electrical_circuit(
     span: grid::Span,
     boundaries: Binary,
     model: (Model, electrical::Array, Option<electrical::shadow::Scene>),
-    pose: (Vec<Panel>, Option<motion::Command>),
+    pose: Pose,
     loads: (f64, f64),
     state: (circuit::Cell, circuit::State),
 ) -> Option<(circuit::Batch, Vec<f64>, usize)> {
@@ -278,139 +274,57 @@ fn electrical_circuit(
         source,
         span,
         boundaries,
-        model,
+        (&model.0, model.1, model.2),
         pose,
         loads,
         (&state.0, circuit::Batch::new(state.1, span.0)),
     )
-    .map(|(s, t, n)| (s.1, t, n))
 }
 
-fn replay_electrical<S: Storage>(
-    source: Handle,
-    span: grid::Span,
-    boundaries: Binary,
-    (model, array, scene): (Model, electrical::Array, Option<electrical::shadow::Scene>),
-    pose: Pose,
-    loads: (f64, f64),
-    mut acc: S,
-) -> Option<(S, Vec<f64>, usize)> {
-    let Some(mut scene) = scene else {
-        return replay_store::<_, true>(
-            source,
-            span,
-            boundaries,
-            &model,
-            (pose, Some(&array)),
-            loads,
-            acc,
-        )
-        .map(|s| (s, vec![], 0));
-    };
-    let source = decode(source).ok()?;
-    let mut partial = 0;
-    let mut sample = electrical::shadow::Sample::default();
-    let mut shaded = array.clone();
-    let mut field = electrical::Field::default();
-    let times = grid::epochs(span, &boundaries)?;
-    for &end in &times[1..] {
-        let dt = end - acc.last();
-        let Some(t) = grid::midpoint(acc.last(), end) else {
-            acc.stop(Stop::EpochResolution);
-            break;
-        };
-        let g = geometry(source.position(t)?, source.sun_position(t)?, model.radii)?;
-        let rotation = match pose.1 {
-            Some(cmd) => Some(motion::rotation(cmd, t)?),
-            None => None,
-        };
-        let visible = g.visible();
-        scene.sample(g.ray, rotation, visible > 0., &mut sample)?;
-        let active = if sample.clear() {
-            &array
-        } else {
-            sample.array(&scene, &array, &mut shaded)?;
-            &shaded
-        };
-        let Some(watts) = active.evaluate(
-            model.flux(g.range) * visible,
-            g.ray,
-            &pose.0,
-            rotation,
-            &mut field,
-        ) else {
-            acc.stop(Stop::SolarInput);
-            break;
-        };
-        if !acc.step(&model, watts - loads.0 - loads.1, end) {
-            acc.stop(Stop::BatteryCheck);
-            break;
-        }
-        partial += scene.commit(&sample, dt) as usize;
-    }
-    Some((acc, scene.seconds, partial))
-}
-
-trait Storage {
-    fn last(&self) -> f64;
-    fn stop(&mut self, reason: Stop);
-    fn step(&mut self, m: &Model, net: f64, end: f64) -> bool;
-}
-impl Storage for Summary {
-    fn last(&self) -> f64 {
-        self.last
-    }
-    fn stop(&mut self, reason: Stop) {
-        self.stop = Some(reason)
-    }
-    fn step(&mut self, m: &Model, net: f64, end: f64) -> bool {
-        self.advance(m, net, end)
-    }
-}
-impl Storage for (&circuit::Cell, circuit::Batch) {
-    fn last(&self) -> f64 {
-        self.1.last
-    }
-    fn stop(&mut self, reason: Stop) {
-        self.1.stop = Some(reason)
-    }
-    fn step(&mut self, _: &Model, net: f64, end: f64) -> bool {
-        self.1.advance(self.0, net, end, None).is_some()
-    }
-}
-type Pose = (Vec<Panel>, Option<motion::Command>);
-fn replay_store<S: Storage, const ELECTRICAL: bool>(
+fn rated<R: Report>(
     source: Handle,
     span: grid::Span,
     boundaries: Binary,
     model: &Model,
-    generation: (Pose, Option<&electrical::Array>),
+    pose: Pose,
     loads: (f64, f64),
-    mut acc: S,
-) -> Option<S> {
-    let source = decode(source).ok()?;
-    let ((panels, command), array) = generation;
-    if !(1..=32).contains(&panels.len()) || span.0 < source.first() || span.1 > source.last() {
+    storage: (&R::Model, R),
+) -> Option<R> {
+    let mut panels = Panels {
+        source: decode(source).ok()?,
+        model,
+        pose,
+    };
+    if !panels.covered(span) {
         return None;
     }
     let times = grid::epochs(span, &boundaries)?;
-
-    for &end in &times[1..] {
-        let Some(t) = grid::midpoint(acc.last(), end) else {
-            acc.stop(Stop::EpochResolution);
-            break;
-        };
-        let Some(watts) = model.watts::<ELECTRICAL>(&source, t, &panels, command, array) else {
-            acc.stop(Stop::SolarInput);
-            break;
-        };
-        if !acc.step(model, watts - loads.0 - loads.1, end) {
-            acc.stop(Stop::BatteryCheck);
-            break;
-        }
-    }
-    Some(acc)
+    power::prefix(&mut panels, &times, loads, storage)
 }
+
+fn replay_electrical<R: Report>(
+    source: Handle,
+    span: grid::Span,
+    boundaries: Binary,
+    (model, array, scene): (&Model, electrical::Array, Option<electrical::shadow::Scene>),
+    pose: Pose,
+    loads: (f64, f64),
+    storage: (&R::Model, R),
+) -> Option<(R, Vec<f64>, usize)> {
+    let panels = Panels {
+        source: decode(source).ok()?,
+        model,
+        pose,
+    };
+    if scene.is_none() && !panels.covered(span) {
+        return None;
+    }
+    let mut generation = Regulated::new(panels, array, scene);
+    let times = grid::epochs(span, &boundaries)?;
+    let report = power::prefix(&mut generation, &times, loads, storage)?;
+    Some(generation.finish(report))
+}
+
 #[rustler::nif]
 fn abi_version() -> u32 {
     11

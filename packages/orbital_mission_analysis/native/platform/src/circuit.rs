@@ -1,6 +1,6 @@
 //! Supported circuit steps only. A limit violation returns the untouched
 //! prefix so the scalar callback can record the crossing and evidence.
-use super::Stop;
+use super::{power::Report, Stop};
 
 use orbital_mission_analysis_battery_circuit as circuit;
 use rustler::Decoder;
@@ -115,20 +115,42 @@ impl Batch {
     }
     pub fn advance(&mut self, c: &Cell, net: f64, end: f64, node: Option<f64>) -> Option<f64> {
         let dt = end - self.last;
+        let x = c.supported(self.initial(), node, net, dt)?;
+        self.accepted(&x, end);
+        Some(x.heat_j / dt)
+    }
+}
+impl Cell {
+    pub(super) fn supported(
+        &self,
+        state: circuit::State,
+        node: Option<f64>,
+        net: f64,
+        dt: f64,
+    ) -> Option<circuit::Step> {
+        self.pack
+            .as_ref()?
+            .advance_supported(state, node.or(self.temperature)?, net, dt)
+            .ok()
+    }
+}
+impl Report for Batch {
+    type Model = Cell;
+    fn stop(&mut self, reason: Stop) {
+        self.stop = Some(reason)
+    }
+    fn initial(&self) -> circuit::State {
         let (soc, polarization_v, throughput_ah, heat_j, curtailed_wh) = self.state;
-        let state = circuit::State {
+        circuit::State {
             soc,
             polarization_v,
             throughput_ah,
             heat_j,
             curtailed_wh,
             unserved_wh: 0.,
-        };
-        let x = c
-            .pack
-            .as_ref()?
-            .advance_supported(state, node.or(c.temperature)?, net, dt)
-            .ok()?;
+        }
+    }
+    fn accepted(&mut self, x: &circuit::Step, end: f64) {
         let s = x.state;
         let next = (
             s.soc,
@@ -137,7 +159,7 @@ impl Batch {
             s.heat_j,
             s.curtailed_wh,
         );
-        let (heat, steps, cv) = (x.heat_j, x.substeps, x.cv_substeps);
+        let (steps, cv) = (x.substeps, x.cv_substeps);
         if let (Some(margin), Some(capability)) =
             (x.discharge_temperature_margin_k, x.capability_margin_w)
         {
@@ -158,7 +180,6 @@ impl Batch {
             9..=32 => self.histogram.3 += 1,
             _ => self.histogram.4 += 1,
         }
-        Some(heat / dt)
     }
 }
 pub(crate) mod bus;

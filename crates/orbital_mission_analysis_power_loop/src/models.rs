@@ -7,6 +7,7 @@ impl Generation<solar::Sample<'_>> for solar::Array {
     type Reading = solar::Reading;
     type Error = solar::Error;
 
+    #[inline]
     fn generate(
         &mut self,
         span: Span,
@@ -18,6 +19,7 @@ impl Generation<solar::Sample<'_>> for solar::Array {
         self.evaluate(*input, None)
     }
 
+    #[inline]
     fn watts(reading: &Self::Reading) -> f64 {
         reading.watts
     }
@@ -29,6 +31,7 @@ impl Storage for energy::Store {
     type Evidence = energy::Violations;
     type Error = energy::Error;
 
+    #[inline]
     fn step(&self, state: Self::State, f: Forcing) -> Result<Self::Step, Self::Error> {
         self.step(
             state,
@@ -41,9 +44,11 @@ impl Storage for energy::Store {
             },
         )
     }
+    #[inline]
     fn state(step: &Self::Step) -> Self::State {
         step.state
     }
+    #[inline]
     fn record(
         &self,
         evidence: &mut Self::Evidence,
@@ -62,6 +67,7 @@ impl Storage for circuit::Pack {
     type Evidence = circuit::Violations;
     type Error = circuit::Error;
 
+    #[inline]
     fn step(&self, state: Self::State, f: Forcing) -> Result<Self::Step, Self::Error> {
         self.step(
             state,
@@ -75,12 +81,15 @@ impl Storage for circuit::Pack {
             },
         )
     }
+    #[inline]
     fn state(step: &Self::Step) -> Self::State {
         step.state
     }
+    #[inline]
     fn heat_j(step: &Self::Step) -> Option<f64> {
         Some(step.heat_j)
     }
+    #[inline]
     fn record(
         &self,
         evidence: &mut Self::Evidence,

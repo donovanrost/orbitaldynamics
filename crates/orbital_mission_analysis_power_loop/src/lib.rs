@@ -136,6 +136,7 @@ impl<'a, S: Storage> Replay<'a, S> {
 
     /// Check time, evaluate generation, then ask storage for a candidate.
     /// Dropping the candidate rolls back this interval.
+    #[inline(always)]
     pub fn propose<'b, I, G: Generation<I>>(
         &'b mut self,
         generator: &'b mut G,
@@ -184,6 +185,7 @@ impl<'a, S: Storage> Replay<'a, S> {
     }
 
     /// Consume lazily, observing only committed intervals in global index order.
+    #[inline]
     pub fn replay<I, G: Generation<I>>(
         &mut self,
         generator: &mut G,
