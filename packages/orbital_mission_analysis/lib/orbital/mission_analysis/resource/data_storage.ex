@@ -202,6 +202,53 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
 
   defp generation(session, phase, rate), do: rate!(rate) + Map.get(session.phase, phase, 0)
 
+  @doc false
+  def decode(
+        state,
+        mode,
+        s,
+        <<index::unsigned-native-64, stored::float-native, generated::float-native,
+          written::float-native, down::float-native, lost::float-native, unused::float-native,
+          delivered::float-native, preempted::float-native, offer::float-native,
+          drain::float-native, g::float-native, w::float-native, d::float-native,
+          overflow::float-native, rejected::float-native, u::float-native, actual::float-native,
+          read_margin::float-native, available::float-native, reserve::float-native,
+          margin::float-native, write_margin::float-native>>
+      ) do
+    p = mode["parameters"]
+    tx = Map.get(p, "downlink_rate_cap_bit_s", 0) * 1.0
+    required = Map.get(p, "delivery_rate_bit_s", 0) > 0
+    contact = if index > 0, do: elem(s.contacts, index - 1)
+
+    next = %{
+      state
+      | "stored_bit" => stored,
+        "generated_bit" => generated,
+        "written_bit" => written,
+        "downlinked_bit" => down,
+        "lost_bit" => lost,
+        "unused_downlink_bit" => unused
+    }
+
+    next =
+      if required,
+        do:
+          Map.merge(next, %{"delivered_bit" => delivered, "preempted_downlink_bit" => preempted}),
+        else: next
+
+    reservation = if required, do: {actual, read_margin, available}
+
+    render(
+      next,
+      s,
+      tx,
+      contact,
+      {offer, drain, g, w, d, overflow, rejected, u},
+      {reserve, margin, write_margin},
+      reservation
+    )
+  end
+
   def step(state, input, dt, session) do
     params = input.mode["parameters"]
     generation = params["data_rate_bit_s"]
@@ -273,15 +320,51 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
         "unused_downlink_bit" => state["unused_downlink_bit"] + unused
     }
 
+    reservation =
+      if required > 0 do
+        {delivered, s.read - required, stored + (min(generation, s.write) - required) * dt}
+      end
+
+    updated =
+      if required > 0 do
+        Map.merge(
+          updated,
+          %{"delivered_bit" => delivered, "preempted_downlink_bit" => unused},
+          fn _, total, bits -> total + bits end
+        )
+      else
+        updated
+      end
+
+    render(
+      updated,
+      s,
+      tx,
+      contact,
+      {offer, downlink_rate, generation * dt, written, downlinked, overflow, rejected, unused},
+      {s.capacity - s.reserve - max(stored, next), margin, s.write - generation},
+      reservation
+    )
+  end
+
+  defp render(
+         updated,
+         s,
+         tx,
+         contact,
+         {offer, downlink_rate, generated, written, downlinked, overflow, rejected, unused},
+         {reserve, margin, write_margin},
+         reservation
+       ) do
     checks = [
       check("data_storage_capacity", margin, "bit"),
-      check("data_storage_write_rate", s.write - generation, "bit/s")
+      check("data_storage_write_rate", write_margin, "bit/s")
     ]
 
     checks =
       if s.reserve > 0,
         do: [
-          check("data_storage_reserve", s.capacity - s.reserve - max(stored, next), "bit")
+          check("data_storage_reserve", reserve, "bit")
           | checks
         ],
         else: checks
@@ -289,27 +372,26 @@ defmodule Orbital.MissionAnalysis.Resource.DataStorage do
     metrics = %{
       "contact_id" => if(contact, do: contact.id, else: :null),
       "offered_rate_bit_s" => offer,
-      "downlink_rate_bit_s" => downlink_rate,
+      "downlink_rate_bit_s" => if(reservation, do: 0, else: downlink_rate),
       "read_limit_bit_s" => s.read,
       "mode_tx_cap_bit_s" => tx,
-      "generated_bit" => generation * dt,
+      "generated_bit" => generated,
       "written_bit" => written,
-      "downlinked_bit" => downlinked,
+      "downlinked_bit" => if(reservation, do: 0, else: downlinked),
       "overflow_bit" => overflow,
       "write_rate_excess_bit" => rejected,
       "unused_downlink_bit" => unused
     }
 
-    if required > 0 do
-      available = stored + (min(generation, s.write) - required) * dt
+    if reservation do
+      {delivered, read_margin, available} = reservation
 
       checks = [
-        check("data_storage_read_rate", s.read - required, "bit/s"),
+        check("data_storage_read_rate", read_margin, "bit/s"),
         check("data_storage_delivery", available, "bit") | checks
       ]
 
-      volumes = %{"delivered_bit" => delivered, "preempted_downlink_bit" => offer * dt}
-      updated = Map.merge(updated, volumes, fn _, total, bits -> total + bits end)
+      volumes = %{"delivered_bit" => delivered, "preempted_downlink_bit" => unused}
       {:ok, updated, Result.build(checks, Map.merge(metrics, volumes))}
     else
       {:ok, updated, Result.build(checks, metrics)}

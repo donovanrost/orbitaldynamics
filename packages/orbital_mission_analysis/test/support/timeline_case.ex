@@ -121,4 +121,15 @@ defmodule Orbital.MissionAnalysis.TimelineCase do
       if(hd(model["levels"])["requested_interval_count"] > 100, do: :null, else: model)
     )
   end
+
+  def measured(args), do: Orbital.MissionAnalysis.Budget.with_stage_times(fn -> run(args) end)
+
+  def worker_sample(asset, t) do
+    if :persistent_term.get({__MODULE__, :fail}, false),
+      do: interrupt(asset, t),
+      else: interrupt(asset, 0)
+  end
+
+  def interrupt(_, t) when t > 3, do: {:error, :interrupted}
+  def interrupt(_, _), do: {:ok, %{frame: Frame.new!(:toy, :toy, :inertial)}}
 end

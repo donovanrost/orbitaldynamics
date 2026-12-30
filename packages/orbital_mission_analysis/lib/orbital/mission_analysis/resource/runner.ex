@@ -15,6 +15,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     Replay
   }
 
+  alias Orbital.MissionAnalysis.Resource.Timeline, as: RecorderTimeline
   alias Orbital.Foundation.Arguments
   alias Orbital.MissionAnalysis.Attitude.{Horizon, Tracking, Timeline}
   alias Orbital.MissionAnalysis.Budget
@@ -1496,7 +1497,22 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
                   input
                 end
 
-              {next, result, cache} = call(model, acc.state, input, b - a, cache)
+              # The binding returns checked numeric columns with fixed check IDs and units.
+              # Only callback results need general-purpose shape validation.
+              {next, result, cache} =
+                case segment do
+                  %{recorder_row: row} when model.module == DataStorage ->
+                    cache = charge(cache)
+
+                    {:ok, next, result} =
+                      DataStorage.decode(acc.state, segment.mode, model.session, row)
+
+                    {next, result, cache}
+
+                  _ ->
+                    call(model, acc.state, input, b - a, cache)
+                end
+
               status = Result.status(result)
 
               evidence = %{
@@ -1602,6 +1618,16 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
       end
     end
 
+    batch_recorder =
+      model.module == DataStorage and
+        RecorderTimeline.eligible?(model.session, reuse_recorder, stop - start, step)
+
+    reduce = fn rows, pair ->
+      if batch_recorder,
+        do: RecorderTimeline.reduce(rows, model.session, pair, advance),
+        else: Enum.reduce_while(rows, pair, advance)
+    end
+
     fold = fn segment, boundaries, first, pair ->
       pair = if first, do: Enum.reduce_while([{segment, start, start}], pair, advance), else: pair
 
@@ -1615,7 +1641,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
           end
 
         if skip == 0 do
-          Enum.reduce_while(intervals, pair, advance)
+          reduce.(intervals, pair)
         else
           # Recover the exact boundary term before resuming. An immediate
           # halt publishes the previous epoch, including its numeric type.
@@ -1653,8 +1679,16 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
         _ ->
           {segment, _, _} = Enum.at(intervals, 0)
-          evaluations = Stream.concat([{segment, start, start}], intervals)
-          Enum.reduce_while(evaluations, {initial, cache}, advance)
+
+          if batch_recorder do
+            case advance.({segment, start, start}, {initial, cache}) do
+              {:halt, pair} -> pair
+              {:cont, pair} -> reduce.(intervals, pair)
+            end
+          else
+            evaluations = Stream.concat([{segment, start, start}], intervals)
+            Enum.reduce_while(evaluations, {initial, cache}, advance)
+          end
       end
     end
 
