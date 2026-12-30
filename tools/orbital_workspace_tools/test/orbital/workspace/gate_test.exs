@@ -67,6 +67,25 @@ defmodule Orbital.Workspace.GateTest do
     assert :orbital_app not in Gate.select(found, ["orbital_foundation"])
   end
 
+  test "cargo checks discover all standalone mains under the supplied root", %{tmp_dir: root} do
+    Fixture.write!(root, [
+      {"examples/new_consumer/src/main.rs", ""},
+      {"examples/astro_consumer/src/main.rs", ""},
+      {"examples/other/src/main.rs", ""},
+      {"examples/new_consumer/src/lib.rs", ""}
+    ])
+
+    assert [fmt, consumers, lint, docs] = Gate.plan(root, %{}, [], cargo: true)
+    assert [fmt.cmd, lint.cmd, docs.cmd] == ~w(cargo cargo cargo)
+    assert consumers.dir == root
+    assert consumers.cmd == "rustfmt"
+
+    assert consumers.args ==
+             ~w(--edition 2024 --check examples/astro_consumer/src/main.rs examples/new_consumer/src/main.rs)
+
+    assert Gate.plan(root, %{}, []) == []
+  end
+
   test "plan runs the four steps per package then the workspace check", %{tmp_dir: root} do
     found = discovered(root, @graph)
     selected = Gate.select(found, ["orbital_planning"])

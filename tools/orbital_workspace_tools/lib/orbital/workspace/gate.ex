@@ -122,13 +122,20 @@ defmodule Orbital.Workspace.Gate do
 
     cargo_steps =
       if opts[:cargo] do
+        consumers =
+          root
+          |> Path.join("examples/*_consumer/src/main.rs")
+          |> Path.wildcard()
+          |> Enum.map(&Path.relative_to(&1, root))
+          |> Enum.sort()
+
         for {label, cmd, args} <- [
               {"format", "cargo", ~w(fmt --check)},
-              {"consumer format", "rustfmt",
-               ~w(--edition 2024 --check examples/attitude_agility_consumer/src/main.rs examples/attitude_control_consumer/src/main.rs examples/astro_consumer/src/main.rs)},
+              {"consumer format", "rustfmt", ~w(--edition 2024 --check) ++ consumers},
               {"clippy", "cargo", ~w(clippy --all-targets --locked --offline -- -D warnings)},
               {"doc", "cargo", ~w(doc --no-deps --locked --offline)}
-            ] do
+            ],
+            cmd != "rustfmt" or consumers != [] do
           env = if label == "doc", do: [{"RUSTDOCFLAGS", "-D warnings"}], else: []
           %{label: "cargo: #{label}", dir: root, cmd: cmd, args: args, env: env}
         end
