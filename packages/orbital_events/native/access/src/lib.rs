@@ -18,7 +18,7 @@ fn orientation((_, scale, reject, p, rate): ModelInput<'_>) -> Option<Orientatio
     };
     let table = wire::table(header.as_slice(), cip.as_slice(), days.as_slice())?;
     let fixed = wire::fixed(&fixed)?;
-    let scale = wire::access_scale(scale)?;
+    let scale = wire::scale_with_tdb(scale)?;
     Some(Orientation::Eop {
         table: Box::new(table),
         scale,

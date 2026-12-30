@@ -5,7 +5,7 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
   DUT1, polar motion, celestial pole offsets and excess length of day.
   """
   alias Orbital.Astro.EarthOrientation
-  alias EarthOrientation.{Parameters, Series, CIPTable, Subdaily}
+  alias EarthOrientation.{Native, Parameters, Series, CIPTable, Subdaily}
   alias Orbital.Foundation.{Epoch, Frame}
   @enforce_keys [:source, :cip, :predicted]
   defstruct @enforce_keys ++
@@ -148,17 +148,37 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
           {source.packed_days, <<>>}
 
         %Parameters{} = p ->
-          {<<>>, floats([p.supplied.ut1_utc_s, p.xp_rad, p.yp_rad, p.dx_rad, p.dy_rad])}
+          {<<>>, fixed_data(p)}
       end
 
-    leaps = source.leap_seconds || Orbital.Foundation.LeapSeconds.table()
+    {header, knots(cip.samples), days, fixed, offsets(source.leap_seconds)}
+  end
 
-    offsets =
-      for {utc, tai, d} <- leaps.entries,
-          into: <<>>,
-          do: <<utc::signed-native-64, tai::signed-native-64, d::signed-native-64>>
+  defp offsets(h) do
+    leaps = h || Orbital.Foundation.LeapSeconds.table()
 
-    {header, knots(cip.samples), days, fixed, offsets}
+    for {utc, tai, d} <- leaps.entries,
+        into: <<>>,
+        do: <<utc::signed-native-64, tai::signed-native-64, d::signed-native-64>>
+  end
+
+  defp fixed_data(p), do: floats([p.supplied.ut1_utc_s, p.xp_rad, p.yp_rad, p.dx_rad, p.dy_rad])
+
+  @doc false
+  def sample_data(p, _, _, {<<header::binary-size(96), _::binary>>, cip, _, _, leaps}),
+    do: {header, cip, <<>>, fixed_data(p), leaps}
+
+  def sample_data(p, cip, e, _) do
+    with {:ok, tt} <- Epoch.convert(e, :tt, Parameters.time_options(p)),
+         t = Epoch.to_seconds(tt),
+         true <- t >= cip.first_tt_s and t <= cip.last_tt_s do
+      h = cip.step_s
+      k = floor(t / h) - floor(cip.first_tt_s / h)
+      samples = for i <- k..(k + 5), do: elem(cip.samples, i)
+      pack(%{cip | first_tt_s: t, last_tt_s: t, samples: List.to_tuple(samples)}, nil, p)
+    else
+      _ -> nil
+    end
   end
 
   defp floats(xs), do: for(x <- xs, into: <<>>, do: <<x::float-native>>)
@@ -170,18 +190,7 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
   def prepare_epochs(source, epochs, opts) do
     clock = time_source(source, opts[:leap_seconds])
 
-    bounds =
-      Enum.reduce_while(epochs, nil, fn epoch, bounds ->
-        case tt(clock, epoch) do
-          {:ok, time} ->
-            seconds = Epoch.to_seconds(time)
-            {first, last} = bounds || {seconds, seconds}
-            {:cont, {min(first, seconds), max(last, seconds)}}
-
-          error ->
-            {:halt, error}
-        end
-      end)
+    bounds = native_bounds(clock, epochs) || scalar_bounds(clock, epochs)
 
     case bounds do
       {first, last} when is_number(first) ->
@@ -193,6 +202,51 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
       error ->
         error
     end
+  end
+
+  # Bound normal-scheduler work and replay the original input on any
+  # unsupported label so the first scalar diagnostic remains authoritative.
+  defp native_bounds(%kind{leap_seconds: h}, epochs)
+       when kind in [Parameters, Series] and is_list(epochs) and length(epochs) >= 32 do
+    leaps = offsets(h)
+
+    epochs
+    |> Enum.chunk_every(128)
+    |> Enum.reduce_while(nil, fn chunk, acc ->
+      times =
+        for %Epoch{scale: scale, seconds: s, femtoseconds: fs} <- chunk, into: <<>> do
+          if s in -4_503_599_627_370_496..4_503_599_627_370_496 and fs in 0..999_999_999_999_999 do
+            <<Native.scale(scale) || 255, s::signed-native-64, fs::signed-native-64>>
+          else
+            <<>>
+          end
+        end
+
+      case byte_size(times) == 17 * length(chunk) && Native.tt_bounds(times, leaps) do
+        {a, b} ->
+          {lo, hi} = acc || {a, b}
+          {:cont, {min(lo, a), max(hi, b)}}
+
+        _ ->
+          {:halt, nil}
+      end
+    end)
+  end
+
+  defp native_bounds(_, _), do: nil
+
+  defp scalar_bounds(clock, epochs) do
+    Enum.reduce_while(epochs, nil, fn epoch, bounds ->
+      case tt(clock, epoch) do
+        {:ok, time} ->
+          seconds = Epoch.to_seconds(time)
+          {first, last} = bounds || {seconds, seconds}
+          {:cont, {min(first, seconds), max(last, seconds)}}
+
+        error ->
+          {:halt, error}
+      end
+    end)
   end
 
   defp span_evidence(%Series{} = series, first, last), do: Series.span(series, first, last)

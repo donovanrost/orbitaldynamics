@@ -109,3 +109,19 @@ fn node_needs_a_permitted_rate_interval() {
         }
     }
 }
+
+#[test]
+fn circular_179_at_j2000_rounds_only_the_offset() {
+    // Foundation epoch_reference.json gives -9.575743486095214e-5 s at TT noon.
+    let leaps = Leaps::new(Records::new(&[])).unwrap();
+    for fs in [0, 1] {
+        assert_eq!(
+            epoch(0, fs, Scale::Tt).convert(Scale::Tdb, &leaps),
+            Ok(epoch(-1, 999_904_242_565_139 + fs, Scale::Tdb))
+        );
+        assert_eq!(
+            epoch(0, fs, Scale::Tdb).convert(Scale::Tt, &leaps),
+            Ok(epoch(0, 95_757_434_861 + fs, Scale::Tt))
+        );
+    }
+}

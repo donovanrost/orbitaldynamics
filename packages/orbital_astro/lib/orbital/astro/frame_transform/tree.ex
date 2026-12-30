@@ -2,7 +2,7 @@ defmodule Orbital.Astro.FrameTransform.Tree do
   @moduledoc false
   alias Orbital.Astro.EarthOrientation
   alias EarthOrientation.{Model, Matrix, CIPTable, Parameters, Timeline}
-  alias Orbital.Astro.FrameTransform.Prepared
+  alias Orbital.Astro.FrameTransform.{Prepared, Kinematic}
   alias Orbital.Foundation.{Frame, Epoch}
 
   @root Frame.gcrf()
@@ -73,13 +73,9 @@ defmodule Orbital.Astro.FrameTransform.Tree do
     Enum.find_value(path, [], fn {f, _} -> if is_list(f), do: f end)
   end
 
-  def prepare(src, @itrf, %Epoch{} = epoch, %Timeline{} = timeline) when src in [@root, @bias] do
-    with {:ok, rotation} <- Timeline.rotation_at(timeline, epoch, src),
-         do: {:ok, prepared_rotation(rotation)}
-  end
-
-  def prepare(@itrf, dst, %Epoch{} = epoch, %Timeline{} = timeline) when dst in [@root, @bias] do
-    with {:ok, tr, _} <- from_itrf(timeline, epoch, dst), do: {:ok, tr}
+  def prepare(src, dst, %Epoch{} = epoch, %Timeline{} = timeline)
+      when (src in [@root, @bias] and dst == @itrf) or (src == @itrf and dst in [@root, @bias]) do
+    Kinematic.prepare(src, dst, epoch, timeline) || scalar(src, dst, epoch, timeline)
   end
 
   def prepare(src, dst, %Epoch{} = epoch, %Timeline{} = timeline) do
@@ -118,12 +114,25 @@ defmodule Orbital.Astro.FrameTransform.Tree do
     ArithmeticError -> {:error, {:unsupported_state, :earth_orientation_out_of_range}}
   end
 
+  @doc false
+  def scalar(src, @itrf, epoch, timeline) do
+    with {:ok, rotation} <- Timeline.rotation_at(timeline, epoch, src),
+         do: {:ok, prepared_rotation(rotation)}
+  end
+
+  def scalar(@itrf, dst, epoch, timeline) do
+    with {:ok, p} <- Timeline.rotation_parameters(timeline, epoch, :state),
+         do: prepare(@itrf, dst, epoch, {:iers, p, timeline.cip})
+  end
+
   # Stations also need polar motion and the UT1 slope. The ITRF edge checks
   # the CIP bounds using the same TT that it returns to the caller.
   @doc false
   def from_itrf(timeline, epoch, dst) when dst in [@root, @bias] do
     with {:ok, p} <- Timeline.rotation_parameters(timeline, epoch, :state),
-         {:ok, tr} <- prepare(@itrf, dst, epoch, {:iers, p, timeline.cip}) do
+         {:ok, tr} <-
+           Kinematic.prepare(@itrf, dst, epoch, timeline) ||
+             prepare(@itrf, dst, epoch, {:iers, p, timeline.cip}) do
       {:ok, tr, p}
     end
   end

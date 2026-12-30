@@ -69,8 +69,8 @@ pub fn scale(code: u8) -> Option<Scale> {
     }
 }
 
-/// Only access accepts TDB epochs.
-pub fn access_scale(code: u8) -> Option<Scale> {
+/// Access, state and epoch batches explicitly distinguish TDB from scalar replay.
+pub fn scale_with_tdb(code: u8) -> Option<Scale> {
     match code {
         3 => Some(Scale::Tdb),
         _ => scale(code),
@@ -201,8 +201,8 @@ mod tests {
     #[test]
     fn only_access_accepts_tdb() {
         assert_eq!(scale(3), None);
-        assert_eq!(access_scale(3), Some(Scale::Tdb));
+        assert_eq!(scale_with_tdb(3), Some(Scale::Tdb));
         assert_eq!(scale(4), None);
-        assert_eq!(access_scale(4), None);
+        assert_eq!(scale_with_tdb(4), None);
     }
 }

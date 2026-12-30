@@ -2,6 +2,7 @@ defmodule Orbital.Astro.FrameBatchTest do
   use ExUnit.Case, async: true
   alias Orbital.Astro.{EarthOrientation, FrameTransform}
   alias EarthOrientation.{Series, Timeline}
+  alias FrameTransform.Tree
   alias Orbital.Foundation.{Epoch, Frame}
   @g Frame.gcrf()
   @i Frame.itrf()
@@ -26,7 +27,8 @@ defmodule Orbital.Astro.FrameBatchTest do
     for {a, b} <- [{@g, @i}, {@i, @g}, {@j, @i}, {@i, @j}] do
       transforms =
         for {e, v} <- rows do
-          {:ok, r} = FrameTransform.prepare(a, b, e, tl)
+          {:ok, r} = Tree.scalar(a, b, e, tl)
+          assert {:ok, ^r} = FrameTransform.prepare(a, b, e, tl)
           {r, v}
         end
 
@@ -35,6 +37,16 @@ defmodule Orbital.Astro.FrameBatchTest do
       matrices =
         for {r, _} <- transforms, row <- Tuple.to_list(r.matrix), into: <<>>, do: pack(row)
 
+      velocity = {-0.25, 7.5, 0.021}
+      states = for {_, v} <- transforms, into: <<>>, do: pack(v) <> pack(velocity)
+
+      reference =
+        for {tr, v} <- transforms, into: <<>> do
+          {p, u} = FrameTransform.apply(tr, v, velocity)
+          pack(p) <> pack(u)
+        end
+
+      assert {:ok, ^reference} = FrameTransform.states(states, ts, a, b, tl)
       assert {:ok, ^expected} = FrameTransform.positions(xyz, ts, a, b, tl)
       assert {:ok, ^matrices} = FrameTransform.rotations(ts, a, b, tl)
     end
@@ -174,6 +186,66 @@ defmodule Orbital.Astro.FrameBatchTest do
 
     assert {:error, {{:unsupported_time, :outside_cip_table}, 4096}} =
              FrameTransform.rotations(times(es), @g, @i, tl)
+  end
+
+  test "state replay keeps unsupported scales, row order and the first diagnostic" do
+    a = Epoch.new!(0, :tdb)
+    {:ok, tl} = Timeline.prepare(:nominal, a, Epoch.add(a, 60))
+    row = pack({7000, 0, 0}) <> pack({0, 7.55, 0})
+    bad = pack({7000, 0, 0}) <> <<0x7FF8000000000000::native-64, 0::128>>
+    es = List.duplicate(a, 4097) ++ [Epoch.add(a, 61)]
+    rows = :binary.copy(row, 4096) <> bad <> row
+
+    assert {:error, {:non_finite_state, 4096}} =
+             FrameTransform.states(rows, times(es), @j, @i, tl)
+
+    assert {:error, {{:unsupported_time, :outside_cip_table}, 4097}} =
+             FrameTransform.states(:binary.copy(row, 4098), times(es), @j, @i, tl)
+
+    assert {:error, {:invalid_batch_length, 1}} =
+             FrameTransform.states(row, times([a, a]), @i, @j, tl)
+
+    assert {:ok, <<>>} = FrameTransform.states(<<>>, {:tt, <<>>}, @i, @j, tl)
+
+    assert {:error, {:unsupported_frame_pair, 0}} =
+             FrameTransform.states(row, times([a]), Frame.teme(), @i, tl)
+
+    for scale <- [:gps, :tcg, :tcb, :tdb] do
+      compare(tl, [Epoch.convert!(Epoch.add(a, 10), scale)])
+    end
+  end
+
+  test "isolated observed node cannot supply a rate under reject" do
+    [_ | lines] =
+      File.read!("test/fixtures/earth_orientation/prediction.txt") |> String.split("\n")
+
+    {:ok, s} = Series.parse(Enum.join(lines, "\n"))
+    a = Epoch.new!((s.first_mjd - 51544.5) * 86400, :utc)
+    {:ok, tl} = Timeline.prepare(s, a, a, predicted: :reject)
+
+    assert {:error, {:unavailable_eop_rate, 0}} =
+             FrameTransform.states(<<0::384>>, times([a]), @g, @i, tl)
+  end
+
+  test "mixed study bounds keep the source clock and replay the first invalid label" do
+    a = Epoch.new!(536_500_799, :utc)
+    b = Epoch.add(a, 1)
+
+    es =
+      for i <- 0..255,
+          do:
+            Epoch.convert!(
+              if(rem(i, 2) == 0, do: a, else: b),
+              Enum.at([:tai, :tt, :utc, :tdb], rem(i, 4))
+            )
+
+    assert Timeline.prepare_epochs(:nominal, es, []) ==
+             Timeline.prepare_epochs(:nominal, Enum.take(es, 4), [])
+
+    invalid = %{a | femtoseconds: -1}
+
+    assert Timeline.prepare_epochs(:nominal, es ++ [invalid, Epoch.new!(0, :ut1)], []) ==
+             Timeline.prepare_epochs(:nominal, [invalid], [])
   end
 
   test "invalid inputs report the first failing row" do

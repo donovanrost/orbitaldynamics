@@ -18,7 +18,7 @@ defmodule Orbital.Astro.FrameTransform do
   rad/s at J2000 (50 µm/s at 7000 km and 0.30 mm/s at 42164 km).
   """
   alias Orbital.Foundation.{CentralBody, Epoch, Frame, StateVector, Vector3}
-  alias Orbital.Astro.FrameTransform.{Context, Graph, Prepared, Tree}
+  alias Orbital.Astro.FrameTransform.{Context, Graph, Kinematic, Prepared, Tree}
   alias Orbital.Astro.EarthOrientation
   alias Orbital.Astro.EarthOrientation.{Parameters, CIPTable}
   @fk5_names [:mod_fk5, :tod_fk5, :gtod_fk5]
@@ -40,6 +40,16 @@ defmodule Orbital.Astro.FrameTransform do
     do: __MODULE__.Batch.run(points, epochs, from, to, timeline)
 
   def positions(_, _, _, _, _), do: {:error, {:invalid_batch, 0}}
+
+  @doc """
+  Transform native float64 XYZ position (km) and velocity (km/s) pairs.
+  As for positions/5, supply split epochs and a prepared Earth timeline.
+  Uses prepare/4 arithmetic and reports the first failing zero-based row.
+  """
+  def states(rows, epochs, from, to, timeline) when is_binary(rows),
+    do: __MODULE__.Batch.run(rows, epochs, from, to, timeline, 48)
+
+  def states(_, _, _, _, _), do: {:error, {:invalid_batch, 0}}
 
   @doc "As positions/5, returning row-major native float64 rotation matrices (72 bytes each)."
   def rotations(epochs, from, to, timeline),
@@ -127,7 +137,8 @@ defmodule Orbital.Astro.FrameTransform do
 
   def transform(%StateVector{} = state, target, body, %EarthOrientation.Timeline{} = timeline) do
     with {:ok, params, source} <- Tree.timeline_parameters(timeline, state.epoch),
-         {:ok, result} <- transform(state, target, body, {:iers, params, timeline.cip}) do
+         {:ok, result} <-
+           earth_change(state, target, body, {:iers, params, timeline.cip}, timeline.packed) do
       {:ok, put_in(result, [:evidence, :eop_source], source)}
     end
   end
@@ -150,22 +161,30 @@ defmodule Orbital.Astro.FrameTransform do
   def transform(%StateVector{} = state, %Frame{} = target, %CentralBody{} = body, policy)
       when policy in [:model_only, :frame_bias] or
              (is_tuple(policy) and tuple_size(policy) == 3 and elem(policy, 0) in [:iers, :fk5]) do
-    with :ok <- validate_state(state),
-         :ok <- validate_central_body(body) do
-      change(state, target, policy)
-    end
+    earth_change(state, target, body, policy, nil)
   end
 
   def transform(_, _, _, _), do: {:error, {:invalid_input, :frame_transform}}
 
-  defp change(state, target, policy) do
-    with {:ok, rotation} <- prepare(state.frame, target, state.epoch, policy) do
-      transformed =
-        oriented_state(
-          state,
-          target,
-          Prepared.apply(rotation, state.position_km, state.velocity_km_s)
-        )
+  defp earth_change(state, %Frame{} = target, %CentralBody{} = body, policy, packed) do
+    with :ok <- validate_state(state),
+         :ok <- validate_central_body(body) do
+      change(state, target, policy, packed)
+    end
+  end
+
+  defp earth_change(_, _, _, _, _), do: {:error, {:invalid_input, :frame_transform}}
+
+  defp apply_state(state, target, policy, packed) do
+    Kinematic.transform(state, target, policy, packed) ||
+      with {:ok, rotation} <- prepare(state.frame, target, state.epoch, policy) do
+        {:ok, rotation, Prepared.apply(rotation, state.position_km, state.velocity_km_s)}
+      end
+  end
+
+  defp change(state, target, policy, packed \\ nil) do
+    with {:ok, rotation, output} <- apply_state(state, target, policy, packed) do
+      transformed = oriented_state(state, target, output)
 
       recovered =
         oriented_state(

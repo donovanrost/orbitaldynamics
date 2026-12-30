@@ -243,3 +243,5 @@ fn batch<'a>(
 ) -> NifResult<Option<Binary<'a>>> {
     run(env, data, times, points, opts, 4096)
 }
+
+mod state;
