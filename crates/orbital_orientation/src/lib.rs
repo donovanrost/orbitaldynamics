@@ -247,6 +247,14 @@ impl<'a> Table<'a> {
     }
     #[inline(always)]
     fn interpolate(rows: &Grid<'_>, tt: f64) -> Result<V, OrientationError> {
+        let (k, w, _) = Self::stencil(rows, tt)?;
+        let knots = rows.knots(k).ok_or(OrientationError::MissingStencil)?;
+        Ok(std::array::from_fn(|j| {
+            knots.clone().zip(w).fold(0., |sum, (r, v)| sum + v * r[j])
+        }))
+    }
+    #[inline(always)]
+    fn stencil(rows: &Grid<'_>, tt: f64) -> Result<(usize, [f64; 6], f64), OrientationError> {
         let (first, step) = (rows.first_tt_s, rows.step_s);
         if !tt.is_finite() {
             return Err(OrientationError::InvalidEpoch);
@@ -266,10 +274,7 @@ impl<'a> Table<'a> {
             -(f + 2.) * (f + 1.) * f * (f - 1.) * (f - 3.) / 24.,
             (f + 2.) * (f + 1.) * f * (f - 1.) * (f - 2.) / 120.,
         ];
-        let knots = rows.knots(k).ok_or(OrientationError::MissingStencil)?;
-        Ok(std::array::from_fn(|j| {
-            knots.clone().zip(w).fold(0., |sum, (r, v)| sum + v * r[j])
-        }))
+        Ok((k, w, f))
     }
     fn daily(
         &self,
@@ -299,43 +304,7 @@ impl<'a> Table<'a> {
         let [ut, xp, yp, dx, dy] = if node {
             [a[2], a[3], a[4], a[5], a[6]]
         } else {
-            let b = days.row(i + 1)?;
-            let x = time - tai(&a);
-            let v = tai(&b) - tai(&a);
-            if v <= 0. {
-                return Err(OrientationError::InvalidDay(i));
-            }
-            let f = x / v;
-            let weights = if i > 0 && i + 2 < days.count() {
-                let prev = days.row(i - 1)?;
-                let next = days.row(i + 2)?;
-                let u = tai(&prev) - tai(&a);
-                let z = tai(&next) - tai(&a);
-                if !(u < 0. && z > v) {
-                    return Err(OrientationError::InvalidDay(i));
-                }
-                Some((
-                    prev,
-                    next,
-                    [
-                        x * (x - v) * (x - z) / (u * (u - v) * (u - z)),
-                        (x - u) * (x - v) * (x - z) / (-u * v * z),
-                        (x - u) * x * (x - z) / ((v - u) * v * (v - z)),
-                        (x - u) * x * (x - v) / ((z - u) * z * (z - v)),
-                    ],
-                ))
-            } else {
-                None
-            };
-            std::array::from_fn(|j| {
-                let k = j + 2;
-                match weights {
-                    Some((prev, next, w)) if a[[7, 8, 8, 9, 9][j]] as u8 & 1 == 1 => {
-                        w[0] * prev[k] + w[1] * a[k] + w[2] * b[k] + w[3] * next[k]
-                    }
-                    _ => a[k] + f * (b[k] - a[k]),
-                }
-            })
+            Self::interval(days, i, a, time)?
         };
         let [cx, cy, cu] = match &self.corrections {
             Some(grid) => Self::interpolate(grid, tt)?,
@@ -359,6 +328,51 @@ impl<'a> Table<'a> {
             return Err(OrientationError::NumericalRange);
         }
         Ok((a[1] as i64, eop))
+    }
+    #[inline(always)]
+    fn interval(
+        days: &Days<'_>,
+        i: usize,
+        a: [f64; 10],
+        time: f64,
+    ) -> Result<[f64; 5], OrientationError> {
+        let b = days.row(i + 1)?;
+        let x = time - tai(&a);
+        let v = tai(&b) - tai(&a);
+        if v <= 0. {
+            return Err(OrientationError::InvalidDay(i));
+        }
+        let f = x / v;
+        let weights = if i > 0 && i + 2 < days.count() {
+            let prev = days.row(i - 1)?;
+            let next = days.row(i + 2)?;
+            let u = tai(&prev) - tai(&a);
+            let z = tai(&next) - tai(&a);
+            if !(u < 0. && z > v) {
+                return Err(OrientationError::InvalidDay(i));
+            }
+            Some((
+                prev,
+                next,
+                [
+                    x * (x - v) * (x - z) / (u * (u - v) * (u - z)),
+                    (x - u) * (x - v) * (x - z) / (-u * v * z),
+                    (x - u) * x * (x - z) / ((v - u) * v * (v - z)),
+                    (x - u) * x * (x - v) / ((z - u) * z * (z - v)),
+                ],
+            ))
+        } else {
+            None
+        };
+        Ok(std::array::from_fn(|j| {
+            let k = j + 2;
+            match weights {
+                Some((prev, next, w)) if a[[7, 8, 8, 9, 9][j]] as u8 & 1 == 1 => {
+                    w[0] * prev[k] + w[1] * a[k] + w[2] * b[k] + w[3] * next[k]
+                }
+                _ => a[k] + f * (b[k] - a[k]),
+            }
+        }))
     }
     /// Celestial and polar factors for sequential position rotation.
     pub fn factors(
