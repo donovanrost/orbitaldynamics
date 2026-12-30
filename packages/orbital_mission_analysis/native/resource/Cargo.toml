@@ -1,5 +1,5 @@
 [package]
-name = "orbital_mission_battery_native"
+name = "orbital_mission_resource_native"
 version = "0.1.0"
 rust-version = "1.91"
 edition = "2021"
@@ -9,6 +9,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
+orbital_mission_analysis_thermal = { path = "../../../../crates/orbital_mission_analysis_thermal" }
 orbital_mission_analysis_power_balance = { path = "../../../../crates/orbital_mission_analysis_power_balance" }
 orbital_mission_analysis_battery_circuit = { path = "../../../../crates/orbital_mission_analysis_battery_circuit" }
 rustler = { version = "=0.37.4", features = ["nif_version_2_17"] }

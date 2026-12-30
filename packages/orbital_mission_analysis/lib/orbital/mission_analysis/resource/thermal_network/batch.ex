@@ -1,7 +1,8 @@
 defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Batch do
   @moduledoc false
   alias Orbital.MissionAnalysis.Budget
-  alias Orbital.MissionAnalysis.Resource.ThermalNetwork.{Config, Limits, Native}
+  alias Orbital.MissionAnalysis.Resource.Native
+  alias Orbital.MissionAnalysis.Resource.ThermalNetwork.{Config, Limits}
 
   def prepare(s, state, segment, times, remaining) do
     cost = if s[:battery], do: 2, else: 1

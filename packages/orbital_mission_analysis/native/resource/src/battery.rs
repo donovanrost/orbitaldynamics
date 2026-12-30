@@ -202,4 +202,3 @@ fn circuit(
         })
         .collect()
 }
-rustler::init!("Elixir.Orbital.MissionAnalysis.Resource.Battery.Batch.Native");

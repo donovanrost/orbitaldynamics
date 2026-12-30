@@ -503,7 +503,7 @@ on a third-party crate needs separate approval for workspace admission.
 | events / crosslink | Pair search reusing sign changes | Retain until a caller verifies boundary attribution and event counts. |
 | coverage / coverage | Survey planner reusing dense access scans | Retain until a second caller validates gap statistics and memory costs. |
 | reflector / illumination | Power study sharing finite-disk replay | Retain until a caller needs the batch beyond trajectory geometry. |
-| mission_analysis / thermal | Held heat and thermostat batches | Keep term decoding and dirty scheduling local. |
+| mission_analysis / resource | Battery, held heat and thermostat batches | Keep term decoding and dirty scheduling local. |
 | mission_analysis / platform | Resource simulator sharing timeline evaluation | Retain until typed inputs reproduce packed timeline results and throughput. |
 | link / optical | Link planner sharing channel scans | Defer pending libm review and independent channel cases. |
 | radiation / radiation | Exposure study reusing weighted integration | Retain until a caller validates endpoint weights and packed-array costs. |
@@ -1443,7 +1443,7 @@ Physical violations advance both models. Restart from the last completed state
 at the same boundary. A different grid may change circuit integration error.
 The [model guide](../packages/orbital_mission_analysis/docs/mission_planning/battery_equivalent_circuit.md)
 gives the heat and taper conventions. The [ground batch](../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/battery/batch.ex)
-uses private ABI `battery_v1` with ordered duration and three power terms per
+uses private ABI `resource_v1` with ordered duration and three power terms per
 row, explicit state and one model per chunk. Battery and thermal share
 `Precompute.reduce` for ordered consumption, scalar suffixes and early stops.
 The battery binding prepares numeric rows across segment boundaries within

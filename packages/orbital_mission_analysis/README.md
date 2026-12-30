@@ -13,7 +13,7 @@ The generic, mission-independent mission-analysis engine: runner, assets, reques
 
 ## Declared battery power
 
-Mix builds the [battery adapter](native/battery/src/lib.rs) for declared
+Mix builds the [battery adapter](native/resource/src/battery.rs) for declared
 constant and piecewise-constant bus watts. The runner retains midpoint
 state and orientation callbacks, budget charging and evidence order. Initial
 checks, small or unresolved batches, custom generation, thermal feedback and

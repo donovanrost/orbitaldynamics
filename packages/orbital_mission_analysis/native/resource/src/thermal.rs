@@ -138,4 +138,3 @@ fn batch(
     }
     Ok(out)
 }
-rustler::init!("Elixir.Orbital.MissionAnalysis.Resource.ThermalNetwork.Native");
