@@ -17,3 +17,8 @@ fraction, contact signs, shadowed acceleration and invalid states.
 See [model conventions and replay](../../docs/rust.md#prepared-drag-and-solar-pressure)
 for the scalar arc, independent checks and known limits. These evaluations
 do not search for events or advance the orbit.
+
+For a shared stage, use the [body gravity fixtures](../body_gravity_consumer/README.md).
+The analytic fit at TDB 0 and the DE440s excerpt at TDB 820497600 reproduce
+the corresponding scalar Sun positions. Bind the Sun once for pressure and
+third-body gravity and evaluate at the absolute stage time.

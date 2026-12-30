@@ -848,7 +848,11 @@ defmodule Orbital.Workspace.CargoTest do
       :orbital_reflector
     ]
 
-    for name <- ["orbital_astro_ephemeris", "orbital_astro_gravity", "orbital_astro_surface_forces" | @astro_names] do
+    for name <- [
+          "orbital_astro_ephemeris",
+          "orbital_astro_gravity",
+          "orbital_astro_surface_forces" | @astro_names
+        ] do
       names = select.({:files, ["crates/#{name}/src/lib.rs"]})
       assert [:orbital_mission_reference | consumers] -- names == []
     end
