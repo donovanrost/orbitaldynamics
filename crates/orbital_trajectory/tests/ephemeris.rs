@@ -184,7 +184,7 @@ fn endpoints_do_not_prove_coverage() {
 #[test]
 fn phased_arc_uses_the_original_half_open_expression() {
     let rows = [0., 10., 20.].map(polynomial);
-    let arc = ReferenceArc::new(&rows, [-3., 0., 1.], Frame::Gcrf, Clock::Local).unwrap();
+    let arc = ReferenceArc::new(&rows, 10., [-3., 0., 1.], Frame::Gcrf, Clock::Local).unwrap();
     assert!(!arc.domain().span.include_end);
     for t in [3., 4.5, 13., 22., 23_f64.next_down()] {
         let s = sample(&arc, t);
@@ -195,12 +195,12 @@ fn phased_arc_uses_the_original_half_open_expression() {
     for t in [3_f64.next_down(), 23., 23_f64.next_up()] {
         assert_eq!(arc.position_at(at(t)), Err(OrbitError::OutsideSpan(at(t))));
     }
-    let arc = ReferenceArc::new(&rows, [19., 1., 0.], Frame::Gcrf, Clock::Local).unwrap();
+    let arc = ReferenceArc::new(&rows, 10., [19., 1., 0.], Frame::Gcrf, Clock::Local).unwrap();
     // The predecessor of the nominal stop also rounds to x == 2.
     assert!(arc.state_at(at(1_f64.next_down())).is_err());
-    assert!(ReferenceArc::new(&rows[..1], [0., 1., 0.], Frame::Gcrf, Clock::Local).is_err());
+    assert!(ReferenceArc::new(&rows[..1], 10., [0., 1., 0.], Frame::Gcrf, Clock::Local).is_err());
     let bad = [[f64::MAX; 6], [-f64::MAX; 6]];
-    let arc = ReferenceArc::new(&bad, [0., 1., 0.], Frame::Gcrf, Clock::Local).unwrap();
+    let arc = ReferenceArc::new(&bad, 10., [0., 1., 0.], Frame::Gcrf, Clock::Local).unwrap();
     assert_eq!(
         arc.state_at(at(5.)),
         Err(OrbitError::NumericalRange(at(5.)))
@@ -294,7 +294,7 @@ fn relative_arc_subtracts_the_dated_zero_before_projection() {
         scale: Scale::Tt,
     };
     let knots = [0., 10.].map(polynomial);
-    let arc = ReferenceArc::new(&knots, [1., 1., 0.], Frame::Gcrf, clock).unwrap();
+    let arc = ReferenceArc::new(&knots, 10., [1., 1., 0.], Frame::Gcrf, clock).unwrap();
     let label = shifted(zero, -1e-9).unwrap();
     assert_eq!(label.project(), zero.project());
     let query = clock.split(label).unwrap();
@@ -319,7 +319,7 @@ fn relative_arc_subtracts_the_dated_zero_before_projection() {
 #[test]
 fn signed_zero_phase_retains_the_integer_index_convention() {
     let rows = [[-0., 0., -0., -0., 0., 1.], [1., 1., -1., 1., 1., 1.]];
-    let arc = ReferenceArc::new(&rows, [-0., 1., 0.], Frame::Gcrf, Clock::Local).unwrap();
+    let arc = ReferenceArc::new(&rows, 10., [-0., 1., 0.], Frame::Gcrf, Clock::Local).unwrap();
     let s = sample(&arc, -0.);
     // x = -0, i = 0. In the z component each of the four terms is -0.
     assert_eq!(s.position.position_km[2].to_bits(), (-0_f64).to_bits());
@@ -344,4 +344,65 @@ fn index_estimates_never_replace_irregular_anchor_keys() {
             close(s.velocity_km_s, [a, b, c], 1e-9);
         }
     });
+}
+
+#[test]
+fn uniform_spacing_scales_both_tangents_and_the_position_derivative() {
+    for h in [7.3_f64, 10., 60.] {
+        let knots = [0., h, 2. * h].map(polynomial);
+        let arc = ReferenceArc::new(&knots, h, [0., 0., 1.], Frame::Gcrf, Clock::Local).unwrap();
+        assert_eq!(arc.domain().span.end, at(2. * h));
+        for t in [0., h, 2. * h]
+            .into_iter()
+            .flat_map(|t| [t.next_down(), t, t.next_up()])
+            .chain([h * 0.25, h * 1.75])
+        {
+            if t >= 2. * h {
+                assert_eq!(arc.state_at(at(t)), Err(OrbitError::OutsideSpan(at(t))));
+                continue;
+            }
+            let s = sample(&arc, t);
+            let [x, y, z, dx, dy, dz] = polynomial(t);
+            // Roundoff scales with the largest cubic and quadratic terms.
+            close(
+                s.position.position_km,
+                [-y, x, z],
+                32. * f64::EPSILON * (2. * h).powi(3),
+            );
+            close(
+                s.velocity_km_s,
+                [-dy, dx, dz],
+                64. * f64::EPSILON * (2. * h).powi(2),
+            );
+        }
+        assert!(arc.position_at(at(-h)).is_err());
+        assert_eq!(
+            sample(&arc, 0_f64.next_down()).position.position_km,
+            sample(&arc, 0.).position.position_km
+        );
+    }
+}
+
+#[test]
+fn cadence_requires_a_representable_domain_and_derivative() {
+    let knots = [[0.; 6]; 3];
+    let bind = |h, delay| ReferenceArc::new(&knots, h, [delay, 1., 0.], Frame::Gcrf, Clock::Local);
+    for h in [
+        0.,
+        -0.,
+        -10.,
+        f64::NAN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::from_bits(1),
+        f64::MIN_POSITIVE,
+        f64::MAX,
+    ] {
+        assert!(matches!(bind(h, 0.), Err(OrbitError::InvalidQuery)));
+    }
+    assert!(bind(f64::MAX / 2., -f64::MAX).is_err());
+    assert!(bind(10., 1e100).is_err());
+    let arc = bind(f64::MAX / 2., 0.).unwrap();
+    assert_eq!(arc.domain().span.end, at(f64::MAX));
+    assert!(arc.state_at(at(f64::MAX)).is_err());
 }

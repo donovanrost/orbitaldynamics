@@ -1,4 +1,4 @@
-//! Ten-second J2 knots, evaluated at a member's phase and rotated about inertial Z.
+//! Uniformly spaced Cartesian knots, evaluated at a member's phase and rotated about inertial Z.
 use super::{ephemeris::*, V};
 
 /// A member of a shared reference orbit. The zero of elapsed time is
@@ -6,20 +6,32 @@ use super::{ephemeris::*, V};
 #[derive(Clone, Copy)]
 pub struct ReferenceArc<'a> {
     knots: &'a [[f64; 6]],
+    spacing_s: f64,
+    derivative_scale: f64,
     member: V,
     frame: Frame,
     clock: Clock,
 }
 
 impl<'a> ReferenceArc<'a> {
+    /// Each knot holds inertial position (km) and velocity (km/s).
+    /// The phase quotient (elapsed + delay) / spacing_s must lie in
+    /// [0, n−1). This includes a negative phase that rounds to −0.
     /// Member parameters are delay in seconds, cosine and sine of the Z turn.
     pub fn new(
         knots: &'a [[f64; 6]],
+        spacing_s: f64,
         member: V,
         frame: Frame,
         clock: Clock,
     ) -> Result<Self, OrbitError> {
         if knots.len() < 2 || !member.into_iter().all(f64::is_finite) {
+            return Err(OrbitError::InvalidQuery);
+        }
+        let derivative_scale = 6. / spacing_s;
+        let end = (knots.len() - 1) as f64 * spacing_s - member[0];
+        if spacing_s <= 0. || !derivative_scale.is_finite() || !end.is_finite() || end <= -member[0]
+        {
             return Err(OrbitError::InvalidQuery);
         }
         match clock {
@@ -29,6 +41,8 @@ impl<'a> ReferenceArc<'a> {
         }
         Ok(Self {
             knots,
+            spacing_s,
+            derivative_scale,
             member,
             frame,
             clock,
@@ -41,7 +55,7 @@ impl<'a> ReferenceArc<'a> {
     #[inline(always)]
     fn segment(&self, at: Epoch) -> Result<Segment<'_>, OrbitError> {
         let [delay, c, s] = self.member;
-        let x = (at.projected(self.clock)? + delay) / 10.;
+        let x = (at.projected(self.clock)? + delay) / self.spacing_s;
         if !(0.0..(self.knots.len() - 1) as f64).contains(&x) {
             return Err(OrbitError::OutsideSpan(at));
         }
@@ -81,11 +95,11 @@ impl Segment<'_> {
     }
 
     #[inline(always)]
-    fn position(&self) -> V {
+    fn position(&self, spacing_s: f64) -> V {
         let Self { a, b, u, .. } = *self;
         let w = u * u * (3. - 2. * u);
-        let l = 10. * u * (1. - u) * (1. - u);
-        let r = 10. * u * u * (u - 1.);
+        let l = spacing_s * u * (1. - u) * (1. - u);
+        let r = spacing_s * u * u * (u - 1.);
         let p = std::array::from_fn(|j| a[j] + w * (b[j] - a[j]) + l * a[j + 3] + r * b[j + 3]);
         self.turn(p)
     }
@@ -104,7 +118,7 @@ impl Ephemeris for ReferenceArc<'_> {
             clock: self.clock,
             span: Span {
                 start: Epoch::native(-delay).expect("finite delay"),
-                end: Epoch::native((self.knots.len() - 1) as f64 * 10. - delay)
+                end: Epoch::native((self.knots.len() - 1) as f64 * self.spacing_s - delay)
                     .expect("finite bound"),
                 include_start: true,
                 include_end: false,
@@ -114,7 +128,7 @@ impl Ephemeris for ReferenceArc<'_> {
     #[inline]
     fn position_at(&self, at: Epoch) -> Result<Position, OrbitError> {
         let segment = self.segment(at)?;
-        let position_km = segment.position();
+        let position_km = segment.position(self.spacing_s);
         if !finite(position_km) {
             return Err(segment.failure(at));
         }
@@ -128,10 +142,10 @@ impl StateEphemeris for ReferenceArc<'_> {
     #[inline]
     fn state_at(&self, at: Epoch) -> Result<State, OrbitError> {
         let segment = self.segment(at)?;
-        let position_km = segment.position();
+        let position_km = segment.position(self.spacing_s);
         let Segment { a, b, u, .. } = segment;
         let v = std::array::from_fn(|j| {
-            0.6 * u * (1. - u) * (b[j] - a[j])
+            self.derivative_scale * u * (1. - u) * (b[j] - a[j])
                 + (1. - u) * (1. - 3. * u) * a[j + 3]
                 + u * (3. * u - 2.) * b[j + 3]
         });

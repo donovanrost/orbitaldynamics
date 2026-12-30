@@ -230,15 +230,16 @@ fn scan(
     for (arc, members) in shells {
         fleet.push((rows::<6>(arc)?, members));
     }
+    const ARC_SPACING_S: f64 = 10.;
     let mut bound = Vec::with_capacity(fleet.iter().map(|(_, members)| members.len() / 24).sum());
     for (arc, members) in &fleet {
         for offset in decode::<3>(members)? {
             let offset = offset?;
-            if offset[0] < 0. || (duration + offset[0]) / 10. >= (arc.len() - 1) as f64 {
+            if offset[0] < 0. || (duration + offset[0]) / ARC_SPACING_S >= (arc.len() - 1) as f64 {
                 return Err(Error::BadArg);
             }
             bound.push(
-                ReferenceArc::new(arc, offset, Frame::Eme2000, Clock::Local)
+                ReferenceArc::new(arc, ARC_SPACING_S, offset, Frame::Eme2000, Clock::Local)
                     .map_err(|_| Error::BadArg)?,
             );
         }
