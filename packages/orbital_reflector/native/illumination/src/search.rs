@@ -41,7 +41,7 @@ impl Batch<'_> {
         if let Some(v) = self.states.get(&key) {
             return Ok(*v);
         }
-        let (_, v) = self.source.state(t).ok_or(DOMAIN)?;
+        let (_, v) = self.source.ground_report(t).ok_or(DOMAIN)?;
         self.states.insert(key, v);
         Ok(v)
     }

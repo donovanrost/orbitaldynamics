@@ -1,11 +1,15 @@
 //! Geometric access from sampled inertial states. Times are coordinate seconds
 //! from one declared origin. Root bounds apply only to the Hermite interpolant.
+mod anchors;
+pub use anchors::Anchors;
+pub use orbital_trajectory::ephemeris::Frame;
+use orbital_trajectory::ephemeris::{Clock, Ephemeris, Epoch};
 mod ground;
 mod sampled;
 pub use ground::*;
 use orbital_orientation::{rotate, Rotation};
 pub use orbital_orientation::{Instant, Scale, Table, V};
-use orbital_trajectory::ephemeris::{gap, instant, shifted, valid_label};
+use orbital_trajectory::ephemeris::{gap, instant, shifted};
 pub use sampled::*;
 use std::f64::consts::PI;
 
@@ -18,11 +22,6 @@ pub enum Error {
     IterationLimit { width_s: f64, iterations: usize },
 }
 type Result<T> = std::result::Result<T, Error>;
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Frame {
-    Eme2000,
-    Gcrf,
-}
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Model {
     ConstantRotation,
@@ -157,47 +156,6 @@ fn hermite(a: Anchor, b: Anchor, h: f64, u: f64) -> V {
             + b.velocity_km_s[i] * w[3]
     })
 }
-pub struct Anchors<'a> {
-    rows: &'a [Anchor],
-    frame: Frame,
-}
-impl<'a> Anchors<'a> {
-    pub fn new(rows: &'a [Anchor], frame: Frame) -> Result<Self> {
-        if !(2..=10000).contains(&rows.len())
-            || rows.iter().any(|a| {
-                !valid_label(a.epoch)
-                    || !a
-                        .position_km
-                        .iter()
-                        .chain(&a.velocity_km_s)
-                        .all(|x| x.is_finite())
-            })
-            || rows
-                .windows(2)
-                .any(|w| w[0].epoch.project() >= w[1].epoch.project())
-        {
-            return Err(Error::InvalidInput);
-        }
-        Ok(Self { rows, frame })
-    }
-    fn at(&self, t: f64) -> Result<(Instant, V)> {
-        let i = self.rows.partition_point(|a| a.epoch.project() <= t);
-        if i == 0 {
-            return Err(Error::InvalidInput);
-        }
-        let a = self.rows[i - 1];
-        if a.epoch.project() == t {
-            return Ok((a.epoch, a.position_km));
-        }
-        let b = *self.rows.get(i).ok_or(Error::InvalidInput)?;
-        let h = gap(a.epoch, b.epoch).ok_or(Error::Resolution)?;
-        Ok((
-            instant(t).ok_or(Error::Resolution)?,
-            hermite(a, b, h, (t - a.epoch.project()) / h),
-        ))
-    }
-}
-
 pub struct Arc<'a> {
     anchors: Anchors<'a>,
     orientation: Orientation<'a>,
@@ -205,9 +163,29 @@ pub struct Arc<'a> {
 impl<'a> Arc<'a> {
     pub fn new(rows: &'a [Anchor], frame: Frame, orientation: Orientation<'a>) -> Result<Self> {
         Ok(Self {
-            anchors: Anchors::new(rows, frame)?,
+            anchors: Anchors::new(
+                rows,
+                frame,
+                match orientation {
+                    Orientation::ConstantRotation { .. } => Clock::Local,
+                    Orientation::Eop { scale, .. } => Clock::J2000(scale),
+                },
+            )
+            .map_err(|_| Error::InvalidInput)?,
             orientation,
         })
+    }
+    fn at(&self, t: f64) -> Result<(Instant, V)> {
+        let p = Epoch::native(t)
+            .and_then(|at| self.anchors.position_at(at))
+            .map_err(|_| Error::InvalidInput)?;
+        let label = p
+            .epoch
+            .original(self.anchors.clock)
+            .map_err(|_| Error::InvalidInput)?
+            .or_else(|| instant(t))
+            .ok_or(Error::Resolution)?;
+        Ok((label, p.position_km))
     }
     pub fn model(&self) -> Model {
         match self.orientation {
@@ -252,7 +230,7 @@ impl<'a> Arc<'a> {
         Ok(rotate(w, rotate(q, r)))
     }
     pub fn look(&self, site: Site, t: f64) -> Result<Look> {
-        let (e, r) = self.anchors.at(t)?;
+        let (e, r) = self.at(t)?;
         let (q, w) = self.factors(e)?;
         let fixed = rotate(w, rotate(q, r));
         let origin = rotate(transpose(q), rotate(transpose(w), site.origin));

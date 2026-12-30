@@ -1,25 +1,32 @@
 mod geometry;
 mod statistics;
 use geometry::{Member, Pose, Sensor, Site};
+use orbital_trajectory::{
+    ephemeris::{Clock, Frame},
+    reference_arc::ReferenceArc,
+};
 use rustler::{Binary, Error, NifResult};
 use statistics::{Output, Row, Series, Stats};
 
 fn rows<const N: usize>(b: Binary) -> NifResult<Vec<[f64; N]>> {
+    decode::<N>(&b)?.collect()
+}
+
+fn decode<const N: usize>(
+    b: &[u8],
+) -> NifResult<impl ExactSizeIterator<Item = NifResult<[f64; N]>> + '_> {
     if b.is_empty() || !b.len().is_multiple_of(N * 8) {
         return Err(Error::BadArg);
     }
-    b.chunks_exact(N * 8)
-        .map(|r| {
-            let a = std::array::from_fn(|i| {
-                f64::from_be_bytes(r[i * 8..i * 8 + 8].try_into().unwrap())
-            });
-            if a.iter().all(|x| x.is_finite()) {
-                Ok(a)
-            } else {
-                Err(Error::BadArg)
-            }
-        })
-        .collect()
+    Ok(b.chunks_exact(N * 8).map(|r| {
+        let a =
+            std::array::from_fn(|i| f64::from_be_bytes(r[i * 8..i * 8 + 8].try_into().unwrap()));
+        if a.iter().all(|x| x.is_finite()) {
+            Ok(a)
+        } else {
+            Err(Error::BadArg)
+        }
+    }))
 }
 
 #[derive(Default)]
@@ -54,19 +61,19 @@ fn root(
     poses: (&Pose, &Pose),
     tol: f64,
     c: &mut Counts,
-) -> f64 {
+) -> Option<f64> {
     c.changes += 1;
     let (mut a, mut b) = span;
     if b - a <= tol {
-        return (a + b) * 0.5;
+        return Some((a + b) * 0.5);
     }
     let mut x = site.margin(poses.0, m.sensor);
     let mut y = site.margin(poses.1, m.sensor);
     if x == 0. {
-        return a;
+        return Some(a);
     }
     if y == 0. {
-        return b;
+        return Some(b);
     }
     let mut n = 0;
     let mut curvature = 0.;
@@ -88,11 +95,11 @@ fn root(
         } else {
             (a + b) * 0.5
         };
-        let z = site.margin(&m.pose(u), m.sensor);
+        let z = site.margin(&m.pose(u)?, m.sensor);
         n += 1;
         c.evals += 1;
         if z == 0. {
-            return u;
+            return Some(u);
         }
         curvature = ((y - z) / (b - u) - (z - x) / (u - a)) / width;
         if (x >= 0.) == (z >= 0.) {
@@ -103,20 +110,20 @@ fn root(
             y = z
         }
     }
-    (a + b) * 0.5
+    Some((a + b) * 0.5)
 }
 
 impl Search<'_> {
-    fn member(&mut self, m: &Member, first: usize, last: usize) {
+    fn member(&mut self, m: &Member, first: usize, last: usize) -> Option<()> {
         let mut a = first as f64 * self.step;
-        let mut prev = m.pose(a);
+        let mut prev = m.pose(a)?;
         for k in first..=last {
             let b = if k == self.steps {
                 self.duration
             } else {
                 k as f64 * self.step
             };
-            let p = if k == first { prev } else { m.pose(b) };
+            let p = if k == first { prev } else { m.pose(b)? };
             let mut visit = |i: usize| {
                 let site = &self.sites[i];
                 self.counts.candidates += 1;
@@ -126,17 +133,18 @@ impl Search<'_> {
                         self.starts[i] = Some(if k == first {
                             a
                         } else {
-                            root(m, site, (a, b), (&prev, &p), self.tol, &mut self.counts)
+                            root(m, site, (a, b), (&prev, &p), self.tol, &mut self.counts)?
                         });
                     }
                     self.seen[i] = true;
                     self.current.push(i);
                 }
+                Some(())
             };
             if self.indexed {
-                p.candidates(m.sensor, self.sites, &self.rings, visit)
+                p.candidates(m.sensor, self.sites, &self.rings, visit)?
             } else {
-                (0..self.sites.len()).for_each(&mut visit)
+                (0..self.sites.len()).try_for_each(&mut visit)?
             }
             for i in self.previous.drain(..) {
                 if !self.seen[i] {
@@ -147,7 +155,7 @@ impl Search<'_> {
                         (&prev, &p),
                         self.tol,
                         &mut self.counts,
-                    );
+                    )?;
                     self.stats[i].push((self.starts[i].take().unwrap(), end));
                 }
             }
@@ -161,6 +169,7 @@ impl Search<'_> {
         for i in self.previous.drain(..) {
             self.stats[i].push((self.starts[i].take().unwrap(), a));
         }
+        Some(())
     }
 }
 type ResultRows = (Vec<Row>, Vec<Series>, (u64, u64, u64, u64));
@@ -215,35 +224,38 @@ fn scan(
         times,
         save,
     };
-    let mut fleet = Vec::new();
+    // Decode the shared knots once. Borrow member bytes until each
+    // offset can be bound directly to its final knot slice.
+    let mut fleet = Vec::with_capacity(shells.len());
     for (arc, members) in shells {
-        let arc = rows::<6>(arc)?;
-        let members = rows::<3>(members)?;
-        if members
-            .iter()
-            .any(|m| m[0] < 0. || (duration + m[0]) / 10. >= (arc.len() - 1) as f64)
-        {
-            return Err(Error::BadArg);
+        fleet.push((rows::<6>(arc)?, members));
+    }
+    let mut bound = Vec::with_capacity(fleet.iter().map(|(_, members)| members.len() / 24).sum());
+    for (arc, members) in &fleet {
+        for offset in decode::<3>(members)? {
+            let offset = offset?;
+            if offset[0] < 0. || (duration + offset[0]) / 10. >= (arc.len() - 1) as f64 {
+                return Err(Error::BadArg);
+            }
+            bound.push(
+                ReferenceArc::new(arc, offset, Frame::Eme2000, Clock::Local)
+                    .map_err(|_| Error::BadArg)?,
+            );
         }
-        fleet.push((arc, members));
     }
     // Share the last sample across adjacent chunks. Open spans are
     // merged across this exact common endpoint by the per-site reducer.
     let chunk = (3600. / step).clamp(1., 4096.) as usize;
     for first in (0..steps).step_by(chunk) {
-        for (arc, members) in &fleet {
-            for &offset in members {
-                search.member(
-                    &Member {
-                        arc,
-                        offset,
-                        frames: &frames,
-                        sensor: &sensor,
-                    },
-                    first,
-                    (first + chunk).min(steps),
-                );
-            }
+        for &arc in &bound {
+            let member = Member {
+                arc,
+                frames: &frames,
+                sensor: &sensor,
+            };
+            search
+                .member(&member, first, (first + chunk).min(steps))
+                .ok_or(Error::BadArg)?;
         }
         for (st, site) in search.stats.iter_mut().zip(&sites) {
             st.flush(site, &mut out)

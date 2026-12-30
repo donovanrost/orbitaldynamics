@@ -1,6 +1,7 @@
 //! Point events only. The caller supplies the exact EventSearch grid and
 //! reconstructs metadata at the returned midpoints with the original sampler.
 use super::timeline::Source;
+use crate::ephemeris::{Ephemeris, Epoch};
 use crate::{margins, V};
 
 use std::collections::HashSet;
@@ -67,7 +68,13 @@ pub fn search(
     // for the intervening epochs. Inertial margins need no rotation.
     source.orientation(first)?;
     source.orientation(last)?;
-    let at = |t| margins(source.position(t)?, source.sun_position(t)?, radii);
+    let at = |t| {
+        margins(
+            source.position_at(Epoch::native(t).ok()?).ok()?.position_km,
+            source.sun_position(t)?,
+            radii,
+        )
+    };
     let mut roots = vec![vec![], vec![], vec![]];
     let mut previous = None;
     // Each bisection visits distinct points strictly inside its own grid

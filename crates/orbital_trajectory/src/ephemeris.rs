@@ -47,3 +47,166 @@ pub fn gap(a: Instant, b: Instant) -> Option<f64> {
         s as f64 + f as f64 / FS as f64
     })
 }
+
+/// Geocentric axes. Naming a frame does not perform a transformation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Frame {
+    Eme2000,
+    Gcrf,
+    Teme,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Clock {
+    /// Noon on 2000-01-01 in the given scale.
+    J2000(Scale),
+    /// A dated zero in the given scale.
+    Relative { zero: Instant, scale: Scale },
+    /// Undated coordinates, usable with matching synthetic rotation only.
+    Local,
+}
+
+/// Native seconds are always in the provider's clock. Split inputs also retain
+/// their original label and clock, even when two labels project to one float.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Epoch {
+    coordinate_s: f64,
+    split: Option<(Clock, Instant)>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Span {
+    pub start: Epoch,
+    pub end: Epoch,
+    pub include_start: bool,
+    pub include_end: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Domain {
+    pub frame: Frame,
+    pub clock: Clock,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Position {
+    pub epoch: Epoch,
+    pub position_km: [f64; 3],
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct State {
+    pub position: Position,
+    pub velocity_km_s: [f64; 3],
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
+pub enum OrbitError {
+    InvalidQuery,
+    Mismatch,
+    OutsideSpan(Epoch),
+    Gap(Epoch),
+    InvalidData(Epoch),
+    Stencil(Epoch),
+    Resolution(Epoch),
+    NumericalRange(Epoch),
+}
+
+/// Bind the consumer's frame and clock once before projecting queries.
+/// The span describes nominal bounds. It can have holes, and the provider's
+/// own arithmetic determines admission at rounded endpoints.
+pub trait Ephemeris {
+    fn domain(&self) -> Domain;
+    fn position_at(&self, at: Epoch) -> Result<Position, OrbitError>;
+}
+
+/// Both paths must return the same position bits and effective epoch on success.
+pub trait StateEphemeris: Ephemeris {
+    fn state_at(&self, at: Epoch) -> Result<State, OrbitError>;
+}
+
+impl Domain {
+    pub fn bind(&self, frame: Frame, clock: Clock) -> Result<(), OrbitError> {
+        if self.frame == frame && self.clock == clock {
+            Ok(())
+        } else {
+            Err(OrbitError::Mismatch)
+        }
+    }
+}
+
+impl Clock {
+    fn zero(self) -> Instant {
+        match self {
+            Self::Relative { zero, .. } => zero,
+            _ => ZERO,
+        }
+    }
+
+    /// A Local split is a coordinate label only. No scale conversion is implied.
+    #[inline]
+    pub fn split(self, label: Instant) -> Result<Epoch, OrbitError> {
+        let coordinate_s = gap(self.zero(), label).ok_or(OrbitError::InvalidQuery)?;
+        Ok(Epoch {
+            coordinate_s,
+            split: Some((self, label)),
+        })
+    }
+}
+
+impl Epoch {
+    #[inline]
+    pub fn native(coordinate_s: f64) -> Result<Self, OrbitError> {
+        if coordinate_s.is_finite() {
+            Ok(Self {
+                coordinate_s,
+                split: None,
+            })
+        } else {
+            Err(OrbitError::InvalidQuery)
+        }
+    }
+
+    /// Retain the supplied coordinate, including sub-femtosecond floats.
+    #[inline]
+    pub fn coordinate_s(self) -> f64 {
+        self.coordinate_s
+    }
+
+    /// Check provenance without rounding the original split (for split providers).
+    #[inline]
+    pub fn original(self, clock: Clock) -> Result<Option<Instant>, OrbitError> {
+        match self.split {
+            Some((c, _)) if c != clock => Err(OrbitError::Mismatch),
+            Some((_, label)) => Ok(Some(label)),
+            None => Ok(None),
+        }
+    }
+
+    /// A physical instant requires a dated clock.
+    pub fn dated(self, clock: Clock) -> Result<Instant, OrbitError> {
+        if clock == Clock::Local {
+            return Err(OrbitError::Mismatch);
+        }
+        match self.original(clock)? {
+            Some(label) => Ok(label),
+            None => shifted(clock.zero(), self.coordinate_s).ok_or(OrbitError::Resolution(self)),
+        }
+    }
+
+    /// For a binary64 interpolator, refuse to date a result with a split that
+    /// the polynomial coordinate cannot recover. Exact split knots may instead
+    /// be matched against their stored label before calling this method.
+    #[inline]
+    pub fn projected(self, clock: Clock) -> Result<f64, OrbitError> {
+        if let Some(label) = self.original(clock)? {
+            if shifted(clock.zero(), self.coordinate_s) != Some(label) {
+                return Err(OrbitError::Resolution(self));
+            }
+        }
+        Ok(self.coordinate_s)
+    }
+}

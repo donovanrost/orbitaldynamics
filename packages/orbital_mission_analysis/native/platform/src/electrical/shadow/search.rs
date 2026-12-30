@@ -3,6 +3,7 @@
 //! a separated rectangle into a shadowed one.
 use super::{dot, overlap, project, rows, single, Frame, Polygon, Rect, Triple, V};
 use crate::{decode, geometry, Binary, Handle};
+use orbital_trajectory::ephemeris::{Ephemeris, Epoch};
 
 type Receiver = (Frame, Vec<Vec<Triple>>, Vec<Rect>, Rect);
 
@@ -113,7 +114,7 @@ fn shadow_grid(
             {
                 let row = &cells[cursor];
                 let read = |i: usize| f64::from_ne_bytes(row[8 * i..8 * i + 8].try_into().unwrap());
-                let r = source.position(t)?;
+                let r = source.position_at(Epoch::native(t).ok()?).ok()?.position_km;
                 let delta = std::array::from_fn(|i| r[i] - read(i + 2));
                 debug_assert!(dot(delta, delta).sqrt() <= read(5));
             }
@@ -124,7 +125,11 @@ fn shadow_grid(
                 continue;
             }
         }
-        let g = geometry(source.position(t)?, sun, radii)?;
+        let g = geometry(
+            source.position_at(Epoch::native(t).ok()?).ok()?.position_km,
+            sun,
+            radii,
+        )?;
         let mut mask = 0;
         if g.visible() > 0. {
             let ray = body(m, g.ray);

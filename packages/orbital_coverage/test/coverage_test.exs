@@ -25,6 +25,27 @@ defmodule Orbital.CoverageTest do
     :ok
   end
 
+  test "overflow inside a preflighted orbit returns a bad argument" do
+    Coverage.Native.load!()
+    pack = fn values -> for x <- values, into: <<>>, do: <<x::float>> end
+    arc = pack.([7000, 0, 0, 1.7e308, 0, 0, 7000, 0, 0, 0, 0, 0])
+    frames = :binary.copy(pack.([1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0]), 2)
+    site = pack.([0, 6378, 0, 0, 1, 0, 0, 1, 0])
+    sensor = pack.([40, 90, 90, 0, 50_000, -90, 90])
+
+    assert_raise ArgumentError, fn ->
+      Coverage.Native.scan([{arc, pack.([0, 1, 0])}], frames, site, sensor, {
+        5.0,
+        5.0,
+        0.01,
+        1.0,
+        1,
+        true,
+        true
+      })
+    end
+  end
+
   test "circular equatorial duration and interior gaps across chunks" do
     result = Coverage.run!(@equator, @base)
     angle = 40 * :math.pi() / 180

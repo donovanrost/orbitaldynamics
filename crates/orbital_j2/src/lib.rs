@@ -37,12 +37,25 @@ fn step<const VELOCITY: bool>(r: V, v: V, h: f64, mu: f64, zonal: f64) -> (V, V)
     }
 }
 
-pub fn position(r: V, v: V, h: f64, mu: f64, zonal: f64) -> V {
+#[inline]
+fn coast<const VELOCITY: bool>(r: V, v: V, h: f64, mu: f64, zonal: f64) -> (V, V) {
     if h <= 1e-12 {
-        r
+        (r, v)
     } else {
-        step::<false>(r, v, h, mu, zonal).0
+        step::<VELOCITY>(r, v, h, mu, zonal)
     }
+}
+
+/// Position after one forward RK4 step, omitting the fourth acceleration.
+pub fn position(r: V, v: V, h: f64, mu: f64, zonal: f64) -> V {
+    coast::<false>(r, v, h, mu, zonal).0
+}
+
+/// Position (km) and velocity (km/s) after one forward RK4 step.
+/// As in [position], h ≤ 10⁻¹² seconds leaves the input unchanged.
+/// Callers supply a finite nonnegative interval and check the output range.
+pub fn state(r: V, v: V, h: f64, mu: f64, zonal: f64) -> (V, V) {
+    coast::<true>(r, v, h, mu, zonal)
 }
 
 pub struct State {
@@ -76,7 +89,28 @@ fn local_positions_match_full_steps() {
     for i in 0..4096 {
         let h = (i % 31) as f64 + 0.25;
         let p = position(s.r, s.v, h, 398600.4418, 2.633e10);
+        let (r, v) = state(s.r, s.v, h, 398600.4418, 2.633e10);
         assert!(s.advance(h, h, 398600.4418, 2.633e10));
+        assert_eq!(p.map(f64::to_bits), r.map(f64::to_bits));
+        assert_eq!(v.map(f64::to_bits), s.v.map(f64::to_bits));
         assert_eq!(p.map(f64::to_bits), s.r.map(f64::to_bits));
+    }
+}
+
+#[test]
+fn equal_duration_and_limit_is_one_full_step_or_identity() {
+    let r = [6700., 120., 250.];
+    let v = [-0.3, 6., 4.];
+    for h in [0., 1e-12, 1e-12_f64.next_up(), 30., 60.] {
+        let mut s = State { t: 0., r, v };
+        let (mu, j) = (398600.4418, 2.633e10);
+        assert!(s.advance(h, h, mu, j));
+        let (p, w) = state(r, v, h, mu, j);
+        assert_eq!(
+            p.map(f64::to_bits),
+            position(r, v, h, mu, j).map(f64::to_bits)
+        );
+        assert_eq!(p.map(f64::to_bits), s.r.map(f64::to_bits));
+        assert_eq!(w.map(f64::to_bits), s.v.map(f64::to_bits));
     }
 }

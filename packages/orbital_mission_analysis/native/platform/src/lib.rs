@@ -11,6 +11,7 @@ mod power;
 mod thermal;
 mod wheels;
 use orbital_mission_analysis_power_balance as balance;
+use orbital_trajectory::ephemeris::{Ephemeris, Epoch};
 use orbital_trajectory::{contacts, dot, geometry, Source};
 use orbital_trajectory_nif::{decode, Handle};
 use power::{Panels, Pose, Regulated, Report};
@@ -34,7 +35,9 @@ fn states<'a>(env: Env<'a>, src: Handle<'a>, times: Binary<'a>) -> NifResult<Bin
     let epochs = times.as_chunks::<8>().0;
     let mut out = OwnedBinary::new(epochs.len() * 152).ok_or(Error::BadArg)?;
     for (row, bytes) in out.as_chunks_mut::<152>().0.iter_mut().zip(epochs) {
-        let (position, data) = src.state(f64::from_ne_bytes(*bytes)).ok_or(Error::BadArg)?;
+        let (position, data) = src
+            .ground_report(f64::from_ne_bytes(*bytes))
+            .ok_or(Error::BadArg)?;
         for (b, n) in row[..24].as_chunks_mut::<8>().0.iter_mut().zip(position) {
             b.copy_from_slice(&n.to_be_bytes())
         }

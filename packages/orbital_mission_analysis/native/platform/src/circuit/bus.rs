@@ -7,6 +7,7 @@ use crate::{
     geometry, grid, motion, Binary, Handle, Model, Pose, Stop,
 };
 use orbital_mission_analysis_battery_circuit::{Mode, OperatingPoint as Interval, Point};
+use orbital_trajectory::ephemeris::{Ephemeris, Epoch};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Regime {
@@ -348,7 +349,11 @@ fn battery_bus(
             acc.batch.stop = Some(Stop::EpochResolution);
             break;
         };
-        let g = geometry(source.position(t)?, source.sun_position(t)?, model.radii)?;
+        let g = geometry(
+            source.position_at(Epoch::native(t).ok()?).ok()?.position_km,
+            source.sun_position(t)?,
+            model.radii,
+        )?;
         let rotation = match command {
             Some(cmd) => Some(motion::rotation(cmd, t)?),
             None => None,

@@ -1,6 +1,10 @@
 // Globally ranked members of one or more orbit classes. Arc knots are J2000 km and km/s on a ten-second mesh.
 // All binary inputs use big-endian doubles, as in the indexed evaluator.
 use super::{dot, geometry, overlap, read, sub, V};
+use orbital_trajectory::{
+    ephemeris::{Clock, Ephemeris, Epoch, Frame},
+    reference_arc::ReferenceArc,
+};
 use rustler::{Binary, Error, NifResult};
 
 fn rows<const N: usize>(b: &[u8]) -> NifResult<Vec<[f64; N]>> {
@@ -19,15 +23,19 @@ fn rows<const N: usize>(b: &[u8]) -> NifResult<Vec<[f64; N]>> {
         .collect()
 }
 
-fn position(arc: &[[f64; 6]], member: V, t: f64) -> NifResult<V> {
-    orbital_trajectory::reference_arc::state(arc, member, t)
-        .map(|state| state.0)
-        .ok_or(Error::BadArg)
+fn bind(arc: &[[f64; 6]], member: V) -> NifResult<ReferenceArc<'_>> {
+    ReferenceArc::new(arc, member, Frame::Eme2000, Clock::Local).map_err(|_| Error::BadArg)
+}
+fn position(arc: &ReferenceArc<'_>, t: f64) -> NifResult<V> {
+    Epoch::native(t)
+        .and_then(|at| arc.position_at(at))
+        .map(|p| p.position_km)
+        .map_err(|_| Error::BadArg)
 }
 
 #[rustler::nif(schedule = "DirtyCpu")]
 fn sizing_position(arc: Binary, member: Binary, time: f64) -> NifResult<Vec<f64>> {
-    Ok(position(&rows(&arc)?, rows(&member)?[0], time)?.to_vec())
+    Ok(position(&bind(&rows(&arc)?, rows(&member)?[0])?, time)?.to_vec())
 }
 
 type Sample = (usize, usize, usize, f64, usize, bool);
@@ -53,7 +61,7 @@ fn sizing(
                 return Err(Error::BadArg);
             }
             let arc = arcs.get(index as usize).ok_or(Error::BadArg)?;
-            Ok((arc.as_slice(), [delay, cos, sin]))
+            bind(arc, [delay, cos, sin])
         })
         .collect::<NifResult<Vec<_>>>()?;
     let frames = rows::<13>(&frames)?;
@@ -74,8 +82,8 @@ fn sizing(
         for j in 0..3 {
             state[24 + 8 * j..32 + 8 * j].copy_from_slice(&f[1 + j].to_be_bytes());
         }
-        for (i, &(arc, m)) in members.iter().enumerate() {
-            let p = position(arc, m, f[0])?;
+        for (i, arc) in members.iter().enumerate() {
+            let p = position(arc, f[0])?;
             let fixed = std::array::from_fn(|j| dot([f[4 + 3 * j], f[5 + 3 * j], f[6 + 3 * j]], p));
             let d = sub(fixed, origin);
             let h = dot(d, up);

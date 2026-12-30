@@ -1,3 +1,5 @@
+use crate::ephemeris::{Ephemeris, Epoch};
+mod source_ephemeris;
 use super::{norm, scale, V};
 pub use orbital_orientation::rotate;
 use orbital_orientation::{Rotation as Matrix, Table, TimeRows};
@@ -24,16 +26,26 @@ impl Reconstruction {
         t: f64,
         next: impl FnOnce() -> Option<[f64; 7]>,
     ) -> Option<V> {
+        self.reconstruct::<false>(a, t, next).map(|(r, _)| r)
+    }
+
+    #[inline]
+    fn reconstruct<const FULL: bool>(
+        self,
+        a: [f64; 7],
+        t: f64,
+        next: impl FnOnce() -> Option<[f64; 7]>,
+    ) -> Option<(V, Option<V>)> {
         let dt = t - a[0];
+        let r = [a[1], a[2], a[3]];
+        let v = [a[4], a[5], a[6]];
         match self {
-            Self::Zonal(mu, zonal) => Some(orbital_j2::position(
-                [a[1], a[2], a[3]],
-                [a[4], a[5], a[6]],
-                dt,
-                mu,
-                zonal,
-            )),
-            Self::Cubic if dt == 0. => Some([a[1], a[2], a[3]]),
+            Self::Zonal(mu, zonal) if FULL => {
+                let (p, w) = orbital_j2::state(r, v, dt, mu, zonal);
+                Some((p, Some(w)))
+            }
+            Self::Zonal(mu, zonal) => Some((orbital_j2::position(r, v, dt, mu, zonal), None)),
+            Self::Cubic if dt == 0. => Some((r, FULL.then_some(v))),
             Self::Cubic => {
                 let b = next()?;
                 let h = b[0] - a[0];
@@ -42,11 +54,21 @@ impl Reconstruction {
                 }
                 let u = dt / h;
                 let f = 1. - u;
-                Some(std::array::from_fn(|i| {
+                let position = std::array::from_fn(|i| {
                     let j = i + 1;
                     a[j] + (b[j] - a[j]) * u * u * (3. - 2. * u)
                         + h * u * f * (f * a[j + 3] - u * b[j + 3])
-                }))
+                });
+                // Derivative in seconds, using this segment's projected width.
+                let velocity = FULL.then(|| {
+                    std::array::from_fn(|i| {
+                        let j = i + 1;
+                        (b[j] - a[j]) * 6. * u * f / h
+                            + f * (1. - 3. * u) * a[j + 3]
+                            + u * (3. * u - 2.) * b[j + 3]
+                    })
+                });
+                Some((position, velocity))
             }
         }
     }
@@ -130,13 +152,15 @@ impl<'a> Source<'a> {
     }
     pub fn anchor(&self, i: usize) -> Option<[f64; 7]> {
         let row = self.anchors.row(i)?;
-        if i + 1 < self.anchor_count() {
-            let gap = self.anchors.time(i + 1) - row[0];
-            if !(gap > 0. && gap <= self.step) {
-                return None;
-            }
+        self.valid_gap(i, row[0]).then_some(row)
+    }
+    #[inline]
+    fn valid_gap(&self, i: usize, start: f64) -> bool {
+        if i + 1 == self.anchor_count() {
+            return true;
         }
-        Some(row)
+        let gap = self.anchors.time(i + 1) - start;
+        gap > 0. && gap <= self.step
     }
 }
 impl Source<'_> {
@@ -164,13 +188,9 @@ impl Source<'_> {
     pub fn orientation(&self, t: f64) -> Option<Matrix> {
         self.table.orientation(t)
     }
-    pub fn position(&self, t: f64) -> Option<V> {
-        let i = self.anchors.preceding(t)?;
-        let a = self.anchor(i)?;
-        self.model.position(a, t, || self.anchors.row(i + 1))
-    }
-    pub fn state(&self, t: f64) -> Option<(V, [u8; 128])> {
-        let r = self.position(t)?;
+    /// Inertial position plus the packed fixed-frame ground product.
+    pub fn ground_report(&self, t: f64) -> Option<(V, [u8; 128])> {
+        let r = self.position_at(Epoch::native(t).ok()?).ok()?.position_km;
         let m = self.orientation(t)?;
         let sun = self.sun_at(t)?;
         let mut out = [0; 128];
@@ -211,11 +231,26 @@ mod tests {
         assert!(make(2, 1..113, 30.).is_none());
         assert!(make(1, 1..112, 30.).is_none());
         assert!(make(1, 0..113, 30.).is_none());
-        assert!(make(1, 1..113, 29.).unwrap().position(1.).is_none());
+        assert!(make(1, 1..113, 29.)
+            .unwrap()
+            .position_at(Epoch::native(1.).unwrap())
+            .is_err());
         let source = make(1, 1..113, 30.).unwrap();
-        assert_eq!(source.position(0.), Some([7000., 0., 0.]));
-        assert_eq!(source.position(30.), Some([7000., 210., 0.]));
-        assert!(source.position(f64::NAN).is_none());
+        assert_eq!(
+            source
+                .position_at(Epoch::native(0.).unwrap())
+                .ok()
+                .map(|p| p.position_km),
+            Some([7000., 0., 0.])
+        );
+        assert_eq!(
+            source
+                .position_at(Epoch::native(30.).unwrap())
+                .ok()
+                .map(|p| p.position_km),
+            Some([7000., 210., 0.])
+        );
+        assert!(Epoch::native(f64::NAN).is_err());
     }
 
     #[test]

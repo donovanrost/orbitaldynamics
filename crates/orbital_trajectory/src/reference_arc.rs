@@ -1,28 +1,129 @@
 //! Ten-second J2 knots, evaluated at a member's phase and rotated about inertial Z.
-use super::V;
+use super::{ephemeris::*, V};
 
-#[inline]
-pub fn state(arc: &[[f64; 6]], [delay, c, s]: [f64; 3], t: f64) -> Option<(V, V)> {
-    let x = (t + delay) / 10.;
-    if arc.len() < 2 || !(0.0..(arc.len() - 1) as f64).contains(&x) {
-        return None;
+/// A member of a shared reference orbit. The zero of elapsed time is
+/// independent of the epoch used to calibrate the shell.
+#[derive(Clone, Copy)]
+pub struct ReferenceArc<'a> {
+    knots: &'a [[f64; 6]],
+    member: V,
+    frame: Frame,
+    clock: Clock,
+}
+
+impl<'a> ReferenceArc<'a> {
+    /// Member parameters are delay in seconds, cosine and sine of the Z turn.
+    pub fn new(
+        knots: &'a [[f64; 6]],
+        member: V,
+        frame: Frame,
+        clock: Clock,
+    ) -> Result<Self, OrbitError> {
+        if knots.len() < 2 || !member.into_iter().all(f64::is_finite) {
+            return Err(OrbitError::InvalidQuery);
+        }
+        match clock {
+            Clock::Local => (),
+            Clock::Relative { zero, .. } if valid_label(zero) => (),
+            _ => return Err(OrbitError::Mismatch),
+        }
+        Ok(Self {
+            knots,
+            member,
+            frame,
+            clock,
+        })
     }
-    let i = x as usize;
-    let u = x - i as f64;
-    let a = &arc[i];
-    let b = &arc[i + 1];
-    let w = u * u * (3. - 2. * u);
-    let l = 10. * u * (1. - u) * (1. - u);
-    let r = 10. * u * u * (u - 1.);
-    let [x, y, z]: V =
-        std::array::from_fn(|j| a[j] + w * (b[j] - a[j]) + l * a[j + 3] + r * b[j + 3]);
-    let [vx, vy, vz]: V = std::array::from_fn(|j| {
-        0.6 * u * (1. - u) * (b[j] - a[j])
-            + (1. - u) * (1. - 3. * u) * a[j + 3]
-            + u * (3. * u - 2.) * b[j + 3]
-    });
-    Some((
-        [c * x - s * y, s * x + c * y, z],
-        [c * vx - s * vy, s * vx + c * vy, vz],
-    ))
+
+    /// The rounded span is descriptive. Always check the original expression,
+    /// including at the nominal right endpoint.
+    #[inline]
+    fn segment(&self, at: Epoch) -> Result<Segment<'_>, OrbitError> {
+        let [delay, c, s] = self.member;
+        let x = (at.projected(self.clock)? + delay) / 10.;
+        if !(0.0..(self.knots.len() - 1) as f64).contains(&x) {
+            return Err(OrbitError::OutsideSpan(at));
+        }
+        let i = x as usize;
+        Ok(Segment {
+            a: &self.knots[i],
+            b: &self.knots[i + 1],
+            u: x - i as f64,
+            c,
+            s,
+        })
+    }
+}
+
+struct Segment<'a> {
+    a: &'a [f64; 6],
+    b: &'a [f64; 6],
+    u: f64,
+    c: f64,
+    s: f64,
+}
+impl Segment<'_> {
+    #[inline]
+    fn turn(&self, [x, y, z]: V, at: Epoch) -> Result<V, OrbitError> {
+        let r = [self.c * x - self.s * y, self.s * x + self.c * y, z];
+        if !r.into_iter().all(f64::is_finite) {
+            return Err(if self.a.iter().chain(self.b).all(|x| x.is_finite()) {
+                OrbitError::NumericalRange(at)
+            } else {
+                OrbitError::InvalidData(at)
+            });
+        }
+        Ok(r)
+    }
+
+    #[inline]
+    fn position(&self, epoch: Epoch) -> Result<Position, OrbitError> {
+        let Self { a, b, u, .. } = *self;
+        let w = u * u * (3. - 2. * u);
+        let l = 10. * u * (1. - u) * (1. - u);
+        let r = 10. * u * u * (u - 1.);
+        let p = std::array::from_fn(|j| a[j] + w * (b[j] - a[j]) + l * a[j + 3] + r * b[j + 3]);
+        Ok(Position {
+            epoch,
+            position_km: self.turn(p, epoch)?,
+        })
+    }
+}
+
+impl Ephemeris for ReferenceArc<'_> {
+    fn domain(&self) -> Domain {
+        let delay = self.member[0];
+        Domain {
+            frame: self.frame,
+            clock: self.clock,
+            span: Span {
+                start: Epoch::native(-delay).expect("finite delay"),
+                end: Epoch::native((self.knots.len() - 1) as f64 * 10. - delay)
+                    .expect("finite bound"),
+                include_start: true,
+                include_end: false,
+            },
+        }
+    }
+    #[inline]
+    fn position_at(&self, at: Epoch) -> Result<Position, OrbitError> {
+        self.segment(at)?.position(at)
+    }
+}
+impl StateEphemeris for ReferenceArc<'_> {
+    #[inline]
+    fn state_at(&self, at: Epoch) -> Result<State, OrbitError> {
+        let segment = self.segment(at)?;
+        let position = segment.position(at)?;
+        let Segment { a, b, u, .. } = segment;
+        let v = std::array::from_fn(|j| {
+            0.6 * u * (1. - u) * (b[j] - a[j])
+                + (1. - u) * (1. - 3. * u) * a[j + 3]
+                + u * (3. * u - 2.) * b[j + 3]
+        });
+        Ok(State {
+            position,
+            velocity_km_s: segment.turn(v, at)?,
+        })
+    }
 }

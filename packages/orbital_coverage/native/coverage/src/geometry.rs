@@ -1,4 +1,9 @@
-use orbital_trajectory::{dot, reference_arc, rotate, V};
+use orbital_trajectory::{
+    dot,
+    ephemeris::{Ephemeris, Epoch, StateEphemeris},
+    reference_arc::ReferenceArc,
+    rotate, V,
+};
 use std::f64::consts::{PI, TAU};
 
 fn sub(a: V, b: V) -> V {
@@ -49,8 +54,7 @@ impl Sensor {
 }
 
 pub struct Member<'a> {
-    pub arc: &'a [[f64; 6]],
-    pub offset: V,
+    pub arc: ReferenceArc<'a>,
     pub frames: &'a [[f64; 12]],
     pub sensor: &'a Sensor,
 }
@@ -74,8 +78,14 @@ fn spin([x, y, z]: V, dt: f64) -> V {
 }
 impl Member<'_> {
     #[inline]
-    pub fn pose(&self, t: f64) -> Pose {
-        let (r, v) = reference_arc::state(self.arc, self.offset, t).unwrap();
+    pub fn pose(&self, t: f64) -> Option<Pose> {
+        let at = Epoch::native(t).ok()?;
+        let (r, v) = if self.sensor.rect() {
+            let state = self.arc.state_at(at).ok()?;
+            (state.position.position_km, Some(state.velocity_km_s))
+        } else {
+            (self.arc.position_at(at).ok()?.position_km, None)
+        };
         let i = (t / 10.) as usize;
         let dt = t - i as f64 * 10.;
         let f = self.frames[i];
@@ -83,7 +93,7 @@ impl Member<'_> {
         let r = spin(rotate(m, r), dt);
         let radius = dot(r, r).sqrt();
         let z = scale(r, -1. / radius);
-        let (x, y) = if self.sensor.rect() {
+        let (x, y) = if let Some(v) = v {
             let y = unit(cross(z, spin(rotate(m, v), dt)));
             (cross(y, z), y)
         } else {
@@ -96,14 +106,14 @@ impl Member<'_> {
         } else {
             [0.; 3]
         };
-        Pose {
+        Some(Pose {
             r,
             z,
             x,
             y,
             sun,
             radius,
-        }
+        })
     }
 }
 
@@ -175,8 +185,8 @@ impl Pose {
         s: &Sensor,
         sites: &[Site],
         rings: &[Ring],
-        mut visit: impl FnMut(usize),
-    ) {
+        mut visit: impl FnMut(usize) -> Option<()>,
+    ) -> Option<()> {
         // A ray intersecting the inscribed sphere enters the ellipsoid
         // first. Outside its tangent use the horizon plus the maximum
         // geodetic/geocentric latitude difference on WGS 84, rounded
@@ -192,7 +202,7 @@ impl Pose {
         let cos = self.z[0].hypot(self.z[1]);
         let lat = sin.atan2(cos);
         if lat + cap < rings[0].lat || lat - cap > rings.last().unwrap().lat {
-            return;
+            return Some(());
         }
         let lon = self.r[1].atan2(self.r[0]);
         let limit = cap.cos() - 1e-13;
@@ -207,7 +217,7 @@ impl Pose {
                 continue;
             }
             if a <= -b || b < 1e-14 {
-                (r.start..r.end).for_each(&mut visit);
+                (r.start..r.end).try_for_each(&mut visit)?;
                 continue;
             }
             let delta = (a / b).acos();
@@ -215,15 +225,16 @@ impl Pose {
             let mut window = |lo, hi| {
                 let i = row.partition_point(|p| p.lon < lo);
                 let j = row.partition_point(|p| p.lon <= hi);
-                (r.start + i..r.start + j).for_each(&mut visit);
+                (r.start + i..r.start + j).try_for_each(&mut visit)
             };
-            window(lon - delta, lon + delta);
+            window(lon - delta, lon + delta)?;
             if lon - delta <= -PI {
-                window(lon - delta + TAU, PI)
+                window(lon - delta + TAU, PI)?
             }
             if lon + delta >= PI {
-                window(-PI, lon + delta - TAU)
+                window(-PI, lon + delta - TAU)?
             }
         }
+        Some(())
     }
 }
