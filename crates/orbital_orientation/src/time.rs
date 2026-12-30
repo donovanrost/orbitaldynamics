@@ -153,18 +153,18 @@ impl Table<'_> {
             } else {
                 offset(leaps, tai.sec, false)?
             };
+            if !p.finite() {
+                return Err(OrientationError::InvalidEop);
+            }
+            if p.ut1_minus_utc_s.abs() >= 0.9 {
+                return Err(OrientationError::Ut1Range);
+            }
             (d, p)
         } else {
             self.daily(tai.sec, tai.fs, tai.project(), predicted)?
         };
         if d.unsigned_abs() > 86400 {
             return Err(OrientationError::InvalidOffset);
-        }
-        if !p.finite() {
-            return Err(OrientationError::InvalidEop);
-        }
-        if p.ut1_minus_utc_s.abs() >= 0.9 {
-            return Err(OrientationError::Ut1Range);
         }
         let angle = if utc {
             era(epoch.project(), p.ut1_minus_utc_s)

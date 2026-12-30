@@ -245,6 +245,7 @@ impl<'a> Table<'a> {
         }
         Self::interpolate(&self.pole.grid, tt)
     }
+    #[inline(always)]
     fn interpolate(rows: &Grid<'_>, tt: f64) -> Result<V, OrientationError> {
         let (first, step) = (rows.first_tt_s, rows.step_s);
         if !tt.is_finite() {
@@ -365,6 +366,20 @@ impl<'a> Table<'a> {
         resolved: Resolved,
         axes: Axes,
     ) -> Result<(Rotation, Rotation), OrientationError> {
+        let (q, w) = self.rotation_factors(resolved, axes)?;
+        if !q.iter().chain(&w).flatten().all(|x| x.is_finite()) {
+            return Err(OrientationError::NumericalRange);
+        }
+        Ok((q, w))
+    }
+    // The matrix path checks the nine composed entries. A nonfinite
+    // factor necessarily propagates through the unbranched dot products.
+    #[inline(always)]
+    fn rotation_factors(
+        &self,
+        resolved: Resolved,
+        axes: Axes,
+    ) -> Result<(Rotation, Rotation), OrientationError> {
         let Resolved {
             tt_s: tt,
             era_rad: angle,
@@ -397,11 +412,9 @@ impl<'a> Table<'a> {
         } else {
             q
         };
-        if !q.iter().chain(&w).flatten().all(|x| x.is_finite()) {
-            return Err(OrientationError::NumericalRange);
-        }
         Ok((q, w))
     }
+    #[inline]
     pub fn matrix(
         &self,
         resolved: Resolved,
@@ -409,7 +422,7 @@ impl<'a> Table<'a> {
         direction: Direction,
     ) -> Result<Rotation, OrientationError> {
         let inverse = direction == Direction::Inverse;
-        let (q, w) = self.factors(resolved, if inverse { Axes::Gcrf } else { axes })?;
+        let (q, w) = self.rotation_factors(resolved, if inverse { Axes::Gcrf } else { axes })?;
         let mut m = mul(w, q);
         if axes == Axes::Eme2000 && inverse {
             m = mul(m, self.pole.bias);

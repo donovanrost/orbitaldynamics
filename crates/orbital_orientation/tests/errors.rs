@@ -91,3 +91,47 @@ fn query_failures_distinguish_data_coverage_and_rotation() {
     assert_eq!(t.orientation(3.), Err(InvalidDay(3)));
     assert_eq!(t.orientation(4.), Err(DayCoverage));
 }
+
+#[test]
+fn fixed_parameters_and_composed_matrices_check_their_own_outputs() {
+    let table = Table::new(pole(), None, None).unwrap();
+    let records = [Leap::new(0, 32).unwrap()];
+    let leaps = Leaps::new(Records::new(&records)).unwrap();
+    let resolve = |p| {
+        table.resolve(
+            Instant { sec: 0, fs: 0 },
+            Scale::Utc,
+            Some(p),
+            &leaps,
+            Predicted::Reject,
+        )
+    };
+    assert_eq!(
+        resolve(Eop {
+            dx_rad: f64::INFINITY,
+            ..Eop::default()
+        }),
+        Err(OrientationError::InvalidEop)
+    );
+    assert_eq!(
+        resolve(Eop {
+            ut1_minus_utc_s: -0.9,
+            ..Eop::default()
+        }),
+        Err(OrientationError::Ut1Range)
+    );
+    let mut bad = resolve(Eop::default()).unwrap();
+    bad.era_rad = f64::NAN;
+    for axes in [Axes::Gcrf, Axes::Eme2000] {
+        assert_eq!(
+            table.factors(bad, axes),
+            Err(OrientationError::NumericalRange)
+        );
+        for direction in [Direction::Forward, Direction::Inverse] {
+            assert_eq!(
+                table.matrix(bad, axes, direction),
+                Err(OrientationError::NumericalRange)
+            );
+        }
+    }
+}
