@@ -304,3 +304,29 @@ fn restart_matches_dense_duration_with_moving_operating_mask() {
         assert_eq!(state, all.terminal);
     }
 }
+
+#[test]
+fn compact_screen_skips_unused_evidence_and_stops_on_new_excursions() {
+    let mut solver = Integrator::new(2, vec![], 1e-5, 16).unwrap();
+    let nodes = [(100., 10., 0., 0., 0.); 2];
+    let mut bounds = vec![vec![(1., 200., 0., false), (-1., 310., 0., false)]; 2];
+    let quiet = solver
+        .solve(&nodes, &[280.; 2], 10., &bounds, true)
+        .unwrap();
+    assert!(quiet.first.is_empty() && quiet.outside.is_empty() && quiet.rejected_j.is_none());
+    assert_eq!(quiet.temperatures[..2], [281.; 2]);
+    assert_eq!(
+        solver
+            .solve(&nodes, &[310.; 2], 10., &bounds, true)
+            .unwrap_err(),
+        Failure::DenseLimit
+    );
+    for b in &mut bounds {
+        b[1] = (-1., 310., 3., true);
+    }
+    let active = solver
+        .solve(&nodes, &[311.; 2], 10., &bounds, true)
+        .unwrap();
+    assert_eq!(active.outside[0][1], 13.);
+    assert!(active.violated);
+}

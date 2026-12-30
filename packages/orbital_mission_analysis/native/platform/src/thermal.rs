@@ -237,7 +237,7 @@ fn thermal(
         out.last_violated = violated;
         out.violated += usize::from(violated);
         out.dense_count += usize::from(scan.any);
-        for (i, row) in scan.outside.iter().enumerate() {
+        for i in 0..n {
             if out.count == 0 || scan.low[i] < out.lows[i] {
                 out.low_dense[i] = scan.dense[i];
                 out.lows[i] = scan.low[i];
@@ -247,6 +247,7 @@ fn thermal(
                 out.highs[i] = scan.high[i];
             }
             if scan.dense[i] {
+                let row = &scan.outside[i];
                 let len = out.outside[i].len();
                 out.outside[i].copy_from_slice(&row[..len]);
                 for (bound, &total) in net.bounds[i].iter_mut().zip(row) {

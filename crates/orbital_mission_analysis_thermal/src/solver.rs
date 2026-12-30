@@ -86,7 +86,14 @@ impl System<'_> {
         }
         None
     }
-    fn step(&self, t: Vector, h: f64, tol: f64, cache: &mut Factor) -> Option<(Vector, f64)> {
+    fn step(
+        &self,
+        t: Vector,
+        h: f64,
+        tol: f64,
+        cache: &mut Factor,
+        compact: bool,
+    ) -> Option<(Vector, f64)> {
         let d = h * G;
         if !cache.linear || cache.d != d {
             self.factor(&t, d, &mut cache.lu);
@@ -100,6 +107,9 @@ impl System<'_> {
             base[i] = t[i] + h * (1. - G) * base[i];
         }
         let y = self.stage(&base, p, d, &cache.lu, tol)?;
+        if compact {
+            return Some((y, 0.));
+        }
         let loss = |v: &Vector| {
             self.nodes
                 .iter()
@@ -142,15 +152,17 @@ impl System<'_> {
         let tol = (net.tolerance * 0.001).min(1e-10);
         for _ in 0..net.budget {
             let mut trial = || {
-                let (full, _) = self.step(t, h, tol, &mut cache[0])?;
-                let (mid, l1) = self.step(t, h / 2., tol, &mut cache[1])?;
-                let (y, l2) = self.step(mid, h / 2., tol, &mut cache[1])?;
+                let (full, _) = self.step(t, h, tol, &mut cache[0], net.compact)?;
+                let (mid, l1) = self.step(t, h / 2., tol, &mut cache[1], net.compact)?;
+                let (y, l2) = self.step(mid, h / 2., tol, &mut cache[1], net.compact)?;
                 let error = (0..n).map(|i| (y[i] - full[i]).abs()).fold(0., f64::max) / 3.;
                 (error <= net.tolerance).then_some((mid, y, error, l1, l2))
             };
             if let Some((mid, y, error, l1, l2)) = trial() {
                 scan.endpoints(&mid, &y, net)?;
-                scan.rejected_j = scan.rejected_j + l1 + l2;
+                if let Some(loss) = &mut scan.rejected_j {
+                    *loss = *loss + l1 + l2;
+                }
                 scan.accepted += 2;
                 if scan.any {
                     let fm = self.rates(&mid);
@@ -279,6 +291,9 @@ impl Integrator {
     /// Integrate one held row. Supply survival cold/hot bounds, then
     /// operating cold/hot if active. Compact screening returns DenseLimit
     /// on a new violation so a caller can replay for complete evidence.
+    /// It omits energy and first crossings and only returns outside times
+    /// when at least one node needed dense output.
+    #[inline]
     pub fn solve(
         &mut self,
         nodes: &[Coefficients],

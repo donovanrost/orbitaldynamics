@@ -295,7 +295,8 @@ impl Network {
             .enumerate()
             .map(|(i, n)| n.0 * (temperatures_k[i] - s.temperatures_k[i]))
             .sum::<f64>();
-        let residual_j = input_j - scan.rejected_j - stored_j;
+        let rejected_j = scan.rejected_j.ok_or(Failure::Invalid)?;
+        let residual_j = input_j - rejected_j - stored_j;
         let energy = s.heater_energy_j + decision.load_w * dt;
         let retries = s
             .retries
@@ -331,7 +332,7 @@ impl Network {
             accepted: scan.accepted,
             retries: scan.retries,
             input_j,
-            rejected_j: scan.rejected_j,
+            rejected_j,
             stored_j,
             residual_j,
         })

@@ -52,7 +52,7 @@ impl Cubic {
 pub struct Scan {
     pub temperatures: Vector,
     pub accepted: usize,
-    pub rejected_j: f64,
+    pub rejected_j: Option<f64>,
     pub retries: usize,
     pub outside: Vec<[f64; 4]>,
     /// First new crossing, relative to the start of this interval.
@@ -76,14 +76,14 @@ impl Scan {
         let mut s = Self {
             temperatures: t,
             accepted: 0,
-            rejected_j: 0.,
+            rejected_j: (!net.compact).then_some(0.),
             retries: 0,
-            outside: net
-                .bounds
-                .iter()
-                .map(|row| std::array::from_fn(|j| row.get(j).map_or(0., |b| b.2)))
-                .collect(),
-            first: vec![[None; 4]; nodes.len()],
+            outside: Vec::new(),
+            first: if net.compact {
+                Vec::new()
+            } else {
+                vec![[None; 4]; nodes.len()]
+            },
             missed: [false; MAX],
             low: t,
             high: t,
@@ -96,6 +96,13 @@ impl Scan {
             let band = reach / nodes[i].0;
             s.dense[i] = forced[i] || t[i] - lo <= band || hi - t[i] <= band;
             s.any |= s.dense[i];
+        }
+        if s.any || !net.compact {
+            s.outside = net
+                .bounds
+                .iter()
+                .map(|row| std::array::from_fn(|j| row.get(j).map_or(0., |b| b.2)))
+                .collect();
         }
         s
     }
@@ -176,7 +183,9 @@ impl Scan {
                     } else {
                         f.crossing(left.0, time, -sign, limit)
                     };
-                    self.first[i][j].get_or_insert(start);
+                    if !net.compact {
+                        self.first[i][j].get_or_insert(start);
+                    }
                     self.outside[i][j] += stop - start;
                     self.violated = true;
                 }
@@ -206,7 +215,7 @@ impl Scan {
         }
         self.temperatures[0] = y;
         self.accepted = 1;
-        self.rejected_j = loss;
+        self.rejected_j = (!net.compact).then_some(loss);
         let end = self.temperatures;
         self.endpoints(&end, &end, net)?;
         for (j, &(sign, v, _, seen)) in net.bounds[0].iter().enumerate() {
@@ -233,7 +242,9 @@ impl Scan {
             }
             let root = (a + b) / 2.;
             let from = if left { 0. } else { root };
-            self.first[0][j] = Some(from);
+            if !net.compact {
+                self.first[0][j] = Some(from);
+            }
             self.outside[0][j] += if right { dt } else { root } - from;
             self.violated = true;
         }
