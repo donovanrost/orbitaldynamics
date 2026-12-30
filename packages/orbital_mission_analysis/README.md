@@ -50,6 +50,10 @@ and fixed-attitude limb checks. Rebuild the library before loading it on workers
 See [articulated solar arrays](docs/mission_planning/solar_generation.md#articulated-panels) for joint commands and native replay coverage.
 The optional J2 batch propagator has its own loader.
 
+Platform replay uses [position queries](../../docs/rust.md#orbit-queries)
+and separate Sun samples. The states batch retains the inertial position
+and big-endian 128-byte ground report. It contains no spacecraft velocity.
+
 A screening adapter can supply a covered `Orbital.Astro.Trajectory` through
 `trajectory/5`. Unsupported contact searches and battery phases use scalar
 callbacks. Explicit native limb checks require the library. See the

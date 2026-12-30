@@ -21,6 +21,9 @@ root with Rust 1.91 or later. Load the absolute path to
 `native/illumination/target/release/liborbital_illumination` with
 `Orbital.Reflector.Models.Illumination.Native.load!/1` on each discovery worker.
 ABI 9 reads the astro trajectory directly for screening and search.
+Search consumes the packed ground report. Sizing queries positions on
+[phased EME2000 arcs](../../docs/rust.md#orbit-queries) in local seconds.
+The last knot remains excluded.
 [Native replay](../orbital_mission_analysis/README.md#native-replay) provides
 Earth-limb checks and contacts independently. The reflected-beam rule supplies
 its fixed-mode verdict through `hold_verdict/3`.

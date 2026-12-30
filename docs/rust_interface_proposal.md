@@ -38,7 +38,12 @@ crates already depend on rotation.
 
 ## Orbit query and coverage
 
-**Today**
+**Implementation status** The [host capabilities](rust.md#orbit-queries)
+are implemented for Source, ReferenceArc and Events Anchors. The table
+below records the design baseline. SGP4, transformed views, moving wire
+layouts and parameterizing cadence remain planned.
+
+**Design baseline**
 The callers in the [orbit map](rust_interface_callers.md#orbit-and-access)
 use separate clocks, interpolants and products.
 

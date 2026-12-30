@@ -125,7 +125,7 @@ order-two terms against derivatives of a Cartesian potential.
   ensure the words represent the intended field.
 
 The [fixed-site access example](../examples/access_windows_consumer/README.md)
-uses `orbital_events_access` with `orbital_j2` and resolves `orbital_orientation`.
+uses `orbital_events_access` with `orbital_j2` and resolves `orbital_trajectory` and `orbital_orientation`.
 It supplies all state, time, rotation and site inputs directly.
 
 For [host attitude simulation](../examples/attitude_simulation_consumer/src/main.rs),
@@ -284,7 +284,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | mission_analysis | [orbital_mission_analysis_solar](../crates/orbital_mission_analysis_solar/src/lib.rs) | Host | 1.91 | default | astro/trajectory |
 | optimization | [orbital_optimization_ranking](../crates/orbital_optimization_ranking/src/lib.rs) | Host | 1.91 | default | — |
 | campaign | [orbital_campaign_feasibility](../crates/orbital_campaign_feasibility/src/lib.rs) | Host | 1.91 | default | — |
-| events | [orbital_events_access](../crates/orbital_events_access/src/lib.rs) | Host | 1.91 | default | astro/orientation |
+| events | [orbital_events_access](../crates/orbital_events_access/src/lib.rs) | Host | 1.91 | default | astro/orientation, astro/trajectory |
 | mission_analysis | [orbital_mission_analysis_thermal](../crates/orbital_mission_analysis_thermal/src/lib.rs) | Host | 1.91 | default | — |
 | mission_analysis | [orbital_mission_analysis_power_loop](../crates/orbital_mission_analysis_power_loop/src/lib.rs) | Host | 1.91 | default | mission_analysis_solar, power_balance, battery_circuit |
 | mission_analysis | [orbital_mission_analysis_battery_circuit](../crates/orbital_mission_analysis_battery_circuit/src/lib.rs) | Host | 1.91 | default | — |
@@ -358,7 +358,7 @@ the usual Mix closure. Arguments after `--` go only to Mix.
 A rotation edit reaches control, the wheel plant, simulation, the observation
 harness, both attitude adapters and downlink service. It selects attitude, bench and link without
 expanding unrelated foundation consumers.
-Orientation changes also select the Events access library and adapter.
+Orientation, trajectory and J2 changes also select the Events access library and adapter.
 An orientation or J2 edit follows trajectory to dynamics, coverage, platform
 and illumination, as well as the direct Astro callers. A trajectory_nif
 edit reaches platform and illumination without selecting Cargo. Both root
@@ -509,6 +509,40 @@ on a third-party crate needs separate approval for workspace admission.
 | bench / observation and variational_rhs, link / wave_optics, attitude / control_target | Research replay, derivatives, FFT trials and target links | Keep private. Preserve rustfft, experiment optimization and linker constraints separately. Revisit only a demonstrated reusable subroutine. |
 
 ## Migration evidence and rollback
+
+### Orbit queries
+
+The host [ephemeris interface](../crates/orbital_trajectory/src/ephemeris.rs)
+reports geocentric km and km/s. The [external example](../examples/ephemeris_consumer/README.md)
+implements both a replacement model and a position-only provider.
+Use `Ephemeris` for positions. Require `StateEphemeris` for velocity.
+Bind the frame and clock with `domain().bind(frame, clock)` before a batch.
+No conversion between EME2000, GCRF or TEME or between scales is implicit.
+
+Use `Epoch::native` for the provider's binary64 coordinate or
+`clock.split(label)` for floor seconds and a nonnegative femtosecond
+fraction. J2000 zero is noon 2000-01-01 in the named scale. Relative
+clocks subtract a dated zero before projection. A local split is an
+undated label. `epoch.dated(clock)` requires a physical clock.
+Projected providers reject unrecoverable split requests with `Resolution`,
+except that exact original access knots retain their labels. A projected
+collision with a different knot label is an error. Keep the returned
+epoch for orientation. UTC uses 86400 labels per day. The caller owns
+leap publication and scale conversion.
+
+| Provider | Bounds and reconstruction |
+| --- | --- |
+| `Source` | Closed EME2000 calendar UTC anchors. Check the outgoing gap even on a knot, except at the last knot. Differentiate the cubic analytically or take one full J2 RK4 step above 10⁻¹² s. Position skips the final acceleration. |
+| `ReferenceArc` | Local or dated relative seconds. The exact test is 0 ≤ (t + delay)/10 < n−1, including when the rounded stop disagrees. Rotate both cubic position and derivative about Z. |
+| Events `Anchors` | Closed EME2000 or GCRF knots. Hits use stored position and velocity. Direct interpolation uses a split duration, projected offset and four Hermite weights. Sampled refinement retains its projected width. |
+
+A span permits holes. Propagate errors from every query. The orbit
+alone needs no Sun or orientation data. `Source::ground_report` still
+returns inertial position and the 128-byte fixed-frame report consumed
+by platform and illumination. Its layout is independent of orbit state.
+The simulator retains its forcing tape. To roll back, restore the three
+concrete providers with their adapters, examples, dependency audit and
+locks, rebuild native libraries and replay on matched workers.
 
 ### Fixed-site access
 

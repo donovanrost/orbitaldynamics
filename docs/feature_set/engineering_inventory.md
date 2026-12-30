@@ -263,6 +263,14 @@ and the campaign planner now share the host ordering algorithm. See
 
 ## Native bindings and experiments
 
+The [orbit query boundary](../rust.md#orbit-queries) shares existing host
+Rust across trajectory, coverage, platform, illumination and Events.
+The [external example](../../examples/ephemeris_consumer/README.md) replaces
+the provider and checks both capabilities. This interface change adds
+no Elixir port. The adapters still own the batch calls. Typed trajectory
+inputs, ground report encoding and generic station search remain separate work.
+
+
 The [workspace](../../Cargo.toml) has ten portable libraries,
 twenty host libraries and one bench harness. Of the 30 package-local native
 roots, 28 are bindings or binding helpers. The other two are the observation

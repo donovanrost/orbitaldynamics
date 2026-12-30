@@ -10,7 +10,7 @@ orbital_events_access = { git = "<repository URL>", rev = "<commit>" }
 orbital_j2 = { git = "<repository URL>", rev = "<commit>" }
 ```
 
-The example coasts one spacecraft for a day from J2000 TDB, starting at
+The example coasts one spacecraft for a day from a synthetic local zero, starting at
 [7000, 0, 0] km and [0, 7.55, 0] km/s in EME2000. RK4 takes 10 s steps.
 Earth has μ = 398600.4418 km³/s², J2 = 0.00108262668, radius 6378.137 km
 and inverse flattening 298.257223563. The fixed axes coincide with the

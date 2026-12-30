@@ -5,6 +5,12 @@ sensors. A cell counts when any member can see its centre. All targets
 are independent. This is an optimistic design study with no allocation,
 slew, dwell, weather, terrain, refraction, eclipse or power model.
 
+The host kernel binds each [reference arc](../../docs/rust.md#orbit-queries)
+to elapsed seconds and EME2000. Observation frames keep their own 10 s
+cadence. Rectangular sensors use velocity for alignment. Circular sensors
+need only position. An overflowing orbit query fails the batch as an
+invalid argument, including failures inside a preflighted time range.
+
 ## Run a study
 
 Build the optional kernel with Rust 1.91 or newer. From this package run

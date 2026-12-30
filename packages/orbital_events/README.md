@@ -18,6 +18,13 @@ continuous cubic-Hermite trajectories in coarse dirty CPU calls. Mix builds
 the adapter with Rust 1.91 or later. The [standalone example](../../examples/access_windows_consumer/README.md)
 starts with a J2 state and returns inertial and fixed sightlines.
 
+For direct Rust queries, [Anchors](../../crates/orbital_events_access/src/anchors.rs)
+borrows EME2000 or GCRF rows and supplies positions and velocities.
+Exact hits keep their original split time. A constant rotation binds
+local seconds. Physical orientation binds the declared J2000 scale.
+Direct interpolation uses the split gap. Sampled edge refinement uses
+the difference of projected knot times.
+
 - `Events.Products.access/2`, `visibility/2` and `access_many/3` scan a
   cadence grid, bisect sign changes and classify subintervals at midpoints.
   Each logical observation costs one source query and one function evaluation.

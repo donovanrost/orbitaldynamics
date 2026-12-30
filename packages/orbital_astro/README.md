@@ -67,6 +67,11 @@ transform, Sun interpolation, finite-disk geometry and contact search.
 The platform and payload libraries link the same reader. Neither needs a
 resource created by another native module.
 
+The [host orbit interface](../../docs/rust.md#orbit-queries) exposes UTC
+EME2000 positions and full inertial states independently of Sun and EOP
+coverage. Check each query for gaps. Use `ground_report` only for the
+packed terrestrial product.
+
 ## Earth orientation
 
 `EarthOrientation` implements the CIO-based GCRF to ITRF chain using IAU 2006 precession,

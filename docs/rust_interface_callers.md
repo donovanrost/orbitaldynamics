@@ -48,6 +48,13 @@ use estimator, observation or plant data. Keep their independent checks.
 
 ## Orbit and access
 
+The [orbit capabilities](rust.md#orbit-queries) now serve Source, ReferenceArc
+and Events Anchors. Platform and illumination call `ground_report`.
+Coverage binds phased members before scanning. Sizing consumes positions.
+The anchor-specific Arc composes Anchors and orientation. The [replacement
+example](../examples/ephemeris_consumer/src/main.rs) exercises both traits.
+The table retains the baseline and subsequent adapter and search migrations.
+
 | Location | Current use → migration |
 | --- | --- |
 | C/trajectory · timeline (including tests), contacts, reference_arc, lib | Source position → position capability. Keep Sun and orientation separate. Endpoint probes rely on upstream continuous coverage, unavailable for arbitrary sources. Six-column knots → relative full-state view. Keep row and invalid-stencil tests. |

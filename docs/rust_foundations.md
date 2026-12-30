@@ -127,6 +127,9 @@ has already rounded. Subtract parts before projecting a duration with
   for Earth rotation. At 800000000 s adjacent floats differ by 2⁻²³ s
   (119.21 ns). The adjacent ERA test distinguishes them. This grid cannot
   decide nanosecond freshness.
+  The [orbit clock](rust.md#orbit-queries) preserves original split queries,
+  refuses loss of split precision and distinguishes local coordinates from
+  dated offsets. Access retains original labels at exact projected knots.
 * The alternative [attitude estimator](../crates/orbital_attitude_control/src/estimator.rs)
   uses unsigned scenario ns, one-second ticks and half-step gyro samples.
   Arrival, sample time and latency remain separate. An invalid gyro sequence

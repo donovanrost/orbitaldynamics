@@ -127,6 +127,10 @@ or change to the supported planner entry points follows from this decision.
   share the same host calculation across callers. The adapter owns BEAM binary
   decoding. The [class and path audit](../rust.md#selection-and-expansion)
   keeps host dependencies out of portable libraries and the target replay.
+  The [orbit capabilities](../rust.md#orbit-queries) separate position
+  from full state in trajectory and Events. Orbit time and axes belong
+  to the provider. OTP retains coverage policy, batch placement and retries.
+  The simulator still owns its separate forcing tape.
 - [Directional wheel limits](../../crates/orbital_attitude_agility/src/lib.rs)
   evaluate prepared body axes for zero-total-momentum slew candidates.
   [Host wheel envelopes](../../crates/orbital_attitude_envelope/src/lib.rs)
