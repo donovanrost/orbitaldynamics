@@ -36,7 +36,24 @@ defmodule Orbital.MissionAnalysis.Resource.Model do
   Insertions and models without a preference default to paths first.
   """
   @callback screen_order(term(), map()) :: :first_booking | :append | :after_paths
-  @optional_callbacks search_boundaries: 2, replay_deterministic?: 1, screen_order: 2
+
+  @doc """
+  Optionally prepare a prefix of pure step functions for one segment and its
+  ordered boundary times, within the remaining evaluation budget. Return []
+  to decline. Each function receives the actual state, input and duration
+  at consumption and returns the step result.
+  Do not call providers, charge work or publish state. Any suffix may be
+  discarded if an earlier input, budget or step fails.
+  """
+  @callback precompute(term(), map(), map(), [number()], non_neg_integer()) ::
+              [
+                (map(), map(), number() ->
+                   {:ok, map(), Orbital.MissionAnalysis.Path.Result.t()} | {:error, term()})
+              ]
+  @optional_callbacks precompute: 5,
+                      search_boundaries: 2,
+                      replay_deterministic?: 1,
+                      screen_order: 2
 
   def screen_order(module, session, modes) do
     if function_exported?(module, :screen_order, 2),

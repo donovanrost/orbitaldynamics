@@ -10,6 +10,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     Model,
     NativeGrid,
     Policy,
+    Precompute,
     Strategy,
     TerminalBound,
     ThermalNetwork,
@@ -1430,7 +1431,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
     reuse_recorder = model.strategy.steady
 
-    advance = fn {segment, a, b}, {acc, cache} ->
+    advance = fn {segment, a, b}, {acc, cache}, prepared ->
       midpoint = a + (b - a) / 2
 
       cond do
@@ -1499,7 +1500,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
                     {next, result, cache}
 
                   _ ->
-                    call(model, acc.state, input, b - a, cache)
+                    call(model, acc.state, input, b - a, cache, prepared)
                 end
 
               status = Result.status(result)
@@ -1613,12 +1614,15 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
     reduce = fn rows, pair ->
       if batch_recorder,
-        do: RecorderTimeline.reduce(rows, model.session, pair, advance),
-        else: Enum.reduce_while(rows, pair, advance)
+        do: RecorderTimeline.reduce(rows, model.session, pair, &advance.(&1, &2, nil)),
+        else: Precompute.reduce(rows, pair, model, advance)
     end
 
     fold = fn segment, boundaries, first, pair ->
-      pair = if first, do: Enum.reduce_while([{segment, start, start}], pair, advance), else: pair
+      pair =
+        if first,
+          do: Precompute.reduce([{segment, start, start}], pair, model, advance),
+          else: pair
 
       scalar = fn request, pair ->
         intervals = segment_intervals(segment, boundaries, step)
@@ -1638,7 +1642,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
           |> Stream.drop(skip)
           |> Enum.reduce_while(pair, fn {_, a, _} = interval, {acc, ctx} ->
             acc = if a == acc.last, do: %{acc | last: a}, else: acc
-            advance.(interval, {acc, ctx})
+            advance.(interval, {acc, ctx}, nil)
           end)
         end
       end
@@ -1670,13 +1674,13 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
           {segment, _, _} = Enum.at(intervals, 0)
 
           if batch_recorder do
-            case advance.({segment, start, start}, {initial, cache}) do
+            case advance.({segment, start, start}, {initial, cache}, nil) do
               {:halt, pair} -> pair
               {:cont, pair} -> reduce.(intervals, pair)
             end
           else
             evaluations = Stream.concat([{segment, start, start}], intervals)
-            Enum.reduce_while(evaluations, {initial, cache}, advance)
+            Precompute.reduce(evaluations, {initial, cache}, model, advance)
           end
       end
     end
@@ -1839,7 +1843,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
     end
   end
 
-  defp call(model, state, input, dt, cache) do
+  defp call(model, state, input, dt, cache, prepared \\ nil) do
     cache = charge(cache)
 
     cache =
@@ -1848,7 +1852,14 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
         else: cache
 
     if model.module == ThermalNetwork do
-      Budget.count_stage(if(dt == 0, do: "thermal_initial", else: "thermal_scalar"))
+      Budget.count_stage(
+        cond do
+          dt == 0 -> "thermal_initial"
+          prepared != nil -> "thermal_batch_rows"
+          true -> "thermal_scalar"
+        end
+      )
+
       if is_map_key(model.session, :drives), do: Budget.count_stage("thermal_linked_scalar")
 
       if dt > 0 and is_map_key(state, "soc") and
@@ -1856,7 +1867,12 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
          do: Budget.count_stage("circuit_thermal_scalar_below_reserve")
     end
 
-    case model.module.step(state, input, dt, model.session) do
+    result =
+      if prepared,
+        do: prepared.(state, input, dt),
+        else: model.module.step(state, input, dt, model.session)
+
+    case result do
       {:ok, next, %Result{} = result} ->
         {native_state!(next), Result.validate!(result), cache}
 

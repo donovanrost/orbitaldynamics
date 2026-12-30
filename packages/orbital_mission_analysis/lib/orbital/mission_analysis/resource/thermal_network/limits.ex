@@ -85,9 +85,20 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Limits do
 
             detail =
               cond do
-                margin >= 0 -> old
-                is_map(pieces) -> %{old | "outside_s" => Map.fetch!(pieces, key)}
-                true -> outside(pieces, start, sign, value, old)
+                margin >= 0 ->
+                  old
+
+                is_map(pieces) ->
+                  case Map.fetch!(pieces, key) do
+                    {duration, first} ->
+                      %{old | "outside_s" => duration, "first_crossing_s" => first}
+
+                    duration ->
+                      %{old | "outside_s" => duration}
+                  end
+
+                true ->
+                  outside(pieces, start, sign, value, old)
               end
 
             detail =

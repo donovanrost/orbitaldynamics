@@ -1,3 +1,35 @@
+defmodule Mix.Tasks.Compile.ThermalRust do
+  use Mix.Task.Compiler
+
+  @impl true
+  def run(_) do
+    target = cargo_target()
+    library = Path.join(Mix.Project.app_path(), "priv/thermal_v1.so")
+    helper = Path.expand("../../tools/build_rust_nif", __DIR__)
+    args = ["native/thermal/Cargo.toml", target, "orbital_thermal", library]
+
+    case System.cmd(helper, args, stderr_to_stdout: true) do
+      {out, 0} ->
+        if String.ends_with?(out, "unchanged\n"), do: {:noop, []}, else: {:ok, []}
+
+      {output, _} ->
+        Mix.raise("Thermal Rust build failed\n#{output}")
+    end
+  end
+
+  @impl true
+  def clean do
+    File.rm_rf!(cargo_target())
+    :ok
+  end
+
+  defp cargo_target do
+    build = Mix.Project.build_path()
+    root = if System.get_env("MIX_BUILD_PATH"), do: build, else: Path.dirname(build)
+    Path.join([root, "cargo", "thermal"])
+  end
+end
+
 defmodule Mix.Tasks.Compile.TimelineRust do
   use Mix.Task.Compiler
 
@@ -71,7 +103,7 @@ defmodule OrbitalMissionAnalysis.MixProject do
       version: "0.1.0",
       elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
-      compilers: [:timeline_rust, :solar_rust | Mix.compilers()],
+      compilers: [:timeline_rust, :solar_rust, :thermal_rust | Mix.compilers()],
       aliases: [
         precommit: ["cmd ../../tools/gate orbital_mission_analysis"]
       ],

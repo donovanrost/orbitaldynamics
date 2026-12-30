@@ -9,7 +9,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
   alias Orbital.MissionAnalysis.Resource.Generation.SolarArray
   alias Orbital.MissionAnalysis.Path.{Result, CheckResult}
   alias Orbital.Foundation.Vector3, as: V
-  alias __MODULE__.{Config, Limits, Solver}
+  alias __MODULE__.{Batch, Config, Limits, Solver}
 
   def screen_order(_session, _modes), do: :first_booking
 
@@ -237,6 +237,39 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
     }
   end
 
+  @doc false
+  def precompute(s, state, segment, times, remaining) do
+    {rows, bounds} = Batch.prepare(s, state, segment, times, remaining)
+
+    for row <- rows do
+      fn state, input, dt -> consume(s, state, input, dt, bounds, row) end
+    end
+  end
+
+  defp consume(
+         s,
+         state,
+         input,
+         dt,
+         bounds,
+         {next, flags, load, retries, accepted, {stored, heat, loss, residual}, evidence}
+       ) do
+    assessed = Batch.assess(evidence, bounds, state, input.interval_start_s)
+    latches = Map.new(Enum.zip(Enum.map(s.heaters, & &1.id), flags))
+
+    finish(
+      s,
+      state,
+      input,
+      dt,
+      {next, latches, load, retries, assessed},
+      {accepted, stored, heat, loss, residual},
+      {%{}, nil, nil}
+    )
+  rescue
+    ArithmeticError -> unknown(state)
+  end
+
   def step(state, input, dt, s) do
     {_, result} =
       if dt == 0 do
@@ -281,45 +314,16 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
 
       heat = Enum.sum_by(nodes, &elem(&1, 1)) * dt
 
-      updated =
-        %{
-          state
-          | "temperature_k" => Map.new(Enum.zip(s.ids, next)),
-            "heaters" => latches,
-            "thermal_history" => history,
-            "heater_energy_j" => state["heater_energy_j"] + load * dt,
-            "solver_retries" => state["solver_retries"] + retries
-        }
-        |> Map.put("limiting_node", limiting)
-
-      updated =
-        if evidence["arrays"],
-          do: Map.put(updated, "linked_arrays", evidence["arrays"]),
-          else: updated
-
-      metrics =
-        Map.merge(Map.delete(evidence, "arrays"), %{
-          "heater_load_w" => load,
-          "stored_heat_change_j" => stored,
-          "integrated_heat_input_j" => heat,
-          "integrated_rejected_heat_j" => loss,
-          "energy_residual_j" => heat - loss - stored,
-          "solver_retries" => retries,
-          "accepted_steps" => length(steps)
-        })
-
-      if load > 0 and evidence["visible_fraction"] == 0,
-        do: Budget.count_stage("thermal_eclipse_heating")
-
-      case electric do
-        nil ->
-          {dense, electrical(s, updated, input, dt, load, checks, metrics, sample)}
-
-        {battery, result} ->
-          {dense,
-           {:ok, Map.merge(updated, battery),
-            Result.build(checks ++ result.checks, Map.put(metrics, "battery", result.metrics))}}
-      end
+      {dense,
+       finish(
+         s,
+         state,
+         input,
+         dt,
+         {next, latches, load, retries, {checks, history, limiting}},
+         {length(steps), stored, heat, loss, heat - loss - stored},
+         {evidence, sample, electric}
+       )}
     else
       _ -> {false, unknown(state)}
     end
@@ -327,6 +331,55 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
     ArithmeticError -> {false, unknown(state)}
   catch
     :invalid_thermal_geometry -> {false, unknown(state)}
+  end
+
+  defp finish(
+         s,
+         state,
+         input,
+         dt,
+         {next, latches, load, retries, {checks, history, limiting}},
+         {accepted, stored, heat, loss, residual},
+         {evidence, sample, electric}
+       ) do
+    updated =
+      %{
+        state
+        | "temperature_k" => Map.new(Enum.zip(s.ids, next)),
+          "heaters" => latches,
+          "thermal_history" => history,
+          "heater_energy_j" => state["heater_energy_j"] + load * dt,
+          "solver_retries" => state["solver_retries"] + retries
+      }
+      |> Map.put("limiting_node", limiting)
+
+    updated =
+      if evidence["arrays"],
+        do: Map.put(updated, "linked_arrays", evidence["arrays"]),
+        else: updated
+
+    metrics =
+      Map.merge(Map.delete(evidence, "arrays"), %{
+        "heater_load_w" => load,
+        "stored_heat_change_j" => stored,
+        "integrated_heat_input_j" => heat,
+        "integrated_rejected_heat_j" => loss,
+        "energy_residual_j" => residual,
+        "solver_retries" => retries,
+        "accepted_steps" => accepted
+      })
+
+    if load > 0 and evidence["visible_fraction"] == 0,
+      do: Budget.count_stage("thermal_eclipse_heating")
+
+    case electric do
+      nil ->
+        electrical(s, updated, input, dt, load, checks, metrics, sample)
+
+      {battery, result} ->
+        {:ok, Map.merge(updated, battery),
+         Result.build(checks ++ result.checks, Map.put(metrics, "battery", result.metrics))}
+    end
   end
 
   defp unknown(state),
