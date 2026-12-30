@@ -247,7 +247,10 @@ provider and rigid-body searches retain ordered callback and torque checks
 in Elixir. The planner splices the selected legs into its wait layout.
 
 The [standalone example](../../examples/attitude_slew_consumer/README.md)
-shows the supported vehicle, mount and epoch conventions. See the
+uses one borrowed wheel array and fixed allocation for planning, control
+and ideal simulation. Supply flat motors, ordered initial axial momenta and
+rest endpoints for array planning. Preserve null bias even at zero total
+momentum. Ground policy and minimax preparation stay in Elixir. See the
 [verification and rollback notes](../../docs/rust.md#fixed-axis-slews).
 
 ### Detours around angular exclusions

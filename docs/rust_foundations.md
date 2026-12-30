@@ -251,7 +251,7 @@ and [independent LDLᵀ whitening](../crates/orbital_attitude_control/tests/clos
 Whitening checks error consistency under the study assumptions. It cannot
 establish sensor performance.
 
-Even the similar 3×3 adjugates have different jobs. [Allocation](../crates/orbital_attitude_control/src/config.rs)
+Even the similar 3×3 adjugates have different jobs. [Allocation](../crates/orbital_attitude_vehicle/src/lib.rs)
 conditions a wheel Gram matrix while [simulation](../crates/orbital_attitude_simulation/src/plan.rs)
 checks a finite inverse inertia. The [host harness](../packages/orbital_bench/native/observation/src/tape.rs)
 implements both square-root traits with the same host operation. That

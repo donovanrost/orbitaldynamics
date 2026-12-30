@@ -278,15 +278,11 @@ value to a controller.
 
 ## One vehicle description, separate policies and state
 
-**Today**
-Slew's `vehicle.rs` assumes a body triad. Control's `config.rs` combines
-allocation and wheel data. Prepared search already supports arrays.
-
-**Proposed**
-Add portable `orbital_attitude_vehicle` → rotation. Add control,
-agility, envelope, slew and simulation → vehicle, retaining existing edges. All five
-are attitude-owned. Keep control → wheel plant dev-only. Keep host preparation out
-of portable code.
+**Implemented** The [portable vehicle](../crates/orbital_attitude_vehicle/src/lib.rs)
+depends only on rotation. Control, agility, envelope, slew and simulation borrow
+the same hardware and prepare their own representations. Control uses the separate
+four-rotor plant only in tests. The [external example](../examples/attitude_slew_consumer/README.md)
+plans, tracks and simulates a pyramid.
 
 ```rust
 struct Vehicle<'a> { inertia_kg_m2: [[f64; 3]; 3], wheels: &'a [Wheel<'a>] }
@@ -317,22 +313,34 @@ hardware and supplied inertial H. Keep `plan` and `direct` signatures. For the a
 require a well-conditioned fixed pseudoinverse validated as in control, flat motors,
 at least three wheels, zero endpoint rates, no disturbance and one row per wheel.
 Reuse the same validated allocation in control and slew.
-Reject unsupported curves or allocation. Add agility `prepare_into(vehicle,
+Reject unsupported curves or allocation. Use agility `prepare_into(vehicle,
 allocation, policy, buffers) -> Result<Prepared, Error>` for allocation rows
-transformed by inertia. Add envelope `Tables::prepare(vehicle, allocation, policy)
+transformed by inertia. Use envelope `Tables::prepare(vehicle, allocation, policy)
 -> Result<Tables, Failure>` for projections, motor links and margins. Keep existing
 prepared fan and minimax APIs. No target inherits a host size limit.
 
 For axes A (3×n), right inverse B and initial vector h₀, derive inertial H = R₀ A h₀
-and constant null bias b = h₀ + B(0 − A h₀) in ground reduction order. Check
-reconstruction and capacity (retain triad rejection above limit + 10⁻¹² N m s). At
-each rest endpoint check h = B Rᵀ H + b against usable capacities. Bind this same
-policy through direct and every detour leg.
+once at departure. Sum in wheel order from positive zero. For redundant arrays use
+b = h₀ + B(0 − A h₀) and h = b + B(Rᵀ H − 0). Three independent axes give a
+unique solution with b = 0 and h = B Rᵀ H. At zero H return b directly.
+Use the same allocation, H and bias through direct and every detour leg.
 
-At zero H require |bᵢ| < usable Lᵢ. With d = 180/π use d(Lᵢ+bᵢ), d(Lᵢ−bᵢ)
+Check raw initial capacities and require |bᵢ| < usable Lᵢ for **every** H.
+Both rest endpoints allow 10⁻¹² N m s above Lᵢ. Reject a nonfinite result or an
+initial reconstruction error greater than
+64 ε (|h₀ᵢ| + |bᵢ| + ‖Bᵢ‖ ‖A h₀‖), with ε = 2⁻⁵². This allows rounding in the
+two rotations and projections, scaled by the row norm near the rank cutoff.
+A three-row inverse within control's row tolerance can still fail to reproduce
+the supplied state.
+
+At zero H use directional sizing. With d = 180/π use d(Lᵢ+bᵢ), d(Lᵢ−bᵢ)
 and (d × rating) × (1 − torque headroom) as in ground agility. Refuse saturation even when H vanishes. Otherwise use untransformed B rows,
 bias, norms and links in stored sizing. Own host tables and labels before borrowing
-short-lived motor views. Preserve lexical ties and wheel indices. Refuse infeasible
+one motor view per plan. Sort rows lexicographically by binary64 total order
+(−0 before +0). Identical rows share the lowest usable torque, then the lowest
+wheel index. Each wheel retains its own margin. Preserve lexical label ties.
+This matches small maps on OTP 29. Larger hash maps can traverse tied constraints
+in a different order. Rust always uses the stated sort. Refuse infeasible
 or unsupported cases. Return ordered n-element initial and final momenta. Preserve
 the exact body-triad path with supplied inertial H, zero null bias and direct
 component arithmetic including signed zeros.
@@ -340,7 +348,7 @@ component arithmetic including signed zeros.
 ## Dependency edges
 
 Use the short crate names below with the prefixes in [members](../crates/members).
-Each proposed edge adds to the current set. All other workspace edges stay in place.
+The table records the design baseline and additions, including the implemented vehicle edges. All other workspace edges stay in place.
 
 | Caller | Class · Mix owner | Current dependencies | Add |
 | --- | --- | --- | --- |

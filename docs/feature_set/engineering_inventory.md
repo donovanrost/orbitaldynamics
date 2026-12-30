@@ -144,13 +144,13 @@ sub-ULP overflow and [required delivery during a contact](../../packages/orbital
 The existing portable controller and host simulator cover tracking and
 propagation. The [host slew planner](../../crates/orbital_attitude_slew/src/lib.rs)
 constructs timed transitions and checks fixed cones. The [external example](../../examples/attitude_slew_consumer/README.md)
-starts with a mounted look direction and an orthogonal wheel triad and feeds
-a moving reference to control. Slew converts its typed degree sample into the
-portable rotation library's radian reference. This changes an existing Rust
-interface. Elixir still prepares and packs ground profiles.
-General wheel preparation, including skewed arrays and pseudoinverse and
-minimax allocation, remains in the attitude package alongside disturbance
-integration and path-dependent momentum.
+checks a mounted triad and uses one [borrowed vehicle](../../crates/orbital_attitude_vehicle/src/lib.rs)
+and fixed allocation for a pyramid detour, a moving control reference and
+ideal simulation. Rust validates supplied rows and prepares directional
+limits or stored envelopes for flat motors at rest endpoints. This extends
+the standalone Rust interface. Elixir still constructs ground allocations,
+including minimax fans, packs profiles and handles disturbance integration
+and path-dependent momentum.
 
 | Current computation | Rust destination | Elixir/OTP boundary and checks |
 | --- | --- | --- |

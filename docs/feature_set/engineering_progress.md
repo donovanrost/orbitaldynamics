@@ -39,7 +39,7 @@ also covers test harnesses, shared decoders and optional builds.
 
 | Component | Cargo library | Ground reuse | Remaining calculation or retained responsibility |
 | --- | --- | --- | --- |
-| [Motion](../../packages/orbital_attitude/lib/orbital/attitude/motion.ex) | [attitude_slew](../../crates/orbital_attitude_slew/src/lib.rs) | Fixed-axis phases | Elixir endpoint preparation, waits and saved motion |
+| [Motion](../../packages/orbital_attitude/lib/orbital/attitude/motion.ex) | [attitude_slew](../../crates/orbital_attitude_slew/src/lib.rs) | Fixed-axis phases and standalone array sizing with supplied rows | Elixir ground endpoint preparation, waits and saved motion |
 | [Wheel allocation and agility](../../packages/orbital_attitude/lib/orbital/attitude/motion) | [attitude_agility](../../crates/orbital_attitude_agility/src/lib.rs) | Prepared directional limits | Elixir array preparation and dependent phases |
 | [Stored momentum and disturbance](../../packages/orbital_attitude/lib/orbital/attitude/motion/envelope.ex) | [attitude_envelope](../../crates/orbital_attitude_envelope/src/lib.rs) | Fixed-axis feasibility | Elixir rotations, momentum updates and boundary checks |
 | [Keep-out](../../packages/orbital_attitude/lib/orbital/attitude/motion/keep_out) | [attitude_slew](../../crates/orbital_attitude_slew/src/lib.rs) | Static clearance and bounded detours | Elixir moving providers and vetoes |

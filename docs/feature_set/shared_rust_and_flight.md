@@ -163,7 +163,10 @@ and keep the packed reader until existing histories expire.
   Elixir keeps fan preparation, endpoint binding, layout policy, moving
   providers, torque vetoes, momentum integration and evidence assembly.
   The [standalone caller](../../examples/attitude_slew_consumer/src/main.rs)
-  passes `Transition::reference_at` straight to the portable tracking tick.
+  uses one [vehicle](../../crates/orbital_attitude_vehicle/src/lib.rs) and fixed allocation
+  for a pyramid detour, control and ideal simulation. Hardware excludes policy,
+  gains, initial state and storage limits. The caller passes
+  `Transition::reference_at` straight to the portable tracking tick.
   Rotation owns the radian reference so control remains independent of host
   planning. The tick still validates raw replay rows at consumption. Ground
   guidance packing, distributed execution and checkpoint rules are unchanged.

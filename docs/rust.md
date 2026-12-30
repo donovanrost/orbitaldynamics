@@ -249,7 +249,7 @@ to evaluate three collection opportunities and five input cases. The [contention
 uses both contention and capacity. The [candidate ranking example](../examples/candidate_ranking_consumer/src/main.rs)
 needs only `orbital_optimization_ranking`. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
 uses only the contact capacity library. The [agility example](../examples/attitude_agility_consumer/src/main.rs)
-resolves agility and rotation. The [wheel envelope example](../examples/attitude_envelope_consumer/src/main.rs) adds the host envelope library. The [slew example](../examples/attitude_slew_consumer/README.md) adds the fixed-axis planner and portable controller. The FIFO example resolves the ledger and its portable recorder.
+resolves agility, vehicle and rotation. The [wheel envelope example](../examples/attitude_envelope_consumer/src/main.rs) adds the host envelope library. The [slew example](../examples/attitude_slew_consumer/README.md) adds the fixed-axis planner, portable controller and host simulation with its orbit dependencies. The FIFO example resolves the ledger and its portable recorder.
 The SGP4 example resolves only the model. The controller
 example resolves only the controller. The host
 example resolves only its three astronomy libraries. The gravity example
@@ -278,7 +278,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | mission_analysis | [orbital_mission_analysis_timeline](../crates/orbital_mission_analysis_timeline/src/lib.rs) | Host | 1.91 | default | data_storage_recorder |
 | estimation | [orbital_estimation_navigation](../crates/orbital_estimation_navigation/src/lib.rs) | Portable | 1.91 | default | foundation/estimate_tag |
 | attitude | [orbital_attitude_vehicle](../crates/orbital_attitude_vehicle/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
-| attitude | [orbital_attitude_agility](../crates/orbital_attitude_agility/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
+| attitude | [orbital_attitude_agility](../crates/orbital_attitude_agility/src/lib.rs) | Portable | 1.91 | default | vehicle, foundation/rotation |
 | attitude | [orbital_attitude_wheel_plant](../crates/orbital_attitude_wheel_plant/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
 | attitude | [orbital_attitude_control](../crates/orbital_attitude_control/src/lib.rs) | Portable | 1.91 | default | vehicle, wheel_plant (dev), foundation/rotation |
 | astro | [orbital_orientation](../crates/orbital_orientation/src/lib.rs) | Host | 1.86 | default | — |
@@ -288,7 +288,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_astro_ephemeris](../crates/orbital_astro_ephemeris/src/lib.rs) | Host | 1.91 | default | trajectory |
 | astro | [orbital_astro_surface_forces](../crates/orbital_astro_surface_forces/src/lib.rs) | Host | 1.91 | default | trajectory |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
-| attitude | [orbital_attitude_envelope](../crates/orbital_attitude_envelope/src/lib.rs) | Host | 1.91 | default | agility, foundation/rotation |
+| attitude | [orbital_attitude_envelope](../crates/orbital_attitude_envelope/src/lib.rs) | Host | 1.91 | default | vehicle, agility, foundation/rotation |
 | attitude | [orbital_attitude_slew](../crates/orbital_attitude_slew/src/lib.rs) | Host | 1.91 | default | vehicle, agility, envelope, foundation/rotation, control (dev) |
 | attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | vehicle, control, astro/trajectory, foundation/rotation |
 | link | [orbital_link_pass](../crates/orbital_link_pass/src/lib.rs) | Host | 1.91 | default | foundation/rotation |
@@ -1209,6 +1209,15 @@ normalization, exact half-turn sign and the ground clock's operation order.
 For planning use `Transition::at_epoch` and its named degree sample. For
 tracking pass `Transition::reference_at` directly to `Demand::Track`. The
 slew crate depends on control only in tests. Both use portable rotation.
+The [vehicle contract](rust_interface_proposal.md#one-vehicle-description-separate-policies-and-state)
+separates ordered hardware from allocation. Use `WheelPlan::BodyTriad` for
++X, +Y, +Z with supplied inertial momentum. Use `WheelPlan::Array` with
+initial axial momenta and validated fixed rows for three or more wheels.
+Both require flat motors and rest endpoints. Agility's `prepare_into`
+uses caller buffers. Stored sizing owns envelope tables and borrows motor
+labels once per plan. Compare the [ground detours](../crates/orbital_attitude_slew/tests/arrays.rs)
+with `cargo test --locked --offline -p orbital_attitude_slew --test arrays`.
+
 Static checks evaluate the endpoints and both stationary angles of
 A + B cos θ + C sin θ. Direct arcs admit zero margin. Candidates require
 at least 1e-8 degrees. A violation within 1e-10 degrees is unresolved.
