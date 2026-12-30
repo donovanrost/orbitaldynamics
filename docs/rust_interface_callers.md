@@ -1,0 +1,109 @@
+# Rust interface proposal · caller map
+
+Part of the [proposed contract](rust_interface_proposal.md). Each row maps today's
+entry point to the proposed one or identifies a check that stays independent.
+Paths are relative to the repository root. Expand braces as alternatives.
+`C/x` means `crates/orbital_x`, `N/p/x` means `packages/orbital_p/native/x`,
+`E/x` means `examples/x_consumer/src/main.rs`. Within each group, module names
+are relative to its `src/` and end in `.rs` unless a different path is shown.
+
+## References and vehicle data
+
+| Location | Current use → migration |
+| --- | --- |
+| C/attitude_slew · motion, tests/motion.rs | Tuple lookup, pointing and derivative assertions → named degree sample. Exercise the radian reference at joins. |
+| C/attitude_slew · lib, vehicle, search, tests/motion.rs | Triad construction, direct and detour sizing, fixed endpoint momenta → prepare the shared array once and return ordered per-wheel values. Keep prepared search variants and independent clearance checks. |
+| C/attitude_control · lib, evaluate, config | Local reference, row conversion and wheel spec → rotation reference and shared hardware view. Keep tracking math and validation order. |
+| C/attitude_control · tests/{allocation,contract,contract/{config,evaluation,fixtures},replay,support/mod}.rs | Constructors, field mutations and row reads → new fields, views and explicit row decoder. Keep invalid inputs and allocation assertions. |
+| C/attitude_control · tests/closed_loop.rs and tests/closed_loop/{reader,policy,replay,estimator/monitor,sim/{mod,bench,score,study,plant,determination/{checks,faults,timing,trials},capacity/{mod,metrics,timing}}}.rs | Message values, wheel setup and scoring → migrate typed fields and imports, retain sample order, independent plant, faults and scoring. |
+| N/attitude/control_target · build.rs at root, main, stress, runtime, words | Generated cases, replay decoder, rejection probes → update generated literals and target imports together. Update both build and normal dependencies. Retain configuration forwarding, word encoding, over-limit cases and target bounds. |
+| E/attitude_control, E/attitude_slew | Direct spec and triad → shared hardware, add planner-to-tick case. Preserve pointing checks. |
+| C/attitude_agility · lib, envelope, tests/{limits,envelope}.rs · C/attitude_envelope · lib, optimum · E/attitude_{agility,envelope} | Prepared limits and projections → retain low-level batches and test new vehicle preparation against them. |
+| N/attitude/dynamics · agility, envelope, slew | Prepared fans, stored models, phase rows → retain batch constructors, emit and search independently of high-level plan, and degree output. No reconstruction of hardware from reduced rows. |
+| examples/mission_planning/src/{input,lib,radio}.rs and tests/mission.rs | Input → shared vehicle in lib. Radio and assertions use named degree samples. Radio's mount triad belongs to link geometry. |
+
+### Observation harness
+
+All paths below are under `packages/orbital_bench/native/observation`.
+Change imports and field access only where needed. Leave recorded words,
+independent derivatives, plant dynamics and experiment holds intact.
+
+| Location | Current use → migration |
+| --- | --- |
+| lib, tape, record, tracking, candidate | Control alias, wheel constants, tick reference, tape codec and fixed-demand checks → shared views and explicit radian fields. Forward the same typed demand. |
+| guidance, moving, axes_oracle, nadir, nadir/{score,envelope}, nadir/envelope/{diagnostics,forces,moving_field}, nadir/envelope/moving_field/{disturbed,disturbed/check} | Generated references, comparisons and oracle inputs → shared value, retain local computations. |
+| tests/{guidance,guidance/{fixture,navigation,oracle,policy},nadir_cost,observation_cost}.rs | Fixtures and comparisons → migrate reference access, retain independent expected values and cost probes. |
+
+The other control consumers in `src/{crosscheck,experiment,experiment/score,experiment/verified/camera,study,study/detection}.rs`
+use estimator, observation or plant data. Keep their independent checks.
+
+## Host simulation
+
+| Location | Current use → migration |
+| --- | --- |
+| C/attitude_simulation · lib, plan, forces | Model flags, wheels, run mode and orbit rows → shared vehicle, prepared torque model and controller selection. Keep stage forcing local. Move packed rows to the dynamics adapter. |
+| Same crate · simulation, control, step, math | Propagation, output and portable tick → static stage and diagnostic calls, isolated ideal observations and measured inputs. Keep integration and rotation kernels. |
+| Same crate · tests/{acquisition,allocation,physics,replay}.rs | Model literals and prepared runs → built-ins with explicit constants and shared wheel views. Preserve included control support, analytic checks, replay and allocation limits. |
+| N/attitude/dynamics · lib · E/attitude_simulation | Wheel view, reference rows, mode and force flags → shared input and explicit built-ins. Keep coarse dirty call, error mapping and history shape. Extend the example beyond its idle fourth wheel. |
+
+## Orbit and access
+
+| Location | Current use → migration |
+| --- | --- |
+| C/trajectory · timeline (including tests), contacts, reference_arc, lib | Source position → position capability. Keep Sun and orientation separate. Endpoint probes rely on upstream continuous coverage, unavailable for arbitrary sources. Six-column knots → relative full-state view. Keep row and invalid-stencil tests. |
+| N/astro/trajectory_nif · lib · N/mission_analysis/platform · lib · N/reflector/illumination · search (including tests) | Decode handle and consume packed state → build typed source and pack ground report in adapter code at the separate layout migration. Neither packed caller needs velocity. Full Source state is a new capability. Keep byte order, cache keys and error mapping. |
+| N/mission_analysis/platform · arrays, lib, thermal, circuit/bus, electrical/shadow/search, hold | Position plus Sun → position query plus environment. Retain hold's direct reconstruction on supplied rows. |
+| N/reflector/illumination · interval/screen, sizing · N/coverage/coverage · lib, geometry | Screen retains adjacent-anchor access. Sizing asks for position, coverage for position and velocity → bind member phase and origin once. Retain last-query preflight before unwrap, independent frame cadence and sizing bad-argument mapping. |
+| C/events_access · lib, ground, sampled, tests/geometry.rs | Arc → borrowed anchors plus orientation. Migrate look and cached grid separately from segment refinement. Keep both search families in parity tests. |
+| N/events/access · lib · E/access_windows | Ground and sampled NIFs and standalone grid → bind orientation and anchors once per batch. Extend standalone case to direct SGP4 queries. |
+| examples/mission_planning/src/{orbit,lib,radio}.rs and tests/mission.rs | Construct Arc and borrow it for grid, look and RF → bind synthetic clock and rotation explicitly. Retain ordered mission and visibility checks. |
+| C/sgp4_model · lib, vallado, tests/verification.rs · N/sgp4/sgp4 · lib · E/sgp4 | Keep TEME propagation, catalog adapter and verification independent of new wrapper. Compare both time paths. |
+| C/orientation · lib, time · C/j2 · lib · E/astro | Keep table resolution, position shortcut and ERFA checks. Test frame conversion against independent states. |
+| C/mission_analysis_solar · lib, electrical · N/mission_analysis/platform · motion, wheels, electrical/shadow | Geometry or vector helpers only → no ephemeris conversion. |
+
+## Ground checks and build inputs
+
+Paths below retain their current public behavior. Recheck on each migration base.
+
+| Location | Current use → migration |
+| --- | --- |
+| `packages/orbital_astro/lib/orbital/astro/trajectory.ex` and `packages/orbital_coverage/lib/orbital/coverage/source.ex` | Keep UTC and frame provenance. A shell's UTC-zero calibration cannot date the observation frame table. |
+| `packages/orbital_events/lib/orbital/events/access.ex`, `packages/orbital_events/test/access_{parity,reference,workers}_test.exs` | Preserve packed admission, scalar retry, independent event evidence and worker parity. |
+| `packages/orbital_sgp4/test/api_test.exs`, `packages/orbital_astro/lib/orbital/astro/frame_transform/{tree,prepared}.ex` | Retain ground composition and independent PyERFA values. |
+| `packages/orbital_attitude/lib/orbital/attitude/{dynamics/inputs,motion/agility,motion/allocation}.ex`, `packages/orbital_attitude/test/dynamics_test.exs`, `packages/orbital_dynamics/test/mission_replay_test.exs` | Keep units, preparation order and ground histories as checks. C/attitude_wheel_plant · plant remains an independent four-wheel integrator. |
+| `crates/members`, `tools/check_rust_consumers`, `tools/orbital_workspace_tools/lib/orbital/workspace/test_plan.ex` | Register new members, external inputs, selection tests, locks and normal, build and dev edges. Update synthesized example dependencies including the simulation override. No reverse test edges. |
+
+## Verification across callers
+
+For access exercise unequal split and projected widths, both sides of ±8 s, negative
+epochs, ±1 ns at large epochs, repeated and reversed deep-space queries, near-Earth
+passes, off-grid failures, nonzero poles and LOD, and zero input velocity. Check
+both ITRF and GCRF against the nine
+[frame rows](../packages/orbital_sgp4/test/fixtures/frames.json). Those rows cannot supply
+continuous coverage. Budget one propagation and dated transform per uncached trial.
+
+Replay identical packets against changed hidden truth and require identical requests
+before limiting. Test acquisition, nonzero commands, saturation, curve clips,
+reversal and recovery. Require all four skew wheels active, correct binding,
+reaction, tracking and conservation.
+
+Freeze inputs, hashes, continuous bits and absolute allocation counts first.
+In simulation `tests/replay.rs`, the exact flag adds solver counts to tolerance checks.
+Equal short and long counts in `tests/allocation.rs` alone cannot catch a constant
+increase. Require same-build bits and exact discrete results, error order and
+artifacts. Preserve independent test and bench dynamics as oracles. Only
+orchestration and tape plumbing are candidates for reuse after comparison. Run
+offline external consumers, affected adapters, local and two-worker batches
+including retry, affected tests and gate. Register paths, dependency kinds and
+inputs in the Cargo audit and TestPlan. Keep portable libraries allocation-free and
+`no_std` with Thumb, stack and storage checks. Compare paired release costs under
+the [rotation gates](rust_math_conventions.md#migration-gates-and-rollback) and
+[simulation budgets](../packages/orbital_attitude/docs/dynamics_baseline.md).
+
+Repeat the 51-case ground corpus, acquisition digests, passive, disturbed,
+diagnostic and measured runs, short and day-long multi-site searches. Separate
+setup, propagation, trial rotation, full-state rates and encoding. Use the
+[paired verdict](../packages/orbital_attitude/docs/dynamics_baseline.md#candidate-verdict)
+including noise limits. Earlier exceptions do not transfer. Retain the first
+divergence. Revert a failed boundary with adapters, registrations, examples and
+locks. Resume only compatible checkpoints.

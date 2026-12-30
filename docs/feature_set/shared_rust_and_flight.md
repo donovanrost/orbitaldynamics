@@ -254,6 +254,9 @@ review validation, artifact compatibility and checkpoint reuse before rollout.
 
 ## Expansion after review
 
+The [Rust interface proposal](../rust_interface_proposal.md) describes proposed
+work on orbit access and attitude simulation. It does not change this decision.
+
 The [foundation review](../rust_foundations.md) traces the recorded observation and keeps further shared interfaces conditional.
 
 The [dated integration review](shared_rust_gnc_integration_review.md)
