@@ -1,6 +1,6 @@
 //! Monotone pieces of a cubic Hermite interpolant. Keep the arithmetic,
 //! including local times and duration accumulation, in scalar replay order.
-use super::{Halt, Network, Vector, MAX};
+use super::{solver::Controls, *};
 
 struct Cubic {
     a: f64,
@@ -48,7 +48,16 @@ impl Cubic {
     }
 }
 
-pub(super) struct Scan {
+#[derive(Debug)]
+pub struct Scan {
+    pub temperatures: Vector,
+    pub accepted: usize,
+    pub rejected_j: f64,
+    pub retries: usize,
+    pub outside: Vec<[f64; 4]>,
+    /// First new crossing, relative to the start of this interval.
+    pub first: Vec<[Option<f64>; 4]>,
+    pub(crate) missed: [bool; MAX],
     pub low: Vector,
     pub high: Vector,
     pub dense: [bool; MAX],
@@ -57,41 +66,67 @@ pub(super) struct Scan {
 }
 
 impl Scan {
-    pub fn new(t: Vector, net: &Network, reach: f64) -> Self {
+    pub(crate) fn new(
+        t: Vector,
+        net: &Controls,
+        nodes: &[Coefficients],
+        reach: f64,
+        forced: &[bool; MAX],
+    ) -> Self {
         let mut s = Self {
+            temperatures: t,
+            accepted: 0,
+            rejected_j: 0.,
+            retries: 0,
+            outside: net
+                .bounds
+                .iter()
+                .map(|row| std::array::from_fn(|j| row.get(j).map_or(0., |b| b.2)))
+                .collect(),
+            first: vec![[None; 4]; nodes.len()],
+            missed: [false; MAX],
             low: t,
             high: t,
             dense: [false; MAX],
             any: false,
             violated: false,
         };
-        for (i, &(lo, hi)) in net.limits.iter().enumerate() {
-            let band = reach / net.nodes[i].0;
-            s.dense[i] = t[i] - lo <= band || hi - t[i] <= band;
+        for (i, row) in net.bounds.iter().enumerate() {
+            let (lo, hi) = (row[row.len() - 2].1, row[row.len() - 1].1);
+            let band = reach / nodes[i].0;
+            s.dense[i] = forced[i] || t[i] - lo <= band || hi - t[i] <= band;
             s.any |= s.dense[i];
         }
         s
     }
 
-    pub fn endpoints(&mut self, mid: &Vector, y: &Vector, net: &Network) -> Result<(), Halt> {
-        for (i, &(lo, hi)) in net.limits.iter().enumerate() {
+    pub(crate) fn endpoints(
+        &mut self,
+        mid: &Vector,
+        y: &Vector,
+        net: &Controls,
+    ) -> Result<(), Failure> {
+        for (i, row) in net.bounds.iter().enumerate() {
+            let (lo, hi) = (row[row.len() - 2].1, row[row.len() - 1].1);
             self.low[i] = self.low[i].min(mid[i]).min(y[i]);
             self.high[i] = self.high[i].max(mid[i]).max(y[i]);
             if !self.dense[i] && (self.low[i] < lo || self.high[i] > hi) {
-                return Err(Halt::DenseLimit);
+                if net.compact {
+                    return Err(Failure::DenseLimit);
+                }
+                self.missed[i] = true;
             }
         }
         Ok(())
     }
 
-    pub fn piece(
+    pub(crate) fn piece(
         &mut self,
         span: (f64, f64),
         start: (&Vector, &Vector),
         end: (&Vector, &Vector),
-        net: &Network,
-        outside: &mut [[f64; 4]],
-    ) -> Result<(), Halt> {
+        net: &Controls,
+    ) -> Result<(), Failure> {
         let (a, h) = span;
         for (i, bounds) in net.bounds.iter().enumerate() {
             if !self.dense[i] {
@@ -128,15 +163,21 @@ impl Scan {
                     }
                     // Return the first violating edge for complete scalar
                     // evidence. Subsequent durations start at the saved sum.
-                    if !seen || !l {
-                        return Err(Halt::DenseLimit);
+                    if net.compact && (!seen || !l) {
+                        return Err(Failure::DenseLimit);
                     }
                     let stop = if r {
                         time
                     } else {
                         f.crossing(left.0, time, sign, limit)
                     };
-                    outside[i][j] += stop - left.0;
+                    let start = if l {
+                        left.0
+                    } else {
+                        f.crossing(left.0, time, -sign, limit)
+                    };
+                    self.first[i][j].get_or_insert(start);
+                    self.outside[i][j] += stop - start;
                     self.violated = true;
                 }
                 left = (time, value);
@@ -146,6 +187,59 @@ impl Scan {
     }
 }
 
+impl Scan {
+    pub(crate) fn analytic(
+        &mut self,
+        node: Coefficients,
+        dt: f64,
+        net: &Controls,
+    ) -> Result<(), Failure> {
+        let (c, q, k, s, _) = node;
+        let x = self.temperatures[0];
+        let at = |t| evolve(x, q, k, c, s, t);
+        let (y, loss) = at(dt);
+        if !positive(y) || !loss.is_finite() {
+            return Err(Failure::Integration {
+                trials: 1,
+                retries: 0,
+            });
+        }
+        self.temperatures[0] = y;
+        self.accepted = 1;
+        self.rejected_j = loss;
+        let end = self.temperatures;
+        self.endpoints(&end, &end, net)?;
+        for (j, &(sign, v, _, seen)) in net.bounds[0].iter().enumerate() {
+            let left = sign * (x - v) < 0.;
+            let right = sign * (y - v) < 0.;
+            if !left && !right {
+                continue;
+            }
+            if net.compact && (!seen || !left) {
+                return Err(Failure::DenseLimit);
+            }
+            let mut a = 0.;
+            let mut b = dt;
+            if left != right {
+                for _ in 0..48 {
+                    let m = (a + b) / 2.;
+                    let direction = if left { sign } else { -sign };
+                    if direction * (at(m).0 - v) < 0. {
+                        a = m;
+                    } else {
+                        b = m;
+                    }
+                }
+            }
+            let root = (a + b) / 2.;
+            let from = if left { 0. } else { root };
+            self.first[0][j] = Some(from);
+            self.outside[0][j] += if right { dt } else { root } - from;
+            self.violated = true;
+        }
+        Ok(())
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -612,6 +612,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/solar_array_consumer/src/main.rs",
           "examples/energy_consumer/src/main.rs",
           "examples/data_storage_consumer/src/main.rs",
+          "examples/thermal_network_consumer/src/main.rs",
           "examples/timeline_consumer/src/main.rs",
           "examples/sgp4_consumer/src/main.rs",
           "examples/gravity_consumer/src/main.rs",
@@ -639,6 +640,15 @@ defmodule Orbital.Workspace.CargoTest do
 
     select = fn source ->
       TestPlan.select(root, projects, source).entries |> Enum.map(& &1.name)
+    end
+
+    for file <- [
+          "crates/orbital_mission_analysis_thermal/src/lib.rs",
+          "packages/orbital_mission_analysis/test/fixtures/thermal_network.txt"
+        ] do
+      selected = select.({:files, [file]})
+      assert [:cargo, :orbital_mission_analysis, :orbital_mission_reference] -- selected == []
+      refute :orbital_astro in selected
     end
 
     feasibility = select.({:files, ["crates/orbital_campaign_feasibility/src/lib.rs"]})

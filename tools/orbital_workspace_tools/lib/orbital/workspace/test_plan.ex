@@ -76,6 +76,7 @@ defmodule Orbital.Workspace.TestPlan do
   @trajectory "crates/orbital_trajectory"
   @trajectory_nif "packages/orbital_astro/native/trajectory_nif"
   @solar "crates/orbital_mission_analysis_solar"
+  @thermal "crates/orbital_mission_analysis_thermal"
   @platform "packages/orbital_mission_analysis/native/platform"
   @illumination "packages/orbital_reflector/native/illumination"
 
@@ -112,6 +113,8 @@ defmodule Orbital.Workspace.TestPlan do
     {@solar, @trajectory, nil},
     {@platform, @solar, nil},
     {"packages/orbital_mission_analysis/native/solar", @solar, nil},
+    {@platform, @thermal, nil},
+    {"packages/orbital_mission_analysis/native/thermal", @thermal, nil},
     {@platform, @trajectory, nil},
     {@illumination, @trajectory, nil},
     {@platform, @trajectory_nif, nil},
@@ -151,6 +154,7 @@ defmodule Orbital.Workspace.TestPlan do
   @entry_points [@plant, @observation, @control, @navigation, @shadow]
   @gravity_truth "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_gravity_field"
   @cargo_inputs %{
+    "packages/orbital_mission_analysis/test/fixtures/thermal_network.txt" => [@thermal],
     "packages/orbital_resources/test/fixtures/energy.txt" => [@energy],
     "packages/orbital_contacts/test/fixtures/capacity.txt" => [@capacity],
     "packages/orbital_sgp4/native/sgp4/LICENSE.python-sgp4" => [@sgp4],
@@ -291,6 +295,7 @@ defmodule Orbital.Workspace.TestPlan do
         matches.("examples/solar_array_consumer") or
         matches.("examples/energy_consumer") or
         matches.("examples/data_storage_consumer") or
+        matches.("examples/thermal_network_consumer") or
         matches.("examples/timeline_consumer") or
         matches.("examples/contact_contention_consumer") or
         matches.("examples/campaign_feasibility_consumer") or

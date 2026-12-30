@@ -45,6 +45,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_mission_analysis_thermal"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_orientation"
 version = "0.1.0"
 
@@ -53,6 +57,7 @@ name = "orbital_platform"
 version = "0.1.0"
 dependencies = [
  "orbital_mission_analysis_solar",
+ "orbital_mission_analysis_thermal",
  "orbital_trajectory",
  "orbital_trajectory_nif",
  "rustler",

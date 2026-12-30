@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "crates/orbital_mission_analysis_thermal",
     "crates/orbital_campaign_feasibility",
     "crates/orbital_events_access",
     "crates/orbital_contacts_contention",
@@ -32,6 +33,7 @@ members = [
 
 # Independent locks, profiles and build directories. See docs/rust.md.
 exclude = [
+    "packages/orbital_mission_analysis/native/thermal",
     "packages/orbital_campaign/native/feasibility",
     "packages/orbital_events/native/access",
     "packages/orbital_astro/native/earth_orientation",

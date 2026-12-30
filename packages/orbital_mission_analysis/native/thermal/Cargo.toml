@@ -1,0 +1,17 @@
+[package]
+name = "orbital_thermal"
+version = "0.1.0"
+rust-version = "1.91"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+orbital_mission_analysis_thermal = { path = "../../../../crates/orbital_mission_analysis_thermal" }
+rustler = { version = "=0.37.0", features = ["nif_version_2_17"] }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
