@@ -74,6 +74,130 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       end
     end
 
+    test "platform distinguishes a declined span from a stopped prefix", %{scene: scene} do
+      alias Orbital.MissionAnalysis.Native.KernelV11, as: Kernel
+      {asset, refinement, a, b} = fixture(scene, true, 90)
+      {:ok, session, _} = Battery.prepare(asset, scene, electrical_config("mppt", [[1, 1]]))
+      sample = refinement.state_at
+
+      policy = %{
+        resources: %{compact_replay: true},
+        horizon: %{start: Epoch.new!(a, :utc), stop: Epoch.new!(b, :utc)}
+      }
+
+      ctx =
+        NativeBattery.prepare(
+          asset,
+          %{module: Battery, session: session, boundary_status: :complete},
+          policy,
+          sample,
+          %{contact_source: {sample, refinement}}
+        )
+
+      solar = session.generation_session
+      {:ok, {panels, _}} = NativeBattery.panel_pose(segment(a, b, 0, "hold"), solar, %{})
+      span = {a, b, 30.0}
+      initial = {35.0, 0.0, 0.0}
+
+      run = fn range, edges, pose, model, loads ->
+        Kernel.replay(ctx.source, range, edges, model, pose, loads, initial)
+      end
+
+      pose = {panels, nil}
+      idle = {0.0, 0.0}
+      assert is_nil(run.(span, <<>>, {[], nil}, ctx.model, idle))
+      assert is_nil(run.(span, <<>>, {List.duplicate(hd(panels), 33), nil}, ctx.model, idle))
+      assert is_nil(run.({a - 1, b, 30.0}, <<>>, pose, ctx.model, idle))
+      <<bits::64>> = <<a + 30::float>>
+      edge = <<a + 30::float-native, bits + 1::native-64>>
+
+      assert %{count: 1, stop: :epoch_resolution, low: {35.0, 1}} =
+               run.(span, edge, pose, ctx.model, idle)
+
+      zero = {0.0, 0.0, 0.0}
+      limited = {panels, {a, 0.0, 30.0, {1.0, 0.0, 0.0, 0.0}, zero, zero}}
+      assert %{count: 1, stop: :solar_input} = run.(span, <<>>, limited, ctx.model, idle)
+
+      for {model, load} <- [
+            {%{ctx.model | reserve: 34.9}, 12.0},
+            {%{ctx.model | discharge_limit: 1.0}, 12.0},
+            {%{ctx.model | reserve: 0.0}, 5000.0}
+          ] do
+        assert %{count: 0, stop: :battery_check, energy: {35.0, 1}} =
+                 run.(span, <<>>, pose, model, {load, 0.0})
+      end
+
+      # In umbra the scene needs no fixed rotation. The next failed motion
+      # lookup declines the entire shaded call, even after a successful row.
+      electrical = fn shadow, pose, edges ->
+        Kernel.electrical_replay(
+          ctx.source,
+          span,
+          edges,
+          {ctx.model, solar.electrical, shadow},
+          pose,
+          idle,
+          initial
+        )
+      end
+
+      empty = {nil, [], [], 0.0, false, []}
+      assert {%{count: 1, stop: :solar_input}, [], 0} = electrical.(nil, limited, <<>>)
+      assert is_nil(electrical.(empty, limited, <<>>))
+      assert {%{count: 1, stop: :epoch_resolution}, [], 0} = electrical.(empty, limited, edge)
+      assert {%{count: 0, stop: :solar_input}, [], 0} = electrical.(empty, {[], nil}, <<>>)
+    end
+
+    @tag :integration
+    @tag timeout: 180_000
+    test "platform reports survive reversed worker placement, loss and explicit retry" do
+      alias Orbital.MissionReference.{ImagingStudy, NativeReplayFixture, TransceiverStudy}
+
+      jobs = [
+        {TransceiverStudy, nil},
+        {ImagingStudy, shaded(electrical_config("det_bus", [[1, 1]]))["generation"]}
+      ]
+
+      expected =
+        for job <- jobs do
+          scalar = NativeReplayFixture.power(job, false)
+          assert NativeReplayFixture.power(job, true) === scalar
+          scalar
+        end
+
+      first = platform_peer()
+      second = platform_peer()
+
+      run = fn peer, job ->
+        :peer.call(peer, NativeReplayFixture, :power, [job, true], 60_000)
+      end
+
+      for placement <- [[first, second], [second, first]] do
+        results =
+          Enum.zip_with(placement, jobs, fn peer, job -> Task.async(fn -> run.(peer, job) end) end)
+
+        assert Task.await_many(results, 65_000) === expected
+      end
+
+      :ok = :peer.stop(first)
+      assert catch_exit(run.(first, hd(jobs)))
+      assert run.(second, hd(jobs)) === hd(expected)
+    end
+
+    defp platform_peer do
+      {:ok, pid, _} = :peer.start(%{connection: :standard_io, args: [~c"+S", ~c"2:2"]})
+      on_exit(fn -> if Process.alive?(pid), do: :peer.stop(pid) end)
+      :ok = :peer.call(pid, :code, :add_paths, [:code.get_path()])
+      {:ok, _} = :peer.call(pid, Application, :ensure_all_started, [:orbital_mission_reference])
+
+      :ok =
+        :peer.call(pid, Orbital.MissionAnalysis.Native, :load!, [
+          System.fetch_env!("ORBITAL_TEST_PLATFORM_NIF")
+        ])
+
+      pid
+    end
+
     test "integer widths retain the first maximum's type without disabling other segments" do
       segments = [%{start: 0, stop: 2}, %{start: 2.0, stop: 4.0}]
 

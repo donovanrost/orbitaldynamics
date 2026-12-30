@@ -17,6 +17,34 @@ defmodule Orbital.MissionReference.NativeReplayFixture do
     :ok
   end
 
+  def power({module, generation}, native) do
+    {mission, study} = module.inputs!(1, 12)
+
+    study =
+      if generation do
+        update_in(study, ["resources", "assets", "demo-1"], fn [battery | rest] ->
+          [put_in(battery, ["configuration", "generation"], generation) | rest]
+        end)
+      else
+        study
+      end
+
+    options = module.options(mission)
+
+    if native do
+      {report, stages} =
+        Budget.with_stage_times(fn ->
+          Reference.run!(mission, study, Keyword.put(options, :path_kernel, :native))
+        end)
+
+      assert Map.get(stages, "battery_native_hold", 0) > 0
+      if generation, do: assert(Map.get(stages, "shadow_native_intervals", 0) > 0)
+      report
+    else
+      Reference.run!(mission, study, options)
+    end
+  end
+
   defp imager do
     {mission, study} = ImagingStudy.inputs!(1, 12)
 
