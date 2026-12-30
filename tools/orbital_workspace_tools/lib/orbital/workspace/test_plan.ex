@@ -88,6 +88,7 @@ defmodule Orbital.Workspace.TestPlan do
   @thermal "crates/orbital_mission_analysis_thermal"
   @platform "packages/orbital_mission_analysis/native/platform"
   @reflector_illumination "crates/orbital_reflector_illumination"
+  @resource_mesh "crates/orbital_mission_analysis_mesh"
   @illumination "packages/orbital_reflector/native/illumination"
 
   @inventory_path Path.expand("../../../../../crates/members", __DIR__)
@@ -96,6 +97,7 @@ defmodule Orbital.Workspace.TestPlan do
   @cargo_members Map.new(@inventory, fn {dir, member} -> {dir, member.owner} end)
   # The third field is the dependency kind reported by Cargo (nil means normal).
   @cargo_edges [
+    {@platform, @resource_mesh, nil},
     {@illumination, @reflector_illumination, nil},
     {@reflector_illumination, @trajectory, nil},
     {"packages/orbital_campaign/native/feasibility", @feasibility, nil},

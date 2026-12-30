@@ -17,3 +17,4 @@ orbital_mission_analysis_thermal = { path = "../../../../crates/orbital_mission_
 orbital_mission_analysis_power_balance = { path = "../../../../crates/orbital_mission_analysis_power_balance" }
 orbital_mission_analysis_battery_circuit = { path = "../../../../crates/orbital_mission_analysis_battery_circuit" }
 orbital_mission_analysis_power_loop = { path = "../../../../crates/orbital_mission_analysis_power_loop" }
+orbital_mission_analysis_mesh = { path = "../../../../crates/orbital_mission_analysis_mesh" }

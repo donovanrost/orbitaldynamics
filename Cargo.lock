@@ -171,6 +171,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_mission_analysis_mesh"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_mission_analysis_power_balance"
 version = "0.1.0"
 
