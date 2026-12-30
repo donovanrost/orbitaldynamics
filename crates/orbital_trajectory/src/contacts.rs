@@ -75,8 +75,8 @@ pub fn search_records(
     // Provider.covers_span? and PackedTimeline require continuous EOP and
     // pole tables with one UTC offset. Endpoint coverage therefore suffices
     // for the intervening epochs. Inertial margins need no rotation.
-    source.orientation(first)?;
-    source.orientation(last)?;
+    source.orientation(first).ok()?;
+    source.orientation(last).ok()?;
     let at = |t| {
         margins(
             source.position_at(Epoch::native(t).ok()?).ok()?.position_km,

@@ -168,14 +168,14 @@ impl Source<'_> {
         let unit = scale(v, 1. / norm(v));
         Some(scale(unit, 1. / norm(unit)))
     }
-    pub fn orientation(&self, t: f64) -> Option<Matrix> {
+    pub fn orientation(&self, t: f64) -> Result<Matrix, orbital_orientation::OrientationError> {
         self.table.orientation(t)
     }
     /// Inertial position and the corresponding fixed-frame observation.
     #[inline]
     pub fn ground_report(&self, t: f64) -> Option<GroundReport> {
         let r = self.position_at(Epoch::native(t).ok()?).ok()?.position_km;
-        let m = self.orientation(t)?;
+        let m = self.orientation(t).ok()?;
         let sun = self.sun_at(t)?;
         let fixed_km = rotate(m, r);
         let fixed_sun_unit = rotate(m, sun);

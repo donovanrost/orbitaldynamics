@@ -1,5 +1,5 @@
 //! Borrowed native records. Never form a reference to an unaligned field.
-use super::{Rotation, V};
+use super::{InputError, OrientationError, Rotation, V};
 
 /// A plain numeric record suitable for borrowing from native storage.
 ///
@@ -144,19 +144,28 @@ impl DailyRow {
 /// Nonempty daily series ordered by both UTC and TAI.
 pub struct Days<'a>(Records<'a, DailyRow>);
 impl<'a> Days<'a> {
-    pub fn new(rows: Records<'a, DailyRow>) -> Option<Self> {
+    pub fn new(rows: Records<'a, DailyRow>) -> Result<Self, InputError> {
         let mut utc = f64::NEG_INFINITY;
         let mut atomic = f64::NEG_INFINITY;
-        for row in rows.iter() {
+        for (i, row) in rows.iter().enumerate() {
             let u = row.0[0];
             let t = super::tai(&row.0);
-            if !u.is_finite() || u <= utc || !t.is_finite() || t <= atomic {
-                return None;
+            if !u.is_finite() {
+                return Err(InputError::InvalidUtc(i));
+            }
+            if u <= utc {
+                return Err(InputError::UtcOrder(i));
+            }
+            if !t.is_finite() {
+                return Err(InputError::InvalidTai(i));
+            }
+            if t <= atomic {
+                return Err(InputError::TaiOrder(i));
             }
             utc = u;
             atomic = t;
         }
-        Self::from_prevalidated_days(rows)
+        Self::from_prevalidated_days(rows).ok_or(InputError::EmptyDays)
     }
     /// Only for immutable records whose UTC and UTC + offset keys were
     /// both checked finite and strictly increasing on these exact values.
@@ -178,9 +187,12 @@ impl<'a> Days<'a> {
     pub(super) fn count(&self) -> usize {
         self.0.len()
     }
-    pub(super) fn row(&self, i: usize) -> Option<[f64; 10]> {
-        let row = self.0.get(i)?.0;
-        row.iter().all(|x| x.is_finite()).then_some(row)
+    pub(super) fn row(&self, i: usize) -> Result<[f64; 10], OrientationError> {
+        let row = self.0.get(i).ok_or(OrientationError::DayCoverage)?.0;
+        row.iter()
+            .all(|x| x.is_finite())
+            .then_some(row)
+            .ok_or(OrientationError::InvalidDay(i))
     }
 }
 
@@ -192,7 +204,7 @@ mod tests {
     }
     #[test]
     fn daily_checks_both_projected_keys() {
-        assert!(Days::new(Records::new(&[])).is_none());
+        assert!(Days::new(Records::new(&[])).is_err());
         for (utc, d) in [
             (1., -1.),
             (1., -2.),
@@ -203,18 +215,18 @@ mod tests {
             (1., f64::INFINITY),
             (1., f64::NEG_INFINITY),
         ] {
-            assert!(Days::new(Records::new(&[day(0., 0.), day(utc, d)])).is_none());
+            assert!(Days::new(Records::new(&[day(0., 0.), day(utc, d)])).is_err());
         }
         for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
             for i in 0..3 {
                 let mut rows = [day(0., 0.), day(1., 0.), day(2., 0.)];
                 rows[i].0[0] = bad;
-                assert!(Days::new(Records::new(&rows)).is_none());
+                assert!(Days::new(Records::new(&rows)).is_err());
                 for flag in 7..10 {
                     rows[i] = day(i as f64, 0.);
                     rows[i].0[flag] = bad;
                     let days = Days::new(Records::new(&rows)).unwrap();
-                    assert!(days.row(i).is_none());
+                    assert!(days.row(i).is_err());
                 }
             }
         }

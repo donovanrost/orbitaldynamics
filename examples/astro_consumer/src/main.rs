@@ -146,20 +146,20 @@ fn checked_orientation() {
     let table = Table::new(pole, None, Some(days)).unwrap();
     let entries = [Leap::new(0, 32).unwrap()];
     let leaps = Leaps::new(Records::new(&entries)).unwrap();
-    let (tt, _, _) = table
+    let resolved = table
         .resolve(
             Instant { sec: 43200, fs: 0 },
             Scale::Utc,
             None,
             &leaps,
-            false,
+            orbital_orientation::Predicted::Accept,
         )
         .unwrap();
-    close(tt, 43264.184, 1e-11);
+    close(resolved.tt_s, 43264.184, 1e-11);
     let matrix = table.orientation(43200.).unwrap();
     close(matrix[0][0], era(43200., 0.).cos(), 1e-12);
     for invalid in [day(-86400., 32.), day(86400., -86400.)] {
-        assert!(Days::new(Records::new(&[data[0], invalid])).is_none());
+        assert!(Days::new(Records::new(&[data[0], invalid])).is_err());
     }
 }
 

@@ -149,7 +149,7 @@ fn compose(
     orbital_orientation::compose(cip, era, pole, rates)
 }
 
-use orbital_orientation::{rotate, Instant};
+use orbital_orientation::{rotate, Axes, Direction, Instant, Predicted};
 use orbital_orientation_wire as wire;
 use rustler::{Env, NewBinary};
 
@@ -179,6 +179,17 @@ fn run<'a>(
     let Some(scale) = wire::scale(scale) else {
         return Ok(None);
     };
+    let predicted = if reject {
+        Predicted::Reject
+    } else {
+        Predicted::Accept
+    };
+    let axes = if eme { Axes::Eme2000 } else { Axes::Gcrf };
+    let direction = if inverse {
+        Direction::Inverse
+    } else {
+        Direction::Forward
+    };
     let width = if matrices { 72 } else { 24 };
     let mut output = NewBinary::new(env, n * width);
     for (i, (t, out)) in times
@@ -190,10 +201,10 @@ fn run<'a>(
             sec: integer(t),
             fs: integer(&t[8..]),
         };
-        let Some((tt, angle, p)) = table.resolve(epoch, scale, fixed, &leaps, reject) else {
+        let Ok(resolved) = table.resolve(epoch, scale, fixed, &leaps, predicted) else {
             return Ok(None);
         };
-        let Some(m) = table.matrix(tt, angle, p, eme, inverse) else {
+        let Ok(m) = table.matrix(resolved, axes, direction) else {
             return Ok(None);
         };
         if matrices {

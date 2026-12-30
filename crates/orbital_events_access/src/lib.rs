@@ -7,7 +7,8 @@ use orbital_trajectory::ephemeris::{Clock, Ephemeris, Epoch};
 mod ground;
 mod sampled;
 pub use ground::*;
-use orbital_orientation::{rotate, Rotation};
+pub use orbital_orientation::Predicted;
+use orbital_orientation::{rotate, Axes, Eop, Rotation};
 pub use orbital_orientation::{Instant, Leaps, Scale, Table, V};
 use orbital_trajectory::ephemeris::{gap, instant, shifted};
 pub use sampled::*;
@@ -37,9 +38,9 @@ pub enum Orientation<'a> {
     Eop {
         table: Box<Table<'a>>,
         scale: Scale,
-        fixed: Option<[f64; 5]>,
+        fixed: Option<Eop>,
         leaps: Leaps<'a>,
-        reject_predicted: bool,
+        predicted: Predicted,
     },
 }
 #[derive(Clone, Copy, Debug)]
@@ -217,13 +218,20 @@ impl<'a> Arc<'a> {
                 scale,
                 fixed,
                 leaps,
-                reject_predicted,
+                predicted,
             } => table
-                .resolve(e, *scale, *fixed, leaps, *reject_predicted)
-                .and_then(|(tt, angle, p)| {
-                    table.factors(tt, angle, p, self.anchors.frame == Frame::Eme2000)
+                .resolve(e, *scale, *fixed, leaps, *predicted)
+                .and_then(|resolved| {
+                    table.factors(
+                        resolved,
+                        if self.anchors.frame == Frame::Eme2000 {
+                            Axes::Eme2000
+                        } else {
+                            Axes::Gcrf
+                        },
+                    )
                 })
-                .ok_or(Error::OrientationUnavailable(t)),
+                .map_err(|_| Error::OrientationUnavailable(t)),
         }
     }
     fn fixed(&self, e: Instant, r: V) -> Result<V> {

@@ -45,7 +45,7 @@ struct Frame {
 impl Screen<'_> {
     fn frame(&self, t: f64) -> Option<Frame> {
         Some(Frame {
-            rotation: self.src.orientation(t)?,
+            rotation: self.src.orientation(t).ok()?,
             sun: self.src.sun_at(t)?,
         })
     }

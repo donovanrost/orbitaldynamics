@@ -1,6 +1,6 @@
 //! Shared decoding of Orbital.Astro.EarthOrientation.Timeline's immutable binaries.
 pub use orbital_orientation::Records;
-use orbital_orientation::{Days, Grid, Leaps, Pole, Scale, Table};
+use orbital_orientation::{Days, Eop, Grid, Leaps, Pole, Scale, Table};
 
 #[inline]
 pub fn table<'a>(header: &'a [u8], cip: &'a [u8], days: &'a [u8]) -> Option<Table<'a>> {
@@ -33,19 +33,29 @@ pub fn table<'a>(header: &'a [u8], cip: &'a [u8], days: &'a [u8]) -> Option<Tabl
     } else {
         Some(Days::from_prevalidated_days(Records::from_ne_bytes(days)?)?)
     };
-    Table::new(pole, corrections, days)
+    Table::new(pole, corrections, days).ok()
 }
 #[inline]
 fn number(bytes: &[u8]) -> f64 {
     f64::from_ne_bytes(bytes.try_into().unwrap())
 }
 
-pub fn fixed(bytes: &[u8]) -> Option<Option<[f64; 5]>> {
+pub fn fixed(bytes: &[u8]) -> Option<Option<Eop>> {
     match bytes.len() {
         0 => Some(None),
-        40 => Some(Some(std::array::from_fn(|i| {
-            f64::from_ne_bytes(bytes[i * 8..][..8].try_into().unwrap())
-        }))),
+        40 => {
+            let [ut1_minus_utc_s, x_pole_rad, y_pole_rad, dx_rad, dy_rad] =
+                std::array::from_fn(|i| {
+                    f64::from_ne_bytes(bytes[i * 8..][..8].try_into().unwrap())
+                });
+            Some(Some(Eop {
+                ut1_minus_utc_s,
+                x_pole_rad,
+                y_pole_rad,
+                dx_rad,
+                dy_rad,
+            }))
+        }
         _ => None,
     }
 }
@@ -80,7 +90,7 @@ pub fn leaps(bytes: &[u8]) -> Option<Leaps<'_>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use orbital_orientation::{DailyRow, Instant, Leap, Policy};
+    use orbital_orientation::{DailyRow, Instant, Leap, Policy, Predicted};
 
     fn bytes(values: &[f64]) -> Vec<u8> {
         values.iter().flat_map(|x| x.to_ne_bytes()).collect()
@@ -130,7 +140,7 @@ mod tests {
         .unwrap();
         let epoch = Instant { sec: 10, fs: 0 };
         let expected = typed
-            .resolve(epoch, Scale::Utc, None, &publication, false)
+            .resolve(epoch, Scale::Utc, None, &publication, Predicted::Accept)
             .unwrap();
         for offset in 0..8 {
             let storage = [&h, &c, &d, &f, &l].map(|v| padded(offset, v));
@@ -143,10 +153,25 @@ mod tests {
                     .map(|r| r.map(f64::to_bits)),
                 typed.orientation(10.).unwrap().map(|r| r.map(f64::to_bits))
             );
-            assert_eq!(fixed(f), Some(Some([0.1, 0.2, 0.3, 0.4, 0.5])));
             assert_eq!(
-                decoded.resolve(epoch, Scale::Utc, None, &leaps(l).unwrap(), false),
-                Some(expected)
+                fixed(f),
+                Some(Some(Eop {
+                    ut1_minus_utc_s: 0.1,
+                    x_pole_rad: 0.2,
+                    y_pole_rad: 0.3,
+                    dx_rad: 0.4,
+                    dy_rad: 0.5
+                }))
+            );
+            assert_eq!(
+                decoded.resolve(
+                    epoch,
+                    Scale::Utc,
+                    None,
+                    &leaps(l).unwrap(),
+                    Predicted::Accept
+                ),
+                Ok(expected)
             );
             for delta in [-1, 1] {
                 let [hh, cc, dd, ff, ll] = storage

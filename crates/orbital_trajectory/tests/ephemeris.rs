@@ -26,7 +26,7 @@ fn source(rows: &[[f64; 7]], step: f64, model: Reconstruction, check: impl FnOnc
         [0.; 2],
         Policy::default(),
     )];
-    let table = Table::new(pole, None, Days::new(Records::new(&days))).unwrap();
+    let table = Table::new(pole, None, Some(Days::new(Records::new(&days)).unwrap())).unwrap();
     let sun = [1000., 2000.].map(|utc_s| SunSample {
         utc_s,
         position_km: [1., 0., 0.],

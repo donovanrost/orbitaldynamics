@@ -125,6 +125,86 @@ pub fn era(t: f64, dut: f64) -> f64 {
 fn tai(d: &[f64; 10]) -> f64 {
     d[0] + d[1]
 }
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InputError {
+    PoleGrid,
+    PoleSpan,
+    Bias,
+    CorrectionGrid,
+    EmptyDays,
+    InvalidUtc(usize),
+    InvalidTai(usize),
+    /// Daily keys ascend and leap starts descend. Indices are zero based.
+    UtcOrder(usize),
+    TaiOrder(usize),
+    LeapOffset,
+    LeapOverflow,
+    InconsistentLeap(usize),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OrientationError {
+    InvalidEpoch,
+    InvalidOffset,
+    LeapCoverage,
+    CivilDiscontinuity,
+    MissingDays,
+    DayCoverage,
+    InvalidDay(usize),
+    PredictedNode(usize),
+    PredictedInterval(usize),
+    InvalidEop,
+    Ut1Range,
+    PoleCoverage,
+    MissingStencil,
+    InvalidPole,
+    NumericalRange,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Predicted {
+    Accept,
+    Reject,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Axes {
+    Gcrf,
+    Eme2000,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Direction {
+    Forward,
+    Inverse,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Eop {
+    pub ut1_minus_utc_s: f64,
+    pub x_pole_rad: f64,
+    pub y_pole_rad: f64,
+    pub dx_rad: f64,
+    pub dy_rad: f64,
+}
+impl Eop {
+    fn finite(self) -> bool {
+        [
+            self.ut1_minus_utc_s,
+            self.x_pole_rad,
+            self.y_pole_rad,
+            self.dx_rad,
+            self.dy_rad,
+        ]
+        .into_iter()
+        .all(f64::is_finite)
+    }
+}
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Resolved {
+    pub tt_s: f64,
+    pub era_rad: f64,
+    pub eop: Eop,
+}
+
 pub struct Table<'a> {
     pole: Pole<'a>,
     corrections: Option<Grid<'a>>,
@@ -136,16 +216,20 @@ impl<'a> Table<'a> {
         pole: Pole<'a>,
         corrections: Option<Grid<'a>>,
         days: Option<Days<'a>>,
-    ) -> Option<Self> {
-        if !pole.grid.valid()
-            || !pole.last_tt_s.is_finite()
-            || pole.grid.first_tt_s > pole.last_tt_s
-            || !pole.bias.iter().flatten().all(|x| x.is_finite())
-            || corrections.is_some_and(|g| !g.valid())
-        {
-            return None;
+    ) -> Result<Self, InputError> {
+        if !pole.grid.valid() {
+            return Err(InputError::PoleGrid);
         }
-        Some(Self {
+        if !pole.last_tt_s.is_finite() || pole.grid.first_tt_s > pole.last_tt_s {
+            return Err(InputError::PoleSpan);
+        }
+        if !pole.bias.iter().flatten().all(|x| x.is_finite()) {
+            return Err(InputError::Bias);
+        }
+        if corrections.is_some_and(|g| !g.valid()) {
+            return Err(InputError::CorrectionGrid);
+        }
+        Ok(Self {
             pole,
             corrections,
             days,
@@ -155,21 +239,21 @@ impl<'a> Table<'a> {
     pub fn has_days(&self) -> bool {
         self.days.is_some()
     }
-    fn pole(&self, tt: f64) -> Option<V> {
+    fn pole(&self, tt: f64) -> Result<V, OrientationError> {
         if tt < self.pole.grid.first_tt_s || tt > self.pole.last_tt_s {
-            return None;
+            return Err(OrientationError::PoleCoverage);
         }
         Self::interpolate(&self.pole.grid, tt)
     }
-    fn interpolate(rows: &Grid<'_>, tt: f64) -> Option<V> {
+    fn interpolate(rows: &Grid<'_>, tt: f64) -> Result<V, OrientationError> {
         let (first, step) = (rows.first_tt_s, rows.step_s);
         if !tt.is_finite() {
-            return None;
+            return Err(OrientationError::InvalidEpoch);
         }
         let index = (tt / step).floor();
         let u = index - (first / step).floor();
         if u < 0. {
-            return None;
+            return Err(OrientationError::MissingStencil);
         }
         let k = u as usize;
         let f = (tt - index * step) / step;
@@ -181,22 +265,34 @@ impl<'a> Table<'a> {
             -(f + 2.) * (f + 1.) * f * (f - 1.) * (f - 3.) / 24.,
             (f + 2.) * (f + 1.) * f * (f - 1.) * (f - 2.) / 120.,
         ];
-        let knots = rows.knots(k)?;
-        Some(std::array::from_fn(|j| {
+        let knots = rows.knots(k).ok_or(OrientationError::MissingStencil)?;
+        Ok(std::array::from_fn(|j| {
             knots.clone().zip(w).fold(0., |sum, (r, v)| sum + v * r[j])
         }))
     }
-    fn daily(&self, sec: i64, fs: i64, time: f64, reject: bool) -> Option<(i64, [f64; 5])> {
-        let days = self.days.as_ref()?;
+    fn daily(
+        &self,
+        sec: i64,
+        fs: i64,
+        time: f64,
+        predicted: Predicted,
+    ) -> Result<(i64, Eop), OrientationError> {
+        let days = self.days.as_ref().ok_or(OrientationError::MissingDays)?;
         if !time.is_finite() {
-            return None;
+            return Err(OrientationError::InvalidEpoch);
         }
-        let i = days.tai_preceding(sec)?;
+        let i = days
+            .tai_preceding(sec)
+            .ok_or(OrientationError::DayCoverage)?;
         let a = days.row(i)?;
         let node = sec as f64 == tai(&a) && fs == 0;
         // First flag carries cubic (bit 0) and disallowed node/interval (bits 1,2).
-        if reject && a[7] as u8 & (if node { 2 } else { 4 }) != 0 {
-            return None;
+        if predicted == Predicted::Reject && a[7] as u8 & (if node { 2 } else { 4 }) != 0 {
+            return Err(if node {
+                OrientationError::PredictedNode(i)
+            } else {
+                OrientationError::PredictedInterval(i)
+            });
         }
         let tt = time + 32.184;
         let [ut, xp, yp, dx, dy] = if node {
@@ -206,7 +302,7 @@ impl<'a> Table<'a> {
             let x = time - tai(&a);
             let v = tai(&b) - tai(&a);
             if v <= 0. {
-                return None;
+                return Err(OrientationError::InvalidDay(i));
             }
             let f = x / v;
             let weights = if i > 0 && i + 2 < days.count() {
@@ -215,7 +311,7 @@ impl<'a> Table<'a> {
                 let u = tai(&prev) - tai(&a);
                 let z = tai(&next) - tai(&a);
                 if !(u < 0. && z > v) {
-                    return None;
+                    return Err(OrientationError::InvalidDay(i));
                 }
                 Some((
                     prev,
@@ -248,32 +344,43 @@ impl<'a> Table<'a> {
         let yp = yp + cy;
         let dut = ut + a[1] + cu;
         if dut.abs() >= 0.9 {
-            return None;
+            return Err(OrientationError::Ut1Range);
         }
 
-        Some((
-            a[1] as i64,
-            [
-                dut,
-                xp * AS2R,
-                yp * AS2R,
-                dx * (AS2R / 1000.),
-                dy * (AS2R / 1000.),
-            ],
-        ))
+        let eop = Eop {
+            ut1_minus_utc_s: dut,
+            x_pole_rad: xp * AS2R,
+            y_pole_rad: yp * AS2R,
+            dx_rad: dx * (AS2R / 1000.),
+            dy_rad: dy * (AS2R / 1000.),
+        };
+        if !eop.finite() {
+            return Err(OrientationError::NumericalRange);
+        }
+        Ok((a[1] as i64, eop))
     }
     /// Celestial and polar factors for sequential position rotation.
     pub fn factors(
         &self,
-        tt: f64,
-        angle: f64,
-        [_, xp, yp, dx, dy]: [f64; 5],
-        eme: bool,
-    ) -> Option<(Rotation, Rotation)> {
+        resolved: Resolved,
+        axes: Axes,
+    ) -> Result<(Rotation, Rotation), OrientationError> {
+        let Resolved {
+            tt_s: tt,
+            era_rad: angle,
+            eop,
+        } = resolved;
+        let Eop {
+            x_pole_rad: xp,
+            y_pole_rad: yp,
+            dx_rad: dx,
+            dy_rad: dy,
+            ..
+        } = eop;
         let [x, y, s] = self.pole(tt)?;
         let (x, y) = (x + dx, y + dy);
         if x * x + y * y >= 1. {
-            return None;
+            return Err(OrientationError::InvalidPole);
         }
         let (q, w, _) = compose(
             (x, y, s),
@@ -285,20 +392,26 @@ impl<'a> Table<'a> {
         // The forward tree applies bias before polar motion. In the
         // inverse tree the complete ITRF edge is inverted before bias.
         let (w, q) = (rows(w), rows(q));
-        let q = if eme { mul(q, self.pole.bias) } else { q };
-        Some((q, w))
+        let q = if axes == Axes::Eme2000 {
+            mul(q, self.pole.bias)
+        } else {
+            q
+        };
+        if !q.iter().chain(&w).flatten().all(|x| x.is_finite()) {
+            return Err(OrientationError::NumericalRange);
+        }
+        Ok((q, w))
     }
     pub fn matrix(
         &self,
-        tt: f64,
-        angle: f64,
-        parameters: [f64; 5],
-        eme: bool,
-        inverse: bool,
-    ) -> Option<Rotation> {
-        let (q, w) = self.factors(tt, angle, parameters, eme && !inverse)?;
+        resolved: Resolved,
+        axes: Axes,
+        direction: Direction,
+    ) -> Result<Rotation, OrientationError> {
+        let inverse = direction == Direction::Inverse;
+        let (q, w) = self.factors(resolved, if inverse { Axes::Gcrf } else { axes })?;
         let mut m = mul(w, q);
-        if eme && inverse {
+        if axes == Axes::Eme2000 && inverse {
             m = mul(m, self.pole.bias);
         }
         let m = if inverse {
@@ -306,19 +419,34 @@ impl<'a> Table<'a> {
         } else {
             m
         };
-        m.iter().flatten().all(|x| x.is_finite()).then_some(m)
+        m.iter()
+            .flatten()
+            .all(|x| x.is_finite())
+            .then_some(m)
+            .ok_or(OrientationError::NumericalRange)
     }
-    pub fn orientation(&self, t: f64) -> Option<Rotation> {
-        let days = self.days.as_ref()?;
-        let a = days.row(days.utc_preceding(t)?)?;
+    pub fn orientation(&self, t: f64) -> Result<Rotation, OrientationError> {
+        if !t.is_finite() {
+            return Err(OrientationError::InvalidEpoch);
+        }
+        let days = self.days.as_ref().ok_or(OrientationError::MissingDays)?;
+        let a = days.row(days.utc_preceding(t).ok_or(OrientationError::DayCoverage)?)?;
         let time = t + a[1];
         let (_, p) = self.daily(
             time.floor() as i64,
             i64::from(time.fract() != 0.),
             time,
-            false,
+            Predicted::Accept,
         )?;
-        self.matrix(time + 32.184, era(t, p[0]), p, true, false)
+        self.matrix(
+            Resolved {
+                tt_s: time + 32.184,
+                era_rad: era(t, p.ut1_minus_utc_s),
+                eop: p,
+            },
+            Axes::Eme2000,
+            Direction::Forward,
+        )
     }
 }
 
@@ -364,21 +492,30 @@ mod tests {
         let table = Table::new(
             pole(&samples),
             Some(pole(&samples).grid),
-            Days::new(Records::new(&days)),
+            Some(Days::new(Records::new(&days)).unwrap()),
         )
         .unwrap();
-        assert_eq!(table.pole(0.), Some([2., 0., 0.]));
-        assert_eq!(table.pole(50.), Some([1.59765625, 0., 0.]));
-        let (_, p) = table.daily(0, 0, 0., false).unwrap();
-        assert_eq!(p[1], table.pole(32.184).unwrap()[0] * super::AS2R);
-        assert!(table.daily(-1, 0, -1., false).is_none());
-        assert!(table.daily(0, 1, 1e-15, false).is_none());
+        assert_eq!(table.pole(0.), Ok([2., 0., 0.]));
+        assert_eq!(table.pole(50.), Ok([1.59765625, 0., 0.]));
+        let (_, p) = table.daily(0, 0, 0., Predicted::Accept).unwrap();
+        assert_eq!(p.x_pole_rad, table.pole(32.184).unwrap()[0] * super::AS2R);
+        assert!(table.daily(-1, 0, -1., Predicted::Accept).is_err());
+        assert!(table.daily(0, 1, 1e-15, Predicted::Accept).is_err());
         for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-            assert!(table.daily(0, 0, bad, false).is_none());
-            assert!(table.factors(bad, 0., [0.; 5], false).is_none());
+            assert!(table.daily(0, 0, bad, Predicted::Accept).is_err());
+            assert!(table
+                .factors(
+                    Resolved {
+                        tt_s: bad,
+                        era_rad: 0.,
+                        eop: Eop::default()
+                    },
+                    Axes::Gcrf
+                )
+                .is_err());
         }
-        assert!(Table::new(pole(&samples[..5]), None, None).is_none());
-        assert!(Table::new(pole(&samples), Some(pole(&samples[..5]).grid), None).is_none());
+        assert!(Table::new(pole(&samples[..5]), None, None).is_err());
+        assert!(Table::new(pole(&samples), Some(pole(&samples[..5]).grid), None).is_err());
     }
     #[test]
     fn split_time_selects_interval_even_if_projection_rounds_to_node() {
@@ -407,7 +544,7 @@ mod tests {
             ),
         ];
         let rows = Records::new(&days);
-        let table = Table::new(pole(&[[0.; 3]; 6]), None, Days::new(rows)).unwrap();
+        let table = Table::new(pole(&[[0.; 3]; 6]), None, Some(Days::new(rows).unwrap())).unwrap();
         let prepared = Table::new(
             pole(&[[0.; 3]; 6]),
             None,
@@ -416,21 +553,30 @@ mod tests {
         .unwrap();
         for sec in [800000036, 800042000, 800086437] {
             assert_eq!(
-                table.daily(sec, 0, sec as f64, false),
-                prepared.daily(sec, 0, sec as f64, false)
+                table.daily(sec, 0, sec as f64, Predicted::Accept),
+                prepared.daily(sec, 0, sec as f64, Predicted::Accept)
             );
         }
-        assert!(table.daily(800000036, 0, 800000036., true).is_none());
+        assert_eq!(
+            table.daily(800000036, 0, 800000036., Predicted::Reject),
+            Err(OrientationError::PredictedNode(0))
+        );
+        assert_eq!(
+            table.daily(800086437, 1, 800086437., Predicted::Reject),
+            Err(OrientationError::PredictedInterval(1))
+        );
         let before = super::Instant {
             sec: 800086436,
             fs: 999_999_999_999_999,
         };
         assert_eq!(before.project(), 800086437.);
         let (offset, p) = table
-            .daily(before.sec, before.fs, before.project(), true)
+            .daily(before.sec, before.fs, before.project(), Predicted::Reject)
             .unwrap();
-        assert_eq!((offset, p[0]), (36, -0.5));
-        let (offset, p) = table.daily(800086437, 0, 800086437., true).unwrap();
-        assert_eq!((offset, p[0]), (37, 0.5));
+        assert_eq!((offset, p.ut1_minus_utc_s), (36, -0.5));
+        let (offset, p) = table
+            .daily(800086437, 0, 800086437., Predicted::Reject)
+            .unwrap();
+        assert_eq!((offset, p.ut1_minus_utc_s), (37, 0.5));
     }
 }

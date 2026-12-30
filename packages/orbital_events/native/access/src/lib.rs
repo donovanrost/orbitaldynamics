@@ -24,7 +24,11 @@ fn orientation((_, scale, reject, p, rate): ModelInput<'_>) -> Option<Orientatio
         scale,
         fixed,
         leaps: wire::leaps(leaps.as_slice())?,
-        reject_predicted: reject,
+        predicted: if reject {
+            orbital_events_access::Predicted::Reject
+        } else {
+            orbital_events_access::Predicted::Accept
+        },
     })
 }
 fn number(b: &[u8]) -> f64 {
