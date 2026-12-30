@@ -13,6 +13,7 @@ type Surface = (usize, (f64, f64, f64), f64, f64, f64, f64, f64);
 type Battery = (Model, Vec<Panel>, (f64, f64), (f64, f64, f64));
 
 #[derive(rustler::NifMap)]
+#[rustler(decode)]
 struct Network {
     nodes: Vec<Node>,
     edges: Vec<Edge>,

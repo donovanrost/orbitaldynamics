@@ -1,11 +1,12 @@
 //! Unregulated DET. Keep the arithmetic aligned with Battery.Bus. The field
 //! is frozen for one interval, the battery state evolves within its pieces.
-use super::{at, bracket, Batch, Cell, Interval, Mode, Point, State};
+use super::{Batch, Cell, State};
 use crate::{
     decode,
     electrical::{root, Direct, Field},
     geometry, grid, motion, Binary, Handle, Model, Pose, Stop,
 };
+use orbital_mission_analysis_battery_circuit::{Mode, OperatingPoint as Interval, Point};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Regime {
@@ -37,14 +38,14 @@ impl Operating {
     }
 }
 struct Bus<'a> {
-    m: Interval<'a>,
+    m: &'a Interval<'a>,
     field: &'a Field,
     load: f64,
     groups: &'a [f64],
 }
 impl Bus<'_> {
     fn sample(&self, x: f64, r: f64, i: f64, watts: f64) -> Sample {
-        let c = self.m.cell;
+        let c = self.m.cell();
         let v = c.ns * (x - r * i);
         let (a, d, q) = self.field.current(v);
         let dv = -c.ns * r;
@@ -69,7 +70,7 @@ impl Bus<'_> {
             if peak.h == 0. {
                 return peak;
             }
-            let p = watts / (self.m.cell.ns * self.m.cell.np);
+            let p = watts / (self.m.cell().ns * self.m.cell().np);
             let i = 2. * p / (x + (x * x - 4. * r * p).max(0.).sqrt());
             return Sample { h: 0., ..f(i) };
         }
@@ -77,7 +78,7 @@ impl Bus<'_> {
             .field
             .edges
             .iter()
-            .map(|&v| (x - v / self.m.cell.ns) / r);
+            .map(|&v| (x - v / self.m.cell().ns) / r);
         for b in cuts.filter(|&i| i < hi).chain([hi]) {
             if b <= a {
                 continue;
@@ -113,25 +114,20 @@ impl Bus<'_> {
     }
     fn point(&self, z: f64, v: f64, mut latch: usize) -> Option<Operating> {
         let m = &self.m;
-        let c = m.cell;
+        let c = m.cell();
         let (u, rc, entropy, j) = m.properties(z);
-        let rd = Interval {
-            rs: &c.discharge,
-            ..*m
-        }
-        .properties(z)
-        .1;
+        let rd = m.discharge_resistance(z);
         let x = u - v;
         if x <= 0. {
             return None;
         }
         let cv = (c.max_v - x) / rc;
-        let a = if z >= 1. || m.blocked {
+        let a = if z >= 1. || m.blocked() {
             0.
         } else {
             -c.charge_a
         };
-        let b = if z <= 0. || m.temp < c.dw.0 || m.temp > c.dw.1 {
+        let b = if z <= 0. || m.temperature() < c.dw.0 || m.temperature() > c.dw.1 {
             0.
         } else {
             c.discharge_a
@@ -196,7 +192,7 @@ struct Summary {
 impl Summary {
     fn advance(&mut self, bus: &Bus, end: f64, shed: &mut [f64]) -> Option<()> {
         let m = &bus.m;
-        let c = m.cell;
+        let c = m.cell();
         let scale = c.ns * c.np;
         let (mut z, mut v, throughput, total, curtailed) = self.batch.state;
         let mut low = z;
@@ -270,7 +266,7 @@ impl Summary {
                 for (wh, power) in shed.iter_mut().zip(bus.groups).take(a.latch) {
                     *wh += power * h / 3600.
                 }
-                heat += (loss - i * m.temp * b.entropy * h) * scale;
+                heat += (loss - i * m.temperature() * b.entropy * h) * scale;
                 ah += i.abs() * c.np * h / 3600.;
                 spill += shunt * h / 3600.;
                 low = low.min(next);
@@ -328,25 +324,11 @@ fn battery_bus(
     let (panels, command) = pose;
     let (c, state, latch, shed, total) = initial;
     let (load, groups) = loads;
-    let n = c.z.len();
-    let k = c.t.len();
     let temp = c.temperature?;
-    if !(2..=128).contains(&n)
-        || !(2..=128).contains(&k)
-        || c.r1.len() != k
-        || c.u.len() != n
-        || c.entropy.len() != n
-        || c.charge.len() != n * k
-        || c.discharge.len() != n * k
-        || temp < c.t[0]
-        || temp > c.t[k - 1]
-        || shed.len() != groups.len()
-        || state.0 < c.reserve
-    {
+    if shed.len() != groups.len() || state.0 < c.pack.cell().reserve {
         return None;
     }
-    let (row, f) = bracket(&c.t, temp);
-    let rp = at(&c.r1, row, f);
+    let m = c.pack.operating_point(temp, 0.).ok()?;
     let mut acc = Summary {
         batch: Batch::new(state, span.0),
         latch,
@@ -393,21 +375,10 @@ fn battery_bus(
             acc.batch.stop = Some(Stop::SolarInput);
             break;
         };
-        let m = Interval {
-            cell: &c,
-            rs: &c.charge,
-            row,
-            f,
-            temp,
-            rp,
-            tau: rp * c.rc,
-            p: 0.,
-            blocked: temp < c.cw.0 || temp > c.cw.1,
-        };
         if acc
             .advance(
                 &Bus {
-                    m,
+                    m: &m,
                     field: &field,
                     load,
                     groups: &groups,

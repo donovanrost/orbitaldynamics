@@ -149,37 +149,40 @@ impl Summary {
     }
     fn advance(&mut self, m: &Model, net: f64, end: f64) -> bool {
         let dt = end - self.last;
+        use orbital_mission_analysis_power_balance::{Source, State, Store};
+        let store = Store {
+            capacity_wh: m.capacity,
+            reserve_wh: m.reserve,
+            charge_efficiency: m.charge,
+            discharge_efficiency: m.discharge,
+            max_charge_bus_w: m.charge_limit,
+            max_discharge_bus_w: m.discharge_limit,
+        };
+        let state = State {
+            energy_wh: self.energy.0,
+            unserved_wh: self.unserved,
+            curtailed_wh: self.curtailed,
+        };
+        let Ok(x) = store.advance(state, net, dt) else {
+            return false;
+        };
+        if x.reserve_margin_wh < 0.
+            || x.supply_margin_wh < 0.
+            || x.discharge_margin_w.is_some_and(|v| v < 0.)
+        {
+            return false;
+        }
+        let raw = x.raw_wh;
         let deficit = (-net).max(0.);
-        if self.energy.0 < m.reserve || m.discharge_limit.is_some_and(|limit| limit < deficit) {
-            return false;
-        }
-        let available = if let Some(limit) = m.charge_limit.filter(|&l| net > l) {
-            limit
-        } else {
-            net
-        };
-        let power = if available >= 0. {
-            available * m.charge
-        } else {
-            available / m.discharge
-        };
-        let raw = self.energy.0 + power * dt / 3600.;
-        if !raw.is_finite() || raw < m.reserve {
-            return false;
-        }
-        let energy = if m.capacity <= raw {
-            (m.capacity, 2)
-        } else {
-            (if raw > 0. { raw } else { 0. }, 0)
-        };
-        let curtailed = self.curtailed
-            + (net - available).max(0.) * dt / 3600.
-            + (raw - m.capacity).max(0.) / m.charge;
-        if !curtailed.is_finite() {
-            return false;
-        }
-        // Supported steps cannot draw beyond the discharge limit or zero energy.
-        self.curtailed = curtailed;
+        let energy = (
+            x.state.energy_wh,
+            if x.energy_source == Source::Capacity {
+                2
+            } else {
+                0
+            },
+        );
+        self.curtailed = x.state.curtailed_wh;
         if energy.0 < self.low.0 {
             self.low = energy;
         }

@@ -56,6 +56,8 @@ defmodule Orbital.Workspace.TestPlan do
   @simulation "crates/orbital_attitude_simulation"
   @control "crates/orbital_attitude_control"
   @navigation "crates/orbital_estimation_navigation"
+  @balance "crates/orbital_mission_analysis_power_balance"
+  @circuit "crates/orbital_mission_analysis_battery_circuit"
   @energy "crates/orbital_resources_energy"
   @shadow "crates/orbital_resources_shadow_observation"
   @rotation "crates/orbital_foundation_rotation"
@@ -110,6 +112,8 @@ defmodule Orbital.Workspace.TestPlan do
     {@simulation, @trajectory, nil},
     {@simulation, @control, nil},
     {"packages/orbital_coverage/native/coverage", @trajectory, nil},
+    {@platform, @balance, nil},
+    {@platform, @circuit, nil},
     {@solar, @trajectory, nil},
     {@platform, @solar, nil},
     {"packages/orbital_mission_analysis/native/solar", @solar, nil},
