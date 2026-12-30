@@ -49,7 +49,9 @@ impl<'a> ReferenceArc<'a> {
         Ok(Segment {
             a: &self.knots[i],
             b: &self.knots[i + 1],
-            u: x - i as f64,
+            // x is finite and nonnegative here. Truncate in floating point
+            // in parallel with indexing. abs gives +0 like i as f64 at -0.
+            u: x - x.trunc().abs(),
             c,
             s,
         })
@@ -64,31 +66,34 @@ struct Segment<'a> {
     s: f64,
 }
 impl Segment<'_> {
-    #[inline]
-    fn turn(&self, [x, y, z]: V, at: Epoch) -> Result<V, OrbitError> {
-        let r = [self.c * x - self.s * y, self.s * x + self.c * y, z];
-        if !r.into_iter().all(f64::is_finite) {
-            return Err(if self.a.iter().chain(self.b).all(|x| x.is_finite()) {
-                OrbitError::NumericalRange(at)
-            } else {
-                OrbitError::InvalidData(at)
-            });
-        }
-        Ok(r)
+    #[inline(always)]
+    fn turn(&self, [x, y, z]: V) -> V {
+        [self.c * x - self.s * y, self.s * x + self.c * y, z]
     }
 
-    #[inline]
-    fn position(&self, epoch: Epoch) -> Result<Position, OrbitError> {
+    #[inline(always)]
+    fn failure(&self, at: Epoch) -> OrbitError {
+        if self.a.iter().chain(self.b).all(|x| x.is_finite()) {
+            OrbitError::NumericalRange(at)
+        } else {
+            OrbitError::InvalidData(at)
+        }
+    }
+
+    #[inline(always)]
+    fn position(&self) -> V {
         let Self { a, b, u, .. } = *self;
         let w = u * u * (3. - 2. * u);
         let l = 10. * u * (1. - u) * (1. - u);
         let r = 10. * u * u * (u - 1.);
         let p = std::array::from_fn(|j| a[j] + w * (b[j] - a[j]) + l * a[j + 3] + r * b[j + 3]);
-        Ok(Position {
-            epoch,
-            position_km: self.turn(p, epoch)?,
-        })
+        self.turn(p)
     }
+}
+
+#[inline]
+fn finite([x, y, z]: V) -> bool {
+    x.is_finite() & y.is_finite() & z.is_finite()
 }
 
 impl Ephemeris for ReferenceArc<'_> {
@@ -108,23 +113,38 @@ impl Ephemeris for ReferenceArc<'_> {
     }
     #[inline]
     fn position_at(&self, at: Epoch) -> Result<Position, OrbitError> {
-        self.segment(at)?.position(at)
+        let segment = self.segment(at)?;
+        let position_km = segment.position();
+        if !finite(position_km) {
+            return Err(segment.failure(at));
+        }
+        Ok(Position {
+            epoch: at,
+            position_km,
+        })
     }
 }
 impl StateEphemeris for ReferenceArc<'_> {
     #[inline]
     fn state_at(&self, at: Epoch) -> Result<State, OrbitError> {
         let segment = self.segment(at)?;
-        let position = segment.position(at)?;
+        let position_km = segment.position();
         let Segment { a, b, u, .. } = segment;
         let v = std::array::from_fn(|j| {
             0.6 * u * (1. - u) * (b[j] - a[j])
                 + (1. - u) * (1. - 3. * u) * a[j + 3]
                 + u * (3. * u - 2.) * b[j + 3]
         });
+        let velocity_km_s = segment.turn(v);
+        if !(finite(position_km) & finite(velocity_km_s)) {
+            return Err(segment.failure(at));
+        }
         Ok(State {
-            position,
-            velocity_km_s: segment.turn(v, at)?,
+            position: Position {
+                epoch: at,
+                position_km,
+            },
+            velocity_km_s,
         })
     }
 }

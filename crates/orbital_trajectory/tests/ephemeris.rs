@@ -272,3 +272,12 @@ fn relative_arc_subtracts_the_dated_zero_before_projection() {
         Err(OrbitError::Mismatch)
     );
 }
+
+#[test]
+fn signed_zero_phase_retains_the_integer_index_convention() {
+    let rows = [[-0., 0., -0., -0., 0., 1.], [1., 1., -1., 1., 1., 1.]];
+    let arc = ReferenceArc::new(&rows, [-0., 1., 0.], Frame::Gcrf, Clock::Local).unwrap();
+    let s = sample(&arc, -0.);
+    // x = -0, i = 0. In the z component each of the four terms is -0.
+    assert_eq!(s.position.position_km[2].to_bits(), (-0_f64).to_bits());
+}
