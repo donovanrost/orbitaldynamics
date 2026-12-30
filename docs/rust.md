@@ -221,7 +221,7 @@ Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all seventeen
+using the Git CLI. Both modes check each locked offline tree and run all nineteen
 examples. The [mission planning application](../examples/mission_planning/README.md)
 also runs its regression tests in both modes. It combines thirteen libraries
 to evaluate three collection opportunities and five input cases. The [contention example](../examples/contact_contention_consumer/src/main.rs)
@@ -238,7 +238,7 @@ Erlang, Rustler, a registry cache or a remote push.
 
 ## Crate inventory
 
-The first twenty-five rows link to reusable library entry points under `crates/`.
+The first twenty-six rows link to reusable library entry points under `crates/`.
 All other directories are relative to `packages/orbital_<owner>/native/` except
 `dev/` paths, relative to the package. Local dependencies use short names.
 Rust versions are declared minima. A dash means none declared.
