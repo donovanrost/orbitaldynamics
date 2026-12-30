@@ -19,7 +19,10 @@ state and orientation callbacks, budget charging and evidence order. Initial
 checks, small or unresolved batches, custom generation, thermal feedback and
 screening bounds stay scalar. Fixed-temperature regulated circuits and ideal
 or rate-limited energy stores use the [shared steps and restart contract](../../docs/rust.md#regulated-battery-replay).
-The optional solar platform uses the same steps for supported prefixes.
+The optional platform uses the [host power loop](../../docs/rust.md#power-loop)
+for fixed arrays with rated or regulated output and either store. It stops
+before unsupported intervals for scalar evidence and accounts for structural
+shade only on accepted steps. Direct bus and thermal coupling remain separate.
 
 ## Native replay
 

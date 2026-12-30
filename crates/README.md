@@ -12,6 +12,9 @@ across control, wheel plant and simulation, then shows passive, commanded and id
 [SGP4 example](../examples/sgp4_consumer/src/main.rs) prepares near-Earth
 and resonant mean elements and checks TEME states against published values.
 
+The [power loop example](../examples/power_loop_consumer/README.md)
+substitutes a metered supply and a capacitor for solar and battery models.
+
 The [thermal example](../examples/thermal_network_consumer/README.md)
 samples heater power, accounts for joules and resumes a host thermal network.
 

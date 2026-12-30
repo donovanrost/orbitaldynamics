@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains ten portable libraries, nineteen host libraries and a bench
+contains ten portable libraries, twenty host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -167,6 +167,9 @@ The host simulator requires no Erlang installation.
   intervals, solver exhaustion, numerical failure or a full sink. The returned
   final body rate is in rad/s. See the [plant equations and limits](../packages/orbital_attitude/DYNAMICS.md).
 
+For the [power loop](#power-loop), add `orbital_mission_analysis_power_loop`
+with `orbital_mission_analysis_solar` and the battery libraries below at one revision.
+
 For [regulated battery replay](../examples/battery_consumer/src/main.rs), add
 `orbital_mission_analysis_power_balance` and `orbital_mission_analysis_battery_circuit`
 at the same revision. See the [call sequence, limits and verification](#regulated-battery-replay).
@@ -229,7 +232,7 @@ Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all twenty
+using the Git CLI. Both modes check each locked offline tree and run all twenty-two
 examples. The [mission planning application](../examples/mission_planning/README.md)
 also runs its regression tests in both modes. It combines thirteen libraries
 to evaluate three collection opportunities and five input cases. The [contention example](../examples/contact_contention_consumer/src/main.rs)
@@ -283,6 +286,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | campaign | [orbital_campaign_feasibility](../crates/orbital_campaign_feasibility/src/lib.rs) | Host | 1.91 | default | — |
 | events | [orbital_events_access](../crates/orbital_events_access/src/lib.rs) | Host | 1.91 | default | astro/orientation |
 | mission_analysis | [orbital_mission_analysis_thermal](../crates/orbital_mission_analysis_thermal/src/lib.rs) | Host | 1.91 | default | — |
+| mission_analysis | [orbital_mission_analysis_power_loop](../crates/orbital_mission_analysis_power_loop/src/lib.rs) | Host | 1.91 | default | mission_analysis_solar, power_balance, battery_circuit |
 | mission_analysis | [orbital_mission_analysis_battery_circuit](../crates/orbital_mission_analysis_battery_circuit/src/lib.rs) | Host | 1.91 | default | — |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
 | attitude | control_target | Harness | — | target | control, foundation/rotation (build and runtime) |
@@ -312,7 +316,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | mission_analysis | solar | Mix | 1.91 | default | mission_analysis_solar |
 | mission_analysis | thermal | Mix | 1.91 | thin | mission_analysis_thermal |
 | mission_analysis | battery | Mix | 1.91 | thin | power_balance, battery_circuit |
-| mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, mission_analysis_solar, mission_analysis_thermal, power_balance, battery_circuit |
+| mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, mission_analysis_solar, mission_analysis_thermal, power_balance, battery_circuit, power_loop |
 | radiation | radiation | Mix | 1.86 | thin | — |
 | reflector | illumination | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif |
 | sgp4 | sgp4 | Mix | 1.86 | thin | sgp4_model |
@@ -1204,7 +1208,8 @@ scalar or optional platform paths. OTP still selects ratings and providers,
 finds events and owns persistence, retry and reports.
 
 **Separate extraction.** The optional platform retains ABI 11, trajectories,
-polygon masks, drives and circuit integration. It reuses the same flux,
+polygon masks, drives and direct bus control. The [power loop](#power-loop)
+orders fixed-array regulated steps. It reuses the same flux,
 panel conversion, string field and channel kernels. Rebuild it before use.
 The ground and host tests require exact discrete results and same-build
 agreement. Across math profiles compare watts at 1e-12 relative or 1e-9 W
@@ -1256,6 +1261,104 @@ Its local battery replay stage took 7.45–8.36 ms (median 7.68) before
 and 6.47–17.26 ms (median 6.81) after, with 27 solar batches per run.
 The finite-Sun check took 51.35–60.42 ms (median 53.86) before and
 52.29–59.54 ms (median 53.06) after. The whole caller ranges overlap.
+
+### Power loop
+
+The [host library](../crates/orbital_mission_analysis_power_loop/src/lib.rs)
+combines a `Generation<I>` with a `Storage` using static dispatch. The
+[downstream example](../examples/power_loop_consumer/README.md) uses the
+rated and regulated versions of `solar::Array`, a `Store` and a `Pack`, then
+replaces both models with a metered supply and a lossless capacitor.
+The loop takes typed inputs and uses no trajectory handle or thermal solver.
+
+1. Declare an epoch, scale and inertial frame. Split contiguous half-open
+   spans in elapsed seconds at changes in forcing. Use the original boundaries
+   on restart. Construct a [solar array](#solar-generation) and a
+   [store or pack](#regulated-battery-replay) once. Use `Replay::new` with
+   the starting electrical state. For a prepared history call `replay` with
+   an iterator. Its observer receives the global index, span, generation
+   reading and battery step for each committed interval. Save the steps
+   needed for charge history and first-event margins. The loop retains no rows.
+2. For feedback, preview heater watts at the start. Include that draw once
+   in `load_w` alongside mode demand. Supply separate `phase_w`, starting
+   battery and string temperatures in K, and geometry at
+   `start_s + (end_s - start_s) / 2`. Positive bus generation supplies loads.
+   Positive (generation − mode including heaters) − phase charges storage.
+   Ratings apply before efficiency. Positive pack current discharges.
+3. Call `propose`. Use the candidate's signed interval `heat_j()` divided
+   by its positive duration in seconds for cell heat in W. An energy-only
+   model returns `None` for unmodelled heat. Advance the thermal model
+   from its original state. Commit both candidates on success. On failure,
+   discard the candidates and retry at that edge. The electrical proposal
+   borrows its cursor and generator exclusively. A custom generator may
+   change scratch during evaluation and must defer durable changes to commit.
+4. The loop checks finite positive duration and adjacency, then a resolvable
+   midpoint, generation, and storage in that order. Model errors retain
+   their types. Missing forcing, invalid values and solver failures stop
+   before the rejected row. Physical limit violations advance the built-in
+   models. Read `progress().evidence` for the first index and offset per
+   check, including circuit capability mode. Add each offset to the
+   interval start once. `progress().completed` is the next index. Continue
+   on the cursor or call `Replay::resume` with its progress, the same model
+   and matching generator state. Preserve any thermal latches separately.
+
+**Optional ground caller.** This extracts existing Rust. ABI 11 uses
+the same traversal for rated and regulated generation with either store.
+The [adapter](../packages/orbital_mission_analysis/native/platform/src/power.rs)
+samples the source lazily, uses already conditioned strings and commits
+shadow seconds and partial counts only after storage succeeds. Its storage
+models refuse a violating step, including an infeasible circuit predictor.
+OTP resumes scalar checks at the first refusal. Shaded lookup or wiring
+failure declines the whole call. Grid, motion, structural masks, joint
+drives, coupled thermal screening, direct bus solves and BEAM ties stay in
+platform. OTP retains admission, evidence, retries and worker placement.
+
+Build and exercise the optional caller, including reversed placement and
+explicit retry on two local BEAM peers, from the repository root.
+
+```sh
+packages/orbital_mission_analysis/native/platform/build
+export ORBITAL_TEST_PLATFORM_NIF="$PWD/packages/orbital_mission_analysis/native/platform/target/release/liborbital_platform"
+tools/test --jobs 1 --only-changed orbital_mission_reference -- --include integration test/orbital/mission_reference/native_battery_test.exs
+```
+
+To roll back just the platform switch, restore its prior traversal,
+adapter dependency, lock and selection entries together. Rebuild and
+restart all workers on a matching revision. No wire or artifact migration
+is required.
+
+#### Power loop measurements
+
+On Apple silicon with Rust 1.100.0, 40 captured ABI 11 calls across the
+four entry points returned identical deterministic term bytes. The
+reference studies also matched the scalar caller and both loopback peers.
+Eight alternating pairs in one VM used one imaging asset and 12 requests.
+Times below are medians with ranges in milliseconds. The battery stage
+includes the dirty call and conversion. Whole reports matched in every pair.
+
+| Generation | Battery before | Battery after | Whole before | Whole after |
+| --- | --- | --- | --- | --- |
+| Rated | 12.41 (12.30–12.76) | 12.23 (12.01–12.61) | 1302 (1299–1330) | 1304 (1299–1322) |
+| Fixed voltage | 15.78 (15.57–17.11) | 15.99 (15.82–16.39) | 1308 (1305–1358) | 1312 (1307–1332) |
+| Fixed voltage with structure | 154.99 (154.51–159.01) | 150.77 (149.97–154.78) | 2038 (2026–2043) | 2033 (2023–2048) |
+
+The first implementation copied a wire summary through each proposal.
+Its rated battery stage rose from 12.29 to 14.57 ms. Observing accepted
+steps in place and inlining storage wrappers removed that repeatable
+penalty. The shorter rated NIF probe still varied from 27–33 to 27–38 µs
+per call, medians 29.3 and 30.5 µs. Invalid spans used to isolate decoding
+and setup gave medians of 2.6–4.5 µs before and 2.6–5.0 µs after across
+six configurations. These probes include scheduling and return overhead.
+Whole-planner ranges overlap.
+
+In eleven rotating release trials of 64 one-second rows, direct point
+evaluation plus storage, proposal/commit and iterator replay respectively
+took 77/79/92 ns per rated energy step and 208/214/224 ns per rated
+circuit step at the median. The direct baseline used prepared midpoint
+epochs. Replay additionally checks adjacency and midpoint resolution.
+Partly shaded tracking took 6.65–6.74 µs per interval across the six
+medians. No measured variant allocated after warming array scratch.
+The counts exclude setup, inputs and retained observer history.
 
 ### Regulated battery replay
 

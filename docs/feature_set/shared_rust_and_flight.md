@@ -79,7 +79,11 @@ or change to the supported planner entry points follows from this decision.
   host callers. Rust prepares physical string inputs once and updates node
   temperatures per sample. The optional platform supplies already conditioned
   strings to preserve the ground translation and direct-bus curves. OTP owns
-  provider order, event splits and the battery fold.
+  provider order, event splits and scalar recovery. The extracted host
+  [power loop](../rust.md#power-loop) pairs replaceable generation and
+  storage on each accepted fixed-array interval. A borrowed electrical
+  candidate permits rollback before a coupled commit. The adapter retains
+  supported-prefix refusal, structural scene sampling and wire tie tags.
   The scalar path remains available for unproved coverage or coupled state.
 
 - [Fixed-site searches](../../crates/orbital_events_access/src/lib.rs) share
