@@ -24,11 +24,31 @@ fn wheel_hold(
             limit_nms,
         })
         .collect::<Vec<_>>();
+    summaries(wheel::replay(
+        &mesh,
+        [w, x, y, z],
+        torque.into(),
+        differential,
+        &rotors,
+    ))
+}
+
+fn summaries(result: Result<Vec<wheel::Summary>, wheel::Failure>) -> Option<Vec<Summary>> {
     Some(
-        wheel::replay(&mesh, [w, x, y, z], torque.into(), differential, &rotors)
+        result
             .ok()?
             .into_iter()
             .map(|s| (s.final_nms, s.low_nms, s.high_nms, s.peak_abs_nms))
             .collect(),
     )
+}
+
+#[test]
+fn wheel_errors_have_no_partial_output() {
+    for error in [
+        wheel::Failure::Epoch(0),
+        wheel::Failure::Limit { tick: 1, rotor: 0 },
+    ] {
+        assert_eq!(summaries(Err(error)), None);
+    }
 }

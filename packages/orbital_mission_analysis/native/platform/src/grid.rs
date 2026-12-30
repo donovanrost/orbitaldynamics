@@ -38,3 +38,17 @@ fn edges_win() {
     );
     assert!(epochs((0., 86400., 0.001), &[]).is_none());
 }
+
+#[test]
+fn mesh_refusals_return_none() {
+    for (span, bytes) in [
+        ((1., 0., 1.), 0),
+        ((0., 1., 0.), 0),
+        ((0., 1., 1e-6), 0),
+        ((0., 86401., 1.), 0),
+        ((0., 1., 1.), 20001 * 8),
+        ((0., 1., 1.), 7),
+    ] {
+        assert!(mesh(span, &vec![0; bytes]).is_none());
+    }
+}

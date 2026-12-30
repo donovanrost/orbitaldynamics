@@ -177,3 +177,34 @@ fn replay_preserves_zonal_diagnostic_coordinates() {
         }
     }
 }
+
+#[test]
+fn limb_codes_and_invalid_requests() {
+    assert_eq!(
+        [Status::Supported, Status::Violated, Status::Replay].map(status),
+        [0, 1, 2]
+    );
+    let mut params = [0; 65];
+    params[64] = 1;
+    for (n, step, count, verdict, skip) in [
+        (ANCHOR, 1., 0, 0, (0, 0)),
+        (ANCHOR, 1., 1, 0, (2, 2)),
+        (0, 1., 1, 0, (0, 0)),
+        (ANCHOR, 0., 1, 0, (0, 0)),
+        (ANCHOR, 1., 1, 3, (0, 0)),
+    ] {
+        assert!(matches!(
+            scan(
+                &[0; ANCHOR][..n],
+                &params,
+                0.,
+                step,
+                count,
+                verdict,
+                skip,
+                None
+            ),
+            Err(Error::BadArg)
+        ));
+    }
+}
