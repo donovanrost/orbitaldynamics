@@ -3,16 +3,16 @@ use orbital_attitude_control::{Capacity, Config, Spec};
 
 /// Immutable, validated inputs. No history allocation or tape copy.
 #[derive(Debug)]
-pub struct Plan<'a> {
+pub struct Plan<'a, R = &'a [ReferenceRow], O = &'a [[f64; 11]]> {
     pub(crate) model: Model<'a>,
-    pub(crate) run: Run<'a>,
+    pub(crate) run: Run<'a, R, O>,
     pub(crate) config: Config<'a>,
     pub(crate) inverse: M,
     pub(crate) ticks: usize,
     pub(crate) stride: usize,
     pub(crate) outputs: usize,
 }
-impl Plan<'_> {
+impl<R, O> Plan<'_, R, O> {
     /// Control intervals, zero for passive motion.
     pub fn ticks(&self) -> usize {
         self.ticks
@@ -41,11 +41,11 @@ fn intervals(duration: f64, step: f64) -> Result<usize, Error> {
     })
 }
 
-impl<'a> Run<'a> {
+impl<'a, R: RowSource<10>, O: RowSource<11>> Run<'a, R, O> {
     /// Validate shapes, initial state, model, solver and orbit without allocating.
     /// At most 64 wheels, one million intervals per grid and ten million
     /// integration attempts. Reference values are checked at consumption.
-    pub fn prepare(&self, m: &Model<'a>) -> Result<Plan<'a>, Error> {
+    pub fn prepare(&self, m: &Model<'a>) -> Result<Plan<'a, R, O>, Error> {
         use Error::InvalidInput;
         let s = self.solver;
         if !(1..=10_000_000).contains(&s.max_steps)
@@ -120,7 +120,7 @@ impl<'a> Run<'a> {
             }
             let ticks = intervals(d, period)?;
             if let Mode::IdealTracking { references, .. } = self.mode {
-                if !references.matches(ticks + 1) {
+                if references.len() != ticks + 1 {
                     return Err(InvalidInput("reference rows"));
                 }
             }
@@ -180,11 +180,11 @@ impl<'a> Run<'a> {
         }
         if let Some(o) = self.orbit {
             let n = intervals(d, o.step_s)?;
-            if !o.tape.matches(n + 1) {
+            if o.tape.len() != n + 1 {
                 return Err(InvalidInput("orbit rows"));
             }
             for i in 0..=n {
-                let r = o.tape.row(i);
+                let r = o.tape.row(i).ok_or(Error::InvalidOrbit)?;
                 let at = if i == n { d } else { i as f64 * o.step_s };
                 if r[0] != at || !r.iter().all(|x| x.is_finite()) {
                     return Err(Error::InvalidOrbit);

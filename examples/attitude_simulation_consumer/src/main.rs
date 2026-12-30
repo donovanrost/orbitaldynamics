@@ -34,7 +34,7 @@ fn main() -> Result<(), Error> {
     };
     let attitude = Quaternion([0.5; 4]);
     let rate = Vector3::ZERO;
-    let mut run = Run {
+    let mut run: Run = Run {
         epoch_s: 0.,
         duration_s: 1.25,
         step_s: 1.,
@@ -97,7 +97,7 @@ fn main() -> Result<(), Error> {
             omega_n: 0.2,
             zeta: 1.,
         },
-        references: Rows::Typed(&references),
+        references: &references[..],
         settle_s: 0.,
     };
     let tracking = run.prepare(&model)?.simulate(|node, d| {
@@ -193,7 +193,7 @@ fn check_hold(model: &Model, attitude: Quaternion, rate: Vector3) -> Result<(), 
         |_, actual, _| assert_eq!(actual, reaction),
     );
     let rows = [[0.5, 0.5, 0.5, 0.5, 0., 0., 0., 0.01, 0., 0.]; 2];
-    let run = Run {
+    let run: Run = Run {
         epoch_s: 0.,
         duration_s: 1.,
         step_s: 1.,
@@ -205,7 +205,7 @@ fn check_hold(model: &Model, attitude: Quaternion, rate: Vector3) -> Result<(), 
         mode: Mode::IdealTracking {
             tick_s: 1.,
             gains: cfg.spec().gains.unwrap(),
-            references: Rows::Typed(&rows),
+            references: &rows[..],
             settle_s: 0.,
         },
         orbit: None,

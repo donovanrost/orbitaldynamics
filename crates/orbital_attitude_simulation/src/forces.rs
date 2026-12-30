@@ -1,4 +1,4 @@
-use crate::{math::*, Error, Model, Rows};
+use crate::{math::*, Error, Model, RowSource};
 pub type Torques = [V; 4];
 pub fn total([g, d, s, b]: Torques) -> V {
     (g + d) + (s + b)
@@ -24,17 +24,17 @@ pub struct Plate {
 /// short final interval. Cubic Hermite position and its derivative, linear
 /// Sun position and log density provide the integration stages.
 #[derive(Clone, Copy, Debug)]
-pub struct Orbit<'a> {
-    pub tape: Rows<'a, 11>,
+pub struct Orbit<O> {
+    pub tape: O,
     pub step_s: f64,
 }
-pub(crate) struct Forcing<'a>(pub Option<Orbit<'a>>);
-impl Orbit<'_> {
+pub(crate) struct Forcing<O>(pub Option<Orbit<O>>);
+impl<O: RowSource<11>> Orbit<O> {
     #[inline]
-    fn sample(&self, t: f64) -> (V, V, V, f64) {
+    fn sample(&self, t: f64) -> Result<(V, V, V, f64), Error> {
         let i = ((t / self.step_s) as usize).min(self.tape.len() - 2);
-        let a = self.tape.row(i);
-        let b = self.tape.row(i + 1);
+        let a = self.tape.row(i).ok_or(Error::InvalidOrbit)?;
+        let b = self.tape.row(i + 1).ok_or(Error::InvalidOrbit)?;
         let h = b[0] - a[0];
         let x = (t - a[0]) / h;
         let r0 = vec3(&a[1..]);
@@ -45,15 +45,15 @@ impl Orbit<'_> {
         let r = r0 + (v0 + (c + d.scale(x - 1.)).scale(x)).scale(x * h);
         let v = v0 + (c.scale(2.) + d.scale(3. * x - 2.)).scale(x);
         let sun = vec3(&a[7..]).scale(1. - x) + vec3(&b[7..]).scale(x);
-        (r, v, sun, a[10] + x * (b[10] - a[10]))
+        Ok((r, v, sun, a[10] + x * (b[10] - a[10])))
     }
 }
-impl Forcing<'_> {
+impl<O: RowSource<11>> Forcing<O> {
     #[inline]
     pub fn torques(&self, m: &Model, t: f64, q: Q) -> Result<Torques, Error> {
         let mut out = [ZERO, ZERO, ZERO, m.bias_nm];
         let Some(orbit) = self.0 else { return Ok(out) };
-        let (r, vel, sun, log_rho) = orbit.sample(t);
+        let (r, vel, sun, log_rho) = orbit.sample(t)?;
         let inv = q.conjugate();
         let distance = norm(r);
         if !distance.is_finite() || distance <= m.radius_km {

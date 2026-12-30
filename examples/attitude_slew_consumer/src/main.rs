@@ -274,7 +274,7 @@ fn pyramid(caps: Caps) -> Result<(), Error> {
             Ok(row)
         })
         .collect::<Result<Vec<_>, Error>>()?;
-    let run = sim::Run {
+    let run: sim::Run = sim::Run {
         epoch_s: 0.,
         duration_s: end.epoch_s,
         step_s: dt,
@@ -289,7 +289,7 @@ fn pyramid(caps: Caps) -> Result<(), Error> {
                 omega_n: 3.,
                 zeta: 1.,
             },
-            references: sim::Rows::Typed(&references),
+            references: &references[..],
             settle_s: 0.,
         },
         orbit: None,

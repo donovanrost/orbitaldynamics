@@ -122,7 +122,7 @@ fn principal_axis_holds() {
                     omega_n: 0.2,
                     zeta: 1.,
                 },
-                references: Rows::Typed(&rows),
+                references: &rows[..],
             }
         } else {
             Mode::OpenLoop {
@@ -164,7 +164,7 @@ fn principal_axis_holds() {
 }
 
 #[test]
-fn environmental_moments_and_unaligned_tape() {
+fn environmental_moments() {
     // r lies halfway between X and Z. A stationary vehicle sees the
     // co-rotating atmosphere along +Y. Sunlight arrives from +X.
     let plates = [X, [0., -1., 0.]].map(|normal_b| Plate {
@@ -182,10 +182,9 @@ fn environmental_moments_and_unaligned_tape() {
         plates: &plates,
         ..MODEL
     };
-    let mut bytes = vec![0];
     let au = 149597870.7_f64;
-    for t in [0., RUN.duration_s] {
-        for x in [
+    let tape = [0., RUN.duration_s].map(|t| {
+        [
             t,
             5000.,
             0.,
@@ -197,15 +196,13 @@ fn environmental_moments_and_unaligned_tape() {
             0.,
             5000.,
             1e-12_f64.ln(),
-        ] {
-            bytes.extend(x.to_ne_bytes());
-        }
-    }
+        ]
+    });
     let orbit = Orbit {
-        tape: Rows::Packed(&bytes[1..]),
+        tape: &tape[..],
         step_s: 30.,
     };
-    let run = Run {
+    let run: Run = Run {
         orbit: Some(orbit),
         ..RUN
     };
@@ -227,7 +224,7 @@ fn environmental_moments_and_unaligned_tape() {
         [0., RUN.duration_s].map(|t| [t, 3e6, 0., 0., 0., 0., 0., 1.5e6, 0., 0., 1e-12_f64.ln()]);
     let behind = Run {
         orbit: Some(Orbit {
-            tape: Rows::Typed(&rows),
+            tape: &rows[..],
             step_s: 30.,
         }),
         ..RUN
@@ -377,7 +374,7 @@ fn invalid_models_and_grids() {
         gravity_gradient: true,
         ..MODEL
     };
-    for rows in [Rows::Packed(&[0; 175]), Rows::Typed(&[[0.; 11]; 2])] {
+    for rows in [&[[0.; 11]; 1][..], &[[0.; 11]; 2][..]] {
         let r = Run {
             orbit: Some(Orbit {
                 tape: rows,
@@ -430,13 +427,10 @@ fn invalid_control_and_late_failure() {
     };
     let mut refs = [[1., 0., 0., 0., 0., 0., 0., 0., 0., 0.]; 4];
     refs[3][0] = f64::NAN;
-    for mode in [
-        track(Rows::Packed(&[0; 319]), 0.),
-        track(Rows::Typed(&refs), 3.),
-    ] {
+    for mode in [track(&refs[..3], 0.), track(&refs[..], 3.)] {
         assert!(Run { mode, ..r }.prepare(&model).is_err())
     }
-    r.mode = track(Rows::Typed(&refs), 0.);
+    r.mode = track(&refs[..], 0.);
     let mut count = 0;
     let err = r
         .prepare(&model)
@@ -484,7 +478,7 @@ fn terminal_rate_error_overflow_without_history() {
     // Finite spatial rate, but its squared magnitude overflows. The terminal
     // sample refreshes the error without evaluating another command.
     rows[3][4] = 1e200;
-    let run = Run {
+    let run: Run = Run {
         initial: Initial {
             wheel_momentum_nms: &[0.; 3],
             ..RUN.initial
@@ -495,7 +489,7 @@ fn terminal_rate_error_overflow_without_history() {
                 omega_n: 0.2,
                 zeta: 1.,
             },
-            references: Rows::Typed(&rows),
+            references: &rows[..],
             settle_s: 0.,
         },
         diagnostics: false,

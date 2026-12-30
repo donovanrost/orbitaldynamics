@@ -64,11 +64,11 @@ struct Output<F> {
     summary: Summary,
 }
 impl<F: FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult> Output<F> {
-    fn sample(
+    fn sample<R, O: RowSource<11>>(
         &mut self,
         m: &Model,
-        s: &Run,
-        orbit: &Forcing,
+        s: &Run<'_, R, O>,
+        orbit: &Forcing<O>,
         c: &Control,
         t: f64,
         (y, defect): (State, f64),
@@ -162,7 +162,7 @@ fn ideal_knowledge(y: &State) -> Estimate {
     }
 }
 
-impl Plan<'_> {
+impl<R: RowSource<10>, O: RowSource<11>> Plan<'_, R, O> {
     /// Run a whole arc. The sink may return [Error::Output] on exhaustion.
     /// Discard all provisional writes on any error, including an invalid late
     /// reference, ambiguous attitude interval, numerical failure or step limit.
@@ -180,9 +180,9 @@ impl Plan<'_> {
             summary: Summary::default(),
         };
         let (stats, y) = if self.run.orbit.is_none() && self.model.bias_nm == ZERO {
-            propagate::<false>(self, &mut control, &mut output)?
+            propagate::<false, _, _>(self, &mut control, &mut output)?
         } else {
-            propagate::<true>(self, &mut control, &mut output)?
+            propagate::<true, _, _>(self, &mut control, &mut output)?
         };
         if output.count != self.outputs {
             return Err(Error::InvalidGrid);
@@ -202,8 +202,8 @@ impl Plan<'_> {
     }
 }
 
-fn propagate<const EXTERNAL: bool>(
-    plan: &Plan,
+fn propagate<const EXTERNAL: bool, R: RowSource<10>, O: RowSource<11>>(
+    plan: &Plan<'_, R, O>,
     control: &mut Control,
     output: &mut Output<impl FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult>,
 ) -> Result<(Stats, State), Error> {
@@ -243,7 +243,11 @@ fn propagate<const EXTERNAL: bool>(
                     settle_s,
                     ..
                 } => {
-                    reference = decode_reference(references.row(i));
+                    reference = decode_reference(
+                        references
+                            .row(i)
+                            .ok_or(Error::InvalidInput("reference rows"))?,
+                    );
                     (Demand::Track(&reference), settle_s)
                 }
                 Mode::OpenLoop { command_nm, .. } => (Demand::OpenLoop(command_nm), f64::INFINITY),

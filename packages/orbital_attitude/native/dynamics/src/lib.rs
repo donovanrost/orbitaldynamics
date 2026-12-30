@@ -3,7 +3,7 @@ mod envelope;
 mod math;
 mod pointing;
 use math::*;
-use orbital_attitude_simulation::{self as sim, Error, Mode, Rows, TickError};
+use orbital_attitude_simulation::{self as sim, Error, Mode, RowSource, TickError};
 use rustler::{Binary, Env, OwnedBinary};
 #[derive(rustler::NifUnitEnum)]
 enum Failure {
@@ -18,6 +18,24 @@ enum Failure {
     StepLimit,
     StepUnderflow,
 }
+/// Unaligned native-endian guidance and forcing binaries. The NIF validates
+/// whole-row lengths before construction. Only 10 and 11 word rows are used.
+#[derive(Clone, Copy)]
+struct PackedRows<'a, const N: usize>(&'a [u8]);
+
+impl<const N: usize> RowSource<N> for PackedRows<'_, N> {
+    fn len(&self) -> usize {
+        self.0.len() / size_of::<[f64; N]>()
+    }
+    fn row(&self, index: usize) -> Option<[f64; N]> {
+        let width = size_of::<[f64; N]>();
+        let bytes = self.0.get(index.checked_mul(width)?..)?.get(..width)?;
+        Some(std::array::from_fn(|i| {
+            f64::from_ne_bytes(bytes[i * 8..i * 8 + 8].try_into().unwrap())
+        }))
+    }
+}
+
 type Matrix = (Triple, Triple, Triple);
 fn matrix(m: Matrix) -> [[f64; 3]; 3] {
     [v(m.0).0, v(m.1).0, v(m.2).0]
@@ -286,7 +304,7 @@ fn integrate<'a>(
                 omega_n: s.wn,
                 zeta: s.zeta,
             },
-            references: Rows::Packed(&guidance),
+            references: PackedRows::<10>(&guidance),
             settle_s: s.settle_s,
         }
     } else {
@@ -307,7 +325,7 @@ fn integrate<'a>(
             wheel_momentum_nms: &momentum,
         },
         orbit: environmental.then_some(sim::Orbit {
-            tape: Rows::Packed(&tape),
+            tape: PackedRows::<11>(&tape),
             step_s: s.tape_step_s,
         }),
         solver: sim::Solver {
@@ -370,3 +388,26 @@ fn integrate<'a>(
 }
 rustler::init!("Elixir.Orbital.Attitude.Native");
 mod slew;
+
+#[test]
+fn unaligned_native_rows() {
+    fn check<const N: usize>() {
+        let mut bytes = vec![0x42];
+        for i in 0..2 * N {
+            bytes.extend((-(i as f64)).to_ne_bytes());
+        }
+        let rows = PackedRows::<N>(&bytes[1..]);
+        assert_eq!(rows.len(), 2);
+        for i in 0..2 {
+            assert_eq!(
+                rows.row(i).unwrap().map(f64::to_bits),
+                std::array::from_fn(|j| (-((i * N + j) as f64)).to_bits())
+            );
+        }
+        assert_eq!(rows.row(2), None);
+        assert_eq!(rows.row(usize::MAX), None);
+        assert_eq!(PackedRows::<N>(&bytes[1..bytes.len() - 1]).row(1), None);
+    }
+    check::<10>();
+    check::<11>();
+}

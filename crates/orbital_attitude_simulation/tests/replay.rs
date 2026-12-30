@@ -98,7 +98,7 @@ fn frozen_ground_arcs() {
             Mode::IdealTracking {
                 tick_s: 1.,
                 settle_s: opts["settle_s"].number(),
-                references: Rows::Typed(&references),
+                references: &references[..],
                 gains: Gains {
                     omega_n: g["omega_n"].number(),
                     zeta: g["zeta"].number(),
@@ -114,7 +114,7 @@ fn frozen_ground_arcs() {
         };
         let first = &rows[0];
         let h = first["wheel_momentum_nms"].numbers();
-        let run = Run {
+        let run: Run = Run {
             initial: Initial {
                 attitude: Quaternion(first["quaternion"].vector()),
                 body_rate_rad_s: Vector3(first["body_rate_rad_s"].vector()),

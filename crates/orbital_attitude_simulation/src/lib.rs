@@ -59,36 +59,21 @@ impl std::fmt::Display for Error {
 }
 impl std::error::Error for Error {}
 
-/// Borrowed rows of N binary64 words. Packed bytes may be unaligned and must
-/// use native endianness. Both forms have identical row order and units.
-#[derive(Clone, Copy, Debug)]
-pub enum Rows<'a, const N: usize> {
-    Typed(&'a [[f64; N]]),
-    Packed(&'a [u8]),
+/// Random access to immutable rows of N binary64 words. Repeated reads must
+/// return identical values, even across rejected steps and backward queries.
+pub trait RowSource<const N: usize>: Copy {
+    fn len(&self) -> usize;
+    fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+    fn row(&self, index: usize) -> Option<[f64; N]>;
 }
-impl<const N: usize> Rows<'_, N> {
-    fn len(self) -> usize {
-        match self {
-            Self::Typed(x) => x.len(),
-            Self::Packed(x) => x.len() / (N * 8),
-        }
+impl<const N: usize> RowSource<N> for &[[f64; N]] {
+    fn len(&self) -> usize {
+        <[_]>::len(self)
     }
-    fn matches(self, n: usize) -> bool {
-        match self {
-            Self::Typed(x) => x.len() == n,
-            Self::Packed(x) => x.len() == n * N * 8,
-        }
-    }
-    // Only used for checked grids of at most 1,000,001 rows of 10 or 11 words.
-    #[inline]
-    fn row(self, index: usize) -> [f64; N] {
-        match self {
-            Self::Typed(x) => x[index],
-            Self::Packed(bytes) => std::array::from_fn(|i| {
-                let p = (index * N + i) * 8;
-                f64::from_ne_bytes(bytes[p..p + 8].try_into().unwrap())
-            }),
-        }
+    fn row(&self, index: usize) -> Option<[f64; N]> {
+        self.get(index).copied()
     }
 }
 
@@ -113,7 +98,7 @@ pub struct Model<'a> {
 /// comes first. The final observation retains the previous hold without
 /// counting another command. Output step must be a multiple of the active period.
 #[derive(Clone, Copy, Debug)]
-pub enum Mode<'a> {
+pub enum Mode<'a, R = &'a [ReferenceRow]> {
     Passive,
     /// Constant rotor torques in wheel order. Plant state is passed to the
     /// portable step for validation only.
@@ -127,7 +112,7 @@ pub enum Mode<'a> {
     IdealTracking {
         tick_s: f64,
         gains: Gains,
-        references: Rows<'a, 10>,
+        references: R,
         settle_s: f64,
     },
 }
@@ -170,14 +155,14 @@ pub struct Initial<'a> {
 /// Passive arcs sample dense output. Active arcs restart integration at each
 /// control boundary. Disabling diagnostics still produces nodes and summary.
 #[derive(Clone, Copy, Debug)]
-pub struct Run<'a> {
+pub struct Run<'a, R = &'a [ReferenceRow], O = &'a [[f64; 11]]> {
     pub initial: Initial<'a>,
     pub epoch_s: f64,
     pub duration_s: f64,
     pub step_s: f64,
-    pub mode: Mode<'a>,
+    pub mode: Mode<'a, R>,
     pub solver: Solver,
     pub diagnostics: bool,
     /// Required exactly when gravity gradient, drag or solar pressure is enabled.
-    pub orbit: Option<Orbit<'a>>,
+    pub orbit: Option<Orbit<O>>,
 }

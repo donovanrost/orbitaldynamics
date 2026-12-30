@@ -34,7 +34,7 @@ fn recorded_cost() {
     };
     let rows: Vec<_> = case.rows.iter().map(|r| r.reference.unwrap()).collect();
     let first = &case.rows[0];
-    let run = Run {
+    let run: Run = Run {
         epoch_s: 0.,
         duration_s: 300.,
         step_s: 1.,
@@ -47,7 +47,7 @@ fn recorded_cost() {
             tick_s: 1.,
             gains: case.gains.unwrap(),
             settle_s: 0.,
-            references: Rows::Typed(&rows),
+            references: &rows[..],
         },
         orbit: None,
         solver: Solver::default(),

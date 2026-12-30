@@ -50,7 +50,7 @@ fn calls(ticks: usize) -> usize {
         radius_km: 6378.,
     };
     let rows = vec![[1., 0., 0., 0., 0., 0., 0., 0., 0., 0.]; ticks + 1];
-    let run = Run {
+    let run: Run = Run {
         epoch_s: 0.,
         duration_s: ticks as f64,
         step_s: 1.,
@@ -66,7 +66,7 @@ fn calls(ticks: usize) -> usize {
                 zeta: 1.,
             },
             settle_s: 0.,
-            references: Rows::Typed(&rows),
+            references: &rows[..],
         },
         orbit: None,
         solver: Solver::default(),
