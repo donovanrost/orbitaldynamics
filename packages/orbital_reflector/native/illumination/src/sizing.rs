@@ -23,8 +23,11 @@ fn rows<const N: usize>(b: &[u8]) -> NifResult<Vec<[f64; N]>> {
         .collect()
 }
 
+const ARC_SPACING_S: f64 = 10.;
+
 fn bind(arc: &[[f64; 6]], member: V) -> NifResult<ReferenceArc<'_>> {
-    ReferenceArc::new(arc, 10., member, Frame::Eme2000, Clock::Local).map_err(|_| Error::BadArg)
+    ReferenceArc::new(arc, ARC_SPACING_S, member, Frame::Eme2000, Clock::Local)
+        .map_err(|_| Error::BadArg)
 }
 fn position(arc: &ReferenceArc<'_>, t: f64) -> NifResult<V> {
     Epoch::native(t)

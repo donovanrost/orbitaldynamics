@@ -96,7 +96,8 @@ pub enum Interpolation {
     Cubic,
 }
 
-/// For each group, cubic interpolation requires both outer neighbours.
+/// The first and last intervals always use linear interpolation. On interior
+/// intervals the outer keys must be ordered even when every group is linear.
 #[derive(Clone, Copy, Default)]
 pub struct Policy {
     pub ut1: Interpolation,

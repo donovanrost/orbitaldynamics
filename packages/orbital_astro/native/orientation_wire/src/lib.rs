@@ -59,6 +59,14 @@ pub fn scale(code: u8) -> Option<Scale> {
     }
 }
 
+/// Only access accepts TDB epochs.
+pub fn access_scale(code: u8) -> Option<Scale> {
+    match code {
+        3 => Some(Scale::Tdb),
+        _ => scale(code),
+    }
+}
+
 /// Timeline.pack uses the selected LeapSeconds publication, newest first.
 pub fn leaps(bytes: &[u8]) -> Option<Leaps<'_>> {
     if bytes.len() > 24000 {
@@ -163,6 +171,13 @@ mod tests {
         assert!(leaps(&[]).is_some());
         assert!(leaps(&[0; 24000]).is_some());
         assert!(leaps(&[0; 24024]).is_none());
+    }
+
+    #[test]
+    fn only_access_accepts_tdb() {
         assert_eq!(scale(3), None);
+        assert_eq!(access_scale(3), Some(Scale::Tdb));
+        assert_eq!(scale(4), None);
+        assert_eq!(access_scale(4), None);
     }
 }

@@ -18,11 +18,7 @@ fn orientation((_, scale, reject, p, rate): ModelInput<'_>) -> Option<Orientatio
     };
     let table = wire::table(header.as_slice(), cip.as_slice(), days.as_slice())?;
     let fixed = wire::fixed(&fixed)?;
-    let scale = if scale == 3 {
-        Scale::Tdb
-    } else {
-        wire::scale(scale)?
-    };
+    let scale = wire::access_scale(scale)?;
     Some(Orientation::Eop {
         table: Box::new(table),
         scale,
@@ -35,12 +31,12 @@ fn number(b: &[u8]) -> f64 {
     f64::from_ne_bytes(b[..8].try_into().unwrap())
 }
 fn anchors(bytes: Binary) -> Option<Vec<Anchor>> {
-    if bytes.len() % 64 != 0 || bytes.len() > 640000 {
+    let (rows, tail) = bytes.as_chunks::<64>();
+    if !tail.is_empty() || rows.len() > 10_000 {
         return None;
     }
     Some(
-        bytes
-            .chunks_exact(64)
+        rows.iter()
             .map(|b| Anchor {
                 epoch: Instant {
                     sec: i64::from_ne_bytes(b[..8].try_into().unwrap()),
@@ -113,8 +109,9 @@ fn ground<'a>(
                 return None;
             }
             let mut values = NewBinary::new(env, r.samples.len() * 8);
-            for (out, (_, e)) in values.as_mut_slice().chunks_exact_mut(8).zip(r.samples) {
-                out.copy_from_slice(&e.to_ne_bytes())
+            let (slots, _) = values.as_mut_slice().as_chunks_mut::<8>();
+            for (out, (_, e)) in slots.iter_mut().zip(r.samples) {
+                *out = e.to_ne_bytes();
             }
             let windows: Vec<_> = r
                 .windows
@@ -126,9 +123,7 @@ fn ground<'a>(
         })
         .collect()
 }
-fn root(
-    r: Root,
-) -> (
+type RootOutput = (
     f64,
     f64,
     (f64, f64),
@@ -136,7 +131,8 @@ fn root(
     (f64, f64),
     Option<f64>,
     (usize, usize),
-) {
+);
+fn root(r: Root) -> RootOutput {
     (
         r.time_s,
         r.fraction,
