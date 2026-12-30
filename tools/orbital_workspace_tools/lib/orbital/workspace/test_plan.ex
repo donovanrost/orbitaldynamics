@@ -77,6 +77,7 @@ defmodule Orbital.Workspace.TestPlan do
   @j2 "crates/orbital_j2"
   @trajectory "crates/orbital_trajectory"
   @trajectory_nif "packages/orbital_astro/native/trajectory_nif"
+  @power_loop "crates/orbital_mission_analysis_power_loop"
   @solar "crates/orbital_mission_analysis_solar"
   @thermal "crates/orbital_mission_analysis_thermal"
   @platform "packages/orbital_mission_analysis/native/platform"
@@ -116,6 +117,9 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_mission_analysis/native/battery", @circuit, nil},
     {@platform, @balance, nil},
     {@platform, @circuit, nil},
+    {@power_loop, @balance, nil},
+    {@power_loop, @circuit, nil},
+    {@power_loop, @solar, nil},
     {@solar, @trajectory, nil},
     {@platform, @solar, nil},
     {"packages/orbital_mission_analysis/native/solar", @solar, nil},
@@ -298,6 +302,7 @@ defmodule Orbital.Workspace.TestPlan do
         matches.("examples/attitude_simulation_consumer") or matches.("examples/gravity_consumer") or
         matches.("examples/link_pass_consumer") or
         matches.("examples/access_windows_consumer") or
+        matches.("examples/power_loop_consumer") or
         matches.("examples/solar_array_consumer") or
         matches.("examples/battery_consumer") or matches.("examples/energy_consumer") or
         matches.("examples/data_storage_consumer") or

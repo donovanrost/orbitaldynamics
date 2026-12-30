@@ -614,6 +614,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/contact_capacity_consumer/src/main.rs",
           "examples/link_pass_consumer/src/main.rs",
           "examples/access_windows_consumer/src/main.rs",
+          "examples/power_loop_consumer/src/main.rs",
           "examples/solar_array_consumer/src/main.rs",
           "examples/battery_consumer/src/main.rs",
           "examples/energy_consumer/src/main.rs",
