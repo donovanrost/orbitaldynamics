@@ -564,6 +564,9 @@ defmodule Orbital.Workspace.CargoTest do
              :orbital_astro
            ]
 
+    assert direct.("packages/orbital_astro/native/orientation_wire/src/lib.rs") ==
+             [:orbital_astro, :orbital_events, :orbital_mission_analysis, :orbital_reflector]
+
     assert direct.("packages/orbital_astro/native/trajectory_nif/src/lib.rs") ==
              [:orbital_astro, :orbital_mission_analysis, :orbital_reflector]
 

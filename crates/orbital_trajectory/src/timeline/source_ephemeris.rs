@@ -1,6 +1,6 @@
 //! Orbit-only queries borrow the timeline's anchor table. Neither Sun nor
 //! orientation coverage is required.
-use super::{Source, V};
+use super::{finite, Source, V};
 use crate::ephemeris::*;
 
 const UTC: Clock = Clock::J2000(Scale::Utc);
@@ -21,23 +21,27 @@ impl Source<'_> {
         }
     }
 
-    #[inline]
+    // Expose the native clock and position-only branches to batch loops.
+    #[inline(always)]
     fn evaluate<const FULL: bool>(&self, at: Epoch) -> Result<(V, Option<V>), OrbitError> {
         let t = at.projected(UTC)?;
         let i = self
             .preceding_anchor(t)
             .ok_or(OrbitError::OutsideSpan(at))?;
         let a = self.anchors.row(i).ok_or(OrbitError::InvalidData(at))?;
-        if !self.valid_gap(i, a[0]) {
+        if !self.valid_gap(i, a.utc_s) {
             return Err(OrbitError::Gap(at));
         }
         let (r, v) = self
             .model
-            .reconstruct::<FULL>(a, t, || self.anchors.row(i + 1))
+            .reconstruct::<FULL>(
+                a,
+                t,
+                #[inline(always)]
+                || self.anchors.row(i + 1),
+            )
             .ok_or(OrbitError::Stencil(at))?;
-        if !r.into_iter().all(f64::is_finite)
-            || v.is_some_and(|v| !v.into_iter().all(f64::is_finite))
-        {
+        if !finite(r) || v.is_some_and(|v| !finite(v)) {
             return Err(OrbitError::NumericalRange(at));
         }
         Ok((r, v))
@@ -59,7 +63,7 @@ impl Ephemeris for Source<'_> {
         }
     }
 
-    #[inline]
+    #[inline(always)]
     fn position_at(&self, at: Epoch) -> Result<Position, OrbitError> {
         Ok(Position {
             epoch: at,
@@ -68,7 +72,7 @@ impl Ephemeris for Source<'_> {
     }
 }
 impl StateEphemeris for Source<'_> {
-    #[inline]
+    #[inline(always)]
     fn state_at(&self, at: Epoch) -> Result<State, OrbitError> {
         let (position_km, velocity) = self.evaluate::<true>(at)?;
         Ok(State {

@@ -4,6 +4,7 @@ use super::timeline::Source;
 use crate::ephemeris::{Ephemeris, Epoch};
 use crate::{margins, V};
 
+use orbital_orientation::Records;
 use std::collections::HashSet;
 
 type Root = (f64, f64, f64, bool, f64);
@@ -40,14 +41,22 @@ fn refine(
 
 pub fn search(
     source: &Source,
-    grid: &[u8],
+    grid: &[f64],
+    radii: (f64, f64),
+    controls: (f64, usize, usize, f64),
+) -> Option<Report> {
+    search_records(source, Records::new(grid), radii, controls)
+}
+
+/// Same search over borrowed, possibly unaligned J2000 UTC seconds.
+pub fn search_records(
+    source: &Source,
+    times: Records<'_, f64>,
     radii: (f64, f64),
     controls: (f64, usize, usize, f64),
 ) -> Option<Report> {
     let (tol, iterations, budget, near_zero) = controls;
-    let (times, tail) = grid.as_chunks::<8>();
-    if !tail.is_empty()
-        || !(2..=10001).contains(&times.len())
+    if !(2..=10001).contains(&times.len())
         || !(1..=128).contains(&iterations)
         || !(4 * times.len()..=100000).contains(&budget)
         || !near_zero.is_finite()
@@ -58,8 +67,8 @@ pub fn search(
     {
         return None;
     }
-    let first = f64::from_ne_bytes(times[0]);
-    let last = f64::from_ne_bytes(*times.last()?);
+    let first = times.get(0)?;
+    let last = times.get(times.len() - 1)?;
     if !(first >= source.first() && last <= source.last() && last - first <= 86400.) {
         return None;
     }
@@ -82,8 +91,7 @@ pub fn search(
     let mut interior = HashSet::new();
     let mut evaluations = times.len() * 3;
     let mut count = 0;
-    for bytes in times {
-        let t = f64::from_ne_bytes(*bytes);
+    for t in times.iter() {
         let values = at(t)?;
         if values
             .iter()

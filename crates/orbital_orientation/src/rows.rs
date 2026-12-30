@@ -1,198 +1,198 @@
-type Record<const N: usize> = [[u8; 8]; N];
+//! Borrowed native records. Never form a reference to an unaligned field.
+use super::{Rotation, V};
 
-// A BEAM sub-binary can start on any byte. Headers and implicit-grid
-// samples have no time column and never support a binary search.
-pub(super) struct Rows<'a, const N: usize> {
-    records: &'a [Record<N>],
-}
+/// A plain numeric record suitable for borrowing from native storage.
+///
+/// # Safety
+/// Implementors must have stable, padding-free layout, nonzero size, and
+/// accept every bit pattern with no validity or aliasing requirements.
+pub unsafe trait NativeRecord: Copy {}
+// SAFETY: binary64 values and their arrays accept every bit pattern.
+unsafe impl NativeRecord for f64 {}
+unsafe impl NativeRecord for V {}
 
-impl<'a, const N: usize> Rows<'a, N> {
-    pub(super) fn new(bytes: &'a [u8], min: usize) -> Option<Self> {
-        if N == 0 {
-            return None;
-        }
-        // SAFETY: nested u8 arrays have alignment one, no padding and accept all bit patterns.
-        let (prefix, rows, rest) = unsafe { bytes.align_to::<Record<N>>() };
-        (prefix.is_empty() && rest.is_empty() && rows.len() >= min.max(1))
-            .then_some(Self { records: rows })
+#[derive(Clone, Copy)]
+#[repr(C, packed)]
+struct Slot<T>(T);
+
+/// Immutable records read by value, even when storage is unaligned.
+#[derive(Clone, Copy)]
+pub struct Records<'a, T>(&'a [Slot<T>]);
+
+impl<'a, T: NativeRecord> Records<'a, T> {
+    pub fn new(rows: &'a [T]) -> Self {
+        // SAFETY: Slot has the same stride and field offset as T and alignment
+        // one. The shared borrow cannot outlive or mutate the original slice.
+        Self(unsafe { std::slice::from_raw_parts(rows.as_ptr().cast(), rows.len()) })
     }
 
-    pub(super) fn row(&self, i: usize) -> Option<[f64; N]> {
-        let row = self.records.get(i)?.map(f64::from_ne_bytes);
-        row.iter().all(|x| x.is_finite()).then_some(row)
+    /// Borrow whole native-endian records at any alignment. Checks shape
+    /// only. Use the corresponding checked table constructor for content.
+    pub fn from_ne_bytes(bytes: &'a [u8]) -> Option<Self> {
+        // SAFETY: Slot<T> has alignment one. NativeRecord guarantees all
+        // words are initialized numeric data with no padding or invalid bits.
+        let (prefix, rows, tail) = unsafe { bytes.align_to::<Slot<T>>() };
+        (prefix.is_empty() && tail.is_empty()).then_some(Self(rows))
     }
-
-    pub(super) fn knots(&self, k: usize) -> Option<&[Record<N>]> {
-        self.records.get(k..k.checked_add(6)?)
+    pub fn len(self) -> usize {
+        self.0.len()
     }
-}
-
-fn epoch<const N: usize>(row: &Record<N>) -> f64 {
-    f64::from_ne_bytes(row[0])
-}
-
-/// Borrowed records of N native-endian f64s. Column zero holds finite,
-/// strictly increasing times in a single caller-defined coordinate.
-pub struct TimeRows<'a, const N: usize> {
-    rows: Rows<'a, N>,
-}
-
-impl<'a, const N: usize> TimeRows<'a, N> {
-    /// Check the width, at least max(min, 1) complete records and every
-    /// time key once. Other fields are checked when read by [Self::row].
-    pub fn new(bytes: &'a [u8], min: usize) -> Option<Self> {
-        let rows = Rows::new(bytes, min)?;
-        let mut previous = f64::NEG_INFINITY;
-        for row in rows.records {
-            let t = epoch(row);
-            if !t.is_finite() || t <= previous {
-                return None;
-            }
-            previous = t;
-        }
-        Some(Self { rows })
+    pub fn is_empty(self) -> bool {
+        self.0.is_empty()
     }
-
-    /// Skip only the ordering scan for immutable Sun or anchor rows from
-    /// Orbital.Astro.Trajectory.prepare. The producer must have verified
-    /// every packed time is finite and strictly increasing. Forged handles
-    /// can give meaningless brackets. Use [Self::new] for independent data.
-    pub fn from_prevalidated_times(bytes: &'a [u8], min: usize) -> Option<Self> {
-        Some(Self {
-            rows: Rows::new(bytes, min)?,
-        })
+    #[inline]
+    pub fn get(self, i: usize) -> Option<T> {
+        self.0.get(i).map(|r| r.0)
     }
-
-    pub fn count(&self) -> usize {
-        self.rows.records.len()
+    #[inline]
+    pub fn iter(self) -> impl ExactSizeIterator<Item = T> + 'a {
+        self.0.iter().map(|r| r.0)
     }
-
-    /// Panics if i is outside the table.
-    pub fn time(&self, i: usize) -> f64 {
-        epoch(&self.rows.records[i])
-    }
-
-    /// Return a complete finite record, or None for a missing or invalid row.
-    pub fn row(&self, i: usize) -> Option<[f64; N]> {
-        self.rows.row(i)
-    }
-
-    /// Find i with time(i) ≤ t < time(i + 1), including an exact hit on
-    /// the final record. Nonfinite and out-of-span queries return None.
-    pub fn preceding(&self, t: f64) -> Option<usize> {
-        let i = self
-            .rows
-            .records
-            .partition_point(|r| epoch(r) <= t)
-            .checked_sub(1)?;
-        let end = if i + 1 == self.count() {
-            t == self.time(i)
-        } else {
-            t < self.time(i + 1)
-        };
-        (end && self.time(i) <= t).then_some(i)
+    #[inline]
+    pub fn partition_point(self, mut f: impl FnMut(T) -> bool) -> usize {
+        self.0.partition_point(|r| f(r.0))
     }
 }
 
-fn tai(row: &Record<10>) -> f64 {
-    epoch(row) + f64::from_ne_bytes(row[1])
+/// Implicit TT grid with two preceding samples and a six-point stencil.
+/// CIP samples are X, Y, s in radians. Corrections are xp and yp in
+/// arcseconds and UT1 in seconds.
+#[derive(Clone, Copy)]
+pub struct Grid<'a> {
+    pub first_tt_s: f64,
+    pub step_s: f64,
+    pub samples: Records<'a, V>,
+}
+impl Grid<'_> {
+    pub(super) fn valid(&self) -> bool {
+        self.first_tt_s.is_finite()
+            && self.step_s.is_finite()
+            && self.step_s > 0.
+            && self.samples.len() >= 6
+    }
+    pub(super) fn knots(&self, k: usize) -> Option<impl Iterator<Item = V> + Clone + '_> {
+        Some(
+            self.samples
+                .0
+                .get(k..k.checked_add(6)?)?
+                .iter()
+                .map(|r| r.0),
+        )
+    }
 }
 
-pub(super) struct Days<'a>(TimeRows<'a, 10>);
+/// Celestial pole grid, closed TT coverage and EME2000 to GCRF bias.
+#[derive(Clone, Copy)]
+pub struct Pole<'a> {
+    pub grid: Grid<'a>,
+    pub last_tt_s: f64,
+    pub bias: Rotation,
+}
 
+#[derive(Clone, Copy, Default)]
+pub enum Interpolation {
+    #[default]
+    Linear,
+    Cubic,
+}
+
+/// For each group, cubic interpolation requires both outer neighbours.
+#[derive(Clone, Copy, Default)]
+pub struct Policy {
+    pub ut1: Interpolation,
+    pub polar_motion: Interpolation,
+    pub celestial_pole: Interpolation,
+    pub reject_node: bool,
+    pub reject_interval: bool,
+}
+
+/// One UTC midnight. All times use J2000 coordinates.
+#[repr(transparent)]
+#[derive(Clone, Copy)]
+pub struct DailyRow([f64; 10]);
+// SAFETY: transparent array of ten binary64 values. Flags are read numerically.
+unsafe impl NativeRecord for DailyRow {}
+impl DailyRow {
+    pub fn new(
+        utc_s: f64,
+        tai_minus_utc_s: f64,
+        ut1_minus_tai_s: f64,
+        pole_arcsec: [f64; 2],
+        offsets_mas: [f64; 2],
+        policy: Policy,
+    ) -> Self {
+        let cubic = |i| u8::from(matches!(i, Interpolation::Cubic));
+        let ut = cubic(policy.ut1)
+            | u8::from(policy.reject_node) << 1
+            | u8::from(policy.reject_interval) << 2;
+        Self([
+            utc_s,
+            tai_minus_utc_s,
+            ut1_minus_tai_s,
+            pole_arcsec[0],
+            pole_arcsec[1],
+            offsets_mas[0],
+            offsets_mas[1],
+            ut.into(),
+            cubic(policy.polar_motion).into(),
+            cubic(policy.celestial_pole).into(),
+        ])
+    }
+}
+
+/// Nonempty daily series ordered by both UTC and TAI.
+pub struct Days<'a>(Records<'a, DailyRow>);
 impl<'a> Days<'a> {
-    pub(super) fn new(bytes: &'a [u8]) -> Option<Self> {
-        let rows = Rows::new(bytes, 1)?;
+    pub fn new(rows: Records<'a, DailyRow>) -> Option<Self> {
         let mut utc = f64::NEG_INFINITY;
         let mut atomic = f64::NEG_INFINITY;
-        for row in rows.records {
-            let u = epoch(row);
-            let t = tai(row);
+        for row in rows.iter() {
+            let u = row.0[0];
+            let t = super::tai(&row.0);
             if !u.is_finite() || u <= utc || !t.is_finite() || t <= atomic {
                 return None;
             }
             utc = u;
             atomic = t;
         }
-        Some(Self(TimeRows { rows }))
+        Self::from_prevalidated_days(rows)
     }
-
-    pub(super) fn from_prevalidated_days(bytes: &'a [u8]) -> Option<Self> {
-        Some(Self(TimeRows {
-            rows: Rows::new(bytes, 1)?,
-        }))
+    /// Only for immutable records whose UTC and UTC + offset keys were
+    /// both checked finite and strictly increasing on these exact values.
+    pub fn from_prevalidated_days(rows: Records<'a, DailyRow>) -> Option<Self> {
+        (!rows.is_empty()).then_some(Self(rows))
     }
-
     pub(super) fn utc_preceding(&self, t: f64) -> Option<usize> {
-        self.0.preceding(t)
+        let i = self.0.partition_point(|r| r.0[0] <= t).checked_sub(1)?;
+        let start = self.0.get(i)?.0[0];
+        let end = self.0.get(i + 1).map_or(t == start, |r| t < r.0[0]);
+        (end && start <= t).then_some(i)
     }
-
-    // Split seconds choose the row. The fractional part distinguishes a
-    // final node from a query beyond it in Table::daily.
+    // Split seconds select the row even when the projection rounds up.
     pub(super) fn tai_preceding(&self, sec: i64) -> Option<usize> {
         self.0
-            .rows
-            .records
-            .partition_point(|r| tai(r) <= sec as f64)
+            .partition_point(|r| super::tai(&r.0) <= sec as f64)
             .checked_sub(1)
     }
-
     pub(super) fn count(&self) -> usize {
-        self.0.count()
+        self.0.len()
     }
     pub(super) fn row(&self, i: usize) -> Option<[f64; 10]> {
-        self.0.row(i)
+        let row = self.0.get(i)?.0;
+        row.iter().all(|x| x.is_finite()).then_some(row)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn packed<const N: usize>(keys: &[f64]) -> Vec<u8> {
-        keys.iter()
-            .flat_map(|&t| {
-                let mut row = [0.; N];
-                row[0] = t;
-                row.into_iter().flat_map(f64::to_ne_bytes)
-            })
-            .collect()
+    fn day(utc: f64, d: f64) -> DailyRow {
+        DailyRow::new(utc, d, -d, [0.; 2], [0.; 2], Policy::default())
     }
-
-    fn check_layout_and_order<const N: usize>(valid: impl Fn(&[u8]) -> bool) {
-        let mut data = packed::<N>(&[1., 2., 3.]);
-        assert!(valid(&data));
-        assert!(!valid(&[]));
-        assert!(!valid(&data[..data.len() - 1]));
-        data.push(0);
-        assert!(!valid(&data));
-        for t in [1., 2., -1.] {
-            assert!(!valid(&packed::<N>(&[1., 2., t])));
-        }
-        for i in 0..3 {
-            for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-                let mut keys = [1., 2., 3.];
-                keys[i] = bad;
-                assert!(!valid(&packed::<N>(&keys)));
-            }
-        }
-    }
-
     #[test]
-    fn searchable_records_require_complete_ordered_keys() {
-        check_layout_and_order::<4>(|b| TimeRows::<4>::new(b, 2).is_some());
-        check_layout_and_order::<7>(|b| TimeRows::<7>::new(b, 2).is_some());
-        check_layout_and_order::<10>(|b| Days::new(b).is_some());
-        assert!(TimeRows::<0>::new(&[], 0).is_none());
-        assert!(TimeRows::<4>::new(&[], 0).is_none());
-        assert!(TimeRows::<4>::new(&[0; 32], 2).is_none());
-        assert!(TimeRows::<7>::new(&[0; 56], 2).is_none());
-        assert!(TimeRows::<1>::new(&packed::<1>(&[-0., 0.]), 1).is_none());
-    }
-
-    #[test]
-    fn days_need_finite_strictly_increasing_utc_and_tai_keys() {
-        for (utc, offset) in [
+    fn daily_checks_both_projected_keys() {
+        assert!(Days::new(Records::new(&[])).is_none());
+        for (utc, d) in [
             (1., -1.),
             (1., -2.),
             (1e308, 1e308),
@@ -202,30 +202,40 @@ mod tests {
             (1., f64::INFINITY),
             (1., f64::NEG_INFINITY),
         ] {
-            let mut data = packed::<10>(&[0., utc]);
-            data[88..96].copy_from_slice(&f64::to_ne_bytes(offset));
-            assert!(Days::new(&data).is_none());
+            assert!(Days::new(Records::new(&[day(0., 0.), day(utc, d)])).is_none());
+        }
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            for i in 0..3 {
+                let mut rows = [day(0., 0.), day(1., 0.), day(2., 0.)];
+                rows[i].0[0] = bad;
+                assert!(Days::new(Records::new(&rows)).is_none());
+                for flag in 7..10 {
+                    rows[i] = day(i as f64, 0.);
+                    rows[i].0[flag] = bad;
+                    let days = Days::new(Records::new(&rows)).unwrap();
+                    assert!(days.row(i).is_none());
+                }
+            }
         }
     }
-
     #[test]
     fn closed_span_and_adjacent_queries() {
         let keys = [800000000., 800000060., 800000120.];
-        let data = packed::<4>(&keys);
-        let rows = TimeRows::<4>::new(&data, 2).unwrap();
+        let data = keys.map(|t| day(t, 37.));
+        let rows = Days::new(Records::new(&data)).unwrap();
         for (i, t) in keys.into_iter().enumerate() {
-            let before = f64::from_bits(t.to_bits() - 1);
-            let after = f64::from_bits(t.to_bits() + 1);
-            assert_eq!(rows.preceding(before), i.checked_sub(1));
-            assert_eq!(rows.preceding(t), Some(i));
-            assert_eq!(rows.preceding(after), (i < 2).then_some(i));
+            assert_eq!(
+                rows.utc_preceding(f64::from_bits(t.to_bits() - 1)),
+                i.checked_sub(1)
+            );
+            assert_eq!(rows.utc_preceding(t), Some(i));
+            assert_eq!(
+                rows.utc_preceding(f64::from_bits(t.to_bits() + 1)),
+                (i < 2).then_some(i)
+            );
         }
         for t in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-            assert_eq!(rows.preceding(t), None);
+            assert_eq!(rows.utc_preceding(t), None);
         }
-        let data = packed::<1>(&[0., f64::INFINITY]);
-        let single = TimeRows::<2>::new(&data, 1).unwrap();
-        assert_eq!(single.preceding(-0.), Some(0));
-        assert_eq!(single.row(0), None);
     }
 }

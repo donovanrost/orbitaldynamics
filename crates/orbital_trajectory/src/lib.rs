@@ -13,7 +13,9 @@ fn sub(a: V, b: V) -> V {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
 mod timeline;
-pub use timeline::{rotate, Reconstruction, Source};
+pub use timeline::{
+    rotate, GroundReport, OrbitSample, Reconstruction, Sample, Samples, Source, SunSample,
+};
 pub mod contacts;
 pub mod ephemeris;
 pub mod reference_arc;
@@ -25,6 +27,7 @@ pub struct Geometry {
     b: f64,
     d: f64,
 }
+#[inline]
 pub fn geometry(r: V, sun: V, (rs, rb): (f64, f64)) -> Option<Geometry> {
     let l = sub(sun, r);
     let c = sub([0.; 3], r);
@@ -50,6 +53,7 @@ pub fn geometry(r: V, sun: V, (rs, rb): (f64, f64)) -> Option<Geometry> {
         d,
     })
 }
+#[inline(always)]
 pub fn margins(r: V, sun: V, radii: (f64, f64)) -> Option<V> {
     let Geometry { a, b, d, .. } = geometry(r, sun, radii)?;
     let product = ((1. - a * a) * (1. - b * b)).sqrt();

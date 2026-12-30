@@ -8,7 +8,7 @@ mod ground;
 mod sampled;
 pub use ground::*;
 use orbital_orientation::{rotate, Rotation};
-pub use orbital_orientation::{Instant, Scale, Table, V};
+pub use orbital_orientation::{Instant, Leaps, Scale, Table, V};
 use orbital_trajectory::ephemeris::{gap, instant, shifted};
 pub use sampled::*;
 use std::f64::consts::PI;
@@ -38,7 +38,7 @@ pub enum Orientation<'a> {
         table: Box<Table<'a>>,
         scale: Scale,
         fixed: Option<[f64; 5]>,
-        leaps: &'a [u8],
+        leaps: Leaps<'a>,
         reject_predicted: bool,
     },
 }

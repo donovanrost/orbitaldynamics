@@ -24,12 +24,6 @@ fn cross(a: V, b: V) -> V {
         a[0] * b[1] - a[1] * b[0],
     ]
 }
-fn pos(a: [f64; 7]) -> V {
-    [a[1], a[2], a[3]]
-}
-fn vel(a: [f64; 7]) -> V {
-    [a[4], a[5], a[6]]
-}
 fn numbers(dst: &mut Vec<u8>, values: &[f64]) {
     for v in values {
         dst.extend(v.to_be_bytes())
@@ -84,9 +78,9 @@ impl Screen<'_> {
     fn cell(&self, i: usize, out: &mut Vec<u8>) -> Option<Cell> {
         let a = self.src.anchor(i)?;
         let b = self.src.anchor(i + 1)?;
-        let (t, end) = (a[0], b[0]);
+        let (t, end) = (a.utc_s, b.utc_s);
         let h = end - t;
-        let (p, v, r) = (pos(a), vel(a), pos(b));
+        let (p, v, r) = (a.position_km, a.velocity_km_s, b.position_km);
         let speed = norm(v);
         if h > 60. || norm(p) - h * (speed + h * self.acc) - 1e-6 <= self.radius {
             return None;
@@ -138,9 +132,9 @@ impl Screen<'_> {
         let mut classifier = Block::new(params)?;
         if i > 0 {
             let prev = self.src.anchor(i - 1)?;
-            let dt = t - prev[0];
-            let pv = vel(prev);
-            let pp = pos(prev);
+            let dt = t - prev.utc_s;
+            let pv = prev.velocity_km_s;
+            let pp = prev.position_km;
             if dt >= self.lookback
                 && norm(pp) - dt * (norm(pv) + dt * self.acc) > self.radius + 1e-6
             {

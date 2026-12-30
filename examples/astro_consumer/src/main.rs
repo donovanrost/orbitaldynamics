@@ -118,26 +118,39 @@ fn coast() {
 
 // Synthetic daily UTC epochs, constant TAI−UTC, zero pole and identity bias.
 fn checked_orientation() {
-    let pack = |values: &[f64]| {
-        values
-            .iter()
-            .flat_map(|v| v.to_ne_bytes())
-            .collect::<Vec<_>>()
+    use orbital_orientation::{
+        DailyRow, Days, Grid, Instant, Leap, Leaps, Pole, Policy, Records, Scale,
     };
-    let header = pack(&[0., 86400., 86400., 1., 0., 0., 0., 1., 0., 0., 0., 1.]);
-    let knots = [0; 6 * 3 * 8];
-    let days = |utc, offset| {
-        pack(&[
-            0., 32., -32., 0., 0., 0., 0., 0., 0., 0., utc, offset, -32., 0., 0., 0., 0., 0., 0.,
-            0.,
-        ])
+    let pole = Pole {
+        grid: Grid {
+            first_tt_s: 0.,
+            step_s: 86400.,
+            samples: Records::new(&[[0.; 3]; 6]),
+        },
+        last_tt_s: 86400.,
+        bias: [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
     };
-    let data = days(86400., 32.);
-    let table = Table::new(&header, &knots, &data).unwrap();
+    let day = |utc, offset| DailyRow::new(utc, offset, -32., [0.; 2], [0.; 2], Policy::default());
+    let data = [day(0., 32.), day(86400., 32.)];
+    let days = Days::new(Records::new(&data)).unwrap();
+    let table = Table::new(pole, None, Some(days)).unwrap();
+    let entries = [Leap::new(0, 32).unwrap()];
+    let leaps = Leaps::new(Records::new(&entries)).unwrap();
+    let (tt, _, _) = table
+        .resolve(
+            Instant { sec: 43200, fs: 0 },
+            Scale::Utc,
+            None,
+            &leaps,
+            false,
+        )
+        .unwrap();
+    close(tt, 43264.184, 1e-11);
     let matrix = table.orientation(43200.).unwrap();
     close(matrix[0][0], era(43200., 0.).cos(), 1e-12);
-    assert!(Table::new(&header, &knots, &days(-86400., 32.)).is_none());
-    assert!(Table::new(&header, &knots, &days(86400., -86400.)).is_none());
+    for invalid in [day(-86400., 32.), day(86400., -86400.)] {
+        assert!(Days::new(Records::new(&[data[0], invalid])).is_none());
+    }
 }
 
 fn main() {

@@ -115,6 +115,7 @@ defmodule Orbital.Workspace.TestPlan do
     {@trajectory, @j2, nil},
     {"packages/orbital_astro/native/earth_orientation", @orientation, nil},
     {"packages/orbital_astro/native/j2_batch", @j2, nil},
+    {@trajectory_nif, @orientation_wire, nil},
     {@trajectory_nif, @trajectory, nil},
     {@simulation, @trajectory, nil},
     {@simulation, @control, nil},

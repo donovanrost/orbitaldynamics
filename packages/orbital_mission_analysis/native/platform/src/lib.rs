@@ -13,7 +13,7 @@ mod wheels;
 use orbital_mission_analysis_power_balance as balance;
 use orbital_trajectory::ephemeris::{Ephemeris, Epoch};
 use orbital_trajectory::{contacts, dot, geometry, Source};
-use orbital_trajectory_nif::{decode, Handle};
+use orbital_trajectory_nif::{decode, encode, Handle};
 use power::{Panels, Pose, Regulated, Report};
 use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
 
@@ -28,7 +28,12 @@ fn solar_contacts(
     radii: (f64, f64),
     controls: (f64, usize, usize, f64),
 ) -> Option<contacts::Report> {
-    contacts::search(&decode(handle).ok()?, &grid, radii, controls)
+    contacts::search_records(
+        &decode(handle).ok()?,
+        orbital_trajectory_nif::grid(&grid)?,
+        radii,
+        controls,
+    )
 }
 #[rustler::nif(schedule = "DirtyCpu")]
 fn states<'a>(env: Env<'a>, src: Handle<'a>, times: Binary<'a>) -> NifResult<Binary<'a>> {
@@ -39,13 +44,18 @@ fn states<'a>(env: Env<'a>, src: Handle<'a>, times: Binary<'a>) -> NifResult<Bin
     let epochs = times.as_chunks::<8>().0;
     let mut out = OwnedBinary::new(epochs.len() * 152).ok_or(Error::BadArg)?;
     for (row, bytes) in out.as_chunks_mut::<152>().0.iter_mut().zip(epochs) {
-        let (position, data) = src
+        let report = src
             .ground_report(f64::from_ne_bytes(*bytes))
             .ok_or(Error::BadArg)?;
-        for (b, n) in row[..24].as_chunks_mut::<8>().0.iter_mut().zip(position) {
+        for (b, n) in row[..24]
+            .as_chunks_mut::<8>()
+            .0
+            .iter_mut()
+            .zip(report.inertial_km)
+        {
             b.copy_from_slice(&n.to_be_bytes())
         }
-        row[24..].copy_from_slice(&data);
+        row[24..].copy_from_slice(&encode(&report));
     }
     Ok(out.release(env))
 }

@@ -51,6 +51,13 @@ name = "orbital_orientation"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_orientation_wire"
+version = "0.1.0"
+dependencies = [
+ "orbital_orientation",
+]
+
+[[package]]
 name = "orbital_trajectory"
 version = "0.1.0"
 dependencies = [
@@ -62,6 +69,7 @@ dependencies = [
 name = "orbital_trajectory_nif"
 version = "0.1.0"
 dependencies = [
+ "orbital_orientation_wire",
  "orbital_trajectory",
  "rustler",
 ]

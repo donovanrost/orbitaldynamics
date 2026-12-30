@@ -1,19 +1,47 @@
+use orbital_orientation::{DailyRow, Days, Grid, Pole, Policy, Records, Table};
 use orbital_trajectory::{ephemeris::*, reference_arc::ReferenceArc, Source, V};
+use orbital_trajectory::{OrbitSample, Reconstruction, Samples, SunSample};
 
 fn at(t: f64) -> Epoch {
     Epoch::native(t).unwrap()
 }
-fn bytes(x: &[f64]) -> Vec<u8> {
-    x.iter().flat_map(|v| v.to_ne_bytes()).collect()
-}
-fn source(rows: &[[f64; 7]], step: f64, model: (u8, f64, f64), check: impl FnOnce(Source<'_>)) {
-    // Sun and orientation deliberately do not cover the orbit.
-    let h = bytes(&[0., 100., 10., 1., 0., 0., 0., 1., 0., 0., 0., 1.]);
-    let sun = bytes(&[1000., 1., 0., 0., 2000., 1., 0., 0.]);
-    let data = bytes(rows.as_flattened());
-    check(Source::new(1, [&h, &[0; 144], &sun, &[0; 80]], &data, step, model).unwrap());
-}
 
+fn source(rows: &[[f64; 7]], step: f64, model: Reconstruction, check: impl FnOnce(Source<'_>)) {
+    // Sun and orientation deliberately do not cover the orbit.
+    let pole = Pole {
+        grid: Grid {
+            first_tt_s: 0.,
+            step_s: 10.,
+            samples: Records::new(&[[0.; 3]; 6]),
+        },
+        last_tt_s: 100.,
+        bias: [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
+    };
+    let days = [DailyRow::new(
+        0.,
+        0.,
+        0.,
+        [0.; 2],
+        [0.; 2],
+        Policy::default(),
+    )];
+    let table = Table::new(pole, None, Days::new(Records::new(&days))).unwrap();
+    let sun = [1000., 2000.].map(|utc_s| SunSample {
+        utc_s,
+        position_km: [1., 0., 0.],
+    });
+    let data: Vec<_> = rows.iter().copied().map(OrbitSample::from).collect();
+    check(
+        Source::new(
+            table,
+            Samples::new(&sun).unwrap(),
+            Samples::new(&data).unwrap(),
+            step,
+            model,
+        )
+        .unwrap(),
+    );
+}
 fn sample(e: &impl StateEphemeris, t: f64) -> State {
     let r = e.position_at(at(t)).unwrap();
     let s = e.state_at(at(t)).unwrap();
@@ -81,32 +109,37 @@ fn clocks_preserve_labels_and_reject_precision_loss() {
         .is_err());
     assert!(Epoch::native(f64::INFINITY).is_err());
     let start = zero.project();
-    source(&[row(start), row(start + 1.)], 1., (1, 0., 0.), |e| {
-        assert!(e.domain().bind(Frame::Eme2000, utc).is_ok());
-        assert_eq!(e.domain().bind(Frame::Gcrf, utc), Err(OrbitError::Mismatch));
-        assert_eq!(
-            e.position_at(Clock::J2000(Scale::Tai).split(zero).unwrap()),
-            Err(OrbitError::Mismatch)
-        );
-        for offset in [-1e-9, 1e-9] {
-            let query = utc.split(shifted(zero, offset).unwrap()).unwrap();
-            assert_eq!(query.coordinate_s(), start);
-            assert_eq!(e.position_at(query), Err(OrbitError::Resolution(query)));
-            assert_eq!(e.state_at(query), Err(OrbitError::Resolution(query)));
-        }
-        assert_eq!(
-            e.state_at(utc.split(zero).unwrap())
-                .unwrap()
-                .position
-                .epoch
-                .dated(utc),
-            Ok(zero)
-        );
-    });
+    source(
+        &[row(start), row(start + 1.)],
+        1.,
+        Reconstruction::cubic(),
+        |e| {
+            assert!(e.domain().bind(Frame::Eme2000, utc).is_ok());
+            assert_eq!(e.domain().bind(Frame::Gcrf, utc), Err(OrbitError::Mismatch));
+            assert_eq!(
+                e.position_at(Clock::J2000(Scale::Tai).split(zero).unwrap()),
+                Err(OrbitError::Mismatch)
+            );
+            for offset in [-1e-9, 1e-9] {
+                let query = utc.split(shifted(zero, offset).unwrap()).unwrap();
+                assert_eq!(query.coordinate_s(), start);
+                assert_eq!(e.position_at(query), Err(OrbitError::Resolution(query)));
+                assert_eq!(e.state_at(query), Err(OrbitError::Resolution(query)));
+            }
+            assert_eq!(
+                e.state_at(utc.split(zero).unwrap())
+                    .unwrap()
+                    .position
+                    .epoch
+                    .dated(utc),
+                Ok(zero)
+            );
+        },
+    );
 }
 #[test]
 fn closed_cubic_is_independent_of_environment() {
-    source(&[-2., 0., 5.].map(row), 5., (1, 0., 0.), |e| {
+    source(&[-2., 0., 5.].map(row), 5., Reconstruction::cubic(), |e| {
         assert!(e.ground_report(1.).is_none());
         let span = e.domain().span;
         assert!(span.include_start && span.include_end);
@@ -124,18 +157,23 @@ fn closed_cubic_is_independent_of_environment() {
 
 #[test]
 fn endpoints_do_not_prove_coverage() {
-    source(&[0., 1., 4., 5.].map(row), 1., (1, 0., 0.), |e| {
-        for t in [0., 4., 5.] {
-            sample(&e, t);
-        }
-        for t in [1., 2.] {
-            assert_eq!(e.position_at(at(t)), Err(OrbitError::Gap(at(t))));
-            assert_eq!(e.state_at(at(t)), Err(OrbitError::Gap(at(t))));
-        }
-    });
+    source(
+        &[0., 1., 4., 5.].map(row),
+        1.,
+        Reconstruction::cubic(),
+        |e| {
+            for t in [0., 4., 5.] {
+                sample(&e, t);
+            }
+            for t in [1., 2.] {
+                assert_eq!(e.position_at(at(t)), Err(OrbitError::Gap(at(t))));
+                assert_eq!(e.state_at(at(t)), Err(OrbitError::Gap(at(t))));
+            }
+        },
+    );
     let mut rows = [0., 1., 2.].map(row);
     rows[1][4] = f64::NAN;
-    source(&rows, 1., (1, 0., 0.), |e| {
+    source(&rows, 1., Reconstruction::cubic(), |e| {
         sample(&e, 0.);
         sample(&e, 2.);
         assert_eq!(e.state_at(at(0.5)), Err(OrbitError::Stencil(at(0.5))));
@@ -172,33 +210,38 @@ fn phased_arc_uses_the_original_half_open_expression() {
 #[test]
 fn zonal_matches_ground_rk4_and_retains_tiny_step_and_knot_velocity() {
     let a = [0., 6700., 120., 250., -0.3, 6., 4.];
-    source(&[a, row(61.)], 61., (0, 398600.4418, 2.633e10), |e| {
-        for t in [0., 1e-12] {
-            assert_eq!(sample(&e, t).velocity_km_s, [-0.3, 6., 4.]);
-        }
-        assert_ne!(sample(&e, 1e-12_f64.next_up()).velocity_km_s[0], -0.3);
-        // Numerical.RK4.advance with Gravity.acceleration, fixed max_step = duration.
-        for (h, v) in [
-            (
-                1.,
-                [-0.30886952960429576, 5.999837167663474, 3.999665413590136],
-            ),
-            (
-                30.,
-                [-0.5659533371330742, 5.991657718018002, 3.987649743364794],
-            ),
-            (
-                60.,
-                [-0.8315012341816397, 5.976158882253961, 3.970515670272818],
-            ),
-        ] {
-            assert_eq!(
-                sample(&e, h).velocity_km_s.map(f64::to_bits),
-                v.map(f64::to_bits)
-            );
-        }
-        assert_eq!(sample(&e, 61.).velocity_km_s[1], -2.);
-    });
+    source(
+        &[a, row(61.)],
+        61.,
+        Reconstruction::zonal(398600.4418, 2.633e10).unwrap(),
+        |e| {
+            for t in [0., 1e-12] {
+                assert_eq!(sample(&e, t).velocity_km_s, [-0.3, 6., 4.]);
+            }
+            assert_ne!(sample(&e, 1e-12_f64.next_up()).velocity_km_s[0], -0.3);
+            // Numerical.RK4.advance with Gravity.acceleration, fixed max_step = duration.
+            for (h, v) in [
+                (
+                    1.,
+                    [-0.30886952960429576, 5.999837167663474, 3.999665413590136],
+                ),
+                (
+                    30.,
+                    [-0.5659533371330742, 5.991657718018002, 3.987649743364794],
+                ),
+                (
+                    60.,
+                    [-0.8315012341816397, 5.976158882253961, 3.970515670272818],
+                ),
+            ] {
+                assert_eq!(
+                    sample(&e, h).velocity_km_s.map(f64::to_bits),
+                    v.map(f64::to_bits)
+                );
+            }
+            assert_eq!(sample(&e, 61.).velocity_km_s[1], -2.);
+        },
+    );
 }
 
 #[test]
@@ -211,7 +254,7 @@ fn one_step_has_fifth_order_local_error() {
         source(
             &[[0., 7000., 0., 0., 0., v, 0.], row(61.)],
             61.,
-            (0, mu, j),
+            Reconstruction::zonal(mu, j).unwrap(),
             |e| {
                 let error = |h: f64| {
                     let mut fine = orbital_j2::State {
@@ -287,7 +330,7 @@ fn index_estimates_never_replace_irregular_anchor_keys() {
     // The mean interval is 25 s but four knots are within one second.
     let times = [-50., -49.875, -49.75, -49., 50.];
     let rows = times.map(row);
-    source(&rows, 100., (1, 0., 0.), |e| {
+    source(&rows, 100., Reconstruction::cubic(), |e| {
         for t in times {
             let s = sample(&e, t);
             let [x, y, z, a, b, c] = polynomial(t);

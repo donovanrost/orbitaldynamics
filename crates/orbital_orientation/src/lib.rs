@@ -1,7 +1,7 @@
 //! Shared kinematic rotations and borrowed Earth orientation tables.
 mod time;
 use std::f64::consts::{PI, TAU};
-pub use time::{Instant, Scale};
+pub use time::{Instant, Leap, Leaps, Scale};
 type Four = (f64, f64, f64, f64);
 // LLVM may contract sin and cos to a paired routine with different last
 // bits on Darwin. Use the same separate libm operations as the BEAM.
@@ -101,9 +101,9 @@ fn dot(a: V, b: V) -> f64 {
 }
 const AS2R: f64 = PI / 648000.0;
 mod rows;
-pub use rows::TimeRows;
-use rows::{Days, Rows};
+pub use rows::*;
 
+#[inline]
 pub fn rotate(m: Rotation, v: V) -> V {
     m.map(|row| dot(row, v))
 }
@@ -126,67 +126,43 @@ fn tai(d: &[f64; 10]) -> f64 {
     d[0] + d[1]
 }
 pub struct Table<'a> {
-    header: [f64; 12],
-    cip: Rows<'a, 3>,
-    corrections: Option<([f64; 2], Rows<'a, 3>)>,
+    pole: Pole<'a>,
+    corrections: Option<Grid<'a>>,
     days: Option<Days<'a>>,
 }
 impl<'a> Table<'a> {
-    /// Borrow native-endian f64 tables. Daily rows, when supplied, must be
-    /// strictly increasing in both UTC seconds and UTC plus TAI−UTC.
-    /// Pole and correction samples use implicit grids with six-point stencils.
-    pub fn new(h: &'a [u8], c: &'a [u8], d: &'a [u8]) -> Option<Self> {
-        Self::decode(h, c, d, Days::new)
-    }
-
-    /// For ground adapters borrowing immutable days from
-    /// Orbital.Astro.EarthOrientation.Series. Its ordered_days? check must
-    /// have verified finite, strictly increasing UTC and UTC + offset keys
-    /// on these exact bytes. Forged tables can give incorrect rotations.
-    /// Use [Self::new] for independent data.
-    pub fn from_prevalidated_days(h: &'a [u8], c: &'a [u8], d: &'a [u8]) -> Option<Self> {
-        Self::decode(h, c, d, Days::from_prevalidated_days)
-    }
-
-    fn decode(
-        h: &'a [u8],
-        c: &'a [u8],
-        d: &'a [u8],
-        days: impl FnOnce(&'a [u8]) -> Option<Days<'a>>,
+    #[inline]
+    pub fn new(
+        pole: Pole<'a>,
+        corrections: Option<Grid<'a>>,
+        days: Option<Days<'a>>,
     ) -> Option<Self> {
-        if h.len() < 96 {
-            return None;
-        }
-        let (h, extra) = h.split_at(96);
-        let header = Rows::new(h, 1)?.row(0)?;
-        let corrections = if extra.is_empty() {
-            None
-        } else {
-            let (meta, data) = extra.split_at_checked(16)?;
-            let grid: [f64; 2] = Rows::new(meta, 1)?.row(0)?;
-            if grid[1] <= 0. {
-                return None;
-            }
-            Some((grid, Rows::new(data, 6)?))
-        };
-        if header[2] <= 0. || header[0] > header[1] {
+        if !pole.grid.valid()
+            || !pole.last_tt_s.is_finite()
+            || pole.grid.first_tt_s > pole.last_tt_s
+            || !pole.bias.iter().flatten().all(|x| x.is_finite())
+            || corrections.is_some_and(|g| !g.valid())
+        {
             return None;
         }
         Some(Self {
-            header,
+            pole,
             corrections,
-            cip: Rows::new(c, 6)?,
-            days: if d.is_empty() { None } else { Some(days(d)?) },
+            days,
         })
     }
+    #[inline]
+    pub fn has_days(&self) -> bool {
+        self.days.is_some()
+    }
     fn pole(&self, tt: f64) -> Option<V> {
-        let [first, last, step, ..] = self.header;
-        if tt < first || tt > last {
+        if tt < self.pole.grid.first_tt_s || tt > self.pole.last_tt_s {
             return None;
         }
-        Self::interpolate(&self.cip, tt, first, step)
+        Self::interpolate(&self.pole.grid, tt)
     }
-    fn interpolate(rows: &Rows<'_, 3>, tt: f64, first: f64, step: f64) -> Option<V> {
+    fn interpolate(rows: &Grid<'_>, tt: f64) -> Option<V> {
+        let (first, step) = (rows.first_tt_s, rows.step_s);
         if !tt.is_finite() {
             return None;
         }
@@ -207,10 +183,7 @@ impl<'a> Table<'a> {
         ];
         let knots = rows.knots(k)?;
         Some(std::array::from_fn(|j| {
-            knots
-                .iter()
-                .zip(w)
-                .fold(0., |sum, (r, v)| sum + v * f64::from_ne_bytes(r[j]))
+            knots.clone().zip(w).fold(0., |sum, (r, v)| sum + v * r[j])
         }))
     }
     fn daily(&self, sec: i64, fs: i64, time: f64, reject: bool) -> Option<(i64, [f64; 5])> {
@@ -268,7 +241,7 @@ impl<'a> Table<'a> {
             })
         };
         let [cx, cy, cu] = match &self.corrections {
-            Some(([first, h], rows)) => Self::interpolate(rows, tt, *first, *h)?,
+            Some(grid) => Self::interpolate(grid, tt)?,
             None => [0.; 3],
         };
         let xp = xp + cx;
@@ -312,11 +285,8 @@ impl<'a> Table<'a> {
         // The forward tree applies bias before polar motion. In the
         // inverse tree the complete ITRF edge is inverted before bias.
         let (w, q) = (rows(w), rows(q));
-        let q = if eme { mul(q, self.bias()) } else { q };
+        let q = if eme { mul(q, self.pole.bias) } else { q };
         Some((q, w))
-    }
-    fn bias(&self) -> Rotation {
-        std::array::from_fn(|j| std::array::from_fn(|k| self.header[3 + 3 * j + k]))
     }
     pub fn matrix(
         &self,
@@ -329,7 +299,7 @@ impl<'a> Table<'a> {
         let (q, w) = self.factors(tt, angle, parameters, eme && !inverse)?;
         let mut m = mul(w, q);
         if eme && inverse {
-            m = mul(m, self.bias());
+            m = mul(m, self.pole.bias);
         }
         let m = if inverse {
             std::array::from_fn(|j| std::array::from_fn(|k| m[k][j]))
@@ -367,18 +337,36 @@ mod tests {
         }
     }
 
-    fn bytes(data: &[f64]) -> Vec<u8> {
-        data.iter().flat_map(|v| v.to_ne_bytes()).collect()
+    use super::*;
+    fn pole(samples: &[V]) -> Pole<'_> {
+        Pole {
+            grid: Grid {
+                first_tt_s: 0.,
+                step_s: 100.,
+                samples: Records::new(samples),
+            },
+            last_tt_s: 100.,
+            bias: [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
+        }
     }
 
     #[test]
     fn implicit_grids_accept_repeated_and_decreasing_components() {
-        let mut header = bytes(&[0., 100., 100., 1., 0., 0., 0., 1., 0., 0., 0., 1., 0., 100.]);
-        let samples = bytes(&[
-            3., 0., 0., 2., 0., 0., 2., 0., 0., 1., 0., 0., 0., 0., 0., 0., 0., 0.,
-        ]);
-        header.extend(&samples);
-        let table = super::Table::new(&header, &samples, &[0; 80]).unwrap();
+        let samples = [3., 2., 2., 1., 0., 0.].map(|x| [x, 0., 0.]);
+        let days = [DailyRow::new(
+            0.,
+            0.,
+            0.,
+            [0.; 2],
+            [0.; 2],
+            Policy::default(),
+        )];
+        let table = Table::new(
+            pole(&samples),
+            Some(pole(&samples).grid),
+            Days::new(Records::new(&days)),
+        )
+        .unwrap();
         assert_eq!(table.pole(0.), Some([2., 0., 0.]));
         assert_eq!(table.pole(50.), Some([1.59765625, 0., 0.]));
         let (_, p) = table.daily(0, 0, 0., false).unwrap();
@@ -389,20 +377,43 @@ mod tests {
             assert!(table.daily(0, 0, bad, false).is_none());
             assert!(table.factors(bad, 0., [0.; 5], false).is_none());
         }
-        assert!(super::Table::new(&header, &samples[..120], &[]).is_none());
-        assert!(super::Table::new(&header[..header.len() - 24], &samples, &[]).is_none());
+        assert!(Table::new(pole(&samples[..5]), None, None).is_none());
+        assert!(Table::new(pole(&samples), Some(pole(&samples[..5]).grid), None).is_none());
     }
-
     #[test]
     fn split_time_selects_interval_even_if_projection_rounds_to_node() {
-        let header = bytes(&[0., 100., 100., 1., 0., 0., 0., 1., 0., 0., 0., 1.]);
-        let days = bytes(&[
-            800000000., 36., -36., 1., 0., 0., 0., 2., 0., 0., 800086400., 37., -36.5, 2., 0., 0.,
-            0., 4., 0., 0.,
-        ]);
-        let table = super::Table::new(&header, &[0; 144], &days).unwrap();
-        let prepared = super::Table::from_prevalidated_days(&header, &[0; 144], &days).unwrap();
-        assert!(super::Table::from_prevalidated_days(&header, &[0; 144], &days[1..]).is_none());
+        let days = [
+            DailyRow::new(
+                800000000.,
+                36.,
+                -36.,
+                [1., 0.],
+                [0.; 2],
+                Policy {
+                    reject_node: true,
+                    ..Policy::default()
+                },
+            ),
+            DailyRow::new(
+                800086400.,
+                37.,
+                -36.5,
+                [2., 0.],
+                [0.; 2],
+                Policy {
+                    reject_interval: true,
+                    ..Policy::default()
+                },
+            ),
+        ];
+        let rows = Records::new(&days);
+        let table = Table::new(pole(&[[0.; 3]; 6]), None, Days::new(rows)).unwrap();
+        let prepared = Table::new(
+            pole(&[[0.; 3]; 6]),
+            None,
+            Days::from_prevalidated_days(rows),
+        )
+        .unwrap();
         for sec in [800000036, 800042000, 800086437] {
             assert_eq!(
                 table.daily(sec, 0, sec as f64, false),

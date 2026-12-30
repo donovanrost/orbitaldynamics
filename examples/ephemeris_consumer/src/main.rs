@@ -97,10 +97,6 @@ fn verify<E: StateEphemeris>(orbit: &E, clock: Clock) -> Result<(), OrbitError> 
     Ok(())
 }
 
-fn bytes(values: &[f64]) -> Vec<u8> {
-    values.iter().flat_map(|x| x.to_ne_bytes()).collect()
-}
-
 fn main() -> Result<(), OrbitError> {
     let knots = [[7000., 0., 0., 0., 7., 0.], [7000., 70., 0., 0., 7., 0.]];
     let member = ReferenceArc::new(&knots, [0., 1., 0.], FRAME, Clock::Local)?;
@@ -113,21 +109,44 @@ fn main() -> Result<(), OrbitError> {
     });
     verify(&Anchors::new(&rows, FRAME, UTC)?, UTC)?;
 
-    // Minimal environment rows for the ground timeline constructor. Orbit
-    // queries use only anchors and the specified cubic reconstruction.
-    let header = bytes(&[0., 100., 10., 1., 0., 0., 0., 1., 0., 0., 0., 1.]);
-    let sun = bytes(&[0., 1., 0., 0., 10., 1., 0., 0.]);
-    let data = bytes(&[
-        0., 7000., 0., 0., 0., 7., 0., 10., 7000., 70., 0., 0., 7., 0.,
-    ]);
+    // Synthetic daily orientation and Sun samples on the same UTC clock.
+    use orbital_orientation::{DailyRow, Days, Grid, Pole, Policy, Records, Table};
+    use orbital_trajectory::{OrbitSample, Reconstruction, Samples, SunSample};
+    let days = [0., 86400.]
+        .map(|utc_s| DailyRow::new(utc_s, 32., -32., [0.; 2], [0.; 2], Policy::default()));
+    let pole = Pole {
+        grid: Grid {
+            first_tt_s: 0.,
+            step_s: 86400.,
+            samples: Records::new(&[[0.; 3]; 6]),
+        },
+        last_tt_s: 86400.,
+        bias: [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
+    };
+    let table = Table::new(pole, None, Some(Days::new(Records::new(&days)).unwrap())).unwrap();
+    let sun = [0., 10.].map(|utc_s| SunSample {
+        utc_s,
+        position_km: [1.5e8, 0., 0.],
+    });
+    let anchors = rows.map(|r| OrbitSample {
+        utc_s: r.epoch.project(),
+        position_km: r.position_km,
+        velocity_km_s: r.velocity_km_s,
+    });
     let source = Source::new(
-        1,
-        [&header, &[0; 144], &sun, &[0; 80]],
-        &data,
+        table,
+        Samples::new(&sun).unwrap(),
+        Samples::new(&anchors).unwrap(),
         10.,
-        (1, 0., 0.),
+        Reconstruction::cubic(),
     )
     .unwrap();
+    let report = source.ground_report(2.5).unwrap();
+    assert_eq!(report.inertial_km, [7000., 17.5, 0.]);
+    assert_eq!(
+        report.fixed_km,
+        orbital_trajectory::rotate(report.inertial_to_fixed, report.inertial_km)
+    );
     verify(&source, UTC)?;
     verify(&Track, UTC)?;
     assert_eq!(sweep(&Observations, UTC)?, sweep(&Track, UTC)?);

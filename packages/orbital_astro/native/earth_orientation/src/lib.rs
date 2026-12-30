@@ -190,7 +190,7 @@ fn run<'a>(
             sec: integer(t),
             fs: integer(&t[8..]),
         };
-        let Some((tt, angle, p)) = table.resolve(epoch, scale, fixed, leaps, reject) else {
+        let Some((tt, angle, p)) = table.resolve(epoch, scale, fixed, &leaps, reject) else {
             return Ok(None);
         };
         let Some(m) = table.matrix(tt, angle, p, eme, inverse) else {

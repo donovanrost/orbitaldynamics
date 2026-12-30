@@ -41,7 +41,7 @@ impl Batch<'_> {
         if let Some(v) = self.states.get(&key) {
             return Ok(*v);
         }
-        let (_, v) = self.source.ground_report(t).ok_or(DOMAIN)?;
+        let v = orbital_trajectory_nif::encode(&self.source.ground_report(t).ok_or(DOMAIN)?);
         self.states.insert(key, v);
         Ok(v)
     }
@@ -891,7 +891,7 @@ mod tests {
         sun[32..40].copy_from_slice(&30_f64.to_ne_bytes());
         let mut anchors = [0; 112];
         anchors[56..64].copy_from_slice(&30_f64.to_ne_bytes());
-        let source = Source::new(
+        let source = orbital_trajectory_nif::source(
             1,
             [&[1; 96], &[0; 144], &sun, &[0; 80]],
             &anchors,
