@@ -17,9 +17,12 @@ pub use timeline::{
     rotate, GroundReport, OrbitSample, Reconstruction, Sample, Samples, Source, SunSample,
 };
 pub mod contacts;
+mod disk_radii;
 pub mod ephemeris;
 pub mod force_shadow;
 pub mod reference_arc;
+pub use disk_radii::DiskRadii;
+
 pub struct Geometry {
     pub ray: V,
     pub range: f64,

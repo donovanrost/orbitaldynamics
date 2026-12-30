@@ -1,7 +1,7 @@
 //! Uniform apparent disks for force stages. The observer and geometric source
 //! positions are simultaneous, in km relative to the spherical occulter.
 //! Unlike event search, force switching uses sine differences for nesting.
-use super::{dot, lens, norm, scale, sub, Depth, V};
+use super::{dot, lens, norm, scale, sub, Depth, DiskRadii, V};
 
 fn cross([x, y, z]: V, [u, v, w]: V) -> V {
     [y * w - z * v, z * u - x * w, x * v - y * u]
@@ -24,7 +24,8 @@ struct Foreground {
 
 impl Disks {
     /// Radii are (source, occulter) in km. Inside includes either surface.
-    pub fn new(r: V, sun: V, (rs, rb): (f64, f64)) -> Result<Self, Depth> {
+    pub fn new(r: V, sun: V, radii: DiskRadii) -> Result<Self, Depth> {
+        let (rs, rb) = (radii.source_km, radii.occulter_km);
         if !(rs.is_finite() && rb.is_finite() && rs > 0. && rb > 0.) {
             return Err(Depth::Invalid);
         }
@@ -45,9 +46,6 @@ impl Disks {
             return Err(Depth::Unresolved);
         }
         let (sa, sb) = (rs / ds, rb / db);
-        if sa == 0. || sb == 0. {
-            return Err(Depth::Invalid);
-        }
         Ok(Self(Some(Foreground {
             source,
             body,
@@ -156,6 +154,25 @@ impl Foreground {
 mod tests {
     use super::*;
 
+    #[test]
+    fn underflowed_angular_radius_keeps_the_scalar_gate() {
+        let tiny = f64::from_bits(1);
+        for radii in [
+            DiskRadii {
+                source_km: tiny,
+                occulter_km: 1.,
+            },
+            DiskRadii {
+                source_km: 1.,
+                occulter_km: tiny,
+            },
+        ] {
+            let disks = Disks::new([10., 0., 0.], [100., 0., 0.], radii).unwrap();
+            assert_eq!(disks.lighting_gradient(), Ok((1., [0.; 3])));
+            assert!(disks.switching_margins().unwrap()[0] > 0.);
+        }
+    }
+
     // Adjacent x coordinates bracketing each switch in the scalar reference.
     // The rounded visible area alone cannot identify either crossing.
     #[test]
@@ -166,10 +183,17 @@ mod tests {
             (0, 5026.128422102245, 7572.683556440433),
         ] {
             let margin = |x| {
-                Disks::new([x, y, 2738.859166729143], sun, (695700., 6378.1363))
-                    .unwrap()
-                    .switching_margins()
-                    .unwrap()[branch]
+                Disks::new(
+                    [x, y, 2738.859166729143],
+                    sun,
+                    DiskRadii {
+                        source_km: 695700.,
+                        occulter_km: 6378.1363,
+                    },
+                )
+                .unwrap()
+                .switching_margins()
+                .unwrap()[branch]
             };
             assert!(margin(x) < 0.);
             assert!(margin(x.next_up()) > 0.);
@@ -178,7 +202,16 @@ mod tests {
 
     #[test]
     fn depth_order_and_equal_disks() {
-        let at = |x| Disks::new([x, 0., 0.], [100., 0., 0.], (8., 2.));
+        let at = |x| {
+            Disks::new(
+                [x, 0., 0.],
+                [100., 0., 0.],
+                DiskRadii {
+                    source_km: 8.,
+                    occulter_km: 2.,
+                },
+            )
+        };
         for x in [2., 92.] {
             assert!(matches!(at(x), Err(Depth::Inside)))
         }
@@ -188,7 +221,15 @@ mod tests {
         let behind = at(56.).unwrap();
         assert_eq!(behind.visible(), Ok(1.));
         assert_eq!(behind.switching_margins(), Ok([1.; 3]));
-        let equal = Disks::new([-10., 0., 0.], [90., 0., 0.], (10., 1.)).unwrap();
+        let equal = Disks::new(
+            [-10., 0., 0.],
+            [90., 0., 0.],
+            DiskRadii {
+                source_km: 10.,
+                occulter_km: 1.,
+            },
+        )
+        .unwrap();
         assert_eq!(equal.lighting_gradient(), Ok((0., [0.; 3])));
         let annular = at(-50.).unwrap();
         let (nu, g) = annular.lighting_gradient().unwrap();
