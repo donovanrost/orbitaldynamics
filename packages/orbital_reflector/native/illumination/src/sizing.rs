@@ -78,18 +78,30 @@ fn sizing(
             bind(arc, [delay, cos, sin])
         })
         .collect::<NifResult<Vec<_>>>()?;
-    let frames = rows::<13>(&frames)?;
+    if frames.is_empty() || !frames.len().is_multiple_of(104) {
+        return Err(Error::BadArg);
+    }
+    let frames = frames
+        .as_chunks::<104>()
+        .0
+        .iter()
+        .map(|b| {
+            let f: [f64; 13] = std::array::from_fn(|i| read(b, i));
+            if !f.iter().all(|x| x.is_finite()) {
+                return Err(Error::BadArg);
+            }
+            Ok(FrameSample {
+                time_s: f[0],
+                fixed_sun_unit: [f[1], f[2], f[3]],
+                inertial_to_fixed: std::array::from_fn(|i| {
+                    std::array::from_fn(|j| f[4 + 3 * i + j])
+                }),
+            })
+        })
+        .collect::<NifResult<Vec<_>>>()?;
     let site = rows::<19>(&site)?[0];
     let c = std::array::from_fn(|i| site[i]);
 
-    let frames = frames
-        .into_iter()
-        .map(|f| FrameSample {
-            time_s: f[0],
-            fixed_sun_unit: [f[1], f[2], f[3]],
-            inertial_to_fixed: std::array::from_fn(|i| std::array::from_fn(|j| f[4 + 3 * i + j])),
-        })
-        .collect::<Vec<_>>();
     let target = Target {
         optics: optics(c),
         max_incidence_deg: site[15],

@@ -136,7 +136,7 @@ fn pair(batch: &mut Batch, p: &Policy, b: &[u8]) -> Result<Vec<u8>> {
         start,
         stop,
         duration,
-        site: &site(&b[24..184]),
+        site: &site(b[24..184].try_into().unwrap()),
         inside: &spans(&b[split..])?,
     };
 

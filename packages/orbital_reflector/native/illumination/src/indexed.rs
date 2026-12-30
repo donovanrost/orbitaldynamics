@@ -12,7 +12,7 @@ const NONE: u32 = u32::MAX;
 const LIMIT: usize = 4096;
 
 #[inline(always)]
-fn observation(b: &[u8]) -> Observation {
+fn observation(b: &[u8; STATE]) -> Observation {
     let v = |i| std::array::from_fn(|j| read(b, i + j));
     Observation {
         fixed_km: v(0),
@@ -37,7 +37,7 @@ pub(super) fn optics(c: [f64; 15]) -> Optics {
     }
 }
 #[inline(always)]
-pub(super) fn site(b: &[u8]) -> Site {
+pub(super) fn site(b: &[u8; SITE]) -> Site {
     Site {
         optics: optics(std::array::from_fn(|i| read(b, i))),
         max_sun_deg: read(b, 15),
@@ -76,17 +76,21 @@ pub(super) fn encode(e: &Evaluation, dst: &mut [u8]) {
         e.footprint_w_m2,
         e.rate_deg_s.unwrap_or(0.),
     ];
-    for (bytes, v) in dst[5..]
-        .as_chunks_mut::<8>()
-        .0
-        .iter_mut()
-        .zip(fields.into_iter().chain(e.margins))
-    {
-        bytes.copy_from_slice(&v.to_be_bytes())
+    let words = dst[5..].as_chunks_mut::<8>().0;
+    for (dst, v) in words[..21].iter_mut().zip(fields) {
+        *dst = v.to_be_bytes();
+    }
+    for (dst, v) in words[21..].iter_mut().zip(e.margins) {
+        *dst = v.to_be_bytes();
     }
 }
 #[inline(never)]
-fn item(current: &[u8], prior: Option<&[u8]>, config: &[u8], dst: &mut [u8]) {
+fn item(
+    current: &[u8; STATE],
+    prior: Option<&[u8; STATE]>,
+    config: &[u8; SITE],
+    dst: &mut [u8; OUTPUT],
+) {
     match site(config).evaluate(&observation(current), prior.map(observation).as_ref()) {
         Ok(e) => encode(&e, dst),
         Err(err) => {
@@ -99,12 +103,11 @@ fn item(current: &[u8], prior: Option<&[u8]>, config: &[u8], dst: &mut [u8]) {
         }
     }
 }
-fn table(data: &[u8], stride: usize, index: u32) -> NifResult<&[u8]> {
-    let i = index as usize;
-    if i >= data.len() / stride {
-        return Err(Error::BadArg);
-    }
-    Ok(&data[i * stride..(i + 1) * stride])
+fn table<const N: usize>(data: &[u8], index: u32) -> NifResult<&[u8; N]> {
+    data.as_chunks::<N>()
+        .0
+        .get(index as usize)
+        .ok_or(Error::BadArg)
 }
 
 #[rustler::nif(schedule = "DirtyCpu")]
@@ -155,12 +158,12 @@ fn run<'a>(
         let index = |i: usize| u32::from_be_bytes(indices[4 * i..4 * i + 4].try_into().unwrap());
         let prior = match index(2) {
             NONE => None,
-            i => Some(table(&states, STATE, i)?),
+            i => Some(table(&states, i)?),
         };
         item(
-            table(&states, STATE, index(0))?,
+            table(&states, index(0))?,
             prior,
-            table(&sites, SITE, index(1))?,
+            table(&sites, index(1))?,
             dst,
         );
     }
@@ -191,7 +194,12 @@ mod tests {
 
     fn result(s: &[u8], p: Option<&[u8]>, c: [f64; 20]) -> (u8, u16, u16, Vec<f64>) {
         let mut dst = [0; OUTPUT];
-        item(s, p, &floats(&c), &mut dst);
+        item(
+            s.try_into().unwrap(),
+            p.map(|x| x.try_into().unwrap()),
+            &floats(&c).try_into().unwrap(),
+            &mut dst,
+        );
         (
             dst[0],
             u16::from_be_bytes([dst[1], dst[2]]),
@@ -239,12 +247,16 @@ mod tests {
     fn item_errors_clear_all_output_and_distinguish_prior() {
         let good = state([6900., 0., 0.], [0., 1., 0.], 2.);
         let bad = state([0.; 3], [0., 1., 0.], 1.);
-        for (s, p, status) in [
-            (&bad, None, 1),
-            (&good, Some(bad.as_slice()), 2),
-            (&good, Some(good.as_slice()), 2),
+        let mut invalid = site();
+        invalid[6] = 0.;
+        for (s, p, config, status) in [
+            (&bad, Some(bad.as_slice()), invalid, 3),
+            (&bad, Some(bad.as_slice()), site(), 1),
+            (&bad, None, site(), 1),
+            (&good, Some(bad.as_slice()), site(), 2),
+            (&good, Some(good.as_slice()), site(), 2),
         ] {
-            let (actual, k, b, m) = result(s, p, site());
+            let (actual, k, b, m) = result(s, p, config);
             assert_eq!((actual, k, b), (status, 0, 0));
             assert!(m.iter().all(|n| *n == 0.));
         }
