@@ -156,10 +156,14 @@ defmodule Orbital.Astro.Environment.Ephemeris do
 
   @doc "Evaluate an ordered batch of TDB seconds, retaining each input's success or error."
   def batch(%__MODULE__{outputs: output} = p, times)
-      when output in [:position, :state] and is_list(times) and length(times) >= 128 do
-    case __MODULE__.Native.batch(p, times) do
-      :scalar -> scalar_batch(p, times)
-      results -> results
+      when output in [:position, :state] and is_list(times) do
+    if Enum.count_until(times, 32) == 32 do
+      case __MODULE__.Native.batch(p, times) do
+        :scalar -> scalar_batch(p, times)
+        results -> results
+      end
+    else
+      scalar_batch(p, times)
     end
   end
 
