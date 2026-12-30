@@ -275,7 +275,7 @@ inputs, ground report encoding and generic station search remain separate work.
 
 
 The [workspace](../../Cargo.toml) has ten portable libraries,
-twenty host libraries and one bench harness. Of the 29 package-local native
+twenty-one host libraries and one bench harness. Of the 29 package-local native
 roots, 27 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.

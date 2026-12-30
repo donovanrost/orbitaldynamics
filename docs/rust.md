@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains ten portable libraries, twenty host libraries and a bench
+contains ten portable libraries, twenty-one host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -286,6 +286,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | campaign | [orbital_campaign_feasibility](../crates/orbital_campaign_feasibility/src/lib.rs) | Host | 1.91 | default | — |
 | events | [orbital_events_access](../crates/orbital_events_access/src/lib.rs) | Host | 1.91 | default | astro/orientation, astro/trajectory |
 | mission_analysis | [orbital_mission_analysis_thermal](../crates/orbital_mission_analysis_thermal/src/lib.rs) | Host | 1.91 | default | — |
+| mission_analysis | [orbital_mission_analysis_electrothermal](../crates/orbital_mission_analysis_electrothermal/src/lib.rs) | Host | 1.91 | default | power_loop, thermal |
 | mission_analysis | [orbital_mission_analysis_power_loop](../crates/orbital_mission_analysis_power_loop/src/lib.rs) | Host | 1.91 | default | mission_analysis_solar, power_balance, battery_circuit |
 | mission_analysis | [orbital_mission_analysis_battery_circuit](../crates/orbital_mission_analysis_battery_circuit/src/lib.rs) | Host | 1.91 | default | — |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |

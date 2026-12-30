@@ -129,6 +129,14 @@ name = "orbital_mission_analysis_battery_circuit"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_mission_analysis_electrothermal"
+version = "0.1.0"
+dependencies = [
+ "orbital_mission_analysis_power_loop",
+ "orbital_mission_analysis_thermal",
+]
+
+[[package]]
 name = "orbital_mission_analysis_power_balance"
 version = "0.1.0"
 

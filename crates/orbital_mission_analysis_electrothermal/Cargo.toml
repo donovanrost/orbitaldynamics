@@ -1,0 +1,10 @@
+[package]
+name = "orbital_mission_analysis_electrothermal"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+publish = false
+
+[dependencies]
+orbital_mission_analysis_power_loop = { path = "../orbital_mission_analysis_power_loop" }
+orbital_mission_analysis_thermal = { path = "../orbital_mission_analysis_thermal" }

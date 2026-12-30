@@ -77,6 +77,7 @@ defmodule Orbital.Workspace.TestPlan do
   @j2 "crates/orbital_j2"
   @trajectory "crates/orbital_trajectory"
   @trajectory_nif "packages/orbital_astro/native/trajectory_nif"
+  @electrothermal "crates/orbital_mission_analysis_electrothermal"
   @power_loop "crates/orbital_mission_analysis_power_loop"
   @solar "crates/orbital_mission_analysis_solar"
   @thermal "crates/orbital_mission_analysis_thermal"
@@ -119,6 +120,8 @@ defmodule Orbital.Workspace.TestPlan do
     {@platform, @power_loop, nil},
     {@platform, @balance, nil},
     {@platform, @circuit, nil},
+    {@electrothermal, @power_loop, nil},
+    {@electrothermal, @thermal, nil},
     {@power_loop, @balance, nil},
     {@power_loop, @circuit, nil},
     {@power_loop, @solar, nil},
