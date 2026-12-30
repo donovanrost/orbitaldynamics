@@ -6,13 +6,79 @@ fn add(a: V, b: V, h: f64) -> V {
     std::array::from_fn(|i| a[i] + b[i] * h)
 }
 
-fn acceleration(r: V, mu: f64, zonal: f64) -> V {
-    let [x, y, z] = r;
-    let d = (x * x + y * y + z * z).sqrt();
-    let pm = -mu / d.powf(std::hint::black_box(3.0));
-    let k = zonal / d.powf(std::hint::black_box(5.0));
-    let q = 5.0 * (z * z / (d * d));
+fn radius([x, y, z]: V) -> f64 {
+    (x * x + y * y + z * z).sqrt()
+}
+
+fn central_cube(d: f64) -> f64 {
+    d.powf(std::hint::black_box(3.0))
+}
+fn zonal_power(d: f64) -> f64 {
+    d.powf(std::hint::black_box(5.0))
+}
+
+fn combine(r: V, d: f64, pm: f64, k: f64) -> V {
+    let q = 5.0 * (r[2] * r[2] / (d * d));
     std::array::from_fn(|i| r[i] * pm + k * r[i] * (q - if i == 2 { 3.0 } else { 1.0 }))
+}
+
+fn acceleration(r: V, mu: f64, zonal: f64) -> V {
+    let d = radius(r);
+    combine(r, d, -mu / central_cube(d), zonal / zonal_power(d))
+}
+
+/// Central gravity failures at a single Cartesian stage.
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum GravityError {
+    ZeroRadius,
+    NumericalRange,
+}
+
+/// Acceleration in km/s². Supply position in km, μ in km³/s² and optionally
+/// 1.5 J₂ μ R² in km⁵/s². Omit the zonal term for pure point mass.
+pub fn gravity(r: V, mu: f64, zonal: Option<f64>) -> Result<V, GravityError> {
+    let d = radius(r);
+    if d == 0. {
+        return Err(GravityError::ZeroRadius);
+    }
+    let cube = central_cube(d);
+    if !(mu > 0. && cube.is_finite()) {
+        return Err(GravityError::NumericalRange);
+    }
+    let pm = -mu / cube;
+    let a = if let Some(scale) = zonal {
+        let power = zonal_power(d);
+        if !power.is_finite() {
+            return Err(GravityError::NumericalRange);
+        }
+        combine(r, d, pm, scale / power)
+    } else {
+        r.map(|x| x * pm)
+    };
+    if a.into_iter().all(f64::is_finite) {
+        Ok(a)
+    } else {
+        Err(GravityError::NumericalRange)
+    }
+}
+
+#[test]
+fn checked_gravity() {
+    let r = [7000., -0., 35.];
+    let mu = 398600.4418;
+    let j = 2.633e10;
+    assert_eq!(gravity(r, mu, Some(j)), Ok(acceleration(r, mu, j)));
+    assert_eq!(
+        gravity(r, mu, None).unwrap()[1].to_bits(),
+        0.0_f64.to_bits()
+    );
+    assert_eq!(
+        gravity([1e-200; 3], mu, None),
+        Err(GravityError::ZeroRadius)
+    );
+    for (r, z) in [(1e120, None), (1e70, Some(j)), (1e-120, None)] {
+        assert_eq!(gravity([r; 3], mu, z), Err(GravityError::NumericalRange));
+    }
 }
 
 fn finish(x: V, a: V, b: V, c: V, d: V, h: f64) -> V {
