@@ -11,7 +11,7 @@ fn main() {
     };
     let gravity = Gravity {
         mu_km3_s2: 398_600.4418,
-        zonal_km5_s2: None,
+        zonal: None,
     };
     let radius = 7000.;
     let speed = (gravity.mu_km3_s2 / radius).sqrt();

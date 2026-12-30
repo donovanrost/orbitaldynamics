@@ -1,27 +1,42 @@
 use orbital_events_access::{Anchor, Arc, Controls, Frame, Instant, Limits, Orientation, Site};
-use orbital_j2::State;
+use orbital_j2::{Controls as CoastControls, J2, State};
 
 fn main() {
     let mu = 398600.4418;
     let radius = 6378.137;
-    let zonal = 1.5 * mu * 0.00108262668 * radius * radius;
+    let coast = J2 {
+        mu_km3_s2: mu,
+        equatorial_radius_km: radius,
+        j2: 0.00108262668,
+    }
+    .prepare()
+    .unwrap();
     let mut state = State {
-        t: 0.,
-        r: [7000., 0., 0.],
-        v: [0., 7.55, 0.],
+        time_s: 0.,
+        position_km: [7000., 0., 0.],
+        velocity_km_s: [0., 7.55, 0.],
     };
     let mut rows = Vec::new();
     for i in 0..=1440 {
         if i > 0 {
-            assert!(state.advance(60., 10., mu, zonal));
+            state
+                .advance(
+                    &coast,
+                    CoastControls {
+                        remaining_s: 60.,
+                        max_step_s: 10.,
+                        max_steps: 6,
+                    },
+                )
+                .unwrap();
         }
         rows.push(Anchor {
             epoch: Instant {
-                sec: state.t as i64,
+                sec: state.time_s as i64,
                 fs: 0,
             },
-            position_km: state.r,
-            velocity_km_s: state.v,
+            position_km: state.position_km,
+            velocity_km_s: state.velocity_km_s,
         });
     }
     let arc = Arc::new(

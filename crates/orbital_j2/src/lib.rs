@@ -27,22 +27,120 @@ fn acceleration(r: V, mu: f64, zonal: f64) -> V {
     combine(r, d, -mu / central_cube(d), zonal / zonal_power(d))
 }
 
+/// Prepared signed coefficient 1.5 J₂ μ R². Checked on use by gravity or Coast.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Zonal {
+    pub km5_s2: f64,
+}
+
+/// Stage parameters. None selects the point mass expression, even a zero
+/// coefficient selects the combined expression.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Gravity {
+    pub mu_km3_s2: f64,
+    pub zonal: Option<Zonal>,
+}
+
+/// Physical inputs for a forward J2 coast. J₂ is dimensionless.
+#[derive(Clone, Copy, Debug)]
+pub struct J2 {
+    pub mu_km3_s2: f64,
+    pub equatorial_radius_km: f64,
+    pub j2: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ParameterError {
+    Mu,
+    Radius,
+    Coefficient,
+    NumericalRange,
+}
+
+impl J2 {
+    pub fn prepare(self) -> Result<Coast, ParameterError> {
+        let Self {
+            mu_km3_s2: mu,
+            equatorial_radius_km: radius,
+            j2,
+        } = self;
+        if !valid_mu(mu) {
+            return Err(ParameterError::Mu);
+        }
+        if !radius.is_finite() || radius <= 0. {
+            return Err(ParameterError::Radius);
+        }
+        if !j2.is_finite() {
+            return Err(ParameterError::Coefficient);
+        }
+        // Match Numerical.Gravity.zonal_j2, including association.
+        let km5_s2 = 1.5 * j2 * mu * radius * radius;
+        if !km5_s2.is_finite() {
+            return Err(ParameterError::NumericalRange);
+        }
+        Ok(Coast {
+            mu,
+            zonal: Zonal { km5_s2 },
+        })
+    }
+}
+
+fn valid_mu(mu: f64) -> bool {
+    mu.is_finite() && mu > 0.
+}
+
+/// Validated RK4 parameters. The zonal term is always evaluated.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Coast {
+    mu: f64,
+    zonal: Zonal,
+}
+impl Coast {
+    /// Use a coefficient already formed by the caller, including its rounding.
+    pub fn from_prepared(mu_km3_s2: f64, zonal: Zonal) -> Result<Self, ParameterError> {
+        if !valid_mu(mu_km3_s2) {
+            return Err(ParameterError::Mu);
+        }
+        if !zonal.km5_s2.is_finite() {
+            return Err(ParameterError::Coefficient);
+        }
+        Ok(Self {
+            mu: mu_km3_s2,
+            zonal,
+        })
+    }
+    pub fn gravity(self) -> Gravity {
+        Gravity {
+            mu_km3_s2: self.mu,
+            zonal: Some(self.zonal),
+        }
+    }
+}
+
 /// Central gravity failures at a single Cartesian stage.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum GravityError {
     ZeroRadius,
+    InvalidParameter,
     NumericalRange,
 }
 
 /// Acceleration in km/s². Supply position in km, μ in km³/s² and optionally
 /// 1.5 J₂ μ R² in km⁵/s². Omit the zonal term for pure point mass.
-pub fn gravity(r: V, mu: f64, zonal: Option<f64>) -> Result<V, GravityError> {
+pub fn gravity(r: V, model: Gravity) -> Result<V, GravityError> {
+    let Gravity {
+        mu_km3_s2: mu,
+        zonal,
+    } = model;
     let d = radius(r);
     if d == 0. {
         return Err(GravityError::ZeroRadius);
     }
+    if !valid_mu(mu) || zonal.is_some_and(|z| !z.km5_s2.is_finite()) {
+        return Err(GravityError::InvalidParameter);
+    }
     let cube = central_cube(d);
-    if !(mu > 0. && cube.is_finite()) {
+    if !cube.is_finite() {
         return Err(GravityError::NumericalRange);
     }
     let pm = -mu / cube;
@@ -51,7 +149,7 @@ pub fn gravity(r: V, mu: f64, zonal: Option<f64>) -> Result<V, GravityError> {
         if !power.is_finite() {
             return Err(GravityError::NumericalRange);
         }
-        combine(r, d, pm, scale / power)
+        combine(r, d, pm, scale.km5_s2 / power)
     } else {
         r.map(|x| x * pm)
     };
@@ -67,6 +165,21 @@ fn checked_gravity() {
     let r = [7000., -0., 35.];
     let mu = 398600.4418;
     let j = 2.633e10;
+    let gravity = |r, mu, z: Option<f64>| {
+        crate::gravity(
+            r,
+            Gravity {
+                mu_km3_s2: mu,
+                zonal: z.map(|km5_s2| Zonal { km5_s2 }),
+            },
+        )
+    };
+    assert_eq!(gravity([0.; 3], -1., None), Err(GravityError::ZeroRadius));
+    assert_eq!(gravity(r, -1., None), Err(GravityError::InvalidParameter));
+    assert_eq!(
+        gravity(r, mu, Some(f64::NAN)),
+        Err(GravityError::InvalidParameter)
+    );
     assert_eq!(gravity(r, mu, Some(j)), Ok(acceleration(r, mu, j)));
     assert_eq!(
         gravity(r, mu, None).unwrap()[1].to_bits(),
@@ -113,53 +226,139 @@ fn coast<const VELOCITY: bool>(r: V, v: V, h: f64, mu: f64, zonal: f64) -> (V, V
 }
 
 /// Position after one forward RK4 step, omitting the fourth acceleration.
-pub fn position(r: V, v: V, h: f64, mu: f64, zonal: f64) -> V {
-    coast::<false>(r, v, h, mu, zonal).0
+/// Supply km, km/s and finite nonnegative seconds. Check the output range.
+pub fn position(r: V, v: V, h_s: f64, model: Coast) -> V {
+    coast::<false>(r, v, h_s, model.mu, model.zonal.km5_s2).0
 }
 
 /// Position (km) and velocity (km/s) after one forward RK4 step.
 /// As in [position], h ≤ 10⁻¹² seconds leaves the input unchanged.
 /// Callers supply a finite nonnegative interval and check the output range.
-pub fn state(r: V, v: V, h: f64, mu: f64, zonal: f64) -> (V, V) {
-    coast::<true>(r, v, h, mu, zonal)
+pub fn state(r: V, v: V, h_s: f64, model: Coast) -> (V, V) {
+    coast::<true>(r, v, h_s, model.mu, model.zonal.km5_s2)
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct State {
-    pub t: f64,
-    pub r: V,
-    pub v: V,
+    pub time_s: f64,
+    pub position_km: V,
+    pub velocity_km_s: V,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Controls {
+    pub remaining_s: f64,
+    pub max_step_s: f64,
+    pub max_steps: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Progress {
+    pub steps: usize,
+    pub completed_s: f64,
+    /// Use this exact remainder to resume, independent of epoch rounding.
+    pub remaining_s: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum CoastError {
+    InvalidControl,
+    InvalidState,
+    NoProgress(Progress),
+    StepLimit(Progress),
+    NumericalRange(Progress),
 }
 
 impl State {
-    pub fn advance(&mut self, mut remaining: f64, max_step: f64, mu: f64, zonal: f64) -> bool {
-        while remaining > 1e-12 {
-            let h = remaining.min(max_step);
-            if remaining - h >= remaining {
-                return false;
-            }
-            (self.r, self.v) = step::<true>(self.r, self.v, h, mu, zonal);
-            self.t += h;
-            remaining -= h;
+    /// Commit only complete, finite RK4 steps. A remainder at most 1 ps
+    /// is left untouched. On exhaustion the caller can replenish the budget.
+    pub fn advance(&mut self, model: &Coast, controls: Controls) -> Result<Progress, CoastError> {
+        let Controls {
+            mut remaining_s,
+            max_step_s,
+            max_steps,
+        } = controls;
+        if !remaining_s.is_finite()
+            || remaining_s < 0.
+            || !max_step_s.is_finite()
+            || max_step_s < 0.
+            || (remaining_s > 1e-12 && max_step_s == 0.)
+        {
+            return Err(CoastError::InvalidControl);
         }
-        self.t.is_finite() && self.r.into_iter().chain(self.v).all(f64::is_finite)
+        if !self.finite() {
+            return Err(CoastError::InvalidState);
+        }
+        let progress = |steps, remaining_s| Progress {
+            steps,
+            remaining_s,
+            completed_s: controls.remaining_s - remaining_s,
+        };
+        let mut steps = 0;
+        while remaining_s > 1e-12 {
+            if steps == max_steps {
+                return Err(CoastError::StepLimit(progress(steps, remaining_s)));
+            }
+            let h = remaining_s.min(max_step_s);
+            let rest = remaining_s - h;
+            if rest >= remaining_s {
+                return Err(CoastError::NoProgress(progress(steps, remaining_s)));
+            }
+            let (position_km, velocity_km_s) = step::<true>(
+                self.position_km,
+                self.velocity_km_s,
+                h,
+                model.mu,
+                model.zonal.km5_s2,
+            );
+            let next = Self {
+                time_s: self.time_s + h,
+                position_km,
+                velocity_km_s,
+            };
+            if !next.finite() {
+                return Err(CoastError::NumericalRange(progress(steps, remaining_s)));
+            }
+            *self = next;
+            steps += 1;
+            remaining_s = rest;
+        }
+        Ok(progress(steps, remaining_s))
+    }
+    fn finite(&self) -> bool {
+        self.time_s.is_finite()
+            && self
+                .position_km
+                .into_iter()
+                .chain(self.velocity_km_s)
+                .all(f64::is_finite)
     }
 }
 
 #[test]
 fn local_positions_match_full_steps() {
+    let model = Coast::from_prepared(398600.4418, Zonal { km5_s2: 2.633e10 }).unwrap();
     let mut s = State {
-        t: 0.25,
-        r: [6700., 120., 250.],
-        v: [-0.3, 6., 4.],
+        time_s: 0.25,
+        position_km: [6700., 120., 250.],
+        velocity_km_s: [-0.3, 6., 4.],
     };
     for i in 0..4096 {
         let h = (i % 31) as f64 + 0.25;
-        let p = position(s.r, s.v, h, 398600.4418, 2.633e10);
-        let (r, v) = state(s.r, s.v, h, 398600.4418, 2.633e10);
-        assert!(s.advance(h, h, 398600.4418, 2.633e10));
+        let p = position(s.position_km, s.velocity_km_s, h, model);
+        let (r, v) = state(s.position_km, s.velocity_km_s, h, model);
+        s.advance(
+            &model,
+            Controls {
+                remaining_s: h,
+                max_step_s: h,
+                max_steps: 1,
+            },
+        )
+        .unwrap();
         assert_eq!(p.map(f64::to_bits), r.map(f64::to_bits));
-        assert_eq!(v.map(f64::to_bits), s.v.map(f64::to_bits));
-        assert_eq!(p.map(f64::to_bits), s.r.map(f64::to_bits));
+        assert_eq!(v.map(f64::to_bits), s.velocity_km_s.map(f64::to_bits));
+        assert_eq!(p.map(f64::to_bits), s.position_km.map(f64::to_bits));
     }
 }
 
@@ -168,15 +367,28 @@ fn equal_duration_and_limit_is_one_full_step_or_identity() {
     let r = [6700., 120., 250.];
     let v = [-0.3, 6., 4.];
     for h in [0., 1e-12, 1e-12_f64.next_up(), 30., 60.] {
-        let mut s = State { t: 0., r, v };
-        let (mu, j) = (398600.4418, 2.633e10);
-        assert!(s.advance(h, h, mu, j));
-        let (p, w) = state(r, v, h, mu, j);
+        let model = Coast::from_prepared(398600.4418, Zonal { km5_s2: 2.633e10 }).unwrap();
+        let mut s = State {
+            time_s: 0.,
+            position_km: r,
+            velocity_km_s: v,
+        };
+
+        s.advance(
+            &model,
+            Controls {
+                remaining_s: h,
+                max_step_s: h,
+                max_steps: 1,
+            },
+        )
+        .unwrap();
+        let (p, w) = state(r, v, h, model);
         assert_eq!(
             p.map(f64::to_bits),
-            position(r, v, h, mu, j).map(f64::to_bits)
+            position(r, v, h, model).map(f64::to_bits)
         );
-        assert_eq!(p.map(f64::to_bits), s.r.map(f64::to_bits));
-        assert_eq!(w.map(f64::to_bits), s.v.map(f64::to_bits));
+        assert_eq!(p.map(f64::to_bits), s.position_km.map(f64::to_bits));
+        assert_eq!(w.map(f64::to_bits), s.velocity_km_s.map(f64::to_bits));
     }
 }

@@ -52,9 +52,8 @@ fn reason(e: Error<GravityError>) -> Atom {
     match e {
         Error::InvalidInput => invalid_configuration(),
         Error::Force(GravityError::ZeroRadius) => invalid_position(),
-        Error::Force(GravityError::NumericalRange) | Error::NumericalOverflow => {
-            numerical_overflow()
-        }
+        Error::Force(GravityError::InvalidParameter | GravityError::NumericalRange)
+        | Error::NumericalOverflow => numerical_overflow(),
         Error::MaxStepsExceeded => max_steps_exceeded(),
         Error::StepSizeUnderflow => step_size_underflow(),
         Error::RetainedStepLimit => retained_step_limit(),
@@ -95,7 +94,9 @@ fn propagate<'a>(
     };
     let force = Gravity {
         mu_km3_s2: gravity.0,
-        zonal_km5_s2: gravity.1,
+        zonal: gravity
+            .1
+            .map(|km5_s2| orbital_astro_numerical::Zonal { km5_s2 }),
     };
     let mut arc = Cursor::new(force, y, clock.0, clock.1, settings, &stops).map_err(reason)?;
     let mut states = Vec::with_capacity(targets.len());

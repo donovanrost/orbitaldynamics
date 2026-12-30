@@ -7,13 +7,13 @@ use orbital_orientation::{Rotation as Matrix, Table};
 pub struct Reconstruction(Model);
 #[derive(Clone, Copy)]
 enum Model {
-    Zonal(f64, f64),
+    Zonal(crate::Coast),
     Cubic,
 }
 impl Reconstruction {
     #[inline]
-    pub fn zonal(mu: f64, zonal: f64) -> Option<Self> {
-        (mu.is_finite() && mu > 0. && zonal.is_finite()).then_some(Self(Model::Zonal(mu, zonal)))
+    pub fn zonal(coast: crate::Coast) -> Self {
+        Self(Model::Zonal(coast))
     }
     pub fn cubic() -> Self {
         Self(Model::Cubic)
@@ -41,11 +41,11 @@ impl Reconstruction {
         let r = a.position_km;
         let v = a.velocity_km_s;
         match self.0 {
-            Model::Zonal(mu, zonal) if FULL => {
-                let (p, w) = orbital_j2::state(r, v, dt, mu, zonal);
+            Model::Zonal(coast) if FULL => {
+                let (p, w) = orbital_j2::state(r, v, dt, coast);
                 Some((p, Some(w)))
             }
-            Model::Zonal(mu, zonal) => Some((orbital_j2::position(r, v, dt, mu, zonal), None)),
+            Model::Zonal(coast) => Some((orbital_j2::position(r, v, dt, coast), None)),
             Model::Cubic if dt == 0. => Some((r, FULL.then_some(v))),
             Model::Cubic => {
                 let b = next()?;

@@ -1,6 +1,6 @@
 use orbital_data_storage_recorder::{Flow, Interval, balance, bits, megabytes};
 use orbital_foundation_rotation::{Quaternion, UnitQuaternion, Vector3};
-use orbital_j2::State;
+use orbital_j2::{Controls as CoastControls, J2, State};
 use orbital_link_pass::*;
 use orbital_orientation::era;
 
@@ -25,7 +25,11 @@ fn mount(z: Vector3, roll: f64) -> Triad {
     )
 }
 
-const ZONAL: f64 = 1.5 * 1.08262668e-3 * MU * R * R;
+const EARTH: J2 = J2 {
+    mu_km3_s2: MU,
+    equatorial_radius_km: R,
+    j2: 1.08262668e-3,
+};
 
 fn initial() -> State {
     // J2000 UT1, equatorial inertial axes. Initial longitude -0.30 rad.
@@ -33,9 +37,9 @@ fn initial() -> State {
     let radius = R + 500.;
     let speed = (MU / radius).sqrt();
     State {
-        t: 0.,
-        r: [radius * c, radius * s, 0.],
-        v: [-speed * s, speed * c, 0.],
+        time_s: 0.,
+        position_km: [radius * c, radius * s, 0.],
+        velocity_km_s: [-speed * s, speed * c, 0.],
     }
 }
 
@@ -45,10 +49,20 @@ fn geometry(t: f64) -> Result<Geometry, &'static str> {
 }
 
 fn geometry_from(mut state: State, t: f64) -> Result<Geometry, &'static str> {
-    if !state.advance(t - state.t, 5., MU, ZONAL) {
+    if state
+        .advance(
+            &EARTH.prepare().unwrap(),
+            CoastControls {
+                remaining_s: t - state.time_s,
+                max_step_s: 5.,
+                max_steps: 17280,
+            },
+        )
+        .is_err()
+    {
         return Err("invalid J2 state");
     }
-    let spacecraft = Vector3(state.r);
+    let spacecraft = Vector3(state.position_km);
     // Equator, longitude zero in Earth-fixed coordinates. Pure ERA rotation.
     let (s, c) = era(t, 0.).sin_cos();
     let up = Vector3([c, s, 0.]);
@@ -88,8 +102,17 @@ fn verify_offer(
         let t = contact.starts_at_s + (i as f64 + 0.5) * DT;
         let closed = i < n
             && {
-                while anchor.t + 5. <= t {
-                    assert!(anchor.advance(5., 5., MU, ZONAL));
+                while anchor.time_s + 5. <= t {
+                    anchor
+                        .advance(
+                            &EARTH.prepare().unwrap(),
+                            CoastControls {
+                                remaining_s: 5.,
+                                max_step_s: 5.,
+                                max_steps: 1,
+                            },
+                        )
+                        .unwrap();
                 }
                 let state = State { ..anchor };
                 let g = geometry_from(state, t).unwrap();

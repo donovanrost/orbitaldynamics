@@ -1,3 +1,4 @@
+use orbital_j2::{Coast, Controls, Zonal};
 use orbital_orientation::{DailyRow, Days, Grid, Pole, Policy, Records, Table};
 use orbital_trajectory::{ephemeris::*, reference_arc::ReferenceArc, Source, V};
 use orbital_trajectory::{OrbitSample, Reconstruction, Samples, SunSample};
@@ -213,7 +214,9 @@ fn zonal_matches_ground_rk4_and_retains_tiny_step_and_knot_velocity() {
     source(
         &[a, row(61.)],
         61.,
-        Reconstruction::zonal(398600.4418, 2.633e10).unwrap(),
+        Reconstruction::zonal(
+            Coast::from_prepared(398600.4418, Zonal { km5_s2: 2.633e10 }).unwrap(),
+        ),
         |e| {
             for t in [0., 1e-12] {
                 assert_eq!(sample(&e, t).velocity_km_s, [-0.3, 6., 4.]);
@@ -254,23 +257,31 @@ fn one_step_has_fifth_order_local_error() {
         source(
             &[[0., 7000., 0., 0., 0., v, 0.], row(61.)],
             61.,
-            Reconstruction::zonal(mu, j).unwrap(),
+            Reconstruction::zonal(Coast::from_prepared(mu, Zonal { km5_s2: j }).unwrap()),
             |e| {
                 let error = |h: f64| {
                     let mut fine = orbital_j2::State {
-                        t: 0.,
-                        r: r0,
-                        v: v0,
+                        time_s: 0.,
+                        position_km: r0,
+                        velocity_km_s: v0,
                     };
-                    assert!(fine.advance(h, h / 256., mu, j));
+                    fine.advance(
+                        &Coast::from_prepared(mu, Zonal { km5_s2: j }).unwrap(),
+                        Controls {
+                            remaining_s: h,
+                            max_step_s: h / 256.,
+                            max_steps: 257,
+                        },
+                    )
+                    .unwrap();
                     let actual = sample(&e, h).velocity_km_s;
                     if j == 0. {
                         let (s, c) = (h * v / 7000.).sin_cos();
-                        close(fine.v, [-v * s, v * c, 0.], 1e-10);
+                        close(fine.velocity_km_s, [-v * s, v * c, 0.], 1e-10);
                     }
                     actual
                         .into_iter()
-                        .zip(fine.v)
+                        .zip(fine.velocity_km_s)
                         .map(|(a, b)| (a - b).abs())
                         .fold(0., f64::max)
                 };

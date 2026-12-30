@@ -1,4 +1,5 @@
 //! Inertial geometry shared by finite-Sun contact search and power replay.
+pub use orbital_j2::{Coast, Zonal};
 pub type V = [f64; 3];
 pub fn dot(a: V, b: V) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]

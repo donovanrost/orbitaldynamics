@@ -47,7 +47,7 @@ impl Dynamics for ArcForces<'_> {
     fn acceleration(&self, stage: Stage) -> Result<V, Self::Error> {
         let earth = Gravity {
             mu_km3_s2: 398_600.441_8,
-            zonal_km5_s2: None,
+            zonal: None,
         };
         let mut scratch = [[0.; 3]; 2];
         // ordered calls setup once. Transfer the unique scratch borrow

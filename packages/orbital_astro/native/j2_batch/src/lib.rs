@@ -1,5 +1,5 @@
 //! Spacecraft-major native f64 rows: epoch (s), inertial position (km), velocity (km/s).
-use orbital_j2::State;
+use orbital_j2::{Coast, Controls, State, Zonal};
 use rustler::{Atom, Binary, Env, OwnedBinary};
 
 rustler::atoms! { invalid_input, batch_limit, numerical_failure, allocation_failed }
@@ -36,6 +36,7 @@ fn integrate<'a>(
     {
         return Err(invalid_input());
     }
+    let coast = Coast::from_prepared(mu, Zonal { km5_s2: zonal }).map_err(|_| invalid_input())?;
     let n = seeds.len() / ROW;
     let full = (duration / cadence).floor() as usize;
     // Match Scenario.last_sample_index, including a shortened final interval.
@@ -55,9 +56,9 @@ fn integrate<'a>(
             return Err(invalid_input());
         }
         let mut s = State {
-            t,
-            r: [x, y, z],
-            v: [u, v, w],
+            time_s: t,
+            position_km: [x, y, z],
+            velocity_km_s: [u, v, w],
         };
         rows.next().unwrap().copy_from_slice(seed);
         let mut elapsed = 0.;
@@ -67,18 +68,22 @@ fn integrate<'a>(
             } else {
                 i as f64 * cadence
             };
-            if !s.advance(end - elapsed, max_step, mu, zonal) {
-                return Err(numerical_failure());
-            }
+            // The batch covers at most one day and steps are at least one second.
+            s.advance(
+                &coast,
+                Controls {
+                    remaining_s: end - elapsed,
+                    max_step_s: max_step,
+                    max_steps: 86400,
+                },
+            )
+            .map_err(|_| numerical_failure())?;
             elapsed = end;
-            for (dst, value) in rows
-                .next()
-                .unwrap()
-                .as_chunks_mut::<8>()
-                .0
-                .iter_mut()
-                .zip(std::iter::once(s.t).chain(s.r).chain(s.v))
-            {
+            for (dst, value) in rows.next().unwrap().as_chunks_mut::<8>().0.iter_mut().zip(
+                std::iter::once(s.time_s)
+                    .chain(s.position_km)
+                    .chain(s.velocity_km_s),
+            ) {
                 dst.copy_from_slice(&value.to_ne_bytes());
             }
         }

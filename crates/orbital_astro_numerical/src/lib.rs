@@ -5,7 +5,7 @@ mod dense;
 mod solver;
 mod tableau;
 pub use dense::{sample_packed, EarthView, History, ROW_BYTES};
-pub use orbital_j2::GravityError;
+pub use orbital_j2::{Gravity, GravityError, Zonal};
 pub use solver::{Cursor, Settings, Stats, StepLength, StepSource};
 
 pub type Vector = [f64; 3];
@@ -29,17 +29,10 @@ pub trait Dynamics {
     fn acceleration(&self, stage: Stage) -> Result<Vector, Self::Error>;
 }
 
-#[derive(Debug, Clone, Copy)]
-pub struct Gravity {
-    pub mu_km3_s2: f64,
-    /// Prepared 1.5 J₂ μ R². None selects point mass.
-    pub zonal_km5_s2: Option<f64>,
-}
-
 impl Dynamics for Gravity {
     type Error = GravityError;
     fn acceleration(&self, stage: Stage) -> Result<Vector, GravityError> {
-        orbital_j2::gravity(stage.state.position_km, self.mu_km3_s2, self.zonal_km5_s2)
+        orbital_j2::gravity(stage.state.position_km, *self)
     }
 }
 

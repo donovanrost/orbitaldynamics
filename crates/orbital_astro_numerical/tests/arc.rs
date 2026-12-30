@@ -172,7 +172,7 @@ fn kepler_states_and_dense_slopes() {
         };
         let gravity = Gravity {
             mu_km3_s2: mu,
-            zonal_km5_s2: None,
+            zonal: None,
         };
         let settings = Settings {
             abs_position_km: 1e-10,

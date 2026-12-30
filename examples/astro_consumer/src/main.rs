@@ -1,4 +1,4 @@
-use orbital_j2::State;
+use orbital_j2::{Coast, Controls as CoastControls, State, Zonal};
 use orbital_orientation::{Table, celestial, era, polar};
 use orbital_trajectory::geometry;
 use std::f64::consts::FRAC_PI_2;
@@ -101,18 +101,28 @@ fn coast() {
     let v = (mu / r).sqrt();
     let quarter = FRAC_PI_2 * r / v;
     let mut state = State {
-        t: 0.,
-        r: [r, 0., 0.],
-        v: [0., v, 0.],
+        time_s: 0.,
+        position_km: [r, 0., 0.],
+        velocity_km_s: [0., v, 0.],
     };
     // With 256 steps, the phase step is <0.00614 rad. Its fourth power
     // (~1.42e-9) sets the RK4 global error scale, not the error coefficient.
     // Allow margin for truncation and rounding at 1e-8 of each scale.
-    assert!(state.advance(quarter, quarter / 256., mu, 0.));
-    close(state.t, quarter, 1e-9);
+    let model = Coast::from_prepared(mu, Zonal { km5_s2: 0. }).unwrap();
+    state
+        .advance(
+            &model,
+            CoastControls {
+                remaining_s: quarter,
+                max_step_s: quarter / 256.,
+                max_steps: 257,
+            },
+        )
+        .unwrap();
+    close(state.time_s, quarter, 1e-9);
     for i in 0..3 {
-        close(state.r[i], [0., r, 0.][i], r * 1e-8);
-        close(state.v[i], [-v, 0., 0.][i], v * 1e-8);
+        close(state.position_km[i], [0., r, 0.][i], r * 1e-8);
+        close(state.velocity_km_s[i], [-v, 0., 0.][i], v * 1e-8);
     }
 }
 

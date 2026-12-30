@@ -13,7 +13,12 @@ pub type Handle<'a> = (
 #[inline]
 pub fn reconstruction(spec: (u8, f64, f64)) -> Option<Reconstruction> {
     match spec {
-        (0, mu, zonal) => Reconstruction::zonal(mu, zonal),
+        (0, mu, zonal) => orbital_trajectory::Coast::from_prepared(
+            mu,
+            orbital_trajectory::Zonal { km5_s2: zonal },
+        )
+        .ok()
+        .map(Reconstruction::zonal),
         (1, 0., 0.) => Some(Reconstruction::cubic()),
         _ => None,
     }
