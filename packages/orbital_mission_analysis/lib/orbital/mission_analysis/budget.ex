@@ -353,6 +353,22 @@ defmodule Orbital.MissionAnalysis.Budget do
     :counters.add(tally, 1, 1)
   end
 
+  # Pure lookahead may be discarded. Cap it by the process-local accounts
+  # without reserving work or changing the order of per-callback fleet charges.
+  @doc false
+  def lookahead_limit(requested) do
+    n =
+      case Process.get(@key) do
+        %{max: max, total: used} when is_integer(max) -> min(requested, max - used)
+        _ -> requested
+      end
+
+    case Process.get({__MODULE__, :admission}) do
+      {used, limit} -> min(n, limit - used)
+      nil -> n
+    end
+  end
+
   # The coordinator is the only writer of its admission account. While
   # reserved replay runs, only ordered settlement and inline fallback debit it.
   @doc false

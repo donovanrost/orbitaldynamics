@@ -591,6 +591,37 @@ defmodule Orbital.MissionAnalysis.Resource.RunnerTest do
     end
   end
 
+  defmodule ScalarBattery do
+    alias Orbital.MissionAnalysis.Resource.Battery
+    defdelegate id(), to: Battery
+    defdelegate initial(s), to: Battery
+    defdelegate boundaries(s), to: Battery
+    defdelegate step(state, input, dt, s), to: Battery
+    defdelegate search_boundaries(s, source), to: Battery
+    defdelegate replay_deterministic?(s), to: Battery
+
+    def prepare(asset, ctx, c) do
+      {:ok, s, assumptions} = Battery.prepare(asset, ctx, c)
+      # Keep the declared model identity and force the same evaluator
+      # through the custom callback path for an exact report comparison.
+      {:ok, %{s | generation_module: Orbital.MissionAnalysis.BatteryReplayCase.Callback},
+       assumptions}
+    end
+  end
+
+  test "public planning dispatches declared batteries and preserves the scalar report" do
+    alias Orbital.MissionAnalysis.Budget
+    opts = [stop: 180, idle_load: 100, initial: 10, reserve: 4, steps: [1]]
+    {{:ok, report}, stages} = Budget.with_stage_times(fn -> run([], opts) end)
+    assert Map.fetch!(stages, "battery_declared_intervals") > 0
+
+    {{:ok, scalar}, counts} =
+      Budget.with_stage_times(fn -> run([], Keyword.put(opts, :module, ScalarBattery)) end)
+
+    refute counts["battery_declared_intervals"]
+    assert report === scalar
+  end
+
   test "constant idle draw integrates analytically across every cadence" do
     assert {:ok, report} =
              run([], stop: 180, idle_load: 100, initial: 10, reserve: 4, steps: [37, 11])

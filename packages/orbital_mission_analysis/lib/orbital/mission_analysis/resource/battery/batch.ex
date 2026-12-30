@@ -39,19 +39,25 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Batch do
     intervals
     |> Stream.chunk_every(@chunk)
     |> Enum.reduce_while(pair, fn rows, {acc, cache} = pair ->
-      n = length(rows)
-
-      prepared =
-        if n >= @minimum and
-             n <= cache.resource.policy.max_evaluations - cache.resource.evaluations and
-             Budget.replay_gate(n) == :enabled do
-          prepare(rows, acc.state, s)
-        end
+      remaining = cache.resource.policy.max_evaluations - cache.resource.evaluations
+      n = Budget.lookahead_limit(min(length(rows), remaining))
 
       next =
-        if prepared do
-          Budget.count_stage("battery_declared_intervals", n)
-          consume(rows, prepared, pair, advance)
+        if n >= @minimum do
+          {prefix, tail} = if n == length(rows), do: {rows, []}, else: Enum.split(rows, n)
+
+          case prepare(prefix, acc.state, s) do
+            nil ->
+              scalar(rows, pair, advance)
+
+            prepared ->
+              Budget.count_stage("battery_declared_intervals", n)
+
+              case consume(prefix, prepared, pair, advance) do
+                {%{uncovered: []}, _} = next -> scalar(tail, next, advance)
+                halted -> halted
+              end
+          end
         else
           scalar(rows, pair, advance)
         end

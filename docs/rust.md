@@ -1225,6 +1225,7 @@ Its local battery replay stage took 7.45–8.36 ms (median 7.68) before
 and 6.47–17.26 ms (median 6.81) after, with 27 solar batches per run.
 The finite-Sun check took 51.35–60.42 ms (median 53.86) before and
 52.29–59.54 ms (median 53.06) after. The whole caller ranges overlap.
+
 ### Regulated battery replay
 
 The [consumer](../examples/battery_consumer/src/main.rs) runs by path with
@@ -1255,11 +1256,16 @@ The net is (generation − mode) − phase. Positive net charges the pack.
   residuals. For explicit thermal coupling include heater W in the load and
   return interval heat J divided by positive duration to the network.
   Reserve uses the lesser endpoint SOC. Discharge capability records the
-  first limited piece and reason. The history reports the first failing
-  interval and offset, using the endpoint for a sampled failure without a
-  resolved crossing. Check `stopped` before accepting the terminal state.
-  Missing inputs, temperature outside the grid or solver exhaustion leave
-  only the completed prefix. Invalid configurations and states are refused.
+  first limited piece and reason. Read `History.reserve`, `supply`,
+  `capability` and `temperature` separately for each first failing interval
+  and offset. Capability includes the limiting mode. Reserve uses the first
+  failing endpoint, temperature the interval start, and supply the first
+  limited piece. A capability failure confined to the endpoint uses that
+  endpoint and its mode. Read the corresponding margin from `steps[index]`.
+  Both replays return `Err(Failure { error, progress })` for missing data,
+  invalid input or solver failure. The rejected row is at `progress.completed`
+  for energy and `progress.steps.len()` for circuit. Only the completed prefix
+  has advanced state.
 
 Physical violations advance both models. Restart from the last completed state
 at the same boundary. A different grid may change circuit integration error.
@@ -1301,17 +1307,29 @@ These are process snapshots with the result live, excluding native allocations
 and peak RSS. No referenced off-heap binaries were observed. Temporary heap
 growth is largest for full circuit evidence. Chunks hold at most 64 intervals.
 At 16 intervals compact energy took 69 → 59 µs and circuit 146 → 82 µs.
-Four-interval runs stay scalar. Active work or fleet budgets, insufficient
-remaining charges and missing forcing also use scalar evaluation.
+Four-interval runs stay scalar. Work and admission allowances cap lookahead
+alongside the remaining resource evaluations. The runner charges each row
+in order, including fleet workers. Short tails and unresolved forcing use
+scalar evaluation. The [public planning test](../packages/orbital_mission_analysis/test/orbital/mission_analysis/resource/runner_test.exs)
+checks declared dispatch against the scalar provider through `MissionAnalysis.run`.
 
 In isolated 64-row constant-generation probes, input and charge took about
 0.24 µs per interval for either model. Preparing and calling the binding
 took 0.34 µs for energy and 0.61 µs for circuit, with another 0.07 and
 0.09 µs for result projection. Separately, release Rust replay of the day
-took 16 and 152 ns per row respectively (median of eleven 100-replay loops).
+took 16 and 156 ns per row respectively (median of eleven 100-replay loops).
 Energy used 112 bytes per output row in caller storage and circuit allocated
-168 bytes per row on this build. These microbenchmarks use different forcing
+176 bytes per row on this build. These microbenchmarks use different forcing
 and allocation patterns and do not sum to the whole-caller times.
+
+Repeating the compact day with a 7,000 km radius orbit, 60 s trajectory
+anchors, midpoint state sampling and a sampled rotating attitude profile
+gave 12.759 → 11.588 ms for energy and 18.734 → 12.541 ms for circuit.
+The reports matched exactly. Timing input and budget charging separately
+over 1,440 midpoints gave 5.620 and 5.502 ms, about 49% and 44% of the
+respective batch times. These shares warrant investigating reuse of prepared
+inputs. Skipping callbacks needs a separate decision because missing state
+or orientation can change coverage even with declared watts.
 
 ### Lumped battery energy
 
