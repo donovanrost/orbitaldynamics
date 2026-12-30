@@ -11,6 +11,16 @@ The generic, mission-independent mission-analysis engine: runner, assets, reques
 - `Orbital.MissionAnalysis.Scheduling` (and `Scheduling.CommandDelivery`)
 - `Orbital.Attitude.Motion`, `Budget`, `ReportData`
 
+## Declared battery power
+
+Mix builds the [battery adapter](native/battery/src/lib.rs) for declared
+constant and piecewise-constant bus watts. The runner retains midpoint
+state and orientation callbacks, budget charging and evidence order. Initial
+checks, small or unresolved batches, custom generation, thermal feedback and
+screening bounds stay scalar. Fixed-temperature regulated circuits and ideal
+or rate-limited energy stores use the [shared steps and restart contract](../../docs/rust.md#regulated-battery-replay).
+The optional solar platform uses the same steps for supported prefixes.
+
 ## Native replay
 
 Mix builds the [recorder timeline](../../docs/rust.md#mission-recorder-timeline)

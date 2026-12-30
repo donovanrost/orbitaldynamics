@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains nine portable libraries, eighteen host libraries and a bench
+contains ten portable libraries, nineteen host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -163,6 +163,10 @@ The host simulator requires no Erlang installation.
   intervals, solver exhaustion, numerical failure or a full sink. The returned
   final body rate is in rad/s. See the [plant equations and limits](../packages/orbital_attitude/DYNAMICS.md).
 
+For [regulated battery replay](../examples/battery_consumer/src/main.rs), add
+`orbital_mission_analysis_power_balance` and `orbital_mission_analysis_battery_circuit`
+at the same revision. See the [call sequence, limits and verification](#regulated-battery-replay).
+
 For [lumped energy](../examples/energy_consumer/src/main.rs), add
 `orbital_resources_energy = { git = "<repository URL>", rev = "<commit>" }`.
 Supply initial and maximum Wh and ordered signed Wh deltas to `trace`.
@@ -238,7 +242,7 @@ Erlang, Rustler, a registry cache or a remote push.
 
 ## Crate inventory
 
-The first twenty-six rows link to reusable library entry points under `crates/`.
+The first twenty-nine rows link to reusable library entry points under `crates/`.
 All other directories are relative to `packages/orbital_<owner>/native/` except
 `dev/` paths, relative to the package. Local dependencies use short names.
 Rust versions are declared minima. A dash means none declared.
@@ -250,6 +254,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | foundation | [orbital_foundation_rotation](../crates/orbital_foundation_rotation/src/lib.rs) | Portable | 1.91 | default | — |
 | foundation | [orbital_foundation_estimate_tag](../crates/orbital_foundation_estimate_tag/src/lib.rs) | Portable | 1.91 | default | — |
 | resources | [orbital_resources_shadow_observation](../crates/orbital_resources_shadow_observation/src/lib.rs) | Portable | 1.91 | default (test opt-level 2) | foundation/estimate_tag |
+| mission_analysis | [orbital_mission_analysis_power_balance](../crates/orbital_mission_analysis_power_balance/src/lib.rs) | Portable | 1.91 | default | — |
 | resources | [orbital_resources_energy](../crates/orbital_resources_energy/src/lib.rs) | Portable | 1.91 | default | — |
 | data_storage | [orbital_data_storage_ledger](../crates/orbital_data_storage_ledger/src/lib.rs) | Host | 1.91 | default | data_storage_recorder |
 | data_storage | [orbital_data_storage_recorder](../crates/orbital_data_storage_recorder/src/lib.rs) | Portable | 1.91 | default | — |
@@ -274,6 +279,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | campaign | [orbital_campaign_feasibility](../crates/orbital_campaign_feasibility/src/lib.rs) | Host | 1.91 | default | — |
 | events | [orbital_events_access](../crates/orbital_events_access/src/lib.rs) | Host | 1.91 | default | astro/orientation |
 | mission_analysis | [orbital_mission_analysis_thermal](../crates/orbital_mission_analysis_thermal/src/lib.rs) | Host | 1.91 | default | — |
+| mission_analysis | [orbital_mission_analysis_battery_circuit](../crates/orbital_mission_analysis_battery_circuit/src/lib.rs) | Host | 1.91 | default | — |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
 | attitude | control_target | Harness | — | target | control, foundation/rotation (build and runtime) |
 | attitude | dynamics | Mix | 1.91 | thin | agility, envelope, simulation, slew, foundation/rotation |
@@ -301,7 +307,8 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | mission_analysis | timeline | Mix | 1.91 | thin | mission_analysis_timeline |
 | mission_analysis | solar | Mix | 1.91 | default | mission_analysis_solar |
 | mission_analysis | thermal | Mix | 1.91 | thin | mission_analysis_thermal |
-| mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, mission_analysis_solar, mission_analysis_thermal |
+| mission_analysis | battery | Mix | 1.91 | thin | power_balance, battery_circuit |
+| mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, mission_analysis_solar, mission_analysis_thermal, power_balance, battery_circuit |
 | radiation | radiation | Mix | 1.86 | thin | — |
 | reflector | illumination | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif |
 | sgp4 | sgp4 | Mix | 1.86 | thin | sgp4_model |
@@ -1218,6 +1225,93 @@ Its local battery replay stage took 7.45–8.36 ms (median 7.68) before
 and 6.47–17.26 ms (median 6.81) after, with 27 solar batches per run.
 The finite-Sun check took 51.35–60.42 ms (median 53.86) before and
 52.29–59.54 ms (median 53.06) after. The whole caller ranges overlap.
+### Regulated battery replay
+
+The [consumer](../examples/battery_consumer/src/main.rs) runs by path with
+`tools/check_rust_consumers` and by local pinned revision with
+`tools/check_rust_consumers --git`. Neither library needs a registry or BEAM.
+Choose one storage model and split the timeline at every load, generation or
+temperature change. Supply contiguous half-open [start, end) spans in seconds
+from one declared epoch. Use separate generation, mode load and phase load in W.
+The net is (generation − mode) − phase. Positive net charges the pack.
+
+- For ideal or rate-limited storage construct a `Store` and `State`. Call
+  `Store::step` or `replay` with caller-owned output. Rate clips apply to bus
+  watts before efficiency. The battery gains surplus × charge efficiency or
+  loses deficit / discharge efficiency. State energy and reserve use battery
+  Wh. Unserved demand and curtailed generation accumulate on the bus in Wh.
+  Equality satisfies reserve. The first violating index and offset in seconds
+  are recorded for each check. Add the offset to that interval's start once.
+  A failed replay carries the completed count and state. Missing power is
+  distinct from invalid input. The separate lumped trace accepts signed Wh
+  without conversion and its owner is outside mission analysis dependencies.
+- For converter-coupled packs validate `Cell` once with `Pack::new`. Supply
+  fractional SOC knots, temperature rows in K, open-circuit V, entropy V/K,
+  ohms, F, effective cell capacity in coulombs (Ah × 3600), series/parallel
+  counts and directional limits. Pass explicit `State` and intervals to
+  `Pack::step` or `replay`. Use the starting cell temperature including any
+  prior thermal update. Positive pack A discharges. State carries fractional
+  SOC, cell polarization V, absolute pack Ah, signed pack heat J and bus Wh
+  residuals. For explicit thermal coupling include heater W in the load and
+  return interval heat J divided by positive duration to the network.
+  Reserve uses the lesser endpoint SOC. Discharge capability records the
+  first limited piece and reason. The history reports the first failing
+  interval and offset, using the endpoint for a sampled failure without a
+  resolved crossing. Check `stopped` before accepting the terminal state.
+  Missing inputs, temperature outside the grid or solver exhaustion leave
+  only the completed prefix. Invalid configurations and states are refused.
+
+Physical violations advance both models. Restart from the last completed state
+at the same boundary. A different grid may change circuit integration error.
+The [model guide](../packages/orbital_mission_analysis/docs/mission_planning/battery_equivalent_circuit.md)
+gives the heat and taper conventions. The [ground batch](../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/battery/batch.ex)
+uses private ABI `battery_v1` with ordered duration and three power terms per
+row, explicit state and one model per chunk. Scalar callbacks remain available
+for mixed or unresolved inputs. The optional platform adapter retains ABI 11,
+including its supported-prefix stop on an infeasible predictor. Direct bus
+regimes still depend on array curves and use the shared RC and taper methods.
+
+Run `tools/test --jobs 1 --only-changed orbital_mission_analysis -- --include integration test/battery_workers_test.exs test/orbital/mission_analysis/resource/battery_batch_test.exs`.
+These checks compare exact same-build terms, hand balances and two loopback VMs
+including a lost result and explicit retry. Across math profiles use absolute
+plus relative tolerance of 1e−12 each for continuous values and exact decisions.
+To roll back declared dispatch use the scalar reduction for all chunks.
+Revert the optional platform extraction separately and rebuild each worker
+before switching numerical builds.
+
+#### Declared power measurements
+
+One fixed-attitude asset used 1,440 one-minute intervals with alternating
+45-minute blocks of 2 W and 0 W generation and a 1 W load. The energy
+store used the consumer's 100 Wh example. The circuit used its 1 Ah cell
+at 298 K with a 30 s RC time constant. Each row gives medians over 21
+alternating runs in fresh BEAM processes on one 8-core arm64 host with
+Rust 1.100, Elixir 1.20 and OTP 29. Whole `Runner.sampled` times include
+grid creation, a constant state callback, orientation, conversion and reporting.
+Reports and evaluation counts matched the scalar baseline exactly.
+
+| Case | Scalar → batch ms | Reductions, thousands | Process KiB on return | Process KiB after GC |
+| --- | ---: | ---: | ---: | ---: |
+| Compact energy | 6.049 → 5.225 | 965 → 767 | 62 → 160 | 34 → 34 |
+| Compact circuit | 13.384 → 7.272 | 1,303 → 901 | 193 → 258 | 54 → 54 |
+| Full energy | 8.923 → 7.994 | 1,134 → 927 | 1,768 → 1,765 | 1,537 → 1,537 |
+| Full circuit | 16.649 → 10.099 | 1,471 → 1,058 | 2,539 → 4,614 | 2,487 → 2,487 |
+
+These are process snapshots with the result live, excluding native allocations
+and peak RSS. No referenced off-heap binaries were observed. Temporary heap
+growth is largest for full circuit evidence. Chunks hold at most 64 intervals.
+At 16 intervals compact energy took 69 → 59 µs and circuit 146 → 82 µs.
+Four-interval runs stay scalar. Active work or fleet budgets, insufficient
+remaining charges and missing forcing also use scalar evaluation.
+
+In isolated 64-row constant-generation probes, input and charge took about
+0.24 µs per interval for either model. Preparing and calling the binding
+took 0.34 µs for energy and 0.61 µs for circuit, with another 0.07 and
+0.09 µs for result projection. Separately, release Rust replay of the day
+took 16 and 152 ns per row respectively (median of eleven 100-replay loops).
+Energy used 112 bytes per output row in caller storage and circuit allocated
+168 bytes per row on this build. These microbenchmarks use different forcing
+and allocation patterns and do not sum to the whole-caller times.
 
 ### Lumped battery energy
 

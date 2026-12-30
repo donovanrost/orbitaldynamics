@@ -157,7 +157,9 @@ The independent plan checker and the optional platform ABI are unchanged.
 The [energy step](../../crates/orbital_resources_energy/src/lib.rs) applies signed Wh
 changes once per activity with caller storage. The ground trace batches these
 after policy checks and retains discarded energy as evidence. This adds no
-circuit dynamics. See [checks and rollback](../rust.md#lumped-battery-energy).
+circuit dynamics. [Regulated power replay](../rust.md#regulated-battery-replay)
+separately uses a portable power balance and a host circuit solver. OTP keeps
+input callbacks, budgets and ordered evidence. See [checks and rollback](../rust.md#lumped-battery-energy).
 The [portable recorder](../../crates/orbital_data_storage_recorder/src/lib.rs) also runs
 as a complete activity history in the ground resource trace. OTP prepares status and link
 effects, preserves audit evidence and schedules independent traces. Keep the Thumb linker and release profile separate. Mix builds each local
