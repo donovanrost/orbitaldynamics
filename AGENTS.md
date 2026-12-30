@@ -62,6 +62,10 @@ tools/gate --affected      # warnings-as-errors compile, format, test-compile, l
 
 ## Rules
 
+- Before coding, trace the callers, ownership, data flow and independent checks. Compare the current
+  structure with the strongest viable alternative and identify prerequisite refactors. Record the
+  choice, its rationale and the order of work, separating prerequisites from changes that can wait.
+  Preserve independent verification. Favor maintainable ownership and reuse over speed of delivery.
 - Run `tools/test`, never the full suites. Run one `mix test` at a time; memory is limited.
 - Finish `tools/gate --affected` clean before reporting work done.
 - Do not commit generated junk (`_build`, `deps`, `tmp/`, databases, logs) or scratch notes and
