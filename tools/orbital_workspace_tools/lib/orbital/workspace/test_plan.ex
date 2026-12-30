@@ -75,6 +75,7 @@ defmodule Orbital.Workspace.TestPlan do
   @sgp4 "crates/orbital_sgp4_model"
   @gravity "crates/orbital_astro_gravity"
   @numerical "crates/orbital_astro_numerical"
+  @ephemeris "crates/orbital_astro_ephemeris"
   @j2 "crates/orbital_j2"
   @trajectory "crates/orbital_trajectory"
   @orientation_wire "packages/orbital_astro/native/orientation_wire"
@@ -117,6 +118,7 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_astro/native/numerical", @numerical, nil},
     {@numerical, @j2, nil},
     {@numerical, @trajectory, nil},
+    {@ephemeris, @trajectory, nil},
     {"packages/orbital_astro/native/earth_orientation", @orientation, nil},
     {"packages/orbital_astro/native/j2_batch", @j2, nil},
     {@trajectory_nif, @orientation_wire, nil},
@@ -189,6 +191,7 @@ defmodule Orbital.Workspace.TestPlan do
     "packages/orbital_data_storage/test/fixtures/recorder.txt" => [@recorder],
     "packages/orbital_mission_analysis/test/fixtures/timeline.txt" => [@timeline],
     "packages/orbital_astro/test/fixtures/gravity/static.txt" => [@gravity],
+    "packages/orbital_astro/test/fixtures/third_body/acceleration.csv" => [@ephemeris],
     (@gravity_truth <> "/spot.csv") => [@gravity],
     (@gravity_truth <> "/oracle.csv") => [@gravity],
     "packages/orbital_resources/test/fixtures/shadow_observation" => [@shadow],
