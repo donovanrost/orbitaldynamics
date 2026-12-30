@@ -325,10 +325,11 @@ fn battery_bus(
     let (c, state, latch, shed, total) = initial;
     let (load, groups) = loads;
     let temp = c.temperature?;
-    if shed.len() != groups.len() || state.0 < c.pack.cell().reserve {
+    let pack = c.pack.as_ref()?;
+    if shed.len() != groups.len() || state.0 < pack.cell().reserve {
         return None;
     }
-    let m = c.pack.operating_point(temp, 0.).ok()?;
+    let m = pack.operating_point(temp, 0.).ok()?;
     let mut acc = Summary {
         batch: Batch::new(state, span.0),
         latch,

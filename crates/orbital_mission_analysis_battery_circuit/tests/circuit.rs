@@ -126,9 +126,10 @@ fn stop_and_resume() {
         (None, Error::MissingTemperature),
         (Some(262.), Error::OutsideTable),
     ] {
-        let x = replay(&p, start(), &[a, Interval { temperature_k, ..b }]).unwrap();
-        assert_eq!(x.stopped, Some(error));
-        assert_eq!(x.state, h.steps[0].state);
+        let x = replay(&p, start(), &[a, Interval { temperature_k, ..b }]).unwrap_err();
+        assert_eq!(x.error, error);
+        assert_eq!(x.progress.steps.len(), 1);
+        assert_eq!(x.progress.state, h.steps[0].state);
     }
     assert!(
         Pack::new(Cell {
@@ -176,5 +177,45 @@ fn constant_current_enters_voltage_cutoff_inside_the_interval() {
     assert_eq!(
         p.advance_supported(start(), 298., -10., 1830.),
         Err(Error::Limit)
+    );
+}
+
+#[test]
+fn distinct_first_limits_and_directional_regimes() {
+    let p = Pack::new(Cell {
+        reserve: 0.599,
+        dw: (270., 310.),
+        ..cell()
+    })
+    .unwrap();
+    let a = Interval {
+        start_s: 40.,
+        end_s: 70.,
+        generation_w: Some(0.),
+        load_w: Some(10.),
+        phase_w: Some(0.),
+        temperature_k: Some(298.),
+    };
+    let b = Interval {
+        start_s: 70.,
+        end_s: 80.,
+        temperature_k: Some(320.),
+        ..a
+    };
+    let h = replay(&p, start(), &[a, b]).unwrap();
+    assert_eq!(h.reserve, Some((0, 30.)));
+    assert_eq!(h.supply, Some((0, 0.)));
+    assert_eq!(h.temperature, Some((1, 0.)));
+    assert_eq!(h.capability, Some((0, 0., Mode::Current)));
+    let ch = p.operating_point(298., 10.).unwrap();
+    assert_eq!(ch.current(0.95, 0.).unwrap().mode, Mode::Cv);
+    assert_eq!(ch.current(1., 0.).unwrap().mode, Mode::Ceiling);
+    assert_eq!(
+        p.operating_point(263., 10.)
+            .unwrap()
+            .current(0.95, 0.)
+            .unwrap()
+            .mode,
+        Mode::Temperature
     );
 }

@@ -31,7 +31,7 @@ struct Input {
 }
 
 pub(super) struct Cell {
-    pack: circuit::Pack,
+    pack: Option<circuit::Pack>,
     temperature: Option<f64>,
 }
 impl<'a> Decoder<'a> for Cell {
@@ -60,7 +60,10 @@ impl<'a> Decoder<'a> for Cell {
             ed: input.ed,
             reserve: input.reserve,
         })
-        .map_err(|_| rustler::Error::BadArg)?;
+        // A structurally decodable cell can still fail numerical validation
+        // (for example an underflowed RC time constant). Decline the prefix
+        // so the scalar callback owns the domain outcome.
+        .ok();
         Ok(Self {
             pack,
             temperature: input.temperature,
@@ -123,6 +126,7 @@ impl Batch {
         };
         let x = c
             .pack
+            .as_ref()?
             .advance_supported(state, node.or(c.temperature)?, net, dt)
             .ok()?;
         let s = x.state;

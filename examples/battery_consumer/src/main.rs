@@ -74,8 +74,8 @@ fn main() {
         temperature_k: Some(298.),
     }];
     let trace = circuit::replay(&pack, cell, &drive).unwrap();
-    assert_eq!(trace.stopped, None);
-    assert_eq!(trace.first_limit, Some((0, 0.)));
+    assert_eq!(trace.capability, Some((0, 0., circuit::Mode::Current)));
+    assert_eq!(trace.supply, Some((0, 0.)));
     assert!((trace.state.polarization_v - 0.05 * (1. - (-1_f64).exp())).abs() < 1e-12);
     assert!((trace.state.soc - (0.6 - 30. / 3600.)).abs() < 1e-12);
     println!("energy {:?}, circuit {:?}", done, trace);

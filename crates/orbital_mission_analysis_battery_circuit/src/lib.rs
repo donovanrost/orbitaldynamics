@@ -90,6 +90,8 @@ pub struct Step {
     pub capability_margin_w: Option<f64>,
     /// Offset in seconds to the first discharge-limited piece and its reason.
     pub crossing: Option<(f64, Mode)>,
+    /// Discharge constraint at the endpoint, including an event exactly at the end.
+    pub endpoint_limit: Option<Mode>,
 }
 impl Pack {
     pub fn new(c: Cell) -> Result<Self, Error> {
@@ -270,7 +272,7 @@ impl OperatingPoint<'_> {
         let (u, r, e, j) = self.properties(z);
         let x = u - v;
         let p = self.p;
-        let (limit, kind) = if self.margin < 0. {
+        let (magnitude, kind) = if self.margin < 0. {
             (0., Mode::Temperature)
         } else if p > 0. && z <= 0. {
             (0., Mode::Empty)
@@ -289,11 +291,13 @@ impl OperatingPoint<'_> {
         } else {
             let cv = ((c.max_v - x) / r).max(0.);
             if c.charge_a <= cv {
-                (-c.charge_a, Mode::Current)
+                (c.charge_a, Mode::Current)
             } else {
-                (-cv, Mode::Cv)
+                (cv, Mode::Cv)
             }
         };
+        // Applying the sign after inhibition preserves negative zero on charge.
+        let limit = if p > 0. { magnitude } else { -magnitude };
         let available = limit * (x - limit * r);
 
         let (i, mode) = if p == 0. {
@@ -427,6 +431,7 @@ impl Pack {
         let (mut miss, mut terminal_v, mut current_a, mut crossing) = (0., 0., 0., None);
         let (mut time, mut ah, mut heat, mut spill, mut steps, mut cv) = (0., 0., 0., 0., 0, 0);
         let mut capability = f64::INFINITY;
+        let mut endpoint_limit = None;
 
         if SUPPORTED && z < c.reserve {
             return Err(Error::Limit);
@@ -525,6 +530,7 @@ impl Pack {
                         crossing.get_or_insert((time, a.mode));
                     }
                 }
+                endpoint_limit = (p > 0. && last.mode != Mode::Power).then_some(last.mode);
                 current_a = last.i * c.np;
                 terminal_v = (m.properties(next).0 - w - last.i * last.r) * c.ns;
                 if p < 0. {
@@ -574,6 +580,7 @@ impl Pack {
             discharge_temperature_margin_k: discharge.then_some(m.margin),
             capability_margin_w: discharge.then_some(capability),
             crossing,
+            endpoint_limit,
         })
     }
 }
@@ -581,46 +588,76 @@ impl Pack {
 pub struct History {
     pub steps: Vec<Step>,
     pub state: State,
-    /// Index and offset. Reserve is sampled at endpoints, never interpolated.
-    pub first_limit: Option<(usize, f64)>,
-    /// Failure at steps.len(), leaving the completed prefix intact.
-    pub stopped: Option<Error>,
+    /// First violations as (interval index, seconds from interval start).
+    /// Reserve is sampled at endpoints, never interpolated.
+    pub reserve: Option<(usize, f64)>,
+    pub supply: Option<(usize, f64)>,
+    pub capability: Option<(usize, f64, Mode)>,
+    pub temperature: Option<(usize, f64)>,
 }
-/// Replay contiguous intervals in caller seconds. Physical violations advance the
-/// state. Inspect History::stopped before using the result as a complete trace.
-pub fn replay(pack: &Pack, initial: State, rows: &[Interval]) -> Result<History, Error> {
-    pack.validate(initial)?;
+
+#[derive(Debug)]
+pub struct Failure {
+    pub error: Error,
+    /// The rejected interval is at progress.steps.len().
+    pub progress: Box<History>,
+}
+
+/// Replay contiguous intervals in caller seconds. Physical violations advance
+/// the state. Errors carry only the prefix of successfully integrated rows.
+pub fn replay(pack: &Pack, initial: State, rows: &[Interval]) -> Result<History, Failure> {
     let mut h = History {
         steps: Vec::with_capacity(rows.len()),
         state: initial,
-        first_limit: None,
-        stopped: None,
+        reserve: None,
+        supply: None,
+        capability: None,
+        temperature: None,
     };
+    if let Err(error) = pack.validate(initial) {
+        return Err(Failure {
+            error,
+            progress: Box::new(h),
+        });
+    }
     for (k, &row) in rows.iter().enumerate() {
-        if k > 0 && rows[k - 1].end_s != row.start_s {
-            h.stopped = Some(Error::InvalidTime);
-            break;
-        }
-        let x = match pack.step(h.state, row) {
+        let step = if k > 0 && rows[k - 1].end_s != row.start_s {
+            Err(Error::InvalidTime)
+        } else {
+            pack.step(h.state, row)
+        };
+        let x = match step {
             Ok(x) => x,
-            Err(e) => {
-                h.stopped = Some(e);
-                break;
+            Err(error) => {
+                return Err(Failure {
+                    error,
+                    progress: Box::new(h),
+                });
             }
         };
-        if x.reserve_margin < 0.
-            || x.supply_margin_wh < 0.
-            || x.capability_margin_w.is_some_and(|m| m < 0.)
-            || x.discharge_temperature_margin_k.is_some_and(|m| m < 0.)
-        {
-            let offset = if h.state.soc < pack.cell().reserve
-                || x.discharge_temperature_margin_k.is_some_and(|m| m < 0.)
-            {
-                0.
-            } else {
-                x.crossing.map_or(row.end_s - row.start_s, |c| c.0)
-            };
-            h.first_limit.get_or_insert((k, offset));
+        let dt = row.end_s - row.start_s;
+        if x.reserve_margin < 0. {
+            h.reserve.get_or_insert((
+                k,
+                if h.state.soc < pack.cell().reserve {
+                    0.
+                } else {
+                    dt
+                },
+            ));
+        }
+        if x.supply_margin_wh < 0. {
+            h.supply.get_or_insert((k, x.crossing.map_or(dt, |c| c.0)));
+        }
+        if x.capability_margin_w.is_some_and(|m| m < 0.) {
+            // A predictor may land at the limit on the final sample, before
+            // a limited piece starts. Preserve the scalar crossing in Step.
+            if let Some((offset, mode)) = x.crossing.or_else(|| x.endpoint_limit.map(|m| (dt, m))) {
+                h.capability.get_or_insert((k, offset, mode));
+            }
+        }
+        if x.discharge_temperature_margin_k.is_some_and(|m| m < 0.) {
+            h.temperature.get_or_insert((k, 0.));
         }
         h.state = x.state;
         h.steps.push(x);
