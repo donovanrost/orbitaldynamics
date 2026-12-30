@@ -1,7 +1,6 @@
 //! Independent flow, frame derivatives and continuous containment checks.
 use super::*;
 use nav::{Perturbation, gravity::Cache};
-use orbital_foundation_rotation::Vector3;
 #[derive(Clone, Copy, Default)]
 pub(super) struct Flow<'a> {
     pub cache: Cache<'a>,
@@ -48,7 +47,7 @@ impl Score {
         }
         let fine = flow.frame(start);
         let error = [
-            norm(rotation(axes(end), fine.rtn)),
+            norm(rotation(axes(end.attitude), fine.rtn)),
             difference(end.rate.0, fine.rate),
         ];
         for (peak, x) in self.reset.iter_mut().zip(error) {
@@ -108,11 +107,7 @@ impl Window {
         // Full-force truth is never advanced with the navigation force model.
         // Enclose the entire second from the independent initial axes and rate.
         let physical = (!flow.cache.is_baseline()).then(|| {
-            let actual = axes(Reference {
-                attitude: p.q,
-                rate: p.rate,
-                acceleration: Vector3::ZERO,
-            });
+            let actual = axes(p.q);
             let theta = norm(rotation(actual, ideal.rtn)) * MICRO;
             let rate = difference(rotate(p.q.0, p.rate.0), ideal.rate) * MICRO;
             let dt = if k == self.start + 10 { 0. } else { 1. };
@@ -144,11 +139,7 @@ impl Window {
         let [e, w, a] = self.terms;
         let p = x.p;
         let t = x.time;
-        let actual = axes(Reference {
-            attitude: p.q,
-            rate: p.rate,
-            acceleration: Vector3::ZERO,
-        });
+        let actual = axes(p.q);
         let rate = rotate(p.q.0, p.rate.0);
         let relative = |pv| {
             let target = x.flow.frame(pv);

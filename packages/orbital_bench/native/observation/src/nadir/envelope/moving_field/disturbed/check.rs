@@ -84,11 +84,7 @@ impl Interval<'_> {
             terms: [e, w, a],
         } = self;
         let reference = flow.frame(pv);
-        let pose = axes(Reference {
-            attitude: p.q,
-            rate: p.rate,
-            acceleration: Vector3::ZERO,
-        });
+        let pose = axes(p.q);
         let theta = norm(rotation(pose, reference.rtn)) * MICRO;
         let v = difference(rotate(p.q.0, p.rate.0), reference.rate) * MICRO;
         let acc = hold.acceleration(p) * MICRO + 10.;
@@ -135,11 +131,7 @@ impl Interval<'_> {
 }
 
 pub(super) fn absolute(p: Plant, ideal: &Truth) -> (f64, f64) {
-    let pose = axes(Reference {
-        attitude: p.q,
-        rate: p.rate,
-        acceleration: Vector3::ZERO,
-    });
+    let pose = axes(p.q);
     (
         norm(rotation(pose, ideal.rtn)) * MICRO,
         difference(rotate(p.q.0, p.rate.0), ideal.rate) * MICRO,

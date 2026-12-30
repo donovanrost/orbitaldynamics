@@ -117,7 +117,7 @@ impl Scores {
         let now = ORIGIN + t as i64 * SECOND;
         let o = orbit(n, now).unwrap();
         let row = guidance(now, Some(&o)).unwrap();
-        let delta = rotation(axes(row), truth.rtn);
+        let delta = rotation(axes(row.attitude), truth.rtn);
         let error = scale(
             [
                 norm(delta),
@@ -327,7 +327,7 @@ fn check_models(truth: &[Truth], full: &[State]) {
         maxima(
             &mut common,
             [
-                norm(rotation(axes(row), x.rtn)),
+                norm(rotation(axes(row.attitude), x.rtn)),
                 difference(row.rate.0, x.rate),
                 difference(row.acceleration.0, x.accel),
             ],

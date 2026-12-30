@@ -392,7 +392,7 @@ impl Calibration {
                 j: Some(q.j),
             };
             let r = guidance::nadir::<Host>(t, Some(&o), [1., 0., 0., 0.]).unwrap();
-            let rot = rotation(axes(r), ideal.rtn);
+            let rot = rotation(axes(r.attitude), ideal.rtn);
             let rate = geometry::sub(r.rate.0, ideal.rate);
             [rot[0], rot[1], rot[2], rate[0], rate[1], rate[2]]
         };

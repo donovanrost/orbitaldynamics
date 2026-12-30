@@ -143,7 +143,7 @@ impl Score {
 const LIMITS: V = [5000., 1., 0.1];
 fn errors(row: Reference, ideal: &Truth) -> V {
     [
-        norm(rotation(axes(row), ideal.rtn)),
+        norm(rotation(axes(row.attitude), ideal.rtn)),
         difference(row.rate.0, ideal.rate),
         difference(row.acceleration.0, ideal.accel),
     ]
