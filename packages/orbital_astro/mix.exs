@@ -3,18 +3,12 @@ defmodule Mix.Tasks.Compile.AstroRust do
 
   @impl true
   def run(_) do
-    builds = [
-      {"earth_orientation", "orbital_earth_orientation"},
-      {"numerical", "orbital_numerical_nif"}
-    ]
-
-    if Enum.map(builds, &build/1) |> Enum.all?(&(&1 == :noop)),
+    if Enum.map(builds(), &build/1) |> Enum.all?(&(&1 == :noop)),
       do: {:noop, []},
       else: {:ok, []}
   end
 
-  defp build({name, crate}) do
-    target = cargo_target(name)
+  defp build({name, crate, target}) do
     library = Path.join(Mix.Project.app_path(), "priv/#{name}_v1.so")
     helper = Path.expand("../../tools/build_rust_nif", __DIR__)
     args = ["native/#{name}/Cargo.toml", target, crate, library]
@@ -27,14 +21,19 @@ defmodule Mix.Tasks.Compile.AstroRust do
 
   @impl true
   def clean do
-    for name <- ["earth_orientation", "numerical"], do: File.rm_rf!(cargo_target(name))
+    for {_, _, target} <- builds(), do: File.rm_rf!(target)
     :ok
   end
 
-  defp cargo_target(name) do
+  defp builds do
     build = Mix.Project.build_path()
     root = if System.get_env("MIX_BUILD_PATH"), do: build, else: Path.dirname(build)
-    Path.join([root, "cargo", name])
+
+    [
+      {"earth_orientation", "orbital_earth_orientation",
+       Path.join([root, "cargo", "earth_orientation"])},
+      {"numerical", "orbital_numerical_nif", Path.join([root, "cargo", "numerical"])}
+    ]
   end
 end
 
