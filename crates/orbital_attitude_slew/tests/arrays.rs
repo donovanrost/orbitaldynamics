@@ -216,7 +216,7 @@ fn null_bias_is_not_total_momentum() {
     assert!(b.direct_caps.rate < a.direct_caps.rate);
     assert_eq!(
         build(&[bound, bound, -bound, -bound]).err(),
-        Some(Error::Capacity)
+        Some(Error::NullBias(0))
     );
     let a = build(&[0.03125, -0.03125, 0., 0.]).unwrap();
     let b = build(&[0.0625, 0., -0.03125, -0.03125]).unwrap();
@@ -233,9 +233,23 @@ fn null_bias_is_not_total_momentum() {
     assert_ne!(ma[0].0, mb[0].0);
     // The first rotor fits at rest but its null component exceeds its reserve.
     w[0].capacity_nms = 0.1;
+    let initial = [0., 0.15, -0.15, -0.15];
+    let total = V([-0.09, 0., -0.12]);
+    let bias = [0.1125, 0.1125, -0.1125, -0.1125];
+    for angle in [0_f64, 15.] {
+        let (s, c) = angle.to_radians().sin_cos();
+        let body = V([c * total.0[0], -s * total.0[0], total.0[2]]);
+        for i in 0..4 {
+            let h = bias[i] + ROWS[i].dot(body);
+            if angle == 0. {
+                assert!((initial[i] - h).abs() < 1e-15);
+            }
+            assert!(h.abs() <= 0.9 * w[i].capacity_nms + 1e-12);
+        }
+    }
     assert_eq!(
-        prepare(J, &w, &ROWS, &[0., 0.15, -0.15, -0.15]).err(),
-        Some(Error::Capacity)
+        prepare(J, &w, &ROWS, &initial).err(),
+        Some(Error::NullBias(0))
     );
 }
 #[test]

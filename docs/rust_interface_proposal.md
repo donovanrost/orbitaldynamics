@@ -326,7 +326,9 @@ unique solution with b = 0 and h = B Rᵀ H. At zero H return b directly.
 Use the same allocation, H and bias through direct and every detour leg.
 
 Check raw initial capacities and require |bᵢ| < usable Lᵢ for **every** H.
-Both rest endpoints allow 10⁻¹² N m s above Lᵢ. Reject a nonfinite result or an
+Slew reports the first such violation as `NullBias(i)`, corresponding to
+ground timing's refusal of initial null momentum outside its usable range.
+Raw and endpoint overflow use `Capacity`. Both rest endpoints allow 10⁻¹² N m s above Lᵢ. Reject a nonfinite result or an
 initial reconstruction error greater than
 64 ε (|h₀ᵢ| + |bᵢ| + ‖Bᵢ‖ ‖A h₀‖), with ε = 2⁻⁵². This allows rounding in the
 two rotations and projections, scaled by the row norm near the rank cutoff.

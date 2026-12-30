@@ -229,10 +229,10 @@ impl System {
         }
         // Timing requires positive null margins even when stored momentum
         // would currently compensate an out-of-range bias.
-        for (w, &b) in wheels.iter().zip(&bias) {
+        for (i, (w, &b)) in wheels.iter().zip(&bias).enumerate() {
             let limit = w.capacity_nms * (1. - momentum_headroom);
             if b.abs() >= limit {
-                return Err(Error::Capacity);
+                return Err(Error::NullBias(i));
             }
         }
         let policy = Policy {

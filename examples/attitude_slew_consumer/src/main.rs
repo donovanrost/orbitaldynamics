@@ -179,7 +179,8 @@ fn pyramid(caps: Caps) -> Result<(), Error> {
     let rows = axes.map(|a| V(std::array::from_fn(|k| a.0[k] * (1. / gram[k]))));
     let allocation = Allocation { rows_body: &rows };
     let initial = [0.03125, 0.015625, -0.015625, -0.015625];
-    let build = |initial_wheels_nms: &[f64]| {
+    let torque_headroom = 0.2;
+    let build = |hardware, initial_wheels_nms: &[f64]| {
         Vehicle::new(
             caps,
             1.,
@@ -187,7 +188,7 @@ fn pyramid(caps: Caps) -> Result<(), Error> {
                 hardware,
                 allocation,
                 momentum_headroom: 0.1,
-                torque_headroom: 0.2,
+                torque_headroom,
                 initial_wheels_nms,
             }),
         )
@@ -195,10 +196,23 @@ fn pyramid(caps: Caps) -> Result<(), Error> {
     // Zero net momentum can still exhaust the reserved capacity.
     let full = 0.9 * wheels[0].capacity_nms;
     assert!(matches!(
-        build(&[full, full, -full, -full]),
-        Err(Error::Capacity)
+        build(hardware, &[full, full, -full, -full]),
+        Err(Error::NullBias(0))
     ));
-    let vehicle = build(&initial)?;
+    let coplanar = [wheels[0], wheels[1], wheels[0], wheels[1]];
+    assert!(matches!(
+        build(
+            orbital_attitude_vehicle::Vehicle {
+                wheels: &coplanar,
+                ..hardware
+            },
+            &initial
+        ),
+        Err(Error::Hardware(
+            orbital_attitude_vehicle::Error::TrackingAxes
+        ))
+    ));
+    let vehicle = build(hardware, &initial)?;
     let pose = |angle: f64, epoch_s| {
         let half = angle.to_radians() / 2.;
         Endpoint {
@@ -210,6 +224,23 @@ fn pyramid(caps: Caps) -> Result<(), Error> {
     let start = pose(-45., 0.);
     let end = pose(45., 150.);
     let x = V([1., 0., 0.]);
+    // Add a multiple of [1,1,-1,-1]. The inertial total stays fixed.
+    let compare = |h: &[f64]| -> Result<_, Error> {
+        let t = direct(&build(hardware, h)?, start, end, Hold::Terminal)?;
+        let Evidence::Stored(_, _, margins) = t.direct_evidence else {
+            unreachable!()
+        };
+        let total = t.momentum.unwrap().total_inertial_nms;
+        println!(
+            "Initial {h:?}, inertial H {total:?}, first wheel margin {} N m s",
+            margins[0].0
+        );
+        Ok((total.0.map(f64::to_bits), margins[0].0))
+    };
+    let a = compare(&[0.03125, -0.03125, 0., 0.])?;
+    let b = compare(&[0.0625, 0., -0.03125, -0.03125])?;
+    assert_eq!(a.0, b.0);
+    assert_ne!(a.1, b.1);
     let plan = plan(
         &vehicle,
         start,
@@ -309,7 +340,11 @@ fn pyramid(caps: Caps) -> Result<(), Error> {
         })
         .unwrap();
     assert_eq!(samples, references.len());
-    assert!(peak.iter().all(|&p| p > 1e-3));
+    assert!(
+        peak.iter()
+            .zip(wheels)
+            .all(|(&p, w)| p > 1e-3 && p <= w.rated_nm * (1. - torque_headroom))
+    );
     let error = outcome
         .wheel_momentum_nms
         .iter()

@@ -62,7 +62,9 @@ allocation to slew, control and simulation. The initial momenta are in
 wheel order. For another transition start from the preceding
 `final_wheels_nms.as_slice()` and its matching attitude. Reusing just total
 momentum loses the axial bias. The example also rejects a fully reserved
-null component with zero total momentum.
+null component with zero total momentum (`NullBias` identifies the first
+affected wheel) and a coplanar layout. Two other states have identical
+inertial momentum and different first-wheel margins.
 
 The sensor crosses an exclusion on the direct arc from −45° to +45°.
 The repaired route uses a terminal hold for settling. A separate control

@@ -49,15 +49,30 @@ pub enum Error {
     TerminalRate,
     EndpointRateWithWheels,
     EndpointRate,
+    /// First wheel with no positive usable margin about the null bias.
+    NullBias(usize),
     Capacity,
     Envelope,
-    InsufficientTime { required_s: f64 },
+    InsufficientTime {
+        required_s: f64,
+    },
     EndpointInCone(Block),
     BrakeOrRamp(Block),
-    Unavailable { cone: usize },
-    Unresolved { cone: usize, arc: usize },
-    SearchExhausted { block: Block, tried: usize },
-    NoDetourWithinWindow { block: Block, fastest_s: f64 },
+    Unavailable {
+        cone: usize,
+    },
+    Unresolved {
+        cone: usize,
+        arc: usize,
+    },
+    SearchExhausted {
+        block: Block,
+        tried: usize,
+    },
+    NoDetourWithinWindow {
+        block: Block,
+        fastest_s: f64,
+    },
 }
 #[derive(Debug)]
 pub struct Plan {
