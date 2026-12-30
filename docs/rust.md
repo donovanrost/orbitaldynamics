@@ -84,14 +84,24 @@ orbital_trajectory = { git = "<repository URL>", rev = "<commit>" }
   [ERFA test values](https://github.com/liberfa/erfa/blob/master/src/t_erfa_c.c)
   within ERFA's published tolerances (1e-16 for off-diagonal polar terms,
   1e-12 elsewhere). Supply finite angles in radians and valid pole coordinates.
-- `State::advance` updates inertial position (km), velocity (km/s) and time
-  (s). Supply a positive maximum step, forward duration, μ in km³/s² and
-  1.5 J₂ μ R² in km⁵/s². Discard the state on false (no progress or
-  nonfinite result). The example disables J₂ and checks a quarter orbit
-  against circular motion within 1e-8 of orbital radius and speed.
-- `geometry` takes body-centred inertial spacecraft and Sun positions and
-  the Sun and body radii, all in km. Invalid depth or distances yield
-  `None`. The example checks full sunlight, total eclipse and an annular
+- Prepare a `Coast` with `J2::prepare` using μ in km³/s², equatorial
+  radius in km and dimensionless J₂. The signed scale is evaluated as
+  `1.5 * j2 * mu * radius * radius`. `Coast::from_prepared` accepts the
+  ground coefficient as `Zonal { km5_s2 }`. RK4 evaluates the combined
+  expression even at zero. For adaptive stages, `Gravity` with `zonal: None`
+  selects the distinct point-mass expression.
+- `State::advance` commits finite steps in km, km/s and seconds. Supply
+  `Controls { remaining_s, max_step_s, max_steps }`. A remainder at most
+  10⁻¹² s leaves the state unchanged. On `CoastError::StepLimit(progress)`
+  resume from the updated state with `progress.remaining_s` and a new
+  budget. Subtracting rounded epochs can give a different remainder.
+  The example checks a quarter orbit against circular motion within
+  1e-8 of orbital radius and speed.
+- Replace `geometry` with `foreground(r, sun, DiskRadii { source_km, occulter_km })`.
+  Supply body-centred inertial positions in km. Match the returned `Depth`
+  on failure. Solar generation treats `Behind` as unobscured, while the
+  simulator requires a foreground body. The example checks full sunlight,
+  total eclipse and an annular
   eclipse with three quarters of the angular disk visible.
 
 For [static gravity](../examples/gravity_consumer/src/main.rs), add
@@ -617,13 +627,29 @@ A span permits holes. Propagate errors from every query. The orbit
 alone needs no Sun or orientation coverage. Build `Source` from a daily
 `Table`, two checked `Samples` slices (Sun and Cartesian anchors), a maximum
 gap in seconds and `Reconstruction::cubic()` or `Reconstruction::zonal`.
+Pass a validated `Coast` for zonal reconstruction. Direct reconstruction
+takes an `OrbitSample` and reads the following sample only for cubic
+interiors. The caller checks the output range. `Source` performs this
+check for orbit queries.
+
 Use `contacts::search` with UTC seconds on a continuous single-offset
-span. The caller must establish continuous orientation support between
+span, `DiskRadii` and `ContactControls`. The grid reserves one source
+query and three margin evaluations per time. Bisections charge each
+evaluation and share queries at identical midpoint bits. Limit errors
+include the failing bracket, attempted charges and counts of complete
+roots. The platform adapter requests scalar search on any failure. The caller must establish continuous orientation support between
 the endpoint probes. `Source::ground_report` returns the inertial position,
 terrestrial position, terrestrial Sun unit direction, UTC seconds and
 rotation. [The trajectory adapter](../packages/orbital_astro/native/trajectory_nif/src/lib.rs)
 writes the last four fields as 16 big-endian doubles. Platform prepends
 the three inertial components. Illumination caches the 128-byte suffix.
+
+`Table::resolve` returns TT seconds, ERA radians and `Eop` with UT1−UTC
+in seconds and polar motion and celestial offsets in radians. Specify
+`Predicted` policy, then select `Axes` and `Direction` for the matrix.
+`OrientationError` distinguishes unavailable days, civil discontinuities,
+rejected predictions and missing interpolation support. The ground
+resolver retains its scalar fallback and first failing sample.
 
 Use `Records::new` to borrow ordinary typed slices. `Days::new` checks
 both UTC and UTC plus offset. Pole and correction grids need six samples
@@ -638,6 +664,7 @@ inputs qualify for skipping the key scans.
 
 `ReferenceArc::new` accepts uniform spacing in seconds, with finite
 positive spacing, representable 6/spacing and distinct finite bounds.
+Pass `Member { delay_s, cos, sin }` with the direction cosines of the Z turn.
 Use the phase quotient even near rounded endpoints. Negative zero passes
 the lower bound. Coverage and sizing supply 10 seconds, independent of
 coverage frame timing. Both tangent weights scale with spacing. The

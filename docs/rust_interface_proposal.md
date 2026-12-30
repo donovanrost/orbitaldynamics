@@ -36,7 +36,9 @@ passes a moving reference directly to a positive hold.
 **Implementation status** The [host capabilities](rust.md#orbit-queries)
 are implemented for Source, ReferenceArc and Events Anchors. The table
 below records the design baseline. The host APIs now accept typed samples,
-leaps and arc spacing. Adapters own the wire layouts. SGP4 and transformed
+leaps, arc members, disk radii, orientation modes and integration controls.
+Host queries distinguish coverage, range and budget failures. Adapters
+own the wire layouts. SGP4 and transformed
 views remain planned.
 
 **Design baseline**

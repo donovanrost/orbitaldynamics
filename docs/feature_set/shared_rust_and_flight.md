@@ -150,7 +150,10 @@ and keep the packed reader until existing histories expire.
   The [orbit capabilities](../rust.md#orbit-queries) separate position
   from full state in trajectory and Events. Orbit time and axes belong
   to the provider. OTP retains coverage policy, batch placement and retries.
-  The simulator still owns its separate forcing tape.
+  Host errors distinguish missing coverage from numerical failure and
+  exhausted budgets. Only complete finite RK4 steps update the caller’s
+  state. The ground adapter discards failed batches and keeps the
+  existing public reasons. The simulator still owns its separate forcing tape.
 - [Directional wheel limits](../../crates/orbital_attitude_agility/src/lib.rs)
   evaluate prepared body axes for zero-total-momentum slew candidates.
   [Host wheel envelopes](../../crates/orbital_attitude_envelope/src/lib.rs)

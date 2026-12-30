@@ -271,7 +271,10 @@ Rust across trajectory, coverage, platform, illumination and Events.
 The [external example](../../examples/ephemeris_consumer/README.md) replaces
 the provider and checks both capabilities. This interface change adds
 no Elixir port. The adapters still own the batch calls. Typed samples, explicit arc spacing and
-typed leap publications now serve both Cargo and ground callers. Generic
+typed leap publications now serve both Cargo and ground callers.
+Host Rust also owns the checked disk geometry, contact budget diagnostics,
+orientation failures and bounded J2 coast. The adapters translate these
+results to the existing status terms and scalar fallback requests. Generic
 station search remains separate work.
 
 

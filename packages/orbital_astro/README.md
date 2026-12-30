@@ -66,6 +66,9 @@ Only pass handles from preparation.
 
 The [host Rust libraries](../../docs/rust.md#use-from-another-cargo-project)
 share Earth orientation and J2 propagation with standalone programs.
+See [orbit queries](../../docs/rust.md#orbit-queries) for typed coverage
+and search errors. The adapters preserve scalar fallback, batch failure
+reasons and the distinction between point mass and a zero J2 coefficient.
 [Trajectory](../../crates/orbital_trajectory/src/lib.rs) implements the zonal and cubic timelines, terrestrial
 transform, Sun interpolation, finite-disk geometry and contact search.
 `native/trajectory_nif` decodes the [borrowed trajectory format](../orbital_mission_analysis/docs/mission_planning/numerical_batch_interface.md#trajectory-handle).

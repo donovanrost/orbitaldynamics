@@ -59,6 +59,10 @@ and Events Anchors. Platform and illumination encode typed `ground_report` resul
 through trajectory_nif. Astro's orientation_wire supplies borrowed records
 to the trajectory, frame and access adapters.
 Coverage binds phased members before scanning. Sizing consumes positions.
+Platform translates contact reports and falls back on search errors.
+Solar, platform and simulation use `foreground` with named disk radii.
+The numerical solver re-exports J2's `Gravity` for adaptive stages. Batch
+and timeline reconstruction use a prepared `Coast` for RK4.
 The anchor-specific Arc composes Anchors and orientation. The [replacement
 example](../examples/ephemeris_consumer/src/main.rs) exercises both traits.
 The table retains the baseline and subsequent adapter and search migrations.
