@@ -38,12 +38,20 @@ name = "orbital_earth_orientation"
 version = "0.1.0"
 dependencies = [
  "orbital_orientation",
+ "orbital_orientation_wire",
  "rustler",
 ]
 
 [[package]]
 name = "orbital_orientation"
 version = "0.1.0"
+
+[[package]]
+name = "orbital_orientation_wire"
+version = "0.1.0"
+dependencies = [
+ "orbital_orientation",
+]
 
 [[package]]
 name = "proc-macro2"

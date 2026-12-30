@@ -1,5 +1,9 @@
 //! The borrowed trajectory is valid only for the calling NIF's environment.
-use orbital_trajectory::Source;
+use orbital_trajectory::{Reconstruction, Source};
+
+pub fn reconstruction(spec: (u8, f64, f64)) -> Option<Reconstruction> {
+    Reconstruction::new(spec)
+}
 use rustler::{Binary, Error, NifResult};
 pub type Handle<'a> = (
     (u32, Binary<'a>, Binary<'a>, Binary<'a>, Binary<'a>),

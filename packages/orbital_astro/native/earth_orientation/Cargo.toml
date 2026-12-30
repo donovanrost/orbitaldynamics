@@ -9,6 +9,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
+orbital_orientation_wire = { path = "../orientation_wire" }
 orbital_orientation = { path = "../../../../crates/orbital_orientation" }
 rustler = { version = "=0.37.0", features = ["nif_version_2_17"] }
 

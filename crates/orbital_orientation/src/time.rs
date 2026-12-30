@@ -7,17 +7,6 @@ pub enum Scale {
     Tt,
     Tdb,
 }
-impl TryFrom<u8> for Scale {
-    type Error = ();
-    fn try_from(x: u8) -> Result<Self, ()> {
-        match x {
-            0 => Ok(Self::Utc),
-            1 => Ok(Self::Tai),
-            2 => Ok(Self::Tt),
-            _ => Err(()),
-        }
-    }
-}
 const UNIT: i64 = 1_000_000_000_000_000;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Instant {

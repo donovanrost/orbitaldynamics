@@ -76,6 +76,7 @@ defmodule Orbital.Workspace.TestPlan do
   @gravity "crates/orbital_astro_gravity"
   @j2 "crates/orbital_j2"
   @trajectory "crates/orbital_trajectory"
+  @orientation_wire "packages/orbital_astro/native/orientation_wire"
   @trajectory_nif "packages/orbital_astro/native/trajectory_nif"
   @electrothermal "crates/orbital_mission_analysis_electrothermal"
   @power_loop "crates/orbital_mission_analysis_power_loop"
@@ -91,6 +92,9 @@ defmodule Orbital.Workspace.TestPlan do
   # The third field is the dependency kind reported by Cargo (nil means normal).
   @cargo_edges [
     {"packages/orbital_campaign/native/feasibility", @feasibility, nil},
+    {@orientation_wire, @orientation, nil},
+    {"packages/orbital_astro/native/earth_orientation", @orientation_wire, nil},
+    {"packages/orbital_events/native/access", @orientation_wire, nil},
     {@access, @orientation, nil},
     {@access, @trajectory, nil},
     {"packages/orbital_events/native/access", @access, nil},

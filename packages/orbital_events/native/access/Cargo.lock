@@ -38,6 +38,7 @@ name = "orbital_access_nif"
 version = "0.1.0"
 dependencies = [
  "orbital_events_access",
+ "orbital_orientation_wire",
  "rustler",
 ]
 
@@ -56,6 +57,13 @@ version = "0.1.0"
 [[package]]
 name = "orbital_orientation"
 version = "0.1.0"
+
+[[package]]
+name = "orbital_orientation_wire"
+version = "0.1.0"
+dependencies = [
+ "orbital_orientation",
+]
 
 [[package]]
 name = "orbital_trajectory"

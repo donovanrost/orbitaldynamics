@@ -1,4 +1,5 @@
 use orbital_events_access::*;
+use orbital_orientation_wire as wire;
 use rustler::{Binary, Encoder, Env, NewBinary, Term};
 
 type Packed<'a> = (Binary<'a>, Binary<'a>, Binary<'a>, Binary<'a>, Binary<'a>);
@@ -15,22 +16,18 @@ fn orientation((_, scale, reject, p, rate): ModelInput<'_>) -> Option<Orientatio
             angle_at_zero_rad: 0.,
         });
     };
-    let table = Table::from_prevalidated_days(header.as_slice(), cip.as_slice(), days.as_slice())?;
-    let fixed = match fixed.len() {
-        0 => None,
-        40 => Some(std::array::from_fn(|i| number(&fixed[i * 8..]))),
-        _ => return None,
-    };
+    let table = wire::table(header.as_slice(), cip.as_slice(), days.as_slice())?;
+    let fixed = wire::fixed(&fixed)?;
     let scale = if scale == 3 {
         Scale::Tdb
     } else {
-        Scale::try_from(scale).ok()?
+        wire::scale(scale)?
     };
     Some(Orientation::Eop {
         table: Box::new(table),
         scale,
         fixed,
-        leaps: leaps.as_slice(),
+        leaps: wire::leaps(leaps.as_slice())?,
         reject_predicted: reject,
     })
 }

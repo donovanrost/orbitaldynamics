@@ -21,7 +21,7 @@ fn dot(a: V, b: V) -> f64 {
 fn norm(a: V) -> f64 {
     dot(a, a).sqrt()
 }
-use orbital_trajectory::Reconstruction;
+use orbital_trajectory_nif::reconstruction;
 fn angle(a: V, b: V) -> f64 {
     let cross = [
         a[1] * b[2] - a[2] * b[1],
@@ -96,7 +96,7 @@ fn scan(
     }
     let mu = read(params, 0);
     let zonal = read(params, 1);
-    let model = Reconstruction::new((params[64], mu, zonal)).ok_or(Error::BadArg)?;
+    let model = reconstruction((params[64], mu, zonal)).ok_or(Error::BadArg)?;
     let radius = read(params, 2);
     let axis = vector(params, 3);
     let low = read(params, 6);

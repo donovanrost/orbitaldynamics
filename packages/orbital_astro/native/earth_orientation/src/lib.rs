@@ -149,7 +149,8 @@ fn compose(
     orbital_orientation::compose(cip, era, pole, rates)
 }
 
-use orbital_orientation::{rotate, Instant, Scale, Table};
+use orbital_orientation::{rotate, Instant};
+use orbital_orientation_wire as wire;
 use rustler::{Env, NewBinary};
 
 fn integer(bytes: &[u8]) -> i64 {
@@ -168,22 +169,14 @@ fn run<'a>(
     limit: usize,
 ) -> NifResult<Option<Binary<'a>>> {
     let n = times.len() / 16;
-    if n > limit
-        || times.len() != n * 16
-        || points.len() != if matrices { 0 } else { 24 * n }
-        || leaps.len() % 24 != 0
-        || leaps.len() > 24000
-    {
+    if n > limit || times.len() != n * 16 || points.len() != if matrices { 0 } else { 24 * n } {
         return Err(Error::BadArg);
     }
-    let table = Table::from_prevalidated_days(&header, &cip, &days).ok_or(Error::BadArg)?;
-    let fixed = match fixed.len() {
-        0 => None,
-        40 => Some(row::<5>(&fixed)),
-        _ => return Err(Error::BadArg),
-    };
+    let leaps = wire::leaps(&leaps).ok_or(Error::BadArg)?;
+    let table = wire::table(&header, &cip, &days).ok_or(Error::BadArg)?;
+    let fixed = wire::fixed(&fixed).ok_or(Error::BadArg)?;
     // Other frame scales require the scalar resolver for this chunk.
-    let Ok(scale) = Scale::try_from(scale) else {
+    let Some(scale) = wire::scale(scale) else {
         return Ok(None);
     };
     let width = if matrices { 72 } else { 24 };
@@ -197,7 +190,7 @@ fn run<'a>(
             sec: integer(t),
             fs: integer(&t[8..]),
         };
-        let Some((tt, angle, p)) = table.resolve(epoch, scale, fixed, &leaps, reject) else {
+        let Some((tt, angle, p)) = table.resolve(epoch, scale, fixed, leaps, reject) else {
             return Ok(None);
         };
         let Some(m) = table.matrix(tt, angle, p, eme, inverse) else {

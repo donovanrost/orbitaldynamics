@@ -9,5 +9,6 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
+orbital_orientation_wire = { path = "../../../orbital_astro/native/orientation_wire" }
 rustler = "0.37"
 orbital_events_access = { path = "../../../../crates/orbital_events_access" }
