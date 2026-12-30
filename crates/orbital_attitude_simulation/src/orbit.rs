@@ -22,7 +22,7 @@ pub struct Orbit<O> {
     pub step_s: f64,
 }
 impl<O: RowSource<11>> Orbit<O> {
-    #[inline]
+    #[inline(always)]
     pub(crate) fn sample(&self, t: f64) -> Result<Sample, Error> {
         let i = ((t / self.step_s) as usize).min(self.tape.len().saturating_sub(2));
         let a = self.tape.row(i).ok_or(Error::InvalidOrbit)?;

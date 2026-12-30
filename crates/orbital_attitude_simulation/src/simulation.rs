@@ -164,7 +164,7 @@ fn ideal_knowledge(y: &State) -> Estimate {
 }
 
 impl<T: TorqueModel, R: RowSource<10>, O: RowSource<11>> Plan<'_, T, R, O> {
-    #[inline]
+    #[inline(always)]
     fn loads(&self, elapsed_s: f64, attitude: Q, body_rate_rad_s: V) -> Result<Loads, Error> {
         let forcing = self
             .run
