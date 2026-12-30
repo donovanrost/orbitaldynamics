@@ -19,7 +19,7 @@ The [external hold](../examples/attitude_simulation_consumer/src/main.rs)
 uses the same nonidentity rotation in control, wheel dynamics and host
 simulation. `Vector3`, raw `Quaternion` and checked `UnitQuaternion` have
 distinct roles. [Wheels](../crates/orbital_attitude_wheel_plant/src/plant.rs)
-remains an array alias. The [six negative examples and controls](rust_math_conventions.md#compile-time-checks)
+remains an array alias. The [rotation examples and controls](rust_math_conventions.md#compile-time-checks)
 reject wheel momenta as a quaternion argument or plant attitude, raw input
 as a checked rotation, rotating directly with raw input, reading the private
 field and mutating its components. They cannot detect a wrong axis label.

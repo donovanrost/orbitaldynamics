@@ -135,10 +135,16 @@ fn words(r: Reference) -> [u64; 10] {
 fn right_sided_rows_and_clamping() {
     for sign in [-1., 1.] {
         let t = slew(sign, 1.);
-        for phase in &t.phases {
+        for (i, phase) in t.phases.iter().enumerate() {
             let join = t.origin_s + phase.start_s;
             for at in [join.next_down(), join, join.next_up()] {
                 let d = t.at_epoch(at).unwrap();
+                let owner = if at < join && i > 0 {
+                    &t.phases[i - 1]
+                } else {
+                    phase
+                };
+                assert_eq!(d.acceleration_inertial_deg_s2.vector(), owner.acceleration);
                 let r = t.reference_at(at).unwrap();
                 let [w, x, y, z] = d.attitude.quaternion().0;
                 let [u, v, s] = d.rate_inertial_deg_s.vector().0.map(f64::to_radians);
@@ -154,13 +160,6 @@ fn right_sided_rows_and_clamping() {
             assert_eq!(
                 t.at_epoch(join).unwrap().rate_inertial_deg_s.vector(),
                 phase.rate
-            );
-            assert_eq!(
-                t.at_epoch(join)
-                    .unwrap()
-                    .acceleration_inertial_deg_s2
-                    .vector(),
-                phase.acceleration
             );
         }
         let sample = |t0| words(t.reference_at(t0).unwrap());
@@ -203,5 +202,46 @@ fn raw_rows_reach_control_validation_in_order() {
         assert_eq!(words(reference), row.map(f64::to_bits));
         assert_eq!(tick(&reference), Err(error));
         row[index] = if index == 0 { 1. } else { 0. };
+    }
+}
+
+#[test]
+fn half_turn_keeps_the_selected_cover_and_all_spatial_components() {
+    let vehicle = Vehicle::new(
+        Caps {
+            rate: 4.,
+            accel: 1.,
+        },
+        0.,
+        None,
+    )
+    .unwrap();
+    let start = Endpoint {
+        epoch_s: 0.,
+        attitude: Q::checked(Quaternion([1., 0., 0., 0.])).unwrap(),
+        rate_inertial_deg_s: V::ZERO,
+    };
+    for sign in [-1., 1.] {
+        // At exactly pi the planner keeps the supplied vector sign.
+        let axis = V([2. / 3., -2. / 3., 1. / 3.]).scale(sign);
+        let [x, y, z] = axis.0;
+        let end = Endpoint {
+            epoch_s: 60.,
+            attitude: Q::checked(Quaternion([0., x, y, z])).unwrap(),
+            ..start
+        };
+        let t = direct(&vehicle, start, end, Hold::Terminal).unwrap();
+        let r = t.reference_at(2.).unwrap();
+        close(
+            r.rate_inertial_rad_s.vector(),
+            axis.scale(2_f64.to_radians()),
+        );
+        close(
+            r.acceleration_inertial_rad_s2.vector(),
+            axis.scale(1_f64.to_radians()),
+        );
+        let finish = t.reference_at(60.).unwrap();
+        let [_, u, v, w] = finish.attitude.0;
+        close(V([u, v, w]), axis);
     }
 }

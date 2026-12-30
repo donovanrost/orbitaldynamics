@@ -239,7 +239,7 @@ to evaluate three collection opportunities and five input cases. The [contention
 uses both contention and capacity. The [candidate ranking example](../examples/candidate_ranking_consumer/src/main.rs)
 needs only `orbital_optimization_ranking`. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
 uses only the contact capacity library. The [agility example](../examples/attitude_agility_consumer/src/main.rs)
-resolves agility and rotation. The [wheel envelope example](../examples/attitude_envelope_consumer/src/main.rs) adds the host envelope library. The [slew example](../examples/attitude_slew_consumer/README.md) adds the fixed-axis planner. The FIFO example resolves the ledger and its portable recorder.
+resolves agility and rotation. The [wheel envelope example](../examples/attitude_envelope_consumer/src/main.rs) adds the host envelope library. The [slew example](../examples/attitude_slew_consumer/README.md) adds the fixed-axis planner and portable controller. The FIFO example resolves the ledger and its portable recorder.
 The SGP4 example resolves only the model. The controller
 example resolves only the controller. The host
 example resolves only its three astronomy libraries. The gravity example
@@ -275,7 +275,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_trajectory](../crates/orbital_trajectory/src/lib.rs) | Host | 1.91 | default | orientation, j2 |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_envelope](../crates/orbital_attitude_envelope/src/lib.rs) | Host | 1.91 | default | agility, foundation/rotation |
-| attitude | [orbital_attitude_slew](../crates/orbital_attitude_slew/src/lib.rs) | Host | 1.91 | default | agility, envelope, foundation/rotation |
+| attitude | [orbital_attitude_slew](../crates/orbital_attitude_slew/src/lib.rs) | Host | 1.91 | default | agility, envelope, foundation/rotation, control (dev) |
 | attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | control, astro/trajectory, foundation/rotation |
 | link | [orbital_link_pass](../crates/orbital_link_pass/src/lib.rs) | Host | 1.91 | default | foundation/rotation |
 | contacts | [orbital_contacts_contention](../crates/orbital_contacts_contention/src/lib.rs) | Host | 1.91 | default | — |
@@ -433,7 +433,8 @@ between excluded callers and into members. Each cross-package path must satisfy
 both the registry and Mix reachability. Declare each dependency kind separately, including
 the build and runtime edges to control and rotation. Reject cycles and stale entries. Members may
 depend only on other members via reviewed unconditional paths without features.
-The controller uses the wheel plant only as a development dependency. A change
+The controller uses the wheel plant only in development. Slew likewise uses
+control only in its tests and documentation examples. A change
 to a normal dependency requires separate review. Registry, Git, Rustler,
 optional, target-specific and build dependencies are excluded from members.
 

@@ -122,6 +122,10 @@ plant example in the plant crate to avoid a reverse dependency.
 | `raw.rotate(v)` | `unit.rotate(v)` |
 | `Plant { q: wheels, ..p }` | `Plant { q: raw, ..p }` |
 | `unit.0[0] = 0.` | `raw.0[0] = 0.` with both bindings mutable |
+| Raw vector or angular acceleration as a rate | `RadPerSec::new(v)` or `RadPerSec::ZERO` |
+| Private tuple constructor or field access | `RadPerSec::new(v)` and `rate.vector()` |
+| Degree rate or acceleration in the radian field | Corresponding radian wrapper |
+| Degree sample as a reference or tracking input | `reference_at` result, borrowed for tracking |
 
 ## Consumer map
 
