@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains ten portable libraries, twenty-two host libraries and a bench
+contains ten portable libraries, twenty-three host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -232,7 +232,7 @@ Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all twenty-five
+using the Git CLI. Both modes check each locked offline tree and run all twenty-six
 examples. The [mission planning application](../examples/mission_planning/README.md)
 also runs its regression tests in both modes. It combines thirteen libraries
 to evaluate three collection opportunities and five input cases. The [contention example](../examples/contact_contention_consumer/src/main.rs)
@@ -274,6 +274,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_astro_numerical](../crates/orbital_astro_numerical/src/lib.rs) | Host | 1.91 | default | j2, trajectory |
 | astro | [orbital_j2](../crates/orbital_j2/src/lib.rs) | Host | 1.91 | default | — |
 | astro | [orbital_trajectory](../crates/orbital_trajectory/src/lib.rs) | Host | 1.91 | default | orientation, j2 |
+| astro | [orbital_astro_ephemeris](../crates/orbital_astro_ephemeris/src/lib.rs) | Host | 1.91 | default | trajectory |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_envelope](../crates/orbital_attitude_envelope/src/lib.rs) | Host | 1.91 | default | agility, foundation/rotation |
 | attitude | [orbital_attitude_slew](../crates/orbital_attitude_slew/src/lib.rs) | Host | 1.91 | default | agility, envelope, foundation/rotation, control (dev) |
@@ -297,6 +298,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | earth_orientation | Mix | 1.86 | thin | orientation, orientation_wire |
 | astro | orientation_wire | Adapter library | 1.86 | default | orientation |
 | astro | trajectory_nif | Rustler library | 1.91 | default | trajectory, orientation_wire |
+| astro | ephemeris | Mix | 1.91 | thin | astro_ephemeris |
 | astro | gravity_field | Optional | 1.91 | default | astro_gravity |
 | astro | j2_batch | Optional | 1.91 | default | j2 |
 | astro | msis | Optional | 1.91 | default | — |
@@ -2202,7 +2204,64 @@ consumer and documentation together. Rebuild dynamics, restart workers on
 matching builds and repeat the exact ground cases and distributed checks.
 Retain build and checkpoint segregation. No fixture or result migration is needed.
 
-### Static gravity
+### Prepared body ephemerides
+
+The [standalone example](../examples/body_gravity_consumer/README.md)
+evaluates supplied geometric Sun and Moon coefficients at recorded integration
+stages. The [ground adapter](../packages/orbital_astro/native/ephemeris/src/lib.rs)
+decodes the same immutable records once per eligible list in `Ephemeris.batch/2`.
+It returns ordered positions or states, preserving the original epoch term in
+coverage errors. Lists under 32 rows, streams, integers beyond ±2⁵³ and arithmetic
+exceptions use the scalar evaluator. Ground preparation retains file validation,
+source selection, sign, rotation, derivative preparation and identity. No native
+resource is stored in a prepared handle. Remove the batch dispatch to roll back.
+
+`Source::new` accepts a resolved partition with explicit endpoint flags. A
+shared boundary belongs to exactly one piece. Each grid contains its original
+origin and step, signed first retained index and only the selected records.
+For ascending [NAIF type 2 or 3](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/IDL/req/spk.html)
+component arrays, supply `(0..x.len()).rev().map(|i| [x[i], y[i], z[i]]).collect()`
+after applying signs and axes. Supply prepared velocity separately for states.
+Type 3 velocity can differ from the position derivative. A position-only source
+refuses a state request. Geometric queries use target minus observer in km,
+km/s and absolute TDB seconds past J2000. They apply no light-time correction.
+
+Only Earth-relative EME2000 sources can bind the geocentric view. The Sun
+query also requires target 10. `ThirdBody` interleaves queries and differential
+gravity in caller order. For shared setup, pass all requests in order to
+`StagePlan::new`, bind the model and Sun once and provide one vector per unique
+slot. Evaluate before any force and reuse that stage for both calls. The first
+setup error wins. Direct calls instead stop at the first failing body.
+The [kernel](../crates/orbital_astro_ephemeris/src/third_body.rs) uses the
+[closed form for differential acceleration](https://ntrs.nasa.gov/api/citations/19710023203/downloads/19710023203.pdf#page=68)
+between squared range ratios 0.25 and 4 inclusive. It uses direct subtraction
+outside this interval. Independent checks cover high-precision direct values,
+gradients, JPL coordinates, Orekit states and scalar stage replay.
+Ground force composition, variational partials and scale conversion remain
+in Elixir. No stage crosses the native boundary.
+
+Seven alternating fresh-process pairs on arm64 Darwin, OTP 29.0.5 with two
+schedulers, Elixir 1.20.4 and Rust 1.100.0 compared the original public batch
+to the new one, including transfer and result construction. For 10,000 rows
+the median time in milliseconds changed as follows.
+
+| Prepared input | Position, scalar → batch | State, scalar → batch |
+| --- | ---: | ---: |
+| Analytic Sun | 6.52 → 0.86 | 12.24 → 1.62 |
+| DE440 Moon | 7.44 → 0.86 | 13.92 → 1.64 |
+| DE440 Sun | 13.63 → 1.02 | 25.76 → 2.17 |
+| DE440 Sun, 29 million second window | 13.65 → 1.03 | 25.81 → 2.19 |
+
+At 32 rows median paired ratios ranged from 0.164 to 0.451. At one and
+ten rows the scalar fallback ratios ranged from 0.998 to 1.061. Very long
+windows with sparse queries may still spend more time decoding than evaluating.
+The adapter decodes all retained records once per call. On this host each
+record occupied 64 bytes plus 24 per coefficient triple. Median peak RSS
+across the entire benchmark process was 121 MB before and 116 MB after.
+Process startup, loading and the scalar module replacement contribute to
+these peaks. They do not measure allocation by the evaluator alone.
+
+## Static gravity
 
 Run these from the root after provisioning the optional adapter dependencies.
 The default ground path works without building or loading the NIF.

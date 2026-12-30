@@ -128,6 +128,10 @@ and keep the packed reader until existing histories expire.
   Ground code retains TLE and OMM decoding, split UTC, frame conversion,
   mixed OEM catalog handling and scheduling. See the [verification and
   rollback](../rust.md#host-sgp4). This change adds no target capability.
+- [Prepared ephemerides](../rust.md#prepared-body-ephemerides) share the
+  geometric evaluator between coarse ground batches and standalone ordered
+  differential gravity. OTP retains provider selection, serializable records,
+  provenance, retry and the independent scalar force path.
 - [Static gravity](../../crates/orbital_astro_gravity/src/lib.rs) shares the
   body-fixed evaluation loop with the [optional adapter](../../packages/orbital_astro/native/gravity_field/src/lib.rs).
   Rust callers can prepare coefficients independently. Ground preparation,
