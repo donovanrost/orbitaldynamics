@@ -1,6 +1,6 @@
 //! Elapsed TAI seconds from J2000. All volume and rate inputs are bits and bit/s.
 use orbital_data_storage_ledger::{self as fifo, Activity, Kind, Number::Float};
-use orbital_mission_analysis_timeline::{replay, Contact, Limit, Limits, Span, State};
+use orbital_mission_analysis_timeline::{Contact, Limit, Limits, Span, State, replay};
 
 fn main() {
     let limits = Limits {
