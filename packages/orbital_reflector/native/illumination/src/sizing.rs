@@ -1,7 +1,7 @@
 // Globally ranked members of one or more orbit classes. Arc knots are J2000 km and km/s on a ten-second mesh.
 // All binary inputs use big-endian doubles, as in the indexed evaluator.
 use super::{indexed::optics, read, V};
-use orbital_reflector_illumination::sizing::{size, FrameSample, Target};
+use orbital_reflector_illumination::sizing::{size, FrameSample, SizingError, Target};
 use orbital_trajectory::{
     ephemeris::{Clock, Ephemeris, Epoch, Frame},
     reference_arc::ReferenceArc,
@@ -110,7 +110,7 @@ fn sizing(
         required_w_m2: site[18],
     };
     Ok(size(&members, &frames, &target, &sizes)
-        .map_err(|_| Error::BadArg)?
+        .map_err(sizing_error)?
         .into_iter()
         .map(|row| {
             row.into_iter()
@@ -127,4 +127,21 @@ fn sizing(
                 .collect()
         })
         .collect())
+}
+
+fn sizing_error(error: SizingError) -> Error {
+    match error {
+        SizingError::Input
+        | SizingError::Position
+        | SizingError::Geometry
+        | SizingError::Overflow => Error::BadArg,
+    }
+}
+
+#[test]
+fn sizing_refusals_are_badarg() {
+    use SizingError::*;
+    for error in [Input, Position, Geometry, Overflow] {
+        assert!(matches!(sizing_error(error), Error::BadArg));
+    }
 }
