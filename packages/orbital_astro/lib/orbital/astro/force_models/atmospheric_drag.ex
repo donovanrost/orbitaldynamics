@@ -182,7 +182,15 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
              {p.mass, p.area * 1.0, p.cd * 1.0}
            ) do
         {:ok, {h, rho, air, u, a}} ->
-          product = ExponentialAtmosphereProvider.density_product(p.capability, h, rho)
+          product =
+            ExponentialAtmosphereProvider.density_product(
+              p.capability["id"],
+              p.capability["model"],
+              h,
+              rho,
+              p.exponential
+            )
+
           {:ok, {h, rho, air, u, a, product}}
 
         {:error, :negative_altitude} ->
@@ -191,12 +199,9 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
         {:error, :density_arithmetic} ->
           {:error, {:environment_provider_error, :atmosphere_density_arithmetic}}
 
-        {:error, :non_finite} ->
+        {:error, reason} when reason in [:non_finite, :invalid_configuration] ->
           # Preserve the scalar exception boundary outside provider arithmetic.
           terms(p, t, r, v)
-
-        {:error, :invalid_configuration} ->
-          {:error, :invalid_drag_configuration}
       end
     else
       terms(p, t, r, v)

@@ -184,13 +184,9 @@ defmodule Orbital.Astro.Environment.ExponentialAtmosphereProvider do
          :ok <- validate_positive(:scale_height_km, scale_height_km),
          provider_id when is_binary(provider_id) <- Map.get(capability, "id"),
          model when is_binary(model) <- Map.get(capability, "model") do
-      density =
-        density_at_altitude(
-          altitude_km,
-          {reference_altitude_km, reference_density_kg_m3, scale_height_km}
-        )
-
-      {:ok, density_product(capability, altitude_km, density)}
+      inputs = {reference_altitude_km, reference_density_kg_m3, scale_height_km}
+      density = density_at_altitude(altitude_km, inputs)
+      {:ok, density_product(provider_id, model, altitude_km, density, inputs)}
     else
       false -> {:error, {:invalid_option, :captured_atmosphere}}
       {:error, reason} -> {:error, reason}
@@ -207,12 +203,17 @@ defmodule Orbital.Astro.Environment.ExponentialAtmosphereProvider do
     do: {:error, {:unsupported_environment_product, kind}}
 
   @doc false
-  def density_product(capability, altitude_km, density) do
-    {reference_altitude_km, reference_density_kg_m3, scale_height_km} = parameters(capability)
-
+  @compile {:inline, density_product: 5}
+  def density_product(
+        provider_id,
+        model,
+        altitude_km,
+        density,
+        {reference_altitude_km, reference_density_kg_m3, scale_height_km}
+      ) do
     %{
-      "provider_id" => capability["id"],
-      "model" => capability["model"],
+      "provider_id" => provider_id,
+      "model" => model,
       "altitude_km" => altitude_km * 1.0,
       "density_kg_m3" => density,
       "reference_altitude_km" => reference_altitude_km * 1.0,

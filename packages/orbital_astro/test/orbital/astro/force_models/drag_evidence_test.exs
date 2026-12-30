@@ -79,6 +79,13 @@ defmodule Orbital.Astro.ForceModels.DragEvidenceTest do
     end
   end
 
+  test "an invalid prepared mass preserves the scalar exception" do
+    [s, sc, body, _] = inputs()
+    {:ok, p} = Drag.prepare([], %{initial_state: s, spacecraft: sc, central_body: body})
+    assert_raise ArithmeticError, fn -> Drag.evidence(%{p | mass: 0.0, exponential: nil}, s) end
+    assert_raise ArithmeticError, fn -> Drag.evidence(%{p | mass: 0.0}, s) end
+  end
+
   test "provider overflow is rescued while evidence arithmetic outside the provider raises" do
     [s, sc, body, _] = inputs()
 
