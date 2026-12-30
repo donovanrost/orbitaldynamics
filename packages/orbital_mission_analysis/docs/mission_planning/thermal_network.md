@@ -181,12 +181,16 @@ each report in the original order. A failed input discards the unused suffix.
 The checkpoint contains only consumed rows.
 
 Individual calls, zero duration, singleton chunks, nonrepresentable time
-differences, active work or fleet budgets, insufficient admission or evaluation
+differences, active planning work budgets, insufficient admission or evaluation
 headroom and the first uncomputed row use the scalar path. Analytic networks
 retain integer-valued extrema and ties in Elixir. Surface callbacks, linked
 drives, electrical strings and cell feedback also remain scalar unless
 covered by the optional platform. The independent verification model is
-unchanged. See the [host API and measurements](../../../../docs/rust.md#thermal-network-replay).
+unchanged. Fleet workers may precompute because wallet and atomic counters
+still charge one callback at a time. A lease rejection discards any unused
+suffix. Active planning work scopes keep the scalar path to avoid speculative
+solves against a hard global callback cap and to provide the scalar reference
+for parity checks. See the [host API and measurements](../../../../docs/rust.md#thermal-network-replay).
 
 Rebuild `packages/orbital_mission_analysis/native/platform/build` from the
 repository root and load platform ABI 11 on every worker. The native batch

@@ -90,6 +90,25 @@ defmodule Orbital.MissionAnalysis.ThermalBatchTest do
     end
   end
 
+  test "fleet counters charge consumed rows and reject the same first excess callback" do
+    {_, c, _} = hd(cases())
+    job = fn -> run(models(c), [segment(0.0, 100.0, 0)], 10.0, false) end
+    expected = Budget.run(true, nil, job)
+    cells = :atomics.new(4, [])
+    counter = {node(), cells, 11, %{"resource" => 11}}
+    {actual, stats} = Budget.with_worker_counters(counter, fn -> Budget.with_stage_times(job) end)
+    assert stats["thermal_batch_rows"] == 10
+    assert actual === expected
+    assert :atomics.get(cells, 4) == 11
+    cells = :atomics.new(4, [])
+
+    assert_raise Orbital.MissionAnalysis.Admission.Rejection, fn ->
+      Budget.with_worker_counters({node(), cells, 3, %{"resource" => 11}}, job)
+    end
+
+    assert :atomics.get(cells, 4) == 3
+  end
+
   defp worker do
     {:ok, p, _} = :peer.start_link(%{connection: :standard_io, args: [~c"+S", ~c"2:2"]})
     :ok = :peer.call(p, :code, :add_paths, [:code.get_path()])
@@ -131,7 +150,11 @@ defmodule Orbital.MissionAnalysis.ThermalBatchTest do
           |> Enum.reverse()
           |> Task.async_stream(
             fn {args, i} ->
-              result = :peer.call(Enum.at(peers, rem(i, 2)), ThermalFixture, :run, args)
+              {result, rows, charged} =
+                :peer.call(Enum.at(peers, rem(i, 2)), ThermalFixture, :worker_run, [args])
+
+              assert rows > 0
+              assert charged == elem(result, 1)
               {i, result, ReplayCache.digest(result)}
             end,
             ordered: false,
@@ -145,9 +168,12 @@ defmodule Orbital.MissionAnalysis.ThermalBatchTest do
 
       [models, [seg], step, compact] = hd(jobs)
       bad = put_in(seg, [:mode, "parameters"], %{})
-      failed = :peer.call(a, ThermalFixture, :run, [models, [bad], step, compact])
+
+      {failed, 0, 1} =
+        :peer.call(a, ThermalFixture, :worker_run, [[models, [bad], step, compact]])
+
       assert level(failed)["status"] == "unknown"
-      assert :peer.call(b, ThermalFixture, :run, hd(jobs)) === pulse
+      assert {^pulse, 10, 11} = :peer.call(b, ThermalFixture, :worker_run, [hd(jobs)])
     after
       :peer.stop(a)
       :peer.stop(b)

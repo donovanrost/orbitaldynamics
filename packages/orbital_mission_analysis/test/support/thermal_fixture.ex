@@ -126,6 +126,26 @@ defmodule Orbital.MissionAnalysis.ThermalFixture do
     {r, c.resource.evaluations}
   end
 
+  # Exercise the same lease wallet and settlement as a fleet worker. Each
+  # isolated peer hosts its own bank so the test also works without epmd.
+  def worker_run(args) do
+    alias Orbital.MissionAnalysis.Budget
+    table = :ets.new(:thermal_counts, [:set, :public])
+    {:ok, bank} = Budget.Leases.start_link(table, 100_000, %{"resource" => 100_000})
+
+    try do
+      {result, stats} =
+        Budget.with_worker_counters({:leases, bank}, fn ->
+          Budget.with_stage_times(fn -> apply(__MODULE__, :run, args) end)
+        end)
+
+      {result, Map.get(stats, "thermal_batch_rows", 0), :ets.lookup_element(table, "resource", 2)}
+    after
+      GenServer.stop(bank)
+      :ets.delete(table)
+    end
+  end
+
   def cases do
     a = node("a", 280)
     b = node("b", 280)

@@ -12,7 +12,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Batch do
          false <- match?(%{battery: %{session: %{generation_session: %{electrical: _}}}}, s),
          true <- is_nil(s.battery_id) or is_map(s[:battery]),
          true <- remaining >= cost * (length(times) - 1),
-         :enabled <- Budget.replay_gate(cost * (length(times) - 1)),
+         gate when gate in [:enabled, :fleet] <- Budget.replay_gate(cost * (length(times) - 1)),
          true <-
            Enum.chunk_every(times, 2, 1, :discard)
            |> Enum.all?(fn [a, b] -> b > a and b - a == b * 1.0 - a * 1.0 end),

@@ -15,7 +15,7 @@ defmodule Orbital.MissionAnalysis.Resource.Precompute do
 
         prepared =
           if length(chunk) > 1 and a == acc.last and remaining >= length(chunk) and
-               Budget.replay_gate(length(chunk)) == :enabled do
+               Budget.replay_gate(length(chunk)) in [:enabled, :fleet] do
             times = [a | Enum.map(chunk, &elem(&1, 2))]
             model.module.precompute(model.session, acc.state, segment, times, remaining)
           else
