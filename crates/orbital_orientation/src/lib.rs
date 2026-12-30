@@ -100,38 +100,10 @@ fn dot(a: V, b: V) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 const AS2R: f64 = PI / 648000.0;
-// Rows are byte arrays, never aligned f64 references. A BEAM sub-binary
-// can start on any byte. Construction checks global ordering in Elixir.
-pub struct Rows<'a, const N: usize>(&'a [[[u8; 8]; N]]);
-impl<'a, const N: usize> Rows<'a, N> {
-    pub fn new(bytes: &'a [u8], min: usize) -> Option<Self> {
-        // SAFETY: nested u8 arrays have alignment one, no padding and accept all bit patterns.
-        let (prefix, rows, rest) = unsafe { bytes.align_to::<[[u8; 8]; N]>() };
-        (prefix.is_empty() && rest.is_empty() && rows.len() >= min).then_some(Self(rows))
-    }
-    pub fn count(&self) -> usize {
-        self.0.len()
-    }
-    pub fn time(&self, i: usize) -> f64 {
-        f64::from_ne_bytes(self.0[i][0])
-    }
-    pub fn row(&self, i: usize) -> Option<[f64; N]> {
-        let row = self.0.get(i)?.map(f64::from_ne_bytes);
-        row.iter().all(|x| x.is_finite()).then_some(row)
-    }
-    pub fn preceding(&self, t: f64) -> Option<usize> {
-        let i = self
-            .0
-            .partition_point(|r| f64::from_ne_bytes(r[0]) <= t)
-            .checked_sub(1)?;
-        let end = if i + 1 == self.0.len() {
-            t == self.time(i)
-        } else {
-            t < self.time(i + 1)
-        };
-        (end && self.time(i) <= t).then_some(i)
-    }
-}
+mod rows;
+pub use rows::TimeRows;
+use rows::{Days, Rows};
+
 pub fn rotate(m: Rotation, v: V) -> V {
     m.map(|row| dot(row, v))
 }
@@ -157,9 +129,12 @@ pub struct Table<'a> {
     header: [f64; 12],
     cip: Rows<'a, 3>,
     corrections: Option<([f64; 2], Rows<'a, 3>)>,
-    days: Option<Rows<'a, 10>>,
+    days: Option<Days<'a>>,
 }
 impl<'a> Table<'a> {
+    /// Borrow native-endian f64 tables. Daily rows, when supplied, must be
+    /// strictly increasing in both UTC seconds and UTC plus TAI−UTC.
+    /// Pole and correction samples use implicit grids with six-point stencils.
     pub fn new(h: &'a [u8], c: &'a [u8], d: &'a [u8]) -> Option<Self> {
         if h.len() < 96 {
             return None;
@@ -186,7 +161,7 @@ impl<'a> Table<'a> {
             days: if d.is_empty() {
                 None
             } else {
-                Some(Rows::new(d, 1)?)
+                Some(Days::new(d)?)
             },
         })
     }
@@ -198,6 +173,9 @@ impl<'a> Table<'a> {
         Self::interpolate(&self.cip, tt, first, step)
     }
     fn interpolate(rows: &Rows<'_, 3>, tt: f64, first: f64, step: f64) -> Option<V> {
+        if !tt.is_finite() {
+            return None;
+        }
         let index = (tt / step).floor();
         let u = index - (first / step).floor();
         if u < 0. {
@@ -213,7 +191,7 @@ impl<'a> Table<'a> {
             -(f + 2.) * (f + 1.) * f * (f - 1.) * (f - 3.) / 24.,
             (f + 2.) * (f + 1.) * f * (f - 1.) * (f - 2.) / 120.,
         ];
-        let knots = rows.0.get(k..k.checked_add(6)?)?;
+        let knots = rows.knots(k)?;
         Some(std::array::from_fn(|j| {
             knots
                 .iter()
@@ -221,12 +199,12 @@ impl<'a> Table<'a> {
                 .fold(0., |sum, (r, v)| sum + v * f64::from_ne_bytes(r[j]))
         }))
     }
-    pub fn daily(&self, sec: i64, fs: i64, time: f64, reject: bool) -> Option<(i64, [f64; 5])> {
+    fn daily(&self, sec: i64, fs: i64, time: f64, reject: bool) -> Option<(i64, [f64; 5])> {
         let days = self.days.as_ref()?;
-        let i = days
-            .0
-            .partition_point(|r| f64::from_ne_bytes(r[0]) + f64::from_ne_bytes(r[1]) <= sec as f64)
-            .checked_sub(1)?;
+        if !time.is_finite() {
+            return None;
+        }
+        let i = days.tai_preceding(sec)?;
         let a = days.row(i)?;
         let node = sec as f64 == tai(&a) && fs == 0;
         // First flag carries cubic (bit 0) and disallowed node/interval (bits 1,2).
@@ -244,7 +222,7 @@ impl<'a> Table<'a> {
                 return None;
             }
             let f = x / v;
-            let weights = if i > 0 && i + 2 < days.0.len() {
+            let weights = if i > 0 && i + 2 < days.count() {
                 let prev = days.row(i - 1)?;
                 let next = days.row(i + 2)?;
                 let u = tai(&prev) - tai(&a);
@@ -348,7 +326,7 @@ impl<'a> Table<'a> {
     }
     pub fn orientation(&self, t: f64) -> Option<Rotation> {
         let days = self.days.as_ref()?;
-        let a = days.row(days.preceding(t)?)?;
+        let a = days.row(days.utc_preceding(t)?)?;
         let time = t + a[1];
         let (_, p) = self.daily(
             time.floor() as i64,
@@ -373,5 +351,53 @@ mod tests {
         ] {
             assert_eq!(super::era(t, 0.12345), expected);
         }
+    }
+
+    fn bytes(data: &[f64]) -> Vec<u8> {
+        data.iter().flat_map(|v| v.to_ne_bytes()).collect()
+    }
+
+    #[test]
+    fn implicit_grids_accept_repeated_and_decreasing_components() {
+        let mut header = bytes(&[0., 100., 100., 1., 0., 0., 0., 1., 0., 0., 0., 1., 0., 100.]);
+        let samples = bytes(&[
+            3., 0., 0., 2., 0., 0., 2., 0., 0., 1., 0., 0., 0., 0., 0., 0., 0., 0.,
+        ]);
+        header.extend(&samples);
+        let table = super::Table::new(&header, &samples, &[0; 80]).unwrap();
+        assert_eq!(table.pole(0.), Some([2., 0., 0.]));
+        assert_eq!(table.pole(50.), Some([1.59765625, 0., 0.]));
+        let (_, p) = table.daily(0, 0, 0., false).unwrap();
+        assert_eq!(p[1], table.pole(32.184).unwrap()[0] * super::AS2R);
+        assert!(table.daily(-1, 0, -1., false).is_none());
+        assert!(table.daily(0, 1, 1e-15, false).is_none());
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert!(table.daily(0, 0, bad, false).is_none());
+            assert!(table.factors(bad, 0., [0.; 5], false).is_none());
+        }
+        assert!(super::Table::new(&header, &samples[..120], &[]).is_none());
+        assert!(super::Table::new(&header[..header.len() - 24], &samples, &[]).is_none());
+    }
+
+    #[test]
+    fn split_time_selects_interval_even_if_projection_rounds_to_node() {
+        let header = bytes(&[0., 100., 100., 1., 0., 0., 0., 1., 0., 0., 0., 1.]);
+        let days = bytes(&[
+            800000000., 36., -36., 1., 0., 0., 0., 2., 0., 0., 800086400., 37., -36.5, 2., 0., 0.,
+            0., 4., 0., 0.,
+        ]);
+        let table = super::Table::new(&header, &[0; 144], &days).unwrap();
+        assert!(table.daily(800000036, 0, 800000036., true).is_none());
+        let before = super::Instant {
+            sec: 800086436,
+            fs: 999_999_999_999_999,
+        };
+        assert_eq!(before.project(), 800086437.);
+        let (offset, p) = table
+            .daily(before.sec, before.fs, before.project(), true)
+            .unwrap();
+        assert_eq!((offset, p[0]), (36, -0.5));
+        let (offset, p) = table.daily(800086437, 0, 800086437., true).unwrap();
+        assert_eq!((offset, p[0]), (37, 0.5));
     }
 }

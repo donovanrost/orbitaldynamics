@@ -81,7 +81,8 @@ fn tdb_minus_tt(s: f64) -> f64 {
 }
 impl Table<'_> {
     /// Resolve TT seconds, ERA radians and EOP from the caller's packed leap
-    /// rows (reverse chronological UTC, TAI, offset triples of native i64).
+    /// rows (UTC, TAI, offset triples of native i64). The caller must supply
+    /// strictly descending UTC and TAI starts for the linear leap scan.
     pub fn resolve(
         &self,
         epoch: Instant,

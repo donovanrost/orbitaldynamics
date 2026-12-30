@@ -887,10 +887,14 @@ mod tests {
     // Supply the same compact margins as the point kernel so the detector
     // can be exercised at contacts that are unlikely in real trajectories.
     fn detect(id: usize, samples: &[Option<f64>]) -> (Vec<Window>, Vec<Gap>, Vec<Gap>) {
+        let mut sun = [0; 64];
+        sun[32..40].copy_from_slice(&30_f64.to_ne_bytes());
+        let mut anchors = [0; 112];
+        anchors[56..64].copy_from_slice(&30_f64.to_ne_bytes());
         let source = Source::new(
             1,
-            [&[1; 96], &[0; 144], &[0; 64], &[0; 160]],
-            &[0; 112],
+            [&[1; 96], &[0; 144], &sun, &[0; 80]],
+            &anchors,
             30.,
             (0, 1., 0.),
         )

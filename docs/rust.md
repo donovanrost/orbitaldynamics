@@ -74,6 +74,10 @@ orbital_j2 = { git = "<repository URL>", rev = "<commit>" }
 orbital_trajectory = { git = "<repository URL>", rev = "<commit>" }
 ```
 
+- `Table::new` checks the order of daily Earth orientation rows in UTC
+  and TAI. The example resolves a synthetic rotation and rejects invalid
+  tables. Reuse the borrowed table across queries. See the
+  [time conventions](rust_foundations.md#where-precision-changes).
 - `era` takes elapsed seconds from J2000 and a UT1 correction in seconds.
   With UT1 supplied directly, use zero correction. The example checks the
   rotation angle in radians and the celestial and polar matrices against

@@ -1,5 +1,5 @@
 use orbital_j2::State;
-use orbital_orientation::{celestial, era, polar};
+use orbital_orientation::{Table, celestial, era, polar};
 use orbital_trajectory::geometry;
 use std::f64::consts::FRAC_PI_2;
 
@@ -116,7 +116,32 @@ fn coast() {
     }
 }
 
+// Synthetic daily UTC epochs, constant TAI−UTC, zero pole and identity bias.
+fn checked_orientation() {
+    let pack = |values: &[f64]| {
+        values
+            .iter()
+            .flat_map(|v| v.to_ne_bytes())
+            .collect::<Vec<_>>()
+    };
+    let header = pack(&[0., 86400., 86400., 1., 0., 0., 0., 1., 0., 0., 0., 1.]);
+    let knots = [0; 6 * 3 * 8];
+    let days = |utc, offset| {
+        pack(&[
+            0., 32., -32., 0., 0., 0., 0., 0., 0., 0., utc, offset, -32., 0., 0., 0., 0., 0., 0.,
+            0.,
+        ])
+    };
+    let data = days(86400., 32.);
+    let table = Table::new(&header, &knots, &data).unwrap();
+    let matrix = table.orientation(43200.).unwrap();
+    close(matrix[0][0], era(43200., 0.).cos(), 1e-12);
+    assert!(Table::new(&header, &knots, &days(-86400., 32.)).is_none());
+    assert!(Table::new(&header, &knots, &days(86400., -86400.)).is_none());
+}
+
 fn main() {
+    checked_orientation();
     orientation();
     eclipse();
     coast();

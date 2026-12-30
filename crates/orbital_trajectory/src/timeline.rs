@@ -1,6 +1,6 @@
 use super::{norm, scale, V};
 pub use orbital_orientation::rotate;
-use orbital_orientation::{Rotation as Matrix, Rows, Table};
+use orbital_orientation::{Rotation as Matrix, Table, TimeRows};
 #[derive(Clone, Copy)]
 pub enum Reconstruction {
     Zonal(f64, f64),
@@ -54,8 +54,8 @@ impl Reconstruction {
 
 pub struct Source<'a> {
     table: Table<'a>,
-    sun: Rows<'a, 4>,
-    anchors: Rows<'a, 7>,
+    sun: TimeRows<'a, 4>,
+    anchors: TimeRows<'a, 7>,
     step: f64,
     model: Reconstruction,
 }
@@ -81,8 +81,8 @@ impl<'a> Source<'a> {
         }
         Some(Self {
             table: Table::new(h, c, d)?,
-            sun: Rows::new(s, 2)?,
-            anchors: Rows::new(anchors, 2)?,
+            sun: TimeRows::new(s, 2)?,
+            anchors: TimeRows::new(anchors, 2)?,
             step,
             model: Reconstruction::new(model)?,
         })
@@ -165,7 +165,8 @@ mod tests {
         storage.extend(bytes(&[
             0., 7000., 0., 0., 0., 7., 0., 30., 7000., 210., 0., 0., 7., 0.,
         ]));
-        let env: [&[u8]; 4] = [&[1; 96], &[0; 144], &[0; 64], &[0; 160]];
+        let sun = bytes(&[0., 1., 0., 0., 30., 1., 0., 0.]);
+        let env: [&[u8]; 4] = [&[1; 96], &[0; 144], &sun, &[0; 80]];
         let make = |version, range: std::ops::Range<usize>, step| {
             Source::new(version, env, &storage[range], step, (0, 398600., 0.))
         };
@@ -180,7 +181,7 @@ mod tests {
     }
 
     #[test]
-    fn interpolation_rejects_an_invalid_outer_stencil() {
+    fn construction_rejects_an_invalid_outer_stencil() {
         let mut days = [0.; 40];
         for i in 0..4 {
             days[i * 10] = i as f64;
@@ -191,18 +192,17 @@ mod tests {
         header[1] = 100.;
         header[2] = 100.;
         let h = bytes(&header);
-        let source = Source::new(
+        let sun = bytes(&[0., 1., 0., 0., 30., 1., 0., 0.]);
+        let anchors = bytes(&[
+            0., 7000., 0., 0., 0., 7., 0., 30., 7000., 210., 0., 0., 7., 0.,
+        ]);
+        assert!(Source::new(
             1,
-            [&h, &[0; 144], &[0; 64], &data],
-            &[0; 112],
+            [&h, &[0; 144], &sun, &data],
+            &anchors,
             30.,
-            (0, 398600., 0.),
+            (0, 398600., 0.)
         )
-        .unwrap();
-        assert!(source.orientation(1.5).is_none());
-        assert!(Rows::<2>::new(&bytes(&[0., f64::INFINITY]), 1)
-            .unwrap()
-            .row(0)
-            .is_none());
+        .is_none());
     }
 }
