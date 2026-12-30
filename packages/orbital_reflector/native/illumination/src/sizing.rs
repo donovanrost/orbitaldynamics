@@ -104,6 +104,7 @@ fn sizing(
 
     let target = Target {
         optics: optics(c),
+        // Sizing puts the incidence limit first. Indexed and search rows reverse these two fields.
         max_incidence_deg: site[15],
         max_sun_deg: site[16],
         radius_km: site[17],

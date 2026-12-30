@@ -1,16 +1,21 @@
 //! Search nine illumination margins on a fixed, caller-supplied cadence.
 //! Sub-step events can be missed. Refinement tolerance controls the bracket,
 //! not discovery. Each pair has independent audits but shares the batch allowance.
-use crate::{Evaluation as Row, Observation, Site};
-use orbital_trajectory::Source;
+use crate::{Evaluation as Row, Observation, PointError, Site};
+use orbital_trajectory::{ReportError, Source};
 use std::collections::{HashMap, HashSet};
 pub type Span = (f64, f64);
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum SearchError {
     Budget,
     Resolution,
     Iterations,
-    Domain,
+    /// Invalid policy, request interval or span ordering.
+    InvalidInput,
+    /// The trajectory could not supply a ground observation.
+    Unavailable(ReportError),
+    /// Observations were available but the site or point evaluation failed.
+    Point(PointError),
     Limit,
     Retry,
 }
@@ -42,7 +47,7 @@ impl Batch<'_> {
         if let Some(v) = self.states.get(&key) {
             return Ok(*v);
         }
-        let v = Observation::from(&self.source.ground_report(t).map_err(|_| Domain)?);
+        let v = Observation::from(&self.source.ground_report(t).map_err(Unavailable)?);
         self.states.insert(key, v);
         Ok(v)
     }
@@ -52,6 +57,8 @@ struct Cache<'a, 'b> {
     site: &'a Site,
     policy: &'a Policy,
     sources: HashSet<u64>,
+    // Iteration over rows and Detector::seen must stay order-independent.
+    // Only counts and existence checks may depend on their contents.
     rows: HashMap<u64, Row>,
     checks: usize,
 }
@@ -75,7 +82,7 @@ impl Cache<'_, '_> {
             let row = self
                 .site
                 .evaluate(&current, prior.as_ref())
-                .map_err(|_| Domain)?;
+                .map_err(Point)?;
             slot.insert(row);
         }
         Ok(&self.rows[&key])
@@ -705,7 +712,7 @@ impl Policy {
             || !(1..=128).contains(&p.iterations)
             || !(1..=100000).contains(&p.budget)
         {
-            return Err(Domain);
+            return Err(InvalidInput);
         }
         Ok(())
     }
@@ -717,7 +724,7 @@ pub fn validate_spans(spans: &[Span]) -> Result<()> {
     let mut prev = f64::NEG_INFINITY;
     for &(a, z) in spans {
         if !a.is_finite() || !z.is_finite() || a > z || a < prev {
-            return Err(Domain);
+            return Err(InvalidInput);
         }
         prev = z;
     }
@@ -738,7 +745,7 @@ impl<'a> Batch<'a> {
             || stop > self.source.last()
             || duration <= 0.
         {
-            return Err(Domain);
+            return Err(InvalidInput);
         }
 
         Ok(())

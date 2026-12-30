@@ -12,7 +12,7 @@ fn status(error: SearchError) -> u8 {
         Budget => 1,
         Resolution => 2,
         Iterations => 3,
-        Domain => 4,
+        InvalidInput | Unavailable(_) | Point(_) => 4,
         Limit => 5,
         Retry => 6,
     }
@@ -122,7 +122,7 @@ fn spans(b: &[u8]) -> Result<Vec<Span>> {
 }
 fn pair(batch: &mut Batch, p: &Policy, b: &[u8]) -> Result<Vec<u8>> {
     if b.len() < 188 {
-        return Err(Domain);
+        return Err(InvalidInput);
     }
     let start = read(b, 0);
     let stop = read(b, 1);
@@ -130,7 +130,7 @@ fn pair(batch: &mut Batch, p: &Policy, b: &[u8]) -> Result<Vec<u8>> {
     batch.validate_interval(start, stop, duration)?;
     let split = 188 + 16 * u32::from_be_bytes(b[184..188].try_into().unwrap()) as usize;
     if split > b.len() {
-        return Err(Domain);
+        return Err(InvalidInput);
     }
     let q = Request {
         start,
@@ -202,7 +202,17 @@ fn search<'a>(
 #[test]
 fn error_codes() {
     assert_eq!(
-        [Budget, Resolution, Iterations, Domain, Limit, Retry].map(status),
-        [1, 2, 3, 4, 5, 6]
+        [
+            Budget,
+            Resolution,
+            Iterations,
+            InvalidInput,
+            Unavailable(orbital_trajectory::ReportError::NumericalRange),
+            Point(orbital_reflector_illumination::PointError::Site),
+            Limit,
+            Retry
+        ]
+        .map(status),
+        [1, 2, 3, 4, 4, 4, 5, 6]
     );
 }

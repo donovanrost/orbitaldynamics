@@ -6,25 +6,27 @@ use orbital_mission_analysis_hold::{
 use orbital_mission_analysis_mesh::{Mesh, Span};
 use orbital_orientation::{DailyRow, Days, Grid, Pole, Policy, Records, Table};
 use orbital_reflector_illumination::{
-    Observation, Optics, Site,
-    search::{Batch, Issue, Policy as SearchPolicy, Request},
+    Observation, Optics, PointError, Site,
+    search::{Batch, Issue, Policy as SearchPolicy, Request, SearchError},
 };
-use orbital_trajectory::{OrbitSample, Reconstruction, Samples, Source, SunSample};
+use orbital_trajectory::{OrbitSample, Reconstruction, ReportError, Samples, Source, SunSample};
 use std::f64::consts::TAU;
 
 fn main() {
     let days = [0., 86400.]
         .map(|utc_s| DailyRow::new(utc_s, 32., -32., [0.; 2], [0.; 2], Policy::default()));
-    let pole = Pole {
-        grid: Grid {
-            first_tt_s: 0.,
-            step_s: 86400.,
-            samples: Records::new(&[[0.; 3]; 6]),
-        },
-        last_tt_s: 86400.,
-        bias: [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
+    let table = || {
+        let pole = Pole {
+            grid: Grid {
+                first_tt_s: 0.,
+                step_s: 86400.,
+                samples: Records::new(&[[0.; 3]; 6]),
+            },
+            last_tt_s: 86400.,
+            bias: [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
+        };
+        Table::new(pole, None, Some(Days::new(Records::new(&days)).unwrap())).unwrap()
     };
-    let table = Table::new(pole, None, Some(Days::new(Records::new(&days)).unwrap())).unwrap();
     let sun = [0., 6000.].map(|utc_s| SunSample {
         utc_s,
         position_km: [1.5e8, 0., 0.],
@@ -41,14 +43,23 @@ fn main() {
             }
         })
         .collect();
-    let source = Source::new(
-        table,
-        Samples::new(&sun).unwrap(),
-        Samples::new(&anchors).unwrap(),
-        60.,
-        Reconstruction::cubic(),
-    )
-    .unwrap();
+    let late_sun = [
+        SunSample {
+            utc_s: 120.,
+            ..sun[0]
+        },
+        sun[1],
+    ];
+    let [source, partial] = [&sun, &late_sun].map(|samples| {
+        Source::new(
+            table(),
+            Samples::new(samples).unwrap(),
+            Samples::new(&anchors).unwrap(),
+            60.,
+            Reconstruction::cubic(),
+        )
+        .unwrap()
+    });
     let mesh = Mesh::new(
         Span {
             start_s: 0.,
@@ -58,11 +69,11 @@ fn main() {
         [1200., 1800.].into_iter(),
     )
     .unwrap();
-    reflector(&source, &mesh);
+    reflector(&source, &partial, &mesh);
     holds(&anchors, &mesh);
 }
 
-fn reflector(source: &Source, mesh: &Mesh) {
+fn reflector(source: &Source, partial: &Source, mesh: &Mesh) {
     // Place the site under the spacecraft at quarter orbit, where the solar
     // direction is perpendicular to the spacecraft radius.
     let up = source
@@ -148,8 +159,9 @@ fn reflector(source: &Source, mesh: &Mesh) {
         site: &site,
         inside: &[],
     };
+    let candidates = [(60., 5940.)];
     let groups = Batch::new(source, policy.budget)
-        .search(&policy, &request, &[(60., 5940.)])
+        .search(&policy, &request, &candidates)
         .unwrap();
     let windows: Vec<_> = groups
         .iter()
@@ -179,11 +191,30 @@ fn reflector(source: &Source, mesh: &Mesh) {
     // Usable edges are inset by one tolerance after refinement.
     assert!((windows[0].0 - policy.tol - (1500. - crossing(5.))).abs() < policy.tol);
     assert!((windows[0].1 + policy.tol - (1500. + crossing(5.))).abs() < policy.tol);
+    let mut batch = Batch::new(source, policy.budget);
+    assert!(matches!(
+        batch.search(&policy, &request, &[(90., 60.)]),
+        Err(SearchError::InvalidInput)
+    ));
+    assert!(matches!(
+        Batch::new(partial, policy.budget).search(&policy, &request, &candidates),
+        Err(SearchError::Unavailable(ReportError::Sun(_)))
+    ));
+    let mut invalid_site = site;
+    invalid_site.optics.radius_km = 0.;
+    let invalid = Request {
+        site: &invalid_site,
+        ..request
+    };
+    assert!(matches!(
+        batch.search(&policy, &invalid, &candidates),
+        Err(SearchError::Point(PointError::Site))
+    ));
     let mut limited = Batch::new(source, 1);
     for _ in 0..2 {
         assert!(matches!(
-            limited.search(&policy, &request, &[(60., 5940.)]),
-            Err(orbital_reflector_illumination::search::SearchError::Retry)
+            limited.search(&policy, &request, &candidates),
+            Err(SearchError::Retry)
         ));
     }
 }

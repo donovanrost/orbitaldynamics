@@ -40,6 +40,7 @@ pub(super) fn optics(c: [f64; 15]) -> Optics {
 pub(super) fn site(b: &[u8; SITE]) -> Site {
     Site {
         optics: optics(std::array::from_fn(|i| read(b, i))),
+        // Indexed and search rows put the Sun limit first. Sizing reverses these two fields.
         max_sun_deg: read(b, 15),
         max_incidence_deg: read(b, 16),
         max_rate_deg_s: read(b, 17),

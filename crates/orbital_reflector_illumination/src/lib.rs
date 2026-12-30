@@ -146,7 +146,7 @@ impl Optics {
             .all(|x| x.is_finite())
     }
     /// Fixed-frame geometry before inertial rotation and footprint averaging.
-    pub fn geometry(&self, p: V, sun: V) -> Option<Geometry> {
+    fn geometry(&self, p: V, sun: V) -> Option<Geometry> {
         let Optics {
             up,
             ground_km,

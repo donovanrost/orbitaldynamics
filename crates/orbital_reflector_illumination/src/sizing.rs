@@ -34,6 +34,12 @@ pub enum SizingError {
     Geometry,
     Overflow,
 }
+/// Rank the members at each frame for every requested reflector size.
+///
+/// Supply finite frame times on the bound arcs' clock, unit fixed-frame Sun
+/// directions, and matching inertial-to-fixed rotations. Both the body and
+/// target radii and the optical diameter factor must be positive. The caller
+/// is responsible for these preconditions, which are not all checked here.
 pub fn size(
     members: &[ReferenceArc<'_>],
     frames: &[FrameSample],
