@@ -102,7 +102,7 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
     with {:ok,
           {altitude_km, density_kg_m3, atmosphere_velocity_km_s, relative_velocity_km_s,
            acceleration_km_s2, density_product}} <-
-           terms(
+           evidence_terms(
              p,
              Orbital.Foundation.Epoch.to_seconds(state.epoch),
              state.position_km,
@@ -155,6 +155,55 @@ defmodule Orbital.Astro.ForceModels.AtmosphericDrag do
        }}
     end
   end
+
+  # Integer coordinates can accumulate a dot product in arbitrary precision.
+  # Keep that arithmetic and all provider callbacks on the reference path.
+  defguardp float_vector(v)
+            when is_float(elem(v, 0)) and is_float(elem(v, 1)) and is_float(elem(v, 2))
+
+  defguardp scalar(x)
+            when is_float(x) or (is_integer(x) and abs(x) <= 9_007_199_254_740_992)
+
+  defp evidence_terms(
+         %{provider: ExponentialAtmosphereProvider, atmosphere: nil, exponential: {_, _, _}} = p,
+         t,
+         r,
+         v
+       )
+       when float_vector(r) and float_vector(v) and scalar(p.radius) and scalar(p.mass) and
+              scalar(p.area) and scalar(p.cd) do
+    if Orbital.Foundation.Arguments.finite_number?(t) and
+         Environment.Provider.time_span_covered?(p.capability["coverage"], t, t) do
+      case __MODULE__.Native.drag_terms(
+             r,
+             v,
+             p.exponential,
+             {p.radius * 1.0, p.rotation},
+             {p.mass, p.area * 1.0, p.cd * 1.0}
+           ) do
+        {:ok, {h, rho, air, u, a}} ->
+          product = ExponentialAtmosphereProvider.density_product(p.capability, h, rho)
+          {:ok, {h, rho, air, u, a, product}}
+
+        {:error, :negative_altitude} ->
+          {:error, {:invalid_state, :altitude_km}}
+
+        {:error, :density_arithmetic} ->
+          {:error, {:environment_provider_error, :atmosphere_density_arithmetic}}
+
+        {:error, :non_finite} ->
+          # Preserve the scalar exception boundary outside provider arithmetic.
+          terms(p, t, r, v)
+
+        {:error, :invalid_configuration} ->
+          {:error, :invalid_drag_configuration}
+      end
+    else
+      terms(p, t, r, v)
+    end
+  end
+
+  defp evidence_terms(p, t, r, v), do: terms(p, t, r, v)
 
   defmodule Prepared do
     @moduledoc false

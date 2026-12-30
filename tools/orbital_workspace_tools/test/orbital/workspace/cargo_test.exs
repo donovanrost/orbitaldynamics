@@ -512,6 +512,16 @@ defmodule Orbital.Workspace.CargoTest do
 
     assert direct.("crates/orbital_sgp4_model/src/vallado.rs") == [:cargo, :orbital_sgp4]
 
+    assert direct.("crates/orbital_astro_surface_forces/tests/stages.csv") == [
+             :cargo,
+             :orbital_astro
+           ]
+
+    assert direct.("packages/orbital_astro/native/surface_forces/src/lib.rs") == [:orbital_astro]
+
+    srp = "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_srp/spots.csv"
+    assert direct.(srp) == [:cargo, :orbital_astro, :orbital_evidence]
+
     assert direct.("packages/orbital_astro/native/gravity_field/src/lib.rs") == [:orbital_astro]
     assert direct.("crates/orbital_astro_gravity/src/packed.rs") == [:cargo, :orbital_astro]
 
@@ -638,6 +648,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/timeline_consumer/src/main.rs",
           "examples/sgp4_consumer/src/main.rs",
           "examples/gravity_consumer/src/main.rs",
+          "examples/surface_forces_consumer/src/main.rs",
           "examples/astro_consumer/src/main.rs"
         ] do
       assert direct.(file) == [:cargo]
@@ -837,7 +848,7 @@ defmodule Orbital.Workspace.CargoTest do
       :orbital_reflector
     ]
 
-    for name <- ["orbital_astro_ephemeris", "orbital_astro_gravity" | @astro_names] do
+    for name <- ["orbital_astro_ephemeris", "orbital_astro_gravity", "orbital_astro_surface_forces" | @astro_names] do
       names = select.({:files, ["crates/#{name}/src/lib.rs"]})
       assert [:orbital_mission_reference | consumers] -- names == []
     end

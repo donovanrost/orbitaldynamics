@@ -8,6 +8,7 @@ defmodule Orbital.Astro.Application do
     Code.ensure_loaded!(Orbital.Astro.EarthOrientation.Native)
     Code.ensure_loaded!(Orbital.Astro.Environment.Ephemeris.Native)
     Code.ensure_loaded!(Orbital.Astro.Propagators.Numerical.Native)
+    Code.ensure_loaded!(Orbital.Astro.ForceModels.AtmosphericDrag.Native)
 
     children = [
       {Task.Supervisor, name: Orbital.Astro.ScenarioSupervisor}

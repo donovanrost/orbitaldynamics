@@ -49,6 +49,7 @@ exclude = [
     "packages/orbital_astro/native/gravity_field",
     "packages/orbital_astro/native/j2_batch",
     "packages/orbital_astro/native/msis",
+    "packages/orbital_astro/native/surface_forces",
     "packages/orbital_astro/native/ocean_loading",
     "packages/orbital_astro/native/orientation_wire",
     "packages/orbital_astro/native/trajectory_nif",

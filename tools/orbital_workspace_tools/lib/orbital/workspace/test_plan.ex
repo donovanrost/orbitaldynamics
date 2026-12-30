@@ -114,6 +114,7 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_data_storage/native/recorder", @recorder, nil},
     {"packages/orbital_sgp4/native/sgp4", @sgp4, nil},
     {"packages/orbital_astro/native/gravity_field", @gravity, nil},
+    {"packages/orbital_astro/native/surface_forces", @surface_forces, nil},
     {@surface_forces, @trajectory, nil},
     {@trajectory, @orientation, nil},
     {@trajectory, @j2, nil},

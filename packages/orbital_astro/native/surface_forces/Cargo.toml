@@ -1,0 +1,13 @@
+[package]
+name = "orbital_surface_forces"
+version = "0.1.0"
+rust-version = "1.91"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+orbital_astro_surface_forces = { path = "../../../../crates/orbital_astro_surface_forces" }
+rustler = { version = "=0.37.0", features = ["nif_version_2_17"] }

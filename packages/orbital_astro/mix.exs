@@ -30,6 +30,7 @@ defmodule Mix.Tasks.Compile.AstroRust do
     root = if System.get_env("MIX_BUILD_PATH"), do: build, else: Path.dirname(build)
 
     [
+      {"surface_forces", "orbital_surface_forces", Path.join([root, "cargo", "surface_forces"])},
       {"earth_orientation", "orbital_earth_orientation",
        Path.join([root, "cargo", "earth_orientation"])},
       {"numerical", "orbital_numerical_nif", Path.join([root, "cargo", "numerical"])},
