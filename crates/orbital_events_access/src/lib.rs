@@ -140,6 +140,7 @@ pub struct Look {
     pub range_km: f64,
     pub elevation_deg: f64,
 }
+#[inline]
 fn hermite(a: Anchor, b: Anchor, h: f64, u: f64) -> V {
     let u2 = u * u;
     let u3 = u2 * u;

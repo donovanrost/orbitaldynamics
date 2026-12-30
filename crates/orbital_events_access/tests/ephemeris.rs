@@ -143,3 +143,29 @@ fn finite_knots_do_not_guarantee_a_finite_interior() {
         .look(Site::fixed([0.; 3], [1., 0., 0.], 0.).unwrap(), 5.)
         .is_err());
 }
+
+#[test]
+fn search_matches_projected_hits_at_integer_rollover() {
+    // The fractional part rounds into a different second on projection.
+    for sec in [-800_000_000, 800_000_000] {
+        let a = Instant {
+            sec,
+            fs: 999_999_999_999_999,
+        };
+        assert_eq!(a.project(), (sec + 1) as f64);
+        let b = Instant {
+            sec: sec + 1,
+            fs: 250_000_000_000_000,
+        };
+        let rows = [knot(a, 0.), knot(b, 0.25)];
+        let e = Anchors::new(&rows, Frame::Gcrf, Clock::Local).unwrap();
+        let t = a.project();
+        assert!(e.position_at(at(t.next_down())).is_err());
+        assert_eq!(
+            check(&e, at(t)).position.epoch.original(Clock::Local),
+            Ok(Some(a))
+        );
+        check(&e, at(t.next_up()));
+        check(&e, at(b.project()));
+    }
+}

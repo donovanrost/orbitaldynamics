@@ -36,7 +36,13 @@ impl<'a> Anchors<'a> {
     fn evaluate<const FULL: bool>(&self, at: Epoch) -> Result<(Position, Option<V>), OrbitError> {
         let original = at.original(self.clock)?;
         let t = at.coordinate_s();
-        let i = self.rows.partition_point(|a| a.epoch.project() <= t);
+        // Projection stays in [sec, sec + 1], including a possible
+        // round up to the next second. Only the query second needs
+        // a floating division during the binary search.
+        let second = t.floor() as i64;
+        let i = self.rows.partition_point(|a| {
+            a.epoch.sec < second || (a.epoch.sec == second && a.epoch.project() <= t)
+        });
         let a = *self
             .rows
             .get(..i)

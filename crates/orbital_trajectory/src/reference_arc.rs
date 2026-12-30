@@ -37,7 +37,8 @@ impl<'a> ReferenceArc<'a> {
 
     /// The rounded span is descriptive. Always check the original expression,
     /// including at the nominal right endpoint.
-    #[inline]
+    // Keep the native-coordinate branch visible to position and state callers.
+    #[inline(always)]
     fn segment(&self, at: Epoch) -> Result<Segment<'_>, OrbitError> {
         let [delay, c, s] = self.member;
         let x = (at.projected(self.clock)? + delay) / 10.;
