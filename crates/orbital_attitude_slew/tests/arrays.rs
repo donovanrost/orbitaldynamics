@@ -88,14 +88,15 @@ fn compare(row: &str, values: &[f64]) {
 // Motion.Agility.new → AgilityCases.plan with the supplied rows, inertia,
 // reserves and initial state. Compare both repaired legs, including the
 // stored bounds that depend on departure H and the original null bias.
-fn ground(axes: &[V], rows: &[V], h: &[f64], rated_nm: f64, fixture: &str) {
+fn ground(axes: &[V], rows: &[V], h: &[f64], ratings: &[f64], fixture: &str) {
     for a in axes {
         assert_eq!(*a, a.scale(1. / a.dot(*a).sqrt()));
     }
     let wheels: Vec<_> = axes
         .iter()
         .copied()
-        .map(|a| Wheel {
+        .zip(ratings)
+        .map(|(a, &rated_nm)| Wheel {
             rated_nm,
             ..wheel(a)
         })
@@ -159,7 +160,8 @@ fn ground(axes: &[V], rows: &[V], h: &[f64], rated_nm: f64, fixture: &str) {
                 let margins = rows
                     .iter()
                     .zip(h)
-                    .map(|(&row, &b)| {
+                    .zip(ratings)
+                    .map(|((&row, &b), &rated_nm)| {
                         let c =
                             V(J.map(|j| V(j).dot(row))).dot(axis) * (std::f64::consts::PI / 180.);
                         (
@@ -183,20 +185,56 @@ fn ground(axes: &[V], rows: &[V], h: &[f64], rated_nm: f64, fixture: &str) {
 
 #[test]
 fn matched_ground_detours() {
-    ground(&AXES, &ROWS, &H, 0.1, include_str!("arrays/stored.txt"));
-    ground(&AXES, &ROWS, &H, 0.02, include_str!("arrays/motor.txt"));
+    // Wheels 1 and 5 share a row. Ground binds the weaker fifth motor
+    // on leg one, while the first wheel retains its own positive margin.
+    let shared = V([0.4761904761904761, 0., 0.1785714285714286]);
+    ground(
+        &[AXES[0], AXES[1], AXES[2], AXES[3], AXES[0]],
+        &[
+            shared,
+            V([-0.7142857142857142, 0., 0.3571428571428571]),
+            V([
+                -0.11904761904761901,
+                0.8333333333333334,
+                0.26785714285714285,
+            ]),
+            V([
+                -0.11904761904761901,
+                -0.8333333333333334,
+                0.26785714285714285,
+            ]),
+            shared,
+        ],
+        &[0.015625, 0.015625, -0.015625, -0.015625, 0.015625],
+        &[0.02, 0.1, 0.1, 0.1, 0.01],
+        include_str!("arrays/coax.txt"),
+    );
+    ground(
+        &AXES,
+        &ROWS,
+        &H,
+        &[0.1; 4],
+        include_str!("arrays/stored.txt"),
+    );
+    ground(
+        &AXES,
+        &ROWS,
+        &H,
+        &[0.02; 4],
+        include_str!("arrays/motor.txt"),
+    );
     ground(
         &AXES,
         &ROWS,
         &[0.03125, 0.03125, -0.03125, -0.03125],
-        0.1,
+        &[0.1; 4],
         include_str!("arrays/null.txt"),
     );
     ground(
         &[X, V([0.6, 0.8, 0.]), Z],
         &[V([1., -0.75, 0.]), Y.scale(1.25), Z],
         &H[..3],
-        0.1,
+        &[0.1; 3],
         include_str!("arrays/unique.txt"),
     );
 }
