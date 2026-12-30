@@ -2,6 +2,8 @@
 resolver = "3"
 members = [
     "crates/orbital_mission_analysis_thermal",
+    "crates/orbital_mission_analysis_power_balance",
+    "crates/orbital_mission_analysis_battery_circuit",
     "crates/orbital_campaign_feasibility",
     "crates/orbital_events_access",
     "crates/orbital_contacts_contention",

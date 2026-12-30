@@ -591,6 +591,11 @@ defmodule Orbital.Workspace.CargoTest do
       end
     end
 
+    for name <- ~w(power_balance battery_circuit) do
+      assert direct.("crates/orbital_mission_analysis_#{name}/src/lib.rs") ==
+               [:cargo, :orbital_mission_analysis, :orbital_workspace_tools]
+    end
+
     assert direct.("crates/README.md") == []
     assert direct.("crates/unlisted/Cargo.toml") == [:cargo, :orbital_workspace_tools]
     assert direct.("examples/mission_planning/scenarios/battery") == [:cargo, :orbital_dynamics]
@@ -610,6 +615,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/link_pass_consumer/src/main.rs",
           "examples/access_windows_consumer/src/main.rs",
           "examples/solar_array_consumer/src/main.rs",
+          "examples/battery_consumer/src/main.rs",
           "examples/energy_consumer/src/main.rs",
           "examples/data_storage_consumer/src/main.rs",
           "examples/thermal_network_consumer/src/main.rs",

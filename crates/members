@@ -26,3 +26,5 @@ host orbital_contacts 1.91 crates/orbital_contacts_capacity
 host orbital_optimization 1.91 crates/orbital_optimization_ranking
 host orbital_events 1.91 crates/orbital_events_access
 host orbital_mission_analysis 1.91 crates/orbital_mission_analysis_thermal
+portable orbital_mission_analysis 1.91 crates/orbital_mission_analysis_power_balance
+host orbital_mission_analysis 1.91 crates/orbital_mission_analysis_battery_circuit
