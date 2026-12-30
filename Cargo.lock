@@ -210,6 +210,13 @@ name = "orbital_orientation"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_reflector_illumination"
+version = "0.1.0"
+dependencies = [
+ "orbital_trajectory",
+]
+
+[[package]]
 name = "orbital_resources_energy"
 version = "0.1.0"
 

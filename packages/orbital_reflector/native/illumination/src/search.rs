@@ -3,13 +3,13 @@ use orbital_trajectory_nif::{decode, Handle};
 // Compact illumination specialization of EventSearch. The outer checked
 // functions share complete observations but each has its own audit and charges.
 use super::{
-    indexed::{item, OUTPUT},
+    indexed::{encode, site},
     read,
 };
 use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
 use std::collections::{HashMap, HashSet};
 type Span = (f64, f64);
-type Row = [u8; OUTPUT];
+use orbital_reflector_illumination::{Evaluation as Row, Observation, Site};
 type Result<T> = std::result::Result<T, u8>;
 const BUDGET: u8 = 1;
 const RESOLUTION: u8 = 2;
@@ -32,33 +32,30 @@ struct Policy {
 }
 struct Batch<'a> {
     source: &'a Source<'a>,
-    states: HashMap<u64, [u8; 128]>,
+    states: HashMap<u64, Observation>,
     remaining: usize,
 }
 impl Batch<'_> {
-    fn state(&mut self, t: f64) -> Result<[u8; 128]> {
+    fn state(&mut self, t: f64) -> Result<Observation> {
         let key = t.to_bits();
         if let Some(v) = self.states.get(&key) {
             return Ok(*v);
         }
-        let v = orbital_trajectory_nif::encode(&self.source.ground_report(t).map_err(|_| DOMAIN)?);
+        let v = Observation::from(&self.source.ground_report(t).map_err(|_| DOMAIN)?);
         self.states.insert(key, v);
         Ok(v)
     }
 }
 struct Cache<'a, 'b> {
     batch: &'a mut Batch<'b>,
-    site: &'a [u8],
+    site: &'a Site,
     policy: &'a Policy,
     sources: HashSet<u64>,
     rows: HashMap<u64, Row>,
     checks: usize,
 }
-fn mask(row: &Row, i: usize) -> u16 {
-    u16::from_be_bytes([row[i], row[i + 1]])
-}
 fn passed(row: &Row) -> bool {
-    mask(row, 3) == ALL
+    row.passed == ALL
 }
 impl Cache<'_, '_> {
     fn row(&mut self, t: f64) -> Result<&Row> {
@@ -74,16 +71,10 @@ impl Cache<'_, '_> {
             } else {
                 None
             };
-            let mut row = [0; OUTPUT];
-            item(
-                &current,
-                prior.as_ref().map(|p| p.as_slice()),
-                self.site,
-                &mut row,
-            );
-            if row[0] != 0 {
-                return Err(DOMAIN);
-            }
+            let row = self
+                .site
+                .evaluate(&current, prior.as_ref())
+                .map_err(|_| DOMAIN)?;
             slot.insert(row);
         }
         Ok(&self.rows[&key])
@@ -261,7 +252,7 @@ impl Detector<'_, '_, '_> {
             return Ok(*v);
         }
         let row = self.cache.row(t)?;
-        let v = (mask(row, 1) & (1 << self.id) != 0).then(|| read(&row[5..], 21 + self.id));
+        let v = (row.known & (1 << self.id) != 0).then(|| row.margins[self.id]);
         self.seen.insert(k, v);
         self.cache.checks += 1;
         self.cache.check_budget()?;
@@ -566,7 +557,7 @@ struct Request<'a> {
     start: f64,
     stop: f64,
     duration: f64,
-    site: &'a [u8],
+    site: &'a Site,
     inside: Vec<Span>,
 }
 fn group(
@@ -660,7 +651,7 @@ fn group(
         if passed(row) {
             feasible += 1
         } else {
-            let bits = mask(row, 3);
+            let bits = row.passed;
             for (i, n) in failures.iter_mut().enumerate() {
                 if bits & (1 << i) == 0 {
                     *n += 1
@@ -700,8 +691,8 @@ fn group(
             put(out, count);
             write_edge(out, &l);
             write_edge(out, &r);
-            out.extend_from_slice(&endpoints.rows[&a.to_bits()]);
-            out.extend_from_slice(&endpoints.rows[&b.to_bits()]);
+            out.extend_from_slice(&encode(&endpoints.rows[&a.to_bits()]));
+            out.extend_from_slice(&encode(&endpoints.rows[&b.to_bits()]));
         }
     }
     Ok(())
@@ -745,7 +736,7 @@ fn pair(batch: &mut Batch, p: &Policy, b: &[u8]) -> Result<Vec<u8>> {
         start,
         stop,
         duration,
-        site: &b[24..184],
+        site: &site(&b[24..184]),
         inside: spans(&b[split..])?,
     };
     let spans = spans(&b[188..split])?
@@ -917,17 +908,16 @@ mod tests {
         };
         let mut rows = HashMap::new();
         for (i, x) in samples.iter().enumerate() {
-            let mut row = [0; OUTPUT];
+            let mut row = Row::default();
             if let Some(value) = x {
-                row[1..3].copy_from_slice(&(1_u16 << id).to_be_bytes());
-                let offset = 5 + 8 * (21 + id);
-                row[offset..offset + 8].copy_from_slice(&value.to_be_bytes());
+                row.known = 1 << id;
+                row.margins[id] = *value;
             }
             rows.insert((i as f64).to_bits(), row);
         }
         let mut cache = Cache {
             batch: &mut batch,
-            site: &[],
+            site: &site(&[0; 160]),
             policy: &policy,
             sources: HashSet::new(),
             rows,

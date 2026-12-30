@@ -1,5 +1,7 @@
-// Fixed-frame position and unit Sun vector, epoch seconds, and the inertial-to-fixed matrix.
-use super::{degrees, dot, geometry, norm, read, V};
+use super::read;
+#[cfg(test)]
+use super::V;
+use orbital_reflector_illumination::{Evaluation, Observation, Optics, PointError, Site};
 use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
 
 const STATE: usize = 16 * 8;
@@ -9,122 +11,91 @@ pub(super) const OUTPUT: usize = 5 + (20 + 1 + 9) * 8;
 const NONE: u32 = u32::MAX;
 const LIMIT: usize = 4096;
 
-fn inertial(s: &[u8], v: V) -> V {
-    std::array::from_fn(|j| dot([read(s, 7 + j), read(s, 10 + j), read(s, 13 + j)], v))
+fn observation(b: &[u8]) -> Observation {
+    let v = |i| std::array::from_fn(|j| read(b, i + j));
+    Observation {
+        fixed_km: v(0),
+        fixed_sun_unit: v(3),
+        time_s: read(b, 6),
+        inertial_to_fixed: [v(7), v(10), v(13)],
+    }
 }
-
-fn sample(state: &[u8], site: [f64; 15]) -> Option<[f64; 20]> {
-    let pos = [read(state, 0), read(state, 1), read(state, 2)];
-    let sun = [read(state, 3), read(state, 4), read(state, 5)];
-    if !(0..16).all(|i| read(state, i).is_finite())
-        || (dot(sun, sun) - 1.0).abs() > 1e-10
-        || norm(pos) <= site[6]
-    {
-        return None;
+pub(super) fn optics(c: [f64; 15]) -> Optics {
+    Optics {
+        up: [c[0], c[1], c[2]],
+        ground_km: [c[3], c[4], c[5]],
+        radius_km: c[6],
+        diameter_factor: c[7],
+        flux_w_m2: c[8],
+        area_m2: c[9],
+        reflectivity: c[10],
+        transmission: c[11],
+        min_elevation_deg: c[12],
+        solar_half_deg: c[13],
+        bias_slope: c[14],
     }
-    let mut g = geometry(state, site)?;
-    let dir = inertial(state, [g[4], g[5], g[6]]);
-    let normal = inertial(state, [g[7], g[8], g[9]]);
-    g[4..7].copy_from_slice(&dir);
-    g[7..10].copy_from_slice(&normal);
-    g.iter().all(|n| n.is_finite()).then_some(g)
 }
-
-fn tracking(a: &[f64; 20], b: &[f64; 20], dt: f64) -> Option<f64> {
-    if dt <= 0.0 || a[10] < 0.0 || b[10] < 0.0 {
-        return None;
+pub(super) fn site(b: &[u8]) -> Site {
+    Site {
+        optics: optics(std::array::from_fn(|i| read(b, i))),
+        max_sun_deg: read(b, 15),
+        max_incidence_deg: read(b, 16),
+        max_rate_deg_s: read(b, 17),
+        dimension_m: read(b, 18),
+        target_radius_km: read(b, 19),
     }
-    let [x, y, z] = [a[7], a[8], a[9]];
-    let [u, v, w] = [b[7], b[8], b[9]];
-    Some(
-        degrees(
-            norm([y * w - z * v, z * u - x * w, x * v - y * u]).atan2(dot([x, y, z], [u, v, w])),
-        ) / dt,
-    )
 }
-
-pub(super) fn item(current: &[u8], prior: Option<&[u8]>, site: &[u8], dst: &mut [u8]) {
-    dst.fill(0);
-    if !(0..20).all(|i| read(site, i).is_finite()) || read(site, 6) <= 0.0 || read(site, 7) <= 0.0 {
-        dst[0] = 3;
-        return;
-    }
-    let c = std::array::from_fn(|i| read(site, i));
-    let Some(mut g) = sample(current, c) else {
-        dst[0] = 1;
-        return;
-    };
-    let rate = match prior {
-        Some(p) => {
-            let Some(old) = sample(p, c) else {
-                dst[0] = 2;
-                return;
-            };
-            let dt = read(current, 6) - read(p, 6);
-            if dt <= 0.0 {
-                dst[0] = 2;
-                return;
-            }
-            tracking(&old, &g, dt)
-        }
-        None => None,
-    };
-    let radius = read(site, 19);
-    let short = radius * g[13];
-    let (a, b) = if g[19] < 0. {
-        (radius, short)
-    } else {
-        (short, radius)
-    };
-    g[19] = g[16] * super::overlap::fraction(a, b, g[14] / 2000., g[19].abs());
-    let dimension = read(site, 18);
-    let limit = 0.05 * g[14];
-    let mut ratio_margin = 0.05 - dimension / g[14];
-    if (ratio_margin >= 0.0) != (dimension <= limit) {
-        ratio_margin = (limit - dimension) / g[14];
-    }
-    let mut margins = [
-        g[18],
-        g[17],
-        read(site, 15) - g[2],
-        g[11],
-        g[10],
-        read(site, 16) - g[12],
-        if rate.is_some() { 1.0 } else { 0.0 },
-        rate.map_or(0.0, |v| read(site, 17) - v),
-        ratio_margin,
+pub(super) fn encode(e: &Evaluation) -> [u8; OUTPUT] {
+    let g = e.geometry;
+    let mut dst = [0; OUTPUT];
+    dst[1..3].copy_from_slice(&e.known.to_be_bytes());
+    dst[3..5].copy_from_slice(&e.passed.to_be_bytes());
+    let fields = [
+        g.range_km,
+        g.elevation_deg,
+        g.target_sun_deg,
+        g.off_nadir_deg,
+        g.direction[0],
+        g.direction[1],
+        g.direction[2],
+        g.normal[0],
+        g.normal[1],
+        g.normal[2],
+        g.normal_margin,
+        g.shadow_km,
+        g.incidence_deg,
+        g.ground_cosine,
+        g.diameter_m,
+        g.power_w,
+        g.irradiance_w_m2,
+        g.elevation_margin_deg,
+        g.horizon_margin_deg,
+        e.footprint_w_m2,
+        e.rate_deg_s.unwrap_or(0.),
     ];
-    if !margins.iter().all(|n| n.is_finite()) || rate.is_some_and(|n| !n.is_finite()) {
-        dst[0] = 1;
-        return;
-    }
-    let mut known: u16 = 0x1ff;
-    if rate.is_none() {
-        known &= !(3 << 6);
-    }
-    for (i, margin) in margins.iter_mut().enumerate() {
-        if known & (1 << i) == 0 {
-            *margin = 0.0;
-        }
-    }
-    let mut passed = 0u16;
-    for (i, m) in margins.iter().enumerate() {
-        if known & (1 << i) != 0 && (if i == 0 { *m > 0.0 } else { *m >= 0.0 }) {
-            passed |= 1 << i;
-        }
-    }
-    dst[1..3].copy_from_slice(&known.to_be_bytes());
-    dst[3..5].copy_from_slice(&passed.to_be_bytes());
     for (bytes, v) in dst[5..]
         .as_chunks_mut::<8>()
         .0
         .iter_mut()
-        .zip(g.into_iter().chain([rate.unwrap_or(0.0)]).chain(margins))
+        .zip(fields.into_iter().chain(e.margins))
     {
-        bytes.copy_from_slice(&v.to_be_bytes());
+        bytes.copy_from_slice(&v.to_be_bytes())
+    }
+    dst
+}
+fn item(current: &[u8], prior: Option<&[u8]>, config: &[u8], dst: &mut [u8]) {
+    match site(config).evaluate(&observation(current), prior.map(observation).as_ref()) {
+        Ok(e) => dst.copy_from_slice(&encode(&e)),
+        Err(err) => {
+            dst.fill(0);
+            dst[0] = match err {
+                PointError::Current => 1,
+                PointError::Prior => 2,
+                PointError::Site => 3,
+            };
+        }
     }
 }
-
 fn table(data: &[u8], stride: usize, index: u32) -> NifResult<&[u8]> {
     let i = index as usize;
     if i >= data.len() / stride {

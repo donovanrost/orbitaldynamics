@@ -396,16 +396,18 @@ mod tests {
                 for i in 0..=100 {
                     let t = (first as f64 + (last - first) as f64 * i as f64 / 100.) * 30. / 16.;
                     let y = -111. + 7.4 * t;
-                    let row: Vec<_> = [7000., y, 0., 0., 1., 0.]
-                        .into_iter()
-                        .flat_map(f64::to_be_bytes)
-                        .collect();
-                    let geometry = crate::geometry(&row, constants).unwrap();
+                    let geometry = crate::indexed::optics(constants)
+                        .geometry([7000., y, 0.], [0., 1., 0.])
+                        .unwrap();
                     if class == EXCLUDED {
-                        assert!(geometry[17] < 0.);
+                        assert!(geometry.elevation_margin_deg < 0.);
                     }
                     if class == INTERIOR {
-                        assert!(geometry[17] > 0. && geometry[16] > 0. && geometry[11] >= 0.);
+                        assert!(
+                            geometry.elevation_margin_deg > 0.
+                                && geometry.irradiance_w_m2 > 0.
+                                && geometry.shadow_km >= 0.
+                        );
                     }
                 }
                 first = last;

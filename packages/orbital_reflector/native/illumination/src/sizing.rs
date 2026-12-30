@@ -1,6 +1,7 @@
 // Globally ranked members of one or more orbit classes. Arc knots are J2000 km and km/s on a ten-second mesh.
 // All binary inputs use big-endian doubles, as in the indexed evaluator.
-use super::{dot, geometry, overlap, read, sub, V};
+use super::{dot, indexed::optics, read, sub, V};
+use orbital_reflector_illumination::overlap;
 use orbital_trajectory::{
     ephemeris::{Clock, Ephemeris, Epoch, Frame},
     reference_arc::ReferenceArc,
@@ -91,10 +92,7 @@ fn sizing(
     let mut output = Vec::with_capacity(frames.len());
     for f in frames {
         beams.clear();
-        let mut state = [0u8; 48];
-        for j in 0..3 {
-            state[24 + 8 * j..32 + 8 * j].copy_from_slice(&f[1 + j].to_be_bytes());
-        }
+        let sun = [f[1], f[2], f[3]];
         for (i, arc) in members.iter().enumerate() {
             let p = position(arc, f[0])?;
             let fixed = std::array::from_fn(|j| dot([f[4 + 3 * j], f[5 + 3 * j], f[6 + 3 * j]], p));
@@ -104,20 +102,22 @@ fn sizing(
             if h < -1e-8 || h * h < (sine * sine - 1e-13) * dot(d, d) {
                 continue;
             }
-            for j in 0..3 {
-                state[8 * j..8 * j + 8].copy_from_slice(&fixed[j].to_be_bytes());
-            }
-            let g = geometry(&state, c).ok_or(Error::BadArg)?;
-            if g[17] >= 0.
-                && g[18] > 0.
-                && g[2] <= site[16]
-                && g[10] >= 0.
-                && g[11] >= 0.
-                && g[12] <= site[15]
+            let g = optics(c).geometry(fixed, sun).ok_or(Error::BadArg)?;
+            if g.elevation_margin_deg >= 0.
+                && g.horizon_margin_deg > 0.
+                && g.target_sun_deg <= site[16]
+                && g.normal_margin >= 0.
+                && g.shadow_km >= 0.
+                && g.incidence_deg <= site[15]
             {
-                let value =
-                    g[16] * overlap::fraction(site[17] * g[13], site[17], g[14] / 2000., 0.);
-                beams.push((i + 1, value, 0.05 * g[14]));
+                let value = g.irradiance_w_m2
+                    * overlap::fraction(
+                        site[17] * g.ground_cosine,
+                        site[17],
+                        g.diameter_m / 2000.,
+                        0.,
+                    );
+                beams.push((i + 1, value, 0.05 * g.diameter_m));
             }
         }
         let mut samples = Vec::with_capacity(sizes.len());
