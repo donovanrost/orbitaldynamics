@@ -171,20 +171,24 @@ test allows relative loss error up to 1e-3.
 
 ## Batch replay
 
-Mix builds a separate thermal adapter. Ordinary compact and detailed replay
+Mix builds the shared battery and thermal adapter. Ordinary compact and detailed replay
 can precompute 2–128 positive intervals of one segment with known mode and
 phase, multiple nodes and no thermal surfaces, linked drives, electrical
-strings or cell-heat feedback. A paired battery can consume the heater load
-when thermal inputs are independent of its result. OTP samples spacecraft
-state and pointing, charges evaluations, applies electrical updates and builds
-each report in the original order. A failed input discards the unused suffix.
+strings or direct bus coupling in the paired solve.
+For known declared bus generation, the [combined step](../../../../docs/rust.md#combined-resource-replay)
+adds heater watts to mode load and advances an energy store or converter pack.
+With a battery node the pack reads the starting temperature and returns signed
+heat in that interval. Without cell feedback an independent thermal batch
+can still supply heater load to a scalar electrical callback. OTP samples
+spacecraft state and pointing, charges two evaluations per paired row and
+builds each report in the original order. A failed input discards the unused suffix.
 The checkpoint contains only consumed rows.
 
 Individual calls, zero duration, singleton chunks, nonrepresentable time
 differences, active planning work budgets, insufficient admission or evaluation
 headroom and the first uncomputed row use the scalar path. Analytic networks
 retain integer-valued extrema and ties in Elixir. Surface callbacks, linked
-drives, electrical strings and cell feedback also remain scalar unless
+drives, electrical strings and callback-dependent cell feedback remain scalar unless
 covered by the optional platform. The independent verification model is
 unchanged. Fleet workers may precompute because wallet and atomic counters
 still charge one callback at a time. A lease rejection discards any unused

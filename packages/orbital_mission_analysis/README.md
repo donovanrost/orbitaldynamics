@@ -16,9 +16,11 @@ The generic, mission-independent mission-analysis engine: runner, assets, reques
 Mix builds the [battery adapter](native/resource/src/battery.rs) for declared
 constant and piecewise-constant bus watts. The runner retains midpoint
 state and orientation callbacks, budget charging and evidence order. Initial
-checks, small or unresolved batches, custom generation, thermal feedback and
+checks, small or unresolved batches, custom generation, solar feedback and
 screening bounds stay scalar. Fixed-temperature regulated circuits and ideal
 or rate-limited energy stores use the [shared steps and restart contract](../../docs/rust.md#regulated-battery-replay).
+The same binding handles [paired heater and cell feedback](../../docs/rust.md#combined-resource-replay)
+for declared inputs. Deploy the resource binding and matching modules together.
 The optional platform uses the [host power loop](../../docs/rust.md#power-loop)
 for fixed arrays with rated or regulated output and either store. It stops
 before unsupported intervals for scalar evidence and accounts for structural

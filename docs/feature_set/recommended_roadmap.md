@@ -34,6 +34,10 @@ existing native kernels and the parts that stay in Elixir.
    demonstrates a battery-driven winner change, recorder loss, safe detours
    and partial delivery without a winner. Its [ground replay](../../packages/orbital_dynamics/test/mission_replay_test.exs)
    matches five cases locally and on two loopback workers including retry.
+   The [combined resource application](../../examples/resource_replay_consumer/README.md)
+   now checks the first electrical, temperature and playback limits on one grid.
+   [Ground batches](../rust.md#combined-resource-replay) cover declared generation
+   and cell feedback. Geometry-dependent feedback still needs ordered sampling.
    Wider scheduling and physical multi-host measurements remain separate.
 
 Independent domain reviews, fixtures and implementations can run concurrently

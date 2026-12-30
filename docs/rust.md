@@ -383,7 +383,7 @@ select Contacts. Its separate network solver has no dependency on the library.
 A mission timeline edit or its [shared cases](../packages/orbital_mission_analysis/test/fixtures/timeline.txt) selects Cargo, mission analysis through its timeline binding and its dependents.
 
 A thermal library edit or its [frozen rows](../packages/orbital_mission_analysis/test/fixtures/thermal_network.txt)
-selects Cargo and Mission Analysis through both thermal and platform adapters.
+selects Cargo and Mission Analysis through both resource and platform adapters.
 The host member has no dependencies. Both paths stay within Mission Analysis.
 
 A recorder edit or its shared flow table selects Cargo, the data storage adapter
@@ -1300,6 +1300,118 @@ Its local battery replay stage took 7.45–8.36 ms (median 7.68) before
 and 6.47–17.26 ms (median 6.81) after, with 27 solar batches per run.
 The finite-Sun check took 51.35–60.42 ms (median 53.86) before and
 52.29–59.54 ms (median 53.06) after. The whole caller ranges overlap.
+
+### Combined resource replay
+
+The [external application](../examples/resource_replay_consumer/README.md)
+runs a regulated string, converter pack, two insulated nodes, thermostat and
+simultaneous recorder traffic. The clock is elapsed TAI seconds from J2000.
+On the supplied 10 s grid, nominal service ends at 108 bits. Eclipse at
+40 s first violates SOC reserve at the 70 s endpoint. Lowering the operating
+ceiling instead gives a dense thermal crossing at about 56.028 s. Reserving
+4 bit/s against 3 bit/s of input and 8 initial bits produces a shortfall
+at 8 s and a −2 bit margin on [0, 10). Each case starts from the same
+physical state. This verifies the supplied forcing, without predicting
+an orbit or commanding a drive.
+
+[Electrothermal advance](../crates/orbital_mission_analysis_electrothermal/src/lib.rs)
+takes the existing power cursor and generator, network and state, matching
+rows and an optional cell node. Supply mode demand **excluding** heaters.
+Use `Supplied` for measured bus watts or prepare array samples at the midpoint
+with starting string temperatures. A linked node supplies starting cell
+temperature instead of a fixed value. Preview holds heater draw through the
+row. The electrical proposal gives signed joules. Add the corresponding
+watts after heater contributions, preserving arithmetic order, then commit
+power only when the network accepts. The energy store has no cell heat model.
+A stop retains the component error, global index and start. Retry from
+unchanged progress, generator and thermal state on the same grid. Staged
+recorder rows become visible only through that prefix. The standalone
+[tests](../examples/resource_replay_consumer/src/tests.rs) include the 500 J
+heater balance and show why splitting a row can change the result.
+
+**Ground dispatch.** The ordinary resource runner batches declared energy
+and fixed-temperature converter pairs with heater demand, plus converters
+with a temperature and heat link. Mix builds a single mandatory
+[resource binding](../packages/orbital_mission_analysis/native/resource/src/lib.rs)
+for the independent and paired calls. OTP still validates and charges
+each consumed row twice for a pair, visits providers in order and publishes
+evidence and checkpoints. Thermal preparation requires room for the whole
+2–128 row segment chunk. Standalone battery preparation can admit a 16–64
+row prefix across segments. Recorder preparation uses 8–128 row chunks,
+can prepare beyond an early stop and retains compact steady reuse. Keep
+these policies separate pending a decision on speculative work under
+hard planning budgets.
+
+Mission Analysis keeps the scalar oracle for provider-dependent cell
+feedback, surface illumination, electrical string callbacks and drive
+history. These need ordered geometry and admission. Analytic ties, short
+tails, unresolved inputs, planning work caps and the first rejected row
+keep their scalar paths. Independent heater batches can still feed a scalar
+battery. Direct bus needs a joint voltage solve with the array curve.
+Ageing factors, bounds and screening policy remain with the ground models.
+The optional platform still checks a circuit proposal before its thermal
+screen and the simple store afterwards. Its source sampling, structural
+masks, joint motion, grid and wheel holds await separate extraction with
+the orbit and attitude owners. No optional build or ABI change is required.
+For rollback, disable paired preparation, keeping the separate thermal
+batch for independent inputs and scalar paired steps for cell heat.
+Rebuild matched bindings on every worker. No artifact migration is needed.
+
+Run the [ground comparisons](../packages/orbital_mission_analysis/test/resource_replay_test.exs)
+with the public planner check from the repository root.
+
+```sh
+tools/test --jobs 1 --only-changed orbital_mission_analysis -- --include integration \
+  test/resource_replay_test.exs test/orbital/mission_analysis/resource/runner_test.exs
+```
+
+The independent Elixir solar and cell-feedback steps supplied the frozen
+[edge values](../examples/resource_replay_consumer/src/reference.txt).
+The hot and delivery cases share nominal electrical forcing. All 40 rows
+matched on this host for generation, SOC, polarization, cumulative cell
+heat, temperature, latch and stored bits. Compare continuous values across
+builds with 1e−12 absolute plus 1e−12 relative tolerance, allowing 1e−9 W
+absolute for generation. Compare discrete results exactly. Local scalar and
+batch reports matched byte for byte on one build. Two loopback BEAM peers
+swapped placement and publication order and retried a lost result. Each
+used a local lease bank. These checks cover report identity, dispatch and
+charging, not network transport, shared fleet throughput or physical
+multi-host failure.
+
+#### Combined measurements
+
+On an eight-core arm64 host, OTP 29.0.5, Elixir 1.20.4 and release Rust
+1.100.0, the following are elapsed milliseconds for 180 ten-second holds,
+including recorder and reporting. Each cell gives median (range) over 13
+alternating pairs in one VM. Prior dispatch used the independent thermal
+batch and scalar battery for heater-only pairs, scalar steps for linked
+cells. Enabled dispatch used the shared binding. Solar feedback remained
+scalar in both runs.
+
+| Pair | Compact prior | Compact enabled | Detailed prior | Detailed enabled |
+| --- | --- | --- | --- | --- |
+| Energy | 2.79 (2.77–2.98) | 2.62 (2.58–2.82) | 3.06 (2.96–3.21) | 2.95 (2.84–3.29) |
+| Fixed pack | 4.00 (3.88–4.35) | 3.07 (3.01–3.28) | 4.20 (4.13–4.62) | 3.36 (3.26–3.56) |
+| Linked pack | 6.63 (6.42–7.13) | 3.21 (3.09–3.52) | 5.93 (5.86–5.99) | 3.35 (3.28–3.65) |
+| Solar feedback | 15.35 (15.28–15.75) | 15.40 (15.20–15.80) | 19.47 (19.26–19.74) | 19.43 (19.19–19.76) |
+
+Separate fixture preparation medians were 13–58 µs and one pass of 180
+state callbacks took 39–58 µs. VM peak RSS was 122.7 MB. Median compact
+linked process snapshots grew from 165 to 691 kB, while detailed snapshots
+were about 2.93 MB in both runs. These are heap snapshots after replay.
+The 1,440-row independent thermal median was 12.27 ms before adding the
+exchange option, 12.35 ms after it and 12.51 ms after binding consolidation,
+with overlapping ranges.
+
+In a separate release caller, 21 sets of 100 warm runs with allocation
+counting gave 8.17 µs per nominal row (7.98–13.96), including setup and
+history, with 138 allocations per ten-row run. Peak RSS was 2.47 MB.
+One linked pack step took 3.21 µs median and 13 allocations including
+thermal state cloning for trial reset. A missing heat row stopped in
+0.64 µs with five allocations. Power alone took 0.37 µs for the pack and
+0.06 µs for the store. Independent thermal replay took 2.69 µs and a
+heater with the store 1.47 µs. Isolated probes differ in forcing and
+solver work and cannot be added to predict whole-run cost.
 
 ### Power loop
 

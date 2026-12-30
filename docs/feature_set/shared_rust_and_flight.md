@@ -202,6 +202,10 @@ takes prepared heat histories and samples heaters at the left edge. The
 [ground runner](../../packages/orbital_mission_analysis/docs/mission_planning/thermal_network.md#batch-replay)
 retains input callbacks, battery pairing, evaluation accounting and checkpoint
 publication. Precomputed suffixes carry no authority to advance a checkpoint.
+The [electrothermal host step](../rust.md#combined-resource-replay) joins
+the power cursor and thermal network without making either depend on the other.
+The mandatory resource binding shares row encoders for independent and paired
+calls. The optional platform still owns its distinct screening precedence.
 
 ## One tick, three callers
 
