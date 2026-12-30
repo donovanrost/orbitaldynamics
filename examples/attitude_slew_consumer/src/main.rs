@@ -43,6 +43,7 @@ fn main() -> Result<(), Error> {
         );
         if id == "near" {
             assert!(result.search.is_none());
+            track(t, wheels, start.attitude)?;
             continue;
         }
         let block = result.obstruction.unwrap();
@@ -74,5 +75,75 @@ fn main() -> Result<(), Error> {
             Err(Error::Capacity)
         ));
     }
+    Ok(())
+}
+
+// A fixed estimate at the departure pose, independent of the sampled command.
+fn track(t: &Transition, triad: Triad, departure: Q) -> Result<(), Error> {
+    use orbital_attitude_control::*;
+    let phase = t
+        .phases
+        .iter()
+        .find(|p| p.kind == Kind::Accelerate)
+        .unwrap();
+    let reference = t.reference_at(t.origin_s + (phase.start_s + phase.end_s) / 2.)?;
+    assert_ne!(reference.rate_inertial_rad_s.vector(), V::ZERO);
+    assert_ne!(reference.acceleration_inertial_rad_s2.vector(), V::ZERO);
+    let wheels = std::array::from_fn::<_, 3, _>(|i| {
+        let mut axis = V::ZERO;
+        axis.0[i] = 1.;
+        Wheel {
+            axis,
+            allocation: axis,
+            capacity_nms: triad.capacity_nms.0[i],
+            rated_nm: triad.motor_nm.0[i],
+            rotor_kg_m2: 0.,
+            curve: &[],
+        }
+    });
+    let config = Config::new(
+        Spec {
+            inertia_kg_m2: triad.inertia_kg_m2.map(|v| v.0),
+            wheels: &wheels,
+            period_s: 1.,
+            gains: Some(Gains {
+                omega_n: 0.2,
+                zeta: 1.,
+            }),
+        },
+        Capacity {
+            wheels: 3,
+            curve_points: 0,
+        },
+    )
+    .unwrap();
+    let estimate = Estimate {
+        attitude: departure.quaternion(),
+        body_rate: V::ZERO,
+    };
+    let mut command = V::ZERO;
+    let held = Held {
+        command_nm: &mut command,
+        predicted_reaction_nm: &mut V([0.; 3]),
+        requested_nm: &mut [0.; 3],
+        limited_nm: &mut [0.; 3],
+        clips: &mut [Clips::default(); 3],
+        trace: None,
+    };
+    prepare(
+        &config,
+        &estimate,
+        Demand::Track(&reference),
+        &[0.; 3],
+        Interval {
+            elapsed_s: 0.,
+            hold_s: 1.,
+        },
+        held,
+    )
+    .unwrap()
+    .evaluate(&mut [Staged::default(); 3])
+    .unwrap();
+    assert_ne!(command, V::ZERO);
     Ok(())
 }

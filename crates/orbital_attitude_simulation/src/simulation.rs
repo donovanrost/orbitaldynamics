@@ -1,7 +1,7 @@
 use super::*;
 use control::Control;
 use forces::{total, Forcing};
-use orbital_attitude_control::{Demand, Estimate, Interval, Reference};
+use orbital_attitude_control::{decode_reference, Demand, Estimate, Interval};
 use step::State;
 
 /// Momentum residual is the maximum norm of H − H₀ − external impulse at
@@ -243,7 +243,7 @@ fn propagate<const EXTERNAL: bool>(
                     settle_s,
                     ..
                 } => {
-                    reference = Reference::from(references.row(i));
+                    reference = decode_reference(references.row(i));
                     (Demand::Track(&reference), settle_s)
                 }
                 Mode::OpenLoop { command_nm, .. } => (Demand::OpenLoop(command_nm), f64::INFINITY),

@@ -135,11 +135,22 @@ fn long_exposure() {
         let mut filter = Filter::default();
         for k in 0..=3600 {
             let r = Motion::Constant(0.001).at(k as u64 * T);
-            let mut p = src.packet(k, r.attitude, r.rate, r.rate, 1.);
+            let mut p = src.packet(
+                k,
+                r.attitude,
+                r.rate_inertial_rad_s.vector(),
+                r.rate_inertial_rad_s.vector(),
+                1.,
+            );
             if matches!(k,200..=209|600..=659|1500..=1799) {
                 p.tracker = None;
             }
-            let pair = unit.pair(&p, r.rate, r.rate, 0.);
+            let pair = unit.pair(
+                &p,
+                r.rate_inertial_rad_s.vector(),
+                r.rate_inertial_rad_s.vector(),
+                0.,
+            );
             if monitor.tick(&mut filter, p, pair, None).1.alarm {
                 alarms += 1;
                 first.get_or_insert((seed, k));

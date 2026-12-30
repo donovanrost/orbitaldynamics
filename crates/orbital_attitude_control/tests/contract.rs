@@ -1,4 +1,4 @@
-use orbital_foundation_rotation::{Quaternion, Vector3};
+use orbital_foundation_rotation::{Quaternion, RadPerSec, RadPerSec2, Reference, Vector3};
 #[path = "contract/config.rs"]
 mod config;
 #[path = "contract/fixtures.rs"]
@@ -42,8 +42,8 @@ const REST: Estimate = Estimate {
 };
 const REFERENCE: Reference = Reference {
     attitude: REST.attitude,
-    rate: Vector3::ZERO,
-    acceleration: Vector3::ZERO,
+    rate_inertial_rad_s: RadPerSec::ZERO,
+    acceleration_inertial_rad_s2: RadPerSec2::ZERO,
 };
 const FULL: Interval = Interval {
     elapsed_s: 0.,
@@ -225,7 +225,7 @@ fn invalid_samples_leave_every_bit_untouched() {
         estimate.body_rate.0[2] = x;
         assert_eq!(sample(Input { estimate, ..VALID }), Err(E::BodyRate));
         let mut r = REFERENCE;
-        r.rate.0[2] = x;
+        r.rate_inertial_rad_s = RadPerSec::new(Vector3([0., 0., x]));
         let track = |r: &Reference| {
             sample(Input {
                 demand: Demand::Track(r),
@@ -234,7 +234,7 @@ fn invalid_samples_leave_every_bit_untouched() {
         };
         assert_eq!(track(&r), Err(E::ReferenceRate));
         r = REFERENCE;
-        r.acceleration.0[2] = x;
+        r.acceleration_inertial_rad_s2 = RadPerSec2::new(Vector3([0., 0., x]));
         assert_eq!(track(&r), Err(E::ReferenceAcceleration));
         assert_eq!(
             sample(Input {
@@ -328,7 +328,7 @@ fn exact_rotations_and_tracking_signs() {
             };
             let reference = Reference {
                 attitude: Quaternion(real(b)),
-                rate: Vector3([1., 2., 3.]),
+                rate_inertial_rad_s: RadPerSec::new(Vector3([1., 2., 3.])),
                 ..REFERENCE
             };
             let mut storage = Storage::<3>::seeded();

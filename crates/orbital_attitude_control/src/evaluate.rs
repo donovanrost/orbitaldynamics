@@ -23,7 +23,7 @@ fn tracking(inv: Quaternion, w: Vector3, r: &Reference) -> Result<(TrackingError
     let q = inv.product(r.attitude);
     let sign = if q.leading_negative() { -1. } else { 1. };
     let [scalar, x, y, z] = q.0;
-    let wr = rotate(inv, r.rate);
+    let wr = rotate(inv, r.rate_inertial_rad_s.vector());
     let delta_rate = w - wr;
     if !finite(delta_rate) {
         return Err(E::TrackingRate);
@@ -70,7 +70,7 @@ impl Prepared<'_> {
                 return Ok(obs);
             }
             let g = spec.gains.ok_or(E::TrackingUnsupported)?;
-            let accel = rotate(inv, r.acceleration) - w.cross(wr);
+            let accel = rotate(inv, r.acceleration_inertial_rad_s2.vector()) - w.cross(wr);
             let pd = error.vector.scale(2. * g.omega_n * g.omega_n)
                 - error.delta_rate.scale(2. * g.omega_n * g.zeta);
             let inertia = |v| Vector3(spec.inertia_kg_m2.map(|row| Vector3(row).dot(v)));

@@ -528,6 +528,11 @@ defmodule Orbital.Workspace.CargoTest do
       assert direct.(path) == [:cargo, :orbital_astro, :orbital_evidence]
     end
 
+    assert {"crates/orbital_attitude_slew", "crates/orbital_attitude_control", "dev"} in
+             TestPlan.cargo_edges()
+
+    assert direct.("crates/orbital_attitude_slew/tests/reference.rs") == [:cargo, :orbital_attitude]
+
     assert direct.("crates/orbital_attitude_slew/src/lib.rs") ==
              direct.("crates/orbital_attitude_agility/src/lib.rs")
 

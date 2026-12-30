@@ -139,6 +139,7 @@ defmodule Orbital.Workspace.TestPlan do
     {@control, @plant, "dev"},
     {@control, @rotation, nil},
     {@agility, @rotation, nil},
+    {@slew, @control, "dev"},
     {@slew, @agility, nil},
     {@slew, @rotation, nil},
     {@slew, @envelope, nil},

@@ -1,7 +1,6 @@
 //! Private host study. All times are scenario ns from noon J2000 GPS.
 //! The caller binds clearance to the approved table and recorded stream.
-use control::Reference;
-use orbital_foundation_rotation::{Quaternion, Vector3};
+use orbital_foundation_rotation::{Quaternion, RadPerSec, RadPerSec2, Reference, Vector3};
 type Q = [f64; 4];
 type V = [f64; 3];
 use tag::{Quality, Scenario, Source, TagV1};
@@ -81,8 +80,11 @@ impl Phase {
         let [x, y, z] = scale(self.axis, s);
         Reference {
             attitude: Quaternion(product([c, x, y, z], self.pose)),
-            rate: Vector3(scale(self.axis, self.speed + self.accel * dt)),
-            acceleration: Vector3(scale(self.axis, self.accel)),
+            rate_inertial_rad_s: RadPerSec::new(Vector3(scale(
+                self.axis,
+                self.speed + self.accel * dt,
+            ))),
+            acceleration_inertial_rad_s2: RadPerSec2::new(Vector3(scale(self.axis, self.accel))),
         }
     }
 }
@@ -100,8 +102,8 @@ pub(crate) fn unit(q: Q) -> bool {
 fn stationary(attitude: Q) -> Reference {
     Reference {
         attitude: Quaternion(attitude),
-        rate: Vector3::ZERO,
-        acceleration: Vector3::ZERO,
+        rate_inertial_rad_s: RadPerSec::ZERO,
+        acceleration_inertial_rad_s2: RadPerSec2::ZERO,
     }
 }
 
@@ -137,11 +139,9 @@ impl<S: nav::Sqrt> Table<S> {
             if cmd.start != cursor || !stop.is_finite() || stop <= cursor {
                 return Err("tiling");
             }
-            let Reference {
-                attitude: pose,
-                rate: w,
-                acceleration: a,
-            } = cmd.initial;
+            let pose = cmd.initial.attitude;
+            let w = cmd.initial.rate_inertial_rad_s.vector();
+            let a = cmd.initial.acceleration_inertial_rad_s2.vector();
             let (speed, accel) = (norm::<S>(w.0), norm::<S>(a.0));
             if !unit(pose.0) || !(speed <= h.speed + 1e-14 && accel <= h.accel + 1e-14) {
                 return Err("initial");
@@ -163,7 +163,10 @@ impl<S: nav::Sqrt> Table<S> {
             let prev = previous.attitude;
             let error = product(pose.0, prev.conjugate().0);
             if norm::<S>([error[1], error[2], error[3]]) > 5e-11
-                || norm::<S>(add(w.0, scale(previous.rate.0, -1.))) > 1e-12
+                || norm::<S>(add(
+                    w.0,
+                    scale(previous.rate_inertial_rad_s.vector().0, -1.),
+                )) > 1e-12
             {
                 return Err("join");
             }
@@ -178,7 +181,7 @@ impl<S: nav::Sqrt> Table<S> {
             previous = phases[i].at(stop);
             cursor = stop;
         }
-        if to == end && norm::<S>(previous.rate.0) > 1e-12 {
+        if to == end && norm::<S>(previous.rate_inertial_rad_s.vector().0) > 1e-12 {
             return Err("moving terminal");
         }
         Ok(Self {
@@ -293,8 +296,8 @@ pub fn nadir<S: nav::Sqrt>(
     }
     Ok(Reference {
         attitude: Quaternion(attitude),
-        rate: Vector3(rate),
-        acceleration: Vector3(acceleration),
+        rate_inertial_rad_s: RadPerSec::new(Vector3(rate)),
+        acceleration_inertial_rad_s2: RadPerSec2::new(Vector3(acceleration)),
     })
 }
 

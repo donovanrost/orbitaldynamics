@@ -2,7 +2,10 @@
 //! Host fixed-axis motion with closed inertial angular constraints.
 //! Epochs use seconds from one caller-specified origin. Quaternions are
 //! active scalar-first Hamilton body-to-inertial rotations. Angular units
-//! throughout are degrees, degrees/s and degrees/s². Indices start at zero.
+//! are degrees, degrees/s and degrees/s² except for [Transition::reference_at],
+//! which produces a radian reference for control. [Endpoint] and [Phase]
+//! still expose unwrapped degree vectors for sizing and phase emission.
+//! Indices start at zero.
 mod clearance;
 mod motion;
 mod rotation;

@@ -1,4 +1,4 @@
-use orbital_foundation_rotation::{Quaternion, Vector3};
+use orbital_foundation_rotation::{Quaternion, RadPerSec, Reference, Vector3};
 #[path = "closed_loop/estimator.rs"]
 mod estimator;
 #[path = "closed_loop/policy.rs"]
@@ -185,7 +185,12 @@ fn faults(k: usize, i: &mut Input) {
         57 => i.feedback.as_mut().unwrap().sample = i.now - T,
         60..=62 => i.reference = None,
         65 => i.feedback.as_mut().unwrap().value[0] = 0.201,
-        68 => i.reference.as_mut().unwrap().value.rate.0[0] = f64::INFINITY,
+        68 => {
+            let r = &mut i.reference.as_mut().unwrap().value;
+            let mut v = r.rate_inertial_rad_s.vector();
+            v.0[0] = f64::INFINITY;
+            r.rate_inertial_rad_s = RadPerSec::new(v);
+        }
         71 => i.reference.as_mut().unwrap().sample -= 1,
         74 => i.feedback.as_mut().unwrap().value[1] = f64::NAN,
         _ => (),

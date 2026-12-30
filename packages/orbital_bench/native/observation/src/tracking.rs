@@ -1,14 +1,14 @@
 //! Speed envelope for the recorded identity hold, 5I plant and four axial wheels.
 //! See observation.md for the gain, sensor and fault assumptions.
 use super::{SECOND, Tick};
-use orbital_foundation_rotation::Vector3;
+use orbital_foundation_rotation::{Reference, Vector3};
 
-pub fn fixed(r: &control::Reference) -> bool {
+pub fn fixed(r: &Reference) -> bool {
     let [w, x, y, z] = r.attitude.0;
     w.abs() == 1.
         && [x, y, z] == [0.; 3]
-        && r.rate == Vector3::ZERO
-        && r.acceleration == Vector3::ZERO
+        && r.rate_inertial_rad_s.vector() == Vector3::ZERO
+        && r.acceleration_inertial_rad_s2.vector() == Vector3::ZERO
 }
 
 fn norm<S: nav::Sqrt>(v: [f64; 3]) -> f64 {

@@ -73,6 +73,84 @@
 //! unit.0[0] = 0.;
 //! ```
 
+/// Spatial angular velocity in inertial axes (rad/s).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(transparent)]
+pub struct RadPerSec(Vector3);
+
+impl RadPerSec {
+    pub const ZERO: Self = Self(Vector3::ZERO);
+
+    pub const fn new(value: Vector3) -> Self {
+        Self(value)
+    }
+
+    pub const fn vector(self) -> Vector3 {
+        self.0
+    }
+}
+
+/// Spatial angular acceleration in inertial axes (rad/s²).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(transparent)]
+pub struct RadPerSec2(Vector3);
+
+impl RadPerSec2 {
+    pub const ZERO: Self = Self(Vector3::ZERO);
+
+    pub const fn new(value: Vector3) -> Self {
+        Self(value)
+    }
+
+    pub const fn vector(self) -> Vector3 {
+        self.0
+    }
+}
+
+/// Body-to-inertial attitude and its spatial derivatives. Both derivatives
+/// use inertial axes, unlike the body-axis rate of a control estimate.
+/// The quaternion is raw so that control can validate recorded input in order.
+///
+/// Rates and accelerations require explicit units and cannot be interchanged.
+/// ```
+/// # use orbital_foundation_rotation::{RadPerSec, RadPerSec2, Vector3};
+/// let _: RadPerSec = RadPerSec::ZERO;
+/// ```
+/// ```compile_fail
+/// # use orbital_foundation_rotation::{RadPerSec, RadPerSec2, Vector3};
+/// let _: RadPerSec = RadPerSec2::ZERO;
+/// ```
+/// ```
+/// # use orbital_foundation_rotation::{RadPerSec, RadPerSec2, Vector3};
+/// let _: RadPerSec = RadPerSec::new(Vector3::ZERO);
+/// ```
+/// ```compile_fail
+/// # use orbital_foundation_rotation::{RadPerSec, RadPerSec2, Vector3};
+/// let _: RadPerSec = Vector3::ZERO;
+/// ```
+/// ```
+/// # use orbital_foundation_rotation::{RadPerSec, RadPerSec2, Vector3};
+/// let _ = RadPerSec::ZERO.vector();
+/// ```
+/// ```compile_fail
+/// # use orbital_foundation_rotation::{RadPerSec, RadPerSec2, Vector3};
+/// let _ = RadPerSec::ZERO.0;
+/// ```
+/// ```
+/// # use orbital_foundation_rotation::{RadPerSec, RadPerSec2, Vector3};
+/// let _ = RadPerSec::new(Vector3::ZERO);
+/// ```
+/// ```compile_fail
+/// # use orbital_foundation_rotation::{RadPerSec, RadPerSec2, Vector3};
+/// let _ = RadPerSec(Vector3::ZERO);
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Reference {
+    pub attitude: Quaternion,
+    pub rate_inertial_rad_s: RadPerSec,
+    pub acceleration_inertial_rad_s2: RadPerSec2,
+}
+
 /// Three Cartesian components in a single frame.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[repr(transparent)]

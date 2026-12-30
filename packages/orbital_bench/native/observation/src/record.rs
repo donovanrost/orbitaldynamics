@@ -191,7 +191,7 @@ fn tick(k: usize, estimate: control::Estimate, value: [f64; 4]) -> Tick {
         missed: false,
         rotor: None,
         drive: None,
-        reference: FIXED.into(),
+        reference: control::decode_reference(FIXED),
     }
 }
 
@@ -756,7 +756,10 @@ fn tracking_evidence_is_causal_and_bounded() {
         match i {
             0 => t.bound_udeg = 49,
             1 => t.bound_udeg = u64::MAX,
-            2 => t.reference.rate.0[0] = 1e-8,
+            2 => {
+                t.reference.rate_inertial_rad_s =
+                    orbital_foundation_rotation::RadPerSec::new(Vector3([1e-8, 0., 0.]))
+            }
             _ => tape.frames[1][shadow::layout::DURATION..][..8]
                 .copy_from_slice(&(11 * SECOND + 1).to_le_bytes()),
         }

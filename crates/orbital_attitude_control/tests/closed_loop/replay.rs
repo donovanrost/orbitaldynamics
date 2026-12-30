@@ -21,8 +21,8 @@ fn encode(input: Input) -> Vec<u64> {
     message(input.feedback, &mut words, |h, w| floats(&h, w));
     message(input.reference, &mut words, |r, w| {
         floats(&r.attitude.0, w);
-        floats(&r.rate.0, w);
-        floats(&r.acceleration.0, w);
+        floats(&r.rate_inertial_rad_s.vector().0, w);
+        floats(&r.acceleration_inertial_rad_s2.vector().0, w);
     });
     words
 }

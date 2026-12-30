@@ -82,7 +82,13 @@ fn ensemble() {
         let mut restart = None;
         for (k, e) in epochs.iter_mut().enumerate() {
             let r = Motion::Constant(0.001).at(k as u64 * T);
-            let mut p = src.packet(k, r.attitude, r.rate, r.rate, 1.);
+            let mut p = src.packet(
+                k,
+                r.attitude,
+                r.rate_inertial_rad_s.vector(),
+                r.rate_inertial_rad_s.vector(),
+                1.,
+            );
             let gap = matches!(k,200..=209|600..=659|1500..=1799);
             if gap {
                 p.tracker = None;
@@ -112,7 +118,10 @@ fn ensemble() {
                 if k >= 120 && !gap {
                     angles.push(angle);
                 }
-                rates.push(norm(diff(r.rate, o.message.value.body_rate)));
+                rates.push(norm(diff(
+                    r.rate_inertial_rad_s.vector(),
+                    o.message.value.body_rate,
+                )));
                 let miss = angle * 1e6 > o.bound_udeg as f64;
                 if miss {
                     misses += 1;

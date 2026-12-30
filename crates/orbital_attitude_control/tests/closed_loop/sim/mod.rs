@@ -1,4 +1,4 @@
-use orbital_foundation_rotation::{Quaternion, Vector3};
+use orbital_foundation_rotation::{Quaternion, RadPerSec, RadPerSec2, Reference, Vector3};
 mod bench;
 mod capacity;
 mod determination;
@@ -159,12 +159,12 @@ impl Motion {
         };
         Reference {
             attitude: rotation(AXIS, angle),
-            rate: Vector3(AXIS.0.map(|v| v * rate)),
-            acceleration: if acceleration == 0. {
+            rate_inertial_rad_s: RadPerSec::new(Vector3(AXIS.0.map(|v| v * rate))),
+            acceleration_inertial_rad_s2: RadPerSec2::new(if acceleration == 0. {
                 Vector3::ZERO
             } else {
                 Vector3(AXIS.0.map(|v| v * acceleration))
-            },
+            }),
         }
     }
 }

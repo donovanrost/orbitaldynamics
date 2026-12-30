@@ -1,6 +1,6 @@
 //! Fixed-storage tracking caller. The simulator can only supply messages.
 use orbital_attitude_control::*;
-use orbital_foundation_rotation::{Quaternion, Vector3};
+use orbital_foundation_rotation::{Quaternion, RadPerSec, RadPerSec2, Reference, Vector3};
 
 pub const T: u64 = 1_000_000_000;
 pub const N: usize = 4;
@@ -64,7 +64,7 @@ impl Policy {
         let rate = match self {
             Self::Reuse => return Some(*e),
             Self::Body => e.body_rate,
-            Self::Spatial => r.rate,
+            Self::Spatial => r.rate_inertial_rad_s.vector(),
         };
         let [x, y, z] = rate.0.map(|v| v * (age * 0.5));
         let u = x * x + y * y + z * z;
@@ -203,8 +203,8 @@ impl Caller {
         };
         const FIXED: Reference = Reference {
             attitude: IDENTITY,
-            rate: Vector3([0.; 3]),
-            acceleration: Vector3([0.; 3]),
+            rate_inertial_rad_s: RadPerSec::ZERO,
+            acceleration_inertial_rad_s2: RadPerSec2::ZERO,
         };
         let mut estimate = next.estimate.as_ref().map_or(&REST, |m| &m.value);
         let mut feedback = next.feedback.as_ref().map_or(&[0.; N], |m| &m.value);

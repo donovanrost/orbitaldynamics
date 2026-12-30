@@ -9,18 +9,23 @@ are relative to its `src/` and end in `.rs` unless a different path is shown.
 
 ## References and vehicle data
 
+The reference migration is complete. Vehicle changes remain proposed.
+All typed tracking callers import `Reference` from rotation. Control owns
+`decode_reference` and the ten-word row. The observation axes oracle takes
+only a quaternion so independent plant body rates never acquire an inertial label.
+
 | Location | Current use → migration |
 | --- | --- |
-| C/attitude_slew · motion, tests/motion.rs | Tuple lookup, pointing and derivative assertions → named degree sample. Exercise the radian reference at joins. |
+| C/attitude_slew · motion, tests/{motion,reference}.rs | Named degree sample for pointing. The radian reference feeds control at joins and in motion through a dev dependency. |
 | C/attitude_slew · lib, vehicle, search, tests/motion.rs | Triad construction, direct and detour sizing, fixed endpoint momenta → prepare the shared array once and return ordered per-wheel values. Keep prepared search variants and independent clearance checks. |
-| C/attitude_control · lib, evaluate, config | Local reference, row conversion and wheel spec → rotation reference and shared hardware view. Keep tracking math and validation order. |
+| C/attitude_control · lib, evaluate, config | Shared rotation reference and control row decoder. Wheel spec → shared hardware view. Keep tracking math and validation order. |
 | C/attitude_control · tests/{allocation,contract,contract/{config,evaluation,fixtures},replay,support/mod}.rs | Constructors, field mutations and row reads → new fields, views and explicit row decoder. Keep invalid inputs and allocation assertions. |
-| C/attitude_control · tests/closed_loop.rs and tests/closed_loop/{reader,policy,replay,estimator/monitor,sim/{mod,bench,score,study,plant,determination/{checks,faults,timing,trials},capacity/{mod,metrics,timing}}}.rs | Message values, wheel setup and scoring → migrate typed fields and imports, retain sample order, independent plant, faults and scoring. |
-| N/attitude/control_target · build.rs at root, main, stress, runtime, words | Generated cases, replay decoder, rejection probes → update generated literals and target imports together. Update both build and normal dependencies. Retain configuration forwarding, word encoding, over-limit cases and target bounds. |
-| E/attitude_control, E/attitude_slew | Direct spec and triad → shared hardware, add planner-to-tick case. Preserve pointing checks. |
+| C/attitude_control · tests/closed_loop.rs and tests/closed_loop/{reader,policy,replay,estimator/monitor,sim/{mod,bench,score,study,plant,determination/{checks,consistency,faults,timing,trials},capacity/{mod,metrics,timing}}}.rs | Message values, wheel setup and scoring → migrate typed fields and imports, retain sample order, independent plant, faults and scoring. |
+| N/attitude/control_target · build.rs at root, main, stress, runtime, words | Both build and runtime already depend on rotation and control. The generator and replay decode radian rows. Stress uses const typed derivatives. Retain configuration forwarding, word encoding, over-limit cases and target bounds. |
+| E/attitude_control, E/attitude_slew | Slew feeds a positive tracking tick. Direct spec and triad → shared hardware. Preserve pointing checks. |
 | C/attitude_agility · lib, envelope, tests/{limits,envelope}.rs · C/attitude_envelope · lib, optimum · E/attitude_{agility,envelope} | Prepared limits and projections → retain low-level batches and test new vehicle preparation against them. |
 | N/attitude/dynamics · agility, envelope, slew | Prepared fans, stored models, phase rows → retain batch constructors, emit and search independently of high-level plan, and degree output. No reconstruction of hardware from reduced rows. |
-| examples/mission_planning/src/{input,lib,radio}.rs and tests/mission.rs | Input → shared vehicle in lib. Radio and assertions use named degree samples. Radio's mount triad belongs to link geometry. |
+| examples/mission_planning/src/{input,lib,radio}.rs and tests/mission.rs | Input → shared vehicle in lib. Radio and assertions now use named degree samples. Radio's mount triad belongs to link geometry. |
 
 ### Observation harness
 
@@ -30,9 +35,9 @@ independent derivatives, plant dynamics and experiment holds intact.
 
 | Location | Current use → migration |
 | --- | --- |
-| lib, tape, record, tracking, candidate | Control alias, wheel constants, tick reference, tape codec and fixed-demand checks → shared views and explicit radian fields. Forward the same typed demand. |
-| guidance, moving, axes_oracle, nadir, nadir/{score,envelope}, nadir/envelope/{diagnostics,forces,moving_field}, nadir/envelope/moving_field/{disturbed,disturbed/check} | Generated references, comparisons and oracle inputs → shared value, retain local computations. |
-| tests/{guidance,guidance/{fixture,navigation,oracle,policy},nadir_cost,observation_cost}.rs | Fixtures and comparisons → migrate reference access, retain independent expected values and cost probes. |
+| lib, tape, record, tracking, candidate | Typed tick reference, tape codec and fixed-demand checks use explicit radian fields. Wheel constants → shared views. Forward the same typed demand. |
+| guidance, moving, axes_oracle, nadir, nadir/{score,envelope}, nadir/envelope/{diagnostics,forces,moving_field}, nadir/envelope/moving_field/{disturbed,disturbed/check} | Generated references and comparisons use the shared value. Independent derivations remain local. |
+| tests/{guidance,guidance/{fixture,navigation,oracle,policy},nadir_cost,observation_cost}.rs | Fixtures and comparisons retain independent expected values and cost probes. |
 
 The other control consumers in `src/{crosscheck,experiment,experiment/score,experiment/verified/camera,study,study/detection}.rs`
 use estimator, observation or plant data. Keep their independent checks.
@@ -41,6 +46,7 @@ use estimator, observation or plant data. Keep their independent checks.
 
 | Location | Current use → migration |
 | --- | --- |
+| C/attitude_simulation · simulation · E/attitude_simulation | Ideal tracking decodes each radian row at consumption. The external hold constructs the typed rotation reference directly. |
 | C/attitude_simulation · lib, plan, forces | Model flags, wheels, run mode and orbit rows → shared vehicle, prepared torque model and controller selection. Keep stage forcing local. Move packed rows to the dynamics adapter. |
 | Same crate · simulation, control, step, math | Propagation, output and portable tick → static stage and diagnostic calls, isolated ideal observations and measured inputs. Keep integration and rotation kernels. |
 | Same crate · tests/{acquisition,allocation,physics,replay}.rs | Model literals and prepared runs → built-ins with explicit constants and shared wheel views. Preserve included control support, analytic checks, replay and allocation limits. |

@@ -52,7 +52,10 @@ pub fn apply(sample: Sample, feedback: [f64; 4]) -> Result<(Option<Invalid>, [f6
     .unwrap();
     let stand_in = Estimate {
         attitude: reference.attitude,
-        body_rate: Vector3(rotate(inverse(reference.attitude.0), reference.rate.0)),
+        body_rate: Vector3(rotate(
+            inverse(reference.attitude.0),
+            reference.rate_inertial_rad_s.vector().0,
+        )),
     };
     let held = Held {
         command_nm: &mut Vector3([0.; 3]),

@@ -105,7 +105,8 @@ impl Score {
             if s.latency > 0 {
                 let [w, x, y, z] = product(conjugate(r.attitude), p.q).0;
                 // The true attitude must lead, not trail, the current reference.
-                assert!(w * (x * r.rate.0[0] + y * r.rate.0[1] + z * r.rate.0[2]) > 0.);
+                let [u, v, s] = r.rate_inertial_rad_s.vector().0;
+                assert!(w * (x * u + y * v + z * s) > 0.);
             }
             let lead = (1e-3 * s.latency.div_ceil(T) as f64).to_degrees();
             self.delay_error = self.delay_error.max((angle - lead).abs());

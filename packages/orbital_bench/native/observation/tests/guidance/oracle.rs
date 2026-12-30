@@ -1,7 +1,5 @@
 //! Independent analytic geometry. No table lookup or phase initial states.
-use control::Reference;
-use orbital_foundation_rotation::Quaternion;
-use orbital_foundation_rotation::Vector3;
+use orbital_foundation_rotation::{Quaternion, RadPerSec, RadPerSec2, Reference, Vector3};
 type V = [f64; 3];
 type Q = [f64; 4];
 use std::f64::consts::FRAC_PI_2;
@@ -55,8 +53,10 @@ pub fn kepler([mu, a, e, i, node, arg, m]: [f64; 7], mount: Q, time: f64) -> Ref
     let payload = product(turn(z, FRAC_PI_2), turn([1., 0., 0.], -FRAC_PI_2));
     Reference {
         attitude: Quaternion(product(hill, product(payload, mount))),
-        rate: Vector3(normal.map(|v| v * speed)),
-        acceleration: Vector3(normal.map(|v| -2. * radial / radius * speed * v)),
+        rate_inertial_rad_s: RadPerSec::new(Vector3(normal.map(|v| v * speed))),
+        acceleration_inertial_rad_s2: RadPerSec2::new(Vector3(
+            normal.map(|v| -2. * radial / radius * speed * v),
+        )),
     }
 }
 
@@ -74,7 +74,7 @@ impl Slew {
             (
                 [1. / 3., 2. / 3., -2. / 3.],
                 30f64.to_radians(),
-                9. - norm(end.rate.0) / a,
+                9. - norm(end.rate_inertial_rad_s.vector().0) / a,
                 phase,
             )
         } else {
@@ -90,24 +90,24 @@ impl Slew {
             4 => (angle, 0., 0.),
             5 => {
                 let end = self.moving.unwrap();
-                let rate = norm(end.rate.0);
-                let n = end.rate.0.map(|x| x / rate);
+                let rate = norm(end.rate_inertial_rad_s.vector().0);
+                let n = end.rate_inertial_rad_s.vector().0.map(|x| x / rate);
                 let dt = t - 50.;
                 return Reference {
                     attitude: Quaternion(product(
                         turn(n, dt * (rate + a * dt / 2.)),
                         end.attitude.0,
                     )),
-                    rate: Vector3(n.map(|x| x * (rate + a * dt))),
-                    acceleration: Vector3(n.map(|x| x * a)),
+                    rate_inertial_rad_s: RadPerSec::new(Vector3(n.map(|x| x * (rate + a * dt)))),
+                    acceleration_inertial_rad_s2: RadPerSec2::new(Vector3(n.map(|x| x * a))),
                 };
             }
             _ => unreachable!(),
         };
         Reference {
             attitude: Quaternion(product(turn(axis, theta), self.hold)),
-            rate: Vector3(axis.map(|x| x * speed)),
-            acceleration: Vector3(axis.map(|x| x * accel)),
+            rate_inertial_rad_s: RadPerSec::new(Vector3(axis.map(|x| x * speed))),
+            acceleration_inertial_rad_s2: RadPerSec2::new(Vector3(axis.map(|x| x * accel))),
         }
     }
 }

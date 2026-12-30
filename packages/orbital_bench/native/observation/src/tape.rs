@@ -130,7 +130,7 @@ impl Tape {
                     1 => true,
                     _ => return Err(InvalidData.into()),
                 },
-                reference: control::Reference::from(floats::<10>(&mut r)?),
+                reference: control::decode_reference(floats::<10>(&mut r)?),
                 rotor: packet(&mut r)?,
                 drive: {
                     let impulse = floats(&mut r)?;
@@ -546,8 +546,8 @@ pub fn moving_row(bytes: &mut Vec<u8>, s: &moving::Sample) {
                 .attitude
                 .0
                 .into_iter()
-                .chain(r.rate.0)
-                .chain(r.acceleration.0)
+                .chain(r.rate_inertial_rad_s.vector().0)
+                .chain(r.acceleration_inertial_rad_s2.vector().0)
             {
                 bytes.extend(x.to_le_bytes())
             }

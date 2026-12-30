@@ -39,7 +39,7 @@ fn main() {
         let before = CALLS.load(Relaxed);
         for _ in 0..16 {
             for (i, row) in case.rows.iter().enumerate() {
-                let reference = row.reference.map(Reference::from);
+                let reference = row.reference.map(decode_reference);
                 let demand = match &reference {
                     Some(r) => Demand::Track(r),
                     None => Demand::OpenLoop(case.open.as_ref().unwrap()),
@@ -85,7 +85,7 @@ fn main() {
                     body_rate: Vector3([1e200, 1e200, 0.]),
                     ..row.estimate
                 };
-                let reference = Reference::from(r);
+                let reference = decode_reference(r);
                 let p = prepare(
                     &cfg,
                     black_box(&spin),

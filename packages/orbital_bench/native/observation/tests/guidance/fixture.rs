@@ -1,5 +1,6 @@
 use super::evaluator::*;
-use control::{Reference, ReferenceRow};
+use control::{ReferenceRow, decode_reference};
+use orbital_foundation_rotation::Reference;
 type Quaternion = [f64; 4];
 use tag::{Quality, Scenario, Source, TagV1};
 
@@ -22,7 +23,7 @@ pub struct Case {
 }
 
 fn reference(v: &[f64]) -> Reference {
-    ReferenceRow::try_from(v).unwrap().into()
+    decode_reference(ReferenceRow::try_from(v).unwrap())
 }
 fn row(time: Scenario, v: &[f64]) -> Row {
     let (input, output) = v.split_at(v.len() - 10);

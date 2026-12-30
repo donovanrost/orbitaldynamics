@@ -64,16 +64,36 @@ pub(super) fn challenges(model: Model, truth: &[Truth], c: Cell) {
                 );
                 if model.cache.is_baseline() {
                     assert_eq!(
-                        before.rate.0.map(f64::to_bits),
-                        after.rate.0.map(f64::to_bits)
+                        before.rate_inertial_rad_s.vector().0.map(f64::to_bits),
+                        after.rate_inertial_rad_s.vector().0.map(f64::to_bits)
                     );
                     assert_eq!(
-                        before.acceleration.0.map(f64::to_bits),
-                        after.acceleration.0.map(f64::to_bits)
+                        before
+                            .acceleration_inertial_rad_s2
+                            .vector()
+                            .0
+                            .map(f64::to_bits),
+                        after
+                            .acceleration_inertial_rad_s2
+                            .vector()
+                            .0
+                            .map(f64::to_bits)
                     );
                 }
-                assert!(difference(before.rate.0, after.rate.0) * MICRO <= 0.01);
-                assert!(difference(before.acceleration.0, after.acceleration.0) * MICRO <= 0.001);
+                assert!(
+                    difference(
+                        before.rate_inertial_rad_s.vector().0,
+                        after.rate_inertial_rad_s.vector().0
+                    ) * MICRO
+                        <= 0.01
+                );
+                assert!(
+                    difference(
+                        before.acceleration_inertial_rad_s2.vector().0,
+                        after.acceleration_inertial_rad_s2.vector().0
+                    ) * MICRO
+                        <= 0.001
+                );
             }
         }
         assert_eq!(refused, case != 3);

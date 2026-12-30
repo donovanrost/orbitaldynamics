@@ -168,7 +168,7 @@ fn crossings_and_service() {
     }
     for o in run(&p).options {
         let [rise, set] = o.station;
-        let q = o.second.transition.at_epoch(rise).unwrap().0;
+        let q = o.second.transition.at_epoch(rise).unwrap().attitude;
         let l = radio::Link::new(&p, &arc, sites[1], o.station, &o.second.transition);
         let short = rise + input(CASES[4].1)["grant_s"][0];
         for (end, bits) in [
@@ -181,9 +181,12 @@ fn crossings_and_service() {
             assert_eq!(service.supported_bits, bits);
             assert!(epochs.contains(&rise) && epochs.contains(&end));
             for t in epochs {
-                let (held, rate, _) = o.second.transition.at_epoch(t).unwrap();
-                assert_eq!(held, q);
-                assert_eq!(rate, orbital_attitude_slew::V::ZERO);
+                let sample = o.second.transition.at_epoch(t).unwrap();
+                assert_eq!(sample.attitude, q);
+                assert_eq!(
+                    sample.rate_inertial_deg_s.vector(),
+                    orbital_attitude_slew::V::ZERO
+                );
             }
             let n = ((end - rise) / 0.05).ceil() as usize;
             let dt = (end - rise) / n as f64;

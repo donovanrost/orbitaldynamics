@@ -159,7 +159,7 @@ pub(super) fn admission(t: &Tick, r: Reference, load: Load, evidence: Option<[u6
     let [x, y, z, u] = t.feedback.unwrap().value;
     let h = rotate(q.0, [x + 4. * w.0[0], y + 5. * w.0[1], z + u + 6. * w.0[2]]);
     let pose = angle(q.0, r.attitude.0);
-    let speed = difference(rotate(q.0, w.0), r.rate.0);
+    let speed = difference(rotate(q.0, w.0), r.rate_inertial_rad_s.vector().0);
     let measured = |x: f64| (x * 57_295_780.).floor() + 2.;
     let e = measured(2. * (pose / 2.).tan());
     let initial = measured(speed) + 12.;
@@ -168,7 +168,9 @@ pub(super) fn admission(t: &Tick, r: Reference, load: Load, evidence: Option<[u6
     let mut position = e + 50.;
     let l = 0.0005 + 10. * load.limit();
     let total = norm(h) + l;
-    let base = MICRO * norm(geometry::cross(r.rate.0, h)) + 110. * norm(h) + 0.0014 * MICRO * l;
+    let base = MICRO * norm(geometry::cross(r.rate_inertial_rad_s.vector().0, h))
+        + 110. * norm(h)
+        + 0.0014 * MICRO * l;
     let mut a = 0.;
     for _ in 0..10 {
         // Solve the implicit hold inequality by iteration.

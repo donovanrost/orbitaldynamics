@@ -16,7 +16,10 @@ Hardware timing and flight suitability remain unproven.
 
 See the [shared arithmetic decision](../../../docs/rust_math_conventions.md) for the raw and validated rotation boundaries.
 
-Rust callers import `Quaternion` and `Vector3` from `orbital_foundation_rotation`.
+Rust callers import `Reference`, `RadPerSec`, `RadPerSec2`, `Quaternion`
+and `Vector3` from `orbital_foundation_rotation`. Use `Transition::reference_at`
+for a planned slew or `orbital_attitude_control::decode_reference` for a row.
+The planner's `at_epoch` sample uses degrees and cannot enter `Demand::Track`.
 Construct estimates and references with raw quaternions. Preparation checks
 both before evaluation. Keep wheel momentum and torque in configuration order
 and packed reference rows as ten scalar words.

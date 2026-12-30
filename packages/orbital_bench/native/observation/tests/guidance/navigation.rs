@@ -4,7 +4,7 @@ use super::{
     evaluator::{Invalid, Orbit, nadir},
     oracle::{angle, difference, norm},
 };
-use control::Reference;
+use orbital_foundation_rotation::Reference;
 type V = [f64; 3];
 use nav::{Navigator, Scratch, State, Status, Unusable};
 use tag::{Gps, ScenarioEpoch};
@@ -121,8 +121,8 @@ impl Scores {
         let error = scale(
             [
                 norm(delta),
-                difference(row.rate.0, truth.rate),
-                difference(row.acceleration.0, truth.accel),
+                difference(row.rate_inertial_rad_s.vector().0, truth.rate),
+                difference(row.acceleration_inertial_rad_s2.vector().0, truth.accel),
             ],
             MICRO,
         );
@@ -266,8 +266,14 @@ fn trial(
                 scale(
                     [
                         angle(before.attitude.0, after.attitude.0),
-                        difference(before.rate.0, after.rate.0),
-                        difference(before.acceleration.0, after.acceleration.0),
+                        difference(
+                            before.rate_inertial_rad_s.vector().0,
+                            after.rate_inertial_rad_s.vector().0,
+                        ),
+                        difference(
+                            before.acceleration_inertial_rad_s2.vector().0,
+                            after.acceleration_inertial_rad_s2.vector().0,
+                        ),
                     ],
                     MICRO,
                 ),
@@ -328,8 +334,8 @@ fn check_models(truth: &[Truth], full: &[State]) {
             &mut common,
             [
                 norm(rotation(axes(row.attitude), x.rtn)),
-                difference(row.rate.0, x.rate),
-                difference(row.acceleration.0, x.accel),
+                difference(row.rate_inertial_rad_s.vector().0, x.rate),
+                difference(row.acceleration_inertial_rad_s2.vector().0, x.accel),
             ],
         );
     }

@@ -139,7 +139,11 @@ or change to the supported planner entry points follows from this decision.
   emits direct phases, evaluates fixed arcs and selects a bounded detour.
   Elixir keeps fan preparation, endpoint binding, layout policy, moving
   providers, torque vetoes, momentum integration and evidence assembly.
-  The tick is unchanged.
+  The [standalone caller](../../examples/attitude_slew_consumer/src/main.rs)
+  passes `Transition::reference_at` straight to the portable tracking tick.
+  Rotation owns the radian reference so control remains independent of host
+  planning. The tick still validates raw replay rows at consumption. Ground
+  guidance packing, distributed execution and checkpoint rules are unchanged.
 - [Attitude dynamics](../../packages/orbital_attitude/DYNAMICS.md) runs a
   whole propagation through a [dirty-CPU NIF](../../packages/orbital_attitude/native/dynamics/src/lib.rs).
   The [host simulator](../../crates/orbital_attitude_simulation/src/lib.rs)

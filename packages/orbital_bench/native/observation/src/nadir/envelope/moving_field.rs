@@ -183,8 +183,8 @@ fn same(a: Result<Reference, Refusal>, b: Result<Reference, Refusal>) {
     let bits = |r: Reference| {
         (
             r.attitude.0.map(f64::to_bits),
-            r.rate.0.map(f64::to_bits),
-            r.acceleration.0.map(f64::to_bits),
+            r.rate_inertial_rad_s.vector().0.map(f64::to_bits),
+            r.acceleration_inertial_rad_s2.vector().0.map(f64::to_bits),
         )
     };
     assert_eq!(a.map(bits), b.map(bits))
@@ -360,8 +360,14 @@ fn closed(
                         let row = row.unwrap();
                         let jumps = [
                             angle(row.attitude.0, r.attitude.0),
-                            difference(row.rate.0, r.rate.0),
-                            difference(row.acceleration.0, r.acceleration.0),
+                            difference(
+                                row.rate_inertial_rad_s.vector().0,
+                                r.rate_inertial_rad_s.vector().0,
+                            ),
+                            difference(
+                                row.acceleration_inertial_rad_s2.vector().0,
+                                r.acceleration_inertial_rad_s2.vector().0,
+                            ),
                         ]
                         .map(|v| v * MICRO);
                         for (m, d) in block.jumps.iter_mut().zip(jumps) {
@@ -393,8 +399,9 @@ fn closed(
                             ideal,
                         );
                         score.true_accel = score.true_accel.max(norm(ideal.accel) * MICRO);
-                        score.supplied_accel =
-                            score.supplied_accel.max(norm(r.acceleration.0) * MICRO);
+                        score.supplied_accel = score
+                            .supplied_accel
+                            .max(norm(r.acceleration_inertial_rad_s2.vector().0) * MICRO);
                         assert!(score.true_accel.max(score.supplied_accel) < 10.);
                         let flow = Flow {
                             cache: *n.perturbation(),

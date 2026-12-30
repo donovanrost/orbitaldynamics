@@ -1,5 +1,5 @@
 use super::*;
-use orbital_foundation_rotation::{Quaternion, Vector3};
+use orbital_foundation_rotation::{Quaternion, RadPerSec, RadPerSec2, Vector3};
 
 fn check<const N: usize>(
     wheels: [Wheel<'_>; N],
@@ -66,7 +66,7 @@ fn arithmetic_failures_preserve_the_entire_hold() {
             ..REST
         },
         Demand::Track(&Reference {
-            rate: Vector3([-m, 0., 0.]),
+            rate_inertial_rad_s: RadPerSec::new(Vector3([-m, 0., 0.])),
             ..REFERENCE
         }),
         [0.; 3],
@@ -120,7 +120,7 @@ fn arithmetic_failures_preserve_the_entire_hold() {
     skew[0].allocation = Vector3([1., -4. / 3., 0.]);
     skew[1].allocation = Vector3([0., 5. / 3., 0.]);
     let r = Reference {
-        acceleration: Vector3([0., m * 0.3, 0.]),
+        acceleration_inertial_rad_s2: RadPerSec2::new(Vector3([0., m * 0.3, 0.])),
         ..REFERENCE
     };
     check(skew, REST, Demand::Track(&r), [0.; 3], 1., Request(0));
@@ -269,8 +269,8 @@ fn half_turn_and_moving_reference() {
     };
     let r = Reference {
         attitude: estimate.attitude,
-        rate: Vector3([0., -1., 0.]),
-        acceleration: Vector3([0., 0., -2.]),
+        rate_inertial_rad_s: RadPerSec::new(Vector3([0., -1., 0.])),
+        acceleration_inertial_rad_s2: RadPerSec2::new(Vector3([0., 0., -2.])),
     };
     prepare(
         &cfg,
@@ -360,7 +360,7 @@ fn tetrahedral_minimum_norm_and_reaction() {
     let cfg = Config::new(spec(&wheels), LIMIT).unwrap();
     let mut out = Storage::<4>::seeded();
     let r = Reference {
-        acceleration: Vector3([0.01, 0.02, -0.03]),
+        acceleration_inertial_rad_s2: RadPerSec2::new(Vector3([0.01, 0.02, -0.03])),
         ..REFERENCE
     };
     prepare(&cfg, &REST, Demand::Track(&r), &[0.; 4], FULL, out.held())

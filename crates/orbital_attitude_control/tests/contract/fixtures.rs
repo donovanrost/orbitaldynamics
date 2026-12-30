@@ -8,7 +8,7 @@ fn tracking_half_turn() {
     // tie.json, positive Z half-turn, three rated holds and a terminal row.
     let wheels = [X, Y, Z].map(wheel);
     let cfg = Config::new(spec(&wheels), LIMIT).unwrap();
-    let reference = Reference::from([0., 0., 0., 1., 0., 0., 0., 0., 0., 0.]);
+    let reference = decode_reference([0., 0., 0., 1., 0., 0., 0., 0., 0., 0.]);
     let mut out = Storage::<3>::seeded();
     let mut total = (0, 0.);
     let mut elapsed_s = 0.;

@@ -1075,6 +1075,9 @@ specifies units, mount, roll and unsupported inputs. The primary direction
 and projected secondary follow the [two-vector frame convention](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/IDL/req/frames.html#Two-Vector%20Frames).
 The phase emitter retains separate scalar sine and cosine, repeated
 normalization, exact half-turn sign and the ground clock's operation order.
+For planning use `Transition::at_epoch` and its named degree sample. For
+tracking pass `Transition::reference_at` directly to `Demand::Track`. The
+slew crate depends on control only in tests. Both use portable rotation.
 Static checks evaluate the endpoints and both stationary angles of
 A + B cos θ + C sin θ. Direct arcs admit zero margin. Candidates require
 at least 1e-8 degrees. A violation within 1e-10 degrees is unresolved.

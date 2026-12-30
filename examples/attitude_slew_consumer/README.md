@@ -3,6 +3,7 @@
 Run `tools/check_rust_consumers` from the repository root. Repeat with
 `--git` after committing to pin the checkout. In a separate Cargo project
 use `orbital_attitude_slew = { path = "/path/to/repo/crates/orbital_attitude_slew" }`
+and `orbital_attitude_control = { path = "/path/to/repo/crates/orbital_attitude_control" }`
 under dependencies and copy [main.rs](src/main.rs). The library re-exports
 the vector and quaternion types. It requires a host linker and Rust 1.91.
 
@@ -43,4 +44,9 @@ orbit and link inputs belong to the surrounding application.
    seconds and a body vector. It uses the phase to the right at boundaries.
    Plans describe kinematic feasibility only. The bounded search can miss
    feasible routes. Moving cones, torque vetoes, disturbance integration,
-   tracking laws, saved motion and parking remain ground responsibilities.
+   saved motion and parking remain ground responsibilities.
+5. For the direct plan, sample inside acceleration with `reference_at`.
+   Pass the result to `Demand::Track` with a fixed estimate at departure.
+   Both derivatives are spatial, in rad/s and rad/s². Use `at_epoch` for a
+   checked attitude and derivatives in degrees instead. A single command
+   does not establish closed-loop feasibility.

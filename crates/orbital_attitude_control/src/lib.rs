@@ -4,7 +4,7 @@
 //!
 //! Active Hamilton [w, x, y, z] maps body to inertial. Body rate is
 //! body-relative-to-inertial in body axes (rad/s). Reference derivatives
-//! are spatial in inertial axes (rad/s and rad/s²). Callers convert degrees,
+//! are spatial in inertial axes (rad/s and rad/s²). Use the planner’s radian reference,
 //! align frames and use seconds on one continuous scale without leap crossings.
 //! All wheel slices follow configuration order. Feedback is axial momentum
 //! (N m s), advanced by the simulator or supplied by sensors. Positive rotor
@@ -22,7 +22,9 @@ mod evaluate;
 pub use config::*;
 pub use evaluate::Staged;
 
-use orbital_foundation_rotation::{Quaternion, UnitQuaternion, Vector3};
+use orbital_foundation_rotation::{
+    Quaternion, RadPerSec, RadPerSec2, Reference, UnitQuaternion, Vector3,
+};
 pub const REFERENCE_WIDTH: usize = 10;
 pub type ReferenceRow = [f64; REFERENCE_WIDTH];
 
@@ -32,20 +34,13 @@ pub struct Estimate {
     pub body_rate: Vector3,
 }
 
-#[derive(Clone, Copy, Debug)]
-pub struct Reference {
-    pub attitude: Quaternion,
-    pub rate: Vector3,
-    pub acceleration: Vector3,
-}
-
-impl From<ReferenceRow> for Reference {
-    fn from([w, x, y, z, u, v, r, a, b, c]: ReferenceRow) -> Self {
-        Self {
-            attitude: Quaternion([w, x, y, z]),
-            rate: Vector3([u, v, r]),
-            acceleration: Vector3([a, b, c]),
-        }
+/// Decode scalar-first attitude, inertial rate (rad/s) and acceleration
+/// (rad/s²) without normalizing or validating. [prepare] checks them in order.
+pub fn decode_reference([w, x, y, z, u, v, r, a, b, c]: ReferenceRow) -> Reference {
+    Reference {
+        attitude: Quaternion([w, x, y, z]),
+        rate_inertial_rad_s: RadPerSec::new(Vector3([u, v, r])),
+        acceleration_inertial_rad_s2: RadPerSec2::new(Vector3([a, b, c])),
     }
 }
 
@@ -247,10 +242,22 @@ pub fn prepare<'a>(
             if !valid_attitude(&r.attitude) {
                 return Err(E::ReferenceAttitude);
             }
-            if !r.rate.0.into_iter().all(f64::is_finite) {
+            if !r
+                .rate_inertial_rad_s
+                .vector()
+                .0
+                .into_iter()
+                .all(f64::is_finite)
+            {
                 return Err(E::ReferenceRate);
             }
-            if !r.acceleration.0.into_iter().all(f64::is_finite) {
+            if !r
+                .acceleration_inertial_rad_s2
+                .vector()
+                .0
+                .into_iter()
+                .all(f64::is_finite)
+            {
                 return Err(E::ReferenceAcceleration);
             }
         }

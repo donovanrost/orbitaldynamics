@@ -1,6 +1,6 @@
 use super::policy::*;
 use orbital_attitude_control::*;
-use orbital_foundation_rotation::{Quaternion, Vector3};
+use orbital_foundation_rotation::{Quaternion, RadPerSec, RadPerSec2, Reference, Vector3};
 
 pub struct Reader<'a>(pub &'a [u64]);
 impl Reader<'_> {
@@ -42,8 +42,8 @@ impl Reader<'_> {
             reference: self.read(|r| {
                 Some(Reference {
                     attitude: Quaternion(r.vector()?),
-                    rate: Vector3(r.vector()?),
-                    acceleration: Vector3(r.vector()?),
+                    rate_inertial_rad_s: RadPerSec::new(Vector3(r.vector()?)),
+                    acceleration_inertial_rad_s2: RadPerSec2::new(Vector3(r.vector()?)),
                 })
             })?,
         })

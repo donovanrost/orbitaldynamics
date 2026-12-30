@@ -338,7 +338,7 @@ impl<S: nav::Sqrt + mekf::Sqrt> Candidate<S> {
             rotor: None,
             drive: None,
             missed: false,
-            reference: [1., 0., 0., 0., 0., 0., 0., 0., 0., 0.].into(),
+            reference: control::decode_reference([1., 0., 0., 0., 0., 0., 0., 0., 0., 0.]),
         };
         let forecast = if frame.is_some() {
             self.forecast(&tick)

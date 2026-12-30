@@ -135,7 +135,7 @@ fn ground(m: &mut Meter, t: &mut Tape, case: &Case, id: u32) {
         }
         let reference;
         let demand = if case.open.is_empty() {
-            reference = Reference::from(t.vector::<10>());
+            reference = decode_reference(t.vector::<10>());
             Demand::Track(&reference)
         } else {
             Demand::OpenLoop(case.open)

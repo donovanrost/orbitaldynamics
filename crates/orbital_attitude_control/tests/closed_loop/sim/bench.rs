@@ -47,7 +47,7 @@ fn timing() {
     const COUNT: usize = 500_000;
     let policies = [Policy::Reuse, Policy::Body, Policy::Spatial];
     let mut delivered = Sensors::new(s.seed).deliver(s, &p, 0, base);
-    delivered.estimate.as_mut().unwrap().value.body_rate = r.rate;
+    delivered.estimate.as_mut().unwrap().value.body_rate = r.rate_inertial_rad_s.vector();
     compare::<2>("predict body / spatial", COUNT, |variant| {
         let e = delivered.estimate.unwrap().value;
         for _ in 0..COUNT {

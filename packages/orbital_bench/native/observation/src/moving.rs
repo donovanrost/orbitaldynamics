@@ -1,9 +1,7 @@
 //! A separate recorded experiment. Only the plan constructor selects a scenario.
 //! No simulator state, future receiver measurements or tracking overrides.
 use super::{END, IntegrationError, Observation, Output, SECOND, Tick, Tracking, guidance::*};
-use control::Reference;
-use orbital_foundation_rotation::Quaternion;
-use orbital_foundation_rotation::Vector3;
+use orbital_foundation_rotation::{Quaternion, RadPerSec, RadPerSec2, Reference, Vector3};
 type Q = [f64; 4];
 type V = [f64; 3];
 use tag::{Scenario, ScenarioEpoch};
@@ -215,12 +213,19 @@ impl<S: nav::Sqrt> Plan<S> {
             Case::Pose => {
                 end.attitude = Quaternion(product(rotation(axis, 0.02 * DEG), end.attitude.0))
             }
-            Case::Rate => end.rate.0[0] += 20. * MICRO,
+            Case::Rate => {
+                let mut rate = end.rate_inertial_rad_s.vector();
+                rate.0[0] += 20. * MICRO;
+                end.rate_inertial_rad_s = RadPerSec::new(rate);
+            }
             _ => {}
         }
-        let speed = norm::<S>(end.rate.0);
+        let speed = norm::<S>(end.rate_inertial_rad_s.vector().0);
         let ramp = product(
-            rotation(scale(end.rate.0, 1. / speed), -speed / 2.),
+            rotation(
+                scale(end.rate_inertial_rad_s.vector().0, 1. / speed),
+                -speed / 2.,
+            ),
             end.attitude.0,
         );
         let pose = |deg: f64| product(rotation(axis, (deg - 30.) * DEG), ramp);
@@ -230,8 +235,8 @@ impl<S: nav::Sqrt> Plan<S> {
             end,
             initial: Reference {
                 attitude: Quaternion(attitude),
-                rate: Vector3(rate),
-                acceleration: Vector3(acceleration),
+                rate_inertial_rad_s: RadPerSec::new(Vector3(rate)),
+                acceleration_inertial_rad_s2: RadPerSec2::new(Vector3(acceleration)),
             },
         };
         let zero = [0.; 3];
@@ -241,7 +246,7 @@ impl<S: nav::Sqrt> Plan<S> {
             phase(10., 30., pose(5.), w, zero),
             phase(30., 40., pose(25.), w, scale(w, -0.1)),
             phase(40., 59., ramp, zero, zero),
-            phase(59., 60., ramp, zero, end.rate.0),
+            phase(59., 60., ramp, zero, end.rate_inertial_rad_s.vector().0),
         ];
         if commands
             .iter()
@@ -336,13 +341,17 @@ impl<S: nav::Sqrt> Plan<S> {
         if t == self.acquisition {
             let left = self.table.phase(4, 60.).ok_or(Refusal::Join)?;
             if distance::<S>(left.attitude.0, row.attitude.0) > 0.01 * DEG
-                || norm::<S>(sub(left.rate.0, row.rate.0)) > 5. * MICRO
+                || norm::<S>(sub(
+                    left.rate_inertial_rad_s.vector().0,
+                    row.rate_inertial_rad_s.vector().0,
+                )) > 5. * MICRO
             {
                 return Err(Refusal::Join);
             }
         }
         if t >= self.acquisition
-            && (norm::<S>(row.rate.0) > 0.0014 || norm::<S>(row.acceleration.0) > 10. * MICRO)
+            && (norm::<S>(row.rate_inertial_rad_s.vector().0) > 0.0014
+                || norm::<S>(row.acceleration_inertial_rad_s2.vector().0) > 10. * MICRO)
         {
             return Err(Refusal::Limit);
         }
@@ -587,12 +596,12 @@ fn envelope<S: nav::Sqrt>(t: &Tick, load: Option<u16>) -> Option<[u64; 3]> {
     let [x, y, z, u] = f.value;
 
     let e = upper(distance::<S>(q.0, r.attitude.0))?;
-    let relative = sub(w.0, rotate(inverse(q.0), r.rate.0));
+    let relative = sub(w.0, rotate(inverse(q.0), r.rate_inertial_rad_s.vector().0));
     // W includes one µdeg per second for the numerical attitude reset.
     let speed = upper(norm::<S>(relative))?.checked_add(12)?;
     if let Some(cap) = load {
         let h = rotate(q.0, [4. * w.0[0] + x, 5. * w.0[1] + y, 6. * w.0[2] + z + u]);
-        return disturbed::<S>(e, speed, h, r.rate.0, cap);
+        return disturbed::<S>(e, speed, h, r.rate_inertial_rad_s.vector().0, cap);
     }
     if norm::<S>(add(scale(w.0, 5.), [x, y, z + u])) > 1.99999e-6 {
         return None;
@@ -697,8 +706,8 @@ mod tests {
             missed: false,
             reference: Reference {
                 attitude: Quaternion(ID),
-                rate: Vector3([0.001, 0., 0.]),
-                acceleration: Vector3([0., 1e-8, 0.]),
+                rate_inertial_rad_s: RadPerSec::new(Vector3([0.001, 0., 0.])),
+                acceleration_inertial_rad_s2: RadPerSec2::new(Vector3([0., 1e-8, 0.])),
             },
         };
         let good = envelope::<Host>(&t, None).unwrap();
@@ -712,15 +721,18 @@ mod tests {
         let mut fast = t;
         fast.estimate.body_rate.0[0] = 0.002_f64.next_up();
         fast.feedback.as_mut().unwrap().value[0] = -5. * fast.estimate.body_rate.0[0];
-        fast.reference.rate = fast.estimate.body_rate;
+        fast.reference.rate_inertial_rad_s = RadPerSec::new(fast.estimate.body_rate);
         assert!(envelope::<Host>(&fast, None).is_none());
 
         // Adjacent initial W values straddle the continuation guard on
         // the tenth hold (114587 and 114595 including the reference).
         let mut edge = t;
-        edge.reference.rate.0[0] = 0.001 - 5916. * MICRO;
+        let mut rate = edge.reference.rate_inertial_rad_s.vector();
+        rate.0[0] = 0.001 - 5916. * MICRO;
+        edge.reference.rate_inertial_rad_s = RadPerSec::new(rate);
         assert_eq!(envelope::<Host>(&edge, None).unwrap()[1], 5930);
-        edge.reference.rate.0[0] -= MICRO;
+        rate.0[0] -= MICRO;
+        edge.reference.rate_inertial_rad_s = RadPerSec::new(rate);
         assert!(envelope::<Host>(&edge, None).is_none());
         // Finite near-half-turn ratio overflows the integer conversion.
         edge = t;
@@ -735,7 +747,11 @@ mod tests {
             |t: &mut Tick| t.estimate.attitude.0[0] = f64::NAN,
             |t: &mut Tick| t.attitude.sample = Scenario(0),
             |t: &mut Tick| t.attitude.quality = Quality::Invalid,
-            |t: &mut Tick| t.reference.rate.0[0] *= -1.,
+            |t: &mut Tick| {
+                let mut rate = t.reference.rate_inertial_rad_s.vector();
+                rate.0[0] *= -1.;
+                t.reference.rate_inertial_rad_s = RadPerSec::new(rate);
+            },
         ] {
             t = saved;
             change(&mut t);

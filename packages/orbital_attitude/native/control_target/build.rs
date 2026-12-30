@@ -68,7 +68,7 @@ fn main() {
         .unwrap();
         for (i, r) in case.rows.iter().enumerate() {
             let interval = case.interval(i);
-            let reference = r.reference.map(Reference::from);
+            let reference = r.reference.map(decode_reference);
             let demand = match &reference {
                 Some(r) => Demand::Track(r),
                 None => Demand::OpenLoop(case.open.as_ref().unwrap()),

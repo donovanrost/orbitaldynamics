@@ -1,4 +1,4 @@
-use orbital_foundation_rotation::Vector3;
+use orbital_foundation_rotation::{Reference, Vector3};
 mod support;
 use orbital_attitude_control::*;
 use support::*;
@@ -67,7 +67,7 @@ fn replay(name: &str) -> usize {
     for (i, row) in case.rows.iter().enumerate() {
         let at = format!("{name} sample {i}");
         let interval = case.interval(i);
-        let reference = row.reference.map(Reference::from);
+        let reference = row.reference.map(decode_reference);
         let demand = match &reference {
             Some(r) => Demand::Track(r),
             None => Demand::OpenLoop(case.open.as_ref().unwrap()),
@@ -258,7 +258,7 @@ fn recorded_cost() {
             let start = Instant::now();
             for _ in 0..repeats {
                 for (i, row) in black_box(&case.rows).iter().enumerate() {
-                    let r = row.reference.map(Reference::from);
+                    let r = row.reference.map(decode_reference);
                     let demand = match &r {
                         Some(r) => Demand::Track(r),
                         None => Demand::OpenLoop(case.open.as_ref().unwrap()),

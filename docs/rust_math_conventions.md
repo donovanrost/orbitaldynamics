@@ -56,6 +56,12 @@ at boundaries. Transparency of a field gives no wire guarantee for its parent.
 | `#[repr(transparent)] pub struct Quaternion(pub [f64; 4])` | Component access, product(rhs) → Quaternion, conjugate, leading_negative() → bool, normalize_with(sqrt) → (Quaternion, f64) |
 | `#[repr(transparent)] pub struct UnitQuaternion(Quaternion)` | Private field, checked(Quaternion) → Option<Self>, conjugate → Self, rotate(Vector3) → Vector3, quaternion() → Quaternion by value |
 
+The rotation library also owns `Reference` and the transparent `RadPerSec`
+and `RadPerSec2` vectors. Slew owns `DegPerSec` and `DegPerSec2`. Explicit
+constructors separate units and derivative order without changing arithmetic.
+Only `Transition::reference_at` converts a planned sample for control. It
+multiplies each spatial component by π/180 after the checked degree lookup.
+
 - `u.rotation_term(w, v)` computes the polynomial `(c*w + u×c)*2` above.
   It has no unit assumption. Only the checked type has a public rotation
   method. Control adds the term to v using the immutable estimate already

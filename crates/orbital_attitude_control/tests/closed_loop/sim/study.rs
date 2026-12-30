@@ -1,7 +1,7 @@
 //! Paired outage study. Only the scorer sees the trajectory.
 use super::{stats::*, *};
 use crate::replay;
-use orbital_foundation_rotation::{Quaternion, Vector3};
+use orbital_foundation_rotation::{Quaternion, RadPerSec, Vector3};
 use Policy::{Body, Reuse, Spatial};
 
 const POLICIES: [Policy; 3] = [Reuse, Body, Spatial];
@@ -20,10 +20,10 @@ fn prediction_bounds() {
                     body_rate: Vector3([0., 2. * angle, 0.]),
                 };
                 let mut r = Motion::Constant(0.).at(0);
-                r.rate = e.body_rate;
+                r.rate_inertial_rad_s = RadPerSec::new(e.body_rate);
                 let delta = rotation(Vector3([0., 1., 0.]), angle);
                 let expected = if policy == Body {
-                    r.rate = Vector3::ZERO;
+                    r.rate_inertial_rad_s = RadPerSec::ZERO;
                     product(e.attitude, delta)
                 } else {
                     e.body_rate = Vector3::ZERO;
@@ -144,7 +144,7 @@ fn measure(s: Scenario, score: &Score, rows: &[Row]) -> Metrics {
         .0;
         [i, j, k]
     };
-    let [i, j, k] = body(s.motion.at(first as u64 * T).rate);
+    let [i, j, k] = body(s.motion.at(first as u64 * T).rate_inertial_rad_s.vector());
     let delta = [w.0[0] - i, w.0[1] - j, w.0[2] - k];
     let coast = (first < end).then(|| {
         let resume = end + 1 - SETTLED;

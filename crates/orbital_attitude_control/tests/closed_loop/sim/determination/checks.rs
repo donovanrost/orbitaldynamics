@@ -168,7 +168,11 @@ fn midpoint_kinematics() {
                 }
                 1 => {
                     truth = Motion::Harmonic.at(k * T).attitude;
-                    Motion::Harmonic.at(k * T - T / 2).rate.0
+                    Motion::Harmonic
+                        .at(k * T - T / 2)
+                        .rate_inertial_rad_s
+                        .vector()
+                        .0
                 }
                 _ => {
                     let axis = if k <= 150 { [1., 0., 0.] } else { [0., 1., 0.] };

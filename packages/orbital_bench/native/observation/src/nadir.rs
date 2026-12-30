@@ -1,8 +1,6 @@
 //! Offline synthesis. The flight-style walk never sees the Taylor arc or plant.
 use super::*;
-use control::Reference;
-use orbital_foundation_rotation::Quaternion;
-use orbital_foundation_rotation::Vector3;
+use orbital_foundation_rotation::{Quaternion, Reference, Vector3};
 type V = [f64; 3];
 use moving::{Case, Refusal, Walk};
 #[path = "axes_oracle.rs"]
@@ -144,8 +142,8 @@ const LIMITS: V = [5000., 1., 0.1];
 fn errors(row: Reference, ideal: &Truth) -> V {
     [
         norm(rotation(axes(row.attitude), ideal.rtn)),
-        difference(row.rate.0, ideal.rate),
-        difference(row.acceleration.0, ideal.accel),
+        difference(row.rate_inertial_rad_s.vector().0, ideal.rate),
+        difference(row.acceleration_inertial_rad_s2.vector().0, ideal.accel),
     ]
     .map(|x| x * MICRO)
 }
@@ -258,12 +256,20 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
                         expected.attitude.0.map(f64::to_bits)
                     );
                     assert_eq!(
-                        actual.rate.0.map(f64::to_bits),
-                        expected.rate.0.map(f64::to_bits)
+                        actual.rate_inertial_rad_s.vector().0.map(f64::to_bits),
+                        expected.rate_inertial_rad_s.vector().0.map(f64::to_bits)
                     );
                     assert_eq!(
-                        actual.acceleration.0.map(f64::to_bits),
-                        expected.acceleration.0.map(f64::to_bits)
+                        actual
+                            .acceleration_inertial_rad_s2
+                            .vector()
+                            .0
+                            .map(f64::to_bits),
+                        expected
+                            .acceleration_inertial_rad_s2
+                            .vector()
+                            .0
+                            .map(f64::to_bits)
                     );
                 }
                 _ => (),
@@ -335,7 +341,9 @@ fn run(seed: u64, case: Case, score: &mut Score, dir: Option<&str>) {
                 }
                 if k >= acquire && nominal {
                     let ideal = Truth::new(truth(k));
-                    score.supplied_accel = score.supplied_accel.max(norm(r.acceleration.0) * MICRO);
+                    score.supplied_accel = score
+                        .supplied_accel
+                        .max(norm(r.acceleration_inertial_rad_s2.vector().0) * MICRO);
                     score.true_accel = score.true_accel.max(norm(ideal.accel) * MICRO);
                     assert!(score.supplied_accel.max(score.true_accel) < 10. && score.gyro < 1.);
                     for (side, row) in [Some(r), left].into_iter().enumerate() {
@@ -498,7 +506,10 @@ fn moving_input_faults() {
                     .reference(walk.navigator(), 360 * SECOND)
                     .unwrap();
                 t.estimate.attitude = r.attitude;
-                t.estimate.body_rate = Vector3(rotate(oracle::inverse(r.attitude.0), r.rate.0));
+                t.estimate.body_rate = Vector3(rotate(
+                    oracle::inverse(r.attitude.0),
+                    r.rate_inertial_rad_s.vector().0,
+                ));
                 let [a, b, c] = scale(t.estimate.body_rate.0, -5.);
                 t.feedback.as_mut().unwrap().value = [a, b, c / 2., c / 2.];
                 change(&mut t);

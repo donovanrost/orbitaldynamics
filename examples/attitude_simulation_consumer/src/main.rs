@@ -1,7 +1,6 @@
 //! Three arcs about principal axes. No ephemeris or sensor inputs are needed.
 use orbital_attitude_simulation::*;
-
-use orbital_foundation_rotation::{Quaternion, Vector3};
+use orbital_foundation_rotation::{Quaternion, RadPerSec, RadPerSec2, Reference, Vector3};
 
 fn main() -> Result<(), Error> {
     let axes = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]];
@@ -121,7 +120,7 @@ impl orbital_attitude_wheel_plant::Geometry for Array {
 
 fn check_hold(model: &Model, attitude: Quaternion, rate: Vector3) -> Result<(), Error> {
     use orbital_attitude_control::{
-        Capacity, Config, Demand, Estimate, Held, Interval, Reference, Spec, Staged, prepare,
+        Capacity, Config, Demand, Estimate, Held, Interval, Spec, Staged, prepare,
     };
     use orbital_attitude_wheel_plant::Plant;
     let cfg = Config::new(
@@ -146,8 +145,8 @@ fn check_hold(model: &Model, attitude: Quaternion, rate: Vector3) -> Result<(), 
     };
     let target = Reference {
         attitude,
-        rate: Vector3::ZERO,
-        acceleration: Vector3::ZERO,
+        rate_inertial_rad_s: RadPerSec::ZERO,
+        acceleration_inertial_rad_s2: RadPerSec2::ZERO,
     };
     let mut torques = [0.; 4];
     let mut command = Vector3::ZERO;

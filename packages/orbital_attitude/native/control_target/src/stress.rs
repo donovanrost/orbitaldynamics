@@ -1,6 +1,7 @@
 //! Fixed-storage stress and rejection checks. All models enter Config::new.
 use super::*;
 use core::{hint::black_box, mem::size_of};
+use orbital_foundation_rotation::{RadPerSec, RadPerSec2, Reference};
 
 const X: Vector3 = Vector3([1., 0., 0.]);
 const Y: Vector3 = Vector3([0., 1., 0.]);
@@ -11,8 +12,8 @@ const REST: Estimate = Estimate {
 };
 const TARGET: Reference = Reference {
     attitude: REST.attitude,
-    rate: Vector3::ZERO,
-    acceleration: Vector3([-20.; 3]),
+    rate_inertial_rad_s: RadPerSec::ZERO,
+    acceleration_inertial_rad_s2: RadPerSec2::new(Vector3([-20.; 3])),
 };
 const DT: Interval = Interval {
     elapsed_s: 0.1,
@@ -237,14 +238,14 @@ fn faults() {
         );
         invalid(
             Reference {
-                rate: Vector3(a),
+                rate_inertial_rad_s: RadPerSec::new(Vector3(a)),
                 ..TARGET
             },
             ReferenceRate,
         );
         invalid(
             Reference {
-                acceleration: Vector3(a),
+                acceleration_inertial_rad_s2: RadPerSec2::new(Vector3(a)),
                 ..TARGET
             },
             ReferenceAcceleration,
@@ -270,7 +271,7 @@ fn faults() {
             ..REST
         },
         super::Demand::Track(&Reference {
-            rate: Vector3([-max, 0., 0.]),
+            rate_inertial_rad_s: RadPerSec::new(Vector3([-max, 0., 0.])),
             ..TARGET
         }),
         zero,
@@ -306,7 +307,7 @@ fn faults() {
         &xyz,
         REST,
         super::Demand::Track(&Reference {
-            acceleration: Vector3([0., max * 0.3, 0.]),
+            acceleration_inertial_rad_s2: RadPerSec2::new(Vector3([0., max * 0.3, 0.])),
             ..TARGET
         }),
         zero,

@@ -1,4 +1,97 @@
 use super::*;
+use orbital_foundation_rotation::{RadPerSec, RadPerSec2, Reference};
+
+/// Spatial angular velocity in inertial axes (deg/s).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(transparent)]
+pub struct DegPerSec(V);
+
+impl DegPerSec {
+    pub const ZERO: Self = Self(V::ZERO);
+
+    pub const fn new(value: V) -> Self {
+        Self(value)
+    }
+
+    pub const fn vector(self) -> V {
+        self.0
+    }
+}
+
+/// Spatial angular acceleration in inertial axes (deg/s²).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[repr(transparent)]
+pub struct DegPerSec2(V);
+
+impl DegPerSec2 {
+    pub const ZERO: Self = Self(V::ZERO);
+
+    pub const fn new(value: V) -> Self {
+        Self(value)
+    }
+
+    pub const fn vector(self) -> V {
+        self.0
+    }
+}
+
+/// Checked body-to-inertial attitude and spatial derivatives in degrees.
+/// Use [Transition::reference_at] for a control reference in radians.
+///
+/// ```
+/// # use orbital_foundation_rotation::Reference;
+/// # fn check(mut r: Reference, d: orbital_attitude_slew::DegreeSample) {
+/// r.rate_inertial_rad_s = orbital_foundation_rotation::RadPerSec::ZERO;
+/// # }
+/// ```
+/// ```compile_fail
+/// # use orbital_foundation_rotation::Reference;
+/// # fn check(mut r: Reference, d: orbital_attitude_slew::DegreeSample) {
+/// r.rate_inertial_rad_s = d.rate_inertial_deg_s;
+/// # }
+/// ```
+/// ```
+/// # use orbital_foundation_rotation::Reference;
+/// # fn check(mut r: Reference, d: orbital_attitude_slew::DegreeSample) {
+/// r.acceleration_inertial_rad_s2 = orbital_foundation_rotation::RadPerSec2::ZERO;
+/// # }
+/// ```
+/// ```compile_fail
+/// # use orbital_foundation_rotation::Reference;
+/// # fn check(mut r: Reference, d: orbital_attitude_slew::DegreeSample) {
+/// r.acceleration_inertial_rad_s2 = d.acceleration_inertial_deg_s2;
+/// # }
+/// ```
+/// ```
+/// # use orbital_foundation_rotation::Reference;
+/// # fn check(mut r: Reference, d: orbital_attitude_slew::DegreeSample) {
+/// let _: Reference = r;
+/// # }
+/// ```
+/// ```compile_fail
+/// # use orbital_foundation_rotation::Reference;
+/// # fn check(mut r: Reference, d: orbital_attitude_slew::DegreeSample) {
+/// let _: Reference = d;
+/// # }
+/// ```
+/// ```
+/// # use orbital_foundation_rotation::Reference;
+/// # fn check(mut r: Reference, d: orbital_attitude_slew::DegreeSample) {
+/// let _ = orbital_attitude_control::Demand::Track(&r);
+/// # }
+/// ```
+/// ```compile_fail
+/// # use orbital_foundation_rotation::Reference;
+/// # fn check(mut r: Reference, d: orbital_attitude_slew::DegreeSample) {
+/// let _ = orbital_attitude_control::Demand::Track(&d);
+/// # }
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DegreeSample {
+    pub attitude: Q,
+    pub rate_inertial_deg_s: DegPerSec,
+    pub acceleration_inertial_deg_s2: DegPerSec2,
+}
 
 #[derive(Clone, Copy, Debug)]
 pub struct Endpoint {
@@ -54,7 +147,7 @@ pub struct Transition {
 impl Transition {
     /// Right-sided epoch lookup, clamped outside the command clock. Rates
     /// and acceleration are inertial, in degrees/s and degrees/s².
-    pub fn at_epoch(&self, t: f64) -> Result<(Q, V, V), Error> {
+    pub fn at_epoch(&self, t: f64) -> Result<DegreeSample, Error> {
         if !t.is_finite() {
             return Err(Error::Arithmetic);
         }
@@ -72,10 +165,28 @@ impl Transition {
             (t - self.origin_s - p.start_s).clamp(0., p.end_s - p.start_s)
         };
         let (q, w) = advance(normalized(p.q.quaternion()), p.rate, p.acceleration, dt)?;
-        Ok((q, w, p.acceleration))
+        Ok(DegreeSample {
+            attitude: q,
+            rate_inertial_deg_s: DegPerSec::new(w),
+            acceleration_inertial_deg_s2: DegPerSec2::new(p.acceleration),
+        })
     }
+
+    /// Sample once using [Self::at_epoch] and convert both inertial derivatives
+    /// to radians for tracking. Preserve the sampled quaternion's sign.
+    pub fn reference_at(&self, t: f64) -> Result<Reference, Error> {
+        let sample = self.at_epoch(t)?;
+        Ok(Reference {
+            attitude: sample.attitude.quaternion(),
+            rate_inertial_rad_s: RadPerSec::new(sample.rate_inertial_deg_s.vector().scale(RAD)),
+            acceleration_inertial_rad_s2: RadPerSec2::new(
+                sample.acceleration_inertial_deg_s2.vector().scale(RAD),
+            ),
+        })
+    }
+
     pub fn pointing_at(&self, t: f64, body_axis: V) -> Result<V, Error> {
-        Ok(rotate(self.at_epoch(t)?.0, unit(body_axis)?))
+        Ok(rotate(self.at_epoch(t)?.attitude, unit(body_axis)?))
     }
 }
 

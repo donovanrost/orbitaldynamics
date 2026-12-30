@@ -129,8 +129,20 @@ fn exclusions_and_timing() {
         ..a
     };
     let t = direct(&v, spin, b, Hold::BeforeSlew).unwrap();
-    assert_eq!(t.at_epoch(2.).unwrap().2, V::ZERO);
-    assert_eq!(t.at_epoch(0.).unwrap().2, Z.scale(-1.));
+    assert_eq!(
+        t.at_epoch(2.)
+            .unwrap()
+            .acceleration_inertial_deg_s2
+            .vector(),
+        V::ZERO
+    );
+    assert_eq!(
+        t.at_epoch(0.)
+            .unwrap()
+            .acceleration_inertial_deg_s2
+            .vector(),
+        Z.scale(-1.)
+    );
 }
 #[test]
 fn wheel_checks() {

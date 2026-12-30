@@ -217,7 +217,10 @@ A typed transform with source and destination parameters could reject a
 GCRF state passed to a TEME input or a reversed composition. Distinct
 position, velocity, body rate and spatial rate types could reject using
 a free-vector operation on a state or passing degrees/s as radians/s
-if units are also encoded. Today's `Vector3` permits those substitutions.
+if units are also encoded. A bare `Vector3` permits those substitutions.
+The [planned slew](../crates/orbital_attitude_slew/src/motion.rs) now uses
+distinct degree derivative types. Its `reference_at` returns the portable
+rotation reference with distinct radian types. Control retains raw validation.
 Even typed arguments cannot prove correct labels, grid ordering, epoch
 alignment, table currency or consistency of ω with M. Preserve runtime
 [Frame](../packages/orbital_foundation/lib/orbital/foundation/frame.ex)

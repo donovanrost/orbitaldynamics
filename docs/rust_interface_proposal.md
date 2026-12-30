@@ -10,31 +10,26 @@ its callers, without shims. The [foundation](rust_foundations.md),
 
 ## A slew reference that control can consume
 
-**Today**
-Slew's `motion.rs` tuple and control's `lib.rs` reference accept the same
-vector type for degrees and radians. This concrete mix-up warrants reopening the
-unit boundary.
+**Implemented.** [Slew](../crates/orbital_attitude_slew/src/motion.rs) returns
+a checked `DegreeSample` from `Transition::at_epoch`. Its `DegPerSec` and
+`DegPerSec2` vectors cannot enter control directly. Field names alone allowed
+the same vector to mean degrees or radians.
 
-**Proposed**
-Portable `orbital_foundation_rotation` owns `Reference { attitude:
-Quaternion, rate_inertial_rad_s: RadPerSec, acceleration_inertial_rad_s2: RadPerSec2
-}`. Use distinct transparent vector wrappers with private fields, explicit unit
-constructors and component access. Host `orbital_attitude_slew` returns
-`Transition::at_epoch(&self, epoch_s: f64) -> Result<DegreeSample, Error>` with
-checked `attitude: UnitQuaternion`, `rate_inertial_deg_s: DegPerSec` and
-`acceleration_inertial_deg_s2: DegPerSec2`. Its `reference_at(&self, epoch_s: f64)
--> Result<Reference, Error>` calls that lookup once, unwraps the checked attitude
-unchanged and multiplies by `RAD = PI / 180.0` once per derivative component,
-matching slew's constant, `f64::to_radians` and ground `inputs.ex` on the pinned
-build. Retain clamping, right-sided joins, active scalar-first Hamilton
-body-to-inertial rotation, spatial derivatives in inertial axes, double cover and
-existing half-turn choices.
+`Transition::reference_at` calls that lookup once, preserves the quaternion
+and multiplies each derivative component by π/180 once. It returns the
+[portable rotation](../crates/orbital_foundation_rotation/src/lib.rs) type
+`Reference` with raw `attitude`, `rate_inertial_rad_s: RadPerSec` and
+`acceleration_inertial_rad_s2: RadPerSec2`. All four transparent wrappers
+have private storage, an explicit `new` constructor and a `vector()` accessor.
+The command clock still clamps and selects the right side of joins. The
+active scalar-first Hamilton rotation maps body to inertial. Double cover,
+half-turn choices and spatial derivative axes stay unchanged.
 
-Estimate rates are body-relative-to-inertial in body axes (rad/s). Keep raw reference checking at tick
-preparation, including malformed replay. Control owns a free
-`decode_reference(ReferenceRow) -> Reference` for the ten radian-row scalars (q,
-rate, acceleration). An array alias cannot support a foreign `From` impl. Both
-crates already depend on rotation.
+[Control](../crates/orbital_attitude_control/src/lib.rs) decodes ten radian-row
+words with `decode_reference` and checks the raw attitude, rate and acceleration
+in order at preparation. Estimate rates remain in body axes. The
+[external example](../examples/attitude_slew_consumer/src/main.rs)
+passes a moving reference directly to a positive hold.
 
 ## Orbit query and coverage
 
@@ -352,7 +347,7 @@ Each proposed edge adds to the current set. All other workspace edges stay in pl
 | control | Portable · orbital_attitude | foundation_rotation, wheel_plant (dev only) | vehicle |
 | agility | Portable · orbital_attitude | foundation_rotation | vehicle |
 | envelope | Host · orbital_attitude | foundation_rotation, agility | vehicle |
-| slew | Host · orbital_attitude | foundation_rotation, agility, envelope | vehicle |
+| slew | Host · orbital_attitude | foundation_rotation, agility, envelope, control (dev only) | vehicle |
 | simulation | Host · orbital_attitude | foundation_rotation, control, trajectory | vehicle |
 
 Events reaches Astro directly and SGP4 reaches it through Orbit Data. Neither

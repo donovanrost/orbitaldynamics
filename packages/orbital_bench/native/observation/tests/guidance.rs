@@ -1,6 +1,5 @@
 //! Bounded host study only. See dev/guidance.md for the registered comparisons.
-use orbital_foundation_rotation::Quaternion;
-use orbital_foundation_rotation::Vector3;
+use orbital_foundation_rotation::{Quaternion, RadPerSec, RadPerSec2, Reference, Vector3};
 #[path = "guidance/evaluator.rs"]
 mod evaluator;
 #[path = "guidance/fixture.rs"]
@@ -9,7 +8,7 @@ mod fixture;
 mod oracle;
 #[path = "guidance/policy.rs"]
 mod policy;
-use control::{Reference, TickError};
+use control::TickError;
 use evaluator::*;
 use fixture::*;
 use oracle::*;
@@ -22,8 +21,14 @@ impl Errors {
     fn check(&mut self, r: Reference, expected: Reference, limits: [f64; 3], t: f64) {
         let errors = [
             angle(r.attitude.0, expected.attitude.0),
-            difference(r.rate.0, expected.rate.0),
-            difference(r.acceleration.0, expected.acceleration.0),
+            difference(
+                r.rate_inertial_rad_s.vector().0,
+                expected.rate_inertial_rad_s.vector().0,
+            ),
+            difference(
+                r.acceleration_inertial_rad_s2.vector().0,
+                expected.acceleration_inertial_rad_s2.vector().0,
+            ),
         ];
         for i in 0..3 {
             assert!(
@@ -39,8 +44,9 @@ impl Errors {
             g,
             [
                 1e-11,
-                1e-12 * n.max(norm(g.rate.0)),
-                1e-15f64.max(1e-12 * n * n + 1e-9 * norm(g.acceleration.0)),
+                1e-12 * n.max(norm(g.rate_inertial_rad_s.vector().0)),
+                1e-15f64
+                    .max(1e-12 * n * n + 1e-9 * norm(g.acceleration_inertial_rad_s2.vector().0)),
             ],
             t,
         )
@@ -49,7 +55,11 @@ impl Errors {
         self.check(
             r,
             s,
-            [1e-11, 1e-13, 1e-15 + 1e-12 * norm(s.acceleration.0)],
+            [
+                1e-11,
+                1e-13,
+                1e-15 + 1e-12 * norm(s.acceleration_inertial_rad_s2.vector().0),
+            ],
             t,
         )
     }
@@ -61,8 +71,8 @@ fn bits(sample: Sample) -> (Scenario, Segment, Result<[u64; 10], Invalid>) {
         sample.segment,
         sample.row.map(|r| {
             let [a, b, c, d] = r.attitude.0;
-            let [x, y, z] = r.rate.0;
-            let [u, v, w] = r.acceleration.0;
+            let [x, y, z] = r.rate_inertial_rad_s.vector().0;
+            let [u, v, w] = r.acceleration_inertial_rad_s2.vector().0;
             [a, b, c, d, x, y, z, u, v, w].map(f64::to_bits)
         }),
     )
@@ -108,16 +118,25 @@ fn ground_geometry_limits_and_replay() {
             assert_eq!(sample.segment, other.segment);
             let s = other.row.unwrap();
             assert!(angle(s.attitude.0, r.attitude.0) <= 1e-12);
-            assert_eq!(r.rate.0.map(f64::to_bits), s.rate.0.map(f64::to_bits));
             assert_eq!(
-                r.acceleration.0.map(f64::to_bits),
-                s.acceleration.0.map(f64::to_bits)
+                r.rate_inertial_rad_s.vector().0.map(f64::to_bits),
+                s.rate_inertial_rad_s.vector().0.map(f64::to_bits)
+            );
+            assert_eq!(
+                r.acceleration_inertial_rad_s2.vector().0.map(f64::to_bits),
+                s.acceleration_inertial_rad_s2.vector().0.map(f64::to_bits)
             );
             match sample.segment {
                 Segment::Hold => {
                     assert!(row.time.0 < from);
                     assert_eq!(r.attitude.0.map(f64::to_bits), h.hold.map(f64::to_bits));
-                    assert_eq!([r.rate.0, r.acceleration.0], [[0.; 3]; 2]);
+                    assert_eq!(
+                        [
+                            r.rate_inertial_rad_s.vector().0,
+                            r.acceleration_inertial_rad_s2.vector().0
+                        ],
+                        [[0.; 3]; 2]
+                    );
                 }
                 Segment::Motion(i) => {
                     let dt = (row.time.0 - from) as f64 / 1e9;
@@ -138,7 +157,7 @@ fn ground_geometry_limits_and_replay() {
                         [
                             1e-12,
                             1e-12 * n,
-                            1e-12 * n * n + 1e-9 * norm(k.acceleration.0),
+                            1e-12 * n * n + 1e-9 * norm(k.acceleration_inertial_rad_s2.vector().0),
                         ],
                         t,
                     );
@@ -150,16 +169,16 @@ fn ground_geometry_limits_and_replay() {
                         r,
                         Reference {
                             attitude: Quaternion([0., 0., 0., 1.]),
-                            rate: Vector3::ZERO,
-                            acceleration: Vector3::ZERO,
+                            rate_inertial_rad_s: RadPerSec::ZERO,
+                            acceleration_inertial_rad_s2: RadPerSec2::ZERO,
                         },
                         t,
                     );
                 }
                 Segment::Outside => panic!("missing sample {t}"),
             }
-            torque.observe(r.attitude.0, r.acceleration.0);
-            momentum.observe(r.attitude.0, r.rate.0);
+            torque.observe(r.attitude.0, r.acceleration_inertial_rad_s2.vector().0);
+            momentum.observe(r.attitude.0, r.rate_inertial_rad_s.vector().0);
             replay.push(bits(sample));
         }
         let mut indices: Vec<_> = (0..case.rows.len()).collect();
@@ -174,8 +193,8 @@ fn ground_geometry_limits_and_replay() {
         let mut jumps = vec![];
         let mut previous = Reference {
             attitude: Quaternion(h.hold),
-            rate: Vector3::ZERO,
-            acceleration: Vector3::ZERO,
+            rate_inertial_rad_s: RadPerSec::ZERO,
+            acceleration_inertial_rad_s2: RadPerSec2::ZERO,
         };
         for (i, cmd) in case.commands.iter().enumerate() {
             let left = table.phase(i, cmd.start).unwrap();
@@ -199,8 +218,18 @@ fn ground_geometry_limits_and_replay() {
         if let Some(stress) = &case.stress {
             let perturbed = run(stress).row.unwrap();
             ground.ground(perturbed, stress.ground, n, 60.);
-            assert!(difference(perturbed.rate.0, orbit(60.).rate.0) > 1e-5);
-            assert!(difference(perturbed.acceleration.0, orbit(60.).acceleration.0) > 1e-7);
+            assert!(
+                difference(
+                    perturbed.rate_inertial_rad_s.vector().0,
+                    orbit(60.).rate_inertial_rad_s.vector().0
+                ) > 1e-5
+            );
+            assert!(
+                difference(
+                    perturbed.acceleration_inertial_rad_s2.vector().0,
+                    orbit(60.).acceleration_inertial_rad_s2.vector().0
+                ) > 1e-7
+            );
         } else {
             assert!(angle(at_join.attitude.0, [0., 0., 0., 1.]) < 1e-12);
         }
@@ -212,8 +241,17 @@ fn ground_geometry_limits_and_replay() {
 }
 
 fn continuity(a: Reference, b: Reference) -> f64 {
-    assert!(angle(a.attitude.0, b.attitude.0) <= 1e-10 && difference(a.rate.0, b.rate.0) <= 1e-12);
-    difference(a.acceleration.0, b.acceleration.0)
+    assert!(
+        angle(a.attitude.0, b.attitude.0) <= 1e-10
+            && difference(
+                a.rate_inertial_rad_s.vector().0,
+                b.rate_inertial_rad_s.vector().0
+            ) <= 1e-12
+    );
+    difference(
+        a.acceleration_inertial_rad_s2.vector().0,
+        b.acceleration_inertial_rad_s2.vector().0,
+    )
 }
 
 #[test]
@@ -271,9 +309,17 @@ fn reject_bad_tables() {
             0 => v[1].start += 1e-6,
             1 => v.last_mut().unwrap().end += 2e-12,
             2 => v[1].initial.attitude = Quaternion([1., 0., 0., 0.]),
-            3 => v[2].initial.rate.0[0] = f64::NAN,
-            4 => v[3].initial.acceleration = Vector3([1e-4, 0., 0.]),
-            5 => v[1].initial.acceleration = Vector3([0.1, 0., 0.]),
+            3 => {
+                let mut rate = v[2].initial.rate_inertial_rad_s.vector();
+                rate.0[0] = f64::NAN;
+                v[2].initial.rate_inertial_rad_s = RadPerSec::new(rate);
+            }
+            4 => {
+                v[3].initial.acceleration_inertial_rad_s2 = RadPerSec2::new(Vector3([1e-4, 0., 0.]))
+            }
+            5 => {
+                v[1].initial.acceleration_inertial_rad_s2 = RadPerSec2::new(Vector3([0.1, 0., 0.]))
+            }
             _ => v[1].end = f64::INFINITY,
         }
         assert!(Table::load(h, &v).is_err());

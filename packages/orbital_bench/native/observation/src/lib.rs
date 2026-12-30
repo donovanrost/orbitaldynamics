@@ -4,7 +4,7 @@
 
 #[cfg(test)]
 use orbital_foundation_rotation::Quaternion;
-use orbital_foundation_rotation::Vector3;
+use orbital_foundation_rotation::{Reference, Vector3};
 pub mod candidate;
 pub mod crosscheck;
 pub mod guidance;
@@ -55,7 +55,7 @@ pub struct Tick {
     pub rotor: Option<Feedback>,
     pub drive: Option<Drive>,
     pub missed: bool,
-    pub reference: control::Reference,
+    pub reference: Reference,
 }
 
 #[derive(Default, Clone, Copy, Debug)]
@@ -285,7 +285,7 @@ impl<S: nav::Sqrt, N: source::Source<S>> Observation<S, N> {
         navigation: Navigation,
         request: Option<&mut shadow::Frame>,
         tracking: Tracking<'_>,
-        reference: Option<&control::Reference>,
+        reference: Option<&Reference>,
         indications: Indications,
     ) -> Result<Output, IntegrationError> {
         use IntegrationError::*;
@@ -493,7 +493,7 @@ mod tests {
             rotor: None,
             drive: None,
             missed: false,
-            reference: [1., 0., 0., 0., 0., 0., 0., 0., 0., 0.].into(),
+            reference: control::decode_reference([1., 0., 0., 0., 0., 0., 0., 0., 0., 0.]),
         };
         let plan = include_bytes!("../fixtures/plan.bin");
         let mut frame: shadow::Frame = plan[8 + shadow::SIZE..].try_into().unwrap();

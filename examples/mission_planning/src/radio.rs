@@ -69,8 +69,9 @@ impl<'a> Link<'a> {
     }
     pub fn geometry(&self, t: f64) -> Geometry {
         assert!((self.hold[0]..=self.hold[1]).contains(&t));
-        let (attitude, rate, _) = self.transition.at_epoch(t).unwrap();
-        assert_eq!(rate, V::ZERO);
+        let sample = self.transition.at_epoch(t).unwrap();
+        assert_eq!(sample.rate_inertial_deg_s.vector(), V::ZERO);
+        let attitude = sample.attitude;
         let l = self.arc.look(self.station, t).unwrap();
         let los = los(&l);
         let z = los.scale(-1.);

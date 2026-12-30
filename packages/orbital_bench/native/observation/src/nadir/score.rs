@@ -48,7 +48,7 @@ impl Score {
         let fine = flow.frame(start);
         let error = [
             norm(rotation(axes(end.attitude), fine.rtn)),
-            difference(end.rate.0, fine.rate),
+            difference(end.rate_inertial_rad_s.vector().0, fine.rate),
         ];
         for (peak, x) in self.reset.iter_mut().zip(error) {
             *peak = peak.max(x * MICRO);
