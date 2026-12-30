@@ -89,8 +89,20 @@ defmodule Mix.Tasks.Orbital.Mission.AttitudeTest do
       )
 
     assert Orbital.MissionAnalysis.ReportStream.read!(Path.join(output, name)) == expected
-    full = Orbital.MissionReference.Attitude.Reference.run!(mission, study, opts)
+
+    {full, stages} =
+      Orbital.MissionAnalysis.Budget.with_stage_times(fn ->
+        Orbital.MissionReference.Attitude.Reference.run!(mission, study, opts)
+      end)
+
+    assert Map.get(stages, "recorder_native", 0) > 0
     expected_budget = Orbital.MissionReference.Resource.DataBudget.build(study, full)
+    models = full["attitude_planning"]["resource_feasibility"]["assets"]["demo-1"]["models"]
+    recorder = Enum.find(models, &(&1["id"] == "recorder"))
+    level = Enum.min_by(recorder["levels"], & &1["sample_step_s"])
+    totals = expected_budget["spacecraft"]["demo-1"]["totals"]
+    assert_in_delta totals["backlog_bit"], level["final_state"]["stored_bit"], 1.0e-6
+    assert_in_delta totals["delivered_bit"], level["final_state"]["downlinked_bit"], 1.0e-6
     assert expected_budget == loader.(Path.join(output, "data_budget.json"))
   end
 

@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains nine portable libraries, fifteen host libraries and a bench
+contains nine portable libraries, sixteen host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -167,6 +167,11 @@ For [lumped energy](../examples/energy_consumer/src/main.rs), add
 `orbital_resources_energy = { git = "<repository URL>", rev = "<commit>" }`.
 Supply initial and maximum Wh and ordered signed Wh deltas to `trace`.
 
+For [mission recorder replay](#mission-recorder-timeline), add
+`orbital_mission_analysis_timeline = { git = "<repository URL>", rev = "<commit>" }`.
+The [example](../examples/timeline_consumer/src/main.rs) also uses
+`orbital_data_storage_ledger` at the same revision for independent FIFO attribution.
+
 For [recorder histories](../examples/data_storage_consumer/src/main.rs), add
 `orbital_data_storage_recorder = { git = "<repository URL>", rev = "<commit>" }`.
 Pass chronological constant-rate intervals and an output slice to `intervals`.
@@ -233,7 +238,7 @@ Erlang, Rustler, a registry cache or a remote push.
 
 ## Crate inventory
 
-The first twenty-four rows link to reusable library entry points under `crates/`.
+The first twenty-five rows link to reusable library entry points under `crates/`.
 All other directories are relative to `packages/orbital_<owner>/native/` except
 `dev/` paths, relative to the package. Local dependencies use short names.
 Rust versions are declared minima. A dash means none declared.
@@ -248,6 +253,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | resources | [orbital_resources_energy](../crates/orbital_resources_energy/src/lib.rs) | Portable | 1.91 | default | — |
 | data_storage | [orbital_data_storage_ledger](../crates/orbital_data_storage_ledger/src/lib.rs) | Host | 1.91 | default | data_storage_recorder |
 | data_storage | [orbital_data_storage_recorder](../crates/orbital_data_storage_recorder/src/lib.rs) | Portable | 1.91 | default | — |
+| mission_analysis | [orbital_mission_analysis_timeline](../crates/orbital_mission_analysis_timeline/src/lib.rs) | Host | 1.91 | default | data_storage_recorder |
 | estimation | [orbital_estimation_navigation](../crates/orbital_estimation_navigation/src/lib.rs) | Portable | 1.91 | default | foundation/estimate_tag |
 | attitude | [orbital_attitude_agility](../crates/orbital_attitude_agility/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
 | attitude | [orbital_attitude_wheel_plant](../crates/orbital_attitude_wheel_plant/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
@@ -290,6 +296,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | link | dev/wave_optics | Dev experiment | 1.91 | default (test opt-level 2) | — |
 | link | pass_capacity | Mix | 1.91 | default | link_pass |
 | link | optical | Mix | 1.91 | default | — |
+| mission_analysis | timeline | Mix | 1.91 | thin | mission_analysis_timeline |
 | mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif |
 | radiation | radiation | Mix | 1.86 | thin | — |
 | reflector | illumination | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif |
@@ -353,6 +360,7 @@ The station packing library and its [shared cases](../packages/orbital_contacts/
 select Cargo and Contacts through the capacity adapter. Adapter source edits
 select Contacts. Its separate network solver has no dependency on the library.
 
+A mission timeline edit or its [shared cases](../packages/orbital_mission_analysis/test/fixtures/timeline.txt) selects Cargo, mission analysis through its timeline binding and its dependents.
 A recorder edit or its shared flow table selects Cargo, the data storage adapter
 and downstream packages including mission analysis and resources.
 An SGP4 model edit selects Cargo and the owning Mix package through its
@@ -1133,6 +1141,116 @@ Clean/warm Mix builds changed from 14.43/0.60 to 19.35/0.66 seconds for
 Resources. A clean Campaign build changed from 49.39 to 54.90 seconds,
 with a 1.27 second warm rebuild after the switch. The original warm run
 overlapped the source change and recompiled Resources, so it is excluded.
+
+### Mission recorder timeline
+
+The [host library](../crates/orbital_mission_analysis_timeline/src/lib.rs) owns a
+dynamic history and uses the portable recorder for simultaneous admission.
+The [external example](../examples/timeline_consumer/src/main.rs) uses elapsed
+TAI seconds from J2000. Use the same epoch and scale for every component,
+including the original mission contact epochs. Split the common mesh at phase,
+load, illumination, heater, generation and allocated contact changes. Other
+components supply watts over each interval, signed Wh changes, energies in
+joules, temperatures in kelvin and fractional state of charge. The recorder
+takes only post-compression bits and net bit/s. It does not infer electrical
+load from traffic.
+
+1. Construct `Limits` with usable capacity, headroom reserve and independent
+   write/read limits. Supply `State { stored, ..State::default() }` in bits.
+   Individual rates and capacity are bounded by 10¹⁵, epochs by ±10¹² s.
+2. Pass contiguous `Span` values in time order, including explicit idle spans.
+   Generation adds mode and phase rates. Use `Some(0.)` for known zero and
+   `None` for unknown generation, transmitter cap or delivery. Supply sorted,
+   nonoverlapping `Contact` values with assigned rate times efficiency.
+   All intervals are half-open. An optional initial zero-duration observation
+   checks the mode and contact at its start without moving bits.
+3. Call `replay(limits, initial, &spans, &contacts)`. The linear sweep keeps
+   every input edge and splits at contact changes. Rows retain input and
+   contact indices. Unknown stops before the affected span, returning its
+   index, epoch and the prefix state. Invalid limits, state, contact, span or
+   arithmetic return an error without publishing a partial history.
+4. Inspect signed margins and actual volumes. A positive requirement reserves
+   the entire read port. The displaced offer counts as preempted and unused.
+   Ordinary unused service measures empty playback after rate caps. A negative
+   margin records a violation and the history continues. Within the first
+   failing row the earliest estimated crossing wins, with ties in read,
+   delivery, reserve, capacity, write order. Rate checks apply at the start.
+   The existing ground report retains the interval and midpoint evidence.
+   Resume at the next identical grid edge with the returned state and the
+   same contacts. Keep the prefix's first issue. Changing the grid may change
+   rounding and the first failing interval. Compare exact terms on the same
+   build and mesh. The nonlimiting subdivision test allows 10⁻¹² bit.
+
+**Hand check.** Start at 8 of 20 bits, write limit 6 and read limit 4 bit/s.
+The adjacent allocations [2.5, 5) and [5, 20) each offer 8 bit/s, with a
+4 bit/s transmitter cap. Generation at 4 bit/s until 2.5 s brings fill to 18.
+At 2 bit/s until 5 s, 5 arrive and 10 leave, leaving 13. Mandatory delivery
+at 4 bit/s takes over until 11 s. Generation continues at 2 until 9 s, so
+16 leave and 5 remain. Generation stops and the last 5 leave by 10.25 s.
+The 3-bit shortfall is distinct from 48 preempted bits. Empty ordinary
+playback continues to 20 s. Five seconds at 4 bit/s then fill the recorder.
+The FIFO example submits only the active service, using a synthetic offer
+for required playback. Initial 8 plus 43 written equals 20 stored plus 31
+served. The ledger separately attributes lots and delays.
+
+The [runner](../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/runner.ex)
+retains its mesh and consumes compact and full evidence in order. The
+[Mix-built binding](../packages/orbital_mission_analysis/native/timeline/src/lib.rs)
+accepts 8–128 prepared rows per ground batch and up to 512 contacts.
+Above 128 contacts the wrapper selects dirty CPU. Each returned row occupies
+184 bytes. Only pure numerical work runs ahead. Per-sample provider calls,
+budget charges, evidence and early stops stay in OTP. The initial sample,
+compact contact-free repeat optimization, short levels and tails, unknown
+or invalid modes, unavailable library and mismatched partitions use scalar
+steps. The idle certificate and acquisition policy remain external.
+The independent plan verifier is unchanged.
+
+Run `tools/test --jobs 1 --only-changed orbital_mission_analysis -- --include integration test/timeline_test.exs test/timeline_workers_test.exs`
+for the [frozen reports](../packages/orbital_mission_analysis/test/fixtures/timeline.json),
+seeded digests, provider failures, reverse-order loopback replay, retry and a
+worker without the binding. Run the mission reference attitude task tests for
+the saved FIFO budget. These checks do not measure physical network cost.
+Use `tools/check_rust_consumers` and `tools/check_rust_consumers --git` for
+the independent path and revision builds. For rollback, restore scalar
+reduction in the runner and redeploy matching builds to all workers.
+Keep checkpoint compatibility checks and rerun the frozen cases.
+
+With Rust 1.100.0 on arm64, 13 release trials of 1,000 histories of 4,096
+one-second spans took a median 36.47 ns per interval (36.23–36.95).
+Each history had one aligned contact and mandatory service every eighth
+span. A counting allocator recorded one allocation and 1,081,344 peak live
+bytes per replay above caller inputs. Inserting new edges can grow the vector.
+
+On arm64, OTP 29.0.5 and Elixir 1.20.4, an isolated 8,640-step scalar
+loop with required playback took 9.58 ms versus 42.2 ms for the sampled
+level. The trivial state callback and fixed orientation alone took 1.58 ms.
+These separate loops estimate the share available to optimize. The first
+batch implementation still validated every fixed-layout result as a custom
+callback and took 34.44 vs 34.02 ms for the compact day. The runner now
+uses the checked columns directly and retains callback validation for scalar
+and custom models.
+
+The following are 13 alternating warm pairs in fresh BEAM processes using
+the original and switched modules. Times include grid construction, provider
+calls, packing, decoding and report construction in `Runner.sampled/8`, before
+JSON projection. The day has 24 hourly phases, 24 assigned contacts, required
+delivery every fourth hour and a 10 s grid. Idle has a single contact-free
+hold. The tiny case repeats a 50 s level 300 times per trial.
+
+| Case | Median ms scalar → batch | Slowest ms | Median recorder stage ms | Sampled process peak bytes | Referenced binary bytes |
+| --- | --- | --- | --- | --- | --- |
+| Compact day | 33.816 → 28.693 | 38.739 → 32.143 | 32.747 → 27.596 | 201512 → 197824 | 0 → 283200 |
+| Full day | 43.551 → 39.243 | 45.567 → 39.988 | 40.203 → 35.861 | 11237832 → 13103520 | 0 → 336448 |
+| Idle, scalar | 7.314 → 7.082 | 7.580 → 7.401 | 6.125 → 5.885 | 43064 → 68552 | 0 → 0 |
+| Tiny, scalar | 0.0394 → 0.0387 | 0.0403 → 0.0402 | 0.0365 → 0.0356 | 68848 → 112088 | 0 → 0 |
+
+Process and off-heap binary peaks are medians of 1 ms samples. They can miss
+short allocations, include garbage awaiting collection and exclude Rust
+scratch space. Full evidence used more memory. Both day runs dispatched
+8,640 rows. The first cold compact batch took 245 ms versus 43 ms scalar,
+including first module and library load. Small timing differences on scalar
+paths are inconclusive. These local measurements do not establish fleet
+throughput or whole-worker memory limits.
 
 ### FIFO budgets
 

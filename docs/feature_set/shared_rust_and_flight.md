@@ -142,6 +142,13 @@ recorder formulas. OTP retains source validation, ordering conventions, policy
 and identity. [Compatibility and rollback](../rust.md#fifo-budgets) cover
 the signed 128-bit integer limit and runtime-dependent conversion.
 
+[Mission timeline replay](../rust.md#mission-recorder-timeline) gives standalone
+applications and the sampled ground runner the same host history of admitted
+bits, exclusive playback, signed margins and terminal inventory. OTP consumes
+speculative rows only after ordered provider and budget checks. The scalar
+path preserves unknown and invalid inputs, short runs and missing bindings.
+The independent plan checker and the optional platform ABI are unchanged.
+
 The [energy step](../../crates/orbital_resources_energy/src/lib.rs) applies signed Wh
 changes once per activity with caller storage. The ground trace batches these
 after policy checks and retains discarded energy as evidence. This adds no

@@ -124,14 +124,14 @@ applies bounded, simultaneous flows and atomic changes. Its
 checks an interval sequence, the same decimal MB sequence as the ground trace
 and a hand-traced FIFO with proportional loss and censored initial inventory.
 The [scalar implementation](../../packages/orbital_data_storage/lib/orbital/data_storage/recorder.ex)
-remains in use for mission callbacks and projection. Shared cases cover
+remains in use for scalar mission callbacks and projection. Shared cases cover
 sub-ULP overflow and [required delivery during a contact](../../packages/orbital_mission_analysis/test/orbital/mission_analysis/resource/data_storage_test.exs).
 
 | Current computation | Rust destination | Elixir/OTP boundary and checks |
 | --- | --- | --- |
 | [Mass](../../packages/orbital_components/lib/orbital/components/mass.ex) and [electrical load](../../packages/orbital_components/lib/orbital/components/electrical_load.ex) | Host computes equipment growth, dry mass margin and mode power. Portable models consume compiled values. | Resolve catalog revisions, evidence, fidelity and operating conditions. Preserve allowance order. |
 | [Recorder and ledger](../../packages/orbital_data_storage/lib/orbital/data_storage) | Portable handles balance, instantaneous changes and saturation splits. [Host Rust](../../crates/orbital_data_storage_ledger/src/lib.rs) replays whole fleets with checked signed 128-bit counts, FIFO attribution and bit-weighted latency. OTP supplies map order for replay identity. See [tests, costs and limits](../rust.md#fifo-budgets). | Validate asset inputs and render budgets. Distinguish write rejection from overflow and empty playback. |
-| [Timeline storage](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/data_storage.ex) | Still an Elixir callback per step. A future host batch can split half-open contacts and phases. Required delivery reserves the read port. | Prepare modes and contact declarations. Missing rates yield unknown with unchanged state. |
+| [Timeline storage](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/data_storage.ex) | [Mission host replay](../../crates/orbital_mission_analysis_timeline/src/lib.rs) splits ordered spans at contact changes and applies the portable recorder, exclusive reservations, losses and margins. [Standalone and worker checks](../rust.md#mission-recorder-timeline). | Runner retains grid preparation, provider calls, budgets and reports. Scalar initial, short, compact contact-free, unknown or invalid, mismatched mesh and missing binding paths stay with mission analysis. Data storage owns FIFO. Verification remains independent. |
 | [State trace](../../packages/orbital_resources/lib/orbital/resources/resource_state_trace.ex) and [projection](../../packages/orbital_resources/lib/orbital/resources/resource_projection.ex) | Portable Rust applies recorder and [battery](../../crates/orbital_resources_energy/src/lib.rs) deltas in separate whole-trace batches. Projection roll-forward remains in Elixir, including projection without a capacity. | Keep activity admission, ignored reasons, filter policy, approvals and lineage. Compare decimal MB to bits and preserve unclamped violations. |
 | [Battery](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/battery.ex) | The lumped trace uses declared Wh. Mission analysis separately models power, efficiencies and bus-side residuals. Host evaluates [ageing, circuit and bus](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/battery) models. | Bind generation providers and caches. Compare against [native battery replay](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/native_battery.ex) on supported paths. Preserve unknown bounds. |
 | [Generation](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/generation) | Host computes finite-Sun illumination, panel shadows, string curves and maximum power. | Retain provider selection and diagnostics. Reconcile [platform array kernels](../../packages/orbital_mission_analysis/native/platform/src/arrays.rs) with sampled drives and partial shading. |
@@ -264,14 +264,14 @@ and the campaign planner now share the host ordering algorithm. See
 ## Native bindings and experiments
 
 The [workspace](../../Cargo.toml) has nine portable libraries,
-fifteen host libraries and one bench harness. Of the 26 package-local native
-roots, 24 are bindings or binding helpers. The other two are the observation
+sixteen host libraries and one bench harness. Of the 27 package-local native
+roots, 25 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.
 
 | Present build path | What to do |
 | --- | --- |
-| Mix compilers for energy, ranking, campaign feasibility, recorder, earth orientation, dynamics, SGP4, access, crosslink, capacity, contention, network, optical, pass capacity, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
+| Mix compilers for energy, ranking, campaign feasibility, recorder, mission timeline, earth orientation, dynamics, SGP4, access, crosslink, capacity, contention, network, optical, pass capacity, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
 | Optional builds for gravity, J2 batch, MSIS, ocean loading, coverage, platform and illumination | Preserve explicit opt-in and current fallback behavior while extracting reusable kernels. Document whether the caller needs a build step. Do not turn optional backends into mandatory dependencies. |
 | [Trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/src/lib.rs) | Keep the lifetime-bound Rustler view out of the shared trajectory crate. Platform and illumination should pass a borrowed Rust source to host algorithms. |
 | Bench observation, variational right-hand side, wave optics and control target | Retain study drivers, test-specific assumptions, FFT dependencies and linker profiles in their own roots. Promote only a separately verified calculation with a real caller. |

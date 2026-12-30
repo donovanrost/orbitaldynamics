@@ -13,6 +13,13 @@ The generic, mission-independent mission-analysis engine: runner, assets, reques
 
 ## Native replay
 
+Mix builds the [recorder timeline](../../docs/rust.md#mission-recorder-timeline)
+binding separately with Rust 1.91 or later. Ship the same build and private
+library to workers. The sampled runner retains the scalar step for initial
+observations, small batches, compact contact-free replay, unknown or invalid
+inputs, incompatible grids and unavailable bindings. Contact rates are net
+bit/s after efficiency. Mandatory delivery owns the read port.
+
 Build `packages/orbital_mission_analysis/native/platform/build` from the
 repository root with Rust 1.91 or later. On each planning VM call
 `Orbital.MissionAnalysis.Native.load!/1` with the absolute path to
