@@ -1926,8 +1926,10 @@ defines the physical model and the numerical limits of interpolation.
    continued integration. First crossings use seconds from the declared
    epoch. Outside duration is cumulative. Equal margins keep the earlier
    method. Rust selects the first declared node on ties. Ground reports
-   retain map-key order. Counts include two accepted half steps per
-   successful doubled trial, with separate rejected trials.
+   retain map-key order (lexicographic binary node IDs for these small maps).
+   For matching tied reports select by ID among equal minima, preserving
+   declaration order for the numerical calculations. Counts include two
+   accepted half steps per successful doubled trial, with separate rejected trials.
 
 The [external example](../examples/thermal_network_consumer/README.md)
 checks the sampled convention and restart. The shared fixture compares
@@ -1942,7 +1944,8 @@ The ordinary runner replaces Elixir thermal computations on the
 [eligible subset](../packages/orbital_mission_analysis/docs/mission_planning/thermal_network.md#batch-replay).
 The optional platform separately reuses its extracted SDIRK, switch,
 surface and dense kernels. It still stops at new violations for scalar
-evidence. To roll back, revert the host member, both adapter changes,
+evidence. An invalid in-loop thermal solve also hands the row to the
+scalar integration fallback. To roll back, revert the host member, both adapter changes,
 runner hook, Mix compiler, workspace and consumer registrations and locks
 together. Rebuild and restart all workers on the matching revision.
 Report and checkpoint formats are unchanged.
@@ -1968,39 +1971,43 @@ interval. Each process first ran one warm-up.
 
 | Nodes / forcing / screen | Compact before → after | Ratio [low, high] | Detailed before → after | Ratio [low, high] | Rust / adapter (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 4 / linear / quiet | 64.39 → 22.12 | 2.91 [2.85, 2.95] | 62.02 → 22.78 | 2.72 [2.66, 2.75] | 6.02 / 4.18 |
-| 4 / linear / dense | 70.69 → 19.09 | 3.70 [3.66, 3.72] | 62.90 → 22.50 | 2.80 [2.68, 2.86] | 3.87 / 4.04 |
-| 4 / radiative / quiet | 64.58 → 19.12 | 3.38 [3.35, 3.40] | 62.95 → 21.50 | 2.93 [2.88, 2.98] | 3.05 / 4.04 |
-| 4 / radiative / dense | 71.12 → 19.24 | 3.70 [3.65, 3.74] | 66.42 → 22.96 | 2.89 [2.84, 2.95] | 2.97 / 4.18 |
-| 16 / linear / quiet | 541.72 → 78.50 | 6.90 [6.66, 7.00] | 428.08 → 92.37 | 4.63 [4.23, 4.74] | 14.14 / 17.76 |
-| 16 / linear / dense | 555.24 → 77.35 | 7.18 [7.12, 7.26] | 528.67 → 92.91 | 5.69 [5.61, 5.81] | 14.31 / 17.66 |
-| 16 / radiative / quiet | 555.32 → 81.26 | 6.83 [6.75, 6.88] | 431.89 → 95.06 | 4.54 [4.42, 4.66] | 17.61 / 21.15 |
-| 16 / radiative / dense | 568.42 → 80.81 | 7.03 [6.93, 7.09] | 440.09 → 94.21 | 4.67 [3.99, 4.82] | 17.84 / 21.28 |
-| 4 / heater | 70.58 → 24.18 | 2.92 [2.67, 3.04] | 64.61 → 27.25 | 2.37 [2.34, 2.42] | — / 4.01 |
+| 4 / linear / quiet | 64.39 → 20.22 | 3.18 [3.13, 3.30] | 62.02 → 23.32 | 2.66 [2.58, 2.68] | 3.71 / 3.97 |
+| 4 / linear / dense | 70.69 → 19.07 | 3.71 [3.67, 3.73] | 62.90 → 22.77 | 2.76 [2.67, 2.82] | 4.21 / 4.04 |
+| 4 / radiative / quiet | 64.58 → 19.39 | 3.33 [3.25, 3.39] | 62.95 → 22.39 | 2.81 [2.21, 2.91] | 3.29 / 4.00 |
+| 4 / radiative / dense | 71.12 → 19.54 | 3.64 [3.58, 3.71] | 66.42 → 23.11 | 2.87 [2.84, 2.90] | 2.86 / 4.12 |
+| 16 / linear / quiet | 541.72 → 78.96 | 6.86 [6.77, 6.89] | 428.08 → 92.91 | 4.61 [4.55, 4.67] | 13.92 / 17.56 |
+| 16 / linear / dense | 555.24 → 78.36 | 7.09 [7.04, 7.18] | 528.67 → 93.87 | 5.63 [5.55, 5.75] | 13.94 / 17.74 |
+| 16 / radiative / quiet | 555.32 → 82.00 | 6.77 [6.70, 6.80] | 431.89 → 97.64 | 4.42 [4.37, 4.56] | 17.25 / 20.76 |
+| 16 / radiative / dense | 568.42 → 82.48 | 6.89 [6.84, 6.96] | 440.09 → 95.59 | 4.60 [4.48, 4.76] | 17.44 / 21.02 |
+| 4 / heater | 70.58 → 23.56 | 3.00 [2.94, 3.02] | 64.61 → 27.30 | 2.37 [2.31, 2.41] | — / 3.83 |
 
 On this ARM64 host with Rust 1.100 and OTP 29 the ordinary path consumed
 all 1,440 rows through the new adapter in each case. All 27 matched report
 digests agreed, including the optional platform runs. For 16 nodes the
-adapter costs beyond the Rust loop were roughly 3.3–3.6 ms (16–21% of adapter
+adapter costs beyond the Rust loop were roughly 3.5–3.8 ms (17–21% of adapter
 time). The first standalone four-node trial was unusually variable
-(5.18–7.09 ms) and cannot isolate conversion cost. The adapter-only probe
+(2.97–6.55 ms) and cannot isolate conversion cost. The adapter-only probe
 feeds temperatures and latches between chunks. Whole-run comparisons also
 carry all prior limit evidence.
 
-The extracted platform still uses its linear factor cache. A second run
-of the original library on the same host gave 2.21–2.45 ms for four nodes
-and 12.64–16.81 ms for sixteen. Matched extracted cases took 2.28–2.68 and
-13.04–17.31 ms respectively. The additional validation and common solver
-cost up to 0.23 ms for four nodes and 0.58 ms for sixteen. No platform
-speedup is established. Compact screens omit rejected-heat integration
-and first-crossing storage. Callback and evidence work stays in OTP.
+The platform binds fixed coefficients and bands once per segment. It
+retains the linear factor cache and reuses the rates at identical Newton
+starting points. Compact screens omit rejected heat and first crossings.
+Two runs per library in original, extracted, extracted, original order
+gave ten warm samples per case. Across the eight unpaired cases the
+four-node medians were 2.19–2.59 ms originally and 2.10–2.40 ms after
+extraction. Sixteen-node medians were 13.02–17.03 and 12.51–16.78 ms.
+Matched ratios of extracted to original medians ranged from 0.929 to
+0.985. Most observed ranges overlap, so small differences are uncertain.
 
-Peak RSS across ordinary cases was 193.4 MB before and 175.4 MB after.
-Separate Rust and adapter processes peaked at 2.1 and 114.1 MB including
+Peak RSS across ordinary cases was 193.4 MB before and 172.3 MB after.
+Separate Rust and adapter processes peaked at 2.1 and 115.7 MB including
 their runtimes. The two 32 × 32 binary64 LU buffers use 16 KiB. The
 adapter returns at most 128 rows with 32 nodes, four bounds per node and
 16 switches. The detailed runner still retains its requested samples.
 Compact batches exchange higher transient heap use for lower solve time.
 These are single-host measurements. The integration test uses two local
-BEAM peers, reversed placement, deterministic report bytes and corrected
-retry after missing inputs. It provides no physical multi-host timing.
+BEAM peers with fleet worker counters, a lease bank on each peer, reversed
+placement, deterministic report bytes and corrected retry after missing
+inputs. It checks batch dispatch and settlement on both peers.
+It provides no physical multi-host timing.
