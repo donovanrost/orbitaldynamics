@@ -74,6 +74,7 @@ defmodule Orbital.Workspace.TestPlan do
   @timeline "crates/orbital_mission_analysis_timeline"
   @sgp4 "crates/orbital_sgp4_model"
   @gravity "crates/orbital_astro_gravity"
+  @numerical "crates/orbital_astro_numerical"
   @j2 "crates/orbital_j2"
   @trajectory "crates/orbital_trajectory"
   @orientation_wire "packages/orbital_astro/native/orientation_wire"
@@ -113,6 +114,8 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_astro/native/gravity_field", @gravity, nil},
     {@trajectory, @orientation, nil},
     {@trajectory, @j2, nil},
+    {@numerical, @j2, nil},
+    {@numerical, @trajectory, nil},
     {"packages/orbital_astro/native/earth_orientation", @orientation, nil},
     {"packages/orbital_astro/native/j2_batch", @j2, nil},
     {@trajectory_nif, @orientation_wire, nil},

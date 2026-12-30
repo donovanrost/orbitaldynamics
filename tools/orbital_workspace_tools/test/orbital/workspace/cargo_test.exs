@@ -577,6 +577,8 @@ defmodule Orbital.Workspace.CargoTest do
     assert direct.("crates/orbital_events_access/src/ground.rs") == [:cargo, :orbital_events]
     assert direct.("packages/orbital_events/native/access/src/lib.rs") == [:orbital_events]
 
+    assert direct.("crates/orbital_astro_numerical/src/solver.rs") == [:cargo, :orbital_astro]
+
     for name <- @astro_names do
       expected = [
         :cargo,

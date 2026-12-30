@@ -7,6 +7,14 @@ name = "orbital_astro_gravity"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_astro_numerical"
+version = "0.1.0"
+dependencies = [
+ "orbital_j2",
+ "orbital_trajectory",
+]
+
+[[package]]
 name = "orbital_attitude_agility"
 version = "0.1.0"
 dependencies = [

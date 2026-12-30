@@ -1,0 +1,10 @@
+[package]
+name = "orbital_astro_numerical"
+version = "0.1.0"
+rust-version = "1.91"
+edition = "2021"
+publish = false
+
+[dependencies]
+orbital_j2 = { path = "../orbital_j2" }
+orbital_trajectory = { path = "../orbital_trajectory" }

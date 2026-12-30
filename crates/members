@@ -10,6 +10,7 @@ portable orbital_resources 1.91 crates/orbital_resources_shadow_observation
 harness orbital_bench 1.91 packages/orbital_bench/native/observation
 host orbital_astro 1.86 crates/orbital_orientation
 host orbital_astro 1.91 crates/orbital_j2
+host orbital_astro 1.91 crates/orbital_astro_numerical
 host orbital_astro 1.91 crates/orbital_trajectory
 host orbital_astro 1.91 crates/orbital_astro_gravity
 host orbital_attitude 1.91 crates/orbital_attitude_envelope
