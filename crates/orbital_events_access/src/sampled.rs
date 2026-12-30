@@ -67,12 +67,13 @@ impl Arc<'_> {
             l.validate(100)?;
         }
         let elevations_deg = self
+            .anchors
             .rows
             .iter()
             .map(|a| site.elevation(self.fixed(a.epoch, a.position_km)?))
             .collect::<Result<Vec<_>>>()?;
         let mut runs = vec![];
-        let n = self.rows.len();
+        let n = self.anchors.rows.len();
         let edge = |i: usize| {
             self.edge(
                 site,
@@ -111,7 +112,7 @@ impl Arc<'_> {
         })
     }
     fn edge(&self, site: Site, mode: Refinement, i: usize, ga: f64, gb: f64) -> Result<Root> {
-        let (a, b) = (self.rows[i], self.rows[i + 1]);
+        let (a, b) = (self.anchors.rows[i], self.anchors.rows[i + 1]);
         let (start, end) = (a.epoch.project(), b.epoch.project());
         let h = end - start;
         let duration = gap(a.epoch, b.epoch).ok_or(Error::Resolution)?;

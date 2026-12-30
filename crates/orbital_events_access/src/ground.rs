@@ -66,7 +66,7 @@ pub struct Grid<'a> {
 }
 impl Arc<'_> {
     fn position(&self, t: f64) -> Result<V> {
-        let (e, r) = self.at(if t.abs() < 8. {
+        let (e, r) = self.anchors.at(if t.abs() < 8. {
             instant(t).ok_or(Error::Resolution)?.project()
         } else {
             t
@@ -74,8 +74,8 @@ impl Arc<'_> {
         self.fixed(e, r)
     }
     pub fn grid(&self, controls: Controls) -> Result<Grid<'_>> {
-        let start = self.rows[0].epoch.project();
-        let stop = self.rows.last().unwrap().epoch.project();
+        let start = self.anchors.rows[0].epoch.project();
+        let stop = self.anchors.rows.last().unwrap().epoch.project();
         let step = controls.step_s;
         controls.limits.validate(128)?;
         if !controls.value_tolerance_deg.is_finite() || controls.value_tolerance_deg < 0. {

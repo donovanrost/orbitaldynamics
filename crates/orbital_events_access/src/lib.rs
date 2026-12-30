@@ -157,13 +157,12 @@ fn hermite(a: Anchor, b: Anchor, h: f64, u: f64) -> V {
             + b.velocity_km_s[i] * w[3]
     })
 }
-pub struct Arc<'a> {
+pub struct Anchors<'a> {
     rows: &'a [Anchor],
     frame: Frame,
-    orientation: Orientation<'a>,
 }
-impl<'a> Arc<'a> {
-    pub fn new(rows: &'a [Anchor], frame: Frame, orientation: Orientation<'a>) -> Result<Self> {
+impl<'a> Anchors<'a> {
+    pub fn new(rows: &'a [Anchor], frame: Frame) -> Result<Self> {
         if !(2..=10000).contains(&rows.len())
             || rows.iter().any(|a| {
                 !valid_label(a.epoch)
@@ -179,9 +178,34 @@ impl<'a> Arc<'a> {
         {
             return Err(Error::InvalidInput);
         }
+        Ok(Self { rows, frame })
+    }
+    fn at(&self, t: f64) -> Result<(Instant, V)> {
+        let i = self.rows.partition_point(|a| a.epoch.project() <= t);
+        if i == 0 {
+            return Err(Error::InvalidInput);
+        }
+        let a = self.rows[i - 1];
+        if a.epoch.project() == t {
+            return Ok((a.epoch, a.position_km));
+        }
+        let b = *self.rows.get(i).ok_or(Error::InvalidInput)?;
+        let h = gap(a.epoch, b.epoch).ok_or(Error::Resolution)?;
+        Ok((
+            instant(t).ok_or(Error::Resolution)?,
+            hermite(a, b, h, (t - a.epoch.project()) / h),
+        ))
+    }
+}
+
+pub struct Arc<'a> {
+    anchors: Anchors<'a>,
+    orientation: Orientation<'a>,
+}
+impl<'a> Arc<'a> {
+    pub fn new(rows: &'a [Anchor], frame: Frame, orientation: Orientation<'a>) -> Result<Self> {
         Ok(Self {
-            rows,
-            frame,
+            anchors: Anchors::new(rows, frame)?,
             orientation,
         })
     }
@@ -218,39 +242,23 @@ impl<'a> Arc<'a> {
             } => table
                 .resolve(e, *scale, *fixed, leaps, *reject_predicted)
                 .and_then(|(tt, angle, p)| {
-                    table.factors(tt, angle, p, self.frame == Frame::Eme2000)
+                    table.factors(tt, angle, p, self.anchors.frame == Frame::Eme2000)
                 })
                 .ok_or(Error::OrientationUnavailable(t)),
         }
-    }
-    fn at(&self, t: f64) -> Result<(Instant, V)> {
-        let i = self.rows.partition_point(|a| a.epoch.project() <= t);
-        if i == 0 {
-            return Err(Error::InvalidInput);
-        }
-        let a = self.rows[i - 1];
-        if a.epoch.project() == t {
-            return Ok((a.epoch, a.position_km));
-        }
-        let b = *self.rows.get(i).ok_or(Error::InvalidInput)?;
-        let h = gap(a.epoch, b.epoch).ok_or(Error::Resolution)?;
-        Ok((
-            instant(t).ok_or(Error::Resolution)?,
-            hermite(a, b, h, (t - a.epoch.project()) / h),
-        ))
     }
     fn fixed(&self, e: Instant, r: V) -> Result<V> {
         let (q, w) = self.factors(e)?;
         Ok(rotate(w, rotate(q, r)))
     }
     pub fn look(&self, site: Site, t: f64) -> Result<Look> {
-        let (e, r) = self.at(t)?;
+        let (e, r) = self.anchors.at(t)?;
         let (q, w) = self.factors(e)?;
         let fixed = rotate(w, rotate(q, r));
         let origin = rotate(transpose(q), rotate(transpose(w), site.origin));
         let d = sub(fixed, site.origin);
         Ok(Look {
-            frame: self.frame,
+            frame: self.anchors.frame,
             model: self.model(),
             time_s: t,
             site_fixed_km: site.origin,
