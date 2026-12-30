@@ -21,9 +21,7 @@ inputs, incompatible grids and unavailable bindings. Contact rates are net
 bit/s after efficiency. Mandatory delivery owns the read port.
 
 Mix builds the [fixed-panel solar batch](../../docs/rust.md#solar-generation)
-for `Resource.Generation.SolarArray.evaluate_many/2` and certified phase
-transfers. It needs Rust 1.91 and a host linker. The following platform
-library remains optional and keeps its existing ABI.
+replay. See [eligibility and scalar fallback](docs/mission_planning/thermal_network.md#batch-replay).
 
 Build `packages/orbital_mission_analysis/native/platform/build` from the
 repository root with Rust 1.91 or later. On each planning VM call

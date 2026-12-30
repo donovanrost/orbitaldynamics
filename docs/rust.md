@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains nine portable libraries, seventeen host libraries and a bench
+contains nine portable libraries, eighteen host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -221,7 +221,7 @@ Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all nineteen
+using the Git CLI. Both modes check each locked offline tree and run all twenty
 examples. The [mission planning application](../examples/mission_planning/README.md)
 also runs its regression tests in both modes. It combines thirteen libraries
 to evaluate three collection opportunities and five input cases. The [contention example](../examples/contact_contention_consumer/src/main.rs)
@@ -273,6 +273,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | optimization | [orbital_optimization_ranking](../crates/orbital_optimization_ranking/src/lib.rs) | Host | 1.91 | default | — |
 | campaign | [orbital_campaign_feasibility](../crates/orbital_campaign_feasibility/src/lib.rs) | Host | 1.91 | default | — |
 | events | [orbital_events_access](../crates/orbital_events_access/src/lib.rs) | Host | 1.91 | default | astro/orientation |
+| mission_analysis | [orbital_mission_analysis_thermal](../crates/orbital_mission_analysis_thermal/src/lib.rs) | Host | 1.91 | default | — |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
 | attitude | control_target | Harness | — | target | control, foundation/rotation (build and runtime) |
 | attitude | dynamics | Mix | 1.91 | thin | agility, envelope, simulation, slew, foundation/rotation |
@@ -299,7 +300,8 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | link | optical | Mix | 1.91 | default | — |
 | mission_analysis | timeline | Mix | 1.91 | thin | mission_analysis_timeline |
 | mission_analysis | solar | Mix | 1.91 | default | mission_analysis_solar |
-| mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, mission_analysis_solar |
+| mission_analysis | thermal | Mix | 1.91 | thin | mission_analysis_thermal |
+| mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, mission_analysis_solar, mission_analysis_thermal |
 | radiation | radiation | Mix | 1.86 | thin | — |
 | reflector | illumination | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif |
 | sgp4 | sgp4 | Mix | 1.86 | thin | sgp4_model |
@@ -363,6 +365,11 @@ select Cargo and Contacts through the capacity adapter. Adapter source edits
 select Contacts. Its separate network solver has no dependency on the library.
 
 A mission timeline edit or its [shared cases](../packages/orbital_mission_analysis/test/fixtures/timeline.txt) selects Cargo, mission analysis through its timeline binding and its dependents.
+
+A thermal library edit or its [frozen rows](../packages/orbital_mission_analysis/test/fixtures/thermal_network.txt)
+selects Cargo and Mission Analysis through both thermal and platform adapters.
+The host member has no dependencies. Both paths stay within Mission Analysis.
+
 A recorder edit or its shared flow table selects Cargo, the data storage adapter
 and downstream packages including mission analysis and resources.
 An SGP4 model edit selects Cargo and the owning Mix package through its
@@ -480,6 +487,7 @@ on a third-party crate needs separate approval for workspace admission.
 | events / crosslink | Pair search reusing sign changes | Retain until a caller verifies boundary attribution and event counts. |
 | coverage / coverage | Survey planner reusing dense access scans | Retain until a second caller validates gap statistics and memory costs. |
 | reflector / illumination | Power study sharing finite-disk replay | Retain until a caller needs the batch beyond trajectory geometry. |
+| mission_analysis / thermal | Held heat and thermostat batches | Keep term decoding and dirty scheduling local. |
 | mission_analysis / platform | Resource simulator sharing timeline evaluation | Retain until typed inputs reproduce packed timeline results and throughput. |
 | link / optical | Link planner sharing channel scans | Defer pending libm review and independent channel cases. |
 | radiation / radiation | Exposure study reusing weighted integration | Retain until a caller validates endpoint weights and packed-array costs. |
@@ -1882,3 +1890,117 @@ To roll back, revert the layout, consumer checks, selection and documentation
 together. This restores the package-local member paths and previous root lock.
 Rebuild the adapters and rerun the affected tests and target trial. Keep
 workers on matching builds. No fixture or API migration is required.
+
+### Thermal network replay
+
+The [host library](../crates/orbital_mission_analysis_thermal/src/lib.rs)
+takes a validated network of 1–32 nodes, up to 496 unique ordered pairs
+(i < j) and 16 heaters. Preserve declaration order. Use J/K for capacity,
+K for temperatures and bands, W/K for conductance, W/K⁴ for exchange and
+emission coefficients including σ. For each row provide signed heat in W
+excluding heaters, extra sink conductance, emission, operating flags and
+heater enable flags. The [ground guide](../packages/orbital_mission_analysis/docs/mission_planning/thermal_network.md)
+defines the physical model and the numerical limits of interpolation.
+
+1. Call `Network::new` with tolerance in K and a trial budget, then
+   `initial` with time, temperatures and latch states. Supply contiguous
+   [start, end) seconds from one declared epoch. Split at every declared
+   change. The endpoint state belongs to end. Zero time holds latches at
+   zero load.
+2. Call `preview` before the same interval's electrical step. T ≤ on sets,
+   T ≥ off clears and a disabled switch holds memory with zero draw.
+   Hold watts for the full interval. Subtract them from generation less
+   other loads. Signed store change before losses is net W × seconds / 3600
+   in Wh. Keep SOC fractional. Use start temperatures for battery and
+   array inputs. Add signed cell heat in J divided by positive duration
+   to the designated node. Independent recorder traffic uses bits and
+   net bit/s on the same timeline.
+3. Call `advance` with prepared forcing. It samples again from the same
+   start state. Commit the candidate electrical state only on success.
+   No implicit iteration or one-row lag is required. For prepared histories
+   use `replay` and resume from the returned terminal state at a row boundary.
+   Inserting new sample times can change controller behavior.
+4. A batch returns one report per committed row and the zero-based index
+   of any stop. Missing forcing, invalid data and integration exhaustion
+   are distinct. A negative margin is evidence of a violation and permits
+   continued integration. First crossings use seconds from the declared
+   epoch. Outside duration is cumulative. Equal margins keep the earlier
+   method. Rust selects the first declared node on ties. Ground reports
+   retain map-key order. Counts include two accepted half steps per
+   successful doubled trial, with separate rejected trials.
+
+The [external example](../examples/thermal_network_consumer/README.md)
+checks the sampled convention and restart. The shared fixture compares
+the retained Elixir solver and Rust against frozen step counts, temperatures,
+extrema, losses, crossings and heater decisions. Tests also use independent
+closed-form conduction and radiation. Preserve binary64 operation order
+and exact discrete decisions. For different host math libraries, check
+analytic decay and projected view terms to 1e-12 relative or 1e-12 absolute
+when near zero. Do not mix builds in a replay.
+
+The ordinary runner replaces Elixir thermal computations on the
+[eligible subset](../packages/orbital_mission_analysis/docs/mission_planning/thermal_network.md#batch-replay).
+The optional platform separately reuses its extracted SDIRK, switch,
+surface and dense kernels. It still stops at new violations for scalar
+evidence. To roll back, revert the host member, both adapter changes,
+runner hook, Mix compiler, workspace and consumer registrations and locks
+together. Rebuild and restart all workers on the matching revision.
+Report and checkpoint formats are unchanged.
+
+#### Measurement setup
+
+The matched case uses one stationary hold with 1,440 intervals of 60 s.
+Start every 1,000 J/K node at 280 K with a 0.2 W/K link to a 280 K sink.
+Connect consecutive nodes by 0.4 W/K, adding 0.01 m² of exchange area per
+edge in the radiative runs. Apply 1 W at the first node. Give the second
+node a 310 K operating ceiling for quiet runs and 280 K for dense runs.
+Use 1e-5 K and 1,024 trials. The extra case adds a 10 W heater at 280/285 K
+with a constant-generation battery. The ordinary runner includes callbacks,
+pairing, checks, conversion and report construction. The standalone release
+loop consumes each report immediately. The adapter column times preparing
+and returning chunks, excluding the runner's evidence fold. Its difference
+from Rust includes chunk setup, packing, return conversion and scheduling.
+
+Warm whole-run medians in ms. Ratios divide scalar time by batch time.
+The bracket uses nearest-rank p10/p90 times in opposite directions from
+five repetitions per case, so it shows the observed range. It is not a confidence
+interval. Each process first ran one warm-up.
+
+| Nodes / forcing / screen | Compact before → after | Ratio [low, high] | Detailed before → after | Ratio [low, high] | Rust / adapter (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 4 / linear / quiet | 64.39 → 22.12 | 2.91 [2.85, 2.95] | 62.02 → 22.78 | 2.72 [2.66, 2.75] | 6.02 / 4.18 |
+| 4 / linear / dense | 70.69 → 19.09 | 3.70 [3.66, 3.72] | 62.90 → 22.50 | 2.80 [2.68, 2.86] | 3.87 / 4.04 |
+| 4 / radiative / quiet | 64.58 → 19.12 | 3.38 [3.35, 3.40] | 62.95 → 21.50 | 2.93 [2.88, 2.98] | 3.05 / 4.04 |
+| 4 / radiative / dense | 71.12 → 19.24 | 3.70 [3.65, 3.74] | 66.42 → 22.96 | 2.89 [2.84, 2.95] | 2.97 / 4.18 |
+| 16 / linear / quiet | 541.72 → 78.50 | 6.90 [6.66, 7.00] | 428.08 → 92.37 | 4.63 [4.23, 4.74] | 14.14 / 17.76 |
+| 16 / linear / dense | 555.24 → 77.35 | 7.18 [7.12, 7.26] | 528.67 → 92.91 | 5.69 [5.61, 5.81] | 14.31 / 17.66 |
+| 16 / radiative / quiet | 555.32 → 81.26 | 6.83 [6.75, 6.88] | 431.89 → 95.06 | 4.54 [4.42, 4.66] | 17.61 / 21.15 |
+| 16 / radiative / dense | 568.42 → 80.81 | 7.03 [6.93, 7.09] | 440.09 → 94.21 | 4.67 [3.99, 4.82] | 17.84 / 21.28 |
+| 4 / heater | 70.58 → 24.18 | 2.92 [2.67, 3.04] | 64.61 → 27.25 | 2.37 [2.34, 2.42] | — / 4.01 |
+
+On this ARM64 host with Rust 1.100 and OTP 29 the ordinary path consumed
+all 1,440 rows through the new adapter in each case. All 27 matched report
+digests agreed, including the optional platform runs. For 16 nodes the
+adapter costs beyond the Rust loop were roughly 3.3–3.6 ms (16–21% of adapter
+time). The first standalone four-node trial was unusually variable
+(5.18–7.09 ms) and cannot isolate conversion cost. The adapter-only probe
+feeds temperatures and latches between chunks. Whole-run comparisons also
+carry all prior limit evidence.
+
+The extracted platform still uses its linear factor cache. A second run
+of the original library on the same host gave 2.21–2.45 ms for four nodes
+and 12.64–16.81 ms for sixteen. Matched extracted cases took 2.28–2.68 and
+13.04–17.31 ms respectively. The additional validation and common solver
+cost up to 0.23 ms for four nodes and 0.58 ms for sixteen. No platform
+speedup is established. Compact screens omit rejected-heat integration
+and first-crossing storage. Callback and evidence work stays in OTP.
+
+Peak RSS across ordinary cases was 193.4 MB before and 175.4 MB after.
+Separate Rust and adapter processes peaked at 2.1 and 114.1 MB including
+their runtimes. The two 32 × 32 binary64 LU buffers use 16 KiB. The
+adapter returns at most 128 rows with 32 nodes, four bounds per node and
+16 switches. The detailed runner still retains its requested samples.
+Compact batches exchange higher transient heap use for lower solve time.
+These are single-host measurements. The integration test uses two local
+BEAM peers, reversed placement, deterministic report bytes and corrected
+retry after missing inputs. It provides no physical multi-host timing.

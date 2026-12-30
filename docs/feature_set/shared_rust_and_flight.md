@@ -173,6 +173,12 @@ potential fixed-clock service. Ground callbacks supply geometry and RF in
 their original order. OTP owns allocation and evidence. Only assigned
 segments can feed recorder playback. This is planning evidence only.
 
+[Host thermal replay](../../crates/orbital_mission_analysis_thermal/src/lib.rs)
+takes prepared heat histories and samples heaters at the left edge. The
+[ground runner](../../packages/orbital_mission_analysis/docs/mission_planning/thermal_network.md#batch-replay)
+retains input callbacks, battery pairing, evaluation accounting and checkpoint
+publication. Precomputed suffixes carry no authority to advance a checkpoint.
+
 ## One tick, three callers
 
 1. Validate an immutable configuration before execution. Specify inertia, gains,

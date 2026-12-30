@@ -169,6 +169,25 @@ The independent checker compares small fixed-surface networks (up to eight
 nodes and one day) with Richardson-extrapolated RK4 to 0.01 K. The orbit
 test allows relative loss error up to 1e-3.
 
+## Batch replay
+
+Mix builds a separate thermal adapter. Ordinary compact and detailed replay
+can precompute 2–128 positive intervals of one segment with known mode and
+phase, multiple nodes and no thermal surfaces, linked drives, electrical
+strings or cell-heat feedback. A paired battery can consume the heater load
+when thermal inputs are independent of its result. OTP samples spacecraft
+state and pointing, charges evaluations, applies electrical updates and builds
+each report in the original order. A failed input discards the unused suffix.
+The checkpoint contains only consumed rows.
+
+Individual calls, zero duration, singleton chunks, nonrepresentable time
+differences, active work or fleet budgets, insufficient admission or evaluation
+headroom and the first uncomputed row use the scalar path. Analytic networks
+retain integer-valued extrema and ties in Elixir. Surface callbacks, linked
+drives, electrical strings and cell feedback also remain scalar unless
+covered by the optional platform. The independent verification model is
+unchanged. See the [host API and measurements](../../../../docs/rust.md#thermal-network-replay).
+
 Rebuild `packages/orbital_mission_analysis/native/platform/build` from the
 repository root and load platform ABI 11 on every worker. The native batch
 handles fixed surfaces, supported holds and motion, and dense searches.
