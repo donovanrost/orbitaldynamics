@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! Host rigid-body simulation with ideal state knowledge and sampled wheel control.
 //!
-//! Prepare a [Run] against a [Model], size storage with [Plan::outputs], then
+//! Prepare a [Run] against a [Model] and a [TorqueModel], size storage with [Plan::outputs], then
 //! call [Plan::simulate]. All epochs are seconds on one continuous scale (ground
 //! uses seconds from J2000 without leap crossings). Use one inertial frame, e.g.
 //! GCRF. Attitudes are scalar-first active Hamilton quaternions mapping body to
@@ -14,12 +14,17 @@
 mod control;
 mod forces;
 mod math;
+mod orbit;
 mod plan;
 mod simulation;
 mod step;
 pub use control::Limits;
-pub use forces::{Orbit, Plate};
+pub use forces::{
+    Environment, Loads, NoLoad, Plate, Stage, TorqueModel, SOLAR_FLUX_W_M2, SOLAR_RADIUS_KM,
+    WGS84_SPIN_RAD_S,
+};
 use math::*;
+pub use orbit::{Orbit, Sample};
 pub use orbital_attitude_control::{ConfigError, Gains, ReferenceRow, TickError};
 pub use orbital_attitude_vehicle::{Allocation, Vehicle, Wheel};
 pub use plan::Plan;
@@ -80,18 +85,10 @@ impl<const N: usize> RowSource<N> for &[[f64; N]] {
 /// Locked inertia about the centre of mass, in body axes. Use symmetric
 /// physical inertia, unit wheel axes and prepared allocation rows (zero for
 /// fewer than three wheels, otherwise rows of the axes' pseudoinverse).
-/// Bias is a constant body torque. Supply positive central body constants.
 #[derive(Clone, Copy, Debug)]
 pub struct Model<'a> {
     pub vehicle: Vehicle<'a>,
     pub allocation: Allocation<'a>,
-    pub plates: &'a [Plate],
-    pub gravity_gradient: bool,
-    pub drag: bool,
-    pub srp: bool,
-    pub bias_nm: V,
-    pub mu_km3_s2: f64,
-    pub radius_km: f64,
 }
 
 /// Holds start at i × tick_s and end at the next tick or duration, whichever
@@ -163,6 +160,6 @@ pub struct Run<'a, R = &'a [ReferenceRow], O = &'a [[f64; 11]]> {
     pub mode: Mode<'a, R>,
     pub solver: Solver,
     pub diagnostics: bool,
-    /// Required exactly when gravity gradient, drag or solar pressure is enabled.
+    /// Optional forcing on the run clock, as required by the torque model.
     pub orbit: Option<Orbit<O>>,
 }

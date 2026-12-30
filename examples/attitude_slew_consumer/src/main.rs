@@ -255,13 +255,6 @@ fn pyramid(caps: Caps) -> Result<(), Error> {
     let model = sim::Model {
         vehicle: hardware,
         allocation,
-        plates: &[],
-        bias_nm: V::ZERO,
-        gravity_gradient: false,
-        drag: false,
-        srp: false,
-        mu_km3_s2: 398600.4418,
-        radius_km: 6378.1363,
     };
     let dt = 1. / 128.;
     let references = (0..=(end.epoch_s / dt) as usize)
@@ -312,7 +305,7 @@ fn pyramid(caps: Caps) -> Result<(), Error> {
     let mut tracking = 0_f64;
     let mut samples = 0;
     let outcome = run
-        .prepare(&model)
+        .prepare(&model, &sim::NoLoad)
         .unwrap()
         .simulate(|node, d| {
             let d = d.unwrap();

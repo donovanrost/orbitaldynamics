@@ -24,13 +24,6 @@ fn main() -> Result<(), Error> {
             wheels: &wheels,
         },
         allocation: Allocation { rows_body: &rows },
-        plates: &[],
-        bias_nm: Vector3::ZERO,
-        gravity_gradient: false,
-        drag: false,
-        srp: false,
-        mu_km3_s2: 398600.4418,
-        radius_km: 6378.1363,
     };
     let attitude = Quaternion([0.5; 4]);
     let rate = Vector3::ZERO;
@@ -50,7 +43,7 @@ fn main() -> Result<(), Error> {
     };
 
     check_hold(&model, attitude, rate)?;
-    let hold = run.prepare(&model)?.simulate(|node, _| {
+    let hold = run.prepare(&model, &NoLoad)?.simulate(|node, _| {
         assert_eq!(node.attitude, attitude);
         assert_eq!(node.spatial_rate_deg_s, Vector3::ZERO);
         Ok(())
@@ -61,11 +54,20 @@ fn main() -> Result<(), Error> {
     run.initial.attitude = Quaternion([1., 0., 0., 0.]);
 
     // Bias about X gives constant angular acceleration 0.01 / 2 rad/s².
-    let biased = Model {
+    let biased = Environment {
+        inertia_kg_m2: model.vehicle.inertia_kg_m2,
+        spin_rad_s: WGS84_SPIN_RAD_S,
+        solar_radius_km: SOLAR_RADIUS_KM,
+        flux_w_m2: SOLAR_FLUX_W_M2,
         bias_nm: Vector3([0.01, 0., 0.]),
-        ..model
+        plates: &[],
+        gravity_gradient: false,
+        drag: false,
+        srp: false,
+        mu_km3_s2: 398600.4418,
+        radius_km: 6378.1363,
     };
-    let plan = run.prepare(&biased)?;
+    let plan = run.prepare(&model, &biased)?;
     let mut profile = Vec::with_capacity(plan.outputs());
     let coast = plan.simulate(|node, _| {
         profile.push(node);
@@ -80,7 +82,7 @@ fn main() -> Result<(), Error> {
         tick_s: 1.,
         command_nm: &[0.05, 0., 0., 0.],
     };
-    let spin = run.prepare(&model)?.simulate(|_, d| {
+    let spin = run.prepare(&model, &NoLoad)?.simulate(|_, d| {
         assert_eq!(d.unwrap().reaction_nm.0[0], -0.04);
         Ok(())
     })?;
@@ -100,7 +102,7 @@ fn main() -> Result<(), Error> {
         references: &references[..],
         settle_s: 0.,
     };
-    let tracking = run.prepare(&model)?.simulate(|node, d| {
+    let tracking = run.prepare(&model, &NoLoad)?.simulate(|node, d| {
         if node.epoch_s == 0. {
             let expected = 2. * 2. * 0.2_f64.powi(2) * half.sin();
             assert!((d.unwrap().reaction_nm.0[0] - expected).abs() < 1e-14);
@@ -212,7 +214,7 @@ fn check_hold(model: &Model, attitude: Quaternion, rate: Vector3) -> Result<(), 
         solver: Solver::default(),
         diagnostics: true,
     };
-    let outcome = run.prepare(model)?.simulate(|_, d| {
+    let outcome = run.prepare(model, &NoLoad)?.simulate(|_, d| {
         assert_eq!(d.unwrap().applied_wheel_nm, torques);
         Ok(())
     })?;

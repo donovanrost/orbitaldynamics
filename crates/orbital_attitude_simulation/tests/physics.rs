@@ -11,6 +11,12 @@ const MODEL: Model = Model {
         wheels: &[],
     },
     allocation: Allocation { rows_body: &[] },
+};
+const ENV: Environment = Environment {
+    inertia_kg_m2: MODEL.vehicle.inertia_kg_m2,
+    spin_rad_s: WGS84_SPIN_RAD_S,
+    solar_radius_km: SOLAR_RADIUS_KM,
+    flux_w_m2: SOLAR_FLUX_W_M2,
     plates: &[],
     gravity_gradient: false,
     drag: false,
@@ -58,7 +64,7 @@ fn torque_free_coning_and_bias_impulse() {
     let mut run = RUN;
     run.initial.body_rate_rad_s = Vector3([0.1, 0., 0.2]);
     run.step_s = 0.125;
-    run.prepare(&MODEL)
+    run.prepare(&MODEL, &NoLoad)
         .unwrap()
         .simulate(|n, d| {
             let w = d.unwrap().body_rate_rad_s;
@@ -69,11 +75,11 @@ fn torque_free_coning_and_bias_impulse() {
             Ok(())
         })
         .unwrap();
-    let model = Model {
+    let bias = Environment {
         bias_nm: Vector3([0.01, 0., 0.]),
-        ..MODEL
+        ..ENV
     };
-    RUN.prepare(&model)
+    RUN.prepare(&MODEL, &bias)
         .unwrap()
         .simulate(|n, d| {
             let d = d.unwrap();
@@ -96,7 +102,6 @@ fn principal_axis_holds() {
         allocation: Allocation {
             rows_body: &[Vector3(X), Vector3(Y), Vector3(Z)],
         },
-        ..MODEL
     };
     let target = 0.4_f64;
     let rows = [[
@@ -132,7 +137,7 @@ fn principal_axis_holds() {
         };
         let (mut theta, mut rate, mut h, mut u) = (0., 0., 0., 0.);
         let outcome = run
-            .prepare(&model)
+            .prepare(&model, &NoLoad)
             .unwrap()
             .simulate(|n, d| {
                 let d = d.unwrap();
@@ -175,12 +180,12 @@ fn environmental_moments() {
         rho_spec: 0.,
         rho_diff: 0.,
     });
-    let model = Model {
+    let model = Environment {
         gravity_gradient: true,
         drag: true,
         srp: true,
         plates: &plates,
-        ..MODEL
+        ..ENV
     };
     let au = 149597870.7_f64;
     let tape = [0., RUN.duration_s].map(|t| {
@@ -206,11 +211,11 @@ fn environmental_moments() {
         orbit: Some(orbit),
         ..RUN
     };
-    run.prepare(&model)
+    run.prepare(&MODEL, &model)
         .unwrap()
         .simulate(|n, d| {
             if n.epoch_s == 0. {
-                let [g, drag, sun, _] = d.unwrap().disturbances_nm;
+                let [g, drag, sun, _] = d.unwrap().loads.components.unwrap();
                 near(g.0[1], -1.5 * model.mu_km3_s2 / 50e6_f64.powf(1.5));
                 // The face normal must point into the wind for drag.
                 near(drag.0[0], -1e-12 * (7.292115e-5_f64 * 5e6).powi(2));
@@ -219,6 +224,33 @@ fn environmental_moments() {
             Ok(())
         })
         .unwrap();
+    let still = Environment {
+        spin_rad_s: 0.,
+        flux_w_m2: 0.,
+        ..model
+    };
+    run.prepare(&MODEL, &still)
+        .unwrap()
+        .simulate(|n, d| {
+            if n.epoch_s == 0. {
+                let [_, drag, sun, _] = d.unwrap().loads.components.unwrap();
+                assert_eq!((drag, sun), (Vector3::ZERO, Vector3::ZERO));
+            }
+            Ok(())
+        })
+        .unwrap();
+    // Geometry is still required at zero flux.
+    let oversized = Environment {
+        solar_radius_km: 2. * au,
+        ..still
+    };
+    assert_eq!(
+        run.prepare(&MODEL, &oversized)
+            .unwrap()
+            .simulate(|_, _| Ok(()))
+            .unwrap_err(),
+        Error::InvalidSolarGeometry
+    );
     // The body is wholly behind the source. Simulation refuses this geometry.
     let rows =
         [0., RUN.duration_s].map(|t| [t, 3e6, 0., 0., 0., 0., 0., 1.5e6, 0., 0., 1e-12_f64.ln()]);
@@ -231,7 +263,7 @@ fn environmental_moments() {
     };
     assert_eq!(
         behind
-            .prepare(&model)
+            .prepare(&MODEL, &model)
             .unwrap()
             .simulate(|_, _| Ok(()))
             .unwrap_err(),
@@ -255,13 +287,16 @@ fn invalid_models_and_grids() {
                 ..RUN
             },
         ] {
-            assert!(bad.prepare(&MODEL).is_err());
+            assert!(bad.prepare(&MODEL, &NoLoad).is_err());
         }
         assert!(RUN
-            .prepare(&Model {
-                radius_km: x,
-                ..MODEL
-            })
+            .prepare(
+                &MODEL,
+                &Environment {
+                    radius_km: x,
+                    ..ENV
+                }
+            )
             .is_err());
     }
     for bad in [
@@ -313,7 +348,7 @@ fn invalid_models_and_grids() {
             ..RUN
         },
     ] {
-        assert!(bad.prepare(&MODEL).is_err());
+        assert!(bad.prepare(&MODEL, &NoLoad).is_err());
     }
     for bad in [
         Model {
@@ -331,18 +366,6 @@ fn invalid_models_and_grids() {
             ..MODEL
         },
         Model {
-            drag: true,
-            ..MODEL
-        },
-        Model {
-            gravity_gradient: true,
-            ..MODEL
-        },
-        Model {
-            bias_nm: Vector3([f64::NAN; 3]),
-            ..MODEL
-        },
-        Model {
             vehicle: Vehicle {
                 wheels: &[wheel(X); 65],
                 ..MODEL.vehicle
@@ -350,7 +373,20 @@ fn invalid_models_and_grids() {
             ..MODEL
         },
     ] {
-        assert!(RUN.prepare(&bad).is_err());
+        assert!(RUN.prepare(&bad, &NoLoad).is_err());
+    }
+    for bad in [
+        Environment { drag: true, ..ENV },
+        Environment {
+            gravity_gradient: true,
+            ..ENV
+        },
+        Environment {
+            bias_nm: Vector3([f64::NAN; 3]),
+            ..ENV
+        },
+    ] {
+        assert!(RUN.prepare(&MODEL, &bad).is_err());
     }
     let mut plate = Plate {
         normal_b: Vector3(X),
@@ -363,16 +399,19 @@ fn invalid_models_and_grids() {
     for normal in [X, [2., 0., 0.]] {
         plate.normal_b = Vector3(normal);
         assert!(RUN
-            .prepare(&Model {
-                plates: &[plate],
-                ..MODEL
-            })
+            .prepare(
+                &MODEL,
+                &Environment {
+                    plates: &[plate],
+                    ..ENV
+                }
+            )
             .is_err());
         plate.rho_spec = 0.;
     }
-    let env = Model {
+    let env = Environment {
         gravity_gradient: true,
-        ..MODEL
+        ..ENV
     };
     for rows in [&[[0.; 11]; 1][..], &[[0.; 11]; 2][..]] {
         let r = Run {
@@ -382,7 +421,7 @@ fn invalid_models_and_grids() {
             }),
             ..RUN
         };
-        assert!(r.prepare(&env).is_err());
+        assert!(r.prepare(&MODEL, &env).is_err());
     }
 }
 #[test]
@@ -396,7 +435,6 @@ fn invalid_control_and_late_failure() {
         allocation: Allocation {
             rows_body: &[Vector3(X), Vector3(Y), Vector3(Z)],
         },
-        ..MODEL
     };
     let initial = Initial {
         wheel_momentum_nms: &[0.; 3],
@@ -411,10 +449,10 @@ fn invalid_control_and_late_failure() {
         ..RUN
     };
     for step_s in [0.5, 1.5, f64::MAX] {
-        assert!(Run { step_s, ..r }.prepare(&model).is_err())
+        assert!(Run { step_s, ..r }.prepare(&model, &NoLoad).is_err())
     }
     r.initial.wheel_momentum_nms = &[0., 0., 0.3];
-    assert!(r.prepare(&model).is_err());
+    assert!(r.prepare(&model, &NoLoad).is_err());
     r.initial = initial;
     let track = |references, settle_s| Mode::IdealTracking {
         tick_s: 1.,
@@ -428,12 +466,12 @@ fn invalid_control_and_late_failure() {
     let mut refs = [[1., 0., 0., 0., 0., 0., 0., 0., 0., 0.]; 4];
     refs[3][0] = f64::NAN;
     for mode in [track(&refs[..3], 0.), track(&refs[..], 3.)] {
-        assert!(Run { mode, ..r }.prepare(&model).is_err())
+        assert!(Run { mode, ..r }.prepare(&model, &NoLoad).is_err())
     }
     r.mode = track(&refs[..], 0.);
     let mut count = 0;
     let err = r
-        .prepare(&model)
+        .prepare(&model, &NoLoad)
         .unwrap()
         .simulate(|_, _| {
             count += 1;
@@ -448,7 +486,7 @@ fn exhausted_budgets_and_ambiguous_motion() {
     let mut run = RUN;
     run.initial.body_rate_rad_s = Vector3([4., 0., 0.]);
     let fail = |r: Run| {
-        r.prepare(&MODEL)
+        r.prepare(&MODEL, &NoLoad)
             .unwrap()
             .simulate(|_, _| Ok(()))
             .unwrap_err()
@@ -463,7 +501,7 @@ fn exhausted_budgets_and_ambiguous_motion() {
     run.initial.body_rate_rad_s = Vector3([f64::MAX, 0., 0.]);
     assert_eq!(fail(run), Error::NumericalRange);
     assert_eq!(
-        RUN.prepare(&MODEL)
+        RUN.prepare(&MODEL, &NoLoad)
             .unwrap()
             .simulate(|_, _| Err(Error::Output))
             .unwrap_err(),
@@ -496,19 +534,294 @@ fn terminal_rate_error_overflow_without_history() {
         ..RUN
     };
     let plan = run
-        .prepare(&Model {
-            vehicle: Vehicle {
-                wheels: &wheels,
-                ..MODEL.vehicle
+        .prepare(
+            &Model {
+                vehicle: Vehicle {
+                    wheels: &wheels,
+                    ..MODEL.vehicle
+                },
+                allocation: Allocation {
+                    rows_body: &[Vector3(X), Vector3(Y), Vector3(Z)],
+                },
             },
-            allocation: Allocation {
-                rows_body: &[Vector3(X), Vector3(Y), Vector3(Z)],
-            },
-            ..MODEL
-        })
+            &NoLoad,
+        )
         .unwrap();
     assert_eq!(
         plan.simulate(|_, _| Ok(())).unwrap_err(),
         Error::NumericalRange
     );
+}
+
+#[test]
+fn environment_inputs_and_precedence() {
+    for bad in [
+        Environment {
+            spin_rad_s: f64::NAN,
+            ..ENV
+        },
+        Environment {
+            spin_rad_s: f64::INFINITY,
+            ..ENV
+        },
+        Environment {
+            solar_radius_km: 0.,
+            ..ENV
+        },
+        Environment {
+            solar_radius_km: f64::NAN,
+            ..ENV
+        },
+        Environment {
+            flux_w_m2: -1.,
+            ..ENV
+        },
+        Environment {
+            flux_w_m2: f64::INFINITY,
+            ..ENV
+        },
+        Environment {
+            mu_km3_s2: 0.,
+            ..ENV
+        },
+        Environment {
+            inertia_kg_m2: [X, Y, Z],
+            ..ENV
+        },
+    ] {
+        assert!(RUN.prepare(&MODEL, &bad).is_err());
+        let invalid = Run {
+            duration_s: 0.,
+            ..RUN
+        };
+        assert_eq!(
+            invalid.prepare(&MODEL, &bad).unwrap_err(),
+            Error::InvalidGrid
+        );
+    }
+    RUN.prepare(
+        &MODEL,
+        &Environment {
+            spin_rad_s: -1.,
+            flux_w_m2: 0.,
+            ..ENV
+        },
+    )
+    .unwrap();
+    let broken: Run = Run {
+        orbit: Some(Orbit {
+            tape: &[],
+            step_s: 1.,
+        }),
+        ..RUN
+    };
+    assert_eq!(
+        broken.prepare(&MODEL, &NoLoad).unwrap_err(),
+        Error::InvalidInput("orbit presence")
+    );
+    assert_eq!(
+        broken
+            .prepare(&MODEL, &Environment { drag: true, ..ENV })
+            .unwrap_err(),
+        Error::InvalidInput("missing plates")
+    );
+}
+
+#[test]
+fn repeated_stages_and_diagnostic_calls() {
+    // Test-only observation. The response never depends on call history.
+    #[derive(Default)]
+    struct Probe(std::cell::RefCell<Vec<Stage>>);
+    impl TorqueModel for Probe {
+        fn loads(&self, s: &Stage) -> Result<Loads, Error> {
+            self.0.borrow_mut().push(*s);
+            NoLoad.loads(s)
+        }
+    }
+    let mut run = RUN;
+    run.initial.attitude = Quaternion([1. + f64::EPSILON, 0., 0., 0.]);
+    run.initial.body_rate_rad_s = Vector3([0.3, 0.1, 0.5]);
+    let probe = Probe::default();
+    let mut nodes = Vec::new();
+    let out = run
+        .prepare(&MODEL, &probe)
+        .unwrap()
+        .simulate(|n, d| {
+            assert!(d.unwrap().loads.components.is_none());
+            nodes.push((n.epoch_s, n.attitude, n.spatial_rate_deg_s));
+            Ok(())
+        })
+        .unwrap();
+    let stats = out.summary.integrator;
+    assert!(stats.rejected > 0 && stats.accepted > 0);
+    let calls = probe.0.take();
+    assert_eq!(calls.len(), stats.rhs + nodes.len());
+    assert_eq!(calls[0].attitude, run.initial.attitude);
+    assert_eq!(calls[1].attitude, RUN.initial.attitude);
+    assert!(calls.windows(2).any(|p| p[0].elapsed_s > p[1].elapsed_s));
+    assert!(calls
+        .windows(2)
+        .any(|p| p[0].elapsed_s == p[1].elapsed_s && p[0].elapsed_s > 0.));
+    let zero = Environment {
+        bias_nm: Vector3([-0., 0., 0.]),
+        ..ENV
+    };
+    fn check<T: TorqueModel>(
+        run: Run,
+        model: &T,
+        nodes: &[(f64, Quaternion, Vector3)],
+        stats: &Stats,
+    ) {
+        let mut expected = nodes.iter();
+        let out = run
+            .prepare(&MODEL, model)
+            .unwrap()
+            .simulate(|n, d| {
+                assert_eq!(
+                    expected.next(),
+                    Some(&(n.epoch_s, n.attitude, n.spatial_rate_deg_s))
+                );
+                if let Some(d) = d {
+                    assert_eq!(
+                        d.loads.components.unwrap()[3].0[0].to_bits(),
+                        (-0_f64).to_bits()
+                    );
+                }
+                Ok(())
+            })
+            .unwrap();
+        assert!(expected.next().is_none());
+        let s = out.summary.integrator;
+        assert_eq!(
+            (s.accepted, s.rejected, s.rhs),
+            (stats.accepted, stats.rejected, stats.rhs)
+        );
+    }
+    check(run, &zero, &nodes, &stats);
+    run.diagnostics = false;
+    check(run, &NoLoad, &nodes, &stats);
+    check(run, &probe, &nodes, &stats);
+    let rhs = probe.0.take();
+    assert_eq!(rhs.len(), stats.rhs);
+    assert!(rhs.windows(2).any(|p| p[0].elapsed_s > p[1].elapsed_s));
+    assert!(rhs.iter().all(|s| s.forcing.is_none()
+        && (s.attitude.0.iter().map(|x| x * x).sum::<f64>() - 1.).abs() < 1e-14));
+}
+
+#[test]
+fn model_errors_and_nonfinite_loads() {
+    struct Bad(bool);
+    impl TorqueModel for Bad {
+        fn loads(&self, s: &Stage) -> Result<Loads, Error> {
+            if s.elapsed_s > 0. {
+                return Err(Error::InvalidOrbit);
+            }
+            let bad = Vector3([f64::NAN; 3]);
+            Ok(Loads {
+                body_nm: if self.0 { bad } else { Vector3::ZERO },
+                components: Some([bad; 4]),
+            })
+        }
+    }
+    for (diagnostics, total, expected) in [
+        (false, true, Error::NumericalRange),
+        (true, false, Error::NumericalRange),
+        (false, false, Error::InvalidOrbit),
+    ] {
+        let run = Run { diagnostics, ..RUN };
+        assert_eq!(
+            run.prepare(&MODEL, &Bad(total))
+                .unwrap()
+                .simulate(|_, _| Ok(()))
+                .unwrap_err(),
+            expected
+        );
+    }
+}
+
+#[test]
+fn stage_forcing_covers_the_short_last_interval() {
+    struct Check;
+    impl TorqueModel for Check {
+        fn validate(&self, _: &Model, forcing: bool) -> Result<(), Error> {
+            assert!(forcing);
+            Ok(())
+        }
+        fn loads(&self, stage: &Stage) -> Result<Loads, Error> {
+            let s = stage.forcing.unwrap();
+            let t = stage.elapsed_s;
+            near(s.position_km.0[0], 7000. + t * t * t);
+            near(s.velocity_km_s.0[0], 3. * t * t);
+            near(s.sun_km.0[1], 10. + t);
+            near(s.log_density, -30. + 2. * t);
+            NoLoad.loads(stage)
+        }
+    }
+    let rows = [0., 2., RUN.duration_s].map(|t| {
+        [
+            t,
+            7000. + t * t * t,
+            0.,
+            0.,
+            3. * t * t,
+            0.,
+            0.,
+            0.,
+            10. + t,
+            0.,
+            -30. + 2. * t,
+        ]
+    });
+    let mut run: Run = Run {
+        orbit: Some(Orbit {
+            tape: &rows,
+            step_s: 2.,
+        }),
+        step_s: 0.125,
+        ..RUN
+    };
+    run.prepare(&MODEL, &Check)
+        .unwrap()
+        .simulate(|_, _| Ok(()))
+        .unwrap();
+    run.duration_s += 0.01;
+    assert!(matches!(
+        run.prepare(&MODEL, &Check),
+        Err(Error::InvalidOrbit)
+    ));
+}
+
+#[test]
+fn missing_row_is_an_error_even_when_length_matches() {
+    #[derive(Clone, Copy)]
+    struct Missing;
+    impl RowSource<11> for Missing {
+        fn len(&self) -> usize {
+            2
+        }
+        fn row(&self, _: usize) -> Option<[f64; 11]> {
+            None
+        }
+    }
+    let run: Run<'_, &[ReferenceRow], Missing> = Run {
+        orbit: Some(Orbit {
+            tape: Missing,
+            step_s: 30.,
+        }),
+        initial: RUN.initial,
+        mode: RUN.mode,
+        epoch_s: RUN.epoch_s,
+        duration_s: RUN.duration_s,
+        step_s: RUN.step_s,
+        solver: RUN.solver,
+        diagnostics: RUN.diagnostics,
+    };
+    let env = Environment {
+        gravity_gradient: true,
+        ..ENV
+    };
+    assert!(matches!(
+        run.prepare(&MODEL, &env),
+        Err(Error::InvalidOrbit)
+    ));
 }

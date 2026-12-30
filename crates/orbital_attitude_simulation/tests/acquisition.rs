@@ -1,5 +1,4 @@
 // Reuse the recorded controller inputs, including the packed guidance rows.
-use orbital_foundation_rotation::Vector3;
 #[allow(dead_code)]
 #[path = "../../orbital_attitude_control/tests/support/mod.rs"]
 mod support;
@@ -24,13 +23,6 @@ fn recorded_cost() {
         allocation: Allocation {
             rows_body: &case.allocation,
         },
-        plates: &[],
-        bias_nm: Vector3::ZERO,
-        gravity_gradient: false,
-        drag: false,
-        srp: false,
-        mu_km3_s2: 398600.4418,
-        radius_km: 6378.1363,
     };
     let rows: Vec<_> = case.rows.iter().map(|r| r.reference.unwrap()).collect();
     let first = &case.rows[0];
@@ -53,7 +45,7 @@ fn recorded_cost() {
         solver: Solver::default(),
         diagnostics: false,
     };
-    let plan = run.prepare(&model).unwrap();
+    let plan = run.prepare(&model, &NoLoad).unwrap();
     let replay = || {
         black_box(&plan)
             .simulate(|node, _| {

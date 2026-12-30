@@ -1,6 +1,6 @@
 use super::*;
 use control::Control;
-use forces::{total, Forcing};
+
 use orbital_attitude_control::{decode_reference, Demand, Estimate, Interval};
 use step::State;
 
@@ -27,8 +27,7 @@ pub struct Node {
 
 /// All diagnostic values are finite and borrowed wheel slices are valid only
 /// for this call. Body torques are right-sided
-/// except at the terminal sample, which retains the last hold. Disturbances
-/// are gravity gradient, drag, solar radiation pressure and bias, in order.
+/// except at the terminal sample, which retains the last hold. External loads use the output attitude.
 #[derive(Debug)]
 pub struct Diagnostics<'a> {
     pub body_rate_rad_s: V,
@@ -37,7 +36,7 @@ pub struct Diagnostics<'a> {
     pub applied_wheel_nm: &'a [f64],
     pub command_nm: V,
     pub reaction_nm: V,
-    pub disturbances_nm: [V; 4],
+    pub loads: Loads,
     pub tracking_error_deg: f64,
     pub rate_error_deg_s: f64,
     pub momentum_inertial_nms: V,
@@ -64,15 +63,15 @@ struct Output<F> {
     summary: Summary,
 }
 impl<F: FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult> Output<F> {
-    fn sample<R, O: RowSource<11>>(
+    fn sample<T: TorqueModel, R: RowSource<10>, O: RowSource<11>>(
         &mut self,
-        m: &Model,
-        s: &Run<'_, R, O>,
-        orbit: &Forcing<O>,
+        plan: &Plan<'_, T, R, O>,
         c: &Control,
         t: f64,
         (y, defect): (State, f64),
     ) -> Result<(), Error> {
+        let m = &plan.model;
+        let s = &plan.run;
         let q = q4(&y);
         let w = vec3(&y[4..]);
         let impulse = vec3(&y[7..]);
@@ -118,12 +117,14 @@ impl<F: FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult> Output<F> {
         self.count += 1;
 
         let diagnostics = if s.diagnostics {
-            let disturbances_nm = orbit.torques(m, t, q)?;
+            let loads = plan.loads(t, q, w)?;
             let locked_energy_j = 0.5 * w.dot(jw);
             if !locked_energy_j.is_finite()
                 || !defect.is_finite()
-                || !disturbances_nm
+                || !loads
+                    .components
                     .iter()
+                    .flatten()
                     .flat_map(|v| &v.0)
                     .all(|v| v.is_finite())
             {
@@ -140,7 +141,7 @@ impl<F: FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult> Output<F> {
                 applied_wheel_nm: &c.applied,
                 command_nm: c.command,
                 reaction_nm: c.reaction,
-                disturbances_nm,
+                loads,
                 tracking_error_deg: c.angle,
                 rate_error_deg_s: c.rate_error,
                 momentum_inertial_nms: momentum,
@@ -162,7 +163,26 @@ fn ideal_knowledge(y: &State) -> Estimate {
     }
 }
 
-impl<R: RowSource<10>, O: RowSource<11>> Plan<'_, R, O> {
+impl<T: TorqueModel, R: RowSource<10>, O: RowSource<11>> Plan<'_, T, R, O> {
+    #[inline]
+    fn loads(&self, elapsed_s: f64, attitude: Q, body_rate_rad_s: V) -> Result<Loads, Error> {
+        let forcing = self
+            .run
+            .orbit
+            .map(|orbit| orbit.sample(elapsed_s))
+            .transpose()?;
+        let loads = self.torque.loads(&Stage {
+            elapsed_s,
+            attitude,
+            body_rate_rad_s,
+            forcing,
+        })?;
+        if !loads.body_nm.0.iter().all(|v| v.is_finite()) {
+            return Err(Error::NumericalRange);
+        }
+        Ok(loads)
+    }
+
     /// Run a whole arc. The sink may return [Error::Output] on exhaustion.
     /// Discard all provisional writes on any error, including an invalid late
     /// reference, ambiguous attitude interval, numerical failure or step limit.
@@ -179,10 +199,10 @@ impl<R: RowSource<10>, O: RowSource<11>> Plan<'_, R, O> {
             initial_h: ZERO,
             summary: Summary::default(),
         };
-        let (stats, y) = if self.run.orbit.is_none() && self.model.bias_nm == ZERO {
-            propagate::<false, _, _>(self, &mut control, &mut output)?
+        let (stats, y) = if self.torque.unforced(forces::ZeroCheck) {
+            propagate::<false, _, _, _>(self, &mut control, &mut output)?
         } else {
-            propagate::<true, _, _>(self, &mut control, &mut output)?
+            propagate::<true, _, _, _>(self, &mut control, &mut output)?
         };
         if output.count != self.outputs {
             return Err(Error::InvalidGrid);
@@ -202,14 +222,13 @@ impl<R: RowSource<10>, O: RowSource<11>> Plan<'_, R, O> {
     }
 }
 
-fn propagate<const EXTERNAL: bool, R: RowSource<10>, O: RowSource<11>>(
-    plan: &Plan<'_, R, O>,
+fn propagate<const EXTERNAL: bool, T: TorqueModel, R: RowSource<10>, O: RowSource<11>>(
+    plan: &Plan<'_, T, R, O>,
     control: &mut Control,
     output: &mut Output<impl FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult>,
 ) -> Result<(Stats, State), Error> {
     let m = &plan.model;
     let s = &plan.run;
-    let orbit = &Forcing(s.orbit);
     let mut y = [0.; 10];
     y[..4].copy_from_slice(&s.initial.attitude.0);
     y[4..7].copy_from_slice(&s.initial.body_rate_rad_s.0);
@@ -270,7 +289,7 @@ fn propagate<const EXTERNAL: bool, R: RowSource<10>, O: RowSource<11>>(
             }
         }
         if i % plan.stride == 0 || i == plan.ticks {
-            output.sample(m, s, orbit, control, t, (y, defect))?
+            output.sample(plan, control, t, (y, defect))?
         }
         if !passive && i == plan.ticks {
             break;
@@ -284,7 +303,7 @@ fn propagate<const EXTERNAL: bool, R: RowSource<10>, O: RowSource<11>>(
                 (ZERO, ZERO)
             } else {
                 let rotation = q.normalize_with(f64::sqrt).0;
-                let torque = total(orbit.torques(m, time, rotation)?);
+                let torque = plan.loads(time, rotation, w)?.body_nm;
                 (torque, rotate(rotation, torque))
             };
             let stored = control.stored - control.reaction.scale(time - t);
@@ -317,7 +336,7 @@ fn propagate<const EXTERNAL: bool, R: RowSource<10>, O: RowSource<11>>(
                     break;
                 }
 
-                output.sample(m, s, orbit, control, at, step.sample(at))?;
+                output.sample(plan, control, at, step.sample(at))?;
             }
             Ok(())
         })?;

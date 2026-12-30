@@ -287,6 +287,12 @@ fn integrate<'a>(
         allocation: sim::Allocation {
             rows_body: &rows[..n],
         },
+    };
+    let environment = sim::Environment {
+        inertia_kg_m2: model.vehicle.inertia_kg_m2,
+        spin_rad_s: sim::WGS84_SPIN_RAD_S,
+        solar_radius_km: sim::SOLAR_RADIUS_KM,
+        flux_w_m2: sim::SOLAR_FLUX_W_M2,
         bias_nm: v(m.bias_nm),
         plates: &plates,
         gravity_gradient: m.gravity_gradient,
@@ -338,7 +344,7 @@ fn integrate<'a>(
             atol_impulse: s.atol_impulse,
         },
     };
-    let plan = run.prepare(&model)?;
+    let plan = run.prepare(&model, &environment)?;
     if (plan.ticks(), plan.stride(), plan.outputs()) != (s.ticks, s.stride, s.outputs) {
         return Err(Failure::InvalidGrid);
     }
@@ -366,7 +372,7 @@ fn integrate<'a>(
             h.put(d.applied_wheel_nm)?;
             h.put(&d.command_nm.0)?;
             h.put(&d.reaction_nm.0)?;
-            for torque in d.disturbances_nm {
+            for torque in d.loads.components.ok_or(Error::NumericalRange)? {
                 h.put(&torque.0)?
             }
             h.put(&[d.tracking_error_deg, d.rate_error_deg_s])?;

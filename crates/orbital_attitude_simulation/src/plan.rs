@@ -3,7 +3,8 @@ use orbital_attitude_control::{Capacity, Config, Spec};
 
 /// Immutable, validated inputs. No history allocation or tape copy.
 #[derive(Debug)]
-pub struct Plan<'a, R = &'a [ReferenceRow], O = &'a [[f64; 11]]> {
+pub struct Plan<'a, T, R = &'a [ReferenceRow], O = &'a [[f64; 11]]> {
+    pub(crate) torque: &'a T,
     pub(crate) model: Model<'a>,
     pub(crate) run: Run<'a, R, O>,
     pub(crate) config: Config<'a>,
@@ -12,7 +13,7 @@ pub struct Plan<'a, R = &'a [ReferenceRow], O = &'a [[f64; 11]]> {
     pub(crate) stride: usize,
     pub(crate) outputs: usize,
 }
-impl<R, O> Plan<'_, R, O> {
+impl<T, R, O> Plan<'_, T, R, O> {
     /// Control intervals, zero for passive motion.
     pub fn ticks(&self) -> usize {
         self.ticks
@@ -26,7 +27,7 @@ impl<R, O> Plan<'_, R, O> {
     }
 }
 
-fn positive(x: f64) -> bool {
+pub(crate) fn positive(x: f64) -> bool {
     x.is_finite() && x > 0.
 }
 fn intervals(duration: f64, step: f64) -> Result<usize, Error> {
@@ -45,7 +46,11 @@ impl<'a, R: RowSource<10>, O: RowSource<11>> Run<'a, R, O> {
     /// Validate shapes, initial state, model, solver and orbit without allocating.
     /// At most 64 wheels, one million intervals per grid and ten million
     /// integration attempts. Reference values are checked at consumption.
-    pub fn prepare(&self, m: &Model<'a>) -> Result<Plan<'a, R, O>, Error> {
+    pub fn prepare<T: TorqueModel>(
+        &self,
+        m: &Model<'a>,
+        torque: &'a T,
+    ) -> Result<Plan<'a, T, R, O>, Error> {
         use Error::InvalidInput;
         let s = self.solver;
         if !(1..=10_000_000).contains(&s.max_steps)
@@ -149,35 +154,7 @@ impl<'a, R: RowSource<10>, O: RowSource<11>> Run<'a, R, O> {
         if !positive(det) || !inverse.iter().flatten().all(|v| v.is_finite()) {
             return Err(InvalidInput("inverse inertia"));
         }
-        if !positive(m.radius_km)
-            || !positive(m.mu_km3_s2)
-            || !m.bias_nm.0.iter().all(|x| x.is_finite())
-        {
-            return Err(InvalidInput("body constants or bias"));
-        }
-        if (m.drag || m.srp) && m.plates.is_empty() {
-            return Err(InvalidInput("missing plates"));
-        }
-        for p in m.plates {
-            if !positive(p.area_m2)
-                || !(0.0..=1e15).contains(&p.cd)
-                || !(0.0..=1.).contains(&p.rho_diff)
-                || !(0.0..=1.).contains(&p.rho_spec)
-                || p.rho_spec + p.rho_diff > 1.
-                || !p
-                    .cop_b_m
-                    .0
-                    .iter()
-                    .chain(&p.normal_b.0)
-                    .all(|x| x.is_finite())
-                || (norm(p.normal_b) - 1.).abs() > 1e-10
-            {
-                return Err(InvalidInput("plate"));
-            }
-        }
-        if (m.gravity_gradient || m.drag || m.srp) != self.orbit.is_some() {
-            return Err(InvalidInput("orbit presence"));
-        }
+        torque.validate(m, self.orbit.is_some())?;
         if let Some(o) = self.orbit {
             let n = intervals(d, o.step_s)?;
             if o.tape.len() != n + 1 {
@@ -192,6 +169,7 @@ impl<'a, R: RowSource<10>, O: RowSource<11>> Run<'a, R, O> {
             }
         }
         Ok(Plan {
+            torque,
             model: *m,
             run: *self,
             config,

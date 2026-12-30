@@ -75,6 +75,12 @@ fn frozen_ground_arcs() {
             allocation: Allocation {
                 rows_body: &allocation,
             },
+        };
+        let environment = Environment {
+            inertia_kg_m2: model.vehicle.inertia_kg_m2,
+            spin_rad_s: WGS84_SPIN_RAD_S,
+            solar_radius_km: SOLAR_RADIUS_KM,
+            flux_w_m2: SOLAR_FLUX_W_M2,
             bias_nm: Vector3(m["bias_nm"].vector()),
             plates: &[],
             drag: false,
@@ -128,7 +134,7 @@ fn frozen_ground_arcs() {
             solver: Solver::default(),
             diagnostics: true,
         };
-        let plan = run.prepare(&model).unwrap();
+        let plan = run.prepare(&model, &environment).unwrap();
         assert_eq!(plan.outputs(), rows.len());
         let mut samples = rows.iter();
         let result = plan

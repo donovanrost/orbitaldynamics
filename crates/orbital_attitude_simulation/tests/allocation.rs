@@ -41,13 +41,6 @@ fn calls(ticks: usize) -> usize {
         allocation: Allocation {
             rows_body: &wheels.map(|w| w.axis_body),
         },
-        plates: &[],
-        bias_nm: Vector3::ZERO,
-        gravity_gradient: false,
-        drag: false,
-        srp: false,
-        mu_km3_s2: 398600.,
-        radius_km: 6378.,
     };
     let rows = vec![[1., 0., 0., 0., 0., 0., 0., 0., 0., 0.]; ticks + 1];
     let run: Run = Run {
@@ -73,7 +66,7 @@ fn calls(ticks: usize) -> usize {
         diagnostics: true,
     };
     let before = CALLS.load(Relaxed);
-    let plan = black_box(run).prepare(&model).unwrap();
+    let plan = black_box(run).prepare(&model, &NoLoad).unwrap();
     assert_eq!(before, CALLS.load(Relaxed));
     let result = plan
         .simulate(|n, d| {
