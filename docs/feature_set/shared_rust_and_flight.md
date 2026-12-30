@@ -67,6 +67,15 @@ or change to the supported planner entry points follows from this decision.
 
 ## Current implementation
 
+[Adaptive gravity arcs](../rust.md#adaptive-cartesian-arcs) move a whole
+state-only DOP853 integration into one dirty CPU call. The packed history
+can travel between workers as an ordinary binary. Ground code owns model
+validation, split output epochs, evidence and retries. Compare controller
+decisions, sampled states and retained queries against scalar propagation
+on matching builds. To roll back, route new calls to the scalar collector
+and keep the packed reader until existing histories expire.
+
+
 - [Earth orientation](../rust_foundations.md#where-precision-changes) checks
   typed search keys during Rust construction. Ground frame and access
   batches reuse the immutable daily rows checked by Astro. Trajectory

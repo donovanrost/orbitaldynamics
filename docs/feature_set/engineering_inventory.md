@@ -173,7 +173,7 @@ ground path. A per-stage call across the BEAM boundary would defeat that goal.
 | Current component | Rust destination | Elixir/OTP and checks to retain |
 | --- | --- | --- |
 | [Foundation](../../packages/orbital_foundation/lib/orbital/foundation/) | Portable estimate tags and rotation arithmetic already exist. Host callers need state-to-element conversion, ellipsoid calculations and scale transforms with supplied tables. | Keep public epoch, unit and normalized quaternion APIs. Preserve split precision and leap policy. Avoid a generic matrix rewrite. |
-| [Numerical presets and integrators](../../packages/orbital_astro/lib/orbital/astro/propagators/numerical/) | Host RK4, step doubling, DOP853, dense output and packed sampling. Reuse existing J2 only within its model. | Retain backend selection, custom callback paths and checkpoint handling. Compare accepted steps, restarts and output order. |
+| [Numerical presets and integrators](../../packages/orbital_astro/lib/orbital/astro/propagators/numerical/) | [Host DOP853](../../crates/orbital_astro_numerical/src/lib.rs) owns state-only point mass and zonal gravity arcs and retained sampling through Numerical.propagate and propagate_at. RK4, step doubling, environmental combinations and packed sampling remain in Elixir. | Retain backend selection, custom callback paths and checkpoint handling. Compare accepted steps, restarts and output order. |
 | [Variational equations](../../packages/orbital_astro/lib/orbital/astro/propagators/numerical/variational.ex) and [burn dynamics](../../packages/orbital_astro/lib/orbital/astro/propagators/burn_dynamics.ex) | Host state transition and parameter columns, covariance propagation, mass changes and impulse jumps. | Keep scenario and maneuver specification. Check derivatives on each side of a burn and the declared state ordering. |
 | [Forces](../../packages/orbital_astro/lib/orbital/astro/force_models/) | Host third-body acceleration, drag, solar pressure and time-dependent gravity. Extend static gravity only after comparing the [tide kernel](../../packages/orbital_astro/native/gravity_field/src/tides.rs). | Supply ordered configurations and validated tables. Preserve switch surfaces, units and summation order. |
 | [Atmosphere](../../packages/orbital_astro/lib/orbital/astro/environment/nrlmsise00.ex) | Extract [native MSIS](../../packages/orbital_astro/native/msis/) profiles and harmonics into host Rust after reviewing generated coefficients and provenance. | Retain weather ingestion, quality checks and UTC slot selection. Test storm history and leap boundaries. |
@@ -276,14 +276,14 @@ station search remains separate work.
 
 
 The [workspace](../../Cargo.toml) has ten portable libraries,
-twenty-one host libraries and one bench harness. Of the 30 package-local native
-roots, 28 are bindings or binding helpers. The other two are the observation
+twenty-two host libraries and one bench harness. Of the 31 package-local native
+roots, 29 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.
 
 | Present build path | What to do |
 | --- | --- |
-| Mix compilers for the shared battery and thermal binding, solar arrays, energy, ranking, campaign feasibility, recorder, mission timeline, earth orientation, dynamics, SGP4, access, crosslink, capacity, contention, network, optical, pass capacity, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
+| Mix compilers for the shared battery and thermal binding, solar arrays, energy, ranking, campaign feasibility, recorder, mission timeline, earth orientation, adaptive numerical arcs, dynamics, SGP4, access, crosslink, capacity, contention, network, optical, pass capacity, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
 | Optional builds for gravity, J2 batch, MSIS, ocean loading, coverage, platform and illumination | Preserve explicit opt-in and current fallback behavior while extracting reusable kernels. Document whether the caller needs a build step. Do not turn optional backends into mandatory dependencies. |
 | [Trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/src/lib.rs) | Platform and illumination share handle decoding and ground report encoding. The [orientation decoder](../../packages/orbital_astro/native/orientation_wire/src/lib.rs) also serves frame and access batches. Keep wire details in these adapters. |
 | Bench observation, variational right-hand side, wave optics and control target | Retain study drivers, test-specific assumptions, FFT dependencies and linker profiles in their own roots. Promote only a separately verified calculation with a real caller. |

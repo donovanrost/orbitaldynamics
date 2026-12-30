@@ -2,8 +2,7 @@
 
 Namespace `Orbital.Astro`.
 
-Mix builds the Earth orientation kernel with Rust 1.86 or later and the platform
-linker. The application loads this library at startup.
+Mix builds Earth orientation and [adaptive Cartesian propagation](../../examples/numerical_consumer/README.md) with Rust 1.91 or later and the platform linker. The application loads both libraries at startup.
 
 Astrodynamics: environment and frame providers, force models, the propagator behaviours and registry, scenarios and the concurrent scenario runner, surface-site access geometry and spherical-scene helpers. Starts `Orbital.Astro.ScenarioSupervisor`.
 

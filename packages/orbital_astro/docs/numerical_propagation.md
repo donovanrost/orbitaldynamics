@@ -159,6 +159,22 @@ during a root evaluation.
 
 ## Adaptive integration and dense output
 
+For state-only `Numerical.propagate` and `propagate_at`, Mix builds a
+[host solver](../../../docs/rust.md#adaptive-cartesian-arcs) for one gravity
+force (point mass or degree two, order zero) and floating Cartesian inputs.
+The ground API prepares the model, elapsed grid and explicit contact stops
+once. One dirty CPU call integrates the arc. Queries on the returned
+`DenseEphemeris` use a bounded native lookup. Use `DenseEphemeris.step_count/1`
+for the number of retained polynomials. Storage is private to the producer.
+
+The scalar implementation handles integer state components, grids above
+65,536 uniform outputs, zero-only grids, inputs outside native numeric
+ranges, multiple forces, callbacks, switching margins, breaks, maneuvers,
+variational and fleet calls. This preserves the existing impulse, provider
+and checkpoint policies. A native failure is returned directly.
+Accepted step extrema retain the numeric type of the selected input bound.
+The original settings remain in trajectory assumptions.
+
 Select `{Numerical.DOP853, options}` for Dormand–Prince 8(5,3). Its internal
 steps end at the trajectory end, impulses, and finite-burn boundaries. A seventh-order continuous
 extension supplies samples inside accepted steps. Every attempted step uses

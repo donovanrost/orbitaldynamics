@@ -52,7 +52,7 @@ also covers test harnesses, shared decoders and optional builds.
 | Component | Cargo library | Ground reuse | Remaining calculation or retained responsibility |
 | --- | --- | --- | --- |
 | [Foundation](../../packages/orbital_foundation/lib/orbital/foundation/) | [foundation_rotation](../../crates/orbital_foundation_rotation/src/lib.rs), [foundation_estimate_tag](../../crates/orbital_foundation_estimate_tag/src/lib.rs) | Shared rotations and tags | Elixir epoch, geodesy and state conversion |
-| [Numerical presets and integrators](../../packages/orbital_astro/lib/orbital/astro/propagators/numerical/) | [j2](../../crates/orbital_j2/src/lib.rs) | Specialized propagation | Elixir adaptive integration and dense output |
+| [Numerical presets and integrators](../../packages/orbital_astro/lib/orbital/astro/propagators/numerical/) | [Adaptive arcs](../../examples/numerical_consumer/README.md) and [j2](../../crates/orbital_j2/src/lib.rs) | Numerical.propagate and propagate_at with point mass or zonal J2, DOP853 and retained queries | Elixir reference, RK4, fleet, callbacks, maneuvers, variational and combined environmental arcs |
 | [Variational equations](../../packages/orbital_astro/lib/orbital/astro/propagators/numerical/variational.ex) and [burn dynamics](../../packages/orbital_astro/lib/orbital/astro/propagators/burn_dynamics.ex) | — | — | Elixir variational propagation and burn dynamics |
 | [Forces](../../packages/orbital_astro/lib/orbital/astro/force_models/) | [astro_gravity](../../crates/orbital_astro_gravity/src/lib.rs) | Static gravity | Elixir third bodies, drag, pressure and time-dependent terms |
 | [Atmosphere](../../packages/orbital_astro/lib/orbital/astro/environment/nrlmsise00.ex) | — | — | Elixir profiles and embedded MSIS kernel |

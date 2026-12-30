@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains ten portable libraries, twenty-one host libraries and a bench
+contains ten portable libraries, twenty-two host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -232,7 +232,7 @@ Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all twenty-two
+using the Git CLI. Both modes check each locked offline tree and run all twenty-five
 examples. The [mission planning application](../examples/mission_planning/README.md)
 also runs its regression tests in both modes. It combines thirteen libraries
 to evaluate three collection opportunities and five input cases. The [contention example](../examples/contact_contention_consumer/src/main.rs)
@@ -271,6 +271,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | attitude | [orbital_attitude_wheel_plant](../crates/orbital_attitude_wheel_plant/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
 | attitude | [orbital_attitude_control](../crates/orbital_attitude_control/src/lib.rs) | Portable | 1.91 | default | wheel_plant (dev), foundation/rotation |
 | astro | [orbital_orientation](../crates/orbital_orientation/src/lib.rs) | Host | 1.86 | default | — |
+| astro | [orbital_astro_numerical](../crates/orbital_astro_numerical/src/lib.rs) | Host | 1.91 | default | j2, trajectory |
 | astro | [orbital_j2](../crates/orbital_j2/src/lib.rs) | Host | 1.91 | default | — |
 | astro | [orbital_trajectory](../crates/orbital_trajectory/src/lib.rs) | Host | 1.91 | default | orientation, j2 |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
@@ -292,6 +293,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
 | attitude | control_target | Harness | — | target | control, foundation/rotation (build and runtime) |
 | attitude | dynamics | Mix | 1.91 | thin | agility, envelope, simulation, slew, foundation/rotation |
+| astro | numerical | Mix | 1.91 | thin | astro_numerical |
 | astro | earth_orientation | Mix | 1.86 | thin | orientation, orientation_wire |
 | astro | orientation_wire | Adapter library | 1.86 | default | orientation |
 | astro | trajectory_nif | Rustler library | 1.91 | default | trajectory, orientation_wire |
@@ -514,7 +516,47 @@ on a third-party crate needs separate approval for workspace admission.
 
 ## Migration evidence and rollback
 
-### Orbit queries
+### Adaptive Cartesian arcs
+
+The [numerical consumer](../examples/numerical_consumer/README.md) uses
+`orbital_astro_numerical` with `orbital_trajectory`. Both are host libraries
+owned by Astro. The solver also uses the checked central and degree-two
+gravity expressions from `orbital_j2`. All edges stay inside Astro.
+
+Create a [Cursor](../crates/orbital_astro_numerical/src/solver.rs) with
+a Cartesian state in km and km/s, projected model epoch, elapsed horizon,
+settings and ordered interior hard stops. Sample nondecreasing elapsed
+seconds. A partial grid still permits a trial up to the horizon. Reuse the
+cursor for subsequent samples so an interpolated output never restarts the
+controller. Discard the cursor on integration failure. A hard stop lands
+an accepted step without resetting the derivative. Discontinuities need
+separate handling by the ground propagator.
+
+Implement [Dynamics](../crates/orbital_astro_numerical/src/lib.rs) on the
+prepared force or composite model. Stage time is the projected origin
+plus the accepted node, then the stage increment. Stages may revisit a
+time or run out of order. Keep one force's acceleration unchanged. For
+multiple forces use `ordered` over the declared sequence. Without shared
+data it starts with the first term. With shared data, prepare the stage
+once before the first force, then sum from positive zero. Stop at the first
+error. An environmental composite can supply one shared Sun evaluation
+and its own typed provider errors. No provider selection, time conversion
+or interpolation across a gap is implicit.
+
+With retention enabled, `History::at` accepts elapsed seconds through the
+last emitted sample. `EarthView::eme2000` declares Earth-centred J2000
+inputs and binds the split reference label and scale to a relative clock.
+Only use this view for Earth. Other centres can use elapsed queries.
+The [packed rows](../crates/orbital_astro_numerical/src/dense.rs) are
+runtime data. Each contains 50 little-endian doubles, the elapsed start
+and stop followed by eight position triples and eight velocity triples.
+The reader checks the size, visited search keys and selected row in
+logarithmic time. Only use rows from the producer. The caller owns the
+coverage limit and exact final state. Internal knots use the preceding
+polynomial. The [ground guide](../packages/orbital_astro/docs/numerical_propagation.md#adaptive-integration-and-dense-output)
+describes dispatch and the independent scalar implementation.
+
+## Orbit queries
 
 The host [ephemeris interface](../crates/orbital_trajectory/src/ephemeris.rs)
 reports geocentric km and km/s. The [external example](../examples/ephemeris_consumer/README.md)
