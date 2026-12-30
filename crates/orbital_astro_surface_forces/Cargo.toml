@@ -1,0 +1,9 @@
+[package]
+name = "orbital_astro_surface_forces"
+version = "0.1.0"
+rust-version = "1.91"
+edition = "2021"
+publish = false
+
+[dependencies]
+orbital_trajectory = { path = "../orbital_trajectory" }

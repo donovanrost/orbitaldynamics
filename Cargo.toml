@@ -17,6 +17,7 @@ members = [
     "crates/orbital_sgp4_model",
     "crates/orbital_astro_gravity",
     "crates/orbital_astro_ephemeris",
+    "crates/orbital_astro_surface_forces",
     "crates/orbital_trajectory",
     "crates/orbital_j2",
     "crates/orbital_astro_numerical",

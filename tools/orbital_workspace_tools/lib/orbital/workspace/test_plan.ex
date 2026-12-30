@@ -73,6 +73,7 @@ defmodule Orbital.Workspace.TestPlan do
   @recorder "crates/orbital_data_storage_recorder"
   @timeline "crates/orbital_mission_analysis_timeline"
   @sgp4 "crates/orbital_sgp4_model"
+  @surface_forces "crates/orbital_astro_surface_forces"
   @gravity "crates/orbital_astro_gravity"
   @numerical "crates/orbital_astro_numerical"
   @ephemeris "crates/orbital_astro_ephemeris"
@@ -113,6 +114,7 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_data_storage/native/recorder", @recorder, nil},
     {"packages/orbital_sgp4/native/sgp4", @sgp4, nil},
     {"packages/orbital_astro/native/gravity_field", @gravity, nil},
+    {@surface_forces, @trajectory, nil},
     {@trajectory, @orientation, nil},
     {@trajectory, @j2, nil},
     {"packages/orbital_astro/native/numerical", @numerical, nil},
@@ -193,6 +195,9 @@ defmodule Orbital.Workspace.TestPlan do
     "packages/orbital_mission_analysis/test/fixtures/timeline.txt" => [@timeline],
     "packages/orbital_astro/test/fixtures/gravity/static.txt" => [@gravity],
     "packages/orbital_astro/test/fixtures/third_body/acceleration.csv" => [@ephemeris],
+    "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_srp/spots.csv" => [
+      @surface_forces
+    ],
     (@gravity_truth <> "/spot.csv") => [@gravity],
     (@gravity_truth <> "/oracle.csv") => [@gravity],
     "packages/orbital_resources/test/fixtures/shadow_observation" => [@shadow],
@@ -324,6 +329,7 @@ defmodule Orbital.Workspace.TestPlan do
 
       matches.("examples/attitude_control_consumer") or matches.("examples/astro_consumer") or
         matches.("examples/attitude_simulation_consumer") or matches.("examples/gravity_consumer") or
+        matches.("examples/surface_forces_consumer") or
         matches.("examples/link_pass_consumer") or
         matches.("examples/access_windows_consumer") or
         matches.("examples/power_loop_consumer") or
