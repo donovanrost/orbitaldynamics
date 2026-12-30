@@ -14,6 +14,7 @@ defmodule Orbital.Workspace.Gate do
   under `apps/` are never selected.
   """
 
+  alias Orbital.Workspace.Command
   alias Orbital.Workspace.Packages
 
   @type step :: %{label: String.t(), dir: Path.t(), cmd: String.t(), args: [String.t()]}
@@ -169,29 +170,7 @@ defmodule Orbital.Workspace.Gate do
   def run_step(%{label: label, dir: dir, cmd: cmd, args: args} = step) do
     IO.puts("\n==> #{label}  (#{cmd} #{Enum.join(args, " ")} in #{dir})")
 
-    case System.find_executable(cmd) do
-      nil ->
-        IO.puts("#{cmd} not found on PATH")
-        127
-
-      executable ->
-        {_out, status} =
-          System.cmd(executable, args,
-            cd: dir,
-            into: IO.stream(:stdio, :line),
-            stderr_to_stdout: true,
-            env:
-              Map.get(step, :env, []) ++
-                [
-                  {"MIX_ENV", nil},
-                  {"MIX_EXS", nil},
-                  {"MIX_BUILD_PATH", nil},
-                  {"MIX_DEPS_PATH", nil}
-                ]
-          )
-
-        status
-    end
+    Command.run(dir, cmd, args, IO.stream(:stdio, :line), Map.get(step, :env, []))
   end
 
   @doc "Formats the PASS/FAIL summary for `results` of a run of `planned` steps."

@@ -6,6 +6,8 @@ defmodule Orbital.Workspace.TestRunner do
   project, then a summary table; a failed project shows earlier ExUnit failures and its log tail.
   """
 
+  alias Orbital.Workspace.Command
+
   @tail_lines 60
   @max_failures 16
   @failure_lines 40
@@ -80,27 +82,7 @@ defmodule Orbital.Workspace.TestRunner do
   def run_test(%{dir: dir} = entry, args, log) do
     {cmd, argv} = command(entry, args)
 
-    case System.find_executable(cmd) do
-      nil ->
-        File.write!(log, "#{cmd} not found on PATH\n")
-        127
-
-      executable ->
-        {_out, status} =
-          System.cmd(executable, argv,
-            cd: dir,
-            into: File.stream!(log),
-            stderr_to_stdout: true,
-            env: [
-              {"MIX_ENV", nil},
-              {"MIX_EXS", nil},
-              {"MIX_BUILD_PATH", nil},
-              {"MIX_DEPS_PATH", nil}
-            ]
-          )
-
-        status
-    end
+    Command.run(dir, cmd, argv, File.stream!(log))
   end
 
   @doc "The live line printed when a project finishes."
