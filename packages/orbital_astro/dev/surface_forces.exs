@@ -19,6 +19,7 @@ defmodule StageCapture do
 
   def row({t, r, v, sun}, drag, pressure) do
     {:ok, {h, rho, air, u, a, _}} = AtmosphericDrag.terms(drag, t, r, v)
+    ^a = AtmosphericDrag.acceleration(drag, t, r, v, nil)
     {^a, dr, dv, [dc]} = AtmosphericDrag.partials(drag, t, r, v, nil, [:drag_coefficient])
     {nu, g} = Shadow.lighting(r, sun, [{{0.0, 0.0, 0.0}, pressure.earth_radius_km}], true)
     {:ok, [m]} = SRP.switching_margins(pressure, t, r)
