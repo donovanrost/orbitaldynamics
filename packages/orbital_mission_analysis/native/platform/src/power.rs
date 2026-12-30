@@ -6,7 +6,6 @@ use orbital_mission_analysis_power_balance as balance;
 use orbital_mission_analysis_power_loop::{
     Error, Forcing, Generation, Interval, Replay, Span, Storage,
 };
-use orbital_trajectory::ephemeris::{Ephemeris, Epoch};
 use orbital_trajectory::Geometry;
 
 pub(super) type Pose = (Vec<Panel>, Option<motion::Command>);
@@ -20,7 +19,7 @@ pub(super) struct Panels<'a> {
 impl Panels<'_> {
     fn geometry(&self, t: f64) -> Option<Geometry> {
         geometry(
-            self.source.position_at(Epoch::native(t).ok()?).ok()?.position_km,
+            crate::orbit_position(&self.source, t)?,
             self.source.sun_position(t)?,
             self.model.radii,
         )

@@ -9,6 +9,8 @@ pub struct Anchors<'a> {
     pub(super) clock: Clock,
 }
 impl<'a> Anchors<'a> {
+    /// Unsupported frames or origins return `Mismatch`. Malformed rows,
+    /// including coincident projected times, return `InvalidQuery` at admission.
     pub fn new(rows: &'a [Anchor], frame: Frame, clock: Clock) -> Result<Self, OrbitError> {
         if !matches!(frame, Frame::Eme2000 | Frame::Gcrf)
             || !matches!(clock, Clock::Local | Clock::J2000(_))

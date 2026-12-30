@@ -17,6 +17,10 @@ use orbital_trajectory_nif::{decode, Handle};
 use power::{Panels, Pose, Regulated, Report};
 use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
 
+fn orbit_position(source: &Source, t: f64) -> Option<orbital_trajectory::V> {
+    Some(source.position_at(Epoch::native(t).ok()?).ok()?.position_km)
+}
+
 #[rustler::nif(schedule = "DirtyCpu")]
 fn solar_contacts(
     handle: Handle,

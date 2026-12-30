@@ -3,7 +3,6 @@
 mod enclosure;
 use super::{decode, dot, geometry, grid, motion, Handle, Model, Stop, Summary};
 use enclosure::{Cone, Probe, Proof, Reason};
-use orbital_trajectory::ephemeris::{Ephemeris, Epoch};
 use orbital_trajectory::V;
 use rustler::Binary;
 use std::f64::consts::PI;
@@ -363,7 +362,7 @@ fn articulated(
         let dt = end - acc.last;
         let watts = (|| {
             let g = geometry(
-                source.position_at(Epoch::native(t).ok()?).ok()?.position_km,
+                crate::orbit_position(&source, t)?,
                 source.sun_position(t)?,
                 m.radii,
             )?;

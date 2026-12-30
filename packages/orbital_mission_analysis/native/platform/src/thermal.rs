@@ -5,7 +5,6 @@ use super::{decode, dot, geometry, grid, motion, Binary, Handle, Model, Panel, S
 use orbital_mission_analysis_thermal::{
     diffuse_flux, earth_view_factor, thermostat, Failure, Integrator, MAX,
 };
-use orbital_trajectory::ephemeris::{Ephemeris, Epoch};
 
 type Node = (f64, f64, f64, f64, f64);
 type Edge = (usize, usize, f64, f64);
@@ -159,10 +158,7 @@ fn thermal(
         let mut eclipse = false;
         if let Some(radii) = net.radii {
             let src = source.as_ref()?;
-            let r = src
-                .position_at(Epoch::native(epoch).ok()?)
-                .ok()?
-                .position_km;
+            let r = crate::orbit_position(src, epoch)?;
             let g = geometry(r, src.sun_position(epoch)?, radii)?;
             let fraction = g.visible();
             eclipse = fraction == 0.;

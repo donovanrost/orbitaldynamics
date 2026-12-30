@@ -268,10 +268,22 @@ mod tests {
         let checked = Source::new(1, env, &anchors, 30., model).unwrap();
         let prepared = Source::from_prevalidated_times(1, env, &anchors, 30., model).unwrap();
         for t in [0., 15., 30.] {
-            assert_eq!(checked.state(t).unwrap(), prepared.state(t).unwrap());
+            let at = Epoch::native(t).unwrap();
+            assert_eq!(checked.position_at(at), prepared.position_at(at));
+            assert_eq!(
+                checked.ground_report(t).unwrap(),
+                prepared.ground_report(t).unwrap()
+            );
         }
         assert_eq!(checked.sun_position(15.), Some([0.5, 0.5, 0.]));
-        assert_eq!(checked.position(15.), Some([7000., 105., 0.]));
+        assert_eq!(checked.domain(), prepared.domain());
+        assert_eq!(
+            checked
+                .position_at(Epoch::native(15.).unwrap())
+                .unwrap()
+                .position_km,
+            [7000., 105., 0.]
+        );
         assert!(Source::new(1, env, &[0; 112], 30., model).is_none());
         assert!(Source::from_prevalidated_times(1, env, &anchors[..111], 30., model).is_none());
         let mut bad = env;
