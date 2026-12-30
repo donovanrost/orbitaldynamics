@@ -270,13 +270,14 @@ The [orbit query boundary](../rust.md#orbit-queries) shares existing host
 Rust across trajectory, coverage, platform, illumination and Events.
 The [external example](../../examples/ephemeris_consumer/README.md) replaces
 the provider and checks both capabilities. This interface change adds
-no Elixir port. The adapters still own the batch calls. Typed trajectory
-inputs, ground report encoding and generic station search remain separate work.
+no Elixir port. The adapters still own the batch calls. Typed samples, explicit arc spacing and
+typed leap publications now serve both Cargo and ground callers. Generic
+station search remains separate work.
 
 
 The [workspace](../../Cargo.toml) has ten portable libraries,
-twenty-one host libraries and one bench harness. Of the 29 package-local native
-roots, 27 are bindings or binding helpers. The other two are the observation
+twenty-one host libraries and one bench harness. Of the 30 package-local native
+roots, 28 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.
 
@@ -284,7 +285,7 @@ under the bench and link dev directories.
 | --- | --- |
 | Mix compilers for the shared battery and thermal binding, solar arrays, energy, ranking, campaign feasibility, recorder, mission timeline, earth orientation, dynamics, SGP4, access, crosslink, capacity, contention, network, optical, pass capacity, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
 | Optional builds for gravity, J2 batch, MSIS, ocean loading, coverage, platform and illumination | Preserve explicit opt-in and current fallback behavior while extracting reusable kernels. Document whether the caller needs a build step. Do not turn optional backends into mandatory dependencies. |
-| [Trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/src/lib.rs) | Keep the lifetime-bound Rustler view out of the shared trajectory crate. Platform and illumination should pass a borrowed Rust source to host algorithms. |
+| [Trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/src/lib.rs) | Platform and illumination share handle decoding and ground report encoding. The [orientation decoder](../../packages/orbital_astro/native/orientation_wire/src/lib.rs) also serves frame and access batches. Keep wire details in these adapters. |
 | Bench observation, variational right-hand side, wave optics and control target | Retain study drivers, test-specific assumptions, FFT dependencies and linker profiles in their own roots. Promote only a separately verified calculation with a real caller. |
 
 See [native root constraints](../rust.md#remaining-native-roots) for coefficient

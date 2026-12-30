@@ -55,7 +55,9 @@ use estimator, observation or plant data. Keep their independent checks.
 ## Orbit and access
 
 The [orbit capabilities](rust.md#orbit-queries) now serve Source, ReferenceArc
-and Events Anchors. Platform and illumination call `ground_report`.
+and Events Anchors. Platform and illumination encode typed `ground_report` results
+through trajectory_nif. Astro's orientation_wire supplies borrowed records
+to the trajectory, frame and access adapters.
 Coverage binds phased members before scanning. Sizing consumes positions.
 The anchor-specific Arc composes Anchors and orientation. The [replacement
 example](../examples/ephemeris_consumer/src/main.rs) exercises both traits.

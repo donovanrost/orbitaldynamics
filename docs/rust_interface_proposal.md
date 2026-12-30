@@ -35,8 +35,9 @@ passes a moving reference directly to a positive hold.
 
 **Implementation status** The [host capabilities](rust.md#orbit-queries)
 are implemented for Source, ReferenceArc and Events Anchors. The table
-below records the design baseline. SGP4, transformed views, moving wire
-layouts and parameterizing cadence remain planned.
+below records the design baseline. The host APIs now accept typed samples,
+leaps and arc spacing. Adapters own the wire layouts. SGP4 and transformed
+views remain planned.
 
 **Design baseline**
 The callers in the [orbit map](rust_interface_callers.md#orbit-and-access)

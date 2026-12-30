@@ -68,11 +68,13 @@ or change to the supported planner entry points follows from this decision.
 ## Current implementation
 
 - [Earth orientation](../rust_foundations.md#where-precision-changes) checks
-  packed search keys during Rust construction. Ground frame and access
+  typed search keys during Rust construction. Ground frame and access
   batches reuse the immutable daily rows checked by Astro. Trajectory
   batches reuse validated daily, Sun and anchor times. Independent callers use
-  checked constructors. To repeat validation per batch, switch the adapters
-  back to `Table::new` and `Source::new` together with their parity tests.
+  checked constructors. Astro's orientation_wire adapter also borrows the
+  selected reverse chronological leap publication. To repeat validation
+  per batch, pass the same borrowed records to `Days::new`, `Samples::checked`
+  and `Leaps::new`. Repeat the wire and scalar parity tests.
 
 - [Solar generation](../rust.md#solar-generation) shares fixed-panel physics
   between prepared ground batches, the optional platform replay and standalone
@@ -125,7 +127,7 @@ or change to the supported planner entry points follows from this decision.
 - [Trajectory](../../crates/orbital_trajectory/Cargo.toml) and its
   [Rustler adapter](../../packages/orbital_astro/native/trajectory_nif/Cargo.toml)
   share the same host calculation across callers. The adapter owns BEAM binary
-  decoding. The [class and path audit](../rust.md#selection-and-expansion)
+  decoding and fixed-frame report encoding. The [class and path audit](../rust.md#selection-and-expansion)
   keeps host dependencies out of portable libraries and the target replay.
   The [orbit capabilities](../rust.md#orbit-queries) separate position
   from full state in trajectory and Events. Orbit time and axes belong

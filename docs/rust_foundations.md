@@ -122,7 +122,9 @@ has already rounded. Subtract parts before projecting a duration with
   Daily rows must increase both in UTC and after adding each TAI−UTC offset
   in binary64. Equal projected keys cannot define an interpolation interval.
   CIP and correction components may repeat or decrease on their implicit
-  grids. [Orientation](../crates/orbital_orientation/src/lib.rs)
+  grids. Leap publications instead use descending integer UTC and TAI
+  starts. Keep both keys and the selected offset, and hand unrepresentable
+  civil instants back to the scalar resolver. [Orientation](../crates/orbital_orientation/src/lib.rs)
   applies the daily TAI−UTC offset and 32.184 s for TT, using UT1−UTC
   for Earth rotation. At 800000000 s adjacent floats differ by 2⁻²³ s
   (119.21 ns). The adjacent ERA test distinguishes them. This grid cannot

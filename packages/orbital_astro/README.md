@@ -70,7 +70,10 @@ resource created by another native module.
 The [host orbit interface](../../docs/rust.md#orbit-queries) exposes UTC
 EME2000 positions and full inertial states independently of Sun and EOP
 coverage. Check each query for gaps. Use `ground_report` only for the
-packed terrestrial product.
+terrestrial product. The trajectory adapter encodes its 128-byte suffix.
+`native/orientation_wire` handles the shared timeline header and borrowed
+daily and leap records for frames, access and trajectory batches. Cargo
+callers supply typed slices directly. See the [external example](../../examples/ephemeris_consumer/src/main.rs).
 
 ## Earth orientation
 

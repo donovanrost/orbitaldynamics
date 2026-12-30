@@ -74,7 +74,7 @@ orbital_j2 = { git = "<repository URL>", rev = "<commit>" }
 orbital_trajectory = { git = "<repository URL>", rev = "<commit>" }
 ```
 
-- `Table::new` checks the order of daily Earth orientation rows in UTC
+- `Days::new` checks the order of daily Earth orientation rows in UTC
   and TAI. The example resolves a synthetic rotation and rejects invalid
   tables. Reuse the borrowed table across queries. See the
   [time conventions](rust_foundations.md#where-precision-changes).
@@ -249,7 +249,7 @@ Erlang, Rustler, a registry cache or a remote push.
 
 ## Crate inventory
 
-The first twenty-nine rows link to reusable library entry points under `crates/`.
+Linked library rows point to reusable entry points under `crates/`.
 All other directories are relative to `packages/orbital_<owner>/native/` except
 `dev/` paths, relative to the package. Local dependencies use short names.
 Rust versions are declared minima. A dash means none declared.
@@ -292,8 +292,9 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
 | attitude | control_target | Harness | — | target | control, foundation/rotation (build and runtime) |
 | attitude | dynamics | Mix | 1.91 | thin | agility, envelope, simulation, slew, foundation/rotation |
-| astro | earth_orientation | Mix | 1.86 | thin | orientation |
-| astro | trajectory_nif | Rustler library | 1.91 | default | trajectory |
+| astro | earth_orientation | Mix | 1.86 | thin | orientation, orientation_wire |
+| astro | orientation_wire | Adapter library | 1.86 | default | orientation |
+| astro | trajectory_nif | Rustler library | 1.91 | default | trajectory, orientation_wire |
 | astro | gravity_field | Optional | 1.91 | default | astro_gravity |
 | astro | j2_batch | Optional | 1.91 | default | j2 |
 | astro | msis | Optional | 1.91 | default | — |
@@ -308,7 +309,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | coverage | coverage | Optional | 1.91 | default | astro/trajectory |
 | resources | energy | Mix | 1.91 | thin | resources_energy |
 | data_storage | recorder | Mix | 1.91 | thin | data_storage_recorder, data_storage_ledger |
-| events | access | Mix | 1.91 | default | events/access |
+| events | access | Mix | 1.91 | default | events/access, astro/orientation_wire |
 | events | crosslink | Mix | 1.91 | default | — |
 | link | dev/wave_optics | Dev experiment | 1.91 | default (test opt-level 2) | — |
 | link | pass_capacity | Mix | 1.91 | default | link_pass |
@@ -362,7 +363,8 @@ expanding unrelated foundation consumers.
 Orientation, trajectory and J2 changes also select the Events access library and adapter.
 An orientation or J2 edit follows trajectory to dynamics, coverage, platform
 and illumination, as well as the direct Astro callers. A trajectory_nif
-edit reaches platform and illumination without selecting Cargo. Both root
+edit reaches platform and illumination without selecting Cargo. An orientation_wire
+edit reaches these adapters plus earth_orientation and access. Both root
 Cargo files conservatively select the full consumer set.
 The Cargo unit runs [workspace tests and all path consumers](../tools/test_rust).
 This includes the orientation, J2 and disk tests previously outside the
@@ -491,7 +493,7 @@ on a third-party crate needs separate approval for workspace admission.
 
 | Owner and root | Candidate consumer and benefit | Decision and condition for revisiting |
 | --- | --- | --- |
-| astro / earth_orientation, j2_batch, trajectory_nif | Ground callers reuse rotations, coasts and timelines | Retain binary decoding, batching and resource lifetimes locally. Revisit only for shared computations beyond those libraries. |
+| astro / earth_orientation, orientation_wire, j2_batch, trajectory_nif | Ground callers reuse rotations, coasts and timelines | Retain binary decoding, batching and resource lifetimes locally. Revisit only for shared computations beyond those libraries. |
 | astro / gravity_field | Static evaluation shared with host integrators | Keep tide nodes, wave sums and interpolation local. Their inputs come from Elixir tide tables and solid tides. Sharing the derivative code would change rounding. Revisit with a host time-variable field consumer, caller-supplied tables and tide baselines. |
 | attitude / dynamics | BEAM boundary and pointing operations | Keep the binding. Revisit pointing when a standalone guidance caller needs it. |
 | sgp4 / sgp4 | Shared host propagation with ground catalog batching | Retain the binding and mixed OEM interpolation. Revisit interpolation for an independent OEM consumer with split-time coverage tests. |
@@ -505,7 +507,7 @@ on a third-party crate needs separate approval for workspace admission.
 | coverage / coverage | Survey planner reusing dense access scans | Retain until a second caller validates gap statistics and memory costs. |
 | reflector / illumination | Power study sharing finite-disk replay | Retain until a caller needs the batch beyond trajectory geometry. |
 | mission_analysis / resource | Battery, held heat and thermostat batches | Keep term decoding and dirty scheduling local. |
-| mission_analysis / platform | Resource simulator sharing timeline evaluation | Retain until typed inputs reproduce packed timeline results and throughput. |
+| mission_analysis / platform | Resource simulator sharing timeline evaluation | Retain source-dependent work until error mapping and standalone replay are verified. |
 | link / optical | Link planner sharing channel scans | Defer pending libm review and independent channel cases. |
 | radiation / radiation | Exposure study reusing weighted integration | Retain until a caller validates endpoint weights and packed-array costs. |
 | bench / observation and variational_rhs, link / wave_optics, attitude / control_target | Research replay, derivatives, FFT trials and target links | Keep private. Preserve rustfft, experiment optimization and linker constraints separately. Revisit only a demonstrated reusable subroutine. |
@@ -535,13 +537,39 @@ leap publication and scale conversion.
 | Provider | Bounds and reconstruction |
 | --- | --- |
 | `Source` | Closed EME2000 calendar UTC anchors. Check the outgoing gap even on a knot, except at the last knot. Differentiate the cubic analytically or take one full J2 RK4 step above 10⁻¹² s. Position skips the final acceleration. |
-| `ReferenceArc` | Local or dated relative seconds. The exact test is 0 ≤ (t + delay)/10 < n−1, including when the rounded stop disagrees. Rotate both cubic position and derivative about Z. |
+| `ReferenceArc` | Local or dated relative seconds. The exact test is 0 ≤ (t + delay)/spacing_s < n−1, including when the rounded stop disagrees. Rotate both cubic position and derivative about Z. |
 | Events `Anchors` | Closed EME2000 or GCRF knots. Hits use stored position and velocity. Direct interpolation uses a split duration, projected offset and four Hermite weights. Sampled refinement retains its projected width. |
 
 A span permits holes. Propagate errors from every query. The orbit
-alone needs no Sun or orientation data. `Source::ground_report` still
-returns inertial position and the 128-byte fixed-frame report consumed
-by platform and illumination. Its layout is independent of orbit state.
+alone needs no Sun or orientation coverage. Build `Source` from a daily
+`Table`, two checked `Samples` slices (Sun and Cartesian anchors), a maximum
+gap in seconds and `Reconstruction::cubic()` or `Reconstruction::zonal`.
+Use `contacts::search` with UTC seconds on a continuous single-offset
+span. The caller must establish continuous orientation support between
+the endpoint probes. `Source::ground_report` returns the inertial position,
+terrestrial position, terrestrial Sun unit direction, UTC seconds and
+rotation. [The trajectory adapter](../packages/orbital_astro/native/trajectory_nif/src/lib.rs)
+writes the last four fields as 16 big-endian doubles. Platform prepends
+the three inertial components. Illumination caches the 128-byte suffix.
+
+Use `Records::new` to borrow ordinary typed slices. `Days::new` checks
+both UTC and UTC plus offset. Pole and correction grids need six samples
+per stencil, including two leading neighbours. `Leaps::new` checks reverse
+UTC and TAI starts, their offset relationship and the one-day offset bound.
+A deleted UTC label or an inserted second without a civil label requires
+scalar resolution. A non-UTC daily query can use TAI directly.
+[The orientation adapter](../packages/orbital_astro/native/orientation_wire/src/lib.rs)
+owns the header, fixed parameters and leap layout. Its native views allow
+unaligned records without copying. Only the immutable producer-checked
+inputs qualify for skipping the key scans.
+
+`ReferenceArc::new` accepts uniform spacing in seconds, with finite
+positive spacing, representable 6/spacing and distinct finite bounds.
+Use the phase quotient even near rounded endpoints. Negative zero passes
+the lower bound. Coverage and sizing supply 10 seconds, independent of
+coverage frame timing. Both tangent weights scale with spacing. The
+velocity differentiates the same position polynomial in seconds.
+
 The simulator retains its forcing tape. To roll back, restore the three
 concrete providers with their adapters, examples, dependency audit and
 locks, rebuild native libraries and replay on matched workers.
@@ -552,7 +580,7 @@ locks, rebuild native libraries and replay on matched workers.
 and both sampled detectors use
 [orbital_events_access](../crates/orbital_events_access/src/lib.rs) for
 continuous Hermite states. This ports two Elixir calculations. Separately,
-the Earth orientation adapter now shares its packed time resolution through
+the Earth orientation adapter now shares its typed time resolution through
 [orbital_orientation](../crates/orbital_orientation/src/time.rs).
 The position path applies celestial and polar rotations successively.
 Multiplying the two matrices first changes rounding. The frame batch
@@ -614,7 +642,7 @@ To roll back the ground switch, route `Access.prepare/2` to its unsupported
 result (`nil`) and restore the prior Studies dispatch for the original cache
 cost. This uses the preserved scalar algorithms. To remove the build
 dependency too, revert the adapter, member and registration changes together.
-Keep the packed time extraction paired with its Earth orientation caller.
+Keep the typed time resolution paired with its Earth orientation caller.
 
 ### Contact contention
 

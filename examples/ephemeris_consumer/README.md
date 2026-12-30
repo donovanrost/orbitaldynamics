@@ -1,10 +1,11 @@
 # Replacing an orbit provider
 
 Copy [main.rs](src/main.rs) into a Rust 1.91 or later application and pin
-both dependencies to the same revision.
+all three dependencies to the same revision.
 
 ```toml
 [dependencies]
+orbital_orientation = { git = "<repository URL>", rev = "<commit>" }
 orbital_trajectory = { git = "<repository URL>", rev = "<commit>" }
 orbital_events_access = { git = "<repository URL>", rev = "<commit>" }
 ```
@@ -13,7 +14,8 @@ After provisioning the checkout and lock, run `cargo run --locked --offline`.
 The repository checks both path and pinned Git builds with
 `tools/check_rust_consumers` and `tools/check_rust_consumers --git`.
 
-The same sweep reads positions from a cubic UTC timeline, a local phased
+The example builds a typed orientation table and checks a terrestrial
+report without encoding bytes. The same sweep reads positions from a cubic UTC timeline, a local phased
 orbit, dated access anchors, a downstream straight-line model and three
 isolated observations. Only providers with velocity can enter the speed
 calculation. Both consumers bind EME2000 and the expected clock before
