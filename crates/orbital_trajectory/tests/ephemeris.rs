@@ -281,3 +281,24 @@ fn signed_zero_phase_retains_the_integer_index_convention() {
     // x = -0, i = 0. In the z component each of the four terms is -0.
     assert_eq!(s.position.position_km[2].to_bits(), (-0_f64).to_bits());
 }
+
+#[test]
+fn index_estimates_never_replace_irregular_anchor_keys() {
+    // The mean interval is 25 s but four knots are within one second.
+    let times = [-50., -49.875, -49.75, -49., 50.];
+    let rows = times.map(row);
+    source(&rows, 100., (1, 0., 0.), |e| {
+        for t in times {
+            let s = sample(&e, t);
+            let [x, y, z, a, b, c] = polynomial(t);
+            assert_eq!(s.position.position_km, [x, y, z]);
+            assert_eq!(s.velocity_km_s, [a, b, c]);
+        }
+        for t in [-49.9, -49.8, -49.5, 0., 40.] {
+            let [x, y, z, a, b, c] = polynomial(t);
+            let s = sample(&e, t);
+            close(s.position.position_km, [x, y, z], 1e-9);
+            close(s.velocity_km_s, [a, b, c], 1e-9);
+        }
+    });
+}

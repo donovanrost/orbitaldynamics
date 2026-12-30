@@ -6,12 +6,26 @@ use crate::ephemeris::*;
 const UTC: Clock = Clock::J2000(Scale::Utc);
 
 impl Source<'_> {
+    // Estimate the index from the span, even when the configured maximum
+    // step is larger than the cadence. Only stored keys can admit t.
+    // Retain binary search for adaptive grids and rounded boundaries.
+    #[inline]
+    fn preceding_anchor(&self, t: f64) -> Option<usize> {
+        let first = self.first();
+        let intervals = self.anchor_count() - 1;
+        let i = ((t - first) * intervals as f64 / (self.last() - first)) as usize;
+        if i < intervals && self.anchors.time(i) <= t && t < self.anchors.time(i + 1) {
+            Some(i)
+        } else {
+            self.anchors.preceding(t)
+        }
+    }
+
     #[inline]
     fn evaluate<const FULL: bool>(&self, at: Epoch) -> Result<(V, Option<V>), OrbitError> {
         let t = at.projected(UTC)?;
         let i = self
-            .anchors
-            .preceding(t)
+            .preceding_anchor(t)
             .ok_or(OrbitError::OutsideSpan(at))?;
         let a = self.anchors.row(i).ok_or(OrbitError::InvalidData(at))?;
         if !self.valid_gap(i, a[0]) {
