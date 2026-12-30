@@ -190,17 +190,7 @@ defmodule Orbital.Astro.Environment.ExponentialAtmosphereProvider do
           {reference_altitude_km, reference_density_kg_m3, scale_height_km}
         )
 
-      {:ok,
-       %{
-         "provider_id" => provider_id,
-         "model" => model,
-         "altitude_km" => altitude_km * 1.0,
-         "density_kg_m3" => density,
-         "reference_altitude_km" => reference_altitude_km * 1.0,
-         "reference_density_kg_m3" => reference_density_kg_m3 * 1.0,
-         "scale_height_km" => scale_height_km * 1.0,
-         "force_model_status" => "consumed_by_opt_in_two_body_drag_and_j2_drag_propagators"
-       }}
+      {:ok, density_product(capability, altitude_km, density)}
     else
       false -> {:error, {:invalid_option, :captured_atmosphere}}
       {:error, reason} -> {:error, reason}
@@ -215,6 +205,22 @@ defmodule Orbital.Astro.Environment.ExponentialAtmosphereProvider do
 
   def fetch_captured(kind, _capability, _opts),
     do: {:error, {:unsupported_environment_product, kind}}
+
+  @doc false
+  def density_product(capability, altitude_km, density) do
+    {reference_altitude_km, reference_density_kg_m3, scale_height_km} = parameters(capability)
+
+    %{
+      "provider_id" => capability["id"],
+      "model" => capability["model"],
+      "altitude_km" => altitude_km * 1.0,
+      "density_kg_m3" => density,
+      "reference_altitude_km" => reference_altitude_km * 1.0,
+      "reference_density_kg_m3" => reference_density_kg_m3 * 1.0,
+      "scale_height_km" => scale_height_km * 1.0,
+      "force_model_status" => "consumed_by_opt_in_two_body_drag_and_j2_drag_propagators"
+    }
+  end
 
   defp validate_number(_field, value) when is_number(value), do: :ok
   defp validate_number(field, _value), do: {:error, {:invalid_option, field}}
