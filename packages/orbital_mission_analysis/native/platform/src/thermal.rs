@@ -159,7 +159,7 @@ fn thermal(
         if let Some(radii) = net.radii {
             let src = source.as_ref()?;
             let r = crate::orbit_position(src, epoch)?;
-            let g = geometry(r, src.sun_position(epoch)?, radii)?;
+            let g = geometry(r, src.sun_position(epoch).ok()?, radii)?;
             let fraction = g.visible();
             eclipse = fraction == 0.;
             let rotation = if let Some(cmd) = command {

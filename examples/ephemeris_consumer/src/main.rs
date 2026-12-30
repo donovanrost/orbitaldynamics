@@ -99,7 +99,18 @@ fn verify<E: StateEphemeris>(orbit: &E, clock: Clock) -> Result<(), OrbitError> 
 
 fn main() -> Result<(), OrbitError> {
     let knots = [[7000., 0., 0., 0., 7., 0.], [7000., 70., 0., 0., 7., 0.]];
-    let member = ReferenceArc::new(&knots, 10., [0., 1., 0.], FRAME, Clock::Local)?;
+    let member = ReferenceArc::new(
+        &knots,
+        10.,
+        orbital_trajectory::reference_arc::Member {
+            delay_s: 0.,
+            cos: 1.,
+            sin: 0.,
+        },
+        FRAME,
+        Clock::Local,
+    )
+    .unwrap();
     verify(&member, Clock::Local)?;
     assert_eq!(sweep(&member, UTC), Err(OrbitError::Mismatch));
     let rows = [0, 10].map(|sec| Anchor {

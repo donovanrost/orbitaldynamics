@@ -40,7 +40,7 @@ impl Source<'_> {
                 #[inline(always)]
                 || self.anchors.row(i + 1),
             )
-            .ok_or(OrbitError::Stencil(at))?;
+            .map_err(|_| OrbitError::Stencil(at))?;
         if !finite(r) || v.is_some_and(|v| !finite(v)) {
             return Err(OrbitError::NumericalRange(at));
         }

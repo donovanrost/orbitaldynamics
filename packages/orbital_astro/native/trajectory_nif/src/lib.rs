@@ -65,6 +65,7 @@ pub fn source<'a>(
         step,
         reconstruction(model)?,
     )
+    .ok()
 }
 
 pub fn grid(bytes: &[u8]) -> Option<Records<'_, f64>> {
@@ -134,8 +135,16 @@ mod tests {
         )
         .unwrap();
         let times = [0., 15., 30.];
-        let radii = (695700., 6378.);
-        let controls = (0.01, 64, 10000, 0.);
+        let radii = orbital_trajectory::DiskRadii {
+            source_km: 695700.,
+            occulter_km: 6378.,
+        };
+        let controls = contacts::ContactControls {
+            time_tolerance_s: 0.01,
+            max_iterations: 64,
+            max_evaluations: 10000,
+            near_zero_margin: 0.,
+        };
         let expected = contacts::search(&typed, &times, radii, controls).unwrap();
         for offset in 0..8 {
             let storage = [&s, &a, &bytes(&times)].map(|v| {
@@ -194,7 +203,7 @@ mod tests {
             assert!(source(1, bad, &a, 30., MODEL).is_none())
         }
         assert!(source(1, env, &[], 30., MODEL).is_none());
-        assert!(contacts::search_records(&typed, grid(&[]).unwrap(), radii, controls).is_none());
+        assert!(contacts::search_records(&typed, grid(&[]).unwrap(), radii, controls).is_err());
     }
 
     #[test]

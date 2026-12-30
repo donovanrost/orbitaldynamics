@@ -295,7 +295,14 @@ impl Array {
         };
         if let Shadow::Disk { solar_radius_km } = self.shadow {
             let sun = s.sun_position_km.ok_or(Error::MissingSun)?;
-            match foreground(r, sun, (solar_radius_km, self.body)) {
+            match foreground(
+                r,
+                sun,
+                orbital_trajectory::DiskRadii {
+                    source_km: solar_radius_km,
+                    occulter_km: self.body,
+                },
+            ) {
                 Ok(g) => {
                     (light.visible, light.regime) = g.lighting();
                     light.range_km = Some(g.range);

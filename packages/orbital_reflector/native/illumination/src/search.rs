@@ -41,7 +41,7 @@ impl Batch<'_> {
         if let Some(v) = self.states.get(&key) {
             return Ok(*v);
         }
-        let v = orbital_trajectory_nif::encode(&self.source.ground_report(t).ok_or(DOMAIN)?);
+        let v = orbital_trajectory_nif::encode(&self.source.ground_report(t).map_err(|_| DOMAIN)?);
         self.states.insert(key, v);
         Ok(v)
     }

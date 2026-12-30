@@ -56,23 +56,33 @@ impl Sample for OrbitSample {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SampleError {
+    TooFew,
+    NonfiniteTime(usize),
+    TimeOrder(usize),
+}
+
 /// At least two ordered samples. Payloads are checked lazily at query time.
 #[derive(Clone, Copy)]
 pub struct Samples<'a, T>(Records<'a, T>);
 impl<'a, T: Sample> Samples<'a, T> {
-    pub fn new(rows: &'a [T]) -> Option<Self> {
+    pub fn new(rows: &'a [T]) -> Result<Self, SampleError> {
         Self::checked(Records::new(rows))
     }
-    pub fn checked(rows: Records<'a, T>) -> Option<Self> {
+    pub fn checked(rows: Records<'a, T>) -> Result<Self, SampleError> {
         let mut previous = f64::NEG_INFINITY;
-        for row in rows.iter() {
+        for (i, row) in rows.iter().enumerate() {
             let t = row.utc_s();
-            if !t.is_finite() || t <= previous {
-                return None;
+            if !t.is_finite() {
+                return Err(SampleError::NonfiniteTime(i));
+            }
+            if t <= previous {
+                return Err(SampleError::TimeOrder(i));
             }
             previous = t;
         }
-        Self::from_prevalidated_times(rows)
+        Self::from_prevalidated_times(rows).ok_or(SampleError::TooFew)
     }
     /// Skip the scan only when the exact immutable rows have already been
     /// checked for finite strictly increasing projected UTC seconds.
@@ -121,8 +131,8 @@ mod tests {
                 velocity_km_s: [0.; 3],
             })
             .collect();
-        let result = Samples::new(&sun).is_some();
-        assert_eq!(result, Samples::new(&orbit).is_some());
+        let result = Samples::new(&sun).is_ok();
+        assert_eq!(result, Samples::new(&orbit).is_ok());
         result
     }
     #[test]

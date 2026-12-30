@@ -350,7 +350,7 @@ fn battery_bus(
         };
         let g = geometry(
             crate::orbit_position(&source, t)?,
-            source.sun_position(t)?,
+            source.sun_position(t).ok()?,
             model.radii,
         )?;
         let rotation = match command {

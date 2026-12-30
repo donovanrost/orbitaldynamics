@@ -1,6 +1,6 @@
 use orbital_j2::{Coast, Controls as CoastControls, State, Zonal};
 use orbital_orientation::{Table, celestial, era, polar};
-use orbital_trajectory::geometry;
+use orbital_trajectory::{DiskRadii, foreground};
 use std::f64::consts::FRAC_PI_2;
 
 fn close(value: f64, expected: f64, tolerance: f64) {
@@ -86,12 +86,21 @@ fn eclipse() {
     // Body-centred inertial coordinates in km. At x=-10 the Sun is 100 km
     // away. In the planar angular-disk model the visible area fraction
     // is 1 - (pi/12)^2 / (pi/6)^2 = 3/4.
-    let disk = |x, radius| geometry([x, 0., 0.], [90., 0., 0.], (50., radius));
+    let disk = |x, radius| {
+        foreground(
+            [x, 0., 0.],
+            [90., 0., 0.],
+            DiskRadii {
+                source_km: 50.,
+                occulter_km: radius,
+            },
+        )
+    };
     let small = 10. * (6_f64.sqrt() - 2_f64.sqrt()) / 4.;
     close(disk(-10., small).unwrap().visible(), 0.75, 1e-12);
     assert_eq!(disk(10., small).unwrap().visible(), 1.);
     assert_eq!(disk(-10., 6.).unwrap().visible(), 0.);
-    assert!(disk(30., small).is_none());
+    assert!(disk(30., small).is_err());
 }
 
 fn coast() {

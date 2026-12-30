@@ -20,7 +20,7 @@ impl Panels<'_> {
     fn geometry(&self, t: f64) -> Option<Geometry> {
         geometry(
             crate::orbit_position(&self.source, t)?,
-            self.source.sun_position(t)?,
+            self.source.sun_position(t).ok()?,
             self.model.radii,
         )
     }

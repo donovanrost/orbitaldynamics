@@ -11,23 +11,38 @@ pub fn valid_label(a: Instant) -> bool {
     a.sec.unsigned_abs() <= 1 << 52 && (0..FS).contains(&a.fs)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TimeError {
+    InvalidLabel,
+    NonfiniteOffset,
+    OutOfRange,
+}
+
 /// Shift a split label, rounding only the fractional offset to femtoseconds.
 #[inline]
-pub fn shifted(a: Instant, t: f64) -> Option<Instant> {
-    if !valid_label(a) || !t.is_finite() || t.abs() > (1_u64 << 54) as f64 {
-        return None;
+pub fn shifted(a: Instant, t: f64) -> Result<Instant, TimeError> {
+    if !valid_label(a) {
+        return Err(TimeError::InvalidLabel);
+    }
+    if !t.is_finite() {
+        return Err(TimeError::NonfiniteOffset);
+    }
+    if t.abs() > (1_u64 << 54) as f64 {
+        return Err(TimeError::OutOfRange);
     }
     let fs = a.fs + (t.fract() * FS as f64).round() as i64;
     let result = Instant {
         sec: a.sec + t.trunc() as i64 + fs.div_euclid(FS),
         fs: fs.rem_euclid(FS),
     };
-    valid_label(result).then_some(result)
+    valid_label(result)
+        .then_some(result)
+        .ok_or(TimeError::OutOfRange)
 }
 
 /// Recover a split coordinate label from native seconds.
 #[inline]
-pub fn instant(t: f64) -> Option<Instant> {
+pub fn instant(t: f64) -> Result<Instant, TimeError> {
     shifted(ZERO, t)
 }
 
@@ -193,7 +208,9 @@ impl Epoch {
         }
         match self.original(clock)? {
             Some(label) => Ok(label),
-            None => shifted(clock.zero(), self.coordinate_s).ok_or(OrbitError::Resolution(self)),
+            None => {
+                shifted(clock.zero(), self.coordinate_s).map_err(|_| OrbitError::Resolution(self))
+            }
         }
     }
 
@@ -203,7 +220,7 @@ impl Epoch {
     #[inline]
     pub fn projected(self, clock: Clock) -> Result<f64, OrbitError> {
         if let Some(label) = self.original(clock)? {
-            if shifted(clock.zero(), self.coordinate_s) != Some(label) {
+            if shifted(clock.zero(), self.coordinate_s) != Ok(label) {
                 return Err(OrbitError::Resolution(self));
             }
         }

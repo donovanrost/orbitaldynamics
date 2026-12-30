@@ -185,7 +185,7 @@ impl<'a> Arc<'a> {
             .epoch
             .original(self.anchors.clock)
             .map_err(|_| Error::InvalidInput)?
-            .or_else(|| instant(t))
+            .or_else(|| instant(t).ok())
             .ok_or(Error::Resolution)?;
         Ok((label, p.position_km))
     }

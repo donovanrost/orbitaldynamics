@@ -132,7 +132,7 @@ impl<'a> EarthView<'a> {
     pub fn eme2000(history: &'a History, zero: Instant, scale: Scale) -> Result<Self, OrbitError> {
         let clock = Clock::Relative { zero, scale };
         let start = clock.split(zero)?;
-        let end = clock.split(shifted(zero, history.end).ok_or(OrbitError::InvalidQuery)?)?;
+        let end = clock.split(shifted(zero, history.end).map_err(|_| OrbitError::InvalidQuery)?)?;
         let domain = Domain {
             frame: Frame::Eme2000,
             clock,

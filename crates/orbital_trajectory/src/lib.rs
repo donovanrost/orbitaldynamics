@@ -1,4 +1,8 @@
 //! Inertial geometry shared by finite-Sun contact search and power replay.
+//!
+//! Use [foreground] with [DiskRadii] in place of the former geometry
+//! function. Callers decide whether [Depth::Behind] means full sunlight
+//! or an unsupported configuration. [contacts] requires foreground geometry.
 pub use orbital_j2::{Coast, Zonal};
 pub type V = [f64; 3];
 pub fn dot(a: V, b: V) -> f64 {
@@ -15,7 +19,8 @@ fn sub(a: V, b: V) -> V {
 }
 mod timeline;
 pub use timeline::{
-    rotate, GroundReport, OrbitSample, Reconstruction, Sample, Samples, Source, SunSample,
+    rotate, AnchorError, GroundReport, OrbitSample, Reconstruction, ReportError, Sample,
+    SampleError, Samples, Source, SourceError, Stencil, SunError, SunSample,
 };
 pub mod contacts;
 mod disk_radii;
@@ -33,7 +38,14 @@ pub struct Geometry {
     d: f64,
 }
 #[inline]
-pub fn geometry(r: V, sun: V, (rs, rb): (f64, f64)) -> Option<Geometry> {
+fn geometry(
+    r: V,
+    sun: V,
+    DiskRadii {
+        source_km: rs,
+        occulter_km: rb,
+    }: DiskRadii,
+) -> Option<Geometry> {
     let l = sub(sun, r);
     let c = sub([0.; 3], r);
     let dl = norm(l);
@@ -58,13 +70,14 @@ pub fn geometry(r: V, sun: V, (rs, rb): (f64, f64)) -> Option<Geometry> {
         d,
     })
 }
+/// Signed external, total and annular contact margins in that order.
 #[inline]
-pub fn margins(r: V, sun: V, radii: (f64, f64)) -> Option<V> {
-    let Geometry { a, b, d, .. } = geometry(r, sun, radii)?;
+pub fn margins(r: V, sun: V, radii: DiskRadii) -> Result<V, Depth> {
+    let Geometry { a, b, d, .. } = foreground(r, sun, radii)?;
     let product = ((1. - a * a) * (1. - b * b)).sqrt();
     let inner = product + a * b - d;
     let delta = a.asin() - b.asin();
-    Some([product - a * b - d, delta.max(inner), (-delta).max(inner)])
+    Ok([product - a * b - d, delta.max(inner), (-delta).max(inner)])
 }
 
 /// Apparent disk classification, including cases where the area rounds to zero or one.
@@ -86,10 +99,14 @@ pub enum Depth {
     Invalid,
 }
 
-/// Same body-centred vectors and radii (source, occulter) as [geometry].
+/// Body-centred spacecraft and source positions in km, with positive disk radii.
 /// The caller can treat a body wholly behind the source as unobscured.
-pub fn foreground(r: V, sun: V, radii: (f64, f64)) -> Result<Geometry, Depth> {
-    let (rs, rb) = radii;
+#[inline]
+pub fn foreground(r: V, sun: V, radii: DiskRadii) -> Result<Geometry, Depth> {
+    let DiskRadii {
+        source_km: rs,
+        occulter_km: rb,
+    } = radii;
     if !(rs > 0. && rb > 0. && rs.is_finite() && rb.is_finite()) {
         return Err(Depth::Invalid);
     }
@@ -160,11 +177,21 @@ mod tests {
     #[test]
     fn disks_and_depth() {
         let sun = [100., 0., 0.];
-        let fraction = |r| geometry(r, sun, (5., 1.)).unwrap().visible();
+        let radii = DiskRadii {
+            source_km: 5.,
+            occulter_km: 1.,
+        };
+        let fraction = |r| foreground(r, sun, radii).unwrap().visible();
         assert_eq!(fraction([5., 0., 0.]), 1.);
         assert_eq!(fraction([-5., 0., 0.]), 0.);
         assert!((0. ..1.).contains(&fraction([-5., 1., 0.])));
-        assert!(geometry([1., 0., 0.], sun, (5., 1.)).is_none());
-        assert!(geometry([50., 0., 0.], sun, (5., 1.)).is_none());
+        assert!(matches!(
+            foreground([1., 0., 0.], sun, radii),
+            Err(Depth::Inside)
+        ));
+        assert!(matches!(
+            foreground([50., 0., 0.], sun, radii),
+            Err(Depth::Unresolved)
+        ));
     }
 }

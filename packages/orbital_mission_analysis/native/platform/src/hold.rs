@@ -115,8 +115,8 @@ fn scan(
         }
         let h = t - read(source, 0);
         let r = model
-            .position(std::array::from_fn(|j| read(source, j)), t, || {
-                (source.len() > ANCHOR).then(|| std::array::from_fn(|j| read(source, j + 7)))
+            .position(std::array::from_fn(|j| read(source, j)).into(), t, || {
+                (source.len() > ANCHOR).then(|| std::array::from_fn(|j| read(source, j + 7)).into())
             })
             // A rounded slice may miss a cubic bracket. A zero radius
             // requests scalar review and leaves zero diagnostic coordinates.
@@ -186,5 +186,31 @@ fn missing_cubic_bracket_requests_scalar_review() {
         ));
         assert_eq!(row[0], 2);
         assert!(row[1..].iter().all(|x| *x == 0));
+    }
+}
+
+#[test]
+fn replay_preserves_zonal_diagnostic_coordinates() {
+    let mut params: Vec<_> = [398600.4418_f64, 0., 6378., 0., 1., 0., -180., 180.]
+        .into_iter()
+        .flat_map(f64::to_ne_bytes)
+        .collect();
+    params.push(0);
+    for (start, x) in [(0., 7000.), (2., f64::NAN)] {
+        let anchors: Vec<_> = [1., x, 0., 0., 0., 7., 0.]
+            .into_iter()
+            .flat_map(f64::to_ne_bytes)
+            .collect();
+        let mut row = [0; ROW];
+        assert!(matches!(
+            scan(&anchors, &params, start, 1., 1, 0, (0, 0), Some(&mut row)),
+            Ok((0, 2))
+        ));
+        let actual = read(&row[2..], 0);
+        if x.is_nan() {
+            assert!(actual.is_nan())
+        } else {
+            assert_eq!(actual, x)
+        }
     }
 }

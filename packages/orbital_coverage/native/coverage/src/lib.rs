@@ -239,8 +239,18 @@ fn scan(
                 return Err(Error::BadArg);
             }
             bound.push(
-                ReferenceArc::new(arc, ARC_SPACING_S, offset, Frame::Eme2000, Clock::Local)
-                    .map_err(|_| Error::BadArg)?,
+                ReferenceArc::new(
+                    arc,
+                    ARC_SPACING_S,
+                    orbital_trajectory::reference_arc::Member {
+                        delay_s: offset[0],
+                        cos: offset[1],
+                        sin: offset[2],
+                    },
+                    Frame::Eme2000,
+                    Clock::Local,
+                )
+                .map_err(|_| Error::BadArg)?,
             );
         }
     }

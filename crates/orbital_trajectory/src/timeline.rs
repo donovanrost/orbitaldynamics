@@ -3,6 +3,13 @@ mod source_ephemeris;
 use super::{norm, scale, V};
 pub use orbital_orientation::rotate;
 use orbital_orientation::{Rotation as Matrix, Table};
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stencil {
+    MissingNext,
+    InvalidWidth,
+    OutsideInterval,
+}
+
 #[derive(Clone, Copy)]
 pub struct Reconstruction(Model);
 #[derive(Clone, Copy)]
@@ -19,15 +26,16 @@ impl Reconstruction {
         Self(Model::Cubic)
     }
 
+    /// Reconstruct from a selected anchor. The caller checks the result's
+    /// range and the forward-time precondition for a zonal coast.
     #[inline]
     pub fn position(
         self,
-        a: [f64; 7],
+        a: OrbitSample,
         t: f64,
-        next: impl FnOnce() -> Option<[f64; 7]>,
-    ) -> Option<V> {
-        self.reconstruct::<false>(a.into(), t, || next().map(Into::into))
-            .map(|(r, _)| r)
+        next: impl FnOnce() -> Option<OrbitSample>,
+    ) -> Result<V, Stencil> {
+        self.reconstruct::<false>(a, t, next).map(|(r, _)| r)
     }
 
     #[inline(always)]
@@ -36,22 +44,25 @@ impl Reconstruction {
         a: OrbitSample,
         t: f64,
         next: impl FnOnce() -> Option<OrbitSample>,
-    ) -> Option<(V, Option<V>)> {
+    ) -> Result<(V, Option<V>), Stencil> {
         let dt = t - a.utc_s;
         let r = a.position_km;
         let v = a.velocity_km_s;
         match self.0 {
             Model::Zonal(coast) if FULL => {
                 let (p, w) = orbital_j2::state(r, v, dt, coast);
-                Some((p, Some(w)))
+                Ok((p, Some(w)))
             }
-            Model::Zonal(coast) => Some((orbital_j2::position(r, v, dt, coast), None)),
-            Model::Cubic if dt == 0. => Some((r, FULL.then_some(v))),
+            Model::Zonal(coast) => Ok((orbital_j2::position(r, v, dt, coast), None)),
+            Model::Cubic if dt == 0. => Ok((r, FULL.then_some(v))),
             Model::Cubic => {
-                let b = next()?;
+                let b = next().ok_or(Stencil::MissingNext)?;
                 let h = b.utc_s - a.utc_s;
-                if !(dt > 0. && dt <= h && h.is_finite()) {
-                    return None;
+                if !h.is_finite() || h <= 0. {
+                    return Err(Stencil::InvalidWidth);
+                }
+                if !(dt > 0. && dt <= h) {
+                    return Err(Stencil::OutsideInterval);
                 }
                 let u = dt / h;
                 let f = 1. - u;
@@ -75,7 +86,7 @@ impl Reconstruction {
                             + u * (3. * u - 2.) * b.velocity_km_s[i]
                     })
                 });
-                Some((position, velocity))
+                Ok((position, velocity))
             }
         }
     }
@@ -92,6 +103,32 @@ pub struct GroundReport {
     pub fixed_sun_unit: V,
     pub time_s: f64,
     pub inertial_to_fixed: Matrix,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SourceError {
+    MissingDays,
+    InvalidGap,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AnchorError {
+    OutsideTable(usize),
+    InvalidRow(usize),
+    Gap(usize),
+}
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum SunError {
+    InvalidEpoch,
+    OutsideSpan(f64),
+    InvalidRow { utc_s: f64, index: usize },
+    NumericalRange(f64),
+}
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ReportError {
+    Orbit(crate::ephemeris::OrbitError),
+    Orientation(orbital_orientation::OrientationError),
+    Sun(SunError),
+    NumericalRange,
 }
 
 pub struct Source<'a> {
@@ -111,11 +148,14 @@ impl<'a> Source<'a> {
         anchors: Samples<'a, OrbitSample>,
         max_gap_s: f64,
         model: Reconstruction,
-    ) -> Option<Self> {
-        if !table.has_days() || !max_gap_s.is_finite() || max_gap_s <= 0. {
-            return None;
+    ) -> Result<Self, SourceError> {
+        if !table.has_days() {
+            return Err(SourceError::MissingDays);
         }
-        Some(Self {
+        if !max_gap_s.is_finite() || max_gap_s <= 0. {
+            return Err(SourceError::InvalidGap);
+        }
+        Ok(Self {
             table,
             sun,
             anchors,
@@ -127,9 +167,14 @@ impl<'a> Source<'a> {
     pub fn anchor_count(&self) -> usize {
         self.anchors.count()
     }
-    pub fn anchor(&self, i: usize) -> Option<OrbitSample> {
-        let row = self.anchors.row(i)?;
-        self.valid_gap(i, row.utc_s).then_some(row)
+    pub fn anchor(&self, i: usize) -> Result<OrbitSample, AnchorError> {
+        if i >= self.anchor_count() {
+            return Err(AnchorError::OutsideTable(i));
+        }
+        let row = self.anchors.row(i).ok_or(AnchorError::InvalidRow(i))?;
+        self.valid_gap(i, row.utc_s)
+            .then_some(row)
+            .ok_or(AnchorError::Gap(i))
     }
     #[inline]
     fn valid_gap(&self, i: usize, start: f64) -> bool {
@@ -150,44 +195,60 @@ impl Source<'_> {
         self.anchors.time(self.anchor_count() - 1)
     }
     #[inline]
-    pub fn sun_position(&self, t: f64) -> Option<V> {
-        let i = self.sun.preceding(t)?;
-        let a = self.sun.row(i)?;
-        if t == a.utc_s {
-            return Some(a.position_km);
+    pub fn sun_position(&self, t: f64) -> Result<V, SunError> {
+        if !t.is_finite() {
+            return Err(SunError::InvalidEpoch);
         }
-        let b = self.sun.row(i + 1)?;
+        let i = self.sun.preceding(t).ok_or(SunError::OutsideSpan(t))?;
+        let sample = |index| {
+            self.sun
+                .row(index)
+                .ok_or(SunError::InvalidRow { utc_s: t, index })
+        };
+        let a = sample(i)?;
+        if t == a.utc_s {
+            return Ok(a.position_km);
+        }
+        let b = sample(i + 1)?;
         let f = (t - a.utc_s) / (b.utc_s - a.utc_s);
-        Some(std::array::from_fn(|k| {
-            a.position_km[k] * (1. - f) + b.position_km[k] * f
-        }))
+        let p = std::array::from_fn(|k| a.position_km[k] * (1. - f) + b.position_km[k] * f);
+        finite(p).then_some(p).ok_or(SunError::NumericalRange(t))
     }
     #[inline]
-    pub fn sun_at(&self, t: f64) -> Option<V> {
+    pub fn sun_at(&self, t: f64) -> Result<V, SunError> {
         let v = self.sun_position(t)?;
         let unit = scale(v, 1. / norm(v));
-        Some(scale(unit, 1. / norm(unit)))
+        let result = scale(unit, 1. / norm(unit));
+        finite(result)
+            .then_some(result)
+            .ok_or(SunError::NumericalRange(t))
     }
+    #[inline]
     pub fn orientation(&self, t: f64) -> Result<Matrix, orbital_orientation::OrientationError> {
         self.table.orientation(t)
     }
     /// Inertial position and the corresponding fixed-frame observation.
     #[inline]
-    pub fn ground_report(&self, t: f64) -> Option<GroundReport> {
-        let r = self.position_at(Epoch::native(t).ok()?).ok()?.position_km;
-        let m = self.orientation(t).ok()?;
-        let sun = self.sun_at(t)?;
+    pub fn ground_report(&self, t: f64) -> Result<GroundReport, ReportError> {
+        let r = Epoch::native(t)
+            .and_then(|at| self.position_at(at))
+            .map_err(ReportError::Orbit)?
+            .position_km;
+        let m = self.orientation(t).map_err(ReportError::Orientation)?;
+        let sun = self.sun_at(t).map_err(ReportError::Sun)?;
         let fixed_km = rotate(m, r);
         let fixed_sun_unit = rotate(m, sun);
         // Epoch::native and Table::matrix have checked the time and all
         // nine matrix entries. Only the two rotated vectors are new.
-        (finite(fixed_km) & finite(fixed_sun_unit)).then_some(GroundReport {
-            inertial_km: r,
-            fixed_km,
-            fixed_sun_unit,
-            time_s: t,
-            inertial_to_fixed: m,
-        })
+        (finite(fixed_km) & finite(fixed_sun_unit))
+            .then_some(GroundReport {
+                inertial_km: r,
+                fixed_km,
+                fixed_sun_unit,
+                time_s: t,
+                inertial_to_fixed: m,
+            })
+            .ok_or(ReportError::NumericalRange)
     }
 }
 

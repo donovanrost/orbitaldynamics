@@ -1,6 +1,23 @@
 //! Uniformly spaced Cartesian knots, evaluated at a member's phase and rotated about inertial Z.
 use super::{ephemeris::*, V};
 
+/// Phase delay and caller-supplied direction cosines for the inertial Z turn.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Member {
+    pub delay_s: f64,
+    pub cos: f64,
+    pub sin: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ArcError {
+    TooFewKnots,
+    InvalidMember,
+    InvalidSpacing,
+    UnrepresentableSpan,
+    InvalidClock,
+}
+
 /// A member of a shared reference orbit. The zero of elapsed time is
 /// independent of the epoch used to calibrate the shell.
 #[derive(Clone, Copy)]
@@ -8,7 +25,7 @@ pub struct ReferenceArc<'a> {
     knots: &'a [[f64; 6]],
     spacing_s: f64,
     derivative_scale: f64,
-    member: V,
+    member: Member,
     frame: Frame,
     clock: Clock,
 }
@@ -21,23 +38,31 @@ impl<'a> ReferenceArc<'a> {
     pub fn new(
         knots: &'a [[f64; 6]],
         spacing_s: f64,
-        member: V,
+        member: Member,
         frame: Frame,
         clock: Clock,
-    ) -> Result<Self, OrbitError> {
-        if knots.len() < 2 || !member.into_iter().all(f64::is_finite) {
-            return Err(OrbitError::InvalidQuery);
+    ) -> Result<Self, ArcError> {
+        if knots.len() < 2 {
+            return Err(ArcError::TooFewKnots);
+        }
+        if ![member.delay_s, member.cos, member.sin]
+            .into_iter()
+            .all(f64::is_finite)
+        {
+            return Err(ArcError::InvalidMember);
         }
         let derivative_scale = 6. / spacing_s;
-        let end = (knots.len() - 1) as f64 * spacing_s - member[0];
-        if spacing_s <= 0. || !derivative_scale.is_finite() || !end.is_finite() || end <= -member[0]
-        {
-            return Err(OrbitError::InvalidQuery);
+        let end = (knots.len() - 1) as f64 * spacing_s - member.delay_s;
+        if spacing_s <= 0. || !derivative_scale.is_finite() || !spacing_s.is_finite() {
+            return Err(ArcError::InvalidSpacing);
+        }
+        if !end.is_finite() || end <= -member.delay_s {
+            return Err(ArcError::UnrepresentableSpan);
         }
         match clock {
             Clock::Local => (),
             Clock::Relative { zero, .. } if valid_label(zero) => (),
-            _ => return Err(OrbitError::Mismatch),
+            _ => return Err(ArcError::InvalidClock),
         }
         Ok(Self {
             knots,
@@ -54,7 +79,11 @@ impl<'a> ReferenceArc<'a> {
     // Keep the native-coordinate branch visible to position and state callers.
     #[inline(always)]
     fn segment(&self, at: Epoch) -> Result<Segment<'_>, OrbitError> {
-        let [delay, c, s] = self.member;
+        let Member {
+            delay_s: delay,
+            cos: c,
+            sin: s,
+        } = self.member;
         let x = (at.projected(self.clock)? + delay) / self.spacing_s;
         if !(0.0..(self.knots.len() - 1) as f64).contains(&x) {
             return Err(OrbitError::OutsideSpan(at));
@@ -112,7 +141,7 @@ fn finite([x, y, z]: V) -> bool {
 
 impl Ephemeris for ReferenceArc<'_> {
     fn domain(&self) -> Domain {
-        let delay = self.member[0];
+        let delay = self.member.delay_s;
         Domain {
             frame: self.frame,
             clock: self.clock,

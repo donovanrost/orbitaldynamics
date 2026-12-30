@@ -221,3 +221,45 @@ fn points<'a>(
     Ok(out.release(env))
 }
 rustler::init!("Elixir.Orbital.MissionAnalysis.Resource.Generation.SolarArray.Native");
+
+#[test]
+fn body_radius_precedes_optional_source_radius() {
+    let sample = Sample {
+        epoch_s: 0.,
+        position_km: [2., 0., 0.],
+        sun_direction: [1., 0., 0.],
+        sun_position_km: None,
+        wxyz: [1., 0., 0., 0.],
+        temperatures_k: &[],
+    };
+    let model = |radius| {
+        prepare((
+            1.,
+            radius,
+            1000.,
+            None,
+            vec![((1., 0., 0.), 2., 0.5)],
+            (0.8, None),
+            None,
+        ))
+        .unwrap()
+    };
+    assert_eq!(model(None).evaluate(sample, None).unwrap().watts, 400.);
+    let mut disk = model(Some(5.));
+    assert!(matches!(
+        disk.evaluate(sample, None),
+        Err(orbital_mission_analysis_solar::Error::MissingSun)
+    ));
+    assert_eq!(
+        disk.evaluate(
+            Sample {
+                sun_position_km: Some([100., 0., 0.]),
+                ..sample
+            },
+            None
+        )
+        .unwrap()
+        .watts,
+        400.
+    );
+}

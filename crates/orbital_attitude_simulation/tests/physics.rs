@@ -214,6 +214,24 @@ fn environmental_moments_and_unaligned_tape() {
             Ok(())
         })
         .unwrap();
+    // The body is wholly behind the source. Simulation refuses this geometry.
+    let rows =
+        [0., RUN.duration_s].map(|t| [t, 3e6, 0., 0., 0., 0., 0., 1.5e6, 0., 0., 1e-12_f64.ln()]);
+    let behind = Run {
+        orbit: Some(Orbit {
+            tape: Rows::Typed(&rows),
+            step_s: 30.,
+        }),
+        ..RUN
+    };
+    assert_eq!(
+        behind
+            .prepare(&model)
+            .unwrap()
+            .simulate(|_, _| Ok(()))
+            .unwrap_err(),
+        Error::InvalidSolarGeometry
+    );
 }
 #[test]
 fn invalid_models_and_grids() {

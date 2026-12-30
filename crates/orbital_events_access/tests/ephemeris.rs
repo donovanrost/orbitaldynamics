@@ -41,7 +41,7 @@ fn exact_labels_and_projected_collisions() {
     assert!(span.include_start && span.include_end);
     for row in rows {
         let t = row.epoch.project();
-        assert_ne!(instant(t), Some(row.epoch));
+        assert_ne!(instant(t), Ok(row.epoch));
         for q in [at(t), clock.split(row.epoch).unwrap()] {
             let s = check(&e, q);
             assert_eq!(s.position.epoch.dated(clock), Ok(row.epoch));
@@ -66,7 +66,7 @@ fn exact_labels_and_projected_collisions() {
         let s = check(&e, at(t));
         assert_eq!(
             s.position.epoch.dated(clock),
-            instant(t).ok_or(OrbitError::InvalidQuery)
+            instant(t).map_err(|_| OrbitError::InvalidQuery)
         );
         assert!((s.position.position_km[0] - (7000. + dt * dt * dt)).abs() < 1e-11);
         assert!((s.velocity_km_s[0] - 3. * dt * dt).abs() < 1e-11);

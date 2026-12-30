@@ -33,8 +33,8 @@ pub struct Zonal {
     pub km5_s2: f64,
 }
 
-/// Stage parameters. None selects the point mass expression, even a zero
-/// coefficient selects the combined expression.
+/// Stage parameters. `None` selects the point mass expression. A zero
+/// coefficient still selects the combined expression.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Gravity {
     pub mu_km3_s2: f64,

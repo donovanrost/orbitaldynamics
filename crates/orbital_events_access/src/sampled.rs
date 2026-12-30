@@ -126,7 +126,7 @@ impl Arc<'_> {
             Ok(Root {
                 time_s: if fractional {
                     shifted(a.epoch, x * duration)
-                        .ok_or(Error::Resolution)?
+                        .map_err(|_| Error::Resolution)?
                         .project()
                 } else {
                     x
@@ -199,7 +199,7 @@ impl Arc<'_> {
             } else {
                 instant(trial)
             }
-            .ok_or(Error::Resolution)?;
+            .map_err(|_| Error::Resolution)?;
             let v =
                 site.elevation(self.fixed(epoch, hermite(a, b, h, fraction(trial)))?)? - site.mask;
             if done {

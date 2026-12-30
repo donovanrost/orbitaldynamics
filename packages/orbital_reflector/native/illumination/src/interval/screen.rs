@@ -46,7 +46,7 @@ impl Screen<'_> {
     fn frame(&self, t: f64) -> Option<Frame> {
         Some(Frame {
             rotation: self.src.orientation(t).ok()?,
-            sun: self.src.sun_at(t)?,
+            sun: self.src.sun_at(t).ok()?,
         })
     }
 
@@ -76,8 +76,8 @@ impl Screen<'_> {
         (center, reach)
     }
     fn cell(&self, i: usize, out: &mut Vec<u8>) -> Option<Cell> {
-        let a = self.src.anchor(i)?;
-        let b = self.src.anchor(i + 1)?;
+        let a = self.src.anchor(i).ok()?;
+        let b = self.src.anchor(i + 1).ok()?;
         let (t, end) = (a.utc_s, b.utc_s);
         let h = end - t;
         let (p, v, r) = (a.position_km, a.velocity_km_s, b.position_km);
@@ -131,7 +131,7 @@ impl Screen<'_> {
         ]);
         let mut classifier = Block::new(params)?;
         if i > 0 {
-            let prev = self.src.anchor(i - 1)?;
+            let prev = self.src.anchor(i - 1).ok()?;
             let dt = t - prev.utc_s;
             let pv = prev.velocity_km_s;
             let pp = prev.position_km;

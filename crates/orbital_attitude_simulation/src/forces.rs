@@ -73,8 +73,15 @@ impl Forcing<'_> {
         };
         let density = if m.drag { log_rho.exp() } else { 0. };
         let (ray, pressure) = if m.srp {
-            let g = orbital_trajectory::geometry(r.0, sun.0, (695700., m.radius_km))
-                .ok_or(Error::InvalidSolarGeometry)?;
+            let g = orbital_trajectory::foreground(
+                r.0,
+                sun.0,
+                orbital_trajectory::DiskRadii {
+                    source_km: 695700.,
+                    occulter_km: m.radius_km,
+                },
+            )
+            .map_err(|_| Error::InvalidSolarGeometry)?;
             (
                 rotate(inv, V(g.ray)),
                 1361. / 299792458. * (149597870.7 / g.range).powi(2) * g.visible(),

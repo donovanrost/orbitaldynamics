@@ -12,11 +12,37 @@ mod thermal;
 mod wheels;
 use orbital_mission_analysis_power_balance as balance;
 use orbital_trajectory::ephemeris::{Ephemeris, Epoch};
-use orbital_trajectory::{contacts, dot, geometry, Source};
+use orbital_trajectory::{contacts, dot, foreground, DiskRadii, Geometry, Source, V};
 use orbital_trajectory_nif::{decode, encode, Handle};
 use power::{Panels, Pose, Regulated, Report};
-use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
+use rustler::{Binary, Encoder, Env, Error, NifResult, OwnedBinary, Term};
 
+fn disks((source_km, occulter_km): (f64, f64)) -> DiskRadii {
+    DiskRadii {
+        source_km,
+        occulter_km,
+    }
+}
+
+fn geometry(r: V, sun: V, radii: (f64, f64)) -> Option<Geometry> {
+    foreground(r, sun, disks(radii)).ok()
+}
+
+struct ContactReport(contacts::Report);
+impl Encoder for ContactReport {
+    fn encode<'a>(&self, env: Env<'a>) -> Term<'a> {
+        let mut groups = Term::list_new_empty(env);
+        for group in self.0.roots.iter().rev() {
+            let mut roots = Term::list_new_empty(env);
+            for r in group.iter().rev() {
+                roots =
+                    roots.list_prepend((r.lower_s, r.upper_s, r.midpoint_s, r.rising, r.margin));
+            }
+            groups = groups.list_prepend(roots);
+        }
+        (self.0.queries, self.0.evaluations, groups).encode(env)
+    }
+}
 fn orbit_position(source: &Source, t: f64) -> Option<orbital_trajectory::V> {
     Some(source.position_at(Epoch::native(t).ok()?).ok()?.position_km)
 }
@@ -27,13 +53,21 @@ fn solar_contacts(
     grid: Binary,
     radii: (f64, f64),
     controls: (f64, usize, usize, f64),
-) -> Option<contacts::Report> {
+) -> Option<ContactReport> {
+    let (time_tolerance_s, max_iterations, max_evaluations, near_zero_margin) = controls;
     contacts::search_records(
         &decode(handle).ok()?,
         orbital_trajectory_nif::grid(&grid)?,
-        radii,
-        controls,
+        disks(radii),
+        contacts::ContactControls {
+            time_tolerance_s,
+            max_iterations,
+            max_evaluations,
+            near_zero_margin,
+        },
     )
+    .ok()
+    .map(ContactReport)
 }
 #[rustler::nif(schedule = "DirtyCpu")]
 fn states<'a>(env: Env<'a>, src: Handle<'a>, times: Binary<'a>) -> NifResult<Binary<'a>> {
@@ -46,7 +80,7 @@ fn states<'a>(env: Env<'a>, src: Handle<'a>, times: Binary<'a>) -> NifResult<Bin
     for (row, bytes) in out.as_chunks_mut::<152>().0.iter_mut().zip(epochs) {
         let report = src
             .ground_report(f64::from_ne_bytes(*bytes))
-            .ok_or(Error::BadArg)?;
+            .map_err(|_| Error::BadArg)?;
         for (b, n) in row[..24]
             .as_chunks_mut::<8>()
             .0
@@ -378,4 +412,18 @@ mod tests {
         assert!(!acc.advance(&model, -21., 7300.));
         assert_eq!((acc.count, acc.last, acc.energy), (2, 7200., (10., 0)));
     }
+}
+
+#[test]
+fn platform_radii_are_source_first() {
+    let radii = disks((5., 1.));
+    assert_eq!(
+        radii,
+        DiskRadii {
+            source_km: 5.,
+            occulter_km: 1.
+        }
+    );
+    assert!(geometry([2., 0., 0.], [100., 0., 0.], (5., 1.)).is_some());
+    assert!(geometry([-10., 0., 0.], [-15., 0., 0.], (2., 1.)).is_none());
 }

@@ -102,7 +102,7 @@ fn shadow_grid(
     let mut cursor = 0;
     for bytes in times {
         let t = f64::from_ne_bytes(*bytes);
-        let sun = source.sun_position(t)?;
+        let sun = source.sun_position(t).ok()?;
         while cursor < cells.len()
             && f64::from_ne_bytes(cells[cursor][8..16].try_into().unwrap()) < t
         {
