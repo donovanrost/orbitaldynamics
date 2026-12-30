@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains nine portable libraries, sixteen host libraries and a bench
+contains nine portable libraries, seventeen host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -269,6 +269,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | contacts | [orbital_contacts_contention](../crates/orbital_contacts_contention/src/lib.rs) | Host | 1.91 | default | — |
 | contacts | [orbital_contacts_capacity](../crates/orbital_contacts_capacity/src/lib.rs) | Host | 1.91 | default | — |
 | sgp4 | [orbital_sgp4_model](../crates/orbital_sgp4_model/src/lib.rs) | Host | 1.86 | default | — |
+| mission_analysis | [orbital_mission_analysis_solar](../crates/orbital_mission_analysis_solar/src/lib.rs) | Host | 1.91 | default | astro/trajectory |
 | optimization | [orbital_optimization_ranking](../crates/orbital_optimization_ranking/src/lib.rs) | Host | 1.91 | default | — |
 | campaign | [orbital_campaign_feasibility](../crates/orbital_campaign_feasibility/src/lib.rs) | Host | 1.91 | default | — |
 | events | [orbital_events_access](../crates/orbital_events_access/src/lib.rs) | Host | 1.91 | default | astro/orientation |
@@ -297,7 +298,8 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | link | pass_capacity | Mix | 1.91 | default | link_pass |
 | link | optical | Mix | 1.91 | default | — |
 | mission_analysis | timeline | Mix | 1.91 | thin | mission_analysis_timeline |
-| mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif |
+| mission_analysis | solar | Mix | 1.91 | default | mission_analysis_solar |
+| mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, mission_analysis_solar |
 | radiation | radiation | Mix | 1.86 | thin | — |
 | reflector | illumination | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif |
 | sgp4 | sgp4 | Mix | 1.86 | thin | sgp4_model |
@@ -1091,6 +1093,117 @@ a leg 200 and the transition header 296, excluding owned buffers.
 To roll back, restore the Elixir phase emitter, arc checks and search
 together, rebuild the dynamics adapter, restart matching workers and
 replay the frozen cases. Distributed model and artifact formats are unchanged.
+
+### Solar generation
+
+The [solar consumer](../examples/solar_array_consumer/README.md) uses
+`orbital_mission_analysis_solar` with the astronomy layer's public
+`orbital_trajectory` disk geometry. The same dependency is reachable from
+Mission Analysis through Events. Use [the standalone instructions](#use-from-another-cargo-project)
+with the solar crate name. The example uses synthetic positions. A propagated
+trajectory can supply the same vectors within its interpolation span.
+
+1. Choose one epoch, time scale and inertial frame. Split the timeline at
+   every declared change, including contact boundaries. Prepare `Array::new`
+   with body radius in km and 1–32 unit body normals, physical areas in m²
+   and effective areas after rating. Select fixed W/m² or supply the
+   reference distance in km for inverse-square scaling. Select `Rated`
+   for panel efficiency and optional terminal clipping or `Regulated`
+   for supplied string layouts and temperature sources.
+2. For each contiguous half-open interval [a,b) in elapsed seconds, supply
+   a `Sample` at exactly `a + (b - a) / 2`. Supply spacecraft position in km,
+   body-to-inertial Hamilton quaternion in wxyz order, body-centred Sun
+   direction and, for finite disks or distance scaling, Sun position in km.
+   Use the same origin for both positions. The cylinder test always uses
+   the supplied geocentric direction. Finite disks and distance scaling
+   use the spacecraft-to-Sun ray for incidence. Supply node temperatures
+   in K at the sampled operating point. No interpolation or feedback is implicit.
+3. Call `Array::replay` for ordered results or `evaluate` for a point with
+   optional panel and operating-point evidence. Positive W means generation
+   on the bus after conversion. Subtract loads once before battery evolution.
+   Signed bus Wh are net W times duration divided by 3600, before battery
+   efficiencies. One Wh is 3600 J. Other resource states such as fractional
+   SOC, kelvin and recorder bits with net bit/s remain with their own solvers.
+4. Use only the successful prefix. A stop carries the zero-based row, start
+   time and typed reason. Missing forcing, unresolved depth, an unrepresentable
+   midpoint and cell envelope violations are unknown. Bad geometry or clocks
+   are invalid. Power outside 0–10¹² W is infeasible. Generation is stateless
+   across intervals. Correct the first failed input and restart there,
+   retaining the consumer's state at that edge.
+
+The rated model sums in panel order. Without a limit, bus efficiency
+multiplies each panel term. With a limit, clip total terminal power before
+bus conversion. The regulated model uses the
+[Sandia single-diode equation](https://pvpmc.sandia.gov/modeling-guide/2-dc-module-iv/single-diode-equivalent-circuit-models/)
+with linear photocurrent and open-circuit voltage slopes, temperature-scaled
+diode voltage and saturation current inferred at open circuit. Supply
+groups in series order as (cell count, transmission). Combine equally
+illuminated cells and include their series resistance in the string
+resistance when using a single group. With multiple groups supply per-cell
+resistance separately. Each channel takes a fixed voltage or searches
+between blocking and bypass knees, keeping the first maximum. Tracking,
+input power and current caps, conversion and output clipping follow in order.
+
+**Ground switch.** Mix builds the solar adapter. The ordered point API
+`SolarArray.evaluate_many/2` includes the first failure and accepts repeated
+epochs. It packs at most 512 samples per dirty CPU call from built-in fixed
+or cached environments. The finite-Sun evidence check retains independent
+occultation and frozen disk references. A certified fixed-panel route
+refinement uses watts directly in the existing transfer fold. The initial
+zero-duration battery check, arbitrary providers, tracking callbacks,
+uncertified grids, active work budgets, direct battery bus, articulated
+panels, structural scenes and full mismatch evidence keep their original
+scalar or optional platform paths. OTP still selects ratings and providers,
+finds events and owns persistence, retry and reports.
+
+**Separate extraction.** The optional platform retains ABI 11, trajectories,
+polygon masks, drives and circuit integration. It reuses the same flux,
+panel conversion, string field and channel kernels. Rebuild it before use.
+The ground and host tests require exact discrete results and same-build
+agreement. Across math profiles compare watts at 1e-12 relative or 1e-9 W
+absolute and curve quantities at 1e-9 absolute. These models provide no
+hardware validation. Roll back ground dispatch by returning the reference
+check to scalar evaluation and removing the route batch gate. Revert the
+platform extraction and its dependency registration together for a native
+regression. Rebuild on every worker before resuming a compatible study.
+
+**Checks and measurements.** Compare the [frozen cases](../packages/orbital_mission_analysis/test/orbital/mission_analysis/resource/solar_batch_test.exs)
+with the scalar API. Run the [worker test](../packages/orbital_mission_analysis/test/orbital/mission_analysis/resource/solar_workers_test.exs)
+with `tools/test --jobs 1 --only-changed orbital_mission_analysis -- --include integration test/orbital/mission_analysis/resource/solar_workers_test.exs`.
+It compares complete ordered rows on two loopback nodes, swaps placement,
+rejects a build mismatch and retries after loss of a worker. This covers
+local distribution only. It does not measure multi-host throughput.
+
+On an Apple M1 Pro with OTP 29 and Elixir 1.20.4, seven warm trials gave
+these medians in milliseconds. Each trial started with the same prepared
+session and sampled states. Rated cases use four orthogonal or opposed
+panels and a finite disk. The electrical case tracks two series groups
+at transmissions 1 and 0.18 with a supplied 301 K node. The batch column
+includes environment lookup, packing, the adapter and report decoding.
+Packing and adapter timings are separate trials, so they need not sum to
+the batch time.
+
+| Inputs | Scalar range (median) | Batch range (median) | Pack | Adapter | Packed in / out, bytes |
+| --- | --- | --- | --- | --- | --- |
+| 2,880 rated | 14.57–14.84 (14.72) | 7.64–8.31 (7.82) | 3.01 | 0.92 | 345600 / 737280 |
+| 20,160 rated | 108.99–117.17 (112.10) | 96.86–101.29 (98.60) | 35.91 | 6.18 | 2419200 / 5160960 |
+| 512 electrical | 19.19–19.60 (19.33) | 3.81–4.00 (3.94) | 0.56 | 2.93 | 65536 / 65536 |
+
+Maximum observed process memory after calls, scalar then batch, was
+9.59 / 10.62 MB, 68.23 / 45.44 MB and 1.83 / 2.20 MB respectively.
+These snapshots include live inputs and results. Peak RSS for the entire
+benchmark VM was 408 MB. Separate five-run platform trials before and
+after extraction gave median 1.304 and 1.356 s (ranges 1.301–1.306
+and 1.345–1.389 s). The whole imaging workload includes planning and
+reporting. No platform speedup is claimed.
+
+Eight paired trials alternated the order of the original and batched
+callers in one VM. Complete reports matched exactly. The imaging route
+took 956–998 ms (median 967) before and 952–1,077 ms (median 962) after.
+Its local battery replay stage took 7.45–8.36 ms (median 7.68) before
+and 6.47–17.26 ms (median 6.81) after, with 27 solar batches per run.
+The finite-Sun check took 51.35–60.42 ms (median 53.86) before and
+52.29–59.54 ms (median 53.06) after. The whole caller ranges overlap.
 
 ### Lumped battery energy
 

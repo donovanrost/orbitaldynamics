@@ -67,6 +67,11 @@ or change to the supported planner entry points follows from this decision.
 
 ## Current implementation
 
+- [Solar generation](../rust.md#solar-generation) shares fixed-panel physics
+  between prepared ground batches, the optional platform replay and standalone
+  host callers. OTP owns provider order, event splits and the battery fold.
+  The scalar path remains available for unproved coverage or coupled state.
+
 - [Fixed-site searches](../../crates/orbital_events_access/src/lib.rs) share
   inertial Hermite geometry, elevation and boundary searches between Cargo
   and the ground products and detectors. OTP owns source and orientation

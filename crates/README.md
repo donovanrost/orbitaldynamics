@@ -27,6 +27,9 @@ fixed-clock service from geometry and follows one allocation into the recorder.
 The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
 packs two groups with caller-supplied priorities and fractional demand.
 
+The [solar example](../examples/solar_array_consumer/README.md) checks a
+changing eclipse, attitude reversal, clipped string operation and restart.
+
 The [recorder example](../examples/data_storage_consumer/src/main.rs)
 checks constant-rate intervals, saturation, atomic changes in decimal MB
 and FIFO attribution. The [energy example](../examples/energy_consumer/src/main.rs)
