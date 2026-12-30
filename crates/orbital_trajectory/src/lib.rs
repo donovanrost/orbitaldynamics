@@ -15,6 +15,7 @@ fn sub(a: V, b: V) -> V {
 mod timeline;
 pub use timeline::{rotate, Reconstruction, Source};
 pub mod contacts;
+pub mod ephemeris;
 pub mod reference_arc;
 pub struct Geometry {
     pub ray: V,

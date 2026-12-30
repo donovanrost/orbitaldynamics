@@ -67,7 +67,7 @@ pub struct Grid<'a> {
 impl Arc<'_> {
     fn position(&self, t: f64) -> Result<V> {
         let (e, r) = self.at(if t.abs() < 8. {
-            instant(t).project()
+            instant(t).ok_or(Error::Resolution)?.project()
         } else {
             t
         })?;

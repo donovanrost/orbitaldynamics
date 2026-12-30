@@ -5,6 +5,7 @@ mod sampled;
 pub use ground::*;
 use orbital_orientation::{rotate, Rotation};
 pub use orbital_orientation::{Instant, Scale, Table, V};
+use orbital_trajectory::ephemeris::{gap, instant, shifted, valid_label};
 pub use sampled::*;
 use std::f64::consts::PI;
 
@@ -140,26 +141,6 @@ pub struct Look {
     pub range_km: f64,
     pub elevation_deg: f64,
 }
-const FS: i64 = 1_000_000_000_000_000;
-fn shifted(a: Instant, t: f64) -> Instant {
-    let fs = a.fs + (t.fract() * FS as f64).round() as i64;
-    Instant {
-        sec: a.sec + t.trunc() as i64 + fs.div_euclid(FS),
-        fs: fs.rem_euclid(FS),
-    }
-}
-fn instant(t: f64) -> Instant {
-    shifted(Instant { sec: 0, fs: 0 }, t)
-}
-fn gap(a: Instant, b: Instant) -> f64 {
-    let s = b.sec - a.sec;
-    let f = b.fs - a.fs;
-    if s > 0 && f < 0 {
-        (s - 1) as f64 + (f + FS) as f64 / FS as f64
-    } else {
-        s as f64 + f as f64 / FS as f64
-    }
-}
 fn hermite(a: Anchor, b: Anchor, h: f64, u: f64) -> V {
     let u2 = u * u;
     let u3 = u2 * u;
@@ -185,8 +166,7 @@ impl<'a> Arc<'a> {
     pub fn new(rows: &'a [Anchor], frame: Frame, orientation: Orientation<'a>) -> Result<Self> {
         if !(2..=10000).contains(&rows.len())
             || rows.iter().any(|a| {
-                a.epoch.sec.unsigned_abs() > 1 << 52
-                    || !(0..FS).contains(&a.epoch.fs)
+                !valid_label(a.epoch)
                     || !a
                         .position_km
                         .iter()
@@ -253,8 +233,11 @@ impl<'a> Arc<'a> {
             return Ok((a.epoch, a.position_km));
         }
         let b = *self.rows.get(i).ok_or(Error::InvalidInput)?;
-        let h = gap(a.epoch, b.epoch);
-        Ok((instant(t), hermite(a, b, h, (t - a.epoch.project()) / h)))
+        let h = gap(a.epoch, b.epoch).ok_or(Error::Resolution)?;
+        Ok((
+            instant(t).ok_or(Error::Resolution)?,
+            hermite(a, b, h, (t - a.epoch.project()) / h),
+        ))
     }
     fn fixed(&self, e: Instant, r: V) -> Result<V> {
         let (q, w) = self.factors(e)?;

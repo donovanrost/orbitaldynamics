@@ -91,6 +91,7 @@ defmodule Orbital.Workspace.TestPlan do
   @cargo_edges [
     {"packages/orbital_campaign/native/feasibility", @feasibility, nil},
     {@access, @orientation, nil},
+    {@access, @trajectory, nil},
     {"packages/orbital_events/native/access", @access, nil},
     {"packages/orbital_contacts/native/contention", @contention, nil},
     {"packages/orbital_optimization/native/ranking", @ranking, nil},

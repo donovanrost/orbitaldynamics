@@ -114,7 +114,7 @@ impl Arc<'_> {
         let (a, b) = (self.rows[i], self.rows[i + 1]);
         let (start, end) = (a.epoch.project(), b.epoch.project());
         let h = end - start;
-        let duration = gap(a.epoch, b.epoch);
+        let duration = gap(a.epoch, b.epoch).ok_or(Error::Resolution)?;
         let fractional = !matches!(mode, Refinement::Chandrupatla(_));
         let time = |x| if fractional { start + x * h } else { x };
         let fraction = |x| if fractional { x } else { (x - start) / h };
@@ -122,9 +122,11 @@ impl Arc<'_> {
             if l.0 > r.0 {
                 std::mem::swap(&mut l, &mut r)
             }
-            Root {
+            Ok(Root {
                 time_s: if fractional {
-                    shifted(a.epoch, x * duration).project()
+                    shifted(a.epoch, x * duration)
+                        .ok_or(Error::Resolution)?
+                        .project()
                 } else {
                     x
                 },
@@ -135,7 +137,7 @@ impl Arc<'_> {
                 estimate_margin_deg: value,
                 iterations,
                 evaluations,
-            }
+            })
         };
         let (mut l, mut r) = if fractional {
             ((0., ga), (1., gb))
@@ -143,15 +145,13 @@ impl Arc<'_> {
             ((start, ga), (end, gb))
         };
         let controls = match mode {
-            Refinement::Linear => {
-                return Ok(finish(l, r, (-ga / (gb - ga)).clamp(0., 1.), None, 0, 0))
-            }
+            Refinement::Linear => return finish(l, r, (-ga / (gb - ga)).clamp(0., 1.), None, 0, 0),
             Refinement::Bisection(c) | Refinement::Chandrupatla(c) => c,
         };
         let initial = if fractional { 2 } else { 0 };
         for p in [l, r] {
             if p.1 == 0. {
-                return Ok(finish(p, p, p.0, Some(p.1), 0, initial));
+                return finish(p, p, p.0, Some(p.1), 0, initial);
             }
         }
         let mut f: f64 = 0.5;
@@ -197,16 +197,17 @@ impl Arc<'_> {
                 shifted(a.epoch, trial * duration)
             } else {
                 instant(trial)
-            };
+            }
+            .ok_or(Error::Resolution)?;
             let v =
                 site.elevation(self.fixed(epoch, hermite(a, b, h, fraction(trial)))?)? - site.mask;
             if done {
-                return Ok(finish(l, r, trial, Some(v), n, initial + n + 1));
+                return finish(l, r, trial, Some(v), n, initial + n + 1);
             }
             n += 1;
             let p = (trial, v);
             if v == 0. {
-                return Ok(finish(p, p, trial, Some(v), n, initial + n));
+                return finish(p, p, trial, Some(v), n, initial + n);
             }
             let same = (v < 0.) == (g < 0.);
             if fractional {

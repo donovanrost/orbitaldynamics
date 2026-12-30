@@ -101,6 +101,7 @@ name = "orbital_events_access"
 version = "0.1.0"
 dependencies = [
  "orbital_orientation",
+ "orbital_trajectory",
 ]
 
 [[package]]

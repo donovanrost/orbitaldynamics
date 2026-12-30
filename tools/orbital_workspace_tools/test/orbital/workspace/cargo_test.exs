@@ -575,14 +575,10 @@ defmodule Orbital.Workspace.CargoTest do
         :orbital_astro,
         :orbital_attitude,
         :orbital_coverage,
+        :orbital_events,
         :orbital_mission_analysis,
         :orbital_reflector
       ]
-
-      expected =
-        if name == "orbital_orientation",
-          do: Enum.sort([:orbital_events | expected]),
-          else: expected
 
       assert direct.("crates/#{name}/src/module.rs") == expected
 
