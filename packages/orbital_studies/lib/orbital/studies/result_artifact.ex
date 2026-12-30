@@ -11,7 +11,7 @@ defmodule Orbital.Studies.ResultArtifact do
   alias Orbital.Astro.Environment
   alias Orbital.Governance.ManeuverReview
   alias Orbital.Assurance.ModelValidation
-  alias Orbital.Foundation.OrbitElements
+  alias Orbital.Foundation.{CentralBody, Frame, OrbitElements}
   alias Orbital.Studies.ResultArtifact.Extension
 
   alias Orbital.Events.EventDetectors.{
@@ -251,14 +251,32 @@ defmodule Orbital.Studies.ResultArtifact do
     |> Map.merge(trajectory_capability_fields(trajectory.assumptions))
   end
 
-  defp report_assumptions(%{covariance_solution: {arc, _}} = assumptions) do
+  defp report_assumptions(assumptions) do
+    # Retained steps serve in-memory queries and never belong in a compact summary.
+    assumptions |> Map.delete(:dense_ephemeris) |> project_assumptions()
+  end
+
+  defp project_assumptions(%{covariance_solution: {arc, _}} = assumptions) do
     assumptions
-    |> Map.drop([:covariance_solution, :dense_ephemeris])
+    |> Map.delete(:covariance_solution)
     |> Map.put(:covariances, Orbital.Astro.Propagators.Numerical.Covariance.reporting_rows(arc))
     |> Orbital.Artifact.Encoding.encode_value()
   end
 
-  defp report_assumptions(assumptions), do: assumptions
+  defp project_assumptions(
+         %{descriptor: %{central_body: %CentralBody{}, frame: %Frame{}} = descriptor} =
+           assumptions
+       ) do
+    descriptor = %{
+      descriptor
+      | central_body: Orbital.Artifact.Encoding.encode_value(descriptor.central_body),
+        frame: Orbital.Artifact.Encoding.encode_value(descriptor.frame)
+    }
+
+    %{assumptions | descriptor: descriptor}
+  end
+
+  defp project_assumptions(assumptions), do: assumptions
 
   defp finite_derived_trajectory_numbers(numbers) do
     numbers
