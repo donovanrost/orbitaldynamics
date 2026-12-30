@@ -16,6 +16,28 @@ separately. Verify the actual ground call path before counting a migration.
 See the [component progress matrix](engineering_progress.md) for the current split between
 standalone libraries, ground callers and remaining calculations.
 
+## Optional platform handoffs
+
+The [shared UTC example](../../examples/platform_illumination_consumer/README.md)
+exercises extracted Rust behind NativeGrid, NativeWheels, ReferenceResolution.Hold
+and reflector discovery. The following calculations still run in the platform
+binding. All consume the resource mesh. Ground retains admission, callback order,
+tie tags, scalar recovery, charging and publication.
+
+1. Mission Analysis generation serves NativeBattery, NativeThermal and
+   SolarArray.Shadow.Search. Extract rotated panel incidence, shaded string
+   grouping and structural shadow grids with the Attitude single-phase rotation.
+   Check a moving shaded panel through eclipse and prefix refusal. Switch thermal
+   surface forcing and heater loads separately. Preserve reserve continuation,
+   the circuit proposal before integration and electrical commit only after
+   thermal acceptance, including the simple battery check after integration.
+2. Attitude owns articulated commands and enclosure proofs. Mission Analysis
+   owns NativeBattery.articulated replay after generation. Compare a reversal,
+   singular decline and terminal skip against exact sampled ticks.
+3. Mission Analysis owns NativeBattery.battery_bus coupling of the solar field
+   and circuit operating point after generation. Compare current and voltage
+   regulation, polarization, load shedding, latch state and scalar handback.
+
 ## Standalone acceptance
 
 From a fresh downstream Cargo project, pin the source revision and use only
@@ -136,7 +158,7 @@ sub-ULP overflow and [required delivery during a contact](../../packages/orbital
 | [Battery](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/battery.ex) | Portable Rust balances bus power with efficiencies, ratings, reserve and Wh residuals. Host Rust integrates converter-coupled packs, including limited operation. Both [declared batches](../rust.md#regulated-battery-replay) and platform prefixes share these steps. The extracted [host power loop](../rust.md#power-loop) orders rated and regulated fixed-array generation with either storage model. The adapter selects supported prefixes and preserves BEAM ties. | Mission analysis keeps generation and budget policy, scalar callbacks, bounds, fixed ageing factors and direct bus regimes with array curves. The [paired host step](../rust.md#combined-resource-replay) handles declared generation and thermal feedback. Sampled solar input with feedback stays in the runner to preserve provider order. |
 | [Generation](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/generation) | [Host solar](../../crates/orbital_mission_analysis_solar/src/lib.rs) ports fixed-panel incidence, cylindrical and finite illumination, scaling, clipping and node temperature translation. The solar crate prepares physical string inputs and reuses conditioned junctions from the optional platform for regulated channels and direct fields. The platform retains shadow geometry and copy grouping. | Mission analysis retains structural polygon masks, drive replay, contact searches, screening proofs and detailed scalar reports. OTP selects providers, resolves ratings and supplies poses. See [caller limits](../rust.md#solar-generation). |
 | [Thermal network](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/thermal_network) | [Host thermal](../../crates/orbital_mission_analysis_thermal/src/lib.rs) replaces Elixir integration, thermostat sampling, heat accounting and dense searches for ordinary same-segment multi-node batches. [Platform](../../packages/orbital_mission_analysis/native/platform/src/thermal.rs) also delegates its existing solver and switches. | Mission Analysis keeps configuration, providers, budget and reporting. [Scalar fallback](../../packages/orbital_mission_analysis/docs/mission_planning/thermal_network.md#batch-replay) covers single steps, analytic nodes, surfaces, drives, electrical strings, callback-dependent cell feedback, evidence and budget gates. Exhausted trials remain unknown. The separate Thermal model stays in Elixir. |
-| [Reaction wheels](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/reaction_wheels.ex) | Portable updates bounded wheel state. Host replays prescribed histories. | Keep mode selection. The [native hold](../../packages/orbital_mission_analysis/native/platform/src/wheels.rs) assumes stationary attitude and repeats both rotations each tick. |
+| [Reaction wheels](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/reaction_wheels.ex) | The [host hold](../../crates/orbital_mission_analysis_hold/src/wheel.rs) replays prescribed stationary rows on the [resource mesh](../../crates/orbital_mission_analysis_mesh/src/lib.rs). The portable plant serves simulation. | Keep mode selection. The [native hold](../../packages/orbital_mission_analysis/native/platform/src/wheels.rs) assumes stationary attitude and repeats both rotations each tick. |
 | [Resource runner](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/runner.ex) | Host evaluates ordered model batches and terminal bounds for supported configurations. | Elixir owns callback dispatch, policy, distributed jobs and reports. Keep arbitrary providers outside native loops. |
 
 ### Attitude and pointing
@@ -160,7 +182,7 @@ and path-dependent momentum.
 | [Keep-out](../../packages/orbital_attitude/lib/orbital/attitude/motion/keep_out) | Host checks continuous fixed arcs and selects among 40 timed detours using prepared wheel batches. | OTP binds constraints, handles moving providers and torque vetoes, splices layouts and reports refusals. Verify [frozen plans and callbacks](../../packages/orbital_attitude/test/slew_test.exs). |
 | [Pointing laws](../../packages/orbital_attitude/lib/orbital/attitude/law.ex) and [profiles](../../packages/orbital_attitude/lib/orbital/attitude/profile.ex) | Host resolves mounted directions, Hermite interpolation and derivatives. Extract typed math from [native pointing](../../packages/orbital_attitude/native/dynamics/src/pointing.rs). | Keep AEM/ACM conversion, provider dispatch and dynamics result decoding. Preserve degree units, singular roll and missing derivatives. |
 | [Articulation](../../packages/orbital_attitude/lib/orbital/attitude/articulation.ex) | Portable advances rate-limited joints. Host selects poses, rewind and idle alternatives. | Bind commands and sampled sources. Compare joint order and continuity across holds. |
-| [Path](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/path) and [attitude evaluator](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/attitude/evaluator.ex) | Host computes limb clearance, angular proofs and placement feasibility for ordered proposals. | Keep custom checks, policy, caching and evidence. Compare [native holds](../../packages/orbital_mission_analysis/native/platform/src/hold.rs) separately from moving paths. |
+| [Path](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/path) and [attitude evaluator](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/attitude/evaluator.ex) | [Host limb checks](../../crates/orbital_mission_analysis_hold/src/limb.rs) cover prescribed holds. Moving angular proofs and placement remain separate. | Keep custom checks, policy, caching and evidence. Compare [native holds](../../packages/orbital_mission_analysis/native/platform/src/hold.rs) separately from moving paths. |
 
 ### Propagation and environment
 
@@ -223,7 +245,7 @@ time clipped at a batch boundary. Feed the same intervals into scheduling.
 | [Site index](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/discovery/site_index.ex), [screens](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/pair_screen.ex) and [window refinement](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/window_refinement.ex) | Host builds spatial bounds and refines candidate windows. | Partition sparse work, budget evaluations, dispatch providers and stream results. Test poles, antimeridian and no false exclusions. |
 | [Coverage grid](../../packages/orbital_coverage/lib/orbital/coverage/grid.ex) and [source](../../packages/orbital_coverage/lib/orbital/coverage/source.ex) | Host constructs weighted sites or equal-area rings and combines them with [native access scans](../../packages/orbital_coverage/native/coverage/src/). | Retain region and input selection, batch placement and reporting. Compare point order, gap statistics and area weights. |
 | [Imager](../../packages/orbital_imager/lib/orbital/imager/) | Host evaluates discovery, target-centered footprint and worst-axis sampling distance. | Preserve the declared optical assumptions, source binding and rejection reasons. Check horizon and field edges. |
-| [Reflector](../../packages/orbital_reflector/lib/orbital/reflector/models/illumination/) and [beam paths](../../packages/orbital_reflector/lib/orbital/reflector/path/) | Host evaluates disc overlap, beam intervals and reflected flux. Reconcile [indexed search and sizing](../../packages/orbital_reflector/native/illumination/src/) with the standalone trajectory library. | Retain site policies and evidence. Check partial illumination, darkness and grazing intervals. |
+| [Reflector](../../packages/orbital_reflector/lib/orbital/reflector/models/illumination/) and [beam paths](../../packages/orbital_reflector/lib/orbital/reflector/path/) | [Host reflector](../../crates/orbital_reflector_illumination/src/lib.rs) evaluates projected overlap, reflected flux, interval screening, sampled search and ranked sizing for Indexed, Search, NativeIntervals and IlluminationSizing. | Retain site policies and evidence. Check partial illumination, darkness and grazing intervals. |
 | [Radio and optical links](../../packages/orbital_link/lib/orbital/link/) | Host evaluates antenna tables, polarization, atmosphere, propagation loss, sensitivity and link margin. Review dependencies in [optical scans](../../packages/orbital_link/native/optical/) before extraction. | Load weather and calibration data with quality and coverage metadata. Preserve decibel and linear conversions, interpolation and missing data policy. |
 | [Pass solver](../../packages/orbital_link/lib/orbital/link/pass_capacity/solver.ex) and [transceiver](../../packages/orbital_transceiver/lib/orbital/transceiver/budget.ex) | [Host pass service](../../crates/orbital_link_pass/src/lib.rs) detects brackets, verifies refinements and integrates fixed-clock service. The [consumer](../../examples/link_pass_consumer/README.md) also uses standalone transmission and vacuum RF. | Ground build and replay retain RF, geometry callbacks and midpoint recursion, including tables and atmosphere. A built-in geometry and RF provider could eliminate callback staging. Transceiver and point budgets remain in Elixir. |
 | [Radiation](../../packages/orbital_radiation/lib/orbital/radiation/) | Host integrates spectra and phase fluence, reusing [field, map and dose](../../packages/orbital_radiation/native/radiation/src/) with typed inputs. | Retain map provenance and resource handles. Compare endpoint weights, species, phase scaling and units. |
@@ -279,7 +301,7 @@ station search remains separate work.
 
 
 The [workspace](../../Cargo.toml) has eleven portable libraries,
-twenty-four host libraries and one bench harness. Of the 33 package-local native
+twenty-seven host libraries and one bench harness. Of the 33 package-local native
 roots, 31 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.
@@ -288,7 +310,7 @@ under the bench and link dev directories.
 | --- | --- |
 | Mix compilers for the shared battery and thermal binding, solar arrays, energy, ranking, campaign feasibility, recorder, mission timeline, earth orientation, drag evidence, adaptive numerical arcs, prepared ephemerides, dynamics, SGP4, access, crosslink, capacity, contention, network, optical, pass capacity, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
 | Optional builds for gravity, J2 batch, MSIS, ocean loading, coverage, platform and illumination | Preserve explicit opt-in and current fallback behavior while extracting reusable kernels. Document whether the caller needs a build step. Do not turn optional backends into mandatory dependencies. |
-| [Trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/src/lib.rs) | Platform and illumination share handle decoding and ground report encoding. The [orientation decoder](../../packages/orbital_astro/native/orientation_wire/src/lib.rs) also serves frame and access batches. Keep wire details in these adapters. |
+| [Trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/src/lib.rs) | Both adapters share handle decoding. Platform encodes ground reports. Reflector search caches typed observations. The [orientation decoder](../../packages/orbital_astro/native/orientation_wire/src/lib.rs) also serves frame and access batches. Keep wire details in these adapters. |
 | Bench observation, variational right-hand side, wave optics and control target | Retain study drivers, test-specific assumptions, FFT dependencies and linker profiles in their own roots. Promote only a separately verified calculation with a real caller. |
 
 See [native root constraints](../rust.md#remaining-native-roots) for coefficient

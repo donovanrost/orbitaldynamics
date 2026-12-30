@@ -42,6 +42,10 @@ separate platform binding consumes fixed-temperature strings already
 conditioned by the ground model, including for direct battery coupling.
 See [eligibility and scalar fallback](docs/mission_planning/thermal_network.md#batch-replay).
 
+The [standalone UTC example](../../examples/platform_illumination_consumer/README.md)
+exercises the host libraries independently of the optional binding. See the
+[calculation contracts and rollback](../../docs/rust.md#reflector-and-stationary-holds).
+
 Build `packages/orbital_mission_analysis/native/platform/build` from the
 repository root with Rust 1.91 or later. On each planning VM call
 `Orbital.MissionAnalysis.Native.load!/1` with the absolute path to

@@ -350,6 +350,7 @@ defmodule Orbital.Workspace.TestPlan do
         matches.("examples/link_pass_consumer") or
         matches.("examples/access_windows_consumer") or
         matches.("examples/power_loop_consumer") or
+        matches.("examples/platform_illumination_consumer") or
         matches.("examples/ephemeris_consumer") or
         matches.("examples/numerical_consumer") or
         matches.("examples/body_gravity_consumer") or

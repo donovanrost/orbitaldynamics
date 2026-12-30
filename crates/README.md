@@ -12,6 +12,9 @@ across control, wheel plant and simulation, then shows passive, commanded and id
 [SGP4 example](../examples/sgp4_consumer/src/main.rs) prepares near-Earth
 and resonant mean elements and checks TEME states against published values.
 
+The [UTC orbit example](../examples/platform_illumination_consumer/README.md)
+checks reflector visibility, wheel momentum and Earth-limb clearance.
+
 The [power loop example](../examples/power_loop_consumer/README.md)
 substitutes a metered supply and a capacitor for solar and battery models.
 

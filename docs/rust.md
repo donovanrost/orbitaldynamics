@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains eleven portable libraries, twenty-four host libraries and a bench
+contains eleven portable libraries, twenty-seven host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -300,6 +300,9 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | campaign | [orbital_campaign_feasibility](../crates/orbital_campaign_feasibility/src/lib.rs) | Host | 1.91 | default | — |
 | events | [orbital_events_access](../crates/orbital_events_access/src/lib.rs) | Host | 1.91 | default | astro/orientation, astro/trajectory |
 | mission_analysis | [orbital_mission_analysis_thermal](../crates/orbital_mission_analysis_thermal/src/lib.rs) | Host | 1.91 | default | — |
+| mission_analysis | [orbital_mission_analysis_mesh](../crates/orbital_mission_analysis_mesh/src/lib.rs) | Host | 1.91 | default | none |
+| mission_analysis | [orbital_mission_analysis_hold](../crates/orbital_mission_analysis_hold/src/lib.rs) | Host | 1.91 | default | mesh, trajectory |
+| reflector | [orbital_reflector_illumination](../crates/orbital_reflector_illumination/src/lib.rs) | Host | 1.91 | default | trajectory |
 | mission_analysis | [orbital_mission_analysis_electrothermal](../crates/orbital_mission_analysis_electrothermal/src/lib.rs) | Host | 1.91 | default | power_loop, thermal |
 | mission_analysis | [orbital_mission_analysis_power_loop](../crates/orbital_mission_analysis_power_loop/src/lib.rs) | Host | 1.91 | default | mission_analysis_solar, power_balance, battery_circuit |
 | mission_analysis | [orbital_mission_analysis_battery_circuit](../crates/orbital_mission_analysis_battery_circuit/src/lib.rs) | Host | 1.91 | default | — |
@@ -335,9 +338,9 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | mission_analysis | solar | Mix | 1.91 | default | mission_analysis_solar |
 | mission_analysis | thermal | Mix | 1.91 | thin | mission_analysis_thermal |
 | mission_analysis | battery | Mix | 1.91 | thin | power_balance, battery_circuit |
-| mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, mission_analysis_solar, mission_analysis_thermal, power_balance, battery_circuit, power_loop |
+| mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, mission_analysis_solar, mission_analysis_thermal, power_balance, battery_circuit, power_loop, mesh, hold |
 | radiation | radiation | Mix | 1.86 | thin | — |
-| reflector | illumination | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif |
+| reflector | illumination | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, reflector_illumination |
 | sgp4 | sgp4 | Mix | 1.86 | thin | sgp4_model |
 
 Only members use the root lock and root `target/`. Every excluded crate
@@ -522,9 +525,9 @@ on a third-party crate needs separate approval for workspace admission.
 | data_storage / recorder | Ordered resource histories | Keep packing and scheduler selection local. The portable library owns flow calculations and the host library owns FIFO attribution. |
 | events / crosslink | Pair search reusing sign changes | Retain until a caller verifies boundary attribution and event counts. |
 | coverage / coverage | Survey planner reusing dense access scans | Retain until a second caller validates gap statistics and memory costs. |
-| reflector / illumination | Power study sharing finite-disk replay | Retain until a caller needs the batch beyond trajectory geometry. |
+| reflector / illumination | [Reflector search and sizing](#reflector-and-stationary-holds) | Keep indexed table decoding, framing and evidence encoding local. |
 | mission_analysis / resource | Battery, held heat and thermostat batches | Keep term decoding and dirty scheduling local. |
-| mission_analysis / platform | Resource simulator sharing timeline evaluation | Retain source-dependent work until error mapping and standalone replay are verified. |
+| mission_analysis / platform | [Mesh and stationary holds](#reflector-and-stationary-holds) | Retain generation, drive, thermal coupling and direct bus work pending separate replay checks. |
 | link / optical | Link planner sharing channel scans | Defer pending libm review and independent channel cases. |
 | radiation / radiation | Exposure study reusing weighted integration | Retain until a caller validates endpoint weights and packed-array costs. |
 | bench / observation and variational_rhs, link / wave_optics, attitude / control_target | Research replay, derivatives, FFT trials and target links | Keep private. Preserve rustfft, experiment optimization and linker constraints separately. Revisit only a demonstrated reusable subroutine. |
@@ -643,7 +646,7 @@ the endpoint probes. `Source::ground_report` returns the inertial position,
 terrestrial position, terrestrial Sun unit direction, UTC seconds and
 rotation. [The trajectory adapter](../packages/orbital_astro/native/trajectory_nif/src/lib.rs)
 writes the last four fields as 16 big-endian doubles. Platform prepends
-the three inertial components. Illumination caches the 128-byte suffix.
+the three inertial components. Indexed illumination accepts that suffix. Search caches typed fixed observations and evaluations keyed by the exact UTC seconds bits.
 
 `Table::resolve` returns TT seconds, ERA radians and `Eop` with UT1−UTC
 in seconds and polar motion and celestial offsets in radians. Specify
@@ -1585,6 +1588,53 @@ thermal state cloning for trial reset. A missing heat row stopped in
 0.06 µs for the store. Independent thermal replay took 2.69 µs and a
 heater with the store 1.47 µs. Isolated probes differ in forcing and
 solver work and cannot be added to predict whole-run cost.
+
+### Reflector and stationary holds
+
+The [external example](../examples/platform_illumination_consumer/README.md)
+uses the same Earth-centred UTC orbit for two independent calculations.
+These libraries extract existing optional Rust paths. Elixir still prepares
+missions, places work, charges budgets, publishes evidence and retries jobs.
+
+- `orbital_reflector_illumination` evaluates a flat mirror with a cylindrical
+  Earth shadow. The overlap is the integral of the smaller projected site
+  and solar image chords for bias on one axis. Power uses the bisector
+  cosine and prescribed reflectivity and transmission. The power replay's
+  finite Sun and foreground checks remain separate. A missing or degenerate
+  tracking prior leaves two margins unknown. The solar horizon is strict.
+- `search::Batch` borrows a trajectory source and shares a finite observation
+  allowance across pairs. A group audits its own source keys and margin
+  checks, then probes endpoints separately. Retry a refused pair from the
+  beginning with a fresh allowance. Refinement cannot guarantee detection
+  of events between checks. Supply ordered spans and use certified interiors
+  only with the same model and tracking lookback. Interval screens require
+  conservative acceleration and angular rate bounds. Sizing uses ranked
+  reference arcs and fixed-frame samples on their local clock.
+- `orbital_mission_analysis_mesh` merges mandatory edges with phase-relative
+  ticks for every platform resource replay. Edges survive unrepresentable
+  midpoints. `orbital_mission_analysis_hold` repeats both rotations and the
+  prescribed wheel allocation each tick. Its separate limb test uses the
+  supplied reconstruction and UTC anchors. Ambiguous ticks go back to the
+  scalar checker, which owns the final evidence.
+
+Build both optional libraries explicitly and load matching binaries on each
+worker. Without them the ground callers use their scalar implementations.
+
+```sh
+packages/orbital_reflector/native/illumination/build
+packages/orbital_mission_analysis/native/platform/build
+export ORBITAL_TEST_ILLUMINATION_NIF="$PWD/packages/orbital_reflector/native/illumination/target/release/liborbital_illumination"
+export ORBITAL_TEST_PLATFORM_NIF="$PWD/packages/orbital_mission_analysis/native/platform/target/release/liborbital_platform"
+tools/test --jobs 1 --only-changed orbital_mission_reference -- --include integration test/orbital/mission_reference/opportunity/illumination_batch_test.exs test/orbital/mission_reference/native_battery_test.exs test/illumination_sizing_test.exs
+```
+
+ABI 9 retains big-endian indexed rows and search framing. ABI 11 retains
+native-endian mesh and limb inputs, first refusal and tie tags. Compare
+discrete decisions and same-build bytes exactly. Across math profiles use
+1e-12 absolute plus 1e-12 relative for geometry and energy, and 1e-9 s for
+times. To roll back either optional switch, restore its adapter, dependency
+registrations and lock together, then rebuild and restart all workers.
+Restore the holds before removing their mesh dependency.
 
 ### Power loop
 

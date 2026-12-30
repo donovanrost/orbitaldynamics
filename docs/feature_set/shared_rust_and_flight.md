@@ -262,6 +262,13 @@ Require bounded work and caller-owned storage on the target path. Verify capacit
 stack, panic behavior and allocation on the chosen build. A successful no_std
 compile alone establishes neither timing nor suitability for flight.
 
+The [reflector and stationary holds](../rust.md#reflector-and-stationary-holds)
+are host calculations extracted from existing Rust. The reflector consumes
+typed fixed observations and trajectory sources. Mission Analysis owns the
+shared resource mesh, stationary wheel projection and limb checks. These
+prescribed rows do not model a controlled vehicle. Optional adapters retain
+wire layouts and local handle lifetimes. Ground keeps fallbacks and evidence.
+
 ## Distributed execution contract
 
 The [distributed attitude trial](../../packages/orbital_bench/dev/attitude_trial.md)

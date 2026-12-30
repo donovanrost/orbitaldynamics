@@ -16,6 +16,10 @@ See the [site model and request example](../orbital_mission_analysis/docs/missio
 
 ## Native discovery
 
+The [standalone UTC example](../../examples/platform_illumination_consumer/README.md)
+exercises the host libraries independently of the optional binding. See the
+[calculation contracts and rollback](../../docs/rust.md#reflector-and-stationary-holds).
+
 Build `packages/orbital_reflector/native/illumination/build` from the repository
 root with Rust 1.91 or later. Load the absolute path to
 `native/illumination/target/release/liborbital_illumination` with
