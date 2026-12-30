@@ -138,3 +138,43 @@ fn stop_and_resume() {
         .is_err()
     );
 }
+
+#[test]
+fn cutoff_resolves_feedback_and_stops_at_the_piece_budget() {
+    let p = Pack::new(cell()).unwrap();
+    let low = State {
+        soc: 0.05,
+        ..start()
+    };
+    // tau=30 s, R0=0.1 and R1=0.05 give a two-second cutoff step.
+    let x = p.advance(low, 298., -10., 5.).unwrap();
+    assert_eq!(x.substeps, 3);
+    assert_eq!(x.crossing, Some((0., Mode::Cutoff)));
+    let p = Pack::new(Cell {
+        rc: 0.,
+        r1: vec![0.; 3],
+        min_v: 3.2,
+        ..cell()
+    })
+    .unwrap();
+    assert_eq!(p.advance(low, 298., -1., 4097.), Err(Error::SubstepLimit));
+}
+
+#[test]
+fn constant_current_enters_voltage_cutoff_inside_the_interval() {
+    let p = Pack::new(Cell {
+        rc: 0.,
+        r1: vec![0.; 3],
+        ..cell()
+    })
+    .unwrap();
+    // One ampere takes 1800 s to reach z=0.1. At 3 V cutoff,
+    // i=(U-3)/0.1=10z, giving a 360 s SOC time constant.
+    let x = p.advance(start(), 298., -10., 1830.).unwrap();
+    assert!(x.substeps >= 30);
+    assert!((x.state.soc - 0.1 * (-30_f64 / 360.).exp()).abs() < 2e-8);
+    assert_eq!(
+        p.advance_supported(start(), 298., -10., 1830.),
+        Err(Error::Limit)
+    );
+}

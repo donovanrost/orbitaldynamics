@@ -123,11 +123,8 @@ impl Batch {
         };
         let x = c
             .pack
-            .advance(state, node.or(c.temperature)?, net, dt)
+            .advance_supported(state, node.or(c.temperature)?, net, dt)
             .ok()?;
-        if x.reserve_margin < 0. || x.limited_prediction {
-            return None;
-        }
         let s = x.state;
         let next = (
             s.soc,

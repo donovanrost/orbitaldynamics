@@ -125,3 +125,21 @@ fn prefix_and_restart() {
         Err(Error::InvalidStore)
     );
 }
+
+#[test]
+fn constant_lossless_power_partitions_exactly_at_binary_boundaries() {
+    let store = Store {
+        charge_efficiency: 1.,
+        ..STORE
+    };
+    let initial = State {
+        energy_wh: 20.,
+        ..State::default()
+    };
+    let joined = store.advance(initial, 8., 3600.).unwrap();
+    let first = store.advance(initial, 8., 900.).unwrap();
+    assert_eq!(
+        store.advance(first.state, 8., 2700.).unwrap().state,
+        joined.state
+    );
+}

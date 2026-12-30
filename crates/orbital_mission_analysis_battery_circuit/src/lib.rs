@@ -3,25 +3,39 @@
 //! by temperature then SOC. Positive cell current discharges the pack.
 #[derive(Clone, Debug)]
 pub struct Cell {
+    /// SOC knots spanning [0, 1].
     pub z: Vec<f64>,
+    /// Temperature knots in kelvin.
     pub t: Vec<f64>,
+    /// Open-circuit V at reference K, by SOC.
     pub u: Vec<f64>,
+    /// Open-circuit derivative in V/K by SOC.
     pub entropy: Vec<f64>,
     pub reference: f64,
+    /// Polarization capacitance in F, zero disables the branch.
     pub rc: f64,
+    /// Polarization resistance in ohms at each temperature, zero without RC.
     pub r1: Vec<f64>,
+    /// Charge resistance in ohms, temperature-major.
     pub charge: Vec<f64>,
+    /// Discharge resistance in ohms, temperature-major.
     pub discharge: Vec<f64>,
     pub q: f64,
+    /// Integer cells in series.
     pub ns: f64,
+    /// Integer strings in parallel.
     pub np: f64,
     pub min_v: f64,
     pub max_v: f64,
     pub charge_a: f64,
     pub discharge_a: f64,
+    /// Inclusive charging window in K.
     pub cw: (f64, f64),
+    /// Inclusive discharge window in K.
     pub dw: (f64, f64),
+    /// Bus-to-terminal efficiency.
     pub ec: f64,
+    /// Terminal-to-bus efficiency.
     pub ed: f64,
     pub reserve: f64,
 }
@@ -46,6 +60,8 @@ pub enum Error {
     MissingTemperature,
     OutsideTable,
     SubstepLimit,
+    /// Only returned by advance_supported, before committing a limited interval.
+    Limit,
     NoProgress,
     NonFinite,
 }
@@ -72,9 +88,8 @@ pub struct Step {
     pub supply_margin_wh: f64,
     pub discharge_temperature_margin_k: Option<f64>,
     pub capability_margin_w: Option<f64>,
+    /// Offset in seconds to the first discharge-limited piece and its reason.
     pub crossing: Option<(f64, Mode)>,
-    /// A trial point (including a rejected predictor) exceeded discharge capability.
-    pub limited_prediction: bool,
 }
 impl Pack {
     pub fn new(c: Cell) -> Result<Self, Error> {
@@ -239,6 +254,7 @@ impl OperatingPoint<'_> {
         .properties(z)
         .1
     }
+    /// Open V, series ohms, entropy V/K and lower knot index at fractional SOC.
     pub fn properties(&self, z: f64) -> (f64, f64, f64, usize) {
         let c = self.cell;
         let (j, f) = bracket(&c.z, z);
@@ -248,6 +264,7 @@ impl OperatingPoint<'_> {
         let e = at(&c.entropy, j, f);
         (at(&c.u, j, f) + (self.temp - c.reference) * e, r, e, j)
     }
+    /// Constant-power operating point at fractional SOC and polarization V.
     pub fn current(&self, z: f64, v: f64) -> Option<Point> {
         let c = self.cell;
         let (u, r, e, j) = self.properties(z);
@@ -303,6 +320,7 @@ impl OperatingPoint<'_> {
     }
     // Solve the homogeneous CV system in (current, polarization).
     // The slow root follows from the determinant to avoid cancellation.
+    /// Mean cell A, end polarization V and irreversible J during voltage taper.
     pub fn taper(&self, v: f64, a: &Point, r: f64, h: f64) -> (f64, f64, f64) {
         let c = self.cell;
         let Some(&[za, zb]) = c.z.get(a.j..).and_then(|s| s.get(..2)) else {
@@ -334,6 +352,7 @@ impl OperatingPoint<'_> {
         let work = avg * h * (r * i + v - k * avg * h / 2.);
         (avg, w, (work - c.rc * (w - v) * (w + v) / 2.).max(0.))
     }
+    /// End V, mean V and resistor J under constant cell A for h positive seconds.
     pub fn relax(&self, v: f64, i: f64, h: f64) -> (f64, f64, f64) {
         if self.rp == 0. {
             return (0., 0., 0.);
@@ -348,6 +367,7 @@ impl OperatingPoint<'_> {
     }
 }
 impl Pack {
+    /// Resolve one half-open interval. An instantaneous check needs only temperature.
     pub fn step(&self, state: State, i: Interval) -> Result<Step, Error> {
         let dt = i.end_s - i.start_s;
         if dt < 0. || !dt.is_finite() {
@@ -371,7 +391,30 @@ impl Pack {
             dt,
         )
     }
+    /// Integrate signed bus watts at fixed K for dt seconds. The input is never mutated.
     pub fn advance(&self, state: State, temp: f64, net: f64, dt: f64) -> Result<Step, Error> {
+        self.integrate::<false>(state, temp, net, dt)
+    }
+
+    /// Stop immediately on a below-reserve endpoint or an infeasible discharge
+    /// prediction, even if bisection would subsequently reject that trial.
+    pub fn advance_supported(
+        &self,
+        state: State,
+        temp: f64,
+        net: f64,
+        dt: f64,
+    ) -> Result<Step, Error> {
+        self.integrate::<true>(state, temp, net, dt)
+    }
+
+    fn integrate<const SUPPORTED: bool>(
+        &self,
+        state: State,
+        temp: f64,
+        net: f64,
+        dt: f64,
+    ) -> Result<Step, Error> {
         self.validate(state)?;
         if dt < 0. || !dt.is_finite() {
             return Err(Error::InvalidTime);
@@ -381,18 +424,35 @@ impl Pack {
         let scale = c.ns * c.np;
         let p = m.p;
         let (mut z, mut v) = (state.soc, state.polarization_v);
-        let (mut miss, mut terminal_v, mut current_a, mut crossing, mut limited_prediction) =
-            (0., 0., 0., None, false);
+        let (mut miss, mut terminal_v, mut current_a, mut crossing) = (0., 0., 0., None);
         let (mut time, mut ah, mut heat, mut spill, mut steps, mut cv) = (0., 0., 0., 0., 0, 0);
         let mut capability = f64::INFINITY;
 
+        if SUPPORTED && z < c.reserve {
+            return Err(Error::Limit);
+        }
+        let current = |z, v| {
+            let point = m.current(z, v).ok_or(Error::NonFinite)?;
+            if SUPPORTED && p > 0. && point.mode != Mode::Power {
+                return Err(Error::Limit);
+            }
+            Ok(point)
+        };
         while time < dt {
             if steps >= 4096 {
                 return Err(Error::SubstepLimit);
             }
-            let a = m.current(z, v).ok_or(Error::NonFinite)?;
-            limited_prediction |= p > 0. && a.mode != Mode::Power;
+            let a = current(z, v)?;
             let mut h = dt - time;
+            // At discharge cutoff the voltage constraint feeds polarization
+            // back into current. Resolve its shorter effective time constant.
+            if a.mode == Mode::Cutoff {
+                h = h.min(if m.rp > 0. {
+                    0.1 * m.tau * a.r / (a.r + m.rp)
+                } else {
+                    1.
+                });
+            }
             let tol = (h * 1e-9).clamp(1e-10, 1e-5);
             let mut left = 0.;
             let mut right = None;
@@ -402,8 +462,7 @@ impl Pack {
                 }
                 let (_, mean, _) = m.relax(v, a.i, h);
                 let mid = (z - a.i * h / (2. * c.q)).clamp(0., 1.);
-                let b = m.current(mid, mean).ok_or(Error::NonFinite)?;
-                limited_prediction |= p > 0. && b.mode != Mode::Power;
+                let b = current(mid, mean)?;
                 let (i, w, avg, irreversible) = if a.mode == Mode::Cv {
                     let (predicted, _, _) = m.taper(v, &a, a.r, h);
                     let r = m
@@ -420,8 +479,7 @@ impl Pack {
                 }
                 let raw = z - i * h / c.q;
                 let next = raw.clamp(0., 1.);
-                let last = m.current(next, w).ok_or(Error::NonFinite)?;
-                limited_prediction |= p > 0. && last.mode != Mode::Power;
+                let last = current(next, w)?;
                 let event = a.mode != b.mode || a.mode != last.mode || a.j != last.j || raw != next;
                 if event && h - left > tol {
                     let knot = c.z[if i > 0. { a.j } else { a.j + 1 }];
@@ -450,6 +508,9 @@ impl Pack {
                     continue;
                 }
 
+                if SUPPORTED && next < c.reserve {
+                    return Err(Error::Limit);
+                }
                 let delivered = if a.mode == Mode::Power {
                     p
                 } else if a.mode == Mode::Cv {
@@ -513,7 +574,6 @@ impl Pack {
             discharge_temperature_margin_k: discharge.then_some(m.margin),
             capability_margin_w: discharge.then_some(capability),
             crossing,
-            limited_prediction,
         })
     }
 }
@@ -526,6 +586,8 @@ pub struct History {
     /// Failure at steps.len(), leaving the completed prefix intact.
     pub stopped: Option<Error>,
 }
+/// Replay contiguous intervals in caller seconds. Physical violations advance the
+/// state. Inspect History::stopped before using the result as a complete trace.
 pub fn replay(pack: &Pack, initial: State, rows: &[Interval]) -> Result<History, Error> {
     pack.validate(initial)?;
     let mut h = History {
