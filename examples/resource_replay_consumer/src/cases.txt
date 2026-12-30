@@ -1,0 +1,5 @@
+# name eclipse_start_s hot_K required_bit_s reserve_fraction expected_first
+nominal 100 310 0 0.5 none
+eclipse 40 310 0 0.596 reserve
+hot 100 298.75 0 0.5 thermal
+shortfall 100 310 4 0.5 delivery
