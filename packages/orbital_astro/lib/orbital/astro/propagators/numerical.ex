@@ -13,6 +13,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
     DOP853,
     RK4,
     Samples,
+    StateArc,
     Stepper,
     Variational
   }
@@ -56,7 +57,14 @@ defmodule Orbital.Astro.Propagators.Numerical do
          do: state_arc(scenario, forces, integrator, times)
   end
 
-  defp state_arc(scenario, forces, integrator, times) do
+  @doc false
+  def reference(scenario, forces, integrator, times) do
+    with :ok <- if(times == :uniform, do: :ok, else: bounded(times, @limits.output_epochs)),
+         :ok <- if(times == :uniform, do: :ok, else: validate_offsets(times, scenario.duration_s)),
+         do: state_arc(scenario, forces, integrator, times, &StateArc.scalar/4)
+  end
+
+  defp state_arc(scenario, forces, integrator, times, collect \\ &StateArc.collect/4) do
     desc = descriptor(scenario)
 
     with :ok <- validate_descriptor(desc),
@@ -64,7 +72,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
            prepare(%{scenario: scenario, forces: forces, integrator: integrator}, desc),
          :ok <- validate_state(scenario.initial_state, desc),
          {:ok, plan} <- ManeuverPlan.prepare(scenario),
-         {:ok, states, last} <- collect_state(times, scenario, row, plan) do
+         {:ok, states, last} <- collect.(times, scenario, row, plan) do
       {:ok,
        %Trajectory{
          scenario_id: scenario.id,
@@ -91,18 +99,6 @@ defmodule Orbital.Astro.Propagators.Numerical do
       error -> error
     end
   end
-
-  defp collect_state(:uniform, s, row, plan),
-    do: Samples.collect(s, row.rhs, row.integrator, plan)
-
-  defp collect_state(times, s, row, plan),
-    do:
-      Samples.collect_times(
-        times,
-        Samples.initial(s, row.integrator, plan),
-        row.rhs,
-        elem(row.integrator, 0)
-      )
 
   @doc "Propagate a labelled Cartesian square root, optionally adding stochastic acceleration and parameter walks."
   def propagate_covariance(scenario, forces, integrator, seed, opts \\ []),
@@ -339,6 +335,7 @@ defmodule Orbital.Astro.Propagators.Numerical do
          methods: methods,
          parameters: Map.get(row, :parameters, []),
          descriptions: descriptions,
+         prepared_forces: forces,
          last_index: last_index,
          span_checks:
            Enum.filter(forces, fn {m, _} -> function_exported?(m, :validate_span, 3) end),

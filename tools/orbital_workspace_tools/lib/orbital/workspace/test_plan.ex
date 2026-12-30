@@ -114,6 +114,7 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_astro/native/gravity_field", @gravity, nil},
     {@trajectory, @orientation, nil},
     {@trajectory, @j2, nil},
+    {"packages/orbital_astro/native/numerical", @numerical, nil},
     {@numerical, @j2, nil},
     {@numerical, @trajectory, nil},
     {"packages/orbital_astro/native/earth_orientation", @orientation, nil},

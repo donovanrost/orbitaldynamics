@@ -1,0 +1,17 @@
+[package]
+name = "orbital_numerical_nif"
+version = "0.1.0"
+rust-version = "1.91"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+orbital_astro_numerical = { path = "../../../../crates/orbital_astro_numerical" }
+rustler = { version = "=0.37.0", features = ["nif_version_2_17"] }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"

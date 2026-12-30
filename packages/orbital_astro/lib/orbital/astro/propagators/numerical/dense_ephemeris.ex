@@ -1,6 +1,8 @@
 defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
   @moduledoc "Finite, indexed DOP853 step polynomials with one-sided impulse boundary states."
   alias Orbital.Foundation.Epoch
+  alias Orbital.Astro.Propagators.Numerical.Native
+  @row_bytes 50 * 8
 
   defstruct [
     :reference_epoch,
@@ -16,7 +18,15 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
 
   @doc "Number of retained integration steps."
   def step_count(%__MODULE__{segments: rows}) when is_tuple(rows), do: tuple_size(rows)
+
+  def step_count(%__MODULE__{segments: rows})
+      when is_binary(rows) and rem(byte_size(rows), @row_bytes) == 0,
+      do: div(byte_size(rows), @row_bytes)
+
   def step_count(%__MODULE__{}), do: 0
+
+  defp segments(rows) when is_binary(rows), do: rows
+  defp segments(rows), do: rows |> Enum.reverse() |> List.to_tuple()
 
   @doc false
   def assumptions(%{retained: _, controller: %{settings: %{retain_steps: limit}}} = c)
@@ -24,7 +34,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
     %{
       dense_ephemeris: %__MODULE__{
         stepper: c.stepper,
-        segments: c.retained |> Enum.reverse() |> List.to_tuple(),
+        segments: segments(c.retained),
         reference_epoch: c.reference_epoch,
         jumps: Map.new(c.jumps, fn {t, y} -> {t * 1.0, y} end),
         switch_limits: Map.new(Map.get(c, :switch_limits, []), fn {t, y} -> {t * 1.0, y} end),
@@ -45,6 +55,7 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
     with {:ok, elapsed, epoch} <- coordinate(e, t) do
       case sample(e, elapsed, side, :state) do
         :final -> {:ok, e.final}
+        {:error, _} = error -> error
         y -> state(e, epoch, y)
       end
     end
@@ -107,6 +118,12 @@ defmodule Orbital.Astro.Propagators.Numerical.DenseEphemeris do
 
       nil when elapsed == e.duration ->
         :final
+
+      nil when is_binary(e.segments) ->
+        case Native.interpolate(e.segments, elapsed) do
+          {:ok, y} -> y
+          error -> error
+        end
 
       nil ->
         segment = lookup(e.segments, elapsed, 0, tuple_size(e.segments) - 1)
