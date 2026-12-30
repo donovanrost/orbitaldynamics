@@ -629,6 +629,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/power_loop_consumer/src/main.rs",
           "examples/ephemeris_consumer/src/main.rs",
           "examples/numerical_consumer/src/main.rs",
+          "examples/body_gravity_consumer/src/main.rs",
           "examples/solar_array_consumer/src/main.rs",
           "examples/battery_consumer/src/main.rs",
           "examples/energy_consumer/src/main.rs",
@@ -836,7 +837,7 @@ defmodule Orbital.Workspace.CargoTest do
       :orbital_reflector
     ]
 
-    for name <- ["orbital_astro_gravity" | @astro_names] do
+    for name <- ["orbital_astro_ephemeris", "orbital_astro_gravity" | @astro_names] do
       names = select.({:files, ["crates/#{name}/src/lib.rs"]})
       assert [:orbital_mission_reference | consumers] -- names == []
     end
