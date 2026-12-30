@@ -1,7 +1,8 @@
 # Proposed Rust interfaces for orbit access and attitude simulation
 
-**Proposed contract · pending technical review.** This design describes future work.
-It authorizes no implementation, study or operational use. Recheck the
+**Design reviewed and accepted for staged implementation.** The interfaces below
+describe planned changes. Each change still requires the evidence listed here.
+The design grants no study or operational authority. Recheck the
 [caller map](rust_interface_callers.md) before each change and migrate each boundary with
 its callers, without shims. The [foundation](rust_foundations.md),
 [rotation](rust_math_conventions.md) and
