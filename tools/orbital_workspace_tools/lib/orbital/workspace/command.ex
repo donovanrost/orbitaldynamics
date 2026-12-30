@@ -22,7 +22,7 @@ defmodule Orbital.Workspace.Command do
             env: env ++ @unset
           )
 
-        if status == 0, do: BuildCache.record(pending)
+        BuildCache.record(pending, status)
         status
     end
   end

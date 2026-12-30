@@ -11,9 +11,9 @@ defmodule Orbital.Workspace.BuildCacheTest do
     path
   end
 
-  defp build(app, env), do: app |> BuildCache.prepare(env) |> BuildCache.record()
+  defp build(app, env), do: app |> BuildCache.prepare(env) |> BuildCache.record(0)
 
-  test "a failed or interrupted refresh is retried even after rollback", %{
+  test "an interrupted refresh is retried even after rollback", %{
     app: app,
     tmp_dir: root
   } do
@@ -29,9 +29,10 @@ defmodule Orbital.Workspace.BuildCacheTest do
     app = Path.join(root, "apps/workbench")
 
     write(app, "mix.exs", ~S"""
-    [{:middle, path: "../../packages/middle"},
+    [app: :workbench,
+    deps: [{:middle, path: "../../packages/middle"},
      {:helper, path: "../../packages/helper", only: :test},
-     {:orbital_workspace_tools, path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}]
+     {:orbital_workspace_tools, path: "../../tools/orbital_workspace_tools", only: [:dev, :test], runtime: false}]]
     """)
 
     write(root, "packages/middle/mix.exs", ~S"""
@@ -43,6 +44,20 @@ defmodule Orbital.Workspace.BuildCacheTest do
     write(root, "tools/orbital_workspace_tools/mix.exs")
     write(root, "crates/members")
     %{app: app, lib: Path.join(app, "_build/test/lib")}
+  end
+
+  test "records a completed failure but retries after a signal", %{app: app} do
+    pending = BuildCache.prepare(app, :test)
+    assert BuildCache.record(pending, 143) == []
+    assert BuildCache.prepare(app, :test) == pending
+    assert "workbench" in BuildCache.record(pending, 2)
+    assert BuildCache.prepare(app, :test) == []
+  end
+
+  test "rejects a mismatched root before touching build outputs", %{app: app, lib: lib} do
+    write(app, "mix.exs", "# app: :workbench,\n[app: :different]")
+    assert_raise Mix.Error, ~r/expected a literal app: :workbench/, fn -> build(app, :dev) end
+    refute File.exists?(Path.dirname(Path.dirname(lib)))
   end
 
   test "tracks each environment and only refreshes consumers", %{tmp_dir: root, app: app} do
