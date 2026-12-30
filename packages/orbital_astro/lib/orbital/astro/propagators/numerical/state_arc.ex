@@ -78,6 +78,14 @@ defmodule Orbital.Astro.Propagators.Numerical.StateArc do
             %{seed | position_km: r, velocity_km_s: v, epoch: Epoch.add(seed.epoch, t)}
           end)
 
+        settings = c.controller.settings
+
+        stats = %{
+          stats
+          | min_h: seconds(stats.min_h, settings),
+            max_h: seconds(stats.max_h, settings)
+        }
+
         last = %{
           c
           | controller: %{c.controller | stats: stats},
@@ -95,6 +103,12 @@ defmodule Orbital.Astro.Propagators.Numerical.StateArc do
         error
     end
   end
+
+  # Compact study artifacts distinguish supplied integer bounds from
+  # computed floating durations, including equal-valued hard landings.
+  defp seconds(nil, _), do: nil
+  defp seconds({:computed, h}, _), do: h
+  defp seconds({key, _}, settings), do: Map.fetch!(settings, key)
 
   def scalar(:uniform, s, row, plan), do: Samples.collect(s, row.rhs, row.integrator, plan)
 

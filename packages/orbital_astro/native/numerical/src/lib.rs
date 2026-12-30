@@ -1,11 +1,12 @@
 //! Ground term conversion for one prepared state arc or one retained query.
 use orbital_astro_numerical::{
-    sample_packed, Cartesian, Cursor, Error, Gravity, GravityError, Settings,
+    sample_packed, Cartesian, Cursor, Error, Gravity, GravityError, Settings, StepLength,
+    StepSource,
 };
 use rustler::{Atom, Binary, Env, NifMap, OwnedBinary};
 
 rustler::init!("Elixir.Orbital.Astro.Propagators.Numerical.Native");
-rustler::atoms! {invalid_configuration,invalid_position,numerical_overflow,max_steps_exceeded,step_size_underflow,retained_step_limit,invalid_dense_history}
+rustler::atoms! {invalid_configuration,invalid_position,numerical_overflow,max_steps_exceeded,step_size_underflow,retained_step_limit,invalid_dense_history, initial_step_s, min_step_s, max_step_s, computed}
 
 type Triple = (f64, f64, f64);
 type Pair = (Triple, Triple);
@@ -29,8 +30,18 @@ struct Counts {
     stage_rhs: u64,
     dense_rhs: u64,
     initial_rhs: u64,
-    min_h: Option<f64>,
-    max_h: Option<f64>,
+    min_h: Option<(Atom, f64)>,
+    max_h: Option<(Atom, f64)>,
+}
+
+fn length(step: StepLength) -> (Atom, f64) {
+    let key = match step.source {
+        StepSource::Initial => initial_step_s(),
+        StepSource::Minimum => min_step_s(),
+        StepSource::Maximum => max_step_s(),
+        StepSource::Adaptive | StepSource::Landing => computed(),
+    };
+    (key, step.seconds)
 }
 
 fn pair(y: Cartesian) -> Pair {
@@ -98,8 +109,8 @@ fn propagate<'a>(
         stage_rhs: stats.stage_rhs,
         dense_rhs: stats.dense_rhs,
         initial_rhs: stats.initial_rhs,
-        min_h: stats.min_h,
-        max_h: stats.max_h,
+        min_h: stats.min_h.map(length),
+        max_h: stats.max_h.map(length),
     };
     let history = if let Some(h) = arc.history() {
         let bytes = h.packed();

@@ -55,6 +55,45 @@ impl Settings {
     }
 }
 
+/// Source of an accepted step length. The first accepted step wins
+/// ties in either extremum. A landing consumes the exact remaining span.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StepSource {
+    Initial,
+    Minimum,
+    Maximum,
+    Adaptive,
+    Landing,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StepLength {
+    pub seconds: f64,
+    pub source: StepSource,
+}
+
+impl Settings {
+    // Explicit starts apply the maximum last. Adaptive growth applies
+    // the minimum last. This matters when both limits are equal.
+    fn proposal(self, h: f64, explicit: bool) -> StepLength {
+        let source = if explicit && h.max(self.min_step_s) >= self.max_step_s {
+            StepSource::Maximum
+        } else if h <= self.min_step_s || self.min_step_s == self.max_step_s {
+            StepSource::Minimum
+        } else if h >= self.max_step_s {
+            StepSource::Maximum
+        } else if explicit {
+            StepSource::Initial
+        } else {
+            StepSource::Adaptive
+        };
+        StepLength {
+            seconds: h.clamp(self.min_step_s, self.max_step_s),
+            source,
+        }
+    }
+}
+
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct Stats {
     pub accepted: u64,
@@ -62,8 +101,8 @@ pub struct Stats {
     pub initial_rhs: u64,
     pub stage_rhs: u64,
     pub dense_rhs: u64,
-    pub min_h: Option<f64>,
-    pub max_h: Option<f64>,
+    pub min_h: Option<StepLength>,
+    pub max_h: Option<StepLength>,
 }
 
 fn finite<E>(v: f64) -> Result<f64, Error<E>> {
@@ -105,7 +144,7 @@ pub struct Cursor<'a, D> {
     node: f64,
     y: Six,
     first: Option<Six>,
-    proposal: f64,
+    proposal: StepLength,
     stats: Stats,
     segment: Option<Segment>,
     history: History,
@@ -144,7 +183,10 @@ impl<'a, D: Dynamics> Cursor<'a, D> {
             node: 0.,
             y,
             first: None,
-            proposal: 0.,
+            proposal: StepLength {
+                seconds: 0.,
+                source: StepSource::Adaptive,
+            },
             stats: Stats::default(),
             segment: None,
             history: History::new(initial),
@@ -200,7 +242,7 @@ impl<'a, D: Dynamics> Cursor<'a, D> {
         let k = self.rhs(t, self.y)?;
         self.stats.initial_rhs += 1;
         self.proposal = if let Some(h) = s.initial_step_s {
-            h.clamp(s.min_step_s, s.max_step_s)
+            s.proposal(h, true)
         } else {
             let scales = s.scales(self.y, self.y)?;
             let d0 = (norm(self.y, scales)? / 6.).sqrt();
@@ -221,7 +263,7 @@ impl<'a, D: Dynamics> Cursor<'a, D> {
             } else {
                 (0.01 / d).powf(std::hint::black_box(0.125))
             };
-            (100. * h0).min(h1).clamp(s.min_step_s, s.max_step_s)
+            s.proposal((100. * h0).min(h1), false)
         };
         Ok(k)
     }
@@ -237,11 +279,15 @@ impl<'a, D: Dynamics> Cursor<'a, D> {
         };
         let mut retry = false;
         loop {
-            let h = if finite(self.node + 1.01 * self.proposal)? >= stop {
-                remaining
+            let step = if finite(self.node + 1.01 * self.proposal.seconds)? >= stop {
+                StepLength {
+                    seconds: remaining,
+                    source: StepSource::Landing,
+                }
             } else {
                 self.proposal
             };
+            let h = step.seconds;
             let end = if h == remaining { stop } else { self.node + h };
             if self.stats.accepted + self.stats.rejected >= s.max_steps {
                 return Err(Error::MaxStepsExceeded);
@@ -272,7 +318,7 @@ impl<'a, D: Dynamics> Cursor<'a, D> {
                 }
                 self.stats.rejected += 1;
                 self.stats.stage_rhs += 11;
-                self.proposal = s.min_step_s.max(h * factor);
+                self.proposal = s.proposal(h * factor, false);
                 retry = true;
                 continue;
             }
@@ -298,13 +344,17 @@ impl<'a, D: Dynamics> Cursor<'a, D> {
             let stats = &mut self.stats;
             stats.accepted += 1;
             stats.stage_rhs += 12;
-            stats.min_h = Some(stats.min_h.unwrap_or(h).min(h));
-            stats.max_h = Some(stats.max_h.unwrap_or(h).max(h));
+            if stats.min_h.is_none_or(|prev| h < prev.seconds) {
+                stats.min_h = Some(step);
+            }
+            if stats.max_h.is_none_or(|prev| h > prev.seconds) {
+                stats.max_h = Some(step);
+            }
             self.node = end;
             self.y = next;
             self.first = Some(k[12]);
             let growth = if retry { factor.min(1.) } else { factor };
-            self.proposal = finite(h * growth)?.clamp(s.min_step_s, s.max_step_s);
+            self.proposal = s.proposal(finite(h * growth)?, false);
             return Ok(());
         }
     }

@@ -6,7 +6,7 @@ mod solver;
 mod tableau;
 pub use dense::{sample_packed, EarthView, History, ROW_BYTES};
 pub use orbital_j2::GravityError;
-pub use solver::{Cursor, Settings, Stats};
+pub use solver::{Cursor, Settings, Stats, StepLength, StepSource};
 
 pub type Vector = [f64; 3];
 
@@ -53,7 +53,9 @@ pub enum Error<E> {
     RetainedStepLimit,
 }
 
-/// Compose a non-empty sequence in declaration order. With shared data,
+/// Compose a non-empty sequence in declaration order. A single force
+/// receives no shared data and keeps its own sign of zero. For multiple
+/// forces with shared data,
 /// prepare once before evaluating any force and accumulate from positive
 /// zero. Without it, start from the first force (including signed zeros).
 /// The iterator can be a borrowed slice of model variants or trait objects.
@@ -63,8 +65,9 @@ pub fn ordered<T, F, E>(
     forces: impl IntoIterator<Item = F>,
     evaluate: impl Fn(F, Stage, Option<&T>) -> Result<Vector, E>,
 ) -> Result<Vector, Error<E>> {
-    let mut iter = forces.into_iter();
+    let mut iter = forces.into_iter().peekable();
     let first = iter.next().ok_or(Error::InvalidInput)?;
+    let prepare = if iter.peek().is_some() { prepare } else { None };
     let shared = prepare
         .map(|p| p(stage))
         .transpose()

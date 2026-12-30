@@ -75,7 +75,7 @@ defmodule Orbital.Studies.NumericalArtifactTest do
 
     assert %{
              "integrator" => ["dop853", _],
-             "controller" => %{},
+             "controller" => %{"stats" => %{"max_h" => 60}},
              "forces" => [_],
              "descriptor" => %{"frame" => %{"name" => "eci_j2000"}}
            } = summary
@@ -96,6 +96,7 @@ defmodule Orbital.Studies.NumericalArtifactTest do
       for run <- [study, covariance] do
         assert {:ok, result} = Runner.run(run)
         assert [row] = ResultArtifact.build(result).trajectories
+        assert row.assumptions["controller"]["stats"]["max_h"] === 60
         row.assumptions
       end
 

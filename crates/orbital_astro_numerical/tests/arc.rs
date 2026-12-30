@@ -44,6 +44,9 @@ fn stage_order_and_shared_failure() {
         }
         Ok::<_, u8>([-0.; 3])
     };
+    let single = ordered(stage, Some(&setup), [1], eval).unwrap();
+    assert!(single[0].is_sign_negative());
+    assert_eq!(count.get(), 0);
     let direct = ordered(stage, None, [1, 2], eval).unwrap();
     let shared = ordered(stage, Some(&setup), [1, 2], eval).unwrap();
     assert_eq!(count.get(), 1);

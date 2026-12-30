@@ -78,6 +78,48 @@ defmodule Orbital.Astro.Propagators.NativeArcTest do
     end
   end
 
+  test "the winning bound retains its exact numeric type, including ties and hard landings" do
+    s = scenario()
+
+    for {opts, expected} <- [
+          {[initial_step_s: 60, min_step_s: 60.0], 60.0},
+          {[initial_step_s: 60.0, min_step_s: 60], 60},
+          {[initial_step_s: 60.0, max_step_s: 60], 60},
+          {[initial_step_s: 60, max_step_s: 60.0], 60.0},
+          {[initial_step_s: 60, min_step_s: 60, max_step_s: 60.0], 60.0},
+          {[min_step_s: 60, max_step_s: 60.0], 60},
+          {[min_step_s: 60.0, max_step_s: 60], 60.0},
+          {[initial_step_s: 60], 60}
+        ] do
+      for {duration, extremum} <- [{60, 60.0}, {120, expected}] do
+        arc = %{s | duration_s: duration}
+        int = {DOP853, opts}
+        assert {:ok, tr} = Numerical.propagate(arc, @forces, int)
+        assert tr.assumptions.controller.stats.min_h === extremum
+        assert tr.assumptions.controller.stats.max_h === extremum
+        assert {:ok, ^tr} = Numerical.reference(arc, @forces, int, :uniform)
+      end
+    end
+  end
+
+  test "projected hard stops can coincide without consuming an extra attempt" do
+    s = scenario()
+    s = %{s | initial_state: %{s.initial_state | epoch: Epoch.new!(-1000, :tdb)}}
+    opts = [contact_epochs_s: [0.0, 1.0e-15], max_step_s: 120]
+    assert {:ok, tr} = Numerical.propagate(s, @forces, {DOP853, opts})
+    assert {:ok, ^tr} = Numerical.reference(s, @forces, {DOP853, opts}, :uniform)
+
+    assert {:ok, other} =
+             Numerical.propagate(
+               s,
+               @forces,
+               {DOP853, Keyword.put(opts, :contact_epochs_s, [0.0])}
+             )
+
+    assert tr.states === other.states
+    assert tr.assumptions.controller.stats === other.assumptions.controller.stats
+  end
+
   test "J2 agrees with independent small fixed RK4 steps" do
     s = scenario()
     f = [{Gravity, [degree: 2]}]
