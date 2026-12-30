@@ -162,6 +162,8 @@ defmodule Orbital.Workspace.TestPlan do
     {@vehicle, @rotation, nil},
     {@control, @vehicle, nil},
     {@simulation, @vehicle, nil},
+    {@agility, @vehicle, nil},
+    {@envelope, @vehicle, nil},
     {@slew, @vehicle, nil},
     {@agility, @rotation, nil},
     {@slew, @control, "dev"},

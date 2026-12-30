@@ -5,6 +5,7 @@
 //! use degrees, degrees/s and degrees/s². No axis normalization is performed.
 
 mod optimum;
+mod tables;
 use core::f64::consts::{PI, TAU};
 pub use orbital_attitude_agility::envelope::Failure;
 use orbital_attitude_agility::envelope::{
@@ -12,6 +13,7 @@ use orbital_attitude_agility::envelope::{
     Interval, Line,
 };
 use orbital_foundation_rotation::Vector3 as V;
+pub use tables::Tables;
 const RAD: f64 = PI / 180.;
 
 #[derive(Clone, Copy, Debug)]

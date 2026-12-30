@@ -5,6 +5,8 @@
 //! Storage is borrowed. Neither validation nor evaluation allocates.
 
 pub mod envelope;
+mod prepare;
+pub use prepare::{prepare_into, Buffers, Policy};
 
 use orbital_foundation_rotation::Vector3;
 

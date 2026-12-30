@@ -102,7 +102,21 @@ pub fn plan(
     {
         return Err(Error::InvalidCone);
     }
-    let mut t = direct(vehicle, a, b, hold)?;
+    vehicle.bind(a, b, |wheels, momentum| {
+        let t = vehicle::direct_bound(vehicle, a, b, hold, &wheels, momentum)?;
+        clear_path(vehicle, a, b, hold, cones, t, wheels)
+    })
+}
+
+fn clear_path(
+    vehicle: &Vehicle,
+    a: Endpoint,
+    b: Endpoint,
+    hold: Hold,
+    cones: &[Cone],
+    mut t: Transition,
+    wheels: Wheels,
+) -> Result<Plan, Error> {
     let fixed_required_s = t.required_s;
     let mut pending = None;
     let mut ms = stage(
@@ -157,17 +171,15 @@ pub fn plan(
         order[..=block.cone].rotate_right(1);
         let ordered: Vec<_> = order.iter().map(|&i| cones[i].clone()).collect();
         let target = normalized(t.phases[i + 3].q.quaternion());
-        let mut s = vehicle.with_wheels(|w| {
-            search(
-                arc,
-                target,
-                Block { cone: 0, ..block },
-                dt + (t.available_s - t.required_s).max(0.),
-                &ordered,
-                vehicle.caps,
-                w,
-            )
-        })?;
+        let mut s = search(
+            arc,
+            target,
+            Block { cone: 0, ..block },
+            dt + (t.available_s - t.required_s).max(0.),
+            &ordered,
+            vehicle.caps,
+            wheels,
+        )?;
         let Some(best) = &mut s.best else {
             return Err(match s.fastest {
                 Some(fastest_s) if !s.fits => Error::NoDetourWithinWindow { block, fastest_s },

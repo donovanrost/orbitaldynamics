@@ -3,6 +3,7 @@
 Run `tools/check_rust_consumers` from the repository root. Repeat with
 `--git` after committing to pin the checkout. In a separate Cargo project
 use `orbital_attitude_slew = { path = "/path/to/repo/crates/orbital_attitude_slew" }`
+`orbital_attitude_simulation = { path = "/path/to/repo/crates/orbital_attitude_simulation" }`
 `orbital_attitude_vehicle = { path = "/path/to/repo/crates/orbital_attitude_vehicle" }`
 and `orbital_attitude_control = { path = "/path/to/repo/crates/orbital_attitude_control" }`
 under dependencies and copy [main.rs](src/main.rs). The library re-exports
@@ -51,3 +52,25 @@ orbit and link inputs belong to the surrounding application.
    Both derivatives are spatial, in rad/s and rad/s². Use `at_epoch` for a
    checked attitude and derivatives in degrees instead. A single command
    does not establish closed-loop feasibility.
+
+## Four-wheel pyramid
+
+The second scenario defines one locked tensor, four unit axes and flat
+motor ratings. Opposed pairs make the Gram matrix diagonal. The example
+computes its pseudoinverse rows once and passes the same hardware and
+allocation to slew, control and simulation. The initial momenta are in
+wheel order. For another transition start from the preceding
+`final_wheels_nms.as_slice()` and its matching attitude. Reusing just total
+momentum loses the axial bias. The example also rejects a fully reserved
+null component with zero total momentum.
+
+The sensor crosses an exclusion on the direct arc from −45° to +45°.
+The repaired route uses a terminal hold for settling. A separate control
+tick uses the departure estimate. Only the ideal simulation assumes exact
+state knowledge. It samples the radian reference at 128 Hz over 150 s.
+Every hold checks motor and storage limits, the opposite body reaction,
+the wheel impulse, conservation of R(Jω + A h) and the constant component
+along [1,1,−1,−1]. The terminal sample retains the final applied torque.
+The example requires peak tracking error below 0.05°, inertial momentum
+drift below 10⁻⁹ N m s and terminal wheel errors below 10⁻⁸ N m s. These
+are checks for this maneuver and controller only.

@@ -47,6 +47,9 @@ check_example() (
   if [ "$name" = surface_forces_consumer ]; then
     set -- orbital_astro_surface_forces
   fi
+  if [ "$name" = attitude_slew_consumer ]; then
+    set -- orbital_attitude_slew orbital_attitude_control orbital_attitude_vehicle orbital_attitude_simulation
+  fi
   if [ "$name" = attitude_simulation_consumer ]; then
     set -- orbital_attitude_simulation orbital_attitude_control orbital_attitude_wheel_plant orbital_attitude_vehicle orbital_foundation_rotation
   fi
@@ -86,9 +89,9 @@ done
 check_example sgp4_consumer orbital_sgp4_model
 if "$sgp4_only"; then exit 0; fi
 
-check_example attitude_agility_consumer orbital_attitude_agility orbital_foundation_rotation
-check_example attitude_envelope_consumer orbital_attitude_envelope orbital_attitude_agility orbital_foundation_rotation
-check_example attitude_slew_consumer orbital_attitude_slew orbital_attitude_control orbital_attitude_envelope orbital_attitude_agility orbital_attitude_vehicle orbital_foundation_rotation
+check_example attitude_agility_consumer orbital_attitude_agility orbital_attitude_vehicle orbital_foundation_rotation
+check_example attitude_envelope_consumer orbital_attitude_envelope orbital_attitude_agility orbital_attitude_vehicle orbital_foundation_rotation
+check_example attitude_slew_consumer orbital_attitude_slew orbital_attitude_simulation orbital_trajectory orbital_orientation orbital_j2 orbital_attitude_control orbital_attitude_envelope orbital_attitude_agility orbital_attitude_vehicle orbital_foundation_rotation
 check_example attitude_control_consumer orbital_attitude_control orbital_attitude_vehicle orbital_foundation_rotation
 check_example access_windows_consumer orbital_events_access orbital_trajectory orbital_j2 orbital_orientation
 check_example ephemeris_consumer orbital_events_access orbital_trajectory orbital_j2 orbital_orientation

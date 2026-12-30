@@ -37,6 +37,7 @@ dependencies = [
 name = "orbital_attitude_agility"
 version = "0.1.0"
 dependencies = [
+ "orbital_attitude_vehicle",
  "orbital_foundation_rotation",
 ]
 
@@ -65,6 +66,7 @@ name = "orbital_attitude_envelope"
 version = "0.1.0"
 dependencies = [
  "orbital_attitude_agility",
+ "orbital_attitude_vehicle",
  "orbital_foundation_rotation",
 ]
 
