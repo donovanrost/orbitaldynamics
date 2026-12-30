@@ -70,7 +70,7 @@ or change to the supported planner entry points follows from this decision.
 - [Earth orientation](../rust_foundations.md#where-precision-changes) checks
   packed search keys during Rust construction. Ground frame and access
   batches reuse the immutable daily rows checked by Astro. Trajectory
-  batches reuse validated Sun and anchor times. Independent callers use
+  batches reuse validated daily, Sun and anchor times. Independent callers use
   checked constructors. To repeat validation per batch, switch the adapters
   back to `Table::new` and `Source::new` together with their parity tests.
 

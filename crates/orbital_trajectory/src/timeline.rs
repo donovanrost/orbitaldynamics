@@ -72,8 +72,9 @@ impl<'a> Source<'a> {
     }
 
     /// Borrow only immutable handles produced by Orbital.Astro.Trajectory.prepare.
-    /// Its environment and anchor packers must have verified finite, strictly
-    /// increasing Sun and anchor times. Daily UTC and TAI keys are still checked.
+    /// Its pack_environment and anchor packers must have verified finite,
+    /// strictly increasing Sun and anchor times and both daily keys (UTC
+    /// and UTC plus TAI−UTC) on these exact packed bytes.
     /// Use [Self::new] for independent inputs, including reconstructed handles.
     pub fn from_prevalidated_times(
         version: u32,
@@ -105,7 +106,11 @@ impl<'a> Source<'a> {
             return None;
         }
         Some(Self {
-            table: Table::new(h, c, d)?,
+            table: if PREVALIDATED_TIMES {
+                Table::from_prevalidated_days(h, c, d)?
+            } else {
+                Table::new(h, c, d)?
+            },
             sun: if PREVALIDATED_TIMES {
                 TimeRows::from_prevalidated_times(s, 2)?
             } else {
@@ -238,7 +243,7 @@ mod tests {
         bad[2] = &[0; 64];
         assert!(Source::new(1, bad, &anchors, 30., model).is_none());
         bad = env;
-        bad[3] = &[0; 160];
+        bad[3] = &[0; 159];
         assert!(Source::from_prevalidated_times(1, bad, &anchors, 30., model).is_none());
     }
 

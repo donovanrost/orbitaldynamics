@@ -6,7 +6,7 @@ defmodule Orbital.Astro.Trajectory do
   local to the VM. It is neither a portable artifact nor a NIF resource.
 
   Construction checks UTC and TAI day order, Sun and anchor times and anchor
-  spacing. Private kernels reuse the Sun and anchor checks on these immutable
+  spacing. Private kernels reuse these checks on the same immutable
   binaries. Never pass a forged or reconstructed handle.
   """
   alias Orbital.Astro.EarthOrientation.Series
