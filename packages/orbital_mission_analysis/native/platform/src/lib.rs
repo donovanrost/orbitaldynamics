@@ -56,11 +56,16 @@ struct Model {
 type Panel = ((f64, f64, f64), f64);
 impl Model {
     fn flux(&self, range: f64) -> f64 {
-        if let Some(d) = self.distance {
-            let ratio = d / range;
-            self.irradiance * ratio * ratio
-        } else {
-            self.irradiance
+        orbital_mission_analysis_solar::Irradiance {
+            watts_m2: self.irradiance,
+            reference_km: self.distance,
+        }
+        .at(range)
+    }
+    fn conversion(&self) -> orbital_mission_analysis_solar::Bus {
+        orbital_mission_analysis_solar::Bus {
+            efficiency: self.bus,
+            input_limit_w: self.input_limit,
         }
     }
     fn watts<const ELECTRICAL: bool>(
@@ -97,19 +102,9 @@ impl Model {
         for &((x, y, z), area) in panels {
             let normal = rotation.map_or([x, y, z], |rows| rows.map(|row| dot(row, [x, y, z])));
             let projected = flux * dot(normal, g.ray).clamp(0., 1.);
-            total += fraction
-                * projected
-                * area
-                * if self.input_limit.is_some() {
-                    1.
-                } else {
-                    self.bus
-                };
+            total += self.conversion().panel(fraction, projected, area);
         }
-        let watts = self
-            .input_limit
-            .map_or(total, |limit| total.min(limit) * self.bus);
-        (total.is_finite() && (0. ..=1e12).contains(&watts)).then_some(watts)
+        self.conversion().deliver(total)
     }
 }
 

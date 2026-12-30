@@ -57,21 +57,69 @@ pub fn margins(r: V, sun: V, radii: (f64, f64)) -> Option<V> {
     Some([product - a * b - d, delta.max(inner), (-delta).max(inner)])
 }
 
+/// Apparent disk classification, including cases where the area rounds to zero or one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Regime {
+    None,
+    Umbra,
+    Antumbra,
+    Penumbra,
+}
+
+/// Depth cases excluded from the foreground-only contact kernel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Depth {
+    Behind,
+    Unresolved,
+    Inside,
+    Overlap,
+    Invalid,
+}
+
+/// Same body-centred vectors and radii (source, occulter) as [geometry].
+/// The caller can treat a body wholly behind the source as unobscured.
+pub fn foreground(r: V, sun: V, radii: (f64, f64)) -> Result<Geometry, Depth> {
+    let (rs, rb) = radii;
+    if !(rs > 0. && rb > 0. && rs.is_finite() && rb.is_finite()) {
+        return Err(Depth::Invalid);
+    }
+    geometry(r, sun, radii).ok_or_else(|| {
+        let dl = norm(sub(sun, r));
+        let dc = norm(r);
+        if !dl.is_finite() || !dc.is_finite() {
+            Depth::Invalid
+        } else if dl <= rs || dc <= rb {
+            Depth::Inside
+        } else if norm(sun) <= rs + rb {
+            Depth::Overlap
+        } else if dc - rb > dl + rs {
+            Depth::Behind
+        } else {
+            Depth::Unresolved
+        }
+    })
+}
+
 impl Geometry {
     /// Shadow.visible_fraction uses angular circles with a uniform solar disk.
     pub fn visible(&self) -> f64 {
+        self.lighting().0
+    }
+
+    /// Uniform visible area fraction and exact angular regime.
+    pub fn lighting(&self) -> (f64, Regime) {
         let [x, y, z] = self.ray;
         let [u, v, w] = self.body;
         let d = norm([y * w - z * v, z * u - x * w, x * v - y * u]).atan2(self.d);
         let (a, b) = (self.a.asin(), self.b.asin());
         if d >= a + b {
-            return 1.;
+            return (1., Regime::None);
         }
         if d <= b - a {
-            return 0.;
+            return (0., Regime::Umbra);
         }
         if d <= a - b {
-            return 1. - b * b / (a * a);
+            return (1. - b * b / (a * a), Regime::Antumbra);
         }
         let h = ((a + b - d) * (d + a - b) * (d - a + b) * (d + a + b))
             .max(0.)
@@ -81,7 +129,7 @@ impl Geometry {
         let y = ((d - a) * (d + a) + b * b) / (2. * d);
         let masked =
             (segment(h.atan2(x)) + b / a * (b / a) * segment(h.atan2(y))) / std::f64::consts::PI;
-        (1. - masked).clamp(0., 1.)
+        ((1. - masked).clamp(0., 1.), Regime::Penumbra)
     }
 }
 fn segment(t: f64) -> f64 {

@@ -363,12 +363,7 @@ fn articulated(
         let watts = (|| {
             let g = geometry(source.position(t)?, source.sun_position(t)?, m.radii)?;
             let fraction = g.visible();
-            let flux = if let Some(d) = m.distance {
-                let ratio = d / g.range;
-                m.irradiance * ratio * ratio
-            } else {
-                m.irradiance
-            };
+            let flux = m.flux(g.range);
             let rotation = match cmd {
                 Some(c) => Some(motion::rotation(c, t)?),
                 None => None,
@@ -383,13 +378,9 @@ fn articulated(
                 {
                     return None;
                 }
-                total += fraction
-                    * (flux * c)
-                    * panel.area
-                    * if m.input_limit.is_some() { 1. } else { m.bus };
+                total += m.conversion().panel(fraction, flux * c, panel.area);
             }
-            let watts = m.input_limit.map_or(total, |l| total.min(l) * m.bus);
-            (total.is_finite() && (0. ..=1e12).contains(&watts)).then_some(watts)
+            m.conversion().deliver(total)
         })();
         let Some(watts) = watts else {
             acc.stop = Some(Stop::SolarInput);

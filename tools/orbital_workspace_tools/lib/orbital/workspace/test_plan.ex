@@ -75,6 +75,7 @@ defmodule Orbital.Workspace.TestPlan do
   @j2 "crates/orbital_j2"
   @trajectory "crates/orbital_trajectory"
   @trajectory_nif "packages/orbital_astro/native/trajectory_nif"
+  @solar "crates/orbital_mission_analysis_solar"
   @platform "packages/orbital_mission_analysis/native/platform"
   @illumination "packages/orbital_reflector/native/illumination"
 
@@ -108,6 +109,9 @@ defmodule Orbital.Workspace.TestPlan do
     {@simulation, @trajectory, nil},
     {@simulation, @control, nil},
     {"packages/orbital_coverage/native/coverage", @trajectory, nil},
+    {@solar, @trajectory, nil},
+    {@platform, @solar, nil},
+    {"packages/orbital_mission_analysis/native/solar", @solar, nil},
     {@platform, @trajectory, nil},
     {@illumination, @trajectory, nil},
     {@platform, @trajectory_nif, nil},
@@ -284,6 +288,7 @@ defmodule Orbital.Workspace.TestPlan do
         matches.("examples/attitude_simulation_consumer") or matches.("examples/gravity_consumer") or
         matches.("examples/link_pass_consumer") or
         matches.("examples/access_windows_consumer") or
+        matches.("examples/solar_array_consumer") or
         matches.("examples/energy_consumer") or
         matches.("examples/data_storage_consumer") or
         matches.("examples/timeline_consumer") or

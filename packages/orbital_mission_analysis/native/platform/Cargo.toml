@@ -10,5 +10,6 @@ crate-type = ["cdylib"]
 
 [dependencies]
 rustler = "0.37"
+orbital_mission_analysis_solar = { path = "../../../../crates/orbital_mission_analysis_solar" }
 orbital_trajectory = { path = "../../../../crates/orbital_trajectory" }
 orbital_trajectory_nif = { path = "../../../orbital_astro/native/trajectory_nif" }
