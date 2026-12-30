@@ -1499,6 +1499,18 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
                     {next, result, cache}
 
+                  _ when model.module == Battery and not is_nil(prepared) ->
+                    cache = charge(cache)
+                    {next, result} = Battery.Batch.result(prepared, acc.state, model.session)
+                    # The internal adapter fixes the ordered IDs and units.
+                    # Retain the callback margin and detail admission rules.
+                    Enum.each(
+                      result.checks,
+                      &Orbital.MissionAnalysis.Path.CheckResult.validate_values!/1
+                    )
+
+                    {next, result, cache}
+
                   _ ->
                     call(model, acc.state, input, b - a, cache, prepared)
                 end
@@ -1613,9 +1625,11 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
         RecorderTimeline.eligible?(model.session, reuse_recorder, stop - start, step)
 
     reduce = fn rows, pair ->
-      if batch_recorder,
-        do: RecorderTimeline.reduce(rows, model.session, pair, &advance.(&1, &2, nil)),
-        else: Precompute.reduce(rows, pair, model, advance)
+      cond do
+        batch_recorder -> RecorderTimeline.reduce(rows, model.session, pair, &advance.(&1, &2, nil))
+        model.module == Battery -> Battery.Batch.reduce(rows, pair, model, advance)
+        true -> Precompute.reduce(rows, pair, model, advance)
+      end
     end
 
     fold = fn segment, boundaries, first, pair ->
@@ -1673,7 +1687,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
         _ ->
           {segment, _, _} = Enum.at(intervals, 0)
 
-          if batch_recorder do
+          if batch_recorder or model.module == Battery do
             case advance.({segment, start, start}, {initial, cache}, nil) do
               {:halt, pair} -> pair
               {:cont, pair} -> reduce.(intervals, pair)

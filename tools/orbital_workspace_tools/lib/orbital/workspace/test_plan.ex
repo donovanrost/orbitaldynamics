@@ -112,6 +112,8 @@ defmodule Orbital.Workspace.TestPlan do
     {@simulation, @trajectory, nil},
     {@simulation, @control, nil},
     {"packages/orbital_coverage/native/coverage", @trajectory, nil},
+    {"packages/orbital_mission_analysis/native/battery", @balance, nil},
+    {"packages/orbital_mission_analysis/native/battery", @circuit, nil},
     {@platform, @balance, nil},
     {@platform, @circuit, nil},
     {@solar, @trajectory, nil},

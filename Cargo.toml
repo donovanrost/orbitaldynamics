@@ -36,6 +36,7 @@ members = [
 # Independent locks, profiles and build directories. See docs/rust.md.
 exclude = [
     "packages/orbital_mission_analysis/native/thermal",
+    "packages/orbital_mission_analysis/native/battery",
     "packages/orbital_campaign/native/feasibility",
     "packages/orbital_events/native/access",
     "packages/orbital_astro/native/earth_orientation",
