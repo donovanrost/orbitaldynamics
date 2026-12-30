@@ -205,6 +205,21 @@ impl<'a, S: Storage> Replay<'a, S> {
 
 /// The cursor and generator are exclusively borrowed until commit or drop.
 ///
+/// Even a different generator cannot advance the cursor underneath a proposal.
+///
+/// ```compile_fail,E0499
+/// use orbital_mission_analysis_power_loop::{Generation, Interval, Replay, Storage};
+/// fn stale<I, G: Generation<I>, S: Storage>(
+///     cursor: &mut Replay<'_, S>, a: &mut G, b: &mut G, row: &Interval<I>,
+/// ) {
+///     let first = cursor.propose(a, row).ok().unwrap();
+///     let _second = cursor.propose(b, row);
+///     first.commit();
+/// }
+/// ```
+///
+/// Committing consumes the proposal.
+///
 /// ```compile_fail,E0382
 /// use orbital_mission_analysis_power_loop::{Candidate, Generation, Storage};
 /// fn twice<I, G: Generation<I>, S: Storage>(c: Candidate<'_, I, G, S>) {
