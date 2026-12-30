@@ -191,8 +191,17 @@ mod tests {
     }
 
     #[test]
-    fn days_need_both_partitions_even_when_each_cell_is_finite() {
-        for (utc, offset) in [(1., -1.), (1., -2.), (1e308, 1e308), (0., 1.), (-1., 2.)] {
+    fn days_need_finite_strictly_increasing_utc_and_tai_keys() {
+        for (utc, offset) in [
+            (1., -1.),
+            (1., -2.),
+            (1e308, 1e308),
+            (0., 1.),
+            (-1., 2.),
+            (1., f64::NAN),
+            (1., f64::INFINITY),
+            (1., f64::NEG_INFINITY),
+        ] {
             let mut data = packed::<10>(&[0., utc]);
             data[88..96].copy_from_slice(&f64::to_ne_bytes(offset));
             assert!(Days::new(&data).is_none());
