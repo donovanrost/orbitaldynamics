@@ -63,7 +63,7 @@ defmodule Orbital.Astro.FrameTransform.Batch do
         cond do
           width == 48 ->
             fun = if n <= 128, do: &Native.small_states/5, else: &Native.batch_states/5
-            route = Kinematic.route(from, to, scale, tl.predicted == :reject)
+            route = Kinematic.route(from, to, scale, tl.predicted == :reject, :prepared)
             motion = Kinematic.motion(tl)
             if route && motion != :unsupported, do: fun.(tl.packed, route, motion, ts, xs)
 

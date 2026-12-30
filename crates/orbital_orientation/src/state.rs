@@ -50,8 +50,8 @@ pub struct Kinematic {
     pub omega: V,
 }
 
-fn transpose(m: Rotation) -> Rotation {
-    std::array::from_fn(|i| m.map(|r| r[i]))
+pub(super) fn transpose([[a, b, c], [d, e, f], [g, h, i]]: Rotation) -> Rotation {
+    [[a, d, g], [b, e, h], [c, f, i]]
 }
 fn cross([a, b, c]: V, [x, y, z]: V) -> V {
     [b * z - c * y, c * x - a * z, a * y - b * x]

@@ -573,9 +573,13 @@ defmodule Orbital.Workspace.CargoTest do
       assert direct.("packages/orbital_attitude/native/#{dir}/src/lib.rs") == [:orbital_attitude]
     end
 
-    assert direct.("packages/orbital_astro/native/earth_orientation/src/lib.rs") == [
-             :orbital_astro
-           ]
+    for file <- ["lib.rs", "state.rs"] do
+      assert direct.("packages/orbital_astro/native/earth_orientation/src/#{file}") ==
+               [:orbital_astro]
+    end
+
+    assert direct.("crates/orbital_orientation/src/state.rs") ==
+             direct.("crates/orbital_orientation/src/time.rs")
 
     assert direct.("packages/orbital_astro/native/orientation_wire/src/lib.rs") ==
              [:orbital_astro, :orbital_events, :orbital_mission_analysis, :orbital_reflector]

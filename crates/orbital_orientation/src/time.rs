@@ -127,7 +127,7 @@ pub struct Epoch {
 }
 
 impl Epoch {
-    #[inline]
+    #[inline(always)]
     fn tai(self, leaps: &Leaps<'_>) -> Result<Instant, OrientationError> {
         let Self {
             label: epoch,
@@ -239,8 +239,11 @@ impl Table<'_> {
                 return Err(OrientationError::Ut1Range);
             }
             (d, p, fixed.rates)
+        } else if STATE {
+            self.daily_sample::<true>(tai.sec, tai.fs, tai.project(), predicted)?
         } else {
-            self.daily_sample::<STATE>(tai.sec, tai.fs, tai.project(), predicted)?
+            let (d, p) = self.daily(tai.sec, tai.fs, tai.project(), predicted)?;
+            (d, p, Rates::default())
         };
         if d.unsigned_abs() > 86400 {
             return Err(OrientationError::InvalidOffset);

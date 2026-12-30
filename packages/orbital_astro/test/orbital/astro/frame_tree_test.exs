@@ -42,6 +42,20 @@ defmodule Orbital.Astro.FrameTreeTest do
       [r, v] = Enum.map(truth[Atom.to_string(src.name)], &List.to_tuple/1)
       [want_r, want_v] = Enum.map(truth[Atom.to_string(dst.name)], &List.to_tuple/1)
       state = StateVector.new!(r, v, utc, src)
+
+      if (src == Frame.itrf() and dst in Enum.take(frames, 2)) or
+           (dst == Frame.itrf() and src in Enum.take(frames, 2)) do
+        native = F.Kinematic.transform(state, dst, {:iers, p, source}, nil)
+
+        if source == :exact do
+          assert is_nil(native)
+        else
+          assert {:ok, _, {position, velocity}} = native
+          close(position, want_r, 2.0e-8)
+          close(velocity, want_v, 2.0e-11)
+        end
+      end
+
       {:ok, result} = F.transform(state, dst, CentralBody.earth(), {:iers, p, source})
 
       assert :teme_vallado_rev2_gmst82 in result.evidence.known_limits ==

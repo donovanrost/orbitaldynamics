@@ -123,15 +123,17 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
     end
   end
 
-  defp pack(cip, corrections, source) do
-    bias = EarthOrientation.Matrix.transpose(EarthOrientation.Model.bias())
+  @bias EarthOrientation.Matrix.transpose(EarthOrientation.Model.bias())
+  @bias_bytes for row <- Tuple.to_list(@bias),
+                  x <- Tuple.to_list(row),
+                  into: <<>>,
+                  do: <<x::float-native>>
 
-    header =
-      floats([
-        cip.first_tt_s,
-        cip.last_tt_s,
-        cip.step_s | Tuple.to_list(bias) |> Enum.flat_map(&Tuple.to_list/1)
-      ])
+  defp header(first, last, h),
+    do: <<first::float-native, last::float-native, h::float-native, @bias_bytes::binary>>
+
+  defp pack(cip, corrections, source) do
+    header = header(cip.first_tt_s, cip.last_tt_s, cip.step_s)
 
     header =
       case corrections do
@@ -154,15 +156,26 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
     {header, knots(cip.samples), days, fixed, offsets(source.leap_seconds)}
   end
 
-  defp offsets(h) do
-    leaps = h || Orbital.Foundation.LeapSeconds.table()
-
-    for {utc, tai, d} <- leaps.entries,
+  # The bundled publication is immutable. A supplied handle always wins.
+  pack_offsets = fn entries ->
+    for {utc, tai, d} <- entries,
         into: <<>>,
         do: <<utc::signed-native-64, tai::signed-native-64, d::signed-native-64>>
   end
 
-  defp fixed_data(p), do: floats([p.supplied.ut1_utc_s, p.xp_rad, p.yp_rad, p.dx_rad, p.dy_rad])
+  @default_offsets pack_offsets.(Orbital.Foundation.LeapSeconds.table().entries)
+  defp offsets(nil), do: @default_offsets
+
+  defp offsets(h) do
+    for {utc, tai, d} <- h.entries,
+        into: <<>>,
+        do: <<utc::signed-native-64, tai::signed-native-64, d::signed-native-64>>
+  end
+
+  defp fixed_data(p),
+    do:
+      <<p.supplied.ut1_utc_s::float-native, p.xp_rad::float-native, p.yp_rad::float-native,
+        p.dx_rad::float-native, p.dy_rad::float-native>>
 
   @doc false
   def sample_data(p, _, _, {<<header::binary-size(96), _::binary>>, cip, _, _, leaps}),
@@ -174,17 +187,26 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
          true <- t >= cip.first_tt_s and t <= cip.last_tt_s do
       h = cip.step_s
       k = floor(t / h) - floor(cip.first_tt_s / h)
-      samples = for i <- k..(k + 5), do: elem(cip.samples, i)
-      pack(%{cip | first_tt_s: t, last_tt_s: t, samples: List.to_tuple(samples)}, nil, p)
+
+      samples =
+        for i <- k..(k + 5), into: <<>> do
+          {x, y, s} = elem(cip.samples, i)
+          <<x::float-native, y::float-native, s::float-native>>
+        end
+
+      {header(t, t, h), samples, <<>>, fixed_data(p), offsets(p.leap_seconds)}
     else
       _ -> nil
     end
   end
 
-  defp floats(xs), do: for(x <- xs, into: <<>>, do: <<x::float-native>>)
-
   defp knots(samples),
-    do: for(xyz <- Tuple.to_list(samples), into: <<>>, do: floats(Tuple.to_list(xyz)))
+    do:
+      for(
+        {x, y, s} <- Tuple.to_list(samples),
+        into: <<>>,
+        do: <<x::float-native, y::float-native, s::float-native>>
+      )
 
   @doc "Prepare one orientation spanning endpoints expressed in different time scales."
   def prepare_epochs(source, epochs, opts) do
@@ -208,8 +230,16 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
   # unsupported label so the first scalar diagnostic remains authoritative.
   defp native_bounds(%kind{leap_seconds: h}, epochs)
        when kind in [Parameters, Series] and is_list(epochs) and length(epochs) >= 32 do
-    leaps = offsets(h)
+    # TAI to TT is an exact constant shift. Packing a homogeneous TAI
+    # batch costs more than applying it in the scalar resolver.
+    unless Enum.all?(epochs, &match?(%Epoch{scale: :tai}, &1)) do
+      packed_bounds(epochs, offsets(h))
+    end
+  end
 
+  defp native_bounds(_, _), do: nil
+
+  defp packed_bounds(epochs, leaps) do
     epochs
     |> Enum.chunk_every(128)
     |> Enum.reduce_while(nil, fn chunk, acc ->
@@ -232,8 +262,6 @@ defmodule Orbital.Astro.EarthOrientation.Timeline do
       end
     end)
   end
-
-  defp native_bounds(_, _), do: nil
 
   defp scalar_bounds(clock, epochs) do
     Enum.reduce_while(epochs, nil, fn epoch, bounds ->

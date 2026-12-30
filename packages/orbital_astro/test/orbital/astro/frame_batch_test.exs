@@ -2,7 +2,7 @@ defmodule Orbital.Astro.FrameBatchTest do
   use ExUnit.Case, async: true
   alias Orbital.Astro.{EarthOrientation, FrameTransform}
   alias EarthOrientation.{Series, Timeline}
-  alias FrameTransform.Tree
+  alias FrameTransform.{Tree, Kinematic}
   alias Orbital.Foundation.{Epoch, Frame}
   @g Frame.gcrf()
   @i Frame.itrf()
@@ -186,6 +186,22 @@ defmodule Orbital.Astro.FrameBatchTest do
 
     assert {:error, {{:unsupported_time, :outside_cip_table}, 4096}} =
              FrameTransform.rotations(times(es), @g, @i, tl)
+  end
+
+  test "native eligibility distinguishes TDB from replay and requires a prepared CIO grid" do
+    {tl, a, _} = series("leap")
+
+    for scale <- [:tai, :tt, :utc, :tdb], {from, to} <- [{@j, @i}, {@i, @g}] do
+      e = Epoch.convert!(Epoch.add(a, 43210), scale)
+      assert {:ok, tr} = Kinematic.prepare(from, to, e, tl)
+      assert {:ok, ^tr} = Tree.scalar(from, to, e, tl)
+      assert is_nil(Kinematic.prepare(from, to, e, %{tl | cip: :exact}))
+      assert is_nil(Kinematic.prepare(from, to, %{e | scale: :ut1}, tl))
+      assert is_nil(Kinematic.prepare(from, to, e, {:fk5, tl, :none}))
+    end
+
+    {:ok, p, _} = Timeline.parameters(tl, a)
+    assert :unsupported = Kinematic.motion(%{p | ut1_tai: -37.2})
   end
 
   test "state replay keeps unsupported scales, row order and the first diagnostic" do

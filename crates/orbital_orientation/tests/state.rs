@@ -125,3 +125,95 @@ fn circular_179_at_j2000_rounds_only_the_offset() {
         );
     }
 }
+
+#[test]
+fn differentiated_rotation_matches_target_axis_spin_in_both_directions() {
+    let cubic = Interpolation::Cubic;
+    let rows = [0., 1., 2., 3.].map(|i| {
+        DailyRow::new(
+            i * 86400.,
+            37.,
+            -36.8 - 0.004 * i * i,
+            [0.12 * i * i, 0.25 * i],
+            [0.15 * i, 0.33 * i * i],
+            Policy {
+                ut1: cubic,
+                polar_motion: cubic,
+                celestial_pole: cubic,
+                ..Policy::default()
+            },
+        )
+    });
+    let cip = std::array::from_fn::<_, 9, _>(|i| {
+        let x = i as f64;
+        [1e-4 * x, 2e-5 * x * x, 3e-8 * x]
+    });
+    let corrections = std::array::from_fn::<_, 9, _>(|i| {
+        let x = i as f64;
+        [0.03 * x, 0.05 * x * x, 0.002 * x]
+    });
+    let grid = Grid {
+        first_tt_s: 0.,
+        step_s: 86400.,
+        samples: Records::new(&cip),
+    };
+    let pole = Pole {
+        grid,
+        last_tt_s: 3. * 86400.,
+        bias: [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
+    };
+    let table = Table::new(
+        pole,
+        Some(Grid {
+            samples: Records::new(&corrections),
+            ..grid
+        }),
+        Some(Days::new(Records::new(&rows)).unwrap()),
+    )
+    .unwrap();
+    let leaps = Leaps::new(Records::new(&[])).unwrap();
+    let at = |dt, direction| {
+        let t = table
+            .resolve_state(
+                epoch(130000 + dt, 0, Scale::Tai),
+                None,
+                &leaps,
+                Predicted::Reject,
+            )
+            .unwrap();
+        table
+            .kinematic(t, Axes::Gcrf, direction, Order::Prepared)
+            .unwrap()
+    };
+    for direction in [Direction::Forward, Direction::Inverse] {
+        let tr = at(0, direction);
+        let derivative = |h: i64| {
+            let plus = at(h, direction).matrix;
+            let minus = at(-h, direction).matrix;
+            // Off-diagonal entries of M' Mᵀ = −[ω]×.
+            [(1, 2), (2, 0), (0, 1)].map(|(i, j)| {
+                (0..3)
+                    .map(|k| (plus[i][k] - minus[i][k]) * tr.matrix[j][k])
+                    .sum::<f64>()
+                    / (2. * h as f64)
+            })
+        };
+        let fine = derivative(20);
+        let coarse = derivative(40);
+        for i in 0..3 {
+            let slope = (4. * fine[i] - coarse[i]) / 3.;
+            assert!(
+                (tr.omega[i] - slope).abs() < 2e-16,
+                "{direction:?} {i} {slope} {:?}",
+                tr.omega
+            );
+        }
+    }
+    let inverse = at(0, Direction::Inverse);
+    let [_, y, z] = at(0, Direction::Forward).omega;
+    let (_, v) = inverse.apply([6378., 0., 0.], [0.; 3]);
+    let expected = rotate(inverse.matrix, [0., 6378. * z, -6378. * y]);
+    for i in 0..3 {
+        assert!((v[i] - expected[i]).abs() < 2e-15);
+    }
+}

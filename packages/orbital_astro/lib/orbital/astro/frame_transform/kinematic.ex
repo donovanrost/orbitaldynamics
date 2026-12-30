@@ -7,13 +7,13 @@ defmodule Orbital.Astro.FrameTransform.Kinematic do
   @gcrf Frame.gcrf()
   @eme Frame.earth_inertial_j2000()
 
-  def route(src, dst, scale, reject) do
+  def route(src, dst, scale, reject, order) when order in [:prepared, :tree] do
     inverse = src == @itrf
     celestial = if inverse, do: dst, else: src
 
     if (inverse or dst == @itrf) and celestial in [@gcrf, @eme] and
          scale in [:utc, :tai, :tt, :tdb] do
-      {Native.scale(scale), celestial == @eme, inverse, reject}
+      {Native.scale(scale), celestial == @eme, inverse, reject, order == :tree}
     end
   end
 
@@ -39,7 +39,8 @@ defmodule Orbital.Astro.FrameTransform.Kinematic do
   def motion(_), do: nil
 
   def prepare(src, dst, e, %Timeline{cip: %CIPTable{}, packed: data} = tl) when is_tuple(data) do
-    with route when not is_nil(route) <- route(src, dst, e.scale, tl.predicted == :reject),
+    with route when not is_nil(route) <-
+           route(src, dst, e.scale, tl.predicted == :reject, :prepared),
          {:ok, tr, nil} <- query(data, route, motion(tl), e, nil) do
       {:ok, tr}
     end
@@ -47,12 +48,21 @@ defmodule Orbital.Astro.FrameTransform.Kinematic do
 
   def prepare(_, _, _, _), do: nil
 
+  def station(dst, e, p, %Timeline{cip: %CIPTable{} = cip, packed: data}) when is_tuple(data) do
+    with route when not is_nil(route) <- route(@itrf, dst, e.scale, false, :tree),
+         {:ok, tr, nil} <- query(Timeline.sample_data(p, cip, e, data), route, motion(p), e, nil) do
+      {:ok, tr}
+    end
+  end
+
+  def station(_, _, _, _), do: nil
+
   # A sampled IERS edge already has publication and prediction evidence.
   # Use the sampled values and rates, without consulting the daily series again.
   def transform(state, dst, {:iers, %Parameters{} = p, %CIPTable{} = cip}, packed) do
     e = state.epoch
 
-    with route when not is_nil(route) <- route(state.frame, dst, e.scale, false),
+    with route when not is_nil(route) <- route(state.frame, dst, e.scale, false, :tree),
          data when is_tuple(data) <- Timeline.sample_data(p, cip, e, packed) do
       query(data, route, motion(p), e, {floats(state.position_km), floats(state.velocity_km_s)})
     end

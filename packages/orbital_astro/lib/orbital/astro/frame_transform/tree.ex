@@ -131,7 +131,7 @@ defmodule Orbital.Astro.FrameTransform.Tree do
   def from_itrf(timeline, epoch, dst) when dst in [@root, @bias] do
     with {:ok, p} <- Timeline.rotation_parameters(timeline, epoch, :state),
          {:ok, tr} <-
-           Kinematic.prepare(@itrf, dst, epoch, timeline) ||
+           Kinematic.station(dst, epoch, p, timeline) ||
              prepare(@itrf, dst, epoch, {:iers, p, timeline.cip}) do
       {:ok, tr, p}
     end

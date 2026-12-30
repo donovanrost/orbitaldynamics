@@ -6,7 +6,7 @@ use orbital_orientation::{
 use rustler::{Binary, Env, NewBinary};
 
 type Motion = (f64, Four, Option<i64>);
-type Route = (u8, bool, bool, bool);
+type Route = (u8, bool, bool, bool, bool);
 type State = (Vec3, Vec3);
 type Split = (i64, i64);
 type Output = (Matrix, Vec3, Split, Split, Option<State>);
@@ -19,12 +19,13 @@ struct Query<'a> {
     scale: Scale,
     axes: Axes,
     direction: Direction,
+    order: Order,
 }
 
 impl<'a> Query<'a> {
     fn new(
         (header, cip, days, fixed, leaps): Packed<'a>,
-        (code, eme, inverse, reject): Route,
+        (code, eme, inverse, reject, tree): Route,
         motion: Option<Motion>,
     ) -> Option<Self> {
         let fixed = match (wire::fixed(fixed.as_slice())?, motion) {
@@ -49,6 +50,7 @@ impl<'a> Query<'a> {
                 Predicted::Accept
             },
             scale: wire::scale_with_tdb(code)?,
+            order: if tree { Order::Tree } else { Order::Prepared },
             axes: if eme { Axes::Eme2000 } else { Axes::Gcrf },
             direction: if inverse {
                 Direction::Inverse
@@ -57,7 +59,7 @@ impl<'a> Query<'a> {
             },
         })
     }
-    fn prepare(&self, label: Instant, order: Order) -> Option<(Kinematic, StateTime)> {
+    fn prepare(&self, label: Instant) -> Option<(Kinematic, StateTime)> {
         let at = self
             .table
             .resolve_state(
@@ -72,7 +74,7 @@ impl<'a> Query<'a> {
             .ok()?;
         let tr = self
             .table
-            .kinematic(at, self.axes, self.direction, order)
+            .kinematic(at, self.axes, self.direction, self.order)
             .ok()?;
         Some((tr, at))
     }
@@ -87,12 +89,7 @@ fn prepare_state(
     state: Option<State>,
 ) -> Option<Output> {
     let q = Query::new(data, route, motion)?;
-    let order = if state.is_some() {
-        Order::Tree
-    } else {
-        Order::Prepared
-    };
-    let (tr, t) = q.prepare(Instant { sec, fs }, order)?;
+    let (tr, t) = q.prepare(Instant { sec, fs })?;
     let result = if let Some((r, v)) = state {
         let (p, u) = tr.apply(r.into(), v.into());
         if !p.iter().chain(&u).all(|x| x.is_finite()) {
@@ -139,7 +136,7 @@ fn states<'a>(
         .zip(points.chunks_exact(48))
         .zip(out.as_mut_slice().chunks_exact_mut(48))
     {
-        let (tr, _) = q.prepare(label(ts), Order::Prepared)?;
+        let (tr, _) = q.prepare(label(ts))?;
         let (r, v) = tr.apply(row(rv), row(&rv[24..]));
         for (bytes, x) in dst.chunks_exact_mut(8).zip(r.into_iter().chain(v)) {
             if !x.is_finite() {

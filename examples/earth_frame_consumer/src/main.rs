@@ -1,7 +1,7 @@
 //! Bind absolute model seconds to Earth orientation without a runtime clock.
 use orbital_orientation::{
-    Axes, DailyRow, Days, Direction, Epoch, Grid, Leaps, Order, Pole, Policy, Predicted, Records,
-    Scale, Table, V,
+    Axes, DailyRow, Days, Direction, Epoch, Grid, Interpolation, Leaps, Order, Pole, Policy,
+    Predicted, Records, Scale, Table, V,
 };
 use orbital_trajectory::ephemeris::{Clock, instant};
 
@@ -21,7 +21,8 @@ fn main() {
             .collect();
         let start = data[0];
         let (header, rest) = data[1..].split_at(12);
-        let (knots, expected) = rest.split_at(rest.len() - 6);
+        let (knots, rows) = rest.split_at(rest.len() - 5 * (7 + 6));
+        let (daily, expected) = rows.split_at(5 * 7);
         let (samples, tail) = knots.as_chunks::<3>();
         assert!(tail.is_empty());
         let pole = Pole {
@@ -34,17 +35,22 @@ fn main() {
             bias: std::array::from_fn(|i| std::array::from_fn(|j| header[3 + 3 * i + j])),
         };
 
-        // Nominal EOP with zero UT1−UTC and no leap inside this two-day span.
-        let dat = if start == 0. { 32. } else { 37. };
-        let midnight = ((start + 43200.) / 86400.).floor() * 86400. - 43200.;
-        let rows = [-1., 0., 1.].map(|i| {
+        // Five synthetic midnights. Only interior intervals use cubic support.
+        let cubic = Interpolation::Cubic;
+        let rows = std::array::from_fn::<_, 5, _>(|i| {
+            let d = &daily[i * 7..];
             DailyRow::new(
-                midnight + i * 86400.,
-                dat,
-                -dat,
-                [0.; 2],
-                [0.; 2],
-                Policy::default(),
+                d[0],
+                d[1],
+                d[2],
+                [d[3], d[4]],
+                [d[5], d[6]],
+                Policy {
+                    ut1: cubic,
+                    polar_motion: cubic,
+                    celestial_pole: cubic,
+                    ..Policy::default()
+                },
             )
         });
         let days = Days::new(Records::new(&rows)).unwrap();
@@ -52,7 +58,10 @@ fn main() {
 
         // Integrator stages can revisit an earlier absolute model time.
         let end = start + 6000.;
-        for t in [start, end, end.next_down(), start + 1., start] {
+        for (t, reference) in [start, end, end.next_down(), start + 1., start]
+            .into_iter()
+            .zip(expected.chunks_exact(6))
+        {
             let label = instant(t).unwrap();
             let at = Epoch {
                 label,
@@ -68,10 +77,10 @@ fn main() {
             };
             let (r, v) = ([7000., 0., 0.], [0., 7.55, 0.]);
             let (p, u) = transform(Direction::Forward).apply(r, v);
-            if t == start {
-                near(p, expected[..3].try_into().unwrap(), 2e-8);
-                near(u, expected[3..].try_into().unwrap(), 2e-11);
-            }
+            assert_ne!(resolved.rates.ut1_rate, 0.);
+            assert!(resolved.rates.pole_rad_s.iter().all(|x| *x != 0.));
+            near(p, reference[..3].try_into().unwrap(), 2e-8);
+            near(u, reference[3..].try_into().unwrap(), 2e-11);
             let (back, velocity) = transform(Direction::Inverse).apply(p, u);
             near(back, r, 1e-9);
             near(velocity, v, 1e-12);

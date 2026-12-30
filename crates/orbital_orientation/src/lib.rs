@@ -110,8 +110,10 @@ pub fn rotate(m: Rotation, v: V) -> V {
     m.map(|row| dot(row, v))
 }
 fn mul(a: Rotation, b: Rotation) -> Rotation {
-    let cols = std::array::from_fn(|i| b.map(|r| r[i]));
-    a.map(|r| rotate(cols, r))
+    // Keep the fixed three-row products visible to the optimizer even
+    // when embedded in a complete ground report.
+    let cols = state::transpose(b);
+    [rotate(cols, a[0]), rotate(cols, a[1]), rotate(cols, a[2])]
 }
 pub fn era(t: f64, dut: f64) -> f64 {
     let day = (t / 86400.).floor();
@@ -242,7 +244,6 @@ impl<'a> Table<'a> {
     pub fn has_days(&self) -> bool {
         self.days.is_some()
     }
-    #[inline(always)]
     fn pole<const STATE: bool>(&self, tt: f64) -> Result<(V, V), OrientationError> {
         if tt < self.pole.grid.first_tt_s || tt > self.pole.last_tt_s {
             return Err(OrientationError::PoleCoverage);
@@ -301,7 +302,7 @@ impl<'a> Table<'a> {
         let (d, p, _) = self.daily_sample::<false>(sec, fs, time, predicted)?;
         Ok((d, p))
     }
-    #[inline]
+    #[inline(always)]
     fn daily_sample<const STATE: bool>(
         &self,
         sec: i64,
@@ -424,9 +425,10 @@ impl<'a> Table<'a> {
         } else {
             None
         };
-        Ok(std::array::from_fn(|j| {
+        let mut values = [0.; 5];
+        for (j, value) in values.iter_mut().enumerate() {
             let k = j + 2;
-            match weights {
+            *value = match weights {
                 Some((prev, next, dw, w)) if a[[7, 8, 8, 9, 9][j]] as u8 & 1 == 1 => {
                     if STATE {
                         slopes[j] = dw[0] * (prev[k] - a[k])
@@ -442,8 +444,9 @@ impl<'a> Table<'a> {
                     }
                     a[k] + f * diff
                 }
-            }
-        }))
+            };
+        }
+        Ok(values)
     }
     /// Celestial and polar factors for sequential position rotation.
     pub fn factors(
