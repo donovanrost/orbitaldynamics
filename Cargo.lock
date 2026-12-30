@@ -171,6 +171,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_mission_analysis_hold"
+version = "0.1.0"
+dependencies = [
+ "orbital_mission_analysis_mesh",
+ "orbital_trajectory",
+]
+
+[[package]]
 name = "orbital_mission_analysis_mesh"
 version = "0.1.0"
 

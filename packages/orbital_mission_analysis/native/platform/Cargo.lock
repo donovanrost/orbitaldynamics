@@ -42,6 +42,14 @@ name = "orbital_mission_analysis_battery_circuit"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_mission_analysis_hold"
+version = "0.1.0"
+dependencies = [
+ "orbital_mission_analysis_mesh",
+ "orbital_trajectory",
+]
+
+[[package]]
 name = "orbital_mission_analysis_mesh"
 version = "0.1.0"
 
@@ -85,6 +93,7 @@ name = "orbital_platform"
 version = "0.1.0"
 dependencies = [
  "orbital_mission_analysis_battery_circuit",
+ "orbital_mission_analysis_hold",
  "orbital_mission_analysis_mesh",
  "orbital_mission_analysis_power_balance",
  "orbital_mission_analysis_power_loop",

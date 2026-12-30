@@ -18,3 +18,4 @@ orbital_mission_analysis_power_balance = { path = "../../../../crates/orbital_mi
 orbital_mission_analysis_battery_circuit = { path = "../../../../crates/orbital_mission_analysis_battery_circuit" }
 orbital_mission_analysis_power_loop = { path = "../../../../crates/orbital_mission_analysis_power_loop" }
 orbital_mission_analysis_mesh = { path = "../../../../crates/orbital_mission_analysis_mesh" }
+orbital_mission_analysis_hold = { path = "../../../../crates/orbital_mission_analysis_hold" }
