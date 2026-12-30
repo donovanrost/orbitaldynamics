@@ -278,7 +278,7 @@ results to the existing status terms and scalar fallback requests. Generic
 station search remains separate work.
 
 
-The [workspace](../../Cargo.toml) has ten portable libraries,
+The [workspace](../../Cargo.toml) has eleven portable libraries,
 twenty-four host libraries and one bench harness. Of the 33 package-local native
 roots, 31 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
