@@ -49,7 +49,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Batch do
           for s <- ch.strings do
             groups = for {n, m} <- s.groups, do: {n, m * 1.0}
 
-            {s.panel, s.count, groups, {s.r * 1.0, s.rs * 1.0, s.block * 1.0, s.bypass * 1.0},
+            {s.panel, s.count, groups, {s.harness * 1.0, s.block * 1.0, s.bypass * 1.0},
              Enum.find_index(e.nodes, &(&1 == s.node)), (s[:temperature] || 0) * 1.0}
           end
 
@@ -58,7 +58,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Batch do
       end
 
     {{c.b * 1.0, c.optical * 1.0, c.limit * 1.0}, {c.t * 1.0, c.min * 1.0, c.max * 1.0},
-     {c.il * 1.0, c.voc * 1.0, c.a * 1.0, c.shunt * 1.0},
+     {c.il * 1.0, c.voc * 1.0, c.a * 1.0, c.shunt * 1.0, c.rs * 1.0},
      {c.alpha * 1.0, c.beta * 1.0, c.reference * 1.0}, channels}
   end
 

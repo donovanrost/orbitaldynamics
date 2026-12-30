@@ -31,7 +31,11 @@ inputs, incompatible grids and unavailable bindings. Contact rates are net
 bit/s after efficiency. Mandatory delivery owns the read port.
 
 Mix builds the [fixed-panel solar batch](../../docs/rust.md#solar-generation)
-replay. See [eligibility and scalar fallback](docs/mission_planning/thermal_network.md#batch-replay).
+replay. Deploy the batch encoder and solar binding together. The encoder
+supplies original harness and cell resistances for Rust preparation. The
+separate platform binding consumes fixed-temperature strings already
+conditioned by the ground model, including for direct battery coupling.
+See [eligibility and scalar fallback](docs/mission_planning/thermal_network.md#batch-replay).
 
 Build `packages/orbital_mission_analysis/native/platform/build` from the
 repository root with Rust 1.91 or later. On each planning VM call

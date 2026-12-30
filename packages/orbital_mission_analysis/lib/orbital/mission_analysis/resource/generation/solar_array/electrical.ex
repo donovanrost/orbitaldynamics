@@ -176,13 +176,16 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
         do: [{n * length(mask), hd(mask)}],
         else: Enum.map(mask, &{n, &1})
 
-    r = num(s, "harness_ohm", 0, 100)
-    {r, rs} = if length(groups) == 1, do: {r + n * length(mask) * c.rs, 0.0}, else: {r, c.rs}
+    harness = num(s, "harness_ohm", 0, 100)
+
+    {r, rs} =
+      if length(groups) == 1, do: {harness + n * length(mask) * c.rs, 0.0}, else: {harness, c.rs}
 
     layout = %{
       channel: A.id!(s["channel"]),
       panel: index,
       groups: groups,
+      harness: harness,
       r: r,
       rs: rs,
       count: count(s, "count", 10000),
@@ -192,7 +195,7 @@ defmodule Orbital.MissionAnalysis.Resource.Generation.SolarArray.Electrical do
 
     layout =
       if i,
-        do: Map.merge(layout, %{index: i, cells: n, harness: num(s, "harness_ohm", 0, 100)}),
+        do: Map.merge(layout, %{index: i, cells: n}),
         else: layout
 
     case Map.take(s, ~w(temperature_node temperature_k)) do

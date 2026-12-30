@@ -126,6 +126,27 @@ defmodule Orbital.MissionAnalysis.Resource.SolarBatchTest do
     end
   end
 
+  test "post-life currents and mixed bypass groups use the physical batch inputs" do
+    for mask <- [[1, 1], [1, 0.18]] do
+      config =
+        SolarCases.electrical(:mppt, mask)
+        |> put_in(["electrical", "cell", "alpha_il_a_k"], 0)
+        |> put_in(["electrical", "cell", "shunt_ohm"], 1.0e6)
+        |> put_in(["electrical", "radiation"], %{
+          "fluence_1mev_e_cm2" => 1,
+          "il_remaining" => 0.001,
+          "voc_remaining" => 1
+        })
+
+      session = SolarCases.session(config)
+      rows = [SolarCases.input(), SolarCases.input()]
+      expected = Enum.map(rows, &SolarArray.evaluate(&1, session))
+      assert [{:ok, w, _} | _] = expected
+      assert w > 0
+      assert SolarArray.evaluate_many(rows, session) === expected
+    end
+  end
+
   test "cylindrical inverse square retains geocentric margin and topocentric incidence" do
     {c, _} = Enum.at(SolarCases.cases(), 3)
     s = SolarCases.session(c)

@@ -1,7 +1,7 @@
 //! Fixed installations. Arithmetic follows Shadow.Polygon, including vertex
 //! order and fragment accumulation so a supported prefix can resume in BEAM.
 mod search;
-use super::{Array, Direct, Layout};
+use super::{Array, Direct, Strings};
 use crate::{dot, motion};
 use orbital_trajectory::V;
 
@@ -338,45 +338,39 @@ impl Sample {
     pub fn clear(&self) -> bool {
         self.polys.iter().all(|p| p.used == 0)
     }
-    fn strings(&mut self, scene: &Scene, strings: &[Layout], out: &mut Vec<Layout>) -> Option<()> {
+    fn strings(&mut self, scene: &Scene, strings: &Strings, out: &mut Strings) -> Option<()> {
         let mut stack = [(0., 0.); 64];
-        self.masks.extend(out.drain(..).map(|s| s.groups));
-        for l in strings {
+        out.recycle(&mut self.masks);
+        for l in strings.layouts() {
             let &(index, n, harness) = scene.wiring.get(self.index)?;
             self.index += 1;
-            let copies = scene.panels.get(l.panel)?.2.get(index)?;
-            let panel = &self.polys[l.panel];
+            let copies = scene.panels.get(l.panel())?.2.get(index)?;
+            let panel = &self.polys[l.panel()];
             let polys = &panel.polygons[..panel.used];
             if polys.is_empty() {
-                let mut groups = self.masks.pop().unwrap_or_default();
-                groups.clone_from(&l.groups);
-                out.push(Layout { groups, ..*l });
+                out.push_clear(l, l.parallel(), self.masks.pop().unwrap_or_default());
                 continue;
             }
-            let start = out.len();
+            let start = out.layouts().len();
             let mut clear = None;
-            let offset: usize = scene.panels[..l.panel].iter().map(|p| p.2.len()).sum();
+            let offset: usize = scene.panels[..l.panel()].iter().map(|p| p.2.len()).sum();
             let blocks = &self.blocks[offset + index];
-            let mut add_clear =
-                |out: &mut Vec<Layout>, masks: &mut Vec<Vec<(usize, f64)>>, count| {
-                    let i = *clear.get_or_insert_with(|| {
-                        if let Some(i) = out[start..].iter().position(|s| s.groups == l.groups) {
-                            return start + i;
-                        }
-                        let mut groups = masks.pop().unwrap_or_default();
-                        groups.clone_from(&l.groups);
-                        out.push(Layout {
-                            count: 0,
-                            groups,
-                            ..*l
-                        });
-                        out.len() - 1
-                    });
-                    out[i].count += count;
-                };
+            let mut add_clear = |out: &mut Strings, masks: &mut Vec<Vec<(usize, f64)>>, count| {
+                let i = *clear.get_or_insert_with(|| {
+                    if let Some(i) = out.layouts()[start..]
+                        .iter()
+                        .position(|s| s.groups() == l.groups())
+                    {
+                        return start + i;
+                    }
+                    out.push_clear(l, 0, masks.pop().unwrap_or_default());
+                    out.layouts().len() - 1
+                });
+                out.add_parallel(i, count)
+            };
             for (chunk, &bounds) in copies.chunks(8).zip(blocks) {
                 if !polys.iter().any(|p| overlap(bounds, p.bounds)) {
-                    add_clear(out, &mut self.masks, chunk.len());
+                    add_clear(out, &mut self.masks, chunk.len())?;
                     continue;
                 }
                 for copy in chunk {
@@ -384,7 +378,7 @@ impl Sample {
                         .iter()
                         .any(|g| polys.iter().any(|p| overlap(g.0, p.bounds)))
                     {
-                        add_clear(out, &mut self.masks, 1);
+                        add_clear(out, &mut self.masks, 1)?;
                         continue;
                     }
                     let mut groups = self.masks.pop().unwrap_or_default();
@@ -418,30 +412,23 @@ impl Sample {
                             sum = (nu * nv) as f64
                         }
                         let mean = sum / (nu * nv) as f64;
-                        self.flags[l.panel] |= mean < 1.;
+                        self.flags[l.panel()] |= mean < 1.;
                         groups.push((n, mask * if scene.minimum { low } else { mean }));
                     }
-                    let mut r = harness;
-                    let mut rs = scene.resistance;
                     let value = groups.first()?.1;
                     if groups.iter().all(|g| g.1 == value) {
                         let cells = n.checked_mul(groups.len())?;
-                        r += cells as f64 * rs;
-                        rs = 0.;
                         groups.truncate(1);
                         groups[0].0 = cells;
                     }
-                    if let Some(s) = out[start..].iter_mut().find(|s| s.groups == groups) {
+                    if let Some(i) = out.layouts()[start..]
+                        .iter()
+                        .position(|s| s.groups() == groups)
+                    {
                         self.masks.push(groups);
-                        s.count += 1
+                        out.add_parallel(start + i, 1)?;
                     } else {
-                        out.push(Layout {
-                            groups,
-                            r,
-                            rs,
-                            count: 1,
-                            ..*l
-                        })
+                        out.regroup(l, 1, groups, harness, scene.resistance);
                     }
                 }
             }
@@ -449,12 +436,12 @@ impl Sample {
         Some(())
     }
     pub fn array(&mut self, scene: &Scene, base: &Array, array: &mut Array) -> Option<()> {
-        for (ch, orig) in array.channels.iter_mut().zip(&base.channels) {
-            self.strings(scene, &orig.strings, &mut ch.strings)?;
+        for (ch, orig) in array.channels_mut().zip(base.channels()) {
+            self.strings(scene, orig, ch)?;
         }
         Some(())
     }
     pub fn direct(&mut self, scene: &Scene, base: &Direct, array: &mut Direct) -> Option<()> {
-        self.strings(scene, &base.strings, &mut array.strings)
+        self.strings(scene, base.strings(), array.strings_mut())
     }
 }

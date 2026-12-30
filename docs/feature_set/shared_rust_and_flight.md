@@ -69,7 +69,10 @@ or change to the supported planner entry points follows from this decision.
 
 - [Solar generation](../rust.md#solar-generation) shares fixed-panel physics
   between prepared ground batches, the optional platform replay and standalone
-  host callers. OTP owns provider order, event splits and the battery fold.
+  host callers. Rust prepares physical string inputs once and updates node
+  temperatures per sample. The optional platform supplies already conditioned
+  strings to preserve the ground translation and direct-bus curves. OTP owns
+  provider order, event splits and the battery fold.
   The scalar path remains available for unproved coverage or coupled state.
 
 - [Fixed-site searches](../../crates/orbital_events_access/src/lib.rs) share

@@ -6,7 +6,7 @@
 pub use orbital_trajectory::Regime;
 use orbital_trajectory::{dot, foreground, Depth, V};
 pub mod electrical;
-use electrical::{Field, Layout};
+use electrical::{CellReference, Field, Prepared};
 
 pub type Rotation = [V; 3];
 /// Already oriented normal (or body normal with a supplied rotation), effective m².
@@ -61,52 +61,22 @@ impl Bus {
 }
 #[derive(Clone, Copy, Debug)]
 pub enum Temperature {
-    Fixed(f64),
+    Fixed {
+        kelvin: f64,
+    },
+    /// Zero-based index into Sample::temperatures_k.
     Node(usize),
-}
-/// Reference single-diode parameters after declared life losses. Slopes in A/K and V/K.
-#[derive(Clone, Copy, Debug)]
-pub struct Reference {
-    pub kelvin: f64,
-    pub min_k: f64,
-    pub max_k: f64,
-    pub il: f64,
-    pub voc: f64,
-    pub a: f64,
-    pub alpha: f64,
-    pub beta: f64,
-    pub shunt: f64,
-    pub watts_m2: f64,
-}
-impl Reference {
-    fn translate(self, s: &mut Layout, t: f64) -> Result<(), Error> {
-        if !(self.min_k..=self.max_k).contains(&t) {
-            return Err(Error::Envelope);
-        }
-        let dt = t - self.kelvin;
-        let a = self.a * t / self.kelvin;
-        let il = self.il + self.alpha * dt;
-        let voc = self.voc + self.beta * dt;
-        if !(il - voc / self.shunt > 1e-8 && (1. ..=150.).contains(&(voc / a))) {
-            return Err(Error::Configuration);
-        }
-        s.il = il;
-        s.i0 = (il - voc / self.shunt) / ((voc / a).exp() - 1.);
-        s.a = a;
-        s.reference = self.watts_m2;
-        s.shunt = self.shunt;
-        Ok(())
-    }
 }
 #[derive(Clone, Debug)]
 pub enum Conversion {
     Rated(Bus),
-    /// One temperature source per layout, in channel then string order.
-    /// Reference translation overwrites il, i0, a, shunt and reference in each layout.
+    Regulated(electrical::Config),
+}
+enum Model {
+    Rated(Bus),
     Regulated {
-        array: electrical::Array,
-        reference: Reference,
-        temperatures: Vec<Temperature>,
+        array: Prepared,
+        reference: CellReference,
     },
 }
 #[derive(Clone, Copy, Debug)]
@@ -247,7 +217,7 @@ pub struct Array {
     body: f64,
     shadow: Shadow,
     flux: Irradiance,
-    conversion: Conversion,
+    conversion: Model,
     field: Field,
 }
 impl Array {
@@ -256,7 +226,7 @@ impl Array {
         body_radius_km: f64,
         shadow: Shadow,
         flux: Irradiance,
-        mut conversion: Conversion,
+        conversion: Conversion,
     ) -> Result<Self, Error> {
         let positive = |x: f64| x.is_finite() && x > 0.;
         if !(1..=32).contains(&panels.len())
@@ -274,7 +244,7 @@ impl Array {
         {
             return Err(Error::Configuration);
         }
-        match &mut conversion {
+        let conversion = match conversion {
             Conversion::Rated(bus) => {
                 if !(0. ..=1.).contains(&bus.efficiency)
                     || bus
@@ -283,40 +253,13 @@ impl Array {
                 {
                     return Err(Error::Configuration);
                 }
+                Model::Rated(bus)
             }
-            Conversion::Regulated {
-                array,
-                reference: r,
-                temperatures,
-            } => {
-                if !array.valid(panels.len())
-                    || !(100. ..=600.).contains(&r.min_k)
-                    || !(r.min_k..=600.).contains(&r.max_k)
-                    || !(r.min_k..=r.max_k).contains(&r.kelvin)
-                    || !(100. ..=5000.).contains(&r.watts_m2)
-                    || !(1. ..=1e8).contains(&r.shunt)
-                    || !(0.001..=2.).contains(&r.a)
-                    || !(0. ..=100.).contains(&r.il)
-                    || !(0. ..=10.).contains(&r.voc)
-                    || !(-1. ..=1.).contains(&r.alpha)
-                    || !(-0.1..=0.1).contains(&r.beta)
-                {
-                    return Err(Error::Configuration);
-                }
-                let mut temps = temperatures.iter();
-                for s in array.channels.iter_mut().flat_map(|ch| &mut ch.strings) {
-                    for t in [r.min_k, r.max_k] {
-                        r.translate(s, t)?;
-                    }
-                    if let Temperature::Fixed(t) = *temps.next().ok_or(Error::Configuration)? {
-                        r.translate(s, t)?;
-                    }
-                }
-                if temps.next().is_some() {
-                    return Err(Error::Configuration);
-                }
-            }
-        }
+            Conversion::Regulated(config) => Model::Regulated {
+                reference: config.cell,
+                array: config.prepare(panels.len())?,
+            },
+        };
         let poses = panels
             .iter()
             .map(|p| (p.normal.into(), p.effective_m2))
@@ -404,12 +347,12 @@ impl Array {
             e.operating_points.clear()
         }
         let mut total = 0.;
-        if evidence.is_some() || matches!(self.conversion, Conversion::Rated(_)) {
+        if evidence.is_some() || matches!(self.conversion, Model::Rated(_)) {
             for panel in &self.panels {
                 let normal = m.map(|row| dot(row, panel.normal));
                 let cosine = dot(normal, light.ray).clamp(-1., 1.);
                 let projected = f * cosine.max(0.);
-                let watts = if let Conversion::Rated(bus) = self.conversion {
+                let watts = if let Model::Rated(bus) = self.conversion {
                     bus.panel(light.visible, projected, panel.effective_m2)
                 } else {
                     0.
@@ -426,45 +369,17 @@ impl Array {
             }
         }
         let watts = match &mut self.conversion {
-            Conversion::Rated(bus) => bus.deliver(total).ok_or(Error::Power)?,
-            Conversion::Regulated {
-                array,
-                reference,
-                temperatures,
-            } => {
+            Model::Rated(bus) => bus.deliver(total).ok_or(Error::Power)?,
+            Model::Regulated { array, reference } => {
                 let flux = f * light.visible;
-                for (layout, t) in array
-                    .channels
-                    .iter_mut()
-                    .flat_map(|ch| &mut ch.strings)
-                    .zip(temperatures)
-                {
-                    if let Temperature::Node(i) = *t {
-                        reference.translate(
-                            layout,
-                            s.temperatures_k
-                                .get(i)
-                                .copied()
-                                .flatten()
-                                .ok_or(Error::MissingTemperature)?,
-                        )?;
-                    }
-                    let c = dot(
-                        m.map(|row| dot(row, self.panels[layout.panel].normal)),
-                        light.ray,
-                    )
-                    .clamp(-1., 1.);
-                    let g = flux
-                        * ((1. + array.cell.b) * c - array.cell.b).max(0.)
-                        * array.cell.optical;
-                    if layout
-                        .groups
-                        .iter()
-                        .any(|&(_, mask)| g * mask > array.cell.limit)
-                    {
-                        return Err(Error::Envelope);
-                    }
-                }
+                array.condition(
+                    *reference,
+                    s.temperatures_k,
+                    flux,
+                    &self.poses,
+                    m,
+                    light.ray,
+                )?;
                 total = array
                     .outputs(
                         flux,

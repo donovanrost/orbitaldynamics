@@ -1,25 +1,18 @@
 //! Decode one model and a bounded, native-endian midpoint block per call.
 use orbital_mission_analysis_solar::{
-    electrical::*, Array as Solar, Bus, Conversion, Evidence, Irradiance, Panel, Reference, Regime,
-    Sample, Shadow, Temperature,
+    electrical::*, Array as Solar, Bus, Conversion, Evidence, Irradiance, Panel, Regime, Sample,
+    Shadow, Temperature,
 };
 use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
 type Triple = (f64, f64, f64);
 type WirePanel = (Triple, f64, f64);
-type StringSpec = (
-    usize,
-    usize,
-    Vec<(usize, f64)>,
-    (f64, f64, f64, f64),
-    Option<usize>,
-    f64,
-);
+type StringSpec = (usize, usize, Vec<(usize, f64)>, Triple, Option<usize>, f64);
 type WireChannel = ((f64, f64, f64, f64), (f64, f64, f64), Vec<StringSpec>);
 type Electrical = (
     Triple,
     Triple,
-    (f64, f64, f64, f64),
-    (f64, f64, f64),
+    (f64, f64, f64, f64, f64),
+    Triple,
     Vec<WireChannel>,
 );
 type Model = (
@@ -45,70 +38,84 @@ fn prepare(
     let conversion = if let Some((
         (b, optical, limit),
         (kelvin, min_k, max_k),
-        (il, voc, a, shunt),
+        (il, voc, a, shunt, series_ohm),
         (alpha, beta, ref_flux),
         channels,
     )) = electrical
     {
-        let reference = Reference {
-            kelvin,
+        let cell = CellReference {
+            reference_k: kelvin,
             min_k,
             max_k,
-            il,
-            voc,
-            a,
-            shunt,
-            alpha,
-            beta,
-            watts_m2: ref_flux,
+            photocurrent_a: il,
+            open_circuit_v: voc,
+            modified_ideality_v: a,
+            shunt_ohm: shunt,
+            series_ohm,
+            photocurrent_a_per_k: alpha,
+            open_circuit_v_per_k: beta,
+            reference_w_m2: ref_flux,
         };
-        let mut temperatures = Vec::new();
         let channels = channels
             .into_iter()
             .map(
                 |((lo, hi, tracking, eff), (input, output, amps), strings)| {
                     let strings = strings
                         .into_iter()
-                        .map(|(panel, count, groups, (r, rs, block, bypass), node, t)| {
-                            temperatures
-                                .push(node.map_or(Temperature::Fixed(t), Temperature::Node));
-                            Layout {
+                        .map(
+                            |(
                                 panel,
-                                count,
+                                parallel,
                                 groups,
-                                r,
-                                rs,
-                                block,
-                                bypass,
-                                reference: ref_flux,
-                                il,
-                                i0: 0.,
-                                shunt,
-                                a,
-                            }
-                        })
+                                (harness_ohm, blocking_v, bypass_v),
+                                node,
+                                kelvin,
+                            )| StringConfig {
+                                panel,
+                                parallel,
+                                groups: groups
+                                    .into_iter()
+                                    .map(|(cells, transmission)| BypassGroup {
+                                        cells,
+                                        transmission,
+                                    })
+                                    .collect(),
+                                harness_ohm,
+                                blocking_v,
+                                bypass_v,
+                                temperature: node
+                                    .map_or(Temperature::Fixed { kelvin }, Temperature::Node),
+                            },
+                        )
                         .collect();
-                    Channel {
-                        lo,
-                        hi,
-                        tracking,
-                        eff,
-                        input,
-                        output,
-                        amps,
+                    ChannelConfig {
+                        regulation: if lo == hi {
+                            Regulation::Fixed { bus_v: lo }
+                        } else {
+                            Regulation::Tracking {
+                                min_v: lo,
+                                max_v: hi,
+                                efficiency: tracking,
+                            }
+                        },
+                        conversion_efficiency: eff,
+                        max_input_w: Some(input),
+                        max_output_w: Some(output),
+                        max_current_a: Some(amps),
                         strings,
                     }
                 },
             )
             .collect();
-        Conversion::Regulated {
-            reference,
-            temperatures,
-            array: Array {
-                cell: Cell { b, optical, limit },
-                channels,
+        Conversion::Regulated(Config {
+            cell,
+            optics: Optics {
+                iam_b: b,
+                transmission: optical,
+                max_group_w_m2: limit,
             },
-        }
+            channels,
+        })
     } else {
         Conversion::Rated(Bus {
             efficiency,

@@ -1,6 +1,6 @@
 //! Decode the existing platform maps once per replay.
 pub(crate) mod shadow;
-use core::Layout;
+use core::Strings;
 pub(crate) use core::{root, Field};
 use orbital_mission_analysis_solar::electrical as core;
 use rustler::{Decoder, NifMap, NifResult, Term};
@@ -46,24 +46,24 @@ struct WireDirect {
     cell: Cell,
     strings: Vec<WireLayout>,
 }
-impl From<WireArray> for core::Array {
+impl From<WireArray> for core::Prepared {
     fn from(v: WireArray) -> Self {
-        Self {
-            cell: v.cell.into(),
-            channels: v.channels.into_iter().map(Into::into).collect(),
-        }
+        Self::from_operating(
+            v.cell.into(),
+            v.channels.into_iter().map(Into::into).collect(),
+        )
     }
 }
 
 #[derive(Clone)]
-pub(crate) struct Array(core::Array);
+pub(crate) struct Array(core::Prepared);
 impl<'a> Decoder<'a> for Array {
     fn decode(t: Term<'a>) -> NifResult<Self> {
         Ok(Self(WireArray::decode(t)?.into()))
     }
 }
 impl std::ops::Deref for Array {
-    type Target = core::Array;
+    type Target = core::Prepared;
     fn deref(&self) -> &Self::Target {
         &self.0
     }
@@ -73,53 +73,55 @@ impl std::ops::DerefMut for Array {
         &mut self.0
     }
 }
-impl From<Cell> for core::Cell {
+impl From<Cell> for core::Optics {
     fn from(v: Cell) -> Self {
         Self {
-            b: v.b,
-            optical: v.optical,
-            limit: v.limit,
+            iam_b: v.b,
+            transmission: v.optical,
+            max_group_w_m2: v.limit,
         }
     }
 }
-impl From<Channel> for core::Channel {
+impl From<Channel> for core::OperatingChannel {
     fn from(v: Channel) -> Self {
         Self {
-            lo: v.lo,
-            hi: v.hi,
-            tracking: v.tracking,
-            eff: v.eff,
-            input: v.input,
-            output: v.output,
-            amps: v.amps,
+            min_v: v.lo,
+            max_v: v.hi,
+            tracking_efficiency: v.tracking,
+            conversion_efficiency: v.eff,
+            max_input_w: v.input,
+            max_output_w: v.output,
+            max_current_a: v.amps,
             strings: v.strings.into_iter().map(Into::into).collect(),
         }
     }
 }
-impl From<WireLayout> for core::Layout {
+impl From<WireLayout> for core::OperatingString {
     fn from(v: WireLayout) -> Self {
         Self {
             panel: v.panel,
-            count: v.count,
+            parallel: v.count,
             groups: v.groups,
-            r: v.r,
-            rs: v.rs,
-            block: v.block,
-            bypass: v.bypass,
-            reference: v.reference,
-            il: v.il,
-            i0: v.i0,
-            shunt: v.shunt,
-            a: v.a,
+            string_series_ohm: v.r,
+            cell_series_ohm: v.rs,
+            blocking_v: v.block,
+            bypass_v: v.bypass,
+            junction: core::Junction {
+                reference_w_m2: v.reference,
+                photocurrent_a: v.il,
+                saturation_current_a: v.i0,
+                shunt_ohm: v.shunt,
+                modified_ideality_v: v.a,
+            },
         }
     }
 }
 impl From<WireDirect> for core::Direct {
     fn from(v: WireDirect) -> Self {
-        Self {
-            cell: v.cell.into(),
-            strings: v.strings.into_iter().map(Into::into).collect(),
-        }
+        Self::from_operating(
+            v.cell.into(),
+            v.strings.into_iter().map(Into::into).collect(),
+        )
     }
 }
 

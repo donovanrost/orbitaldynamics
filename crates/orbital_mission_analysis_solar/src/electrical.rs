@@ -1,51 +1,135 @@
 //! Regulated channels. Keep the order of arithmetic and tie breaks aligned
 //! with SolarArray.Electrical.Curve for exact scalar replay at batch stops.
-use super::{PanelPose as Panel, Rotation};
+use super::{Error, PanelPose as Panel, Rotation};
 use orbital_trajectory::dot;
+mod input;
+pub use input::*;
+
+/// Conditioned regulated channels in declaration order.
 #[derive(Clone, Debug)]
-/// Prepared regulated channels in declaration order. Use the crate-level Array for validation and thermal translation.
-pub struct Array {
-    pub cell: Cell,
-    pub channels: Vec<Channel>,
+pub struct Prepared {
+    cell: Optics,
+    channels: Vec<Channel>,
 }
 #[derive(Clone, Debug)]
-/// Angular coefficient, optical transmission and maximum group irradiance (W/m²).
-pub struct Cell {
-    pub b: f64,
-    pub optical: f64,
-    pub limit: f64,
+struct Channel {
+    lo: f64,
+    hi: f64,
+    tracking: f64,
+    eff: f64,
+    input: f64,
+    output: f64,
+    amps: f64,
+    strings: Strings,
 }
+
+/// An opaque string. Shadow processing can inspect the wiring but cannot
+/// change the operating junction.
 #[derive(Clone, Debug)]
-/// Voltage window in V (equal ends select fixed voltage), tracking and conversion efficiencies, input/output W and current cap in A.
-pub struct Channel {
-    pub lo: f64,
-    pub hi: f64,
-    pub tracking: f64,
-    pub eff: f64,
-    pub input: f64,
-    pub output: f64,
-    pub amps: f64,
-    pub strings: Vec<Layout>,
-}
-#[derive(Clone, Debug, Default)]
-/// Parallel copy count and ordered (series cells, transmission) bypass groups.
-/// Resistances r (string) and rs (cell) are in ohms. Include cell resistance in r
-/// for one group and set rs to zero. Blocking and bypass drops are positive V.
-/// The high-level model derives the last five fields at the supplied temperature.
 pub struct Layout {
-    pub panel: usize,
-    pub count: usize,
-    pub groups: Vec<(usize, f64)>,
-    pub r: f64,
-    pub rs: f64,
-    pub block: f64,
-    pub bypass: f64,
-    pub reference: f64,
-    pub il: f64,
-    pub i0: f64,
-    pub shunt: f64,
-    pub a: f64,
+    panel: usize,
+    count: usize,
+    groups: Vec<(usize, f64)>,
+    r: f64,
+    rs: f64,
+    block: f64,
+    bypass: f64,
+    junction: Junction,
+    node: Option<usize>,
 }
+impl Layout {
+    pub fn panel(&self) -> usize {
+        self.panel
+    }
+    pub fn parallel(&self) -> usize {
+        self.count
+    }
+    pub fn groups(&self) -> &[(usize, f64)] {
+        &self.groups
+    }
+}
+
+/// Reusable shadow output for one channel or direct field.
+#[derive(Clone, Debug)]
+pub struct Strings(Vec<Layout>);
+impl Strings {
+    pub fn layouts(&self) -> &[Layout] {
+        &self.0
+    }
+    /// Return all group buffers to the caller before rebuilding a shaded sample.
+    #[inline]
+    pub fn recycle(&mut self, pool: &mut Vec<Vec<(usize, f64)>>) {
+        pool.extend(self.0.drain(..).map(|s| s.groups));
+    }
+    /// Append clear copies without recalculating folded resistance.
+    #[inline]
+    pub fn push_clear(&mut self, source: &Layout, count: usize, mut groups: Vec<(usize, f64)>) {
+        groups.clone_from(&source.groups);
+        self.0.push(Layout {
+            groups,
+            count,
+            ..*source
+        });
+    }
+    /// Accumulate copies at a previously emitted index. Invalid indices or
+    /// count overflow leave the set unchanged.
+    pub fn add_parallel(&mut self, index: usize, count: usize) -> Option<()> {
+        let layout = self.0.get_mut(index)?;
+        layout.count = layout.count.checked_add(count)?;
+        Some(())
+    }
+}
+
+impl Prepared {
+    /// Consume trusted, previously validated operating inputs in channel order.
+    /// No temperature translation or resistance folding is performed.
+    pub fn from_operating(cell: Optics, channels: Vec<OperatingChannel>) -> Self {
+        Self {
+            cell,
+            channels: channels.into_iter().map(Into::into).collect(),
+        }
+    }
+    pub fn channels(&self) -> impl Iterator<Item = &Strings> {
+        self.channels.iter().map(|c| &c.strings)
+    }
+    pub fn channels_mut(&mut self) -> impl Iterator<Item = &mut Strings> {
+        self.channels.iter_mut().map(|c| &mut c.strings)
+    }
+    // Keep the temperature and irradiance checks interleaved, even in eclipse.
+    pub(super) fn condition(
+        &mut self,
+        reference: CellReference,
+        temperatures: &[Option<f64>],
+        flux: f64,
+        panels: &[Panel],
+        m: Rotation,
+        ray: [f64; 3],
+    ) -> Result<(), Error> {
+        for layout in self.channels.iter_mut().flat_map(|ch| &mut ch.strings.0) {
+            if let Some(i) = layout.node {
+                layout.junction = reference.translate(
+                    temperatures
+                        .get(i)
+                        .copied()
+                        .flatten()
+                        .ok_or(Error::MissingTemperature)?,
+                )?;
+            }
+            let normal = panels[layout.panel].0.into();
+            let c = dot(m.map(|row| dot(row, normal)), ray).clamp(-1., 1.);
+            let g = self.cell.projected(flux, c);
+            if layout
+                .groups
+                .iter()
+                .any(|&(_, mask)| g * mask > self.cell.max_group_w_m2)
+            {
+                return Err(Error::Envelope);
+            }
+        }
+        Ok(())
+    }
+}
+
 #[derive(Clone, Copy, Default, PartialEq)]
 struct Group {
     n: f64,
@@ -110,15 +194,15 @@ fn solve<T>(
 
 impl Group {
     fn new(s: &Layout, irradiance: f64, n: usize) -> Self {
-        let ratio = irradiance / s.reference;
-        let il = s.il * ratio;
+        let ratio = irradiance / s.junction.reference_w_m2;
+        let il = s.junction.photocurrent_a * ratio;
         Group {
             n: n as f64,
             il,
-            k: ratio / s.shunt,
-            i0: s.i0,
-            a: s.a,
-            hi: s.a * (1. + il / s.i0).ln(),
+            k: ratio / s.junction.shunt_ohm,
+            i0: s.junction.saturation_current_a,
+            a: s.junction.modified_ideality_v,
+            hi: s.junction.modified_ideality_v * (1. + il / s.junction.saturation_current_a).ln(),
         }
     }
 
@@ -543,7 +627,7 @@ pub struct Field {
     pub edges: Vec<f64>,
 }
 
-impl Array {
+impl Prepared {
     pub fn watts(
         &self,
         flux: f64,
@@ -580,24 +664,27 @@ impl Array {
                 let &((x, y, z), _) = panels.get(s.panel)?;
                 let normal = rotation.map_or([x, y, z], |rows| rows.map(|row| dot(row, [x, y, z])));
                 let cosine = dot(normal, ray).clamp(-1., 1.);
-                Some(flux * ((1. + cell.b) * cosine - cell.b).max(0.) * cell.optical)
+                Some(cell.projected(flux, cosine))
             };
             let (v, i) = if ch.lo == ch.hi {
                 let mut current = 0.;
-                for s in &ch.strings {
+                for s in ch.strings.layouts() {
                     current += s.count as f64
-                        * fixed_current(s, branch(s)?, cell.limit, ch.lo, &mut shared)?;
+                        * fixed_current(s, branch(s)?, cell.max_group_w_m2, ch.lo, &mut shared)?;
                 }
                 (ch.lo, current)
-            } else if let [s] = ch.strings.as_slice() {
-                ch.operating_point(&[Branch::new(s, branch(s)?, cell.limit)?], &mut field.edges)
+            } else if let [s] = ch.strings.layouts() {
+                ch.operating_point(
+                    &[Branch::new(s, branch(s)?, cell.max_group_w_m2)?],
+                    &mut field.edges,
+                )
             } else {
                 field.strings.clear();
-                for s in &ch.strings {
+                for s in ch.strings.layouts() {
                     field.strings.push(Branch::build(
                         s,
                         branch(s)?,
-                        cell.limit,
+                        cell.max_group_w_m2,
                         None,
                         &mut shared,
                     )?);
@@ -617,10 +704,25 @@ impl Array {
 #[derive(Clone, Debug)]
 /// Prepared strings for a caller that solves the bus voltage externally.
 pub struct Direct {
-    pub cell: Cell,
-    pub strings: Vec<Layout>,
+    cell: Optics,
+    strings: Strings,
 }
 impl Direct {
+    /// Consume trusted, validated strings at operating temperature, with
+    /// resistance already folded for single groups.
+    pub fn from_operating(cell: Optics, strings: Vec<OperatingString>) -> Self {
+        Self {
+            cell,
+            strings: Strings(strings.into_iter().map(Into::into).collect()),
+        }
+    }
+    pub fn strings(&self) -> &Strings {
+        &self.strings
+    }
+    pub fn strings_mut(&mut self) -> &mut Strings {
+        &mut self.strings
+    }
+
     pub fn field(
         &self,
         flux: f64,
@@ -633,12 +735,12 @@ impl Direct {
         strings.clear();
         edges.clear();
         let mut shared = SharedGroup::default();
-        for s in &self.strings {
+        for s in self.strings.layouts() {
             let &((x, y, z), _) = panels.get(s.panel)?;
             let normal = rotation.map_or([x, y, z], |rows| rows.map(|row| dot(row, [x, y, z])));
             let cosine = dot(normal, ray).clamp(-1., 1.);
-            let g = flux * ((1. + self.cell.b) * cosine - self.cell.b).max(0.) * self.cell.optical;
-            let b = Branch::build(s, g, self.cell.limit, None, &mut shared)?;
+            let g = self.cell.projected(flux, cosine);
+            let b = Branch::build(s, g, self.cell.max_group_w_m2, None, &mut shared)?;
             if b.groups().len() == 1 {
                 edges.push(b.voltage(0.).0);
             } else {
@@ -655,40 +757,6 @@ impl Direct {
 impl Field {
     pub fn current(&self, v: f64) -> Jet {
         parallel(&self.strings, v)
-    }
-}
-
-impl Array {
-    pub(super) fn valid(&self, panels: usize) -> bool {
-        (0. ..=1.).contains(&self.cell.b)
-            && (0. ..=1.).contains(&self.cell.optical)
-            && (100. ..=10000.).contains(&self.cell.limit)
-            && (1..=8).contains(&self.channels.len())
-            && self.channels.iter().map(|c| c.strings.len()).sum::<usize>() <= 16
-            && self.channels.iter().all(|c| {
-                (0. ..=1e6).contains(&c.lo)
-                    && (c.lo..=1e6).contains(&c.hi)
-                    && c.hi > 0.
-                    && [c.eff, c.tracking].iter().all(|v| (0. ..=1.).contains(v))
-                    && [c.amps, c.input, c.output]
-                        .iter()
-                        .all(|v| (0. ..=1e15).contains(v))
-                    && !c.strings.is_empty()
-                    && c.strings.iter().all(|s| {
-                        s.panel < panels
-                            && (1..=10000).contains(&s.count)
-                            && (1..=8).contains(&s.groups.len())
-                            && s.groups.iter().all(|(n, x)| {
-                                (1..=if s.groups.len() == 1 { 2048 } else { 256 }).contains(n)
-                                    && (0. ..=1.).contains(x)
-                            })
-                            && (0. ..=204900.).contains(&s.r)
-                            && (0. ..=100.).contains(&s.rs)
-                            && (s.groups.len() > 1 || s.rs == 0.)
-                            && (0. ..=10.).contains(&s.block)
-                            && (0. ..=10.).contains(&s.bypass)
-                    })
-            })
     }
 }
 
@@ -717,6 +785,42 @@ mod tests {
         assert_eq!(value, None);
     }
     #[test]
+    fn fixed_bus_above_either_group_knee_avoids_the_sweep() {
+        // Match the two-group fixed-voltage case in the public replay.
+        let cell = CellReference {
+            reference_k: 301.,
+            min_k: 190.,
+            max_k: 405.,
+            photocurrent_a: 0.53,
+            open_circuit_v: 2.72,
+            modified_ideality_v: 0.081,
+            photocurrent_a_per_k: 0.00032,
+            open_circuit_v_per_k: -0.006,
+            shunt_ohm: 900.,
+            series_ohm: 0.08,
+            reference_w_m2: 1361.,
+        };
+        let layout = Layout {
+            panel: 0,
+            count: 1,
+            groups: vec![(8, 1.), (8, 0.8)],
+            r: 0.08,
+            rs: cell.series_ohm,
+            block: 0.35,
+            bypass: 0.5,
+            node: None,
+            junction: cell.translate(301.).unwrap(),
+        };
+        let mut shared = SharedGroup::default();
+        let i = fixed_current(&layout, 1000., 1700., 28., &mut shared).unwrap();
+        // A full branch always caches the unmasked group's knee.
+        assert!(shared.key.is_none());
+        let sweep = Branch::build(&layout, 1000., 1700., Some(28.), &mut shared).unwrap();
+        assert!(shared.key.is_some());
+        assert_eq!(i.to_bits(), sweep.branch::<false>(28.).0.to_bits());
+    }
+
+    #[test]
     fn fixed_voltage_matches_full_sweep_at_transitions_and_interior() {
         let mut shared = SharedGroup::default();
         let mut s = Layout {
@@ -727,11 +831,14 @@ mod tests {
             rs: 0.08,
             block: 0.35,
             bypass: 0.5,
-            reference: 1361.,
-            il: 0.54664,
-            i0: 5.4e-12,
-            shunt: 900.,
-            a: 0.095,
+            node: None,
+            junction: Junction {
+                reference_w_m2: 1361.,
+                photocurrent_a: 0.54664,
+                saturation_current_a: 5.4e-12,
+                shunt_ohm: 900.,
+                modified_ideality_v: 0.095,
+            },
         };
         for rs in [0., 0.08, 1.] {
             s.rs = rs;
@@ -809,11 +916,14 @@ mod tests {
                 rs: 10_f64.powf(4. * draw() - 4.),
                 block: draw(),
                 bypass: draw() * 2.,
-                reference: 1361.,
-                il,
-                i0: il * (-1. - 165. * draw()).exp(),
-                shunt: 10_f64.powf(8. * draw()),
-                a: 10_f64.powf(3. * draw() - 3.),
+                node: None,
+                junction: Junction {
+                    reference_w_m2: 1361.,
+                    photocurrent_a: il,
+                    saturation_current_a: il * (-1. - 165. * draw()).exp(),
+                    shunt_ohm: 10_f64.powf(8. * draw()),
+                    modified_ideality_v: 10_f64.powf(3. * draw() - 3.),
+                },
             };
             let flux = 1. + draw() * 1699.;
             let mut full = Branch::new(&s, flux, 1700.).unwrap();

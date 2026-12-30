@@ -1,6 +1,6 @@
 //! Synthetic body-centred positions at midpoint epochs (elapsed TAI seconds).
 use orbital_mission_analysis_solar::{
-    Array, Bus, Conversion, Error, Interval, Irradiance, Panel, Reference, Regime, Sample, Shadow,
+    Array, Bus, Conversion, Error, Interval, Irradiance, Panel, Regime, Sample, Shadow,
     Temperature, electrical,
 };
 
@@ -23,55 +23,74 @@ fn model(conversion: Conversion, shadow: Shadow) -> Array {
 }
 
 fn electrical(tracking: bool) -> Conversion {
-    let (lo, hi, groups, r, rs) = if tracking {
-        (0., 80., vec![(8, 1.), (8, 0.18)], 0.08, 0.08)
-    } else {
-        (28., 28., vec![(16, 1.)], 0.08 + 16. * 0.08, 0.)
+    use electrical::{
+        BypassGroup, CellReference, ChannelConfig, Config, Optics, Regulation, StringConfig,
     };
-    let string = electrical::Layout {
-        panel: 0,
-        count: 1,
-        groups,
-        r,
-        rs,
-        block: 0.35,
-        bypass: 0.5,
-        ..Default::default()
-    };
-    let channel = electrical::Channel {
-        strings: vec![string],
-        lo,
-        hi,
-        tracking: 1.,
-        eff: 1.,
-        input: 1e15,
-        output: 1e15,
-        amps: 1e15,
-    };
-    let reference = Reference {
-        kelvin: 301.,
-        min_k: 190.,
-        max_k: 405.,
-        il: 0.53,
-        voc: 2.72,
-        a: 0.081,
-        alpha: 0.00032,
-        beta: -0.006,
-        shunt: 900.,
-        watts_m2: 1361.,
-    };
-    Conversion::Regulated {
-        array: electrical::Array {
-            cell: electrical::Cell {
-                b: 0.035,
-                optical: 1.,
-                limit: 1700.,
+    let (regulation, groups) = if tracking {
+        (
+            Regulation::Tracking {
+                min_v: 0.,
+                max_v: 80.,
+                efficiency: 1.,
             },
-            channels: vec![channel],
+            vec![
+                BypassGroup {
+                    cells: 8,
+                    transmission: 1.,
+                },
+                BypassGroup {
+                    cells: 8,
+                    transmission: 0.18,
+                },
+            ],
+        )
+    } else {
+        (
+            Regulation::Fixed { bus_v: 28. },
+            vec![BypassGroup {
+                cells: 16,
+                transmission: 1.,
+            }],
+        )
+    };
+    let string = StringConfig {
+        panel: 0,
+        parallel: 1,
+        groups,
+        harness_ohm: 0.08,
+        blocking_v: 0.35,
+        bypass_v: 0.5,
+        temperature: Temperature::Node(0),
+    };
+    let channel = ChannelConfig {
+        strings: vec![string],
+        regulation,
+        conversion_efficiency: 1.,
+        max_input_w: None,
+        max_output_w: None,
+        max_current_a: None,
+    };
+    Conversion::Regulated(Config {
+        cell: CellReference {
+            reference_k: 301.,
+            min_k: 190.,
+            max_k: 405.,
+            photocurrent_a: 0.53,
+            open_circuit_v: 2.72,
+            modified_ideality_v: 0.081,
+            photocurrent_a_per_k: 0.00032,
+            open_circuit_v_per_k: -0.006,
+            shunt_ohm: 900.,
+            series_ohm: 0.08,
+            reference_w_m2: 1361.,
         },
-        reference,
-        temperatures: vec![Temperature::Node(0)],
-    }
+        optics: Optics {
+            iam_b: 0.035,
+            transmission: 1.,
+            max_group_w_m2: 1700.,
+        },
+        channels: vec![channel],
+    })
 }
 
 // Angular disk overlap at either symmetric penumbra point. Subtract the

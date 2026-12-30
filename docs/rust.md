@@ -1149,16 +1149,43 @@ trajectory can supply the same vectors within its interpolation span.
 
 The rated model sums in panel order. Without a limit, bus efficiency
 multiplies each panel term. With a limit, clip total terminal power before
-bus conversion. The regulated model uses the
-[Sandia single-diode equation](https://pvpmc.sandia.gov/modeling-guide/2-dc-module-iv/single-diode-equivalent-circuit-models/)
-with linear photocurrent and open-circuit voltage slopes, temperature-scaled
-diode voltage and saturation current inferred at open circuit. Supply
-groups in series order as (cell count, transmission). Combine equally
-illuminated cells and include their series resistance in the string
-resistance when using a single group. With multiple groups supply per-cell
-resistance separately. Each channel takes a fixed voltage or searches
-between blocking and bypass knees, keeping the first maximum. Tracking,
-input power and current caps, conversion and output clipping follow in order.
+bus conversion.
+
+**Regulated inputs.** Pass `Conversion::Regulated(electrical::Config)` to
+`Array::new`. All strings share one post-life `CellReference` and `Optics`.
+For each `ChannelConfig`, select `Regulation::Fixed { bus_v }` with unity
+tracking or `Tracking { min_v, max_v, efficiency }` with a nonempty window.
+The search keeps the first maximum between blocking and bypass knees.
+Tracking, input power and current limits, conversion and output clipping
+follow in order. An absent limit uses the ground ceiling of 10¹⁵ W or A.
+
+Each `StringConfig` names its zero-based panel, parallel count, ordered
+`BypassGroup` values and one temperature source. Use `Temperature::Fixed { kelvin }`
+or `Temperature::Node(i)` indexing `Sample::temperatures_k`. Supply the
+harness in ohms and the cell's series resistance separately. For one group
+Rust adds the cell count times the cell resistance to the harness. For
+multiple groups, only conducting cells contribute series drops. Rust
+preserves the declared groups even when their transmission factors match.
+The high-level API now uses a common cell resistance and unity fixed-bus
+tracking, matching the ground configuration.
+
+The [ASHRAE modifier](https://pvpmc.sandia.gov/modeling-guide/1-weather-design-inputs/shading-soiling-and-reflection-losses/incident-angle-reflection-losses/ashrae-iam-model/)
+gives projected irradiance G max((1 + b) cos θ − b, 0) before transmission.
+In the [single-diode equation](https://pvpmc.sandia.gov/modeling-guide/2-dc-module-iv/single-diode-equivalent-circuit-models/)
+the modified ideality voltage is per cell. It scales with absolute temperature.
+Photocurrent scales with irradiance and shunt conductance scales the same
+way, as in [De Soto et al. (2006)](https://pvpmc.sandia.gov/modeling-guide/2-dc-module-iv/single-diode-equivalent-circuit-models/de-soto-five-parameter-module-model/).
+Here linear temperature slopes give IL and Voc at reference irradiance.
+The open-circuit condition gives I₀ = (IL − Voc/Rsh) / (exp(Voc/a) − 1).
+
+**Conditioned inputs.** The optional platform already has validated junction
+values at operating temperature and folded series terms. Its regulated
+path passes `OperatingChannel` values to `Prepared::from_operating`. Its
+direct bus passes flattened `OperatingString` values to `Direct::from_operating`
+and solves against `Direct::field` and `Field::current`. Both constructors
+trust their inputs. Neither translates them again. Shadow processing reuses
+the junction while `Strings::regroup` recomputes resistance from the original
+harness and cell values after the adapter collapses uniformly lit copies.
 
 **Ground switch.** Mix builds the solar adapter. The ordered point API
 `SolarArray.evaluate_many/2` includes the first failure and accepts repeated

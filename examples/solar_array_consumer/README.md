@@ -22,8 +22,11 @@ spacecraft sees the Sun slightly off axis.
 The second case uses a point Sun and a 301 K supplied node. Compare a
 16-cell string at 28 V with two series groups of eight, one receiving 18%
 of incident light, tracked over 0–80 V. The common current flows through
-both groups until the weaker group bypasses. The equal-mask case folds
-series resistance into the harness. The different-mask case keeps cell
-series resistance separate. Voltages include a 0.35 V blocking drop and
+both groups until the weaker group bypasses. Both cases supply 0.08 Ω for the harness in
+`StringConfig` and 0.08 Ω per cell in `CellReference`. The library folds
+cell resistance into the single group and keeps it separate for the two
+bypass groups. Replace `Temperature::Node(0)` with
+`Temperature::Fixed { kelvin: 301.0 }` for a constant operating point
+and omit the example's missing-node check. Voltages include a 0.35 V blocking drop and
 a 0.5 V bypass clamp. These illustrative parameters match the independent
 [terminal-equation tests](../../packages/orbital_mission_analysis/test/orbital/mission_analysis/resource/electrical_test.exs).
