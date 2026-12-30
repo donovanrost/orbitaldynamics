@@ -126,16 +126,20 @@ impl Geometry {
         if d <= a - b {
             return (1. - b * b / (a * a), Regime::Antumbra);
         }
-        let h = ((a + b - d) * (d + a - b) * (d - a + b) * (d + a + b))
-            .max(0.)
-            .sqrt()
-            / (2. * d);
-        let x = ((d - b) * (d + b) + a * a) / (2. * d);
-        let y = ((d - a) * (d + a) + b * b) / (2. * d);
-        let masked =
-            (segment(h.atan2(x)) + b / a * (b / a) * segment(h.atan2(y))) / std::f64::consts::PI;
-        ((1. - masked).clamp(0., 1.), Regime::Penumbra)
+        (lens(a, b, d).0, Regime::Penumbra)
     }
+}
+
+fn lens(a: f64, b: f64, d: f64) -> (f64, [f64; 2], f64) {
+    let h = ((a + b - d) * (d + a - b) * (d - a + b) * (d + a + b))
+        .max(0.)
+        .sqrt()
+        / (2. * d);
+    let x = ((d - b) * (d + b) + a * a) / (2. * d);
+    let y = ((d - a) * (d + a) + b * b) / (2. * d);
+    let angles = [h.atan2(x), h.atan2(y)];
+    let masked = (segment(angles[0]) + b / a * (b / a) * segment(angles[1])) / std::f64::consts::PI;
+    ((1. - masked).clamp(0., 1.), angles, h)
 }
 fn segment(t: f64) -> f64 {
     if t < 0.01 {
