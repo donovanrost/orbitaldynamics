@@ -53,7 +53,7 @@ pub fn geometry(r: V, sun: V, (rs, rb): (f64, f64)) -> Option<Geometry> {
         d,
     })
 }
-#[inline(always)]
+#[inline]
 pub fn margins(r: V, sun: V, radii: (f64, f64)) -> Option<V> {
     let Geometry { a, b, d, .. } = geometry(r, sun, radii)?;
     let product = ((1. - a * a) * (1. - b * b)).sqrt();

@@ -63,7 +63,7 @@ impl Ephemeris for Source<'_> {
         }
     }
 
-    #[inline(always)]
+    #[inline]
     fn position_at(&self, at: Epoch) -> Result<Position, OrbitError> {
         Ok(Position {
             epoch: at,
@@ -72,7 +72,7 @@ impl Ephemeris for Source<'_> {
     }
 }
 impl StateEphemeris for Source<'_> {
-    #[inline(always)]
+    #[inline]
     fn state_at(&self, at: Epoch) -> Result<State, OrbitError> {
         let (position_km, velocity) = self.evaluate::<true>(at)?;
         Ok(State {

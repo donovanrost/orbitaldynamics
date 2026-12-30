@@ -40,7 +40,7 @@ impl Sample for SunSample {
     fn utc_s(self) -> f64 {
         self.utc_s
     }
-    #[inline(always)]
+    #[inline]
     fn finite(self) -> bool {
         self.utc_s.is_finite() & finite(self.position_km)
     }

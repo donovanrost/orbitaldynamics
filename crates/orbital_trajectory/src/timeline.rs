@@ -56,7 +56,7 @@ impl Reconstruction {
                 let u = dt / h;
                 let f = 1. - u;
                 // Keep the three scalar evaluations together in position-only loops.
-                #[inline(always)]
+                #[inline]
                 fn axis(a: &OrbitSample, b: &OrbitSample, u: f64, f: f64, h: f64, i: usize) -> f64 {
                     a.position_km[i]
                         + (b.position_km[i] - a.position_km[i]) * u * u * (3. - 2. * u)
@@ -191,7 +191,7 @@ impl Source<'_> {
     }
 }
 
-#[inline(always)]
+#[inline]
 fn finite([x, y, z]: V) -> bool {
     x.is_finite() & y.is_finite() & z.is_finite()
 }
