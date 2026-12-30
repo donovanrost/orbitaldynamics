@@ -7,7 +7,7 @@ mod replay;
 mod solver;
 pub use dense::Scan;
 pub use replay::*;
-pub use solver::{Integrator, diffuse_flux, earth_view_factor, evolve};
+pub use solver::{Integrator, Screen, diffuse_flux, earth_view_factor, evolve};
 
 pub const MAX: usize = 32;
 type Vector = [f64; MAX];

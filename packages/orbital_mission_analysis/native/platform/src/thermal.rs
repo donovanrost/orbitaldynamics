@@ -124,8 +124,16 @@ fn thermal(
             .filter(|_| net.circuit.is_none())
             .map(|b| Summary::new(b.3, start)),
     };
-    let mut solver = Integrator::new(n, net.edges, net.tolerance, net.budget).ok()?;
-    let mut nodes = net.nodes.clone();
+    // Geometry changes absorbed power, but emission is fixed for the segment.
+    for &(i, _, _, _, _, emission, _) in &net.surfaces {
+        net.nodes[i].4 += emission;
+    }
+    let base: Vec<_> = net.nodes.iter().map(|node| node.1).collect();
+    let mut heat = base.clone();
+    let mut screen = Integrator::new(n, net.edges, net.tolerance, net.budget)
+        .ok()?
+        .screen(net.nodes, net.bounds)
+        .ok()?;
     let mut flags = out.latches.clone();
     let mut battery = battery;
     let mut continuing = net.continuing_reserve;
@@ -135,14 +143,14 @@ fn thermal(
             break;
         };
         let dt = end - out.last;
-        nodes.copy_from_slice(&net.nodes);
+        heat.copy_from_slice(&base);
         let mut load = 0.;
         for (latch, &(i, on, off, p, enabled)) in flags.iter_mut().zip(&net.heaters) {
             let (next, w) = thermostat(t[i], *latch, on, off, p, enabled);
             *latch = next;
             if enabled && next {
                 load += w;
-                nodes[i].1 += w;
+                heat[i] += w;
             }
         }
         let mut watts = 0.;
@@ -161,10 +169,10 @@ fn thermal(
             let d = dot(r, r).sqrt();
             let nadir = r.map(|x| x * (-1. / d));
             let zenith = (-dot(nadir, g.ray)).max(0.);
-            for &(i, (x, y, z), w, albedo, ir, emission, space) in &net.surfaces {
+            for &(i, (x, y, z), w, albedo, ir, _, space) in &net.surfaces {
                 let normal = rotation.map_or([x, y, z], |rows| rows.map(|row| dot(row, [x, y, z])));
                 let f = earth_view_factor(radii.1 / d, dot(nadir, normal));
-                nodes[i].1 += diffuse_flux(
+                heat[i] += diffuse_flux(
                     w * dot(normal, g.ray).max(0.),
                     fraction,
                     f,
@@ -173,7 +181,6 @@ fn thermal(
                     ir,
                     space,
                 );
-                nodes[i].4 += emission;
             }
             if let Some((m, panels, _, _)) = &battery {
                 watts = m.panel_watts(&g, fraction, panels, rotation)?;
@@ -190,7 +197,7 @@ fn thermal(
                 Some(_) => return None,
                 None => None,
             };
-            let Some(heat) =
+            let Some(cell_heat) =
                 candidate
                     .as_mut()?
                     .advance(cell, watts - (*base + load) - *phase, end, temp)
@@ -199,10 +206,10 @@ fn thermal(
                 break;
             };
             if let Some(i) = node {
-                nodes[*i].1 += heat;
+                heat[*i] += cell_heat;
             }
         }
-        let scan = match solver.solve(&nodes, &t[..n], dt, &net.bounds, true) {
+        let scan = match screen.advance(&t[..n], dt, &heat) {
             Ok(scan) => scan,
             Err(reason) => {
                 out.stop = Some(if reason == Failure::DenseLimit {
@@ -250,9 +257,6 @@ fn thermal(
                 let row = &scan.outside[i];
                 let len = out.outside[i].len();
                 out.outside[i].copy_from_slice(&row[..len]);
-                for (bound, &total) in net.bounds[i].iter_mut().zip(row) {
-                    bound.2 = total;
-                }
             }
         }
         t = scan.temperatures;

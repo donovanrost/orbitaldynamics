@@ -330,3 +330,32 @@ fn compact_screen_skips_unused_evidence_and_stops_on_new_excursions() {
     assert_eq!(active.outside[0][1], 13.);
     assert!(active.violated);
 }
+
+#[test]
+fn prepared_screen_replaces_heat_and_commits_durations_only_on_success() {
+    let nodes = vec![(100., 0., 0., 0., 0.); 2];
+    let bounds = vec![vec![(1., 200., 0., false), (-1., 310., 3., true)]; 2];
+    let mut screen = Integrator::new(2, vec![], 1e-5, 8)
+        .unwrap()
+        .screen(nodes, bounds)
+        .unwrap();
+    let first = screen.advance(&[311.; 2], 10., &[10.; 2]).unwrap();
+    assert_eq!(first.temperatures[..2], [312.; 2]);
+    assert_eq!(first.outside[0][1], 13.);
+    assert_eq!(
+        screen
+            .advance(&[312.; 2], 10., &[10., f64::NAN])
+            .unwrap_err(),
+        Failure::Invalid
+    );
+    assert_eq!(
+        screen.advance(&[312.; 2], 10., &[-1e6; 2]).unwrap_err(),
+        Failure::Integration {
+            trials: 8,
+            retries: 8
+        }
+    );
+    let next = screen.advance(&[312.; 2], 10., &[-10.; 2]).unwrap();
+    assert_eq!(next.temperatures[..2], [311.; 2]);
+    assert_eq!(next.outside[0][1], 23.);
+}

@@ -60,6 +60,9 @@ pub struct State {
 }
 impl State {
     /// Minimum historical margin, ties by node then bound declaration order.
+    /// Ground reports instead break node ties in map-key order (lexicographic
+    /// binary IDs for the supported small maps). To reproduce that selection,
+    /// compare equal margins by the corresponding ID without reordering edges.
     pub fn limiting(&self) -> Option<(usize, usize, Limit)> {
         self.history
             .iter()

@@ -58,10 +58,20 @@ impl System<'_> {
             }
         }
     }
-    fn stage(&self, base: &Vector, mut x: Vector, d: f64, lu: &Matrix, tol: f64) -> Option<Vector> {
+    fn stage(
+        &self,
+        base: &Vector,
+        mut x: Vector,
+        mut b: Vector,
+        d: f64,
+        lu: &Matrix,
+        tol: f64,
+    ) -> Option<Vector> {
         let n = self.nodes.len();
-        for _ in 0..8 {
-            let mut b = self.rates(&x);
+        for iteration in 0..8 {
+            if iteration != 0 {
+                b = self.rates(&x);
+            }
             for i in 0..n {
                 b[i] = self.nodes[i].0 * (base[i] + d * b[i] - x[i]);
                 for j in 0..i {
@@ -86,13 +96,13 @@ impl System<'_> {
         }
         None
     }
-    fn step(
+    fn step<const COMPACT: bool>(
         &self,
         t: Vector,
         h: f64,
         tol: f64,
         cache: &mut Factor,
-        compact: bool,
+        initial_rate: Vector,
     ) -> Option<(Vector, f64)> {
         let d = h * G;
         if !cache.linear || cache.d != d {
@@ -101,13 +111,15 @@ impl System<'_> {
                 cache.d = d;
             }
         }
-        let p = self.stage(&t, t, d, &cache.lu, tol)?;
-        let mut base = self.rates(&p);
+        let p = self.stage(&t, t, initial_rate, d, &cache.lu, tol)?;
+        // The first Newton iterate is p, whose rates also form the stage base.
+        let rate = self.rates(&p);
+        let mut base = [0.; MAX];
         for i in 0..self.nodes.len() {
-            base[i] = t[i] + h * (1. - G) * base[i];
+            base[i] = t[i] + h * (1. - G) * rate[i];
         }
-        let y = self.stage(&base, p, d, &cache.lu, tol)?;
-        if compact {
+        let y = self.stage(&base, p, rate, d, &cache.lu, tol)?;
+        if COMPACT {
             return Some((y, 0.));
         }
         let loss = |v: &Vector| {
@@ -121,7 +133,8 @@ impl System<'_> {
         rejected.is_finite().then_some((y, rejected))
     }
 
-    fn solve(
+    #[inline]
+    fn solve<const COMPACT: bool>(
         &self,
         mut t: Vector,
         dt: f64,
@@ -152,20 +165,20 @@ impl System<'_> {
         let tol = (net.tolerance * 0.001).min(1e-10);
         for _ in 0..net.budget {
             let mut trial = || {
-                let (full, _) = self.step(t, h, tol, &mut cache[0], net.compact)?;
-                let (mid, l1) = self.step(t, h / 2., tol, &mut cache[1], net.compact)?;
-                let (y, l2) = self.step(mid, h / 2., tol, &mut cache[1], net.compact)?;
+                let (full, _) = self.step::<COMPACT>(t, h, tol, &mut cache[0], f0)?;
+                let (mid, l1) = self.step::<COMPACT>(t, h / 2., tol, &mut cache[1], f0)?;
+                let fm = self.rates(&mid);
+                let (y, l2) = self.step::<COMPACT>(mid, h / 2., tol, &mut cache[1], fm)?;
                 let error = (0..n).map(|i| (y[i] - full[i]).abs()).fold(0., f64::max) / 3.;
-                (error <= net.tolerance).then_some((mid, y, error, l1, l2))
+                (error <= net.tolerance).then_some((mid, y, error, l1, l2, fm))
             };
-            if let Some((mid, y, error, l1, l2)) = trial() {
+            if let Some((mid, y, error, l1, l2, fm)) = trial() {
                 scan.endpoints(&mid, &y, net)?;
                 if let Some(loss) = &mut scan.rejected_j {
                     *loss = *loss + l1 + l2;
                 }
                 scan.accepted += 2;
                 if scan.any {
-                    let fm = self.rates(&mid);
                     let f1 = self.rates(&y);
                     scan.piece((elapsed, h / 2.), (&t, &f0), (&mid, &fm), net)?;
                     scan.piece((elapsed + h / 2., h / 2.), (&mid, &fm), (&y, &f1), net)?;
@@ -176,6 +189,9 @@ impl System<'_> {
                     scan.temperatures = t;
                     scan.retries = retries;
                     return Ok(scan);
+                }
+                if !scan.any {
+                    f0 = self.rates(&y);
                 }
                 elapsed += h;
                 if error < net.tolerance / 8. {
@@ -302,12 +318,14 @@ impl Integrator {
         bounds: &[Vec<Bound>],
         compact: bool,
     ) -> Result<Scan, Failure> {
+        self.prepare(nodes, bounds)?;
+        self.integrate(nodes, temperatures, dt, bounds, compact)
+    }
+
+    fn prepare(&mut self, nodes: &[Coefficients], bounds: &[Vec<Bound>]) -> Result<(), Failure> {
         let n = self.key.len();
         if nodes.len() != n
-            || temperatures.len() != n
             || bounds.len() != n
-            || !nonnegative(dt)
-            || temperatures.iter().any(|&t| !positive(t))
             || nodes.iter().any(|&(c, q, k, s, r)| {
                 !positive(c)
                     || !q.is_finite()
@@ -341,6 +359,38 @@ impl Integrator {
             }
             f.linear = linear;
         }
+        Ok(())
+    }
+
+    /// Bind coefficients and active bands once for repeated compact
+    /// screening. Only input power and interval duration can change.
+    pub fn screen(
+        mut self,
+        nodes: Vec<Coefficients>,
+        bounds: Vec<Vec<Bound>>,
+    ) -> Result<Screen, Failure> {
+        self.prepare(&nodes, &bounds)?;
+        Ok(Screen {
+            solver: self,
+            nodes,
+            bounds,
+        })
+    }
+
+    #[inline]
+    fn integrate(
+        &mut self,
+        nodes: &[Coefficients],
+        temperatures: &[f64],
+        dt: f64,
+        bounds: &[Vec<Bound>],
+        compact: bool,
+    ) -> Result<Scan, Failure> {
+        let n = nodes.len();
+        if temperatures.len() != n || !nonnegative(dt) || temperatures.iter().any(|&t| !positive(t))
+        {
+            return Err(Failure::Invalid);
+        }
         let sys = System {
             nodes,
             edges: &self.edges,
@@ -353,11 +403,54 @@ impl Integrator {
         };
         let mut t = [0.; MAX];
         t[..n].copy_from_slice(temperatures);
-        let mut scan = sys.solve(t, dt, &controls, &mut self.cache, &[false; MAX])?;
+        if compact {
+            return sys.solve::<true>(t, dt, &controls, &mut self.cache, &[false; MAX]);
+        }
+        let mut scan = sys.solve::<false>(t, dt, &controls, &mut self.cache, &[false; MAX])?;
         // Numerical endpoints can escape the exact-flow reach bound by
         // rounding. Repeat with just these extra nodes resolved from t=0.
         if scan.missed.contains(&true) {
-            scan = sys.solve(t, dt, &controls, &mut self.cache, &scan.missed)?;
+            scan = sys.solve::<false>(t, dt, &controls, &mut self.cache, &scan.missed)?;
+        }
+        Ok(scan)
+    }
+}
+
+/// Fixed thermal coefficients, active limits and accumulated outside times.
+/// Start a fresh screen when the mode, phase or any coefficient changes.
+pub struct Screen {
+    solver: Integrator,
+    nodes: Vec<Coefficients>,
+    bounds: Vec<Vec<Bound>>,
+}
+impl Screen {
+    /// Replace the complete heat vector in watts. Advance outside times
+    /// only on success. On DenseLimit, resolve this row with full evidence.
+    #[inline]
+    pub fn advance(
+        &mut self,
+        temperatures: &[f64],
+        dt: f64,
+        heat: &[f64],
+    ) -> Result<Scan, Failure> {
+        if heat.len() != self.nodes.len() {
+            return Err(Failure::Invalid);
+        }
+        for (node, &q) in self.nodes.iter_mut().zip(heat) {
+            if !q.is_finite() {
+                return Err(Failure::Invalid);
+            }
+            node.1 = q;
+        }
+        let scan = self
+            .solver
+            .integrate(&self.nodes, temperatures, dt, &self.bounds, true)?;
+        if scan.any {
+            for (bounds, totals) in self.bounds.iter_mut().zip(&scan.outside) {
+                for (bound, &total) in bounds.iter_mut().zip(totals) {
+                    bound.2 = total;
+                }
+            }
         }
         Ok(scan)
     }
