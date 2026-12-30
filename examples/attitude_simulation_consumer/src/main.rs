@@ -1,4 +1,5 @@
 //! Three arcs about principal axes. No ephemeris or sensor inputs are needed.
+mod magnetic;
 use orbital_attitude_simulation::*;
 use orbital_foundation_rotation::{Quaternion, RadPerSec, RadPerSec2, Reference, Vector3};
 
@@ -67,6 +68,7 @@ fn main() -> Result<(), Error> {
         mu_km3_s2: 398600.4418,
         radius_km: 6378.1363,
     };
+    magnetic::check(&model, biased, run)?;
     let plan = run.prepare(&model, &biased)?;
     let mut profile = Vec::with_capacity(plan.outputs());
     let coast = plan.simulate(|node, _| {

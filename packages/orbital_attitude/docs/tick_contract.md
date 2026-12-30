@@ -5,7 +5,7 @@ See the [pilot review](../../../docs/feature_set/shared_rust_pilot_review.md) fo
 The [control crate](../../../crates/orbital_attitude_control/src/lib.rs) validates a configuration and
 evaluates one sample without a simulator. The [host simulator](../../../crates/orbital_attitude_simulation/src/control.rs)
 validates the model once per plan and borrows each decoded torque curve.
-It reads each packed reference row by value, advances simulated feedback and
+It obtains each reference row by value from the adapter or a typed slice, advances simulated feedback and
 calls the same step within a single dirty-CPU propagation call. The simulator
 reuses its buffers without requesting envelope traces. Passive runs initialize
 stored momentum and extrema once and skip the step. The [baseline](dynamics_baseline.md)

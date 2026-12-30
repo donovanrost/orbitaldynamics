@@ -167,7 +167,12 @@ sub-ULP overflow and [required delivery during a contact](../../packages/orbital
 ### Attitude and pointing
 
 The existing portable controller and host simulator cover tracking and
-propagation. The [host slew planner](../../crates/orbital_attitude_slew/src/lib.rs)
+propagation. The [host torque interface](../../crates/orbital_attitude_simulation/src/forces.rs)
+accepts deterministic external loads at integration stages. The
+[magnetic example](../../examples/attitude_simulation_consumer/src/magnetic.rs)
+uses the host forcing sample. The dynamics adapter decodes packed rows and
+selects the existing ground environment. This extends an existing Rust kernel.
+The [host slew planner](../../crates/orbital_attitude_slew/src/lib.rs)
 constructs timed transitions and checks fixed cones. The [external example](../../examples/attitude_slew_consumer/README.md)
 checks a mounted triad and uses one [borrowed vehicle](../../crates/orbital_attitude_vehicle/src/lib.rs)
 and fixed allocation for a pyramid detour, a moving control reference and

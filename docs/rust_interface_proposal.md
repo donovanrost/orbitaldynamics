@@ -173,27 +173,13 @@ ground transform.
 
 ## External torque at a solver stage
 
-**Today**
-`orbital_attitude_simulation/src/forces.rs` reads three model flags.
-`simulation.rs` selects a separate unforced path.
-
-**Proposed**
-Keep the host dependencies and use static dispatch throughout.
-
-```rust
-trait TorqueModel {
-    fn torque(&self, stage: Stage) -> Result<Loads, Error>;
-}
-struct Loads { body_nm: Vector3, components: Option<[Vector3; 4]> }
-// On an immutable Plan, with fresh measured-loop state
-fn simulate_measured<T: TorqueModel, S: Sensors, C: Controller>(
-    &self, model: &T, sensors: S, controller: C, sink: impl Sink
-) -> Result<Outcome, Error>
-```
-
-Validate requirements at preparation. Replace `Rows::Packed` with typed
-`RowSource<const N: usize>` (length and checked row by index). The dynamics
-adapter's `PackedRows` reads unaligned native 10- and 11-word rows on demand.
+**Implemented.** [Run::prepare](../crates/orbital_attitude_simulation/src/plan.rs)
+borrows the plant and binds a statically dispatched `TorqueModel` before
+validating the tape. This keeps first-error order and prevents substituting
+an unchecked model at simulation time. `Plan::simulate(sink)` reuses that
+binding. The [downstream example](../examples/attitude_simulation_consumer/src/magnetic.rs)
+adds magnetic torque. Typed `RowSource<const N: usize>` supplies length and
+checked access. Only the adapter reads unaligned native 10- and 11-word rows.
 
 Stage supplies elapsed seconds, projected body-to-inertial attitude, body rate in
 rad/s and optional forcing. Bind inertia, plates and constants to the built-in model. Calls
@@ -223,9 +209,8 @@ into dynamics. `simulation.rs` calls `ideal_knowledge` even for open-loop
 validation.
 
 **Proposed**
-Keep passive, open loop and ideal built-ins on a separate
-`Plan::simulate<T: TorqueModel>(&self, model: &T, sink: impl Sink) ->
-Result<Outcome, Error>`. Only the measured path accepts a custom controller. Bind
+Keep passive, open loop and ideal built-ins on the existing
+`Plan::simulate` entry point with the previously bound torque model. Only the measured path accepts a custom controller. Bind
 its sensor, estimator and policy afresh for each run.
 
 ```rust

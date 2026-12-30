@@ -149,11 +149,14 @@ orbital_attitude_wheel_plant = { git = "<repository URL>", rev = "<commit>" }
 orbital_attitude_simulation = { git = "<repository URL>", rev = "<commit>" }
 ```
 
-Copy the example into `src/main.rs` and run `cargo run --locked --offline`
+Copy both files from the example’s `src` directory and run `cargo run --locked --offline`
 after provisioning the checkout and lock. It exchanges the same `Quaternion` and `Vector3` values across the controller,
 wheel plant and simulator for a driven hold with two coaxial rotors. It also checks a biased passive arc,
 a clipped wheel command with a short final hold and ideal tracking.
-The host simulator requires no Erlang installation.
+The [magnetic example](../examples/attitude_simulation_consumer/src/magnetic.rs)
+adds a residual dipole in A m² crossed with a field in tesla. It checks
+static balance, pendulum energy and inertial impulse, then samples a
+centred dipole fixed in inertial axes. The host simulator requires no Erlang installation.
 
 - Supply symmetric locked inertia about the mass centre in kg m², wheel
   axes and allocation rows in body coordinates and a common inertial frame.
@@ -165,7 +168,7 @@ The host simulator requires no Erlang installation.
   attitude, inertial spatial rate and acceleration in rad/s and rad/s² at
   each tick including the end. The final observation retains the last
   command. Passive motion uses dense output between adaptive steps.
-- Provide an [orbit tape](../crates/orbital_attitude_simulation/src/forces.rs)
+- Provide an [orbit tape](../crates/orbital_attitude_simulation/src/orbit.rs)
   for gravity gradient, drag or solar pressure. Supply elapsed seconds,
   inertial position in km, velocity in km/s, geocentric Sun position in km
   and natural log of density in kg/m³. Include both endpoints.
@@ -3000,6 +3003,23 @@ selection, example and CI changes together. Rebuild the adapter and restart
 workers with matching builds. No fixture or data migration is required.
 
 ### Host attitude simulation
+
+Call `run.prepare(&plant, &torque)` with the ordered vehicle and allocation
+in `Model`. The plan borrows the validated torque model. Choose `NoLoad` for
+wheel reactions alone or [Environment](../crates/orbital_attitude_simulation/src/forces.rs)
+for gravity gradient, drag, solar pressure and constant body bias. Supply the
+same locked inertia as the plant, signed spin in rad/s, positive solar radius
+in km and nonnegative flux at one au in W/m². Ground supplies WGS 84 spin and
+the IAU 2015 nominal solar values. Only the adapter reads unaligned native
+bytes. Rust callers can pass slices or implement `RowSource` for immutable data.
+
+A custom `TorqueModel` validates its tape requirements once and returns
+`Loads` for each `Stage`. Use elapsed time, body-to-inertial rotation, body
+rate in rad/s and optional interpolated forcing. Capture the time origin in
+the model if needed. Rejected steps, repeated times, backward queries and
+dense diagnostics must leave the model unchanged. The total in body N m
+drives dynamics and inertial impulse. The optional channels are reserved
+for the four built-in components. Keep these plant inputs out of decisions.
 
 The [adapter](../packages/orbital_attitude/native/dynamics/src/lib.rs) borrows
 the native-endian tapes and writes each node directly to two pre-sized BEAM

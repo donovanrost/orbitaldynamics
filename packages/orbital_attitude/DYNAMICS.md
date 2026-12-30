@@ -7,6 +7,11 @@ Mix builds the Rust kernel with Rust 1.91 or newer. A run covers a positive dura
 See the [tracking baseline](docs/dynamics_baseline.md) for replay fixtures, independent checks and performance budgets.
 
 Ground propagation and standalone replay use the same [portable Rust step](docs/tick_contract.md).
+The [host simulator](../../docs/rust.md#host-attitude-simulation) accepts
+custom external torques from Cargo callers. Ground uses the built-in model
+with spin 7.292115 × 10⁻⁵ rad/s, solar radius 695700 km and flux 1361 W/m²
+at one au. The adapter reads the native guidance and forcing rows on demand.
+
 A single dirty-CPU NIF call covers the whole run. The simulator advances wheel momentum,
 integrates the plant, samples history and accumulates diagnostics. Passive runs skip
 control and retain the initial wheel momentum.

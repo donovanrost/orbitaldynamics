@@ -49,10 +49,10 @@ use estimator, observation or plant data. Keep their independent checks.
 | Location | Current use → migration |
 | --- | --- |
 | C/attitude_simulation · simulation · E/attitude_simulation | Ideal tracking decodes each radian row at consumption. The external hold constructs the typed rotation reference directly. |
-| C/attitude_simulation · lib, plan, forces | Model with shared vehicle, flags, run mode and orbit rows → prepared torque model and controller selection. Keep stage forcing local. Move packed rows to the dynamics adapter. |
+| C/attitude_simulation · lib, plan, forces | Plan borrows a validated TorqueModel. The simulator interpolates typed rows for stage physics. The dynamics adapter owns packed reads. Controller selection remains separate. |
 | Same crate · simulation, control, step, math | Propagation, output and portable tick → static stage and diagnostic calls, isolated ideal observations and measured inputs. Keep integration and rotation kernels. |
 | Same crate · tests/{acquisition,allocation,physics,replay}.rs | Model literals and prepared runs → built-ins with explicit constants and shared wheel views. Preserve included control support, analytic checks, replay and allocation limits. |
-| N/attitude/dynamics · lib · E/attitude_simulation | Wheel view, reference rows, mode and force flags → shared input and explicit built-ins. Keep coarse dirty call, error mapping and history shape. Extend the example beyond its idle fourth wheel. |
+| N/attitude/dynamics · lib · E/attitude_simulation | Adapter binds Environment with explicit constants and preserves the coarse dirty call, error mapping and history shape. The example checks coaxial rotors and external magnetic torque. |
 
 ## Orbit and access
 

@@ -216,7 +216,10 @@ and keep the packed reader until existing histories expire.
   whole propagation through a [dirty-CPU NIF](../../packages/orbital_attitude/native/dynamics/src/lib.rs).
   The [host simulator](../../crates/orbital_attitude_simulation/src/lib.rs)
   owns the integrator, modeled wheel momentum and cumulative diagnostics so
-  standalone Cargo applications can run the same plant. Tracking assumes
+  standalone Cargo applications can run the same plant. A statically dispatched
+  torque model receives simulated truth and interpolated forcing only for
+  external physics. The adapter owns packed rows and ground constants. No
+  stage evaluation advances sensors or controllers. Tracking assumes
   perfect plant knowledge. This provides no estimation evidence and changes
   no recorded inputs or decision authority. The portable step still owns
   tracking, allocation and limiting. See the [host extraction](../rust.md#host-attitude-simulation)
