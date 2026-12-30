@@ -1,0 +1,116 @@
+# Engineering migration progress
+
+Read each row alongside the [engineering inventory](engineering_inventory.md).
+The component links identify the owning code. The Cargo column links to public
+workspace code for the named subset. The ground column records the scope of
+reuse in supported paths. A dash means no shared implementation is credited
+here. Embedded kernels still need extraction from a package binding. Elixir
+calculations still need a port unless a retention decision is recorded.
+
+Update the affected rows with each switch. Keep distinct variants visible,
+including scalar fallbacks. Record independent reference checks, external
+consumer coverage, distributed replay and limits in the [Rust guide](../rust.md)
+or linked package guide. A partial row does not establish whole-domain
+completion. Count neither examples nor relocated bindings as new ports.
+
+The [standalone planner](../../examples/mission_planning/README.md) is the
+first combined check. It uses a synthetic single-station grant. See the
+[delivery sequence](recommended_roadmap.md#engineering-delivery-sequence)
+for the next application checks. The [native root register](engineering_inventory.md#native-bindings-and-experiments)
+also covers test harnesses, shared decoders and optional builds.
+
+
+## Spacecraft resources and models
+
+| Component | Cargo library | Ground reuse | Remaining calculation or retained responsibility |
+| --- | --- | --- | --- |
+| [Mass](../../packages/orbital_components/lib/orbital/components/mass.ex) and [electrical load](../../packages/orbital_components/lib/orbital/components/electrical_load.ex) | — | — | Elixir mass growth and mode loads |
+| [Recorder and ledger](../../packages/orbital_data_storage/lib/orbital/data_storage) | [data_storage_recorder](../../crates/orbital_data_storage_recorder/src/lib.rs), [data_storage_ledger](../../crates/orbital_data_storage_ledger/src/lib.rs) | Recorder histories and fleet budgets | Retain source validation and policy in OTP |
+| [Timeline storage](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/data_storage.ex) | — | — | Elixir contact splitting, reservations and state replay |
+| [State trace](../../packages/orbital_resources/lib/orbital/resources/resource_state_trace.ex) and [projection](../../packages/orbital_resources/lib/orbital/resources/resource_projection.ex) | [resources_energy](../../crates/orbital_resources_energy/src/lib.rs), [data_storage_recorder](../../crates/orbital_data_storage_recorder/src/lib.rs) | Trace deltas | Elixir projection with and without declared capacities |
+| [Battery](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/battery.ex) | — | — | Elixir power balance, bus and ageing. Extract platform circuit replay |
+| [Generation](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/generation) | — | — | Elixir incidence and power estimation. Extract platform arrays |
+| [Thermal network](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/thermal_network) | — | — | Elixir thermal integration and thermostat updates. Extract platform thermal replay |
+| [Reaction wheels](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/reaction_wheels.ex) | [attitude_wheel_plant](../../crates/orbital_attitude_wheel_plant/src/lib.rs) | Simulation only | Elixir resource model and platform hold kernel |
+| [Resource runner](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/runner.ex) | — | — | Elixir grid and model execution. Retain callback orchestration |
+
+## Attitude and pointing
+
+| Component | Cargo library | Ground reuse | Remaining calculation or retained responsibility |
+| --- | --- | --- | --- |
+| [Motion](../../packages/orbital_attitude/lib/orbital/attitude/motion.ex) | [attitude_slew](../../crates/orbital_attitude_slew/src/lib.rs) | Fixed-axis phases | Elixir endpoint preparation, waits and saved motion |
+| [Wheel allocation and agility](../../packages/orbital_attitude/lib/orbital/attitude/motion) | [attitude_agility](../../crates/orbital_attitude_agility/src/lib.rs) | Prepared directional limits | Elixir array preparation and dependent phases |
+| [Stored momentum and disturbance](../../packages/orbital_attitude/lib/orbital/attitude/motion/envelope.ex) | [attitude_envelope](../../crates/orbital_attitude_envelope/src/lib.rs) | Fixed-axis feasibility | Elixir rotations, momentum updates and boundary checks |
+| [Keep-out](../../packages/orbital_attitude/lib/orbital/attitude/motion/keep_out) | [attitude_slew](../../crates/orbital_attitude_slew/src/lib.rs) | Static clearance and bounded detours | Elixir moving providers and vetoes |
+| [Pointing laws](../../packages/orbital_attitude/lib/orbital/attitude/law.ex) and [profiles](../../packages/orbital_attitude/lib/orbital/attitude/profile.ex) | — | — | Elixir profile evaluation and embedded pointing math |
+| [Articulation](../../packages/orbital_attitude/lib/orbital/attitude/articulation.ex) | — | — | Elixir joint motion and rewind alternatives |
+| [Path](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/path) and [attitude evaluator](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/attitude/evaluator.ex) | — | — | Elixir path evaluation and platform hold kernel |
+
+## Propagation and environment
+
+| Component | Cargo library | Ground reuse | Remaining calculation or retained responsibility |
+| --- | --- | --- | --- |
+| [Foundation](../../packages/orbital_foundation/lib/orbital/foundation/) | [foundation_rotation](../../crates/orbital_foundation_rotation/src/lib.rs), [foundation_estimate_tag](../../crates/orbital_foundation_estimate_tag/src/lib.rs) | Shared rotations and tags | Elixir epoch, geodesy and state conversion |
+| [Numerical presets and integrators](../../packages/orbital_astro/lib/orbital/astro/propagators/numerical/) | [j2](../../crates/orbital_j2/src/lib.rs) | Specialized propagation | Elixir adaptive integration and dense output |
+| [Variational equations](../../packages/orbital_astro/lib/orbital/astro/propagators/numerical/variational.ex) and [burn dynamics](../../packages/orbital_astro/lib/orbital/astro/propagators/burn_dynamics.ex) | — | — | Elixir variational propagation and burn dynamics |
+| [Forces](../../packages/orbital_astro/lib/orbital/astro/force_models/) | [astro_gravity](../../crates/orbital_astro_gravity/src/lib.rs) | Static gravity | Elixir third bodies, drag, pressure and time-dependent terms |
+| [Atmosphere](../../packages/orbital_astro/lib/orbital/astro/environment/nrlmsise00.ex) | — | — | Elixir profiles and embedded MSIS kernel |
+| [Ephemerides and shadow](../../packages/orbital_astro/lib/orbital/astro/environment/) | [trajectory](../../crates/orbital_trajectory/src/lib.rs) | Shared disk geometry | Elixir ephemerides and multiple occultors |
+| [Frames](../../packages/orbital_astro/lib/orbital/astro/frame_transform/) and [station motion](../../packages/orbital_astro/lib/orbital/astro/station_motion/) | [orientation](../../crates/orbital_orientation/src/lib.rs) | Rotation and packed time | Elixir orientation preparation and station motion |
+| [Trajectory](../../packages/orbital_astro/lib/orbital/astro/trajectory/) and [constellation design](../../packages/orbital_astro/lib/orbital/astro/constellation/) | [trajectory](../../crates/orbital_trajectory/src/lib.rs) | Sample access | Elixir interpolation variants and constellation design |
+| [Orbit data](../../packages/orbital_orbit_data/lib/orbital/orbit_data/) and [SGP4 batches](../../packages/orbital_sgp4/lib/orbital/sgp4/batch.ex) | [sgp4_model](../../crates/orbital_sgp4_model/src/lib.rs) | Catalog propagation | Elixir OEM and covariance evaluation, mixed catalog binding |
+| [Nx propagators](../../packages/orbital_propagators_nx/lib/orbital/propagators_nx/) | [j2](../../crates/orbital_j2/src/lib.rs) | Separate reference | Retain optional Nx backends and compare batch semantics |
+| [Lifetime](../../packages/orbital_lifetime/lib/orbital/lifetime/) | — | — | Elixir lifetime quadrature and ensembles |
+
+## Estimation, maneuvers and conjunctions
+
+| Component | Cargo library | Ground reuse | Remaining calculation or retained responsibility |
+| --- | --- | --- | --- |
+| [Estimation filters](../../packages/orbital_estimation/lib/orbital/estimation/filter/) | [estimation_navigation](../../crates/orbital_estimation_navigation/src/lib.rs) | Bounded navigation only | Elixir ground filter arcs, process noise and smoothing |
+| [Station measurements](../../packages/orbital_estimation/lib/orbital/estimation/station/) and [GNSS](../../packages/orbital_estimation/lib/orbital/estimation/gnss.ex) | — | — | Elixir observation and light-time models |
+| [Batch fit](../../packages/orbital_estimation/lib/orbital/estimation/linearization.ex) and [study](../../packages/orbital_estimation_study/lib/orbital/estimation_study.ex) | — | — | Elixir linearization, whitening and fitting |
+| [Propulsion](../../packages/orbital_propulsion/lib/orbital/propulsion.ex) and [budget arithmetic](../../packages/orbital_maneuver_design/lib/orbital/maneuver_design/propellant_math.ex) | — | — | Elixir impulse and propellant arithmetic |
+| [Maneuver design](../../packages/orbital_maneuver_design/lib/orbital/maneuver_design.ex) | — | — | Elixir transfer design and corrections |
+| [Station keeping](../../packages/orbital_maneuver_design/lib/orbital/station_keeping/) | — | — | Elixir forecasts and maneuver selection |
+| [Deployment](../../packages/orbital_deployment/lib/orbital/deployment/) | — | — | Elixir release geometry and assignment |
+| [Conjunction geometry](../../packages/orbital_conjunction/lib/orbital/conjunction/) | — | — | Elixir encounter and probability calculations |
+| [Screening](../../packages/orbital_conjunction/lib/orbital/conjunction/screening/) and [avoidance](../../packages/orbital_conjunction/lib/orbital/conjunction/avoidance/) | — | — | Elixir screening and avoidance, embedded collision probability |
+
+## Events, coverage and payload physics
+
+| Component | Cargo library | Ground reuse | Remaining calculation or retained responsibility |
+| --- | --- | --- | --- |
+| [Event search](../../packages/orbital_events/lib/orbital/events/event_search.ex) and [detectors](../../packages/orbital_events/lib/orbital/events/event_detectors/) | [events_access](../../crates/orbital_events_access/src/lib.rs) | Sampled fixed sites | Elixir dense sources and other detectors, embedded crosslink |
+| [Site index](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/discovery/site_index.ex), [screens](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/pair_screen.ex) and [window refinement](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/window_refinement.ex) | — | — | Elixir screens and refinement |
+| [Coverage grid](../../packages/orbital_coverage/lib/orbital/coverage/grid.ex) and [source](../../packages/orbital_coverage/lib/orbital/coverage/source.ex) | — | — | Elixir grid assembly and embedded coverage scans |
+| [Imager](../../packages/orbital_imager/lib/orbital/imager/) | — | — | Elixir discovery and footprint geometry |
+| [Reflector](../../packages/orbital_reflector/lib/orbital/reflector/models/illumination/) and [beam paths](../../packages/orbital_reflector/lib/orbital/reflector/path/) | — | — | Elixir beam and illumination paths, embedded reflector kernel |
+| [Radio and optical links](../../packages/orbital_link/lib/orbital/link/) | [link_pass](../../crates/orbital_link_pass/src/lib.rs) | Ground RF still in Elixir | Elixir geometry, radio and atmosphere, embedded optical scan |
+| [Pass solver](../../packages/orbital_link/lib/orbital/link/pass_capacity/solver.ex) and [transceiver](../../packages/orbital_transceiver/lib/orbital/transceiver/budget.ex) | [link_pass](../../crates/orbital_link_pass/src/lib.rs) | Fixed-clock integration | Elixir midpoint callbacks and transceiver calculations |
+| [Radiation](../../packages/orbital_radiation/lib/orbital/radiation/) | — | — | Elixir integration and embedded field and dose kernels |
+
+## Contact allocation and scheduling
+
+| Component | Cargo library | Ground reuse | Remaining calculation or retained responsibility |
+| --- | --- | --- | --- |
+| [Capacity packing](../../packages/orbital_contacts/lib/orbital/contacts/contact_planning/contact_allocation/capacity_packing.ex) | [contacts_capacity](../../crates/orbital_contacts_capacity/src/lib.rs) | Reduced station packing | Retain policy, approvals and report assembly in OTP |
+| [Contention](../../packages/orbital_contacts/lib/orbital/contacts/contact_planning/contact_contention.ex) and [station calendars](../../packages/orbital_contacts/lib/orbital/contacts/ground_network/station_calendar/) | [contacts_contention](../../crates/orbital_contacts_contention/src/lib.rs) | Grouping and resolution | Retain calendars and publication in OTP. Review identifier collisions |
+| [Network](../../packages/orbital_contacts/lib/orbital/contacts/network.ex) and [existing NIF](../../packages/orbital_contacts/native/network/src/) | — | — | Extract assignment and routing from the network binding |
+| [Shared demand](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/shared_demand.ex) | — | — | Elixir joint service optimization |
+| [Verified route](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/verified_route.ex) and [fleet](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/verified_fleet.ex) | — | — | Elixir bounded frontier and fleet planning |
+| [Relay](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/relay.ex) and [intervals](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/intervals.ex) | — | — | Elixir interval and relay selection |
+| [Inventory](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/inventory.ex) and [contact ledger](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/scheduling/contact_ledger.ex) | — | — | Elixir deadline and frame inventory accounting |
+
+## Campaign optimization and replanning
+
+| Component | Cargo library | Ground reuse | Remaining calculation or retained responsibility |
+| --- | --- | --- | --- |
+| [Local search](../../packages/orbital_optimization/lib/orbital/optimization/local_search.ex) and [comparison](../../packages/orbital_optimization/lib/orbital/optimization/comparison.ex) | [optimization_ranking](../../crates/orbital_optimization_ranking/src/lib.rs) | Score reduction and ordering | Elixir exceptional arithmetic and comparisons |
+| [Search generators](../../packages/orbital_optimization/lib/orbital/optimization/search/) | — | — | Elixir neighborhoods and sampling |
+| [Candidate refresh](../../packages/orbital_campaign/lib/orbital/campaign/candidate_refresh/) | — | — | Elixir numeric candidate filters |
+| [Feasibility](../../packages/orbital_campaign/lib/orbital/campaign/planner/hard_feasibility.ex) | [campaign_feasibility](../../crates/orbital_campaign_feasibility/src/lib.rs) | Charge and delivery thresholds | Retain evidence validation and exceptional arithmetic |
+| [Strategic scores](../../packages/orbital_campaign/lib/orbital/campaign/planner/strategic_score_terms.ex) | — | — | Elixir weighted objectives |
+| [Collection latency](../../packages/orbital_campaign_evidence/lib/orbital/campaign_evidence/collection_latency_downlinks.ex) | — | — | Elixir observation-to-contact matching |
+| [Replacement selection](../../packages/orbital_replanning/lib/orbital/replanning/repair_replacement_selection.ex) and [repair scores](../../packages/orbital_replanning/lib/orbital/replanning/repair_score_terms.ex) | — | — | Elixir repair scores and replacement ranking |
+| [Feedback weights](../../packages/orbital_replanning_evidence/lib/orbital/replanning_evidence/realized_feedback_weights.ex) | — | — | Elixir feedback weighting |
+| [Activity lifecycle](../../packages/orbital_activity/lib/orbital/activity/timeline/) and [timeline transitions](../../packages/orbital_timeline/lib/orbital/timeline/transitions/) | — | OTP policy | Retain lifecycle, locks, approvals and revision publication |

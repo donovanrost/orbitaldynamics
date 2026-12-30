@@ -41,6 +41,28 @@ with separate worktrees and clear file ownership. Coordinate shared manifests,
 locks and adapter changes. Serialize heavy builds, measurement and Mix tests
 on a shared host. Recheck the integrated result before merging.
 
+## Engineering delivery sequence
+
+Use the [component progress matrix](engineering_progress.md) to select the
+next calculations. Each stage needs a downstream Cargo case, a real ground
+caller for each migrated path, an independent negative case and a matched
+local and distributed replay. Record gaps and their owners before advancing.
+A demonstration alone does not retire the rest of a domain.
+
+| Focus | Evidence to collect |
+| --- | --- |
+| Spacecraft resources | Replay solar generation, electrical loads, battery, thermal and storage histories on one time base. Change a constraint and explain the first violated limit. |
+| Propagation and environment | Propagate a reference orbit with explicit frame and time data and environmental forces. Compare states, force terms and event times with independent references. |
+| Scheduling and replanning | Resolve competing spacecraft demand, shorten a grant and repair the plan while preserving commitments, service and resource balances. |
+| Estimation and maneuver design | Process timestamped observations, reject a bad measurement, design a constrained maneuver from an estimate and independently verify the propagated result. |
+| Disconnected autonomy | Run a bounded portable decision loop with the reviewed navigation and control interfaces, explicit estimates and a separate host plant. Exercise stale inputs, resource limits, faults and deterministic recovery in simulation. |
+
+The [research decisions](shared_rust_and_flight.md#expansion-after-review)
+still apply. Use supported reference cases for disconnected simulation.
+Keep recommendations advisory, plant truth isolated and unapproved moving
+tracking studies paused. Record the tested envelope and unresolved gaps.
+Keep distributed scheduling, recovery, persistence and approvals with OTP.
+
 ## Shared Rust and flight research
 
 The [integration review](shared_rust_gnc_integration_review.md) records scientific

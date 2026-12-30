@@ -13,6 +13,9 @@ consumer can use it. A path with both implementations may need both changes.
 Track the old Elixir call, the new Rust entry point, and the ground switch
 separately. Verify the actual ground call path before counting a migration.
 
+See the [component progress matrix](engineering_progress.md) for the current split between
+standalone libraries, ground callers and remaining calculations.
+
 ## Standalone acceptance
 
 From a fresh downstream Cargo project, pin the source revision and use only
