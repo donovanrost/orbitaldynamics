@@ -119,6 +119,7 @@ defmodule Orbital.Workspace.TestPlan do
     {@numerical, @j2, nil},
     {@numerical, @trajectory, nil},
     {@ephemeris, @trajectory, nil},
+    {"packages/orbital_astro/native/ephemeris", @ephemeris, nil},
     {"packages/orbital_astro/native/earth_orientation", @orientation, nil},
     {"packages/orbital_astro/native/j2_batch", @j2, nil},
     {@trajectory_nif, @orientation_wire, nil},

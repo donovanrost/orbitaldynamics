@@ -47,6 +47,7 @@ defmodule Orbital.Astro.Environment.EphemerisReferenceTest do
             e = Epoch.new!(t)
             {:ok, h} = Ephemeris.prepare(k, body(target), body(center), {e, e})
             {r, vel} = Ephemeris.state(h, t)
+            assert [{:ok, {^r, ^vel}}] = Ephemeris.Native.batch(h, [t])
             i = String.to_integer(coord) - 1
             val = if i < 3, do: elem(r, i) / @au, else: elem(vel, i - 3) * 86_400 / @au
             diff = abs(val - String.to_float(value))
@@ -89,7 +90,11 @@ defmodule Orbital.Astro.Environment.EphemerisReferenceTest do
         scale = if scale == "TDB", do: :tdb, else: :utc
         body = if body == "Sun", do: :sun, else: :moon
         axes = if axes == "GCRF", do: :icrf, else: :eci_j2000
-        {r, v} = Ephemeris.at(handles[{body, axes}], Epoch.new!(String.to_float(t), scale))
+        handle = handles[{body, axes}]
+        epoch = Epoch.new!(String.to_float(t), scale)
+        {r, v} = Ephemeris.at(handle, epoch)
+        tdb = Epoch.to_seconds(Epoch.convert!(epoch, :tdb))
+        assert [{:ok, {^r, ^v}}] = Ephemeris.Native.batch(handle, [tdb])
 
         [ref, vel] =
           values |> Enum.map(&float/1) |> Enum.chunk_every(3) |> Enum.map(&List.to_tuple/1)

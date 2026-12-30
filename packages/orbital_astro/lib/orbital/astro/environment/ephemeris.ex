@@ -154,7 +154,18 @@ defmodule Orbital.Astro.Environment.Ephemeris do
          do: query(p, Epoch.to_seconds(tdb), p.outputs)
   end
 
-  def batch(p, times),
+  @doc "Evaluate an ordered batch of TDB seconds, retaining each input's success or error."
+  def batch(%__MODULE__{outputs: output} = p, times)
+      when output in [:position, :state] and is_list(times) and length(times) >= 128 do
+    case __MODULE__.Native.batch(p, times) do
+      :scalar -> scalar_batch(p, times)
+      results -> results
+    end
+  end
+
+  def batch(p, times), do: scalar_batch(p, times)
+
+  defp scalar_batch(p, times),
     do:
       Enum.map(times, fn t ->
         case query(p, t, p.outputs) do

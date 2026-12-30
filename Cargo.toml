@@ -44,6 +44,7 @@ exclude = [
     "packages/orbital_events/native/access",
     "packages/orbital_astro/native/earth_orientation",
     "packages/orbital_astro/native/numerical",
+    "packages/orbital_astro/native/ephemeris",
     "packages/orbital_astro/native/gravity_field",
     "packages/orbital_astro/native/j2_batch",
     "packages/orbital_astro/native/msis",

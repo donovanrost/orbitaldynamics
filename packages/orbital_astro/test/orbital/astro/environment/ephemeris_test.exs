@@ -118,6 +118,7 @@ defmodule Orbital.Astro.Environment.EphemerisTest do
       for t <- [0, 1.999999, 2, 2.000001, 3, 4] do
         want = {{t * 1.0, 2.0, 3.0}, if(type == 2, do: {1.0, 0.0, 0.0}, else: {7.0, 8.0, 9.0})}
         assert Enum.all?([little, big, copy], &(Ephemeris.state(&1, t) === want))
+        assert [{:ok, ^want}] = Ephemeris.Native.batch(copy, [t])
       end
 
       [a, error, b] = Ephemeris.batch(little, [1, 5, 1])
@@ -138,6 +139,8 @@ defmodule Orbital.Astro.Environment.EphemerisTest do
 
     {:ok, p} = prepare(data, :sun, 42)
     assert for(t <- [0, 1, 2, 3, 4], do: elem(Ephemeris.position(p, t), 0)) == [0, 11, 22, 13, 4]
+    times = [0, 1, 2.0 - 2.0e-16, 2, 2.0 + 4.0e-16, 3, 4]
+    assert Ephemeris.Native.batch(p, times) == Enum.map(times, &{:ok, Ephemeris.state(p, &1)})
     assert {:error, {:unsupported_frame, 7}} = prepare(data, 10, 99)
 
     assert {:error, {:unsupported_segment_type, 21, 10, 42}} =

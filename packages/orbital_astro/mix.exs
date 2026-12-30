@@ -32,7 +32,8 @@ defmodule Mix.Tasks.Compile.AstroRust do
     [
       {"earth_orientation", "orbital_earth_orientation",
        Path.join([root, "cargo", "earth_orientation"])},
-      {"numerical", "orbital_numerical_nif", Path.join([root, "cargo", "numerical"])}
+      {"numerical", "orbital_numerical_nif", Path.join([root, "cargo", "numerical"])},
+      {"ephemeris", "orbital_ephemeris_nif", Path.join([root, "cargo", "ephemeris"])}
     ]
   end
 end
