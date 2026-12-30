@@ -119,21 +119,23 @@ fn tdb_minus_tt(s: f64) -> f64 {
         + 0.000002 * (21.3299 * t + 5.5431).sin()
         + 0.000010 * t * (628.3076 * t + 4.2490).sin()
 }
-impl Table<'_> {
-    /// Resolve TT seconds, ERA radians and EOP. A daily non-UTC query
-    /// does not require a leap lookup. Missing civil labels require scalar resolution.
-    pub fn resolve(
-        &self,
-        epoch: Instant,
-        scale: Scale,
-        fixed: Option<Eop>,
-        leaps: &Leaps<'_>,
-        predicted: Predicted,
-    ) -> Result<Resolved, OrientationError> {
+/// A split J2000 coordinate in a declared scale. UTC has 86400 labels per day.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Epoch {
+    pub label: Instant,
+    pub scale: Scale,
+}
+
+impl Epoch {
+    #[inline]
+    fn tai(self, leaps: &Leaps<'_>) -> Result<Instant, OrientationError> {
+        let Self {
+            label: epoch,
+            scale,
+        } = self;
         if !(0..UNIT).contains(&epoch.fs) || epoch.sec.unsigned_abs() > 1 << 52 {
             return Err(OrientationError::InvalidEpoch);
         }
-        let utc = scale == Scale::Utc;
         let tai = match scale {
             Scale::Utc => {
                 let d = offset(leaps, epoch.sec, true)?;
@@ -146,12 +148,89 @@ impl Table<'_> {
                 -184_000_000_000_000 - (tdb_minus_tt(epoch.project()) * UNIT as f64).round() as i64,
             ),
         };
-        let tt = tai.add(32, 184_000_000_000_000).project();
-        let (d, p) = if let Some(p) = fixed {
-            let d = if utc {
-                0
-            } else {
-                offset(leaps, tai.sec, false)?
+        Ok(tai)
+    }
+
+    /// Convert modern civil or continuous time. The inverse TDB correction
+    /// is evaluated once at the input, as in Foundation.TimeScale.
+    pub fn convert(self, target: Scale, leaps: &Leaps<'_>) -> Result<Self, OrientationError> {
+        let tai = self.tai(leaps)?;
+        if self.scale == target {
+            return Ok(self);
+        }
+        let label = match target {
+            Scale::Tai => tai,
+            Scale::Utc => tai.add(-offset(leaps, tai.sec, false)?, 0),
+            Scale::Tt => tai.tt(),
+            Scale::Tdb => {
+                let tt = tai.tt();
+                tt.add(0, (tdb_minus_tt(tt.project()) * UNIT as f64).round() as i64)
+            }
+        };
+        Ok(Self {
+            label,
+            scale: target,
+        })
+    }
+
+    /// Signed elapsed SI time since start, in exact femtoseconds on the TAI axis.
+    pub fn elapsed_fs(self, start: Self, leaps: &Leaps<'_>) -> Result<i128, OrientationError> {
+        let a = start.tai(leaps)?;
+        let b = self.tai(leaps)?;
+        Ok(i128::from(b.sec - a.sec) * i128::from(UNIT) + i128::from(b.fs - a.fs))
+    }
+}
+
+impl Instant {
+    fn tt(self) -> Self {
+        self.add(32, 184_000_000_000_000)
+    }
+}
+
+use super::{Fixed, Rates, StateTime};
+impl Table<'_> {
+    /// Resolve TT seconds, ERA radians and EOP. A daily non-UTC query
+    /// does not require a leap lookup. Missing civil labels require scalar resolution.
+    pub fn resolve(
+        &self,
+        epoch: Instant,
+        scale: Scale,
+        fixed: Option<Eop>,
+        leaps: &Leaps<'_>,
+        predicted: Predicted,
+    ) -> Result<Resolved, OrientationError> {
+        let t = self.resolve_time::<false>(
+            Epoch {
+                label: epoch,
+                scale,
+            },
+            fixed.map(|eop| Fixed::civil(eop, Rates::default())),
+            leaps,
+            predicted,
+        )?;
+        Ok(Resolved {
+            tt_s: t.tt.project(),
+            era_rad: t.era_rad,
+            eop: t.eop,
+        })
+    }
+
+    #[inline(always)]
+    pub(super) fn resolve_time<const STATE: bool>(
+        &self,
+        epoch: Epoch,
+        fixed: Option<Fixed>,
+        leaps: &Leaps<'_>,
+        predicted: Predicted,
+    ) -> Result<StateTime, OrientationError> {
+        let tai = epoch.tai(leaps)?;
+        let utc = epoch.scale == Scale::Utc;
+        let (d, p, rates) = if let Some(fixed) = fixed {
+            let p = fixed.eop;
+            let d = match fixed.tai_minus_utc_s {
+                Some(d) => d,
+                None if utc => tai.sec - epoch.label.sec,
+                None => offset(leaps, tai.sec, false)?,
             };
             if !p.finite() {
                 return Err(OrientationError::InvalidEop);
@@ -159,23 +238,25 @@ impl Table<'_> {
             if p.ut1_minus_utc_s.abs() >= 0.9 {
                 return Err(OrientationError::Ut1Range);
             }
-            (d, p)
+            (d, p, fixed.rates)
         } else {
-            self.daily(tai.sec, tai.fs, tai.project(), predicted)?
+            self.daily_sample::<STATE>(tai.sec, tai.fs, tai.project(), predicted)?
         };
         if d.unsigned_abs() > 86400 {
             return Err(OrientationError::InvalidOffset);
         }
-        let angle = if utc {
-            era(epoch.project(), p.ut1_minus_utc_s)
+        let ut1 = tai.add(-d, (p.ut1_minus_utc_s * UNIT as f64).round() as i64);
+        let era_rad = if utc {
+            era(epoch.label.project(), p.ut1_minus_utc_s)
         } else {
-            let ut1 = tai.add(-d, (p.ut1_minus_utc_s * UNIT as f64).round() as i64);
             era(ut1.project(), 0.)
         };
-        Ok(Resolved {
-            tt_s: tt,
-            era_rad: angle,
+        Ok(StateTime {
+            tt: tai.tt(),
+            ut1,
+            era_rad,
             eop: p,
+            rates,
         })
     }
 }

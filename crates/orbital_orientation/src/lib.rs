@@ -1,7 +1,9 @@
 //! Shared kinematic rotations and borrowed Earth orientation tables.
 mod time;
 use std::f64::consts::{PI, TAU};
-pub use time::{Instant, Leap, Leaps, Scale};
+mod state;
+pub use state::*;
+pub use time::{Epoch, Instant, Leap, Leaps, Scale};
 type Four = (f64, f64, f64, f64);
 // LLVM may contract sin and cos to a paired routine with different last
 // bits on Darwin. Use the same separate libm operations as the BEAM.
@@ -149,6 +151,7 @@ pub enum OrientationError {
     LeapCoverage,
     CivilDiscontinuity,
     MissingDays,
+    MissingRate(usize),
     DayCoverage,
     InvalidDay(usize),
     PredictedNode(usize),
@@ -239,19 +242,31 @@ impl<'a> Table<'a> {
     pub fn has_days(&self) -> bool {
         self.days.is_some()
     }
-    fn pole(&self, tt: f64) -> Result<V, OrientationError> {
+    #[inline(always)]
+    fn pole<const STATE: bool>(&self, tt: f64) -> Result<(V, V), OrientationError> {
         if tt < self.pole.grid.first_tt_s || tt > self.pole.last_tt_s {
             return Err(OrientationError::PoleCoverage);
         }
-        Self::interpolate(&self.pole.grid, tt)
+        Self::sample::<STATE>(&self.pole.grid, tt)
     }
     #[inline(always)]
-    fn interpolate(rows: &Grid<'_>, tt: f64) -> Result<V, OrientationError> {
-        let (k, w, _) = Self::stencil(rows, tt)?;
+    fn sample<const STATE: bool>(rows: &Grid<'_>, tt: f64) -> Result<(V, V), OrientationError> {
+        let (k, w, f) = Self::stencil(rows, tt)?;
         let knots = rows.knots(k).ok_or(OrientationError::MissingStencil)?;
-        Ok(std::array::from_fn(|j| {
-            knots.clone().zip(w).fold(0., |sum, (r, v)| sum + v * r[j])
-        }))
+        let weighted = |weights: [f64; 6]| {
+            std::array::from_fn(|j| {
+                knots
+                    .clone()
+                    .zip(weights)
+                    .fold(0., |sum, (r, v)| sum + v * r[j])
+            })
+        };
+        let rate = if STATE {
+            weighted(state::derivatives(f, rows.step_s))
+        } else {
+            [0.; 3]
+        };
+        Ok((weighted(w), rate))
     }
     #[inline(always)]
     fn stencil(rows: &Grid<'_>, tt: f64) -> Result<(usize, [f64; 6], f64), OrientationError> {
@@ -283,6 +298,17 @@ impl<'a> Table<'a> {
         time: f64,
         predicted: Predicted,
     ) -> Result<(i64, Eop), OrientationError> {
+        let (d, p, _) = self.daily_sample::<false>(sec, fs, time, predicted)?;
+        Ok((d, p))
+    }
+    #[inline]
+    fn daily_sample<const STATE: bool>(
+        &self,
+        sec: i64,
+        fs: i64,
+        time: f64,
+        predicted: Predicted,
+    ) -> Result<(i64, Eop, Rates), OrientationError> {
         let days = self.days.as_ref().ok_or(OrientationError::MissingDays)?;
         if !time.is_finite() {
             return Err(OrientationError::InvalidEpoch);
@@ -301,14 +327,42 @@ impl<'a> Table<'a> {
             });
         }
         let tt = time + 32.184;
+        let mut slopes = [0.; 5];
         let [ut, xp, yp, dx, dy] = if node {
+            // Keep the published value even if only the preceding interval
+            // can supply the derivative at this node.
+            if STATE {
+                let (left, row) = if i + 1 < days.count()
+                    && (predicted == Predicted::Accept || a[7] as u8 & 4 == 0)
+                {
+                    (i, a)
+                } else {
+                    let left = i.checked_sub(1).ok_or(OrientationError::MissingRate(i))?;
+                    let row = days.row(left)?;
+                    if predicted == Predicted::Reject && row[7] as u8 & 4 != 0 {
+                        return Err(OrientationError::MissingRate(i));
+                    }
+                    (left, row)
+                };
+                Self::interval::<STATE>(days, left, row, time, &mut slopes)?;
+            }
             [a[2], a[3], a[4], a[5], a[6]]
         } else {
-            Self::interval(days, i, a, time)?
+            Self::interval::<STATE>(days, i, a, time, &mut slopes)?
         };
-        let [cx, cy, cu] = match &self.corrections {
-            Some(grid) => Self::interpolate(grid, tt)?,
-            None => [0.; 3],
+        let ([cx, cy, cu], [rx, ry, ru]) = match &self.corrections {
+            Some(grid) => Self::sample::<STATE>(grid, tt)?,
+            None => ([0.; 3], [0.; 3]),
+        };
+        let [du, vx, vy, ox, oy] = slopes;
+        let rates = Rates {
+            ut1_rate: du + ru,
+            pole_rad_s: [
+                (vx + rx) * AS2R,
+                (vy + ry) * AS2R,
+                ox * (AS2R / 1000.),
+                oy * (AS2R / 1000.),
+            ],
         };
         let xp = xp + cx;
         let yp = yp + cy;
@@ -327,14 +381,15 @@ impl<'a> Table<'a> {
         if !eop.finite() {
             return Err(OrientationError::NumericalRange);
         }
-        Ok((a[1] as i64, eop))
+        Ok((a[1] as i64, eop, rates))
     }
     #[inline(always)]
-    fn interval(
+    fn interval<const STATE: bool>(
         days: &Days<'_>,
         i: usize,
         a: [f64; 10],
         time: f64,
+        slopes: &mut [f64; 5],
     ) -> Result<[f64; 5], OrientationError> {
         let b = days.row(i + 1)?;
         let x = time - tai(&a);
@@ -354,6 +409,11 @@ impl<'a> Table<'a> {
             Some((
                 prev,
                 next,
+                if STATE {
+                    state::cubic_derivatives(x, u, v, z)
+                } else {
+                    [0.; 3]
+                },
                 [
                     x * (x - v) * (x - z) / (u * (u - v) * (u - z)),
                     (x - u) * (x - v) * (x - z) / (-u * v * z),
@@ -367,10 +427,21 @@ impl<'a> Table<'a> {
         Ok(std::array::from_fn(|j| {
             let k = j + 2;
             match weights {
-                Some((prev, next, w)) if a[[7, 8, 8, 9, 9][j]] as u8 & 1 == 1 => {
+                Some((prev, next, dw, w)) if a[[7, 8, 8, 9, 9][j]] as u8 & 1 == 1 => {
+                    if STATE {
+                        slopes[j] = dw[0] * (prev[k] - a[k])
+                            + dw[1] * (b[k] - a[k])
+                            + dw[2] * (next[k] - a[k]);
+                    }
                     w[0] * prev[k] + w[1] * a[k] + w[2] * b[k] + w[3] * next[k]
                 }
-                _ => a[k] + f * (b[k] - a[k]),
+                _ => {
+                    let diff = b[k] - a[k];
+                    if STATE {
+                        slopes[j] = diff / v;
+                    }
+                    a[k] + f * diff
+                }
             }
         }))
     }
@@ -394,6 +465,16 @@ impl<'a> Table<'a> {
         resolved: Resolved,
         axes: Axes,
     ) -> Result<(Rotation, Rotation), OrientationError> {
+        let (q, w, _) = self.components::<false>(resolved, axes, Rates::default())?;
+        Ok((q, w))
+    }
+    #[inline(always)]
+    fn components<const STATE: bool>(
+        &self,
+        resolved: Resolved,
+        axes: Axes,
+        rates: Rates,
+    ) -> Result<(Rotation, Rotation, V), OrientationError> {
         let Resolved {
             tt_s: tt,
             era_rad: angle,
@@ -406,16 +487,24 @@ impl<'a> Table<'a> {
             dy_rad: dy,
             ..
         } = eop;
-        let [x, y, s] = self.pole(tt)?;
+        let ([x, y, s], velocity) = self.pole::<STATE>(tt)?;
         let (x, y) = (x + dx, y + dy);
         if x * x + y * y >= 1. {
             return Err(OrientationError::InvalidPole);
         }
-        let (q, w, _) = compose(
+        let (q, w, omega) = compose(
             (x, y, s),
             angle,
             (xp, yp, -47e-6 * AS2R * (tt / 3155760000.)),
-            None,
+            STATE.then(|| {
+                let [xp, yp, dx, dy] = rates.pole_rad_s;
+                (
+                    velocity.into(),
+                    (xp, yp, dx, dy),
+                    7.292115146706979e-5 * (1. + rates.ut1_rate),
+                    -47e-6 * AS2R * (1. / 3155760000.),
+                )
+            }),
         );
         let rows = |m: Matrix| [m.0.into(), m.1.into(), m.2.into()];
         // The forward tree applies bias before polar motion. In the
@@ -426,7 +515,7 @@ impl<'a> Table<'a> {
         } else {
             q
         };
-        Ok((q, w))
+        Ok((q, w, omega.unwrap_or_default().into()))
     }
     #[inline]
     pub fn matrix(
@@ -522,10 +611,16 @@ mod tests {
             Some(Days::new(Records::new(&days)).unwrap()),
         )
         .unwrap();
-        assert_eq!(table.pole(0.), Ok([2., 0., 0.]));
-        assert_eq!(table.pole(50.), Ok([1.59765625, 0., 0.]));
+        assert_eq!(table.pole::<false>(0.).map(|p| p.0), Ok([2., 0., 0.]));
+        assert_eq!(
+            table.pole::<false>(50.).map(|p| p.0),
+            Ok([1.59765625, 0., 0.])
+        );
         let (_, p) = table.daily(0, 0, 0., Predicted::Accept).unwrap();
-        assert_eq!(p.x_pole_rad, table.pole(32.184).unwrap()[0] * super::AS2R);
+        assert_eq!(
+            p.x_pole_rad,
+            table.pole::<false>(32.184).unwrap().0[0] * super::AS2R
+        );
         assert!(table.daily(-1, 0, -1., Predicted::Accept).is_err());
         assert!(table.daily(0, 1, 1e-15, Predicted::Accept).is_err());
         for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
