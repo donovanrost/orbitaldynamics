@@ -18,6 +18,7 @@ pub use timeline::{
 };
 pub mod contacts;
 pub mod ephemeris;
+pub mod force_shadow;
 pub mod reference_arc;
 pub struct Geometry {
     pub ray: V,
