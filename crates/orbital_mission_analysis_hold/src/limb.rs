@@ -14,6 +14,7 @@ fn norm(a: V) -> f64 {
     dot(a, a).sqrt()
 }
 
+#[inline(always)]
 fn angle(a: V, b: V) -> f64 {
     let cross = [
         a[1] * b[2] - a[2] * b[1],
@@ -87,6 +88,7 @@ impl Hold {
     ) -> Result<Outcome, Error> {
         self.scan(anchors, None, false, emit)
     }
+    #[inline(always)]
     fn scan(
         &self,
         anchors: impl ExactSizeIterator<Item = OrbitSample>,
