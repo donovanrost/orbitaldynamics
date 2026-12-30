@@ -713,8 +713,10 @@ defmodule Orbital.Studies.ResultArtifact do
 
   defp add_execution_report(artifact, %ResultSet{} = result_set, run, fallback_node) do
     run_metadata = Map.get(run || %{}, "metadata", %{})
-    completed_scenario_count = length(result_set.trajectory_results)
-    failed_scenario_count = length(result_set.errors)
+    {completed, failures} = ExecutionReport.scenario_outcomes(result_set)
+    failed = failed_scenarios(failures, fallback_node)
+    completed_scenario_count = length(completed)
+    failed_scenario_count = length(failed)
     model_limits = ExecutionReport.execution_report_model_limits(run_metadata)
     assumptions = execution_report_assumptions(run_metadata)
 
@@ -739,9 +741,8 @@ defmodule Orbital.Studies.ResultArtifact do
       task_supervisor_nodes: Map.get(run_metadata, "task_supervisor_nodes"),
       phase_timings_ms: Map.get(run_metadata, "phase_timings_ms", %{}),
       execution_plan: Map.get(run_metadata, "execution_plan", %{}),
-      node_distribution:
-        node_distribution(result_set.trajectory_results, result_set.errors, fallback_node),
-      failed_scenarios: failed_scenarios(result_set.errors, fallback_node),
+      node_distribution: node_distribution(completed, failed, fallback_node),
+      failed_scenarios: failed,
       assumptions: assumptions
     })
   end
@@ -870,10 +871,8 @@ defmodule Orbital.Studies.ResultArtifact do
   defp execution_status(_run, _completed_scenario_count, _failed_scenario_count),
     do: "completed_with_errors"
 
-  defp node_distribution(trajectory_results, errors, fallback_node) do
-    (trajectory_results ++ errors)
-    |> Enum.map(&result_node(&1, fallback_node))
-    |> Enum.frequencies()
+  defp node_distribution(completed, failed, fallback_node) do
+    Enum.frequencies_by(failed ++ completed, &result_node(&1, fallback_node))
   end
 
   defp result_node(result, fallback_node) do
@@ -889,8 +888,8 @@ defmodule Orbital.Studies.ResultArtifact do
 
   defp encode_node(_value), do: nil
 
-  defp failed_scenarios(errors, fallback_node) do
-    Enum.map(errors, fn error ->
+  defp failed_scenarios(failures, fallback_node) do
+    Enum.map(failures, fn {error, placement} ->
       encoded_error = encode_value(error)
 
       %{
@@ -898,7 +897,7 @@ defmodule Orbital.Studies.ResultArtifact do
         scenario_index: Map.get(encoded_error, "scenario_index"),
         stage: Map.get(encoded_error, "stage"),
         error: Map.get(encoded_error, "error"),
-        node: result_node(error, fallback_node),
+        node: result_node(placement, fallback_node),
         resumability: "manual_rerun_only",
         retry_recommendation: "rerun_failed_scenario_from_source_manifest"
       }

@@ -17,6 +17,31 @@ defmodule Orbital.Campaign.StudyResultArtifactTest do
   alias Orbital.Astro.Scenario.Fixture
   alias Orbital.Optimization.Search.MonteCarlo
 
+  test "mixed execution reports validate with and without trajectory output" do
+    [first, second] = Fixture.circular_leo(count: 2, duration_s: 120.0, output_step_s: 60.0)
+    scenarios = [first, %{second | initial_state: zero_radius_state()}]
+
+    for outputs <- [[:access_windows], [:trajectories, :access_windows]] do
+      study = Study.new!(:mixed, scenarios, outputs: outputs)
+
+      assert {:ok, result} =
+               Orbital.Studies.Runner.run(study,
+                 ground_stations: [SurfaceSite.new!(:equator, 0.0, 80.0)]
+               )
+
+      artifact = result |> StudyResultArtifact.build() |> json_round_trip()
+      report = artifact["execution_report"]
+      assert report["completed_scenario_count"] == 1
+      assert report["failed_scenario_count"] == 1
+
+      assert {:ok, %{"schema_contract" => "execution_report.v1"}} =
+               Orbital.Artifact.Catalog.validate(report)
+
+      assert {:ok, %{"schema_contract" => "result_artifact.v2"}} =
+               Orbital.Artifact.Catalog.validate(artifact)
+    end
+  end
+
   test "builds compact JSON-safe result set artifact" do
     result_set = result_set()
     generated_at = DateTime.from_unix!(1_700_000_000)

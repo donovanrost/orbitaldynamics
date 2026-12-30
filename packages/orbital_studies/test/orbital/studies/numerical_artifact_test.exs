@@ -42,6 +42,177 @@ defmodule Orbital.Studies.NumericalArtifactTest do
     %{study: study, opts: opts, state: state}
   end
 
+  defmodule FailSecond do
+    def id, do: "fail_second"
+    def capabilities, do: %{}
+    def propagate(%{id: :second}, _opts), do: {:error, :fixture_failure}
+    def propagate(scenario, opts), do: NumericalPropagator.propagate(scenario, opts)
+  end
+
+  @tag :tmp_dir
+  test "mixed results retry only the failed source index regardless of output", ctx do
+    polar = [
+      ground_stations: [SurfaceSite.new!(:north, 90, 0)],
+      targets: [SurfaceSite.new!(:south, -90, 0)]
+    ]
+
+    for outputs <- [@events, [:trajectories | @events]], opts <- [ctx.opts, polar] do
+      study = mixed_study(ctx.study, outputs)
+      assert {:ok, result} = Runner.run(study, opts)
+      assert length(result.event_results) == if(opts == polar, do: 2, else: 3)
+
+      assert Enum.sum(Enum.map(result.event_results, &length(&1.events))) ==
+               if(opts == polar, do: 0, else: 3)
+
+      assert length(result.trajectory_results) == if(:trajectories in outputs, do: 1, else: 0)
+
+      artifact = ResultArtifact.build(result)
+      path = ResultArtifact.write_json!(artifact, Path.join(ctx.tmp_dir, "mixed.json"))
+      assert {:ok, saved} = ResultArtifact.resume_check(path)
+      assert saved === ResultArtifact.encode_value(artifact)
+      report = saved["execution_report"]
+
+      assert %{
+               "status" => "completed_with_errors",
+               "completed_scenario_count" => 1,
+               "failed_scenario_count" => 1,
+               "failed_scenarios" => [%{"scenario_index" => 1, "scenario_id" => "second"}]
+             } = report
+
+      assert report["node_distribution"] == %{Atom.to_string(node()) => 2}
+      assert {:ok, %{scenario_indexes: [1]}} = Runner.failed_scenario_retry_plan(study, report)
+      assert {:ok, retry} = Runner.retry_failed(study, report, opts)
+      assert [%{scenario_index: 1, error: :fixture_failure}] = retry.errors
+
+      assert %{
+               status: "failed",
+               scenario_count: 1,
+               completed_scenario_count: 0,
+               failed_scenario_count: 1
+             } = ResultArtifact.build(retry).execution_report
+    end
+  end
+
+  test "one target event counts as one completion in either output mode", ctx do
+    for outputs <- [[:target_visibility], [:trajectories, :target_visibility]] do
+      assert {:ok, result} =
+               Runner.run(%{ctx.study | outputs: outputs}, targets: ctx.opts[:targets])
+
+      assert [%{events: [_]}] = result.event_results
+
+      assert %{completed_scenario_count: 1, failed_scenario_count: 0} =
+               ResultArtifact.build(result).execution_report
+    end
+  end
+
+  test "a propagated scenario with multiple event failures fails once", ctx do
+    burn =
+      Orbital.Foundation.Maneuver.ImpulsiveBurn.new!(
+        :trim,
+        Epoch.add(ctx.state.epoch, 1111.125),
+        {0.0, 0.001, 0.0},
+        ctx.state.frame
+      )
+
+    for outputs <- [@events, [:trajectories | @events]] do
+      study = mixed_study(ctx.study, outputs)
+      [first, second] = study.scenarios
+      study = %{study | scenarios: [%{first | maneuvers: [burn]}, second]}
+      assert {:ok, result} = Runner.run(study, ctx.opts)
+      artifact = ResultArtifact.build(result)
+      assert Enum.map(artifact.errors, & &1["scenario_index"]) == [1, 0, 0, 0]
+      assert artifact.errors === ResultArtifact.encode_value(result.errors)
+      assert artifact.run["metadata"]["failure_count"] == 4
+      report = artifact.execution_report
+      assert report.status == "failed"
+      assert report.completed_scenario_count == 0
+      assert report.failed_scenario_count == 2
+      assert report.node_distribution == %{Atom.to_string(node()) => 2}
+
+      assert [
+               %{scenario_index: 1, stage: "propagation"},
+               %{scenario_index: 0, stage: "access_windows", error: "discontinuous_state_source"}
+             ] =
+               report.failed_scenarios
+
+      assert {:ok, %{scenario_indexes: [0, 1]}} = Runner.failed_scenario_retry_plan(study, report)
+      assert {:ok, retry} = Runner.retry_failed(study, report, ctx.opts)
+      assert retry.errors == result.errors
+    end
+  end
+
+  test "event rows and run metadata alone cannot establish completion", ctx do
+    study = mixed_study(ctx.study, @events)
+    assert {:ok, result} = Runner.run(study, ctx.opts)
+    partial = Orbital.Studies.ResultSet.new!(Map.delete(result, :omitted_trajectories))
+    report = ResultArtifact.build(partial).execution_report
+    assert report.event_result_count == 3
+
+    assert {:error, {:retry_scenario_count_accounting_mismatch, 2, 0, 1}} =
+             Runner.failed_scenario_retry_plan(study, report)
+  end
+
+  test "unindexed errors match a unique propagation without inventing a retry index", ctx do
+    assert {:ok, result} = Runner.run(%{ctx.study | outputs: @events}, ctx.opts)
+    [row] = result.omitted_trajectories
+    error = %{scenario_id: "arc", stage: :access_windows, error: :missing}
+    result = %{result | errors: [error, error], omitted_trajectories: [%{row | node: :worker}]}
+    report = ResultArtifact.build(result).execution_report
+    assert report.completed_scenario_count == 0
+    assert report.node_distribution == %{"worker" => 1}
+    assert [failure] = report.failed_scenarios
+    assert failure.node == "worker"
+    refute Map.has_key?(failure, :scenario_index)
+
+    other = %{row | scenario_index: 1, scenario_id: "arc"}
+    ambiguous = %{result | omitted_trajectories: [row, other]}
+    report = ResultArtifact.build(ambiguous).execution_report
+    assert report.completed_scenario_count == 2
+    assert report.failed_scenario_count == 1
+  end
+
+  @tag :tmp_dir
+  test "resumed events-only runs count reused propagation on the local role", ctx do
+    study = %{
+      ctx.study
+      | outputs: [:access_windows],
+        propagator: Orbital.Astro.Propagators.TwoBody,
+        propagator_opts: [max_step_s: 10.0]
+    }
+
+    path = Path.join(ctx.tmp_dir, "checkpoint.json")
+
+    for mode <- [:create, :resume] do
+      assert {:ok, result} =
+               Runner.run(study,
+                 checkpoint: %{path: path, mode: mode},
+                 ground_stations: ctx.opts[:ground_stations],
+                 manifest: %{sha256: String.duplicate("a", 64)},
+                 batch_propagation: false
+               )
+
+      report = ResultArtifact.build(result).execution_report
+      assert report.completed_scenario_count == 1
+      assert report.failed_scenario_count == 0
+
+      if mode == :resume do
+        assert result.metadata.run["metadata"]["checkpoint"]["reused_scenario_count"] == 1
+        assert report.node_distribution == %{"local" => 1}
+      end
+    end
+  end
+
+  defp mixed_study(study, outputs) do
+    [first] = study.scenarios
+
+    %{
+      study
+      | outputs: outputs,
+        scenarios: [first, %{first | id: :second}],
+        propagator: FailSecond
+    }
+  end
+
   @tag :tmp_dir
   test "compact summaries preserve dense queries and event evidence", ctx do
     assert {:ok, result} = Runner.run(ctx.study, ctx.opts)
@@ -49,6 +220,14 @@ defmodule Orbital.Studies.NumericalArtifactTest do
     assert result.errors == []
     assert result.event_results === events.event_results
     assert events.trajectory_results == []
+
+    for run <- [result, events] do
+      report = ResultArtifact.build(run).execution_report
+      assert report.status == "completed"
+      assert report.completed_scenario_count == 1
+      assert report.failed_scenario_count == 0
+      assert report.node_distribution == %{Atom.to_string(node()) => 1}
+    end
 
     artifact = ResultArtifact.build(result)
     events_only = ResultArtifact.build(events)

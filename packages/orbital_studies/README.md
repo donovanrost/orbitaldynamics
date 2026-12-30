@@ -100,6 +100,20 @@ The CLI prints the working paths separately. Local checkpoint entries record
 the execution role `local`. Distributed execution diagnostics in result artifacts
 include worker and supervisor node names, which may contain host names.
 
+## Scenario accounting and retry
+
+The execution report counts each propagated scenario once even when the study
+omits trajectories or finds no events. A propagation or event error marks the
+scenario failed, including when other products succeeded. All errors remain in
+the artifact. `failed_scenarios` keeps the first error per scenario in evidence
+order and retry selects those indexes in source manifest order.
+
+Placement follows the propagation result. Reused checkpoints report `local`,
+and task exits and timeouts report the coordinator when no worker result arrived.
+Run metadata still counts individual products and error rows. Earlier reports
+could omit completions or count several failures for one scenario. Rerun the
+source study if inconsistent totals prevent retry.
+
 ## Reference-data quality
 
 A study evaluates reference inputs before propagation and checkpoint reuse. The

@@ -217,10 +217,13 @@ defmodule Orbital.Studies.Runner do
             assumptions
           end
 
+        {included, omitted} = trajectory_outputs(study.outputs, trajectory_results)
+
         {:ok,
          ResultSet.new!(%{
            study_id: study.id,
-           trajectory_results: maybe_include_trajectories(study.outputs, trajectory_results),
+           trajectory_results: included,
+           omitted_trajectories: omitted,
            event_results: event_results,
            errors: errors,
            assumptions: assumptions,
@@ -1637,8 +1640,12 @@ defmodule Orbital.Studies.Runner do
     |> then(fn {ok, errors} -> {Enum.reverse(ok), Enum.reverse(errors)} end)
   end
 
-  defp maybe_include_trajectories(outputs, trajectory_results) do
-    if :trajectories in outputs, do: trajectory_results, else: []
+  defp trajectory_outputs(outputs, trajectory_results) do
+    if :trajectories in outputs do
+      {trajectory_results, []}
+    else
+      {[], Enum.map(trajectory_results, &Map.take(&1, [:scenario_index, :scenario_id, :node]))}
+    end
   end
 
   defp assumptions(

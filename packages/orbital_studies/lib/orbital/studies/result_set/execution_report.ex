@@ -1,11 +1,65 @@
 defmodule Orbital.Studies.ResultSet.ExecutionReport do
   @moduledoc """
-  Model limits and resumability classification for study execution reports.
+  Scenario accounting, model limits and resumability classification for study execution reports.
 
   An execution report summarizes one study run: a fresh run, a failed-scenario
   retry batch, or a local checkpoint resume. Each kind declares its own model
   limits.
   """
+
+  @doc """
+  Returns completed propagation rows and each first error paired with its placement row.
+
+  A propagated scenario can still fail during event detection. Preserve error
+  order for retry validation and count only scenarios with positive evidence.
+  """
+  def scenario_outcomes(result_set) do
+    propagated = result_set.omitted_trajectories ++ result_set.trajectory_results
+    errors = result_set.errors
+    identity = scenario_identity(propagated, errors)
+    placements = Map.new(propagated, &{identity.(&1), &1})
+
+    {failed, completed} =
+      errors
+      |> Enum.uniq_by(identity)
+      |> Enum.map_reduce(placements, fn error, remaining ->
+        {placement, remaining} = Map.pop(remaining, identity.(error), error)
+        {{error, placement}, remaining}
+      end)
+
+    {Map.values(completed), failed}
+  end
+
+  # Runner always supplies indexes. For manual sets, join an unindexed row
+  # to an indexed one only when the id identifies a single source index.
+  defp scenario_identity(propagated, errors) do
+    if Enum.all?(propagated, &indexed?/1) and Enum.all?(errors, &indexed?/1) do
+      &identity/1
+    else
+      indexes =
+        (propagated ++ errors)
+        |> Enum.filter(&indexed?/1)
+        |> Enum.group_by(&scenario_id/1, &scenario_index/1)
+        |> Map.new(fn {id, values} ->
+          case Enum.uniq(values) do
+            [index] -> {id, index}
+            _ -> {id, nil}
+          end
+        end)
+
+      fn row ->
+        {index, id} = identity(row)
+        {index || Map.get(indexes, id), id}
+      end
+    end
+  end
+
+  defp indexed?(row), do: is_integer(scenario_index(row))
+  defp identity(row), do: {scenario_index(row), scenario_id(row)}
+  defp scenario_index(row), do: Map.get(row, :scenario_index, row["scenario_index"])
+
+  defp scenario_id(row),
+    do: Orbital.Artifact.Identifier.encode(Map.get(row, :scenario_id, row["scenario_id"]))
 
   @doc """
   Returns the declared model limits for execution summary reports.
