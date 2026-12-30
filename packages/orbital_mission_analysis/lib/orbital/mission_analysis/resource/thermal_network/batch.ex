@@ -8,8 +8,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Batch do
     cost = if s[:battery], do: 2, else: 1
 
     with false <-
-           s.analytic or is_map_key(s, :surfaces) or is_map_key(s, :drives) or
-             is_integer(s.battery_node),
+           s.analytic or is_map_key(s, :surfaces) or is_map_key(s, :drives),
          false <- match?(%{battery: %{session: %{generation_session: %{electrical: _}}}}, s),
          true <- is_nil(s.battery_id) or is_map(s[:battery]),
          true <- remaining >= cost * (length(times) - 1),
@@ -55,7 +54,23 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork.Batch do
 
       rows =
         Budget.time_stage("thermal_batch_kernel", fn ->
-          Native.batch(params, temps, flags, prior, times)
+          paired =
+            if s[:battery] do
+              Orbital.MissionAnalysis.Resource.Battery.Batch.paired(
+                s.battery.session,
+                state,
+                segment,
+                times,
+                s.battery_node,
+                {params, temps, flags, prior, times}
+              )
+            end
+
+          cond do
+            is_list(paired) -> paired
+            is_integer(s.battery_node) -> []
+            true -> Native.batch(params, temps, flags, prior, times)
+          end
         end)
 
       {rows, bounds}

@@ -20,7 +20,7 @@ defmodule Orbital.MissionAnalysis.ResourceReplayCase do
     net =
       ThermalFixture.config(
         [
-          Map.put(ThermalFixture.node("wing", temp), "operating", [200, 340]),
+          Map.put(ThermalFixture.node("wing", temp), "operating", [200, opts[:hot] || 340]),
           ThermalFixture.node("bus", 280.0)
         ],
         []
@@ -36,7 +36,10 @@ defmodule Orbital.MissionAnalysis.ResourceReplayCase do
       else
         BatteryReplayCase.config(:circuit)
         |> put_in(["cell", "entropy_v_k"], [0.001, 0.001])
-        |> Map.put("max_depth_of_discharge", if(kind == :reserve, do: 0.3, else: 0.5))
+        |> Map.put(
+          "max_depth_of_discharge",
+          if(kind == :reserve, do: 0.3, else: 1.0 - (opts[:reserve] || 0.5))
+        )
       end
 
     config = if linked, do: Map.delete(config, "temperature_k"), else: config
@@ -70,7 +73,7 @@ defmodule Orbital.MissionAnalysis.ResourceReplayCase do
         "network_operating" => ["wing"],
         "data_rate_bit_s" => 3,
         "downlink_rate_cap_bit_s" => 2,
-        "delivery_rate_bit_s" => 0
+        "delivery_rate_bit_s" => opts[:required] || 0
       })
 
     recorder =
@@ -81,9 +84,11 @@ defmodule Orbital.MissionAnalysis.ResourceReplayCase do
       TimelineCase.inputs([segment], compact, 10.0, recorder)
 
     sample = fn _, t ->
+      x = if t < (opts[:eclipse] || stop), do: 2, else: -2
+
       if opts[:fail] && t > opts[:fail],
         do: {:error, :missing_state},
-        else: {:ok, SolarCases.input({2, 0, 0}, {1, 0, 0, 0}, t).spacecraft_state}
+        else: {:ok, SolarCases.input({x, 0, 0}, {1, 0, 0, 0}, t).spacecraft_state}
     end
 
     models = [thermal, power, memory]
@@ -108,4 +113,75 @@ defmodule Orbital.MissionAnalysis.ResourceReplayCase do
   catch
     {:resource_evaluation_failed, reason, ctx} -> {:error, reason, ctx.resource.evaluations}
   end
+
+  @source Path.expand("../../../../examples/resource_replay_consumer/src", __DIR__)
+  def cases do
+    for line <- File.stream!(Path.join(@source, "cases.txt")),
+        not String.starts_with?(line, "#") do
+      [name, eclipse, hot, required, reserve, issue] = String.split(line)
+
+      number = fn s ->
+        {x, ""} = Float.parse(s)
+        x
+      end
+
+      {name,
+       [
+         eclipse: number.(eclipse),
+         hot: number.(hot),
+         required: number.(required),
+         reserve: number.(reserve),
+         issue: issue
+       ]}
+    end
+  end
+
+  def reference(name) do
+    light = if name == "eclipse", do: "eclipse", else: "nominal"
+
+    for line <- File.stream!(Path.join(@source, "reference.txt")),
+        String.starts_with?(line, light) do
+      [_, start, g, soc, v, j, k, latch] = String.split(line)
+      {Enum.map([start, g, soc, v, j, k], &String.to_float/1), latch == "true"}
+    end
+  end
+
+  def worker(kind, opts) do
+    alias Orbital.MissionAnalysis.{Budget, ReportData}
+    args = inputs(kind, false, opts)
+    table = :ets.new(:charges, [:set, :public])
+    {:ok, bank} = Budget.Leases.start_link(table, 10_000, %{"resource" => 10_000})
+
+    try do
+      {{report, count}, stats} =
+        Budget.with_worker_counters({:leases, bank}, fn ->
+          Budget.with_stage_times(fn -> run(args) end)
+        end)
+
+      ^count = :ets.lookup_element(table, "resource", 2)
+      digest = Orbital.Artifact.Encoding.content_digest(ReportData.encode(report))
+
+      result =
+        {report, digest, count,
+         Map.take(stats, ~w(electrothermal_rows recorder_native_prepared thermal_scalar))}
+
+      if opts[:hold] do
+        Process.register(self(), :paired_result_ready)
+
+        receive do
+          :publish -> result
+        after
+          15_000 -> raise "publication timed out"
+        end
+      else
+        result
+      end
+    after
+      GenServer.stop(bank)
+      :ets.delete(table)
+    end
+  end
+
+  def ready?, do: is_pid(Process.whereis(:paired_result_ready))
+  def publish, do: send(:paired_result_ready, :publish)
 end

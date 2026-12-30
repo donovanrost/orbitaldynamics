@@ -130,6 +130,8 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_mission_analysis/native/solar", @solar, nil},
     {@platform, @thermal, nil},
     {"packages/orbital_mission_analysis/native/resource", @thermal, nil},
+    {"packages/orbital_mission_analysis/native/resource", @power_loop, nil},
+    {"packages/orbital_mission_analysis/native/resource", @electrothermal, nil},
     {@platform, @trajectory, nil},
     {@illumination, @trajectory, nil},
     {@platform, @trajectory_nif, nil},

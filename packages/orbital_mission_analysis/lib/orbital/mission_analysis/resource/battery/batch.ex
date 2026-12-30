@@ -67,26 +67,64 @@ defmodule Orbital.MissionAnalysis.Resource.Battery.Batch do
 
   defp forcing(_, _, _), do: nil
 
-  defp kernel(%{storage: :energy, configuration: c} = s, state, rows) do
-    Native.energy(
-      {c["capacity_wh"], c["reserve_wh"], c["charge_efficiency"], c["discharge_efficiency"],
-       s.charge_limit, s.discharge_limit},
-      {state["energy_wh"], state["unserved_wh"], state["curtailed_wh"]},
-      rows
-    )
+  defp kernel(%{storage: :energy} = s, state, rows) do
+    {config, initial} = store(s, state)
+    Native.energy(config, initial, rows)
   end
 
   defp kernel(%{circuit: cell}, state, rows) do
+    {tables, ratings, controls, initial} = pack(cell, state)
+    Native.circuit(tables, ratings, controls, initial, rows)
+  end
+
+  # Only the built-in declared provider is safe to consult before admission.
+  # Returning nil preserves the thermal-only path for a heater with callbacks.
+  def paired(
+        %Battery.Session{generation_module: Declared, known_parameters: true} = s,
+        state,
+        segment,
+        times,
+        node,
+        input
+      )
+      when s.storage == :energy or s.circuit.direct == false do
+    intervals = for [a, b] <- Enum.chunk_every(times, 2, 1, :discard), do: {segment, a, b}
+
+    with drives when is_list(drives) <- forcing(intervals, s, []) do
+      rows =
+        if s.storage == :energy do
+          {config, initial} = store(s, state)
+          Native.paired_energy(input, drives, config, initial)
+        else
+          Native.paired_circuit(input, drives, pack(s.circuit, state), node)
+        end
+
+      Enum.zip_with(rows, drives, fn {thermal, electric}, drive -> {thermal, drive, electric} end)
+    end
+  end
+
+  def paired(_, _, _, _, _, _), do: nil
+
+  defp store(s, state) do
+    c = s.configuration
+
+    {
+      {c["capacity_wh"], c["reserve_wh"], c["charge_efficiency"], c["discharge_efficiency"],
+       s.charge_limit, s.discharge_limit},
+      {state["energy_wh"], state["unserved_wh"], state["curtailed_wh"]}
+    }
+  end
+
+  defp pack(cell, state) do
     c = Circuit.native(cell)
 
-    Native.circuit(
+    {
       {c.z, c.t, c.u, c.entropy, c.r1, c.charge, c.discharge},
       {{c.reference, c.rc, c.q, c.ns, c.np}, {c.min_v, c.max_v, c.charge_a, c.discharge_a}},
       {c.cw, c.dw, c.ec, c.ed, c.reserve, c.temperature},
       {state["soc"], state["polarization_v"], state["throughput_ah"], state["heat_j"],
-       state["unserved_wh"], state["curtailed_wh"]},
-      rows
-    )
+       state["unserved_wh"], state["curtailed_wh"]}
+    }
   end
 
   def result(

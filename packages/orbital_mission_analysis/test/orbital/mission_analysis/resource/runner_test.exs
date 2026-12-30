@@ -223,6 +223,12 @@ defmodule Orbital.MissionAnalysis.Resource.RunnerTest do
   end
 
   defp policy(requests, opts) do
+    idle =
+      Map.merge(
+        %{"power_load_w" => Keyword.get(opts, :idle_load, 0)},
+        Keyword.get(opts, :idle_inputs, %{})
+      )
+
     path =
       Orbital.MissionAnalysis.Path.Policy.new!(
         %{
@@ -232,7 +238,7 @@ defmodule Orbital.MissionAnalysis.Resource.RunnerTest do
             modes: %{
               "active" => %{"power_load_w" => Keyword.get(opts, :active_load, 360)},
               "transit" => %{"power_load_w" => Keyword.get(opts, :idle_load, 0)},
-              "standby" => %{"power_load_w" => Keyword.get(opts, :idle_load, 0)}
+              "standby" => idle
             },
             rules: [%{id: "guard", module: Guard, configuration: %{}}]
           }
@@ -252,6 +258,7 @@ defmodule Orbital.MissionAnalysis.Resource.RunnerTest do
               configuration: Keyword.get(opts, :configuration, battery(opts)),
               exclusive_cost_keys: ["energy_wh"]
             }
+            | Keyword.get(opts, :extra_models, [])
           ]
         },
         sample_steps_s: Keyword.get(opts, :steps, [7, 1]),
@@ -620,6 +627,32 @@ defmodule Orbital.MissionAnalysis.Resource.RunnerTest do
 
     refute counts["battery_declared_intervals"]
     assert report === scalar
+  end
+
+  test "public planning batches a heater and its store without changing the report" do
+    alias Orbital.MissionAnalysis.{Budget, ThermalFixture}
+    alias Orbital.MissionAnalysis.Resource.ThermalNetwork
+
+    config =
+      ThermalFixture.config([ThermalFixture.node("a", 280), ThermalFixture.node("b", 280)], [])
+      |> ThermalFixture.heater()
+      |> Map.put("battery_resource_id", "store")
+      |> put_in(["heaters", Access.at(0), "enabled_modes"], ["standby"])
+
+    network = %{
+      id: "network",
+      module: ThermalNetwork,
+      configuration: config,
+      exclusive_cost_keys: []
+    }
+
+    inputs = %{"network_heat_w" => %{}, "network_operating" => [], "network_rejection_w_k" => %{}}
+    opts = [stop: 180, steps: [1], extra_models: [network], idle_inputs: inputs]
+    {{:ok, report}, counts} = Budget.with_stage_times(fn -> run([], opts) end)
+    assert Map.fetch!(counts, "electrothermal_rows") > 0
+    assert {:ok, scalar} = Budget.run(true, nil, fn -> run([], opts) end)
+    assert report === scalar
+    assert_in_delta hd(levels(report))["final_state"]["heater_energy_j"], 500.0, 10.0
   end
 
   test "constant idle draw integrates analytically across every cadence" do

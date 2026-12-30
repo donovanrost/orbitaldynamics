@@ -1874,7 +1874,7 @@ defmodule Orbital.MissionAnalysis.Resource.Runner do
 
       if is_map_key(model.session, :drives), do: Budget.count_stage("thermal_linked_scalar")
 
-      if dt > 0 and is_map_key(state, "soc") and
+      if is_nil(prepared) and dt > 0 and is_map_key(state, "soc") and
            state["soc"] < model.session.battery.session.circuit.reserve,
          do: Budget.count_stage("circuit_thermal_scalar_below_reserve")
     end

@@ -183,3 +183,41 @@ fn inserting_a_switch_sample_changes_the_experiment() {
         assert!((wh - joules / 3600.).abs() < 1e-12);
     }
 }
+
+// Frozen from the independent scalar ground path. No reference value is
+// passed to the simulated spacecraft.
+#[test]
+fn compare_ground_history() {
+    for case in cases() {
+        let mut h = History::new(case);
+        run(case, &mut h, &inputs(case)).unwrap();
+        let light = if case.eclipse < 100. {
+            "eclipse"
+        } else {
+            "nominal"
+        };
+        let mut reference = include_str!("reference.txt")
+            .lines()
+            .filter(|s| s.starts_with(light));
+        for (r, row) in h.rows {
+            let mut fields = reference.next().unwrap().split_whitespace().skip(1);
+            let x = r.storage.state;
+            for (actual, abs) in [
+                (row.start, 0.),
+                (r.generation.watts, 1e-9),
+                (x.soc, 1e-12),
+                (x.polarization_v, 1e-12),
+                (x.heat_j, 1e-12),
+                (r.thermal.temperatures_k[0], 1e-12),
+            ] {
+                let expected = fields.next().unwrap().parse::<f64>().unwrap();
+                assert!((actual - expected).abs() <= abs + 1e-12 * expected.abs());
+            }
+            assert_eq!(
+                r.thermal.decision.latches[0],
+                fields.next().unwrap() == "true"
+            );
+        }
+        assert_eq!(reference.next(), None);
+    }
+}

@@ -9,6 +9,8 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
+orbital_mission_analysis_power_loop = { path = "../../../../crates/orbital_mission_analysis_power_loop" }
+orbital_mission_analysis_electrothermal = { path = "../../../../crates/orbital_mission_analysis_electrothermal" }
 orbital_mission_analysis_thermal = { path = "../../../../crates/orbital_mission_analysis_thermal" }
 orbital_mission_analysis_power_balance = { path = "../../../../crates/orbital_mission_analysis_power_balance" }
 orbital_mission_analysis_battery_circuit = { path = "../../../../crates/orbital_mission_analysis_battery_circuit" }

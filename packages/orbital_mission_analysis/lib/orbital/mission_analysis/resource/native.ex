@@ -10,5 +10,7 @@ defmodule Orbital.MissionAnalysis.Resource.Native do
 
   def energy(_, _, _), do: :erlang.nif_error(:not_loaded)
   def circuit(_, _, _, _, _), do: :erlang.nif_error(:not_loaded)
+  def paired_energy(_, _, _, _), do: :erlang.nif_error(:not_loaded)
+  def paired_circuit(_, _, _, _), do: :erlang.nif_error(:not_loaded)
   def batch(_, _, _, _, _), do: :erlang.nif_error(:not_loaded)
 end

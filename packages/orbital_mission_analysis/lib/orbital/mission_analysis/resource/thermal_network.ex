@@ -246,13 +246,34 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
     end
   end
 
-  defp consume(
+  defp consume(s, state, input, dt, bounds, {row, {_, g, l, p}, battery}) do
+    Budget.count_stage("electrothermal_rows")
+    session = s.battery.session
+
+    session =
+      if is_integer(s.battery_node) do
+        id = Enum.at(s.ids, s.battery_node)
+        put_in(session.circuit.temperature, state["temperature_k"][id])
+      else
+        session
+      end
+
+    load = elem(row, 2)
+    electric = Battery.Batch.result({{dt, g, l + load, p}, battery}, state, session)
+    complete(s, state, input, dt, bounds, row, electric)
+  end
+
+  defp consume(s, state, input, dt, bounds, row),
+    do: complete(s, state, input, dt, bounds, row, nil)
+
+  defp complete(
          s,
          state,
          input,
          dt,
          bounds,
-         {next, flags, load, retries, accepted, {stored, heat, loss, residual}, evidence}
+         {next, flags, load, retries, accepted, {stored, heat, loss, residual}, evidence},
+         electric
        ) do
     assessed = Batch.assess(evidence, bounds, state, input.interval_start_s)
     latches = Map.new(Enum.zip(Enum.map(s.heaters, & &1.id), flags))
@@ -264,7 +285,7 @@ defmodule Orbital.MissionAnalysis.Resource.ThermalNetwork do
       dt,
       {next, latches, load, retries, assessed},
       {accepted, stored, heat, loss, residual},
-      {%{}, nil, nil}
+      {%{}, nil, electric}
     )
   rescue
     ArithmeticError -> unknown(state)

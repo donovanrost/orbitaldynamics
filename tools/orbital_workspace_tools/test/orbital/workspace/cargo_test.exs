@@ -592,7 +592,7 @@ defmodule Orbital.Workspace.CargoTest do
       end
     end
 
-    for name <- ~w(power_balance battery_circuit power_loop) do
+    for name <- ~w(power_balance battery_circuit power_loop electrothermal) do
       assert direct.("crates/orbital_mission_analysis_#{name}/src/lib.rs") ==
                [:cargo, :orbital_mission_analysis, :orbital_workspace_tools]
     end
