@@ -17,6 +17,35 @@ defmodule Orbital.MissionReference.NativeReplayFixture do
     :ok
   end
 
+  # Build the scene on the executing node. No native state crosses the peer boundary.
+  def illumination(slope) do
+    alias Orbital.MissionReference.ReferenceMission
+    alias Orbital.Reflector.Models.Illumination
+
+    mission =
+      ReferenceMission.load!("priv/studies/reference_illumination.json")
+      |> ReferenceMission.prepare!()
+
+    [asset] = mission.assets
+    [request] = mission.requests
+
+    {:ok, session, _} =
+      Illumination.prepare(request, asset.capabilities[Illumination], mission.context)
+
+    assert session.backend == {:native, 9}
+    session = %{session | bias_slope: slope, target_radius: 3.0}
+    states = Enum.take(asset.trajectory.states, 32)
+    work = [{0, 0, nil} | for(i <- 1..(length(states) - 1), do: {i, 0, i - 1})]
+
+    Illumination.evaluate_indexed(
+      Illumination.batch_descriptor(session),
+      states,
+      [session],
+      work,
+      [0, 1]
+    )
+  end
+
   def power({module, generation}, native) do
     {mission, study} = module.inputs!(1, 12)
 

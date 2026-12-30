@@ -298,6 +298,49 @@ defmodule Orbital.MissionReference.Opportunity.IlluminationBatchTest do
                dense["sparse_discovery"]["opportunity_evaluation_count"]
     end
 
+    @tag :integration
+    test "node-local indexed batches preserve evidence across placement and explicit retry" do
+      alias Orbital.MissionReference.NativeReplayFixture
+
+      jobs = [0.003, -0.003]
+      expected = Enum.map(jobs, &NativeReplayFixture.illumination/1)
+
+      [first, second] =
+        for _ <- 1..2 do
+          {:ok, peer, _} = :peer.start(%{connection: :standard_io, args: [~c"+S", ~c"2:2"]})
+          on_exit(fn -> if Process.alive?(peer), do: :peer.stop(peer) end)
+          :ok = :peer.call(peer, :code, :add_paths, [:code.get_path()])
+
+          {:ok, _} =
+            :peer.call(peer, Application, :ensure_all_started, [:orbital_mission_reference])
+
+          :ok =
+            :peer.call(peer, Illumination.Native, :load!, [
+              System.fetch_env!("ORBITAL_TEST_ILLUMINATION_NIF"),
+              [combine_workers: true]
+            ])
+
+          peer
+        end
+
+      run = fn peer, slope ->
+        :peer.call(peer, NativeReplayFixture, :illumination, [slope], 60_000)
+      end
+
+      for placement <- [[first, second], [second, first]] do
+        tasks =
+          Enum.zip_with(placement, jobs, fn peer, slope ->
+            Task.async(fn -> run.(peer, slope) end)
+          end)
+
+        assert Task.await_many(tasks, 65_000) === expected
+      end
+
+      :ok = :peer.stop(first)
+      assert catch_exit(run.(first, hd(jobs)))
+      assert run.(second, hd(jobs)) === hd(expected)
+    end
+
     test "indexed wire bounds and fused callers preserve isolated table indices" do
       alias Illumination.{Batch, Indexed, Native.KernelV9}
 
