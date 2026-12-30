@@ -18,6 +18,8 @@ fn finite(a: Vector3) -> bool {
     a.0.into_iter().all(f64::is_finite)
 }
 
+// Let evaluate consume the error and rotated rate without copying the pair.
+#[inline]
 fn tracking(inv: Quaternion, w: Vector3, r: &Reference) -> Result<(TrackingError, Vector3), E> {
     // At exactly pi the first nonzero vector component breaks the sign tie.
     let q = inv.product(r.attitude);
@@ -150,6 +152,8 @@ fn constrain(x: f64, low: f64, high: f64) -> f64 {
     }
 }
 
+// Keep the staged result in the wheel loop.
+#[inline]
 fn limit(wheel: &Wheel<'_>, h: f64, requested: f64, dt: f64, index: usize) -> Result<Staged, E> {
     let cap = wheel.capacity_nms;
     let (lo, hi) = (-cap - h, cap - h);

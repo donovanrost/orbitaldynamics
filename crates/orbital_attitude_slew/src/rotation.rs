@@ -26,6 +26,8 @@ pub(crate) fn sine(t: f64) -> f64 {
     t.sin()
 }
 
+// Keep trigonometry out of the inlined phase advance.
+#[inline(never)]
 pub(crate) fn increment(r: V) -> Q {
     let angle = norm(r);
     if angle == 0. {

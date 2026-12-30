@@ -190,6 +190,8 @@ impl Transition {
     }
 }
 
+// Let the sampler consume the attitude and rate without a temporary result.
+#[inline]
 fn advance(q: Q, w: V, a: V, t: f64) -> Result<(Q, V), Error> {
     let r = w.scale(t) + a.scale(t * t / 2.);
     if !norm(r).is_finite() {

@@ -167,7 +167,12 @@ impl System {
             available: motor.0[i],
             label: ["motor_torque:1", "motor_torque:2", "motor_torque:3"][i],
         });
-        let links = std::array::from_fn(|i| vec![(i, motor.0[i])]);
+        // Zero total momentum uses only the directional caps.
+        let links = if total_inertial_nms == V::ZERO {
+            Default::default()
+        } else {
+            std::array::from_fn(|i| vec![(i, motor.0[i])])
+        };
         Ok(Self::Triad(Triad {
             j,
             caps,
