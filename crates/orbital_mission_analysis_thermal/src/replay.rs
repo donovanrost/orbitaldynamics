@@ -210,6 +210,17 @@ impl Network {
     }
     /// Commit only after all thermal calculations and evidence succeed.
     pub fn advance(&mut self, s: &mut State, row: Row<'_>) -> Result<Report, Failure> {
+        self.advance_with_exchange(s, row, None)
+    }
+
+    /// Apply signed external heat (node index, watts) after all enabled
+    /// heaters, preserving the addition order of the paired ground model.
+    pub fn advance_with_exchange(
+        &mut self,
+        s: &mut State,
+        row: Row<'_>,
+        exchange: Option<(usize, f64)>,
+    ) -> Result<Report, Failure> {
         if row.start_s != s.time_s {
             return Err(Failure::Invalid);
         }
@@ -237,6 +248,12 @@ impl Network {
             if dt > 0. && on && enabled {
                 nodes[h.node].1 += h.power_w;
             }
+        }
+        if let Some((index, watts)) = exchange {
+            if !watts.is_finite() {
+                return Err(Failure::Invalid);
+            }
+            nodes.get_mut(index).ok_or(Failure::Invalid)?.1 += watts;
         }
         let bounds: Vec<Vec<_>> = self
             .nodes

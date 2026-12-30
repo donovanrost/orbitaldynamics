@@ -359,3 +359,30 @@ fn prepared_screen_replaces_heat_and_commits_durations_only_on_success() {
     assert_eq!(next.temperatures[..2], [311.; 2]);
     assert_eq!(next.outside[0][1], 23.);
 }
+
+#[test]
+fn exchange_follows_heaters_and_rejects_bad_inputs_atomically() {
+    let mut net = Network::new(vec![node()], vec![], vec![heater()], 1e-5, 1024).unwrap();
+    let mut state = net.initial(0., vec![280.], vec![false]).unwrap();
+    let initial = state.clone();
+    let forcing = [Forcing {
+        heat_w: -10.,
+        ..Default::default()
+    }];
+    let r = Row {
+        enabled: &[true],
+        ..row(0., 1., &forcing)
+    };
+    for bad in [(1, 0.), (0, f64::NAN)] {
+        assert_eq!(
+            net.advance_with_exchange(&mut state, r, Some(bad)),
+            Err(Failure::Invalid)
+        );
+        assert_eq!(state, initial);
+    }
+    // Adding this exchange before the 10 W heater would round it away.
+    let report = net
+        .advance_with_exchange(&mut state, r, Some((0, -f64::EPSILON)))
+        .unwrap();
+    assert_eq!(report.input_j, -f64::EPSILON);
+}
