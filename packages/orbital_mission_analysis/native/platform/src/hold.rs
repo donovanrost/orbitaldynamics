@@ -107,7 +107,7 @@ fn scan(
         .iter()
         .map(|row| OrbitSample::from(std::array::from_fn(|i| read(row, i))));
     let outcome = if let Some(output) = rows {
-        let mut chunks = output.chunks_exact_mut(ROW);
+        let mut chunks = output.as_chunks_mut::<ROW>().0.iter_mut();
         hold.diagnostics(source, |d| {
             let row = chunks.next().unwrap();
             row[0] = status(d.status);
