@@ -104,7 +104,7 @@ impl<F: FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult> Output<F> {
             attitude: q,
             spatial_rate_deg_s,
         };
-        let jw = mv(m.inertia_kg_m2, w);
+        let jw = mv(m.vehicle.inertia_kg_m2, w);
         let momentum = rotate(q, jw + c.stored);
         if self.count == 0 {
             self.initial_h = momentum
@@ -221,7 +221,7 @@ fn propagate<const EXTERNAL: bool>(
     let mut stats = Stats::default();
     let mut defect = 0.;
     let mut last = 0.;
-    let j = m.inertia_kg_m2;
+    let j = m.vehicle.inertia_kg_m2;
     let inv = plan.inverse;
     for i in 0..=plan.ticks {
         let t = if !passive && i == plan.ticks {

@@ -50,6 +50,12 @@ times, coasts on bad inputs and replays captured messages without a plant.
 
 ## Setup
 
+The [vehicle library](../../../crates/orbital_attitude_vehicle/src/lib.rs) supplies
+the borrowed locked inertia and ordered wheel hardware. Pass a separate
+`Allocation` in the same order to `Spec` and the simulation `Model`. A missing
+or extra row fails at the allocation stage at the first unmatched index.
+The controller retains the supplied rows and never rebuilds them during a tick.
+
 `Config::new` borrows the wheel array and each curve. Prepare these views once
 when decoding a model. All numbers must be finite. The locked body inertia in
 kg m² is already symmetrized, exactly symmetric and positive definite. As in

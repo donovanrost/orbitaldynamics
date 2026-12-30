@@ -82,7 +82,7 @@ pub(super) struct Metrics {
 // enabled. Active readings outside capacity can only have come through V1.
 fn losses(cfg: &Config, row: &Row, h: Wheels, m: &mut Metrics) {
     let cmd = row.command;
-    let cap = cfg.spec().wheels[0].capacity_nms;
+    let cap = cfg.spec().vehicle.wheels[0].capacity_nms;
     if !h.iter().any(|v| v.abs() == cap)
         && !cmd
             .clips
@@ -123,7 +123,7 @@ fn losses(cfg: &Config, row: &Row, h: Wheels, m: &mut Metrics) {
     let mut vectors = [[0.; 3]; 3];
     let mut blocked = false;
     let mut zeroed = false;
-    for (i, w) in cfg.spec().wheels.iter().enumerate() {
+    for (i, w) in cfg.spec().vehicle.wheels.iter().enumerate() {
         let request = cmd.requested[i];
         let rated = request.clamp(-w.rated_nm, w.rated_nm);
         let curve = trace[i].map_or(rated, |e| rated.clamp(-e.bound_nm, e.bound_nm));
@@ -137,7 +137,7 @@ fn losses(cfg: &Config, row: &Row, h: Wheels, m: &mut Metrics) {
                 .iter_mut()
                 .zip([request - rated, rated - curve, curve - limited])
         {
-            for (v, axis) in vector.iter_mut().zip(w.axis.0) {
+            for (v, axis) in vector.iter_mut().zip(w.axis_body.0) {
                 *v += axis * loss;
             }
         }
@@ -178,7 +178,7 @@ pub(super) fn measure(
         if k == 600 {
             break;
         }
-        let parked = h.map(|v| v.abs() == cfg.spec().wheels[0].capacity_nms);
+        let parked = h.map(|v| v.abs() == cfg.spec().vehicle.wheels[0].capacity_nms);
         let count = parked.into_iter().filter(|v| *v).count();
         if let Some(check) = strata.as_deref_mut() {
             let good = measured.map(|v| v.abs() <= CAP);
@@ -195,10 +195,11 @@ pub(super) fn measure(
         let next = score.trajectory[k + 1].2;
         let delivered = Vector3(from_fn(|j| {
             cfg.spec()
+                .vehicle
                 .wheels
                 .iter()
                 .enumerate()
-                .map(|(i, w)| w.axis.0[j] * (h[i] - next[i]))
+                .map(|(i, w)| w.axis_body.0[j] * (h[i] - next[i]))
                 .sum()
         }));
         let cmd = row.command;

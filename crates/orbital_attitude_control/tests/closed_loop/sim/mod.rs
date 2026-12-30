@@ -274,7 +274,7 @@ fn simulate<const DIRECT: bool, const CHECK: bool>(
         });
         if CHECK {
             for i in 0..N {
-                if achieved[i] != 0. && p.h[i].abs() == cfg.spec().wheels[i].capacity_nms {
+                if achieved[i] != 0. && p.h[i].abs() == cfg.spec().vehicle.wheels[i].capacity_nms {
                     score.stops[i] += 1;
                 }
                 assert!((p.h[i] - before[i] - impulse[i]).abs() <= 1e-15);

@@ -22,18 +22,20 @@ const DT: Interval = Interval {
 
 fn wheel(axis: Vector3) -> Wheel<'static> {
     Wheel {
-        axis,
-        allocation: axis,
+        axis_body: axis,
         capacity_nms: 15.,
         rated_nm: 2.,
         rotor_kg_m2: 1.,
         curve: &[],
     }
 }
-fn spec<'a>(wheels: &'a [Wheel<'a>]) -> Spec<'a> {
+fn spec<'a>(wheels: &'a [Wheel<'a>], rows_body: &'a [Vector3]) -> Spec<'a> {
     Spec {
-        wheels,
-        inertia_kg_m2: [[2., 0., 0.], [0., 3., 0.], [0., 0., 4.]],
+        vehicle: Vehicle {
+            wheels,
+            inertia_kg_m2: [[2., 0., 0.], [0., 3., 0.], [0., 0., 4.]],
+        },
+        allocation: Allocation { rows_body },
         period_s: 0.1,
         gains: (wheels.len() >= 3).then_some(Gains {
             omega_n: 0.2,
@@ -54,8 +56,8 @@ fn equal(a: &mut Output, b: &mut Output) -> bool {
 }
 
 #[inline(never)]
-fn exercise(m: &mut Meter, wheels: &[Wheel], tag: u8) {
-    let cfg = require(Config::new(spec(black_box(wheels)), LIMIT).ok());
+fn exercise(m: &mut Meter, wheels: &[Wheel], rows: &[Vector3], tag: u8) {
+    let cfg = require(Config::new(spec(black_box(wheels), rows), LIMIT).ok());
     let n = wheels.len();
     let mut stage = [Staged::default(); 8];
     let mut h = [14.99; 8];
@@ -102,13 +104,14 @@ fn exercise(m: &mut Meter, wheels: &[Wheel], tag: u8) {
 #[inline(never)]
 fn reject(
     wheels: &[Wheel],
+    rows: &[Vector3],
     estimate: Estimate,
     demand: Demand,
     h: &[f64],
     dt: Interval,
     error: TickError,
 ) {
-    let cfg = require(Config::new(spec(black_box(wheels)), LIMIT).ok());
+    let cfg = require(Config::new(spec(black_box(wheels), rows), LIMIT).ok());
     let mut out = Output {
         body: Vector3([-0.; 3]),
         reaction: Vector3([2.; 3]),
@@ -157,7 +160,7 @@ fn faults() {
     let mut xyz = [X, Y, Z].map(wheel);
     let track = super::Demand::Track(&TARGET);
     let zero = &[0.; 3];
-    let bad = |e, d, h, dt, err| reject(&xyz, e, d, h, dt, err);
+    let bad = |e, d, h, dt, err| reject(&xyz, &[X, Y, Z], e, d, h, dt, err);
     for err in [
         RequestedLength,
         LimitedLength,
@@ -204,8 +207,8 @@ fn faults() {
     for v in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         let a = [v; 3];
         let open = super::Demand::OpenLoop(&a);
-        reject(&xyz, REST, open, zero, DT, Demand(0));
-        reject(&xyz, REST, track, &a, DT, Feedback(0));
+        reject(&xyz, &[X, Y, Z], REST, open, zero, DT, Demand(0));
+        reject(&xyz, &[X, Y, Z], REST, track, &a, DT, Feedback(0));
         bad(
             Estimate {
                 body_rate: Vector3(a),
@@ -227,8 +230,17 @@ fn faults() {
             EstimateAttitude,
         );
         // Exercise each bad field without staging three full references on the stack.
-        let invalid =
-            |r: Reference, err| reject(&xyz, REST, super::Demand::Track(&r), zero, DT, err);
+        let invalid = |r: Reference, err| {
+            reject(
+                &xyz,
+                &[X, Y, Z],
+                REST,
+                super::Demand::Track(&r),
+                zero,
+                DT,
+                err,
+            )
+        };
         invalid(
             Reference {
                 attitude: Quaternion([v; 4]),
@@ -266,6 +278,7 @@ fn faults() {
     );
     reject(
         &xyz,
+        &[X, Y, Z],
         Estimate {
             body_rate: Vector3([max, 0., 0.]),
             ..REST
@@ -279,13 +292,21 @@ fn faults() {
         TrackingRate,
     );
     let mut pair = [Wheel {
-        allocation: Vector3::ZERO,
         capacity_nms: max,
         ..wheel(X)
     }; 2];
-    reject(&pair, REST, track, &[0.; 2], DT, TrackingUnsupported);
     reject(
         &pair,
+        &[Vector3::ZERO; 2],
+        REST,
+        track,
+        &[0.; 2],
+        DT,
+        TrackingUnsupported,
+    );
+    reject(
+        &pair,
+        &[Vector3::ZERO; 2],
         REST,
         super::Demand::OpenLoop(&[max, max]),
         &[0.; 2],
@@ -293,18 +314,42 @@ fn faults() {
         OpenLoopCommand,
     );
     let open = super::Demand::OpenLoop(&[0., 1.]);
-    reject(&pair, REST, open, &[max, max], DT, StoredMomentum);
-    reject(&pair, REST, open, &[0., max], DT, MomentumRange(1));
+    reject(
+        &pair,
+        &[Vector3::ZERO; 2],
+        REST,
+        open,
+        &[max, max],
+        DT,
+        StoredMomentum,
+    );
+    reject(
+        &pair,
+        &[Vector3::ZERO; 2],
+        REST,
+        open,
+        &[0., max],
+        DT,
+        MomentumRange(1),
+    );
     pair[1].capacity_nms = 1.;
     pair[1].rotor_kg_m2 = 1. / max;
     pair[1].curve = &[(0., 1.), (f64::MAX, 0.)];
-    reject(&pair, REST, open, &[0., 1.], DT, EnvelopeSpeed(1));
+    reject(
+        &pair,
+        &[Vector3::ZERO; 2],
+        REST,
+        open,
+        &[0., 1.],
+        DT,
+        EnvelopeSpeed(1),
+    );
 
-    xyz[1].axis = Vector3([0.8, 0.6, 0.]);
-    xyz[0].allocation = Vector3([1., -4. / 3., 0.]);
-    xyz[1].allocation = Vector3([0., 5. / 3., 0.]);
+    xyz[1].axis_body = Vector3([0.8, 0.6, 0.]);
+    let skew = [Vector3([1., -4. / 3., 0.]), Vector3([0., 5. / 3., 0.]), Z];
     reject(
         &xyz,
+        &skew,
         REST,
         super::Demand::Track(&Reference {
             acceleration_inertial_rad_s2: RadPerSec2::new(Vector3([0., max * 0.3, 0.])),
@@ -316,13 +361,13 @@ fn faults() {
     );
     let mut five = [X, X, X, Y, Z].map(wheel);
     for w in &mut five[..3] {
-        w.allocation = Vector3([1. / 3., 0., 0.]);
         w.capacity_nms = max;
         w.rated_nm = max;
     }
     five[1].rated_nm = 1.;
     reject(
         &five,
+        &[X.scale(1. / 3.), X.scale(1. / 3.), X.scale(1. / 3.), Y, Z],
         REST,
         super::Demand::OpenLoop(&[max, -max, max, 0., 0.]),
         &[0.; 5],
@@ -335,6 +380,7 @@ fn faults() {
 pub(super) fn run(m: &mut Meter) {
     type Data = (
         [Wheel<'static>; 8],
+        [Vector3; 8],
         [[(f64, f64); 16]; 8],
         Config<'static>,
         [Staged; 8],
@@ -355,7 +401,7 @@ pub(super) fn run(m: &mut Meter) {
     );
     check(
         matches!(
-            Config::new(spec(black_box(&OVER)), LIMIT),
+            Config::new(spec(black_box(&OVER), &OVER_ROWS), LIMIT),
             Err(ConfigError::WheelCount)
         ),
         line!(),
@@ -365,29 +411,30 @@ pub(super) fn run(m: &mut Meter) {
     wheels[0].curve = &points;
     check(
         matches!(
-            Config::new(spec(black_box(&wheels)), LIMIT),
+            Config::new(spec(black_box(&wheels), &[Vector3::ZERO; 8]), LIMIT),
             Err(ConfigError::CurveLength(0))
         ),
         line!(),
     );
     for n in [1, 3, 4, 8] {
         let slice = prefix(&mut wheels, n);
-        for w in slice.iter_mut() {
+        let mut rows = [Vector3::ZERO; 8];
+        for (w, row) in slice.iter_mut().zip(&mut rows) {
             w.curve = &points[..16];
-            let count = match (n, w.axis) {
+            let count = match (n, w.axis_body) {
                 (1, _) => 0,
                 (4, X) => 2,
                 (8, Z) => 2,
                 (8, _) => 3,
                 _ => 1,
             };
-            w.allocation = if count == 0 {
+            *row = if count == 0 {
                 Vector3::ZERO
             } else {
-                Vector3(w.axis.0.map(|v| v / count as f64))
+                Vector3(w.axis_body.0.map(|v| v / count as f64))
             };
         }
-        exercise(m, slice, b'0' + n as u8);
+        exercise(m, slice, &rows[..n], b'0' + n as u8);
     }
     faults();
     check(m.misses == 4, line!());

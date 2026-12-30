@@ -8,10 +8,10 @@ use orbital_foundation_rotation::Vector3;
 type Vector = [f64; 3];
 type Quaternion = [f64; 4];
 
-const fn wheel(axis: Vector, allocation: Vector) -> Wheel<'static> {
+const fn wheel(axis: Vector) -> Wheel<'static> {
     Wheel {
-        axis: Vector3(axis),
-        allocation: Vector3(allocation),
+        axis_body: Vector3(axis),
+
         capacity_nms: 0.2,
         rated_nm: 0.02,
         rotor_kg_m2: 0.,
@@ -21,12 +21,13 @@ const fn wheel(axis: Vector, allocation: Vector) -> Wheel<'static> {
 const X: Vector = [1., 0., 0.];
 const Y: Vector = [0., 1., 0.];
 const Z: Vector = [0., 0., 1.];
-const WHEELS: [Wheel; 4] = [
-    wheel(X, X),
-    wheel(Y, Y),
-    wheel(Z, [0., 0., 0.5]),
-    wheel(Z, [0., 0., 0.5]),
+const ROWS: [Vector3; 4] = [
+    Vector3(X),
+    Vector3(Y),
+    Vector3([0., 0., 0.5]),
+    Vector3([0., 0., 0.5]),
 ];
+const WHEELS: [Wheel; 4] = [wheel(X), wheel(Y), wheel(Z), wheel(Z)];
 
 pub fn apply(sample: Sample, feedback: [f64; 4]) -> Result<(Option<Invalid>, [f64; 4]), TickError> {
     let mut torque = [0.; 4];
@@ -36,13 +37,16 @@ pub fn apply(sample: Sample, feedback: [f64; 4]) -> Result<(Option<Invalid>, [f6
     };
     let config = Config::new(
         Spec {
-            inertia_kg_m2: [[5., 0., 0.], [0., 5., 0.], [0., 0., 5.]],
+            vehicle: Vehicle {
+                inertia_kg_m2: [[5., 0., 0.], [0., 5., 0.], [0., 0., 5.]],
+                wheels: &WHEELS,
+            },
             period_s: 1.,
             gains: Some(Gains {
                 omega_n: 0.1,
                 zeta: 0.8,
             }),
-            wheels: &WHEELS,
+            allocation: Allocation { rows_body: &ROWS },
         },
         Capacity {
             wheels: 4,
@@ -91,14 +95,8 @@ impl Peaks {
         for (peak, value) in self.body.iter_mut().zip(body) {
             *peak = peak.max(value.abs());
         }
-        for (peak, wheel) in self.wheels.iter_mut().zip(WHEELS) {
-            let value: f64 = wheel
-                .allocation
-                .0
-                .iter()
-                .zip(body)
-                .map(|(a, b)| a * b)
-                .sum();
+        for (peak, row) in self.wheels.iter_mut().zip(ROWS) {
+            let value: f64 = row.0.iter().zip(body).map(|(a, b)| a * b).sum();
             *peak = peak.max(value.abs());
         }
     }

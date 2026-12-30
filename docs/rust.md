@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains ten portable libraries, twenty-four host libraries and a bench
+contains eleven portable libraries, twenty-four host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -55,7 +55,7 @@ orbital_attitude_control = { git = "<repository URL>", rev = "<commit>" }
 ```
 
 [Cargo finds the package by name](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-dependencies-from-git-repositories)
-in the checkout. The controller depends only on the portable rotation library. Its
+in the checkout. The controller depends on the portable rotation and vehicle libraries. Its
 [development dependency](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#development-dependencies)
 on the wheel simulator stays with its tests. Try the [one-wheel example](../examples/attitude_control_consumer/src/main.rs)
 as your `src/main.rs`. It checks the first sample of the [rating fixture](../packages/orbital_attitude/test/fixtures/dynamics_baseline/rated.json)
@@ -151,7 +151,7 @@ orbital_attitude_simulation = { git = "<repository URL>", rev = "<commit>" }
 
 Copy the example into `src/main.rs` and run `cargo run --locked --offline`
 after provisioning the checkout and lock. It exchanges the same `Quaternion` and `Vector3` values across the controller,
-wheel plant and simulator for a stationary hold. It also checks a biased passive arc,
+wheel plant and simulator for a driven hold with two coaxial rotors. It also checks a biased passive arc,
 a clipped wheel command with a short final hold and ideal tracking.
 The host simulator requires no Erlang installation.
 
@@ -254,7 +254,7 @@ The SGP4 example resolves only the model. The controller
 example resolves only the controller. The host
 example resolves only its three astronomy libraries. The gravity example
 resolves only the gravity library. The simulation example resolves the simulator,
-controller, trajectory, orientation and J2. None needs Mix,
+controller, vehicle, wheel plant, rotation, trajectory, orientation and J2. None needs Mix,
 Erlang, Rustler, a registry cache or a remote push.
 
 ## Crate inventory
@@ -277,9 +277,10 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | data_storage | [orbital_data_storage_recorder](../crates/orbital_data_storage_recorder/src/lib.rs) | Portable | 1.91 | default | — |
 | mission_analysis | [orbital_mission_analysis_timeline](../crates/orbital_mission_analysis_timeline/src/lib.rs) | Host | 1.91 | default | data_storage_recorder |
 | estimation | [orbital_estimation_navigation](../crates/orbital_estimation_navigation/src/lib.rs) | Portable | 1.91 | default | foundation/estimate_tag |
+| attitude | [orbital_attitude_vehicle](../crates/orbital_attitude_vehicle/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
 | attitude | [orbital_attitude_agility](../crates/orbital_attitude_agility/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
 | attitude | [orbital_attitude_wheel_plant](../crates/orbital_attitude_wheel_plant/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
-| attitude | [orbital_attitude_control](../crates/orbital_attitude_control/src/lib.rs) | Portable | 1.91 | default | wheel_plant (dev), foundation/rotation |
+| attitude | [orbital_attitude_control](../crates/orbital_attitude_control/src/lib.rs) | Portable | 1.91 | default | vehicle, wheel_plant (dev), foundation/rotation |
 | astro | [orbital_orientation](../crates/orbital_orientation/src/lib.rs) | Host | 1.86 | default | — |
 | astro | [orbital_astro_numerical](../crates/orbital_astro_numerical/src/lib.rs) | Host | 1.91 | default | j2, trajectory |
 | astro | [orbital_j2](../crates/orbital_j2/src/lib.rs) | Host | 1.91 | default | — |
@@ -288,8 +289,8 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_astro_surface_forces](../crates/orbital_astro_surface_forces/src/lib.rs) | Host | 1.91 | default | trajectory |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_envelope](../crates/orbital_attitude_envelope/src/lib.rs) | Host | 1.91 | default | agility, foundation/rotation |
-| attitude | [orbital_attitude_slew](../crates/orbital_attitude_slew/src/lib.rs) | Host | 1.91 | default | agility, envelope, foundation/rotation, control (dev) |
-| attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | control, astro/trajectory, foundation/rotation |
+| attitude | [orbital_attitude_slew](../crates/orbital_attitude_slew/src/lib.rs) | Host | 1.91 | default | vehicle, agility, envelope, foundation/rotation, control (dev) |
+| attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | vehicle, control, astro/trajectory, foundation/rotation |
 | link | [orbital_link_pass](../crates/orbital_link_pass/src/lib.rs) | Host | 1.91 | default | foundation/rotation |
 | contacts | [orbital_contacts_contention](../crates/orbital_contacts_contention/src/lib.rs) | Host | 1.91 | default | — |
 | contacts | [orbital_contacts_capacity](../crates/orbital_contacts_capacity/src/lib.rs) | Host | 1.91 | default | — |

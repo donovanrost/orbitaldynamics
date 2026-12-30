@@ -16,9 +16,9 @@ pub(super) fn pointing(reference: Quaternion, q: Quaternion) -> (f64, f64) {
 
 fn momentum(cfg: &Config, p: Plant) -> Vector3 {
     let [x, y, z]: [f64; 3] = from_fn(|i| {
-        let mut total = cfg.spec().inertia_kg_m2[i][i] * p.rate.0[i];
-        for (wheel, h) in cfg.spec().wheels.iter().zip(p.h) {
-            total += wheel.axis.0[i] * h;
+        let mut total = cfg.spec().vehicle.inertia_kg_m2[i][i] * p.rate.0[i];
+        for (wheel, h) in cfg.spec().vehicle.wheels.iter().zip(p.h) {
+            total += wheel.axis_body.0[i] * h;
         }
         total
     });
@@ -43,7 +43,7 @@ pub struct Score {
 }
 impl Score {
     pub(super) fn new(cfg: &Config, p: Plant) -> Self {
-        for (i, row) in cfg.spec().inertia_kg_m2.iter().enumerate() {
+        for (i, row) in cfg.spec().vehicle.inertia_kg_m2.iter().enumerate() {
             for (j, value) in row.iter().enumerate() {
                 assert!(
                     i == j || *value == 0.,
@@ -92,7 +92,7 @@ impl Score {
         assert!(residual <= 1e-10, "tick {k}, H residual {residual}");
         self.residual = self.residual.max(residual);
         assert!((p.q.0.iter().map(|x| x * x).sum::<f64>() - 1.).abs() <= 1e-12);
-        for (wheel, h) in cfg.spec().wheels.iter().zip(p.h) {
+        for (wheel, h) in cfg.spec().vehicle.wheels.iter().zip(p.h) {
             assert!(h.abs() <= wheel.capacity_nms);
             self.margin = self.margin.min(wheel.capacity_nms - h.abs());
         }
@@ -139,9 +139,9 @@ impl Score {
         for (i, applied) in reaction.0.into_iter().enumerate() {
             let mut balance = applied;
             let mut delta = applied - cmd.reaction.0[i];
-            for (n, w) in cfg.spec().wheels.iter().enumerate() {
-                balance += w.axis.0[i] * u[n];
-                delta += w.axis.0[i] * (u[n] - cmd.limited[n]);
+            for (n, w) in cfg.spec().vehicle.wheels.iter().enumerate() {
+                balance += w.axis_body.0[i] * u[n];
+                delta += w.axis_body.0[i] * (u[n] - cmd.limited[n]);
             }
             assert!(balance.abs() <= 1e-15 && delta.abs() <= 1e-15);
         }

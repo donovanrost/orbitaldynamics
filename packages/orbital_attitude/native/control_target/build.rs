@@ -52,16 +52,16 @@ fn main() {
         // expectations are little-endian u64 words, independent of Rust ABI.
         writeln!(
             source,
-            "Case {{ spec: Spec {{ inertia_kg_m2: {:?}, period_s: 1., gains: {:?}, wheels: &[",
-            case.inertia, case.gains
+            "Case {{ spec: Spec {{ period_s: 1., gains: {:?}, allocation:Allocation{{rows_body:&{:?}}}, vehicle:Vehicle{{inertia_kg_m2: {:?}, wheels: &[",
+            case.gains,case.allocation,case.inertia
         )
         .unwrap();
         for w in wheels.iter() {
-            writeln!(source,"Wheel {{axis:{:?},allocation:{:?},capacity_nms:{:?},rated_nm:{:?},rotor_kg_m2:{:?},curve:&{:?}}},",w.axis,w.allocation,w.capacity_nms,w.rated_nm,w.rotor_kg_m2,w.curve).unwrap();
+            writeln!(source,"Wheel {{axis_body:{:?},capacity_nms:{:?},rated_nm:{:?},rotor_kg_m2:{:?},curve:&{:?}}},",w.axis_body,w.capacity_nms,w.rated_nm,w.rotor_kg_m2,w.curve).unwrap();
         }
         writeln!(
             source,
-            "]}}, open: &{:?}, rows: {} }},",
+            "]}}}}, open: &{:?}, rows: {} }},",
             case.open.as_deref().unwrap_or_default(),
             case.rows.len()
         )
@@ -101,9 +101,20 @@ fn main() {
     writeln!(source, "static OVER: [Wheel;64] = [").unwrap();
     for w in history.wheels() {
         assert!(w.curve.is_empty());
-        writeln!(source,"Wheel {{axis:{:?},allocation:{:?},capacity_nms:{:?},rated_nm:{:?},rotor_kg_m2:{:?},curve:&[]}},",w.axis,w.allocation,w.capacity_nms,w.rated_nm,w.rotor_kg_m2).unwrap();
+        writeln!(
+            source,
+            "Wheel {{axis_body:{:?},capacity_nms:{:?},rated_nm:{:?},rotor_kg_m2:{:?},curve:&[]}},",
+            w.axis_body, w.capacity_nms, w.rated_nm, w.rotor_kg_m2
+        )
+        .unwrap();
     }
     source.push_str("];\n");
+    writeln!(
+        source,
+        "static OVER_ROWS: [Vector3;64] = {:?};",
+        history.allocation
+    )
+    .unwrap();
     for line in
         include_str!("../../../../crates/orbital_attitude_control/tests/data/closed_loop.txt")
             .lines()

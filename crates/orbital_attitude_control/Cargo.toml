@@ -13,4 +13,5 @@ harness = false
 orbital_attitude_wheel_plant = { path = "../orbital_attitude_wheel_plant" }
 
 [dependencies]
+orbital_attitude_vehicle = { path = "../orbital_attitude_vehicle" }
 orbital_foundation_rotation = { path = "../orbital_foundation_rotation" }

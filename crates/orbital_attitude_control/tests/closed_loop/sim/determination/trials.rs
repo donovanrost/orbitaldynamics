@@ -323,7 +323,7 @@ fn simulate<const SCORE: bool, const TRACE: bool>(
         p.hold(cfg, command.limited, 0.5, 2, observe);
         if SCORE {
             for i in 0..N {
-                if impulse[i] != 0. && p.h[i].abs() == cfg.spec().wheels[i].capacity_nms {
+                if impulse[i] != 0. && p.h[i].abs() == cfg.spec().vehicle.wheels[i].capacity_nms {
                     m.record.stops += 1;
                 }
                 assert!((p.h[i] - before[i] - impulse[i]).abs() <= 1e-15);

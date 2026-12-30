@@ -54,6 +54,7 @@ defmodule Orbital.Workspace.TestPlan do
   @agility "crates/orbital_attitude_agility"
   @plant "crates/orbital_attitude_wheel_plant"
   @simulation "crates/orbital_attitude_simulation"
+  @vehicle "crates/orbital_attitude_vehicle"
   @control "crates/orbital_attitude_control"
   @navigation "crates/orbital_estimation_navigation"
   @balance "crates/orbital_mission_analysis_power_balance"
@@ -158,6 +159,10 @@ defmodule Orbital.Workspace.TestPlan do
     {@observation, @shadow, nil},
     {@control, @plant, "dev"},
     {@control, @rotation, nil},
+    {@vehicle, @rotation, nil},
+    {@control, @vehicle, nil},
+    {@simulation, @vehicle, nil},
+    {@slew, @vehicle, nil},
     {@agility, @rotation, nil},
     {@slew, @control, "dev"},
     {@slew, @agility, nil},

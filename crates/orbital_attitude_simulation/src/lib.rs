@@ -20,7 +20,8 @@ mod step;
 pub use control::Limits;
 pub use forces::{Orbit, Plate};
 use math::*;
-pub use orbital_attitude_control::{ConfigError, Gains, ReferenceRow, TickError, Wheel};
+pub use orbital_attitude_control::{ConfigError, Gains, ReferenceRow, TickError};
+pub use orbital_attitude_vehicle::{Allocation, Vehicle, Wheel};
 pub use plan::Plan;
 pub use simulation::{Diagnostics, Node, Outcome, Summary};
 pub use step::Stats;
@@ -97,8 +98,8 @@ impl<const N: usize> Rows<'_, N> {
 /// Bias is a constant body torque. Supply positive central body constants.
 #[derive(Clone, Copy, Debug)]
 pub struct Model<'a> {
-    pub inertia_kg_m2: M,
-    pub wheels: &'a [Wheel<'a>],
+    pub vehicle: Vehicle<'a>,
+    pub allocation: Allocation<'a>,
     pub plates: &'a [Plate],
     pub gravity_gradient: bool,
     pub drag: bool,

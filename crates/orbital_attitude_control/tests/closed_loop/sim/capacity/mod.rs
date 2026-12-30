@@ -44,7 +44,7 @@ enum Factor {
     Large,
 }
 
-fn configure(wheels: &mut [Wheel], factor: Factor) {
+fn configure(wheels: &mut [Wheel], rows: &mut [Vector3], factor: Factor) {
     if factor == Factor::Large {
         for w in wheels {
             w.capacity_nms = 2.;
@@ -54,17 +54,21 @@ fn configure(wheels: &mut [Wheel], factor: Factor) {
         // W = [I v], (W Wᵀ)⁻¹ = I − vvᵀ/2.
         for (i, w) in wheels.iter_mut().enumerate() {
             if i == 3 {
-                w.axis = Vector3([1. / 3_f64.sqrt(); 3]);
-                w.allocation = Vector3(w.axis.0.map(|x| x / 2.));
+                w.axis_body = Vector3([1. / 3_f64.sqrt(); 3]);
+                rows[i] = Vector3(w.axis_body.0.map(|x| x / 2.));
             } else {
-                w.axis = Vector3::ZERO;
-                w.axis.0[i] = 1.;
-                w.allocation = Vector3(w.axis.0.map(|x| x - 1. / 6.));
+                w.axis_body = Vector3::ZERO;
+                w.axis_body.0[i] = 1.;
+                rows[i] = Vector3(w.axis_body.0.map(|x| x - 1. / 6.));
             }
         }
         for i in 0..3 {
             for j in 0..3 {
-                let product: f64 = wheels.iter().map(|w| w.axis.0[i] * w.allocation.0[j]).sum();
+                let product: f64 = wheels
+                    .iter()
+                    .zip(rows.iter())
+                    .map(|(w, row)| w.axis_body.0[i] * row.0[j])
+                    .sum();
                 assert!((product - f64::from(i == j)).abs() < 1e-14);
             }
         }
@@ -233,8 +237,9 @@ fn exact_pairs() {
 fn cell(model: &Case, angle: usize, factor: Factor, strata: &mut Strata) {
     use Factor::*;
     let mut wheels = model.wheels();
-    configure(&mut wheels, factor);
-    let cfg = model.config(&wheels).unwrap();
+    let mut rows = model.allocation.clone();
+    configure(&mut wheels, &mut rows, factor);
+    let cfg = model.config_with_rows(&wheels, &rows).unwrap();
     // Long oblique coasts require finer integration for the momentum check.
     let steps = if factor == Axis { 8 } else { 4 };
     let paired = !matches!(factor, Clean | WheelsOnly | Large);

@@ -6,15 +6,27 @@ fn main() -> Result<(), Error> {
         rate: 4.,
         accel: 1.,
     };
-    let wheels = Triad {
-        inertia_kg_m2: [V([2., 0., 0.]), V([0., 3., 0.]), V([0., 0., 4.])],
-        capacity_nms: V([0.2; 3]),
-        motor_nm: V([0.1; 3]),
+    let (x, y, z) = (2., 3., 4.);
+    let rotors = [V([1., 0., 0.]), V([0., 1., 0.]), V([0., 0., 1.])].map(|axis_body| {
+        orbital_attitude_vehicle::Wheel {
+            axis_body,
+            capacity_nms: 0.2,
+            rated_nm: 0.1,
+            rotor_kg_m2: 0.,
+            curve: &[],
+        }
+    });
+    let hardware = orbital_attitude_vehicle::Vehicle {
+        inertia_kg_m2: [[x, 0., 0.], [0., y, 0.], [0., 0., z]],
+        wheels: &rotors,
+    };
+    let wheels = |total_inertial_nms| WheelPlan::BodyTriad {
+        hardware,
         momentum_headroom: 0.1,
         torque_headroom: 0.2,
-        total_inertial_nms: V::ZERO,
+        total_inertial_nms,
     };
-    let vehicle = Vehicle::new(caps, 1., Some(wheels))?;
+    let vehicle = Vehicle::new(caps, 1., Some(wheels(V::ZERO)))?;
     let mount = Q::checked(Quaternion([H, 0., -H, 0.])).unwrap();
     let roll = V([0., 0., -1.]);
     let x = V([1., 0., 0.]);
@@ -43,7 +55,7 @@ fn main() -> Result<(), Error> {
         );
         if id == "near" {
             assert!(result.search.is_none());
-            track(t, wheels, start.attitude)?;
+            track(t, hardware, start.attitude)?;
             continue;
         }
         let block = result.obstruction.unwrap();
@@ -62,14 +74,7 @@ fn main() -> Result<(), Error> {
             ),
             Err(Error::InsufficientTime { .. })
         ));
-        let full = Vehicle::new(
-            caps,
-            1.,
-            Some(Triad {
-                total_inertial_nms: V([0., 0., 0.19]),
-                ..wheels
-            }),
-        )?;
+        let full = Vehicle::new(caps, 1., Some(wheels(V([0., 0., 0.19]))))?;
         assert!(matches!(
             plan(&full, start, end, Hold::BeforeSlew, &cones),
             Err(Error::Capacity)
@@ -79,7 +84,11 @@ fn main() -> Result<(), Error> {
 }
 
 // A fixed estimate at the departure pose, independent of the sampled command.
-fn track(t: &Transition, triad: Triad, departure: Q) -> Result<(), Error> {
+fn track(
+    t: &Transition,
+    vehicle: orbital_attitude_vehicle::Vehicle,
+    departure: Q,
+) -> Result<(), Error> {
     use orbital_attitude_control::*;
     let phase = t
         .phases
@@ -89,22 +98,11 @@ fn track(t: &Transition, triad: Triad, departure: Q) -> Result<(), Error> {
     let reference = t.reference_at(t.origin_s + (phase.start_s + phase.end_s) / 2.)?;
     assert_ne!(reference.rate_inertial_rad_s.vector(), V::ZERO);
     assert_ne!(reference.acceleration_inertial_rad_s2.vector(), V::ZERO);
-    let wheels = std::array::from_fn::<_, 3, _>(|i| {
-        let mut axis = V::ZERO;
-        axis.0[i] = 1.;
-        Wheel {
-            axis,
-            allocation: axis,
-            capacity_nms: triad.capacity_nms.0[i],
-            rated_nm: triad.motor_nm.0[i],
-            rotor_kg_m2: 0.,
-            curve: &[],
-        }
-    });
+    let rows = std::array::from_fn::<_, 3, _>(|i| vehicle.wheels[i].axis_body);
     let config = Config::new(
         Spec {
-            inertia_kg_m2: triad.inertia_kg_m2.map(|v| v.0),
-            wheels: &wheels,
+            vehicle,
+            allocation: Allocation { rows_body: &rows },
             period_s: 1.,
             gains: Some(Gains {
                 omega_n: 0.2,

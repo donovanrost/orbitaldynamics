@@ -55,17 +55,26 @@ fn frozen_ground_arcs() {
             .iter()
             .zip(&curves)
             .map(|(w, curve)| Wheel {
-                axis: Vector3(w["axis"].vector()),
-                allocation: Vector3(w["allocation"].vector()),
+                axis_body: Vector3(w["axis"].vector()),
                 capacity_nms: w["cap"].number(),
                 rated_nm: w["rated"].number(),
                 rotor_kg_m2: w["rotor"].number(),
                 curve,
             })
             .collect();
+        let allocation: Vec<_> = m["wheels"]
+            .array()
+            .iter()
+            .map(|w| Vector3(w["allocation"].vector()))
+            .collect();
         let model = Model {
-            inertia_kg_m2: std::array::from_fn(|i| m["j"].array()[i].vector()),
-            wheels: &wheels,
+            vehicle: Vehicle {
+                inertia_kg_m2: std::array::from_fn(|i| m["j"].array()[i].vector()),
+                wheels: &wheels,
+            },
+            allocation: Allocation {
+                rows_body: &allocation,
+            },
             bias_nm: Vector3(m["bias_nm"].vector()),
             plates: &[],
             drag: false,

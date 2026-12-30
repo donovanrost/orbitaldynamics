@@ -88,7 +88,7 @@ fn replay(name: &str) -> usize {
             wheels
                 .iter()
                 .zip(&row.feedback)
-                .fold(0., |sum, (w, h)| sum + w.axis.0[k] * h)
+                .fold(0., |sum, (w, h)| sum + w.axis_body.0[k] * h)
         });
         exact(&at, "stored", &obs.stored_nms.0, &stored);
         exact(&at, "command", &out.command.0, &row.command.0);

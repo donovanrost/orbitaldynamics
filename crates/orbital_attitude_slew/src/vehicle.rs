@@ -2,21 +2,40 @@ use super::*;
 use orbital_attitude_agility::{Caps as WheelCaps, Prepared};
 use orbital_attitude_envelope::{Model, Motor, Projection};
 
-/// Wheel order is body +X, +Y, +Z. No disturbances or unloading.
+use orbital_attitude_vehicle::{check_wheels, Error as HardwareError, Vehicle as Hardware};
+
+/// Flat motors, rest endpoints, no disturbance or unloading.
 #[derive(Clone, Copy, Debug)]
-pub struct Triad {
-    pub inertia_kg_m2: [V; 3],
-    pub capacity_nms: V,
-    pub motor_nm: V,
-    pub momentum_headroom: f64,
-    pub torque_headroom: f64,
-    pub total_inertial_nms: V,
+pub enum WheelPlan<'a> {
+    /// Body +X, +Y, +Z in order. Direct components preserve signed zeros.
+    BodyTriad {
+        hardware: Hardware<'a>,
+        momentum_headroom: f64,
+        torque_headroom: f64,
+        total_inertial_nms: V,
+    },
 }
-#[derive(Clone, Copy, Debug)]
+
+/// Axial wheel momenta in N m s, in the supplied hardware order.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Axial {
+    Triad([f64; 3]),
+    Array(Box<[f64]>),
+}
+impl Axial {
+    pub fn as_slice(&self) -> &[f64] {
+        match self {
+            Self::Triad(h) => h,
+            Self::Array(h) => h,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
 pub struct Momentum {
     pub total_inertial_nms: V,
-    pub initial_wheels_nms: V,
-    pub final_wheels_nms: V,
+    pub initial_wheels_nms: Axial,
+    pub final_wheels_nms: Axial,
 }
 pub struct Vehicle {
     pub(crate) caps: Caps,
@@ -63,54 +82,81 @@ fn inertia([x, y, z]: [V; 3]) -> Result<[V; 3], Error> {
     Ok(j)
 }
 
+fn flat(wheels: &[orbital_attitude_vehicle::Wheel<'_>]) -> Result<(), Error> {
+    check_wheels(wheels, usize::MAX).map_err(Error::Hardware)?;
+    if let Some(i) = wheels.iter().position(|w| !w.curve.is_empty()) {
+        return Err(Error::UnsupportedCurve(i));
+    }
+    Ok(())
+}
+
 impl Vehicle {
-    pub fn new(caps: Caps, settle_s: f64, wheels: Option<Triad>) -> Result<Self, Error> {
+    pub fn new(caps: Caps, settle_s: f64, wheels: Option<WheelPlan<'_>>) -> Result<Self, Error> {
         if !caps.valid() || !settle_s.is_finite() || settle_s < 0. {
             return Err(Error::InvalidLimits);
         }
         let triad = wheels
-            .map(|w| {
-                let j = inertia(w.inertia_kg_m2)?;
-                if !(0. ..1.).contains(&w.momentum_headroom)
-                    || !(0. ..1.).contains(&w.torque_headroom)
-                    || !norm(w.total_inertial_nms).is_finite()
-                {
-                    return Err(Error::InvalidLimits);
-                }
-                let h = w.capacity_nms.scale(1. - w.momentum_headroom);
-                let motor = w.motor_nm.scale(1. - w.torque_headroom);
-                let deg = 180. / PI;
-                let caps = std::array::from_fn(|i| WheelCaps {
-                    plus: deg * h.0[i],
-                    minus: deg * h.0[i],
-                    motor: deg * w.motor_nm.0[i] * (1. - w.torque_headroom),
-                });
-                if caps.iter().any(|c| {
-                    !c.plus.is_finite() || c.plus <= 0. || !c.motor.is_finite() || c.motor <= 0.
-                }) {
-                    return Err(Error::InvalidLimits);
-                }
-                let projections = std::array::from_fn(|i| Projection {
-                    row: [X, Y, Z][i],
-                    bias: 0.,
-                    limit: h.0[i],
-                });
-                let motors = std::array::from_fn(|i| Motor {
-                    row: [X, Y, Z][i],
-                    norm: 1.,
-                    available: motor.0[i],
-                    label: ["motor_torque:1", "motor_torque:2", "motor_torque:3"][i],
-                });
-                let links = std::array::from_fn(|i| vec![(i, motor.0[i])]);
-                Ok(Array {
-                    j,
-                    caps,
-                    projections,
-                    motors,
-                    links,
-                    total: w.total_inertial_nms,
-                })
-            })
+            .map(
+                |WheelPlan::BodyTriad {
+                     hardware,
+                     momentum_headroom,
+                     torque_headroom,
+                     total_inertial_nms,
+                 }| {
+                    let j = inertia(hardware.inertia_kg_m2.map(V))?;
+                    let wheels: &[_; 3] =
+                        hardware.wheels.try_into().map_err(|_| Error::WheelCount)?;
+                    let capacity_nms = V(wheels.map(|w| w.capacity_nms));
+                    let motor_nm = V(wheels.map(|w| w.rated_nm));
+                    if !(0. ..1.).contains(&momentum_headroom)
+                        || !(0. ..1.).contains(&torque_headroom)
+                        || !norm(total_inertial_nms).is_finite()
+                    {
+                        return Err(Error::InvalidLimits);
+                    }
+                    let h = capacity_nms.scale(1. - momentum_headroom);
+                    let motor = motor_nm.scale(1. - torque_headroom);
+                    let deg = 180. / PI;
+                    let caps = std::array::from_fn(|i| WheelCaps {
+                        plus: deg * h.0[i],
+                        minus: deg * h.0[i],
+                        motor: deg * motor_nm.0[i] * (1. - torque_headroom),
+                    });
+                    if caps.iter().any(|c| {
+                        !c.plus.is_finite() || c.plus <= 0. || !c.motor.is_finite() || c.motor <= 0.
+                    }) {
+                        return Err(Error::InvalidLimits);
+                    }
+                    if let Some(i) = wheels
+                        .iter()
+                        .zip([X, Y, Z])
+                        .position(|(w, axis)| w.axis_body != axis)
+                    {
+                        return Err(Error::Hardware(HardwareError::Axis(i)));
+                    }
+                    flat(wheels)?;
+                    let projections = std::array::from_fn(|i| Projection {
+                        row: [X, Y, Z][i],
+                        bias: 0.,
+                        limit: h.0[i],
+                    });
+                    let motors = std::array::from_fn(|i| Motor {
+                        row: [X, Y, Z][i],
+                        norm: 1.,
+                        available: motor.0[i],
+                        label: ["motor_torque:1", "motor_torque:2", "motor_torque:3"][i],
+                    });
+                    let links = std::array::from_fn(|i| vec![(i, motor.0[i])]);
+                    Ok(Array {
+                        j,
+                        caps,
+                        projections,
+                        motors,
+                        links,
+                        total: total_inertial_nms,
+                    })
+                },
+            )
             .transpose()?;
         Ok(Self {
             caps,
@@ -165,7 +211,7 @@ pub fn direct(
             if (0..3).any(|i| h.0[i].abs() > w.projections[i].limit + 1e-12) {
                 return Err(Error::Capacity);
             }
-            Ok(h)
+            Ok(Axial::Triad(h.0))
         };
         momentum = Some(Momentum {
             total_inertial_nms: w.total,

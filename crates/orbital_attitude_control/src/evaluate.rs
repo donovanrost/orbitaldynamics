@@ -45,7 +45,7 @@ impl Prepared<'_> {
     /// Even terminal calls require one scratch slot per configured wheel.
     pub fn evaluate(self, stage: &mut [Staged]) -> Result<Observation, E> {
         let spec = self.config.spec();
-        if stage.len() != spec.wheels.len() {
+        if stage.len() != spec.vehicle.wheels.len() {
             return Err(E::StageLength);
         }
         let stored = self.stored;
@@ -73,7 +73,7 @@ impl Prepared<'_> {
             let accel = rotate(inv, r.acceleration_inertial_rad_s2.vector()) - w.cross(wr);
             let pd = error.vector.scale(2. * g.omega_n * g.omega_n)
                 - error.delta_rate.scale(2. * g.omega_n * g.zeta);
-            let inertia = |v| Vector3(spec.inertia_kg_m2.map(|row| Vector3(row).dot(v)));
+            let inertia = |v| Vector3(spec.vehicle.inertia_kg_m2.map(|row| Vector3(row).dot(v)));
             command = inertia(accel + pd) + w.cross(inertia(w) + stored);
             if !finite(command) {
                 return Err(E::Command);
@@ -84,26 +84,28 @@ impl Prepared<'_> {
 
         let mut reaction = Vector3::ZERO;
         // prepare checked all demand, feedback and output lengths against wheels.
-        for (i, ((wheel, slot), &h)) in spec
+        for (i, (((wheel, row), slot), &h)) in spec
+            .vehicle
             .wheels
             .iter()
+            .zip(spec.allocation.rows_body)
             .zip(stage.iter_mut())
             .zip(self.feedback)
             .enumerate()
         {
             let requested = match self.demand {
-                Demand::Track(_) => -wheel.allocation.dot(command),
+                Demand::Track(_) => -row.dot(command),
                 Demand::OpenLoop(u) => {
                     let &torque = u.get(i).ok_or(E::DemandLength)?;
-                    command = command - wheel.axis.scale(torque);
+                    command = command - wheel.axis_body.scale(torque);
                     torque
                 }
             };
             if !requested.is_finite() {
                 return Err(E::Request(i));
             }
-            *slot = wheel.limit(h, requested, dt, i)?;
-            reaction = reaction - wheel.axis.scale(slot.limited);
+            *slot = limit(wheel, h, requested, dt, i)?;
+            reaction = reaction - wheel.axis_body.scale(slot.limited);
         }
         if !finite(command) {
             return Err(E::OpenLoopCommand);
@@ -148,62 +150,60 @@ fn constrain(x: f64, low: f64, high: f64) -> f64 {
     }
 }
 
-impl Wheel<'_> {
-    fn limit(&self, h: f64, requested: f64, dt: f64, index: usize) -> Result<Staged, E> {
-        let cap = self.capacity_nms;
-        let (lo, hi) = (-cap - h, cap - h);
-        // Unlike quotient overflow, an overflowing numerator can hide a
-        // restrictive finite bound after division by a long hold.
-        if !lo.is_finite() || !hi.is_finite() {
-            return Err(E::MomentumRange(index));
-        }
-        let mut u = constrain(requested, -self.rated_nm, self.rated_nm);
-        let rating = u != requested;
-        let mut trace = None;
-        let mut envelope = false;
-        if let [_, _, ..] = self.curve {
-            // Even a product overflowing before braking exceeds cap + |h|
-            // (checked above), so positive infinity saturates correctly.
-            let reach = (h * u.signum() + u.abs() * dt).min(cap);
-            if reach > 0. {
-                let speed = reach / self.rotor_kg_m2;
-                if !speed.is_finite() {
-                    return Err(E::EnvelopeSpeed(index));
-                }
-                // Validated curves have at least two strictly increasing points.
-                // Within a segment the ratio is <= 1. Beyond the last point,
-                // coverage bounds speed by ~3 times last even with subnormal
-                // rounding, and the gap is at least one representable step.
-                let i = self.curve.partition_point(|&(x, _)| x < speed);
-                let start = i.saturating_sub(1).min(self.curve.len() - 2);
-                let &[(x, a), (y, b)] = self
-                    .curve
-                    .get(start..)
-                    .and_then(|tail| tail.first_chunk::<2>())
-                    .ok_or(E::EnvelopeSpeed(index))?;
-                let bound = a + (b - a) * ((speed - x) / (y - x)).clamp(0., 1.);
-                trace = Some(Envelope {
-                    reach_rad_s: speed,
-                    bound_nm: bound,
-                });
-                if u.abs() > bound {
-                    u = bound.copysign(u);
-                    envelope = true;
-                }
+fn limit(wheel: &Wheel<'_>, h: f64, requested: f64, dt: f64, index: usize) -> Result<Staged, E> {
+    let cap = wheel.capacity_nms;
+    let (lo, hi) = (-cap - h, cap - h);
+    // Unlike quotient overflow, an overflowing numerator can hide a
+    // restrictive finite bound after division by a long hold.
+    if !lo.is_finite() || !hi.is_finite() {
+        return Err(E::MomentumRange(index));
+    }
+    let mut u = constrain(requested, -wheel.rated_nm, wheel.rated_nm);
+    let rating = u != requested;
+    let mut trace = None;
+    let mut envelope = false;
+    if let [_, _, ..] = wheel.curve {
+        // Even a product overflowing before braking exceeds cap + |h|
+        // (checked above), so positive infinity saturates correctly.
+        let reach = (h * u.signum() + u.abs() * dt).min(cap);
+        if reach > 0. {
+            let speed = reach / wheel.rotor_kg_m2;
+            if !speed.is_finite() {
+                return Err(E::EnvelopeSpeed(index));
+            }
+            // Validated curves have at least two strictly increasing points.
+            // Within a segment the ratio is <= 1. Beyond the last point,
+            // coverage bounds speed by ~3 times last even with subnormal
+            // rounding, and the gap is at least one representable step.
+            let i = wheel.curve.partition_point(|&(x, _)| x < speed);
+            let start = i.saturating_sub(1).min(wheel.curve.len() - 2);
+            let &[(x, a), (y, b)] = wheel
+                .curve
+                .get(start..)
+                .and_then(|tail| tail.first_chunk::<2>())
+                .ok_or(E::EnvelopeSpeed(index))?;
+            let bound = a + (b - a) * ((speed - x) / (y - x)).clamp(0., 1.);
+            trace = Some(Envelope {
+                reach_rad_s: speed,
+                bound_nm: bound,
+            });
+            if u.abs() > bound {
+                u = bound.copysign(u);
+                envelope = true;
             }
         }
-        // |h| <= cap and dt > 0 guarantee ordered bounds straddling zero.
-        // Infinite quotients cannot constrain a finite rated torque.
-        let limited = constrain(u, lo / dt, hi / dt);
-        Ok(Staged {
-            requested,
-            limited,
-            clips: Clips {
-                rating,
-                envelope,
-                momentum: limited != u,
-            },
-            trace,
-        })
     }
+    // |h| <= cap and dt > 0 guarantee ordered bounds straddling zero.
+    // Infinite quotients cannot constrain a finite rated torque.
+    let limited = constrain(u, lo / dt, hi / dt);
+    Ok(Staged {
+        requested,
+        limited,
+        clips: Clips {
+            rating,
+            envelope,
+            momentum: limited != u,
+        },
+        trace,
+    })
 }

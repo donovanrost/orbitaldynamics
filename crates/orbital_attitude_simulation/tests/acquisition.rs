@@ -17,8 +17,13 @@ fn recorded_cost() {
     let case = support::Case::load("acquisition_6");
     let wheels = case.wheels();
     let model = Model {
-        inertia_kg_m2: case.inertia,
-        wheels: &wheels,
+        vehicle: Vehicle {
+            inertia_kg_m2: case.inertia,
+            wheels: &wheels,
+        },
+        allocation: Allocation {
+            rows_body: &case.allocation,
+        },
         plates: &[],
         bias_nm: Vector3::ZERO,
         gravity_gradient: false,

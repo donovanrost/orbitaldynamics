@@ -76,7 +76,7 @@ impl<'a> Run<'a> {
             Mode::Passive => (1., None),
             Mode::OpenLoop { tick_s, command_nm } => {
                 if command_nm.is_empty()
-                    || command_nm.len() != m.wheels.len()
+                    || command_nm.len() != m.vehicle.wheels.len()
                     || !command_nm.iter().all(|x| x.is_finite())
                 {
                     return Err(InvalidInput("wheel command"));
@@ -97,10 +97,10 @@ impl<'a> Run<'a> {
         };
         let config = Config::new(
             Spec {
-                inertia_kg_m2: m.inertia_kg_m2,
+                vehicle: m.vehicle,
+                allocation: m.allocation,
                 period_s: period,
                 gains,
-                wheels: m.wheels,
             },
             Capacity {
                 wheels: 64,
@@ -136,14 +136,14 @@ impl<'a> Run<'a> {
             return Err(InvalidInput("initial attitude or body rate"));
         }
         let h = initial.wheel_momentum_nms;
-        if h.len() != m.wheels.len()
+        if h.len() != m.vehicle.wheels.len()
             || h.iter()
-                .zip(m.wheels)
+                .zip(m.vehicle.wheels)
                 .any(|(x, w)| !x.is_finite() || x.abs() > w.capacity_nms)
         {
             return Err(InvalidInput("initial momentum"));
         }
-        let [a, b, c] = m.inertia_kg_m2.map(V);
+        let [a, b, c] = m.vehicle.inertia_kg_m2.map(V);
         let det = a.dot(b.cross(c));
         let inverse = [b.cross(c), c.cross(a), a.cross(b)].map(|x| x.scale(1. / det).0);
         if !positive(det) || !inverse.iter().flatten().all(|v| v.is_finite()) {

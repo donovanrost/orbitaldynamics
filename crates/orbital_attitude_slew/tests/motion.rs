@@ -6,16 +6,29 @@ const CAPS: Caps = Caps {
     rate: 4.,
     accel: 1.,
 };
-fn triad() -> Triad {
-    Triad {
-        inertia_kg_m2: [X.scale(2.), Y.scale(3.), Z.scale(4.)],
-        capacity_nms: V([0.2; 3]),
-        motor_nm: V([0.1; 3]),
+fn triad(j: [V; 3], total_inertial_nms: V) -> WheelPlan<'static> {
+    use orbital_attitude_vehicle::{Vehicle as Hardware, Wheel};
+    const fn wheel(axis_body: V) -> Wheel<'static> {
+        Wheel {
+            axis_body,
+            capacity_nms: 0.2,
+            rated_nm: 0.1,
+            rotor_kg_m2: 0.,
+            curve: &[],
+        }
+    }
+    const WHEELS: [Wheel; 3] = [wheel(X), wheel(Y), wheel(Z)];
+    WheelPlan::BodyTriad {
+        hardware: Hardware {
+            inertia_kg_m2: j.map(|v| v.0),
+            wheels: &WHEELS,
+        },
         momentum_headroom: 0.1,
         torque_headroom: 0.2,
-        total_inertial_nms: V::ZERO,
+        total_inertial_nms,
     }
 }
+const J: [V; 3] = [V([2., 0., 0.]), V([0., 3., 0.]), V([0., 0., 4.])];
 fn pose(deg: f64, t: f64) -> Endpoint {
     let h = deg * std::f64::consts::PI / 360.;
     Endpoint {
@@ -154,28 +167,11 @@ fn wheel_checks() {
         [X, Y, V([0.1, 0., 1.])],
     ] {
         assert!(matches!(
-            Vehicle::new(
-                CAPS,
-                1.,
-                Some(Triad {
-                    inertia_kg_m2: j,
-                    ..triad()
-                })
-            ),
+            Vehicle::new(CAPS, 1., Some(triad(j, V::ZERO))),
             Err(Error::Inertia)
         ));
     }
-    let with = |l| {
-        Vehicle::new(
-            CAPS,
-            1.,
-            Some(Triad {
-                total_inertial_nms: l,
-                ..triad()
-            }),
-        )
-        .unwrap()
-    };
+    let with = |l| Vehicle::new(CAPS, 1., Some(triad(J, l))).unwrap();
     assert!(matches!(
         direct(&with(Z.scale(0.19)), a, b, Hold::BeforeSlew),
         Err(Error::Capacity)
@@ -198,7 +194,10 @@ fn wheel_checks() {
     ));
     let l = Z.scale(0.04);
     let p = plan(&with(l), a, b, Hold::BeforeSlew, &[cone()]).unwrap();
-    assert_eq!(p.transition.momentum.unwrap().final_wheels_nms, l);
+    assert_eq!(
+        p.transition.momentum.unwrap().final_wheels_nms.as_slice(),
+        &l.0
+    );
     assert!(p.search.unwrap().best.is_some());
 }
 #[test]
@@ -235,7 +234,7 @@ fn integrate_body_axis_independently() {
 // the same triad case replayed by the two ground workers.
 #[test]
 fn ground_layout() {
-    let vehicle = Vehicle::new(CAPS, 1., Some(triad())).unwrap();
+    let vehicle = Vehicle::new(CAPS, 1., Some(triad(J, V::ZERO))).unwrap();
     let a = pose(-45., 0.);
     let p = plan(&vehicle, a, pose(45., 150.), Hold::BeforeSlew, &[cone()]).unwrap();
     let mut lines = include_str!("triad.txt").lines();
@@ -369,4 +368,44 @@ fn invalid_numbers_fail_closed() {
             Clearance::Unresolved { .. }
         ));
     }
+}
+
+#[test]
+fn body_triad_rejects_unsupported_hardware() {
+    use orbital_attitude_vehicle::{Error as HardwareError, Vehicle as Hardware, Wheel};
+    let mut wheels = [X, Y, Z].map(|axis_body| Wheel {
+        axis_body,
+        capacity_nms: 0.2,
+        rated_nm: 0.1,
+        rotor_kg_m2: 0.01,
+        curve: &[],
+    });
+    let failure = |wheels: &[Wheel]| {
+        Vehicle::new(
+            CAPS,
+            1.,
+            Some(WheelPlan::BodyTriad {
+                hardware: Hardware {
+                    inertia_kg_m2: J.map(|v| v.0),
+                    wheels,
+                },
+                momentum_headroom: 0.,
+                torque_headroom: 0.,
+                total_inertial_nms: V::ZERO,
+            }),
+        )
+        .err()
+    };
+    assert_eq!(failure(&wheels[..2]), Some(Error::WheelCount));
+    wheels[0].axis_body = Y;
+    assert_eq!(
+        failure(&wheels),
+        Some(Error::Hardware(HardwareError::Axis(0)))
+    );
+    wheels[0].axis_body = V([1., -0., 0.]);
+    assert_eq!(failure(&wheels), None);
+    wheels[1].curve = &[(0., 0.1), (20., 0.1)];
+    assert_eq!(failure(&wheels), Some(Error::UnsupportedCurve(1)));
+    wheels[1].rated_nm = 0.;
+    assert_eq!(failure(&wheels), Some(Error::InvalidLimits));
 }

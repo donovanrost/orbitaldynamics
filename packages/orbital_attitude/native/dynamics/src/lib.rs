@@ -113,8 +113,7 @@ pub struct Stats {
 impl Wheel {
     pub fn view(&self) -> sim::Wheel<'_> {
         sim::Wheel {
-            axis: v(self.axis),
-            allocation: v(self.allocation),
+            axis_body: v(self.axis),
             capacity_nms: self.cap,
             rated_nm: self.rated,
             rotor_kg_m2: self.rotor,
@@ -245,6 +244,10 @@ fn integrate<'a>(
         return Err(Failure::InvalidInput);
     }
 
+    let mut rows = [V::ZERO; 64];
+    for (row, w) in rows.iter_mut().zip(&m.wheels) {
+        *row = v(w.allocation);
+    }
     let wheels = m.wheels.iter().map(Wheel::view).collect::<Vec<_>>();
     let plates = m
         .plates
@@ -259,9 +262,14 @@ fn integrate<'a>(
         })
         .collect::<Vec<_>>();
     let model = sim::Model {
-        inertia_kg_m2: matrix(m.j),
+        vehicle: sim::Vehicle {
+            inertia_kg_m2: matrix(m.j),
+            wheels: &wheels,
+        },
+        allocation: sim::Allocation {
+            rows_body: &rows[..n],
+        },
         bias_nm: v(m.bias_nm),
-        wheels: &wheels,
         plates: &plates,
         gravity_gradient: m.gravity_gradient,
         drag: m.drag,

@@ -3,6 +3,7 @@
 Run `tools/check_rust_consumers` from the repository root. Repeat with
 `--git` after committing to pin the checkout. In a separate Cargo project
 use `orbital_attitude_slew = { path = "/path/to/repo/crates/orbital_attitude_slew" }`
+`orbital_attitude_vehicle = { path = "/path/to/repo/crates/orbital_attitude_vehicle" }`
 and `orbital_attitude_control = { path = "/path/to/repo/crates/orbital_attitude_control" }`
 under dependencies and copy [main.rs](src/main.rs). The library re-exports
 the vector and quaternion types. It requires a host linker and Rust 1.91.

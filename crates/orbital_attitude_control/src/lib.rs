@@ -140,10 +140,6 @@ fn valid_attitude(q: &Quaternion) -> bool {
     UnitQuaternion::checked(*q).is_some()
 }
 
-fn unit(v: &[f64]) -> bool {
-    (v.iter().map(|x| x * x).sum::<f64>() - 1.0).abs() <= 2e-12
-}
-
 /// Validated inputs and exclusive storage for a single evaluation.
 #[derive(Debug)]
 pub struct Prepared<'a> {
@@ -202,7 +198,7 @@ pub fn prepare<'a>(
 ) -> Result<Prepared<'a>, TickError> {
     use TickError as E;
     let spec = config.spec();
-    let n = spec.wheels.len();
+    let n = spec.vehicle.wheels.len();
     if feedback.len() != n {
         return Err(E::FeedbackLength);
     }
@@ -271,14 +267,14 @@ pub fn prepare<'a>(
         }
     }
     let mut stored = [0.; 3];
-    for (i, (h, w)) in feedback.iter().zip(spec.wheels).enumerate() {
+    for (i, (h, w)) in feedback.iter().zip(spec.vehicle.wheels).enumerate() {
         if !h.is_finite() {
             return Err(E::Feedback(i));
         }
         if h.abs() > w.capacity_nms {
             return Err(E::OverCapacity(i));
         }
-        for (sum, axis) in stored.iter_mut().zip(w.axis.0) {
+        for (sum, axis) in stored.iter_mut().zip(w.axis_body.0) {
             *sum += axis * h;
         }
     }

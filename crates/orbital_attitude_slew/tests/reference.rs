@@ -7,7 +7,7 @@ use std::f64::consts::FRAC_1_SQRT_2 as H;
 // about inertial Z preserves this alignment for the entire maneuver.
 const START: Quaternion = Quaternion([H, H, 0., 0.]);
 fn slew(sign: f64, speed: f64) -> Transition {
-    let vehicle = Vehicle::new(
+    let vehicle = orbital_attitude_slew::Vehicle::new(
         Caps {
             rate: 4.,
             accel: 1.,
@@ -34,22 +34,25 @@ fn slew(sign: f64, speed: f64) -> Transition {
 fn tick(reference: &Reference) -> Result<V, TickError> {
     let axes = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]];
     let wheels = axes.map(|v| Wheel {
-        axis: V(v),
-        allocation: V(v),
+        axis_body: V(v),
         capacity_nms: 2.,
         rated_nm: 1.,
         rotor_kg_m2: 0.,
         curve: &[],
     });
+    let rows = axes.map(V);
     let config = Config::new(
         Spec {
-            inertia_kg_m2: axes,
+            vehicle: orbital_attitude_vehicle::Vehicle {
+                inertia_kg_m2: axes,
+                wheels: &wheels,
+            },
             period_s: 1.,
             gains: Some(Gains {
                 omega_n: 0.2,
                 zeta: 1.,
             }),
-            wheels: &wheels,
+            allocation: Allocation { rows_body: &rows },
         },
         Capacity {
             wheels: 3,
@@ -207,7 +210,7 @@ fn raw_rows_reach_control_validation_in_order() {
 
 #[test]
 fn half_turn_keeps_the_selected_cover_and_all_spatial_components() {
-    let vehicle = Vehicle::new(
+    let vehicle = orbital_attitude_slew::Vehicle::new(
         Caps {
             rate: 4.,
             accel: 1.,

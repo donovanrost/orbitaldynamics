@@ -13,7 +13,7 @@ pub mod moving;
 pub mod source;
 pub mod tracking;
 pub mod verification;
-use control::{Config, Wheel};
+use control::{Allocation, Config, Vehicle, Wheel};
 use monitor::{Drive, Indications, Monitor, Precision};
 use shadow::layout::{ANGLE_HIGH, HI, LABELS, LO, QUALITY, SAMPLES};
 const _: () = assert!(shadow::SIZE == 1032 && tag::VERSION == 1 && nav::VERSION == 1);
@@ -24,10 +24,10 @@ use tag::{Quality, Scenario, ScenarioEpoch, Source, TagV1};
 pub const SECOND: u64 = 1_000_000_000;
 pub const END: usize = 370;
 
-const fn wheel(axis: [f64; 3], allocation: [f64; 3]) -> Wheel<'static> {
+const fn wheel(axis: [f64; 3]) -> Wheel<'static> {
     Wheel {
-        axis: Vector3(axis),
-        allocation: Vector3(allocation),
+        axis_body: Vector3(axis),
+
         capacity_nms: 0.2,
         rated_nm: 0.02,
         rotor_kg_m2: 0.,
@@ -37,12 +37,13 @@ const fn wheel(axis: [f64; 3], allocation: [f64; 3]) -> Wheel<'static> {
 const X: [f64; 3] = [1., 0., 0.];
 const Y: [f64; 3] = [0., 1., 0.];
 const Z: [f64; 3] = [0., 0., 1.];
-const WHEELS: [Wheel; 4] = [
-    wheel(X, X),
-    wheel(Y, Y),
-    wheel(Z, [0., 0., 0.5]),
-    wheel(Z, [0., 0., 0.5]),
+const ROWS: [Vector3; 4] = [
+    Vector3(X),
+    Vector3(Y),
+    Vector3([0., 0., 0.5]),
+    Vector3([0., 0., 0.5]),
 ];
+const WHEELS: [Wheel; 4] = [wheel(X), wheel(Y), wheel(Z), wheel(Z)];
 
 #[derive(Clone, Copy)]
 pub struct Tick {
@@ -203,13 +204,16 @@ impl<S: nav::Sqrt, N: source::Source<S>> Observation<S, N> {
         }
         let config = Config::new(
             control::Spec {
-                inertia_kg_m2: [[x, 0., 0.], [0., y, 0.], [0., 0., z]],
+                vehicle: Vehicle {
+                    inertia_kg_m2: [[x, 0., 0.], [0., y, 0.], [0., 0., z]],
+                    wheels: &WHEELS,
+                },
                 period_s: 1.,
                 gains: Some(control::Gains {
                     omega_n: 0.1,
                     zeta: 0.8,
                 }),
-                wheels: &WHEELS,
+                allocation: Allocation { rows_body: &ROWS },
             },
             control::Capacity {
                 wheels: 4,

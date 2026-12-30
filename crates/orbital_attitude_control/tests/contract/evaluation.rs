@@ -3,6 +3,7 @@ use orbital_foundation_rotation::{Quaternion, RadPerSec, RadPerSec2, Vector3};
 
 fn check<const N: usize>(
     wheels: [Wheel<'_>; N],
+    rows: [Vector3; N],
     estimate: Estimate,
     demand: Demand<'_>,
     h: [f64; N],
@@ -10,7 +11,7 @@ fn check<const N: usize>(
     expected: TickError,
 ) {
     let cfg = Config::new(
-        spec(&wheels),
+        spec(&wheels, &rows),
         Capacity {
             wheels: N,
             curve_points: 3,
@@ -53,14 +54,15 @@ fn arithmetic_failures_preserve_the_entire_hold() {
     let m = f64::MAX;
     let xyz = [X, Y, Z].map(wheel);
     let track = Demand::Track(&REFERENCE);
-    check(xyz, REST, track, [0.; 3], 1., StageLength);
+    check(xyz, [X, Y, Z], REST, track, [0.; 3], 1., StageLength);
     let spin = Estimate {
         body_rate: Vector3([1e200, 1e200, 0.]),
         ..REST
     };
-    check(xyz, spin, track, [0.; 3], 1., Command);
+    check(xyz, [X, Y, Z], spin, track, [0.; 3], 1., Command);
     check(
         xyz,
+        [X, Y, Z],
         Estimate {
             body_rate: Vector3([m, 0., 0.]),
             ..REST
@@ -74,12 +76,12 @@ fn arithmetic_failures_preserve_the_entire_hold() {
         TrackingRate,
     );
     let mut pair = [Wheel {
-        allocation: Vector3::ZERO,
         capacity_nms: m,
         ..wheel(X)
     }; 2];
     check(
         pair,
+        [Vector3::ZERO; 2],
         REST,
         Demand::OpenLoop(&[m, m]),
         [0.; 2],
@@ -88,6 +90,7 @@ fn arithmetic_failures_preserve_the_entire_hold() {
     );
     check(
         pair,
+        [Vector3::ZERO; 2],
         REST,
         Demand::OpenLoop(&[0.; 2]),
         [m, m],
@@ -96,6 +99,7 @@ fn arithmetic_failures_preserve_the_entire_hold() {
     );
     check(
         pair,
+        [Vector3::ZERO; 2],
         REST,
         Demand::OpenLoop(&[0.; 2]),
         [0., m],
@@ -107,6 +111,7 @@ fn arithmetic_failures_preserve_the_entire_hold() {
     pair[1].curve = &[(0., 1.), (f64::MAX, 0.)];
     check(
         pair,
+        [Vector3::ZERO; 2],
         REST,
         Demand::OpenLoop(&[0., 1.]),
         [0., 1.],
@@ -116,25 +121,32 @@ fn arithmetic_failures_preserve_the_entire_hold() {
 
     // The skew basis maps a finite Y torque to an overflowing request.
     let mut skew = xyz;
-    skew[1].axis = Vector3([0.8, 0.6, 0.]);
-    skew[0].allocation = Vector3([1., -4. / 3., 0.]);
-    skew[1].allocation = Vector3([0., 5. / 3., 0.]);
+    skew[1].axis_body = Vector3([0.8, 0.6, 0.]);
+
     let r = Reference {
         acceleration_inertial_rad_s2: RadPerSec2::new(Vector3([0., m * 0.3, 0.])),
         ..REFERENCE
     };
-    check(skew, REST, Demand::Track(&r), [0.; 3], 1., Request(0));
+    check(
+        skew,
+        [Vector3([1., -4. / 3., 0.]), Vector3([0., 5. / 3., 0.]), Z],
+        REST,
+        Demand::Track(&r),
+        [0.; 3],
+        1.,
+        Request(0),
+    );
 
     // Opposite middle request cancels in command but clips in reaction.
     let mut five = [X, X, X, Y, Z].map(wheel);
     for w in &mut five[..3] {
-        w.allocation = Vector3([1. / 3., 0., 0.]);
         w.capacity_nms = m;
         w.rated_nm = m;
     }
     five[1].rated_nm = 1.;
     check(
         five,
+        [X.scale(1. / 3.), X.scale(1. / 3.), X.scale(1. / 3.), Y, Z],
         REST,
         Demand::OpenLoop(&[m, -m, m, 0., 0.]),
         [0.; 5],
@@ -142,7 +154,7 @@ fn arithmetic_failures_preserve_the_entire_hold() {
         Reaction,
     );
 
-    let cfg = Config::new(spec(&xyz), LIMIT).unwrap();
+    let cfg = Config::new(spec(&xyz, &[X, Y, Z]), LIMIT).unwrap();
     let mut out = Storage::<3>::seeded();
     let before = out.bits();
     let obs = prepare(
@@ -165,14 +177,11 @@ fn arithmetic_failures_preserve_the_entire_hold() {
 }
 
 fn open(w: Wheel<'_>, h: f64, u: f64, dt: f64) -> Storage<1> {
-    let wheels = [Wheel {
-        allocation: Vector3::ZERO,
-        ..w
-    }];
+    let wheels = [w];
     let cfg = Config::new(
         Spec {
             period_s: 2.,
-            ..spec(&wheels)
+            ..spec(&wheels, &[Vector3::ZERO])
         },
         LIMIT,
     )
@@ -242,7 +251,7 @@ fn reach_clipping_order_braking_and_extreme_holds() {
 #[test]
 fn half_turn_and_moving_reference() {
     let wheels = [X, Y, Z].map(wheel);
-    let cfg = Config::new(spec(&wheels), LIMIT).unwrap();
+    let cfg = Config::new(spec(&wheels, &[X, Y, Z]), LIMIT).unwrap();
     let mut out = Storage::<3>::seeded();
     for axis in [X, Y, Z] {
         for sign in [-1., 1.] {
@@ -294,7 +303,7 @@ fn half_turn_and_moving_reference() {
 fn axial_closed_form() {
     for target in [Some(std::f64::consts::PI), Some(2. * 0.02_f64.atan()), None] {
         let wheels = [X, Y, Z].map(wheel);
-        let cfg = Config::new(spec(&wheels), LIMIT).unwrap();
+        let cfg = Config::new(spec(&wheels, &[X, Y, Z]), LIMIT).unwrap();
         let mut out = Storage::<3>::seeded();
         let (axis, j, mut h) = if target.is_some() {
             (2, 4., 0.)
@@ -352,12 +361,10 @@ fn tetrahedral_minimum_norm_and_reaction() {
     let axes = [[1., 1., 1.], [1., -1., -1.], [-1., 1., -1.], [-1., -1., 1.]];
     let wheels = axes.map(|v| {
         let axis = v.map(|x| x / 3_f64.sqrt());
-        Wheel {
-            allocation: Vector3(axis.map(|x| 0.75 * x)),
-            ..wheel(Vector3(axis))
-        }
+        wheel(Vector3(axis))
     });
-    let cfg = Config::new(spec(&wheels), LIMIT).unwrap();
+    let rows = wheels.map(|w| w.axis_body.scale(0.75));
+    let cfg = Config::new(spec(&wheels, &rows), LIMIT).unwrap();
     let mut out = Storage::<4>::seeded();
     let r = Reference {
         acceleration_inertial_rad_s2: RadPerSec2::new(Vector3([0.01, 0.02, -0.03])),

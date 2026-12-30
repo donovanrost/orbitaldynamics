@@ -20,13 +20,13 @@ struct Model<'a>(&'a Config<'a>);
 
 impl shared::Geometry for Model<'_> {
     fn inertia(&self) -> [f64; 3] {
-        from_fn(|i| self.0.spec().inertia_kg_m2[i][i])
+        from_fn(|i| self.0.spec().vehicle.inertia_kg_m2[i][i])
     }
     fn axis(&self, i: usize) -> Vector3 {
-        self.0.spec().wheels[i].axis
+        self.0.spec().vehicle.wheels[i].axis_body
     }
     fn capacity(&self, i: usize) -> f64 {
-        self.0.spec().wheels[i].capacity_nms
+        self.0.spec().vehicle.wheels[i].capacity_nms
     }
 }
 
@@ -59,14 +59,14 @@ fn axial_stop_and_coast() {
     let model = crate::support::Case::load("acquisition_6");
     let wheels = model.wheels();
     // Opposed transverse components cancel for this tetrahedral array.
-    let signs: Wheels = from_fn(|i| wheels[i].axis.0[2].signum());
+    let signs: Wheels = from_fn(|i| wheels[i].axis_body.0[2].signum());
     let cfg = model.config(&wheels).unwrap();
     let mut p = Plant {
         q: Quaternion([1., 0., 0., 0.]),
         rate: Vector3::ZERO,
         h: signs.map(|s| s * 0.19),
     };
-    let alpha = -4. * wheels[0].axis.0[2] * 0.02 / 10.;
+    let alpha = -4. * wheels[0].axis_body.0[2] * 0.02 / 10.;
     p.hold(&cfg, signs.map(|s| s * 0.02), 1., 4, |_, _, _| {});
     let theta = alpha * (0.5 * 0.5 * 0.5 + 0.5 * 0.5);
     assert!((2. * p.q.0[3].atan2(p.q.0[0]) - theta).abs() < 1e-12);

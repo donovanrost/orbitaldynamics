@@ -119,7 +119,7 @@ fn compare(case: u32, row: u32, mut read: impl FnMut() -> u64) -> impl FnMut(u64
 #[inline(never)]
 fn ground(m: &mut Meter, t: &mut Tape, case: &Case, id: u32) {
     let cfg = require(runtime::configure(case.spec, LIMIT).ok());
-    let n = case.spec.wheels.len();
+    let n = case.spec.vehicle.wheels.len();
     let mut out = Output::default();
     let mut stage = [Staged::default(); 8];
     for row in 0..case.rows {

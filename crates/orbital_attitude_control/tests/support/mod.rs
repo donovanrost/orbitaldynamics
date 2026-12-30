@@ -70,6 +70,7 @@ pub struct Case {
     pub rows: Vec<Row>,
     pub open: Option<Vec<f64>>,
     pub gains: Option<Gains>,
+    pub allocation: Vec<Vector3>,
     pub inertia: [[f64; 3]; 3],
 }
 impl Case {
@@ -97,6 +98,11 @@ impl Case {
                     .map(|p| p.vector::<2>().into())
                     .collect()
             })
+            .collect();
+        let allocation = model["wheels"]
+            .array()
+            .iter()
+            .map(|w| Vector3(w["allocation"].vector()))
             .collect();
         let inertia = model["j"]
             .array()
@@ -153,6 +159,7 @@ impl Case {
             open,
             gains,
             inertia,
+            allocation,
         }
     }
     pub fn wheels(&self) -> Vec<Wheel<'_>> {
@@ -161,8 +168,8 @@ impl Case {
             .iter()
             .zip(&self.curves)
             .map(|(w, curve)| Wheel {
-                axis: Vector3(w["axis"].vector()),
-                allocation: Vector3(w["allocation"].vector()),
+                axis_body: Vector3(w["axis"].vector()),
+
                 capacity_nms: w["cap"].number(),
                 rated_nm: w["rated"].number(),
                 rotor_kg_m2: w["rotor"].number(),
@@ -170,13 +177,23 @@ impl Case {
             })
             .collect()
     }
-    pub fn config<'a>(&self, wheels: &'a [Wheel<'a>]) -> Result<Config<'a>, ConfigError> {
+    pub fn config<'a>(&'a self, wheels: &'a [Wheel<'a>]) -> Result<Config<'a>, ConfigError> {
+        self.config_with_rows(wheels, &self.allocation)
+    }
+    pub fn config_with_rows<'a>(
+        &self,
+        wheels: &'a [Wheel<'a>],
+        rows_body: &'a [Vector3],
+    ) -> Result<Config<'a>, ConfigError> {
         Config::new(
             Spec {
-                inertia_kg_m2: self.inertia,
+                vehicle: Vehicle {
+                    inertia_kg_m2: self.inertia,
+                    wheels,
+                },
+                allocation: Allocation { rows_body },
                 period_s: 1.,
                 gains: self.gains,
-                wheels,
             },
             Capacity {
                 wheels: 4,

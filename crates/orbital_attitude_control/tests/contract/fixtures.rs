@@ -7,7 +7,7 @@ use orbital_foundation_rotation::{Quaternion, Vector3};
 fn tracking_half_turn() {
     // tie.json, positive Z half-turn, three rated holds and a terminal row.
     let wheels = [X, Y, Z].map(wheel);
-    let cfg = Config::new(spec(&wheels), LIMIT).unwrap();
+    let cfg = Config::new(spec(&wheels, &[X, Y, Z]), LIMIT).unwrap();
     let reference = decode_reference([0., 0., 0., 1., 0., 0., 0., 0., 0., 0.]);
     let mut out = Storage::<3>::seeded();
     let mut total = (0, 0.);
@@ -169,11 +169,8 @@ fn open_loop_holds_and_terminal() {
 
 type Row = (f64, f64, f64, f64, f64, f64, bool);
 fn replay(request: f64, rows: &[Row], expected: [(usize, f64); 2]) {
-    let wheels = [Wheel {
-        allocation: Vector3::ZERO,
-        ..wheel(X)
-    }];
-    let cfg = Config::new(spec(&wheels), LIMIT).unwrap();
+    let wheels = [wheel(X)];
+    let cfg = Config::new(spec(&wheels, &[Vector3::ZERO]), LIMIT).unwrap();
     let mut out = Storage::<1>::seeded();
     let mut totals = [(0, 0.); 2];
     let mut h = rows[0].4;

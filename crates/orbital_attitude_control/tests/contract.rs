@@ -16,23 +16,25 @@ pub const BAD: [f64; 3] = [f64::NAN, f64::INFINITY, f64::NEG_INFINITY];
 
 pub fn wheel(axis: Vector3) -> Wheel<'static> {
     Wheel {
-        axis,
-        allocation: axis,
+        axis_body: axis,
         capacity_nms: 0.2,
         rated_nm: 0.04,
         rotor_kg_m2: 0.,
         curve: &[],
     }
 }
-pub fn spec<'a>(wheels: &'a [Wheel<'a>]) -> Spec<'a> {
+pub fn spec<'a>(wheels: &'a [Wheel<'a>], rows_body: &'a [Vector3]) -> Spec<'a> {
     Spec {
-        inertia_kg_m2: [[2., 0., 0.], [0., 3., 0.], [0., 0., 4.]],
+        vehicle: Vehicle {
+            wheels,
+            inertia_kg_m2: [[2., 0., 0.], [0., 3., 0.], [0., 0., 4.]],
+        },
+        allocation: Allocation { rows_body },
         period_s: 1.,
         gains: (wheels.len() >= 3).then_some(Gains {
             omega_n: 0.2,
             zeta: 1.,
         }),
-        wheels,
     }
 }
 
@@ -120,7 +122,7 @@ impl<const N: usize> Storage<N> {
 
 fn sample(input: Input<'_>) -> Result<Status, TickError> {
     let wheels = [X, Y, Z].map(wheel);
-    let mut s = spec(&wheels);
+    let mut s = spec(&wheels, &[X, Y, Z]);
     if !input.tracking {
         s.gains = None;
     }
@@ -295,7 +297,7 @@ fn invalid_samples_leave_every_bit_untouched() {
 
 #[test]
 fn a_wheelless_model_is_passive_only() {
-    let cfg = Config::new(spec(&[]), LIMIT).unwrap();
+    let cfg = Config::new(spec(&[], &[]), LIMIT).unwrap();
     let mut out = Storage::<0>::seeded();
     let before = out.bits();
     assert_eq!(
@@ -319,7 +321,7 @@ fn exact_rotations_and_tracking_signs() {
         |q| Quaternion(q).normalize_with(f64::sqrt).0 .0,
     );
     let wheels = [X, Y, Z].map(wheel);
-    let cfg = Config::new(spec(&wheels), LIMIT).unwrap();
+    let cfg = Config::new(spec(&wheels, &[X, Y, Z]), LIMIT).unwrap();
     for a in group() {
         for b in group() {
             let estimate = Estimate {
@@ -402,13 +404,10 @@ fn attitude_and_axis_boundaries() {
         }
         for (s, valid) in [(x, true), (step(x), false)] {
             check(Quaternion([s, -0., 0., 0.]), valid);
-            let wheels = [Wheel {
-                allocation: Vector3::ZERO,
-                ..wheel(Vector3([s, 0., 0.]))
-            }];
-            let cfg = Config::new(spec(&wheels), LIMIT);
+            let wheels = [wheel(Vector3([s, 0., 0.]))];
+            let cfg = Config::new(spec(&wheels, &[Vector3::ZERO]), LIMIT);
             if valid {
-                assert_eq!(cfg.unwrap().spec().wheels[0].axis.0[0], s);
+                assert_eq!(cfg.unwrap().spec().vehicle.wheels[0].axis_body.0[0], s);
             } else {
                 assert!(matches!(cfg, Err(ConfigError::Axis(0))));
             }

@@ -50,10 +50,16 @@ impl Control {
     }
 
     pub fn passive(&mut self, model: &Model) {
-        for ((wheel, h), stats) in model.wheels.iter().zip(&mut self.h).zip(&mut self.limits) {
+        for ((wheel, h), stats) in model
+            .vehicle
+            .wheels
+            .iter()
+            .zip(&mut self.h)
+            .zip(&mut self.limits)
+        {
             // Match the initial zero-torque advance, including signed zero.
             *h = (*h + 0.).clamp(-wheel.capacity_nms, wheel.capacity_nms);
-            self.stored = self.stored + wheel.axis.scale(*h);
+            self.stored = self.stored + wheel.axis_body.scale(*h);
             stats.peak_momentum_nms = h.abs();
             stats.margin_nms = wheel.capacity_nms - h.abs();
         }
@@ -69,6 +75,7 @@ impl Control {
     ) -> Result<(), Error> {
         for (((wheel, h), u), stats) in config
             .spec()
+            .vehicle
             .wheels
             .iter()
             .zip(&mut self.h)

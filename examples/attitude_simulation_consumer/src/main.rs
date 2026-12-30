@@ -3,21 +3,29 @@ use orbital_attitude_simulation::*;
 use orbital_foundation_rotation::{Quaternion, RadPerSec, RadPerSec2, Reference, Vector3};
 
 fn main() -> Result<(), Error> {
-    let axes = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]];
-    // The pseudoinverse of an orthogonal wheel array is its transpose.
+    let axes = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.], [0., 0., 1.]];
+    // Two coaxial Z rotors split the axial command equally.
     let wheels = axes.map(Vector3).map(|axis| Wheel {
-        axis,
-        allocation: axis,
+        axis_body: axis,
         capacity_nms: 0.2,
         rated_nm: 0.04,
         rotor_kg_m2: 0.,
         curve: &[],
     });
+    let rows = [
+        Vector3(axes[0]),
+        Vector3(axes[1]),
+        Vector3(axes[2]).scale(0.5),
+        Vector3(axes[3]).scale(0.5),
+    ];
     let model = Model {
-        inertia_kg_m2: [[2., 0., 0.], [0., 3., 0.], [0., 0., 4.]],
-        wheels: &wheels,
+        vehicle: Vehicle {
+            inertia_kg_m2: [[2., 0., 0.], [0., 3., 0.], [0., 0., 4.]],
+            wheels: &wheels,
+        },
+        allocation: Allocation { rows_body: &rows },
         plates: &[],
-        bias_nm: Vector3([0.; 3]),
+        bias_nm: Vector3::ZERO,
         gravity_gradient: false,
         drag: false,
         srp: false,
@@ -33,7 +41,7 @@ fn main() -> Result<(), Error> {
         initial: Initial {
             attitude,
             body_rate_rad_s: rate,
-            wheel_momentum_nms: &[0.; 3],
+            wheel_momentum_nms: &[0.; 4],
         },
         mode: Mode::Passive,
         orbit: None,
@@ -70,7 +78,7 @@ fn main() -> Result<(), Error> {
     // The rotor gains momentum and the spacecraft receives the opposite impulse.
     run.mode = Mode::OpenLoop {
         tick_s: 1.,
-        command_nm: &[0.05, 0., 0.],
+        command_nm: &[0.05, 0., 0., 0.],
     };
     let spin = run.prepare(&model)?.simulate(|_, d| {
         assert_eq!(d.unwrap().reaction_nm.0[0], -0.04);
@@ -104,17 +112,17 @@ fn main() -> Result<(), Error> {
     Ok(())
 }
 
-// The fourth wheel is idle. Its momentum is a scalar in wheel order.
-struct Array;
-impl orbital_attitude_wheel_plant::Geometry for Array {
+// This independent four-rotor integrator accepts only diagonal inertia.
+struct Array<'a>(Vehicle<'a>);
+impl orbital_attitude_wheel_plant::Geometry for Array<'_> {
     fn inertia(&self) -> [f64; 3] {
-        [2., 3., 4.]
+        std::array::from_fn(|i| self.0.inertia_kg_m2[i][i])
     }
     fn axis(&self, i: usize) -> Vector3 {
-        Vector3(std::array::from_fn(|j| f64::from(i.min(2) == j)))
+        self.0.wheels[i].axis_body
     }
-    fn capacity(&self, _: usize) -> f64 {
-        0.2
+    fn capacity(&self, i: usize) -> f64 {
+        self.0.wheels[i].capacity_nms
     }
 }
 
@@ -125,8 +133,8 @@ fn check_hold(model: &Model, attitude: Quaternion, rate: Vector3) -> Result<(), 
     use orbital_attitude_wheel_plant::Plant;
     let cfg = Config::new(
         Spec {
-            inertia_kg_m2: model.inertia_kg_m2,
-            wheels: model.wheels,
+            vehicle: model.vehicle,
+            allocation: model.allocation,
             period_s: 1.,
             gains: Some(Gains {
                 omega_n: 0.2,
@@ -134,7 +142,7 @@ fn check_hold(model: &Model, attitude: Quaternion, rate: Vector3) -> Result<(), 
             }),
         },
         Capacity {
-            wheels: 3,
+            wheels: 4,
             curve_points: 0,
         },
     )
@@ -146,7 +154,7 @@ fn check_hold(model: &Model, attitude: Quaternion, rate: Vector3) -> Result<(), 
     let target = Reference {
         attitude,
         rate_inertial_rad_s: RadPerSec::ZERO,
-        acceleration_inertial_rad_s2: RadPerSec2::ZERO,
+        acceleration_inertial_rad_s2: RadPerSec2::new(Vector3([0.01, 0., 0.])),
     };
     let mut torques = [0.; 4];
     let mut command = Vector3::ZERO;
@@ -155,7 +163,7 @@ fn check_hold(model: &Model, attitude: Quaternion, rate: Vector3) -> Result<(), 
         &cfg,
         &estimate,
         Demand::Track(&target),
-        &[0.; 3],
+        &[0.; 4],
         Interval {
             elapsed_s: 0.,
             hold_s: 1.,
@@ -163,25 +171,60 @@ fn check_hold(model: &Model, attitude: Quaternion, rate: Vector3) -> Result<(), 
         Held {
             command_nm: &mut command,
             predicted_reaction_nm: &mut reaction,
-            requested_nm: &mut [0.; 3],
-            limited_nm: &mut torques[..3],
-            clips: &mut [Default::default(); 3],
+            requested_nm: &mut [0.; 4],
+            limited_nm: &mut torques,
+            clips: &mut [Default::default(); 4],
             trace: None,
         },
     )?
-    .evaluate(&mut [Staged::default(); 3])?;
-    assert_eq!(torques, [0.; 4]);
+    .evaluate(&mut [Staged::default(); 4])?;
+    assert_eq!(torques, [0., 0., -0.02, -0.02]);
     let mut plant = Plant {
         q: attitude,
         rate,
         h: [0.; 4],
     };
-    plant.advance(&Array, torques, 1., 4, f64::sqrt, |_, actual, _| {
-        assert_eq!(actual, reaction)
-    });
-    assert_eq!(
-        (plant.q, plant.rate),
-        (estimate.attitude, estimate.body_rate)
+    plant.advance(
+        &Array(model.vehicle),
+        torques,
+        1.,
+        16,
+        f64::sqrt,
+        |_, actual, _| assert_eq!(actual, reaction),
     );
+    let rows = [[0.5, 0.5, 0.5, 0.5, 0., 0., 0., 0.01, 0., 0.]; 2];
+    let run = Run {
+        epoch_s: 0.,
+        duration_s: 1.,
+        step_s: 1.,
+        initial: Initial {
+            attitude,
+            body_rate_rad_s: rate,
+            wheel_momentum_nms: &[0.; 4],
+        },
+        mode: Mode::IdealTracking {
+            tick_s: 1.,
+            gains: cfg.spec().gains.unwrap(),
+            references: Rows::Typed(&rows),
+            settle_s: 0.,
+        },
+        orbit: None,
+        solver: Solver::default(),
+        diagnostics: true,
+    };
+    let outcome = run.prepare(model)?.simulate(|_, d| {
+        assert_eq!(d.unwrap().applied_wheel_nm, torques);
+        Ok(())
+    })?;
+    assert_eq!(outcome.wheel_momentum_nms, plant.h);
+    for (actual, expected) in outcome
+        .attitude
+        .0
+        .into_iter()
+        .chain(outcome.body_rate_rad_s.0)
+        .zip(plant.q.0.into_iter().chain(plant.rate.0))
+    {
+        assert!((actual - expected).abs() < 1e-11);
+    }
     Ok(())
 }

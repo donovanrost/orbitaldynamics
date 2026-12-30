@@ -6,8 +6,11 @@ const X: [f64; 3] = [1., 0., 0.];
 const Y: [f64; 3] = [0., 1., 0.];
 const Z: [f64; 3] = [0., 0., 1.];
 const MODEL: Model = Model {
-    inertia_kg_m2: [[2., 0., 0.], [0., 2., 0.], [0., 0., 3.]],
-    wheels: &[],
+    vehicle: Vehicle {
+        inertia_kg_m2: [[2., 0., 0.], [0., 2., 0.], [0., 0., 3.]],
+        wheels: &[],
+    },
+    allocation: Allocation { rows_body: &[] },
     plates: &[],
     gravity_gradient: false,
     drag: false,
@@ -40,8 +43,7 @@ const RUN: Run = Run {
 };
 fn wheel(axis: [f64; 3]) -> Wheel<'static> {
     Wheel {
-        axis: Vector3(axis),
-        allocation: Vector3(axis),
+        axis_body: Vector3(axis),
         capacity_nms: 0.2,
         rated_nm: 0.04,
         rotor_kg_m2: 0.,
@@ -87,7 +89,13 @@ fn torque_free_coning_and_bias_impulse() {
 fn principal_axis_holds() {
     let wheels = [X, Y, Z].map(wheel);
     let model = Model {
-        wheels: &wheels,
+        vehicle: Vehicle {
+            wheels: &wheels,
+            ..MODEL.vehicle
+        },
+        allocation: Allocation {
+            rows_body: &[Vector3(X), Vector3(Y), Vector3(Z)],
+        },
         ..MODEL
     };
     let target = 0.4_f64;
@@ -312,11 +320,17 @@ fn invalid_models_and_grids() {
     }
     for bad in [
         Model {
-            inertia_kg_m2: [X, X, Z],
+            vehicle: Vehicle {
+                inertia_kg_m2: [X, X, Z],
+                ..MODEL.vehicle
+            },
             ..MODEL
         },
         Model {
-            inertia_kg_m2: [[1e-200, 0., 0.], [0., 1e-200, 0.], [0., 0., 1e-200]],
+            vehicle: Vehicle {
+                inertia_kg_m2: [[1e-200, 0., 0.], [0., 1e-200, 0.], [0., 0., 1e-200]],
+                ..MODEL.vehicle
+            },
             ..MODEL
         },
         Model {
@@ -332,7 +346,10 @@ fn invalid_models_and_grids() {
             ..MODEL
         },
         Model {
-            wheels: &[wheel(X); 65],
+            vehicle: Vehicle {
+                wheels: &[wheel(X); 65],
+                ..MODEL.vehicle
+            },
             ..MODEL
         },
     ] {
@@ -375,7 +392,13 @@ fn invalid_models_and_grids() {
 fn invalid_control_and_late_failure() {
     let wheels = [X, Y, Z].map(wheel);
     let model = Model {
-        wheels: &wheels,
+        vehicle: Vehicle {
+            wheels: &wheels,
+            ..MODEL.vehicle
+        },
+        allocation: Allocation {
+            rows_body: &[Vector3(X), Vector3(Y), Vector3(Z)],
+        },
         ..MODEL
     };
     let initial = Initial {
@@ -480,7 +503,13 @@ fn terminal_rate_error_overflow_without_history() {
     };
     let plan = run
         .prepare(&Model {
-            wheels: &wheels,
+            vehicle: Vehicle {
+                wheels: &wheels,
+                ..MODEL.vehicle
+            },
+            allocation: Allocation {
+                rows_body: &[Vector3(X), Vector3(Y), Vector3(Z)],
+            },
             ..MODEL
         })
         .unwrap();

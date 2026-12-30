@@ -25,10 +25,21 @@ fn pose(p: &Input, v: V, epoch_s: f64) -> Endpoint {
 }
 fn vehicle(p: &Input) -> Vehicle {
     let [x, y, z] = vector(&p["inertia_kg_m2"]).0;
-    let wheels = Triad {
-        inertia_kg_m2: [V([x, 0., 0.]), V([0., y, 0.]), V([0., 0., z])],
-        capacity_nms: V([p["wheel_nms"][0]; 3]),
-        motor_nm: V([p["motor_nm"][0]; 3]),
+    let rotors = [V([1., 0., 0.]), V([0., 1., 0.]), V([0., 0., 1.])].map(|axis_body| {
+        orbital_attitude_vehicle::Wheel {
+            axis_body,
+            capacity_nms: p["wheel_nms"][0],
+            rated_nm: p["motor_nm"][0],
+            rotor_kg_m2: 0.,
+            curve: &[],
+        }
+    });
+    let hardware = orbital_attitude_vehicle::Vehicle {
+        inertia_kg_m2: [[x, 0., 0.], [0., y, 0.], [0., 0., z]],
+        wheels: &rotors,
+    };
+    let wheels = WheelPlan::BodyTriad {
+        hardware,
         momentum_headroom: p["momentum_headroom"][0],
         torque_headroom: p["torque_headroom"][0],
         total_inertial_nms: V::ZERO,
@@ -311,8 +322,13 @@ pub fn run(p: &Input) -> Report {
             }
         };
         assert_eq!(
-            first.transition.momentum.unwrap().final_wheels_nms,
-            second.transition.momentum.unwrap().initial_wheels_nms
+            first.transition.momentum.as_ref().unwrap().final_wheels_nms,
+            second
+                .transition
+                .momentum
+                .as_ref()
+                .unwrap()
+                .initial_wheels_nms
         );
         let axis = mount(p).conjugate().rotate(V([0., 0., 1.]));
         let off_axis = (0..=100)

@@ -62,7 +62,7 @@ impl Forcing<'_> {
         if m.gravity_gradient {
             let n = rotate(inv, r.scale(1. / distance));
             out[0] = n
-                .cross(mv(m.inertia_kg_m2, n))
+                .cross(mv(m.vehicle.inertia_kg_m2, n))
                 .scale(3. * m.mu_km3_s2 / distance.powi(3));
         }
         let wind = if m.drag {

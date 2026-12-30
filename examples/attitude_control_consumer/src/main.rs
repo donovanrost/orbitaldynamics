@@ -5,8 +5,8 @@ use orbital_foundation_rotation::{Quaternion, Vector3};
 
 fn main() {
     let wheels = [Wheel {
-        axis: Vector3([1., 0., 0.]),
-        allocation: Vector3([0.; 3]),
+        axis_body: Vector3([1., 0., 0.]),
+
         capacity_nms: 0.2,
         rated_nm: 0.04,
         rotor_kg_m2: 0.,
@@ -14,10 +14,15 @@ fn main() {
     }];
     let config = Config::new(
         Spec {
-            inertia_kg_m2: [[2., 0., 0.], [0., 3., 0.], [0., 0., 4.]],
+            vehicle: Vehicle {
+                wheels: &wheels,
+                inertia_kg_m2: [[2., 0., 0.], [0., 3., 0.], [0., 0., 4.]],
+            },
             period_s: 1.,
             gains: None,
-            wheels: &wheels,
+            allocation: Allocation {
+                rows_body: &[Vector3::ZERO],
+            },
         },
         Capacity {
             wheels: 1,

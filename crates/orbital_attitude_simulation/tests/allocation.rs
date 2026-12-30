@@ -27,16 +27,20 @@ unsafe impl GlobalAlloc for Counting {
 
 fn calls(ticks: usize) -> usize {
     let wheels = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]].map(|axis| Wheel {
-        axis: Vector3(axis),
-        allocation: Vector3(axis),
+        axis_body: Vector3(axis),
         rated_nm: 0.02,
         capacity_nms: 1.,
         rotor_kg_m2: 0.,
         curve: &[],
     });
     let model = Model {
-        inertia_kg_m2: [[2., 0., 0.], [0., 3., 0.], [0., 0., 4.]],
-        wheels: &wheels,
+        vehicle: Vehicle {
+            inertia_kg_m2: [[2., 0., 0.], [0., 3., 0.], [0., 0., 4.]],
+            wheels: &wheels,
+        },
+        allocation: Allocation {
+            rows_body: &wheels.map(|w| w.axis_body),
+        },
         plates: &[],
         bias_nm: Vector3::ZERO,
         gravity_gradient: false,

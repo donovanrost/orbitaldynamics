@@ -36,8 +36,8 @@ pub struct Monitor {
 impl Monitor {
     pub fn wheels(cfg: &Config, scale: Vector3) -> Self {
         let spec = cfg.spec();
-        let axes: [Vector3; 4] = from_fn(|i| spec.wheels[i].axis);
-        let inertia = from_fn(|i| scale.0[i] * spec.inertia_kg_m2[i][i]);
+        let axes: [Vector3; 4] = from_fn(|i| spec.vehicle.wheels[i].axis_body);
+        let inertia = from_fn(|i| scale.0[i] * spec.vehicle.inertia_kg_m2[i][i]);
         let weight = from_fn(|i| {
             for j in 0..i {
                 assert!(axes.iter().map(|a| a.0[i] * a.0[j]).sum::<f64>().abs() < 1e-14);

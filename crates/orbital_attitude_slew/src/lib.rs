@@ -38,6 +38,9 @@ impl Caps {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Error {
     InvalidLimits,
+    WheelCount,
+    Hardware(orbital_attitude_vehicle::Error),
+    UnsupportedCurve(usize),
     InvalidDirection,
     InvalidCone,
     Inertia,
