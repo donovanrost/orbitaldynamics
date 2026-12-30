@@ -602,6 +602,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/access_windows_consumer/src/main.rs",
           "examples/energy_consumer/src/main.rs",
           "examples/data_storage_consumer/src/main.rs",
+          "examples/timeline_consumer/src/main.rs",
           "examples/sgp4_consumer/src/main.rs",
           "examples/gravity_consumer/src/main.rs",
           "examples/astro_consumer/src/main.rs"
@@ -656,6 +657,19 @@ defmodule Orbital.Workspace.CargoTest do
 
     assert packing == select.({:files, ["crates/orbital_contacts_contention/src/lib.rs"]})
     refute :orbital_astro in packing
+
+    for file <- [
+          "crates/orbital_mission_analysis_timeline/src/lib.rs",
+          "packages/orbital_mission_analysis/test/fixtures/timeline.txt"
+        ] do
+      selected = select.({:files, [file]})
+      assert [:cargo, :orbital_mission_analysis, :orbital_mission_reference] -- selected == []
+      refute :orbital_data_storage in selected
+    end
+
+    adapter = select.({:files, ["packages/orbital_mission_analysis/native/timeline/src/lib.rs"]})
+    assert :orbital_mission_analysis in adapter
+    refute :cargo in adapter
 
     agility = select.({:files, ["crates/orbital_attitude_agility/src/lib.rs"]})
 

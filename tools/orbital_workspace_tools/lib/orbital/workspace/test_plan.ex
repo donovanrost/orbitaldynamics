@@ -69,6 +69,7 @@ defmodule Orbital.Workspace.TestPlan do
   @link_pass "crates/orbital_link_pass"
   @ledger "crates/orbital_data_storage_ledger"
   @recorder "crates/orbital_data_storage_recorder"
+  @timeline "crates/orbital_mission_analysis_timeline"
   @sgp4 "crates/orbital_sgp4_model"
   @gravity "crates/orbital_astro_gravity"
   @j2 "crates/orbital_j2"
@@ -93,6 +94,8 @@ defmodule Orbital.Workspace.TestPlan do
     {@link_pass, @rotation, nil},
     {"packages/orbital_link/native/pass_capacity", @link_pass, nil},
     {@ledger, @recorder, nil},
+    {@timeline, @recorder, nil},
+    {"packages/orbital_mission_analysis/native/timeline", @timeline, nil},
     {"packages/orbital_data_storage/native/recorder", @ledger, nil},
     {"packages/orbital_data_storage/native/recorder", @recorder, nil},
     {"packages/orbital_sgp4/native/sgp4", @sgp4, nil},
@@ -149,6 +152,7 @@ defmodule Orbital.Workspace.TestPlan do
     "packages/orbital_sgp4/native/sgp4/LICENSE.python-sgp4" => [@sgp4],
     "packages/orbital_sgp4/native/sgp4/LICENSE.sidereon" => [@sgp4],
     "packages/orbital_data_storage/test/fixtures/recorder.txt" => [@recorder],
+    "packages/orbital_mission_analysis/test/fixtures/timeline.txt" => [@timeline],
     "packages/orbital_astro/test/fixtures/gravity/static.txt" => [@gravity],
     (@gravity_truth <> "/spot.csv") => [@gravity],
     (@gravity_truth <> "/oracle.csv") => [@gravity],
@@ -282,6 +286,7 @@ defmodule Orbital.Workspace.TestPlan do
         matches.("examples/access_windows_consumer") or
         matches.("examples/energy_consumer") or
         matches.("examples/data_storage_consumer") or
+        matches.("examples/timeline_consumer") or
         matches.("examples/contact_contention_consumer") or
         matches.("examples/campaign_feasibility_consumer") or
         matches.("examples/candidate_ranking_consumer") or

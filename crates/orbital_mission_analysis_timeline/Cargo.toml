@@ -1,0 +1,9 @@
+[package]
+name = "orbital_mission_analysis_timeline"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+publish = false
+
+[dependencies]
+orbital_data_storage_recorder = { path = "../orbital_data_storage_recorder" }
