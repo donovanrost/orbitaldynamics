@@ -1,0 +1,9 @@
+# case start_s end_s heat_a_w mode a_k b_k accepted retries load_w latch min_b_k max_b_k hot_crossing_s outside_s method rejected_j heater_j
+pulse 0.0 1.0e3 0 work 280.5666577654454 280.7257618964883 514 11 0.0 false 280.0 321.0139867791263 20.065585608571148 130.65562918269472 resolved 11870.75803380662 0.0
+radiation 0.0 100.0 40 work 304.5346157262961 295.46538427370365 110 7 0.0 false 280.0 295.46538427370365 null 0.0 resolved 0.0 0.0
+radiation 100.0 160.0 0 work 300.3140450498467 299.6859549501531 88 6 0.0 false 280.0 299.6859549501531 null 0.0 resolved 0.0 0.0
+heater 0.0 0.0 0 work 280.0 280.0 0 0 0.0 false 280.0 280.0 null 0.0 endpoints 0.0 0.0
+heater 0.0 20.0 0 work 282.0 280.0 2 0 10.0 true 280.0 280.0 null 0.0 endpoints 0.0 200.0
+heater 20.0 30.0 0 idle 282.0 280.0 2 0 0.0 true 280.0 280.0 null 0.0 endpoints 0.0 200.0
+heater 30.0 60.0 0 work 285.0 280.0 2 0 10.0 true 280.0 280.0 null 0.0 endpoints 0.0 500.0
+heater 60.0 70.0 5 work 285.5 280.0 2 0 0.0 false 280.0 280.0 null 0.0 endpoints 0.0 500.0
