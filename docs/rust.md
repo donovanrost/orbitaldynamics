@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains ten portable libraries, twenty-three host libraries and a bench
+contains ten portable libraries, twenty-four host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -232,7 +232,7 @@ Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all twenty-six
+using the Git CLI. Both modes check each locked offline tree and run all twenty-seven
 examples. The [mission planning application](../examples/mission_planning/README.md)
 also runs its regression tests in both modes. It combines thirteen libraries
 to evaluate three collection opportunities and five input cases. The [contention example](../examples/contact_contention_consumer/src/main.rs)
@@ -275,6 +275,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_j2](../crates/orbital_j2/src/lib.rs) | Host | 1.91 | default | — |
 | astro | [orbital_trajectory](../crates/orbital_trajectory/src/lib.rs) | Host | 1.91 | default | orientation, j2 |
 | astro | [orbital_astro_ephemeris](../crates/orbital_astro_ephemeris/src/lib.rs) | Host | 1.91 | default | trajectory |
+| astro | [orbital_astro_surface_forces](../crates/orbital_astro_surface_forces/src/lib.rs) | Host | 1.91 | default | trajectory |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_envelope](../crates/orbital_attitude_envelope/src/lib.rs) | Host | 1.91 | default | agility, foundation/rotation |
 | attitude | [orbital_attitude_slew](../crates/orbital_attitude_slew/src/lib.rs) | Host | 1.91 | default | agility, envelope, foundation/rotation, control (dev) |
@@ -299,6 +300,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | orientation_wire | Adapter library | 1.86 | default | orientation |
 | astro | trajectory_nif | Rustler library | 1.91 | default | trajectory, orientation_wire |
 | astro | ephemeris | Mix | 1.91 | thin | astro_ephemeris |
+| astro | surface_forces | Mix | 1.91 | default | astro_surface_forces |
 | astro | gravity_field | Optional | 1.91 | default | astro_gravity |
 | astro | j2_batch | Optional | 1.91 | default | j2 |
 | astro | msis | Optional | 1.91 | default | — |
@@ -2271,6 +2273,105 @@ record occupied 64 bytes plus 24 per coefficient triple. Median peak RSS
 across the entire benchmark process was 121 MB before and 116 MB after.
 Process startup, loading and the scalar module replacement contribute to
 these peaks. They do not measure allocation by the evaluator alone.
+
+### Prepared drag and solar pressure
+
+Add `orbital_astro_surface_forces = { git = "<repository URL>", rev = "<commit>" }`
+to a downstream Cargo project. The [example](../examples/surface_forces_consumer/src/main.rs)
+uses only the public library and three supplied stages. It resolves trajectory,
+orientation and J2 transitively. Build with Rust 1.91 or later. After provisioning
+the dependency and lock, run `cargo run --locked --offline`.
+
+- `drag::ExponentialDrag::new(DragInputs)` takes a spherical radius, signed
+  rotation rate about inertial +Z, reference altitude, density and scale height,
+  mass, drag area and Cd. Altitudes and radii use km. Density uses kg/m³,
+  mass kg and area m². Relative velocity is spacecraft minus rotating air,
+  in km/s. The force opposes that vector. Zero density or speed gives zero
+  acceleration. Negative altitude is invalid. The density slope is per km.
+- `pressure::CannonballPressure::new(PressureInputs)` takes pressure in Pa
+  at the stated reference distance, both radii in km, mass, pressure area
+  and Cr. Supply geometric Sun position in km, Earth-centred EME2000, at
+  the spacecraft instant. Use the same target 10, observer 399 stage slot as
+  third-body gravity. Resolve coverage and convert the absolute model epoch
+  to TDB once upstream. An absent Sun must fail before calling the law.
+- Both return km/s². Partials use output rows and input columns at fixed
+  Sun, with a separate Cd or Cr derivative even at zero coefficient.
+  Pressure has no velocity dependence. The variational calculation uses
+  squared range times range, so its acceleration can round differently.
+- Earth alone masks a uniform apparent disk. Inside either sphere or on its
+  surface is invalid. A wholly more distant Earth is clear. Ambiguous
+  depth fails. [Force geometry](../crates/orbital_trajectory/src/force_shadow.rs)
+  uses `force_shadow::Disks` with named `DiskRadii` in km. It shares the
+  angular lens with the checked `foreground` path for event and resource
+  geometry. Lighting gates on the dot product of unit directions.
+  Switching divides the original dot by the product of
+  ranges and uses sine differences for the nested branches. Keep the signed
+  outer, umbra and antumbra margins in that order, negative inside.
+  The integrator owns bracketing, refinement, endpoint handling and restarts.
+
+`AtmosphericDrag.evaluate/4` and initial `TwoBodyDrag` evidence use one
+bounded native call for float vectors and the constant-rate exponential
+preset. Integer vectors, unsafe integer inputs, custom density callbacks,
+body-frame drivers and MSIS stay scalar at this boundary. OTP retains
+selection, span checks, model labels, density product, weather and retry.
+The optional empirical kernel is unchanged. The stage callbacks remain
+independent Elixir references. Full-arc dispatch needs shared stage data,
+ordered failure handling and contact location before selecting these laws.
+Fixed-step propagation and multiple occultors stay with Astro. Burn dynamics,
+variational and fleet propagation retain mass changes and state transitions.
+Roll back by routing evidence directly to `terms/4`, then removing the
+binding and rebuilding workers together. No artifact or checkpoint migration.
+
+For combined propagation, implement `Dynamics` on the local composition
+and call `orbital_astro_numerical::ordered`. A single force receives no
+shared data. Bind the shared Sun with `StagePlan::bind_sun`, call
+`StagePlan::evaluate` once at the supplied TDB instant, then pass
+`BoundSun::position(&stage)?` to pressure. See the
+[ordered example](../examples/body_gravity_consumer/src/dynamics.rs).
+Direct sums start with the first acceleration. Shared setup
+runs first and sums start at positive zero. Stop on the first error.
+The laws have no clock or cache and permit repeated or nonmonotonic stage
+times. Keep custom UTC leap handles on the scalar path. Direct pressure
+honors them but shared position setup ignores them.
+
+The fast drag callback maps both density and acceleration arithmetic
+failures to `{:environment_provider_error, :atmosphere_density_arithmetic}`.
+Negative altitude maps to `{:invalid_state, :altitude_km}`. Map pressure
+inside and depth errors to `:observer_inside_occultation_body` and
+`:occultation_depth_order_unresolved`. Pressure arithmetic during a sample
+and overflowing ordered sums yield `:numerical_overflow`. Evidence instead
+retries scalar on a nonfinite drag acceleration to preserve raised errors.
+
+Reproduce the [stage fixture](../crates/orbital_astro_surface_forces/tests/stages.csv)
+from the repository root. The temporary prefix receives both full traces, a
+contact grid and a compact CSV. Use a fresh directory for each run.
+
+```sh
+export SURFACE_TRACE="$(mktemp -d)/stages"
+(cd packages/orbital_astro && MIX_ENV=test mix run dev/surface_forces.exs)
+cargo test --locked --offline --release -p orbital_astro_surface_forces -- --include-ignored
+tools/test --jobs 1 --only-changed orbital_astro -- --include integration test/orbital/astro/force_models/drag_evidence_test.exs
+```
+
+The two 6,000 s scalar arcs start at TDB seconds 0 and 820497600 from J2000.
+The state is (7000, 0, 0) km and (0, 7.55, 0) km/s. Use 250 kg, each
+area 2 m², Cd 2.2 and Cr 1.3. Order point gravity, exponential drag,
+Sun then Moon differential gravity and pressure. Use Earth GM 398600.4418
+km³/s² and Sun and Moon GM 132712440041.27942 and 4902.80011845755
+km³/s² from gm_de440.tpc. The first arc uses prepared
+analytic fits and the second the DE440s excerpt. Use 3.89e−12 kg/m³ at
+400 km, scale height 60 km, rotation 7.292115e−5 rad/s, Earth and Sun
+radii 6378.1363 and 695700 km, and 1361/299792458 Pa at 149597870.7 km.
+DOP853 retains up to 4096 steps with a 60 s maximum and output spacing.
+The CSV records controller counts, endpoint states, four contact times per
+arc and stages on either side. The same-host full replay compares float
+bits. The committed sample requires exact shadow branches and margin signs,
+2e−13 relative tolerance plus absolute allowances of 2e−13 for lighting,
+its gradient and margins and 2e−23 for pressure and its derivatives.
+The [SI reference](../crates/orbital_astro_surface_forces/tests/drag_reference.py)
+regenerates drag.csv. Pressure uses the first three shared-Sun
+[Orekit cases](../packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_srp/spots.csv),
+independent area quadrature and finite differences.
 
 ### Static gravity
 

@@ -132,6 +132,11 @@ and keep the packed reader until existing histories expire.
   geometric evaluator between coarse ground batches and standalone ordered
   differential gravity. OTP retains provider selection, serializable records,
   provenance, retry and the independent scalar force path.
+- [Prepared surface forces](../rust.md#prepared-drag-and-solar-pressure) share
+  the exponential drag law with evidence calls. Solar pressure takes one
+  supplied geometric Sun and evaluates contact surfaces. The ground integrator
+  still locates contacts and owns stage dispatch. OTP retains provenance and
+  fallback. The scalar stage replay checks both laws before arc integration.
 - [Static gravity](../../crates/orbital_astro_gravity/src/lib.rs) shares the
   body-fixed evaluation loop with the [optional adapter](../../packages/orbital_astro/native/gravity_field/src/lib.rs).
   Rust callers can prepare coefficients independently. Ground preparation,

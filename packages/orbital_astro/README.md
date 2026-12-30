@@ -2,10 +2,12 @@
 
 Namespace `Orbital.Astro`.
 
-Mix builds Earth orientation, [adaptive Cartesian propagation](../../examples/numerical_consumer/README.md)
+Mix builds Earth orientation, [drag evidence](../../docs/rust.md#prepared-drag-and-solar-pressure), [adaptive Cartesian propagation](../../examples/numerical_consumer/README.md)
 and [prepared ephemeris batches](../../docs/rust.md#prepared-body-ephemerides)
 with Rust 1.91 or later and the platform linker. The application loads all
-three libraries at startup. The [standalone example](../../examples/body_gravity_consumer/README.md)
+four libraries at startup. The [surface force example](../../examples/surface_forces_consumer/README.md)
+checks drag and pressure. Elixir still evaluates both forces during propagation.
+The [standalone example](../../examples/body_gravity_consumer/README.md)
 also evaluates ordered Sun and Moon gravity at supplied stages.
 
 Astrodynamics: environment and frame providers, force models, the propagator behaviours and registry, scenarios and the concurrent scenario runner, surface-site access geometry and spherical-scene helpers. Starts `Orbital.Astro.ScenarioSupervisor`.
