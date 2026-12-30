@@ -267,3 +267,48 @@ impl<I, G: Generation<I>, S: Storage> Candidate<'_, I, G, S> {
         (self.reading, self.step)
     }
 }
+
+/// Caller-supplied bus watts. A known zero is distinct from absent coverage.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Supplied;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SupplyError {
+    Missing,
+    Invalid,
+}
+
+impl Generation<Option<f64>> for Supplied {
+    type Reading = f64;
+    type Error = SupplyError;
+
+    fn generate(&mut self, _: Span, input: &Option<f64>) -> Result<f64, SupplyError> {
+        let watts = input.ok_or(SupplyError::Missing)?;
+        if watts.is_finite() && watts >= 0. {
+            Ok(watts)
+        } else {
+            Err(SupplyError::Invalid)
+        }
+    }
+
+    fn watts(reading: &f64) -> f64 {
+        *reading
+    }
+}
+
+#[test]
+fn supplied_power_requires_known_nonnegative_watts() {
+    let span = Span {
+        start_s: 0.,
+        end_s: 1.,
+        midpoint_s: 0.5,
+    };
+    assert_eq!(Supplied.generate(span, &None), Err(SupplyError::Missing));
+    for bad in [-1., f64::NAN, f64::INFINITY] {
+        assert_eq!(
+            Supplied.generate(span, &Some(bad)),
+            Err(SupplyError::Invalid)
+        );
+    }
+    assert_eq!(Supplied.generate(span, &Some(0.)), Ok(0.));
+}
