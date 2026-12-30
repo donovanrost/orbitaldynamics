@@ -1,7 +1,9 @@
 //! Specular reflection from a flat mirror, with cylindrical occultation.
 //! Positions are Earth-centred. Directions are unit vectors in the indicated frame.
+pub mod interval;
 pub mod overlap;
 pub mod search;
+pub mod sizing;
 use std::f64::consts::PI;
 
 type V = [f64; 3];

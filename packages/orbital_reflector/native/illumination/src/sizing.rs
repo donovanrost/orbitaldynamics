@@ -1,7 +1,7 @@
 // Globally ranked members of one or more orbit classes. Arc knots are J2000 km and km/s on a ten-second mesh.
 // All binary inputs use big-endian doubles, as in the indexed evaluator.
-use super::{dot, indexed::optics, read, sub, V};
-use orbital_reflector_illumination::overlap;
+use super::{indexed::optics, read, V};
+use orbital_reflector_illumination::sizing::{size, FrameSample, Target};
 use orbital_trajectory::{
     ephemeris::{Clock, Ephemeris, Epoch, Frame},
     reference_arc::ReferenceArc,
@@ -81,94 +81,38 @@ fn sizing(
     let frames = rows::<13>(&frames)?;
     let site = rows::<19>(&site)?[0];
     let c = std::array::from_fn(|i| site[i]);
-    let up = [c[0], c[1], c[2]];
-    let origin = [c[3], c[4], c[5]];
-    let sine = c[12].to_radians().sin();
-    if sizes.is_empty() || sizes.iter().any(|x| !x.is_finite() || *x <= 0.) || site[18] <= 0. {
-        return Err(Error::BadArg);
-    }
-    let mut beams = Vec::new();
-    let mut powers = Vec::new();
-    let mut output = Vec::with_capacity(frames.len());
-    for f in frames {
-        beams.clear();
-        let sun = [f[1], f[2], f[3]];
-        for (i, arc) in members.iter().enumerate() {
-            let p = position(arc, f[0])?;
-            let fixed = std::array::from_fn(|j| dot([f[4 + 3 * j], f[5 + 3 * j], f[6 + 3 * j]], p));
-            let d = sub(fixed, origin);
-            let h = dot(d, up);
-            // Leave near-boundary comparisons to the shared angular test.
-            if h < -1e-8 || h * h < (sine * sine - 1e-13) * dot(d, d) {
-                continue;
-            }
-            let g = optics(c).geometry(fixed, sun).ok_or(Error::BadArg)?;
-            if g.elevation_margin_deg >= 0.
-                && g.horizon_margin_deg > 0.
-                && g.target_sun_deg <= site[16]
-                && g.normal_margin >= 0.
-                && g.shadow_km >= 0.
-                && g.incidence_deg <= site[15]
-            {
-                let value = g.irradiance_w_m2
-                    * overlap::fraction(
-                        site[17] * g.ground_cosine,
-                        site[17],
-                        g.diameter_m / 2000.,
-                        0.,
-                    );
-                beams.push((i + 1, value, 0.05 * g.diameter_m));
-            }
-        }
-        let mut samples = Vec::with_capacity(sizes.len());
-        for &size in &sizes {
-            powers.clear();
-            let mut sum = 0.;
-            let mut prefix = 0;
-            let mut marginal = false;
-            let target = site[18];
-            for &(rank, value, limit) in &beams {
-                if size > limit {
-                    continue;
-                }
-                let power = value * size * size;
-                powers.push(power);
-                sum += power;
-                if (sum - target).abs() <= 1e-12 * target {
-                    marginal = true;
-                }
-                if prefix == 0 && sum - target > 1e-12 * target {
-                    prefix = rank;
-                }
-            }
-            let mut count = 0;
-            if prefix != 0 {
-                powers.sort_unstable_by(|a, b| b.total_cmp(a));
-                let mut bright = 0.;
-                for power in &powers {
-                    count += 1;
-                    bright += power;
-                    if (bright - target).abs() <= 1e-12 * target {
-                        marginal = true;
-                    }
-                    if bright - target > 1e-12 * target {
-                        break;
-                    }
-                }
-            }
-            if !sum.is_finite() {
-                return Err(Error::BadArg);
-            }
-            samples.push((
-                prefix,
-                count,
-                powers.len(),
-                sum,
-                beams.len() - powers.len(),
-                marginal,
-            ));
-        }
-        output.push(samples);
-    }
-    Ok(output)
+
+    let frames = frames
+        .into_iter()
+        .map(|f| FrameSample {
+            time_s: f[0],
+            fixed_sun_unit: [f[1], f[2], f[3]],
+            inertial_to_fixed: std::array::from_fn(|i| std::array::from_fn(|j| f[4 + 3 * i + j])),
+        })
+        .collect::<Vec<_>>();
+    let target = Target {
+        optics: optics(c),
+        max_incidence_deg: site[15],
+        max_sun_deg: site[16],
+        radius_km: site[17],
+        required_w_m2: site[18],
+    };
+    Ok(size(&members, &frames, &target, &sizes)
+        .map_err(|_| Error::BadArg)?
+        .into_iter()
+        .map(|row| {
+            row.into_iter()
+                .map(|s| {
+                    (
+                        s.prefix,
+                        s.brightest_count,
+                        s.contributors,
+                        s.total_w_m2,
+                        s.oversized,
+                        s.marginal,
+                    )
+                })
+                .collect()
+        })
+        .collect())
 }
