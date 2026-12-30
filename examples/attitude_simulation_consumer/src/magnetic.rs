@@ -6,7 +6,7 @@ use orbital_foundation_rotation::{Quaternion, Vector3 as V};
 #[derive(Clone, Copy)]
 enum Field {
     Uniform { inertial_t: V },
-    // An illustrative centred dipole fixed along inertial +Z.
+    // A synthetic centred dipole fixed along inertial +Z, with reversed Earth polarity.
     Dipole { equatorial_t: f64, radius_km: f64 },
 }
 

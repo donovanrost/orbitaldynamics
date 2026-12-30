@@ -24,7 +24,7 @@ pub struct Orbit<O> {
 impl<O: RowSource<11>> Orbit<O> {
     #[inline]
     pub(crate) fn sample(&self, t: f64) -> Result<Sample, Error> {
-        let i = ((t / self.step_s) as usize).min(self.tape.len() - 2);
+        let i = ((t / self.step_s) as usize).min(self.tape.len().saturating_sub(2));
         let a = self.tape.row(i).ok_or(Error::InvalidOrbit)?;
         let b = self.tape.row(i + 1).ok_or(Error::InvalidOrbit)?;
         let h = b[0] - a[0];

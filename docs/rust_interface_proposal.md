@@ -210,7 +210,9 @@ validation.
 
 **Proposed**
 Keep passive, open loop and ideal built-ins on the existing
-`Plan::simulate` entry point with the previously bound torque model. Only the measured path accepts a custom controller. Bind
+`Plan::simulate` entry point with the previously bound torque model.
+The proposed `Plan::simulate_measured(&self, sensors: S, controller: C, sink)`
+reuses this binding. Only the measured path accepts a custom controller. Bind
 its sensor, estimator and policy afresh for each run.
 
 ```rust
