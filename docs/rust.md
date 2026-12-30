@@ -556,6 +556,33 @@ coverage limit and exact final state. Internal knots use the preceding
 polynomial. The [ground guide](../packages/orbital_astro/docs/numerical_propagation.md#adaptive-integration-and-dense-output)
 describes dispatch and the independent scalar implementation.
 
+### Gravity coast measurements
+
+On an Apple M1 Pro with Rust 1.100, OTP 29 and Elixir 1.20, ten alternating
+fresh-process pairs compared the public call and the scalar collector.
+Each process warmed the case first. The orbit started at [7000, 0, 0] km
+and [0, 4.7, 5.9] km/s at TDB 850000000.123456789123456. The regular grid
+used 60 s spacing and default tolerances. Times are medians in ms.
+
+| Work | Scalar | Native |
+| --- | ---: | ---: |
+| Point mass, one hour | 0.253 | 0.051 |
+| Point mass, one day | 4.668 | 0.793 |
+| Zonal gravity, one hour | 0.282 | 0.053 |
+| Zonal gravity, one day | 5.207 | 0.780 |
+| Point mass, one day, final sample only | 1.820 | 0.303 |
+| Point mass, one day, 10,000 epochs | 13.511 | 3.455 |
+| Zonal gravity, one day, retain all 375 steps | 5.452 | 0.846 |
+| Retained propagation and station access | 11.172 | 5.370 |
+
+A single interior query took 0.773 vs 0.336 µs. Access alone took
+5.604 vs 4.194 ms with synthetic orientation and an equatorial site
+at longitude −60° and 5° minimum elevation. Peak process RSS across
+the mixed workload was 142 vs 123 MiB. The retained scalar term occupied
+564,800 heap bytes. Native storage used 856 heap bytes plus 150,000
+binary bytes. External term sizes were 184,466 and 150,720 bytes.
+These are local measurements. Worker placement and network costs vary.
+
 ## Orbit queries
 
 The host [ephemeris interface](../crates/orbital_trajectory/src/ephemeris.rs)
