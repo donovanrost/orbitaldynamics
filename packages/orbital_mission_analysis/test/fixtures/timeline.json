@@ -1,0 +1,2226 @@
+[
+  {
+    "digest": "e4a0f17dd4afb06fa074fb09419507e4450041849337867f556718d65ce767d7",
+    "evaluations": 12,
+    "report": {
+      "assumptions": {
+        "capacity_bit": 20,
+        "downlink_contacts": [
+          {
+            "contact_id": "first",
+            "efficiency": 0.5,
+            "ends_at_s": 5,
+            "rate_bit_s": 16,
+            "source": "test allocation",
+            "starts_at_s": 2.5
+          },
+          {
+            "contact_id": "second",
+            "efficiency": 0.5,
+            "ends_at_s": 20,
+            "rate_bit_s": 16,
+            "source": "test allocation",
+            "starts_at_s": 5
+          }
+        ],
+        "initial_bit": 8,
+        "max_read_bit_s": 4,
+        "max_write_bit_s": 6,
+        "model": "fluid_recorder_v1"
+      },
+      "id": "memory",
+      "levels": [
+        {
+          "evaluated_through_s": 25,
+          "final_state": {
+            "delivered_bit": 21.0,
+            "downlinked_bit": 10.0,
+            "generated_bit": 43.0,
+            "lost_bit": 0.0,
+            "preempted_downlink_bit": 48.0,
+            "stored_bit": 20.0,
+            "unused_downlink_bit": 84.0,
+            "written_bit": 43.0
+          },
+          "first_issue": {
+            "checks": [
+              {
+                "id": "data_storage_read_rate",
+                "margin": 0.0,
+                "margin_unit": "bit/s",
+                "status": "supported"
+              },
+              {
+                "id": "data_storage_delivery",
+                "margin": -3.0,
+                "margin_unit": "bit",
+                "status": "violated"
+              },
+              {
+                "id": "data_storage_capacity",
+                "margin": 15.0,
+                "margin_unit": "bit",
+                "status": "supported"
+              },
+              {
+                "id": "data_storage_write_rate",
+                "margin": 6.0,
+                "margin_unit": "bit/s",
+                "status": "supported"
+              }
+            ],
+            "ends_at_s": 11,
+            "evaluated_at_s": 10.0,
+            "metrics": {
+              "contact_id": "second",
+              "delivered_bit": 5.0,
+              "downlink_rate_bit_s": 0,
+              "downlinked_bit": 0,
+              "generated_bit": 0.0,
+              "mode_tx_cap_bit_s": 4.0,
+              "offered_rate_bit_s": 8.0,
+              "overflow_bit": 0.0,
+              "preempted_downlink_bit": 16.0,
+              "read_limit_bit_s": 4.0,
+              "unused_downlink_bit": 16.0,
+              "write_rate_excess_bit": 0.0,
+              "written_bit": 0.0
+            },
+            "mode": {
+              "name": "test",
+              "parameters": {
+                "data_rate_bit_s": 0,
+                "delivery_rate_bit_s": 4,
+                "downlink_rate_cap_bit_s": 4
+              }
+            },
+            "phase": "activity",
+            "scope": "activity:image",
+            "starts_at_s": 9
+          },
+          "initial_state": {
+            "downlinked_bit": 0.0,
+            "generated_bit": 0.0,
+            "lost_bit": 0.0,
+            "stored_bit": 8.0,
+            "unused_downlink_bit": 0.0,
+            "written_bit": 0.0
+          },
+          "maximum_requested_interval_s": 2.5,
+          "minimum_margins": {
+            "data_storage_capacity": {
+              "margin": 0.0,
+              "margin_unit": "bit"
+            },
+            "data_storage_delivery": {
+              "margin": -3.0,
+              "margin_unit": "bit"
+            },
+            "data_storage_read_rate": {
+              "margin": 0.0,
+              "margin_unit": "bit/s"
+            },
+            "data_storage_write_rate": {
+              "margin": 2.0,
+              "margin_unit": "bit/s"
+            }
+          },
+          "propagated_interval_count": 11,
+          "requested_interval_count": 11,
+          "sample_step_s": 2.5,
+          "samples": [],
+          "state_extrema": {
+            "delivered_bit": {
+              "max": 21.0,
+              "min": 10.0
+            },
+            "downlinked_bit": {
+              "max": 10.0,
+              "min": 0.0
+            },
+            "generated_bit": {
+              "max": 43.0,
+              "min": 0.0
+            },
+            "lost_bit": {
+              "max": 0.0,
+              "min": 0.0
+            },
+            "preempted_downlink_bit": {
+              "max": 48.0,
+              "min": 20.0
+            },
+            "stored_bit": {
+              "max": 20.0,
+              "min": 0.0
+            },
+            "unused_downlink_bit": {
+              "max": 84.0,
+              "min": 0.0
+            },
+            "written_bit": {
+              "max": 43.0,
+              "min": 0.0
+            }
+          },
+          "status": "violated",
+          "uncovered_intervals": []
+        }
+      ],
+      "resolution_status": "agrees_across_tested_steps",
+      "state_comparison": {
+        "final_state_range": {
+          "delivered_bit": {
+            "max": 21.0,
+            "min": 21.0,
+            "spread": 0.0
+          },
+          "downlinked_bit": {
+            "max": 10.0,
+            "min": 10.0,
+            "spread": 0.0
+          },
+          "generated_bit": {
+            "max": 43.0,
+            "min": 43.0,
+            "spread": 0.0
+          },
+          "lost_bit": {
+            "max": 0.0,
+            "min": 0.0,
+            "spread": 0.0
+          },
+          "preempted_downlink_bit": {
+            "max": 48.0,
+            "min": 48.0,
+            "spread": 0.0
+          },
+          "stored_bit": {
+            "max": 20.0,
+            "min": 20.0,
+            "spread": 0.0
+          },
+          "unused_downlink_bit": {
+            "max": 84.0,
+            "min": 84.0,
+            "spread": 0.0
+          },
+          "written_bit": {
+            "max": 43.0,
+            "min": 43.0,
+            "spread": 0.0
+          }
+        },
+        "limits": "ranges across tested cadences only, not physical error bounds or convergence proof",
+        "minimum_state_range": {
+          "delivered_bit": {
+            "max": 10.0,
+            "min": 10.0,
+            "spread": 0.0
+          },
+          "downlinked_bit": {
+            "max": 0.0,
+            "min": 0.0,
+            "spread": 0.0
+          },
+          "generated_bit": {
+            "max": 0.0,
+            "min": 0.0,
+            "spread": 0.0
+          },
+          "lost_bit": {
+            "max": 0.0,
+            "min": 0.0,
+            "spread": 0.0
+          },
+          "preempted_downlink_bit": {
+            "max": 20.0,
+            "min": 20.0,
+            "spread": 0.0
+          },
+          "stored_bit": {
+            "max": 0.0,
+            "min": 0.0,
+            "spread": 0.0
+          },
+          "unused_downlink_bit": {
+            "max": 0.0,
+            "min": 0.0,
+            "spread": 0.0
+          },
+          "written_bit": {
+            "max": 0.0,
+            "min": 0.0,
+            "spread": 0.0
+          }
+        },
+        "status": "complete"
+      },
+      "status": "violated"
+    }
+  },
+  {
+    "digest": "1a3517327925f3798073eec04d49ef76f868f3debec0a070a192e6fcd06191d3",
+    "evaluations": 12,
+    "report": {
+      "assumptions": {
+        "capacity_bit": 20,
+        "downlink_contacts": [
+          {
+            "contact_id": "first",
+            "efficiency": 0.5,
+            "ends_at_s": 5,
+            "rate_bit_s": 16,
+            "source": "test allocation",
+            "starts_at_s": 2.5
+          },
+          {
+            "contact_id": "second",
+            "efficiency": 0.5,
+            "ends_at_s": 20,
+            "rate_bit_s": 16,
+            "source": "test allocation",
+            "starts_at_s": 5
+          }
+        ],
+        "initial_bit": 8,
+        "max_read_bit_s": 4,
+        "max_write_bit_s": 6,
+        "model": "fluid_recorder_v1"
+      },
+      "id": "memory",
+      "levels": [
+        {
+          "evaluated_through_s": 25,
+          "final_state": {
+            "delivered_bit": 21.0,
+            "downlinked_bit": 10.0,
+            "generated_bit": 43.0,
+            "lost_bit": 0.0,
+            "preempted_downlink_bit": 48.0,
+            "stored_bit": 20.0,
+            "unused_downlink_bit": 84.0,
+            "written_bit": 43.0
+          },
+          "first_issue": {
+            "checks": [
+              {
+                "id": "data_storage_read_rate",
+                "margin": 0.0,
+                "margin_unit": "bit/s",
+                "status": "supported"
+              },
+              {
+                "id": "data_storage_delivery",
+                "margin": -3.0,
+                "margin_unit": "bit",
+                "status": "violated"
+              },
+              {
+                "id": "data_storage_capacity",
+                "margin": 15.0,
+                "margin_unit": "bit",
+                "status": "supported"
+              },
+              {
+                "id": "data_storage_write_rate",
+                "margin": 6.0,
+                "margin_unit": "bit/s",
+                "status": "supported"
+              }
+            ],
+            "ends_at_s": 11,
+            "evaluated_at_s": 10.0,
+            "metrics": {
+              "contact_id": "second",
+              "delivered_bit": 5.0,
+              "downlink_rate_bit_s": 0,
+              "downlinked_bit": 0,
+              "generated_bit": 0.0,
+              "mode_tx_cap_bit_s": 4.0,
+              "offered_rate_bit_s": 8.0,
+              "overflow_bit": 0.0,
+              "preempted_downlink_bit": 16.0,
+              "read_limit_bit_s": 4.0,
+              "unused_downlink_bit": 16.0,
+              "write_rate_excess_bit": 0.0,
+              "written_bit": 0.0
+            },
+            "mode": {
+              "name": "test",
+              "parameters": {
+                "data_rate_bit_s": 0,
+                "delivery_rate_bit_s": 4,
+                "downlink_rate_cap_bit_s": 4
+              }
+            },
+            "phase": "activity",
+            "scope": "activity:image",
+            "starts_at_s": 9
+          },
+          "initial_state": {
+            "downlinked_bit": 0.0,
+            "generated_bit": 0.0,
+            "lost_bit": 0.0,
+            "stored_bit": 8.0,
+            "unused_downlink_bit": 0.0,
+            "written_bit": 0.0
+          },
+          "maximum_requested_interval_s": 2.5,
+          "minimum_margins": {
+            "data_storage_capacity": {
+              "margin": 0.0,
+              "margin_unit": "bit"
+            },
+            "data_storage_delivery": {
+              "margin": -3.0,
+              "margin_unit": "bit"
+            },
+            "data_storage_read_rate": {
+              "margin": 0.0,
+              "margin_unit": "bit/s"
+            },
+            "data_storage_write_rate": {
+              "margin": 2.0,
+              "margin_unit": "bit/s"
+            }
+          },
+          "propagated_interval_count": 11,
+          "requested_interval_count": 11,
+          "sample_step_s": 2.5,
+          "samples": [
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 12.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 2.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 0.0,
+              "epoch_s": 0.0,
+              "evaluated_at_s": 0.0,
+              "metrics": {
+                "contact_id": null,
+                "downlink_rate_bit_s": 0.0,
+                "downlinked_bit": 0.0,
+                "generated_bit": 0.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 0.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 0.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 0.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 4,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 0.0,
+              "state": {
+                "downlinked_bit": 0.0,
+                "generated_bit": 0.0,
+                "lost_bit": 0.0,
+                "stored_bit": 8.0,
+                "unused_downlink_bit": 0.0,
+                "written_bit": 0.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 2.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 2.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 2.5,
+              "epoch_s": 2.5,
+              "evaluated_at_s": 1.25,
+              "metrics": {
+                "contact_id": null,
+                "downlink_rate_bit_s": 0.0,
+                "downlinked_bit": 0.0,
+                "generated_bit": 10.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 0.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 0.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 10.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 4,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 0,
+              "state": {
+                "downlinked_bit": 0.0,
+                "generated_bit": 10.0,
+                "lost_bit": 0.0,
+                "stored_bit": 18.0,
+                "unused_downlink_bit": 0.0,
+                "written_bit": 10.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 2.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 4.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 5,
+              "epoch_s": 5,
+              "evaluated_at_s": 3.75,
+              "metrics": {
+                "contact_id": "first",
+                "downlink_rate_bit_s": 4.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 5.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 8.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 0.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 5.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 2,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 2.5,
+              "state": {
+                "downlinked_bit": 10.0,
+                "generated_bit": 15.0,
+                "lost_bit": 0.0,
+                "stored_bit": 13.0,
+                "unused_downlink_bit": 0.0,
+                "written_bit": 15.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_read_rate",
+                  "margin": 0.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_delivery",
+                  "margin": 8.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 7.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 4.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 7.5,
+              "epoch_s": 7.5,
+              "evaluated_at_s": 6.25,
+              "metrics": {
+                "contact_id": "second",
+                "delivered_bit": 10.0,
+                "downlink_rate_bit_s": 0,
+                "downlinked_bit": 0,
+                "generated_bit": 5.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 8.0,
+                "overflow_bit": 0.0,
+                "preempted_downlink_bit": 20.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 20.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 5.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 2,
+                  "delivery_rate_bit_s": 4,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 5,
+              "state": {
+                "delivered_bit": 10.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 20.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 20.0,
+                "stored_bit": 8.0,
+                "unused_downlink_bit": 20.0,
+                "written_bit": 20.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_read_rate",
+                  "margin": 0.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_delivery",
+                  "margin": 5.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 12.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 4.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 9,
+              "epoch_s": 9,
+              "evaluated_at_s": 8.25,
+              "metrics": {
+                "contact_id": "second",
+                "delivered_bit": 6.0,
+                "downlink_rate_bit_s": 0,
+                "downlinked_bit": 0,
+                "generated_bit": 3.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 8.0,
+                "overflow_bit": 0.0,
+                "preempted_downlink_bit": 12.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 12.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 3.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 2,
+                  "delivery_rate_bit_s": 4,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 7.5,
+              "state": {
+                "delivered_bit": 16.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 23.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 32.0,
+                "stored_bit": 5.0,
+                "unused_downlink_bit": 32.0,
+                "written_bit": 23.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_read_rate",
+                  "margin": 0.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_delivery",
+                  "margin": -3.0,
+                  "margin_unit": "bit",
+                  "status": "violated"
+                },
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 15.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 6.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 11,
+              "epoch_s": 11,
+              "evaluated_at_s": 10.0,
+              "metrics": {
+                "contact_id": "second",
+                "delivered_bit": 5.0,
+                "downlink_rate_bit_s": 0,
+                "downlinked_bit": 0,
+                "generated_bit": 0.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 8.0,
+                "overflow_bit": 0.0,
+                "preempted_downlink_bit": 16.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 16.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 0.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 0,
+                  "delivery_rate_bit_s": 4,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 9,
+              "state": {
+                "delivered_bit": 21.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 23.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 48.0,
+                "stored_bit": 0.0,
+                "unused_downlink_bit": 48.0,
+                "written_bit": 23.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 20.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 6.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 13.5,
+              "epoch_s": 13.5,
+              "evaluated_at_s": 12.25,
+              "metrics": {
+                "contact_id": "second",
+                "downlink_rate_bit_s": 4.0,
+                "downlinked_bit": 0.0,
+                "generated_bit": 0.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 8.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 10.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 0.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 0,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 11,
+              "state": {
+                "delivered_bit": 21.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 23.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 48.0,
+                "stored_bit": 0.0,
+                "unused_downlink_bit": 58.0,
+                "written_bit": 23.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 20.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 6.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 16.0,
+              "epoch_s": 16.0,
+              "evaluated_at_s": 14.75,
+              "metrics": {
+                "contact_id": "second",
+                "downlink_rate_bit_s": 4.0,
+                "downlinked_bit": 0.0,
+                "generated_bit": 0.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 8.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 10.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 0.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 0,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 13.5,
+              "state": {
+                "delivered_bit": 21.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 23.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 48.0,
+                "stored_bit": 0.0,
+                "unused_downlink_bit": 68.0,
+                "written_bit": 23.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 20.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 6.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 18.5,
+              "epoch_s": 18.5,
+              "evaluated_at_s": 17.25,
+              "metrics": {
+                "contact_id": "second",
+                "downlink_rate_bit_s": 4.0,
+                "downlinked_bit": 0.0,
+                "generated_bit": 0.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 8.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 10.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 0.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 0,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 16.0,
+              "state": {
+                "delivered_bit": 21.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 23.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 48.0,
+                "stored_bit": 0.0,
+                "unused_downlink_bit": 78.0,
+                "written_bit": 23.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 20.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 6.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 20,
+              "epoch_s": 20,
+              "evaluated_at_s": 19.25,
+              "metrics": {
+                "contact_id": "second",
+                "downlink_rate_bit_s": 4.0,
+                "downlinked_bit": 0.0,
+                "generated_bit": 0.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 8.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 6.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 0.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 0,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 18.5,
+              "state": {
+                "delivered_bit": 21.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 23.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 48.0,
+                "stored_bit": 0.0,
+                "unused_downlink_bit": 84.0,
+                "written_bit": 23.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 10.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 2.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 22.5,
+              "epoch_s": 22.5,
+              "evaluated_at_s": 21.25,
+              "metrics": {
+                "contact_id": null,
+                "downlink_rate_bit_s": 0.0,
+                "downlinked_bit": 0.0,
+                "generated_bit": 10.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 0.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 0.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 10.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 4,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 20,
+              "state": {
+                "delivered_bit": 21.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 33.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 48.0,
+                "stored_bit": 10.0,
+                "unused_downlink_bit": 84.0,
+                "written_bit": 33.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 0.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 2.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 25,
+              "epoch_s": 25,
+              "evaluated_at_s": 23.75,
+              "metrics": {
+                "contact_id": null,
+                "downlink_rate_bit_s": 0.0,
+                "downlinked_bit": 0.0,
+                "generated_bit": 10.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 0.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 0.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 10.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 4,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 22.5,
+              "state": {
+                "delivered_bit": 21.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 43.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 48.0,
+                "stored_bit": 20.0,
+                "unused_downlink_bit": 84.0,
+                "written_bit": 43.0
+              }
+            }
+          ],
+          "state_extrema": {
+            "delivered_bit": {
+              "max": 21.0,
+              "min": 10.0
+            },
+            "downlinked_bit": {
+              "max": 10.0,
+              "min": 0.0
+            },
+            "generated_bit": {
+              "max": 43.0,
+              "min": 0.0
+            },
+            "lost_bit": {
+              "max": 0.0,
+              "min": 0.0
+            },
+            "preempted_downlink_bit": {
+              "max": 48.0,
+              "min": 20.0
+            },
+            "stored_bit": {
+              "max": 20.0,
+              "min": 0.0
+            },
+            "unused_downlink_bit": {
+              "max": 84.0,
+              "min": 0.0
+            },
+            "written_bit": {
+              "max": 43.0,
+              "min": 0.0
+            }
+          },
+          "status": "violated",
+          "uncovered_intervals": []
+        }
+      ],
+      "resolution_status": "agrees_across_tested_steps",
+      "state_comparison": {
+        "final_state_range": {
+          "delivered_bit": {
+            "max": 21.0,
+            "min": 21.0,
+            "spread": 0.0
+          },
+          "downlinked_bit": {
+            "max": 10.0,
+            "min": 10.0,
+            "spread": 0.0
+          },
+          "generated_bit": {
+            "max": 43.0,
+            "min": 43.0,
+            "spread": 0.0
+          },
+          "lost_bit": {
+            "max": 0.0,
+            "min": 0.0,
+            "spread": 0.0
+          },
+          "preempted_downlink_bit": {
+            "max": 48.0,
+            "min": 48.0,
+            "spread": 0.0
+          },
+          "stored_bit": {
+            "max": 20.0,
+            "min": 20.0,
+            "spread": 0.0
+          },
+          "unused_downlink_bit": {
+            "max": 84.0,
+            "min": 84.0,
+            "spread": 0.0
+          },
+          "written_bit": {
+            "max": 43.0,
+            "min": 43.0,
+            "spread": 0.0
+          }
+        },
+        "limits": "ranges across tested cadences only, not physical error bounds or convergence proof",
+        "minimum_state_range": {
+          "delivered_bit": {
+            "max": 10.0,
+            "min": 10.0,
+            "spread": 0.0
+          },
+          "downlinked_bit": {
+            "max": 0.0,
+            "min": 0.0,
+            "spread": 0.0
+          },
+          "generated_bit": {
+            "max": 0.0,
+            "min": 0.0,
+            "spread": 0.0
+          },
+          "lost_bit": {
+            "max": 0.0,
+            "min": 0.0,
+            "spread": 0.0
+          },
+          "preempted_downlink_bit": {
+            "max": 20.0,
+            "min": 20.0,
+            "spread": 0.0
+          },
+          "stored_bit": {
+            "max": 0.0,
+            "min": 0.0,
+            "spread": 0.0
+          },
+          "unused_downlink_bit": {
+            "max": 0.0,
+            "min": 0.0,
+            "spread": 0.0
+          },
+          "written_bit": {
+            "max": 0.0,
+            "min": 0.0,
+            "spread": 0.0
+          }
+        },
+        "status": "complete"
+      },
+      "status": "violated"
+    }
+  },
+  {
+    "digest": "8b6931f6620d0d862f91d4de9de6a3e62ad4e312283e51eb1e8be0a6b1fbed63",
+    "evaluations": 13,
+    "report": {
+      "assumptions": {
+        "capacity_bit": 20,
+        "downlink_contacts": [
+          {
+            "contact_id": "first",
+            "efficiency": 0.5,
+            "ends_at_s": 5,
+            "rate_bit_s": 16,
+            "source": "test allocation",
+            "starts_at_s": 2.5
+          },
+          {
+            "contact_id": "second",
+            "efficiency": 0.5,
+            "ends_at_s": 20,
+            "rate_bit_s": 16,
+            "source": "test allocation",
+            "starts_at_s": 5
+          }
+        ],
+        "initial_bit": 8,
+        "max_read_bit_s": 4,
+        "max_write_bit_s": 6,
+        "model": "fluid_recorder_v1"
+      },
+      "id": "memory",
+      "levels": [
+        {
+          "evaluated_through_s": 25,
+          "final_state": null,
+          "first_issue": {
+            "checks": [
+              {
+                "id": "data_storage_read_rate",
+                "margin": 0.0,
+                "margin_unit": "bit/s",
+                "status": "supported"
+              },
+              {
+                "id": "data_storage_delivery",
+                "margin": -3.0,
+                "margin_unit": "bit",
+                "status": "violated"
+              },
+              {
+                "id": "data_storage_capacity",
+                "margin": 15.0,
+                "margin_unit": "bit",
+                "status": "supported"
+              },
+              {
+                "id": "data_storage_write_rate",
+                "margin": 6.0,
+                "margin_unit": "bit/s",
+                "status": "supported"
+              }
+            ],
+            "ends_at_s": 11,
+            "evaluated_at_s": 10.0,
+            "metrics": {
+              "contact_id": "second",
+              "delivered_bit": 5.0,
+              "downlink_rate_bit_s": 0,
+              "downlinked_bit": 0,
+              "generated_bit": 0.0,
+              "mode_tx_cap_bit_s": 4.0,
+              "offered_rate_bit_s": 8.0,
+              "overflow_bit": 0.0,
+              "preempted_downlink_bit": 16.0,
+              "read_limit_bit_s": 4.0,
+              "unused_downlink_bit": 16.0,
+              "write_rate_excess_bit": 0.0,
+              "written_bit": 0.0
+            },
+            "mode": {
+              "name": "test",
+              "parameters": {
+                "data_rate_bit_s": 0,
+                "delivery_rate_bit_s": 4,
+                "downlink_rate_cap_bit_s": 4
+              }
+            },
+            "phase": "activity",
+            "scope": "activity:image",
+            "starts_at_s": 9
+          },
+          "initial_state": {
+            "downlinked_bit": 0.0,
+            "generated_bit": 0.0,
+            "lost_bit": 0.0,
+            "stored_bit": 8.0,
+            "unused_downlink_bit": 0.0,
+            "written_bit": 0.0
+          },
+          "maximum_requested_interval_s": 2.5,
+          "minimum_margins": {
+            "data_storage_capacity": {
+              "margin": 0.0,
+              "margin_unit": "bit"
+            },
+            "data_storage_delivery": {
+              "margin": -3.0,
+              "margin_unit": "bit"
+            },
+            "data_storage_read_rate": {
+              "margin": 0.0,
+              "margin_unit": "bit/s"
+            },
+            "data_storage_write_rate": {
+              "margin": 2.0,
+              "margin_unit": "bit/s"
+            }
+          },
+          "propagated_interval_count": 11,
+          "requested_interval_count": 13,
+          "sample_step_s": 2.5,
+          "samples": [],
+          "state_extrema": {
+            "delivered_bit": {
+              "max": 21.0,
+              "min": 10.0
+            },
+            "downlinked_bit": {
+              "max": 10.0,
+              "min": 0.0
+            },
+            "generated_bit": {
+              "max": 43.0,
+              "min": 0.0
+            },
+            "lost_bit": {
+              "max": 0.0,
+              "min": 0.0
+            },
+            "preempted_downlink_bit": {
+              "max": 48.0,
+              "min": 20.0
+            },
+            "stored_bit": {
+              "max": 20.0,
+              "min": 0.0
+            },
+            "unused_downlink_bit": {
+              "max": 84.0,
+              "min": 0.0
+            },
+            "written_bit": {
+              "max": 43.0,
+              "min": 0.0
+            }
+          },
+          "status": "violated",
+          "uncovered_intervals": [
+            {
+              "ends_at_s": 30.0,
+              "reason": "resource_model_unknown",
+              "starts_at_s": 25
+            }
+          ]
+        }
+      ],
+      "resolution_status": "agrees_across_tested_steps",
+      "state_comparison": {
+        "final_state_range": null,
+        "minimum_state_range": null,
+        "status": "incomplete"
+      },
+      "status": "violated"
+    }
+  },
+  {
+    "digest": "f9624130464ab52d41fb5048b601340b4dec94682b4488ddad535a83ecb88908",
+    "evaluations": 13,
+    "report": {
+      "assumptions": {
+        "capacity_bit": 20,
+        "downlink_contacts": [
+          {
+            "contact_id": "first",
+            "efficiency": 0.5,
+            "ends_at_s": 5,
+            "rate_bit_s": 16,
+            "source": "test allocation",
+            "starts_at_s": 2.5
+          },
+          {
+            "contact_id": "second",
+            "efficiency": 0.5,
+            "ends_at_s": 20,
+            "rate_bit_s": 16,
+            "source": "test allocation",
+            "starts_at_s": 5
+          }
+        ],
+        "initial_bit": 8,
+        "max_read_bit_s": 4,
+        "max_write_bit_s": 6,
+        "model": "fluid_recorder_v1"
+      },
+      "id": "memory",
+      "levels": [
+        {
+          "evaluated_through_s": 25,
+          "final_state": null,
+          "first_issue": {
+            "checks": [
+              {
+                "id": "data_storage_read_rate",
+                "margin": 0.0,
+                "margin_unit": "bit/s",
+                "status": "supported"
+              },
+              {
+                "id": "data_storage_delivery",
+                "margin": -3.0,
+                "margin_unit": "bit",
+                "status": "violated"
+              },
+              {
+                "id": "data_storage_capacity",
+                "margin": 15.0,
+                "margin_unit": "bit",
+                "status": "supported"
+              },
+              {
+                "id": "data_storage_write_rate",
+                "margin": 6.0,
+                "margin_unit": "bit/s",
+                "status": "supported"
+              }
+            ],
+            "ends_at_s": 11,
+            "evaluated_at_s": 10.0,
+            "metrics": {
+              "contact_id": "second",
+              "delivered_bit": 5.0,
+              "downlink_rate_bit_s": 0,
+              "downlinked_bit": 0,
+              "generated_bit": 0.0,
+              "mode_tx_cap_bit_s": 4.0,
+              "offered_rate_bit_s": 8.0,
+              "overflow_bit": 0.0,
+              "preempted_downlink_bit": 16.0,
+              "read_limit_bit_s": 4.0,
+              "unused_downlink_bit": 16.0,
+              "write_rate_excess_bit": 0.0,
+              "written_bit": 0.0
+            },
+            "mode": {
+              "name": "test",
+              "parameters": {
+                "data_rate_bit_s": 0,
+                "delivery_rate_bit_s": 4,
+                "downlink_rate_cap_bit_s": 4
+              }
+            },
+            "phase": "activity",
+            "scope": "activity:image",
+            "starts_at_s": 9
+          },
+          "initial_state": {
+            "downlinked_bit": 0.0,
+            "generated_bit": 0.0,
+            "lost_bit": 0.0,
+            "stored_bit": 8.0,
+            "unused_downlink_bit": 0.0,
+            "written_bit": 0.0
+          },
+          "maximum_requested_interval_s": 2.5,
+          "minimum_margins": {
+            "data_storage_capacity": {
+              "margin": 0.0,
+              "margin_unit": "bit"
+            },
+            "data_storage_delivery": {
+              "margin": -3.0,
+              "margin_unit": "bit"
+            },
+            "data_storage_read_rate": {
+              "margin": 0.0,
+              "margin_unit": "bit/s"
+            },
+            "data_storage_write_rate": {
+              "margin": 2.0,
+              "margin_unit": "bit/s"
+            }
+          },
+          "propagated_interval_count": 11,
+          "requested_interval_count": 13,
+          "sample_step_s": 2.5,
+          "samples": [
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 12.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 2.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 0.0,
+              "epoch_s": 0.0,
+              "evaluated_at_s": 0.0,
+              "metrics": {
+                "contact_id": null,
+                "downlink_rate_bit_s": 0.0,
+                "downlinked_bit": 0.0,
+                "generated_bit": 0.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 0.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 0.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 0.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 4,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 0.0,
+              "state": {
+                "downlinked_bit": 0.0,
+                "generated_bit": 0.0,
+                "lost_bit": 0.0,
+                "stored_bit": 8.0,
+                "unused_downlink_bit": 0.0,
+                "written_bit": 0.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 2.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 2.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 2.5,
+              "epoch_s": 2.5,
+              "evaluated_at_s": 1.25,
+              "metrics": {
+                "contact_id": null,
+                "downlink_rate_bit_s": 0.0,
+                "downlinked_bit": 0.0,
+                "generated_bit": 10.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 0.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 0.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 10.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 4,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 0,
+              "state": {
+                "downlinked_bit": 0.0,
+                "generated_bit": 10.0,
+                "lost_bit": 0.0,
+                "stored_bit": 18.0,
+                "unused_downlink_bit": 0.0,
+                "written_bit": 10.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 2.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 4.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 5,
+              "epoch_s": 5,
+              "evaluated_at_s": 3.75,
+              "metrics": {
+                "contact_id": "first",
+                "downlink_rate_bit_s": 4.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 5.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 8.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 0.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 5.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 2,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 2.5,
+              "state": {
+                "downlinked_bit": 10.0,
+                "generated_bit": 15.0,
+                "lost_bit": 0.0,
+                "stored_bit": 13.0,
+                "unused_downlink_bit": 0.0,
+                "written_bit": 15.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_read_rate",
+                  "margin": 0.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_delivery",
+                  "margin": 8.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 7.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 4.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 7.5,
+              "epoch_s": 7.5,
+              "evaluated_at_s": 6.25,
+              "metrics": {
+                "contact_id": "second",
+                "delivered_bit": 10.0,
+                "downlink_rate_bit_s": 0,
+                "downlinked_bit": 0,
+                "generated_bit": 5.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 8.0,
+                "overflow_bit": 0.0,
+                "preempted_downlink_bit": 20.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 20.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 5.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 2,
+                  "delivery_rate_bit_s": 4,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 5,
+              "state": {
+                "delivered_bit": 10.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 20.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 20.0,
+                "stored_bit": 8.0,
+                "unused_downlink_bit": 20.0,
+                "written_bit": 20.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_read_rate",
+                  "margin": 0.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_delivery",
+                  "margin": 5.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 12.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 4.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 9,
+              "epoch_s": 9,
+              "evaluated_at_s": 8.25,
+              "metrics": {
+                "contact_id": "second",
+                "delivered_bit": 6.0,
+                "downlink_rate_bit_s": 0,
+                "downlinked_bit": 0,
+                "generated_bit": 3.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 8.0,
+                "overflow_bit": 0.0,
+                "preempted_downlink_bit": 12.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 12.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 3.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 2,
+                  "delivery_rate_bit_s": 4,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 7.5,
+              "state": {
+                "delivered_bit": 16.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 23.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 32.0,
+                "stored_bit": 5.0,
+                "unused_downlink_bit": 32.0,
+                "written_bit": 23.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_read_rate",
+                  "margin": 0.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_delivery",
+                  "margin": -3.0,
+                  "margin_unit": "bit",
+                  "status": "violated"
+                },
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 15.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 6.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 11,
+              "epoch_s": 11,
+              "evaluated_at_s": 10.0,
+              "metrics": {
+                "contact_id": "second",
+                "delivered_bit": 5.0,
+                "downlink_rate_bit_s": 0,
+                "downlinked_bit": 0,
+                "generated_bit": 0.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 8.0,
+                "overflow_bit": 0.0,
+                "preempted_downlink_bit": 16.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 16.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 0.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 0,
+                  "delivery_rate_bit_s": 4,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 9,
+              "state": {
+                "delivered_bit": 21.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 23.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 48.0,
+                "stored_bit": 0.0,
+                "unused_downlink_bit": 48.0,
+                "written_bit": 23.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 20.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 6.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 13.5,
+              "epoch_s": 13.5,
+              "evaluated_at_s": 12.25,
+              "metrics": {
+                "contact_id": "second",
+                "downlink_rate_bit_s": 4.0,
+                "downlinked_bit": 0.0,
+                "generated_bit": 0.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 8.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 10.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 0.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 0,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 11,
+              "state": {
+                "delivered_bit": 21.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 23.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 48.0,
+                "stored_bit": 0.0,
+                "unused_downlink_bit": 58.0,
+                "written_bit": 23.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 20.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 6.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 16.0,
+              "epoch_s": 16.0,
+              "evaluated_at_s": 14.75,
+              "metrics": {
+                "contact_id": "second",
+                "downlink_rate_bit_s": 4.0,
+                "downlinked_bit": 0.0,
+                "generated_bit": 0.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 8.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 10.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 0.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 0,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 13.5,
+              "state": {
+                "delivered_bit": 21.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 23.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 48.0,
+                "stored_bit": 0.0,
+                "unused_downlink_bit": 68.0,
+                "written_bit": 23.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 20.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 6.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 18.5,
+              "epoch_s": 18.5,
+              "evaluated_at_s": 17.25,
+              "metrics": {
+                "contact_id": "second",
+                "downlink_rate_bit_s": 4.0,
+                "downlinked_bit": 0.0,
+                "generated_bit": 0.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 8.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 10.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 0.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 0,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 16.0,
+              "state": {
+                "delivered_bit": 21.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 23.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 48.0,
+                "stored_bit": 0.0,
+                "unused_downlink_bit": 78.0,
+                "written_bit": 23.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 20.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 6.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 20,
+              "epoch_s": 20,
+              "evaluated_at_s": 19.25,
+              "metrics": {
+                "contact_id": "second",
+                "downlink_rate_bit_s": 4.0,
+                "downlinked_bit": 0.0,
+                "generated_bit": 0.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 8.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 6.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 0.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 0,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 18.5,
+              "state": {
+                "delivered_bit": 21.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 23.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 48.0,
+                "stored_bit": 0.0,
+                "unused_downlink_bit": 84.0,
+                "written_bit": 23.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 10.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 2.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 22.5,
+              "epoch_s": 22.5,
+              "evaluated_at_s": 21.25,
+              "metrics": {
+                "contact_id": null,
+                "downlink_rate_bit_s": 0.0,
+                "downlinked_bit": 0.0,
+                "generated_bit": 10.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 0.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 0.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 10.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 4,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 20,
+              "state": {
+                "delivered_bit": 21.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 33.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 48.0,
+                "stored_bit": 10.0,
+                "unused_downlink_bit": 84.0,
+                "written_bit": 33.0
+              }
+            },
+            {
+              "checks": [
+                {
+                  "id": "data_storage_capacity",
+                  "margin": 0.0,
+                  "margin_unit": "bit",
+                  "status": "supported"
+                },
+                {
+                  "id": "data_storage_write_rate",
+                  "margin": 2.0,
+                  "margin_unit": "bit/s",
+                  "status": "supported"
+                }
+              ],
+              "ends_at_s": 25,
+              "epoch_s": 25,
+              "evaluated_at_s": 23.75,
+              "metrics": {
+                "contact_id": null,
+                "downlink_rate_bit_s": 0.0,
+                "downlinked_bit": 0.0,
+                "generated_bit": 10.0,
+                "mode_tx_cap_bit_s": 4.0,
+                "offered_rate_bit_s": 0.0,
+                "overflow_bit": 0.0,
+                "read_limit_bit_s": 4.0,
+                "unused_downlink_bit": 0.0,
+                "write_rate_excess_bit": 0.0,
+                "written_bit": 10.0
+              },
+              "mode": {
+                "name": "test",
+                "parameters": {
+                  "data_rate_bit_s": 4,
+                  "delivery_rate_bit_s": 0,
+                  "downlink_rate_cap_bit_s": 4
+                }
+              },
+              "phase": "activity",
+              "scope": "activity:image",
+              "starts_at_s": 22.5,
+              "state": {
+                "delivered_bit": 21.0,
+                "downlinked_bit": 10.0,
+                "generated_bit": 43.0,
+                "lost_bit": 0.0,
+                "preempted_downlink_bit": 48.0,
+                "stored_bit": 20.0,
+                "unused_downlink_bit": 84.0,
+                "written_bit": 43.0
+              }
+            }
+          ],
+          "state_extrema": {
+            "delivered_bit": {
+              "max": 21.0,
+              "min": 10.0
+            },
+            "downlinked_bit": {
+              "max": 10.0,
+              "min": 0.0
+            },
+            "generated_bit": {
+              "max": 43.0,
+              "min": 0.0
+            },
+            "lost_bit": {
+              "max": 0.0,
+              "min": 0.0
+            },
+            "preempted_downlink_bit": {
+              "max": 48.0,
+              "min": 20.0
+            },
+            "stored_bit": {
+              "max": 20.0,
+              "min": 0.0
+            },
+            "unused_downlink_bit": {
+              "max": 84.0,
+              "min": 0.0
+            },
+            "written_bit": {
+              "max": 43.0,
+              "min": 0.0
+            }
+          },
+          "status": "violated",
+          "uncovered_intervals": [
+            {
+              "ends_at_s": 30.0,
+              "reason": "resource_model_unknown",
+              "starts_at_s": 25
+            }
+          ]
+        }
+      ],
+      "resolution_status": "agrees_across_tested_steps",
+      "state_comparison": {
+        "final_state_range": null,
+        "minimum_state_range": null,
+        "status": "incomplete"
+      },
+      "status": "violated"
+    }
+  },
+  {
+    "digest": "66d8f47e97d95f72779d868d969fdf89fc7d4a917cc88f843e553c1f7080426e",
+    "evaluations": 302,
+    "report": null
+  },
+  {
+    "digest": "103795c2aabbe8e8b8522d7ad74e6c313849975162b86e494e442f1466038de4",
+    "evaluations": 302,
+    "report": null
+  }
+]
