@@ -2243,7 +2243,13 @@ between squared range ratios 0.25 and 4 inclusive. It uses direct subtraction
 outside this interval. Independent checks cover high-precision direct values,
 gradients, JPL coordinates, Orekit states and scalar stage replay.
 Ground force composition, variational partials and scale conversion remain
-in Elixir. No stage crosses the native boundary.
+in Elixir. No stage crosses the native boundary. The example binds
+`Dynamics` locally and checks direct and shared sums through `ordered`.
+A production composition wrapper belongs with the combined arc caller.
+The ephemeris library has no dependency on the adaptive solver. Its stage
+borrows caller storage. The example transfers a unique stack borrow once
+per setup. A combined caller could instead return owned fixed-size slot
+storage or use a scratch-aware setup interface.
 
 Seven alternating fresh-process pairs on arm64 Darwin, OTP 29.0.5 with two
 schedulers, Elixir 1.20.4 and Rust 1.100.0 compared the original public batch

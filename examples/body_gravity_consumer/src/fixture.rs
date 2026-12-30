@@ -1,6 +1,6 @@
 //! Reader for this example's one-piece, one-record-per-grid fixtures only.
 use orbital_astro_ephemeris::{Axes, Grid, Metadata, Output, Piece, Record, Source, Tdb, V};
-type Row = (Tdb, V, V);
+type Row = (Tdb, V, V, V, V, V);
 fn number(word: &str) -> f64 {
     f64::from_bits(u64::from_str_radix(word, 16).unwrap())
 }
@@ -57,8 +57,16 @@ pub fn read(text: &str) -> ([(Source, f64); 2], Vec<Row>) {
     let rows = lines
         .map(|mut line| {
             assert_eq!(line.next(), Some("stage"));
-            let [t, x, y, z, ax, ay, az] = line.map(number).collect::<Vec<_>>().try_into().unwrap();
-            (Tdb(t), [x, y, z], [ax, ay, az])
+            let [t, x, y, z, vx, vy, vz, ax, ay, az, dx, dy, dz, sx, sy, sz] =
+                line.map(number).collect::<Vec<_>>().try_into().unwrap();
+            (
+                Tdb(t),
+                [x, y, z],
+                [vx, vy, vz],
+                [ax, ay, az],
+                [dx, dy, dz],
+                [sx, sy, sz],
+            )
         })
         .collect();
     (models, rows)

@@ -6,6 +6,21 @@ defmodule CaptureBodyStages do
   alias Orbital.Astro.ForceModels.ThirdBody
   alias Orbital.Foundation.{Epoch, Frame, Spacecraft, StateVector}
 
+  alias Orbital.Astro.ForceModels.Force
+
+  # Exercise Force.compile's shared setup without changing the physics.
+  # The witness requests the same Sun as ThirdBody and checks the slot.
+  defmodule SolarWitness do
+    def position_handles({_, sun}), do: [{:tdb, sun}]
+    def bind_positions({mu, sun}, [slot]), do: {mu, sun, slot}
+
+    def acceleration({mu, sun, slot}, t, r, v, stage) do
+      expected = Ephemeris.position(sun, t)
+      ^expected = StagePositions.position(slot, :prepared, stage)
+      Numerical.Gravity.acceleration(mu, t, r, v, nil)
+    end
+  end
+
   defdelegate describe(p), to: ThirdBody
   defdelegate prepare(config, ctx), to: ThirdBody
 
@@ -14,7 +29,9 @@ defmodule CaptureBodyStages do
     {bound, setup} = Process.get(:shared)
     {:ok, stage} = setup.(t)
     ^a = ThirdBody.acceleration(bound, t, r, v, stage)
-    Process.put(:rows, [{t, r, a} | Process.get(:rows)])
+    direct = Process.get(:direct).(t, r, v)
+    shared = Process.get(:combined).(t, r, v)
+    Process.put(:rows, [{t, r, v, a, direct, shared} | Process.get(:rows)])
     a
   end
 
@@ -73,6 +90,11 @@ defmodule CaptureBodyStages do
     {[{_, bound}, _], setup} =
       StagePositions.plan([{ThirdBody, p}, {ThirdBody, %{p | bodies: Enum.take(bodies, 1)}}])
 
+    {:ok, mu} = Numerical.Gravity.prepare([], scenario)
+    [{sun, _, _} | _] = bodies
+    Code.ensure_loaded!(SolarWitness)
+    Process.put(:direct, Force.compile([{Numerical.Gravity, mu}, {ThirdBody, p}]))
+    Process.put(:combined, Force.compile([{SolarWitness, {mu, sun}}, {ThirdBody, p}]))
     Process.put(:shared, {bound, setup})
     Process.put(:rows, [])
 
@@ -92,8 +114,8 @@ defmodule CaptureBodyStages do
         else: Enum.take(rows, 3) ++ Enum.take_every(rows, 160) ++ Enum.take(rows, -2)
 
     stages =
-      for {t, r, a} <- Enum.uniq(samples) do
-        ["stage ", bits([t | Tuple.to_list(r) ++ Tuple.to_list(a)]), "\n"]
+      for {t, r, v, a, direct, shared} <- Enum.uniq(samples) do
+        ["stage ", bits([t | Enum.flat_map([r, v, a, direct, shared], &Tuple.to_list/1)]), "\n"]
       end
 
     out = [Enum.map(bodies, &source/1), stages]

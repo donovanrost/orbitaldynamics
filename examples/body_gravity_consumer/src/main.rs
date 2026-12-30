@@ -1,9 +1,12 @@
 //! Replay supplied DOP853 stages without a propagator, clock or file provider.
+mod dynamics;
 mod fixture;
+use dynamics::ArcForces;
 use orbital_astro_ephemeris::{
     Error, StagePlan, Tdb,
     third_body::{Body, Kernel, ThirdBody},
 };
+use orbital_astro_numerical::{Cartesian, Dynamics, Stage};
 use orbital_trajectory::ephemeris::{Clock, Ephemeris, Epoch, Frame, Scale};
 
 fn replay(input: &str) {
@@ -43,7 +46,47 @@ fn replay(input: &str) {
     let bound = gravity.bind(&plan).unwrap();
     let mut scratch = vec![[0.; 3]; plan.slots()];
     assert!(!rows.is_empty());
-    for &(t, r, expected) in &rows {
+    assert!(ArcForces::bind(Clock::J2000(Scale::Tt), &gravity, None).is_err());
+    let clock = Clock::J2000(Scale::Tdb);
+    let direct = ArcForces::bind(clock, &gravity, None).unwrap();
+    let combined = ArcForces::bind(clock, &gravity, Some(&plan)).unwrap();
+    // With two simultaneous failures the direct path reaches point gravity
+    // first. Shared setup discovers the missing Sun before invoking gravity.
+    let bad = Stage {
+        model_seconds: lo - 1.,
+        state: Cartesian {
+            position_km: [0.; 3],
+            velocity_km_s: rows[0].2,
+        },
+    };
+    assert_eq!(
+        direct.acceleration(bad),
+        Err(orbital_astro_numerical::Error::Force(
+            dynamics::Failure::Earth(orbital_astro_numerical::GravityError::ZeroRadius)
+        ))
+    );
+    assert!(matches!(
+        combined.acceleration(bad),
+        Err(orbital_astro_numerical::Error::Force(
+            dynamics::Failure::Bodies(Error::Coverage { target: 10, .. })
+        ))
+    ));
+    for &(t, r, v, expected, direct_sum, shared_sum) in rows.iter().chain(rows.first()) {
+        let input = Stage {
+            model_seconds: t.0,
+            state: Cartesian {
+                position_km: r,
+                velocity_km_s: v,
+            },
+        };
+        assert_eq!(
+            direct.acceleration(input).unwrap().map(f64::to_bits),
+            direct_sum.map(f64::to_bits)
+        );
+        assert_eq!(
+            combined.acceleration(input).unwrap().map(f64::to_bits),
+            shared_sum.map(f64::to_bits)
+        );
         let stage = plan.evaluate(t, &mut scratch).unwrap();
         let solar = shared_sun.position(&stage).unwrap();
         assert_eq!(
