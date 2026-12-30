@@ -32,7 +32,7 @@ defmodule Orbital.MissionAnalysis.TimelineWorkersTest do
         results =
           for args <- Enum.reverse(inputs) do
             {report, counts} = run(peer, args)
-            assert (counts["recorder_native"] || counts["recorder_inputs"] || 0) > 0
+            assert (counts["recorder_native_prepared"] || counts["recorder_inputs"] || 0) > 0
             report
           end
 

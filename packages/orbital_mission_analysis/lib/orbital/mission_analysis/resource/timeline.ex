@@ -50,7 +50,7 @@ defmodule Orbital.MissionAnalysis.Resource.Timeline do
     |> Enum.reduce_while(pair, fn chunk, {acc, _} = pair ->
       case prepare(chunk, session, contacts, acc.state) do
         {:ok, rows} ->
-          Budget.count_stage("recorder_native", length(chunk))
+          Budget.count_stage("recorder_native_prepared", length(chunk))
           consume(chunk, rows, pair, advance)
 
         reason ->

@@ -39,7 +39,7 @@ defmodule Orbital.MissionAnalysis.TimelineTest do
     for compact <- [true, false] do
       args = TimelineCase.inputs(TimelineCase.history(:hand), compact, 0.5)
       {{%{"models" => [model]}, 51}, stages} = TimelineCase.measured(args)
-      assert stages["recorder_native"] == 50
+      assert stages["recorder_native_prepared"] == 50
       [level] = model["levels"]
       assert level["evaluated_through_s"] == 25
       assert level["first_issue"]["starts_at_s"] == 10
@@ -99,7 +99,7 @@ defmodule Orbital.MissionAnalysis.TimelineTest do
 
     args = TimelineCase.inputs([TimelineCase.segment(0, 129, 0, 4, 2)], false, 1, config)
     {{%{"models" => [model]}, 130}, stages} = TimelineCase.measured(args)
-    assert stages["recorder_native"] == 128
+    assert stages["recorder_native_prepared"] == 128
     assert stages["recorder_small"] == 1
     [level] = model["levels"]
     assert level["final_state"]["delivered_bit"] === 0.0

@@ -95,7 +95,7 @@ defmodule Mix.Tasks.Orbital.Mission.AttitudeTest do
         Orbital.MissionReference.Attitude.Reference.run!(mission, study, opts)
       end)
 
-    assert Map.get(stages, "recorder_native", 0) > 0
+    assert Map.get(stages, "recorder_native_prepared", 0) > 0
     expected_budget = Orbital.MissionReference.Resource.DataBudget.build(study, full)
     models = full["attitude_planning"]["resource_feasibility"]["assets"]["demo-1"]["models"]
     recorder = Enum.find(models, &(&1["id"] == "recorder"))

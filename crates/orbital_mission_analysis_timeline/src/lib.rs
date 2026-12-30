@@ -154,6 +154,7 @@ impl State {
 /// distinct. Gaps between contacts mean no assigned service. Represent idle
 /// time explicitly with zero-rate spans. Inputs are immutable on error.
 /// Capacity and individual rates are bounded by 1e15, epochs by ±1e12.
+/// Invalid known rates take precedence over unknown rates in the same span.
 /// Unknown rates stop before the span. Negative margins advance the physical
 /// history, retaining the first limiting event and the actual service.
 pub fn replay(
