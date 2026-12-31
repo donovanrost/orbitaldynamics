@@ -685,6 +685,16 @@ defmodule Orbital.Workspace.CargoTest do
     assert direct.("examples/resource_replay_consumer/src/cases.txt") ==
              [:cargo, :orbital_mission_analysis]
 
+    for input <- ~w(frames resources) do
+      assert direct.("examples/propagation_replay_consumer/src/#{input}.820497600") ==
+               [:cargo, :orbital_dynamics, :orbital_mission_analysis, :orbital_studies]
+    end
+
+    assert direct.("examples/contested_schedule_consumer/src/calendar.txt") == [
+             :cargo,
+             :orbital_dynamics
+           ]
+
     assert direct.("examples/mission_planning/scenarios/battery") == [:cargo, :orbital_dynamics]
 
     for file <- [

@@ -1,0 +1,21 @@
+# id asset site start stop
+visit image leo_1 red 80 90
+visit early leo_1 blue 99 105
+visit late leo_1 blue 100 106
+visit other leo_2 red 90 96
+visit last leo_3 blue 120 122
+# contact spacecraft priority
+bid b leo_2 8
+bid a leo_1 10
+bid c leo_3 6
+# provider start original_stop revised_stop previous_station_release turnaround
+grant 150 210 180 145 5
+# initial MB capacity MB request MB bundle MB
+store 250 1000 60 15
+# protected start/end, failed observation start, missed contact start, repair time
+prior 10 75 30 50 65
+# case stop delivered_MB residual_MB shortfall_MB
+case original 210 30 220 30
+case shortened 180 15 235 45
+case withdrawn 150 0 250 60
+expect image last late other
