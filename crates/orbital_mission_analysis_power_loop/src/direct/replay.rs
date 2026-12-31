@@ -31,6 +31,7 @@ pub enum Stop {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Abort {
     Initial,
+    /// Orbit, Sun, phase rotation, shadow projection or string regrouping failed.
     GeometryOrWiring,
 }
 

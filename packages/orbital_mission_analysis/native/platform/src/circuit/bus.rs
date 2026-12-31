@@ -42,6 +42,7 @@ fn battery_bus(
     let (load, groups) = loads;
     let temp = c.temperature?;
     let pack = c.pack.as_ref()?;
+    // Keep ABI preflight ahead of mesh allocation and scene preparation.
     if shed.len() != groups.len() || state.0 < pack.cell().reserve {
         return None;
     }
