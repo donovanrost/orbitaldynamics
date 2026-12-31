@@ -120,4 +120,3 @@ fn encode(env: Env<'_>, result: Result<Step, Error>) -> Term<'_> {
     };
     (accepted, step.merit, step.counts.evaluations, action).encode(env)
 }
-rustler::init!("Elixir.Orbital.ManeuverDesign.Native");

@@ -32,6 +32,8 @@ defmodule Orbital.ManeuverDesign.Budget.Demand do
     window = entry["window_s"]
     check(is_nil(window) or (is_number(window) and window > 0), :invalid_duty_window)
 
+    if window, do: binary64(window)
+
     Enum.reduce_while(expand(entry, point), {:ok, rows}, fn raw, {:ok, prefix} ->
       fields = Map.take(raw, ~w(mode category phase source window_s))
       demand = %__MODULE__{index: index, fields: fields}
@@ -171,7 +173,7 @@ defmodule Orbital.ManeuverDesign.Budget.Demand do
       {kind, value} =
         case margin do
           nil ->
-            {nil, 0}
+            {nil, 0.0}
 
           %{"kind" => kind, "value" => v, "source" => s} ->
             check(text?(s), :missing_margin_source)
@@ -184,17 +186,17 @@ defmodule Orbital.ManeuverDesign.Budget.Demand do
       measure =
         case measures do
           %{"delta_v_m_s" => v} ->
-            {:dv, nonnegative(v), 1}
+            {:dv, nonnegative(v), 1.0}
 
           %{"count" => n} ->
             check(is_integer(n) and n >= 0, :invalid_count)
-            {:count, n, nonnegative(entry["each_m_s"])}
+            {:count, binary64(n), nonnegative(entry["each_m_s"])}
 
           %{"rate_m_s_per_year" => v} ->
             {:rate, nonnegative(v), nonnegative(entry["years"])}
 
           %{"propellant_kg" => v} ->
-            {:mass, nonnegative(v), 1}
+            {:mass, nonnegative(v), 1.0}
         end
 
       metric = elem(measure, 0)
@@ -232,8 +234,15 @@ defmodule Orbital.ManeuverDesign.Budget.Demand do
   end
 
   defp text?(s), do: is_binary(s) and String.trim(s) != ""
-  defp nonnegative(n) when is_number(n) and n >= 0, do: n
+  defp nonnegative(n) when is_number(n) and n >= 0, do: binary64(n)
   defp nonnegative(_), do: throw({:budget_error, :invalid_quantity})
+
+  defp binary64(n) do
+    n * 1.0
+  rescue
+    ArithmeticError -> throw({:budget_error, :invalid_quantity})
+  end
+
   defp check(true, _), do: :ok
   defp check(false, reason), do: throw({:budget_error, reason})
 end

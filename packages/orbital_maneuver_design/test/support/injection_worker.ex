@@ -5,10 +5,37 @@ defmodule Orbital.ManeuverDesign.InjectionWorker do
 
   def identity do
     native =
-      :orbital_maneuver_design |> :code.priv_dir() |> Path.join("targeting.so") |> File.read!()
+      :orbital_maneuver_design
+      |> :code.priv_dir()
+      |> Path.join("maneuver_design.so")
+      |> File.read!()
 
     {MD.module_info(:md5), Problem.module_info(:md5), MD.Native.module_info(:md5),
+     MD.Budget.module_info(:md5), MD.Budget.Demand.module_info(:md5),
+     MD.Budget.Replay.module_info(:md5), MD.BudgetSpec.module_info(:md5),
      :crypto.hash(:sha256, native)}
+  end
+
+  def run({:budget, system, {p, opts}, selection} = input, hold) do
+    {:ok, solution} = MD.solve(p, opts)
+    {pass, refuse} = MD.BudgetTransfer.entries(solution.plan)
+
+    entries =
+      case selection do
+        :pass -> pass
+        :refuse -> refuse
+        :duplicate -> pass ++ pass
+      end
+
+    result = MD.Budget.evaluate(system, entries)
+
+    bytes =
+      case result do
+        {:ok, report} -> JSON.encode!(report)
+        {:error, _} -> nil
+      end
+
+    deliver({Orbital.Artifact.CanonicalTerm.digest!(input), solution.plan, result, bytes}, hold)
   end
 
   def run({p, opts} = input, hold) do
@@ -20,6 +47,10 @@ defmodule Orbital.ManeuverDesign.InjectionWorker do
         error -> error
       end
 
+    deliver({Orbital.Artifact.CanonicalTerm.digest!(input), output, attempts, successes}, hold)
+  end
+
+  defp deliver(result, hold) do
     if hold do
       Process.register(self(), :targeting_ready)
 
@@ -30,7 +61,7 @@ defmodule Orbital.ManeuverDesign.InjectionWorker do
       end
     end
 
-    {Orbital.Artifact.CanonicalTerm.digest!(input), output, attempts, successes}
+    result
   end
 
   # Count failed propagations without changing the solver or its public metrics.

@@ -429,7 +429,38 @@ defmodule Orbital.ManeuverDesign.BudgetTest do
     for amount <- [limit, limit + 1] do
       [row] = report(s, [allocation(%{"propellant_kg" => amount})])["rows"]
       assert row["allocation"]["propellant_kg"] === amount
-      assert row["required_propellant_kg"] * 1.0 == limit
+      assert row["required_propellant_kg"] === limit * 1.0
+    end
+  end
+
+  test "range errors are indexed and an exhausted suffix is never charged", %{system: s} do
+    assert {:error, :invalid_system} = Budget.evaluate(%{s | floor_kg: 0}, [])
+
+    assert {:error, :invalid_system} =
+             Budget.evaluate(%{s | floor_kg: 1.0e308, usable_kg: 1.0e308}, [])
+
+    prior = allocation(%{"propellant_kg" => 0.1})
+    refusal = allocation(%{"propellant_kg" => 10})
+
+    for values <- [
+          %{"count" => 2, "each_m_s" => 1.0e308},
+          %{
+            "delta_v_m_s" => 1.0e308,
+            "margin" => %{"kind" => "delta_v_fraction", "value" => 2, "source" => "limit"}
+          },
+          %{
+            "propellant_kg" => 1.0e308,
+            "margin" => %{
+              "kind" => "propellant_fraction",
+              "value" => 1.0e308,
+              "source" => "limit"
+            }
+          },
+          %{"propellant_kg" => Integer.pow(2, 2048)}
+        ] do
+      bad = allocation(values)
+      assert {:error, {:invalid_quantity, 1}} = Budget.evaluate(s, [prior, bad])
+      assert report(s, [refusal, bad]) === report(s, [refusal])
     end
   end
 end

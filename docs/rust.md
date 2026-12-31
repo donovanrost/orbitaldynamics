@@ -3531,7 +3531,7 @@ It provides no physical multi-host timing.
 drives the [host corrector](../crates/orbital_maneuver_design_targeting/src/lib.rs)
 for both impulses and finite burns. This ports the Elixir correction loop.
 The caller evaluates the seed and then each requested point. The mandatory
-[adapter](../packages/orbital_maneuver_design/native/targeting/src/lib.rs)
+[adapter](../packages/orbital_maneuver_design/native/maneuver_design/src/lib.rs)
 takes all physical residuals and gradient rows in one call per evaluation.
 An immutable request holds a single search direction and its current trial.
 Elixir retains the accepted observation, history, original bound terms,

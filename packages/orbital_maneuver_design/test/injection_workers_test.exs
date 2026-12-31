@@ -4,14 +4,38 @@ defmodule Orbital.ManeuverDesign.InjectionWorkersTest do
   alias Orbital.ManeuverDesign.{Injection, InjectionWorker}
 
   test "placement, interrupted delivery and explicit whole-solve retry preserve ordered evidence" do
-    a = worker()
-    b = worker()
-    assert :peer.call(a, System, :pid, []) != :peer.call(b, System, :pid, [])
     inputs = Enum.map(Injection.cases(), &Injection.input/1)
     expected = Enum.map(inputs, &InjectionWorker.run(&1, false))
 
     assert Enum.map(expected, fn {_, _, xs, n} -> {length(xs), n} end) ==
              [{7, 7}, {21, 1}, {3, 3}, {1, 1}, {21, 21}, {1, 1}, {1, 1}, {7, 7}]
+
+    verify_placement(inputs, expected)
+  end
+
+  test "loss after a refused budget triggers explicit whole-call replay" do
+    alias Orbital.ManeuverDesign.BudgetTransfer
+    system = BudgetTransfer.system()
+    problem = BudgetTransfer.problem(system)
+
+    inputs =
+      for selection <- [:refuse, :pass, :duplicate], do: {:budget, system, problem, selection}
+
+    expected = Enum.map(inputs, &InjectionWorker.run(&1, false))
+
+    assert [
+             {_, _, {:ok, %{"status" => "fail", "propellant_used_kg" => 10.0}}, _},
+             {_, _, {:ok, %{"status" => "pass"}}, _},
+             {_, _, {:error, {:duplicate_plan_burn, 1}}, nil}
+           ] = expected
+
+    verify_placement(inputs, expected)
+  end
+
+  defp verify_placement(inputs, expected) do
+    a = worker()
+    b = worker()
+    assert :peer.call(a, System, :pid, []) != :peer.call(b, System, :pid, [])
 
     for peers <- [[a, b], [b, a]] do
       actual =

@@ -773,8 +773,14 @@ defmodule Orbital.Workspace.CargoTest do
              ]
     end
 
-    assert direct.("packages/orbital_maneuver_design/native/targeting/src/lib.rs") == [
+    assert direct.("packages/orbital_maneuver_design/native/maneuver_design/src/lib.rs") == [
              :orbital_maneuver_design
+           ]
+
+    assert direct.("crates/orbital_maneuver_design_budget/src/lib.rs") == [
+             :cargo,
+             :orbital_maneuver_design,
+             :orbital_workspace_tools
            ]
 
     assert direct.("crates/orbital_maneuver_design_targeting/src/lib.rs") == [
@@ -789,7 +795,7 @@ defmodule Orbital.Workspace.CargoTest do
     assert direct.("examples/propulsion_consumer/src/main.rs") == [:cargo, :orbital_propulsion]
 
     assert direct.("crates/orbital_propulsion_system/src/lib.rs") ==
-             [:cargo, :orbital_propulsion, :orbital_workspace_tools]
+             [:cargo, :orbital_maneuver_design, :orbital_propulsion, :orbital_workspace_tools]
 
     assert direct.("packages/orbital_propulsion/native/propulsion/src/lib.rs") ==
              [:orbital_propulsion]
@@ -800,6 +806,7 @@ defmodule Orbital.Workspace.CargoTest do
                :orbital_attitude,
                :orbital_bench,
                :orbital_link,
+               :orbital_maneuver_design,
                :orbital_mission_analysis,
                :orbital_propulsion,
                :orbital_workspace_tools

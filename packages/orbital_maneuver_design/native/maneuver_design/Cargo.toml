@@ -1,5 +1,5 @@
 [package]
-name = "orbital_maneuver_design_targeting_nif"
+name = "orbital_maneuver_design_nif"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.91"
@@ -11,3 +11,4 @@ crate-type = ["cdylib"]
 [dependencies]
 rustler = "0.37"
 orbital_maneuver_design_targeting = { path = "../../../../crates/orbital_maneuver_design_targeting" }
+orbital_maneuver_design_budget = { path = "../../../../crates/orbital_maneuver_design_budget" }

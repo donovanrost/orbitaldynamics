@@ -34,15 +34,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_foundation_rotation"
+version = "0.1.0"
+
+[[package]]
+name = "orbital_maneuver_design_budget"
+version = "0.1.0"
+dependencies = [
+ "orbital_propulsion_system",
+]
+
+[[package]]
+name = "orbital_maneuver_design_nif"
+version = "0.1.0"
+dependencies = [
+ "orbital_maneuver_design_budget",
+ "orbital_maneuver_design_targeting",
+ "rustler",
+]
+
+[[package]]
 name = "orbital_maneuver_design_targeting"
 version = "0.1.0"
 
 [[package]]
-name = "orbital_maneuver_design_targeting_nif"
+name = "orbital_propulsion_system"
 version = "0.1.0"
 dependencies = [
- "orbital_maneuver_design_targeting",
- "rustler",
+ "orbital_foundation_rotation",
 ]
 
 [[package]]
