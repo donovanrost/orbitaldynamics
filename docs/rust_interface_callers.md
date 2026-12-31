@@ -27,7 +27,7 @@ only a quaternion so independent plant body rates never acquire an inertial labe
 | E/attitude_control, E/attitude_slew | Slew feeds a positive tracking tick. A pyramid uses the same hardware and rows for a detour, control and ideal simulation. The triad retains independent pointing checks. |
 | C/attitude_agility · lib, prepare, envelope, tests/{limits,envelope}.rs · C/attitude_envelope · lib, tables, optimum · E/attitude_{agility,envelope} | Prepared limits and projections → retain low-level batches and test new vehicle preparation against them. |
 | N/attitude/dynamics · agility, envelope, slew | Prepared fans, stored models, phase rows → retain batch constructors, emit and search independently of high-level plan, and degree output. No reconstruction of hardware from reduced rows. |
-| examples/mission_planning/src/{input,lib,radio}.rs and tests/mission.rs | Input → shared vehicle in lib. Radio and assertions now use named degree samples. Radio's mount triad belongs to link geometry. |
+| examples/mission_planning/src/{input,lib,radio}.rs and tests/mission.rs | Use the shared body triad with conserved inertial momentum. Bind the common mount once for poses, sensor boresight and radio axes. Each pass checks the degree sample against zero rate. |
 
 ### Observation harness
 

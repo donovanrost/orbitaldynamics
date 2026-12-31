@@ -48,7 +48,7 @@ cargo run --release --locked --offline -- keepout --measure
 The last invocation reports medians over 101 runs of one case after parsing.
 For peak RSS on macOS, use `/usr/bin/time -l target/release/mission_planning keepout --measure`.
 Stage timers cover propagation and windows, pointing, radio and resource checks.
-The total also includes setup and ranking. Stage medians need not add to the total.
+The total also includes shared mount and radio setup and ranking. Stage medians need not add to the total.
 
 ## Inputs and decisions
 
@@ -60,6 +60,8 @@ one eligible clock. Antenna pattern rows give peak dBi, width in degrees and
 floor dBi. The common mount maps body to both payload and antenna. The
 ground checks the supplied ellipsoid, rotation rate and scan against the
 public synthetic model and rejects incompatible values. Invalid model data or failed solvers stop the example.
+The transmission clock is checked once before considering any opportunity,
+even when every slew would miss its deadline.
 A refused slew, a dwell outside the guarded window or a missing subsequent
 contact excludes just that option. The report retains the leg and reason.
 All five cases have positive observed RF margin (at least 5.55 dB).
@@ -93,6 +95,23 @@ booking optimizer. These results carry no command or approval authority.
 | recorder | none | With 195 Mbit initially, 95 Mbit overflows, 5 Mbit of product remains alongside 17.001 Mbit of initial inventory. |
 | keepout | east-1 | The direct route enters the 8° cone. A clear 53.544 s detour fits. The search tests 40 candidates and cannot prove global impossibility. |
 | contact | none | About 30 Mbit delivered including the backlog. About 80 Mbit of product remains. |
+
+## How the interfaces fit together
+
+The application prepares the vehicle, common mount and radio once per run.
+Each candidate supplies its own hold and transition to the radio. The full
+pass and the assigned prefix use the same geometry callback. The following
+choices belong to this scenario.
+
+| Boundary | What the caller supplies and why |
+| --- | --- |
+| Orbit to access | Sample the J2 coast at the ground replay cadence. Bind Hermite anchors to EME2000 and a local clock with constant rotation. The nominal origin does not require dated Earth orientation data. Expand each site triple with the common ellipsoid and zero height. |
+| Access to pointing | Keep only complete crossings, check search issues and enforce the bracket guard. Convert the site-to-spacecraft array in km to a spacecraft-to-site unit vector for both slew and link geometry. |
+| Mount and attitude | Check the body-to-payload quaternion once. Use it with the roll reference for each pose. The antenna triad’s third axis is also the sensor boresight in body coordinates. Rotate the triad at each probe and construct the ideal north-tracking ground axes only for this equatorial case. Endpoint rates are zero vectors in degrees/s. The hold checks use degree samples directly. There is no controller requiring radians. |
+| Wheels | Expand diagonal inertia and flat motor ratings into shared hardware in +X, +Y, +Z order. Both rest-to-rest legs use the same conserved zero inertial momentum. Check the ordered axial momenta at the handoff. A redundant array would need its individual wheel state, including any null bias. |
+| Link to recorder | Turn usable grant intervals into ledger offers with matching playback caps. Bind product and contact IDs and initial FIFO inventory here. The full offer remains separate from the grant and actual delivery. |
+| Energy to campaign | Advance the bounded battery once per signed Wh change and pass before/after charge fractions directly to feasibility. Map the first limiting position back to an activity boundary. Net watts alone give no separate generation, load or circuit inputs for a platform power replay. |
+| Feasibility to ranking | Pass potential in bits and convert requested bits to decimal MB with the recorder helper. Apply the additional pointing and delivery gates, then rank integer scores in generation order. Refusals retain their original slots in the report. |
 
 ## Verification and limits
 
