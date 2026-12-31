@@ -28,7 +28,19 @@ defmodule Orbital.Replanning.StrategyBranchEvaluation do
 
   alias Orbital.{Governance.Policy, Resources.ResourceProjection}
 
-  def evaluate(branch, request, repair_fun) when is_function(repair_fun, 1) do
+  def evaluate_all(request, repair_fun) when is_function(repair_fun, 1) do
+    classifier = StrategicScoreTerms.classifier()
+
+    request.branches
+    |> Enum.map(&prepare(&1, request, repair_fun, classifier))
+    |> Enum.map(&finish/1)
+  end
+
+  defp finish({branch, terms}) do
+    %{branch | score: Map.fetch!(terms, "expected_score"), score_terms: terms}
+  end
+
+  defp prepare(branch, request, repair_fun, classifier) do
     prior_plan = BranchEventApplication.apply_plan(request.prior_plan, branch)
 
     candidate_refresh_request =
@@ -128,6 +140,8 @@ defmodule Orbital.Replanning.StrategyBranchEvaluation do
 
     approval_requirements = BranchApprovalRequirements.build(repair_result, candidate_plan)
 
+    approval_count = length(approval_requirements)
+
     {approval_status, approval_requirements, approval_rule_matches, policy_decision} =
       policy_decision(
         approval_requirements,
@@ -145,34 +159,36 @@ defmodule Orbital.Replanning.StrategyBranchEvaluation do
         branch,
         request,
         resource_impacts,
-        feedback_adjustments
+        feedback_adjustments,
+        approval_count,
+        classifier
       )
 
-    %PlanBranch{
-      id: branch["id"],
-      label: branch["label"],
-      probability: branch["probability"],
-      events: branch["events"],
-      candidate_plan: candidate_plan,
-      repair_result: repair_result,
-      score: Map.get(score_terms, "expected_score", 0.0),
-      score_terms: score_terms,
-      warnings: warnings(repair_result, candidate_warnings, branch, resource_impacts),
-      risk_indicators: risk_indicators,
-      approval_status: approval_status,
-      approval_requirements: approval_requirements,
-      approval_rule_matches: approval_rule_matches,
-      policy_decision: policy_decision,
-      derived_source: get_in(branch, ["metadata", "derived_source"]),
-      resource_impacts: resource_impacts,
-      resource_projection_report: resource_projection_report,
-      feedback_adjustments: feedback_adjustments,
-      objective_satisfaction: objective_satisfaction,
-      feasibility_summary: feasibility_summary,
-      assumptions: assumptions(branch, request, repair_policy, scoring_policy, candidate_source),
-      provenance: provenance(request.prior_plan, branch, candidate_source),
-      tradeoffs: []
-    }
+    {%PlanBranch{
+       id: branch["id"],
+       label: branch["label"],
+       probability: branch["probability"],
+       events: branch["events"],
+       candidate_plan: candidate_plan,
+       repair_result: repair_result,
+       score: nil,
+       score_terms: nil,
+       warnings: warnings(repair_result, candidate_warnings, branch, resource_impacts),
+       risk_indicators: risk_indicators,
+       approval_status: approval_status,
+       approval_requirements: approval_requirements,
+       approval_rule_matches: approval_rule_matches,
+       policy_decision: policy_decision,
+       derived_source: get_in(branch, ["metadata", "derived_source"]),
+       resource_impacts: resource_impacts,
+       resource_projection_report: resource_projection_report,
+       feedback_adjustments: feedback_adjustments,
+       objective_satisfaction: objective_satisfaction,
+       feasibility_summary: feasibility_summary,
+       assumptions: assumptions(branch, request, repair_policy, scoring_policy, candidate_source),
+       provenance: provenance(request.prior_plan, branch, candidate_source),
+       tradeoffs: []
+     }, score_terms}
   end
 
   defp policy_decision(approval_requirements, risk_indicators, branch, candidate_plan, request) do

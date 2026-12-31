@@ -28,6 +28,16 @@ defmodule Orbital.CampaignEvidence.Families.RiskKinds do
     Enum.count(risks, &Match.holds?(spec, &1, table))
   end
 
+  @doc "Bind the match table once for repeated counts in the given order."
+  def classifier(kinds) do
+    table = table()
+    specs = Enum.map(kinds, &Map.fetch!(table, &1))
+
+    fn risks ->
+      Enum.map(specs, fn spec -> Enum.count(risks, &Match.holds?(spec, &1, table)) end)
+    end
+  end
+
   @doc "The kinds, sorted."
   def kinds, do: table() |> Map.keys() |> Enum.sort()
 

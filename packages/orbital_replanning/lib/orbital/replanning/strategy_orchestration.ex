@@ -37,10 +37,7 @@ defmodule Orbital.Replanning.StrategyOrchestration do
 
   defp run_with_baseline(%{} = request) do
     input_order_branches =
-      request.branches
-      |> Enum.map(fn branch ->
-        StrategyBranchEvaluation.evaluate(branch, request, &RepairOrchestration.repair/1)
-      end)
+      StrategyBranchEvaluation.evaluate_all(request, &RepairOrchestration.repair/1)
 
     branches = Enum.sort_by(input_order_branches, &{-&1.score, &1.id})
 
