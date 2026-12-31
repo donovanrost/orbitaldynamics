@@ -1,11 +1,51 @@
 defmodule Orbital.ManeuverDesign.Budget.Demand do
   @moduledoc false
   alias Orbital.Artifact.Encoding
-  import Orbital.ManeuverDesign.PropellantMath, only: [close?: 2, propellant: 3]
+  import Orbital.ManeuverDesign.PropellantMath, only: [close?: 2]
   alias Orbital.ManeuverDesign.PlanSpec
   alias Orbital.Propulsion
 
-  def expand(%{"plan" => plan} = entry, point) do
+  defstruct [:index, :fields, :key, :stale_mass, :before, :cost]
+
+  # Replay can stop before the first decoding error. Retain the checks that
+  # precede that error on the same burn, even when its cost cannot be decoded.
+  def decode(system, entries), do: decode(system, entries, 0, [])
+
+  defp decode(_, [], _, rows), do: {Enum.reverse(rows), nil}
+
+  defp decode(system, [entry | rest], index, rows) do
+    case decode_entry(system, entry, index, rows) do
+      {:ok, next} -> decode(system, rest, index + 1, next)
+      {:error, prefix, pending} -> {Enum.reverse(prefix), pending}
+    end
+  end
+
+  defp decode_entry(system, entry, index, rows) do
+    check(
+      is_map(entry) and not is_struct(entry) and
+        Enum.all?(~w(mode category phase), &text?(entry[&1])),
+      :invalid_entry
+    )
+
+    point = system.modes[entry["mode"]]
+    check(point != nil, :unknown_mode)
+    window = entry["window_s"]
+    check(is_nil(window) or (is_number(window) and window > 0), :invalid_duty_window)
+
+    Enum.reduce_while(expand(entry, point), {:ok, rows}, fn raw, {:ok, prefix} ->
+      fields = Map.take(raw, ~w(mode category phase source window_s))
+      demand = %__MODULE__{index: index, fields: fields}
+
+      case decode_row(raw, point, demand) do
+        {:ok, row} -> {:cont, {:ok, [row | prefix]}}
+        {:error, pending} -> {:halt, {:error, prefix, pending}}
+      end
+    end)
+  catch
+    {:budget_error, reason} -> {:error, rows, {index, nil, nil, reason}}
+  end
+
+  defp expand(%{"plan" => plan} = entry, point) do
     valid =
       case plan do
         %{"schema_contract" => "station_keeping_plan.v1"} ->
@@ -41,12 +81,18 @@ defmodule Orbital.ManeuverDesign.Budget.Demand do
       %{"plan_sha256" => digest, "problem_fingerprint" => plan["problem_fingerprint"]}
       |> Map.merge(Map.take(plan, ~w(impulsive_seed_delta_v_km_s delta_v_above_seed_km_s)))
 
-    for burn <-
-          Enum.sort_by(plan["burns"], &{&1["epoch"]["seconds"], &1["epoch"]["femtoseconds"]}),
-        do: Map.merge(Map.drop(entry, ["plan"]), %{"source" => source, "burn" => burn})
+    fields = entry |> Map.drop(["plan"]) |> Map.put("source", source)
+
+    plan["burns"]
+    |> Enum.sort_by(&{&1["epoch"]["seconds"], &1["epoch"]["femtoseconds"]})
+    |> Stream.map(&Map.put(fields, "burn", &1))
+  rescue
+    # A malformed plan may fail spec traversal or JSON encoding, even if
+    # replay will never reach this entry.
+    _ -> throw({:budget_error, :invalid_plan})
   end
 
-  def expand(entry, _) do
+  defp expand(entry, _) do
     allowed =
       ~w(mode category phase source delta_v_m_s count each_m_s rate_m_s_per_year years propellant_kg window_s margin)
 
@@ -61,36 +107,41 @@ defmodule Orbital.ManeuverDesign.Budget.Demand do
     [entry]
   end
 
-  def cost(%{"burn" => b}, point, mass) do
-    dv = nonnegative(b["delta_v_magnitude_km_s"]) * 1000
-    before = nonnegative(b["mass_before_kg"])
-    used = nonnegative(b["propellant_used_kg"])
-    exhaust = point.isp_s * Propulsion.g0()
+  defp decode_row(%{"burn" => b}, point, demand) do
+    key = {b["epoch"], b["id"]}
+    row = %{demand | key: key, fields: Map.put(demand.fields, "burn_id", b["id"])}
 
-    case b["type"] do
-      "finite_burn" ->
-        check(abs(before - mass) <= max(0.001, mass * 1.0e-6), :stale_finite_plan)
+    guarded(row, fn ->
+      dv = nonnegative(b["delta_v_magnitude_km_s"]) * 1000
+      before = nonnegative(b["mass_before_kg"])
+      used = nonnegative(b["propellant_used_kg"])
+      row = %{row | before: before}
 
-        check(
-          close?(b["thrust_n"], point.thrust_n) and close?(b["isp_s"], point.isp_s),
-          :engine_mismatch
-        )
+      if b["type"] == "finite_burn" do
+        finite = %{row | stale_mass: before}
 
-        duration = nonnegative(b["duration_s"])
-        consumed = duration * point.mass_flow_kg_s
-        after_mass = nonnegative(b["mass_after_kg"])
+        guarded(finite, fn ->
+          check(
+            close?(b["thrust_n"], point.thrust_n) and close?(b["isp_s"], point.isp_s),
+            :engine_mismatch
+          )
 
-        check(
-          before > 0 and after_mass > 0 and duration > 0 and close?(used, consumed) and
-            close?(before - after_mass, consumed) and
-            close?(dv, exhaust * :math.log(before / after_mass)),
-          :invalid_burn_mass
-        )
+          duration = nonnegative(b["duration_s"])
+          consumed = duration * point.mass_flow_kg_s
+          after_mass = nonnegative(b["mass_after_kg"])
+          exhaust = point.isp_s * Propulsion.g0()
 
-        {dv, dv, consumed, duration, "actual",
-         %{"burn_id" => b["id"], "plan_mass_offset_kg" => mass - before}}
+          check(
+            before > 0 and after_mass > 0 and duration > 0 and close?(used, consumed) and
+              close?(before - after_mass, consumed) and
+              close?(dv, exhaust * :math.log(before / after_mass)),
+            :invalid_burn_mass
+          )
 
-      "impulsive_burn" ->
+          {:ok, %{finite | cost: {:finite, dv, duration}}}
+        end)
+      else
+        check(b["type"] == "impulsive_burn", :invalid_burn_type)
         vector = b["delta_v_km_s"]
 
         check(
@@ -104,85 +155,84 @@ defmodule Orbital.ManeuverDesign.Budget.Demand do
           :engine_mismatch
         )
 
-        consumed = propellant(mass, dv, exhaust)
-
-        {dv, dv, consumed, consumed / point.mass_flow_kg_s, "inferred",
-         %{"burn_id" => b["id"], "plan_mass_offset_kg" => mass - before}}
-
-      _ ->
-        throw({:budget_error, :invalid_burn_type})
-    end
+        {:ok, %{row | cost: {:impulse, dv}}}
+      end
+    end)
   end
 
-  def cost(entry, point, mass) do
-    check(text?(entry["source"]), :missing_allocation_source)
-    measures = Map.take(entry, ~w(delta_v_m_s count rate_m_s_per_year propellant_kg))
-    check(map_size(measures) == 1, :ambiguous_allocation)
-    margin = entry["margin"]
+  defp decode_row(entry, _, demand) do
+    guarded(demand, fn ->
+      check(text?(entry["source"]), :missing_allocation_source)
+      measures = Map.take(entry, ~w(delta_v_m_s count rate_m_s_per_year propellant_kg))
+      check(map_size(measures) == 1, :ambiguous_allocation)
+      margin = entry["margin"]
 
-    {kind, value} =
-      case margin do
-        nil ->
-          {nil, 0}
+      {kind, value} =
+        case margin do
+          nil ->
+            {nil, 0}
 
-        %{"kind" => kind, "value" => v, "source" => s} ->
-          check(text?(s), :missing_margin_source)
-          {kind, nonnegative(v)}
+          %{"kind" => kind, "value" => v, "source" => s} ->
+            check(text?(s), :missing_margin_source)
+            {kind, nonnegative(v)}
 
-        _ ->
-          throw({:budget_error, :invalid_margin})
-      end
+          _ ->
+            throw({:budget_error, :invalid_margin})
+        end
 
-    {base, metric} =
-      case measures do
-        %{"delta_v_m_s" => v} ->
-          {nonnegative(v), :dv}
+      measure =
+        case measures do
+          %{"delta_v_m_s" => v} ->
+            {:dv, nonnegative(v), 1}
 
-        %{"count" => n} ->
-          check(is_integer(n) and n >= 0, :invalid_count)
-          {n * nonnegative(entry["each_m_s"]), :count}
+          %{"count" => n} ->
+            check(is_integer(n) and n >= 0, :invalid_count)
+            {:count, n, nonnegative(entry["each_m_s"])}
 
-        %{"rate_m_s_per_year" => v} ->
-          {nonnegative(v) * nonnegative(entry["years"]), :dv}
+          %{"rate_m_s_per_year" => v} ->
+            {:rate, nonnegative(v), nonnegative(entry["years"])}
 
-        %{"propellant_kg" => v} ->
-          {nonnegative(v), :mass}
-      end
+          %{"propellant_kg" => v} ->
+            {:mass, nonnegative(v), 1}
+        end
 
-    total =
-      case {kind, metric} do
-        {nil, _} -> base
-        {"count_factor", :count} when value >= 1 -> base * value
-        {"delta_v_fraction", m} when m != :mass -> base * (1 + value)
-        {"propellant_fraction", _} -> base
-        _ -> throw({:budget_error, :invalid_margin})
-      end
+      metric = elem(measure, 0)
 
-    extra = %{
-      "allocation" =>
+      margin =
+        case {kind, metric} do
+          {nil, _} -> :none
+          {"count_factor", :count} when value >= 1 -> :count_factor
+          {"delta_v_fraction", m} when m != :mass -> :delta_v_fraction
+          {"propellant_fraction", _} -> :propellant_fraction
+          _ -> throw({:budget_error, :invalid_margin})
+        end
+
+      allocation =
         Map.take(
           entry,
           ~w(delta_v_m_s count each_m_s rate_m_s_per_year years propellant_kg margin)
         )
-    }
 
-    {base_dv, total_dv, nominal_kg} =
-      if metric == :mass do
-        {0, 0, base}
-      else
-        {base, total, propellant(mass, total, point.isp_s * Propulsion.g0())}
-      end
-
-    margin_kg = if kind == "propellant_fraction", do: nominal_kg * value, else: 0
-    required = nominal_kg + margin_kg
-
-    {base_dv, total_dv, required, required / point.mass_flow_kg_s, "allocation",
-     Map.put(extra, "margin_propellant_kg", margin_kg)}
+      {:ok,
+       %{
+         demand
+         | fields: Map.put(demand.fields, "allocation", allocation),
+           cost: {:allocation, measure, margin, value}
+       }}
+    end)
   end
 
-  def text?(s), do: is_binary(s) and String.trim(s) != ""
-  def nonnegative(n) when is_number(n) and n >= 0, do: n
-  def nonnegative(_), do: throw({:budget_error, :invalid_quantity})
-  def check(true, _), do: :ok
-  def check(false, reason), do: throw({:budget_error, reason})
+  defp guarded(row, decode) do
+    decode.()
+  rescue
+    ArithmeticError -> {:error, {row.index, row.key, row.stale_mass, :invalid_quantity}}
+  catch
+    {:budget_error, reason} -> {:error, {row.index, row.key, row.stale_mass, reason}}
+  end
+
+  defp text?(s), do: is_binary(s) and String.trim(s) != ""
+  defp nonnegative(n) when is_number(n) and n >= 0, do: n
+  defp nonnegative(_), do: throw({:budget_error, :invalid_quantity})
+  defp check(true, _), do: :ok
+  defp check(false, reason), do: throw({:budget_error, reason})
 end
