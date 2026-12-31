@@ -204,10 +204,54 @@ defmodule Orbital.MissionAnalysis.SharedDemandParityTest do
     for n <- [12, 13] do
       sites = %{"s0" => %{"priority" => 1, "demand_s" => 3}}
 
-      assert {:error, :full} =
-               SharedDemand.select_groups([rows(n, 1)], n, sites, 1, 1, 1, fn _ ->
-                 {:error, :full}
-               end)
+      assert_raise RuntimeError, "admission refused", fn ->
+        SharedDemand.select_groups([rows(n, 1)], n, sites, 1, 1, 1, fn _ ->
+          raise "admission refused"
+        end)
+      end
+    end
+  end
+
+  test "wide partial scores enter floating arithmetic on the executing VM" do
+    # The integral prefix is 2^65 - 2049. Adding one can lose the last
+    # booking under single rounding. Adding 8192 keeps it under either profile.
+    unit = Integer.pow(2, 32)
+
+    for {scale, tail} <- [{Integer.pow(2, 27), 8192.0}, {unit, 1.0}, {unit, 8192.0}] do
+      sites = %{
+        "a" => %{"demand_s" => scale, "priority" => 2 * scale - 1},
+        "b" => %{"demand_s" => scale, "priority" => 1},
+        "c" => %{"demand_s" => 10000, "priority" => 1}
+      }
+
+      demand = Map.new(sites, fn {id, s} -> {id, s["demand_s"]} end)
+
+      windows =
+        for {id, start, credit} <- [{"a", 0, scale}, {"b", 1, scale - 2049}, {"c", 2, tail}] do
+          %{
+            "id" => id,
+            "site" => id,
+            "asset" => "sat",
+            "start_s" => start,
+            "end_s" => start + 1,
+            credit: credit
+          }
+        end
+
+      {expected, reverse} = Scalar.joint(windows, demand, sites, {0, 0}, %{}, {0, []}, nil)
+      {score, path} = Native.joint(windows, demand, sites, {0, 0}, nil)
+      assert path === reverse
+      assert score === expected
+      {route, _, 0, {:exact, _, value}} = Native.route(windows, demand, sites, {0, 0})
+      assert route === Scalar.route(windows, demand, sites, {0, 0})
+      assert route === Enum.reverse(reverse)
+      assert value === expected
+
+      if tail == 8192.0 do
+        assert is_float(expected)
+        assert <<score::float>> == <<expected::float>>
+        assert <<value::float>> == <<expected::float>>
+      end
     end
   end
 

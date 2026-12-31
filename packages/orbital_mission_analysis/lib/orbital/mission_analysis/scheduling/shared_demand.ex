@@ -189,7 +189,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
     validate_windows!(windows, sites)
 
     if length(windows) <= 12 do
-      path = Native.joint(windows, demand, sites, gaps, nil)
+      {_, path} = Native.joint(windows, demand, sites, gaps, nil)
       summary(path, sites)
     else
       {path, _} = plan_assets(windows, sites, gaps, workers, demand, nil)
@@ -206,7 +206,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
     {eligible, later} = Native.eligible(windows, balances)
 
     if length(eligible) <= 12 do
-      {Native.joint(eligible, demand, sites, gaps, balances), 0}
+      {_, path} = Native.joint(eligible, demand, sites, gaps, balances)
+      {path, 0}
     else
       plan_assets(eligible, sites, gaps, workers, demand, {balances, later})
     end
@@ -272,30 +273,19 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
     groups = Stream.each(groups, &validate_windows!(&1, sites))
 
     if eligible_count <= 12 do
-      path = Native.joint(Enum.concat(groups), demand, sites, gaps, nil)
+      {_, path} = Native.joint(Enum.concat(groups), demand, sites, gaps, nil)
 
-      case reserve.(path) do
-        {:error, _} = error -> error
-        _ -> MapSet.new(path, & &1["id"])
-      end
+      reserve.(path)
+      MapSet.new(path, & &1["id"])
     else
-      Enum.reduce_while(groups, {MapSet.new(), demand}, fn rows, {selected, remaining} ->
-        {path, debited, _, _} = Native.route(rows, remaining, sites, gaps)
+      {selected, _} =
+        Enum.reduce(groups, {MapSet.new(), demand}, fn rows, {selected, remaining} ->
+          {path, debited, _, _} = Native.route(rows, remaining, sites, gaps)
+          reserve.(path)
+          {Enum.reduce(path, selected, &MapSet.put(&2, &1["id"])), Map.merge(remaining, debited)}
+        end)
 
-        case reserve.(path) do
-          {:error, _} = error ->
-            {:halt, error}
-
-          _ ->
-            {:cont,
-             {Enum.reduce(path, selected, &MapSet.put(&2, &1["id"])),
-              Map.merge(remaining, debited)}}
-        end
-      end)
-      |> case do
-        {:error, _} = error -> error
-        {selected, _} -> selected
-      end
+      selected
     end
   end
 

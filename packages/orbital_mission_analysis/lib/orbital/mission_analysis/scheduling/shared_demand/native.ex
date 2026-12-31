@@ -42,8 +42,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand.Native do
   end
 
   def joint(rows, demand, sites, gaps, balances) do
-    {path, _, _, _} = search(rows, demand, sites, gaps, true, balances, [])
-    Enum.reverse(path)
+    {path, _, _, {:joint, _, score}} = search(rows, demand, sites, gaps, true, balances, [])
+    {score, Enum.reverse(path)}
   end
 
   def route(rows, demand, sites, gaps, capacity \\ nil) do

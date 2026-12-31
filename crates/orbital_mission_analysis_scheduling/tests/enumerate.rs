@@ -65,3 +65,58 @@ fn enumerate_contested_routes() {
         assert_eq!((p.score(), ids), (Integer(best.0), best.1));
     }
 }
+
+#[test]
+fn word_rounding_changes_the_last_booking() {
+    use orbital_mission_analysis_scheduling::{route, Conversion, Number::Float};
+    let unit = 1i128 << 32;
+    let sites = [
+        Site {
+            demand_s: Integer(unit),
+            priority: Integer(2 * unit - 1),
+        },
+        Site {
+            demand_s: Integer(unit),
+            priority: Integer(1),
+        },
+        Site {
+            demand_s: Integer(10_000),
+            priority: Integer(1),
+        },
+    ];
+    let rows: Vec<_> = [Integer(unit), Integer(unit - 2049), Float(1.0)]
+        .into_iter()
+        .enumerate()
+        .map(|(i, credit)| Window {
+            id: format!("w{i}"),
+            asset: "sat".into(),
+            site: i,
+            start_s: Integer(i as i128),
+            end_s: Integer(i as i128 + 1),
+            credit: Some(credit),
+            costs: Default::default(),
+        })
+        .collect();
+    // The partial score is 2^65 - 2049. The adjacent binary64 values
+    // straddle it, so adding one can make the extension lose to its prefix.
+    for (conversion, count, score) in [
+        (Conversion::Nearest, 2, Integer((1i128 << 65) - 2049)),
+        (
+            Conversion::Limbs64,
+            3,
+            Float(f64::from_bits(0x4400000000000000)),
+        ),
+    ] {
+        let policy = Policy {
+            conversion,
+            ..Policy::default()
+        };
+        for p in [
+            joint(&rows, &sites, policy, None).unwrap(),
+            route(&rows, &sites, policy, None).unwrap(),
+        ] {
+            assert_eq!(p.bookings().len(), count);
+            assert_eq!(p.score(), score);
+        }
+    }
+}
