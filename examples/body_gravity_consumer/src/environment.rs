@@ -72,6 +72,30 @@ struct Replay<'a> {
     third: ThirdBody<'a>,
 }
 
+impl Replay<'_> {
+    fn columns(&self, s: Stage, total: [f64; 3]) -> Vec<f64> {
+        let t = Tdb(s.model_seconds);
+        let r = s.state.position_km;
+        let v = s.state.velocity_km_s;
+        let sun = self.sources[0].0.position(t).unwrap();
+        let mut values = vec![t.0];
+        for triple in [
+            r,
+            v,
+            sun,
+            GRAVITY.acceleration(s).unwrap(),
+            drag().acceleration(r, v).unwrap(),
+            self.third.acceleration(t, r).unwrap(),
+            pressure().acceleration(r, sun).unwrap(),
+            total,
+        ] {
+            values.extend(triple);
+        }
+
+        values
+    }
+}
+
 impl Dynamics for Replay<'_> {
     type Error = Failure;
     fn acceleration(&self, s: Stage) -> Result<[f64; 3], Failure> {
@@ -80,23 +104,7 @@ impl Dynamics for Replay<'_> {
         self.index.set(i + 1);
         if !self.trace.is_empty() {
             let row = &self.trace[i];
-            let t = Tdb(s.model_seconds);
-            let r = s.state.position_km;
-            let v = s.state.velocity_km_s;
-            let sun = self.sources[0].0.position(t).unwrap();
-            let mut values = vec![t.0];
-            for triple in [
-                r,
-                v,
-                sun,
-                GRAVITY.acceleration(s).unwrap(),
-                drag().acceleration(r, v).unwrap(),
-                self.third.acceleration(t, r).unwrap(),
-                pressure().acceleration(r, sun).unwrap(),
-                total,
-            ] {
-                values.extend(triple);
-            }
+            let values = self.columns(s, total);
             assert_eq!(
                 values.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
                 row.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
@@ -158,6 +166,33 @@ pub fn run(input: &str, trace: &[Vec<f64>]) {
         sources: &sources,
         third: bodies(&sources),
     };
+    // Replay fixed scalar stages separately from controller comparisons.
+    let mut checked = 0;
+    for line in include_str!("arc.csv").lines() {
+        let row: Vec<f64> = line.split(',').map(|x| x.parse().unwrap()).collect();
+        if !(start..=start + 6000.).contains(&row[0]) {
+            continue;
+        }
+        let stage = Stage {
+            model_seconds: row[0],
+            state: Cartesian {
+                position_km: row[1..4].try_into().unwrap(),
+                velocity_km_s: row[4..7].try_into().unwrap(),
+            },
+        };
+        let total = replay.forces.acceleration(stage).unwrap();
+        let actual = replay.columns(stage, total);
+        assert_eq!(actual.len(), row.len());
+        for (j, (value, expected)) in actual.iter().zip(row).enumerate() {
+            let floor = if j >= 19 { 2e-23 } else { 0. };
+            assert!(
+                (value - expected).abs() <= floor + 2e-13 * expected.abs(),
+                "column {j}"
+            );
+        }
+        checked += 1;
+    }
+    assert_eq!(checked, 4);
     let settings = Settings {
         max_step_s: 60.,
         retain_steps: 4096,

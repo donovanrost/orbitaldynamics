@@ -101,6 +101,26 @@ for origin <- [0, 820_497_600] do
   {:ok, p} = SRP.prepare(opts, scenario)
   stages = Enum.reverse(Process.get(:stages))
   rows = Enum.map(stages, &StageCapture.row(&1, drag, p))
+
+  # Record the independent scalar terms, including the actual ordered sum.
+  alias Orbital.Astro.ForceModels.Force
+  models = List.replace_at(forces, 3, {SRP, opts})
+  {:ok, prepared} = Force.prepare_all(models, scenario, :acceleration)
+  rhs = Force.compile(prepared)
+
+  arc =
+    for {t, r, v, sun} <- stages do
+      parts = for {m, q} <- prepared, do: m.acceleration(q, t, r, v, nil)
+      [StageCapture.line([t, r, v, sun] ++ parts ++ [rhs.(t, r, v)]), "\n"]
+    end
+
+  File.write!(out <> ".arc.#{origin}", arc)
+  indices = Enum.with_index(rows)
+  {_, penumbra} = Enum.min_by(indices, fn {row, _} -> abs(Enum.at(row, 12) - 0.5) end)
+  {_, shadow} = Enum.find(indices, fn {row, _} -> Enum.at(row, 12) == 0.0 end)
+  selected = for i <- [0, penumbra, shadow, length(arc) - 1], do: Enum.at(arc, i)
+  File.write!(out <> ".arc.csv", selected, if(origin == 0, do: [], else: [:append]))
+
   IO.inspect({origin, length(rows), tr.assumptions.controller.stats, List.last(tr.states)})
   ends = for {_, t, _} <- Tuple.to_list(tr.assumptions.dense_ephemeris.segments), do: t + origin
 
