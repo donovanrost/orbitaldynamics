@@ -6,7 +6,9 @@ Mix builds Earth orientation, [drag evidence](../../docs/rust.md#prepared-drag-a
 and [prepared ephemeris batches](../../docs/rust.md#prepared-body-ephemerides)
 with Rust 1.91 or later and the platform linker. The application loads all
 four libraries at startup. The [surface force example](../../examples/surface_forces_consumer/README.md)
-checks drag and pressure. Elixir still evaluates both forces during propagation.
+checks drag and pressure. The [dated replay](../../examples/propagation_replay_consumer/README.md)
+exercises both inside the ordered Rust propagation path. Elixir retains
+unsupported combinations and the independent scalar reference.
 The [standalone example](../../examples/body_gravity_consumer/README.md)
 also evaluates ordered Sun and Moon gravity at supplied stages.
 
@@ -27,6 +29,35 @@ See [Tidal gravity](docs/tidal_gravity.md) for the optional solid Earth, ocean a
 - `Orbital.Astro.Propagator`, `Orbital.Astro.BatchPropagator` and the `Propagators.*` implementations (`TwoBody`, `J2`, `J2Drag`, ...)
 - `Orbital.Astro.Environment`, `FrameTransform`, `ForceModels.*`
 - `Orbital.Astro.AccessGeometry`, `SphericalScene`, `InputIntegrity`
+
+## Distributed scenario recovery
+
+With a nonempty `:task_supervisors` list, ScenarioRunner assigns chunks
+round-robin and returns results in source index order. Each wave shares
+one timeout after dispatch. A lost task affects every index in its chunk,
+including any evaluations whose results had yet to leave the worker.
+Other delivered chunks survive. A disconnected supervisor can fail again
+on a later wave. The runner never redirects or retries work automatically.
+
+Failure rows carry the coordinator node. The error is
+`{:task_exit, {:nodedown, worker}}`, `{:task_exit, {:killed, worker}}` or
+`{:task_exit, {:exited, worker, class}}`. The class is `:normal`,
+`:shutdown` or `:other` to keep arbitrary task arguments out of reports.
+Timeout rows use `{:task_timeout, milliseconds}`. Cancellation sends a
+kill signal and discards late replies without waiting for a DOWN message.
+A task may outlive the wave. Timeout alone proves neither that the work
+stopped nor that a node was lost. Use the saved study report for explicit
+failed-scenario retry on a surviving supervisor.
+
+The singular `:task_supervisor` option uses a separate task stream.
+In direct ScenarioRunner calls a disconnection during work can produce
+`{:task_exit, :noconnection}` without worker provenance. Dispatch to an already disconnected node
+can exit the caller. Studies checks reachability before dispatch and
+returns `{:error, {:node_unavailable, worker}}` for an unavailable named
+remote supervisor node. This check cannot guarantee continued availability.
+Single-supervisor loss after admission or during stream refill remains
+unverified in Studies. `Runner.retry_failed/3` uses the caller's options.
+The replay verified explicit retry of the failed index on a live survivor.
 
 ## Portable source verification
 

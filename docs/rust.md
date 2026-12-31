@@ -578,6 +578,18 @@ coverage limit and exact final state. Internal knots use the preceding
 polynomial. The [ground guide](../packages/orbital_astro/docs/numerical_propagation.md#adaptive-integration-and-dense-output)
 describes dispatch and the independent scalar implementation.
 
+### Dated propagation replay
+
+The [external application](../examples/propagation_replay_consumer/README.md)
+feeds two integrated Earth arcs to the terrestrial transform, Greenwich
+access, fixed-panel generation, regulated storage and recorder accounting.
+The [study test](../packages/orbital_studies/test/propagation_replay_test.exs)
+checks sampled and dense event products, serialized recovery and failure
+ordering. The [resource test](../packages/orbital_mission_analysis/test/propagation_replay_test.exs)
+maps elapsed TAI to physical TDB epochs and checks every interval. The
+application owns service assignment. Solver breakpoints remain separate
+from published eclipse events.
+
 ### Prepared environmental arcs
 
 The [host composition](../crates/orbital_astro_forces/src/lib.rs) runs ordered

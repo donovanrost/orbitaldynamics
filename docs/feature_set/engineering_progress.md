@@ -49,6 +49,12 @@ also covers test harnesses, shared decoders and optional builds.
 
 ## Propagation and environment
 
+The [dated replay](../../examples/propagation_replay_consumer/README.md)
+checks these ports together with terrestrial velocity, sampled and refined
+station access, solar generation, battery reserve and recorder service.
+This is combined verification. The ground study and Mission Analysis
+resource runner remain separate callers.
+
 | Component | Cargo library | Ground reuse | Remaining calculation or retained responsibility |
 | --- | --- | --- | --- |
 | [Foundation](../../packages/orbital_foundation/lib/orbital/foundation/) | [foundation_rotation](../../crates/orbital_foundation_rotation/src/lib.rs), [foundation_estimate_tag](../../crates/orbital_foundation_estimate_tag/src/lib.rs) | Shared rotations and tags | Elixir public epochs, historical time, geodesy and state conversion |

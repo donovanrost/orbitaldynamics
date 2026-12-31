@@ -184,6 +184,13 @@ and path-dependent momentum.
 
 ### Propagation and environment
 
+The [integrated example](../../examples/propagation_replay_consumer/README.md)
+binds a retained DOP853 history to generic station search and independently
+checks access on emitted anchors. On the ground, Events still searches
+retained histories in Elixir. Sampled anchors reach native access. The
+test generation provider converts elapsed battery time to absolute solar
+epochs. Production callers must supply matching state and solar epochs.
+
 [Prepared body evaluation](../rust.md#prepared-body-ephemerides) now serves
 eligible public ephemeris batches. [Trajectory.Numerical](../../packages/orbital_astro/lib/orbital/astro/trajectory/numerical.ex)
 prepares the same analytic or SPK position handles for third-body gravity.
