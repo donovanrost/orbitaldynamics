@@ -22,238 +22,131 @@ defmodule Orbital.Replanning.RepairScoreTerms do
   alias Orbital.CampaignEvidence.ScalarValues
   alias Orbital.ReplanningEvidence.StationCalendarPressureBranches
 
-  def build(
-        activities,
-        deltas,
-        resource_projection_report,
-        link_capacity_report,
-        station_calendar_report,
-        contact_filter_report,
-        contact_allocation_report,
-        contact_contention_resolution_report,
-        contact_intents,
-        resource_filter_report,
-        candidate_diff_report,
-        freshness_report,
-        refresh_budget_report,
-        candidate_rejection_report,
-        operational_readiness_report,
-        quality_gate_report,
-        scoring_policy
-      ) do
-    activity_score = activities |> Enum.map(&candidate_score/1) |> Enum.sum()
+  alias Orbital.Campaign.Planner.StrategyMetrics
 
-    churn_count =
-      Enum.count(deltas, &(&1.repair_action in ["moved", "replaced", "canceled", "suppressed"]))
+  @pressure_keys ~w(
+    resource_projection_pressure_penalty
+    link_capacity_pressure_penalty
+    station_calendar_pressure_penalty
+    contact_filter_pressure_penalty
+    contact_allocation_pressure_penalty
+    contact_contention_resolution_pressure_penalty
+    contact_intent_pressure_penalty
+    resource_filter_pressure_penalty
+    candidate_diff_pressure_penalty
+    refresh_freshness_pressure_penalty
+    refresh_budget_pressure_penalty
+    candidate_rejection_pressure_penalty
+    operational_readiness_pressure_penalty
+    quality_gate_pressure_penalty
+  )
 
-    moved_seconds =
-      activities
-      |> Enum.map(&(get_in(&1, ["repair", "schedule_churn_s"]) || 0.0))
-      |> Enum.sum()
+  def pressure_keys, do: @pressure_keys
 
-    churn_penalty =
-      churn_count * numeric_policy_value(scoring_policy, "schedule_churn_cost_weight", 100.0)
+  def build(activities, deltas, evidence, policy) do
+    scores = Enum.map(activities, &candidate_score/1)
+    # A wide sum can fail before a missing delta field. Finish exceptional
+    # arithmetic at each original boundary before reading later evidence.
+    ordinary_scores = Enum.all?(scores, &StrategyMetrics.bounded?/1)
+    unless ordinary_scores, do: Enum.sum(scores)
 
-    move_penalty =
-      moved_seconds * numeric_policy_value(scoring_policy, "schedule_move_cost_weight", 0.01)
+    actions = Enum.map(deltas, &action(&1.repair_action))
+    seconds = Enum.map(activities, &(get_in(&1, ["repair", "schedule_churn_s"]) || 0.0))
+    ordinary_seconds = Enum.all?(seconds, &StrategyMetrics.bounded?/1)
+    unless ordinary_seconds, do: Enum.sum(seconds)
 
-    resource_projection_pressure_count =
-      repair_resource_projection_pressure_count(resource_projection_report)
+    churn = numeric_policy_value(policy, "schedule_churn_cost_weight", 100.0)
+    move = numeric_policy_value(policy, "schedule_move_cost_weight", 0.01)
+    input = {scores, actions, seconds, churn, move}
 
-    link_capacity_pressure_count = repair_link_capacity_pressure_count(link_capacity_report)
+    ordinary =
+      ordinary_scores and ordinary_seconds and StrategyMetrics.bounded?(churn) and
+        StrategyMetrics.bounded?(move)
 
-    station_calendar_pressure_count =
-      repair_station_calendar_pressure_count(
-        station_calendar_report,
-        contact_allocation_report,
-        activities
-      )
+    schedule = unless ordinary, do: exact_schedule(input)
+    counts = pressure_counts(evidence, activities)
+    risk = numeric_policy_value(policy, "risk_weight", 1.0)
 
-    contact_filter_pressure_count =
-      RepairSourceFilterPressure.suppressed_count(contact_filter_report)
+    if schedule do
+      exact_terms(schedule, counts, risk)
+    else
+      evaluate(input, counts, risk)
+    end
+  end
 
-    contact_allocation_pressure_count =
-      RepairContactAllocationPressure.unusable_count(contact_allocation_report)
+  defp action("moved"), do: :moved
+  defp action("replaced"), do: :replaced
+  defp action("canceled"), do: :canceled
+  defp action("suppressed"), do: :suppressed
+  defp action(_), do: :unaffected
 
-    contact_contention_resolution_pressure_count =
-      RepairContactContentionResolutionPressure.selected_count(
-        contact_contention_resolution_report,
-        activities
-      )
+  defp evaluate(input, counts, risk), do: exact_terms(exact_schedule(input), counts, risk)
 
-    contact_intent_pressure_count =
-      repair_contact_intent_pressure_count(contact_intents, activities)
+  defp exact_schedule({scores, actions, seconds, churn, move}) do
+    activity = Enum.sum(scores)
+    changes = Enum.count(actions, &(&1 != :unaffected))
+    moved = Enum.sum(seconds)
+    {activity, -(changes * churn), -(moved * move)}
+  end
 
-    resource_filter_pressure_count =
-      RepairSourceFilterPressure.suppressed_count(resource_filter_report)
+  defp exact_terms({activity, churn, move}, counts, risk) do
+    penalties =
+      Enum.map(counts, fn count ->
+        penalty = -count * risk
+        if count > 0, do: penalty
+      end)
 
-    candidate_diff_pressure_count =
-      RepairRefreshPressure.candidate_diff_count(candidate_diff_report)
+    terms = assemble(activity, churn, move, penalties)
+    {Enum.sum(Map.values(terms)), terms}
+  end
 
-    refresh_freshness_pressure_count =
-      RepairRefreshPressure.freshness_count(freshness_report)
-
-    refresh_budget_pressure_count = RepairRefreshPressure.budget_count(refresh_budget_report)
-
-    candidate_rejection_pressure_count =
-      RepairSourceFilterPressure.candidate_rejection_count(
-        candidate_rejection_report,
-        &Encoding.stringify_keys/1
-      )
-
-    operational_readiness_pressure_count =
-      RepairReadinessPressure.operational_count(
-        operational_readiness_report,
-        &OperationalReadinessPressureEvents.reviewable?/1
-      )
-
-    quality_gate_pressure_count =
-      RepairReadinessPressure.quality_gate_count(
-        quality_gate_report,
-        &QualityGatePressureEvents.reviewable?/1
-      )
-
-    resource_projection_pressure_penalty =
-      -resource_projection_pressure_count *
-        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
-
-    link_capacity_pressure_penalty =
-      -link_capacity_pressure_count *
-        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
-
-    station_calendar_pressure_penalty =
-      -station_calendar_pressure_count *
-        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
-
-    contact_filter_pressure_penalty =
-      -contact_filter_pressure_count *
-        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
-
-    contact_allocation_pressure_penalty =
-      -contact_allocation_pressure_count *
-        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
-
-    contact_contention_resolution_pressure_penalty =
-      -contact_contention_resolution_pressure_count *
-        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
-
-    contact_intent_pressure_penalty =
-      -contact_intent_pressure_count *
-        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
-
-    resource_filter_pressure_penalty =
-      -resource_filter_pressure_count *
-        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
-
-    candidate_diff_pressure_penalty =
-      -candidate_diff_pressure_count *
-        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
-
-    refresh_freshness_pressure_penalty =
-      -refresh_freshness_pressure_count *
-        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
-
-    refresh_budget_pressure_penalty =
-      -refresh_budget_pressure_count *
-        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
-
-    candidate_rejection_pressure_penalty =
-      -candidate_rejection_pressure_count *
-        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
-
-    operational_readiness_pressure_penalty =
-      -operational_readiness_pressure_count *
-        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
-
-    quality_gate_pressure_penalty =
-      -quality_gate_pressure_count *
-        numeric_policy_value(scoring_policy, "risk_weight", 1.0)
-
-    score_terms = %{
-      "activity_score" => activity_score,
-      "schedule_churn_penalty" => -churn_penalty,
-      "schedule_move_penalty" => -move_penalty
+  defp assemble(activity, churn, move, penalties) do
+    base = %{
+      "activity_score" => activity,
+      "schedule_churn_penalty" => churn,
+      "schedule_move_penalty" => move
     }
 
-    score_terms
-    |> maybe_put_positive_pressure_term(
-      resource_projection_pressure_count,
-      "resource_projection_pressure_penalty",
-      resource_projection_pressure_penalty
-    )
-    |> maybe_put_positive_pressure_term(
-      link_capacity_pressure_count,
-      "link_capacity_pressure_penalty",
-      link_capacity_pressure_penalty
-    )
-    |> maybe_put_positive_pressure_term(
-      station_calendar_pressure_count,
-      "station_calendar_pressure_penalty",
-      station_calendar_pressure_penalty
-    )
-    |> maybe_put_positive_pressure_term(
-      contact_filter_pressure_count,
-      "contact_filter_pressure_penalty",
-      contact_filter_pressure_penalty
-    )
-    |> maybe_put_positive_pressure_term(
-      contact_allocation_pressure_count,
-      "contact_allocation_pressure_penalty",
-      contact_allocation_pressure_penalty
-    )
-    |> maybe_put_positive_pressure_term(
-      contact_contention_resolution_pressure_count,
-      "contact_contention_resolution_pressure_penalty",
-      contact_contention_resolution_pressure_penalty
-    )
-    |> maybe_put_positive_pressure_term(
-      contact_intent_pressure_count,
-      "contact_intent_pressure_penalty",
-      contact_intent_pressure_penalty
-    )
-    |> maybe_put_positive_pressure_term(
-      resource_filter_pressure_count,
-      "resource_filter_pressure_penalty",
-      resource_filter_pressure_penalty
-    )
-    |> maybe_put_positive_pressure_term(
-      candidate_diff_pressure_count,
-      "candidate_diff_pressure_penalty",
-      candidate_diff_pressure_penalty
-    )
-    |> maybe_put_positive_pressure_term(
-      refresh_freshness_pressure_count,
-      "refresh_freshness_pressure_penalty",
-      refresh_freshness_pressure_penalty
-    )
-    |> maybe_put_positive_pressure_term(
-      refresh_budget_pressure_count,
-      "refresh_budget_pressure_penalty",
-      refresh_budget_pressure_penalty
-    )
-    |> maybe_put_positive_pressure_term(
-      candidate_rejection_pressure_count,
-      "candidate_rejection_pressure_penalty",
-      candidate_rejection_pressure_penalty
-    )
-    |> maybe_put_positive_pressure_term(
-      operational_readiness_pressure_count,
-      "operational_readiness_pressure_penalty",
-      operational_readiness_pressure_penalty
-    )
-    |> maybe_put_positive_pressure_term(
-      quality_gate_pressure_count,
-      "quality_gate_pressure_penalty",
-      quality_gate_pressure_penalty
-    )
+    Enum.zip_reduce(@pressure_keys, penalties, base, fn
+      _, nil, terms -> terms
+      key, value, terms -> Map.put(terms, key, value)
+    end)
   end
 
-  defp maybe_put_positive_pressure_term(score_terms, count, term_key, penalty) when count > 0 do
-    Map.put(score_terms, term_key, penalty)
+  defp pressure_counts(evidence, activities) do
+    [
+      repair_resource_projection_pressure_count(evidence.resource_projection),
+      repair_link_capacity_pressure_count(evidence.link_capacity),
+      repair_station_calendar_pressure_count(
+        evidence.station_calendar,
+        evidence.contact_allocation,
+        activities
+      ),
+      RepairSourceFilterPressure.suppressed_count(evidence.contact_filter),
+      RepairContactAllocationPressure.unusable_count(evidence.contact_allocation),
+      RepairContactContentionResolutionPressure.selected_count(
+        evidence.contact_contention_resolution,
+        activities
+      ),
+      repair_contact_intent_pressure_count(evidence.contact_intent, activities),
+      RepairSourceFilterPressure.suppressed_count(evidence.resource_filter),
+      RepairRefreshPressure.candidate_diff_count(evidence.candidate_diff),
+      RepairRefreshPressure.freshness_count(evidence.refresh_freshness),
+      RepairRefreshPressure.budget_count(evidence.refresh_budget),
+      RepairSourceFilterPressure.candidate_rejection_count(
+        evidence.candidate_rejection,
+        &Encoding.stringify_keys/1
+      ),
+      RepairReadinessPressure.operational_count(
+        evidence.operational_readiness,
+        &OperationalReadinessPressureEvents.reviewable?/1
+      ),
+      RepairReadinessPressure.quality_gate_count(
+        evidence.quality_gate,
+        &QualityGatePressureEvents.reviewable?/1
+      )
+    ]
   end
-
-  defp maybe_put_positive_pressure_term(score_terms, _count, _term_key, _penalty),
-    do: score_terms
 
   defp repair_contact_intent_pressure_count(contact_intents, activities)
        when is_list(contact_intents) and is_list(activities) do

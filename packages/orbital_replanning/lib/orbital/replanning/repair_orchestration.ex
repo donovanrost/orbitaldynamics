@@ -75,28 +75,27 @@ defmodule Orbital.Replanning.RepairOrchestration do
         request.approval_policy
       )
 
-    score_terms =
-      repair_score_terms(
-        activities,
-        deltas,
-        source_resource_projection_report,
-        link_capacity_report,
-        execution.station_calendar_report,
-        repair_contact_filter_report(request.candidate_refresh),
-        repair_contact_allocation_report(request.candidate_refresh),
+    evidence = %{
+      resource_projection: source_resource_projection_report,
+      link_capacity: link_capacity_report,
+      station_calendar: execution.station_calendar_report,
+      contact_filter: repair_contact_filter_report(request.candidate_refresh),
+      contact_allocation: repair_contact_allocation_report(request.candidate_refresh),
+      contact_contention_resolution:
         RepairSourceReports.contact_contention_resolution(request.candidate_refresh),
-        RepairCandidateInputs.contact_intents(request.candidate_refresh),
-        repair_resource_filter_report(request.candidate_refresh),
-        RepairCandidateDiff.report(request.candidate_refresh),
-        RepairSourceReports.freshness(request.candidate_refresh),
-        repair_refresh_budget_report(request.candidate_refresh),
-        repair_candidate_rejection_report(request),
-        RepairSourceReports.operational_readiness(request.candidate_refresh),
-        RepairSourceReports.quality_gate(request.candidate_refresh),
-        request.scoring_policy
-      )
+      contact_intent: RepairCandidateInputs.contact_intents(request.candidate_refresh),
+      resource_filter: repair_resource_filter_report(request.candidate_refresh),
+      candidate_diff: RepairCandidateDiff.report(request.candidate_refresh),
+      refresh_freshness: RepairSourceReports.freshness(request.candidate_refresh),
+      refresh_budget: repair_refresh_budget_report(request.candidate_refresh),
+      candidate_rejection: repair_candidate_rejection_report(request),
+      operational_readiness: RepairSourceReports.operational_readiness(request.candidate_refresh),
+      quality_gate: RepairSourceReports.quality_gate(request.candidate_refresh)
+    }
 
-    score = score(score_terms)
+    {score, score_terms} =
+      RepairScoreTerms.build(activities, deltas, evidence, request.scoring_policy)
+
     repair_score_timeline = repair_score_timeline(prior_plan, activities, score_terms, score)
 
     source_timeline_feedback_report =
@@ -217,46 +216,6 @@ defmodule Orbital.Replanning.RepairOrchestration do
     )
   end
 
-  defp repair_score_terms(
-         activities,
-         deltas,
-         resource_projection_report,
-         link_capacity_report,
-         station_calendar_report,
-         contact_filter_report,
-         contact_allocation_report,
-         contact_contention_resolution_report,
-         contact_intents,
-         resource_filter_report,
-         candidate_diff_report,
-         freshness_report,
-         refresh_budget_report,
-         candidate_rejection_report,
-         operational_readiness_report,
-         quality_gate_report,
-         scoring_policy
-       ) do
-    RepairScoreTerms.build(
-      activities,
-      deltas,
-      resource_projection_report,
-      link_capacity_report,
-      station_calendar_report,
-      contact_filter_report,
-      contact_allocation_report,
-      contact_contention_resolution_report,
-      contact_intents,
-      resource_filter_report,
-      candidate_diff_report,
-      freshness_report,
-      refresh_budget_report,
-      candidate_rejection_report,
-      operational_readiness_report,
-      quality_gate_report,
-      scoring_policy
-    )
-  end
-
   defp repair_resource_summaries(nil), do: []
 
   defp repair_resource_summaries(%{} = candidate_refresh) do
@@ -334,11 +293,5 @@ defmodule Orbital.Replanning.RepairOrchestration do
 
   defp repair_refresh_warnings(%{} = candidate_refresh) do
     RepairSourceReports.refresh_warnings(candidate_refresh)
-  end
-
-  defp score(score_terms) do
-    score_terms
-    |> Map.values()
-    |> Enum.sum()
   end
 end
