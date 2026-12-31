@@ -283,6 +283,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_replanning_repair"
+version = "0.1.0"
+dependencies = [
+ "orbital_campaign_strategy",
+]
+
+[[package]]
 name = "orbital_resources_energy"
 version = "0.1.0"
 

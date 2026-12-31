@@ -61,6 +61,9 @@ check_example() (
       orbital_link_pass orbital_data_storage_recorder orbital_data_storage_ledger \
       orbital_campaign_feasibility orbital_resources_energy orbital_optimization_ranking
   fi
+  if [ "$name" = replanning_repair_consumer ]; then
+    set -- orbital_replanning_repair
+  fi
   for package do
     if [ -n "$rev" ]; then
       printf '%s = { git = "file://%s", rev = "%s" }\n' "$package" "$root" "$rev"
@@ -126,6 +129,7 @@ check_example contact_contention_consumer orbital_contacts_contention orbital_co
 check_example contact_capacity_consumer orbital_contacts_capacity
 check_example campaign_feasibility_consumer orbital_campaign_feasibility orbital_optimization_ranking orbital_resources_energy
 check_example campaign_strategy_consumer orbital_campaign_strategy orbital_campaign_feasibility orbital_optimization_ranking
+check_example replanning_repair_consumer orbital_replanning_repair orbital_campaign_strategy
 check_example candidate_ranking_consumer orbital_optimization_ranking
 check_example search_generation_consumer orbital_optimization_search orbital_optimization_ranking
 check_example data_storage_consumer orbital_data_storage_ledger orbital_data_storage_recorder

@@ -70,6 +70,7 @@ defmodule Orbital.Workspace.TestPlan do
   @contention "crates/orbital_contacts_contention"
   @feasibility "crates/orbital_campaign_feasibility"
   @strategy "crates/orbital_campaign_strategy"
+  @repair "crates/orbital_replanning_repair"
   @ranking "crates/orbital_optimization_ranking"
   @search "crates/orbital_optimization_search"
   @access "crates/orbital_events_access"
@@ -107,6 +108,7 @@ defmodule Orbital.Workspace.TestPlan do
   @cargo_members Map.new(@inventory, fn {dir, member} -> {dir, member.owner} end)
   # The third field is the dependency kind reported by Cargo (nil means normal).
   @cargo_edges [
+    {@repair, @strategy, nil},
     {@platform, @resource_hold, nil},
     {@resource_hold, @resource_mesh, nil},
     {@resource_hold, @trajectory, nil},
@@ -419,6 +421,7 @@ defmodule Orbital.Workspace.TestPlan do
         matches.("examples/contact_contention_consumer") or
         matches.("examples/campaign_feasibility_consumer") or
         matches.("examples/campaign_strategy_consumer") or
+        matches.("examples/replanning_repair_consumer") or
         matches.("examples/candidate_ranking_consumer") or
         matches.("examples/search_generation_consumer") or
         matches.("examples/contact_capacity_consumer") or

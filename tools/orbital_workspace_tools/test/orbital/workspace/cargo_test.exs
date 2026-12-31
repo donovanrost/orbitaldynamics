@@ -483,6 +483,13 @@ defmodule Orbital.Workspace.CargoTest do
     assert direct.("crates/orbital_campaign_strategy/src/lib.rs") == [
              :cargo,
              :orbital_campaign,
+             :orbital_replanning,
+             :orbital_workspace_tools
+           ]
+
+    assert direct.("crates/orbital_replanning_repair/src/lib.rs") == [
+             :cargo,
+             :orbital_replanning,
              :orbital_workspace_tools
            ]
 
@@ -688,6 +695,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/contact_contention_consumer/src/main.rs",
           "examples/campaign_feasibility_consumer/src/main.rs",
           "examples/campaign_strategy_consumer/src/main.rs",
+          "examples/replanning_repair_consumer/src/main.rs",
           "examples/candidate_ranking_consumer/src/main.rs",
           "examples/search_generation_consumer/src/main.rs",
           "examples/contact_capacity_consumer/src/main.rs",
