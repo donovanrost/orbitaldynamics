@@ -47,8 +47,14 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand.Native do
   end
 
   def route(rows, demand, sites, gaps, capacity \\ nil) do
-    {budgets, later} = capacity || {nil, []}
-    search(rows, demand, sites, gaps, false, budgets, later)
+    # A depleted group cannot extend a per-asset label. Avoid packing it
+    # after validation. Joint search still considers zero-credit ties.
+    if Enum.any?(rows, &(Map.fetch!(demand, &1["site"]) > 0)) do
+      {budgets, later} = capacity || {nil, []}
+      search(rows, demand, sites, gaps, false, budgets, later)
+    else
+      {[], %{}, 0, {:exact, [], 0}}
+    end
   end
 
   defp search(rows, demand, sites, gaps, joint?, balances, later) do
