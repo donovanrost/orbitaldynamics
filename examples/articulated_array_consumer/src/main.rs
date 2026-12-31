@@ -118,10 +118,14 @@ fn main() {
         ..State::default()
     };
     let outer = axis(Z, 170., 10., 2.);
-    // At 12 degrees the joint stops. A target behind that point reverses it.
+    // Exactly at the braking point the joint stops without reversing.
     let brake = outer.execute(Some(12.), 4.);
     assert_eq!(brake, outer.execute(None, 4.));
     assert_eq!(brake.end.angle_deg, 12.);
+    // A goal behind that point requires reversal after two seconds.
+    let reversal = outer.execute(Some(8.), 4.);
+    assert_eq!(reversal.midpoint_deg, 12.);
+    assert_eq!(reversal.end.rate_deg_s, -2.);
     let drive = Drive::new(X, Mode::Track, &[outer]).unwrap();
     let panel = Panel {
         drive,

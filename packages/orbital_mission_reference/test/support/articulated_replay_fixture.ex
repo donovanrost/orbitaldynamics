@@ -42,7 +42,16 @@ defmodule Orbital.MissionReference.ArticulatedReplayFixture do
     {report, stages} = Budget.with_stage_times(fn -> Reference.run!(mission, study, opts) end)
     evaluations = report["attitude_planning"]["resource_feasibility"]["model_evaluation_count"]
     assert is_integer(evaluations) and evaluations > 0
-    if native, do: assert(Map.get(stages, "battery_native_hold", 0) > 0)
+
+    if native do
+      assert Map.get(stages, "battery_native_hold", 0) > 0
+      panel_id = get_in(study, path ++ ["id"])
+      resources = report["attitude_planning"]["resource_feasibility"]
+      [battery | _] = resources["assets"]["demo-1"]["models"]
+      [level | _] = battery["levels"]
+      assert [angle] = level["final_state"]["arrays"][panel_id]["angles_deg"]
+      assert is_number(angle)
+    end
 
     # Barrier after doing the work but before returning the report to the coordinator.
     if pause do

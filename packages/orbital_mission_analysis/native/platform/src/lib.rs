@@ -11,7 +11,7 @@ mod power;
 mod thermal;
 mod wheels;
 use orbital_mission_analysis_power_balance as balance;
-use orbital_mission_analysis_solar::orbit::{geometry, Panels, Rated, Regulated};
+use orbital_mission_analysis_solar::orbit::{Panels, Rated, Regulated};
 use orbital_trajectory::{contacts, DiskRadii, Source};
 use orbital_trajectory_nif::{decode, encode, Handle};
 use power::{Pose, Report};

@@ -1,5 +1,4 @@
 //! ABI 11 native-endian mandatory edge decoding.
-pub use orbital_mission_analysis_mesh::midpoint;
 use orbital_mission_analysis_mesh::{Mesh, Span as Phase};
 use rustler::Binary;
 pub type Span = (f64, f64, f64);
