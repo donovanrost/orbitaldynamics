@@ -298,95 +298,20 @@ defmodule ContestedTest do
     end
   end
 
-  alias Contested.Worker
   @tag :integration
   test "supervised replay retains subsequent results across explicit survivor retry" do
-    unless Node.alive?() do
-      {_, 0} = System.cmd("epmd", ["-daemon"])
-      {:ok, _} = Node.start(:"schedule_#{System.pid()}@127.0.0.1", :longnames)
-      on_exit(fn -> Node.stop() end)
-    end
+    jobs = Contested.inputs(@root)
 
-    [original, cut, withdrawn] = jobs = Contested.inputs(@root)
-    build = Worker.identity()
-    {peer, a} = peer(build)
-    {_, b} = peer(build)
-    assert node(a) != node(b)
-    local = Enum.with_index(jobs, fn j, i -> Worker.run(i, j, nil) end)
-    expected = Worker.assemble(jobs, local)
-    Enum.zip_with(jobs, expected, &verify/2)
+    apps =
+      ~w(orbital_mission_analysis orbital_contacts orbital_replanning orbital_replanning_evidence orbital_timeline orbital_activity orbital_governance orbital_review)a
 
-    for bad <- [
-          tl(local),
-          local ++ [hd(local)],
-          List.update_at(local, 0, &put_elem(&1, 1, "wrong"))
-        ] do
-      assert_raise ArgumentError, fn -> Worker.assemble(jobs, bad) end
-    end
-
-    for {first, next} <- [{a, b}, {b, a}] do
-      earlier = submit(first, 0, original, self())
-      assert_receive {:ready, pid, hash}, 10000
-      assert hash == Worker.digest(hd(expected))
-      later = Task.await(submit(next, 1, cut, nil), 10000)
-      send(pid, :deliver)
-
-      results = [
-        later,
-        Task.await(earlier, 10000),
-        Task.await(submit(first, 2, withdrawn, nil), 10000)
-      ]
-
-      assert Worker.assemble(jobs, results) === expected
-
-      IO.inspect({node(first), Enum.map(results, &{elem(&1, 3), elem(&1, 4)})},
-        label: "worker us and VM bytes"
-      )
-    end
-
-    lost = submit(a, 1, cut, self())
-    assert_receive {:ready, _, hash}, 10000
-    assert hash == Worker.digest(Enum.at(expected, 1))
-
-    saved = [
-      Task.await(submit(b, 0, original, nil), 10000),
-      Task.await(submit(b, 2, withdrawn, nil), 10000)
+    extra = [
+      Contested.Repair,
+      Orbital.Campaign.Planner.TestSupport,
+      Orbital.Campaign.Planner.LocalSearchSupport
     ]
 
-    assert_raise ArgumentError, fn -> Worker.assemble(jobs, saved) end
-    :ok = :peer.stop(peer)
-    ref = lost.ref
-    assert_receive {:DOWN, ^ref, :process, _, reason}, 10000
-    assert reason in [:noconnection, :shutdown, :killed]
-    refute_received {^ref, _}
-    recovered = Task.await(submit(b, 1, cut, nil), 10000)
-    assert Worker.assemble(jobs, [recovered | saved]) === expected
-    assert_raise ArgumentError, fn -> Worker.assemble(jobs, [recovered, recovered | saved]) end
-
-    IO.inspect(
-      {Enum.map(local, &elem(&1, 3)), :erlang.memory(:total), :erlang.external_size(jobs),
-       :erlang.external_size(expected)},
-      label: "local us, VM, input and result bytes"
-    )
-  end
-
-  defp submit(pid, i, input, barrier),
-    do: Task.Supervisor.async_nolink(pid, Worker, :run, [i, input, barrier])
-
-  defp peer(build) do
-    {:ok, pid, target} =
-      :peer.start(%{
-        name: :peer.random_name(),
-        host: ~c"127.0.0.1",
-        longnames: true,
-        connection: :standard_io,
-        args: [~c"+S", ~c"2:2", ~c"-setcookie", Atom.to_charlist(Node.get_cookie())]
-      })
-
-    on_exit(fn -> if Process.alive?(pid), do: :peer.stop(pid) end)
-    :ok = :erpc.call(target, :code, :add_paths, [:code.get_path()])
-    {:ok, _} = :erpc.call(target, Application, :ensure_all_started, [:orbital_dynamics])
-    ^build = :erpc.call(target, Worker, :identity, [])
-    {pid, :erpc.call(target, MissionReplay.Worker, :start, [])}
+    results = OrbitalDynamics.ReplayWorkers.check(Contested, jobs, apps, extra)
+    Enum.zip_with(jobs, results, &verify/2)
   end
 end
