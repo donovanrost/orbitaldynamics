@@ -155,6 +155,50 @@ fn reserve(b: &mut Budget, costs: &Budget) -> bool {
     true
 }
 
+mod joint;
+mod proposal;
+pub use proposal::{Booking, Proposal};
+
+fn sorted_ids<'a>(rows: &'a [Window], path: &[usize]) -> Vec<&'a str> {
+    let mut ids: Vec<_> = path.iter().map(|&i| rows[i].id.as_str()).collect();
+    ids.sort_unstable();
+    ids
+}
+
+impl Policy {
+    fn change(self) -> Number {
+        self.separation_s.max(self.site_change_s)
+    }
+    fn ready(self, last: &Window, w: &Window) -> Result<bool, Error> {
+        let gap = if last.site == w.site {
+            self.separation_s
+        } else {
+            self.change()
+        };
+        Ok(!last
+            .end_s
+            .add(gap, self.conversion)?
+            .compare(w.start_s)
+            .is_gt())
+    }
+}
+
+/// Exhaustive search through twelve individually affordable windows.
+/// Bookings are chronological. Callers needing stack order can reverse them.
+pub fn joint(
+    rows: &[Window],
+    sites: &[Site],
+    policy: Policy,
+    balances: Option<&Balances>,
+) -> Result<Proposal, Error> {
+    validate(rows, sites, policy, balances)?;
+    let order = (0..rows.len())
+        .filter(|&i| balances.is_none_or(|b| affordable(&b[&rows[i].asset], &rows[i].costs)))
+        .collect();
+    let path = joint::solve(rows, sites, policy, balances, order)?;
+    Proposal::new(rows, sites, policy, path, Method::Joint, 0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -196,6 +240,37 @@ mod tests {
             )
             .unwrap(),
             [site(0)]
+        );
+    }
+    #[test]
+    fn zero_credit_and_commit() {
+        let mut rows = [row(0), row(1)];
+        rows[0].site = 1;
+        let sites = [site(1), site(0)];
+        let propose = || joint(&rows, &sites, Policy::default(), None).unwrap();
+        assert_eq!(propose().bookings().len(), 2);
+        assert_eq!(
+            propose().commit(&sites, &[(1, Integer(1)), (1, Integer(1))]),
+            Err(Error::InvalidAcceptance)
+        );
+        assert_eq!(
+            propose().commit(&[site(0), site(0)], &[]),
+            Err(Error::Stale)
+        );
+        assert_eq!(
+            propose()
+                .commit(&sites, &[(1, Number::Float(0.5))])
+                .unwrap()[0]
+                .demand_s,
+            Number::Float(0.5)
+        );
+        let bs = Balances::from([("a".into(), Budget::new())]);
+        assert_eq!(
+            joint(&rows, &sites, Policy::default(), Some(&bs))
+                .unwrap()
+                .bookings()
+                .len(),
+            1
         );
     }
 }
