@@ -1,4 +1,5 @@
 //! Shared kinematic rotations and borrowed Earth orientation tables.
+mod teme;
 mod time;
 use std::f64::consts::{PI, TAU};
 mod state;
@@ -114,6 +115,9 @@ fn mul(a: Rotation, b: Rotation) -> Rotation {
     // when embedded in a complete ground report.
     let cols = state::transpose(b);
     [rotate(cols, a[0]), rotate(cols, a[1]), rotate(cols, a[2])]
+}
+fn spin(ut1_rate: f64) -> f64 {
+    7.292115146706979e-5 * (1. + ut1_rate)
 }
 pub fn era(t: f64, dut: f64) -> f64 {
     let day = (t / 86400.).floor();
@@ -504,7 +508,7 @@ impl<'a> Table<'a> {
                 (
                     velocity.into(),
                     (xp, yp, dx, dy),
-                    7.292115146706979e-5 * (1. + rates.ut1_rate),
+                    spin(rates.ut1_rate),
                     -47e-6 * AS2R * (1. / 3155760000.),
                 )
             }),
