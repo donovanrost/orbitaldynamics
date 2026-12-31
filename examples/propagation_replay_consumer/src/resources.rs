@@ -37,22 +37,26 @@ pub fn run(
         })
         .collect();
     assert!((edges[600] - 6000.).abs() > 1e-6);
+    let effective_area_m2 = 0.3 * 0.25;
+    let irradiance_w_m2 = 1000.;
+    let bus_efficiency = 0.8;
+    let normal_power_w = irradiance_w_m2 * effective_area_m2 * bus_efficiency;
     let mut panel = Array::new(
         vec![Panel {
             normal: [0., -1., 0.],
             area_m2: 0.3,
-            effective_m2: 0.075,
+            effective_m2: effective_area_m2,
         }],
         EARTH,
         Shadow::Disk {
             solar_radius_km: 695700.,
         },
         Irradiance {
-            watts_m2: 1000.,
+            watts_m2: irradiance_w_m2,
             reference_km: None,
         },
         Conversion::Rated(Bus {
-            efficiency: 0.8,
+            efficiency: bus_efficiency,
             input_limit_w: None,
         }),
     )
@@ -172,7 +176,7 @@ pub fn run(
         }
         // Hold the identical apparent ray and remove only occultation.
         lit = store
-            .advance(lit, 60. * (-light.ray[1]).max(0.) - 50., dt)
+            .advance(lit, normal_power_w * (-light.ray[1]).max(0.) - 50., dt)
             .unwrap()
             .state;
         assert!(lit.energy_wh >= store.reserve_wh);

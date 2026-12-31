@@ -149,7 +149,7 @@ start at zero. The two partial-light midpoints are near 615 and 2665 s.
 | Velocity from centred position difference | 2e−9 km/s at 300 s, 0.01 s half-step |
 | Prepared terrestrial position and velocity | 2e−8 km and 2e−11 km/s |
 | Inverse round trip | 1e−9 km and 1e−12 km/s |
-| Full ERFA, including TDB convention | 2e−5 km, 3e−8 km/s and 1e−5 s |
+| Full ERFA, including TDB convention | 3e−6 km, 3e−9 km/s and 5e−6 s |
 | Access edges within each policy | 1 ms and 1e−6° refined mask residual |
 | Solver contacts and dense eclipse product | 2 µs and 100 µs |
 | Visible fraction | 1e−7 with exact class |
@@ -164,10 +164,14 @@ Repeating the comparison with common TT and the same UT1 projection
 bounds the combined interpolation, CIP approximation and rotation rate
 residual by the prepared terrestrial limits above. The derivative uses
 12 and 24 s half-steps on the continuous clock to avoid differencing
-rounded UT1 labels. At 7000 km the
-observed clock difference of at most 3.55 µs contributes about 1.82e−6 km
-through Earth rotation (7.2922e−5 rad/s) and about 2.1e−9 km/s through
-rotation of velocity and the position-dependent rate term. The nearest
+rounded UT1 labels.
+
+The observed clock difference peaks at 3.55 µs. Allowing 5 µs gives
+about 2.55e−6 km at 7000 km through Earth rotation (7.2922e−5 rad/s).
+The observed velocity difference of 1.83e−9 km/s or less scales to
+2.58e−9 km/s at 5 µs. Adding UT1 rounding and the prepared residuals
+leaves both within the table limits. The initial screening ceilings of
+2e−5 km and 3e−8 km/s are looser than these acceptance limits. The nearest
 partial-light midpoint is over 0.6 s from a contact.
 
 The velocity check allows for central truncation of about 2e−10 km/s

@@ -115,7 +115,7 @@ def generate(earth, folder):
     error = np.max(abs(full-frames), axis=0)
     delta = max(abs(t-tt-earth.delta(t)) for t,tt in seconds[:,:2])
     print(start, "ERFA max", error, "clock", delta)
-    assert max(error[:3]) < 2e-5 and max(error[3:]) < 3e-8 and delta < 1e-5
+    assert max(error[:3]) <= 3e-6 and max(error[3:]) <= 3e-9 and delta <= 5e-6
     angles = np.array([elevation(row) for row in full])
     first, *_, last = np.flatnonzero(angles >= 0)
     assert np.all(angles[first:last+1] >= 0)
