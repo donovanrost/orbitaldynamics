@@ -16,13 +16,6 @@ const IDS: [&str; 3] = ["east-1", "east-2", "east-3"];
 pub fn mount(p: &Input) -> Q {
     Q::checked(Quaternion(p["mount_wxyz"][..].try_into().unwrap())).unwrap()
 }
-fn pose(p: &Input, v: V, epoch_s: f64) -> Endpoint {
-    Endpoint {
-        epoch_s,
-        attitude: attitude_for(v, vector(&p["roll"]), mount(p)).unwrap(),
-        rate_inertial_deg_s: V::ZERO,
-    }
-}
 fn vehicle(p: &Input) -> Vehicle {
     let [x, y, z] = vector(&p["inertia_kg_m2"]).0;
     let rotors = [V([1., 0., 0.]), V([0., 1., 0.]), V([0., 0., 1.])].map(|axis_body| {
@@ -210,24 +203,20 @@ fn storage(
 fn check(p: &Input, t: [f64; 8], bits: f64, offer: f64) -> (hard::Outcome, f64) {
     let initial = p["initial_wh"][0];
     let capacity = p["battery_wh"][0];
-    let deltas = [0, 1, 2, 0, 1, 3, 0]
-        .into_iter()
-        .zip(t.windows(2))
-        .map(|(mode, w)| {
-            assert!(w[0] <= w[1]);
-            p["net_w"][mode] * (w[1] - w[0]) / 3600.
-        })
-        .collect::<Vec<_>>();
-    let mut states = [energy::Outcome::default(); 7];
-    energy::trace(initial, capacity, &deltas, &mut states).unwrap();
-    let mut soc = initial / capacity;
-    let rows = states.map(|s| {
+    let mut battery = energy::Battery::new(initial, capacity).unwrap();
+    let initial_soc = initial / capacity;
+    let mut soc = initial_soc;
+    let mut intervals = t.windows(2);
+    let rows = [0, 1, 2, 0, 1, 3, 0].map(|mode| {
+        let w = intervals.next().unwrap();
+        assert!(w[0] <= w[1]);
+        let delta_wh = p["net_w"][mode] * (w[1] - w[0]) / 3600.;
         let before = soc;
-        soc = s.charge_fraction;
+        soc = battery.advance(delta_wh).unwrap().charge_fraction;
         (before, soc)
     });
     let trace = hard::ChargeTrace {
-        initial: initial / capacity,
+        initial: initial_soc,
         rows: &rows,
         final_soc: soc,
     };
@@ -277,7 +266,17 @@ pub fn run(p: &Input) -> Report {
     } else {
         vec![]
     };
-    let start = pose(p, vector(&p["reference_look"]), 0.);
+    let mount = mount(p);
+    let axes = orbital_link_pass::Triad::from_rotation(mount);
+    let boresight = axes.0[2];
+    let roll = vector(&p["roll"]);
+    let pose = |look, epoch_s| Endpoint {
+        epoch_s,
+        attitude: attitude_for(look, roll, mount).unwrap(),
+        rate_inertial_deg_s: V::ZERO,
+    };
+    let link = radio::Link::new(p, &arc, station, axes);
+    let start = pose(vector(&p["reference_look"]), 0.);
     let mut options = Vec::new();
     let mut refusals = Vec::new();
     for (i, id) in IDS.into_iter().enumerate() {
@@ -297,8 +296,8 @@ pub fn run(p: &Input) -> Report {
             refusals.push((id, "downlink", Refusal::NoContact));
             continue;
         };
-        let collect = pose(p, los(&arc.look(target, mid).unwrap()), on);
-        let down = pose(p, los(&arc.look(station, (rise + set) / 2.).unwrap()), rise);
+        let collect = pose(los(&arc.look(target, mid).unwrap()), on);
+        let down = pose(los(&arc.look(station, (rise + set) / 2.).unwrap()), rise);
         let first = match plan(&v, start, collect, Hold::BeforeSlew, &cones) {
             Ok(plan) => plan,
             Err(reason) => {
@@ -322,32 +321,25 @@ pub fn run(p: &Input) -> Report {
                 continue;
             }
         };
-        assert_eq!(
-            first.transition.momentum.as_ref().unwrap().final_wheels_nms,
-            second
-                .transition
-                .momentum
-                .as_ref()
-                .unwrap()
-                .initial_wheels_nms
-        );
-        let axis = mount(p).conjugate().rotate(V([0., 0., 1.]));
+        let arrival = first.transition.momentum.as_ref().unwrap();
+        let departure = second.transition.momentum.as_ref().unwrap();
+        assert_eq!(arrival.final_wheels_nms, departure.initial_wheels_nms);
         let off_axis = (0..=100)
             .map(|k| {
                 let t = on + dwell * k as f64 / 100.;
-                let pointing = first.transition.pointing_at(t, axis).unwrap();
+                let pointing = first.transition.pointing_at(t, boresight).unwrap();
                 let ray = los(&arc.look(target, t).unwrap());
                 pointing.dot(ray).clamp(-1., 1.).acos().to_degrees()
             })
             .fold(0., f64::max);
         micros[1] += begin.elapsed().as_secs_f64() * 1e6;
         let begin = Instant::now();
-        let link = radio::Link::new(p, &arc, station, [rise, set], &second.transition);
+        let pass = link.pass([rise, set], &second.transition);
         let end = set.min(rise + p["grant_s"][0]);
-        let service = link.service(set);
+        let service = pass.service(set);
         let offer = service.supported_bits;
         let margin_db = service.margin.unwrap().minimum_db;
-        let grant = link.service(end);
+        let grant = pass.service(end);
         micros[2] += begin.elapsed().as_secs_f64() * 1e6;
         let begin = Instant::now();
         let data = storage(p, on, off, &grant);

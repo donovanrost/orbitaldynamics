@@ -1,6 +1,7 @@
 use mission_planning::{orbit::*, *};
+use orbital_attitude_slew::{Axial, V};
 use orbital_data_storage_recorder::{Flow, Interval, balance};
-use orbital_link_pass::Reception;
+use orbital_link_pass::{Reception, Triad};
 
 #[test]
 fn outcomes() {
@@ -51,6 +52,19 @@ fn outcomes() {
                     && rise == o.station[0]
                     && end <= o.station[1]
             );
+            for (plan, start, stop) in [(&o.first, 0., on), (&o.second, off, rise)] {
+                let motion = &plan.transition;
+                for epoch in [start, stop] {
+                    assert_eq!(
+                        motion.at_epoch(epoch).unwrap().rate_inertial_deg_s.vector(),
+                        V::ZERO
+                    );
+                }
+                let h = motion.momentum.as_ref().unwrap();
+                assert_eq!(h.total_inertial_nms, V::ZERO);
+                assert_eq!(h.initial_wheels_nms, Axial::Triad([0.; 3]));
+                assert_eq!(h.final_wheels_nms, Axial::Triad([0.; 3]));
+            }
             let mut t = rise;
             let capacity = p["capacity_bit"][0];
             let step = |stored, generated, offer, duration_s| {
@@ -167,18 +181,23 @@ fn crossings_and_service() {
             }
         }
     }
+    let rotation = mount(&p);
+    let link = radio::Link::new(&p, &arc, sites[1], Triad::from_rotation(rotation));
     for o in run(&p).options {
         let [rise, set] = o.station;
         let q = o.second.transition.at_epoch(rise).unwrap().attitude;
-        let l = radio::Link::new(&p, &arc, sites[1], o.station, &o.second.transition);
+        let pass = link.pass(o.station, &o.second.transition);
+        let expected = [V([1., 0., 0.]), V([0., 1., 0.]), V([0., 0., 1.])]
+            .map(|axis| q.rotate(rotation.conjugate().rotate(axis)));
+        assert_eq!(pass.geometry(rise).pointing.unwrap().spacecraft.0, expected);
         let short = rise + input(CASES[4].1)["grant_s"][0];
         for (end, bits) in [
             (set, o.offer),
             (o.times[6], o.grant.supported_bits),
-            (short, l.service(short).supported_bits),
+            (short, pass.service(short).supported_bits),
         ] {
             let mut epochs = Vec::new();
-            let service = l.observe(end, |t| epochs.push(t));
+            let service = pass.observe(end, |t| epochs.push(t));
             assert_eq!(service.supported_bits, bits);
             assert!(epochs.contains(&rise) && epochs.contains(&end));
             for t in epochs {
@@ -193,16 +212,19 @@ fn crossings_and_service() {
             let dt = (end - rise) / n as f64;
             let closed = (0..n)
                 .filter(|&i| {
-                    let g = l.geometry(rise + (i as f64 + 0.5) * dt);
-                    let sample = l.radio.sample(g, l.policy.minimum_elevation_deg).unwrap();
-                    matches!(sample,Reception::Cn0DbHz(v) if v>=l.clock.closure_c_n0_db_hz)
+                    let g = pass.geometry(rise + (i as f64 + 0.5) * dt);
+                    let sample = link
+                        .radio
+                        .sample(g, link.policy.minimum_elevation_deg)
+                        .unwrap();
+                    matches!(sample,Reception::Cn0DbHz(v) if v>=link.clock.closure_c_n0_db_hz)
                 })
                 .count();
             // This high-margin link has one continuous closure above the mask.
             assert_eq!(closed, n);
             let estimate =
-                (closed as f64 * dt - l.policy.acquisition_s) * l.clock.information_rate_bps;
-            assert!((bits - estimate).abs() <= 0.002 * l.clock.information_rate_bps);
+                (closed as f64 * dt - link.policy.acquisition_s) * link.clock.information_rate_bps;
+            assert!((bits - estimate).abs() <= 0.002 * link.clock.information_rate_bps);
         }
     }
 }
@@ -270,4 +292,28 @@ fn policy_refusals_keep_their_position() {
 #[should_panic(expected = "crossing exceeds guard")]
 fn guard_must_cover_the_refined_crossing_brackets() {
     run(&input("guard_s 0"));
+}
+
+#[test]
+fn charge_clips_at_both_bounds_and_keeps_the_first_minimum() {
+    // Idle refills to capacity. Each slew drains more than a full battery.
+    let drained = run(&input("net_w 3600 -36000 0 0"));
+    assert_eq!(drained.options.len(), 3);
+    for o in drained.options {
+        assert_eq!(o.charge.minimum_soc.actual, 0.);
+        assert_eq!(o.limiting_s, o.times[2]);
+    }
+    // A full battery loses 5 Wh per second of collection.
+    let full = run(&input("net_w 3600 0 -18000 0"));
+    assert_eq!(full.options.len(), 3);
+    for (o, minimum) in full.options.iter().zip([0.5, 0.6, 0.7]) {
+        assert_eq!(o.charge.minimum_soc.actual, minimum);
+        assert_eq!(o.limiting_s, o.times[3]);
+    }
+}
+
+#[test]
+#[should_panic(expected = "SymbolRate")]
+fn invalid_clock_stops_even_when_all_deadlines_fail() {
+    run(&input("clock_sps 0\nsettle_s 20000"));
 }

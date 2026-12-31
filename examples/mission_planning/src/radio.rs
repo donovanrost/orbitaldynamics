@@ -1,28 +1,19 @@
 use super::{Input, orbit::los};
 use crate::orbit::Orbit;
-use orbital_attitude_slew::{Transition, V};
+use orbital_attitude_slew::{DegPerSec, Transition, V};
 use orbital_events_access::Site;
 use orbital_link_pass::*;
 pub struct Link<'a> {
-    pub arc: &'a Orbit<'a>,
-    pub station: Site,
-    pub hold: [f64; 2],
+    arc: &'a Orbit<'a>,
+    station: Site,
     mount: Triad,
-    transition: &'a Transition,
     controls: Controls,
     pub radio: Radio,
     pub clock: Clock,
     pub policy: Policy,
 }
 impl<'a> Link<'a> {
-    pub fn new(
-        p: &Input,
-        arc: &'a Orbit<'a>,
-        station: Site,
-        hold: [f64; 2],
-        transition: &'a Transition,
-    ) -> Self {
-        let mount = Triad::from_rotation(super::mount(p));
+    pub fn new(p: &Input, arc: &'a Orbit<'a>, station: Site, mount: Triad) -> Self {
         let terminal = |pattern: &[f64]| Terminal {
             pattern: Pattern::Gaussian {
                 peak_dbi: pattern[0],
@@ -53,9 +44,7 @@ impl<'a> Link<'a> {
         Self {
             arc,
             station,
-            hold,
             mount,
-            transition,
             controls: Controls {
                 max_step_s: p["link_step_s"][0],
                 time_tolerance_s: p["link_tolerance_s"][0],
@@ -68,12 +57,26 @@ impl<'a> Link<'a> {
             },
         }
     }
+    pub fn pass<'b>(&'b self, hold: [f64; 2], transition: &'b Transition) -> Pass<'b> {
+        Pass {
+            link: self,
+            hold,
+            transition,
+        }
+    }
+}
+pub struct Pass<'a> {
+    link: &'a Link<'a>,
+    hold: [f64; 2],
+    transition: &'a Transition,
+}
+impl Pass<'_> {
     pub fn geometry(&self, t: f64) -> Geometry {
         assert!((self.hold[0]..=self.hold[1]).contains(&t));
         let sample = self.transition.at_epoch(t).unwrap();
-        assert_eq!(sample.rate_inertial_deg_s.vector(), V::ZERO);
+        assert_eq!(sample.rate_inertial_deg_s, DegPerSec::ZERO);
         let attitude = sample.attitude;
-        let l = self.arc.look(self.station, t).unwrap();
+        let l = self.link.arc.look(self.link.station, t).unwrap();
         let los = los(&l);
         let z = los.scale(-1.);
         let x = V([0., 0., 1.]);
@@ -82,7 +85,7 @@ impl<'a> Link<'a> {
             elevation_deg: l.elevation_deg,
             pointing: Some(Pointing {
                 los,
-                spacecraft: Triad(self.mount.0.map(|v| attitude.rotate(v))),
+                spacecraft: Triad(self.link.mount.0.map(|v| attitude.rotate(v))),
                 ground: Triad([x, z.cross(x), z]),
                 relative_tilt_deg: None,
             }),
@@ -97,11 +100,11 @@ impl<'a> Link<'a> {
             ends_at_s: end,
         };
         solve(
-            &self.radio,
+            &self.link.radio,
             c,
-            self.controls,
-            self.policy,
-            &[self.clock],
+            self.link.controls,
+            self.link.policy,
+            &[self.link.clock],
             |t| {
                 probe(t);
                 Ok::<_, ()>(self.geometry(t))
