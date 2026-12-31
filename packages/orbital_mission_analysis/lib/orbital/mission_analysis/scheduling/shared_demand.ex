@@ -383,10 +383,23 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
       |> Enum.reduce({[], demand, 0}, fn {_wave, group}, {acc, remaining, trimmed} ->
         jobs =
           Enum.map(group, fn {rows, ids} ->
-            {rows, Map.take(remaining, ids), Map.take(sites, ids)}
+            # Project capacity before spawning. A task must not copy the fleet ledger.
+            limits =
+              case capacity do
+                nil ->
+                  nil
+
+                {balances, counts} ->
+                  {Map.take(balances, [hd(rows)["asset"]]),
+                   Enum.map(rows, &Map.fetch!(counts, &1["id"]))}
+              end
+
+            {rows, Map.take(remaining, ids), Map.take(sites, ids), limits}
           end)
 
-        plan = fn {rows, local, specs} -> Native.route(rows, local, specs, gaps, capacity) end
+        plan = fn {rows, local, specs, limits} ->
+          Native.route(rows, local, specs, gaps, limits)
+        end
 
         paths =
           if workers == 1 or length(jobs) == 1 do

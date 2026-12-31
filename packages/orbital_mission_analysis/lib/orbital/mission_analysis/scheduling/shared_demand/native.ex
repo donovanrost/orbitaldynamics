@@ -47,15 +47,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand.Native do
   end
 
   def route(rows, demand, sites, gaps, capacity \\ nil) do
-    {budgets, later} =
-      case capacity do
-        nil ->
-          {nil, []}
-
-        {balances, counts} ->
-          {Map.take(balances, [hd(rows)["asset"]]), Enum.map(rows, &Map.fetch!(counts, &1["id"]))}
-      end
-
+    {budgets, later} = capacity || {nil, []}
     search(rows, demand, sites, gaps, false, budgets, later)
   end
 
