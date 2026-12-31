@@ -73,6 +73,7 @@ defmodule Orbital.Workspace.TestPlan do
   @ledger "crates/orbital_data_storage_ledger"
   @recorder "crates/orbital_data_storage_recorder"
   @timeline "crates/orbital_mission_analysis_timeline"
+  @sgp4_ephemeris "crates/orbital_sgp4_ephemeris"
   @sgp4 "crates/orbital_sgp4_model"
   @surface_forces "crates/orbital_astro_surface_forces"
   @gravity "crates/orbital_astro_gravity"
@@ -124,6 +125,9 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_mission_analysis/native/timeline", @timeline, nil},
     {"packages/orbital_data_storage/native/recorder", @ledger, nil},
     {"packages/orbital_data_storage/native/recorder", @recorder, nil},
+    {@sgp4_ephemeris, @sgp4, nil},
+    {@sgp4_ephemeris, @orientation, nil},
+    {@sgp4_ephemeris, @trajectory, nil},
     {"packages/orbital_sgp4/native/sgp4", @sgp4, nil},
     {"packages/orbital_astro/native/gravity_field", @gravity, nil},
     {"packages/orbital_astro/native/surface_forces", @surface_forces, nil},

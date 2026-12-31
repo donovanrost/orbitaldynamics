@@ -127,6 +127,11 @@ pub enum OrbitError {
     InvalidData(Epoch),
     Stencil(Epoch),
     Resolution(Epoch),
+    /// Provider status at the requested epoch. SGP4 uses Vallado codes
+    /// 1–4 and 6, 254 for nonfinite output and 255 for an invalid offset.
+    Propagation(Epoch, u8),
+    /// Earth orientation failed while transforming an orbit sample.
+    Frame(Epoch, orbital_orientation::OrientationError),
     NumericalRange(Epoch),
 }
 

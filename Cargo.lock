@@ -250,6 +250,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_sgp4_ephemeris"
+version = "0.1.0"
+dependencies = [
+ "orbital_orientation",
+ "orbital_sgp4_model",
+ "orbital_trajectory",
+]
+
+[[package]]
 name = "orbital_sgp4_model"
 version = "0.1.0"
 

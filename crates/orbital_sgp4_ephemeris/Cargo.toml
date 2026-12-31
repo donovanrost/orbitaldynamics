@@ -1,0 +1,11 @@
+[package]
+name = "orbital_sgp4_ephemeris"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91"
+publish = false
+
+[dependencies]
+orbital_orientation = { path = "../orbital_orientation" }
+orbital_sgp4_model = { path = "../orbital_sgp4_model" }
+orbital_trajectory = { path = "../orbital_trajectory" }
