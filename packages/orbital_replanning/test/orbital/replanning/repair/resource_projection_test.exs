@@ -79,7 +79,7 @@ defmodule Orbital.Replanning.Repair.ResourceProjectionTest do
     ]
 
     candidate_refresh =
-      candidate_refresh_artifact(
+      resource_refresh(
         [pressured_observation, nominal_observation, deeper_pressured_observation],
         resource_summaries: resource_summaries
       )
@@ -387,7 +387,7 @@ defmodule Orbital.Replanning.Repair.ResourceProjectionTest do
         },
         current_epoch_s: 250.0,
         candidate_refresh:
-          candidate_refresh_artifact([replacement_observation, replacement_downlink],
+          resource_refresh([replacement_observation, replacement_downlink],
             resource_summaries: [
               %{
                 "schema_contract" => "resource_summary.v1",
@@ -460,7 +460,7 @@ defmodule Orbital.Replanning.Repair.ResourceProjectionTest do
         realized_state: %{activities: [%{id: "dl_1", status: "missed"}]},
         current_epoch_s: 250.0,
         candidate_refresh:
-          candidate_refresh_artifact([replacement_downlink],
+          resource_refresh([replacement_downlink],
             resource_summaries: [
               %{
                 "schema_contract" => "resource_summary.v1",
@@ -539,7 +539,7 @@ defmodule Orbital.Replanning.Repair.ResourceProjectionTest do
         },
         current_epoch_s: 250.0,
         candidate_refresh:
-          candidate_refresh_artifact([replacement_observation, replacement_downlink],
+          resource_refresh([replacement_observation, replacement_downlink],
             resource_summaries: [
               %{
                 "schema_contract" => "resource_summary.v1",
@@ -689,7 +689,7 @@ defmodule Orbital.Replanning.Repair.ResourceProjectionTest do
         realized_state: %{activities: [%{id: "dl_1", status: "missed"}]},
         current_epoch_s: 250.0,
         candidate_refresh:
-          candidate_refresh_artifact([replacement_downlink],
+          resource_refresh([replacement_downlink],
             resource_summaries: [
               %{
                 "schema_contract" => "resource_summary.v1",
@@ -750,7 +750,7 @@ defmodule Orbital.Replanning.Repair.ResourceProjectionTest do
         realized_state: %{activities: [%{id: "dl_1", status: "missed"}]},
         current_epoch_s: 250.0,
         candidate_refresh:
-          candidate_refresh_artifact([replacement_downlink],
+          resource_refresh([replacement_downlink],
             resource_summaries: [
               %{
                 "schema_contract" => "resource_summary.v1",
@@ -817,7 +817,7 @@ defmodule Orbital.Replanning.Repair.ResourceProjectionTest do
         realized_state: %{activities: [%{id: "obs_1", status: "failed"}]},
         current_epoch_s: 250.0,
         candidate_refresh:
-          candidate_refresh_artifact([replacement_observation],
+          resource_refresh([replacement_observation],
             resource_summaries: [
               %{
                 "schema_contract" => "resource_summary.v1",
@@ -859,56 +859,5 @@ defmodule Orbital.Replanning.Repair.ResourceProjectionTest do
 
     assert {:ok, %{"schema_contract" => "campaign_repair.v3"}} =
              Orbital.Artifact.Catalog.validate(artifact)
-  end
-
-  defp candidate_refresh_artifact(candidates, opts) do
-    %{
-      "schema_version" => 2,
-      "schema_contract" => "candidate_refresh.v2",
-      "artifact_type" => "candidate_refresh",
-      "generated_at" => "2026-05-14T00:00:00Z",
-      "planner" => "candidate_refresh.v2",
-      "refresh_id" => Keyword.get(opts, :refresh_id, "candidate_refresh:test:abc"),
-      "study_id" => "candidate_refresh_test",
-      "snapshot_id" => "ops-state-1",
-      "current_epoch_s" => 0.0,
-      "remaining_horizon" => %{
-        "starts_at_s" => 0.0,
-        "ends_at_s" => 1_000.0,
-        "output_step_s" => 60.0
-      },
-      "accepted_planning_state" => %{
-        "snapshot_id" => "ops-state-1",
-        "spacecraft_state_count" => 1
-      },
-      "refreshed_windows" => %{
-        "access_windows" => [],
-        "target_visibility_windows" => [],
-        "eclipse_intervals" => []
-      },
-      "candidate_activities" => candidates,
-      "contact_intents" => Keyword.get(opts, :contact_intents, []),
-      "resource_summaries" => Keyword.get(opts, :resource_summaries, []),
-      "contact_filter_report" => Keyword.get(opts, :contact_filter_report),
-      "contact_allocation_report" => Keyword.get(opts, :contact_allocation_report),
-      "resource_filter_report" => Keyword.get(opts, :resource_filter_report),
-      "refresh_budget_report" => Keyword.get(opts, :refresh_budget_report),
-      "candidate_diff_report" => Keyword.get(opts, :candidate_diff_report),
-      "freshness_report" => Keyword.get(opts, :freshness_report),
-      "invalidated_candidates" => [],
-      "validation_records" => [],
-      "warnings" => [],
-      "assumptions" => %{},
-      "provenance" => %{},
-      "source_window_lineage" =>
-        Enum.map(candidates, fn candidate ->
-          %{
-            "candidate_activity_id" => candidate["id"],
-            "source_window_id" => candidate["source_window_id"],
-            "source_window_type" => get_in(candidate, ["source_window", "type"]),
-            "scenario_id" => candidate["scenario_id"]
-          }
-        end)
-    }
   end
 end
