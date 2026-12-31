@@ -766,6 +766,11 @@ defmodule Orbital.Workspace.CargoTest do
     assert direct.("packages/orbital_estimation/test/fixtures/full_force_pv.csv") ==
              [:cargo, :orbital_bench, :orbital_dynamics, :orbital_estimation]
 
+    assert direct.("examples/maneuver_budget_consumer/src/main.rs") == [
+             :cargo,
+             :orbital_maneuver_design
+           ]
+
     for file <- ["src/main.rs", "src/reference.txt"] do
       assert direct.("examples/maneuver_targeting_consumer/#{file}") == [
                :cargo,
