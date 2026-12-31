@@ -13,3 +13,14 @@ flow b 5 1 10 8 10 2 9
 flow a 5 1 8 8 8.5 8 8.5
 flow y 5 2 8 8 8 0 -1
 flow x 1 0 4 2 4 4 3
+# bundle flow bits, then two triples of link/start/end, each hop adds 0.25 s light
+bundle x 2 ab 1 1.5 bg 1.75 2.25
+bundle x 2 ab 1.5 2 bg 2.25 2.75
+bundle a 8 ac 5 6 cg 6.25 8.25
+bundle b 2 ac 6 6.25 cg 8.25 8.75
+# residual bits over the full assigned horizon, forward and reverse
+residual ab 8 6
+residual ac 22 0
+residual ag 1 0
+residual bg 36 0
+residual cg 30 0

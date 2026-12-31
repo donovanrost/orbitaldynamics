@@ -43,6 +43,35 @@ defmodule Orbital.Contacts.NetworkReplayTest do
                []
              ]
 
+      bundles =
+        for result <- results, bundle <- result.bundles do
+          {result.id, bundle.bits,
+           Enum.map(
+             bundle.hops,
+             &{&1.contact_id, &1.from, &1.to, &1.start_s, &1.end_s, &1.arrival_s}
+           )}
+        end
+
+      expected =
+        for ["bundle", id, bits, i, s, e, j, t, u] <- requests do
+          hops =
+            for {link, a, b} <- [{i, s, e}, {j, t, u}] do
+              {link, String.first(link), String.last(link), NetworkCase.number(a),
+               NetworkCase.number(b), NetworkCase.number(b) + 0.25}
+            end
+
+          {id, String.to_integer(bits), hops}
+        end
+
+      assert bundles === expected
+
+      for ["residual", id, x, y] <- requests,
+          {dir, bits, source} <- [{:ab, x, String.first(id)}, {:ba, y, String.last(id)}] do
+        volume = Enum.sum(for {s, e, r, _} <- N.segments(p, id, dir), do: (e - s) * r)
+        used = Enum.sum(for {_, b, hops} <- bundles, {^id, ^source, _, _, _, _} <- hops, do: b)
+        assert volume - used == String.to_integer(bits)
+      end
+
       assert N.chain(p, ~w(a b g), "bg", 1, 4).status == :delivered
       assert N.chain(p, ~w(a d g), "bg", 1, 4).status == :unassigned
       assert N.chain(p, ~w(a b g), "bg", 1, 20).status == :insufficient_capacity
@@ -106,5 +135,42 @@ defmodule Orbital.Contacts.NetworkReplayTest do
       :crypto.hash(:sha256, :erlang.term_to_binary(corpus, [:deterministic])) |> Base.encode16()
 
     assert digest == "7AAF7BE6AD2361C8542336A1C471F641FEEA5EA38975EE402F4688E486CC728B"
+  end
+
+  test "baseline staged requests, RF policy, priority and chain evidence" do
+    corpus =
+      for delay <- [0, 0.25, 1], cost <- [0, 0.5, 2] do
+        {p, flows} =
+          NetworkCase.build(
+            NetworkCase.input(),
+            true,
+            [rf_acquisition_s: delay, bonus_ratio: cost / 4, switch_penalty_bps: cost],
+            true
+          )
+
+        requests = Process.delete(:spans)
+
+        routes =
+          for metric <- [:latency, :widest] do
+            opts = [metric: metric, processing_s: 0.25]
+            snapshots = N.snapshots(p, 0..10, ["d", "g"], opts)
+
+            for t <- 0..10,
+                source <- ~w(a b c d g),
+                do: {N.at(snapshots, t, source), N.path(p, t, source, ["d", "g"], opts)}
+          end
+
+        chains =
+          for {relay, t, bits} <- [{"b", 1, 4}, {"d", 1, 4}, {"b", 1, 20}, {"b", 9, 4}],
+              do: N.chain(p, ["a", relay, "g"], "bg", t, bits, 0.25)
+
+        {requests, Enum.to_list(N.timeline(p)), routes, chains,
+         N.deliver(p, flows, processing_s: 0.25)}
+      end
+
+    digest =
+      :crypto.hash(:sha256, :erlang.term_to_binary(corpus, [:deterministic])) |> Base.encode16()
+
+    assert digest == "64303B224A75796E7249AFF0293D399DB2DA8D8B74E6E8D9EAB4E52FDC692411"
   end
 end

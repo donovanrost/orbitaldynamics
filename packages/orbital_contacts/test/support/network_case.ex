@@ -6,10 +6,10 @@ defmodule Orbital.Contacts.NetworkCase do
     File.stream!(Path.expand("../fixtures/network.txt", __DIR__))
     |> Stream.reject(&String.starts_with?(&1, "#"))
     |> Enum.map(&String.split/1)
-    |> Enum.split_with(&(hd(&1) != "flow"))
+    |> Enum.split_while(&(hd(&1) != "flow"))
   end
 
-  def build({rows, requests}, lazy \\ true) do
+  def build({rows, requests}, lazy \\ true, policy \\ [], track \\ false) do
     links =
       for [id, kind, s, e, rate, light, back, delay, _] <- rows do
         <<a::binary-size(1), b::binary-size(1)>> = id
@@ -23,7 +23,10 @@ defmodule Orbital.Contacts.NetworkCase do
           {_, _, _, _, x, y} = link
 
           {id, a, b, :optical, {<<s::float-native, e::float-native>>, r, v},
-           fn [{^s, ^e}] -> {x, y} end}
+           fn [{^s, ^e}] = spans ->
+             if track, do: Process.put(:spans, [{id, spans} | Process.get(:spans, [])])
+             {x, y}
+           end}
         else
           link
         end
@@ -38,7 +41,11 @@ defmodule Orbital.Contacts.NetworkCase do
     terminals = Map.new(~w(a b c d g), &{&1, %{optical: 1, rf: 3}})
 
     plan =
-      N.assign(Enum.reverse(links), terminals, fixed: fixed, weights: weights, acquisition_s: 1)
+      N.assign(
+        Enum.reverse(links),
+        terminals,
+        policy ++ [fixed: fixed, weights: weights, acquisition_s: 1]
+      )
 
     flows =
       for ["flow", id, t, p, n, k, d, _, _] <- requests do
