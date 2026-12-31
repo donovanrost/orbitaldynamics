@@ -6,6 +6,7 @@
 //! updates. Physical limits advance the built-in models. Rejected inputs
 //! leave the completed prefix available through [Replay::progress].
 mod models;
+pub use models::{supported_circuit, supported_energy};
 
 /// Generation forcing and held loads on [start_s, end_s).
 #[derive(Clone, Copy, Debug)]

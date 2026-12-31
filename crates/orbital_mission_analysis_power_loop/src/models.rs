@@ -101,3 +101,42 @@ impl Storage for circuit::Pack {
         evidence.record(self, index, previous, step, span.duration_s());
     }
 }
+
+/// Compact prefixes hand the first unmet demand or new reserve crossing
+/// back to the caller. During an already recorded excursion only the
+/// reserve guard relaxes, and only until the store recovers.
+#[inline]
+pub fn supported_energy(
+    mut store: energy::Store,
+    state: energy::State,
+    net_w: f64,
+    duration_s: f64,
+    continuing_reserve: bool,
+) -> Option<energy::Step> {
+    if continuing_reserve && state.energy_wh < store.reserve_wh {
+        store.reserve_wh = 0.;
+    }
+    let x = store.advance(state, net_w, duration_s).ok()?;
+    if x.reserve_margin_wh < 0.
+        || x.supply_margin_wh < 0.
+        || x.discharge_margin_w.is_some_and(|v| v < 0.)
+    {
+        return None;
+    }
+    Some(x)
+}
+
+/// Defer an unavailable pack or missing temperature until the first
+/// electrical proposal, after generation has succeeded.
+#[inline]
+pub fn supported_circuit(
+    pack: Option<&circuit::Pack>,
+    state: circuit::State,
+    temperature_k: Option<f64>,
+    net_w: f64,
+    duration_s: f64,
+) -> Option<circuit::Step> {
+    pack?
+        .advance_supported(state, temperature_k?, net_w, duration_s)
+        .ok()
+}

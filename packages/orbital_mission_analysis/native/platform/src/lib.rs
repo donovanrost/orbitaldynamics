@@ -190,22 +190,17 @@ impl Summary {
 }
 impl Model {
     fn supported(&self, state: balance::State, net: f64, dt: f64) -> Option<balance::Step> {
-        let store = balance::Store {
+        orbital_mission_analysis_power_loop::supported_energy(self.store(), state, net, dt, false)
+    }
+    fn store(&self) -> balance::Store {
+        balance::Store {
             capacity_wh: self.capacity,
             reserve_wh: self.reserve,
             charge_efficiency: self.charge,
             discharge_efficiency: self.discharge,
             max_charge_bus_w: self.charge_limit,
             max_discharge_bus_w: self.discharge_limit,
-        };
-        let x = store.advance(state, net, dt).ok()?;
-        if x.reserve_margin_wh < 0.
-            || x.supply_margin_wh < 0.
-            || x.discharge_margin_w.is_some_and(|v| v < 0.)
-        {
-            return None;
         }
-        Some(x)
     }
 }
 impl Report for Summary {

@@ -128,10 +128,13 @@ impl Cell {
         net: f64,
         dt: f64,
     ) -> Option<circuit::Step> {
-        self.pack
-            .as_ref()?
-            .advance_supported(state, node.or(self.temperature)?, net, dt)
-            .ok()
+        orbital_mission_analysis_power_loop::supported_circuit(
+            self.pack.as_ref(),
+            state,
+            node.or(self.temperature),
+            net,
+            dt,
+        )
     }
 }
 impl Report for Batch {
