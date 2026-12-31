@@ -69,8 +69,8 @@ Astro retains the independent ground RK4 and synthetic frame evaluation.
 Events supplies the ground Hermite sampler. Attitude retains endpoint preparation,
 momentum and policy. Link still evaluates RF and geometry callbacks in Elixir.
 Resources assembles activity effects and Campaign validates evidence and
-combines checks with caller policy. Contacts owns future contested bookings,
-outside this single station time cap. OTP retains placement, retry and evidence.
+combines checks with caller policy. The [contested calendar](../rust.md#contested-calendar-replay) separately
+checks station packing, actual network bookings, projections and FIFO replay. OTP retains placement, retry and evidence.
 The [observation replay](../../packages/orbital_bench/dev/observation.md)
 separately exercises navigation and shadow decisions. Neither grants operational authority.
 

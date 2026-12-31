@@ -38,7 +38,11 @@ existing native kernels and the parts that stay in Elixir.
    now checks the first electrical, temperature and playback limits on one grid.
    [Ground batches](../rust.md#combined-resource-replay) cover declared generation
    and cell feedback. Geometry-dependent feedback still needs ordered sampling.
-   Wider scheduling and physical multi-host measurements remain separate.
+   The [contested calendar](../rust.md#contested-calendar-replay) follows a
+   shortened grant through repair and one booked debit on two loopback
+   workers. Keep broader scheduling variants and physical multi-host
+   measurements separate. Carry the dated clock, explicit evidence
+   binding and failed-input replay into estimation and maneuver checks.
 
 Independent domain reviews, fixtures and implementations can run concurrently
 with separate worktrees and clear file ownership. Coordinate shared manifests,

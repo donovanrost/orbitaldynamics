@@ -1056,6 +1056,49 @@ To roll back, revert the switch, restore the original Elixir preparation
 and retain the shared member and adapter while replacement ranking uses them. Rebuild on
 matching workers and replay the repair and strategy fixtures.
 
+### Contested calendar replay
+
+The [independent Cargo application](../examples/contested_schedule_consumer/README.md)
+and [Dynamics replay](../packages/orbital_dynamics/test/contested_test.exs)
+share a dated pass, a pre-service charge snapshot and a provider calendar.
+The earlier five planning cases, coupled resource simulation and both
+dated arcs keep their own clocks and numerical references. The new case
+composes existing callers without adding a production workflow.
+
+| Production boundary | Rust computation | Ground work and independent checks |
+| --- | --- | --- |
+| Optimization LocalSearch, certificates, Campaign policy search and Studies grids | Ported axis moves and grid ordinals, then ordinary score reduction and ranking | OTP binds axes, calls scoring and feasibility functions and publishes certificates. Scalar generators also serve exceptional inputs. The calendar checks generation gaps and excluded scores independently. |
+| Mission Analysis shared demand and capture routes | Ported joint and bounded selection, cost reservation and capped debits | OTP admits work, orders waves, checks actual visits and computes interval summaries. Exhaustive subsets check joint quality. Larger asset-ordered routes have no fleet optimum guarantee. |
+| Contacts Network and RelayDataPath | Extracted existing native assignment, snapshots, delivery and chain evaluation | The binding owns packed buffers, locks and handles. OTP resolves optical windows and ceilings, RF light time, flow order, statistics and chain checks. Direct callers use assign and deliver. RelayDataPath calls chain. The calendar replays each booked interval. |
+| Replanning StrategyBranchEvaluation | Ported Campaign activity, completion and objective arithmetic | OTP classifies risks, prepares resource margins, checks approvals and publishes branches. Check raw terms separately from hard volume eligibility. |
+| RepairOrchestration | Ported completed repair objectives | OTP derives pressure counts and timeline decisions after projection. Check score components against accepted work only. |
+| RepairReplacementTransitions | Ported observation and downlink offer scores and ordering | OTP filters in raw term order, removes duplicates, builds reports and accepts changes chronologically. Pairwise comparisons check semantic precedence and ID ties. |
+
+Scheduling uses checked i128 with the selected VM conversion profile.
+Search widens integral moves from i64 to i128. Ranking can accumulate
+i128 totals. Strategy and repair retain checked i64 and their respective
+exceptional ground paths. The adapters decode numbers, choose bounded
+calls and encode results. Equal comparisons on this small calendar do
+not make the integer conversion profiles interchangeable.
+
+Keep verified route and fleet search, relay selection, interval and site
+sets, mission inventory and contact ledgers with Mission Analysis. They
+have separate admission, replay and resource contracts. Contacts owns
+mixed identifier handling and repeated link reports. Resources owns
+repeated projection reports. Replanning owns raw overlap, candidate
+eligibility and feedback policy. Campaign and Campaign Evidence retain
+wider refresh, latency and evidence work. Optimization retains stochastic
+generation, Pareto and exceptional inputs. None of these paths acquires
+a fleet optimality or durable commitment guarantee from this replay.
+
+Run `tools/test --jobs 1 --only-changed orbital_dynamics -- test/contested_test.exs --include integration`.
+The coordinator checks builds, reorders results and explicitly retries
+one lost input. Callbacks can repeat. Only plain evidence crosses the
+boundary. Loopback timings include conversion and exclude peer startup.
+The supported calls do not expose Rustler encode and decode separately.
+Removing the application, registrations and tests requires no data
+migration or worker change.
+
 ### Replacement ranking
 
 [Selection](../packages/orbital_replanning/lib/orbital/replanning/repair_replacement_selection.ex)

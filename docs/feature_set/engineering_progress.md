@@ -99,6 +99,11 @@ resource runner remain separate callers.
 
 ## Contact allocation and scheduling
 
+The [combined calendar](../rust.md#contested-calendar-replay) checks
+three competing spacecraft, grant shortening, protected work, repair
+and explicit replay after loss. This integrates five Elixir ports and
+one native extraction. The booking ledger lasts one delivery call.
+
 | Component | Cargo library | Ground reuse | Remaining calculation or retained responsibility |
 | --- | --- | --- | --- |
 | [Capacity packing](../../packages/orbital_contacts/lib/orbital/contacts/contact_planning/contact_allocation/capacity_packing.ex) | [contacts_capacity](../../crates/orbital_contacts_capacity/src/lib.rs) | Reduced station packing | Retain policy, approvals and report assembly in OTP |
