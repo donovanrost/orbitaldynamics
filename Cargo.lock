@@ -188,6 +188,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_maneuver_design_targeting"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_mission_analysis_articulated"
 version = "0.1.0"
 dependencies = [
