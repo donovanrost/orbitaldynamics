@@ -136,14 +136,14 @@ impl Generation<()> for Generator<'_> {
         let mut total = 0.;
         let dt = span.duration_s();
         for (i, (prev, panel)) in self.panels.iter().zip(&mut self.pending).enumerate() {
-            let (drive, step) = prev.drive.advance(rotation, g.ray, dt);
-            *panel = Panel { drive, ..*prev };
-            if !drive.axes().is_empty() {
+            *panel = *prev;
+            let step = panel.drive.advance_in_place(rotation, g.ray, dt);
+            if !panel.drive.axes().is_empty() {
                 panel.tracking.record(step, flux * fraction, dt)
             }
             if self
                 .audit
-                .is_some_and(|rows| !rows[i].verify(&drive, step.cosine))
+                .is_some_and(|rows| !rows[i].verify(&panel.drive, step.cosine))
             {
                 return Err(Stop::Enclosure { panel: i });
             }

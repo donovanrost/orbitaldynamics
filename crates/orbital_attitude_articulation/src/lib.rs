@@ -319,6 +319,7 @@ impl Drive {
             joints,
         })
     }
+    #[inline]
     pub fn axes(&self) -> &[Axis] {
         &self.joints[..self.count]
     }
@@ -343,20 +344,24 @@ impl Drive {
     /// ray frame. Commit the returned drive only if the interval is accepted.
     #[inline]
     pub fn advance(mut self, rotation: Option<[V; 3]>, sun: V, dt: f64) -> (Self, Step) {
+        let step = self.advance_in_place(rotation, sun, dt);
+        (self, step)
+    }
+    /// Advance caller-owned scratch directly when replay already keeps
+    /// separate committed and pending drives.
+    #[inline]
+    pub fn advance_in_place(&mut self, rotation: Option<[V; 3]>, sun: V, dt: f64) -> Step {
         let track = self.tracks();
         let transform = |n| rotation.map_or(n, |rows| rows.map(|row| dot(row, n)));
         let mut normal = transform(self.normal);
         if self.count == 0 {
             let cosine = dot(normal, sun).clamp(0., 1.);
-            return (
-                self,
-                Step {
-                    cosine,
-                    ideal_cosine: cosine,
-                    target_cosine: cosine,
-                    ..Step::default()
-                },
-            );
+            return Step {
+                cosine,
+                ideal_cosine: cosine,
+                target_cosine: cosine,
+                ..Step::default()
+            };
         }
         let mut js = self.joints;
         for j in &mut js[..self.count] {
@@ -398,19 +403,16 @@ impl Drive {
         let lag = target - c > 1e-6;
         limited &= ideal - target.max(0.) > 1e-6;
 
-        (
-            self,
-            Step {
-                cosine: c,
-                ideal_cosine: ideal,
-                target_cosine: target,
-                travel: limited && track,
-                lag,
-                singular: singular && track,
-                commanded,
-                ..t
-            },
-        )
+        Step {
+            cosine: c,
+            ideal_cosine: ideal,
+            target_cosine: target,
+            travel: limited && track,
+            lag,
+            singular: singular && track,
+            commanded,
+            ..t
+        }
     }
 }
 
