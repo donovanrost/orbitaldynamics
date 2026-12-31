@@ -71,9 +71,11 @@ pub struct Site {
     up: V,
     mask: f64,
 }
+#[inline]
 fn dot(a: V, b: V) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
+#[inline]
 fn sub(a: V, b: V) -> V {
     std::array::from_fn(|i| a[i] - b[i])
 }
