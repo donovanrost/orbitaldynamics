@@ -100,6 +100,9 @@ and keep the packed reader until existing histories expire.
   candidate permits rollback before a coupled commit. The [orbit generator](../rust.md#orbit-generation)
   samples structural scenes and commits durations on acceptance. The adapter
   maps prefix stops and whole-run refusals and preserves wire tie tags.
+  [Direct bus replay](../rust.md#direct-bus-replay) keeps the midpoint
+  current curve through regime transitions. Host Rust solves the shared
+  voltage and OTP controls latch resets and scalar continuation.
   The scalar path remains available for unproved coverage or coupled state.
 
 - [Fixed-site searches](../../crates/orbital_events_access/src/lib.rs) share

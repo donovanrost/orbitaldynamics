@@ -25,7 +25,9 @@ The optional platform uses the [host power loop](../../docs/rust.md#power-loop)
 for fixed arrays with rated or regulated output and either store. It stops
 before unsupported intervals for scalar evidence and accounts for structural
 shade only on accepted steps. The [screened replay](../../docs/rust.md#screened-replay) couples rated generation
-to surface heat, sampled heaters and storage. Direct bus solving remains local.
+to surface heat, sampled heaters and storage. The [direct bus solver](../../docs/rust.md#direct-bus-replay)
+couples array current and pack voltage in host Rust. NativeBattery retains
+segment latch resets and routes the first refused interval to scalar replay.
 
 ## Native replay
 

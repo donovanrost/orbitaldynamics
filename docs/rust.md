@@ -307,7 +307,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | mission_analysis | [orbital_mission_analysis_hold](../crates/orbital_mission_analysis_hold/src/lib.rs) | Host | 1.91 | default | mesh, trajectory |
 | reflector | [orbital_reflector_illumination](../crates/orbital_reflector_illumination/src/lib.rs) | Host | 1.91 | default | trajectory |
 | mission_analysis | [orbital_mission_analysis_electrothermal](../crates/orbital_mission_analysis_electrothermal/src/lib.rs) | Host | 1.91 | default | power_loop, thermal, mesh, solar, power_balance, battery_circuit, attitude/phase, astro/trajectory |
-| mission_analysis | [orbital_mission_analysis_power_loop](../crates/orbital_mission_analysis_power_loop/src/lib.rs) | Host | 1.91 | default | mission_analysis_solar, power_balance, battery_circuit |
+| mission_analysis | [orbital_mission_analysis_power_loop](../crates/orbital_mission_analysis_power_loop/src/lib.rs) | Host | 1.91 | default | mission_analysis_solar, power_balance, battery_circuit, mesh |
 | mission_analysis | [orbital_mission_analysis_battery_circuit](../crates/orbital_mission_analysis_battery_circuit/src/lib.rs) | Host | 1.91 | default | — |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
 | attitude | control_target | Harness | — | target | control, foundation/rotation (build and runtime) |
@@ -531,7 +531,7 @@ on a third-party crate needs separate approval for workspace admission.
 | coverage / coverage | Survey planner reusing dense access scans | Retain until a second caller validates gap statistics and memory costs. |
 | reflector / illumination | [Reflector search and sizing](#reflector-and-stationary-holds) | Keep indexed table decoding, framing and evidence encoding local. |
 | mission_analysis / resource | Battery, held heat and thermostat batches | Keep term decoding and dirty scheduling local. |
-| mission_analysis / platform | [Mesh and stationary holds](#reflector-and-stationary-holds) | See [orbit generation](#orbit-generation). See [screened replay](#screened-replay). Joint motion and direct bus replay remain local. |
+| mission_analysis / platform | [Mesh and stationary holds](#reflector-and-stationary-holds) | See [orbit generation](#orbit-generation). See [screened replay](#screened-replay). See [direct bus replay](#direct-bus-replay). Joint motion remains local. |
 | link / optical | Link planner sharing channel scans | Defer pending libm review and independent channel cases. |
 | radiation / radiation | Exposure study reusing weighted integration | Retain until a caller validates endpoint weights and packed-array costs. |
 | bench / observation and variational_rhs, link / wave_optics, attitude / control_target | Research replay, derivatives, FFT trials and target links | Keep private. Preserve rustfft, experiment optimization and linker constraints separately. Revisit only a demonstrated reusable subroutine. |
@@ -1481,7 +1481,7 @@ The open-circuit condition gives I₀ = (IL − Voc/Rsh) / (exp(Voc/a) − 1).
 values at operating temperature and folded series terms. Its regulated
 path passes `OperatingChannel` values to `Prepared::from_operating`. Its
 direct bus passes flattened `OperatingString` values to `Direct::from_operating`
-and solves against `Direct::field` and `Field::current`. Both constructors
+and uses the [joint voltage solve](#direct-bus-replay). Both constructors
 trust their inputs. Neither translates them again. Shadow processing reuses
 the junction while `Strings::regroup` recomputes resistance from the original
 harness and cell values after the adapter collapses uniformly lit copies.
@@ -1499,7 +1499,7 @@ scalar or optional platform paths. OTP still selects ratings and providers,
 finds events and owns persistence, retry and reports.
 
 **Separate extraction.** The optional platform retains ABI 11, handle decoding,
-drives and direct bus control. The [power loop](#power-loop)
+drives and direct bus report encoding. The [power loop](#power-loop)
 orders fixed-array regulated steps. It reuses the same flux,
 panel conversion, string field and channel kernels. Rebuild it before use.
 The ground and host tests require exact discrete results and same-build
@@ -1599,10 +1599,10 @@ feedback, surface illumination, electrical string callbacks and drive
 history. These need ordered geometry and admission. Analytic ties, short
 tails, unresolved inputs, planning work caps and the first rejected row
 keep their scalar paths. Independent heater batches can still feed a scalar
-battery. Direct bus needs a joint voltage solve with the array curve.
+battery. The [direct bus](#direct-bus-replay) solves jointly with the array curve.
 Ageing factors, bounds and screening policy remain with the ground models.
 The optional platform delegates [screened replay](#screened-replay)
-separately. Its joint motion and direct bus solver remain local.
+separately. Its joint motion remains local.
 For rollback, disable paired preparation, keeping the separate thermal
 batch for independent inputs and scalar paired steps for cell heat.
 Rebuild matched bindings on every worker. No artifact migration is needed.
@@ -1807,13 +1807,43 @@ explicit retry on two local BEAM peers, from the repository root.
 ```sh
 packages/orbital_mission_analysis/native/platform/build
 export ORBITAL_TEST_PLATFORM_NIF="$PWD/packages/orbital_mission_analysis/native/platform/target/release/liborbital_platform"
-tools/test --jobs 1 --only-changed orbital_mission_reference -- --include integration test/orbital/mission_reference/native_battery_test.exs
+tools/test --jobs 1 --only-changed orbital_mission_reference -- --include integration test/orbital/mission_reference/native_battery_test.exs test/orbital/mission_reference/native_battery_bus_test.exs
 ```
 
 To roll back just the platform switch, restore its prior traversal,
 adapter dependency, lock and selection entries together. Rebuild and
 restart all workers on a matching revision. No wire or artifact migration
 is required.
+
+#### Direct bus replay
+
+The [standalone example](../examples/platform_illumination_consumer/src/bus.rs)
+couples a solar string and a Thevenin pack at one voltage. Construct
+[`power_loop::direct::Bus`](../crates/orbital_mission_analysis_power_loop/src/direct.rs)
+with a validated pack, temperature in K, total demand in W and sheddable
+group powers in disconnection order. Use `point` or `advance` with a field
+from `electrical::Direct::field`. Positive cell current discharges. The
+solver follows the first rising power balance crossing in increasing
+current order. It tries the next group only when the remaining demand
+is infeasible. At shortfall, `point` reports the best attainable power
+and `advance` refuses the interval.
+
+For [trajectory replay](../crates/orbital_mission_analysis_power_loop/src/direct/replay.rs),
+pass a mesh, an [orbit sampler](../crates/orbital_mission_analysis_solar/src/orbit/direct.rs)
+and starting progress to `Bus::replay`. Each midpoint field stays fixed
+through the cell's regime changes. Voltage extrema sample piece boundaries.
+Restart on the original ticks with the returned progress and shadow seconds.
+Reset the latch at a new load segment and preserve cumulative shed Wh.
+A missing midpoint, field construction failure or battery refusal leaves
+the accepted prefix. Geometry, rotation and wiring errors discard the
+entire batch even without shade. Keep observer output private until success.
+
+This extracts the existing optional ABI 11 solver. NativeBattery owns
+admission, segment resets, charging, scalar recovery and reporting.
+Compare same-build deterministic reports byte for byte. Across profiles
+require exact decisions and use 1e-12 absolute plus 1e-12 relative tolerance
+for continuous values. To roll back, restore the prior adapter solver and
+electrical decoding helpers, rebuild and restart all workers together.
 
 #### Power loop measurements
 
@@ -1900,8 +1930,8 @@ The battery binding prepares numeric rows across segment boundaries within
 the local budget. Thermal uses `Model.precompute/5` for callback functions
 within one segment under its own eligibility checks. Scalar callbacks remain available
 for mixed or unresolved inputs. The optional platform adapter retains ABI 11,
-including its supported-prefix stop on an infeasible predictor. Direct bus
-regimes still depend on array curves and use the shared RC and taper methods.
+including its supported-prefix stop on an infeasible predictor. [Direct bus replay](#direct-bus-replay)
+uses the shared RC and taper methods.
 
 Run `tools/test --jobs 1 --only-changed orbital_mission_analysis -- --include integration test/battery_workers_test.exs test/orbital/mission_analysis/resource/battery_batch_test.exs`.
 These checks compare exact same-build terms, hand balances and two loopback VMs

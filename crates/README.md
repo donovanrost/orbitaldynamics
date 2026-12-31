@@ -14,7 +14,8 @@ and resonant mean elements and checks TEME states against published values.
 
 The [UTC orbit example](../examples/platform_illumination_consumer/README.md)
 checks reflector visibility, wheel momentum, Earth-limb clearance and
-a moving solar panel through structural shade and eclipse.
+a moving solar panel through structural shade and eclipse. It also checks
+[direct bus charging, load shedding and restart](../examples/platform_illumination_consumer/src/bus.rs).
 
 The [power loop example](../examples/power_loop_consumer/README.md)
 substitutes a metered supply and a capacitor for solar and battery models.
