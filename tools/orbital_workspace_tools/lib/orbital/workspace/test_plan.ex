@@ -77,6 +77,7 @@ defmodule Orbital.Workspace.TestPlan do
   @surface_forces "crates/orbital_astro_surface_forces"
   @gravity "crates/orbital_astro_gravity"
   @numerical "crates/orbital_astro_numerical"
+  @forces "crates/orbital_astro_forces"
   @ephemeris_wire "packages/orbital_astro/native/ephemeris_wire"
   @ephemeris "crates/orbital_astro_ephemeris"
   @j2 "crates/orbital_j2"
@@ -133,6 +134,10 @@ defmodule Orbital.Workspace.TestPlan do
     {@numerical, @j2, nil},
     {@numerical, @trajectory, nil},
     {@ephemeris, @trajectory, nil},
+    {@forces, @ephemeris, nil},
+    {@forces, @numerical, nil},
+    {@forces, @surface_forces, nil},
+    {@forces, @trajectory, nil},
     {@ephemeris_wire, @ephemeris, nil},
     {"packages/orbital_astro/native/ephemeris", @ephemeris_wire, nil},
     {"packages/orbital_astro/native/ephemeris", @ephemeris, nil},

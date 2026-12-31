@@ -1,0 +1,12 @@
+[package]
+name = "orbital_astro_forces"
+version = "0.1.0"
+rust-version = "1.91"
+edition = "2021"
+publish = false
+
+[dependencies]
+orbital_astro_ephemeris = { path = "../orbital_astro_ephemeris" }
+orbital_astro_numerical = { path = "../orbital_astro_numerical" }
+orbital_astro_surface_forces = { path = "../orbital_astro_surface_forces" }
+orbital_trajectory = { path = "../orbital_trajectory" }

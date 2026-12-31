@@ -863,6 +863,7 @@ defmodule Orbital.Workspace.CargoTest do
 
     for name <- [
           "orbital_astro_ephemeris",
+          "orbital_astro_forces",
           "orbital_astro_gravity",
           "orbital_astro_surface_forces" | @astro_names
         ] do

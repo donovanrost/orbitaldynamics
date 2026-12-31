@@ -1,5 +1,6 @@
-//! Replay supplied DOP853 stages without a propagator, clock or file provider.
+//! Replay supplied DOP853 stages and integrate two prepared environmental arcs.
 mod dynamics;
+mod environment;
 mod fixture;
 use dynamics::ArcForces;
 use orbital_astro_ephemeris::{
@@ -116,6 +117,8 @@ fn replay(input: &str) {
 }
 
 fn main() {
+    environment::run(include_str!("0.txt"), &[]);
+    environment::run(include_str!("820497600.txt"), &[]);
     replay(include_str!("0.txt"));
     replay(include_str!("820497600.txt"));
 }
