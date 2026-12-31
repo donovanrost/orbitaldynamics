@@ -139,6 +139,14 @@ mod tests {
         {
             assert!((x - y).abs() < 1e-12);
         }
+        // 90 degrees around (1, 2, 2), composed on the inertial side.
+        // One normalization gives -0.345679012345679 on the reference build.
+        let moving = Phase {
+            rate_deg_s: [30., 60., 60.],
+            wxyz: [1., 2., 3., 2.],
+            ..PHASE
+        };
+        assert_eq!(moving.rotation_at(1.).unwrap()[0][0], -0.3456790123456792);
         let still = Phase {
             rate_deg_s: [0.; 3],
             wxyz: [1., 2., 3., 4.],

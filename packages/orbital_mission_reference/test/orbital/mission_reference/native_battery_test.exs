@@ -103,6 +103,13 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
         Kernel.replay(ctx.source, range, edges, model, pose, loads, initial)
       end
 
+      fixed = {{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}}
+      tick = <<a::float-native>>
+
+      for {grid, cells} <- [{tick, <<0>>}, {<<0>>, <<>>}, {:binary.copy(tick, 8193), <<>>}] do
+        assert is_nil(Kernel.shadow_grid(ctx.source, grid, ctx.model.radii, fixed, [], cells))
+      end
+
       pose = {panels, nil}
       idle = {0.0, 0.0}
       assert is_nil(run.(span, <<>>, {[], nil}, ctx.model, idle))

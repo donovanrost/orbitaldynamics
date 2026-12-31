@@ -136,6 +136,38 @@ pub fn check(source: &Source) {
         temperature_k: None,
         node: Some(0),
     };
+    // The compact ground wire omits unserved Wh. The standalone state
+    // retains it, with no effect on the two accepted electrical steps.
+    let carried = Storage::Circuit {
+        pack: Some(&pack),
+        state: circuit::State {
+            unserved_wh: 7.,
+            ..start
+        },
+        temperature_k: None,
+        node: Some(0),
+    };
+    let physical = run(source, 20., 0, network(), initial(), carried);
+    let reset = run(source, 20., 0, network(), initial(), cell);
+    assert_eq!(physical.count, 2);
+    assert_eq!(physical.temperatures, reset.temperatures);
+    let Some(Storage::Circuit { state: actual, .. }) = physical.storage else {
+        panic!()
+    };
+    let Some(Storage::Circuit {
+        state: expected, ..
+    }) = reset.storage
+    else {
+        panic!()
+    };
+    assert_eq!(
+        actual,
+        circuit::State {
+            unserved_wh: 7.,
+            ..expected
+        }
+    );
+
     let mut hot = network();
     hot.bounds[0][1].1 = 280.01;
     let mut stiff = network();

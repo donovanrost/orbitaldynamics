@@ -174,6 +174,7 @@ fn thermal(
         inputs,
         state,
         (summary, circuit),
+        // Storage above is constructed only with its matching accumulator.
         |(summary, circuit), step, end| match step {
             Accepted::Energy(x) => summary.as_mut().unwrap().accepted(x, end),
             Accepted::Circuit(x) => circuit.as_mut().unwrap().accepted(x, end),

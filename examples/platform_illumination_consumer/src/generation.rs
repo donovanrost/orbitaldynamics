@@ -90,7 +90,7 @@ fn electrical() -> Prepared {
     )
 }
 
-pub fn moving<'a>(source: &'a Source<'a>) -> Regulated<'a> {
+fn installation() -> Scene {
     let axes = ((0., 1., 0.), (0., 0., 1.), (1., 0., 0.));
     let plate = vec![
         (-0.5, 0., 0.1),
@@ -100,15 +100,18 @@ pub fn moving<'a>(source: &'a Source<'a>) -> Regulated<'a> {
     ];
     let rect = (0., 0., 1., 1.);
     let strings = vec![vec![vec![(rect, 1, 1, 1.)]]];
-    let scene = Scene {
+    Scene {
         fixed: None,
         panels: vec![(axes, vec![plate], strings, rect)],
         wiring: vec![(0, 1, 0.)],
         resistance: 0.,
         minimum: false,
         seconds: vec![0.],
-    };
-    Regulated::new(panels(source), electrical(), Some(scene))
+    }
+}
+
+pub fn moving<'a>(source: &'a Source<'a>) -> Regulated<'a> {
+    Regulated::new(panels(source), electrical(), Some(installation()))
 }
 
 pub fn check(source: &Source, mesh: &Mesh) {
@@ -145,6 +148,15 @@ pub fn check(source: &Source, mesh: &Mesh) {
         }),
     );
     assert_eq!(invalid.evaluate(30.), Err(Refusal::Abort));
+    // Only the first group overlaps the projected plate. A malformed
+    // second group must never wrap its subdivision count during regrouping.
+    let mut broken = installation();
+    let (_, _, strings, _) = &mut broken.panels[0];
+    strings[0][0].push(((0.8, 0., 1., 1.), usize::MAX, 2, 1.));
+    let mut bad_layout = Regulated::new(panels(source), electrical(), Some(broken));
+    assert_eq!(bad_layout.evaluate(30.), Err(Refusal::Abort));
+    assert_eq!(bad_layout.shadow(), (&[0.][..], 0));
+
     let mut array = moving(source);
     let initial = State {
         energy_wh: 20.,

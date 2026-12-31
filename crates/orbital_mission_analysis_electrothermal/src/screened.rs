@@ -78,6 +78,8 @@ pub enum Halt {
 }
 #[derive(Debug)]
 pub struct Report<'a> {
+    /// Physical state after the last accepted row, including accumulated
+    /// unserved energy even when a ground summary omits that counter.
     pub storage: Option<Storage<'a>>,
     pub continuing_reserve: bool,
     pub temperatures: Vec<f64>,
