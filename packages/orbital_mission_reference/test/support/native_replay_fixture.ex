@@ -49,14 +49,7 @@ defmodule Orbital.MissionReference.NativeReplayFixture do
   def power({module, generation}, native) do
     {mission, study} = module.inputs!(1, 12)
 
-    study =
-      if generation do
-        update_in(study, ["resources", "assets", "demo-1"], fn [battery | rest] ->
-          [put_in(battery, ["configuration", "generation"], generation) | rest]
-        end)
-      else
-        study
-      end
+    study = configure_power(study, generation)
 
     options = module.options(mission)
 
@@ -66,12 +59,78 @@ defmodule Orbital.MissionReference.NativeReplayFixture do
           Reference.run!(mission, study, Keyword.put(options, :path_kernel, :native))
         end)
 
-      assert Map.get(stages, "battery_native_hold", 0) > 0
-      if generation, do: assert(Map.get(stages, "shadow_native_intervals", 0) > 0)
+      if generation == :thermal do
+        assert Map.get(stages, "thermal_native", 0) > 0
+      else
+        assert Map.get(stages, "battery_native_hold", 0) > 0
+        if generation, do: assert(Map.get(stages, "shadow_native_intervals", 0) > 0)
+      end
+
       report
     else
       Reference.run!(mission, study, options)
     end
+  end
+
+  defp configure_power(study, nil), do: study
+
+  defp configure_power(study, :thermal) do
+    alias Orbital.MissionAnalysis.Resource.Model
+    [battery | rest] = study["resources"]["assets"]["demo-1"]
+
+    nodes =
+      for id <- ~w(pack bus) do
+        %{
+          "id" => id,
+          "initial_temperature_k" => 280,
+          "heat_capacity_j_k" => 100,
+          "survival" => [150, 500],
+          "operating" => [200, 450]
+        }
+      end
+
+    network = %{
+      "id" => "thermal",
+      "model" => "thermal_network",
+      "configuration" => %{
+        "battery_resource_id" => battery["id"],
+        "nodes" => nodes,
+        "couplings" => [],
+        "surfaces" => [],
+        "heaters" => [
+          %{
+            "id" => "strip",
+            "node" => "pack",
+            "on_k" => 280,
+            "off_k" => 281,
+            "initially_on" => false,
+            "power_w" => 2
+          }
+        ],
+        "absolute_tolerance_k" => 0.00001,
+        "max_substeps_per_interval" => 256,
+        "phase_heat_w" => Map.new(Model.phases(), &{&1, %{}})
+      }
+    }
+
+    study
+    |> put_in(["resources", "assets", "demo-1"], [battery, network | rest])
+    |> update_in(["path_constraints", "assets", "demo-1", "modes"], fn modes ->
+      Map.new(modes, fn {id, parameters} ->
+        {id,
+         Map.merge(parameters, %{
+           "network_heat_w" => %{},
+           "network_rejection_w_k" => %{},
+           "network_operating" => []
+         })}
+      end)
+    end)
+  end
+
+  defp configure_power(study, generation) do
+    update_in(study, ["resources", "assets", "demo-1"], fn [battery | rest] ->
+      [put_in(battery, ["configuration", "generation"], generation) | rest]
+    end)
   end
 
   defp imager do

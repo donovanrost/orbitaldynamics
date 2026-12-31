@@ -155,6 +155,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
 
       jobs = [
         {TransceiverStudy, nil},
+        {TransceiverStudy, :thermal},
         {ImagingStudy, shaded(electrical_config("det_bus", [[1, 1]]))["generation"]}
       ]
 
@@ -172,7 +173,7 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
         :peer.call(peer, NativeReplayFixture, :power, [job, true], 60_000)
       end
 
-      for placement <- [[first, second], [second, first]] do
+      for placement <- [[first, second, first], [second, first, second]] do
         results =
           Enum.zip_with(placement, jobs, fn peer, job -> Task.async(fn -> run.(peer, job) end) end)
 
@@ -180,8 +181,11 @@ defmodule Orbital.MissionReference.NativeBatteryTest do
       end
 
       :ok = :peer.stop(first)
-      assert catch_exit(run.(first, hd(jobs)))
-      assert run.(second, hd(jobs)) === hd(expected)
+
+      for {job, report} <- Enum.zip(jobs, expected) do
+        assert catch_exit(run.(first, job))
+        assert run.(second, job) === report
+      end
     end
 
     defp platform_peer do
