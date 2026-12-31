@@ -89,7 +89,8 @@ defmodule Orbital.ManeuverDesign.Budget.Demand do
   rescue
     # A malformed plan may fail spec traversal or JSON encoding, even if
     # replay will never reach this entry.
-    _ -> throw({:budget_error, :invalid_plan})
+    _ in [ArgumentError, FunctionClauseError, KeyError, ArithmeticError, Protocol.UndefinedError] ->
+      throw({:budget_error, :invalid_plan})
   end
 
   defp expand(entry, _) do

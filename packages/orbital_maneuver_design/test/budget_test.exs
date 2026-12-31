@@ -197,6 +197,15 @@ defmodule Orbital.ManeuverDesign.BudgetTest do
     assert ManeuverDesign.PlanSpec.issues(put_in(sol.plan, ["engine", "mass_flow_kg_s"], 1)) != []
     assert {:error, {:duplicate_plan_burn, 1}} = Budget.evaluate(s, [entry, entry])
 
+    durations = Enum.map(sol.plan["burns"], & &1["duration_s"])
+    window = (Enum.max(durations) + Enum.sum(durations)) / (2 * 0.8)
+    timed = report(s, [Map.put(entry, "window_s", window)])
+
+    assert Enum.map(timed["rows"], &hd(&1["unit_checks"])["limits"]["duty_cycle"]) == [
+             "pass",
+             "fail"
+           ]
+
     [first, last] = sol.plan["burns"]
     reversed = Map.put(sol.plan, "burns", [last, first])
     sorted = report(s, [Map.put(entry, "plan", reversed)])
@@ -348,6 +357,10 @@ defmodule Orbital.ManeuverDesign.BudgetTest do
     assert report(s, [mass])["usable_remaining_kg"] == 0
     refuse = allocation(%{"propellant_kg" => 10})
     assert report(s, [refuse, nil]) === report(s, [refuse])
+    malformed = allocation(%{"plan" => %{"burns" => [nil]}})
+    assert report(s, [refuse, malformed]) === report(s, [refuse])
+    assert {:error, {:invalid_plan, 0}} = Budget.evaluate(s, [malformed])
+    assert {:error, {:invalid_entry, 0}} = Budget.evaluate(s, [Date.new!(2020, 1, 1)])
     assert {:error, :invalid_entries} = Budget.evaluate(s, nil)
     a = allocation(%{"count" => 2, "each_m_s" => 0.01, "window_s" => 1})
 
@@ -380,6 +393,9 @@ defmodule Orbital.ManeuverDesign.BudgetTest do
     assert report(s, [margin.(a, "count_factor", 2)])["propellant_used_kg"] ==
              report(s, [margin.(a, "delta_v_fraction", 1)])["propellant_used_kg"]
 
+    # Each firing lasts about 0.254 s, below the 0.32 s allowance only separately.
+    separate = Map.put(a, "window_s", 0.4)
+    assert report(s, [separate, separate])["status"] == "pass"
     r = report(s, [a, a, Map.put(a, "mode", "op")])
     assert r["status"] == "pass"
     [first, second, third] = Enum.map(r["rows"], &hd(&1["unit_checks"]))
@@ -387,5 +403,33 @@ defmodule Orbital.ManeuverDesign.BudgetTest do
 
     assert third["cumulative_ns"] ==
              first["impulse_ns"] + second["impulse_ns"] + third["impulse_ns"]
+  end
+
+  test "roundoff permits only the tolerated excess and retains the refused shortfall", %{
+    system: s
+  } do
+    system = %{s | usable_kg: 1.0, loaded_kg: 1.2}
+    <<one::64>> = <<1.0::float>>
+
+    for steps <- [0, 90, 91] do
+      <<requested::float>> = <<one + steps::64>>
+      r = report(system, [allocation(%{"propellant_kg" => requested})])
+
+      if steps == 91 do
+        assert [%{"shortfall_kg" => missing}] = r["failures"]
+        assert missing == requested - 1
+        assert r["usable_remaining_kg"] == 1 and r["propellant_used_kg"] == 0
+      else
+        assert r["status"] == "pass" and r["usable_remaining_kg"] == 0
+      end
+    end
+
+    limit = Integer.pow(2, 53)
+
+    for amount <- [limit, limit + 1] do
+      [row] = report(s, [allocation(%{"propellant_kg" => amount})])["rows"]
+      assert row["allocation"]["propellant_kg"] === amount
+      assert row["required_propellant_kg"] * 1.0 == limit
+    end
   end
 end
