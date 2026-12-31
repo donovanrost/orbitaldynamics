@@ -3,35 +3,34 @@ defmodule Mix.Tasks.Compile.OptimizationRust do
 
   @impl true
   def run(_) do
-    results = Enum.map(["ranking", "search"], &build/1)
-    if {:ok, []} in results, do: {:ok, []}, else: {:noop, []}
+    results = Enum.map(adapters(), &build/1)
+    if :ok in results, do: {:ok, []}, else: {:noop, []}
   end
 
-  defp build(name) do
-    target = cargo_target(name)
+  defp build({name, crate, target}) do
     library = Path.join(Mix.Project.app_path(), "priv/#{name}.so")
     helper = Path.expand("../../tools/build_rust_nif", __DIR__)
-    args = ["native/#{name}/Cargo.toml", target, "orbital_optimization_#{name}_nif", library]
+    args = ["native/#{name}/Cargo.toml", target, crate, library]
 
     case System.cmd(helper, args, stderr_to_stdout: true) do
-      {out, 0} ->
-        if String.ends_with?(out, "unchanged\n"), do: {:noop, []}, else: {:ok, []}
-
-      {output, _} ->
-        Mix.raise("Optimization #{name} Rust build failed\n#{output}")
+      {out, 0} -> if String.ends_with?(out, "unchanged\n"), do: :noop, else: :ok
+      {output, _} -> Mix.raise("#{name} Rust build failed\n#{output}")
     end
   end
 
   @impl true
   def clean do
-    for name <- ["ranking", "search"], do: File.rm_rf!(cargo_target(name))
-    :ok
+    Enum.each(adapters(), fn {_, _, target} -> File.rm_rf!(target) end)
   end
 
-  defp cargo_target(name) do
+  defp adapters() do
     build = Mix.Project.build_path()
     root = if System.get_env("MIX_BUILD_PATH"), do: build, else: Path.dirname(build)
-    Path.join([root, "cargo", name])
+
+    [
+      {"ranking", "orbital_optimization_ranking_nif", Path.join([root, "cargo", "ranking"])},
+      {"search", "orbital_optimization_search_nif", Path.join([root, "cargo", "search"])}
+    ]
   end
 end
 
