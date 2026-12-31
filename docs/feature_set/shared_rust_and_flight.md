@@ -280,6 +280,15 @@ OTP checks terminal energy before skipping any tail. The scalar verifier,
 wire format and retry behavior stay unchanged. This host math profile
 makes no portable or flight claim.
 
+### Ground maneuver targeting
+
+[Host targeting](../rust.md#maneuver-targeting) uses immutable evaluation
+requests so the same correction loop can serve a Cargo model and existing
+Elixir goal callbacks. OTP owns propagation dispatch, retry and serialized
+evidence. A request stays local to its solve. The [injection replay](../../examples/maneuver_targeting_consumer/README.md)
+checks a supplied estimate and independently verifies the resulting coast
+and mass. This adds no navigation profile, onboard authority or live command.
+
 ## One tick, three callers
 
 1. Validate an immutable configuration before execution. Specify inertia, gains,

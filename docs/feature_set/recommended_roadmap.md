@@ -67,7 +67,7 @@ A demonstration alone does not retire the rest of a domain.
 | Spacecraft resources | Replay solar generation, electrical loads, battery, thermal and storage histories on one time base. Change a constraint and explain the first violated limit. |
 | Propagation and environment | The [dated replay](../../examples/propagation_replay_consumer/README.md) checks visibility, eclipse and resource state on two prepared arcs. Extend production coverage to dense station dispatch, variational equations, fleet propagation and additional environmental providers with independent references. |
 | Scheduling and replanning | Resolve competing spacecraft demand, shorten a grant and repair the plan while preserving commitments, service and resource balances. |
-| Estimation and maneuver design | Process timestamped observations, reject a bad measurement, design a constrained maneuver from an estimate and independently verify the propagated result. |
+| Estimation and maneuver design | Process timestamped observations, reject a bad measurement and connect a fresh estimate to the [constrained injection replay](../../examples/maneuver_targeting_consumer/README.md). Independently verify propagation and reserve. |
 | Disconnected autonomy | Run a bounded portable decision loop with the reviewed navigation and control interfaces, explicit estimates and a separate host plant. Exercise stale inputs, resource limits, faults and deterministic recovery in simulation. |
 
 The [research decisions](shared_rust_and_flight.md#expansion-after-review)

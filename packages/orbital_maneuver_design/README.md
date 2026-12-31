@@ -52,6 +52,17 @@ A `window: {start, duration, subdivisions}` goal uses a fixed composite-trapezoi
 
 ## Correction and verification
 
+Mix builds the mandatory [host corrector](../../docs/rust.md#maneuver-targeting)
+with Rust 1.91 or later. Each requested point runs through the existing
+Elixir propagation and goal callbacks. A rejected trial can therefore call
+a custom observable again. Keep callbacks deterministic. Metrics count
+successful evaluations, including non-improving ones. Timing stays outside
+the plan. Restart a lost solve from its original problem and options.
+Station-keeping checkpoints apply between cycles.
+
+See the [standalone injection example](../../examples/maneuver_targeting_consumer/README.md)
+for the same solver driven by a two-body model and independently checked mass.
+
 Each evaluation propagates one state and its maneuver-parameter columns at the union of goal epochs. The same quadrature weights combine values and gradients. A column-pivoted QR solve with reorthogonalization works in tolerance-scaled residual and control coordinates. Factoring the transpose gives minimum-norm corrections for wide systems. Outward controls at active bounds are frozen and the remaining system is solved again. The smallest-to-largest pivot ratio records numerical conditioning at each correction. A backtracking line search retries infeasible schedules and requires a decrease in squared residual. Failure returns `{:error, %{reason: reason, history: rows}}`. Minimum total Δv would require a cost objective and optimality conditions on this Jacobian. Event-defined goals would also need the event-time derivative.
 
 Tests compare two-body costs to the vis-viva, phasing-period and common-node formulas. Six J2-and-drag transfers with ±8 m/s departure perturbations and ±30 s arrival-time shifts all converged in three corrections. Refining two drag-makeup windows from 32 to 64 subdivisions changed the achieved mean semimajor axes by +3.73 cm and −1.57 cm. For a 6,778 to 7,000 km two-body transfer, doubling thrust from 100 to 200 to 400 N reduced the extra finite-burn Δv from 5.24e−9 to 1.31e−9 to 3.28e−10 km/s. The same circular shape and osculating arrival tolerances were used throughout.

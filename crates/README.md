@@ -32,6 +32,9 @@ samples heater power, accounts for joules and resumes a host thermal network.
 The [access example](../examples/access_windows_consumer/README.md)
 queries both a J2 coast and a dated SGP4 orbit to find fixed-site windows.
 
+The [maneuver targeting example](../examples/maneuver_targeting_consumer/README.md)
+checks bounded transfer injection with an independent two-body coast.
+
 The [contact network](orbital_contacts_network/src/lib.rs) assigns terminal pools
 over directed service, with staged requests for deferred optical windows.
 The [standalone application](../examples/contact_network_consumer/README.md)

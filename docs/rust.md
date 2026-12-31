@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains twelve portable libraries, thirty-seven host libraries and a bench
+contains twelve portable libraries, thirty-eight host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -239,6 +239,9 @@ per component. See the [ground verification sources](../packages/orbital_sgp4/RE
   720-minute resonance steps. Fractional tails never advance the recurrence.
   A sign change or move inside the cached step restarts it at epoch.
 
+The [transfer injection example](../examples/maneuver_targeting_consumer/README.md)
+drives the [host corrector](#maneuver-targeting) from a labelled estimate.
+
 The [downlink example](../examples/link_pass_consumer/README.md) calls
 `orbital_link_pass::solve` from a J2 coast and a declared radio. It uses
 `orbital_foundation_rotation` for antenna axes, `orbital_orientation` for
@@ -307,6 +310,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | attitude | [orbital_attitude_phase](../crates/orbital_attitude_phase/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_slew](../crates/orbital_attitude_slew/src/lib.rs) | Host | 1.91 | default | vehicle, agility, envelope, foundation/rotation, control (dev) |
 | attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | vehicle, control, astro/trajectory, foundation/rotation |
+| maneuver_design | [orbital_maneuver_design_targeting](../crates/orbital_maneuver_design_targeting/src/lib.rs) | Host | 1.91 | default | none |
 | link | [orbital_link_pass](../crates/orbital_link_pass/src/lib.rs) | Host | 1.91 | default | foundation/rotation |
 | contacts | [orbital_contacts_network](../crates/orbital_contacts_network/src/lib.rs) | Host | 1.91 | default | — |
 | contacts | [orbital_contacts_contention](../crates/orbital_contacts_contention/src/lib.rs) | Host | 1.91 | default | — |
@@ -553,6 +557,7 @@ on a third-party crate needs separate approval for workspace admission.
 | astro / msis | Drag model reusing density profiles | Defer until the [coefficient table](../packages/orbital_astro/priv/nrlmsise00/README.md) generated into Rust at build time has a reviewed, build-script-free representation. |
 | astro / ocean_loading | Site displacement solver reusing epoch sums | Defer until a caller supplies validated constituent tables and site results. |
 | conjunction / pc3d | Risk evaluator sharing probability integration | Defer pending review of nalgebra and libm and independent tail cases. |
+| maneuver_design / targeting | Host correction for propagated goals | Keep request encoding and resource lifetime in the binding. |
 | contacts / network | Terminal assignment and directed service | Keep resolver callbacks in Elixir and column packing and resource lifetimes in the adapter. |
 | resources / energy | Lumped activity changes | Keep packing and scheduling local. |
 | data_storage / recorder | Ordered resource histories | Keep packing and scheduler selection local. The portable library owns flow calculations and the host library owns FIFO attribution. |
@@ -3476,3 +3481,53 @@ BEAM peers with fleet worker counters, a lease bank on each peer, reversed
 placement, deterministic report bytes and corrected retry after missing
 inputs. It checks batch dispatch and settlement on both peers.
 It provides no physical multi-host timing.
+
+## Maneuver targeting
+
+[Orbital.ManeuverDesign.solve/2](../packages/orbital_maneuver_design/lib/orbital/maneuver_design.ex)
+drives the [host corrector](../crates/orbital_maneuver_design_targeting/src/lib.rs)
+for both impulses and finite burns. This ports the Elixir correction loop.
+The caller evaluates the seed and then each requested point. The mandatory
+[adapter](../packages/orbital_maneuver_design/native/targeting/src/lib.rs)
+takes all physical residuals and gradient rows in one call per evaluation.
+An immutable request holds a single search direction and its current trial.
+Elixir retains the accepted observation, history, original bound terms,
+failure reasons and propagation timing. No NIF calls into the VM. This keeps
+custom observables, schedule checks and variational propagation in their
+existing order without serializing an expanding history at each step.
+
+The solver multiplies each gradient by its control scale before dividing
+by goal tolerance. It uses ordered binary64 products and sums from zero.
+Column-pivoted modified Gram-Schmidt reorthogonalizes each remaining column,
+keeps the first maximum on ties and rejects pivots at or below 1e-12 of
+the largest original column norm. Wide systems use the transpose for the
+minimum scaled norm. Each pass freezes all outward controls at their bounds
+and solves again. A later rank loss reports the blocking bounds. Frozen
+controls are reconsidered at the next accepted iterate. This local method
+does not test bound multipliers or minimize total impulse.
+
+Convergence requires every absolute scaled residual to be at most one
+before checking the iteration limit. The line search halves the projected
+step fraction from one through 2⁻¹⁹ and requires strict merit decrease.
+It projects afresh for every fraction. A failed trial replaces the previous
+failure reason. A non-improving valid trial retains it. The final report
+distinguishes an infeasible trial, a stalled bound and lack of decrease.
+
+The [external example](../examples/maneuver_targeting_consumer/README.md)
+checks injection, refusals, bounds and mass against independent methods.
+The [peer test](../packages/orbital_maneuver_design/test/injection_workers_test.exs)
+compares ordered inputs, attempted points, successful counts, full results
+and encoded plans after swapping two local VMs and losing one delivery.
+Retry reruns only the missing solve from its inputs. No pending handle
+crosses a VM or survives restart. Existing station-keeping checkpoints
+remain between cycles. To roll back, restore the Elixir iteration, linear
+solver and scaled Problem evaluation together and remove the compiler,
+binding and Cargo registrations. Recheck plan digests and peer replay.
+
+On an M1 Pro with OTP 29, seven warm J2 and drag raising solves gave
+median impulse times of 73.97 ms before and 74.32 ms after the switch.
+Finite raising measured 125.43 and 120.55 ms. Both used three successful
+evaluations with two corrections. Propagation accounted for about 97%
+and 98% respectively. These timings do not establish a speedup. The
+standalone energy evaluator and six corrections took a median 4.23 µs
+per solve across eleven batches of 1,000, excluding independent replay.
