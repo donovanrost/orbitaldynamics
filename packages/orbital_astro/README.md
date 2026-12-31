@@ -49,15 +49,30 @@ A task may outlive the wave. Timeout alone proves neither that the work
 stopped nor that a node was lost. Use the saved study report for explicit
 failed-scenario retry on a surviving supervisor.
 
-The singular `:task_supervisor` option uses a separate task stream.
-In direct ScenarioRunner calls a disconnection during work can produce
-`{:task_exit, :noconnection}` without worker provenance. Dispatch to an already disconnected node
-can exit the caller. Studies checks reachability before dispatch and
-returns `{:error, {:node_unavailable, worker}}` for an unavailable named
-remote supervisor node. This check cannot guarantee continued availability.
-Single-supervisor loss after admission or during stream refill remains
-unverified in Studies. `Runner.retry_failed/3` uses the caller's options.
-The replay verified explicit retry of the failed index on a live survivor.
+With a single named remote supervisor (`task_supervisor: {name, worker}`),
+each task evaluates one scenario. The runner refills a slot when that task
+exits, even if an earlier scenario is still running. Each task gets its own
+timeout. On expiry the runner sends a kill signal and waits for the task
+monitor's DOWN message. A reply received before DOWN wins. Otherwise a
+timed-out task returns `{:task_exit, :timeout}`. The timeout does not bound
+the supervisor's start call, which can block if a live supervisor stalls.
+
+The same bounded task exit reasons above apply to this remote path.
+Once a start call or task monitor reports disconnection, the runner marks
+queued scenarios with `{:task_exit, {:nodedown, worker}}`, drains outstanding
+tasks and retains delivered replies in original scenario order. A missing
+supervisor on a live node and other launch errors still abort the call,
+including during refill. Local, unsupervised, PID, global and via forms
+continue to use task streams.
+
+Studies rejects an unavailable node at admission with
+`{:error, {:node_unavailable, worker}}`. After admission, a disconnect
+can leave a remote task running across a partition. A restart under the
+same node name before detection can also escape this check. Choose a
+survivor explicitly with `Runner.retry_failed/3` and the saved source
+report. Retrying may repeat remote work. A subset retry report counts
+only that subset and cannot replace the full report for the original
+manifest.
 
 ## Portable source verification
 

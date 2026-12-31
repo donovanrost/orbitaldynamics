@@ -77,29 +77,13 @@ defmodule Orbital.Astro.ScenarioRunner do
         task_chunk_size
       )
     else
-      indexed_scenarios
-      |> async_stream(
+      run_single(
+        indexed_scenarios,
         task_supervisor,
         fn {scenario, index} -> {index, evaluate(scenario, propagator, propagator_opts)} end,
-        max_concurrency: max_concurrency,
-        ordered: true,
-        timeout: timeout,
-        on_timeout: :kill_task
+        max_concurrency,
+        timeout
       )
-      |> Enum.zip(indexed_scenarios)
-      |> Enum.map(fn
-        {{:ok, {index, %Result{} = result}}, _indexed_scenario} ->
-          put_result_index(result, index)
-
-        {{:exit, reason}, {scenario, index}} ->
-          %Result{
-            scenario_id: Map.get(scenario, :id),
-            scenario_index: index,
-            status: :error,
-            error: {:task_exit, reason},
-            node: node()
-          }
-      end)
     end
   end
 
@@ -164,6 +148,124 @@ defmodule Orbital.Astro.ScenarioRunner do
       _other ->
         raise ArgumentError, "task_chunk_size must be a positive integer or :auto"
     end
+  end
+
+  # A stream's linked launcher exits on a failed remote start, taking the
+  # accumulated results with it. Own each launch and monitor in the caller.
+  defp run_single(items, {name, remote} = supervisor, fun, limit, timeout)
+       when is_atom(name) and name != :global and is_atom(remote) and remote != node() do
+    unless timeout == :infinity or (is_integer(timeout) and timeout >= 0) do
+      raise ArgumentError, ":timeout must be either a positive integer or :infinity"
+    end
+
+    config = %{supervisor: supervisor, fun: fun, limit: limit, timeout: timeout}
+
+    items
+    |> roll(%{}, [], config)
+    |> Enum.sort_by(&elem(&1, 0))
+    |> Enum.map(&elem(&1, 1))
+  end
+
+  defp run_single(items, supervisor, fun, limit, timeout) do
+    items
+    |> async_stream(supervisor, fun,
+      max_concurrency: limit,
+      ordered: true,
+      timeout: timeout,
+      on_timeout: :kill_task
+    )
+    |> Enum.zip(items)
+    |> Enum.map(fn
+      {{:ok, {index, %Result{} = result}}, _indexed_scenario} ->
+        put_result_index(result, index)
+
+      {{:exit, reason}, {scenario, index}} ->
+        %Result{
+          scenario_id: Map.get(scenario, :id),
+          scenario_index: index,
+          status: :error,
+          error: {:task_exit, reason},
+          node: node()
+        }
+    end)
+  end
+
+  defp roll([], pending, results, _) when map_size(pending) == 0, do: results
+
+  defp roll([item | rest] = queued, pending, results, config)
+       when map_size(pending) < config.limit do
+    case launch_one(config, item, pending) do
+      {:ok, updated} ->
+        roll(rest, updated, results, config)
+
+      {:error, reason} ->
+        roll([], pending, fail_chunk(queued, {:task_exit, reason}, results), config)
+    end
+  end
+
+  # As in async_stream, a reply wins even if a timeout raced it. Only
+  # DOWN frees a slot, so a task being killed still counts against the cap.
+  defp roll(queued, pending, results, config) do
+    receive do
+      {ref, {index, %Result{} = result}} when is_map_key(pending, ref) ->
+        entry = Map.fetch!(pending, ref)
+        cancel_timer(entry.timer, {:scenario_timeout, ref})
+        reply = {index, put_result_index(result, index)}
+        updated = Map.put(pending, ref, %{entry | timer: nil, outcome: reply})
+        roll(queued, updated, results, config)
+
+      {:scenario_timeout, ref} when is_map_key(pending, ref) ->
+        entry = Map.fetch!(pending, ref)
+        Process.exit(entry.pid, :kill)
+        updated = Map.put(pending, ref, %{entry | timer: nil, outcome: :timeout})
+        roll(queued, updated, results, config)
+
+      {:DOWN, ref, :process, pid, reason} when is_map_key(pending, ref) ->
+        {%{pid: ^pid} = entry, remaining} = Map.pop!(pending, ref)
+        cancel_timer(entry.timer, {:scenario_timeout, ref})
+        failure = {:task_exit, exit_reason(reason, node(pid))}
+
+        results =
+          case entry.outcome do
+            nil -> fail_chunk([entry.item], failure, results)
+            :timeout -> fail_chunk([entry.item], {:task_exit, :timeout}, results)
+            reply -> [reply | results]
+          end
+
+        # Once the sole worker disconnects, never send queued work to a
+        # replacement with the same name. Still drain all outstanding replies.
+        if reason == :noconnection do
+          roll([], remaining, fail_chunk(queued, failure, results), config)
+        else
+          roll(queued, remaining, results, config)
+        end
+    end
+  end
+
+  defp launch_one(%{supervisor: supervisor, fun: fun, timeout: timeout}, item, pending) do
+    with {:ok, task} <- start_task(supervisor, fn -> fun.(item) end) do
+      timer = arm_timer(task, timeout)
+      entry = %{pid: task.pid, item: item, timer: timer, outcome: nil}
+      {:ok, Map.put(pending, task.ref, entry)}
+    end
+  catch
+    kind, reason ->
+      Enum.each(pending, fn {ref, entry} ->
+        cancel_timer(entry.timer, {:scenario_timeout, ref})
+        cancel_task(ref, entry.pid)
+      end)
+
+      :erlang.raise(kind, reason, __STACKTRACE__)
+  end
+
+  defp arm_timer(_task, :infinity), do: nil
+
+  defp arm_timer(task, timeout) do
+    Process.send_after(self(), {:scenario_timeout, task.ref}, timeout)
+  catch
+    kind, reason ->
+      cancel_task(task.ref, task.pid)
+      :erlang.raise(kind, reason, __STACKTRACE__)
   end
 
   defp async_stream(scenarios, nil, fun, opts), do: Task.async_stream(scenarios, fun, opts)
