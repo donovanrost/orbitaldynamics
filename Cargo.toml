@@ -46,6 +46,7 @@ members = [
     "crates/orbital_data_storage_ledger",
     "crates/orbital_data_storage_recorder",
     "crates/orbital_mission_analysis_timeline",
+    "crates/orbital_mission_analysis_scheduling",
     "crates/orbital_estimation_navigation",
     "crates/orbital_resources_energy",
     "crates/orbital_resources_shadow_observation",

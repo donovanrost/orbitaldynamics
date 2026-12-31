@@ -1,0 +1,201 @@
+//! Fixed-window scheduling with shared, capped service in seconds.
+//! Each call is pure. Caller-owned tables define site indexes and asset IDs.
+//! A proposal confers no reservation or authority to execute work.
+mod number;
+pub use number::{Conversion, Number};
+use std::collections::{BTreeMap, HashSet};
+use Number::Integer;
+
+pub type Budget = BTreeMap<String, f64>;
+pub type Balances = BTreeMap<String, Budget>;
+const TIME: i128 = 1_000_000_000_000;
+const VALUE: i128 = 1_000_000_000_000_000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Site {
+    pub demand_s: Number,
+    pub priority: Number,
+}
+
+#[derive(Debug, Clone)]
+pub struct Window {
+    pub id: String,
+    pub asset: String,
+    pub site: usize,
+    pub start_s: Number,
+    pub end_s: Number,
+    /// Assigned service in seconds, independent of epoch subtraction.
+    pub credit: Option<Number>,
+    pub costs: Budget,
+}
+
+impl Window {
+    fn duration(&self) -> Number {
+        self.credit.unwrap_or_else(|| self.end_s.sub(self.start_s))
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Policy {
+    pub separation_s: Number,
+    pub site_change_s: Number,
+    pub conversion: Conversion,
+}
+impl Default for Number {
+    fn default() -> Self {
+        Integer(0)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Error {
+    InvalidSite,
+    InvalidWindow,
+    DuplicateId,
+    InvalidBudget,
+    InvalidGap,
+    InvalidGroup,
+    Overflow,
+    Stale,
+    InvalidAcceptance,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Method {
+    Joint,
+    Exact,
+    RowLimit,
+    SiteLimit,
+    LabelLimit,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Debit {
+    pub site: usize,
+    pub seconds: Number,
+}
+
+/// Subtract actual service in caller order, saturating at zero.
+/// Failed batches never modify the caller's ledger.
+pub fn debit(sites: &[Site], accepted: &[Debit]) -> Result<Vec<Site>, Error> {
+    check_sites(sites)?;
+    let mut next = sites.to_vec();
+    for d in accepted {
+        if !d.seconds.valid(0, 2 * TIME) {
+            return Err(Error::InvalidAcceptance);
+        }
+        let site = next.get_mut(d.site).ok_or(Error::InvalidSite)?;
+        site.demand_s = Integer(0).max(site.demand_s.sub(d.seconds));
+    }
+    Ok(next)
+}
+
+fn check_sites(sites: &[Site]) -> Result<(), Error> {
+    if sites
+        .iter()
+        .any(|s| !s.demand_s.valid(0, TIME) || !s.priority.valid(0, VALUE))
+    {
+        Err(Error::InvalidSite)
+    } else {
+        Ok(())
+    }
+}
+fn budget_valid(b: &Budget) -> bool {
+    b.iter()
+        .all(|(id, x)| !id.is_empty() && (0.0..=VALUE as f64).contains(x))
+}
+fn validate(
+    rows: &[Window],
+    sites: &[Site],
+    policy: Policy,
+    balances: Option<&Balances>,
+) -> Result<(), Error> {
+    check_sites(sites)?;
+    if !policy.separation_s.valid(0, TIME) || !policy.site_change_s.valid(0, TIME) {
+        return Err(Error::InvalidGap);
+    }
+    if balances.is_some_and(|bs| bs.values().any(|b| !budget_valid(b))) {
+        return Err(Error::InvalidBudget);
+    }
+    let mut ids = HashSet::new();
+    for w in rows {
+        if w.site >= sites.len() {
+            return Err(Error::InvalidSite);
+        }
+        if w.id.is_empty()
+            || w.asset.is_empty()
+            || !w.start_s.valid(-TIME, TIME)
+            || !w.end_s.valid(-TIME, TIME)
+            || !w.start_s.compare(w.end_s).is_lt()
+            || w.credit.is_some_and(|x| !x.valid(0, 2 * TIME))
+        {
+            return Err(Error::InvalidWindow);
+        }
+        if !ids.insert(&w.id) {
+            return Err(Error::DuplicateId);
+        }
+        if !budget_valid(&w.costs) || balances.is_some_and(|bs| !bs.contains_key(&w.asset)) {
+            return Err(Error::InvalidBudget);
+        }
+    }
+    Ok(())
+}
+fn affordable(b: &Budget, costs: &Budget) -> bool {
+    costs
+        .iter()
+        .all(|(k, v)| *v <= b.get(k).copied().unwrap_or_default())
+}
+fn reserve(b: &mut Budget, costs: &Budget) -> bool {
+    if !affordable(b, costs) {
+        return false;
+    }
+    for (k, v) in costs {
+        b.entry(k.clone()).and_modify(|x| *x -= v).or_insert(0.0);
+    }
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn row(i: usize) -> Window {
+        Window {
+            id: format!("w{i:03}"),
+            asset: "a".into(),
+            site: 0,
+            start_s: Integer(i as i128),
+            end_s: Integer(i as i128 + 1),
+            credit: None,
+            costs: Budget::new(),
+        }
+    }
+    fn site(n: i128) -> Site {
+        Site {
+            demand_s: Integer(n),
+            priority: Integer(1),
+        }
+    }
+    #[test]
+    fn inputs_and_debits() {
+        let mut w = row(0);
+        let check = |rows: &[Window]| validate(rows, &[site(1)], Policy::default(), None);
+        assert_eq!(check(&[w.clone(), w.clone()]), Err(Error::DuplicateId));
+        w.start_s = Number::Float(f64::NAN);
+        assert_eq!(check(&[w]), Err(Error::InvalidWindow));
+        let mut b = Budget::new();
+        assert!(reserve(&mut b, &Budget::from([("x".into(), 0.0)])));
+        assert_eq!(b["x"], 0.0);
+        assert!(!reserve(&mut b, &Budget::from([("x".into(), 1.0)])));
+        assert_eq!(
+            debit(
+                &[site(1)],
+                &[Debit {
+                    site: 0,
+                    seconds: Integer(2)
+                }]
+            )
+            .unwrap(),
+            [site(0)]
+        );
+    }
+}
