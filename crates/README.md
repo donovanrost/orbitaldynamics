@@ -47,5 +47,9 @@ checks constant-rate intervals, saturation, atomic changes in decimal MB
 and FIFO attribution. The [energy example](../examples/energy_consumer/src/main.rs)
 checks signed Wh transitions in caller storage.
 
+The [strategy example](../examples/campaign_strategy_consumer/README.md)
+combines branch scoring, hard downlink thresholds and ranking to show
+a veto, a tie and an empty eligible set.
+
 Portable libraries use `no_std` and compile for Thumb. Host libraries use the
 ground math profile. The observation harness stays with the bench package.

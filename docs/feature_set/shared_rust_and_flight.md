@@ -116,6 +116,11 @@ and keep the packed reader until existing histories expire.
   recommendations. OTP supplies policy values, formats identities and keeps
   approvals and publication. See [checks, signed-zero impact and rollback](../rust.md#contact-contention).
 
+- [Strategic branch scoring](../rust.md#strategic-branch-scoring) batches
+  typed activity metrics and weighted terms in Campaign. OTP retains risk
+  classification, ordered repairs, exceptional arithmetic, policy, score
+  identity, comparison and publication. Retry the complete unpublished
+  request on a matching worker.
 - [Campaign feasibility](../rust.md#campaign-feasibility) batches charge
   and downlink checks before ranking. Ground code binds validated evidence,
   preserves exceptional integer arithmetic and retains all policy and

@@ -301,6 +301,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | mission_analysis | [orbital_mission_analysis_solar](../crates/orbital_mission_analysis_solar/src/lib.rs) | Host | 1.91 | default | astro/trajectory, attitude/phase |
 | optimization | [orbital_optimization_ranking](../crates/orbital_optimization_ranking/src/lib.rs) | Host | 1.91 | default | — |
 | optimization | [orbital_optimization_search](../crates/orbital_optimization_search/src/lib.rs) | Host | 1.91 | default | — |
+| campaign | [orbital_campaign_strategy](../crates/orbital_campaign_strategy/src/lib.rs) | Host | 1.91 | default | — |
 | campaign | [orbital_campaign_feasibility](../crates/orbital_campaign_feasibility/src/lib.rs) | Host | 1.91 | default | — |
 | events | [orbital_events_access](../crates/orbital_events_access/src/lib.rs) | Host | 1.91 | default | astro/orientation, astro/trajectory |
 | mission_analysis | [orbital_mission_analysis_thermal](../crates/orbital_mission_analysis_thermal/src/lib.rs) | Host | 1.91 | default | — |
@@ -327,6 +328,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | bench | dev/variational_rhs | Dev NIF | — | default | — |
 | conjunction | pc3d | Mix | 1.86 | thin | — |
 | contacts | contention | Mix | 1.91 | default | contacts_contention |
+| campaign | strategy | Mix | 1.91 | default | campaign_strategy |
 | campaign | feasibility | Mix | 1.91 | default | campaign_feasibility |
 | optimization | ranking | Mix | 1.91 | default | optimization_ranking |
 | optimization | search | Mix | 1.91 | default | optimization_search |
@@ -937,6 +939,70 @@ To roll back, revert the ground switch and restore the old metrics, then
 remove the adapter and library registration together. Rebuild Contacts,
 restart matching workers and replay the fixtures. Recheck any reports
 with both signs of zero.
+
+### Strategic branch scoring
+
+[Campaign strategy](../crates/orbital_campaign_strategy/src/lib.rs) scores
+typed branch evidence. The [standalone example](../examples/campaign_strategy_consumer/README.md)
+also applies hard constraints and ranks the survivors. Run
+`tools/check_rust_consumers` for path dependencies and repeat with `--git`
+for a pinned checkout. Both run offline after provisioning.
+
+`Orbital.Replanning.strategy/1` prepares repairs, reports, risk labels and
+policy decisions sequentially. It counts approvals **before** policy changes,
+preserves the distinction between a missing target and an empty string,
+and supplies the scoped priority ratio only when target IDs are required.
+Campaign binds the risk predicates once per strategy. The mandatory
+[adapter](../packages/orbital_campaign/native/strategy/src/lib.rs) scores
+ordinary rows in one call. Up to eight branches, 128 total activities and
+objectives and 16 KiB of IDs use a normal scheduler. Larger batches use a
+dirty CPU scheduler. Results return in input order. OTP attaches objective
+summaries, sorts by descending expected score then ascending ID, binds
+hard evidence to the complete term map and publishes review and handoff
+artifacts. Approval, authority, counterfactuals and rejection order remain
+ground decisions.
+
+- Activity scores sum from integer zero in plan order. Missing scores
+  contribute floating zero. Coverage excludes nil targets. Revisit counts
+  repeated observations even of nil targets. Balance uses all activities
+  with a scenario and equals one over one plus the frequency spread,
+  or zero for no scenarios.
+- Latency sums the first minimum nonnegative difference in seconds per
+  observation within a scenario, including nil scenarios. Missing matches
+  contribute 0.0. This score does not establish delivery. The independent
+  collection latency satisfaction report retains its own witnesses.
+- OTP matches contacts and decimal MB to objectives. For each objective
+  take the lower applicable completion ratio capped at one, then average
+  in declaration order. Positive MB requirements suppress the contact
+  ratio unless `required_contacts` is explicitly numeric. Without objectives
+  use the prior-plan contact default. Resource impacts retain their own
+  filtered pre-policy downlink evidence calculation in OTP.
+- Fuel margin defaults to 1.0 and is quartered outside preservation mode.
+  Add signed churn and move terms before weighting. Resource and feedback
+  adjustments are already signed. Negate latency and counts before
+  multiplying. All 46 specific pressures contribute, including zeroes.
+  Subtract their counts from total risks with a floor of zero. Multiple
+  matches can consume the entire generic residual.
+- Fold the 59 contributions in `Term::ALL` order, starting with mission
+  value. Multiply raw score by branch probability, then probability weight.
+  Keep all 62 keys, signed zeroes and numeric types. Sorting by key would
+  change cancellation and evidence identity.
+
+Use checked signed 64-bit integers and finite binary64 with separate
+operations. Require exact terms and decisions on matching builds. OTP
+immediately evaluates rows with wider inputs, non-binary non-nil identities,
+invalid arithmetic inputs, float magnitudes over 1e50 or positive required
+MB below 1e-50. This preserves error order before the next repair.
+These conservative bounds leave headroom for sums, ratios and products.
+Checked integer overflow replays only the affected prepared row with VM
+arithmetic, without repeating a repair. Malformed adapter tuples fail.
+
+Run `tools/test --jobs 1 --only-changed orbital_replanning -- test/strategic_scores_test.exs test/strategy_workers_test.exs --include integration`.
+Two loopback workers swap complete requests and retry an unpublished result
+after loss. There is no partial branch resume. To roll back, revert both the
+batch switch and preparation split, remove the adapter and its registrations,
+rebuild Campaign and restart matching workers. Replay the strategy eligibility,
+pressure and review fixtures before resuming publication.
 
 ### Campaign feasibility
 

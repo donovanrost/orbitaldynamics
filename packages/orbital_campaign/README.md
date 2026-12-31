@@ -9,6 +9,10 @@ Mix builds the [hard-feasibility adapter](native/feasibility/) with Rust
 checks. See [units, replay and rollback](../../docs/rust.md#campaign-feasibility)
 and the [standalone example](../../examples/campaign_feasibility_consumer/README.md).
 
+Mix also builds the [strategy adapter](native/strategy/) for
+[ordered branch scoring](../../docs/rust.md#strategic-branch-scoring).
+See the [external caller](../../examples/campaign_strategy_consumer/README.md).
+
 ## Main modules
 
 - `Orbital.Campaign.Planner` (and `Planner.HardFeasibility`, `Planner.GreedyOptimizerContract`)

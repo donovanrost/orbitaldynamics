@@ -4,6 +4,11 @@ Namespace `Orbital.Replanning`.
 
 Campaign replanning: V2 rolling repair and V3 strategy branches, branch generation, refresh, comparison and their request/report contracts.
 
+Strategy prepares repairs and policy evidence in branch order, then uses
+[Campaign scoring](../../docs/rust.md#strategic-branch-scoring) once for
+the ordinary rows. Replanning ranks the resulting branches, applies
+eligibility and builds comparison, review and handoff artifacts.
+
 ## Main modules
 
 - `Orbital.Replanning`: `repair/1`, `strategy/1` entry points
