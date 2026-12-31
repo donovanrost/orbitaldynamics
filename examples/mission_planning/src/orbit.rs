@@ -45,10 +45,13 @@ pub fn anchors(p: &Input) -> Vec<Anchor> {
         })
         .collect()
 }
-pub fn orbit<'a>(p: &Input, rows: &'a [Anchor]) -> Arc<'a> {
-    Arc::new(
+pub type Orbit<'a> = Access<'a, Anchors<'a>>;
+pub fn source(rows: &[Anchor]) -> Anchors<'_> {
+    Anchors::new(rows, Frame::Eme2000, Clock::Local).unwrap()
+}
+pub fn orbit<'a>(p: &Input, rows: &'a Anchors<'a>) -> Orbit<'a> {
+    Access::new(
         rows,
-        Frame::Eme2000,
         Orientation::ConstantRotation {
             rate_rad_s: p["spin_rad_s"][0],
             angle_at_zero_rad: 0.,
@@ -70,9 +73,9 @@ pub fn site(p: &Input, v: &[f64]) -> Site {
 pub fn los(l: &Look) -> Vec3 {
     Vec3(l.sightline_inertial_km).scale(-1. / l.range_km)
 }
-pub fn windows(p: &Input, a: &Arc, sites: [Site; 2], step_s: f64) -> [Vec<[f64; 2]>; 2] {
+pub fn windows(p: &Input, a: &Orbit, sites: [Site; 2], step_s: f64) -> [Vec<[f64; 2]>; 2] {
     let mut grid = a
-        .grid(Controls {
+        .ground_grid(Controls {
             step_s,
             limits: Limits {
                 tolerance_s: p["root_s"][0],

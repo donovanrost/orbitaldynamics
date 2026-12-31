@@ -1,9 +1,10 @@
 use super::{Input, orbit::los};
+use crate::orbit::Orbit;
 use orbital_attitude_slew::{Transition, V};
-use orbital_events_access::{Arc, Site};
+use orbital_events_access::Site;
 use orbital_link_pass::*;
 pub struct Link<'a> {
-    pub arc: &'a Arc<'a>,
+    pub arc: &'a Orbit<'a>,
     pub station: Site,
     pub hold: [f64; 2],
     mount: Triad,
@@ -16,7 +17,7 @@ pub struct Link<'a> {
 impl<'a> Link<'a> {
     pub fn new(
         p: &Input,
-        arc: &'a Arc<'a>,
+        arc: &'a Orbit<'a>,
         station: Site,
         hold: [f64; 2],
         transition: &'a Transition,

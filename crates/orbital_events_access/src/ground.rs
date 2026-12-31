@@ -47,7 +47,7 @@ pub struct Issue {
     pub reason: Reason,
 }
 #[derive(Debug)]
-pub struct Report {
+pub struct GridReport {
     pub model: Model,
     pub windows: Vec<Window>,
     pub events: Vec<Crossing>,
@@ -58,24 +58,60 @@ pub struct Report {
 }
 /// Prepares scan positions once. Each site search has a separate evaluation
 /// budget and audit. Only the shared grid and lazy midpoints persist across sites.
-pub struct Grid<'a> {
-    arc: &'a Arc<'a>,
+pub struct Grid<'a, E> {
+    access: &'a Access<'a, E>,
+    ground: bool,
     controls: Controls,
     positions: Vec<(f64, V)>,
     midpoints: Vec<Option<V>>,
 }
-impl Arc<'_> {
-    fn position(&self, t: f64) -> Result<V> {
-        let (e, r) = self.at(if t.abs() < 8. {
-            instant(t).map_err(|_| Error::Resolution)?.project()
+impl Access<'_, Anchors<'_>> {
+    /// Full sampled span with the ground evaluator's split-time round trip.
+    pub fn ground_grid(&self, controls: Controls) -> Result<Grid<'_, Anchors<'_>>> {
+        let span = self.domain.span;
+        self.build([span.start, span.end], controls, true)
+    }
+}
+impl<E: Ephemeris> Access<'_, E> {
+    fn position(&self, at: Epoch, ground: bool) -> Result<V> {
+        let t = at.coordinate_s();
+        let (e, r) = self.at(if ground && t.abs() < 8. {
+            Epoch::native(instant(t).map_err(|_| Error::Resolution)?.project())?
         } else {
-            t
+            at
         })?;
         self.fixed(e, r)
     }
-    pub fn grid(&self, controls: Controls) -> Result<Grid<'_>> {
-        let start = self.anchors.rows[0].epoch.project();
-        let stop = self.anchors.rows.last().unwrap().epoch.project();
+    /// Scan a closed interval. Preserve original split endpoints. Interior
+    /// queries and crossing brackets use the source's native seconds.
+    pub fn grid(&self, interval: [Epoch; 2], controls: Controls) -> Result<Grid<'_, E>> {
+        let span = self.domain.span;
+        let clock = self.domain.clock;
+        for at in interval {
+            let label = at.original(clock)?;
+            for (bound, included, side) in [
+                (span.start, span.include_start, std::cmp::Ordering::Less),
+                (span.end, span.include_end, std::cmp::Ordering::Greater),
+            ] {
+                let order = match (label, bound.original(clock)?) {
+                    (Some(x), Some(y)) => (x.sec, x.fs).cmp(&(y.sec, y.fs)),
+                    _ => at
+                        .coordinate_s()
+                        .partial_cmp(&bound.coordinate_s())
+                        .unwrap(),
+                };
+                if order == side || (!included && order.is_eq()) {
+                    return Err(OrbitError::OutsideSpan(at).into());
+                }
+            }
+        }
+        self.build(interval, controls, false)
+    }
+    fn build(&self, interval: [Epoch; 2], controls: Controls, ground: bool) -> Result<Grid<'_, E>> {
+        let [start, stop] = interval.map(Epoch::coordinate_s);
+        if start >= stop {
+            return Err(Error::Resolution);
+        }
         let step = controls.step_s;
         controls.limits.validate(128)?;
         if !controls.value_tolerance_deg.is_finite() || controls.value_tolerance_deg < 0. {
@@ -98,10 +134,16 @@ impl Arc<'_> {
             if i > 0 && t <= positions[i - 1].0 || i == n && t != stop {
                 return Err(Error::Resolution);
             }
-            positions.push((t, self.position(t)?));
+            let at = if ground || (i > 0 && i < n) {
+                Epoch::native(t)?
+            } else {
+                interval[usize::from(i == n)]
+            };
+            positions.push((t, self.position(at, ground)?));
         }
         Ok(Grid {
-            arc: self,
+            access: self,
+            ground,
             controls,
             positions,
             midpoints: vec![None; n],
@@ -120,10 +162,10 @@ fn direction(a: f64, b: f64) -> Direction {
         Direction::Decreasing
     }
 }
-impl Grid<'_> {
+impl<E: Ephemeris> Grid<'_, E> {
     /// Search the nonnegative elevation margin. A nonempty issue list
     /// means the search is incomplete. Short excursions can go undetected.
-    pub fn ground_search(&mut self, site: Site) -> Result<Report> {
+    pub fn ground_search(&mut self, site: Site) -> Result<GridReport> {
         let samples = self
             .positions
             .iter()
@@ -167,13 +209,13 @@ impl Grid<'_> {
                     match self.midpoints[i] {
                         Some(r) => r,
                         None => {
-                            let r = self.arc.position(t)?;
+                            let r = self.access.position(Epoch::native(t)?, self.ground)?;
                             self.midpoints[i] = Some(r);
                             r
                         }
                     }
                 } else {
-                    self.arc.position(t)?
+                    self.access.position(Epoch::native(t)?, self.ground)?
                 };
                 let e = site.elevation(r)?;
                 if e < site.mask {
@@ -314,8 +356,8 @@ impl Grid<'_> {
             }
         }
         issues.sort_by(|a, b| a.interval_s[0].total_cmp(&b.interval_s[0]));
-        Ok(Report {
-            model: self.arc.model(),
+        Ok(GridReport {
+            model: self.access.model(),
             samples,
             evaluations,
             windows,

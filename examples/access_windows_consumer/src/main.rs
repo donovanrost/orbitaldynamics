@@ -1,4 +1,6 @@
-use orbital_events_access::{Anchor, Arc, Controls, Frame, Instant, Limits, Orientation, Site};
+use orbital_events_access::{
+    Access, Anchor, Anchors, Clock, Controls, Frame, Instant, Limits, Orientation, Site,
+};
 use orbital_j2::{Controls as CoastControls, J2, State};
 
 fn main() {
@@ -39,9 +41,9 @@ fn main() {
             velocity_km_s: state.velocity_km_s,
         });
     }
-    let arc = Arc::new(
-        &rows,
-        Frame::Eme2000,
+    let orbit = Anchors::new(&rows, Frame::Eme2000, Clock::Local).unwrap();
+    let arc = Access::new(
+        &orbit,
         Orientation::ConstantRotation {
             rate_rad_s: 7.292115e-5,
             angle_at_zero_rad: 0.,
@@ -57,7 +59,7 @@ fn main() {
         max_evaluations: 100000,
         value_tolerance_deg: 1e-9,
     };
-    let mut grid = arc.grid(controls).unwrap();
+    let mut grid = arc.ground_grid(controls).unwrap();
     for (id, longitude, mask) in [("target-east", 30., 10.), ("station-west", -60., 5.)] {
         let site = Site::geodetic(0., longitude, 0., radius, 1. / 298.257223563, mask).unwrap();
         let report = grid.ground_search(site).unwrap();

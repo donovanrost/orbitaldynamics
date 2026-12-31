@@ -1,4 +1,4 @@
-use orbital_events_access::{Anchor, Anchors, Arc, Orientation, Site};
+use orbital_events_access::{Access, Anchor, Anchors, Orientation, Site};
 use orbital_trajectory::ephemeris::*;
 
 fn at(t: f64) -> Epoch {
@@ -92,9 +92,8 @@ fn exact_labels_and_projected_collisions() {
 fn synthetic_look_uses_projected_offset_and_split_rotation() {
     let rows = [-10., 10.].map(|t| knot(instant(t).unwrap(), t));
     let e = Anchors::new(&rows, Frame::Eme2000, Clock::Local).unwrap();
-    let arc = Arc::new(
-        &rows,
-        Frame::Eme2000,
+    let arc = Access::new(
+        &e,
         Orientation::ConstantRotation {
             rate_rad_s: 0.5,
             angle_at_zero_rad: 0.,
@@ -130,9 +129,8 @@ fn finite_knots_do_not_guarantee_a_finite_interior() {
         e.position_at(at(5.)),
         Err(OrbitError::NumericalRange(at(5.)))
     );
-    let arc = Arc::new(
-        &rows,
-        Frame::Gcrf,
+    let arc = Access::new(
+        &e,
         Orientation::ConstantRotation {
             rate_rad_s: 0.,
             angle_at_zero_rad: 0.,

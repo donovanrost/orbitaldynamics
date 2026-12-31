@@ -8,6 +8,34 @@ pub struct Rates {
     pub pole_rad_s: [f64; 4],
 }
 
+/// One publication and prediction policy for simultaneous orbit and site rotations.
+/// The table and leap records borrow their backing slices.
+pub struct Earth<'a> {
+    pub table: Table<'a>,
+    pub leaps: Leaps<'a>,
+    pub fixed: Option<Fixed>,
+    pub predicted: Predicted,
+}
+
+impl Earth<'_> {
+    /// Position-only preparation does not require daily derivatives.
+    pub fn resolve(&self, epoch: Epoch) -> Result<Resolved, OrientationError> {
+        let t = self
+            .table
+            .resolve_time::<false>(epoch, self.fixed, &self.leaps, self.predicted)?;
+        Ok(Resolved {
+            tt_s: t.tt.project(),
+            era_rad: t.era_rad,
+            eop: t.eop,
+        })
+    }
+
+    pub fn resolve_state(&self, epoch: Epoch) -> Result<StateTime, OrientationError> {
+        self.table
+            .resolve_state(epoch, self.fixed, &self.leaps, self.predicted)
+    }
+}
+
 /// Fixed EOP and rates. A daily sample may supply its own integer DAT
 /// to cross an inserted second without first forming a UTC label.
 #[derive(Clone, Copy, Debug)]

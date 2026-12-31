@@ -1,15 +1,16 @@
-//! Geometric access from sampled inertial states. Times are coordinate seconds
-//! from one declared origin. Root bounds apply only to the Hermite interpolant.
+//! Geometric access for geocentric ephemerides. Times use the source clock.
+//! Brackets bound crossings of the queried model only. Short passes may be missed.
 mod anchors;
 pub use anchors::Anchors;
 pub use orbital_trajectory::ephemeris::Frame;
-use orbital_trajectory::ephemeris::{Clock, Ephemeris, Epoch};
+use orbital_trajectory::ephemeris::{valid_label, Domain, Ephemeris};
+pub use orbital_trajectory::ephemeris::{Clock, Epoch, OrbitError};
 mod ground;
 mod sampled;
 pub use ground::*;
 pub use orbital_orientation::Predicted;
-use orbital_orientation::{rotate, Axes, Eop, Rotation};
-pub use orbital_orientation::{Instant, Leaps, Scale, Table, V};
+use orbital_orientation::{rotate, Axes, OrientationError, Rotation};
+pub use orbital_orientation::{Earth, Fixed, Instant, Leaps, Rates, Scale, Table, V};
 use orbital_trajectory::ephemeris::{gap, instant, shifted};
 pub use sampled::*;
 use std::f64::consts::PI;
@@ -17,10 +18,22 @@ use std::f64::consts::PI;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Error {
     InvalidInput,
-    OrientationUnavailable(f64),
+    Orbit(OrbitError),
+    Orientation {
+        time_s: f64,
+        error: OrientationError,
+    },
     Budget,
     Resolution,
-    IterationLimit { width_s: f64, iterations: usize },
+    IterationLimit {
+        width_s: f64,
+        iterations: usize,
+    },
+}
+impl From<OrbitError> for Error {
+    fn from(error: OrbitError) -> Self {
+        Self::Orbit(error)
+    }
 }
 type Result<T> = std::result::Result<T, Error>;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,13 +48,16 @@ pub enum Orientation<'a> {
         angle_at_zero_rad: f64,
     },
     /// J2000 coordinates and caller-prepared Earth orientation and leap tables.
-    Eop {
-        table: Box<Table<'a>>,
-        scale: Scale,
-        fixed: Option<Eop>,
-        leaps: Leaps<'a>,
-        predicted: Predicted,
-    },
+    Eop { earth: &'a Earth<'a>, scale: Scale },
+}
+impl Orientation<'_> {
+    /// Clock for anchors encoded with this rotation's coordinate origin.
+    pub fn clock(&self) -> Clock {
+        match self {
+            Self::ConstantRotation { .. } => Clock::Local,
+            Self::Eop { scale, .. } => Clock::J2000(*scale),
+        }
+    }
 }
 #[derive(Clone, Copy, Debug)]
 pub struct Anchor {
@@ -158,35 +174,43 @@ fn hermite(a: Anchor, b: Anchor, h: f64, u: f64) -> V {
             + b.velocity_km_s[i] * w[3]
     })
 }
-pub struct Arc<'a> {
-    anchors: Anchors<'a>,
+/// An orbit and a compatible station rotation, bound once per batch.
+pub struct Access<'a, E> {
+    orbit: &'a E,
     orientation: Orientation<'a>,
+    domain: Domain,
 }
-impl<'a> Arc<'a> {
-    pub fn new(rows: &'a [Anchor], frame: Frame, orientation: Orientation<'a>) -> Result<Self> {
+impl<'a, E: Ephemeris> Access<'a, E> {
+    pub fn new(orbit: &'a E, orientation: Orientation<'a>) -> Result<Self> {
+        let domain = orbit.domain();
+        let compatible = match (&orientation, domain.clock) {
+            (Orientation::ConstantRotation { .. }, Clock::Local) => true,
+            (Orientation::Eop { scale, .. }, Clock::J2000(s)) => *scale == s,
+            (Orientation::Eop { scale, .. }, Clock::Relative { zero, scale: s }) => {
+                *scale == s && valid_label(zero)
+            }
+            _ => false,
+        };
+        if !compatible || !matches!(domain.frame, Frame::Gcrf | Frame::Eme2000) {
+            return Err(OrbitError::Mismatch.into());
+        }
         Ok(Self {
-            anchors: Anchors::new(
-                rows,
-                frame,
-                match orientation {
-                    Orientation::ConstantRotation { .. } => Clock::Local,
-                    Orientation::Eop { scale, .. } => Clock::J2000(scale),
-                },
-            )
-            .map_err(|_| Error::InvalidInput)?,
+            orbit,
             orientation,
+            domain,
         })
     }
-    fn at(&self, t: f64) -> Result<(Instant, V)> {
-        let p = Epoch::native(t)
-            .and_then(|at| self.anchors.position_at(at))
-            .map_err(|_| Error::InvalidInput)?;
-        let label = p
-            .epoch
-            .original(self.anchors.clock)
-            .map_err(|_| Error::InvalidInput)?
-            .or_else(|| instant(t).ok())
-            .ok_or(Error::Resolution)?;
+    #[inline]
+    fn at(&self, at: Epoch) -> Result<(Instant, V)> {
+        let p = self.orbit.position_at(at)?;
+        let label = match self.domain.clock {
+            Clock::Local => p
+                .epoch
+                .original(Clock::Local)?
+                .or_else(|| instant(p.epoch.coordinate_s()).ok())
+                .ok_or(Error::Resolution)?,
+            clock => p.epoch.dated(clock)?,
+        };
         Ok((label, p.position_km))
     }
     pub fn model(&self) -> Model {
@@ -213,25 +237,22 @@ impl<'a> Arc<'a> {
                     [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
                 ))
             }
-            Orientation::Eop {
-                table,
-                scale,
-                fixed,
-                leaps,
-                predicted,
-            } => table
-                .resolve(e, *scale, *fixed, leaps, *predicted)
-                .and_then(|resolved| {
-                    table.factors(
-                        resolved,
-                        if self.anchors.frame == Frame::Eme2000 {
+            Orientation::Eop { earth, scale } => earth
+                .resolve(orbital_orientation::Epoch {
+                    label: e,
+                    scale: *scale,
+                })
+                .and_then(|r| {
+                    earth.table.factors(
+                        r,
+                        if self.domain.frame == Frame::Eme2000 {
                             Axes::Eme2000
                         } else {
                             Axes::Gcrf
                         },
                     )
                 })
-                .map_err(|_| Error::OrientationUnavailable(t)),
+                .map_err(|error| Error::Orientation { time_s: t, error }),
         }
     }
     fn fixed(&self, e: Instant, r: V) -> Result<V> {
@@ -239,13 +260,13 @@ impl<'a> Arc<'a> {
         Ok(rotate(w, rotate(q, r)))
     }
     pub fn look(&self, site: Site, t: f64) -> Result<Look> {
-        let (e, r) = self.at(t)?;
+        let (e, r) = self.at(Epoch::native(t)?)?;
         let (q, w) = self.factors(e)?;
         let fixed = rotate(w, rotate(q, r));
         let origin = rotate(transpose(q), rotate(transpose(w), site.origin));
         let d = sub(fixed, site.origin);
         Ok(Look {
-            frame: self.anchors.frame,
+            frame: self.domain.frame,
             model: self.model(),
             time_s: t,
             site_fixed_km: site.origin,

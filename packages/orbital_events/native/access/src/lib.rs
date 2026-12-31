@@ -9,28 +9,34 @@ type Location = (Vector, Vector, f64);
 fn site((up, origin, mask): Location) -> Option<Site> {
     Site::fixed(origin.into(), up.into(), mask).ok()
 }
-fn orientation((_, scale, reject, p, rate): ModelInput<'_>) -> Option<Orientation<'_>> {
-    let Some((header, cip, days, fixed, leaps)) = p else {
-        return Some(Orientation::ConstantRotation {
-            rate_rad_s: rate?,
-            angle_at_zero_rad: 0.,
-        });
-    };
-    let table = wire::table(header.as_slice(), cip.as_slice(), days.as_slice())?;
-    let fixed = wire::fixed(&fixed)?;
-    let scale = wire::scale_with_tdb(scale)?;
-    Some(Orientation::Eop {
-        table: Box::new(table),
-        scale,
-        fixed,
+fn earth((_, _, reject, p, _): ModelInput<'_>) -> Option<Earth<'_>> {
+    let (header, cip, days, fixed, leaps) = p?;
+    Some(Earth {
+        table: wire::table(header.as_slice(), cip.as_slice(), days.as_slice())?,
+        fixed: wire::fixed(&fixed)?.map(|eop| Fixed::civil(eop, Rates::default())),
         leaps: wire::leaps(leaps.as_slice())?,
         predicted: if reject {
-            orbital_events_access::Predicted::Reject
+            Predicted::Reject
         } else {
-            orbital_events_access::Predicted::Accept
+            Predicted::Accept
         },
     })
 }
+
+fn orientation<'a>(model: ModelInput<'_>, earth: Option<&'a Earth<'a>>) -> Option<Orientation<'a>> {
+    if model.3.is_some() {
+        Some(Orientation::Eop {
+            earth: earth?,
+            scale: wire::scale_with_tdb(model.1)?,
+        })
+    } else {
+        Some(Orientation::ConstantRotation {
+            rate_rad_s: model.4?,
+            angle_at_zero_rad: 0.,
+        })
+    }
+}
+
 fn number(b: &[u8]) -> f64 {
     f64::from_ne_bytes(b[..8].try_into().unwrap())
 }
@@ -93,9 +99,12 @@ fn ground<'a>(
         return None;
     }
     let rows = anchors(bytes)?;
-    let arc = Arc::new(&rows, frame(model.0), orientation(model)?).ok()?;
+    let publication = earth(model);
+    let orientation = orientation(model, publication.as_ref())?;
+    let anchors = Anchors::new(&rows, frame(model.0), orientation.clock()).ok()?;
+    let arc = Access::new(&anchors, orientation).ok()?;
     let mut grid = arc
-        .grid(Controls {
+        .ground_grid(Controls {
             step_s,
             limits: Limits {
                 tolerance_s,
@@ -156,7 +165,10 @@ fn sampled<'a>(
     (mode, tolerance_s, max_iterations): (u8, f64, usize),
 ) -> Option<Term<'a>> {
     let rows = anchors(bytes)?;
-    let arc = Arc::new(&rows, frame(model.0), orientation(model)?).ok()?;
+    let publication = earth(model);
+    let orientation = orientation(model, publication.as_ref())?;
+    let anchors = Anchors::new(&rows, frame(model.0), orientation.clock()).ok()?;
+    let arc = Access::new(&anchors, orientation).ok()?;
     let limits = Limits {
         tolerance_s,
         max_iterations,

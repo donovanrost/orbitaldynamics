@@ -255,7 +255,8 @@ fn check(p: &Input, t: [f64; 8], bits: f64, offer: f64) -> (hard::Outcome, f64) 
 pub fn run(p: &Input) -> Report {
     let now = Instant::now();
     let anchors = anchors(p);
-    let arc = orbit(p, &anchors);
+    let source = source(&anchors);
+    let arc = orbit(p, &source);
     let target = site(p, &p["target_deg"]);
     let station = site(p, &p["station_deg"]);
     let [targets, stations] = windows(p, &arc, [target, station], p["scan_s"][0]);

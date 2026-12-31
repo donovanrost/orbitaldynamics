@@ -142,7 +142,8 @@ fn outcomes() {
 fn crossings_and_service() {
     let p = input("");
     let rows = anchors(&p);
-    let arc = orbit(&p, &rows);
+    let source = source(&rows);
+    let arc = orbit(&p, &source);
     let sites = [site(&p, &p["target_deg"]), site(&p, &p["station_deg"])];
     for ((s, mask), (coarse, fine)) in sites
         .into_iter()

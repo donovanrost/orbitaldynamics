@@ -59,7 +59,7 @@ fn iqi((x, g): Point, (y, h): Point, (z, k): Point) -> f64 {
     }
     0.5
 }
-impl Arc<'_> {
+impl Access<'_, Anchors<'_>> {
     /// Group consecutive anchors at or above the elevation mask. Excursions
     /// contained entirely between two anchors are not discovered.
     pub fn sample_windows(&self, site: Site, mode: Refinement) -> Result<SampleWindows> {
@@ -67,13 +67,13 @@ impl Arc<'_> {
             l.validate(100)?;
         }
         let elevations_deg = self
-            .anchors
+            .orbit
             .rows
             .iter()
             .map(|a| site.elevation(self.fixed(a.epoch, a.position_km)?))
             .collect::<Result<Vec<_>>>()?;
         let mut runs = vec![];
-        let n = self.anchors.rows.len();
+        let n = self.orbit.rows.len();
         let edge = |i: usize| {
             self.edge(
                 site,
@@ -112,7 +112,7 @@ impl Arc<'_> {
         })
     }
     fn edge(&self, site: Site, mode: Refinement, i: usize, ga: f64, gb: f64) -> Result<Root> {
-        let (a, b) = (self.anchors.rows[i], self.anchors.rows[i + 1]);
+        let (a, b) = (self.orbit.rows[i], self.orbit.rows[i + 1]);
         let (start, end) = (a.epoch.project(), b.epoch.project());
         let h = end - start;
         let duration = gap(a.epoch, b.epoch).ok_or(Error::Resolution)?;
