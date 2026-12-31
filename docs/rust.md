@@ -2360,8 +2360,10 @@ conversion. Standalone callers default to nearest rounding and can choose
 use value while history keys preserve number type and floating bits.
 
 The [binding](../packages/orbital_mission_analysis/native/scheduling/src/lib.rs)
-runs dirty CPU calls for eligibility, a joint batch or one asset, and accepted
-service debits. OTP keeps validation, partitions, reserve callbacks, evaluation
+runs eligibility and search on dirty CPU schedulers. An asset with no remaining
+demand skips packing. Accepted service uses a regular scheduler through 32
+fixed-size debits, with both lists bounded before decoding, then dirty CPU.
+OTP keeps validation, partitions, reserve callbacks, evaluation
 and report generation. Selection uses provisional debits. Feedback checks
 accepted opportunity, request and asset identities against the current group
 before debiting actual durations in evaluator order. The host's consuming
@@ -2373,6 +2375,29 @@ call from the saved input and publish the successful result once.
 remains test-only. To roll back, revert the caller switches together, restore
 the scalar module to the scheduling layer, rebuild and restart matched nodes.
 Repeat the frozen schedules and peer checks before resuming publication.
+
+In a bounded trial on an eight-core Apple host, 15 alternating pairs after
+three warm-ups compared the original facade and the native caller in fresh
+tasks. Each pair checked the full output. Median times include conversion.
+
+| Case | Scalar µs | Native µs | Paired ratio, p10 / median / p90 |
+| --- | ---: | ---: | --- |
+| Joint, 12 windows | 1276.5 | 160.0 | 0.119 / 0.124 / 0.143 |
+| Exact, 128 windows | 2861.4 | 1368.4 | 0.470 / 0.476 / 0.483 |
+| Sweep, 129 windows | 770.6 | 303.0 | 0.369 / 0.394 / 0.403 |
+| Capture, 64 windows | 729.8 | 498.5 | 0.647 / 0.683 / 0.714 |
+| Partition selection, 64 assets × 16 | 6606 | 5601 | 0.803 / 0.853 / 0.909 |
+| Feedback fold, same inputs | 8206 | 8056 | 0.909 / 0.997 / 1.080 |
+| Public run, 32 assets × 2 requests | 1976 | 2006 | 0.949 / 1.016 / 1.048 |
+
+The public case used five calls per sample. Peak process RSS across the
+combined trial was 156.4 MB. Median post-fold task memory was 690 kB scalar
+and 427 kB native, excluding native allocations. A separate instrumented
+build measured time outside the Rust solver, including packing, dispatch
+and return conversion. Median shares were 68% at two rows, 10% at twelve,
+5% at 128 and 35% at 129. The public result supports no speedup claim.
+In a deliberately contested case the sweep scored five against a feasible
+nine after equivalent red visits crowded blue out of the frontier.
 
 ### Mission recorder timeline
 
