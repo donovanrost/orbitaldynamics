@@ -85,6 +85,7 @@ exclude = [
     "packages/orbital_link/native/pass_capacity",
     "packages/orbital_mission_analysis/native/solar",
     "packages/orbital_mission_analysis/native/platform",
+    "packages/orbital_mission_analysis/native/scheduling",
     "packages/orbital_mission_analysis/native/timeline",
     "packages/orbital_optimization/native/ranking",
     "packages/orbital_optimization/native/search",
