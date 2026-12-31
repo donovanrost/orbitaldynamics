@@ -39,6 +39,8 @@ pub struct Evaluation {
     pub contention_penalty: Number,
     pub link_penalty: Number,
     pub resource_penalty: Number,
+    /// Required minus selected MB, absent without link evidence. A negative
+    /// difference becomes +0.0. Exact zero retains its numeric kind and sign.
     pub shortfall_mb: Option<Number>,
     pub score: Number,
 }
