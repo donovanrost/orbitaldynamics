@@ -197,6 +197,54 @@ defmodule Orbital.ManeuverDesign.BudgetTest do
     assert ManeuverDesign.PlanSpec.issues(put_in(sol.plan, ["engine", "mass_flow_kg_s"], 1)) != []
     assert {:error, {:duplicate_plan_burn, 1}} = Budget.evaluate(s, [entry, entry])
 
+    [first, last] = sol.plan["burns"]
+    reversed = Map.put(sol.plan, "burns", [last, first])
+    sorted = report(s, [Map.put(entry, "plan", reversed)])
+    assert Enum.map(sorted["rows"], & &1["burn_id"]) == [first["id"], last["id"]]
+
+    assert hd(sorted["rows"])["source"]["plan_sha256"] ==
+             Orbital.Artifact.Encoding.content_digest(reversed)
+
+    mismatch = put_in(entry, ["plan", "burns", Access.at(0), "thrust_n"], 0)
+    assert {:error, {:duplicate_plan_burn, 1}} = Budget.evaluate(s, [entry, mismatch])
+    prior = allocation(%{"propellant_kg" => 1})
+    assert {:error, {:stale_finite_plan, 1}} = Budget.evaluate(s, [prior, mismatch])
+    negative = put_in(mismatch, ["plan", "burns", Access.at(0), "propellant_used_kg"], -0.001)
+
+    negative =
+      put_in(negative, ["plan", "propellant_used_kg"], last["propellant_used_kg"] - 0.001)
+
+    assert {:error, {:invalid_quantity, 1}} = Budget.evaluate(s, [prior, negative])
+
+    assert {:error, {:plan_digest_mismatch, 0}} =
+             Budget.evaluate(s, [Map.put(entry, "plan_sha256", "wrong")])
+
+    assert {:error, {:plan_margin_unsupported, 0}} =
+             Budget.evaluate(s, [Map.put(entry, "margin", nil)])
+
+    duration = 0.001
+    kg = engine.mass_flow_kg_s * duration
+    dv = engine.isp_s * 9.80665 * :math.log(50 / (50 - kg)) / 1000
+
+    short =
+      Map.merge(first, %{
+        "duration_s" => duration,
+        "mass_after_kg" => 50 - kg,
+        "propellant_used_kg" => kg,
+        "delta_v_magnitude_km_s" => dv
+      })
+
+    plan =
+      Map.merge(sol.plan, %{
+        "burns" => [short],
+        "propellant_used_kg" => kg,
+        "total_delta_v_km_s" => dv
+      })
+
+    [short_row] = report(s, [Map.put(entry, "plan", plan)])["rows"]
+    assert hd(short_row["unit_checks"])["limits"]["minimum_impulse"] == "fail"
+    assert short_row["propellant_used_kg"] == kg
+
     for {rating, threshold, key} <- [
           {"minimum_impulse_ns", 1.0e9, "minimum_impulse"},
           {"max_firing_s", 0.001, "continuous_firing"},
@@ -243,5 +291,101 @@ defmodule Orbital.ManeuverDesign.BudgetTest do
 
     assert List.last(impulsive["rows"])["firing_basis"] == "inferred"
     assert List.last(impulsive["rows"])["plan_mass_offset_kg"] < 0
+  end
+
+  test "catalog-bound injection and a refused repricing preserve the held mass", %{
+    system: default
+  } do
+    alias Orbital.ManeuverDesign.BudgetTransfer
+    alias Orbital.Foundation.Vector3
+    system = BudgetTransfer.system()
+    assert system.floor_kg == 30 and system.usable_kg == 70
+    {p, opts} = BudgetTransfer.problem(system)
+    assert {:ok, solution} = ManeuverDesign.solve(p, opts)
+    assert solution.plan["engine"]["system_digest"] == system.digest
+    {pass, refuse} = BudgetTransfer.entries(solution.plan)
+    assert {:error, {:engine_mismatch, 0}} = Budget.evaluate(default, pass)
+    result = report(system, pass)
+    assert result["status"] == "pass"
+    [row] = result["rows"]
+    r = 6569.4774
+    apogee = 6378.1363 + 35_781.34857
+    dv = :math.sqrt(p.mu / r) * (:math.sqrt(2 * apogee / (r + apogee)) - 1)
+    fraction = 1 - :math.exp(-1000 * dv / (220 * :math.cos(:math.pi() / 18) * 9.80665))
+    assert_in_delta row["total_delta_v_m_s"] / 1000, dv, 1.0e-8
+    assert_in_delta row["propellant_used_kg"], 100 * fraction, 1.0e-6
+    assert_in_delta row["propellant_used_kg"], solution.plan["propellant_used_kg"], 1.0e-9
+
+    assert_in_delta hd(row["unit_checks"])["duration_s"],
+                    100 * fraction * 220 * 9.80665 / 4,
+                    0.001
+
+    coast = :math.pi() * :math.sqrt(:math.pow((r + apogee) / 2, 3) / p.mu)
+    {:ok, burns} = Plan.replay(solution.plan, p.scenario.initial_state.frame)
+
+    assert {:ok, arc} =
+             Numerical.propagate_at(%{p.scenario | maneuvers: burns}, p.forces, p.integrator, [
+               coast
+             ])
+
+    assert_in_delta Vector3.norm(hd(arc.states).position_km), apogee, 1.0e-3
+
+    refused = report(system, refuse)
+    assert refused["reserves"] == result["reserves"]
+    assert [%{"reason" => "propellant_exhausted", "entry_index" => 1}] = refused["failures"]
+    [prior, rejected] = refused["rows"]
+    assert rejected["mass_before_kg"] == 90 and rejected["mass_after_kg"] == 90
+    assert rejected["unit_checks"] == [] and rejected["propellant_used_kg"] == 0
+    assert rejected["usable_remaining_kg"] == prior["usable_remaining_kg"]
+    assert rejected["cumulative_propellant_kg"] == 10
+    assert_in_delta rejected["required_propellant_kg"], 90 * fraction, 1.0e-6
+    assert report(system, refuse ++ pass ++ [nil]) === refused
+    assert {:error, {:duplicate_plan_burn, 1}} = Budget.evaluate(system, pass ++ pass)
+  end
+
+  test "allocation admission, exhausted suffix and shared unit history", %{system: s} do
+    mass = allocation(%{"propellant_kg" => s.usable_kg})
+    assert report(s, [mass])["usable_remaining_kg"] == 0
+    refuse = allocation(%{"propellant_kg" => 10})
+    assert report(s, [refuse, nil]) === report(s, [refuse])
+    assert {:error, :invalid_entries} = Budget.evaluate(s, nil)
+    a = allocation(%{"count" => 2, "each_m_s" => 0.01, "window_s" => 1})
+
+    for {bad, reason} <- [
+          {nil, :invalid_entry},
+          {Map.put(a, "mode", "unknown"), :unknown_mode},
+          {Map.put(a, "window_s", 0), :invalid_duty_window},
+          {Map.delete(a, "count"), :invalid_allocation},
+          {Map.delete(a, "source"), :missing_allocation_source},
+          {Map.put(a, "propellant_kg", 1), :ambiguous_allocation},
+          {Map.put(a, "count", 1.5), :invalid_count},
+          {Map.put(a, "each_m_s", -1), :invalid_quantity},
+          {Map.put(a, "margin", true), :invalid_margin}
+        ] do
+      assert {:error, {^reason, 1}} = Budget.evaluate(s, [a, bad])
+    end
+
+    margin = fn entry, kind, value ->
+      Map.put(entry, "margin", %{"kind" => kind, "value" => value, "source" => "policy"})
+    end
+
+    for bad <- [
+          margin.(mass, "delta_v_fraction", 1),
+          margin.(mass, "count_factor", 2),
+          margin.(a, "count_factor", 0.9)
+        ] do
+      assert {:error, {:invalid_margin, 0}} = Budget.evaluate(s, [bad])
+    end
+
+    assert report(s, [margin.(a, "count_factor", 2)])["propellant_used_kg"] ==
+             report(s, [margin.(a, "delta_v_fraction", 1)])["propellant_used_kg"]
+
+    r = report(s, [a, a, Map.put(a, "mode", "op")])
+    assert r["status"] == "pass"
+    [first, second, third] = Enum.map(r["rows"], &hd(&1["unit_checks"]))
+    assert third["unit"] == first["unit"]
+
+    assert third["cumulative_ns"] ==
+             first["impulse_ns"] + second["impulse_ns"] + third["impulse_ns"]
   end
 end
