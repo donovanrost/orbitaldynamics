@@ -5,6 +5,45 @@ defmodule Orbital.Events.NumericalWorkersTest do
   alias Orbital.Foundation.{StateVector, Epoch, Frame, Spacecraft}
   alias Orbital.Events.{AccessCase, Events.Products}
 
+  defp args(:environment) do
+    alias Orbital.Astro.Environment.{AnalyticSun, AnalyticMoon}
+    alias Orbital.Astro.ForceModels.{ThirdBody, AtmosphericDrag, SolarRadiationPressure}
+    [base, _, _] = args(0)
+    epoch = Epoch.new!(0, :tdb)
+    span = {epoch, Epoch.add(epoch, 6000)}
+    gm = Orbital.Astro.Trajectory.Numerical.third_body_gm()
+
+    bodies =
+      for {key, mod} <- [sun: AnalyticSun, moon: AnalyticMoon] do
+        {:ok, h} = mod.prepare(span, outputs: :position)
+        {h, gm[key], "gm_de440.tpc"}
+      end
+
+    craft =
+      Spacecraft.new!(:probe, 250.0,
+        area_m2: 2.0,
+        drag_coefficient: 2.2,
+        solar_radiation_pressure_area_m2: 2.0,
+        solar_radiation_pressure_coefficient: 1.3
+      )
+
+    scene = %{
+      base
+      | initial_state: %{base.initial_state | epoch: epoch},
+        spacecraft: craft,
+        duration_s: 6000
+    }
+
+    forces = [
+      {Gravity, []},
+      {AtmosphericDrag, []},
+      {ThirdBody, bodies},
+      {SolarRadiationPressure, [sun: elem(hd(bodies), 0)]}
+    ]
+
+    [scene, forces, {DOP853, [max_step_s: 60, retain_steps: 4096]}]
+  end
+
   defp args(degree) do
     initial =
       StateVector.new!(
@@ -43,6 +82,17 @@ defmodule Orbital.Events.NumericalWorkersTest do
     end
   end
 
+  test "the first finite-disk eclipse agrees on retained native and scalar histories" do
+    [scene, forces, int] = args(:environment)
+    {_, opts} = List.last(forces)
+    {:ok, tr} = Numerical.propagate(scene, forces, int)
+    {:ok, ref} = Numerical.reference(scene, forces, int, :uniform)
+    assert is_binary(tr.assumptions.dense_ephemeris.segments)
+    assert {:ok, [first | _]} = events = Products.eclipse(ref, opts)
+    assert events === Products.eclipse(tr, opts)
+    assert_in_delta Epoch.to_seconds(first.starts_at), 608.9517328521699, 1.0e-4
+  end
+
   @tag :integration
   test "independent peers exchange dense arcs, swap placement and retry after a lost result" do
     [a, b] =
@@ -56,9 +106,13 @@ defmodule Orbital.Events.NumericalWorkersTest do
 
     assert :peer.call(a, System, :pid, []) != :peer.call(b, System, :pid, [])
 
-    for {producer, consumer} <- [{a, b}, {b, a}], d <- [0, 2] do
+    for {producer, consumer} <- [{a, b}, {b, a}], d <- [0, 2, :environment] do
       {:ok, tr} = apply(Numerical, :propagate, args(d))
-      assert {:ok, ^tr} = :peer.call(producer, Numerical, :propagate, args(d))
+      assert {:ok, ^tr} = remote = :peer.call(producer, Numerical, :propagate, args(d))
+
+      assert :erlang.term_to_binary(remote, [:deterministic]) ==
+               :erlang.term_to_binary({:ok, tr}, [:deterministic])
+
       dense = tr.assumptions.dense_ephemeris
 
       assert :peer.call(consumer, DenseEphemeris, :at, [dense, 90.25]) ===
@@ -75,7 +129,12 @@ defmodule Orbital.Events.NumericalWorkersTest do
 
     # Discard completed work before publication. Reissue the same inputs on the survivor.
     {:ok, _} = :peer.call(a, Numerical, :propagate, args(2))
+    {:ok, _} = :peer.call(a, Numerical, :propagate, args(:environment))
     :ok = :peer.stop(a)
+
+    assert :peer.call(b, Numerical, :propagate, args(:environment)) ===
+             apply(Numerical, :propagate, args(:environment))
+
     assert :peer.call(b, Numerical, :propagate, args(2)) === apply(Numerical, :propagate, args(2))
   end
 end

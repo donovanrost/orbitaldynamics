@@ -192,7 +192,7 @@ defmodule Orbital.Astro.Propagators.NativeArcTest do
                  {DOP853, [max_steps: 1]}
                )
 
-      assert {:call_count, 3} = :erlang.trace_info(mfa, :call_count)
+      assert {:call_count, 4} = :erlang.trace_info(mfa, :call_count)
     after
       :erlang.trace_pattern(mfa, false, [:call_count])
     end
