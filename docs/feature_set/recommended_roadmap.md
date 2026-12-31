@@ -56,7 +56,7 @@ A demonstration alone does not retire the rest of a domain.
 | Focus | Evidence to collect |
 | --- | --- |
 | Spacecraft resources | Replay solar generation, electrical loads, battery, thermal and storage histories on one time base. Change a constraint and explain the first violated limit. |
-| Propagation and environment | Extend the [adaptive gravity coast](../../examples/numerical_consumer/README.md) with explicit frames, time data and ordered environmental forces. Compare states, [prepared force terms](../rust.md#prepared-drag-and-solar-pressure) and event times with independent references. |
+| Propagation and environment | Drive visibility and resources from [prepared environmental arcs](../../examples/body_gravity_consumer/README.md) with explicit frames and time data. Compare states, [prepared force terms](../rust.md#prepared-drag-and-solar-pressure) and event times with independent references. |
 | Scheduling and replanning | Resolve competing spacecraft demand, shorten a grant and repair the plan while preserving commitments, service and resource balances. |
 | Estimation and maneuver design | Process timestamped observations, reject a bad measurement, design a constrained maneuver from an estimate and independently verify the propagated result. |
 | Disconnected autonomy | Run a bounded portable decision loop with the reviewed navigation and control interfaces, explicit estimates and a separate host plant. Exercise stale inputs, resource limits, faults and deterministic recovery in simulation. |

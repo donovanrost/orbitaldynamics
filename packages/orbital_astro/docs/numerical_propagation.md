@@ -160,8 +160,14 @@ during a root evaluation.
 ## Adaptive integration and dense output
 
 For state-only `Numerical.propagate` and `propagate_at`, Mix builds a
-[host solver](../../../docs/rust.md#adaptive-cartesian-arcs) for one gravity
-force (point mass or degree two, order zero) and floating Cartesian inputs.
+[host solver](../../../docs/rust.md#adaptive-cartesian-arcs) for floating
+Cartesian inputs. [Ordered forces](../../../docs/rust.md#prepared-environmental-arcs)
+can include point mass or degree two order zero, constant-rate exponential
+drag, prepared third bodies and one cannonball pressure model with Earth as
+the only occulter. Time-dependent forces require J2000 TDB and geometric
+Earth-centred EME2000 `Ephemeris` handles. Use up to 16 distinct sources.
+For a shared Sun, pass the same prepared handle to third-body gravity and
+pressure. The solver locates pressure contacts unless disabled.
 The ground API prepares the model, elapsed grid and explicit contact stops
 once. One dirty CPU call integrates the arc. Queries on the returned
 `DenseEphemeris` use a bounded native lookup. Use `DenseEphemeris.step_count/1`
@@ -169,7 +175,8 @@ for the number of retained polynomials. Storage is private to the producer.
 
 The scalar implementation handles integer state components, grids above
 65,536 uniform outputs, zero-only grids, inputs outside native numeric
-ranges, multiple forces, callbacks, switching margins, breaks, maneuvers,
+ranges, unprepared or custom providers, other timed scales, empirical drag,
+multiple switches, gravity fields, callbacks, breaks, maneuvers,
 variational and fleet calls. This preserves the existing impulse, provider
 and checkpoint policies. A native failure is returned directly.
 Accepted step extrema retain the numeric type of the selected input bound.

@@ -189,15 +189,16 @@ and path-dependent momentum.
 [Prepared body evaluation](../rust.md#prepared-body-ephemerides) now serves
 eligible public ephemeris batches. [Trajectory.Numerical](../../packages/orbital_astro/lib/orbital/astro/trajectory/numerical.ex)
 prepares the same analytic or SPK position handles for third-body gravity.
-The standalone caller checks ordered forces at scalar stages. Keep production
-force composition and partials in Elixir until complete arcs can run in one call.
+[Host composition](../rust.md#prepared-environmental-arcs) integrates eligible
+ordered forces in one call. OTP retains provider selection, scale policy,
+variational dispatch and independent scalar checks.
 
 | Current component | Rust destination | Elixir/OTP and checks to retain |
 | --- | --- | --- |
 | [Foundation](../../packages/orbital_foundation/lib/orbital/foundation/) | Portable estimate tags and rotation arithmetic already exist. Host callers need state-to-element conversion, ellipsoid calculations and remaining historical and relativistic scale transforms. Astro uses host orientation for modern UTC, TAI, TT and geocentric TDB study bounds. | Keep public epoch, unit and normalized quaternion APIs. Preserve split precision and leap policy. Avoid a generic matrix rewrite. |
-| [Numerical presets and integrators](../../packages/orbital_astro/lib/orbital/astro/propagators/numerical/) | [Host DOP853](../../crates/orbital_astro_numerical/src/lib.rs) owns state-only point mass and zonal gravity arcs and retained sampling through Numerical.propagate and propagate_at. RK4, step doubling, environmental combinations and packed sampling remain in Elixir. | Retain backend selection, custom callback paths and checkpoint handling. Compare accepted steps, restarts and output order. |
+| [Numerical presets and integrators](../../packages/orbital_astro/lib/orbital/astro/propagators/numerical/) | [Host DOP853](../../crates/orbital_astro_numerical/src/lib.rs) owns state-only gravity and prepared environmental arcs, continuous contact refinement and retained sampling through Numerical.propagate and propagate_at. RK4, step doubling, unsupported combinations and fleet sampling remain in Elixir. | Retain backend selection, custom callback paths and checkpoint handling. Compare accepted steps, restarts and output order. |
 | [Variational equations](../../packages/orbital_astro/lib/orbital/astro/propagators/numerical/variational.ex) and [burn dynamics](../../packages/orbital_astro/lib/orbital/astro/propagators/burn_dynamics.ex) | Host state transition and parameter columns, covariance propagation, mass changes and impulse jumps. | Keep scenario and maneuver specification. Check derivatives on each side of a burn and the declared state ordering. |
-| [Forces](../../packages/orbital_astro/lib/orbital/astro/force_models/) | Host third-body acceleration and single-body gradient are available. [Prepared drag and pressure](../rust.md#prepared-drag-and-solar-pressure) expose accelerations and partials. Ground drag evidence uses the constant-rate exponential law. Integrate both with third-body acceleration and time-dependent gravity. Extend static gravity only after comparing the [tide kernel](../../packages/orbital_astro/native/gravity_field/src/tides.rs). | Supply ordered configurations and validated tables. Preserve switch surfaces, units and summation order. |
+| [Forces](../../packages/orbital_astro/lib/orbital/astro/force_models/) | Host third-body acceleration and single-body gradient are available. [Prepared drag and pressure](../rust.md#prepared-drag-and-solar-pressure) expose accelerations and partials. Ground drag evidence uses the constant-rate exponential law. Host arcs combine both with prepared third bodies. Time-dependent gravity still needs orientation and tide inputs. Extend static gravity only after comparing the [tide kernel](../../packages/orbital_astro/native/gravity_field/src/tides.rs). | Supply ordered configurations and validated tables. Preserve switch surfaces, units and summation order. |
 | [Atmosphere](../../packages/orbital_astro/lib/orbital/astro/environment/nrlmsise00.ex) | Extract [native MSIS](../../packages/orbital_astro/native/msis/) profiles and harmonics into host Rust after reviewing generated coefficients and provenance. | Retain weather ingestion, quality checks and UTC slot selection. Test storm history and leap boundaries. |
 | [Ephemerides and shadow](../../packages/orbital_astro/lib/orbital/astro/environment/) | Host prepared segment evaluation is available. Retain analytic fitting and port disc union separately. Single-disc forces share the trajectory lens with distinct switching margins. | Keep file checks, provider choice and input coverage. Check contacts and overlapping occultors. |
 | [Frames](../../packages/orbital_astro/lib/orbital/astro/frame_transform/) and [station motion](../../packages/orbital_astro/lib/orbital/astro/station_motion/) | The host orientation library now owns the extracted packed leap, TT and ERA resolution and sequential rotation factors. [Earth state preparation](../rust.md#earth-state-preparation) ports split scale conversion, daily and CIP derivatives and both directions of prepared GCRF and EME2000 ↔ ITRF. Exact CIP, TEME and station motion remain in Elixir. Extract [ocean phase sums](../../packages/orbital_astro/native/ocean_loading/) with supplied constituents. | Retain provider resolution, table provenance and checks on packed UTC and TAI keys before batch reuse. Verify velocity transport, displacement and rates independently. |
@@ -301,8 +302,8 @@ station search remains separate work.
 
 
 The [workspace](../../Cargo.toml) has eleven portable libraries,
-twenty-seven host libraries and one bench harness. Of the 33 package-local native
-roots, 31 are bindings or binding helpers. The other two are the observation
+twenty-eight host libraries and one bench harness. Of the 34 package-local native
+roots, 32 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.
 

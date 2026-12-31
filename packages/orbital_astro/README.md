@@ -52,6 +52,12 @@ the bytes leaves the table identity and captured environment assumptions unchang
 
 ## Native trajectories
 
+[State-only DOP853](docs/numerical_propagation.md#adaptive-integration-and-dense-output)
+integrates eligible prepared environmental forces in one call. Ground callers
+keep the same ordered force list, trajectory evidence and retry policy.
+See the [standalone replay](../../examples/body_gravity_consumer/README.md)
+for matched analytic and DE440s inputs.
+
 `Orbital.Astro.Trajectory.prepare/4` accepts a cached UTC Earth scene, J2000
 states or packed anchor rows, maximum spacing in seconds and a reconstruction
 (`:zonal` by default or `:cubic`). See [trajectory providers](docs/numerical_propagation.md#trajectory-providers). It returns

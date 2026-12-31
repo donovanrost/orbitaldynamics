@@ -67,7 +67,7 @@ or change to the supported planner entry points follows from this decision.
 
 ## Current implementation
 
-[Adaptive gravity arcs](../rust.md#adaptive-cartesian-arcs) move a whole
+[Adaptive gravity](../rust.md#adaptive-cartesian-arcs) and [prepared environmental arcs](../rust.md#prepared-environmental-arcs) move a whole
 state-only DOP853 integration into one dirty CPU call. The packed history
 can travel between workers as an ordinary binary. Ground code owns model
 validation, split output epochs, evidence and retries. Compare controller
@@ -138,9 +138,9 @@ and keep the packed reader until existing histories expire.
   provenance, retry and the independent scalar force path.
 - [Prepared surface forces](../rust.md#prepared-drag-and-solar-pressure) share
   the exponential drag law with evidence calls. Solar pressure takes one
-  supplied geometric Sun and evaluates contact surfaces. The ground integrator
-  still locates contacts and owns stage dispatch. OTP retains provenance and
-  fallback. The scalar stage replay checks both laws before arc integration.
+  supplied geometric Sun and evaluates contact surfaces. The host solver locates
+  continuous pressure contacts and the host composition shares geometric
+  stage positions. OTP retains provenance, fallback and the scalar oracle.
 - [Static gravity](../../crates/orbital_astro_gravity/src/lib.rs) shares the
   body-fixed evaluation loop with the [optional adapter](../../packages/orbital_astro/native/gravity_field/src/lib.rs).
   Rust callers can prepare coefficients independently. Ground preparation,

@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains eleven portable libraries, twenty-seven host libraries and a bench
+contains eleven portable libraries, twenty-eight host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -285,6 +285,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_astro_numerical](../crates/orbital_astro_numerical/src/lib.rs) | Host | 1.91 | default | j2, trajectory |
 | astro | [orbital_j2](../crates/orbital_j2/src/lib.rs) | Host | 1.91 | default | — |
 | astro | [orbital_trajectory](../crates/orbital_trajectory/src/lib.rs) | Host | 1.91 | default | orientation, j2 |
+| astro | [orbital_astro_forces](../crates/orbital_astro_forces/src/lib.rs) | Host | 1.91 | default | astro_numerical, astro_ephemeris, astro_surface_forces, trajectory |
 | astro | [orbital_astro_ephemeris](../crates/orbital_astro_ephemeris/src/lib.rs) | Host | 1.91 | default | trajectory |
 | astro | [orbital_astro_surface_forces](../crates/orbital_astro_surface_forces/src/lib.rs) | Host | 1.91 | default | trajectory |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
@@ -309,11 +310,12 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
 | attitude | control_target | Harness | — | target | control, foundation/rotation (build and runtime) |
 | attitude | dynamics | Mix | 1.91 | thin | agility, envelope, simulation, slew, foundation/rotation |
-| astro | numerical | Mix | 1.91 | thin | astro_numerical |
+| astro | numerical | Mix | 1.91 | thin | astro_numerical, astro_forces, astro_ephemeris, astro_surface_forces, trajectory, ephemeris_wire |
 | astro | earth_orientation | Mix | 1.86 | thin | orientation, orientation_wire |
 | astro | orientation_wire | Adapter library | 1.86 | default | orientation |
 | astro | trajectory_nif | Rustler library | 1.91 | default | trajectory, orientation_wire |
-| astro | ephemeris | Mix | 1.91 | thin | astro_ephemeris |
+| astro | ephemeris | Mix | 1.91 | thin | astro_ephemeris, ephemeris_wire |
+| astro | ephemeris_wire | Rustler library | 1.91 | default | astro_ephemeris |
 | astro | surface_forces | Mix | 1.91 | default | astro_surface_forces |
 | astro | gravity_field | Optional | 1.91 | default | astro_gravity |
 | astro | j2_batch | Optional | 1.91 | default | j2 |
@@ -573,6 +575,43 @@ logarithmic time. Only use rows from the producer. The caller owns the
 coverage limit and exact final state. Internal knots use the preceding
 polynomial. The [ground guide](../packages/orbital_astro/docs/numerical_propagation.md#adaptive-integration-and-dense-output)
 describes dispatch and the independent scalar implementation.
+
+### Prepared environmental arcs
+
+The [host composition](../crates/orbital_astro_forces/src/lib.rs) runs ordered
+point or zonal gravity, fixed-mass exponential drag, differential third bodies
+and one Earth-only finite-disk pressure model. See the
+[standalone example](../examples/body_gravity_consumer/src/environment.rs).
+Pass a nonempty vector of models to `Plan::new`, call `bind(true)` to
+enable pressure contacts and move the result into a DOP853 cursor.
+Use the same origin for both. Timed models require Earth-centred EME2000
+and J2000 TDB. The origin must fit a split instant. Individual stage
+queries use the original absolute binary64 seconds so a femtosecond
+round trip cannot move a query across a boundary.
+
+The plan binds at most 16 unique sources. Repeated requests share one
+evaluation per derivative. Position errors then precede any force error.
+With unique requests, each force queries its own inputs in declaration
+order. The separate pressure margin evaluation queries its own Sun.
+The [solver](../crates/orbital_astro_numerical/src/contact.rs) tests the outer
+and two nested margins after the endpoint derivative. It probes possible
+interior crossings by golden-section search and refines brackets with
+[Chandrupatla's method](https://www.sciencedirect.com/science/article/pii/S0965997896000518)
+to 1 µs in at most 64 iterations. It repeats the trial to the earliest
+root more than 10 µs from either endpoint, preserving the initial derivative.
+Probe evaluations count even if no root survives. A probe is separate from
+the retained polynomial. The continuous switch does not count as a rejected
+step. Use the ground path for impulses and discontinuous force changes.
+
+`Numerical.propagate` and `propagate_at` retain preparation, validation and
+evidence in OTP. Eligible arcs transfer immutable records once through the
+numerical adapter. The [shared decoder](../packages/orbital_astro/native/ephemeris_wire/src/lib.rs)
+also serves ephemeris batches. Unsupported variants and inconsistent
+prepared identities select scalar execution before integration. A force,
+coverage or solver error during integration ends the arc. To roll back,
+select the scalar collector for environmental arcs, rebuild workers together
+and retain the packed history reader. The independent Elixir collector,
+Nx backends, fleet checkpoints and retry policy remain available.
 
 ### Gravity coast measurements
 
@@ -2366,14 +2405,10 @@ The [kernel](../crates/orbital_astro_ephemeris/src/third_body.rs) uses the
 between squared range ratios 0.25 and 4 inclusive. It uses direct subtraction
 outside this interval. Independent checks cover high-precision direct values,
 gradients, JPL coordinates, Orekit states and scalar stage replay.
-Ground force composition, variational partials and scale conversion remain
-in Elixir. No stage crosses the native boundary. The example binds
-`Dynamics` locally and checks direct and shared sums through `ordered`.
-A production composition wrapper belongs with the combined arc caller.
-The ephemeris library has no dependency on the adaptive solver. Its stage
-borrows caller storage. The example transfers a unique stack borrow once
-per setup. A combined caller could instead return owned fixed-size slot
-storage or use a scratch-aware setup interface.
+[Prepared environmental arcs](#prepared-environmental-arcs) compose these
+models without coupling the ephemeris library to the adaptive solver.
+Each stage borrows stack storage. Variational dispatch and conversions
+from other time scales remain in Elixir.
 
 Seven alternating fresh-process pairs on arm64 Darwin, OTP 29.0.5 with two
 schedulers, Elixir 1.20.4 and Rust 1.100.0 compared the original public batch
@@ -2437,15 +2472,15 @@ preset. Integer vectors, unsafe integer inputs, custom density callbacks,
 body-frame drivers and MSIS stay scalar at this boundary. OTP retains
 selection, span checks, model labels, density product, weather and retry.
 The optional empirical kernel is unchanged. The stage callbacks remain
-independent Elixir references. Full-arc dispatch needs shared stage data,
-ordered failure handling and contact location before selecting these laws.
+independent Elixir references. The [full arc](#prepared-environmental-arcs) shares
+stage data and locates contacts inside the solver.
 Fixed-step propagation and multiple occultors stay with Astro. Burn dynamics,
 variational and fleet propagation retain mass changes and state transitions.
 Roll back by routing evidence directly to `terms/4`, then removing the
 binding and rebuilding workers together. No artifact or checkpoint migration.
 
-For combined propagation, implement `Dynamics` on the local composition
-and call `orbital_astro_numerical::ordered`. A single force receives no
+For combined propagation, `orbital_astro_forces` implements `Dynamics`
+through `orbital_astro_numerical::ordered`. A single force receives no
 shared data. Bind the shared Sun with `StagePlan::bind_sun`, call
 `StagePlan::evaluate` once at the supplied TDB instant, then pass
 `BoundSun::position(&stage)?` to pressure. See the
