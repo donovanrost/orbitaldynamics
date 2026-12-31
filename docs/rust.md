@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains twelve portable libraries, thirty-eight host libraries and a bench
+contains twelve portable libraries, thirty-nine host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -271,6 +271,47 @@ resolves only the gravity library. The simulation example resolves the simulator
 controller, vehicle, wheel plant, rotation, trajectory, orientation and J2. None needs Mix,
 Erlang, Rustler, a registry cache or a remote push.
 
+## Ground filter updates
+
+[Filter.run](../packages/orbital_estimation/lib/orbital/estimation/filter.ex)
+calls [host Estimation](../crates/orbital_estimation_filter/src/lib.rs)
+once per valid enabled observation through the
+[shared binding](../packages/orbital_estimation/native/estimation/src/filter.rs).
+Mix builds the dirty CPU adapter with Rust 1.91 or newer. Changes to the
+library and shared fixture select Cargo and Estimation. The adapter selects
+Estimation. The library has no dependencies.
+
+For state root L, projected columns P and noise root N, triangularize
+`[[N, P], [0, L]]` by Householder QR of its transpose. The design entry
+computes P = H L. Sigma callers supply P and dense noise including curvature.
+The innovation block whitens the wrapped residual. The lower-left block
+maps it to the state correction. A strict squared-distance excess leaves
+the original prior intact. Both outcomes include diagnostic covariance
+and optional original-axis results. Zero posterior pivots are legal.
+A zero innovation pivot or overflowing arithmetic gives
+`{:error, :numerical_overflow}` from the filter. The original unscaled
+norm, reflector signs, signed zero and left-to-right sums are deliberate.
+
+The [standalone example](../examples/estimation_filter_consumer/README.md)
+replays prepared observations with explicit priors. A replay index is
+zero-based. No transition is inferred. Ground callbacks, including those
+at a shared epoch, see each preceding correction. OTP retains scheduling,
+history, ingestion, report assembly and retry. The
+[peer test](../packages/orbital_estimation_study/test/filter_workers_test.exs)
+swaps two loopback workers, loses one result after computation and repeats
+that job on the survivor. Compare direct results, all emitted files and
+solution digests exactly on matching builds. Outputs may already have
+been written when delivery fails. This check uses separate destinations
+and provides no checkpoint or multi-host guarantee.
+
+The frozen algebra tests parity. The independent scalar information sum,
+[conditioning tests](../packages/orbital_estimation/test/filter_consistency_test.exs)
+and [Orekit arcs](../packages/orbital_estimation/test/filter_reference_test.exs)
+test the numerical model. To roll back, restore the Elixir algebra and
+observation projection together, remove the Mix compiler and adapter if
+unused, then remove the member, example and selection entries together.
+No artifact conversion is needed.
+
 ## Crate inventory
 
 Linked library rows point to reusable entry points under `crates/`.
@@ -292,6 +333,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | data_storage | [orbital_data_storage_recorder](../crates/orbital_data_storage_recorder/src/lib.rs) | Portable | 1.91 | default | — |
 | mission_analysis | [orbital_mission_analysis_scheduling](../crates/orbital_mission_analysis_scheduling/src/lib.rs) | Host | 1.91 | default | — |
 | mission_analysis | [orbital_mission_analysis_timeline](../crates/orbital_mission_analysis_timeline/src/lib.rs) | Host | 1.91 | default | data_storage_recorder |
+| estimation | [orbital_estimation_filter](../crates/orbital_estimation_filter/src/lib.rs) | Host | 1.91 | default | — |
 | estimation | [orbital_estimation_navigation](../crates/orbital_estimation_navigation/src/lib.rs) | Portable | 1.91 | default | foundation/estimate_tag |
 | attitude | [orbital_attitude_vehicle](../crates/orbital_attitude_vehicle/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
 | attitude | [orbital_attitude_agility](../crates/orbital_attitude_agility/src/lib.rs) | Portable | 1.91 | default | vehicle, foundation/rotation |
@@ -354,6 +396,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | campaign | feasibility | Mix | 1.91 | default | campaign_feasibility |
 | optimization | ranking | Mix | 1.91 | default | optimization_ranking |
 | optimization | search | Mix | 1.91 | default | optimization_search |
+| estimation | estimation | Mix | 1.91 | default | estimation_filter |
 | contacts | capacity | Mix | 1.91 | default | contacts_capacity |
 | contacts | network | Mix | 1.91 | default | contacts_network |
 | coverage | coverage | Optional | 1.91 | default | astro/trajectory |

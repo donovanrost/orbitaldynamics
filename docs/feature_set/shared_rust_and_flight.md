@@ -67,6 +67,11 @@ or change to the supported planner entry points follows from this decision.
 
 ## Current implementation
 
+The [ground filter update](../rust.md#ground-filter-updates) uses variable
+dimensions and host storage. One observation per call preserves callback
+order and independent replay of recorded inputs. It leaves the portable
+minute navigator, inclusive 300 s expiry and evidence boundary unchanged.
+
 [Adaptive gravity](../rust.md#adaptive-cartesian-arcs) and [prepared environmental arcs](../rust.md#prepared-environmental-arcs) move a whole
 state-only DOP853 integration into one dirty CPU call. The packed history
 can travel between workers as an ordinary binary. Ground code owns model

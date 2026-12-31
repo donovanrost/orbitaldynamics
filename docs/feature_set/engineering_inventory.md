@@ -219,15 +219,14 @@ variational dispatch and independent scalar checks.
 
 ### Estimation, maneuvers and conjunctions
 
-Start with a host update on recorded residuals and a projected factor.
-Compare innovation, acceptance at equality, posterior state and covariance
-against [filter algebra](../../packages/orbital_estimation/lib/orbital/estimation/filter/algebra.ex).
-Then compare a full measurement arc. Keep bounded onboard navigation and
-general ground fitting as separate callers.
+The [host update](../rust.md#ground-filter-updates) serves extended and
+unscented observations through one Estimation binding. Reuse the binding
+for measurement and fit ports. Keep the blocked fit QR and the portable
+minute navigator separate from the general ground update.
 
 | Current component | Rust destination | Elixir/OTP and checks to retain |
 | --- | --- | --- |
-| [Estimation filters](../../packages/orbital_estimation/lib/orbital/estimation/filter/) | Keep the existing portable navigation update bounded. Host extended and sigma-point arcs need their own process noise, correlated observations and smoothing. | Preserve history options and evidence. Verify packed factor ordering, gates and nonpositive pivots. |
+| [Estimation filters](../../packages/orbital_estimation/lib/orbital/estimation/filter/) | Host Rust computes design projection, joint factor, innovation, gate, posterior and raw diagnostics. Portable navigation stays bounded. | Keep callbacks, ordering and history. Prediction, process noise, sigma generation and smoothing remain in Elixir. Check the frozen algebra, independent Orekit arcs and worker artifacts. |
 | [Station measurements](../../packages/orbital_estimation/lib/orbital/estimation/station/) and [GNSS](../../packages/orbital_estimation/lib/orbital/estimation/gnss.ex) | Host light-time solves, media corrections, observation derivatives and state/covariance frame transforms. | Keep TDM decoding and station configuration. Check receive versus transmit epochs and rotated velocity. |
 | [Batch fit](../../packages/orbital_estimation/lib/orbital/estimation/linearization.ex) and [study](../../packages/orbital_estimation_study/lib/orbital/estimation_study.ex) | Host Gauss–Newton iteration, residual whitening, QR accumulation and covariance recovery. | Keep study manifests, pinned measurement loading, scheduling and evidence. Compare rank deficiency and convergence status. |
 | [Propulsion](../../packages/orbital_propulsion/lib/orbital/propulsion.ex) and [budget arithmetic](../../packages/orbital_maneuver_design/lib/orbital/maneuver_design/propellant_math.ex) | [Portable operating points and tank loading](../rust.md#fixed-propulsion) now serve compilation and instantiation. Ordered debits are available to Cargo callers. Budget sizing, limits and charging remain in Elixir pending host replay. | Bind rated components and policy. Test thrust cancellation, small burns and reserve exhaustion. |
@@ -313,14 +312,14 @@ queries SGP4 directly. Production dispatch still uses sampled ground batches.
 
 
 The [workspace](../../Cargo.toml) has twelve portable libraries,
-thirty-eight host libraries and one bench harness. Of the 40 package-local native
-roots, 38 are bindings or binding helpers. The other two are the observation
+thirty-nine host libraries and one bench harness. Of the 41 package-local native
+roots, 39 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.
 
 | Present build path | What to do |
 | --- | --- |
-| Mix compilers for the shared battery and thermal binding, solar arrays, energy, propulsion, search, ranking, campaign feasibility and strategy, repair objectives and replacement ranking, recorder, scheduling, mission timeline, earth orientation, drag evidence, adaptive numerical arcs, prepared ephemerides, dynamics, SGP4, access, crosslink, capacity, contention, network, optical, pass capacity, maneuver targeting, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
+| Mix compilers for Estimation, the shared battery and thermal binding, solar arrays, energy, propulsion, search, ranking, campaign feasibility and strategy, repair objectives and replacement ranking, recorder, scheduling, mission timeline, earth orientation, drag evidence, adaptive numerical arcs, prepared ephemerides, dynamics, SGP4, access, crosslink, capacity, contention, network, optical, pass capacity, maneuver targeting, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
 | Optional builds for gravity, J2 batch, MSIS, ocean loading, coverage, platform and illumination | Preserve explicit opt-in and current fallback behavior while extracting reusable kernels. Document whether the caller needs a build step. Do not turn optional backends into mandatory dependencies. |
 | [Trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/src/lib.rs) | Both adapters share handle decoding. Platform encodes ground reports. Reflector search caches typed observations. The [orientation decoder](../../packages/orbital_astro/native/orientation_wire/src/lib.rs) also serves frame and access batches. Keep wire details in these adapters. |
 | Bench observation, variational right-hand side, wave optics and control target | Retain study drivers, test-specific assumptions, FFT dependencies and linker profiles in their own roots. Promote only a separately verified calculation with a real caller. |

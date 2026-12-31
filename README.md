@@ -42,7 +42,7 @@ RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked --offline
 
 ## Quick start
 
-Toolchain: the versions pinned in [`.tool-versions`](.tool-versions) (Erlang and Elixir), plus Rust 1.86 or later for Earth orientation, SGP4 and the conjunction kernel. Astro numerical propagation, drag evidence, prepared ephemeris batches, maneuver targeting, recorder traces, deterministic search, candidate ranking, attitude propagation and the optional gravity, coverage and illumination kernels require Rust 1.91 or later. With
+Toolchain: the versions pinned in [`.tool-versions`](.tool-versions) (Erlang and Elixir), plus Rust 1.86 or later for Earth orientation, SGP4 and the conjunction kernel. Estimation filter updates, Astro numerical propagation, drag evidence, prepared ephemeris batches, maneuver targeting, recorder traces, deterministic search, candidate ranking, attitude propagation and the optional gravity, coverage and illumination kernels require Rust 1.91 or later. With
 [mise](https://mise.jdx.dev/), run `mise install`, and prefix commands with `mise exec --` if your
 shell has another Erlang on its PATH. Checkpoint build pins include the runtime version. Check
 `elixir --version` first.

@@ -43,6 +43,9 @@ existing native kernels and the parts that stay in Elixir.
    workers. Keep broader scheduling variants and physical multi-host
    measurements separate. Carry the dated clock, explicit evidence
    binding and failed-input replay into estimation and maneuver checks.
+   The [ground observation update](../rust.md#ground-filter-updates)
+   now supports both filter methods. Measurement prediction and batch
+   fitting remain separate Estimation ports.
 
    The [propulsion application](../../examples/propulsion_consumer/src/main.rs)
    checks selected thrust, reserve allocation and refusal without debit.
