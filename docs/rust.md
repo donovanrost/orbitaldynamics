@@ -3566,6 +3566,9 @@ binary64 bit. Calculated integers now serialize as floats. Raw allocation
 inputs are unchanged. Exact integer inputs and intermediates must stay
 within 2^53. Invalid mass bounds return `:invalid_system` and out-of-range
 demand arithmetic returns indexed `:invalid_quantity`.
+The binding checks the balance, every operating point and every unit rating
+before reporting entry errors, so an inconsistent point or negative rating
+in an unused mode of a hand-built system also gives `:invalid_system`.
 
 Run `cargo test --locked --offline -p orbital_maneuver_design_budget` and
 `tools/check_rust_consumers`. The [ground cases](../packages/orbital_maneuver_design/test/budget_test.exs)
