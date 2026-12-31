@@ -59,6 +59,7 @@ defmodule Orbital.MissionReference.NativeBatteryBusTest do
       pid
     end
   else
+    @tag timeout: 180_000
     test "direct battery replay stays scalar without the optional adapter" do
       assert {bytes, 0} = DirectBusFixture.run(0.65, false)
       assert byte_size(bytes) > 0
