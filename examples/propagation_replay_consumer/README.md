@@ -195,9 +195,10 @@ Astro retains provider preparation, unsupported force orders and clocks,
 multiple occultors, custom callbacks, RK4, maneuver and variational paths.
 These require different input, derivative or discontinuity contracts.
 Empirical atmosphere needs weather and model provenance. Fleet and
-continuation need separate batching and checkpoint evidence. Mission
-Analysis owns articulated panels, thermal coupling and electrical feedback
-outside this fixed-panel store. The [coupled replay](../resource_replay_consumer/README.md)
+continuation need separate batching and checkpoint evidence. The [platform replay](../platform_illumination_consumer/README.md)
+checks prescribed motion, structural shadows and screened thermal
+coupling. Attitude owns articulated commands. Mission Analysis retains
+provider ordering and feedback policy outside this fixed-panel store. The [coupled replay](../resource_replay_consumer/README.md)
 checks those storage and thermal interactions separately. Generic access
 and TEME are covered by the [station example](../access_windows_consumer/README.md).
 No deployment, flight or multi-host performance claim follows.
