@@ -34,7 +34,9 @@ impl Segment {
             .then_some(Self { start, stop, p })
     }
     pub(crate) fn eval(&self, t: f64) -> Option<Cartesian> {
-        let u = (t - self.start) / (self.stop - self.start);
+        self.eval_fraction((t - self.start) / (self.stop - self.start))
+    }
+    pub(crate) fn eval_fraction(&self, u: f64) -> Option<Cartesian> {
         let w = 1. - u;
         let y: Six = from_fn(|i| {
             let [y, a, b, c, d, e, f, g] = self.p.map(|row| row[i]);

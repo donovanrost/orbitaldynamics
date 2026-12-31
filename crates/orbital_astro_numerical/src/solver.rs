@@ -148,6 +148,7 @@ pub struct Cursor<'a, D> {
     stats: Stats,
     segment: Option<Segment>,
     history: History,
+    margins: Option<[f64; 3]>,
     failed: bool,
 }
 
@@ -190,6 +191,7 @@ impl<'a, D: Dynamics> Cursor<'a, D> {
             stats: Stats::default(),
             segment: None,
             history: History::new(initial),
+            margins: None,
             failed: false,
         })
     }
@@ -268,9 +270,44 @@ impl<'a, D: Dynamics> Cursor<'a, D> {
         Ok(k)
     }
 
-    fn advance(&mut self, stop: f64, target: f64) -> Result<(), Error<D::Error>> {
+    fn extension(
+        &self,
+        k: &mut Stages,
+        t: f64,
+        h: f64,
+        end: f64,
+        next: Six,
+    ) -> Result<Segment, Error<D::Error>> {
+        for j in 13..16 {
+            k[j] = self.rhs(t + h * C[j], shift(self.y, h, weighted(k, A[j]))?)?;
+        }
+        let weights = [DENSE0, DENSE1, DENSE2, DENSE3].map(|row| weighted(k, row));
+        Segment::new((self.node, end), h, self.y, next, k[0], k[12], weights)
+            .ok_or(NumericalOverflow)
+    }
+
+    fn margins_at(
+        &self,
+        elapsed: f64,
+        state: Cartesian,
+    ) -> Result<Option<[f64; 3]>, Error<D::Error>> {
+        let stage = Stage {
+            model_seconds: finite(self.origin + elapsed)?,
+            state,
+        };
+        let values = self
+            .dynamics
+            .switching_margins(stage)
+            .map_err(Error::Force)?;
+        if values.is_some_and(|m| !m.into_iter().all(f64::is_finite)) {
+            return Err(NumericalOverflow);
+        }
+        Ok(values)
+    }
+
+    fn advance(&mut self, mut stop: f64, target: f64) -> Result<(), Error<D::Error>> {
         let s = self.settings;
-        let remaining = stop - self.node;
+        let mut remaining = stop - self.node;
         let t = finite(self.origin + self.node)?;
         let mut k = [[0.; 6]; 16];
         k[0] = match self.first {
@@ -323,16 +360,44 @@ impl<'a, D: Dynamics> Cursor<'a, D> {
                 continue;
             }
             k[12] = self.rhs(self.origin + end, next)?;
+            let before = match self.margins {
+                Some(m) => Some(m),
+                None => self.margins_at(self.node, self.y.into())?,
+            };
+            if let Some(left) = before {
+                let right = self.margins_at(end, next.into())?.ok_or(InvalidInput)?;
+                let candidates = crate::contact::candidates(left, right)?;
+                if candidates.iter().any(Option::is_some) {
+                    // This probe is separate from the retained extension. Preserve
+                    // both sets of evaluations even when no interior root survives.
+                    let probe = self.extension(&mut k, t, h, end, next)?;
+                    self.stats.dense_rhs += 3;
+                    let root =
+                        crate::contact::first(candidates, (self.node, left), (end, right), |at| {
+                            let state = probe
+                                .eval_fraction((at - self.node) / h)
+                                .ok_or(NumericalOverflow)?;
+                            self.margins_at(at, state)?.ok_or(InvalidInput)
+                        })?;
+                    if let Some(root) = root {
+                        self.stats.stage_rhs += 12;
+                        stop = root;
+                        remaining = stop - self.node;
+                        self.proposal = StepLength {
+                            seconds: remaining,
+                            source: StepSource::Landing,
+                        };
+                        retry = false;
+                        continue;
+                    }
+                }
+                self.margins = Some(right);
+            }
             if s.retain_steps > 0 && self.stats.accepted >= s.retain_steps {
                 return Err(Error::RetainedStepLimit);
             }
             self.segment = if s.retain_steps > 0 || target < end {
-                for j in 13..16 {
-                    k[j] = self.rhs(t + h * C[j], shift(self.y, h, weighted(&k, A[j]))?)?;
-                }
-                let weights = [DENSE0, DENSE1, DENSE2, DENSE3].map(|row| weighted(&k, row));
-                let segment = Segment::new((self.node, end), h, self.y, next, k[0], k[12], weights)
-                    .ok_or(NumericalOverflow)?;
+                let segment = self.extension(&mut k, t, h, end, next)?;
                 if s.retain_steps > 0 {
                     self.history.push(&segment);
                 }

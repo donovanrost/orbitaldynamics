@@ -50,7 +50,7 @@ fn pair(y: Cartesian) -> Pair {
 
 fn reason(e: Error<GravityError>) -> Atom {
     match e {
-        Error::InvalidInput => invalid_configuration(),
+        Error::InvalidInput | Error::Contact(_) => invalid_configuration(),
         Error::Force(GravityError::ZeroRadius) => invalid_position(),
         Error::Force(GravityError::InvalidParameter | GravityError::NumericalRange)
         | Error::NumericalOverflow => numerical_overflow(),

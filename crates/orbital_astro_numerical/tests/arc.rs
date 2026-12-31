@@ -250,3 +250,55 @@ fn typed_exhaustion() {
         assert_eq!(arc.sample(2.), Err(want));
     }
 }
+
+struct Switch(fn(f64) -> Vector);
+impl Dynamics for Switch {
+    type Error = ();
+    fn acceleration(&self, _: Stage) -> Result<Vector, ()> {
+        Ok([0.; 3])
+    }
+    fn switching_margins(&self, s: Stage) -> Result<Option<Vector>, ()> {
+        Ok(Some(self.0(s.model_seconds)))
+    }
+}
+
+#[test]
+fn continuous_switch_retries_to_first_nested_root_and_keeps_hard_stop() {
+    let law = Switch(|t| [-1., (t - 104.) * (t - 106.), 100.]);
+    let mut c = Cursor::new(law, INITIAL, 100., 12., fixed(10.), &[10.]).unwrap();
+    c.sample(1.).unwrap();
+    assert!(
+        (f64::from_le_bytes(c.history().unwrap().packed()[8..16].try_into().unwrap()) - 4.).abs()
+            < 1e-6
+    );
+    assert_eq!(c.stats().stage_rhs, 24);
+    assert_eq!(c.stats().dense_rhs, 9);
+    assert_eq!(c.stats().rejected, 0);
+    c.sample(12.).unwrap();
+    let ends: Vec<_> = c
+        .history()
+        .unwrap()
+        .packed()
+        .as_chunks::<ROW_BYTES>()
+        .0
+        .iter()
+        .map(|r| f64::from_le_bytes(r[8..16].try_into().unwrap()))
+        .collect();
+    assert!(ends.contains(&10.));
+    assert!(ends.iter().any(|t| (t - 6.).abs() < 1e-6));
+    assert_eq!(c.stats().initial_rhs, 1);
+}
+
+#[test]
+fn near_endpoint_and_empty_interior_probe_are_charged_without_restart() {
+    for law in [
+        Switch(|t| [t - 1e-6, 1., 2.]),
+        Switch(|t| [-1., (t - 5.).powi(2) + 1., 100.]),
+    ] {
+        let mut c = Cursor::new(law, INITIAL, 0., 10., fixed(10.), &[]).unwrap();
+        c.sample(10.).unwrap();
+        assert_eq!(c.stats().stage_rhs, 12);
+        assert_eq!(c.stats().dense_rhs, 6);
+        assert_eq!(c.stats().accepted, 1);
+    }
+}

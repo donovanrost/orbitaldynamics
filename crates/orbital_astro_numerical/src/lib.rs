@@ -1,6 +1,8 @@
 //! Forward Cartesian DOP853 arcs with ordered, caller-supplied dynamics.
 //! Integration uses elapsed coordinate seconds. Only force evaluations use
 //! projected absolute model seconds. No frame or time scale conversion is implicit.
+mod contact;
+pub use contact::ContactError;
 mod dense;
 mod solver;
 mod tableau;
@@ -27,6 +29,13 @@ pub struct Stage {
 pub trait Dynamics {
     type Error;
     fn acceleration(&self, stage: Stage) -> Result<Vector, Self::Error>;
+
+    /// Optional continuous outer and two mutually exclusive inner margins.
+    /// Each is negative inside. Presence must be fixed throughout the arc.
+    /// A crossing shortens the trial without resetting the derivative.
+    fn switching_margins(&self, _stage: Stage) -> Result<Option<[f64; 3]>, Self::Error> {
+        Ok(None)
+    }
 }
 
 impl Dynamics for Gravity {
@@ -44,6 +53,7 @@ pub enum Error<E> {
     StepSizeUnderflow,
     MaxStepsExceeded,
     RetainedStepLimit,
+    Contact(ContactError),
 }
 
 /// Compose a non-empty sequence in declaration order. A single force
