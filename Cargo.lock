@@ -192,6 +192,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_maneuver_design_budget"
+version = "0.1.0"
+dependencies = [
+ "orbital_propulsion_system",
+]
+
+[[package]]
 name = "orbital_maneuver_design_targeting"
 version = "0.1.0"
 

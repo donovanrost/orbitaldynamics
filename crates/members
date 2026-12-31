@@ -28,6 +28,7 @@ host orbital_campaign 1.91 crates/orbital_campaign_strategy
 host orbital_replanning 1.91 crates/orbital_replanning_repair
 host orbital_data_storage 1.91 crates/orbital_data_storage_ledger
 host orbital_mission_analysis 1.91 crates/orbital_mission_analysis_solar
+host orbital_maneuver_design 1.91 crates/orbital_maneuver_design_budget
 host orbital_maneuver_design 1.91 crates/orbital_maneuver_design_targeting
 host orbital_link 1.91 crates/orbital_link_pass
 host orbital_mission_analysis 1.91 crates/orbital_mission_analysis_timeline

@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
+    "crates/orbital_maneuver_design_budget",
     "crates/orbital_maneuver_design_targeting",
     "crates/orbital_mission_analysis_hold",
     "crates/orbital_mission_analysis_mesh",
