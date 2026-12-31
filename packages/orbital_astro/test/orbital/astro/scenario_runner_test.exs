@@ -269,41 +269,90 @@ defmodule Orbital.Astro.ScenarioRunnerTest do
            }
   end
 
+  defmodule WaveGate do
+    def whereis_name(lookup), do: lookup.()
+  end
+
   @tag capture_log: true
   test "wave cleanup preserves unrelated messages, delivered results and timeout rows" do
+    first = start_supervised!({Task.Supervisor, []}, id: :first)
+    last = start_supervised!({Task.Supervisor, []}, id: :last)
+    caller = self()
     marker = make_ref()
-    send(self(), {marker, :keep})
-    before = Process.info(self(), :monitors)
+    send(caller, {marker, :keep})
+    before = Process.info(caller, :monitors)
+
+    # The caller launches chunks sequentially and arms the wave timer afterwards.
+    # Hold the final lookup until both DOWNs are queued here. The successful
+    # task sends its reply before its DOWN, so leave both for the collector.
+    lookup = fn ->
+      assert_receive {:started, 1, blocked}, 5_000
+      assert_receive {:started, 2, ready}, 5_000
+      assert_receive {:started, 3, exiting}, 5_000
+      send(caller, {:blocked, blocked, Process.monitor(blocked)})
+      await_downs([ready, exiting], System.monotonic_time(:millisecond) + 5_000)
+      last
+    end
+
     scenarios = for i <- 1..4, do: %{id: i}
-    opts = [task_supervisors: [Orbital.Astro.ScenarioSupervisor], max_concurrency: 4]
 
     results =
-      ScenarioRunner.run(
-        scenarios,
-        opts ++
-          [
-            timeout: 100,
-            propagator: fn
-              %{id: 1} -> Process.sleep(:infinity)
-              %{id: 2} -> :ready
-              %{id: 3} -> exit({:sensitive, self(), make_ref()})
-              %{id: 4} -> Process.sleep(:infinity)
-            end
-          ]
+      ScenarioRunner.run(scenarios,
+        task_supervisors: [first, first, first, {:via, WaveGate, lookup}],
+        max_concurrency: 1,
+        timeout: 100,
+        propagator: fn %{id: id} ->
+          if id != 4, do: send(caller, {:started, id, self()})
+
+          case id do
+            1 -> Process.sleep(:infinity)
+            2 -> :ready
+            3 -> exit({:sensitive, self(), make_ref()})
+            4 -> Process.sleep(:infinity)
+          end
+        end
       )
 
-    assert Enum.map(results, & &1.error) == [
-             {:task_timeout, 100},
-             nil,
-             {:task_exit, {:exited, node(), :other}},
-             {:task_timeout, 100}
+    timeout = {:task_timeout, 100}
+    exited = {:task_exit, {:exited, node(), :other}}
+
+    expected = fn id, status, value, error ->
+      %ScenarioRunner.Result{
+        scenario_id: id,
+        scenario_index: id - 1,
+        status: status,
+        value: value,
+        error: error,
+        node: node()
+      }
+    end
+
+    assert results == [
+             expected.(1, :error, nil, timeout),
+             expected.(2, :ok, :ready, nil),
+             expected.(3, :error, nil, exited),
+             expected.(4, :error, nil, timeout)
            ]
 
-    assert Enum.at(results, 1).value == :ready
-    assert Process.info(self(), :monitors) == before
-    assert_received {^marker, :keep}
-    refute_received {:DOWN, _, :process, _, _}
-    refute_received {_, _}
+    assert_received {:blocked, pid, ref}
+    assert_receive {:DOWN, ^ref, :process, ^pid, :killed}, 5_000
+    assert Process.info(caller, :monitors) == before
+    assert Process.info(caller, :messages) == {:messages, [{marker, :keep}]}
+  end
+
+  defp await_downs(pids, deadline) do
+    {:messages, messages} = Process.info(self(), :messages)
+    down = for {:DOWN, _, :process, pid, _} <- messages, do: pid
+
+    missing = pids -- down
+
+    if missing != [] do
+      assert System.monotonic_time(:millisecond) < deadline,
+             "missing task DOWNs for #{inspect(missing)}"
+
+      :erlang.yield()
+      await_downs(pids, deadline)
+    end
   end
 
   test "a missing local supervisor still raises and cleans up earlier launches" do
