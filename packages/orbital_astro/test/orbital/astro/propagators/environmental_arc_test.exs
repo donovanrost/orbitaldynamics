@@ -52,7 +52,7 @@ defmodule Orbital.Astro.Propagators.EnvironmentalArcTest do
 
   defp traced(expected, call) do
     mfas =
-      [{StateArc, :run, 3}, {StateArc, :scalar, 4}] ++
+      [{Native, :propagate, 6}, {StateArc, :scalar, 4}, {Ephemeris, :position, 2}] ++
         for m <- [Gravity, AtmosphericDrag, ThirdBody, SRP], do: {m, :acceleration, 5}
 
     for {m, _, _} = mfa <- mfas do
