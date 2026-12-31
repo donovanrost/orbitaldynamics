@@ -180,3 +180,28 @@ fn first_rising_root_precedes_a_second_solar_branch() {
         assert!(residual(k as f64 / 1000.) + 3.9 - 20. <= miss.residual_w + 1e-12);
     }
 }
+
+#[test]
+fn a_mid_interval_latch_charges_only_the_remaining_duration() {
+    let pack = Pack::new(Cell {
+        discharge_a: 1.,
+        ..cell()
+    })
+    .unwrap();
+    // Available power at the discharge limit starts at 3.4 W, then
+    // decreases by 1 mW per 0.001 drop in SOC.
+    let bus = Bus::new(&pack, 300., 3.395, &[1., 2.]).unwrap();
+    let mut shed = [0.; 2];
+    let step = bus
+        .advance(&Field::default(), state(0.5), 0, 10., &mut shed)
+        .unwrap();
+    assert_eq!((step.entry.latch, step.exit.latch), (0, 1));
+    assert_eq!(step.pieces, 2);
+    assert!(shed[0] > 0. && shed[0] < 10. / 3600.);
+    assert_eq!(shed[1], 0.);
+    let held = bus
+        .advance(&field(8), step.state, 1, 10., &mut shed)
+        .unwrap();
+    assert_eq!(held.exit.latch, 1);
+    assert_eq!(shed, [10. / 3600., 0.]);
+}

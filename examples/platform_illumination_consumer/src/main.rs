@@ -1,4 +1,5 @@
 //! Shared UTC fixture for the reflector and prescribed attitude checks.
+mod bus;
 mod generation;
 mod screened;
 use orbital_mission_analysis_hold::{
@@ -75,6 +76,7 @@ fn main() {
     holds(&anchors, &mesh);
     generation::check(&source, &mesh);
     screened::check(&source);
+    bus::check(&source);
 }
 
 fn reflector(source: &Source, partial: &Source, mesh: &Mesh) {

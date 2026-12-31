@@ -35,3 +35,10 @@ The [screened replay](src/screened.rs) compares a checkpoint restart with
 three uninterrupted heater intervals. It checks circuit rejection before
 screening, thermal rejection before committing the cell, and energy rejection
 after screening without publishing tentative outside-limit time.
+
+The [direct bus](src/bus.rs) holds each midpoint field through the transition
+from constant current to voltage taper. A restart at 20 s reproduces the
+uninterrupted battery state and shadow duration. A 50 W load then sheds
+15 W and 14 W in order. An independent diode equation checks the remaining
+21 W at both ends of each interval. A 100 W request leaves the prior
+state intact. A later coverage failure discards a whole tentative batch.

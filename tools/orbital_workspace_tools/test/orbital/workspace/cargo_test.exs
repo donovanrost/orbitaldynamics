@@ -661,6 +661,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/access_windows_consumer/src/main.rs",
           "examples/power_loop_consumer/src/main.rs",
           "examples/platform_illumination_consumer/src/main.rs",
+          "examples/platform_illumination_consumer/src/bus.rs",
           "examples/platform_illumination_consumer/src/generation.rs",
           "examples/platform_illumination_consumer/src/screened.rs",
           "examples/ephemeris_consumer/src/main.rs",

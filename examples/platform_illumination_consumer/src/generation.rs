@@ -90,7 +90,7 @@ fn electrical() -> Prepared {
     )
 }
 
-fn installation() -> Scene {
+pub(super) fn installation() -> Scene {
     let axes = ((0., 1., 0.), (0., 0., 1.), (1., 0., 0.));
     let plate = vec![
         (-0.5, 0., 0.1),
