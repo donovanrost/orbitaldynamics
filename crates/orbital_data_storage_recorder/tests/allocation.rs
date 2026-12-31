@@ -1,3 +1,5 @@
+// A dedicated single-threaded executable keeps the test runner outside
+// the measured region. Only this test binary installs an allocator.
 use orbital_data_storage_recorder::*;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
@@ -17,8 +19,7 @@ unsafe impl GlobalAlloc for Count {
     }
 }
 
-#[test]
-fn caller_storage_only() {
+fn main() {
     let step = Interval {
         duration_s: 1.,
         flow: Flow {

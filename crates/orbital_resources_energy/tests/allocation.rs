@@ -1,3 +1,5 @@
+// A dedicated single-threaded executable keeps the test runner outside
+// the measured region. Only this test binary installs an allocator.
 use orbital_resources_energy::*;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
@@ -17,8 +19,7 @@ unsafe impl GlobalAlloc for Count {
     }
 }
 
-#[test]
-fn caller_storage_only() {
+fn main() {
     let steps = vec![1.; 16384];
     let mut out = vec![Outcome::default(); steps.len()];
     let before = ALLOCATIONS.load(Relaxed);
