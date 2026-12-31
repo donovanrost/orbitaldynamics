@@ -276,19 +276,30 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
     groups = Stream.each(groups, &validate_windows!(&1, sites))
 
     if eligible_count <= 12 do
-      windows = groups |> Enum.concat() |> Enum.sort_by(&{&1["start_s"], &1["id"]})
-      {_, path} = Scalar.joint(windows, demand, sites, gaps, %{}, {0, []}, nil)
-      reserve.(path)
-      MapSet.new(path, & &1["id"])
-    else
-      {selected, _} =
-        Enum.reduce(groups, {MapSet.new(), demand}, fn rows, {selected, remaining} ->
-          path = Scalar.route(rows, remaining, sites, gaps)
-          reserve.(path)
-          {Enum.reduce(path, selected, &MapSet.put(&2, &1["id"])), Scalar.debit(remaining, path)}
-        end)
+      path = Native.joint(Enum.concat(groups), demand, sites, gaps, nil)
 
-      selected
+      case reserve.(path) do
+        {:error, _} = error -> error
+        _ -> MapSet.new(path, & &1["id"])
+      end
+    else
+      Enum.reduce_while(groups, {MapSet.new(), demand}, fn rows, {selected, remaining} ->
+        {path, debited, _, _} = Native.route(rows, remaining, sites, gaps)
+
+        case reserve.(path) do
+          {:error, _} = error ->
+            {:halt, error}
+
+          _ ->
+            {:cont,
+             {Enum.reduce(path, selected, &MapSet.put(&2, &1["id"])),
+              Map.merge(remaining, debited)}}
+        end
+      end)
+      |> case do
+        {:error, _} = error -> error
+        {selected, _} -> selected
+      end
     end
   end
 
