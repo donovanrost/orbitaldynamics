@@ -4,12 +4,14 @@
 #![forbid(unsafe_code)]
 
 mod assignment;
+mod delivery;
 mod plan;
 mod routing;
-pub use routing::*;
 mod segment;
 pub use assignment::*;
+pub use delivery::*;
 pub use plan::*;
+pub use routing::*;
 pub use segment::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,25 +1,9 @@
 mod assignment;
 mod delivery;
 mod routing;
-use rustler::{Binary, Env, Error, NifResult, OwnedBinary, ResourceArc};
-use std::cmp::Ordering;
-
-#[derive(Clone, Copy, PartialEq, Default)]
-struct Key(f64);
-impl Eq for Key {}
-impl PartialOrd for Key {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-impl Ord for Key {
-    fn cmp(&self, other: &Self) -> Ordering {
-        self.0.partial_cmp(&other.0).expect("finite key")
-    }
-}
-
 use network::{Direction, Segment};
 use orbital_contacts_network as network;
+use rustler::{Binary, Env, Error, NifResult, OwnedBinary, ResourceArc};
 fn bad_arg(_: network::Error) -> Error {
     Error::BadArg
 }
