@@ -34,12 +34,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_attitude_articulation"
+version = "0.1.0"
+dependencies = [
+ "orbital_foundation_rotation",
+]
+
+[[package]]
 name = "orbital_attitude_phase"
+version = "0.1.0"
+
+[[package]]
+name = "orbital_foundation_rotation"
 version = "0.1.0"
 
 [[package]]
 name = "orbital_j2"
 version = "0.1.0"
+
+[[package]]
+name = "orbital_mission_analysis_articulated"
+version = "0.1.0"
+dependencies = [
+ "orbital_attitude_articulation",
+ "orbital_attitude_phase",
+ "orbital_mission_analysis_mesh",
+ "orbital_mission_analysis_power_balance",
+ "orbital_mission_analysis_power_loop",
+ "orbital_mission_analysis_solar",
+ "orbital_trajectory",
+]
 
 [[package]]
 name = "orbital_mission_analysis_battery_circuit"
@@ -112,7 +136,9 @@ dependencies = [
 name = "orbital_platform"
 version = "0.1.0"
 dependencies = [
+ "orbital_attitude_articulation",
  "orbital_attitude_phase",
+ "orbital_mission_analysis_articulated",
  "orbital_mission_analysis_battery_circuit",
  "orbital_mission_analysis_electrothermal",
  "orbital_mission_analysis_hold",

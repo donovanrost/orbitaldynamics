@@ -1,0 +1,15 @@
+[package]
+name = "orbital_mission_analysis_articulated"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+publish = false
+
+[dependencies]
+orbital_attitude_articulation = { path = "../orbital_attitude_articulation" }
+orbital_attitude_phase = { path = "../orbital_attitude_phase" }
+orbital_mission_analysis_solar = { path = "../orbital_mission_analysis_solar" }
+orbital_mission_analysis_power_balance = { path = "../orbital_mission_analysis_power_balance" }
+orbital_mission_analysis_power_loop = { path = "../orbital_mission_analysis_power_loop" }
+orbital_mission_analysis_mesh = { path = "../orbital_mission_analysis_mesh" }
+orbital_trajectory = { path = "../orbital_trajectory" }

@@ -39,6 +39,7 @@ host orbital_mission_analysis 1.91 crates/orbital_mission_analysis_thermal
 portable orbital_mission_analysis 1.91 crates/orbital_mission_analysis_power_balance
 host orbital_mission_analysis 1.91 crates/orbital_mission_analysis_battery_circuit
 host orbital_mission_analysis 1.91 crates/orbital_mission_analysis_power_loop
+host orbital_mission_analysis 1.91 crates/orbital_mission_analysis_articulated
 host orbital_mission_analysis 1.91 crates/orbital_mission_analysis_electrothermal
 host orbital_reflector 1.91 crates/orbital_reflector_illumination
 host orbital_mission_analysis 1.91 crates/orbital_mission_analysis_mesh

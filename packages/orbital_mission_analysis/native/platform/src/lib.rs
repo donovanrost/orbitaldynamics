@@ -12,7 +12,7 @@ mod thermal;
 mod wheels;
 use orbital_mission_analysis_power_balance as balance;
 use orbital_mission_analysis_solar::orbit::{geometry, Panels, Rated, Regulated};
-use orbital_trajectory::{contacts, dot, DiskRadii, Source};
+use orbital_trajectory::{contacts, DiskRadii, Source};
 use orbital_trajectory_nif::{decode, encode, Handle};
 use power::{Pose, Report};
 use rustler::{Binary, Encoder, Env, Error, NifResult, OwnedBinary, Term};
@@ -165,6 +165,7 @@ impl Summary {
             stop: None,
         }
     }
+    #[cfg(test)]
     fn advance(&mut self, m: &Model, net: f64, end: f64) -> bool {
         let Some(x) = m.supported(self.initial(), net, end - self.last) else {
             return false;

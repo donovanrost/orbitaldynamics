@@ -89,6 +89,7 @@ defmodule Orbital.Workspace.TestPlan do
   @trajectory "crates/orbital_trajectory"
   @orientation_wire "packages/orbital_astro/native/orientation_wire"
   @trajectory_nif "packages/orbital_astro/native/trajectory_nif"
+  @articulated "crates/orbital_mission_analysis_articulated"
   @electrothermal "crates/orbital_mission_analysis_electrothermal"
   @power_loop "crates/orbital_mission_analysis_power_loop"
   @solar "crates/orbital_mission_analysis_solar"
@@ -165,6 +166,15 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_coverage/native/coverage", @trajectory, nil},
     {"packages/orbital_mission_analysis/native/resource", @balance, nil},
     {"packages/orbital_mission_analysis/native/resource", @circuit, nil},
+    {@articulated, @articulation, nil},
+    {@articulated, @phase, nil},
+    {@articulated, @solar, nil},
+    {@articulated, @balance, nil},
+    {@articulated, @power_loop, nil},
+    {@articulated, @resource_mesh, nil},
+    {@articulated, @trajectory, nil},
+    {@platform, @articulation, nil},
+    {@platform, @articulated, nil},
     {@platform, @power_loop, nil},
     {@platform, @balance, nil},
     {@platform, @circuit, nil},
