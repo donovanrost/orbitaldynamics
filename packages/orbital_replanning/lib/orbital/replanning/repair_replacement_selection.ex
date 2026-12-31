@@ -1,7 +1,8 @@
 defmodule Orbital.Replanning.RepairReplacementSelection do
   @moduledoc false
 
-  alias Orbital.ReplanningEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
+  alias Orbital.Campaign.Planner.StrategyMetrics
+  alias Orbital.Replanning.RepairNative
 
   alias Orbital.Contacts.ContactPlanning.LinkCapacity
   alias Orbital.Resources.ResourceProjection
@@ -64,20 +65,82 @@ defmodule Orbital.Replanning.RepairReplacementSelection do
       |> Map.get(:candidate_diff_replacements, %{})
       |> RepairCandidateDiff.replacement_map_rows()
 
-    weights = weights(context.scoring_policy)
+    source_start = ActivityTiming.activity_start(source)
+    weights = if is_map(context.scoring_policy), do: weights(context.scoring_policy)
 
-    candidates
-    |> Enum.map(fn candidate ->
-      diff = candidate_diff(diffs, source, candidate)
+    # A wide subtraction or product can fail before the next report is read.
+    # Only defer arithmetic until after all projections when it cannot raise.
+    rows =
+      if weights && ordinary?(candidates, source_start, weights) do
+        candidates
+        |> Enum.map(fn candidate ->
+          diff = candidate_diff(diffs, source, candidate)
+          prepare(candidate, diff, source, acc, context)
+        end)
+        |> rank_batch(source_start, weights)
+      else
+        candidates
+        |> Enum.map(fn candidate ->
+          diff = candidate_diff(diffs, source, candidate)
+          churn = abs(ActivityTiming.activity_start(candidate) - source_start)
+          costs = weights || weights(context.scoring_policy)
+          evidence = prepare(candidate, diff, source, acc, context)
+          {evidence, evaluate(evidence, churn, costs)}
+        end)
+        |> sort_rows()
+      end
 
-      churn =
-        abs(ActivityTiming.activity_start(candidate) - ActivityTiming.activity_start(source))
+    selected_candidate(rows)
+  end
 
-      evidence = prepare(candidate, diff, source, acc, context)
-      {evidence, evaluate(evidence, churn, weights)}
-    end)
-    |> sort_rows()
-    |> selected_candidate()
+  defp ordinary?(candidates, source_start, {cost, move, risk}) do
+    Enum.all?([source_start, cost, move, risk], &StrategyMetrics.bounded?/1) and
+      Enum.all?(candidates, fn candidate ->
+        is_binary(ActivityIdentity.activity_id(candidate)) and
+          StrategyMetrics.bounded?(ActivityTiming.activity_start(candidate)) and
+          StrategyMetrics.bounded?(candidate_score(candidate))
+      end)
+  end
+
+  defp rank_batch(rows, start, weights) do
+    batch = {start, weights, Enum.map(rows, &offer/1)}
+
+    result =
+      cond do
+        not Enum.all?(rows, &bounded_link?(&1.link)) ->
+          :overflow
+
+        length(rows) <= 128 and Enum.sum_by(rows, &byte_size(&1.id)) <= 16_384 ->
+          RepairNative.rank_small(batch)
+
+        true ->
+          RepairNative.rank_large(batch)
+      end
+
+    case result do
+      :overflow ->
+        rows
+        |> Enum.map(&{&1, evaluate(&1, abs(&1.start - start), weights)})
+        |> sort_rows()
+
+      ranked ->
+        indexed = List.to_tuple(rows)
+
+        Enum.map(ranked, fn {index, terms, shortfall} ->
+          evidence = elem(indexed, index)
+          {%{evidence | shortfall: shortfall}, terms}
+        end)
+    end
+  end
+
+  defp bounded_link?(nil), do: true
+
+  defp bounded_link?({required, selected}),
+    do: StrategyMetrics.bounded?(required) and StrategyMetrics.bounded?(selected)
+
+  defp offer(e) do
+    {e.id, not is_nil(e.diff), e.score, e.start,
+     {e.station != [], e.intent != [], e.contention != []}, e.link, e.risk_count}
   end
 
   defp weights(policy) do
@@ -119,13 +182,18 @@ defmodule Orbital.Replanning.RepairReplacementSelection do
       risks: risks,
       risk_count: if(context.source_resource_summaries != [], do: length(risks)),
       link:
-        if(LinkCapacityBranches.selected_shortfall_pressure?(link),
-          do:
-            {link["required_downlink_mb"], link["selected_capacity_adjusted_throughput_mb"],
-             link["selected_downlink_shortfall_mb"]}
-        )
+        link_volumes(
+          link["required_downlink_mb"],
+          link["selected_capacity_adjusted_throughput_mb"]
+        ),
+      shortfall: link["selected_downlink_shortfall_mb"]
     }
   end
+
+  defp link_volumes(required, selected) when is_number(required) and is_number(selected),
+    do: {required, selected}
+
+  defp link_volumes(_, _), do: nil
 
   defp pressure(context, key, id), do: context |> Map.get(key, %{}) |> Map.get(id, [])
 
@@ -133,21 +201,22 @@ defmodule Orbital.Replanning.RepairReplacementSelection do
     station = if e.station == [], do: 0.0, else: risk
     intent = if e.intent == [], do: 0.0, else: risk
     contention = if e.contention == [], do: 0.0, else: risk
-    link = if e.link, do: risk, else: 0.0
+    link = if ScalarValues.positive_number?(e.shortfall), do: risk, else: 0.0
     resource = if e.risk_count, do: e.risk_count * risk, else: 0.0
     score = e.score - cost - churn * move - station - intent - contention - link - resource
 
-    {churn, -cost, -(churn * move), negative_penalty(station), negative_penalty(intent),
-     negative_penalty(contention), negative_penalty(link), negative_penalty(resource), score}
+    {churn, -cost, -(churn * move),
+     {negative_penalty(station), negative_penalty(intent), negative_penalty(contention),
+      negative_penalty(link), negative_penalty(resource)}, score}
   end
 
   defp sort_rows(rows) do
     Enum.sort_by(rows, fn {e, terms} ->
-      {is_nil(e.diff), -elem(terms, 8), elem(terms, 0), e.start, e.id}
+      {is_nil(e.diff), -elem(terms, 4), elem(terms, 0), e.start, e.id}
     end)
   end
 
-  defp row(e, {churn, cost, move, station, intent, contention, link, resource, score}) do
+  defp row(e, {churn, cost, move, {station, intent, contention, link, resource}, score}) do
     %{
       "candidate_id" => e.id,
       "semantic_candidate_diff_match" => not is_nil(e.diff),
@@ -167,20 +236,21 @@ defmodule Orbital.Replanning.RepairReplacementSelection do
     |> maybe_put_nonempty("contact_intent_pressure_statuses", e.intent)
     |> maybe_put_nonempty("contact_contention_resolution_group_ids", e.contention)
     |> maybe_put_nonempty("resource_projection_pressure_risk_indicators", e.risks)
-    |> put_link(e.link)
+    |> put_link(e.link, e.shortfall)
   end
 
-  defp put_link(row, nil), do: row
-
-  defp put_link(row, {required, selected, shortfall}) do
+  defp put_link(row, {required, selected}, shortfall)
+       when is_number(shortfall) and shortfall > 0 do
     row
-    |> maybe_put_non_nil("link_capacity_pressure_required_downlink_mb", required)
-    |> maybe_put_non_nil(
+    |> Map.put("link_capacity_pressure_required_downlink_mb", required)
+    |> Map.put(
       "link_capacity_pressure_selected_capacity_adjusted_throughput_mb",
       selected
     )
     |> Map.put("link_capacity_pressure_shortfall_mb", shortfall)
   end
+
+  defp put_link(row, _, _), do: row
 
   defp selected_candidate([{selected, terms} | _] = ranked_candidates) do
     selected_candidate_id = selected.id
@@ -266,7 +336,4 @@ defmodule Orbital.Replanning.RepairReplacementSelection do
 
   defp maybe_put_nonempty(map, _key, []), do: map
   defp maybe_put_nonempty(map, key, values), do: Map.put(map, key, values)
-
-  defp maybe_put_non_nil(map, _key, nil), do: map
-  defp maybe_put_non_nil(map, key, value), do: Map.put(map, key, value)
 end

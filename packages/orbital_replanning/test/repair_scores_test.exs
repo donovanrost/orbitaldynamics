@@ -2,7 +2,7 @@ defmodule Orbital.Replanning.RepairScoresTest do
   use ExUnit.Case, async: false
   import Orbital.Campaign.Planner.TestSupport
   alias Orbital.Replanning.{RepairScoreTerms, RepairWorker}
-  alias Orbital.Replanning.RepairScoreTerms.Native
+  alias Orbital.Replanning.RepairNative, as: Native
 
   @keys ~w(resource_projection link_capacity station_calendar contact_filter contact_allocation
     contact_contention_resolution contact_intent resource_filter candidate_diff refresh_freshness

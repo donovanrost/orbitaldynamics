@@ -1,3 +1,5 @@
+mod replacement;
+
 use orbital_replanning_repair::{
     terms, Activity, Error, Number, Pressure, RepairAction, Weights, PRESSURES,
 };
@@ -119,4 +121,4 @@ fn run(row: Term, limit: usize) -> NifResult<Term> {
     }
 }
 
-rustler::init!("Elixir.Orbital.Replanning.RepairScoreTerms.Native");
+rustler::init!("Elixir.Orbital.Replanning.RepairNative");

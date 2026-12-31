@@ -23,7 +23,7 @@ defmodule Orbital.Replanning.RepairScoreTerms do
   alias Orbital.ReplanningEvidence.StationCalendarPressureBranches
 
   alias Orbital.Campaign.Planner.StrategyMetrics
-  alias __MODULE__.Native
+  alias Orbital.Replanning.RepairNative, as: Native
 
   @pressure_keys ~w(
     resource_projection_pressure_penalty
