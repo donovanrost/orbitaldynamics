@@ -269,6 +269,7 @@ defmodule Orbital.Replanning.StrategyBranchEvaluation do
 
     objectives = StrategyMetrics.objectives(activities, request)
 
+    # Surface exceptional aggregate arithmetic before latency checks and policy review.
     unless Enum.all?(objectives, &StrategyMetrics.ordinary?/1),
       do: StrategyMetrics.completion(objectives)
 
