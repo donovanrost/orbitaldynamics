@@ -144,6 +144,28 @@ fn propose(
 
 #[rustler::nif(schedule = "DirtyCpu")]
 fn debit(demand: Vec<Numeric>, accepted: Vec<(usize, Numeric)>) -> NifResult<Vec<Numeric>> {
+    apply_debits(demand, accepted)
+}
+
+// Bound both lists before Rustler allocates the input vectors. The only
+// elements are fixed-size numerical fields, with no strings or maps.
+#[rustler::nif]
+fn debit_small<'a>(demand: Term<'a>, accepted: Term<'a>) -> NifResult<Vec<Numeric>> {
+    for mut list in [demand, accepted] {
+        for _ in 0..32 {
+            if list.is_empty_list() {
+                break;
+            }
+            list = list.list_get_cell()?.1;
+        }
+        if !list.is_empty_list() {
+            return Err(Error::BadArg);
+        }
+    }
+    apply_debits(demand.decode()?, accepted.decode()?)
+}
+
+fn apply_debits(demand: Vec<Numeric>, accepted: Vec<(usize, Numeric)>) -> NifResult<Vec<Numeric>> {
     let sites: Vec<_> = demand
         .into_iter()
         .map(|d| Site {

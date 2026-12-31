@@ -210,4 +210,86 @@ defmodule Orbital.MissionAnalysis.SharedDemandParityTest do
                end)
     end
   end
+
+  test "ordered numeric debit crosses the regular scheduler bound without rounding changes" do
+    for count <- [0, 1, 32, 33, 64] do
+      debits = for i <- 1..count//1, do: {rem(i, 3), 0.1}
+      ledger = %{0 => 1, 1 => 2, 2 => 3}
+
+      expected =
+        Enum.reduce(debits, ledger, fn {id, s}, acc -> Map.update!(acc, id, &max(0, &1 - s)) end)
+
+      assert Native.commit(ledger, debits) === expected
+    end
+  end
+
+  test "the sweep can lose a locally weaker alternative with more future service" do
+    sites = %{
+      "red" => %{"demand_s" => 5, "priority" => 1},
+      "blue" => %{"demand_s" => 4, "priority" => 1}
+    }
+
+    first =
+      for i <- 1..4,
+          do: %{"id" => "red#{i}", "asset" => "a", "site" => "red", "start_s" => 0, "end_s" => 5}
+
+    [w | _] = first
+    blue = %{w | "id" => "blue", "site" => "blue", "end_s" => 4}
+    late = %{w | "id" => "late", "start_s" => 5, "end_s" => 10}
+    short = [blue, late | first]
+    assert SharedDemand.plan!(short, sites, 0)["weighted_score"] == 9
+    padding = for i <- 1..123, do: %{w | "id" => "z#{i}"}
+    long = short ++ padding
+    ledger = %{"red" => 5, "blue" => 4}
+    assert {[^blue, ^late], _, _, _} = Native.route(short, ledger, sites, {0, 0})
+    {path, _, _, {:row_limit, _, score}} = Native.route(long, ledger, sites, {0, 0})
+    assert path === Scalar.route(long, ledger, sites, {0, 0})
+    assert score == 5
+    assert Enum.map(path, & &1["id"]) == ["red1"]
+  end
+
+  test "equal integer and floating scores at one endpoint occupy separate sweep slots" do
+    sites = Map.new(~w(red blue bridge), &{&1, %{"demand_s" => 2, "priority" => 1}})
+    ledger = Map.new(sites, fn {id, _} -> {id, 2} end)
+
+    window = fn id, site, a, b ->
+      %{"id" => id, "site" => site, "asset" => "a", "start_s" => a, "end_s" => b}
+    end
+
+    # Two ways to reach a bridge with score two precede two red visits.
+    # Merging their score keys would leave room for blue before the final red.
+    rows =
+      [
+        window.("p", "red", 0, 1),
+        window.("q", "red", 0, 1),
+        window.("a", "bridge", 1, 2),
+        window.("b", "red", 0, 2),
+        window.("c", "red", 0, 2),
+        window.("d", "blue", 0, 2),
+        window.("last", "red", 2, 4)
+      ] ++
+        for(i <- 1..122, do: window.("z#{i}", "red", 0, 2))
+
+    for {duration, expected} <- [{1, 4}, {1.0, 3}] do
+      input = List.update_at(rows, 1, &Map.put(&1, :credit, duration))
+      {path, _, _, {:row_limit, _, score}} = Native.route(input, ledger, sites, {0, 0})
+      assert path === Scalar.route(input, ledger, sites, {0, 0})
+      assert score == expected
+    end
+  end
+
+  test "malformed plans retain public validation errors" do
+    [w] = rows(1, 1)
+    sites = %{"s0" => %{"priority" => 1, "demand_s" => 1}}
+
+    assert_raise ArgumentError, "invalid worker count", fn ->
+      SharedDemand.plan!([], sites, 0, 0)
+    end
+
+    for bad <- [[w, w], [%{w | "end_s" => 3}], [%{w | "site" => "unknown"}]] do
+      assert_raise ArgumentError, "invalid or duplicate service window w1", fn ->
+        SharedDemand.plan!(bad, sites, 0)
+      end
+    end
+  end
 end

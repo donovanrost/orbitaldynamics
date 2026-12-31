@@ -87,7 +87,8 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand.Native do
     ids = debits |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
     index = Map.new(Enum.with_index(ids))
     inputs = Enum.map(debits, fn {id, seconds} -> {Map.fetch!(index, id), seconds} end)
-    left = debit(Enum.map(ids, &Map.fetch!(ledger, &1)), inputs)
+    demand = Enum.map(ids, &Map.fetch!(ledger, &1))
+    left = if length(inputs) <= 32, do: debit_small(demand, inputs), else: debit(demand, inputs)
     Map.merge(ledger, Map.new(Enum.zip(ids, left)))
   end
 
@@ -96,5 +97,6 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand.Native do
   defp propose(_rows, _sites, _gaps, _limbs, _joint, _balances, _later),
     do: :erlang.nif_error(:not_loaded)
 
+  defp debit_small(_sites, _accepted), do: :erlang.nif_error(:not_loaded)
   defp debit(_sites, _accepted), do: :erlang.nif_error(:not_loaded)
 end
