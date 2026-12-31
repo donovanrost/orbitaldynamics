@@ -204,13 +204,19 @@ defmodule Orbital.Astro.ScenarioRunner do
     |> Enum.map(fn {_index, result} -> result end)
   end
 
-  defp launch_chunk(supervisor, chunk, pending, failures, fun) do
-    task = Task.Supervisor.async_nolink(supervisor, fun)
-    {Map.put(pending, task.ref, {task.pid, chunk}), failures}
+  defp start_task(supervisor, fun) do
+    {:ok, Task.Supervisor.async_nolink(supervisor, fun)}
   catch
     :exit, {{:nodedown, remote}, {GenServer, :call, [^supervisor, {:start_task, _, _, _}, _]}} ->
-      {pending, fail_chunk(chunk, {:task_exit, {:nodedown, remote}}, failures)}
+      {:error, {:nodedown, remote}}
+  end
 
+  defp launch_chunk(supervisor, chunk, pending, failures, fun) do
+    case start_task(supervisor, fun) do
+      {:ok, task} -> {Map.put(pending, task.ref, {task.pid, chunk}), failures}
+      {:error, reason} -> {pending, fail_chunk(chunk, {:task_exit, reason}, failures)}
+    end
+  catch
     kind, reason ->
       cancel_pending(pending)
       :erlang.raise(kind, reason, __STACKTRACE__)
@@ -225,15 +231,7 @@ defmodule Orbital.Astro.ScenarioRunner do
     try do
       collect(pending, results, deadline, timeout)
     after
-      if timer do
-        Process.cancel_timer(timer)
-
-        receive do
-          ^deadline -> :ok
-        after
-          0 -> :ok
-        end
-      end
+      cancel_timer(timer, deadline)
     end
   catch
     kind, reason ->
@@ -264,17 +262,31 @@ defmodule Orbital.Astro.ScenarioRunner do
   end
 
   defp cancel_pending(pending) do
-    Enum.each(pending, fn {ref, {pid, _}} ->
-      Process.exit(pid, :kill)
-      # The Task monitor alias drops future replies. Drain one already queued.
-      Process.demonitor(ref, [:flush])
+    Enum.each(pending, fn {ref, {pid, _}} -> cancel_task(ref, pid) end)
+  end
 
-      receive do
-        {^ref, _} -> :ok
-      after
-        0 -> :ok
-      end
-    end)
+  defp cancel_task(ref, pid) do
+    Process.exit(pid, :kill)
+    # The Task monitor alias drops future replies. Drain one already queued.
+    Process.demonitor(ref, [:flush])
+
+    receive do
+      {^ref, _} -> :ok
+    after
+      0 -> :ok
+    end
+  end
+
+  defp cancel_timer(nil, _message), do: :ok
+
+  defp cancel_timer(timer, message) do
+    Process.cancel_timer(timer)
+
+    receive do
+      ^message -> :ok
+    after
+      0 -> :ok
+    end
   end
 
   defp exit_reason(:noconnection, remote), do: {:nodedown, remote}
