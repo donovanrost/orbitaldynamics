@@ -120,6 +120,10 @@ name = "orbital_campaign_feasibility"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_campaign_strategy"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_contacts_capacity"
 version = "0.1.0"
 

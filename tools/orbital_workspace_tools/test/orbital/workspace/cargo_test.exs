@@ -475,6 +475,16 @@ defmodule Orbital.Workspace.CargoTest do
              :orbital_workspace_tools
            ]
 
+    assert direct.("packages/orbital_campaign/native/strategy/src/lib.rs") == [
+             :orbital_campaign
+           ]
+
+    assert direct.("crates/orbital_campaign_strategy/src/lib.rs") == [
+             :cargo,
+             :orbital_campaign,
+             :orbital_workspace_tools
+           ]
+
     assert direct.("packages/orbital_optimization/native/ranking/src/lib.rs") == [
              :orbital_optimization
            ]
@@ -633,7 +643,8 @@ defmodule Orbital.Workspace.CargoTest do
     assert direct.("crates/orbital_attitude_phase/src/lib.rs") ==
              [:cargo, :orbital_mission_analysis, :orbital_workspace_tools]
 
-    for name <- ~w(power_balance battery_circuit power_loop electrothermal mesh hold solar thermal) do
+    for name <-
+          ~w(power_balance battery_circuit power_loop electrothermal mesh hold solar thermal) do
       assert direct.("crates/orbital_mission_analysis_#{name}/src/lib.rs") ==
                [:cargo, :orbital_mission_analysis, :orbital_workspace_tools]
     end
@@ -664,6 +675,7 @@ defmodule Orbital.Workspace.CargoTest do
           "tools/check_rust_consumers",
           "examples/contact_contention_consumer/src/main.rs",
           "examples/campaign_feasibility_consumer/src/main.rs",
+          "examples/campaign_strategy_consumer/src/main.rs",
           "examples/candidate_ranking_consumer/src/main.rs",
           "examples/search_generation_consumer/src/main.rs",
           "examples/contact_capacity_consumer/src/main.rs",
@@ -731,6 +743,13 @@ defmodule Orbital.Workspace.CargoTest do
              feasibility == []
 
     refute :orbital_optimization in feasibility
+
+    strategy = select.({:files, ["crates/orbital_campaign_strategy/src/lib.rs"]})
+
+    assert [:cargo, :orbital_campaign, :orbital_replanning, :orbital_workspace_tools] --
+             strategy == []
+
+    refute :orbital_optimization in strategy
 
     ranking = select.({:files, ["crates/orbital_optimization_ranking/src/lib.rs"]})
 
