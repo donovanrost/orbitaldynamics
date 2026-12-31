@@ -6,15 +6,14 @@ fn fields(line: &str) -> Vec<f64> {
 }
 
 pub fn geometry() -> f64 {
-    let frames: Vec<_> = include_str!("../../propagation_replay_consumer/src/frames.820497600")
+    let frames: Vec<_> = include_str!("../frames.820497600")
         .lines()
         .map(fields)
         .collect();
-    let resources: Vec<_> =
-        include_str!("../../propagation_replay_consumer/src/resources.820497600")
-            .lines()
-            .map(fields)
-            .collect();
+    let resources: Vec<_> = include_str!("../resources.820497600")
+        .lines()
+        .map(fields)
+        .collect();
     assert_eq!((frames.len(), resources.len()), (101, 600));
     assert!((resources[119][0] - 1200.).abs() < 1e-6 && resources[119][3] > 20.);
     assert_eq!(resources.iter().position(|r| r[3] < 20.), Some(237));
@@ -80,22 +79,25 @@ fn replay(trace: &Trace, end: i32) -> bool {
     if initial > capacity || request > initial || start < release + turn {
         return false;
     }
+    const SECONDS_PER_MB: i32 = 2; // 4 Mbit/s, decimal MB
     let mut cursor = start;
     let mut left = initial;
     // First deadline is one second too early. Subsequent complete bundles
     // may finish exactly at the revised endpoint.
     for deadline in [start + 29, end] {
-        while cursor + 2 * bundle <= deadline && initial - left + bundle <= request {
+        while cursor + SECONDS_PER_MB * bundle <= deadline && initial - left + bundle <= request {
             let Some(h) = trace
                 .hops
                 .get(usize::try_from((initial - left) / bundle).unwrap())
             else {
                 return false;
             };
-            if h.start_s != f64::from(cursor) || h.end_s != f64::from(cursor + 2 * bundle) {
+            if h.start_s != f64::from(cursor)
+                || h.end_s != f64::from(cursor + SECONDS_PER_MB * bundle)
+            {
                 return false;
             }
-            cursor += 2 * bundle;
+            cursor += SECONDS_PER_MB * bundle;
             left -= bundle;
         }
     }
@@ -108,10 +110,17 @@ pub fn check(case: &[&str], ids: &[&str], trace: &Trace) {
     let expected = rows("expect").next().unwrap();
     assert_eq!(optimum(), (36, expected.clone()));
     assert_eq!(ids, expected);
-    // All bids need the entire reduced antenna. Feasible subsets are empty or singletons.
+    let capacity: f64 = rows("capacity").next().unwrap()[0].parse().unwrap();
     let bids: Vec<_> = rows("bid").collect();
     let best = (0_u32..1 << bids.len())
-        .filter(|m| m.count_ones() <= 1)
+        .filter(|&m| {
+            bids.iter()
+                .enumerate()
+                .filter(|(i, _)| m & (1 << i) != 0)
+                .map(|(_, r)| r[3].parse::<f64>().unwrap())
+                .sum::<f64>()
+                <= capacity
+        })
         .max_by_key(|&m| {
             bids.iter()
                 .enumerate()
@@ -120,11 +129,16 @@ pub fn check(case: &[&str], ids: &[&str], trace: &Trace) {
                 .sum::<i32>()
         })
         .unwrap();
+    assert_eq!(best.count_ones(), 1);
     assert_eq!(bids[best.trailing_zeros() as usize][0], "a");
     let n = |i: usize| case[i].parse::<i32>().unwrap();
     assert!(replay(trace, n(1)));
     assert_eq!(
-        (trace.delivered, trace.remaining, 60 - trace.delivered),
+        (
+            trace.delivered,
+            trace.remaining,
+            numbers::<4>("store")[2] - trace.delivered
+        ),
         (n(2), n(3), n(4))
     );
     if let Some(&hop) = trace.hops.first() {
@@ -142,6 +156,10 @@ pub fn order(
     rank: &orbital_replanning_repair::replacement::Ranking,
 ) {
     assert_eq!(offers.len(), rank.order.len());
+    for (offer, projected) in offers.iter().zip(&rank.rows) {
+        let penalty = if offer.station_pressure { 103.0 } else { 101.5 };
+        assert_eq!(projected.score.as_f64(), offer.score.as_f64() - penalty);
+    }
     for (position, &index) in rank.order.iter().enumerate() {
         let row = &offers[index];
         // Equal timing and evidence within each pair cancel in the comparison.

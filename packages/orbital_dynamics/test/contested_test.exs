@@ -106,6 +106,13 @@ defmodule ContestedTest do
 
     assert image["id"] == "image"
     images = image["repair"]["replacement_ranking"]["rows"]
+    blocked = Enum.find(r.proposals, &(&1["id"] == "blocked"))
+    assert blocked["scenario_id"] == "leo_1" and held["scenario_id"] == "leo_2"
+
+    assert blocked["starts_at_s"] < held["ends_at_s"] and
+             held["starts_at_s"] < blocked["ends_at_s"]
+
+    refute Enum.any?(images, &(&1["candidate_id"] == "blocked"))
     tournament(images)
 
     assert Enum.map(images, &{&1["candidate_id"], &1["ranking_score"]}) == [
@@ -132,10 +139,12 @@ defmodule ContestedTest do
 
       assert hd(rows)["link_capacity_pressure_shortfall_mb"] == short
 
-      [[winner, _, _]] =
+      [[winner, _, _, _]] =
         subsets(job.bids)
-        |> Enum.filter(&(length(&1) <= 1))
-        |> Enum.max_by(&Enum.sum_by(&1, fn [_, _, n] -> String.to_integer(n) end))
+        |> Enum.filter(fn rows ->
+          Enum.sum_by(rows, fn [_, _, _, demand] -> String.to_float(demand) end) <= job.capacity
+        end)
+        |> Enum.max_by(&Enum.sum_by(&1, fn [_, _, n, _] -> String.to_integer(n) end))
 
       assert winner == link["id"]
 
@@ -233,7 +242,7 @@ defmodule ContestedTest do
     assert length(Enum.uniq_by(results, & &1.repair["repair_metadata"]["repair_id"])) == 3
   end
 
-  test "independent checks reject moved or repeated bookings, swapped ties and stale evidence" do
+  test "independent checks reject moved or repeated bookings, swapped ties and artifact tampering" do
     job = Enum.at(Contested.inputs(@root), 1)
     r = Contested.run(job)
 
@@ -256,15 +265,37 @@ defmodule ContestedTest do
     rows = Enum.at(r.repair["activities"], 1)["repair"]["replacement_ranking"]["rows"]
     assert_raise ExUnit.AssertionError, fn -> tournament(Enum.reverse(rows)) end
 
-    stale =
+    tampered =
       put_in(
         r.repair,
         ["activities", Access.at(2), "repair", "candidate_diff", "invalidated_reason"],
         "stale"
       )
 
-    assert {:error, errors} = Orbital.Artifact.Catalog.validate(stale)
+    assert {:error, errors} = Orbital.Artifact.Catalog.validate(tampered)
     assert Enum.any?(errors["errors"], &(&1["path"] == "$.activities[2].repair.candidate_diff"))
+  end
+
+  test "stale score bindings block both branches before volume failures" do
+    job = Enum.find(Contested.inputs(@root), &(&1.name == "shortened"))
+    [fresh, _] = Contested.run(job).checks
+    assert fresh["recommendation"]["recommended_branch_id"] == "alpha"
+    mismatch = "parameter_content_identity_registry_mismatch"
+    [low, high] = Contested.run(job, stale: true).checks
+
+    for {check, reasons} <- [{low, [mismatch]}, {high, [mismatch, "downlink_threshold_not_met"]}] do
+      assert check["recommendation"]["recommended_branch_id"] == :null
+      report = check["recommendation_eligibility"]
+      assert report["eligible_ranked_branch_ids"] == []
+      assert length(report["evaluations"]) == 2
+
+      for row <- report["evaluations"] do
+        assert row["hard_feasibility"]["blocker_reasons"] == reasons
+
+        assert List.last(row["hard_feasibility"]["threshold_evaluations"])["supported_volume_mb"] ==
+                 15
+      end
+    end
   end
 
   alias Contested.Worker
@@ -334,7 +365,9 @@ defmodule ContestedTest do
 
     IO.inspect(
       {Enum.map(local, &elem(&1, 3)), :erlang.memory(:total), :erlang.external_size(jobs),
-       :erlang.external_size(expected)}, label: "local us, VM, input and result bytes")
+       :erlang.external_size(expected)},
+      label: "local us, VM, input and result bytes"
+    )
   end
 
   defp submit(pid, i, input, barrier),

@@ -36,13 +36,16 @@ pub fn choose(
         .unwrap();
     let a: i32 = image[3].parse().unwrap();
     let b: i32 = image[4].parse().unwrap();
-    let free =
-        |left, right| left >= epoch && right <= 1000 && (left >= held_end || right <= held_start);
+    let held = ("leo_2", held_start, held_end);
+    let blocked = ("blocked", "leo_1", 70, 80);
+    assert_ne!(held.0, blocked.1);
+    // Mirror Replanning's spacecraft-blind accumulator, even for observations.
+    let free = |left, right| left >= epoch && right <= 1000 && (left >= held.2 || right <= held.1);
     assert!(free(a, b));
-    let images: Vec<_> = [("z", a, b), (image[0], a, b), ("blocked", 70, 80)]
+    let images: Vec<_> = [("z", image[1], a, b), (image[0], image[1], a, b), blocked]
         .into_iter()
-        .filter(|&(_, left, right)| free(left, right))
-        .map(|(id, left, _)| offer(id.as_bytes(), left, 10))
+        .filter(|&(_, _, left, right)| free(left, right))
+        .map(|(id, _, left, _)| offer(id.as_bytes(), left, 10))
         .collect();
     assert_eq!(images.len(), 2);
     let volume = (stop - start) / 2;

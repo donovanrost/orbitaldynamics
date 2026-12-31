@@ -1091,6 +1091,12 @@ wider refresh, latency and evidence work. Optimization retains stochastic
 generation, Pareto and exceptional inputs. None of these paths acquires
 a fleet optimality or durable commitment guarantee from this replay.
 
+Replanning tests overlap against every accepted activity. In this replay
+the locked observation on leo_2 at [10, 75) excludes the proposed leo_1
+observation at [70, 80). This conservative policy goes beyond physical
+conflicts between observations on different spacecraft. The repair
+artifact ranks survivors and gives no explanation for filtered offers.
+
 Run `tools/test --jobs 1 --only-changed orbital_dynamics -- test/contested_test.exs --include integration`.
 The coordinator checks builds, reorders results and explicitly retries
 one lost input. Callbacks can repeat. Only plain evidence crosses the
@@ -1098,6 +1104,31 @@ boundary. Loopback timings include conversion and exclude peer startup.
 The supported calls do not expose Rustler encode and decode separately.
 Removing the application, registrations and tests requires no data
 migration or worker change.
+
+On an M1 Pro, eleven warm shortened ground calls with collection before
+each trial gave these elapsed times. An external timing copy split the
+stages and matched the complete production-caller result exactly.
+Percentages divide each median by the median total.
+
+| Stage | Min / median / max ms | Share |
+| --- | ---: | ---: |
+| Search | 0.076 / 0.082 / 0.094 | 0.04% |
+| Plan and summary | 0.062 / 0.070 / 0.115 | 0.03% |
+| Allocation | 1.508 / 1.533 / 1.604 | 0.74% |
+| Repair | 21.82 / 22.23 / 22.62 | 10.80% |
+| Strategy | 60.36 / 61.00 / 64.12 | 29.62% |
+| Network | 0.065 / 0.073 / 0.141 | 0.04% |
+| Ledger | 0.068 / 0.084 / 0.148 | 0.04% |
+| Evidence and two threshold strategies | 117.94 / 119.70 / 130.27 | 58.13% |
+| Complete | 203.98 / 205.91 / 215.48 | 100% |
+
+Replanning strategy workflows dominate this case. For scale, a separate
+three-offer selection took 506 µs, including 488 µs of link and resource
+reports, about 0.24% of the complete call. Overlap was below timer
+resolution. In synthetic stress with 1000 offers against 1000 held rows
+and only two survivors, Replanning overlap took 108.45 ms of 175.81 ms
+selection (62%) and Resources reports 56.93 ms (32%). These isolated
+medians measure a different workload and do not predict fleet cost.
 
 ### Replacement ranking
 

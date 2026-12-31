@@ -43,6 +43,11 @@ check_example() (
   if [ "$name" = contact_network_consumer ]; then
     cp "$root/packages/orbital_contacts/test/fixtures/network.txt" .
   fi
+  if [ "$name" = contested_schedule_consumer ]; then
+    for file in frames resources; do
+      cp "$root/examples/propagation_replay_consumer/src/$file.820497600" .
+    done
+  fi
   if [ "$name" = mission_planning ]; then
     cp -R "$example/scenarios" "$example/expected" "$example/tests" .
   fi

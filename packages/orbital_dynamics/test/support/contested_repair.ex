@@ -4,7 +4,7 @@ defmodule Contested.Repair do
   alias Orbital.Replanning
   @now ~U[2026-05-14 00:00:00Z]
 
-  def provider(start, stop) do
+  def provider(start, stop, fraction) do
     %{
       provider_id: "test_station",
       entries:
@@ -15,7 +15,7 @@ defmodule Contested.Repair do
               ground_station_id: "equator_prime",
               starts_at_s: start,
               ends_at_s: stop,
-              capacity_fraction: 0.5,
+              capacity_fraction: fraction,
               availability: "reduced_capacity"
             }
           ],
@@ -69,7 +69,7 @@ defmodule Contested.Repair do
     }
   end
 
-  def run(start, stop, image, store, [left, right, obs, dl, epoch]) do
+  def run(start, stop, image, store, [left, right, obs, dl, epoch], fraction) do
     [initial, capacity, request, _] = store
 
     held =
@@ -144,10 +144,10 @@ defmodule Contested.Repair do
       candidate_refresh: refresh,
       mission_state:
         mission_state([%{"type" => "downlink_completion", "required_downlink_mb" => request}]),
-      ground_network: provider(start, stop)
+      ground_network: provider(start, stop, fraction)
     }
 
-    Replanning.repair(request)
+    {Replanning.repair(request), candidates}
   end
 
   def strategy_request(activities, stop) do

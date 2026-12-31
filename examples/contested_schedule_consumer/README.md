@@ -27,9 +27,8 @@ source=path
 rev=$(git rev-parse HEAD)
 work=$(mktemp -d)
 cp -R examples/contested_schedule_consumer "$work/"
-mkdir -p "$work/propagation_replay_consumer/src"
 for file in frames resources; do
-  cp "examples/propagation_replay_consumer/src/$file.820497600" "$work/propagation_replay_consumer/src/"
+  cp "examples/propagation_replay_consumer/src/$file.820497600" "$work/contested_schedule_consumer/"
 done
 cd "$work/contested_schedule_consumer"
 cp Cargo.toml.in Cargo.toml
@@ -96,7 +95,11 @@ represents pointing time without new recorder writes.
 * At second 65, a failed observation and missed contact are separate
   realized inputs. The earlier lock is already in the accumulator when
   replacement starts. A later protected row would not automatically
-  reserve time. Equal observation scores prefer image over z. A semantic
+  reserve time. Replanning filters blocked on leo_1 at [70, 80) because
+  held on leo_2 occupies [10, 75). This conservative overlap rule ignores
+  spacecraft identity. Different spacecraft can physically observe at the
+  same time. Filtered offers leave no reason in the repair artifact.
+  Equal observation scores prefer image over z. A semantic
   replacement link gives a precedence over high despite ranking scores
   of −93 and 397. The completed repair pays 100 per change and 0.01
   per second moved, with separate evidence penalties. Withdrawal cancels
@@ -104,13 +107,28 @@ represents pointing time without new recorder writes.
 * Check the revised observation and contact as a new strategy input,
   separate from the earlier locked commitment. Contact count and delivered
   volume are different metrics. A 25% volume floor admits both grants,
-  a 100% floor admits neither. A hard veto wins regardless of score.
+  a 100% floor admits neither. Equal scores prefer alpha by ID.
+  The [strategy example](../campaign_strategy_consumer/README.md)
+  checks a veto against a higher score. The shortened ground case also
+  binds both branches to stale score terms. The registry mismatch precedes
+  the volume failure at the strict floor and blocks even the lower floor.
 * The accepted direct link runs at 4 Mbit/s with zero modeled light and
   processing delay. One decimal MB is 8,000,000 bits. The urgent attempt
   expires at 179, one second before a 15 MB bundle could finish. It books
   nothing. Retry the same inventory with the provider deadline. Only actual
   booked hops drive FIFO offers. A finish at the deadline counts. Neither
   a projected quantity nor a discarded worker result earns a second debit.
+
+### Scenario inputs
+
+| Input | Source and units |
+| --- | --- |
+| Search and visits | `visit` rows, red and blue demand 14 and 10 s, weights 2 and 1 after search, transition 10 s. Search bounds 1–2 priority and 1–3 slots, unit steps, 15 s slots. |
+| Station | `grant` times in seconds, `capacity` available fraction, `bid` scores and required fractions. |
+| Repair | `prior` times in seconds, horizon ends at 1000 s. Held score 5, observations and a score 10, high scores 500. Change cost 100, movement 0.01/s, pressure weight 1. |
+| Service | `store` initial, capacity, requested and bundle MB. Projection allowance 500 MB, RF 4 Mbit/s, urgent deadline 29 s after opening, replay ends at 300 s. |
+| Gates | Dated charge at 1200 s, reserve 20% of 100 Wh, completion floors 25% and 100% of the 60 MB request. |
+| References | `case` endpoint and MB balances, `expect` selected visit IDs. |
 
 Each language independently enumerates choices and replays deadlines,
 balances and pairwise precedence. Discrete results, ticks and dyadic

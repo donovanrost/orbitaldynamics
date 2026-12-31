@@ -8,6 +8,7 @@ use orbital_data_storage_ledger as fifo;
 use std::num::NonZeroUsize;
 
 pub fn station(start: i32, stop: i32) -> &'static str {
+    let capacity = rows("capacity").next().unwrap()[0].parse().unwrap();
     let bids: Vec<_> = rows("bid").collect();
     let windows: Vec<_> = bids
         .iter()
@@ -48,10 +49,11 @@ pub fn station(start: i32, stop: i32) -> &'static str {
         &[Group {
             members: candidates
                 .iter()
-                .map(|c| Member {
+                .enumerate()
+                .map(|(i, c)| Member {
                     id: c.contact.id,
-                    capacity: 0.5,
-                    demand: Some(0.5),
+                    capacity,
+                    demand: Some(bids[groups[0].members[i]][3].parse().unwrap()),
                 })
                 .collect(),
             selected: vec![id(*selected)],
@@ -65,7 +67,7 @@ pub fn station(start: i32, stop: i32) -> &'static str {
         p.limited.iter().copied().map(id).collect::<Vec<_>>(),
         [b"b", b"c"]
     );
-    assert_eq!((p.used, p.unused, p.promoted.len()), (0.5, 0., 0));
+    assert_eq!((p.used, p.unused, p.promoted.len()), (capacity, 0., 0));
     let [i] = p.retained[..] else {
         panic!("one station")
     };

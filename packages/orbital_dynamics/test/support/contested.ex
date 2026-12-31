@@ -49,6 +49,7 @@ defmodule Contested do
       |> Enum.map(&String.split/1)
       |> Enum.group_by(&hd/1, &tl/1)
 
+    [[capacity]] = data["capacity"]
     [grant] = data["grant"]
     [store] = data["store"]
     [prior] = data["prior"]
@@ -73,6 +74,7 @@ defmodule Contested do
         windows: windows,
         grant: Enum.map(grant, &String.to_integer/1),
         store: Enum.map(store, &String.to_integer/1),
+        capacity: String.to_float(capacity),
         bids: data["bid"]
       }
     end
@@ -85,7 +87,7 @@ defmodule Contested do
   def result_fields(_, _, _, _), do: %{}
   def model_limits(limits), do: ["fixed_slot_length" | limits]
 
-  def run(job) do
+  def run(job, opts \\ []) do
     [start, full, cut, release, turn] = job.grant
     true = release + turn <= start
 
@@ -117,8 +119,8 @@ defmodule Contested do
     ^plan = SharedDemand.summary(selected, sites)
     image = Enum.find(selected, &(&1["id"] == "image"))
     true = Enum.all?(start..stop, &(&1 in job.environment.visible))
-    {station, allocation} = allocate(job.bids, start, stop)
-    repair = Repair.run(start, stop, image, job.store, job.prior)
+    {station, allocation} = allocate(job.bids, start, stop, job.capacity)
+    {repair, proposals} = Repair.run(start, stop, image, job.store, job.prior, job.capacity)
     [_held | accepted] = repair["activities"]
     request = Repair.strategy_request(Enum.map(accepted, &Map.delete(&1, "repair")), stop)
     strategy = Orbital.Replanning.strategy(request)
@@ -129,7 +131,7 @@ defmodule Contested do
 
     checks =
       if link,
-        do: thresholds(start, stop, job.environment.wh, request, strategy["branches"]),
+        do: thresholds(start, stop, job, request, strategy["branches"], opts),
         else: []
 
     %{
@@ -137,6 +139,7 @@ defmodule Contested do
       search: search,
       plan: plan,
       allocation: allocation,
+      proposals: proposals,
       repair: repair,
       strategy: strategy,
       path: path,
@@ -146,11 +149,11 @@ defmodule Contested do
     }
   end
 
-  defp allocate(_, start, start), do: {nil, nil}
+  defp allocate(_, start, start, _), do: {nil, nil}
 
-  defp allocate(bids, start, stop) do
+  defp allocate(bids, start, stop, capacity) do
     contacts =
-      for [id, sat, score] <- bids do
+      for [id, sat, score, demand] <- bids do
         %{
           "id" => id,
           "type" => "downlink",
@@ -161,12 +164,12 @@ defmodule Contested do
           "starts_at_s" => start,
           "ends_at_s" => stop,
           "score" => String.to_integer(score),
-          "required_capacity_fraction" => 0.5
+          "required_capacity_fraction" => String.to_float(demand)
         }
       end
 
     {[contact], report} =
-      ContactAllocation.allocate_contacts(contacts, Repair.provider(start, stop),
+      ContactAllocation.allocate_contacts(contacts, Repair.provider(start, stop, capacity),
         policy: %{selection_rule: "highest_score_earliest_start"}
       )
 
@@ -237,7 +240,9 @@ defmodule Contested do
     Orbital.DataStorage.budget(%{"leo_1" => asset})
   end
 
-  defp thresholds(start, stop, wh, request, branches) do
+  defp thresholds(start, stop, job, request, branches, opts) do
+    [initial, capacity, volume, _] = job.store
+
     params =
       LocalSearchSupport.downlink_parameters("station-r1")
       |> put_in([:rf_link, :occupied_bandwidth, :value], 8.0e6)
@@ -270,15 +275,19 @@ defmodule Contested do
         [],
         %{
           LocalSearchSupport.initial_resource_summary()
-          | battery_energy_used_wh: 100.0 - wh,
-            storage_capacity_mb: 1000.0,
-            storage_used_mb: 250.0,
+          | battery_energy_used_wh: 100.0 - job.environment.wh,
+            storage_capacity_mb: capacity * 1.0,
+            storage_used_mb: initial * 1.0,
             spacecraft_id: "leo_1"
-        }, provenance: %{resource_state_trace_revision: "station-r1"})
+        },
+        provenance: %{resource_state_trace_revision: "station-r1"}
+      )
 
     entries =
       Map.new(branches, fn b ->
-        Registry.entry(b["branch_id"], "station-r1", b["score_terms"], trace["id"], link["id"])
+        terms = b["score_terms"]
+        evidence = if opts[:stale], do: Map.put(terms, "expected_score", -1.0), else: terms
+        Registry.entry(b["branch_id"], "station-r1", evidence, trace["id"], link["id"])
       end)
 
     registry = Registry.build(entries)
@@ -288,7 +297,7 @@ defmodule Contested do
         "operator" => "greater_than_or_equal",
         "metric" => "completion_fraction",
         "threshold" => floor,
-        "required_volume_mb" => 60.0
+        "required_volume_mb" => volume * 1.0
       }
 
       charge = %{
