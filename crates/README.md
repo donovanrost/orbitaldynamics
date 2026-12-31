@@ -17,6 +17,9 @@ checks reflector visibility, wheel momentum, Earth-limb clearance and
 a moving solar panel through structural shade and eclipse. It also checks
 [direct bus charging, load shedding and restart](../examples/platform_illumination_consumer/src/bus.rs).
 
+The [articulated array example](../examples/articulated_array_consumer/README.md)
+audits a stationary enclosure and resumes after a reserve refusal.
+
 The [power loop example](../examples/power_loop_consumer/README.md)
 substitutes a metered supply and a capacitor for solar and battery models.
 

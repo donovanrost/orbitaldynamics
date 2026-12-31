@@ -430,6 +430,7 @@ defmodule Orbital.Workspace.CargoTest do
 
     assert Enum.sort(for {from, ^rotation, kind} <- edges, do: {from, kind}) == [
              {"crates/orbital_attitude_agility", nil},
+             {"crates/orbital_attitude_articulation", nil},
              {"crates/orbital_attitude_control", nil},
              {"crates/orbital_attitude_envelope", nil},
              {"crates/orbital_attitude_simulation", nil},
@@ -643,8 +644,11 @@ defmodule Orbital.Workspace.CargoTest do
     assert direct.("crates/orbital_attitude_phase/src/lib.rs") ==
              [:cargo, :orbital_mission_analysis, :orbital_workspace_tools]
 
+    assert direct.("crates/orbital_attitude_articulation/src/lib.rs") ==
+             [:cargo, :orbital_mission_analysis, :orbital_workspace_tools]
+
     for name <-
-          ~w(power_balance battery_circuit power_loop electrothermal mesh hold solar thermal) do
+          ~w(power_balance battery_circuit power_loop electrothermal mesh hold solar thermal articulated) do
       assert direct.("crates/orbital_mission_analysis_#{name}/src/lib.rs") ==
                [:cargo, :orbital_mission_analysis, :orbital_workspace_tools]
     end
@@ -682,6 +686,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/link_pass_consumer/src/main.rs",
           "examples/access_windows_consumer/src/main.rs",
           "examples/power_loop_consumer/src/main.rs",
+          "examples/articulated_array_consumer/src/main.rs",
           "examples/platform_illumination_consumer/src/main.rs",
           "examples/platform_illumination_consumer/src/bus.rs",
           "examples/platform_illumination_consumer/src/generation.rs",
@@ -711,7 +716,14 @@ defmodule Orbital.Workspace.CargoTest do
     assert direct.("crates/orbital_link_pass/src/radio.rs") == [:cargo, :orbital_link]
 
     assert direct.("crates/orbital_foundation_rotation/src/lib.rs") ==
-             [:cargo, :orbital_attitude, :orbital_bench, :orbital_link, :orbital_workspace_tools]
+             [
+               :cargo,
+               :orbital_attitude,
+               :orbital_bench,
+               :orbital_link,
+               :orbital_mission_analysis,
+               :orbital_workspace_tools
+             ]
 
     assert direct.("crates/orbital_attitude_vehicle/src/lib.rs") ==
              [:cargo, :orbital_attitude, :orbital_bench, :orbital_workspace_tools]

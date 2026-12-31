@@ -274,11 +274,12 @@ impl Model<'_> {
                 }
             };
             accepted(span, watts, &step);
-            if let Some(p) = &probes
-                && w[1] < end
-                && p.iter()
-                    .zip(&generator.panels)
-                    .all(|(probe, panel)| probe.entered(&panel.drive))
+            if w[1] < end
+                && probes.as_ref().is_some_and(|p| {
+                    p.iter()
+                        .zip(&generator.panels)
+                        .all(|(probe, panel)| probe.entered(&panel.drive))
+                })
             {
                 // Mandatory edges may be adjacent floats. Keep sampling until the
                 // first unresolvable interval rather than certifying across it.
@@ -286,7 +287,8 @@ impl Model<'_> {
                     .windows(2)
                     .all(|w| midpoint(w[0], w[1]).is_some())
                 {
-                    outcome = Outcome::Enclosed(p.iter().map(|p| p.proof.clone()).collect());
+                    outcome =
+                        Outcome::Enclosed(probes.into_iter().flatten().map(|p| p.proof).collect());
                     break;
                 }
                 outcome = Outcome::Unresolved;

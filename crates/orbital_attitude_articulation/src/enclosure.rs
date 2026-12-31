@@ -110,7 +110,7 @@ fn goals(a: &Drive, s: V, radius: f64) -> Result<Vec<Pair>, Decline> {
         }
         unique.ok_or(Decline::Ambiguous)?
     };
-    for ((l, h), j) in ranges.iter_mut().zip(a.joints) {
+    for ((l, h), j) in ranges.iter_mut().zip(&a.joints) {
         let offset = j.setting_deg.unwrap_or(0.);
         *l = (*l + offset).clamp(j.joint.travel.min_deg, j.joint.travel.max_deg);
         *h = (*h + offset).clamp(j.joint.travel.min_deg, j.joint.travel.max_deg);
@@ -118,6 +118,7 @@ fn goals(a: &Drive, s: V, radius: f64) -> Result<Vec<Pair>, Decline> {
     Ok(ranges)
 }
 
+#[inline]
 fn contains(a: &Drive, bounds: &[Travel]) -> bool {
     bounds.len() == a.count
         && bounds.iter().zip(&a.joints).all(
@@ -139,8 +140,8 @@ impl Probe {
     pub fn new(a: &Drive, cone: Cone, count: usize) -> Result<Self, Decline> {
         let Cone { axis: s, radius } = cone;
         let mut ranges = goals(a, s, radius)?;
-        let mut outer = vec![];
-        for ((l, h), j) in ranges.iter_mut().zip(a.joints) {
+        let mut outer = Vec::with_capacity(a.count);
+        for ((l, h), j) in ranges.iter_mut().zip(&a.joints) {
             // The position terms in execute are bounded by travel and
             // braking distance. Allow a generous per-step absolute error
             // for subtraction, sqrt, switching times and reconstructing p.
@@ -148,7 +149,7 @@ impl Probe {
                 + j.joint.travel.min_deg.abs()
                 + j.joint.travel.max_deg.abs()
                 + j.joint.max_rate_deg_s * j.joint.max_rate_deg_s / j.joint.max_accel_deg_s2;
-            let pad = 1024. * f64::EPSILON * scale * (count + 1) as f64;
+            let pad = 1024. * f64::EPSILON * scale * (count as f64 + 1.);
             if !(1e-6..=1e6).contains(&j.joint.max_accel_deg_s2)
                 || !(1e-6..=1e6).contains(&j.joint.max_rate_deg_s)
                 || j.state.rate_deg_s.abs() > j.joint.max_rate_deg_s * (1. + 1e-9)
@@ -173,7 +174,7 @@ impl Probe {
                 max_deg: h,
             },
             j,
-        ) in outer.iter().zip(a.joints).rev()
+        ) in outer.iter().zip(&a.joints).rev()
         {
             normal = rotate(j.joint.axis, normal, (l + h) / 2.);
             angle += (h - l) * RAD / 2.;
@@ -197,12 +198,14 @@ impl Probe {
     // The braking point moves monotonically toward the goal, then stays
     // fixed during braking. Even on reversal the position remains in the
     // hull of its initial value, the braking point and the new goal.
+    #[inline]
     pub fn entered(&self, drive: &Drive) -> bool {
         contains(drive, &self.inner)
     }
 }
 impl Proof {
     /// Check both endpoint positions and braking points, and midpoint incidence.
+    #[inline]
     pub fn verify(&self, drive: &Drive, cosine: f64) -> bool {
         contains(drive, &self.bounds) && cosine >= self.cosine_floor
     }

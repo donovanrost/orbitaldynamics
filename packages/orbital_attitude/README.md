@@ -354,6 +354,10 @@ See [orbit generation](../../docs/rust.md#orbit-generation).
 
 ## Solar array motion
 
+The [host drive](../../docs/rust.md#array-articulation) predicts held moves
+and stationary bounds for optional battery replay. The Elixir path below
+remains independently executable.
+
 `Orbital.Attitude.Articulation` solves travel-limited pointing and advances
 a continuous angle and rate history. Supply ordered tuples of start, stop,
 midpoint ray and command. Use `timeline/2` for body rays or `from_profile/4`

@@ -56,6 +56,7 @@ repository root with Rust 1.91 or later. On each planning VM call
 without an extension. ABI 11 provides terrestrial trajectory sampling,
 finite-Sun contacts, fixed-hold structural shadow checks, compact battery, wheel and [thermal network](docs/mission_planning/thermal_network.md) replay, articulated terminal hold bounds
 and fixed-attitude limb checks. Rebuild the library before loading it on workers.
+The [host replay](../../docs/rust.md#articulated-replay) returns accepted joints and battery state together.
 See [articulated solar arrays](docs/mission_planning/solar_generation.md#articulated-panels) for joint commands and native replay coverage.
 The optional J2 batch propagator has its own loader.
 

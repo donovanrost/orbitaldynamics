@@ -256,6 +256,13 @@ calls. The optional platform uses a distinct [compact screen](../rust.md#screene
 that proposes circuit heat before integration and checks simple storage
 afterwards. OTP owns checkpoint publication and scalar crossing evidence.
 
+[Articulated replay](../rust.md#articulated-replay) extracts the optional
+platform joint and battery loop into host Rust. Attitude owns drive motion
+and pointing bounds. Mission Analysis commits tracking and energy together.
+OTP checks terminal energy before skipping any tail. The scalar verifier,
+wire format and retry behavior stay unchanged. This host math profile
+makes no portable or flight claim.
+
 ## One tick, three callers
 
 1. Validate an immutable configuration before execution. Specify inertia, gains,

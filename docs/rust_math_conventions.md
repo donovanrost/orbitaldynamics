@@ -213,7 +213,7 @@ under `packages/orbital_<owner>/native/<adapter>/src`.
 | Files | Reason |
 | --- | --- |
 | events/crosslink `geometry.rs`, `station.rs` | Tuple rotation doubles the first cross before the second. Station axes produce a quaternion. Keep vector reciprocal normalization and matrix construction local. |
-| mission_analysis/platform `wheels.rs`, `arrays.rs` | Prescribed wheel hold has matching cross arithmetic with separate scalar and vector inputs. Keep both tick rotations. Array steering uses axis and angle. Neither is a migrated consumer. |
+| mission_analysis/platform `wheels.rs`, attitude_articulation | Prescribed wheel holds keep both tick rotations. Host articulation shares ordered vector dot and cross products and keeps its degree axis-angle rotation. |
 | coverage/coverage `geometry.rs`, reflector/illumination `interval/screen.rs` | Local geometry cross and direction calculations. |
 | sgp4/sgp4 `lib.rs`, `orbital_sgp4_model/tests/verification.rs` | Six-state transformation and four orbital angles. Preserve reference order. |
 | conjunction/pc3d `rules.rs`, link/optical `gamma.rs` and `uplink.rs`, radiation/radiation `lib.rs`, platform `thermal.rs` and `thermal/dense.rs`, illumination `search.rs` | Quadrature, interpolation weights, accumulators, thermal outputs and crossing data. Four slots alone imply no rotation. |

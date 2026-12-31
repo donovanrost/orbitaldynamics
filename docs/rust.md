@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains eleven portable libraries, thirty-one host libraries and a bench
+contains eleven portable libraries, thirty-four host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -290,6 +290,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_astro_surface_forces](../crates/orbital_astro_surface_forces/src/lib.rs) | Host | 1.91 | default | trajectory |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_envelope](../crates/orbital_attitude_envelope/src/lib.rs) | Host | 1.91 | default | vehicle, agility, foundation/rotation |
+| attitude | [orbital_attitude_articulation](../crates/orbital_attitude_articulation/src/lib.rs) | Host | 1.91 | default | foundation/rotation |
 | attitude | [orbital_attitude_phase](../crates/orbital_attitude_phase/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_slew](../crates/orbital_attitude_slew/src/lib.rs) | Host | 1.91 | default | vehicle, agility, envelope, foundation/rotation, control (dev) |
 | attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | vehicle, control, astro/trajectory, foundation/rotation |
@@ -308,6 +309,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | mission_analysis | [orbital_mission_analysis_mesh](../crates/orbital_mission_analysis_mesh/src/lib.rs) | Host | 1.91 | default | none |
 | mission_analysis | [orbital_mission_analysis_hold](../crates/orbital_mission_analysis_hold/src/lib.rs) | Host | 1.91 | default | mesh, trajectory |
 | reflector | [orbital_reflector_illumination](../crates/orbital_reflector_illumination/src/lib.rs) | Host | 1.91 | default | trajectory |
+| mission_analysis | [orbital_mission_analysis_articulated](../crates/orbital_mission_analysis_articulated/src/lib.rs) | Host | 1.91 | default | attitude/articulation, attitude/phase, solar, power_loop, power_balance, mesh, astro/trajectory |
 | mission_analysis | [orbital_mission_analysis_electrothermal](../crates/orbital_mission_analysis_electrothermal/src/lib.rs) | Host | 1.91 | default | power_loop, thermal, mesh, solar, power_balance, battery_circuit, attitude/phase, astro/trajectory |
 | mission_analysis | [orbital_mission_analysis_power_loop](../crates/orbital_mission_analysis_power_loop/src/lib.rs) | Host | 1.91 | default | mission_analysis_solar, power_balance, battery_circuit, mesh |
 | mission_analysis | [orbital_mission_analysis_battery_circuit](../crates/orbital_mission_analysis_battery_circuit/src/lib.rs) | Host | 1.91 | default | — |
@@ -346,7 +348,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | mission_analysis | solar | Mix | 1.91 | default | mission_analysis_solar |
 | mission_analysis | thermal | Mix | 1.91 | thin | mission_analysis_thermal |
 | mission_analysis | battery | Mix | 1.91 | thin | power_balance, battery_circuit |
-| mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, mission_analysis_solar, mission_analysis_thermal, power_balance, battery_circuit, power_loop, mesh, hold, attitude/phase, electrothermal |
+| mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, mission_analysis_solar, mission_analysis_thermal, power_balance, battery_circuit, power_loop, mesh, hold, attitude/phase, electrothermal, attitude/articulation, articulated |
 | radiation | radiation | Mix | 1.86 | thin | — |
 | reflector | illumination | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, reflector_illumination |
 | sgp4 | sgp4 | Mix | 1.86 | thin | sgp4_model |
@@ -535,7 +537,7 @@ on a third-party crate needs separate approval for workspace admission.
 | coverage / coverage | Survey planner reusing dense access scans | Retain until a second caller validates gap statistics and memory costs. |
 | reflector / illumination | [Reflector search and sizing](#reflector-and-stationary-holds) | Keep indexed table decoding, framing and evidence encoding local. |
 | mission_analysis / resource | Battery, held heat and thermostat batches | Keep term decoding and dirty scheduling local. |
-| mission_analysis / platform | [Mesh and stationary holds](#reflector-and-stationary-holds) | See [orbit generation](#orbit-generation). See [screened replay](#screened-replay). See [direct bus replay](#direct-bus-replay). Joint motion remains local. |
+| mission_analysis / platform | [Mesh and stationary holds](#reflector-and-stationary-holds) | See [orbit generation](#orbit-generation). See [screened replay](#screened-replay). See [direct bus replay](#direct-bus-replay). See [articulated replay](#articulated-replay). |
 | link / optical | Link planner sharing channel scans | Defer pending libm review and independent channel cases. |
 | radiation / radiation | Exposure study reusing weighted integration | Retain until a caller validates endpoint weights and packed-array costs. |
 | bench / observation and variational_rhs, link / wave_optics, attitude / control_target | Research replay, derivatives, FFT trials and target links | Keep private. Preserve rustfft, experiment optimization and linker constraints separately. Revisit only a demonstrated reusable subroutine. |
@@ -2002,6 +2004,50 @@ epochs. Replay additionally checks adjacency and midpoint resolution.
 Partly shaded tracking took 6.65–6.74 µs per interval across the six
 medians. No measured variant allocated after warming array scratch.
 The counts exclude setup, inputs and retained observer history.
+
+### Array articulation
+
+[Attitude](../crates/orbital_attitude_articulation/src/lib.rs) predicts a
+sampled drive under held midpoint commands. Use `Drive::new` with a unit
+zero-angle normal and zero, one or two axes ordered from the bus outward.
+Supply reachable angles in degrees and rates in degrees per second. Use
+unit axes, with the inner axis perpendicular to the outer axis and the normal.
+`Mode::Track` adds each optional offset to the selected winding.
+`Mode::Commanded` takes absolute angles, with a missing angle requesting
+braking to rest. A singular tracking direction brakes the outer joint.
+The 0.01 cosine rewind band favors shorter travel near a stop.
+
+`Axis::execute` predicts a move from the incoming rate. `Drive::advance`
+returns the proposed drive and midpoint incidence. The caller commits
+the proposal. These kinematics use degree axis rotations and finite travel.
+The prescribed reaction-wheel hold remains a separate resource model.
+
+### Articulated replay
+
+The [standalone application](../examples/articulated_array_consumer/README.md)
+calls [Model::replay](../crates/orbital_mission_analysis_articulated/src/lib.rs)
+with a covered UTC trajectory, a mesh, rated generation, held loads, a store
+and up to 32 panels. Use inertial mounts for a stationary hold or supply a
+single prescribed phase for body mounts. Observe bus watts and the battery
+step only after acceptance. A midpoint, solar or storage stop leaves the
+failed interval uncharged. Resume with the returned panels and battery,
+adding the accepted count to the original skip on the same mesh.
+
+For a stationary initial pass, supply a Sun cone that bounds every remaining
+ray. A declined probe continues exact replay. An enclosure bounds joint
+positions, braking points and midpoint cosines. It returns the state at
+entry, with the tail still unevaluated. To audit, resume with the returned
+proofs and no cone. A failed panel check stops before battery acceptance.
+
+[NativeBattery](../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/native_battery.ex)
+selects ABI 11 for eligible energy stores. Elixir retains configuration,
+terminal energy certification, budgets, scalar recovery and publication.
+With the [optional build](#orbit-generation) loaded, include
+`test/orbital/mission_reference/articulated_replay_test.exs` in the same
+integration command to exercise two workers and retry. To roll back,
+restore the former arrays adapter, manifests, locks and selection entries
+together, rebuild and restart all workers. The scalar path runs without
+the optional library.
 
 ### Regulated battery replay
 
