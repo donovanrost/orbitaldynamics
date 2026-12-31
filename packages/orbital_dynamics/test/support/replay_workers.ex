@@ -44,6 +44,7 @@ defmodule OrbitalDynamics.ReplayWorkers do
     Enum.map(sorted, &elem(&1, 2))
   end
 
+  # Each job and its result share a :name field used to check ordered assembly.
   # Hold the first completed job until the second has been delivered. Repeat
   # with placement reversed, then lose the second job before delivery.
   def check(module, [first_job, second_job | rest] = jobs, apps, extra \\ []) do
