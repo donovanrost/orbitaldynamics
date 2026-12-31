@@ -1,4 +1,4 @@
-mod decode;
+use orbital_ephemeris_wire as decode;
 use orbital_astro_ephemeris::{Error, Output, Tdb, V};
 use rustler::{Encoder, Env, ListIterator, Term};
 

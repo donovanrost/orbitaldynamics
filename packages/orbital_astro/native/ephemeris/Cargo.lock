@@ -45,6 +45,15 @@ name = "orbital_ephemeris_nif"
 version = "0.1.0"
 dependencies = [
  "orbital_astro_ephemeris",
+ "orbital_ephemeris_wire",
+ "rustler",
+]
+
+[[package]]
+name = "orbital_ephemeris_wire"
+version = "0.1.0"
+dependencies = [
+ "orbital_astro_ephemeris",
  "rustler",
 ]
 

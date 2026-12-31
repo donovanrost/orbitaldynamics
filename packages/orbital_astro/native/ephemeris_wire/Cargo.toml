@@ -1,0 +1,10 @@
+[package]
+name = "orbital_ephemeris_wire"
+version = "0.1.0"
+rust-version = "1.91"
+edition = "2021"
+publish = false
+
+[dependencies]
+orbital_astro_ephemeris = { path = "../../../../crates/orbital_astro_ephemeris" }
+rustler = { version = "=0.37.0", features = ["nif_version_2_17"] }
