@@ -3528,6 +3528,53 @@ On an M1 Pro with OTP 29, seven warm J2 and drag raising solves gave
 median impulse times of 73.97 ms before and 74.32 ms after the switch.
 Finite raising measured 125.43 and 120.55 ms. Both used three successful
 evaluations with two corrections. Propagation accounted for about 97%
-and 98% respectively. These timings do not establish a speedup. The
-standalone energy evaluator and six corrections took a median 4.23 µs
-per solve across eleven batches of 1,000, excluding independent replay.
+and 98% respectively. These timings do not establish a speedup.
+
+| Ground measurement on the same runtime | Elixir correction | Host correction |
+| --- | ---: | ---: |
+| Eight impulse solves, one task at a time, median of three | 586.50 ms | 585.08 ms |
+| Same batch, four concurrent tasks | 166.21 ms | 153.54 ms |
+| Ten-day LEO controller, median targeting time over three warm runs | 79.33 ms | 75.87 ms |
+| Impulse solve, median process growth | 1,065,032 B | 641,672 B |
+| Finite solve, median process growth | 1,798,688 B | 1,796,528 B |
+
+Process growth compares BEAM process memory after a collection with the
+sample immediately after solving. It includes retained heap capacity and
+excludes native memory. The two raising cases made three targeting NIF
+calls each. The injection needed seven, and each exhausted search needed
+21. One call starts the solver after successful seed evaluation, then one
+supplies each attempted trial, including errors. A refused seed makes no
+targeting call.
+
+The eight-case loopback replay used 14,439 B of inputs and 19,441 B of
+outputs by external term size, including traced controls and plan bytes.
+VM samples were 65.6 MB locally and 50.3–50.4 MB per peer. Sequential
+requests took 123 ms on first placement and 54 ms after swapping, excluding
+startup. These are VM samples and encoded sizes, not peak RSS or network
+traffic. Timing includes tracing and first use.
+
+A separate 3 × 3 probe used the raising Jacobian with nonzero test
+residuals to force a correction. The earlier Elixir measurement used
+the original seed residuals with the same shape. Median times were
+2.34 µs for the old linear solve alone and 3.08 µs for the correction
+including that solve. The native start and successful supply calls below
+include conversion from prepared terms, scaling and the next request.
+The columns are separate calls. The numbers are medians of seven warm
+batch averages, with four warm-up batches discarded.
+
+| Goals × controls | Start, µs | Supply, µs | Scheduler |
+| --- | ---: | ---: | --- |
+| 3 × 3 | 1.50 | 1.34 | Normal |
+| 16 × 16 | 10.65 | 9.44 | Normal |
+| 4096 × 16 | 2663 | 2611 | Dirty CPU |
+
+Use the normal scheduler through 256 cells. At that cutoff the largest
+observed batch average was 11.62 µs, well below 1 ms. Larger matrices
+use dirty CPU scheduling since goal count is unbounded. These probes
+do not bound worst-case latency over repeated active-set reductions.
+
+The standalone release injection solve, including energy evaluation and
+history but excluding independent checks, took 2.355 / 2.425 / 2.458 µs
+per solve (minimum / median / maximum over 31 batches of 5,000 after
+ten warm-up batches). Six accepted corrections give an amortized 0.404 µs
+each including setup. Maximum resident set size was 1,949,696 B.
