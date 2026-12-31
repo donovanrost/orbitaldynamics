@@ -53,6 +53,8 @@ pub struct Sgp4 {
 impl Sgp4 {
     /// Declare the UTC span explicitly, at most two million calendar minutes
     /// either side of epoch. Decay and other propagation errors can occur inside it.
+    /// Invalid elements or bounds and nonfinite recovered model parameters
+    /// return `OrbitError::InvalidQuery`.
     pub fn new(
         mean: MeanElements,
         epoch: Instant,

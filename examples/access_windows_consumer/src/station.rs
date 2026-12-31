@@ -149,6 +149,33 @@ fn check(input: &str, dat: i64, name: &str, span_s: [f64; 2]) {
                 Direction::Increasing
             }
         );
+        // Check frame motion at the refined time, independently of the
+        // position-only scan. At Greenwich, positive fixed x velocity
+        // carries the spacecraft above the zero-elevation plane.
+        let trial = Epoch::native(event.time_s).unwrap();
+        let state = view.state_at(trial).unwrap();
+        assert_eq!(
+            state.position.position_km.map(f64::to_bits),
+            view.position_at(trial)
+                .unwrap()
+                .position_km
+                .map(f64::to_bits)
+        );
+        let teme = orbit.state_at(trial).unwrap();
+        let edge = earth
+            .teme_to_itrf(orbital_orientation::Epoch {
+                label: teme.position.epoch.dated(domain.clock).unwrap(),
+                scale: Scale::Utc,
+            })
+            .unwrap();
+        let (fixed, velocity) = edge.apply(teme.position.position_km, teme.velocity_km_s);
+        let width = event.bracket_s[1] - event.bracket_s[0];
+        assert!((fixed[0] - 6378.137).abs() <= velocity[0].abs() * width + 1e-9);
+        assert!(match event.direction {
+            Direction::Increasing => velocity[0] > 0.,
+            Direction::Decreasing => velocity[0] < 0.,
+            _ => false,
+        });
         visible = !visible;
     }
     assert_eq!(

@@ -198,9 +198,14 @@ impl<E: Ephemeris> Grid<'_, E> {
                 continue;
             }
             cache.clear();
-            let mut eval = |t: f64, shared: bool| -> Result<f64> {
-                if let Some(&(_, v)) = cache.iter().find(|&&(x, _)| x == t) {
-                    return Ok(v);
+            // A strict bisection trial is inside the previous bracket and
+            // cannot repeat a discarded midpoint. Only the classification
+            // on either side of a crossing can revisit a cached observation.
+            let mut eval = |t: f64, shared: bool, reuse: bool| -> Result<f64> {
+                if reuse {
+                    if let Some(&(_, v)) = cache.iter().find(|&&(x, _)| x == t) {
+                        return Ok(v);
+                    }
                 }
                 if 2 * evaluations + 2 > self.controls.max_evaluations {
                     return Err(Error::Budget);
@@ -239,7 +244,7 @@ impl<E: Ephemeris> Grid<'_, E> {
                         found = true;
                         break;
                     }
-                    let e = eval(t, false)?;
+                    let e = eval(t, false, false)?;
                     let g = e - site.mask;
                     if g == 0. || r - l <= limits.tolerance_s {
                         events.push(Crossing {
@@ -274,7 +279,7 @@ impl<E: Ephemeris> Grid<'_, E> {
                     issue(l, r, Reason::WindowResolution);
                     continue;
                 }
-                let g = eval(m, !crossing)? - site.mask;
+                let g = eval(m, !crossing, crossing)? - site.mask;
                 if (l == a && opposite(ga, g) || r == b && opposite(g, gb))
                     && !(crossing
                         && events

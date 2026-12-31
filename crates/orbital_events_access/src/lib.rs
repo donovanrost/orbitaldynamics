@@ -129,6 +129,7 @@ impl Site {
             mask: mask_deg,
         })
     }
+    #[inline]
     fn elevation(self, r: V) -> Result<f64> {
         let d = sub(r, self.origin);
         let range = dot(d, d).sqrt();
