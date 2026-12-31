@@ -1,0 +1,15 @@
+# Nodes a b c d g. One optical pool each, three RF slots. Acquire optical in 1 s.
+# id kind start end forward_bps light_s reverse_bps light_s weight (zero = fixed exclusion)
+ab deferred 0 9 4 0.25 2 0.5 1
+ac optical 4 9 8 0.25 0 0 1
+ad optical 0 9 3 0.25 0 0 2
+ag rf 2 3 1 0 0 0 1
+bg rf 0 10 4 0.25 0 0 1
+cg rf 0 10 4 0.25 0 0 1
+dc optical 0 9 16 0 0 0 0
+# a to g, id release priority bits bundle deadline expected_bits expected_last_s (-1 none)
+flow z 5 1 8 8 10 0 -1
+flow b 5 1 10 8 10 2 9
+flow a 5 1 8 8 8.5 8 8.5
+flow y 5 2 8 8 8 0 -1
+flow x 1 0 4 2 4 4 3
