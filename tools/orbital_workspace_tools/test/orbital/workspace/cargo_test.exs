@@ -619,8 +619,10 @@ defmodule Orbital.Workspace.CargoTest do
       end
     end
 
+    # The prescribed phase is attitude-owned. Its only Mix consumers are
+    # the Mission Analysis adapters, through solar or screened replay.
     assert direct.("crates/orbital_attitude_phase/src/lib.rs") ==
-             [:cargo, :orbital_attitude, :orbital_mission_analysis, :orbital_workspace_tools]
+             [:cargo, :orbital_mission_analysis, :orbital_workspace_tools]
 
     for name <- ~w(power_balance battery_circuit power_loop electrothermal mesh hold solar thermal) do
       assert direct.("crates/orbital_mission_analysis_#{name}/src/lib.rs") ==
