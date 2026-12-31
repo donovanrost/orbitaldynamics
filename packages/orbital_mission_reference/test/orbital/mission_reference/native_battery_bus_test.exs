@@ -1,5 +1,6 @@
 defmodule Orbital.MissionReference.NativeBatteryBusTest do
-  use ExUnit.Case, async: true
+  # Avoid overlapping the other full-day resource replays on the same schedulers.
+  use ExUnit.Case, async: true, group: :fleet_day_replay
   alias Orbital.MissionReference.DirectBusFixture
 
   if System.get_env("ORBITAL_TEST_PLATFORM_NIF") do
