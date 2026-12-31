@@ -258,6 +258,9 @@ uses both contention and capacity. The [candidate ranking example](../examples/c
 needs only `orbital_optimization_ranking`. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)
 uses only the contact capacity library. The [agility example](../examples/attitude_agility_consumer/src/main.rs)
 resolves agility, vehicle and rotation. The [wheel envelope example](../examples/attitude_envelope_consumer/src/main.rs) adds the host envelope library. The [slew example](../examples/attitude_slew_consumer/README.md) adds the fixed-axis planner, portable controller and host simulation with its orbit dependencies. The FIFO example resolves the ledger and its portable recorder.
+The [recorded navigation example](../examples/navigation_replay_consumer/README.md)
+resolves the minute navigator and the estimate tag. It checks a trusted restart,
+rejected fixes and inclusive expiry against a versioned trace.
 The SGP4 example resolves only the model. The controller
 example resolves only the controller. The host
 example resolves only its three astronomy libraries. The gravity example
@@ -450,7 +453,12 @@ attitude's `test/fixtures/dynamics_baseline`. The simulation tests share the
 controller test JSON reader, covered by the existing control edge. The Thumb build also reads control's
 test support and closed-loop tape, and the replay uses its policy and reader.
 Navigation tests include the sequential PV reference under evidence. Navigation's
-Taylor generator and the bench recorder read estimation's `test/fixtures/full_force_pv.csv`.
+Taylor generator, the bench recorder and the Dynamics provenance test read
+estimation's `test/fixtures/full_force_pv.csv`. That file selects Cargo, Estimation,
+Bench and Dynamics. The navigation example selects Cargo and Dynamics.
+The [Dynamics witness](../packages/orbital_dynamics/test/navigation_replay_test.exs)
+checks the public ground filter with matched minute equations, then replays
+whole arcs on two loopback workers with an explicit retry.
 Shadow tests include the resources replay under `test/fixtures/shadow_observation`.
 Register each external fixture and its readers in TestPlan. The target's build
 and runtime edges already cover its control sources.

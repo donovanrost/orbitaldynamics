@@ -256,6 +256,7 @@ defmodule Orbital.Workspace.TestPlan do
                        do: to
   @entry_points [@plant, @observation, @control, @navigation, @shadow]
   @gravity_truth "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_gravity_field"
+  @navigation_source "packages/orbital_estimation/test/fixtures/full_force_pv.csv"
   @cargo_inputs %{
     "packages/orbital_mission_analysis/test/fixtures/thermal_network.txt" => [@thermal],
     "packages/orbital_resources/test/fixtures/energy.txt" => [@energy],
@@ -276,7 +277,7 @@ defmodule Orbital.Workspace.TestPlan do
     "packages/orbital_attitude/test/fixtures/dynamics_baseline" => [@control, @simulation],
     "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/reference.csv" =>
       [@navigation],
-    "packages/orbital_estimation/test/fixtures/full_force_pv.csv" => [@navigation, @observation]
+    @navigation_source => [@navigation, @observation]
   }
   def cargo_inventory, do: @inventory
   def cargo_members, do: @cargo_members
@@ -413,6 +414,9 @@ defmodule Orbital.Workspace.TestPlan do
       matches.("examples/resource_replay_consumer") ->
         units_for(units, [:cargo, :orbital_mission_analysis | audit], "resource replay #{file}")
 
+      matches.("examples/navigation_replay_consumer") ->
+        units_for(units, [:cargo, :orbital_dynamics | audit], "navigation replay #{file}")
+
       matches.("examples/mission_planning") or matches.("examples/contested_schedule_consumer") ->
         units_for(units, [:cargo, :orbital_dynamics | audit], "mission replay #{file}")
 
@@ -460,10 +464,11 @@ defmodule Orbital.Workspace.TestPlan do
 
       input ->
         ["packages", package | _] = segments
+        witnesses = if file == @navigation_source, do: [:orbital_dynamics], else: []
 
         units_for(
           units,
-          [:cargo, String.to_atom(package) | cargo_owners(input) ++ audit],
+          [:cargo, String.to_atom(package) | cargo_owners(input) ++ witnesses ++ audit],
           "Cargo input #{file}"
         )
 

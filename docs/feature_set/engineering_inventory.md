@@ -71,6 +71,11 @@ momentum and policy. Link still evaluates RF and geometry callbacks in Elixir.
 Resources assembles activity effects and Campaign validates evidence and
 combines checks with caller policy. The [contested calendar](../rust.md#contested-calendar-replay) separately
 checks station packing, actual network bookings, projections and FIFO replay. OTP retains placement, retry and evidence.
+The [recorded minute replay](../../examples/navigation_replay_consumer/README.md)
+reuses Estimation's portable navigator with supplied PV fixes. The independent
+[Dynamics check](../../packages/orbital_dynamics/test/navigation_replay_test.exs)
+calls the public ground filter with matched equations. OTP retains placement,
+ordered evidence and whole-arc retry. This adds acceptance evidence only.
 The [observation replay](../../packages/orbital_bench/dev/observation.md)
 separately exercises navigation and shadow decisions. Neither grants operational authority.
 

@@ -691,6 +691,13 @@ defmodule Orbital.Workspace.CargoTest do
                [:cargo, :orbital_dynamics, :orbital_mission_analysis, :orbital_studies]
     end
 
+    for file <- ~w(main.rs dense.rs arcs.txt fixes.txt expected.txt) do
+      assert direct.("examples/navigation_replay_consumer/src/#{file}") == [
+               :cargo,
+               :orbital_dynamics
+             ]
+    end
+
     assert direct.("examples/contested_schedule_consumer/src/calendar.txt") == [
              :cargo,
              :orbital_dynamics
@@ -742,7 +749,7 @@ defmodule Orbital.Workspace.CargoTest do
     end
 
     assert direct.("packages/orbital_estimation/test/fixtures/full_force_pv.csv") ==
-             [:cargo, :orbital_bench, :orbital_estimation]
+             [:cargo, :orbital_bench, :orbital_dynamics, :orbital_estimation]
 
     assert direct.("packages/orbital_link/native/pass_capacity/src/lib.rs") == [:orbital_link]
     assert direct.("crates/orbital_link_pass/src/radio.rs") == [:cargo, :orbital_link]
