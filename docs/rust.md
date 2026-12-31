@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains eleven portable libraries, thirty-four host libraries and a bench
+contains eleven portable libraries, thirty-five host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
