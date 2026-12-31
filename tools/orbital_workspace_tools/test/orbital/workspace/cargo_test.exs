@@ -487,6 +487,10 @@ defmodule Orbital.Workspace.CargoTest do
              :orbital_workspace_tools
            ]
 
+    assert direct.("packages/orbital_replanning/native/repair/src/lib.rs") == [
+             :orbital_replanning
+           ]
+
     assert direct.("crates/orbital_replanning_repair/src/lib.rs") == [
              :cargo,
              :orbital_replanning,

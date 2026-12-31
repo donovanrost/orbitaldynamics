@@ -1,3 +1,28 @@
+defmodule Mix.Tasks.Compile.ReplanningRust do
+  use Mix.Task.Compiler
+
+  @impl true
+  def run(_) do
+    library = Path.join(Mix.Project.app_path(), "priv/repair.so")
+    helper = Path.expand("../../tools/build_rust_nif", __DIR__)
+    args = ["native/repair/Cargo.toml", target(), "orbital_replanning_repair_nif", library]
+
+    case System.cmd(helper, args, stderr_to_stdout: true) do
+      {out, 0} -> if String.ends_with?(out, "unchanged\n"), do: {:noop, []}, else: {:ok, []}
+      {output, _} -> Mix.raise("Repair Rust build failed\n#{output}")
+    end
+  end
+
+  @impl true
+  def clean, do: File.rm_rf!(target())
+
+  defp target do
+    build = Mix.Project.build_path()
+    root = if System.get_env("MIX_BUILD_PATH"), do: build, else: Path.dirname(build)
+    Path.join([root, "cargo", "repair"])
+  end
+end
+
 defmodule OrbitalReplanning.MixProject do
   use Mix.Project
 
@@ -6,6 +31,7 @@ defmodule OrbitalReplanning.MixProject do
       app: :orbital_replanning,
       version: "0.1.0",
       elixir: "~> 1.19",
+      compilers: [:replanning_rust | Mix.compilers()],
       elixirc_paths: elixirc_paths(Mix.env()),
       test_ignore_filters: [~r"/support/", ~r"/(?:local_search_)?support\.exs$"],
       aliases: [

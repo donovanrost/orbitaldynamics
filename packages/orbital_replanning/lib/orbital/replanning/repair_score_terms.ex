@@ -23,6 +23,7 @@ defmodule Orbital.Replanning.RepairScoreTerms do
   alias Orbital.ReplanningEvidence.StationCalendarPressureBranches
 
   alias Orbital.Campaign.Planner.StrategyMetrics
+  alias __MODULE__.Native
 
   @pressure_keys ~w(
     resource_projection_pressure_penalty
@@ -80,7 +81,29 @@ defmodule Orbital.Replanning.RepairScoreTerms do
   defp action("suppressed"), do: :suppressed
   defp action(_), do: :unaffected
 
-  defp evaluate(input, counts, risk), do: exact_terms(exact_schedule(input), counts, risk)
+  defp evaluate({scores, actions, _, _, _} = input, counts, risk) do
+    row = {input, counts, risk}
+
+    result =
+      cond do
+        not StrategyMetrics.bounded?(risk) or not Enum.all?(counts, &StrategyMetrics.bounded?/1) ->
+          :overflow
+
+        length(scores) + length(actions) <= 256 ->
+          Native.small(row)
+
+        true ->
+          Native.large(row)
+      end
+
+    case result do
+      :overflow ->
+        exact_terms(exact_schedule(input), counts, risk)
+
+      {score, activity, churn, move, penalties} ->
+        {score, assemble(activity, churn, move, penalties)}
+    end
+  end
 
   defp exact_schedule({scores, actions, seconds, churn, move}) do
     activity = Enum.sum(scores)

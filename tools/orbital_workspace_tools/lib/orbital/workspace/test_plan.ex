@@ -117,6 +117,7 @@ defmodule Orbital.Workspace.TestPlan do
     {@reflector_illumination, @trajectory, nil},
     {"packages/orbital_campaign/native/feasibility", @feasibility, nil},
     {"packages/orbital_campaign/native/strategy", @strategy, nil},
+    {"packages/orbital_replanning/native/repair", @repair, nil},
     {@orientation_wire, @orientation, nil},
     {"packages/orbital_astro/native/earth_orientation", @orientation_wire, nil},
     {"packages/orbital_events/native/access", @orientation_wire, nil},
