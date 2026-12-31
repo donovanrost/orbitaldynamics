@@ -12,9 +12,9 @@ defmodule OrbitalDynamics.DistributedPeer do
     end
   end
 
-  def start_peer do
+  def start_peer(name \\ :peer.random_name()) do
     with {:ok, stop_node?} <- ensure_distributed_node(),
-         {:ok, peer, peer_node} <- start_peer_node() do
+         {:ok, peer, peer_node} <- start_peer_node(name) do
       case prepare_peer(peer, peer_node) do
         :ok ->
           {:ok, peer, peer_node, fn -> if stop_node?, do: Node.stop() end}
@@ -45,9 +45,7 @@ defmodule OrbitalDynamics.DistributedPeer do
     :exit, reason -> {:skip, reason}
   end
 
-  defp start_peer_node do
-    peer_name = :"orbital_dynamics_peer_#{System.unique_integer([:positive])}"
-
+  defp start_peer_node(peer_name) do
     case :peer.start_link(%{name: peer_name, connection: :standard_io}) do
       {:ok, peer, peer_node} -> {:ok, peer, peer_node}
       {:error, reason} -> {:error, reason}

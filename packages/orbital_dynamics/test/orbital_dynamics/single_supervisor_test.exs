@@ -40,6 +40,28 @@ defmodule OrbitalDynamics.SingleSupervisorTest do
     end)
   end
 
+  test "a replacement with the same node name receives no queued scenarios" do
+    name = :peer.random_name()
+
+    with_worker(name, fn peer, remote ->
+      run = direct(remote)
+      computed(:a, remote)
+      computed(:b, remote)
+
+      # Queue the monitor signals, then make dispatch possible again before
+      # the coordinator can process the loss and refill either slot.
+      :erlang.suspend_process(run.pid)
+      stop_peer(peer)
+
+      with_worker(name, fn replacement, ^remote ->
+        :erlang.resume_process(run.pid)
+        assert_lost(Task.await(run), remote)
+        assert :peer.call(replacement, Task.Supervisor, :children, [ScenarioSupervisor]) == []
+        refute_received {:computed, _, _}
+      end)
+    end)
+  end
+
   test "kill affects one slot and timeout retains the stream error" do
     with_worker(fn _peer, remote ->
       run = direct(remote, timeout: 1000)
@@ -89,7 +111,10 @@ defmodule OrbitalDynamics.SingleSupervisorTest do
       run =
         Task.async(fn ->
           clean_run(fn ->
-            catch_exit(run_direct(remote, timeout: 1000))
+            reason = catch_exit(run_direct(remote, timeout: 1000))
+            # A forgotten task timer would arrive after the exceptional return.
+            Process.sleep(1200)
+            reason
           end)
         end)
 
@@ -236,8 +261,8 @@ defmodule OrbitalDynamics.SingleSupervisorTest do
     pid
   end
 
-  defp with_worker(fun) do
-    {:ok, peer, remote, cleanup} = start_peer()
+  defp with_worker(name \\ :peer.random_name(), fun) do
+    {:ok, peer, remote, cleanup} = start_peer(name)
 
     try do
       :ok = :peer.call(peer, :persistent_term, :put, [BarrierPropagator, self()])
