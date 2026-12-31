@@ -126,7 +126,7 @@ defmodule Orbital.Propulsion do
         "expected named operating modes"
       )
 
-      points = Map.new(modes, fn {name, mode} -> {name, point(name, mode, units)} end)
+      points = points(modes, units)
 
       hardware = %{id: design["id"], tank: tank.values, modes: points}
       evidence = Map.put(evidence, "hardware_sha256", Encoding.content_digest(hardware))
@@ -197,10 +197,9 @@ defmodule Orbital.Propulsion do
       require_value(dry > 0, "$.mass", "expected positive dry mass")
 
       reserves =
-        reserves(if(inputs["reserves"], do: inputs["reserves"].value, else: []), max_load)
+        reserve_rows(if(inputs["reserves"], do: inputs["reserves"].value, else: []))
 
-      held = Enum.sum_by(reserves, & &1["mass_kg"])
-      require_value(held <= loaded, "$.policy.reserves.value", "reserves exceed loaded mass")
+      {reserves, floor, usable, free} = allocate(reserves, tank, dry, loaded)
 
       origins =
         Enum.reduce(inputs, %{}, fn {key, input}, acc ->
@@ -230,9 +229,9 @@ defmodule Orbital.Propulsion do
         catalog_sha256: compiled.evidence["catalog_sha256"],
         loaded_kg: loaded,
         max_load_kg: max_load,
-        floor_kg: dry + held,
-        usable_kg: loaded - held,
-        ullage_m3: ullage(tank, loaded)
+        floor_kg: floor,
+        usable_kg: usable,
+        ullage_m3: free
       }
 
       {:ok, %{system: system, evidence: evidence}}
@@ -261,13 +260,13 @@ defmodule Orbital.Propulsion do
     )
   end
 
-  defp reserves(rows, max_load) when is_list(rows) do
+  defp reserve_rows(rows) when is_list(rows) do
     Enum.map(rows, fn row ->
       case row do
         %{"name" => name, "basis" => basis, "value" => v, "source" => source}
         when is_binary(name) and name != "" and is_binary(source) and source != "" and
                is_number(v) and v >= 0 and basis in ["kg", "fraction_of_max_load"] ->
-          Map.put(row, "mass_kg", if(basis == "kg", do: v, else: v * max_load))
+          row
 
         _ ->
           fail("$.policy.reserves.value", "invalid sourced reserve")
@@ -275,7 +274,19 @@ defmodule Orbital.Propulsion do
     end)
   end
 
-  defp reserves(_, _), do: fail("$.policy.reserves.value", "expected list")
+  defp reserve_rows(_), do: fail("$.policy.reserves.value", "expected list")
+
+  defp allocate(rows, tank, dry, loaded) do
+    reserves =
+      Enum.map(rows, fn row ->
+        v = row["value"]
+        Map.put(row, "mass_kg", if(row["basis"] == "kg", do: v, else: v * tank["max_load_kg"]))
+      end)
+
+    held = Enum.sum_by(reserves, & &1["mass_kg"])
+    require_value(held <= loaded, "$.policy.reserves.value", "reserves exceed loaded mass")
+    {reserves, dry + held, loaded - held, ullage(tank, loaded)}
+  end
 
   defp ullage(%{"volume_m3" => volume, "density_kg_m3" => density}, load) do
     free = volume - load / density
@@ -311,7 +322,23 @@ defmodule Orbital.Propulsion do
     end
   end
 
-  defp point(name, %{"members" => members} = mode, units)
+  # A numeric failure in a selected mode precedes any later selection issue.
+  defp points(modes, units) do
+    {prefix, failure} =
+      Enum.reduce_while(modes, {[], nil}, fn {name, mode}, {acc, nil} ->
+        try do
+          {:cont, {[select(name, mode, units) | acc], nil}}
+        catch
+          {:issues, _} = failure -> {:halt, {acc, failure}}
+        end
+      end)
+
+    points = combine(Enum.reverse(prefix))
+    if failure, do: throw(failure)
+    points
+  end
+
+  defp select(name, %{"members" => members} = mode, units)
        when is_list(members) and members != [] do
     path = "$.parameters.modes." <> name
 
@@ -344,40 +371,48 @@ defmodule Orbital.Propulsion do
       "duplicate physical unit"
     )
 
-    net =
-      Enum.reduce(active, {0, 0, 0}, fn u, acc ->
-        Vector3.add(acc, Vector3.scale(List.to_tuple(u["axis"]), u["thrust_n"]))
-      end)
-
-    force = Vector3.norm(net)
-
-    require_value(
-      force > 1.0e-12 * Enum.sum_by(active, & &1["thrust_n"]),
-      path,
-      "cancelled thrust resultant"
-    )
-
-    mdot = Enum.sum_by(active, &(&1["thrust_n"] / (@g0 * &1["isp_s"])))
-    efficiency = Map.get(mode, "efficiency", 1)
-
-    require_value(
-      is_number(efficiency) and efficiency > 0 and efficiency <= 1,
-      path,
-      "invalid thrust efficiency"
-    )
-
-    %{
-      mode: name,
-      thrust_n: force * efficiency,
-      isp_s: force * efficiency / (mdot * @g0),
-      mass_flow_kg_s: mdot,
-      axis_body: Tuple.to_list(Vector3.scale(net, 1 / force)),
-      units: active
-    }
+    {name, active, Map.get(mode, "efficiency", 1)}
   end
 
-  defp point(name, _, _),
+  defp select(name, _, _),
     do: fail("$.parameters.modes." <> name, "expected a nonempty member list")
+
+  defp combine(rows) do
+    Map.new(rows, fn {name, active, efficiency} ->
+      path = "$.parameters.modes." <> name
+
+      net =
+        Enum.reduce(active, {0, 0, 0}, fn u, acc ->
+          Vector3.add(acc, Vector3.scale(List.to_tuple(u["axis"]), u["thrust_n"]))
+        end)
+
+      force = Vector3.norm(net)
+
+      require_value(
+        force > 1.0e-12 * Enum.sum_by(active, & &1["thrust_n"]),
+        path,
+        "cancelled thrust resultant"
+      )
+
+      mdot = Enum.sum_by(active, &(&1["thrust_n"] / (@g0 * &1["isp_s"])))
+
+      require_value(
+        is_number(efficiency) and efficiency > 0 and efficiency <= 1,
+        path,
+        "invalid thrust efficiency"
+      )
+
+      {name,
+       %{
+         mode: name,
+         thrust_n: force * efficiency,
+         isp_s: force * efficiency / (mdot * @g0),
+         mass_flow_kg_s: mdot,
+         axis_body: Tuple.to_list(Vector3.scale(net, 1 / force)),
+         units: active
+       }}
+    end)
+  end
 
   defp require_value(true, _, _), do: :ok
   defp require_value(false, path, message), do: fail(path, message)
