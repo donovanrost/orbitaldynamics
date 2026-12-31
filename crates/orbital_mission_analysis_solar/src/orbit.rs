@@ -11,10 +11,12 @@ use orbital_trajectory::{
     foreground, DiskRadii, Geometry, Source, V,
 };
 
+#[inline]
 pub fn orbit_position(source: &Source<'_>, t: f64) -> Option<V> {
     Some(source.position_at(Epoch::native(t).ok()?).ok()?.position_km)
 }
 /// Resolve orbit before Sun, rejecting every unsupported foreground depth.
+#[inline]
 pub fn geometry(source: &Source<'_>, t: f64, radii: DiskRadii) -> Option<(V, Geometry)> {
     let r = orbit_position(source, t)?;
     Some((r, foreground(r, source.sun_position(t).ok()?, radii).ok()?))
@@ -26,6 +28,7 @@ pub struct Rated {
     pub bus: Bus,
 }
 impl Rated {
+    #[inline]
     pub fn panel_watts(
         self,
         g: &Geometry,
@@ -68,12 +71,15 @@ impl Panels<'_> {
             && start_s >= self.source.first()
             && stop_s <= self.source.last()
     }
+    #[inline]
     fn geometry(&self, t: f64) -> Option<Geometry> {
         Some(geometry(self.source, t, self.radii)?.1)
     }
+    #[inline]
     fn rotation(&self, t: f64) -> Option<Option<Rotation>> {
         self.phase.map(|p| p.rotation_at(t)).transpose().ok()
     }
+    #[inline]
     pub fn evaluate(&self, t: f64) -> Result<f64, Refusal> {
         let g = self.geometry(t).ok_or(Refusal::SolarInput)?;
         let visible = g.visible();
@@ -124,6 +130,7 @@ impl<'a> Regulated<'a> {
             .map_or_else(|| (vec![], 0), |s| (s.sample.into_seconds(), s.partial))
     }
     /// Evaluate without charging shadow time. Call commit only on acceptance.
+    #[inline]
     pub fn evaluate(&mut self, t: f64) -> Result<f64, Refusal> {
         let p = &self.panels;
         // Shaded lookup and wiring failures decline the entire batch. A
@@ -160,6 +167,7 @@ impl<'a> Regulated<'a> {
             )
             .ok_or(Refusal::SolarInput)
     }
+    #[inline]
     pub fn commit(&mut self, duration_s: f64) {
         if let Some(s) = &mut self.shadow {
             s.partial += usize::from(s.sample.commit(duration_s));

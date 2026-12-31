@@ -28,6 +28,7 @@ pub struct Illumination {
     rotation: Option<[V; 3]>,
 }
 impl Illumination {
+    #[inline]
     pub fn new(
         position_km: V,
         ray: V,
@@ -47,6 +48,7 @@ impl Illumination {
             rotation,
         }
     }
+    #[inline]
     pub fn absorbed_w(&self, s: &Surface) -> f64 {
         let normal = self
             .rotation

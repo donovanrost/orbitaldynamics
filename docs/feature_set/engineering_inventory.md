@@ -20,8 +20,9 @@ standalone libraries, ground callers and remaining calculations.
 
 The [shared UTC example](../../examples/platform_illumination_consumer/README.md)
 exercises extracted Rust behind NativeGrid, NativeWheels, ReferenceResolution.Hold
-and reflector discovery. The optional resource replays share the mesh. Ground retains admission, callback order,
-tie tags, scalar recovery, charging and publication.
+and reflector discovery. The optional resource replays share the mesh. Ground
+retains admission, callback order, tie tags, scalar recovery, charging and
+publication.
 
 1. [Orbit generation](../rust.md#orbit-generation) serves NativeBattery,
    NativeThermal and SolarArray.Shadow.Search. Host solar samples rated and

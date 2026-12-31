@@ -103,7 +103,9 @@ pub fn grid(
     let mut stack = [(0., 0.); 64];
     for t in times {
         let sun = source.sun_position(t).ok()?;
-        while cells.next_if(|cell| cell.end_s < t).is_some() {}
+        while cells.peek().is_some_and(|cell| cell.end_s < t) {
+            cells.next();
+        }
         if let Some((axis, pad)) = cells.peek().and_then(|row| ball(row, t, sun, radii)) {
             #[cfg(debug_assertions)]
             {

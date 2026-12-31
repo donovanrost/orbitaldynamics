@@ -105,7 +105,7 @@ impl Storage for circuit::Pack {
 /// Compact prefixes hand the first unmet demand or new reserve crossing
 /// back to the caller. During an already recorded excursion only the
 /// reserve guard relaxes, and only until the store recovers.
-#[inline]
+#[inline(always)]
 pub fn supported_energy(
     mut store: energy::Store,
     state: energy::State,
@@ -143,9 +143,11 @@ pub fn supported_circuit(
 impl Generation<()> for solar::orbit::Panels<'_> {
     type Reading = f64;
     type Error = solar::orbit::Refusal;
+    #[inline]
     fn generate(&mut self, span: Span, _: &()) -> Result<f64, Self::Error> {
         self.evaluate(span.midpoint_s)
     }
+    #[inline]
     fn watts(w: &f64) -> f64 {
         *w
     }
@@ -153,12 +155,15 @@ impl Generation<()> for solar::orbit::Panels<'_> {
 impl Generation<()> for solar::orbit::Regulated<'_> {
     type Reading = f64;
     type Error = solar::orbit::Refusal;
+    #[inline]
     fn generate(&mut self, span: Span, _: &()) -> Result<f64, Self::Error> {
         self.evaluate(span.midpoint_s)
     }
+    #[inline]
     fn watts(w: &f64) -> f64 {
         *w
     }
+    #[inline]
     fn commit(&mut self, span: Span, _: &f64) {
         self.commit(span.duration_s());
     }
