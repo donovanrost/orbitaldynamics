@@ -3533,9 +3533,9 @@ and 98% respectively. These timings do not establish a speedup.
 | Ground measurement on the same runtime | Elixir correction | Host correction |
 | --- | ---: | ---: |
 | Eight impulse solves, one task at a time, median of three | 586.50 ms | 585.08 ms |
-| Same batch, four concurrent tasks | 166.21 ms | 153.54 ms |
+| Same batch, four concurrent tasks | 166.15 ms | 153.54 ms |
 | Ten-day LEO controller, median targeting time over three warm runs | 79.33 ms | 75.87 ms |
-| Impulse solve, median process growth | 1,065,032 B | 641,672 B |
+| Impulse solve, process growth range (eight samples) | 634,392–1,094,952 B (bimodal) | 634,392–1,100,920 B (bimodal) |
 | Finite solve, median process growth | 1,798,688 B | 1,796,528 B |
 
 Process growth compares BEAM process memory after a collection with the
