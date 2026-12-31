@@ -20,6 +20,44 @@ defmodule Orbital.Estimation.MeasurementTest do
     assert m.covariance != Matrix.identity(6)
   end
 
+  test "origin changes translate a fix once and leave residuals and covariance linear" do
+    {fix, ctx} = translated()
+    {:ok, m} = GNSS.prepare(fix, ctx)
+    assert m.observed == [400_001, 2, 3, 4, 6, 6]
+    assert m.covariance == Matrix.identity(6)
+    assert m.raw_transform == Matrix.identity(6)
+
+    # Quarter turn of a circular Earth–Moon system. R maps (x,y,z) to
+    # (y,-x,z), the Moon is stationary in rotating axes and omega_z = 1/2.
+    t = Epoch.new!(:math.pi(), :tdb)
+    sys = %CR3BP{length_km: 4.0, time_s: 2.0}
+    {:ok, policy} = Context.prepare(sys, [{:moon, :earth}], {t, t})
+
+    ctx = %{
+      ctx
+      | frame_policy: policy,
+        state: %{ctx.state | frame: Frame.earth_moon_rotating(:moon), epoch: t}
+    }
+
+    {:ok, p} = GNSS.prepare(GNSS.position(t, Frame.gcrf(), {1, 2, 3}, Matrix.identity(3)), ctx)
+    compare(p.observed, [-2, -1, 3])
+    compare(p.covariance, List.flatten(Matrix.identity(3)))
+    {:ok, pv} = GNSS.prepare(%{fix | epoch: t, frame: Frame.gcrf()}, ctx)
+    compare(pv.observed, [-2, -1, 3, 4.5, -5, 6])
+
+    jacobian = [
+      [0, 1, 0, 0, 0, 0],
+      [-1, 0, 0, 0, 0, 0],
+      [0, 0, 1, 0, 0, 0],
+      [-0.5, 0, 0, 0, 1, 0],
+      [0, -0.5, 0, -1, 0, 0],
+      [0, 0, 0, 0, 0, 1]
+    ]
+
+    compare(pv.covariance, List.flatten(Matrix.multiply(jacobian, Matrix.transpose(jacobian))))
+    compare(Matrix.multiply(pv.raw_transform, jacobian), List.flatten(Matrix.identity(6)))
+  end
+
   defp numbers(words) do
     for word <- words do
       <<x::float-64>> = Base.decode16!(word)

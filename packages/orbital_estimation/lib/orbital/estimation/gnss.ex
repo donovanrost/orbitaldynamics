@@ -50,16 +50,23 @@ defmodule Orbital.Estimation.GNSS do
     with true <-
            n in [3, 6] and Matrix.vector?(fix.value, n) and Matrix.shape?(fix.covariance, n, n),
          {:ok, epoch} <- Epoch.convert(fix.epoch, context.state.epoch.scale, context.time_options),
-         {:ok, t, inverse} <-
-           transform(fix.frame, context.state.frame, epoch, context.frame_policy, n),
+         {:ok, t} <-
+           transform(fix.frame, context.state.frame, epoch, context.frame_policy),
          {:ok, raw_lower} <- if(t, do: Matrix.cholesky(fix.covariance, n), else: {:ok, nil}) do
       h = Enum.take(Matrix.identity(6), n)
       units = Enum.take([:km, :km, :km, :km_s, :km_s, :km_s], n)
 
-      {y, cov} =
-        if t,
-          do: {Matrix.mv(t, fix.value), Matrix.sandwich(t, fix.covariance)},
-          else: {fix.value, fix.covariance}
+      {y, cov, inverse} =
+        if t do
+          # Only the observation carries the origin offset. Residuals and
+          # covariance use the linear part in both directions.
+          linear = %{t | offset: nil}
+          jacobian = matrix(linear, n)
+          value = if t.offset, do: apply_to(t, fix.value), else: Matrix.mv(jacobian, fix.value)
+          {value, Matrix.sandwich(jacobian, fix.covariance), matrix(Prepared.inverse(linear), n)}
+        else
+          {fix.value, fix.covariance, nil}
+        end
 
       {:ok,
        %Measurement{
@@ -86,25 +93,20 @@ defmodule Orbital.Estimation.GNSS do
 
   def prepare(_, _), do: {:error, :invalid_gnss_fix}
 
-  defp transform(%Frame{} = frame, frame, _, _, _), do: {:ok, nil, nil}
+  defp transform(%Frame{} = frame, frame, _, _), do: {:ok, nil}
 
-  defp transform(src, dst, epoch, policy, n) do
+  defp transform(src, dst, epoch, policy) do
     policy = if is_function(policy, 1), do: policy.(epoch), else: policy
-
-    with {:ok, t} <- FrameTransform.prepare(src, dst, epoch, policy),
-         do: {:ok, matrix(t, n), matrix(Prepared.inverse(t), n)}
+    FrameTransform.prepare(src, dst, epoch, policy)
   end
 
-  defp matrix(t, n) do
-    for basis <- Matrix.identity(n) do
-      {r, v} = Enum.split(basis, 3)
+  defp matrix(t, n), do: Matrix.identity(n) |> Enum.map(&apply_to(t, &1)) |> Matrix.transpose()
 
-      {r, v} =
-        Prepared.apply(t, List.to_tuple(r), List.to_tuple(if(v == [], do: [0, 0, 0], else: v)))
+  defp apply_to(t, [x, y, z]), do: Tuple.to_list(Prepared.position(t, {x, y, z}))
 
-      Enum.take(Tuple.to_list(r) ++ Tuple.to_list(v), n)
-    end
-    |> Matrix.transpose()
+  defp apply_to(t, [x, y, z, u, v, w]) do
+    {r, v} = Prepared.apply(t, {x, y, z}, {u, v, w})
+    Tuple.to_list(r) ++ Tuple.to_list(v)
   end
 
   @impl true
