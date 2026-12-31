@@ -68,6 +68,7 @@ defmodule Orbital.Workspace.TestPlan do
   @contention "crates/orbital_contacts_contention"
   @feasibility "crates/orbital_campaign_feasibility"
   @ranking "crates/orbital_optimization_ranking"
+  @search "crates/orbital_optimization_search"
   @access "crates/orbital_events_access"
   @capacity "crates/orbital_contacts_capacity"
   @link_pass "crates/orbital_link_pass"
@@ -117,6 +118,7 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_events/native/access", @access, nil},
     {"packages/orbital_contacts/native/contention", @contention, nil},
     {"packages/orbital_optimization/native/ranking", @ranking, nil},
+    {"packages/orbital_optimization/native/search", @search, nil},
     {"packages/orbital_resources/native/energy", @energy, nil},
     {"packages/orbital_contacts/native/capacity", @capacity, nil},
     {@link_pass, @rotation, nil},
@@ -398,6 +400,7 @@ defmodule Orbital.Workspace.TestPlan do
         matches.("examples/contact_contention_consumer") or
         matches.("examples/campaign_feasibility_consumer") or
         matches.("examples/candidate_ranking_consumer") or
+        matches.("examples/search_generation_consumer") or
         matches.("examples/contact_capacity_consumer") or
         matches.("examples/attitude_slew_consumer") or
         matches.("examples/attitude_envelope_consumer") or

@@ -240,6 +240,10 @@ name = "orbital_optimization_ranking"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_optimization_search"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_orientation"
 version = "0.1.0"
 
