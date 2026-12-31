@@ -114,7 +114,7 @@ resource runner remain separate callers.
 | Component | Cargo library | Ground reuse | Remaining calculation or retained responsibility |
 | --- | --- | --- | --- |
 | [Local search](../../packages/orbital_optimization/lib/orbital/optimization/local_search.ex) and [comparison](../../packages/orbital_optimization/lib/orbital/optimization/comparison.ex) | [optimization_ranking](../../crates/orbital_optimization_ranking/src/lib.rs) | Score reduction and ordering | Elixir exceptional arithmetic and comparisons |
-| [Search generators](../../packages/orbital_optimization/lib/orbital/optimization/search/) | — | — | Elixir neighborhoods and sampling |
+| [Search generators](../../packages/orbital_optimization/lib/orbital/optimization/search/) | [optimization_search](../../crates/orbital_optimization_search/src/lib.rs) | [Bounded neighborhoods and burn grids](../../examples/search_generation_consumer/README.md) | Scalar audit, exceptional inputs, stochastic generation and scenario assembly in Elixir |
 | [Candidate refresh](../../packages/orbital_campaign/lib/orbital/campaign/candidate_refresh/) | — | — | Elixir numeric candidate filters |
 | [Feasibility](../../packages/orbital_campaign/lib/orbital/campaign/planner/hard_feasibility.ex) | [campaign_feasibility](../../crates/orbital_campaign_feasibility/src/lib.rs) | Charge and delivery thresholds | Retain evidence validation and exceptional arithmetic |
 | [Strategic scores](../../packages/orbital_campaign/lib/orbital/campaign/planner/strategic_score_terms.ex) | — | — | Elixir weighted objectives |

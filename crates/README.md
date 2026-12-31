@@ -29,6 +29,7 @@ queries both a J2 coast and a dated SGP4 orbit to find fixed-site windows.
 The [contention example](../examples/contact_contention_consumer/src/main.rs)
 groups overlapping windows, ranks candidates and packs the station recommendation.
 
+The [search example](../examples/search_generation_consumer/README.md) generates a bounded neighborhood, ranks the offered plans and enumerates a burn grid.
 The [candidate ranking example](../examples/candidate_ranking_consumer/src/main.rs)
 orders mixed integer and floating scores on both sides of the binary64 precision limit.
 

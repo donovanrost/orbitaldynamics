@@ -120,6 +120,11 @@ and keep the packed reader until existing histories expire.
   and downlink checks before ranking. Ground code binds validated evidence,
   preserves exceptional integer arithmetic and retains all policy and
   recovery decisions. The standalone caller supplies its own source data.
+- [Deterministic search generation](../rust.md#deterministic-search-generation)
+  runs one host batch per neighborhood and bounded pages per burn grid.
+  OTP validates inputs, constructs scenarios, runs callbacks and publishes
+  results. Certificate and campaign trace checks replay scalar generation
+  independently. Monte Carlo remains in Elixir.
 - [Local search ranking](../../crates/orbital_optimization_ranking/src/lib.rs)
   reduces named contributions and ranks evaluated alternatives on the host.
   OTP invokes callbacks, handles exceptional arithmetic and builds reports.

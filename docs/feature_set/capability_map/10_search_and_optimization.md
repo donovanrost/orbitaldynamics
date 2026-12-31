@@ -6,6 +6,7 @@ Status: **implemented** (with **partial**, **near-term**, **later**, and **out o
 
 ### Generators and study scaffolding
 
+- [Deterministic generation](../../rust.md#deterministic-search-generation) shares a host Rust library with the [standalone example](../../../examples/search_generation_consumer/README.md). Local search offers the seed first and rejects out-of-bounds moves. Studies expands every burn grid row in input order. The ground result must fit in memory.
 - **Core components** — `Search.Grid`, `Search.MonteCarlo`, seeded study manifests, candidate activity generation for V1, greedy timeline ranking, V2 repair, and V3 branch comparison.
 - **Capability metadata** — the grid and Monte Carlo generators declare their ordering, reproducibility, and known-limit capability metadata.
 

@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains eleven portable libraries, thirty host libraries and a bench
+contains eleven portable libraries, thirty-one host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -300,6 +300,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | sgp4 | [orbital_sgp4_model](../crates/orbital_sgp4_model/src/lib.rs) | Host | 1.86 | default | — |
 | mission_analysis | [orbital_mission_analysis_solar](../crates/orbital_mission_analysis_solar/src/lib.rs) | Host | 1.91 | default | astro/trajectory, attitude/phase |
 | optimization | [orbital_optimization_ranking](../crates/orbital_optimization_ranking/src/lib.rs) | Host | 1.91 | default | — |
+| optimization | [orbital_optimization_search](../crates/orbital_optimization_search/src/lib.rs) | Host | 1.91 | default | — |
 | campaign | [orbital_campaign_feasibility](../crates/orbital_campaign_feasibility/src/lib.rs) | Host | 1.91 | default | — |
 | events | [orbital_events_access](../crates/orbital_events_access/src/lib.rs) | Host | 1.91 | default | astro/orientation, astro/trajectory |
 | mission_analysis | [orbital_mission_analysis_thermal](../crates/orbital_mission_analysis_thermal/src/lib.rs) | Host | 1.91 | default | — |
@@ -328,6 +329,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | contacts | contention | Mix | 1.91 | default | contacts_contention |
 | campaign | feasibility | Mix | 1.91 | default | campaign_feasibility |
 | optimization | ranking | Mix | 1.91 | default | optimization_ranking |
+| optimization | search | Mix | 1.91 | default | optimization_search |
 | contacts | capacity | Mix | 1.91 | default | contacts_capacity |
 | contacts | network | Mix | 1.91 | default | — |
 | coverage | coverage | Optional | 1.91 | default | astro/trajectory |
@@ -394,9 +396,9 @@ The Cargo unit runs [workspace tests and all path consumers](../tools/test_rust)
 This includes the orientation, J2 and disk tests previously outside the
 workspace. Edits to any external example also select that unit.
 
-Ranking library changes select Cargo and Optimization through the ranking
-adapter, reaching Campaign and Review. Adapter changes select the Mix side.
-The external ranking example selects Cargo. The feasibility library selects
+Search and ranking library changes select Cargo and Optimization through their
+adapters, reaching Campaign and Review. Adapter changes select the Mix side.
+The external search and ranking examples select Cargo. The feasibility library selects
 Cargo, Campaign and its dependents. Its adapter selects the Mix side and
 the [feasibility example](../examples/campaign_feasibility_consumer/README.md)
 selects Cargo.
@@ -1009,6 +1011,61 @@ There was no measurable end-to-end improvement.
 | 17 × 2 | 2.10 | 4.31 | 2.058 | 3.32 | 0.20 | 29 → 21 |
 | 64 × 8 | 34.82 | 27.80 | 0.800 | 18.14 | 1.54 | 311 → 107 |
 | 65 × 2048 | 13562 | 7328 | 0.547 | 3606 | 337 | 15982 → 10909 |
+
+### Deterministic search generation
+
+The [host library](../crates/orbital_optimization_search/src/lib.rs) has no
+dependencies. The [external caller](../examples/search_generation_consumer/README.md)
+combines it with ranking. Mix builds the [search binding](../packages/orbital_optimization/native/search)
+separately from ranking. Both are required. No worker, callback or persisted
+map crosses the Rust library boundary.
+
+Local search and certificate construction request one poll of 1–32 stepped
+axes. Rust sorts names by bytes, then attempts decrease and increase. The
+seed occupies generation zero. Bounds reject before the offer limit of
+1–65 including the seed (default 17). Every rejected attempt retains its
+original index. Evaluation budgets apply separately. Ground code constructs
+IDs, parameter maps and explanations. Campaign selection still builds plans
+before scoring. Trace and certificate checks use the [scalar generator](../packages/orbital_optimization/lib/orbital/optimization/search/local/reference.ex)
+after shared input validation.
+
+Signed 64-bit integer moves widen to signed 128 bits. Mixed moves use
+binary64 and compare against integer bounds without rounding those bounds.
+Non-finite results raise the original arithmetic error. Any wider stepped
+integer or more than 8192 bytes of stepped names selects scalar generation
+for the whole request. Unstepped values stay on the ground. These exceptions
+share the audit implementation. Test exact number kinds and same-build bits.
+
+Studies expands a manifest before running the study. Rust checks the product
+and returns up to 512 one-based epoch-major index triples per call. Duplicate
+rows remain distinct. OTP binds epochs, frames and vectors and appends each
+burn to the existing maneuvers. Axes beyond BEAM tuple arity use the original
+list enumeration. Native pages bound temporary work. The complete scenario
+list still needs ground memory.
+
+Run `tools/test --jobs 1 --only-changed orbital_dynamics -- test/search_replay_test.exs --include integration`
+for [local and loopback replay](../packages/orbital_dynamics/test/search_replay_test.exs).
+Two supervisors exchange placements and explicitly retry a lost result.
+Count each published certificate once. Retry and verification execute the
+callbacks again, so callers must supply deterministic evaluators. Search
+adds no persistent recovery mechanism. To roll back, restore the scalar
+delegates in Local and Grid, rebuild and restart matching workers, then
+replay the frozen cases. The standalone crate and audit paths can remain.
+
+On one eight-core M1 Pro with OTP 29.0.5, 15 alternating warm pairs
+compared the original ground functions with the new calls including
+conversion. The median paired ratios were 1.009 for three-plan campaign
+selection, 1.014 for building and verifying a three-candidate certificate
+and 0.990 for loading and running the four-scenario burn study. These
+measurements show no material end-to-end improvement. One integer axis
+with the default limit took 3.11 to 3.61 µs, while 32 took 164 to 135 µs.
+A 512-cell page took 6.3 µs including encoding. The grid iterator allocates
+nothing. Its binding holds one page of triples and a temporary list of
+term handles. The poll allocates one vector of at most 64 attempts. The
+binding also buffers axes, names, move tuples and their list handles.
+Post-loop process memory for the 4160-cell grid was 3.36 MiB in both
+versions. This snapshot excludes native memory and depends on collection
+timing.
 
 ### Candidate ranking
 

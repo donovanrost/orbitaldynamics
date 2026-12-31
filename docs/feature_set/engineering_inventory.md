@@ -283,7 +283,7 @@ and the campaign planner now share the host ordering algorithm. See
 | Current implementation | Engineering destination | Retain in Elixir/OTP |
 | --- | --- | --- |
 | [Local search](../../packages/orbital_optimization/lib/orbital/optimization/local_search.ex) and [comparison](../../packages/orbital_optimization/lib/orbital/optimization/comparison.ex) | Host Rust now sums ordinary terms in name order, ranks eligible alternatives, orders rejections and compares scores with the seed. Pareto dominance remains in Elixir. | Invoke caller functions and construct explanations and certificates. |
-| [Search generators](../../packages/orbital_optimization/lib/orbital/optimization/search/) | Host Rust generates grid and bounded axis moves. Preserve seed expansion and Box–Muller draws for Monte Carlo or retain the current generator until parity. | Bind scenario identity and distribute evaluations. |
+| [Search generators](../../packages/orbital_optimization/lib/orbital/optimization/search/) | [Host Rust](../rust.md#deterministic-search-generation) generates bounded axis moves for local search and certificates, and epoch-major grid indices for Studies. | Bind scenarios, distribute evaluations and independently replay traces and certificates. Retain exceptional inputs, Monte Carlo seed expansion and Box–Muller draws. |
 | [Candidate refresh](../../packages/orbital_campaign/lib/orbital/campaign/candidate_refresh/) | Host Rust computes quality factors, demand and candidate filters. | Choose trusted inputs, refresh policy and provenance. |
 | [Feasibility](../../packages/orbital_campaign/lib/orbital/campaign/planner/hard_feasibility.ex) | [Host Rust](../rust.md#campaign-feasibility) now evaluates charge minima, completion and shortfall before ranking. | Validate evidence bindings, retain wide integer downlink arithmetic and assemble reports. Replanning preserves per-branch policy order. |
 | [Strategic scores](../../packages/orbital_campaign/lib/orbital/campaign/planner/strategic_score_terms.ex) | Weighted score terms remain in Elixir pending a host port. | Supply policy and enforce approvals. |
@@ -307,14 +307,14 @@ queries SGP4 directly. Production dispatch still uses sampled ground batches.
 
 
 The [workspace](../../Cargo.toml) has eleven portable libraries,
-twenty-nine host libraries and one bench harness. Of the 34 package-local native
-roots, 32 are bindings or binding helpers. The other two are the observation
+thirty-one host libraries and one bench harness. Of the 35 package-local native
+roots, 33 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.
 
 | Present build path | What to do |
 | --- | --- |
-| Mix compilers for the shared battery and thermal binding, solar arrays, energy, ranking, campaign feasibility, recorder, mission timeline, earth orientation, drag evidence, adaptive numerical arcs, prepared ephemerides, dynamics, SGP4, access, crosslink, capacity, contention, network, optical, pass capacity, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
+| Mix compilers for the shared battery and thermal binding, solar arrays, energy, search, ranking, campaign feasibility, recorder, mission timeline, earth orientation, drag evidence, adaptive numerical arcs, prepared ephemerides, dynamics, SGP4, access, crosslink, capacity, contention, network, optical, pass capacity, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
 | Optional builds for gravity, J2 batch, MSIS, ocean loading, coverage, platform and illumination | Preserve explicit opt-in and current fallback behavior while extracting reusable kernels. Document whether the caller needs a build step. Do not turn optional backends into mandatory dependencies. |
 | [Trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/src/lib.rs) | Both adapters share handle decoding. Platform encodes ground reports. Reflector search caches typed observations. The [orientation decoder](../../packages/orbital_astro/native/orientation_wire/src/lib.rs) also serves frame and access batches. Keep wire details in these adapters. |
 | Bench observation, variational right-hand side, wave optics and control target | Retain study drivers, test-specific assumptions, FFT dependencies and linker profiles in their own roots. Promote only a separately verified calculation with a real caller. |
@@ -366,7 +366,7 @@ implementations even where they perform significant calculations.
 | [orbital_mission_analysis](../../packages/orbital_mission_analysis/lib/) | 135 | P/H/E | Resource updates, discovery, path checks, replay and scheduling. Retain admission, worker pools and streaming. |
 | [orbital_mission_reference](../../packages/orbital_mission_reference/lib/) | 78 | H/E | Production sizing and screening belong with their host domains. Preserve reference runs, design bindings and independent comparisons. |
 | [orbital_mission_verification](../../packages/orbital_mission_verification/lib/) | 34 | E | Keep independent bus, contact, wheel, thermal and plan checks separate from production kernels. |
-| [orbital_optimization](../../packages/orbital_optimization/lib/) | 18 | H/E | Search, ranking and dominance. Retain caller functions and explainable certificates. |
+| [orbital_optimization](../../packages/orbital_optimization/lib/) | 24 | H/E | Search, ranking and dominance. Retain caller functions and explainable certificates. |
 | [orbital_orbit_data](../../packages/orbital_orbit_data/lib/) | 40 | H/E | Numerical interpolation and covariance evaluation. Retain ingestion, trust checks and catalogs. |
 | [orbital_propagators_nx](../../packages/orbital_propagators_nx/lib/) | 5 | H/E | Compare host propagation against Nx. Keep optional backend and reference paths until equivalent. |
 | [orbital_propulsion](../../packages/orbital_propulsion/lib/) | 2 | P/H/E | Bounded mass flow and host sizing. Keep fidelity and hardware declarations. |

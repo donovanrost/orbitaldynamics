@@ -10,6 +10,15 @@ Optimisation primitives: deterministic comparison and Pareto ranking, bounded lo
 - `Orbital.Optimization.LocalSearch`, `LocalSearchCertificate`
 - `Orbital.Optimization.Search.Grid`, `Search.Local`, `Search.MonteCarlo`
 
+## Deterministic generation
+
+Mix builds the [search adapter](native/search) alongside ranking. The
+[host crate](../../crates/orbital_optimization_search/src/lib.rs) takes up to
+32 stepped axes per call. Grid expansion uses bounded pages of indices.
+Elixir retains validation, IDs, burns, callbacks, Monte Carlo and the eager
+scenario list. Certificate and campaign trace checks call the scalar
+reference. See [numeric limits and verification](../../docs/rust.md#deterministic-search-generation).
+
 ## Local search arithmetic
 
 Mix builds the [ranking adapter](native/ranking) with Rust 1.91 or later.
