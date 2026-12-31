@@ -249,7 +249,10 @@ input callbacks, budgets and ordered evidence. See [checks and rollback](../rust
 [Fixed propulsion](../rust.md#fixed-propulsion) reuses portable body vectors.
 Ground batches selected modes and tank conditions separately. OTP owns
 selection, sourced reserve policy and evidence. Portable debits accept a
-caller-sized demand. Host sizing and burn approval remain separate.
+caller-sized demand. [Host budget replay](../rust.md#maneuver-budget-replay) sizes
+each burn at the current mass and checks unit limits. Ground admission,
+plan verification, report identity and approvals stay separate. A computed
+budget grants no authority.
 
 The [portable recorder](../../crates/orbital_data_storage_recorder/src/lib.rs) also runs
 as a complete activity history in the ground resource trace. OTP prepares status and link

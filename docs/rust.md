@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains twelve portable libraries, thirty-nine host libraries and a bench
+contains twelve portable libraries, forty host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -352,6 +352,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | attitude | [orbital_attitude_phase](../crates/orbital_attitude_phase/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_slew](../crates/orbital_attitude_slew/src/lib.rs) | Host | 1.91 | default | vehicle, agility, envelope, foundation/rotation, control (dev) |
 | attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | vehicle, control, astro/trajectory, foundation/rotation |
+| maneuver_design | [orbital_maneuver_design_budget](../crates/orbital_maneuver_design_budget/src/lib.rs) | Host | 1.91 | default | propulsion/system |
 | maneuver_design | [orbital_maneuver_design_targeting](../crates/orbital_maneuver_design_targeting/src/lib.rs) | Host | 1.91 | default | none |
 | link | [orbital_link_pass](../crates/orbital_link_pass/src/lib.rs) | Host | 1.91 | default | foundation/rotation |
 | contacts | [orbital_contacts_network](../crates/orbital_contacts_network/src/lib.rs) | Host | 1.91 | default | — |
@@ -408,6 +409,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | link | dev/wave_optics | Dev experiment | 1.91 | default (test opt-level 2) | — |
 | link | pass_capacity | Mix | 1.91 | default | link_pass |
 | link | optical | Mix | 1.91 | default | — |
+| maneuver_design | maneuver_design | Mix | 1.91 | default | maneuver_design_budget, maneuver_design_targeting |
 | mission_analysis | scheduling | Mix | 1.91 | thin | mission_analysis_scheduling |
 | mission_analysis | timeline | Mix | 1.91 | thin | mission_analysis_timeline |
 | mission_analysis | solar | Mix | 1.91 | default | mission_analysis_solar |
@@ -600,7 +602,7 @@ on a third-party crate needs separate approval for workspace admission.
 | astro / msis | Drag model reusing density profiles | Defer until the [coefficient table](../packages/orbital_astro/priv/nrlmsise00/README.md) generated into Rust at build time has a reviewed, build-script-free representation. |
 | astro / ocean_loading | Site displacement solver reusing epoch sums | Defer until a caller supplies validated constituent tables and site results. |
 | conjunction / pc3d | Risk evaluator sharing probability integration | Defer pending review of nalgebra and libm and independent tail cases. |
-| maneuver_design / targeting | Host correction for propagated goals | Keep request encoding and resource lifetime in the binding. |
+| maneuver_design / maneuver_design | Host correction for propagated goals and ordered budget replay | Keep request encoding, dense identity mapping and resource lifetime at the boundary. |
 | contacts / network | Terminal assignment and directed service | Keep resolver callbacks in Elixir and column packing and resource lifetimes in the adapter. |
 | resources / energy | Lumped activity changes | Keep packing and scheduling local. |
 | data_storage / recorder | Ordered resource histories | Keep packing and scheduler selection local. The portable library owns flow calculations and the host library owns FIFO attribution. |
@@ -2468,8 +2470,8 @@ matching output slice and discard it on failure. A host budget can start
 Size each demand against `mass_kg()` before calling `charge`. Stop at the
 first exhaustion. A shortfall above 2e-14 times the larger of demand and
 available mass refuses the entire charge. Smaller shortfalls are reported
-and the charge is capped at available mass. The existing ground budget
-still owns sizing, limits and debit. Deployment uses the ground gravity
+and the charge is capped at available mass. The [host budget](#maneuver-budget-replay)
+sizes and charges ordered demands. Deployment uses the ground gravity
 constant for its separate exponential and logarithmic calculations.
 
 The [ground adapter](../packages/orbital_propulsion/lib/orbital/propulsion/native.ex)
@@ -3525,13 +3527,83 @@ placement, deterministic report bytes and corrected retry after missing
 inputs. It checks batch dispatch and settlement on both peers.
 It provides no physical multi-host timing.
 
+## Maneuver budget replay
+
+[Budget.evaluate/2](../packages/orbital_maneuver_design/lib/orbital/maneuver_design/budget.ex)
+sends one ordered batch to the shared ManeuverDesign binding on a dirty CPU
+scheduler. The [host library](../crates/orbital_maneuver_design_budget/src/lib.rs)
+ports sizing, margin arithmetic, duty windows, impulse history and capacity
+from Elixir. It reuses [fixed propulsion](#fixed-propulsion) for the checked
+operating point and a single balance charge per demand. The
+[standalone example](../examples/maneuver_budget_consumer/README.md) needs
+only `orbital_maneuver_design_budget` as a direct dependency.
+
+Supply a fresh balance and caller-ordered modes. Use one dense index per
+physical unit across modes and one token per distinct burn identity. Pass
+demands in mission order with zero-based entry indices. Each plan is sorted
+by its split epoch on the ground. A repeated entry index accumulates duty
+time. A new index resets it. A finite burn charges seconds times flow and
+must start within the larger of 0.001 kg and one part per million of current
+mass. An impulse is repriced in m/s against the current mass. Inferred times
+do not establish minimum impulse or continuous firing compliance.
+
+OTP admits margin policy, validates records independently, binds the engine
+and digest, and formats and checks the report. The first decoding error is
+deferred with its applicable duplicate and finite mass checks. This preserves
+the earlier exhausted prefix even if the suffix is invalid. A hardware limit
+failure still debits mass. Exhaustion leaves unit totals and mass untouched
+and ends replay. Retry the complete input after loss. No durable state or
+automatic retry is added.
+
+The [sizing functions](../crates/orbital_maneuver_design_budget/src/sizing.rs)
+retain the fourth-order series strictly below 1e-4 for Δv divided by exhaust
+speed and usable mass divided by floor mass. At the switch, direct exponential
+subtraction and logarithm can lose about 1e-12 relative precision. Compare
+well-conditioned costs and capacities within 2e-12 relative across math
+profiles and subtractive shortfalls within 1e-9 m/s on the transfer case.
+Decisions must match exactly. The same-build controls matched every prior
+binary64 bit. Calculated integers now serialize as floats. Raw allocation
+inputs are unchanged. Exact integer inputs and intermediates must stay
+within 2^53. Invalid mass bounds return `:invalid_system` and out-of-range
+demand arithmetic returns indexed `:invalid_quantity`.
+
+Run `cargo test --locked --offline -p orbital_maneuver_design_budget` and
+`tools/check_rust_consumers`. The [ground cases](../packages/orbital_maneuver_design/test/budget_test.exs)
+check the catalog-bound transfer against vis-viva and a separate half-period
+coast, finite mass within 1e-9 kg, and duration times flow within 1e-12 kg.
+The [integration test](../packages/orbital_maneuver_design/test/injection_workers_test.exs)
+compares reports, plan terms and JSON on two loopback peers, swaps placement
+and repeats a lost refusal after observing worker exit.
+
+Nine warm samples on an Apple M1 Pro with OTP 29 and Rust 1.100 used the
+same inputs in rotated order. Times include report validation and exclude
+plan solving. Memory is median BEAM process growth over the repeated calls,
+excluding native allocations. Heap sizing depends on collection timing.
+
+| Workload | Original Elixir | Split Elixir | Host replay through OTP | Original → final bytes |
+| --- | ---: | ---: | ---: | ---: |
+| 20 four-unit allocations | 399 µs | 408 µs | 412 µs | 178120 → 196368 |
+| 1000 four-unit allocations | 18.78 ms | 19.23 ms | 19.32 ms | 3829432 → 8674408 |
+| Finite raising plan | 112 µs | 115 µs | 140 µs | 55696 → 55712 |
+| Station plan | 254 µs | 262 µs | 305 µs | 607096 → 287528 |
+
+The external release loop took a median 54 ns per demand at 1000 rows,
+excluding ground conversion and validation. Ground latency and large-batch
+heap growth increased. One shared library keeps the same Mix compiler and
+loader count but changes to either calculation rebuild the binding. Clean
+builds took 3.92 s for targeting alone and 4.01 s combined. Both unchanged
+builds took 0.08 s. The library grew from 542208 to 616768 bytes.
+To roll back, restore the split Elixir replay and sizing helper, then revert
+the binding, member and discovery entries together. Recheck report spelling
+and peer identity before comparing stored bytes.
+
 ## Maneuver targeting
 
 [Orbital.ManeuverDesign.solve/2](../packages/orbital_maneuver_design/lib/orbital/maneuver_design.ex)
 drives the [host corrector](../crates/orbital_maneuver_design_targeting/src/lib.rs)
 for both impulses and finite burns. This ports the Elixir correction loop.
 The caller evaluates the seed and then each requested point. The mandatory
-[adapter](../packages/orbital_maneuver_design/native/maneuver_design/src/lib.rs)
+[adapter](../packages/orbital_maneuver_design/native/maneuver_design/src/targeting.rs)
 takes all physical residuals and gradient rows in one call per evaluation.
 An immutable request holds a single search direction and its current trial.
 Elixir retains the accepted observation, history, original bound terms,

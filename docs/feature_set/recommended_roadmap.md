@@ -49,8 +49,9 @@ existing native kernels and the parts that stay in Elixir.
 
    The [propulsion application](../../examples/propulsion_consumer/src/main.rs)
    checks selected thrust, reserve allocation and refusal without debit.
-   Use its balance in host burn sizing and verify the resulting plan by
-   separate propagation.
+   The [host budget](../rust.md#maneuver-budget-replay) uses its balance for
+   a catalog-bound transfer checked by separate propagation. Connect a
+   fresh estimate to a new solve before evaluating the combined case.
 
 Independent domain reviews, fixtures and implementations can run concurrently
 with separate worktrees and clear file ownership. Coordinate shared manifests,

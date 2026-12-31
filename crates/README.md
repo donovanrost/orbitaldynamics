@@ -37,6 +37,8 @@ queries both a J2 coast and a dated SGP4 orbit to find fixed-site windows.
 
 The [maneuver targeting example](../examples/maneuver_targeting_consumer/README.md)
 checks bounded transfer injection with an independent two-body coast.
+The [budget example](../examples/maneuver_budget_consumer/README.md) checks a
+catalog-bound solution and a refused burn with no debit.
 
 The [contact network](orbital_contacts_network/src/lib.rs) assigns terminal pools
 over directed service, with staged requests for deferred optical windows.
