@@ -764,7 +764,8 @@ defmodule Orbital.Workspace.CargoTest do
 
     assert direct.("crates/orbital_maneuver_design_targeting/src/lib.rs") == [
              :cargo,
-             :orbital_maneuver_design
+             :orbital_maneuver_design,
+             :orbital_workspace_tools
            ]
 
     assert direct.("packages/orbital_link/native/pass_capacity/src/lib.rs") == [:orbital_link]
