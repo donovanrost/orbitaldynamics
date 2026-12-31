@@ -1,7 +1,7 @@
 defmodule Orbital.Astro.Propagators.Numerical.StateArc do
   @moduledoc false
   alias Orbital.Astro.{Propagators.Numerical, Scenario}
-  alias Numerical.{DOP853, Gravity, Native, Samples}
+  alias Numerical.{DOP853, NativeForces, Native, Samples}
   alias Orbital.Foundation.Epoch
 
   # Select only after ordinary force, state and maneuver preparation. Never
@@ -9,11 +9,11 @@ defmodule Orbital.Astro.Propagators.Numerical.StateArc do
   def collect(
         times,
         s,
-        %{integrator: {DOP853, controller}, prepared_forces: [{Gravity, g}], rhs: rhs} = row,
+        %{integrator: {DOP853, controller}, prepared_forces: forces, rhs: rhs} = row,
         nil
       )
-      when is_function(rhs, 3) do
-    gravity = if is_tuple(g), do: g, else: {g, nil}
+      when is_function(rhs, 3) or
+             (is_tuple(rhs) and tuple_size(rhs) == 2 and is_function(elem(rhs, 0), 3)) do
     settings = controller.settings
     r = s.initial_state.position_km
     v = s.initial_state.velocity_km_s
@@ -24,8 +24,6 @@ defmodule Orbital.Astro.Propagators.Numerical.StateArc do
          Enum.all?(
            [
              s.duration_s,
-             elem(gravity, 0),
-             elem(gravity, 1),
              settings.abs_position_km,
              settings.abs_velocity_km_s,
              settings.rel,
@@ -35,20 +33,22 @@ defmodule Orbital.Astro.Propagators.Numerical.StateArc do
            ],
            &representable?/1
          ) do
-      cursor = Samples.initial(s, row.integrator)
-
-      targets =
-        if times == :uniform,
-          do: Scenario.sample_times(s.duration_s, s.output_step_s),
-          else: times
-
-      run(cursor, gravity, targets)
+      with payload when payload != :scalar <- NativeForces.encode(forces),
+           result when result != :scalar <-
+             run(Samples.initial(s, row.integrator), payload, targets(times, s)) do
+        result
+      else
+        :scalar -> scalar(times, s, row, nil)
+      end
     else
       scalar(times, s, row, nil)
     end
   end
 
   def collect(times, s, row, plan), do: scalar(times, s, row, plan)
+
+  defp targets(:uniform, s), do: Scenario.sample_times(s.duration_s, s.output_step_s)
+  defp targets(times, _), do: times
 
   defp eligible_grid?(:uniform, s, last),
     do:
@@ -61,47 +61,47 @@ defmodule Orbital.Astro.Propagators.Numerical.StateArc do
   defp floats?({x, y, z}), do: is_float(x) and is_float(y) and is_float(z)
   defp representable?(x), do: is_nil(x) or is_float(x) or abs(x) <= 9_007_199_254_740_992
 
-  defp run(c, gravity, targets) do
+  defp run(c, payload, targets) do
     seed = c.state
 
     case Native.propagate(
            c.y,
            {c.origin, c.duration},
-           gravity,
+           payload,
            c.controller.settings,
            c.contact_stops,
            targets
          ) do
-      {:ok, {pairs, stats, history}} ->
-        states =
-          Enum.zip_with(targets, pairs, fn t, {r, v} ->
-            %{seed | position_km: r, velocity_km_s: v, epoch: Epoch.add(seed.epoch, t)}
-          end)
-
-        settings = c.controller.settings
-
-        stats = %{
-          stats
-          | min_h: seconds(stats.min_h, settings),
-            max_h: seconds(stats.max_h, settings)
-        }
-
-        last = %{
-          c
-          | controller: %{c.controller | stats: stats},
-            retained: history,
-            state: List.last(states),
-            elapsed_s: List.last(targets)
-        }
-
-        {:ok, states, last}
-
-      {:error, :invalid_position} ->
-        {:error, {:invalid_state, :position_km}}
-
-      error ->
-        error
+      {:ok, result, _shared} -> finish(c, seed, targets, result)
+      {:ok, result} -> finish(c, seed, targets, result)
+      {:error, :invalid_position} -> {:error, {:invalid_state, :position_km}}
+      error -> error
     end
+  end
+
+  defp finish(c, seed, targets, {pairs, stats, history}) do
+    states =
+      Enum.zip_with(targets, pairs, fn t, {r, v} ->
+        %{seed | position_km: r, velocity_km_s: v, epoch: Epoch.add(seed.epoch, t)}
+      end)
+
+    settings = c.controller.settings
+
+    stats = %{
+      stats
+      | min_h: seconds(stats.min_h, settings),
+        max_h: seconds(stats.max_h, settings)
+    }
+
+    last = %{
+      c
+      | controller: %{c.controller | stats: stats},
+        retained: history,
+        state: List.last(states),
+        elapsed_s: List.last(targets)
+    }
+
+    {:ok, states, last}
   end
 
   # Compact study artifacts distinguish supplied integer bounds from

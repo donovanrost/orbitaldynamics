@@ -9,6 +9,11 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
+orbital_astro_forces = { path = "../../../../crates/orbital_astro_forces" }
+orbital_astro_ephemeris = { path = "../../../../crates/orbital_astro_ephemeris" }
+orbital_astro_surface_forces = { path = "../../../../crates/orbital_astro_surface_forces" }
+orbital_trajectory = { path = "../../../../crates/orbital_trajectory" }
+orbital_ephemeris_wire = { path = "../ephemeris_wire" }
 orbital_astro_numerical = { path = "../../../../crates/orbital_astro_numerical" }
 rustler = { version = "=0.37.0", features = ["nif_version_2_17"] }
 

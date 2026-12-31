@@ -34,11 +34,43 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_astro_ephemeris"
+version = "0.1.0"
+dependencies = [
+ "orbital_trajectory",
+]
+
+[[package]]
+name = "orbital_astro_forces"
+version = "0.1.0"
+dependencies = [
+ "orbital_astro_ephemeris",
+ "orbital_astro_numerical",
+ "orbital_astro_surface_forces",
+ "orbital_trajectory",
+]
+
+[[package]]
 name = "orbital_astro_numerical"
 version = "0.1.0"
 dependencies = [
  "orbital_j2",
  "orbital_trajectory",
+]
+
+[[package]]
+name = "orbital_astro_surface_forces"
+version = "0.1.0"
+dependencies = [
+ "orbital_trajectory",
+]
+
+[[package]]
+name = "orbital_ephemeris_wire"
+version = "0.1.0"
+dependencies = [
+ "orbital_astro_ephemeris",
+ "rustler",
 ]
 
 [[package]]
@@ -49,7 +81,12 @@ version = "0.1.0"
 name = "orbital_numerical_nif"
 version = "0.1.0"
 dependencies = [
+ "orbital_astro_ephemeris",
+ "orbital_astro_forces",
  "orbital_astro_numerical",
+ "orbital_astro_surface_forces",
+ "orbital_ephemeris_wire",
+ "orbital_trajectory",
  "rustler",
 ]
 
