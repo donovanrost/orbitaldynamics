@@ -168,6 +168,137 @@ defmodule OrbitalDynamics.DistributedStudyRunnerTest do
     end
   end
 
+  @tag :tmp_dir
+  test "a lost task or peer affects only its own chunk and retry runs on the survivor", %{
+    tmp_dir: dir
+  } do
+    alias Orbital.Astro.{ScenarioRunner, ScenarioSupervisor}
+    alias Orbital.Studies.{ResultArtifact, Runner}
+    alias OrbitalDynamics.BarrierPropagator
+
+    {:ok, peer, remote, cleanup} = start_peer()
+
+    try do
+      :ok = :peer.call(peer, :persistent_term, :put, [BarrierPropagator, self()])
+
+      scenarios =
+        for id <- [:a, :b, :c, :d, :e, :f, :g, :h], do: scenario(id, CentralBody.earth())
+
+      opts = [
+        task_supervisors: [ScenarioSupervisor, {ScenarioSupervisor, remote}],
+        max_concurrency: 1,
+        task_chunk_size: 2
+      ]
+
+      indexes = Enum.take_every(10..24, 2)
+
+      run = fn ->
+        ScenarioRunner.run(
+          scenarios,
+          opts ++ [scenario_indexes: indexes, propagator: BarrierPropagator]
+        )
+      end
+
+      task = Task.async(run)
+      assert_receive {:computed, :c, pid}, 5000
+      assert node(pid) == remote
+      Process.exit(pid, :kill)
+      assert_receive {:computed, :g, pid}, 5000
+      send(pid, :release)
+      assert_receive {:computed, :h, ^pid}, 5000
+      send(pid, :release)
+      rows = Task.await(task)
+      assert Enum.map(rows, & &1.scenario_index) == indexes
+
+      assert Enum.filter(rows, &(&1.status == :error)) |> Enum.map(&{&1.scenario_id, &1.error}) ==
+               [c: {:task_exit, {:killed, remote}}, d: {:task_exit, {:killed, remote}}]
+
+      # Hold the coordinator until a successful reply is in its mailbox.
+      delivered =
+        Task.async(fn ->
+          ScenarioRunner.run(Enum.take(scenarios, 2),
+            task_supervisors: [{ScenarioSupervisor, remote}],
+            max_concurrency: 2,
+            propagator: BarrierPropagator
+          )
+        end)
+
+      assert_receive {:computed, :a, completed}, 5000
+      assert_receive {:computed, :b, _}, 5000
+      :erlang.suspend_process(delivered.pid)
+      monitor = Process.monitor(completed)
+      send(completed, :release)
+      assert_receive {:DOWN, ^monitor, :process, ^completed, :normal}, 5000
+
+      assert {:messages, [{_, [{0, %{status: :ok}}]} | _]} =
+               Process.info(delivered.pid, :messages)
+
+      # The second wave will dispatch to the same supervisor after it has disappeared.
+      task = Task.async(run)
+
+      study =
+        Study.new!(:lost_worker, Enum.take(scenarios, 2),
+          outputs: [:trajectories],
+          propagator: BarrierPropagator
+        )
+
+      study_task = Task.async(fn -> Runner.run(study, Keyword.put(opts, :task_chunk_size, 1)) end)
+      assert_receive {:computed, :c, _}, 5000
+      assert_receive {:computed, :b, _}, 5000
+      # Disconnect while a launch call is queued, before it has a task reference.
+      supervisor = :peer.call(peer, Process, :whereis, [ScenarioSupervisor])
+      :ok = :sys.suspend(supervisor)
+      launching = Task.async(run)
+      await_launch(supervisor, System.monotonic_time(:millisecond) + 5000)
+      stop_peer(peer)
+      :erlang.resume_process(delivered.pid)
+
+      assert [%{status: :ok}, %{error: {:task_exit, {:nodedown, ^remote}}}] =
+               Task.await(delivered)
+
+      for worker <- [task, launching] do
+        rows = Task.await(worker)
+
+        assert Enum.map(rows, & &1.scenario_index) == indexes
+
+        for row <- rows do
+          if row.scenario_id in [:c, :d, :g, :h] do
+            assert row.error == {:task_exit, {:nodedown, remote}}
+            assert row.node == node()
+          else
+            assert row.status == :ok
+          end
+        end
+      end
+
+      assert {:ok, result} = Task.await(study_task)
+      assert [%{scenario_id: :a}] = result.trajectory_results
+      assert [%{scenario_index: 1, error: {:task_exit, {:nodedown, ^remote}}}] = result.errors
+      path = ResultArtifact.write_json!(ResultArtifact.build(result), Path.join(dir, "lost.json"))
+      assert {:ok, %{"execution_report" => report}} = ResultArtifact.resume_check(path)
+      assert {:ok, %{scenario_indexes: [1]}} = Runner.failed_scenario_retry_plan(study, report)
+
+      assert {:ok, retry} =
+               Runner.retry_failed(study, report, task_supervisor: ScenarioSupervisor)
+
+      assert [%{scenario_id: :b, node: survivor}] = retry.trajectory_results
+      assert survivor == node()
+      assert retry.errors == []
+    after
+      stop_peer(peer)
+      cleanup.()
+    end
+  end
+
+  defp await_launch(supervisor, deadline) do
+    {:messages, messages} = :erpc.call(node(supervisor), Process, :info, [supervisor, :messages])
+
+    unless Enum.any?(messages, &match?({:"$gen_call", _, {:start_task, _, _, _}}, &1)) do
+      assert System.monotonic_time(:millisecond) < deadline
+      await_launch(supervisor, deadline)
+    end
+  end
+
   defp start_peer do
     with {:ok, stop_node?} <- ensure_distributed_node(),
          {:ok, peer, peer_node} <- start_peer_node() do

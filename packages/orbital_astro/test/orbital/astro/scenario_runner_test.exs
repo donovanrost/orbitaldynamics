@@ -268,4 +268,55 @@ defmodule Orbital.Astro.ScenarioRunnerTest do
              target_wave_count: nil
            }
   end
+
+  @tag capture_log: true
+  test "wave cleanup preserves unrelated messages, delivered results and timeout rows" do
+    marker = make_ref()
+    send(self(), {marker, :keep})
+    before = Process.info(self(), :monitors)
+    scenarios = for i <- 1..4, do: %{id: i}
+    opts = [task_supervisors: [Orbital.Astro.ScenarioSupervisor], max_concurrency: 4]
+
+    results =
+      ScenarioRunner.run(
+        scenarios,
+        opts ++
+          [
+            timeout: 100,
+            propagator: fn
+              %{id: 1} -> Process.sleep(:infinity)
+              %{id: 2} -> :ready
+              %{id: 3} -> exit({:sensitive, self(), make_ref()})
+              %{id: 4} -> Process.sleep(:infinity)
+            end
+          ]
+      )
+
+    assert Enum.map(results, & &1.error) == [
+             {:task_timeout, 100},
+             nil,
+             {:task_exit, {:exited, node(), :other}},
+             {:task_timeout, 100}
+           ]
+
+    assert Enum.at(results, 1).value == :ready
+    assert Process.info(self(), :monitors) == before
+    assert_received {^marker, :keep}
+    refute_received {:DOWN, _, :process, _, _}
+    refute_received {_, _}
+  end
+
+  test "a missing local supervisor still raises and cleans up earlier launches" do
+    before = Process.info(self(), :monitors)
+
+    assert {:noproc, _} =
+             catch_exit(
+               ScenarioRunner.run([%{id: 1}, %{id: 2}],
+                 task_supervisors: [Orbital.Astro.ScenarioSupervisor, MissingSupervisor],
+                 propagator: fn _ -> Process.sleep(:infinity) end
+               )
+             )
+
+    assert Process.info(self(), :monitors) == before
+  end
 end

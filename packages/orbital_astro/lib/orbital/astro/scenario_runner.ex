@@ -186,68 +186,116 @@ defmodule Orbital.Astro.ScenarioRunner do
     |> Enum.with_index()
     |> Enum.chunk_every(max_concurrency * length(task_supervisors))
     |> Enum.flat_map(fn task_chunks ->
-      task_chunks
-      |> Enum.map(fn {indexed_scenarios, chunk_index} ->
-        supervisor = Enum.at(task_supervisors, rem(chunk_index, length(task_supervisors)))
+      {pending, failures} =
+        Enum.reduce(task_chunks, {%{}, []}, fn {chunk, chunk_index}, {pending, failures} ->
+          supervisor = Enum.at(task_supervisors, rem(chunk_index, length(task_supervisors)))
 
-        task =
-          Task.Supervisor.async_nolink(supervisor, fn ->
-            Enum.map(indexed_scenarios, fn {scenario, index} ->
+          launch_chunk(supervisor, chunk, pending, failures, fn ->
+            Enum.map(chunk, fn {scenario, index} ->
               {index,
                scenario |> evaluate(propagator, propagator_opts) |> put_result_index(index)}
             end)
           end)
+        end)
 
-        {indexed_scenarios, task}
-      end)
-      |> await_distributed_chunk(timeout)
+      await_wave(pending, failures, timeout)
     end)
     |> Enum.sort_by(fn {index, _result} -> index end)
     |> Enum.map(fn {_index, result} -> result end)
   end
 
-  defp await_distributed_chunk(indexed_tasks, timeout) do
-    tasks = Enum.map(indexed_tasks, fn {_indexed_scenarios, task} -> task end)
+  defp launch_chunk(supervisor, chunk, pending, failures, fun) do
+    task = Task.Supervisor.async_nolink(supervisor, fun)
+    {Map.put(pending, task.ref, {task.pid, chunk}), failures}
+  catch
+    :exit, {{:nodedown, remote}, {GenServer, :call, [^supervisor, {:start_task, _, _, _}, _]}} ->
+      {pending, fail_chunk(chunk, {:task_exit, {:nodedown, remote}}, failures)}
 
-    task_metadata =
-      Map.new(indexed_tasks, fn {indexed_scenarios, task} ->
-        {task.ref, indexed_scenarios}
-      end)
+    kind, reason ->
+      cancel_pending(pending)
+      :erlang.raise(kind, reason, __STACKTRACE__)
+  end
 
-    tasks
-    |> Task.yield_many(timeout)
-    |> Enum.flat_map(fn
-      {%Task{ref: _ref}, {:ok, results}} when is_list(results) ->
-        results
+  # Keep yield_many's single timer and mailbox ordering. Its disconnect exit
+  # would lose replies already collected from other supervisors.
+  defp await_wave(pending, results, timeout) do
+    deadline = make_ref()
+    timer = if timeout != :infinity, do: Process.send_after(self(), deadline, timeout)
 
-      {%Task{ref: ref}, {:exit, reason}} ->
-        ref
-        |> Map.fetch!(task_metadata)
-        |> Enum.map(fn {scenario, index} ->
-          {index,
-           %Result{
-             scenario_id: Map.get(scenario, :id),
-             scenario_index: index,
-             status: :error,
-             error: {:task_exit, reason},
-             node: node()
-           }}
+    try do
+      collect(pending, results, deadline, timeout)
+    after
+      if timer do
+        Process.cancel_timer(timer)
+
+        receive do
+          ^deadline -> :ok
+        after
+          0 -> :ok
+        end
+      end
+    end
+  catch
+    kind, reason ->
+      cancel_pending(pending)
+      :erlang.raise(kind, reason, __STACKTRACE__)
+  end
+
+  defp collect(pending, results, _, _) when map_size(pending) == 0, do: results
+
+  defp collect(pending, results, deadline, timeout) do
+    receive do
+      {ref, rows} when is_map_key(pending, ref) ->
+        Process.demonitor(ref, [:flush])
+        collect(Map.delete(pending, ref), Enum.reverse(rows, results), deadline, timeout)
+
+      {:DOWN, ref, :process, pid, reason} when is_map_key(pending, ref) ->
+        {{^pid, chunk}, remaining} = Map.pop!(pending, ref)
+        error = {:task_exit, exit_reason(reason, node(pid))}
+        collect(remaining, fail_chunk(chunk, error, results), deadline, timeout)
+
+      ^deadline ->
+        cancel_pending(pending)
+
+        Enum.reduce(pending, results, fn {_, {_, chunk}}, acc ->
+          fail_chunk(chunk, {:task_timeout, timeout}, acc)
         end)
+    end
+  end
 
-      {%Task{ref: ref} = task, nil} ->
-        indexed_scenarios = Map.fetch!(task_metadata, ref)
-        Task.shutdown(task, :brutal_kill)
+  defp cancel_pending(pending) do
+    Enum.each(pending, fn {ref, {pid, _}} ->
+      Process.exit(pid, :kill)
+      # The Task monitor alias drops future replies. Drain one already queued.
+      Process.demonitor(ref, [:flush])
 
-        Enum.map(indexed_scenarios, fn {scenario, index} ->
-          {index,
-           %Result{
-             scenario_id: Map.get(scenario, :id),
-             scenario_index: index,
-             status: :error,
-             error: {:task_timeout, timeout},
-             node: node()
-           }}
-        end)
+      receive do
+        {^ref, _} -> :ok
+      after
+        0 -> :ok
+      end
+    end)
+  end
+
+  defp exit_reason(:noconnection, remote), do: {:nodedown, remote}
+  defp exit_reason(:killed, remote), do: {:killed, remote}
+
+  defp exit_reason(reason, remote) when reason in [:normal, :shutdown],
+    do: {:exited, remote, reason}
+
+  defp exit_reason(_, remote), do: {:exited, remote, :other}
+
+  defp fail_chunk(chunk, error, results) do
+    Enum.reduce(chunk, results, fn {scenario, index}, acc ->
+      result = %Result{
+        scenario_id: Map.get(scenario, :id),
+        scenario_index: index,
+        status: :error,
+        error: error,
+        node: node()
+      }
+
+      [{index, result} | acc]
     end)
   end
 
