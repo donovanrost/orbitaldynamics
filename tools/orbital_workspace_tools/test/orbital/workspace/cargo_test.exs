@@ -747,6 +747,14 @@ defmodule Orbital.Workspace.CargoTest do
     assert direct.("packages/orbital_link/native/pass_capacity/src/lib.rs") == [:orbital_link]
     assert direct.("crates/orbital_link_pass/src/radio.rs") == [:cargo, :orbital_link]
 
+    assert direct.("examples/propulsion_consumer/src/main.rs") == [:cargo, :orbital_propulsion]
+
+    assert direct.("crates/orbital_propulsion_system/src/lib.rs") ==
+             [:cargo, :orbital_propulsion, :orbital_workspace_tools]
+
+    assert direct.("packages/orbital_propulsion/native/propulsion/src/lib.rs") ==
+             [:orbital_propulsion]
+
     assert direct.("crates/orbital_foundation_rotation/src/lib.rs") ==
              [
                :cargo,
