@@ -73,6 +73,7 @@ impl Access<'_, Anchors<'_>> {
     }
 }
 impl<E: Ephemeris> Access<'_, E> {
+    #[inline(always)]
     fn position(&self, at: Epoch, ground: bool) -> Result<V> {
         let t = at.coordinate_s();
         let (e, r) = self.at(if ground && t.abs() < 8. {

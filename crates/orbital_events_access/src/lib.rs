@@ -47,7 +47,7 @@ pub enum Orientation<'a> {
         rate_rad_s: f64,
         angle_at_zero_rad: f64,
     },
-    /// J2000 coordinates and caller-prepared Earth orientation and leap tables.
+    /// Dated J2000 or relative coordinates with a shared Earth publication.
     Eop { earth: &'a Earth<'a>, scale: Scale },
 }
 impl Orientation<'_> {
@@ -219,6 +219,7 @@ impl<'a, E: Ephemeris> Access<'a, E> {
             Orientation::Eop { scale, .. } => Model::Eop(scale),
         }
     }
+    #[inline]
     fn factors(&self, e: Instant) -> Result<(Rotation, Rotation)> {
         let t = e.project();
         match &self.orientation {
@@ -255,6 +256,7 @@ impl<'a, E: Ephemeris> Access<'a, E> {
                 .map_err(|error| Error::Orientation { time_s: t, error }),
         }
     }
+    #[inline]
     fn fixed(&self, e: Instant, r: V) -> Result<V> {
         let (q, w) = self.factors(e)?;
         Ok(rotate(w, rotate(q, r)))
