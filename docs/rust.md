@@ -866,6 +866,59 @@ cost. This uses the preserved scalar algorithms. To remove the build
 dependency too, revert the adapter, member and registration changes together.
 Keep the typed time resolution paired with its Earth orientation caller.
 
+### Contact network
+
+The [host crate](../crates/orbital_contacts_network/src/lib.rs) extracts existing
+native calculations from the [Contacts adapter](../packages/orbital_contacts/native/network/src/).
+Assignment, routing and delivery share one immutable plan. A declared chain
+needs both available and assigned service and may need skipped support windows.
+Keeping those views together avoids exporting a second plan construction
+protocol. Station packing, whole-window contention and recorder FIFO debits
+have different capacity rules.
+
+The [standalone application](../examples/contact_network_consumer/README.md)
+and [ground API](../packages/orbital_contacts/README.md#network) use seconds
+on one axis, half-open service and ascending identifier indices. The checked
+light merge includes interpolation brackets. The adapter streams prepared
+geometry directly from native-endian columns. Supply ordered exact service
+for each requested connected component and bound both directions honestly.
+A failed advance consumes the session. On the ground, zero batch size and
+argument decoding errors precede the take. Resolver tasks and locks stay
+outside the library.
+
+The assignment heuristic applies simultaneous changes before competing for
+terminals. It does not optimize the entire horizon. Snapshot queries emit
+indexed rows directly into the caller's storage. Widest paths minimize
+latency at the source's bottleneck. A rate floor can survive overflow of
+the latency sum, in which case there is no representable path. Scheduled
+delivery permits waiting, so later readiness cannot improve earliest arrival
+in exact arithmetic. Use an epoch and units that resolve each transmission
+in binary64. A finish indistinguishable from its start is unusable.
+
+Bookings belong to one plan and validate a full batch before mutation.
+Ground delivery starts empty on each call. Elixir orders flows, computes
+totals, upgrades missing service from deferred evidence and publishes relay
+reports. A chain never books service. The policy does not implement custody
+or globally optimal flow scheduling.
+
+[Host references](../crates/orbital_contacts_network/tests/) recompute terminal
+competition, enumerate simple paths and try every eighth-second departure on
+the bounded graph. Dyadic expectations and baseline digests are exact. The
+[existing randomized comparison](../packages/orbital_contacts/test/network_test.exs)
+allows 1e-10 seconds for independent non-dyadic arrival calculations.
+[Two loopback workers](../packages/orbital_contacts/test/network_workers_test.exs)
+rebuild their own plans, exchange plain evidence, swap placement and retry
+lost work explicitly. There is no persistent session or plan checkpoint.
+
+```sh
+tools/test --jobs 1 --only-changed orbital_contacts -- --include integration test/network_workers_test.exs
+tools/test --jobs 1 --only-changed orbital_dynamics -- test/optical_crosslink_test.exs
+```
+
+Revert delivery, routing and assignment together with the consumer and
+registration changes to restore the package-local kernels. Keep the frozen
+ground tests for comparison.
+
 ### Contact contention
 
 [Contact planning](../packages/orbital_contacts/README.md#contact-contention)

@@ -684,6 +684,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/attitude_control_consumer/src/main.rs",
           "tools/test_rust",
           "tools/check_rust_consumers",
+          "examples/contact_network_consumer/src/main.rs",
           "examples/contact_contention_consumer/src/main.rs",
           "examples/campaign_feasibility_consumer/src/main.rs",
           "examples/campaign_strategy_consumer/src/main.rs",

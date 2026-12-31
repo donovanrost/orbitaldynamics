@@ -31,6 +31,8 @@ queries both a J2 coast and a dated SGP4 orbit to find fixed-site windows.
 
 The [contact network](orbital_contacts_network/src/lib.rs) assigns terminal pools
 over directed service, with staged requests for deferred optical windows.
+The [standalone application](../examples/contact_network_consumer/README.md)
+routes snapshots, books bundles and checks residual service.
 
 The [contention example](../examples/contact_contention_consumer/src/main.rs)
 groups overlapping windows, ranks candidates and packs the station recommendation.

@@ -110,6 +110,11 @@ and keep the packed reader until existing histories expire.
   and the ground products and detectors. Standalone scans also accept any compatible position ephemeris. OTP owns source and orientation
   selection, optional diagnostics, catalog order, retries and evidence.
   See the [search limits](../../packages/orbital_events/README.md#fixed-site-searches).
+- [Contact network](../../crates/orbital_contacts_network/src/lib.rs) assigns
+  terminal pools and routes directed service. A booking ledger belongs to one
+  immutable plan. Elixir resolves deferred inputs, orders flows and publishes
+  evidence. [Standalone replay](../../examples/contact_network_consumer/README.md)
+  uses ordinary rows and explicit reconstruction.
 - [Contact contention](../../crates/orbital_contacts_contention/src/lib.rs)
   groups prepared windows and ranks candidates on the host. Sharing the sweep
   removes quadratic pair enumeration and lets standalone callers use the same

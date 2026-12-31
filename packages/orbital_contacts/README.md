@@ -41,6 +41,14 @@ The packer makes no reservations. See [verification and rollback](../../docs/rus
 
 ## Network
 
+The [standalone Rust example](../../examples/contact_network_consumer/README.md)
+replays terminal competition, routing, bookings and a declared chain using the
+[same host library](../../crates/orbital_contacts_network/src/lib.rs) as the
+native adapter. Rebuild the plan locally on each worker from the same inputs.
+Sessions and live plans have no checkpoint format. Retry a lost batch explicitly
+with fresh bookings. Relay summaries can be rebuilt from saved evidence without
+the original plan. See [verification and limits](../../docs/rust.md#contact-network).
+
 `Orbital.Contacts.Network` assigns terminals to candidate links and routes
 over the assigned intervals. An application with both packages can stream
 [packed crosslink geometry](../orbital_events/README.md) into the optical
