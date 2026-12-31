@@ -1,10 +1,11 @@
-//! Regulated-bus replay. Split half-open intervals at forcing changes.
+//! Regulated and [direct] bus replay. Split half-open intervals at forcing changes.
 //! Use elapsed seconds from one declared epoch and scale. Sample geometry
 //! at the midpoint, temperatures and heater demand at the start.
 //!
 //! Use [Replay::replay] for a history or [Replay::propose] for paired
 //! updates. Physical limits advance the built-in models. Rejected inputs
 //! leave the completed prefix available through [Replay::progress].
+pub mod direct;
 mod models;
 pub use models::{supported_circuit, supported_energy};
 

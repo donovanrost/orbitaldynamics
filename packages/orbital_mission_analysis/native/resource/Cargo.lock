@@ -72,6 +72,7 @@ name = "orbital_mission_analysis_power_loop"
 version = "0.1.0"
 dependencies = [
  "orbital_mission_analysis_battery_circuit",
+ "orbital_mission_analysis_mesh",
  "orbital_mission_analysis_power_balance",
  "orbital_mission_analysis_solar",
 ]

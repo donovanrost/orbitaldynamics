@@ -9,3 +9,4 @@ publish = false
 orbital_mission_analysis_power_balance = { path = "../orbital_mission_analysis_power_balance" }
 orbital_mission_analysis_battery_circuit = { path = "../orbital_mission_analysis_battery_circuit" }
 orbital_mission_analysis_solar = { path = "../orbital_mission_analysis_solar" }
+orbital_mission_analysis_mesh = { path = "../orbital_mission_analysis_mesh" }

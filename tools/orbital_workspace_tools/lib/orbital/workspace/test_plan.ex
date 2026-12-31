@@ -175,6 +175,7 @@ defmodule Orbital.Workspace.TestPlan do
     {@power_loop, @balance, nil},
     {@power_loop, @circuit, nil},
     {@power_loop, @solar, nil},
+    {@power_loop, @resource_mesh, nil},
     {@solar, @trajectory, nil},
     {@solar, @phase, nil},
     {@platform, @phase, nil},
