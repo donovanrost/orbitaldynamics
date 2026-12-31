@@ -702,6 +702,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/replanning_repair_consumer/src/main.rs",
           "examples/candidate_ranking_consumer/src/main.rs",
           "examples/search_generation_consumer/src/main.rs",
+          "examples/shared_demand_consumer/src/main.rs",
           "examples/contact_capacity_consumer/src/main.rs",
           "examples/link_pass_consumer/src/main.rs",
           "examples/access_windows_consumer/src/main.rs",
@@ -806,6 +807,7 @@ defmodule Orbital.Workspace.CargoTest do
 
     for file <- [
           "crates/orbital_mission_analysis_timeline/src/lib.rs",
+          "crates/orbital_mission_analysis_scheduling/src/lib.rs",
           "packages/orbital_mission_analysis/test/fixtures/timeline.txt"
         ] do
       selected = select.({:files, [file]})

@@ -427,6 +427,7 @@ defmodule Orbital.Workspace.TestPlan do
         matches.("examples/replanning_repair_consumer") or
         matches.("examples/candidate_ranking_consumer") or
         matches.("examples/search_generation_consumer") or
+        matches.("examples/shared_demand_consumer") or
         matches.("examples/contact_capacity_consumer") or
         matches.("examples/attitude_slew_consumer") or
         matches.("examples/attitude_envelope_consumer") or
