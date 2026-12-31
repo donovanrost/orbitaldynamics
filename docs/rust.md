@@ -1052,20 +1052,22 @@ adds no persistent recovery mechanism. To roll back, restore the scalar
 delegates in Local and Grid, rebuild and restart matching workers, then
 replay the frozen cases. The standalone crate and audit paths can remain.
 
-On one eight-core M1 Pro with OTP 29.0.5, 15 alternating warm pairs
+On an eight-core M1 Pro with OTP 29.0.5 and Rust 1.100, 15 warm pairs
 compared the original ground functions with the new calls including
-conversion. The median paired ratios were 1.009 for three-plan campaign
-selection, 1.014 for building and verifying a three-candidate certificate
-and 0.990 for loading and running the four-scenario burn study. These
+conversion and alternating call order. Median paired time ratios were
+1.008 for three-plan campaign selection, 1.013 for building and verifying
+a three-candidate certificate and 1.002 for loading and running the
+four-scenario burn study. These
 measurements show no material end-to-end improvement. One integer axis
-with the default limit took 3.11 to 3.61 µs, while 32 took 164 to 135 µs.
+with the default limit took 3.67 versus 3.64 µs, while 32 took 173 versus 138 µs.
 A 512-cell page took 6.3 µs including encoding. The grid iterator allocates
 nothing. Its binding holds one page of triples and a temporary list of
 term handles. The poll allocates one vector of at most 64 attempts. The
 binding also buffers axes, names, move tuples and their list handles.
-Post-loop process memory for the 4160-cell grid was 3.36 MiB in both
-versions. This snapshot excludes native memory and depends on collection
-timing.
+The isolated 4160-cell grid increased from 2.37 to 3.07 ms and post-loop
+process memory from 2.43 to 3.36 MiB. An earlier run with the default
+toolchain took 2.99 versus 2.92 ms and 3.36 MiB each. Memory snapshots
+exclude native allocations and depend on collection timing.
 
 ### Candidate ranking
 

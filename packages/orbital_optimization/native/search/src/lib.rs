@@ -62,6 +62,7 @@ fn neighborhood(rows: Term, limit: usize) -> NifResult<Term> {
     let poll = match neighborhood::generate(&mut axes, limit) {
         Ok(poll) => poll,
         Err(neighborhood::Error::Overflow) => return Ok(overflow().encode(env)),
+        // Ground validation rules out the remaining input errors.
         Err(_) => return Err(Error::BadArg),
     };
     let names = poll

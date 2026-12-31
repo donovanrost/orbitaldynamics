@@ -3,7 +3,8 @@ defmodule SearchReplay do
   alias Orbital.Campaign.Planner
   alias Planner.LocalSearchSupport, as: Support
   alias Orbital.Optimization.{LocalSearch, LocalSearchCertificate}
-  alias Orbital.Optimization.Search.Local
+  alias Orbital.Optimization.Search.{Grid, Local}
+  alias Orbital.Studies.Manifest
 
   def certificate(budget, module \\ LocalSearchCertificate) do
     ids = ~w(local:seed local:x:decrease local:x:increase)
@@ -89,6 +90,8 @@ defmodule SearchReplay do
           {k, Enum.random([{v, v}, {v, 1.0e30}, {-1.0e30, v}, {-1.0e30, 1.0e30}])}
         end)
 
+      seed = Map.merge(seed, %{"wide" => Integer.pow(2, 130), "zero" => -0.0, "fixed" => 7})
+      bounds = Map.put(bounds, "fixed", {7, 7.0})
       opts = [steps: steps, bounds: bounds, max_alternatives: :rand.uniform(65)]
       expected = Local.Reference.neighborhood(seed, opts)
       ^expected = Local.neighborhood(seed, opts)
@@ -102,6 +105,20 @@ defmodule SearchReplay do
      LocalSearch.Native.profile()}
   end
 
+  defp grid do
+    path = Path.expand("../../studies/raise_apogee_search.json", __DIR__)
+    {:ok, manifest} = Manifest.from_file(path)
+    scenarios = manifest.study.scenarios
+
+    paged =
+      Grid.impulsive_burn_grid(hd(scenarios),
+        burn_epoch_s: Enum.to_list(1..64),
+        delta_v_km_s: List.duplicate({0, 1, 0}, 65)
+      )
+
+    {scenarios, :crypto.hash(:sha256, :erlang.term_to_binary(paged, [:deterministic]))}
+  end
+
   def run(budget, barrier) do
     {cert, report} = certificate(budget)
 
@@ -112,7 +129,15 @@ defmodule SearchReplay do
       )
 
     "local:x:increase" = search["selected_id"]
-    result = %{budget: budget, cert: cert, report: report, search: search, plan: campaign()}
+
+    result = %{
+      budget: budget,
+      cert: cert,
+      report: report,
+      search: search,
+      plan: campaign(),
+      grid: grid()
+    }
 
     if barrier do
       send(barrier, {:ready, budget, self()})
