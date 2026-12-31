@@ -34,6 +34,9 @@ over directed service, with staged requests for deferred optical windows.
 The [standalone application](../examples/contact_network_consumer/README.md)
 routes snapshots, books bundles and checks residual service.
 
+The [shared-demand example](../examples/shared_demand_consumer/README.md)
+checks capped service, gap equality and resource trimming across spacecraft.
+
 The [contention example](../examples/contact_contention_consumer/src/main.rs)
 groups overlapping windows, ranks candidates and packs the station recommendation.
 

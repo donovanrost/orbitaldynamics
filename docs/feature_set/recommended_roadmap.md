@@ -77,6 +77,10 @@ Both studies still need positive results at matching uncertainty levels before
 combined replay. Preserve supplied inputs, shadow-only authority and the
 [separate adoption decision](shared_rust_and_flight.md#expansion-after-review).
 
+The [standalone scheduler](../../examples/shared_demand_consumer/README.md)
+and ground shared-demand callers now use the same bounded search. Keep
+verified fleet repair, relay selection and integrated replanning separate.
+
 ## Fleet planning performance
 
 The named capacity workload, **FleetDay-6000**, covers 6,000 spacecraft and 2,000 fixed illumination sites over one continuous day. Measure sparse requests and contested demand with partial service from multiple spacecraft. Keep the 250-second parity fixture as a regression check. The benchmark contract, proposed budgets and comparison rules live in [the performance strategy](https://github.com/donovanrost/orbitaldynamics/issues/65).

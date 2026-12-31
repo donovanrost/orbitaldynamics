@@ -31,6 +31,11 @@ segment latch resets and routes the first refused interval to scalar replay.
 
 ## Native replay
 
+Mix builds the [shared-demand scheduler](../../docs/rust.md#shared-site-demand)
+for joint and asset proposals, capture trimming and accepted service debits.
+The scheduling layer retains callbacks, resource reassignment, worker waves
+and reports. Verified route, verified fleet and relay use distinct policies.
+
 Mix builds the [recorder timeline](../../docs/rust.md#mission-recorder-timeline)
 binding separately with Rust 1.91 or later. Ship the same build and private
 library to workers. The sampled runner retains the scalar step for initial

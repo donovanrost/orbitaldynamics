@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains eleven portable libraries, thirty-six host libraries and a bench
+contains eleven portable libraries, thirty-seven host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -188,6 +188,10 @@ For [lumped energy](../examples/energy_consumer/src/main.rs), add
 `orbital_resources_energy = { git = "<repository URL>", rev = "<commit>" }`.
 Supply initial and maximum Wh and ordered signed Wh deltas to `trace`.
 
+For [shared site demand](#shared-site-demand), add
+`orbital_mission_analysis_scheduling = { git = "<repository URL>", rev = "<commit>" }`.
+The [example](../examples/shared_demand_consumer/src/main.rs) has no other dependencies.
+
 For [mission recorder replay](#mission-recorder-timeline), add
 `orbital_mission_analysis_timeline = { git = "<repository URL>", rev = "<commit>" }`.
 The [example](../examples/timeline_consumer/src/main.rs) also uses
@@ -275,6 +279,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | resources | [orbital_resources_energy](../crates/orbital_resources_energy/src/lib.rs) | Portable | 1.91 | default | — |
 | data_storage | [orbital_data_storage_ledger](../crates/orbital_data_storage_ledger/src/lib.rs) | Host | 1.91 | default | data_storage_recorder |
 | data_storage | [orbital_data_storage_recorder](../crates/orbital_data_storage_recorder/src/lib.rs) | Portable | 1.91 | default | — |
+| mission_analysis | [orbital_mission_analysis_scheduling](../crates/orbital_mission_analysis_scheduling/src/lib.rs) | Host | 1.91 | default | — |
 | mission_analysis | [orbital_mission_analysis_timeline](../crates/orbital_mission_analysis_timeline/src/lib.rs) | Host | 1.91 | default | data_storage_recorder |
 | estimation | [orbital_estimation_navigation](../crates/orbital_estimation_navigation/src/lib.rs) | Portable | 1.91 | default | foundation/estimate_tag |
 | attitude | [orbital_attitude_vehicle](../crates/orbital_attitude_vehicle/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
@@ -347,6 +352,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | link | dev/wave_optics | Dev experiment | 1.91 | default (test opt-level 2) | — |
 | link | pass_capacity | Mix | 1.91 | default | link_pass |
 | link | optical | Mix | 1.91 | default | — |
+| mission_analysis | scheduling | Mix | 1.91 | thin | mission_analysis_scheduling |
 | mission_analysis | timeline | Mix | 1.91 | thin | mission_analysis_timeline |
 | mission_analysis | solar | Mix | 1.91 | default | mission_analysis_solar |
 | mission_analysis | thermal | Mix | 1.91 | thin | mission_analysis_thermal |
@@ -2315,6 +2321,58 @@ Clean/warm Mix builds changed from 14.43/0.60 to 19.35/0.66 seconds for
 Resources. A clean Campaign build changed from 49.39 to 54.90 seconds,
 with a 1.27 second warm rebuild after the switch. The original warm run
 overlapped the source change and recompiled Resources, so it is excluded.
+
+### Shared site demand
+
+[Mission Analysis scheduling](../crates/orbital_mission_analysis_scheduling/src/lib.rs)
+uses fixed half-open windows in seconds. An assigned credit overrides endpoint
+subtraction for captures. Each visit earns at most the site's remaining demand
+times its priority. Resources have independent units and balances per asset.
+The [external schedule](../examples/shared_demand_consumer/README.md) checks a
+contested case by enumeration and replays a capacity trim.
+
+- Through twelve eligible windows, `joint` searches all feasible subsets. Equal
+  scores prefer the smallest sorted list of byte IDs. With balances, positive
+  credit, priority and affordability are required. Without balances even a
+  zero-credit window can improve the tie. The host returns chronological
+  bookings. Ground callbacks retain their reverse joint order.
+- Larger plans commit proposals in asset ID order. The ground coordinator can
+  run groups touching disjoint sites in the same wave. Each asset ignores
+  exhausted or zero-priority sites. At a common ending window, labels with
+  identical limited-site usage retain the better score and break ties locally.
+  A limited site has multiple visits whose combined duration exceeds its cap.
+  Exactness applies to this recurrence before capacity trimming. It gives
+  neither a globally optimal fleet nor a global tie guarantee.
+- More than 128 filtered rows, more than eight limited sites or a new 257th
+  usage key at one endpoint restarts selection with the sweep. Updating a
+  key at capacity is allowed. Same-site releases precede changed-site releases,
+  then starts at equal times. The sweep retains four alternatives per frontier
+  in stable score order, deduplicating by score representation and last ID.
+  The first best score wins. No approximation bound is assumed.
+- For captures, the prepass counts distinct later eligible providers. Trim
+  by descending weighted duration, fewer later providers, then ID. Fit again
+  chronologically because fractional budget subtraction is order sensitive.
+
+Integer products and sums preserve integral precision. Floating operations
+use binary64 in source order. The binding probes the VM for large integer
+conversion. Standalone callers default to nearest rounding and can choose
+`Conversion::Limbs64` to match word-wise conversion. Numerical comparisons
+use value while history keys preserve number type and floating bits.
+
+The [binding](../packages/orbital_mission_analysis/native/scheduling/src/lib.rs)
+runs dirty CPU calls for eligibility, a joint batch or one asset, and accepted
+service debits. OTP keeps validation, partitions, reserve callbacks, evaluation
+and report generation. Selection uses provisional debits. Feedback checks
+accepted opportunity, request and asset identities against the current group
+before debiting actual durations in evaluator order. The host's consuming
+`Proposal::commit` checks the demand snapshot and rejects duplicate or unknown
+indices. Neither path provides durable exactly-once execution. Retry a lost
+call from the saved input and publish the successful result once.
+
+[Scalar replay](../packages/orbital_mission_analysis/test/support/shared_demand_scalar.ex)
+remains test-only. To roll back, revert the caller switches together, restore
+the scalar module to the scheduling layer, rebuild and restart matched nodes.
+Repeat the frozen schedules and peer checks before resuming publication.
 
 ### Mission recorder timeline
 

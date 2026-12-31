@@ -304,6 +304,10 @@ shared resource mesh, stationary wheel projection and limb checks. These
 prescribed rows do not model a controlled vehicle. Optional adapters retain
 wire layouts and local handle lifetimes. Ground keeps fallbacks and evidence.
 
+[Shared site demand](../rust.md#shared-site-demand) runs in a host library.
+The coordinator supplies group-local service balances, validates accepted
+activities and controls publication. A proposed route grants no reservation.
+
 ## Distributed execution contract
 
 The [distributed attitude trial](../../packages/orbital_bench/dev/attitude_trial.md)
