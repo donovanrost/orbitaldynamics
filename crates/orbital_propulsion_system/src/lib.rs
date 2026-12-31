@@ -47,12 +47,25 @@ impl Unit {
 /// Net delivered thrust and positive propellant consumption rate.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct OperatingPoint {
-    pub thrust_n: f64,
-    pub isp_s: f64,
-    pub mass_flow_kg_s: f64,
-    pub axis_body: Vector3,
+    thrust_n: f64,
+    isp_s: f64,
+    mass_flow_kg_s: f64,
+    axis_body: Vector3,
 }
 impl OperatingPoint {
+    pub fn thrust_n(&self) -> f64 {
+        self.thrust_n
+    }
+    pub fn isp_s(&self) -> f64 {
+        self.isp_s
+    }
+    pub fn mass_flow_kg_s(&self) -> f64 {
+        self.mass_flow_kg_s
+    }
+    pub fn axis_body(&self) -> Vector3 {
+        self.axis_body
+    }
+
     /// Check serialized performance against the flow equation and unit axis.
     pub fn checked(
         thrust_n: f64,
@@ -99,7 +112,11 @@ pub fn combine(
     for u in units {
         net = net + u.axis_body.scale(u.thrust_n);
         total += u.thrust_n;
-        flow += u.thrust_n / (G0_M_S2 * u.isp_s);
+        let exhaust = G0_M_S2 * u.isp_s;
+        if !exhaust.is_finite() {
+            return Err(PointError::Arithmetic);
+        }
+        flow += u.thrust_n / exhaust;
     }
     let square = net.dot(net);
     if !square.is_finite() || !total.is_finite() {
@@ -159,9 +176,21 @@ pub enum LoadError {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pool {
-    pub held_kg: f64,
-    pub balance: Balance,
-    pub ullage_m3: Option<f64>,
+    held_kg: f64,
+    balance: Balance,
+    ullage_m3: Option<f64>,
+}
+
+impl Pool {
+    pub fn held_kg(&self) -> f64 {
+        self.held_kg
+    }
+    pub fn balance(&self) -> Balance {
+        self.balance
+    }
+    pub fn ullage_m3(&self) -> Option<f64> {
+        self.ullage_m3
+    }
 }
 
 impl Tank {
@@ -203,6 +232,9 @@ impl Tank {
                 return Err(LoadError::Volume);
             }
             let free = v.volume_m3 - loaded_kg / v.density_kg_m3;
+            if !free.is_finite() {
+                return Err(LoadError::Arithmetic);
+            }
             if free < 0. {
                 return Err(LoadError::Volume);
             }
@@ -245,11 +277,13 @@ pub enum ChargeError {
 impl Balance {
     /// Start a new accounting interval with zero cumulative consumption.
     pub fn checked(floor_kg: f64, usable_kg: f64) -> Option<Self> {
-        (positive(floor_kg) && usable_kg.is_finite() && usable_kg >= 0.).then_some(Self {
-            floor_kg,
-            usable_kg,
-            consumed_kg: 0.,
-        })
+        (positive(floor_kg) && (floor_kg + usable_kg).is_finite() && usable_kg >= 0.).then_some(
+            Self {
+                floor_kg,
+                usable_kg,
+                consumed_kg: 0.,
+            },
+        )
     }
     pub fn floor_kg(&self) -> f64 {
         self.floor_kg

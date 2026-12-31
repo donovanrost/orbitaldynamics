@@ -370,7 +370,7 @@ implementations even where they perform significant calculations.
 | [orbital_optimization](../../packages/orbital_optimization/lib/) | 24 | H/E | Search, ranking and dominance. Retain caller functions and explainable certificates. |
 | [orbital_orbit_data](../../packages/orbital_orbit_data/lib/) | 40 | H/E | Numerical interpolation and covariance evaluation. Retain ingestion, trust checks and catalogs. |
 | [orbital_propagators_nx](../../packages/orbital_propagators_nx/lib/) | 5 | H/E | Compare host propagation against Nx. Keep optional backend and reference paths until equivalent. |
-| [orbital_propulsion](../../packages/orbital_propulsion/lib/) | 3 | P/E | Portable fixed performance and tank allocation. OTP binds hardware and retains fidelity and evidence. |
+| [orbital_propulsion](../../packages/orbital_propulsion/lib/) | 2 | P/E | Portable fixed performance and tank allocation. OTP binds hardware and retains fidelity and evidence. |
 | [orbital_radiation](../../packages/orbital_radiation/lib/) | 6 | H/E | Phase dose and flux. Retain source selection and model limits. |
 | [orbital_reflector](../../packages/orbital_reflector/lib/) | 14 | H/E | Irradiance, beam paths and intervals. Preserve policy and artifacts. |
 | [orbital_replanning](../../packages/orbital_replanning/lib/) | 262 | H/E | Repair ranking and branch comparison. Keep orchestration, protected activity and handoffs. |

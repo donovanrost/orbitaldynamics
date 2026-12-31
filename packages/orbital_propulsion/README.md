@@ -38,7 +38,10 @@ it previously appeared as `5`. For exact integer conversion keep inputs,
 integer products and intermediate sums within 2^53 in magnitude. Beyond
 that range, rounding can change decisions. For example a reserve of 2^53
 kg followed by 1 kg rounds to 2^53 kg and fits a load of that size.
-A reserve too large to convert fails as exceeding the load. The sample
+A reserve too large to convert or a reserve product that overflows fails
+as exceeding the load. Other conversion and arithmetic overflows return
+a structured `value outside binary64 range` issue at the mode, mounting,
+dry mass or load. The sample
 design and conditions retain their original hardware and evidence digests.
 
 Run `tools/test --jobs 1 --only-changed orbital_propulsion -- --include integration`

@@ -294,10 +294,21 @@ defmodule Orbital.Propulsion do
       {:error, :dry_mass} ->
         fail("$.mass", "expected positive dry mass")
 
+      {:error, :dry_overflow} ->
+        fail("$.mass", "value outside binary64 range")
+
       {:error, :arithmetic} ->
-        raise ArithmeticError
+        fail("$.initial_state.loaded_kg.value", "value outside binary64 range")
     end
   end
+
+  defp valid_axis?([x, y, z], path) when is_number(x) and is_number(y) and is_number(z) do
+    abs(Vector3.norm({x, y, z}) - 1) <= 1.0e-10
+  rescue
+    ArithmeticError -> fail(path, "value outside binary64 range")
+  end
+
+  defp valid_axis?(_, _), do: false
 
   defp units(e) do
     mounts = e.instance["mounting"]
@@ -312,7 +323,7 @@ defmodule Orbital.Propulsion do
       axis = mount["axis_body"]
 
       require_value(
-        is_list(axis) and abs(Vector3.norm(List.to_tuple(axis)) - 1) <= 1.0e-10,
+        valid_axis?(axis, e.path),
         e.path,
         "expected unit mounting direction"
       )
@@ -401,10 +412,14 @@ defmodule Orbital.Propulsion do
         path = "$.parameters.modes." <> name
 
         case reason do
-          :cancelled -> fail(path, "cancelled thrust resultant")
-          :efficiency -> fail(path, "invalid thrust efficiency")
-          :arithmetic -> raise ArithmeticError
-          :invalid -> fail(path, "invalid operating point input")
+          :cancelled ->
+            fail(path, "cancelled thrust resultant")
+
+          :efficiency ->
+            fail(path, "invalid thrust efficiency")
+
+          error when error in [:invalid, :arithmetic] ->
+            fail(path, "value outside binary64 range")
         end
     end
   end

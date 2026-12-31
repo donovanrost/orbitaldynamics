@@ -104,29 +104,8 @@ defmodule Orbital.PropulsionTest do
     tank_key = {"example.tank", "1"}
     record = put_in(c.records[tank_key], ["facts", "volume_m3", "value"], 0.001)
 
-    {bindings, instances} =
-      Enum.map_reduce(d["instances"], c.bindings, fn
-        %{"id" => "tank"} = tank, index ->
-          {pins, index} =
-            Enum.map_reduce(tank["bindings"], index, fn pin, acc ->
-              key = {pin["id"], pin["binding_revision"]}
-
-              binding =
-                put_in(acc[key]["component"]["sha256"], Orbital.Components.Record.digest(record))[
-                  key
-                ]
-
-              {Map.put(pin, "sha256", Binding.digest(binding)), Map.put(acc, key, binding)}
-            end)
-
-          {Map.put(tank, "bindings", pins), index}
-
-        other, index ->
-          {other, index}
-      end)
-
-    snapshot = %{c | records: Map.put(c.records, tank_key, record), bindings: instances}
-    {:ok, compiled} = Propulsion.compile(Map.put(d, "instances", bindings), snapshot)
+    {design, snapshot} = repin(d, c, "tank", tank_key, record)
+    {:ok, compiled} = Propulsion.compile(design, snapshot)
 
     conditions =
       Application.app_dir(
@@ -472,5 +451,72 @@ defmodule Orbital.PropulsionTest do
     after
       for peer <- [a, b], Process.alive?(peer), do: :peer.stop(peer)
     end
+  end
+
+  defp repin(d, c, id, key, record) do
+    {bindings, instances} =
+      Enum.map_reduce(d["instances"], c.bindings, fn
+        %{"id" => ^id} = tank, index ->
+          {pins, index} =
+            Enum.map_reduce(tank["bindings"], index, fn pin, acc ->
+              key = {pin["id"], pin["binding_revision"]}
+
+              binding =
+                put_in(acc[key]["component"]["sha256"], Orbital.Components.Record.digest(record))[
+                  key
+                ]
+
+              {Map.put(pin, "sha256", Binding.digest(binding)), Map.put(acc, key, binding)}
+            end)
+
+          {Map.put(tank, "bindings", pins), index}
+
+        other, index ->
+          {other, index}
+      end)
+
+    snapshot = %{c | records: Map.put(c.records, key, record), bindings: instances}
+    {Map.put(d, "instances", bindings), snapshot}
+  end
+
+  test "range errors identify the offending calculation without charging", %{
+    catalog: cat,
+    design: d,
+    conditions: c
+  } do
+    {:ok, a} = Propulsion.compile(d, cat)
+    huge = Integer.pow(2, 1100)
+    overflow = put_in(a.hardware.tank["volume_m3"], huge)
+
+    assert {:error,
+            [
+              %{
+                "path" => "$.initial_state.loaded_kg.value",
+                "message" => "value outside binary64 range"
+              }
+            ]} = Propulsion.instantiate(overflow, c)
+
+    dry = put_in(a.mass_budget["totals"]["with_system_margin"], huge)
+
+    assert {:error, [%{"path" => "$.mass", "message" => "value outside binary64 range"}]} =
+             Propulsion.instantiate(dry, c)
+
+    fraction = %{kg(1.0e307) | "basis" => "fraction_of_max_load"}
+
+    assert {:error, [%{"message" => "reserves exceed loaded mass"}]} =
+             Propulsion.instantiate(a, reserves(c, [fraction]))
+
+    for thrust <- [1.0e200, huge] do
+      key = {"example.monoprop", "1"}
+      record = put_in(cat.records[key], ["facts", "thrust_n", "max"], thrust)
+      {design, snapshot} = repin(d, cat, "monoprop", key, record)
+
+      assert {:error,
+              [%{"path" => "$.parameters.modes.bol", "message" => "value outside binary64 range"}]} =
+               Propulsion.compile(design, snapshot)
+    end
+
+    unit = %{"axis" => [huge, 0, 0], "thrust_n" => 1, "isp_s" => 220}
+    assert {:error, {0, :invalid}} = Orbital.Propulsion.Native.combine([{"bad", [unit], 1}])
   end
 end

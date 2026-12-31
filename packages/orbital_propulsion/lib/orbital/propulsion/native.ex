@@ -16,10 +16,7 @@ defmodule Orbital.Propulsion.Native do
 
         members =
           for unit <- units, into: <<>> do
-            [x, y, z] = unit["axis"]
-
-            <<word(unit["thrust_n"])::float, word(unit["isp_s"])::float, float(x)::float,
-              float(y)::float, float(z)::float>>
+            pack_unit(unit)
           end
 
         <<length(units)::64, scale::float, members::binary>>
@@ -28,40 +25,49 @@ defmodule Orbital.Propulsion.Native do
     if byte_size(data) <= @normal_bytes, do: points(data), else: points_dirty(data)
   end
 
-  def load_tank(tank, dry, loaded, rows) do
-    geometry =
-      case tank do
-        %{"volume_m3" => v, "density_kg_m3" => d} -> {float(v), float(d)}
-        _ -> nil
-      end
+  defp pack_unit(unit) do
+    [x, y, z] = unit["axis"]
 
-    inputs = {float(tank["max_load_kg"]), float(dry), float(loaded), geometry}
+    <<:erlang.float(unit["thrust_n"])::float, :erlang.float(unit["isp_s"])::float,
+      :erlang.float(x)::float, :erlang.float(y)::float, :erlang.float(z)::float>>
+  rescue
+    # An invalid unit keeps conversion errors in mode order.
+    ArgumentError -> <<0::320>>
+  end
+
+  def load_tank(tank, dry, loaded, rows) do
+    max_load = convert(tank["max_load_kg"], :arithmetic)
+    dry = convert(dry, :dry_overflow)
+    loaded = convert(loaded, :arithmetic)
 
     data =
       for row <- rows, into: <<>> do
         basis = if row["basis"] == "kg", do: 0, else: 1
-        <<basis, float(row["value"])::float>>
+        <<basis, convert(row["value"], :insufficient)::float>>
       end
+
+    geometry =
+      case tank do
+        %{"volume_m3" => v, "density_kg_m3" => d} ->
+          {convert(v, :arithmetic), convert(d, :arithmetic)}
+
+        _ ->
+          nil
+      end
+
+    inputs = {max_load, dry, loaded, geometry}
 
     if byte_size(data) <= @normal_bytes,
       do: allocate(inputs, data),
       else: allocate_dirty(inputs, data)
   catch
-    :overflow -> {:error, :insufficient}
+    {:overflow, reason} -> {:error, reason}
   end
 
-  # Zero fails Unit::checked in batch order, even if a later rating
-  # cannot be represented in binary64.
-  defp word(value) do
-    float(value)
-  catch
-    :overflow -> 0.0
-  end
-
-  defp float(value) do
+  defp convert(value, reason) do
     :erlang.float(value)
   rescue
-    ArgumentError -> throw(:overflow)
+    ArgumentError -> throw({:overflow, reason})
   end
 
   def gravity, do: :erlang.nif_error(:not_loaded)

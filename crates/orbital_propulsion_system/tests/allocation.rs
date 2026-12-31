@@ -25,12 +25,18 @@ fn main() {
     let mut masses = [0.; 256];
     let before = ALLOCATIONS.load(Relaxed);
     let point = combine(&units, 1., f64::sqrt).unwrap();
-    let mut pool = Tank {
+    let pool = Tank {
         max_load_kg: 20.,
         volume: None,
     }
     .load(45., 10., &rows, &mut masses)
     .unwrap();
-    assert!(!pool.balance.charge(point.mass_flow_kg_s).unwrap().exhausted);
+    assert!(
+        !pool
+            .balance()
+            .charge(point.mass_flow_kg_s())
+            .unwrap()
+            .exhausted
+    );
     assert_eq!(ALLOCATIONS.load(Relaxed), before);
 }

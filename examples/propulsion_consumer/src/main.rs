@@ -9,15 +9,15 @@ fn main() {
     let bol = combine(&units, 1., f64::sqrt).unwrap();
     // Independent closed forms for four equal jets canted by ten degrees.
     let cosine = 10_f64.to_radians().cos();
-    assert!((bol.thrust_n - 4. * cosine).abs() < 1e-14);
-    assert!((bol.isp_s - 220. * cosine).abs() < 1e-12);
-    assert_eq!(bol.mass_flow_kg_s, 4. / (220. * 9.80665));
-    assert_eq!(bol.axis_body, Vector3([1., 0., 0.]));
+    assert!((bol.thrust_n() - 4. * cosine).abs() < 1e-14);
+    assert!((bol.isp_s() - 220. * cosine).abs() < 1e-12);
+    assert_eq!(bol.mass_flow_kg_s(), 4. / (220. * 9.80665));
+    assert_eq!(bol.axis_body(), Vector3([1., 0., 0.]));
     let subset = combine(&[units[0], units[2]], 0.5, f64::sqrt).unwrap();
-    assert!((subset.thrust_n - 0.5 * (2. + 2. * cosine * cosine).sqrt()).abs() < 1e-14);
-    assert_eq!(subset.mass_flow_kg_s, bol.mass_flow_kg_s / 2.);
+    assert!((subset.thrust_n() - 0.5 * (2. + 2. * cosine * cosine).sqrt()).abs() < 1e-14);
+    assert_eq!(subset.mass_flow_kg_s(), bol.mass_flow_kg_s() / 2.);
     let electric = Unit::checked(0.02, 1200., Vector3([1., 0., 0.]), f64::sqrt).unwrap();
-    assert_eq!(combine(&[electric], 1., f64::sqrt).unwrap().isp_s, 1200.);
+    assert_eq!(combine(&[electric], 1., f64::sqrt).unwrap().isp_s(), 1200.);
     let opposite = Unit::checked(0.02, 1200., Vector3([-1., 0., 0.]), f64::sqrt).unwrap();
     assert_eq!(
         combine(&[electric, opposite], 1., f64::sqrt),
@@ -35,8 +35,8 @@ fn main() {
         .load(45., 5., &[Reserve::FractionOfMaxLoad(0.001)], &mut masses)
         .unwrap();
     assert_eq!(masses, [0.2]);
-    assert_eq!(pool.ullage_m3, Some(0.245));
-    let mut balance = pool.balance;
+    assert_eq!(pool.ullage_m3(), Some(0.245));
+    let mut balance = pool.balance();
     assert_eq!((balance.floor_kg(), balance.usable_kg()), (45.2, 4.8));
     let mut refused = None;
     for (i, required) in [1., 2., 3., 0.1].into_iter().enumerate() {

@@ -65,8 +65,8 @@ fn combine_rows(input: &[u8]) -> Points {
                 },
             )
         })?;
-        let [x, y, z] = p.axis_body.0;
-        points.push((p.thrust_n, p.isp_s, p.mass_flow_kg_s, (x, y, z)));
+        let [x, y, z] = p.axis_body().0;
+        points.push((p.thrust_n(), p.isp_s(), p.mass_flow_kg_s(), (x, y, z)));
     }
     Ok(points)
 }
@@ -122,8 +122,8 @@ fn load((max_load_kg, dry, loaded, geometry): Inputs, input: &[u8]) -> Allocatio
         })?;
     Ok((
         masses,
-        pool.balance.floor_kg(),
-        pool.balance.usable_kg(),
-        pool.ullage_m3,
+        pool.balance().floor_kg(),
+        pool.balance().usable_kg(),
+        pool.ullage_m3(),
     ))
 }

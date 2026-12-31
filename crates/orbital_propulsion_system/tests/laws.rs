@@ -56,10 +56,10 @@ fn strict_cancellation_precedes_efficiency() {
 fn cant_and_efficiency_reduce_thrust_at_unchanged_flow() {
     let pair = [unit([0.6, 0.8, 0.]), unit([0.6, -0.8, 0.])];
     let p = combine(&pair, 0.5, f64::sqrt).unwrap();
-    assert_eq!(p.thrust_n, 0.6);
-    assert!((p.isp_s - 66.).abs() < 1e-13);
-    assert_eq!(p.mass_flow_kg_s, 2. / (220. * 9.80665));
-    assert_eq!(p.axis_body, Vector3([1., 0., 0.]));
+    assert_eq!(p.thrust_n(), 0.6);
+    assert!((p.isp_s() - 66.).abs() < 1e-13);
+    assert_eq!(p.mass_flow_kg_s(), 2. / (220. * 9.80665));
+    assert_eq!(p.axis_body(), Vector3([1., 0., 0.]));
 }
 
 #[test]
@@ -103,9 +103,9 @@ fn tank_boundaries() {
     let mut out = [0.; 2];
     let p = tank.load(45., 5., &rows, &mut out).unwrap();
     assert_eq!(out, [1., 4.]);
-    assert_eq!(p.ullage_m3, Some(0.));
-    assert_eq!(p.balance.usable_kg(), 0.);
-    assert_eq!(p.balance.floor_kg(), 50.);
+    assert_eq!(p.ullage_m3(), Some(0.));
+    assert_eq!(p.balance().usable_kg(), 0.);
+    assert_eq!(p.balance().floor_kg(), 50.);
     assert_eq!(
         tank.load(1., 4., &rows, &mut out),
         Err(LoadError::InsufficientLoad)
@@ -145,4 +145,22 @@ fn charge_at_the_relative_boundary_and_refuse_without_debit() {
     assert_eq!(b.consumed_kg(), 1.);
     assert!(b.charge(0.01).unwrap().exhausted);
     assert_eq!(b.mass_kg(), 45.);
+}
+
+#[test]
+fn reject_unrepresentable_results() {
+    let jet = Unit::checked(1e200, 220., Vector3([1., 0., 0.]), f64::sqrt).unwrap();
+    assert_eq!(
+        combine(&[jet; 4], 1., f64::sqrt),
+        Err(PointError::Arithmetic)
+    );
+    assert!(Balance::checked(f64::MAX, f64::MAX).is_none());
+    let tank = Tank {
+        max_load_kg: 200.,
+        volume: None,
+    };
+    assert_eq!(
+        tank.load(45., 5., &[Reserve::FractionOfMaxLoad(1e307)], &mut [0.]),
+        Err(LoadError::InsufficientLoad)
+    );
 }
