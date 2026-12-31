@@ -1,8 +1,6 @@
 defmodule Orbital.Replanning.RepairReplacementSelection do
   @moduledoc false
 
-  alias Orbital.Artifact.Encoding
-
   alias Orbital.ReplanningEvidence.Families.LinkCapacity.Branches, as: LinkCapacityBranches
 
   alias Orbital.Contacts.ContactPlanning.LinkCapacity
@@ -27,17 +25,8 @@ defmodule Orbital.Replanning.RepairReplacementSelection do
     select(activity, "downlink", acc, context)
   end
 
-  def candidate_diff(source, candidate, context) do
-    context
-    |> Map.get(:candidate_diff_replacements, %{})
-    |> RepairCandidateDiff.replacement_map_rows()
-    |> Enum.filter(&candidate_diff_row_matches?(&1, source, candidate))
-    |> RepairCandidateDiff.match("source")
-  end
-
   defp select(activity, intent_type, acc, context) do
     context.candidates
-    |> Enum.map(&Encoding.stringify_keys/1)
     |> Enum.reject(&(ActivityIdentity.activity_id(&1) == ActivityIdentity.activity_id(activity)))
     |> Enum.reject(
       &MapSet.member?(context.selected_activity_ids, ActivityIdentity.activity_id(&1))
@@ -64,117 +53,150 @@ defmodule Orbital.Replanning.RepairReplacementSelection do
     end)
     |> Enum.filter(&RepairReplacementIntent.matches?(activity, &1, intent_type))
     |> reject_duplicate_candidate_ids()
-    |> Enum.map(&ranked_candidate(activity, &1, acc, context))
-    |> Enum.sort_by(& &1.sort_key)
+    |> rank(activity, acc, context)
+  end
+
+  defp rank([], _, _, _), do: nil
+
+  defp rank(candidates, source, acc, context) do
+    diffs =
+      context
+      |> Map.get(:candidate_diff_replacements, %{})
+      |> RepairCandidateDiff.replacement_map_rows()
+
+    weights = weights(context.scoring_policy)
+
+    candidates
+    |> Enum.map(fn candidate ->
+      diff = candidate_diff(diffs, source, candidate)
+
+      churn =
+        abs(ActivityTiming.activity_start(candidate) - ActivityTiming.activity_start(source))
+
+      evidence = prepare(candidate, diff, source, acc, context)
+      {evidence, evaluate(evidence, churn, weights)}
+    end)
+    |> sort_rows()
     |> selected_candidate()
   end
 
-  defp ranked_candidate(source, candidate, acc, context) do
-    semantic_candidate_diff_match = not is_nil(candidate_diff(source, candidate, context))
-    diff_priority = if semantic_candidate_diff_match, do: 0, else: 1
+  defp weights(policy) do
+    {numeric_policy_value(policy, "schedule_churn_cost_weight", 100.0),
+     numeric_policy_value(policy, "schedule_move_cost_weight", 0.01),
+     numeric_policy_value(policy, "risk_weight", 1.0)}
+  end
 
-    churn_s =
-      abs(ActivityTiming.activity_start(candidate) - ActivityTiming.activity_start(source))
+  defp candidate_diff(diffs, source, candidate) do
+    diffs
+    |> Enum.filter(&candidate_diff_row_matches?(&1, source, candidate))
+    |> RepairCandidateDiff.match("source")
+  end
 
-    churn_cost =
-      numeric_policy_value(context.scoring_policy, "schedule_churn_cost_weight", 100.0)
+  defp prepare(candidate, diff, source, acc, context) do
+    id = ActivityIdentity.activity_id(candidate)
+    station = pressure(context, :station_pressure_sources_by_candidate_id, id)
+    intent = pressure(context, :contact_intent_pressure_by_candidate_id, id)
+    contention = pressure(context, :contact_contention_resolution_group_ids_by_candidate_id, id)
+    projected = projected_activities(source, candidate, acc, context)
 
-    move_cost = numeric_policy_value(context.scoring_policy, "schedule_move_cost_weight", 0.01)
-    station_pressure_sources = station_calendar_pressure_sources(candidate, context)
-    station_pressure = station_calendar_pressure_penalty(station_pressure_sources, context)
-    contact_intent_pressure_statuses = contact_intent_pressure_statuses(candidate, context)
-
-    contact_intent_pressure =
-      contact_intent_pressure_penalty(contact_intent_pressure_statuses, context)
-
-    contact_contention_resolution_group_ids =
-      contact_contention_resolution_group_ids(candidate, context)
-
-    contact_contention_resolution_pressure =
-      contact_contention_resolution_pressure_penalty(
-        contact_contention_resolution_group_ids,
-        context
+    link =
+      LinkCapacity.report(projected, projected,
+        policy: context.link_capacity_policy,
+        source: "campaign_repair.replacement_projection"
       )
 
-    link_pressure = link_capacity_pressure(source, candidate, acc, context)
-    resource_pressure = resource_projection_pressure(source, candidate, acc, context)
-
-    ranking_score =
-      candidate_score(candidate) - churn_cost - churn_s * move_cost - station_pressure -
-        contact_intent_pressure - contact_contention_resolution_pressure -
-        link_pressure.penalty - resource_pressure.penalty
-
-    row =
-      %{
-        "candidate_id" => ActivityIdentity.activity_id(candidate),
-        "semantic_candidate_diff_match" => semantic_candidate_diff_match,
-        "candidate_diff_priority" => diff_priority,
-        "candidate_score" => candidate_score(candidate),
-        "schedule_churn_s" => churn_s,
-        "schedule_churn_penalty" => -churn_cost,
-        "schedule_move_penalty" => -(churn_s * move_cost),
-        "station_calendar_pressure_penalty" => negative_penalty(station_pressure),
-        "contact_intent_pressure_penalty" => negative_penalty(contact_intent_pressure),
-        "contact_contention_resolution_pressure_penalty" =>
-          negative_penalty(contact_contention_resolution_pressure),
-        "link_capacity_pressure_penalty" => negative_penalty(link_pressure.penalty),
-        "resource_projection_pressure_penalty" => negative_penalty(resource_pressure.penalty),
-        "ranking_score" => ranking_score
-      }
-      |> maybe_put_nonempty(
-        "station_calendar_pressure_sources",
-        station_pressure_sources
-      )
-      |> maybe_put_nonempty(
-        "contact_intent_pressure_statuses",
-        contact_intent_pressure_statuses
-      )
-      |> maybe_put_nonempty(
-        "contact_contention_resolution_group_ids",
-        contact_contention_resolution_group_ids
-      )
-      |> maybe_put_non_nil(
-        "link_capacity_pressure_required_downlink_mb",
-        link_pressure.required_downlink_mb
-      )
-      |> maybe_put_non_nil(
-        "link_capacity_pressure_selected_capacity_adjusted_throughput_mb",
-        link_pressure.selected_capacity_adjusted_throughput_mb
-      )
-      |> maybe_put_non_nil(
-        "link_capacity_pressure_shortfall_mb",
-        link_pressure.shortfall_mb
-      )
-      |> maybe_put_nonempty(
-        "resource_projection_pressure_risk_indicators",
-        resource_pressure.risk_indicators
-      )
+    risks = resource_risks(projected, context.source_resource_summaries, id)
 
     %{
       candidate: candidate,
-      sort_key:
-        {diff_priority, -ranking_score, churn_s, ActivityTiming.activity_start(candidate),
-         ActivityIdentity.activity_id(candidate)},
-      row: row
+      id: id,
+      diff: diff,
+      score: candidate_score(candidate),
+      start: ActivityTiming.activity_start(candidate),
+      station: station,
+      intent: intent,
+      contention: contention,
+      risks: risks,
+      risk_count: if(context.source_resource_summaries != [], do: length(risks)),
+      link:
+        if(LinkCapacityBranches.selected_shortfall_pressure?(link),
+          do:
+            {link["required_downlink_mb"], link["selected_capacity_adjusted_throughput_mb"],
+             link["selected_downlink_shortfall_mb"]}
+        )
     }
   end
 
-  defp selected_candidate([]), do: nil
+  defp pressure(context, key, id), do: context |> Map.get(key, %{}) |> Map.get(id, [])
 
-  defp selected_candidate([selected | _rest] = ranked_candidates) do
-    selected_candidate_id = ActivityIdentity.activity_id(selected.candidate)
+  defp evaluate(e, churn, {cost, move, risk}) do
+    station = if e.station == [], do: 0.0, else: risk
+    intent = if e.intent == [], do: 0.0, else: risk
+    contention = if e.contention == [], do: 0.0, else: risk
+    link = if e.link, do: risk, else: 0.0
+    resource = if e.risk_count, do: e.risk_count * risk, else: 0.0
+    score = e.score - cost - churn * move - station - intent - contention - link - resource
+
+    {churn, -cost, -(churn * move), negative_penalty(station), negative_penalty(intent),
+     negative_penalty(contention), negative_penalty(link), negative_penalty(resource), score}
+  end
+
+  defp sort_rows(rows) do
+    Enum.sort_by(rows, fn {e, terms} ->
+      {is_nil(e.diff), -elem(terms, 8), elem(terms, 0), e.start, e.id}
+    end)
+  end
+
+  defp row(e, {churn, cost, move, station, intent, contention, link, resource, score}) do
+    %{
+      "candidate_id" => e.id,
+      "semantic_candidate_diff_match" => not is_nil(e.diff),
+      "candidate_diff_priority" => if(e.diff, do: 0, else: 1),
+      "candidate_score" => e.score,
+      "schedule_churn_s" => churn,
+      "schedule_churn_penalty" => cost,
+      "schedule_move_penalty" => move,
+      "station_calendar_pressure_penalty" => station,
+      "contact_intent_pressure_penalty" => intent,
+      "contact_contention_resolution_pressure_penalty" => contention,
+      "link_capacity_pressure_penalty" => link,
+      "resource_projection_pressure_penalty" => resource,
+      "ranking_score" => score
+    }
+    |> maybe_put_nonempty("station_calendar_pressure_sources", e.station)
+    |> maybe_put_nonempty("contact_intent_pressure_statuses", e.intent)
+    |> maybe_put_nonempty("contact_contention_resolution_group_ids", e.contention)
+    |> maybe_put_nonempty("resource_projection_pressure_risk_indicators", e.risks)
+    |> put_link(e.link)
+  end
+
+  defp put_link(row, nil), do: row
+
+  defp put_link(row, {required, selected, shortfall}) do
+    row
+    |> maybe_put_non_nil("link_capacity_pressure_required_downlink_mb", required)
+    |> maybe_put_non_nil(
+      "link_capacity_pressure_selected_capacity_adjusted_throughput_mb",
+      selected
+    )
+    |> Map.put("link_capacity_pressure_shortfall_mb", shortfall)
+  end
+
+  defp selected_candidate([{selected, terms} | _] = ranked_candidates) do
+    selected_candidate_id = selected.id
 
     rows =
-      ranked_candidates
-      |> Enum.with_index(1)
-      |> Enum.map(fn {ranked, rank} ->
-        ranked.row
+      Enum.with_index(ranked_candidates, 1)
+      |> Enum.map(fn {{e, values}, rank} ->
+        row(e, values)
         |> Map.put("rank", rank)
-        |> Map.put("selected", ranked.row["candidate_id"] == selected_candidate_id)
+        |> Map.put("selected", e.id == selected_candidate_id)
       end)
 
     %{
       candidate: selected.candidate,
+      candidate_diff: selected.diff,
+      churn_s: elem(terms, 0),
       ranking: %{
         "model" => "greedy_repair_replacement_ranking",
         "selection_scope" => "viable_unique_candidates_within_repair_intent",
@@ -206,66 +228,6 @@ defmodule Orbital.Replanning.RepairReplacementSelection do
   defp candidate_score(candidate),
     do: ScalarValues.numeric_or_nil(Map.get(candidate, "score")) || 0.0
 
-  defp station_calendar_pressure_sources(candidate, context) do
-    context
-    |> Map.get(:station_pressure_sources_by_candidate_id, %{})
-    |> Map.get(ActivityIdentity.activity_id(candidate), [])
-  end
-
-  defp station_calendar_pressure_penalty([], _context), do: 0.0
-
-  defp station_calendar_pressure_penalty(_sources, context),
-    do: numeric_policy_value(context.scoring_policy, "risk_weight", 1.0)
-
-  defp contact_intent_pressure_statuses(candidate, context) do
-    context
-    |> Map.get(:contact_intent_pressure_by_candidate_id, %{})
-    |> Map.get(ActivityIdentity.activity_id(candidate), [])
-  end
-
-  defp contact_intent_pressure_penalty([], _context), do: 0.0
-
-  defp contact_intent_pressure_penalty(_statuses, context),
-    do: numeric_policy_value(context.scoring_policy, "risk_weight", 1.0)
-
-  defp contact_contention_resolution_group_ids(candidate, context) do
-    context
-    |> Map.get(:contact_contention_resolution_group_ids_by_candidate_id, %{})
-    |> Map.get(ActivityIdentity.activity_id(candidate), [])
-  end
-
-  defp contact_contention_resolution_pressure_penalty([], _context), do: 0.0
-
-  defp contact_contention_resolution_pressure_penalty(_group_ids, context),
-    do: numeric_policy_value(context.scoring_policy, "risk_weight", 1.0)
-
-  defp link_capacity_pressure(source, candidate, acc, context) do
-    projected_activities = projected_activities(source, candidate, acc, context)
-
-    report =
-      LinkCapacity.report(projected_activities, projected_activities,
-        policy: context.link_capacity_policy,
-        source: "campaign_repair.replacement_projection"
-      )
-
-    if LinkCapacityBranches.selected_shortfall_pressure?(report) do
-      %{
-        penalty: numeric_policy_value(context.scoring_policy, "risk_weight", 1.0),
-        required_downlink_mb: report["required_downlink_mb"],
-        selected_capacity_adjusted_throughput_mb:
-          report["selected_capacity_adjusted_throughput_mb"],
-        shortfall_mb: report["selected_downlink_shortfall_mb"]
-      }
-    else
-      %{
-        penalty: 0.0,
-        required_downlink_mb: nil,
-        selected_capacity_adjusted_throughput_mb: nil,
-        shortfall_mb: nil
-      }
-    end
-  end
-
   defp projected_activities(source, candidate, acc, context) do
     future_planned_activities =
       Enum.filter(
@@ -276,31 +238,16 @@ defmodule Orbital.Replanning.RepairReplacementSelection do
     acc.activities ++ [candidate | future_planned_activities]
   end
 
-  defp resource_projection_pressure(
-         _source,
-         _candidate,
-         _acc,
-         %{source_resource_summaries: []}
-       ),
-       do: %{penalty: 0.0, risk_indicators: []}
+  defp resource_risks(_, [], _), do: []
 
-  defp resource_projection_pressure(source, candidate, acc, context) do
-    risk_indicators =
-      source
-      |> projected_activities(candidate, acc, context)
-      |> ResourceProjection.report(context.source_resource_summaries,
-        model: "thin_repair_replacement_resource_projection",
-        source: "source_resource_summaries"
-      )
-      |> ResourceProjectionRisk.risk_indicators()
-      |> Enum.map(&Map.put(&1, "candidate_id", ActivityIdentity.activity_id(candidate)))
-
-    %{
-      penalty:
-        length(risk_indicators) *
-          numeric_policy_value(context.scoring_policy, "risk_weight", 1.0),
-      risk_indicators: risk_indicators
-    }
+  defp resource_risks(projected, summaries, id) do
+    projected
+    |> ResourceProjection.report(summaries,
+      model: "thin_repair_replacement_resource_projection",
+      source: "source_resource_summaries"
+    )
+    |> ResourceProjectionRisk.risk_indicators()
+    |> Enum.map(&Map.put(&1, "candidate_id", id))
   end
 
   defp activity_sort_key(activity) do

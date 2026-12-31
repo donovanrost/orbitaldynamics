@@ -3,7 +3,6 @@ defmodule Orbital.Replanning.RepairReplacementTransitions do
 
   alias Orbital.{
     CampaignEvidence.ActivityIdentity,
-    CampaignEvidence.ActivityTiming,
     CampaignEvidence.CandidateDiffMetadata,
     Campaign.Planner.RepairAccumulator,
     CampaignEvidence.RepairActivityIdentity,
@@ -30,9 +29,8 @@ defmodule Orbital.Replanning.RepairReplacementTransitions do
           "missed downlink #{ActivityIdentity.activity_id(activity)} could not be repaired"
         )
 
-      %{candidate: replacement, ranking: ranking} ->
+      %{candidate: replacement, ranking: ranking, candidate_diff: candidate_diff, churn_s: churn} ->
         reason = "missed_contact_rescheduled_to_next_viable_access_window"
-        candidate_diff = RepairReplacementSelection.candidate_diff(activity, replacement, context)
 
         replacement =
           put_repair_metadata(
@@ -47,11 +45,7 @@ defmodule Orbital.Replanning.RepairReplacementTransitions do
               "reason" => reason,
               "requires_approval" => true,
               "replacement_ranking" => ranking,
-              "schedule_churn_s" =>
-                abs(
-                  ActivityTiming.activity_start(replacement) -
-                    ActivityTiming.activity_start(activity)
-                )
+              "schedule_churn_s" => churn
             }
             |> maybe_put_candidate_diff(candidate_diff)
           )
@@ -97,9 +91,8 @@ defmodule Orbital.Replanning.RepairReplacementTransitions do
           "failed observation #{ActivityIdentity.activity_id(activity)} could not be reassigned"
         )
 
-      %{candidate: replacement, ranking: ranking} ->
+      %{candidate: replacement, ranking: ranking, candidate_diff: candidate_diff, churn_s: churn} ->
         reason = "failed_observation_reassigned_to_viable_spacecraft_or_later_window"
-        candidate_diff = RepairReplacementSelection.candidate_diff(activity, replacement, context)
 
         replacement =
           put_repair_metadata(
@@ -114,11 +107,7 @@ defmodule Orbital.Replanning.RepairReplacementTransitions do
               "reason" => reason,
               "requires_approval" => true,
               "replacement_ranking" => ranking,
-              "schedule_churn_s" =>
-                abs(
-                  ActivityTiming.activity_start(replacement) -
-                    ActivityTiming.activity_start(activity)
-                )
+              "schedule_churn_s" => churn
             }
             |> maybe_put_candidate_diff(candidate_diff)
           )
