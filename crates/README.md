@@ -22,7 +22,7 @@ The [thermal example](../examples/thermal_network_consumer/README.md)
 samples heater power, accounts for joules and resumes a host thermal network.
 
 The [access example](../examples/access_windows_consumer/README.md)
-uses a J2 coast to find station and target windows and evaluate sightlines.
+queries both a J2 coast and a dated SGP4 orbit to find fixed-site windows.
 
 The [contention example](../examples/contact_contention_consumer/src/main.rs)
 groups overlapping windows, ranks candidates and packs the station recommendation.

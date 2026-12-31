@@ -21,6 +21,11 @@ converts TLE units and checks two published states. See [build and verification
 instructions](../../docs/rust.md#host-sgp4). Elixir retains UTC handling,
 frame preparation and mixed catalog scheduling.
 
+For standalone Rust 1.91, the [dated ephemeris](../../crates/orbital_sgp4_ephemeris/src/lib.rs)
+takes epoch-free mean elements, a split UTC epoch and explicit validity bounds.
+The [station example](../../examples/access_windows_consumer/README.md)
+shares one Earth publication between the GCRF view and station rotation.
+
 Raw output is in TEME of date. Supply Earth-orientation parameters or an IERS
 timeline for transformations to GCRF or ITRF. The batch prepares one transform
 per absolute UTC epoch and applies it to every object, including the velocity

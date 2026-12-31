@@ -16,7 +16,9 @@ Event search and detection over trajectories: the event-detector contract, bound
 [The host library](../../crates/orbital_events_access/src/lib.rs) evaluates
 continuous cubic-Hermite trajectories in coarse dirty CPU calls. Mix builds
 the adapter with Rust 1.91 or later. The [standalone example](../../examples/access_windows_consumer/README.md)
-starts with a J2 state and returns inertial and fixed sightlines.
+uses a J2 coast and direct SGP4 queries. Rust `Access::grid` scans a closed
+interval of a compatible position ephemeris. `ground_grid` and `sample_windows`
+retain the anchor-specific ground and detector policies.
 
 For direct Rust queries, [Anchors](../../crates/orbital_events_access/src/anchors.rs)
 borrows EME2000 or GCRF rows and supplies positions and velocities.

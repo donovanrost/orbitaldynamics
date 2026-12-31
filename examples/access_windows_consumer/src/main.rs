@@ -1,3 +1,4 @@
+mod station;
 use orbital_events_access::{
     Access, Anchor, Anchors, Clock, Controls, Frame, Instant, Limits, Orientation, Site,
 };
@@ -74,4 +75,5 @@ fn main() {
             );
         }
     }
+    station::run();
 }

@@ -103,7 +103,7 @@ and keep the packed reader until existing histories expire.
 
 - [Fixed-site searches](../../crates/orbital_events_access/src/lib.rs) share
   inertial Hermite geometry, elevation and boundary searches between Cargo
-  and the ground products and detectors. OTP owns source and orientation
+  and the ground products and detectors. Standalone scans also accept any compatible position ephemeris. OTP owns source and orientation
   selection, optional diagnostics, catalog order, retries and evidence.
   See the [search limits](../../packages/orbital_events/README.md#fixed-site-searches).
 - [Contact contention](../../crates/orbital_contacts_contention/src/lib.rs)
@@ -129,6 +129,9 @@ and keep the packed reader until existing histories expire.
 
 - The [SGP4 host model](../../crates/orbital_sgp4_model/src/lib.rs) shares
   immutable near-Earth and deep-space coefficients across independent calls.
+  The [dated wrapper](../../crates/orbital_sgp4_ephemeris/src/lib.rs) binds split UTC
+  and borrows Earth orientation for TEME to GCRF. Station searches use the
+  GCRF view. The two host libraries meet in the application.
   Ground code retains TLE and OMM decoding, split UTC, frame conversion,
   mixed OEM catalog handling and scheduling. See the [verification and
   rollback](../rust.md#host-sgp4). This change adds no target capability.

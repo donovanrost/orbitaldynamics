@@ -511,7 +511,11 @@ defmodule Orbital.Workspace.CargoTest do
       assert direct.("packages/orbital_sgp4/native/sgp4/#{notice}") == [:cargo, :orbital_sgp4]
     end
 
-    assert direct.("crates/orbital_sgp4_ephemeris/src/lib.rs") == [:cargo, :orbital_sgp4]
+    # The dated wrapper has no Mix adapter. Its model still feeds the catalog.
+    assert direct.("crates/orbital_sgp4_ephemeris/src/lib.rs") ==
+             [:cargo, :orbital_workspace_tools]
+
+    assert direct.("crates/orbital_sgp4_ephemeris/tests/contracts.rs") == [:cargo]
     assert direct.("crates/orbital_sgp4_model/src/vallado.rs") == [:cargo, :orbital_sgp4]
 
     assert direct.("crates/orbital_astro_surface_forces/tests/stages.csv") == [

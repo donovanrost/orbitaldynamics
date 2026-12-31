@@ -60,7 +60,7 @@ also covers test harnesses, shared decoders and optional builds.
 | [Ephemerides and shadow](../../packages/orbital_astro/lib/orbital/astro/environment/) | [trajectory](../../crates/orbital_trajectory/src/lib.rs) | Shared disk geometry | Elixir unprepared sources and multiple occultors |
 | [Frames](../../packages/orbital_astro/lib/orbital/astro/frame_transform/) and [station motion](../../packages/orbital_astro/lib/orbital/astro/station_motion/) | [orientation](../../crates/orbital_orientation/src/lib.rs) | [Split study bounds and terrestrial state preparation](../../examples/earth_frame_consumer/README.md) | Elixir publication, exact CIP, TEME and station motion |
 | [Trajectory](../../packages/orbital_astro/lib/orbital/astro/trajectory/) and [constellation design](../../packages/orbital_astro/lib/orbital/astro/constellation/) | [trajectory](../../crates/orbital_trajectory/src/lib.rs) | Typed sample access and phased arcs | Elixir interpolation variants and constellation design |
-| [Orbit data](../../packages/orbital_orbit_data/lib/orbital/orbit_data/) and [SGP4 batches](../../packages/orbital_sgp4/lib/orbital/sgp4/batch.ex) | [sgp4_model](../../crates/orbital_sgp4_model/src/lib.rs) | Catalog propagation | Elixir OEM and covariance evaluation, mixed catalog binding |
+| [Orbit data](../../packages/orbital_orbit_data/lib/orbital/orbit_data/) and [SGP4 batches](../../packages/orbital_sgp4/lib/orbital/sgp4/batch.ex) | [sgp4_model](../../crates/orbital_sgp4_model/src/lib.rs) | Catalog propagation and [direct station searches](../../examples/access_windows_consumer/README.md) | Elixir OEM and covariance evaluation, mixed catalog binding |
 | [Nx propagators](../../packages/orbital_propagators_nx/lib/orbital/propagators_nx/) | [j2](../../crates/orbital_j2/src/lib.rs) | Separate reference | Retain optional Nx backends and compare batch semantics |
 | [Lifetime](../../packages/orbital_lifetime/lib/orbital/lifetime/) | — | — | Elixir lifetime quadrature and ensembles |
 
@@ -82,7 +82,7 @@ also covers test harnesses, shared decoders and optional builds.
 
 | Component | Cargo library | Ground reuse | Remaining calculation or retained responsibility |
 | --- | --- | --- | --- |
-| [Event search](../../packages/orbital_events/lib/orbital/events/event_search.ex) and [detectors](../../packages/orbital_events/lib/orbital/events/event_detectors/) | [events_access](../../crates/orbital_events_access/src/lib.rs) | Sampled fixed sites | Elixir dense sources and other detectors, embedded crosslink |
+| [Event search](../../packages/orbital_events/lib/orbital/events/event_search.ex) and [detectors](../../packages/orbital_events/lib/orbital/events/event_detectors/) | [events_access](../../crates/orbital_events_access/src/lib.rs) | Sampled and ephemeris fixed-site searches | Elixir dense sources and other detectors, embedded crosslink |
 | [Site index](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/discovery/site_index.ex), [screens](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/pair_screen.ex) and [window refinement](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/window_refinement.ex) | — | — | Elixir screens and refinement |
 | [Coverage grid](../../packages/orbital_coverage/lib/orbital/coverage/grid.ex) and [source](../../packages/orbital_coverage/lib/orbital/coverage/source.ex) | — | — | Elixir grid assembly and embedded coverage scans |
 | [Imager](../../packages/orbital_imager/lib/orbital/imager/) | — | — | Elixir discovery and footprint geometry |

@@ -38,8 +38,7 @@ are implemented for Source, ReferenceArc and Events Anchors. The table
 below records the design baseline. The host APIs now accept typed samples,
 leaps, arc members, disk radii, orientation modes and integration controls.
 Host queries distinguish coverage, range and budget failures. Adapters
-own the wire layouts. SGP4 and transformed
-views remain planned.
+own the wire layouts. The [SGP4 wrapper and GCRF view](../crates/orbital_sgp4_ephemeris/src/lib.rs) implement both capabilities.
 
 **Design baseline**
 The callers in the [orbit map](rust_interface_callers.md#orbit-and-access)
@@ -113,8 +112,12 @@ not form a UTC label. Convert both endpoints to TAI for SI duration.
 
 ## Generic station search
 
-**Today**
-`orbital_events_access/src/lib.rs` couples anchors and orientation in Arc.
+**Implementation status** [Access](../crates/orbital_events_access/src/lib.rs)
+borrows the ephemeris. The anchor-only `ground_grid` preserves the small-time
+round trip. The [example](../examples/access_windows_consumer/README.md) shares
+one Earth publication between `Sgp4::gcrf` and site rotation. Daily rates are
+available through the terrestrial state implementation. The design below
+records the original sequencing.
 Neither [search](../packages/orbital_events/README.md) finds every pass.
 
 **Proposed**

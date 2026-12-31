@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains eleven portable libraries, twenty-eight host libraries and a bench
+contains eleven portable libraries, twenty-nine host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -135,7 +135,7 @@ order-two terms against derivatives of a Cartesian potential.
   ensure the words represent the intended field.
 
 The [fixed-site access example](../examples/access_windows_consumer/README.md)
-uses `orbital_events_access` with `orbital_j2` and resolves `orbital_trajectory` and `orbital_orientation`.
+uses `orbital_events_access` with a J2 coast and a dated SGP4 ephemeris.
 It supplies all state, time, rotation and site inputs directly.
 
 For [host attitude simulation](../examples/attitude_simulation_consumer/src/main.rs),
@@ -295,6 +295,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | link | [orbital_link_pass](../crates/orbital_link_pass/src/lib.rs) | Host | 1.91 | default | foundation/rotation |
 | contacts | [orbital_contacts_contention](../crates/orbital_contacts_contention/src/lib.rs) | Host | 1.91 | default | — |
 | contacts | [orbital_contacts_capacity](../crates/orbital_contacts_capacity/src/lib.rs) | Host | 1.91 | default | — |
+| sgp4 | [orbital_sgp4_ephemeris](../crates/orbital_sgp4_ephemeris/src/lib.rs) | Host | 1.91 | default | sgp4_model, astro/trajectory, astro/orientation |
 | sgp4 | [orbital_sgp4_model](../crates/orbital_sgp4_model/src/lib.rs) | Host | 1.86 | default | — |
 | mission_analysis | [orbital_mission_analysis_solar](../crates/orbital_mission_analysis_solar/src/lib.rs) | Host | 1.91 | default | astro/trajectory |
 | optimization | [orbital_optimization_ranking](../crates/orbital_optimization_ranking/src/lib.rs) | Host | 1.91 | default | — |
@@ -664,6 +665,7 @@ leap publication and scale conversion.
 | --- | --- |
 | `Source` | Closed EME2000 calendar UTC anchors. Check the outgoing gap even on a knot, except at the last knot. Differentiate the cubic analytically or take one full J2 RK4 step above 10⁻¹² s. Position skips the final acceleration. |
 | `ReferenceArc` | Local or dated relative seconds. The exact test is 0 ≤ (t + delay)/spacing_s < n−1, including when the rounded stop disagrees. Rotate both cubic position and derivative about Z. |
+| SGP4 `Sgp4` and `Gcrf` | Closed split UTC bounds within ±2,000,000 calendar minutes of epoch. Queries subtract the original split label before conversion to minutes. Propagation can fail inside the span. The GCRF view also requires dated orientation at every trial. |
 | Events `Anchors` | Closed EME2000 or GCRF knots. Hits use stored position and velocity. Direct interpolation uses a split duration, projected offset and four Hermite weights. Sampled refinement retains its projected width. |
 
 A span permits holes. Propagate errors from every query. The orbit
@@ -753,6 +755,28 @@ prepare positions before orientations, even when only orientations repeat.
 Keep custom UTC leap selections on their original force paths.
 
 ### Fixed-site access
+
+Bind `Access::new(&orbit, orientation)` to an EME2000 or GCRF ephemeris.
+Use a matching scale with J2000 or dated relative seconds. Local seconds
+require constant rotation. `grid([start, stop], controls)` takes a closed
+interval and retains split endpoints. It rejects excluded stops and
+unresolved grid spacing. Search brackets refer only to the queried model.
+Check `GridReport.issues` before accepting windows. Short passes can escape
+the grid. The anchor-only `ground_grid` retains the ground conversion near
+zero and `sample_windows` preserves the original segment refinement.
+
+The [SGP4 view](../crates/orbital_sgp4_ephemeris/src/lib.rs) and station
+rotation borrow the same `Earth` in the [example](../examples/access_windows_consumer/src/station.rs).
+Use `Sgp4::gcrf` before station lookup. For a state, apply
+`itrf_to_gcrf.compose(teme_to_itrf)` once. The first leg uses UT1 GMST82,
+frozen poles, zero s′ and LOD-corrected spin in terrestrial axes. The
+inverse CIO edge includes pole and celestial rates. Velocity in km/s is
+Mv − ω × Mr with ω in target axes. Position uses the identical matrix
+without requesting rates. Missing derivatives can therefore refuse a
+state at a valid position. Scalar queries check span, propagation and
+frame in that order. Propagation codes follow the catalog adapter.
+Rollback restores the previous sampled library, adapter and examples
+together and removes the wrapper and its registrations. No wire change.
 
 [Products](../packages/orbital_events/lib/orbital/events/events/products.ex)
 and both sampled detectors use
