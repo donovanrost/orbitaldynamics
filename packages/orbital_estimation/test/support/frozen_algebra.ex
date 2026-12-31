@@ -30,4 +30,16 @@ defmodule Orbital.Estimation.Filter.FrozenAlgebra do
       {:ok, M.plus(x, M.mv(cross, white)), posterior, :accepted, covariance, compact, nis}
     end
   end
+
+  # Original Observation reporting steps, applied after the model-axis update.
+  def raw(transform, residual, compact) do
+    factor =
+      M.multiply(transform, M.expand(compact))
+      |> Orbital.Foundation.SquareRoot.lower_factor()
+
+    covariance = M.covariance(factor)
+    lower = M.pack(factor)
+    raw = M.mv(transform, residual)
+    {raw, {covariance, lower, M.forward(lower, raw)}}
+  end
 end

@@ -148,11 +148,18 @@ fn lower(a: &mut [f64], width: usize, stage: Stage) -> Result<(), Error> {
                 for (b, t) in y.iter_mut().zip(v.iter()) {
                     *b -= weight * t;
                 }
-                // All other entries participate in a subsequent checked norm.
                 finite(y[0], stage)?;
                 if diagonal < 0.0 {
                     y[0] = -y[0];
                 }
+            }
+        } else {
+            // A skipped reflection still commits this column to the lower
+            // factor. Check it even if an edit will discard the posterior.
+            // Elsewhere a non-finite tail reaches a checked norm or poisons
+            // the next reflector weight and its checked leading entry.
+            for row in rest.chunks_exact(width) {
+                finite(row[i], stage)?;
             }
         }
         v.fill(0.0);

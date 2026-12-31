@@ -223,3 +223,29 @@ fn frozen_gate_neighbors() {
         );
     }
 }
+
+#[test]
+fn skipped_reflections_cannot_hide_an_overflowing_factor_entry() {
+    for n in [2, 3] {
+        let mut factor = vec![0.0; 2 * n];
+        factor[2 * n - 2..].copy_from_slice(&[1.6e308, -1.6e308]);
+        for (residual, threshold) in [(0., None), (38., Some(1.))] {
+            let input = Input {
+                state: &vec![0.; n],
+                factor: &factor,
+                columns: 2,
+                residual: &[residual],
+                projection: Projection::Projected {
+                    projected: &[6., 18.],
+                    noise: &[1.],
+                },
+                threshold,
+                raw_transform: None,
+            };
+            assert_eq!(
+                Workspace::default().update(input),
+                Err(Error::Overflow(Stage::Joint))
+            );
+        }
+    }
+}

@@ -166,6 +166,46 @@ defmodule Orbital.Estimation.FilterUpdateTest do
     end
   end
 
+  test "overflow in a column skipped by a zero pivot fails even on edit" do
+    for module <- [FrozenAlgebra, Algebra], n <- [2, 3], {r, gate} <- [{0, nil}, {38, 1}] do
+      factor = List.duplicate([0, 0], n - 1) ++ [[1.6e308, -1.6e308]]
+
+      assert_raise ArithmeticError, fn ->
+        module.update_projected(Matrix.zeros(n), factor, [[6, 18]], [r], [[1]], gate)
+      end
+    end
+  end
+
+  test "raw reporting matches the original correlated and rectangular transformations bitwise" do
+    x = [1, 2, 3]
+    factor = [[2, 0, 0], [0.2, 1, 0], [-0.25, 0.3, 0.9]]
+    h = Matrix.identity(3)
+    residual = [2, -1, 0.5]
+    noise = [[0.5], [0.1, 0.6], [-0.3, 0.2, 0.7]]
+    rotation = [[0.6, -0.8, 0], [0.8, 0.6, 0], [0, 0, 1]]
+
+    for {threshold, status} <- [{nil, :accepted}, {0.01, :edited}] do
+      {:ok, _, _, ^status, _, compact, _} =
+        FrozenAlgebra.update(x, factor, h, residual, noise, threshold)
+
+      for transform <- [rotation, Enum.take(rotation, 2)] do
+        expected = FrozenAlgebra.raw(transform, residual, compact)
+
+        {_, _, ^status, _, _, actual} =
+          Algebra.complete(:design, x, factor, h, residual, noise, threshold, transform)
+
+        assert :erlang.term_to_binary(actual) == :erlang.term_to_binary(expected)
+      end
+
+      singular = rotation ++ [[0, 0, 0]]
+      assert_raise ArithmeticError, fn -> FrozenAlgebra.raw(singular, residual, compact) end
+
+      assert_raise ArithmeticError, fn ->
+        Algebra.complete(:design, x, factor, h, residual, noise, threshold, singular)
+      end
+    end
+  end
+
   defp rows(text, width), do: Enum.chunk_every(numbers(text), width)
 
   defp numbers(text) do

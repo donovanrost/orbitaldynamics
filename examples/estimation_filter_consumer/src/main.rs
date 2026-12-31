@@ -1,5 +1,7 @@
 //! Same-epoch scalar observations followed by recorded ground updates.
-use orbital_estimation_filter::{Decision, Error, Input, Projection, ReplayError, Workspace};
+use orbital_estimation_filter::{
+    Decision, Error, Input, Projection, ReplayError, Stage, Workspace,
+};
 
 fn main() {
     // Prior x=1, variance 9. Two independent measurements 6 and 2,
@@ -55,6 +57,22 @@ fn main() {
             index: 1,
             cause: Error::SingularInnovation
         })
+    );
+    // Two zero pivots must not hide overflow in the discarded posterior.
+    let overflow = Input {
+        state: &[0.; 3],
+        factor: &[0., 0., 0., 0., 1.6e308, -1.6e308],
+        columns: 2,
+        projection: Projection::Projected {
+            projected: &[6., 18.],
+            noise: &[1.],
+        },
+        residual: &[38.],
+        ..first
+    };
+    assert_eq!(
+        workspace.update(overflow),
+        Err(Error::Overflow(Stage::Joint))
     );
     for line in include_str!("../filter_update.txt").lines() {
         check_record(line, &mut workspace);
