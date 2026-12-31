@@ -317,7 +317,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
           Budget.time_stage("ledger_selection", fn ->
             rows = OpportunityPartitions.group(store, range)
             validate_windows!(rows, sites)
-            path = Scalar.route(rows, remaining, sites, gaps)
+            {path, _, _, _} = Native.route(rows, remaining, sites, gaps)
 
             OpportunityPartitions.reserve(
               store,
@@ -329,24 +329,42 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
             {fixed_starts(selected, requests), sessions}
           end)
 
-        case evaluate.(fixed, sessions, state) do
-          {:ok, next, accepted} ->
-            ledger =
-              Enum.reduce(accepted, remaining, fn a, ledger ->
-                id = requests[a["request_id"]].subject.id
-                Map.update!(ledger, id, &max(0, &1 - (a["ends_at_s"] - a["starts_at_s"])))
-              end)
-
-            {:cont, {next, ledger}}
-
-          error ->
-            {:halt, {error, remaining}}
+        with {:ok, next, accepted} <- evaluate.(fixed, sessions, state),
+             {:ok, debits} <- accepted_debits(fixed, accepted, requests) do
+          {:cont, {next, Native.commit(remaining, debits)}}
+        else
+          error -> {:halt, {error, remaining}}
         end
       end
 
       if store.frontier, do: OpportunityPartitions.Frontier.step(store.meter, work), else: work.()
     end)
     |> elem(0)
+  end
+
+  # Each current opportunity authorizes at most one debit. The evaluator
+  # prepends activities, so preserve the returned order for fractional debits.
+  defp accepted_debits(fixed, accepted, requests) do
+    pending = Map.new(fixed, &{&1["id"], {&1["asset_id"], &1["request_id"]}})
+
+    Enum.reduce_while(accepted, {pending, []}, fn a, {available, debits} ->
+      id = Map.get(a, "opportunity_id", a["id"])
+      asset = a["asset_id"]
+      request = a["request_id"]
+
+      case Map.pop(available, id) do
+        {{^asset, ^request}, rest} ->
+          site = requests[request].subject.id
+          {:cont, {rest, [{site, a["ends_at_s"] - a["starts_at_s"]} | debits]}}
+
+        _ ->
+          {:halt, {:error, {:invalid_shared_demand_acceptance, id}}}
+      end
+    end)
+    |> case do
+      {:error, _} = error -> error
+      {_, debits} -> {:ok, Enum.reverse(debits)}
+    end
   end
 
   defp plan_assets(windows, sites, gaps, workers, demand, capacity) do
