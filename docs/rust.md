@@ -242,9 +242,9 @@ Run `tools/check_rust_consumers` for offline path dependencies or
 `tools/check_rust_consumers --git` for committed HEAD in a full checkout.
 The [helper](../tools/check_rust_consumers) builds separate temporary projects
 and locks with one fresh cache. Git mode provisions it from a local file URL
-using the Git CLI. Both modes check each locked offline tree and run all twenty-seven
+using the Git CLI. Both modes check each locked offline tree and run all registered
 examples. The [mission planning application](../examples/mission_planning/README.md)
-also runs its regression tests in both modes. It combines thirteen libraries
+also runs its regression tests in both modes. It imports ten libraries directly and resolves fifteen
 to evaluate three collection opportunities and five input cases. The [contention example](../examples/contact_contention_consumer/src/main.rs)
 uses both contention and capacity. The [candidate ranking example](../examples/candidate_ranking_consumer/src/main.rs)
 needs only `orbital_optimization_ranking`. The [station packing example](../examples/contact_capacity_consumer/src/main.rs)

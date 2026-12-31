@@ -53,6 +53,11 @@ check_example() (
   if [ "$name" = attitude_simulation_consumer ]; then
     set -- orbital_attitude_simulation orbital_attitude_control orbital_attitude_wheel_plant orbital_attitude_vehicle orbital_foundation_rotation
   fi
+  if [ "$name" = mission_planning ]; then
+    set -- orbital_events_access orbital_j2 orbital_attitude_slew orbital_attitude_vehicle \
+      orbital_link_pass orbital_data_storage_recorder orbital_data_storage_ledger \
+      orbital_campaign_feasibility orbital_resources_energy orbital_optimization_ranking
+  fi
   for package do
     if [ -n "$rev" ]; then
       printf '%s = { git = "file://%s", rev = "%s" }\n' "$package" "$root" "$rev"

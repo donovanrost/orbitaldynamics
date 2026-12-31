@@ -25,8 +25,8 @@ cp -R examples/mission_planning/. "$project/"
 cd "$project"
 cp Cargo.toml.in Cargo.toml
 rev=$(git -C "$root" rev-parse HEAD)
-for lib in events_access orientation j2 attitude_slew attitude_agility attitude_envelope \
-  foundation_rotation link_pass data_storage_recorder data_storage_ledger \
+for lib in events_access j2 attitude_slew attitude_vehicle \
+  link_pass data_storage_recorder data_storage_ledger \
   campaign_feasibility resources_energy optimization_ranking
 do
   if [ "$source" = git ]; then
