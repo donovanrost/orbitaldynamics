@@ -9,4 +9,5 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
+orbital_contacts_network = { path = "../../../../crates/orbital_contacts_network" }
 rustler = "0.37"

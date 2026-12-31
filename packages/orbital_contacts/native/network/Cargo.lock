@@ -34,9 +34,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_contacts_network"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_network"
 version = "0.1.0"
 dependencies = [
+ "orbital_contacts_network",
  "rustler",
 ]
 

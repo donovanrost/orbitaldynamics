@@ -66,6 +66,7 @@ defmodule Orbital.Workspace.TestPlan do
   @rotation "crates/orbital_foundation_rotation"
   @tag_crate "crates/orbital_foundation_estimate_tag"
   @orientation "crates/orbital_orientation"
+  @network "crates/orbital_contacts_network"
   @contention "crates/orbital_contacts_contention"
   @feasibility "crates/orbital_campaign_feasibility"
   @strategy "crates/orbital_campaign_strategy"
@@ -120,6 +121,7 @@ defmodule Orbital.Workspace.TestPlan do
     {@access, @orientation, nil},
     {@access, @trajectory, nil},
     {"packages/orbital_events/native/access", @access, nil},
+    {"packages/orbital_contacts/native/network", @network, nil},
     {"packages/orbital_contacts/native/contention", @contention, nil},
     {"packages/orbital_optimization/native/ranking", @ranking, nil},
     {"packages/orbital_optimization/native/search", @search, nil},
@@ -249,6 +251,7 @@ defmodule Orbital.Workspace.TestPlan do
   @cargo_inputs %{
     "packages/orbital_mission_analysis/test/fixtures/thermal_network.txt" => [@thermal],
     "packages/orbital_resources/test/fixtures/energy.txt" => [@energy],
+    "packages/orbital_contacts/test/fixtures/network.txt" => [@network],
     "packages/orbital_contacts/test/fixtures/capacity.txt" => [@capacity],
     "packages/orbital_sgp4/native/sgp4/LICENSE.python-sgp4" => [@sgp4],
     "packages/orbital_sgp4/native/sgp4/LICENSE.sidereon" => [@sgp4],

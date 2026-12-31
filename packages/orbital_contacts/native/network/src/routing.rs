@@ -76,7 +76,7 @@ fn snapshots<'a>(
     options: (bool, f64, bool),
 ) -> NifResult<Output<'a>> {
     let (widest, processing, path) = options;
-    let n = plan.outgoing.len();
+    let n = plan.0.node_count();
     let count = epochs.len() / 8;
     if count == 0
         || epochs.len() != count * 8
@@ -97,11 +97,11 @@ fn snapshots<'a>(
     let mut route = Vec::new();
     let mut graph: Graph = vec![BTreeMap::new(); n];
     let mut changes = BinaryHeap::new();
-    for (i, l) in plan.links.iter().enumerate() {
-        for (d, rows) in l.assigned.iter().enumerate() {
-            let j = rows.partition_point(|s| s.end <= value(&epochs, 0));
+    for (i, l) in plan.0.links().iter().enumerate() {
+        for (d, rows) in Direction::BOTH.iter().map(|&d| l.assigned(d)).enumerate() {
+            let j = rows.partition_point(|s| s.end_s <= value(&epochs, 0));
             if let Some(s) = rows.get(j) {
-                changes.push(Reverse((Key(s.start), i, d, j, true)))
+                changes.push(Reverse((Key(s.start_s), i, d, j, true)))
             }
         }
     }
@@ -117,17 +117,17 @@ fn snapshots<'a>(
                 break;
             }
             changes.pop();
-            let link = &plan.links[i];
+            let link = &plan.0.links()[i];
             let edges = &mut graph[link.nodes[1 - d]];
-            let rows = &link.assigned[d];
+            let rows = link.assigned(Direction::BOTH[d]);
             if open {
                 let s = rows[j];
-                edges.insert((i, d), (link.nodes[d], s.rate, s.light));
-                changes.push(Reverse((Key(s.end), i, d, j, false)));
+                edges.insert((i, d), (link.nodes[d], s.rate_bps, s.light_s));
+                changes.push(Reverse((Key(s.end_s), i, d, j, false)));
             } else {
                 edges.remove(&(i, d));
                 if let Some(next) = rows.get(j + 1) {
-                    changes.push(Reverse((Key(next.start), i, d, j + 1, true)))
+                    changes.push(Reverse((Key(next.start_s), i, d, j + 1, true)))
                 }
             }
         }

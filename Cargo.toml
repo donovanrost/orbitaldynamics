@@ -13,6 +13,7 @@ members = [
     "crates/orbital_campaign_feasibility",
     "crates/orbital_campaign_strategy",
     "crates/orbital_events_access",
+    "crates/orbital_contacts_network",
     "crates/orbital_contacts_contention",
     "crates/orbital_optimization_ranking",
     "crates/orbital_optimization_search",

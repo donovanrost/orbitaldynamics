@@ -295,6 +295,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | attitude | [orbital_attitude_slew](../crates/orbital_attitude_slew/src/lib.rs) | Host | 1.91 | default | vehicle, agility, envelope, foundation/rotation, control (dev) |
 | attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | vehicle, control, astro/trajectory, foundation/rotation |
 | link | [orbital_link_pass](../crates/orbital_link_pass/src/lib.rs) | Host | 1.91 | default | foundation/rotation |
+| contacts | [orbital_contacts_network](../crates/orbital_contacts_network/src/lib.rs) | Host | 1.91 | default | — |
 | contacts | [orbital_contacts_contention](../crates/orbital_contacts_contention/src/lib.rs) | Host | 1.91 | default | — |
 | contacts | [orbital_contacts_capacity](../crates/orbital_contacts_capacity/src/lib.rs) | Host | 1.91 | default | — |
 | sgp4 | [orbital_sgp4_ephemeris](../crates/orbital_sgp4_ephemeris/src/lib.rs) | Host | 1.91 | default | sgp4_model, astro/trajectory, astro/orientation |
@@ -335,7 +336,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | optimization | ranking | Mix | 1.91 | default | optimization_ranking |
 | optimization | search | Mix | 1.91 | default | optimization_search |
 | contacts | capacity | Mix | 1.91 | default | contacts_capacity |
-| contacts | network | Mix | 1.91 | default | — |
+| contacts | network | Mix | 1.91 | default | contacts_network |
 | coverage | coverage | Optional | 1.91 | default | astro/trajectory |
 | resources | energy | Mix | 1.91 | thin | resources_energy |
 | data_storage | recorder | Mix | 1.91 | thin | data_storage_recorder, data_storage_ledger |
@@ -530,7 +531,7 @@ on a third-party crate needs separate approval for workspace admission.
 | astro / msis | Drag model reusing density profiles | Defer until the [coefficient table](../packages/orbital_astro/priv/nrlmsise00/README.md) generated into Rust at build time has a reviewed, build-script-free representation. |
 | astro / ocean_loading | Site displacement solver reusing epoch sums | Defer until a caller supplies validated constituent tables and site results. |
 | conjunction / pc3d | Risk evaluator sharing probability integration | Defer pending review of nalgebra and libm and independent tail cases. |
-| contacts / network | Scheduler reusing rate interval merges | Retain until a standalone grid caller demonstrates batch savings. |
+| contacts / network | Terminal assignment and directed service | Keep resolver callbacks in Elixir and column packing and resource lifetimes in the adapter. |
 | resources / energy | Lumped activity changes | Keep packing and scheduling local. |
 | data_storage / recorder | Ordered resource histories | Keep packing and scheduler selection local. The portable library owns flow calculations and the host library owns FIFO attribution. |
 | events / crosslink | Pair search reusing sign changes | Retain until a caller verifies boundary attribution and event counts. |

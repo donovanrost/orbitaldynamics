@@ -24,12 +24,12 @@ fn transmit(
     let mut k = busy.partition_point(|&(_, e)| e <= ready);
     while cursor <= bound {
         let stop = busy.get(k).map_or(bound, |&(s, _)| s.min(bound));
-        let first = rows.partition_point(|s| s.end <= cursor);
+        let first = rows.partition_point(|s| s.end_s <= cursor);
         if first == rows.len() {
             break;
         }
         for (i, row) in rows.iter().enumerate().skip(first) {
-            let start = cursor.max(row.start);
+            let start = cursor.max(row.start_s);
             if start >= stop || start >= bound {
                 break;
             }
@@ -37,14 +37,14 @@ fn transmit(
             let mut t = start;
             let mut light = 0f64;
             for s in &rows[i..] {
-                if s.start > t || t >= stop || t >= bound {
+                if s.start_s > t || t >= stop || t >= bound {
                     break;
                 }
-                light = light.max(s.light);
-                let end = s.end.min(stop);
-                let capacity = (end - t) * s.rate;
+                light = light.max(s.light_s);
+                let end = s.end_s.min(stop);
+                let capacity = (end - t) * s.rate_bps;
                 if remaining <= capacity {
-                    let finish = (t + remaining / s.rate).min(end);
+                    let finish = (t + remaining / s.rate_bps).min(end);
                     let arrival = finish + light;
                     if finish > start && (arrival < bound || (best.is_none() && arrival == bound)) {
                         best = Some((start, finish, arrival));
@@ -71,7 +71,7 @@ fn earliest(
     processing: f64,
 ) -> Option<(f64, Vec<Hop>)> {
     let &(source, ref sinks, release, _, _, deadline) = flow;
-    let mut time = vec![f64::INFINITY; plan.outgoing.len()];
+    let mut time = vec![f64::INFINITY; plan.0.node_count()];
     let mut parent = vec![None; time.len()];
     let mut q = BinaryHeap::new();
     time[source] = release;
@@ -90,16 +90,20 @@ fn earliest(
             hops.reverse();
             return Some((t, hops));
         }
-        for &(i, d) in &plan.outgoing[u] {
-            let l = &plan.links[i];
+        for &(i, d) in plan.0.outgoing(u).unwrap() {
+            let l = &plan.0.links()[i];
             let v = l.nodes[1 - d];
             if time[v] <= t {
                 continue;
             }
             let busy = book.get(&(i, d)).map_or(&[][..], Vec::as_slice);
-            if let Some((start, end, arrival)) =
-                transmit(&l.assigned[d], busy, t, bits as f64, deadline.min(time[v]))
-            {
+            if let Some((start, end, arrival)) = transmit(
+                l.assigned(Direction::BOTH[d]),
+                busy,
+                t,
+                bits as f64,
+                deadline.min(time[v]),
+            ) {
                 let next = arrival + processing;
                 if next < time[v] && next <= deadline {
                     parent[v] = Some((u, (i, d, start, end, next)));
@@ -120,7 +124,7 @@ fn deliver(
 ) -> NifResult<Vec<Vec<Bundle>>> {
     let mut book = Bookings::new();
     let mut results = Vec::new();
-    let n = plan.outgoing.len();
+    let n = plan.0.node_count();
     if processing < 0. || !processing.is_finite() {
         return Err(Error::BadArg);
     }
@@ -171,7 +175,7 @@ fn chain(
     processing: f64,
 ) -> NifResult<(u8, Vec<Hop>)> {
     if nodes.len() < 2
-        || nodes.iter().any(|&i| i >= plan.outgoing.len())
+        || nodes.iter().any(|&i| i >= plan.0.node_count())
         || bits == 0
         || !release.is_finite()
         || processing < 0.
@@ -186,20 +190,27 @@ fn chain(
         let mut best = f64::INFINITY;
         let mut hop = None;
         let last = j + 2 == nodes.len();
-        for &(i, d) in &plan.outgoing[pair[0]] {
-            let l = &plan.links[i];
+        for &(i, d) in plan.0.outgoing(pair[0]).unwrap() {
+            let l = &plan.0.links()[i];
             if l.nodes[1 - d] != pair[1] || (!last && l.rf) || (last && i != ground) {
                 continue;
             }
-            if l.available[d].last().is_none_or(|s| s.end <= t) {
+            if l.available(Direction::BOTH[d])
+                .last()
+                .is_none_or(|s| s.end_s <= t)
+            {
                 continue;
             }
             reason = reason.max(2);
-            if l.assigned[d].last().is_none_or(|s| s.end <= t) {
+            if l.assigned(Direction::BOTH[d])
+                .last()
+                .is_none_or(|s| s.end_s <= t)
+            {
                 continue;
             }
             reason = 3;
-            if let Some((start, end, arrival)) = transmit(&l.assigned[d], &[], t, bits as f64, best)
+            if let Some((start, end, arrival)) =
+                transmit(l.assigned(Direction::BOTH[d]), &[], t, bits as f64, best)
             {
                 if arrival < best {
                     best = arrival;

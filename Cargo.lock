@@ -139,6 +139,10 @@ name = "orbital_contacts_contention"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_contacts_network"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_data_storage_ledger"
 version = "0.1.0"
 dependencies = [

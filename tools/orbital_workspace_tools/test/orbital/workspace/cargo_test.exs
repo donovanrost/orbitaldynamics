@@ -513,6 +513,13 @@ defmodule Orbital.Workspace.CargoTest do
              :orbital_mission_analysis
            ]
 
+    assert direct.("packages/orbital_contacts/native/network/src/lib.rs") == [:orbital_contacts]
+
+    assert direct.("packages/orbital_contacts/test/fixtures/network.txt") == [
+             :cargo,
+             :orbital_contacts
+           ]
+
     assert direct.("packages/orbital_contacts/native/capacity/src/lib.rs") == [:orbital_contacts]
 
     assert direct.("crates/orbital_contacts_capacity/tests/packing.rs") == [
@@ -780,6 +787,7 @@ defmodule Orbital.Workspace.CargoTest do
              :orbital_workspace_tools
            ] -- packing == []
 
+    assert packing == select.({:files, ["crates/orbital_contacts_network/src/lib.rs"]})
     assert packing == select.({:files, ["crates/orbital_contacts_contention/src/lib.rs"]})
     refute :orbital_astro in packing
 
