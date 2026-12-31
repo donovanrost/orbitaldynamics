@@ -199,8 +199,10 @@ pub fn joint(
     Proposal::new(rows, sites, policy, path, Method::Joint, 0)
 }
 
+mod fleet;
 mod labels;
 mod sweep;
+pub use fleet::{eligible, plan, route, Plan};
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -322,5 +324,23 @@ mod tests {
         assert_eq!(solve(&rows), Method::Exact);
         rows[0].credit = Some(Number::Float(1.0));
         assert_eq!(solve(&rows), Method::LabelLimit);
+    }
+    #[test]
+    fn eligibility_before_threshold_and_trimming() {
+        let mut rows: Vec<_> = (0..13)
+            .map(|i| Window {
+                costs: Budget::from([("x".into(), 1.0)]),
+                ..row(i)
+            })
+            .collect();
+        let bs = Balances::from([("a".into(), Budget::from([("x".into(), 2.0)]))]);
+        let run = |r: &[Window]| plan(r, &[site(15)], Policy::default(), Some(&bs)).unwrap();
+        let p = run(&rows);
+        assert_eq!(p.methods, [Method::Exact]);
+        assert_eq!(p.trimmed, 11);
+        assert_eq!(p.remaining, [site(13)]);
+        assert_eq!(p.balances.unwrap()["a"]["x"], 0.0);
+        rows[0].costs.insert("x".into(), 3.0);
+        assert_eq!(run(&rows).methods, [Method::Joint]);
     }
 }
