@@ -61,6 +61,7 @@ defmodule Orbital.Workspace.TestPlan do
   @navigation "crates/orbital_estimation_navigation"
   @balance "crates/orbital_mission_analysis_power_balance"
   @circuit "crates/orbital_mission_analysis_battery_circuit"
+  @propulsion "crates/orbital_propulsion_system"
   @energy "crates/orbital_resources_energy"
   @shadow "crates/orbital_resources_shadow_observation"
   @rotation "crates/orbital_foundation_rotation"
@@ -130,6 +131,7 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_optimization/native/search", @search, nil},
     {"packages/orbital_resources/native/energy", @energy, nil},
     {"packages/orbital_contacts/native/capacity", @capacity, nil},
+    {@propulsion, @rotation, nil},
     {@link_pass, @rotation, nil},
     {"packages/orbital_link/native/pass_capacity", @link_pass, nil},
     {@ledger, @recorder, nil},

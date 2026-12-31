@@ -438,6 +438,7 @@ defmodule Orbital.Workspace.CargoTest do
              {"crates/orbital_attitude_vehicle", nil},
              {"crates/orbital_attitude_wheel_plant", nil},
              {"crates/orbital_link_pass", nil},
+             {"crates/orbital_propulsion_system", nil},
              {"packages/orbital_attitude/native/control_target", nil},
              {"packages/orbital_attitude/native/control_target", "build"},
              {"packages/orbital_attitude/native/dynamics", nil},
@@ -753,6 +754,7 @@ defmodule Orbital.Workspace.CargoTest do
                :orbital_bench,
                :orbital_link,
                :orbital_mission_analysis,
+               :orbital_propulsion,
                :orbital_workspace_tools
              ]
 
