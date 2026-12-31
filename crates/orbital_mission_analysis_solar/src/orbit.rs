@@ -1,9 +1,11 @@
 //! Midpoint replay on a prescribed orbit. Use the original UTC phase clock.
 //! A shaded lookup or wiring failure invalidates the entire tentative batch.
+mod direct;
 use super::{
     electrical::{Field, Prepared},
     shadow, Bus, Irradiance, PanelPose, Rotation,
 };
+pub use direct::Direct;
 use orbital_attitude_phase::Phase;
 use orbital_trajectory::{
     dot,

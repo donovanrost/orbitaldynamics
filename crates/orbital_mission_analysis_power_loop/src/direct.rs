@@ -1,9 +1,11 @@
 //! Unregulated direct energy transfer. The solar field and battery share
 //! one terminal voltage, so generation cannot be reduced to fixed watts.
+mod replay;
 use orbital_mission_analysis_battery_circuit::{
     Error, Mode, OperatingPoint as Interval, Pack, Point, State,
 };
 use orbital_mission_analysis_solar::electrical::{Field, root};
+pub use replay::{Abort, FirstShed, Progress, Stop, Summary};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Regime {
@@ -122,7 +124,7 @@ impl Frozen<'_> {
         best
     }
     fn point(&self, z: f64, v: f64, mut latch: usize) -> Result<Solution, Failure> {
-        let m = &self.m;
+        let m = self.m;
         let c = m.cell();
         let (u, rc, entropy, j) = m.properties(z);
         let rd = m.discharge_resistance(z);
@@ -231,9 +233,9 @@ pub struct Step {
 /// Fixed-temperature direct connection. Supply validated load and group
 /// powers in watts, in disconnection order. Total includes all groups.
 pub struct Bus<'a> {
-    pub(super) m: Interval<'a>,
+    m: Interval<'a>,
     load: f64,
-    pub(super) groups: &'a [f64],
+    groups: &'a [f64],
 }
 impl<'a> Bus<'a> {
     pub fn new(
@@ -335,23 +337,26 @@ impl<'a> Bus<'a> {
                 let last = bus.point(next, w, a.latch.max(b.latch))?;
                 let event = a.key() != b.key() || a.key() != last.key() || raw != next;
                 if event && h - lo > tol {
+                    let mid = (lo + h) * 0.5;
+                    // Standalone durations may exceed the one-day mesh limit.
+                    if mid >= h {
+                        return Err(Failure::NoProgress);
+                    }
                     hi = Some(h);
-                    h = (lo + h) * 0.5;
+                    h = mid;
                     continue;
                 }
-                if !event {
-                    if let Some(right) = hi {
-                        lo = h;
-                        h = if right - h <= tol {
-                            right
-                        } else {
-                            (right + h) * 0.5
-                        };
-                        if h <= lo {
-                            return Err(Failure::NoProgress);
-                        }
-                        continue;
+                if !event && let Some(right) = hi {
+                    lo = h;
+                    h = if right - h <= tol {
+                        right
+                    } else {
+                        (right + h) * 0.5
+                    };
+                    if h <= lo {
+                        return Err(Failure::NoProgress);
                     }
+                    continue;
                 }
                 if next < c.reserve {
                     return Err(Failure::Reserve);
