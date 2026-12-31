@@ -316,11 +316,11 @@ fn battery_bus(
     initial: (Cell, State, usize, Vec<f64>, f64),
 ) -> Option<(Summary, Vec<f64>, usize)> {
     let source = decode(source).ok()?;
-    let (model, array, mut scene) = model;
+    let (model, array, scene) = model;
     let mut partial = 0;
     let mut field = Field::default();
-    let mut sample = crate::electrical::shadow::Sample::default();
-    let mut active = scene.as_ref().map(|_| array.clone());
+    let mut sample = scene.map(|s| orbital_mission_analysis_solar::shadow::Sample::new(s.into()));
+    let mut active = sample.as_ref().map(|_| array.clone());
     let (panels, command) = pose;
     let (c, state, latch, shed, total) = initial;
     let (load, groups) = loads;
@@ -348,30 +348,26 @@ fn battery_bus(
             acc.batch.stop = Some(Stop::EpochResolution);
             break;
         };
-        let g = geometry(
-            crate::orbit_position(&source, t)?,
-            source.sun_position(t).ok()?,
-            model.radii,
-        )?;
+        let (_, g) = geometry(&source, t, crate::disks(model.radii))?;
         let rotation = match command {
-            Some(cmd) => Some(motion::rotation(cmd, t)?),
+            Some(cmd) => Some(motion::phase(cmd).rotation_at(t).ok()?),
             None => None,
         };
         let dt = end - acc.batch.last;
         let visible = g.visible();
-        let array = if let (Some(s), Some(active)) = (&scene, &mut active) {
-            s.sample(g.ray, rotation, visible > 0., &mut sample)?;
+        let array = if let (Some(sample), Some(active)) = (&mut sample, &mut active) {
+            sample.project(g.ray, rotation, visible > 0.)?;
             if sample.clear() {
                 &array
             } else {
-                sample.direct(s, &array, active)?;
+                sample.direct(&array, active)?;
                 active
             }
         } else {
             &array
         };
         let Some(()) = array.field(
-            model.flux(g.range) * visible,
+            model.rated().irradiance.at(g.range) * visible,
             g.ray,
             &panels,
             rotation,
@@ -396,9 +392,13 @@ fn battery_bus(
             acc.batch.stop = Some(Stop::BatteryCheck);
             break;
         }
-        if let Some(s) = &mut scene {
-            partial += s.commit(&sample, dt) as usize
+        if let Some(s) = &mut sample {
+            partial += s.commit(dt) as usize
         }
     }
-    Some((acc, scene.map_or_else(Vec::new, |s| s.seconds), partial))
+    Some((
+        acc,
+        sample.map_or_else(Vec::new, |s| s.into_seconds()),
+        partial,
+    ))
 }

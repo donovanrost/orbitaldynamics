@@ -2,9 +2,10 @@
 //! separation, never penetration. Eclipse and area snapping cannot turn
 //! a separated rectangle into a shadowed one.
 use super::{dot, overlap, project, rows, single, Frame, Polygon, Rect, Triple, V};
-use crate::{decode, geometry, Binary, Handle};
+use crate::orbit::orbit_position;
+use orbital_trajectory::{foreground, DiskRadii, Source};
 
-type Receiver = (Frame, Vec<Vec<Triple>>, Vec<Rect>, Rect);
+pub type Receiver = (Frame, Vec<Vec<Triple>>, Vec<Rect>, Rect);
 
 fn body(m: [V; 3], ray: V) -> V {
     std::array::from_fn(|i| dot([m[0][i], m[1][i], m[2][i]], ray))
@@ -45,17 +46,25 @@ fn separated((axes, solids, _, (a, b, c, d)): &Receiver, sun: V, pad: f64) -> bo
     })
 }
 
-fn ball(row: &[u8; 48], t: f64, sun: V, radii: (f64, f64)) -> Option<(V, f64)> {
-    let read = |i: usize| f64::from_ne_bytes(row[i * 8..i * 8 + 8].try_into().unwrap());
-    if t < read(0) || t > read(1) {
+/// A caller-certified enclosure of the same reconstruction, inclusive
+/// of both endpoints. Gaps simply disable clearance certification.
+#[derive(Clone, Copy, Debug)]
+pub struct Ball {
+    pub start_s: f64,
+    pub end_s: f64,
+    pub center_km: V,
+    pub reach_km: f64,
+}
+fn ball(row: &Ball, t: f64, sun: V, radii: DiskRadii) -> Option<(V, f64)> {
+    if t < row.start_s || t > row.end_s {
         return None;
     }
-    let center = [read(2), read(3), read(4)];
-    let reach = read(5);
+    let center = row.center_km;
+    let reach = row.reach_km;
     let ray = std::array::from_fn(|i| sun[i] - center[i]);
     let range = dot(ray, ray).sqrt();
     let r = dot(center, center).sqrt();
-    let (rs, rb) = radii;
+    let (rs, rb) = (radii.source_km, radii.occulter_km);
     // Stay inside geometry()'s domain for every position in the ball.
     if !(reach >= 0.
         && r - reach > rb + 1.
@@ -72,18 +81,17 @@ fn ball(row: &[u8; 48], t: f64, sun: V, radii: (f64, f64)) -> Option<(V, f64)> {
     Some((ray.map(|v| v * (1. / range)), 3. * reach / range + 1e-10))
 }
 
-#[rustler::nif(schedule = "DirtyCpu")]
-fn shadow_grid(
-    handle: Handle,
-    grid: Binary,
-    radii: (f64, f64),
+/// One receiver bit per mask, plus the number of certified clear samples.
+/// Supply increasing times and ordered enclosures in the source UTC clock.
+pub fn grid(
+    source: &Source<'_>,
+    times: impl ExactSizeIterator<Item = f64>,
+    radii: DiskRadii,
     fixed: Frame,
-    panels: Vec<Receiver>,
-    cells: Binary,
+    panels: &[Receiver],
+    cells: impl Iterator<Item = Ball>,
 ) -> Option<(Vec<u64>, usize)> {
-    let source = decode(handle).ok()?;
-    let (times, tail) = grid.as_chunks::<8>();
-    if !tail.is_empty() || times.len() > 8192 || panels.len() > 64 {
+    if panels.len() > 64 {
         return None;
     }
     let m = rows(fixed);
@@ -91,31 +99,18 @@ fn shadow_grid(
     let mut polygon = Polygon::default();
     let mut masks = Vec::with_capacity(times.len());
     let mut skipped = 0;
-    let (cells, tail) = cells.as_chunks::<48>();
-    if !tail.is_empty() {
-        return None;
-    }
-    // RefinedScreen.subinterval_balls encloses the same reconstruction
-    // as this handle, including the next anchor at the right endpoint.
-    // Gaps simply disable certification until the next containing row.
+    let mut cells = cells.peekable();
     let mut stack = [(0., 0.); 64];
-    let mut cursor = 0;
-    for bytes in times {
-        let t = f64::from_ne_bytes(*bytes);
+    for t in times {
         let sun = source.sun_position(t).ok()?;
-        while cursor < cells.len()
-            && f64::from_ne_bytes(cells[cursor][8..16].try_into().unwrap()) < t
-        {
-            cursor += 1;
-        }
-        if let Some((axis, pad)) = cells.get(cursor).and_then(|r| ball(r, t, sun, radii)) {
+        while cells.next_if(|cell| cell.end_s < t).is_some() {}
+        if let Some((axis, pad)) = cells.peek().and_then(|row| ball(row, t, sun, radii)) {
             #[cfg(debug_assertions)]
             {
-                let row = &cells[cursor];
-                let read = |i: usize| f64::from_ne_bytes(row[8 * i..8 * i + 8].try_into().unwrap());
-                let r = crate::orbit_position(&source, t)?;
-                let delta = std::array::from_fn(|i| r[i] - read(i + 2));
-                debug_assert!(dot(delta, delta).sqrt() <= read(5));
+                let row = cells.peek()?;
+                let r = orbit_position(source, t)?;
+                let delta = std::array::from_fn(|i| r[i] - row.center_km[i]);
+                debug_assert!(dot(delta, delta).sqrt() <= row.reach_km);
             }
             let center = body(m, axis);
             if panels.iter().all(|p| separated(p, center, pad)) {
@@ -124,7 +119,7 @@ fn shadow_grid(
                 continue;
             }
         }
-        let g = geometry(crate::orbit_position(&source, t)?, sun, radii)?;
+        let g = foreground(orbit_position(source, t)?, sun, radii).ok()?;
         let mut mask = 0;
         if g.visible() > 0. {
             let ray = body(m, g.ray);

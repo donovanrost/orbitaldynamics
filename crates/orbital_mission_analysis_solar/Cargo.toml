@@ -7,3 +7,4 @@ publish = false
 
 [dependencies]
 orbital_trajectory = { path = "../orbital_trajectory" }
+orbital_attitude_phase = { path = "../orbital_attitude_phase" }

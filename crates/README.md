@@ -13,7 +13,8 @@ across control, wheel plant and simulation, then shows passive, commanded and id
 and resonant mean elements and checks TEME states against published values.
 
 The [UTC orbit example](../examples/platform_illumination_consumer/README.md)
-checks reflector visibility, wheel momentum and Earth-limb clearance.
+checks reflector visibility, wheel momentum, Earth-limb clearance and
+a moving solar panel through structural shade and eclipse.
 
 The [power loop example](../examples/power_loop_consumer/README.md)
 substitutes a metered supply and a capacitor for solar and battery models.

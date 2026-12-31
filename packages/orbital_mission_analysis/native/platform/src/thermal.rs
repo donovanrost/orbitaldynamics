@@ -158,12 +158,11 @@ fn thermal(
         let mut eclipse = false;
         if let Some(radii) = net.radii {
             let src = source.as_ref()?;
-            let r = crate::orbit_position(src, epoch)?;
-            let g = geometry(r, src.sun_position(epoch).ok()?, radii)?;
+            let (r, g) = geometry(src, epoch, crate::disks(radii))?;
             let fraction = g.visible();
             eclipse = fraction == 0.;
             let rotation = if let Some(cmd) = command {
-                Some(motion::rotation(cmd, epoch)?)
+                Some(motion::phase(cmd).rotation_at(epoch).ok()?)
             } else {
                 None
             };
@@ -184,7 +183,7 @@ fn thermal(
                 );
             }
             if let Some((m, panels, _, _)) = &battery {
-                watts = m.panel_watts(&g, fraction, panels, rotation)?;
+                watts = m.rated().panel_watts(&g, fraction, panels, rotation)?;
             }
         } else if !net.surfaces.is_empty() || battery.is_some() {
             return None;

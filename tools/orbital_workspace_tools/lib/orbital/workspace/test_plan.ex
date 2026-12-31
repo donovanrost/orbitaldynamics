@@ -49,6 +49,7 @@ defmodule Orbital.Workspace.TestPlan do
   ]
 
   @observation "packages/orbital_bench/native/observation"
+  @phase "crates/orbital_attitude_phase"
   @slew "crates/orbital_attitude_slew"
   @envelope "crates/orbital_attitude_envelope"
   @agility "crates/orbital_attitude_agility"
@@ -168,6 +169,8 @@ defmodule Orbital.Workspace.TestPlan do
     {@power_loop, @circuit, nil},
     {@power_loop, @solar, nil},
     {@solar, @trajectory, nil},
+    {@solar, @phase, nil},
+    {@platform, @phase, nil},
     {@platform, @solar, nil},
     {"packages/orbital_mission_analysis/native/solar", @solar, nil},
     {@platform, @thermal, nil},

@@ -97,8 +97,9 @@ and keep the packed reader until existing histories expire.
   provider order, event splits and scalar recovery. The extracted host
   [power loop](../rust.md#power-loop) pairs replaceable generation and
   storage on each accepted fixed-array interval. A borrowed electrical
-  candidate permits rollback before a coupled commit. The adapter retains
-  supported-prefix refusal, structural scene sampling and wire tie tags.
+  candidate permits rollback before a coupled commit. The [orbit generator](../rust.md#orbit-generation)
+  samples structural scenes and commits durations on acceptance. The adapter
+  maps prefix stops and whole-run refusals and preserves wire tie tags.
   The scalar path remains available for unproved coverage or coupled state.
 
 - [Fixed-site searches](../../crates/orbital_events_access/src/lib.rs) share

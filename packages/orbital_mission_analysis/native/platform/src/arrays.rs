@@ -361,15 +361,11 @@ fn articulated(
         };
         let dt = end - acc.last;
         let watts = (|| {
-            let g = geometry(
-                crate::orbit_position(&source, t)?,
-                source.sun_position(t).ok()?,
-                m.radii,
-            )?;
+            let (_, g) = geometry(&source, t, crate::disks(m.radii))?;
             let fraction = g.visible();
-            let flux = m.flux(g.range);
+            let flux = m.rated().irradiance.at(g.range);
             let rotation = match cmd {
-                Some(c) => Some(motion::rotation(c, t)?),
+                Some(c) => Some(motion::phase(c).rotation_at(t).ok()?),
                 None => None,
             };
             let mut total = 0.;
@@ -382,9 +378,9 @@ fn articulated(
                 {
                     return None;
                 }
-                total += m.conversion().panel(fraction, flux * c, panel.area);
+                total += m.rated().bus.panel(fraction, flux * c, panel.area);
             }
-            m.conversion().deliver(total)
+            m.rated().bus.deliver(total)
         })();
         let Some(watts) = watts else {
             acc.stop = Some(Stop::SolarInput);

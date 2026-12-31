@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains eleven portable libraries, twenty-nine host libraries and a bench
+contains eleven portable libraries, thirty host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -290,6 +290,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_astro_surface_forces](../crates/orbital_astro_surface_forces/src/lib.rs) | Host | 1.91 | default | trajectory |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_envelope](../crates/orbital_attitude_envelope/src/lib.rs) | Host | 1.91 | default | vehicle, agility, foundation/rotation |
+| attitude | [orbital_attitude_phase](../crates/orbital_attitude_phase/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_slew](../crates/orbital_attitude_slew/src/lib.rs) | Host | 1.91 | default | vehicle, agility, envelope, foundation/rotation, control (dev) |
 | attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | vehicle, control, astro/trajectory, foundation/rotation |
 | link | [orbital_link_pass](../crates/orbital_link_pass/src/lib.rs) | Host | 1.91 | default | foundation/rotation |
@@ -297,7 +298,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | contacts | [orbital_contacts_capacity](../crates/orbital_contacts_capacity/src/lib.rs) | Host | 1.91 | default | — |
 | sgp4 | [orbital_sgp4_ephemeris](../crates/orbital_sgp4_ephemeris/src/lib.rs) | Host | 1.91 | default | sgp4_model, astro/trajectory, astro/orientation |
 | sgp4 | [orbital_sgp4_model](../crates/orbital_sgp4_model/src/lib.rs) | Host | 1.86 | default | — |
-| mission_analysis | [orbital_mission_analysis_solar](../crates/orbital_mission_analysis_solar/src/lib.rs) | Host | 1.91 | default | astro/trajectory |
+| mission_analysis | [orbital_mission_analysis_solar](../crates/orbital_mission_analysis_solar/src/lib.rs) | Host | 1.91 | default | astro/trajectory, attitude/phase |
 | optimization | [orbital_optimization_ranking](../crates/orbital_optimization_ranking/src/lib.rs) | Host | 1.91 | default | — |
 | campaign | [orbital_campaign_feasibility](../crates/orbital_campaign_feasibility/src/lib.rs) | Host | 1.91 | default | — |
 | events | [orbital_events_access](../crates/orbital_events_access/src/lib.rs) | Host | 1.91 | default | astro/orientation, astro/trajectory |
@@ -341,7 +342,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | mission_analysis | solar | Mix | 1.91 | default | mission_analysis_solar |
 | mission_analysis | thermal | Mix | 1.91 | thin | mission_analysis_thermal |
 | mission_analysis | battery | Mix | 1.91 | thin | power_balance, battery_circuit |
-| mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, mission_analysis_solar, mission_analysis_thermal, power_balance, battery_circuit, power_loop, mesh, hold |
+| mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, mission_analysis_solar, mission_analysis_thermal, power_balance, battery_circuit, power_loop, mesh, hold, attitude/phase |
 | radiation | radiation | Mix | 1.86 | thin | — |
 | reflector | illumination | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, reflector_illumination |
 | sgp4 | sgp4 | Mix | 1.86 | thin | sgp4_model |
@@ -530,7 +531,7 @@ on a third-party crate needs separate approval for workspace admission.
 | coverage / coverage | Survey planner reusing dense access scans | Retain until a second caller validates gap statistics and memory costs. |
 | reflector / illumination | [Reflector search and sizing](#reflector-and-stationary-holds) | Keep indexed table decoding, framing and evidence encoding local. |
 | mission_analysis / resource | Battery, held heat and thermostat batches | Keep term decoding and dirty scheduling local. |
-| mission_analysis / platform | [Mesh and stationary holds](#reflector-and-stationary-holds) | Retain generation, drive, thermal coupling and direct bus work pending separate replay checks. |
+| mission_analysis / platform | [Mesh and stationary holds](#reflector-and-stationary-holds) | See [orbit generation](#orbit-generation). Drive, thermal coupling and direct bus replay remain local. |
 | link / optical | Link planner sharing channel scans | Defer pending libm review and independent channel cases. |
 | radiation / radiation | Exposure study reusing weighted integration | Retain until a caller validates endpoint weights and packed-array costs. |
 | bench / observation and variational_rhs, link / wave_optics, attitude / control_target | Research replay, derivatives, FFT trials and target links | Keep private. Preserve rustfft, experiment optimization and linker constraints separately. Revisit only a demonstrated reusable subroutine. |
@@ -1485,8 +1486,8 @@ panels, structural scenes and full mismatch evidence keep their original
 scalar or optional platform paths. OTP still selects ratings and providers,
 finds events and owns persistence, retry and reports.
 
-**Separate extraction.** The optional platform retains ABI 11, trajectories,
-polygon masks, drives and direct bus control. The [power loop](#power-loop)
+**Separate extraction.** The optional platform retains ABI 11, handle decoding,
+drives and direct bus control. The [power loop](#power-loop)
 orders fixed-array regulated steps. It reuses the same flux,
 panel conversion, string field and channel kernels. Rebuild it before use.
 The ground and host tests require exact discrete results and same-build
@@ -1589,9 +1590,7 @@ keep their scalar paths. Independent heater batches can still feed a scalar
 battery. Direct bus needs a joint voltage solve with the array curve.
 Ageing factors, bounds and screening policy remain with the ground models.
 The optional platform still checks a circuit proposal before its thermal
-screen and the simple store afterwards. Its source sampling, structural
-masks, joint motion, grid and wheel holds await separate extraction with
-the orbit and attitude owners. No optional build or ABI change is required.
+screen and the simple store afterwards. Its joint motion and direct bus solver remain local. No optional build or ABI change is required.
 For rollback, disable paired preparation, keeping the separate thermal
 batch for independent inputs and scalar paired steps for cell heat.
 Rebuild matched bindings on every worker. No artifact migration is needed.
@@ -1742,13 +1741,30 @@ The loop takes typed inputs and uses no trajectory handle or thermal solver.
 **Optional ground caller.** This extracts existing Rust. ABI 11 uses
 the same traversal for rated and regulated generation with either store.
 The [adapter](../packages/orbital_mission_analysis/native/platform/src/power.rs)
-samples the source lazily, uses already conditioned strings and commits
-shadow seconds and partial counts only after storage succeeds. Its storage
-models refuse a violating step, including an infeasible circuit predictor.
-OTP resumes scalar checks at the first refusal. Shaded lookup or wiring
-failure declines the whole call. Grid, motion, structural masks, joint
-drives, coupled thermal screening, direct bus solves and BEAM ties stay in
-platform. OTP retains admission, evidence, retries and worker placement.
+uses the shared supported-step checks for scalar handback. OTP retains
+admission, evidence, retries and worker placement.
+
+### Orbit generation
+
+The [UTC example](../examples/platform_illumination_consumer/src/generation.rs)
+pairs a moving panel with a store on a shared mesh. Bind a trajectory
+with both Sun and orbit coverage. Pass source then occulter radii in km.
+[Phase](../crates/orbital_attitude_phase/src/lib.rs) rotates body normals
+only strictly inside translated command edges. The three normalizations
+match the ground product, pointing and body rotation. With no command,
+supply inertial normals and the fixed receiver frame.
+
+Use [Panels](../crates/orbital_mission_analysis_solar/src/orbit.rs) for rated
+power or pass it with conditioned strings to `Regulated::new`. Preflight
+`covered` only for clear batches. Feed the generator to `Replay::replay`
+with unit input. Keep state local until the call returns. Shaded lookup,
+rotation or wiring failure (`Abort`) discards the entire batch. A conversion
+failure or clear lookup failure (`SolarInput`) keeps the accepted prefix.
+A rejected candidate contributes no shadow seconds or partial cells.
+The [shadow grid](../crates/orbital_mission_analysis_solar/src/shadow/clearance.rs)
+takes inclusive position balls enclosing the same orbit reconstruction.
+Supply no balls for exact lookup. Separation can certify clearance only.
+Endpoints, bisection and charging remain in the ground search.
 
 Build and exercise the optional caller, including reversed placement and
 explicit retry on two local BEAM peers, from the repository root.

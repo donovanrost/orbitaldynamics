@@ -34,6 +34,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_attitude_phase"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_j2"
 version = "0.1.0"
 
@@ -70,6 +74,7 @@ dependencies = [
 name = "orbital_mission_analysis_solar"
 version = "0.1.0"
 dependencies = [
+ "orbital_attitude_phase",
  "orbital_trajectory",
 ]
 
@@ -92,6 +97,7 @@ dependencies = [
 name = "orbital_platform"
 version = "0.1.0"
 dependencies = [
+ "orbital_attitude_phase",
  "orbital_mission_analysis_battery_circuit",
  "orbital_mission_analysis_hold",
  "orbital_mission_analysis_mesh",

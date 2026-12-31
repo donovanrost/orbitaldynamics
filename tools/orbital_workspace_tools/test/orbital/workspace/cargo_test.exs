@@ -619,7 +619,10 @@ defmodule Orbital.Workspace.CargoTest do
       end
     end
 
-    for name <- ~w(power_balance battery_circuit power_loop electrothermal mesh hold) do
+    assert direct.("crates/orbital_attitude_phase/src/lib.rs") ==
+             [:cargo, :orbital_attitude, :orbital_mission_analysis, :orbital_workspace_tools]
+
+    for name <- ~w(power_balance battery_circuit power_loop electrothermal mesh hold solar thermal) do
       assert direct.("crates/orbital_mission_analysis_#{name}/src/lib.rs") ==
                [:cargo, :orbital_mission_analysis, :orbital_workspace_tools]
     end
@@ -651,6 +654,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/access_windows_consumer/src/main.rs",
           "examples/power_loop_consumer/src/main.rs",
           "examples/platform_illumination_consumer/src/main.rs",
+          "examples/platform_illumination_consumer/src/generation.rs",
           "examples/ephemeris_consumer/src/main.rs",
           "examples/numerical_consumer/src/main.rs",
           "examples/body_gravity_consumer/src/main.rs",

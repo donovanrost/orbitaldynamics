@@ -6,6 +6,8 @@
 pub use orbital_trajectory::Regime;
 use orbital_trajectory::{dot, foreground, Depth, V};
 pub mod electrical;
+pub mod orbit;
+pub mod shadow;
 use electrical::{CellReference, Field, Prepared};
 
 pub type Rotation = [V; 3];

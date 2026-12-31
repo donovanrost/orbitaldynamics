@@ -347,6 +347,11 @@ histories produce continuous TAI profiles.
 
 Run `tools/test orbital_attitude` from the repository root.
 
+The host [single-phase rotation](../../crates/orbital_attitude_phase/src/lib.rs)
+replays one prescribed phase on the original ground clock for panel and
+surface normals. The caller selects the phase and owns its endpoints.
+See [orbit generation](../../docs/rust.md#orbit-generation).
+
 ## Solar array motion
 
 `Orbital.Attitude.Articulation` solves travel-limited pointing and advances

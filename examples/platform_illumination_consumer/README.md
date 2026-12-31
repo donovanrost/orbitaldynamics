@@ -1,4 +1,4 @@
-# Reflector search and prescribed holds
+# Reflector search, prescribed holds and resource replay
 
 Run `tools/check_rust_consumers` from the repository root, or use
 `tools/check_rust_consumers --git` to provision the committed libraries
@@ -23,3 +23,10 @@ A stationary +Z axis has constant Earth-limb clearance of about 24.3362°.
 The scalar checker must review a missing cubic bracket. A prescribed body
 wheel starting at 1 N m s gains 6 N m s from constant torque on the same
 mesh. No simulated attitude or controller is involved.
+
+The [rotating panel](src/generation.rs) uses the same source at interval
+midpoints. A foreground plate partially covers a single cell. The first
+sample checks the projected rectangle and the fixed-voltage diode current
+independently. Rejection preserves the prefix and shadow duration. The
+first half orbit has 32 shaded samples followed by eclipse. A back-facing
+receiver also exercises the fixed grid clearance proof.

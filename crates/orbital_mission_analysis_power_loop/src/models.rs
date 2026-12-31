@@ -140,3 +140,26 @@ pub fn supported_circuit(
         .advance_supported(state, temperature_k?, net_w, duration_s)
         .ok()
 }
+impl Generation<()> for solar::orbit::Panels<'_> {
+    type Reading = f64;
+    type Error = solar::orbit::Refusal;
+    fn generate(&mut self, span: Span, _: &()) -> Result<f64, Self::Error> {
+        self.evaluate(span.midpoint_s)
+    }
+    fn watts(w: &f64) -> f64 {
+        *w
+    }
+}
+impl Generation<()> for solar::orbit::Regulated<'_> {
+    type Reading = f64;
+    type Error = solar::orbit::Refusal;
+    fn generate(&mut self, span: Span, _: &()) -> Result<f64, Self::Error> {
+        self.evaluate(span.midpoint_s)
+    }
+    fn watts(w: &f64) -> f64 {
+        *w
+    }
+    fn commit(&mut self, span: Span, _: &f64) {
+        self.commit(span.duration_s());
+    }
+}

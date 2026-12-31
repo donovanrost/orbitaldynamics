@@ -1,6 +1,6 @@
 //! Decode the existing platform maps once per replay.
 pub(crate) mod shadow;
-use core::Strings;
+
 pub(crate) use core::{root, Field};
 use orbital_mission_analysis_solar::electrical as core;
 use rustler::{Decoder, NifMap, NifResult, Term};
@@ -56,21 +56,10 @@ impl From<WireArray> for core::Prepared {
 }
 
 #[derive(Clone)]
-pub(crate) struct Array(core::Prepared);
+pub(crate) struct Array(pub core::Prepared);
 impl<'a> Decoder<'a> for Array {
     fn decode(t: Term<'a>) -> NifResult<Self> {
         Ok(Self(WireArray::decode(t)?.into()))
-    }
-}
-impl std::ops::Deref for Array {
-    type Target = core::Prepared;
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-impl std::ops::DerefMut for Array {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.0
     }
 }
 impl From<Cell> for core::Optics {

@@ -1,5 +1,5 @@
 //! Compact finite-Sun battery replay over the shared host power loop.
-//! ABI 11 owns source lookups, supported-prefix selection and BEAM reports.
+//! ABI 11 owns handle decoding, supported-prefix selection and BEAM reports.
 //! Keep operation order in sync with Battery.balance and SolarArray.panel_power.
 mod arrays;
 mod circuit;
@@ -11,10 +11,10 @@ mod power;
 mod thermal;
 mod wheels;
 use orbital_mission_analysis_power_balance as balance;
-use orbital_trajectory::ephemeris::{Ephemeris, Epoch};
-use orbital_trajectory::{contacts, dot, foreground, DiskRadii, Geometry, Source, V};
+use orbital_mission_analysis_solar::orbit::{geometry, Panels, Rated, Regulated};
+use orbital_trajectory::{contacts, dot, DiskRadii, Source};
 use orbital_trajectory_nif::{decode, encode, Handle};
-use power::{Panels, Pose, Regulated, Report};
+use power::{Pose, Report};
 use rustler::{Binary, Encoder, Env, Error, NifResult, OwnedBinary, Term};
 
 fn disks((source_km, occulter_km): (f64, f64)) -> DiskRadii {
@@ -22,10 +22,6 @@ fn disks((source_km, occulter_km): (f64, f64)) -> DiskRadii {
         source_km,
         occulter_km,
     }
-}
-
-fn geometry(r: V, sun: V, radii: (f64, f64)) -> Option<Geometry> {
-    foreground(r, sun, disks(radii)).ok()
 }
 
 struct ContactReport(contacts::Report);
@@ -43,10 +39,6 @@ impl Encoder for ContactReport {
         (self.0.queries, self.0.evaluations, groups).encode(env)
     }
 }
-fn orbit_position(source: &Source, t: f64) -> Option<orbital_trajectory::V> {
-    Some(source.position_at(Epoch::native(t).ok()?).ok()?.position_km)
-}
-
 #[rustler::nif(schedule = "DirtyCpu")]
 fn solar_contacts(
     handle: Handle,
@@ -110,41 +102,34 @@ struct Model {
 
 type Panel = ((f64, f64, f64), f64);
 impl Model {
-    fn flux(&self, range: f64) -> f64 {
-        orbital_mission_analysis_solar::Irradiance {
-            watts_m2: self.irradiance,
-            reference_km: self.distance,
+    fn rated(&self) -> Rated {
+        Rated {
+            irradiance: orbital_mission_analysis_solar::Irradiance {
+                watts_m2: self.irradiance,
+                reference_km: self.distance,
+            },
+            bus: orbital_mission_analysis_solar::Bus {
+                efficiency: self.bus,
+                input_limit_w: self.input_limit,
+            },
         }
-        .at(range)
     }
-    fn conversion(&self) -> orbital_mission_analysis_solar::Bus {
-        orbital_mission_analysis_solar::Bus {
-            efficiency: self.bus,
-            input_limit_w: self.input_limit,
+    fn panels<'a>(&self, source: &'a Source<'a>, pose: Pose) -> Panels<'a> {
+        let Rated { irradiance, bus } = self.rated();
+        Panels {
+            source,
+            radii: disks(self.radii),
+            irradiance,
+            bus,
+            panels: pose.0,
+            phase: pose.1.map(motion::phase),
         }
-    }
-    fn panel_watts(
-        &self,
-        g: &orbital_trajectory::Geometry,
-        fraction: f64,
-        panels: &[Panel],
-        rotation: Option<motion::Rotation>,
-    ) -> Option<f64> {
-        let flux = self.flux(g.range);
-        let mut total = 0.;
-        for &((x, y, z), area) in panels {
-            let normal = rotation.map_or([x, y, z], |rows| rows.map(|row| dot(row, [x, y, z])));
-            let projected = flux * dot(normal, g.ray).clamp(0., 1.);
-            total += self.conversion().panel(fraction, projected, area);
-        }
-        self.conversion().deliver(total)
     }
 }
-
 // Preserve BEAM min/max ties and integer-valued inputs. Tags identify the
 // incoming energy (1) and configured capacity (2); computed values are floats.
 type Energy = (f64, u8);
-#[derive(rustler::NifUnitEnum, Clone, Copy)]
+#[derive(rustler::NifUnitEnum, Clone, Copy, Debug, PartialEq)]
 enum Stop {
     EpochResolution,
     SolarInput,
@@ -336,12 +321,9 @@ fn rated<R: Report>(
     loads: (f64, f64),
     storage: (&R::Model, R),
 ) -> Option<R> {
-    let mut panels = Panels {
-        source: decode(source).ok()?,
-        model,
-        pose,
-    };
-    if !panels.covered(span) {
+    let source = decode(source).ok()?;
+    let mut panels = model.panels(&source, pose);
+    if !panels.covered(span.0, span.1) {
         return None;
     }
     let times = grid::epochs(span, &boundaries)?;
@@ -357,18 +339,16 @@ fn replay_electrical<R: Report>(
     loads: (f64, f64),
     storage: (&R::Model, R),
 ) -> Option<(R, Vec<f64>, usize)> {
-    let panels = Panels {
-        source: decode(source).ok()?,
-        model,
-        pose,
-    };
-    if scene.is_none() && !panels.covered(span) {
+    let source = decode(source).ok()?;
+    let panels = model.panels(&source, pose);
+    if scene.is_none() && !panels.covered(span.0, span.1) {
         return None;
     }
-    let mut generation = Regulated::new(panels, array, scene);
+    let mut generation = Regulated::new(panels, array.0, scene.map(Into::into));
     let times = grid::epochs(span, &boundaries)?;
     let report = power::prefix(&mut generation, &times, loads, storage)?;
-    Some(generation.finish(report))
+    let (seconds, partial) = generation.into_shadow();
+    Some((report, seconds, partial))
 }
 
 #[rustler::nif]
@@ -419,6 +399,8 @@ fn platform_radii_are_source_first() {
             occulter_km: 1.
         }
     );
-    assert!(geometry([2., 0., 0.], [100., 0., 0.], (5., 1.)).is_some());
-    assert!(geometry([-10., 0., 0.], [-15., 0., 0.], (2., 1.)).is_none());
+    assert!(orbital_trajectory::foreground([2., 0., 0.], [100., 0., 0.], radii).is_ok());
+    assert!(
+        orbital_trajectory::foreground([-10., 0., 0.], [-15., 0., 0.], disks((2., 1.))).is_err()
+    );
 }
