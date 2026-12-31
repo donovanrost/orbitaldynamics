@@ -31,13 +31,21 @@ defmodule Orbital.Replanning.StrategyBranchEvaluation do
   def evaluate_all(request, repair_fun) when is_function(repair_fun, 1) do
     classifier = StrategicScoreTerms.classifier()
 
-    request.branches
-    |> Enum.map(&prepare(&1, request, repair_fun, classifier))
-    |> Enum.map(&finish/1)
+    {branches, inputs} =
+      request.branches
+      |> Enum.map(&prepare(&1, request, repair_fun, classifier))
+      |> Enum.unzip()
+
+    Enum.zip_with(branches, StrategicScoreTerms.score_batch(inputs), &finish/2)
   end
 
-  defp finish({branch, terms}) do
-    %{branch | score: Map.fetch!(terms, "expected_score"), score_terms: terms}
+  defp finish(branch, {terms, metrics}) do
+    %{
+      branch
+      | score: Map.fetch!(terms, "expected_score"),
+        score_terms: terms,
+        objective_satisfaction: Map.merge(branch.objective_satisfaction, metrics)
+    }
   end
 
   defp prepare(branch, request, repair_fun, classifier) do
@@ -115,7 +123,7 @@ defmodule Orbital.Replanning.StrategyBranchEvaluation do
         BranchCandidateRefresh.operational_feedback(branch, request.operational_feedback)
       )
 
-    objective_satisfaction = objective_satisfaction(candidate_plan, request)
+    {objective_satisfaction, objectives} = objective_satisfaction(candidate_plan, request)
     feasibility_summary = feasibility_summary(candidate_plan)
 
     candidate_source =
@@ -151,18 +159,17 @@ defmodule Orbital.Replanning.StrategyBranchEvaluation do
         request
       )
 
-    score_terms =
-      StrategicScoreTerms.build(
-        candidate_plan,
-        repair_result,
-        risk_indicators,
-        branch,
-        request,
-        resource_impacts,
-        feedback_adjustments,
-        approval_count,
-        classifier
-      )
+    score_input =
+      StrategicScoreTerms.prepare(branch, request, classifier, %{
+        activities: candidate_plan["activities"],
+        repair_terms: Map.get(repair_result, "score_terms", %{}),
+        indicators: risk_indicators,
+        approvals: approval_count,
+        resource_adjustment: resource_impacts["score_adjustment"],
+        feedback_adjustment: feedback_adjustments["score_adjustment"],
+        objectives: objectives,
+        priority: objective_satisfaction["priority_commitments"]
+      })
 
     {%PlanBranch{
        id: branch["id"],
@@ -188,7 +195,7 @@ defmodule Orbital.Replanning.StrategyBranchEvaluation do
        assumptions: assumptions(branch, request, repair_policy, scoring_policy, candidate_source),
        provenance: provenance(request.prior_plan, branch, candidate_source),
        tradeoffs: []
-     }, score_terms}
+     }, score_input}
   end
 
   defp policy_decision(approval_requirements, risk_indicators, branch, candidate_plan, request) do
@@ -260,14 +267,16 @@ defmodule Orbital.Replanning.StrategyBranchEvaluation do
       |> PriorityCommitmentSatisfaction.rows(activities)
       |> PriorityCommitmentSatisfaction.summary_from_rows()
 
-    %{
-      "priority_commitments" => priority_commitments,
-      "downlink_completion" =>
-        StrategyMetrics.downlink_completion_satisfaction(activities, request),
-      "coverage" => %{"observed_target_count" => StrategyMetrics.target_count(activities)},
-      "revisit" => %{"revisit_count" => StrategyMetrics.revisit_count(activities)}
-    }
-    |> CollectionLatencySatisfaction.put(activities, request.mission_state)
+    objectives = StrategyMetrics.objectives(activities, request)
+
+    unless Enum.all?(objectives, &StrategyMetrics.ordinary?/1),
+      do: StrategyMetrics.completion(objectives)
+
+    summary =
+      %{"priority_commitments" => priority_commitments}
+      |> CollectionLatencySatisfaction.put(activities, request.mission_state)
+
+    {summary, objectives}
   end
 
   defp feasibility_summary(candidate_plan) do

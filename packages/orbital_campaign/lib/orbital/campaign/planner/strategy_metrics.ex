@@ -1,201 +1,75 @@
 defmodule Orbital.Campaign.Planner.StrategyMetrics do
   @moduledoc false
-
+  alias Orbital.CampaignEvidence.{DownlinkObjectiveRequirements, ScalarValues}
   alias Orbital.Artifact.Encoding
 
-  alias Orbital.{
-    CampaignEvidence.ActivityTiming,
-    CampaignEvidence.DownlinkActivityNormalization,
-    CampaignEvidence.DownlinkObjectiveRequirements,
-    Campaign.Planner.PriorityCommitmentSatisfaction,
-    CampaignEvidence.ScalarValues
-  }
-
-  def target_count(activities) do
-    activities
-    |> Enum.filter(&(&1["type"] == "observe"))
-    |> Enum.map(& &1["target_id"])
-    |> Enum.reject(&is_nil/1)
-    |> Enum.uniq()
-    |> length()
-  end
-
-  def revisit_count(activities) do
-    activities
-    |> Enum.filter(&(&1["type"] == "observe"))
-    |> Enum.map(& &1["target_id"])
-    |> Enum.frequencies()
-    |> Map.values()
-    |> Enum.map(&max(&1 - 1, 0))
-    |> Enum.sum()
-  end
-
-  def collection_latency_s(activities) do
-    observations = Enum.filter(activities, &(&1["type"] == "observe"))
-    downlinks = Enum.filter(activities, &DownlinkActivityNormalization.downlink?/1)
-
-    observations
-    |> Enum.map(fn observation ->
-      downlinks
-      |> Enum.filter(fn downlink ->
-        downlink["scenario_id"] == observation["scenario_id"] and
-          ActivityTiming.activity_start(downlink) >= ActivityTiming.activity_end(observation)
-      end)
-      |> Enum.map(&(ActivityTiming.activity_start(&1) - ActivityTiming.activity_end(observation)))
-      |> Enum.min(fn -> 0.0 end)
-    end)
-    |> Enum.sum()
-  end
-
+  # Resource evidence is needed before policy evaluation and uses its own
+  # filtered activity set. It shares the exceptional scoring arithmetic.
   def downlink_completion_ratio(activities, request) do
-    activities
-    |> downlink_completion_satisfaction(request)
-    |> Map.get("ratio", 0.0)
+    activities |> objectives(request) |> completion() |> elem(4)
   end
 
-  def schedule_stability_penalty(repair_score_terms) do
-    Map.get(repair_score_terms, "schedule_churn_penalty", 0.0) +
-      Map.get(repair_score_terms, "schedule_move_penalty", 0.0)
-  end
-
-  def asset_balance_score([]), do: 0.0
-
-  def asset_balance_score(activities) do
-    counts =
-      activities
-      |> Enum.map(& &1["scenario_id"])
-      |> Enum.reject(&is_nil/1)
-      |> Enum.frequencies()
-      |> Map.values()
-
-    case counts do
-      [] -> 0.0
-      [_single] -> 1.0
-      values -> 1.0 / (1.0 + Enum.max(values) - Enum.min(values))
-    end
-  end
-
-  def priority_commitment_score(activities, request) do
-    satisfaction = priority_commitment_satisfaction(request.mission_state, activities)
-
-    if satisfaction["required_target_ids"] == [] do
-      0.0
-    else
-      satisfaction["ratio"]
-    end
-  end
-
-  def priority_commitment_satisfaction(mission_state, activities) do
-    PriorityCommitmentSatisfaction.summary(mission_state, activities)
-  end
-
-  def downlink_completion_satisfaction(activities, request) do
+  def objectives(activities, request) do
     objectives =
       case DownlinkObjectiveRequirements.objectives(request.mission_state) do
         [] -> [nil]
-        objectives -> objectives
+        rows -> rows
       end
 
-    objectives
-    |> Enum.map(&downlink_completion_objective_satisfaction(activities, request, &1))
-    |> aggregate_downlink_completion_satisfaction()
+    Enum.map(objectives, fn objective ->
+      required =
+        DownlinkObjectiveRequirements.required_contacts(
+          objective || request.mission_state,
+          request.prior_plan
+        )
+
+      mb = DownlinkObjectiveRequirements.required_mb(objective || %{})
+      planned = DownlinkObjectiveRequirements.planned_count(activities, objective)
+      planned_mb = DownlinkObjectiveRequirements.planned_mb(activities, objective)
+
+      declared =
+        is_nil(objective) or
+          is_number(ScalarValues.numeric_or_nil(objective["required_contacts"]))
+
+      row = {required, planned, mb, planned_mb, declared}
+      # Preserve division errors before processing the next objective.
+      unless ordinary?(row), do: ratio(row)
+      row
+    end)
   end
 
-  defp downlink_completion_objective_satisfaction(activities, request, objective) do
-    required_contacts =
-      if is_nil(objective) do
-        DownlinkObjectiveRequirements.required_contacts(request.mission_state, request.prior_plan)
-      else
-        DownlinkObjectiveRequirements.required_contacts(objective, request.prior_plan)
-      end
+  def ordinary?({required, _, mb, planned_mb, _}) do
+    bounded?(required) and bounded?(planned_mb) and
+      (is_nil(mb) or (bounded?(mb) and (mb <= 0 or mb >= 1.0e-50)))
+  end
 
-    required_downlink_mb = objective_required_downlink_mb(objective || %{})
-    planned_contacts = DownlinkObjectiveRequirements.planned_count(activities, objective)
-    planned_downlink_mb = DownlinkObjectiveRequirements.planned_mb(activities, objective)
+  def bounded?(n) when is_integer(n),
+    do: n >= -9_223_372_036_854_775_808 and n <= 9_223_372_036_854_775_807
 
-    ratio =
-      downlink_completion_objective_ratio(
-        planned_contacts,
-        required_contacts,
-        planned_downlink_mb,
-        required_downlink_mb,
-        objective
-      )
+  def bounded?(n), do: is_float(n) and abs(n) <= 1.0e50
 
-    %{
-      "required_contacts" => required_contacts,
-      "planned_contacts" => planned_contacts,
-      "required_downlink_mb" => required_downlink_mb,
-      "planned_downlink_mb" => planned_downlink_mb,
+  def completion(rows) do
+    volumes = for {_, _, v, _, _} <- rows, is_number(v), do: v
+
+    {Enum.sum_by(rows, &elem(&1, 0)), Enum.sum_by(rows, &elem(&1, 1)),
+     if(volumes != [], do: Enum.sum(volumes)), Enum.sum_by(rows, &elem(&1, 3)),
+     Enum.sum_by(rows, &ratio/1) / length(rows)}
+  end
+
+  defp ratio({required, planned, mb, planned_mb, declared}) do
+    volume? = is_number(mb) and mb > 0.0
+    contact = if declared or not volume?, do: min(planned / max(required, 1), 1.0)
+    volume = if volume?, do: min(planned_mb / mb, 1.0)
+    [contact, volume] |> Enum.reject(&is_nil/1) |> Enum.min()
+  end
+
+  def report({required, planned, mb, planned_mb, ratio}) do
+    Encoding.compact_map(%{
+      "required_contacts" => required,
+      "planned_contacts" => planned,
+      "required_downlink_mb" => mb,
+      "planned_downlink_mb" => planned_mb,
       "ratio" => ratio
-    }
-    |> Encoding.compact_map()
+    })
   end
-
-  defp objective_required_downlink_mb(%{} = objective) do
-    DownlinkObjectiveRequirements.required_mb(objective)
-  end
-
-  defp objective_required_downlink_mb(_objective), do: nil
-
-  defp aggregate_downlink_completion_satisfaction(rows) do
-    required_downlink_mbs =
-      rows
-      |> Enum.map(&Map.get(&1, "required_downlink_mb"))
-      |> Enum.filter(&is_number/1)
-
-    %{
-      "required_contacts" => sum_number_field(rows, "required_contacts"),
-      "planned_contacts" => sum_number_field(rows, "planned_contacts"),
-      "required_downlink_mb" =>
-        if(required_downlink_mbs == [], do: nil, else: Enum.sum(required_downlink_mbs)),
-      "planned_downlink_mb" => sum_number_field(rows, "planned_downlink_mb"),
-      "ratio" =>
-        rows
-        |> Enum.map(&Map.get(&1, "ratio", 0.0))
-        |> average_ratio()
-    }
-    |> Encoding.compact_map()
-  end
-
-  defp sum_number_field(rows, field) do
-    rows
-    |> Enum.map(&Map.get(&1, field, 0))
-    |> Enum.filter(&is_number/1)
-    |> Enum.sum()
-  end
-
-  defp average_ratio([]), do: 0.0
-
-  defp average_ratio(values) do
-    Enum.sum(values) / length(values)
-  end
-
-  defp downlink_completion_objective_ratio(
-         planned_contacts,
-         required_contacts,
-         planned_downlink_mb,
-         required_downlink_mb,
-         objective
-       ) do
-    contact_ratio =
-      if downlink_contact_requirement_declared?(objective) or
-           not (is_number(required_downlink_mb) and required_downlink_mb > 0.0) do
-        min(planned_contacts / max(required_contacts, 1), 1.0)
-      end
-
-    mb_ratio =
-      if is_number(required_downlink_mb) and required_downlink_mb > 0.0 do
-        min(planned_downlink_mb / required_downlink_mb, 1.0)
-      end
-
-    [contact_ratio, mb_ratio]
-    |> Enum.reject(&is_nil/1)
-    |> Enum.min(fn -> 0.0 end)
-  end
-
-  defp downlink_contact_requirement_declared?(%{} = objective),
-    do: is_number(ScalarValues.numeric_or_nil(Map.get(objective, "required_contacts")))
-
-  defp downlink_contact_requirement_declared?(_objective), do: true
 end

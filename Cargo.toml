@@ -51,6 +51,7 @@ members = [
 exclude = [
     "packages/orbital_mission_analysis/native/resource",
     "packages/orbital_campaign/native/feasibility",
+    "packages/orbital_campaign/native/strategy",
     "packages/orbital_events/native/access",
     "packages/orbital_astro/native/earth_orientation",
     "packages/orbital_astro/native/numerical",

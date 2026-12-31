@@ -67,6 +67,7 @@ defmodule Orbital.Workspace.TestPlan do
   @orientation "crates/orbital_orientation"
   @contention "crates/orbital_contacts_contention"
   @feasibility "crates/orbital_campaign_feasibility"
+  @strategy "crates/orbital_campaign_strategy"
   @ranking "crates/orbital_optimization_ranking"
   @search "crates/orbital_optimization_search"
   @access "crates/orbital_events_access"
@@ -110,6 +111,7 @@ defmodule Orbital.Workspace.TestPlan do
     {@illumination, @reflector_illumination, nil},
     {@reflector_illumination, @trajectory, nil},
     {"packages/orbital_campaign/native/feasibility", @feasibility, nil},
+    {"packages/orbital_campaign/native/strategy", @strategy, nil},
     {@orientation_wire, @orientation, nil},
     {"packages/orbital_astro/native/earth_orientation", @orientation_wire, nil},
     {"packages/orbital_events/native/access", @orientation_wire, nil},
