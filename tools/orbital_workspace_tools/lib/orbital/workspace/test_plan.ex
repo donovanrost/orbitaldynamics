@@ -131,6 +131,7 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_optimization/native/search", @search, nil},
     {"packages/orbital_resources/native/energy", @energy, nil},
     {"packages/orbital_contacts/native/capacity", @capacity, nil},
+    {"packages/orbital_propulsion/native/propulsion", @propulsion, nil},
     {@propulsion, @rotation, nil},
     {@link_pass, @rotation, nil},
     {"packages/orbital_link/native/pass_capacity", @link_pass, nil},

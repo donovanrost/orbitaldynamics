@@ -1,1 +1,1 @@
-[{:propulsion, paths: ["orbital/propulsion"]}]
+[{:native, paths: ["orbital/propulsion/native"]}, {:propulsion, paths: ["orbital/propulsion"]}]

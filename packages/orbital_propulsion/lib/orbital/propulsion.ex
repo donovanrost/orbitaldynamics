@@ -3,7 +3,7 @@ defmodule Orbital.Propulsion do
   alias Orbital.Artifact.{Encoding, Spec}
   alias Orbital.Components.{Design, FidelityDeclaration, Mass, OperatingConditions}
   alias Orbital.Foundation.{Spacecraft, Vector3}
-  alias Orbital.Propulsion.Fidelity
+  alias Orbital.Propulsion.{Fidelity, Native}
   @g0 9.80665
   def g0, do: @g0
   defdelegate fidelity_declarations(), to: Fidelity, as: :declarations
@@ -277,24 +277,27 @@ defmodule Orbital.Propulsion do
   defp reserve_rows(_), do: fail("$.policy.reserves.value", "expected list")
 
   defp allocate(rows, tank, dry, loaded) do
-    reserves =
-      Enum.map(rows, fn row ->
-        v = row["value"]
-        Map.put(row, "mass_kg", if(row["basis"] == "kg", do: v, else: v * tank["max_load_kg"]))
-      end)
+    case Native.load_tank(tank, dry, loaded, rows) do
+      {:ok, {masses, floor, usable, free}} ->
+        reserves = Enum.zip_with(rows, masses, &Map.put(&1, "mass_kg", &2))
+        {reserves, floor, usable, free}
 
-    held = Enum.sum_by(reserves, & &1["mass_kg"])
-    require_value(held <= loaded, "$.policy.reserves.value", "reserves exceed loaded mass")
-    {reserves, dry + held, loaded - held, ullage(tank, loaded)}
+      {:error, :insufficient} ->
+        fail("$.policy.reserves.value", "reserves exceed loaded mass")
+
+      {:error, :volume} ->
+        fail("$.initial_state.loaded_kg.value", "load exceeds tank volume")
+
+      {:error, :rating} ->
+        fail("$.initial_state.loaded_kg.value", "expected load within tank rating")
+
+      {:error, :dry_mass} ->
+        fail("$.mass", "expected positive dry mass")
+
+      {:error, :arithmetic} ->
+        raise ArithmeticError
+    end
   end
-
-  defp ullage(%{"volume_m3" => volume, "density_kg_m3" => density}, load) do
-    free = volume - load / density
-    require_value(free >= 0, "$.initial_state.loaded_kg.value", "load exceeds tank volume")
-    free
-  end
-
-  defp ullage(_, _), do: nil
 
   defp units(e) do
     mounts = e.instance["mounting"]
@@ -378,40 +381,32 @@ defmodule Orbital.Propulsion do
     do: fail("$.parameters.modes." <> name, "expected a nonempty member list")
 
   defp combine(rows) do
-    Map.new(rows, fn {name, active, efficiency} ->
-      path = "$.parameters.modes." <> name
-
-      net =
-        Enum.reduce(active, {0, 0, 0}, fn u, acc ->
-          Vector3.add(acc, Vector3.scale(List.to_tuple(u["axis"]), u["thrust_n"]))
+    case Native.combine(rows) do
+      {:ok, points} ->
+        Enum.zip_with(rows, points, fn {name, active, _}, {force, isp, flow, axis} ->
+          {name,
+           %{
+             mode: name,
+             thrust_n: force,
+             isp_s: isp,
+             mass_flow_kg_s: flow,
+             axis_body: Tuple.to_list(axis),
+             units: active
+           }}
         end)
+        |> Map.new()
 
-      force = Vector3.norm(net)
+      {:error, {index, reason}} ->
+        {name, _, _} = Enum.at(rows, index)
+        path = "$.parameters.modes." <> name
 
-      require_value(
-        force > 1.0e-12 * Enum.sum_by(active, & &1["thrust_n"]),
-        path,
-        "cancelled thrust resultant"
-      )
-
-      mdot = Enum.sum_by(active, &(&1["thrust_n"] / (@g0 * &1["isp_s"])))
-
-      require_value(
-        is_number(efficiency) and efficiency > 0 and efficiency <= 1,
-        path,
-        "invalid thrust efficiency"
-      )
-
-      {name,
-       %{
-         mode: name,
-         thrust_n: force * efficiency,
-         isp_s: force * efficiency / (mdot * @g0),
-         mass_flow_kg_s: mdot,
-         axis_body: Tuple.to_list(Vector3.scale(net, 1 / force)),
-         units: active
-       }}
-    end)
+        case reason do
+          :cancelled -> fail(path, "cancelled thrust resultant")
+          :efficiency -> fail(path, "invalid thrust efficiency")
+          :arithmetic -> raise ArithmeticError
+          :invalid -> fail(path, "invalid operating point input")
+        end
+    end
   end
 
   defp require_value(true, _, _), do: :ok

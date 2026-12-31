@@ -340,4 +340,137 @@ defmodule Orbital.PropulsionTest do
                "3FFFC202BD998102406B4ABA5AEFEADD3F4E605CFE5D33493FEFC10EE11FC8A53FB6657D35989CD13FB6657D35989CD1"
            }
   end
+
+  test "integer inputs and ordered reserve sums use binary64", %{
+    catalog: cat,
+    design: d,
+    conditions: c
+  } do
+    alias Orbital.Propulsion.Native
+    assert Native.gravity() === Propulsion.g0()
+    u = %{"thrust_n" => 1, "isp_s" => 220, "axis" => [1, 0, 0]}
+    assert {:ok, [{force, isp, flow, axis}]} = Native.combine([{"single", [u], 1}])
+
+    assert {force, isp, flow, axis} ===
+             {1.0, 1 / (1 / (9.80665 * 220) * 9.80665), 1 / (9.80665 * 220), {1.0, +0.0, +0.0}}
+
+    {:ok, a} = Propulsion.compile(d, cat)
+    assert {:ok, %{system: s}} = Propulsion.instantiate(a, reserves(c, [kg(5)]))
+    assert s.usable_kg === 0.0
+    assert hd(s.reserves)["mass_kg"] === 5.0
+
+    assert {:error, [%{"message" => "reserves exceed loaded mass"}]} =
+             Propulsion.instantiate(a, reserves(c, [kg(Integer.pow(2, 1100))]))
+
+    limit = Integer.pow(2, 53)
+    huge = put_in(a.hardware.tank, %{"max_load_kg" => limit})
+    doc = put_in(c, ["initial_state", "loaded_kg", "value"], limit)
+    # Beyond the exact range both the individual value and the running
+    # sum can round to the load where arbitrary-precision integers exceed it.
+    for rows <- [[kg(limit)], [kg(limit + 1)], [kg(limit), kg(1)]] do
+      assert {:ok, %{system: result}} = Propulsion.instantiate(huge, reserves(doc, rows))
+      assert result.usable_kg === 0.0
+    end
+  end
+
+  test "native and ground admission agree at adjacent binary64 values", %{
+    catalog: cat,
+    design: d,
+    conditions: c
+  } do
+    alias Orbital.Propulsion.Native
+    {:ok, a} = Propulsion.compile(d, cat)
+
+    neighbors = fn x ->
+      <<bits::64>> = <<x::float>>
+
+      for n <- [bits - 1, bits, bits + 1] do
+        <<v::float>> = <<n::64>>
+        v
+      end
+    end
+
+    for x <- neighbors.(1.0000000001) do
+      axis = [x, 0, 0]
+      design = put_in(d, ["instances", Access.at(0), "mounting", Access.at(0), "axis_body"], axis)
+      unit = %{"thrust_n" => 1, "isp_s" => 220, "axis" => axis}
+
+      assert match?({:ok, _}, Propulsion.compile(design, cat)) ==
+               match?({:ok, _}, Native.combine([{"test", [unit], 1}]))
+    end
+
+    for load <- neighbors.(200.0) do
+      doc = put_in(c, ["initial_state", "loaded_kg", "value"], load)
+
+      assert match?({:ok, _}, Propulsion.instantiate(a, doc)) ==
+               match?({:ok, _}, Native.load_tank(a.hardware.tank, 45, load, []))
+    end
+
+    <<positive::float>> = <<1::64>>
+
+    for dry <- [-positive, 0.0, positive] do
+      hardware = put_in(a.mass_budget["totals"]["with_system_margin"], dry)
+
+      assert match?({:ok, _}, Propulsion.instantiate(hardware, c)) ==
+               match?({:ok, _}, Native.load_tank(a.hardware.tank, dry, 5, []))
+    end
+  end
+
+  test "large batches preserve ordering on dirty schedulers" do
+    alias Orbital.Propulsion.Native
+    u = %{"thrust_n" => 1, "isp_s" => 220, "axis" => [1, 0, 0]}
+    rows = List.duplicate({"mode", [u], 1}, 100)
+    assert {:error, {100, :efficiency}} = Native.combine(rows ++ [{"bad", [u], 0}])
+
+    assert {:ok, {masses, _, _, nil}} =
+             Native.load_tank(%{"max_load_kg" => 1000}, 1, 1000, List.duplicate(kg(1), 500))
+
+    assert masses === List.duplicate(1.0, 500)
+    big = :binary.copy(<<0>>, 4097)
+    assert {:error, {0, :invalid}} = Native.points(big)
+    assert {:error, :invalid} = Native.allocate({1.0, 1.0, 1.0, nil}, big)
+  end
+
+  defp worker do
+    {:ok, peer, _} = :peer.start_link(%{connection: :standard_io, args: [~c"+S", ~c"2:2"]})
+    :ok = :peer.call(peer, :code, :add_paths, [:code.get_path()])
+    {:ok, _} = :peer.call(peer, Application, :ensure_all_started, [:orbital_propulsion])
+    peer
+  end
+
+  @tag :integration
+  test "swapped worker placement and explicit retry of an unpublished result", %{
+    design: d,
+    catalog: cat,
+    conditions: c
+  } do
+    alias Orbital.Propulsion.WorkerCase
+    jobs = [{d, cat, c}, {d, cat, reserves(c, [kg(5)])}, {d, cat, reserves(c, [kg(6)])}]
+    local = Enum.map(jobs, &WorkerCase.run/1)
+    assert [{:ok, _, _}, {:ok, _, _}, {:error, _}] = local
+    a = worker()
+    b = worker()
+
+    try do
+      refute :peer.call(a, :os, :getpid, []) == :peer.call(b, :os, :getpid, [])
+
+      for placement <- [[a, b, a], [b, a, b]] do
+        results =
+          Enum.zip_with(placement, jobs, fn peer, job ->
+            :peer.call(peer, WorkerCase, :run, [job])
+          end)
+
+        assert results === local
+      end
+
+      pending = hd(jobs)
+      assert {:ready, _} = :peer.call(a, WorkerCase, :stage, [pending])
+      monitor = Process.monitor(a)
+      :ok = :peer.stop(a)
+      assert_receive {:DOWN, ^monitor, :process, ^a, _}, 5000
+      assert :peer.call(b, WorkerCase, :run, [pending]) === hd(local)
+    after
+      for peer <- [a, b], Process.alive?(peer), do: :peer.stop(peer)
+    end
+  end
 end
