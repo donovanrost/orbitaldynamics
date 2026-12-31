@@ -33,6 +33,31 @@ defmodule Orbital.ManeuverDesign.InjectionTest do
     assert_in_delta Vector3.norm(hd(arc.states).position_km), apogee, 1.0e-3
   end
 
+  test "control, residual and bound history agrees with the pre-port reference" do
+    reference =
+      Path.expand("../../../examples/maneuver_targeting_consumer/src/reference.txt", __DIR__)
+      |> File.stream!()
+      |> Stream.drop(1)
+      |> Enum.group_by(fn line -> hd(String.split(line)) end, fn line ->
+        tl(String.split(line)) |> Enum.map(&JSON.decode!/1)
+      end)
+
+    for name <- [:transfer, :active] do
+      assert {:ok, s} = solve(name)
+      rows = Map.fetch!(reference, Atom.to_string(name))
+      assert length(rows) == length(s.history) and s.metrics.evaluations == 7
+
+      for {[t, n, residual, active], row} <- Enum.zip(rows, s.history) do
+        assert_in_delta hd(row.controls), t, 1.0e-8
+        assert_in_delta Enum.at(row.controls, 1, 0), n, 1.0e-8
+        assert_in_delta hd(row.residuals), residual, 1.0e-5
+        assert row.active_bounds == if(active == 1, do: [["TOI", :dv_3]], else: [])
+      end
+
+      assert Enum.all?(Enum.drop(s.history, -1), &(&1.rank == 1 and &1.alpha == 1.0))
+    end
+  end
+
   test "refusals distinguish fuel, bounds, rank, line search and iteration limit" do
     assert {:error, %{reason: {:infeasible_trial, :propellant_exhausted}, history: [_]}} =
              solve(:dry)

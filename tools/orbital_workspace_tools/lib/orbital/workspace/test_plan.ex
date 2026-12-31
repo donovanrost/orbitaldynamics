@@ -413,6 +413,9 @@ defmodule Orbital.Workspace.TestPlan do
       matches.("examples/propulsion_consumer") ->
         units_for(units, [:cargo, :orbital_propulsion | audit], "propulsion example #{file}")
 
+      matches.("examples/maneuver_targeting_consumer") ->
+        units_for(units, [:cargo, :orbital_maneuver_design | audit], "targeting replay #{file}")
+
       matches.("examples/resource_replay_consumer") ->
         units_for(units, [:cargo, :orbital_mission_analysis | audit], "resource replay #{file}")
 

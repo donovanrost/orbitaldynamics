@@ -1,0 +1,10 @@
+[workspace]
+
+[package]
+name = "maneuver_targeting_consumer"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+# tools/check_rust_consumers appends the local path or pinned Git dependency.

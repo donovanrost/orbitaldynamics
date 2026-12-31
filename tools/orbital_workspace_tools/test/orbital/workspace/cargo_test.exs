@@ -751,6 +751,22 @@ defmodule Orbital.Workspace.CargoTest do
     assert direct.("packages/orbital_estimation/test/fixtures/full_force_pv.csv") ==
              [:cargo, :orbital_bench, :orbital_dynamics, :orbital_estimation]
 
+    for file <- ["src/main.rs", "src/reference.txt"] do
+      assert direct.("examples/maneuver_targeting_consumer/#{file}") == [
+               :cargo,
+               :orbital_maneuver_design
+             ]
+    end
+
+    assert direct.("packages/orbital_maneuver_design/native/targeting/src/lib.rs") == [
+             :orbital_maneuver_design
+           ]
+
+    assert direct.("crates/orbital_maneuver_design_targeting/src/lib.rs") == [
+             :cargo,
+             :orbital_maneuver_design
+           ]
+
     assert direct.("packages/orbital_link/native/pass_capacity/src/lib.rs") == [:orbital_link]
     assert direct.("crates/orbital_link_pass/src/radio.rs") == [:cargo, :orbital_link]
 
