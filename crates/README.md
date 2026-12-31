@@ -61,7 +61,8 @@ checks signed Wh transitions in caller storage.
 The [strategy example](../examples/campaign_strategy_consumer/README.md)
 combines branch scoring, hard downlink thresholds and ranking to show
 a veto, a tie and an empty eligible set. The [repair example](../examples/replanning_repair_consumer/README.md)
-scores supplied changes to a grant alongside a protected activity.
+ranks offers for a shortened grant, preserves a held interval and scores
+completed changes separately.
 
 Portable libraries use `no_std` and compile for Thumb. Host libraries use the
 ground math profile. The observation harness stays with the bench package.

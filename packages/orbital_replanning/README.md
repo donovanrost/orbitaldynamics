@@ -5,8 +5,10 @@ Namespace `Orbital.Replanning`.
 Campaign replanning: V2 rolling repair and V3 strategy branches, branch generation, refresh, comparison and their request/report contracts.
 
 Mix builds the [repair scorer](../../docs/rust.md#repair-objectives) with
-Rust 1.91 or later. Elixir selects replacements and prepares pressure
-counts. One host call scores the completed repair. See the
+Rust 1.91 or later. Elixir filters offers and projects their evidence.
+[Host Rust](../../docs/rust.md#replacement-ranking) ranks each eligible set
+before Elixir records a decision and advances to the next activity. A
+separate call scores the completed repair. See the
 [standalone example](../../examples/replanning_repair_consumer/README.md).
 
 Strategy prepares repairs and policy evidence in branch order, then uses

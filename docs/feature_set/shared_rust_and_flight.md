@@ -122,8 +122,10 @@ and keep the packed reader until existing histories expire.
   approvals and publication. See [checks, signed-zero impact and rollback](../rust.md#contact-contention).
 
 - [Repair objectives](../rust.md#repair-objectives) use one host call per
-  completed repair. OTP chooses replacements, protects commitments,
-  interprets pressure evidence and preserves exceptional arithmetic.
+  completed repair. [Replacement ranking](../rust.md#replacement-ranking)
+  uses one earlier host call per ordinary nonempty set of eligible offers.
+  OTP protects commitments, interprets pressure evidence, preserves
+  exceptional arithmetic and records each decision before processing the next.
   Strategy consumes the signed schedule penalties before comparison.
 - [Strategic branch scoring](../rust.md#strategic-branch-scoring) batches
   typed activity metrics and weighted terms in Campaign. OTP retains risk

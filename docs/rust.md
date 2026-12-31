@@ -1025,7 +1025,7 @@ and ordered deltas. At most 256 activities and deltas combined run on a
 normal scheduler. Larger inputs use a dirty CPU scheduler.
 
 The [host library](../crates/orbital_replanning_repair/src/lib.rs) reuses
-Campaign's checked integer and binary64 operations. Replacement selection,
+Campaign's checked integer and binary64 operations. Replacement eligibility,
 protected work, policy defaults, report interpretation and the independent
 [contract checks](../packages/orbital_replanning/lib/orbital/replanning/contracts/campaign_repair_score_contracts.ex)
 stay in Elixir. The [standalone example](../examples/replanning_repair_consumer/README.md)
@@ -1053,8 +1053,50 @@ Run `tools/test --jobs 1 --only-changed orbital_replanning -- test/repair_scores
 Two local peers exchange placement and retry a lost unpublished request
 on the survivor. There is no partial recovery or persistent scoring state.
 To roll back, revert the switch, restore the original Elixir preparation
-and remove the member, adapter and registrations together. Rebuild on
+and retain the shared member and adapter while replacement ranking uses them. Rebuild on
 matching workers and replay the repair and strategy fixtures.
+
+### Replacement ranking
+
+[Selection](../packages/orbital_replanning/lib/orbital/replanning/repair_replacement_selection.ex)
+runs once for each missed downlink or failed observation that reaches
+the replacement transition. OTP checks intent, protection, horizon,
+degradation, rejection and current occupancy before dropping duplicate
+IDs among survivors. Raw overlap uses Erlang term ordering. Each projection
+includes accepted work, the offer and later planned activities. Contacts
+and Resources still build full reports for each survivor.
+
+[Host Rust](../crates/orbital_replanning_repair/src/replacement.rs)
+receives eligible offers with byte IDs, semantic matches, scores, times in
+seconds, pressure flags, optional link volumes in MB and optional resource
+risk counts. It subtracts churn cost, movement cost, station, intent,
+contention, link and resource costs in that order. Only a positive excess
+of required volume over selected capacity incurs link pressure. Each
+resource indicator costs one risk weight. Missing summaries contribute
+floating zero. The schedule penalties retain signed zero and the other
+penalties export positive floating zero for zero cost.
+
+A semantic match wins first, followed by higher score, less movement,
+earlier start and smaller byte ID. The stable permutation indexes all
+input rows. The [example](../examples/replanning_repair_consumer/README.md)
+checks a shortened grant and a second failure with no free window.
+Eligibility and acceptance belong to the caller. No speculative calculation
+debits inventory. Each accepted choice changes the next eligible set.
+
+The [binding](../packages/orbital_replanning/native/repair/src/replacement.rs)
+runs up to 128 offers and 16 KiB of combined IDs on a normal scheduler.
+Larger batches use dirty CPU. Empty sets skip dispatch. Nonbinary IDs and
+values outside the repair arithmetic bounds above use the VM. Preserve
+the order of potentially failing arithmetic and report reads. Checked
+integer overflow reuses prepared evidence on the VM. Require exact
+numeric kinds, signs, ranks and artifacts on matching workers.
+
+Run `tools/test --jobs 1 --only-changed orbital_replanning -- test/replacement_batch_test.exs test/replacement_replay_test.exs test/repair_workers_test.exs --include integration`.
+Retry a lost unpublished request explicitly. Computation may repeat.
+The peer test checks a single projected debit in the accepted result.
+For rollback restore the VM ranking path and transition metadata together,
+remove the ranking entry points, rebuild matching workers and replay the
+fixtures. Keep the completed repair scorer and its binding.
 
 ### Strategic branch scoring
 

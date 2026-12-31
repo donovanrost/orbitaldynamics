@@ -145,8 +145,9 @@ Already implemented or heavily covered:
 - storage/downlink roll-forward and zero-effect audit rows for terminal or
   approval-rejected selected activities
 - [V2 repair objectives](../rust.md#repair-objectives) now run in host
-  Rust. Replacement ranking remains in Elixir and needs separate checks
-  for candidate precedence, eligibility and one-time commitment.
+  Rust. [Replacement ranking](../rust.md#replacement-ranking) evaluates
+  eligible alternatives in host Rust. OTP filters candidates and records
+  each decision before preparing the next set.
 - V2 repair scoring and score-term reports apply selected link-capacity
   shortfall and selected station-calendar pressure as explicit normalized
   risk-weight penalties without penalizing unselected affected contacts
