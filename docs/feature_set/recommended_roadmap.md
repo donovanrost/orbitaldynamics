@@ -44,6 +44,11 @@ existing native kernels and the parts that stay in Elixir.
    measurements separate. Carry the dated clock, explicit evidence
    binding and failed-input replay into estimation and maneuver checks.
 
+   The [propulsion application](../../examples/propulsion_consumer/src/main.rs)
+   checks selected thrust, reserve allocation and refusal without debit.
+   Use its balance in host burn sizing and verify the resulting plan by
+   separate propagation.
+
 Independent domain reviews, fixtures and implementations can run concurrently
 with separate worktrees and clear file ownership. Coordinate shared manifests,
 locks and adapter changes. Serialize heavy builds, measurement and Mix tests

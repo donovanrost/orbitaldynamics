@@ -12,6 +12,9 @@ across control, wheel plant and simulation, then shows passive, commanded and id
 [SGP4 example](../examples/sgp4_consumer/src/main.rs) prepares near-Earth
 and resonant mean elements and checks TEME states against published values.
 
+The [propulsion example](../examples/propulsion_consumer/src/main.rs)
+combines canted thrusters and applies ordered demands to a reserve-protected tank.
+
 The [UTC orbit example](../examples/platform_illumination_consumer/README.md)
 checks reflector visibility, wheel momentum, Earth-limb clearance and
 a moving solar panel through structural shade and eclipse. It also checks

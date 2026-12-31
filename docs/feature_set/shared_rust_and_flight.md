@@ -240,6 +240,12 @@ after policy checks and retains discarded energy as evidence. This adds no
 circuit dynamics. [Regulated power replay](../rust.md#regulated-battery-replay)
 separately uses a portable power balance and a host circuit solver. OTP keeps
 input callbacks, budgets and ordered evidence. See [checks and rollback](../rust.md#lumped-battery-energy).
+
+[Fixed propulsion](../rust.md#fixed-propulsion) reuses portable body vectors.
+Ground batches selected modes and tank conditions separately. OTP owns
+selection, sourced reserve policy and evidence. Portable debits accept a
+caller-sized demand. Host sizing and burn approval remain separate.
+
 The [portable recorder](../../crates/orbital_data_storage_recorder/src/lib.rs) also runs
 as a complete activity history in the ground resource trace. OTP prepares status and link
 effects, preserves audit evidence and schedules independent traces. Keep the Thumb linker and release profile separate. Mix builds each local

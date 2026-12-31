@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains eleven portable libraries, thirty-seven host libraries and a bench
+contains twelve portable libraries, thirty-seven host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -184,6 +184,10 @@ For [regulated battery replay](../examples/battery_consumer/src/main.rs), add
 `orbital_mission_analysis_power_balance` and `orbital_mission_analysis_battery_circuit`
 at the same revision. See the [call sequence, limits and verification](#regulated-battery-replay).
 
+For [fixed propulsion](#fixed-propulsion), add
+`orbital_propulsion_system = { git = "<repository URL>", rev = "<commit>" }`.
+The library re-exports the body vector used by the [example](../examples/propulsion_consumer/src/main.rs).
+
 For [lumped energy](../examples/energy_consumer/src/main.rs), add
 `orbital_resources_energy = { git = "<repository URL>", rev = "<commit>" }`.
 Supply initial and maximum Wh and ordered signed Wh deltas to `trace`.
@@ -276,6 +280,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | foundation | [orbital_foundation_estimate_tag](../crates/orbital_foundation_estimate_tag/src/lib.rs) | Portable | 1.91 | default | — |
 | resources | [orbital_resources_shadow_observation](../crates/orbital_resources_shadow_observation/src/lib.rs) | Portable | 1.91 | default (test opt-level 2) | foundation/estimate_tag |
 | mission_analysis | [orbital_mission_analysis_power_balance](../crates/orbital_mission_analysis_power_balance/src/lib.rs) | Portable | 1.91 | default | — |
+| propulsion | [orbital_propulsion_system](../crates/orbital_propulsion_system/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
 | resources | [orbital_resources_energy](../crates/orbital_resources_energy/src/lib.rs) | Portable | 1.91 | default | — |
 | data_storage | [orbital_data_storage_ledger](../crates/orbital_data_storage_ledger/src/lib.rs) | Host | 1.91 | default | data_storage_recorder |
 | data_storage | [orbital_data_storage_recorder](../crates/orbital_data_storage_recorder/src/lib.rs) | Portable | 1.91 | default | — |
@@ -345,6 +350,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | contacts | capacity | Mix | 1.91 | default | contacts_capacity |
 | contacts | network | Mix | 1.91 | default | contacts_network |
 | coverage | coverage | Optional | 1.91 | default | astro/trajectory |
+| propulsion | propulsion | Mix | 1.91 | thin | propulsion_system |
 | resources | energy | Mix | 1.91 | thin | resources_energy |
 | data_storage | recorder | Mix | 1.91 | thin | data_storage_recorder, data_storage_ledger |
 | events | access | Mix | 1.91 | default | events/access, astro/orientation_wire |
@@ -2387,6 +2393,48 @@ over 1,440 midpoints gave 5.512 and 5.422 ms, about 53% and 45% of the
 respective batch times. These shares warrant investigating reuse of prepared
 inputs. Skipping callbacks needs a separate decision because missing state
 or orientation can change coverage even with declared watts.
+
+### Fixed propulsion
+
+The [portable library](../crates/orbital_propulsion_system/src/lib.rs)
+ports thrust combination and tank allocation from Elixir. It reuses
+Foundation's `Vector3`. Pass a correctly rounded square root to
+`Unit::checked`, `combine` and `OperatingPoint::checked`. Units are N, s,
+kg/s and a dimensionless body axis. Select enabled units in firing order.
+The resultant must exceed 1e-12 of scalar thrust before efficiency.
+Normalization multiplies by the reciprocal norm. Each jet contributes
+positive flow F/(9.80665 Isp) even when efficiency reduces delivered thrust.
+
+`Tank::load` accepts kg and fractions of rated capacity, writes one mass
+per reserve and returns a balance and optional free volume. Supply a
+matching output slice and discard it on failure. A host budget can start
+`Balance::checked(floor_kg, usable_kg)` directly from the ground system.
+Size each demand against `mass_kg()` before calling `charge`. Stop at the
+first exhaustion. A shortfall above 2e-14 times the larger of demand and
+available mass refuses the entire charge. Smaller shortfalls are reported
+and the charge is capped at available mass. The existing ground budget
+still owns sizing, limits and debit. Deployment uses the ground gravity
+constant for its separate exponential and logarithmic calculations.
+
+The [ground adapter](../packages/orbital_propulsion/lib/orbital/propulsion/native.ex)
+batches a selected mode prefix and separately batches all reserve rows.
+Inputs above 4096 bytes run on dirty CPU schedulers. The normal limit
+includes headers, selected units and reserve records. See the
+[package guide](../packages/orbital_propulsion/README.md#numerical-contract)
+for binary64 limits and the independent ground checks.
+
+Run `cargo test -p orbital_propulsion_system --locked --offline` and
+`tools/check_rust_consumers`. The [standalone application](../examples/propulsion_consumer/src/main.rs)
+checks closed-form cant losses, a subset, cancellation and an ordered
+refusal. The [ground tests](../packages/orbital_propulsion/test/propulsion_test.exs)
+freeze pre-port words and digests. With `--include integration`, two
+loopback workers swap placements and a survivor recomputes an unpublished
+job after loss. There is no checkpoint or automatic retry. The
+[budget test](../packages/orbital_maneuver_design/test/budget_test.exs)
+checks separately propagated mass loss within 1e-9 kg and the flow
+equation within 1e-12 kg. Revert the adapter switch to restore the
+Elixir arithmetic at the selection boundary before removing the crate
+and its registrations.
 
 ### Lumped battery energy
 
