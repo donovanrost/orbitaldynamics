@@ -10,7 +10,7 @@ defmodule Orbital.ManeuverDesign do
 
     with true <- is_integer(limit) and limit >= 0,
          {:ok, ctx, x} <- Problem.prepare(p),
-         {:ok, ev} <- Problem.evaluate(ctx, x) do
+         {:ok, ev} <- evaluate(ctx, x) do
       iterate(ctx, x, ev, limit, [], %{
         start: start,
         propagation_us: ev.propagation_us,
@@ -19,6 +19,21 @@ defmodule Orbital.ManeuverDesign do
     else
       false -> failure(:invalid_iteration_limit, [])
       {:error, reason} -> failure(reason, [])
+    end
+  end
+
+  defp evaluate(ctx, x) do
+    with {:ok, ev} <- Problem.evaluate(ctx, x) do
+      {r, j} =
+        Enum.zip_with(ev.rows, ctx.problem.goals, fn row, goal ->
+          jacobian =
+            Enum.zip_with(row.gradient, ctx.problem.controls, &(&1 * &2.scale / goal.tolerance))
+
+          {row.residual / goal.tolerance, jacobian}
+        end)
+        |> Enum.unzip()
+
+      {:ok, Map.merge(ev, %{r: r, j: j, merit: Matrix.dot(r, r) / 2})}
     end
   end
 
@@ -147,7 +162,7 @@ defmodule Orbital.ManeuverDesign do
         max(c.lower, min(c.upper, y + alpha * s))
       end)
 
-    case Problem.evaluate(ctx, next) do
+    case evaluate(ctx, next) do
       {:ok, ev} ->
         stats = %{
           stats

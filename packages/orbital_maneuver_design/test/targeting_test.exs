@@ -161,7 +161,7 @@ defmodule Orbital.ManeuverDesign.TargetingTest do
 
       for {row, a, b} <- Enum.zip([nom.rows, plus.rows, minus.rows]) do
         fd = (a.value - b.value) / (2 * h)
-        assert_in_delta Enum.at(row.jacobian, j) / c.scale, fd, 3.0e-5 * max(1, abs(fd))
+        assert_in_delta Enum.at(row.gradient, j), fd, 3.0e-5 * max(1, abs(fd))
       end
     end
 
@@ -185,7 +185,11 @@ defmodule Orbital.ManeuverDesign.TargetingTest do
       assert burns == sol.burns
       {:ok, ctx, x} = Problem.prepare(%{p | scenario: %{p.scenario | maneuvers: burns}})
       {:ok, ev} = Problem.evaluate(ctx, x)
-      assert Enum.all?(ev.r, &(abs(&1) <= 1))
+
+      assert Enum.all?(Enum.zip(ev.rows, p.goals), fn {row, goal} ->
+               abs(row.residual) <= goal.tolerance
+             end)
+
       meta = %{"TIME_SYSTEM" => "TDB", "REF_FRAME" => "EME2000"}
       assert {:ok, blocks} = Plan.opm_blocks(sol, meta)
 

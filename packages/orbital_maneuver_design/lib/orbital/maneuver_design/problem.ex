@@ -156,19 +156,13 @@ defmodule Orbital.ManeuverDesign.Problem do
           %{
             value: value,
             residual: residual,
-            scaled: residual / g.tolerance,
-            jacobian: Enum.zip_with(grad, p.controls, &(&1 * &2.scale / g.tolerance))
+            gradient: grad
           }
         end)
-
-      r = Enum.map(rows, & &1.scaled)
 
       {:ok,
        %{
          rows: rows,
-         r: r,
-         j: Enum.map(rows, & &1.jacobian),
-         merit: Matrix.dot(r, r) / 2,
          scenario: s,
          reports: result.trajectory.assumptions.maneuvers,
          forces: result.trajectory.assumptions.forces,

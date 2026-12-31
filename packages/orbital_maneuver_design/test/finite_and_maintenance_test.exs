@@ -134,7 +134,7 @@ defmodule Orbital.ManeuverDesign.FiniteAndMaintenanceTest do
       for {row, a, b} <- Enum.zip([ev.rows, plus.rows, minus.rows]),
           do:
             assert_in_delta(
-              Enum.at(row.jacobian, j) / c.scale,
+              Enum.at(row.gradient, j),
               (a.value - b.value) / (2 * h),
               1.0e-5
             )
