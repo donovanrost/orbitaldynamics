@@ -142,3 +142,37 @@ fn rejects_invalid_rows_and_arithmetic() {
     assert_eq!(begin(row(1., &[f64::NAN])).unwrap_err(), Error::NonFinite);
     assert_eq!(begin(row(f64::MAX, &[1.])).unwrap_err(), Error::NonFinite);
 }
+
+#[test]
+fn rank_loss_after_removal_reports_the_blocking_bound() {
+    let s = start(
+        vec![CONTROL; 3],
+        vec![1., 1.],
+        2,
+        vec![10., 0., 0.],
+        vec![row(-4., &[1., 0., 0.]), row(-3., &[0., 1., 1.])],
+    )
+    .unwrap();
+    done(&s, Status::BoundStall(vec![0]));
+}
+
+#[test]
+fn scaled_least_squares_weights_rows_before_projection() {
+    let s = start(
+        vec![Control {
+            scale: 2.,
+            ..CONTROL
+        }],
+        vec![1., 2.],
+        1,
+        vec![0.],
+        vec![row(-2., &[1.]), row(-7., &[1.])],
+    )
+    .unwrap();
+    assert!((request(&s).point()[0] - 3.).abs() < 1e-14);
+    let s = request(&s)
+        .supply(Trial::Evaluated(vec![row(1., &[1.]), row(-4., &[1.])]))
+        .unwrap();
+    done(&s, Status::MaxIterations);
+    assert!((s.accepted.unwrap().step_norm - 1.5).abs() < 1e-14);
+}

@@ -1,21 +1,11 @@
 defmodule Orbital.ManeuverDesign.TargetingTest do
   use ExUnit.Case, async: true
   alias Orbital.ManeuverDesign, as: MD
-  alias MD.{Cases, Designs, Goal, Linear, Plan, Problem}
+  alias MD.{Cases, Designs, Goal, Plan, Problem}
   alias Orbital.Foundation.{Epoch, Vector3}
   alias Orbital.Astro.Propagators.Numerical.Gravity
   alias Orbital.Astro.ForceModels.AtmosphericDrag
   @full [{Gravity, [degree: 2]}, {AtmosphericDrag, []}]
-
-  test "pivoted rectangular least squares and scaled minimum norm" do
-    {:ok, [a, b], 2, ratio} = Linear.step([[0, 10], [1, 0], [1, 0]], [10, 1, 3])
-    assert_in_delta ratio, :math.sqrt(2) / 10, 1.0e-14
-    assert_in_delta a, 2, 1.0e-14
-    assert_in_delta b, 1, 1.0e-14
-    {:ok, [x, y, z], 2, _ratio} = Linear.step([[1, 1, 0], [0, 0, 3]], [2, 6])
-    for {v, w} <- Enum.zip([x, y, z], [1, 1, 2]), do: assert_in_delta(v, w, 1.0e-14)
-    assert {:error, 1, _} = Linear.step([[1, 1], [2, 2]], [1, 2])
-  end
 
   test "two-body transfers, phasing and plane changes recover independent circular costs" do
     base = Cases.base()
@@ -187,7 +177,7 @@ defmodule Orbital.ManeuverDesign.TargetingTest do
       {:ok, ev} = Problem.evaluate(ctx, x)
 
       assert Enum.all?(Enum.zip(ev.rows, p.goals), fn {row, goal} ->
-               abs(row.residual) <= goal.tolerance
+               abs(row.residual / goal.tolerance) <= 1
              end)
 
       meta = %{"TIME_SYSTEM" => "TDB", "REF_FRAME" => "EME2000"}

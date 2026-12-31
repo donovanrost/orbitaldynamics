@@ -1,3 +1,34 @@
+defmodule Mix.Tasks.Compile.TargetingRust do
+  use Mix.Task.Compiler
+
+  @impl true
+  def run(_) do
+    library = Path.join(Mix.Project.app_path(), "priv/targeting.so")
+    helper = Path.expand("../../tools/build_rust_nif", __DIR__)
+
+    args = [
+      "native/targeting/Cargo.toml",
+      target(),
+      "orbital_maneuver_design_targeting_nif",
+      library
+    ]
+
+    case System.cmd(helper, args, stderr_to_stdout: true) do
+      {out, 0} -> if String.ends_with?(out, "unchanged\n"), do: {:noop, []}, else: {:ok, []}
+      {output, _} -> Mix.raise("targeting Rust build failed\n#{output}")
+    end
+  end
+
+  @impl true
+  def clean, do: File.rm_rf!(target())
+
+  defp target do
+    build = Mix.Project.build_path()
+    root = if System.get_env("MIX_BUILD_PATH"), do: build, else: Path.dirname(build)
+    Path.join([root, "cargo", "targeting"])
+  end
+end
+
 defmodule OrbitalManeuverDesign.MixProject do
   use Mix.Project
 
@@ -6,6 +37,7 @@ defmodule OrbitalManeuverDesign.MixProject do
       app: :orbital_maneuver_design,
       version: "0.1.0",
       elixir: "~> 1.19",
+      compilers: [:targeting_rust | Mix.compilers()],
       elixirc_paths: elixirc_paths(Mix.env()),
       aliases: [
         precommit: ["cmd ../../tools/gate orbital_maneuver_design"]

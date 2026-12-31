@@ -135,6 +135,8 @@ defmodule Orbital.Workspace.TestPlan do
     {@propulsion, @rotation, nil},
     {@link_pass, @rotation, nil},
     {"packages/orbital_link/native/pass_capacity", @link_pass, nil},
+    {"packages/orbital_maneuver_design/native/targeting",
+     "crates/orbital_maneuver_design_targeting", nil},
     {@ledger, @recorder, nil},
     {"packages/orbital_mission_analysis/native/scheduling",
      "crates/orbital_mission_analysis_scheduling", nil},
