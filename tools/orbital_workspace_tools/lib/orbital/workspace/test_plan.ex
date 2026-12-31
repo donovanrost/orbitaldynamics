@@ -49,6 +49,7 @@ defmodule Orbital.Workspace.TestPlan do
   ]
 
   @observation "packages/orbital_bench/native/observation"
+  @articulation "crates/orbital_attitude_articulation"
   @phase "crates/orbital_attitude_phase"
   @slew "crates/orbital_attitude_slew"
   @envelope "crates/orbital_attitude_envelope"
@@ -199,6 +200,7 @@ defmodule Orbital.Workspace.TestPlan do
     {@observation, @tag_crate, nil},
     {@observation, @shadow, nil},
     {@control, @plant, "dev"},
+    {@articulation, @rotation, nil},
     {@control, @rotation, nil},
     {@vehicle, @rotation, nil},
     {@control, @vehicle, nil},

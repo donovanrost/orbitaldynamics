@@ -47,6 +47,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbital_attitude_articulation"
+version = "0.1.0"
+dependencies = [
+ "orbital_foundation_rotation",
+]
+
+[[package]]
 name = "orbital_attitude_control"
 version = "0.1.0"
 dependencies = [

@@ -19,6 +19,7 @@ members = [
     "crates/orbital_attitude_vehicle",
     "crates/orbital_attitude_agility",
     "crates/orbital_attitude_envelope",
+    "crates/orbital_attitude_articulation",
     "crates/orbital_attitude_phase",
     "crates/orbital_attitude_slew",
     "crates/orbital_sgp4_ephemeris",
