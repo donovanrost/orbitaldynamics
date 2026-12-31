@@ -915,6 +915,16 @@ tools/test --jobs 1 --only-changed orbital_contacts -- --include integration tes
 tools/test --jobs 1 --only-changed orbital_dynamics -- test/optical_crosslink_test.exs
 ```
 
+Five alternating pairs of the [100-spacecraft day](../packages/orbital_dynamics/dev/network_bench.exs)
+with concurrency eight on an eight-core arm64 host (OTP 29, Elixir 1.20)
+used fresh VMs and prebuilt modules. The median wall time including input
+preparation, conversion and hashing was 2.22 s before and after extraction.
+Median peak RSS was 239.5 and 243.1 MB respectively. Assignment took 382 and
+381 ms. After subtracting the benchmark's digest time, latency queries took
+20.2 and 20.5 ms and widest queries took 32.2 and 32.0 ms. Delivery took 6.86
+and 6.44 ms. All ten digests matched, including both 27,648,000-byte tables,
+2,894 assigned segments and 100 flows. These are bounded local measurements.
+
 Revert delivery, routing and assignment together with the consumer and
 registration changes to restore the package-local kernels. Keep the frozen
 ground tests for comparison.
