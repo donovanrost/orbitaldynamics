@@ -199,6 +199,8 @@ pub fn joint(
     Proposal::new(rows, sites, policy, path, Method::Joint, 0)
 }
 
+mod labels;
+mod sweep;
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -272,5 +274,53 @@ mod tests {
                 .len(),
             1
         );
+    }
+    #[test]
+    fn frontier_limits() {
+        let run = |n: usize, k: usize| {
+            let rows: Vec<_> = (0..n)
+                .map(|i| Window {
+                    site: i % k,
+                    ..row(i)
+                })
+                .collect();
+            let sites = vec![site(1); k];
+            let mut g = labels::Group {
+                rows: &rows,
+                sites: &sites,
+                policy: Policy::default(),
+                order: (0..n).collect(),
+            };
+            g.solve().unwrap()
+        };
+        assert_eq!(run(128, 1).1, Method::Exact);
+        assert_eq!(run(129, 1).1, Method::RowLimit);
+        assert_eq!(run(16, 8).1, Method::Exact);
+        assert_eq!(run(18, 9).1, Method::SiteLimit);
+        // Eight independent bits of usage give 256 keys at the common tail.
+        // An additional equivalent predecessor updates keys without overflow.
+        let mut rows: Vec<_> = (0..16)
+            .map(|i| Window {
+                site: i % 8,
+                ..row(i)
+            })
+            .collect();
+        rows.extend([Window { site: 8, ..row(16) }, Window { site: 8, ..row(17) }]);
+        let mut sites = vec![site(1); 9];
+        sites[8] = site(3);
+        let solve = |rows: &[Window]| {
+            labels::Group {
+                rows,
+                sites: &sites,
+                policy: Policy::default(),
+                order: (0..rows.len()).collect(),
+            }
+            .solve()
+            .unwrap()
+            .1
+        };
+        assert_eq!(solve(&rows), Method::Exact);
+        rows[0].credit = Some(Number::Float(1.0));
+        assert_eq!(solve(&rows), Method::LabelLimit);
     }
 }
