@@ -89,6 +89,27 @@ defmodule Orbital.Optimization.Search.GridTest do
     end)
   end
 
+  test "duplicates, existing maneuvers and row boundaries survive native paging" do
+    [base] =
+      Grid.impulsive_burn_grid(base_scenario(), burn_epoch_s: [1], delta_v_km_s: [{1, 0, 0}])
+
+    [previous] = base.maneuvers
+    epochs = [5, 5.0 | Enum.to_list(3..64)]
+    vectors = List.duplicate({0, 1, 0}, 65)
+
+    actual =
+      Grid.impulsive_burn_grid(base, id_prefix: "g", burn_epoch_s: epochs, delta_v_km_s: vectors)
+
+    assert actual === Grid.Reference.generate(base, epochs, vectors, "g")
+    assert length(actual) == 4160
+    assert Enum.map(actual, & &1.id) === for(i <- 1..64, j <- 1..65, do: "g_#{i}_#{j}")
+
+    assert Enum.all?(actual, fn scenario ->
+             [^previous, burn] = scenario.maneuvers
+             burn.axes == base.initial_state.frame and burn.id == scenario.id <> "_burn"
+           end)
+  end
+
   defp base_scenario do
     earth = CentralBody.earth()
 
