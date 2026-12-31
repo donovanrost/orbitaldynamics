@@ -303,6 +303,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | mission_analysis | [orbital_mission_analysis_solar](../crates/orbital_mission_analysis_solar/src/lib.rs) | Host | 1.91 | default | astro/trajectory, attitude/phase |
 | optimization | [orbital_optimization_ranking](../crates/orbital_optimization_ranking/src/lib.rs) | Host | 1.91 | default | — |
 | optimization | [orbital_optimization_search](../crates/orbital_optimization_search/src/lib.rs) | Host | 1.91 | default | — |
+| replanning | [orbital_replanning_repair](../crates/orbital_replanning_repair/src/lib.rs) | Host | 1.91 | default | campaign_strategy |
 | campaign | [orbital_campaign_strategy](../crates/orbital_campaign_strategy/src/lib.rs) | Host | 1.91 | default | — |
 | campaign | [orbital_campaign_feasibility](../crates/orbital_campaign_feasibility/src/lib.rs) | Host | 1.91 | default | — |
 | events | [orbital_events_access](../crates/orbital_events_access/src/lib.rs) | Host | 1.91 | default | astro/orientation, astro/trajectory |
@@ -331,6 +332,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | bench | dev/variational_rhs | Dev NIF | — | default | — |
 | conjunction | pc3d | Mix | 1.86 | thin | — |
 | contacts | contention | Mix | 1.91 | default | contacts_contention |
+| replanning | repair | Mix | 1.91 | default | replanning_repair |
 | campaign | strategy | Mix | 1.91 | default | campaign_strategy |
 | campaign | feasibility | Mix | 1.91 | default | campaign_feasibility |
 | optimization | ranking | Mix | 1.91 | default | optimization_ranking |
@@ -1005,6 +1007,48 @@ To roll back, revert the ground switch and restore the old metrics, then
 remove the adapter and library registration together. Rebuild Contacts,
 restart matching workers and replay the fixtures. Recheck any reports
 with both signs of zero.
+
+### Repair objectives
+
+[Replanning](../packages/orbital_replanning/lib/orbital/replanning/repair_orchestration.ex)
+scores a completed repair before constructing the score timeline, objective
+tradeoff, review and handoff. Each strategy branch needs that complete
+artifact before preparing the next branch. The [adapter](../packages/orbital_replanning/native/repair/src/lib.rs)
+therefore sends one repair at a time, including all surviving activities
+and ordered deltas. At most 256 activities and deltas combined run on a
+normal scheduler. Larger inputs use a dirty CPU scheduler.
+
+The [host library](../crates/orbital_replanning_repair/src/lib.rs) reuses
+Campaign's checked integer and binary64 operations. Replacement selection,
+protected work, policy defaults, report interpretation and the independent
+[contract checks](../packages/orbital_replanning/lib/orbital/replanning/contracts/campaign_repair_score_contracts.ex)
+stay in Elixir. The [standalone example](../examples/replanning_repair_consumer/README.md)
+compares two equal moves with a canceled contact.
+
+- Sum scores and movement seconds separately in activity order from
+  integer zero. Missing values contribute floating zero. Preserved work
+  can carry earlier movement metadata. Only moved, replaced, canceled
+  and suppressed deltas count as changes. Negate each weighted schedule
+  product, retaining signed zero. Strategy multiplies the sum of these
+  two penalties by its stability weight.
+- Multiply each negated pressure count by the risk weight. Include only
+  positive counts even when the weight is zero. Calendar pressure counts
+  matching rows plus distinct selected allocation IDs absent from those
+  rows. Sum present terms in binary key order, as in the ground map of
+  at most 17 entries. Require exact kinds, signs and values on matching
+  builds. Use separate binary64 operations with ties to even.
+- Ground values outside signed 64-bit integers or finite floats of
+  magnitude at most 1e50 use VM arithmetic. Evaluate potentially failing
+  sums and products before later evidence. Checked integer overflow
+  replays the prepared repair on the VM. Standalone Rust reports overflow
+  or non-finite arithmetic to its caller.
+
+Run `tools/test --jobs 1 --only-changed orbital_replanning -- test/repair_scores_test.exs test/repair_workers_test.exs --include integration`.
+Two local peers exchange placement and retry a lost unpublished request
+on the survivor. There is no partial recovery or persistent scoring state.
+To roll back, revert the switch, restore the original Elixir preparation
+and remove the member, adapter and registrations together. Rebuild on
+matching workers and replay the repair and strategy fixtures.
 
 ### Strategic branch scoring
 

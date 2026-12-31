@@ -140,6 +140,9 @@ Already implemented or heavily covered:
 - same-station contention, allocation, and reservation pressure summaries
 - storage/downlink roll-forward and zero-effect audit rows for terminal or
   approval-rejected selected activities
+- [V2 repair objectives](../rust.md#repair-objectives) now run in host
+  Rust. Replacement ranking remains in Elixir and needs separate checks
+  for candidate precedence, eligibility and one-time commitment.
 - V2 repair scoring and score-term reports apply selected link-capacity
   shortfall and selected station-calendar pressure as explicit normalized
   risk-weight penalties without penalizing unselected affected contacts

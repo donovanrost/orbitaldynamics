@@ -288,7 +288,8 @@ and the campaign planner now share the host ordering algorithm. See
 | [Feasibility](../../packages/orbital_campaign/lib/orbital/campaign/planner/hard_feasibility.ex) | [Host Rust](../rust.md#campaign-feasibility) now evaluates charge minima, completion and shortfall before ranking. | Validate evidence bindings, retain wide integer downlink arithmetic and assemble reports. Replanning preserves per-branch policy order. |
 | [Strategic scores](../../packages/orbital_campaign/lib/orbital/campaign/planner/strategic_score_terms.ex) | [Host Rust](../rust.md#strategic-branch-scoring) now computes activity metrics, downlink ratios and ordered objectives for [Replanning](../../packages/orbital_replanning/lib/orbital/replanning/strategy_branch_evaluation.ex). | Select evidence and priorities, count risk kinds and approvals, preserve exceptional arithmetic and pre-policy resource margins, rank and publish. |
 | [Collection latency](../../packages/orbital_campaign_evidence/lib/orbital/campaign_evidence/collection_latency_downlinks.ex) | Host Rust finds the earliest eligible downlink after observation, distinguishing zero latency from no match. | Bind activity identity, source windows and evidence contracts. |
-| [Replacement selection](../../packages/orbital_replanning/lib/orbital/replanning/repair_replacement_selection.ex) and [repair scores](../../packages/orbital_replanning/lib/orbital/replanning/repair_score_terms.ex) | Host Rust ranks replacements under capacity, contact and resource penalties. | Coordinate branch refresh, protected activities, repair transitions and recommendations. |
+| [Repair scores](../../packages/orbital_replanning/lib/orbital/replanning/repair_score_terms.ex) | [Host Rust](../rust.md#repair-objectives) computes movement, churn, pressure penalties and the ordered total for each repair. | Prepare evidence, preserve exceptional arithmetic and publish the explanation. |
+| [Replacement selection](../../packages/orbital_replanning/lib/orbital/replanning/repair_replacement_selection.ex) | Replacement ranking remains in Elixir. | Coordinate branch refresh, protected activities, repair transitions and recommendations. |
 | [Feedback weights](../../packages/orbital_replanning_evidence/lib/orbital/replanning_evidence/realized_feedback_weights.ex) | Host Rust can reduce validated value and weight pairs alongside scoring. | Preserve aliases, missing-weight defaults, trust checks and source labels. |
 | [Activity lifecycle](../../packages/orbital_activity/lib/orbital/activity/timeline/) and [timeline transitions](../../packages/orbital_timeline/lib/orbital/timeline/transitions/) | Retain lifecycle policy in Elixir. Supply fixed windows and locks as constraints to host Rust. | Validate transitions, preserve approvals and execution state, and publish revisions. |
 
@@ -307,14 +308,14 @@ queries SGP4 directly. Production dispatch still uses sampled ground batches.
 
 
 The [workspace](../../Cargo.toml) has eleven portable libraries,
-thirty-four host libraries and one bench harness. Of the 36 package-local native
-roots, 34 are bindings or binding helpers. The other two are the observation
+thirty-five host libraries and one bench harness. Of the 37 package-local native
+roots, 35 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.
 
 | Present build path | What to do |
 | --- | --- |
-| Mix compilers for the shared battery and thermal binding, solar arrays, energy, search, ranking, campaign feasibility and strategy, recorder, mission timeline, earth orientation, drag evidence, adaptive numerical arcs, prepared ephemerides, dynamics, SGP4, access, crosslink, capacity, contention, network, optical, pass capacity, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
+| Mix compilers for the shared battery and thermal binding, solar arrays, energy, search, ranking, campaign feasibility and strategy, repair objectives, recorder, mission timeline, earth orientation, drag evidence, adaptive numerical arcs, prepared ephemerides, dynamics, SGP4, access, crosslink, capacity, contention, network, optical, pass capacity, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
 | Optional builds for gravity, J2 batch, MSIS, ocean loading, coverage, platform and illumination | Preserve explicit opt-in and current fallback behavior while extracting reusable kernels. Document whether the caller needs a build step. Do not turn optional backends into mandatory dependencies. |
 | [Trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/src/lib.rs) | Both adapters share handle decoding. Platform encodes ground reports. Reflector search caches typed observations. The [orientation decoder](../../packages/orbital_astro/native/orientation_wire/src/lib.rs) also serves frame and access batches. Keep wire details in these adapters. |
 | Bench observation, variational right-hand side, wave optics and control target | Retain study drivers, test-specific assumptions, FFT dependencies and linker profiles in their own roots. Promote only a separately verified calculation with a real caller. |
@@ -372,7 +373,7 @@ implementations even where they perform significant calculations.
 | [orbital_propulsion](../../packages/orbital_propulsion/lib/) | 2 | P/H/E | Bounded mass flow and host sizing. Keep fidelity and hardware declarations. |
 | [orbital_radiation](../../packages/orbital_radiation/lib/) | 6 | H/E | Phase dose and flux. Retain source selection and model limits. |
 | [orbital_reflector](../../packages/orbital_reflector/lib/) | 14 | H/E | Irradiance, beam paths and intervals. Preserve policy and artifacts. |
-| [orbital_replanning](../../packages/orbital_replanning/lib/) | 261 | H/E | Repair ranking and branch comparison. Keep orchestration, protected activity and handoffs. |
+| [orbital_replanning](../../packages/orbital_replanning/lib/) | 262 | H/E | Repair ranking and branch comparison. Keep orchestration, protected activity and handoffs. |
 | [orbital_replanning_evidence](../../packages/orbital_replanning_evidence/lib/) | 233 | H/E | Numeric feedback weighting. Keep source admission, defaults and branch evidence. |
 | [orbital_resources](../../packages/orbital_resources/lib/) | 66 | P/H/E | Portable trace deltas and planned host projections. Retain policy, approvals and trace contracts. |
 | [orbital_review](../../packages/orbital_review/lib/) | 225 | E | Independent consistency checks, quality gates and operator handoffs. |
