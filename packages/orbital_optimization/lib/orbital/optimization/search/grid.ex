@@ -3,9 +3,8 @@ defmodule Orbital.Optimization.Search.Grid do
   Deterministic grid expansion for simple maneuver trade studies.
   """
 
-  alias Orbital.Foundation.Maneuver.ImpulsiveBurn
   alias Orbital.Artifact.StableIdValidation
-  alias Orbital.{Foundation.Epoch, Astro.Scenario, Foundation.Vector3}
+  alias Orbital.{Astro.Scenario, Foundation.Vector3}
 
   @doc """
   Declares the generator model, ordering policy, and known limits.
@@ -37,25 +36,12 @@ defmodule Orbital.Optimization.Search.Grid do
 
     validate!(burn_epoch_s_values, delta_v_km_s_values, id_prefix)
 
-    for {burn_epoch_s, epoch_index} <- Enum.with_index(burn_epoch_s_values, 1),
-        {delta_v_km_s, delta_v_index} <- Enum.with_index(delta_v_km_s_values, 1) do
-      scenario_id = "#{id_prefix}_#{epoch_index}_#{delta_v_index}"
-      burn_epoch = Epoch.add(base_scenario.initial_state.epoch, burn_epoch_s)
-
-      burn =
-        ImpulsiveBurn.new!(
-          "#{scenario_id}_burn",
-          burn_epoch,
-          delta_v_km_s,
-          base_scenario.initial_state.frame
-        )
-
-      %Scenario{
-        base_scenario
-        | id: scenario_id,
-          maneuvers: base_scenario.maneuvers ++ [burn]
-      }
-    end
+    __MODULE__.Reference.generate(
+      base_scenario,
+      burn_epoch_s_values,
+      delta_v_km_s_values,
+      id_prefix
+    )
   end
 
   defp validate!(burn_epoch_s_values, delta_v_km_s_values, id_prefix) do

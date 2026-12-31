@@ -5,7 +5,7 @@ defmodule Orbital.Campaign.Planner.PlanSearchTraceSpec.Checks do
   alias Orbital.Campaign.Planner.HardFeasibility
   alias Orbital.CampaignEvidence.SourceEvidenceRegistry
   alias Orbital.Artifact.{JsonSafety, PrimitiveValidation, StableIdValidation}
-  alias Orbital.Optimization.Search.Local
+  alias Orbital.Optimization.Search.Local.Reference
   alias Orbital.Review.{HandoffManifest, OperationalReadiness, OperatorReview}
   alias Orbital.Optimization.LocalSearch
 
@@ -594,7 +594,7 @@ defmodule Orbital.Campaign.Planner.PlanSearchTraceSpec.Checks do
       prefix = String.trim_trailing(seed_id, ":seed")
 
       expected =
-        Local.neighborhood(seed,
+        Reference.neighborhood(seed,
           steps: steps,
           bounds: tuple_bounds,
           id_prefix: prefix,

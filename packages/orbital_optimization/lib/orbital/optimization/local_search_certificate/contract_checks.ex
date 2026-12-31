@@ -5,7 +5,7 @@ defmodule Orbital.Optimization.LocalSearchCertificate.ContractChecks do
   alias Orbital.Optimization.LocalSearchCertificate
   alias Orbital.Artifact.ValidationEnvelope
   alias Orbital.Artifact.{JsonSafety, PrimitiveValidation}
-  alias Orbital.Optimization.Search.Local
+  alias Orbital.Optimization.Search.Local.Reference
 
   @contract "local_search_optimization_certificate.v1"
   @identity_algorithm "canonical_json_sha256.v1"
@@ -790,7 +790,7 @@ defmodule Orbital.Optimization.LocalSearchCertificate.ContractChecks do
       end)
 
     neighborhood =
-      Local.neighborhood(
+      Reference.neighborhood(
         search_space["seed_parameters"],
         steps: search_space["steps"],
         bounds: bounds,
