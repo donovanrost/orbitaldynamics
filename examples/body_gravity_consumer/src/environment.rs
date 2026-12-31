@@ -1,68 +1,11 @@
 //! Dated EME2000 arcs with the scalar ground reference outputs.
-use super::fixture;
-use orbital_astro_ephemeris::{
-    Source, Tdb,
-    third_body::{Body, ThirdBody},
-};
+use super::{fixture, scenario::*};
+use orbital_astro_ephemeris::{Source, Tdb, third_body::ThirdBody};
 use orbital_astro_forces::{Failure, Forces, Model, Plan};
 use orbital_astro_numerical::{
-    Cartesian, Cursor, Dynamics, Gravity, GravityError, ROW_BYTES, Settings, Stage,
+    Cartesian, Cursor, Dynamics, GravityError, ROW_BYTES, Settings, Stage,
 };
-use orbital_astro_surface_forces::{drag::*, pressure::*};
-use orbital_trajectory::ephemeris::{Clock, Scale};
 use std::cell::Cell;
-
-const CLOCK: Clock = Clock::J2000(Scale::Tdb);
-const VEHICLE: Cartesian = Cartesian {
-    position_km: [7000., 0., 0.],
-    velocity_km_s: [0., 7.55, 0.],
-};
-const EARTH: f64 = 6378.1363;
-const GRAVITY: Gravity = Gravity {
-    mu_km3_s2: 398_600.441_8,
-    zonal: None,
-};
-
-fn drag() -> ExponentialDrag {
-    ExponentialDrag::new(DragInputs {
-        atmosphere: ExponentialAtmosphere {
-            reference_altitude_km: 400.,
-            reference_density_kg_m3: 3.89e-12,
-            scale_height_km: 60.,
-        },
-        body_radius_km: EARTH,
-        rotation_rad_s: 7.292115e-5,
-        mass_kg: 250.,
-        area_m2: 2.,
-        cd: 2.2,
-    })
-    .unwrap()
-}
-fn pressure() -> CannonballPressure {
-    CannonballPressure::new(PressureInputs {
-        pressure_pa: 1361. / 299792458.,
-        cr: 1.3,
-        area_m2: 2.,
-        mass_kg: 250.,
-        au_km: 149597870.7,
-        sun_radius_km: 695700.,
-        earth_radius_km: EARTH,
-    })
-    .unwrap()
-}
-fn bodies(sources: &[(Source, f64)]) -> ThirdBody<'_> {
-    ThirdBody::new(
-        sources
-            .iter()
-            .map(|(source, gm)| Body {
-                source,
-                gm: *gm,
-                gm_source: "gm_de440.tpc",
-            })
-            .collect(),
-    )
-    .unwrap()
-}
 
 struct Replay<'a> {
     forces: Forces<'a>,
@@ -122,18 +65,7 @@ pub fn run(input: &str, trace: &[Vec<f64>]) {
     let (sources, _) = fixture::read(input);
     let sun = &sources[0].0;
     let start = sun.metadata().lo;
-    let models = vec![
-        Model::Gravity(GRAVITY),
-        Model::Drag(drag()),
-        Model::Bodies(bodies(&sources)),
-        Model::Pressure {
-            law: pressure(),
-            sun,
-        },
-    ];
-    let plan = Plan::new(models, CLOCK, start).unwrap();
-    assert!(plan.shared());
-    assert_eq!(plan.slots(), 2);
+    let plan = plan(&sources);
     let forces = plan.bind(true).unwrap();
     let bad = Stage {
         model_seconds: start - 1.,

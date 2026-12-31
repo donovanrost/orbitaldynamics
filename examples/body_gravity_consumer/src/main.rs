@@ -2,6 +2,7 @@
 mod dynamics;
 mod environment;
 mod fixture;
+mod scenario;
 use dynamics::ArcForces;
 use orbital_astro_ephemeris::{
     Error, StagePlan, Tdb,
