@@ -20,3 +20,4 @@ orbital_mission_analysis_power_loop = { path = "../../../../crates/orbital_missi
 orbital_mission_analysis_mesh = { path = "../../../../crates/orbital_mission_analysis_mesh" }
 orbital_mission_analysis_hold = { path = "../../../../crates/orbital_mission_analysis_hold" }
 orbital_attitude_phase = { path = "../../../../crates/orbital_attitude_phase" }
+orbital_mission_analysis_electrothermal = { path = "../../../../crates/orbital_mission_analysis_electrothermal" }

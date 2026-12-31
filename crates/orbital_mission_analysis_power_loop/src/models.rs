@@ -163,3 +163,26 @@ impl Generation<()> for solar::orbit::Regulated<'_> {
         self.commit(span.duration_s());
     }
 }
+
+#[test]
+fn an_existing_excursion_relaxes_only_the_reserve_guard() {
+    let store = energy::Store {
+        capacity_wh: 10.,
+        reserve_wh: 4.,
+        charge_efficiency: 1.,
+        discharge_efficiency: 1.,
+        max_charge_bus_w: None,
+        max_discharge_bus_w: Some(2.),
+    };
+    let low = energy::State {
+        energy_wh: 3.,
+        ..Default::default()
+    };
+    assert!(supported_energy(store, low, -1., 3600., false).is_none());
+    assert!(supported_energy(store, low, -1., 3600., true).is_some());
+    assert!(supported_energy(store, low, -3., 1., true).is_none());
+    assert!(supported_energy(store, low, -2., 7200., true).is_none());
+    let recovered = supported_energy(store, low, 1., 3600., true).unwrap().state;
+    assert_eq!(recovered.energy_wh, 4.);
+    assert!(supported_energy(store, recovered, -1., 1., true).is_none());
+}

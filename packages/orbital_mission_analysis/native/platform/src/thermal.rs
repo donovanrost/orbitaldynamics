@@ -1,11 +1,9 @@
-//! Compact thermal replay. Stop at new violations for scalar evidence. A
-//! reachable limit uses dense output, with scalar evidence at new crossings.
-use super::circuit;
-use super::{decode, dot, geometry, grid, motion, Binary, Handle, Model, Panel, Summary};
-use orbital_mission_analysis_thermal::{
-    diffuse_flux, earth_view_factor, thermostat, Failure, Integrator, MAX,
+//! ABI 11 thermal configuration and committed prefix evidence.
+use super::{
+    circuit, decode, disks, grid, motion, power::Report as _, Binary, Handle, Model, Panel, Summary,
 };
-
+use orbital_mission_analysis_electrothermal::screened::{self, Accepted, Storage};
+use orbital_mission_analysis_thermal::{surface::Surface as Face, Heater as Switch, MAX};
 type Node = (f64, f64, f64, f64, f64);
 type Edge = (usize, usize, f64, f64);
 type Heater = (usize, f64, f64, f64, bool);
@@ -68,7 +66,6 @@ fn thermal(
     battery: Option<Battery>,
     state: (Vec<f64>, Vec<bool>, f64),
 ) -> Option<Report> {
-    let mut net = net;
     let (temps, latches, joules) = state;
     let n = net.nodes.len();
     if !(1..=MAX).contains(&n)
@@ -89,184 +86,129 @@ fn thermal(
         return None;
     }
     let source = source.map(decode).transpose().ok()?;
-    let times = grid::epochs(span, &boundaries)?;
-    let times = times.get(net.skip..)?;
-    let start = *times.first()?;
-    let mut t = [0.; MAX];
-    t[..n].copy_from_slice(&temps);
-    let mut out = Report {
-        temperatures: temps.clone(),
-        lows: temps.clone(),
-        highs: temps,
+
+    let mesh = grid::mesh(span, &boundaries)?;
+    let start = *mesh.epochs().get(net.skip)?;
+    let circuit = net
+        .circuit
+        .as_ref()
+        .map(|c| circuit::Batch::new(c.1, start));
+    let summary = battery
+        .as_ref()
+        .filter(|_| circuit.is_none())
+        .map(|b| Summary::new(b.3, start));
+    let storage = match (&net.circuit, &circuit, &battery, &summary) {
+        (Some((cell, _, node)), Some(batch), _, _) => Some(Storage::Circuit {
+            pack: cell.pack.as_ref(),
+            temperature_k: cell.temperature,
+            node: *node,
+            state: batch.initial(),
+        }),
+        (_, _, Some((m, ..)), Some(s)) => Some(Storage::Energy {
+            store: m.store(),
+            state: s.initial(),
+        }),
+        _ => None,
+    };
+    let inputs = screened::Inputs {
+        source: source.as_ref(),
+        radii: net.radii.map(disks),
+        phase: command.map(motion::phase),
+        supply: battery
+            .as_ref()
+            .map(|(m, panels, (base, phase), _)| screened::Supply {
+                rated: m.rated(),
+                panels,
+                base_w: *base,
+                phase_w: *phase,
+            }),
+        storage,
+    };
+    let network = screened::Network {
+        nodes: net.nodes,
+        edges: net.edges,
+        bounds: net.bounds,
+        budget: net.budget,
+        tolerance: net.tolerance,
+        heaters: net
+            .heaters
+            .into_iter()
+            .map(|(node, on_k, off_k, power_w, enabled)| {
+                (
+                    Switch {
+                        node,
+                        on_k,
+                        off_k,
+                        power_w,
+                    },
+                    enabled,
+                )
+            })
+            .collect(),
+        surfaces: net
+            .surfaces
+            .into_iter()
+            .map(
+                |(node, n, direct_w, albedo_w, infrared_w, emission_w_k4, space_w)| Face {
+                    node,
+                    normal: n.into(),
+                    direct_w,
+                    albedo_w,
+                    infrared_w,
+                    emission_w_k4,
+                    space_w,
+                },
+            )
+            .collect(),
+    };
+    let state = screened::State {
+        temperatures: temps,
         latches,
         joules,
-        retries: 0,
-        count: 0,
-        last: start,
-        stop: None,
-        below_reserve: 0,
-        last_violated: false,
-        violated: 0,
-        dense_count: 0,
-        low_dense: vec![false; n],
-        high_dense: vec![false; n],
-        outside: net
-            .bounds
-            .iter()
-            .map(|b| b.iter().map(|v| v.2).collect())
-            .collect(),
-        eclipse_heating: 0,
-        circuit: net
-            .circuit
-            .as_ref()
-            .map(|c| circuit::Batch::new(c.1, start)),
-        battery: battery
-            .as_ref()
-            .filter(|_| net.circuit.is_none())
-            .map(|b| Summary::new(b.3, start)),
+        continuing_reserve: net.continuing_reserve,
     };
-    // Geometry changes absorbed power, but emission is fixed for the segment.
-    for &(i, _, _, _, _, emission, _) in &net.surfaces {
-        net.nodes[i].4 += emission;
+    let (r, (battery, circuit)) = screened::replay(
+        &mesh,
+        net.skip,
+        network,
+        inputs,
+        state,
+        (summary, circuit),
+        |(summary, circuit), step, end| match step {
+            Accepted::Energy(x) => summary.as_mut().unwrap().accepted(x, end),
+            Accepted::Circuit(x) => circuit.as_mut().unwrap().accepted(x, end),
+        },
+    )?;
+    Some(Report {
+        battery,
+        circuit,
+        stop: r.stop.map(Into::into),
+        temperatures: r.temperatures,
+        lows: r.lows,
+        highs: r.highs,
+        latches: r.latches,
+        joules: r.joules,
+        retries: r.retries,
+        count: r.count,
+        last: r.last,
+        below_reserve: r.below_reserve,
+        last_violated: r.last_violated,
+        violated: r.violated,
+        dense_count: r.dense_count,
+        low_dense: r.low_dense,
+        high_dense: r.high_dense,
+        outside: r.outside,
+        eclipse_heating: r.eclipse_heating,
+    })
+}
+
+impl From<screened::Halt> for Halt {
+    fn from(h: screened::Halt) -> Self {
+        match h {
+            screened::Halt::Epoch => Self::Epoch,
+            screened::Halt::DenseLimit => Self::DenseLimit,
+            screened::Halt::Integration => Self::Integration,
+            screened::Halt::Battery => Self::BatteryCheck,
+        }
     }
-    let base: Vec<_> = net.nodes.iter().map(|node| node.1).collect();
-    let mut heat = base.clone();
-    let mut screen = Integrator::new(n, net.edges, net.tolerance, net.budget)
-        .ok()?
-        .screen(net.nodes, net.bounds)
-        .ok()?;
-    let mut flags = out.latches.clone();
-    let mut battery = battery;
-    let mut continuing = net.continuing_reserve;
-    for &end in &times[1..] {
-        let Some(epoch) = grid::midpoint(out.last, end) else {
-            out.stop = Some(Halt::Epoch);
-            break;
-        };
-        let dt = end - out.last;
-        heat.copy_from_slice(&base);
-        let mut load = 0.;
-        for (latch, &(i, on, off, p, enabled)) in flags.iter_mut().zip(&net.heaters) {
-            let (next, w) = thermostat(t[i], *latch, on, off, p, enabled);
-            *latch = next;
-            if enabled && next {
-                load += w;
-                heat[i] += w;
-            }
-        }
-        let mut watts = 0.;
-        let mut eclipse = false;
-        if let Some(radii) = net.radii {
-            let src = source.as_ref()?;
-            let (r, g) = geometry(src, epoch, crate::disks(radii))?;
-            let fraction = g.visible();
-            eclipse = fraction == 0.;
-            let rotation = if let Some(cmd) = command {
-                Some(motion::phase(cmd).rotation_at(epoch).ok()?)
-            } else {
-                None
-            };
-            let d = dot(r, r).sqrt();
-            let nadir = r.map(|x| x * (-1. / d));
-            let zenith = (-dot(nadir, g.ray)).max(0.);
-            for &(i, (x, y, z), w, albedo, ir, _, space) in &net.surfaces {
-                let normal = rotation.map_or([x, y, z], |rows| rows.map(|row| dot(row, [x, y, z])));
-                let f = earth_view_factor(radii.1 / d, dot(nadir, normal));
-                heat[i] += diffuse_flux(
-                    w * dot(normal, g.ray).max(0.),
-                    fraction,
-                    f,
-                    zenith,
-                    albedo,
-                    ir,
-                    space,
-                );
-            }
-            if let Some((m, panels, _, _)) = &battery {
-                watts = m.rated().panel_watts(&g, fraction, panels, rotation)?;
-            }
-        } else if !net.surfaces.is_empty() || battery.is_some() {
-            return None;
-        }
-        // Only commit the electrical prefix after the thermal solver accepts.
-        let mut candidate = out.circuit;
-        if let Some((cell, _, node)) = &net.circuit {
-            let (_, _, (base, phase), _) = battery.as_ref()?;
-            let temp = match node {
-                Some(i) if *i < n => Some(t[*i]),
-                Some(_) => return None,
-                None => None,
-            };
-            let Some(cell_heat) =
-                candidate
-                    .as_mut()?
-                    .advance(cell, watts - (*base + load) - *phase, end, temp)
-            else {
-                out.stop = Some(Halt::BatteryCheck);
-                break;
-            };
-            if let Some(i) = node {
-                heat[*i] += cell_heat;
-            }
-        }
-        let scan = match screen.advance(&t[..n], dt, &heat) {
-            Ok(scan) => scan,
-            Err(reason) => {
-                out.stop = Some(if reason == Failure::DenseLimit {
-                    Halt::DenseLimit
-                } else {
-                    Halt::Integration
-                });
-                break;
-            }
-        };
-        let mut violated = scan.violated;
-        out.circuit = candidate;
-        if let Some((m, _, (base, phase), _)) = battery.as_mut().filter(|_| net.circuit.is_none()) {
-            let summary = out.battery.as_mut()?;
-            let reserve = m.reserve;
-            // Scalar replay already recorded this excursion. Keep the
-            // physical zero floor and all rate checks. Restore the guard
-            // upon recovery so every new crossing gets scalar evidence.
-            if continuing && summary.energy.0 < reserve {
-                m.reserve = 0.;
-            }
-            let ok = summary.advance(m, watts - (*base + load) - *phase, end);
-            m.reserve = reserve;
-            if !ok {
-                out.stop = Some(Halt::BatteryCheck);
-                break;
-            }
-            violated |= continuing;
-            out.below_reserve += usize::from(continuing);
-            continuing = summary.energy.0 < reserve;
-        }
-        out.last_violated = violated;
-        out.violated += usize::from(violated);
-        out.dense_count += usize::from(scan.any);
-        for i in 0..n {
-            if out.count == 0 || scan.low[i] < out.lows[i] {
-                out.low_dense[i] = scan.dense[i];
-                out.lows[i] = scan.low[i];
-            }
-            if out.count == 0 || scan.high[i] > out.highs[i] {
-                out.high_dense[i] = scan.dense[i];
-                out.highs[i] = scan.high[i];
-            }
-            if scan.dense[i] {
-                let row = &scan.outside[i];
-                let len = out.outside[i].len();
-                out.outside[i].copy_from_slice(&row[..len]);
-            }
-        }
-        t = scan.temperatures;
-        out.latches.copy_from_slice(&flags);
-        out.eclipse_heating += usize::from(eclipse && load > 0.);
-        out.joules += load * dt;
-        out.retries += scan.retries;
-        out.count += 1;
-        out.last = end;
-    }
-    out.temperatures.copy_from_slice(&t[..n]);
-    Some(out)
 }

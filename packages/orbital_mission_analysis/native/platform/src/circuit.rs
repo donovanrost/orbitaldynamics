@@ -31,8 +31,8 @@ struct Input {
 }
 
 pub(super) struct Cell {
-    pack: Option<circuit::Pack>,
-    temperature: Option<f64>,
+    pub(super) pack: Option<circuit::Pack>,
+    pub(super) temperature: Option<f64>,
 }
 impl<'a> Decoder<'a> for Cell {
     fn decode(term: rustler::Term<'a>) -> rustler::NifResult<Self> {
@@ -112,12 +112,6 @@ impl Batch {
         self.high.4 = next.4;
         self.count += 1;
         self.last = end;
-    }
-    pub fn advance(&mut self, c: &Cell, net: f64, end: f64, node: Option<f64>) -> Option<f64> {
-        let dt = end - self.last;
-        let x = c.supported(self.initial(), node, net, dt)?;
-        self.accepted(&x, end);
-        Some(x.heat_j / dt)
     }
 }
 impl Cell {

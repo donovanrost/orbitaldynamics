@@ -239,7 +239,9 @@ publication. Precomputed suffixes carry no authority to advance a checkpoint.
 The [electrothermal host step](../rust.md#combined-resource-replay) joins
 the power cursor and thermal network without making either depend on the other.
 The mandatory resource binding shares row encoders for independent and paired
-calls. The optional platform still owns its distinct screening precedence.
+calls. The optional platform uses a distinct [compact screen](../rust.md#screened-replay)
+that proposes circuit heat before integration and checks simple storage
+afterwards. OTP owns checkpoint publication and scalar crossing evidence.
 
 ## One tick, three callers
 

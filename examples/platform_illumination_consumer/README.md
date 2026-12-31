@@ -30,3 +30,8 @@ sample checks the projected rectangle and the fixed-voltage diode current
 independently. Rejection preserves the prefix and shadow duration. The
 first half orbit has 32 shaded samples followed by eclipse. A back-facing
 receiver also exercises the fixed grid clearance proof.
+
+The [screened replay](src/screened.rs) compares a checkpoint restart with
+three uninterrupted heater intervals. It checks circuit rejection before
+screening, thermal rejection before committing the cell, and energy rejection
+after screening without publishing tentative outside-limit time.

@@ -306,7 +306,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | mission_analysis | [orbital_mission_analysis_mesh](../crates/orbital_mission_analysis_mesh/src/lib.rs) | Host | 1.91 | default | none |
 | mission_analysis | [orbital_mission_analysis_hold](../crates/orbital_mission_analysis_hold/src/lib.rs) | Host | 1.91 | default | mesh, trajectory |
 | reflector | [orbital_reflector_illumination](../crates/orbital_reflector_illumination/src/lib.rs) | Host | 1.91 | default | trajectory |
-| mission_analysis | [orbital_mission_analysis_electrothermal](../crates/orbital_mission_analysis_electrothermal/src/lib.rs) | Host | 1.91 | default | power_loop, thermal |
+| mission_analysis | [orbital_mission_analysis_electrothermal](../crates/orbital_mission_analysis_electrothermal/src/lib.rs) | Host | 1.91 | default | power_loop, thermal, mesh, solar, power_balance, battery_circuit, attitude/phase, astro/trajectory |
 | mission_analysis | [orbital_mission_analysis_power_loop](../crates/orbital_mission_analysis_power_loop/src/lib.rs) | Host | 1.91 | default | mission_analysis_solar, power_balance, battery_circuit |
 | mission_analysis | [orbital_mission_analysis_battery_circuit](../crates/orbital_mission_analysis_battery_circuit/src/lib.rs) | Host | 1.91 | default | — |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
@@ -342,7 +342,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | mission_analysis | solar | Mix | 1.91 | default | mission_analysis_solar |
 | mission_analysis | thermal | Mix | 1.91 | thin | mission_analysis_thermal |
 | mission_analysis | battery | Mix | 1.91 | thin | power_balance, battery_circuit |
-| mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, mission_analysis_solar, mission_analysis_thermal, power_balance, battery_circuit, power_loop, mesh, hold, attitude/phase |
+| mission_analysis | platform | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, mission_analysis_solar, mission_analysis_thermal, power_balance, battery_circuit, power_loop, mesh, hold, attitude/phase, electrothermal |
 | radiation | radiation | Mix | 1.86 | thin | — |
 | reflector | illumination | Optional | 1.91 | default | astro/trajectory, astro/trajectory_nif, reflector_illumination |
 | sgp4 | sgp4 | Mix | 1.86 | thin | sgp4_model |
@@ -531,7 +531,7 @@ on a third-party crate needs separate approval for workspace admission.
 | coverage / coverage | Survey planner reusing dense access scans | Retain until a second caller validates gap statistics and memory costs. |
 | reflector / illumination | [Reflector search and sizing](#reflector-and-stationary-holds) | Keep indexed table decoding, framing and evidence encoding local. |
 | mission_analysis / resource | Battery, held heat and thermostat batches | Keep term decoding and dirty scheduling local. |
-| mission_analysis / platform | [Mesh and stationary holds](#reflector-and-stationary-holds) | See [orbit generation](#orbit-generation). Drive, thermal coupling and direct bus replay remain local. |
+| mission_analysis / platform | [Mesh and stationary holds](#reflector-and-stationary-holds) | See [orbit generation](#orbit-generation). See [screened replay](#screened-replay). Joint motion and direct bus replay remain local. |
 | link / optical | Link planner sharing channel scans | Defer pending libm review and independent channel cases. |
 | radiation / radiation | Exposure study reusing weighted integration | Retain until a caller validates endpoint weights and packed-array costs. |
 | bench / observation and variational_rhs, link / wave_optics, attitude / control_target | Research replay, derivatives, FFT trials and target links | Keep private. Preserve rustfft, experiment optimization and linker constraints separately. Revisit only a demonstrated reusable subroutine. |
@@ -1589,8 +1589,8 @@ tails, unresolved inputs, planning work caps and the first rejected row
 keep their scalar paths. Independent heater batches can still feed a scalar
 battery. Direct bus needs a joint voltage solve with the array curve.
 Ageing factors, bounds and screening policy remain with the ground models.
-The optional platform still checks a circuit proposal before its thermal
-screen and the simple store afterwards. Its joint motion and direct bus solver remain local. No optional build or ABI change is required.
+The optional platform delegates [screened replay](#screened-replay)
+separately. Its joint motion and direct bus solver remain local.
 For rollback, disable paired preparation, keeping the separate thermal
 batch for independent inputs and scalar paired steps for cell heat.
 Rebuild matched bindings on every worker. No artifact migration is needed.
@@ -1743,6 +1743,29 @@ the same traversal for rated and regulated generation with either store.
 The [adapter](../packages/orbital_mission_analysis/native/platform/src/power.rs)
 uses the shared supported-step checks for scalar handback. OTP retains
 admission, evidence, retries and worker placement.
+
+### Screened replay
+
+[NativeThermal](../packages/orbital_mission_analysis/lib/orbital/mission_analysis/resource/native_thermal.ex)
+passes a complete segment to the [compact replay](../crates/orbital_mission_analysis_electrothermal/src/screened.rs).
+Use the original mesh and skip the committed intervals. Supply the left-edge
+temperatures, latches, heater joules, storage state and existing reserve
+excursion flag. Fold emission into the node once, then sample absorbed
+solar, albedo, infrared and background heat at each midpoint. A linked
+cell contributes candidate heat before screening. The simple energy store
+is checked after screening. Only accepted rows update published evidence.
+A continuing reserve excursion relaxes the reserve guard until recovery.
+The zero floor and rate limits still apply.
+
+Keep the evidence accumulator local. Missing geometry or conversion rejects
+the batch. A dense crossing, integration failure, unresolved midpoint or
+battery refusal returns the committed prefix with its distinct stop reason.
+Resume with the returned outside seconds in the matching bound slots. The
+[restart example](../examples/platform_illumination_consumer/src/screened.rs)
+also checks a thermal rejection after the circuit proposal. To roll this
+switch back, restore the previous thermal adapter, its circuit update,
+registrations and locks together. The orbit generator can remain in use.
+Rebuild ABI 11 and restart every worker with the same library.
 
 ### Orbit generation
 

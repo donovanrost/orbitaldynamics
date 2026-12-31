@@ -1,6 +1,7 @@
 //! Explicit, sampled coupling for a regulated bus and a thermal network.
 //! Use the same half-open intervals and elapsed seconds for both models.
 //! Keep the power progress, network state and generator together on restart.
+pub mod screened;
 use orbital_mission_analysis_power_loop::{self as power, Generation, Replay, Storage};
 use orbital_mission_analysis_thermal::{self as thermal, Network, State};
 

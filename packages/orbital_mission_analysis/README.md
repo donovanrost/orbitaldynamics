@@ -24,7 +24,8 @@ for declared inputs. Deploy the resource binding and matching modules together.
 The optional platform uses the [host power loop](../../docs/rust.md#power-loop)
 for fixed arrays with rated or regulated output and either store. It stops
 before unsupported intervals for scalar evidence and accounts for structural
-shade only on accepted steps. Direct bus and thermal coupling remain separate.
+shade only on accepted steps. The [screened replay](../../docs/rust.md#screened-replay) couples rated generation
+to surface heat, sampled heaters and storage. Direct bus solving remains local.
 
 ## Native replay
 

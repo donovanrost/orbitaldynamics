@@ -5,6 +5,7 @@
 mod dense;
 mod replay;
 mod solver;
+pub mod surface;
 pub use dense::Scan;
 pub use replay::*;
 pub use solver::{Integrator, Screen, diffuse_flux, earth_view_factor, evolve};

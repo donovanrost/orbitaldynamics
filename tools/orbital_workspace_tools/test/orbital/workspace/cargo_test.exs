@@ -655,6 +655,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/power_loop_consumer/src/main.rs",
           "examples/platform_illumination_consumer/src/main.rs",
           "examples/platform_illumination_consumer/src/generation.rs",
+          "examples/platform_illumination_consumer/src/screened.rs",
           "examples/ephemeris_consumer/src/main.rs",
           "examples/numerical_consumer/src/main.rs",
           "examples/body_gravity_consumer/src/main.rs",
