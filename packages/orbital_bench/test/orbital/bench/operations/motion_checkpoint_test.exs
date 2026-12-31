@@ -98,22 +98,27 @@ defmodule Orbital.Bench.Operations.MotionCheckpointTest do
     assert a["resource_budgets"] == b["resource_budgets"]
   end
 
-  test "checkpoints during hold, acceleration, cruise, deceleration, settling, tracking and return preserve the original motion and phase loads",
-       c do
+  describe "checkpoints during hold, acceleration, cruise, deceleration, settling, tracking and return" do
     for dt <- [20, 42, 53, 63, 69, 75, 83, 95, 105, 111, 125] do
-      t = @epoch + dt
-      replay = Execution.run!(c.root, step(t))
-      expected = Prediction.state_at!(c.root, t)["demo-3"]
-      same_state(replay.predicted_assets["demo-3"], expected)
-      child = Advance.run!(c.root, replay.update)
-      assert child.review["status"] == "ready_for_review", inspect({dt, child.review})
-
-      for future <- [70, 75, 80, 95, 105, 125, 139], future > dt do
-        same_state(
-          Prediction.state_at!(child.revised_snapshot, @epoch + future)["demo-3"],
-          Prediction.state_at!(c.root, @epoch + future)["demo-3"]
-        )
+      test "at #{dt}s preserve the original motion and phase loads", c do
+        assert_checkpoint(c.root, unquote(dt))
       end
+    end
+  end
+
+  defp assert_checkpoint(root, dt) do
+    t = @epoch + dt
+    replay = Execution.run!(root, step(t))
+    expected = Prediction.state_at!(root, t)["demo-3"]
+    same_state(replay.predicted_assets["demo-3"], expected)
+    child = Advance.run!(root, replay.update)
+    assert child.review["status"] == "ready_for_review", inspect({dt, child.review})
+
+    for future <- [70, 75, 80, 95, 105, 125, 139], future > dt do
+      same_state(
+        Prediction.state_at!(child.revised_snapshot, @epoch + future)["demo-3"],
+        Prediction.state_at!(root, @epoch + future)["demo-3"]
+      )
     end
   end
 
