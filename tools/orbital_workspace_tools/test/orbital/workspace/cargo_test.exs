@@ -635,6 +635,11 @@ defmodule Orbital.Workspace.CargoTest do
     assert direct.("crates/README.md") == []
     assert direct.("crates/unlisted/Cargo.toml") == [:cargo, :orbital_workspace_tools]
 
+    for file <- ["ground.exs", "src/resources.0", "src/main.rs"] do
+      assert direct.("examples/propagation_replay_consumer/#{file}") ==
+               [:cargo, :orbital_mission_analysis, :orbital_studies]
+    end
+
     assert direct.("examples/resource_replay_consumer/src/cases.txt") ==
              [:cargo, :orbital_mission_analysis]
 
