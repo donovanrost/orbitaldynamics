@@ -182,7 +182,15 @@ fn crossings_and_service() {
         }
     }
     let rotation = mount(&p);
-    let link = radio::Link::new(&p, &arc, sites[1], Triad::from_rotation(rotation));
+    let axes = Triad::from_rotation(rotation);
+    // A −90° body-to-payload rotation about Y puts payload +Z along body +X.
+    let body_axes = [[0., 0., -1.], [0., 1., 0.], [1., 0., 0.]];
+    for (actual, expected) in axes.0.into_iter().zip(body_axes) {
+        for (a, b) in actual.0.into_iter().zip(expected) {
+            assert!((a - b).abs() <= 2. * f64::EPSILON);
+        }
+    }
+    let link = radio::Link::new(&p, &arc, sites[1], axes);
     for o in run(&p).options {
         let [rise, set] = o.station;
         let q = o.second.transition.at_epoch(rise).unwrap().attitude;
@@ -303,7 +311,7 @@ fn charge_clips_at_both_bounds_and_keeps_the_first_minimum() {
         assert_eq!(o.charge.minimum_soc.actual, 0.);
         assert_eq!(o.limiting_s, o.times[2]);
     }
-    // A full battery loses 5 Wh per second of collection.
+    // These midpoint windows give exact 10, 8 and 6 s dwells at 5 Wh/s.
     let full = run(&input("net_w 3600 0 -18000 0"));
     assert_eq!(full.options.len(), 3);
     for (o, minimum) in full.options.iter().zip([0.5, 0.6, 0.7]) {
