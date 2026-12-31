@@ -3,6 +3,8 @@ defmodule Orbital.Optimization.Search.Grid do
   Deterministic grid expansion for simple maneuver trade studies.
   """
 
+  alias __MODULE__.{Candidate, Reference}
+  alias Orbital.Optimization.Search.Native
   alias Orbital.Artifact.StableIdValidation
   alias Orbital.{Astro.Scenario, Foundation.Vector3}
 
@@ -36,12 +38,44 @@ defmodule Orbital.Optimization.Search.Grid do
 
     validate!(burn_epoch_s_values, delta_v_km_s_values, id_prefix)
 
-    __MODULE__.Reference.generate(
-      base_scenario,
-      burn_epoch_s_values,
-      delta_v_km_s_values,
-      id_prefix
-    )
+    epochs = length(burn_epoch_s_values)
+    deltas = length(delta_v_km_s_values)
+
+    if tuple_axes?(epochs, deltas) do
+      expand(
+        base_scenario,
+        id_prefix,
+        List.to_tuple(burn_epoch_s_values),
+        List.to_tuple(delta_v_km_s_values),
+        0,
+        []
+      )
+    else
+      Reference.generate(base_scenario, burn_epoch_s_values, delta_v_km_s_values, id_prefix)
+    end
+  end
+
+  # BEAM tuples have a 24-bit arity. Larger lists remain valid inputs.
+  @doc false
+  def tuple_axes?(epochs, deltas), do: epochs <= 16_777_215 and deltas <= 16_777_215
+
+  defp expand(base, prefix, epochs, deltas, consumed, acc) do
+    page = Native.grid(tuple_size(epochs), tuple_size(deltas), consumed)
+
+    {next, acc} =
+      Enum.reduce(page, {consumed, acc}, fn {ordinal, i, j}, {previous, acc}
+                                            when ordinal == previous + 1 ->
+        scenario =
+          Candidate.scenario(base, prefix, i, j, elem(epochs, i - 1), elem(deltas, j - 1))
+
+        {ordinal, [scenario | acc]}
+      end)
+
+    if next == tuple_size(epochs) * tuple_size(deltas) do
+      Enum.reverse(acc)
+    else
+      expand(base, prefix, epochs, deltas, next, acc)
+    end
   end
 
   defp validate!(burn_epoch_s_values, delta_v_km_s_values, id_prefix) do

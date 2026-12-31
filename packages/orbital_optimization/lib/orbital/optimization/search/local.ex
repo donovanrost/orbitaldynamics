@@ -8,6 +8,7 @@ defmodule Orbital.Optimization.Search.Local do
   """
 
   alias __MODULE__.{Input, Reference}
+  alias Orbital.Optimization.Search.Native
 
   @default_max_alternatives Input.default_max_alternatives()
   @max_step_parameters Input.max_step_parameters()
@@ -49,5 +50,77 @@ defmodule Orbital.Optimization.Search.Local do
   #{@default_max_alternatives}; the hard maximum is #{@max_alternatives_limit}.
   At most #{@max_step_parameters} parameters may have steps.
   """
-  def neighborhood(seed_parameters, opts), do: Reference.neighborhood(seed_parameters, opts)
+  def neighborhood(seed_parameters, opts) do
+    {parameters, steps, bounds, _, limit} = input = Input.normalize!(seed_parameters, opts)
+
+    axes =
+      for {name, step} <- steps,
+          do: {name, Map.fetch!(parameters, name), step, Map.get(bounds, name)}
+
+    case Native.neighborhood(axes, limit) do
+      :scalar -> Reference.generate(input)
+      :overflow -> raise ArithmeticError
+      result -> describe(input, result)
+    end
+  end
+
+  defp describe({parameters, steps, bounds, prefix, limit}, {names, attempts, count, truncated}) do
+    axes = List.to_tuple(names)
+    seed_id = "#{prefix}:seed"
+
+    seed = %{
+      "id" => seed_id,
+      "generation_index" => 0,
+      "parameters" => parameters,
+      "move" => %{"type" => "seed"}
+    }
+
+    {accepted, rejected} =
+      Enum.reduce(attempts, {[seed], []}, fn {index, axis, direction, delta, to, outcome},
+                                             {accepted, rejected} ->
+        name = elem(axes, axis)
+
+        move = %{
+          "type" => "axis_step",
+          "parameter" => name,
+          "direction" => Atom.to_string(direction),
+          "delta" => delta,
+          "from" => Map.fetch!(parameters, name),
+          "to" => to
+        }
+
+        row = %{
+          "id" => "#{prefix}:#{name}:#{direction}",
+          "generation_index" => index,
+          "move" => move
+        }
+
+        case outcome do
+          :offered ->
+            {[Map.put(row, "parameters", Map.put(parameters, name, to)) | accepted], rejected}
+
+          reason ->
+            {accepted, [Map.put(row, "reason", Atom.to_string(reason)) | rejected]}
+        end
+      end)
+
+    %{
+      "model" => "deterministic_bounded_single_axis_step",
+      "seed_id" => seed_id,
+      "seed_parameters" => parameters,
+      "step_parameters" => names,
+      "steps" => steps,
+      "bounds" =>
+        Map.new(bounds, fn {name, {lo, hi}} -> {name, %{"minimum" => lo, "maximum" => hi}} end),
+      "ordering" => "seed_then_parameter_ascending_then_decrease_increase",
+      "max_alternatives" => limit,
+      "generated_move_count" => length(attempts),
+      "feasible_move_count" => count - 1 + truncated,
+      "alternative_count" => count,
+      "rejected_move_count" => length(rejected),
+      "truncated_move_count" => truncated,
+      "alternatives" => Enum.reverse(accepted),
+      "rejected_moves" => Enum.reverse(rejected)
+    }
+  end
 end
