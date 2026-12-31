@@ -308,7 +308,7 @@ queries SGP4 directly. Production dispatch still uses sampled ground batches.
 
 
 The [workspace](../../Cargo.toml) has eleven portable libraries,
-thirty-five host libraries and one bench harness. Of the 37 package-local native
+thirty-six host libraries and one bench harness. Of the 37 package-local native
 roots, 35 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.
