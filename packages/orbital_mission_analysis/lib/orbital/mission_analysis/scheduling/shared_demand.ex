@@ -10,7 +10,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
   """
 
   alias Orbital.Foundation.Arguments
-  alias __MODULE__.Scalar
+  alias __MODULE__.{Native, Scalar}
 
   @doc false
   def schedule(
@@ -189,8 +189,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
     validate_windows!(windows, sites)
 
     if length(windows) <= 12 do
-      sorted = Enum.sort_by(windows, &{&1["start_s"], &1["id"]})
-      {_, path} = Scalar.joint(sorted, demand, sites, gaps, %{}, {0, []}, nil)
+      path = Native.joint(windows, demand, sites, gaps, nil)
       summary(path, sites)
     else
       {path, _} = plan_assets(windows, sites, gaps, workers, demand, nil)
@@ -213,7 +212,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
     else
       alternatives = Enum.group_by(eligible, & &1["site"], & &1["asset"])
       capacity = {balances, Map.new(alternatives, fn {id, assets} -> {id, Enum.uniq(assets)} end)}
-      plan_assets(eligible, sites, gaps, workers, demand, capacity)
+      plan_assets(eligible, sites, gaps, workers, demand, {:scalar, capacity})
     end
   end
 
@@ -362,7 +361,17 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
             {rows, Map.take(remaining, ids), Map.take(sites, ids)}
           end)
 
-        plan = fn {rows, local, specs} -> Scalar.route(rows, local, specs, gaps) end
+        plan = fn {rows, local, specs} ->
+          case capacity do
+            {:scalar, cap} ->
+              path = Scalar.route(rows, local, specs, gaps)
+              kept = Scalar.retain(path, sites, cap)
+              {kept, Scalar.debit(local, kept), length(path) - length(kept), nil}
+
+            nil ->
+              Native.route(rows, local, specs, gaps)
+          end
+        end
 
         paths =
           if workers == 1 or length(jobs) == 1 do
@@ -376,11 +385,9 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
             |> Enum.map(fn {:ok, path} -> path end)
           end
 
-        Enum.reduce(paths, {acc, remaining, trimmed}, fn path, {chosen, ledger, count} ->
-          kept = Scalar.retain(path, sites, capacity)
-
-          {Enum.reverse(kept, chosen), Scalar.debit(ledger, kept),
-           count + length(path) - length(kept)}
+        Enum.reduce(paths, {acc, remaining, trimmed}, fn {kept, debited, removed, _},
+                                                         {chosen, ledger, count} ->
+          {Enum.reverse(kept, chosen), Map.merge(ledger, debited), count + removed}
         end)
       end)
 
