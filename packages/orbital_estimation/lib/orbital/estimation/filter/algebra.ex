@@ -1,33 +1,31 @@
 defmodule Orbital.Estimation.Filter.Algebra do
   @moduledoc false
-  alias Orbital.Foundation.Matrix, as: M
-
-  import Orbital.Foundation.Matrix, only: [join: 2, expand: 1, zeros: 1, covariance: 1, pack: 1]
+  alias Orbital.Estimation.Native
 
   def update(x, factor, h, residual, lower_r, threshold) do
-    update_projected(x, factor, M.multiply(h, factor), residual, expand(lower_r), threshold)
+    complete(:design, x, factor, h, residual, lower_r, threshold, nil) |> result()
   end
 
   def update_projected(x, factor, projected, residual, noise, threshold) do
-    m = length(residual)
-    observed = join(noise, projected)
-    padding = zeros(length(hd(noise)))
-    state = Enum.map(factor, &(padding ++ &1))
+    complete(:projected, x, factor, projected, residual, noise, threshold, nil) |> result()
+  end
 
-    {innovation, conditional} =
-      Orbital.Foundation.SquareRoot.lower_factor(observed ++ state) |> Enum.split(m)
+  defp result({x, factor, status, nis, {s, packed, _}, nil}),
+    do: {:ok, x, factor, status, s, packed, nis}
 
-    innovation = Enum.map(innovation, &Enum.take(&1, m))
-    compact = pack(innovation)
-    white = M.forward(compact, residual)
-    nis = M.dot(white, white)
-    covariance = covariance(innovation)
+  def complete(mode, x, factor, columns, residual, noise, threshold, transform) do
+    case Native.filter_update({mode, x, factor, columns, residual, noise, threshold, transform}) do
+      :arithmetic ->
+        raise ArithmeticError
 
-    if threshold != nil and nis > threshold do
-      {:ok, x, factor, :edited, covariance, compact, nis}
-    else
-      {cross, posterior} = Enum.map(conditional, &Enum.split(&1, m)) |> Enum.unzip()
-      {:ok, M.plus(x, M.mv(cross, white)), posterior, :accepted, covariance, compact, nis}
+      :dimensions ->
+        raise ArgumentError, "invalid filter input"
+
+      {:edited, nis, innovation, raw} ->
+        {x, factor, :edited, nis, innovation, raw}
+
+      {{:accepted, mean, root}, nis, innovation, raw} ->
+        {mean, root, :accepted, nis, innovation, raw}
     end
   end
 end

@@ -118,6 +118,54 @@ defmodule Orbital.Estimation.FilterUpdateTest do
     end
   end
 
+  test "ordered replay keeps the first arithmetic error and rejects ragged rows" do
+    alias Orbital.Estimation.Native
+    input = {:design, [1], [[3]], [[1]], [5], [[4]], 1, [[-2]]}
+    edited = put_elem(input, 4, [6])
+    singular = put_elem(put_elem(input, 3, [[0]]), 5, [[0]])
+    malformed = put_elem(input, 2, [[1, 2], []])
+
+    assert [
+             {{:accepted, _, _}, 1.0, _, {[-10.0], {[[100.0]], [[10.0]], [-1.0]}}},
+             {:edited, _, _, {[-12.0], {[[100.0]], [[10.0]], [-1.2]}}}
+           ] = Native.filter_replay([input, edited])
+
+    assert {:error, 1, :arithmetic} = Native.filter_replay([input, singular, malformed])
+    assert {:error, 0, :dimensions} = Native.filter_replay([malformed, singular])
+    assert {:ok, [1], [[3]], :edited, _, _, _} = Algebra.update([1], [[3]], [[1]], [6], [[4]], 1)
+    assert_raise ArgumentError, fn -> Algebra.update([1], [[3]], [[1]], [6], [[4, 0]], 1) end
+
+    assert_raise ArgumentError, fn ->
+      Algebra.update([Integer.pow(2, 70)], [[3]], [[1]], [6], [[4]], 1)
+    end
+  end
+
+  test "arithmetic failure matches the frozen calculation including discarded axes" do
+    for module <- [FrozenAlgebra, Algebra] do
+      for {x, l, h, r, b, gate} <- [
+            {1, 1, 0, 1, 0, nil},
+            {1, 3, 1.0e308, 0, 1, nil},
+            {1, 1.0e200, 0, 5, 1, 1},
+            {1, 1, 0, 1.0e308, 0.25, 1},
+            {1, 1, 0, 1.0e200, 1, nil}
+          ] do
+        assert_raise ArithmeticError, fn -> module.update([x], [[l]], [[h]], [r], [[b]], gate) end
+      end
+
+      assert_raise ArithmeticError, fn ->
+        module.update([1], [[3]], [[0], [0]], [1, 2], [[1], [1.0e154, 1.0e154]], 1)
+      end
+
+      assert_raise ArithmeticError, fn ->
+        module.update_projected([1.0e308], [[1.3e154]], [[1]], [1.0e154], [[0]], nil)
+      end
+    end
+
+    assert_raise ArithmeticError, fn ->
+      Algebra.complete(:design, [1], [[3]], [[1]], [6], [[4]], 1, [[1.0e200]])
+    end
+  end
+
   defp rows(text, width), do: Enum.chunk_every(numbers(text), width)
 
   defp numbers(text) do

@@ -110,6 +110,7 @@ defmodule Orbital.Workspace.TestPlan do
   @cargo_members Map.new(@inventory, fn {dir, member} -> {dir, member.owner} end)
   # The third field is the dependency kind reported by Cargo (nil means normal).
   @cargo_edges [
+    {"packages/orbital_estimation/native/estimation", @filter, nil},
     {@repair, @strategy, nil},
     {@platform, @resource_hold, nil},
     {@resource_hold, @resource_mesh, nil},

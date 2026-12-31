@@ -24,37 +24,34 @@ defmodule Orbital.Estimation.Filter.Observation do
       {:invalid, why} ->
         {:ok, a, Map.merge(rec, %{status: :invalid, reason: why})}
 
-      {:ok, r, projected, noise} ->
+      {:ok, mode, r, columns, noise} ->
         threshold = if p.editing, do: Map.fetch!(p.thresholds, length(r))
 
-        with {us, {:ok, x, factor_post, status, s, factor, nis}} <-
-               timed_update(p.profile, fn ->
-                 Algebra.update_projected(a.x, a.factor, projected, r, noise, threshold)
-               end),
-             {raw_s, l} = raw_innovation(m, s, factor) do
-          raw = raw(m, r)
+        {us, {x, factor_post, status, nis, innovation, transformed}} =
+          timed_update(p.profile, fn ->
+            Algebra.complete(mode, a.x, a.factor, columns, r, noise, threshold, m.raw_transform)
+          end)
 
-          profile =
-            if p.profile,
-              do: Map.update(a.profile, :factor_update_us, us, &(&1 + us)),
-              else: a.profile
+        {raw, {raw_s, _, white}} = transformed || {r, innovation}
 
-          a = %{a | x: x, factor: factor_post, profile: profile}
+        profile =
+          if p.profile,
+            do: Map.update(a.profile, :factor_update_us, us, &(&1 + us)),
+            else: a.profile
 
-          rec =
-            Map.merge(rec, %{
-              status: status,
-              raw: raw,
-              whitened: Matrix.forward(l, raw),
-              mahalanobis_squared: nis,
-              innovation_covariance: raw_s,
-              postfit: residual(o, p, a, epoch)
-            })
+        a = %{a | x: x, factor: factor_post, profile: profile}
 
-          {:ok, a, rec}
-        else
-          {_, {:error, why}} -> {:error, {:measurement, o.index, why}}
-        end
+        rec =
+          Map.merge(rec, %{
+            status: status,
+            raw: raw,
+            whitened: white,
+            mahalanobis_squared: nis,
+            innovation_covariance: raw_s,
+            postfit: residual(o, p, a, epoch)
+          })
+
+        {:ok, a, rec}
 
       {:error, why} ->
         {:error, {:measurement, o.index, why}}
@@ -65,7 +62,7 @@ defmodule Orbital.Estimation.Filter.Observation do
     with {:ok, e} <- evaluate(o, p, a, epoch),
          r = Measurement.difference(o.measurement, o.measurement.observed, e.predicted),
          {:ok, h} <- design(o, p, a, epoch, e) do
-      {:ok, r, Matrix.multiply(h, a.factor), Matrix.expand(o.lower)}
+      {:ok, :design, r, h, o.lower}
     end
   end
 
@@ -80,7 +77,7 @@ defmodule Orbital.Estimation.Filter.Observation do
         Sigma.moments([center.predicted | others], w, &Measurement.difference(m, &1, &2))
 
       noise = Matrix.join(Matrix.expand(o.lower), curvature)
-      {:ok, Measurement.difference(m, m.observed, mean), projected, noise}
+      {:ok, :projected, Measurement.difference(m, m.observed, mean), projected, noise}
     end
   end
 
@@ -112,16 +109,6 @@ defmodule Orbital.Estimation.Filter.Observation do
       _ ->
         nil
     end
-  end
-
-  defp raw_innovation(%{raw_transform: nil}, s, l), do: {s, l}
-
-  defp raw_innovation(m, _, l) do
-    factor =
-      Matrix.multiply(m.raw_transform, Matrix.expand(l))
-      |> Orbital.Foundation.SquareRoot.lower_factor()
-
-    {Matrix.covariance(factor), Matrix.pack(factor)}
   end
 
   defp raw(%{raw_transform: nil}, r), do: r

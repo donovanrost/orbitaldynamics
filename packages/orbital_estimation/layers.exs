@@ -1,4 +1,5 @@
 [
+  {:native, [paths: ["orbital/estimation/native"]]},
   {:algebra, [paths: ["orbital/estimation/measurement"]]},
   {:derivatives, [paths: ["orbital/estimation/station/differential"]]},
   {:atmosphere,

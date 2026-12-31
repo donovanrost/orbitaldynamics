@@ -59,6 +59,7 @@ members = [
 exclude = [
     "packages/orbital_propulsion/native/propulsion",
     "packages/orbital_maneuver_design/native/targeting",
+    "packages/orbital_estimation/native/estimation",
     "packages/orbital_mission_analysis/native/resource",
     "packages/orbital_campaign/native/feasibility",
     "packages/orbital_campaign/native/strategy",

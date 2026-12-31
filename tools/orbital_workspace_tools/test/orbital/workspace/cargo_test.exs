@@ -532,6 +532,10 @@ defmodule Orbital.Workspace.CargoTest do
              :orbital_contacts
            ]
 
+    assert direct.("packages/orbital_estimation/native/estimation/src/filter.rs") == [
+             :orbital_estimation
+           ]
+
     assert direct.("crates/orbital_estimation_filter/tests/update.rs") == [
              :cargo,
              :orbital_estimation
