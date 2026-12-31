@@ -98,4 +98,116 @@ defmodule Orbital.MissionAnalysis.SharedDemandParityTest do
       assert SharedDemand.plan!(windows, sites, 0)["selected"] == ~w(b c)
     end
   end
+
+  alias Orbital.MissionAnalysis.Scheduling.SharedDemand.{Native, Scalar}
+
+  test "exact and bounded routes replay the scalar recurrence" do
+    :rand.seed(:exsss, {19, 57, 103})
+
+    for n <- [13, 16, 64, 128, 129, 200], count <- [1, 4, 8, 9], _ <- 1..3 do
+      windows =
+        for row <- rows(n, count) do
+          start = :rand.uniform(n * 2)
+          credit = Enum.random([1, 1.0, 0.25, 2, 2.0, 3.5])
+          %{row | "start_s" => start, "end_s" => start + 1, credit: credit}
+        end
+
+      sites =
+        Map.new(0..(count - 1), fn i ->
+          {"s#{i}",
+           %{"priority" => Enum.random([1, 2.0, 3]), "demand_s" => Enum.random([3, 4.0, 11])}}
+        end)
+
+      ledger = Map.new(sites, fn {id, s} -> {id, s["demand_s"]} end)
+      gaps = {1, 2}
+      path = Scalar.route(windows, ledger, sites, gaps)
+      {actual, left, 0, _} = Native.route(windows, ledger, sites, gaps)
+      assert actual === path
+      assert left === Scalar.debit(ledger, path)
+
+      assert Enum.all?(Enum.chunk_every(actual, 2, 1, :discard), fn [a, b] ->
+               a["end_s"] + if(a["site"] == b["site"], do: 1, else: 2) <= b["start_s"]
+             end)
+    end
+  end
+
+  test "label identity, updates at capacity, and fallback reasons" do
+    sites =
+      Map.new(0..8, &{"s#{&1}", %{"priority" => 1, "demand_s" => if(&1 == 8, do: 10, else: 1)}})
+
+    ledger = Map.new(sites, fn {id, s} -> {id, s["demand_s"]} end)
+
+    run = fn input, reason ->
+      {actual, _, 0, {method, _, _}} = Native.route(input, ledger, sites, {0, 0})
+      assert method == reason
+      assert actual === Scalar.route(input, ledger, sites, {0, 0})
+    end
+
+    base = Enum.map(rows(16, 8), &%{&1 | credit: 1})
+    tail = Enum.drop(rows(18, 9), 16) |> Enum.map(&%{&1 | "site" => "s8"})
+    run.(base ++ tail, :exact)
+    run.(List.update_at(base, 0, &%{&1 | credit: 1.0}) ++ tail, :label_limit)
+    run.(rows(54, 9), :site_limit)
+    run.(rows(128, 1), :exact)
+    run.(rows(129, 1), :row_limit)
+    idle = Map.put(ledger, "s8", 0)
+
+    assert {_, _, 0, {:exact, _, _}} =
+             Native.route(rows(128, 1) ++ [%{hd(tail) | "id" => "idle"}], idle, sites, {0, 0})
+  end
+
+  test "joint and trimmed proposals use the scalar costs and assigned credit" do
+    balances = %{"a" => %{"x" => 0.3, "y" => 3}}
+    sites = Map.new(0..3, &{"s#{&1}", %{"priority" => &1 + 1, "demand_s" => 3}})
+    demand = Map.new(sites, fn {id, s} -> {id, s["demand_s"]} end)
+
+    for n <- [12, 13, 129] do
+      input = rows(n, 4)
+      expensive = %{hd(input) | "id" => "unavailable", costs: %{"z" => 1}}
+      {path, trimmed} = SharedDemand.capture_route([expensive | input], sites, 1, 1, 1, balances)
+
+      if n == 12 do
+        {_, reference} = Scalar.joint(input, demand, sites, {1, 1}, %{}, {0, []}, balances)
+        assert path === reference
+        assert trimmed == 0
+      else
+        reference = Scalar.route(input, demand, sites, {1, 1})
+        providers = Map.new(sites, fn {id, _} -> {id, ["a"]} end)
+        assert path === Scalar.retain(reference, sites, {balances, providers})
+        assert trimmed == length(reference) - length(path)
+      end
+    end
+  end
+
+  test "failed work and out-of-scope acceptances halt before the next group" do
+    for invalid <- [
+          fn a -> [a, a] end,
+          fn a -> [%{a | "id" => "stale"}] end,
+          fn a -> [%{a | "asset_id" => "b"}] end,
+          fn a -> [%{a | "request_id" => "other"}] end
+        ] do
+      assert {:error, {:invalid_shared_demand_acceptance, _}} =
+               partition(fn store, opts, requests ->
+                 SharedDemand.fold_routes(store, nil, opts, 0, requests, [], fn [row], _, [] ->
+                   {:ok, [:seen], invalid.(row)}
+                 end)
+               end)
+    end
+
+    assert {:error, :refused} =
+             partition(fn store, opts, requests ->
+               SharedDemand.fold_routes(store, nil, opts, 0, requests, [], fn _, _, _ ->
+                 {:error, :refused}
+               end)
+             end)
+
+    for n <- [12, 13] do
+      sites = %{"s0" => %{"priority" => 1, "demand_s" => 3}}
+
+      assert {:error, :full} =
+               SharedDemand.select_groups([rows(n, 1)], n, sites, 1, 1, 1, fn _ ->
+                 {:error, :full}
+               end)
+    end
+  end
 end

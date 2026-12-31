@@ -10,7 +10,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
   """
 
   alias Orbital.Foundation.Arguments
-  alias __MODULE__.{Native, Scalar}
+  alias __MODULE__.Native
 
   @doc false
   def schedule(
@@ -203,16 +203,12 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
   def capture_route(windows, sites, transition, workers, separation, balances) do
     {gaps, demand} = settings!(sites, transition, workers, separation)
     validate_windows!(windows, sites)
-    eligible = Enum.filter(windows, &affordable?(balances[&1["asset"]], &1.costs))
+    {eligible, later} = Native.eligible(windows, balances)
 
     if length(eligible) <= 12 do
-      sorted = Enum.sort_by(eligible, &{&1["start_s"], &1["id"]})
-      {_, path} = Scalar.joint(sorted, demand, sites, gaps, %{}, {0, []}, balances)
-      {path, 0}
+      {Native.joint(eligible, demand, sites, gaps, balances), 0}
     else
-      alternatives = Enum.group_by(eligible, & &1["site"], & &1["asset"])
-      capacity = {balances, Map.new(alternatives, fn {id, assets} -> {id, Enum.uniq(assets)} end)}
-      plan_assets(eligible, sites, gaps, workers, demand, {:scalar, capacity})
+      plan_assets(eligible, sites, gaps, workers, demand, {balances, later})
     end
   end
 
@@ -390,17 +386,7 @@ defmodule Orbital.MissionAnalysis.Scheduling.SharedDemand do
             {rows, Map.take(remaining, ids), Map.take(sites, ids)}
           end)
 
-        plan = fn {rows, local, specs} ->
-          case capacity do
-            {:scalar, cap} ->
-              path = Scalar.route(rows, local, specs, gaps)
-              kept = Scalar.retain(path, sites, cap)
-              {kept, Scalar.debit(local, kept), length(path) - length(kept), nil}
-
-            nil ->
-              Native.route(rows, local, specs, gaps)
-          end
-        end
+        plan = fn {rows, local, specs} -> Native.route(rows, local, specs, gaps, capacity) end
 
         paths =
           if workers == 1 or length(jobs) == 1 do
