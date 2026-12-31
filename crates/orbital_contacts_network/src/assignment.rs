@@ -356,9 +356,6 @@ impl Session {
             return Err(Error::InvalidPolicy);
         }
 
-        if n > limits.len() {
-            return Err(Error::InvalidLink);
-        }
         let mut sweep = Self {
             time: 0.,
             changes: Vec::new(),

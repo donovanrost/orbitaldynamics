@@ -56,6 +56,10 @@ fn assign(
     policy: (f64, f64, f64, f64, f64),
 ) -> NifResult<ResourceArc<Session>> {
     let (acquisition_s, rf_acquisition_s, bonus_ratio, bonus_bps, switch_penalty_bps) = policy;
+    // The ground layout has at least one terminal class per node.
+    if capacities.0 > capacities.1.len() {
+        return Err(Error::BadArg);
+    }
     let policy = Policy {
         acquisition_s,
         rf_acquisition_s,
