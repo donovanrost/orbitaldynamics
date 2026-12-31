@@ -68,4 +68,19 @@ defmodule Orbital.Contacts.NetworkNativeTest do
     assert_raise ArgumentError, fn -> Native.deliver(p, [{0, [1], 0.0, 1, 0, 2.0}], 0.0) end
     assert_raise ArgumentError, fn -> Native.chain(p, [0], 0, 0.0, 1, 0.0) end
   end
+
+  test "widest floor remains encoded when total latency overflows" do
+    alias Orbital.Contacts.Network, as: N
+
+    links = [
+      N.link("ab", "a", "b", :optical, [{0, 1, 4, 1.0e308}]),
+      N.link("bg", "b", "g", :rf, [{0, 1, 4, 1.0e308}])
+    ]
+
+    plan = N.assign(links, Map.new(~w(a b g), &{&1, %{optical: 1, rf: 1}}))
+    result = N.snapshots(plan, [0], ["g"], sources: ["a"], metric: :widest)
+    assert result.data == <<-1.0::float-native, 4.0::float-native, 0::128>>
+    assert N.at(result, 0, "a") == nil
+    assert N.path(plan, 0, "a", ["g"], metric: :widest) == nil
+  end
 end

@@ -5,6 +5,8 @@
 
 mod assignment;
 mod plan;
+mod routing;
+pub use routing::*;
 mod segment;
 pub use assignment::*;
 pub use plan::*;
