@@ -1,5 +1,5 @@
-use orbital_ephemeris_wire as decode;
 use orbital_astro_ephemeris::{Error, Output, Tdb, V};
+use orbital_ephemeris_wire as decode;
 use rustler::{Encoder, Env, ListIterator, Term};
 
 rustler::atoms! {ok,error,outside_ephemeris_coverage,scalar}
