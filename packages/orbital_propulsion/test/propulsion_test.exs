@@ -182,4 +182,162 @@ defmodule Orbital.PropulsionTest do
     assert {:error, [%{"message" => "unsupported model or variant"}]} =
              Propulsion.compile(d, %{c | bindings: Map.put(c.bindings, key, binding)})
   end
+
+  defp modes(d, modes), do: put_in(d, ["parameters", "modes", "value"], modes)
+  defp reserves(c, rows), do: put_in(c, ["policy", "reserves", "value"], rows)
+  defp kg(v), do: %{"name" => "held", "source" => "test", "basis" => "kg", "value" => v}
+
+  test "mode issues retain selection and numerical precedence", %{catalog: cat, design: d} do
+    mode = d["parameters"]["modes"]["value"]["bol"]
+    [m] = mode["members"]
+
+    for {bad, message} <- [
+          {%{}, "expected a nonempty member list"},
+          {%{"members" => [%{}]}, "expected instance and binding"},
+          {%{"members" => [%{m | "instance" => "absent"}]}, "unknown thruster selection"},
+          {%{"members" => [Map.put(m, "indices", [])]}, "expected unit indices"},
+          {%{"members" => [Map.put(m, "indices", [4])]}, "invalid unit index"},
+          {%{"members" => [m, m]}, "duplicate physical unit"},
+          {Map.put(mode, "efficiency", "bad"), "invalid thrust efficiency"}
+        ] do
+      assert {:error, [%{"path" => "$.parameters.modes.bol", "message" => ^message}]} =
+               Propulsion.compile(modes(d, %{"bol" => bad}), cat)
+    end
+
+    pair = Map.put(m, "indices", [0, 1])
+
+    for {delta, outcome} <- [{-1, :error}, {0, :error}, {1, :ok}] do
+      <<bits::64>> = <<2.0e-12::float>>
+      <<y::float>> = <<bits + delta::64>>
+      axes = [[1, 0, 0], [-1, y, 0], [0, 1, 0], [0, 0, 1]]
+
+      design =
+        put_in(d, ["instances", Access.at(0), "mounting"], Enum.map(axes, &%{"axis_body" => &1}))
+
+      a = %{"members" => [pair]}
+      assert {^outcome, _} = Propulsion.compile(modes(design, %{"a" => a}), cat)
+
+      message =
+        if outcome == :ok, do: "invalid thrust efficiency", else: "cancelled thrust resultant"
+
+      bad = modes(design, %{"a" => Map.put(a, "efficiency", "bad"), "z" => %{}})
+
+      assert {:error, [%{"path" => "$.parameters.modes.a", "message" => ^message}]} =
+               Propulsion.compile(bad, cat)
+    end
+  end
+
+  test "unused mounts are checked before later mount counts", %{catalog: cat, design: d} do
+    d = modes(d, Map.take(d["parameters"]["modes"]["value"], ["electric"]))
+    <<bits::64>> = <<1.0000000001::float>>
+
+    for delta <- [-1, 0, 1] do
+      <<x::float>> = <<bits + delta::64>>
+
+      design =
+        put_in(d, ["instances", Access.at(0), "mounting", Access.at(0), "axis_body"], [x, 0, 0])
+
+      if delta == -1 do
+        assert {:ok, _} = Propulsion.compile(design, cat)
+      else
+        bad = update_in(design, ["instances", Access.at(1)], &Map.delete(&1, "mounting"))
+
+        assert {:error,
+                [
+                  %{
+                    "path" => "$.instances[0].bindings[0]",
+                    "message" => "expected unit mounting direction"
+                  }
+                ]} = Propulsion.compile(bad, cat)
+      end
+    end
+  end
+
+  test "load, reserve and optional volume boundaries and precedence", %{
+    catalog: cat,
+    design: d,
+    conditions: c
+  } do
+    {:ok, a} = Propulsion.compile(d, cat)
+
+    for {load, rows, usable} <- [
+          {0, [], 0},
+          {5, [kg(5)], 0},
+          {200, [kg(1), %{kg(0.01) | "basis" => "fraction_of_max_load"}], 197}
+        ] do
+      doc = put_in(c, ["initial_state", "loaded_kg", "value"], load) |> reserves(rows)
+      assert {:ok, %{system: s}} = Propulsion.instantiate(a, doc)
+      assert s.usable_kg == usable
+      assert s.floor_kg == 45 + load - usable
+    end
+
+    small = put_in(a.hardware.tank["volume_m3"], 0.005)
+    assert {:ok, %{system: %{ullage_m3: +0.0}}} = Propulsion.instantiate(small, c)
+    absent = update_in(a.hardware.tank, &Map.delete(&1, "density_kg_m3"))
+    assert {:ok, %{system: %{ullage_m3: nil}}} = Propulsion.instantiate(absent, c)
+    tiny = put_in(a.hardware.tank["volume_m3"], 0.001)
+
+    for {rows, msg} <- [
+          {[kg(6)], "reserves exceed loaded mass"},
+          {[kg(6), %{}], "invalid sourced reserve"},
+          {"bad", "expected list"}
+        ] do
+      assert {:error, [%{"path" => "$.policy.reserves.value", "message" => ^msg}]} =
+               Propulsion.instantiate(tiny, reserves(c, rows))
+    end
+
+    bad = put_in(c, ["initial_state", "loaded_kg", "value"], 201) |> reserves([%{}])
+
+    assert {:error,
+            [
+              %{
+                "path" => "$.initial_state.loaded_kg.value",
+                "message" => "expected load within tank rating"
+              }
+            ]} = Propulsion.instantiate(a, bad)
+  end
+
+  test "compiled evidence and binary64 fields match the original ground implementation", %{
+    catalog: cat,
+    design: d,
+    conditions: c
+  } do
+    {:ok, a} = Propulsion.compile(d, cat)
+    {:ok, %{system: s}} = Propulsion.instantiate(a, c)
+
+    assert a.evidence["hardware_sha256"] ==
+             "bf9a94d09397340687def185e85fa5b689ad47dd607648e8041711119187efe4"
+
+    assert a.digest == "fb439727ffa05b6cb891b1743c0d516ad6045f638c4ba8ffe6a5927aa852c681"
+    assert s.digest == "8010bb5ecf661c69d0f9760a7bcc3d99188acc537cfdf85df5bd4632f6c46218"
+    assert {s.floor_kg, s.usable_kg, s.ullage_m3} === {45.2, 4.8, 0.245}
+    [member] = d["parameters"]["modes"]["value"]["bol"]["members"]
+
+    partial =
+      put_in(d, ["parameters", "modes", "value", "bol", "members"], [
+        Map.put(member, "indices", [0, 2])
+      ])
+
+    {:ok, b} = Propulsion.compile(partial, cat)
+    points = Map.put(a.hardware.modes, "subset", b.hardware.modes["bol"])
+
+    words =
+      Map.new(points, fn {name, p} ->
+        fields = [p.thrust_n, p.isp_s, p.mass_flow_kg_s | p.axis_body]
+        {name, Base.encode16(for x <- fields, into: <<>>, do: <<x::float>>)}
+      end)
+
+    assert words == %{
+             "bol" =>
+               "400F838B8C811C17406B150BECBEF4233F5E605CFE5D33493FF000000000000000000000000000000000000000000000",
+             "electric" =>
+               "3F947AE147AE147B4092C000000000003EBC8369B8D5183E3FF000000000000000000000000000000000000000000000",
+             "eol" =>
+               "3FF936093D34167940689EC505C4DDF23F4ABB331D47C6BB3FF000000000000000000000000000000000000000000000",
+             "op" =>
+               "40060F48158D93A94069D9E87941E90B3F5646AA98667AF03FF000000000000000000000000000000000000000000000",
+             "subset" =>
+               "3FFFC202BD998102406B4ABA5AEFEADD3F4E605CFE5D33493FEFC10EE11FC8A53FB6657D35989CD13FB6657D35989CD1"
+           }
+  end
 end
