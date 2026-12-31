@@ -58,6 +58,7 @@ defmodule Orbital.Workspace.TestPlan do
   @simulation "crates/orbital_attitude_simulation"
   @vehicle "crates/orbital_attitude_vehicle"
   @control "crates/orbital_attitude_control"
+  @filter "crates/orbital_estimation_filter"
   @navigation "crates/orbital_estimation_navigation"
   @balance "crates/orbital_mission_analysis_power_balance"
   @circuit "crates/orbital_mission_analysis_battery_circuit"
@@ -263,6 +264,7 @@ defmodule Orbital.Workspace.TestPlan do
     "packages/orbital_mission_analysis/test/fixtures/thermal_network.txt" => [@thermal],
     "packages/orbital_resources/test/fixtures/energy.txt" => [@energy],
     "packages/orbital_contacts/test/fixtures/network.txt" => [@network],
+    "packages/orbital_estimation/test/fixtures/filter_update.txt" => [@filter],
     "packages/orbital_contacts/test/fixtures/capacity.txt" => [@capacity],
     "packages/orbital_sgp4/native/sgp4/LICENSE.python-sgp4" => [@sgp4],
     "packages/orbital_sgp4/native/sgp4/LICENSE.sidereon" => [@sgp4],
@@ -450,6 +452,7 @@ defmodule Orbital.Workspace.TestPlan do
         matches.("examples/candidate_ranking_consumer") or
         matches.("examples/search_generation_consumer") or
         matches.("examples/shared_demand_consumer") or
+        matches.("examples/estimation_filter_consumer") or
         matches.("examples/contact_capacity_consumer") or
         matches.("examples/attitude_slew_consumer") or
         matches.("examples/attitude_envelope_consumer") or

@@ -40,6 +40,9 @@ check_example() (
   cd "$tmp/$name"
   cp "$example/Cargo.toml.in" Cargo.toml
   cp -R "$example/src" .
+  if [ "$name" = estimation_filter_consumer ]; then
+    cp "$root/packages/orbital_estimation/test/fixtures/filter_update.txt" .
+  fi
   if [ "$name" = contact_network_consumer ]; then
     cp "$root/packages/orbital_contacts/test/fixtures/network.txt" .
   fi
@@ -134,6 +137,7 @@ check_example propagation_replay_consumer orbital_astro_forces orbital_astro_sur
   orbital_mission_analysis_timeline orbital_data_storage_recorder orbital_attitude_phase
 check_example surface_forces_consumer orbital_astro_surface_forces orbital_trajectory orbital_orientation orbital_j2
 check_example attitude_simulation_consumer orbital_attitude_simulation orbital_attitude_control orbital_attitude_wheel_plant orbital_attitude_vehicle orbital_foundation_rotation orbital_trajectory orbital_orientation orbital_j2
+check_example estimation_filter_consumer orbital_estimation_filter
 check_example contact_network_consumer orbital_contacts_network
 check_example contact_contention_consumer orbital_contacts_contention orbital_contacts_capacity
 check_example contact_capacity_consumer orbital_contacts_capacity

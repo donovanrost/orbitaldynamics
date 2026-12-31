@@ -532,6 +532,16 @@ defmodule Orbital.Workspace.CargoTest do
              :orbital_contacts
            ]
 
+    assert direct.("crates/orbital_estimation_filter/tests/update.rs") == [
+             :cargo,
+             :orbital_estimation
+           ]
+
+    assert direct.("packages/orbital_estimation/test/fixtures/filter_update.txt") == [
+             :cargo,
+             :orbital_estimation
+           ]
+
     assert direct.("packages/orbital_contacts/native/capacity/src/lib.rs") == [:orbital_contacts]
 
     assert direct.("crates/orbital_contacts_capacity/tests/packing.rs") == [
@@ -721,6 +731,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/candidate_ranking_consumer/src/main.rs",
           "examples/search_generation_consumer/src/main.rs",
           "examples/shared_demand_consumer/src/main.rs",
+          "examples/estimation_filter_consumer/src/main.rs",
           "examples/contact_capacity_consumer/src/main.rs",
           "examples/link_pass_consumer/src/main.rs",
           "examples/access_windows_consumer/src/main.rs",

@@ -154,6 +154,10 @@ name = "orbital_data_storage_recorder"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_estimation_filter"
+version = "0.1.0"
+
+[[package]]
 name = "orbital_estimation_navigation"
 version = "0.1.0"
 dependencies = [
