@@ -1,6 +1,8 @@
-//! Objective terms for one completed repair. The caller chooses replacements,
-//! resolves policy and classifies evidence before scoring.
+//! Rank eligible replacement offers and score completed repairs.
+//! The caller supplies policy and evidence and owns acceptance.
 #![forbid(unsafe_code)]
+
+pub mod replacement;
 
 use orbital_campaign_strategy::Error as ArithmeticError;
 pub use orbital_campaign_strategy::Number;

@@ -1,4 +1,4 @@
-# Repair objectives from supplied decisions
+# Replacement ranking and completed repair objectives
 
 A held activity is worth 5 and a downlink is worth 10. Withdrawing the
 100–160 s grant leaves two alternatives that both start at 700 s. Each
@@ -7,6 +7,13 @@ and 2 for stale evidence. They tie at −93. With no viable grant, cancellation
 leaves only the held activity and costs one change, for −95 with fresh evidence.
 The caller supplies the actions and evidence. Scoring neither selects nor
 authorizes a replacement.
+
+The separate `replacement::rank` example shortens a grant from 60 to 30
+seconds. The caller checks occupied intervals, including held work, and
+supplies eligible offers. At 1 MB/s the selected grant leaves a 30 MB
+shortfall. Both offers score −100 after station and link pressure. The
+caller accepts a before z, debits 30 MB once and finds no remaining
+window for the next failure. The ordering is local to each decision.
 
 Run `tools/check_rust_consumers` from the repository root for local paths
 and `tools/check_rust_consumers --git` for the committed revision. Both run
