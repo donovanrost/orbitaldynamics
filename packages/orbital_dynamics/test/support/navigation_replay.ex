@@ -149,6 +149,7 @@ defmodule NavigationReplay do
       dt != @minute ->
         report("OffGrid", e)
 
+      # Numeric == detects zero radius across integer and float zeros. μ/r³ is undefined there.
       Enum.take(e.x, 3) == [0, 0, 0] ->
         report("NumericalError", %{e | valid: false, outcome: "NumericalError", nis: nil})
 
