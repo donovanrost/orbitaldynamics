@@ -1,7 +1,6 @@
 //! Decode the existing platform maps once per replay.
 pub(crate) mod shadow;
 
-pub(crate) use core::{root, Field};
 use orbital_mission_analysis_solar::electrical as core;
 use rustler::{Decoder, NifMap, NifResult, Term};
 #[derive(NifMap, Clone)]
@@ -114,21 +113,9 @@ impl From<WireDirect> for core::Direct {
     }
 }
 
-#[derive(Clone)]
-pub(crate) struct Direct(core::Direct);
+pub(crate) struct Direct(pub core::Direct);
 impl<'a> Decoder<'a> for Direct {
     fn decode(t: Term<'a>) -> NifResult<Self> {
         Ok(Self(WireDirect::decode(t)?.into()))
-    }
-}
-impl std::ops::Deref for Direct {
-    type Target = core::Direct;
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-impl std::ops::DerefMut for Direct {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.0
     }
 }
