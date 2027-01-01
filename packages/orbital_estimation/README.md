@@ -34,6 +34,8 @@ serve both `Estimation.estimate/4` and `Filter.run/4`. The ground prepares
 frame data and batches transformed fixes. A callback frame policy runs
 in observation order. Same-frame fixes preserve their original terms.
 Prediction in those axes copies the requested state components.
+Before frame selection, preparation returns `{:error, :invalid_gnss_fix}`
+if any observation or covariance entry exceeds `1.0e15` in absolute value.
 
 When frames have different origins, apply the position and velocity
 offsets once to the fix. Only the linear Jacobian transforms covariance

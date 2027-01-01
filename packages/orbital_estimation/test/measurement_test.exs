@@ -203,6 +203,20 @@ defmodule Orbital.Estimation.MeasurementTest do
     end
   end
 
+  test "fixes enforce the existing magnitude bound before frame selection" do
+    {fix, ctx} = translated()
+
+    for large <- [
+          %{fix | value: [1.0e16, 2, 3, 4, 5, 6]},
+          %{fix | covariance: Matrix.diagonal([2 ** 70, 1, 1, 1, 1, 1])}
+        ],
+        frame <- [fix.frame, ctx.state.frame] do
+      input = %{large | frame: frame}
+      assert {:error, :invalid_gnss_fix} = FrozenMeasurement.prepare(input, ctx)
+      assert {:error, :invalid_gnss_fix} = GNSS.prepare(input, ctx)
+    end
+  end
+
   test "mixed GNSS preparation preserves errors, identity terms and callback order" do
     {_, ctx} = translated()
     t = Epoch.new!(830_000_000.0, :utc)

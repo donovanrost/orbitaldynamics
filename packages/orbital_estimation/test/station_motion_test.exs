@@ -57,7 +57,9 @@ defmodule Orbital.Estimation.StationMotionTest do
         tag <- if(kind in [:azel, :radec], do: [:receive], else: [:receive, :transmit]),
         path <- [:downlink, :two_way, :three_way],
         ref <- if(kind == :integrated_rate, do: [:start, :middle, :end], else: [:end]),
-        atm <- [nil, weather] do
+        atm <- [nil, weather],
+        tx_atm <- if(path == :three_way, do: [nil, weather], else: [nil]),
+        refract <- if(kind == :azel, do: [false, true], else: [atm != nil]) do
       n = if kind in [:azel, :radec], do: 2, else: 1
       tx = if path == :three_way, do: SurfaceSite.new!(:other, 1, 1)
 
@@ -70,8 +72,8 @@ defmodule Orbital.Estimation.StationMotionTest do
           reference: ref,
           interval: 2,
           atmosphere: atm,
-          transmit_atmosphere: if(tx, do: atm),
-          refraction: atm != nil,
+          transmit_atmosphere: tx_atm,
+          refraction: refract,
           biases: Enum.map(1..n, &{&1, 0.01})
         )
 
@@ -82,7 +84,7 @@ defmodule Orbital.Estimation.StationMotionTest do
       assert {:ok, _} = expected
 
       assert :erlang.term_to_binary(actual) == :erlang.term_to_binary(expected),
-             inspect({site.id, kind, path, tag, ref, atm, actual, expected})
+             inspect({site.id, kind, path, tag, ref, atm, tx_atm, refract, actual, expected})
     end
   end
 
