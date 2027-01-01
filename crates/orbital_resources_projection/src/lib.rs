@@ -11,6 +11,17 @@ pub enum Error {
     Negative,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::NonFinite => f.write_str("non-finite resource projection value"),
+            Self::Negative => f.write_str("negative resource usage, capacity or traffic"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 /// Decimal MB and watt-hours. Initial usage may exceed capacity.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Initial {
