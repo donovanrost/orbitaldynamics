@@ -726,6 +726,13 @@ defmodule Orbital.Workspace.CargoTest do
              ]
     end
 
+    for file <- ~w(main.rs navigation.rs design.rs evaluation.rs trace.txt epochs.txt) do
+      assert direct.("examples/navigation_maneuver_consumer/src/#{file}") == [
+               :cargo,
+               :orbital_dynamics
+             ]
+    end
+
     assert direct.("examples/contested_schedule_consumer/src/calendar.txt") == [
              :cargo,
              :orbital_dynamics

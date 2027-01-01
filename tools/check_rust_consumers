@@ -40,6 +40,12 @@ check_example() (
   cd "$tmp/$name"
   cp "$example/Cargo.toml.in" Cargo.toml
   cp -R "$example/src" .
+  if [ "$name" = navigation_maneuver_consumer ]; then
+    for file in arcs.txt fixes.txt expected.txt dense.rs; do
+      cp "$root/examples/navigation_replay_consumer/src/$file" .
+    done
+    cp "$root/packages/orbital_estimation/test/fixtures/full_force_pv.csv" .
+  fi
   if [ "$name" = estimation_fit_consumer ]; then
     cp "$root/examples/estimation_measurement_consumer/src/arc.rs" .
     cp "$root/packages/orbital_estimation/test/fixtures/fit_arc.txt" .
@@ -62,6 +68,10 @@ check_example() (
     cp -R "$example/scenarios" "$example/expected" "$example/tests" .
   fi
   expected=$(printf '%s\n' "$name" "$@" | sort)
+  if [ "$name" = navigation_maneuver_consumer ]; then
+    set -- orbital_estimation_navigation orbital_foundation_estimate_tag orbital_astro_numerical \
+      orbital_maneuver_design_targeting orbital_maneuver_design_budget
+  fi
   if [ "$name" = maneuver_budget_consumer ]; then
     set -- orbital_maneuver_design_budget
   fi
@@ -160,6 +170,9 @@ check_example replanning_repair_consumer orbital_replanning_repair orbital_campa
 check_example candidate_ranking_consumer orbital_optimization_ranking
 check_example search_generation_consumer orbital_optimization_search orbital_optimization_ranking
 check_example shared_demand_consumer orbital_mission_analysis_scheduling
+check_example navigation_maneuver_consumer orbital_estimation_navigation orbital_foundation_estimate_tag \
+  orbital_astro_numerical orbital_trajectory orbital_j2 orbital_orientation orbital_maneuver_design_targeting \
+  orbital_maneuver_design_budget orbital_propulsion_system orbital_foundation_rotation
 check_example navigation_replay_consumer orbital_estimation_navigation orbital_foundation_estimate_tag
 # The contested calendar reads the staged dated terrestrial and resource rows.
 check_example contested_schedule_consumer orbital_optimization_search orbital_optimization_ranking \

@@ -435,7 +435,8 @@ defmodule Orbital.Workspace.TestPlan do
       matches.("examples/resource_replay_consumer") ->
         units_for(units, [:cargo, :orbital_mission_analysis | audit], "resource replay #{file}")
 
-      matches.("examples/navigation_replay_consumer") ->
+      matches.("examples/navigation_replay_consumer") or
+          matches.("examples/navigation_maneuver_consumer") ->
         units_for(units, [:cargo, :orbital_dynamics | audit], "navigation replay #{file}")
 
       matches.("examples/mission_planning") or matches.("examples/contested_schedule_consumer") ->
