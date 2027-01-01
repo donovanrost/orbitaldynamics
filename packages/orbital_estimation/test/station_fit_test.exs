@@ -94,6 +94,70 @@ defmodule Orbital.Estimation.StationFitTest do
     end
   end
 
+  test "edited terrestrial and TDM fit with drag and range bias matches the ground loop bit for bit" do
+    alias Orbital.Estimation.{FitReplay, FrozenFit}
+    alias Orbital.Astro.ForceModels.AtmosphericDrag
+
+    arc = {_, [range, rate | _], policy} = arc(:leo)
+    [_, {:terminal, trial, fixes, _}] = FitReplay.cases(arc)
+    s = %{trial | spacecraft: Spacecraft.new!(:sat, 300, area_m2: 1, drag_coefficient: 2)}
+    site = range.site
+    t = Orbital.Ccsds.Epoch.format(range.epoch)
+
+    segment = %Codec.Segment{
+      metadata: %{
+        "TIME_SYSTEM" => "UTC",
+        "PARTICIPANT_1" => site.id,
+        "PARTICIPANT_2" => "SAT",
+        "MODE" => "SEQUENTIAL",
+        "PATH" => "1,2,1",
+        "RANGE_UNITS" => "km",
+        "INTEGRATION_INTERVAL" => 2,
+        "INTEGRATION_REF" => "END"
+      },
+      observations: [
+        {"RANGE", t, hd(range.observed) + 0.002},
+        {"DOPPLER_INTEGRATED", t, hd(rate.observed)}
+      ]
+    }
+
+    {:ok, [distance, interval]} =
+      Tdm.measurements(segment, %{site.id => site},
+        spacecraft: "SAT",
+        scaling: :half,
+        noise: %{range: 0.005, integrated_rate: 0.00002}
+      )
+
+    assert interval.kind == :integrated_rate
+    biased = %{distance | biases: [{:bias, 0}]}
+    outlier = %{distance | observed: [hd(range.observed) + 1], covariance: [[0.001]]}
+    rows = [biased, interval | fixes] ++ [outlier]
+    cd = {:force, 1, :drag_coefficient}
+
+    prior = %{
+      mean: Problem.state_vector(s.initial_state) ++ [2, 0],
+      covariance: Matrix.diagonal([1, 1, 1, 1.0e-6, 1.0e-6, 1.0e-6, 0.25, 0.0004])
+    }
+
+    opts = [
+      frame_policy: policy,
+      force_parameters: [cd],
+      prior: prior,
+      output_epochs: [range.epoch, List.last(fixes).epoch]
+    ]
+
+    forces = @forces ++ [{AtmosphericDrag, []}]
+    {:ok, expected} = FrozenFit.estimate(s, forces, rows, opts)
+    {:ok, actual} = Estimation.estimate(s, forces, rows, opts)
+    assert actual.parameter_order == [cd, :bias]
+    assert map_size(actual.mapped_covariances) == 2
+    assert List.last(actual.residuals).status == :edited
+    assert Enum.all?(Enum.drop(actual.residuals, -1), &(&1.status == :accepted))
+
+    assert :erlang.term_to_binary(actual, [:deterministic]) ==
+             :erlang.term_to_binary(expected, [:deterministic])
+  end
+
   defp estimate(s, z, p) do
     trial = %{
       s

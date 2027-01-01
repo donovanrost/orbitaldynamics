@@ -142,7 +142,7 @@ defmodule Orbital.Estimation.LinearReferenceTest do
     inputs = Enum.map(rows, &{Linear, &1})
 
     {:ok, fit} =
-      Estimation.estimate(s, [{Gravity, []}], inputs,
+      checked_fit(s, [{Gravity, []}], inputs,
         editing: false,
         prior: %{mean: mean, covariance: c}
       )
@@ -162,11 +162,21 @@ defmodule Orbital.Estimation.LinearReferenceTest do
     end
   end
 
+  defp checked_fit(s, forces, rows, opts) do
+    expected = Orbital.Estimation.FrozenFit.estimate(s, forces, rows, opts)
+    actual = Estimation.estimate(s, forces, rows, opts)
+
+    assert :erlang.term_to_binary(actual, [:deterministic]) ==
+             :erlang.term_to_binary(expected, [:deterministic])
+
+    actual
+  end
+
   test "sub-sigma prediction jitter can exhaust the update limit and retain the estimate" do
     rows = Enum.map(eye(7), fn row -> {Linear, {[row], [[1.0]], [0.04], :jitter}} end)
 
     assert {:ok, r} =
-             Estimation.estimate(fixture(), [{Gravity, []}], rows,
+             checked_fit(fixture(), [{Gravity, []}], rows,
                editing: false,
                max_iterations: 3
              )
@@ -183,7 +193,7 @@ defmodule Orbital.Estimation.LinearReferenceTest do
     rows = Enum.map(eye(7), fn row -> {Linear, {[row], [[1.0]], [1.0], -1}} end)
 
     assert {:error, {:diverged, h}} =
-             Estimation.estimate(s, [{Gravity, []}], rows, editing: false)
+             checked_fit(s, [{Gravity, []}], rows, editing: false)
 
     assert length(h) == 3
     assert Enum.map(h, & &1.cost) == [7.0, 28.0, 112.0]
