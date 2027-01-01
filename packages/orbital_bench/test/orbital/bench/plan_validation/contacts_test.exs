@@ -75,15 +75,11 @@ defmodule Orbital.Bench.PlanValidation.ContactsTest do
   end
 
   @tag timeout: 120_000
-  test "630 available seconds with a 30 second turnaround carry 600 seconds of data" do
-    {_, r} = study(:saturated)
-    ledger = r["contact_allocation"]
+  test "a 30-second turnaround leaves 600 seconds of service and tilting antennas reduces volume and link margin" do
+    {inputs, base} = study(:saturated)
+    ledger = base["contact_allocation"]
     assert ledger["terminals"]["gateway"]["allocated_s"] == 600
     assert Enum.sum_by(ledger["demands"], fn {_, d} -> d["unmet"] end) == 150_000_000
-  end
-
-  test "tilted antennas change gateway service and the independent margin budget" do
-    {inputs, base} = study(:saturated)
 
     mission =
       update_in(inputs["mission"], ["assets", Access.all()], fn a ->
