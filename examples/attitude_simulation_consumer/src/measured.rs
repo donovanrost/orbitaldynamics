@@ -156,6 +156,7 @@ struct Tracking<'a> {
 impl Controller for Tracking<'_> {
     fn tick(&mut self, t: Tick<'_>, request: &mut [f64]) -> Result<Decision, Error> {
         let m = t.estimate;
+        // This label covers only the current tick. The gate and recovery rule still apply.
         let tag = TagV1 {
             sample: Scenario(m.sample),
             valid_through: Scenario(m.sample),

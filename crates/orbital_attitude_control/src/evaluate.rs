@@ -150,6 +150,7 @@ impl Preflight<'_> {
         if !finite(reaction) {
             return Err(E::Reaction);
         }
+        // Both laws return on zero hold above, before publishing any staged values.
         {
             let held = self.held;
             *held.command_nm = command;

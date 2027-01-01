@@ -226,7 +226,7 @@ and keep the packed reader until existing histories expire.
   standalone Cargo applications can run the same plant. A statically dispatched
   torque model receives simulated truth and interpolated forcing only for
   external physics. The adapter owns packed rows and ground constants. No
-  stage evaluation advances sensors or controllers. Tracking assumes
+  stage evaluation advances sensors or controllers. Built-in tracking assumes
   perfect plant knowledge. This provides no estimation evidence and changes
   no recorded inputs or decision authority. The portable step still owns
   tracking, allocation and limiting. See the [host extraction](../rust.md#host-attitude-simulation)
