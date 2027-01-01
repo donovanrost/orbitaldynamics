@@ -274,6 +274,22 @@ resolves only the gravity library. The simulation example resolves the simulator
 controller, vehicle, wheel plant, rotation, trajectory, orientation and J2. None needs Mix,
 Erlang, Rustler, a registry cache or a remote push.
 
+## Navigation to maneuver replay
+
+The [standalone application](../examples/navigation_maneuver_consumer/README.md)
+replays recorded Earth J2000 fixes through the portable minute navigator.
+A caller checks the recorded source, quality and inclusive expiry before
+requesting host targeting. The impulse goes through the host budget at
+the actual remaining mass. A separate evaluator checks the orbit, uncertainty
+and protected reserve. No covariance threshold admits a maneuver.
+
+The [ground check](../packages/orbital_dynamics/test/navigation_maneuver_test.exs)
+starts from the same observations using GNSS and the general filter.
+It compares solver trials, plan identity and charged rows across local
+and swapped loopback execution. A lost result requires explicit whole-job
+retry. The simulated caller supplies the freshness rule and provenance.
+The public solver takes a scenario without an estimate validity contract.
+
 ## Prepared estimation measurements
 
 The [host library](../crates/orbital_estimation_measurement/src/lib.rs) takes

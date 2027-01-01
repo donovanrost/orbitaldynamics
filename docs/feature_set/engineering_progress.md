@@ -72,6 +72,13 @@ resource runner remain separate callers.
 
 ## Estimation, maneuvers and conjunctions
 
+The [combined replay](../rust.md#navigation-to-maneuver-replay) connects
+the existing minute navigator to targeting and ordered mass accounting.
+The [ground witness](../../packages/orbital_dynamics/test/navigation_maneuver_test.exs)
+uses public filter, solve and budget calls with a simulated freshness rule.
+Only the witness binds the input history and estimate to plan and budget
+digests. General ground designs still lack this admission policy.
+
 | Component | Cargo library | Ground reuse | Remaining calculation or retained responsibility |
 | --- | --- | --- | --- |
 | [Estimation filters](../../packages/orbital_estimation/lib/orbital/estimation/filter/) | [estimation_navigation](../../crates/orbital_estimation_navigation/src/lib.rs) and [estimation_filter](../../crates/orbital_estimation_filter/src/lib.rs) | [Bounded minute replay](../../examples/navigation_replay_consumer/README.md) with independent ground checks and worker retry. Extended and unscented [measurement updates](../rust.md#ground-filter-updates). | Elixir callbacks, prediction, process noise, clones, sigma points and smoothing |

@@ -228,6 +228,19 @@ The [host update](../rust.md#ground-filter-updates) serves extended and
 unscented observations through one Estimation binding. Prepared measurements and batch fits use the same binding. Keep the blocked fit QR and the portable
 minute navigator separate from the general ground update.
 
+The [navigation and maneuver application](../../examples/navigation_maneuver_consumer/README.md)
+joins those owners at a simulated caller. Estimation and ManeuverDesign
+still need a production handoff for validity, uncertainty and provenance.
+A batch fit supplies covariance at an epoch but no expiry or approval.
+Estimation retains prediction, clones and smoothing pending a history
+and noise contract. Carrier, frequency and ionosphere paths need their
+own media and partials checks. Astro retains variational burn propagation
+until state and parameter columns can be verified together. ManeuverDesign
+retains transfer seeds and station forecasts for separate event and
+checkpoint comparisons. Deployment needs independent assignment fixtures.
+Conjunction keeps encounter and screening math pending tail and ordering
+checks, with native probability integration a separate dependency review.
+
 | Current component | Rust destination | Elixir/OTP and checks to retain |
 | --- | --- | --- |
 | [Estimation filters](../../packages/orbital_estimation/lib/orbital/estimation/filter/) | Host Rust computes design projection, joint factor, innovation, gate, posterior and raw diagnostics. Portable navigation stays bounded. | Keep callbacks, ordering and history. Prediction, process noise, sigma generation and smoothing remain in Elixir. Check the frozen algebra, independent Orekit arcs and worker artifacts. |

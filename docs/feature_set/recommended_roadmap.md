@@ -52,8 +52,10 @@ existing native kernels and the parts that stay in Elixir.
    The [propulsion application](../../examples/propulsion_consumer/src/main.rs)
    checks selected thrust, reserve allocation and refusal without debit.
    The [host budget](../rust.md#maneuver-budget-replay) uses its balance for
-   a catalog-bound transfer checked by separate propagation. Connect a
-   fresh estimate to a new solve before evaluating the combined case.
+   a catalog-bound transfer checked by separate propagation. The
+   [combined replay](../rust.md#navigation-to-maneuver-replay) takes a fresh
+   recorded estimate through a bounded radius correction and reprices the
+   impulse after an earlier allocation.
 
 Independent domain reviews, fixtures and implementations can run concurrently
 with separate worktrees and clear file ownership. Coordinate shared manifests,
@@ -73,7 +75,7 @@ A demonstration alone does not retire the rest of a domain.
 | Spacecraft resources | Replay solar generation, electrical loads, battery, thermal and storage histories on one time base. Change a constraint and explain the first violated limit. |
 | Propagation and environment | The [dated replay](../../examples/propagation_replay_consumer/README.md) checks visibility, eclipse and resource state on two prepared arcs. Extend production coverage to dense station dispatch, variational equations, fleet propagation and additional environmental providers with independent references. |
 | Scheduling and replanning | Resolve competing spacecraft demand, shorten a grant and repair the plan while preserving commitments, service and resource balances. |
-| Estimation and maneuver design | Process timestamped observations, reject a bad measurement and connect a fresh estimate to the [constrained injection replay](../../examples/maneuver_targeting_consumer/README.md). Independently verify propagation and reserve. |
+| Estimation and maneuver design | The [combined simulation](../../examples/navigation_maneuver_consumer/README.md) checks timing, uncertainty, bounds and reserve. Establish a production estimate handoff and separate uncertainty policy before using freshness to admit ground designs. |
 | Disconnected autonomy | Run a bounded portable decision loop with the reviewed navigation and control interfaces, explicit estimates and a separate host plant. Exercise stale inputs, resource limits, faults and deterministic recovery in simulation. |
 
 The [research decisions](shared_rust_and_flight.md#expansion-after-review)
