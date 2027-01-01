@@ -67,6 +67,11 @@ check_example() (
   if [ "$name" = mission_planning ]; then
     cp -R "$example/scenarios" "$example/expected" "$example/tests" .
   fi
+  if [ "$name" = shadow_continuity_consumer ]; then
+    for file in replay.bin histories.txt; do
+      cp "$root/packages/orbital_resources/test/fixtures/shadow_observation/$file" .
+    done
+  fi
   expected=$(printf '%s\n' "$name" "$@" | sort)
   if [ "$name" = navigation_maneuver_consumer ]; then
     set -- orbital_estimation_navigation orbital_foundation_estimate_tag orbital_astro_numerical \
@@ -95,6 +100,9 @@ check_example() (
   if [ "$name" = replanning_repair_consumer ]; then
     set -- orbital_replanning_repair
   fi
+  if [ "$name" = shadow_continuity_consumer ]; then
+    set -- orbital_resources_shadow_observation
+  fi
   for package do
     if [ -n "$rev" ]; then
       printf '%s = { git = "file://%s", rev = "%s" }\n' "$package" "$root" "$rev"
@@ -114,7 +122,7 @@ check_example() (
   actual=$(echo "$tree" | sed 's/ (\*)$//' | sort -u | cut -d' ' -f1 | sort)
   test "$actual" = "$expected"
   "$cargo" run --locked --offline
-  if [ "$name" = propagation_replay_consumer ] || [ "$name" = mission_planning ] || [ "$name" = resource_replay_consumer ] || [ "$name" = body_gravity_consumer ]; then
+  if [ "$name" = shadow_continuity_consumer ] || [ "$name" = propagation_replay_consumer ] || [ "$name" = mission_planning ] || [ "$name" = resource_replay_consumer ] || [ "$name" = body_gravity_consumer ]; then
     "$cargo" test --locked --offline
   fi
   if [ "$name" = attitude_agility_consumer ] && [ "${CHECK_AGILITY_THUMB:-0}" = 1 ]; then
@@ -184,6 +192,7 @@ check_example thermal_network_consumer orbital_mission_analysis_thermal
 check_example timeline_consumer orbital_mission_analysis_timeline orbital_data_storage_ledger orbital_data_storage_recorder
 check_example propulsion_consumer orbital_propulsion_system orbital_foundation_rotation
 check_example energy_consumer orbital_resources_energy
+check_example shadow_continuity_consumer orbital_resources_shadow_observation orbital_foundation_estimate_tag
 check_example resource_replay_consumer orbital_mission_analysis_mesh orbital_mission_analysis_electrothermal orbital_mission_analysis_thermal \
   orbital_mission_analysis_power_loop orbital_mission_analysis_power_balance orbital_mission_analysis_battery_circuit \
   orbital_mission_analysis_solar orbital_attitude_phase orbital_trajectory orbital_orientation orbital_j2 \

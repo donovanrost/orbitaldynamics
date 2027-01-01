@@ -711,6 +711,9 @@ defmodule Orbital.Workspace.CargoTest do
                [:cargo, :orbital_mission_analysis, :orbital_studies]
     end
 
+    assert direct.("examples/shadow_continuity_consumer/src/main.rs") ==
+             [:cargo, :orbital_resources]
+
     assert direct.("examples/resource_replay_consumer/src/cases.txt") ==
              [:cargo, :orbital_mission_analysis]
 

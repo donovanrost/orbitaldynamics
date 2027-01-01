@@ -1,0 +1,14 @@
+live nominal=release:268435456:-:next:2 duplicate=inhibit:128:-:next:2 new-sample=inhibit:128:-:next:2 reconnect=ok:0:-:next:2 nominal=inhibit:128:-:next:2 conflict=inhibit:16:-:next:2
+before before=cut:0:-:prior:1 restart=ok:0:-:prior:1 nominal=release:268435456:-:next:2
+half half=cut:0:-:next:1 restart=closed:32:-:next:1 nominal=closed:32:-:next:1
+after after=cut:0:-:next:2 restart=ok:0:-:next:2 nominal=inhibit:128:-:next:2
+expired waiting=defer:2097152:110000000000:prior:1 expired-wait=inhibit:5120:-:prior:1 restart=ok:0:-:prior:1 nominal=regressed:0:-:prior:1
+renew lapsed=inhibit:2048:-:prior:1 reconnect=ok:0:-:prior:1 nominal=release:268435456:-:next:2
+recover waiting=defer:2097152:110000000000:prior:1 restart=ok:0:-:prior:1 nominal=release:268435456:-:next:2
+rollback nominal=release:268435456:-:next:2 rollback=closed:32:-:prior:2
+ambiguous ambiguous=closed:32:-:next:2 reconnect=closed:32:-:next:2 restart=ok:0:-:next:2 nominal=inhibit:128:-:next:2
+refuse missed-contact=defer:33554432:110000000000:prior:1 depleted=defer:16777216:110000000000:prior:1 pointing-stale=defer:8388608:110000000000:prior:1 wrong-version=inhibit:4:-:prior:1
+foreign foreign=closed:32:-:foreign:1
+flipped flip=closed:32:-:flipped:1
+cleared after=cut:0:-:next:2 clear=closed:32:-:cleared:2
+read torn=inhibit:32:-:prior:1 nominal=closed:32:-:prior:1 restart=ok:0:-:prior:1 nominal=release:268435456:-:next:2
