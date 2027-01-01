@@ -142,6 +142,17 @@ defmodule Orbital.Resources.ProjectionBaselineTest do
       ])
     end
 
+    # Final fill is finite. The eagerly evaluated fallback still adds start and production first.
+    assert_raise ArithmeticError, fn ->
+      Projection.report(
+        [
+          %{@link | starts_at_s: 1, estimated_throughput_mb: 1.0e308},
+          %{@obs | estimated_storage_mb: 1.0e308}
+        ],
+        [%{storage_used_mb: 1.0e308}]
+      )
+    end
+
     # Each intervening downlink empties the unbounded store, but the produced total overflows.
     assert_raise ArithmeticError, fn ->
       Projection.flow_report(
