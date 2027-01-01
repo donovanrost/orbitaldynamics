@@ -29,6 +29,8 @@ defmodule Orbital.Contacts.Communications.DownlinkLinkBudgetTest do
     assert :no_schedule_mutation in known_limits
 
     assert function_exported?(Orbital.Link.DownlinkLinkBudget, :build, 2)
+
+    assert {:module, LinkCapacity} = Code.ensure_loaded(LinkCapacity)
     assert function_exported?(LinkCapacity, :downlink_link_budget, 2)
 
     assert {:ok, contract} =
@@ -83,6 +85,7 @@ defmodule Orbital.Contacts.Communications.DownlinkLinkBudgetTest do
 
   test "derives received power, C/N0, Eb/N0, fixed-mode rate, bounded volume, and margin" do
     budget = Orbital.Link.DownlinkLinkBudget.build(contact(), parameters())
+    assert LinkCapacity.downlink_link_budget(contact(), parameters()) == budget
 
     assert %{
              "schema_contract" => "downlink_link_budget.v1",
