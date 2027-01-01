@@ -80,7 +80,7 @@ Foreign changes the id, flip sets consumption at the original generation and
 clear removes it at the successor generation. Conflict changes the delivered
 digest. The [worker test](../test/shadow_continuity_test.exs) runs complete
 histories from the same declared input locally and on both peers, reverses
-order, swaps placement and explicitly retries after losing a result and
+order, swaps placement and explicitly retries after discarding completed output before delivery and
 observing worker termination. Repeating a whole scenario is independent of
 a simulated restart within it. No exactly-once worker guarantee follows.
 
@@ -126,3 +126,9 @@ input. The protocol does not duplicate it. Release assembly on AArch64
 showed 112 bytes for restart, 128 for verification and 992 for assessment
 plus 432 for its deepest library callee (decision), 1,424 combined. Count
 caller inputs, returned objects, runtime helpers and interrupt space separately.
+
+For `thumbv7em-none-eabihf` the same release build used 104 bytes each
+for restart and verification. Assessment used 480 plus 800 for decision,
+1,280 bytes combined including saved registers. Both library paths fit
+the 2 KiB scratch screen. This is static assembly inspection. Target
+linkage, runtime helper stack and hardware latency remain unmeasured.
