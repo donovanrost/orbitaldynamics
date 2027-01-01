@@ -104,11 +104,19 @@ defmodule Orbital.Estimation.LinearReferenceTest do
   end
 
   test "mixed dense designs, correlated prior and observations agree with independent GLS" do
+    check_gls(9)
+  end
+
+  test "two full Householder folds and a Givens tail agree with independent GLS" do
+    check_gls(14)
+  end
+
+  defp check_gls(groups) do
     :rand.seed(:exsss, {901, 52, 328})
     s = fixture()
 
     rows =
-      for n <- List.duplicate([1, 3, 6], 9) |> List.flatten(),
+      for n <- List.duplicate([1, 3, 6], groups) |> List.flatten(),
           do: {random(n, 7), covariance(n), random(n, 1) |> List.flatten(), 1}
 
     c = covariance(7)

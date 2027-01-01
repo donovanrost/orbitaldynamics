@@ -75,6 +75,25 @@ defmodule Orbital.Estimation.StationFitTest do
     {s, z, policy}
   end
 
+  test "mixed and terminal iterations agree with the recorded ground factorization" do
+    alias Orbital.Estimation.FitReplay
+    rows = arc(:leo) |> FitReplay.cases() |> Enum.flat_map(&FitReplay.capture/1)
+    expected = File.stream!("test/fixtures/fit_arc.txt") |> Enum.map(&String.trim/1)
+    assert length(rows) == length(expected)
+
+    for {row, reference} <- Enum.zip(rows, expected) do
+      values = String.split(row)
+      words = String.split(reference)
+      assert length(values) == length(words)
+
+      for {a, b} <- Enum.zip(values, words), a != b do
+        <<x::float-64>> = Base.decode16!(a)
+        <<y::float-64>> = Base.decode16!(b)
+        assert_in_delta x, y, 2.0e-8 * max(1, abs(y))
+      end
+    end
+  end
+
   defp estimate(s, z, p) do
     trial = %{
       s
