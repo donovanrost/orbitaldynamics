@@ -1,3 +1,4 @@
+use core::error::Error as _;
 use orbital_mission_analysis_power_balance::*;
 const STORE: Store = Store {
     capacity_wh: 100.,
@@ -109,6 +110,8 @@ fn prefix_and_restart() {
         )
         .unwrap_err();
         assert_eq!(f.error, err);
+        assert_eq!(f.to_string(), "power balance interval 1 failed");
+        assert_eq!(f.source().unwrap().downcast_ref::<Error>(), Some(&err));
         assert_eq!(f.progress.completed, 1);
         assert_eq!(f.progress.state, out[0].state);
     }

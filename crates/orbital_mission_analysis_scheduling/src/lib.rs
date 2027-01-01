@@ -222,6 +222,12 @@ mod labels;
 mod sweep;
 pub use fleet::{eligible, plan, route, Plan};
 #[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};
+
+#[cfg(test)]
 mod tests {
     use super::*;
     fn row(i: usize) -> Window {
@@ -362,9 +368,3 @@ mod tests {
         assert_eq!(run(&rows).methods, [Method::Joint]);
     }
 }
-
-#[cfg(test)]
-const _: fn() = || {
-    fn check<T: core::error::Error>() {}
-    check::<Error>();
-};

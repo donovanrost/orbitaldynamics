@@ -516,6 +516,12 @@ impl State<'_> {
 }
 
 #[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -576,9 +582,3 @@ mod tests {
         assert_eq!(replay(&a).unwrap().totals.overflow, Integer(2));
     }
 }
-
-#[cfg(test)]
-const _: fn() = || {
-    fn check<T: core::error::Error>() {}
-    check::<Error>();
-};

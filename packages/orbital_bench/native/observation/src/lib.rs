@@ -480,6 +480,14 @@ fn compose<S: nav::Sqrt>(
 }
 
 #[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<guidance::Invalid>();
+    check::<IntegrationError>();
+    check::<moving::Refusal>();
+};
+
+#[cfg(test)]
 mod tests {
     use super::*;
     struct Host;
@@ -560,11 +568,3 @@ mod tests {
         }
     }
 }
-
-#[cfg(test)]
-const _: fn() = || {
-    fn check<T: core::error::Error>() {}
-    check::<guidance::Invalid>();
-    check::<IntegrationError>();
-    check::<moving::Refusal>();
-};

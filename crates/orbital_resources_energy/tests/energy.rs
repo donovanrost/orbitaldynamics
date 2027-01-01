@@ -1,3 +1,4 @@
+use core::error::Error as _;
 use orbital_resources_energy::*;
 #[test]
 fn exact_rows() {
@@ -39,14 +40,20 @@ fn failures_preserve_suffix_and_last_state() {
             Err(StepError { index: 0, error })
         );
     }
+    let failure = trace(0., 1., &[1., f64::NAN], &mut out).unwrap_err();
     assert_eq!(
-        trace(0., 1., &[1., f64::NAN], &mut out),
-        Err(StepError {
+        failure,
+        StepError {
             index: 1,
             error: Error::NonFinite
-        })
+        }
     );
     assert_eq!(out[0].remaining_wh, 1.);
+    assert_eq!(failure.to_string(), "energy step 1 failed");
+    assert_eq!(
+        failure.source().unwrap().downcast_ref::<Error>(),
+        Some(&Error::NonFinite)
+    );
     assert_eq!(out[1], Outcome::default());
     let mut b = Battery::new(f64::MAX, f64::MAX).unwrap();
     assert_eq!(b.advance(f64::MAX), Err(Error::NonFinite));

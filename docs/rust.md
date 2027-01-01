@@ -283,9 +283,10 @@ The [access example](../examples/access_windows_consumer/src/main.rs) does
 the same for an orbit query outside its span. Portable errors implement
 `core::error::Error` without allocation.
 
-Generic solvers still accept arbitrary provider errors. The wrapper implements
-`Display` when the provider errors implement it, and `Error` when they implement
-`Error + 'static`. A provider using `()` cannot supply a typed source. See the
+Step and interval indices are zero-based. Generic solver errors always
+display the solver's context. They implement `Error` when the provider errors
+implement `Error + 'static`. A provider using `()` gets a diagnostic without
+a typed source. See the
 [link example](../examples/link_pass_consumer/src/main.rs) for a provider
 whose original error can be recovered by downcasting.
 

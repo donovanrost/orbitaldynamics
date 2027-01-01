@@ -1,3 +1,4 @@
+use core::error::Error as _;
 use orbital_mission_analysis_battery_circuit::*;
 fn cell() -> Cell {
     Cell {
@@ -128,6 +129,8 @@ fn stop_and_resume() {
     ] {
         let x = replay(&p, start(), &[a, Interval { temperature_k, ..b }]).unwrap_err();
         assert_eq!(x.error, error);
+        assert_eq!(x.to_string(), "battery interval 1 failed");
+        assert_eq!(x.source().unwrap().downcast_ref::<Error>(), Some(&error));
         assert_eq!(x.progress.steps.len(), 1);
         assert_eq!(x.progress.state, h.steps[0].state);
     }

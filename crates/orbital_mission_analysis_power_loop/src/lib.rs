@@ -95,7 +95,7 @@ pub enum Error<G, S> {
     Storage(S),
 }
 
-impl<G: core::fmt::Display, S: core::fmt::Display> core::fmt::Display for Error<G, S> {
+impl<G, S> core::fmt::Display for Error<G, S> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::Timeline => f.write_str("invalid power timeline"),

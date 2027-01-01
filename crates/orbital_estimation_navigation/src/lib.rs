@@ -385,11 +385,11 @@ fn valid(l: &Factor) -> bool {
 #[cfg(test)]
 extern crate std;
 #[cfg(test)]
-mod references;
-
-#[cfg(test)]
 const _: fn() = || {
     fn check<T: core::error::Error>() {}
     check::<Status>();
     check::<Unusable>();
 };
+
+#[cfg(test)]
+mod references;

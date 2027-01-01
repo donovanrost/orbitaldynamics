@@ -113,6 +113,12 @@ impl Phase {
 }
 
 #[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<PhaseError>();
+};
+
+#[cfg(test)]
 mod tests {
     use super::*;
     const PHASE: Phase = Phase {
@@ -174,9 +180,3 @@ mod tests {
         );
     }
 }
-
-#[cfg(test)]
-const _: fn() = || {
-    fn check<T: core::error::Error>() {}
-    check::<PhaseError>();
-};

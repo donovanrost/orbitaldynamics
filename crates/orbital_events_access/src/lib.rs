@@ -321,6 +321,12 @@ impl<'a, E: Ephemeris> Access<'a, E> {
 }
 
 #[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};
+
+#[cfg(test)]
 mod tests {
     use super::Site;
 
@@ -357,9 +363,3 @@ mod tests {
         }
     }
 }
-
-#[cfg(test)]
-const _: fn() = || {
-    fn check<T: core::error::Error>() {}
-    check::<Error>();
-};

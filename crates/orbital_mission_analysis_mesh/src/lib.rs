@@ -116,6 +116,12 @@ pub fn midpoint(a: f64, b: f64) -> Option<f64> {
 }
 
 #[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<MeshError>();
+};
+
+#[cfg(test)]
 mod tests {
     use super::*;
     #[test]
@@ -186,9 +192,3 @@ mod tests {
         );
     }
 }
-
-#[cfg(test)]
-const _: fn() = || {
-    fn check<T: core::error::Error>() {}
-    check::<MeshError>();
-};

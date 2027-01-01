@@ -1,3 +1,4 @@
+use core::error::Error as _;
 use orbital_data_storage_recorder::*;
 
 #[test]
@@ -140,6 +141,11 @@ fn failures_leave_unwritten_slots_and_state_intact() {
     assert_eq!(out, [Balance::default(); 3]);
     let failure = intervals(0., 2., &steps, &mut out).unwrap_err();
     assert_eq!(failure.error, Error::Negative);
+    assert_eq!(failure.to_string(), "recorder step 1 failed");
+    assert_eq!(
+        failure.source().unwrap().downcast_ref::<Error>(),
+        Some(&Error::Negative)
+    );
     assert_eq!(failure.index, 1);
     assert_eq!(
         failure.index,

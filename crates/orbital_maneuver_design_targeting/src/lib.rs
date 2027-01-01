@@ -401,10 +401,10 @@ impl Pending {
 }
 
 #[cfg(test)]
-mod tests;
-
-#[cfg(test)]
 const _: fn() = || {
     fn check<T: core::error::Error>() {}
     check::<Error>();
 };
+
+#[cfg(test)]
+mod tests;

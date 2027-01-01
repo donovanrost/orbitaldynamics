@@ -173,6 +173,12 @@ pub fn terms(
 }
 
 #[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use Number::{Float as F, Integer as I};
@@ -316,9 +322,3 @@ mod tests {
         );
     }
 }
-
-#[cfg(test)]
-const _: fn() = || {
-    fn check<T: core::error::Error>() {}
-    check::<Error>();
-};

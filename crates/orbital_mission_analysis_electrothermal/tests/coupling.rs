@@ -1,12 +1,14 @@
 use orbital_mission_analysis_electrothermal::{Cause, advance};
-use orbital_mission_analysis_power_loop::{Forcing, Generation, Interval, Replay, Span, Storage};
+use orbital_mission_analysis_power_loop::{
+    Forcing, Generation, Interval, Replay, Span, Storage, SupplyError,
+};
 use orbital_mission_analysis_thermal::{Failure, Forcing as Heat, Heater, Network, Node, Row};
 
 struct Meter(usize);
 impl Generation<()> for Meter {
     type Reading = f64;
-    type Error = ();
-    fn generate(&mut self, _: Span, _: &()) -> Result<f64, ()> {
+    type Error = SupplyError;
+    fn generate(&mut self, _: Span, _: &()) -> Result<f64, SupplyError> {
         Ok(2.)
     }
     fn watts(reading: &f64) -> f64 {
@@ -22,11 +24,11 @@ impl Storage for TestCell {
     type State = f64;
     type Step = (f64, f64);
     type Evidence = ();
-    type Error = ();
-    fn step(&self, j: f64, f: Forcing) -> Result<Self::Step, ()> {
+    type Error = SupplyError;
+    fn step(&self, j: f64, f: Forcing) -> Result<Self::Step, SupplyError> {
         Ok((
-            j + f.net_w().ok_or(())? * f.span.duration_s(),
-            f.temperature_k.ok_or(())? - 300.,
+            j + f.net_w().ok_or(SupplyError::Missing)? * f.span.duration_s(),
+            f.temperature_k.ok_or(SupplyError::Missing)? - 300.,
         ))
     }
     fn state(step: &Self::Step) -> f64 {
@@ -139,4 +141,39 @@ fn rejected_heat_does_not_consume_a_meter_reading_or_flip_a_latch() {
     assert_eq!(report.thermal.input_j, 30.);
     assert_eq!(state.temperatures_k, [283.]);
     assert_eq!(state.heater_energy_j, 50.);
+
+    // The second interval has no load reading. No proposal may be committed.
+    use core::error::Error as _;
+    type Power = orbital_mission_analysis_power_loop::Error<SupplyError, SupplyError>;
+    let stop = advance(
+        &mut power,
+        &mut meter,
+        &mut net,
+        &mut state,
+        Interval {
+            start_s: 17.,
+            end_s: 27.,
+            load_w: None,
+            ..interval
+        },
+        Row {
+            start_s: 17.,
+            end_s: 27.,
+            ..row
+        },
+        Some(0),
+    )
+    .unwrap_err();
+    assert_eq!(stop.to_string(), "electrothermal interval 1 at 17 s failed");
+    let cause = stop.source().unwrap();
+    assert_eq!(cause.to_string(), "power replay failed");
+    let power_error = cause.source().unwrap().downcast_ref::<Power>().unwrap();
+    assert_eq!(power_error.to_string(), "power storage failed");
+    let source = power_error.source().unwrap();
+    assert_eq!(
+        source.downcast_ref::<SupplyError>(),
+        Some(&SupplyError::Missing)
+    );
+    assert!(source.source().is_none());
+    assert_eq!((power.progress().completed, meter.0), (1, 1));
 }

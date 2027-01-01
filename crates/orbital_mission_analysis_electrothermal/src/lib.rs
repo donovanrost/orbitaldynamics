@@ -13,7 +13,7 @@ pub enum Cause<G, S> {
     Thermal(thermal::Failure),
 }
 
-impl<G: core::fmt::Display, S: core::fmt::Display> core::fmt::Display for Cause<G, S> {
+impl<G, S> core::fmt::Display for Cause<G, S> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::Binding => f.write_str("incompatible electrothermal bindings"),
@@ -42,7 +42,7 @@ pub struct Stop<G, S> {
     pub cause: Cause<G, S>,
 }
 
-impl<G: core::fmt::Display, S: core::fmt::Display> core::fmt::Display for Stop<G, S> {
+impl<G, S> core::fmt::Display for Stop<G, S> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         write!(
             f,
@@ -143,28 +143,3 @@ const _: fn() = || {
     check::<Stop<core::convert::Infallible, core::convert::Infallible>>();
     check::<screened::Halt>();
 };
-
-#[test]
-fn storage_failure_retains_interval_and_provider() {
-    use core::error::Error as _;
-    type Power = power::Error<power::SupplyError, power::SupplyError>;
-    let stop = Stop {
-        index: 7,
-        start_s: 3.5,
-        cause: Cause::Power(Power::Storage(power::SupplyError::Missing)),
-    };
-    assert_eq!(
-        stop.to_string(),
-        "electrothermal interval 7 at 3.5 s failed"
-    );
-    let cause = stop.source().unwrap();
-    assert_eq!(cause.to_string(), "power replay failed");
-    let power = cause.source().unwrap().downcast_ref::<Power>().unwrap();
-    assert_eq!(power.to_string(), "power storage failed");
-    let source = power.source().unwrap();
-    assert_eq!(
-        source.downcast_ref::<power::SupplyError>(),
-        Some(&power::SupplyError::Missing)
-    );
-    assert!(source.source().is_none());
-}

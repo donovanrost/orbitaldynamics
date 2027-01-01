@@ -620,6 +620,13 @@ impl<'a> Table<'a> {
 }
 
 #[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<InputError>();
+    check::<OrientationError>();
+};
+
+#[cfg(test)]
 mod tests {
     #[test]
     fn era_matches_model_at_adjacent_seconds_projections() {
@@ -755,10 +762,3 @@ mod tests {
         assert_eq!((offset, p.ut1_minus_utc_s), (37, 0.5));
     }
 }
-
-#[cfg(test)]
-const _: fn() = || {
-    fn check<T: core::error::Error>() {}
-    check::<InputError>();
-    check::<OrientationError>();
-};

@@ -32,6 +32,16 @@ fn stage_order_and_shared_failure() {
         state: INITIAL,
         model_seconds: 20.,
     };
+    use core::error::Error as _;
+    let failure =
+        ordered::<(), _, _>(stage, None, [1], |_, _, _| Err(GravityError::ZeroRadius)).unwrap_err();
+    assert_eq!(failure.to_string(), "force evaluation failed");
+    assert_eq!(
+        failure.source().unwrap().downcast_ref::<GravityError>(),
+        Some(&GravityError::ZeroRadius)
+    );
+    assert_eq!(Error::Force(()).to_string(), "force evaluation failed");
+
     let count = Cell::new(0);
     let setup = |s: Stage| {
         assert_eq!(s, stage);

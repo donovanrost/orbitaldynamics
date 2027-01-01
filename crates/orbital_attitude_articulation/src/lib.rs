@@ -429,6 +429,13 @@ impl Drive {
 }
 
 #[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<enclosure::Decline>();
+    check::<InvalidDrive>();
+};
+
+#[cfg(test)]
 mod tests {
     use super::*;
     const X: V = [1., 0., 0.];
@@ -520,10 +527,3 @@ mod tests {
         assert_eq!(d.advance(None, X, 5.).1.peak_rate_deg_s, 2.);
     }
 }
-
-#[cfg(test)]
-const _: fn() = || {
-    fn check<T: core::error::Error>() {}
-    check::<enclosure::Decline>();
-    check::<InvalidDrive>();
-};

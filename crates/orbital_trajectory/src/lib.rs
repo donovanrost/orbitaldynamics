@@ -186,6 +186,22 @@ fn segment(t: f64) -> f64 {
 }
 
 #[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<contacts::ContactError>();
+    check::<ephemeris::TimeError>();
+    check::<ephemeris::OrbitError>();
+    check::<Depth>();
+    check::<reference_arc::ArcError>();
+    check::<SampleError>();
+    check::<Stencil>();
+    check::<SourceError>();
+    check::<AnchorError>();
+    check::<SunError>();
+    check::<ReportError>();
+};
+
+#[cfg(test)]
 mod tests {
     use super::*;
     #[test]
@@ -209,19 +225,3 @@ mod tests {
         ));
     }
 }
-
-#[cfg(test)]
-const _: fn() = || {
-    fn check<T: core::error::Error>() {}
-    check::<contacts::ContactError>();
-    check::<ephemeris::TimeError>();
-    check::<ephemeris::OrbitError>();
-    check::<Depth>();
-    check::<reference_arc::ArcError>();
-    check::<SampleError>();
-    check::<Stencil>();
-    check::<SourceError>();
-    check::<AnchorError>();
-    check::<SunError>();
-    check::<ReportError>();
-};

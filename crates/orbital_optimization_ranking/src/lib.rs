@@ -281,6 +281,12 @@ fn integer_float(i: i128) -> f64 {
     }
 }
 #[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use Direction::*;
@@ -448,9 +454,3 @@ mod tests {
         }
     }
 }
-
-#[cfg(test)]
-const _: fn() = || {
-    fn check<T: core::error::Error>() {}
-    check::<Error>();
-};

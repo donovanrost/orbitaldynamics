@@ -338,6 +338,13 @@ impl Model<'_> {
 }
 
 #[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Refusal>();
+    check::<Stop>();
+};
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -375,10 +382,3 @@ mod tests {
         assert_eq!((t.travel_s, t.lag_s, t.joint_limited_s), (2., 2., 2.));
     }
 }
-
-#[cfg(test)]
-const _: fn() = || {
-    fn check<T: core::error::Error>() {}
-    check::<Refusal>();
-    check::<Stop>();
-};

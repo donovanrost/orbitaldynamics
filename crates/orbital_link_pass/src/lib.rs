@@ -113,7 +113,7 @@ pub enum SolveError<E> {
     Radio(RadioError),
 }
 
-impl<E: core::fmt::Display> core::fmt::Display for SolveError<E> {
+impl<E> core::fmt::Display for SolveError<E> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::Invalid(_) => f.write_str("invalid pass search"),

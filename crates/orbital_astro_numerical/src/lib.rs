@@ -56,7 +56,7 @@ pub enum Error<E> {
     Contact(ContactError),
 }
 
-impl<E: core::fmt::Display> core::fmt::Display for Error<E> {
+impl<E> core::fmt::Display for Error<E> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
             Self::InvalidInput => f.write_str("invalid integration input"),
