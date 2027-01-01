@@ -237,3 +237,23 @@ fn frozen_ground_arc() {
         assert_eq!(f.inverse.as_flattened(), &data[84..120]);
     }
 }
+
+#[test]
+fn malformed_sites_and_signed_wrap() {
+    let mut s = site();
+    s.min_sin = f64::NAN;
+    let at = Endpoint {
+        receiver: &s,
+        path: Path::Downlink,
+        tag: Tag::Receive,
+    };
+    assert_eq!(
+        at.evaluate(Kind::Range, STATE).unwrap_err(),
+        Error::Malformed
+    );
+    assert_eq!(
+        residual(-0., 0., Some(10.)).unwrap().to_bits(),
+        (-0.0_f64).to_bits()
+    );
+    assert_eq!(residual(0., 1., Some(-1.)), Err(Error::Malformed));
+}

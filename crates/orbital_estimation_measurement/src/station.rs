@@ -106,6 +106,49 @@ fn shift([r, v, a, j]: Motion, t: f64) -> Result<(V, V), Error> {
 }
 
 impl Site {
+    fn validate(&self) -> Result<(), Error> {
+        let scalars = [
+            self.spin,
+            self.min_sin,
+            self.mu,
+            self.j2,
+            self.radius,
+            self.height,
+        ];
+        let vectors = [
+            self.origin,
+            self.velocity,
+            self.east,
+            self.north,
+            self.up,
+            self.omega,
+            self.axis,
+        ];
+        if !scalars
+            .iter()
+            .chain(vectors.iter().flatten())
+            .chain(self.drift.iter().flatten())
+            .all(|x| x.is_finite())
+        {
+            return Err(Error::Malformed);
+        }
+        if let Some(a) = self.atmosphere {
+            if !a.height.is_finite()
+                || !a
+                    .hydro
+                    .iter()
+                    .chain(&a.wet)
+                    .flatten()
+                    .chain(&a.dry_delay)
+                    .chain(&a.wet_delay)
+                    .all(|x| x.is_finite())
+            {
+                return Err(Error::Malformed);
+            }
+        }
+        Ok(())
+    }
+
     fn rotate(&self, v: V, t: D) -> V {
         if self.spin == 0. {
             return v;
@@ -178,19 +221,20 @@ impl<'a> Leg<'a> {
         })
     }
     fn correct(&self, rates: bool) -> Result<[D; 2], Error> {
-        let Some(atm) = self.site.atmosphere else {
-            return Ok([c(0.); 2]);
-        };
-        if self.sine.0 <= 0. {
+        let atm = self.site.atmosphere;
+        if atm.is_some() && self.sine.0 <= 0. {
             return Err(Error::Invalid(Invalid::TroposphereBelowHorizon));
         }
         if rates {
             let spin = scale(cross(self.site.omega.map(c), self.up), self.tag_rate);
             let ds = (dot(self.relative, self.up) - self.sine * self.rate) / self.length
                 + dot(self.unit, spin);
-            atm.delay([self.sine, ds])
+            // With weather on one leg only, the ground still evaluates
+            // the other leg's geometric sine rate before adding zero delay.
+            ds.check()?;
+            atm.map_or(Ok([c(0.); 2]), |a| a.delay([self.sine, ds]))
         } else {
-            Ok([atm.slant(self.sine).check()?, c(0.)])
+            Ok([atm.map_or(c(0.), |a| a.slant(self.sine)).check()?, c(0.)])
         }
     }
     fn angles(&self, kind: Kind) -> Result<[D; 2], Error> {
@@ -200,6 +244,7 @@ impl<'a> Leg<'a> {
         } else {
             self.ray
         };
+        z.check()?;
         let h2 = (x * x + y * y).check()?;
         if h2.0 <= 1e-28 * self.length.0 * self.length.0 {
             return Err(Error::Invalid(Invalid::SingularAngles));
@@ -326,6 +371,10 @@ impl Endpoint<'_> {
             Path::TwoWay(k) => (Some(self.receiver), k),
             Path::ThreeWay(k, tx) => (Some(tx), k),
         };
+        self.receiver.validate()?;
+        if let Path::ThreeWay(_, tx) = path {
+            tx.validate()?;
+        }
         let r = vars(state, 0);
         let v = vars(state, 3);
         let s = self.receiver;
@@ -347,8 +396,10 @@ impl Endpoint<'_> {
                 l = (l + b.length).check()?;
                 r = (r + b.rate).check()?;
             }
-            for leg in std::iter::once(&down).chain(up.as_ref()) {
-                if leg.site.atmosphere.is_some() {
+            if down.site.atmosphere.is_some()
+                || up.as_ref().is_some_and(|leg| leg.site.atmosphere.is_some())
+            {
+                for leg in std::iter::once(&down).chain(up.as_ref()) {
                     let [dl, dr] = leg.correct(rates)?;
                     l = (l + dl).check()?;
                     r = (r + dr).check()?;

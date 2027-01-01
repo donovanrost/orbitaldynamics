@@ -84,7 +84,7 @@ impl Div for D {
     #[allow(clippy::suspicious_arithmetic_impl)] // Ground divides by multiplying by the reciprocal.
     fn div(self, b: D) -> D {
         let q = b.0 * b.0;
-        if b.1.is_some() && !q.is_finite() {
+        if !b.0.is_finite() || (b.1.is_some() && !q.is_finite()) {
             return c(f64::NAN);
         }
         self * b.chain(1. / b.0, -1. / q)

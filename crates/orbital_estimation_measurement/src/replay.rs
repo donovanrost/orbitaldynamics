@@ -5,7 +5,15 @@ pub fn residual(observed: f64, predicted: f64, period: Option<f64>) -> Result<f6
     let d = finite(observed - predicted)?;
     match period {
         None | Some(0.) => Ok(d),
-        Some(p) if p.is_finite() && p > 0. => finite(d - p * (d / p).round()),
+        Some(p) if p.is_finite() && p > 0. => {
+            // The ground round returns an integer, whose zero has no sign.
+            let turns = finite(d / p)?.round();
+            if turns == 0. {
+                Ok(d)
+            } else {
+                finite(d - p * turns)
+            }
+        }
         _ => Err(Error::Malformed),
     }
 }
