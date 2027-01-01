@@ -3,14 +3,14 @@
 //! Read and write limits are independent. Callers order changes, reserve ports
 //! and own all output storage. No allocation, clock, or source attribution.
 
-/// Decimal MB, not MiB.
-pub const BITS_PER_MEGABYTE: f64 = 8_000_000.0;
+/// One decimal megabyte contains 8,000,000 bits. A mebibyte uses a different scale.
+pub const BITS_PER_DECIMAL_MEGABYTE: f64 = 8_000_000.0;
 
 pub fn bits(mb: f64) -> f64 {
-    mb * BITS_PER_MEGABYTE
+    mb * BITS_PER_DECIMAL_MEGABYTE
 }
 pub fn megabytes(bits: f64) -> f64 {
-    bits / BITS_PER_MEGABYTE
+    bits / BITS_PER_DECIMAL_MEGABYTE
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

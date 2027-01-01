@@ -148,7 +148,8 @@ tests one boundary. The tracker records the selected work.
 ### Spacecraft resources and models
 
 The [portable recorder](../../crates/orbital_data_storage_recorder/src/lib.rs)
-applies bounded, simultaneous flows and atomic changes. Its
+applies bounded, simultaneous flows and atomic changes. It owns the decimal MB
+conversion used by Campaign feasibility. Its
 [standalone consumer](../../examples/data_storage_consumer/src/main.rs)
 checks an interval sequence, the same decimal MB sequence as the ground trace
 and a hand-traced FIFO with proportional loss and censored initial inventory.

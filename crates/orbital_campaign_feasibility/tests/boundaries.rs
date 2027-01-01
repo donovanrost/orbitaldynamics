@@ -181,3 +181,52 @@ fn invalid_is_neither_missing_nor_a_measured_failure() {
         );
     }
 }
+
+#[test]
+fn decimal_capacity_matches_direct_division_at_rounding_boundaries() {
+    for required in [1.0, 7.5, 10.0, 120.0] {
+        let exact: f64 = required * 8e6;
+        for bits in [
+            -0.0,
+            0.0,
+            f64::from_bits(1),
+            f64::MIN_POSITIVE.next_down(),
+            exact.next_down(),
+            exact,
+            exact.next_up(),
+            f64::MAX,
+        ] {
+            let mb = bits / 8e6;
+            for (metric, threshold) in [
+                (CompletionFraction, 1.0_f64.next_down()),
+                (CompletionFraction, 1.0),
+                (ShortfallMb, 0.0),
+                (ShortfallMb, required.next_up() - required),
+            ] {
+                let link = Downlink {
+                    required_volume_mb: required,
+                    capacity: SupportedBits(bits),
+                    metric,
+                    threshold,
+                };
+                let actual = link.check().unwrap();
+                let expected = Downlink {
+                    capacity: SupportedVolumeMb(mb),
+                    ..link
+                }
+                .check()
+                .unwrap();
+                assert_eq!(actual.supported_volume_mb.to_bits(), mb.to_bits());
+                assert_eq!(
+                    actual.check.actual.to_bits(),
+                    expected.check.actual.to_bits()
+                );
+                assert_eq!(
+                    actual.check.margin.to_bits(),
+                    expected.check.margin.to_bits()
+                );
+                assert_eq!(actual.check.passed, expected.check.passed);
+            }
+        }
+    }
+}

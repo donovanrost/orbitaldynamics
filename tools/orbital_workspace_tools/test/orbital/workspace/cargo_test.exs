@@ -930,6 +930,8 @@ defmodule Orbital.Workspace.CargoTest do
     assert [:cargo, :orbital_attitude, :orbital_mission_analysis, :orbital_workspace_tools] --
              agility == []
 
+    assert :orbital_campaign in TestPlan.cargo_owners(["crates/orbital_data_storage_recorder"])
+
     for file <- [
           "crates/orbital_data_storage_ledger/src/lib.rs",
           "crates/orbital_data_storage_recorder/src/lib.rs",

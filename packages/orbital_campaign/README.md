@@ -6,7 +6,9 @@ The campaign planner for LEO constellation studies and its report families: the 
 
 Mix builds the [hard-feasibility adapter](native/feasibility/) with Rust
 1.91 or later. Campaign validates evidence before batching numerical
-checks. See [units, replay and rollback](../../docs/rust.md#campaign-feasibility)
+checks. The feasibility library converts link capacity from bits to decimal MB
+with the [portable recorder](../../crates/orbital_data_storage_recorder/src/lib.rs).
+See [units, replay and rollback](../../docs/rust.md#campaign-feasibility)
 and the [standalone example](../../examples/campaign_feasibility_consumer/README.md).
 
 Mix also builds the [strategy adapter](native/strategy/) for

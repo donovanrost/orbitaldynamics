@@ -36,6 +36,9 @@ dependencies = [
 [[package]]
 name = "orbital_campaign_feasibility"
 version = "0.1.0"
+dependencies = [
+ "orbital_data_storage_recorder",
+]
 
 [[package]]
 name = "orbital_campaign_feasibility_nif"
@@ -44,6 +47,10 @@ dependencies = [
  "orbital_campaign_feasibility",
  "rustler",
 ]
+
+[[package]]
+name = "orbital_data_storage_recorder"
+version = "0.1.0"
 
 [[package]]
 name = "proc-macro2"

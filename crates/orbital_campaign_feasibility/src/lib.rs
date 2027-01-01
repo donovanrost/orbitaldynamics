@@ -5,7 +5,7 @@
 //! volume is a threshold error and returns [`Error::NonFiniteThreshold`].
 #![forbid(unsafe_code)]
 
-pub const BITS_PER_DECIMAL_MEGABYTE: f64 = 8_000_000.0;
+use orbital_data_storage_recorder::megabytes;
 
 /// Fractions in chronological order. Each pair is (before, after) one activity.
 #[derive(Clone, Copy, Debug)]
@@ -145,7 +145,7 @@ impl Downlink {
             return Err(Error::EvidenceOutOfDomain);
         }
         let supported_volume_mb = match capacity {
-            Capacity::SupportedBits(bits) => bits / BITS_PER_DECIMAL_MEGABYTE,
+            Capacity::SupportedBits(bits) => megabytes(bits),
             Capacity::SupportedVolumeMb(mb) => mb,
         };
         let check = match metric {

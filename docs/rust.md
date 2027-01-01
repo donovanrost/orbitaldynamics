@@ -437,7 +437,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | optimization | [orbital_optimization_search](../crates/orbital_optimization_search/src/lib.rs) | Host | 1.91 | default | — |
 | replanning | [orbital_replanning_repair](../crates/orbital_replanning_repair/src/lib.rs) | Host | 1.91 | default | campaign_strategy |
 | campaign | [orbital_campaign_strategy](../crates/orbital_campaign_strategy/src/lib.rs) | Host | 1.91 | default | — |
-| campaign | [orbital_campaign_feasibility](../crates/orbital_campaign_feasibility/src/lib.rs) | Host | 1.91 | default | — |
+| campaign | [orbital_campaign_feasibility](../crates/orbital_campaign_feasibility/src/lib.rs) | Host | 1.91 | default | data_storage_recorder |
 | events | [orbital_events_access](../crates/orbital_events_access/src/lib.rs) | Host | 1.91 | default | astro/orientation, astro/trajectory |
 | mission_analysis | [orbital_mission_analysis_thermal](../crates/orbital_mission_analysis_thermal/src/lib.rs) | Host | 1.91 | default | — |
 | mission_analysis | [orbital_mission_analysis_mesh](../crates/orbital_mission_analysis_mesh/src/lib.rs) | Host | 1.91 | default | none |
@@ -558,7 +558,10 @@ selects Cargo and Mission Analysis through both resource and platform adapters.
 The host member has no dependencies. Both paths stay within Mission Analysis.
 
 A recorder edit or its shared flow table selects Cargo, the data storage adapter
-and downstream packages including mission analysis and resources.
+and downstream packages including mission analysis and resources. Campaign
+feasibility also uses the recorder directly for conversion from supported bits
+to decimal MB. Its Mix dependency path runs through Campaign Evidence,
+Contacts and Resources to Data Storage.
 An SGP4 model edit selects Cargo and the owning Mix package through its
 adapter. Adapter source edits stay on the Mix side. Changes to either
 adapter notice also select Cargo because the consumer check compares both

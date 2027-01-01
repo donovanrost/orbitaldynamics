@@ -83,6 +83,12 @@ check_example() (
     set -- orbital_estimation_navigation orbital_foundation_estimate_tag orbital_astro_numerical \
       orbital_maneuver_design_targeting orbital_maneuver_design_budget
   fi
+  if [ "$name" = campaign_feasibility_consumer ]; then
+    set -- orbital_campaign_feasibility orbital_optimization_ranking orbital_resources_energy
+  fi
+  if [ "$name" = campaign_strategy_consumer ]; then
+    set -- orbital_campaign_strategy orbital_campaign_feasibility orbital_optimization_ranking
+  fi
   if [ "$name" = maneuver_budget_consumer ]; then
     set -- orbital_maneuver_design_budget
   fi
@@ -185,8 +191,8 @@ check_example estimation_fit_consumer orbital_estimation_fit orbital_estimation_
 check_example contact_network_consumer orbital_contacts_network
 check_example contact_contention_consumer orbital_contacts_contention orbital_contacts_capacity
 check_example contact_capacity_consumer orbital_contacts_capacity
-check_example campaign_feasibility_consumer orbital_campaign_feasibility orbital_optimization_ranking orbital_resources_energy
-check_example campaign_strategy_consumer orbital_campaign_strategy orbital_campaign_feasibility orbital_optimization_ranking
+check_example campaign_feasibility_consumer orbital_campaign_feasibility orbital_optimization_ranking orbital_resources_energy orbital_data_storage_recorder
+check_example campaign_strategy_consumer orbital_campaign_strategy orbital_campaign_feasibility orbital_optimization_ranking orbital_data_storage_recorder
 check_example replanning_repair_consumer orbital_replanning_repair orbital_campaign_strategy
 check_example candidate_ranking_consumer orbital_optimization_ranking
 check_example search_generation_consumer orbital_optimization_search orbital_optimization_ranking

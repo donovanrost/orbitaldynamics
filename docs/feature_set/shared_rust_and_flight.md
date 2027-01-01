@@ -270,7 +270,10 @@ plan verification, report identity and approvals stay separate. A computed
 budget grants no authority.
 
 The [portable recorder](../../crates/orbital_data_storage_recorder/src/lib.rs) also runs
-as a complete activity history in the ground resource trace. OTP prepares status and link
+as a complete activity history in the ground resource trace. It owns the decimal MB
+scale used by Campaign feasibility. Both Rust paths divide supported bits by
+8,000,000 in one operation. The independent Elixir unit definition checks
+that boundary. OTP prepares status and link
 effects, preserves audit evidence and schedules independent traces. Keep the Thumb linker and release profile separate. Mix builds each local
 adapter on demand with its own lock and isolated outputs. Sharing adapter
 directories gave no measured warm build benefit. The

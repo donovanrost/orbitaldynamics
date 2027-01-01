@@ -147,6 +147,7 @@ defmodule Orbital.Workspace.TestPlan do
      "crates/orbital_maneuver_design_budget", nil},
     {"packages/orbital_maneuver_design/native/maneuver_design",
      "crates/orbital_maneuver_design_targeting", nil},
+    {@feasibility, @recorder, nil},
     {@ledger, @recorder, nil},
     {"packages/orbital_mission_analysis/native/scheduling",
      "crates/orbital_mission_analysis_scheduling", nil},
