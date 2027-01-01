@@ -46,11 +46,40 @@ impl Prepared<'_> {
     /// Evaluate once. Only a successful positive hold replaces the held command.
     /// Even terminal calls require one scratch slot per configured wheel.
     pub fn evaluate(self, stage: &mut [Staged]) -> Result<Observation, E> {
+        let law = match self.demand {
+            Demand::Track(r) => Law::Track(self.estimate, r),
+            Demand::OpenLoop(u) => Law::OpenLoop(u),
+        };
+        self.sample.evaluate(law, self.stored, stage)
+    }
+}
+
+enum Law<'a> {
+    Track(&'a Estimate, &'a Reference),
+    OpenLoop(&'a [f64]),
+}
+
+impl Preflight<'_> {
+    /// Apply raw rotor torques (N m) to the supplied wheel momentum. Use
+    /// true momentum for physical actuation, measured momentum for prediction.
+    /// A zero hold validates the request but preserves all held outputs.
+    #[inline]
+    pub fn apply(self, request_nm: &[f64], stage: &mut [Staged]) -> Result<Observation, TickError> {
+        let stored = self.check(Demand::OpenLoop(request_nm))?;
+        self.evaluate(Law::OpenLoop(request_nm), stored, stage)
+    }
+
+    fn evaluate(
+        self,
+        law: Law<'_>,
+        stored: Vector3,
+        stage: &mut [Staged],
+    ) -> Result<Observation, E> {
         let spec = self.config.spec();
         if stage.len() != spec.vehicle.wheels.len() {
             return Err(E::StageLength);
         }
-        let stored = self.stored;
+
         // Sums and products here and in the law have no saturating operations.
         // Any nonfinite component propagates to the corresponding result.
         if !finite(stored) {
@@ -59,13 +88,19 @@ impl Prepared<'_> {
         let mut obs = Observation {
             tracking: None,
             stored_nms: stored,
-            status: self.status(),
+            status: if self.interval.hold_s == 0. {
+                Status::Terminal
+            } else {
+                Status::Commanded {
+                    hold_s: self.interval.hold_s,
+                }
+            },
         };
         let dt = self.interval.hold_s;
         let mut command = Vector3::ZERO;
-        if let Demand::Track(r) = self.demand {
-            let inv = self.estimate.attitude.conjugate();
-            let w = self.estimate.body_rate;
+        if let Law::Track(estimate, r) = law {
+            let inv = estimate.attitude.conjugate();
+            let w = estimate.body_rate;
             let (error, wr) = tracking(inv, w, r)?;
             obs.tracking = Some(error);
             if dt == 0. {
@@ -95,9 +130,9 @@ impl Prepared<'_> {
             .zip(self.feedback)
             .enumerate()
         {
-            let requested = match self.demand {
-                Demand::Track(_) => -row.dot(command),
-                Demand::OpenLoop(u) => {
+            let requested = match law {
+                Law::Track(..) => -row.dot(command),
+                Law::OpenLoop(u) => {
                     let &torque = u.get(i).ok_or(E::DemandLength)?;
                     command = command - wheel.axis_body.scale(torque);
                     torque
@@ -115,7 +150,8 @@ impl Prepared<'_> {
         if !finite(reaction) {
             return Err(E::Reaction);
         }
-        if let Some(held) = self.into_command_storage() {
+        {
+            let held = self.held;
             *held.command_nm = command;
             *held.predicted_reaction_nm = reaction;
             for (((request, limited), clips), s) in held

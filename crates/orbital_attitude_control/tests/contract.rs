@@ -424,3 +424,54 @@ fn attitude_and_axis_boundaries() {
         }
     }
 }
+
+#[test]
+fn physical_requests_preserve_open_loop_errors_and_held_bits() {
+    let wheels = [X, Y, Z].map(wheel);
+    let cfg = Config::new(spec(&wheels, &[X, Y, Z]), LIMIT).unwrap();
+    for hold_s in [1., 1e-12, 0., -1.] {
+        for (q, rate) in [
+            (REST.attitude, X),
+            (Quaternion([0.; 4]), Vector3(BAD)),
+            (REST.attitude, Vector3(BAD)),
+        ] {
+            for h in [&[0.2, -0.1, 0.][..], &[0., 0.], &BAD, &[0.3; 3]] {
+                for request in [&[1., -0., -1.][..], &[1.], &BAD] {
+                    let interval = Interval {
+                        elapsed_s: 0.,
+                        hold_s,
+                    };
+                    let mut expected = Storage::<3>::seeded();
+                    let mut actual = expected;
+                    let mut stage = [Staged::default(); 3];
+                    let estimate = Estimate {
+                        attitude: q,
+                        body_rate: rate,
+                    };
+                    let reference = prepare(
+                        &cfg,
+                        &estimate,
+                        Demand::OpenLoop(request),
+                        h,
+                        interval,
+                        expected.held(),
+                    )
+                    .and_then(|p| p.evaluate(&mut stage));
+                    let physical = preflight(&cfg, h, interval, actual.held()).and_then(|p| {
+                        validate_motion(&q, &rate)?;
+                        p.apply(request, &mut stage)
+                    });
+                    let bits = |o: Observation| {
+                        (
+                            o.status,
+                            o.stored_nms.0.map(f64::to_bits),
+                            o.tracking.is_none(),
+                        )
+                    };
+                    assert_eq!(reference.map(bits), physical.map(bits));
+                    assert_eq!(expected.bits(), actual.bits());
+                }
+            }
+        }
+    }
+}

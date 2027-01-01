@@ -144,17 +144,14 @@ fn valid_attitude(q: &Quaternion) -> bool {
 #[derive(Debug)]
 pub struct Prepared<'a> {
     stored: Vector3,
-    config: &'a Config<'a>,
+    sample: Preflight<'a>,
     estimate: &'a Estimate,
     demand: Demand<'a>,
-    feedback: &'a [f64],
-    interval: Interval,
-    held: Held<'a>,
 }
 
 impl<'a> Prepared<'a> {
     pub fn config(&self) -> &Config<'a> {
-        self.config
+        self.sample.config
     }
     pub fn estimate(&self) -> &Estimate {
         self.estimate
@@ -163,13 +160,13 @@ impl<'a> Prepared<'a> {
         self.demand
     }
     pub fn feedback(&self) -> &[f64] {
-        self.feedback
+        self.sample.feedback
     }
     pub fn interval(&self) -> Interval {
-        self.interval
+        self.sample.interval
     }
     pub fn status(&self) -> Status {
-        let hold_s = self.interval.hold_s;
+        let hold_s = self.sample.interval.hold_s;
         if hold_s == 0.0 {
             Status::Terminal
         } else {
@@ -181,7 +178,7 @@ impl<'a> Prepared<'a> {
     pub fn into_command_storage(self) -> Option<Held<'a>> {
         match self.status() {
             Status::Terminal => None,
-            Status::Commanded { .. } => Some(self.held),
+            Status::Commanded { .. } => Some(self.sample.held),
         }
     }
 }
@@ -196,6 +193,35 @@ pub fn prepare<'a>(
     interval: Interval,
     held: Held<'a>,
 ) -> Result<Prepared<'a>, TickError> {
+    let sample = preflight(config, feedback, interval, held)?;
+    validate_motion(&estimate.attitude, &estimate.body_rate)?;
+    let stored = sample.check(demand)?;
+    Ok(Prepared {
+        stored,
+        sample,
+        estimate,
+        demand,
+    })
+}
+
+/// Wheel sample with checked storage dimensions and interval. The caller
+/// can validate motion before checking requests and rotor momentum.
+#[derive(Debug)]
+pub struct Preflight<'a> {
+    config: &'a Config<'a>,
+    feedback: &'a [f64],
+    interval: Interval,
+    held: Held<'a>,
+}
+
+/// Check shape and timing without reading feedback values or publishing a command.
+#[inline]
+pub fn preflight<'a>(
+    config: &'a Config<'a>,
+    feedback: &'a [f64],
+    interval: Interval,
+    held: Held<'a>,
+) -> Result<Preflight<'a>, TickError> {
     use TickError as E;
     let spec = config.spec();
     let n = spec.vehicle.wheels.len();
@@ -224,67 +250,82 @@ pub fn prepare<'a>(
     {
         return Err(E::Hold);
     }
-    if !valid_attitude(&estimate.attitude) {
-        return Err(E::EstimateAttitude);
-    }
-    if !estimate.body_rate.0.into_iter().all(f64::is_finite) {
-        return Err(E::BodyRate);
-    }
-    match demand {
-        Demand::Track(r) => {
-            if spec.gains.is_none() {
-                return Err(E::TrackingUnsupported);
-            }
-            if !valid_attitude(&r.attitude) {
-                return Err(E::ReferenceAttitude);
-            }
-            if !r
-                .rate_inertial_rad_s
-                .vector()
-                .0
-                .into_iter()
-                .all(f64::is_finite)
-            {
-                return Err(E::ReferenceRate);
-            }
-            if !r
-                .acceleration_inertial_rad_s2
-                .vector()
-                .0
-                .into_iter()
-                .all(f64::is_finite)
-            {
-                return Err(E::ReferenceAcceleration);
-            }
-        }
-        Demand::OpenLoop(u) => {
-            if n == 0 || u.len() != n {
-                return Err(E::DemandLength);
-            }
-            if let Some(i) = u.iter().position(|x| !x.is_finite()) {
-                return Err(E::Demand(i));
-            }
-        }
-    }
-    let mut stored = [0.; 3];
-    for (i, (h, w)) in feedback.iter().zip(spec.vehicle.wheels).enumerate() {
-        if !h.is_finite() {
-            return Err(E::Feedback(i));
-        }
-        if h.abs() > w.capacity_nms {
-            return Err(E::OverCapacity(i));
-        }
-        for (sum, axis) in stored.iter_mut().zip(w.axis_body.0) {
-            *sum += axis * h;
-        }
-    }
-    Ok(Prepared {
-        stored: Vector3(stored),
+    Ok(Preflight {
         config,
-        estimate,
-        demand,
         feedback,
         interval,
         held,
     })
+}
+
+/// Validate attitude and body rate (rad/s) in the same order as [prepare].
+#[inline]
+pub fn validate_motion(attitude: &Quaternion, body_rate: &Vector3) -> Result<(), TickError> {
+    use TickError as E;
+    if !valid_attitude(attitude) {
+        return Err(E::EstimateAttitude);
+    }
+    if !body_rate.0.into_iter().all(f64::is_finite) {
+        return Err(E::BodyRate);
+    }
+    Ok(())
+}
+
+impl Preflight<'_> {
+    #[inline]
+    fn check(&self, demand: Demand<'_>) -> Result<Vector3, TickError> {
+        use TickError as E;
+        let spec = self.config.spec();
+        let n = spec.vehicle.wheels.len();
+        let feedback = self.feedback;
+        match demand {
+            Demand::Track(r) => {
+                if spec.gains.is_none() {
+                    return Err(E::TrackingUnsupported);
+                }
+                if !valid_attitude(&r.attitude) {
+                    return Err(E::ReferenceAttitude);
+                }
+                if !r
+                    .rate_inertial_rad_s
+                    .vector()
+                    .0
+                    .into_iter()
+                    .all(f64::is_finite)
+                {
+                    return Err(E::ReferenceRate);
+                }
+                if !r
+                    .acceleration_inertial_rad_s2
+                    .vector()
+                    .0
+                    .into_iter()
+                    .all(f64::is_finite)
+                {
+                    return Err(E::ReferenceAcceleration);
+                }
+            }
+            Demand::OpenLoop(u) => {
+                if n == 0 || u.len() != n {
+                    return Err(E::DemandLength);
+                }
+                if let Some(i) = u.iter().position(|x| !x.is_finite()) {
+                    return Err(E::Demand(i));
+                }
+            }
+        }
+        let mut stored = [0.; 3];
+        for (i, (h, w)) in feedback.iter().zip(spec.vehicle.wheels).enumerate() {
+            if !h.is_finite() {
+                return Err(E::Feedback(i));
+            }
+            if h.abs() > w.capacity_nms {
+                return Err(E::OverCapacity(i));
+            }
+            for (sum, axis) in stored.iter_mut().zip(w.axis_body.0) {
+                *sum += axis * h;
+            }
+        }
+        Ok(Vector3(stored))
+    }
 }
