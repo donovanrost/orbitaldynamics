@@ -4,6 +4,9 @@ defmodule Orbital.Estimation.Native do
   def load,
     do: :erlang.load_nif(:filename.join(:code.priv_dir(:orbital_estimation), ~c"estimation"), 0)
 
+  def gnss_small(_input), do: :erlang.nif_error(:not_loaded)
+  def gnss_batch(_inputs), do: :erlang.nif_error(:not_loaded)
+  def station_observation(_input), do: :erlang.nif_error(:not_loaded)
   def filter_update(_input), do: :erlang.nif_error(:not_loaded)
   def filter_replay(_inputs), do: :erlang.nif_error(:not_loaded)
 end

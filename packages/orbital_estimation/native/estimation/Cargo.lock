@@ -38,12 +38,24 @@ name = "orbital_estimation_filter"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_estimation_measurement"
+version = "0.1.0"
+dependencies = [
+ "orbital_orientation",
+]
+
+[[package]]
 name = "orbital_estimation_nif"
 version = "0.1.0"
 dependencies = [
  "orbital_estimation_filter",
+ "orbital_estimation_measurement",
  "rustler",
 ]
+
+[[package]]
+name = "orbital_orientation"
+version = "0.1.0"
 
 [[package]]
 name = "proc-macro2"

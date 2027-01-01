@@ -5,7 +5,13 @@
   {:atmosphere,
    [paths: ["orbital/estimation/station/atmosphere", "orbital/estimation/station/frequency"]]},
   {:geometry,
-   [paths: ["orbital/estimation/station/geometry", "orbital/estimation/station/ionosphere"]]},
+   [
+     paths: [
+       "orbital/estimation/station/native",
+       "orbital/estimation/station/geometry",
+       "orbital/estimation/station/ionosphere"
+     ]
+   ]},
   {:models,
    [
      paths: [

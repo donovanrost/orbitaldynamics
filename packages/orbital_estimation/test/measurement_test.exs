@@ -222,7 +222,7 @@ defmodule Orbital.Estimation.MeasurementTest do
     rows = [fix, same, nil, bad]
 
     assert [{:ok, m}, {:ok, identity}, {:error, :invalid_gnss_fix}, {:error, :invalid_covariance}] =
-             Enum.map(rows, &GNSS.prepare(&1, ctx))
+             GNSS.prepare_many(rows, ctx)
 
     assert identity.observed === [7000, 0, 0]
     assert_received {:epoch, ^t}
@@ -241,6 +241,54 @@ defmodule Orbital.Estimation.MeasurementTest do
       assert Orbital.Estimation.Measurement.difference(m, [0.0], [period / 2]) == [period / 2]
       [delta] = Orbital.Estimation.Measurement.difference(m, [0.01], [period - 0.01])
       assert_in_delta delta, 0.02, 1.0e-14
+    end
+  end
+
+  test "station dispatch keeps radio inputs and integer states on the ground" do
+    t = Epoch.new!(830_000_000.0, :utc)
+    st = StateVector.new!({7000.0, 0.0, 0.0}, {0.0, 7.5, 0.0}, t, Frame.gcrf())
+
+    ctx = %{
+      state: st,
+      frame_policy: Timeline.nominal(),
+      time_options: [],
+      central_body: CentralBody.earth()
+    }
+
+    site = SurfaceSite.new!(:site, 0, 0)
+
+    for {kind, opts} <- [
+          {:range, []},
+          {:range, [uplink_hz: 2.0e9]},
+          {:frequency, [uplink_hz: 2.0e9]},
+          {:integrated_frequency, [interval: 2, uplink_hz: 2.0e9]},
+          {:range, [ionosphere: %{downlink: {:stec, 20}}, carrier_hz: %{downlink: 2.0e9}]},
+          {:range, [atmosphere: %{dry_m: 2 ** 1024}, enabled: false]}
+        ] do
+      o = Station.new(kind, site, t, 10, [[1]], opts)
+      {:ok, %{data: {_, sites, _}} = m} = Station.prepare(o, ctx)
+      states = Map.new(m.epochs, &{&1, st})
+      assert Map.has_key?(sites[t], :packed) == (opts == [])
+
+      if opts == [] do
+        refute Station.Native.predict([t], o, sites, states) == :ground
+
+        for x <- [7000, 2 ** 65 - 2049] do
+          assert :ground =
+                   Station.Native.predict([t], o, sites, %{
+                     t => %{st | position_km: {x, 0.0, 0.0}}
+                   })
+        end
+      else
+        assert :ground = Station.Native.predict(m.epochs, o, sites, states)
+      end
+    end
+
+    assert :malformed = Orbital.Estimation.Native.station_observation({:unknown, {}, nil, nil})
+    assert [:malformed] = Orbital.Estimation.Native.gnss_batch([:unknown])
+
+    assert_raise ArgumentError, fn ->
+      Orbital.Estimation.Native.gnss_small(List.duplicate(nil, 17))
     end
   end
 end

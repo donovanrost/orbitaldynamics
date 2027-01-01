@@ -9,7 +9,16 @@ defmodule Orbital.EstimationStudy.FilterWorker do
 
   def identity do
     modules =
-      for mod <- [EstimationStudy, Filter, Filter.Observation, Filter.Algebra, Native],
+      for mod <- [
+            EstimationStudy,
+            Filter,
+            Filter.Observation,
+            Filter.Algebra,
+            Orbital.Estimation.GNSS,
+            Orbital.Estimation.Station,
+            Orbital.Estimation.Station.Native,
+            Native
+          ],
           do: mod.module_info(:md5)
 
     library =
@@ -40,6 +49,11 @@ defmodule Orbital.EstimationStudy.FilterWorker do
     end
 
     result
+  end
+
+  defp direct(:measurements, source, base) do
+    {:ok, rows, _} = Inputs.load(source["measurements"], base)
+    Enum.map(rows, & &1.id)
   end
 
   defp direct(method, source, base) do

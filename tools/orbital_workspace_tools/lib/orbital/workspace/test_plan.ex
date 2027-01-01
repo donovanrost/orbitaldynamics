@@ -111,6 +111,7 @@ defmodule Orbital.Workspace.TestPlan do
   @cargo_members Map.new(@inventory, fn {dir, member} -> {dir, member.owner} end)
   # The third field is the dependency kind reported by Cargo (nil means normal).
   @cargo_edges [
+    {"packages/orbital_estimation/native/estimation", @measurement, nil},
     {@measurement, @orientation, nil},
     {"packages/orbital_estimation/native/estimation", @filter, nil},
     {@repair, @strategy, nil},
@@ -263,7 +264,7 @@ defmodule Orbital.Workspace.TestPlan do
                        not is_map_key(@cargo_members, to),
                        uniq: true,
                        do: to
-  @entry_points [@measurement, @plant, @observation, @control, @navigation, @shadow]
+  @entry_points [@plant, @observation, @control, @navigation, @shadow]
   @gravity_truth "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_gravity_field"
   @navigation_source "packages/orbital_estimation/test/fixtures/full_force_pv.csv"
   @cargo_inputs %{

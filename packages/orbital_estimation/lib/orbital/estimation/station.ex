@@ -177,7 +177,7 @@ defmodule Orbital.Estimation.Station do
          parameters: params,
          parameter_units:
            Map.new(for {{id, _}, unit} <- Enum.zip(bindings, units), do: {id, unit}),
-         data: {o, sites, bindings}
+         data: {o, __MODULE__.Native.pack(o, sites), bindings}
        }}
     end
   end
@@ -443,7 +443,13 @@ defmodule Orbital.Estimation.Station do
 
   @impl true
   def evaluate(%Measurement{data: {o, sites, bindings}} = m, states, params) do
-    with {:ok, y, blocks} <- predict(m.epochs, o, sites, states) do
+    result =
+      case __MODULE__.Native.predict(m.epochs, o, sites, states) do
+        :ground -> predict(m.epochs, o, sites, states)
+        other -> other
+      end
+
+    with {:ok, y, blocks} <- result do
       pred =
         Enum.zip_with(y, bindings, fn val, b ->
           if b, do: val + Map.fetch!(params, elem(b, 0)), else: val

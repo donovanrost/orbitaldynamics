@@ -9,5 +9,6 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
+orbital_estimation_measurement = { path = "../../../../crates/orbital_estimation_measurement" }
 rustler = "0.37"
 orbital_estimation_filter = { path = "../../../../crates/orbital_estimation_filter" }

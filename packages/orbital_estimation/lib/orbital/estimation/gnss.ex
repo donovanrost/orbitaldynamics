@@ -7,7 +7,7 @@ defmodule Orbital.Estimation.GNSS do
   alias Orbital.Estimation.Measurement
   alias Orbital.Foundation.Matrix
   alias Orbital.Astro.FrameTransform
-  alias Orbital.Astro.FrameTransform.Prepared
+  alias Orbital.Estimation.Native
   alias Orbital.Foundation.{Epoch, Frame}
   @enforce_keys [:epoch, :frame, :value, :covariance]
   defstruct @enforce_keys ++ [id: nil, enabled: true, track_id: nil]
@@ -44,69 +44,95 @@ defmodule Orbital.Estimation.GNSS do
   end
 
   @impl true
-  def prepare(%__MODULE__{value: value} = fix, context) when is_list(value) do
-    n = length(fix.value)
+  def prepare(fix, context), do: hd(prepare_many([fix], context))
 
-    with true <-
-           n in [3, 6] and Matrix.vector?(fix.value, n) and Matrix.shape?(fix.covariance, n, n),
+  @impl true
+  def prepare_many(fixes, context) do
+    # An arbitrary frame provider can observe every call. Finish each fix
+    # before invoking it again, including on an arithmetic failure.
+    if match?(%{frame_policy: policy} when is_function(policy, 1), context) do
+      Enum.map(fixes, fn fix -> hd(batch([fix], context)) end)
+    else
+      batch(fixes, context)
+    end
+  end
+
+  defp batch(fixes, ctx) do
+    rows = Enum.map(fixes, &prepare_frame(&1, ctx))
+    requests = for {:transform, _, _, request} <- rows, do: request
+
+    complete(rows, requests)
+  end
+
+  defp complete(rows, []), do: rows
+
+  defp complete(rows, requests) do
+    results =
+      if length(requests) <= 16,
+        do: Native.gnss_small(requests),
+        else: Native.gnss_batch(requests)
+
+    {outputs, []} =
+      Enum.map_reduce(rows, results, fn
+        {:transform, fix, t, _}, [result | rest] -> {finish(fix, t, result), rest}
+        row, rest -> {row, rest}
+      end)
+
+    outputs
+  end
+
+  defp prepare_frame(%__MODULE__{value: value} = fix, context) when is_list(value) do
+    n = length(value)
+
+    with true <- n in [3, 6] and Matrix.vector?(value, n) and Matrix.shape?(fix.covariance, n, n),
          {:ok, epoch} <- Epoch.convert(fix.epoch, context.state.epoch.scale, context.time_options),
-         {:ok, t} <-
-           transform(fix.frame, context.state.frame, epoch, context.frame_policy),
-         {:ok, raw_lower} <- if(t, do: Matrix.cholesky(fix.covariance, n), else: {:ok, nil}) do
-      h = Enum.take(Matrix.identity(6), n)
-      units = Enum.take([:km, :km, :km, :km_s, :km_s, :km_s], n)
-
-      {y, cov, inverse} =
-        if t do
-          # Only the observation carries the origin offset. Residuals and
-          # covariance use the linear part in both directions.
-          linear = %{t | offset: nil}
-          jacobian = matrix(linear, n)
-          value = if t.offset, do: apply_to(t, fix.value), else: Matrix.mv(jacobian, fix.value)
-          {value, Matrix.sandwich(jacobian, fix.covariance), matrix(Prepared.inverse(linear), n)}
-        else
-          {fix.value, fix.covariance, nil}
-        end
-
-      {:ok,
-       %Measurement{
-         propagation_epoch: epoch,
-         epochs: [epoch],
-         observed: y,
-         covariance: cov,
-         epoch: fix.epoch,
-         frame: fix.frame,
-         units: units,
-         type: if(n == 3, do: :gnss_position, else: :gnss_pv),
-         raw_transform: inverse,
-         raw_lower: raw_lower,
-         data: h,
-         enabled: fix.enabled,
-         track_id: fix.track_id,
-         id: fix.id
-       }}
+         {:ok, t} <- transform(fix.frame, context.state.frame, epoch, context.frame_policy) do
+      if t do
+        {:transform, fix, epoch, {t.matrix, t.omega, t.offset, value, fix.covariance}}
+      else
+        finish(fix, epoch, {:ok, value, fix.covariance, nil, nil})
+      end
     else
       false -> {:error, :invalid_gnss_fix}
       error -> error
     end
   end
 
-  def prepare(_, _), do: {:error, :invalid_gnss_fix}
+  defp prepare_frame(_, _), do: {:error, :invalid_gnss_fix}
+
+  defp finish(_, _, :arithmetic), do: raise(ArithmeticError)
+  defp finish(_, _, :malformed), do: raise(ArgumentError, "invalid prepared GNSS transform")
+  defp finish(_, _, {:error, _} = err), do: err
+
+  defp finish(fix, epoch, {:ok, y, cov, inverse, raw_lower}) do
+    n = length(y)
+    h = Enum.take(Matrix.identity(6), n)
+    units = Enum.take([:km, :km, :km, :km_s, :km_s, :km_s], n)
+
+    {:ok,
+     %Measurement{
+       propagation_epoch: epoch,
+       epochs: [epoch],
+       observed: y,
+       covariance: cov,
+       epoch: fix.epoch,
+       frame: fix.frame,
+       units: units,
+       type: if(n == 3, do: :gnss_position, else: :gnss_pv),
+       raw_transform: inverse,
+       raw_lower: raw_lower,
+       data: h,
+       enabled: fix.enabled,
+       track_id: fix.track_id,
+       id: fix.id
+     }}
+  end
 
   defp transform(%Frame{} = frame, frame, _, _), do: {:ok, nil}
 
   defp transform(src, dst, epoch, policy) do
     policy = if is_function(policy, 1), do: policy.(epoch), else: policy
     FrameTransform.prepare(src, dst, epoch, policy)
-  end
-
-  defp matrix(t, n), do: Matrix.identity(n) |> Enum.map(&apply_to(t, &1)) |> Matrix.transpose()
-
-  defp apply_to(t, [x, y, z]), do: Tuple.to_list(Prepared.position(t, {x, y, z}))
-
-  defp apply_to(t, [x, y, z, u, v, w]) do
-    {r, v} = Prepared.apply(t, {x, y, z}, {u, v, w})
-    Tuple.to_list(r) ++ Tuple.to_list(v)
   end
 
   @impl true

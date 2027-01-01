@@ -672,6 +672,11 @@ defmodule Orbital.Workspace.CargoTest do
         :orbital_reflector
       ]
 
+      expected =
+        if name == "orbital_orientation",
+          do: Enum.sort([:orbital_estimation | expected]),
+          else: expected
+
       assert direct.("crates/#{name}/src/module.rs") == expected
 
       for path <- ["src/lib.rs", "Cargo.toml"] do

@@ -10,8 +10,7 @@ defmodule Orbital.EstimationStudy.FilterWorkersTest do
     base = Path.join(__DIR__, "fixtures")
     source = JSON.decode!(File.read!(Path.join(base, "manifest.json")))
 
-    [a, b] =
-      jobs =
+    jobs =
       for method <- [:extended, :unscented] do
         config = %{
           "filter" => to_string(method),
@@ -26,18 +25,48 @@ defmodule Orbital.EstimationStudy.FilterWorkersTest do
          }), base}
       end
 
+    expected = compare_workers(jobs, dir)
+
+    for {_, _, _, result} <- expected do
+      assert result.counts.accepted > 0
+      assert result.counts.edited > 0
+    end
+  end
+
+  @tag :tmp_dir
+  test "terrestrial fixes and weather-corrected three-way TDM survive fit and filter retry", %{
+    tmp_dir: dir
+  } do
+    source = mixed_source(Path.join(__DIR__, "fixtures"), dir)
+
+    filter =
+      Map.merge(source, %{
+        "method" => "filter",
+        "history" => true,
+        "estimator" => %{"covariance" => Matrix.diagonal([1, 1, 1, 1.0e-5, 1.0e-5, 1.0e-5])}
+      })
+
+    jobs = for manifest <- [source, filter], do: {:measurements, manifest, dir}
+
+    for {_, _, files, _} <- compare_workers(jobs, dir) do
+      solution = JSON.decode!(files["solution.json"])
+      residuals = JSON.decode!(files[solution["references"]["residuals"] <> ".json"])
+      assert "range" in residuals["dictionaries"]["type"]
+      assert "integrated_rate" in residuals["dictionaries"]["type"]
+    end
+  end
+
+  defp compare_workers([a, b] = jobs, dir) do
     keys = Enum.map(jobs, fn {_, s, _} -> Encoding.content_digest(s) end)
 
     [one, two] =
       expected =
-      Enum.map(jobs, fn {method, _, _} = job ->
-        FilterWorker.run(job, Path.join(dir, to_string(method)), false)
+      Enum.map(jobs, fn {_, source, _} = job ->
+        FilterWorker.run(job, Path.join(dir, Encoding.content_digest(source)), false)
       end)
 
-    for {_, digest, files, result} <- expected do
+    for {_, digest, files, _} <- expected do
       assert digest == Encoding.content_digest(JSON.decode!(files["solution.json"]))
-      assert result.counts.accepted > 0
-      assert result.counts.edited > 0
     end
 
     assert :error = assemble(keys, [one])
@@ -65,6 +94,7 @@ defmodule Orbital.EstimationStudy.FilterWorkersTest do
     assert :lost = Task.await(lost)
     retry = remote(second, a, Path.join(dir, "retry"))
     assert encode(assemble(keys, [later, retry])) == encode(expected)
+    expected
   end
 
   defp encode(result), do: :erlang.term_to_binary(result, [:deterministic])
@@ -103,5 +133,63 @@ defmodule Orbital.EstimationStudy.FilterWorkersTest do
            end)
 
     task
+  end
+
+  defp mixed_source(base, dir) do
+    alias Orbital.Astro.{EarthOrientation.Timeline, FrameTransform}
+    alias Orbital.EstimationStudy.Inputs
+    alias Orbital.Foundation.Frame
+    source = JSON.decode!(File.read!(Path.join(base, "manifest.json")))
+    doc = JSON.decode!(File.read!("../orbital_fixtures/study_results/tracking_embedded.json"))
+    fixes = JSON.decode!(File.read!(Path.join(base, "fixes.json")))["fixes"]
+
+    rows =
+      for fix <- fixes do
+        {:ok, t} = Inputs.epoch(fix["epoch"])
+
+        {:ok, tr} =
+          FrameTransform.prepare(
+            Frame.earth_inertial_j2000(),
+            Frame.itrf(),
+            t,
+            Timeline.nominal()
+          )
+
+        {r, v} = Enum.split(fix["value"], 3)
+        {p, u} = FrameTransform.Prepared.apply(tr, List.to_tuple(r), List.to_tuple(v))
+        %{fix | "value" => Tuple.to_list(p) ++ Tuple.to_list(u), "frame" => "itrf"}
+      end
+
+    bytes = JSON.encode!(%{"fixes" => rows})
+    File.write!(Path.join(dir, "terrestrial.json"), bytes)
+    [site] = doc["stations"]
+    site = %{site | "longitude_deg" => 83.0}
+    rx = %{site | "participant" => "RX", "station_id" => "rx", "longitude_deg" => 84.0}
+
+    tdm =
+      doc["tdm"]["content"]
+      |> String.replace("MODE =", "PARTICIPANT_3 = RX\nMODE =")
+      |> String.replace(
+        "PATH = 2,1",
+        "PATH = 1,2,3\nINTEGRATION_INTERVAL = 10\nINTEGRATION_REF = END"
+      )
+      |> String.replace(
+        "RANGE = 2000-01-01T12:01:00 640.0",
+        "PRESSURE = 2000-01-01T12:00:00 1013.0\nRANGE = 2000-01-01T12:01:00 640.0\nDOPPLER_INTEGRATED = 2000-01-01T12:01:00 0.0\nPRESSURE = 2000-01-01T12:02:00 1013.1"
+      )
+
+    tracking =
+      Map.merge(doc, %{
+        "tdm" => %{"content" => tdm},
+        "two_way_scaling" => "half",
+        "stations" => [site, rx]
+      })
+
+    files = [
+      %{"format" => "gnss", "path" => "terrestrial.json", "sha256" => Encoding.sha256_hex(bytes)},
+      %{"tracking_input" => tracking, "noise" => %{"range" => 100.0, "integrated_rate" => 10.0}}
+    ]
+
+    Map.merge(source, %{"measurements" => files, "earth_orientation" => "nominal_zero"})
   end
 end
