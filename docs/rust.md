@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains twelve portable libraries, forty-one host libraries and a bench
+contains twelve portable libraries, forty-two host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -299,6 +299,32 @@ witness separate. For rollback restore the two ground routes and shared
 binding together before removing the library, example and discovery entries.
 The independent frame-origin correction can remain in the ground code.
 
+## Batch orbit fitting
+
+[Estimation.estimate](../packages/orbital_estimation/lib/orbital/estimation.ex)
+uses a [host iteration](../crates/orbital_estimation_fit/src/lib.rs) through
+the shared [Estimation adapter](../packages/orbital_estimation/native/estimation/src/fit.rs).
+Rust 1.91 suffices. The library has no dependencies. The [standalone example](../examples/estimation_fit_consumer/README.md)
+composes it with prepared measurements. Both [recorded iterations](../packages/orbital_estimation/test/fixtures/fit_arc.md)
+and the measurement arc select Cargo and Estimation.
+
+Use `run` for a prepared arc. For callbacks, start with `Iteration::begin`,
+pass each evaluation to `push` and call `finish` only after the complete
+arc succeeds. Each trial supplies the previous accepted indices, cost,
+normalized correction and consecutive increases. Prior rows enter first.
+The fit retains the signed diagonal of each 64-row Householder reduction
+and rotates the tail with Givens. The sequential filter uses a different
+factorization. Compare the [frozen ground path](../packages/orbital_estimation/test/support/frozen_fit.ex)
+with the [independent GLS](../packages/orbital_estimation/test/linear_reference_test.exs)
+and [Orekit fit](../packages/orbital_estimation/test/orekit_test.exs).
+
+OTP prepares noise factors and propagation requests, runs model callbacks,
+wraps residuals and publishes the [labelled result](../packages/orbital_estimation/README.md#batch-result-and-replay).
+A local immutable continuation preserves callback order. Workers rerun
+a pinned input after loss. For rollback restore the Elixir linearization
+and iteration loop together before removing the fit adapter, member,
+example and registrations. Keep the filter and measurement routes.
+
 ## Ground filter updates
 
 [Filter.run](../packages/orbital_estimation/lib/orbital/estimation/filter.ex)
@@ -362,6 +388,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | mission_analysis | [orbital_mission_analysis_scheduling](../crates/orbital_mission_analysis_scheduling/src/lib.rs) | Host | 1.91 | default | — |
 | mission_analysis | [orbital_mission_analysis_timeline](../crates/orbital_mission_analysis_timeline/src/lib.rs) | Host | 1.91 | default | data_storage_recorder |
 | estimation | [orbital_estimation_measurement](../crates/orbital_estimation_measurement/src/lib.rs) | Host | 1.91 | default | orientation |
+| estimation | [orbital_estimation_fit](../crates/orbital_estimation_fit/src/lib.rs) | Host | 1.91 | default | — |
 | estimation | [orbital_estimation_filter](../crates/orbital_estimation_filter/src/lib.rs) | Host | 1.91 | default | — |
 | estimation | [orbital_estimation_navigation](../crates/orbital_estimation_navigation/src/lib.rs) | Portable | 1.91 | default | foundation/estimate_tag |
 | attitude | [orbital_attitude_vehicle](../crates/orbital_attitude_vehicle/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
@@ -426,7 +453,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | campaign | feasibility | Mix | 1.91 | default | campaign_feasibility |
 | optimization | ranking | Mix | 1.91 | default | optimization_ranking |
 | optimization | search | Mix | 1.91 | default | optimization_search |
-| estimation | estimation | Mix | 1.91 | default | estimation_filter, estimation_measurement |
+| estimation | estimation | Mix | 1.91 | default | estimation_filter, estimation_measurement, estimation_fit |
 | contacts | capacity | Mix | 1.91 | default | contacts_capacity |
 | contacts | network | Mix | 1.91 | default | contacts_network |
 | coverage | coverage | Optional | 1.91 | default | astro/trajectory |

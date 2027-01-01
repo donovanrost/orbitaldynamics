@@ -219,6 +219,40 @@ Convergence requires a stable accepted set and a small dimensionless correction,
 
 `Result.parameter_order` names the columns after the six Cartesian components. `mapped_covariances` contains joint covariance at the requested epochs, using the state transition matrix and force sensitivities with constant parameter dynamics. `Result.map_covariance/2` also accepts six supplied transition rows. Residual records retain input indices, ids, tags, original axes and units. Batch records whiten residuals with measurement covariance R. Their whitened RMS is distinct from the sequential filter’s innovation RMS, which uses S = HPHᵀ + R. Whitened residuals use Cholesky ordering. Per-component summary statistics cover accepted measurements, grouped by type, frame and units. History reports cost, WRMS, normalized correction and measurement counts. Enable `profile: true` for microsecond stage timings.
 
+## Batch result and replay
+
+Mix builds the [shared binding](native/estimation/src/fit.rs) with Rust 1.91
+or later. The [standalone replay](../../examples/estimation_fit_consumer/README.md)
+uses prepared measurements and variational samples. A fit prepares its
+constant inputs once. Each GNSS or station arc then uses one dirty CPU
+fit call per evaluation. Enabled custom callbacks require an extra call
+to settle the prior and preceding rows before invoking user code. An
+edited observation never needs valid partials.
+
+With profiling enabled, `propagation_us` covers variational sampling.
+`evaluation_us` covers model evaluation, packing and record assembly.
+`qr_us` covers all fit calls including whitening, QR, solution, convergence
+and terminal covariance recovery. `solution_us` covers terminal report
+assembly and statistics. Compare the sum of the last three across versions.
+On a local M1 Pro with one BEAM scheduler the median sum for 3,601 PV
+fixes fell from 123.0 to 34.3 ms over five warm runs. For 27 custom
+linear observations with two evaluations the 56 calls took a median
+0.45 ms in total. Short station wall times varied with propagation.
+
+Use the last evaluated state at the scenario epoch and in the scenario
+frame. The joint covariance uses km, km/s and the parameter units in
+`configuration.parameter_units` in the order given above. Each element
+has the product of its two axis units. Pair `reporting_states` and
+`mapped_covariances` by the same requested epoch. Preserve the input pins
+and solution digest from Evidence. Check `:converged` explicitly before
+using a result that requires convergence. A successful `:max_iterations`
+fit still carries uncertainty. Failures include `:rank_deficient`,
+`{:diverged, history}`, `:numerical_overflow` and
+`{:measurement, index, :invalid_partials}` with zero-based indices.
+The study supports explicit replay of pinned inputs after loss and
+rejects checkpoint and resume options. A batch fit confers no freshness
+guarantee, pointing knowledge or command authority.
+
 ## Independent spacecraft
 
 Prepare immutable gravity fields, ephemerides and weather tables once. Independent fits can share these inputs. Choose concurrency for the host and bound memory by consuming results as they complete in input order.

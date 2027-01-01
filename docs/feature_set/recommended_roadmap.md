@@ -45,8 +45,9 @@ existing native kernels and the parts that stay in Elixir.
    binding and failed-input replay into estimation and maneuver checks.
    The [ground observation update](../rust.md#ground-filter-updates)
    now supports both filter methods. [Prepared GNSS and station measurements](../rust.md#prepared-estimation-measurements)
-   serve both filters and the batch estimator. Fit iteration, QR and
-   covariance recovery remain an Estimation port.
+   serve both filters and the batch estimator. The [batch iteration](../rust.md#batch-orbit-fitting)
+   now computes QR, convergence and physical covariance. Retain independent
+   orbit checks when using a labelled estimate downstream.
 
    The [propulsion application](../../examples/propulsion_consumer/src/main.rs)
    checks selected thrust, reserve allocation and refusal without debit.

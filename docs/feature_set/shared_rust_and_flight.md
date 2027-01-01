@@ -72,6 +72,13 @@ Rust for GNSS frame transforms and complete non-carrier station observations.
 OTP owns epoch and frame policy, station preparation, arbitrary callbacks,
 carrier and ionosphere models, ordered execution and report identity.
 
+The [batch fit](../rust.md#batch-orbit-fitting) uses the same Estimation
+binding for a host Gauss–Newton iteration. Rust whitens and edits rows,
+accumulates the scaled design, solves it and returns the decision and
+terminal covariance. OTP supplies variational samples and settles pending
+work before each custom callback. Continuations are private to the local
+fit. Workers retain the pinned inputs and retry the study from the start.
+
 The [ground filter update](../rust.md#ground-filter-updates) uses variable
 dimensions and host storage. One observation per call preserves callback
 order and independent replay of recorded inputs. It leaves the portable

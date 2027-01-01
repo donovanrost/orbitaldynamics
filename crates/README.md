@@ -15,6 +15,9 @@ and resonant mean elements and checks TEME states against published values.
 The [propulsion example](../examples/propulsion_consumer/src/main.rs)
 combines canted thrusters and applies ordered demands to a reserve-protected tank.
 
+The [batch fit example](../examples/estimation_fit_consumer/README.md)
+replays mixed observations and the final state and covariance of a GNSS fit.
+
 The [ground filter example](../examples/estimation_filter_consumer/README.md)
 checks extended and projected measurement updates, strict editing and ordered replay.
 
