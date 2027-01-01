@@ -729,6 +729,14 @@ defmodule Orbital.Workspace.CargoTest do
              ]
     end
 
+    for file <-
+          ~w(main.rs observer.rs policy.rs sensors.rs recording.rs evaluate.rs trace.rs SHA256SUMS) do
+      assert direct.("examples/fixed_observation_consumer/src/#{file}") == [
+               :cargo,
+               :orbital_dynamics
+             ]
+    end
+
     for file <- ~w(main.rs navigation.rs design.rs evaluation.rs trace.txt epochs.txt) do
       assert direct.("examples/navigation_maneuver_consumer/src/#{file}") == [
                :cargo,
@@ -948,7 +956,7 @@ defmodule Orbital.Workspace.CargoTest do
 
     replay = "packages/orbital_bench/native/observation"
 
-    for path <- ["src/main.rs", "fixtures/input.bin"] do
+    for path <- ~w(src/main.rs fixtures/input.bin fixtures/output.bin fixtures/truth.bin) do
       names = select.({:files, [Path.join(replay, path)]})
       assert [:cargo, :orbital_bench, :orbital_dynamics] -- names == []
       refute :orbital_attitude in names
