@@ -215,6 +215,21 @@ pub enum Failure {
     NonFinite,
 }
 
+impl core::fmt::Display for Failure {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Domain => f.write_str("outside direct bus domain"),
+            Self::Shortfall => f.write_str("power shortfall"),
+            Self::PieceLimit => f.write_str("direct bus piece limit reached"),
+            Self::NoProgress => f.write_str("direct bus made no progress"),
+            Self::Reserve => f.write_str("insufficient reserve"),
+            Self::NonFinite => f.write_str("non-finite direct bus value"),
+        }
+    }
+}
+
+impl core::error::Error for Failure {}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Step {
     pub state: State,

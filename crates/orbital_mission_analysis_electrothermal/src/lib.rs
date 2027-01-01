@@ -13,11 +13,51 @@ pub enum Cause<G, S> {
     Thermal(thermal::Failure),
 }
 
+impl<G: core::fmt::Display, S: core::fmt::Display> core::fmt::Display for Cause<G, S> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Binding => f.write_str("incompatible electrothermal bindings"),
+            Self::Power(_) => f.write_str("power replay failed"),
+            Self::Thermal(_) => f.write_str("thermal replay failed"),
+        }
+    }
+}
+
+impl<G: core::error::Error + 'static, S: core::error::Error + 'static> core::error::Error
+    for Cause<G, S>
+{
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Power(cause) => Some(cause),
+            Self::Thermal(cause) => Some(cause),
+            Self::Binding => None,
+        }
+    }
+}
+
 #[derive(Debug, PartialEq)]
 pub struct Stop<G, S> {
     pub index: usize,
     pub start_s: f64,
     pub cause: Cause<G, S>,
+}
+
+impl<G: core::fmt::Display, S: core::fmt::Display> core::fmt::Display for Stop<G, S> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(
+            f,
+            "electrothermal interval {} at {} s failed",
+            self.index, self.start_s
+        )
+    }
+}
+
+impl<G: core::error::Error + 'static, S: core::error::Error + 'static> core::error::Error
+    for Stop<G, S>
+{
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        Some(&self.cause)
+    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -94,4 +134,37 @@ pub fn advance<I, G: Generation<I>, S: Storage>(
         storage,
         thermal,
     })
+}
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Cause<core::convert::Infallible, core::convert::Infallible>>();
+    check::<Stop<core::convert::Infallible, core::convert::Infallible>>();
+    check::<screened::Halt>();
+};
+
+#[test]
+fn storage_failure_retains_interval_and_provider() {
+    use core::error::Error as _;
+    type Power = power::Error<power::SupplyError, power::SupplyError>;
+    let stop = Stop {
+        index: 7,
+        start_s: 3.5,
+        cause: Cause::Power(Power::Storage(power::SupplyError::Missing)),
+    };
+    assert_eq!(
+        stop.to_string(),
+        "electrothermal interval 7 at 3.5 s failed"
+    );
+    let cause = stop.source().unwrap();
+    assert_eq!(cause.to_string(), "power replay failed");
+    let power = cause.source().unwrap().downcast_ref::<Power>().unwrap();
+    assert_eq!(power.to_string(), "power storage failed");
+    let source = power.source().unwrap();
+    assert_eq!(
+        source.downcast_ref::<power::SupplyError>(),
+        Some(&power::SupplyError::Missing)
+    );
+    assert!(source.source().is_none());
 }

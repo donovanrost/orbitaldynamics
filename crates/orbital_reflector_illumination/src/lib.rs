@@ -96,6 +96,19 @@ pub enum PointError {
     Current,
     Prior,
 }
+
+impl core::fmt::Display for PointError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Site => f.write_str("invalid illumination site"),
+            Self::Current => f.write_str("invalid current pointing"),
+            Self::Prior => f.write_str("invalid prior pointing"),
+        }
+    }
+}
+
+impl core::error::Error for PointError {}
+
 /// Order of the nine independent search functions. Horizon is strict.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Margin {
@@ -358,3 +371,12 @@ impl Site {
         })
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<PointError>();
+    check::<search::SearchError>();
+    check::<search::Rejection>();
+    check::<sizing::SizingError>();
+};

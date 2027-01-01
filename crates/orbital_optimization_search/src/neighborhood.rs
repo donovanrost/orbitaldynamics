@@ -68,6 +68,23 @@ pub enum Error {
     Overflow,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::AxisCount => f.write_str("invalid axis count"),
+            Self::DuplicateName => f.write_str("duplicate axis name"),
+            Self::InvalidStep => f.write_str("invalid search step"),
+            Self::NonFinite => f.write_str("non-finite search value"),
+            Self::InvertedBounds => f.write_str("inverted search bounds"),
+            Self::SeedOutsideBounds => f.write_str("seed outside search bounds"),
+            Self::InvalidLimit => f.write_str("invalid neighborhood limit"),
+            Self::Overflow => f.write_str("neighborhood arithmetic overflow"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 impl Number {
     fn checked(self) -> Result<Self, Error> {
         match self {

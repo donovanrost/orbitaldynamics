@@ -72,6 +72,18 @@ pub enum Error {
     Overflow,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::MissingId => f.write_str("missing contact identifier"),
+            Self::NonFinite => f.write_str("non-finite contention value"),
+            Self::Overflow => f.write_str("contention arithmetic overflow"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 impl Contact<'_> {
     fn validate(&self) -> Result<(), Error> {
         if self.id.is_empty() {
@@ -343,3 +355,9 @@ pub fn resolve(
         })
         .collect()
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};

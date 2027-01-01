@@ -88,11 +88,49 @@ pub enum Error {
     ProbeSequence,
     Arithmetic,
 }
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Contact => f.write_str("invalid contact"),
+            Self::Controls => f.write_str("invalid search controls"),
+            Self::GridSize => f.write_str("invalid contact grid size"),
+            Self::Policy => f.write_str("invalid link policy"),
+            Self::Clocks => f.write_str("invalid symbol rate clocks"),
+            Self::Observation => f.write_str("invalid link observation"),
+            Self::ProbeSequence => f.write_str("unexpected probe sequence"),
+            Self::Arithmetic => f.write_str("link arithmetic failed"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 #[derive(Debug, PartialEq)]
 pub enum SolveError<E> {
     Invalid(Error),
     Provider(E),
     Radio(RadioError),
+}
+
+impl<E: core::fmt::Display> core::fmt::Display for SolveError<E> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Invalid(_) => f.write_str("invalid pass search"),
+            Self::Provider(_) => f.write_str("link observation provider failed"),
+            Self::Radio(_) => f.write_str("radio evaluation failed"),
+        }
+    }
+}
+
+impl<E: core::error::Error + 'static> core::error::Error for SolveError<E> {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Invalid(cause) => Some(cause),
+            Self::Provider(cause) => Some(cause),
+            Self::Radio(cause) => Some(cause),
+        }
+    }
 }
 
 impl Contact {
@@ -530,3 +568,12 @@ pub fn solve<E>(
         ))
     })
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+    check::<SolveError<core::convert::Infallible>>();
+    check::<RadioError>();
+    check::<TransmissionError>();
+};

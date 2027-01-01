@@ -28,6 +28,25 @@ pub enum Invalid {
     Range,
 }
 
+impl core::fmt::Display for Invalid {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Window => f.write_str("invalid guidance window"),
+            Self::Uncovered => f.write_str("guidance window not covered"),
+            Self::Quality => f.write_str("insufficient guidance quality"),
+            Self::Source => f.write_str("invalid guidance source"),
+            Self::Expired => f.write_str("guidance expired"),
+            Self::Epoch => f.write_str("invalid guidance epoch"),
+            Self::Derivative => f.write_str("invalid guidance derivative"),
+            Self::NonFinite => f.write_str("non-finite guidance value"),
+            Self::Geometry => f.write_str("invalid guidance geometry"),
+            Self::Range => f.write_str("guidance value out of range"),
+        }
+    }
+}
+
+impl core::error::Error for Invalid {}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Segment {
     Outside,

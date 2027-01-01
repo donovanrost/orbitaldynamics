@@ -57,6 +57,17 @@ pub enum Refusal {
     SolarInput,
 }
 
+impl core::fmt::Display for Refusal {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Abort => f.write_str("solar evaluation aborted"),
+            Self::SolarInput => f.write_str("invalid solar input"),
+        }
+    }
+}
+
+impl core::error::Error for Refusal {}
+
 /// Supply inertial normals without a phase, body normals with one.
 pub struct Panels<'a> {
     pub source: &'a Source<'a>,

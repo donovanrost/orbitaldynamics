@@ -76,6 +76,20 @@ pub enum Halt {
     Integration,
     Battery,
 }
+
+impl core::fmt::Display for Halt {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Epoch => f.write_str("invalid thermal epoch"),
+            Self::DenseLimit => f.write_str("thermal dense output limit reached"),
+            Self::Integration => f.write_str("thermal integration failed"),
+            Self::Battery => f.write_str("battery replay failed"),
+        }
+    }
+}
+
+impl core::error::Error for Halt {}
+
 #[derive(Debug)]
 pub struct Report<'a> {
     /// Physical state after the last accepted row, including accumulated

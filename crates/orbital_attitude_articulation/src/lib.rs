@@ -50,6 +50,18 @@ pub enum InvalidDrive {
     JointCount,
     Limits,
 }
+
+impl core::fmt::Display for InvalidDrive {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::JointCount => f.write_str("invalid joint count"),
+            Self::Limits => f.write_str("invalid joint limits"),
+        }
+    }
+}
+
+impl core::error::Error for InvalidDrive {}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pose {
     /// Bus outward. Unused slots are zero.
@@ -508,3 +520,10 @@ mod tests {
         assert_eq!(d.advance(None, X, 5.).1.peak_rate_deg_s, 2.);
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<enclosure::Decline>();
+    check::<InvalidDrive>();
+};

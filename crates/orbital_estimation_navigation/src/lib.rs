@@ -82,6 +82,30 @@ pub enum Status {
     /// Outside the supplied field's tested interval. No commit was made.
     FieldHorizon,
 }
+
+impl core::fmt::Display for Status {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::NotInitialized => f.write_str("navigator not initialized"),
+            Self::Initialized => f.write_str("navigator initialized"),
+            Self::Accepted => f.write_str("navigation update accepted"),
+            Self::Missing => f.write_str("missing navigation data"),
+            Self::InvalidInput => f.write_str("invalid navigation input"),
+            Self::Duplicate => f.write_str("duplicate navigation update"),
+            Self::Late => f.write_str("late navigation update"),
+            Self::OffGrid => f.write_str("update outside the time grid"),
+            Self::NonSpdCovariance => f.write_str("covariance is not positive definite"),
+            Self::InnovationGate => f.write_str("innovation rejected by gate"),
+            Self::NumericalError => f.write_str("navigation arithmetic failed"),
+            Self::Expired => f.write_str("navigation estimate expired"),
+            Self::RestartRequired => f.write_str("navigator restart required"),
+            Self::FieldHorizon => f.write_str("epoch outside gravity field coverage"),
+        }
+    }
+}
+
+impl core::error::Error for Status {}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Report {
     pub status: Status,
@@ -125,6 +149,21 @@ pub enum Unusable {
     Horizon,
     NumericalError,
 }
+
+impl core::fmt::Display for Unusable {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::NotInitialized => f.write_str("navigator not initialized"),
+            Self::Invalid => f.write_str("invalid navigation estimate"),
+            Self::Early => f.write_str("estimate requested too early"),
+            Self::Expired => f.write_str("navigation estimate expired"),
+            Self::Horizon => f.write_str("prediction horizon exceeded"),
+            Self::NumericalError => f.write_str("kinematics arithmetic failed"),
+        }
+    }
+}
+
+impl core::error::Error for Unusable {}
 
 #[derive(Clone, Copy)]
 pub struct Navigator<S, P = ()> {
@@ -347,3 +386,10 @@ fn valid(l: &Factor) -> bool {
 extern crate std;
 #[cfg(test)]
 mod references;
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Status>();
+    check::<Unusable>();
+};

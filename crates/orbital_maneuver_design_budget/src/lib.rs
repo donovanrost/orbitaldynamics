@@ -83,6 +83,24 @@ pub enum Failure {
         shortfall_m_s: f64,
     },
 }
+
+impl core::fmt::Display for Failure {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Limit => f.write_str("maneuver limit exceeded"),
+            Self::Exhausted {
+                shortfall_kg,
+                shortfall_m_s,
+            } => write!(
+                f,
+                "propellant exhausted with a shortfall of {shortfall_kg} kg and {shortfall_m_s} m/s"
+            ),
+        }
+    }
+}
+
+impl core::error::Error for Failure {}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Error {
     InvalidSystem,
@@ -354,3 +372,10 @@ impl Check {
         .contains(&Some(false))
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Failure>();
+    check::<Error>();
+};

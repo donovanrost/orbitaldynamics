@@ -52,3 +52,9 @@ impl Ord for Key {
         self.0.partial_cmp(&other.0).expect("finite key")
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};

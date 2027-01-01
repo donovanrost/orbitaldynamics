@@ -60,6 +60,24 @@ pub enum Error {
     InvalidAcceptance,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidSite => f.write_str("invalid site"),
+            Self::InvalidWindow => f.write_str("invalid scheduling window"),
+            Self::DuplicateId => f.write_str("duplicate scheduling identifier"),
+            Self::InvalidBudget => f.write_str("invalid scheduling budget"),
+            Self::InvalidGap => f.write_str("invalid scheduling gap"),
+            Self::InvalidGroup => f.write_str("invalid scheduling group"),
+            Self::Overflow => f.write_str("scheduling arithmetic overflow"),
+            Self::Stale => f.write_str("stale scheduling state"),
+            Self::InvalidAcceptance => f.write_str("invalid acceptance"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
     Joint,
@@ -344,3 +362,9 @@ mod tests {
         assert_eq!(run(&rows).methods, [Method::Joint]);
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};

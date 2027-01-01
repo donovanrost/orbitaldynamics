@@ -20,6 +20,23 @@ pub enum Withheld {
     ClockRegression,
 }
 
+impl core::fmt::Display for Withheld {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::LedgerUnknown => f.write_str("ledger state unknown"),
+            Self::ClockRegression => f.write_str("clock regression"),
+        }
+    }
+}
+
+impl core::error::Error for Withheld {}
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Withheld>();
+};
+
 impl Withheld {
     /// Clock regression is a protocol error outside the SHDW reason list.
     pub fn reasons(self) -> u32 {

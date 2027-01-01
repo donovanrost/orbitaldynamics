@@ -68,6 +68,84 @@ pub enum ContactError {
     IterationLimit(Progress),
 }
 
+impl core::fmt::Display for ContactError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::GridSize => f.write_str("invalid contact grid size"),
+            Self::InvalidIterations => f.write_str("invalid iteration count"),
+            Self::InvalidBudget => f.write_str("invalid contact budget"),
+            Self::InvalidNearZero => f.write_str("invalid near-zero threshold"),
+            Self::InvalidTolerance => f.write_str("invalid contact tolerance"),
+            Self::InvalidSourceRadius => f.write_str("invalid source radius"),
+            Self::InvalidOcculterRadius => f.write_str("invalid occulter radius"),
+            Self::InvalidTime(i) => write!(f, "invalid time at index {i}"),
+            Self::Unordered(i) => write!(f, "unordered time at index {i}"),
+            Self::SpanTooLong => f.write_str("contact span too long"),
+            Self::OutsideAnchors => f.write_str("time outside anchors"),
+            Self::Orientation { utc_s, .. } => write!(f, "orientation failed at {utc_s} s UTC"),
+            Self::Orbit(_) => f.write_str("orbit query failed"),
+            Self::Sun(_) => f.write_str("solar query failed"),
+            Self::Geometry { utc_s, .. } => write!(f, "invalid geometry at {utc_s} s UTC"),
+            Self::NonfiniteMargin { utc_s, function } => write!(
+                f,
+                "non-finite margin for function {function} at {utc_s} s UTC"
+            ),
+            Self::NearZero { utc_s, function } => write!(
+                f,
+                "near-zero margin for function {function} at {utc_s} s UTC"
+            ),
+            Self::RootLimit(p) => write!(
+                f,
+                "contact root limit reached for function {} in [{}, {}] s",
+                p.function, p.lower_s, p.upper_s
+            ),
+            Self::Resolution(p) => write!(
+                f,
+                "insufficient contact resolution for function {} in [{}, {}] s",
+                p.function, p.lower_s, p.upper_s
+            ),
+            Self::EvaluationLimit(p) => write!(
+                f,
+                "contact evaluation limit reached for function {} in [{}, {}] s",
+                p.function, p.lower_s, p.upper_s
+            ),
+            Self::IterationLimit(p) => write!(
+                f,
+                "contact iteration limit reached for function {} in [{}, {}] s",
+                p.function, p.lower_s, p.upper_s
+            ),
+        }
+    }
+}
+
+impl core::error::Error for ContactError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Orientation { error, .. } => Some(error),
+            Self::Orbit(cause) => Some(cause),
+            Self::Sun(cause) => Some(cause),
+            Self::Geometry { depth, .. } => Some(depth),
+            Self::GridSize
+            | Self::InvalidIterations
+            | Self::InvalidBudget
+            | Self::InvalidNearZero
+            | Self::InvalidTolerance
+            | Self::InvalidSourceRadius
+            | Self::InvalidOcculterRadius
+            | Self::InvalidTime(..)
+            | Self::Unordered(..)
+            | Self::SpanTooLong
+            | Self::OutsideAnchors
+            | Self::NonfiniteMargin { .. }
+            | Self::NearZero { .. }
+            | Self::RootLimit(..)
+            | Self::Resolution(..)
+            | Self::EvaluationLimit(..)
+            | Self::IterationLimit(..) => None,
+        }
+    }
+}
+
 struct Search {
     grid_len: usize,
     interior: HashSet<u64>,

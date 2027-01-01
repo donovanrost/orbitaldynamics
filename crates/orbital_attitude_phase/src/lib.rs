@@ -22,6 +22,17 @@ pub enum PhaseError {
     Nonfinite,
 }
 
+impl core::fmt::Display for PhaseError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Outside => f.write_str("outside phase coverage"),
+            Self::Nonfinite => f.write_str("non-finite phase value"),
+        }
+    }
+}
+
+impl core::error::Error for PhaseError {}
+
 fn normalized((a, b, c, d): Quaternion) -> Quaternion {
     let n = (a * a + b * b + c * c + d * d).sqrt();
     (a / n, b / n, c / n, d / n)
@@ -163,3 +174,9 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<PhaseError>();
+};

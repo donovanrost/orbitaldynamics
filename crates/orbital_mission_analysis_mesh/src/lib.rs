@@ -18,6 +18,20 @@ pub enum MeshError {
     BoundaryLimit,
 }
 
+impl core::fmt::Display for MeshError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Span => f.write_str("invalid mesh span"),
+            Self::Step => f.write_str("invalid mesh step"),
+            Self::TickLimit => f.write_str("mesh tick limit reached"),
+            Self::Duration => f.write_str("invalid mesh duration"),
+            Self::BoundaryLimit => f.write_str("mesh boundary limit reached"),
+        }
+    }
+}
+
+impl core::error::Error for MeshError {}
+
 #[derive(Debug)]
 pub struct Mesh(Vec<f64>);
 
@@ -172,3 +186,9 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<MeshError>();
+};

@@ -114,6 +114,20 @@ pub enum Error {
     Arithmetic(usize),
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Limits => f.write_str("invalid timeline limits"),
+            Self::State => f.write_str("invalid recorder state"),
+            Self::Contact(i) => write!(f, "invalid contact {i}"),
+            Self::Span(i) => write!(f, "invalid span {i}"),
+            Self::Arithmetic(i) => write!(f, "timeline arithmetic failed at index {i}"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 fn valid(x: f64) -> bool {
     x.is_finite() && x >= 0.
 }
@@ -349,3 +363,9 @@ pub fn replay(
     }
     Ok(result)
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};

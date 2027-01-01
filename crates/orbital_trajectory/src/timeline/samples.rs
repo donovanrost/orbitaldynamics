@@ -63,6 +63,18 @@ pub enum SampleError {
     TimeOrder(usize),
 }
 
+impl core::fmt::Display for SampleError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::TooFew => f.write_str("too few orbit samples"),
+            Self::NonfiniteTime(i) => write!(f, "non-finite time at sample {i}"),
+            Self::TimeOrder(i) => write!(f, "time out of order at sample {i}"),
+        }
+    }
+}
+
+impl core::error::Error for SampleError {}
+
 /// At least two ordered samples. Payloads are checked lazily at query time.
 #[derive(Clone, Copy)]
 pub struct Samples<'a, T>(Records<'a, T>);

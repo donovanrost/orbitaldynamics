@@ -55,6 +55,20 @@ pub enum Error {
     Overflow,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::NonFiniteThreshold => f.write_str("non-finite feasibility threshold"),
+            Self::ThresholdOutOfDomain => f.write_str("feasibility threshold outside domain"),
+            Self::NonFiniteEvidence => f.write_str("non-finite feasibility evidence"),
+            Self::EvidenceOutOfDomain => f.write_str("feasibility evidence outside domain"),
+            Self::Overflow => f.write_str("feasibility arithmetic overflow"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 /// Signed slack is positive on the satisfying side, zero at equality.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Check {
@@ -212,3 +226,9 @@ pub fn evaluate<'a>(
         downlink: c.downlink.map(Downlink::check),
     })
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};

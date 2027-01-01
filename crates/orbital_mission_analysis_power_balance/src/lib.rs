@@ -58,6 +58,23 @@ pub enum Error {
     Overflow,
     ShortOutput,
 }
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidStore => f.write_str("invalid energy store"),
+            Self::InvalidState => f.write_str("invalid energy state"),
+            Self::InvalidTime => f.write_str("invalid interval time"),
+            Self::InvalidPower => f.write_str("invalid power"),
+            Self::UnknownPower => f.write_str("unknown power"),
+            Self::Overflow => f.write_str("power balance overflow"),
+            Self::ShortOutput => f.write_str("power balance output too short"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 fn watts(x: f64) -> bool {
     (0.0..=1e12).contains(&x)
 }
@@ -224,6 +241,23 @@ pub struct Failure {
     pub error: Error,
     pub progress: Progress,
 }
+
+impl core::fmt::Display for Failure {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(
+            f,
+            "power balance interval {} failed",
+            self.progress.completed
+        )
+    }
+}
+
+impl core::error::Error for Failure {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        Some(&self.error)
+    }
+}
+
 /// Writes only complete steps. On failure, progress.completed indexes the rejected interval.
 pub fn replay(
     store: &Store,
@@ -261,3 +295,10 @@ pub fn replay(
     }
     Ok(p)
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+    check::<Failure>();
+};

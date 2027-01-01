@@ -34,6 +34,20 @@ pub enum SizingError {
     Geometry,
     Overflow,
 }
+
+impl core::fmt::Display for SizingError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Input => f.write_str("invalid sizing input"),
+            Self::Position => f.write_str("invalid sizing position"),
+            Self::Geometry => f.write_str("invalid sizing geometry"),
+            Self::Overflow => f.write_str("sizing arithmetic overflow"),
+        }
+    }
+}
+
+impl core::error::Error for SizingError {}
+
 /// Rank the members at each frame for every requested reflector size.
 ///
 /// Supply finite frame times on the bound arcs' clock, unit fixed-frame Sun

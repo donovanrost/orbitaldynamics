@@ -18,6 +18,18 @@ pub enum TimeError {
     OutOfRange,
 }
 
+impl core::fmt::Display for TimeError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidLabel => f.write_str("invalid time label"),
+            Self::NonfiniteOffset => f.write_str("non-finite time offset"),
+            Self::OutOfRange => f.write_str("time out of range"),
+        }
+    }
+}
+
+impl core::error::Error for TimeError {}
+
 /// Shift a split label, rounding only the fractional offset to femtoseconds.
 #[inline]
 pub fn shifted(a: Instant, t: f64) -> Result<Instant, TimeError> {
@@ -135,6 +147,62 @@ pub enum OrbitError {
     NumericalRange(Epoch),
 }
 
+impl core::fmt::Display for OrbitError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidQuery => f.write_str("invalid orbit query"),
+            Self::Mismatch => f.write_str("incompatible orbit query"),
+            Self::OutsideSpan(epoch) => {
+                write!(f, "outside orbit span at {} s", epoch.coordinate_s())
+            }
+            Self::Gap(epoch) => write!(f, "gap in orbit data at {} s", epoch.coordinate_s()),
+            Self::InvalidData(epoch) => {
+                write!(f, "invalid orbit data at {} s", epoch.coordinate_s())
+            }
+            Self::Stencil(epoch) => {
+                write!(f, "invalid orbit stencil at {} s", epoch.coordinate_s())
+            }
+            Self::Resolution(epoch) => write!(
+                f,
+                "insufficient orbit resolution at {} s",
+                epoch.coordinate_s()
+            ),
+            Self::Propagation(epoch, code) => write!(
+                f,
+                "propagation failed with status {code} at {} s",
+                epoch.coordinate_s()
+            ),
+            Self::Frame(epoch, _) => write!(
+                f,
+                "orbit frame transformation failed at {} s",
+                epoch.coordinate_s()
+            ),
+            Self::NumericalRange(epoch) => write!(
+                f,
+                "orbit arithmetic out of range at {} s",
+                epoch.coordinate_s()
+            ),
+        }
+    }
+}
+
+impl core::error::Error for OrbitError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Frame(_, cause) => Some(cause),
+            Self::InvalidQuery
+            | Self::Mismatch
+            | Self::OutsideSpan(..)
+            | Self::Gap(..)
+            | Self::InvalidData(..)
+            | Self::Stencil(..)
+            | Self::Resolution(..)
+            | Self::Propagation(..)
+            | Self::NumericalRange(..) => None,
+        }
+    }
+}
+
 /// Bind the consumer's frame and clock once before projecting queries.
 /// The span describes nominal bounds. It can have holes, and the provider's
 /// own arithmetic determines admission at rounded endpoints.
@@ -231,4 +299,25 @@ impl Epoch {
         }
         Ok(self.coordinate_s)
     }
+}
+
+#[test]
+fn frame_failure_retains_epoch_and_orientation_error() {
+    use core::error::Error as _;
+    use orbital_orientation::OrientationError;
+    let error = OrbitError::Frame(
+        Epoch::native(-1.25).unwrap(),
+        OrientationError::MissingRate(4),
+    );
+    assert_eq!(
+        error.to_string(),
+        "orbit frame transformation failed at -1.25 s"
+    );
+    let cause = error.source().unwrap();
+    assert_eq!(
+        cause.downcast_ref::<OrientationError>(),
+        Some(&OrientationError::MissingRate(4))
+    );
+    assert_eq!(cause.to_string(), "missing rate at row 4");
+    assert!(cause.source().is_none());
 }

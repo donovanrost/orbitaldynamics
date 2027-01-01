@@ -19,3 +19,10 @@ fn sub(x: V, y: V) -> V {
 fn finite(x: V) -> bool {
     x.into_iter().all(f64::is_finite)
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<drag::DragError>();
+    check::<pressure::PressureError>();
+};

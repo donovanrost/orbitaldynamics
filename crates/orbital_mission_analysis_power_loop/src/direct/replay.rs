@@ -27,6 +27,25 @@ pub enum Stop {
     Battery(Failure),
 }
 
+impl core::fmt::Display for Stop {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::EpochResolution => f.write_str("insufficient epoch resolution"),
+            Self::SolarInput => f.write_str("invalid solar input"),
+            Self::Battery(_) => f.write_str("battery replay failed"),
+        }
+    }
+}
+
+impl core::error::Error for Stop {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Battery(cause) => Some(cause),
+            Self::EpochResolution | Self::SolarInput => None,
+        }
+    }
+}
+
 /// No part of the attempted replay may be published.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Abort {
@@ -34,6 +53,17 @@ pub enum Abort {
     /// Orbit, Sun, phase rotation, shadow projection or string regrouping failed.
     GeometryOrWiring,
 }
+
+impl core::fmt::Display for Abort {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Initial => f.write_str("invalid initial state"),
+            Self::GeometryOrWiring => f.write_str("invalid geometry or wiring"),
+        }
+    }
+}
+
+impl core::error::Error for Abort {}
 
 #[derive(Debug, PartialEq)]
 pub struct Summary {

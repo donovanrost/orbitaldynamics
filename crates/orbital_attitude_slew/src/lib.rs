@@ -74,6 +74,81 @@ pub enum Error {
         fastest_s: f64,
     },
 }
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidLimits => f.write_str("invalid slew limits"),
+            Self::WheelCount => f.write_str("invalid wheel count"),
+            Self::Hardware(_) => f.write_str("invalid slew hardware"),
+            Self::UnsupportedCurve(i) => write!(f, "unsupported torque curve for wheel {i}"),
+            Self::InvalidDirection => f.write_str("invalid direction"),
+            Self::InvalidCone => f.write_str("invalid exclusion cone"),
+            Self::Inertia => f.write_str("invalid inertia tensor"),
+            Self::RollReferenceSingular => f.write_str("singular roll reference"),
+            Self::Arithmetic => f.write_str("slew arithmetic failed"),
+            Self::TerminalRate => f.write_str("invalid terminal rate"),
+            Self::EndpointRateWithWheels => f.write_str("endpoint rate unsupported with wheels"),
+            Self::EndpointRate => f.write_str("invalid endpoint rate"),
+            Self::NullBias(i) => write!(f, "invalid null bias for wheel {i}"),
+            Self::Capacity => f.write_str("wheel capacity exceeded"),
+            Self::Envelope => f.write_str("wheel envelope exceeded"),
+            Self::InsufficientTime { required_s } => write!(f, "slew requires {required_s} s"),
+            Self::EndpointInCone(block) => write!(
+                f,
+                "endpoint in exclusion cone {} on arc {}",
+                block.cone, block.arc
+            ),
+            Self::BrakeOrRamp(block) => write!(
+                f,
+                "brake or ramp blocked at cone {} on arc {}",
+                block.cone, block.arc
+            ),
+            Self::Unavailable { cone } => write!(f, "cone {cone} unavailable"),
+            Self::Unresolved { cone, arc } => write!(f, "unresolved cone {cone} on arc {arc}"),
+            Self::SearchExhausted { block, tried } => write!(
+                f,
+                "search exhausted after {tried} attempts at cone {} on arc {}",
+                block.cone, block.arc
+            ),
+            Self::NoDetourWithinWindow { block, fastest_s } => write!(
+                f,
+                "fastest detour requires {fastest_s} s at cone {} on arc {}",
+                block.cone, block.arc
+            ),
+        }
+    }
+}
+
+impl core::error::Error for Error {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Hardware(cause) => Some(cause),
+            Self::InvalidLimits
+            | Self::WheelCount
+            | Self::UnsupportedCurve(..)
+            | Self::InvalidDirection
+            | Self::InvalidCone
+            | Self::Inertia
+            | Self::RollReferenceSingular
+            | Self::Arithmetic
+            | Self::TerminalRate
+            | Self::EndpointRateWithWheels
+            | Self::EndpointRate
+            | Self::NullBias(..)
+            | Self::Capacity
+            | Self::Envelope
+            | Self::InsufficientTime { .. }
+            | Self::EndpointInCone(..)
+            | Self::BrakeOrRamp(..)
+            | Self::Unavailable { .. }
+            | Self::Unresolved { .. }
+            | Self::SearchExhausted { .. }
+            | Self::NoDetourWithinWindow { .. } => None,
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct Plan {
     pub transition: Transition,
@@ -253,3 +328,9 @@ fn clear_path(
         search: stats,
     })
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};

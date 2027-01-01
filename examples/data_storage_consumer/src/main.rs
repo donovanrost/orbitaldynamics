@@ -17,6 +17,19 @@ fn main() {
         interval(5., 2., 3.),
         interval(1., 5., 3.),
     ];
+    assert_eq!(BITS_PER_DECIMAL_MEGABYTE, 8e6);
+    // Preserve the failing interval and its typed cause across an application boundary.
+    let rejected = || -> Result<(), Box<dyn core::error::Error>> {
+        intervals(0., 10., &steps, &mut [])?;
+        Ok(())
+    };
+    let error = rejected().unwrap_err();
+    assert_eq!(error.to_string(), "recorder step 0 failed");
+    assert_eq!(
+        error.source().unwrap().downcast_ref::<Error>(),
+        Some(&Error::OutputTooShort)
+    );
+
     let mut out = [Balance::default(); 3];
     assert_eq!(intervals(0., 10., &steps, &mut out), Ok(0.));
     // 8 generated, then 15 more with 3 rejected and 4 lost. Last

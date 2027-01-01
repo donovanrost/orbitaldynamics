@@ -25,6 +25,25 @@ pub enum Error {
     CapacityMismatch,
     EmptyMismatch,
 }
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidInput => f.write_str("invalid ledger input"),
+            Self::IntegerOverflow => f.write_str("ledger integer overflow"),
+            Self::Arithmetic => f.write_str("ledger arithmetic failed"),
+            Self::OverlappingOffers => f.write_str("overlapping delivery offers"),
+            Self::InvalidSource => f.write_str("invalid ledger source"),
+            Self::ConflictingSource => f.write_str("conflicting ledger source"),
+            Self::DeliveryExceedsInventory => f.write_str("delivery exceeds inventory"),
+            Self::CapacityMismatch => f.write_str("recorder capacity mismatch"),
+            Self::EmptyMismatch => f.write_str("empty volume mismatch"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 impl From<recorder::Error> for Error {
     fn from(_: recorder::Error) -> Self {
         Self::Arithmetic
@@ -557,3 +576,9 @@ mod tests {
         assert_eq!(replay(&a).unwrap().totals.overflow, Integer(2));
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};

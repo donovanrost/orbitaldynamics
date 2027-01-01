@@ -27,6 +27,20 @@ pub enum Failure {
     InvalidModel,
 }
 
+impl core::fmt::Display for Failure {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Arithmetic => f.write_str("arithmetic overflow"),
+            Self::Capacity => f.write_str("wheel capacity exceeded"),
+            Self::Rate => f.write_str("wheel speed limit exceeded"),
+            Self::Envelope => f.write_str("wheel torque outside envelope"),
+            Self::InvalidModel => f.write_str("invalid wheel model"),
+        }
+    }
+}
+
+impl core::error::Error for Failure {}
+
 fn finite(x: f64) -> Result<f64, Failure> {
     x.is_finite().then_some(x).ok_or(Failure::Arithmetic)
 }

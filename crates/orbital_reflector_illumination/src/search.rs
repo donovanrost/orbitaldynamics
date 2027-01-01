@@ -19,6 +19,37 @@ pub enum SearchError {
     Limit,
     Retry,
 }
+
+impl core::fmt::Display for SearchError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Budget => f.write_str("illumination budget exhausted"),
+            Self::Resolution => f.write_str("insufficient illumination resolution"),
+            Self::Iterations => f.write_str("illumination iteration limit reached"),
+            Self::InvalidInput => f.write_str("invalid illumination input"),
+            Self::Unavailable(_) => f.write_str("illumination data unavailable"),
+            Self::Point(_) => f.write_str("illumination pointing failed"),
+            Self::Limit => f.write_str("illumination search limit reached"),
+            Self::Retry => f.write_str("illumination search needs retry"),
+        }
+    }
+}
+
+impl core::error::Error for SearchError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Unavailable(cause) => Some(cause),
+            Self::Point(cause) => Some(cause),
+            Self::Budget
+            | Self::Resolution
+            | Self::Iterations
+            | Self::InvalidInput
+            | Self::Limit
+            | Self::Retry => None,
+        }
+    }
+}
+
 use SearchError::*;
 type Result<T> = std::result::Result<T, SearchError>;
 /// All times and durations are in seconds. Near-zero thresholds follow Margin order.
@@ -696,6 +727,20 @@ pub enum Rejection {
     Endpoint,
     Interior,
 }
+
+impl core::fmt::Display for Rejection {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Resolution => f.write_str("insufficient window resolution"),
+            Self::Empty => f.write_str("empty illumination window"),
+            Self::Duration => f.write_str("invalid window duration"),
+            Self::Endpoint => f.write_str("invalid window endpoint"),
+            Self::Interior => f.write_str("invalid window interior"),
+        }
+    }
+}
+
+impl core::error::Error for Rejection {}
 
 impl Policy {
     pub fn validate(&self) -> Result<()> {

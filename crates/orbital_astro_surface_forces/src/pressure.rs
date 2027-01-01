@@ -32,6 +32,19 @@ pub enum PressureError {
     NonFinite,
 }
 
+impl core::fmt::Display for PressureError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidConfiguration => f.write_str("invalid radiation pressure configuration"),
+            Self::InsideBody => f.write_str("inside a body"),
+            Self::DepthUnresolved => f.write_str("unresolved depth order"),
+            Self::NonFinite => f.write_str("non-finite radiation pressure value"),
+        }
+    }
+}
+
+impl core::error::Error for PressureError {}
+
 impl From<Depth> for PressureError {
     fn from(d: Depth) -> Self {
         match d {

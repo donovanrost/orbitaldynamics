@@ -65,6 +65,27 @@ pub enum Error {
     NoProgress,
     NonFinite,
 }
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidCell => f.write_str("invalid battery cell"),
+            Self::InvalidState => f.write_str("invalid battery state"),
+            Self::InvalidTime => f.write_str("invalid interval time"),
+            Self::InvalidPower => f.write_str("invalid battery power"),
+            Self::MissingPower => f.write_str("missing battery power"),
+            Self::MissingTemperature => f.write_str("missing battery temperature"),
+            Self::OutsideTable => f.write_str("outside battery table"),
+            Self::SubstepLimit => f.write_str("battery substep limit reached"),
+            Self::Limit => f.write_str("battery operating limit reached"),
+            Self::NoProgress => f.write_str("battery integration made no progress"),
+            Self::NonFinite => f.write_str("non-finite battery value"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Interval {
     pub start_s: f64,
@@ -638,6 +659,18 @@ pub struct Failure {
     pub progress: Box<History>,
 }
 
+impl core::fmt::Display for Failure {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "battery interval {} failed", self.progress.steps.len())
+    }
+}
+
+impl core::error::Error for Failure {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        Some(&self.error)
+    }
+}
+
 /// Replay contiguous intervals in caller seconds. Physical violations advance
 /// the state. Errors carry only the prefix of successfully integrated rows.
 pub fn replay(pack: &Pack, initial: State, rows: &[Interval]) -> Result<History, Failure> {
@@ -674,3 +707,10 @@ pub fn replay(pack: &Pack, initial: State, rows: &[Interval]) -> Result<History,
     }
     Ok(h)
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+    check::<Failure>();
+};

@@ -34,6 +34,19 @@ pub enum Error {
     NonFinite,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Shape => f.write_str("invalid targeting dimensions"),
+            Self::InvalidControl => f.write_str("invalid targeting controls"),
+            Self::InvalidTolerance => f.write_str("invalid targeting tolerance"),
+            Self::NonFinite => f.write_str("non-finite targeting value"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Status {
     Converged,
@@ -389,3 +402,9 @@ impl Pending {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};

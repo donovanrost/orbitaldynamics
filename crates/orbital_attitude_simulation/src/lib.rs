@@ -178,3 +178,9 @@ pub struct Run<'a, R = &'a [ReferenceRow], O = &'a [[f64; 11]]> {
     /// Optional forcing on the run clock, as required by the torque model.
     pub orbit: Option<Orbit<O>>,
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};

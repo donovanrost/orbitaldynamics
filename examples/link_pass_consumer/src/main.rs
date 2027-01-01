@@ -178,6 +178,29 @@ fn main() {
         minimum_elevation_deg: 5.,
         acquisition_s: 2.,
     };
+    // A provider can preserve its own typed failure through the pass solver.
+    let missing = || -> Result<(), Box<dyn core::error::Error>> {
+        let contact = Contact {
+            starts_at_s: 50.,
+            ends_at_s: 280.,
+        };
+        solve_sampled(contact, controls, policy, &clocks, |_| {
+            Err(std::io::Error::from(std::io::ErrorKind::UnexpectedEof))
+        })?;
+        Ok(())
+    };
+    let error = missing().unwrap_err();
+    assert_eq!(error.to_string(), "link observation provider failed");
+    assert_eq!(
+        error
+            .source()
+            .unwrap()
+            .downcast_ref::<std::io::Error>()
+            .unwrap()
+            .kind(),
+        std::io::ErrorKind::UnexpectedEof
+    );
+
     let offers =
         [("early", 50., 280.), ("late", 280., 600.)].map(|(id, starts_at_s, ends_at_s)| {
             let contact = Contact {

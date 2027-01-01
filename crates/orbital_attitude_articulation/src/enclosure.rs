@@ -27,6 +27,19 @@ pub enum Decline {
     Ambiguous,
     Conditioning,
 }
+
+impl core::fmt::Display for Decline {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Singular => f.write_str("singular joint geometry"),
+            Self::Ambiguous => f.write_str("ambiguous joint solution"),
+            Self::Conditioning => f.write_str("ill-conditioned joint solution"),
+        }
+    }
+}
+
+impl core::error::Error for Decline {}
+
 pub struct Probe {
     inner: Vec<Travel>,
     pub proof: Proof,

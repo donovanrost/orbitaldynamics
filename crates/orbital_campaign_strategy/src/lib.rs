@@ -364,3 +364,9 @@ impl Branch<'_> {
         })
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};

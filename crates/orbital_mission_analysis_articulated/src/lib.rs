@@ -64,6 +64,21 @@ pub enum Refusal {
     ProbeConflict,
     AuditCount,
 }
+
+impl core::fmt::Display for Refusal {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::PanelCount => f.write_str("invalid panel count"),
+            Self::Coverage => f.write_str("insufficient panel coverage"),
+            Self::Skip => f.write_str("invalid panel skip"),
+            Self::ProbeConflict => f.write_str("conflicting probes"),
+            Self::AuditCount => f.write_str("invalid audit count"),
+        }
+    }
+}
+
+impl core::error::Error for Refusal {}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stop {
     EpochResolution,
@@ -73,6 +88,22 @@ pub enum Stop {
     Conversion,
     BatteryCheck,
 }
+
+impl core::fmt::Display for Stop {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::EpochResolution => f.write_str("insufficient epoch resolution"),
+            Self::Geometry => f.write_str("invalid panel geometry"),
+            Self::Rotation => f.write_str("panel rotation failed"),
+            Self::Enclosure { panel } => write!(f, "enclosure failed for panel {panel}"),
+            Self::Conversion => f.write_str("power conversion failed"),
+            Self::BatteryCheck => f.write_str("battery check failed"),
+        }
+    }
+}
+
+impl core::error::Error for Stop {}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Outcome {
     Exact,
@@ -344,3 +375,10 @@ mod tests {
         assert_eq!((t.travel_s, t.lag_s, t.joint_limited_s), (2., 2., 2.));
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Refusal>();
+    check::<Stop>();
+};

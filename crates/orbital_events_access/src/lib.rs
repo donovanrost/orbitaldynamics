@@ -30,6 +30,40 @@ pub enum Error {
         iterations: usize,
     },
 }
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidInput => f.write_str("invalid access input"),
+            Self::Orbit(_) => f.write_str("access orbit query failed"),
+            Self::Orientation { time_s, .. } => {
+                write!(f, "access orientation failed at {time_s} s")
+            }
+            Self::Budget => f.write_str("access budget exhausted"),
+            Self::Resolution => f.write_str("insufficient access resolution"),
+            Self::IterationLimit {
+                width_s,
+                iterations,
+            } => write!(
+                f,
+                "access iteration limit reached after {iterations} iterations at width {width_s} s"
+            ),
+        }
+    }
+}
+
+impl core::error::Error for Error {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Orbit(cause) => Some(cause),
+            Self::Orientation { error, .. } => Some(error),
+            Self::InvalidInput | Self::Budget | Self::Resolution | Self::IterationLimit { .. } => {
+                None
+            }
+        }
+    }
+}
+
 impl From<OrbitError> for Error {
     fn from(error: OrbitError) -> Self {
         Self::Orbit(error)
@@ -323,3 +357,9 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};

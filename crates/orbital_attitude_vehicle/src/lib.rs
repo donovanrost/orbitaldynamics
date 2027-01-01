@@ -44,6 +44,23 @@ pub enum Error {
     Allocation(usize),
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::TrackingAxes => f.write_str("invalid tracking axes"),
+            Self::Axis(i) => write!(f, "invalid axis for wheel {i}"),
+            Self::Capacity(i) => write!(f, "invalid capacity for wheel {i}"),
+            Self::Rating(i) => write!(f, "invalid rating for wheel {i}"),
+            Self::Rotor(i) => write!(f, "invalid rotor inertia for wheel {i}"),
+            Self::CurveLength(i) => write!(f, "invalid curve length for wheel {i}"),
+            Self::Curve(i) => write!(f, "invalid torque curve for wheel {i}"),
+            Self::Allocation(i) => write!(f, "invalid allocation for wheel {i}"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 /// Validate hardware in order, with a caller-supplied per-rotor curve bound.
 #[inline]
 pub fn check_wheels(wheels: &[Wheel<'_>], curve_points: usize) -> Result<(), Error> {
@@ -190,3 +207,9 @@ pub fn check_allocation(wheels: &[Wheel<'_>], allocation: Allocation<'_>) -> Res
     }
     Ok(())
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};

@@ -10,6 +10,18 @@ pub enum Stencil {
     OutsideInterval,
 }
 
+impl core::fmt::Display for Stencil {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::MissingNext => f.write_str("missing next sample"),
+            Self::InvalidWidth => f.write_str("invalid stencil width"),
+            Self::OutsideInterval => f.write_str("outside interpolation interval"),
+        }
+    }
+}
+
+impl core::error::Error for Stencil {}
+
 #[derive(Clone, Copy)]
 pub struct Reconstruction(Model);
 #[derive(Clone, Copy)]
@@ -110,12 +122,37 @@ pub enum SourceError {
     MissingDays,
     InvalidGap,
 }
+
+impl core::fmt::Display for SourceError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::MissingDays => f.write_str("missing orientation days"),
+            Self::InvalidGap => f.write_str("invalid source gap"),
+        }
+    }
+}
+
+impl core::error::Error for SourceError {}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AnchorError {
     OutsideTable(usize),
     InvalidRow(usize),
     Gap(usize),
 }
+
+impl core::fmt::Display for AnchorError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::OutsideTable(i) => write!(f, "anchor {i} outside table"),
+            Self::InvalidRow(i) => write!(f, "invalid anchor row {i}"),
+            Self::Gap(i) => write!(f, "gap at anchor {i}"),
+        }
+    }
+}
+
+impl core::error::Error for AnchorError {}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum SunError {
     InvalidEpoch,
@@ -123,12 +160,50 @@ pub enum SunError {
     InvalidRow { utc_s: f64, index: usize },
     NumericalRange(f64),
 }
+
+impl core::fmt::Display for SunError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidEpoch => f.write_str("invalid solar epoch"),
+            Self::OutsideSpan(t) => write!(f, "outside solar span at {t} s UTC"),
+            Self::InvalidRow { utc_s, index } => {
+                write!(f, "invalid solar row {index} at {utc_s} s UTC")
+            }
+            Self::NumericalRange(t) => write!(f, "solar arithmetic out of range at {t} s UTC"),
+        }
+    }
+}
+
+impl core::error::Error for SunError {}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ReportError {
     Orbit(crate::ephemeris::OrbitError),
     Orientation(orbital_orientation::OrientationError),
     Sun(SunError),
     NumericalRange,
+}
+
+impl core::fmt::Display for ReportError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Orbit(_) => f.write_str("orbit query failed"),
+            Self::Orientation(_) => f.write_str("orientation query failed"),
+            Self::Sun(_) => f.write_str("solar query failed"),
+            Self::NumericalRange => f.write_str("report arithmetic out of range"),
+        }
+    }
+}
+
+impl core::error::Error for ReportError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Orbit(cause) => Some(cause),
+            Self::Orientation(cause) => Some(cause),
+            Self::Sun(cause) => Some(cause),
+            Self::NumericalRange => None,
+        }
+    }
 }
 
 pub struct Source<'a> {

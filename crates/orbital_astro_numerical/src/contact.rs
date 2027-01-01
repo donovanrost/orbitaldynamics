@@ -14,6 +14,24 @@ pub enum ContactError {
     NotConverged { iterations: u32, remaining_s: f64 },
 }
 
+impl core::fmt::Display for ContactError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::NotBracketed => f.write_str("contact root not bracketed"),
+            Self::EpochResolution => f.write_str("insufficient epoch resolution"),
+            Self::NotConverged {
+                iterations,
+                remaining_s,
+            } => write!(
+                f,
+                "contact unresolved after {iterations} iterations ({remaining_s} s left)"
+            ),
+        }
+    }
+}
+
+impl core::error::Error for ContactError {}
+
 fn fraction((x, g): Point, (y, h): Point, (z, k): Point) -> f64 {
     if h != k && g != k {
         let xi = (x - y) / (z - y);

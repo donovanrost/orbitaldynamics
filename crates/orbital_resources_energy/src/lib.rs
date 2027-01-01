@@ -10,6 +10,19 @@ pub enum Error {
     OutputTooShort,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::NonFinite => f.write_str("non-finite energy value"),
+            Self::InvalidCapacity => f.write_str("invalid energy capacity"),
+            Self::OutsideCapacity => f.write_str("energy outside capacity bounds"),
+            Self::OutputTooShort => f.write_str("energy output buffer too short"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 #[derive(Debug, Copy, Clone, Default, PartialEq)]
 pub struct Outcome {
     pub unconstrained_wh: f64,
@@ -72,6 +85,18 @@ pub struct StepError {
     pub error: Error,
 }
 
+impl core::fmt::Display for StepError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "energy step {} failed", self.index)
+    }
+}
+
+impl core::error::Error for StepError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        Some(&self.error)
+    }
+}
+
 /// Apply the complete ordered sequence into caller storage and return the final Wh.
 pub fn trace(
     initial_wh: f64,
@@ -94,3 +119,10 @@ pub fn trace(
     }
     Ok(battery.remaining)
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+    check::<StepError>();
+};

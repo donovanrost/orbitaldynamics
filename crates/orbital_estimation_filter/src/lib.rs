@@ -376,3 +376,10 @@ impl Workspace {
         })
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+    check::<ReplayError>();
+};

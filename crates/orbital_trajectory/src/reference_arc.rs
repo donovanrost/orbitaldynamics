@@ -18,6 +18,20 @@ pub enum ArcError {
     InvalidClock,
 }
 
+impl core::fmt::Display for ArcError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::TooFewKnots => f.write_str("too few reference knots"),
+            Self::InvalidMember => f.write_str("invalid reference member"),
+            Self::InvalidSpacing => f.write_str("invalid knot spacing"),
+            Self::UnrepresentableSpan => f.write_str("reference span cannot be represented"),
+            Self::InvalidClock => f.write_str("invalid reference clock"),
+        }
+    }
+}
+
+impl core::error::Error for ArcError {}
+
 /// A member of a shared reference orbit. The zero of elapsed time is
 /// independent of the epoch used to calibrate the shell.
 #[derive(Clone, Copy)]

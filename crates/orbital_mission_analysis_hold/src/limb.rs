@@ -55,6 +55,20 @@ pub enum Error {
     Anchors,
     Time,
 }
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Count => f.write_str("invalid limb count"),
+            Self::Skip => f.write_str("invalid limb skip"),
+            Self::Anchors => f.write_str("invalid limb anchors"),
+            Self::Time => f.write_str("invalid limb time"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Skip {
     pub offset: usize,

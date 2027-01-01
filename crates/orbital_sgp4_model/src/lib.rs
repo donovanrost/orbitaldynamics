@@ -285,3 +285,10 @@ impl Cursor<'_> {
         }
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<InitError>();
+    check::<Error>();
+};

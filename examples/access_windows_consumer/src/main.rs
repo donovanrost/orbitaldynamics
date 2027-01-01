@@ -63,6 +63,20 @@ fn main() {
     let mut grid = arc.ground_grid(controls).unwrap();
     for (id, longitude, mask) in [("target-east", 30., 10.), ("station-west", -60., 5.)] {
         let site = Site::geodetic(0., longitude, 0., radius, 1. / 298.257223563, mask).unwrap();
+        // A query before the first anchor retains the original orbit error.
+        let outside = || -> Result<(), Box<dyn core::error::Error>> {
+            arc.look(site, -1.)?;
+            Ok(())
+        };
+        let error = outside().unwrap_err();
+        assert_eq!(error.to_string(), "access orbit query failed");
+        assert!(matches!(
+            error
+                .source()
+                .unwrap()
+                .downcast_ref::<orbital_events_access::OrbitError>(),
+            Some(orbital_events_access::OrbitError::OutsideSpan(_))
+        ));
         let report = grid.ground_search(site).unwrap();
         assert!(report.issues.is_empty() && report.windows.len() >= 2);
         for (i, w) in report.windows.iter().enumerate() {

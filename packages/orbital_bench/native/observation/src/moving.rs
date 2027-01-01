@@ -100,6 +100,24 @@ pub enum Refusal {
     Actuator,
 }
 
+impl core::fmt::Display for Refusal {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Orbit => f.write_str("orbit unavailable"),
+            Self::Expired => f.write_str("estimate expired"),
+            Self::Domain => f.write_str("outside the supported domain"),
+            Self::Clearance => f.write_str("insufficient clearance"),
+            Self::Join => f.write_str("invalid trajectory join"),
+            Self::Limit => f.write_str("motion limit exceeded"),
+            Self::Reference => f.write_str("invalid reference"),
+            Self::Unconverged => f.write_str("solution did not converge"),
+            Self::Actuator => f.write_str("actuator constraints violated"),
+        }
+    }
+}
+
+impl core::error::Error for Refusal {}
+
 pub struct Plan<S> {
     acquisition: u64,
     gated: bool,

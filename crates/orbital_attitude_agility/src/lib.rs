@@ -41,6 +41,18 @@ pub enum Error {
     Arithmetic,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidModel => f.write_str("invalid agility model"),
+            Self::LengthMismatch => f.write_str("input lengths differ"),
+            Self::Arithmetic => f.write_str("agility arithmetic overflow"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 /// Bindings are one-based wheel numbers, or zero for a declared limit.
 /// The leaf index is zero-based.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -186,3 +198,10 @@ impl<'a> Prepared<'a> {
         Ok(())
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<envelope::Failure>();
+    check::<Error>();
+};

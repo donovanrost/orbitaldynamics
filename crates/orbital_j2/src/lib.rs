@@ -57,6 +57,19 @@ pub enum ParameterError {
     NumericalRange,
 }
 
+impl core::fmt::Display for ParameterError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Mu => f.write_str("invalid gravitational parameter"),
+            Self::Radius => f.write_str("invalid reference radius"),
+            Self::Coefficient => f.write_str("invalid zonal coefficient"),
+            Self::NumericalRange => f.write_str("gravity parameters out of range"),
+        }
+    }
+}
+
+impl core::error::Error for ParameterError {}
+
 impl J2 {
     pub fn prepare(self) -> Result<Coast, ParameterError> {
         let Self {
@@ -124,6 +137,18 @@ pub enum GravityError {
     InvalidParameter,
     NumericalRange,
 }
+
+impl core::fmt::Display for GravityError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::ZeroRadius => f.write_str("zero gravity radius"),
+            Self::InvalidParameter => f.write_str("invalid gravity parameter"),
+            Self::NumericalRange => f.write_str("gravity arithmetic out of range"),
+        }
+    }
+}
+
+impl core::error::Error for GravityError {}
 
 /// Acceleration in km/s². Supply position in km, μ in km³/s² and optionally
 /// 1.5 J₂ μ R² in km⁵/s². Omit the zonal term for pure point mass.
@@ -269,6 +294,32 @@ pub enum CoastError {
     NumericalRange(Progress),
 }
 
+impl core::fmt::Display for CoastError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidControl => f.write_str("invalid coast controls"),
+            Self::InvalidState => f.write_str("invalid coast state"),
+            Self::NoProgress(p) => write!(
+                f,
+                "coast made no progress after {} steps ({} s remaining)",
+                p.steps, p.remaining_s
+            ),
+            Self::StepLimit(p) => write!(
+                f,
+                "coast step limit reached after {} steps ({} s remaining)",
+                p.steps, p.remaining_s
+            ),
+            Self::NumericalRange(p) => write!(
+                f,
+                "coast arithmetic out of range after {} steps ({} s remaining)",
+                p.steps, p.remaining_s
+            ),
+        }
+    }
+}
+
+impl core::error::Error for CoastError {}
+
 impl State {
     /// Commit only complete, finite RK4 steps. A remainder at most 1 ps
     /// is left untouched. On exhaustion the caller can replenish the budget.
@@ -392,3 +443,11 @@ fn equal_duration_and_limit_is_one_full_step_or_identity() {
         assert_eq!(w.map(f64::to_bits), s.velocity_km_s.map(f64::to_bits));
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<ParameterError>();
+    check::<GravityError>();
+    check::<CoastError>();
+};

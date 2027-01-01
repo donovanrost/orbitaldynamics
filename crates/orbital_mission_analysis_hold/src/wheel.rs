@@ -22,6 +22,20 @@ pub enum Failure {
     Epoch(usize),
     Limit { tick: usize, rotor: usize },
 }
+
+impl core::fmt::Display for Failure {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Epoch(i) => write!(f, "invalid wheel epoch at index {i}"),
+            Self::Limit { tick, rotor } => {
+                write!(f, "wheel limit reached at tick {tick} for rotor {rotor}")
+            }
+        }
+    }
+}
+
+impl core::error::Error for Failure {}
+
 fn cross([a, b, c]: V, [x, y, z]: V) -> V {
     [b * z - c * y, c * x - a * z, a * y - b * x]
 }

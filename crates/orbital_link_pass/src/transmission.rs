@@ -46,6 +46,29 @@ pub enum TransmissionError {
     NoRateFitsAllocation,
 }
 
+impl core::fmt::Display for TransmissionError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::AllocatedBandwidth => f.write_str("invalid allocated bandwidth"),
+            Self::RequiredMargin => f.write_str("invalid required margin"),
+            Self::NetBitsPerSymbol => f.write_str("invalid net bits per symbol"),
+            Self::RollOff => f.write_str("invalid roll-off"),
+            Self::ThresholdValue => f.write_str("invalid transmission threshold"),
+            Self::ReferenceBitsPerSymbol => f.write_str("invalid reference bits per symbol"),
+            Self::ImplementationLoss => f.write_str("invalid implementation loss"),
+            Self::ModulationLoss => f.write_str("invalid modulation loss"),
+            Self::SymbolRates => f.write_str("invalid symbol rates"),
+            Self::SymbolRate => f.write_str("invalid symbol rate"),
+            Self::DuplicateSymbolRate => f.write_str("duplicate symbol rate"),
+            Self::InformationRate => f.write_str("invalid information rate"),
+            Self::NonfiniteArithmetic => f.write_str("non-finite transmission arithmetic"),
+            Self::NoRateFitsAllocation => f.write_str("no rate fits the allocation"),
+        }
+    }
+}
+
+impl core::error::Error for TransmissionError {}
+
 pub(crate) fn positive(x: f64) -> bool {
     x > 0. && x.is_finite()
 }

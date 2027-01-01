@@ -101,6 +101,28 @@ pub enum Error {
     Envelope,
     Power,
 }
+
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Configuration => f.write_str("invalid solar configuration"),
+            Self::Timeline => f.write_str("invalid solar timeline"),
+            Self::EpochResolution => f.write_str("insufficient solar epoch resolution"),
+            Self::MissingSun => f.write_str("missing solar position"),
+            Self::InvalidVector => f.write_str("invalid solar vector"),
+            Self::Inside => f.write_str("observer inside a body"),
+            Self::Overlap => f.write_str("overlapping bodies"),
+            Self::Depth => f.write_str("unresolved depth order"),
+            Self::Range => f.write_str("invalid solar range"),
+            Self::MissingTemperature => f.write_str("missing panel temperature"),
+            Self::Envelope => f.write_str("outside solar operating envelope"),
+            Self::Power => f.write_str("infeasible solar power"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
     Unknown,
@@ -175,6 +197,23 @@ pub struct Stop {
     pub start_s: f64,
     pub reason: Error,
 }
+
+impl core::fmt::Display for Stop {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(
+            f,
+            "solar interval {} at {} s failed",
+            self.index, self.start_s
+        )
+    }
+}
+
+impl core::error::Error for Stop {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        Some(&self.reason)
+    }
+}
+
 #[derive(Debug, PartialEq)]
 pub struct Replay {
     pub rows: Vec<Reading>,
@@ -457,3 +496,11 @@ impl Array {
         Replay { rows, stop: None }
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+    check::<Stop>();
+    check::<orbit::Refusal>();
+};

@@ -274,6 +274,21 @@ resolves only the gravity library. The simulation example resolves the simulator
 controller, vehicle, wheel plant, rotation, trajectory, orientation and J2. None needs Mix,
 Erlang, Rustler, a registry cache or a remote push.
 
+### Rust errors
+
+Use the typed variants for decisions and `Display` for diagnostics. The
+[recorder example](../examples/data_storage_consumer/src/main.rs) propagates a
+failed interval with `?` and recovers its cause through `Error::source`.
+The [access example](../examples/access_windows_consumer/src/main.rs) does
+the same for an orbit query outside its span. Portable errors implement
+`core::error::Error` without allocation.
+
+Generic solvers still accept arbitrary provider errors. The wrapper implements
+`Display` when the provider errors implement it, and `Error` when they implement
+`Error + 'static`. A provider using `()` cannot supply a typed source. See the
+[link example](../examples/link_pass_consumer/src/main.rs) for a provider
+whose original error can be recovered by downcasting.
+
 ## Navigation to maneuver replay
 
 The [standalone application](../examples/navigation_maneuver_consumer/README.md)

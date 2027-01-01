@@ -134,6 +134,41 @@ pub enum TickError {
     OverCapacity(usize),
 }
 
+impl core::fmt::Display for TickError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::StageLength => f.write_str("invalid staging buffer length"),
+            Self::StoredMomentum => f.write_str("invalid stored momentum"),
+            Self::TrackingRate => f.write_str("invalid tracking rate"),
+            Self::Command => f.write_str("invalid torque command"),
+            Self::OpenLoopCommand => f.write_str("invalid open-loop command"),
+            Self::Request(i) => write!(f, "invalid request for wheel {i}"),
+            Self::MomentumRange(i) => write!(f, "momentum out of range for wheel {i}"),
+            Self::EnvelopeSpeed(i) => write!(f, "speed outside envelope for wheel {i}"),
+            Self::Reaction => f.write_str("invalid reaction torque"),
+            Self::FeedbackLength => f.write_str("invalid feedback buffer length"),
+            Self::RequestedLength => f.write_str("invalid request buffer length"),
+            Self::LimitedLength => f.write_str("invalid limited torque buffer length"),
+            Self::ClipsLength => f.write_str("invalid clipping buffer length"),
+            Self::TraceLength => f.write_str("invalid trace buffer length"),
+            Self::DemandLength => f.write_str("invalid demand length"),
+            Self::Elapsed => f.write_str("invalid elapsed time"),
+            Self::Hold => f.write_str("invalid hold duration"),
+            Self::EstimateAttitude => f.write_str("invalid attitude estimate"),
+            Self::BodyRate => f.write_str("invalid body rate"),
+            Self::TrackingUnsupported => f.write_str("tracking is unsupported"),
+            Self::ReferenceAttitude => f.write_str("invalid reference attitude"),
+            Self::ReferenceRate => f.write_str("invalid reference rate"),
+            Self::ReferenceAcceleration => f.write_str("invalid reference acceleration"),
+            Self::Demand(i) => write!(f, "invalid demand for wheel {i}"),
+            Self::Feedback(i) => write!(f, "invalid feedback for wheel {i}"),
+            Self::OverCapacity(i) => write!(f, "momentum capacity exceeded for wheel {i}"),
+        }
+    }
+}
+
+impl core::error::Error for TickError {}
+
 // Borrow the field at the validation boundary. Keeping the predicate small
 // allows callers to construct Prepared directly in the evaluation slot.
 fn valid_attitude(q: &Quaternion) -> bool {
@@ -337,3 +372,10 @@ pub fn validate_reference(r: &Reference) -> Result<(), TickError> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<ConfigError>();
+    check::<TickError>();
+};

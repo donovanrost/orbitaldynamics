@@ -20,6 +20,18 @@ pub enum Error {
     InvalidPage,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::EmptyAxis => f.write_str("empty search axis"),
+            Self::SizeOverflow => f.write_str("grid size overflow"),
+            Self::InvalidPage => f.write_str("invalid grid page"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 impl Grid {
     pub fn new(epochs: usize, deltas: usize) -> Result<Self, Error> {
         if epochs == 0 || deltas == 0 {

@@ -38,6 +38,27 @@ pub enum ConfigError {
     Allocation(usize),
 }
 
+impl core::fmt::Display for ConfigError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::WheelCount => f.write_str("invalid wheel count"),
+            Self::Inertia => f.write_str("invalid inertia tensor"),
+            Self::Period => f.write_str("invalid control period"),
+            Self::Gains => f.write_str("invalid tracking gains"),
+            Self::TrackingAxes => f.write_str("invalid tracking axes"),
+            Self::Axis(i) => write!(f, "invalid axis for wheel {i}"),
+            Self::Capacity(i) => write!(f, "invalid capacity for wheel {i}"),
+            Self::Rating(i) => write!(f, "invalid rating for wheel {i}"),
+            Self::Rotor(i) => write!(f, "invalid rotor inertia for wheel {i}"),
+            Self::CurveLength(i) => write!(f, "invalid curve length for wheel {i}"),
+            Self::Curve(i) => write!(f, "invalid torque curve for wheel {i}"),
+            Self::Allocation(i) => write!(f, "invalid allocation for wheel {i}"),
+        }
+    }
+}
+
+impl core::error::Error for ConfigError {}
+
 /// A validated view. Prepared allocation rows are never replaced.
 #[derive(Debug)]
 pub struct Config<'a>(Spec<'a>);

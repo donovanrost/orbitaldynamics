@@ -36,6 +36,33 @@ pub enum Error {
     ZeroRange,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidSource => f.write_str("invalid ephemeris source"),
+            Self::InvalidGrid => f.write_str("invalid ephemeris grid"),
+            Self::InvalidPartition => f.write_str("invalid ephemeris partition"),
+            Self::InvalidBody => f.write_str("invalid ephemeris body"),
+            Self::InvalidPlan => f.write_str("invalid ephemeris plan"),
+            Self::VelocityNotPrepared => f.write_str("velocity not prepared"),
+            Self::Coverage {
+                target,
+                observer,
+                at,
+            } => write!(
+                f,
+                "no coverage for target {target} relative to observer {observer} at {} s TDB",
+                at.0
+            ),
+            Self::NonFinite => f.write_str("non-finite ephemeris value"),
+            Self::Encounter => f.write_str("singular body encounter"),
+            Self::ZeroRange => f.write_str("zero range"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 /// Each series contains xyz triples in descending Chebyshev degree.
 /// Type 3 velocity is an independent series, not the derivative of position.
 #[derive(Debug, Clone, PartialEq)]
@@ -269,3 +296,9 @@ impl Ephemeris for Geocentric<'_> {
         Ok(Position { epoch, position_km })
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};

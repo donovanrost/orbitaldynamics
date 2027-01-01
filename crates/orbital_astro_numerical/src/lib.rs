@@ -56,6 +56,34 @@ pub enum Error<E> {
     Contact(ContactError),
 }
 
+impl<E: core::fmt::Display> core::fmt::Display for Error<E> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidInput => f.write_str("invalid integration input"),
+            Self::Force(_) => f.write_str("force evaluation failed"),
+            Self::NumericalOverflow => f.write_str("numerical integration overflow"),
+            Self::StepSizeUnderflow => f.write_str("integration step size underflow"),
+            Self::MaxStepsExceeded => f.write_str("integration step limit reached"),
+            Self::RetainedStepLimit => f.write_str("retained step limit reached"),
+            Self::Contact(_) => f.write_str("contact search failed"),
+        }
+    }
+}
+
+impl<E: core::error::Error + 'static> core::error::Error for Error<E> {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Force(cause) => Some(cause),
+            Self::Contact(cause) => Some(cause),
+            Self::InvalidInput
+            | Self::NumericalOverflow
+            | Self::StepSizeUnderflow
+            | Self::MaxStepsExceeded
+            | Self::RetainedStepLimit => None,
+        }
+    }
+}
+
 /// Compose a non-empty sequence in declaration order. A single force
 /// receives no shared data and keeps its own sign of zero. For multiple
 /// forces with shared data,
@@ -115,3 +143,10 @@ impl From<Six> for Cartesian {
         }
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<ContactError>();
+    check::<Error<core::convert::Infallible>>();
+};

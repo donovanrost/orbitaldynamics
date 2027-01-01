@@ -99,6 +99,20 @@ pub enum Depth {
     Invalid,
 }
 
+impl core::fmt::Display for Depth {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Behind => f.write_str("occulter behind source"),
+            Self::Unresolved => f.write_str("unresolved depth order"),
+            Self::Inside => f.write_str("observer inside a body"),
+            Self::Overlap => f.write_str("overlapping bodies"),
+            Self::Invalid => f.write_str("invalid disk geometry"),
+        }
+    }
+}
+
+impl core::error::Error for Depth {}
+
 /// Body-centred spacecraft and source positions in km, with positive disk radii.
 /// The caller can treat a body wholly behind the source as unobscured.
 #[inline]
@@ -195,3 +209,19 @@ mod tests {
         ));
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<contacts::ContactError>();
+    check::<ephemeris::TimeError>();
+    check::<ephemeris::OrbitError>();
+    check::<Depth>();
+    check::<reference_arc::ArcError>();
+    check::<SampleError>();
+    check::<Stencil>();
+    check::<SourceError>();
+    check::<AnchorError>();
+    check::<SunError>();
+    check::<ReportError>();
+};

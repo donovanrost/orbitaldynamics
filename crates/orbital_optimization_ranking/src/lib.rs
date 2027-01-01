@@ -28,6 +28,20 @@ pub enum Error {
     InvalidSeed,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::EmptyTerms => f.write_str("empty ranking terms"),
+            Self::DuplicateName => f.write_str("duplicate term name"),
+            Self::NonFinite => f.write_str("non-finite ranking value"),
+            Self::Overflow => f.write_str("ranking arithmetic overflow"),
+            Self::InvalidSeed => f.write_str("invalid ranking seed"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 /// Conversion used when integer arithmetic meets binary64.
 /// Nearest rounds once. Limbs64 reproduces high-to-low unsigned word
 /// accumulation for ground runtimes that round each word separately.
@@ -434,3 +448,9 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};

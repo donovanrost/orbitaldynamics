@@ -142,6 +142,23 @@ pub enum RadioError {
     UndefinedMajorAxis,
     Arithmetic,
 }
+
+impl core::fmt::Display for RadioError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Configuration => f.write_str("invalid radio configuration"),
+            Self::RangeOrElevation => f.write_str("invalid range or elevation"),
+            Self::MissingPointing => f.write_str("missing pointing data"),
+            Self::LineOfSight => f.write_str("invalid line of sight"),
+            Self::Tilt => f.write_str("invalid tilt"),
+            Self::UndefinedMajorAxis => f.write_str("undefined major axis"),
+            Self::Arithmetic => f.write_str("radio arithmetic failed"),
+        }
+    }
+}
+
+impl core::error::Error for RadioError {}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Reception {
     Masked,

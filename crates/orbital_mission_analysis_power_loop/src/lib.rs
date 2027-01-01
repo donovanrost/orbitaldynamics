@@ -95,6 +95,29 @@ pub enum Error<G, S> {
     Storage(S),
 }
 
+impl<G: core::fmt::Display, S: core::fmt::Display> core::fmt::Display for Error<G, S> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Timeline => f.write_str("invalid power timeline"),
+            Self::EpochResolution => f.write_str("insufficient power epoch resolution"),
+            Self::Generation(_) => f.write_str("power generation failed"),
+            Self::Storage(_) => f.write_str("power storage failed"),
+        }
+    }
+}
+
+impl<G: core::error::Error + 'static, S: core::error::Error + 'static> core::error::Error
+    for Error<G, S>
+{
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Generation(cause) => Some(cause),
+            Self::Storage(cause) => Some(cause),
+            Self::Timeline | Self::EpochResolution => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Progress<T, E> {
     pub state: T,
@@ -280,6 +303,17 @@ pub enum SupplyError {
     Invalid,
 }
 
+impl core::fmt::Display for SupplyError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Missing => f.write_str("missing power supply"),
+            Self::Invalid => f.write_str("invalid power supply"),
+        }
+    }
+}
+
+impl core::error::Error for SupplyError {}
+
 impl Generation<Option<f64>> for Supplied {
     type Reading = f64;
     type Error = SupplyError;
@@ -314,3 +348,13 @@ fn supplied_power_requires_known_nonnegative_watts() {
     }
     assert_eq!(Supplied.generate(span, &Some(0.)), Ok(0.));
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<direct::Stop>();
+    check::<direct::Abort>();
+    check::<direct::Failure>();
+    check::<Error<core::convert::Infallible, core::convert::Infallible>>();
+    check::<SupplyError>();
+};

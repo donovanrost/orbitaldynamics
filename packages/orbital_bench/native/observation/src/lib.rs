@@ -97,6 +97,20 @@ pub enum IntegrationError {
     Control,
 }
 
+impl core::fmt::Display for IntegrationError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::EpochRange => f.write_str("epoch out of range"),
+            Self::GpsOverflow => f.write_str("overflow in GPS time"),
+            Self::Time => f.write_str("invalid observation time"),
+            Self::Prior => f.write_str("invalid navigation prior"),
+            Self::Control => f.write_str("attitude control failed"),
+        }
+    }
+}
+
+impl core::error::Error for IntegrationError {}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Feedback {
     pub sample: u64,
@@ -546,3 +560,11 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<guidance::Invalid>();
+    check::<IntegrationError>();
+    check::<moving::Refusal>();
+};

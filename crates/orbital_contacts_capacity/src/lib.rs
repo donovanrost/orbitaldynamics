@@ -67,6 +67,21 @@ pub enum Error {
     RepeatedAttempt(usize, usize),
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidDefault => f.write_str("invalid default demand"),
+            Self::EmptyGroup(i) => write!(f, "empty group {i}"),
+            Self::InvalidCapacity(g, i) => write!(f, "invalid capacity in group {g} at member {i}"),
+            Self::InvalidDemand(g, i) => write!(f, "invalid demand in group {g} at member {i}"),
+            Self::DuplicateMember(g, i) => write!(f, "duplicate member {i} in group {g}"),
+            Self::RepeatedAttempt(g, i) => write!(f, "repeated attempt {i} in group {g}"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 /// Pack independent groups in input order. The optional default is in (0, 1].
 /// Missing demand uses the default, then the member's own capacity. Every
 /// member constrains the minimum, even if absent from the recommendation.
@@ -141,3 +156,9 @@ fn pack_group(g: usize, group: &Group<'_>, default: Option<f64>) -> Result<Packi
         limited,
     })
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+};

@@ -150,6 +150,27 @@ pub enum InputError {
     InconsistentLeap(usize),
 }
 
+impl core::fmt::Display for InputError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::PoleGrid => f.write_str("invalid pole grid"),
+            Self::PoleSpan => f.write_str("invalid pole span"),
+            Self::Bias => f.write_str("invalid orientation bias"),
+            Self::CorrectionGrid => f.write_str("invalid correction grid"),
+            Self::EmptyDays => f.write_str("empty day table"),
+            Self::InvalidUtc(i) => write!(f, "invalid UTC at row {i}"),
+            Self::InvalidTai(i) => write!(f, "invalid TAI at row {i}"),
+            Self::UtcOrder(i) => write!(f, "unordered UTC at row {i}"),
+            Self::TaiOrder(i) => write!(f, "unordered TAI at row {i}"),
+            Self::LeapOffset => f.write_str("invalid leap offset"),
+            Self::LeapOverflow => f.write_str("leap arithmetic overflow"),
+            Self::InconsistentLeap(i) => write!(f, "inconsistent leap at row {i}"),
+        }
+    }
+}
+
+impl core::error::Error for InputError {}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OrientationError {
     InvalidEpoch,
@@ -169,6 +190,31 @@ pub enum OrientationError {
     InvalidPole,
     NumericalRange,
 }
+
+impl core::fmt::Display for OrientationError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidEpoch => f.write_str("invalid orientation epoch"),
+            Self::InvalidOffset => f.write_str("invalid time offset"),
+            Self::LeapCoverage => f.write_str("outside leap table coverage"),
+            Self::CivilDiscontinuity => f.write_str("discontinuous civil time"),
+            Self::MissingDays => f.write_str("missing orientation days"),
+            Self::MissingRate(i) => write!(f, "missing rate at row {i}"),
+            Self::DayCoverage => f.write_str("outside day table coverage"),
+            Self::InvalidDay(i) => write!(f, "invalid day at row {i}"),
+            Self::PredictedNode(i) => write!(f, "predicted node at row {i}"),
+            Self::PredictedInterval(i) => write!(f, "predicted interval at row {i}"),
+            Self::InvalidEop => f.write_str("invalid Earth orientation parameters"),
+            Self::Ut1Range => f.write_str("time outside UT1 range"),
+            Self::PoleCoverage => f.write_str("outside pole coverage"),
+            Self::MissingStencil => f.write_str("missing interpolation stencil"),
+            Self::InvalidPole => f.write_str("invalid pole coordinates"),
+            Self::NumericalRange => f.write_str("orientation arithmetic out of range"),
+        }
+    }
+}
+
+impl core::error::Error for OrientationError {}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Predicted {
@@ -709,3 +755,10 @@ mod tests {
         assert_eq!((offset, p.ut1_minus_utc_s), (37, 0.5));
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<InputError>();
+    check::<OrientationError>();
+};

@@ -30,6 +30,19 @@ pub enum DragError {
     NonFinite,
 }
 
+impl core::fmt::Display for DragError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidConfiguration => f.write_str("invalid drag configuration"),
+            Self::NegativeAltitude => f.write_str("negative altitude"),
+            Self::DensityArithmetic => f.write_str("density arithmetic failed"),
+            Self::NonFinite => f.write_str("non-finite drag value"),
+        }
+    }
+}
+
+impl core::error::Error for DragError {}
+
 #[derive(Clone, Copy, Debug)]
 pub struct DragTerms {
     pub altitude_km: f64,

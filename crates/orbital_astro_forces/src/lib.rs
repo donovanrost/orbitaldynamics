@@ -31,6 +31,30 @@ pub enum Failure {
     Overflow,
 }
 
+impl core::fmt::Display for Failure {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Gravity(_) => f.write_str("gravity evaluation failed"),
+            Self::Drag(_) => f.write_str("drag evaluation failed"),
+            Self::Ephemeris(_) => f.write_str("ephemeris evaluation failed"),
+            Self::Pressure(_) => f.write_str("radiation pressure evaluation failed"),
+            Self::Overflow => f.write_str("force arithmetic overflow"),
+        }
+    }
+}
+
+impl core::error::Error for Failure {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        match self {
+            Self::Gravity(cause) => Some(cause),
+            Self::Drag(cause) => Some(cause),
+            Self::Ephemeris(cause) => Some(cause),
+            Self::Pressure(cause) => Some(cause),
+            Self::Overflow => None,
+        }
+    }
+}
+
 pub struct Plan<'a> {
     models: Vec<Model<'a>>,
     positions: StagePlan<'a>,
@@ -188,3 +212,9 @@ impl Dynamics for Forces<'_> {
             .map_err(Failure::Pressure)
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Failure>();
+};

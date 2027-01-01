@@ -31,6 +31,20 @@ pub enum Cause {
     RankDeficient,
     Malformed,
 }
+
+impl core::fmt::Display for Cause {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Overflow(stage) => write!(f, "fit overflow at stage {stage:?}"),
+            Self::InvalidPartials => f.write_str("invalid fit partial derivatives"),
+            Self::RankDeficient => f.write_str("rank-deficient fit"),
+            Self::Malformed => f.write_str("malformed fit input"),
+        }
+    }
+}
+
+impl core::error::Error for Cause {}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Failure {
     /// Zero-based observation position. Prior and final failures have no index.
@@ -547,3 +561,10 @@ pub fn run(
         .collect::<Result<_, _>>()?;
     Ok((records, iteration.finish()?))
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Cause>();
+    check::<Failure>();
+};

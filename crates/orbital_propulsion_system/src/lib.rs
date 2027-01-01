@@ -96,6 +96,19 @@ pub enum PointError {
     Arithmetic,
 }
 
+impl core::fmt::Display for PointError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Empty => f.write_str("no active thrust"),
+            Self::Cancelled => f.write_str("thrust vectors cancel"),
+            Self::Efficiency => f.write_str("invalid propulsion efficiency"),
+            Self::Arithmetic => f.write_str("thrust arithmetic failed"),
+        }
+    }
+}
+
+impl core::error::Error for PointError {}
+
 /// Combine simultaneous units. Efficiency reduces thrust at fixed flow.
 /// Reject cancellation before considering efficiency.
 pub fn combine(
@@ -173,6 +186,22 @@ pub enum LoadError {
     Volume,
     Arithmetic,
 }
+
+impl core::fmt::Display for LoadError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Rating => f.write_str("invalid propulsion rating"),
+            Self::DryMass => f.write_str("invalid dry mass"),
+            Self::OutputLength => f.write_str("invalid load output length"),
+            Self::Reserve => f.write_str("invalid reserve"),
+            Self::InsufficientLoad => f.write_str("insufficient propellant load"),
+            Self::Volume => f.write_str("propellant volume exceeded"),
+            Self::Arithmetic => f.write_str("propellant arithmetic failed"),
+        }
+    }
+}
+
+impl core::error::Error for LoadError {}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pool {
@@ -274,6 +303,17 @@ pub enum ChargeError {
     Overflow,
 }
 
+impl core::fmt::Display for ChargeError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::InvalidDemand => f.write_str("invalid propulsion demand"),
+            Self::Overflow => f.write_str("propulsion charge overflow"),
+        }
+    }
+}
+
+impl core::error::Error for ChargeError {}
+
 impl Balance {
     /// Start a new accounting interval with zero cumulative consumption.
     pub fn checked(floor_kg: f64, usable_kg: f64) -> Option<Self> {
@@ -324,3 +364,11 @@ impl Balance {
         })
     }
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<PointError>();
+    check::<LoadError>();
+    check::<ChargeError>();
+};

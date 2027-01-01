@@ -31,6 +31,22 @@ pub enum Failure {
     DenseLimit,
 }
 
+impl core::fmt::Display for Failure {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Missing => f.write_str("missing thermal input"),
+            Self::Invalid => f.write_str("invalid thermal input"),
+            Self::Integration { trials, retries } => write!(
+                f,
+                "thermal integration failed after {trials} trials and {retries} retries"
+            ),
+            Self::DenseLimit => f.write_str("thermal dense output limit reached"),
+        }
+    }
+}
+
+impl core::error::Error for Failure {}
+
 /// A single sampled switch. Disabled switches retain memory and draw zero.
 pub fn thermostat(
     t: f64,
@@ -58,3 +74,9 @@ fn positive(x: f64) -> bool {
 fn nonnegative(x: f64) -> bool {
     x.is_finite() && x >= 0.
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Failure>();
+};

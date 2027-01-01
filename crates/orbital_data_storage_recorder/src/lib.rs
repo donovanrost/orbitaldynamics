@@ -21,6 +21,19 @@ pub enum Error {
     OutputTooShort,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::NonFinite => f.write_str("non-finite recorder value"),
+            Self::Negative => f.write_str("negative recorder value"),
+            Self::AboveCapacity => f.write_str("recorder capacity exceeded"),
+            Self::OutputTooShort => f.write_str("recorder output buffer too short"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 #[derive(Debug, Clone, Copy)]
 pub struct Flow {
     pub generated: f64,
@@ -277,6 +290,18 @@ pub struct StepError {
     pub error: Error,
 }
 
+impl core::fmt::Display for StepError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "recorder step {} failed", self.index)
+    }
+}
+
+impl core::error::Error for StepError {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
+        Some(&self.error)
+    }
+}
+
 /// Process in slice order. Return the final fill or the first failed index.
 pub fn intervals(
     stored: f64,
@@ -362,3 +387,10 @@ pub fn instant_mb(
         offered_bit: bits(offered),
     })
 }
+
+#[cfg(test)]
+const _: fn() = || {
+    fn check<T: core::error::Error>() {}
+    check::<Error>();
+    check::<StepError>();
+};
