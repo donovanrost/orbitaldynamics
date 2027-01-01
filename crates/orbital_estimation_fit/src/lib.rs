@@ -408,6 +408,7 @@ impl Iteration {
         } else {
             white.clone()
         };
+        require(noise.threshold.is_none_or(positive))?;
         let edited = p.editing
             && self.trial.updates >= p.warmup
             && noise.threshold.is_some_and(|t| distance > t);

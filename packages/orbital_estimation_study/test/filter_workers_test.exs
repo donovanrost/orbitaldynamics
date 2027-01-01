@@ -46,9 +46,13 @@ defmodule Orbital.EstimationStudy.FilterWorkersTest do
         "estimator" => %{"covariance" => Matrix.diagonal([1, 1, 1, 1.0e-5, 1.0e-5, 1.0e-5])}
       })
 
-    jobs = for manifest <- [source, filter], do: {:measurements, manifest, dir}
+    jobs = [{:batch, source, dir}, {:measurements, filter, dir}]
+    [{_, _, _, batch}, _] = results = compare_workers(jobs, dir)
+    assert batch.termination == :converged
+    assert map_size(batch.mapped_covariances) == 1
+    assert Enum.any?(batch.residuals, &(&1.status == :edited))
 
-    for {_, _, files, _} <- compare_workers(jobs, dir) do
+    for {_, _, files, _} <- results do
       solution = JSON.decode!(files["solution.json"])
       residuals = JSON.decode!(files[solution["references"]["residuals"] <> ".json"])
       assert "range" in residuals["dictionaries"]["type"]

@@ -22,7 +22,7 @@
      ]
    ]},
   {:adapter, [paths: ["orbital/estimation/tdm"]]},
-  {:linearization, [paths: ["orbital/estimation/linearization"]]},
+  {:linearization, [paths: ["orbital/estimation/linearization", "orbital/estimation/fit"]]},
   {:filter_algebra,
    [paths: ["orbital/estimation/filter/algebra", "orbital/estimation/filter/sigma.ex"]]},
   {:filter_models,

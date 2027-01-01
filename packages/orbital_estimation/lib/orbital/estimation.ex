@@ -3,66 +3,55 @@ defmodule Orbital.Estimation do
   Batch orbit determination using Cartesian state and variational dynamics.
   See the package README for observation, covariance and convergence conventions.
   """
-  alias Orbital.Estimation.{Linearization, Problem, Result}
-  alias Orbital.Foundation.Matrix
-  alias Orbital.Foundation.SquareRoot
+  alias Orbital.Estimation.{Fit, Linearization, Problem, Result}
   alias Orbital.Astro.Scenario
   def estimate(scenario, forces, measurements, opts \\ [])
 
   def estimate(%Scenario{} = s, forces, measurements, opts)
       when is_list(measurements) and is_list(forces) do
     with {:ok, p} <- Problem.prepare(s, forces, measurements, opts),
-         do: iterate(p, p.x, 0, [], nil, 0, nil)
+         do: iterate(Fit.prepare(p), p.x, 0, [], nil, nil)
   rescue
     ArithmeticError -> {:error, :numerical_overflow}
   end
 
   def estimate(_, _, _, _), do: {:error, :invalid_estimation_problem}
 
-  defp iterate(p, x, updates, history, previous, increases, initial) do
-    with {:ok, fit} <- Linearization.run(p, x, updates),
-         {solve_us, {:ok, step, norm, upper}} <-
-           Linearization.timed(p.profile, fn -> SquareRoot.solution(fit.factor) end) do
+  defp iterate(p, x, updates, history, previous, initial) do
+    with {:ok, fit} <- Linearization.run(p, x, updates, previous) do
       initial =
         initial || %{residuals: Enum.map(fit.records, & &1.raw), forces: fit.force_descriptions}
 
-      stable = previous != nil and previous == fit.accepted
+      history = [fit.summary | history]
 
-      increases =
-        if stable and hd(history).normalized_correction >= 1 and
-             fit.cost > hd(history).cost * (1 + 1.0e-12), do: increases + 1, else: 0
-
-      entry = Map.merge(fit.summary, %{cost: fit.cost, normalized_correction: norm})
-      entry = if p.profile, do: Map.put(entry, :solution_us, solve_us), else: entry
-      history = [entry | history]
-      converged = stable and norm < p.tolerance and (not p.editing or updates >= p.warmup)
-
-      cond do
-        increases >= p.divergence_limit ->
+      case fit.decision do
+        :diverged ->
           {:error, {:diverged, Enum.reverse(history)}}
 
-        converged or updates >= p.max_iterations ->
+        :next ->
+          iterate(p, fit.next, updates + 1, history, fit.previous, initial)
+
+        termination ->
           started = System.monotonic_time(:microsecond)
-          covariance = SquareRoot.covariance(upper, p.scales)
+          {covariance, correlation, reports} = fit.uncertainty
+          width = length(x)
 
           mapped =
-            Map.new(p.output_epochs, fn e ->
-              {e, Result.map_covariance(covariance, Map.fetch!(fit.matrices, e))}
+            Map.new(Enum.zip(p.output_epochs, reports), fn {e, m} ->
+              {e, Enum.chunk_every(m, width)}
             end)
 
           statistics = Result.statistics(fit.records)
 
           history =
-            if p.profile,
-              do: [
-                Map.update!(
-                  entry,
-                  :solution_us,
-                  &(&1 + System.monotonic_time(:microsecond) - started)
-                )
+            if p.profile do
+              [
+                %{fit.summary | solution_us: System.monotonic_time(:microsecond) - started}
                 | tl(history)
-              ],
-              else: history
+              ]
+            else
+              history
+            end
 
           {:ok,
            %Result{
@@ -72,31 +61,17 @@ defmodule Orbital.Estimation do
              state: fit.scenario.initial_state,
              parameters: fit.parameters,
              parameter_order: p.ids,
-             covariance: covariance,
-             correlation: Matrix.correlation(covariance),
+             covariance: Enum.chunk_every(covariance, width),
+             correlation: Enum.chunk_every(correlation, width),
              mapped_covariances: mapped,
              residuals: fit.records,
              statistics: statistics,
              history: Enum.reverse(history),
              evaluations: updates + 1,
              updates: updates,
-             termination: if(converged, do: :converged, else: :max_iterations)
+             termination: termination
            }}
-
-        true ->
-          iterate(
-            p,
-            Matrix.plus(x, Matrix.times(step, p.scales)),
-            updates + 1,
-            history,
-            fit.accepted,
-            increases,
-            initial
-          )
       end
-    else
-      {_, {:error, _} = error} -> error
-      error -> error
     end
   end
 end

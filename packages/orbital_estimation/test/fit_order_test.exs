@@ -1,5 +1,5 @@
 defmodule Orbital.Estimation.FitOrderTest do
-  use ExUnit.Case, async: true
+  use ExUnit.Case, async: false
   alias Orbital.Astro.{Propagators.Numerical.Gravity, Scenario}
   alias Orbital.Estimation
   alias Orbital.Estimation.{FrozenFit, GNSS, Measurement, Problem}
@@ -48,7 +48,13 @@ defmodule Orbital.Estimation.FitOrderTest do
           }
 
           if m.data[:late] && Process.get({:called, m.id}) do
-            {:ok, %{e | predicted: [100], state_partials: nil}}
+            {:ok,
+             %{
+               e
+               | predicted: [100],
+                 state_partials: m.data[:late_blocks],
+                 parameter_partials: m.data[:late_direct] || %{}
+             }}
           else
             Process.put({:called, m.id}, true)
             {:ok, e}
@@ -184,5 +190,77 @@ defmodule Orbital.Estimation.FitOrderTest do
     assert Enum.map(r.residuals, & &1.status) == [:edited, :disabled, :invalid, :accepted]
     assert hd(r.residuals).raw === [-100]
     assert Enum.map(r.history, & &1.accepted) == [2, 1, 1]
+  end
+
+  test "invalid block and direct values on edited rows never reach the decoder" do
+    st = scenario().initial_state
+    prior = %{mean: prior().mean ++ [1], covariance: Matrix.identity(7)}
+
+    for bad <- [:bad, nil, [], [0], 1.0e16, 2 ** 70], field <- [:late_blocks, :late_direct] do
+      blocks = [{st.epoch, [[if(field == :late_blocks, do: bad, else: 1), 0, 0, 0, 0, 0]]}]
+      direct = %{a: [if(field == :late_direct, do: bad, else: 1)]}
+
+      rows = [
+        row(1, late: true, parameters: %{a: 1}, late_blocks: blocks, late_direct: direct),
+        row(2)
+      ]
+
+      assert {{:ok, r}, [1, 2, 1, 2, 1, 2]} = compare(rows, prior: prior)
+      assert hd(r.residuals).status == :edited
+    end
+  end
+
+  test "a missing built-in sample surfaces only after settling the preceding observations" do
+    alias Orbital.Estimation.Fit
+    st = scenario().initial_state
+    fix = GNSS.position(st.epoch, st.frame, {0, 0, 0}, Matrix.identity(3))
+
+    prepare = fn rows ->
+      {:ok, p} = Problem.prepare(scenario(), [{Gravity, []}], rows, [])
+      Fit.prepare(p)
+    end
+
+    p = prepare.([fix])
+    assert_raise KeyError, fn -> Fit.run(p, %{}, %{}, [], p.x, 0, nil) end
+    p = prepare.([row(1, partial: nil), fix])
+    assert {:error, {:measurement, 0, :invalid_partials}} = Fit.run(p, %{}, %{}, [], p.x, 0, nil)
+    assert calls() == [1]
+  end
+
+  test "a frame provider runs during preparation only" do
+    epoch = Epoch.new!(830_000_000, :utc)
+    st = %{scenario().initial_state | epoch: epoch}
+    s = %{scenario() | initial_state: st}
+    fix = GNSS.pv(epoch, Frame.itrf(), {6800, 0, 0}, {0, 7, 0}, Matrix.identity(6))
+
+    policy = fn t ->
+      send(self(), {:policy, t})
+      Orbital.Astro.EarthOrientation.Timeline.nominal()
+    end
+
+    {:ok, r} =
+      Estimation.estimate(s, [{Gravity, []}], [fix], frame_policy: policy, editing: false)
+
+    assert r.evaluations >= 2
+    assert_received {:policy, ^epoch}
+    refute_received {:policy, _}
+  end
+
+  test "built-in arcs cross once per evaluation and custom models stop at each barrier" do
+    alias Orbital.Estimation.Native
+    Code.ensure_loaded!(Native)
+    session = :trace.session_create(:fit_calls, self(), [])
+    on_exit(fn -> :trace.session_destroy(session) end)
+    mfa = {Native, :fit_chunk, 3}
+    st = scenario().initial_state
+    fix = GNSS.pv(st.epoch, st.frame, st.position_km, st.velocity_km_s, Matrix.identity(6))
+
+    for {rows, count} <- [{List.duplicate(fix, 24), 1}, {Enum.map(1..27, &row/1), 28}] do
+      assert 1 = :trace.function(session, mfa, true, [:call_count])
+      {:ok, r} = Estimation.estimate(scenario(), [{Gravity, []}], rows, prior: prior())
+      assert {:call_count, n} = :trace.info(session, mfa, :call_count)
+      :trace.function(session, mfa, false, [:call_count])
+      assert n == r.evaluations * count
+    end
   end
 end

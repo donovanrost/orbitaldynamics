@@ -11,6 +11,11 @@ defmodule Orbital.EstimationStudy.FilterWorker do
     modules =
       for mod <- [
             EstimationStudy,
+            Orbital.Estimation,
+            Orbital.Estimation.Problem,
+            Orbital.Estimation.Linearization,
+            Orbital.Estimation.Fit,
+            Orbital.Estimation.Result,
             Filter,
             Filter.Observation,
             Filter.Algebra,
@@ -79,12 +84,19 @@ defmodule Orbital.EstimationStudy.FilterWorker do
       end)
 
     {:ok, r} =
-      Filter.run(s, [{Gravity, [degree: 0]}], rows,
-        method: method,
-        smoother: true,
-        covariance: source["estimator"]["covariance"],
-        output_epochs: outputs
-      )
+      if method == :batch do
+        Orbital.Estimation.estimate(s, [{Gravity, [degree: 0]}], rows,
+          frame_policy: Orbital.Astro.EarthOrientation.Timeline.nominal(),
+          output_epochs: outputs
+        )
+      else
+        Filter.run(s, [{Gravity, [degree: 0]}], rows,
+          method: method,
+          smoother: true,
+          covariance: source["estimator"]["covariance"],
+          output_epochs: outputs
+        )
+      end
 
     r
   end

@@ -114,6 +114,7 @@ defmodule Orbital.Workspace.TestPlan do
   @cargo_edges [
     {"packages/orbital_estimation/native/estimation", @measurement, nil},
     {@measurement, @orientation, nil},
+    {"packages/orbital_estimation/native/estimation", @fit, nil},
     {"packages/orbital_estimation/native/estimation", @filter, nil},
     {@repair, @strategy, nil},
     {@platform, @resource_hold, nil},

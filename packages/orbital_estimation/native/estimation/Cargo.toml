@@ -12,3 +12,4 @@ crate-type = ["cdylib"]
 orbital_estimation_measurement = { path = "../../../../crates/orbital_estimation_measurement" }
 rustler = "0.37"
 orbital_estimation_filter = { path = "../../../../crates/orbital_estimation_filter" }
+orbital_estimation_fit = { path = "../../../../crates/orbital_estimation_fit" }
