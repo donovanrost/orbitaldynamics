@@ -1,7 +1,7 @@
 use super::*;
-use control::Control;
+use control::{Control, Input};
 
-use orbital_attitude_control::{decode_reference, Demand, Estimate, Interval};
+use orbital_attitude_control::{decode_reference, Config, Estimate, Interval};
 use step::State;
 
 /// Momentum residual is the maximum norm of H − H₀ − external impulse at
@@ -104,7 +104,7 @@ impl<F: FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult> Output<F> {
             spatial_rate_deg_s,
         };
         let jw = mv(m.vehicle.inertia_kg_m2, w);
-        let momentum = rotate(q, jw + c.stored);
+        let momentum = rotate(q, jw + c.plant.stored);
         if self.count == 0 {
             self.initial_h = momentum
         }
@@ -136,11 +136,11 @@ impl<F: FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult> Output<F> {
             // checks rate error and computes the bounded angle with atan2.
             Some(Diagnostics {
                 body_rate_rad_s: w,
-                wheel_momentum_nms: &c.h,
+                wheel_momentum_nms: &c.plant.h,
                 requested_wheel_nm: &c.requested,
-                applied_wheel_nm: &c.applied,
+                applied_wheel_nm: &c.plant.applied,
                 command_nm: c.command,
-                reaction_nm: c.reaction,
+                reaction_nm: c.plant.reaction,
                 loads,
                 tracking_error_deg: c.angle,
                 rate_error_deg_s: c.rate_error,
@@ -156,10 +156,57 @@ impl<F: FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult> Output<F> {
     }
 }
 
-fn ideal_knowledge(y: &State) -> Estimate {
-    Estimate {
-        attitude: q4(y),
-        body_rate: vec3(&y[4..]),
+pub(crate) trait Driver {
+    fn tick(
+        &mut self,
+        config: &Config,
+        control: &mut Control,
+        i: usize,
+        y: &State,
+        interval: Interval,
+    ) -> Result<f64, Error>;
+}
+
+struct BuiltIn<'a, R>(Mode<'a, R>);
+impl<R: RowSource<10>> Driver for BuiltIn<'_, R> {
+    #[inline]
+    fn tick(
+        &mut self,
+        config: &Config,
+        control: &mut Control,
+        i: usize,
+        y: &State,
+        interval: Interval,
+    ) -> Result<f64, Error> {
+        let reference;
+        let (input, settle_s) = match self.0 {
+            Mode::IdealTracking {
+                references,
+                settle_s,
+                ..
+            } => {
+                fn ideal_knowledge(y: &State) -> Estimate {
+                    Estimate {
+                        attitude: q4(y),
+                        body_rate: vec3(&y[4..]),
+                    }
+                }
+                reference = decode_reference(
+                    references
+                        .row(i)
+                        .ok_or(Error::InvalidInput("reference rows"))?,
+                );
+                (Input::Ideal(ideal_knowledge(y), &reference), settle_s)
+            }
+            Mode::OpenLoop { command_nm, .. } => (
+                Input::Physical(command_nm, q4(y), vec3(&y[4..])),
+                f64::INFINITY,
+            ),
+            Mode::Passive => return Err(Error::InvalidGrid),
+        };
+        control.advance(config, interval);
+        control.sample(config, input, interval)?;
+        Ok(settle_s)
     }
 }
 
@@ -190,6 +237,14 @@ impl<T: TorqueModel, R: RowSource<10>, O: RowSource<11>> Plan<'_, T, R, O> {
         &self,
         sink: impl FnMut(Node, Option<Diagnostics<'_>>) -> Result<(), Error>,
     ) -> Result<Outcome, Error> {
+        self.run_driver(BuiltIn(self.run.mode), sink)
+    }
+
+    pub(crate) fn run_driver(
+        &self,
+        mut driver: impl Driver,
+        sink: impl FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult,
+    ) -> Result<Outcome, Error> {
         let initial = self.run.initial;
         let mut control = Control::new(initial.wheel_momentum_nms.to_vec());
         let mut output = Output {
@@ -200,23 +255,23 @@ impl<T: TorqueModel, R: RowSource<10>, O: RowSource<11>> Plan<'_, T, R, O> {
             summary: Summary::default(),
         };
         let (stats, y) = if self.torque.unforced(forces::ZeroCheck) {
-            propagate::<false, _, _, _>(self, &mut control, &mut output)?
+            propagate::<false, _, _, _>(self, &mut control, &mut output, &mut driver)?
         } else {
-            propagate::<true, _, _, _>(self, &mut control, &mut output)?
+            propagate::<true, _, _, _>(self, &mut control, &mut output, &mut driver)?
         };
         if output.count != self.outputs {
             return Err(Error::InvalidGrid);
         }
         let mut summary = output.summary;
         summary.integrator = stats;
-        summary.wheels = control.limits;
+        summary.wheels = control.plant.limits;
         if summary.error_samples > 0 {
             summary.rms_error_deg = (summary.rms_error_deg / summary.error_samples as f64).sqrt()
         }
         Ok(Outcome {
             attitude: q4(&y),
             body_rate_rad_s: vec3(&y[4..]),
-            wheel_momentum_nms: control.h,
+            wheel_momentum_nms: control.plant.h,
             summary,
         })
     }
@@ -226,6 +281,7 @@ fn propagate<const EXTERNAL: bool, T: TorqueModel, R: RowSource<10>, O: RowSourc
     plan: &Plan<'_, T, R, O>,
     control: &mut Control,
     output: &mut Output<impl FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult>,
+    driver: &mut impl Driver,
 ) -> Result<(Stats, State), Error> {
     let m = &plan.model;
     let s = &plan.run;
@@ -255,27 +311,11 @@ fn propagate<const EXTERNAL: bool, T: TorqueModel, R: RowSource<10>, O: RowSourc
         };
 
         if !passive {
-            let reference;
-            let (demand, settle_s) = match s.mode {
-                Mode::IdealTracking {
-                    references,
-                    settle_s,
-                    ..
-                } => {
-                    reference = decode_reference(
-                        references
-                            .row(i)
-                            .ok_or(Error::InvalidInput("reference rows"))?,
-                    );
-                    (Demand::Track(&reference), settle_s)
-                }
-                Mode::OpenLoop { command_nm, .. } => (Demand::OpenLoop(command_nm), f64::INFINITY),
-                Mode::Passive => return Err(Error::InvalidGrid),
-            };
-            control.sample(
+            let settle_s = driver.tick(
                 &plan.config,
-                ideal_knowledge(&y),
-                demand,
+                control,
+                i,
+                &y,
                 Interval {
                     elapsed_s: t - last,
                     hold_s: end - t,
@@ -306,10 +346,10 @@ fn propagate<const EXTERNAL: bool, T: TorqueModel, R: RowSource<10>, O: RowSourc
                 let torque = plan.loads(time, rotation, w)?.body_nm;
                 (torque, rotate(rotation, torque))
             };
-            let stored = control.stored - control.reaction.scale(time - t);
+            let stored = control.plant.stored - control.plant.reaction.scale(time - t);
             let dw = mv(
                 inv,
-                (torque + control.reaction) - w.cross(mv(j, w) + stored),
+                (torque + control.plant.reaction) - w.cross(mv(j, w) + stored),
             );
             let dq = q.product(Q([0., w.0[0], w.0[1], w.0[2]])).0;
             Ok([
