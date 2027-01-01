@@ -2645,6 +2645,32 @@ and registrations together to restore the scalar implementation. Keep the
 shared energy binding, rebuild and restart matching workers. Artifacts
 need no conversion.
 
+Thirteen alternating warm pairs in fresh BEAM processes compared the original
+scalar module to the complete change on arm64 macOS (OTP 29, Rust 1.100).
+The input alternated two 2.1 MB observations with one 5.5 MB offer and
+distributed activities round-robin. Ratios are new time divided by old time.
+The comparison includes preparing effects once and reusing evidence in OTP.
+
+| Call | Summaries × activities each | Median µs before / after | Ratio p10 / median / p90 |
+| --- | --- | --- | --- |
+| report | 1 × 1 | 50.8 / 44.7 | 0.870 / 0.879 / 0.943 |
+| report | 1 × 128 | 4,129 / 3,316 | 0.796 / 0.808 / 0.822 |
+| report | 1 × 1,024 | 32,794 / 26,273 | 0.794 / 0.799 / 0.807 |
+| flow_report | 1 × 1,024 | 45,084 / 38,578 | 0.848 / 0.851 / 0.862 |
+| roll_forward | 1 × 1,024 | 45,306 / 38,777 | 0.842 / 0.859 / 0.867 |
+| report without storage capacity | 1 × 1,024 | 32,166 / 25,786 | 0.790 / 0.801 / 0.809 |
+| report | 8 × 128 | 33,933 / 27,237 | 0.799 / 0.801 / 0.809 |
+| report | 64 × 1 | 3,511 / 3,142 | 0.879 / 0.898 / 0.905 |
+
+For one history of 1,024 activities, median sampled process peaks changed
+from 3.15 to 3.52 MB for report, 5.09 to 4.20 MB for flow_report and
+5.09 to 5.09 MB for roll_forward. Sampling every millisecond can miss
+allocations and excludes native and off-heap buffers. Input and output
+binaries together cost 128 bytes per row. At 256 rows median packing,
+native and unpacking times were 9.46, 5.09 and 46.65 µs. The normal call
+stayed below 6 µs at p90. At 257 rows the dirty call took 8.04 µs median.
+The release kernel alone measured 19.2 ns per change.
+
 ### Lumped battery energy
 
 The [resources adapter](../packages/orbital_resources/native/resources/src/lib.rs)
