@@ -269,6 +269,13 @@ each burn at the current mass and checks unit limits. Ground admission,
 plan verification, report identity and approvals stay separate. A computed
 budget grants no authority.
 
+For [ordered activity projections](../rust.md#ordered-resource-projection),
+Resources sends one matched history to portable Rust. The recorder limits
+delivery against available data. Used battery energy can exceed capacity
+and later generation first repays that deficit. OTP determines eligibility,
+attribution, pressure and approval. The hypothetical result never supplies
+a confirmed resource sample to an advisory evaluator.
+
 The [portable recorder](../../crates/orbital_data_storage_recorder/src/lib.rs) also runs
 as a complete activity history in the ground resource trace. It owns the decimal MB
 scale used by Campaign feasibility. Both Rust paths divide supported bits by

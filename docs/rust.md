@@ -34,6 +34,7 @@ tools/check_portable_targets
 tools/check_control_target
 packages/orbital_data_storage/dev/check_recorder_target
 packages/orbital_resources/dev/check_energy_target
+packages/orbital_resources/dev/check_projection_target
 ```
 
 The first helper checks portable libraries, test support and the harness library.
@@ -414,6 +415,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | resources | [orbital_resources_shadow_observation](../crates/orbital_resources_shadow_observation/src/lib.rs) | Portable | 1.91 | default (test opt-level 2) | foundation/estimate_tag |
 | mission_analysis | [orbital_mission_analysis_power_balance](../crates/orbital_mission_analysis_power_balance/src/lib.rs) | Portable | 1.91 | default | — |
 | propulsion | [orbital_propulsion_system](../crates/orbital_propulsion_system/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
+| resources | [orbital_resources_projection](../crates/orbital_resources_projection/src/lib.rs) | Portable | 1.91 | default | data_storage_recorder |
 | resources | [orbital_resources_energy](../crates/orbital_resources_energy/src/lib.rs) | Portable | 1.91 | default | — |
 | data_storage | [orbital_data_storage_ledger](../crates/orbital_data_storage_ledger/src/lib.rs) | Host | 1.91 | default | data_storage_recorder |
 | data_storage | [orbital_data_storage_recorder](../crates/orbital_data_storage_recorder/src/lib.rs) | Portable | 1.91 | default | — |
@@ -491,7 +493,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | contacts | network | Mix | 1.91 | default | contacts_network |
 | coverage | coverage | Optional | 1.91 | default | astro/trajectory |
 | propulsion | propulsion | Mix | 1.91 | thin | propulsion_system |
-| resources | resources | Mix | 1.91 | thin | resources_energy |
+| resources | resources | Mix | 1.91 | thin | resources_energy, resources_projection |
 | data_storage | recorder | Mix | 1.91 | thin | data_storage_recorder, data_storage_ledger |
 | events | access | Mix | 1.91 | default | events/access, astro/orientation_wire |
 | events | crosslink | Mix | 1.91 | default | — |
@@ -706,7 +708,7 @@ on a third-party crate needs separate approval for workspace admission.
 | conjunction / pc3d | Risk evaluator sharing probability integration | Defer pending review of nalgebra and libm and independent tail cases. |
 | maneuver_design / maneuver_design | Host correction for propagated goals and ordered budget replay | Keep request encoding, dense identity mapping and resource lifetime at the boundary. |
 | contacts / network | Terminal assignment and directed service | Keep resolver callbacks in Elixir and column packing and resource lifetimes in the adapter. |
-| resources / resources | Lumped activity changes | Keep packing and scheduling local. |
+| resources / resources | Energy traces and ordered projections | Keep packing and scheduling local. |
 | data_storage / recorder | Ordered resource histories | Keep packing and scheduler selection local. The portable library owns flow calculations and the host library owns FIFO attribution. |
 | events / crosslink | Pair search reusing sign changes | Retain until a caller verifies boundary attribution and event counts. |
 | coverage / coverage | Survey planner reusing dense access scans | Retain until a second caller validates gap statistics and memory costs. |
@@ -2596,6 +2598,53 @@ equation within 1e-12 kg. Revert the adapter switch to restore the
 Elixir arithmetic at the selection boundary before removing the crate
 and its registrations.
 
+### Ordered resource projection
+
+The [standalone example](../examples/resource_projection_consumer/src/main.rs)
+uses `orbital_resources_projection` with a single portable recorder dependency.
+Pass `Initial` to `Projection::new` and call `advance` in chronological order.
+A rejected change leaves the previous state intact. Inputs are finite binary64
+decimal MB and Wh, nonnegative except for the signed battery delta. The
+ground call already normalizes quantities to floats. It preserves original
+metadata and typed totals, including integer zeros for empty sums.
+
+The [binding](../packages/orbital_resources/native/resources/src/projection.rs)
+receives one nonempty matched history at a time. Each native-endian row
+has three doubles (production, offer, consumption minus generation) and
+returns thirteen doubles. Optional nonnegative results use −1 for absence.
+OTP supplies before-values from the preceding result. The normal entry
+accepts at most 256 rows. Longer histories use dirty CPU. Empty histories,
+stored reports, validation, sorting, policy, summary fallbacks, approval
+and evidence stay in OTP. There is no scalar retry on binding or arithmetic
+failure. An overflowing floating-point operation raises `ArithmeticError`.
+
+A bounded recorder starts each activity at the lesser of fill and capacity
+and round-trips through bits. Initial excess counts once in cumulative loss.
+Without capacity, delivery is limited by known fill plus production. Without
+fill, the planned amount is counted and fill remains unknown. Cumulative
+demand always counts offers. Battery use floors at zero after each change
+and may exceed capacity. Zero capacities still expose violations but yield
+no fraction. Ignored activities apply zero changes in their original slots.
+
+The [shared service cases](../packages/orbital_resources/test/fixtures/projection.txt)
+start at 95 of 100 MB. A 10 MB observation loses 5 MB without prior service.
+An allocated 30 MB downlink or one with no allocation status leaves 25 MB free
+after collection. Tentative allocation or missing throughput gives no relief.
+Even a planned transfer with reported actual volume zero can improve this
+projection. A shadow decision requires independent confirmed samples, such
+as 65 MB used after confirmed service and separately measured battery energy.
+Neither projected value is a measurement.
+
+Run `cargo test --locked --offline -p orbital_resources_projection` and
+`tools/check_rust_consumers`. The [baseline](../packages/orbital_resources/test/projection_baseline_test.exs)
+checks exact deterministic terms and canonical JSON against the scalar
+reports. Run the [two-worker checks](../packages/orbital_resources/test/projection_workers_test.exs)
+with `tools/test --jobs 1 --only-changed orbital_resources -- --include integration test/projection_workers_test.exs`.
+Revert the projection switch, library, binding functions, consumer, locks
+and registrations together to restore the scalar implementation. Keep the
+shared energy binding, rebuild and restart matching workers. Artifacts
+need no conversion.
+
 ### Lumped battery energy
 
 The [resources adapter](../packages/orbital_resources/native/resources/src/lib.rs)
@@ -2637,8 +2686,9 @@ A 35,462-word heap explains the 0.271 MiB observation and 86,071 words
 explain 0.657 MiB. Tracing changed collection timing and even reversed
 which row count took the larger heap. These are heap growth steps, not
 an estimate of retained bytes per row.
-To roll back, revert the energy caller, compiler, adapter, member, locks,
-example and registrations together and restart workers on a matching build.
+To roll back energy, revert the trace caller, energy functions, member,
+locks, example and registrations together. Keep the shared compiler and
+projection binding. Restart workers on a matching build.
 No trace conversion is required.
 
 Clean/warm Mix builds changed from 14.43/0.60 to 19.35/0.66 seconds for

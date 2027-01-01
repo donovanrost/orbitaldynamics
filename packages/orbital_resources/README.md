@@ -17,6 +17,15 @@ generation minus consumption in Wh after status checks. It reports both
 unbounded residuals and the clamped charge state. Ignored activities apply
 zero. See [standalone use and verification](../../docs/rust.md#lumped-battery-energy).
 
+## Ordered projections
+
+Campaign and Replanning call `ResourceProjection.report/3`. The same
+[ordered batch](../../docs/rust.md#ordered-resource-projection) serves
+`flow_report/3` and `roll_forward/3`. OTP sorts each history and supplies
+decimal MB and consumption minus generation in Wh. A missing starting
+state stays unknown. A missing capacity allows the corresponding known
+state to evolve. No planned contact or approval confirms service.
+
 ## Shadow observation research
 
 [Shadow observation specification](docs/shadow_observation.md)

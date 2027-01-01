@@ -814,6 +814,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/solar_array_consumer/src/main.rs",
           "examples/battery_consumer/src/main.rs",
           "examples/energy_consumer/src/main.rs",
+          "examples/resource_projection_consumer/src/main.rs",
           "examples/data_storage_consumer/src/main.rs",
           "examples/thermal_network_consumer/src/main.rs",
           "examples/timeline_consumer/src/main.rs",
