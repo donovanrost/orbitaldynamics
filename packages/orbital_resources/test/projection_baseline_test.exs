@@ -136,14 +136,14 @@ defmodule Orbital.Resources.ProjectionBaselineTest do
       Projection.roll_forward(%{}, [], :invalid)
     end
 
-    assert_raise ArithmeticError, fn ->
+    assert_raise ArithmeticError, "bad argument in arithmetic expression", fn ->
       Projection.report([%{@obs | estimated_storage_mb: 1.0e302}], [
         %{storage_capacity_mb: 1, storage_used_mb: 1}
       ])
     end
 
     # Final fill is finite. The eagerly evaluated fallback still adds start and production first.
-    assert_raise ArithmeticError, fn ->
+    assert_raise ArithmeticError, "bad argument in arithmetic expression", fn ->
       Projection.report(
         [
           %{@link | starts_at_s: 1, estimated_throughput_mb: 1.0e308},
@@ -154,7 +154,7 @@ defmodule Orbital.Resources.ProjectionBaselineTest do
     end
 
     # Each intervening downlink empties the unbounded store, but the produced total overflows.
-    assert_raise ArithmeticError, fn ->
+    assert_raise ArithmeticError, "bad argument in arithmetic expression", fn ->
       Projection.flow_report(
         [
           %{@obs | estimated_storage_mb: 1.0e308},
@@ -163,6 +163,50 @@ defmodule Orbital.Resources.ProjectionBaselineTest do
         ],
         [%{storage_used_mb: 0}]
       )
+    end
+  end
+
+  test "zero downlink capacity records all demand as shortfall without a margin" do
+    [summary] = Projection.report([@link], [%{downlink_capacity_mb: 0}])["projected_resources"]
+    [row] = summary["activity_resource_flow"]
+    assert row["downlink_shortfall_mb"] === 30.0
+    assert summary["projected_downlink_shortfall_mb"] === 30.0
+    refute Map.has_key?(row, "downlink_margin_after")
+    refute Map.has_key?(summary, "projected_downlink_margin")
+  end
+
+  test "malformed capacity evidence keeps chronological and summary error order" do
+    summary = %{storage_capacity_mb: 100, storage_used_mb: 10}
+    overflow = %{@obs | starts_at_s: 1, estimated_storage_mb: 1.0e302}
+
+    for key <- [:throughput_model, :capacity_model], activity <- [@obs, @link] do
+      bad = Map.put(activity, key, 1)
+
+      assert_raise FunctionClauseError, "no function clause matching in Access.get/3", fn ->
+        Projection.report([bad], [summary])
+      end
+
+      assert_raise ArithmeticError, "bad argument in arithmetic expression", fn ->
+        Projection.report([bad, overflow], [summary])
+      end
+
+      early = Map.put(bad, :starts_at_s, 0)
+
+      assert_raise FunctionClauseError, "no function clause matching in Access.get/3", fn ->
+        Projection.report([overflow, early], [summary])
+      end
+
+      first = Map.put(overflow, :spacecraft_id, "first")
+      second = Map.put(bad, :spacecraft_id, "second")
+      summaries = for id <- ["first", "second"], do: Map.put(summary, :spacecraft_id, id)
+
+      assert_raise ArithmeticError, "bad argument in arithmetic expression", fn ->
+        Projection.report([second, first], summaries)
+      end
+
+      assert_raise FunctionClauseError, "no function clause matching in Access.get/3", fn ->
+        Projection.report([second, first], Enum.reverse(summaries))
+      end
     end
   end
 end

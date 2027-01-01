@@ -954,10 +954,8 @@ defmodule Orbital.Resources.ResourceProjection do
     resource_effect_context = resource_effect_context(summary)
     spacecraft_available = resource_effect_context["spacecraft_available"]
 
-    prepared = Enum.map(matched_activities, &prepare_activity(&1, resource_effect_context))
-    effective_activities = Enum.filter(prepared, &(&1.status == "projected"))
-    observations = Enum.filter(effective_activities, &(&1.activity["type"] == "observe"))
-    downlinks = Enum.filter(effective_activities, & &1.downlink?)
+    # Policy has always been evaluated for the entire history before any arithmetic.
+    effects = Enum.map(matched_activities, &activity_resource_effect(&1, resource_effect_context))
 
     storage_capacity_mb = Map.get(summary, "storage_capacity_mb")
     downlink_capacity_mb = Map.get(summary, "downlink_capacity_mb")
@@ -969,10 +967,18 @@ defmodule Orbital.Resources.ResourceProjection do
       {starting_storage_used_mb, storage_capacity_mb, downlink_capacity_mb,
        starting_battery_energy_used_wh, battery_capacity_wh}
 
-    {results, projected_storage_overflow_mb} = Ordered.project(initial, prepared)
+    prepared =
+      Enum.zip_reduce(matched_activities, effects, [], fn activity, effect, previous ->
+        prepare_activity(activity, effect, previous, initial, resource_effect_context)
+      end)
+      |> Enum.reverse()
 
-    activity_resource_flow =
-      Enum.zip_with(prepared, results, &render_activity(&1, &2, resource_effect_context))
+    {activity_resource_flow, projected_storage_overflow_mb} =
+      project_and_render(initial, prepared, resource_effect_context)
+
+    effective_activities = Enum.filter(prepared, &(&1.status == "projected"))
+    observations = Enum.filter(effective_activities, &(&1.activity["type"] == "observe"))
+    downlinks = Enum.filter(effective_activities, & &1.downlink?)
 
     storage_produced_mb = observations |> Enum.map(& &1.produced) |> Enum.sum()
     downlinked_mb = downlinks |> Enum.map(& &1.offered) |> Enum.sum()
@@ -1209,12 +1215,37 @@ defmodule Orbital.Resources.ResourceProjection do
     end
   end
 
-  defp prepare_activity(activity, context) do
-    {status, reason} = activity_resource_effect(activity, context)
+  defp project_and_render(initial, prepared, context) do
+    {results, overflow} = Ordered.project(initial, prepared)
+    rows = Enum.zip_with(prepared, results, &render_activity(&1, &2, context))
+    if overflow == :badarith, do: :erlang.error(:badarith)
+    {rows, overflow}
+  end
+
+  # A malformed nested model can fail access even after quantity validation.
+  # Preserve the scalar error order by finishing only the preceding history
+  # before re-raising. A failed request still makes at most one batch call.
+  defp prepare_activity(activity, effect, previous, initial, context) do
+    step =
+      try do
+        prepare_quantities(activity, effect)
+      rescue
+        error ->
+          project_and_render(initial, Enum.reverse(previous), context)
+          reraise error, __STACKTRACE__
+      end
+
+    [step | previous]
+  end
+
+  defp prepare_quantities(activity, {status, reason}) do
     projected? = status == "projected"
     downlink? = downlink_activity?(activity)
     capacity = ContactCapacity.evidence(activity)
-    fraction = if downlink?, do: StationCapacityEvidence.capacity_fraction(activity)
+
+    fraction =
+      if projected? and downlink?, do: StationCapacityEvidence.capacity_fraction(activity)
+
     planned = planned_data_volume_mb(activity)
     consumed = if projected?, do: activity_battery_energy_consumed_wh(activity), else: 0.0
     generated = if projected?, do: activity_battery_energy_generated_wh(activity), else: 0.0
@@ -1256,6 +1287,8 @@ defmodule Orbital.Resources.ResourceProjection do
     pass = if capacity && capacity["schema_contract"] == "downlink_pass_capacity.v1", do: capacity
     downlink_link_budget = if is_nil(pass), do: capacity
     downlink_row? = step.downlink?
+    # Even non-downlink and ignored rows checked nested capacity evidence after replay.
+    fraction = step.fraction || StationCapacityEvidence.capacity_fraction(activity)
     planned = step.planned
     actual = actual_data_volume_mb(activity)
 
@@ -1304,7 +1337,7 @@ defmodule Orbital.Resources.ResourceProjection do
       "station_calendar_provider_entry_id" =>
         StationCapacityEvidence.station_calendar_provider_entry_id(activity),
       "station_calendar_directions" => activity["station_calendar_directions"],
-      "capacity_fraction" => step.fraction,
+      "capacity_fraction" => downlink_value(downlink_row?, fraction),
       "storage_used_before_mb" => storage_before,
       "storage_produced_mb" => step.produced,
       "storage_available_before_downlink_mb" =>

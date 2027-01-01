@@ -8,7 +8,7 @@ type State = (
     Option<f64>,
     Option<f64>,
 );
-type Output<'a> = (Binary<'a>, Option<f64>);
+type Output<'a> = (Binary<'a>, Option<f64>, Option<usize>);
 
 fn translate(e: ProjectionError) -> Error {
     match e {
@@ -52,18 +52,28 @@ fn apply<'a>(env: Env<'a>, state: State, steps: Binary<'a>) -> NifResult<Output<
     }
     let size = inputs.len().checked_mul(104).ok_or(Error::BadArg)?;
     let mut output = OwnedBinary::new(size).ok_or(Error::RaiseAtom("enomem"))?;
-    for (input, row) in inputs
+    for (index, (input, row)) in inputs
         .iter()
         .zip(output.as_mut_slice().as_chunks_mut::<104>().0)
+        .enumerate()
     {
         let fields = input.as_chunks::<8>().0;
-        let r = projection
-            .advance(Step {
-                produced_mb: f64::from_ne_bytes(fields[0]),
-                offered_mb: f64::from_ne_bytes(fields[1]),
-                battery_delta_wh: f64::from_ne_bytes(fields[2]),
-            })
-            .map_err(translate)?;
+        let r = match projection.advance(Step {
+            produced_mb: f64::from_ne_bytes(fields[0]),
+            offered_mb: f64::from_ne_bytes(fields[1]),
+            battery_delta_wh: f64::from_ne_bytes(fields[2]),
+        }) {
+            Ok(row) => row,
+            // OTP must render earlier rows before surfacing this arithmetic error.
+            // Never expose the uninitialized tail, even on a failed request.
+            Err(ProjectionError::NonFinite) if index > 0 => {
+                if !output.realloc(index * 104) {
+                    return Err(Error::RaiseAtom("enomem"));
+                }
+                return Ok((Binary::from_owned(output, env), None, Some(index)));
+            }
+            Err(error) => return Err(translate(error)),
+        };
         // Only optional, nonnegative fields use the -1 sentinel.
         for (slot, x) in row.as_chunks_mut::<8>().0.iter_mut().zip([
             r.storage_used_mb.unwrap_or(-1.),
@@ -83,5 +93,9 @@ fn apply<'a>(env: Env<'a>, state: State, steps: Binary<'a>) -> NifResult<Output<
             slot.copy_from_slice(&x.to_ne_bytes());
         }
     }
-    Ok((Binary::from_owned(output, env), projection.overflow_mb()))
+    Ok((
+        Binary::from_owned(output, env),
+        projection.overflow_mb(),
+        None,
+    ))
 }

@@ -12,14 +12,16 @@ defmodule Orbital.Resources.ResourceProjection.Ordered do
         <<step.produced::float-native, step.offered::float-native, step.delta::float-native>>
       end
 
-    {output, total} =
+    {output, total, failed_index} =
       if byte_size(input) <= 256 * 24 do
         Native.project(initial, input)
       else
         Native.project_dirty(initial, input)
       end
 
-    {unpack(output, s, 0.0, b, []), total}
+    # A failed batch includes only the rows preceding the failed index.
+    # Render those first so a prior evidence error wins, then raise.
+    {unpack(output, s, 0.0, b, []), if(is_nil(failed_index), do: total, else: :badarith)}
   end
 
   # Before-values come from the preceding output, including an overfull initial store.
