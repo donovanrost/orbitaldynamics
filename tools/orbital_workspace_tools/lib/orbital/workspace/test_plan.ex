@@ -58,6 +58,7 @@ defmodule Orbital.Workspace.TestPlan do
   @simulation "crates/orbital_attitude_simulation"
   @vehicle "crates/orbital_attitude_vehicle"
   @control "crates/orbital_attitude_control"
+  @fit "crates/orbital_estimation_fit"
   @measurement "crates/orbital_estimation_measurement"
   @filter "crates/orbital_estimation_filter"
   @navigation "crates/orbital_estimation_navigation"
@@ -268,7 +269,8 @@ defmodule Orbital.Workspace.TestPlan do
   @gravity_truth "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_gravity_field"
   @navigation_source "packages/orbital_estimation/test/fixtures/full_force_pv.csv"
   @cargo_inputs %{
-    "packages/orbital_estimation/test/fixtures/measurement_arc.txt" => [@measurement],
+    "packages/orbital_estimation/test/fixtures/measurement_arc.txt" => [@measurement, @fit],
+    "packages/orbital_estimation/test/fixtures/fit_arc.txt" => [@fit],
     "packages/orbital_mission_analysis/test/fixtures/thermal_network.txt" => [@thermal],
     "packages/orbital_resources/test/fixtures/energy.txt" => [@energy],
     "packages/orbital_contacts/test/fixtures/network.txt" => [@network],
@@ -463,6 +465,7 @@ defmodule Orbital.Workspace.TestPlan do
         matches.("examples/candidate_ranking_consumer") or
         matches.("examples/search_generation_consumer") or
         matches.("examples/shared_demand_consumer") or
+        matches.("examples/estimation_fit_consumer") or
         matches.("examples/estimation_measurement_consumer") or
         matches.("examples/estimation_filter_consumer") or
         matches.("examples/contact_capacity_consumer") or

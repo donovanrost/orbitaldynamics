@@ -537,6 +537,8 @@ defmodule Orbital.Workspace.CargoTest do
            ]
 
     for path <- [
+          "crates/orbital_estimation_fit/tests/iteration.rs",
+          "packages/orbital_estimation/test/fixtures/fit_arc.txt",
           "crates/orbital_estimation_measurement/tests/physics.rs",
           "packages/orbital_estimation/test/fixtures/measurement_arc.txt"
         ] do
@@ -748,6 +750,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/search_generation_consumer/src/main.rs",
           "examples/shared_demand_consumer/src/main.rs",
           "examples/estimation_filter_consumer/src/main.rs",
+          "examples/estimation_fit_consumer/src/main.rs",
           "examples/estimation_measurement_consumer/src/main.rs",
           "examples/contact_capacity_consumer/src/main.rs",
           "examples/link_pass_consumer/src/main.rs",

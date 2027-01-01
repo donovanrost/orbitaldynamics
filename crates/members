@@ -52,3 +52,4 @@ host orbital_reflector 1.91 crates/orbital_reflector_illumination
 host orbital_mission_analysis 1.91 crates/orbital_mission_analysis_mesh
 host orbital_mission_analysis 1.91 crates/orbital_mission_analysis_hold
 host orbital_estimation 1.91 crates/orbital_estimation_measurement
+host orbital_estimation 1.91 crates/orbital_estimation_fit
