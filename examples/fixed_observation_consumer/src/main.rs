@@ -1,0 +1,283 @@
+//! Host simulation only. See README for the fixed profile and exclusions.
+use orbital_attitude_control::{self as control, estimator::Message};
+use orbital_attitude_simulation::{self as sim, Error};
+use orbital_estimation_navigation as nav;
+use orbital_foundation_estimate_tag as tag;
+use orbital_foundation_rotation::{Quaternion as Q, Vector3 as V};
+use orbital_resources_shadow_observation as shadow;
+use recording::Recording;
+use sensors::Delivery;
+use trace::Trace;
+mod evaluate;
+mod observer;
+mod policy;
+mod recording;
+mod sensors;
+mod trace;
+const T: u64 = 1_000_000_000;
+const TIME: Error = Error::InvalidInput("chronology");
+
+struct Run {
+    trace: Trace,
+    truth: Vec<evaluate::State>,
+    packets: Vec<Delivery>,
+    summary: sim::Summary,
+}
+fn simulate(
+    record: &Recording,
+    case: &str,
+    replay: Option<&[Delivery]>,
+    duration: u64,
+) -> Result<Run, Error> {
+    let x = V([1., 0., 0.]);
+    let y = V([0., 1., 0.]);
+    let z = V([0., 0., 1.]);
+    let wheels = [x, y, z, z].map(|axis_body| sim::Wheel {
+        axis_body,
+        capacity_nms: 0.2,
+        rated_nm: 0.02,
+        rotor_kg_m2: 0.,
+        curve: &[],
+    });
+    let model = sim::Model {
+        vehicle: sim::Vehicle {
+            inertia_kg_m2: [[5., 0., 0.], [0., 5., 0.], [0., 0., 5.]],
+            wheels: &wheels,
+        },
+        allocation: sim::Allocation {
+            rows_body: &[x, y, z.scale(0.5), z.scale(0.5)],
+        },
+    };
+    let config = control::Config::new(
+        control::Spec {
+            vehicle: model.vehicle,
+            allocation: model.allocation,
+            period_s: 1.,
+            gains: Some(sim::Gains {
+                omega_n: 0.1,
+                zeta: 0.8,
+            }),
+        },
+        control::Capacity {
+            wheels: 4,
+            curve_points: 0,
+        },
+    )
+    .map_err(Error::Configuration)?;
+    let n = duration.div_ceil(T) as usize + 1;
+    let hidden = case == "hidden";
+    let rows = [recording::REFERENCE; 372];
+    let arc: sim::Run = sim::Run {
+        initial: sim::Initial {
+            attitude: sensors::small(0.04),
+            body_rate_rad_s: if hidden { V([0., 0., 0.001]) } else { V::ZERO },
+            wheel_momentum_nms: if hidden {
+                &[0., 0., 0.01, 0.01]
+            } else {
+                &[0.; 4]
+            },
+        },
+        duration_s: duration as f64 / 1e9,
+        epoch_s: 0.,
+        step_s: 1.,
+        diagnostics: true,
+        orbit: None,
+        solver: Default::default(),
+        mode: sim::Mode::Measured {
+            tick_ns: T,
+            wheel_max_age_ns: 2 * T,
+            references: Some(&rows[..n]),
+            settle_s: 0.,
+        },
+    };
+    let mut packets = Vec::with_capacity(n);
+    let mut trace = Trace::new();
+    let mut truth = Vec::with_capacity(n);
+    let sensors = sensors::Instruments {
+        replay,
+        case,
+        log: &mut packets,
+        seed: 73,
+        mid: None,
+    };
+    let observer = if case == "off" {
+        None
+    } else {
+        Some(observer::Observer::new(record)?)
+    };
+    let policy = policy::Policy {
+        config,
+        observer,
+        trace: &mut trace,
+        started: false,
+        remaining: 0,
+        duration,
+    };
+    let outcome = arc.prepare(&model, &sim::NoLoad)?.simulate_measured(
+        sensors,
+        sensors::StandIn,
+        policy,
+        |node| {
+            truth.push(evaluate::State::capture(node));
+            Ok(())
+        },
+    )?;
+    assert_eq!((truth.len(), packets.len(), trace.offsets.len()), (n, n, n));
+    Ok(Run {
+        trace,
+        truth,
+        packets,
+        summary: outcome.summary,
+    })
+}
+const RECORDED: [&str; 9] = [
+    "nominal", "exact", "lapse", "expired", "stale", "fix", "rate", "before", "overflow",
+];
+const SIMULATED: [&str; 8] = [
+    "sim", "exact", "lapse", "expired", "stale", "faults", "outage", "partial",
+];
+fn run(case: &str, recorded: bool) -> Result<Run, Error> {
+    let mut r = Recording::read();
+    r.edit(case);
+    let duration = 370 * T + if case == "partial" { T / 2 } else { 0 };
+    simulate(&r, case, recorded.then_some(&r.packets), duration)
+}
+
+fn projected(case: &str) -> Vec<u8> {
+    match run(case, true) {
+        Ok(r) => {
+            r.trace.compare(case, false);
+            if case != "rate" {
+                r.score(case)
+            } else {
+                eprintln!(
+                    "rate: isolation only, final angle {}",
+                    r.truth.last().unwrap().angle
+                );
+            }
+            r.trace.bytes
+        }
+        Err(e) => {
+            let id = match e {
+                Error::InvalidInput("epoch range") => 1,
+                Error::InvalidInput("GPS overflow") => 2,
+                TIME => 3,
+                _ => panic!("{e}"),
+            };
+            assert_eq!(
+                id,
+                match case {
+                    "before" => 1,
+                    "overflow" => 2,
+                    "future" | "arrival" | "swapped" | "off-grid" => 3,
+                    _ => panic!("{case}: {e}"),
+                }
+            );
+            [b"ERR\x04".as_slice(), &[id]].concat()
+        }
+    }
+}
+fn check_faults(r: &Run) {
+    use policy::Mode::*;
+    for k in 0..=370 {
+        let row = r.trace.row(k);
+        let mode = match k {
+            0 | 9 | 14 | 16 | 24 => Suppressed,
+            10 | 15 | 17 | 25 => Recovering,
+            11 | 21 | 23 => Invalid,
+            370 => Terminal,
+            _ => Active,
+        };
+        let cause = match k {
+            0 => 1,
+            9 => 2,
+            14 | 23 => 4,
+            16 | 24 => 8,
+            _ => 0,
+        };
+        let remaining = match k {
+            9 | 14 | 16 | 23 | 24 => 2,
+            10 | 11 | 15 | 17 | 25 => 1,
+            _ => 0,
+        };
+        assert_eq!(
+            [row[0], row[117], row[118], row[119]],
+            [
+                mode as u8,
+                cause,
+                matches!(k, 16 | 19 | 24) as u8,
+                remaining
+            ],
+            "fault schedule at {k}"
+        );
+    }
+    assert_eq!(recording::word(r.trace.row(5), 129), 2 * T);
+    assert_eq!(recording::word(r.trace.row(9), 129), 2 * T + 1);
+}
+fn same_motion(a: &Run, b: &Run) {
+    assert_eq!(a.truth.len(), b.truth.len());
+    for (x, y) in a.truth.iter().zip(&b.truth) {
+        assert_eq!(x.bits(), y.bits())
+    }
+    assert_eq!(format!("{:?}", a.summary), format!("{:?}", b.summary));
+}
+fn main() {
+    use std::io::Write;
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    if let [action, case] = args.as_slice() {
+        let bytes = match action.as_str() {
+            "--project" if RECORDED.contains(&case.as_str()) => projected(case),
+            "--emit" if SIMULATED.contains(&case.as_str()) => run(case, false).unwrap().emit(),
+            "--emit-recorded" if RECORDED[..6].contains(&case.as_str()) => {
+                run(case, true).unwrap().emit()
+            }
+            _ => panic!("unsupported case"),
+        };
+        std::io::stdout().write_all(&bytes).unwrap();
+        return;
+    }
+    assert!(args.is_empty());
+    println!("Expected OBS v4 fixtures:\n{}", include_str!("SHA256SUMS"));
+    for case in RECORDED {
+        let bytes = projected(case);
+        assert_eq!(
+            bytes.len(),
+            if matches!(case, "before" | "overflow") {
+                5
+            } else {
+                371 * 137 + 7 * 284 + 2 * 419
+            }
+        );
+    }
+    for case in ["future", "arrival", "swapped", "off-grid"] {
+        assert_eq!(projected(case), b"ERR\x04\x03");
+    }
+    let s = run("sim", false).unwrap();
+    let r = Recording::read();
+    assert_eq!(s.packets[0].bits(), r.packets[0].bits());
+    s.trace.compare("sim", true);
+    s.score("sim");
+    for case in &SIMULATED[1..] {
+        let variant = run(case, false).unwrap();
+        variant.score(case);
+        match *case {
+            "faults" => check_faults(&variant),
+            "stale" => assert_eq!(variant.trace.row(360)[0], 2),
+            "exact" | "lapse" | "expired" => same_motion(&s, &variant),
+            "outage" => assert_eq!(variant.trace.row(360), s.trace.row(360)),
+            _ => (),
+        }
+    }
+    same_motion(&s, &run("off", false).unwrap());
+    let other = simulate(&r, "hidden", Some(&s.packets), 370 * T).unwrap();
+    for (a, b) in s.packets.iter().zip(&other.packets) {
+        assert_eq!(a.bits(), b.bits());
+    }
+    assert_eq!(s.trace.bytes, other.trace.bytes);
+    assert_ne!(s.truth.last(), other.truth.last());
+    println!(
+        "Hidden-state isolation only. Final angles {} and {} rad.",
+        s.truth.last().unwrap().angle,
+        other.truth.last().unwrap().angle
+    );
+}
