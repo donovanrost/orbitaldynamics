@@ -423,6 +423,9 @@ integrated result can claim only the components actually exercised. Compare each
 shared algorithm locally, on distributed BEAM workers and on a standalone target
 using the same scientific inputs and declared budgets.
 
+The [single-slot replay](../../packages/orbital_resources/docs/shadow_continuity.md)
+checks simulated restart using caller-attested storage and time. It cannot
+authorize a command or update actual resources.
 Keep shadow recommendations free of operational effects. Review conditional
 execution in simulation, selection among authorized alternatives, resource-aware
 repair and bounded scheduling separately before each increase in autonomy.

@@ -76,6 +76,8 @@ Only execute proposes consumption and a generation increment. A serial host
 must verify continuity, commit and verify before exposing that recommendation.
 Ambiguity quarantines the slot. Read status and delivery integrity are attested
 inputs. This model establishes neither authentication nor atomic persistence.
+The [single-slot protocol](shadow_continuity.md) checks caller-supplied
+continuity, simulated commit and readback separately from the evaluator.
 
 ## Criteria fixed before measurement
 

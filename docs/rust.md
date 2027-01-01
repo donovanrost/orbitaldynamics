@@ -581,6 +581,9 @@ The [Dynamics witness](../packages/orbital_dynamics/test/navigation_replay_test.
 checks the public ground filter with matched minute equations, then replays
 whole arcs on two loopback workers with an explicit retry.
 Shadow tests include the resources replay under `test/fixtures/shadow_observation`.
+The [standalone continuity example](../examples/shadow_continuity_consumer/README.md)
+uses those same records and hand histories to check simulated commit, restart
+and reconnection without a bench or BEAM. Its TestPlan owners are Cargo and Resources.
 Register each external fixture and its readers in TestPlan. The target's build
 and runtime edges already cover its control sources.
 

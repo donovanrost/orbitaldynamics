@@ -245,6 +245,9 @@ permission. Score the original recommendation through 370 s even after
 interruption. Require zero permissive differences. Recommendations
 have no effects. Retain [independent safeguards](../../packages/orbital_resources/docs/shadow_observation.md#independent-safeguards)
 and separate approval for any increase in authority.
+Use the [single-grant restart checks](../../packages/orbital_resources/docs/shadow_continuity.md)
+for simulated continuity. Keep independent high water and clock evidence
+across resets and score the original assessment even when release is lost.
 
 ## Combined replay
 

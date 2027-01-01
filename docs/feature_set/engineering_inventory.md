@@ -78,6 +78,10 @@ calls the public ground filter with matched equations. OTP retains placement,
 ordered evidence and whole-arc retry. This adds acceptance evidence only.
 The [observation replay](../../packages/orbital_bench/dev/observation.md)
 separately exercises navigation and shadow decisions. Neither grants operational authority.
+Resources also owns [single-slot continuity](../../packages/orbital_resources/docs/shadow_continuity.md).
+The [external consumer](../../examples/shadow_continuity_consumer/README.md)
+supplies simulated storage and attested time and generation evidence. This
+extracts a Rust test protocol. Ground evaluation and OTP retry remain independent.
 
 ## How to move a calculation
 
