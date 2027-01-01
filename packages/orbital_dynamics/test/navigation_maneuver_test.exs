@@ -54,58 +54,81 @@ defmodule NavigationManeuverTest do
 
     assert Enum.map(Enum.chunk_by(trace, &hd/1), &hd(hd(&1))) == Enum.map(jobs, & &1.name)
 
-    for {job, result} <- Enum.zip(jobs, results) do
-      assert job.system.digest == system
-      assert result.input == Replay.digest(job)
-      assert result.digest == Replay.digest(Map.delete(result, :digest))
-      name = job.name
-      assert result.name == name
+    errors =
+      for {job, result} <- Enum.zip(jobs, results) do
+        assert job.system.digest == system
+        assert result.input == Replay.digest(job)
+        assert result.digest == Replay.digest(Map.delete(result, :digest))
+        name = job.name
+        assert result.name == name
 
-      [[^name, "gate", count, sample, expiry, now, gate] | rows] =
-        Enum.filter(trace, &(hd(&1) == name))
+        [[^name, "gate", count, sample, expiry, now, gate] | rows] =
+          Enum.filter(trace, &(hd(&1) == name))
 
-      assert length(result.rows) == length(job.events) and
-               length(result.rows) == String.to_integer(count)
+        assert length(result.rows) == length(job.events) and
+                 length(result.rows) == String.to_integer(count)
 
-      assert job.now == String.to_integer(now) and result.gate == gate
-      e = result.estimate
+        assert job.now == String.to_integer(now) and result.gate == gate
+        e = result.estimate
 
-      if e do
-        assert e.source == :recorded_estimate
-        assert e.t == String.to_integer(sample) and e.expiry == String.to_integer(expiry)
-        assert Map.drop(e, [:source, :expiry]) == List.last(result.rows).estimate
+        navigation =
+          if e do
+            assert e.source == :recorded_estimate
+            assert e.t == String.to_integer(sample) and e.expiry == String.to_integer(expiry)
+            assert Map.drop(e, [:source, :expiry]) == List.last(result.rows).estimate
 
-        expected =
-          File.stream!(Path.join(@root, "../../navigation_replay_consumer/src/expected.txt"))
-          |> Enum.find(&String.starts_with?(&1, "expiry #{length(result.rows) - 1} "))
-          |> String.split()
+            expected =
+              File.stream!(Path.join(@root, "../../navigation_replay_consumer/src/expected.txt"))
+              |> Enum.find(&String.starts_with?(&1, "expiry #{length(result.rows) - 1} "))
+              |> String.split()
 
-        [last, a, r, m | values] = Enum.drop(expected, 13)
+            [last, a, r, m | values] = Enum.drop(expected, 13)
 
-        assert [e.last, e.accepted, e.rejected, e.missing] ==
-                 Enum.map([last, a, r, m], &String.to_integer/1)
+            assert [e.last, e.accepted, e.rejected, e.missing] ==
+                     Enum.map([last, a, r, m], &String.to_integer/1)
 
-        assert [to_string(e.valid), e.outcome] == Enum.slice(expected, 9, 2)
-        {x, l} = Enum.split(Enum.map(values, &number/1), 6)
+            assert [to_string(e.valid), e.outcome] == Enum.slice(expected, 9, 2)
+            {x, l} = Enum.split(Enum.map(values, &number/1), 6)
 
-        for {row, i} <- Enum.with_index(e.l) do
-          ref = Enum.slice(l, div(i * (i + 1), 2), i + 1)
-          sigma = :math.sqrt(Enum.sum_by(ref, &(&1 * &1)))
-          assert_in_delta Enum.at(e.x, i), Enum.at(x, i), sigma * 1.0e-6
-          for {v, w} <- Enum.zip(row, ref), do: assert_in_delta(v, w, sigma * 1.0e-6)
-        end
-      else
-        assert {sample, expiry, gate} == {"0", "0", "missing"}
+            for {row, i} <- Enum.with_index(e.l) do
+              ref = Enum.slice(l, div(i * (i + 1), 2), i + 1)
+              sigma = :math.sqrt(Enum.sum_by(ref, &(&1 * &1)))
+              assert_in_delta Enum.at(e.x, i), Enum.at(x, i), sigma * 1.0e-6
+
+              factor =
+                for {v, w} <- Enum.zip(row, ref) do
+                  assert_in_delta v, w, sigma * 1.0e-6
+                  abs(v - w) / sigma
+                end
+
+              [
+                state_sigma: abs(Enum.at(e.x, i) - Enum.at(x, i)) / sigma,
+                factor_sigma: Enum.max(factor)
+              ]
+            end
+          else
+            assert {sample, expiry, gate} == {"0", "0", "missing"}
+            []
+          end
+
+        maneuver =
+          if gate == "valid" do
+            assert e.valid and e.t == job.now and job.now <= e.expiry
+            time = Map.fetch!(epochs, e.t)
+            verify_solve(job, result, rows, time)
+          else
+            assert {rows, result.attempts, result.plan, result.report} == {[], [], nil, nil}
+            []
+          end
+
+        [navigation, maneuver]
       end
 
-      if gate == "valid" do
-        assert e.valid and e.t == job.now and job.now <= e.expiry
-        time = Map.fetch!(epochs, e.t)
-        verify_solve(job, result, rows, time)
-      else
-        assert {rows, result.attempts, result.plan, result.report} == {[], [], nil, nil}
-      end
-    end
+    errors
+    |> List.flatten()
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Map.new(fn {field, values} -> {field, Enum.max(values)} end)
+    |> IO.inspect(label: "Maximum absolute differences from Rust replay")
   end
 
   defp number(s) do
@@ -120,18 +143,25 @@ defmodule NavigationManeuverTest do
 
     assert length(trials) == length(result.history)
 
-    for {h, trial} <- Enum.zip(result.history, trials) do
-      [_, "trial", u, residual, slope] = trial
-      assert h.active_bounds == []
-      assert_in_delta hd(h.controls), number(u), 2.0e-5 / abs(number(slope))
-      assert_in_delta hd(h.residuals), number(residual), 2.0e-5
-    end
+    errors =
+      for {h, trial} <- Enum.zip(result.history, trials) do
+        [_, "trial", u, residual, slope] = trial
+        assert h.active_bounds == []
+        assert_in_delta hd(h.controls), number(u), 2.0e-5 / abs(number(slope))
+        assert_in_delta hd(h.residuals), number(residual), 2.0e-5
+
+        [
+          residual_km: abs(hd(h.residuals) - number(residual)),
+          control_tolerances: abs((hd(h.controls) - number(u)) * number(slope)) / 1.0e-5
+        ]
+      end
 
     case status do
       "bound_stall" ->
         assert result.status == {:bound_stall, [["raise", :dv_2]]}
         assert List.last(result.history).controls == [0.1]
         assert {budget, result.plan, result.report} == {[], nil, nil}
+        errors
 
       "converged" ->
         assert result.status == :converged and result.evaluations == length(trials)
@@ -157,7 +187,7 @@ defmodule NavigationManeuverTest do
         assert b["mass_before_kg"] == 100 and b["frame"] == "rtn"
         assert b["delta_v_km_s"] == [0.0, hd(List.last(result.history).controls), 0.0]
         [row] = budget
-        verify_budget(job, result, row, b)
+        [errors, verify_budget(job, result, row, b)]
     end
   end
 
@@ -218,5 +248,20 @@ defmodule NavigationManeuverTest do
                }
       end
     end
+
+    failure = List.first(b["failures"], %{})
+
+    mass_errors = [
+      row["required_propellant_kg"] - required,
+      row["propellant_used_kg"] - charged,
+      b["usable_remaining_kg"] - usable,
+      b["propellant_used_kg"] - (job.prior + charged),
+      Map.get(failure, "shortfall_kg", 0.0) - shortfall
+    ]
+
+    [
+      mass_kg: Enum.max(Enum.map(mass_errors, &abs/1)),
+      shortfall_m_s: abs(Map.get(failure, "shortfall_m_s", 0.0) - speed)
+    ]
   end
 end
