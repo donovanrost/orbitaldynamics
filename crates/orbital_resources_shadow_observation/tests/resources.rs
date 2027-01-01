@@ -1,4 +1,6 @@
 mod common;
+#[path = "common/cost.rs"]
+mod cost;
 use common::*;
 use orbital_resources_shadow_observation::*;
 use std::{
@@ -68,6 +70,10 @@ fn main() {
         black_box(decide(&prepare(black_box(f))));
     }
     assert_eq!(ALLOCS.load(Ordering::Relaxed), before);
+    cost::check(
+        &mixed,
+        std::env::var_os("SHADOW_TIMING").is_some() && !cfg!(debug_assertions),
+    );
     if std::env::var_os("SHADOW_TIMING").is_none() {
         return;
     }

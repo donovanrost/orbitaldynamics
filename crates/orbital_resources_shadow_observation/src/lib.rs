@@ -4,6 +4,7 @@
 #![deny(clippy::float_arithmetic)]
 
 mod admission;
+pub mod continuity;
 pub mod layout;
 pub use admission::prepare;
 use layout::*;
