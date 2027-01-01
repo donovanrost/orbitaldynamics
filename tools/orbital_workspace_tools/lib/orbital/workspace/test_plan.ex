@@ -137,7 +137,7 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_contacts/native/contention", @contention, nil},
     {"packages/orbital_optimization/native/ranking", @ranking, nil},
     {"packages/orbital_optimization/native/search", @search, nil},
-    {"packages/orbital_resources/native/energy", @energy, nil},
+    {"packages/orbital_resources/native/resources", @energy, nil},
     {"packages/orbital_contacts/native/capacity", @capacity, nil},
     {"packages/orbital_propulsion/native/propulsion", @propulsion, nil},
     {@propulsion, @rotation, nil},

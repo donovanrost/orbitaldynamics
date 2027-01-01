@@ -11,7 +11,7 @@ Planning-grade spacecraft resources: summaries, projections over selected activi
 
 ## Activity energy
 
-Mix builds the mandatory [energy adapter](native/energy/src/lib.rs) with
+Mix builds the mandatory [resources adapter](native/resources/src/lib.rs) with
 Rust 1.91 or later and a host linker. ResourceStateTrace applies ordered
 generation minus consumption in Wh after status checks. It reports both
 unbounded residuals and the clamped charge state. Ignored activities apply

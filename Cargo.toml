@@ -101,7 +101,7 @@ exclude = [
     "packages/orbital_optimization/native/search",
     "packages/orbital_radiation/native/radiation",
     "packages/orbital_reflector/native/illumination",
-    "packages/orbital_resources/native/energy",
+    "packages/orbital_resources/native/resources",
     "packages/orbital_sgp4/native/sgp4",
 ]
 

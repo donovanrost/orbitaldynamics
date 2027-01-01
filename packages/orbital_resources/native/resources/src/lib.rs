@@ -63,4 +63,4 @@ fn apply<'a>(
     }
     Ok(Binary::from_owned(output, env))
 }
-rustler::init!("Elixir.Orbital.Resources.ResourceStateTrace.Energy.Native");
+rustler::init!("Elixir.Orbital.Resources.Native");

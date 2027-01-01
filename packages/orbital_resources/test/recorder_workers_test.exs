@@ -62,7 +62,7 @@ defmodule Orbital.Resources.RecorderWorkersTest do
   end
 
   @tag :tmp_dir
-  test "a worker without the energy library cannot return a trace", %{tmp_dir: tmp} do
+  test "a worker without the resources library cannot return a trace", %{tmp_dir: tmp} do
     peer = worker()
 
     try do
@@ -74,7 +74,7 @@ defmodule Orbital.Resources.RecorderWorkersTest do
         :peer.call(peer, :code, :replace_path, [:orbital_resources, String.to_charlist(ebin)])
 
       assert {:error, :on_load_failure} =
-               :peer.call(peer, :code, :ensure_loaded, [ResourceStateTrace.Energy.Native])
+               :peer.call(peer, :code, :ensure_loaded, [Orbital.Resources.Native])
 
       [rows, initial, _] =
         :json.decode(File.read!("test/fixtures/recorder_traces.json")) |> Enum.at(1)

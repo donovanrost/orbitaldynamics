@@ -7,6 +7,7 @@
   {:ops_planning,
    [
      paths: [
+       "orbital/resources/native",
        "orbital/resources/resource_filter",
        "orbital/resources/resource_projection",
        "orbital/resources/resource_state_trace",

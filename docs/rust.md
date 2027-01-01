@@ -491,7 +491,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | contacts | network | Mix | 1.91 | default | contacts_network |
 | coverage | coverage | Optional | 1.91 | default | astro/trajectory |
 | propulsion | propulsion | Mix | 1.91 | thin | propulsion_system |
-| resources | energy | Mix | 1.91 | thin | resources_energy |
+| resources | resources | Mix | 1.91 | thin | resources_energy |
 | data_storage | recorder | Mix | 1.91 | thin | data_storage_recorder, data_storage_ledger |
 | events | access | Mix | 1.91 | default | events/access, astro/orientation_wire |
 | events | crosslink | Mix | 1.91 | default | — |
@@ -706,7 +706,7 @@ on a third-party crate needs separate approval for workspace admission.
 | conjunction / pc3d | Risk evaluator sharing probability integration | Defer pending review of nalgebra and libm and independent tail cases. |
 | maneuver_design / maneuver_design | Host correction for propagated goals and ordered budget replay | Keep request encoding, dense identity mapping and resource lifetime at the boundary. |
 | contacts / network | Terminal assignment and directed service | Keep resolver callbacks in Elixir and column packing and resource lifetimes in the adapter. |
-| resources / energy | Lumped activity changes | Keep packing and scheduling local. |
+| resources / resources | Lumped activity changes | Keep packing and scheduling local. |
 | data_storage / recorder | Ordered resource histories | Keep packing and scheduler selection local. The portable library owns flow calculations and the host library owns FIFO attribution. |
 | events / crosslink | Pair search reusing sign changes | Retain until a caller verifies boundary attribution and event counts. |
 | coverage / coverage | Survey planner reusing dense access scans | Retain until a second caller validates gap statistics and memory costs. |
@@ -2598,7 +2598,7 @@ and its registrations.
 
 ### Lumped battery energy
 
-The [energy adapter](../packages/orbital_resources/native/energy/src/lib.rs)
+The [resources adapter](../packages/orbital_resources/native/resources/src/lib.rs)
 takes one binary64 Wh delta per admitted activity, including zero for ignored
 rows. It returns unconstrained energy, depletion, overflow, bounded energy
 and charge fraction (40 bytes per row). The normal entry rejects more than
