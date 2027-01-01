@@ -1,0 +1,69 @@
+defmodule FixedObservationTest do
+  use ExUnit.Case, async: false
+  alias Orbital.Bench.ObservationPlan
+  alias Orbital.Resources.{ShadowFrame, ShadowStudy}
+  @root Path.expand("../../..", __DIR__)
+  @example Path.join(@root, "examples/fixed_observation_consumer")
+  @fixtures Path.join(@root, "packages/orbital_bench/native/observation/fixtures")
+
+  @tag :integration
+  @tag :tmp_dir
+  @tag timeout: 180_000
+  test "independent continuous scoring survives reversed placement and explicit retry", %{
+    tmp_dir: dir
+  } do
+    File.cp_r!(Path.join(@example, "src"), Path.join(dir, "src"))
+
+    files =
+      for line <- File.stream!(Path.join(dir, "src/SHA256SUMS")) do
+        [digest, name] = String.split(line)
+        file = Path.join(dir, name)
+        File.cp!(Path.join(@fixtures, name), file)
+        assert FixedObservation.hash(file) == digest
+        {file, digest}
+      end
+
+    manifest = File.read!(Path.join(@example, "Cargo.toml.in"))
+
+    deps =
+      for name <-
+            ~w(attitude_control attitude_simulation foundation_rotation foundation_estimate_tag estimation_navigation resources_shadow_observation) do
+        package = "orbital_" <> name
+        path = Path.join([@root, "crates", package])
+        "#{package} = { path = #{inspect(path)} }\n"
+      end
+
+    File.write!(Path.join(dir, "Cargo.toml"), [manifest, deps])
+    {_, 0} = System.cmd("cargo", ~w(build --release --offline --target-dir target), cd: dir)
+    binary = Path.join(dir, "target/release/fixed_observation_consumer")
+    identity = [{binary, FixedObservation.hash(binary)} | files]
+    # Only the coordinator reads the bench plan generator. Bind the resulting
+    # ground inputs to every job before distribution.
+    Code.require_file(Path.join(@root, "packages/orbital_bench/dev/support/observation_plan.ex"))
+    plan = Map.new([300, 360], fn k -> {k, apply(ObservationPlan, :row, [k])} end)
+    tape = File.read!(Path.join(dir, "input.bin"))
+
+    assert binary_part(tape, 593, 2064) ==
+             ShadowFrame.encode(plan[300]) <> ShadowFrame.encode(plan[360])
+
+    cases =
+      for {kind, names} <- [
+            {"--emit", ~w(sim outage exact lapse expired stale faults partial)},
+            {"--emit-recorded", ~w(nominal exact lapse expired stale fix)}
+          ],
+          name <- names do
+        %{name: {kind, name}, binary: binary, identity: identity, plan: plan}
+      end
+
+    results =
+      OrbitalDynamics.ReplayWorkers.check(
+        FixedObservation,
+        cases,
+        [:orbital_resources, :orbital_activity],
+        [ShadowFrame, ShadowStudy]
+      )
+
+    assert length(results) == length(cases)
+    IO.inspect(Enum.map(results, &{&1.name, &1.scores, &1.gaps}), limit: :infinity)
+  end
+end
