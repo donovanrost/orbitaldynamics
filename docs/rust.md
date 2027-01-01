@@ -2617,6 +2617,10 @@ accepts at most 256 rows. Longer histories use dirty CPU. Empty histories,
 stored reports, validation, sorting, policy, summary fallbacks, approval
 and evidence stay in OTP. There is no scalar retry on binding or arithmetic
 failure. An overflowing floating-point operation raises `ArithmeticError`.
+On failure after a completed prefix, the binding returns that prefix and
+the failed index internally. OTP checks earlier evidence before raising.
+A malformed nested capacity model can still raise `FunctionClauseError`
+even on an observation. No partial report is published.
 
 A bounded recorder starts each activity at the lesser of fill and capacity
 and round-trips through bits. Initial excess counts once in cumulative loss.
@@ -2653,23 +2657,35 @@ The comparison includes preparing effects once and reusing evidence in OTP.
 
 | Call | Summaries × activities each | Median µs before / after | Ratio p10 / median / p90 |
 | --- | --- | --- | --- |
-| report | 1 × 1 | 50.8 / 44.7 | 0.870 / 0.879 / 0.943 |
-| report | 1 × 128 | 4,129 / 3,316 | 0.796 / 0.808 / 0.822 |
-| report | 1 × 1,024 | 32,794 / 26,273 | 0.794 / 0.799 / 0.807 |
-| flow_report | 1 × 1,024 | 45,084 / 38,578 | 0.848 / 0.851 / 0.862 |
-| roll_forward | 1 × 1,024 | 45,306 / 38,777 | 0.842 / 0.859 / 0.867 |
-| report without storage capacity | 1 × 1,024 | 32,166 / 25,786 | 0.790 / 0.801 / 0.809 |
-| report | 8 × 128 | 33,933 / 27,237 | 0.799 / 0.801 / 0.809 |
-| report | 64 × 1 | 3,511 / 3,142 | 0.879 / 0.898 / 0.905 |
+| report | 1 × 1 | 51.3 / 46.2 | 0.880 / 0.918 / 0.948 |
+| report | 1 × 128 | 4,099 / 3,452 | 0.837 / 0.842 / 0.863 |
+| report | 1 × 1,024 | 32,907 / 27,242 | 0.826 / 0.832 / 0.836 |
+| flow_report | 1 × 1,024 | 45,199 / 39,431 | 0.864 / 0.870 / 0.882 |
+| roll_forward | 1 × 1,024 | 45,046 / 39,574 | 0.871 / 0.880 / 0.885 |
+| report without storage capacity | 1 × 1,024 | 32,225 / 26,935 | 0.826 / 0.835 / 0.839 |
+| report | 8 × 128 | 34,077 / 28,473 | 0.822 / 0.836 / 0.844 |
+| report | 64 × 1 | 3,587 / 3,271 | 0.892 / 0.909 / 0.937 |
+
+Most of the gain comes from reusing prepared effects and evidence in OTP.
+Against the intermediate scalar refactor, median report ratios were 1.036,
+1.023 and 1.026 for one activity, 1,024 activities and 64 single-activity
+histories. That version skipped some evidence checks. Restoring them and
+switching arithmetic increased one-row flow_report time by 5.8% against
+that intermediate version. With identical final OTP checks and only the
+arithmetic changed, the corresponding report ratios were 1.023, 0.992
+and 1.008. The native batch alone cost about 1 µs more for a single row
+and had little effect on total time at scale. The matched one-row
+flow_report ratio was 0.963.
 
 For one history of 1,024 activities, median sampled process peaks changed
-from 3.15 to 3.52 MB for report, 5.09 to 4.20 MB for flow_report and
-5.09 to 5.09 MB for roll_forward. Sampling every millisecond can miss
+from 3.15 to 3.15 MB for report, 5.09 to 4.20 MB for flow_report and
+5.09 to 5.09 MB for roll_forward. With eight histories of 128 rows, the
+report peak rose from 3.15 to 5.09 MB. Sampling every millisecond can miss
 allocations and excludes native and off-heap buffers. Input and output
 binaries together cost 128 bytes per row. At 256 rows median packing,
-native and unpacking times were 9.46, 5.09 and 46.65 µs. The normal call
-stayed below 6 µs at p90. At 257 rows the dirty call took 8.04 µs median.
-The release kernel alone measured 19.2 ns per change.
+native and unpacking times were 9.61, 5.41 and 47.09 µs. The normal call
+stayed below 6 µs at p90. At 257 rows the dirty call took 9.67 µs median.
+The release kernel alone measured 19.4 ns per change.
 
 ### Lumped battery energy
 
