@@ -58,6 +58,7 @@ defmodule Orbital.Workspace.TestPlan do
   @simulation "crates/orbital_attitude_simulation"
   @vehicle "crates/orbital_attitude_vehicle"
   @control "crates/orbital_attitude_control"
+  @measurement "crates/orbital_estimation_measurement"
   @filter "crates/orbital_estimation_filter"
   @navigation "crates/orbital_estimation_navigation"
   @balance "crates/orbital_mission_analysis_power_balance"
@@ -110,6 +111,7 @@ defmodule Orbital.Workspace.TestPlan do
   @cargo_members Map.new(@inventory, fn {dir, member} -> {dir, member.owner} end)
   # The third field is the dependency kind reported by Cargo (nil means normal).
   @cargo_edges [
+    {@measurement, @orientation, nil},
     {"packages/orbital_estimation/native/estimation", @filter, nil},
     {@repair, @strategy, nil},
     {@platform, @resource_hold, nil},
@@ -261,10 +263,11 @@ defmodule Orbital.Workspace.TestPlan do
                        not is_map_key(@cargo_members, to),
                        uniq: true,
                        do: to
-  @entry_points [@plant, @observation, @control, @navigation, @shadow]
+  @entry_points [@measurement, @plant, @observation, @control, @navigation, @shadow]
   @gravity_truth "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_gravity_field"
   @navigation_source "packages/orbital_estimation/test/fixtures/full_force_pv.csv"
   @cargo_inputs %{
+    "packages/orbital_estimation/test/fixtures/measurement_arc.txt" => [@measurement],
     "packages/orbital_mission_analysis/test/fixtures/thermal_network.txt" => [@thermal],
     "packages/orbital_resources/test/fixtures/energy.txt" => [@energy],
     "packages/orbital_contacts/test/fixtures/network.txt" => [@network],
@@ -459,6 +462,7 @@ defmodule Orbital.Workspace.TestPlan do
         matches.("examples/candidate_ranking_consumer") or
         matches.("examples/search_generation_consumer") or
         matches.("examples/shared_demand_consumer") or
+        matches.("examples/estimation_measurement_consumer") or
         matches.("examples/estimation_filter_consumer") or
         matches.("examples/contact_capacity_consumer") or
         matches.("examples/attitude_slew_consumer") or

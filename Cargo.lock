@@ -158,6 +158,13 @@ name = "orbital_estimation_filter"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_estimation_measurement"
+version = "0.1.0"
+dependencies = [
+ "orbital_orientation",
+]
+
+[[package]]
 name = "orbital_estimation_navigation"
 version = "0.1.0"
 dependencies = [

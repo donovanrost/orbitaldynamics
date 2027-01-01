@@ -1,0 +1,9 @@
+[package]
+name = "orbital_estimation_measurement"
+version = "0.1.0"
+rust-version = "1.91"
+edition = "2021"
+publish = false
+
+[dependencies]
+orbital_orientation = { path = "../orbital_orientation" }
