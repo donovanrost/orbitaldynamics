@@ -1,0 +1,7 @@
+# prior service, planned MB, projected fill MB, total overflow MB, used Wh
+# Initially 95/100 MB and 9/10 Wh. A prior contact costs 2 Wh. Observe 10 MB for 3 Wh.
+none 0 100 5 12
+allocated 30 75 0 14
+unspecified 30 75 0 14
+tentative 30 100 5 12
+missing_volume 0 100 5 14
