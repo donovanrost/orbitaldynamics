@@ -954,11 +954,10 @@ defmodule Orbital.Resources.ResourceProjection do
     resource_effect_context = resource_effect_context(summary)
     spacecraft_available = resource_effect_context["spacecraft_available"]
 
-    effective_activities =
-      Enum.filter(matched_activities, &project_resource_effect?(&1, resource_effect_context))
-
-    observations = Enum.filter(effective_activities, &(&1["type"] == "observe"))
-    downlinks = Enum.filter(effective_activities, &downlink_activity?/1)
+    prepared = Enum.map(matched_activities, &prepare_activity(&1, resource_effect_context))
+    effective_activities = Enum.filter(prepared, &(&1.status == "projected"))
+    observations = Enum.filter(effective_activities, &(&1.activity["type"] == "observe"))
+    downlinks = Enum.filter(effective_activities, & &1.downlink?)
 
     storage_capacity_mb = Map.get(summary, "storage_capacity_mb")
     downlink_capacity_mb = Map.get(summary, "downlink_capacity_mb")
@@ -966,26 +965,17 @@ defmodule Orbital.Resources.ResourceProjection do
     battery_capacity_wh = Map.get(summary, "battery_capacity_wh")
     starting_battery_energy_used_wh = starting_battery_energy_used_wh(summary)
 
+    initial =
+      {starting_storage_used_mb, storage_capacity_mb, downlink_capacity_mb,
+       starting_battery_energy_used_wh, battery_capacity_wh}
+
+    {results, projected_storage_overflow_mb} = project(initial, prepared)
+
     activity_resource_flow =
-      activity_resource_flow(
-        matched_activities,
-        starting_storage_used_mb,
-        storage_capacity_mb,
-        downlink_capacity_mb,
-        starting_battery_energy_used_wh,
-        battery_capacity_wh,
-        resource_effect_context
-      )
+      Enum.zip_with(prepared, results, &render_activity(&1, &2, resource_effect_context))
 
-    storage_produced_mb =
-      observations
-      |> Enum.map(&estimated_storage_mb/1)
-      |> Enum.sum()
-
-    downlinked_mb =
-      downlinks
-      |> Enum.map(&resource_projection_downlink_mb/1)
-      |> Enum.sum()
+    storage_produced_mb = observations |> Enum.map(& &1.produced) |> Enum.sum()
+    downlinked_mb = downlinks |> Enum.map(& &1.offered) |> Enum.sum()
 
     storage_limited_downlinked_mb =
       activity_resource_flow
@@ -1006,15 +996,6 @@ defmodule Orbital.Resources.ResourceProjection do
     projected_storage_margin =
       projected_storage_margin(storage_capacity_mb, projected_storage_used_mb, summary)
 
-    projected_storage_overflow_mb =
-      if is_number(storage_capacity_mb) and is_number(starting_storage_used_mb) do
-        Enum.reduce(
-          activity_resource_flow,
-          max(0.0, starting_storage_used_mb - storage_capacity_mb),
-          &(&1["storage_overflow_mb"] + &2)
-        )
-      end
-
     projected_downlink_margin =
       projected_downlink_margin(downlink_capacity_mb, downlinked_mb, summary)
 
@@ -1024,13 +1005,7 @@ defmodule Orbital.Resources.ResourceProjection do
     projected_battery_energy_used_wh =
       activity_resource_flow
       |> List.last(%{})
-      |> Map.get(
-        "battery_energy_used_after_wh",
-        projected_battery_energy_used_wh(
-          starting_battery_energy_used_wh,
-          activity_resource_flow
-        )
-      )
+      |> Map.get("battery_energy_used_after_wh", starting_battery_energy_used_wh)
 
     projected_battery_state_of_charge =
       projected_battery_state_of_charge(battery_capacity_wh, projected_battery_energy_used_wh)
@@ -1211,18 +1186,18 @@ defmodule Orbital.Resources.ResourceProjection do
     }
   end
 
-  defp estimated_storage_mb(activity) do
+  defp estimated_storage_mb(activity, planned) do
     Encoding.first_number([
       get_in(activity, ["metadata", "estimated_storage_mb"]),
       Map.get(activity, "estimated_storage_mb"),
-      planned_data_volume_mb(activity)
+      planned
     ]) || 0.0
   end
 
-  defp resource_projection_downlink_mb(activity) do
-    case ContactCapacity.supported_volume_mb(activity) do
+  defp resource_projection_downlink_mb(activity, capacity, fraction) do
+    case ContactCapacity.volume_mb(capacity) do
       supported_volume_mb when is_number(supported_volume_mb) ->
-        supported_volume_mb * StationCapacityEvidence.capacity_fraction(activity)
+        supported_volume_mb * fraction
 
       _value ->
         Encoding.first_number([
@@ -1230,185 +1205,158 @@ defmodule Orbital.Resources.ResourceProjection do
           get_in(activity, ["throughput_model", "capacity_adjusted_throughput_mb"])
         ]) ||
           estimated_downlink_throughput_mb(activity) *
-            StationCapacityEvidence.capacity_fraction(activity)
+            fraction
     end
   end
 
-  defp activity_resource_flow(
-         activities,
-         starting_storage_used_mb,
-         storage_capacity_mb,
-         downlink_capacity_mb,
-         starting_battery_energy_used_wh,
-         battery_capacity_wh,
-         resource_effect_context
-       ) do
-    {rows, _acc} =
-      Enum.map_reduce(
-        activities,
-        %{
-          "storage_used_mb" => starting_storage_used_mb,
-          "downlink_used_mb" => 0.0,
-          "battery_energy_used_wh" => starting_battery_energy_used_wh
-        },
-        fn activity, acc ->
-          capacity = ContactCapacity.evidence(activity)
+  defp prepare_activity(activity, context) do
+    {status, reason} = activity_resource_effect(activity, context)
+    projected? = status == "projected"
+    downlink? = downlink_activity?(activity)
+    capacity = ContactCapacity.evidence(activity)
+    fraction = if downlink?, do: StationCapacityEvidence.capacity_fraction(activity)
+    planned = planned_data_volume_mb(activity)
+    consumed = if projected?, do: activity_battery_energy_consumed_wh(activity), else: 0.0
+    generated = if projected?, do: activity_battery_energy_generated_wh(activity), else: 0.0
 
-          pass =
-            if capacity && capacity["schema_contract"] == "downlink_pass_capacity.v1",
-              do: capacity
-
-          downlink_link_budget = if is_nil(pass), do: capacity
-          storage_before = acc["storage_used_mb"]
-          downlink_before = acc["downlink_used_mb"]
-          battery_before = acc["battery_energy_used_wh"]
-
-          {resource_effect_status, resource_effect_reason} =
-            activity_resource_effect(activity, resource_effect_context)
-
-          storage_produced_mb =
-            if resource_effect_status == "projected",
-              do: activity_storage_produced_mb(activity),
-              else: 0.0
-
-          planned_downlink_mb =
-            if resource_effect_status == "projected",
-              do: activity_downlinked_mb(activity),
-              else: 0.0
-
-          battery_energy_consumed_wh =
-            if resource_effect_status == "projected",
-              do: activity_battery_energy_consumed_wh(activity),
-              else: 0.0
-
-          battery_energy_generated_wh =
-            if resource_effect_status == "projected",
-              do: activity_battery_energy_generated_wh(activity),
-              else: 0.0
-
-          battery_delta_wh = battery_energy_consumed_wh - battery_energy_generated_wh
-          battery_after = roll_forward_battery_energy(battery_before, battery_delta_wh)
-
-          {storage_after, downlinked_mb, overflow_mb, unused_downlink_capacity_mb} =
-            recorder_step(
-              storage_before,
-              storage_capacity_mb,
-              storage_produced_mb,
-              planned_downlink_mb
-            )
-
-          storage_delta_mb = storage_produced_mb - downlinked_mb - (overflow_mb || 0.0)
-          downlink_after = downlink_before + planned_downlink_mb
-          downlink_row? = downlink_activity?(activity)
-          capacity_fraction = StationCapacityEvidence.capacity_fraction(activity)
-
-          row =
-            %{
-              "activity_id" => activity["id"],
-              "activity_type" => activity["type"],
-              "activity_status" => activity_status(activity),
-              "approval_status" => activity_approval_status(activity),
-              "planned_data_volume_mb" => planned_data_volume_mb(activity),
-              "actual_data_volume_mb" => actual_data_volume_mb(activity),
-              "data_volume_delta_mb" => data_volume_delta_mb(activity),
-              "data_volume_completion_fraction" => data_volume_completion_fraction(activity),
-              "resource_effect_status" => resource_effect_status,
-              "resource_effect_reason" => resource_effect_reason,
-              "scenario_id" =>
-                Encoding.stable_id_or_nil(activity["scenario_id"]) ||
-                  Encoding.stable_id_or_nil(activity["spacecraft_id"]),
-              "starts_at_s" => activity["starts_at_s"],
-              "ends_at_s" => activity["ends_at_s"],
-              "source_window_id" => Encoding.stable_id_or_nil(activity["source_window_id"]),
-              "source_window_revision" =>
-                capacity &&
-                  get_in(capacity, ["contact_binding", "source_window_revision"]),
-              "source_window_type" => activity["source_window_type"],
-              "source_window" => activity["source_window"],
-              "downlink_pass_capacity" => pass,
-              "downlink_link_budget" => downlink_link_budget,
-              "downlink_link_budget_id" => downlink_link_budget && downlink_link_budget["id"],
-              "ground_station_id" => Encoding.stable_id_or_nil(activity["ground_station_id"]),
-              "target_id" => Encoding.stable_id_or_nil(activity["target_id"]),
-              "direction" => activity["direction"],
-              "contact_mode" =>
-                capacity &&
-                  get_in(capacity, ["contact_binding", "mode"]),
-              "mode" => resource_effect_context["mode"],
-              "allocation_status" => contact_allocation_status(activity, "allocation_status"),
-              "effective_allocation_status" =>
-                contact_allocation_status(activity, "effective_allocation_status"),
-              "allocation_reason" => contact_allocation_status(activity, "allocation_reason"),
-              "capacity_pack_status" =>
-                contact_allocation_status(activity, "capacity_pack_status"),
-              "incompatible_activity_types" =>
-                resource_effect_context["incompatible_activity_types"],
-              "suppressed_activity_types" => resource_effect_context["suppressed_activity_types"],
-              "station_calendar_entry_id" =>
-                StationCapacityEvidence.station_calendar_entry_id(activity),
-              "station_calendar_provider_id" =>
-                StationCapacityEvidence.station_calendar_provider_id(activity),
-              "station_calendar_provider_entry_id" =>
-                StationCapacityEvidence.station_calendar_provider_entry_id(activity),
-              "station_calendar_directions" => activity["station_calendar_directions"],
-              "capacity_fraction" => downlink_value(downlink_row?, capacity_fraction),
-              "storage_used_before_mb" => storage_before,
-              "storage_produced_mb" => storage_produced_mb,
-              "storage_available_before_downlink_mb" =>
-                downlink_value(
-                  downlink_row?,
-                  storage_available_before_downlink_mb(
-                    storage_before,
-                    storage_produced_mb - (overflow_mb || 0.0)
-                  )
-                ),
-              "planned_downlink_mb" => downlink_value(downlink_row?, planned_downlink_mb),
-              "downlinked_mb" => downlinked_mb,
-              "unused_downlink_capacity_mb" =>
-                downlink_value(downlink_row?, unused_downlink_capacity_mb),
-              "storage_delta_mb" => storage_delta_mb,
-              "storage_used_after_mb" => storage_after,
-              "storage_margin_after" =>
-                projected_storage_margin(storage_capacity_mb, storage_after, %{}),
-              "storage_overflow_mb" => overflow_mb,
-              "downlink_used_before_mb" => downlink_before,
-              "downlink_used_after_mb" => downlink_after,
-              "downlink_margin_after" =>
-                projected_downlink_margin(downlink_capacity_mb, downlink_after, %{}),
-              "downlink_shortfall_mb" =>
-                projected_downlink_shortfall_mb(downlink_capacity_mb, downlink_after),
-              "battery_energy_used_before_wh" => battery_before,
-              "battery_energy_consumed_wh" => battery_energy_consumed_wh,
-              "battery_energy_generated_wh" => battery_energy_generated_wh,
-              "battery_energy_delta_wh" => battery_delta_wh,
-              "battery_energy_used_after_wh" => battery_after,
-              "battery_state_of_charge_after" =>
-                projected_battery_state_of_charge(battery_capacity_wh, battery_after),
-              "battery_overuse_wh" =>
-                projected_battery_overuse_wh(battery_capacity_wh, battery_after)
-            }
-            |> Map.merge(ActivityDeliveryEvidence.context(activity))
-            |> Encoding.compact_map()
-
-          {row,
-           %{
-             "storage_used_mb" => storage_after,
-             "downlink_used_mb" => downlink_after,
-             "battery_energy_used_wh" => battery_after
-           }}
-        end
-      )
-
-    rows
+    %{
+      activity: activity,
+      status: status,
+      reason: reason,
+      downlink?: downlink?,
+      capacity: capacity,
+      fraction: fraction,
+      planned: planned,
+      produced:
+        if(projected? and activity["type"] == "observe",
+          do: estimated_storage_mb(activity, planned),
+          else: 0.0
+        ),
+      offered:
+        if(projected? and downlink?,
+          do: resource_projection_downlink_mb(activity, capacity, fraction),
+          else: 0.0
+        ),
+      consumed: consumed,
+      generated: generated,
+      delta: consumed - generated
+    }
   end
 
-  defp activity_storage_produced_mb(%{"type" => "observe"} = activity),
-    do: estimated_storage_mb(activity)
+  defp project({storage, cap, link, battery, wh}, prepared) do
+    loss = if is_number(storage) and is_number(cap), do: max(0.0, storage - cap)
 
-  defp activity_storage_produced_mb(_activity), do: 0.0
+    {rows, {_, _, _, total}} =
+      Enum.map_reduce(prepared, {storage, 0.0, battery, loss}, fn step, {s, d, b, total} ->
+        energy = roll_forward_battery_energy(b, step.delta)
+        {fill, delivered, overflow, unused} = recorder_step(s, cap, step.produced, step.offered)
+        demand = d + step.offered
 
-  defp activity_downlinked_mb(activity) do
-    if downlink_activity?(activity), do: resource_projection_downlink_mb(activity), else: 0.0
+        row =
+          {s, fill, storage_available_before_downlink_mb(s, step.produced - (overflow || 0.0)),
+           delivered, overflow, unused, step.produced - delivered - (overflow || 0.0),
+           projected_storage_margin(cap, fill, %{}), d, demand,
+           projected_downlink_margin(link, demand, %{}),
+           projected_downlink_shortfall_mb(link, demand), b, energy,
+           projected_battery_state_of_charge(wh, energy),
+           projected_battery_overuse_wh(wh, energy)}
+
+        {row, {fill, demand, energy, if(total, do: overflow + total)}}
+      end)
+
+    {rows, total}
+  end
+
+  defp render_activity(
+         step,
+         {storage_before, storage_after, available, downlinked_mb, overflow_mb,
+          unused_downlink_capacity_mb, storage_delta_mb, storage_margin, downlink_before,
+          downlink_after, downlink_margin, shortfall, battery_before, battery_after, charge,
+          overuse},
+         resource_effect_context
+       ) do
+    activity = step.activity
+    capacity = step.capacity
+    pass = if capacity && capacity["schema_contract"] == "downlink_pass_capacity.v1", do: capacity
+    downlink_link_budget = if is_nil(pass), do: capacity
+    downlink_row? = step.downlink?
+    planned = step.planned
+    actual = actual_data_volume_mb(activity)
+
+    %{
+      "activity_id" => activity["id"],
+      "activity_type" => activity["type"],
+      "activity_status" => activity_status(activity),
+      "approval_status" => activity_approval_status(activity),
+      "planned_data_volume_mb" => planned,
+      "actual_data_volume_mb" => actual,
+      "data_volume_delta_mb" => data_volume_delta_mb(planned, actual),
+      "data_volume_completion_fraction" => data_volume_completion_fraction(planned, actual),
+      "resource_effect_status" => step.status,
+      "resource_effect_reason" => step.reason,
+      "scenario_id" =>
+        Encoding.stable_id_or_nil(activity["scenario_id"]) ||
+          Encoding.stable_id_or_nil(activity["spacecraft_id"]),
+      "starts_at_s" => activity["starts_at_s"],
+      "ends_at_s" => activity["ends_at_s"],
+      "source_window_id" => Encoding.stable_id_or_nil(activity["source_window_id"]),
+      "source_window_revision" =>
+        capacity &&
+          get_in(capacity, ["contact_binding", "source_window_revision"]),
+      "source_window_type" => activity["source_window_type"],
+      "source_window" => activity["source_window"],
+      "downlink_pass_capacity" => pass,
+      "downlink_link_budget" => downlink_link_budget,
+      "downlink_link_budget_id" => downlink_link_budget && downlink_link_budget["id"],
+      "ground_station_id" => Encoding.stable_id_or_nil(activity["ground_station_id"]),
+      "target_id" => Encoding.stable_id_or_nil(activity["target_id"]),
+      "direction" => activity["direction"],
+      "contact_mode" =>
+        capacity &&
+          get_in(capacity, ["contact_binding", "mode"]),
+      "mode" => resource_effect_context["mode"],
+      "allocation_status" => contact_allocation_status(activity, "allocation_status"),
+      "effective_allocation_status" =>
+        contact_allocation_status(activity, "effective_allocation_status"),
+      "allocation_reason" => contact_allocation_status(activity, "allocation_reason"),
+      "capacity_pack_status" => contact_allocation_status(activity, "capacity_pack_status"),
+      "incompatible_activity_types" => resource_effect_context["incompatible_activity_types"],
+      "suppressed_activity_types" => resource_effect_context["suppressed_activity_types"],
+      "station_calendar_entry_id" => StationCapacityEvidence.station_calendar_entry_id(activity),
+      "station_calendar_provider_id" =>
+        StationCapacityEvidence.station_calendar_provider_id(activity),
+      "station_calendar_provider_entry_id" =>
+        StationCapacityEvidence.station_calendar_provider_entry_id(activity),
+      "station_calendar_directions" => activity["station_calendar_directions"],
+      "capacity_fraction" => step.fraction,
+      "storage_used_before_mb" => storage_before,
+      "storage_produced_mb" => step.produced,
+      "storage_available_before_downlink_mb" =>
+        downlink_value(
+          downlink_row?,
+          available
+        ),
+      "planned_downlink_mb" => downlink_value(downlink_row?, step.offered),
+      "downlinked_mb" => downlinked_mb,
+      "unused_downlink_capacity_mb" => downlink_value(downlink_row?, unused_downlink_capacity_mb),
+      "storage_delta_mb" => storage_delta_mb,
+      "storage_used_after_mb" => storage_after,
+      "storage_margin_after" => storage_margin,
+      "storage_overflow_mb" => overflow_mb,
+      "downlink_used_before_mb" => downlink_before,
+      "downlink_used_after_mb" => downlink_after,
+      "downlink_margin_after" => downlink_margin,
+      "downlink_shortfall_mb" => shortfall,
+      "battery_energy_used_before_wh" => battery_before,
+      "battery_energy_consumed_wh" => step.consumed,
+      "battery_energy_generated_wh" => step.generated,
+      "battery_energy_delta_wh" => step.delta,
+      "battery_energy_used_after_wh" => battery_after,
+      "battery_state_of_charge_after" => charge,
+      "battery_overuse_wh" => overuse
+    }
+    |> Map.merge(ActivityDeliveryEvidence.context(activity))
+    |> Encoding.compact_map()
   end
 
   defp activity_battery_energy_consumed_wh(activity) do
@@ -1453,25 +1401,12 @@ defmodule Orbital.Resources.ResourceProjection do
     |> Encoding.first_number()
   end
 
-  defp data_volume_delta_mb(activity) do
-    planned = planned_data_volume_mb(activity)
-    actual = actual_data_volume_mb(activity)
-
+  defp data_volume_delta_mb(planned, actual) do
     if is_number(planned) and is_number(actual), do: actual - planned
   end
 
-  defp data_volume_completion_fraction(activity) do
-    planned = planned_data_volume_mb(activity)
-    actual = actual_data_volume_mb(activity)
-
+  defp data_volume_completion_fraction(planned, actual) do
     if is_number(planned) and planned > 0.0 and is_number(actual), do: actual / planned
-  end
-
-  defp project_resource_effect?(activity, resource_effect_context) do
-    activity
-    |> activity_resource_effect(resource_effect_context)
-    |> elem(0)
-    |> Kernel.==("projected")
   end
 
   defp activity_resource_effect(activity, resource_effect_context) do
@@ -1575,16 +1510,6 @@ defmodule Orbital.Resources.ResourceProjection do
 
   defp projected_downlink_shortfall_mb(capacity, downlinked_mb),
     do: MarginProjection.projected_downlink_shortfall_mb(capacity, downlinked_mb)
-
-  defp projected_battery_energy_used_wh(
-         starting_battery_energy_used_wh,
-         activity_resource_flow
-       ),
-       do:
-         MarginProjection.projected_battery_energy_used_wh(
-           starting_battery_energy_used_wh,
-           activity_resource_flow
-         )
 
   defp projected_battery_state_of_charge(capacity, battery_energy_used_wh),
     do: MarginProjection.projected_battery_state_of_charge(capacity, battery_energy_used_wh)
