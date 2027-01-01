@@ -1,5 +1,6 @@
 use orbital_resources_energy::{Battery, Error as EnergyError};
 use rustler::{Binary, Env, Error, NifResult, OwnedBinary};
+mod projection;
 
 fn translate(error: EnergyError) -> Error {
     match error {

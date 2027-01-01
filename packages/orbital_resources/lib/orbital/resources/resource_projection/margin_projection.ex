@@ -37,13 +37,6 @@ defmodule Orbital.Resources.ResourceProjection.MarginProjection do
   def projected_storage_margin(_capacity, _projected_storage_used_mb, summary),
     do: Map.get(summary, "storage_margin")
 
-  def projected_storage_overflow_mb(capacity, projected_storage_used_mb)
-      when is_number(capacity) and is_number(projected_storage_used_mb) do
-    max(projected_storage_used_mb - capacity, 0.0)
-  end
-
-  def projected_storage_overflow_mb(_capacity, _projected_storage_used_mb), do: nil
-
   def projected_downlink_margin(capacity, downlinked_mb, _summary)
       when is_number(capacity) and capacity > 0 do
     max((capacity - downlinked_mb) / capacity, 0.0)
@@ -58,18 +51,6 @@ defmodule Orbital.Resources.ResourceProjection.MarginProjection do
   end
 
   def projected_downlink_shortfall_mb(_capacity, _downlinked_mb), do: nil
-
-  def projected_battery_energy_used_wh(nil, _activity_resource_flow), do: nil
-
-  def projected_battery_energy_used_wh(
-        starting_battery_energy_used_wh,
-        activity_resource_flow
-      )
-      when is_number(starting_battery_energy_used_wh) and is_list(activity_resource_flow) do
-    Enum.reduce(activity_resource_flow, starting_battery_energy_used_wh, fn row, acc ->
-      roll_forward_battery_energy(acc, Map.get(row, "battery_energy_delta_wh", 0.0))
-    end)
-  end
 
   def projected_battery_state_of_charge(capacity, battery_energy_used_wh)
       when is_number(capacity) and capacity > 0 and is_number(battery_energy_used_wh) do
@@ -86,13 +67,6 @@ defmodule Orbital.Resources.ResourceProjection.MarginProjection do
   end
 
   def projected_battery_overuse_wh(_capacity, _battery_energy_used_wh), do: nil
-
-  def roll_forward_battery_energy(nil, _battery_delta_wh), do: nil
-
-  def roll_forward_battery_energy(battery_energy_used_wh, battery_delta_wh)
-      when is_number(battery_energy_used_wh) and is_number(battery_delta_wh) do
-    max(battery_energy_used_wh + battery_delta_wh, 0.0)
-  end
 
   def warnings(
         summary,

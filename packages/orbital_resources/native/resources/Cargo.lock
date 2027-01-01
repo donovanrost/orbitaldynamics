@@ -34,16 +34,28 @@ dependencies = [
 ]
 
 [[package]]
-name = "orbital_resources_native"
+name = "orbital_data_storage_recorder"
 version = "0.1.0"
-dependencies = [
- "orbital_resources_energy",
- "rustler",
-]
 
 [[package]]
 name = "orbital_resources_energy"
 version = "0.1.0"
+
+[[package]]
+name = "orbital_resources_native"
+version = "0.1.0"
+dependencies = [
+ "orbital_resources_energy",
+ "orbital_resources_projection",
+ "rustler",
+]
+
+[[package]]
+name = "orbital_resources_projection"
+version = "0.1.0"
+dependencies = [
+ "orbital_data_storage_recorder",
+]
 
 [[package]]
 name = "proc-macro2"

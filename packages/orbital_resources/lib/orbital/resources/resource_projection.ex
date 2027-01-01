@@ -101,7 +101,7 @@ defmodule Orbital.Resources.ResourceProjection do
   alias Orbital.Resources.ResourceProjection.PressureClassification
   alias Orbital.Resources.ResourceProjection.StationCapacityEvidence
   alias Orbital.Link.ContactCapacity
-  alias Orbital.DataStorage.Recorder
+  alias Orbital.Resources.ResourceProjection.Ordered
 
   @doc """
   Declares the resource projection model and known limits.
@@ -969,7 +969,7 @@ defmodule Orbital.Resources.ResourceProjection do
       {starting_storage_used_mb, storage_capacity_mb, downlink_capacity_mb,
        starting_battery_energy_used_wh, battery_capacity_wh}
 
-    {results, projected_storage_overflow_mb} = project(initial, prepared)
+    {results, projected_storage_overflow_mb} = Ordered.project(initial, prepared)
 
     activity_resource_flow =
       Enum.zip_with(prepared, results, &render_activity(&1, &2, resource_effect_context))
@@ -1243,30 +1243,6 @@ defmodule Orbital.Resources.ResourceProjection do
     }
   end
 
-  defp project({storage, cap, link, battery, wh}, prepared) do
-    loss = if is_number(storage) and is_number(cap), do: max(0.0, storage - cap)
-
-    {rows, {_, _, _, total}} =
-      Enum.map_reduce(prepared, {storage, 0.0, battery, loss}, fn step, {s, d, b, total} ->
-        energy = roll_forward_battery_energy(b, step.delta)
-        {fill, delivered, overflow, unused} = recorder_step(s, cap, step.produced, step.offered)
-        demand = d + step.offered
-
-        row =
-          {s, fill, storage_available_before_downlink_mb(s, step.produced - (overflow || 0.0)),
-           delivered, overflow, unused, step.produced - delivered - (overflow || 0.0),
-           projected_storage_margin(cap, fill, %{}), d, demand,
-           projected_downlink_margin(link, demand, %{}),
-           projected_downlink_shortfall_mb(link, demand), b, energy,
-           projected_battery_state_of_charge(wh, energy),
-           projected_battery_overuse_wh(wh, energy)}
-
-        {row, {fill, demand, energy, if(total, do: overflow + total)}}
-      end)
-
-    {rows, total}
-  end
-
   defp render_activity(
          step,
          {storage_before, storage_after, available, downlinked_mb, overflow_mb,
@@ -1430,47 +1406,12 @@ defmodule Orbital.Resources.ResourceProjection do
 
   defp downlink_activity?(activity), do: ActivityEffectPolicy.downlink_activity?(activity)
 
-  defp recorder_step(before, capacity, generated, offered)
-       when is_number(before) and is_number(capacity) do
-    Recorder.instant_mb(min(before, capacity), capacity, generated, offered)
-  end
-
-  defp recorder_step(before, _, generated, offered) do
-    delivered =
-      effective_downlinked_mb(offered, storage_available_before_downlink_mb(before, generated))
-
-    {roll_forward_storage(before, generated - delivered), delivered, nil,
-     unused_downlink_capacity_mb(offered, delivered)}
-  end
-
-  defp storage_available_before_downlink_mb(nil, _storage_produced_mb), do: nil
-
-  defp storage_available_before_downlink_mb(storage_before, storage_produced_mb)
-       when is_number(storage_before) and is_number(storage_produced_mb),
-       do: max(storage_before + storage_produced_mb, 0.0)
-
-  defp effective_downlinked_mb(planned_downlink_mb, nil), do: planned_downlink_mb
-
-  defp effective_downlinked_mb(planned_downlink_mb, storage_available_before_downlink_mb)
-       when is_number(planned_downlink_mb) and is_number(storage_available_before_downlink_mb),
-       do: min(planned_downlink_mb, storage_available_before_downlink_mb)
-
   defp unused_downlink_capacity_mb(planned_downlink_mb, effective_downlinked_mb)
        when is_number(planned_downlink_mb) and is_number(effective_downlinked_mb),
        do: max(planned_downlink_mb - effective_downlinked_mb, 0.0)
 
   defp downlink_value(true, value), do: value
   defp downlink_value(false, _value), do: nil
-
-  defp roll_forward_storage(nil, _storage_delta_mb), do: nil
-
-  defp roll_forward_storage(storage_used_mb, storage_delta_mb)
-       when is_number(storage_used_mb) and is_number(storage_delta_mb) do
-    max(storage_used_mb + storage_delta_mb, 0.0)
-  end
-
-  defp roll_forward_battery_energy(battery_energy_used_wh, battery_delta_wh),
-    do: MarginProjection.roll_forward_battery_energy(battery_energy_used_wh, battery_delta_wh)
 
   defp source_station_calendar_values(sources, fields) when is_list(sources),
     do: Enum.flat_map(sources, &source_station_calendar_values(&1, fields))

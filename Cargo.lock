@@ -340,6 +340,13 @@ name = "orbital_resources_energy"
 version = "0.1.0"
 
 [[package]]
+name = "orbital_resources_projection"
+version = "0.1.0"
+dependencies = [
+ "orbital_data_storage_recorder",
+]
+
+[[package]]
 name = "orbital_resources_shadow_observation"
 version = "0.1.0"
 dependencies = [

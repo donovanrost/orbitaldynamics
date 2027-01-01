@@ -9,6 +9,7 @@ portable orbital_foundation 1.91 crates/orbital_foundation_estimate_tag
 portable orbital_foundation 1.91 crates/orbital_foundation_rotation
 portable orbital_propulsion 1.91 crates/orbital_propulsion_system
 portable orbital_resources 1.91 crates/orbital_resources_energy
+portable orbital_resources 1.91 crates/orbital_resources_projection
 portable orbital_resources 1.91 crates/orbital_resources_shadow_observation
 harness orbital_bench 1.91 packages/orbital_bench/native/observation
 host orbital_astro 1.86 crates/orbital_orientation

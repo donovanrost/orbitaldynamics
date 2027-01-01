@@ -67,6 +67,7 @@ defmodule Orbital.Workspace.TestPlan do
   @circuit "crates/orbital_mission_analysis_battery_circuit"
   @propulsion "crates/orbital_propulsion_system"
   @energy "crates/orbital_resources_energy"
+  @projection "crates/orbital_resources_projection"
   @shadow "crates/orbital_resources_shadow_observation"
   @rotation "crates/orbital_foundation_rotation"
   @tag_crate "crates/orbital_foundation_estimate_tag"
@@ -138,6 +139,8 @@ defmodule Orbital.Workspace.TestPlan do
     {"packages/orbital_optimization/native/ranking", @ranking, nil},
     {"packages/orbital_optimization/native/search", @search, nil},
     {"packages/orbital_resources/native/resources", @energy, nil},
+    {"packages/orbital_resources/native/resources", @projection, nil},
+    {@projection, @recorder, nil},
     {"packages/orbital_contacts/native/capacity", @capacity, nil},
     {"packages/orbital_propulsion/native/propulsion", @propulsion, nil},
     {@propulsion, @rotation, nil},
@@ -279,6 +282,7 @@ defmodule Orbital.Workspace.TestPlan do
     "packages/orbital_estimation/test/fixtures/fit_arc.txt" => [@fit],
     "packages/orbital_mission_analysis/test/fixtures/thermal_network.txt" => [@thermal],
     "packages/orbital_resources/test/fixtures/energy.txt" => [@energy],
+    "packages/orbital_resources/test/fixtures/projection.txt" => [@projection],
     "packages/orbital_contacts/test/fixtures/network.txt" => [@network],
     "packages/orbital_estimation/test/fixtures/filter_update.txt" => [@filter],
     "packages/orbital_contacts/test/fixtures/capacity.txt" => [@capacity],

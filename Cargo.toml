@@ -56,6 +56,7 @@ members = [
     "crates/orbital_estimation_navigation",
     "crates/orbital_propulsion_system",
     "crates/orbital_resources_energy",
+    "crates/orbital_resources_projection",
     "crates/orbital_resources_shadow_observation",
 ]
 

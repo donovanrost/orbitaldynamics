@@ -975,6 +975,8 @@ defmodule Orbital.Workspace.CargoTest do
 
     for file <- [
           "crates/orbital_resources_energy/src/lib.rs",
+          "crates/orbital_resources_projection/src/lib.rs",
+          "packages/orbital_resources/test/fixtures/projection.txt",
           "packages/orbital_resources/test/fixtures/energy.txt"
         ] do
       selected = select.({:files, [file]})

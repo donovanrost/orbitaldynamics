@@ -9,6 +9,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
+orbital_resources_projection = { path = "../../../../crates/orbital_resources_projection" }
 orbital_resources_energy = { path = "../../../../crates/orbital_resources_energy" }
 rustler = { version = "=0.37.0", features = ["nif_version_2_17"] }
 
