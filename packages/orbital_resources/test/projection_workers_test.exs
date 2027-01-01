@@ -49,7 +49,10 @@ defmodule Orbital.Resources.ProjectionWorkersTest do
           |> Task.async_stream(
             fn {args, i} ->
               {i, bytes(run(Enum.at(workers, rem(i, 2)), args))}
-            end, ordered: false, max_concurrency: 2)
+            end,
+            ordered: false,
+            max_concurrency: 2
+          )
           |> Map.new(fn {:ok, result} -> result end)
 
         assert actual == expected

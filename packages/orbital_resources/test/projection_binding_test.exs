@@ -11,7 +11,7 @@ defmodule Orbital.Resources.ProjectionBindingTest do
     assert_raise ArgumentError, fn -> Native.project_dirty(initial, <<0>>) end
     assert_raise ArgumentError, fn -> Native.project(initial, <<-1.0::float-native, 0::128>>) end
 
-    {prefix, 0.0, nil} = Native.project(initial, step)
+    {prefix, +0.0, nil} = Native.project(initial, step)
     assert {^prefix, nil, 1} = Native.project(initial, step <> <<1.0e302::float-native, 0::128>>)
 
     assert_raise ArithmeticError, fn ->
