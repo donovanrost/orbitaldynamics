@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains twelve portable libraries, forty host libraries and a bench
+contains twelve portable libraries, forty-one host libraries and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -271,6 +271,31 @@ resolves only the gravity library. The simulation example resolves the simulator
 controller, vehicle, wheel plant, rotation, trajectory, orientation and J2. None needs Mix,
 Erlang, Rustler, a registry cache or a remote push.
 
+## Prepared estimation measurements
+
+The [host library](../crates/orbital_estimation_measurement/src/lib.rs) takes
+prepared observations and Cartesian states. Its only dependency is the
+Astro kinematic transform. The [external caller](../examples/estimation_measurement_consumer/README.md)
+replays an ordered fit arc from [recorded inputs](../packages/orbital_estimation/test/fixtures/measurement_arc.md).
+A disabled or dynamically invalid row leaves later rows eligible. The first
+structural or arithmetic failure returns its zero-based input index.
+The application supplies observations, biases, periods and the state table.
+It can pass both endpoint blocks on to a fit without reinterpreting epochs.
+
+[GNSS](../packages/orbital_estimation/lib/orbital/estimation/gnss.ex) batches
+frame changes through the [Estimation binding](../packages/orbital_estimation/native/estimation/src/measurement.rs).
+[Station](../packages/orbital_estimation/lib/orbital/estimation/station.ex)
+sends one whole observation, including both endpoints of an integrated
+rate. A fixed-point solve has ten iterations per leg. Each converged event
+contributes its implicit time derivative. Station access searches use
+instantaneous geometry and cannot supply those derivatives.
+
+See [ground coverage](../packages/orbital_estimation/README.md#prepared-measurements)
+for the retained models and frame correction. Keep the portable navigation
+witness separate. For rollback restore the two ground routes and shared
+binding together before removing the library, example and discovery entries.
+The independent frame-origin correction can remain in the ground code.
+
 ## Ground filter updates
 
 [Filter.run](../packages/orbital_estimation/lib/orbital/estimation/filter.ex)
@@ -333,6 +358,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | data_storage | [orbital_data_storage_recorder](../crates/orbital_data_storage_recorder/src/lib.rs) | Portable | 1.91 | default | — |
 | mission_analysis | [orbital_mission_analysis_scheduling](../crates/orbital_mission_analysis_scheduling/src/lib.rs) | Host | 1.91 | default | — |
 | mission_analysis | [orbital_mission_analysis_timeline](../crates/orbital_mission_analysis_timeline/src/lib.rs) | Host | 1.91 | default | data_storage_recorder |
+| estimation | [orbital_estimation_measurement](../crates/orbital_estimation_measurement/src/lib.rs) | Host | 1.91 | default | orientation |
 | estimation | [orbital_estimation_filter](../crates/orbital_estimation_filter/src/lib.rs) | Host | 1.91 | default | — |
 | estimation | [orbital_estimation_navigation](../crates/orbital_estimation_navigation/src/lib.rs) | Portable | 1.91 | default | foundation/estimate_tag |
 | attitude | [orbital_attitude_vehicle](../crates/orbital_attitude_vehicle/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
@@ -397,7 +423,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | campaign | feasibility | Mix | 1.91 | default | campaign_feasibility |
 | optimization | ranking | Mix | 1.91 | default | optimization_ranking |
 | optimization | search | Mix | 1.91 | default | optimization_search |
-| estimation | estimation | Mix | 1.91 | default | estimation_filter |
+| estimation | estimation | Mix | 1.91 | default | estimation_filter, estimation_measurement |
 | contacts | capacity | Mix | 1.91 | default | contacts_capacity |
 | contacts | network | Mix | 1.91 | default | contacts_network |
 | coverage | coverage | Optional | 1.91 | default | astro/trajectory |

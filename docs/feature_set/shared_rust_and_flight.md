@@ -67,6 +67,11 @@ or change to the supported planner entry points follows from this decision.
 
 ## Current implementation
 
+[Prepared measurements](../rust.md#prepared-estimation-measurements) use host
+Rust for GNSS frame transforms and complete non-carrier station observations.
+OTP owns epoch and frame policy, station preparation, arbitrary callbacks,
+carrier and ionosphere models, ordered execution and report identity.
+
 The [ground filter update](../rust.md#ground-filter-updates) uses variable
 dimensions and host storage. One observation per call preserves callback
 order and independent replay of recorded inputs. It leaves the portable

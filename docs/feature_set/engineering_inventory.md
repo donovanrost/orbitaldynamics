@@ -220,14 +220,13 @@ variational dispatch and independent scalar checks.
 ### Estimation, maneuvers and conjunctions
 
 The [host update](../rust.md#ground-filter-updates) serves extended and
-unscented observations through one Estimation binding. Reuse the binding
-for measurement and fit ports. Keep the blocked fit QR and the portable
+unscented observations through one Estimation binding. Prepared measurements use the same binding. Reuse it for fitting. Keep the blocked fit QR and the portable
 minute navigator separate from the general ground update.
 
 | Current component | Rust destination | Elixir/OTP and checks to retain |
 | --- | --- | --- |
 | [Estimation filters](../../packages/orbital_estimation/lib/orbital/estimation/filter/) | Host Rust computes design projection, joint factor, innovation, gate, posterior and raw diagnostics. Portable navigation stays bounded. | Keep callbacks, ordering and history. Prediction, process noise, sigma generation and smoothing remain in Elixir. Check the frozen algebra, independent Orekit arcs and worker artifacts. |
-| [Station measurements](../../packages/orbital_estimation/lib/orbital/estimation/station/) and [GNSS](../../packages/orbital_estimation/lib/orbital/estimation/gnss.ex) | Host light-time solves, media corrections, observation derivatives and state/covariance frame transforms. | Keep TDM decoding and station configuration. Check receive versus transmit epochs and rotated velocity. |
+| [Station measurements](../../packages/orbital_estimation/lib/orbital/estimation/station/) and [GNSS](../../packages/orbital_estimation/lib/orbital/estimation/gnss.ex) | [Host measurements](../rust.md#prepared-estimation-measurements) compute GNSS frame and covariance transforms, light times, ranges, rates, angles, Niell delay and Cartesian partials. | Keep frame and time policy, TDM decoding, site preparation and callbacks. Estimation retains carrier and ionosphere models and integer station states. Check both tags, rotated velocity, Orekit references and worker replay. |
 | [Batch fit](../../packages/orbital_estimation/lib/orbital/estimation/linearization.ex) and [study](../../packages/orbital_estimation_study/lib/orbital/estimation_study.ex) | Host Gauss–Newton iteration, residual whitening, QR accumulation and covariance recovery. | Keep study manifests, pinned measurement loading, scheduling and evidence. Compare rank deficiency and convergence status. |
 | [Propulsion](../../packages/orbital_propulsion/lib/orbital/propulsion.ex) and [Budget.evaluate](../../packages/orbital_maneuver_design/lib/orbital/maneuver_design/budget.ex) | [Portable operating points and tank loading](../rust.md#fixed-propulsion) now serve compilation and instantiation. [Host replay](../rust.md#maneuver-budget-replay) sizes and charges ordered burns, checks unit limits and stops at exhaustion. | Bind components, policy and plan identity. Retain independent record and report checks. Verify the [catalog transfer and refusal](../../examples/maneuver_budget_consumer/README.md). |
 | [Maneuver design](../../packages/orbital_maneuver_design/lib/orbital/maneuver_design.ex) | [Host targeting](../rust.md#maneuver-targeting) now computes corrections, active bounds and trial selection for solve/2. | Elixir retains transfer seeds, propagated goal callbacks, validation, plan serialization and burn replay. Verify the [transfer and refusals](../../examples/maneuver_targeting_consumer/README.md). |
@@ -312,7 +311,7 @@ queries SGP4 directly. Production dispatch still uses sampled ground batches.
 
 
 The [workspace](../../Cargo.toml) has twelve portable libraries,
-forty host libraries and one bench harness. Of the 41 package-local native
+forty-one host libraries and one bench harness. Of the 41 package-local native
 roots, 39 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.

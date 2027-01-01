@@ -26,6 +26,45 @@ The fix refers to the spacecraft centre of mass and has a corrected receiver clo
 
 Published LEO receiver performance spans metres to tens of metres in position. Velocity accuracy also varies by receiver and filtering. Explorer specifies under 0.1 m/s at one sigma in LEO. A product's 3-D RMS or horizontal CEP needs conversion before use as per-axis sigma. Supply covariance appropriate to the product. Temporal correlation in filtered fixes makes an independent-fix covariance optimistic. Decimate to the correlation timescale or inflate sigma using receiver-specific validation. [NASA small spacecraft GNC survey](https://www.nasa.gov/smallsat-institute/sst-soa/guidance-navigation-and-control/) · [Explorer specifications](https://gdmissionsystems.com/products/communications/spaceborne-communications/spaceborne-gps-receivers/explorer-gps-receiver)
 
+## Prepared measurements
+
+Mix builds the shared Estimation binding with Rust 1.91 or newer.
+[Host measurements](../../docs/rust.md#prepared-estimation-measurements)
+serve both `Estimation.estimate/4` and `Filter.run/4`. The ground prepares
+frame data and batches transformed fixes. A callback frame policy runs
+in observation order. Same-frame fixes preserve their original terms.
+Prediction in those axes copies the requested state components.
+
+When frames have different origins, apply the position and velocity
+offsets once to the fix. Only the linear Jacobian transforms covariance
+and residuals. Earlier code added the offset to every basis vector.
+For example, the [moving-origin control](test/measurement_test.exs)
+now gives [400001, 2, 3, 4, 6, 6] instead of [8400001, 2, 3, 4, 26, 6]
+and preserves identity covariance for a pure translation.
+
+The native station call covers range, instantaneous and integrated range
+rate, azimuth/elevation and right ascension/declination. It handles fixed
+and drifting sites, both supported time tags, one, two and three-way
+ranging, Niell delays and apparent elevation. Angle pairs always use the
+received downlink. The caller supplies interval seconds from split epochs.
+Elixir retains bias bindings, residual wrapping, editing policy and reports.
+Integer-valued state components use the ground path to preserve integer
+arithmetic. Observations with ionosphere, carrier inputs or frequency
+measurements stay entirely with the ground model for dispersive signs,
+ramp knots and split-time integration. No additional media or path model
+is inferred. The [standalone example](../../examples/estimation_measurement_consumer/README.md)
+uses trial estimates and prepared observations from a fit.
+
+In a local M1 Pro trial with one BEAM scheduler, five warm runs of a
+90-observation LEO arc gave median fit times of 9.29 ms before and 6.66 ms
+after the switch. The extended filter took 10.26 and 5.91 ms, the unscented
+filter 76.66 and 21.38 ms. One correlated terrestrial PV preparation fell
+from 63.4 to 36.2 µs. Full GNSS fit timings varied across runs. These are
+local measurements with the same trial inputs and byte-identical results.
+Up to 16 transformed fixes run on a normal scheduler. Larger groups use
+a dirty CPU scheduler. Prepared delay integers beyond the exact binary64
+range retain ground evaluation.
+
 ## Ground tracking
 
 ```elixir

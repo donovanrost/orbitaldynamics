@@ -44,8 +44,9 @@ existing native kernels and the parts that stay in Elixir.
    measurements separate. Carry the dated clock, explicit evidence
    binding and failed-input replay into estimation and maneuver checks.
    The [ground observation update](../rust.md#ground-filter-updates)
-   now supports both filter methods. Measurement prediction and batch
-   fitting remain separate Estimation ports.
+   now supports both filter methods. [Prepared GNSS and station measurements](../rust.md#prepared-estimation-measurements)
+   serve both filters and the batch estimator. Fit iteration, QR and
+   covariance recovery remain an Estimation port.
 
    The [propulsion application](../../examples/propulsion_consumer/src/main.rs)
    checks selected thrust, reserve allocation and refusal without debit.
