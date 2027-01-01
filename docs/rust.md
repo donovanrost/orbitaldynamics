@@ -3064,6 +3064,26 @@ dense diagnostics must leave the model unchanged. The total in body N m
 drives dynamics and inertial impulse. The optional channels are reserved
 for the four built-in components. Keep these plant inputs out of decisions.
 
+For a [measured run](../examples/attitude_simulation_consumer/src/measured.rs),
+select `Mode::Measured` and call `Plan::simulate_measured` with fresh sensors,
+estimator, controller and sink. Step and duration must round-trip through
+integer scenario nanoseconds up to 2⁵³−1. Step is a multiple of the tick
+period. Each hold needs a distinct interior midpoint, rounded down for odd
+nanoseconds. Sample the gyro there using accepted dense output. At each
+boundary advance physical wheel momenta, sample and deliver messages, update
+the estimate, then observe or issue the next request. The example uses
+whole seconds for the filter. The simulator also supports a short final
+hold with an estimator that accepts that cadence.
+
+The controller sees current estimate quality, dated wheel telemetry, timing
+and optional reference. Only fresh inputs permit an active request. A
+suppressed hold requires zeros. The terminal tick retains previous torques
+and clips. The plant applies its own limits using true momentum. Diagnostics
+and tracking statistics are evaluator truth. Keep component logs separate
+and discard all provisional writes if any stage fails. The sensor model is
+trusted to produce measurements. Sharing a hidden state handle with the
+controller would invalidate the experiment.
+
 The [adapter](../packages/orbital_attitude/native/dynamics/src/lib.rs) borrows
 the native-endian tapes and writes each node directly to two pre-sized BEAM
 binaries. There is no second history. Each profile row costs 64 bytes and each

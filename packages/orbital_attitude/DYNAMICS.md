@@ -122,6 +122,12 @@ and any sampled reference or orbit. Elixir continues to prepare these inputs
 from spatial rates, profile laws and providers. The adapter borrows the tapes
 and fills the profile and optional history binaries in one propagation call.
 
+The [standalone measured example](../../examples/attitude_simulation_consumer/src/measured.rs)
+binds simulated instruments, an attitude filter and a replaceable controller.
+Only the sensor model receives the physical state as input to this chain.
+The plant limits raw requests against physical momentum. Its diagnostics
+are evaluator truth. The ground interface retains the three built-in modes.
+
 ## Accuracy, limits and results
 
 The [Dormand–Prince 5(4) pair and Shampine quartic extension](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.RK45.html) use elapsed seconds. Error is the component RMS of embedded differences divided by absolute plus relative scale before quaternion projection. Rotations use unit quaternions. Accepted and interpolated quaternions are normalized. A rejected step consumes the attempt budget. Control boundaries restart integration.

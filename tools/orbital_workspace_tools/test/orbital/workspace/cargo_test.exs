@@ -742,6 +742,7 @@ defmodule Orbital.Workspace.CargoTest do
 
     for file <- [
           "examples/attitude_simulation_consumer/src/main.rs",
+          "examples/attitude_simulation_consumer/src/measured.rs",
           "examples/attitude_slew_consumer/src/main.rs",
           "examples/attitude_envelope_consumer/src/main.rs",
           "examples/attitude_agility_consumer/src/main.rs",

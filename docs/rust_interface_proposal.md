@@ -203,68 +203,17 @@ before log). Require coverage for enabled effects.
 
 ## One controller call per accepted tick
 
-**Today**
-Simulation's `control.rs` uses true wheel feedback and feeds predictions
-into dynamics. `simulation.rs` calls `ideal_knowledge` even for open-loop
-validation.
+**Implemented.** [Built-ins](../crates/orbital_attitude_simulation/src/simulation.rs)
+and the [measured driver](../crates/orbital_attitude_simulation/src/measured.rs)
+share one propagation loop. Only ideal tracking constructs exact attitude
+knowledge. Open loop checks plant motion between portable shape and demand
+validation. The [physical operation](../crates/orbital_attitude_control/src/evaluate.rs)
+stages requests and applies rating, curve and momentum limits once per hold.
 
-**Proposed**
-Keep passive, open loop and ideal built-ins on the existing
-`Plan::simulate` entry point with the previously bound torque model.
-The proposed `Plan::simulate_measured(&self, sensors: S, controller: C, sink)`
-reuses this binding. Only the measured path accepts a custom controller. Bind
-its sensor, estimator and policy afresh for each run.
-
-```rust
-trait Sensors {
-    fn sample(&mut self, at_ns: u64, truth: SensorSample<'_>) -> Result<Messages, Error>;
-}
-trait Controller {
-    fn tick(&mut self, input: Tick<'_>, request_nm: &mut [f64])
-        -> Result<Decision, Error>;
-}
-```
-
-Passive skips ticks. Tick contains time, elapsed and next hold seconds, optional
-typed reference, timestamped estimate and measured wheel feedback with quality and
-age. A simulator-owned sensor stage samples truth into dated gyro, camera and wheel
-messages. Only messages reach the measured driver’s estimator. Retain packets
-for replay. Keep elapsed and hold durations separate from sample timestamps.
-
-Only `IdealTracking` can call `ideal_knowledge` and supply exact wheel data. Use a
-private ideal driver outside the public Controller interface. No plant, run, applied
-history, forcing or diagnostic handle at initialization or in Tick. Caller-shared
-side channels defeat this isolation. Use static dispatch and preallocated scratch and check the entire
-request length and finiteness before publication.
-
-The caller stages provisional sink events and commits only on success. External effects cannot be undone. Suppress
-commands on invalid, stale or missing required measurements (explicit zero request
-and status). Resume only on fresh valid inputs and reacquired estimate. Preserve the
-last partial hold. Terminal zero hold observes only, retaining prior command and
-clips.
-
-For the measured example validate a whole-second grid. Drive
-`estimator::Filter::tick` by integer scenario ns at zero and each second, regardless
-of output stride or diagnostics. Supply endpoint gyro at zero, then midpoint and
-endpoint gyro, dated tracker and wheel messages. Sample each midpoint once via
-`Step::sample` in the accepted-step hook without splitting integration. Never draw
-on rejection. Check sample and arrival times, latency, duplicates, order and expiry.
-Keep existing grids for the built-ins.
-
-Advance and clamp true rotor momenta from previous applied torques. Compute true
-stored momentum in wheel order. Prediction uses telemetry only. The controller
-submits requested rotor torques. Before each positive measured hold the plant
-independently applies the existing rating, curve and momentum limits using true h
-and hold time. Only actual reaction (negative axis sum), actual stored momentum and
-applied torques drive dynamics, clipping statistics and conservation. Keep
-predictions separate. Reuse the ordered portable limiter without double limiting. Report achieved torques and plant clips separately.
-Ideal and open-loop use their original single limiting pass.
-
-Open loop reads the prescribed commands only. Split the portable preflight into
-common shape and interval checks, attitude and rate checks, then demand and feedback
-checks. Run the middle checks privately on the plant for open loop, including
-terminal, preserving first failure without supplying a truth estimate or a dummy
-value to a controller.
+The [example](../examples/attitude_simulation_consumer/src/measured.rs) binds
+sensors, a message-only estimator and controller separately. The controller
+receives dated estimates and wheel feedback. The evaluator sees truth and
+actual clips. See [timing and suppression](rust.md#host-attitude-simulation).
 
 ## One vehicle description, separate policies and state
 

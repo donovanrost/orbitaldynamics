@@ -39,6 +39,7 @@ also covers test harnesses, shared decoders and optional builds.
 
 | Component | Cargo library | Ground reuse | Remaining calculation or retained responsibility |
 | --- | --- | --- | --- |
+| [Attitude simulation](../../crates/orbital_attitude_simulation/src/measured.rs) | Host plant and replaceable measured controller | Ground keeps the three built-in modes | [Measured example](../../examples/attitude_simulation_consumer/src/measured.rs) runs offline only. OTP owns ground batches and recovery. |
 | [Motion](../../packages/orbital_attitude/lib/orbital/attitude/motion.ex) | [attitude_slew](../../crates/orbital_attitude_slew/src/lib.rs) | Fixed-axis phases and standalone array sizing with supplied rows | Elixir ground endpoint preparation, waits and saved motion |
 | [Wheel allocation and agility](../../packages/orbital_attitude/lib/orbital/attitude/motion) | [attitude_agility](../../crates/orbital_attitude_agility/src/lib.rs) | Prepared directional limits | Elixir array preparation and dependent phases |
 | [Stored momentum and disturbance](../../packages/orbital_attitude/lib/orbital/attitude/motion/envelope.ex) | [attitude_envelope](../../crates/orbital_attitude_envelope/src/lib.rs) | Fixed-axis feasibility | Elixir rotations, momentum updates and boundary checks |

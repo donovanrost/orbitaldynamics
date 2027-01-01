@@ -1,9 +1,11 @@
-//! Three arcs about principal axes. No ephemeris or sensor inputs are needed.
+//! Built-in modes, external magnetic torque and a measured tracking loop.
 mod magnetic;
+mod measured;
 use orbital_attitude_simulation::*;
 use orbital_foundation_rotation::{Quaternion, RadPerSec, RadPerSec2, Reference, Vector3};
 
 fn main() -> Result<(), Error> {
+    measured::run()?;
     let axes = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.], [0., 0., 1.]];
     // Two coaxial Z rotors split the axial command equally.
     let wheels = axes.map(Vector3).map(|axis| Wheel {

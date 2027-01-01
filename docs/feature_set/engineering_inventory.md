@@ -192,6 +192,20 @@ and path-dependent momentum.
 | [Articulation](../../packages/orbital_attitude/lib/orbital/attitude/articulation.ex) | [Host articulation](../../crates/orbital_attitude_articulation/src/lib.rs) extracts rate-limited motion, winding selection and enclosure from the optional binding. | Elixir keeps command preparation, scalar motion and idle alternatives. A portable advance still needs injected float math (sqrt, floor, ceil, round) and a portable caller. |
 | [Path](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/path) and [attitude evaluator](../../packages/orbital_mission_analysis/lib/orbital/mission_analysis/attitude/evaluator.ex) | [Host limb checks](../../crates/orbital_mission_analysis_hold/src/limb.rs) cover prescribed holds. Moving angular proofs and placement remain separate. | Keep custom checks, policy, caching and evidence. Compare [native holds](../../packages/orbital_mission_analysis/native/platform/src/hold.rs) separately from moving paths. |
 
+#### Attitude simulation and independent checks
+
+The [measured driver](../../crates/orbital_attitude_simulation/src/measured.rs)
+extends host Rust. The [downstream caller](../../examples/attitude_simulation_consumer/src/measured.rs)
+uses the portable attitude filter and tracking law. Ground continues to
+select passive, prescribed torque or ideal tracking in one batch.
+
+| Existing caller | Potential reuse | Independent role retained |
+| --- | --- | --- |
+| [Control test plant](../../crates/orbital_attitude_control/tests/closed_loop/sim/plant.rs) and [sensor delivery](../../crates/orbital_attitude_control/tests/closed_loop/sim/mod.rs) | Nominal holds and delayed measurements can run downstream. A reverse dependency from portable control to the host would create a cycle. | Four-wheel fixed-step rotation and stop times check the adaptive plant independently. |
+| [Capacity](../../crates/orbital_attitude_control/tests/closed_loop/sim/capacity) and [determination](../../crates/orbital_attitude_control/tests/closed_loop/sim/determination) | Reuse message delivery for future host experiments. Fault injection, recovery policies and study schedules remain specific to the harness. | Retain independent saturation and filter checks, including mid-hold stops. |
+| [Bench recording](../../packages/orbital_bench/native/observation/src/record.rs) | A new host recording could use measured ticks. Existing tapes use a diagonal four-wheel model and fixed substeps. | Preserve replay identity and the [speed bound](../../packages/orbital_bench/native/observation/src/tracking.rs). |
+| [Nadir scoring](../../packages/orbital_bench/native/observation/src/nadir/score.rs) and [disturbed checks](../../packages/orbital_bench/native/observation/src/nadir/envelope/moving_field/disturbed/check.rs) | Dynamics can be compared in a future review. Subdivision, independent forces and continuous bounds require separate evaluation. | Keep independent truth, convergence checks and the existing observation profile. |
+
 ### Propagation and environment
 
 The [integrated example](../../examples/propagation_replay_consumer/README.md)

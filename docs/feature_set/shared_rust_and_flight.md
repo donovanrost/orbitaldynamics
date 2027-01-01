@@ -332,6 +332,8 @@ and mass. This adds no navigation profile, onboard authority or live command.
    boundary per tick. Do not split a stateful trajectory across workers without
    a separately validated continuation contract.
 
+The [host measurement loop](../../crates/orbital_attitude_simulation/src/measured.rs) isolates decision inputs from plant diagnostics and limits raw requests against physical wheel momentum. It has no operational authority.
+
 Keep the ground adapter responsible for mapping errors and encoding results.
 Require bounded work and caller-owned storage on the target path. Verify capacity,
 stack, panic behavior and allocation on the chosen build. A successful no_std
