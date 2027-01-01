@@ -21,6 +21,7 @@ members = [
     "crates/orbital_optimization_ranking",
     "crates/orbital_optimization_search",
     "crates/orbital_contacts_capacity",
+    "crates/orbital_attitude_test_support",
     "crates/orbital_attitude_vehicle",
     "crates/orbital_attitude_agility",
     "crates/orbital_attitude_envelope",

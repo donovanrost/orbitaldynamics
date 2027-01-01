@@ -8,7 +8,7 @@ defmodule Orbital.Workspace.CargoInventory do
     |> String.split("\n")
     |> Enum.reduce(%{}, fn row, members ->
       case String.split(row) do
-        [class, owner, floor, dir] when class in ~w(portable host harness) ->
+        [class, owner, floor, dir] when class in ~w(portable host harness support) ->
           if Map.has_key?(members, dir), do: raise(ArgumentError, "Duplicate Cargo member #{dir}")
           Map.put(members, dir, %{class: class, owner: String.to_atom(owner), floor: floor})
 

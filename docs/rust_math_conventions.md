@@ -220,7 +220,7 @@ under `packages/orbital_<owner>/native/<adapter>/src`.
 
 ## Frozen checks
 
-Run from the repository root. The [basis table](../crates/orbital_attitude_control/tests/support/rotations.rs)
+Run from the repository root. The [basis table](../crates/orbital_attitude_test_support/src/rotations.rs)
 uses signed integer indices and doubled coordinates for ±1, ±i, ±j, ±k
 and all sixteen sign choices of (½,½,½,½). It derives signed axis images
 with weights 1,2,3. The [control tests](../crates/orbital_attitude_control/tests/contract.rs)

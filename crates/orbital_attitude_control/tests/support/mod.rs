@@ -1,7 +1,6 @@
-use orbital_foundation_rotation::{Quaternion, Vector3};
-mod json;
-use json::Json;
 use orbital_attitude_control::*;
+use orbital_attitude_test_support::{Json, TapeRow};
+use orbital_foundation_rotation::{Quaternion, Vector3};
 use std::{fs, path::Path};
 
 pub struct Row {
@@ -40,27 +39,22 @@ impl Row {
         }
     }
     fn tape(line: &str) -> Self {
-        let mut numbers = line.split_whitespace().map(|x| x.parse::<f64>().unwrap());
-        fn read<const N: usize>(it: &mut impl Iterator<Item = f64>) -> [f64; N] {
-            std::array::from_fn(|_| it.next().unwrap())
-        }
-        let row = Self {
-            time: numbers.next().unwrap(),
+        let row = TapeRow::parse(line);
+        Self {
+            time: row.time,
             estimate: Estimate {
-                attitude: Quaternion(read(&mut numbers)),
-                body_rate: Vector3(read(&mut numbers)),
+                attitude: Quaternion(row.attitude),
+                body_rate: Vector3(row.rate),
             },
-            feedback: read::<4>(&mut numbers).into(),
-            command: Vector3(read(&mut numbers)),
-            reaction: Vector3(read(&mut numbers)),
-            requested: read::<4>(&mut numbers).into(),
-            limited: read::<4>(&mut numbers).into(),
-            angle: numbers.next().unwrap(),
-            rate: numbers.next().unwrap(),
-            reference: Some(read(&mut numbers)),
-        };
-        assert!(numbers.next().is_none());
-        row
+            feedback: row.feedback.into(),
+            command: Vector3(row.command),
+            reaction: Vector3(row.reaction),
+            requested: row.requested.into(),
+            limited: row.limited.into(),
+            angle: row.angle,
+            rate: row.rate_error,
+            reference: Some(row.reference),
+        }
     }
 }
 

@@ -10,7 +10,7 @@ while read -r class owner minimum dir extra || [ -n "$class" ]; do
     exit 1
   fi
   case "$class" in
-    portable) name=${dir##*/} ;;
+    portable|support) name=${dir##*/} ;;
     harness) name=${owner}_${dir##*/} ;;
     host) continue ;;
     *) echo "Invalid Cargo class: $class" >&2; exit 1 ;;

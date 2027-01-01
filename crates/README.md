@@ -80,3 +80,6 @@ completed changes separately.
 
 Portable libraries use `no_std` and compile for Thumb. Host libraries use the
 ground math profile. The observation harness stays with the bench package.
+[Attitude test support](orbital_attitude_test_support/src/lib.rs) is a separate
+`no_std` library with an allocating fixture reader. Only tests and the private
+controller target's host build script use it.

@@ -310,8 +310,7 @@ fn a_wheelless_model_is_passive_only() {
 #[path = "contract/evaluation.rs"]
 mod evaluation;
 
-#[path = "support/rotations.rs"]
-mod rotations;
+use orbital_attitude_test_support::rotations;
 
 #[test]
 fn exact_rotations_and_tracking_signs() {

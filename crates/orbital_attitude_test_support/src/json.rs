@@ -1,7 +1,7 @@
 // Only the frozen corpus dialect: unescaped ASCII strings, arrays, maps
 // and bare scalars. Parse numbers directly to f64, preserving negative zero.
-use std::collections::BTreeMap;
-use std::ops::Index;
+use alloc::{collections::BTreeMap, string::String, vec, vec::Vec};
+use core::ops::Index;
 
 pub enum Json {
     Object(BTreeMap<String, Json>),

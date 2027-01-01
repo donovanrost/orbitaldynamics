@@ -1,8 +1,7 @@
-// Reuse the recorded controller inputs, including the packed guidance rows.
-#[allow(dead_code)]
-#[path = "../../orbital_attitude_control/tests/support/mod.rs"]
 mod support;
 use orbital_attitude_simulation::*;
+use orbital_attitude_test_support::{Json, TapeRow};
+use orbital_foundation_rotation::{Quaternion, Vector3};
 use std::{
     hint::black_box,
     mem::{align_of, size_of},
@@ -13,31 +12,37 @@ use std::{
 #[ignore = "release host benchmark"]
 fn recorded_cost() {
     println!("Node {}/{}", size_of::<Node>(), align_of::<Node>());
-    let case = support::Case::load("acquisition_6");
-    let wheels = case.wheels();
-    let model = Model {
-        vehicle: Vehicle {
-            inertia_kg_m2: case.inertia,
-            wheels: &wheels,
-        },
-        allocation: Allocation {
-            rows_body: &case.allocation,
-        },
-    };
-    let rows: Vec<_> = case.rows.iter().map(|r| r.reference.unwrap()).collect();
-    let first = &case.rows[0];
+    let case = support::load("acquisition_6");
+    let hardware = support::Hardware::new(&case["input"]["model"]);
+    let wheels = hardware.wheels();
+    let model = hardware.model(&wheels);
+    let gains = &case["input"]["options"]["tracking"];
+    let tape: Vec<_> = include_str!("../../orbital_attitude_control/tests/data/acquisition_6.txt")
+        .lines()
+        .map(TapeRow::parse)
+        .collect();
+    assert_eq!(tape.len() as f64, case["output"]["count"].number());
+    assert_eq!(
+        tape.last().unwrap().attitude,
+        case["output"]["final_state"]["quaternion"].vector()
+    );
+    let rows: Vec<_> = tape.iter().map(|r| r.reference).collect();
+    let first = &tape[0];
     let run: Run = Run {
         epoch_s: 0.,
         duration_s: 300.,
         step_s: 1.,
         initial: Initial {
-            attitude: first.estimate.attitude,
-            body_rate_rad_s: first.estimate.body_rate,
+            attitude: Quaternion(first.attitude),
+            body_rate_rad_s: Vector3(first.rate),
             wheel_momentum_nms: &first.feedback,
         },
         mode: Mode::IdealTracking {
             tick_s: 1.,
-            gains: case.gains.unwrap(),
+            gains: Gains {
+                omega_n: gains.get("omega_n").map_or(0.2, Json::number),
+                zeta: gains.get("zeta").map_or(1., Json::number),
+            },
             settle_s: 0.,
             references: &rows[..],
         },
@@ -54,10 +59,7 @@ fn recorded_cost() {
             })
             .unwrap()
     };
-    assert_eq!(
-        replay().attitude,
-        case.rows.last().unwrap().estimate.attitude
-    );
+    assert_eq!(replay().attitude, Quaternion(tape.last().unwrap().attitude));
     let mut times = [0.; 8];
     for time in &mut times {
         let start = Instant::now();

@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains twelve portable libraries, forty-two host libraries and a bench
+contains twelve portable libraries, forty-two host libraries, one test support crate and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -36,7 +36,7 @@ packages/orbital_data_storage/dev/check_recorder_target
 packages/orbital_resources/dev/check_energy_target
 ```
 
-The first helper checks all portable libraries and the harness library.
+The first helper checks portable libraries, test support and the harness library.
 The second links a probe and replay for each Cortex-M profile under
 `target/control_target`. A reachable panic calls an undefined symbol and there
 is no allocator. The [target trial](../packages/orbital_attitude/docs/target_trial.md)
@@ -56,8 +56,8 @@ orbital_attitude_control = { git = "<repository URL>", rev = "<commit>" }
 
 [Cargo finds the package by name](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#specifying-dependencies-from-git-repositories)
 in the checkout. The controller depends on the portable rotation and vehicle libraries. Its
-[development dependency](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#development-dependencies)
-on the wheel simulator stays with its tests. Try the [one-wheel example](../examples/attitude_control_consumer/src/main.rs)
+[development dependencies](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#development-dependencies)
+on the wheel simulator and fixture support stay with its tests. Try the [one-wheel example](../examples/attitude_control_consumer/src/main.rs)
 as your `src/main.rs`. It checks the first sample of the [rating fixture](../packages/orbital_attitude/test/fixtures/dynamics_baseline/rated.json)
 including the 0.05 N m request, 0.04 N m limit and opposite body reaction.
 Run `cargo run` to provision the checkout and commit your application's
@@ -410,7 +410,8 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | attitude | [orbital_attitude_vehicle](../crates/orbital_attitude_vehicle/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
 | attitude | [orbital_attitude_agility](../crates/orbital_attitude_agility/src/lib.rs) | Portable | 1.91 | default | vehicle, foundation/rotation |
 | attitude | [orbital_attitude_wheel_plant](../crates/orbital_attitude_wheel_plant/src/lib.rs) | Portable | 1.91 | default | foundation/rotation |
-| attitude | [orbital_attitude_control](../crates/orbital_attitude_control/src/lib.rs) | Portable | 1.91 | default | vehicle, wheel_plant (dev), foundation/rotation |
+| attitude | [orbital_attitude_test_support](../crates/orbital_attitude_test_support/src/lib.rs) | Support | 1.91 | default | — |
+| attitude | [orbital_attitude_control](../crates/orbital_attitude_control/src/lib.rs) | Portable | 1.91 | default | vehicle, wheel_plant (dev), test_support (dev), foundation/rotation |
 | astro | [orbital_orientation](../crates/orbital_orientation/src/lib.rs) | Host | 1.86 | default | — |
 | astro | [orbital_astro_numerical](../crates/orbital_astro_numerical/src/lib.rs) | Host | 1.91 | default | j2, trajectory |
 | astro | [orbital_j2](../crates/orbital_j2/src/lib.rs) | Host | 1.91 | default | — |
@@ -423,7 +424,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | attitude | [orbital_attitude_articulation](../crates/orbital_attitude_articulation/src/lib.rs) | Host | 1.91 | default | foundation/rotation |
 | attitude | [orbital_attitude_phase](../crates/orbital_attitude_phase/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_slew](../crates/orbital_attitude_slew/src/lib.rs) | Host | 1.91 | default | vehicle, agility, envelope, foundation/rotation, control (dev) |
-| attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | vehicle, control, astro/trajectory, foundation/rotation |
+| attitude | [orbital_attitude_simulation](../crates/orbital_attitude_simulation/src/lib.rs) | Host | 1.91 | default | vehicle, control, astro/trajectory, foundation/rotation, test_support (dev) |
 | maneuver_design | [orbital_maneuver_design_budget](../crates/orbital_maneuver_design_budget/src/lib.rs) | Host | 1.91 | default | propulsion/system |
 | maneuver_design | [orbital_maneuver_design_targeting](../crates/orbital_maneuver_design_targeting/src/lib.rs) | Host | 1.91 | default | none |
 | link | [orbital_link_pass](../crates/orbital_link_pass/src/lib.rs) | Host | 1.91 | default | foundation/rotation |
@@ -448,7 +449,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | mission_analysis | [orbital_mission_analysis_power_loop](../crates/orbital_mission_analysis_power_loop/src/lib.rs) | Host | 1.91 | default | mission_analysis_solar, power_balance, battery_circuit, mesh |
 | mission_analysis | [orbital_mission_analysis_battery_circuit](../crates/orbital_mission_analysis_battery_circuit/src/lib.rs) | Host | 1.91 | default | — |
 | bench | observation | Harness member | 1.91 | default | attitude/control, attitude/wheel_plant, estimation/navigation, foundation/estimate_tag, resources/shadow_observation, foundation/rotation |
-| attitude | control_target | Harness | — | target | control, foundation/rotation (build and runtime) |
+| attitude | control_target | Harness | — | target | control, foundation/rotation (build and runtime), test_support (build) |
 | attitude | dynamics | Mix | 1.91 | thin | agility, envelope, simulation, slew, foundation/rotation |
 | astro | numerical | Mix | 1.91 | thin | astro_numerical, astro_forces, astro_ephemeris, astro_surface_forces, trajectory, ephemeris_wire |
 | astro | earth_orientation | Mix | 1.86 | thin | orientation, orientation_wire |
@@ -573,9 +574,13 @@ also select both. The [spot and scalar potential references](../packages/orbital
 add evidence as their supplier. Adapter-only edits stay on the Mix side.
 
 Keep shared inputs with their suppliers. Simulation and control tests and the Thumb build read
-attitude's `test/fixtures/dynamics_baseline`. The simulation tests share the
-controller test JSON reader, covered by the existing control edge. The Thumb build also reads control's
-test support and closed-loop tape, and the replay uses its policy and reader.
+attitude's `test/fixtures/dynamics_baseline`. The two test suites use dev dependencies for the
+independent rotation oracle, fixture JSON and acquisition tape decoder. Each
+suite builds its own model. The private control target also uses the decoder
+at build time. Its build script includes the controller's typed test fixtures
+and its replay includes the closed-loop policy and reader. These private
+runner paths keep control types out of shared support and avoid a cycle
+through the controller's dev dependencies.
 Navigation tests include the sequential PV reference under evidence. Navigation's
 Taylor generator, the bench recorder and the Dynamics provenance test read
 estimation's `test/fixtures/full_force_pv.csv`. That file selects Cargo, Estimation,
@@ -630,11 +635,14 @@ the selection. Inventory and helper edits select Cargo and the audit.
 
 | Class | Allowed member dependencies, including tests | Library checks |
 | --- | --- | --- |
-| portable | portable | Host and Thumb, unconditional `#![no_std]` |
-| host | portable or host | Host only, std allowed |
+| portable | portable, support (dev only) | Host and Thumb, unconditional `#![no_std]` |
+| host | portable or host, support (dev only) | Host only, std allowed |
+| support | none | Host and Thumb, unconditional `#![no_std]`, compile only on Thumb |
 | harness | portable | Host and Thumb, unconditional `#![no_std]` |
 
-No crate may depend on a harness. The observation recorder and other host
+The dependency-free support library uses `alloc` for host fixture parsing.
+Only the private control target can take it as a build dependency. No runtime
+graph may use it. No crate may depend on a harness. The observation recorder and other host
 binaries and tests may use std. Build scripts and procedural macros stay
 outside the workspace. Pinned CI compiles each promised library for
 `thumbv7em-none-eabihf`. The ordinary host gate requires no target install.

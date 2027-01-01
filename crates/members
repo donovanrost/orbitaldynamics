@@ -1,5 +1,6 @@
 portable orbital_attitude 1.91 crates/orbital_attitude_agility
 portable orbital_attitude 1.91 crates/orbital_attitude_control
+support orbital_attitude 1.91 crates/orbital_attitude_test_support
 portable orbital_attitude 1.91 crates/orbital_attitude_vehicle
 portable orbital_attitude 1.91 crates/orbital_attitude_wheel_plant
 portable orbital_data_storage 1.91 crates/orbital_data_storage_recorder

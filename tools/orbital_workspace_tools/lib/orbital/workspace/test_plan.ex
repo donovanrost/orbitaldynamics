@@ -57,6 +57,7 @@ defmodule Orbital.Workspace.TestPlan do
   @plant "crates/orbital_attitude_wheel_plant"
   @simulation "crates/orbital_attitude_simulation"
   @vehicle "crates/orbital_attitude_vehicle"
+  @attitude_support "crates/orbital_attitude_test_support"
   @control "crates/orbital_attitude_control"
   @fit "crates/orbital_estimation_fit"
   @measurement "crates/orbital_estimation_measurement"
@@ -232,6 +233,9 @@ defmodule Orbital.Workspace.TestPlan do
     {@observation, @navigation, nil},
     {@observation, @tag_crate, nil},
     {@observation, @shadow, nil},
+    {@control, @attitude_support, "dev"},
+    {@simulation, @attitude_support, "dev"},
+    {"packages/orbital_attitude/native/control_target", @attitude_support, "build"},
     {@control, @plant, "dev"},
     {@articulation, @rotation, nil},
     {@control, @rotation, nil},
@@ -290,6 +294,7 @@ defmodule Orbital.Workspace.TestPlan do
     (@gravity_truth <> "/spot.csv") => [@gravity],
     (@gravity_truth <> "/oracle.csv") => [@gravity],
     "packages/orbital_resources/test/fixtures/shadow_observation" => [@shadow],
+    (@control <> "/tests/data/acquisition_6.txt") => [@control, @simulation],
     "packages/orbital_attitude/test/fixtures/dynamics_baseline" => [@control, @simulation],
     "packages/orbital_evidence/priv/validation/external_truth/orekit_13_1_7_sequential/reference.csv" =>
       [@navigation],
@@ -489,7 +494,8 @@ defmodule Orbital.Workspace.TestPlan do
 
       member ->
         audit = if file == member <> "/src/lib.rs", do: [@tools_name], else: audit
-        units_for(units, [:cargo | cargo_owners([member]) ++ audit], "Cargo input #{file}")
+        readers = if input, do: Enum.uniq([member | input]), else: [member]
+        units_for(units, [:cargo | cargo_owners(readers) ++ audit], "Cargo input #{file}")
 
       adapter ->
         units_for(units, cargo_owners([adapter]) ++ audit, "shared Rust adapter #{file}")

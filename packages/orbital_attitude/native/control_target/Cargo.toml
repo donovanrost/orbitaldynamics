@@ -9,6 +9,7 @@ orbital_foundation_rotation = { path = "../../../../crates/orbital_foundation_ro
 orbital_attitude_control = { path = "../../../../crates/orbital_attitude_control" }
 
 [build-dependencies]
+orbital_attitude_test_support = { path = "../../../../crates/orbital_attitude_test_support" }
 orbital_foundation_rotation = { path = "../../../../crates/orbital_foundation_rotation" }
 orbital_attitude_control = { path = "../../../../crates/orbital_attitude_control" }
 

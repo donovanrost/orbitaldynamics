@@ -21,8 +21,7 @@ pub fn rotate(Q([w, x, y, z]): Q, v: V) -> V {
 }
 
 #[cfg(test)]
-#[path = "../../orbital_attitude_control/tests/support/rotations.rs"]
-mod rotations;
+use orbital_attitude_test_support::rotations;
 
 #[cfg(test)]
 #[test]

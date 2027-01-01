@@ -1,0 +1,6 @@
+[package]
+name = "orbital_attitude_test_support"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91"
+publish = false

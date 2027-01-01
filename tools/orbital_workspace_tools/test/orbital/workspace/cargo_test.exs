@@ -26,7 +26,7 @@ defmodule Orbital.Workspace.CargoTest do
     assert package["rust_version"] == floor, "Rust floor mismatch for #{name}"
 
     case {class, Path.split(dir)} do
-      {kind, ["crates", ^name]} when kind in ["portable", "host"] ->
+      {kind, ["crates", ^name]} when kind in ["portable", "host", "support"] ->
         if name in @astro_names do
           assert owner == :orbital_astro and kind == "host",
                  "Incorrect owner or class for #{name}"
@@ -92,7 +92,15 @@ defmodule Orbital.Workspace.CargoTest do
           uniq: true,
           do: {from, to, dep["kind"]}
 
-    for {from, to, _} <- edges do
+    for {from, to, kind} <- edges do
+      refute members[from] == "support", "Test support must be independent"
+
+      if members[to] == "support" do
+        assert (members[from] in ["portable", "host"] and kind == "dev") or
+                 (from == "packages/orbital_attitude/native/control_target" and kind == "build"),
+               "Forbidden test support dependency from #{from}"
+      end
+
       refute members[to] == "harness", "Dependency on harness from #{from}"
 
       if members[from] in ["portable", "harness"] do
@@ -173,7 +181,7 @@ defmodule Orbital.Workspace.CargoTest do
       for package <- workspace["packages"],
           path = Path.dirname(package["manifest_path"]),
           class = Map.fetch!(classes, Path.relative_to(path, root)),
-          class in ["portable", "harness"],
+          class in ["portable", "harness", "support"],
           do: package["name"]
 
     {listed, 0} = System.cmd(Path.join(root, "tools/check_portable_targets"), ["--list"])
@@ -265,11 +273,12 @@ defmodule Orbital.Workspace.CargoTest do
     File.mkdir_p!(Path.dirname(path))
     lib = %{"kind" => ["lib"], "src_path" => path}
 
-    for source <- ["", "#![cfg_attr(not(test), no_std)]", "/*\n#![no_std]\n*/"] do
+    for class <- ["portable", "support"],
+        source <- ["", "#![cfg_attr(not(test), no_std)]", "/*\n#![no_std]\n*/"] do
       File.write!(path, source)
 
       assert_raise ExUnit.AssertionError, ~r/unconditional no_std/, fn ->
-        check_library!(dir, %{"targets" => [lib]})
+        check_library!(dir, %{"targets" => [lib]}, class)
       end
     end
 
@@ -365,6 +374,24 @@ defmodule Orbital.Workspace.CargoTest do
 
     assert_raise ExUnit.AssertionError, ~r/Unreviewed edges/, fn ->
       check_edges!(classes, [{"adapter", "shared_adapter", @normal}], [])
+    end
+  end
+
+  test "test support stays independent and outside runtime graphs" do
+    classes = Map.put(@members, "fixtures", "support")
+    target = "packages/orbital_attitude/native/control_target"
+
+    for {from, to, kind} <- [
+          {"a", "fixtures", nil},
+          {"a", "fixtures", "build"},
+          {target, "fixtures", nil},
+          {"adapter", "fixtures", "build"},
+          {"fixtures", "a", nil},
+          {"fixtures", "a", "dev"}
+        ] do
+      assert_raise ExUnit.AssertionError, ~r/support/, fn ->
+        check_edges!(classes, [{from, to, Map.put(@normal, "kind", kind)}], [{from, to, kind}])
+      end
     end
   end
 
@@ -854,6 +881,9 @@ defmodule Orbital.Workspace.CargoTest do
 
     assert direct.("crates/orbital_attitude_vehicle/src/lib.rs") ==
              [:cargo, :orbital_attitude, :orbital_bench, :orbital_workspace_tools]
+
+    assert direct.("crates/orbital_attitude_test_support/src/json.rs") ==
+             [:cargo, :orbital_attitude, :orbital_bench]
 
     assert direct.("crates/orbital_attitude_control/src/config.rs") ==
              [:cargo, :orbital_attitude, :orbital_bench]

@@ -2,13 +2,13 @@
 // Coordinates of group elements are doubled so even the half components are exact.
 type D = [i32; 4];
 pub fn group() -> [D; 24] {
-    std::array::from_fn(|i| {
+    core::array::from_fn(|i| {
         if i < 8 {
             let mut q = [0; 4];
             q[i / 2] = if i % 2 == 0 { 2 } else { -2 };
             q
         } else {
-            std::array::from_fn(|j| if (i - 8) & (1 << j) == 0 { 1 } else { -1 })
+            core::array::from_fn(|j| if (i - 8) & (1 << j) == 0 { 1 } else { -1 })
         }
     })
 }
@@ -46,7 +46,7 @@ fn multiply(a: D, b: D, conjugate_left: bool) -> (D, [bool; 4]) {
 pub fn signed_product(a: D, b: D, conjugate_left: bool) -> [f64; 4] {
     let (p, minus) = multiply(a, b, conjugate_left);
     let values = real(p);
-    std::array::from_fn(|i| if minus[i] { -0. } else { values[i] })
+    core::array::from_fn(|i| if minus[i] { -0. } else { values[i] })
 }
 
 fn product(a: D, b: D) -> D {
