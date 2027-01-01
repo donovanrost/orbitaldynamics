@@ -62,14 +62,18 @@ struct Output<F> {
     initial_h: V,
     summary: Summary,
 }
-impl<F: FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult> Output<F> {
-    fn sample<T: TorqueModel, R: RowSource<10>, O: RowSource<11>>(
+impl<F> Output<F> {
+    fn sample<D, T: TorqueModel, R: RowSource<10>, O: RowSource<11>>(
         &mut self,
         plan: &Plan<'_, T, R, O>,
         c: &Control,
+        driver: &D,
         t: f64,
         (y, defect): (State, f64),
-    ) -> Result<(), Error> {
+    ) -> Result<(), Error>
+    where
+        F: FnMut(Node, Option<Diagnostics<'_>>, &D, &Control) -> SinkResult,
+    {
         let m = &plan.model;
         let s = &plan.run;
         let q = q4(&y);
@@ -152,11 +156,29 @@ impl<F: FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult> Output<F> {
         } else {
             None
         };
-        (self.sink)(node, diagnostics)
+        (self.sink)(node, diagnostics, driver, c)
     }
 }
 
 pub(crate) trait Driver {
+    fn accepted(&mut self, _i: usize, _step: &step::Step) -> Result<(), Error> {
+        Ok(())
+    }
+    fn times(&self, i: usize, ticks: usize, tick_s: f64, duration: f64) -> (f64, f64) {
+        let passive = ticks == 0;
+        let t = if !passive && i == ticks {
+            duration
+        } else {
+            i as f64 * tick_s
+        };
+        let end = if passive || i + 1 >= ticks {
+            duration
+        } else {
+            (i + 1) as f64 * tick_s
+        };
+
+        (t, end)
+    }
     fn tick(
         &mut self,
         config: &Config,
@@ -202,7 +224,7 @@ impl<R: RowSource<10>> Driver for BuiltIn<'_, R> {
                 Input::Physical(command_nm, q4(y), vec3(&y[4..])),
                 f64::INFINITY,
             ),
-            Mode::Passive => return Err(Error::InvalidGrid),
+            Mode::Passive | Mode::Measured { .. } => return Err(Error::InvalidGrid),
         };
         control.advance(config, interval);
         control.sample(config, input, interval)?;
@@ -235,15 +257,20 @@ impl<T: TorqueModel, R: RowSource<10>, O: RowSource<11>> Plan<'_, T, R, O> {
     /// reference, ambiguous attitude interval, numerical failure or step limit.
     pub fn simulate(
         &self,
-        sink: impl FnMut(Node, Option<Diagnostics<'_>>) -> Result<(), Error>,
+        mut sink: impl FnMut(Node, Option<Diagnostics<'_>>) -> Result<(), Error>,
     ) -> Result<Outcome, Error> {
-        self.run_driver(BuiltIn(self.run.mode), sink)
+        if matches!(self.run.mode, Mode::Measured { .. }) {
+            return Err(Error::InvalidInput("built-in mode"));
+        }
+        self.run_driver(BuiltIn(self.run.mode), |node, diagnostics, _, _| {
+            sink(node, diagnostics)
+        })
     }
 
-    pub(crate) fn run_driver(
+    pub(crate) fn run_driver<D: Driver>(
         &self,
-        mut driver: impl Driver,
-        sink: impl FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult,
+        mut driver: D,
+        sink: impl FnMut(Node, Option<Diagnostics<'_>>, &D, &Control) -> SinkResult,
     ) -> Result<Outcome, Error> {
         let initial = self.run.initial;
         let mut control = Control::new(initial.wheel_momentum_nms.to_vec());
@@ -255,9 +282,9 @@ impl<T: TorqueModel, R: RowSource<10>, O: RowSource<11>> Plan<'_, T, R, O> {
             summary: Summary::default(),
         };
         let (stats, y) = if self.torque.unforced(forces::ZeroCheck) {
-            propagate::<false, _, _, _>(self, &mut control, &mut output, &mut driver)?
+            propagate::<false, _, _, _, _>(self, &mut control, &mut output, &mut driver)?
         } else {
-            propagate::<true, _, _, _>(self, &mut control, &mut output, &mut driver)?
+            propagate::<true, _, _, _, _>(self, &mut control, &mut output, &mut driver)?
         };
         if output.count != self.outputs {
             return Err(Error::InvalidGrid);
@@ -277,11 +304,17 @@ impl<T: TorqueModel, R: RowSource<10>, O: RowSource<11>> Plan<'_, T, R, O> {
     }
 }
 
-fn propagate<const EXTERNAL: bool, T: TorqueModel, R: RowSource<10>, O: RowSource<11>>(
+fn propagate<
+    const EXTERNAL: bool,
+    D: Driver,
+    T: TorqueModel,
+    R: RowSource<10>,
+    O: RowSource<11>,
+>(
     plan: &Plan<'_, T, R, O>,
     control: &mut Control,
-    output: &mut Output<impl FnMut(Node, Option<Diagnostics<'_>>) -> SinkResult>,
-    driver: &mut impl Driver,
+    output: &mut Output<impl FnMut(Node, Option<Diagnostics<'_>>, &D, &Control) -> SinkResult>,
+    driver: &mut D,
 ) -> Result<(Stats, State), Error> {
     let m = &plan.model;
     let s = &plan.run;
@@ -299,17 +332,7 @@ fn propagate<const EXTERNAL: bool, T: TorqueModel, R: RowSource<10>, O: RowSourc
     let j = m.vehicle.inertia_kg_m2;
     let inv = plan.inverse;
     for i in 0..=plan.ticks {
-        let t = if !passive && i == plan.ticks {
-            s.duration_s
-        } else {
-            i as f64 * tick_s
-        };
-        let end = if passive || i + 1 >= plan.ticks {
-            s.duration_s
-        } else {
-            (i + 1) as f64 * tick_s
-        };
-
+        let (t, end) = driver.times(i, plan.ticks, tick_s, s.duration_s);
         if !passive {
             let settle_s = driver.tick(
                 &plan.config,
@@ -329,7 +352,7 @@ fn propagate<const EXTERNAL: bool, T: TorqueModel, R: RowSource<10>, O: RowSourc
             }
         }
         if i % plan.stride == 0 || i == plan.ticks {
-            output.sample(plan, control, t, (y, defect))?
+            output.sample(plan, control, driver, t, (y, defect))?
         }
         if !passive && i == plan.ticks {
             break;
@@ -366,6 +389,7 @@ fn propagate<const EXTERNAL: bool, T: TorqueModel, R: RowSource<10>, O: RowSourc
             ])
         };
         (y, defect) = step::advance(&s.solver, &mut stats, t, end, y, rhs, |step| {
+            driver.accepted(i, step)?;
             while passive && output.count < plan.outputs {
                 let at = if output.count + 1 == plan.outputs {
                     s.duration_s
@@ -376,7 +400,7 @@ fn propagate<const EXTERNAL: bool, T: TorqueModel, R: RowSource<10>, O: RowSourc
                     break;
                 }
 
-                output.sample(plan, control, at, step.sample(at))?;
+                output.sample(plan, control, driver, at, step.sample(at))?;
             }
             Ok(())
         })?;

@@ -283,27 +283,7 @@ impl Preflight<'_> {
                 if spec.gains.is_none() {
                     return Err(E::TrackingUnsupported);
                 }
-                if !valid_attitude(&r.attitude) {
-                    return Err(E::ReferenceAttitude);
-                }
-                if !r
-                    .rate_inertial_rad_s
-                    .vector()
-                    .0
-                    .into_iter()
-                    .all(f64::is_finite)
-                {
-                    return Err(E::ReferenceRate);
-                }
-                if !r
-                    .acceleration_inertial_rad_s2
-                    .vector()
-                    .0
-                    .into_iter()
-                    .all(f64::is_finite)
-                {
-                    return Err(E::ReferenceAcceleration);
-                }
+                validate_reference(r)?;
             }
             Demand::OpenLoop(u) => {
                 if n == 0 || u.len() != n {
@@ -328,4 +308,32 @@ impl Preflight<'_> {
         }
         Ok(Vector3(stored))
     }
+}
+
+/// Check a typed tracking row without evaluating the control law.
+#[inline]
+pub fn validate_reference(r: &Reference) -> Result<(), TickError> {
+    use TickError as E;
+    if !valid_attitude(&r.attitude) {
+        return Err(E::ReferenceAttitude);
+    }
+    if !r
+        .rate_inertial_rad_s
+        .vector()
+        .0
+        .into_iter()
+        .all(f64::is_finite)
+    {
+        return Err(E::ReferenceRate);
+    }
+    if !r
+        .acceleration_inertial_rad_s2
+        .vector()
+        .0
+        .into_iter()
+        .all(f64::is_finite)
+    {
+        return Err(E::ReferenceAcceleration);
+    }
+    Ok(())
 }

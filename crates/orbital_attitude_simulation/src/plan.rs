@@ -88,6 +88,21 @@ impl<'a, R: RowSource<10>, O: RowSource<11>> Run<'a, R, O> {
                 }
                 (tick_s, None)
             }
+            Mode::Measured {
+                tick_ns,
+                wheel_max_age_ns,
+                settle_s,
+                ..
+            } => {
+                if m.vehicle.wheels.is_empty()
+                    || !(0.0..=d).contains(&settle_s)
+                    || wheel_max_age_ns > MAX_NS
+                    || !(2..=MAX_NS).contains(&tick_ns)
+                {
+                    return Err(InvalidInput("measured control"));
+                }
+                (seconds(tick_ns), None)
+            }
             Mode::IdealTracking {
                 tick_s,
                 gains,
@@ -115,6 +130,36 @@ impl<'a, R: RowSource<10>, O: RowSource<11>> Run<'a, R, O> {
         .map_err(Error::Configuration)?;
         let (ticks, stride, outputs) = if matches!(self.mode, Mode::Passive) {
             (0, 1, intervals(d, step)? + 1)
+        } else if let Mode::Measured {
+            tick_ns,
+            references,
+            ..
+        } = self.mode
+        {
+            let duration = nanos(d)?;
+            let spacing = nanos(step)?;
+            if !spacing.is_multiple_of(tick_ns) || self.epoch_s + period <= self.epoch_s {
+                return Err(Error::InvalidGrid);
+            }
+            let ticks = duration.div_ceil(tick_ns);
+            if ticks > 1_000_000 {
+                return Err(Error::InvalidGrid);
+            }
+            // At large offsets adjacent integer ns can round to one f64 second value.
+            for i in 0..ticks {
+                let start = i * tick_ns;
+                let end = (start + tick_ns).min(duration);
+                let mid = seconds(start + (end - start) / 2);
+                if !(seconds(start) < mid && mid < seconds(end)) {
+                    return Err(Error::InvalidGrid);
+                }
+            }
+            let stride = usize::try_from(spacing / tick_ns).map_err(|_| Error::InvalidGrid)?;
+            let ticks = ticks as usize;
+            if references.is_some_and(|r| r.len() != ticks + 1) {
+                return Err(InvalidInput("reference rows"));
+            }
+            (ticks, stride, ticks.div_ceil(stride) + 1)
         } else {
             let stride = (step / period).round();
             if !(1.0..usize::MAX as f64).contains(&stride)
@@ -179,4 +224,16 @@ impl<'a, R: RowSource<10>, O: RowSource<11>> Run<'a, R, O> {
             outputs,
         })
     }
+}
+
+const MAX_NS: u64 = (1 << 53) - 1;
+pub(crate) fn seconds(ns: u64) -> f64 {
+    ns as f64 / 1e9
+}
+pub(crate) fn nanos(s: f64) -> Result<u64, Error> {
+    let n = (s * 1e9).round() as u64;
+    if n == 0 || n > MAX_NS || seconds(n) != s {
+        return Err(Error::InvalidGrid);
+    }
+    Ok(n)
 }

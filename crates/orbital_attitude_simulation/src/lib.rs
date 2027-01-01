@@ -1,8 +1,13 @@
 #![forbid(unsafe_code)]
-//! Host rigid-body simulation with ideal state knowledge and sampled wheel control.
+//! Host rigid-body simulation with passive, prescribed, ideal and measured control.
+//!
+//! For [Mode::Measured], call [Plan::simulate_measured] with separate
+//! [Sensors], [Estimator] and [Controller] implementations. Only simulated
+//! sensor readings reach estimation. Keep truth and diagnostics out of
+//! controller initialization and any shared state.
 //!
 //! Prepare a [Run] against a [Model] and a [TorqueModel], size storage with [Plan::outputs], then
-//! call [Plan::simulate]. All epochs are seconds on one continuous scale (ground
+//! call [Plan::simulate] for built-in modes. All epochs are seconds on one continuous scale (ground
 //! uses seconds from J2000 without leap crossings). Use one inertial frame, e.g.
 //! GCRF. Attitudes are scalar-first active Hamilton quaternions mapping body to
 //! inertial. The output is simulated plant truth, never an attitude estimate.
@@ -14,6 +19,8 @@
 mod control;
 mod forces;
 mod math;
+mod measured;
+pub use measured::*;
 mod orbit;
 mod plan;
 mod simulation;
@@ -102,6 +109,14 @@ pub enum Mode<'a, R = &'a [ReferenceRow]> {
     OpenLoop {
         tick_s: f64,
         command_nm: &'a [f64],
+    },
+    /// Sensor-driven control. Times are scenario nanoseconds, wheel age
+    /// is inclusive. Optional references include the terminal observation.
+    Measured {
+        tick_ns: u64,
+        wheel_max_age_ns: u64,
+        references: Option<R>,
+        settle_s: f64,
     },
     /// Perfect plant knowledge, without sensors or estimation. One row per
     /// tick including the endpoint: attitude, inertial angular velocity

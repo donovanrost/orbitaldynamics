@@ -21,7 +21,7 @@ fn clipped(counter: &mut (usize, f64), dt: f64) {
 
 /// Physical wheel state. Only applied torques drive the next hold.
 pub struct Actuators {
-    clips: Vec<Clips>,
+    pub clips: Vec<Clips>,
     stage: Vec<Staged>,
     pub h: Vec<f64>,
     pub applied: Vec<f64>,
@@ -55,6 +55,31 @@ impl Control {
             angle: 0.,
             rate_error: 0.,
         }
+    }
+
+    fn record_error(&mut self, vector: V, abs_scalar: f64, delta_rate: V) -> Result<(), Error> {
+        self.angle = 2. * norm(vector).atan2(abs_scalar).to_degrees();
+        self.rate_error = norm(delta_rate).to_degrees();
+        if !self.rate_error.is_finite() {
+            return Err(Error::NumericalRange);
+        }
+        Ok(())
+    }
+
+    pub fn observe(
+        &mut self,
+        q: Q,
+        w: V,
+        reference: &orbital_foundation_rotation::Reference,
+    ) -> Result<(), Error> {
+        // Score truth independently of any predicted tracking error. Both
+        // quaternion signs give the same angle, including at a half turn.
+        portable::validate_motion(&q, &w)?;
+        portable::validate_reference(reference)?;
+        let inverse = q.conjugate();
+        let Q([scalar, x, y, z]) = inverse.product(reference.attitude);
+        let delta = w - rotate(inverse, reference.rate_inertial_rad_s.vector());
+        self.record_error(V([x, y, z]), scalar.abs(), delta)
     }
 
     pub fn passive(&mut self, model: &Model) {
@@ -124,11 +149,7 @@ impl Control {
         };
         self.plant.stored = observation.stored_nms;
         if let Some(e) = observation.tracking {
-            self.angle = 2. * norm(e.vector).atan2(e.abs_scalar).to_degrees();
-            self.rate_error = norm(e.delta_rate).to_degrees();
-            if !self.rate_error.is_finite() {
-                return Err(Error::NumericalRange);
-            }
+            self.record_error(e.vector, e.abs_scalar, e.delta_rate)?;
         }
         if let Status::Commanded { hold_s } = observation.status {
             for ((stats, flags), u) in self
