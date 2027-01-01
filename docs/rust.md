@@ -3087,6 +3087,12 @@ and discard all provisional writes if any stage fails. The sensor model is
 trusted to produce measurements. Sharing a hidden state handle with the
 controller would invalidate the experiment.
 
+The [fixed observation](../examples/fixed_observation_consumer/README.md) uses
+this loop with a supplied identity hold, a minute navigator and two isolated
+shadow assessments. The host drives only simulated wheels. The ground witness
+reconstructs motion independently, including the interval after an estimate
+outage. Orbit freshness covers the decision clock only.
+
 The [adapter](../packages/orbital_attitude/native/dynamics/src/lib.rs) borrows
 the native-endian tapes and writes each node directly to two pre-sized BEAM
 binaries. There is no second history. Each profile row costs 64 bytes and each

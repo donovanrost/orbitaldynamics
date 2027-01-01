@@ -7,6 +7,8 @@ inhibited the observation. A shadow reply never drives the plant or changes
 a reservation, activity or ledger. Keep this experiment in bench until the
 [component reviews](../../../docs/feature_set/shared_rust_and_flight.md) support expansion.
 
+The [standalone consumer](../../../examples/fixed_observation_consumer/README.md) checks the fixed recording and separately regenerates observations with the measured host plant.
+
 The [estimator candidate](estimator_observation.md) has its own grant and
 sensor tapes. It leaves this replay and its supplied estimate unchanged.
 
