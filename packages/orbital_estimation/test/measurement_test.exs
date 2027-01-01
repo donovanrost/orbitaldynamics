@@ -137,4 +137,110 @@ defmodule Orbital.Estimation.MeasurementTest do
       end
     end
   end
+
+  test "station exclusions and missing interval endpoints keep evaluation order" do
+    t = Epoch.new!(830_000_000.0, :utc)
+    frame = Frame.earth_inertial_j2000()
+    st = StateVector.new!({7000.0, 0.0, 0.0}, {0.0, -0.0, 0.0}, t, frame)
+
+    ctx = %{
+      state: st,
+      frame_policy: Timeline.nominal(),
+      time_options: [],
+      central_body: %{CentralBody.earth() | mu_km3_s2: 0.0}
+    }
+
+    site = SurfaceSite.new!(:site, 0, 0, minimum_elevation_deg: -90)
+
+    make = fn kind, opts ->
+      n = if kind in [:azel, :radec], do: 2, else: 1
+
+      {:ok, m} =
+        Station.prepare(
+          Station.new(kind, site, t, List.duplicate(0, n), Matrix.identity(n), opts),
+          ctx
+        )
+
+      m
+    end
+
+    plain = make.(:range, [])
+    {_, sites, _} = plain.data
+    s = sites[t]
+    at = fn p -> %{st | position_km: p} end
+    under = at.(Orbital.Foundation.Vector3.subtract(s.origin, s.up))
+    high = SurfaceSite.new!(:high, 0, 0, minimum_elevation_deg: 89)
+
+    {:ok, interval} =
+      Station.prepare(Station.new(:integrated_rate, high, t, 0, [[1]], interval: 2), ctx)
+
+    [start, _] = interval.epochs
+    assert {:invalid, :below_mask} = Station.evaluate(interval, %{start => under}, %{})
+    assert_raise KeyError, fn -> Station.evaluate(plain, %{}, %{}) end
+    valid = make.(:integrated_rate, interval: 2)
+    assert_raise KeyError, fn -> Station.evaluate(valid, %{start => st}, %{}) end
+
+    for {m, x, why} <- [
+          {plain, at.(s.origin), :coincident_station},
+          {plain, %{st | velocity_km_s: {200_000.0, 0.0, 0.0}}, :light_time_not_converged},
+          {make.(:radec, []), at.(Orbital.Foundation.Vector3.add(s.origin, {0.0, 0.0, 1.0})),
+           :singular_angles},
+          {make.(:azel, refraction: true),
+           at.(Orbital.Foundation.Vector3.add(under.position_km, s.east)),
+           :refraction_below_horizon},
+          {make.(:range, atmosphere: %{dry_m: 2.3}),
+           at.(Orbital.Foundation.Vector3.add(under.position_km, s.east)),
+           :troposphere_below_horizon}
+        ] do
+      assert {:invalid, ^why} = FrozenMeasurement.evaluate(m, %{t => x}, %{})
+      assert {:invalid, ^why} = Station.evaluate(m, %{t => x}, %{})
+    end
+
+    for pos <- [{0.0, 0.0, 0.0}, {1.0e200, 0.0, 0.0}] do
+      for model <- [FrozenMeasurement, Station],
+          do:
+            assert_raise(ArithmeticError, fn -> model.evaluate(plain, %{t => at.(pos)}, %{}) end)
+    end
+  end
+
+  test "mixed GNSS preparation preserves errors, identity terms and callback order" do
+    {_, ctx} = translated()
+    t = Epoch.new!(830_000_000.0, :utc)
+    fix = GNSS.position(t, Frame.itrf(), {7000, 0, 0}, Matrix.identity(3))
+    same = %{fix | frame: Frame.gcrf()}
+    bad = %{fix | covariance: Matrix.diagonal([1, 0, 1]), epoch: Epoch.add(t, 1)}
+
+    ctx = %{
+      ctx
+      | state: %{ctx.state | epoch: t},
+        frame_policy: fn epoch ->
+          send(self(), {:epoch, epoch})
+          Timeline.nominal()
+        end
+    }
+
+    rows = [fix, same, nil, bad]
+
+    assert [{:ok, m}, {:ok, identity}, {:error, :invalid_gnss_fix}, {:error, :invalid_covariance}] =
+             Enum.map(rows, &GNSS.prepare(&1, ctx))
+
+    assert identity.observed === [7000, 0, 0]
+    assert_received {:epoch, ^t}
+    assert_received {:epoch, other}
+    assert other == bad.epoch
+    refute_received {:epoch, _}
+    assert {:ok, ^m} = FrozenMeasurement.prepare(fix, ctx)
+  end
+
+  test "half ties wrap away from zero in observed minus predicted residuals" do
+    p = 2 * :math.pi()
+
+    for period <- [p, 10.0] do
+      m = %{periods: [period]}
+      assert Orbital.Estimation.Measurement.difference(m, [period / 2], [0.0]) == [-period / 2]
+      assert Orbital.Estimation.Measurement.difference(m, [0.0], [period / 2]) == [period / 2]
+      [delta] = Orbital.Estimation.Measurement.difference(m, [0.01], [period - 0.01])
+      assert_in_delta delta, 0.02, 1.0e-14
+    end
+  end
 end

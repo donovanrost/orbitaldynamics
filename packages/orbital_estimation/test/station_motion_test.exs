@@ -47,6 +47,45 @@ defmodule Orbital.Estimation.StationMotionTest do
     %{ctx: ctx, site: site, t: t}
   end
 
+  test "prepared station predictions and both Cartesian blocks match the ground model bitwise",
+       %{ctx: ctx, site: moving, t: t} do
+    fixed = SurfaceSite.new!(:equator, 0, 0)
+    weather = %{dry_m: 2.3, wet_m: [{Epoch.add(t, -15), 0.1}, {Epoch.add(t, 15), 0.15}]}
+
+    for site <- [fixed, moving],
+        kind <- [:range, :range_rate, :integrated_rate, :azel, :radec],
+        tag <- if(kind in [:azel, :radec], do: [:receive], else: [:receive, :transmit]),
+        path <- [:downlink, :two_way, :three_way],
+        ref <- if(kind == :integrated_rate, do: [:start, :middle, :end], else: [:end]),
+        atm <- [nil, weather] do
+      n = if kind in [:azel, :radec], do: 2, else: 1
+      tx = if path == :three_way, do: SurfaceSite.new!(:other, 1, 1)
+
+      o =
+        Station.new(kind, site, t, List.duplicate(0, n), Matrix.identity(n),
+          path: path,
+          tag: tag,
+          transmitter: tx,
+          scaling: if(path != :downlink, do: :half),
+          reference: ref,
+          interval: 2,
+          atmosphere: atm,
+          transmit_atmosphere: if(tx, do: atm),
+          refraction: atm != nil,
+          biases: Enum.map(1..n, &{&1, 0.01})
+        )
+
+      {:ok, m} = Station.prepare(o, ctx)
+      states = Map.new(m.epochs, &{&1, %{ctx.state | epoch: &1}})
+      expected = Orbital.Estimation.FrozenMeasurement.evaluate(m, states, m.parameters)
+      actual = Station.evaluate(m, states, m.parameters)
+      assert {:ok, _} = expected
+
+      assert :erlang.term_to_binary(actual) == :erlang.term_to_binary(expected),
+             inspect({site.id, kind, path, tag, ref, atm, actual, expected})
+    end
+  end
+
   defp obs(k, site, t, path) do
     n = if k in [:azel, :radec], do: 2, else: 1
 
