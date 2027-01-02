@@ -1,0 +1,17 @@
+[package]
+name = "quantity-study"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[features]
+default = ["units", "sensitivity"]
+units = ["dep:uom"]
+host = ["dep:quantity"]
+sensitivity = ["host", "quantity/num-dual", "dep:num-dual"]
+
+[dependencies]
+orbital_resources_projection = { path = "crates/orbital_resources_projection" }
+uom = { version = "=0.38.0", default-features = false, features = ["si", "f64"], optional = true }
+quantity = { version = "=0.16.0", default-features = false, optional = true }
+num-dual = { version = "=0.16.0", default-features = false, optional = true }
