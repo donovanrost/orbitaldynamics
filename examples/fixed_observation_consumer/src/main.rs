@@ -13,7 +13,9 @@ mod observer;
 mod policy;
 mod recording;
 mod review;
+mod scenario;
 mod sensors;
+use scenario::Case;
 mod trace;
 const T: u64 = 1_000_000_000;
 const TIME: Error = Error::InvalidInput("chronology");
@@ -26,7 +28,7 @@ struct Run {
 }
 fn simulate(
     record: &Recording,
-    case: &str,
+    case: Case,
     replay: Option<&[Delivery]>,
     duration: u64,
 ) -> Result<Run, Error> {
@@ -66,7 +68,7 @@ fn simulate(
     )
     .map_err(Error::Configuration)?;
     let n = duration.div_ceil(T) as usize + 1;
-    let hidden = case == "hidden";
+    let hidden = case == Case::Hidden;
     let rows = [recording::REFERENCE; 372];
     let arc: sim::Run = sim::Run {
         initial: sim::Initial {
@@ -101,10 +103,15 @@ fn simulate(
         seed: 73,
         mid: None,
     };
-    let observer = if case == "off" {
+    let observer = if case == Case::Off {
         None
     } else {
-        Some(observer::Observer::new(record)?)
+        Some(observer::Observer::new(
+            record.epoch,
+            &record.prior,
+            &record.fixes,
+            &record.plans,
+        )?)
     };
     let policy = policy::Policy {
         config,
@@ -131,16 +138,31 @@ fn simulate(
         summary: outcome.summary,
     })
 }
-const RECORDED: [&str; 9] = [
-    "nominal", "exact", "lapse", "expired", "stale", "fix", "rate", "before", "overflow",
+const RECORDED: [Case; 9] = [
+    Case::Nominal,
+    Case::Exact,
+    Case::Lapse,
+    Case::Expired,
+    Case::Stale,
+    Case::Fix,
+    Case::Rate,
+    Case::Before,
+    Case::Overflow,
 ];
-const SIMULATED: [&str; 8] = [
-    "sim", "exact", "lapse", "expired", "stale", "faults", "outage", "partial",
+const SIMULATED: [Case; 8] = [
+    Case::Sim,
+    Case::Exact,
+    Case::Lapse,
+    Case::Expired,
+    Case::Stale,
+    Case::Faults,
+    Case::Outage,
+    Case::Partial,
 ];
-fn run(case: &str, recorded: bool) -> Result<Run, Error> {
+fn run(case: Case, recorded: bool) -> Result<Run, Error> {
     let mut r = Recording::read();
     r.edit(case);
-    let duration = 370 * T + if case == "partial" { T / 2 } else { 0 };
+    let duration = 370 * T + if case == Case::Partial { T / 2 } else { 0 };
     let run = simulate(&r, case, recorded.then_some(&r.packets), duration)?;
     if SIMULATED.contains(&case) || RECORDED[..6].contains(&case) {
         review::check(&run.trace, case);
@@ -148,11 +170,11 @@ fn run(case: &str, recorded: bool) -> Result<Run, Error> {
     Ok(run)
 }
 
-fn projected(case: &str) -> Vec<u8> {
+fn projected(case: Case) -> Vec<u8> {
     match run(case, true) {
         Ok(r) => {
             r.trace.compare(case, false);
-            if case != "rate" {
+            if case != Case::Rate {
                 r.score(case)
             } else {
                 eprintln!(
@@ -172,10 +194,10 @@ fn projected(case: &str) -> Vec<u8> {
             assert_eq!(
                 id,
                 match case {
-                    "before" => 1,
-                    "overflow" => 2,
-                    "future" | "arrival" | "swapped" | "off-grid" => 3,
-                    _ => panic!("{case}: {e}"),
+                    Case::Before => 1,
+                    Case::Overflow => 2,
+                    Case::Future | Case::Arrival | Case::Swapped | Case::OffGrid => 3,
+                    _ => panic!("{case:?}: {e}"),
                 }
             );
             [b"ERR\x04".as_slice(), &[id]].concat()
@@ -230,12 +252,11 @@ fn main() {
     use std::io::Write;
     let args: Vec<_> = std::env::args().skip(1).collect();
     if let [action, case] = args.as_slice() {
+        let case = Case::parse(case);
         let bytes = match action.as_str() {
-            "--project" if RECORDED.contains(&case.as_str()) => projected(case),
-            "--emit" if SIMULATED.contains(&case.as_str()) => run(case, false).unwrap().emit(),
-            "--emit-recorded" if RECORDED[..6].contains(&case.as_str()) => {
-                run(case, true).unwrap().emit()
-            }
+            "--project" if RECORDED.contains(&case) => projected(case),
+            "--emit" if SIMULATED.contains(&case) => run(case, false).unwrap().emit(),
+            "--emit-recorded" if RECORDED[..6].contains(&case) => run(case, true).unwrap().emit(),
             _ => panic!("unsupported case"),
         };
         std::io::stdout().write_all(&bytes).unwrap();
@@ -247,38 +268,38 @@ fn main() {
         let bytes = projected(case);
         assert_eq!(
             bytes.len(),
-            if matches!(case, "before" | "overflow") {
+            if matches!(case, Case::Before | Case::Overflow) {
                 5
             } else {
                 371 * 137 + 7 * 284 + 2 * 419
             }
         );
     }
-    for case in ["future", "arrival", "swapped", "off-grid"] {
+    for case in [Case::Future, Case::Arrival, Case::Swapped, Case::OffGrid] {
         assert_eq!(projected(case), b"ERR\x04\x03");
     }
-    let s = run("sim", false).unwrap();
+    let s = run(Case::Sim, false).unwrap();
     let r = Recording::read();
     assert_eq!(s.packets[0].bits(), r.packets[0].bits());
-    s.trace.compare("sim", true);
-    s.score("sim");
-    for case in &SIMULATED[1..] {
+    s.trace.compare(Case::Sim, true);
+    s.score(Case::Sim);
+    for &case in &SIMULATED[1..] {
         let variant = run(case, false).unwrap();
         variant.score(case);
-        match *case {
-            "faults" => check_faults(&variant),
-            "stale" => assert_eq!(variant.trace.row(360)[0], 2),
-            "exact" | "lapse" | "expired" => same_motion(&s, &variant),
-            "outage" => assert_eq!(variant.trace.row(360), s.trace.row(360)),
+        match case {
+            Case::Faults => check_faults(&variant),
+            Case::Stale => assert_eq!(variant.trace.row(360)[0], 2),
+            Case::Exact | Case::Lapse | Case::Expired => same_motion(&s, &variant),
+            Case::Outage => assert_eq!(variant.trace.row(360), s.trace.row(360)),
             _ => (),
         }
     }
     review::regression(
-        &run("lapse", false).unwrap().trace.assessments[1].frame,
-        &run("exact", false).unwrap().trace.assessments[1].frame,
+        &run(Case::Lapse, false).unwrap().trace.assessments[1].frame,
+        &run(Case::Exact, false).unwrap().trace.assessments[1].frame,
     );
-    same_motion(&s, &run("off", false).unwrap());
-    let other = simulate(&r, "hidden", Some(&s.packets), 370 * T).unwrap();
+    same_motion(&s, &run(Case::Off, false).unwrap());
+    let other = simulate(&r, Case::Hidden, Some(&s.packets), 370 * T).unwrap();
     for (a, b) in s.packets.iter().zip(&other.packets) {
         assert_eq!(a.bits(), b.bits());
     }

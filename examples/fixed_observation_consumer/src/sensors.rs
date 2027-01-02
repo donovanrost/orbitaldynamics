@@ -25,25 +25,25 @@ impl Delivery {
             wheels: reading(now, h),
         }
     }
-    fn inject(&mut self, case: &str) {
+    fn inject(&mut self, case: Case) {
         let k = self.now / T;
         match (case, k) {
-            ("stale", 360) => self.tracker.as_mut().unwrap().sample -= T,
-            ("future", 7) => self.tracker.as_mut().unwrap().sample += 1,
-            ("arrival", 7) => self.tracker.as_mut().unwrap().arrival += 1,
-            ("outage", 363..=365) => self.tracker = None,
-            ("faults", 0 | 4 | 5 | 8 | 9) => self.wheels = None,
-            ("faults", 7) => self.wheels.as_mut().unwrap().sample -= 1,
-            ("faults", 11 | 370) => self.tracker = None,
-            ("faults", 14) => self.wheels.as_mut().unwrap().valid = false,
-            ("faults", 16) => self.wheels.as_mut().unwrap().sample += 1,
-            ("faults", 19) => self.wheels.as_mut().unwrap().sample -= T,
-            ("faults", 21) => self.gyro = None,
-            ("faults", 23) => {
+            (Case::Stale, 360) => self.tracker.as_mut().unwrap().sample -= T,
+            (Case::Future, 7) => self.tracker.as_mut().unwrap().sample += 1,
+            (Case::Arrival, 7) => self.tracker.as_mut().unwrap().arrival += 1,
+            (Case::Outage, 363..=365) => self.tracker = None,
+            (Case::Faults, 0 | 4 | 5 | 8 | 9) => self.wheels = None,
+            (Case::Faults, 7) => self.wheels.as_mut().unwrap().sample -= 1,
+            (Case::Faults, 11 | 370) => self.tracker = None,
+            (Case::Faults, 14) => self.wheels.as_mut().unwrap().valid = false,
+            (Case::Faults, 16) => self.wheels.as_mut().unwrap().sample += 1,
+            (Case::Faults, 19) => self.wheels.as_mut().unwrap().sample -= T,
+            (Case::Faults, 21) => self.gyro = None,
+            (Case::Faults, 23) => {
                 self.tracker.as_mut().unwrap().valid = false;
                 self.wheels.as_mut().unwrap().value[2] = 0.21;
             }
-            ("faults", 24) => self.wheels.as_mut().unwrap().arrival += 1,
+            (Case::Faults, 24) => self.wheels.as_mut().unwrap().arrival += 1,
             _ => (),
         }
     }
@@ -60,7 +60,7 @@ pub fn small(angle: f64) -> Q {
 }
 pub struct Instruments<'a> {
     pub replay: Option<&'a [Delivery]>,
-    pub case: &'a str,
+    pub case: Case,
     pub log: &'a mut Vec<Delivery>,
     pub seed: u64,
     pub mid: Option<u64>,

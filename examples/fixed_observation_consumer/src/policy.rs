@@ -104,8 +104,13 @@ impl sim::Controller for Policy<'_> {
         let assessment = if now == 300 * T || now == 360 * T {
             self.observer
                 .as_ref()
-                .map(|o| o.assess(now, m, mode == Mode::Active))
+                .map(|o| o.frame(now, m, mode == Mode::Active))
                 .transpose()?
+                .map(|(frame, coverage)| observer::Assessment {
+                    decision: shadow::decide(&shadow::prepare(&frame)),
+                    frame,
+                    coverage,
+                })
         } else {
             None
         };

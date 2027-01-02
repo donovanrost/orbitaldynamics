@@ -89,7 +89,7 @@ impl Trace {
     pub fn row(&self, k: usize) -> &[u8] {
         &self.bytes[self.offsets[k]..self.offsets.get(k + 1).copied().unwrap_or(self.bytes.len())]
     }
-    pub fn compare(&self, name: &str, simulated: bool) {
+    pub fn compare(&self, name: Case, simulated: bool) {
         let b = include_bytes!("../output.bin");
         assert_eq!(&b[..4], b"OUT\x04");
         let mut at = 4;
@@ -118,16 +118,16 @@ impl Trace {
         }
         assert_eq!(at, b.len());
         eprintln!(
-            "{name}: first differing (tick, projected byte) {first:?}, peak simulated command delta {max:e}"
+            "{name:?}: first differing (tick, projected byte) {first:?}, peak simulated command delta {max:e}"
         );
         if !simulated {
             match name {
-                "nominal" => assert_eq!(first, None),
-                "stale" => assert_eq!(first, Some((360, 0))),
-                "rate" => assert!(matches!(first, Some((17, 17..=24)))),
-                "fix" => assert!(matches!(first, Some((60, 137..=420)))),
-                "expired" => assert!(matches!(first, Some((60, 137..=420)))),
-                "exact" | "lapse" => assert!(matches!(first, Some((120, 137..=420)))),
+                Case::Nominal => assert_eq!(first, None),
+                Case::Stale => assert_eq!(first, Some((360, 0))),
+                Case::Rate => assert!(matches!(first, Some((17, 17..=24)))),
+                Case::Fix => assert!(matches!(first, Some((60, 137..=420)))),
+                Case::Expired => assert!(matches!(first, Some((60, 137..=420)))),
+                Case::Exact | Case::Lapse => assert!(matches!(first, Some((120, 137..=420)))),
                 _ => unreachable!(),
             }
         }

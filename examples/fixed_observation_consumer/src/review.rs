@@ -1,5 +1,5 @@
 //! Post-run checks only. No retained state enters the observer or plant.
-use super::{T, Trace, recording::word, shadow};
+use super::{Case, T, Trace, recording::word, shadow};
 use shadow::{
     Decision, Frame,
     Outcome::*,
@@ -58,7 +58,7 @@ fn compare(trace: &Trace, k: usize, decision: Decision) {
     }
 }
 
-pub fn check(trace: &Trace, case: &str) {
+pub fn check(trace: &Trace, case: Case) {
     let [early, late] = trace.assessments.as_slice() else {
         panic!("assessment count")
     };
@@ -80,13 +80,13 @@ pub fn check(trace: &Trace, case: &str) {
     );
     compare(trace, 300, d);
     let f = &late.frame;
-    let floor = NOW + u64::from(case == "lapse");
+    let floor = NOW + u64::from(case == Case::Lapse);
     let decision = match case {
-        "expired" | "lapse" | "stale" => {
+        Case::Expired | Case::Lapse | Case::Stale => {
             let Complete(d) = session.assess(f, Verified(prior), 1).unwrap() else {
-                panic!("unexpected proposal for {case}")
+                panic!("unexpected proposal for {case:?}")
             };
-            let expected = if case == "stale" {
+            let expected = if case == Case::Stale {
                 (Defer, 1 << 23)
             } else {
                 (Inhibit, 1 << 13)
@@ -125,7 +125,7 @@ pub fn check(trace: &Trace, case: &str) {
     };
     assert_eq!(session.clock_floor(), floor);
     compare(trace, 360, decision);
-    if case == "sim" {
+    if case == Case::Sim {
         interruptions(f);
         resources(f);
     }

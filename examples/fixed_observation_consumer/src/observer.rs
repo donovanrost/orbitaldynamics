@@ -24,15 +24,20 @@ pub struct Assessment {
 }
 pub type Minute = (nav::Report, nav::Estimate, TagV1<Scenario>);
 impl<'a> Observer<'a> {
-    pub fn new(record: &'a Recording) -> Result<Self, Error> {
+    pub fn new(
+        epoch: tag::ScenarioEpoch,
+        prior: &nav::Prior,
+        fixes: &'a [Option<nav::Fix>; 6],
+        plans: &'a [shadow::Frame; 2],
+    ) -> Result<Self, Error> {
         let mut orbit = nav::Navigator::gnss_minute();
         orbit
-            .initialize(&record.prior)
+            .initialize(prior)
             .map_err(|_| Error::InvalidInput("prior"))?;
         let this = Self {
-            epoch: record.epoch,
-            fixes: &record.fixes,
-            plans: &record.plans,
+            epoch,
+            fixes,
+            plans,
             orbit,
             work: Default::default(),
         };
@@ -67,12 +72,12 @@ impl<'a> Observer<'a> {
         };
         Ok(Some((report, *self.orbit.estimate().unwrap(), self.tag()?)))
     }
-    pub fn assess(
+    pub fn frame(
         &self,
         now: u64,
         m: Message<control::Estimate>,
         active: bool,
-    ) -> Result<Assessment, Error> {
+    ) -> Result<(shadow::Frame, u8), Error> {
         let mut frame = self.plans[usize::from(now == 360 * T)];
         let hi = word(&frame, HI);
         if word(&frame, LO) != now || hi < now {
@@ -123,12 +128,7 @@ impl<'a> Observer<'a> {
         } else {
             Quality::Invalid
         } as u8;
-        let decision = shadow::decide(&shadow::prepare(&frame));
-        Ok(Assessment {
-            frame,
-            coverage,
-            decision,
-        })
+        Ok((frame, coverage))
     }
 }
 fn put(f: &mut shadow::Frame, i: usize, x: u64) {

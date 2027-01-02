@@ -84,26 +84,26 @@ impl Recording {
             packets,
         }
     }
-    pub fn edit(&mut self, name: &str) {
+    pub fn edit(&mut self, name: Case) {
         match name {
-            "exact" | "lapse" => {
+            Case::Exact | Case::Lapse => {
                 self.fixes[1..].fill(None);
-                if name == "lapse" {
+                if name == Case::Lapse {
                     let i = shadow::layout::HI;
                     self.plans[1][i..i + 8].copy_from_slice(&(360 * T + 1).to_le_bytes());
                 }
             }
-            "expired" => self.fixes.fill(None),
-            "fix" => self.fixes[0].as_mut().unwrap().value[0] += 0.001,
-            "rate" => self.packets[17].gyro.as_mut().unwrap().value.0[2] += 0.0001,
-            "before" => self.epoch.0.0 += 1,
-            "overflow" => {
+            Case::Expired => self.fixes.fill(None),
+            Case::Fix => self.fixes[0].as_mut().unwrap().value[0] += 0.001,
+            Case::Rate => self.packets[17].gyro.as_mut().unwrap().value.0[2] += 0.0001,
+            Case::Before => self.epoch.0.0 += 1,
+            Case::Overflow => {
                 self.epoch.0.0 = i64::MAX;
                 self.prior.tag = i64::MAX;
                 self.prior.last_accepted = i64::MAX;
             }
-            "swapped" => self.packets.swap(7, 8),
-            "off-grid" => self.fixes[0].as_mut().unwrap().tag -= 1,
+            Case::Swapped => self.packets.swap(7, 8),
+            Case::OffGrid => self.fixes[0].as_mut().unwrap().tag -= 1,
             _ => (),
         }
     }

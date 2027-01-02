@@ -24,7 +24,7 @@ fn udeg(x: f64) -> f64 {
     x.abs().to_degrees() * 1e6
 }
 impl Run {
-    pub fn score(&self, name: &str) {
+    pub fn score(&self, name: Case) {
         let mut max = [0f64; 3];
         let mut peak = 0f64;
         let mut gaps = Vec::with_capacity(10);
@@ -36,7 +36,7 @@ impl Run {
             assert_eq!([a, b, s.h[0], s.h[1]], [0.; 4]);
             assert!(s.h.iter().all(|h| h.abs() < 0.2) && c.abs() <= 0.02 && d.abs() <= 0.02);
             assert!((5. * s.rate + s.h[2] + s.h[3]).abs() < 1e-12);
-            if matches!(name, "sim" | "nominal") {
+            if matches!(name, Case::Sim | Case::Nominal) {
                 for (i, (x, y)) in [s.angle, s.rate]
                     .into_iter()
                     .chain(s.h)
@@ -80,8 +80,8 @@ impl Run {
                 }
             }
         }
-        if matches!(name, "sim" | "nominal") {
-            eprintln!("{name}: first truth difference {first:?}, peak angle/rate/h {max:?}");
+        if matches!(name, Case::Sim | Case::Nominal) {
+            eprintln!("{name:?}: first truth difference {first:?}, peak angle/rate/h {max:?}");
         }
         use shadow::Outcome::*;
         let [early, late] = self.trace.assessments.as_slice() else {
@@ -91,16 +91,16 @@ impl Run {
         assert_eq!(
             late.decision.outcome,
             match name {
-                "expired" | "lapse" => Inhibit,
-                "stale" => Defer,
+                Case::Expired | Case::Lapse => Inhibit,
+                Case::Stale => Defer,
                 _ => Execute,
             }
         );
         assert_eq!(
             late.coverage,
             match name {
-                "expired" => 2,
-                "lapse" => 1,
+                Case::Expired => 2,
+                Case::Lapse => 1,
                 _ => 0,
             }
         );
@@ -123,13 +123,13 @@ impl Run {
             assert!(peak <= bound as f64 && bound < 50_000);
             assert_eq!(
                 gaps,
-                if name == "outage" {
+                if name == Case::Outage {
                     &[363, 364, 365][..]
                 } else {
                     &[]
                 }
             );
-            eprintln!("{name}: peak {peak:.9} µdeg <= {bound}, inactive holds {gaps:?}");
+            eprintln!("{name:?}: peak {peak:.9} µdeg <= {bound}, inactive holds {gaps:?}");
         }
     }
     // Ground receives physical diagnostics separately from the decision stream.
