@@ -1,7 +1,7 @@
 //! Synthetic station at TT noon on 2000-01-01, with UT1 = UTC = TAI − 32 s.
 //! This checks kinematics only. No measured Earth orientation is implied.
 use ardatz::*;
-use denbora::{Interval, Tai};
+use denbora::{Interval, Tt};
 use neurri::{AngularVelocity, Position, Velocity};
 use orbital_foundation_rotation::{Quaternion, UnitQuaternion};
 use std::alloc::{GlobalAlloc, Layout, System};
@@ -83,7 +83,7 @@ fn residual(a: [f64; 3], b: [f64; 3]) -> f64 {
 
 fn main() {
     let start = ALLOCATIONS.load(Relaxed);
-    let noon = Tai::new(-33, 816_000_000_000_000).unwrap();
+    let noon = Tt::new(0, 0).unwrap().tai().unwrap();
     let stamp = Stamp {
         epoch: noon,
         context: Context(17),
