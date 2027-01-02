@@ -491,6 +491,7 @@ defmodule Orbital.Workspace.TestPlan do
         matches.("examples/attitude_simulation_consumer") or matches.("examples/gravity_consumer") or
         matches.("examples/grabitate_consumer") or
         matches.("examples/orbita_consumer") or
+        matches.("examples/orbit_clock_consumer") or
         matches.("examples/orbit_direct_consumer") or
         matches.("examples/surface_forces_consumer") or
         matches.("examples/link_pass_consumer") or

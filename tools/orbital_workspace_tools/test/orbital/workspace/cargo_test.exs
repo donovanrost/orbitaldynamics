@@ -1076,6 +1076,7 @@ defmodule Orbital.Workspace.CargoTest do
           "examples/sgp4_consumer/src/main.rs",
           "examples/grabitate_consumer/src/main.rs",
           "examples/orbita_consumer/src/main.rs",
+          "examples/orbit_clock_consumer/src/main.rs",
           "examples/orbit_direct_consumer/src/main.rs",
           "examples/gravity_consumer/src/main.rs",
           "examples/surface_forces_consumer/src/main.rs",

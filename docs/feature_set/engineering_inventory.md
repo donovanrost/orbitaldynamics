@@ -17,6 +17,17 @@ separately. Verify the actual ground call path before counting a migration.
 See the [component progress matrix](engineering_progress.md) for the current split between
 standalone libraries, ground callers and remaining calculations.
 
+## Continuous time
+
+Foundation owns [Denbora](../rust.md#continuous-time-coordinates). The portable
+crate shares exact TAI, TT and GPS arithmetic. The moving-frame example
+now resolves TT noon through Denbora. The orbit clock example adapts a
+navigation tag without changing the wire or the freshness decision.
+Astro retains Orientation's Rust 1.86 reader and trajectory's dated and
+local clocks. Foundation retains Elixir Epoch, TimeScale, GnssTime and
+civil publications as independent ground paths. OTP owns publication
+identity and replay. No ground calculation moved.
+
 ## Optional platform handoffs
 
 The [shared UTC example](../../examples/platform_illumination_consumer/README.md)

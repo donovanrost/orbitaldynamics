@@ -4,7 +4,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
-For resolved TAI labels, use [Denbora](../crates/denbora/src/lib.rs).
+For TAI, TT and GPS labels, use [Denbora](#continuous-time-coordinates).
 Keep the exact requested stop and call `stop.since(start).seconds()?` only at
 the solver boundary. Context revisions and civil resolution stay with the caller.
 
@@ -47,6 +47,63 @@ The second links a probe and replay for each Cortex-M profile under
 is no allocator. The [target trial](../packages/orbital_attitude/docs/target_trial.md)
 also audits the images and runs the replays in an emulator. Host and link checks
 alone establish neither timing nor flight suitability.
+
+## Continuous time coordinates
+
+[Denbora](../crates/denbora/src/lib.rs) labels an instant by floor seconds
+from 2000-01-01 **noon in the named scale** and a fraction in 0..10¹⁵ fs.
+All three scales admit floor seconds from −2⁵² through 2⁵² inclusive.
+Conversions check the destination too. An instant near a limit may fit
+only one or two scales.
+
+```rust
+use denbora::{Error, Gps, Tt};
+
+let start = Gps::from_nanoseconds(820_929_678_000_000_000).tai()?;
+let tt = Tt::from_tai(start)?;
+assert_eq!(tt.parts(), (820_929_729, 184_000_000_000_000));
+assert_eq!(Gps::from_tai(tt.tai()?)?.nanoseconds()?, 820_929_678_000_000_000);
+# Ok::<(), Error>(())
+```
+
+[TT(TAI)](https://aa.usno.navy.mil/faq/TT) adds 32.184 s to TAI.
+[Nominal GPS](https://gssc.esa.int/navipedia/index.php/Time_References_in_GNSS)
+subtracts 19 s. These are coordinate offsets. The caller owns realization
+corrections such as TT(BIPM), broadcast clock errors and receiver bias.
+
+| Instant | TAI seconds | TT seconds | GPS seconds |
+| --- | ---: | ---: | ---: |
+| GPS week zero, 1980-01-06 00:00 GPS | −630763181 | −630763148.816 | −630763200 |
+| J2000.0, noon TT | −32.184 | 0 | −51.184 |
+| Noon TAI | 0 | 32.184 | −19 |
+| Navigation origin, noon GPS | 19 | 51.184 | 0 |
+
+Add 630763200 s to the GPS coordinate for elapsed seconds since week
+zero. Navigation uses signed i64 nanoseconds **from noon GPS**. Every tag
+fits. Export checks for a subnanosecond remainder first (`Error::Precision`),
+then checks the i64 limits (`Error::Range`). Neither path rounds.
+The [orbit clock example](../examples/orbit_clock_consumer/src/main.rs)
+replays a recorded estimate, dates a separate GCRF reference orbit and
+checks inclusive expiry. One nanosecond later the tag is stale. One
+femtosecond later the navigation clock cannot represent the query.
+
+Subtract same-scale labels with `since`. Use `Interval::femtoseconds` or
+`parts` for exact work and `seconds()?` only at a solver boundary.
+Preserve the requested stop. No absolute floating-point projection is
+needed for conversion or comparison.
+
+Orientation on Rust 1.86 checks input bounds only. Revalidate converted
+parts before another read. Trajectory retains split labels on dated clocks.
+Neither reader has a GPS scale. Convert GPS to TAI first and keep local
+scenario time and onboard correlation separate. Foundation's Elixir
+`Epoch` and `TimeScale` use the same nominal offsets with unbounded integers.
+`GnssTime` owns week labels and rollover. See the
+[chronology study](architecture/chronology.md) for the existing readers.
+
+Civil labels require a separate resolver with a caller-supplied leap
+publication, coverage and ambiguity policy. Retain the original label and
+publication identity with the resolved TAI instant for retry and replay.
+Earth orientation, TDB models and provider selection remain separate.
 
 ## Checked vector inputs
 

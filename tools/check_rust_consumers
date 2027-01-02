@@ -46,6 +46,12 @@ check_example() (
     done
     shasum -a 256 -c src/SHA256SUMS
   fi
+  if [ "$name" = orbit_clock_consumer ]; then
+    cp "$root/examples/navigation_maneuver_consumer/src/navigation.rs" src/
+    for file in arcs.txt fixes.txt; do
+      cp "$root/examples/navigation_replay_consumer/src/$file" .
+    done
+  fi
   if [ "$name" = navigation_maneuver_consumer ]; then
     for file in arcs.txt fixes.txt expected.txt dense.rs; do
       cp "$root/examples/navigation_replay_consumer/src/$file" .
@@ -97,6 +103,10 @@ check_example() (
   fi
   if [ "$name" = maneuver_targeting_consumer ]; then
     set -- orbital_maneuver_design_targeting orbital_foundation_estimate_tag orbital_astro_numerical
+  fi
+  if [ "$name" = orbit_clock_consumer ]; then
+    set -- denbora orbita orbital_estimation_navigation orbital_foundation_estimate_tag \
+      orbital_orientation orbital_trajectory
   fi
   if [ "$name" = orbita_consumer ]; then
     set -- orbita
@@ -181,6 +191,9 @@ for app in orbita_consumer orbit_direct_consumer; do
   check_example "$app" orbita ardatz denbora grabitate neurri orbital_foundation_rotation \
     orbital_astro_numerical orbital_trajectory orbital_j2 orbital_orientation
 done
+check_example orbit_clock_consumer orbita ardatz denbora grabitate neurri orbital_foundation_rotation \
+  orbital_astro_numerical orbital_trajectory orbital_j2 orbital_orientation \
+  orbital_estimation_navigation orbital_foundation_estimate_tag
 check_example gravity_consumer orbital_astro_gravity
 check_example body_gravity_consumer orbital_astro_forces orbital_astro_surface_forces orbital_astro_ephemeris orbital_astro_numerical orbital_trajectory orbital_j2 orbital_orientation
 check_example earth_frame_consumer orbital_trajectory orbital_j2 orbital_orientation
