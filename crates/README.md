@@ -19,6 +19,10 @@ across control, wheel plant and simulation, then shows passive, commanded and id
 [SGP4 example](../examples/sgp4_consumer/src/main.rs) prepares near-Earth
 and resonant mean elements and checks TEME states against published values.
 
+The [moving station example](../examples/moving_frame_consumer/README.md)
+uses [Ardatz](ardatz/src/lib.rs) to compose dated transforms and checks
+the resulting velocity against independently calculated positions.
+
 The [propulsion example](../examples/propulsion_consumer/src/main.rs)
 combines canted thrusters and applies ordered demands to a reserve-protected tank.
 

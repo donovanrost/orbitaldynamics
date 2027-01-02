@@ -239,7 +239,7 @@ variational dispatch and independent scalar checks.
 
 | Current component | Rust destination | Elixir/OTP and checks to retain |
 | --- | --- | --- |
-| [Foundation](../../packages/orbital_foundation/lib/orbital/foundation/) | Portable estimate tags, [checked vector inputs](../rust.md#checked-vector-inputs) and rotation arithmetic already exist. Host callers need state-to-element conversion, ellipsoid calculations and remaining historical and relativistic scale transforms. Astro uses host orientation for modern UTC, TAI, TT and geocentric TDB study bounds. | Keep public epoch, unit and normalized quaternion APIs. Preserve split precision and leap policy. Avoid a generic matrix rewrite. |
+| [Foundation](../../packages/orbital_foundation/lib/orbital/foundation/) | Portable estimate tags, [checked vector inputs](../rust.md#checked-vector-inputs), rotation arithmetic and [dated moving frames](../rust.md#dated-moving-frames) already exist. Host callers need state-to-element conversion, ellipsoid calculations and remaining historical and relativistic scale transforms. Astro uses host orientation for modern UTC, TAI, TT and geocentric TDB study bounds. | Keep public epoch, unit and normalized quaternion APIs. Preserve split precision and leap policy. Avoid a generic matrix rewrite. |
 | [Numerical presets and integrators](../../packages/orbital_astro/lib/orbital/astro/propagators/numerical/) | [Host DOP853](../../crates/orbital_astro_numerical/src/lib.rs) owns state-only gravity and prepared environmental arcs, continuous contact refinement and retained sampling through Numerical.propagate and propagate_at. RK4, step doubling, unsupported combinations and fleet sampling remain in Elixir. | Retain backend selection, custom callback paths and checkpoint handling. Compare accepted steps, restarts and output order. |
 | [Variational equations](../../packages/orbital_astro/lib/orbital/astro/propagators/numerical/variational.ex) and [burn dynamics](../../packages/orbital_astro/lib/orbital/astro/propagators/burn_dynamics.ex) | Host state transition and parameter columns, covariance propagation, mass changes and impulse jumps. | Keep scenario and maneuver specification. Check derivatives on each side of a burn and the declared state ordering. |
 | [Forces](../../packages/orbital_astro/lib/orbital/astro/force_models/) | Host third-body acceleration and single-body gradient are available. [Prepared drag and pressure](../rust.md#prepared-drag-and-solar-pressure) expose accelerations and partials. Ground drag evidence uses the constant-rate exponential law. Host arcs combine both with prepared third bodies. Time-dependent gravity still needs orientation and tide inputs. Extend static gravity only after comparing the [tide kernel](../../packages/orbital_astro/native/gravity_field/src/tides.rs). | Supply ordered configurations and validated tables. Preserve switch surfaces, units and summation order. |
@@ -357,7 +357,7 @@ results to the existing status terms and scalar fallback requests. The [standalo
 queries SGP4 directly. Production dispatch still uses sampled ground batches.
 
 
-The [workspace](../../Cargo.toml) has fifteen portable libraries,
+The [workspace](../../Cargo.toml) has sixteen portable libraries,
 forty-two host libraries, one test support crate and one bench harness. Of the 41 package-local native
 roots, 39 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live

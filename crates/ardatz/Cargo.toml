@@ -1,0 +1,11 @@
+[package]
+name = "ardatz"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+publish = false
+
+[dependencies]
+denbora = { path = "../denbora" }
+neurri = { path = "../neurri" }
+orbital_foundation_rotation = { path = "../orbital_foundation_rotation" }

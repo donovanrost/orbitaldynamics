@@ -9,7 +9,7 @@ Keep the exact requested stop and call `stop.since(start).seconds()?` only at
 the solver boundary. Context revisions and civil resolution stay with the caller.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains fifteen portable libraries, forty-two host libraries, one test support crate and a bench
+contains sixteen portable libraries, forty-two host libraries, one test support crate and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -69,6 +69,24 @@ for rotation or to seed the same force law with derivative values.
 A one-metre perturbation corresponds to 0.001 km. Check computed vectors
 again at the model boundary. These types carry no derivative or interval
 information and do not change ground unit conventions.
+
+## Dated moving frames
+
+[Ardatz](../crates/ardatz/src/lib.rs) transforms right-handed Cartesian
+coordinates with checked binary64 inputs. Call
+`site_to_fixed.then(fixed_to_space)?.state(local)?` for a point and its
+coordinate derivative. Use `point` for position alone and `displacement`
+for an offset that only rotates. A specialist can prepare a path once
+and reuse these operations for each sample at the same epoch. There is
+no derivative scalar or interval arithmetic in this interface.
+
+The caller supplies motion, an exact Denbora epoch and a key unique to
+one immutable context revision. Ardatz checks origin and axes instances
+and the stamp. Use `bind` to check both ends of a supplied transform.
+The caller must establish the physical meaning of the motion, including
+for coincident endpoints. The [moving station](../examples/moving_frame_consumer/README.md)
+shows the rate sign, units and independent velocity check. The
+[frame study](architecture/frames.md) records the ground conventions.
 
 ## Use from another Cargo project
 
@@ -438,6 +456,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | --- | --- | --- | --- | --- | --- |
 | foundation | [orbital_foundation_rotation](../crates/orbital_foundation_rotation/src/lib.rs) | Portable | 1.91 | default | — |
 | foundation | [neurri](../crates/neurri/src/lib.rs) | Portable | 1.91 | default | — |
+| foundation | [ardatz](../crates/ardatz/src/lib.rs) | Portable | 1.91 | default | neurri, denbora, foundation/rotation |
 | foundation | [denbora](../crates/denbora/src/lib.rs) | Portable | 1.91 | default | — |
 | foundation | [orbital_foundation_estimate_tag](../crates/orbital_foundation_estimate_tag/src/lib.rs) | Portable | 1.91 | default | — |
 | resources | [orbital_resources_shadow_observation](../crates/orbital_resources_shadow_observation/src/lib.rs) | Portable | 1.91 | default (test opt-level 2) | foundation/estimate_tag |

@@ -114,6 +114,9 @@ defmodule Orbital.Workspace.TestPlan do
   @cargo_members Map.new(@inventory, fn {dir, member} -> {dir, member.owner} end)
   # The third field is the dependency kind reported by Cargo (nil means normal).
   @cargo_edges [
+    {"crates/ardatz", "crates/denbora", nil},
+    {"crates/ardatz", "crates/neurri", nil},
+    {"crates/ardatz", @rotation, nil},
     {"packages/orbital_estimation/native/estimation", @measurement, nil},
     {@measurement, @orientation, nil},
     {"packages/orbital_estimation/native/estimation", @fit, nil},
@@ -490,6 +493,7 @@ defmodule Orbital.Workspace.TestPlan do
         matches.("examples/numerical_consumer") or
         matches.("examples/body_gravity_consumer") or
         matches.("examples/earth_frame_consumer") or
+        matches.("examples/moving_frame_consumer") or
         matches.("examples/solar_array_consumer") or
         matches.("examples/battery_consumer") or matches.("examples/energy_consumer") or
         matches.("examples/resource_projection_consumer") or

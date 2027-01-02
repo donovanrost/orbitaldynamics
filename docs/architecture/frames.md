@@ -1,5 +1,7 @@
 # Ardatz frame and kinematics study
 
+[Ardatz](../rust.md#dated-moving-frames) implements the mixed approach with checked quaternions. The original matrix study follows.
+
 **Recommendation for review.** Give Rust callers typed source and
 destination frames for known transformations. Keep runtime identifiers
 for individual stations, vehicles and instruments. Check exact time and
