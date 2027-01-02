@@ -1,4 +1,4 @@
-use super::{Error, Interval, Tai};
+use super::{Error, Gps, Interval, Tai, Tt};
 
 const F: i64 = 1_000_000_000_000_000;
 const L: i64 = 1 << 52;
@@ -192,6 +192,160 @@ fn nearest_binary64_and_exact_recovery() {
             check(n - 1);
             check(n);
             check(n + 1);
+        }
+    }
+}
+
+#[test]
+fn known_labels_and_week_origins() {
+    // USNO J2000.0, GPS week zero and the first instant after the 2016 leap.
+    let gps_origin = -630_763_200;
+    assert_eq!(gps_origin + 1042 * 604_800 + 6 * 86_400 + 43_200, 0);
+    for (tai, tt, gps) in [
+        ((0, 0), (32, 184_000_000_000_000), (-19, 0)),
+        (
+            (-33, 816_000_000_000_000),
+            (0, 0),
+            (-52, 816_000_000_000_000),
+        ),
+        ((19, 0), (51, 184_000_000_000_000), (0, 0)),
+        (
+            (-630_763_181, 0),
+            (-630_763_149, 184_000_000_000_000),
+            (gps_origin, 0),
+        ),
+        (
+            (536_500_837, 0),
+            (536_500_869, 184_000_000_000_000),
+            (gps_origin + 1930 * 604_800 + 18, 0),
+        ),
+    ] {
+        let t = Tai::new(tai.0, tai.1).unwrap();
+        let g = Gps::new(gps.0, gps.1).unwrap();
+        let terrestrial = Tt::new(tt.0, tt.1).unwrap();
+        assert_eq!(g.tai(), Ok(t));
+        assert_eq!(terrestrial.tai(), Ok(t));
+        assert_eq!(Gps::from_tai(t), Ok(g));
+        assert_eq!(Tt::from_tai(t), Ok(terrestrial));
+    }
+}
+
+#[test]
+fn independent_target_limits() {
+    let tick = span(1);
+    // Last admissible input and first refusal in each direction.
+    let upper = Tai::new(L - 32, 816_000_000_000_000 - 1).unwrap();
+    let lower = Tai::new(-L + 19, 0).unwrap();
+    assert_eq!(Tt::from_tai(upper), Ok(Tt::MAX));
+    assert_eq!(Gps::from_tai(lower), Ok(Gps::MIN));
+    assert_eq!(
+        Tt::from_tai(upper.checked_add(tick).unwrap()),
+        Err(Error::Range)
+    );
+    assert_eq!(
+        Gps::from_tai(lower.checked_add(-tick).unwrap()),
+        Err(Error::Range)
+    );
+    let tt = Tt::new(-L + 32, 184_000_000_000_000).unwrap();
+    let gps = Gps::new(L - 19, F - 1).unwrap();
+    assert_eq!(tt.tai(), Ok(Tai::MIN));
+    assert_eq!(gps.tai(), Ok(Tai::MAX));
+    assert_eq!(tt.checked_add(-tick).unwrap().tai(), Err(Error::Range));
+    assert_eq!(gps.checked_add(tick).unwrap().tai(), Err(Error::Range));
+    for step in [Interval::ZERO, tick] {
+        assert_eq!(Tt::MIN.checked_add(step).unwrap().tai(), Err(Error::Range));
+        assert_eq!(
+            Gps::MAX.checked_add(-step).unwrap().tai(),
+            Err(Error::Range)
+        );
+        assert_eq!(
+            Tt::from_tai(Tai::MAX.checked_add(-step).unwrap()),
+            Err(Error::Range)
+        );
+        assert_eq!(
+            Gps::from_tai(Tai::MIN.checked_add(step).unwrap()),
+            Err(Error::Range)
+        );
+        for t in [
+            lower.checked_add(step).unwrap(),
+            upper.checked_add(-step).unwrap(),
+        ] {
+            let g = Gps::from_tai(t).unwrap();
+            let tt = Tt::from_tai(t).unwrap();
+            assert_eq!(Tt::from_tai(g.tai().unwrap()), Ok(tt));
+            assert_eq!(Gps::from_tai(tt.tai().unwrap()), Ok(g));
+        }
+    }
+    assert_eq!(Tt::MAX.checked_add(tick), Err(Error::Range));
+    assert_eq!(Tt::MIN.checked_add(-tick), Err(Error::Range));
+    assert_eq!(Gps::MAX.checked_add(tick), Err(Error::Range));
+    assert_eq!(Gps::MIN.checked_add(-tick), Err(Error::Range));
+    assert_eq!(Gps::new(0, -1), Err(Error::Parts));
+    assert_eq!(Tt::new(0, F), Err(Error::Parts));
+}
+
+#[test]
+fn navigation_grid_never_rounds() {
+    for ns in [i64::MIN, -630_763_200_000_000_001, -1, 0, 1, i64::MAX] {
+        let g = Gps::from_nanoseconds(ns);
+        assert_eq!(
+            g.parts(),
+            (
+                ns.div_euclid(1_000_000_000),
+                ns.rem_euclid(1_000_000_000) * 1_000_000
+            )
+        );
+        assert_eq!(
+            Gps::from_tai(g.tai().unwrap()).unwrap().nanoseconds(),
+            Ok(ns)
+        );
+        for delta in [-999_999, -1, 1, 999_999] {
+            assert_eq!(
+                g.checked_add(span(delta)).unwrap().nanoseconds(),
+                Err(Error::Precision)
+            );
+        }
+    }
+    for (ns, step) in [(i64::MIN, -1), (i64::MAX, 1)] {
+        let outside = Gps::from_nanoseconds(ns)
+            .checked_add(span(step * 1_000_000))
+            .unwrap();
+        assert_eq!(outside.nanoseconds(), Err(Error::Range));
+        assert_eq!(
+            outside.checked_add(span(step)).unwrap().nanoseconds(),
+            Err(Error::Precision)
+        );
+    }
+}
+
+#[test]
+fn exact_offsets_and_signed_differences() {
+    let mut seed = 17_u64;
+    let mut previous = Tai::new(0, 0).unwrap();
+    for second in [-33, -1, 0, 19, 536_500_800]
+        .into_iter()
+        .chain((0..1000).map(|_| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            (seed as i64) % (L - 33)
+        }))
+    {
+        for fraction in [0, 1, 816_000_000_000_000 - 1, 816_000_000_000_000, F - 1] {
+            let t = Tai::new(second, fraction).unwrap();
+            let tt = Tt::from_tai(t).unwrap();
+            let g = Gps::from_tai(t).unwrap();
+            let sum = fraction + 184_000_000_000_000;
+            assert_eq!(tt.parts(), (second + 32 + sum / F, sum % F));
+            assert_eq!(g.parts(), (second - 19, fraction));
+            assert_eq!(tt.tai(), Ok(t));
+            assert_eq!(g.tai(), Ok(t));
+            let dt = t.since(previous);
+            let old_tt = Tt::from_tai(previous).unwrap();
+            let old_g = Gps::from_tai(previous).unwrap();
+            assert_eq!(tt.since(old_tt), dt);
+            assert_eq!(g.since(old_g), dt);
+            assert_eq!(tt.cmp(&old_tt), t.cmp(&previous));
+            assert_eq!(g.cmp(&old_g), t.cmp(&previous));
+            previous = t;
         }
     }
 }

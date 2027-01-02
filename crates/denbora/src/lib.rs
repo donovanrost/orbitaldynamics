@@ -1,10 +1,19 @@
-//! Denbora represents resolved TAI labels and signed elapsed time.
+//! Exact continuous time labels and signed intervals.
 //!
-//! The origin is 2000-01-01 12:00:00 TAI. J2000.0 is noon TT, 32.184 s earlier.
-//! Elapsed TAI and TT seconds agree because their offset is constant. These
-//! intervals do not model TCG, TCB, TDB or spacecraft proper time. Callers
-//! supply resolved labels and retain their realization and context identity.
-//! Civil resolution, GPS and clock correlation are separate concerns.
+//! Each scale counts from noon on 2000-01-01 in that scale, with floor
+//! seconds in −2⁵²..=2⁵² and a nonnegative fraction below 10¹⁵ fs.
+//! Conversions check the destination range and never round. [Tt] uses
+//! TT(TAI) and [Gps] uses nominal GPS time. Callers retain realization
+//! and context identity, including any clock or broadcast corrections.
+//! Civil time, leap tables and onboard correlation are separate.
+//!
+//! ```
+//! use denbora::{Error, Gps, Tt};
+//! let j2000 = Tt::new(0, 0)?.tai()?;
+//! assert_eq!(j2000.parts(), (-33, 816_000_000_000_000));
+//! assert_eq!(Gps::from_tai(j2000)?.nanoseconds()?, -51_184_000_000);
+//! # Ok::<(), Error>(())
+//! ```
 //!
 //! ```
 //! use denbora::{Tai, Interval, Error};
@@ -38,7 +47,7 @@ pub enum Error {
     Parts,
     /// The exact result exceeds the type's range.
     Range,
-    /// Binary64 seconds cannot recover this interval to the femtosecond.
+    /// The requested representation loses femtosecond precision.
     Precision,
 }
 
@@ -47,7 +56,7 @@ impl fmt::Display for Error {
         f.write_str(match self {
             Self::Parts => "invalid femtosecond fraction",
             Self::Range => "time outside supported range",
-            Self::Precision => "solver seconds lose femtosecond precision",
+            Self::Precision => "conversion loses femtosecond precision",
         })
     }
 }
@@ -131,7 +140,89 @@ coordinate! {
     Tai
 }
 
-/// Signed elapsed TAI time bounded by the largest difference of two labels.
+coordinate! {
+    /// Terrestrial Time, TT(TAI), from J2000.0 (noon TT on 2000-01-01).
+    ///
+    /// ```compile_fail,E0308
+    /// use denbora::{Tai, Tt};
+    /// Tt::MIN.since(Tai::MIN);
+    /// ```
+    /// ```compile_fail,E0308
+    /// use denbora::{Tai, Tt};
+    /// Tt::MIN.checked_add(Tai::MIN);
+    /// ```
+    Tt
+}
+
+impl Tt {
+    const OFFSET: i128 = 32 * FS + 184_000_000_000_000;
+
+    /// Add 32.184 seconds, checking the TT label range.
+    pub const fn from_tai(tai: Tai) -> Result<Self, Error> {
+        Self::from_femtoseconds(tai.0 + Self::OFFSET)
+    }
+
+    /// Subtract 32.184 seconds, checking the TAI label range.
+    pub const fn tai(self) -> Result<Tai, Error> {
+        Tai::from_femtoseconds(self.0 - Self::OFFSET)
+    }
+}
+
+coordinate! {
+    /// Nominal GPS time from 2000-01-01 noon GPS, 630,763,200 s after GPS week zero.
+    ///
+    /// ```compile_fail,E0308
+    /// use denbora::{Gps, Tai};
+    /// let _ = Gps::MIN == Tai::MIN;
+    /// ```
+    /// ```compile_fail,E0308
+    /// use denbora::{Gps, Tai};
+    /// let g: Gps = Tai::MIN;
+    /// ```
+    /// ```compile_fail,E0308
+    /// use denbora::{Gps, Tai};
+    /// Tai::MIN.since(Gps::MIN);
+    /// ```
+    Gps
+}
+
+impl Gps {
+    const OFFSET: i128 = 19 * FS;
+    const FS_PER_NS: i128 = 1_000_000;
+
+    /// Subtract 19 seconds, checking the GPS label range.
+    pub const fn from_tai(tai: Tai) -> Result<Self, Error> {
+        Self::from_femtoseconds(tai.0 - Self::OFFSET)
+    }
+
+    /// Add 19 seconds, checking the TAI label range.
+    pub const fn tai(self) -> Result<Tai, Error> {
+        Tai::from_femtoseconds(self.0 + Self::OFFSET)
+    }
+
+    /// Import navigation nanoseconds from noon GPS. All i64 values fit.
+    #[must_use]
+    pub const fn from_nanoseconds(ns: i64) -> Self {
+        Self(ns as i128 * Self::FS_PER_NS)
+    }
+
+    /// Export exact navigation nanoseconds from noon GPS. Any fractional
+    /// nanosecond gives [Error::Precision] before the [Error::Range] check.
+    pub const fn nanoseconds(self) -> Result<i64, Error> {
+        if self.0 % Self::FS_PER_NS != 0 {
+            return Err(Error::Precision);
+        }
+        let ns = self.0 / Self::FS_PER_NS;
+        if ns < i64::MIN as i128 || ns > i64::MAX as i128 {
+            return Err(Error::Range);
+        }
+        Ok(ns as i64)
+    }
+}
+
+/// Signed elapsed time bounded by the largest difference of two labels.
+/// TAI, TT(TAI) and nominal GPS share a rate. This does not model UTC,
+/// UT1, TDB, TCG, TCB or spacecraft proper time.
 /// Magnitudes are below 2¹⁰⁴ fs, so sums and differences fit i128 before
 /// checking the narrower domain bounds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
