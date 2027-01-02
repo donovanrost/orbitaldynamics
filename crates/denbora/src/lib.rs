@@ -54,73 +54,81 @@ impl fmt::Display for Error {
 
 impl core::error::Error for Error {}
 
-/// A TAI instant with floor seconds in −2⁵²..=2⁵² and any canonical fraction.
-///
-/// ```compile_fail
-/// use denbora::Tai;
-/// let unchecked = Tai(0);
-/// ```
-/// ```compile_fail
-/// use denbora::Tai;
-/// let sum = Tai::MIN + Tai::MAX;
-/// ```
-/// ```compile_fail
-/// use denbora::Tai;
-/// let absolute = Tai::MAX as f64;
-/// ```
-/// ```compile_fail
-/// use denbora::{Tai, Interval};
-/// let stop = Tai::MIN + Interval::ZERO;
-/// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Tai(i128);
+macro_rules! coordinate {
+    ($(#[$meta:meta])* $name:ident) => {
+        $(#[$meta])*
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        pub struct $name(i128);
 
-impl Tai {
-    /// Earliest label.
-    pub const MIN: Self = Self(-LIMIT * FS);
-    /// Latest label, including the final fractional second.
-    pub const MAX: Self = Self((LIMIT + 1) * FS - 1);
+        impl $name {
+            /// Earliest label.
+            pub const MIN: Self = Self(-LIMIT * FS);
+            /// Latest label, including the final fractional second.
+            pub const MAX: Self = Self((LIMIT + 1) * FS - 1);
 
-    /// Validate floor seconds and a fraction in [0, 10¹⁵).
-    pub const fn new(seconds: i64, femtoseconds: i64) -> Result<Self, Error> {
-        if femtoseconds < 0 || femtoseconds >= FS as i64 {
-            return Err(Error::Parts);
+            /// Validate floor seconds and a fraction in [0, 10¹⁵).
+            pub const fn new(seconds: i64, femtoseconds: i64) -> Result<Self, Error> {
+                if femtoseconds < 0 || femtoseconds >= FS as i64 {
+                    return Err(Error::Parts);
+                }
+                Self::from_femtoseconds(seconds as i128 * FS + femtoseconds as i128)
+            }
+
+            /// Construct from signed femtoseconds since noon on 2000-01-01 in this scale.
+            pub const fn from_femtoseconds(total: i128) -> Result<Self, Error> {
+                if total < Self::MIN.0 || total > Self::MAX.0 {
+                    Err(Error::Range)
+                } else {
+                    Ok(Self(total))
+                }
+            }
+
+            /// Floor seconds and nonnegative femtosecond fraction.
+            #[must_use]
+            pub const fn parts(self) -> (i64, i64) {
+                parts(self.0)
+            }
+
+            /// Signed femtoseconds since this scale’s origin.
+            #[must_use]
+            pub const fn femtoseconds(self) -> i128 {
+                self.0
+            }
+
+            /// Exact signed difference, including when this label precedes the start.
+            #[must_use]
+            pub const fn since(self, start: Self) -> Interval {
+                Interval(self.0 - start.0)
+            }
+
+            /// Shift in either direction, rejecting results outside the label range.
+            pub const fn checked_add(self, delta: Interval) -> Result<Self, Error> {
+                Self::from_femtoseconds(self.0 + delta.0)
+            }
         }
-        Self::from_femtoseconds(seconds as i128 * FS + femtoseconds as i128)
-    }
+    };
+}
 
-    /// Construct from signed femtoseconds since noon TAI on 2000-01-01.
-    pub const fn from_femtoseconds(total: i128) -> Result<Self, Error> {
-        if total < Self::MIN.0 || total > Self::MAX.0 {
-            Err(Error::Range)
-        } else {
-            Ok(Self(total))
-        }
-    }
-
-    /// Floor seconds and nonnegative femtosecond fraction. These parts fit
-    /// the host trajectory and orientation label bounds without narrowing.
-    #[must_use]
-    pub const fn parts(self) -> (i64, i64) {
-        parts(self.0)
-    }
-
-    /// Signed femtoseconds since the TAI origin.
-    #[must_use]
-    pub const fn femtoseconds(self) -> i128 {
-        self.0
-    }
-
-    /// Exact signed difference, including when this label precedes the start.
-    #[must_use]
-    pub const fn since(self, start: Self) -> Interval {
-        Interval(self.0 - start.0)
-    }
-
-    /// Shift in either direction, rejecting results outside the label range.
-    pub const fn checked_add(self, delta: Interval) -> Result<Self, Error> {
-        Self::from_femtoseconds(self.0 + delta.0)
-    }
+coordinate! {
+    /// A TAI instant with floor seconds in −2⁵²..=2⁵² and any canonical fraction.
+    ///
+    /// ```compile_fail
+    /// use denbora::Tai;
+    /// let unchecked = Tai(0);
+    /// ```
+    /// ```compile_fail
+    /// use denbora::Tai;
+    /// let sum = Tai::MIN + Tai::MAX;
+    /// ```
+    /// ```compile_fail
+    /// use denbora::Tai;
+    /// let absolute = Tai::MAX as f64;
+    /// ```
+    /// ```compile_fail
+    /// use denbora::{Tai, Interval};
+    /// let stop = Tai::MIN + Interval::ZERO;
+    /// ```
+    Tai
 }
 
 /// Signed elapsed TAI time bounded by the largest difference of two labels.
