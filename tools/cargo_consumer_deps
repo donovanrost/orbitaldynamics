@@ -1,0 +1,34 @@
+#!/bin/sh
+# Emit direct dependencies for a standalone example. Cargo searches Git
+# sources by package name, but local dependencies require the exact directory.
+set -eu
+cd "$(dirname "$0")/.."
+rev=$1
+shift
+awk -v root="$(pwd -P)" -v rev="$rev" '
+  BEGIN {
+    for (i = 2; i < ARGC; i++) {
+      wanted[i] = ARGV[i]
+      delete ARGV[i]
+    }
+  }
+  $4 ~ /^crates\// {
+    n = split($4, parts, "/")
+    name = parts[n]
+    count[name]++
+    dir[name] = $4
+  }
+  END {
+    for (i = 2; i < ARGC; i++) {
+      name = wanted[i]
+      if (count[name] != 1) {
+        print "Expected one Cargo member for " name > "/dev/stderr"
+        exit 1
+      }
+      if (rev != "")
+        printf "%s = { git = \"file://%s\", rev = \"%s\" }\n", name, root, rev
+      else
+        printf "%s = { path = \"%s/%s\" }\n", name, root, dir[name]
+    }
+  }
+' crates/members "$@"

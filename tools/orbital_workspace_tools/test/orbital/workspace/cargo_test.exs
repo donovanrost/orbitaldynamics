@@ -915,7 +915,7 @@ defmodule Orbital.Workspace.CargoTest do
     assert direct.("packages/orbital_astro/native/trajectory_nif/src/lib.rs") ==
              [:orbital_astro, :orbital_mission_analysis, :orbital_reflector]
 
-    for file <- ["crates/members", "tools/check_portable_targets"] do
+    for file <- ["crates/members", "tools/check_portable_targets", "tools/cargo_consumer_deps"] do
       assert direct.(file) == [:cargo, :orbital_workspace_tools]
     end
 

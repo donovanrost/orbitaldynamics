@@ -433,7 +433,7 @@ defmodule Orbital.Workspace.TestPlan do
           "workspace #{file}"
         )
 
-      file in ["crates/members", "tools/check_portable_targets"] ->
+      file in ["crates/members", "tools/check_portable_targets", "tools/cargo_consumer_deps"] ->
         units_for(units, [:cargo, @tools_name], "Cargo target inventory #{file}")
 
       file in ~w(examples/propagation_replay_consumer/src/frames.820497600 examples/propagation_replay_consumer/src/resources.820497600) ->

@@ -26,7 +26,7 @@ case "${1:-}" in
   --git)
     rev=$(git rev-parse HEAD)
     echo "Testing libraries at $rev"
-    if [ -n "$(git status --porcelain -- crates examples tools/check_rust_consumers)" ]; then
+    if [ -n "$(git status --porcelain -- crates examples tools/check_rust_consumers tools/cargo_consumer_deps)" ]; then
       echo "Warning: Git mode uses committed library sources with the working examples." >&2
     fi ;;
   *) echo "usage: $0 [--sgp4] [--git]" >&2; exit 2 ;;
@@ -125,13 +125,7 @@ check_example() (
   if [ "$name" = shadow_continuity_consumer ]; then
     set -- orbital_resources_shadow_observation
   fi
-  for package do
-    if [ -n "$rev" ]; then
-      printf '%s = { git = "file://%s", rev = "%s" }\n' "$package" "$root" "$rev"
-    else
-      printf '%s = { path = "%s/crates/%s" }\n' "$package" "$root" "$package"
-    fi
-  done >> Cargo.toml
+  "$root/tools/cargo_consumer_deps" "$rev" "$@" >> Cargo.toml
   if [ -n "$rev" ] && [ ! -d "$CARGO_HOME/git/checkouts" ]; then
     # Only the first example needs to provision the local Git checkout.
     GIT_ALLOW_PROTOCOL=file CARGO_NET_GIT_FETCH_WITH_CLI=true "$cargo" fetch
