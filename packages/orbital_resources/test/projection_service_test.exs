@@ -83,6 +83,8 @@ defmodule Orbital.Resources.ProjectionServiceTest do
 
     # Trace accepts an epoch. The same quantities at 357 and 359 seconds
     # have different ages at 360, but projection receives no freshness input.
+    # Identical report inputs document the missing interface. Only the
+    # separate shadow channel tests exercise freshness enforcement.
     samples =
       for at <- [357.0, 359.0] do
         trace = Orbital.Resources.ResourceStateTrace.trace([], summary, as_of_s: at)

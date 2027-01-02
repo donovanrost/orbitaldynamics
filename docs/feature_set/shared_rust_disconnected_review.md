@@ -2,8 +2,9 @@
 
 1 January 2027 · Host simulation · [Research decision](shared_rust_and_flight.md#expansion-after-review)
 
-**Proceed to fixed-case integration only.** The two assessment instants agree
-with the independent byte and containment checks under the assumptions below.
+**The supported fixed case is ready for separate integration review.**
+We found no permissive difference, duplicate release within the model,
+plant-truth leak or operational effect. This result authorizes no expansion.
 The check exercises a single advisory grant, a supplied inertial hold and the
 unloaded axial plant. It does not establish active coverage through an outage,
 validate a moving reference, or authorize execution. No recommendation changes
@@ -181,10 +182,22 @@ payload calculations, Mission Analysis relay and inventory, and Campaign
 and Replanning candidate filters and feedback. Existing native extractions
 and optional paths count separately from production ports.
 
-**Integration handoff.** Bind the final standalone application to confirmed
-inputs and a release-only log, replay that revision against independent
-ground evidence and repeat placement, failure and cost checks. Reconcile
-the [inventory](engineering_inventory.md) and remaining variants then.
+## Integration handoff
+
+The integration team still needs to demonstrate all six items on the final revision.
+
+1. Expose only a verified continuity release from the application loop.
+   The current observer emits raw evaluator output for the audit.
+2. Bind the battery and recorder channels to independently confirmed state
+   with an explicit attestation policy. No projection-to-shadow path exists.
+3. Agree with Resources on how summaries carry freshness evidence and how
+   the caller rejects stale, conflicting or missing measurements.
+4. Match the standalone run through public ground callers locally and on
+   two workers with changed placement, explicit retry and measured costs.
+5. Verify that revision in hosted builds and tests.
+6. Reconcile the [inventory](engineering_inventory.md) and record the final
+   verdict for production callers, standalone variants and outstanding ports.
+
 Keep camera and moving studies on hold. Require separate review for any
 new authority, device interfaces, persistence, protection or qualification.
 Roll back these review tests, example checks and documents together.
