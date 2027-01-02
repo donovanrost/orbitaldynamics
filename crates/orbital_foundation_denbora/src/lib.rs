@@ -98,17 +98,21 @@ impl Tai {
         }
     }
 
-    /// Floor seconds and nonnegative femtosecond fraction.
+    /// Floor seconds and nonnegative femtosecond fraction. These parts fit
+    /// the host trajectory and orientation label bounds without narrowing.
+    #[must_use]
     pub const fn parts(self) -> (i64, i64) {
         parts(self.0)
     }
 
     /// Signed femtoseconds since the TAI origin.
+    #[must_use]
     pub const fn femtoseconds(self) -> i128 {
         self.0
     }
 
     /// Exact signed difference, including when this label precedes the start.
+    #[must_use]
     pub const fn since(self, start: Self) -> Interval {
         Interval(self.0 - start.0)
     }
@@ -148,11 +152,13 @@ impl Interval {
     }
 
     /// Exact signed femtoseconds.
+    #[must_use]
     pub const fn femtoseconds(self) -> i128 {
         self.0
     }
 
     /// Floor seconds and nonnegative fraction, even for negative intervals.
+    #[must_use]
     pub const fn parts(self) -> (i64, i64) {
         parts(self.0)
     }

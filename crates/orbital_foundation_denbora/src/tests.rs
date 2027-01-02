@@ -173,6 +173,25 @@ fn nearest_binary64_and_exact_recovery() {
     for _ in 0..4096 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         check(seed as i128);
+        check((seed as i128) << 38);
         check(seed as i128 % (16 * F as i128));
+    }
+
+    // Above 8 s adjacent floats are more than 1 fs apart. Start from
+    // arbitrary significands in every such binade to force successful
+    // projections even where almost every integer input is rejected.
+    for exponent in 3..=52 {
+        let denominator = 1_i128 << (52 - exponent);
+        for _ in 0..64 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let m = (1_u64 << 52) | (seed >> 12);
+            let x = m as f64 / denominator as f64;
+            let n = (m as i128 * F as i128 + denominator / 2) / denominator;
+            assert_eq!(span(n).seconds(), Ok(x));
+            assert_eq!(span(-n).seconds(), Ok(-x));
+            check(n - 1);
+            check(n);
+            check(n + 1);
+        }
     }
 }
