@@ -3,8 +3,8 @@
 This downstream host application combines the portable minute navigator, attitude
 control and SHDW v2 with a separate adaptive attitude simulation. The controller
 requests simulated wheel torques. The observer makes advisory recommendations
-and has no actuator handle. Neither an execute recommendation nor a proposed
-slot changes any resource, ledger or plan.
+and has no actuator handle. The simulated ledger changes only inside the application. No recommendation
+changes physical resources, control, reservations or ground records.
 
 ## Reproduce
 
@@ -26,12 +26,17 @@ done
 (
   cd "$dir"
   shasum -a 256 -c src/SHA256SUMS
-  for lib in attitude_simulation attitude_control foundation_rotation foundation_estimate_tag estimation_navigation resources_shadow_observation; do
+  for lib in attitude_simulation attitude_control foundation_rotation foundation_estimate_tag estimation_navigation resources_shadow_observation resources_projection; do
     echo "orbital_$lib = { path = \"$root/crates/orbital_$lib\" }" >> Cargo.toml
   done
   cargo generate-lockfile --offline
   cargo run --release --locked --offline
-  target/release/fixed_observation_consumer --emit outage > outage.bin
+  app=target/release/fixed_observation_consumer
+  "$app" --emit outage > outage.bin
+  "$app" --audit retry > audit.bin
+  "$app" --replay realized | od -An -t x1
+  "$app" --replay slot > withheld.bin || test "$?" = 2
+  test ! -s withheld.bin
 )
 tools/test --jobs 1 --only-changed orbital_dynamics -- --include integration test/fixed_observation_test.exs
 ```
@@ -41,6 +46,47 @@ and byte within the projected row. The [ground witness](../../packages/orbital_d
 reconstructs all holds independently, evaluates complete activity and resource
 facts and compares ordered results under reversed placement and retry after
 worker loss. Two loopback workers share one machine and filesystem.
+
+## Verified recommendations
+
+The [catalogue](src/cases.txt) supplies an id, physical scenario, battery
+and recorder inputs and one interruption history. [Expected events](src/expected.txt)
+are self-test assertions only. The observer sees labelled estimates, fixes
+and a plan. The [gate](src/advisory.rs) receives a bound frame after
+navigation and control at 300 and 360 s. Reconnection at 365 s checks the
+retained session without another decision. No process clock is consulted.
+
+* `--replay ID` emits only completed notices. Each is a little-endian u8
+  outcome (0 inhibit, 1 defer, 2 verified execute), u32 reason mask and
+  u64 deadline in scenario ns (zero unless deferred). A cut contributes
+  no notice. A successful retry before either write can release once.
+  An unresolved cut, protocol error or the deliberately false claim exits
+  2 with empty stdout. A duplicate after release inhibits with mask 128.
+* `--audit ID` is diagnostic. It contains the legacy emit format below,
+  **including raw advice even when withheld**, then ASCII ADV, version 1,
+  four binding bytes (battery then recorder for each instant), step count,
+  verified release count and reconnect flag, all u8. Binding codes 0–5
+  mean bound, missing, unconfirmed, invalid, conflict and excess. The
+  fixed four-step log includes retries. Each 40-byte step contains the
+  13 notice fields above (additional codes 3 cut, 4 ledger withheld,
+  5 clock regression), u64 floor (maximum means absent), slot generation
+  and independent high water, then u8 consumed, readback and closed.
+  Readback codes 0–5 mean none, verified, absent, torn, corrupt and
+  unchanged. The remaining bytes are the notice stream when available.
+  The false-claim control retains its hypothetical notices only in audit.
+* The remaining modes are legacy audits. Never consume a raw OUT reply
+  as a released recommendation.
+
+At 300 s both channels have nominal evidence. At 360 s `ok` is 49–51 Wh
+remaining or 49–51 decimal MB used, sampled and delivered one second ago.
+Integers give point readings in mWh or bytes. `edge` and `old` move the
+sample alone to age 2 s and 2 s + 1 ns. A dash means absent. Plus separates
+up to two reports per channel. Latest valid confirmation wins, identical
+duplicates collapse and conflicting ties refuse. Invalid confirmations
+reject the channel. Offers, projections, approvals and recommendations
+are ignored. See the [input decoder](src/evidence.rs) for all mutations.
+The [combined review](../../docs/feature_set/fixed_advisory_integration.md)
+records outcome counts, worker coverage, trust assumptions and costs.
 
 ## Cases and data
 
@@ -66,8 +112,7 @@ worker loss. Two loopback workers share one machine and filesystem.
   projected rows follow. The terminal diagnostics retain the preceding
   torque. The terminal decision starts no hold. The [post-run check](src/review.rs)
   compares each 418-byte reply with the result of simulated continuity,
-  withholding execute until verified readback. Retained state stays outside
-  the loop. See the [independent review](../../docs/feature_set/shared_rust_disconnected_review.md)
+  independently of the in-loop gate. See the [independent review](../../docs/feature_set/shared_rust_disconnected_review.md)
   for the fault controls and complete ground comparison.
 
 ## Limits

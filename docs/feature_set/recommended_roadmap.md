@@ -76,7 +76,7 @@ A demonstration alone does not retire the rest of a domain.
 | Propagation and environment | The [dated replay](../../examples/propagation_replay_consumer/README.md) checks visibility, eclipse and resource state on two prepared arcs. Extend production coverage to dense station dispatch, variational equations, fleet propagation and additional environmental providers with independent references. |
 | Scheduling and replanning | Resolve competing spacecraft demand, shorten a grant and repair the plan while preserving commitments, service and resource balances. |
 | Estimation and maneuver design | The [combined simulation](../../examples/navigation_maneuver_consumer/README.md) checks timing, uncertainty, bounds and reserve. Establish a production estimate handoff and separate uncertainty policy before using freshness to admit ground designs. |
-| Disconnected autonomy | Run a bounded portable decision loop with the reviewed navigation and control interfaces, explicit estimates and a separate host plant. Exercise stale inputs, resource limits, faults and deterministic recovery in simulation. |
+| Disconnected autonomy | The [fixed advisory application](fixed_advisory_integration.md) checks measured control, minute navigation, resource evidence and release after simulated restart. Retain the moving study hold and address the remaining domain ports in the [progress matrix](engineering_progress.md). |
 
 The [research decisions](shared_rust_and_flight.md#expansion-after-review)
 still apply. Use supported reference cases for disconnected simulation.

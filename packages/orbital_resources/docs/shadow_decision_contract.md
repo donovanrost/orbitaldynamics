@@ -11,6 +11,25 @@ a recorded estimate or labelled reference stand-in covering the decision
 instant and tracking evidence through collection. No orbit predicate or truth input exists. Future adapters
 own exact outward conversion from floating measurements.
 
+## Confirmed samples in the fixed application
+
+The [caller](../../../examples/fixed_observation_consumer/src/evidence.rs)
+binds battery remaining in mWh and recorder used in decimal bytes. It checks
+instrument, witness, spacecraft, capacity, closed bounds, valid quality,
+GPS origin, sample and arrival before encoding either channel. A missing
+or disputed confirmation cannot inherit plan values. SHDW compares age
+at clock high to the tighter grant and table limits. A numeric channel
+uses the maximum unsigned validity word. The stand-in label alone proves
+neither confirmation nor authenticity.
+
+Resources owns any future freshness interface for observed summaries.
+Legacy projection summaries have no sample clock, uncertainty or witness.
+Identical values cannot distinguish a fresh reading from an old one.
+Neither the approved plan nor a projected delivery establishes physical
+state. Keep the two instruments separate, including when only one has
+reported. See the [combined review](../../../docs/feature_set/fixed_advisory_integration.md)
+for the independent checks and trust limits.
+
 ## Representation
 
 SHDW v2 pins tag semantics v1 at compile time without an extra version byte.

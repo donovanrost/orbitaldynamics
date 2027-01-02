@@ -184,7 +184,9 @@ and optional paths count separately from production ports.
 
 ## Integration handoff
 
-The integration team still needs to demonstrate all six items on the final revision.
+This handoff records the state before composition. See the
+[combined review](fixed_advisory_integration.md) for local evidence and
+the remaining hosted verification.
 
 1. Expose only a verified continuity release from the application loop.
    The current observer emits raw evaluator output for the audit.

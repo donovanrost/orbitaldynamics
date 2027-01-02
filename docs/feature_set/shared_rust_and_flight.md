@@ -426,6 +426,7 @@ remain outside pilot completion.
 | Attitude determination | Keep supplied estimates and diagnostic gyro pairing. | [Test camera coverage on the move](shared_rust_gnc_integration_review.md#attitude-knowledge) alongside the tracking study. |
 | Plant | Keep unloaded controls and tested moderate cases. | [Test directional loads](shared_rust_gnc_integration_review.md#plant-and-loads) before expanding the envelope. |
 | Integration and fault recovery | [Hold combined replay](shared_rust_gnc_integration_review.md#combined-replay) until both tracking and camera studies pass. | [Bound wheel fault response](shared_rust_gnc_integration_review.md#wheel-faults-and-timing) independently. |
+| Fixed inertial observation | [Simulated verified release](fixed_advisory_integration.md) with independently attested resource samples. | Retain the supplied profile, single grant and host simulation. General evidence, persistence and execution require separate review. |
 | Onboard autonomy | Shadow only. | [Check containment through collection](shared_rust_gnc_integration_review.md#shadow-decisions) in any combined trial. |
 
 Recorded inputs let each approved investigation progress independently. An

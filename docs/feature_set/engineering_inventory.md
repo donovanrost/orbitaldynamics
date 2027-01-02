@@ -86,6 +86,12 @@ both frames through the simulated protocol after the host run. Ground
 evaluation and OTP retry remain independent. Neither example replaces
 production Elixir arithmetic.
 
+The [integrated replay](fixed_advisory_integration.md) now binds two
+independent instruments and verifies continuity during the run. The planning
+comparison calls the same ordered projection as Campaign and Replanning.
+Resources retains evidence admission and any future observed-summary contract.
+The catalogue and simulated store belong to the downstream caller.
+
 ## How to move a calculation
 
 * Choose one real batch and a negative case. Freeze inputs, independent
@@ -350,7 +356,7 @@ results to the existing status terms and scalar fallback requests. The [standalo
 queries SGP4 directly. Production dispatch still uses sampled ground batches.
 
 
-The [workspace](../../Cargo.toml) has twelve portable libraries,
+The [workspace](../../Cargo.toml) has thirteen portable libraries,
 forty-two host libraries, one test support crate and one bench harness. Of the 41 package-local native
 roots, 39 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
@@ -358,7 +364,7 @@ under the bench and link dev directories.
 
 | Present build path | What to do |
 | --- | --- |
-| Mix compilers for Estimation, the shared battery and thermal binding, solar arrays, energy, propulsion, search, ranking, campaign feasibility and strategy, repair objectives and replacement ranking, recorder, scheduling, mission timeline, earth orientation, drag evidence, adaptive numerical arcs, prepared ephemerides, dynamics, SGP4, access, crosslink, capacity, contention, network, optical, pass capacity, maneuver targeting and budgeting, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
+| Mix compilers for Estimation, the shared battery and thermal binding, solar arrays, energy and ordered projection, propulsion, search, ranking, campaign feasibility and strategy, repair objectives and replacement ranking, recorder, scheduling, mission timeline, earth orientation, drag evidence, adaptive numerical arcs, prepared ephemerides, dynamics, SGP4, access, crosslink, capacity, contention, network, optical, pass capacity, maneuver targeting and budgeting, pc3d and radiation | Retain loading, decoding, scheduling and error mapping. Identify remaining science in each adapter using the domain tables. |
 | Optional builds for gravity, J2 batch, MSIS, ocean loading, coverage, platform and illumination | Preserve explicit opt-in and current fallback behavior while extracting reusable kernels. Document whether the caller needs a build step. Do not turn optional backends into mandatory dependencies. |
 | [Trajectory decoder](../../packages/orbital_astro/native/trajectory_nif/src/lib.rs) | Both adapters share handle decoding. Platform encodes ground reports. Reflector search caches typed observations. The [orientation decoder](../../packages/orbital_astro/native/orientation_wire/src/lib.rs) also serves frame and access batches. Keep wire details in these adapters. |
 | Bench observation, variational right-hand side, wave optics and control target | Retain study drivers, test-specific assumptions, FFT dependencies and linker profiles in their own roots. Promote only a separately verified calculation with a real caller. |
@@ -370,7 +376,7 @@ binding code needs a consumer and a portability review before extraction.
 ## Package coverage
 
 This index covers tracked Elixir source files under each Mix project's
-`lib/` at the initial review. Counts indicate the size of the review surface.
+`lib/` on 1 January 2027. Counts indicate the size of the review surface.
 Each row links to its current source. P means portable Rust, H means host
 Rust, E means retained Elixir/OTP and UI means Phoenix. In mixed rows the
 domain tables above split the responsibilities. Keep independent reference
@@ -381,7 +387,7 @@ implementations even where they perform significant calculations.
 | [orbital_activity](../../packages/orbital_activity/lib/) | 94 | H/E | Activity windows and constraints feed search. Keep facet validation, approvals and lifecycle in OTP. |
 | [orbital_artifact](../../packages/orbital_artifact/lib/) | 37 | E | Schema contracts, canonical encoding, identity and safe export. |
 | [orbital_assurance](../../packages/orbital_assurance/lib/) | 24 | E | Model acceptance and safety evidence summaries. Keep independent review policy. |
-| [orbital_astro](../../packages/orbital_astro/lib/) | 151 | H/E | Propagation, environment, force partials and geometry. Keep providers and scenario supervision. |
+| [orbital_astro](../../packages/orbital_astro/lib/) | 157 | H/E | Propagation, environment, force partials and geometry. Keep providers and scenario supervision. |
 | [orbital_attitude](../../packages/orbital_attitude/lib/) | 31 | P/H/E | Prepared motion, wheel limits and tracking, host slew search, Elixir plan binding. |
 | [orbital_bench](../../packages/orbital_bench/lib/) | 20 | E | Study drivers, workloads and comparison evidence. Isolate research code from public libraries. |
 | [orbital_cadence](../../packages/orbital_cadence/lib/) | 5 | E | External workflow admission and lifecycle compatibility. |
@@ -390,14 +396,14 @@ implementations even where they perform significant calculations.
 | [orbital_ccsds](../../packages/orbital_ccsds/lib/) | 88 | H/E | Extract reusable state and attitude conversions with consumers. Keep syntax, message validation and wire conventions. |
 | [orbital_components](../../packages/orbital_components/lib/) | 20 | H/E | Mass and power arithmetic. Keep catalog resolution, declarations and provenance. |
 | [orbital_conjunction](../../packages/orbital_conjunction/lib/) | 36 | H/E | Encounter search, probability and avoidance. Retain ingestion and policy. |
-| [orbital_contacts](../../packages/orbital_contacts/lib/) | 147 | H/E | Allocation and capacity calculations. Keep booking workflow, calendars and provider handoff. |
+| [orbital_contacts](../../packages/orbital_contacts/lib/) | 148 | H/E | Allocation and capacity calculations. Keep booking workflow, calendars and provider handoff. |
 | [orbital_coverage](../../packages/orbital_coverage/lib/) | 5 | H/E | Grid weights, access and gaps. Keep study inputs and reports. |
 | [orbital_data_storage](../../packages/orbital_data_storage/lib/) | 8 | P/H/E | Portable recorder, host lot history and latency. Keep asset validation and exports. |
 | [orbital_deployment](../../packages/orbital_deployment/lib/) | 8 | H/E | Drift, slot assignment and windows. Keep orchestration and replay inputs. |
 | [orbital_dynamics](../../packages/orbital_dynamics/lib/) | 12 | E | Public facade, manifests, schema tooling and validation entry points. |
-| [orbital_estimation](../../packages/orbital_estimation/lib/) | 28 | P/H/E | Bounded navigation and host estimation arcs. Keep measurement ingestion and result products. |
+| [orbital_estimation](../../packages/orbital_estimation/lib/) | 31 | P/H/E | Bounded navigation and host estimation arcs. Keep measurement ingestion and result products. |
 | [orbital_estimation_study](../../packages/orbital_estimation_study/lib/) | 5 | E | Tracking input bindings and study execution. Route fitting through estimation. |
-| [orbital_events](../../packages/orbital_events/lib/) | 35 | H/E | Built-in searches, margins and root evaluation. Preserve callback contracts. |
+| [orbital_events](../../packages/orbital_events/lib/) | 36 | H/E | Built-in searches, margins and root evaluation. Preserve callback contracts. |
 | [orbital_evidence](../../packages/orbital_evidence/lib/) | 46 | E | Independent trajectory and event comparisons, tolerances and reference cases. |
 | [orbital_fixtures](../../packages/orbital_fixtures/lib/) | 1 | E | Shared fixture location and test support. |
 | [orbital_foundation](../../packages/orbital_foundation/lib/) | 31 | P/H/E | Typed metadata, rotations and host conversions. Retain public time, unit and validation semantics. |
@@ -405,27 +411,27 @@ implementations even where they perform significant calculations.
 | [orbital_imager](../../packages/orbital_imager/lib/) | 2 | H/E | Footprint and sampling. Retain request and model binding. |
 | [orbital_lifetime](../../packages/orbital_lifetime/lib/) | 13 | H/E | Decay, disposal and reentry models. Keep weather supply and ensemble dispatch. |
 | [orbital_lineage](../../packages/orbital_lineage/lib/) | 13 | E | Source matching, risk annotations and provenance. |
-| [orbital_link](../../packages/orbital_link/lib/) | 38 | H/E | Channel, antenna, atmosphere and capacity. Preserve table ingestion and policy. |
-| [orbital_maneuver_design](../../packages/orbital_maneuver_design/lib/) | 21 | P/H/E | Bounded propellant effects, host design and targeting. Keep maneuver plans and requirements. |
+| [orbital_link](../../packages/orbital_link/lib/) | 39 | H/E | Channel, antenna, atmosphere and capacity. Preserve table ingestion and policy. |
+| [orbital_maneuver_design](../../packages/orbital_maneuver_design/lib/) | 22 | P/H/E | Bounded propellant effects, host design and targeting. Keep maneuver plans and requirements. |
 | [orbital_mission_analysis](../../packages/orbital_mission_analysis/lib/) | 136 | P/H/E | Resource updates, discovery, path checks, replay and scheduling. Retain admission, worker pools and streaming. |
 | [orbital_mission_reference](../../packages/orbital_mission_reference/lib/) | 78 | H/E | Production sizing and screening belong with their host domains. Preserve reference runs, design bindings and independent comparisons. |
 | [orbital_mission_verification](../../packages/orbital_mission_verification/lib/) | 34 | E | Keep independent bus, contact, wheel, thermal and plan checks separate from production kernels. |
 | [orbital_optimization](../../packages/orbital_optimization/lib/) | 24 | H/E | Search, ranking and dominance. Retain caller functions and explainable certificates. |
 | [orbital_orbit_data](../../packages/orbital_orbit_data/lib/) | 40 | H/E | Numerical interpolation and covariance evaluation. Retain ingestion, trust checks and catalogs. |
 | [orbital_propagators_nx](../../packages/orbital_propagators_nx/lib/) | 5 | H/E | Compare host propagation against Nx. Keep optional backend and reference paths until equivalent. |
-| [orbital_propulsion](../../packages/orbital_propulsion/lib/) | 2 | P/E | Portable fixed performance and tank allocation. OTP binds hardware and retains fidelity and evidence. |
+| [orbital_propulsion](../../packages/orbital_propulsion/lib/) | 3 | P/E | Portable fixed performance and tank allocation. OTP binds hardware and retains fidelity and evidence. |
 | [orbital_radiation](../../packages/orbital_radiation/lib/) | 6 | H/E | Phase dose and flux. Retain source selection and model limits. |
 | [orbital_reflector](../../packages/orbital_reflector/lib/) | 14 | H/E | Irradiance, beam paths and intervals. Preserve policy and artifacts. |
 | [orbital_replanning](../../packages/orbital_replanning/lib/) | 262 | H/E | Repair ranking and branch comparison. Keep orchestration, protected activity and handoffs. |
 | [orbital_replanning_evidence](../../packages/orbital_replanning_evidence/lib/) | 233 | H/E | Numeric feedback weighting. Keep source admission, defaults and branch evidence. |
-| [orbital_resources](../../packages/orbital_resources/lib/) | 66 | P/H/E | Portable trace deltas and ordered planning projections. Retain policy, approvals and trace contracts. |
+| [orbital_resources](../../packages/orbital_resources/lib/) | 68 | P/H/E | Portable trace deltas and ordered planning projections. Retain policy, approvals and trace contracts. |
 | [orbital_review](../../packages/orbital_review/lib/) | 225 | E | Independent consistency checks, quality gates and operator handoffs. |
 | [orbital_sgp4](../../packages/orbital_sgp4/lib/) | 8 | H/E | Propagation, grid and ephemeris arithmetic. Preserve catalog API and time policy. |
 | [orbital_studies](../../packages/orbital_studies/lib/) | 43 | E | Partitioning, supervised execution, data locks, checkpointing, retries and reports. |
 | [orbital_timeline](../../packages/orbital_timeline/lib/) | 93 | H/E | Supply occupancy and dependency constraints to search. Keep lifecycle, integrity, feedback and publication. |
 | [orbital_transceiver](../../packages/orbital_transceiver/lib/) | 3 | H/E | Link budgets and discovery. Keep hardware and mode selection. |
 | [orbital_workbench](../../apps/orbital_workbench/lib/) | 46 | UI/E | Phoenix edits and visualizes. OTP runs previews, caching, design compilation workflows and persistence. Route engineering math through ground APIs. |
-| [orbital_workspace_tools](../../tools/orbital_workspace_tools/lib/) | 18 | E | Project selection, dependency audits, layer checks and build tooling. |
+| [orbital_workspace_tools](../../tools/orbital_workspace_tools/lib/) | 20 | E | Project selection, dependency audits, layer checks and build tooling. |
 
 To reproduce the census, run the following from the repository root. Review
 new projects, functions and bindings when the corresponding domain changes.

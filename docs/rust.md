@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains twelve portable libraries, forty-two host libraries, one test support crate and a bench
+contains thirteen portable libraries, forty-two host libraries, one test support crate and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -3208,7 +3208,9 @@ controller would invalidate the experiment.
 
 The [fixed observation](../examples/fixed_observation_consumer/README.md) uses
 this loop with a supplied identity hold, a minute navigator and two isolated
-shadow assessments. The host drives only simulated wheels. The ground witness
+shadow assessments. The [combined check](feature_set/fixed_advisory_integration.md)
+also uses the portable ordered projection and its recorder dependency.
+A verified release can reach only the recommendation log. The host drives only simulated wheels. The ground witness
 reconstructs motion independently, including the interval after an estimate
 outage. Orbit freshness covers the decision clock only.
 
