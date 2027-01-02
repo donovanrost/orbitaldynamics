@@ -18,7 +18,7 @@ defmodule FixedObservationTest do
       for line <- File.stream!(Path.join(dir, "src/SHA256SUMS")) do
         [digest, name] = String.split(line)
         file = Path.join(dir, name)
-        File.cp!(Path.join(@fixtures, name), file)
+        unless String.starts_with?(name, "src/"), do: File.cp!(Path.join(@fixtures, name), file)
         assert FixedObservation.hash(file) == digest
         {file, digest}
       end
@@ -27,7 +27,7 @@ defmodule FixedObservationTest do
 
     deps =
       for name <-
-            ~w(attitude_control attitude_simulation foundation_rotation foundation_estimate_tag estimation_navigation resources_shadow_observation) do
+            ~w(attitude_control attitude_simulation foundation_rotation foundation_estimate_tag estimation_navigation resources_shadow_observation resources_projection) do
         package = "orbital_" <> name
         path = Path.join([@root, "crates", package])
         "#{package} = { path = #{inspect(path)} }\n"

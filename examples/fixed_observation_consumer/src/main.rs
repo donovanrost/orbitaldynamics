@@ -9,6 +9,7 @@ use recording::Recording;
 use sensors::Delivery;
 use trace::Trace;
 mod evaluate;
+mod evidence;
 mod observer;
 mod policy;
 mod recording;
@@ -114,6 +115,8 @@ fn simulate(
         )?)
     };
     let policy = policy::Policy {
+        epoch: record.epoch,
+        inputs: ["ok"; 2],
         config,
         observer,
         trace: &mut trace,

@@ -20,6 +20,8 @@ pub struct Command {
     pub clips: [control::Clips; 4],
 }
 pub struct Policy<'a> {
+    pub epoch: tag::ScenarioEpoch,
+    pub inputs: [&'static str; 2],
     pub config: control::Config<'a>,
     pub observer: Option<Observer<'a>>,
     pub trace: &'a mut Trace,
@@ -106,10 +108,18 @@ impl sim::Controller for Policy<'_> {
                 .as_ref()
                 .map(|o| o.frame(now, m, mode == Mode::Active))
                 .transpose()?
-                .map(|(frame, coverage)| observer::Assessment {
-                    decision: shadow::decide(&shadow::prepare(&frame)),
-                    frame,
-                    coverage,
+                .map(|(mut frame, coverage)| {
+                    let inputs = if now == 300 * T {
+                        ["ok"; 2]
+                    } else {
+                        self.inputs
+                    };
+                    evidence::Evidence::read(self.epoch, now, inputs).bind(self.epoch, &mut frame);
+                    observer::Assessment {
+                        decision: shadow::decide(&shadow::prepare(&frame)),
+                        frame,
+                        coverage,
+                    }
                 })
         } else {
             None
