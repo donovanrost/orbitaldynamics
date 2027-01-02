@@ -5,7 +5,7 @@ See the [portable vector and rotation decision](rust_math_conventions.md) before
 Consult the [foundation decisions](rust_foundations.md) for time, frames, units, matrices and ground calls.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains thirteen portable libraries, forty-two host libraries, one test support crate and a bench
+contains fourteen portable libraries, forty-two host libraries, one test support crate and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -43,6 +43,28 @@ The second links a probe and replay for each Cortex-M profile under
 is no allocator. The [target trial](../packages/orbital_attitude/docs/target_trial.md)
 also audits the images and runs the replays in an emulator. Host and link checks
 alone establish neither timing nor flight suitability.
+
+## Checked vector inputs
+
+[Neurri](../crates/orbital_foundation_neurri/src/lib.rs) is a dependency-free
+portable library for Rust callers. Construct a point with
+`Position::from_m([6_378_137., 0., 0.])?` and a relative offset with
+`Displacement::from_m([2., 1., 3.])?`. Both expose `km()`. Use
+`Velocity::from_m_per_s` for linear velocity and
+`AngularVelocity::from_rad_per_s` for angular velocity.
+
+Canonical inputs in km, km/s and rad/s preserve every finite binary64
+value, including signed zero and subnormals. Metres and m/s convert by
+one division by 1000. The conversion rejects nonzero magnitudes below
+`1000.0 * f64::MIN_POSITIVE` to keep nonzero results normal. Earlier
+rounding of a source value can affect the last bits. Errors identify
+the first invalid component in array order.
+
+The caller binds the frame, origin and epoch. Use the canonical arrays
+for rotation or to seed the same force law with derivative values.
+A one-metre perturbation corresponds to 0.001 km. Check computed vectors
+again at the model boundary. These types carry no derivative or interval
+information and do not change ground unit conventions.
 
 ## Use from another Cargo project
 
