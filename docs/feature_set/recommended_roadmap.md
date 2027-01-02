@@ -1,18 +1,18 @@
 # Engineering architecture and verification guide
 
 **GitHub Issues is the source of truth for the roadmap.** Begin with the
-[architecture tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Ortzi+%E2%80%94+Product+architecture+and+scientific+foundations%22)
-and [Ortzi design studies](../architecture/README.md). For the implementation
-backlog open the [engineering migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22)
-and follow the domain epics to the current work. Scope, priority, holds,
-dependencies and completion decisions live on those issues. The guidance
-and examples below describe design constraints and verification evidence.
+[Ortzi development guide](../architecture/README.md#working-on-ortzi)
+and follow the Ortzi tracker to the relevant domain epic. For the paused
+ground migration backlog, see the [engineering migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22).
+Those issues govern scope, priority, holds, dependencies and completion.
+The guidance and examples below describe constraints and verification evidence.
 A capability gap or a numbered example here does not schedule work.
 
 ## Current product direction
 
-**Review architecture before resuming migration.** The existing migration
-sequence is paused. A Rust developer should be able to build
+Additive Rust foundation work proceeds under the Ortzi tracker without
+switching existing ground callers. Migration remains paused pending a
+separate recorded decision. A Rust developer should be able to build
 a substantial simulation, mission analysis application or disconnected autonomy
 simulation from the Cargo workspace without installing Elixir or Erlang.
 The distributed ground planner remains a supported product throughout.
@@ -98,8 +98,9 @@ Keep distributed scheduling, recovery, persistence and approvals with OTP.
 
 The [integration review](shared_rust_gnc_integration_review.md) records scientific
 prerequisites for the moving tracking and changing-field camera studies.
-Those studies are paused in the implementation queue. Reopen research when it
-exercises a reusable interface or resolves a specific engineering blocker.
+Those studies are paused in the implementation queue. Consider reopening research
+only when it exercises a reusable interface or resolves a specific engineering
+blocker. Check the holds on GitHub first.
 Both studies still need positive results at matching uncertainty levels before
 combined replay. Preserve supplied inputs, shadow-only authority and the
 [separate adoption decision](shared_rust_and_flight.md#expansion-after-review).

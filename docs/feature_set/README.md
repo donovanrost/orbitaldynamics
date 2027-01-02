@@ -3,10 +3,11 @@
 The OrbitalDynamics feature map. This directory replaces the original
 `docs/complete_feature_set.md` monolith.
 
-Use this directory as the technical reference. See the [Ortzi design guide](../architecture/README.md)
-and [architecture tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Ortzi+%E2%80%94+Product+architecture+and+scientific+foundations%22) for design work. The
+Use this directory as the technical reference. Start with the
+[Ortzi guide](../architecture/README.md#working-on-ortzi) for foundation
+development and design studies. The
 [migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22)
-sets priorities, holds and dependencies.
+records migration priorities, holds and dependencies.
 
 ## Front matter
 

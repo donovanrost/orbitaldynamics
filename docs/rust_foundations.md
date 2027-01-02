@@ -349,10 +349,12 @@ multi-host scaling or hardware timing.
 
 ## Implementation order
 
-The [architecture tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Ortzi+%E2%80%94+Product+architecture+and+scientific+foundations%22)
-covers the current design studies. The [migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22) preserves the implementation
-backlog. Observation research remains paused. Its prerequisites include a usable moving
-tracking bound and an independent test of attitude knowledge through motion. Both must pass at matching levels
+The [Ortzi guide](architecture/README.md#working-on-ortzi) covers additive
+foundation development and design studies. The
+[migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22)
+records the paused ground migration backlog. Observation research remains
+paused. The moving tracking bound and the independent changing-field camera
+study must both pass at matching uncertainty levels
 before the [combined host experiment](feature_set/shared_rust_gnc_integration_review.md#combined-replay).
 Keep supplied estimates and references in the baseline. Neither proposal
 below blocks the two studies.

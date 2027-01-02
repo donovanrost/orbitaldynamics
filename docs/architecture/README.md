@@ -6,9 +6,50 @@ physical assumptions and verification evidence from an early trade study to
 distributed planning and bounded onboard simulation. OrbitalDynamics remains
 the repository and the existing package and crate names still apply.
 
-Use the [architecture tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Ortzi+%E2%80%94+Product+architecture+and+scientific+foundations%22)
-for current work, decisions under review and dependencies. This guide records
-the product intent and design evidence. It does not schedule a release.
+## Working on Ortzi
+
+Use the [Ortzi tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Ortzi+%E2%80%94+Product+development+and+scientific+foundations%22)
+for scope, priorities, dependencies, blockers and completion. Follow the
+domain epic to an open child and read its discussion before choosing work.
+This guide records decisions, reproducible evidence and limits. It does not
+schedule a release.
+
+**Active development.** Build the foundations as new Rust workspace members.
+The first portable foundations cover quantities, time and moving frames.
+The standalone host orbit SDK is designed to use those foundations and a
+shared point-mass law with independently checked local sensitivities. Keep
+the libraries usable from Cargo without a ground runtime. Keep packages
+private pending release review.
+
+**Ground migration remains paused.** Switching existing callers requires a
+separate decision recorded on the [migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22).
+Preserve public ground APIs, distributed Elixir/OTP execution, artifact
+identity, replay, retry and resume behavior, and independent references.
+
+**Research holds remain in place.** Preserve the unfinished moving tracking
+study while it is paused. Combined observation replay requires both the
+tracking bound and the changing-field camera study to pass at the same
+uncertainty levels. Meeting research criteria alone does not restart a study.
+Simulation and shadow decisions confer no operational authority.
+
+**Before implementation or prototyping**, trace actual callers, ownership,
+dependencies, data flow, duplicated logic and independent checks. Compare
+the current structure with the strongest viable alternative, including
+adoption and interoperability. Apply the
+[scientific API requirements](../rust_foundations.md#scientific-api-requirements).
+On the owning issue, explain the choice, what must come first, what belongs
+in the change and what can wait. Explain why if no prior refactor is needed.
+Resolve prerequisites before building on them. Revisit the decision if new
+evidence or a rebase changes its assumptions. At review, check the result
+against the intended structure and record remaining debt.
+
+**Before a new experiment**, identify an unresolved question that could
+materially change a specific implementation decision. Use existing evidence
+first. Proceed only if the question remains open. Record the decision,
+options, a concrete test case that distinguishes them and a stopping
+criterion on the issue before starting. Follow the
+[comparison guidance](#evidence-and-open-decisions) and
+[independent checks](experiments/README.md#independent-checks-before-comparing-backends).
 
 ## What should work independently
 
@@ -85,10 +126,11 @@ failure between acceptance and publication.
 
 **Library identity.** Use a Basque name for a family when it has a coherent
 standalone use, release boundary and audience. Use descriptive English
-names for constituent crates and functions. Neurri, Denbora, Ardatz and
-Izar are candidates for quantities, time, spatial mathematics and astronomy.
-Adoption of an existing library can remove the need for a new family.
-No package reservation, rename or choice of dependency is implied.
+names for constituent crates and functions. The working names
+are Neurri for quantities, Denbora for time and Ardatz for frames and
+spatial mathematics. Izar remains a candidate for astronomy. Existing crate
+naming conventions apply. These names imply no package reservation, rename,
+release, publication or dependency adoption.
 
 ## Evidence and open decisions
 
@@ -112,16 +154,17 @@ No package reservation, rename or choice of dependency is implied.
   be shared before selecting a backend or exposing a generic public API.
 
 The typed orbit experiment tests conventions, precision and solver defaults.
-Also exercise a coupled resource history before assigning permanent library
-boundaries. It exposes discontinuities, feedback and side effects that a
-smooth force calculation cannot.
+If a library boundary remains undecided after that study, a coupled resource
+history can expose discontinuities, feedback and side effects that a smooth
+force calculation cannot.
 
-Use the [scientific API requirements](../rust_foundations.md#scientific-api-requirements)
-and the [existing build and ownership rules](../rust.md). Evaluate compatible
-third-party libraries in isolated programs first. Record alternatives, real
-callers, prerequisite refactors, dependency and license implications, offline
-builds, target limits, independent checks, cost and rollback on the owning
-issue. A selected dependency may require an explicit workspace audit change.
+Apply the [experiment rule](#working-on-ortzi) to any such comparison.
+When dependency adoption is the open decision, evaluate candidates in
+isolation under the [existing build and ownership rules](../rust.md).
+Record alternatives, real callers, prerequisite refactors, dependency and
+license implications, offline builds, target limits, independent checks,
+cost and rollback on the owning issue.
+A selected dependency may require an explicit workspace audit change.
 
 Before proposing a production switch, map each affected implementation to
 a supported disposition and explain what happens to callers, evidence and

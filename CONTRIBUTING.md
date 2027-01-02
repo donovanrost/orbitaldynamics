@@ -5,10 +5,10 @@ Read the root [README](README.md) first for the package map and conventions.
 ## Planning work
 
 Use [GitHub Issues](https://github.com/donovanrost/orbitaldynamics/issues) for
-the roadmap. For design work, start with the
-[Ortzi architecture tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Ortzi+%E2%80%94+Product+architecture+and+scientific+foundations%22)
-and [engineering studies](docs/architecture/README.md). Check the migration
-hold before picking implementation work from the
+the roadmap. Choose additive Rust foundation work from open children of the
+[Ortzi tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Ortzi+%E2%80%94+Product+development+and+scientific+foundations%22).
+Check the discussion, dependencies and holds. Migration of existing ground
+callers remains paused pending a separate decision on the
 [migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22).
 Check the domain epic and search for existing work before opening a child
 issue. Record scope, prerequisites, acceptance cases and ownership there.
@@ -16,6 +16,13 @@ Mark blocking relationships explicitly. Keep the issue current as decisions
 change and link verification and any follow-ups before closing. Use the
 project board to view progress. Keep repository documentation focused on
 architecture, implementation boundaries and reproducible evidence.
+
+Before implementation or prototyping, trace callers, ownership, dependencies,
+data flow, duplication and independent checks. Compare the current structure
+with the strongest viable alternative. Record the decision, rationale,
+prerequisite refactors and deferrals on the issue. Resolve prerequisites
+first. Follow the [structural review and experiment rules](docs/architecture/README.md#working-on-ortzi)
+before starting a new experiment.
 
 ## Reusable Rust
 

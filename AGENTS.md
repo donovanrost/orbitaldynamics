@@ -6,10 +6,11 @@ Orientation: [README.md](README.md) (package map, conventions). The human workfl
 ## Product direction
 
 GitHub Issues is the source of truth for the roadmap. Start with the
-[Ortzi architecture tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Ortzi+%E2%80%94+Product+architecture+and+scientific+foundations%22)
-and [design guide](docs/architecture/README.md). Work is in the design and
-isolated experiment phase. Keep production migrations paused pending the
-transition decision on the
+[Ortzi tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Ortzi+%E2%80%94+Product+development+and+scientific+foundations%22)
+and [development guide](docs/architecture/README.md#working-on-ortzi).
+Additive Rust development is active for the portable foundations, shared
+point-mass law and standalone host orbit SDK. Keep existing ground callers
+and APIs unchanged. Migration stays paused pending a separate decision on the
 [engineering migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22).
 Follow the domain epic to an open child issue. Read its current scope, comments,
 blockers and holds before selecting work. Check for duplicates and record
@@ -26,6 +27,10 @@ Track them separately. Identify the current caller, intended Rust owner, remaini
 responsibilities and standalone acceptance case. Update the inventory as
 boundaries change. Choose GNC research only when it advances or tests this
 architecture. Check the tracker and explicit holds before resuming any study.
+Eligibility alone does not restart research. Keep the moving tracking study
+paused and preserve unfinished work. Combined replay requires the tracking
+bound and changing-field camera study to pass at common uncertainties.
+Simulation and shadow decisions confer no operational authority.
 
 Keep distributed execution, supervision, concurrency, workflows, persistence
 and public ground APIs in Elixir/OTP. Keep Phoenix focused on presentation.
@@ -59,8 +64,9 @@ build the optional adapter and exercise the native and Elixir references as desc
 For SGP4, preserve both notices and the Vallado operation order. Check the
 [host example and independent adapter](docs/rust.md#host-sgp4) on Rust 1.86.
 Use reviewed acyclic member paths within the package layers. The current audit
-excludes external dependencies from members. Evaluate adoption in isolated
-experiments and review the dependency policy before changing the workspace.
+excludes external dependencies from members. When adoption warrants an
+experiment under the rules below, evaluate candidates in isolation. Review
+the dependency policy before changing the workspace.
 Rust 1.91 or later and a host linker suffice for the root workspace.
 See the [inventory, admission rules and external example](docs/rust.md).
 
@@ -83,10 +89,15 @@ tools/gate --affected      # warnings-as-errors compile, format, test-compile, l
 
 ## Rules
 
-- Before coding, trace the callers, ownership, data flow and independent checks. Compare the current
-  structure with the strongest viable alternative and identify prerequisite refactors. Record the
-  choice, its rationale and the order of work, separating prerequisites from changes that can wait.
-  Preserve independent verification. Favor maintainable ownership and reuse over speed of delivery.
+- Before implementation or prototyping, trace actual callers, ownership, dependencies, data flow,
+  duplicated logic and independent checks. Compare the current structure with the strongest viable
+  alternative, including adoption and interoperability. Record the choice and rationale on the issue,
+  separating prerequisites, changes needed now and deferrals. If no prior refactor is
+  needed, explain why. Resolve prerequisites first. Revisit the decision if new evidence or a rebase changes the
+  assumptions. At review, confirm the intended structure and report remaining debt. Preserve independent
+  verification. Favor maintainable ownership and reuse over speed of delivery.
+- Start a new experiment only if an unresolved question could materially change a specific implementation
+  decision, after recording the decision, options, distinguishing test case and stopping criterion on the issue.
 - Run `tools/test`, never the full suites. Run one `mix test` at a time; memory is limited.
 - Finish `tools/gate --affected` clean before reporting work done.
 - Do not commit generated junk (`_build`, `deps`, `tmp/`, databases, logs) or scratch notes and

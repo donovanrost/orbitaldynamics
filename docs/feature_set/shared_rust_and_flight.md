@@ -1,9 +1,9 @@
 # Shared Rust algorithms for distributed ground planning and flight research
 
-**Implementation priority.** Follow the [GitHub roadmap](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22)
-and [component inventory](engineering_inventory.md) for new work. The scope
-reviews below describe research eligibility. Review the [Ortzi design studies](../architecture/README.md)
-and preserve the implementation hold during architecture work.
+**Development scope.** Follow the [Ortzi guide](../architecture/README.md#working-on-ortzi)
+for additive Rust foundation work. The [migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22)
+and [component inventory](engineering_inventory.md) describe the paused
+ground migration. The research criteria below do not lift any study hold.
 
 **Pilot decision — proceed within the tested envelope.** Keep the shared attitude
 controller in ground propagation, standalone replay and isolated target research.
