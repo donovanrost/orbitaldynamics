@@ -309,8 +309,18 @@ defmodule Orbital.Workspace.TestPlan do
   def cargo_edges, do: @cargo_edges
   def cargo_inputs, do: @cargo_inputs
 
-  def cargo_owner(dir) do
-    Map.get_lazy(@cargo_members, dir, fn ->
+  @cargo %{
+    members: @cargo_members,
+    edges: @cargo_edges,
+    entry_points: @entry_points,
+    adapters: @shared_adapters,
+    inputs: @cargo_inputs
+  }
+
+  def cargo_owner(dir), do: cargo_owner(dir, @cargo_members)
+
+  defp cargo_owner(dir, members) do
+    Map.get_lazy(members, dir, fn ->
       case Path.split(dir) do
         ["packages", owner | _] -> String.to_existing_atom(owner)
         _ -> raise ArgumentError, "Unregistered crate directory: #{dir}"
@@ -321,16 +331,20 @@ defmodule Orbital.Workspace.TestPlan do
   # Follow consumers through shared crates without expanding their entire Mix layer.
   @doc false
   def cargo_owners(changed, edges \\ @cargo_edges) do
-    consumers = for {from, to, _kind} <- edges, to in changed, from not in changed, do: from
+    affected_owners(changed, %{@cargo | edges: edges})
+  end
+
+  defp affected_owners(changed, cargo) do
+    consumers = for {from, to, _kind} <- cargo.edges, to in changed, from not in changed, do: from
 
     if consumers == [] do
       for dir <- changed,
-          dir in @entry_points or not is_map_key(@cargo_members, dir),
+          dir in cargo.entry_points or not is_map_key(cargo.members, dir),
           uniq: true do
-        cargo_owner(dir)
+        cargo_owner(dir, cargo.members)
       end
     else
-      cargo_owners(Enum.uniq(consumers ++ changed), edges)
+      affected_owners(Enum.uniq(consumers ++ changed), cargo)
     end
   end
 
@@ -395,7 +409,10 @@ defmodule Orbital.Workspace.TestPlan do
   """
   @spec classify(String.t(), %{atom() => unit()}, %{String.t() => [atom()]}) ::
           {:all, String.t()} | {:units, [atom()], String.t()} | {:ignored, String.t()}
-  def classify(file, units, links) do
+  def classify(file, units, links), do: classify(file, units, links, @cargo)
+
+  @doc false
+  def classify(file, units, links, cargo) do
     segments = Path.split(file)
 
     audit =
@@ -404,15 +421,15 @@ defmodule Orbital.Workspace.TestPlan do
         else: []
 
     matches = fn path -> file == path or String.starts_with?(file, path <> "/") end
-    member = Enum.find(Map.keys(@cargo_members), matches)
-    adapter = Enum.find(@shared_adapters, matches)
-    input = Enum.find_value(@cargo_inputs, fn {path, dirs} -> if matches.(path), do: dirs end)
+    member = Enum.find(Map.keys(cargo.members), matches)
+    adapter = Enum.find(cargo.adapters, matches)
+    input = Enum.find_value(cargo.inputs, fn {path, dirs} -> if matches.(path), do: dirs end)
 
     cond do
       file in ["Cargo.toml", "Cargo.lock"] ->
         units_for(
           units,
-          [:cargo, @tools_name | cargo_owners(Map.keys(@cargo_members))],
+          [:cargo, @tools_name | affected_owners(Map.keys(cargo.members), cargo)],
           "workspace #{file}"
         )
 
@@ -500,10 +517,19 @@ defmodule Orbital.Workspace.TestPlan do
       member ->
         audit = if file == member <> "/src/lib.rs", do: [@tools_name], else: audit
         readers = if input, do: Enum.uniq([member | input]), else: [member]
-        units_for(units, [:cargo | cargo_owners(readers) ++ audit], "Cargo input #{file}")
+
+        units_for(
+          units,
+          [:cargo | affected_owners(readers, cargo) ++ audit],
+          "Cargo input #{file}"
+        )
 
       adapter ->
-        units_for(units, cargo_owners([adapter]) ++ audit, "shared Rust adapter #{file}")
+        units_for(
+          units,
+          affected_owners([adapter], cargo) ++ audit,
+          "shared Rust adapter #{file}"
+        )
 
       input ->
         ["packages", package | _] = segments
@@ -511,7 +537,7 @@ defmodule Orbital.Workspace.TestPlan do
 
         units_for(
           units,
-          [:cargo, String.to_atom(package) | cargo_owners(input) ++ witnesses ++ audit],
+          [:cargo, String.to_atom(package) | affected_owners(input, cargo) ++ witnesses ++ audit],
           "Cargo input #{file}"
         )
 
