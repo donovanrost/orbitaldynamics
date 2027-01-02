@@ -16,9 +16,9 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Backward => f.write_str("stop precedes the initial epoch"),
-            Self::Time(e) => write!(f, "invalid elapsed time: {e}"),
-            Self::Force(e) => write!(f, "invalid initial force: {e}"),
-            Self::Solver(e) => write!(f, "propagation failed: {e}"),
+            Self::Time(_) => f.write_str("invalid elapsed time"),
+            Self::Force(_) => f.write_str("initial force undefined"),
+            Self::Solver(_) => f.write_str("propagation failed"),
             Self::Position(e) => write!(f, "invalid terminal position: {e:?}"),
             Self::Velocity(e) => write!(f, "invalid terminal velocity: {e:?}"),
         }
@@ -47,7 +47,7 @@ impl fmt::Display for StageError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Position(e) => write!(f, "invalid stage position: {e:?}"),
-            Self::Gravity(e) => e.fmt(f),
+            Self::Gravity(_) => f.write_str("gravity rejected the stage"),
         }
     }
 }
@@ -93,7 +93,7 @@ impl fmt::Display for DirectionalError {
         match self {
             Self::Epoch => f.write_str("direction epoch differs from the endpoint"),
             Self::Context => f.write_str("direction context differs from the endpoint"),
-            Self::Force(e) => e.fmt(f),
+            Self::Force(_) => f.write_str("local derivative unavailable"),
         }
     }
 }

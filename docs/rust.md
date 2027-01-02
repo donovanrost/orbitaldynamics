@@ -581,7 +581,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_astro_forces](../crates/orbital_astro_forces/src/lib.rs) | Host | 1.91 | default | astro_numerical, astro_ephemeris, astro_surface_forces, trajectory |
 | astro | [orbital_astro_ephemeris](../crates/orbital_astro_ephemeris/src/lib.rs) | Host | 1.91 | default | trajectory |
 | astro | [orbital_astro_surface_forces](../crates/orbital_astro_surface_forces/src/lib.rs) | Host | 1.91 | default | trajectory |
-| astro | [orbita](../crates/orbita/src/lib.rs) | Host | 1.91 | default | foundation/ardatz, foundation/denbora, foundation/neurri, grabitate, astro_numerical |
+| astro | [orbita](../crates/orbita/src/lib.rs) | Host | 1.91 | default | ardatz, denbora, neurri, grabitate, astro_numerical |
 | astro | [grabitate](../crates/grabitate/src/lib.rs) | Host | 1.91 | default | neurri |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_envelope](../crates/orbital_attitude_envelope/src/lib.rs) | Host | 1.91 | default | vehicle, agility, foundation/rotation |

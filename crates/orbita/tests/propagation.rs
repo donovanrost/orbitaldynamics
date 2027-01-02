@@ -178,6 +178,26 @@ fn admission_and_trial_failures_preserve_causes() {
 }
 
 #[test]
+fn each_error_layer_reports_only_its_own_message() {
+    let range = ForceError::Range(Quantity::Acceleration);
+    let trial = Error::Solver(SolverError::Force(StageError::Gravity(range)));
+    for (error, leaf) in [
+        (trial, range.to_string()),
+        (
+            Error::Time(TimeError::Precision),
+            TimeError::Precision.to_string(),
+        ),
+    ] {
+        let mut current: &dyn std::error::Error = &error;
+        while let Some(cause) = current.source() {
+            assert!(!current.to_string().contains(&cause.to_string()));
+            current = cause;
+        }
+        assert_eq!(current.to_string(), leaf);
+    }
+}
+
+#[test]
 fn distinguish_equal_runs_and_every_input() {
     let orbit = circle();
     let a = orbit.propagate(Run(1), stop()).unwrap();
