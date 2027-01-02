@@ -421,7 +421,7 @@ defmodule Orbital.Workspace.TestPlan do
         else: []
 
     matches = fn path -> file == path or String.starts_with?(file, path <> "/") end
-    member = Enum.find(Map.keys(cargo.members), matches)
+    member = cargo_member(file, cargo.members)
     adapter = Enum.find(cargo.adapters, matches)
     input = Enum.find_value(cargo.inputs, fn {path, dirs} -> if matches.(path), do: dirs end)
 
@@ -598,6 +598,24 @@ defmodule Orbital.Workspace.TestPlan do
       if file == path or (String.ends_with?(path, "/") and String.starts_with?(file, path)),
         do: name
     end)
+  end
+
+  # Manifest changes include deleted and not-yet-registered companions.
+  # Never attribute those to the enclosing primary.
+  defp cargo_member(file, members) do
+    if Path.basename(file) == "Cargo.toml" do
+      dir = Path.dirname(file)
+      if Map.has_key?(members, dir), do: dir
+    else
+      nearest_member(file, members)
+    end
+  end
+
+  defp nearest_member(path, members) when is_map_key(members, path), do: path
+
+  defp nearest_member(path, members) do
+    parent = Path.dirname(path)
+    if parent != path, do: nearest_member(parent, members)
   end
 
   defp units_for(units, names, reason) do

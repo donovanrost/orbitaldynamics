@@ -480,6 +480,54 @@ defmodule Orbital.Workspace.CargoTest do
     assert :orbital_bench in TestPlan.cargo_owners([tag], edges)
   end
 
+  test "family changes follow the nearest registered member and its consumers" do
+    primary = "crates/fam"
+    part = "crates/fam/fam-part"
+    other = "crates/fam/fam-other"
+    legacy = "crates/orbital_x"
+    adapter = "packages/b/native/reader"
+
+    cargo = %{
+      members: %{primary => :a, part => :b, other => :a, legacy => :x},
+      entry_points: [primary, legacy],
+      edges: [{adapter, part, nil}],
+      adapters: [],
+      inputs: %{}
+    }
+
+    units = Map.from_keys([:a, :b, :x, :cargo, :orbital_workspace_tools], %{})
+
+    selected = fn context, file ->
+      assert {:units, names, _} = TestPlan.classify(file, units, %{}, context)
+      names
+    end
+
+    assert selected.(cargo, primary <> "/src/module.rs") == [:a, :cargo]
+    assert selected.(cargo, primary <> "/src/lib.rs") == [:a, :cargo, :orbital_workspace_tools]
+    assert selected.(cargo, part <> "/src/module.rs") == [:b, :cargo]
+    assert selected.(cargo, other <> "/src/module.rs") == [:cargo]
+    assert selected.(cargo, legacy <> "/src/module.rs") == [:cargo, :x]
+
+    for path <- ["/Cargo.toml", "/src/lib.rs"] do
+      assert selected.(cargo, part <> path) == [:b, :cargo, :orbital_workspace_tools]
+    end
+
+    linked = %{cargo | edges: [{part, primary, nil} | cargo.edges]}
+    assert selected.(linked, primary <> "/src/module.rs") == [:a, :b, :cargo]
+    assert selected.(linked, part <> "/src/module.rs") == [:b, :cargo]
+
+    removed = %{cargo | members: Map.delete(cargo.members, part), edges: []}
+
+    for {context, dir} <- [
+          {removed, part},
+          {cargo, primary <> "/fam-new"},
+          {cargo, part <> "/deep"}
+        ] do
+      assert {:units, [:cargo, :orbital_workspace_tools], "unregistered crate " <> _} =
+               TestPlan.classify(dir <> "/Cargo.toml", units, %{}, context)
+    end
+  end
+
   test "direct selection keeps adapters, harnesses and downstream examples scoped" do
     root = Repo.root!()
     projects = Packages.discover(root)
