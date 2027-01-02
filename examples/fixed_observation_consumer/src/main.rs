@@ -12,6 +12,7 @@ mod evaluate;
 mod observer;
 mod policy;
 mod recording;
+mod review;
 mod sensors;
 mod trace;
 const T: u64 = 1_000_000_000;
@@ -140,7 +141,11 @@ fn run(case: &str, recorded: bool) -> Result<Run, Error> {
     let mut r = Recording::read();
     r.edit(case);
     let duration = 370 * T + if case == "partial" { T / 2 } else { 0 };
-    simulate(&r, case, recorded.then_some(&r.packets), duration)
+    let run = simulate(&r, case, recorded.then_some(&r.packets), duration)?;
+    if SIMULATED.contains(&case) || RECORDED[..6].contains(&case) {
+        review::check(&run.trace, case);
+    }
+    Ok(run)
 }
 
 fn projected(case: &str) -> Vec<u8> {
@@ -268,12 +273,19 @@ fn main() {
             _ => (),
         }
     }
+    review::regression(
+        &run("lapse", false).unwrap().trace.assessments[1].frame,
+        &run("exact", false).unwrap().trace.assessments[1].frame,
+    );
     same_motion(&s, &run("off", false).unwrap());
     let other = simulate(&r, "hidden", Some(&s.packets), 370 * T).unwrap();
     for (a, b) in s.packets.iter().zip(&other.packets) {
         assert_eq!(a.bits(), b.bits());
     }
     assert_eq!(s.trace.bytes, other.trace.bytes);
+    for (a, b) in s.trace.assessments.iter().zip(&other.trace.assessments) {
+        assert_eq!(a.frame, b.frame);
+    }
     assert_ne!(s.truth.last(), other.truth.last());
     println!(
         "Hidden-state isolation only. Final angles {} and {} rad.",
