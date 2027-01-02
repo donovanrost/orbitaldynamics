@@ -3,13 +3,13 @@
 use std::ops::{Add, Mul};
 
 #[derive(Clone, Copy)]
-struct PositionKm<S = f64>([S; 3]);
+pub(crate) struct PositionKm<S = f64>(pub(crate) [S; 3]);
 #[derive(Clone, Copy)]
-struct MuKm3PerS2<S = f64>(S);
+pub(crate) struct MuKm3PerS2<S = f64>(pub(crate) S);
 #[derive(Clone, Copy)]
-struct AccelerationKmPerS2<S = f64>([S; 3]);
+pub(crate) struct AccelerationKmPerS2<S = f64>(pub(crate) [S; 3]);
 
-trait Scalar: Copy + Add<Output = Self> + Mul<Output = Self> {
+pub(crate) trait Scalar: Copy + Add<Output = Self> + Mul<Output = Self> {
     fn finite(self) -> bool;
     fn positive(self) -> bool;
     fn negative(self) -> bool;
@@ -37,7 +37,7 @@ macro_rules! real {
 real!(f32);
 real!(f64);
 
-fn gravity<S: Scalar>(
+pub(crate) fn gravity<S: Scalar>(
     PositionKm(r): PositionKm<S>,
     MuKm3PerS2(mu): MuKm3PerS2<S>,
 ) -> Option<AccelerationKmPerS2<S>> {
@@ -53,13 +53,13 @@ fn gravity<S: Scalar>(
 }
 
 // The ordinary call has no derivative inputs or scalar type arguments.
-fn acceleration(r: PositionKm, mu: MuKm3PerS2) -> Option<AccelerationKmPerS2> {
+pub(crate) fn acceleration(r: PositionKm, mu: MuKm3PerS2) -> Option<AccelerationKmPerS2> {
     gravity(r, mu)
 }
 
 // Directional jet. Entries store the value and actual first and second derivatives.
 #[derive(Clone, Copy)]
-struct Jet(f64, f64, f64);
+pub(crate) struct Jet(pub(crate) f64, pub(crate) f64, pub(crate) f64);
 impl Add for Jet {
     type Output = Self;
     fn add(self, b: Self) -> Self {
