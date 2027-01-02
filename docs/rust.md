@@ -9,7 +9,7 @@ Keep the exact requested stop and call `stop.since(start).seconds()?` only at
 the solver boundary. Context revisions and civil resolution stay with the caller.
 
 Run these commands at the repository root. The [virtual workspace](../Cargo.toml)
-contains sixteen portable libraries, forty-three host libraries, one test support crate and a bench
+contains sixteen portable libraries, forty-four host libraries, one test support crate and a bench
 observation harness. It requires a host linker and Rust
 1.91.0 or later. No Erlang, Rustler, registry cache or network is needed after
 toolchain installation.
@@ -121,6 +121,69 @@ intervals, reverse mode, full Hessian or propagated sensitivities are exposed.
 Results may differ from `orbital_j2` in the last bits. That ground path
 retains its `powf` operation order for replay. Undo this
 addition by removing the package, consumer and registrations together.
+
+## Dated point-mass orbits
+
+The [standalone orbit example](../examples/orbita_consumer/src/main.rs)
+needs only `orbita`. Use Rust 1.91 or later on a host with a linker.
+Add `orbita = { path = "/path/to/repo/crates/orbita" }` under
+`[dependencies]` or [pin a Git revision](#use-from-another-cargo-project).
+The library re-exports the original frame, time, quantity and model types.
+
+```rust
+use orbita::*;
+
+let epoch = Tai::new(536_500_800, 1)?;
+let earth = PointMass::from_km3_per_s2(398_600.441_8)?;
+let s = (earth.km3_per_s2() / 35_000.).sqrt();
+let initial = At {
+    frame: Frame(EarthCentre, Gcrf),
+    stamp: Stamp { epoch, context: Context(17) },
+    value: State {
+        position: Position::from_km([6000., 3000., 2000.]).unwrap(),
+        velocity: Velocity::from_km_per_s([-s, 2. * s, 0.]).unwrap(),
+    },
+};
+let orbit = Orbit::new(earth, initial)?;
+let stop = epoch.checked_add(Interval::from_seconds(600)?)?;
+let end = orbit.propagate(Run(1), stop)?;
+let sample = end.state();
+```
+
+Supply resolved TAI from noon on 2000-01-01 TAI and Earth-centred GCRF
+coordinates. The literal inputs above are finite. Handle Neurri errors
+for external data. The caller assigns a context key to each immutable
+revision and a fresh run key to each invocation. Reusing both keys on
+identical inputs is undetectable. The input stamp declares provenance.
+Only the [solver adapter](../crates/orbita/src/lib.rs) can construct a
+propagated result. Use `end.check(Run(1), &orbit, stop)?` to compare
+the run, μ, initial epoch, revision, all six initial component bits and
+requested stop. The returned sample is a detached copy.
+
+| Operation | Host arithmetic and limits |
+| --- | --- |
+| Admission | Check the initial force even for a zero duration. Subtract exact labels before projecting to binary64. Negative intervals fail. A 1 fs arc works, while 600 s plus 1 fs fails with `Error::Time(TimeError::Precision)`. The original stop is retained. |
+| Propagation | Autonomous point mass, binary64 DOP853 with automatic first step, absolute tolerances 10⁻⁶ km and 10⁻⁹ km/s and relative tolerance 10⁻¹². Steps range from 10⁻⁶ to 300 s with shorter landings allowed. One million attempts, no interior stops, history retention or derivative setup. |
+| Local force | `end.force_jacobian()?.value().per_s2()` gives acceleration rows by position columns in s⁻². Pass a GCRF displacement with the terminal stamp to `end.force_directional` for first and second directional derivatives. Both preserve the producing result and reuse [Grabitate](#point-mass-acceleration-and-local-derivatives). |
+
+A force failure during integration preserves the trial error under
+`Error::Solver`. An unavailable partial such as `ForceError::Range(Quantity::Jacobian)`
+leaves the endpoint usable. These derivatives hold μ fixed at the
+accepted position. They provide no state transition matrix or derivative
+through adaptive steps, events or switches. There is no extended precision,
+interval, embedded or civil-time support in this host entry point.
+
+The [direct example](../examples/orbit_direct_consumer/src/main.rs) adds
+`orbital_astro_numerical`. Use `solver_input(&initial, stop)?` for the
+Cartesian components and elapsed seconds, then call `Cursor::new` with
+your own dynamics, zero origin, settings and stops. Map stage times to
+your own clock if needed. Calls may repeat or move backwards. A custom
+force can start at the origin and returns raw Cartesian samples.
+The [checks](../crates/orbita/tests/propagation.rs) compare a 7000 km
+inclined circle at 600 s against analytic motion and production gravity.
+Solver tolerances alone give no global error guarantee. Ground replay
+keeps its existing arithmetic. To roll back, remove the member, examples
+and registrations together.
 
 ## Use from another Cargo project
 
@@ -518,6 +581,7 @@ codegen unit) or **target** (fat LTO, one codegen unit, abort on panic).
 | astro | [orbital_astro_forces](../crates/orbital_astro_forces/src/lib.rs) | Host | 1.91 | default | astro_numerical, astro_ephemeris, astro_surface_forces, trajectory |
 | astro | [orbital_astro_ephemeris](../crates/orbital_astro_ephemeris/src/lib.rs) | Host | 1.91 | default | trajectory |
 | astro | [orbital_astro_surface_forces](../crates/orbital_astro_surface_forces/src/lib.rs) | Host | 1.91 | default | trajectory |
+| astro | [orbita](../crates/orbita/src/lib.rs) | Host | 1.91 | default | foundation/ardatz, foundation/denbora, foundation/neurri, grabitate, astro_numerical |
 | astro | [grabitate](../crates/grabitate/src/lib.rs) | Host | 1.91 | default | neurri |
 | astro | [orbital_astro_gravity](../crates/orbital_astro_gravity/src/lib.rs) | Host | 1.91 | default | — |
 | attitude | [orbital_attitude_envelope](../crates/orbital_attitude_envelope/src/lib.rs) | Host | 1.91 | default | vehicle, agility, foundation/rotation |

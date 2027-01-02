@@ -1,5 +1,8 @@
 # A typed orbit entry point for Ortzi
 
+See [Orbita](../rust.md#dated-point-mass-orbits) for the implemented host API.
+It keeps result construction inside the solver call. The original study follows.
+
 **Recommendation for review.** Offer a small, optional host entry point
 for the common orbit calculation. Put the checked data and force evaluation
 in the underlying libraries. Re-export their types so a caller can move

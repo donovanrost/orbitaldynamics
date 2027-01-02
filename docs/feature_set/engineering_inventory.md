@@ -223,6 +223,12 @@ select passive, prescribed torque or ideal tracking in one batch.
 
 ### Propagation and environment
 
+[Orbita](../rust.md#dated-point-mass-orbits) binds a dated Earth-centred
+state, model, run and requested stop to a host DOP853 result for standalone
+Rust callers. The [direct caller](../../examples/orbit_direct_consumer/src/main.rs)
+keeps custom dynamics and raw samples outside that result. Ground
+propagation, OTP workflows and replay retain their existing owners.
+
 [Grabitate](../rust.md#point-mass-acceleration-and-local-derivatives) owns
 the standalone host point-mass law for Astro. Its ordinary and derivative
 calls share one expression. Any future consolidation must preserve the
@@ -366,7 +372,7 @@ queries SGP4 directly. Production dispatch still uses sampled ground batches.
 
 
 The [workspace](../../Cargo.toml) has sixteen portable libraries,
-forty-three host libraries, one test support crate and one bench harness. Of the 41 package-local native
+forty-four host libraries, one test support crate and one bench harness. Of the 41 package-local native
 roots, 39 are bindings or binding helpers. The other two are the observation
 experiment and the control target. Two more development experiments live
 under the bench and link dev directories.

@@ -23,6 +23,10 @@ The [moving station example](../examples/moving_frame_consumer/README.md)
 uses [Ardatz](ardatz/src/lib.rs) to compose dated transforms and checks
 the resulting velocity against independently calculated positions.
 
+[Orbita](../docs/rust.md#dated-point-mass-orbits) propagates a dated orbit
+and evaluates terminal force derivatives. Compare the [short call](../examples/orbita_consumer/src/main.rs)
+with [direct custom dynamics](../examples/orbit_direct_consumer/src/main.rs).
+
 The [point-mass example](../examples/grabitate_consumer/src/main.rs) uses
 Neurri positions and displacements for acceleration and local derivatives.
 
