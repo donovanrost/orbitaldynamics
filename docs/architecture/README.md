@@ -14,14 +14,23 @@ domain epic to an open child and read its discussion before choosing work.
 This guide records decisions, reproducible evidence and limits. It does not
 schedule a release.
 
-**Active development.** Build the foundations as new Rust workspace members.
-The first portable foundations cover quantities, time and moving frames.
-A small standalone host orbit SDK follows, using those foundations and a
-shared point-mass law with independently checked local sensitivities. Keep
-the libraries usable from Cargo without a ground runtime. Keep packages
-private pending release review.
+**Active development.** Build Rust families from the foundations upward.
+Quantities, time, moving frames, a shared point-mass law and the
+[standalone host orbit SDK](../rust.md#dated-point-mass-orbits) are in use
+by Cargo callers. Keep each family independently usable without a ground
+runtime and private pending release review.
 
-**Ground migration remains paused.** Switching existing callers requires a
+Each family owns legacy cleanup within its approved scope.
+Trace Rust and Elixir callers first. Consolidate overlapping implementations,
+move supported Rust callers together where safe and retire superseded
+packages once their callers move. Include affected binding builds, imports,
+standalone examples, independent checks and rollback. Record retained
+interfaces, owners and reasons in the cross-family review. Leave unrelated
+packages and callers in place.
+
+**Ground migration remains paused.** A scoped Rust path or binding update
+does not authorize switching production algorithms or moving ground
+calculations out of Elixir. Those changes require a
 separate decision recorded on the [migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22).
 Preserve public ground APIs, distributed Elixir/OTP execution, artifact
 identity, replay, retry and resume behavior, and independent references.
@@ -129,6 +138,7 @@ standalone use, release boundary and audience. Use descriptive English
 names for constituent crates and functions. The portable packages are
 `neurri` for quantities and `denbora` for time. Ardatz is the working name
 for frames and spatial mathematics. Izar remains a candidate for astronomy.
+[Ebazle](solvers.md) is the provisional name for numerical methods.
 Follow the [Rust admission rules](../rust.md#crate-inventory).
 Use one root workspace and lock. Put the primary in `crates/<family>/`
 and real companions in `crates/<family>/<family>-<component>/`. Omit
@@ -142,6 +152,8 @@ package reservation, release, publication or dependency adoption.
   model ownership, data contexts, events and interoperable execution.
 - [Scientific computing options](numerics.md) compares candidates, target
   limits, analytical checks and an isolated matrix build.
+- [Numerical solvers](solvers.md) identifies the first shared root finder
+  and the conditions for separating adaptive integration from orbit models.
 - [Arithmetic experiment](experiments/comparison/README.md) compares second derivatives,
   interval bounds and sensitivity at battery saturation on a host.
 - [Physical quantities and replay](quantities.md) compares role types, unit
