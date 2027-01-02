@@ -6,6 +6,10 @@ Orientation: [README.md](README.md) (package map, conventions). The human workfl
 ## Product direction
 
 GitHub Issues is the source of truth for the roadmap. Start with the
+[Ortzi architecture tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Ortzi+%E2%80%94+Product+architecture+and+scientific+foundations%22)
+and [design guide](docs/architecture/README.md). Work is in the design and
+isolated experiment phase. Keep production migrations paused pending the
+transition decision on the
 [engineering migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22).
 Follow the domain epic to an open child issue. Read its current scope, comments,
 blockers and holds before selecting work. Check for duplicates and record
@@ -16,9 +20,9 @@ the project board in sync with the issues.
 
 Use the [architecture and verification guide](docs/feature_set/recommended_roadmap.md)
 and [engineering inventory](docs/feature_set/engineering_inventory.md) for
-technical context. Prioritize migrating computational Elixir implementations to
-reusable Rust. Track extracting existing Rust from package-local adapters
-separately. Identify the current caller, intended Rust owner, remaining OTP
+technical context. During transition planning, distinguish migrating Elixir
+calculations to reusable Rust from extracting Rust from package-local adapters.
+Track them separately. Identify the current caller, intended Rust owner, remaining OTP
 responsibilities and standalone acceptance case. Update the inventory as
 boundaries change. Choose GNC research only when it advances or tests this
 architecture. Check the tracker and explicit holds before resuming any study.
@@ -54,8 +58,10 @@ build the optional adapter and exercise the native and Elixir references as desc
 [the gravity checks](docs/rust.md#static-gravity).
 For SGP4, preserve both notices and the Vallado operation order. Check the
 [host example and independent adapter](docs/rust.md#host-sgp4) on Rust 1.86.
-Use reviewed acyclic member paths within the package layers. External dependencies
-are excluded. Rust 1.91 or later and a host linker suffice for the root workspace.
+Use reviewed acyclic member paths within the package layers. The current audit
+excludes external dependencies from members. Evaluate adoption in isolated
+experiments and review the dependency policy before changing the workspace.
+Rust 1.91 or later and a host linker suffice for the root workspace.
 See the [inventory, admission rules and external example](docs/rust.md).
 
 ```sh

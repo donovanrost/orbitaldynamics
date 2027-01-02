@@ -5,7 +5,10 @@ Read the root [README](README.md) first for the package map and conventions.
 ## Planning work
 
 Use [GitHub Issues](https://github.com/donovanrost/orbitaldynamics/issues) for
-the roadmap. For engineering work, start with the
+the roadmap. For design work, start with the
+[Ortzi architecture tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Ortzi+%E2%80%94+Product+architecture+and+scientific+foundations%22)
+and [engineering studies](docs/architecture/README.md). Check the migration
+hold before picking implementation work from the
 [migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22).
 Check the domain epic and search for existing work before opening a child
 issue. Record scope, prerequisites, acceptance cases and ownership there.

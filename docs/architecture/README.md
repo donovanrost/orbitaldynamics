@@ -1,0 +1,121 @@
+# Ortzi product architecture
+
+**Ortzi is the working name for a family of aerospace engineering libraries
+and applications.** The design goal is to carry spacecraft definitions,
+physical assumptions and verification evidence from an early trade study to
+distributed planning and bounded onboard simulation. OrbitalDynamics remains
+the repository and the existing package and crate names still apply.
+
+Use the [architecture tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Ortzi+%E2%80%94+Product+architecture+and+scientific+foundations%22)
+for current work, decisions under review and dependencies. This guide records
+the product intent and design evidence. It does not schedule a release.
+
+## What should work independently
+
+| Product and user | Smallest useful result | Boundary to preserve |
+| --- | --- | --- |
+| Rust SDK for an engineer | Propagate a dated orbit from typed inputs. Request sensitivities from the same force law. | A normal Cargo caller supplies no derivative seeds or execution backend. Reject incompatible states. |
+| Simulation environment for a systems engineer | Replay a vehicle under a changed power model and explain the first reserve violation. | Keep scenario inputs separate from mutable state. A rejected trial cannot consume energy or service. |
+| Mission planner for operations | Repair a schedule after a shortened contact and reconcile delivered data with the recorder. | OTP owns distributed work, approval, durable history, recovery and public ground APIs. Retry must preserve accepted results. |
+| Portable libraries for a flight software engineer | Replay a bounded navigation or resource decision from timestamped measurements. | Explicit storage and clocks. Invalid or stale evidence inhibits a recommendation. Ground truth and command authority stay outside the algorithm. |
+| Workbench for an analyst | Inspect why a plan changed, including model versions, assumptions and uncertainty. | Phoenix displays the same computed evidence. It must identify missing or incompatible results without recomputing the physics. |
+
+These are design targets. The [current component matrix](../feature_set/engineering_progress.md)
+distinguishes production ground calls, standalone examples, optional paths
+and outstanding work. The [fixed observation review](../feature_set/fixed_advisory_integration.md)
+limits autonomy claims to the tested simulation. An embedded build does
+not establish timing, safety or qualification.
+
+## A reference mission for design review
+
+Consider an imaging spacecraft whose contact may be shortened after its
+observations are scheduled. Can the engineer trace a change in the plan back
+to physical evidence, and reproduce the decision after a restart?
+
+1. **Prepare the vehicle.** Bind a configuration revision, a dated state
+   with origin and axes, a solar source, battery and recorder limits,
+   pointing constraints and a schedule. Record table versions, units and
+   validity spans. Reject inconsistent clocks or missing coverage.
+2. **Change the model.** Replay a declared power history and a detailed
+   panel under the same orbit and loads. A different first reserve crossing
+   can be physically correct. Compare each result with its own balance and
+   record which assumptions caused the difference.
+3. **Change the grant.** Replan from the last confirmed state. A shorter
+   contact can reduce forecast delivery. Keep requested, allocated and
+   confirmed service distinct. Refuse an observation if it depends on
+   unconfirmed free space.
+4. **Interrupt and resume.** Reject an integration trial, then repeat a
+   worker result after a checkpoint. Check that the accepted event history,
+   energy balance and recorder debits match uninterrupted execution of the
+   same configuration. Show the operator the first divergent input.
+5. **Replay advice.** Supply the portable decision with independent
+   measurement and service evidence. Conceal future service and simulated
+   truth. An expired estimate or ambiguous restart must remain diagnosable.
+
+The [dated propagation](../../examples/propagation_replay_consumer/README.md),
+[contested calendar](../../examples/contested_schedule_consumer/README.md)
+and [fixed observation](../../examples/fixed_observation_consumer/README.md)
+are separate witnesses. Their vehicles, time bases and grants differ.
+Combining them requires a shared fixture and explicit conversions. The
+end-to-end scenario above is a proposal.
+
+## Proposed dependency boundaries
+
+| Responsibility | Provides | Must be usable without |
+| --- | --- | --- |
+| Scientific foundations | Quantities, chronology, numerical operations, rotations and typed transformations | A vehicle, ephemeris loader, simulation clock or ground runtime |
+| Environment and engineering models | Prepared sources, trajectories, sensors, spacecraft behavior and algorithms | A specific scheduler, UI or persistence backend |
+| Model composition and execution | Coupling, integration, time advancement, accepted transitions and replay | An implicit system clock or an assumption that every trial commits |
+| Applications and adapters | User workflows, data ingestion, binding, publication and hardware integration | Reimplementing shared calculations |
+
+Dependencies follow the capabilities a caller needs. Portability is a
+separate constraint across these boundaries. A portable estimator can use
+prepared measurements without the host observation model. A host simulator
+can reuse that estimator while keeping the simulated truth private.
+Preserve the existing rule against portable dependencies on host libraries.
+
+**Proposed state contract.** A model declares the data it needs and proposes
+an effect for a supplied time and state. The solver may evaluate repeatedly
+or move backward on a trial. The owner of an accepted transition records
+which effect took place. A checkpoint must identify the accepted time,
+state, input revisions and already applied effects. OTP still controls
+durable publication, retries and rejection of obsolete results. This design
+needs tests for coupled loops, incompatible clocks, missed updates and
+failure between acceptance and publication.
+
+**Library identity.** Use a Basque name for a family when it has a coherent
+standalone use, release boundary and audience. Use descriptive English
+names for constituent crates and functions. Neurri, Denbora, Ardatz and
+Izar are candidates for quantities, time, spatial mathematics and astronomy.
+Adoption of an existing library can remove the need for a new family.
+No package reservation, rename or choice of dependency is implied.
+
+## Evidence and open decisions
+
+- [Aerospace ecosystem comparison](aerospace.md) examines independent APIs,
+  model ownership, data contexts, events and interoperable execution.
+- [Scientific computing options](numerics.md) compares candidates, target
+  limits, analytical checks and an isolated matrix build.
+- [Workspace and ground boundaries](boundaries.md) measures the dependency
+  graph and follows propagation and resource projection through real callers.
+- [Gravity experiment](experiments/README.md) tests how much arithmetic can
+  be shared before selecting a backend or exposing a generic public API.
+
+The initial recommendation is to test **one typed orbit API and one coupled
+resource history** before assigning permanent library boundaries. A
+single orbit reveals conventions, precision and solver requirements.
+The resource history exposes discontinuities, feedback and side effects
+that a smooth force calculation cannot.
+
+Use the [scientific API requirements](../rust_foundations.md#scientific-api-requirements)
+and the [existing build and ownership rules](../rust.md). Evaluate compatible
+third-party libraries in isolated programs first. Record alternatives, real
+callers, prerequisite refactors, dependency and license implications, offline
+builds, target limits, independent checks, cost and rollback on the owning
+issue. A selected dependency may require an explicit workspace audit change.
+
+Before proposing a production switch, map each affected implementation to
+a supported disposition and explain what happens to callers, evidence and
+old checkpoints. Keep independent references and rerun the same public
+ground workflow locally and with worker loss. A prototype by itself grants
+no production or operational authority.

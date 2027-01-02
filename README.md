@@ -12,8 +12,11 @@ Rust is the engineering platform. Elixir/OTP is the distributed execution
 platform. Phoenix presents plans and evidence. Much of the engineering code
 still runs in Elixir. [GitHub Issues](https://github.com/donovanrost/orbitaldynamics/issues)
 is the source of truth for the roadmap. Start with the
+[Ortzi architecture tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Ortzi+%E2%80%94+Product+architecture+and+scientific+foundations%22)
+and the [product architecture studies](docs/architecture/README.md). Ortzi
+is the working name for the proposed ecosystem. The
 [engineering migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22)
-for priorities, dependencies and open work. The
+preserves the implementation backlog during design review. The
 [architecture guide](docs/feature_set/recommended_roadmap.md) describes how
 to move calculations behind stable ground APIs. The
 [component inventory](docs/feature_set/engineering_inventory.md) distinguishes

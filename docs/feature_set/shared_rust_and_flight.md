@@ -2,9 +2,8 @@
 
 **Implementation priority.** Follow the [GitHub roadmap](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22)
 and [component inventory](engineering_inventory.md) for new work. The scope
-reviews below describe research eligibility. The current priority is migrating
-engineering algorithms that still execute in Elixir and making the same
-computations usable directly from Rust.
+reviews below describe research eligibility. Review the [Ortzi design studies](../architecture/README.md)
+and preserve the implementation hold during architecture work.
 
 **Pilot decision — proceed within the tested envelope.** Keep the shared attitude
 controller in ground propagation, standalone replay and isolated target research.

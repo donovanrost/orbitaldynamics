@@ -8,6 +8,8 @@ reference that spans packages. Package-specific documentation stays in the packa
 
 ## Index
 
+- [Ortzi product architecture](architecture/README.md) covers the proposed product boundaries, design studies and experiments.
+
 - [Engineering migration inventory](feature_set/engineering_inventory.md) maps Elixir algorithms and native kernels to their target owners.
 - [Shared Rust and flight research](feature_set/shared_rust_and_flight.md) covers distributed ground execution, onboard reuse and the attitude pilot.
 

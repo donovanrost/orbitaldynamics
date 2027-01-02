@@ -1,7 +1,9 @@
 # Engineering architecture and verification guide
 
-**GitHub Issues is the source of truth for the roadmap.** Open the
-[engineering migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22)
+**GitHub Issues is the source of truth for the roadmap.** Begin with the
+[architecture tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Ortzi+%E2%80%94+Product+architecture+and+scientific+foundations%22)
+and [Ortzi design studies](../architecture/README.md). For the implementation
+backlog open the [engineering migration tracker](https://github.com/donovanrost/orbitaldynamics/issues?q=is%3Aissue+in%3Atitle+%22Rust+engineering+migration+with+distributed+Elixir%2FOTP+execution%22)
 and follow the domain epics to the current work. Scope, priority, holds,
 dependencies and completion decisions live on those issues. The guidance
 and examples below describe design constraints and verification evidence.
@@ -9,7 +11,8 @@ A capability gap or a numbered example here does not schedule work.
 
 ## Current product direction
 
-**Prioritize engineering migration.** A Rust developer should be able to build
+**Review architecture before resuming migration.** The existing migration
+sequence is paused. A Rust developer should be able to build
 a substantial simulation, mission analysis application or disconnected autonomy
 simulation from the Cargo workspace without installing Elixir or Erlang.
 The distributed ground planner remains a supported product throughout.
