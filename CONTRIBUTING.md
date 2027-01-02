@@ -27,7 +27,13 @@ before starting a new experiment.
 
 ## Reusable Rust
 
-Put reusable Rust in [crates/](crates/README.md), one directory per Cargo package.
+Use one root Cargo workspace and lock. Put the primary package
+in `crates/<family>/` and real companions in
+`crates/<family>/<family>-<component>/`. Match each package name to its
+directory. Use the short family name for the primary and descriptive English
+components for companions. Omit `orbital_` on new or reorganized libraries.
+Keep unmoved flat packages under their existing names. See the
+[library guide](crates/README.md).
 Keep Rustler adapters in `packages/<owner>/native/` for Mix to build on demand.
 Record class, Mix owner, Rust minimum and directory in [crates/members](crates/members).
 Portable libraries and the dev harness library require unconditional `no_std`

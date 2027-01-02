@@ -678,6 +678,9 @@ compiles it into the owner map. The audit checks names, minima and membership
 against Cargo metadata and checks the [Thumb helper](../tools/check_portable_targets)
 selection against the classified libraries. Run it with `--list` to inspect
 the selection. Inventory and helper edits select Cargo and the audit.
+Review owner changes against the Mix layers, affected consumers and named
+test selection. Review any loss of Thumb coverage when changing class.
+Add a selection test for each new TestPlan entry point.
 
 | Class | Allowed member dependencies, including tests | Library checks |
 | --- | --- | --- |
@@ -700,10 +703,30 @@ unspecified. Verify exact agreement with BEAM on matching builds and math
 libraries. Use declared tolerances across profiles and require identical
 discrete outcomes. Host tests provide no embedded evidence.
 
-To admit a reusable member, create `crates/<Cargo package name>/Cargo.toml`
-and `src/lib.rs`. Prefix new names with the registered Mix owner and an underscore.
-The existing exceptions `orbital_orientation`, `orbital_j2` and
-`orbital_trajectory` belong to `orbital_astro`.
+Use one workspace and lock at the repository root. Create the primary
+package at `crates/<family>/Cargo.toml` with `src/lib.rs`. Add a real
+companion only when needed, at `crates/<family>/<family>-<component>/`.
+Avoid nested workspaces and placeholder facades. For example, a primary
+`denbora` and a possible companion `denbora-utc` would import as `denbora`
+and `denbora_utc`. This example implies no publication plans.
+
+Match the Cargo package name to the directory basename. Use one lowercase
+ASCII word for the family and hyphen-separated descriptive English words
+for components. Each word starts with a letter and may contain digits.
+Reserve `orbital`, Rust keywords and the system names `core`, `alloc`,
+`std`, `proc_macro` and `test`. Names must be unique across the repository
+after lowercasing and replacing hyphens with underscores. Keep the default
+library import name. Record each Mix owner independently in the inventory.
+A companion may have a different owner.
+
+New and reorganized packages omit `orbital_`. Only the frozen legacy
+exemptions in CargoTest may keep that prefix. Remove the exemption when
+moving a package. Preserve unmoved paths, including the host libraries
+`orbital_orientation`, `orbital_j2` and `orbital_trajectory` owned by
+`orbital_astro`. Before any moves, the layout tooling can be reverted alone.
+After moves, revert dependent callers and moves in reverse order first,
+restoring the old paths, exemptions, inventory and lock together.
+
 List the member explicitly in the root manifest and document its path edges and
 layer review. Keep Rustler, hardware, clocks, mutable global state, scheduling and
 worker pools outside. Require locked offline host builds and tests at its declared

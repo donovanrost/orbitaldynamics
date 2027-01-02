@@ -4,7 +4,7 @@
 and applications.** The design goal is to carry spacecraft definitions,
 physical assumptions and verification evidence from an early trade study to
 distributed planning and bounded onboard simulation. OrbitalDynamics remains
-the repository and the existing package and crate names still apply.
+the repository. Existing ground package names and unmoved Rust names stay in place.
 
 ## Working on Ortzi
 
@@ -128,9 +128,13 @@ failure between acceptance and publication.
 standalone use, release boundary and audience. Use descriptive English
 names for constituent crates and functions. The working names
 are Neurri for quantities, Denbora for time and Ardatz for frames and
-spatial mathematics. Izar remains a candidate for astronomy. Existing crate
-naming conventions apply. These names imply no package reservation, rename,
-release, publication or dependency adoption.
+spatial mathematics. Izar remains a candidate for astronomy.
+Follow the [Rust admission rules](../rust.md#crate-inventory).
+Use one root workspace and lock. Put the primary in `crates/<family>/`
+and real companions in `crates/<family>/<family>-<component>/`. Omit
+`orbital_` on new or reorganized libraries and record Mix ownership
+separately in [the inventory](../../crates/members). These names imply no
+package reservation, release, publication or dependency adoption.
 
 ## Evidence and open decisions
 

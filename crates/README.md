@@ -1,6 +1,13 @@
 # Reusable Rust libraries
 
-Each directory matches its Cargo package name. Run `cargo test --locked --offline`
+Use one root Cargo workspace and lock. Put the primary package
+in `crates/<family>/` and real companions in
+`crates/<family>/<family>-<component>/`. Match each package name to its
+directory. Use the short family name for the primary and descriptive English
+components for companions. Omit `orbital_` on new or reorganized libraries.
+Keep unmoved flat packages under their existing names.
+
+Run `cargo test --locked --offline`
 from the repository root. The [member list](members) records class, Mix owner,
 minimum Rust and directory. See the [inventory](../docs/rust.md#crate-inventory)
 for library entry points and [standalone examples](../docs/rust.md#use-from-another-cargo-project)
