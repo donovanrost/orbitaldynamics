@@ -666,6 +666,41 @@ defmodule Orbital.Workspace.CargoTest do
     assert :orbital_bench in TestPlan.cargo_owners([tag], edges)
   end
 
+  @tag :tmp_dir
+  test "the Mix cache hashes family manifests and independent Cargo roots", %{tmp_dir: tmp} do
+    root = Repo.root!()
+
+    key =
+      File.stream!(Path.join(root, ".github/workflows/ci.yml"))
+      |> Enum.find(&String.match?(&1, ~r/^\s*key: mix-/))
+
+    patterns =
+      for [_, args] <- Regex.scan(~r/hashFiles\(([^)]+)\)/, key),
+          [_, pattern] <- Regex.scan(~r/'([^']+)'/, args) do
+        assert pattern =~ ~r/\A[\w.\/*-]+\z/
+        pattern
+      end
+
+    {files, 0} = System.cmd("git", ~w(ls-files -z -- */Cargo.toml), cd: root)
+
+    manifests =
+      ~w(crates/fam/Cargo.toml crates/fam/fam-part/Cargo.toml) ++
+        String.split(files, <<0>>, trim: true)
+
+    for manifest <- manifests do
+      path = Path.join(tmp, manifest)
+      File.mkdir_p!(Path.dirname(path))
+      File.touch!(path)
+    end
+
+    matched =
+      for pattern <- patterns,
+          path <- Path.wildcard(Path.join(tmp, pattern)),
+          do: Path.relative_to(path, tmp)
+
+    assert manifests -- matched == []
+  end
+
   test "family changes follow the nearest registered member and its consumers" do
     primary = "crates/fam"
     part = "crates/fam/fam-part"

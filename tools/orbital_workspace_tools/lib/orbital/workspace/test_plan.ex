@@ -28,7 +28,7 @@ defmodule Orbital.Workspace.TestPlan do
        `tools/orbital_workspace_tools/**` selects the tools project.
     5. `tools/build_rust_nif` selects each project referencing it in `mix.exs` or `native/*/build`.
     6. Shared files in `tools/test_support/` select units that load them in `test/test_helper.exs`.
-    7. Anything else (the root README, `.github/`, ...) selects
+    7. Anything else (the root README, ...) selects
        nothing.
 
   ## Expansion
@@ -432,6 +432,9 @@ defmodule Orbital.Workspace.TestPlan do
           [:cargo, @tools_name | affected_owners(Map.keys(cargo.members), cargo)],
           "workspace #{file}"
         )
+
+      file == ".github/workflows/ci.yml" ->
+        units_for(units, [@tools_name], "Cargo cache inputs #{file}")
 
       file in ["crates/members", "tools/check_portable_targets", "tools/cargo_consumer_deps"] ->
         units_for(units, [:cargo, @tools_name], "Cargo target inventory #{file}")
